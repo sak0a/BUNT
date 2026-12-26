@@ -7,7 +7,7 @@ import sys
 
 def summarize(results):
     for edges in (0, 1):
-        for mode in ('default', 'early', 'compact'):
+        for mode in ('default', 'early', 'compact', 'lanes'):
             if f'{mode}-{edges}' not in results:
                 continue
             data = results[f'{mode}-{edges}']
@@ -15,6 +15,11 @@ def summarize(results):
                 v = data['modules'][f'plain-128-{arm}']
                 print(f"{mode} edges={edges} n=128 {arm} bytes={v['bytes']} "
                       f"ops={v['instructions']} peak={v['peak_names']} steps={v['live_name_steps']}")
+            if 'guards' in data:
+                totals = Counter()
+                for stats in data['guards'].values():
+                    totals.update(stats)
+                print(f'{mode} edges={edges} guard sweep {dict(totals)}')
         for case in ('plain', 'tie'):
             for arm in ('lt', 'gt'):
                 totals = Counter()

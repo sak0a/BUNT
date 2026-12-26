@@ -6,6 +6,26 @@ import check
 
 
 class KeyChecks(unittest.TestCase):
+    def test_unsigned_intrinsics_preserve_high_bits_and_wrap(self):
+        self.assertEqual(check.OPS['umax'](0xffffffff, 2), 0xffffffff)
+        self.assertEqual(check.OPS['umad'](0xffffffff, 128, 129), 1)
+        extract = check.OPS['ubfe']
+        self.assertEqual(extract(7, 7, 0xffffd57f), 42)
+        self.assertEqual(extract(8, 31, 0x80000000), 1)
+        self.assertEqual(extract(1, 63, 0x80000000), 1)
+        self.assertEqual(extract(32, 0, 0xffffffff), 0)
+
+    def test_guard_inputs_cover_each_10_bit_field_under_all_flags(self):
+        for n in (32, 64, 128):
+            # Each distinct group base adds the same offset to all fields.
+            words = {(word + (i | i << 10 | i << 20)) & check.MASK
+                     for word in check.guard_words(n) for i in range(0, n, 4)}
+            for flags, corner, value in product(range(4), range(3), range(1024)):
+                base = value % n & ~3
+                tri = [base, base+1, base+2]
+                tri[corner] = value
+                self.assertIn((flags << 30) | tri[0] | tri[1] << 10 | tri[2] << 20, words)
+
     def test_repeated_corner_only_permits_whole_tuple_or_zero_for_owner(self):
         n = 32
         shared = [0]*(2*n)

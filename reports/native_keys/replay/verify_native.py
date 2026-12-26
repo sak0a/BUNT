@@ -1,4 +1,4 @@
-"""Cross-check the replay meter against run.py's compiled compact mesh fixtures.
+"""Cross-check the replay meter against run.py's compiled compact and lanes mesh fixtures.
 
 DXIL is interpreted. The controller, pixel shader, targets and counter data are
 test doubles. No capture, RenderDoc installation or GPU is involved.
@@ -109,13 +109,18 @@ def fixture(dest, edges, case, n):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('compiled', type=Path, help='run.py output directory')
+    parser.add_argument('--mode', choices=('compact', 'lanes'), help='check only this arm')
     args = parser.parse_args()
     for edges in (0, 1):
         for case in ('plain', 'tie'):
-            totals = Counter()
-            for n in (32, 64, 128):
-                totals.update(fixture(args.compiled / f'compact-{edges}', edges, case, n))
-            print(f'edges={edges} {case} {dict(totals)}', flush=True)
+            control = None
+            for mode in ([args.mode] if args.mode else ('compact', 'lanes')):
+                totals = Counter()
+                for n in (32, 64, 128):
+                    totals.update(fixture(args.compiled / f'{mode}-{edges}', edges, case, n))
+                check.require(control is None or totals == control, (edges, case, 'meter mismatch'))
+                control = totals
+                print(f'{mode} edges={edges} {case} {dict(totals)}', flush=True)
 
 
 if __name__ == '__main__':

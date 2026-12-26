@@ -7,6 +7,8 @@ use std::cell::Cell;
 mod compact;
 #[path = "fixture.rs"]
 mod fixture;
+#[path = "lanes.rs"]
+mod lanes;
 #[path = "screen.rs"]
 mod screen;
 
@@ -213,7 +215,7 @@ fn key(s: &mut Shader, position: [V; 4]) -> V {
     m.select(0, valid, depth, zero)
 }
 
-fn pack(m: &mut Module, [a, b, c]: [V; 3], lanes: u32, bounded: bool) -> (V, V) {
+fn pack(m: &mut Module, [a, b, c]: [V; 3], lanes: u32, bounded: bool, fused: bool) -> (V, V) {
     let n = m.i32(lanes);
     let zero = m.i32(0);
     let bounds = (!bounded).then(|| [a, b, c].map(|i| m.cmp(0, pred::IULT, i, n)));
@@ -224,10 +226,14 @@ fn pack(m: &mut Module, [a, b, c]: [V; 3], lanes: u32, bounded: bool) -> (V, V) 
         Some([x, y, z]) => all(m, &[x, y, z, ab, bc, ac]),
         None => all(m, &[ab, bc, ac]),
     };
-    let b = imm(m, Bin::Shl, b, 7);
-    let c = imm(m, Bin::Shl, c, 14);
-    let ab = m.bin(0, Bin::Or, a, b);
-    let abc = m.bin(0, Bin::Or, ab, c);
+    let abc = if fused {
+        lanes::pack(m, a, b, c)
+    } else {
+        let b = imm(m, Bin::Shl, b, 7);
+        let c = imm(m, Bin::Shl, c, 14);
+        let ab = m.bin(0, Bin::Or, a, b);
+        m.bin(0, Bin::Or, ab, c)
+    };
     (m.select(0, valid, abc, zero), valid)
 }
 
@@ -261,9 +267,20 @@ fn exchange(s: &mut Shader, site: Site, reverse: bool) {
         emit,
         corners,
     } = site;
-    // Keep the original initialization and position stores. Replace only
-    // the final index export. The cache exists for this thread group only.
-    s.m.blocks[0].body.retain(|&id| id != emit);
+    let enabled = |flag| std::env::var(flag).as_deref() == Ok("1");
+    let compact = enabled("JAXE_TEST_COMPACT_KEY");
+    let direct = compact && corners.iter().all(|&i| compact::guarded(&s.m, i, lanes));
+    let word = if direct && enabled("JAXE_TEST_EARLY_KEY") && enabled("JAXE_TEST_LANES_KEY") {
+        lanes::take_suffix(&mut s.m, corners, lanes, emit)
+    } else {
+        None
+    };
+    // Keep initialization and position stores. A matched leaf suffix
+    // includes the final index export. Otherwise replace only that export.
+    let fused = word.is_some();
+    if !fused {
+        s.m.blocks[0].body.retain(|&id| id != emit);
+    }
     s.lds_dwords = 2 * lanes;
     let lds = s.lds();
     // Compare computing the key in the epilogue with publishing it as
@@ -276,17 +293,16 @@ fn exchange(s: &mut Shader, site: Site, reverse: bool) {
     } else {
         Vec::new()
     };
-    let compact = std::env::var("JAXE_TEST_COMPACT_KEY").as_deref() == Ok("1");
     let depth = if compact {
-        compact::key(s, position)
+        compact::key(s, position, fused)
     } else {
         key(s, position)
     };
     let p = s.m.element(0, lds, flat);
     s.m.store(0, p, depth);
     s.m.blocks[0].body.extend(tail);
-    let direct = compact && corners.iter().all(|&i| compact::guarded(&s.m, i, lanes));
-    let (packed, distinct) = pack(&mut s.m, corners, lanes, direct);
+    let corners = word.map_or(corners, |w| w.corners(&mut s.m, lanes));
+    let (packed, distinct) = pack(&mut s.m, corners, lanes, direct, fused);
     let slot = imm(&mut s.m, Bin::Add, flat, lanes);
     let p = s.m.element(0, lds, slot);
     s.m.store(0, p, packed);
@@ -297,7 +313,7 @@ fn exchange(s: &mut Shader, site: Site, reverse: bool) {
     let peer = imm(m, Bin::Xor, slot, 1);
     let other = read(m, lds, peer);
     let (their, a, b, valid) = if direct {
-        let (their, a, b, valid) = compact::pair(m, lds, distinct, corners, other);
+        let (their, a, b, valid) = compact::pair(m, lds, distinct, corners, other, fused);
         (their, a, b, Some(valid))
     } else {
         let (_, a) = triangle(m, lds, packed, lanes);

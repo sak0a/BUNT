@@ -8,15 +8,20 @@ use super::*;
 // intentionally share bit 31. Reject all other bits and offsets separately.
 const GRID: u32 = 0x8088_aaff;
 
-pub(super) fn key(s: &mut Shader, position: [V; 4]) -> V {
+pub(super) fn key(s: &mut Shader, position: [V; 4], fused: bool) -> V {
     let m = &mut s.m;
     let [x, y, z, w] = position.map(|v| m.cast(0, Cast::Bitcast, v, s.t.i32));
     let zero = m.i32(0);
     let abs_x = imm(m, Bin::And, x, 0x7fff_ffff);
     let abs_y = imm(m, Bin::And, y, 0x7fff_ffff);
-    let x_ok = m.cmp(0, pred::IULE, abs_x, w);
-    let y_ok = m.cmp(0, pred::IULE, abs_y, w);
-    let xy = m.bin(0, Bin::And, x_ok, y_ok);
+    let xy = if fused {
+        let edge = lanes::max(m, abs_x, abs_y);
+        m.cmp(0, pred::IULE, edge, w)
+    } else {
+        let x_ok = m.cmp(0, pred::IULE, abs_x, w);
+        let y_ok = m.cmp(0, pred::IULE, abs_y, w);
+        m.bin(0, Bin::And, x_ok, y_ok)
+    };
 
     // Subtraction wraps in i32. A valid bias has only bits 23 and 24
     // settable: w is exactly 1, 2, 4 or 8. For any accepted bias the
@@ -33,8 +38,12 @@ pub(super) fn key(s: &mut Shader, position: [V; 4]) -> V {
     let end = m.i32(32 << 20);
     let bounded = m.cmp(0, pred::IULE, offset, end);
     let inside = m.bin(0, Bin::And, fit, bounded);
-    let row = imm(m, Bin::LShr, offset, 20);
-    let shift = imm(m, Bin::And, row, 31);
+    let shift = if fused {
+        lanes::extract(m, offset, 5, 20)
+    } else {
+        let row = imm(m, Bin::LShr, offset, 20);
+        imm(m, Bin::And, row, 31)
+    };
     let grid = m.i32(GRID);
     let entry = m.bin(0, Bin::Shl, grid, shift);
     let member = m.cmp(0, pred::SLT, entry, zero);
@@ -78,12 +87,17 @@ pub(super) fn pair(
     distinct: V,
     corners: [V; 3],
     other: V,
+    fused: bool,
 ) -> ([V; 3], V, V, V) {
     let (a, first) = triangle(m, lds, distinct, corners);
     // The writer put three bounded 7-bit fields in bits 0..20, or zero.
     let x = imm(m, Bin::And, other, 127);
-    let y = imm(m, Bin::LShr, other, 7);
-    let y = imm(m, Bin::And, y, 127);
+    let y = if fused {
+        lanes::extract(m, other, 7, 7)
+    } else {
+        let y = imm(m, Bin::LShr, other, 7);
+        imm(m, Bin::And, y, 127)
+    };
     let z = imm(m, Bin::LShr, other, 14);
     let their = [x, y, z];
     let zero = m.i32(0);

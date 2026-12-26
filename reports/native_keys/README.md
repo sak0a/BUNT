@@ -1,6 +1,6 @@
 # Caching clip depth in BUNT's native mesh emitter
 
-This extends [#36](https://github.com/sak0a/BUNT/pull/36) at 1584f81 with compact keys and a [private replay experiment](replay/README.md). It builds on [#32](https://github.com/sak0a/BUNT/pull/32), [#34](https://github.com/sak0a/BUNT/pull/34) and [#35](https://github.com/sak0a/BUNT/pull/35) on BUNT 703aff4. This experiment takes synthetic GFX10 mesh programs through the native Rust decoder, structured IR, resource and I/O analysis, lowering and DXIL writer. It can change primitive order within a single thread group. It leaves draw calls, group count, primitive count and vertex positions alone.
+This extends [#37](https://github.com/sak0a/BUNT/pull/37) at 217e0f7 with fused index checks. The previous experiment extended [#36](https://github.com/sak0a/BUNT/pull/36) at 1584f81 with compact keys and a [private replay experiment](replay/README.md). It builds on [#32](https://github.com/sak0a/BUNT/pull/32), [#34](https://github.com/sak0a/BUNT/pull/34) and [#35](https://github.com/sak0a/BUNT/pull/35) on BUNT 703aff4. This experiment takes synthetic GFX10 mesh programs through the native Rust decoder, structured IR, resource and I/O analysis, lowering and DXIL writer. It can change primitive order within a single thread group. It leaves draw calls, group count, primitive count and vertex positions alone.
 
 **Keep this offline.** The compiler has no proof of draw state, sample behavior or pixel shader purity. No gameplay, GPU timing, field coverage or visual parity claim follows from these tests.
 
@@ -36,6 +36,21 @@ The [compact arm](../../crates/jaxe-shader/tests/mesh_keys/compact.rs) keeps the
 
 When all three final corners have a provable unsigned upper bound on the same SSA value, the owner reads the keys directly. Repeated corners still invalidate the tuple. An unproven bound retains the original guarded pack and reads. Unit tests reject different SSA values, loose limits, AND predicates and nonzero fallback. The guarded control-flow fixtures refuse earlier. They do not measure the cost of the accepted fallback path.
 
+### Fusing the final corner checks
+
+The [fused arm](../../crates/jaxe-shader/tests/mesh_keys/lanes.rs), called `lanes` in the runner, only runs on top of the compact early test. It uses no lane shuffle and makes no assumption that consecutive group threads map to consecutive hardware lanes. Private replay bundles still select the compact arm from #37.
+
+For a matching final export, fold the sign check and the three unsigned bound checks into a mask on the original packed word, following [#31](https://github.com/sak0a/BUNT/pull/31). Require a complete 15-operation suffix with the same source, masks, shifts, bound, comparisons, OR chain, zero sentinel, tuple order and no subsequent uses. On a mismatch leave the compact implementation intact. The group's size N is a power of two. For each of the 10-bit fields, the invalid bits are the old width mask AND the complement of (N minus one). The mask also rejects bit 31 and ignores bit 30. Rejecting clears the whole word before extracting each field's low log2(N) bits.
+
+| Source of reduction | Fewer DXIL entry instructions |
+|---|---:|
+| Final packed-word test and three unsigned extracts | 9 |
+| Unsigned maximum for the two absolute clip coordinates | 1 |
+| Five-bit grid shift and seven-bit peer field extraction | 2 |
+| Two unsigned multiply-adds packing three bounded indices | 2 |
+
+The nine guard instructions could also be saved without caching keys. Only five come directly from optimizing the extra key and pair work. For a cost comparison against unmodified rendering, include the same guard optimization on the control where possible. Do not add a separate #31 gain to this result.
+
 ## Evidence and limits
 
 [check.py](check.py) interprets the disassembled straight-line subset and rejects unknown instructions. It compares all four position bit patterns, slot ownership, original clears, exact ordered triples, winding, culls, shared addresses and values against independent arithmetic. Inputs exercise whole-word carries, both corner masks, reversed winding, culls, repeated indices, out-of-range indices, slopes and ties. For each ordering variant the checker also substitutes the same 512 hypothetical positions at the key bitcasts. The exact rational reference accepts 137 and rejects 375. These substitutions are model tests.
@@ -55,7 +70,7 @@ Each row uses the same 369 deliberately constructed mixed-depth group inputs, in
 
 ### What the compiler added
 
-Two corner policies and five modes produce 330 validated files including repeated controls. Each policy produces 12 rewritten modules per active arm, 72 total. Short primitive counts and guarded execution account for 60 unchanged candidate comparisons across all three active arms and both policies. Exact counts and fast math account for another 88 unchanged comparisons. All refusals are byte-identical to their corresponding unmodified arms.
+Two corner policies and six modes produce 396 validated files including repeated controls. Each policy produces 12 rewritten modules per active arm, 96 total. Short primitive counts and guarded execution account for 80 unchanged candidate comparisons across four active arms and both policies. Exact counts and fast math account for another 88 unchanged comparisons. All refusals are byte-identical to their corresponding unmodified arms.
 
 | 128 lanes, mixed depth, default corner policy | DXIL bytes | Entry instructions | Peak live SSA names | Sum of live names over instruction steps |
 |---|---:|---:|---:|---:|
@@ -63,8 +78,13 @@ Two corner policies and five modes produce 330 validated files including repeate
 | Late key | 3,380 | 163 | 14 | 1,238 |
 | Early key | 3,376 | 163 | 13 | 1,119 |
 | Compact early key | 3,256 | 139 | 13 | 865 |
+| Fused compact key | 3,380 | 125 | 13 | 775 |
 
-Both directions produce the same static counts here. The runner checks the order of the actual stores relative to the constant-buffer load. It counts instructions in the straight-line disassembly including the return. A backwards walk counts numeric SSA names needed before each instruction, treating each value as one name regardless of type or width. The compact arm removes 24 of 163 entry instructions (14.7%) or 24 of the 106 instructions added by #36 (22.6%). It still adds 82 instructions over the unmodified shader. All three arms include two shared stores, seven shared loads and one barrier. The 128-lane tie case drops from 159 to 135. All 264 previous module hashes matched the #36 run. The driver may remove or reschedule operations. Only compiled machine code can establish register use, and only measurement can establish a win.
+Both directions produce the same static counts here. The runner checks the order of the actual stores relative to the constant-buffer load. It counts instructions in the straight-line disassembly including the return. A backwards walk counts numeric SSA names needed before each instruction, treating each value as one name regardless of type or width. The compact arm removes 24 of 163 entry instructions (14.7%) or 24 of the 106 instructions added by #36 (22.6%). It still adds 82 instructions over the unmodified shader. All four arms include two shared stores, seven shared loads and one barrier. The fused arm removes 14 more entry instructions (10.1% versus compact), leaving 68 over the original. The 128-lane tie case drops from 159 to 135 to 121. The default 128-lane mixed DXIL container grows by 124 bytes versus compact, or 120 bytes with edge flags enabled. Intrinsic declarations also occupy space. No live-name peak reduction was observed versus compact. The driver may remove or reschedule operations. Only compiled machine code can establish register use, and only measurement can establish a win.
+
+The fused and compact comparison includes additional guard inputs under each corner policy. The sweep covers each possible 10-bit value at each corner with the other fields in bounds, the four high-bit combinations, whole-word carries and reverse order. This does not exhaust every combination of three fields. Run [verify_native.py](replay/verify_native.py) without a mode to compare both sets of interpreted fixtures to the geometry classifier. Its pixel shader, counters and replay controller remain test doubles.
+
+A separate [fallback regression](fallback.py) commutes the final OR in scratch IR. It preserves the direct compact bounds proof but defeats the exact suffix match. Run `python3 -B reports/native_keys/fallback.py "$out/fallback"` from the repository root. All 24 accepted cases fell back to identical compact bytes on this shape. Thirty refusal filenames stayed unchanged and dxv validated 106 distinct modules. This is separate from the 396-file matrix.
 
 ## How many draws could qualify?
 
@@ -76,4 +96,4 @@ To screen the two mesh IDs from [amd_lod.rs](../../crates/jaxe-shader/tests/amd_
 
 A structural failure excludes that mesh for this version and profile. A structural pass only warrants further measurement. Require the exact bound pixel variant, ordinary D32 depth testing and writes, matching viewport, stable inputs, unblended opaque replacement, no primitive identity use, shader depth output, stencil changes, coverage changes, side effects or ordering dependencies. Reject uncertain clipping, precision and ties. The grid and signature are intentionally restrictive. Ordinary perspective geometry may produce no keys at all.
 
-Before any rollout, measure actual candidates, visible overlap and avoidable sample work in a diagnostic run. Then remove diagnostics and compare ordinary, late, early and compact variants separately with matched caches and the same route. Inspect native ISA, occupancy, LDS traffic, spills, depth and color planes, motion, masks, frame-time tails, stability and device loss. Any visual difference or stability regression stops the trial. A barrier and extra memory operations can make the candidate slower even with fewer depth writes.
+Before any rollout, measure actual candidates, visible overlap and avoidable sample work in a diagnostic run. Then remove diagnostics and compare ordinary, late, early, compact and fused variants separately with matched caches and the same route. Inspect native ISA, occupancy, LDS traffic, spills, depth and color planes, motion, masks, frame-time tails, stability and device loss. Any visual difference or stability regression stops the trial. A barrier and extra memory operations can make the candidate slower even with fewer depth writes.

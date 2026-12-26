@@ -36,6 +36,12 @@ def shift(x, y, left):
     return (x << y) & MASK if left else x >> y
 
 
+def ubfe(width, offset, value):
+    # DXIL Ubfe takes the low five bits of both arguments. The unsigned
+    # shift zero-fills any requested bits above the end of the word.
+    return (value >> (offset & 31)) & ((1 << (width & 31)) - 1)
+
+
 # Values, including floating-point outputs, are carried as 32-bit patterns.
 OPS = {
     'and': op.and_, 'or': op.or_, 'xor': op.xor,
@@ -45,6 +51,7 @@ OPS = {
     'icmp ugt': op.gt, 'icmp ult': op.lt, 'icmp slt': lambda a, b: signed(a) < signed(b),
     'select': lambda p, a, b: a if p else b, 'countbits': int.bit_count,
     'bitcast': lambda a: a, 'uitofp': bits, 'sitofp': lambda a: bits(signed(a)),
+    'umax': max, 'umad': lambda a, b, c: (a*b+c) & MASK, 'ubfe': ubfe,
 }
 
 
@@ -108,6 +115,11 @@ def decode(text, n, ordered):
             name, args = 'counts', ()
         elif m := re.fullmatch(r'call i32 @dx.op.unaryBits.i32\(i32 31, i32 (%\d+)\)', inst):
             name, args = 'countbits', m.groups()
+        elif m := re.fullmatch(r'call i32 @dx\.op\.binary\.i32\(i32 39, i32 (\S+), i32 (\S+)\)', inst):
+            name, args = 'umax', m.groups()
+        elif m := re.fullmatch(r'call i32 @dx\.op\.tertiary\.i32\(i32 (49|52), '
+                               r'i32 (\S+), i32 (\S+), i32 (\S+)\)', inst):
+            name, args = ('umad' if m[1] == '49' else 'ubfe'), m.groups()[1:]
         elif m := re.fullmatch(r'(bitcast|uitofp|sitofp) i32 (%\d+) to float', inst):
             name, args = m[1], (m[2],)
         elif m := re.fullmatch(r'bitcast float (\S+) to i32', inst):
@@ -228,6 +240,26 @@ def roots(n):
     return list(dict.fromkeys(words))
 
 
+def guard_words(n):
+    """Sweep each 10-bit field under all four top-bit patterns.
+
+    The distinct fixture lane bases are 0,4,...,n-4. For each n-wide block
+    four residues therefore cover every value. Both companion indices stay
+    in bounds so another bad field cannot hide a missing check.
+    """
+    words = []
+    for flags in range(4):
+        for shift in (0, 10, 20):
+            base = ((flags << 30) | 0x00200400) & ~(1023 << shift)
+            for start in range(0, 1024, n):
+                words.extend(base | ((start+i) << shift) for i in range(4))
+        # Reverse depth, then reach that same word through whole-word carries
+        # from all three fields when the lane base reaches eight.
+        opposite = (flags << 30) | 0x00601404
+        words.extend((opposite, (opposite - 8*0x00100401) & MASK))
+    return list(dict.fromkeys(words))
+
+
 def vertices(n, tied):
     # GFX10 fixture: X and Y signs use bits 0/1 and depth uses bit 2.
     return [(bits(.5 if i & 1 else -.5), bits(.5 if i & 2 else -.5),
@@ -292,12 +324,12 @@ def reference(n, word, edges, positions):
     return original, packed, depths
 
 
-def exercise(dest, edges, case, n):
+def exercise(dest, edges, case, n, *, guards=False):
     key = f'{case}-{n}'
     arms = {a: decode((dest / f'{key}-{a}.ll').read_text(), n, a != 'before') for a in ARMS}
     pos = vertices(n, case == 'tie')
     stats = Counter(groups=0, pairs=0, unknown=0, ties=0, lt=0, gt=0)
-    for word in roots(n):
+    for word in (guard_words(n) if guards else roots(n)):
         stats['groups'] += 1
         original, packed, depths = reference(n, word, edges, pos)
         ordered = {a: original.copy() for a in ARMS}
@@ -330,7 +362,8 @@ def exercise(dest, edges, case, n):
         require(stats['ties'] and not stats['lt'] and not stats['gt'], (key, 'tie coverage'))
     else:
         require(stats['lt'] and stats['gt'], (key, 'no exchange'))
-    stats.update(stress(arms, n))
+    if not guards:
+        stats.update(stress(arms, n))
     return dict(stats)
 
 

@@ -103,8 +103,13 @@ def validate(dest, mode):
                 pos = body.rindex(b'@dx.op.storeVertexOutput')
                 first = body.index(b'store i32 ')
                 load = body.index(b'@dx.op.cbufferLoadLegacy.i32')
-                check.require(pos < first and (first < load) == (mode in ('early', 'compact')),
+                check.require(pos < first and (first < load) == (mode in ('early', 'compact', 'lanes')),
                               'unexpected key placement')
+                if mode == 'lanes':
+                    check.require(body.count(b'@dx.op.binary.i32(i32 39,') == 1 and
+                                  body.count(b'@dx.op.tertiary.i32(i32 49,') == 2 and
+                                  body.count(b'@dx.op.tertiary.i32(i32 52,') == 5 and
+                                  b'icmp uge i32' not in body[load:], (path.name, 'missing fused suffix'))
             sizes[path.stem] = dict(bytes=len(data), sha256=hashlib.sha256(data).hexdigest(),
                                     instructions=sum(bool(line.strip()) and not line.startswith(b';')
                                                      for line in body.splitlines()))
@@ -123,33 +128,49 @@ def main():
     env = prepare(out)
     test(out, env, 'screen::lengths')
     test(out, env, 'compact::requires_matching_bounds')
+    test(out, env, 'lanes::requires_exact_suffix')
+    early = {'JAXE_TEST_EARLY_KEY': '1'}
+    compact = {**early, 'JAXE_TEST_COMPACT_KEY': '1'}
+    lanes = {**compact, 'JAXE_TEST_LANES_KEY': '1'}
     results = {}
     for edges in (0, 1):
-        for mode, settings in [('default', {}), ('early', {'JAXE_TEST_EARLY_KEY': '1'}),
-                               ('compact', {'JAXE_TEST_COMPACT_KEY': '1', 'JAXE_TEST_EARLY_KEY': '1'}),
-                               ('exact', {'JAXE_MESH_COUNTS': 'exact', 'JAXE_TEST_COMPACT_KEY': '1'}),
-                               ('fast', {'JAXE_FAST_FP': 'fast', 'JAXE_TEST_COMPACT_KEY': '1'})]:
+        for mode, settings in [('default', {}), ('early', early), ('compact', compact), ('lanes', lanes),
+                               ('exact', {**lanes, 'JAXE_MESH_COUNTS': 'exact'}),
+                               ('fast', {**lanes, 'JAXE_FAST_FP': 'fast'})]:
             dest = out / f'{mode}-{edges}'
             dest.mkdir()
             test(out, env, 'fixture::native_mesh_keys', JAXE_MESH_EDGE_FLAGS=str(edges),
                  JAXE_TEST_MESH_KEY_DIR=str(dest), **settings)
             row = results[dest.name] = {'modules': validate(dest, mode)}
-            if mode in ('default', 'early', 'compact'):
-                row['groups'] = check.verify(dest, edges)
-                row['probes'] = pixels.verify(dest, edges)
-                if mode in ('early', 'compact'):
-                    normal = results[f'default-{edges}']
-                    check.require(row['groups'] == normal['groups'] and row['probes'] == normal['probes'],
-                                  'key scheduling mismatch')
-                    for key, info in row['modules'].items():
-                        same = key.endswith('before') or key.startswith(('short-', 'guarded-'))
-                        check.require((info == normal['modules'][key]) == same, key)
-                if mode == 'compact':
-                    row['differential'] = check.differential(out / f'early-{edges}', dest, edges)
-                    for key, info in row['modules'].items():
-                        control = results[f'early-{edges}']['modules'][key]
-                        if key.startswith(('plain-', 'tie-')) and not key.endswith('before'):
-                            check.require(info['instructions'] < control['instructions'], key)
+            if mode in ('exact', 'fast'):
+                continue
+            row['groups'] = check.verify(dest, edges)
+            row['probes'] = pixels.verify(dest, edges)
+            if mode == 'default':
+                continue
+            normal = results[f'default-{edges}']
+            check.require(row['groups'] == normal['groups'] and row['probes'] == normal['probes'],
+                          'key scheduling mismatch')
+            for key, info in row['modules'].items():
+                same = key.endswith('before') or key.startswith(('short-', 'guarded-'))
+                check.require((info == normal['modules'][key]) == same, key)
+            if mode == 'early':
+                continue
+            previous = ('early' if mode == 'compact' else 'compact') + f'-{edges}'
+            row['differential'] = check.differential(out / previous, dest, edges)
+            for key, info in row['modules'].items():
+                control = results[previous]['modules'][key]
+                if key.startswith(('plain-', 'tie-')) and not key.endswith('before'):
+                    check.require(info['instructions'] < control['instructions'], key)
+            if mode == 'lanes':
+                check.require(row['differential'] == results[previous]['differential'],
+                              'different modeled key coverage')
+                row['guards'] = {}
+                for n in (32, 64, 128):
+                    stats = check.exercise(dest, edges, 'plain', n, guards=True)
+                    baseline = check.exercise(out / previous, edges, 'plain', n, guards=True)
+                    check.require(stats == baseline, (n, 'different guard coverage'))
+                    row['guards'][f'plain-{n}'] = stats
     (out / 'results.json').write_text(json.dumps(results, indent=2) + '\n')
     if args.cache:
         test(out, env, 'screen::private_screen', '--ignored', '--nocapture', '--test-threads=2',
