@@ -1,6 +1,6 @@
 # Caching clip depth in BUNT's native mesh emitter
 
-An isolated follow-up to [#32](https://github.com/sak0a/BUNT/pull/32), [#34](https://github.com/sak0a/BUNT/pull/34) and [#35](https://github.com/sak0a/BUNT/pull/35) on BUNT 703aff4. This experiment takes synthetic GFX10 mesh programs through the native Rust decoder, structured IR, resource and I/O analysis, lowering and DXIL writer. It can change primitive order within a single thread group. It leaves draw calls, group count, primitive count and vertex positions alone.
+This extends [#36](https://github.com/sak0a/BUNT/pull/36) at 1584f81 with compact keys and a [private replay experiment](replay/README.md). It builds on [#32](https://github.com/sak0a/BUNT/pull/32), [#34](https://github.com/sak0a/BUNT/pull/34) and [#35](https://github.com/sak0a/BUNT/pull/35) on BUNT 703aff4. This experiment takes synthetic GFX10 mesh programs through the native Rust decoder, structured IR, resource and I/O analysis, lowering and DXIL writer. It can change primitive order within a single thread group. It leaves draw calls, group count, primitive count and vertex positions alone.
 
 **Keep this offline.** The compiler has no proof of draw state, sample behavior or pixel shader purity. No gameplay, GPU timing, field coverage or visual parity claim follows from these tests.
 
@@ -12,7 +12,10 @@ Use Linux with a C compiler, Python 3.10+, Rust matching the checkout and the lo
 out=$(mktemp -d)
 python3 -B reports/native_keys/run.py "$out/proof"
 python3 -B reports/native_keys/summary.py "$out/proof"
-python3 -B -m unittest discover -s reports/native_keys/reach -v
+python3 -B reports/native_keys/replay/verify_native.py "$out/proof"
+for dir in . reach capture replay; do
+  python3 -B -m unittest discover -s "reports/native_keys/$dir" -v || exit 1
+done
 ```
 
 [run.py](run.py) requires a new output directory outside the checkout, without spaces. It copies two crates, reduces the workspace member list, checks the two emitter source hashes and attaches the [Rust pass](../../crates/jaxe-shader/tests/mesh_keys/pass.rs) in the scratch copy. The two test hooks run after single_latches and before bitcode serialization. Leaving those edits in src would change cache identity even inside a test gate. In particular Polaris hashes raw translator sources. No production source, translation rule, launcher setting or stored pipeline changes. Ordinary cargo test does not discover this nested fixture. The Linux object supplies abort-only symbols for the unused Win32 loader. Every emitted file is validated separately by dxv and disassembled by dxc.
@@ -27,9 +30,17 @@ Each setting runs in a fresh process. The output contains synthetic DXIL, dumps,
 4. After one unconditional group barrier each lane reads its adjacent partner's word and six cached keys. Require equal nonzero keys at all three corners of each primitive. A shared vertex therefore prevents a swap. Use opposite strict tests by lane parity and reverse both for GREATER. Both lanes either exchange whole triples or leave them alone. Preserve the initial clear and replace only the final index export. Distinct indices can still describe a triangle of zero area.
 5. The late arm publishes the key in the epilogue. The early arm publishes immediately after the final position store, before loading the root word used to prepare primitive indices. All original instructions remain in order. This scheduling test was prompted by [qfv's mesh output placement](https://github.com/lewisdoesstuff/qfv/blob/72f5484969f27368f367fdb7564ebb40e36271f6/crates/victory-vk/src/shader/mesh_hoist.rs#L1-L37). Here only the new key computation and store move. Review of [LMB's common-exit checks](https://git.gtahub.st/larp-more-better/larp-more-better/src/commit/8e9044a022072158ce0f7ff0b7ecd2151727cf10/crates/larp-shader/src/emit/bitcode/mesh_fold.rs#L13-L37) and [Jaxe's loop-limit behavior](https://github.com/Dexterzoo/Jaxe/commit/3a4c7ff6600f72afcff6c7cfd377c61fa08faa32) reinforced the one-block restriction. A generated exit can bypass a newly inserted barrier even if the guest had none.
 
+### Compact early keys
+
+The [compact arm](../../crates/jaxe-shader/tests/mesh_keys/compact.rs) keeps the acceptance rule and output format. For permitted w, exponent subtraction gives the float bits of z/w. Subtract the bits of 1/16 and require an unsigned difference at most 32 × 2²⁰ with the bottom 20 bits zero. Among those 33 possible offsets a single constant selects exactly 0, 8, 12, 16, 18, 20, 22 and 24 through 32. Offsets 0 and 32 share a bit because both are valid. The shift is always masked. A zero key remains unknown. Every nonzero key shares set bits 0x3c000000, so a single AND and comparison rejects either sentinel.
+
+When all three final corners have a provable unsigned upper bound on the same SSA value, the owner reads the keys directly. Repeated corners still invalidate the tuple. An unproven bound retains the original guarded pack and reads. Unit tests reject different SSA values, loose limits, AND predicates and nonzero fallback. The guarded control-flow fixtures refuse earlier. They do not measure the cost of the accepted fallback path.
+
 ## Evidence and limits
 
 [check.py](check.py) interprets the disassembled straight-line subset and rejects unknown instructions. It compares all four position bit patterns, slot ownership, original clears, exact ordered triples, winding, culls, shared addresses and values against independent arithmetic. Inputs exercise whole-word carries, both corner masks, reversed winding, culls, repeated indices, out-of-range indices, slopes and ties. For each ordering variant the checker also substitutes the same 512 hypothetical positions at the key bitcasts. The exact rational reference accepts 137 and rejects 375. These substitutions are model tests.
+
+A second paired test reuses 6,144 modeled position inputs, 4,483 accepted and 1,661 rejected. It exercises every ordered pair of grid depths, all 33 lookup bins for every allowed w, bit mutations and invalid exponent combinations. For each policy the early and compact disassemblies agree with the exact-rational oracle over 720 groups and 20,224 adjacent pair positions. A deliberately enabled invalid bin can escape the original 512 probes. [test_check.py](test_check.py) checks coverage and rejects inconsistent owner and partner reads.
 
 [pixels.py](pixels.py) uses four points strictly inside the four sectors of the fixture square. It tests depth and the winning original ordered triple after **every pair**, including slopes, under strict LESS and GREATER with no culling or bias. Each group starts with a clear depth. Controls include reversing a tie, repeated geometry already occluded and different indices at the same projected position. The model omits actual raster precision, derivatives and driver scheduling.
 
@@ -44,17 +55,20 @@ Each row uses the same 369 deliberately constructed mixed-depth group inputs, in
 
 ### What the compiler added
 
-Eight combinations of two corner policies and four modes produce 264 validated files including repeated controls. Each policy produces 12 rewritten modules per schedule. Short primitive counts and guarded execution account for 40 unchanged candidate comparisons across both schedules and both policies. Exact counts and fast math account for another 88 unchanged comparisons. All refusals are byte-identical to their corresponding unmodified arms.
+Two corner policies and five modes produce 330 validated files including repeated controls. Each policy produces 12 rewritten modules per active arm, 72 total. Short primitive counts and guarded execution account for 60 unchanged candidate comparisons across all three active arms and both policies. Exact counts and fast math account for another 88 unchanged comparisons. All refusals are byte-identical to their corresponding unmodified arms.
 
 | 128 lanes, mixed depth, default corner policy | DXIL bytes | Entry instructions | Peak live SSA names | Sum of live names over instruction steps |
 |---|---:|---:|---:|---:|
 | Unchanged | 2,688 | 57 | 6 | 213 |
 | Late key | 3,380 | 163 | 14 | 1,238 |
 | Early key | 3,376 | 163 | 13 | 1,119 |
+| Compact early key | 3,256 | 139 | 13 | 865 |
 
-Both directions produce the same static counts here. The runner checks the order of the actual stores relative to the constant-buffer load. It counts instructions in the straight-line disassembly including the return. A backwards walk counts numeric SSA names needed before each instruction, treating each value as one name regardless of type or width. The earlier store shortens lifetimes, but both versions add 106 instructions, two shared stores, seven shared loads and a barrier compared to the unmodified shader. The memory operations and barrier are included in those 106 instructions. The driver may remove or reschedule operations. Only compiled machine code can establish register use, and only measurement can establish a win.
+Both directions produce the same static counts here. The runner checks the order of the actual stores relative to the constant-buffer load. It counts instructions in the straight-line disassembly including the return. A backwards walk counts numeric SSA names needed before each instruction, treating each value as one name regardless of type or width. The compact arm removes 24 of 163 entry instructions (14.7%) or 24 of the 106 instructions added by #36 (22.6%). It still adds 82 instructions over the unmodified shader. All three arms include two shared stores, seven shared loads and one barrier. The 128-lane tie case drops from 159 to 135. All 264 previous module hashes matched the #36 run. The driver may remove or reschedule operations. Only compiled machine code can establish register use, and only measurement can establish a win.
 
 ## How many draws could qualify?
+
+Start with the [capture and private bundle guide](capture/README.md), then the [event and pixel counter guide](replay/README.md). Both tools operate outside the runtime. Only the explicit private bundle workflow saves translated shader files. Replay may perform substantial diagnostic readbacks. No readback is added to the mesh candidate.
 
 The [pass-index reader](reach/README.md) counts observed command records for two full mesh/pixel pairs and keeps alternate water separate. It requires the actual submission index and independently verified frame labels. Timing stretches cannot supply those counts. A command record, a group, an adjacent pair and a sample passing the depth test are different units.
 
@@ -62,4 +76,4 @@ To screen the two mesh IDs from [amd_lod.rs](../../crates/jaxe-shader/tests/amd_
 
 A structural failure excludes that mesh for this version and profile. A structural pass only warrants further measurement. Require the exact bound pixel variant, ordinary D32 depth testing and writes, matching viewport, stable inputs, unblended opaque replacement, no primitive identity use, shader depth output, stencil changes, coverage changes, side effects or ordering dependencies. Reject uncertain clipping, precision and ties. The grid and signature are intentionally restrictive. Ordinary perspective geometry may produce no keys at all.
 
-Before any rollout, measure actual candidates, visible overlap and avoidable sample work in a diagnostic run. Then remove diagnostics and compare ordinary, late and early variants separately with matched caches and the same route. Inspect native ISA, occupancy, LDS traffic, spills, depth and color planes, motion, masks, frame-time tails, stability and device loss. Any visual difference or stability regression stops the trial. A barrier and extra memory operations can make the candidate slower even with fewer depth writes.
+Before any rollout, measure actual candidates, visible overlap and avoidable sample work in a diagnostic run. Then remove diagnostics and compare ordinary, late, early and compact variants separately with matched caches and the same route. Inspect native ISA, occupancy, LDS traffic, spills, depth and color planes, motion, masks, frame-time tails, stability and device loss. Any visual difference or stability regression stops the trial. A barrier and extra memory operations can make the candidate slower even with fewer depth writes.

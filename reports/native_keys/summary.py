@@ -7,7 +7,9 @@ import sys
 
 def summarize(results):
     for edges in (0, 1):
-        for mode in ('default', 'early'):
+        for mode in ('default', 'early', 'compact'):
+            if f'{mode}-{edges}' not in results:
+                continue
             data = results[f'{mode}-{edges}']
             for arm in ('before', 'lt', 'gt'):
                 v = data['modules'][f'plain-128-{arm}']

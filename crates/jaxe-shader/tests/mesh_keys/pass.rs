@@ -3,6 +3,8 @@
 use crate::emit::{bitcode::*, shader::Shader};
 use std::cell::Cell;
 
+#[path = "compact.rs"]
+mod compact;
 #[path = "fixture.rs"]
 mod fixture;
 #[path = "screen.rs"]
@@ -31,6 +33,10 @@ pub(crate) fn apply(s: &mut Shader) {
     } else if let Some(reverse) = REQUEST.take() {
         let result = inspect(s).map(|site| exchange(s, site, reverse));
         STATUS.set(Some(result));
+    } else if STATUS.get().is_some() {
+        // A subsequent finalization before the caller consumes the outcome
+        // makes attribution of the compiled candidate ambiguous.
+        STATUS.set(Some(Err("multiple mesh finalizations")));
     }
 }
 
@@ -207,23 +213,22 @@ fn key(s: &mut Shader, position: [V; 4]) -> V {
     m.select(0, valid, depth, zero)
 }
 
-fn pack(m: &mut Module, [a, b, c]: [V; 3], lanes: u32) -> V {
+fn pack(m: &mut Module, [a, b, c]: [V; 3], lanes: u32, bounded: bool) -> (V, V) {
     let n = m.i32(lanes);
     let zero = m.i32(0);
-    let tests = [
-        m.cmp(0, pred::IULT, a, n),
-        m.cmp(0, pred::IULT, b, n),
-        m.cmp(0, pred::IULT, c, n),
-        m.cmp(0, pred::NE, a, b),
-        m.cmp(0, pred::NE, b, c),
-        m.cmp(0, pred::NE, a, c),
-    ];
-    let valid = all(m, &tests);
+    let bounds = (!bounded).then(|| [a, b, c].map(|i| m.cmp(0, pred::IULT, i, n)));
+    let ab = m.cmp(0, pred::NE, a, b);
+    let bc = m.cmp(0, pred::NE, b, c);
+    let ac = m.cmp(0, pred::NE, a, c);
+    let valid = match bounds {
+        Some([x, y, z]) => all(m, &[x, y, z, ab, bc, ac]),
+        None => all(m, &[ab, bc, ac]),
+    };
     let b = imm(m, Bin::Shl, b, 7);
     let c = imm(m, Bin::Shl, c, 14);
     let ab = m.bin(0, Bin::Or, a, b);
     let abc = m.bin(0, Bin::Or, ab, c);
-    m.select(0, valid, abc, zero)
+    (m.select(0, valid, abc, zero), valid)
 }
 
 fn read(m: &mut Module, lds: V, index: V) -> V {
@@ -271,11 +276,17 @@ fn exchange(s: &mut Shader, site: Site, reverse: bool) {
     } else {
         Vec::new()
     };
-    let depth = key(s, position);
+    let compact = std::env::var("JAXE_TEST_COMPACT_KEY").as_deref() == Ok("1");
+    let depth = if compact {
+        compact::key(s, position)
+    } else {
+        key(s, position)
+    };
     let p = s.m.element(0, lds, flat);
     s.m.store(0, p, depth);
     s.m.blocks[0].body.extend(tail);
-    let packed = pack(&mut s.m, corners, lanes);
+    let direct = compact && corners.iter().all(|&i| compact::guarded(&s.m, i, lanes));
+    let (packed, distinct) = pack(&mut s.m, corners, lanes, direct);
     let slot = imm(&mut s.m, Bin::Add, flat, lanes);
     let p = s.m.element(0, lds, slot);
     s.m.store(0, p, packed);
@@ -285,8 +296,14 @@ fn exchange(s: &mut Shader, site: Site, reverse: bool) {
     let m = &mut s.m;
     let peer = imm(m, Bin::Xor, slot, 1);
     let other = read(m, lds, peer);
-    let (_, a) = triangle(m, lds, packed, lanes);
-    let (their, b) = triangle(m, lds, other, lanes);
+    let (their, a, b, valid) = if direct {
+        let (their, a, b, valid) = compact::pair(m, lds, distinct, corners, other);
+        (their, a, b, Some(valid))
+    } else {
+        let (_, a) = triangle(m, lds, packed, lanes);
+        let (their, b) = triangle(m, lds, other, lanes);
+        (their, a, b, None)
+    };
     let zero = m.i32(0);
     let parity = imm(m, Bin::And, flat, 1);
     let even = m.cmp(0, pred::EQ, parity, zero);
@@ -298,12 +315,16 @@ fn exchange(s: &mut Shader, site: Site, reverse: bool) {
     let left = m.cmp(0, lo, a, b);
     let right = m.cmp(0, hi, a, b);
     let out_of_order = m.select(0, even, left, right);
-    let tests = [
-        out_of_order,
-        m.cmp(0, pred::NE, a, zero),
-        m.cmp(0, pred::NE, b, zero),
-    ];
-    let swap = all(m, &tests);
+    let swap = if let Some(valid) = valid {
+        m.bin(0, Bin::And, valid, out_of_order)
+    } else {
+        let tests = [
+            out_of_order,
+            m.cmp(0, pred::NE, a, zero),
+            m.cmp(0, pred::NE, b, zero),
+        ];
+        all(m, &tests)
+    };
     let [i, j, k] = std::array::from_fn(|c| m.select(0, swap, their[c], corners[c]));
     s.op(
         0,

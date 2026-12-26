@@ -48,6 +48,25 @@ OPS = {
 }
 
 
+def check_reads(n, shared, loads, final):
+    """Every partner lookup comes from its packed word, even on a refusal."""
+    require(loads[0] == [n + (i ^ 1) for i in range(n)], 'wrong peer')
+    packed = shared[n:]
+    require(all(word < 1 << 21 for word in packed), 'unused packed bits')
+    tuples = [tuple((word >> s) & 127 for s in (0, 7, 14)) for word in packed]
+    for i in range(n):
+        own = tuple(col[i] for col in loads[1:4])
+        peer = tuple(col[i] for col in loads[4:7])
+        require(max(own + peer) < n, 'read outside key bank')
+        require(peer == tuples[i ^ 1], ('wrong peer key lookup', i))
+        if own != tuples[i]:
+            # The compact arm can use the original in-range indices directly.
+            # A repeated corner has a zero packed sentinel but must still be
+            # emitted unchanged. The caller checks final against the source.
+            require(packed[i] == 0 and own == final[i] and len(set(own)) < 3,
+                    ('wrong own key lookup', i))
+
+
 def decode(text, n, ordered):
     """Reject branches, hidden writes, unsupported arithmetic and other resource bindings."""
     require(f'NumThreads=({n},1,1)' in text and 'MeshOutputTopology=triangle' in text, 'wrong mesh')
@@ -181,12 +200,7 @@ def decode(text, n, ordered):
                 loads.append(args[0])
                 regs[dst] = [shared[i] for i in args[0]]
         if ordered:
-            # First fetch the other lane's packed tuple. Each lane then looks
-            # up all three keys for its own and the partner's tuple.
-            require(loads[0] == [n + (i ^ 1) for i in ids], 'wrong peer')
-            for j, addresses in enumerate(loads[1:]):
-                expected = [(shared[n + (i ^ (j//3))] >> (7*(j%3))) & 127 for i in ids]
-                require(addresses == expected, ('wrong key lookup', j))
+            check_reads(n, shared, loads, exports[-1])
         return list(zip(*position)), exports, shared
 
     return execute
@@ -330,6 +344,110 @@ def verify(dest: Path, edges: int):
             out[f'{case}-{n}'] = stats
             print(f'edges={edges} {case}-{n} {stats}', flush=True)
     return out
+
+
+def clip_pairs():
+    """Eight modeled key inputs per pair. The fixture's four-vertex runs
+    select three corners each, with a different w at every corner."""
+    def face(k, rotation):
+        result = []
+        for i in range(4):
+            w = 1 << ((rotation+i) % 4)
+            result.append([bits(w if i & 1 else -w), bits(w if i & 2 else -w),
+                           bits(w*k/16), bits(w)])
+        return result
+
+    # Cover all 256 ordered pairs including ties at different clip scales.
+    for a in range(1, 17):
+        for b in range(1, 17):
+            yield face(a, b) + face(b, a+1)
+
+    # Include every coarse table bin (even nonmembers), adjacent floats,
+    # and out-of-range offsets which alias a bin after masking to five bits.
+    for w in (1, 2, 4, 8):
+        for row in range(-16, 48, 2):
+            yield [[0, 0, bits(w/16) + (j << 20) + d, bits(w)]
+                   for j in (row, row+1) for d in (0, -1, 1, 1 << 19)]
+
+    # Single-bit changes at a clip edge or depth-grid point, plus both
+    # neighbors and signed special values in each of the four components.
+    special = [0, 1, 0x007fffff, 0x00800000, 0x7f7fffff, 0x7f800000, 0x7f800001, 0x7fc00001]
+    for col in range(4):
+        for j in range(32):
+            pair = face(12, j) + face(4, j+1)
+            i = 4*(j % 2) + j % 3
+            v = pair[i][col]
+            other = ((v-1, v+1)[j % 2] if j < 16 else
+                     special[j % 8] | ((j // 8 % 2) << 31))
+            for replacement in (v ^ (1 << j), other):
+                pair[i][col] = replacement
+                yield [p.copy() for p in pair]
+
+    # Couple z and w so exponent subtraction alone yields a plausible 1/2
+    # even for a forbidden w. Include mutations that yield another permitted w.
+    for w in (1, 2, 4, 8):
+        for bit in range(32):
+            bad = bits(w) ^ (1 << bit)
+            yield [[0, 0, (bad - (1 << 23)) & MASK, bad]]*4 + face(4, bit)
+
+
+def differential(control: Path, candidate: Path, edges: int):
+    """Optional model-only stress on two sets of validated dumps.
+
+    Replace only the four inputs to the key bitcasts. Compare both programs'
+    shared banks, position writes and final tuples to an exact-rational oracle.
+    Counts describe modeled inputs once, shared by both implementations and arms.
+    """
+    require(edges in (0, 1), 'invalid corner policy')
+    samples = [v for pair in clip_pairs() for v in pair]
+    keys = list(map(exact_key, samples))
+    require(len(samples) == 6144, 'incomplete modeled key set')
+    stats = Counter(groups=0, pairs=0, unknown=0, ties=0, lt=0, gt=0)
+    for case in ('plain', 'tie'):
+        for n in (32, 64, 128):
+            name = f'{case}-{n}'
+            before = name+'-before.ll'
+            require((control/before).read_bytes() == (candidate/before).read_bytes(),
+                    (name, 'different baselines'))
+            programs = {}
+            for arm in ('lt', 'gt'):
+                dumps = [(d / f'{name}-{arm}.ll').read_text() for d in (control, candidate)]
+                require(dumps[0] != dumps[1], (name, arm, 'same ordering program'))
+                programs[arm] = [decode(dump, n, True) for dump in dumps]
+            pos = vertices(n, case == 'tie')
+            # Every group has a nominal or reversed-winding index word. Add
+            # repeated corners, flags and carries without displacing those cases.
+            groups = [(i, 0x00000402 if (i//n) % 2 else 0x00200400)
+                      for i in range(0, len(keys), n)]
+            groups.extend((0, word) for word in (0x00100400, 0x00200000, 0x00000400,
+                          0x00200600, 0x20280400, 0x40200400, 0x80200400, MASK))
+            for start, word in groups:
+                inputs = list(zip(*samples[start:start+n]))
+                bank = keys[start:start+n]
+                original, packed, _ = reference(n, word, edges, pos)
+                expected = {a: original.copy() for a in programs}
+                stats['groups'] += 1
+                for i in range(0, n, 2):
+                    stats['pairs'] += 1
+                    a, b = original[i:i+2]
+                    x, y = ({bank[v] for v in tri} for tri in (a, b))
+                    if (not packed[i] or not packed[i+1] or len(x) != 1 or len(y) != 1
+                            or 0 in x or 0 in y):
+                        stats['unknown'] += 1
+                    elif x == y:
+                        stats['ties'] += 1
+                    else:
+                        arm = 'lt' if y.pop() < x.pop() else 'gt'
+                        expected[arm][i:i+2] = b, a
+                        stats[arm] += 1
+                for arm, (old, new) in programs.items():
+                    label = (name, arm, start, hex(word))
+                    output = old(word, inputs)
+                    require(output == (pos, [[ZERO]*n, expected[arm]], bank+packed),
+                            (label, 'reference disagrees with oracle'))
+                    require(new(word, inputs) == output, (label, 'differential mismatch'))
+    require(all(stats.values()), 'missing stress control')
+    return dict(stats, valid_inputs=sum(bool(k) for k in keys), invalid_inputs=keys.count(0))
 
 
 if __name__ == '__main__':

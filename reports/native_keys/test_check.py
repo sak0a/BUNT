@@ -1,0 +1,42 @@
+"""Controls for direct key lookups and the optional differential corpus."""
+from itertools import product
+import unittest
+
+import check
+
+
+class KeyChecks(unittest.TestCase):
+    def test_repeated_corner_only_permits_whole_tuple_or_zero_for_owner(self):
+        n = 32
+        shared = [0]*(2*n)
+        final = [(1, 1, 2)]*n
+        loads = [[n+(i ^ 1) for i in range(n)]] + [[0]*n for _ in range(6)]
+        check.check_reads(n, shared, loads, final)
+        loads[1:4] = [[x]*n for x in final[0]]
+        check.check_reads(n, shared, loads, final)
+        for col, value, reason in ((1, 0, 'own'), (4, 1, 'peer'), (2, n, 'outside')):
+            damaged = [a.copy() for a in loads]
+            damaged[col][0] = value
+            with self.assertRaisesRegex(ValueError, reason):
+                check.check_reads(n, shared, damaged, final)
+        shared[n] = 1 << 21
+        with self.assertRaisesRegex(ValueError, 'unused packed bits'):
+            check.check_reads(n, shared, loads, final)
+
+    def test_all_ordered_depth_pairs_and_table_bins(self):
+        pairs = set()
+        samples = set()
+        for positions in check.clip_pairs():
+            samples.update(map(tuple, positions))
+            a, b = ({check.exact_key(p) for p in side}
+                    for side in (positions[:4], positions[4:]))
+            if len(a) == len(b) == 1 and 0 not in a | b:
+                pairs.add((a.pop(), b.pop()))
+        grid = {check.bits(k/16) for k in range(1, 17)}
+        self.assertEqual(pairs, set(product(grid, repeat=2)))
+        for w, row in product((1, 2, 4, 8), range(33)):
+            z = check.bits(w/16) + (row << 20)
+            point = (0, 0, z, check.bits(w))
+            self.assertIn(point, samples)
+            expected = check.bits(1/16) + (row << 20)
+            self.assertEqual(check.exact_key(point), expected if expected in grid else 0)
