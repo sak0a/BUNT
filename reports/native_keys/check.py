@@ -1,0 +1,344 @@
+"""Interpret the straight-line DXIL subset emitted for the native mesh tests."""
+import operator as op
+from collections import Counter
+from fractions import Fraction
+import math
+from pathlib import Path
+import random
+import re
+import struct
+import subprocess as sp
+
+MASK = 0xffffffff
+ZERO = (0, 0, 0)
+ARMS = ('before', 'lt', 'gt')
+
+
+def require(ok, message):
+    if not ok:
+        raise ValueError(message)
+
+
+def bits(x):
+    return struct.unpack('<I', struct.pack('<f', x))[0]
+
+
+def float_token(value):
+    return value if value.startswith('%') else str(bits(float(value)))
+
+
+def signed(x):
+    return x if x < 2**31 else x - 2**32
+
+
+def shift(x, y, left):
+    require(y < 32, 'undefined shift')
+    return (x << y) & MASK if left else x >> y
+
+
+# Values, including floating-point outputs, are carried as 32-bit patterns.
+OPS = {
+    'and': op.and_, 'or': op.or_, 'xor': op.xor,
+    'add': lambda a, b: (a+b) & MASK, 'sub': lambda a, b: (a-b) & MASK,
+    'lshr': lambda a, b: shift(a, b, False), 'shl': lambda a, b: shift(a, b, True),
+    'icmp eq': op.eq, 'icmp ne': op.ne, 'icmp uge': op.ge, 'icmp ule': op.le,
+    'icmp ugt': op.gt, 'icmp ult': op.lt, 'icmp slt': lambda a, b: signed(a) < signed(b),
+    'select': lambda p, a, b: a if p else b, 'countbits': int.bit_count,
+    'bitcast': lambda a: a, 'uitofp': bits, 'sitofp': lambda a: bits(signed(a)),
+}
+
+
+def decode(text, n, ordered):
+    """Reject branches, hidden writes, unsupported arithmetic and other resource bindings."""
+    require(f'NumThreads=({n},1,1)' in text and 'MeshOutputTopology=triangle' in text, 'wrong mesh')
+    array = f'[{2*n} x i32]'
+    require(text.count('define void @main() {') == 1, 'missing entry')
+    body = text.split('define void @main() {')[1].split('\n}')[0]
+    code, components = [], {}
+    lane = handle = cb = data = root = None
+    for line in body.splitlines():
+        raw = line.partition(';')[0].strip()
+        if not raw:
+            continue
+        dst, eq, inst = raw.partition(' = ')
+        if not eq:
+            inst, dst = raw, None
+        if inst == 'call i32 @dx.op.flattenedThreadIdInGroup.i32(i32 96)':
+            require(dst and lane is None, raw)
+            lane = dst
+            continue
+        if inst == ('call %dx.types.Handle @dx.op.createHandleFromBinding(i32 217, '
+                    '%dx.types.ResBind { i32 0, i32 0, i32 0, i8 2 }, i32 0, i1 false)'):
+            require(dst and handle is None, raw)
+            handle = dst
+            continue
+        if inst == (f'call %dx.types.Handle @dx.op.annotateHandle(i32 216, %dx.types.Handle {handle}, '
+                    '%dx.types.ResourceProperties { i32 13, i32 16 })'):
+            require(handle and dst and cb is None, raw)
+            cb = dst
+            continue
+        if inst == f'call %dx.types.CBufRet.i32 @dx.op.cbufferLoadLegacy.i32(i32 59, %dx.types.Handle {cb}, i32 0)':
+            require(cb and dst and data is None, raw)
+            data = dst
+            continue
+        if inst == f'extractvalue %dx.types.CBufRet.i32 {data}, 0':
+            require(data and dst and root is None, raw)
+            root = dst
+            continue
+        if inst == f'call void @dx.op.setMeshOutputCounts(i32 168, i32 {n}, i32 {n})':
+            name, args = 'counts', ()
+        elif m := re.fullmatch(r'call i32 @dx.op.unaryBits.i32\(i32 31, i32 (%\d+)\)', inst):
+            name, args = 'countbits', m.groups()
+        elif m := re.fullmatch(r'(bitcast|uitofp|sitofp) i32 (%\d+) to float', inst):
+            name, args = m[1], (m[2],)
+        elif m := re.fullmatch(r'bitcast float (\S+) to i32', inst):
+            name, args = 'key_input', (float_token(m[1]),)
+            require(args[0] in components, 'key did not use exported XYZW')
+        elif m := re.fullmatch(r'(\w+|icmp \w+) i(?:32|1) (\S+), (\S+)', inst):
+            name, args = m[1], (m[2], m[3])
+            require(name in OPS, inst)
+        elif m := re.fullmatch(r'select i1 (\S+), i(?:32|1) (\S+), i(?:32|1) (\S+)', inst):
+            name, args = 'select', m.groups()
+        elif m := re.fullmatch(r'call void @dx.op.storeVertexOutput.f32\(i32 171, i32 0, '
+                               r'i32 0, i8 ([0-3]), float ([^,]+), i32 (%\d+)\)', inst):
+            require(m[3] == lane, inst)
+            name, args = 'position', (float_token(m[2]),)
+            dst = int(m[1])
+            components[args[0]] = dst
+        elif m := re.fullmatch(r'call void @dx.op.emitIndices\(i32 169, i32 (\S+), '
+                               r'i32 (\S+), i32 (\S+), i32 ([^)]+)\)', inst):
+            require(m[1] == lane, inst)
+            name, args = 'indices', m.groups()[1:]
+        elif inst == 'call void @dx.op.barrier(i32 80, i32 9)':
+            name, args = 'sync', ()
+        elif m := re.fullmatch(r'getelementptr (?:inbounds )?' + re.escape(
+                f'{array}, {array} addrspace(3)* @lds, i32 0, i32 ') + r'(%\d+)', inst):
+            name, args = 'ptr', m.groups()
+        elif m := re.fullmatch(r'store i32 (\S+), i32 addrspace\(3\)\* (%\d+)(?:, align 4)?', inst):
+            name, args = 'store', m.groups()
+        elif m := re.fullmatch(r'load i32, i32 addrspace\(3\)\* (%\d+)(?:, align 4)?', inst):
+            name, args = 'load', m.groups()
+        elif inst == 'ret void':
+            name, args = 'return', ()
+        else:
+            raise ValueError('unsupported fixture DXIL: '+raw)
+        code.append((name, dst, args))
+
+    names = [name for name, _, _ in code]
+    require(lane and root and names.count('counts') == names.count('return') == 1 and
+            names[-1] == 'return' and names.count('position') == 4 and names.count('indices') == 2,
+            'incomplete mesh')
+    require(all(names.index('counts') < names.index(out) for out in ('indices', 'position')),
+            'output before count')
+    require(names.count('sync') == int(ordered) and names.count('store') == 2*ordered
+            and names.count('load') == 7*ordered, 'invalid LDS protocol')
+    if ordered:
+        barrier = names.index('sync')
+        require(f'@lds = external addrspace(3) global {array}, align 4' in text, 'wrong LDS size')
+        require({a[0] for name, _, a in code if name == 'key_input'} == set(components)
+                and len(components) == 4, 'expected four distinct position operands')
+        require(names[:barrier].count('store') == 2 and 'load' not in names[:barrier]
+                and names[barrier+1:].count('indices') == 1, 'invalid barrier placement')
+
+    def execute(word, hypothetical=None):
+        # Evaluate each SSA instruction for every lane. One straight-line block
+        # plus distinct writes before the barrier makes lane scheduling irrelevant.
+        ids = list(range(n))
+        regs = {lane: ids, root: [word]*n}
+        shared = [None]*(2*n)
+        position, exports, loads = [], [], []
+
+        def read(a):
+            if a.startswith('%'):
+                return regs[a]
+            x = int(a == 'true') if a in ('true', 'false') else int(a) & MASK
+            return [x]*n
+
+        for name, dst, tokens in code:
+            args = [read(t) for t in tokens]
+            if name in OPS:
+                regs[dst] = list(map(OPS[name], *args))
+            elif name == 'key_input':
+                # Only the model stress test replaces these four bitcast inputs.
+                regs[dst] = args[0] if hypothetical is None else hypothetical[components[tokens[0]]]
+            elif name == 'position':
+                require(dst == len(position), 'missing position component')
+                position.append(args[0])
+            elif name == 'indices':
+                exports.append(list(zip(*args)))
+            elif name == 'ptr':
+                require(max(args[0]) < len(shared), 'out-of-range LDS pointer')
+                regs[dst] = args[0]
+            elif name == 'store':
+                values, locations = args
+                require(locations == ids or locations == list(range(n, 2*n)), 'non-owner store')
+                for i, v in zip(locations, values):
+                    require(shared[i] is None, 'multiple writers')
+                    shared[i] = v
+            elif name == 'sync':
+                require(None not in shared, 'incomplete publication')
+            elif name == 'load':
+                loads.append(args[0])
+                regs[dst] = [shared[i] for i in args[0]]
+        if ordered:
+            # First fetch the other lane's packed tuple. Each lane then looks
+            # up all three keys for its own and the partner's tuple.
+            require(loads[0] == [n + (i ^ 1) for i in ids], 'wrong peer')
+            for j, addresses in enumerate(loads[1:]):
+                expected = [(shared[n + (i ^ (j//3))] >> (7*(j%3))) & 127 for i in ids]
+                require(addresses == expected, ('wrong key lookup', j))
+        return list(zip(*position)), exports, shared
+
+    return execute
+
+
+def roots(n):
+    # Forward, opposite winding, opposite depth, culled, repeated, mixed depths.
+    words = [0x00200400, 0x00000402, 0x00601404, 0x80200400, 0, 0x00201400,
+             0x00200000, 0x00000400, 0x00100400, MASK]
+    for flags in range(4):
+        for high in range(8):
+            # Bit 9 of each corner depends on the translator's edge policy.
+            extra = sum(((high >> i) & 1) << (9+10*i) for i in range(3))
+            words.append(0x00200400 | extra | (flags << 30))
+    for shift in (0, 10, 20):
+        for value in (n-1, n, 511, 1023):
+            words.append((0x00200400 & ~(1023 << shift)) | (value << shift))
+    rng = random.Random(3535)
+    for _ in range(24):
+        words.append(rng.getrandbits(32))
+        words.append(sum(rng.randrange(n) << s for s in (0, 10, 20)))
+        # Deliberately include valid triangles. Uniform random words mostly cull.
+        offset = 4*rng.randrange(n//4)
+        words.append(sum((offset+j) << (10*i) for i, j in enumerate(rng.sample(range(4), 3))))
+    return list(dict.fromkeys(words))
+
+
+def vertices(n, tied):
+    # GFX10 fixture: X and Y signs use bits 0/1 and depth uses bit 2.
+    return [(bits(.5 if i & 1 else -.5), bits(.5 if i & 2 else -.5),
+             bits(.25 if i & 4 and not tied else .375), bits(1.)) for i in range(n)]
+
+
+def exact_key(raw):
+    values = struct.unpack('<4f', struct.pack('<4I', *raw))
+    if not all(map(math.isfinite, values)):
+        return 0
+    x, y, z, w = map(Fraction, values)
+    if w not in (1, 2, 4, 8) or max(abs(x), abs(y)) > w:
+        return 0
+    k = 16*z/w
+    return bits(float(z/w)) if k.denominator == 1 and 1 <= k <= 16 else 0
+
+
+def stress(arms, n):
+    """Model only. Feed hypothetical XYZW into the key bitcasts, without editing DXIL."""
+    samples = []
+    for w in (1, 2, 4, 8):
+        for k in range(1, 17):
+            z = bits(w*k/16)
+            # Exact grid with inclusive clip edges and both adjacent floats.
+            samples.extend((bits(-w), bits(w), z+d, bits(w)) for d in (0, -1, 1))
+        for x, y in ((w+1, 0), (-w-1, 0), (0, w+1), (0, -w-1)):
+            samples.append((bits(x), bits(y), bits(w/2), bits(w)))
+    rng = random.Random(116)
+    special = [0, 1, bits(-1), bits(.5), bits(1.5), bits(16), 0x80000000,
+               0x7f800000, 0xff800000, 0x7fc00001, 0x7f800001, MASK]
+    for col in range(4):
+        for value in special + [rng.getrandbits(32) for _ in range(64)]:
+            p = [bits(-.5), bits(.5), bits(.25), bits(1)]
+            p[col] = value
+            samples.append(tuple(p))
+    require(len(samples) == 512, 'expected whole stress groups')
+    keys = list(map(exact_key, samples))
+    for start in range(0, len(keys), n):
+        inputs = list(zip(*samples[start:start+n]))
+        for arm in ('lt', 'gt'):
+            _, _, shared = arms[arm](0x00200400, inputs)
+            for i, (actual, expected) in enumerate(zip(shared[:n], keys[start:start+n])):
+                require(actual == expected, ('model key', arm, samples[start+i], actual, expected))
+    invalid = keys.count(0)
+    return dict(model_valid_keys=len(keys)-invalid, model_invalid_keys=invalid)
+
+
+def reference(n, word, edges, positions):
+    original, packed, depths = [], [], []
+    for i in range(n):
+        base = (i // 32)*32 + (i % 8)*4
+        # Add to the whole word, allowing carries across field boundaries.
+        raw = (word + base * (1 + 1024 + 1024**2)) & MASK
+        tri = tuple((raw >> s) & (511 if edges else 1023) for s in (0, 10, 20))
+        if raw >> 31 or max(tri) >= n:
+            tri = ZERO
+        original.append(tri)
+        valid = len(set(tri)) == 3
+        packed.append(sum(index << (7*j) for j, index in enumerate(tri)) if valid else 0)
+        z = {positions[index][2] for index in tri}
+        depths.append(z.pop() if valid and len(z) == 1 else None)
+    return original, packed, depths
+
+
+def exercise(dest, edges, case, n):
+    key = f'{case}-{n}'
+    arms = {a: decode((dest / f'{key}-{a}.ll').read_text(), n, a != 'before') for a in ARMS}
+    pos = vertices(n, case == 'tie')
+    stats = Counter(groups=0, pairs=0, unknown=0, ties=0, lt=0, gt=0)
+    for word in roots(n):
+        stats['groups'] += 1
+        original, packed, depths = reference(n, word, edges, pos)
+        ordered = {a: original.copy() for a in ARMS}
+        for i in range(0, n, 2):
+            stats['pairs'] += 1
+            x, y = depths[i:i+2]
+            if x is None or y is None:
+                stats['unknown'] += 1
+            elif x == y:
+                stats['ties'] += 1
+            else:
+                # All fixture depths are positive. Float bit order is numerical.
+                arm = 'lt' if y < x else 'gt'
+                ordered[arm][i:i+2] = original[i+1], original[i]
+                stats[arm] += 1
+        for arm, execute in arms.items():
+            actual, writes, shared = execute(word)
+            label = (key, arm, hex(word))
+            require(actual == pos, (label, 'position'))
+            require(len(writes) == 2 and writes[0] == [ZERO]*n, (label, 'initial clear'))
+            if arm != 'before':
+                require(shared[:n] == [p[2] for p in pos], (label, 'vertex keys'))
+                require(shared[n:] == packed, (label, 'packed indices'))
+            # Exact ordered tuples test winding as well as culls and pair identity.
+            if writes[-1] != ordered[arm]:
+                i = next(i for i in range(n) if writes[-1][i] != ordered[arm][i])
+                raise ValueError((label, 'slot', i, writes[-1][i], ordered[arm][i]))
+    require(stats['unknown'] > 0, (key, 'no refusals'))
+    if case == 'tie':
+        require(stats['ties'] and not stats['lt'] and not stats['gt'], (key, 'tie coverage'))
+    else:
+        require(stats['lt'] and stats['gt'], (key, 'no exchange'))
+    stats.update(stress(arms, n))
+    return dict(stats)
+
+
+def verify(dest: Path, edges: int):
+    """Read the runner's validated .ll files. Counts are per group and adjacent pair."""
+    require(edges in (0, 1), 'invalid corner policy')
+    out = {}
+    for case in ('plain', 'tie'):
+        for n in (32, 64, 128):
+            stats = exercise(dest, edges, case, n)
+            out[f'{case}-{n}'] = stats
+            print(f'edges={edges} {case}-{n} {stats}', flush=True)
+    return out
+
+
+if __name__ == '__main__':
+    import argparse
+    cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument('dest', type=Path)
+    cli.add_argument('edges', type=int, choices=[0, 1])
+    args = cli.parse_args()
+    for path in args.dest.glob('*.dxil'):
+        sp.run(['dxv', path], check=True, stdout=sp.DEVNULL)
+        sp.run(['dxc', '-dumpbin', path, '-Fc', path.with_suffix('.ll')], check=True)
+    verify(args.dest, args.edges)
