@@ -1,5 +1,7 @@
 # Native mesh WaveSize compatibility
 
+**Historical #51 results.** For the current implementation and comparison harness see [Guest Wave32 first-lane preservation](GUEST32.md). Reproduce this older report from [af76d61](https://github.com/sak0a/BUNT/tree/af76d6111c164ad216b4a7aef3197980fc2e1afe).
+
 **Partial fix. Hold before any gameplay trial.** This draft stacks on [BUNT #50](https://github.com/sak0a/BUNT/pull/50) at `53b83c7e7e6cd0e1904a77ca795af31a6a155422`. The scope is native mesh emission when the existing request `JAXE_MESH_WAVE32=1` is active. On this branch the AMD [PowerShell](../../release/jaxe.ps1#L1907) and [launcher](../../launcher/src-tauri/src/launch/switches.rs#L165) paths can reach the change even with guarded counts **off**. No launcher setting was edited.
 
 ## Cause and policy

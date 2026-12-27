@@ -466,10 +466,25 @@ fn mesh_counts_exact() -> bool {
     })
 }
 
-/// A deliberately small proof for `JAXE_MESH_COUNTS=guarded`. A root constant
-/// is group uniform. A scalar result in general is only wave uniform.
-/// Reject unknown code *before* changing the prologue or any output guard.
-fn guarded_mesh_inputs(x: &Parts) -> Option<(Value, Value)> {
+struct MeshInputs {
+    word: Value,
+    flat: Value,
+    // At most one full-EXEC first-lane read, identified by SSA result and source.
+    first: Option<(Value, Value)>,
+}
+
+#[derive(Clone, Copy)]
+enum MeshWidth {
+    Local,
+    FirstFlat(Value),
+    // Result and first private dword, one dword per guest wave.
+    Broadcast(Value, u32),
+}
+
+/// The count rewrite and the width proof share the same allocation diamond.
+/// Only the width proof accepts guest storage, unmasked exports or a lane read.
+/// A root constant is group uniform. A scalar result in general is only wave uniform.
+fn mesh_inputs(x: &Parts, width_only: bool) -> Option<MeshInputs> {
     use crate::gfx10::Valu;
     use crate::ir::M0;
     use Operand::{Const, Literal, Scalar, Vector};
@@ -488,7 +503,7 @@ fn guarded_mesh_inputs(x: &Parts) -> Option<(Value, Value)> {
         || ms.max_vertices != ms.threads
         || ms.max_primitives != ms.threads
         || ms.topology != 2
-        || ms.lds_bytes != 0
+        || (!width_only && ms.lds_bytes != 0)
         || !x.prims.is_empty()
         || sig.kind != 3
         || sig.comp != 9
@@ -594,7 +609,17 @@ fn guarded_mesh_inputs(x: &Parts) -> Option<(Value, Value)> {
     else {
         return None;
     };
-    let [lane, wave, shift, combine, save, first, branch] = &head.insts[..] else {
+    let [
+        lane,
+        wave,
+        shift,
+        combine,
+        save,
+        lds_setup @ ..,
+        first,
+        branch,
+    ] = &head.insts[..]
+    else {
         return None;
     };
     let [set, send] = &request.insts[..] else {
@@ -628,6 +653,40 @@ fn guarded_mesh_inputs(x: &Parts) -> Option<(Value, Value)> {
     let (flat, [a, b]) = valu(combine, "v_or_b32")? else {
         return None;
     };
+    match lds_setup {
+        [] if ms.lds_bytes == 0 => {}
+        [scale, store]
+            if ms.lds_bytes % 4 == 0
+                && ms.lds_bytes / 4 >= ms.threads
+                && ms.lds_bytes / 4 <= MESH_GROUP_DWORDS =>
+        {
+            // Every flat thread writes a distinct dword in the guest segment.
+            // No access can reach the translator's two count words above it.
+            let address = binary(scale, "v_lshlrev_b32", Const(130), flat)?;
+            let Fields::Ds {
+                dst: None,
+                addr: Some(addr),
+                data,
+                offset0: 0,
+                offset1: 0,
+                gds: false,
+            } = &store.fields
+            else {
+                return None;
+            };
+            let [src] = data.as_slice() else {
+                return None;
+            };
+            if store.name() != "ds_write_b32"
+                || !store.writes.is_empty()
+                || vector(store, *addr)? != address
+                || vector(store, *src)? != flat
+            {
+                return None;
+            }
+        }
+        _ => return None,
+    }
     let writer = binary(first, "v_cmpx_eq_u32", Const(128), flat)?;
     let (saved, EXEC) = scalar(save)? else {
         return None;
@@ -649,6 +708,64 @@ fn guarded_mesh_inputs(x: &Parts) -> Option<(Value, Value)> {
         || dword >= x.native.layout[param].sgprs
     {
         return None;
+    }
+
+    // Unconditional exports need no mask reconstruction. Allow lane-local
+    // moves of defined inputs or constants and one extra converged barrier.
+    if width_only
+        && let [restore, barrier, rest @ ..] = &join.insts[..]
+        && let [setup @ .., pos, indices, end] = rest
+        && matches!(pos.fields, Fields::Exp { .. })
+    {
+        let setup = match setup {
+            [extra, tail @ ..] if extra.name() == "s_barrier" && ms.lds_bytes != 0 => tail,
+            _ => setup,
+        };
+        let mut defined = HashSet::from([lane, flat]);
+        for i in setup {
+            let (result, [src]) = valu(i, "v_mov_b32")? else {
+                return None;
+            };
+            match *src {
+                Literal(_) | Const(128..=208 | 240..=248) => {}
+                Vector { .. } if defined.contains(&vector(i, *src)?) => {}
+                Scalar { code, dwords: 1 } if i.read(Reg::S(code))? == word => {}
+                _ => return None,
+            }
+            defined.insert(result);
+        }
+        let [v, p] = x.io.exports.as_slice() else {
+            return None;
+        };
+        if scalar(restore)? != (EXEC, saved)
+            || restore.read(Reg::S(saved))? != save.write(Reg::S(saved))?
+            || st.masks.get(&restore.write(Reg::S(EXEC))?) != Some(&Bool::TRUE)
+            || barrier.name() != "s_barrier"
+            || !matches!(indices.fields, Fields::Exp { .. })
+            || v.target != Target::Position(0)
+            || v.values.contains(&None)
+            || p.target != Target::Primitive
+            || !matches!(p.values, [Some(_), None, None, None])
+            || !v
+                .values
+                .iter()
+                .chain(&p.values)
+                .flatten()
+                .all(|a| defined.contains(a))
+            || v.compressed
+            || p.compressed
+            || v.done
+            || !p.done
+            || end.name() != "s_endpgm"
+            || st.guards.iter().flatten().any(Option::is_some)
+        {
+            return None;
+        }
+        return Some(MeshInputs {
+            word,
+            flat,
+            first: None,
+        });
     }
 
     let [
@@ -682,10 +799,36 @@ fn guarded_mesh_inputs(x: &Parts) -> Option<(Value, Value)> {
         return None;
     }
 
-    // Allow simple lane-local attribute calculations, never memory, communication,
-    // a second message, control flow, a new mask, or an uninitialized input.
+    // Only lane-local attribute calculations plus one optional full-EXEC
+    // read of a defined dword. The restore dominates the whole setup, the
+    // guard check below covers every instruction and no mask can change here.
     let mut defined = HashSet::from([lane, flat]);
+    let mut first = None;
     for i in setup {
+        if width_only && first.is_none() && i.name() == "v_readfirstlane_b32" {
+            let Fields::Valu(v) = &i.fields else {
+                return None;
+            };
+            let Some(Scalar { code, dwords: 1 }) = v.dst else {
+                return None;
+            };
+            let [src] = v.src[..] else { return None };
+            let src = vector(i, src)?;
+            if code > 105
+                || !defined.contains(&src)
+                || i.writes.len() != 1
+                || *v
+                    != (Valu {
+                        dst: v.dst,
+                        src: v.src.clone(),
+                        ..Default::default()
+                    })
+            {
+                return None;
+            }
+            first = Some((i.write(Reg::S(code))?, src));
+            continue;
+        }
         if !matches!(
             i.name(),
             "v_mov_b32"
@@ -706,6 +849,8 @@ fn guarded_mesh_inputs(x: &Parts) -> Option<(Value, Value)> {
                 Literal(_) | Const(128..=208 | 240..=248) => {}
                 Vector { .. } if defined.contains(&vector(i, arg)?) => {}
                 Scalar { code, dwords: 1 } if i.read(Reg::S(code))? == word => {}
+                Scalar { code, dwords: 1 }
+                    if first.is_some_and(|(dst, _)| i.read(Reg::S(code)) == Some(dst)) => {}
                 _ => return None,
             }
         }
@@ -718,6 +863,20 @@ fn guarded_mesh_inputs(x: &Parts) -> Option<(Value, Value)> {
     let [vertex, primitive] = x.io.exports.as_slice() else {
         return None;
     };
+    if let Some((result, _)) = first {
+        // Do not reserve scratch or synchronize for a discarded scalar.
+        // The pure setup is straight-line SSA with no implicit destinations.
+        let mut live: HashSet<_> =
+            vertex.values.iter().chain(&primitive.values).flatten().copied().collect();
+        for i in setup.iter().rev() {
+            if i.writes.iter().any(|(_, v)| live.contains(v)) {
+                live.extend(i.reads.iter().map(|&(_, v)| v));
+            }
+        }
+        if !live.contains(&result) {
+            return None;
+        }
+    }
     let [Some(_), None, None, None] = primitive.values else {
         return None;
     };
@@ -758,7 +917,37 @@ fn guarded_mesh_inputs(x: &Parts) -> Option<(Value, Value)> {
             }
         }
     }
-    Some((word, flat))
+    Some(MeshInputs { word, flat, first })
+}
+
+/// Reserve before the first call to Shader::lds fixes the array length.
+/// Guest stores, exact publication and a first-lane exchange are disjoint.
+fn mesh_width_plan(x: &Parts, counts: Option<(usize, u32)>, dwords: &mut u32) -> Option<MeshWidth> {
+    let StageIo::Ms(ms) = &x.native.io else {
+        return None;
+    };
+    let guest = ms.lds_bytes / 4;
+    if counts.is_some_and(|site| site != (2, guest))
+        || *dwords != guest + 2 * u32::from(counts.is_some())
+    {
+        return None;
+    }
+    // A diagnostic probe keeps #51's narrower admission rule. It can
+    // inject unrelated writes that are outside the exchange proof.
+    let inputs = mesh_inputs(x, MESH_PROBE.get().is_none())?;
+    match inputs.first {
+        None => Some(MeshWidth::Local),
+        Some((dst, src)) if src == inputs.flat => Some(MeshWidth::FirstFlat(dst)),
+        Some((dst, _)) => {
+            let base = *dwords;
+            let end = base + ms.threads / 32;
+            if end > MESH_GROUP_DWORDS {
+                return None;
+            }
+            *dwords = end;
+            Some(MeshWidth::Broadcast(dst, base))
+        }
+    }
 }
 
 /// The launcher's legacy Wave32 request. This is distinct from the guest
@@ -1095,6 +1284,8 @@ struct Lower<'a> {
     mesh_limits: Option<(V, V)>,
     /// The proven flat lane SSA value, only present for guarded direct counts.
     direct_flat: Option<Value>,
+    /// An independent width proof. Never changes the count specialization.
+    mesh_width: Option<MeshWidth>,
     /// With [`Lower::mesh_counts`]: the IR blocks the allocation request dominates, which the
     /// requesting thread alone runs; their exports are left out.
     alloc_region: HashSet<usize>,
@@ -4336,6 +4527,18 @@ impl<'a> Lower<'a> {
                 alloc_region.clear();
             }
         }
+        let mesh_width = if s.mesh.is_some()
+            && s.wave_size == Some(32)
+            && !relay_b
+            && x.native
+                .layout
+                .iter()
+                .all(|r| r.root == RootType::Constants)
+        {
+            mesh_width_plan(x, mesh_counts, &mut s.lds_dwords)
+        } else {
+            None
+        };
         let own_bits: super::own_bits::OwnBits = match &exchange {
             Some((_, false, _)) if !LOCAL_WAVES.get() => super::own_bits::find(p, x.st),
             _ => Default::default(),
@@ -4461,6 +4664,7 @@ impl<'a> Lower<'a> {
             mesh_counts,
             mesh_limits: None,
             direct_flat: None,
+            mesh_width,
             alloc_region,
             half_outputs: half_outputs(&x.native.io, &x.outputs),
             mask_data: match x.native.stage {
@@ -5344,15 +5548,17 @@ impl<'a> Lower<'a> {
         let root_srvs = self.s.root_srvs.iter().map(|r| r.0).collect();
         let root_uavs = self.s.root_uavs.iter().map(|r| r.0).collect();
         let cmp_samplers = self.s.cmp_samplers;
-        // A guest can rely on lockstep LDS access even without explicit
-        // wave calls. Admit no shared storage except the exact-count
-        // publication when the guarded proof establishes one writer and
-        // no guest LDS. A request site alone does not prove one writer.
+        // Without a storage proof, preserve the previous zero-LDS rule.
+        // The post-optimization wave flags and call allowlist still apply.
         let mesh_candidate = self.s.mesh.is_some()
             && self.s.wave_size == Some(32)
-            && self.x.native.layout.iter().all(|r| r.root == RootType::Constants)
-            && (self.s.lds_dwords == 0
-                || (self.mesh_counts.is_some() && guarded_mesh_inputs(self.x).is_some()));
+            && self
+                .x
+                .native
+                .layout
+                .iter()
+                .all(|r| r.root == RootType::Constants)
+            && (self.s.lds_dwords == 0 || self.mesh_width.is_some());
         let mesh_emu = self.mesh_emu.take().map(|m| {
             let to_outputs = |sigs: Vec<SigElement>, offsets: Vec<u32>| {
                 sigs.into_iter()
@@ -8541,7 +8747,9 @@ impl<'a> Lower<'a> {
             std::env::var("JAXE_MESH_COUNTS")
                 .is_ok_and(|v| v.trim().eq_ignore_ascii_case("guarded"))
         }) && MESH_PROBE.get().is_none()
-            && let Some((input, flat)) = guarded_mesh_inputs(self.x)
+            && let Some(MeshInputs {
+                word: input, flat, ..
+            }) = mesh_inputs(self.x, false)
         {
             // Every lane reads the same root dword. No inter-lane communication,
             // private LDS, partial request or post-request synchronization.
@@ -8739,8 +8947,7 @@ impl<'a> Lower<'a> {
 
     fn lane_index(&mut self) -> V {
         if self.is_mesh() {
-            // The console's lane: mesh code reads no other lanes, so host
-            // waves need not match the console's.
+            // Guest ordinals come from the group index, never the physical lane.
             let f = self.mesh_thread();
             let m = self.s.m.i32(self.wave() - 1);
             return self.s.m.bin(self.s.entry, Bin::And, f, m);
@@ -13618,6 +13825,36 @@ impl<'a> Lower<'a> {
                 let is = self.s.m.cmp(c, pred::EQ, me, lane);
                 let r = self.s.m.select(c, is, a, old);
                 int(self, r)
+            }
+            "v_readfirstlane_b32"
+                if let Some(plan @ (MeshWidth::FirstFlat(dst) | MeshWidth::Broadcast(dst, _))) =
+                    self.mesh_width
+                    && matches!(inst.writes.as_slice(), [(_, value)] if *value == dst) =>
+            {
+                // All lanes execute this exact site once. Native wave order,
+                // width and contiguity do not enter either computation.
+                let flat = self.mesh_thread();
+                let high = self.s.m.i32(!31);
+                let first = self.s.m.bin(c, Bin::And, flat, high);
+                let MeshWidth::Broadcast(_, base) = plan else {
+                    return int(self, first);
+                };
+                let source = s(self, 0)?;
+                let five = self.s.m.i32(5);
+                let wave = self.s.m.bin(c, Bin::LShr, flat, five);
+                let base = self.s.m.i32(base);
+                let slot = self.s.m.bin(c, Bin::Add, base, wave);
+                let writes = self.s.m.cmp(c, pred::EQ, flat, first);
+                let lds = self.s.lds();
+                let ptr = self.s.m.element(c, lds, slot);
+                let at = self.begin_guarded(Some(writes));
+                self.s.m.store(self.cur, ptr, source);
+                self.end_guarded(at, &[]);
+                // No scratch reuse or back edge. A single unconditional
+                // rendezvous after the leader stores suffices.
+                self.group_sync(self.cur);
+                let value = self.s.m.load(self.cur, ptr);
+                int(self, value)
             }
             "v_readfirstlane_b32"
                 if inst

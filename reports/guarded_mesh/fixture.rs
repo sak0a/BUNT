@@ -133,12 +133,21 @@ fn emit(name: &str, threads: u32, lds: u32) {
             0x7e06_0d03,         // v_cvt_f32_u32 v3, v3
         ]);
     }
-    if name == "readfirst" {
-        words.extend([
-            0x7e1a_0505, // v_readfirstlane_b32 s13, v5, first flat index of each guest Wave32
-            0x7e04_020d, // v_mov_b32 v2, s13
-            0x7e04_0d02, // v_cvt_f32_u32 v2, v2
-        ]);
+    let derived = matches!(name, "derived" | "derived_shared" | "derived_full" | "dead");
+    let read = derived || matches!(name, "readfirst" | "late" | "twice");
+    if derived {
+        words.push(v2(0x1c, 2, 5, 135)); // v2 = flat | 7
+    }
+    if name == "twice" {
+        words.push(0x7e1c_0505); // second scalar result, intentionally outside the proof
+    }
+    let first = [
+        if derived { 0x7e1a_0502 } else { 0x7e1a_0505 }, // readfirstlane s13, v2 or v5
+        0x7e04_020d,                                     // v_mov_b32 v2, s13
+        0x7e04_0d02,                                     // v_cvt_f32_u32 v2, v2
+    ];
+    if read && name != "late" {
+        words.extend(first);
     }
     if masked {
         words.extend([
@@ -148,9 +157,12 @@ fn emit(name: &str, threads: u32, lds: u32) {
             0x7da8_0b06, // v_cmpx_gt_u32 v6, v5, vertex count > lane
         ]);
     }
+    if name == "late" {
+        words.extend(first); // Partial EXEC, outside the converged setup.
+    }
     words.extend([
         0xf800_00cf,
-        if name == "readfirst" {
+        if read && name != "dead" {
             0x0302_0000
         } else if matches!(name, "triangle" | "wave") {
             0x0302_0100
@@ -175,6 +187,9 @@ fn emit(name: &str, threads: u32, lds: u32) {
         words[i] = new;
     };
     match name {
+        // flat > count. With count 2 the first active guest lane is 3.
+        "late" => mutate(&mut words, 0x7da8_0b06, 0x7da8_0d05),
+        "aliased_store" => mutate(&mut words, v2(0x1a, 6, 5, 130), v2(0x1a, 6, 4, 130)),
         "wave_shift" => mutate(&mut words, v2(0x16, 5, 5, 147), v2(0x16, 5, 5, 146)),
         "branch_nz" => mutate(&mut words, 0xbf88_0002, 0xbf89_0002),
         "no_writer" => mutate(&mut words, 0x7da4_0a80, 0x7da4_0ac1),
@@ -274,6 +289,13 @@ fn wave_controls() {
     let out = std::path::PathBuf::from(std::env::var_os("EXACT_DIR").unwrap());
     for threads in [32, 64, 128] {
         emit("readfirst", threads, 0);
+        emit("derived", threads, 0);
+        emit("derived_shared", threads, 1024);
+        emit("derived_full", threads, 28 * 1024);
+        emit("twice", threads, 0);
+        emit("late", threads, 0);
+        emit("dead", threads, 0);
+        emit("aliased_store", threads, 1024);
     }
     for (wave64, file) in [(false, "compute-32.dxil"), (true, "compute-64.dxil")] {
         std::fs::write(out.join(file), compute(wave64)).unwrap();

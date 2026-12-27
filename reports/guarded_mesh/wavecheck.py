@@ -1,23 +1,27 @@
-"""Compare #50 and this worktree using the same synthetic shader inputs."""
+"""Compare #51 and this worktree using the same synthetic shader inputs."""
 import argparse
 from collections import Counter
 import json
 from pathlib import Path
-import re
 import struct
 import subprocess as sp
 
+import faults
+import leader
 import run
 from run import MODES, SHAPES, SIZES, require
 
-PARENT = "53b83c7e7e6cd0e1904a77ca795af31a6a155422"
+PARENT = "af76d6111c164ad216b4a7aef3197980fc2e1afe"
 ERROR = "WaveSize only allowed on compute or node shaders"
 GUEST_STORAGE = {"shared", "two_barriers", "full", "existing"}
+FIRST = {"readfirst", "derived", "derived_shared"}
+NEGATIVE = {"derived_full", "late", "twice", "aliased_store", "dead"}
+VALIDATED = {}
 
 
-ALL_SHAPES = set(SHAPES) | GUEST_STORAGE | set("""
+ALL_SHAPES = set(SHAPES) | GUEST_STORAGE | FIRST | NEGATIVE | set("""
 alias bad_shift branch_nz duplicate early main missing missing_position multi_writer
-no_writer other_word p_hole readfirst repeat request_export uniform v_hole wave_shift
+no_writer other_word p_hole repeat request_export uniform v_hole wave_shift
 wide wrong_lane
 """.split())
 EXPECTED = {f"{s}-{n}.dxil" for s in ALL_SHAPES for n in SIZES} | {
@@ -37,73 +41,107 @@ def psv(file):
     return data[start+28], struct.unpack_from("<II", data, start+20)
 
 
-def check_one(paths, mode, name):
+def validate(file, *, pinned=False, malformed=False):
+    data = file.read_bytes()
+    if data not in VALIDATED:
+        r = sp.run(["dxv", file], stdout=sp.PIPE, stderr=sp.STDOUT, text=True)
+        VALIDATED[data] = (r.returncode, r.stdout)
+    code, msg = VALIDATED[data]
+    require(code >= 0 and (code > 0) == (pinned or malformed)
+            and (ERROR in msg) == pinned
+            and ("Not all elements of output SV_Position" in msg) == malformed, (file, msg))
+
+
+def dump(file):
+    return sp.check_output(["dxc", "-dumpbin", file], text=True)
+
+
+def check_one(paths, mode, name, mask, evidence):
     old, legacy, portable, trial = [d / name for d in paths]
     shape, number = old.stem.split("-")
     n = int(number)
-    compute = shape == "compute"
     require(old.read_bytes() == portable.read_bytes(), ("unset changed", mode, name))
-    if compute:
+    if shape == "compute":
         require(old.read_bytes() == legacy.read_bytes() == trial.read_bytes(), name)
         require(psv(trial) == (5, (n, n)), name)
-        run.validate(trial)
+        validate(trial)
         return "compute_unchanged"
 
-    require(n in SIZES and psv(old) == (13, (0, 0xffffffff)), name)
-    require(psv(legacy) == (13, (32, 32)), name)
-    # Width remains unproven for guest LDS, first-lane reads and exact
-    # storage without a proved unique writer. Missing/uniform have no
-    # shared publication in the legacy exact path.
-    eligible = (shape not in GUEST_STORAGE | {"readfirst"}
-                and (mode != "exact" or shape in (*SHAPES, "missing", "uniform")))
-    expected = old if eligible else legacy
+    bad = shape == "missing_position"
+    unpinned, forced = (13, (0, 0xffffffff)), (13, (32, 32))
+    require(n in SIZES and psv(old) == unpinned, name)
+    validate(old, malformed=bad)
+    denied = shape in NEGATIVE
+    previous_width = (shape in GUEST_STORAGE | FIRST | NEGATIVE
+                      or (mode == "exact" and shape not in (*SHAPES, "missing", "uniform")))
+    if shape == "dead":
+        # A dead intrinsic can disappear in the parent depending on the passes.
+        previous_width = psv(legacy) == forced
+    require(psv(legacy) == (forced if previous_width else unpinned), legacy)
+    validate(legacy, pinned=previous_width, malformed=bad)
+    if not previous_width:
+        require(old.read_bytes() == legacy.read_bytes(), legacy)
+    repaired = shape in GUEST_STORAGE | FIRST or (shape == "main" and mode == "exact")
+    pinned = previous_width and not repaired
+    require(psv(trial) == (forced if pinned else unpinned), trial)
+    validate(trial, pinned=pinned, malformed=bad)
+    if shape in FIRST:
+        prior, current = dump(legacy), dump(trial)
+        require("call i32 @dx.op.waveReadLaneFirst.i32(" in prior, legacy)
+        require("@dx.op.wave" not in current and "@dx.op.quad" not in current, trial)
+        require(trial.read_bytes() != old.read_bytes(), ("reused host-first bytes", trial))
+        stats = leader.verify(current, n, shape, mode, mask)
+        if mask == 16716287 and n > 32:
+            stats["mutations_rejected"] = len(faults.mutate(current, n, shape, mode))
+        evidence[f"{mode}/{name}"] = stats
+        return "broadcast" if shape != "readfirst" else "flat_leader"
+    # Except the actual leader rewrites, a fix must equal the earlier
+    # unforced bytes. All exclusions and other cases must equal #51.
+    expected = old if repaired else legacy
     require(trial.read_bytes() == expected.read_bytes(), ("unexpected output", mode, name))
-    if shape == "readfirst":
-        asm = sp.check_output(["dxc", "-dumpbin", trial], text=True)
-        require(re.search(
-            r"(%\d+) = call i32 @dx\.op\.waveReadLaneFirst\.i32\(i32 118, i32 %\d+\)"
-            r".*?(%\d+) = uitofp i32 \1 to float"
-            r".*?call void @dx\.op\.storeVertexOutput\.f32\(i32 171, i32 0, i32 0, "
-            r"i8 2, float \2,", asm, re.S), ("missing lane-to-depth path", name))
-    # Compare identical files once. Every parent forced MS listing should
-    # reproduce the exact upstream failure with this pinned validator.
-    result = sp.run(["dxv", legacy], stdout=sp.PIPE, stderr=sp.STDOUT, text=True)
-    require(result.returncode > 0 and ERROR in result.stdout, (legacy, result.stdout))
-    require(("Not all elements of output SV_Position" in result.stdout)
-            == (shape == "missing_position"), (legacy, result.stdout))
-    ok = run.validate(old)
-    if not ok:
-        negative = sp.run(["dxv", trial], stdout=sp.PIPE, stderr=sp.STDOUT, text=True)
-        require(negative.returncode > 0 and (ERROR in negative.stdout) == (not eligible)
-                and "Not all elements of output SV_Position" in negative.stdout, name)
+    if bad:
         return "invalid_position"
-    if eligible:
-        return "repaired"
-    return "still_rejected"
+    if denied:
+        return "negative_unchanged"
+    if pinned:
+        return "still_rejected"
+    return "newly_unpinned" if repaired else "previously_valid"
 
 
 def measure(out, mask):
-    rows = {}
+    rows, evidence = {}, {}
     for mode in MODES:
         paths = [out / version / f"{mask}-{mode}-{flag}"
                  for version in ("reference", "candidate") for flag in ("absent", "on")]
-        names = {p.name for p in paths[0].glob("*.dxil")}
-        require(len(names) == 89 and names == EXPECTED and all(
-            {p.name for p in d.glob("*.dxil")} == names for d in paths), "incomplete comparison")
+        require(len(EXPECTED) == 110 and all(
+            {p.name for p in d.glob("*.dxil")} == EXPECTED for d in paths), "incomplete comparison")
         fixed = out / "candidate" / f"{mask}-base-absent"
-        for name in names:
+        for name in EXPECTED:
             shape = name.split("-")[0]
             differs = (mode == "guarded" and shape in SHAPES) or (
-                mode == "exact" and shape not in {"compute", "full", "missing", "uniform"})
+                mode == "exact" and shape not in {"compute", "full", "derived_full", "missing", "uniform"})
             require(((fixed / name).read_bytes() != (paths[2] / name).read_bytes()) == differs,
                     ("count mode mismatch", mode, name))
-        result = {name: check_one(paths, mode, name) for name in sorted(names)}
-        counts = dict(Counter(result.values()))
-        print(mask, mode, counts, flush=True)
-        require(counts == dict(repaired=21 if mode == "exact" else 69,
-                               still_rejected=63 if mode == "exact" else 15,
-                               invalid_position=3, compute_unchanged=2), counts)
-        rows[mode] = result
+            if mode == "guarded" and shape not in SHAPES:
+                baseline = out / "candidate" / f"{mask}-base-on" / name
+                require(baseline.read_bytes() == (paths[3] / name).read_bytes(), name)
+        results = {name: check_one(paths, mode, name, mask, evidence) for name in sorted(EXPECTED)}
+        counts = Counter(results.values())
+        print(mask, mode, dict(counts), flush=True)
+        exact = mode == "exact"
+        require(counts == Counter(previously_valid=21 if exact else 69,
+                                  newly_unpinned=15 if exact else 12, flat_leader=3,
+                                  still_rejected=45 if exact else 0, broadcast=6,
+                                  negative_unchanged=15, invalid_position=3, compute_unchanged=2), counts)
+        rows[mode] = results
+    totals = Counter()
+    for stats in evidence.values():
+        totals.update(stats)
+    require(len(evidence) == 27 and totals["groups"] == 378 and totals["lanes"] == 32256
+            and totals["mutations_rejected"] == (102 if mask == 16716287 else 0), totals)
+    print("Leader models", len(evidence), "files,", totals["groups"], "groups,",
+          totals["lanes"], "lanes,", totals["mutations_rejected"], "faults rejected.")
+    (out / f"leaders-{mask}.json").write_text(json.dumps(evidence, indent=2) + "\n")
     (out / f"wave-{mask}.json").write_text(json.dumps(rows, indent=2) + "\n")
     print("Regression checks passed. HOLD for shaders still rejected by dxv.")
 
@@ -119,11 +157,12 @@ def generate(out, mask):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("parent", type=Path, help="clean worktree of BUNT #50")
+    parser.add_argument("parent", type=Path, help="clean worktree of BUNT #51")
     parser.add_argument("out", type=Path, help="new external scratch location")
     parser.add_argument("--mask", type=lambda s: None if s == "unset" else int(s),
                         default=16716287, help="decimal shader mask or unset")
     args = parser.parse_args()
+    require(args.mask in (16716287, 0, None), "use 16716287, 0 or unset")
     base, out = args.parent.resolve(), args.out.resolve()
     require(sp.check_output(["git", "rev-parse", "HEAD"], cwd=base, text=True).strip() == PARENT,
             "wrong parent")
