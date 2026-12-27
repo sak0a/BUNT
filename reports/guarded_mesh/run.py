@@ -20,18 +20,18 @@ def require(ok, reason):
         raise ValueError(reason)
 
 
-def prepare(out):
-    require(sys.platform == 'linux' and not out.is_relative_to(ROOT)
+def prepare(out, source=ROOT):
+    require(sys.platform == 'linux' and not out.is_relative_to(ROOT) and not out.is_relative_to(source)
             and not any(c.isspace() for c in str(out)), 'use a fresh Linux scratch directory without spaces')
     out.mkdir(mode=0o700)
     # Same two-crate isolation as BUNT #45. No changes inside translator functions.
-    manifest = (ROOT / 'Cargo.toml').read_text()
+    manifest = (source / 'Cargo.toml').read_text()
     members = 'members = ["crates/*", "apps/*"]'
     require(manifest.count(members) == 1, 'workspace changed')
     (out / 'Cargo.toml').write_text(manifest.replace(members, 'members = ["crates/*"]'))
-    shutil.copyfile(ROOT / 'Cargo.lock', out / 'Cargo.lock')
+    shutil.copyfile(source / 'Cargo.lock', out / 'Cargo.lock')
     for crate in ('jaxe-shader', 'jaxe-tracy'):
-        shutil.copytree(ROOT / 'crates' / crate, out / 'crates' / crate)
+        shutil.copytree(source / 'crates' / crate, out / 'crates' / crate)
     emit = out / 'crates/jaxe-shader/src/emit'
     shutil.copyfile(HERE / 'fixture.rs', emit / 'exact_fixture.rs')
     with (emit / 'mod.rs').open('a') as f:
@@ -39,10 +39,10 @@ def prepare(out):
     sp.run(['cc', '-c', HERE / 'linux.c', '-o', out / 'linux.o'], check=True)
 
 
-def emit(out, mode, mask, wave32=False):
+def emit(out, mode, mask, wave32=False, *, dest=None, controls=False):
     env = {k: v for k, v in os.environ.items() if not k.startswith('JAXE_')}
     env.pop('CARGO_ENCODED_RUSTFLAGS', None)
-    dest = out / mode
+    dest = dest or out / mode
     dest.mkdir()
     env.update(EXACT_DIR=str(dest), RUSTFLAGS=f'-Clink-arg={out}/linux.o', CARGO_BUILD_JOBS='2',
                CARGO_TARGET_DIR=str(out / 'target'), CARGO_PROFILE_TEST_DEBUG='0', CARGO_INCREMENTAL='0')
@@ -54,8 +54,11 @@ def emit(out, mode, mask, wave32=False):
         env['JAXE_SHADER_OPT'] = str(mask)
     cmd = ['cargo', 'test', '--config', 'profile.dev.package."*".opt-level=0', '--offline',
            '-p', 'jaxe-shader', '--lib', '--', TEST, '--exact']
+    if controls:
+        cmd.extend(['emit::exact_fixture::wave_controls', '--test-threads=1'])
     log = sp.check_output(cmd, cwd=out, env=env, text=True)
-    require(f'test {TEST} ... ok' in log and 'test result: ok. 1 passed;' in log, log)
+    count = 2 if controls else 1
+    require(f'test {TEST} ... ok' in log and f'test result: ok. {count} passed;' in log, log)
     print(mode, log, flush=True)
 
 

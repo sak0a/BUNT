@@ -971,10 +971,13 @@ impl Shader {
 
     /// The finished container.
     pub fn finish(self) -> Vec<u8> {
-        self.try_finish().expect("unguarded shader")
+        self.try_finish(false).expect("unguarded shader").0
     }
 
-    pub(super) fn try_finish(mut self) -> Option<Vec<u8>> {
+    pub(super) fn try_finish(
+        mut self,
+        mesh_candidate: bool,
+    ) -> Option<(Vec<u8>, Option<u32>)> {
         let ud_size = (self.user_data * 4).next_multiple_of(16);
         self.fix_user_data_size(ud_size);
         // (`JAXE_UNIFORM_LOADS`: before the clean-up, which takes away the
@@ -1398,6 +1401,19 @@ impl Shader {
                 }
             }
         }
+        // SM 6.6 does not permit the WaveSize entry property on a mesh
+        // shader. For width-independent programs leave both the entry and
+        // PSV unconstrained. Do not silently relax an actual lane operation.
+        if mesh_candidate
+            && self.mesh.is_some()
+            && self.wave_size == Some(32)
+            && self.flags & flags::WAVE_OPS == 0
+            && self.m.mesh_calls_allow_any_wave()
+        {
+            self.wave_size = None;
+        }
+        // Keep the existing compute retry contract, including on Polaris.
+        let required_wave = self.wave_size;
         // GCN executes wave64 only. Keep the guest group layout, but avoid
         // asking the driver to create an unsupported WaveSize(32) PSO.
         if super::polaris() && self.wave_size == Some(32) {
@@ -1530,7 +1546,7 @@ impl Shader {
             parts.push((b"PSG1", &psg1));
         }
         parts.extend([(b"PSV0", &psv0[..]), (b"HASH", &hash), (b"DXIL", &dxil)]);
-        Some(container::build(&parts))
+        Some((container::build(&parts), required_wave))
     }
 
     /// The user-data buffer's annotation carries its size, known only now.

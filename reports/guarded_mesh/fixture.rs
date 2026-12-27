@@ -133,6 +133,13 @@ fn emit(name: &str, threads: u32, lds: u32) {
             0x7e06_0d03,         // v_cvt_f32_u32 v3, v3
         ]);
     }
+    if name == "readfirst" {
+        words.extend([
+            0x7e1a_0505, // v_readfirstlane_b32 s13, v5, first flat index of each guest Wave32
+            0x7e04_020d, // v_mov_b32 v2, s13
+            0x7e04_0d02, // v_cvt_f32_u32 v2, v2
+        ]);
+    }
     if masked {
         words.extend([
             0x7e0c_0208, // v_mov_b32 v6, s8
@@ -143,7 +150,9 @@ fn emit(name: &str, threads: u32, lds: u32) {
     }
     words.extend([
         0xf800_00cf,
-        if matches!(name, "triangle" | "wave") {
+        if name == "readfirst" {
+            0x0302_0000
+        } else if matches!(name, "triangle" | "wave") {
             0x0302_0100
         } else {
             0x0300_0000
@@ -228,5 +237,45 @@ fn exact_cases() {
             eprintln!("checking {case} {threads}");
             emit(case, threads, 0);
         }
+    }
+}
+
+// Use the same parsed guest and entry path as the mesh fixture. A compute
+// shader with a console lane instruction still requires its declared width.
+fn compute(wave64: bool) -> Vec<u8> {
+    let words = [0xd765_0004_u32, 0x0001_00c1, 0xbf81_0000]; // mbcnt_lo, endpgm
+    let native = NativeProgram {
+        stage: HwStage::Cs,
+        wave64,
+        vgprs: 8,
+        layout: vec![],
+        used: vec![],
+        io: StageIo::Cs(crate::native::ComputeIo {
+            rsrc2: 0,
+            threads: [128, 1, 1],
+        }),
+        code: words.iter().flat_map(|w| w.to_le_bytes()).collect(),
+    };
+    let p = ir::build(&native.code, wave64, native.vgprs).unwrap();
+    let st = structure::structure(&p).unwrap();
+    let res = resource::track(&p, &native.layout, native.stage, Some(&st)).unwrap();
+    let stage_io = io::raise(&p, &native).unwrap();
+    let sig = container::signature(&[], false);
+    let bytes = container::build(&[(b"OSG1", &sig)]);
+    let c = crate::dxbc::Container::parse(&bytes).unwrap();
+    let (shader, width) = super::emit_program(&c, &native, &p, &st, &stage_io, &res).unwrap();
+    assert_eq!(width, Some(if wave64 { 64 } else { 32 }));
+    shader.dxil
+}
+
+#[test]
+fn wave_controls() {
+    super::set_host_max_wave(64);
+    let out = std::path::PathBuf::from(std::env::var_os("EXACT_DIR").unwrap());
+    for threads in [32, 64, 128] {
+        emit("readfirst", threads, 0);
+    }
+    for (wave64, file) in [(false, "compute-32.dxil"), (true, "compute-64.dxil")] {
+        std::fs::write(out.join(file), compute(wave64)).unwrap();
     }
 }

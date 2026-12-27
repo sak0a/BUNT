@@ -761,12 +761,9 @@ fn guarded_mesh_inputs(x: &Parts) -> Option<(Value, Value)> {
     Some((word, flat))
 }
 
-/// Whether `JAXE_MESH_WAVE32` asks mesh shaders to declare SM 6.6 `[WaveSize(32)]`.
-///
-/// On RDNA 4, `amdxc64` compiles unannotated mesh shaders as Wave64, leaving high-LDS /
-/// high-VGPR mesh pipelines at 3-4/16 waves/SIMD. Declaring `[WaveSize(32)]` natively in
-/// DXIL raises RDNA 4 `.gs` occupancy from ~75% to >93% at >=9/16 waves/SIMD without
-/// requiring Radeon Developer Panel Driver Experiments.
+/// The launcher's legacy Wave32 request. This is distinct from the guest
+/// wave width. The finalizer can drop the request for independent native
+/// mesh programs, after any conversion to compute and optimizer rewrites.
 fn mesh_wave32() -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     *ON.get_or_init(|| {
@@ -5347,7 +5344,15 @@ impl<'a> Lower<'a> {
         let root_srvs = self.s.root_srvs.iter().map(|r| r.0).collect();
         let root_uavs = self.s.root_uavs.iter().map(|r| r.0).collect();
         let cmp_samplers = self.s.cmp_samplers;
-        let wave_size = self.s.wave_size;
+        // A guest can rely on lockstep LDS access even without explicit
+        // wave calls. Admit no shared storage except the exact-count
+        // publication when the guarded proof establishes one writer and
+        // no guest LDS. A request site alone does not prove one writer.
+        let mesh_candidate = self.s.mesh.is_some()
+            && self.s.wave_size == Some(32)
+            && self.x.native.layout.iter().all(|r| r.root == RootType::Constants)
+            && (self.s.lds_dwords == 0
+                || (self.mesh_counts.is_some() && guarded_mesh_inputs(self.x).is_some()));
         let mesh_emu = self.mesh_emu.take().map(|m| {
             let to_outputs = |sigs: Vec<SigElement>, offsets: Vec<u32>| {
                 sigs.into_iter()
@@ -5376,9 +5381,11 @@ impl<'a> Lower<'a> {
                 prim_outputs: to_outputs(m.prim_sigs, m.prim_offsets),
             }
         });
-        let dxil = {
+        let (dxil, wave_size) = {
             let _zone = jaxe_tracy::zone!("shader: write DXIL");
-            self.s.try_finish().ok_or_else(|| unsupported(0, "unsafe optimized discard mask"))?
+            self.s
+                .try_finish(mesh_candidate)
+                .ok_or_else(|| unsupported(0, "unsafe optimized discard mask"))?
         };
         Ok(Lowered {
             mesh_emu,

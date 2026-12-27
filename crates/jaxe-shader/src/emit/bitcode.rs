@@ -328,6 +328,28 @@ pub(crate) struct Module {
 }
 
 impl Module {
+    /// Conservative allowlist for a native mesh shader with no dependence on
+    /// host wave width. Check after optimization: a pass can add a wave call.
+    /// Even a dead declaration outside this subset keeps the previous policy.
+    pub(super) fn mesh_calls_allow_any_wave(&self) -> bool {
+        self.funcs.iter().all(|f| matches!(
+            f.name.as_str(),
+            "main"
+                | "dx.op.annotateHandle"
+                | "dx.op.barrier"
+                | "dx.op.binary.i32"
+                | "dx.op.cbufferLoadLegacy.i32"
+                | "dx.op.createHandleFromBinding"
+                | "dx.op.emitIndices"
+                | "dx.op.flattenedThreadIdInGroup.i32"
+                | "dx.op.groupId.i32"
+                | "dx.op.setMeshOutputCounts"
+                | "dx.op.storeVertexOutput.f32"
+                | "dx.op.tertiary.i32"
+                | "dx.op.unaryBits.i32"
+        ))
+    }
+
     /// An optimized live-quad form must still have a real discard and
     /// must never demote every lane unconditionally on entry. The latter
     /// also leaves stale native-16 flags on three known pixel programs.
