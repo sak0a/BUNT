@@ -503,7 +503,6 @@ fn mesh_wave32() -> bool {
 struct MeshOrdinal {
     info: Option<V>,
     wave_number: Option<V>,
-    base: Option<V>,
     low: Option<V>,
     lane: Option<V>,
 }
@@ -14338,16 +14337,7 @@ impl<'a> Lower<'a> {
                 let (a, b) = (s(self, 0)?, s(self, 1)?);
                 let (op, a, b) = match name {
                     "v_and_b32" => (Bin::And, a, b),
-                    "v_or_b32" => {
-                        let m = &self.mesh_ordinal;
-                        if m.base == Some(a) && m.lane == Some(b)
-                            || m.base == Some(b) && m.lane == Some(a)
-                        {
-                            // The base and lane occupy disjoint bits.
-                            return Ok(self.mesh_thread());
-                        }
-                        (Bin::Or, a, b)
-                    }
+                    "v_or_b32" => (Bin::Or, a, b),
                     "v_xor_b32" => (Bin::Xor, a, b),
                     "v_add_nc_u32" => (Bin::Add, a, b),
                     "v_sub_nc_u32" => (Bin::Sub, a, b),
@@ -14369,18 +14359,6 @@ impl<'a> Lower<'a> {
             }
             "v_lshlrev_b32" | "v_lshrrev_b32" | "v_ashrrev_i32" => {
                 let (sh, a) = (s(self, 0)?, s(self, 1)?);
-                if name == "v_lshrrev_b32"
-                    && self.mesh_ordinal.info == Some(a)
-                    && self.s.m.int_k(sh) == Some((32, 18))
-                {
-                    // Mesh groups have at most 128 threads. No wave bits are
-                    // truncated by ((flat >> 6) << 24) >> 18.
-                    let flat = self.mesh_thread();
-                    let mask = k(self, !63);
-                    let base = self.s.m.bin(c, Bin::And, flat, mask);
-                    self.mesh_ordinal.base = Some(base);
-                    return Ok(base);
-                }
                 let sh = m31(self, sh);
                 let op = match name {
                     "v_lshlrev_b32" => Bin::Shl,
@@ -14712,14 +14690,6 @@ impl<'a> Lower<'a> {
                 if (every_lane || self.console_halves()) && !self.x.native.wave64 {
                     lane = m31(self, lane);
                 }
-                // Mesh lanes are flat & 63 independently of host wave size.
-                // With all bits set, low = min(lane, 32) and high = lane - low.
-                let full_mesh = self.native_mesh64()
-                    && self.s.m.int_k(a) == Some((32, u64::from(u32::MAX)));
-                if full_mesh && name == "v_mbcnt_hi_u32_b32" && self.mesh_ordinal.low == Some(b) {
-                    self.mesh_ordinal.lane = Some(lane);
-                    return Ok(lane);
-                }
                 let below = if name == "v_mbcnt_lo_u32_b32" {
                     lane
                 } else {
@@ -14728,22 +14698,6 @@ impl<'a> Lower<'a> {
                     let low = self.s.m.cmp(c, pred::IULT, lane, k32);
                     self.s.m.select(c, low, z, t)
                 };
-                if full_mesh {
-                    let lo = name == "v_mbcnt_lo_u32_b32";
-                    let n = if lo {
-                        let width = k(self, 32);
-                        self.s.op(c, "binary.i32", Attr::ReadNone, self.s.t.i32, 40, &[lane, width])
-                    } else {
-                        below
-                    };
-                    if self.s.m.int_k(b) == Some((32, 0)) {
-                        if lo {
-                            self.mesh_ordinal.low = Some(n);
-                        }
-                        return Ok(n);
-                    }
-                    return Ok(self.s.m.bin(c, Bin::Add, n, b));
-                }
                 // (1 << below) - 1, all ones from 32 on.
                 let (one, k32, ones) = (k(self, 1), k(self, 32), k(self, u32::MAX));
                 let sh = m31(self, below);
@@ -14755,7 +14709,18 @@ impl<'a> Lower<'a> {
                 let n = self
                     .s
                     .op(c, "unaryBits.i32", Attr::ReadNone, self.s.t.i32, 31, &[x]);
-                self.s.m.bin(c, Bin::Add, n, b)
+                let result = self.s.m.bin(c, Bin::Add, n, b);
+                // Track only the unmodified SSA results. A full LO mask
+                // with seed zero yields min(lane, 32). Adding its full HI
+                // counterpart gives lane, since mesh lanes are flat & 63.
+                if self.native_mesh64() && self.s.m.int_k(a) == Some((32, u64::from(u32::MAX))) {
+                    if name == "v_mbcnt_lo_u32_b32" && self.s.m.int_k(b) == Some((32, 0)) {
+                        self.mesh_ordinal.low = Some(result);
+                    } else if name == "v_mbcnt_hi_u32_b32" && self.mesh_ordinal.low == Some(b) {
+                        self.mesh_ordinal.lane = Some(result);
+                    }
+                }
+                result
             }
             _ => return Err(name),
         })
