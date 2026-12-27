@@ -1,0 +1,41 @@
+*** SYNTHETIC - generated offline, not a measurement ***
+Background exploration run
+==========================
+mode: background    status: ANNOTATED    decision: annotate
+run 01JBENCH0000SYNTHETIC0001   route 4,698.6 m at 20 m/s, fixed time, scored 100 m to lap end
+performance log: perf-own.csv (this run's own directory)
+
+Why
+  [annotate] the system changed the video memory budget, which the engine's memory policy reads
+  [annotate] presentation mode changed during the window
+  [annotate] focus was elsewhere (count and duration recorded)
+  [annotate] other programs took CPU or GPU time above the limit
+  [annotate] physical input was withheld from the benchmark instance
+  [annotate] a controller was connected or removed
+  [annotate] background exploration: never promoted to scoring
+
+Exploration figures (not comparable with scored runs): 18690 frames in 229.5 s
+  mean FPS (frames / time)                   81.44
+  p50 frame time                             12.15 ms
+  p95                                        15.68 ms
+  p99                                        16.69 ms
+  p99.9                                      17.21 ms
+  longest frame                              102.4 ms
+  1% low (slowest 1% of frames, averaged)    55.78 fps
+  0.1% low (slowest 0.1%, averaged)          36.67 fps
+  time in frames over 16.67 ms               0.65 %
+  time in frames over 11.11 ms               78.83 %
+  time in frames over 8.33 ms                100.00 %
+  frames of 50 ms or more                    0.78 / min
+  100 ms or more                             0.26 / min
+  500 ms or more                             0 in the window
+
+Independent capture (kept apart from the engine's figures)
+  presents: engine 18690, capture 18691; typical difference 0.088 ms; drift -4 ppm
+  presentation modes seen: Hardware: Independent Flip -> Composed: Flip -> Hardware: Independent Flip
+  displayed cadence: 81.44 fps, p99 16.70 ms, 0 rendered frames never shown
+
+Aggregate state changes in the window (counts and durations only)
+  focus left the game 0 time(s), 229 s unfocused; input withheld on 412 polls, reached the title on 0
+  outside load: CPU 31.0 %, GPU 14.0 % (None = not observed)
+  ownership: only pid 4242 of this run was closed; 0 other process(es) left alone

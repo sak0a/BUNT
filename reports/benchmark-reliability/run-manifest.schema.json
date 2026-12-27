@@ -1,0 +1,109 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "BUNT benchmark run manifest (minimal, draft 1)",
+  "description": "One file per run, written before launch and completed after it. Paths are relative to the run directory. No user names, absolute paths, window titles, key identities or cursor positions.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "run_id", "mode", "created_utc", "experiment", "build", "settings", "route", "ownership", "window", "evidence", "signals", "verdict"],
+  "properties": {
+    "schema": {"enum": ["bunt-run-manifest/1"]},
+    "synthetic": {"type": "boolean"},
+    "run_id": {"type": "string", "pattern": "[0-9A-Z]{26}"},
+    "mode": {"enum": ["controlled", "background"]},
+    "created_utc": {"type": "string", "pattern": "\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z"},
+    "experiment": {
+      "type": "object", "additionalProperties": false,
+      "required": ["id", "arm", "block", "position", "cache", "predeclared_sha256"],
+      "properties": {
+        "id": {"type": "string"},
+        "arm": {"enum": ["A", "B"]},
+        "block": {"type": "integer"},
+        "position": {"enum": ["A1", "B1", "B2", "A2", "A3", "B3", "B4", "A4"]},
+        "cache": {"enum": ["cold", "warm"]},
+        "predeclared_sha256": {"type": "string", "pattern": "[0-9a-f]{64}"}
+      }
+    },
+    "build": {
+      "type": "object", "additionalProperties": false,
+      "required": ["commit", "engine_sha256", "features"],
+      "properties": {
+        "commit": {"type": "string", "pattern": "[0-9a-f]{40}"},
+        "patch_sha256": {"type": ["string", "null"]},
+        "engine_sha256": {"type": "string", "pattern": "[0-9a-f]{64}"},
+        "features": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "settings": {
+      "type": "object", "additionalProperties": false,
+      "required": ["effective_sha256", "resolution", "refresh_hz", "frame_cap", "vsync", "frame_generation", "ray_tracing", "background_cap", "window_mode"],
+      "properties": {
+        "effective_sha256": {"type": "string", "pattern": "[0-9a-f]{64}"},
+        "resolution": {"type": "string", "pattern": "\\d+x\\d+"},
+        "internal_resolution": {"type": "string"},
+        "refresh_hz": {"type": "number"},
+        "frame_cap": {"type": "integer"},
+        "vsync": {"type": "boolean"},
+        "frame_generation": {"type": "boolean"},
+        "ray_tracing": {"type": "string"},
+        "background_cap": {"enum": ["off"]},
+        "window_mode": {"enum": ["borderless", "windowed"]}
+      }
+    },
+    "route": {
+      "type": "object", "additionalProperties": false,
+      "required": ["hash", "traversal", "speed_mps", "step_m", "laps", "sections_m"],
+      "properties": {
+        "hash": {"type": "string"},
+        "traversal": {"enum": ["fixed_time", "fixed_step"]},
+        "speed_mps": {"type": ["number", "null"]},
+        "step_m": {"type": ["number", "null"]},
+        "laps": {"type": "integer"},
+        "sections_m": {"type": "object"}
+      }
+    },
+    "ownership": {
+      "type": "object", "additionalProperties": false,
+      "required": ["pid", "process_created_utc_ns", "job", "close", "others_untouched"],
+      "properties": {
+        "pid": {"type": "integer"},
+        "process_created_utc_ns": {"type": "integer"},
+        "job": {"type": "boolean"},
+        "close": {"enum": ["exited_by_itself", "closed_when_asked", "terminated_after_grace", "not_started"]},
+        "others_untouched": {"type": "boolean"}
+      }
+    },
+    "window": {
+      "type": "object", "additionalProperties": false,
+      "required": ["lap_start_unix_ms", "lap_end_unix_ms", "scored_from_m", "scored_to_m", "frames", "seconds"],
+      "properties": {
+        "lap_start_unix_ms": {"type": "integer"},
+        "lap_end_unix_ms": {"type": ["integer", "null"]},
+        "scored_from_m": {"type": "number"},
+        "scored_to_m": {"type": "number"},
+        "frames": {"type": ["integer", "null"]},
+        "seconds": {"type": ["number", "null"]}
+      }
+    },
+    "evidence": {
+      "type": "object",
+      "description": "file name -> sha256 of the unedited file",
+      "required": ["tp-log.txt", "done.txt"]
+    },
+    "signals": {
+      "type": "object",
+      "description": "Aggregates over the scored window. null means not observed.",
+      "required": ["gate_armed", "focus_lost", "unfocused_ms", "background_cap_ms", "presentation_mode_changes", "occluded_ms", "minimized_ms", "display_changes", "session_events", "input_reached", "input_suppressed", "external_cpu_pct", "external_gpu_pct", "vram_budget_step_mb", "shader_misses", "camera_mismatches"]
+    },
+    "verdict": {
+      "type": "object", "additionalProperties": false,
+      "required": ["status", "decision", "reasons", "promotable_to_scoring"],
+      "properties": {
+        "status": {"enum": ["scored", "validation", "annotated", "invalid", "aborted"]},
+        "decision": {"enum": ["continue", "annotate", "invalidate", "abort"]},
+        "reasons": {"type": "array", "items": {"type": "string"}},
+        "promotable_to_scoring": {"type": "boolean"},
+        "metrics": {"type": ["object", "null"]}
+      }
+    }
+  }
+}

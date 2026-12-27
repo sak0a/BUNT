@@ -1,0 +1,133 @@
+{
+  "schema": "bunt-run-manifest/1",
+  "synthetic": true,
+  "run_id": "01JBENCH0000SYNTHETIC00010",
+  "mode": "background",
+  "created_utc": "2027-01-15T08:00:00Z",
+  "experiment": {
+    "id": "synthetic-example",
+    "arm": "A",
+    "block": 1,
+    "position": "A1",
+    "cache": "warm",
+    "predeclared_sha256": "4f45c3bb9bbe3e5cd7f2695bc2792c3a0b73263455851c9809bb8190d198d52f"
+  },
+  "build": {
+    "commit": "703aff4925589195a9a1145e29b9709be2002028",
+    "patch_sha256": null,
+    "engine_sha256": "ee7676eb6e1cb6c15a44bb963c71da7da3a1b77b8879ac4efb08f03b773403e3",
+    "features": [
+      "bench"
+    ]
+  },
+  "settings": {
+    "effective_sha256": "8f5ef4c8ed4f5a257b2f6bda9a754bebd92722cb43a3293675e0b25597dac5ee",
+    "resolution": "1920x1080",
+    "refresh_hz": 60.0,
+    "frame_cap": 0,
+    "vsync": false,
+    "frame_generation": false,
+    "ray_tracing": "profile",
+    "background_cap": "off",
+    "window_mode": "borderless"
+  },
+  "route": {
+    "hash": "camera-v2 route hash",
+    "traversal": "fixed_time",
+    "speed_mps": 20.0,
+    "step_m": null,
+    "laps": 1,
+    "sections_m": {
+      "full": [
+        100.0,
+        4698.6
+      ]
+    }
+  },
+  "ownership": {
+    "pid": 4242,
+    "process_created_utc_ns": 1799999940001000000,
+    "job": true,
+    "close": "closed_when_asked",
+    "others_untouched": true
+  },
+  "window": {
+    "lap_start_unix_ms": 1800000000000,
+    "lap_end_unix_ms": 1800000234930,
+    "scored_from_m": 100.0,
+    "scored_to_m": 4698.6,
+    "frames": 18690,
+    "seconds": 229.503
+  },
+  "evidence": {
+    "tp-log.txt": "086228e033bba88c7b7b22713c75a21d41bb7c1986d8ba2fbd92f664259e690c",
+    "done.txt": "6544de8c6b04c737788c6be2ea763ae97d0b33e23e781ef3b4dc303d26a0fe8e",
+    "logs/perf-own.csv": "5cc590aa15e97595e13963c72aea8d3fbe65fbf5dd5f8fc690ee479f73d45548"
+  },
+  "signals": {
+    "gate_armed": true,
+    "background_cap_configured": false,
+    "diagnostics_configured": false,
+    "capture_running": true,
+    "capture_cost_cleared": false,
+    "focus_lost": 0,
+    "unfocused_ms": 229000,
+    "background_cap_ms": 0,
+    "presentation_mode_changes": 2,
+    "occluded_ms": 0,
+    "minimized_ms": 0,
+    "display_changes": 0,
+    "session_events": 0,
+    "resize_events": 0,
+    "input_reached": 0,
+    "input_suppressed": 412,
+    "controller_reconnects": 1,
+    "viewport_valid": true,
+    "camera_mismatches": 0,
+    "player_displacement_m": 0.0,
+    "deaths": 0,
+    "pause_or_menu_ms": 0,
+    "shader_misses": 0,
+    "pipelines_peak": 0,
+    "dropped_draws_peak": 0.0,
+    "external_cpu_pct": 31.0,
+    "external_gpu_pct": 14.0,
+    "clock_step_ms": 0.0,
+    "vram_budget_step_mb": 512,
+    "pacing_fallback": false,
+    "device_lost": false,
+    "crashed": false,
+    "stop_requested": false,
+    "lease_lost": false
+  },
+  "verdict": {
+    "status": "annotated",
+    "decision": "annotate",
+    "reasons": [
+      "annotate: the system changed the video memory budget, which the engine's memory policy reads",
+      "annotate: presentation mode changed during the window",
+      "annotate: focus was elsewhere (count and duration recorded)",
+      "annotate: other programs took CPU or GPU time above the limit",
+      "annotate: physical input was withheld from the benchmark instance",
+      "annotate: a controller was connected or removed",
+      "annotate: background exploration: never promoted to scoring"
+    ],
+    "promotable_to_scoring": false,
+    "metrics": {
+      "mean_fps": 81.43679499493379,
+      "p50_ms": 12.153,
+      "p95_ms": 15.675,
+      "p99_ms": 16.694,
+      "p999_ms": 17.213,
+      "max_ms": 102.426,
+      "low1_avg_fps": 55.783212713322314,
+      "low01_avg_fps": 36.67139534659294,
+      "over_16.67_time_pct": 0.6483601980204733,
+      "over_11.11_time_pct": 78.83150774173728,
+      "over_8.33_time_pct": 100.0,
+      "h50_per_min": 0.7843030015563447,
+      "h100_per_min": 0.2614343338521149,
+      "h500": 0
+    }
+  }
+}

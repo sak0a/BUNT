@@ -1,0 +1,35 @@
+*** SYNTHETIC - generated offline, not a measurement ***
+Validation pass of the same run plan with independent capture
+=============================================================
+mode: controlled    status: VALIDATION    decision: annotate
+run 01JBENCH0000SYNTHETIC0001   route 4,698.6 m at 20 m/s, fixed time, scored 100 m to lap end
+performance log: perf-own.csv (this run's own directory)
+
+Why
+  [annotate] independent capture ran: a validation run, kept out of the scored set
+
+Validation figures (capture ran; not pooled with scored runs): 20190 frames in 229.2 s
+  mean FPS (frames / time)                   88.07
+  p50 frame time                             11.06 ms
+  p95                                        14.34 ms
+  p99                                        14.92 ms
+  p99.9                                      15.40 ms
+  longest frame                              80.8 ms
+  1% low (slowest 1% of frames, averaged)    63.98 fps
+  0.1% low (slowest 0.1%, averaged)          49.07 fps
+  time in frames over 16.67 ms               0.06 %
+  time in frames over 11.11 ms               29.20 %
+  time in frames over 8.33 ms                100.00 %
+  frames of 50 ms or more                    0.52 / min
+  100 ms or more                             0.00 / min
+  500 ms or more                             0 in the window
+
+Independent capture (kept apart from the engine's figures)
+  presents: engine 20190, capture 20189; typical difference 0.148 ms; drift 2 ppm
+  presentation modes seen: Hardware: Independent Flip
+  displayed cadence: 87.85 fps, p99 15.02 ms, 51 rendered frames never shown
+
+Aggregate state changes in the window (counts and durations only)
+  focus left the game 0 time(s), 0 s unfocused; input withheld on 0 polls, reached the title on 0
+  outside load: CPU 2.0 %, GPU 0.0 % (None = not observed)
+  ownership: only pid 4242 of this run was closed; 0 other process(es) left alone

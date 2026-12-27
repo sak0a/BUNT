@@ -1,0 +1,30 @@
+*** SYNTHETIC - generated offline, not a measurement ***
+Controlled scoring run A1
+=========================
+mode: controlled    status: SCORED    decision: annotate
+run 01JBENCH0000SYNTHETIC0001   route 4,698.6 m at 20 m/s, fixed time, scored 100 m to lap end
+performance log: perf-own.csv (this run's own directory)
+
+Why
+  [annotate] presentation mode not observed in this run
+
+Scored figures: 20190 frames in 229.2 s
+  mean FPS (frames / time)                   88.07
+  p50 frame time                             11.06 ms
+  p95                                        14.34 ms
+  p99                                        14.92 ms
+  p99.9                                      15.40 ms
+  longest frame                              80.8 ms
+  1% low (slowest 1% of frames, averaged)    63.98 fps
+  0.1% low (slowest 0.1%, averaged)          49.07 fps
+  time in frames over 16.67 ms               0.06 %
+  time in frames over 11.11 ms               29.20 %
+  time in frames over 8.33 ms                100.00 %
+  frames of 50 ms or more                    0.52 / min
+  100 ms or more                             0.00 / min
+  500 ms or more                             0 in the window
+
+Aggregate state changes in the window (counts and durations only)
+  focus left the game 0 time(s), 0 s unfocused; input withheld on 0 polls, reached the title on 0
+  outside load: CPU 2.0 %, GPU 0.0 % (None = not observed)
+  ownership: only pid 4242 of this run was closed; 0 other process(es) left alone

@@ -1,0 +1,12 @@
+[package]
+name = "bench-input-gate"
+version = "0.0.0"
+edition = "2024"
+publish = false
+description = "Research prototype: a scoped input policy for one benchmark instance. Pure logic, no OS calls."
+
+# Not part of jaxe's workspace: a standalone model with no dependencies.
+[workspace]
+
+[lib]
+path = "src/lib.rs"
