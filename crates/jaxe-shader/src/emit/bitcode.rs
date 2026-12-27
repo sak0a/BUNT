@@ -689,6 +689,28 @@ impl Module {
         }
     }
 
+    /// Read a literal optionally wrapped by DXIL Bfrev. Do not follow
+    /// phis or selects, which may have other values on different paths.
+    pub(crate) fn literal_or_bfrev_i32(&self, v: V) -> Option<u32> {
+        if let Some((32, bits)) = self.int_k(v) {
+            return Some(bits as u32);
+        }
+        let V::Inst(i) = v else { return None };
+        let Op::Call(f, args) = &self.insts[i as usize].op else {
+            return None;
+        };
+        let &[op, arg] = args.as_slice() else {
+            return None;
+        };
+        if self.funcs[*f as usize].name != "dx.op.unary.i32" || self.int_k(op) != Some((32, 30)) {
+            return None;
+        }
+        let (32, bits) = self.int_k(arg)? else {
+            return None;
+        };
+        Some((bits as u32).reverse_bits())
+    }
+
     /// The bits of a float constant, also one made as the bitcast of an
     /// integer constant (a console literal); `None` for anything else.
     pub fn float_bits(&self, v: V) -> Option<u32> {

@@ -17155,11 +17155,57 @@ impl<'a> Lower<'a> {
         Ok(Some(allowed))
     }
 
+    /// Fixed native mesh output starts with three zero indices per slot.
+    /// No other lane writes this slot. A zero export is redundant only if
+    /// no *other* primitive export can precede it, even via a backedge.
+    /// Include both arms of every branch, regardless of the EXEC mask.
+    fn mesh_slot_still_clear(&self, site: Site) -> bool {
+        let exits = &self.x.st.exits;
+        let mut pending = Vec::new();
+        for other in &self.x.io.exports {
+            if other.target == Target::Primitive && other.site != site {
+                pending.push(other.site.0);
+            }
+        }
+        let mut seen = vec![false; exits.len()];
+        while let Some(b) = pending.pop() {
+            if b == site.0 || b >= exits.len() {
+                return false;
+            }
+            if !seen[b] {
+                seen[b] = true;
+                match exits[b] {
+                    LaneExit::End => {}
+                    LaneExit::Jump(t) => pending.push(t),
+                    LaneExit::Branch { taken, not_taken, .. } => {
+                        pending.extend([taken, not_taken]);
+                    }
+                    LaneExit::Indirect => return false,
+                }
+            }
+        }
+        true
+    }
+
     /// Mesh: `exp prim` as the lane's primitive. Bit 31 culls it (all
     /// indices 0: no area).
     fn emit_indices(&mut self, e: &Export, guard: Option<V>) -> Result<(), Why> {
         let v = e.values[0].ok_or("a primitive export without its indices")?;
         let x = self.i32_of(v)?;
+        // The fixed prologue's clear must stay. Only erase a repeated
+        // clear, never a later cull which could hide live geometry.
+        if self.x.native.wave64
+            && self.s.mesh.is_some()
+            && !self.relay_b
+            && self.mesh_counts.is_none()
+            && !mesh_counts_exact()
+            && MESH_PROBE.get().is_none()
+            && let Some(bits) = self.s.m.literal_or_bfrev_i32(x)
+            && (bits == 0 || bits & 0x8000_0000 != 0)
+            && self.mesh_slot_still_clear(e.site)
+        {
+            return Ok(());
+        }
         let flat = self.mesh_thread();
         let guard = self.mesh_output_guard(flat, true, guard)?;
         let at = self.begin_guarded(guard);
