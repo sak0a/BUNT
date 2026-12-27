@@ -833,6 +833,8 @@ struct FixedPosition {
     // This is an arithmetic identity only. It implies nothing about
     // allocation, the number of active lanes, or the primitive guard.
     rebuild: Option<(Value, PositionOrdinal)>,
+    // Only for a unique terminal constant triangle with one slot per thread.
+    single: Option<[u32; 3]>,
 }
 
 /// Follow the actual position predicate through SSA, independently of any
@@ -1030,11 +1032,53 @@ fn fixed_position_mask(x: &Parts, outputs: &[SigElement]) -> Option<FixedPositio
             Some((id, rebuilt(id)?))
         })();
     }
+    // Fuse the fixed pre-clear and the final index write only if every
+    // thread visits the same sole primitive site once. Both the guest and
+    // per-lane CFG must be the acyclic allocation diamond with a common tail.
+    // No earlier export, primitive attribute or probe may observe the change.
+    let single = (|| {
+        if !matches!(ordinal, PositionOrdinal::Zero)
+            || MESH_PROBE.get().is_some()
+            || !x.prims.is_empty()
+            || x.io.exports.len() != 2
+            || pos.done
+            || !prim.done
+            || prim.compressed
+            || b != 2
+        {
+            return None;
+        }
+        let StageIo::Ms(ms) = &x.native.io else { return None };
+        let [head, request, join] = &x.p.blocks[..] else { return None };
+        if !matches!(ms.threads, 32 | 64 | 128)
+            || ms.max_vertices != ms.threads
+            || ms.max_primitives != ms.threads
+            || ms.lds_bytes != 0
+            || head.exit != (Exit::Branch { taken: 2, not_taken: 1 })
+            || request.exit != Exit::Jump(2)
+            || join.exit != Exit::End
+            || !matches!(st.exits[..], [
+                LaneExit::Branch { taken: 2, not_taken: 1, .. },
+                LaneExit::Jump(2),
+                LaneExit::End
+            ])
+            || prim.site.1 + 2 != join.insts.len()
+            || !matches!(join.insts[prim.site.1].fields, Fields::Exp { .. })
+            || join.insts.last()?.name() != "s_endpgm"
+        {
+            return None;
+        }
+        let [Some(payload), None, None, None] = prim.values else { return None };
+        let (_, [Literal(bits)]) = def(payload, "v_mov_b32")? else { return None };
+        let corners = [0, 10, 20].map(|shift| (bits >> shift) & super::corner_index_mask());
+        (bits >> 31 == 0 && corners.iter().all(|&j| j < ms.threads)).then_some(corners)
+    })();
     Some(FixedPosition {
         site: pos.site,
         count,
         ordinal,
         rebuild,
+        single,
     })
 }
 
@@ -8846,6 +8890,14 @@ impl<'a> Lower<'a> {
         }
         if self.exchange.is_none() {
             self.fixed_position = fixed_position_mask(self.x, &self.s.outputs);
+            if let Some(pos) = &mut self.fixed_position
+                && (mesh.max_vertices != threads
+                    || mesh.max_primitives != threads
+                    || !self.sections.is_empty()
+                    || !self.alloc_region.is_empty())
+            {
+                pos.single = None;
+            }
         }
         let e = self.s.entry;
         let void = self.s.t.void;
@@ -8857,6 +8909,10 @@ impl<'a> Lower<'a> {
             .op(e, "setMeshOutputCounts", Attr::NoUnwind, void, 168, &[v, p]);
         let flat = self.mesh_thread();
         let z = self.s.m.i32(0);
+        if self.fixed_position.is_some_and(|pos| pos.single.is_some()) {
+            // emit_indices writes every slot, including inactive lanes.
+            return Ok(());
+        }
         // Every primitive of the declared count starts culled, also those
         // past the lanes (a count of 256 with 128 lanes): lane n culls
         // primitives n, n + lanes, ... The host draws all it was promised,
@@ -17715,6 +17771,33 @@ impl<'a> Lower<'a> {
         let x = self.i32_of(v)?;
         let flat = self.mesh_thread();
         let guard = self.mesh_output_guard(flat, true, guard)?;
+        if let Some(pos) = self.fixed_position
+            && let Some(corners) = pos.single
+        {
+            // All corners have ordinal zero. The position predicate is
+            // uniform, but the primitive guard may still vary by lane.
+            let count = self.i32_of(pos.count)?;
+            let c = self.cur;
+            let zero = self.s.m.i32(0);
+            let present = self.s.m.cmp(c, pred::IUGT, count, zero);
+            let live = match guard {
+                Some(g) => self.s.m.bin(c, Bin::And, g, present),
+                None => present,
+            };
+            let [a, b, d] = corners.map(|j| {
+                let index = self.s.m.i32(j);
+                self.s.m.select(c, live, index, zero)
+            });
+            self.s.op(
+                c,
+                "emitIndices",
+                Attr::NoUnwind,
+                self.s.t.void,
+                169,
+                &[flat, a, b, d],
+            );
+            return Ok(());
+        }
         // A fixed declaration can exceed actual position coverage. Check
         // the position owner's predicate at each referenced index. Never
         // use the primitive owner's active mask as a position bound.

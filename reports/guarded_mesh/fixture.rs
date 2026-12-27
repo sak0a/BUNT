@@ -130,7 +130,10 @@ fn emit(name: &str, threads: u32, lds: u32) {
         0x7e0e_02ff,
         0x0020_0400, // v_mov_b32 v7, [0,1,2]
     ]);
-    if matches!(name, "triangle" | "wave" | "row_alias") {
+    if matches!(
+        name,
+        "triangle" | "wave" | "row_alias" | "zero_triangle" | "zero_reverse"
+    ) {
         // Vertex i = (i&1, (i>>1)&1, 0, 1). The first three span a triangle.
         words.extend([
             v2(0x1b, 0, 5, 129),
@@ -171,7 +174,10 @@ fn emit(name: &str, threads: u32, lds: u32) {
         0xf800_00cf,
         if name == "readfirst" {
             0x0302_0000
-        } else if matches!(name, "triangle" | "wave" | "row_alias") {
+        } else if matches!(
+            name,
+            "triangle" | "wave" | "row_alias" | "zero_triangle" | "zero_reverse"
+        ) {
             0x0302_0100
         } else {
             0x0300_0000
@@ -188,12 +194,34 @@ fn emit(name: &str, threads: u32, lds: u32) {
         ]);
     }
     words.extend([0xf800_0941, 7, 0xbf81_0000]); // exp prim, v7 then s_endpgm
-    let pmax = if name == "wide" { threads * 2 } else { threads };
+    let pmax = if matches!(name, "wide" | "zero_wide") {
+        threads * 2
+    } else {
+        threads
+    };
     let mutate = |words: &mut Vec<u32>, old, new| {
         let i = words.iter().position(|&w| w == old).unwrap();
         words[i] = new;
     };
+    if name.starts_with("zero_") {
+        // Keep the vertex coordinates computed from the real thread ID.
+        // Set the predicate operand to zero only after those definitions.
+        let at = words.iter().position(|&w| w == 0x7e0c_0208).unwrap();
+        words.insert(at, 0x7e0a_0280);
+    }
     match name {
+        "zero_reverse" => mutate(&mut words, 0x0020_0400, 0x0010_0800),
+        "zero_far" => mutate(&mut words, 0x0020_0400, 0x1000_0400),
+        "zero_culled" => mutate(&mut words, 0x0020_0400, 0x8020_0400),
+        "zero_dynamic" => {
+            let at = words.iter().position(|&w| w == 0x7e0e_02ff).unwrap();
+            words.splice(at..at + 2, [0x7e0e_0208]);
+        }
+        "zero_earlier" => {
+            // A second primitive site can observe the effect of skipping a write.
+            let at = words.iter().position(|&w| w == 0x7e0c_0208).unwrap();
+            words.splice(at..at, [0xf800_0141, 7]);
+        }
         "row_alias" => {
             // The parameter targets position row 0 on the complementary
             // lanes. Do not infer position coverage from pos0 alone.
@@ -338,6 +366,13 @@ fn wave_controls() {
             "spaced_shift",
             "spaced_far",
             "other_dynamic",
+            "zero_triangle",
+            "zero_reverse",
+            "zero_far",
+            "zero_culled",
+            "zero_dynamic",
+            "zero_earlier",
+            "zero_wide",
         ] {
             emit(case, threads, 0);
         }

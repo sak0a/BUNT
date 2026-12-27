@@ -19,7 +19,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('out', type=Path)
     parser.add_argument('--mask', choices=('16716287', 'unset', '0'), default='16716287')
-    parser.add_argument('--original', type=Path, help='optional wavecheck.py #51 reference folder from #55')
+    parser.add_argument('--original', type=Path, help='optional earlier wavecheck.py reference with an identical midpoint and fixture set')
     args = parser.parse_args()
     mask = 'None' if args.mask == 'unset' else args.mask
     writer = csv.writer(sys.stdout, lineterminator='\n')
@@ -39,6 +39,10 @@ def main():
                 require(a.read_bytes() == b.read_bytes(), b)
             if mask == '16716287':
                 require(after <= before, b)
+                shape = name.rsplit('-', 1)[0]
+                if mode != 'exact' and shape in {'alias', 'zero_triangle', 'zero_reverse'}:
+                    target = 21 if shape == 'alias' else 30
+                    require((before, after) == (target + 3, target), b)
             original = None
             if args.original:
                 # The previous comparison must have the same midpoint.

@@ -1,5 +1,7 @@
 # Reducing the cost of fixed mesh position checks
 
+> Reproduce this earlier comparison at [74b87626](https://github.com/sak0a/BUNT/tree/74b87626e4cd850ec44844b7b89e472264fdf710). See [One final index write for fixed mesh triangles](SINGLE.md) for this branch.
+
 This comparison starts at [#55](https://github.com/sak0a/BUNT/pull/55) (`61bd23e354d3e3135757f49e7411b83e5a780582`). Keep the geometry fix in both arms. Changes can affect the normal fixed path and guarded fallback. There is no new switch.
 
 ## Design

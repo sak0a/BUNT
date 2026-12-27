@@ -27,13 +27,16 @@ def program(path):
     return p
 
 
-def rows(p, n, word, other, wide):
+def rows(p, n, word, other, wide, *, single=False):
     result = []
     for i in range(n):
         counts, pos, outputs = next(p.lane(i, word, {}, {}, n, other=other))
         require(counts == (n, 2 * n if wide else n), 'changed fixed allocation')
         require(len(pos) in (0, 4), 'incomplete position')
-        require(outputs and outputs[0] == (i, ZERO), 'missing initial cull')
+        if single:
+            require(not wide and len(outputs) == 1 and outputs[0][0] == i, 'missing lane slot')
+        else:
+            require(outputs and outputs[0] == (i, ZERO), 'missing initial cull')
         if wide:
             require(outputs[1] == (i + n, ZERO), 'missing second initial cull')
         result.append((pos, outputs))
@@ -49,6 +52,9 @@ def alias_control(path, n):
         require(out[0][1][-1] == (0, (0, 1, 2)), (path, count))
 
 
+SINGLE = {"alias", "zero_triangle", "zero_reverse"}
+
+
 def compare(before, after, shape, n):
     """Use positions actually stored by the parent as the membership oracle."""
     old, new = program(before), program(after)
@@ -61,10 +67,25 @@ def compare(before, after, shape, n):
     for word, other in cases:
         args = n, word, other, shape == 'wide'
         baseline = rows(old, *args)
-        actual = rows(new, *args)
+        actual = rows(new, *args, single=shape in SINGLE)
         written = {i for i, (pos, _) in enumerate(baseline) if pos}
         for i, ((pos, outputs), (new_pos, new_outputs)) in enumerate(zip(baseline, actual)):
             where = shape, n, hex(word), other, i
+            if shape in SINGLE:
+                # The parent pre-clears every lane, then writes only for P.
+                # The candidate must always supply exactly the final triple.
+                visible = bool(word & 4095)
+                active = bool((word >> 12) & 4095)
+                corners = (0, 2, 1) if shape == "zero_reverse" else (0, 1, 2)
+                tri = corners if visible and active else ZERO
+                xyz = [0, 0, 0] if shape == "alias" else [i & 1, (i >> 1) & 1, 0]
+                require(pos == new_pos == (xyz + [1] if visible else []), where)
+                require(outputs == [(i, ZERO)] + ([(i, tri)] if active else []), where)
+                require(new_outputs == [(i, tri)] and (tri == ZERO or written.issuperset(tri)), where)
+                totals["saved_writes"] += int(active)
+                totals["live"] += int(tri != ZERO)
+                totals["zero"] += int(active and tri == ZERO)
+                continue
             require(pos == new_pos and len(outputs) == len(new_outputs), where)
             for j, ((slot, tri), (new_slot, new_tri)) in enumerate(zip(outputs, new_outputs)):
                 # Preserve slot, winding, repeated corners, explicit culls and

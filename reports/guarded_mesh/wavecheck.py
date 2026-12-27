@@ -1,4 +1,4 @@
-"""Compare #55 and this worktree using the same synthetic shader inputs."""
+"""Compare #58 and this worktree using the same synthetic shader inputs."""
 import argparse
 from collections import Counter
 import json
@@ -11,7 +11,7 @@ import positions
 import run
 from run import MODES, SHAPES, SIZES, require
 
-PARENT = "61bd23e354d3e3135757f49e7411b83e5a780582"
+PARENT = "74b87626e4cd850ec44844b7b89e472264fdf710"
 ERROR = "WaveSize only allowed on compute or node shaders"
 GUEST_STORAGE = {"shared", "two_barriers", "full", "existing"}
 
@@ -20,7 +20,7 @@ VALIDATED = {}
 ALL_SHAPES = positions.EXTRA | set(SHAPES) | GUEST_STORAGE | set("""
 alias bad_shift branch_nz duplicate early main missing missing_position multi_writer
 no_writer other_word p_hole readfirst repeat request_export uniform v_hole wave_shift
-wide wrong_lane row_alias
+wide wrong_lane row_alias zero_triangle zero_reverse zero_far zero_culled zero_dynamic zero_earlier zero_wide
 """.split())
 EXPECTED = {f"{s}-{n}.dxil" for s in ALL_SHAPES for n in SIZES} | {
     "compute-32.dxil", "compute-64.dxil"}
@@ -62,8 +62,7 @@ def check_one(paths, mode, name, mask):
     pinned = (shape in GUEST_STORAGE | {"readfirst"}
               or (mode == "exact" and shape not in (*SHAPES, "missing", "uniform")))
     malformed = shape == "missing_position"
-    changed = shape in positions.MASKED - {"alias"} and (
-        mode == "base" or (mode == "guarded" and shape not in SHAPES))
+    changed = shape in positions.SINGLE and mode != "exact"
     for before, after in ((old, portable), (legacy, trial)):
         require((before.read_bytes() != after.read_bytes()) == changed,
                 ("unexpected shader change", mode, before, after))
@@ -91,7 +90,7 @@ def measure(out, mask):
         paths = [out / version / f"{mask}-{mode}-{flag}"
                  for version in ("reference", "candidate") for flag in ("absent", "on")]
         names = {p.name for p in paths[0].glob("*.dxil")}
-        require(len(names) == 119 and names == EXPECTED and all(
+        require(len(names) == 140 and names == EXPECTED and all(
             {p.name for p in d.glob("*.dxil")} == names for d in paths), "incomplete comparison")
         fixed = out / "candidate" / f"{mask}-base-absent"
         for name in names:
@@ -103,8 +102,8 @@ def measure(out, mask):
         result = {name: check_one(paths, mode, name, mask) for name in sorted(names)}
         counts = dict(Counter(result.values()))
         print(mask, mode, counts, flush=True)
-        require(counts == dict(valid=21 if mode == "exact" else 99,
-                               still_rejected=93 if mode == "exact" else 15,
+        require(counts == dict(valid=21 if mode == "exact" else 120,
+                               still_rejected=114 if mode == "exact" else 15,
                                invalid_position=3, compute_unchanged=2), counts)
         rows[mode] = result
         if mode == "base" and mask == 16716287:
@@ -117,6 +116,15 @@ def measure(out, mask):
                     totals.update(positions.compare(paths[0] / name, paths[2] / name, shape, n))
             require(totals["groups"] == 2592 and totals["lanes"] == 193536
                     and totals["zero"] == 26290 and totals["live"] == 71293, totals)
+            visible = Counter()
+            for shape in ("zero_triangle", "zero_reverse"):
+                for n in SIZES:
+                    name = f"{shape}-{n}.dxil"
+                    visible.update(positions.compare(paths[0] / name, paths[2] / name, shape, n))
+            require(visible["groups"] == 192 and visible["lanes"] == 14336
+                    and visible["live"] > 0 and visible["saved_writes"] > 0, visible)
+            rows["visible"] = dict(visible)
+            print("Visible triangles", visible, flush=True)
             print("Differential geometry", totals, flush=True)
             rows["geometry"] = dict(totals)
     (out / f"wave-{mask}.json").write_text(json.dumps(rows, indent=2) + "\n")
@@ -134,7 +142,7 @@ def generate(out, mask):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("parent", type=Path, help="clean worktree of BUNT #55")
+    parser.add_argument("parent", type=Path, help="clean worktree of BUNT #58")
     parser.add_argument("out", type=Path, help="new external scratch location")
     parser.add_argument("--mask", type=lambda s: None if s == "unset" else int(s),
                         default=16716287, help="decimal shader mask or unset")
