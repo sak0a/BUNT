@@ -501,19 +501,23 @@ enum MeshProof {
 struct MeshInputs {
     word: Value,
     flat: Value,
-    // At most one full-EXEC first-lane read, identified by SSA result and source.
-    first: Option<(Value, Value)>,
-    first_mask: Option<u32>,
+    // A scalar register may be reused. Each instruction has its own SSA result.
+    first: HashMap<Value, MeshFirst>,
     coverage: Option<MeshCoverage>,
 }
 
 #[derive(Clone, Copy)]
-enum MeshWidth {
-    Local,
-    FirstFlat(Value),
-    FirstMasked(Value, u32),
-    // Result and first private dword, one dword per guest wave.
-    Broadcast(Value, u32),
+enum MeshFirst {
+    Unused,
+    Flat,
+    Masked(u32),
+    Broadcast,
+}
+
+struct MeshWidth {
+    first: HashMap<Value, MeshFirst>,
+    // At most one live read needs an exchange. Never reuse its storage.
+    base: u32,
 }
 
 /// Share the typed allocation and export proof. Guarded counts still
@@ -881,8 +885,7 @@ fn mesh_inputs(x: &Parts, proof: MeshProof) -> Option<MeshInputs> {
         return Some(MeshInputs {
             word,
             flat,
-            first: None,
-            first_mask: None,
+            first: HashMap::new(),
             coverage,
         });
     }
@@ -918,14 +921,14 @@ fn mesh_inputs(x: &Parts, proof: MeshProof) -> Option<MeshInputs> {
         return None;
     }
 
-    // Only lane-local attribute calculations plus one optional full-EXEC
-    // read of a defined dword. The restore dominates the whole setup, the
+    // Only pure lane-local calculations and full-EXEC reads of defined
+    // dwords. The restore dominates the whole setup, the
     // guard check below covers every instruction and no mask can change here.
     let mut defined = HashSet::from([lane, flat]);
-    let mut first = None;
-    let mut first_mask = None;
+    let mut first = HashMap::new();
+    let mut masks = HashMap::new();
     for i in setup {
-        if width_only && first.is_none() && i.name() == "v_readfirstlane_b32" {
+        if width_only && i.name() == "v_readfirstlane_b32" {
             let Fields::Valu(v) = &i.fields else {
                 return None;
             };
@@ -946,35 +949,16 @@ fn mesh_inputs(x: &Parts, proof: MeshProof) -> Option<MeshInputs> {
             {
                 return None;
             }
-            // Match the exact SSA definition in full EXEC. Both the local
-            // lane and flat thread are known here. For a = flat >> k,
-            // a & !(31 >> k) equals (flat & !31) >> k. For local | k
-            // the first lane is zero, so the leader result is just k.
-            first_mask = setup.iter().find_map(|op| {
-                let name = op.name();
-                if !matches!(name, "v_or_b32" | "v_lshrrev_b32") {
-                    return None;
-                }
-                let (result, [lhs, rhs]) = valu(op, name)? else {
-                    return None;
-                };
-                if result != src {
-                    return None;
-                }
-                let input = vector(op, *rhs)?;
-                let bits = match *lhs {
-                    Literal(k) => k,
-                    Const(k) => crate::resource::inline(k)?,
-                    _ => return None,
-                };
-                match name {
-                    "v_or_b32" if input == flat => Some(!31 | bits),
-                    "v_or_b32" if input == lane => Some(bits),
-                    "v_lshrrev_b32" if input == flat && bits < 32 => Some(!(31u32 >> bits)),
-                    _ => None,
-                }
-            });
-            first = Some((i.write(Reg::S(code))?, src));
+            let plan = if src == flat {
+                MeshFirst::Flat
+            } else if let Some(&mask) = masks.get(&src) {
+                MeshFirst::Masked(mask)
+            } else {
+                MeshFirst::Broadcast
+            };
+            if first.insert(i.write(Reg::S(code))?, plan).is_some() {
+                return None;
+            }
             continue;
         }
         if !matches!(
@@ -998,8 +982,30 @@ fn mesh_inputs(x: &Parts, proof: MeshProof) -> Option<MeshInputs> {
                 Vector { .. } if defined.contains(&vector(i, arg)?) => {}
                 Scalar { code, dwords: 1 } if i.read(Reg::S(code))? == word => {}
                 Scalar { code, dwords: 1 }
-                    if first.is_some_and(|(dst, _)| i.read(Reg::S(code)) == Some(dst)) => {}
+                    if first.contains_key(&i.read(Reg::S(code))?) => {}
                 _ => return None,
+            }
+        }
+        // Match the exact SSA definition in full EXEC. For a = flat >> k,
+        // a & !(31 >> k) equals (flat & !31) >> k. For local | k
+        // the first lane is zero, so the leader result is just k.
+        if width_only
+            && let [lhs, rhs] = args
+            && let Some(input) = vector(i, *rhs)
+            && let Some(bits) = (match *lhs {
+                Literal(k) => Some(k),
+                Const(k) => crate::resource::inline(k),
+                _ => None,
+            })
+        {
+            let mask = match i.name() {
+                "v_or_b32" if input == flat => Some(!31 | bits),
+                "v_or_b32" if input == lane => Some(bits),
+                "v_lshrrev_b32" if input == flat && bits < 32 => Some(!(31u32 >> bits)),
+                _ => None,
+            };
+            if let Some(mask) = mask {
+                masks.insert(v, mask);
             }
         }
         defined.insert(v);
@@ -1084,9 +1090,10 @@ fn mesh_inputs(x: &Parts, proof: MeshProof) -> Option<MeshInputs> {
     let [vertex, primitive] = exports else {
         return None;
     };
-    if let Some((result, _)) = first {
-        // Do not reserve scratch or synchronize for a discarded scalar.
-        // The pure setup is straight-line SSA with no implicit destinations.
+    if !first.is_empty() {
+        // All effects are outside the pure setup. Include the entire tail
+        // (including EXEC and count dependencies) and both typed exports,
+        // then follow transitive uses through conversions and other reads.
         let mut live: HashSet<_> = vertex
             .values
             .iter()
@@ -1094,13 +1101,18 @@ fn mesh_inputs(x: &Parts, proof: MeshProof) -> Option<MeshInputs> {
             .flatten()
             .copied()
             .collect();
+        for i in &join.insts[2 + setup.len()..] {
+            live.extend(i.reads.iter().map(|&(_, v)| v));
+        }
         for i in setup.iter().rev() {
             if i.writes.iter().any(|(_, v)| live.contains(v)) {
                 live.extend(i.reads.iter().map(|&(_, v)| v));
             }
         }
-        if !live.contains(&result) {
-            return None;
+        for (result, plan) in &mut first {
+            if !live.contains(result) {
+                *plan = MeshFirst::Unused;
+            }
         }
     }
     let [Some(_), None, None, None] = primitive.values else {
@@ -1160,7 +1172,6 @@ fn mesh_inputs(x: &Parts, proof: MeshProof) -> Option<MeshInputs> {
         word,
         flat,
         first,
-        first_mask,
         coverage,
     })
 }
@@ -1187,22 +1198,23 @@ fn mesh_width_plan(x: &Parts, counts: Option<(usize, u32)>, dwords: &mut u32) ->
             MeshProof::Guarded
         },
     )?;
-    match inputs.first {
-        None => Some(MeshWidth::Local),
-        Some((dst, src)) if src == inputs.flat => Some(MeshWidth::FirstFlat(dst)),
-        Some((dst, _)) if let Some(mask) = inputs.first_mask => {
-            Some(MeshWidth::FirstMasked(dst, mask))
+    let base = *dwords;
+    let mut exchanges = inputs
+        .first
+        .values()
+        .filter(|plan| matches!(plan, MeshFirst::Broadcast));
+    if exchanges.next().is_some() {
+        let end = base + ms.threads / 32;
+        // A second publication could race later consumers of the first.
+        if exchanges.next().is_some() || end > MESH_GROUP_DWORDS {
+            return None;
         }
-        Some((dst, _)) => {
-            let base = *dwords;
-            let end = base + ms.threads / 32;
-            if end > MESH_GROUP_DWORDS {
-                return None;
-            }
-            *dwords = end;
-            Some(MeshWidth::Broadcast(dst, base))
-        }
+        *dwords = end;
     }
+    Some(MeshWidth {
+        first: inputs.first,
+        base,
+    })
 }
 
 /// The launcher's legacy Wave32 request. This is distinct from the guest
@@ -14178,25 +14190,31 @@ impl<'a> Lower<'a> {
                 int(self, r)
             }
             "v_readfirstlane_b32"
-                if let Some(MeshWidth::FirstMasked(dst, mask)) = self.mesh_width
-                    && matches!(inst.writes.as_slice(), [(_, value)] if *value == dst) =>
+                if let Some(width) = &self.mesh_width
+                    && let [(_, value)] = inst.writes.as_slice()
+                    && let Some(&plan) = width.first.get(value) =>
             {
-                let a = s(self, 0)?;
-                let k = self.s.m.i32(mask);
-                let r = self.s.m.bin(c, Bin::And, a, k);
-                int(self, r)
-            }
-            "v_readfirstlane_b32"
-                if let Some(plan @ (MeshWidth::FirstFlat(dst) | MeshWidth::Broadcast(dst, _))) =
-                    self.mesh_width
-                    && matches!(inst.writes.as_slice(), [(_, value)] if *value == dst) =>
-            {
+                let base = width.base;
+                match plan {
+                    MeshFirst::Unused => {
+                        // Only the discarded chain can observe this placeholder.
+                        let zero = self.s.m.i32(0);
+                        return int(self, zero);
+                    }
+                    MeshFirst::Masked(mask) => {
+                        let a = s(self, 0)?;
+                        let k = self.s.m.i32(mask);
+                        let r = self.s.m.bin(c, Bin::And, a, k);
+                        return int(self, r);
+                    }
+                    MeshFirst::Flat | MeshFirst::Broadcast => {}
+                }
                 // All lanes execute this exact site once. Native wave order,
                 // width and contiguity do not enter either computation.
                 let flat = self.mesh_thread();
                 let high = self.s.m.i32(!31);
                 let first = self.s.m.bin(c, Bin::And, flat, high);
-                let MeshWidth::Broadcast(_, base) = plan else {
+                let MeshFirst::Broadcast = plan else {
                     return int(self, first);
                 };
                 let source = s(self, 0)?;

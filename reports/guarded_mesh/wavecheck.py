@@ -1,4 +1,4 @@
-"""Compare #54 and this worktree using the same synthetic shader inputs."""
+"""Compare #59 and this worktree using the same synthetic shader inputs."""
 import argparse
 from collections import Counter
 import json
@@ -12,11 +12,11 @@ import prefix
 import run
 from run import MODES, SHAPES, SIZES, require
 
-PARENT = "8e5a3c0f0d643b8147c1365357b35c7793df059e"
+PARENT = "60c9bce094ce0a1c2d281f2983451e3b4c527c10"
 ERROR = "WaveSize only allowed on compute or node shaders"
 GUEST_STORAGE = {"shared", "two_barriers", "full", "existing"}
-ALWAYS_PINNED = {"late", "twice", "aliased_store"}
-NEGATIVE = ALWAYS_PINNED | {"other_mask", "high_shift", "uninit_index", "dead"}
+ALWAYS_PINNED = {"late", "aliased_store", "pair_unproved", "two_exchange"}
+NEGATIVE = ALWAYS_PINNED | {"other_mask", "high_shift", "uninit_index"}
 VALIDATED = {}
 
 ALL_SHAPES = set(SHAPES) | GUEST_STORAGE | leader.LEADERS | NEGATIVE | prefix.ALL | {
@@ -86,9 +86,11 @@ def check_one(paths, mode, name, mask, evidence, coverage):
     require(n in SIZES and psv(old) == unpinned, old)
     validate(old, malformed=bad)
     direct = exact and shape in prefix.ALL
-    pinned = (shape in ALWAYS_PINNED or (shape == "dead" and mask == 0)
-              or (exact and (shape in NEGATIVE or bad)))
-    previous = pinned or shape == "shifted_full"
+    pinned = shape in ALWAYS_PINNED or (exact and (shape in NEGATIVE or bad))
+    # With no surviving read, the parent's optimizer can already drop
+    # the fixed-count width request. Exact storage still blocks it.
+    previous = pinned or (shape in leader.NEW and
+                          (shape not in leader.DEAD or exact or mask == 0))
     require(psv(legacy) == (forced if previous else unpinned), legacy)
     validate(legacy, pinned=previous, malformed=bad)
     require(psv(trial) == (forced if pinned else unpinned), trial)
@@ -102,18 +104,31 @@ def check_one(paths, mode, name, mask, evidence, coverage):
         if mask == 16716287 and n > 32:
             stats["mutations_rejected"] = len(faults.mutate(current, n, shape, mode))
         if shape in leader.NEW:
-            stats.update(before=instructions(prior), after=instructions(current))
-            if shape == "shifted_full":
-                require("call i32 @dx.op.waveReadLaneFirst.i32(" in prior, legacy)
-                require(stats["before"] == stats["after"], stats)
+            if not previous:
+                require(prior == current, ("changed an already-elided read", legacy))
+            stats.update(before=instructions(prior), after=instructions(current),
+                         width_removed=previous)
+            # A newly supported mixed pair needs one private exchange.
+            extra = int(shape == "pair_exchange")
+            require(prior.count("call void @dx.op.barrier(") + extra == stats["barriers"], legacy)
+            stats["added_barriers"] = extra
+            # A discarded conversion may already be gone in an optimized
+            # parent even if exact count publication still required width.
+            reads = prior.count("call i32 @dx.op.waveReadLaneFirst.i32(")
+            if shape in leader.DEAD:
+                expected_reads = int(mask == 0)
             else:
-                require(prior.count("call void @dx.op.barrier(") == stats["barriers"] + 1
-                        and f'[{stats["dwords"] + n // 32} x i32]' in prior, legacy)
-                require(7 <= stats["before"] - stats["after"] <= 9, stats)
+                expected_reads = 2 if mask == 0 or shape in {"pair_shift", "pair_reuse", "pair_exchange"} else 1
+            require(reads == expected_reads, (legacy, reads, expected_reads))
+            stats["reads_before"] = reads
         evidence[f"{mode}/{name}"] = stats
+        if shape == "pair_exchange":
+            return "mixed_exchange"
+        if shape in leader.NEW:
+            return "repeated_or_unused"
         if shape in leader.EXCHANGE:
             return "retained_exchange"
-        return "flat" if shape == "readfirst" else "folded"
+        return "flat" if shape in ("readfirst", "payload_only") else "folded"
     if direct:
         asm = dump(trial)
         require("@lds" not in asm and "@dx.op.barrier" not in asm
@@ -142,13 +157,14 @@ def measure(out, mask):
         if mode == "exact":
             paths.extend(out / version / f"{mask}-exact-recovery-{flag}"
                          for version in ("candidate", "reference") for flag in ("absent", "on"))
-        require(len(EXPECTED) == 161 and all(
+        require(len(EXPECTED) == 191 and all(
             {p.name for p in d.glob("*.dxil")} == EXPECTED for d in paths), "incomplete comparison")
         fixed = out / "candidate" / f"{mask}-base-absent"
         for name in EXPECTED:
             shape = name.split("-")[0]
             differs = (mode == "guarded" and shape in SHAPES) or (
-                mode == "exact" and shape not in {"compute", "full", "derived_full", "shifted_full", "missing", "uniform"})
+                mode == "exact" and shape not in {"compute", "full", "derived_full", "shifted_full",
+                                                  "pair_unproved", "missing", "uniform"})
             require(((fixed / name).read_bytes() != (paths[2] / name).read_bytes()) == differs,
                     ("count mode mismatch", mode, name))
             if mode == "guarded" and shape not in SHAPES:
@@ -158,16 +174,17 @@ def measure(out, mask):
         counts = Counter(results.values())
         print(mask, mode, dict(counts), flush=True)
         exact = mode == "exact"
-        require(counts == Counter(unchanged=36 if exact else 87, folded=39, flat=3,
+        require(counts == Counter(unchanged=36 if exact else 87, folded=39, flat=6,
                                   bounded=36 if exact else 0, combined=6 if exact else 0,
                                   recovery_only=9 if exact else 0, retained_exchange=6,
-                                  negative_unchanged=21, invalid_position=3, compute_unchanged=2), counts)
+                                  negative_unchanged=21, repeated_or_unused=24, mixed_exchange=3,
+                                  invalid_position=3, compute_unchanged=2), counts)
         rows[mode] = results
     totals = Counter()
     for stats in evidence.values():
         totals.update(stats)
-    require(len(evidence) == 144 and totals["groups"] == 2016 and totals["lanes"] == 172032
-            and totals["mutations_rejected"] == (336 if mask == 16716287 else 0), totals)
+    require(len(evidence) == 234 and totals["groups"] == 3276 and totals["lanes"] == 279552
+            and totals["mutations_rejected"] == (600 if mask == 16716287 else 0), totals)
     print("Leader models", len(evidence), "files,", totals["groups"], "groups,",
           totals["lanes"], "lanes,", totals["mutations_rejected"], "faults rejected.")
     if mask == 16716287:
@@ -190,7 +207,7 @@ def generate(out, mask):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("parent", type=Path, help="clean worktree of BUNT #54")
+    parser.add_argument("parent", type=Path, help="clean worktree of BUNT #59")
     parser.add_argument("out", type=Path, help="new external scratch location")
     parser.add_argument("--mask", type=lambda s: None if s == "unset" else int(s),
                         default=16716287, help="decimal shader mask or unset")

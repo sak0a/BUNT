@@ -1,5 +1,7 @@
 # Full-EXEC Wave32 leader reads
 
+> Reproduce this earlier comparison at [60c9bce0](https://github.com/sak0a/BUNT/tree/60c9bce094ce0a1c2d281f2983451e3b4c527c10). See [Repeated and unused first-lane reads](READS.md) for this branch.
+
 This experiment targets [#54](https://github.com/sak0a/BUNT/pull/54) at `8e5a3c0f0d643b8147c1365357b35c7793df059e`. The optimized cases require a Wave32 request, which a launcher may already make. No launcher change is included.
 
 ## What changes

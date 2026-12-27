@@ -2,7 +2,7 @@
 import re
 
 from check import BARRIER, require
-from leader import EXCHANGE, verify
+from leader import EXCHANGE, PAIRS, ZERO_Z, verify
 
 
 def mutate(asm, n, shape, mode):
@@ -19,8 +19,17 @@ def mutate(asm, n, shape, mode):
         raise ValueError('accepted ' + label)
 
     # Even a constant zero leader must fail on an injected Z mismatch.
-    z = '1.000000e+00' if shape == 'shift_last' else '0.000000e+00'
+    z = '1.000000e+00' if shape == 'shift_last' or shape in ZERO_Z else '0.000000e+00'
     reject('leader Z', re.sub(r'(i8 2, float )[^,]+(, i32 %\d+\))', rf'\g<1>{z}\2', asm))
+    if shape in PAIRS:
+        reject('leader Y', re.sub(r'(i8 1, float )[^,]+(, i32 %\d+\))', r'\g<1>0.000000e+00\2', asm))
+        if shape in ('pair_shift', 'pair_reuse', 'pair_exchange'):
+            # Both results are live. Reusing the first value for both is wrong.
+            y, = re.findall(r'i8 1, float ([^,]+), i32 %\d+\)', asm)
+            reject('merged leaders', re.sub(r'(i8 2, float )[^,]+(, i32 %\d+\))', rf'\g<1>{y}\2', asm))
+    if shape == 'payload_only':
+        corner = r'(@dx\.op\.emitIndices\(i32 169, i32 %\d+, i32 )%\d+(, i32 [^,]+, i32 [^,]+\))'
+        reject('discarded primitive leader', re.sub(corner, r'\g<1>0\2', asm))
     reject('owner', re.sub(r'(i8 2, float [^,]+, i32 )%\d+\)', r'\g<1>0)', asm))
     reject('word', re.sub(r'(extractvalue %dx.types.CBufRet.i32 %\d+, )0', r'\g<1>1', asm))
     if shape in EXCHANGE:

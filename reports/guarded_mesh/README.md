@@ -1,5 +1,7 @@
 # A guarded native mesh count experiment
 
+[**Repeated and unused first-lane reads**](READS.md) describes the current comparison against #59.
+
 This [experiment on full-EXEC leader reads](LEADERS.md) extends [the exact count and leader experiment](REPAIR.md).
 
 Refs [BUNT #47](https://github.com/sak0a/BUNT/pull/47) and [#43](https://github.com/sak0a/BUNT/pull/43). **Experimental, off by default.** Do not promote on these results. There is no measured city coverage, GPU time, frame-rate improvement, device stability or visual parity for this change.

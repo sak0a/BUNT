@@ -137,12 +137,50 @@ fn emit(name: &str, threads: u32, lds: u32) {
             0x7e06_0d03,         // v_cvt_f32_u32 v3, v3
         ]);
     }
+    // Put both reads in the converged setup. The first leader reaches Y
+    // through v1, independently of the second leader's Z channel.
+    let pair = matches!(
+        name,
+        "pair_flat"
+            | "pair_shift"
+            | "pair_reuse"
+            | "pair_mixed"
+            | "pair_unused"
+            | "pair_unproved"
+            | "pair_exchange"
+            | "two_exchange"
+    );
+    if pair {
+        if name == "two_exchange" {
+            // Unknown first producer: (flat | 3) >> 1. Both broadcasts are live.
+            words.extend([
+                v2(0x1c, 1, 5, 131),
+                v2(0x16, 1, 1, 129),
+                0x7e1c_0501, // readfirstlane s14, v1
+                0x7e02_020e, // v_mov_b32 v1, s14
+            ]);
+        } else if name == "pair_reuse" {
+            // The later read writes s13 again. Its SSA identity must differ.
+            words.extend([0x7e1a_0505, 0x7e02_020d]); // read s13, v5 then move s13 to v1
+        } else {
+            words.extend([0x7e1c_0505, 0x7e02_020e]); // read s14, v5 then move s14 to v1
+        }
+        words.push(0x7e02_0d01); // v_cvt_f32_u32 v1, v1
+    }
     let derived = matches!(
         name,
         "derived"
             | "derived_shared"
             | "derived_full"
             | "dead"
+            | "dead_shift"
+            | "pair_shift"
+            | "pair_reuse"
+            | "pair_mixed"
+            | "pair_unused"
+            | "pair_unproved"
+            | "pair_exchange"
+            | "two_exchange"
             | "shifted"
             | "shifted_full"
             | "shift_zero"
@@ -156,10 +194,10 @@ fn emit(name: &str, threads: u32, lds: u32) {
             | "foreign_or"
             | "high_or"
     );
-    let read = derived || matches!(name, "readfirst" | "late" | "twice");
+    let read = derived || pair || matches!(name, "readfirst" | "late" | "twice");
     if derived {
         match name {
-            "shifted" | "shifted_full" => words.push(v2(0x16, 2, 5, 129)), // flat >> 1
+            "shifted" | "shifted_full" | "pair_shift" => words.push(v2(0x16, 2, 5, 129)), // flat >> 1
             "shift_zero" => words.push(v2(0x16, 2, 5, 128)),
             "shift_four" => words.push(v2(0x16, 2, 5, 132)),
             "shift_five" => words.push(v2(0x16, 2, 5, 133)),
@@ -167,7 +205,10 @@ fn emit(name: &str, threads: u32, lds: u32) {
             "shift_literal" => words.extend([v2(0x16, 2, 5, 255), 2]),
             // Preserve the exchange for a different SSA input or an
             // amount outside the proof, even if the ISA masks the shift.
-            "shift_alias" => words.extend([v2(0x1c, 2, 5, 135), v2(0x16, 2, 2, 129)]),
+            "shift_alias" | "dead_shift" | "pair_mixed" | "pair_unused" | "pair_unproved"
+            | "pair_exchange" | "two_exchange" => {
+                words.extend([v2(0x1c, 2, 5, 135), v2(0x16, 2, 2, 129)])
+            }
             "shift_oversize" => words.push(v2(0x16, 2, 5, 160)),
             "foreign_high" => words.extend([v2(0x1c, 2, 4, 255), 65]),
             "foreign_or" => words.push(v2(0x1c, 2, 4, 135)), // local lane | 7
@@ -175,15 +216,27 @@ fn emit(name: &str, threads: u32, lds: u32) {
             _ => words.push(v2(0x1c, 2, 5, 135)), // flat | 7
         }
     }
+    if name == "payload_only" {
+        // Only the primitive export observes this leader. The first
+        // corner is 0, 32, 64 or 96. Y and Z remain zero at every lane.
+        words.extend([
+            0x7e1a_0505, // readfirstlane s13, v5
+            0x7e0e_020d, // v_mov_b32 v7, s13
+            v2(0x1c, 7, 7, 255),
+            0x0020_0400, // v7 = (flat & !31) | [0,1,2]
+        ]);
+    }
     if name == "twice" {
-        words.push(0x7e1c_0505); // second scalar result, intentionally outside the proof
+        words.push(0x7e1c_0505); // discarded s14, followed by a live read to s13
     }
     let first = [
         if derived { 0x7e1a_0502 } else { 0x7e1a_0505 }, // readfirstlane s13, v2 or v5
         0x7e04_020d,                                     // v_mov_b32 v2, s13
         0x7e04_0d02,                                     // v_cvt_f32_u32 v2, v2
     ];
-    if read && name != "late" {
+    if name == "pair_unused" {
+        words.push(first[0]); // The unproved read has no SSA uses at all.
+    } else if read && name != "late" {
         words.extend(first);
     }
     if masked {
@@ -199,7 +252,11 @@ fn emit(name: &str, threads: u32, lds: u32) {
     }
     words.extend([
         0xf800_00cf,
-        if read && name != "dead" {
+        if matches!(name, "pair_mixed" | "pair_unused") {
+            0x0300_0100 // Y live, Z from v0. No second leader reaches an export.
+        } else if pair {
+            0x0302_0100 // Both reads reach the position.
+        } else if read && !matches!(name, "dead" | "dead_shift") {
             0x0302_0000
         } else if matches!(name, "triangle" | "wave") {
             0x0302_0100
@@ -343,6 +400,21 @@ fn wave_controls() {
         emit("twice", threads, 0);
         emit("late", threads, 0);
         emit("dead", threads, 0);
+        // No room for a private exchange if the second source is live.
+        emit("pair_unproved", threads, 28 * 1024);
+        emit("pair_exchange", threads, 0);
+        emit("two_exchange", threads, 0);
+        emit("payload_only", threads, 0);
+        for case in [
+            "pair_flat",
+            "pair_shift",
+            "pair_reuse",
+            "pair_mixed",
+            "pair_unused",
+            "dead_shift",
+        ] {
+            emit(case, threads, 0);
+        }
         emit("shifted", threads, 0);
         emit("shifted_full", threads, 28 * 1024);
         for name in [

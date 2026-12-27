@@ -4,12 +4,12 @@ import re
 from check import MASK, OPS, Program, ZERO, require
 
 
-def normalize_constants(asm, mask, n):
+def normalize_constants(asm, mask, n, shape):
     def unused(value):
         return len(re.findall(re.escape(value) + r'\b', asm)) == 1
 
     if mask == 0:
-        # Drop only an unused flat group offset and an unused integer bitcast.
+        # Drop only an unused flat group offset and unused integer bitcasts.
         def remove_offset(match):
             group, product, scale = match.groups()
             require(int(scale) == n and unused(product), 'live or mismatched group offset')
@@ -20,11 +20,19 @@ def normalize_constants(asm, mask, n):
             r'  (%\d+) = call i32 @dx.op.groupId.i32\(i32 94, i32 0\).*\n'
             r'  (%\d+) = mul i32 \1, (\d+)\n', remove_offset, asm)
         require(total == 1, 'noncanonical group offset')
-        cast, = re.findall(r'  (%\d+) = bitcast float %\d+ to i32\n', asm)
-        require(unused(cast), 'live integer reinterpretation')
+        casts = re.findall(r'  (%\d+) = bitcast float %\d+ to i32\n', asm)
+        expected_casts = (shape != 'payload_only') + (shape in PAIRS - {'pair_unused'})
+        require(len(casts) == expected_casts
+                and all(unused(cast) for cast in casts), 'unexpected integer reinterpretation')
         asm = re.sub(r'  %\d+ = bitcast float %\d+ to i32\n', '', asm)
+        # Only the visibly dead conversion may consume a literal placeholder.
+        zeros = re.findall(r'  (%\d+) = uitofp i32 0 to float\n', asm)
+        require(len(zeros) == (shape in DEAD | {'pair_mixed'})
+                and all(unused(value) for value in zeros), 'live or unexpected zero placeholder')
+        asm = re.sub(r'  %\d+ = uitofp i32 0 to float\n', '', asm)
         constants = re.findall(r'  (%\d+) = bitcast i32 (0|1065353216) to float\n', asm)
-        require(len(constants) == 3, 'expected literal XYW')
+        literal_count = 4 - (shape in PAIRS) - (shape not in ZERO_Z)
+        require(len(constants) == literal_count, 'unexpected literal position channels')
         for ssa, bits in constants:
             asm = asm.replace(f'  {ssa} = bitcast i32 {bits} to float\n', '')
             asm = asm.replace('float ' + ssa + ',', 'float ' + str(float(int(bits) != 0)) + ',')
@@ -34,19 +42,27 @@ def normalize_constants(asm, mask, n):
 
 SHIFTS = {'shifted': 1, 'shifted_full': 1, 'shift_zero': 0, 'shift_four': 4,
           'shift_five': 5, 'shift_last': 31, 'shift_literal': 2}
-EXCHANGE = {'shift_alias', 'shift_oversize'}
-NEW = set(SHIFTS) | {'foreign_or', 'foreign_high'}
-FOLDED = NEW | {'derived', 'derived_shared', 'derived_full', 'high_or'}
-LEADERS = EXCHANGE | FOLDED | {'readfirst'}
+EXCHANGE = {'shift_alias', 'shift_oversize', 'pair_exchange'}
+FOLDED = set(SHIFTS) | {'foreign_or', 'foreign_high', 'derived', 'derived_shared',
+                        'derived_full', 'high_or'}
+PAIRS = {'pair_flat', 'pair_shift', 'pair_reuse', 'pair_mixed', 'pair_unused', 'pair_exchange'}
+DEAD = {'dead', 'dead_shift'}
+ZERO_Z = DEAD | {'pair_mixed', 'pair_unused', 'payload_only'}
+NEW = PAIRS | DEAD | {'twice'}
+LEADERS = EXCHANGE | FOLDED | NEW | {'readfirst', 'payload_only'}
 
 
 def leader_value(shape, lane):
     first = lane & ~31
-    if shape in ('readfirst', 'shift_oversize'):
+    if shape in ZERO_Z:
+        return 0
+    if shape == 'pair_shift':
+        return first >> 1
+    if shape in ('readfirst', 'shift_oversize', 'twice', 'pair_flat'):
         return first
     if shape in SHIFTS:
         return first >> SHIFTS[shape]
-    if shape == 'shift_alias':
+    if shape in ('shift_alias', 'pair_exchange'):
         return (first | 7) >> 1
     if shape in ('foreign_or', 'foreign_high'):
         return (first & 31) | (65 if shape == 'foreign_high' else 7)
@@ -63,7 +79,7 @@ def verify(asm, n, shape, mode, mask=16716287):
     first_sync = int(bool(guest or exact))
     # The unoptimized exact path has two consecutive group barriers.
     first_sync += int(exact and mask != 16716287)
-    p = Program(normalize_constants(asm, mask, n))
+    p = Program(normalize_constants(asm, mask, n, shape))
     require('@dx.op.wave' not in asm and '@dx.op.quad' not in asm, 'host lane operation')
     require(p.dwords == base + exchange * (n // 32) and p.barriers == first_sync + exchange,
             ('unexpected LDS or barrier count', p.dwords, p.barriers))
@@ -123,6 +139,8 @@ def verify(asm, n, shape, mode, mask=16716287):
                     regs[dst] = x[1] if x[0] else x[2]
                 elif op == 'tertiary.i32' and x[:2] == [12, 12]:
                     regs[dst] = (x[2] >> 12) & 4095
+                elif op == 'tertiary.i32' and shape == 'payload_only' and x[:2] in ([10, 10], [10, 20]):
+                    regs[dst] = (x[2] >> x[1]) & 1023
                 elif op == 'countbits':
                     regs[dst] = x[0].bit_count()
                 elif op == 'binary.i32':
@@ -174,10 +192,14 @@ def verify(asm, n, shape, mode, mask=16716287):
         counts = (v, prim if v else 0) if exact else (n, n)
         for i, gen in enumerate(lanes):
             z = leader_value(shape, i)
-            vertices = [0, 0, z, 1] if i < v else []
+            y = i & ~31 if shape in PAIRS else 0
+            vertices = [0, y, z, 1] if i < v else []
             indices = [] if exact else [ZERO]
             if i < prim and (v or not exact):
-                indices.append(ZERO if exact and v < 3 else (0, 1, 2))
+                # In payload_only the primitive's first corner is the only
+                # observer of the read. The parent still has fixed caps.
+                first = i & ~31 if shape == 'payload_only' else 0
+                indices.append(ZERO if exact and max(first, 2) >= v else (first, 1, 2))
             reads = ([guest, guest + 1] if exact else []) + ([base + i // 32] if exchange else [])
             actual = next(gen)
             require(actual == (counts, vertices, indices, reads), (shape, n, mode, word, i, actual))
