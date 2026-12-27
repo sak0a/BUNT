@@ -12,16 +12,19 @@ def arms():
         yield key, mask, request, edge
 
 
-def emit_tree(out, source):
+def emit_tree(out, source, scalar=False):
     build = out / 'build'
     run.prepare(source, build)
     for key, mask, request, edge in arms():
+        switches = {'JAXE_MESH_EDGE_FLAGS': str(edge)}
+        if scalar:
+            switches['JAXE_TEST_WAVE_BFE'] = '4'
         for mode in ('fixed', 'exact'):
             run.emit(build, out / key / mode, mode, mask, request,
-                     overrides={'JAXE_MESH_EDGE_FLAGS': str(edge)})
+                     overrides=switches)
 
 
-def compare(a, b, path):
+def compare(a, b, path, scalar=False):
     checked = {}
     counts = dict(pairs=0, identical=0, changed=0, larger=0, smaller=0)
 
@@ -46,6 +49,11 @@ def compare(a, b, path):
                     changed = x['sha256'] != y['sha256']
                     want = mode == 'fixed' and width == 'w64' and kind in {
                         'city', 'select', 'tight', 'wide', 'dynamic', 'lds'}
+                    # Scalar mode compares packed-only (B) with the direct fold
+                    # and clear elimination (G). Every Wave64 input rebuilds
+                    # its ordinal. The original matrix compares A with B.
+                    if scalar:
+                        want = width == 'w64'
                     run.require(changed == want, (key, mode, name, changed))
                     run.require(x['dxv'] == y['dxv'] == (
                         'width' if request and width == 'w32' else 'accept'), name)
@@ -54,10 +62,14 @@ def compare(a, b, path):
                         counts['identical'] += 1
                         continue
                     counts['changed'] += 1
-                    for prop in ('barriers', 'indices', 'lds_bytes', 'waves', 'countbits'):
+                    for prop in ('barriers', 'lds_bytes', 'waves'):
                         run.require(x[prop] == y[prop], (key, name, prop))
+                    clear = scalar and mode == 'fixed' and kind in ('city', 'select', 'culled')
+                    run.require(x['indices'] - y['indices'] == int(clear), (key, name, 'indices'))
+                    if not scalar:
+                        run.require(x['countbits'] == y['countbits'], (key, name, 'countbits'))
                     delta = x['instructions'] - y['instructions']
-                    run.require(delta >= 4, (key, name, delta))
+                    run.require(delta >= (1 if scalar else 4), (key, name, delta))
                     counts['larger'] += int(y['size'] > x['size'])
                     counts['smaller'] += int(y['size'] < x['size'])
                     writer.writerow([key, mode, name, x['instructions'], y['instructions'],
@@ -69,11 +81,13 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('parent', type=Path)
     parser.add_argument('out', type=Path)
+    parser.add_argument('--scalar', action='store_true',
+                        help='compare packed-only against direct SSA fold and fixed clear removal')
     args = parser.parse_args()
     base, out = args.parent.resolve(), args.out.resolve()
     trial = Path(__file__).resolve().parents[2]
     run.require(not out.is_relative_to(base) and not out.is_relative_to(trial), out)
     out.mkdir(mode=0o700)
-    emit_tree(out/'reference', base)
-    emit_tree(out/'candidate', trial)
-    compare(out/'reference', out/'candidate', out/'changes.csv')
+    emit_tree(out/'reference', base, args.scalar)
+    emit_tree(out/'candidate', trial, args.scalar)
+    compare(out/'reference', out/'candidate', out/'changes.csv', args.scalar)
