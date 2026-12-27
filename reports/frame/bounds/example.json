@@ -1,0 +1,40 @@
+{
+  "unit": "us",
+  "pacing": "immediate",
+  "latency": {"gfx": 20, "comp": 20, "present": 20},
+  "clocks": {
+    "gfx": {"pairs": [{"clock": 0, "cpu": 0, "err": 0}, {"clock": 9000, "cpu": 9000, "err": 0}], "drift_ppm": 0},
+    "comp": {"pairs": [{"clock": 70000, "cpu": 0, "err": 20}, {"clock": 79000, "cpu": 9000, "err": 20}], "drift_ppm": 0}
+  },
+  "submissions": [
+    {"id": "hud1", "queue": "gfx", "ordinal": 1, "frame": 1},
+    {"id": "shadow", "queue": "gfx", "ordinal": 2, "frame": 2},
+    {"id": "scene", "queue": "gfx", "ordinal": 3, "frame": 2},
+    {"id": "light", "queue": "comp", "ordinal": 1, "frame": 2},
+    {"id": "resolve", "queue": "gfx", "ordinal": 4, "frame": 2}
+  ],
+  "spans": [
+    {"submission": "hud1", "start": 0, "end": 500},
+    {"submission": "shadow", "start": 505, "end": 900},
+    {"submission": "scene", "start": 908, "end": 6000},
+    {"submission": "light", "start": 70910, "end": 78000},
+    {"submission": "resolve", "start": 8012, "end": 8600}
+  ],
+  "signals": [
+    {"queue": "gfx", "fence": "submission", "value": 2, "submission": "shadow"},
+    {"queue": "comp", "fence": "submission", "value": 1, "submission": "light"}
+  ],
+  "waits": [
+    {"by": "light", "queue": "gfx", "fence": "submission", "value": 2, "satisfied": true},
+    {"by": "resolve", "queue": "comp", "fence": "submission", "value": 1}
+  ],
+  "presents": [
+    {"id": "p1", "number": 1, "frame": 1, "start": 510, "end": 515, "flown": "hud1"},
+    {"id": "p2", "number": 2, "frame": 2, "start": 8606, "end": 8620, "flown": "resolve"},
+    {"id": "p3", "number": 3, "frame": 3, "end": 9000}
+  ],
+  "complete": [
+    "lanes", "work:gfx", "waits:gfx", "releases:gfx", "work:comp", "waits:comp",
+    "event:p1", "event:p2"
+  ]
+}
