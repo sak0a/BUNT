@@ -1,0 +1,282 @@
+--- a/adapter.rs
++++ b/adapter.rs
+@@ -1,9 +1,22 @@
+ //! Isolated, one-direct-list experiment. Not linked to jaxe-gpu.
+ use std::mem::ManuallyDrop;
+-pub const ABI: &[u8] = b"BUNT_PIXEL_METADATA_V1 t1 space8 R32G32_UINT 2097152 stride shift\n";
+-pub const COUNT: usize = 1 << 21;
++pub const ABI: &[u8] = b"BUNT_PIXEL_METADATA_V2 t1 space8 R32G32_UINT 1024 stride shift\n";
++// The scratch runner creates this file only after verifying a reviewed
++// shader and the exact 10-bit domain at its typed load. One binary per PS.
++const PINNED: &[u8] = include_bytes!("admitted.dxil");
++pub const TABLE_COUNT: usize = 1 << 21;
++pub const COUNT: usize = 1 << 10;
+ pub const BYTES: usize = COUNT * size_of::<[u32; 2]>();
+
++// D3D12 may allocate much more than the requested 8 KiB buffer width.
++fn fits(staging_and_upload: usize, allocation: u64) -> bool {
++    allocation >= BYTES as u64
++        && usize::try_from(allocation)
++            .ok()
++            .and_then(|n| n.checked_add(BYTES))
++            .is_some_and(|total| total <= staging_and_upload)
++}
++
+ fn descriptor(cpu: usize, gpu: u64, step: u32, count: u32, slot: u32) -> Option<(usize, u64)> {
+     if cpu == 0 || gpu == 0 || step == 0 || slot >= count {
+         return None;
+@@ -54,21 +67,21 @@
+         certified_null_from: Option<usize>,
+     ) -> bool {
+         use std::sync::atomic::Ordering::Relaxed;
+-        if shift.len() != COUNT
+-            || stride.is_empty()
+-            || stride.len() > COUNT
+-            || stride.len() != certified_null_from.unwrap_or(COUNT)
++        if shift.len() != TABLE_COUNT
++            || stride.len() < COUNT
++            || stride.len() > TABLE_COUNT
++            || stride.len() != certified_null_from.unwrap_or(TABLE_COUNT)
+         {
+             self.failed = true;
+             return false;
+         }
+-        for (i, y) in shift.iter().enumerate() {
++        for (i, y) in shift[..COUNT].iter().enumerate() {
+             let y = u32::from(y.load(Relaxed));
+-            if !matches!(y, 0 | 4 | 8 | 12 | 0x80) || (i >= stride.len() && y != 0) {
++            if !matches!(y, 0 | 4 | 8 | 12 | 0x80) {
+                 self.failed = true;
+                 return false;
+             }
+-            let x = stride.get(i).map_or(0, |v| v.load(Relaxed));
++            let x = stride[i].load(Relaxed);
+             if !self.pair(epoch, i as u32, x, y) {
+                 return false;
+             }
+@@ -95,6 +108,7 @@
+ pub struct Request<'a> {
+     pub epoch: Epoch,
+     pub manifest: &'a [u8],
++    pub ps_bytes: &'a [u8],
+     pub budget_bytes: usize,
+     pub variant_verified: bool,
+     pub exclusive_direct: bool,
+@@ -159,6 +173,7 @@
+             || req.indirect
+             || req.async_use
+             || req.manifest != ABI
++            || req.ps_bytes != PINNED
+             || req.budget_bytes < 2 * BYTES
+             || req.epoch.heap == 0
+             || req.epoch.version <= self.last
+--- a/d3d12.rs
++++ b/d3d12.rs
+@@ -42,6 +42,7 @@
+         self,
+         heap: ID3D12DescriptorHeap,
+         reserved_slot: u32,
++        budget_bytes: usize,
+         data: &[[u32; 2]],
+         validated: impl FnOnce() -> bool,
+     ) -> Option<Hold> {
+@@ -99,6 +100,23 @@
+             let fence: ID3D12Fence = d.CreateFence(0, D3D12_FENCE_FLAG_NONE).ok()?;
+             let command = self.list.cast::<ID3D12CommandList>().ok()?;
+             let mut resource = None::<ID3D12Resource>;
++            let buffer = D3D12_RESOURCE_DESC {
++                Dimension: D3D12_RESOURCE_DIMENSION_BUFFER,
++                Width: BYTES as u64,
++                Height: 1,
++                DepthOrArraySize: 1,
++                MipLevels: 1,
++                SampleDesc: DXGI_SAMPLE_DESC {
++                    Count: 1,
++                    Quality: 0,
++                },
++                Layout: D3D12_TEXTURE_LAYOUT_ROW_MAJOR,
++                ..Default::default()
++            };
++            let allocation = d.GetResourceAllocationInfo(0, &[buffer]);
++            if !fits(budget_bytes, allocation.SizeInBytes) {
++                return None;
++            }
+             d.CreateCommittedResource(
+                 &D3D12_HEAP_PROPERTIES {
+                     Type: D3D12_HEAP_TYPE_UPLOAD,
+@@ -107,19 +125,7 @@
+                     ..Default::default()
+                 },
+                 D3D12_HEAP_FLAG_NONE,
+-                &D3D12_RESOURCE_DESC {
+-                    Dimension: D3D12_RESOURCE_DIMENSION_BUFFER,
+-                    Width: BYTES as u64,
+-                    Height: 1,
+-                    DepthOrArraySize: 1,
+-                    MipLevels: 1,
+-                    SampleDesc: DXGI_SAMPLE_DESC {
+-                        Count: 1,
+-                        Quality: 0,
+-                    },
+-                    Layout: D3D12_TEXTURE_LAYOUT_ROW_MAJOR,
+-                    ..Default::default()
+-                },
++                &buffer,
+                 D3D12_RESOURCE_STATE_GENERIC_READ,
+                 None,
+                 &mut resource,
+@@ -225,7 +231,7 @@
+         let route = self.0.submit(
+             request,
+             owner,
+-            |data| unsafe { job.prepare(heap, slot, data, validated) },
++            |data| unsafe { job.prepare(heap, slot, request.budget_bytes, data, validated) },
+             |v| unsafe {
+                 let j = &v.job;
+                 j.list.SetPipelineState(&j.pso);
+--- a/producer.rs
++++ b/producer.rs
+@@ -1,6 +1,6 @@
+ // Included inside the generated "real" module, with the original writer
+ // bodies. The private RAM mappings below model distinct t255/t253 tables.
+-use super::{COUNT, Epoch, Lease, Writer};
++use super::{Epoch, Lease, TABLE_COUNT as COUNT, Writer};
+ use std::sync::atomic::{AtomicU8, AtomicU32};
+ enum View {
+     Constant(()),
+@@ -83,16 +83,18 @@
+
+ pub fn truncated(epoch: Epoch, issue: &str) -> Frozen {
+     let shifts: Box<[AtomicU8]> = (0..COUNT).map(|_| AtomicU8::new(0)).collect();
+-    if issue == "tail_write" {
+-        shifts[COUNT - 1].store(4, std::sync::atomic::Ordering::Relaxed);
+-    }
++    let n = if issue == "prefix_gap" {
++        super::COUNT - 1
++    } else {
++        super::COUNT
++    };
+     if issue == "out_of_domain" {
+         shifts[0].store(7, std::sync::atomic::Ordering::Relaxed);
+     }
+     let null_from = match issue {
+         "uncertified" => None,
+-        "wrong" => Some(2),
+-        _ => Some(1),
++        "wrong" => Some(n + 1),
++        _ => Some(n),
+     };
+     Frozen {
+         null_from,
+@@ -100,7 +102,7 @@
+         stride: if issue == "empty" {
+             Box::new([])
+         } else {
+-            Box::new([AtomicU32::new(1)])
++            (0..n).map(|_| AtomicU32::new(1)).collect()
+         },
+         shift: if issue == "short" {
+             Box::new([])
+--- a/exercise.rs
++++ b/exercise.rs
+@@ -74,10 +74,27 @@
+     assert_eq!(descriptor(512, 1024, 0, 8, 0), None);
+     assert_eq!(descriptor(0, 1024, 32, 8, 0), None);
+     println!("PASS final descriptor, capacity and CPU/GPU handle overflow checks");
++    assert_eq!((TABLE_COUNT, COUNT, BYTES), (2097152, 1024, 8192));
++    assert!(fits(BYTES + 65536, 65536));
++    assert!(!fits(BYTES + 65535, 65536));
++    assert!(!fits(2 * BYTES, 65536));
++    assert!(!fits(usize::MAX, u64::MAX));
++    assert!(!fits(usize::MAX, 0));
++    println!("PASS 8 KiB payload, hypothetical 64 KiB allocation and overflow guards");
+     let epoch = r.epoch;
+     let dropped = Rc::new(Cell::new(false));
++    let mut stale = r.ps_bytes.to_vec();
++    stale[0] ^= 1;
+     for req in [
+         Request {
++            manifest: b"BUNT_PIXEL_METADATA_V1 t1 space8 R32G32_UINT 2097152 stride shift\n",
++            ..r
++        },
++        Request {
++            ps_bytes: &stale,
++            ..r
++        },
++        Request {
+             manifest: &r.manifest[..r.manifest.len() - 1],
+             ..r
+         },
+@@ -118,7 +135,7 @@
+     for issue in [
+         "uncertified",
+         "wrong",
+-        "tail_write",
++        "prefix_gap",
+         "out_of_domain",
+         "short",
+         "empty",
+@@ -210,14 +227,14 @@
+ fn edges(data: &[[u32; 2]], x: &[u32], y: &[u32]) {
+     let n = COUNT as u32;
+     for raw in [0, n - 2, n - 1, n, n + 1, 1u32 << 29, 1u32 << 30, u32::MAX] {
+-        let clamped = raw.min(n - 1);
+-        let offset = clamped.checked_mul(8).unwrap() as usize;
++        let masked = raw & (n - 1);
++        let offset = masked.checked_mul(8).unwrap() as usize;
+         assert!(offset + 8 <= BYTES);
+-        if raw >= n - 1 {
++        if masked == n - 1 {
+             assert_eq!(offset + 8, BYTES);
+         }
+-        let pair = data[clamped as usize];
+-        let index = if raw >= n { COUNT - 1 } else { raw as usize };
++        let pair = data[masked as usize];
++        let index = raw as usize % COUNT;
+         assert_eq!(pair, [x[index], y[index]]);
+     }
+     // Same overflow rule as shifted() in the BUNT emitter. Compare against
+@@ -237,20 +254,19 @@
+             );
+         }
+     }
+-    println!("PASS final slot, past end, pre-multiply clamp, 32-bit byte-offset overflow");
++    println!("PASS final slot, past end, 10-bit mask, 32-bit byte-offset overflow");
+ }
+ fn main() {
+     assert!(cfg!(target_endian = "little"));
+-    let manifest = std::env::args()
+-        .nth(1)
+-        .map(|path| std::fs::read(path).unwrap())
+-        .unwrap_or_else(|| ABI.to_vec());
++    let manifest = std::fs::read("admitted.abi").unwrap();
++    let ps = std::fs::read("admitted.dxil").unwrap();
+     assert_eq!(manifest, ABI);
+     let mut b = Bank::<usize>::new();
+     for version in 1..=2 {
+         let epoch = Epoch { heap: 1, version };
+         let r = Request {
+             manifest: &manifest,
++            ps_bytes: &ps,
+             epoch,
+             budget_bytes: 2 * BYTES,
+             variant_verified: true,
+@@ -267,13 +283,16 @@
+                 r,
+                 Box::new(frozen),
+                 |data| {
++                    assert_eq!(
++                        (x.len(), y.len(), data.len()),
++                        (TABLE_COUNT, TABLE_COUNT, COUNT)
++                    );
++                    assert_eq!(size_of_val(data), 8192);
+                     edges(data, &x, &y);
+                     for (i, pair) in data.iter().enumerate() {
+                         assert_eq!(*pair, [x[i], y[i]]);
+                     }
+                     let mut f = std::fs::File::create(format!("epoch{}.bin", version - 1)).unwrap();
+-                    dump(&mut f, &x);
+-                    dump(&mut f, &y);
+                     dump(&mut f, data.as_flattened());
+                     Some(size_of_val(data))
+                 },

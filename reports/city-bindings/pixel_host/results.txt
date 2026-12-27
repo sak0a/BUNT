@@ -1,0 +1,17 @@
+PASS emitted ABI and DXIL fixture w32-plain-0.dxil 99991215f5802822cac2c9a6e849f3f9be56e7c7d140339cd64e462be50e2448
+PASS final descriptor, capacity and CPU/GPU handle overflow checks
+PASS bad ABI/budget/ownership/epoch, indirect, async, missing mirror, duplicate, partial, excess, mixed, aborted, changed, creation, fence and queue faults
+PASS final slot, past end, pre-multiply clamp, 32-bit byte-offset overflow
+PASS real writer storage vs paired CPU shadows epoch 1 slots 2097152 bytes 16777216, overlap/replay refused
+PASS final slot, past end, pre-multiply clamp, 32-bit byte-offset overflow
+PASS real writer storage vs paired CPU shadows epoch 2 slots 2097152 bytes 16777216, overlap/replay refused
+GPU llvmpipe (LLVM 19.1.7, 256 bits), subgroup 8
+epoch=0 mode=0 lanes=2097216 mismatches=0
+epoch=0 mode=2 lanes=2097216 mismatches=0
+epoch=0 mode=4 lanes=2097216 mismatches=0
+epoch=0 mode=5 lanes=2097216 mismatches=1966080
+epoch=1 mode=0 lanes=2097216 mismatches=0
+epoch=1 mode=2 lanes=2097216 mismatches=0
+epoch=1 mode=4 lanes=2097216 mismatches=0
+epoch=1 mode=5 lanes=2097216 mismatches=1962240
+PASS D3D12 cross-check, native execution untested

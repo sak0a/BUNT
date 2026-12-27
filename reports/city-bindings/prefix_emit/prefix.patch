@@ -1,0 +1,97 @@
+--- a/crates/jaxe-shader/src/emit/lower.rs
++++ b/crates/jaxe-shader/src/emit/lower.rs
+@@ -399,6 +399,8 @@
+
+ pub(crate) const PAIR_ABI: &[u8] = b"BUNT_PIXEL_METADATA_V1 t1 space8 R32G32_UINT 2097152 stride shift\n";
+
++pub(crate) const PREFIX_ABI: &[u8] = b"BUNT_PIXEL_METADATA_V2 t1 space8 R32G32_UINT 1024 stride shift\n";
++
+ /// Scratch-only. A changed program may only be used by a host accepting its manifest.
+ pub(crate) fn lower_request(parts: &Parts, relay_b: bool, abi: Option<&[u8]>)
+     -> Result<(Lowered, Option<&'static [u8]>), ShaderError> {
+@@ -413,7 +415,8 @@
+             REUSED.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+         }
+         let lower = Lower::new(parts, &inputs, &bad, &ask, &together, &wavewise, relay_b);
+-        let request = abi == Some(PAIR_ABI) && !relay_b && !inputs.writes_uavs;
++        let request = [PAIR_ABI, PREFIX_ABI].into_iter()
++            .find(|&v| abi == Some(v) && !relay_b && !inputs.writes_uavs);
+         match lower.run(request) {
+             Ok(l) => return Ok(l),
+             Err(Stop::Retry(v, why)) => {
+@@ -4887,7 +4890,7 @@
+         Ok(self.s.m.bin(c, Bin::Or, first, total))
+     }
+
+-    fn run(mut self, request: bool) -> Result<(Lowered, Option<&'static [u8]>), Stop> {
++    fn run(mut self, request: Option<&'static [u8]>) -> Result<(Lowered, Option<&'static [u8]>), Stop> {
+         let p = self.x.p;
+         self.halves_only = self.places_read_as_halves();
+         let order = crate::ir::reverse_postorder(&p.blocks);
+@@ -5137,7 +5140,7 @@
+             dxil,
+             user_data,
+             samplers: self.samplers,
+-        }, paired.then_some(PAIR_ABI)))
++        }, request.filter(|_| paired)))
+     }
+
+     fn exported_out(&self, b: usize) -> bool {
+--- a/crates/jaxe-shader/src/emit/shader.rs
++++ b/crates/jaxe-shader/src/emit/shader.rs
+@@ -975,10 +975,10 @@
+     }
+
+     pub(super) fn try_finish(self) -> Option<Vec<u8>> {
+-        self.try_finish_request(false, &mut false)
+-    }
+-
+-    pub(super) fn try_finish_request(mut self, request: bool, paired: &mut bool) -> Option<Vec<u8>> {
++        self.try_finish_request(None, &mut false)
++    }
++
++    pub(super) fn try_finish_request(mut self, request: Option<&'static [u8]>, paired: &mut bool) -> Option<Vec<u8>> {
+         let ud_size = (self.user_data * 4).next_multiple_of(16);
+         self.fix_user_data_size(ud_size);
+         // (`JAXE_UNIFORM_LOADS`: before the clean-up, which takes away the
+@@ -1053,9 +1053,9 @@
+         if self.live_lanes.as_ref().is_some_and(|l| l.alpha) && !self.m.usable_discards() {
+             return None;
+         }
+-        *paired = request && self.pixel && self.root_uavs.is_empty()
++        *paired = request.is_some() && self.pixel && self.root_uavs.is_empty()
+             && self.emu_srv.is_none() && self.emu_uav.is_none()
+-            && self.fold_metadata();
++            && self.fold_metadata(request == Some(super::lower::PREFIX_ABI));
+         let mut resources = None;
+         let mut bindings = Vec::new();
+         let i32c = |s: &mut Self, v: u32| {
+--- a/crates/jaxe-shader/src/emit/bitcode.rs
++++ b/crates/jaxe-shader/src/emit/bitcode.rs
+@@ -2361,7 +2361,7 @@
+ }
+
+ impl super::shader::Shader {
+-    pub(super) fn fold_metadata(&mut self) -> bool {
++    pub(super) fn fold_metadata(&mut self, prefix: bool) -> bool {
+         if self.root_srvs.len() != 2
+             || ![253, 255]
+                 .iter()
+@@ -2372,6 +2372,17 @@
+         let Some((stride, shift, slot, address)) = self.m.metadata_plan(self.t.i32) else {
+             return false;
+         };
++        // V2 admits only this exact unsigned final SSA mask. A dynamic
++        // bound, UMin clamp, wider index or wrong channel declines before
++        // any mutation. There is no new clamp or descriptor remapping.
++        if prefix {
++            let V::Inst(i) = slot else { return false };
++            if !matches!(self.m.insts[i as usize].op,
++                Op::Bin(Bin::And, _, mask) if self.m.int_value(mask) == Some(1023))
++            {
++                return false;
++            }
++        }
+         let begin = self.m.blocks[0].body.len();
+         let r = self.m.i32(1);
+         let bind = [r, r, self.m.i32(8), self.m.i8(0)];

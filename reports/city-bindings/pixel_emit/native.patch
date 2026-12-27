@@ -1,0 +1,463 @@
+--- a/crates/jaxe-shader/src/emit/bitcode.rs
++++ b/crates/jaxe-shader/src/emit/bitcode.rs
+@@ -104,6 +104,7 @@
+     Ptr(Ty, u32),
+     Struct(Option<String>, Vec<Ty>),
+     Array(u32, Ty),
++    Uint2(Ty),
+     Func(Ty, Vec<Ty>),
+ }
+
+@@ -1316,6 +1317,7 @@
+                 TypeDef::Half => w.record(10, &[]),
+                 TypeDef::Int(b) => w.record(7, &[u64::from(*b)]),
+                 TypeDef::Ptr(p, space) => w.record(8, &[u64::from(p.0), u64::from(*space)]),
++                TypeDef::Uint2(e) => w.record(12, &[2, u64::from(e.0)]),
+                 TypeDef::Array(n, e) => w.record(11, &[u64::from(*n), u64::from(e.0)]),
+                 TypeDef::Struct(name, fields) => {
+                     r.clear();
+@@ -2111,3 +2113,321 @@
+         assert!(bytes.starts_with(b"BC\xC0\xDE"));
+     }
+ }
++/// A removable metadata chain, in the optimized program's instruction numbering.
++struct ScalarMetadata {
++    chain: [u32; 4],
++    cast: u32,
++    address: V,
++}
++
++impl Module {
++    pub(super) fn uint2(&mut self, ty: Ty) -> Ty {
++        self.ty(TypeDef::Uint2(ty))
++    }
++
++    fn metadata_fields<const N: usize>(&self, v: V) -> Option<[i64; N]> {
++        let V::Const(i) = v else { return None };
++        let Const::Aggregate(parts) = &self.consts[i as usize].1 else {
++            return None;
++        };
++        if parts.len() != N {
++            return None;
++        }
++        let mut out = [0; N];
++        for (dst, &src) in out.iter_mut().zip(parts) {
++            *dst = self.int_value(V::Const(src))?;
++        }
++        Some(out)
++    }
++
++    fn metadata_call(&self, i: u32, name: &str, opcode: i64) -> Option<&[V]> {
++        let Op::Call(f, args) = &self.insts[i as usize].op else {
++            return None;
++        };
++        (self.funcs[*f as usize].name == name && self.int_value(*args.first()?)? == opcode)
++            .then_some(&args[1..])
++    }
++
++    fn metadata_consumer(&self, id: u32) -> Option<u32> {
++        let mut user = None;
++        for &i in self.blocks.iter().flat_map(|b| &b.body) {
++            let mut n = 0;
++            for_each_operand(&self.insts[i as usize].op, |v| {
++                n += u32::from(v == V::Inst(id))
++            });
++            if n > 1 || (n == 1 && user.replace(i).is_some()) {
++                return None;
++            }
++        }
++        user
++    }
++
++    fn scalar_metadata(&self, slot: i64, i32t: Ty) -> Option<ScalarMetadata> {
++        let mut found = None;
++        for &i in self.blocks.iter().flat_map(|b| &b.body) {
++            let Some([bind, index, divergent]) =
++                self.metadata_call(i, "dx.op.createHandleFromBinding", 217)
++            else {
++                continue;
++            };
++            let [lo, hi, space, class] = self.metadata_fields(*bind)?;
++            // Reject pre-existing bindings covering either the new SRV or a legacy slot.
++            if class != 0 {
++                continue;
++            }
++            if space == 8 || hi < lo || lo < 0 {
++                return None;
++            }
++            if space != 1 || lo > slot || hi < slot {
++                continue;
++            }
++            if lo != slot
++                || hi != slot
++                || self.int_value(*index)? != slot
++                || self.int_value(*divergent)? != 0
++                || found.replace(i).is_some()
++            {
++                return None;
++            }
++        }
++        let create = found?;
++        let annotate = self.metadata_consumer(create)?;
++        let &[h, props] = self.metadata_call(annotate, "dx.op.annotateHandle", 216)? else {
++            return None;
++        };
++        if h != V::Inst(create) || self.metadata_fields(props)? != [11, 0] {
++            return None;
++        }
++        let load = self.metadata_consumer(annotate)?;
++        let &[h, address, offset, mask, align] =
++            self.metadata_call(load, "dx.op.rawBufferLoad.f32", 139)?
++        else {
++            return None;
++        };
++        let V::Const(o) = offset else {
++            return None;
++        };
++        if h != V::Inst(annotate)
++            || !matches!(self.consts[o as usize].1, Const::Undef)
++            || self.int_value(mask)? != 1
++            || self.int_value(align)? != 4
++        {
++            return None;
++        }
++        let extract = self.metadata_consumer(load)?;
++        if !matches!(self.insts[extract as usize].op, Op::Extract(V::Inst(k),0) if k==load) {
++            return None;
++        }
++        let cast = self.metadata_consumer(extract)?;
++        if self.insts[cast as usize].ty != i32t
++            || !matches!(self.insts[cast as usize].op, Op::Cast(Cast::Bitcast,V::Inst(k)) if k==extract)
++        {
++            return None;
++        }
++        Some(ScalarMetadata {
++            chain: [create, annotate, load, extract],
++            cast,
++            address,
++        })
++    }
++
++
++    /// Permit only a straight-line shader or the native AMD null/CBV
++    /// stride guard. Both metadata loads must dominate the payload read.
++    /// No instruction crosses a branch. Keep the join and the guard intact.
++    fn metadata_flow(&self, stride: u32) -> bool {
++        match self.blocks.as_slice() {
++            [b] => b.phis.is_empty() && matches!(b.term, Some(Term::Ret)),
++            [b, payload, join] => {
++                let Some(Term::CondBr(V::Inst(c), 1, 2)) = b.term else {
++                    return false;
++                };
++                if !b.phis.is_empty() || !payload.phis.is_empty()
++                    || !matches!(payload.term, Some(Term::Br(2)))
++                    || !matches!(join.term, Some(Term::Ret))
++                    || join.phis.len() != 1
++                {
++                    return false;
++                }
++                let Op::Bin(Bin::And, V::Inst(a), V::Inst(d)) = self.insts[c as usize].op else {
++                    return false;
++                };
++                let ne = |id: u32, k: u32| {
++                    matches!(self.insts[id as usize].op, Op::Cmp(pred::NE, V::Inst(s), v)
++                        if s == stride && self.int_value(v) == Some(i64::from(k)))
++                };
++                ne(a, 0) && ne(d, super::shader::SLOT_STRIDE_CBV)
++            }
++            _ => false,
++        }
++    }
++
++    fn metadata_plan(&self, ty: Ty) -> Option<(ScalarMetadata, ScalarMetadata, V, u32)> {
++        let b = self.blocks.first()?;
++        for &i in self.blocks.iter().flat_map(|b| &b.body) {
++            match &self.insts[i as usize].op {
++                Op::Bin(..) | Op::Cast(..) | Op::Cmp(..) | Op::Select(..) | Op::Extract(..) => {}
++                Op::Call(f, _)
++                    if matches!(
++                        self.funcs[*f as usize].name.as_str(),
++                        "dx.op.loadInput.f32"
++                            | "dx.op.cbufferLoadLegacy.i32"
++                            | "dx.op.binary.i32"
++                            | "dx.op.tertiary.i32"
++                            | "dx.op.createHandleFromBinding"
++                            | "dx.op.createHandleFromHeap"
++                            | "dx.op.annotateHandle"
++                            | "dx.op.rawBufferLoad.f32"
++                            | "dx.op.storeOutput.f32"
++                            | "dx.op.discard"
++                    ) => {}
++                _ => return None,
++            }
++        }
++        // Keep a live payload user of the raw-load declaration. The
++        // pass executes after ordinary cleanup, so it must not orphan it.
++        if self.blocks.iter().flat_map(|b| &b.body)
++            .filter(|&&id| self.metadata_call(id, "dx.op.rawBufferLoad.f32", 139).is_some())
++            .count() != 3
++        {
++            return None;
++        }
++        let stride = self.scalar_metadata(255, ty)?;
++        let shift = self.scalar_metadata(253, ty)?;
++        if stride.address != shift.address || !self.metadata_flow(stride.cast) {
++            return None;
++        }
++        // metadata_consumer checks uniqueness in every block body.
++        // Also rule out terminator, phi and out-of-block references to
++        // values we will delete, including the shared address.
++        let mut protected = false;
++        for (index, block) in self.blocks.iter().enumerate() {
++            let mut visit = |v| {
++                if let V::Inst(id) = v {
++                    protected |= stride.chain.contains(&id) || shift.chain.contains(&id)
++                        || v == stride.address;
++                }
++            };
++            if let Some(Term::CondBr(v, _, _)) = block.term {
++                visit(v);
++            }
++            for &id in &block.phis {
++                for_each_operand(&self.insts[id as usize].op, &mut visit);
++            }
++            if index != 0 {
++                for &id in &block.body {
++                    for_each_operand(&self.insts[id as usize].op, &mut visit);
++                }
++            }
++        }
++        for m in [&stride, &shift] {
++            if !m.chain.iter().chain([&m.cast]).all(|id| b.body.contains(id)) {
++                return None;
++            }
++        }
++        if protected {
++            return None;
++        }
++        let V::Inst(address) = stride.address else {
++            return None;
++        };
++        let Op::Bin(Bin::Shl, slot, n) = self.insts[address as usize].op else {
++            return None;
++        };
++        if self.int_value(n)? != 2 || self.type_of(slot) != ty {
++            return None;
++        }
++        let V::Inst(k) = slot else {
++            return None;
++        };
++        let cap = match self.insts[k as usize].op {
++            Op::Bin(Bin::And, _, cap) => cap,
++            _ => *self.metadata_call(k, "dx.op.binary.i32", 40)?.get(1)?,
++        };
++        if !(0..(1 << 21)).contains(&self.int_value(cap)?) {
++            return None;
++        }
++        let mut between = false;
++        for &i in &b.body {
++            if i == stride.chain[2] || i == shift.chain[2] {
++                between = !between;
++            } else if between
++                && let Op::Call(f, _) = self.insts[i as usize].op
++                && !matches!(
++                    self.funcs[f as usize].name.as_str(),
++                    "dx.op.createHandleFromBinding"
++                        | "dx.op.annotateHandle"
++                        | "dx.op.binary.i32"
++                        | "dx.op.tertiary.i32"
++                )
++            {
++                return None;
++            }
++        }
++        Some((stride, shift, slot, address))
++    }
++}
++
++impl super::shader::Shader {
++    pub(super) fn fold_metadata(&mut self) -> bool {
++        if self.root_srvs.len() != 2
++            || ![253, 255]
++                .iter()
++                .all(|slot| self.root_srvs.iter().any(|r| r.0 == *slot))
++        {
++            return false;
++        }
++        let Some((stride, shift, slot, address)) = self.m.metadata_plan(self.t.i32) else {
++            return false;
++        };
++        let begin = self.m.blocks[0].body.len();
++        let r = self.m.i32(1);
++        let bind = [r, r, self.m.i32(8), self.m.i8(0)];
++        let bind = self.m.aggregate(self.t.bind, &bind);
++        let f = self.m.bool(false);
++        let h = self.op(
++            0,
++            "createHandleFromBinding",
++            Attr::ReadNone,
++            self.t.handle,
++            217,
++            &[bind, r, f],
++        );
++        let h = self.annotate(0, h, 10, 517);
++        let ret = self
++            .m
++            .named_struct("dx.types.ResRet.i32", vec![self.t.i32; 5]);
++        let undef = self.m.undef(self.t.i32);
++        // Emit the bounded read directly. The slot proof above implies the bufferLoad clamp.
++        let ty = self
++            .m
++            .func_ty(ret, vec![self.t.i32, self.t.handle, self.t.i32, self.t.i32]);
++        self.m.ptr(ty);
++        let fun = self
++            .m
++            .function("dx.op.bufferLoad.i32", ty, Some(Attr::ReadOnly), false);
++        let code = self.m.i32(68);
++        let load = self.m.call(0, fun, vec![code, h, slot, undef]);
++        let new = self.m.blocks[0].body.split_off(begin);
++        self.m.insts[stride.cast as usize].op = Op::Extract(load, 0);
++        self.m.insts[shift.cast as usize].op = Op::Extract(load, 1);
++        let mut live_address = false;
++        for &i in &self.m.blocks[0].body {
++            if !stride.chain.contains(&i) && !shift.chain.contains(&i) {
++                for_each_operand(&self.m.insts[i as usize].op, |v| {
++                    live_address |= v == V::Inst(address)
++                });
++            }
++        }
++        let body = &mut self.m.blocks[0].body;
++        let first = body
++            .iter()
++            .position(|&i| i == stride.chain[2] || i == shift.chain[2])
++            .unwrap();
++        body.splice(first..first, new);
++        body.retain(|i| {
++            !stride.chain.contains(i) && !shift.chain.contains(i) && (*i != address || live_address)
++        });
++        true
++    }
++}
+--- a/crates/jaxe-shader/src/emit/lower.rs
++++ b/crates/jaxe-shader/src/emit/lower.rs
+@@ -394,6 +394,14 @@
+ }
+
+ pub(super) fn lower_for_binding(parts: &Parts, relay_b: bool) -> Result<Lowered, ShaderError> {
++    lower_request(parts, relay_b, None).map(|p| p.0)
++}
++
++pub(crate) const PAIR_ABI: &[u8] = b"BUNT_PIXEL_METADATA_V1 t1 space8 R32G32_UINT 2097152 stride shift\n";
++
++/// Scratch-only. A changed program may only be used by a host accepting its manifest.
++pub(crate) fn lower_request(parts: &Parts, relay_b: bool, abi: Option<&[u8]>)
++    -> Result<(Lowered, Option<&'static [u8]>), ShaderError> {
+     let _zone = jaxe_tracy::zone!("shader: lower");
+     let inputs = ImmutableInputs::build(parts.p);
+     let mut bad = HashMap::new();
+@@ -405,7 +413,8 @@
+             REUSED.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+         }
+         let lower = Lower::new(parts, &inputs, &bad, &ask, &together, &wavewise, relay_b);
+-        match lower.run() {
++        let request = abi == Some(PAIR_ABI) && !relay_b && !inputs.writes_uavs;
++        match lower.run(request) {
+             Ok(l) => return Ok(l),
+             Err(Stop::Retry(v, why)) => {
+                 if bad.insert(v, why).is_some() {
+@@ -4878,7 +4887,7 @@
+         Ok(self.s.m.bin(c, Bin::Or, first, total))
+     }
+
+-    fn run(mut self) -> Result<Lowered, Stop> {
++    fn run(mut self, request: bool) -> Result<(Lowered, Option<&'static [u8]>), Stop> {
+         let p = self.x.p;
+         self.halves_only = self.places_read_as_halves();
+         let order = crate::ir::reverse_postorder(&p.blocks);
+@@ -5104,11 +5113,12 @@
+                 prim_outputs: to_outputs(m.prim_sigs, m.prim_offsets),
+             }
+         });
++        let mut paired = false;
+         let dxil = {
+             let _zone = jaxe_tracy::zone!("shader: write DXIL");
+-            self.s.try_finish().ok_or_else(|| unsupported(0, "unsafe optimized discard mask"))?
+-        };
+-        Ok(Lowered {
++            self.s.try_finish_request(request, &mut paired).ok_or_else(|| unsupported(0, "unsafe optimized discard mask"))?
++        };
++        Ok((Lowered {
+             mesh_emu,
+             wave_size,
+             cmp_samplers,
+@@ -5127,7 +5137,7 @@
+             dxil,
+             user_data,
+             samplers: self.samplers,
+-        })
++        }, paired.then_some(PAIR_ABI)))
+     }
+
+     fn exported_out(&self, b: usize) -> bool {
+--- a/crates/jaxe-shader/src/emit/shader.rs
++++ b/crates/jaxe-shader/src/emit/shader.rs
+@@ -974,7 +974,11 @@
+         self.try_finish().expect("unguarded shader")
+     }
+
+-    pub(super) fn try_finish(mut self) -> Option<Vec<u8>> {
++    pub(super) fn try_finish(self) -> Option<Vec<u8>> {
++        self.try_finish_request(false, &mut false)
++    }
++
++    pub(super) fn try_finish_request(mut self, request: bool, paired: &mut bool) -> Option<Vec<u8>> {
+         let ud_size = (self.user_data * 4).next_multiple_of(16);
+         self.fix_user_data_size(ud_size);
+         // (`JAXE_UNIFORM_LOADS`: before the clean-up, which takes away the
+@@ -1049,6 +1053,9 @@
+         if self.live_lanes.as_ref().is_some_and(|l| l.alpha) && !self.m.usable_discards() {
+             return None;
+         }
++        *paired = request && self.pixel && self.root_uavs.is_empty()
++            && self.emu_srv.is_none() && self.emu_uav.is_none()
++            && self.fold_metadata();
+         let mut resources = None;
+         let mut bindings = Vec::new();
+         let i32c = |s: &mut Self, v: u32| {
+@@ -1202,6 +1209,21 @@
+                         dxil_kind: 11,
+                     });
+                 }
++                if *paired {
++                    let uint2 = self.m.uint2(self.t.i32);
++                    let ty = self.m.named_struct("class.Buffer<vector<unsigned int, 2> >", vec![uint2]);
++                    let p = self.m.ptr(ty);
++                    let u = self.m.undef(p);
++                    let extra = vec![Some(i32c(&mut self, 0)), Some(i32c(&mut self, 5))];
++                    let ops = vec![
++                        Some(i32c(&mut self, list.len() as u32)), Some(self.m.md_value(u)),
++                        Some(empty), Some(i32c(&mut self, 8)), Some(i32c(&mut self, 1)),
++                        Some(i32c(&mut self, 1)), Some(i32c(&mut self, 10)),
++                        Some(i32c(&mut self, 0)), Some(self.m.md_node(extra)),
++                    ];
++                    list.push(Some(self.m.md_node(ops)));
++                    bindings.push(Binding { kind: 3, space: 8, register: 1, dxil_kind: 10 });
++                }
+                 srvs = Some(self.m.md_node(list));
+             }
+             let mut uavs = None;
+--- a/crates/jaxe-shader/src/key_sources.rs
++++ b/crates/jaxe-shader/src/key_sources.rs
+@@ -103,12 +103,6 @@
+         ours: 0x682b75a4d1d40fc1,
+         upstream: include_str!("../key-sources/ea616ed/emit/rayquery.rs.txt"),
+         upstream_fnv: 0x8a6bb11c635001f6,
+-    },
+-    Kept {
+-        path: "emit/shader.rs",
+-        ours: 0x731156e1512f03e0,
+-        upstream: include_str!("../key-sources/ea616ed/emit/shader.rs.txt"),
+-        upstream_fnv: 0x5deb40122648860d,
+     },
+     Kept {
+         path: "emit/sites.rs",
