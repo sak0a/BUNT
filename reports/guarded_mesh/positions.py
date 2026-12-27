@@ -20,9 +20,10 @@ def program(path):
     asm = sp.check_output(['dxc', '-dumpbin', path], text=True)
     p = Program(asm)
     require(not p.barriers and not p.dwords and '@dx.op.wave' not in asm, path)
-    for op, opcode in [('binary.i32', 40), ('tertiary.i32', 52),
-                       ('emitIndices', 169), ('setMeshOutputCounts', 168)]:
-        require(p.body.count('@dx.op.' + op) == p.body.count(f'@dx.op.{op}(i32 {opcode}, '), path)
+    for op, codes in [('binary.i32', (39, 40)), ('tertiary.i32', (49, 52)),
+                      ('emitIndices', (169,)), ('setMeshOutputCounts', (168,))]:
+        known = sum(p.body.count(f'@dx.op.{op}(i32 {code}, ') for code in codes)
+        require(p.body.count('@dx.op.' + op) == known, path)
     return p
 
 
@@ -65,13 +66,13 @@ def compare(before, after, shape, n):
         for i, ((pos, outputs), (new_pos, new_outputs)) in enumerate(zip(baseline, actual)):
             where = shape, n, hex(word), other, i
             require(pos == new_pos and len(outputs) == len(new_outputs), where)
-            for (slot, tri), (new_slot, new_tri) in zip(outputs, new_outputs):
+            for j, ((slot, tri), (new_slot, new_tri)) in enumerate(zip(outputs, new_outputs)):
                 # Preserve slot, winding, repeated corners, explicit culls and
                 # every valid write, including a write after an early cull.
-                expected = tri if written.issuperset(tri) else ZERO
-                require(slot == new_slot and new_tri == expected, (where, tri, new_tri))
-                totals['culled'] += int(tri != expected)
-                totals['live'] += int(len(set(expected)) == 3)
+                require(tri == ZERO or written.issuperset(tri), (where, tri))
+                require(slot == new_slot and new_tri == tri, (where, tri, new_tri))
+                totals['zero'] += int(j >= 1 + (shape == 'wide') and tri == ZERO)
+                totals['live'] += int(len(set(tri)) == 3)
         totals['groups'] += 1
         totals['lanes'] += n
     return totals

@@ -802,30 +802,43 @@ impl PositionOrdinal {
         match self {
             Self::Zero => l.s.m.i32(0),
             Self::Flat => index,
-            Self::Local | Self::Spaced(_) => {
+            Self::Local => {
                 let mask = l.s.m.i32(31);
-                let lane = l.s.m.bin(c, Bin::And, index, mask);
-                let Self::Spaced(shift) = self else {
-                    return lane;
-                };
+                l.s.m.bin(c, Bin::And, index, mask)
+            }
+            Self::Spaced(shift) => {
+                // Add only the gap after each group of 32. For the proved
+                // shifts 6..=24 the 10-bit index and product fit in u32.
                 let five = l.s.m.i32(5);
-                let shift = l.s.m.i32(shift);
                 let wave = l.s.m.bin(c, Bin::LShr, index, five);
-                let base = l.s.m.bin(c, Bin::Shl, wave, shift);
-                l.s.m.bin(c, Bin::Or, base, lane)
+                let gap = l.s.m.i32((1 << shift) - 32);
+                l.s.op(
+                    c,
+                    "tertiary.i32",
+                    Attr::ReadNone,
+                    l.s.t.i32,
+                    49,
+                    &[wave, gap, index],
+                )
             }
         }
     }
 }
 
+#[derive(Clone, Copy)]
+struct FixedPosition {
+    site: Site,
+    count: Value,
+    ordinal: PositionOrdinal,
+    // This is an arithmetic identity only. It implies nothing about
+    // allocation, the number of active lanes, or the primitive guard.
+    rebuild: Option<(Value, PositionOrdinal)>,
+}
+
 /// Follow the actual position predicate through SSA, independently of any
 /// allocation message or primitive predicate. The producer dominates the
 /// index write in a reconverged terminal block. Reject ambiguous paths.
-fn fixed_position_mask(
-    x: &Parts,
-    outputs: &[SigElement],
-    indices: Site,
-) -> Option<(Value, PositionOrdinal)> {
+fn fixed_position_mask(x: &Parts, outputs: &[SigElement]) -> Option<FixedPosition> {
     use crate::gfx10::Valu;
     use Operand::{Const, Literal, Scalar, Vector};
 
@@ -852,7 +865,16 @@ fn fixed_position_mask(
         return None;
     }
     let st = x.st;
-    let (b, i) = indices;
+    let mut positions =
+        x.io.exports
+            .iter()
+            .filter(|e| e.target == Target::Position(0));
+    let pos = positions.next()?;
+    let (b, site) = pos.site;
+    let prim =
+        x.io.exports
+            .iter()
+            .find(|e| e.target == Target::Primitive && e.site.0 == b && e.site.1 > site)?;
     if x.native.stage != HwStage::Ms
         || x.native.wave64
         || x.p.wave64
@@ -866,18 +888,7 @@ fn fixed_position_mask(
     {
         return None;
     }
-    let mut positions =
-        x.io.exports
-            .iter()
-            .filter(|e| e.target == Target::Position(0));
-    let pos = positions.next()?;
-    let (block, site) = pos.site;
-    if positions.next().is_some()
-        || block != b
-        || site >= i
-        || pos.compressed
-        || pos.values.contains(&None)
-    {
+    if positions.next().is_some() || pos.compressed || pos.values.contains(&None) {
         return None;
     }
     let (Atom::Lane(mask), Bool::FALSE, Bool::TRUE) =
@@ -909,7 +920,7 @@ fn fixed_position_mask(
                     Scalar {
                         code: EXEC,
                         dwords: 1,
-                    } if value == mask => Reg::S(EXEC),
+                    } if name == "v_cmpx_gt_u32" => Reg::S(EXEC),
                     _ => return None,
                 };
                 if op.name() != name
@@ -935,11 +946,11 @@ fn fixed_position_mask(
         };
         op.read(Reg::V(reg))
     };
-    let (cmp, [a, b]) = def(mask, "v_cmpx_gt_u32")? else {
+    let (cmp, [a, rhs]) = def(mask, "v_cmpx_gt_u32")? else {
         return None;
     };
     let count = vector(cmp, *a)?;
-    let id = vector(cmp, *b)?;
+    let id = vector(cmp, *rhs)?;
     let (and, [Literal(_), src]) = def(count, "v_and_b32")? else {
         return None;
     };
@@ -962,38 +973,69 @@ fn fixed_position_mask(
             Some((_, [Const(193), Const(128)]))
         )
     };
-    if local(id) {
-        return Some((count, PositionOrdinal::Local));
-    }
-    if matches!(def(id, "v_mov_b32"), Some((_, [Const(128)]))) {
-        return Some((count, PositionOrdinal::Zero));
-    }
-    let (or, [base, lane]) = def(id, "v_or_b32")? else {
-        return None;
-    };
-    if !local(vector(or, *lane)?) {
-        return None;
-    }
-    let (shift, [Const(k @ 128..=147), src]) = def(vector(or, *base)?, "v_lshrrev_b32")? else {
-        return None;
-    };
-    let (wave, [Scalar { code, dwords: 1 }]) = def(vector(shift, *src)?, "v_mov_b32")? else {
-        return None;
-    };
-    let info = wave.read(Reg::S(*code))?;
-    if !x.io.inputs.contains(&(info, Input::MergedWaveInfo)) {
-        return None;
-    }
-    // MergedWaveInfo supplies only (flat >> 5) << 24 on native Wave32.
-    let shift = 24 - u32::from(*k - 128);
-    Some((
-        count,
-        if shift == 5 {
+    // Recognize the exact guest definition, including the two inputs.
+    // The local and wave bits are disjoint for all admitted shifts.
+    let rebuilt = |id| {
+        let (or, [base, lane]) = def(id, "v_or_b32")? else {
+            return None;
+        };
+        if !local(vector(or, *lane)?) {
+            return None;
+        }
+        let (shift, [Const(k @ 128..=147), src]) = def(vector(or, *base)?, "v_lshrrev_b32")? else {
+            return None;
+        };
+        let (wave, [Scalar { code, dwords: 1 }]) = def(vector(shift, *src)?, "v_mov_b32")? else {
+            return None;
+        };
+        let info = wave.read(Reg::S(*code))?;
+        // Match inputs(): a root parameter takes priority over an IO tag.
+        // Do not infer a wave number from an ambiguous register layout.
+        if !x.p.inputs.contains(&(Reg::S(*code), info))
+            || x.res.params.iter().any(|&(v, _, _)| v == info)
+            || !x.io.inputs.contains(&(info, Input::MergedWaveInfo))
+            || x.io
+            .inputs
+            .iter()
+            .any(|&(v, input)| v == info && input != Input::MergedWaveInfo)
+        {
+            return None;
+        }
+        let shift = 24 - u32::from(*k - 128);
+        Some(if shift == 5 {
             PositionOrdinal::Flat
         } else {
             PositionOrdinal::Spaced(shift)
-        },
-    ))
+        })
+    };
+    let mut rebuild = None;
+    let ordinal = if local(id) {
+        PositionOrdinal::Local
+    } else if matches!(def(id, "v_mov_b32"), Some((_, [Const(128)]))) {
+        PositionOrdinal::Zero
+    } else {
+        let ordinal = rebuilt(id)?;
+        rebuild = Some((id, ordinal));
+        ordinal
+    };
+    if rebuild.is_none() {
+        // A local position index can still have a flat primitive predicate.
+        // Its definition gets the same independent proof.
+        rebuild = (|| {
+            let exec = x.p.blocks[b].insts[prim.site.1].read(Reg::S(EXEC))?;
+            let (cmp, [_, rhs]) = def(exec, "v_cmpx_gt_u32")? else {
+                return None;
+            };
+            let id = vector(cmp, *rhs)?;
+            Some((id, rebuilt(id)?))
+        })();
+    }
+    Some(FixedPosition {
+        site: pos.site,
+        count,
+        ordinal,
+        rebuild,
+    })
 }
 
 fn omit_texcoords(elements: &mut Vec<SigElement>, unused: &[u32]) {
@@ -1315,6 +1357,7 @@ struct Lower<'a> {
     mesh_limits: Option<(V, V)>,
     /// The proven flat lane SSA value, only present for guarded direct counts.
     direct_flat: Option<Value>,
+    fixed_position: Option<FixedPosition>,
     /// With [`Lower::mesh_counts`]: the IR blocks the allocation request dominates, which the
     /// requesting thread alone runs; their exports are left out.
     alloc_region: HashSet<usize>,
@@ -4681,6 +4724,7 @@ impl<'a> Lower<'a> {
             mesh_counts,
             mesh_limits: None,
             direct_flat: None,
+            fixed_position: None,
             alloc_region,
             half_outputs: half_outputs(&x.native.io, &x.outputs),
             mask_data: match x.native.stage {
@@ -8799,6 +8843,9 @@ impl<'a> Lower<'a> {
                 &[v, p],
             );
             return Ok(());
+        }
+        if self.exchange.is_none() {
+            self.fixed_position = fixed_position_mask(self.x, &self.s.outputs);
         }
         let e = self.s.entry;
         let void = self.s.t.void;
@@ -14851,6 +14898,13 @@ impl<'a> Lower<'a> {
             l.s.m.bin(c, Bin::And, x, k31)
         };
         Ok(match name {
+            "v_or_b32"
+                if let Some((id, ordinal)) = self.fixed_position.and_then(|p| p.rebuild)
+                    && matches!(&inst.writes[..], [(_, value)] if *value == id) =>
+            {
+                let flat = self.mesh_thread();
+                ordinal.emit(self, flat)
+            }
             // The input proof establishes the identity of this specific SSA definition.
             "v_or_b32" if self.direct_flat.is_some_and(|flat| {
                 matches!(&inst.writes[..], [(_, value)] if *value == flat)
@@ -17664,13 +17718,11 @@ impl<'a> Lower<'a> {
         // A fixed declaration can exceed actual position coverage. Check
         // the position owner's predicate at each referenced index. Never
         // use the primitive owner's active mask as a position bound.
-        let position = if self.mesh_limits.is_none()
-            && !self.relay_b
-            && self.s.mesh.is_some()
-            && self.exchange.is_none()
-            && let Some((count, ordinal)) = fixed_position_mask(self.x, &self.s.outputs, e.site)
+        let position = if let Some(pos) = self.fixed_position
+            && pos.site.0 == e.site.0
+            && pos.site.1 < e.site.1
         {
-            Some((self.i32_of(count)?, ordinal))
+            Some((self.i32_of(pos.count)?, pos.ordinal))
         } else {
             None
         };
@@ -17721,18 +17773,64 @@ impl<'a> Lower<'a> {
             let i = self.s.m.bin(c, Bin::And, i, mask);
             if let Some(n) = written
                 && packed.is_none()
+                && position.is_none()
             {
                 let past = self.s.m.cmp(c, pred::IUGE, i, n);
                 culled = self.s.m.bin(c, Bin::Or, culled, past);
             }
-            if let Some((count, ordinal)) = position
-                && packed.is_none()
-            {
-                let owner = ordinal.emit(self, i);
-                let missing = self.s.m.cmp(c, pred::IUGE, owner, count);
-                culled = self.s.m.bin(c, Bin::Or, culled, missing);
-            }
             *slot = i;
+        }
+        if let Some((count, ordinal)) = position
+            && packed.is_none()
+        {
+            let n = self
+                .s
+                .mesh
+                .expect("fixed mesh")
+                .max_vertices
+                .min(self.s.threads.expect("mesh")[0]);
+            let maximum = |l: &mut Self, [a, b, d]: [V; 3]| {
+                let ty = l.s.t.i32;
+                let ab = l.s.op(c, "binary.i32", Attr::ReadNone, ty, 39, &[a, b]);
+                l.s.op(c, "binary.i32", Attr::ReadNone, ty, 39, &[ab, d])
+            };
+            let (last, limit) = match ordinal {
+                PositionOrdinal::Flat | PositionOrdinal::Spaced(_) => {
+                    // For a strictly increasing ordinal, all three capacity
+                    // and writer checks are one comparison in owner space.
+                    let last = maximum(self, indices);
+                    let owner = ordinal.emit(self, last);
+                    let end = self.s.m.i32(ordinal.at(n));
+                    let limit = self.s.op(
+                        c,
+                        "binary.i32",
+                        Attr::ReadNone,
+                        self.s.t.i32,
+                        40,
+                        &[count, end],
+                    );
+                    (owner, limit)
+                }
+                PositionOrdinal::Local | PositionOrdinal::Zero => {
+                    // The largest raw corner need not have the largest
+                    // local ordinal. Enforce capacity independently.
+                    if n.is_power_of_two() {
+                        let high = super::corner_index_mask() & !(n - 1);
+                        let mask = self.s.m.i32(0x8000_0000 | high | high << 10 | high << 20);
+                        let rejected = self.s.m.bin(c, Bin::And, x, mask);
+                        culled = self.s.m.cmp(c, pred::NE, rejected, z);
+                    } else {
+                        let last = maximum(self, indices);
+                        let cap = self.s.m.i32(n);
+                        let past = self.s.m.cmp(c, pred::IUGE, last, cap);
+                        culled = self.s.m.bin(c, Bin::Or, culled, past);
+                    }
+                    let owners = indices.map(|i| ordinal.emit(self, i));
+                    (maximum(self, owners), count)
+                }
+            };
+            let missing = self.s.m.cmp(c, pred::IUGE, last, limit);
+            culled = self.s.m.bin(c, Bin::Or, culled, missing);
         }
         if let Some(slot) = MESH_PROBE.get() {
             let invalid = self.s.m.bin(c, Bin::Xor, culled, intentional);

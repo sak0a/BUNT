@@ -30,6 +30,10 @@ def decode(text):
             return 'word', (), dst
         if op == 'unaryBits.i32' and '(i32 31,' in s:
             op = 'countbits'
+        if op == 'binary.i32' and '(i32 39,' in s:
+            op = 'umax'
+        if op == 'tertiary.i32' and '(i32 49,' in s:
+            op = 'umad'
         if op == 'storeVertexOutput.f32':
             return 'vertex', tuple(re.findall(r'(?:i8|float|i32) ([^,)]+)', s)[3:]), dst
         return op, tuple(re.findall(r'i32 ([^,)]+)', s)[1:]), dst
@@ -145,6 +149,10 @@ class Program:
                 value = args[0]
             elif op == 'second' and other is not None:
                 value = other
+            elif op == 'umax' and other is not None:
+                value = max(args)
+            elif op == 'umad' and other is not None:
+                value = (args[0] * args[1] + args[2]) & MASK
             elif op == 'binary.i32' and other is not None:
                 value = min(args)
             elif op == 'tertiary.i32' and other is not None:

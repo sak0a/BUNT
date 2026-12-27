@@ -1,4 +1,4 @@
-"""Compare #51 and this worktree using the same synthetic shader inputs."""
+"""Compare #55 and this worktree using the same synthetic shader inputs."""
 import argparse
 from collections import Counter
 import json
@@ -11,7 +11,7 @@ import positions
 import run
 from run import MODES, SHAPES, SIZES, require
 
-PARENT = "af76d6111c164ad216b4a7aef3197980fc2e1afe"
+PARENT = "61bd23e354d3e3135757f49e7411b83e5a780582"
 ERROR = "WaveSize only allowed on compute or node shaders"
 GUEST_STORAGE = {"shared", "two_barriers", "full", "existing"}
 
@@ -62,11 +62,8 @@ def check_one(paths, mode, name, mask):
     pinned = (shape in GUEST_STORAGE | {"readfirst"}
               or (mode == "exact" and shape not in (*SHAPES, "missing", "uniform")))
     malformed = shape == "missing_position"
-    changed = shape in positions.MASKED and (
+    changed = shape in positions.MASKED - {"alias"} and (
         mode == "base" or (mode == "guarded" and shape not in SHAPES))
-    # For two constant triangles every nonzero write already folds away.
-    if mask in (16716287, None) and name in {"local_far-64.dxil", "local_wrap-32.dxil"}:
-        changed = False
     for before, after in ((old, portable), (legacy, trial)):
         require((before.read_bytes() != after.read_bytes()) == changed,
                 ("unexpected shader change", mode, before, after))
@@ -119,7 +116,7 @@ def measure(out, mask):
                     name = f"{shape}-{n}.dxil"
                     totals.update(positions.compare(paths[0] / name, paths[2] / name, shape, n))
             require(totals["groups"] == 2592 and totals["lanes"] == 193536
-                    and totals["culled"] == 5994 and totals["live"] == 71293, totals)
+                    and totals["zero"] == 26290 and totals["live"] == 71293, totals)
             print("Differential geometry", totals, flush=True)
             rows["geometry"] = dict(totals)
     (out / f"wave-{mask}.json").write_text(json.dumps(rows, indent=2) + "\n")
@@ -137,11 +134,12 @@ def generate(out, mask):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("parent", type=Path, help="clean worktree of BUNT #51")
+    parser.add_argument("parent", type=Path, help="clean worktree of BUNT #55")
     parser.add_argument("out", type=Path, help="new external scratch location")
     parser.add_argument("--mask", type=lambda s: None if s == "unset" else int(s),
                         default=16716287, help="decimal shader mask or unset")
     args = parser.parse_args()
+    require(args.mask in (16716287, 0, None), "use 16716287, 0 or unset")
     base, out = args.parent.resolve(), args.out.resolve()
     require(sp.check_output(["git", "rev-parse", "HEAD"], cwd=base, text=True).strip() == PARENT,
             "wrong parent")

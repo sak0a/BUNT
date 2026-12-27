@@ -1,5 +1,7 @@
 # A guarded native mesh count experiment
 
+[Current fixed output costs and verification](COST.md) cover the default path and guarded fallback. The count experiment below is separate.
+
 Refs [BUNT #47](https://github.com/sak0a/BUNT/pull/47) and [#43](https://github.com/sak0a/BUNT/pull/43). **Experimental, off by default.** Do not promote on these results. There is no measured city coverage, GPU time, frame-rate improvement, device stability or visual parity for this change.
 
 ## Contract

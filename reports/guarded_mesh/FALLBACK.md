@@ -1,5 +1,7 @@
 # Fixed mesh position coverage
 
+> Historical comparison. Run these commands at #55 (`61bd23e354d3e3135757f49e7411b83e5a780582`). The current [comparison](COST.md) uses that revision as its parent.
+
 This draft targets [BUNT #51](https://github.com/sak0a/BUNT/pull/51) at `af76d6111c164ad216b4a7aef3197980fc2e1afe`. It changes native fixed mesh output, including fixed fallback when guarded counts decline. It can affect the default path. No new switch or dependency is required.
 
 ## Reproduction and scope
