@@ -39,6 +39,9 @@ def decode(text):
         return 'second', (s.split()[-2][:-1],), dst
     if m := re.fullmatch(r'uitofp i32 (%\d+) to float', s):
         return 'uitofp', m.groups(), dst
+    # At mask 0 the direct count prologue can leave a literal branch.
+    if m := re.fullmatch(r'br i1 (true|false), label (%\d+), label (%\d+)', s):
+        return 'branch', (m[2] if m[1] == 'true' else m[3],), dst
     if s.startswith('br '):
         return 'branch', tuple(re.findall(r'%\d+', s)), dst
     if s.startswith('getelementptr ') and '@lds, i32 0,' in s:

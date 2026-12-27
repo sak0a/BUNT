@@ -23,7 +23,7 @@ def mutate(asm, n, shape, mode):
     reject('leader Z', re.sub(r'(i8 2, float )[^,]+(, i32 %\d+\))', rf'\g<1>{z}\2', asm))
     if shape in PAIRS:
         reject('leader Y', re.sub(r'(i8 1, float )[^,]+(, i32 %\d+\))', r'\g<1>0.000000e+00\2', asm))
-        if shape in ('pair_shift', 'pair_reuse', 'pair_exchange'):
+        if shape in ('pair_shift', 'pair_reuse', 'pair_exchange', 'pair_unproved', 'two_exchange'):
             # Both results are live. Reusing the first value for both is wrong.
             y, = re.findall(r'i8 1, float ([^,]+), i32 %\d+\)', asm)
             reject('merged leaders', re.sub(r'(i8 2, float )[^,]+(, i32 %\d+\))', rf'\g<1>{y}\2', asm))

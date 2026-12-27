@@ -1,6 +1,6 @@
 # A guarded native mesh count experiment
 
-[**Repeated and unused first-lane reads**](READS.md) describes the current comparison against #59.
+[**Exact mesh counts and shifted guest leaders**](EXACT.md) covers the comparison against #60. The [previous read and liveness experiment](READS.md) compared against #59.
 
 This [experiment on full-EXEC leader reads](LEADERS.md) extends [the exact count and leader experiment](REPAIR.md).
 

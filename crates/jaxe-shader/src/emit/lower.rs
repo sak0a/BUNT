@@ -488,7 +488,8 @@ struct MeshCoverage {
     vertex_mask: u32,
     primitive_mask: u32,
     primitive_shift: u32,
-    spaced: bool,
+    // log2 of the spacing between successive groups of 32 export ordinals.
+    stride_shift: u32,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -503,6 +504,7 @@ struct MeshInputs {
     flat: Value,
     // A scalar register may be reused. Each instruction has its own SSA result.
     first: HashMap<Value, MeshFirst>,
+    dead_store: Option<Site>,
     coverage: Option<MeshCoverage>,
 }
 
@@ -511,10 +513,15 @@ enum MeshFirst {
     Unused,
     Flat,
     Masked(u32),
+    // A logical shift of an already proved source. Previously used an exchange.
+    Shifted(u32),
     Broadcast,
 }
 
 struct MeshWidth {
+    // Direct root counts require the canonical allocation diamond and export masks.
+    direct: Option<(Value, Value)>,
+    dead_store: Option<Site>,
     first: HashMap<Value, MeshFirst>,
     // At most one live read needs an exchange. Never reuse its storage.
     base: u32,
@@ -739,16 +746,21 @@ fn mesh_inputs(x: &Parts, proof: MeshProof) -> Option<MeshInputs> {
         return None;
     }
     let wave_info = copy(wave, info)?;
-    let normal = binary(shift, "v_lshrrev_b32", Const(147), wave_info);
-    let spaced = normal.is_none() && repair;
-    let base = if spaced {
-        binary(shift, "v_lshrrev_b32", Const(146), wave_info)?
+    let (base, stride_shift) = if let Some(base) = binary(shift, "v_lshrrev_b32", Const(147), wave_info) {
+        (base, 5)
+    } else if repair {
+        match binary(shift, "v_lshrrev_b32", Const(146), wave_info) {
+            Some(base) => (base, 6),
+            None => (binary(shift, "v_lshrrev_b32", Const(145), wave_info)?, 7),
+        }
     } else {
-        normal?
+        return None;
     };
+    let spaced = stride_shift != 5;
     let (flat, [a, b]) = valu(combine, "v_or_b32")? else {
         return None;
     };
+    let mut dead_store = None;
     match lds_setup {
         [] if ms.lds_bytes == 0 => {}
         [scale, store]
@@ -756,9 +768,17 @@ fn mesh_inputs(x: &Parts, proof: MeshProof) -> Option<MeshInputs> {
                 && ms.lds_bytes / 4 >= ms.threads
                 && ms.lds_bytes / 4 <= MESH_GROUP_DWORDS =>
         {
-            // Every flat thread writes a distinct dword in the guest segment.
-            // No access can reach the translator's two count words above it.
-            let address = binary(scale, "v_lshlrev_b32", Const(130), flat)?;
+            // Flat addresses are distinct. A wave-local address can alias
+            // across waves. Only the exact masked proof below may delete
+            // that sole write to unread guest memory. Never emit the race.
+            let address = if let Some(a) = binary(scale, "v_lshlrev_b32", Const(130), flat) {
+                a
+            } else if width_only && mesh_counts_exact().is_some() {
+                dead_store = Some((0, head.insts.len() - 3));
+                binary(scale, "v_lshlrev_b32", Const(130), lane)?
+            } else {
+                return None;
+            };
             let Fields::Ds {
                 dst: None,
                 addr: Some(addr),
@@ -784,10 +804,13 @@ fn mesh_inputs(x: &Parts, proof: MeshProof) -> Option<MeshInputs> {
         _ => return None,
     }
     let writer = binary(first, "v_cmpx_eq_u32", Const(128), flat);
-    let ambiguous = inverted || writer.is_none();
+    // With exactly one guest wave, lane zero and flat zero coincide.
+    let local = binary(first, "v_cmpx_eq_u32", Const(128), lane);
+    let unique_local = ms.threads == 32 && local.is_some();
+    let ambiguous = inverted || (writer.is_none() && !unique_local);
     let writer = if repair && writer.is_none() {
         binary(first, "v_cmpx_eq_u32", Const(193), flat)
-            .or_else(|| binary(first, "v_cmpx_eq_u32", Const(128), lane))?
+            .or(local)?
     } else {
         writer?
     };
@@ -824,7 +847,7 @@ fn mesh_inputs(x: &Parts, proof: MeshProof) -> Option<MeshInputs> {
         vertex_mask: 4095,
         primitive_mask: 4095,
         primitive_shift: 12,
-        spaced,
+        stride_shift,
     });
 
     // Unconditional exports need no mask reconstruction. Allow lane-local
@@ -854,7 +877,8 @@ fn mesh_inputs(x: &Parts, proof: MeshProof) -> Option<MeshInputs> {
         let [v, p] = exports else {
             return None;
         };
-        if scalar(restore)? != (EXEC, saved)
+        if dead_store.is_some()
+            || scalar(restore)? != (EXEC, saved)
             || restore.read(Reg::S(saved))? != save.write(Reg::S(saved))?
             || st.masks.get(&restore.write(Reg::S(EXEC))?) != Some(&Bool::TRUE)
             || barrier.name() != "s_barrier"
@@ -886,6 +910,7 @@ fn mesh_inputs(x: &Parts, proof: MeshProof) -> Option<MeshInputs> {
             word,
             flat,
             first: HashMap::new(),
+            dead_store: None,
             coverage,
         });
     }
@@ -951,8 +976,8 @@ fn mesh_inputs(x: &Parts, proof: MeshProof) -> Option<MeshInputs> {
             }
             let plan = if src == flat {
                 MeshFirst::Flat
-            } else if let Some(&mask) = masks.get(&src) {
-                MeshFirst::Masked(mask)
+            } else if let Some(&known) = masks.get(&src) {
+                known
             } else {
                 MeshFirst::Broadcast
             };
@@ -998,14 +1023,20 @@ fn mesh_inputs(x: &Parts, proof: MeshProof) -> Option<MeshInputs> {
                 _ => None,
             })
         {
-            let mask = match i.name() {
-                "v_or_b32" if input == flat => Some(!31 | bits),
-                "v_or_b32" if input == lane => Some(bits),
-                "v_lshrrev_b32" if input == flat && bits < 32 => Some(!(31u32 >> bits)),
-                _ => None,
+            // If first(x) = x & m then first(x >> k) = (x >> k) & (m >> k).
+            // Each shift is logical and in range. No host lane query is needed.
+            let plan = match i.name() {
+                "v_or_b32" if input == flat => MeshFirst::Masked(!31 | bits),
+                "v_or_b32" if input == lane => MeshFirst::Masked(bits),
+                "v_lshrrev_b32" if input == flat && bits < 32 => MeshFirst::Masked(!(31u32 >> bits)),
+                "v_lshrrev_b32" if bits < 32 => match masks.get(&input) {
+                    Some(MeshFirst::Masked(m) | MeshFirst::Shifted(m)) => MeshFirst::Shifted(m >> bits),
+                    _ => MeshFirst::Broadcast,
+                },
+                _ => MeshFirst::Broadcast,
             };
-            if let Some(mask) = mask {
-                masks.insert(v, mask);
+            if !matches!(plan, MeshFirst::Broadcast) {
+                masks.insert(v, plan);
             }
         }
         defined.insert(v);
@@ -1028,24 +1059,25 @@ fn mesh_inputs(x: &Parts, proof: MeshProof) -> Option<MeshInputs> {
             return None;
         }
         plan.vertex_word = input;
-        let field = |i: &Inst, value: Value| {
+        let field = |i: &Inst, value: Value, high: bool| {
             let (dst, [Literal(mask), rhs]) = valu(i, "v_and_b32")? else {
                 return None;
             };
             (vector(i, *rhs)? == value
-                && *mask > 0
-                && *mask <= 4095
-                && (*mask + 1).is_power_of_two())
+                && ((*mask > 0 && *mask <= 4095 && (*mask + 1).is_power_of_two())
+                    || (high && *mask == 0x8000_0000)))
             .then_some((dst, *mask))
         };
-        let (v, vm) = field(mask_v, load)?;
+        // A high-bit vertex threshold is unsigned: zero or above every
+        // flat ordinal. Intersect with the actual low 12-bit request.
+        let (v, vm) = field(mask_v, load, !spaced && input == word)?;
         let (shifted, [Const(amount @ 128..=148), rhs]) = valu(shift_p, "v_lshrrev_b32")? else {
             return None;
         };
         if vector(shift_p, *rhs)? != copy(load_p, word)? {
             return None;
         }
-        let (p, pm) = field(mask_p, shifted)?;
+        let (p, pm) = field(mask_p, shifted, false)?;
         plan.vertex_mask = vm;
         plan.primitive_mask = pm;
         plan.primitive_shift = u32::from(*amount - 128);
@@ -1172,6 +1204,7 @@ fn mesh_inputs(x: &Parts, proof: MeshProof) -> Option<MeshInputs> {
         word,
         flat,
         first,
+        dead_store,
         coverage,
     })
 }
@@ -1199,6 +1232,30 @@ fn mesh_width_plan(x: &Parts, counts: Option<(usize, u32)>, dwords: &mut u32) ->
         },
     )?;
     let base = *dwords;
+    let shifted = inputs.first.values().filter(|p| matches!(p, MeshFirst::Shifted(_))).count();
+    // Only the masked Width proof can reach this path. All participating
+    // lanes see the same root request. No allocation-side exports, guest
+    // reads or effects other than the one identified store are possible.
+    // Use the existing direct prologue even if guest LDS fills all 28 KiB.
+    if (shifted != 0 || inputs.dead_store.is_some())
+        && mesh_counts_exact().is_some()
+        && !inputs.first.values().any(|p| matches!(p, MeshFirst::Broadcast))
+    {
+        return Some(MeshWidth {
+            direct: Some((inputs.word, inputs.flat)),
+            dead_store: inputs.dead_store,
+            first: inputs.first,
+            base: 0,
+        });
+    }
+    // Preserve fixed fallback exclusions. A newly admitted fixed draw
+    // would lack the exact path's position bounds for its indices.
+    if inputs.dead_store.is_some()
+        || shifted > 1
+        || (shifted == 1 && base + ms.threads / 32 > MESH_GROUP_DWORDS)
+    {
+        return None;
+    }
     let mut exchanges = inputs
         .first
         .values()
@@ -1206,12 +1263,14 @@ fn mesh_width_plan(x: &Parts, counts: Option<(usize, u32)>, dwords: &mut u32) ->
     if exchanges.next().is_some() {
         let end = base + ms.threads / 32;
         // A second publication could race later consumers of the first.
-        if exchanges.next().is_some() || end > MESH_GROUP_DWORDS {
+        if shifted != 0 || exchanges.next().is_some() || end > MESH_GROUP_DWORDS {
             return None;
         }
         *dwords = end;
     }
     Some(MeshWidth {
+        direct: None,
+        dead_store: None,
         first: inputs.first,
         base,
     })
@@ -4807,6 +4866,20 @@ impl<'a> Lower<'a> {
         } else {
             None
         };
+        if let Some(width) = &mesh_width
+            && width.direct.is_some()
+        {
+            let had_counts = mesh_counts.is_some();
+            mesh_counts = None;
+            if width.dead_store.is_some() {
+                // All blocks and every memory operation were matched. No
+                // communication remains once the store and publication go.
+                no_barrier.insert(2);
+                s.lds_dwords = 0;
+            } else {
+                s.lds_dwords -= 2 * u32::from(had_counts);
+            }
+        }
         // Retry only a legacy exact allocation that the width proof rejected.
         // No guest LDS and no probe, relay or compute conversion. A direct
         // prologue replaces both the message and its private publication.
@@ -9039,14 +9112,19 @@ impl<'a> Lower<'a> {
             return self.mesh_prefix_counts(plan, threads);
         }
         static GUARDED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-        if *GUARDED.get_or_init(|| {
-            std::env::var("JAXE_MESH_COUNTS")
-                .is_ok_and(|v| v.trim().eq_ignore_ascii_case("guarded"))
-        }) && MESH_PROBE.get().is_none()
-            && let Some(MeshInputs {
-                word: input, flat, ..
-            }) = mesh_inputs(self.x, MeshProof::Guarded)
-        {
+        let direct = self.mesh_width.as_ref().and_then(|w| w.direct).or_else(|| {
+            if *GUARDED.get_or_init(|| {
+                std::env::var("JAXE_MESH_COUNTS")
+                    .is_ok_and(|v| v.trim().eq_ignore_ascii_case("guarded"))
+            }) && MESH_PROBE.get().is_none()
+            {
+                let inputs = mesh_inputs(self.x, MeshProof::Guarded)?;
+                Some((inputs.word, inputs.flat))
+            } else {
+                None
+            }
+        });
+        if let Some((input, flat)) = direct {
             // Every lane reads the same root dword. No inter-lane communication,
             // private LDS, partial request or post-request synchronization.
             let c = self.s.entry;
@@ -9140,15 +9218,15 @@ impl<'a> Lower<'a> {
             l.s.op(c, "binary.i32", Attr::ReadNone, l.s.t.i32, 40, &[x, y])
         };
         let prefix = |l: &mut Self, n| {
-            if !plan.spaced {
+            if plan.stride_shift == 5 {
                 return n;
             }
-            // Number of indices below n in [0,32), [64,96), ...
-            let six = l.s.m.i32(6);
+            // Count complete 32-lane runs and the occupied part of the tail.
+            let shift = l.s.m.i32(plan.stride_shift);
             let five = l.s.m.i32(5);
-            let mask = l.s.m.i32(63);
+            let mask = l.s.m.i32((1 << plan.stride_shift) - 1);
             let width = l.s.m.i32(32);
-            let whole = l.s.m.bin(c, Bin::LShr, n, six);
+            let whole = l.s.m.bin(c, Bin::LShr, n, shift);
             let whole = l.s.m.bin(c, Bin::Shl, whole, five);
             let tail = l.s.m.bin(c, Bin::And, n, mask);
             let tail = min(l, tail, width);
@@ -9950,6 +10028,9 @@ impl<'a> Lower<'a> {
 
     /// LDS (thread-group shared memory) and `ds_swizzle`.
     fn ds(&mut self, inst: &Inst, b: usize, i: usize) -> Result<(), Why> {
+        if self.mesh_width.as_ref().and_then(|w| w.dead_store) == Some((b, i)) {
+            return Ok(());
+        }
         let Fields::Ds {
             dst,
             addr,
@@ -14201,7 +14282,7 @@ impl<'a> Lower<'a> {
                         let zero = self.s.m.i32(0);
                         return int(self, zero);
                     }
-                    MeshFirst::Masked(mask) => {
+                    MeshFirst::Masked(mask) | MeshFirst::Shifted(mask) => {
                         let a = s(self, 0)?;
                         let k = self.s.m.i32(mask);
                         let r = self.s.m.bin(c, Bin::And, a, k);

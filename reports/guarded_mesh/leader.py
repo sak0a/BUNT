@@ -42,14 +42,19 @@ def normalize_constants(asm, mask, n, shape):
 
 SHIFTS = {'shifted': 1, 'shifted_full': 1, 'shift_zero': 0, 'shift_four': 4,
           'shift_five': 5, 'shift_last': 31, 'shift_literal': 2}
-EXCHANGE = {'shift_alias', 'shift_oversize', 'pair_exchange'}
+# #60 used one private publication for REDUCED. The UNPINNED cases
+# required more storage or exchanges than its width proof permitted.
+REDUCED = {'shift_alias', 'pair_exchange'}
+UNPINNED = {'pair_unproved', 'two_exchange'}
+NEW = REDUCED | UNPINNED
+EXCHANGE = {'shift_oversize'}
 FOLDED = set(SHIFTS) | {'foreign_or', 'foreign_high', 'derived', 'derived_shared',
                         'derived_full', 'high_or'}
-PAIRS = {'pair_flat', 'pair_shift', 'pair_reuse', 'pair_mixed', 'pair_unused', 'pair_exchange'}
+PAIRS = {'pair_flat', 'pair_shift', 'pair_reuse', 'pair_mixed', 'pair_unused', 'pair_exchange',
+         'pair_unproved', 'two_exchange'}
 DEAD = {'dead', 'dead_shift'}
 ZERO_Z = DEAD | {'pair_mixed', 'pair_unused', 'payload_only'}
-NEW = PAIRS | DEAD | {'twice'}
-LEADERS = EXCHANGE | FOLDED | NEW | {'readfirst', 'payload_only'}
+LEADERS = EXCHANGE | FOLDED | NEW | PAIRS | DEAD | {'readfirst', 'payload_only', 'twice'}
 
 
 def leader_value(shape, lane):
@@ -62,7 +67,7 @@ def leader_value(shape, lane):
         return first
     if shape in SHIFTS:
         return first >> SHIFTS[shape]
-    if shape in ('shift_alias', 'pair_exchange'):
+    if shape in NEW:
         return (first | 7) >> 1
     if shape in ('foreign_or', 'foreign_high'):
         return (first & 31) | (65 if shape == 'foreign_high' else 7)
@@ -73,12 +78,19 @@ def verify(asm, n, shape, mode, mask=16716287):
     require(n in (32, 64, 128) and f'NumThreads=({n},1,1)' in asm, 'group size')
     require(shape in LEADERS
             and mode in ('base', 'guarded', 'exact'), 'unexpected fixture')
-    exact, exchange = mode == 'exact' and shape not in ('derived_full', 'shifted_full'), shape in EXCHANGE
-    guest = {'derived_shared': 256, 'derived_full': 7168, 'shifted_full': 7168}.get(shape, 0)
-    base = guest + 2 * exact
-    first_sync = int(bool(guest or exact))
-    # The unoptimized exact path has two consecutive group barriers.
-    first_sync += int(exact and mask != 16716287)
+    # Only the new exact path reads counts from the proved root. Preserve
+    # guest publication at full capacity and the earlier fixed fallbacks.
+    full = shape in {'derived_full', 'shifted_full', 'pair_unproved'}
+    direct = mode == 'exact' and shape in NEW
+    require(direct or shape not in UNPINNED, 'unsupported fixed leader')
+    exact = direct or (mode == 'exact' and not full)
+    publication = exact and not direct
+    exchange = shape in EXCHANGE
+    guest = 7168 if full else 256 if shape == 'derived_shared' else 0
+    base = guest + 2 * publication
+    first_sync = int(bool(guest or publication))
+    # The unoptimized count-publication path has two consecutive barriers.
+    first_sync += int(publication and mask != 16716287)
     p = Program(normalize_constants(asm, mask, n, shape))
     require('@dx.op.wave' not in asm and '@dx.op.quad' not in asm, 'host lane operation')
     require(p.dwords == base + exchange * (n // 32) and p.barriers == first_sync + exchange,
@@ -92,7 +104,7 @@ def verify(asm, n, shape, mode, mask=16716287):
     require(p.body.count('@dx.op.createHandleFromBinding(i32 217, %dx.types.ResBind '
                          '{ i32 0, i32 0, i32 0, i8 2 }, i32 0, i1 false)') == 1
             and p.body.count('@dx.op.flattenedThreadIdInGroup.i32(i32 96)') == 1
-            and p.body.count('@dx.op.emitIndices(i32 169, ') == 2, 'unexpected root or outputs')
+            and p.body.count('@dx.op.emitIndices(i32 169, ') == 2 - direct, 'unexpected root or outputs')
     extracts = re.findall(r'extractvalue %dx.types.CBufRet.i32 %\d+, (\d+)', p.body)
     require(extracts == ['0'], 'wrong root dword')
 
@@ -179,7 +191,7 @@ def verify(asm, n, shape, mode, mask=16716287):
             require(isinstance(sync[0], int) and len(set(sync)) == 1, 'divergent barrier')
             if epoch == 0 and first_sync:
                 expected = {i: (i, i) for i in range(n)} if guest else {}
-                if exact:
+                if publication:
                     expected.update({guest: (0, word), guest + 1: (0, 0)})
             elif epoch < first_sync:
                 expected = {}
@@ -193,6 +205,9 @@ def verify(asm, n, shape, mode, mask=16716287):
         for i, gen in enumerate(lanes):
             z = leader_value(shape, i)
             y = i & ~31 if shape in PAIRS else 0
+            if shape == 'two_exchange':
+                # Y and Z have distinct source constants (3 and 7 respectively).
+                y = (y | 3) >> 1
             vertices = [0, y, z, 1] if i < v else []
             indices = [] if exact else [ZERO]
             if i < prim and (v or not exact):
@@ -200,7 +215,7 @@ def verify(asm, n, shape, mode, mask=16716287):
                 # observer of the read. The parent still has fixed caps.
                 first = i & ~31 if shape == 'payload_only' else 0
                 indices.append(ZERO if exact and max(first, 2) >= v else (first, 1, 2))
-            reads = ([guest, guest + 1] if exact else []) + ([base + i // 32] if exchange else [])
+            reads = ([guest, guest + 1] if publication else []) + ([base + i // 32] if exchange else [])
             actual = next(gen)
             require(actual == (counts, vertices, indices, reads), (shape, n, mode, word, i, actual))
         require(not pending, 'unexpected later stores')

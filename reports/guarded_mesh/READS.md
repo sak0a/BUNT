@@ -1,5 +1,7 @@
 # Repeated and unused first-lane reads
 
+> Reproduce this historical comparison at [#60](https://github.com/sak0a/BUNT/tree/ee78f251fa5d9321ff837451a46a9fa2f976cc9a). See [EXACT.md](EXACT.md) for the current results.
+
 The reference is [BUNT #59](https://github.com/sak0a/BUNT/pull/59) at `60c9bce094ce0a1c2d281f2983451e3b4c527c10`. This changes native mesh lowering under a Wave32 request, including requests made by a launcher. It adds no switch. Hardware validation is pending.
 
 ## Why the scalar can change

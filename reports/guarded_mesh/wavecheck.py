@@ -1,4 +1,4 @@
-"""Compare #59 and this worktree using the same synthetic shader inputs."""
+"""Compare #60 and this worktree using the same synthetic shader inputs."""
 import argparse
 from collections import Counter
 import json
@@ -12,11 +12,11 @@ import prefix
 import run
 from run import MODES, SHAPES, SIZES, require
 
-PARENT = "60c9bce094ce0a1c2d281f2983451e3b4c527c10"
+PARENT = "ee78f251fa5d9321ff837451a46a9fa2f976cc9a"
 ERROR = "WaveSize only allowed on compute or node shaders"
 GUEST_STORAGE = {"shared", "two_barriers", "full", "existing"}
-ALWAYS_PINNED = {"late", "aliased_store", "pair_unproved", "two_exchange"}
-NEGATIVE = ALWAYS_PINNED | {"other_mask", "high_shift", "uninit_index"}
+FIXED_PINNED = {"late", "aliased_store", "pair_unproved", "two_exchange"}
+NEGATIVE = FIXED_PINNED | {"other_mask", "high_shift", "uninit_index"}
 VALIDATED = {}
 
 ALL_SHAPES = set(SHAPES) | GUEST_STORAGE | leader.LEADERS | NEGATIVE | prefix.ALL | {
@@ -63,13 +63,17 @@ def check_one(paths, mode, name, mask, evidence, coverage):
     shape, number = old.stem.split("-")
     n = int(number)
     exact = mode == "exact"
-    infer = exact and shape in prefix.RECOVERY
+    infer = exact and prefix.recovery_only(shape, n)
     require(old.read_bytes() == portable.read_bytes(), ("unset changed", mode, name))
     if exact:
         absent, recovery, prev_absent, prev_recovery = [d / name for d in paths[4:]]
         require(absent.read_bytes() == portable.read_bytes() == prev_absent.read_bytes(), absent)
         require((trial.read_bytes() != recovery.read_bytes()) == infer, recovery)
-        require((legacy.read_bytes() != prev_recovery.read_bytes()) == infer, prev_recovery)
+        require((legacy.read_bytes() != prev_recovery.read_bytes()) == (shape in prefix.RECOVERY),
+                prev_recovery)
+        if shape == "multi_writer" and n == 32:
+            # One guest wave, one actual writer. No recovery inference needed.
+            require(trial.read_bytes() == prev_recovery.read_bytes(), trial)
         if infer:
             require(trial.read_bytes() == legacy.read_bytes(), "ordinary exact inferred counts")
             require(psv(trial) == (13, (32, 32)), trial)
@@ -86,46 +90,44 @@ def check_one(paths, mode, name, mask, evidence, coverage):
     require(n in SIZES and psv(old) == unpinned, old)
     validate(old, malformed=bad)
     direct = exact and shape in prefix.ALL
-    pinned = shape in ALWAYS_PINNED or (exact and (shape in NEGATIVE or bad))
-    # With no surviving read, the parent's optimizer can already drop
-    # the fixed-count width request. Exact storage still blocks it.
-    previous = pinned or (shape in leader.NEW and
-                          (shape not in leader.DEAD or exact or mask == 0))
+    # For unresolved senders above, compare diagnostic recovery after
+    # verifying that both ordinary exact binaries are identical and rejected.
+    pinned = (shape in {"late", "uninit_index"} or bad) if exact else shape in FIXED_PINNED
+    previous = (shape in NEGATIVE or bad or (shape == "multi_writer" and n == 32)) if exact else pinned
     require(psv(legacy) == (forced if previous else unpinned), legacy)
     validate(legacy, pinned=previous, malformed=bad)
     require(psv(trial) == (forced if pinned else unpinned), trial)
     validate(trial, pinned=pinned, malformed=bad)
-    changed = shape in leader.NEW
+    changed = shape in leader.REDUCED or (previous and not pinned)
     require((trial.read_bytes() != legacy.read_bytes()) == changed, ("changed", mode, name))
 
-    if shape in leader.LEADERS:
+    if shape == "aliased_store" and exact:
+        # The dead guest write and private publication are both absent.
+        # Compare with the pre-existing single-writer guarded prologue.
+        control = legacy.parent.parent / f"{mask}-guarded-on" / f"masked-{n}.dxil"
+        asm = dump(trial)
+        require("@lds" not in asm and "@dx.op.barrier" not in asm
+                and "@dx.op.wave" not in asm and "@dx.op.quad" not in asm, name)
+        if mask == 16716287:
+            require(asm == dump(control), "write-only storage changed guarded outputs")
+        return "dead_store"
+    if shape in leader.LEADERS and not pinned:
         prior, current = dump(legacy), dump(trial)
         stats = leader.verify(current, n, shape, mode, mask)
         if mask == 16716287 and n > 32:
             stats["mutations_rejected"] = len(faults.mutate(current, n, shape, mode))
         if shape in leader.NEW:
-            if not previous:
-                require(prior == current, ("changed an already-elided read", legacy))
+            barriers = prior.count("call void @dx.op.barrier(")
             stats.update(before=instructions(prior), after=instructions(current),
-                         width_removed=previous)
-            # A newly supported mixed pair needs one private exchange.
-            extra = int(shape == "pair_exchange")
-            require(prior.count("call void @dx.op.barrier(") + extra == stats["barriers"], legacy)
-            stats["added_barriers"] = extra
-            # A discarded conversion may already be gone in an optimized
-            # parent even if exact count publication still required width.
-            reads = prior.count("call i32 @dx.op.waveReadLaneFirst.i32(")
-            if shape in leader.DEAD:
-                expected_reads = int(mask == 0)
-            else:
-                expected_reads = 2 if mask == 0 or shape in {"pair_shift", "pair_reuse", "pair_exchange"} else 1
-            require(reads == expected_reads, (legacy, reads, expected_reads))
-            stats["reads_before"] = reads
+                         width_removed=previous, barriers_removed=barriers-stats["barriers"])
+            if shape in leader.REDUCED:
+                require(stats["barriers_removed"] >= 1 and stats["before"] > stats["after"], stats)
+            if exact:
+                require(stats["dwords"] == (7168 if shape == "pair_unproved" else 0), name)
+                require(stats["barriers"] == int(shape == "pair_unproved"), name)
         evidence[f"{mode}/{name}"] = stats
-        if shape == "pair_exchange":
-            return "mixed_exchange"
         if shape in leader.NEW:
-            return "repeated_or_unused"
+            return "direct_leader" if exact else "folded_shift"
         if shape in leader.EXCHANGE:
             return "retained_exchange"
         return "flat" if shape in ("readfirst", "payload_only") else "folded"
@@ -174,21 +176,22 @@ def measure(out, mask):
         counts = Counter(results.values())
         print(mask, mode, dict(counts), flush=True)
         exact = mode == "exact"
-        require(counts == Counter(unchanged=36 if exact else 87, folded=39, flat=6,
-                                  bounded=36 if exact else 0, combined=6 if exact else 0,
-                                  recovery_only=9 if exact else 0, retained_exchange=6,
-                                  negative_unchanged=21, repeated_or_unused=24, mixed_exchange=3,
+        require(counts == Counter(unchanged=36 if exact else 87, folded=63, flat=6,
+                                  bounded=43 if exact else 0, combined=6 if exact else 0,
+                                  recovery_only=8 if exact else 0, retained_exchange=3,
+                                  negative_unchanged=6 if exact else 21, dead_store=3 if exact else 0,
+                                  direct_leader=12 if exact else 0, folded_shift=0 if exact else 6,
                                   invalid_position=3, compute_unchanged=2), counts)
         rows[mode] = results
     totals = Counter()
     for stats in evidence.values():
         totals.update(stats)
-    require(len(evidence) == 234 and totals["groups"] == 3276 and totals["lanes"] == 279552
-            and totals["mutations_rejected"] == (600 if mask == 16716287 else 0), totals)
+    require(len(evidence) == 240 and totals["groups"] == 3360 and totals["lanes"] == 286720
+            and totals["mutations_rejected"] == (572 if mask == 16716287 else 0), totals)
     print("Leader models", len(evidence), "files,", totals["groups"], "groups,",
           totals["lanes"], "lanes,", totals["mutations_rejected"], "faults rejected.")
     if mask == 16716287:
-        require(len(coverage) == 51 and sum(v["lanes"] for v in coverage.values()) == 121856,
+        require(len(coverage) == 57 and sum(v["lanes"] for v in coverage.values()) == 150528,
                 "incomplete prefix model")
         (out / "prefix.json").write_text(json.dumps(coverage, indent=2) + "\n")
     (out / f"leaders-{mask}.json").write_text(json.dumps(evidence, indent=2) + "\n")
@@ -207,7 +210,7 @@ def generate(out, mask):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("parent", type=Path, help="clean worktree of BUNT #59")
+    parser.add_argument("parent", type=Path, help="clean worktree of BUNT #60")
     parser.add_argument("out", type=Path, help="new external scratch location")
     parser.add_argument("--mask", type=lambda s: None if s == "unset" else int(s),
                         default=16716287, help="decimal shader mask or unset")
