@@ -1,0 +1,5 @@
+running 1 test
+groups: 2040 graphs, 2008 changed, 32 untouched, 78720 matched traces, 25 rejected mutants
+test emit::bitcode::adversarial::groups ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 193 filtered out; finished in 0.33s

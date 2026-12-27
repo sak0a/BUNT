@@ -1,0 +1,3 @@
+packed 234256 CFGs, 89 accepted, 1424 paths matched, 445 extra-writer rejections
+diamond 234256 CFGs, 4 accepted, 64 paths matched, 20 extra-writer rejections
+edge 234256 CFGs, 14 accepted, 224 paths matched, 70 extra-writer rejections

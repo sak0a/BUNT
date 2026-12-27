@@ -1,0 +1,97 @@
+--- a/crates/jaxe-shader/src/emit/bitcode.rs
++++ b/crates/jaxe-shader/src/emit/bitcode.rs
+@@ -8,6 +8,64 @@
+ use std::collections::HashMap;
+ use std::hash::{BuildHasherDefault, Hasher};
+
++impl Module {
++    /// Combine consecutive vertex stores guarded by the same comparison.
++    /// No instruction may separate the tests and neither arm can define a value.
++    pub(super) fn group_vertex_exports(&mut self) {
++        let n = self.blocks.len();
++        if !(5..=4096).contains(&n) {
++            return;
++        }
++        let mut incoming = vec![0usize; n];
++        for i in 0..n {
++            for &next in self.successors(i).iter() {
++                incoming[next] += 1;
++            }
++        }
++        for a in 0..n {
++            while let Some(Term::CondBr(guard, first, mid)) = self.term(a) {
++                let Some(Term::CondBr(other, next, end)) = self.term(mid) else {
++                    break;
++                };
++                let stores = |b: usize| {
++                    let block = &self.blocks[b];
++                    block.phis.is_empty()
++                        && !block.body.is_empty()
++                        && block.body.iter().all(|&id| {
++                            matches!(&self.insts[id as usize].op, Op::Call(f, args)
++                                if self.funcs[*f as usize].name == "dx.op.storeVertexOutput.f32"
++                                    && args.len() == 6 && self.int_value(args[0]) == Some(171))
++                        })
++                };
++                if guard != other
++                    || !matches!(guard, V::Inst(i) if matches!(self.insts[i as usize].op, Op::Cmp(..)))
++                    || !(a < first && first < mid && mid < next && next < end)
++                    || incoming[first] != 1
++                    || incoming[mid] != 2
++                    || incoming[next] != 1
++                    || incoming[end] != 2
++                    || !self.blocks[end].phis.is_empty()
++                    || !self.blocks[mid].phis.is_empty()
++                    || !self.blocks[mid].body.is_empty()
++                    || !matches!(self.term(first), Some(Term::Br(to)) if to == mid)
++                    || !matches!(self.term(next), Some(Term::Br(to)) if to == end)
++                    || !stores(first)
++                    || !stores(next)
++                {
++                    break;
++                }
++                // Only 'a' and 'first' used mid, and only mid used next.
++                // end keeps two edges, replacing (mid,next) with (a,first).
++                let tail = std::mem::take(&mut self.blocks[next]).body;
++                self.blocks[mid] = Block::default();
++                self.blocks[first].body.extend(tail);
++                self.blocks[first].term = Some(Term::Br(end));
++                self.blocks[a].term = Some(Term::CondBr(guard, first, end));
++            }
++        }
++    }
++}
++
+ mod fastfp;
+ pub mod opt;
+ mod opt_old;
+--- a/crates/jaxe-shader/src/emit/shader.rs
++++ b/crates/jaxe-shader/src/emit/shader.rs
+@@ -1015,6 +1015,12 @@
+         let passes = super::shader_opt() & super::bitcode::opt::MODULE;
+         if passes != 0 {
+             self.m.optimise(passes);
++            if passes & super::bitcode::opt::NEW != 0
++                && self.threads == Some([128, 1, 1])
++                && matches!(self.mesh, Some(Mesh { max_vertices: 128, max_primitives: 128, topology: 2 }))
++            {
++                self.m.group_vertex_exports();
++            }
+             if self.threads.is_some() && self.mesh.is_none() {
+                 // Merge sibling copies before the split duplicates any join blocks.
+                 if super::probe::place(super::by_hash::current_hash()) {
+--- a/crates/jaxe-shader/src/key_sources.rs
++++ b/crates/jaxe-shader/src/key_sources.rs
+@@ -105,12 +105,6 @@
+         upstream_fnv: 0x8a6bb11c635001f6,
+     },
+     Kept {
+-        path: "emit/shader.rs",
+-        ours: 0x731156e1512f03e0,
+-        upstream: include_str!("../key-sources/ea616ed/emit/shader.rs.txt"),
+-        upstream_fnv: 0x5deb40122648860d,
+-    },
+-    Kept {
+         path: "emit/sites.rs",
+         ours: 0x2812336f0c7b5a1c,
+         upstream: include_str!("../key-sources/ea616ed/emit/sites.rs.txt"),

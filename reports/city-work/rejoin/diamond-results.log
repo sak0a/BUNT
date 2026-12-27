@@ -1,0 +1,7 @@
+base/fixed0/w64-city-128.dxil 33 30 emits 2 1 phis 0 bytes 2624 2604
+base/fixed0/w64-dynamic-128.dxil 33 30 emits 2 1 phis 0 bytes 2620 2600
+base/fixed0/w64-select-128.dxil 35 32 emits 2 1 phis 0 bytes 2640 2620
+base/fixed1/w64-city-128.dxil 33 30 emits 2 1 phis 0 bytes 2628 2608
+base/fixed1/w64-dynamic-128.dxil 33 30 emits 2 1 phis 0 bytes 2620 2596
+base/fixed1/w64-select-128.dxil 35 32 emits 2 1 phis 0 bytes 2644 2624
+6 changed 78 byte-identical 168 DXV accepted 129024 paired lanes
