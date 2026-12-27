@@ -48,6 +48,8 @@ use windows::Win32::Graphics::Direct3D12::*;
 use windows::Win32::Graphics::Dxgi::Common::DXGI_FORMAT;
 use windows::core::PCSTR;
 
+mod usage;
+
 use super::Shader;
 use super::host::GraphicsState;
 
@@ -186,13 +188,12 @@ struct Noted {
     fresh_hots: Vec<String>,
 }
 
-impl Noted {
-    // First-draw order sets preload priority. A retry precedes keys noted during the write.
-    fn retry_hots(&mut self, mut earlier: Vec<String>) {
-        if !earlier.is_empty() {
-            earlier.append(&mut self.fresh_hots);
-            self.fresh_hots = earlier;
-        }
+// A retry precedes keys noted during the write. First-draw order sets
+// preload priority for hot pipelines.
+fn retry_keys(fresh: &mut Vec<String>, mut earlier: Vec<String>) {
+    if !earlier.is_empty() {
+        earlier.append(fresh);
+        *fresh = earlier;
     }
 }
 
@@ -246,15 +247,7 @@ pub(crate) fn note_used(key: &str) {
 
 /// The keys of pipelines actually drawn with, for prioritizing next run's compile order.
 pub(crate) fn used() -> HashSet<String> {
-    let Some(dir) = super::blobs::dir() else {
-        return HashSet::new();
-    };
-    let listed = std::fs::read_to_string(dir.join(USED_FILE)).unwrap_or_default();
-    listed
-        .lines()
-        .filter(|l| !l.is_empty())
-        .map(str::to_owned)
-        .collect()
+    read_keys(USED_FILE)
 }
 
 /// A graphics draw was bound with this pipeline.
@@ -286,40 +279,28 @@ pub(crate) fn drawn() -> HashSet<String> {
     read_keys(DRAWN_FILE)
 }
 
-fn read_hots_ordered_with_whole(path: &Path) -> (Vec<String>, u64) {
-    use std::io::Read;
-    let Ok(mut file) = std::fs::File::open(path) else {
-        return (Vec::new(), 0);
-    };
-    let mut text = String::new();
-    let Ok(whole) = file.read_to_string(&mut text) else {
-        return (Vec::new(), 0);
-    };
+fn read_hots_ordered(path: &Path) -> Vec<String> {
+    let text = usage::read(path);
     let mut seen = HashSet::new();
-    (
-        text.lines()
-            .map(str::trim)
-            .filter(|key| !key.is_empty())
-            .map(str::to_owned)
-            .filter(|key| seen.insert(key.clone()))
-            .collect(),
-        whole as u64,
-    )
+    text.lines()
+        .map(str::trim)
+        .filter(|key| !key.is_empty() && seen.insert(*key))
+        .map(str::to_owned)
+        .collect()
 }
 
 pub(crate) fn hots_ordered() -> Vec<String> {
     let Some(dir) = super::blobs::dir() else {
         return Vec::new();
     };
-    read_hots_ordered_with_whole(&dir.join(HOT_FILE)).0
+    read_hots_ordered(&dir.join(HOT_FILE))
 }
 
 fn read_keys(file: &str) -> HashSet<String> {
     let Some(dir) = super::blobs::dir() else {
         return HashSet::new();
     };
-    std::fs::read_to_string(dir.join(file))
-        .unwrap_or_default()
+    usage::read(&dir.join(file))
         .lines()
         .map(str::trim)
         .filter(|l| !l.is_empty())
@@ -352,10 +333,10 @@ struct Disk {
     whole: u64,
     shaders: HashSet<String>,
     shaders_whole: u64,
-    quads: HashSet<String>,
-    used: HashSet<String>,
-    drawn: HashSet<String>,
-    hots: HashSet<String>,
+    quads: usage::Usage,
+    used: usage::Usage,
+    drawn: usage::Usage,
+    hots: usage::Usage,
 }
 
 static DISK: Mutex<Option<Disk>> = Mutex::new(None);
@@ -397,7 +378,7 @@ pub(crate) fn save() -> Option<std::io::Result<(usize, usize)>> {
     let dir = super::blobs::dir()?;
     // Held over the writes: one save at a time.
     let mut disk = DISK.lock().unwrap_or_else(|e| e.into_inner());
-    let (fresh, fresh_shaders, fresh_quads, fresh_used, fresh_drawn, fresh_hots) = {
+    let (fresh, fresh_shaders, mut new_quads, mut new_used, mut new_drawn, mut new_hots) = {
         let mut noted = NOTED.lock().unwrap_or_else(|e| e.into_inner());
         let noted = noted.as_mut()?;
         (
@@ -412,10 +393,10 @@ pub(crate) fn save() -> Option<std::io::Result<(usize, usize)>> {
     if [
         fresh.is_empty(),
         fresh_shaders.is_empty(),
-        fresh_quads.is_empty(),
-        fresh_used.is_empty(),
-        fresh_drawn.is_empty(),
-        fresh_hots.is_empty(),
+        new_quads.is_empty(),
+        new_used.is_empty(),
+        new_drawn.is_empty(),
+        new_hots.is_empty(),
     ]
     .into_iter()
     .all(|empty| empty)
@@ -436,10 +417,10 @@ pub(crate) fn save() -> Option<std::io::Result<(usize, usize)>> {
             whole,
             shaders,
             shaders_whole,
-            quads: quads(),
-            used: used(),
-            drawn: drawn(),
-            hots: hots_ordered().into_iter().collect(),
+            quads: usage::Usage::default(),
+            used: usage::Usage::default(),
+            drawn: usage::Usage::default(),
+            hots: usage::Usage::default(),
         }
     });
     let new_shaders: Vec<_> = fresh_shaders
@@ -450,22 +431,6 @@ pub(crate) fn save() -> Option<std::io::Result<(usize, usize)>> {
         .into_iter()
         .filter(|(key, _)| !disk.keys.contains(key))
         .collect();
-    let new_quads: Vec<_> = fresh_quads
-        .into_iter()
-        .filter(|key| !disk.quads.contains(key))
-        .collect();
-    let new_used: Vec<_> = fresh_used
-        .into_iter()
-        .filter(|key| !disk.used.contains(key))
-        .collect();
-    let new_drawn: Vec<_> = fresh_drawn
-        .into_iter()
-        .filter(|key| !disk.drawn.contains(key))
-        .collect();
-    let new_hots: Vec<_> = fresh_hots
-        .into_iter()
-        .filter(|key| !disk.hots.contains(key))
-        .collect();
     let put_back = |new_shaders,
                     new,
                     new_quads: Vec<String>,
@@ -475,10 +440,10 @@ pub(crate) fn save() -> Option<std::io::Result<(usize, usize)>> {
         if let Some(noted) = NOTED.lock().unwrap_or_else(|e| e.into_inner()).as_mut() {
             noted.fresh_shaders.extend::<Vec<_>>(new_shaders);
             noted.fresh.extend::<Vec<_>>(new);
-            noted.fresh_quads.extend(new_quads);
-            noted.fresh_used.extend(new_used);
-            noted.fresh_drawn.extend(new_drawn);
-            noted.retry_hots(new_hots);
+            retry_keys(&mut noted.fresh_quads, new_quads);
+            retry_keys(&mut noted.fresh_used, new_used);
+            retry_keys(&mut noted.fresh_drawn, new_drawn);
+            retry_keys(&mut noted.fresh_hots, new_hots);
         }
     };
     if !new_shaders.is_empty() {
@@ -510,97 +475,30 @@ pub(crate) fn save() -> Option<std::io::Result<(usize, usize)>> {
     }
     let count = new.len();
     disk.keys.extend(new.into_iter().map(|(key, _)| key));
-    if !new_quads.is_empty() {
-        let written = std::fs::OpenOptions::new()
-            .create(true)
-            .append(true)
-            .open(dir.join(QUADS_FILE))
-            .and_then(|mut file| {
-                file.write_all(
-                    new_quads
-                        .iter()
-                        .map(|key| format!("{key}\n"))
-                        .collect::<String>()
-                        .as_bytes(),
-                )
-            });
-        match written {
-            Ok(()) => disk.quads.extend(new_quads),
-            Err(e) => {
-                put_back(
-                    Vec::new(),
-                    Vec::new(),
-                    new_quads,
-                    new_used,
-                    new_drawn,
-                    new_hots,
-                );
-                return Some(Err(e));
-            }
-        }
+    // The four lists are independent once binary records have landed.
+    // Always try each one, even when an earlier file stays locked. Keep
+    // the first error and retry only undrained keys before newer notes.
+    let mut saved = Ok(());
+    for (usage, file, keys) in [
+        (&mut disk.quads, QUADS_FILE, &mut new_quads),
+        (&mut disk.used, USED_FILE, &mut new_used),
+        (&mut disk.drawn, DRAWN_FILE, &mut new_drawn),
+        (&mut disk.hots, HOT_FILE, &mut new_hots),
+    ] {
+        saved = saved.and(usage.append(&dir.join(file), keys));
     }
-    if !new_used.is_empty() {
-        let written = std::fs::OpenOptions::new()
-            .create(true)
-            .append(true)
-            .open(dir.join(USED_FILE))
-            .and_then(|mut file| {
-                file.write_all(
-                    new_used
-                        .iter()
-                        .map(|key| format!("{key}\n"))
-                        .collect::<String>()
-                        .as_bytes(),
-                )
-            });
-        match written {
-            Ok(()) => disk.used.extend(new_used),
-            Err(e) => {
-                put_back(
-                    Vec::new(),
-                    Vec::new(),
-                    Vec::new(),
-                    new_used,
-                    new_drawn,
-                    new_hots,
-                );
-                return Some(Err(e));
-            }
-        }
-    }
-    if !new_drawn.is_empty() {
-        if let Err(e) = append_lines(&dir.join(DRAWN_FILE), &new_drawn) {
-            if let Some(noted) = NOTED.lock().unwrap_or_else(|e| e.into_inner()).as_mut() {
-                noted.fresh_drawn.extend(new_drawn);
-                noted.retry_hots(new_hots);
-            }
-            return Some(Err(e));
-        }
-        disk.drawn.extend(new_drawn);
-    }
-    if !new_hots.is_empty() {
-        if let Err(e) = append_lines(&dir.join(HOT_FILE), &new_hots) {
-            if let Some(noted) = NOTED.lock().unwrap_or_else(|e| e.into_inner()).as_mut() {
-                noted.retry_hots(new_hots);
-            }
-            return Some(Err(e));
-        }
-        disk.hots.extend(new_hots);
+    if let Err(e) = saved {
+        put_back(
+            Vec::new(),
+            Vec::new(),
+            new_quads,
+            new_used,
+            new_drawn,
+            new_hots,
+        );
+        return Some(Err(e));
     }
     Some(Ok((count, disk.keys.len())))
-}
-
-fn append_lines(path: &Path, keys: &[String]) -> std::io::Result<()> {
-    std::fs::OpenOptions::new()
-        .create(true)
-        .append(true)
-        .open(path)?
-        .write_all(
-            keys.iter()
-                .map(|key| format!("{key}\n"))
-                .collect::<String>()
-                .as_bytes(),
-        )
 }
 
 /// Visit only complete records, hashing each container once from its actual bytes.
@@ -648,15 +546,7 @@ impl<'a> ListedShaders<'a> {
 /// The keys of the pipelines a draw of some run asked a quad mask variant
 /// of.
 pub(crate) fn quads() -> HashSet<String> {
-    let Some(dir) = super::blobs::dir() else {
-        return HashSet::new();
-    };
-    let listed = std::fs::read_to_string(dir.join(QUADS_FILE)).unwrap_or_default();
-    listed
-        .lines()
-        .filter(|l| !l.is_empty())
-        .map(str::to_owned)
-        .collect()
+    read_keys(QUADS_FILE)
 }
 
 /// One creation read back from the file.
@@ -994,7 +884,7 @@ mod tests {
             fresh_hots: vec!["later".into()],
             ..Noted::default()
         };
-        noted.retry_hots(vec!["first".into(), "second".into()]);
+        retry_keys(&mut noted.fresh_hots, vec!["first".into(), "second".into()]);
         assert_eq!(noted.fresh_hots, ["first", "second", "later"]);
     }
 
@@ -1043,13 +933,41 @@ mod tests {
 
         // A directory in place of a file forces an open error even with elevated permissions.
         assert!(files.contains(&blocked.as_str()));
-        let path = dir.join(blocked);
+        let path = dir.join(&blocked);
         std::fs::create_dir(&path).unwrap();
         assert!(save().unwrap().is_err());
         assert!(waiting());
         note_hot("second");
         assert!(save().unwrap().is_err());
-        std::fs::remove_dir(path).unwrap();
+        if matches!(blocked.as_str(), QUADS_FILE | USED_FILE | DRAWN_FILE) {
+            assert_eq!(hots_ordered(), ["first", "second"]);
+        }
+        if matches!(blocked.as_str(), SHADERS_FILE | FILE) {
+            assert!(hots_ordered().is_empty());
+        }
+        std::fs::remove_dir(&path).unwrap();
+
+        // Simulate what a short write can leave when the retry opens its
+        // list. Even before saving, startup must see only complete keys.
+        match blocked.as_str() {
+            QUADS_FILE => {
+                std::fs::write(&path, "fir").unwrap();
+                assert!(quads().is_empty());
+            }
+            USED_FILE => {
+                std::fs::write(&path, "compute\nfir").unwrap();
+                assert_eq!(used(), HashSet::from(["compute".to_owned()]));
+            }
+            DRAWN_FILE => {
+                std::fs::write(&path, "fir").unwrap();
+                assert!(drawn().is_empty());
+            }
+            HOT_FILE => {
+                std::fs::write(&path, "first\nsec").unwrap();
+                assert_eq!(hots_ordered(), ["first"]);
+            }
+            _ => {}
+        }
         save().unwrap().unwrap();
         assert!(!waiting());
         assert!(save().is_none());
@@ -1085,18 +1003,28 @@ mod tests {
         std::fs::create_dir_all(&dir).unwrap();
         let drawn = dir.join(DRAWN_FILE);
         let hot = dir.join(HOT_FILE);
-        append_lines(&drawn, &["first-drawn".into(), "second-drawn".into()]).unwrap();
-        append_lines(&drawn, &["third-drawn".into()]).unwrap();
-        append_lines(&hot, &["first-hot".into()]).unwrap();
-        append_lines(&hot, &["second-hot".into()]).unwrap();
+        let mut drawn_keys = usage::Usage::default();
+        let mut hot_keys = usage::Usage::default();
+        drawn_keys
+            .append(
+                &drawn,
+                &mut vec!["first-drawn".into(), "second-drawn".into()],
+            )
+            .unwrap();
+        drawn_keys
+            .append(&drawn, &mut vec!["third-drawn".into()])
+            .unwrap();
+        hot_keys
+            .append(&hot, &mut vec!["first-hot".into()])
+            .unwrap();
+        hot_keys
+            .append(&hot, &mut vec!["second-hot".into()])
+            .unwrap();
         assert_eq!(
-            read_hots_ordered_with_whole(&drawn).0,
+            read_hots_ordered(&drawn),
             ["first-drawn", "second-drawn", "third-drawn"]
         );
-        assert_eq!(
-            read_hots_ordered_with_whole(&hot).0,
-            ["first-hot", "second-hot"]
-        );
+        assert_eq!(read_hots_ordered(&hot), ["first-hot", "second-hot"]);
         std::fs::remove_dir_all(dir).unwrap();
     }
 
