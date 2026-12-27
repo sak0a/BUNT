@@ -1,0 +1,81 @@
+--- a/crates/jaxe-shader/src/emit/lower.rs
++++ b/crates/jaxe-shader/src/emit/lower.rs
+@@ -8261,6 +8261,32 @@
+             // (both after the barrier that follows the request: `mesh_counts_now`)
+             return Ok(());
+         }
++        // Offline experiment. An explicit primitive kill can avoid assembly of
++        // padded slots. It does not replace the required safe triangle writes.
++        // Leave the guest metadata and register packing alone. Charge one
++        // aligned dword per primitive even on hosts that store a single bit.
++        if self.native_mesh64()
++            && !mesh_counts_exact()
++            && threads == 128
++            && mesh.max_vertices == 128
++            && mesh.max_primitives == 128
++            && self.s.prims.is_empty()
++            && mesh_output_bytes(&self.s.outputs, &[], 128, 128) + 4 * 128
++                <= MESH_OUTPUT_LIMIT
++        {
++            self.s.prims.push(SigElement {
++                name: "SV_CullPrimitive".into(),
++                index: 0,
++                kind: 30,
++                comp: 1,
++                interp: 1,
++                row: None,
++                col: 0,
++                cols: 1,
++                usage: 1,
++                half: false,
++            });
++        }
+         let e = self.s.entry;
+         let void = self.s.t.void;
+         let (v, p) = (
+@@ -8295,9 +8321,29 @@
+                 169,
+                 &[index, z, z, z],
+             );
++            self.store_mesh_cull(index, None);
+             self.end_guarded(at, &[]);
+         }
+         Ok(())
++    }
++
++    // Mirror each write with its matching cull state. Both outputs must use
++    // the same guard, slot, and ordering. Never clear a flag on a skipped path.
++    fn store_mesh_cull(&mut self, slot: V, rejected: Option<V>) {
++        if !matches!(self.s.prims.as_slice(), [e] if e.kind == 30) {
++            return;
++        }
++        let c = self.cur;
++        let bit = match rejected {
++            Some(v) => self.s.m.cast(c, Cast::ZExt, v, self.s.t.i32),
++            None => self.s.m.i32(1),
++        };
++        let z = self.s.m.i32(0);
++        let col = self.s.m.i8(0);
++        self.s.op(
++            c, "storePrimitiveOutput.i32", Attr::NoUnwind, self.s.t.void, 172,
++            &[z, z, col, bit, slot],
++        );
+     }
+
+     /// `JAXE_MESH_COUNTS=exact`: the requesting thread keeps its request (m0: vertices in
+@@ -17224,6 +17270,7 @@
+                 *slot = self.s.m.bin(c, Bin::And, bits, field);
+             }
+             self.s.op(c, "emitIndices", Attr::NoUnwind, self.s.t.void, 169, &args);
++            self.store_mesh_cull(flat, Some(culled));
+             self.end_guarded(at, &[]);
+             return Ok(());
+         }
+@@ -17268,6 +17315,7 @@
+             let void = self.s.t.void;
+             self.s
+                 .op(c, "emitIndices", Attr::NoUnwind, void, 169, &args);
++            self.store_mesh_cull(flat, Some(culled));
+         }
+         self.end_guarded(at, &[]);
+         Ok(())

@@ -1,0 +1,12 @@
+navi21-base same-code True Instructions=146 Code size=712 exp_prim=1 v_cndmask=1 Branches=10 VGPRs=16 SGPRs=128 Scratch size=0 LDS size=512 Subgroups per SIMD=32
+navi21-edge same-code True Instructions=146 Code size=712 exp_prim=1 v_cndmask=1 Branches=10 VGPRs=16 SGPRs=128 Scratch size=0 LDS size=512 Subgroups per SIMD=32
+navi21-packed same-code False Instructions=144 Code size=704 exp_prim=1 v_cndmask=1 Branches=10 VGPRs=16 SGPRs=128 Scratch size=0 LDS size=512 Subgroups per SIMD=32
+navi21-diamond same-code False Instructions=143 Code size=700 exp_prim=1 v_cndmask=2 Branches=10 VGPRs=16 SGPRs=128 Scratch size=0 LDS size=512 Subgroups per SIMD=32
+navi31-base same-code True Instructions=95 Code size=492 exp_prim=1 v_cndmask=1 Branches=4 VGPRs=12 SGPRs=128 Scratch size=0 LDS size=512 Subgroups per SIMD=32
+navi31-edge same-code True Instructions=95 Code size=492 exp_prim=1 v_cndmask=1 Branches=4 VGPRs=12 SGPRs=128 Scratch size=0 LDS size=512 Subgroups per SIMD=32
+navi31-packed same-code False Instructions=93 Code size=484 exp_prim=1 v_cndmask=1 Branches=4 VGPRs=12 SGPRs=128 Scratch size=0 LDS size=512 Subgroups per SIMD=32
+navi31-diamond same-code False Instructions=93 Code size=484 exp_prim=1 v_cndmask=2 Branches=4 VGPRs=12 SGPRs=128 Scratch size=0 LDS size=512 Subgroups per SIMD=32
+gfx1201-base same-code True Instructions=99 Code size=516 exp_prim=1 v_cndmask=1 Branches=4 VGPRs=12 SGPRs=128 Scratch size=0 LDS size=512 Subgroups per SIMD=32
+gfx1201-edge same-code True Instructions=99 Code size=516 exp_prim=1 v_cndmask=1 Branches=4 VGPRs=12 SGPRs=128 Scratch size=0 LDS size=512 Subgroups per SIMD=32
+gfx1201-packed same-code False Instructions=97 Code size=508 exp_prim=1 v_cndmask=1 Branches=4 VGPRs=12 SGPRs=128 Scratch size=0 LDS size=512 Subgroups per SIMD=32
+gfx1201-diamond same-code False Instructions=97 Code size=508 exp_prim=1 v_cndmask=2 Branches=4 VGPRs=12 SGPRs=128 Scratch size=0 LDS size=512 Subgroups per SIMD=32

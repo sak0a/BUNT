@@ -1,0 +1,12 @@
+None navi21 guards 7 identical True Instructions=167 Code size=820 Branches=10 VGPRs=24 SGPRs=128 Scratch size=0 LDS size=512
+None navi21 guards 1 identical True Instructions=167 Code size=820 Branches=10 VGPRs=24 SGPRs=128 Scratch size=0 LDS size=512
+None navi31 guards 7 identical True Instructions=109 Code size=600 Branches=5 VGPRs=24 SGPRs=128 Scratch size=0 LDS size=512
+None navi31 guards 1 identical True Instructions=109 Code size=600 Branches=5 VGPRs=24 SGPRs=128 Scratch size=0 LDS size=512
+None gfx1201 guards 7 identical True Instructions=114 Code size=668 Branches=5 VGPRs=24 SGPRs=128 Scratch size=0 LDS size=512
+None gfx1201 guards 1 identical True Instructions=114 Code size=668 Branches=5 VGPRs=24 SGPRs=128 Scratch size=0 LDS size=512
+DontFlatten navi21 guards 7 identical True Instructions=152 Code size=752 Branches=10 VGPRs=24 SGPRs=128 Scratch size=0 LDS size=512
+DontFlatten navi21 guards 1 identical True Instructions=152 Code size=752 Branches=10 VGPRs=24 SGPRs=128 Scratch size=0 LDS size=512
+DontFlatten navi31 guards 7 identical True Instructions=109 Code size=600 Branches=5 VGPRs=24 SGPRs=128 Scratch size=0 LDS size=512
+DontFlatten navi31 guards 1 identical True Instructions=109 Code size=600 Branches=5 VGPRs=24 SGPRs=128 Scratch size=0 LDS size=512
+DontFlatten gfx1201 guards 7 identical True Instructions=114 Code size=668 Branches=5 VGPRs=24 SGPRs=128 Scratch size=0 LDS size=512
+DontFlatten gfx1201 guards 1 identical True Instructions=114 Code size=668 Branches=5 VGPRs=24 SGPRs=128 Scratch size=0 LDS size=512

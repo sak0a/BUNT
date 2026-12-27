@@ -1,0 +1,150 @@
+--- a/crates/jaxe-shader/src/emit/lower.rs
++++ b/crates/jaxe-shader/src/emit/lower.rs
+@@ -814,6 +814,7 @@
+     console_lanes: bool,
+     /// Mesh: the thread index in the group (made in the entry block).
+     flat: Option<V>,
++    rejoin: Option<(usize,V,V)>,
+     /// Native Wave64 mesh values tracked by exact emitted SSA identity.
+     mesh_ordinal: MeshOrdinal,
+     relay_b: bool,
+@@ -4186,6 +4187,7 @@
+             halves,
+             wave_base: None,
+             flat: None,
++            rejoin: None,
+             mesh_ordinal: MeshOrdinal::default(),
+             relay_b,
+             relay: None,
+@@ -5069,6 +5071,9 @@
+                 .lower_to_cs(&mut self.s)
+                 .map_err(|why| unsupported(0, why))?;
+         }
++        if let Some((writer, flat, packed)) = self.rejoin {
++            self.s.m.rejoin_indices(self.s.entry, writer, flat, packed);
++        }
+         let user_data = self.user_reads.values().copied().collect();
+         self.s.samplers = self.samplers.len() as u32;
+         let root_cbvs = self.s.root_cbvs.iter().map(|r| r.0).collect();
+@@ -17216,6 +17221,13 @@
+             let bad = self.s.m.bin(c, Bin::And, x, mask);
+             let culled = self.s.m.cmp(c, pred::NE, bad, z);
+             let packed = self.s.m.select(c, culled, z, x);
++            if self.left.is_empty() && !LANE_PAIRS.get()
++                && self.s.threads == Some([128,1,1])
++                && mesh.max_vertices == 128 && mesh.max_primitives == 128
++                && matches!(self.x.st.exits[e.site.0], LaneExit::Jump(_))
++            {
++                self.rejoin = Some((c, flat, packed));
++            }
+             let field = self.s.m.i32(super::corner_index_mask());
+             let mut args = [flat, z, z, z];
+             for (k, slot) in args[1..].iter_mut().enumerate() {
+--- a/crates/jaxe-shader/src/emit/bitcode.rs
++++ b/crates/jaxe-shader/src/emit/bitcode.rs
+@@ -925,6 +925,105 @@
+         let V::Inst(i) = phi else { panic!() };
+         self.insts[i as usize].op = Op::Phi(incoming);
+     }
++    /// Synthetic-only. Move one packed export through a chain of unconditional
++    /// edges, stopping at its first join reached by every lane. At each join the
++    /// sole nonzero predecessor is the chain itself. No loads leave their guard.
++    pub fn rejoin_indices(&mut self, entry: usize, writer: usize, flat: V, packed: V) {
++        let n = self.blocks.len();
++        if n > 512 || entry == writer {
++            return;
++        }
++        let mut preds = vec![vec![]; n];
++        let mut exits = 0;
++        let mut clear = None;
++        let mut write = None;
++        for b in 0..n {
++            match self.term(b) {
++                None => return,
++                Some(Term::Ret) => exits += 1,
++                Some(Term::CondBr(_, t, f)) if t == f => return,
++                _ => {}
++            }
++            for &next in self.successors(b).iter() {
++                preds[next].push(b);
++            }
++            for (slot, &id) in self.blocks[b].body.iter().enumerate() {
++                if let Op::Call(f,args) = &self.insts[id as usize].op
++                    && self.funcs[*f as usize].name == "dx.op.emitIndices"
++                {
++                    if args.len() != 5 || self.int_k(args[0]) != Some((32,169)) || args[1] != flat {
++                        return;
++                    }
++                    if b == entry && clear.is_none()
++                        && args[2..].iter().all(|&v| self.int_k(v) == Some((32,0)))
++                    {
++                        clear = Some(slot);
++                    } else if b == writer && write.is_none() {
++                        write = Some(slot);
++                    } else {
++                        return;
++                    }
++                }
++            }
++        }
++        let (Some(clear), Some(write)) = (clear,write) else { return; };
++        if exits != 1 || !preds[entry].is_empty() || write < 6 {
++            return;
++        }
++        let mut remaining: Vec<_> = preds.iter().map(Vec::len).collect();
++        let mut order = vec![entry];
++        for i in 0..n {
++            let Some(&b) = order.get(i) else { return; }; // loop or disconnected
++            for &next in self.successors(b).iter() {
++                remaining[next] -= 1;
++                if remaining[next] == 0 { order.push(next); }
++            }
++        }
++        let mut chain = vec![];
++        let mut target = writer;
++        let mut mandatory = vec![false;n];
++        let mut merges = 0;
++        while !mandatory[entry] {
++            let Some(Term::Br(next)) = self.term(target) else { return; };
++            if chain.len() == 8 { return; }
++            chain.push((target,next));
++            target = next;
++            if preds[next].len() < 2 { continue; }
++            merges += 1;
++            if merges > 2 { return; }
++            for &b in order.iter().rev() {
++                let succ = self.successors(b);
++                mandatory[b] = b == target || (!succ.is_empty() && succ.iter().all(|&k| mandatory[k]));
++            }
++        }
++        // Only move the private, contiguous unpack built in emit_indices.
++        let tail = &self.blocks[writer].body[write-6..=write];
++        let Op::Call(_, args) = &self.insts[tail[6] as usize].op else { return; };
++        for k in 0..3 {
++            let Op::Bin(Bin::LShr, word, shift) = self.insts[tail[2*k] as usize].op else { return; };
++            let Op::Bin(Bin::And, bits, mask) = self.insts[tail[2*k+1] as usize].op else { return; };
++            if word != packed || self.int_k(shift) != Some((32,10*k as u64))
++                || bits != V::Inst(tail[2*k]) || self.int_k(mask).is_none()
++                || args[k+2] != V::Inst(tail[2*k+1])
++            { return; }
++        }
++        let zero = self.i32(0);
++        let mut word = packed;
++        for (prev,next) in chain {
++            if preds[next].len() < 2 { continue; }
++            let phi = self.phi(next, self.type_of(word));
++            self.set_phi(phi, preds[next].iter().map(|&b| (if b == prev { word } else { zero },b)).collect());
++            word = phi;
++        }
++        let moved: Vec<_> = self.blocks[writer].body.drain(write-6..=write).collect();
++        for &id in &[moved[0], moved[2], moved[4]] {
++            let Op::Bin(_, source, _) = &mut self.insts[id as usize].op else { unreachable!() };
++            *source = word;
++        }
++        self.blocks[entry].body.remove(clear);
++        self.blocks[target].body.extend(moved);
++    }
++
+     pub fn terminate(&mut self, block: usize, t: Term) {
+         self.blocks[block].term = Some(t);
+     }
