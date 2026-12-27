@@ -1,5 +1,6 @@
 """Build and validate the native mesh-key experiment in an isolated Linux workspace."""
 import argparse
+from concurrent.futures import ProcessPoolExecutor
 import hashlib
 import json
 import os
@@ -103,19 +104,66 @@ def validate(dest, mode):
                 pos = body.rindex(b'@dx.op.storeVertexOutput')
                 first = body.index(b'store i32 ')
                 load = body.index(b'@dx.op.cbufferLoadLegacy.i32')
-                check.require(pos < first and (first < load) == (mode in ('early', 'compact', 'lanes')),
+                check.require(pos < first and (first < load) == (mode in ('early', 'compact', 'lanes', 'fold')),
                               'unexpected key placement')
                 if mode == 'lanes':
                     check.require(body.count(b'@dx.op.binary.i32(i32 39,') == 1 and
                                   body.count(b'@dx.op.tertiary.i32(i32 49,') == 2 and
                                   body.count(b'@dx.op.tertiary.i32(i32 52,') == 5 and
                                   b'icmp uge i32' not in body[load:], (path.name, 'missing fused suffix'))
+                if mode == 'fold':
+                    check.require(b'@dx.op.unaryBits.i32(' not in body and
+                                  body.count(b'@dx.op.tertiary.i32(i32 49,') >= 3 and
+                                  b'i32 1049601,' in body, (path.name, 'missing integer fold'))
             sizes[path.stem] = dict(bytes=len(data), sha256=hashlib.sha256(data).hexdigest(),
                                     instructions=sum(bool(line.strip()) and not line.startswith(b';')
                                                      for line in body.splitlines()))
             if name.startswith(('plain-', 'tie-')):
                 sizes[path.stem].update(live(body))
     return sizes
+
+
+def verify_policy(out, edges, modes):
+    results = {}
+    for mode in modes:
+        dest = out / f'{mode}-{edges}'
+        row = results[dest.name] = {'modules': validate(dest, mode)}
+        if mode in ('exact', 'fast'):
+            continue
+        row['groups'] = check.verify(dest, edges)
+        row['probes'] = pixels.verify(dest, edges)
+        if mode == 'default':
+            continue
+        normal = results[f'default-{edges}']
+        check.require(row['groups'] == normal['groups'] and row['probes'] == normal['probes'],
+                      'key scheduling mismatch')
+        for key, info in row['modules'].items():
+            same = key.endswith('before') or key.startswith(('short-', 'guarded-'))
+            check.require((info == normal['modules'][key]) == same, key)
+        if mode == 'early':
+            continue
+        control_mode = {'compact': 'early', 'lanes': 'compact', 'fold': 'lanes'}[mode]
+        previous = f'{control_mode}-{edges}'
+        row['differential'] = check.differential(out / previous, dest, edges)
+        for key, info in row['modules'].items():
+            control = results[previous]['modules'][key]
+            if key.startswith(('plain-', 'tie-')) and not key.endswith('before'):
+                check.require(info['instructions'] < control['instructions'], key)
+        if mode in ('lanes', 'fold'):
+            check.require(row['differential'] == results[previous]['differential'],
+                          'different modeled key coverage')
+            row['guards'] = {}
+            for n in (32, 64, 128):
+                name = f'plain-{n}'
+                stats = check.exercise(dest, edges, 'plain', n, guards=True, raw=True)
+                # The lanes row was just checked against compact in this run.
+                baseline = (results[previous]['guards'][name] if mode == 'fold' else
+                            check.exercise(out / previous, edges, 'plain', n, guards=True))
+                check.require(stats == baseline, (n, 'different guard coverage'))
+                row['guards'][name] = stats
+        if mode == 'fold':
+            row['parity'] = check.parity(dest, edges)
+    return results
 
 
 def main():
@@ -129,48 +177,25 @@ def main():
     test(out, env, 'screen::lengths')
     test(out, env, 'compact::requires_matching_bounds')
     test(out, env, 'lanes::requires_exact_suffix')
+    test(out, env, 'fold::requires_integer_proofs')
     early = {'JAXE_TEST_EARLY_KEY': '1'}
     compact = {**early, 'JAXE_TEST_COMPACT_KEY': '1'}
     lanes = {**compact, 'JAXE_TEST_LANES_KEY': '1'}
-    results = {}
+    fold = {**lanes, 'JAXE_TEST_FOLD_KEY': '1'}
+    modes = dict(default={}, early=early, compact=compact, lanes=lanes, fold=fold,
+                 exact={**fold, 'JAXE_MESH_COUNTS': 'exact'}, fast={**fold, 'JAXE_FAST_FP': 'fast'})
     for edges in (0, 1):
-        for mode, settings in [('default', {}), ('early', early), ('compact', compact), ('lanes', lanes),
-                               ('exact', {**lanes, 'JAXE_MESH_COUNTS': 'exact'}),
-                               ('fast', {**lanes, 'JAXE_FAST_FP': 'fast'})]:
+        for mode, settings in modes.items():
             dest = out / f'{mode}-{edges}'
             dest.mkdir()
             test(out, env, 'fixture::native_mesh_keys', JAXE_MESH_EDGE_FLAGS=str(edges),
                  JAXE_TEST_MESH_KEY_DIR=str(dest), **settings)
-            row = results[dest.name] = {'modules': validate(dest, mode)}
-            if mode in ('exact', 'fast'):
-                continue
-            row['groups'] = check.verify(dest, edges)
-            row['probes'] = pixels.verify(dest, edges)
-            if mode == 'default':
-                continue
-            normal = results[f'default-{edges}']
-            check.require(row['groups'] == normal['groups'] and row['probes'] == normal['probes'],
-                          'key scheduling mismatch')
-            for key, info in row['modules'].items():
-                same = key.endswith('before') or key.startswith(('short-', 'guarded-'))
-                check.require((info == normal['modules'][key]) == same, key)
-            if mode == 'early':
-                continue
-            previous = ('early' if mode == 'compact' else 'compact') + f'-{edges}'
-            row['differential'] = check.differential(out / previous, dest, edges)
-            for key, info in row['modules'].items():
-                control = results[previous]['modules'][key]
-                if key.startswith(('plain-', 'tie-')) and not key.endswith('before'):
-                    check.require(info['instructions'] < control['instructions'], key)
-            if mode == 'lanes':
-                check.require(row['differential'] == results[previous]['differential'],
-                              'different modeled key coverage')
-                row['guards'] = {}
-                for n in (32, 64, 128):
-                    stats = check.exercise(dest, edges, 'plain', n, guards=True)
-                    baseline = check.exercise(out / previous, edges, 'plain', n, guards=True)
-                    check.require(stats == baseline, (n, 'different guard coverage'))
-                    row['guards'][f'plain-{n}'] = stats
+    # The two corner policies read and write disjoint fixture directories.
+    results = {}
+    with ProcessPoolExecutor(max_workers=2) as pool:
+        jobs = [pool.submit(verify_policy, out, edges, tuple(modes)) for edges in (0, 1)]
+        for job in jobs:
+            results.update(job.result())
     (out / 'results.json').write_text(json.dumps(results, indent=2) + '\n')
     if args.cache:
         test(out, env, 'screen::private_screen', '--ignored', '--nocapture', '--test-threads=2',

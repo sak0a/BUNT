@@ -7,6 +7,8 @@ use std::cell::Cell;
 mod compact;
 #[path = "fixture.rs"]
 mod fixture;
+#[path = "fold.rs"]
+mod fold;
 #[path = "lanes.rs"]
 mod lanes;
 #[path = "screen.rs"]
@@ -268,6 +270,12 @@ fn exchange(s: &mut Shader, site: Site, reverse: bool) {
         corners,
     } = site;
     let enabled = |flag| std::env::var(flag).as_deref() == Ok("1");
+    // Never let an unmatched ordinary control fall through to sorting.
+    // Test the request before take_suffix can remove any instructions.
+    let ordinary = enabled("JAXE_TEST_FOLD_BASE");
+    if ordinary && !enabled("JAXE_TEST_FOLD_KEY") {
+        return;
+    }
     let compact = enabled("JAXE_TEST_COMPACT_KEY");
     let direct = compact && corners.iter().all(|&i| compact::guarded(&s.m, i, lanes));
     let word = if direct && enabled("JAXE_TEST_EARLY_KEY") && enabled("JAXE_TEST_LANES_KEY") {
@@ -278,6 +286,23 @@ fn exchange(s: &mut Shader, site: Site, reverse: bool) {
     // Keep initialization and position stores. A matched leaf suffix
     // includes the final index export. Otherwise replace only that export.
     let fused = word.is_some();
+    let fold = fused && enabled("JAXE_TEST_FOLD_KEY");
+    if ordinary {
+        let Some(word) = word else { return };
+        // Charge the same integer cleanup and guard to the ordinary control.
+        // Keep the original initialization and emit the unchanged final tuple.
+        let [i, j, k] = word.corners(&mut s.m, lanes);
+        s.op(
+            0,
+            "emitIndices",
+            Attr::NoUnwind,
+            s.t.void,
+            169,
+            &[flat, i, j, k],
+        );
+        fold::simplify(&mut s.m, flat, lanes);
+        return;
+    }
     if !fused {
         s.m.blocks[0].body.retain(|&id| id != emit);
     }
@@ -294,7 +319,7 @@ fn exchange(s: &mut Shader, site: Site, reverse: bool) {
         Vec::new()
     };
     let depth = if compact {
-        compact::key(s, position, fused)
+        compact::key(s, position, fused, fold)
     } else {
         key(s, position)
     };
@@ -321,16 +346,20 @@ fn exchange(s: &mut Shader, site: Site, reverse: bool) {
         (their, a, b, None)
     };
     let zero = m.i32(0);
-    let parity = imm(m, Bin::And, flat, 1);
-    let even = m.cmp(0, pred::EQ, parity, zero);
-    let (lo, hi) = if reverse {
-        (pred::IULT, pred::IUGT)
+    let out_of_order = if fold {
+        fold::out_of_order(m, flat, a, b, reverse)
     } else {
-        (pred::IUGT, pred::IULT)
+        let parity = imm(m, Bin::And, flat, 1);
+        let even = m.cmp(0, pred::EQ, parity, zero);
+        let (lo, hi) = if reverse {
+            (pred::IULT, pred::IUGT)
+        } else {
+            (pred::IUGT, pred::IULT)
+        };
+        let left = m.cmp(0, lo, a, b);
+        let right = m.cmp(0, hi, a, b);
+        m.select(0, even, left, right)
     };
-    let left = m.cmp(0, lo, a, b);
-    let right = m.cmp(0, hi, a, b);
-    let out_of_order = m.select(0, even, left, right);
     let swap = if let Some(valid) = valid {
         m.bin(0, Bin::And, valid, out_of_order)
     } else {
@@ -350,4 +379,7 @@ fn exchange(s: &mut Shader, site: Site, reverse: bool) {
         169,
         &[flat, i, j, k],
     );
+    if fold {
+        fold::simplify(&mut s.m, flat, lanes);
+    }
 }

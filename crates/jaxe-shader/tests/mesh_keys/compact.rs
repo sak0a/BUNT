@@ -8,7 +8,7 @@ use super::*;
 // intentionally share bit 31. Reject all other bits and offsets separately.
 const GRID: u32 = 0x8088_aaff;
 
-pub(super) fn key(s: &mut Shader, position: [V; 4], fused: bool) -> V {
+pub(super) fn key(s: &mut Shader, position: [V; 4], fused: bool, fold: bool) -> V {
     let m = &mut s.m;
     let [x, y, z, w] = position.map(|v| m.cast(0, Cast::Bitcast, v, s.t.i32));
     let zero = m.i32(0);
@@ -31,8 +31,12 @@ pub(super) fn key(s: &mut Shader, position: [V; 4], fused: bool) -> V {
     let depth = m.bin(0, Bin::Sub, z, bias);
     let tail = imm(m, Bin::And, depth, 0x000f_ffff);
     let bad = m.bin(0, Bin::Or, bad_w, tail);
-    let exact = m.cmp(0, pred::EQ, bad, zero);
-    let fit = m.bin(0, Bin::And, xy, exact);
+    let fit = if fold {
+        xy
+    } else {
+        let exact = m.cmp(0, pred::EQ, bad, zero);
+        m.bin(0, Bin::And, xy, exact)
+    };
 
     let offset = imm(m, Bin::Sub, depth, 0x3d80_0000);
     let end = m.i32(32 << 20);
@@ -46,7 +50,14 @@ pub(super) fn key(s: &mut Shader, position: [V; 4], fused: bool) -> V {
     };
     let grid = m.i32(GRID);
     let entry = m.bin(0, Bin::Shl, grid, shift);
-    let member = m.cmp(0, pred::SLT, entry, zero);
+    let member = if fold {
+        // The extracted bit is either zero or one. An unsigned value
+        // is smaller exactly when that bit is one and bad is zero.
+        let bit = imm(m, Bin::LShr, entry, 31);
+        m.cmp(0, pred::IULT, bad, bit)
+    } else {
+        m.cmp(0, pred::SLT, entry, zero)
+    };
     let valid = m.bin(0, Bin::And, inside, member);
     m.select(0, valid, depth, zero)
 }

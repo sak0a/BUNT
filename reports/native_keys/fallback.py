@@ -1,8 +1,8 @@
-"""Accepted native mesh with a commuted OR must stay on the compact path.
+"""Check the commuted-OR fallback and an ordinary shader with the same integer folds.
 
 Run from the checkout root with python3 -B reports/native_keys/fallback.py FRESH_EXTERNAL_DIR.
 Use the same offline toolchain as reports/native_keys/run.py. This test patches
-only a scratch copy of the test hook. It requires no hardware or private data.
+only scratch copies of the test hook and fixture. It requires no hardware or private data.
 """
 import argparse
 import hashlib
@@ -13,6 +13,10 @@ import subprocess as sp
 
 import check
 import run
+
+UNCHANGED = ("reversed-ordinary", "no-lanes-ordinary", "no-fold-ordinary")
+CASES = ("compact", "lanes", "reversed-compact", "reversed-lanes",
+         "fold", "reversed-fold", "no-lanes", "ordinary") + UNCHANGED
 
 # The final reject OR still ranges over the same three guards. Commuting
 # its operands preserves the predicate and defeats only the exact suffix.
@@ -42,26 +46,40 @@ def prepare(out):
     env = run.prepare(out)
     env.update(TMPDIR=str(out), CARGO_PROFILE_TEST_OPT_LEVEL="0")
     path = out / "crates/jaxe-shader/tests/mesh_keys/pass.rs"
-    run.attach(path, "a11a49023fb837c31da01fc6a5818fbedae7e9d951e8db104025452713c35c67",
+    run.attach(path, "3e2042ffc4e73802462d7d60fd19f0acbd0bd41a92cf2edbc34a445d1e3c61da",
                b"pub(crate) fn apply(s: &mut Shader) {", COMMUTE)
     anchor = b"    let fused = word.is_some();"
     data = path.read_bytes()
     check.require(data.count(anchor) == 1, "recheck fusion witness")
     path.write_bytes(data.replace(anchor, anchor + WITNESS))
+    # These ordinary cases pass inspect() but cannot take the fold. Require
+    # byte equality in the Rust fixture as well as in the binary comparison.
+    run.attach(path.with_name("fixture.rs"),
+               "d14a5ee3fb534c0a9bbc8754c8851a6f42c6ec589eca41a958ecf7632ede84c5",
+               b"                if result.is_err()",
+               b' || std::env::var_os("JAXE_TEST_EXPECT_UNCHANGED").is_some()')
     return env
 
 
 def emit(out, env):
     for policy in (0, 1):
-        for case in ("compact", "lanes", "reversed-compact", "reversed-lanes"):
+        for case in CASES:
             dest = out / f"{case}-{policy}"
             dest.mkdir()
             flags = dict(JAXE_TEST_COMPACT_KEY="1", JAXE_TEST_EARLY_KEY="1",
                          JAXE_MESH_EDGE_FLAGS=str(policy), JAXE_TEST_MESH_KEY_DIR=str(dest))
             if case.startswith("reversed-"):
                 flags["JAXE_TEST_COMMUTE_GUARD"] = "1"
-            if case.endswith("lanes"):
+            if case in ("lanes", "reversed-lanes", "fold", "reversed-fold",
+                        "ordinary", "reversed-ordinary", "no-fold-ordinary"):
                 flags["JAXE_TEST_LANES_KEY"] = "1"
+            if case in ("fold", "reversed-fold", "no-lanes", "ordinary",
+                        "reversed-ordinary", "no-lanes-ordinary"):
+                flags["JAXE_TEST_FOLD_KEY"] = "1"
+            if case.endswith("ordinary"):
+                flags["JAXE_TEST_FOLD_BASE"] = "1"
+            if case in UNCHANGED:
+                flags["JAXE_TEST_EXPECT_UNCHANGED"] = "1"
             run.test(out, env, "fixture::native_mesh_keys", **flags)
 
 
@@ -75,10 +93,29 @@ def changed_or(original, modified):
     check.require(match and new == match[1] + match[3] + ", " + match[2], "wrong IR variation")
 
 
+def ordinary_geometry(original, folded, policy, case, n):
+    """No sorting and no LDS. Check every emitted position, clear and ordered triple."""
+    check.require('@lds' not in folded and 'call i32 @dx.op.unaryBits.i32(' not in folded
+                  and 'i32 1049601,' in folded, 'missing ordinary integer fold')
+    before = check.decode(original, n, False)
+    after = check.decode(folded, n, False, guard_policy=policy)
+    words = check.roots(n)
+    if case == "plain":
+        words.extend(check.guard_words(n))
+    positions = check.vertices(n, case == "tie")
+    for word in words:
+        expected, _, _ = check.reference(n, word, policy, positions)
+        source = before(word)
+        check.require(source[:2] == (positions, [[check.ZERO]*n, expected]) and after(word) == source,
+                      (policy, case, n, hex(word), "ordinary output changed"))
+    return len(words)
+
+
 def verify(out):
     checked = {}
     records = []
     refused = 0
+    groups = 0
 
     def body(path):
         data = path.read_bytes()
@@ -87,12 +124,11 @@ def verify(out):
             dump = sp.check_output(["dxc", "-dumpbin", path], text=True)
             check.require(path.read_bytes() == data, "validator modified input")
             entry = dump.split("define void @main() {")[1].split("\n}")[0]
-            checked[data] = [line.strip() for line in entry.splitlines() if line.strip()]
-        return data, checked[data]
+            checked[data] = (dump, [line.strip() for line in entry.splitlines() if line.strip()])
+        return data, checked[data][1]
 
     for policy in (0, 1):
-        dirs = [out / f"{case}-{policy}" for case in
-                ("compact", "lanes", "reversed-compact", "reversed-lanes")]
+        dirs = [out / f"{case}-{policy}" for case in CASES]
         expected = {f"{case}-{n}-{arm}.dxil" for case in ("plain", "tie", "short", "guarded")
                     for n in (32, 64, 128) if (case, n) != ("guarded", 32) for arm in check.ARMS}
         for folder in dirs:
@@ -101,33 +137,44 @@ def verify(out):
             label = policy, file
             case, count, arm = file.removesuffix(".dxil").split("-")
             modules, bodies = zip(*(body(folder / file) for folder in dirs))
-            compact, fused, alt, fallback = modules
+            compact, fused, alt, fallback, fold, alt_fold, no_lanes, ordinary = modules[:8]
             if case in ("guarded", "short"):
                 check.require(len(set(modules)) == 1, (label, "refusal changed"))
                 refused += 1
                 continue
             changed_or(bodies[0], bodies[2])
-            check.require(alt == fallback, (label, "nonmatching suffix changed DXIL"))
+            check.require(alt == fallback == alt_fold, (label, "nonmatching suffix changed DXIL"))
+            check.require(compact == no_lanes, (label, "fold active without lanes"))
             if arm == "before":
-                check.require(compact == fused, (label, "unmodified baseline changed"))
+                check.require(compact == fused == fold == ordinary, (label, "unmodified baseline changed"))
+                check.require(modules[8:] == (alt, compact, compact), (label, "wrong ordinary baseline"))
                 continue
-            check.require(compact != fused, (label, "ordinary suffix did not fuse"))
+            check.require(len({compact, fused, fold, ordinary}) == 4, (label, "missing variant"))
             check.require(any("@dx.op.tertiary.i32(i32 52," in line for line in bodies[1]),
                           (label, "missing fused extract"))
             check.require(not any("@dx.op.tertiary.i32" in line for line in bodies[3]),
                           (label, "unexpected fallback intrinsic"))
-            for d, data in zip(dirs, modules):
+            for tag, d, data in zip(CASES, dirs, modules):
                 baseline = (d / f"{case}-{count}-before.dxil").read_bytes()
-                check.require(data != baseline, (label, "silent bypass"))
+                check.require((data == baseline) == (tag in UNCHANGED), (label, tag, "unexpected change"))
+            if arm == "lt":
+                # Both direction requests produce exactly the same ordinary shader.
+                root = out / f"ordinary-{policy}" / f"{case}-{count}"
+                check.require(ordinary == Path(f"{root}-gt.dxil").read_bytes(),
+                              (label, "ordinary shader depends on direction"))
+                source, _ = body(Path(f"{root}-before.dxil"))
+                groups += ordinary_geometry(checked[source][0], checked[ordinary][0], policy, case, int(count))
             records.append(dict(policy=policy, file=file,
                                 instructions=list(map(len, bodies)),
                                 sha256=[hashlib.sha256(data).hexdigest() for data in modules]))
     check.require(len(records) == 24 and refused == 30, "incomplete fixtures")
     report = dict(accepted=len(records), refused_files=refused, unique_validated=len(checked),
-                  order=["compact", "lanes", "reversed-compact", "reversed-lanes"], rows=records)
+                  order=CASES, ordinary_groups=groups, ordinary_unchanged=len(UNCHANGED)*len(records),
+                  rows=records)
     (out / "fallback.json").write_text(json.dumps(report, indent=2) + "\n")
-    print(f"{len(records)} accepted arms fused only in the ordinary lanes case, "
-          f"{refused} refusal files stable, {len(checked)} distinct DXIL modules validated")
+    print(f"{len(records)} accepted arms retained compact on commuted guards, "
+          f"{refused} refusal files stable, {len(checked)} distinct DXIL modules validated, "
+          f"{groups} ordinary groups matched, {report['ordinary_unchanged']} ordinary controls unchanged")
 
 
 def main():

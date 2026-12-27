@@ -74,7 +74,25 @@ def check_reads(n, shared, loads, final):
                     ('wrong own key lookup', i))
 
 
-def decode(text, n, ordered):
+def guard_source(code, n, edges):
+    """Read the original word consumed by the fused guard, before any cull."""
+    high = (511 if edges else 1023) & ~(n-1)
+    mask = (1 << 31) | high | (high << 10) | (high << 20)
+    matches = [args[0] for op, _, args in code
+               if op == 'and' and args[1] == str(signed(mask)) and args[0].startswith('%')]
+    require(len(matches) == 1, (n, edges, 'expected one matching reject mask'))
+    return matches[0]
+
+
+def verify_words(values, word):
+    # A post-cull comparison alone can't detect bad replication on refused slots.
+    for lane, actual in enumerate(values):
+        base = (lane & ~31) | ((lane & 7) << 2)
+        expected = (word + (base | (base << 10) | (base << 20))) & MASK
+        require(actual == expected, ('word before culling', lane, word, actual, expected))
+
+
+def decode(text, n, ordered, *, guard_policy=None):
     """Reject branches, hidden writes, unsupported arithmetic and other resource bindings."""
     require(f'NumThreads=({n},1,1)' in text and 'MeshOutputTopology=triangle' in text, 'wrong mesh')
     array = f'[{2*n} x i32]'
@@ -171,6 +189,8 @@ def decode(text, n, ordered):
         require(names[:barrier].count('store') == 2 and 'load' not in names[:barrier]
                 and names[barrier+1:].count('indices') == 1, 'invalid barrier placement')
 
+    raw = guard_source(code, n, guard_policy) if guard_policy is not None else None
+
     def execute(word, hypothetical=None):
         # Evaluate each SSA instruction for every lane. One straight-line block
         # plus distinct writes before the barrier makes lane scheduling irrelevant.
@@ -211,6 +231,8 @@ def decode(text, n, ordered):
             elif name == 'load':
                 loads.append(args[0])
                 regs[dst] = [shared[i] for i in args[0]]
+        if raw is not None:
+            verify_words(regs[raw], word)
         if ordered:
             check_reads(n, shared, loads, exports[-1])
         return list(zip(*position)), exports, shared
@@ -324,9 +346,10 @@ def reference(n, word, edges, positions):
     return original, packed, depths
 
 
-def exercise(dest, edges, case, n, *, guards=False):
+def exercise(dest, edges, case, n, *, guards=False, raw=False):
     key = f'{case}-{n}'
-    arms = {a: decode((dest / f'{key}-{a}.ll').read_text(), n, a != 'before') for a in ARMS}
+    arms = {a: decode((dest / f'{key}-{a}.ll').read_text(), n, a != 'before',
+                      guard_policy=edges if raw and a != 'before' else None) for a in ARMS}
     pos = vertices(n, case == 'tie')
     stats = Counter(groups=0, pairs=0, unknown=0, ties=0, lt=0, gt=0)
     for word in (guard_words(n) if guards else roots(n)):
@@ -481,6 +504,31 @@ def differential(control: Path, candidate: Path, edges: int):
                     require(new(word, inputs) == output, (label, 'differential mismatch'))
     require(all(stats.values()), 'missing stress control')
     return dict(stats, valid_inputs=sum(bool(k) for k in keys), invalid_inputs=keys.count(0))
+
+
+def parity(dest, edges):
+    """Model every ordered key pair at every adjacent slot of the 128-lane fixture."""
+    n, word = 128, 0x00200400
+    pos = vertices(n, False)
+    original, packed, _ = reference(n, word, edges, pos)
+    swapped = [original[i ^ 1] for i in range(n)]
+    programs = {a: decode((dest / f'plain-128-{a}.ll').read_text(), n, True, guard_policy=edges)
+                for a in ('lt', 'gt')}
+    x, y, _, w = zip(*pos)
+    counts = Counter()
+    for left in range(17):
+        for right in range(17):
+            # Each pair uses consecutive four-vertex runs. Zero depth is invalid.
+            bank = [bits((right if i & 4 else left)/16) for i in range(n)]
+            outcome = ('unknown' if not left or not right else 'ties' if left == right
+                       else 'lt' if left > right else 'gt')
+            counts.update(groups=1, pairs=n//2)
+            counts[outcome] += n//2
+            for arm, execute in programs.items():
+                expected = swapped if arm == outcome else original
+                require(execute(word, (x, y, bank, w)) == (pos, [[ZERO]*n, expected], bank+packed),
+                        (edges, left, right, arm, 'lane parity mismatch'))
+    return dict(counts)
 
 
 if __name__ == '__main__':

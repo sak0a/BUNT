@@ -90,7 +90,7 @@ impl Word {
     }
 }
 
-fn op(m: &mut Module, code: u32, operands: &[V]) -> V {
+pub(super) fn integer_call(m: &mut Module, code: u32, operands: &[V]) -> Op {
     let ty = m.int(32);
     let sig = m.func_ty(ty, vec![ty; operands.len() + 1]);
     let name = if code == 39 {
@@ -101,7 +101,14 @@ fn op(m: &mut Module, code: u32, operands: &[V]) -> V {
     let f = m.function(name, sig, Some(Attr::ReadNone), false);
     let mut args = vec![m.i32(code)];
     args.extend_from_slice(operands);
-    m.call(0, f, args)
+    let V::Func(f) = f else { unreachable!() };
+    Op::Call(f, args)
+}
+
+pub(super) fn op(m: &mut Module, code: u32, operands: &[V]) -> V {
+    let call = integer_call(m, code, operands);
+    let ty = m.int(32);
+    m.push(0, ty, call)
 }
 
 pub(super) fn max(m: &mut Module, a: V, b: V) -> V {

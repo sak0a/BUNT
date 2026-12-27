@@ -6,6 +6,29 @@ import check
 
 
 class KeyChecks(unittest.TestCase):
+    def test_raw_guard_requires_one_matching_mask_and_detects_hidden_changes(self):
+        # With bit 31 set, changing the low field can be invisible after culling.
+        mask = str(check.signed(0xbe0f83e0))
+        ops = [('and', '%4', ('%3', mask))]
+        self.assertEqual(check.guard_source(ops, 32, 0), '%3')
+        for wrong, n, edges in ((ops, 32, 1), (ops, 64, 0), (ops*2, 32, 0)):
+            with self.assertRaisesRegex(ValueError, 'reject mask'):
+                check.guard_source(wrong, n, edges)
+        words = [(0x80000000 + 0x00401004*(i % 8)) for i in range(32)]
+        check.verify_words(words, 0x80000000)
+        words[-1] ^= 1
+        with self.assertRaisesRegex(ValueError, 'before culling'):
+            check.verify_words(words, 0x80000000)
+
+    def test_replication_crosses_wave_boundaries_and_carries(self):
+        word = 0xffffffff
+        bases = [32*(i//32) + (i % 8)*4 for i in range(128)]
+        values = [(word + i + (i << 10) + (i << 20)) & check.MASK for i in bases]
+        check.verify_words(values, word)
+        values[32] = values[0]
+        with self.assertRaisesRegex(ValueError, 'before culling'):
+            check.verify_words(values, word)
+
     def test_unsigned_intrinsics_preserve_high_bits_and_wrap(self):
         self.assertEqual(check.OPS['umax'](0xffffffff, 2), 0xffffffff)
         self.assertEqual(check.OPS['umad'](0xffffffff, 128, 129), 1)

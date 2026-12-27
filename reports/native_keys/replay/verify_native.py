@@ -1,4 +1,4 @@
-"""Cross-check the replay meter against run.py's compiled compact and lanes mesh fixtures.
+"""Cross-check the replay meter against the compact, lanes and fold mesh fixtures.
 
 DXIL is interpreted. The controller, pixel shader, targets and counter data are
 test doubles. No capture, RenderDoc installation or GPU is involved.
@@ -17,6 +17,8 @@ import test_meter as mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import check
+
+MODES = ('compact', 'lanes', 'fold')
 
 
 class MeshOut(mock.Controller):
@@ -69,7 +71,9 @@ def fixture(dest, edges, case, n):
         path = dest / f'{case}-{n}-{arm}.dxil'
         dump = subprocess.check_output(['dxc', '-dumpbin', path])
         check.require(dump == path.with_suffix('.ll').read_bytes(), (path, 'stale dump'))
-        programs[arm] = check.decode(dump.decode(), n, arm != 'before')
+        guarded = arm != 'before' and dest.name.startswith(('lanes-', 'fold-'))
+        programs[arm] = check.decode(dump.decode(), n, arm != 'before',
+                                     guard_policy=edges if guarded else None)
         codes['ms' if arm == 'before' else 'ms_' + arm] = path.read_bytes()
     totals = Counter()
     for word in check.roots(n):
@@ -109,12 +113,12 @@ def fixture(dest, edges, case, n):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('compiled', type=Path, help='run.py output directory')
-    parser.add_argument('--mode', choices=('compact', 'lanes'), help='check only this arm')
+    parser.add_argument('--mode', choices=MODES, help='check only this arm')
     args = parser.parse_args()
     for edges in (0, 1):
         for case in ('plain', 'tie'):
             control = None
-            for mode in ([args.mode] if args.mode else ('compact', 'lanes')):
+            for mode in ([args.mode] if args.mode else MODES):
                 totals = Counter()
                 for n in (32, 64, 128):
                     totals.update(fixture(args.compiled / f'{mode}-{edges}', edges, case, n))
