@@ -36,11 +36,16 @@ fn guest(shape: &str, wide: bool, threads: u32) -> NativeProgram {
             0xd834_0000, 0x0000_0706, // ds_write_b32 v6, v7
         ]);
     }
+    if shape == "prior" {
+        // A live triangle in an earlier block makes the later cull necessary.
+        code.extend([0x7e0e_02ff, 0x0020_0400, 0xf800_0141, 7]);
+    }
     code.extend([
         0x7da4_0a80, // v_cmpx_eq_u32 0, v5, a single sender
         match shape { // s_cbranch_execz to join
-            "city" => 0xbf88_0006,
-            "select" => 0xbf88_0005,
+            "city" | "reverse" => 0xbf88_0006,
+            "select" | "prior" => 0xbf88_0005,
+            "same" => 0xbf88_0009,
             _ => 0xbf88_0002,
         },
         0xbefc_0308, 0xbf90_0009, // m0 = s8, s_sendmsg GS_ALLOC_REQ
@@ -48,7 +53,13 @@ fn guest(shape: &str, wide: bool, threads: u32) -> NativeProgram {
     if shape == "city" {
         // An early culled primitive, then a later dynamic one in the common tail.
         code.extend([0x7e0e_02ff, 0x8000_0000, 0xf800_0941, 7]);
-    } else if shape == "select" {
+    } else if shape == "reverse" {
+        // The source has bit 31 set. Bfrev restores the valid triangle (1,2,0).
+        code.extend([0x7e0e_70ff, 0x0000_0801u32.reverse_bits(), 0xf800_0941, 7]);
+    } else if matches!(shape, "select" | "prior" | "same") {
+        if shape == "same" {
+            code.extend([0x7e0e_02ff, 0x0020_0400, 0xf800_0141, 7]);
+        }
         // Bit-reversing one gives the same cull bit.
         code.extend([0x7e0e_7081, 0xf800_0941, 7]);
     }
@@ -164,7 +175,12 @@ fn synthetic_meshes() {
     for width in [64, 32] {
         let wide = width == 64;
         for threads in [128, 64, 32] {
-            for shape in common.into_iter().chain(extra.into_iter().filter(|_| wide)) {
+            let shapes = if std::env::var_os("JAXE_TEST_PRIMITIVE_ORDER").is_some() {
+                vec!["prior", "same", "reverse", "select"]
+            } else {
+                common.into_iter().chain(extra.into_iter().filter(|_| wide)).collect()
+            };
+            for shape in shapes {
                 let name = format!("w{width}-{shape}-{threads}");
                 eprintln!("checking {name}");
                 let native = guest(shape, wide, threads);
@@ -175,6 +191,9 @@ fn synthetic_meshes() {
                 assert!(names.contains(&"v_mbcnt_lo_u32_b32"));
                 assert_eq!(names.contains(&"v_mbcnt_hi_u32_b32"), wide);
                 assert_eq!(names.contains(&"s_mov_b64"), wide);
+                if matches!(shape, "prior" | "same" | "reverse" | "select") {
+                    assert!(names.contains(&"v_bfrev_b32"));
+                }
                 let shader = super::translate_built(&c, &native, &p).unwrap();
                 std::fs::write(out.join(format!("{name}.dxil")), shader.dxil).unwrap();
             }
