@@ -466,6 +466,301 @@ fn mesh_counts_exact() -> bool {
     })
 }
 
+/// A deliberately small proof for `JAXE_MESH_COUNTS=guarded`. A root constant
+/// is group uniform. A scalar result in general is only wave uniform.
+/// Reject unknown code *before* changing the prologue or any output guard.
+fn guarded_mesh_inputs(x: &Parts) -> Option<(Value, Value)> {
+    use crate::gfx10::Valu;
+    use crate::ir::M0;
+    use Operand::{Const, Literal, Scalar, Vector};
+
+    let StageIo::Ms(ms) = &x.native.io else {
+        return None;
+    };
+    let st = x.st;
+    let [sig] = x.outputs.as_slice() else {
+        return None;
+    };
+    if x.native.stage != HwStage::Ms
+        || x.native.wave64
+        || x.p.wave64
+        || !matches!(ms.threads, 32 | 64 | 128)
+        || ms.max_vertices != ms.threads
+        || ms.max_primitives != ms.threads
+        || ms.topology != 2
+        || ms.lds_bytes != 0
+        || !x.prims.is_empty()
+        || sig.kind != 3
+        || sig.comp != 9
+        || sig.row != Some(0)
+        || sig.col != 0
+        || sig.cols != 4
+        || sig.half
+        || sig.index != 0
+        || !st.wide.is_empty()
+        || !st.left.is_empty()
+        || !st.revived.is_empty()
+        || !st.leaks.is_empty()
+        || st.helper_exits.is_some()
+    {
+        return None;
+    }
+
+    fn scalar(i: &Inst) -> Option<(u8, u8)> {
+        let Fields::Sop {
+            dst: Some(Scalar { code: d, dwords: 1 }),
+            src,
+            imm: None,
+        } = &i.fields
+        else {
+            return None;
+        };
+        let [Scalar { code: s, dwords: 1 }] = src[..] else {
+            return None;
+        };
+        (i.name() == "s_mov_b32").then_some((*d, s))
+    }
+
+    // One ordinary VALU result. No SDWA, carry, DPP, modifiers or hidden EXEC update.
+    fn valu<'i>(i: &'i Inst, name: &str) -> Option<(Value, &'i [Operand])> {
+        let Fields::Valu(v) = &i.fields else {
+            return None;
+        };
+        let reg = match v.dst? {
+            Vector { reg, dwords: 1 } => Reg::V(reg),
+            Scalar {
+                code: EXEC,
+                dwords: 1,
+            } if name.starts_with("v_cmpx_") => Reg::S(EXEC),
+            _ => return None,
+        };
+        let [(dest, value)] = i.writes[..] else {
+            return None;
+        };
+        if dest != reg
+            || i.name() != name
+            || *v
+                != (Valu {
+                    dst: v.dst,
+                    src: v.src.clone(),
+                    ..Default::default()
+                })
+        {
+            return None;
+        }
+        Some((value, &v.src))
+    }
+
+    fn vector(i: &Inst, op: Operand) -> Option<Value> {
+        let Vector { reg, dwords: 1 } = op else {
+            return None;
+        };
+        i.read(Reg::V(reg))
+    }
+
+    fn binary(i: &Inst, name: &str, a: Operand, b: Value) -> Option<Value> {
+        let (v, [lhs, rhs]) = valu(i, name)? else {
+            return None;
+        };
+        (*lhs == a && vector(i, *rhs)? == b).then_some(v)
+    }
+
+    fn copy(i: &Inst, word: Value) -> Option<Value> {
+        let (v, [Scalar { code, dwords: 1 }]) = valu(i, "v_mov_b32")? else {
+            return None;
+        };
+        (i.read(Reg::S(*code))? == word).then_some(v)
+    }
+
+    fn compare(i: &Inst, count: Value, flat: Value) -> Option<Value> {
+        let (v, [a, b]) = valu(i, "v_cmpx_gt_u32")? else {
+            return None;
+        };
+        (vector(i, *a)? == count && vector(i, *b)? == flat).then_some(v)
+    }
+
+    let [head, request, join] = &x.p.blocks[..] else {
+        return None;
+    };
+    let [
+        LaneExit::Branch {
+            when,
+            taken: 2,
+            not_taken: 1,
+        },
+        LaneExit::Jump(2),
+        LaneExit::End,
+    ] = st.exits[..]
+    else {
+        return None;
+    };
+    let [lane, wave, shift, combine, save, first, branch] = &head.insts[..] else {
+        return None;
+    };
+    let [set, send] = &request.insts[..] else {
+        return None;
+    };
+    if head.exit
+        != (Exit::Branch {
+            taken: 2,
+            not_taken: 1,
+        })
+        || request.exit != Exit::Jump(2)
+        || join.exit != Exit::End
+        || branch.name() != "s_cbranch_execz"
+        || send.name() != "s_sendmsg"
+        || send.fields != (Fields::Sopp { imm: 9 })
+        || st.reach.get(2) != Some(&Bool::TRUE)
+    {
+        return None;
+    }
+
+    // Under this backend's Wave32 mapping, the prefix computes
+    // ((flat >> 5) << 5) | (flat & 31). Follow SSA identities, not VGPR names.
+    let (lane, [Const(193), Const(128)]) = valu(lane, "v_mbcnt_lo_u32_b32")? else {
+        return None;
+    };
+    let &(info, _) =
+        x.io.inputs
+            .iter()
+            .find(|(_, k)| *k == Input::MergedWaveInfo)?;
+    let base = binary(shift, "v_lshrrev_b32", Const(147), copy(wave, info)?)?;
+    let (flat, [a, b]) = valu(combine, "v_or_b32")? else {
+        return None;
+    };
+    let writer = binary(first, "v_cmpx_eq_u32", Const(128), flat)?;
+    let (saved, EXEC) = scalar(save)? else {
+        return None;
+    };
+    let (M0, source) = scalar(set)? else {
+        return None;
+    };
+    let word = set.read(Reg::S(source))?;
+    let &(_, param, dword) = x.res.params.iter().find(|&&(v, _, _)| v == word)?;
+    if vector(combine, *a)? != base
+        || vector(combine, *b)? != lane
+        || st.bools.node(when) != Some((Atom::Lane(writer), Bool::TRUE, Bool::FALSE))
+        || branch.read(Reg::S(EXEC))? != writer
+        || send.read(Reg::S(M0))? != set.write(Reg::S(M0))?
+        || saved > 105
+        || source > 105
+        || !x.p.inputs.contains(&(Reg::S(source), word))
+        || x.native.layout.get(param)?.root != RootType::Constants
+        || dword >= x.native.layout[param].sgprs
+    {
+        return None;
+    }
+
+    let [
+        restore,
+        barrier,
+        setup @ ..,
+        load_v,
+        mask_v,
+        cmp_v,
+        pos,
+        again,
+        load_p,
+        shift_p,
+        mask_p,
+        cmp_p,
+        indices,
+        end,
+    ] = &join.insts[..]
+    else {
+        return None;
+    };
+    for r in [restore, again] {
+        if scalar(r)? != (EXEC, saved)
+            || r.read(Reg::S(saved))? != save.write(Reg::S(saved))?
+            || st.masks.get(&r.write(Reg::S(EXEC))?) != Some(&Bool::TRUE)
+        {
+            return None;
+        }
+    }
+    if barrier.name() != "s_barrier" || end.name() != "s_endpgm" {
+        return None;
+    }
+
+    // Allow simple lane-local attribute calculations, never memory, communication,
+    // a second message, control flow, a new mask, or an uninitialized input.
+    let mut defined = HashSet::from([lane, flat]);
+    for i in setup {
+        if !matches!(
+            i.name(),
+            "v_mov_b32"
+                | "v_and_b32"
+                | "v_or_b32"
+                | "v_xor_b32"
+                | "v_lshrrev_b32"
+                | "v_lshlrev_b32"
+                | "v_cvt_f32_u32"
+                | "v_add_f32"
+                | "v_mul_f32"
+        ) {
+            return None;
+        }
+        let (v, args) = valu(i, i.name())?;
+        for &arg in args {
+            match arg {
+                Literal(_) | Const(128..=208 | 240..=248) => {}
+                Vector { .. } if defined.contains(&vector(i, arg)?) => {}
+                Scalar { code, dwords: 1 } if i.read(Reg::S(code))? == word => {}
+                _ => return None,
+            }
+        }
+        defined.insert(v);
+    }
+
+    let v = binary(mask_v, "v_and_b32", Literal(4095), copy(load_v, word)?)?;
+    let p = binary(shift_p, "v_lshrrev_b32", Const(140), copy(load_p, word)?)?;
+    let p = binary(mask_p, "v_and_b32", Literal(4095), p)?;
+    let [vertex, primitive] = x.io.exports.as_slice() else {
+        return None;
+    };
+    let [Some(_), None, None, None] = primitive.values else {
+        return None;
+    };
+    if vertex.target != Target::Position(0)
+        || vertex.values.contains(&None)
+        || primitive.target != Target::Primitive
+        || vertex.done
+        || !primitive.done
+    {
+        return None;
+    }
+    for (export, inst, index, mask) in [
+        (vertex, pos, setup.len() + 5, compare(cmp_v, v, flat)?),
+        (
+            primitive,
+            indices,
+            setup.len() + 11,
+            compare(cmp_p, p, flat)?,
+        ),
+    ] {
+        if export.site != (2, index)
+            || export.compressed
+            || inst.read(Reg::S(EXEC))? != mask
+            || !export.values.iter().flatten().all(|v| defined.contains(v))
+            || st.bools.node((*st.guards.get(2)?.get(index)?)?)
+                != Some((Atom::Lane(mask), Bool::FALSE, Bool::TRUE))
+        {
+            return None;
+        }
+    }
+    for (b, block) in x.p.blocks.iter().enumerate() {
+        for i in 0..block.insts.len() {
+            if (b, i) != vertex.site
+                && (b, i) != primitive.site
+                && st.guards.get(b)?.get(i)?.is_some()
+            {
+                return None;
+            }
+        }
+    }
+    Some((word, flat))
+}
+
 /// Whether `JAXE_MESH_WAVE32` asks mesh shaders to declare SM 6.6 `[WaveSize(32)]`.
 ///
 /// On RDNA 4, `amdxc64` compiles unannotated mesh shaders as Wave64, leaving high-LDS /
@@ -801,6 +1096,8 @@ struct Lower<'a> {
     mesh_counts: Option<(usize, u32)>,
     /// SSA operands of SetMeshOutputCounts, dominating the exact path's exports.
     mesh_limits: Option<(V, V)>,
+    /// The proven flat lane SSA value, only present for guarded direct counts.
+    direct_flat: Option<Value>,
     /// With [`Lower::mesh_counts`]: the IR blocks the allocation request dominates, which the
     /// requesting thread alone runs; their exports are left out.
     alloc_region: HashSet<usize>,
@@ -4166,6 +4463,7 @@ impl<'a> Lower<'a> {
             no_barrier,
             mesh_counts,
             mesh_limits: None,
+            direct_flat: None,
             alloc_region,
             half_outputs: half_outputs(&x.native.io, &x.outputs),
             mask_data: match x.native.stage {
@@ -8229,6 +8527,50 @@ impl<'a> Lower<'a> {
         }
         if self.mesh_counts.is_some() {
             // (both after the barrier that follows the request: `mesh_counts_now`)
+            return Ok(());
+        }
+        static GUARDED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+        if *GUARDED.get_or_init(|| {
+            std::env::var("JAXE_MESH_COUNTS")
+                .is_ok_and(|v| v.trim().eq_ignore_ascii_case("guarded"))
+        }) && MESH_PROBE.get().is_none()
+            && let Some((input, flat)) = guarded_mesh_inputs(self.x)
+        {
+            // Every lane reads the same root dword. No inter-lane communication,
+            // private LDS, partial request or post-request synchronization.
+            let c = self.s.entry;
+            let word = self.i32_of(input)?;
+            let mask = self.s.m.i32(0xfff);
+            let shift = self.s.m.i32(12);
+            let v = self.s.m.bin(c, Bin::And, word, mask);
+            let p = self.s.op(
+                c,
+                "tertiary.i32",
+                Attr::ReadNone,
+                self.s.t.i32,
+                52,
+                &[shift, shift, word],
+            );
+            let max = self.s.m.i32(threads);
+            let v = self
+                .s
+                .op(c, "binary.i32", Attr::ReadNone, self.s.t.i32, 40, &[v, max]);
+            let p = self
+                .s
+                .op(c, "binary.i32", Attr::ReadNone, self.s.t.i32, 40, &[p, max]);
+            let zero = self.s.m.i32(0);
+            let valid = self.s.m.cmp(c, pred::NE, v, zero);
+            let p = self.s.m.select(c, valid, p, zero);
+            self.direct_flat = Some(flat);
+            self.mesh_limits = Some((v, p));
+            self.s.op(
+                c,
+                "setMeshOutputCounts",
+                Attr::NoUnwind,
+                self.s.t.void,
+                168,
+                &[v, p],
+            );
             return Ok(());
         }
         let e = self.s.entry;
@@ -14282,6 +14624,10 @@ impl<'a> Lower<'a> {
             l.s.m.bin(c, Bin::And, x, k31)
         };
         Ok(match name {
+            // The input proof establishes the identity of this specific SSA definition.
+            "v_or_b32" if self.direct_flat.is_some_and(|flat| {
+                matches!(&inst.writes[..], [(_, value)] if *value == flat)
+            }) => self.mesh_thread(),
             "v_and_b32" | "v_or_b32" | "v_xor_b32" | "v_add_nc_u32" | "v_sub_nc_u32"
             | "v_subrev_nc_u32" | "v_mul_lo_u32" => {
                 let (a, b) = (s(self, 0)?, s(self, 1)?);
@@ -17048,6 +17394,14 @@ impl<'a> Lower<'a> {
         guard: Option<V>,
     ) -> Result<Option<V>, Why> {
         let Some(mesh) = self.s.mesh else { return Ok(guard) };
+        // Only a proved direct request sets limits without allocating LDS.
+        // flat < clamped implies flat < raw for both of its export masks.
+        if self.direct_flat.is_some()
+            && let Some((v, p)) = self.mesh_limits
+        {
+            let limit = if primitive { p } else { v };
+            return Ok(Some(self.s.m.cmp(self.cur, pred::IULT, flat, limit)));
+        }
         let limit = if self.mesh_counts.is_some() {
             let (v, p) = self.mesh_limits.ok_or("mesh export before exact counts")?;
             if primitive { p } else { v }
@@ -17094,6 +17448,22 @@ impl<'a> Lower<'a> {
                 self.s.m.i32(m.max_vertices.min(lanes))
             })
         });
+        // A constant triangle needs just one bounds test. Preserve the cull
+        // bit and the existing per-index checks for dynamic packed indices.
+        let packed = if self.direct_flat.is_some() {
+            self.s.m.int_value(x).map(|bits| bits as u32)
+        } else {
+            None
+        };
+        if let (Some(n), Some(bits)) = (written, packed) {
+            let last = (0..3)
+                .map(|k| (bits >> (10 * k)) & super::corner_index_mask())
+                .max()
+                .unwrap();
+            let last = self.s.m.i32(last);
+            let past = self.s.m.cmp(c, pred::IUGE, last, n);
+            culled = self.s.m.bin(c, Bin::Or, culled, past);
+        }
         let mut indices = [z; 3];
         for (k, slot) in indices.iter_mut().enumerate() {
             let (shift, mask) = (
@@ -17102,7 +17472,9 @@ impl<'a> Lower<'a> {
             );
             let i = self.s.m.bin(c, Bin::LShr, x, shift);
             let i = self.s.m.bin(c, Bin::And, i, mask);
-            if let Some(n) = written {
+            if let Some(n) = written
+                && packed.is_none()
+            {
                 let past = self.s.m.cmp(c, pred::IUGE, i, n);
                 culled = self.s.m.bin(c, Bin::Or, culled, past);
             }
@@ -17485,6 +17857,13 @@ impl<'a> Lower<'a> {
                         self.enter_loop(b, to, from);
                     }
                 }
+                // The proved diamond only copies M0 and issues a request that
+                // the direct prologue has already fulfilled. Always take its bypass.
+                let cond = if b == 0 && self.direct_flat.is_some() {
+                    self.s.m.bool(taken == 2)
+                } else {
+                    cond
+                };
                 Term::CondBr(cond, t, f)
             }
             LaneExit::End => {
