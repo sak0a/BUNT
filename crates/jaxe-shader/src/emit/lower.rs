@@ -720,6 +720,20 @@ fn mesh_inputs(x: &Parts, proof: MeshProof) -> Option<MeshInputs> {
         x.io.inputs
             .iter()
             .find(|(_, k)| *k == Input::MergedWaveInfo)?;
+    // Match inputs(): the root parameter table takes precedence over IO.
+    // An ambiguous wave register is not evidence of a flat thread index.
+    if !x.p
+        .inputs
+        .iter()
+        .any(|&(reg, v)| matches!(reg, Reg::S(_)) && v == info)
+        || x.res.params.iter().any(|&(v, _, _)| v == info)
+        || x.io
+        .inputs
+        .iter()
+        .any(|&(v, input)| v == info && input != Input::MergedWaveInfo)
+    {
+        return None;
+    }
     let wave_info = copy(wave, info)?;
     let normal = binary(shift, "v_lshrrev_b32", Const(147), wave_info);
     let spaced = normal.is_none() && repair;
@@ -932,21 +946,33 @@ fn mesh_inputs(x: &Parts, proof: MeshProof) -> Option<MeshInputs> {
             {
                 return None;
             }
-            // For a = flat | k, a & (~31 | k) equals (flat & ~31) | k.
-            // Match the exact SSA definition, not an earlier VGPR occupant.
+            // Match the exact SSA definition in full EXEC. Both the local
+            // lane and flat thread are known here. For a = flat >> k,
+            // a & !(31 >> k) equals (flat & !31) >> k. For local | k
+            // the first lane is zero, so the leader result is just k.
             first_mask = setup.iter().find_map(|op| {
-                let (result, [lhs, rhs]) = valu(op, "v_or_b32")? else {
-                    return None;
-                };
-                if result != src || vector(op, *rhs)? != flat {
+                let name = op.name();
+                if !matches!(name, "v_or_b32" | "v_lshrrev_b32") {
                     return None;
                 }
+                let (result, [lhs, rhs]) = valu(op, name)? else {
+                    return None;
+                };
+                if result != src {
+                    return None;
+                }
+                let input = vector(op, *rhs)?;
                 let bits = match *lhs {
                     Literal(k) => k,
                     Const(k) => crate::resource::inline(k)?,
                     _ => return None,
                 };
-                Some(!31 | bits)
+                match name {
+                    "v_or_b32" if input == flat => Some(!31 | bits),
+                    "v_or_b32" if input == lane => Some(bits),
+                    "v_lshrrev_b32" if input == flat && bits < 32 => Some(!(31u32 >> bits)),
+                    _ => None,
+                }
             });
             first = Some((i.write(Reg::S(code))?, src));
             continue;

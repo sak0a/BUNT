@@ -1,6 +1,6 @@
 # A guarded native mesh count experiment
 
-**Latest follow-up** — [Bounding exact outputs and removing a Wave32 exchange](REPAIR.md) extends [the earlier guest Wave32 work](GUEST32.md).
+This [experiment on full-EXEC leader reads](LEADERS.md) extends [the exact count and leader experiment](REPAIR.md).
 
 Refs [BUNT #47](https://github.com/sak0a/BUNT/pull/47) and [#43](https://github.com/sak0a/BUNT/pull/43). **Experimental, off by default.** Do not promote on these results. There is no measured city coverage, GPU time, frame-rate improvement, device stability or visual parity for this change.
 

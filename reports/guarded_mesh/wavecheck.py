@@ -1,4 +1,4 @@
-"""Compare #53 and this worktree using the same synthetic shader inputs."""
+"""Compare #54 and this worktree using the same synthetic shader inputs."""
 import argparse
 from collections import Counter
 import json
@@ -12,10 +12,10 @@ import prefix
 import run
 from run import MODES, SHAPES, SIZES, require
 
-PARENT = "8071dbcfcc8f17db297c3461dcef493fac2ebab2"
+PARENT = "8e5a3c0f0d643b8147c1365357b35c7793df059e"
 ERROR = "WaveSize only allowed on compute or node shaders"
 GUEST_STORAGE = {"shared", "two_barriers", "full", "existing"}
-ALWAYS_PINNED = {"late", "twice", "aliased_store", "shifted_full"}
+ALWAYS_PINNED = {"late", "twice", "aliased_store"}
 NEGATIVE = ALWAYS_PINNED | {"other_mask", "high_shift", "uninit_index", "dead"}
 VALIDATED = {}
 
@@ -66,12 +66,15 @@ def check_one(paths, mode, name, mask, evidence, coverage):
     infer = exact and shape in prefix.RECOVERY
     require(old.read_bytes() == portable.read_bytes(), ("unset changed", mode, name))
     if exact:
-        absent, recovery = [d / name for d in paths[4:]]
-        require(absent.read_bytes() == portable.read_bytes(), absent)
+        absent, recovery, prev_absent, prev_recovery = [d / name for d in paths[4:]]
+        require(absent.read_bytes() == portable.read_bytes() == prev_absent.read_bytes(), absent)
         require((trial.read_bytes() != recovery.read_bytes()) == infer, recovery)
+        require((legacy.read_bytes() != prev_recovery.read_bytes()) == infer, prev_recovery)
         if infer:
             require(trial.read_bytes() == legacy.read_bytes(), "ordinary exact inferred counts")
-            trial = recovery
+            require(psv(trial) == (13, (32, 32)), trial)
+            validate(trial, pinned=True)
+            trial, legacy = recovery, prev_recovery
     if shape == "compute":
         require(old.read_bytes() == legacy.read_bytes() == trial.read_bytes(), name)
         require(psv(trial) == (5, (n, n)), name)
@@ -85,12 +88,12 @@ def check_one(paths, mode, name, mask, evidence, coverage):
     direct = exact and shape in prefix.ALL
     pinned = (shape in ALWAYS_PINNED or (shape == "dead" and mask == 0)
               or (exact and (shape in NEGATIVE or bad)))
-    previous = pinned or direct or shape == "derived_full"
+    previous = pinned or shape == "shifted_full"
     require(psv(legacy) == (forced if previous else unpinned), legacy)
     validate(legacy, pinned=previous, malformed=bad)
     require(psv(trial) == (forced if pinned else unpinned), trial)
     validate(trial, pinned=pinned, malformed=bad)
-    changed = shape in leader.FOLDED or direct
+    changed = shape in leader.NEW
     require((trial.read_bytes() != legacy.read_bytes()) == changed, ("changed", mode, name))
 
     if shape in leader.LEADERS:
@@ -98,10 +101,11 @@ def check_one(paths, mode, name, mask, evidence, coverage):
         stats = leader.verify(current, n, shape, mode, mask)
         if mask == 16716287 and n > 32:
             stats["mutations_rejected"] = len(faults.mutate(current, n, shape, mode))
-        if shape in leader.FOLDED:
+        if shape in leader.NEW:
             stats.update(before=instructions(prior), after=instructions(current))
-            if shape == "derived_full":
+            if shape == "shifted_full":
                 require("call i32 @dx.op.waveReadLaneFirst.i32(" in prior, legacy)
+                require(stats["before"] == stats["after"], stats)
             else:
                 require(prior.count("call void @dx.op.barrier(") == stats["barriers"] + 1
                         and f'[{stats["dwords"] + n // 32} x i32]' in prior, legacy)
@@ -136,9 +140,9 @@ def measure(out, mask):
         paths = [out / version / f"{mask}-{mode}-{flag}"
                  for version in ("reference", "candidate") for flag in ("absent", "on")]
         if mode == "exact":
-            paths.extend(out / "candidate" / f"{mask}-exact-recovery-{flag}"
-                         for flag in ("absent", "on"))
-        require(len(EXPECTED) == 137 and all(
+            paths.extend(out / version / f"{mask}-exact-recovery-{flag}"
+                         for version in ("candidate", "reference") for flag in ("absent", "on"))
+        require(len(EXPECTED) == 161 and all(
             {p.name for p in d.glob("*.dxil")} == EXPECTED for d in paths), "incomplete comparison")
         fixed = out / "candidate" / f"{mask}-base-absent"
         for name in EXPECTED:
@@ -154,16 +158,16 @@ def measure(out, mask):
         counts = Counter(results.values())
         print(mask, mode, dict(counts), flush=True)
         exact = mode == "exact"
-        require(counts == Counter(unchanged=36 if exact else 87, folded=12, flat=3,
+        require(counts == Counter(unchanged=36 if exact else 87, folded=39, flat=3,
                                   bounded=36 if exact else 0, combined=6 if exact else 0,
                                   recovery_only=9 if exact else 0, retained_exchange=6,
-                                  negative_unchanged=24, invalid_position=3, compute_unchanged=2), counts)
+                                  negative_unchanged=21, invalid_position=3, compute_unchanged=2), counts)
         rows[mode] = results
     totals = Counter()
     for stats in evidence.values():
         totals.update(stats)
-    require(len(evidence) == 63 and totals["groups"] == 882 and totals["lanes"] == 75264
-            and totals["mutations_rejected"] == (174 if mask == 16716287 else 0), totals)
+    require(len(evidence) == 144 and totals["groups"] == 2016 and totals["lanes"] == 172032
+            and totals["mutations_rejected"] == (336 if mask == 16716287 else 0), totals)
     print("Leader models", len(evidence), "files,", totals["groups"], "groups,",
           totals["lanes"], "lanes,", totals["mutations_rejected"], "faults rejected.")
     if mask == 16716287:
@@ -178,7 +182,7 @@ def measure(out, mask):
 def generate(out, mask):
     for version in ("reference", "candidate"):
         folder = out / version
-        for mode in MODES + (("exact-recovery",) if version == "candidate" else ()):
+        for mode in MODES + ("exact-recovery",):
             for flag in ("absent", "on"):
                 run.emit(folder, mode, mask, wave32=flag == "on",
                          dest=folder / f"{mask}-{mode}-{flag}", controls=True)
@@ -186,7 +190,7 @@ def generate(out, mask):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("parent", type=Path, help="clean worktree of BUNT #53")
+    parser.add_argument("parent", type=Path, help="clean worktree of BUNT #54")
     parser.add_argument("out", type=Path, help="new external scratch location")
     parser.add_argument("--mask", type=lambda s: None if s == "unset" else int(s),
                         default=16716287, help="decimal shader mask or unset")

@@ -32,19 +32,24 @@ def normalize_constants(asm, mask, n):
     return asm
 
 
-EXCHANGE = {'shifted', 'foreign_or'}
-FOLDED = {'derived', 'derived_shared', 'derived_full', 'high_or'}
+SHIFTS = {'shifted': 1, 'shifted_full': 1, 'shift_zero': 0, 'shift_four': 4,
+          'shift_five': 5, 'shift_last': 31, 'shift_literal': 2}
+EXCHANGE = {'shift_alias', 'shift_oversize'}
+NEW = set(SHIFTS) | {'foreign_or', 'foreign_high'}
+FOLDED = NEW | {'derived', 'derived_shared', 'derived_full', 'high_or'}
 LEADERS = EXCHANGE | FOLDED | {'readfirst'}
 
 
 def leader_value(shape, lane):
     first = lane & ~31
-    if shape == 'readfirst':
+    if shape in ('readfirst', 'shift_oversize'):
         return first
-    if shape == 'shifted':
-        return first >> 1
-    if shape == 'foreign_or':
-        return (first & 31) | 7
+    if shape in SHIFTS:
+        return first >> SHIFTS[shape]
+    if shape == 'shift_alias':
+        return (first | 7) >> 1
+    if shape in ('foreign_or', 'foreign_high'):
+        return (first & 31) | (65 if shape == 'foreign_high' else 7)
     return first | (65 if shape == 'high_or' else 7)
 
 
@@ -52,8 +57,8 @@ def verify(asm, n, shape, mode, mask=16716287):
     require(n in (32, 64, 128) and f'NumThreads=({n},1,1)' in asm, 'group size')
     require(shape in LEADERS
             and mode in ('base', 'guarded', 'exact'), 'unexpected fixture')
-    exact, exchange = mode == 'exact' and shape != 'derived_full', shape in EXCHANGE
-    guest = {'derived_shared': 256, 'derived_full': 7168}.get(shape, 0)
+    exact, exchange = mode == 'exact' and shape not in ('derived_full', 'shifted_full'), shape in EXCHANGE
+    guest = {'derived_shared': 256, 'derived_full': 7168, 'shifted_full': 7168}.get(shape, 0)
     base = guest + 2 * exact
     first_sync = int(bool(guest or exact))
     # The unoptimized exact path has two consecutive group barriers.

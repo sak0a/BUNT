@@ -1,5 +1,7 @@
 # Native mesh output coverage and Wave32 leader cost
 
+> Historical comparison. Run these commands at #54 (`8e5a3c0f0d643b8147c1365357b35c7793df059e`). The current [comparison](LEADERS.md) uses that revision as its parent.
+
 **Hold for real shader and device checks.** This experiment builds on [BUNT #53](https://github.com/sak0a/BUNT/pull/53) at `8071dbcfcc8f17db297c3461dcef493fac2ebab2`. It changes no launcher defaults. The existing AMD launch path can already request `JAXE_MESH_WAVE32=1`. That request enables the leader optimization even with fixed counts.
 
 ## What passed

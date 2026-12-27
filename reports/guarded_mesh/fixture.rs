@@ -11,7 +11,11 @@ fn compile(name: &str, words: &[u32], lanes: u32, pmax: u32, lds_bytes: u32) -> 
         layout: vec![RootParam {
             root: RootType::Constants,
             table_offset_dwords: 0,
-            sgprs: if matches!(name, "other_word" | "spaced_word") { 2 } else { 1 },
+            sgprs: if matches!(name, "other_word" | "spaced_word") {
+                2
+            } else {
+                1
+            },
             base_register: 0,
             user_data: 0,
             slot: 0,
@@ -141,6 +145,14 @@ fn emit(name: &str, threads: u32, lds: u32) {
             | "dead"
             | "shifted"
             | "shifted_full"
+            | "shift_zero"
+            | "shift_four"
+            | "shift_five"
+            | "shift_last"
+            | "shift_literal"
+            | "shift_alias"
+            | "shift_oversize"
+            | "foreign_high"
             | "foreign_or"
             | "high_or"
     );
@@ -148,7 +160,17 @@ fn emit(name: &str, threads: u32, lds: u32) {
     if derived {
         match name {
             "shifted" | "shifted_full" => words.push(v2(0x16, 2, 5, 129)), // flat >> 1
-            "foreign_or" => words.push(v2(0x1c, 2, 4, 135)),               // local lane | 7
+            "shift_zero" => words.push(v2(0x16, 2, 5, 128)),
+            "shift_four" => words.push(v2(0x16, 2, 5, 132)),
+            "shift_five" => words.push(v2(0x16, 2, 5, 133)),
+            "shift_last" => words.push(v2(0x16, 2, 5, 159)),
+            "shift_literal" => words.extend([v2(0x16, 2, 5, 255), 2]),
+            // Preserve the exchange for a different SSA input or an
+            // amount outside the proof, even if the ISA masks the shift.
+            "shift_alias" => words.extend([v2(0x1c, 2, 5, 135), v2(0x16, 2, 2, 129)]),
+            "shift_oversize" => words.push(v2(0x16, 2, 5, 160)),
+            "foreign_high" => words.extend([v2(0x1c, 2, 4, 255), 65]),
+            "foreign_or" => words.push(v2(0x1c, 2, 4, 135)), // local lane | 7
             "high_or" => words.extend([v2(0x1c, 2, 5, 255), 65]),
             _ => words.push(v2(0x1c, 2, 5, 135)), // flat | 7
         }
@@ -323,6 +345,18 @@ fn wave_controls() {
         emit("dead", threads, 0);
         emit("shifted", threads, 0);
         emit("shifted_full", threads, 28 * 1024);
+        for name in [
+            "shift_zero",
+            "shift_four",
+            "shift_five",
+            "shift_last",
+            "shift_literal",
+            "shift_alias",
+            "shift_oversize",
+            "foreign_high",
+        ] {
+            emit(name, threads, 0);
+        }
         emit("foreign_or", threads, 0);
         emit("high_or", threads, 0);
         emit("spaced_shift", threads, 0);
