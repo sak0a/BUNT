@@ -114,8 +114,21 @@ fn stream<'a>(this: This) -> &'a Arc<Stream> {
 /// Makes one call from its argument words.
 type Run = unsafe fn(This, *mut u64);
 
+// Diagnostics times each original call separately in with_state.
+const BATCH_ROOTS: bool = cfg!(all(
+    feature = "batch-root-replay",
+    not(feature = "diagnostics")
+));
+
 /// Appends a call: `fill` pushes its argument words.
+#[inline]
 fn note(this: This, run: Run, fill: impl FnOnce(&mut Vec<u64>)) {
+    record::<false>(this, run, fill);
+}
+
+// Only table_bound and view_bound have the captured arguments make can
+// replay under one state lock. Keep every header and absolute end offset.
+fn record<const BIND: bool>(this: This, run: Run, fill: impl FnOnce(&mut Vec<u64>)) {
     if this.is_null() {
         return;
     }
@@ -126,7 +139,13 @@ fn note(this: This, run: Run, fill: impl FnOnce(&mut Vec<u64>)) {
         *open = lock(&SPARE).pop().unwrap_or_else(|| Vec::with_capacity(CHUNK + 256));
     }
     let at = open.len();
-    open.push(run as usize as u64);
+    // Zero is never a function pointer. All other calls, including a
+    // mesh pair of the same length, must go through their own callback.
+    open.push(if BIND && BATCH_ROOTS {
+        0
+    } else {
+        run as usize as u64
+    });
     open.push(0);
     fill(open);
     open[at + 1] = open.len() as u64;
@@ -180,12 +199,48 @@ fn run_line(this: This, s: &Stream) -> bool {
 
 /// Makes the calls in `words`, in order.
 fn make(this: This, words: &mut [u64]) {
-    let (end, base) = (words.len(), words.as_mut_ptr());
+    let end = words.len();
     let (mut at, mut calls) = (0, 0);
+    let mut saved = 0;
     while at < end {
-        // SAFETY: [`note`] wrote a function, where the call ends, then the
-        // arguments that function takes.
+        if BATCH_ROOTS && words[at] == 0 {
+            let first = at;
+            let before = calls;
+            // Each run ends before any other operation. In particular no
+            // borrow of the host or state crosses a barrier, cut or draw.
+            with_state(this, |_, state| {
+                while at < end && words[at] == 0 {
+                    let next = words[at + 1] as usize;
+                    match words[at + 2..next] {
+                        [compute, slot, handle, filled, layout] => state.set_table_as(
+                            compute != 0,
+                            slot as u32,
+                            handle,
+                            (filled != 0).then_some(layout),
+                        ),
+                        [compute, slot, address, size] => {
+                            state.set_view(compute != 0, slot as u32, address, size);
+                        }
+                        _ => unreachable!("only table and view bindings are tagged"),
+                    }
+                    at = next;
+                    calls += 1;
+                }
+            });
+            if at == first {
+                // A failed host-list allocation skips the setter, just as
+                // for an ordinary callback. Still consume its record.
+                at = words[at + 1] as usize;
+                calls += 1;
+            } else {
+                saved += calls - before - 1;
+            }
+            continue;
+        }
+        // SAFETY: record wrote a non-null function followed by the end
+        // offset and its arguments. The callback may patch its own payload.
         unsafe {
+            let base = words.as_mut_ptr();
             let run: Run = std::mem::transmute::<usize, Run>(*base.add(at) as usize);
             run(this, base.add(at + 2));
             at = *base.add(at + 1) as usize;
@@ -193,7 +248,12 @@ fn make(this: This, words: &mut [u64]) {
         calls += 1;
     }
     COUNTS[0].fetch_add(calls, Relaxed);
+    if BATCH_ROOTS {
+        SAVED_LOCKS.fetch_add(saved, Relaxed);
+    }
 }
+
+static SAVED_LOCKS: crate::prof::Counter = crate::prof::Counter::new(0);
 
 /// Waits until every call of the list written down so far is made, making
 /// them here if no thread has begun. Called on the thread that records it.
@@ -240,6 +300,10 @@ pub(crate) fn line(frames: f64) {
     if on() && frames > 0.0 {
         if pairs::mode() != pairs::Mode::Off {
             pairs::report();
+        }
+        if BATCH_ROOTS && crate::prof::on() {
+            let saved = SAVED_LOCKS.swap(0, Relaxed) as f64 / frames;
+            tracing::info!("noted lists: {saved:.1} state locks avoided per frame by root replay");
         }
         let [calls, own, us] = std::array::from_fn(|i| COUNTS[i].swap(0, Relaxed) as f64 / frames);
         tracing::info!(
@@ -487,7 +551,7 @@ fn table_bound(this: This, compute: bool, slot: u32, handle: u64) {
         with_state(this, |_, s| s.set_table_as(compute != 0, slot as u32, handle, filled));
     }
     let filled = crate::tablefill::noted(handle);
-    note(this, run, |w| {
+    record::<true>(this, run, |w| {
         w.extend([
             u64::from(compute),
             slot.word(),
@@ -512,7 +576,9 @@ fn view_bound(this: This, compute: bool, uav: bool, slot: u32, address: u64) {
         with_state(this, |_, s| s.set_view(compute != 0, slot as u32, address, size));
     }
     let size = state::root_size(compute, uav, slot, address);
-    note(this, run, |w| w.extend([u64::from(compute), slot.word(), address, size]));
+    record::<true>(this, run, |w| {
+        w.extend([u64::from(compute), slot.word(), address, size])
+    });
 }
 extern "system" fn compute_srv(this: This, slot: u32, address: u64) {
     view_bound(this, true, false, slot, address);
@@ -873,5 +939,94 @@ mod tests {
         let mut none = Vec::new();
         push_maybe(&mut none, std::ptr::null::<u32>(), 9);
         assert_eq!(none, [0]);
+    }
+
+    #[test]
+    #[ignore = "isolated D3D12 host with JAXE_NOTED_LISTS=1 and JAXE_CPU_PROFILE=1"]
+    fn mixed_root_binds_replay_captured_layouts_and_sizes() {
+        use std::ptr::null;
+        assert!(on());
+        assert!(crate::prof::on());
+        let before = COUNTS[0].load(Relaxed);
+        let mut allocator = null();
+        let mut list = null();
+        assert_eq!(
+            create_allocator(null(), 0, &ALLOCATOR_IIDS[0], &mut allocator),
+            S_OK
+        );
+        assert_eq!(
+            create_list(null(), 0, 0, allocator, null(), &LIST_IIDS[0], &mut list),
+            S_OK
+        );
+        assert!(host_list(list).is_some());
+        let locks = STATE_CALLS.load(Relaxed);
+        let saved = SAVED_LOCKS.load(Relaxed);
+        // SAFETY: both title layouts use these signatures and slots.
+        let methods = unsafe { (*list).table() };
+        type Bind = extern "system" fn(This, u32, u64);
+        type Constant = extern "system" fn(This, u32, u32, u32);
+        let bind = |slot: usize, root, value| {
+            assert!(matches!(slot, 35 | 36 | 43..=46));
+            // SAFETY: only the six bind methods above are selected.
+            let call = unsafe { std::mem::transmute::<*const (), Bind>(*methods.add(slot)) };
+            call(list, root, value);
+        };
+        // SAFETY: graphics constant at slot 38 in both layouts.
+        let constant = unsafe { std::mem::transmute::<*const (), Constant>(*methods.add(38)) };
+        // A 516-word handoff followed by a separate short chunk.
+        for i in 0..86 {
+            bind(44, 6, 0x9000 + i * 16);
+        }
+        let mut bytes = [0u8; 28];
+        bytes[8] = 3; // three slots
+        bytes[11] = 1; // one SRV
+        bytes[26] = 2; // at slot 2
+        let layout = bytes.as_ptr() as u64;
+        for (method, table) in [(36, 0x1000), (35, 0x2000), (36, 0x1000)] {
+            crate::tablefill::filled(table, layout);
+            bind(method, 0, table);
+            assert_eq!(crate::tablefill::noted(table), None);
+        }
+        bind(36, 0, 0x1000); // unchanged table, no new fill
+        let address = 0x1_0000_0080;
+        // This hook stays active until process exit. Run this one test in isolation.
+        crate::rootsize::hooked();
+        crate::rootsize::learned(false, address, 73);
+        crate::rootsize::learned(true, address, 161);
+        for (slot, root) in [(45, 1), (46, 1), (43, 2), (44, 2), (44, 3), (43, 3)] {
+            bind(slot, root, address);
+        }
+        bind(44, 4, address);
+        constant(list, 4, 0x1234, 1); // ordinary record overwrites the view
+        bind(43, 4, 0);
+        bind(46, 5, 0x4567);
+        // SAFETY: only the recorder touches the current open chunk.
+        let open = unsafe { &*stream(list).open.get() };
+        assert_eq!(open.len(), 4 * 7 + 9 * 6 + 5);
+        let batched = cfg!(all(
+            feature = "batch-root-replay",
+            not(feature = "diagnostics")
+        ));
+        assert_eq!(open[0] == 0, batched); // table
+        assert_eq!(open[28] == 0, batched); // view
+        assert_ne!(open[70], 0); // constant
+        assert_eq!(open[75] == 0, batched); // new run
+        assert_eq!(closed(list), S_OK);
+        submitted(&[list]);
+        assert_eq!(COUNTS[0].load(Relaxed) - before, 86 + 4 + 9 + 1 + 1);
+        // Runs of 86, 11 and 2 bindings, plus one ordinary constant.
+        assert_eq!(
+            STATE_CALLS.load(Relaxed) - locks,
+            if batched { 4 } else { 100 }
+        );
+        assert_eq!(
+            SAVED_LOCKS.load(Relaxed) - saved,
+            if batched { 96 } else { 0 }
+        );
+        assert!(
+            with_recording(list, |_, state| state.assert_noted_roots(layout, address)).is_some()
+        );
+        assert_eq!(released(list), 0);
+        assert_eq!(allocator_release(allocator), 0);
     }
 }

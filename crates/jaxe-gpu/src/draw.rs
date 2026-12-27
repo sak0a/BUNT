@@ -10998,3 +10998,30 @@ fn window_mask_is_limited_to_the_distant_window_pixel_program() {
 pub(crate) fn read_placed_srv(list: &HostList, view: &View) {
     let _ = readable(list, ResourceType::Srv, view, None);
 }
+
+#[cfg(test)]
+impl State {
+    pub(crate) fn assert_noted_roots(&self, layout: u64, address: u64) {
+        for (compute, handle, size) in [(false, 0x1000, 73), (true, 0x2000, 161)] {
+            let roots = self.roots_ref(compute);
+            assert!(matches!(roots[0], Root::Table(h) if h == handle));
+            let slot = &self.table_slots[usize::from(compute)][0];
+            assert_eq!(slot.table, handle);
+            assert_eq!(slot.serial, if compute { 1 } else { 2 });
+            assert_eq!(slot.described, Described::Transient(layout));
+            let mut entries = Vec::new();
+            assert_eq!(
+                crate::tablefill::entries(slot.described, &mut entries),
+                Some(3)
+            );
+            assert_eq!(entries, [2]);
+            assert!(matches!(roots[1], Root::View(a, 0) if a == address));
+            assert!(matches!(roots[2], Root::View(a, n) if (a, n) == (address, size)));
+            assert!(matches!(roots[3], Root::View(a, 0) if a == address));
+        }
+        assert_eq!(self.user_value(false, 4, RootType::Constants, 1), 0x1234);
+        assert!(matches!(self.compute[4], Root::View(0, 0)));
+        assert!(matches!(self.graphics[5], Root::View(0x4567, 0)));
+        assert!(matches!(self.graphics[6], Root::View(0x9550, 0)));
+    }
+}
