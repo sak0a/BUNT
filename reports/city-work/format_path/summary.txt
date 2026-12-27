@@ -1,0 +1,13 @@
+route driver pairs inst_min_max bytes_min_max lane_min_max vgpr_min_max sgpr_min_max lds_min_max scratch_min_max
+exact ssbo 24 -5/-2 -28/-12 -1/-1 0/0 0/0 0/0 0/0
+exact texel 24 -4/2 -16/8 0/0 0/0 0/0 0/0 0/0
+biased ssbo 24 -5/-1 -28/-8 -1/-1 0/0 0/0 0/0 0/0
+biased texel 24 -2/3 -12/8 0/0 0/0 0/0 0/0 0/0
+fed ssbo 24 -6/-2 -32/-12 -1/-1 0/0 0/0 0/0 0/0
+fed texel 24 -3/2 -16/4 0/0 0/0 0/0 0/0 0/0
+fed_fold ssbo 24 -9/-5 -48/-24 -1/-1 0/0 0/0 0/0 0/0
+fed_fold texel 24 -6/0 -32/-4 0/0 0/0 0/0 0/0 0/0
+typed_fold ssbo 6 -4/-3 -24/-20 0/0 0/0 0/0 0/0 0/0
+typed_fold texel 6 -8/-3 -40/-20 0/0 0/0 0/0 0/0 0/0
+exact_fold ssbo 24 -8/-4 -44/-20 -1/-1 0/0 0/0 0/0 0/0
+exact_fold texel 24 -5/1 -28/0 0/0 0/0 0/0 0/0 0/0
