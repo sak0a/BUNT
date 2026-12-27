@@ -1,0 +1,209 @@
+--- a/raster.cpp
++++ b/raster.cpp
+@@ -50,7 +50,11 @@
+     VkShaderModuleCreateInfo s={VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO};
+     s.codeSize=len;s.pCode=bytes.data();VkShaderModule m;CALL(vkCreateShaderModule(dev,&s,nullptr,&m));return m;
+ }
+-int main() {
++int main(int argc, char** argv) {
++    if(argc!=4)return 2;
++    bool indexed=std::atoi(argv[3])!=0;
++    bool masked=std::atoi(argv[1])!=0;
++    bool guarded=std::atoi(argv[2])!=0;
+     VkApplicationInfo app={VK_STRUCTURE_TYPE_APPLICATION_INFO};app.apiVersion=VK_API_VERSION_1_3;
+     VkInstanceCreateInfo ci={VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO};ci.pApplicationInfo=&app;
+     const char* layer="VK_LAYER_KHRONOS_validation";ci.enabledLayerCount=1;ci.ppEnabledLayerNames=&layer;
+@@ -68,6 +72,13 @@
+     VkPhysicalDeviceVulkan13Features f={VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_3_FEATURES};
+     f.dynamicRendering=VK_TRUE;f.shaderDemoteToHelperInvocation=VK_TRUE;
+     VkDeviceCreateInfo dc={VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO};dc.pNext=&f;dc.queueCreateInfoCount=1;dc.pQueueCreateInfos=&queue;
++
++    VkPhysicalDeviceVulkan12Features v12={VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_FEATURES};
++    f.pNext=&v12;
++    v12.vulkanMemoryModel=v12.descriptorIndexing=v12.runtimeDescriptorArray=VK_TRUE;
++    VkPhysicalDeviceFeatures enabled{};
++    enabled.shaderStorageBufferArrayDynamicIndexing=VK_TRUE;
++    dc.pEnabledFeatures=&enabled;
+     CALL(vkCreateDevice(gpu,&dc,nullptr,&dev));vkGetDeviceQueue(dev,0,0,&q);
+     VkCommandPoolCreateInfo pc={VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO};pc.flags=VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT;
+     VkCommandPool pool;CALL(vkCreateCommandPool(dev,&pc,nullptr,&pool));
+@@ -78,10 +89,76 @@
+     VkMemoryRequirements req;vkGetBufferMemoryRequirements(dev,buf,&req);
+     auto memory=alloc(req,VK_MEMORY_PROPERTY_HOST_COHERENT_BIT|VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT);
+     CALL(vkBindBufferMemory(dev,buf,memory,0));void* mapped;CALL(vkMapMemory(dev,memory,0,sizeof(Result),0,&mapped));
+-    VkFormat color=VK_FORMAT_R32G32B32A32_UINT,ds=VK_FORMAT_D32_SFLOAT_S8_UINT;
++    VkFormat color=VK_FORMAT_R32G32B32A32_SFLOAT,ds=VK_FORMAT_D32_SFLOAT_S8_UINT;
+     Attachment target,depth;target.create(color,VK_IMAGE_ASPECT_COLOR_BIT);depth.create(ds,VK_IMAGE_ASPECT_DEPTH_BIT|VK_IMAGE_ASPECT_STENCIL_BIT);
+     VkPushConstantRange range={VK_SHADER_STAGE_VERTEX_BIT|VK_SHADER_STAGE_FRAGMENT_BIT,0,8};
+     VkPipelineLayoutCreateInfo li={VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO};li.pushConstantRangeCount=1;li.pPushConstantRanges=&range;
++
++    constexpr unsigned slots=1024, rangeBytes=256, slab=4096, payload=slab*5;
++    constexpr auto storage=VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
++    constexpr auto typed=VK_DESCRIPTOR_TYPE_UNIFORM_TEXEL_BUFFER;
++    constexpr auto uniform=VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER;
++    constexpr auto ps=VK_SHADER_STAGE_FRAGMENT_BIT;
++    assert(rangeBytes % props.properties.limits.minStorageBufferOffsetAlignment == 0);
++    VkDescriptorSetLayoutBinding bindings[]={
++        {0,uniform,1,ps,nullptr},{2,storage,slots,ps,nullptr},
++        {4,storage,1,ps,nullptr},{6,storage,1,ps,nullptr},{15,typed,1,ps,nullptr},
++    };
++    VkDescriptorSetLayoutCreateInfo dl={VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO};
++    dl.bindingCount=5;dl.pBindings=bindings;
++    VkDescriptorSetLayout setLayout;
++    CALL(vkCreateDescriptorSetLayout(dev,&dl,nullptr,&setLayout));
++    li.setLayoutCount=1;li.pSetLayouts=&setLayout;
++    VkDescriptorPoolSize sizes[]={{uniform,1},{storage,slots+2},{typed,1}};
++    VkDescriptorPoolCreateInfo dp={VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO};
++    dp.poolSizeCount=3;dp.pPoolSizes=sizes;dp.maxSets=1;
++    VkDescriptorPool descriptors;
++    CALL(vkCreateDescriptorPool(dev,&dp,nullptr,&descriptors));
++    VkDescriptorSetAllocateInfo allocSet={VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO};
++    allocSet.descriptorPool=descriptors;allocSet.descriptorSetCount=1;allocSet.pSetLayouts=&setLayout;
++    VkDescriptorSet set;
++    CALL(vkAllocateDescriptorSets(dev,&allocSet,&set));
++
++    // Only the first 1024 descriptors are addressed by this raster test.
++    // The full typed view including its tail is tested by pixel_host.
++    bc.size=payload+slots*rangeBytes;
++    bc.usage=VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT|VK_BUFFER_USAGE_STORAGE_BUFFER_BIT|VK_BUFFER_USAGE_UNIFORM_TEXEL_BUFFER_BIT;
++    VkBuffer input;
++    CALL(vkCreateBuffer(dev,&bc,nullptr,&input));
++    vkGetBufferMemoryRequirements(dev,input,&req);
++    auto host=alloc(req,VK_MEMORY_PROPERTY_HOST_COHERENT_BIT|VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT);
++    CALL(vkBindBufferMemory(dev,input,host,0));
++    void* ptr;
++    CALL(vkMapMemory(dev,host,0,bc.size,0,&ptr));
++    auto root=static_cast<uint32_t*>(ptr);
++    auto stride=root+slab/4, shift=root+2*slab/4, pairs=root+3*slab/4;
++    auto values=root+payload/4;
++    VkBufferViewCreateInfo bv={VK_STRUCTURE_TYPE_BUFFER_VIEW_CREATE_INFO};
++    bv.buffer=input;bv.offset=3*slab;bv.range=2*slab;bv.format=VK_FORMAT_R32G32_UINT;
++    VkBufferView pairView;
++    CALL(vkCreateBufferView(dev,&bv,nullptr,&pairView));
++    VkDescriptorBufferInfo ubo={input,0,16}, raw[slots];
++    VkDescriptorBufferInfo x={input,slab,slab}, y={input,2*slab,slab};
++    for(unsigned i=0;i<slots;i++){
++        raw[i]={input,payload+i*rangeBytes,rangeBytes};
++        stride[i]=4*(1+i%4);shift[i]=4*((i+2)%4);
++        if(guarded && i==5)stride[i]=0;
++        if(guarded && i==7)stride[i]=0x3fffffff;
++        pairs[2*i]=stride[i];pairs[2*i+1]=shift[i];
++        for(unsigned j=0;j<rangeBytes/4;j++){
++            unsigned index=i*rangeBytes/4+j;
++            values[index]=0x3f800000u+index;
++        }
++    }
++    auto write=[&](unsigned binding,VkDescriptorType type,const VkDescriptorBufferInfo* info,unsigned n=1){
++        VkWriteDescriptorSet w={VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET};
++        w.dstSet=set;w.dstBinding=binding;w.descriptorType=type;
++        w.descriptorCount=n;w.pBufferInfo=info;
++        if(type==typed)w.pTexelBufferView=&pairView;
++        vkUpdateDescriptorSets(dev,1,&w,0,nullptr);
++    };
++    write(0,uniform,&ubo);write(2,storage,raw,slots);
++    write(4,storage,&y);write(6,storage,&x);write(15,typed,nullptr);
+     VkPipelineLayout layout;CALL(vkCreatePipelineLayout(dev,&li,nullptr,&layout));
+     VkPipelineRenderingCreateInfo ri={VK_STRUCTURE_TYPE_PIPELINE_RENDERING_CREATE_INFO};ri.colorAttachmentCount=1;ri.pColorAttachmentFormats=&color;ri.depthAttachmentFormat=ri.stencilAttachmentFormat=ds;
+     VkPipelineVertexInputStateCreateInfo vi={VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO};
+@@ -98,13 +175,13 @@
+     VkGraphicsPipelineCreateInfo gp={VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_CREATE_INFO};gp.pNext=&ri;
+     gp.layout=layout;gp.pVertexInputState=&vi;gp.pInputAssemblyState=&ia;gp.pViewportState=&vs;
+     gp.pRasterizationState=&rs;gp.pMultisampleState=&ms;gp.pDepthStencilState=&dz;gp.pColorBlendState=&cb;
+-    VkPipeline pipelines[3];
+-    for(unsigned arm=0;arm<3;arm++) {
++    VkPipeline pipelines[2];
++    for(unsigned arm=0;arm<2;arm++) {
+         char file[16];snprintf(file,sizeof file,"ps%u.spv",arm);
+         auto vert=shader("vert.spv"),frag=shader(file);
+         VkPipelineShaderStageCreateInfo stages[]={
+             {VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO,nullptr,0,VK_SHADER_STAGE_VERTEX_BIT,vert,"vert"},
+-            {VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO,nullptr,0,VK_SHADER_STAGE_FRAGMENT_BIT,frag,"ps"}};
++            {VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO,nullptr,0,VK_SHADER_STAGE_FRAGMENT_BIT,frag,"main"}};
+         gp.stageCount=2;gp.pStages=stages;
+         CALL(vkCreateGraphicsPipelines(dev,VK_NULL_HANDLE,1,&gp,nullptr,&pipelines[arm]));
+         vkDestroyShaderModule(dev,vert,nullptr);vkDestroyShaderModule(dev,frag,nullptr);
+@@ -130,6 +207,7 @@
+         VkRenderingInfo render={VK_STRUCTURE_TYPE_RENDERING_INFO};render.renderArea=rect;render.layerCount=1;
+         render.colorAttachmentCount=1;render.pColorAttachments=&col;render.pDepthAttachment=&z;render.pStencilAttachment=&z;
+         vkCmdBeginRendering(cmd,&render);vkCmdBindPipeline(cmd,VK_PIPELINE_BIND_POINT_GRAPHICS,pipelines[arm]);
++        vkCmdBindDescriptorSets(cmd,VK_PIPELINE_BIND_POINT_GRAPHICS,layout,0,1,&set,0,nullptr);
+         unsigned push[]={mask,shape};vkCmdPushConstants(cmd,layout,range.stageFlags,0,sizeof push,push);
+         vkCmdDraw(cmd,3,shape?256:1,0,0);vkCmdEndRendering(cmd);
+         transition(target,false);transition(depth,false);
+@@ -145,39 +223,46 @@
+         CALL(vkEndCommandBuffer(cmd));VkSubmitInfo sub={VK_STRUCTURE_TYPE_SUBMIT_INFO};sub.commandBufferCount=1;sub.pCommandBuffers=&cmd;
+         CALL(vkQueueSubmit(q,1,&sub,VK_NULL_HANDLE));CALL(vkQueueWaitIdle(q));memcpy(&out,mapped,sizeof out);
+     };
+-    static Result a,b,bad,reference;
++
++    static Result a,b,bad;
+     unsigned errors=0,neg=0,cases=0;
+-    for(unsigned sh=0;sh<5;++sh) {
+-        render(0,15,sh,reference);
+-        unsigned eligible[4]{},total=0,pixel=0;
+-        for(unsigned i=0;i<A;++i)pixel+=reference.stencil[i]!=0;
+-        assert(pixel>0);
+-        for(unsigned mask=0;mask<=15;++mask) {
+-            render(0,mask,sh,a);render(1,mask,sh,b);render(2,mask,sh,bad);
+-            ++cases;
+-            if(memcmp(&a,&b,sizeof a)!=0)++errors;
+-            if(memcmp(&a,&bad,sizeof a)!=0)++neg;
+-            unsigned dropped=0,quads=0;
+-            for(unsigned y=0;y<N;y+=2)for(unsigned x=0;x<N;x+=2) {
+-                unsigned cover=0;
+-                for(unsigned j=0;j<4;j++) {
+-                    unsigned k=(y+(j>>1))*N+x+(j&1); const bool hit=reference.stencil[k]!=0;
+-                    if(hit)cover|=1u<<j;
+-                    bool kept=hit && ((mask>>j)&1);
+-                    assert(a.stencil[k]==(kept?7:0) && a.depth[k]==(kept?0.25f:1.0f));
+-                    if(kept)assert(memcmp(&a.pixel[k],&reference.pixel[k],sizeof(Pixel))==0);
+-                }
+-                if(cover){++quads;if(!(cover&mask))++dropped;}
++    for(unsigned slot : {0u,1u,2u,5u,7u,1023u}) {
++        for(unsigned mask=0;mask<16;mask++){
++            // Multiplication can wrap. Keep the final address in range.
++            root[0]=indexed ? (mask&2 ? 0x40000000u : 0u)+2 : 8;
++            root[1]=slot;root[2]=0;root[3]=mask;
++            render(0,mask,0,a);
++            render(1,mask,0,b);
++            errors+=memcmp(&a,&b,sizeof a)!=0;
++            const bool null=guarded && (slot==5 || slot==7);
++            uint32_t offset=(indexed ? stride[slot]*2 : 8)+shift[slot];
++            assert(null || offset<rangeBytes);
++            uint32_t z=null?0:values[slot*rangeBytes/4+offset/4];
++            for(unsigned i=0;i<A;i++){
++                unsigned bit=((i/N)&1)*2+(i&1);
++                bool live=!masked || (mask&(1u<<bit));
++                // Check the expected lane, fetched word and visibility in
++                // addition to comparing unmodified color/depth/stencil bytes.
++                errors+=a.pixel[i].b!=(live ? z : 0xdeadbeefu);
++                errors+=a.stencil[i]!=(live?7:0);
++                errors+=a.depth[i]!=(live?0.25f:1.0f);
+             }
+-            total=quads;
+-            if(mask==1)eligible[0]=dropped;
+-            if(mask==5)eligible[1]=dropped;
+-            if(mask==9)eligible[2]=dropped;
+-            if(mask==7)eligible[3]=dropped;
++            if(slot==0 && mask==15){
++                std::swap(pairs[0],pairs[1]);
++                render(1,mask,0,bad);
++                neg+=memcmp(&b,&bad,sizeof b)!=0;
++                std::swap(pairs[0],pairs[1]);
++            }
++            cases++;
+         }
+-        printf("shape %u pixels %u quads %u masked-out by 1/5/9/7 %u %u %u %u\n",sh,pixel,total,eligible[0],eligible[1],eligible[2],eligible[3]);
+-    }
+-    printf("%u pairs, %u mismatches, bad top-row test differed on %u controls\n",cases,errors,neg);
++    }
++    printf("%u pairs (%u pixels), %u errors, %u changed channel-swap controls\n",cases,cases*A,errors,neg);
++    vkDestroyDescriptorPool(dev,descriptors,nullptr);
++    vkDestroyDescriptorSetLayout(dev,setLayout,nullptr);
++    vkDestroyBufferView(dev,pairView,nullptr);
++    vkUnmapMemory(dev,host);
++    vkDestroyBuffer(dev,input,nullptr);
++    vkFreeMemory(dev,host,nullptr);
+     vkUnmapMemory(dev,memory);vkDestroyBuffer(dev,buf,nullptr);vkFreeMemory(dev,memory,nullptr);
+     for(auto p:pipelines)vkDestroyPipeline(dev,p,nullptr);
+     vkDestroyPipelineLayout(dev,layout,nullptr);target.destroy();depth.destroy();

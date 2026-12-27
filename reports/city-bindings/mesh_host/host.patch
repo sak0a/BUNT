@@ -1,0 +1,198 @@
+--- a/crates/jaxe-gpu/Cargo.toml
++++ b/crates/jaxe-gpu/Cargo.toml
+@@ -46,6 +46,7 @@
+ cc = "1"
+
+ [features]
++city-root-predecode = ["jaxe-shader/city-root-predecode"]
+ # Debugging switches (frame capture, the host debug layer, per-draw data).
+ diagnostics = []
+ # NVIDIA's Aftermath (`aftermath.rs`): off in every build unless asked for.
+--- a/crates/jaxe-gpu/src/shader_cache.rs
++++ b/crates/jaxe-gpu/src/shader_cache.rs
+@@ -483,6 +483,43 @@
+     (blake3::keyed_hash(key, bytes).as_bytes() == digest).then_some(bytes)
+ }
+
++// Reject enabling just the producer via Cargo feature unification.
++const _: () = assert!(!jaxe_shader::emit::MESH_PREDECODE || cfg!(feature = "city-root-predecode"));
++
++// Preserve the original wire format for shaders without the private pair.
++// A legacy reader cannot silently submit zero values with dependent DXIL.
++#[cfg(feature = "city-root-predecode")]
++const MESH_MAGIC: &[u8; 4] = b"VMP1";
++
++fn mesh_marker(u: &UserData) -> bool {
++    use jaxe_shader::emit::{USER_MESH_ORIGIN, USER_MESH_SLOT};
++    matches!(u.root, RootType::Other(USER_MESH_SLOT | USER_MESH_ORIGIN))
++}
++
++/// The producer appends a private pair to an already occupied second row.
++/// Check it before building the plan, including on packed shader hits.
++#[cfg(feature = "city-root-predecode")]
++pub(crate) fn mesh_fields(s: &HostShader) -> bool {
++    use jaxe_shader::emit::{USER_MESH_ORIGIN, USER_MESH_SLOT};
++    let [base @ .., slot, origin] = s.user_data.as_slice() else {
++        return false;
++    };
++    let entry = |index, root| UserData {
++        index,
++        root,
++        slot: 0,
++        dword: 1,
++    };
++    let first = UserData { dword: 0, ..entry(0, RootType::Constants) };
++    let source = entry(1, RootType::Constants);
++    let table = UserData { index: 4, slot: 2, root: RootType::Table, dword: 0 };
++    s.stage == HwStage::Ms
++        && s.mesh_emu.is_none()
++        && *slot == entry(6, RootType::Other(USER_MESH_SLOT))
++        && *origin == entry(7, RootType::Other(USER_MESH_ORIGIN))
++        && (base == [first, source, table] || base == [source, table])
++}
++
+ const MAGIC: &[u8; 4] = b"VSH1";
+ const STAGES: [HwStage; 8] = [
+     HwStage::Ls,
+@@ -521,7 +558,11 @@
+
+ /// Little-endian words and length-prefixed lists.
+ fn encode(s: &HostShader) -> Vec<u8> {
+-    let mut out = MAGIC.to_vec();
++    #[cfg(feature = "city-root-predecode")]
++    let magic = if mesh_fields(s) { MESH_MAGIC } else { MAGIC };
++    #[cfg(not(feature = "city-root-predecode"))]
++    let magic = MAGIC;
++    let mut out = magic.to_vec();
+     let word = |out: &mut Vec<u8>, v: u32| out.extend(v.to_le_bytes());
+     let stage = STAGES.iter().position(|&x| x == s.stage).unwrap_or(0) as u32;
+     word(&mut out, stage);
+@@ -650,7 +691,12 @@
+         }
+     }
+     let mut r = Reader(bytes);
+-    if r.take(4)? != MAGIC {
++    let magic = r.take(4)?;
++    #[cfg(feature = "city-root-predecode")]
++    let tagged = magic == MESH_MAGIC;
++    #[cfg(not(feature = "city-root-predecode"))]
++    let tagged = false;
++    if magic != MAGIC && !tagged {
+         return None;
+     }
+     let stage = *STAGES.get(r.word()? as usize)?;
+@@ -777,7 +823,7 @@
+             _ => return None,
+         }
+     };
+-    r.0.is_empty().then_some(HostShader {
++    let host = r.0.is_empty().then_some(HostShader {
+         mesh_emu,
+         stage,
+         dxil,
+@@ -793,5 +839,15 @@
+         lds_meetings,
+         constant_reads,
+         slot_views,
+-    })
+-}
++    })?;
++    // A private marker under ordinary magic must also be refused by
++    // a feature-off reader. Never interpret it as a generic host word.
++    if tagged != host.user_data.iter().any(mesh_marker) {
++        return None;
++    }
++    #[cfg(feature = "city-root-predecode")]
++    if tagged && !mesh_fields(&host) {
++        return None;
++    }
++    Some(host)
++}
+--- a/crates/jaxe-gpu/src/pipeline/host.rs
++++ b/crates/jaxe-gpu/src/pipeline/host.rs
+@@ -458,6 +458,9 @@
+ /// What a bind of a stage reads of its program alone, laid out once when
+ /// the host pipeline is made (`crate::draw`'s `bind` and `table_lists`).
+ pub(crate) struct Plan {
++    /// Last two user-data entries derive from the final packed root word.
++    #[cfg(feature = "city-root-predecode")]
++    pub(crate) mesh_fields: bool,
+     /// It reads its view tables through lists (`t<SLOT_TABLES>`).
+     pub(crate) lists: bool,
+     /// It reads title memory by address (`t<SLOT_MEMORY>`); it traces a
+@@ -642,6 +645,8 @@
+             })
+             .collect();
+         Plan {
++            #[cfg(feature = "city-root-predecode")]
++            mesh_fields: crate::shader_cache::mesh_fields(host),
+             lists: host.root_srvs.contains(&SLOT_TABLES),
+             memory: host.root_srvs.contains(&SLOT_MEMORY),
+             structures: host.root_srvs.iter().any(|&s| sites::is_rtas_slot(s)),
+--- a/crates/jaxe-gpu/src/shader_replace.rs
++++ b/crates/jaxe-gpu/src/shader_replace.rs
+@@ -1637,6 +1637,12 @@
+ /// declares must be declared at the same place; why not otherwise.
+ fn with_views(host: &HostShader, views: &[View]) -> Result<HostShader, String> {
+     let mut with = host.clone();
++    // Only the translated DXIL owns these entries. Restore the original
++    // frontier before allocating replacement-specific structure views.
++    #[cfg(feature = "city-root-predecode")]
++    if crate::shader_cache::mesh_fields(host) {
++        with.user_data.truncate(with.user_data.len() - 2);
++    }
+     for v in views {
+         let root = RootType::Other(USER_RTAS + u32::from(v.k));
+         if let Some(u) = host.user_data.iter().find(|u| u.root == root) {
+--- a/crates/jaxe-gpu/src/draw.rs
++++ b/crates/jaxe-gpu/src/draw.rs
+@@ -29,6 +29,12 @@
+ use crate::object::This;
+ use crate::pipeline::host::HostPipeline;
+ use crate::tablefill::Described;
++
++#[cfg(feature = "city-root-predecode")]
++#[inline]
++fn mesh_address(word: u32) -> [u32; 2] {
++    [word & 1023, (word >> 6) & 0x1f_fff0]
++}
+
+ /// Inline-first buffer for root constants (up to 16 dwords without heap
+ /// allocation), spilling to `Vec` only for oversized signatures.
+@@ -4689,7 +4695,10 @@
+                     Some(v) => v.as_mut_slice(),
+                     None => &mut stack_vals[..dlen],
+                 };
+-                for u in &t.host.user_data {
++                let data = t.host.user_data.as_slice();
++                #[cfg(feature = "city-root-predecode")]
++                let data = if plan.mesh_fields { &data[..data.len() - 2] } else { data };
++                for u in data {
+                     if u.root == RootType::Other(jaxe_shader::emit::USER_VIEW_BIAS) {
+                         let roots = if compute {
+                             &self.compute
+@@ -4718,6 +4727,12 @@
+                         Some(&(_, offset)) => offset,
+                         None => self.user_value(compute, u.slot, u.root, u.dword),
+                     };
++                }
++                #[cfg(feature = "city-root-predecode")]
++                if plan.mesh_fields {
++                    // Derive from the value we submit, before Sent compares the packet.
++                    let fields = mesh_address(values[1]);
++                    values[6..8].copy_from_slice(&fields);
+                 }
+                 // SAFETY: an open list; `values` covers the parameter.
+                 unsafe { self.sent.constants(list, host_compute, param, values) };
+@@ -6607,6 +6622,11 @@
+             let _ = write!(text, " | {}:", stage.shader.hash);
+             for u in &t.host.user_data {
+                 let v = match u.root {
++                    #[cfg(feature = "city-root-predecode")]
++                    RootType::Other(_) if stage.plan.mesh_fields && matches!(u.index, 6 | 7) => {
++                        let source = self.user_value(compute, u.slot, RootType::Constants, u.dword);
++                        mesh_address(source)[u.index as usize - 6]
++                    }
+                     RootType::Other(kind) => self.host_word(compute, kind, u.slot, u.dword, None),
+                     _ => self.user_value(compute, u.slot, u.root, u.dword),
+                 };

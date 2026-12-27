@@ -1,0 +1,14 @@
+PASS generic pinned 4 of 16, refused 12
+PASS amd pinned 8 of 16, refused 8
+PASS rdna2 pinned 0 of 16, refused 16
+PASS 21-bit V1 controls, renamed, stale and wrong-profile shaders refused
+PASS final descriptor, capacity and CPU/GPU handle overflow checks
+PASS 8 KiB payload, hypothetical 64 KiB allocation and overflow guards
+PASS bad ABI/budget/ownership/epoch, indirect, async, missing mirror, duplicate, partial, excess, mixed, aborted, changed, creation, fence and queue faults
+PASS final slot, past end, 10-bit mask, 32-bit byte-offset overflow
+PASS real writer storage vs paired CPU shadows epoch 1 slots 1024 bytes 8192, overlap/replay refused
+PASS final slot, past end, 10-bit mask, 32-bit byte-offset overflow
+PASS real writer storage vs paired CPU shadows epoch 2 slots 1024 bytes 8192, overlap/replay refused
+PASS generic MSVC type check for w32-masked-0.dxil
+PASS amd MSVC type check for w32-masked-0.dxil
+PASS 12 named fixtures, two epochs each. No hardware execution.

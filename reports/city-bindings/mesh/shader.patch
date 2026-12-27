@@ -1,0 +1,342 @@
+--- a/crates/jaxe-shader/Cargo.toml
++++ b/crates/jaxe-shader/Cargo.toml
+@@ -23,6 +23,7 @@
+ ] }
+
+ [features]
++city-root-predecode = []
+ # Host D3D12 pipeline checks (`emit::host`).
+ host = ["dep:windows"]
+ # Debugging switches (emitted-module dumps and the like).
+--- a/crates/jaxe-shader/src/lib.rs
++++ b/crates/jaxe-shader/src/lib.rs
+@@ -63,6 +63,7 @@
+         OWN_SOURCES
+             .iter()
+             .map(|&(path, text)| key_sources::keyed(path, text))
++            .chain(emit::MESH_PREDECODE.then_some("city-root-predecode-v1"))
+             .collect()
+     })
+ }
+--- a/crates/jaxe-shader/src/key_sources.rs
++++ b/crates/jaxe-shader/src/key_sources.rs
+@@ -40,15 +40,8 @@
+     // unchanged unsigned-view list carries their slots through the cache.
+     // JAXE_AMD_LOD_FIX selects exact code ranges in emit/by_hash.rs.
+     // feed_code keys those ranges for both normal and quad-mask translations.
+-    // emit/mod.rs re-exports the log query, lib.rs adds the switch to a test.
+     // The probe variants key their sources and selected passes in
+     // rules_for. Ordinary translations retain the v2026.12.20.1 fingerprint.
+-    Kept {
+-        path: "emit/bitcode/opt.rs",
+-        ours: 0x7503872b22a8c7eb,
+-        upstream: include_str!("../key-sources/v2026.12.20.1/emit/bitcode/opt.rs.txt"),
+-        upstream_fnv: 0x04338ce8b84ce098,
+-    },
+     Kept {
+         path: "emit/bitcode/tree.rs",
+         ours: 0x14df2f42f603f7fc,
+@@ -105,32 +98,10 @@
+         upstream_fnv: 0x8a6bb11c635001f6,
+     },
+     Kept {
+-        path: "emit/shader.rs",
+-        ours: 0x731156e1512f03e0,
+-        upstream: include_str!("../key-sources/ea616ed/emit/shader.rs.txt"),
+-        upstream_fnv: 0x5deb40122648860d,
+-    },
+-    Kept {
+         path: "emit/sites.rs",
+         ours: 0x2812336f0c7b5a1c,
+         upstream: include_str!("../key-sources/ea616ed/emit/sites.rs.txt"),
+         upstream_fnv: 0xc5f17e4ab2f4508b,
+-    },
+-    // The Radeon fixes key only their selected programs in rules_for.
+-    // lib.rs adds per-program switches to the test allowlist.
+-    Kept {
+-        path: "lib.rs",
+-        ours: 0xd3f9a7fe94138b9a,
+-        upstream: include_str!("../key-sources/v2026.12.22.3/lib.rs.txt"),
+-        upstream_fnv: 0xab11cfb7d02ff7f9,
+-    },
+-    // Glass and classified gather trials change the optimizer mask only
+-    // for the selected programs. Their rule keys include the mask.
+-    Kept {
+-        path: "emit/mod.rs",
+-        ours: 0xdf1479ab5815c23f,
+-        upstream: include_str!("../key-sources/v2026.12.22.3/emit/mod.rs.txt"),
+-        upstream_fnv: 0xdfe8dedf6d1e83a7,
+     },
+ ];
+
+--- a/crates/jaxe-shader/src/emit/mod.rs
++++ b/crates/jaxe-shader/src/emit/mod.rs
+@@ -999,6 +999,12 @@
+     }
+ }
+
++/// Private versioned contract with the root packet writer. These are
++/// derived from an existing constant, never new guest binding slots.
++pub const MESH_PREDECODE: bool = cfg!(feature = "city-root-predecode");
++pub const USER_MESH_SLOT: u32 = 0x10a;
++pub const USER_MESH_ORIGIN: u32 = 0x10b;
++
+ /// One dword of user data and the root parameter that fills it.
+ #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+ pub struct UserData {
+--- a/crates/jaxe-shader/src/emit/lower.rs
++++ b/crates/jaxe-shader/src/emit/lower.rs
+@@ -5069,7 +5069,8 @@
+                 .lower_to_cs(&mut self.s)
+                 .map_err(|why| unsupported(0, why))?;
+         }
+-        let user_data = self.user_reads.values().copied().collect();
++        let mut user_data: Vec<_> = self.user_reads.values().copied().collect();
++        let pair = (super::MESH_PREDECODE && self.can_predecode_mesh()).then_some(&mut user_data);
+         self.s.samplers = self.samplers.len() as u32;
+         let root_cbvs = self.s.root_cbvs.iter().map(|r| r.0).collect();
+         let root_srvs = self.s.root_srvs.iter().map(|r| r.0).collect();
+@@ -5106,7 +5107,7 @@
+         });
+         let dxil = {
+             let _zone = jaxe_tracy::zone!("shader: write DXIL");
+-            self.s.try_finish().ok_or_else(|| unsupported(0, "unsafe optimized discard mask"))?
++            self.s.try_finish_with_pair(pair).ok_or_else(|| unsupported(0, "unsafe optimized discard mask"))?
+         };
+         Ok(Lowered {
+             mesh_emu,
+@@ -8416,6 +8417,46 @@
+     /// The console wave size.
+     fn wave(&self) -> u32 {
+         if self.x.native.wave64 { 64 } else { 32 }
++    }
++
++    fn can_predecode_mesh(&self) -> bool {
++        let n = self.x.native;
++        if !self.native_mesh64() || !self.x.p.wave64 || n.stage != HwStage::Ms
++            || self.relay.is_some() || self.mesh_emu.is_some() || self.mesh_counts.is_some()
++            || mesh_counts_exact() || LANE_PAIRS.get() || crate::spill::is_spilled(n)
++            || self.s.threads != Some([128, 1, 1])
++            || !self.s.mesh.is_some_and(|m| {
++                m.topology == 2 && m.max_vertices == 128 && m.max_primitives == 128
++            })
++            || self.writes_uavs || n.used.iter().any(|u| u.kind == ResourceType::Uav)
++            || self.x.p.blocks.iter().flat_map(|b| &b.insts).any(|i| writes_uav(&i.fields, i.name()))
++        {
++            return false;
++        }
++        // Only a known three-parameter signature. Refuse even a declared
++        // but currently unread fourth parameter. No growth of the root.
++        let layout = [
++            (RootType::Constants, 0, 0, 2),
++            (RootType::ResourceHeap, 1, 2, 1),
++            (RootType::Table, 2, 4, 1),
++        ];
++        n.layout.len() == layout.len()
++            && n.layout.iter().zip(layout).all(|(p, expected)| {
++                (p.root, p.slot, p.user_data, p.sgprs) == expected
++                    && p.base_register == 0 && p.table_offset_dwords == 0
++            })
++            && self.s.user_data == 5
++            && self.user_reads.get(&1) == Some(&UserData {
++                index: 1, slot: 0, root: RootType::Constants, dword: 1,
++            })
++            && self.user_reads.get(&4) == Some(&UserData {
++                index: 4, slot: 2, root: RootType::Table, dword: 0,
++            })
++            && self.user_reads.values().all(|u| matches!(
++                (u.index, u.slot, u.root, u.dword),
++                (0, 0, RootType::Constants, 0) | (1, 0, RootType::Constants, 1)
++                    | (4, 2, RootType::Table, 0)
++            ))
+     }
+
+     fn native_mesh64(&self) -> bool {
+--- a/crates/jaxe-shader/src/emit/shader.rs
++++ b/crates/jaxe-shader/src/emit/shader.rs
+@@ -974,7 +974,13 @@
+         self.try_finish().expect("unguarded shader")
+     }
+
+-    pub(super) fn try_finish(mut self) -> Option<Vec<u8>> {
++    pub(super) fn try_finish(self) -> Option<Vec<u8>> {
++        self.try_finish_with_pair(None)
++    }
++
++    pub(super) fn try_finish_with_pair(
++        mut self, pair: Option<&mut Vec<super::UserData>>,
++    ) -> Option<Vec<u8>> {
+         let ud_size = (self.user_data * 4).next_multiple_of(16);
+         self.fix_user_data_size(ud_size);
+         // (`JAXE_UNIFORM_LOADS`: before the clean-up, which takes away the
+@@ -1015,6 +1021,17 @@
+         let passes = super::shader_opt() & super::bitcode::opt::MODULE;
+         if passes != 0 {
+             self.m.optimise(passes);
++            let required = super::bitcode::opt::NEW | super::bitcode::opt::FOLD | super::bitcode::opt::DEAD;
++            if let Some(words) = pair
++                && passes & required == required
++                && self.m.predecode_mesh(self.entry)
++            {
++                for (index, tag) in [(6, super::USER_MESH_SLOT), (7, super::USER_MESH_ORIGIN)] {
++                    words.push(super::UserData {
++                        index, slot: 0, root: crate::RootType::Other(tag), dword: 1,
++                    });
++                }
++            }
+             if self.threads.is_some() && self.mesh.is_none() {
+                 // Merge sibling copies before the split duplicates any join blocks.
+                 if super::probe::place(super::by_hash::current_hash()) {
+--- a/crates/jaxe-shader/src/emit/bitcode/opt.rs
++++ b/crates/jaxe-shader/src/emit/bitcode/opt.rs
+@@ -5343,7 +5343,7 @@
+     /// [`DEAD`]: keeps the instructions with an effect, the branch
+     /// conditions, and what they read, transitively; the rest leave their
+     /// blocks. Blocks no branch reaches are emptied (they are not written).
+-    fn drop_dead(&mut self) {
++    pub(super) fn drop_dead(&mut self) {
+         let effects = self.effects();
+         self.drop_dead_insts(&effects);
+         self.drop_unused_functions();
+--- a/crates/jaxe-shader/src/emit/bitcode.rs
++++ b/crates/jaxe-shader/src/emit/bitcode.rs
+@@ -2111,3 +2111,139 @@
+         assert!(bytes.starts_with(b"BC\xC0\xDE"));
+     }
+ }
++
++impl Module {
++    /// Recognise a single typed address in final live SSA. No memory access
++    /// leaves its execution mask. The root is immutable for the draw.
++    fn mesh_address_pair(&self, entry: usize, v: V) -> Option<(u32, u32, u32, usize)> {
++        let op = |v| match v {
++            V::Inst(i) => Some(&self.insts[i as usize].op),
++            _ => None,
++        };
++        let call = |v, name: &str| match op(v) {
++            Some(Op::Call(f, a)) if self.funcs[*f as usize].name == name => a.as_slice(),
++            _ => &[],
++        };
++        let k = |v| self.int_value(v);
++        let fields = |v, want: &[i64]| {
++            let V::Const(i) = v else { return false };
++            let Const::Aggregate(words) = &self.consts[i as usize].1 else {
++                return false;
++            };
++            words.len() == want.len()
++                && words
++                    .iter()
++                    .zip(want)
++                    .all(|(&w, &n)| k(V::Const(w)) == Some(n))
++        };
++
++        let &[_, word] = call(v, "dx.op.waveReadLaneFirst.i32") else {
++            return None;
++        };
++        let &Op::Cast(Cast::Bitcast, component) = op(word)? else {
++            return None;
++        };
++        let &Op::Extract(load, 0) = op(component)? else {
++            return None;
++        };
++        let &[_, srv, index, V::Const(off)] = call(load, "dx.op.bufferLoad.f32") else {
++            return None;
++        };
++        let &[_, heap, props] = call(srv, "dx.op.annotateHandle") else {
++            return None;
++        };
++        let &[_, V::Inst(slot), sampler, nu] = call(heap, "dx.op.createHandleFromHeap") else {
++            return None;
++        };
++        if !matches!(self.consts[off as usize].1, Const::Undef)
++            || !fields(props, &[10, 0x409])
++            || k(sampler) != Some(0)
++            || k(nu) != Some(0)
++        {
++            return None;
++        }
++        let &Op::Bin(Bin::And, source, mask) = op(V::Inst(slot))? else {
++            return None;
++        };
++        let &Op::Bin(Bin::Add, offset, V::Inst(origin)) = op(index)? else {
++            return None;
++        };
++        let &Op::Bin(Bin::And, group, gm) = op(offset)? else {
++            return None;
++        };
++        let &[_, axis] = call(group, "dx.op.groupId.i32") else {
++            return None;
++        };
++        let &Op::Bin(Bin::And, shifted, om) = op(V::Inst(origin))? else {
++            return None;
++        };
++        let &Op::Bin(Bin::LShr, base, shift) = op(shifted)? else {
++            return None;
++        };
++        if source != base
++            || k(mask) != Some(1023)
++            || k(shift) != Some(6)
++            || k(om) != Some(0x1f_fff0)
++            || k(axis) != Some(0)
++            || k(gm) != Some(0x1ff_ffff)
++        {
++            return None;
++        }
++        let &Op::Extract(V::Inst(row0), 1) = op(source)? else {
++            return None;
++        };
++        let cb = "dx.op.cbufferLoadLegacy.i32";
++        let &[_, handle, row] = call(V::Inst(row0), cb) else {
++            return None;
++        };
++        let &[_, binding, props] = call(handle, "dx.op.annotateHandle") else {
++            return None;
++        };
++        let &[_, res, i, nu] = call(binding, "dx.op.createHandleFromBinding") else {
++            return None;
++        };
++        if !fields(props, &[13, 32])
++            || !fields(res, &[0, 0, 0, 2])
++            || k(i) != Some(0)
++            || k(nu) != Some(0)
++            || k(row) != Some(0)
++        {
++            return None;
++        }
++        let body = &self.blocks[entry].body;
++        let head = body.iter().position(|&id| id == row0)?;
++        let tail = &body[head + 1..];
++        if !tail.contains(&slot) || !tail.contains(&origin) {
++            return None;
++        }
++        let mut rows = tail.iter().copied().filter(
++            |&id| matches!(call(V::Inst(id), cb), &[_, h, n] if handle == h && k(n) == Some(1)),
++        );
++        let row1 = rows.next()?;
++        rows.next().is_none().then_some((slot, origin, row1, head))
++    }
++
++    pub(super) fn predecode_mesh(&mut self, entry: usize) -> bool {
++        let mut found = self
++            .blocks
++            .iter()
++            .flat_map(|b| &b.body)
++            .filter_map(|&id| self.mesh_address_pair(entry, V::Inst(id)));
++        let Some((slot, origin, row1, head)) = found.next() else {
++            return false;
++        };
++        if found.next().is_some() {
++            return false;
++        }
++        // Move only the already executed b0 load, after an earlier load of
++        // the same handle. This dominates both replacement extracts.
++        let body = &mut self.blocks[entry].body;
++        body.retain(|&id| id != row1);
++        body.insert(head + 1, row1);
++        self.insts[slot as usize].op = Op::Extract(V::Inst(row1), 2);
++        self.insts[origin as usize].op = Op::Extract(V::Inst(row1), 3);
++        // Keep the original root and shift if other live paths need them.
++        self.drop_dead();
++        true
++    }
++}

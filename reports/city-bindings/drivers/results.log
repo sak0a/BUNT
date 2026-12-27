@@ -1,0 +1,12 @@
+w64-plain-0 GPU llvmpipe (LLVM 19.1.7, 256 bits), subgroup 8
+96 pairs (1572864 pixels), 0 errors, 1 changed channel-swap controls
+w64-plain-2 GPU llvmpipe (LLVM 19.1.7, 256 bits), subgroup 8
+96 pairs (1572864 pixels), 0 errors, 1 changed channel-swap controls
+w64-plain-3 GPU llvmpipe (LLVM 19.1.7, 256 bits), subgroup 8
+96 pairs (1572864 pixels), 0 errors, 1 changed channel-swap controls
+w64-masked-0 GPU llvmpipe (LLVM 19.1.7, 256 bits), subgroup 8
+96 pairs (1572864 pixels), 0 errors, 1 changed channel-swap controls
+w64-masked-2 GPU llvmpipe (LLVM 19.1.7, 256 bits), subgroup 8
+96 pairs (1572864 pixels), 0 errors, 1 changed channel-swap controls
+w64-masked-3 GPU llvmpipe (LLVM 19.1.7, 256 bits), subgroup 8
+96 pairs (1572864 pixels), 0 errors, 1 changed channel-swap controls
