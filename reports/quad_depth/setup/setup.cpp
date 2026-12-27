@@ -61,7 +61,8 @@ struct Image {
         im.mipLevels = im.arrayLayers = 1;
         im.samples = VK_SAMPLE_COUNT_1_BIT;
         im.usage = VK_IMAGE_USAGE_TRANSFER_SRC_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT |
-                   VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT;
+                   (format == rgba ? VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT :
+                                     VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT);
         VK(vkCreateImage(dev, &im, nullptr, &image));
         VkMemoryRequirements req;
         vkGetImageMemoryRequirements(dev, image, &req);
@@ -74,6 +75,7 @@ struct Image {
         iv.format = format;
         range = {depth, 0, 1, 0, 1};
         if (format == packed) range.aspectMask |= stencil;
+        if (format == rgba) range.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
         iv.subresourceRange = range;
         VK(vkCreateImageView(dev, &iv, nullptr, &view));
     }

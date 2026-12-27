@@ -1,5 +1,7 @@
 # Early depth for quad-masked city draws
 
+See [persistent private stencil](resident/README.md) for a single-owner follow-up with GPU initialization, lifetime checks and multiple submissions.
+
 For the follow-up, see [measuring eligible city shading](census/README.md) and [the Vulkan setup and paired draw experiments](setup/README.md). The counter reader and timing importer are offline prototypes. No runtime path is enabled.
 
 **Offline prototype, no runtime changes.** Built on BUNT 703aff4, following [#33](https://github.com/sak0a/BUNT/pull/33) and the masked-material exclusion in [#37](https://github.com/sak0a/BUNT/pull/37). The exclusion stays in place. This study changes pixel depth ordering independently of mesh order.
