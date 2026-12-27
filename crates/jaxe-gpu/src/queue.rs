@@ -43,7 +43,7 @@ struct Queue {
     /// ([`flush_pending`], `JAXE_MERGE_SUBMISSIONS`): the lists' host sides,
     /// their order, the host queue they go to, when they were held, and how
     /// many title submissions were merged into it.
-    pending: std::sync::Mutex<Option<Pending>>,
+    pending: pending::Slot<Pending>,
 }
 
 /// A submission held back for merging with the next on the same queue.
@@ -55,6 +55,12 @@ struct Pending {
     /// How many title ExecuteCommandLists calls were merged into this.
     merged: u32,
 }
+
+// SAFETY: As in Ahead, detached command lists move under exclusive
+// ownership. Their erased COM references retain free-threaded D3D12
+// objects. The slot mutex serializes handoff and Pending holds only a
+// host queue index, never a pointer to the title queue.
+unsafe impl Send for Pending {}
 
 /// `JAXE_MERGE_SUBMISSIONS=0` turns the merging of consecutive one-list
 /// submissions on the same queue off (on by default).
@@ -140,7 +146,7 @@ enum FlushWhy {
     Wait,
     /// A present is flushing all queues.
     Present,
-    /// Released from held (a fence was reached).
+    /// Released from held (a fence was reached) or final queue release.
     Released,
 }
 
@@ -167,9 +173,7 @@ fn flush_pending_why(this: This, why: FlushWhy) {
     if !merge_on() || this.is_null() {
         return;
     }
-    if let Some(p) = pending::take(&PENDING_QUEUES, this as usize, &queue(this).pending) {
-        flush_taken(p, why);
-    }
+    pending::flush(&PENDING_QUEUES, &queue(this).pending, |p| flush_taken(p, why));
 }
 
 /// Runs a pending submission already taken off its queue.
@@ -202,24 +206,12 @@ fn flush_all_pending() {
     if !merge_on() {
         return;
     }
-    // Addresses in this snapshot can go stale before we get to them.
-    let pend = lock(&PENDING_QUEUES).clone();
-    for &q in pend.iter() {
-        // release() needs RELEASING to unlist and free the queue. Once
-        // rechecked, it stays live even after we drop the registry lock.
-        let p = {
-            let _one = releasing(Releaser::Present);
-            pending::take_listed(&PENDING_QUEUES, q, || &queue(q as This).pending)
-        };
-        if let Some(p) = p {
-            flush_taken(p, FlushWhy::Present);
-        }
-    }
+    pending::flush_all(&PENDING_QUEUES, |p| flush_taken(p, FlushWhy::Present));
 }
 
-/// The queues that hold a pending submission (their addresses), so a
-/// present can flush them all.
-static PENDING_QUEUES: std::sync::Mutex<Vec<usize>> = std::sync::Mutex::new(Vec::new());
+// A snapshot pins the slots, never the queues. Final release empties its
+// slot, so a late visitor cannot touch a freed queue or a reused address.
+static PENDING_QUEUES: pending::Registry<Pending> = std::sync::Mutex::new(Vec::new());
 const _: () = assert!(std::mem::offset_of!(Queue, kind) == 0x10);
 
 /// One thing a waiting queue holds back.
@@ -653,23 +645,12 @@ fn submit_cut(this: This, lists: &[This]) {
                     SUBMIT_STATS[1].fetch_add(1, Ordering::Relaxed);
                 }
             } else {
-                // Cannot merge: send the old pending first, then hold this one.
-                // The pending lock stays held across the send: submissions on
-                // one queue are ordered by it, and execute_late does not call
-                // back into the queue.
+                // Keep the slot locked and listed across replacement. A
+                // simultaneous present must wait for the old packet too.
                 if let Some(old) = pending.take() {
-                    lock(&PENDING_QUEUES).retain(|&q| q != this as usize);
-                    MERGE_FLUSHED.fetch_add(1, Ordering::Relaxed);
-                    if stats {
-                        SUBMIT_STATS[7].fetch_add(1, Ordering::Relaxed);
-                    }
-                    if old.merged > 1 {
-                        MERGE_MERGED.fetch_add(old.merged as u64, Ordering::Relaxed);
-                    }
-                    if old.merged == 1 && old.at.elapsed() >= merge_window() {
-                        MERGE_EXPIRED.fetch_add(1, Ordering::Relaxed);
-                    }
-                    host.execute_late(old.taken, old.order, old.host_queue, [0; 2]);
+                    flush_taken(old, FlushWhy::NewSubmission);
+                } else {
+                    pending::list(&PENDING_QUEUES, &queue(this).pending);
                 }
                 *pending = Some(Pending {
                     taken,
@@ -681,20 +662,19 @@ fn submit_cut(this: This, lists: &[This]) {
                 if stats {
                     SUBMIT_STATS[2].fetch_add(1, Ordering::Relaxed);
                 }
-                let mut pq = lock(&PENDING_QUEUES);
-                if !pq.contains(&(this as usize)) {
-                    pq.push(this as usize);
-                }
             }
-        } else if !crate::host::sendprep::execute(host, &lists[..first], to, this as usize) {
-            // Not mergeable (merging off, or `JAXE_MERGE_CUT_FIRST=0` with
-            // cuts present): any pending must go first so ordering holds.
-            if stats {
-                SUBMIT_STATS[3].fetch_add(1, Ordering::Relaxed);
-            }
+        } else {
+            // With JAXE_MERGE_CUT_FIRST=0 an earlier submission can still
+            // be pending. Send it before sendprep plans or sends the first
+            // part of this cut, even in report mode.
             flush_pending_why(this, FlushWhy::NewSubmission);
-            let (taken, order) = crate::list::detach(&lists[..first]);
-            host.execute_late(taken, order, to, [0; 2]);
+            if !crate::host::sendprep::execute(host, &lists[..first], to, this as usize) {
+                if stats {
+                    SUBMIT_STATS[3].fetch_add(1, Ordering::Relaxed);
+                }
+                let (taken, order) = crate::list::detach(&lists[..first]);
+                host.execute_late(taken, order, to, [0; 2]);
+            }
         }
     } else if first > 0 {
         let now: Vec<_> = lists[..first]
@@ -1076,12 +1056,13 @@ extern "system" fn query(this: This, iid: *const Iid, out: *mut This) -> HRESULT
 extern "system" fn release(this: This) -> u32 {
     crate::submitahead::drain(crate::submitahead::Drain::Release);
     object::release_boxed_held::<Queue, _>(this, || {
+        // Only on last release. Complete any pending handoff before
+        // dropping the queue, without holding either global lock.
+        flush_pending(this);
         let one = releasing(Releaser::Queue);
         let mut waiting = lock(&WAITING);
         waiting.retain(|&q| q != this as usize);
         WAITING_NONEMPTY.store(!waiting.is_empty(), Ordering::SeqCst);
-        // Also off the pending-merge list: a freed queue must not be flushed.
-        lock(&PENDING_QUEUES).retain(|&q| q != this as usize);
         (one, waiting)
     })
 }
