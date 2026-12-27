@@ -65,6 +65,28 @@ python -B .agents/skills/jaxe-performance/scripts/compare.py --activity $run --r
 python -B .agents/skills/jaxe-performance/scripts/compare.py --activity $run --require barrier_compute
 ```
 
+## Quad mask pipeline preload
+
+Set `JAXE_QUAD_PREWARM=exact` to try preloading the mask variants requested
+on a previous run. A graphics pipeline must match the saved base key and its
+variant must be in the first `JAXE_PRELOAD_HOT_MAX` hot entries. An empty
+history, disabled resident preload or offline precompilation leaves this
+mode idle. Unselected variants still build on demand. The default is off.
+The existing `1` mode expands earlier requests to matching render target sets.
+
+Exact preload checks available Windows commit when selecting work, before
+the speculative build and before keeping an unrequested result. An unknown
+sample, less than 4 GiB free or the existing low-commit flag defers that
+optional work. This is a snapshot. Workers can compete for the same space.
+A failed speculative creation leaves the pipeline available for a normal
+first request. Omit `JAXE_BENCH_ON_DEMAND` when testing listed preload.
+See the [offline reproducer](../reports/quad_guard/README.md).
+
+Check `quad_mask_variants` in the startup queue report and verify that
+masked draws use the prepared pipelines. Compare first-use waits, menu
+time, memory, skipped draws and LOD fades. A queue count alone cannot show
+that a pipeline was ready or that a frame finished sooner.
+
 ## Automatic paths
 
 | Work | Scope and fallback |

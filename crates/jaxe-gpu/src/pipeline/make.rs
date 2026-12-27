@@ -582,7 +582,16 @@ impl Pending {
             && !for_driver;
         // As with a blob hit, finish only the speculative job. Recheck
         // asked under the queue lock below so a racing draw still builds.
-        let (mut made, passed) = if !prewarming
+        // Snapshot whether this attempt is speculative before entering the
+        // host. Demand can arrive during translation or PSO creation.
+        let exact = self.quad
+            && !prewarming
+            && self.preload_resident.load(Ordering::Relaxed)
+            && self.asked.load(Ordering::Relaxed) == u64::MAX
+            && quad_prewarm() == QuadPrewarm::Exact;
+        let (mut made, passed) = if exact && !exact_room(system_commit) {
+            (None, true)
+        } else if !prewarming
             && self.asked.load(Ordering::Relaxed) == u64::MAX
             && self.shaders.iter().any(|s| s.stage == "mesh")
             && let Some(bytes) = mesh_headroom()
@@ -599,7 +608,10 @@ impl Pending {
         } else {
             super::blobs::unless_on_disk(warming, host)
         };
-        if passed {
+        // Leave an unsuccessful speculative exact job retryable. If a
+        // request won the queue lock, run its normal attempt once below.
+        // Never install a speculative failure in the shared OnceLock.
+        if passed || (exact && made.is_none()) {
             let released = {
                 let _queue = the_queue().lock().unwrap_or_else(|e| e.into_inner());
                 let asked = self.asked.load(Ordering::Relaxed) != u64::MAX;
@@ -617,6 +629,10 @@ impl Pending {
             }
             made = host();
         }
+        // Memory can change while compiling. If it did, the ordinary
+        // locked release path still retains a success needed by a draw.
+        let recheck = exact && made.is_some() && self.asked.load(Ordering::Relaxed) == u64::MAX;
+        let keep_resident = keep_resident && (!recheck || exact_room(system_commit));
         let compute = made.is_some() && computes;
         let keep = should_keep_made(made.is_none(), keep_resident) || {
             let _queue = the_queue().lock().unwrap_or_else(|e| e.into_inner());
@@ -1574,8 +1590,8 @@ pub(crate) fn created(p: Pending) -> Arc<Pending> {
 /// second batch included, which the title itself creates only when its
 /// world loads.
 ///
-/// With each listed pipeline the quad mask variant ([`Pending::quad_of`])
-/// if it draws to a target set a variant was drawn with. The title sets a
+/// Quad variants normally wait for the first masked draw. Preloading can
+/// target exact variants or whole target sets. The title sets a
 /// quad sample mask for the fading draws of its G-buffer draw lists, LOD
 /// cross-fades and entity alpha, and one title pipeline serves its masked
 /// and unmasked draws:
@@ -1602,30 +1618,81 @@ fn preload() -> bool {
     })
 }
 
-/// Whether the quad mask variants of the listed pipelines are made ahead of
-/// time ([`listed`]).
-///
-/// The host driver compiles a quad mask variant as its own pipeline (its own
-/// pixel program), so making all of them ahead of time is a compile of every
-/// one of them, and a run may never draw most of them (11,217 of the 88,546
-/// on a card whose driver takes seconds a pipeline). The reference leaves
-/// them out too: its quad prewarm is off by default, and a draw that
-/// asks for a variant waits for it then.
-///
-/// `JAXE_QUAD_PREWARM=1` makes them all ahead of time as before.
-fn quad_prewarm() -> bool {
-    static ON: OnceLock<bool> = OnceLock::new();
-    *ON.get_or_init(|| {
-        let on = std::env::var("JAXE_QUAD_PREWARM").is_ok_and(|v| {
-            matches!(v.trim().to_ascii_lowercase().as_str(), "1" | "on" | "true" | "yes")
-        });
-        if on {
-            tracing::info!(
-                "pipelines (JAXE_QUAD_PREWARM): the quad mask variants of every listed pipeline are made ahead of time"
-            );
+/// A quad mask needs its own host pipeline. Expanding one previous draw
+/// to every pipeline with the same targets can queue thousands of variants.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+enum QuadPrewarm {
+    Off,
+    Targets,
+    Exact,
+}
+
+impl QuadPrewarm {
+    fn parse(value: Option<&str>) -> Self {
+        match value
+            .unwrap_or_default()
+            .trim()
+            .to_ascii_lowercase()
+            .as_str()
+        {
+            "1" | "on" | "true" | "yes" => Self::Targets,
+            "exact" => Self::Exact,
+            _ => Self::Off,
         }
-        on
+    }
+
+    /// The history names bases, but the resident prefix names variants.
+    /// No prefix means no exact preloads, including offline precompilation.
+    fn exact_bases(
+        self,
+        hot: &HashSet<String>,
+        history: impl FnOnce() -> HashSet<String>,
+    ) -> HashSet<String> {
+        if self != Self::Exact || hot.is_empty() {
+            return HashSet::new();
+        }
+        let mut bases = history();
+        bases.retain(|key| hot.contains(&quad_key(key)));
+        bases
+    }
+}
+
+fn quad_prewarm() -> QuadPrewarm {
+    static MODE: OnceLock<QuadPrewarm> = OnceLock::new();
+    *MODE.get_or_init(|| {
+        let mode = QuadPrewarm::parse(std::env::var("JAXE_QUAD_PREWARM").ok().as_deref());
+        if mode != QuadPrewarm::Off {
+            tracing::info!(?mode, "pipelines: quad mask preload (JAXE_QUAD_PREWARM)");
+        }
+        mode
     })
+}
+
+// The drawn-pipeline guard normally samples after a batch of retained PSOs.
+// Optional exact work must not assume a clear flag means memory was measured.
+// A missing sample defers only this attempt. Never block a real draw here.
+fn exact_room(sample: impl FnOnce() -> Option<(u64, u64)>) -> bool {
+    !DRAWN_COMMIT_LOW.load(Ordering::Relaxed)
+        && sample().is_some_and(|(used, limit)| {
+            !drawn_commit_headroom_low(limit.saturating_sub(used))
+        })
+}
+
+/// Filter on the resolved stages and key. Distinct listed entries may
+/// resolve to the same live base. Leave a skipped key available on recovery.
+fn take_exact_quad(
+    p: &Pending,
+    bases: &mut HashSet<String>,
+    sample: impl FnOnce() -> Option<(u64, u64)>,
+) -> bool {
+    !bases.is_empty()
+        && bases.contains(p.key())
+        && p.graphics.is_some()
+        && p.shaders.iter().any(|s| matches!(s.stage, "mesh" | "vertex"))
+        && p.shaders.iter().all(|s| matches!(s.stage, "vertex" | "mesh" | "pixel"))
+        && super::skipped_shader(&p.shaders).is_none()
+        && exact_room(sample)
+        && bases.remove(p.key())
 }
 
 fn listed() {
@@ -1660,7 +1727,9 @@ fn listed() {
                     "pipelines: previously used pipelines prioritized"
                 );
             }
-            let target_sets: HashSet<String> = if quad_prewarm() {
+            let mode = quad_prewarm();
+            let mut exact = mode.exact_bases(&hot_keys, super::created::quads);
+            let target_sets: HashSet<String> = if mode == QuadPrewarm::Targets {
                 let with_variant = super::created::quads();
                 list.iter()
                     .filter(|p| with_variant.contains(&p.key))
@@ -1724,15 +1793,9 @@ fn listed() {
                 {
                     candidates.push(p.clone());
                 }
-                // The quad mask variant of a listed pipeline is not made ahead of
-                // time unless it is asked for ([`quad_prewarm`]): the host driver
-                // compiles each variant as its own pipeline (its own pixel
-                // program), so making all of them ahead of time is a compile of
-                // every one of them that a run may never draw. The reference
-                // leaves them out too (its quad prewarm is off by
-                // default), and a draw that asks for one waits for it then
-                // ([`ready`]), with the frame's budget when it is asked for.
-                if variant {
+                // A base may already have warmed and been released. Its
+                // variant can still be new work for the same queue.
+                if variant || take_exact_quad(&p, &mut exact, system_commit) {
                     let q = shared(Pending::quad_of(&p));
                     if hot_keys.contains(q.key()) {
                         q.preload_resident.store(true, Ordering::Relaxed);
@@ -3615,6 +3678,119 @@ mod tests {
         assert!(!warms_driver_for(ColdDriver::Drawn, false, false, || true));
         assert!(!warms_driver_for(ColdDriver::All, true, true, || true));
         assert!(warms_driver_for(ColdDriver::All, false, true, || false));
+    }
+
+    #[test]
+    fn quad_prewarm_preserves_target_set_aliases_and_defaults_to_first_use() {
+        for value in [None, Some(""), Some("0"), Some("off"), Some("unknown")] {
+            assert_eq!(QuadPrewarm::parse(value), QuadPrewarm::Off);
+        }
+        for value in ["1", "on", " True ", "YES"] {
+            assert_eq!(QuadPrewarm::parse(Some(value)), QuadPrewarm::Targets);
+        }
+        assert_eq!(QuadPrewarm::parse(Some(" Exact ")), QuadPrewarm::Exact);
+        let no_read = || panic!("unexpected history read");
+        let hot = HashSet::from(["unused".to_owned()]);
+        for mode in [QuadPrewarm::Off, QuadPrewarm::Targets] {
+            assert!(mode.exact_bases(&hot, no_read).is_empty());
+        }
+        assert!(
+            QuadPrewarm::Exact
+                .exact_bases(&HashSet::new(), no_read)
+                .is_empty()
+        );
+    }
+
+    #[test]
+    fn exact_quad_requires_both_keys_and_queues_the_draw_variant_once() {
+        use super::super::created;
+        // The pipeline cache, switches and shared pipeline map are process-wide.
+        const CHILD: &str = "JAXE_TEST_EXACT_QUAD";
+        if std::env::var_os(CHILD).is_none() {
+            let out = std::process::Command::new(std::env::current_exe().unwrap())
+                .args([
+                    "--exact",
+                    "pipeline::make::tests::exact_quad_requires_both_keys_and_queues_the_draw_variant_once",
+                ])
+                .env(CHILD, "1")
+                .env("JAXE_QUAD_PREWARM", "exact")
+                .env_remove("JAXE_SKIP_PIPELINES")
+                .env("JAXE_PRELOAD_HOT_MAX", "1")
+                .output()
+                .unwrap();
+            let log = String::from_utf8_lossy(&out.stdout);
+            assert!(
+                out.status.success() && log.contains("1 passed"),
+                "{log}{}",
+                String::from_utf8_lossy(&out.stderr)
+            );
+            return;
+        }
+        let dir = std::env::temp_dir().join(format!("jaxe-quad-{}", std::process::id()));
+        std::fs::create_dir(&dir).unwrap();
+        super::super::use_pipeline_cache(dir.clone());
+        let make = |bytes: &[u8]| {
+            shared(Pending::new(
+                vec![super::super::shader("mesh", bytes)],
+                Some(Box::default()),
+            ))
+        };
+        let a = make(b"exact quad A");
+        let b = make(b"exact quad B");
+        assert_eq!(
+            a.graphics.as_ref().unwrap().target_set(),
+            b.graphics.as_ref().unwrap().target_set()
+        );
+        // The two draws saw the same targets, but only A fits the hot prefix.
+        for base in [&a, &b] {
+            created::note_quad(base.key());
+            created::note_hot(&quad_key(base.key()));
+        }
+        created::save().unwrap().unwrap();
+        let hot = created::hots_ordered()
+            .into_iter()
+            .take(hot_max())
+            .collect();
+        let mut bases = quad_prewarm().exact_bases(&hot, created::quads);
+        std::fs::remove_dir_all(&dir).unwrap();
+        assert_eq!(hot.len(), 1);
+        assert!(quad_prewarm().exact_bases(&hot, HashSet::new).is_empty());
+        let ample = || Some((1, DRAWN_LOW_COMMIT_HEADROOM_BYTES + 1));
+        assert!(!take_exact_quad(&b, &mut bases, || panic!("not hot")));
+        for headroom in [None, Some((1, 0)), Some((1, DRAWN_LOW_COMMIT_HEADROOM_BYTES))] {
+            assert!(!take_exact_quad(&a, &mut bases, || headroom));
+            assert!(bases.contains(a.key()));
+        }
+        DRAWN_COMMIT_LOW.store(true, Ordering::Relaxed);
+        assert!(!take_exact_quad(&a, &mut bases, ample));
+        DRAWN_COMMIT_LOW.store(false, Ordering::Relaxed);
+        assert!(take_exact_quad(&a, &mut bases, ample));
+        assert!(!take_exact_quad(&a, &mut bases, ample));
+
+        let mut queue = Queue::new();
+        let preload = shared(Pending::quad_of(&a));
+        assert_eq!(queue.push(&preload, QUEUED), Some(true));
+        let draw = shared(Pending::quad_of(&a));
+        assert!(Arc::ptr_eq(&preload, &draw));
+        assert_eq!(queue.push(&draw, REQUESTED), Some(false));
+        let Some(Work::Pipeline(picked)) = queue.pop(0) else {
+            panic!("missing requested variant")
+        };
+        assert!(Arc::ptr_eq(&draw, &picked));
+        assert!(queue.pop(1).is_none());
+    }
+
+    #[test]
+    fn exact_quad_rejects_compute_and_missing_graphics_even_with_history() {
+        let compute = Pending::new(
+            vec![super::super::shader("compute", b"quad compute")],
+            Some(Box::default()),
+        );
+        let missing = Pending::new(vec![super::super::shader("mesh", b"quad missing")], None);
+        let mut bases = HashSet::from([compute.key().to_owned(), missing.key().to_owned()]);
+        assert!(!take_exact_quad(&compute, &mut bases, || panic!("not graphics")));
+        assert!(!take_exact_quad(&missing, &mut bases, || panic!("not graphics")));
+        assert_eq!(bases.len(), 2);
     }
 
     #[test]
