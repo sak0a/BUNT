@@ -1,0 +1,238 @@
+// Production fragments inserted by run.py. All host and driver work ends in an event sink.
+#![allow(dead_code, non_snake_case)]
+use std::cell::UnsafeCell;
+use std::collections::VecDeque;
+use std::sync::{Mutex, Condvar, Arc, OnceLock};
+use std::sync::atomic::{AtomicU64, AtomicU32, Ordering::Relaxed};
+use std::ptr::null;
+
+mod tracing {
+    macro_rules! info { ($($t:tt)*) => {} }
+    pub(crate) use info;
+}
+mod perf_flags {
+    use super::*;
+    // TRIAL HERE
+}
+// OBJECT HERE
+// SLOT HERE
+// Unused methods are never called. Keep actual slot assignments in the noted table.
+const fn list_table(_: bool) -> [*const (); 160] { [null(); 160] }
+static LIST_FUNCTIONS: Table<160> = Table(list_table(false));
+static NEWER_LIST_FUNCTIONS: Table<160> = Table(list_table(true));
+mod host { pub struct HostList; }
+mod draw {
+    use super::*;
+    #[derive(Default)]
+    pub struct State(pub Vec<Event>);
+    impl State {
+        pub fn mesh_pair(&mut self, _: &List, offsets:[u64;2], mode:pairs::Mode) -> pairs::Result {
+            if mode != pairs::Mode::Execute { return pairs::Result::Arguments; }
+            for at in offsets { self.0.push(Event::Indirect(at)); }
+            pairs::Result::Paired
+        }
+    }
+    #[derive(Default)]
+    pub struct Slot(pub Mutex<State>);
+    impl Slot {
+        pub fn lock(&self) -> std::sync::MutexGuard<'_, State> { self.0.lock().unwrap() }
+    }
+}
+#[derive(Clone, PartialEq, Eq, Debug)]
+enum Event {
+    Index(u32,u32,u32,i32,u32), Mesh(u32,u32,u32), Top(u32),
+    Indirect(u64), Scissors(Vec<[u32;4]>),
+}
+#[repr(C)]
+struct List {
+    object: Object, noted: Arc<noted::Stream>,
+    host: Option<host::HostList>, state: draw::Slot,
+}
+fn with_state(this: This, f:impl FnOnce(&List,&mut draw::State)) {
+    // All recorded commands refer to one live, immobile list.
+    let list=unsafe { &*this.cast::<List>() };
+    f(list, &mut list.state.lock());
+}
+fn record(t: This, e: Event) { with_state(t, |_,s| s.0.push(e)) }
+mod windows {pub mod Win32 {pub mod Foundation {pub type RECT=[u32;4];}}}
+mod state {
+    use super::*;
+    pub fn draw_indexed(t:This,a:u32,b:u32,c:u32,d:i32,e:u32) {record(t, Event::Index(a,b,c,d,e))}
+    pub fn dispatch_mesh(t:This,a:u32,b:u32,c:u32) {record(t, Event::Mesh(a,b,c))}
+    pub fn topology(t:This,a:u32) { record(t,Event::Top(a)) }
+    pub fn scissors(t:This,n:u32,p:*const [u32;4]) {
+        let v = unsafe { std::slice::from_raw_parts(p,n as usize) }.to_vec();
+        record(t,Event::Scissors(v))
+    }
+}
+mod indirect { pub const MESH:u32=10; }
+mod signature {
+    pub fn layout(_:super::This) -> Option<(u32,&'static [[u32;4]])> {
+        Some((12,&[[super::indirect::MESH,0,0,0]]))
+    }
+}
+mod resource { pub fn buffer_bytes(_:super::This) -> Option<(usize,u64)> { Some((0,4096)) } }
+mod pairs {
+    use super::*;
+    #[derive(PartialEq,Eq,Copy,Clone)]pub enum Mode {Off, Observe, Execute}
+    #[derive(PartialEq,Eq,Copy,Clone)]pub enum Result {Arguments,Paired}
+    pub static SINGLE:AtomicU64=AtomicU64::new(0);
+    pub static ATTEMPTS:AtomicU64=AtomicU64::new(0);
+    pub static SUCCESS:AtomicU64=AtomicU64::new(0);
+    pub fn mode()->Mode { match std::env::args().nth(2).unwrap().as_str() {
+        "off"=>Mode::Off,"execute"=>Mode::Execute,"observe"=>Mode::Observe,_=>unreachable!()
+    }}
+    pub fn records(_:u64,_:u64,at:[u64;2])->Option<[u64;2]> { Some(at) }
+    pub fn count(r:Result) { ATTEMPTS.fetch_add(1,Relaxed); if r==Result::Paired {SUCCESS.fetch_add(1,Relaxed);} }
+}
+mod frame_lab {pub enum Op{Indirect} pub fn note(_:Op){}}
+fn count_draw(){}
+fn execute_indirect(t:This,_:This,_:u32,_:This,at:u64,_:This,_:u64) {record(t,Event::Indirect(at))}
+mod noted {
+    use super::*;
+    fn on()->bool {true}
+    // CHUNK HERE
+    // STREAM HERE
+    // RECORDER HERE
+    // PLAIN HERE
+    // ARRAY HERE
+    mod mesh_pair {
+        // PAIR HERE
+    }
+    // UNUSED HERE
+    // TABLE HERE
+
+    // Inspect physical lengths and every record boundary before any indirect replay.
+    pub fn inspect(t:This, bytes:usize, saved:usize, pending:bool, queued:Option<usize>) {
+        let s=stream(t);
+        let audit = |w:&[u64]| {
+            assert_eq!(w.as_ptr().align_offset(8),0);
+            let mut cursor=0;
+            while cursor<w.len(){
+                let next=w[cursor+1] as usize;
+                assert!((cursor+2..=w.len()).contains(&next));
+                cursor=next;
+            }
+            assert_eq!(cursor,w.len());
+        };
+        let open=unsafe{&*s.open.get()};
+        assert_eq!(open.len()*8,bytes);
+        assert_eq!(s.saved_words.get(),saved);
+        if pending { assert_eq!(s.candidate_end.get(),open.len()) }
+        if open.is_empty(){assert_eq!(s.candidate_end.get(),0)}
+        audit(open);
+        let q=lock(&s.line);
+        assert_eq!(q.chunks.len(), usize::from(queued.is_some()));
+        if let Some(len)=queued {assert_eq!(q.chunks[0].len(),len);audit(&q.chunks[0]);}
+    }
+    pub fn replay_job(t:This) {
+        let Job(address,s)=lock(&JOBS).pop_front().unwrap();
+        assert_eq!(address,t as usize);
+        std::thread::spawn(move || assert!(run_line(address as This,&s))).join().unwrap();
+    }
+    pub fn count()->u64 {COUNTS[0].load(Relaxed)}
+}
+// HOOK HERE
+
+fn suite(newer:bool, compact:bool) -> (usize,usize,usize,usize,usize) {
+    let table=noted::functions(newer);
+    let list=List {object:Object::new(table),noted:Default::default(),host:Some(host::HostList),state:Default::default()};
+    let t=std::ptr::from_ref(&list).cast::<Object>();
+    macro_rules! method {
+        ($slot:literal,$($kind:ty),*) => {{
+            let i=if newer {newer_slot($slot)} else {$slot};
+            // Each selected slot is called with exactly its declared argument list.
+            unsafe { std::mem::transmute::<*const (),extern "system" fn(This,$($kind),*)>(table.0[i]) }
+        }}
+    }
+    let draw=method!(13,u32,u32,u32,i32,u32);
+    let mesh=method!(127,u32,u32,u32);
+    let topology=method!(20,u32);
+    let scissors=method!(22,u32,*const [u32;4]);
+    let indirect=method!(59,This,u32,This,u64,This,u64);
+    let coupled=pairs::mode()!=pairs::Mode::Off;
+    let before=noted::count();
+    let attempts=pairs::ATTEMPTS.load(Relaxed);
+    let success=pairs::SUCCESS.load(Relaxed);
+    let (mut indexed,mut n,mut saved,mut pending,mut joined,mut chunks,mut drains)=(0,0,0,false,0,0,0);
+    let mut events=Vec::new();
+    let mut expect = |e:Event| events.push(e);
+    draw(null(),1,1,1,-1,1);
+    noted::inspect(t,0,0,false,None);
+    // 71*7 + 3*3 + 5 = 511. The second single mesh adds just one word.
+    let mut input = vec![Event::Index(0,1,u32::MAX,-7,4);71];
+    input.extend([Event::Top(9),Event::Top(9),Event::Top(9),Event::Indirect(0),Event::Indirect(12)]);
+    input.extend([Event::Index(u32::MAX,0,0x80000007,i32::MIN,u32::MAX);1]);
+    input.push(Event::Scissors(vec![[1,2,3,4];512]));
+    let mut seed=0x9e3779b9_u32;
+    for i in 0..16384_u32 {
+        seed=seed.wrapping_mul(1664525).wrapping_add(1013904223);
+        let y=seed.rotate_left(11);
+        input.push(match seed>>28 {
+            0|1|2=>Event::Indirect((i as u64%256)*12),
+            3=>Event::Mesh(seed,y,!seed),
+            4=>Event::Top(y),
+            5=>Event::Scissors(vec![[i,y,seed,0];1+(i%7) as usize]),
+            _=>Event::Index(seed,!y,y,match i%5 {0=>i32::MIN,1=>i32::MAX,2=>0,3=>-1,_=>seed as i32},!seed)
+        });
+    }
+    let mut recorded=0;
+    for e in input {
+        let paired=coupled && matches!(e,Event::Indirect(_)) && pending;
+        pending=coupled && matches!(e,Event::Indirect(_)) && !paired;
+        match &e {
+            Event::Index(a,b,c,d,e)=>{draw(t,*a,*b,*c,*d,*e);n+=7;indexed+=1;if compact {saved+=2}}
+            Event::Mesh(x,y,z)=>{mesh(t,*x,*y,*z);n+=5}
+            Event::Top(a)=>{topology(t,*a);n+=3}
+            Event::Indirect(at)=>{
+                indirect(t,t,1,t,*at,null(),0);
+                if paired {joined+=1;n+=1} else {n+=if coupled {5} else {8}}
+            }
+            Event::Scissors(v)=>{
+                let mut scratch=v.clone();
+                scissors(t,v.len() as u32,scratch.as_ptr());
+                scratch.fill([u32::MAX;4]); // The recorder must own a snapshot.
+                n+=4+2*v.len();
+            }
+        }
+        expect(e);
+        recorded+=1;
+        if n>=512 {
+            noted::inspect(t,0,0,false,Some(n-saved));
+            noted::replay_job(t);
+            chunks+=1; n=0;saved=0;pending=false;
+        } else {
+            noted::inspect(t,(n-saved)*8,saved,pending,None);
+        }
+        if recorded%137==0 {
+            if drains%2==0 {
+                assert_eq!(with_recording(t, |_,s|s.0.len()),Some(recorded));
+            } else {
+                noted::submitted(&[null(),t]);
+            }
+            noted::inspect(t,0,0,false,None);
+            n=0;saved=0;pending=false;drains+=1;
+        }
+    }
+    noted::drain(t);
+    noted::inspect(t,0,0,false,None);
+    assert_eq!(noted::count()-before,recorded as u64);
+    assert_eq!(pairs::ATTEMPTS.load(Relaxed)-attempts,joined as u64);
+    assert_eq!(pairs::SUCCESS.load(Relaxed)-success,if pairs::mode()==pairs::Mode::Execute {joined as u64} else {0});
+    assert_eq!(list.state.lock().0,events);
+    assert!(with_recording(null(), |_,_|()).is_none());
+    let other=Object::new(&FOREIGN);
+    assert!(with_recording(&other, |_,_|()).is_none());
+    (recorded,indexed,chunks,drains,joined)
+}
+static FOREIGN:Table<160>=Table([std::ptr::dangling();160]);
+
+fn main() {
+    let compact=std::env::args().nth(1).unwrap()=="compact";
+    let a=suite(false,compact);
+    // Workers are joined before changing this process's environment.
+    unsafe { std::env::set_var("JAXE_COMPACT_INDEXED", if compact {"0"} else {"1"}) };
+    let b=suite(true,compact);
+    assert_eq!(a,b);
+    println!("per table (calls,indexed,handoffs,periodic drains,mesh joins) = {a:?}");
+}
