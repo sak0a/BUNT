@@ -8,9 +8,23 @@ use super::*;
 // intentionally share bit 31. Reject all other bits and offsets separately.
 const GRID: u32 = 0x8088_aaff;
 
-pub(super) fn key(s: &mut Shader, position: [V; 4], fused: bool, fold: bool) -> V {
+// Three unsigned seven-bit fields at the source's ten-bit stride.
+pub(super) const SHARED_MASK: u32 = 127 | (127 << 10) | (127 << 20);
+
+pub(super) fn key(s: &mut Shader, position: [V; 4], fused: bool, fold: bool, share: bool) -> V {
     let m = &mut s.m;
-    let [x, y, z, w] = position.map(|v| m.cast(0, Cast::Bitcast, v, s.t.i32));
+    let [x, y, z, w] = position.map(|v| {
+        // Inspect only the actual position operand. Do not look through
+        // arithmetic, numeric conversions or other representations.
+        if share
+            && let V::Inst(id) = v
+            && let Op::Cast(Cast::Bitcast, bits) = m.insts[id as usize].op
+            && m.type_of(bits) == s.t.i32
+        {
+            return bits;
+        }
+        m.cast(0, Cast::Bitcast, v, s.t.i32)
+    });
     let zero = m.i32(0);
     let abs_x = imm(m, Bin::And, x, 0x7fff_ffff);
     let abs_y = imm(m, Bin::And, y, 0x7fff_ffff);
@@ -48,12 +62,23 @@ pub(super) fn key(s: &mut Shader, position: [V; 4], fused: bool, fold: bool) -> 
         let row = imm(m, Bin::LShr, offset, 20);
         imm(m, Bin::And, row, 31)
     };
-    let grid = m.i32(GRID);
-    let entry = m.bin(0, Bin::Shl, grid, shift);
+    let grid = m.i32(if share { GRID.reverse_bits() } else { GRID });
+    let entry = if share {
+        // Reversing all 32 bits turns the sign test into a direct Ubfe.
+        // The five-bit index above maps the upper endpoint (32) to zero.
+        let one = m.i32(1);
+        lanes::op(m, 52, &[one, shift, grid])
+    } else {
+        m.bin(0, Bin::Shl, grid, shift)
+    };
     let member = if fold {
         // The extracted bit is either zero or one. An unsigned value
         // is smaller exactly when that bit is one and bad is zero.
-        let bit = imm(m, Bin::LShr, entry, 31);
+        let bit = if share {
+            entry
+        } else {
+            imm(m, Bin::LShr, entry, 31)
+        };
         m.cmp(0, pred::IULT, bad, bit)
     } else {
         m.cmp(0, pred::SLT, entry, zero)
@@ -85,11 +110,11 @@ pub(super) fn guarded(m: &Module, v: V, n: u32) -> bool {
 
 // All lookups are in bounds even for repeated own corners. A zero packed
 // word still invalidates the triangle before its depth can affect a swap.
-fn triangle(m: &mut Module, lds: V, distinct: V, indices: [V; 3]) -> (V, V) {
+fn triangle(m: &mut Module, lds: V, indices: [V; 3]) -> (V, V, V) {
     let [a, b, c] = indices.map(|i| read(m, lds, i));
     let ab = m.cmp(0, pred::EQ, a, b);
     let ac = m.cmp(0, pred::EQ, a, c);
-    (a, all(m, &[distinct, ab, ac]))
+    (a, ab, ac)
 }
 
 pub(super) fn pair(
@@ -99,26 +124,66 @@ pub(super) fn pair(
     corners: [V; 3],
     other: V,
     fused: bool,
+    share: bool,
 ) -> ([V; 3], V, V, V) {
-    let (a, first) = triangle(m, lds, distinct, corners);
-    // The writer put three bounded 7-bit fields in bits 0..20, or zero.
+    let (a, ay, az) = triangle(m, lds, corners);
+    let first = all(m, &[distinct, ay, az]);
+    // Both packings clear all bits beyond the last seven-bit field.
+    let stride = if share { 10 } else { 7 };
     let x = imm(m, Bin::And, other, 127);
     let y = if fused {
-        lanes::extract(m, other, 7, 7)
+        lanes::extract(m, other, 7, stride)
     } else {
         let y = imm(m, Bin::LShr, other, 7);
         imm(m, Bin::And, y, 127)
     };
-    let z = imm(m, Bin::LShr, other, 14);
+    let z = imm(m, Bin::LShr, other, 2 * stride);
     let their = [x, y, z];
+    if share {
+        let (b, by, bz) = triangle(m, lds, their);
+        let equal = all(m, &[first, by, bz]);
+        // A nonzero pair of grid keys shares at least 0x3c000000.
+        // That's greater than every legal packed word. Subtraction wraps
+        // a rejected peer to UINT_MAX, and no unsigned value is < zero.
+        let common = m.bin(0, Bin::And, a, b);
+        let prior = imm(m, Bin::Sub, other, 1);
+        let known = m.cmp(0, pred::IULT, prior, common);
+        return (their, a, b, m.bin(0, Bin::And, equal, known));
+    }
     let zero = m.i32(0);
     let nonzero = m.cmp(0, pred::NE, other, zero);
-    let (b, second) = triangle(m, lds, nonzero, their);
+    let (b, by, bz) = triangle(m, lds, their);
+    let second = all(m, &[nonzero, by, bz]);
     // Every positive key in [1/16,1] has common exponent bits set. Thus
     // a & b is nonzero iff neither of these two keys is the sentinel.
     let common = m.bin(0, Bin::And, a, b);
     let known = m.cmp(0, pred::NE, common, zero);
     (their, a, b, all(m, &[first, second, known]))
+}
+
+#[test]
+fn share_contract() {
+    for row in 0..=32 {
+        let shift = row & 31;
+        assert_eq!((GRID << shift) >> 31, (GRID.reverse_bits() >> shift) & 1);
+    }
+    for shift in [0, 10, 20] {
+        for field in 0..1024 {
+            let raw = (field << shift) | 0xc000_0000;
+            assert_eq!(raw & SHARED_MASK, (field & 127) << shift);
+        }
+    }
+    for i in 0..=16 {
+        for j in 0..=16 {
+            let common = (i as f32 / 16.).to_bits() & (j as f32 / 16.).to_bits();
+            for other in [0, 1, SHARED_MASK] {
+                assert_eq!(
+                    other.wrapping_sub(1) < common,
+                    other != 0 && i != 0 && j != 0
+                );
+            }
+        }
+    }
 }
 
 #[test]

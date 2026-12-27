@@ -55,12 +55,20 @@ OPS = {
 }
 
 
-def check_reads(n, shared, loads, final):
+def pack(triangles, stride):
+    """Physical primitive-bank words, including the zero sentinel."""
+    return [sum(index << (stride*j) for j, index in enumerate(tri)) if len(set(tri)) == 3 else 0
+            for tri in triangles]
+
+
+def check_reads(n, shared, loads, final, stride=7):
     """Every partner lookup comes from its packed word, even on a refusal."""
     require(loads[0] == [n + (i ^ 1) for i in range(n)], 'wrong peer')
     packed = shared[n:]
-    require(all(word < 1 << 21 for word in packed), 'unused packed bits')
-    tuples = [tuple((word >> s) & 127 for s in (0, 7, 14)) for word in packed]
+    shifts = (0, stride, 2*stride)
+    mask = sum((n-1) << s for s in shifts)
+    require(all(word & ~mask == 0 for word in packed), 'unused packed bits')
+    tuples = [tuple((word >> s) & (n-1) for s in shifts) for word in packed]
     for i in range(n):
         own = tuple(col[i] for col in loads[1:4])
         peer = tuple(col[i] for col in loads[4:7])
@@ -90,6 +98,19 @@ def verify_words(values, word):
         base = (lane & ~31) | ((lane & 7) << 2)
         expected = (word + (base | (base << 10) | (base << 20))) & MASK
         require(actual == expected, ('word before culling', lane, word, actual, expected))
+
+
+def key_aliases(code, components):
+    """Find the original i32 inputs when the key reuses an exported bitcast."""
+    last = max(i for i, (op, _, _) in enumerate(code) if op == 'position')
+    first = next(i for i, (op, _, _) in enumerate(code) if op == 'store')
+    inputs = {a[0] for op, _, a in code if op == 'key_input'}
+    missing = set(components) - inputs
+    used = {v for _, _, args in code[last+1:first] for v in args}
+    direct = {args[0]: components[dst] for op, dst, args in code[:last]
+              if op == 'bitcast' and dst in missing and args[0] in used}
+    require(len(direct) == len(missing), 'wrong or missing shared position operand')
+    return direct
 
 
 def decode(text, n, ordered, *, guard_policy=None):
@@ -181,11 +202,17 @@ def decode(text, n, ordered, *, guard_policy=None):
             'output before count')
     require(names.count('sync') == int(ordered) and names.count('store') == 2*ordered
             and names.count('load') == 7*ordered, 'invalid LDS protocol')
+    aliases, stride = {}, 7
     if ordered:
         barrier = names.index('sync')
         require(f'@lds = external addrspace(3) global {array}, align 4' in text, 'wrong LDS size')
-        require({a[0] for name, _, a in code if name == 'key_input'} == set(components)
-                and len(components) == 4, 'expected four distinct position operands')
+        require(len(components) == 4, 'expected four distinct position operands')
+        if any(op == 'ubfe' and args[2] == str(signed(0xff551101)) for op, _, args in code):
+            aliases = key_aliases(code, components)
+            stride = 10
+        else:
+            require({a[0] for name, _, a in code if name == 'key_input'} == set(components),
+                    'expected four key bitcasts')
         require(names[:barrier].count('store') == 2 and 'load' not in names[:barrier]
                 and names[barrier+1:].count('indices') == 1, 'invalid barrier placement')
 
@@ -198,8 +225,13 @@ def decode(text, n, ordered, *, guard_policy=None):
         regs = {lane: ids, root: [word]*n}
         shared = [None]*(2*n)
         position, exports, loads = [], [], []
+        published = False
 
         def read(a):
+            # Model substitutions affect only the key computation, never
+            # the stored positions or any later use in the primitive path.
+            if hypothetical is not None and len(position) == 4 and not published and a in aliases:
+                return hypothetical[aliases[a]]
             if a.startswith('%'):
                 return regs[a]
             x = int(a == 'true') if a in ('true', 'false') else int(a) & MASK
@@ -210,7 +242,7 @@ def decode(text, n, ordered, *, guard_policy=None):
             if name in OPS:
                 regs[dst] = list(map(OPS[name], *args))
             elif name == 'key_input':
-                # Only the model stress test replaces these four bitcast inputs.
+                # Literal components and older arms still use explicit bitcasts.
                 regs[dst] = args[0] if hypothetical is None else hypothetical[components[tokens[0]]]
             elif name == 'position':
                 require(dst == len(position), 'missing position component')
@@ -221,6 +253,7 @@ def decode(text, n, ordered, *, guard_policy=None):
                 require(max(args[0]) < len(shared), 'out-of-range LDS pointer')
                 regs[dst] = args[0]
             elif name == 'store':
+                published = True
                 values, locations = args
                 require(locations == ids or locations == list(range(n, 2*n)), 'non-owner store')
                 for i, v in zip(locations, values):
@@ -234,9 +267,10 @@ def decode(text, n, ordered, *, guard_policy=None):
         if raw is not None:
             verify_words(regs[raw], word)
         if ordered:
-            check_reads(n, shared, loads, exports[-1])
+            check_reads(n, shared, loads, exports[-1], stride)
         return list(zip(*position)), exports, shared
 
+    execute.stride = stride
     return execute
 
 
@@ -300,7 +334,7 @@ def exact_key(raw):
 
 
 def stress(arms, n):
-    """Model only. Feed hypothetical XYZW into the key bitcasts, without editing DXIL."""
+    """Model only. Feed hypothetical XYZW into the key computation without editing DXIL."""
     samples = []
     for w in (1, 2, 4, 8):
         for k in range(1, 17):
@@ -375,7 +409,8 @@ def exercise(dest, edges, case, n, *, guards=False, raw=False):
             require(len(writes) == 2 and writes[0] == [ZERO]*n, (label, 'initial clear'))
             if arm != 'before':
                 require(shared[:n] == [p[2] for p in pos], (label, 'vertex keys'))
-                require(shared[n:] == packed, (label, 'packed indices'))
+                physical = packed if execute.stride == 7 else pack(original, execute.stride)
+                require(shared[n:] == physical, (label, 'packed indices'))
             # Exact ordered tuples test winding as well as culls and pair identity.
             if writes[-1] != ordered[arm]:
                 i = next(i for i in range(n) if writes[-1][i] != ordered[arm][i])
@@ -450,8 +485,8 @@ def clip_pairs():
 def differential(control: Path, candidate: Path, edges: int):
     """Optional model-only stress on two sets of validated dumps.
 
-    Replace only the four inputs to the key bitcasts. Compare both programs'
-    shared banks, position writes and final tuples to an exact-rational oracle.
+    Replace only the four inputs to the key. Compare each physical bank layout,
+    position writes and final tuples to an exact-rational oracle.
     Counts describe modeled inputs once, shared by both implementations and arms.
     """
     require(edges in (0, 1), 'invalid corner policy')
@@ -501,7 +536,9 @@ def differential(control: Path, candidate: Path, edges: int):
                     output = old(word, inputs)
                     require(output == (pos, [[ZERO]*n, expected[arm]], bank+packed),
                             (label, 'reference disagrees with oracle'))
-                    require(new(word, inputs) == output, (label, 'differential mismatch'))
+                    physical = packed if new.stride == 7 else pack(original, new.stride)
+                    require(new(word, inputs) == (output[0], output[1], bank+physical),
+                            (label, 'differential mismatch'))
     require(all(stats.values()), 'missing stress control')
     return dict(stats, valid_inputs=sum(bool(k) for k in keys), invalid_inputs=keys.count(0))
 
@@ -510,10 +547,12 @@ def parity(dest, edges):
     """Model every ordered key pair at every adjacent slot of the 128-lane fixture."""
     n, word = 128, 0x00200400
     pos = vertices(n, False)
-    original, packed, _ = reference(n, word, edges, pos)
+    original, _, _ = reference(n, word, edges, pos)
     swapped = [original[i ^ 1] for i in range(n)]
     programs = {a: decode((dest / f'plain-128-{a}.ll').read_text(), n, True, guard_policy=edges)
                 for a in ('lt', 'gt')}
+    require(programs['lt'].stride == programs['gt'].stride, 'different bank layouts')
+    packed = pack(original, programs['lt'].stride)
     x, y, _, w = zip(*pos)
     counts = Counter()
     for left in range(17):
@@ -528,6 +567,30 @@ def parity(dest, edges):
                 expected = swapped if arm == outcome else original
                 require(execute(word, (x, y, bank, w)) == (pos, [[ZERO]*n, expected], bank+packed),
                         (edges, left, right, arm, 'lane parity mismatch'))
+    return dict(counts)
+
+
+def sentinel_pairs(dest, edges):
+    """A culled peer reads vertex zero, whose key may be valid and different."""
+    counts = Counter()
+    for n in (32, 64, 128):
+        programs = [decode((dest / f'plain-{n}-{a}.ll').read_text(), n, True, guard_policy=edges)
+                    for a in ('lt', 'gt')]
+        pos = vertices(n, False)
+        x, y, _, w = zip(*pos)
+        # First put the largest in-range corners directly before a cull.
+        # Then wrap the whole word so a cull is followed by (1, 2, 3).
+        words = [(n-3) | (n-2) << 10 | (n-1) << 20, (0x00300801 - 4*0x100401) & MASK]
+        for invalid, word in zip((1, 0), words):
+            original, _, _ = reference(n, word, edges, pos)
+            require(original[invalid] == ZERO and 0 not in original[invalid ^ 1], 'missing cull control')
+            for left, right in ((1, 16), (16, 1)):
+                bank = [bits(left/16)] + [bits(right/16)]*(n-1)
+                for execute in programs:
+                    expected = pos, [[ZERO]*n, original], bank + pack(original, execute.stride)
+                    require(execute(word, (x, y, bank, w)) == expected,
+                            (edges, n, word, left, 'swapped a culled peer'))
+                counts.update(groups=1, pairs=n//2)
     return dict(counts)
 
 

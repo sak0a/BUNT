@@ -6,6 +6,40 @@ import check
 
 
 class KeyChecks(unittest.TestCase):
+    def test_ten_bit_spacing_rejects_high_flags_and_wrong_peer(self):
+        n = 32
+        triangles = [(0, 3, 31), (16, 2, 1)]*(n//2)
+        shared = [0]*n + check.pack(triangles, 10)
+        self.assertEqual(shared[n], 3 << 10 | 31 << 20)
+        self.assertEqual(check.pack([(1, 1, 3)], 10), [0])
+        own = [list(v) for v in zip(*triangles)]
+        peer = [[col[i ^ 1] for i in range(n)] for col in own]
+        loads = [[n + (i ^ 1) for i in range(n)]] + own + peer
+        check.check_reads(n, shared, loads, triangles, 10)
+        for bit in (5, 9, 15, 19, 25, 29, 30, 31):
+            damaged = shared.copy()
+            damaged[n] |= 1 << bit
+            with self.assertRaisesRegex(ValueError, 'unused packed bits'):
+                check.check_reads(n, damaged, loads, triangles, 10)
+        loads[4] = own[0]
+        with self.assertRaisesRegex(ValueError, 'peer key'):
+            check.check_reads(n, shared, loads, triangles, 10)
+
+    def test_shared_key_inputs_require_the_actual_export_bitcast(self):
+        exports = {'%10': 0, '%11': 1, 'z': 2, 'w': 3}
+        code = [('bitcast', '%10', ('%1',)), ('bitcast', '%11', ('%2',)),
+                ('position', 3, ('w',)), ('key_input', '%12', ('z',)),
+                ('key_input', '%13', ('w',)), ('umax', '%14', ('%1', '%2')),
+                ('store', None, ('%14', '%15'))]
+        self.assertEqual(check.key_aliases(code, exports), {'%1': 0, '%2': 1})
+        for index, wrong in ((0, ('uitofp', '%10', ('%1',))),
+                             (1, ('bitcast', '%11', ('%1',))),
+                             (5, ('umax', '%14', ('%1', '%3')))):
+            bad = code.copy()
+            bad[index] = wrong
+            with self.assertRaisesRegex(ValueError, 'shared position'):
+                check.key_aliases(bad, exports)
+
     def test_raw_guard_requires_one_matching_mask_and_detects_hidden_changes(self):
         # With bit 31 set, changing the low field can be invisible after culling.
         mask = str(check.signed(0xbe0f83e0))

@@ -15,8 +15,14 @@ import check
 import run
 
 UNCHANGED = ("reversed-ordinary", "no-lanes-ordinary", "no-fold-ordinary")
+# Run these existing settings again with sharing requested. Only the
+# full matched sort may produce a different shader.
+SHARE = {"share": "fold", "reversed-share": "reversed-fold",
+         "no-lanes-share": "no-lanes", "no-fold-share": "lanes",
+         "share-ordinary": "ordinary", "reversed-share-ordinary": "reversed-ordinary",
+         "no-lanes-share-ordinary": "no-lanes-ordinary", "no-fold-share-ordinary": "no-fold-ordinary"}
 CASES = ("compact", "lanes", "reversed-compact", "reversed-lanes",
-         "fold", "reversed-fold", "no-lanes", "ordinary") + UNCHANGED
+         "fold", "reversed-fold", "no-lanes", "ordinary") + UNCHANGED + tuple(SHARE)
 
 # The final reject OR still ranges over the same three guards. Commuting
 # its operands preserves the predicate and defeats only the exact suffix.
@@ -46,7 +52,7 @@ def prepare(out):
     env = run.prepare(out)
     env.update(TMPDIR=str(out), CARGO_PROFILE_TEST_OPT_LEVEL="0")
     path = out / "crates/jaxe-shader/tests/mesh_keys/pass.rs"
-    run.attach(path, "3e2042ffc4e73802462d7d60fd19f0acbd0bd41a92cf2edbc34a445d1e3c61da",
+    run.attach(path, "43446832bd0a5499ac59622e255e670363627c104e870e5a928827d07c69b0db",
                b"pub(crate) fn apply(s: &mut Shader) {", COMMUTE)
     anchor = b"    let fused = word.is_some();"
     data = path.read_bytes()
@@ -63,11 +69,14 @@ def prepare(out):
 
 def emit(out, env):
     for policy in (0, 1):
-        for case in CASES:
-            dest = out / f"{case}-{policy}"
+        for tag in CASES:
+            dest = out / f"{tag}-{policy}"
             dest.mkdir()
             flags = dict(JAXE_TEST_COMPACT_KEY="1", JAXE_TEST_EARLY_KEY="1",
                          JAXE_MESH_EDGE_FLAGS=str(policy), JAXE_TEST_MESH_KEY_DIR=str(dest))
+            case = SHARE.get(tag, tag)
+            if tag in SHARE:
+                flags["JAXE_TEST_SHARE_KEY"] = "1"
             if case.startswith("reversed-"):
                 flags["JAXE_TEST_COMMUTE_GUARD"] = "1"
             if case in ("lanes", "reversed-lanes", "fold", "reversed-fold",
@@ -143,20 +152,27 @@ def verify(out):
                 refused += 1
                 continue
             changed_or(bodies[0], bodies[2])
+            by_case = dict(zip(CASES, modules))
+            for tag, original in SHARE.items():
+                changed = tag == "share" and arm != "before"
+                check.require((by_case[tag] != by_case[original]) == changed,
+                              (label, tag, "unexpected sharing decision"))
             check.require(alt == fallback == alt_fold, (label, "nonmatching suffix changed DXIL"))
             check.require(compact == no_lanes, (label, "fold active without lanes"))
             if arm == "before":
                 check.require(compact == fused == fold == ordinary, (label, "unmodified baseline changed"))
-                check.require(modules[8:] == (alt, compact, compact), (label, "wrong ordinary baseline"))
+                check.require(modules[8:11] == (alt, compact, compact), (label, "wrong ordinary baseline"))
                 continue
-            check.require(len({compact, fused, fold, ordinary}) == 4, (label, "missing variant"))
+            check.require(len({compact, fused, fold, ordinary, by_case["share"]}) == 5,
+                          (label, "missing variant"))
             check.require(any("@dx.op.tertiary.i32(i32 52," in line for line in bodies[1]),
                           (label, "missing fused extract"))
             check.require(not any("@dx.op.tertiary.i32" in line for line in bodies[3]),
                           (label, "unexpected fallback intrinsic"))
             for tag, d, data in zip(CASES, dirs, modules):
                 baseline = (d / f"{case}-{count}-before.dxil").read_bytes()
-                check.require((data == baseline) == (tag in UNCHANGED), (label, tag, "unexpected change"))
+                unchanged = SHARE.get(tag, tag) in UNCHANGED
+                check.require((data == baseline) == unchanged, (label, tag, "unexpected change"))
             if arm == "lt":
                 # Both direction requests produce exactly the same ordinary shader.
                 root = out / f"ordinary-{policy}" / f"{case}-{count}"
@@ -168,8 +184,9 @@ def verify(out):
                                 instructions=list(map(len, bodies)),
                                 sha256=[hashlib.sha256(data).hexdigest() for data in modules]))
     check.require(len(records) == 24 and refused == 30, "incomplete fixtures")
+    unchanged = sum(SHARE.get(tag, tag) in UNCHANGED for tag in CASES)
     report = dict(accepted=len(records), refused_files=refused, unique_validated=len(checked),
-                  order=CASES, ordinary_groups=groups, ordinary_unchanged=len(UNCHANGED)*len(records),
+                  order=CASES, ordinary_groups=groups, ordinary_unchanged=unchanged*len(records),
                   rows=records)
     (out / "fallback.json").write_text(json.dumps(report, indent=2) + "\n")
     print(f"{len(records)} accepted arms retained compact on commuted guards, "

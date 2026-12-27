@@ -7,7 +7,7 @@ import sys
 
 def summarize(results):
     for edges in (0, 1):
-        for mode in ('default', 'early', 'compact', 'lanes', 'fold'):
+        for mode in ('default', 'early', 'compact', 'lanes', 'fold', 'share'):
             if f'{mode}-{edges}' not in results:
                 continue
             data = results[f'{mode}-{edges}']
@@ -22,6 +22,8 @@ def summarize(results):
                 print(f'{mode} edges={edges} guard sweep {dict(totals)}')
             if 'parity' in data:
                 print(f"{mode} edges={edges} modeled parity {data['parity']}")
+            if 'sentinels' in data:
+                print(f"{mode} edges={edges} modeled culls {data['sentinels']}")
         for case in ('plain', 'tie'):
             for arm in ('lt', 'gt'):
                 totals = Counter()

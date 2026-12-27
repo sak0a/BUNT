@@ -81,12 +81,13 @@ pub(super) fn take_suffix(m: &mut Module, corners: [V; 3], n: u32, emit: u32) ->
 }
 
 impl Word {
-    pub(super) fn corners(self, m: &mut Module, n: u32) -> [V; 3] {
+    pub(super) fn decode(self, m: &mut Module, n: u32) -> ([V; 3], V) {
         let zero = m.i32(0);
         let high = imm(m, Bin::And, self.value, self.reject_mask);
         let ok = m.cmp(0, pred::EQ, high, zero);
         let word = m.select(0, ok, self.value, zero);
-        [0, 10, 20].map(|offset| extract(m, word, n.trailing_zeros(), offset))
+        let corners = [0, 10, 20].map(|offset| extract(m, word, n.trailing_zeros(), offset));
+        (corners, word)
     }
 }
 

@@ -1,4 +1,4 @@
-"""Cross-check the replay meter against the compact, lanes and fold mesh fixtures.
+"""Cross-check the replay meter against the compact, lanes, fold and share mesh fixtures.
 
 DXIL is interpreted. The controller, pixel shader, targets and counter data are
 test doubles. No capture, RenderDoc installation or GPU is involved.
@@ -18,7 +18,7 @@ import test_meter as mock
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import check
 
-MODES = ('compact', 'lanes', 'fold')
+MODES = ('compact', 'lanes', 'fold', 'share')
 
 
 class MeshOut(mock.Controller):
@@ -71,7 +71,7 @@ def fixture(dest, edges, case, n):
         path = dest / f'{case}-{n}-{arm}.dxil'
         dump = subprocess.check_output(['dxc', '-dumpbin', path])
         check.require(dump == path.with_suffix('.ll').read_bytes(), (path, 'stale dump'))
-        guarded = arm != 'before' and dest.name.startswith(('lanes-', 'fold-'))
+        guarded = arm != 'before' and dest.name.startswith(('lanes-', 'fold-', 'share-'))
         programs[arm] = check.decode(dump.decode(), n, arm != 'before',
                                      guard_policy=edges if guarded else None)
         codes['ms' if arm == 'before' else 'ms_' + arm] = path.read_bytes()

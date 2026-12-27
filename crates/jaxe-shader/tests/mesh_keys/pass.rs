@@ -217,7 +217,14 @@ fn key(s: &mut Shader, position: [V; 4]) -> V {
     m.select(0, valid, depth, zero)
 }
 
-fn pack(m: &mut Module, [a, b, c]: [V; 3], lanes: u32, bounded: bool, fused: bool) -> (V, V) {
+fn pack(
+    m: &mut Module,
+    [a, b, c]: [V; 3],
+    lanes: u32,
+    bounded: bool,
+    fused: bool,
+    guarded_word: Option<V>,
+) -> (V, V) {
     let n = m.i32(lanes);
     let zero = m.i32(0);
     let bounds = (!bounded).then(|| [a, b, c].map(|i| m.cmp(0, pred::IULT, i, n)));
@@ -228,7 +235,11 @@ fn pack(m: &mut Module, [a, b, c]: [V; 3], lanes: u32, bounded: bool, fused: boo
         Some([x, y, z]) => all(m, &[x, y, z, ab, bc, ac]),
         None => all(m, &[ab, bc, ac]),
     };
-    let abc = if fused {
+    let abc = if let Some(word) = guarded_word {
+        // Share the export's spacing. Remove edge flags and padding only
+        // after the full reject mask has run, including the cull bit.
+        imm(m, Bin::And, word, compact::SHARED_MASK)
+    } else if fused {
         lanes::pack(m, a, b, c)
     } else {
         let b = imm(m, Bin::Shl, b, 7);
@@ -291,7 +302,7 @@ fn exchange(s: &mut Shader, site: Site, reverse: bool) {
         let Some(word) = word else { return };
         // Charge the same integer cleanup and guard to the ordinary control.
         // Keep the original initialization and emit the unchanged final tuple.
-        let [i, j, k] = word.corners(&mut s.m, lanes);
+        let ([i, j, k], _) = word.decode(&mut s.m, lanes);
         s.op(
             0,
             "emitIndices",
@@ -318,16 +329,23 @@ fn exchange(s: &mut Shader, site: Site, reverse: bool) {
     } else {
         Vec::new()
     };
+    let share = fold && enabled("JAXE_TEST_SHARE_KEY");
     let depth = if compact {
-        compact::key(s, position, fused, fold)
+        compact::key(s, position, fused, fold, share)
     } else {
         key(s, position)
     };
     let p = s.m.element(0, lds, flat);
     s.m.store(0, p, depth);
     s.m.blocks[0].body.extend(tail);
-    let corners = word.map_or(corners, |w| w.corners(&mut s.m, lanes));
-    let (packed, distinct) = pack(&mut s.m, corners, lanes, direct, fused);
+    let (corners, guarded_word) = match word {
+        Some(w) => {
+            let (decoded, guarded) = w.decode(&mut s.m, lanes);
+            (decoded, share.then_some(guarded))
+        }
+        None => (corners, None),
+    };
+    let (packed, distinct) = pack(&mut s.m, corners, lanes, direct, fused, guarded_word);
     let slot = imm(&mut s.m, Bin::Add, flat, lanes);
     let p = s.m.element(0, lds, slot);
     s.m.store(0, p, packed);
@@ -338,7 +356,7 @@ fn exchange(s: &mut Shader, site: Site, reverse: bool) {
     let peer = imm(m, Bin::Xor, slot, 1);
     let other = read(m, lds, peer);
     let (their, a, b, valid) = if direct {
-        let (their, a, b, valid) = compact::pair(m, lds, distinct, corners, other, fused);
+        let (their, a, b, valid) = compact::pair(m, lds, distinct, corners, other, fused, share);
         (their, a, b, Some(valid))
     } else {
         let (_, a) = triangle(m, lds, packed, lanes);

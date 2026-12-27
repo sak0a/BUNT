@@ -49,6 +49,11 @@ def prepare(out):
            b'\n        #[cfg(test)]\n        super::bitcode::opt::mesh_keys::apply(&mut self);')
     obj = out / 'linux.o'
     sp.run(['cc', '-c', HERE / 'linux.c', '-o', obj], check=True)
+    return test_environment(out)
+
+
+def test_environment(out):
+    obj = out / 'linux.o'
     env = {k: v for k, v in os.environ.items() if not k.startswith('JAXE_')}
     env.pop('CARGO_ENCODED_RUSTFLAGS', None)
     env.update(RUSTFLAGS=f'-Clink-arg={obj}', CARGO_TARGET_DIR=str(out / 'target'),
@@ -104,7 +109,7 @@ def validate(dest, mode):
                 pos = body.rindex(b'@dx.op.storeVertexOutput')
                 first = body.index(b'store i32 ')
                 load = body.index(b'@dx.op.cbufferLoadLegacy.i32')
-                check.require(pos < first and (first < load) == (mode in ('early', 'compact', 'lanes', 'fold')),
+                check.require(pos < first and (first < load) == (mode != 'default'),
                               'unexpected key placement')
                 if mode == 'lanes':
                     check.require(body.count(b'@dx.op.binary.i32(i32 39,') == 1 and
@@ -115,6 +120,12 @@ def validate(dest, mode):
                     check.require(b'@dx.op.unaryBits.i32(' not in body and
                                   body.count(b'@dx.op.tertiary.i32(i32 49,') >= 3 and
                                   b'i32 1049601,' in body, (path.name, 'missing integer fold'))
+                if mode == 'share':
+                    check.require(b'@dx.op.unaryBits.i32(' not in body and
+                                  b'i32 1049601,' in body and b'i32 -11202303)' in body and
+                                  b'@dx.op.tertiary.i32(i32 52, i32 7, i32 10,' in body and
+                                  body.count(b'bitcast float ') == (2 if name.startswith('tie-') else 1),
+                                  (path.name, 'missing shared inputs or index layout'))
             sizes[path.stem] = dict(bytes=len(data), sha256=hashlib.sha256(data).hexdigest(),
                                     instructions=sum(bool(line.strip()) and not line.startswith(b';')
                                                      for line in body.splitlines()))
@@ -142,27 +153,32 @@ def verify_policy(out, edges, modes):
             check.require((info == normal['modules'][key]) == same, key)
         if mode == 'early':
             continue
-        control_mode = {'compact': 'early', 'lanes': 'compact', 'fold': 'lanes'}[mode]
+        control_mode = {'compact': 'early', 'lanes': 'compact', 'fold': 'lanes', 'share': 'fold'}[mode]
         previous = f'{control_mode}-{edges}'
         row['differential'] = check.differential(out / previous, dest, edges)
         for key, info in row['modules'].items():
             control = results[previous]['modules'][key]
             if key.startswith(('plain-', 'tie-')) and not key.endswith('before'):
                 check.require(info['instructions'] < control['instructions'], key)
-        if mode in ('lanes', 'fold'):
+        if mode in ('lanes', 'fold', 'share'):
             check.require(row['differential'] == results[previous]['differential'],
                           'different modeled key coverage')
             row['guards'] = {}
             for n in (32, 64, 128):
                 name = f'plain-{n}'
                 stats = check.exercise(dest, edges, 'plain', n, guards=True, raw=True)
-                # The lanes row was just checked against compact in this run.
-                baseline = (results[previous]['guards'][name] if mode == 'fold' else
+                # Use the previous arm's guard sweep from this same run.
+                baseline = (results[previous]['guards'][name] if mode != 'lanes' else
                             check.exercise(out / previous, edges, 'plain', n, guards=True))
                 check.require(stats == baseline, (n, 'different guard coverage'))
                 row['guards'][name] = stats
-        if mode == 'fold':
+        if mode in ('fold', 'share'):
             row['parity'] = check.parity(dest, edges)
+        if mode == 'share':
+            check.require(row['parity'] == results[previous]['parity'], 'different lane parity coverage')
+            row['sentinels'] = check.sentinel_pairs(dest, edges)
+            check.require(row['sentinels'] == check.sentinel_pairs(out / previous, edges),
+                          'different cull control coverage')
     return results
 
 
@@ -172,18 +188,22 @@ def main():
     parser.add_argument('--cache', type=lambda name: Path(name).resolve(),
                         help='optional private created-shaders.bin for a read-only structural screen')
     args = parser.parse_args()
-    out = args.out
-    env = prepare(out)
+    run_suite(args.out, prepare(args.out), args.cache)
+
+
+def run_suite(out, env, cache=None):
     test(out, env, 'screen::lengths')
     test(out, env, 'compact::requires_matching_bounds')
     test(out, env, 'lanes::requires_exact_suffix')
     test(out, env, 'fold::requires_integer_proofs')
+    test(out, env, 'compact::share_contract')
     early = {'JAXE_TEST_EARLY_KEY': '1'}
     compact = {**early, 'JAXE_TEST_COMPACT_KEY': '1'}
     lanes = {**compact, 'JAXE_TEST_LANES_KEY': '1'}
     fold = {**lanes, 'JAXE_TEST_FOLD_KEY': '1'}
-    modes = dict(default={}, early=early, compact=compact, lanes=lanes, fold=fold,
-                 exact={**fold, 'JAXE_MESH_COUNTS': 'exact'}, fast={**fold, 'JAXE_FAST_FP': 'fast'})
+    share = {**fold, 'JAXE_TEST_SHARE_KEY': '1'}
+    modes = dict(default={}, early=early, compact=compact, lanes=lanes, fold=fold, share=share,
+                 exact={**share, 'JAXE_MESH_COUNTS': 'exact'}, fast={**share, 'JAXE_FAST_FP': 'fast'})
     for edges in (0, 1):
         for mode, settings in modes.items():
             dest = out / f'{mode}-{edges}'
@@ -197,9 +217,9 @@ def main():
         for job in jobs:
             results.update(job.result())
     (out / 'results.json').write_text(json.dumps(results, indent=2) + '\n')
-    if args.cache:
+    if cache:
         test(out, env, 'screen::private_screen', '--ignored', '--nocapture', '--test-threads=2',
-             JAXE_TEST_SHADER_CACHE=str(args.cache), JAXE_SHADER_OPT='16716287', JAXE_MESH_WAVE32='1')
+             JAXE_TEST_SHADER_CACHE=str(cache), JAXE_SHADER_OPT='16716287', JAXE_MESH_WAVE32='1')
         print('mesh-profile v1 703aff4 rdna4 16716287 wave32 default-counts')
 
 
