@@ -35,6 +35,8 @@ def decode(text):
         return op, tuple(re.findall(r'i32 ([^,)]+)', s)[1:]), dst
     if s.startswith('extractvalue %dx.types.CBufRet.i32 ') and s.endswith(', 0'):
         return 'extract', (s.split()[-2][:-1],), dst
+    if s.startswith('extractvalue %dx.types.CBufRet.i32 ') and s.endswith(', 1'):
+        return 'second', (s.split()[-2][:-1],), dst
     if m := re.fullmatch(r'uitofp i32 (%\d+) to float', s):
         return 'uitofp', m.groups(), dst
     if s.startswith('br '):
@@ -83,7 +85,7 @@ class Program:
                 (shape, n, "unexpected LDS owner, slot or contents"))
         return result
 
-    def lane(self, i, word, shared, owners, stride):
+    def lane(self, i, word, shared, owners, stride, *, other=None):
         def read(k):
             return regs[k] if k.startswith('%') else int(k) & MASK
 
@@ -141,6 +143,14 @@ class Program:
                 value = shared[args[0]]
             elif op == 'extract':
                 value = args[0]
+            elif op == 'second' and other is not None:
+                value = other
+            elif op == 'binary.i32' and other is not None:
+                value = min(args)
+            elif op == 'tertiary.i32' and other is not None:
+                width, shift, data = args
+                require(0 < width < 32 and width + shift <= 32, 'unsupported bitfield')
+                value = (data >> shift) & ((1 << width) - 1)
             elif op == 'setMeshOutputCounts':
                 counts = tuple(args)
                 continue

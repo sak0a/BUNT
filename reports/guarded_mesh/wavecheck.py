@@ -1,4 +1,4 @@
-"""Compare #51 and this worktree using the same synthetic shader inputs."""
+"""Compare #53 and this worktree using the same synthetic shader inputs."""
 import argparse
 from collections import Counter
 import json
@@ -8,22 +8,19 @@ import subprocess as sp
 
 import faults
 import leader
+import prefix
 import run
 from run import MODES, SHAPES, SIZES, require
 
-PARENT = "af76d6111c164ad216b4a7aef3197980fc2e1afe"
+PARENT = "8071dbcfcc8f17db297c3461dcef493fac2ebab2"
 ERROR = "WaveSize only allowed on compute or node shaders"
 GUEST_STORAGE = {"shared", "two_barriers", "full", "existing"}
-FIRST = {"readfirst", "derived", "derived_shared"}
-NEGATIVE = {"derived_full", "late", "twice", "aliased_store", "dead"}
+ALWAYS_PINNED = {"late", "twice", "aliased_store", "shifted_full"}
+NEGATIVE = ALWAYS_PINNED | {"other_mask", "high_shift", "uninit_index", "dead"}
 VALIDATED = {}
 
-
-ALL_SHAPES = set(SHAPES) | GUEST_STORAGE | FIRST | NEGATIVE | set("""
-alias bad_shift branch_nz duplicate early main missing missing_position multi_writer
-no_writer other_word p_hole repeat request_export uniform v_hole wave_shift
-wide wrong_lane
-""".split())
+ALL_SHAPES = set(SHAPES) | GUEST_STORAGE | leader.LEADERS | NEGATIVE | prefix.ALL | {
+    "main", "missing", "missing_position", "uniform"}
 EXPECTED = {f"{s}-{n}.dxil" for s in ALL_SHAPES for n in SIZES} | {
     "compute-32.dxil", "compute-64.dxil"}
 
@@ -56,11 +53,25 @@ def dump(file):
     return sp.check_output(["dxc", "-dumpbin", file], text=True)
 
 
-def check_one(paths, mode, name, mask, evidence):
-    old, legacy, portable, trial = [d / name for d in paths]
+def instructions(asm):
+    body = asm.split("define void @main() {\n", 1)[1].split("\n}", 1)[0]
+    return sum(bool(line.partition(";")[0].strip()) for line in body.splitlines())
+
+
+def check_one(paths, mode, name, mask, evidence, coverage):
+    old, legacy, portable, trial = [d / name for d in paths[:4]]
     shape, number = old.stem.split("-")
     n = int(number)
+    exact = mode == "exact"
+    infer = exact and shape in prefix.RECOVERY
     require(old.read_bytes() == portable.read_bytes(), ("unset changed", mode, name))
+    if exact:
+        absent, recovery = [d / name for d in paths[4:]]
+        require(absent.read_bytes() == portable.read_bytes(), absent)
+        require((trial.read_bytes() != recovery.read_bytes()) == infer, recovery)
+        if infer:
+            require(trial.read_bytes() == legacy.read_bytes(), "ordinary exact inferred counts")
+            trial = recovery
     if shape == "compute":
         require(old.read_bytes() == legacy.read_bytes() == trial.read_bytes(), name)
         require(psv(trial) == (5, (n, n)), name)
@@ -69,78 +80,96 @@ def check_one(paths, mode, name, mask, evidence):
 
     bad = shape == "missing_position"
     unpinned, forced = (13, (0, 0xffffffff)), (13, (32, 32))
-    require(n in SIZES and psv(old) == unpinned, name)
+    require(n in SIZES and psv(old) == unpinned, old)
     validate(old, malformed=bad)
-    denied = shape in NEGATIVE
-    previous_width = (shape in GUEST_STORAGE | FIRST | NEGATIVE
-                      or (mode == "exact" and shape not in (*SHAPES, "missing", "uniform")))
-    if shape == "dead":
-        # A dead intrinsic can disappear in the parent depending on the passes.
-        previous_width = psv(legacy) == forced
-    require(psv(legacy) == (forced if previous_width else unpinned), legacy)
-    validate(legacy, pinned=previous_width, malformed=bad)
-    if not previous_width:
-        require(old.read_bytes() == legacy.read_bytes(), legacy)
-    repaired = shape in GUEST_STORAGE | FIRST or (shape == "main" and mode == "exact")
-    pinned = previous_width and not repaired
+    direct = exact and shape in prefix.ALL
+    pinned = (shape in ALWAYS_PINNED or (shape == "dead" and mask == 0)
+              or (exact and (shape in NEGATIVE or bad)))
+    previous = pinned or direct or shape == "derived_full"
+    require(psv(legacy) == (forced if previous else unpinned), legacy)
+    validate(legacy, pinned=previous, malformed=bad)
     require(psv(trial) == (forced if pinned else unpinned), trial)
     validate(trial, pinned=pinned, malformed=bad)
-    if shape in FIRST:
+    changed = shape in leader.FOLDED or direct
+    require((trial.read_bytes() != legacy.read_bytes()) == changed, ("changed", mode, name))
+
+    if shape in leader.LEADERS:
         prior, current = dump(legacy), dump(trial)
-        require("call i32 @dx.op.waveReadLaneFirst.i32(" in prior, legacy)
-        require("@dx.op.wave" not in current and "@dx.op.quad" not in current, trial)
-        require(trial.read_bytes() != old.read_bytes(), ("reused host-first bytes", trial))
         stats = leader.verify(current, n, shape, mode, mask)
         if mask == 16716287 and n > 32:
             stats["mutations_rejected"] = len(faults.mutate(current, n, shape, mode))
+        if shape in leader.FOLDED:
+            stats.update(before=instructions(prior), after=instructions(current))
+            if shape == "derived_full":
+                require("call i32 @dx.op.waveReadLaneFirst.i32(" in prior, legacy)
+            else:
+                require(prior.count("call void @dx.op.barrier(") == stats["barriers"] + 1
+                        and f'[{stats["dwords"] + n // 32} x i32]' in prior, legacy)
+                require(7 <= stats["before"] - stats["after"] <= 9, stats)
         evidence[f"{mode}/{name}"] = stats
-        return "broadcast" if shape != "readfirst" else "flat_leader"
-    # Except the actual leader rewrites, a fix must equal the earlier
-    # unforced bytes. All exclusions and other cases must equal #51.
-    expected = old if repaired else legacy
-    require(trial.read_bytes() == expected.read_bytes(), ("unexpected output", mode, name))
+        if shape in leader.EXCHANGE:
+            return "retained_exchange"
+        return "flat" if shape == "readfirst" else "folded"
+    if direct:
+        asm = dump(trial)
+        require("@lds" not in asm and "@dx.op.barrier" not in asm
+                and "@dx.op.wave" not in asm and "@dx.op.quad" not in asm
+                and asm.count("call void @dx.op.setMeshOutputCounts(") == 1
+                and asm.count("call void @dx.op.emitIndices(") == 1, trial)
+        if mask == 16716287:
+            coverage[name] = prefix.verify(asm, n, shape)
+        if infer:
+            return "recovery_only"
+        return "combined" if shape in prefix.COMBINED else "bounded"
     if bad:
         return "invalid_position"
-    if denied:
+    if shape in NEGATIVE:
         return "negative_unchanged"
-    if pinned:
-        return "still_rejected"
-    return "newly_unpinned" if repaired else "previously_valid"
+    require(not pinned and old.read_bytes() == trial.read_bytes(), name)
+    return "unchanged"
 
 
 def measure(out, mask):
+    coverage = {}
     rows, evidence = {}, {}
     for mode in MODES:
         paths = [out / version / f"{mask}-{mode}-{flag}"
                  for version in ("reference", "candidate") for flag in ("absent", "on")]
-        require(len(EXPECTED) == 110 and all(
+        if mode == "exact":
+            paths.extend(out / "candidate" / f"{mask}-exact-recovery-{flag}"
+                         for flag in ("absent", "on"))
+        require(len(EXPECTED) == 137 and all(
             {p.name for p in d.glob("*.dxil")} == EXPECTED for d in paths), "incomplete comparison")
         fixed = out / "candidate" / f"{mask}-base-absent"
         for name in EXPECTED:
             shape = name.split("-")[0]
             differs = (mode == "guarded" and shape in SHAPES) or (
-                mode == "exact" and shape not in {"compute", "full", "derived_full", "missing", "uniform"})
+                mode == "exact" and shape not in {"compute", "full", "derived_full", "shifted_full", "missing", "uniform"})
             require(((fixed / name).read_bytes() != (paths[2] / name).read_bytes()) == differs,
                     ("count mode mismatch", mode, name))
             if mode == "guarded" and shape not in SHAPES:
                 baseline = out / "candidate" / f"{mask}-base-on" / name
                 require(baseline.read_bytes() == (paths[3] / name).read_bytes(), name)
-        results = {name: check_one(paths, mode, name, mask, evidence) for name in sorted(EXPECTED)}
+        results = {name: check_one(paths, mode, name, mask, evidence, coverage) for name in sorted(EXPECTED)}
         counts = Counter(results.values())
         print(mask, mode, dict(counts), flush=True)
         exact = mode == "exact"
-        require(counts == Counter(previously_valid=21 if exact else 69,
-                                  newly_unpinned=15 if exact else 12, flat_leader=3,
-                                  still_rejected=45 if exact else 0, broadcast=6,
-                                  negative_unchanged=15, invalid_position=3, compute_unchanged=2), counts)
+        require(counts == Counter(unchanged=36 if exact else 87, folded=12, flat=3,
+                                  bounded=36 if exact else 0, combined=6 if exact else 0,
+                                  recovery_only=9 if exact else 0, retained_exchange=6,
+                                  negative_unchanged=24, invalid_position=3, compute_unchanged=2), counts)
         rows[mode] = results
     totals = Counter()
     for stats in evidence.values():
         totals.update(stats)
-    require(len(evidence) == 27 and totals["groups"] == 378 and totals["lanes"] == 32256
-            and totals["mutations_rejected"] == (102 if mask == 16716287 else 0), totals)
+    require(len(evidence) == 63 and totals["groups"] == 882 and totals["lanes"] == 75264
+            and totals["mutations_rejected"] == (174 if mask == 16716287 else 0), totals)
     print("Leader models", len(evidence), "files,", totals["groups"], "groups,",
           totals["lanes"], "lanes,", totals["mutations_rejected"], "faults rejected.")
+    if mask == 16716287:
+        require(len(coverage) == 51 and sum(v["lanes"] for v in coverage.values()) == 121856,
+                "incomplete prefix model")
+        (out / "prefix.json").write_text(json.dumps(coverage, indent=2) + "\n")
     (out / f"leaders-{mask}.json").write_text(json.dumps(evidence, indent=2) + "\n")
     (out / f"wave-{mask}.json").write_text(json.dumps(rows, indent=2) + "\n")
     print("Regression checks passed. HOLD for shaders still rejected by dxv.")
@@ -149,7 +178,7 @@ def measure(out, mask):
 def generate(out, mask):
     for version in ("reference", "candidate"):
         folder = out / version
-        for mode in MODES:
+        for mode in MODES + (("exact-recovery",) if version == "candidate" else ()):
             for flag in ("absent", "on"):
                 run.emit(folder, mode, mask, wave32=flag == "on",
                          dest=folder / f"{mask}-{mode}-{flag}", controls=True)
@@ -157,7 +186,7 @@ def generate(out, mask):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("parent", type=Path, help="clean worktree of BUNT #51")
+    parser.add_argument("parent", type=Path, help="clean worktree of BUNT #53")
     parser.add_argument("out", type=Path, help="new external scratch location")
     parser.add_argument("--mask", type=lambda s: None if s == "unset" else int(s),
                         default=16716287, help="decimal shader mask or unset")

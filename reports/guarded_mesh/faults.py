@@ -2,7 +2,7 @@
 import re
 
 from check import BARRIER, require
-from leader import verify
+from leader import EXCHANGE, verify
 
 
 def mutate(asm, n, shape, mode):
@@ -21,7 +21,7 @@ def mutate(asm, n, shape, mode):
     reject('leader Z', re.sub(r'(i8 2, float )%\d+(, i32 %\d+\))', r'\g<1>0.000000e+00\2', asm))
     reject('owner', re.sub(r'(i8 2, float %\d+, i32 )%\d+\)', r'\g<1>0)', asm))
     reject('word', re.sub(r'(extractvalue %dx.types.CBufRet.i32 %\d+, )0', r'\g<1>1', asm))
-    if shape != 'readfirst':
+    if shape in EXCHANGE:
         reject('wrong fence', asm.replace(BARRIER, 'call void @dx.op.barrier(i32 80, i32 8)'))
         before, _, after = asm.rpartition(BARRIER)
         reject('lost barrier', before + after)

@@ -11,7 +11,7 @@ fn compile(name: &str, words: &[u32], lanes: u32, pmax: u32, lds_bytes: u32) -> 
         layout: vec![RootParam {
             root: RootType::Constants,
             table_offset_dwords: 0,
-            sgprs: if name == "other_word" { 2 } else { 1 },
+            sgprs: if matches!(name, "other_word" | "spaced_word") { 2 } else { 1 },
             base_register: 0,
             user_data: 0,
             slot: 0,
@@ -133,10 +133,25 @@ fn emit(name: &str, threads: u32, lds: u32) {
             0x7e06_0d03,         // v_cvt_f32_u32 v3, v3
         ]);
     }
-    let derived = matches!(name, "derived" | "derived_shared" | "derived_full" | "dead");
+    let derived = matches!(
+        name,
+        "derived"
+            | "derived_shared"
+            | "derived_full"
+            | "dead"
+            | "shifted"
+            | "shifted_full"
+            | "foreign_or"
+            | "high_or"
+    );
     let read = derived || matches!(name, "readfirst" | "late" | "twice");
     if derived {
-        words.push(v2(0x1c, 2, 5, 135)); // v2 = flat | 7
+        match name {
+            "shifted" | "shifted_full" => words.push(v2(0x16, 2, 5, 129)), // flat >> 1
+            "foreign_or" => words.push(v2(0x1c, 2, 4, 135)),               // local lane | 7
+            "high_or" => words.extend([v2(0x1c, 2, 5, 255), 65]),
+            _ => words.push(v2(0x1c, 2, 5, 135)), // flat | 7
+        }
     }
     if name == "twice" {
         words.push(0x7e1c_0505); // second scalar result, intentionally outside the proof
@@ -190,6 +205,17 @@ fn emit(name: &str, threads: u32, lds: u32) {
         // flat > count. With count 2 the first active guest lane is 3.
         "late" => mutate(&mut words, 0x7da8_0b06, 0x7da8_0d05),
         "aliased_store" => mutate(&mut words, v2(0x1a, 6, 5, 130), v2(0x1a, 6, 4, 130)),
+        "other_mask" => mutate(&mut words, 4095, 0x8000_0000),
+        "high_shift" => mutate(&mut words, v2(0x16, 5, 5, 147), v2(0x16, 5, 5, 145)),
+        "uninit_index" => mutate(&mut words, 0x7e0e_02ff, 0x7e04_02ff),
+        "spaced_word" | "spaced_shift" => {
+            mutate(&mut words, v2(0x16, 5, 5, 147), v2(0x16, 5, 5, 146));
+            if name == "spaced_word" {
+                mutate(&mut words, 0x7e0c_0208, 0x7e0c_0209);
+            } else {
+                mutate(&mut words, v2(0x16, 6, 6, 140), v2(0x16, 6, 6, 139));
+            }
+        }
         "wave_shift" => mutate(&mut words, v2(0x16, 5, 5, 147), v2(0x16, 5, 5, 146)),
         "branch_nz" => mutate(&mut words, 0xbf88_0002, 0xbf89_0002),
         "no_writer" => mutate(&mut words, 0x7da4_0a80, 0x7da4_0ac1),
@@ -295,6 +321,15 @@ fn wave_controls() {
         emit("twice", threads, 0);
         emit("late", threads, 0);
         emit("dead", threads, 0);
+        emit("shifted", threads, 0);
+        emit("shifted_full", threads, 28 * 1024);
+        emit("foreign_or", threads, 0);
+        emit("high_or", threads, 0);
+        emit("spaced_shift", threads, 0);
+        emit("spaced_word", threads, 0);
+        emit("uninit_index", threads, 0);
+        emit("other_mask", threads, 0);
+        emit("high_shift", threads, 0);
         emit("aliased_store", threads, 1024);
     }
     for (wave64, file) in [(false, "compute-32.dxil"), (true, "compute-64.dxil")] {

@@ -41,6 +41,8 @@ Confidence is high for the synthetic validation and bounds checks. Real coverage
 
 ## Reproduce
 
+This is the historical #53 experiment. Use the script at commit `8071dbcfcc8f17db297c3461dcef493fac2ebab2` for these results. See [the new comparison](REPAIR.md) for the current harness and cost changes.
+
 Use the [Linux prerequisites](README.md#reproduce-in-linux-scratch). From the draft checkout use clean external directories and a locally available #51 parent. The harness injects the same guest fixtures into isolated copies. It caches validator outcomes only for identical container bytes.
 
 ```sh

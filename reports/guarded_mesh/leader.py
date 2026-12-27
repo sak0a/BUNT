@@ -32,12 +32,28 @@ def normalize_constants(asm, mask, n):
     return asm
 
 
+EXCHANGE = {'shifted', 'foreign_or'}
+FOLDED = {'derived', 'derived_shared', 'derived_full', 'high_or'}
+LEADERS = EXCHANGE | FOLDED | {'readfirst'}
+
+
+def leader_value(shape, lane):
+    first = lane & ~31
+    if shape == 'readfirst':
+        return first
+    if shape == 'shifted':
+        return first >> 1
+    if shape == 'foreign_or':
+        return (first & 31) | 7
+    return first | (65 if shape == 'high_or' else 7)
+
+
 def verify(asm, n, shape, mode, mask=16716287):
     require(n in (32, 64, 128) and f'NumThreads=({n},1,1)' in asm, 'group size')
-    require(shape in ('readfirst', 'derived', 'derived_shared')
+    require(shape in LEADERS
             and mode in ('base', 'guarded', 'exact'), 'unexpected fixture')
-    exact, exchange = mode == 'exact', shape != 'readfirst'
-    guest = 256 if shape == 'derived_shared' else 0
+    exact, exchange = mode == 'exact' and shape != 'derived_full', shape in EXCHANGE
+    guest = {'derived_shared': 256, 'derived_full': 7168}.get(shape, 0)
     base = guest + 2 * exact
     first_sync = int(bool(guest or exact))
     # The unoptimized exact path has two consecutive group barriers.
@@ -145,14 +161,14 @@ def verify(asm, n, shape, mode, mask=16716287):
             elif epoch < first_sync:
                 expected = {}
             else:
-                expected = {base + j: (32*j, 32*j | 7) for j in range(n // 32)}
+                expected = {base + j: (32*j, leader_value(shape, 32*j)) for j in range(n // 32)}
             require(pending == expected, ('publication mismatch', shape, n, mode, epoch))
             memory.update(pending)
             pending.clear()
         v, prim = min(n, word & 4095), min(n, (word >> 12) & 4095)
         counts = (v, prim if v else 0) if exact else (n, n)
         for i, gen in enumerate(lanes):
-            z = (i & ~31) | (7 if exchange else 0)
+            z = leader_value(shape, i)
             vertices = [0, 0, z, 1] if i < v else []
             indices = [] if exact else [ZERO]
             if i < prim and (v or not exact):
