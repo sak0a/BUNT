@@ -925,6 +925,42 @@ impl Module {
         let V::Inst(i) = phi else { panic!() };
         self.insts[i as usize].op = Op::Phi(incoming);
     }
+    /// The caller is in a terminating guest block. At this point
+    /// every path from entry must reach this open block. Reject incomplete
+    /// prefixes, cycles, early returns, and any prior non-prologue write.
+    pub fn fuse_first_clear(&mut self, entry: usize, target: usize, flat: V) -> bool {
+        if self.term(target).is_some() { return false; }
+        let mut mark = vec![0_u8; self.blocks.len()];
+        let mut stack = vec![(entry,false)];
+        let mut remove = None;
+        while let Some((b,done)) = stack.pop() {
+            if done { mark[b] = 2; continue; }
+            if mark[b] == 2 { continue; }
+            if mark[b] == 1 { return false; }
+            mark[b] = 1;
+            stack.push((b,true));
+            for (slot,&i) in self.blocks[b].body.iter().enumerate() {
+                if let Op::Call(f,args) = &self.insts[i as usize].op
+                    && self.funcs[*f as usize].name == "dx.op.emitIndices"
+                {
+                    if remove.is_some() || b != entry || args.len()!=5
+                        || self.int_k(args[0]) != Some((32,169))
+                        || args[1] != flat || args[2..].iter().any(|&v| self.int_k(v)!=Some((32,0)))
+                    { return false; }
+                    remove = Some(slot);
+                }
+            }
+            if b != target {
+                let next = successors(self.term(b));
+                if next.is_empty() { return false; }
+                stack.extend(next.iter().map(|&n|(n,false)));
+            }
+        }
+        let Some(slot) = remove else { return false; };
+        self.blocks[entry].body.remove(slot);
+        true
+    }
+
     pub fn terminate(&mut self, block: usize, t: Term) {
         self.blocks[block].term = Some(t);
     }

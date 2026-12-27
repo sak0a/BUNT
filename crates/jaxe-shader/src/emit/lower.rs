@@ -17208,6 +17208,26 @@ impl<'a> Lower<'a> {
         }
         let flat = self.mesh_thread();
         let guard = self.mesh_output_guard(flat, true, guard)?;
+        // Fixed Wave64 experiment: move the clear to a guarded nonliteral
+        // primitive write, if its block is reached by EVERY lane
+        // once. Mask the *word* first. Do not speculatively hoist loads.
+        let (x,guard) = if self.native_mesh64()
+            && self.left.is_empty()
+            && !LANE_PAIRS.get()
+            && self.mesh_counts.is_none()
+            && !mesh_counts_exact()
+            && self.s.threads == Some([128,1,1])
+            && self.s.mesh.is_some_and(|m| m.max_primitives == 128 && m.max_vertices == 128)
+            && matches!(self.x.st.exits[e.site.0], LaneExit::End)
+            && self.s.m.int_value(x).is_none()
+            && let Some(g) = guard
+            && self.s.m.fuse_first_clear(self.s.entry, self.cur, flat)
+        {
+            let zero = self.s.m.i32(0);
+            (self.s.m.select(self.cur, g, x, zero), None)
+        } else {
+            (x,guard)
+        };
         let at = self.begin_guarded(guard);
         let c = self.cur;
         let z = self.s.m.i32(0);
