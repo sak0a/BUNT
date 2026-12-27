@@ -502,6 +502,7 @@ fn mesh_wave32() -> bool {
 #[derive(Default)]
 struct MeshOrdinal {
     info: Option<V>,
+    wave_number: Option<V>,
     base: Option<V>,
     low: Option<V>,
     lane: Option<V>,
@@ -10351,6 +10352,19 @@ impl<'a> Lower<'a> {
                     let part = self.bfe_op(a, b, w, signed);
                     self.s.m.select(c, full, all, part)
                 };
+                // MergedWaveInfo has only the shifted wave number. At most
+                // two Wave64 waves fit, so extracting bit 24 and any number
+                // of higher bits recovers flat >> 6. Keep r for other users
+                // and SCC. Match the exact result, never an SGPR number.
+                if !signed
+                    && self.mesh_ordinal.info == Some(a)
+                    && matches!(self.s.threads, Some([1..=128, 1, 1]))
+                    && let Some((32, field)) = self.s.m.int_k(b)
+                    && field & 31 == 24
+                    && (field >> 16) & 127 != 0
+                {
+                    self.mesh_ordinal.wave_number = Some(r);
+                }
                 (r, None)
             }
             "s_and_b32" | "s_or_b32" | "s_xor_b32" | "s_andn2_b32" | "s_orn2_b32"
@@ -14380,6 +14394,14 @@ impl<'a> Lower<'a> {
                 let (a, b, d) = (s(self, 0)?, s(self, 1)?, s(self, 2)?);
                 match name {
                     "v_lshl_add_u32" | "v_lshl_or_b32" => {
+                        if name == "v_lshl_add_u32"
+                            && self.mesh_ordinal.wave_number == Some(a)
+                            && self.mesh_ordinal.lane == Some(d)
+                            && self.s.m.int_k(b) == Some((32, 6))
+                        {
+                            // ((flat >> 6) << 6) + (flat & 63)
+                            return Ok(self.mesh_thread());
+                        }
                         let b = m31(self, b);
                         let t = self.s.m.bin(c, Bin::Shl, a, b);
                         let op = if name == "v_lshl_add_u32" {

@@ -17,15 +17,23 @@ fn guest(shape: &str, wide: bool, threads: u32) -> NativeProgram {
     let mut code = Vec::new();
     let dynamic = matches!(shape, "dynamic" | "city" | "select" | "odd" | "tight" | "wide");
     code.extend(mbcnt(false, 4, 193, 128)); // v4 = mbcnt_lo(-1, 0)
-    if wide {
+    if wide && let Ok(width) = std::env::var("JAXE_TEST_WAVE_BFE") {
+        let width: u32 = width.parse().unwrap();
+        assert!((1..=8).contains(&width));
+        code.extend([0x938a_ff03, width << 16 | 24]); // s_bfe_u32 s10, s3, width:24
         code.extend(mbcnt(true, 4, 193, 260)); // v4 = mbcnt_hi(-1, v4)
+        code.extend([0xd746_0005, 0x0411_0c0a]); // v_lshl_add_u32 v5, s10, 6, v4
+    } else {
+        if wide {
+            code.extend(mbcnt(true, 4, 193, 260));
+        }
+        code.extend([
+            0x7e0a_0203, // v5 = merged wave info (s3)
+            v2(0x16, 5, 5, if wide { 146 } else { 147 }),
+            v2(0x1c, 5, 4, 261), // v5 = (wave << log2(width)) | lane
+        ]);
     }
-    code.extend([
-        0x7e0a_0203, // v5 = merged wave info (s3)
-        v2(0x16, 5, 5, if wide { 146 } else { 147 }),
-        v2(0x1c, 5, 4, 261), // v5 = (wave << log2(width)) | lane
-        save,
-    ]);
+    code.push(save);
     if shape == "lds" {
         // Write different index payloads on alternate threads. Read after the guest barrier.
         code.extend([
@@ -191,6 +199,10 @@ fn synthetic_meshes() {
                 assert!(names.contains(&"v_mbcnt_lo_u32_b32"));
                 assert_eq!(names.contains(&"v_mbcnt_hi_u32_b32"), wide);
                 assert_eq!(names.contains(&"s_mov_b64"), wide);
+                if wide && std::env::var_os("JAXE_TEST_WAVE_BFE").is_some() {
+                    assert!(names.windows(4).any(|w| w == ["v_mbcnt_lo_u32_b32", "s_bfe_u32",
+                        "v_mbcnt_hi_u32_b32", "v_lshl_add_u32"]));
+                }
                 if matches!(shape, "prior" | "same" | "reverse" | "select") {
                     assert!(names.contains(&"v_bfrev_b32"));
                 }
