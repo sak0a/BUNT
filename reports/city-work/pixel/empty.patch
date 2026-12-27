@@ -1,0 +1,126 @@
+--- a/crates/jaxe-shader/src/emit/bitcode.rs
++++ b/crates/jaxe-shader/src/emit/bitcode.rs
+@@ -7,6 +7,72 @@
+
+ use std::collections::HashMap;
+ use std::hash::{BuildHasherDefault, Hasher};
++
++impl super::shader::Shader {
++    /// Offline trial. Make a quad-wide skip decision before the quad-mask
++    /// discard. Preserve all four derivative inputs for every surviving lane.
++    pub(super) fn skip_empty_quad(&mut self) {
++        use super::shader::flags;
++        let entry = self.entry;
++        let m = &mut self.m;
++        if !self.pixel || self.outputs.is_empty() || self.outputs.iter().any(|e| e.kind != 16)
++            || self.flags & (flags::EARLY_DEPTH | flags::WAVE_OPS | flags::STENCIL_REF
++                | flags::ROVS | flags::RAYTRACING_TIER_1_1) != 0
++            || self.ordered_views || !self.root_uavs.is_empty() || self.live_lanes.is_some()
++            || m.blocks.len() != 1 || !m.blocks[entry].phis.is_empty()
++            || !matches!(m.term(entry), Some(Term::Ret))
++        {
++            return;
++        }
++        let body = &m.blocks[entry].body;
++        let mut cut = None;
++        for (slot, &i) in body.iter().enumerate() {
++            match &m.insts[i as usize].op {
++                Op::Bin(..) | Op::Cast(..) | Op::Cmp(..) | Op::Select(..) | Op::Extract(..) => {}
++                Op::Call(f, args) => {
++                    let name = m.funcs[*f as usize].name.as_str();
++                    let Some(op) = name.strip_prefix("dx.op.") else { return };
++                    match op.split('.').next().unwrap() {
++                        "discard" if args.len() == 2 && cut.is_none() => cut = Some((slot, args[1])),
++                        "storeOutput" if cut.is_some() => {}
++                        "loadInput" | "createHandleFromBinding" | "annotateHandle"
++                        | "cbufferLoadLegacy" | "unary" | "binary" | "tertiary"
++                        | "unaryBits" | "dot2" | "dot3" | "dot4" | "sample"
++                        | "sampleBias" | "sampleLevel" | "sampleGrad" => {}
++                        _ => return,
++                    }
++                }
++                _ => return,
++            }
++        }
++        let Some((at, kill)) = cut else { return };
++        if body.len() - at - 1 < 64 {
++            return;
++        }
++        let mut tail = m.blocks[entry].body.split_off(at);
++        let discard = tail.remove(0);
++        let helper = self.op(entry, "isHelperLane.i1", Attr::ReadOnly, self.t.i1, 221, &[]);
++        let dead = self.m.bin(entry, Bin::Or, helper, kill);
++        let mut all = self.m.cast(entry, Cast::ZExt, dead, self.t.i32);
++        for axis in [0, 1] {
++            let axis = self.m.i8(axis);
++            let other = self.op(
++                entry, "quadOp.i32", Attr::NoUnwind, self.t.i32, 123, &[all, axis],
++            );
++            all = self.m.bin(entry, Bin::And, all, other);
++        }
++        let zero = self.m.i32(0);
++        let empty = self.m.cmp(entry, pred::NE, all, zero);
++        self.m.blocks[entry].body.push(discard);
++        let shade = self.m.new_block();
++        let done = self.m.new_block();
++        self.m.terminate(entry, Term::CondBr(empty, done, shade));
++        self.m.blocks[shade].body = tail;
++        self.m.terminate(shade, Term::Br(done));
++        self.m.terminate(done, Term::Ret);
++        self.flags |= flags::WAVE_OPS;
++    }
++}
+
+ mod fastfp;
+ pub mod opt;
+--- a/crates/jaxe-shader/src/emit/shader.rs
++++ b/crates/jaxe-shader/src/emit/shader.rs
+@@ -281,6 +281,7 @@
+     pub m: Module,
+     pub t: Types,
+     pub pixel: bool,
++    quad_mask_discard: bool,
+     pub inputs: Vec<SigElement>,
+     pub outputs: Vec<SigElement>,
+     /// A mesh shader's per-primitive outputs.
+@@ -393,6 +394,7 @@
+                 res_ret,
+             },
+             pixel,
++            quad_mask_discard: false,
+             inputs: Vec::new(),
+             outputs: Vec::new(),
+             prims: Vec::new(),
+@@ -945,6 +947,7 @@
+     /// target, no depth or stencil and stores nothing.
+     pub fn kill_by_quad_mask(&mut self, block: usize, position: usize, mask: V) {
+         use super::bitcode::{Bin, Cast, pred};
++        self.quad_mask_discard = true;
+         self.inputs[position].usage |= 0b11;
+         let one = self.m.i32(1);
+         let parity = |s: &mut Self, col: u8| {
+@@ -1043,6 +1046,9 @@
+                     self.flags &= !flag;
+                 }
+             }
++        }
++        if self.quad_mask_discard {
++            self.skip_empty_quad();
+         }
+         // Check the optimized body, not the pre-optimization declarations.
+         // Keep the original program when the optimized mask would drop all lanes.
+--- a/crates/jaxe-shader/src/key_sources.rs
++++ b/crates/jaxe-shader/src/key_sources.rs
+@@ -103,12 +103,6 @@
+         ours: 0x682b75a4d1d40fc1,
+         upstream: include_str!("../key-sources/ea616ed/emit/rayquery.rs.txt"),
+         upstream_fnv: 0x8a6bb11c635001f6,
+-    },
+-    Kept {
+-        path: "emit/shader.rs",
+-        ours: 0x731156e1512f03e0,
+-        upstream: include_str!("../key-sources/ea616ed/emit/shader.rs.txt"),
+-        upstream_fnv: 0x5deb40122648860d,
+     },
+     Kept {
+         path: "emit/sites.rs",

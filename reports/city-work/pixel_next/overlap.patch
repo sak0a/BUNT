@@ -1,0 +1,150 @@
+--- a/crates/jaxe-shader/src/emit/bitcode/opt.rs
++++ b/crates/jaxe-shader/src/emit/bitcode/opt.rs
+@@ -697,6 +697,104 @@
+         // none: they read the other lanes' values.
+         _ if name.starts_with("wave") || name.starts_with("quad") => Effect::Lanes,
+         _ => Effect::Writes,
++    }
++}
++
++impl Module {
++    /// Offline pixel experiment. Two partially overlapping reads from immutable
++    /// host metadata, both literal and in bounds. No speculative gap or status.
++    pub(crate) fn overlap_host_words(&mut self) {
++        let mut opaque = vec![false; self.insts.len()];
++        for blk in &self.blocks {
++            for &i in blk.phis.iter().chain(&blk.body) {
++                let op = &self.insts[i as usize].op;
++                if let Op::Extract(v, lane) = *op
++                    && self.raw_read_args(v).is_some_and(|(_, _, n)| lane < n)
++                {
++                    continue;
++                }
++                for_each_operand(op, |v| {
++                    if let V::Inst(j) = v {
++                        opaque[j as usize] = true
++                    }
++                });
++            }
++        }
++        let mut from = vec![None; self.insts.len()];
++        let mut widen = vec![];
++        for blk in &self.blocks {
++            let mut last = None;
++            for &i in &blk.body {
++                let op = &self.insts[i as usize].op;
++                if matches!(
++                    op,
++                    Op::Extract(..) | Op::Cast(..) | Op::Bin(..) | Op::Cmp(..) | Op::Select(..)
++                ) {
++                    continue;
++                }
++                let prev = last.take();
++                if opaque[i as usize] {
++                    continue;
++                }
++                let Some((fun, args, n)) = self.raw_read_args(V::Inst(i)) else {
++                    continue;
++                };
++                let [_, h, addr, _, _, align] = args[..] else {
++                    continue;
++                };
++                let Some((32, off)) = self.int_k(addr) else {
++                    continue;
++                };
++                let limit = match self.host_table_slot(h) {
++                    Some(SLOT_STRIDES | SLOT_SHIFTS) => 4 * u64::from(SLOT_STRIDES_COUNT),
++                    Some(SLOT_MEMORY) => 8 * u64::from(crate::emit::shader::MEMORY_PAGES),
++                    _ => continue,
++                };
++                if n < 2
++                    || n > 3
++                    || off % 4 != 0
++                    || off + 4 * u64::from(n) > limit
++                    || self.int_k(align) != Some((32, 4))
++                    || self.raw_srv_load(i).is_none()
++                {
++                    continue;
++                }
++                if let Some((j, func, handle, start, end)) = prev
++                    && h == handle
++                    && func == fun
++                    && off > start
++                    && off < end
++                    && off + 4 * u64::from(n) > end
++                    && off + 4 * u64::from(n) <= start + 16
++                {
++                    let delta = ((off - start) / 4) as u32;
++                    from[i as usize] = Some((j, delta));
++                    widen.push((j, n + delta));
++                } else {
++                    last = Some((i, fun, h, off, off + 4 * u64::from(n)));
++                }
++            }
++        }
++        if widen.is_empty() {
++            return;
++        }
++        for (i, n) in widen {
++            let mask = self.i8(((1u32 << n) - 1) as u8);
++            if let Op::Call(_, args) = &mut self.insts[i as usize].op {
++                args[4] = mask;
++            }
++        }
++        for blk in &mut self.blocks {
++            blk.body.retain(|&i| from[i as usize].is_none());
++            for &i in &blk.body {
++                if let Op::Extract(V::Inst(j), k) = &mut self.insts[i as usize].op
++                    && let Some((a, d)) = from[*j as usize]
++                {
++                    *j = a;
++                    *k += d;
++                }
++            }
++        }
+     }
+ }
+
+--- a/crates/jaxe-shader/src/emit/shader.rs
++++ b/crates/jaxe-shader/src/emit/shader.rs
+@@ -1015,6 +1015,12 @@
+         let passes = super::shader_opt() & super::bitcode::opt::MODULE;
+         if passes != 0 {
+             self.m.optimise(passes);
++            let flags = super::bitcode::opt::NEW | super::bitcode::opt::LOADS;
++            if self.pixel && passes & flags == flags
++                && self.root_srvs.iter().any(|&(r, _)| matches!(r, SLOT_MEMORY | SLOT_STRIDES | SLOT_SHIFTS))
++            {
++                self.m.overlap_host_words();
++            }
+             if self.threads.is_some() && self.mesh.is_none() {
+                 // Merge sibling copies before the split duplicates any join blocks.
+                 if super::probe::place(super::by_hash::current_hash()) {
+--- a/crates/jaxe-shader/src/key_sources.rs
++++ b/crates/jaxe-shader/src/key_sources.rs
+@@ -44,12 +44,6 @@
+     // The probe variants key their sources and selected passes in
+     // rules_for. Ordinary translations retain the v2026.12.20.1 fingerprint.
+     Kept {
+-        path: "emit/bitcode/opt.rs",
+-        ours: 0x7503872b22a8c7eb,
+-        upstream: include_str!("../key-sources/v2026.12.20.1/emit/bitcode/opt.rs.txt"),
+-        upstream_fnv: 0x04338ce8b84ce098,
+-    },
+-    Kept {
+         path: "emit/bitcode/tree.rs",
+         ours: 0x14df2f42f603f7fc,
+         upstream: include_str!("../key-sources/v2026.12.20.1/emit/bitcode/tree.rs.txt"),
+@@ -103,12 +97,6 @@
+         ours: 0x682b75a4d1d40fc1,
+         upstream: include_str!("../key-sources/ea616ed/emit/rayquery.rs.txt"),
+         upstream_fnv: 0x8a6bb11c635001f6,
+-    },
+-    Kept {
+-        path: "emit/shader.rs",
+-        ours: 0x731156e1512f03e0,
+-        upstream: include_str!("../key-sources/ea616ed/emit/shader.rs.txt"),
+-        upstream_fnv: 0x5deb40122648860d,
+     },
+     Kept {
+         path: "emit/sites.rs",

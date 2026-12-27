@@ -1,0 +1,11 @@
+Validation succeeded.quad.hlsl:35:39: warning: Gradient operations are not affected by wave-sensitive data or control flow. [-Winline-asm]
+    [unroll] for(int i=0;i<32;++i) uv=frac(uv*float2(0.875,0.75)+uv.yx*0.25);
+                                      ^
+quad.hlsl:35:39: warning: Gradient operations are not affected by wave-sensitive data or control flow. [-Winline-asm]
+
+Validation succeeded.quad.hlsl:35:39: warning: Gradient operations are not affected by wave-sensitive data or control flow. [-Winline-asm]
+    [unroll] for(int i=0;i<32;++i) uv=frac(uv*float2(0.875,0.75)+uv.yx*0.25);
+                                      ^
+quad.hlsl:35:39: warning: Gradient operations are not affected by wave-sensitive data or control flow. [-Winline-asm]
+
+Validation succeeded.

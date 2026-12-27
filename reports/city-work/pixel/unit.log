@@ -1,0 +1,233 @@
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.27
+   Compiling find-msvc-tools v0.1.15
+   Compiling shlex v2.0.1
+   Compiling cc v1.11.3
+   Compiling syn v3.0.10
+   Compiling blake3 v1.8.7
+   Compiling thiserror v2.0.21
+   Compiling windows-link v0.2.1
+   Compiling constant_time_eq v0.4.2
+   Compiling cpufeatures v0.3.1
+   Compiling arrayvec v0.7.8
+   Compiling cfg-if v1.0.5
+   Compiling thiserror-impl v2.0.21
+   Compiling windows-sys v0.61.2
+   Compiling zlib-rs v0.6.8
+   Compiling jaxe-tracy v0.1.0 (crates/jaxe-tracy)
+   Compiling jaxe-shader v0.1.0 (crates/jaxe-shader)
+warning: constant `FMF_ARCP` is never used
+   --> crates/jaxe-shader/src/emit/bitcode.rs:309:18
+    |
+309 | pub(crate) const FMF_ARCP: u8 = 1 << 4;
+    |                  ^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `barrier_mode` is never used
+   --> crates/jaxe-shader/src/emit/lower.rs:121:10
+    |
+121 | const fn barrier_mode(writes_uavs: bool) -> u32 {
+    |          ^^^^^^^^^^^^
+
+warning: `jaxe-shader` (lib test) generated 2 warnings
+    Finished `test` profile [unoptimized] target(s) in 20.96s
+     Running unittests src/lib.rs (target/debug/deps/jaxe_shader-dc7689fc477ab750)
+
+running 193 tests
+test emit::bitcode::fastfp::tests::sums_and_products_take_the_flags_a_sign_flip_does_not ... ok
+test emit::bitcode::fastfp::tests::a_discard_holds_what_its_condition_reads ... ok
+test emit::bitcode::fastfp::tests::a_twin_of_a_strict_scope_becomes_exact_when_it_replaces_it ... ok
+test emit::bitcode::fastfp::tests::an_exact_output_holds_its_own_operations_only ... ok
+test emit::bitcode::fastfp::tests::the_exact_kinds_are_geometry_coverage_depth_and_culling ... ok
+test emit::bitcode::fastfp::tests::without_flags_no_instruction_is_listed ... ok
+test emit::bitcode::fastfp::tests::what_a_nan_test_reads_is_left_exact ... ok
+test emit::bitcode::fastfp::tests::what_may_be_infinite_is_left_exact ... ok
+test emit::bitcode::opt::ped_search::tests::an_empty_search_that_can_still_supply_a_record_keeps_the_count_test ... ok
+test emit::bitcode::opt::ped_search::tests::the_fold_preserves_exit_phis_and_join_values_used_after_the_search ... ok
+test emit::bitcode::opt::ped_search::tests::only_a_proven_repeat_folds_and_the_skip_still_joins_the_search ... ok
+test emit::bitcode::opt::pr3145_tests::a_kept_first_lane_read_of_a_uniform_value_stays ... ok
+test emit::bitcode::opt::pr3145_tests::a_join_of_one_value_and_two_equal_joins ... ok
+test emit::bitcode::opt::pr3145_tests::a_branch_on_a_constant_goes_one_way ... ok
+test emit::bitcode::opt::pr3145_tests::benchmark_bitcode_opt_and_write ... ignored, release microbenchmark
+test emit::bitcode::opt::pr3145_tests::binary_umin_and_const_heap_handle_fold ... ok
+test emit::bitcode::opt::pr3145_tests::a_value_is_reused_below_its_block_and_not_beside_it ... ok
+test emit::bitcode::opt::pr3145_tests::a_read_is_reused_within_its_block_until_a_store ... ok
+test emit::bitcode::opt::pr3145_tests::a_branch_taken_says_what_its_condition_is ... ok
+test emit::bitcode::opt::pr3145_tests::branch_conditions_and_phi_cycles ... ok
+test emit::bitcode::opt::pr3145_tests::constants_and_identities_fold ... ok
+test emit::bitcode::opt::pr3145_tests::bitcast_select_and_guarded_select_chains_collapse ... ok
+test emit::bitcode::opt::pr3145_tests::divergent_cbuffer_load_keeps_wave_read_lane_first ... ok
+test emit::bitcode::opt::pr3145_tests::countbits_mask_lt_pair_folds_to_console_lane ... ok
+test emit::bitcode::opt::pr3145_tests::contiguous_scalar_raw_srv_loads_coalesce_unless_separated_by_write ... ok
+test emit::bitcode::opt::pr3145_tests::empty_wave_waterfall_spinloop_collapses ... ok
+test emit::bitcode::opt::pr3145_tests::fixed_reuses_reads_across_blocks_only_without_buffer_stores ... ok
+test emit::bitcode::opt::pr3145_tests::divergent_guarded_interval_scan_is_not_rewritten ... ok
+test emit::bitcode::opt::pr3145_tests::float_arithmetic_is_not_folded ... ok
+test emit::bitcode::opt::pr3145_tests::folds_add_sub_shift_mask_bfrev_float_ops_and_uniform_heap_nu ... ok
+test emit::bitcode::opt::pr3145_tests::folds_and_of_ubfe_and_med3_constant_clamp ... ok
+test emit::bitcode::opt::pr3145_tests::folds_binary_i32_identities_pow2_mul_and_ubfe_of_shl ... ok
+test emit::bitcode::opt::pr3145_tests::folds_urem_pow2_add_low_mask_umin_cmp0_and_bool_selects ... ok
+test emit::bitcode::opt::pr3145_tests::loop_invariant_handles_and_host_table_reads_hoist_to_preheader ... ok
+test emit::bitcode::opt::pr3145_tests::host_table_raw_srv_reads_are_reused_across_writes_and_back_edges ... ok
+test emit::bitcode::opt::pr3145_tests::invariant_wave_waterfall_loop_collapses ... ok
+test emit::bitcode::opt::pr3145_tests::narrow_guarded_selects_skips_dead_select_sharing_operand_with_live_arm ... ok
+test emit::bitcode::opt::pr3145_tests::post_shift_fixed_table_offset_hoists_duplicate_t252_loads ... ok
+test emit::bitcode::opt::pr3145_tests::probe_join_keeps_wave_operands_on_their_own_branch ... ok
+test emit::bitcode::opt::pr3145_tests::probe_join_computes_shared_products_once_on_both_optimizers ... ok
+test emit::bitcode::opt::pr3145_tests::probe_join_leaves_guarded_or_distinct_computations_in_place ... ok
+test emit::bitcode::opt::pr3145_tests::raw_load_mask_narrows_trailing_lanes_and_keeps_leading_ones ... ok
+test emit::bitcode::opt::pr3145_tests::raw_srv_reuse_requires_dominance_and_an_unbroken_memory_region ... ok
+test emit::bitcode::opt::pr3145_tests::reconvergent_divergent_branch_in_loop_preserves_uniform_counter_phi ... ok
+test emit::bitcode::opt::pr3145_tests::redundant_barriers_collapse_unless_separated_by_memory_ops ... ok
+test emit::bitcode::opt::pr3145_tests::select_facts_and_or_pairs_collapse_exec_chains ... ok
+test emit::bitcode::opt::pr3145_tests::select_trees_collapse_and_factor_common_guards ... ok
+test emit::bitcode::opt::pr3145_tests::selective_fast_fp_preserves_sv_position_and_contracts_shading ... ok
+test emit::bitcode::opt::pr3145_tests::shared_sibling_heap_handles_hoist_to_lca ... ok
+test emit::bitcode::opt::pr3145_tests::uniform_wave_read_lane_first_folds ... ok
+test emit::bitcode::opt::pr3145_tests::unread_results_without_effect_are_dropped ... ok
+test emit::bitcode::opt::pr3145_tests::wave32_cooperative_interval_scan_rewrites_176b_lookup ... ok
+test emit::bitcode::opt::pr3145_tests::wave_operations_have_no_effect_of_their_own ... ok
+test emit::bitcode::opt::pr3145_tests::wave_uniform_and_rlf_fold_collapse_helper_lane_select ... ok
+test emit::bitcode::opt::pr3145_tests::wave_uniform_tracks_srv_loads_and_uniform_phis_and_rejects_divergent_phis ... ok
+test emit::bitcode::opt::road::tests::only_a_complete_set_of_four_road_normals_changes ... ok
+test emit::bitcode::opt::tests::a_branch_on_a_negation_takes_the_condition_with_its_ways_exchanged ... ok
+test emit::bitcode::opt::tests::bitfield_extract_folds_signed_unsigned_and_bounded_dynamic_offsets ... ok
+test emit::bitcode::opt::tests::coalesces_guarded_offsets_from_tagged_heap_entries_and_view_shifts ... ok
+test emit::bitcode::opt::tests::coalesces_two_three_and_four_raw_dwords_with_original_extracts ... ok
+test emit::bitcode::opt::tests::composes_integer_casts_without_changing_sign_bits ... ok
+test emit::bitcode::opt::tests::countbits_lane_masks_fold_at_every_boundary ... ok
+test emit::bitcode::opt::tests::drops_unused_intrinsic_declaration_with_integer_folding_alone ... ok
+test emit::bitcode::opt::tests::f16_round_trip_folds_only_the_widening_use_and_only_with_fast_fp ... ok
+test emit::bitcode::opt::tests::fast_float_peep_holes_keep_strict_operations_and_nontrivial_clamps ... ok
+test emit::bitcode::opt::tests::fast_fp_folds_identities_fmad_and_legacy_f16_mask ... ok
+test emit::bitcode::opt::tests::fast_fp_preserves_unfused_mul_add_for_depth_invariance ... ok
+test emit::bitcode::opt::tests::float_join_cycles_preserve_exact_bits_and_propagate_integer_uses ... ok
+test emit::bitcode::opt::tests::float_phi_removes_round_trip_bitcasts_and_preserves_integer_consumers ... ok
+test emit::bitcode::opt::tests::group_id_broadcast_folds_but_a_potentially_mutable_buffer_does_not ... ok
+test emit::bitcode::opt::tests::guarded_selects_fold_through_shared_arithmetic_in_either_arm ... ok
+test emit::bitcode::opt::tests::guarded_selects_preserve_different_demands_effects_and_loop_edges ... ok
+test emit::bitcode::opt::tests::hoists_shared_table_reads_and_uniform_heap_handles_out_of_a_loop ... ok
+test emit::bitcode::opt::tests::inst_set_backward_shift_matches_hashmap_across_stress_ops ... ok
+test emit::bitcode::opt::tests::joins_adjacent_masked_reads_and_offsets_each_extract ... ok
+test emit::bitcode::opt::tests::keeps_bounds_that_can_change_a_value_and_handles_wrapping_arithmetic ... ok
+test emit::bitcode::opt::tests::late_reuse_requires_a_dominating_immutable_load ... ok
+test emit::bitcode::opt::tests::linear_block_merging_preserves_store_order_and_loop_phi_edges ... ok
+test emit::bitcode::opt::tests::preserves_overflow_fallback_only_when_it_can_change_the_address ... ok
+test emit::bitcode::opt::tests::proves_overflow_guards_with_bounded_phi_and_variable_arithmetic ... ok
+test emit::bitcode::opt::tests::quad_differences_keep_the_exact_pair_and_require_a_whole_pixel_quad ... ok
+test emit::bitcode::opt::tests::raw_coalescing_does_not_assume_wrapping_or_saturating_adds_are_affine ... ok
+test emit::bitcode::opt::tests::raw_coalescing_respects_stores_atomics_barriers_and_status ... ok
+test emit::bitcode::opt::tests::raw_widening_accepts_or_offsets_only_when_they_cannot_overlap ... ok
+test emit::bitcode::opt::tests::raw_widening_can_continue_through_a_linear_edge_until_a_barrier ... ok
+test emit::bitcode::opt::tests::removes_alignment_masks_only_from_aligned_offsets ... ok
+test emit::bitcode::opt::tests::removes_descriptor_clamps_and_masks_that_cannot_change_the_address ... ok
+test emit::bitcode::opt::tests::retypes_selects_without_fast_math_or_changing_constant_bits ... ok
+test emit::bitcode::opt::tests::uniform_lane_reads_drop_with_their_ballot_and_helper_fallback ... ok
+test emit::bitcode::opt::tests::validate_audit_shaders ... ignored
+test emit::bitcode::tests::committed_triangle_reads_stay_behind_the_hit_branch ... ok
+test emit::bitcode::tests::empty_edge_blocks_are_left_out ... ok
+test emit::bitcode::tests::layout_follows_16_bit_types ... ok
+test emit::bitcode::tests::primitive_type_cache_preserves_insertion_order_and_single_latches ... ok
+test emit::bitcode::tests::rx6000_helper_mask_keeps_the_broadcast_heap_index_uniform ... ok
+test emit::bitcode::tests::writer_record_bytes_and_finish_match_reference ... ok
+test emit::bitcode::tree::tests::a_join_lanes_meet_in_is_left_alone ... ok
+test emit::bitcode::tree::tests::a_join_reached_from_the_side_is_split_into_nested_ifs ... ok
+test emit::bitcode::tree::tests::a_tree_lanes_leave_apart_gets_no_hub ... ok
+test emit::bitcode::opt::pr3145_tests::optimise_usage_and_write_are_deterministic_across_random_modules ... ok
+test emit::bitcode::tree::tests::nested_ifs_are_left_alone ... ok
+test emit::bitcode::tree::tests::a_tree_left_for_two_large_joins_meets_in_one_block ... ok
+test emit::bitcode::tree::tests::split_programs_run_as_before ... ignored, needs saved containers
+test emit::bitcode::tree::tests::the_block_lanes_meet_in_again_is_not_split ... ok
+test emit::bitcode::tree::tests::the_ways_out_of_a_loop_lanes_leave_apart_stay_one ... ok
+test emit::bitcode::uniform::tests::a_count_lanes_leave_a_loop_with_apart_is_per_lane_after_it ... ok
+test emit::bitcode::uniform::tests::a_global_the_program_stores_to_is_per_lane_and_a_constant_table_is_not ... ok
+test emit::bitcode::uniform::tests::a_join_of_a_per_lane_branch_is_per_lane ... ok
+test emit::bitcode::uniform::tests::a_join_of_one_value_stays_uniform_and_what_a_per_lane_join_feeds_is_per_lane ... ok
+test emit::bitcode::uniform::tests::a_load_at_a_uniform_index_is_read_from_the_first_lane_and_a_per_lane_one_is_not ... ok
+test emit::bitcode::uniform::tests::a_loop_entered_in_two_places_leaves_everything_per_lane ... ok
+test emit::bitcode::uniform::tests::a_per_lane_branch_that_meets_again_inside_the_loop_does_not_part_its_lanes ... ok
+test emit::bitcode::uniform::tests::a_read_after_a_loop_all_lanes_leave_together_is_uniform ... ok
+test emit::bitcode::uniform::tests::a_read_after_a_loop_lanes_leave_apart_is_per_lane ... ok
+test emit::bitcode::uniform::tests::a_read_of_group_memory_is_per_lane ... ok
+test emit::bitcode::uniform::tests::calls_with_an_effect_and_reads_not_listed_are_per_lane_whatever_their_operands ... ok
+test emit::by_hash::fog_fix::fog_keys_require_the_right_program_and_coordinates_require_the_right_table ... ok
+test emit::by_hash::fog_fix::tests::history_keys_only_four_resolves_and_pairs_all_six_bounds ... ok
+test emit::by_hash::fog_fix::tests::unset_enables_both_fog_changes_and_explicit_modes_override_it ... ok
+test emit::by_hash::gather_opt::tests::gather_mask_is_scoped_to_the_active_compute_hash_even_on_error ... ok
+test emit::by_hash::glass_opt::tests::failed_glass_emission_restores_the_original_optimizer ... ok
+test emit::by_hash::glass_opt::tests::glass_cleanup_requires_an_explicit_matching_pixel_program ... ok
+test emit::by_hash::head_resolve_handles ... ok
+test emit::by_hash::lod_fix_keys_only_exact_programs_on_the_selected_host ... ok
+test emit::by_hash::lod_trials_require_amd_windows_and_the_selected_rdna3_adapter ... ok
+test emit::by_hash::quad_edges::tests::restore_requires_the_guarded_branch_and_saved_mask ... ok
+test emit::by_hash::reflection_tests::a_group_filters_its_tile ... ok
+test emit::by_hash::reflection_tests::a_group_is_a_tile_and_four_passes ... ok
+test emit::by_hash::reflection_tests::a_texel_is_stored_at_its_pixels ... ok
+test emit::by_hash::reflection_tests::original_reflection_path_excludes_rewrite_and_lds_overrides ... ignored, requires a fresh process with JAXE_REFLECTION_RULES=0
+test emit::by_hash::reflection_tests::reflection_rules_match_only_the_stored_code_and_key_their_lds ... ok
+test emit::by_hash::reflection_tests::the_cache_fits_its_lds ... ok
+test emit::by_hash::reflection_tests::the_cache_has_sixteen_entries_a_column ... ok
+test emit::by_hash::reflection_tests::the_stores_shift_by_s90 ... ok
+test emit::by_hash::reflection_tests::ultra_selects_spatial_glass_and_prepass_rules_even_with_disabled_overrides ... ok
+test emit::by_hash::skinning_defaults_follow_the_affected_radeon_models ... ok
+test emit::by_hash::tests::a_shadow_byte_reads_right_both_ways ... ok
+test emit::by_hash::tests::the_ruled_shadow_stores_are_named ... ok
+test emit::by_hash::tests::the_shadow_tracers_ballot_a_condition_once ... ok
+test emit::container::tests::benchmark_container_md5_hash ... ignored, benchmark
+test emit::container::tests::md5_constants_and_container_hash_are_bit_exact ... ok
+test emit::fast_fp_is_off_unless_asked ... ok
+test emit::live_lanes::tests::discard_and_divergence_refresh_the_broadcast_source ... ok
+test emit::live_lanes::tests::entry_killing_every_lane_and_no_discard_both_require_fallback ... ok
+test emit::loops_are_hoisted_but_in_the_light_gathers ... ok
+test emit::lower::covered_tests::an_empty_state_covers_every_other ... ok
+test emit::lower::covered_tests::answers_as_the_scan_did ... ok
+test emit::lower::halves::tests::benchmark_readers_indexed_halves_and_computed_with ... ignored, benchmark
+test emit::lower::halves::tests::readers_indexed_halves_and_computed_with_match_full_scan ... ok
+test emit::lower::heap_nonuniform_tests::default_and_off ... ok
+test emit::lower::heap_nonuniform_tests::lists_and_junk ... ok
+test emit::lower::int_image_load_tests::a_wave32_pixel_programs_ballots_are_its_half_of_an_amd_wave64 ... ok
+test emit::lower::int_image_load_tests::amd_decal_and_rdna2_lighting_keep_descriptor_loads_per_lane ... ok
+test emit::lower::int_image_load_tests::float_abs_bit_hack_stays_texture_load_f32 ... ok
+test emit::lower::int_image_load_tests::float_image_load_stays_texture_load_f32 ... ok
+test emit::lower::int_image_load_tests::int_image_load_emits_texture_load_i32 ... ok
+test emit::lower::int_image_load_tests::int_image_load_through_bitwise_mask_emits_texture_load_i32 ... ok
+test emit::lower::int_image_load_tests::mixed_shift_and_float_stays_texture_load_f32 ... ok
+test emit::lower::int_image_load_tests::only_an_address_helper_lanes_have_their_own_of_marks_its_handle ... ok
+test emit::lower::int_image_load_tests::rdna2_reuses_texture_size_handles_and_keeps_buffer_workaround ... ok
+test emit::lower::loop_body_tests::a_loop_is_its_header_and_what_reaches_its_back_edge ... ok
+test emit::lower::mesh_probe_does_not_leak_into_cached_translation ... ok
+test emit::lower::plain_branches_are_on_unless_turned_off ... ok
+test emit::mesh_emu::tests::group_bytes_layout_is_consistent ... ok
+test emit::mesh_emu::tests::packed_cull_matches_each_corner_with_both_edge_policies ... ok
+test emit::mesh_emu::tests::primitive_semantic_wins_over_vertex_row_alias ... ok
+test emit::mesh_emu::tests::psv_input_interpolation_round_trip ... ok
+test emit::mesh_emu::tests::unpack_vs_depth_only_builds_valid_dxil_container ... ok
+test emit::opt_bits_tests::extra_bits_are_kept_and_off_unless_given ... ok
+test emit::opt_bits_tests::kills_go_on_by_default_on_an_amd_host_only ... ok
+test emit::opt_bits_tests::radeon_discard_exceptions_are_default_only_and_cache_distinct ... ok
+test emit::optics::glare_quadrants_track_double_precision ... ok
+test emit::optics::separates_optical_families ... ok
+test emit::probe::tests::auto_and_unset_select_both_passes ... ok
+test emit::probe::tests::trials_can_disable_either_pass_without_changing_the_optimizer ... ok
+test emit::shader::tests::shader_op_fast_path_matches_slow_path_bit_exact ... ok
+test emit::split_joins_names_its_programs ... ok
+test gfx10::tests::benchmark_decode_and_ir_build ... ignored, benchmark
+test gfx10::tests::decode_handles_branches_and_sorts_by_offset ... ok
+test gfx10::tests::opcode_lut_matches_binary_search_for_all_encodings ... ok
+test gfx10::tests::valu_dwords_matches_split_for_all_valu_opcodes ... ok
+test key_sources::every_translator_file::every_translator_file_is_keyed ... ok
+test key_sources::tests::another_version_keys_by_its_own_text ... ok
+test key_sources::tests::dump_keyed_sources ... ignored
+test key_sources::tests::entries_match_their_files ... ok
+test key_sources::tests::upstream_texts_are_whole ... ok
+test native::heathaze::tests::other_programs_are_left_alone ... ok
+test structure::tests::a_jump_in_straight_code_keeps_the_lanes_that_run ... ok
+test structure::tests::a_partial_wave64_exec_write_invalidates_the_mask_across_a_jump ... ok
+test switches_tests::switches_are_what_the_translator_reads ... ok
+test emit::bitcode::opt::pr3145_tests::every_pass_leaves_what_random_programs_store ... ok
+test emit::bitcode::tree::tests::random_graphs_run_as_before_for_the_wave ... ok
+test emit::bitcode::opt::pr3145_tests::probe_join_then_split_preserves_random_program_stores ... ok
+
+test result: ok. 185 passed; 0 failed; 8 ignored; 0 measured; 0 filtered out; finished in 15.38s
