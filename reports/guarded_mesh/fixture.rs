@@ -1,6 +1,8 @@
 // Synthetic GFX10 inputs. This test is attached to a scratch copy of emit/mod.rs.
 use crate::emit::{container, container::SigElement};
-use crate::native::{HwStage, MeshIo, NativeProgram, RootParam, RootType, StageIo};
+use crate::native::{
+    HwStage, MeshIo, NativeProgram, RootParam, RootType, StageIo, Usage, VsOutput,
+};
 use crate::{io, ir, resource, structure};
 
 fn compile(name: &str, words: &[u32], lanes: u32, pmax: u32, lds_bytes: u32) -> Vec<u8> {
@@ -11,14 +13,31 @@ fn compile(name: &str, words: &[u32], lanes: u32, pmax: u32, lds_bytes: u32) -> 
         layout: vec![RootParam {
             root: RootType::Constants,
             table_offset_dwords: 0,
-            sgprs: if name == "other_word" { 2 } else { 1 },
+            sgprs: if matches!(
+                name,
+                "other_word" | "spaced_word" | "other_dynamic" | "local_dynamic" | "spaced_dynamic"
+            ) {
+                2
+            } else {
+                1
+            },
             base_register: 0,
             user_data: 0,
             slot: 0,
         }],
         used: Vec::new(),
         io: StageIo::Ms(MeshIo {
-            outputs: vec![],
+            outputs: if name == "row_alias" {
+                vec![VsOutput {
+                    usage: Usage::Generic,
+                    row: 0,
+                    param: 0,
+                    fp16: false,
+                    pack2: false,
+                }]
+            } else {
+                vec![]
+            },
             clip_cntl: 0,
             threads: lanes,
             max_vertices: lanes,
@@ -111,7 +130,7 @@ fn emit(name: &str, threads: u32, lds: u32) {
         0x7e0e_02ff,
         0x0020_0400, // v_mov_b32 v7, [0,1,2]
     ]);
-    if matches!(name, "triangle" | "wave") {
+    if matches!(name, "triangle" | "wave" | "row_alias") {
         // Vertex i = (i&1, (i>>1)&1, 0, 1). The first three span a triangle.
         words.extend([
             v2(0x1b, 0, 5, 129),
@@ -152,7 +171,7 @@ fn emit(name: &str, threads: u32, lds: u32) {
         0xf800_00cf,
         if name == "readfirst" {
             0x0302_0000
-        } else if matches!(name, "triangle" | "wave") {
+        } else if matches!(name, "triangle" | "wave" | "row_alias") {
             0x0302_0100
         } else {
             0x0300_0000
@@ -175,6 +194,31 @@ fn emit(name: &str, threads: u32, lds: u32) {
         words[i] = new;
     };
     match name {
+        "row_alias" => {
+            // The parameter targets position row 0 on the complementary
+            // lanes. Do not infer position coverage from pos0 alone.
+            let i = words.iter().rposition(|&w| w == 0xbefe_030c).unwrap() + 1;
+            words.splice(i..i, [0x7dac_0d05, 0xf800_020f, 0x0302_0100, 0xbefe_030c]);
+        }
+        "local_far" | "local_gap" | "local_wrap" => {
+            mutate(&mut words, 0x7da8_0b06, 0x7da8_0906);
+            let indices = if name == "local_wrap" {
+                0x0200_0400
+            } else if name == "local_far" {
+                0x0400_8000
+            } else {
+                0x0210_8000
+            };
+            mutate(&mut words, 0x0020_0400, indices);
+        }
+        "spaced_word" | "spaced_shift" | "spaced_far" => {
+            mutate(&mut words, v2(0x16, 5, 5, 147), v2(0x16, 5, 5, 146));
+            match name {
+                "spaced_word" => mutate(&mut words, 0x7e0c_0208, 0x7e0c_0209),
+                "spaced_shift" => mutate(&mut words, v2(0x16, 6, 6, 140), v2(0x16, 6, 6, 139)),
+                _ => mutate(&mut words, 0x0020_0400, 0x0400_8000),
+            }
+        }
         "wave_shift" => mutate(&mut words, v2(0x16, 5, 5, 147), v2(0x16, 5, 5, 146)),
         "branch_nz" => mutate(&mut words, 0xbf88_0002, 0xbf89_0002),
         "no_writer" => mutate(&mut words, 0x7da4_0a80, 0x7da4_0ac1),
@@ -190,7 +234,16 @@ fn emit(name: &str, threads: u32, lds: u32) {
         "wrong_lane" => mutate(&mut words, 0x7da8_0b06, 0x7da8_0906),
         "alias" => mutate(&mut words, 0x7e00_0280, 0x7e0a_0280),
         "culled" => mutate(&mut words, 0x0020_0400, 0x8020_0400),
-        "dynamic" => {
+        "dynamic" | "other_dynamic" | "local_dynamic" | "spaced_dynamic" => {
+            if name == "local_dynamic" {
+                mutate(&mut words, 0x7da8_0b06, 0x7da8_0906);
+            }
+            if name == "spaced_dynamic" {
+                mutate(&mut words, v2(0x16, 5, 5, 147), v2(0x16, 5, 5, 146));
+            }
+            if name != "dynamic" {
+                mutate(&mut words, 0x7e0c_0208, 0x7e0c_0209);
+            }
             let at = words.iter().position(|&w| w == 0x7e0e_02ff).unwrap();
             words.splice(at..at + 2, [0x7e0e_0208]);
         }
@@ -274,6 +327,20 @@ fn wave_controls() {
     let out = std::path::PathBuf::from(std::env::var_os("EXACT_DIR").unwrap());
     for threads in [32, 64, 128] {
         emit("readfirst", threads, 0);
+        emit("row_alias", threads, 0);
+        for case in [
+            "local_far",
+            "local_gap",
+            "local_wrap",
+            "local_dynamic",
+            "spaced_dynamic",
+            "spaced_word",
+            "spaced_shift",
+            "spaced_far",
+            "other_dynamic",
+        ] {
+            emit(case, threads, 0);
+        }
     }
     for (wave64, file) in [(false, "compute-32.dxil"), (true, "compute-64.dxil")] {
         std::fs::write(out.join(file), compute(wave64)).unwrap();

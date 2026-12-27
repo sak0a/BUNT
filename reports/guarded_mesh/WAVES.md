@@ -32,6 +32,8 @@ Using Rust 1.98.1 and DXC/dxv 1.10.2611.19, the results below repeat separately 
 
 ## Reproduce
 
+This section records the original #51 experiment. Run these commands from commit `af76d6111c164ad216b4a7aef3197980fc2e1afe`. For the updated fixture and comparison against #51 see [fixed geometry](FALLBACK.md).
+
 Use the [Linux prerequisites](README.md#reproduce-in-linux-scratch). From a clean checkout of this draft use a temporary directory outside the repository. The test compiles both revisions using identical synthetic fixtures and starts each setting in a fresh process. Cache dependencies before running offline Cargo.
 
 ```sh
