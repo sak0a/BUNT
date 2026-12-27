@@ -1,0 +1,29 @@
+number,url,original_inventory_head,draft_at_inventory,subject,result
+1,https://github.com/sak0a/BUNT/pull/1,160ff69f3edb148ebbf29ceba3635ee5d2feeb48,True,Slow-frame tools,13 tests passed. Applied to the first main lap.
+2,https://github.com/sak0a/BUNT/pull/2,cf89c875617c4211a2a27f134ef3d9dff7a49e2d,True,Pooled low FPS tools,35 tests passed. Tail means reported separately.
+3,https://github.com/sak0a/BUNT/pull/3,b0afb9dd5a0caab323a94523ba3a4ea57432a92e,True,Retry usage-list saves,Repeated usage-list loss on main. Retry case and five save tests passed on #3.
+4,https://github.com/sak0a/BUNT/pull/4,36385fd95ab0ee57e5955160eb60dc8c38b66cc3,True,Match trace to frames,30 tests passed. Applied to the first main lap.
+5,https://github.com/sak0a/BUNT/pull/5,ff37038a9ef9526ff881615a7b120e71b9492d16,True,Prior research,"Examined CPU, cache, shader and porting recommendations."
+6,https://github.com/sak0a/BUNT/pull/6,82f563b4bfc61d02e79357e61fe911abaa37d3f7,True,Pending queue lock,Baseline lock failure reproduced. Detached-order hazard remains.
+7,https://github.com/sak0a/BUNT/pull/7,e53a96dc810bd111b8a1b76ea63835294beb47b2,True,Direct heap write scratch,Small-write fixture reproduced. No gameplay attribution.
+8,https://github.com/sak0a/BUNT/pull/8,7df18eb1b27d0d8ab33208e226be4e3d3295e070,True,Mip retirement on query failure,Transient miss trade-off reproduced. No failing queries observed in the initial drive.
+9,https://github.com/sak0a/BUNT/pull/9,5ab34ebfe5bdf04b8f9d76de70d21f6757f7a551,True,Range joins,Five component checks. No live gain measured.
+10,https://github.com/sak0a/BUNT/pull/10,42854250af9da0f671233c187da9044bc365dd6d,True,RT build scratch,Negative schedules reproduced. No unconditional scratch reuse recommendation.
+11,https://github.com/sak0a/BUNT/pull/11,8a65be6dd3de78df5e2ede039cc252fe5eb6cac4,True,Storage scratch reuse,The native route reused 99.816% of 9.39 GB of requested scratch. File guard and retry checks passed. Awaiting separate timings.
+12,https://github.com/sak0a/BUNT/pull/12,927c7f20f358871c3cb756d1d512a930e625702e,True,GFX10 classification,"16,144 differential results matched."
+13,https://github.com/sak0a/BUNT/pull/13,0d01d640ad05b2182c3fe97a7d1815aaf1c44ddb,True,Prefix submission order,Reduced selected inversions to zero in replay. Separate detached case remains.
+14,https://github.com/sak0a/BUNT/pull/14,e266d4102330dbba446627cb88451462d603e251,True,Pipeline-key retirement,"6,146 worker picks matched. Retained capacity grew."
+15,https://github.com/sak0a/BUNT/pull/15,dd44c6c01f118bd985fb0bfcb5d4a4f18abb86c4,True,Cloud validation kit,Replayed on Windows with source-specific controls.
+16,https://github.com/sak0a/BUNT/pull/16,c68c64f9d5ea979a5c958bcadb47e42d1098546f,True,Mirror dirty pages,Two stale GPU reads and one overcopy reproduced. Main plus patch passed under both modes.
+17,https://github.com/sak0a/BUNT/pull/17,a6b818146a73dbf1b49c329943d7c3d273fbbcdd,True,Compact BC1 channel sum,D3D12 history and tail test passed. Packing arithmetic passed.
+18,https://github.com/sak0a/BUNT/pull/18,bb1436d9079766747bbd9481a3632a06a68becc1,True,Memory transfer research,Ordering and transfer models replayed. Compact CPU writer was slower than plain copy at both sizes.
+19,https://github.com/sak0a/BUNT/pull/19,b5f5f8afd27f0f9f36d3b3d0b31f473c9603e24d,True,Guarded shader backend,Guarded arithmetic passed on D3D12 and Vulkan. Wave metadata conflict remains. In production all 67 selected compute programs were ready by first use.
+20,https://github.com/sak0a/BUNT/pull/20,90fcc185620e4e7e0a378a3350cadeb4a33563bb,True,BC1 residency,Ten ownership checks passed. No shipped native switch.
+21,https://github.com/sak0a/BUNT/pull/21,f0115916b10bac495e6c4da65cf6b78535c6f3d4,True,Forward exact views,Enabled at 20 and 50 m/s. Zero qualifying conflicts or forwards in 313 windows. Disabled control agrees on zero late-copy opportunities. Leave off.
+22,https://github.com/sak0a/BUNT/pull/22,793c996bf43f4d72be46a7f0a156333349a0ff10,True,Draw packet groups,"224 native frames and 17,635 nonempty direct indexed draws. Zero state-compatible pairs, even ignoring intervening work. No prototype justified."
+23,https://github.com/sak0a/BUNT/pull/23,bef65d09b43b67322d9be53414764c8d5e77ad64,True,Cross-frame queues,18 modeled schedules. Stale predictions regressed.
+24,https://github.com/sak0a/BUNT/pull/24,205835b301701318655bd198b4fb8f645bf2d7cf,True,Packed compute dispatch,Two enabled first-scene stalls under markers. Matched disabled control passed. Nine of 22 packed groups already past fences. Disqualified from timing.
+25,https://github.com/sak0a/BUNT/pull/25,a3ec1d47a8d3ea703cb892ba64a87563d4d40284,True,Frame attribution,Read Windows protocol and ran parser and integration checks.
+26,https://github.com/sak0a/BUNT/pull/26,0d3369977778417ad5c3231f09358b89cb0c3daf,True,Key and mouse bindings,Input mapping. Head moved to b628e830 and is already in upstream via #682. No throughput change claimed.
+27,https://github.com/sak0a/BUNT/pull/27,e0ecdc8122a6e93678687d740bc0f12a0ee66c93,True,Relay authentication,Outside renderer and native workload. No network login experiment.
+28,https://github.com/sak0a/BUNT/pull/28,b53bce2e678e6cb3bd4e86762e680df24453a985,False,Launcher layout,Closed PR. Outside the tested CLI path.
