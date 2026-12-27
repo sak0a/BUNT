@@ -1,0 +1,2 @@
+98560 interval cases, 8000 accepted, 41280 aligned ranges rejected for typed bounds, 121536 matched dword addresses
+237 rejected mutations, plus explicit clipped, alignment and 4 GiB boundary controls

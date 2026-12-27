@@ -1,0 +1,120 @@
+--- a/crates/jaxe-shader/src/emit/lower.rs
++++ b/crates/jaxe-shader/src/emit/lower.rs
+@@ -13373,6 +13373,29 @@
+             }
+             "v_readfirstlane_b32" => {
+                 let a = s(self, 0)?;
++                // Native Wave64 mesh only. The SRV load stays in place. Every
++                // lane already has the same word, even on a split host wave.
++                let passes = super::bitcode::opt::NEW | super::bitcode::opt::FOLD;
++                if guard.is_none()
++                    && self.native_mesh64()
++                    && self.x.p.wave64
++                    && self.relay.is_none()
++                    && self.mesh_emu.is_none()
++                    && self.mesh_counts.is_none()
++                    && !mesh_counts_exact()
++                    && self.s.threads == Some([128, 1, 1])
++                    && self.s.mesh.is_some_and(|mesh| {
++                        mesh.topology == 2 && mesh.max_vertices == 128 && mesh.max_primitives == 128
++                    })
++                    && !LANE_PAIRS.get()
++                    && super::shader_opt() & passes == passes
++                    && !self.writes_uavs
++                    && self.s.m.group_srv_word(a)
++                    && !self.x.native.used.iter().any(|u| u.kind == ResourceType::Uav)
++                    && !self.x.p.blocks.iter().flat_map(|b| &b.insts).any(|i| writes_uav(&i.fields, i.name()))
++                {
++                    return int(self, a);
++                }
+                 // two host waves that exchange: the console's first lane may be in the other
+                 // one, unless every lane holds the same value
+                 let alike = match v.src.first() {
+--- a/crates/jaxe-shader/src/emit/bitcode.rs
++++ b/crates/jaxe-shader/src/emit/bitcode.rs
+@@ -2111,3 +2111,85 @@
+         assert!(bytes.starts_with(b"BC\xC0\xDE"));
+     }
+ }
++
++impl Module {
++    /// Prove the first component of a typed SRV came from one group-wide
++    /// address. Follow the actual heap index too, not just its non-uniform
++    /// flag. No loads move. Only for draw-stable, bit-stable SRV data.
++    pub(super) fn group_srv_word(&self, x: V) -> bool {
++        let op = |v| match v {
++            V::Inst(i) => Some(&self.insts[i as usize].op),
++            _ => None,
++        };
++        let call = |v, name: &str| match op(v) {
++            Some(Op::Call(f, a)) if self.funcs[*f as usize].name == name => a.as_slice(),
++            _ => &[],
++        };
++        let k = |v| self.int_value(v);
++        let fields = |v, want: &[i64]| {
++            let V::Const(i) = v else { return false };
++            let Const::Aggregate(ref words) = self.consts[i as usize].1 else { return false };
++            words.len() == want.len()
++                && words.iter().zip(want).all(|(&w, &value)| k(V::Const(w)) == Some(value))
++        };
++        let Some(&Op::Cast(Cast::Bitcast, w)) = op(x) else { return false };
++        let Some(&Op::Extract(y, 0)) = op(w) else { return false };
++        let &[_, h, index, V::Const(off)] = call(y, "dx.op.bufferLoad.f32") else { return false };
++        let &[_, heap, props] = call(h, "dx.op.annotateHandle") else { return false };
++        let &[_, slot, sampler, nu] = call(heap, "dx.op.createHandleFromHeap") else { return false };
++        if !matches!(self.consts[off as usize].1, Const::Undef)
++            || !fields(props, &[10, 0x409]) || k(sampler) != Some(0) || k(nu) != Some(0)
++        {
++            return false;
++        }
++        let shift = |v| match op(v) {
++            Some(&Op::Bin(Bin::And, a, b)) if k(b) == Some(31) => k(a).is_some(),
++            _ => matches!(k(v), Some(0..=31)),
++        };
++        // Bounded integer SSA walk. Reject every unknown op, including phi,
++        // select, lane IDs and potentially undefined shifts. A previous
++        // broadcast is transparent only when its input proves uniform too.
++        let derived = |v, need_group| {
++            let mut work = vec![v];
++            let (mut cb, mut group) = (false, false);
++            for _ in 0..64 {
++                let Some(v) = work.pop() else { return cb && group == need_group };
++                if k(v).is_some() {
++                    continue;
++                }
++                match op(v) {
++                    Some(&Op::Bin(Bin::Add | Bin::Mul | Bin::And, a, b)) => work.extend([a, b]),
++                    Some(&Op::Bin(Bin::Shl | Bin::LShr, a, b)) if shift(b) => work.push(a),
++                    Some(&Op::Extract(y, 0..=3)) => {
++                        let &[_, h, row] = call(y, "dx.op.cbufferLoadLegacy.i32") else { return false };
++                        let &[_, handle, p] = call(h, "dx.op.annotateHandle") else { return false };
++                        let &[_, b, i, nu] = call(handle, "dx.op.createHandleFromBinding") else { return false };
++                        // Root user data. fix_user_data_size patches the -1
++                        // placeholder in try_finish, after this proof.
++                        if !matches!(k(row), Some(0..=15)) || !fields(p, &[13, -1])
++                            || !fields(b, &[0, 0, 0, 2]) || k(i) != Some(0) || k(nu) != Some(0)
++                        {
++                            return false;
++                        }
++                        cb = true;
++                    }
++                    _ => {
++                        if let &[_, c] = call(v, "dx.op.groupId.i32") && k(c) == Some(0) {
++                            group = true;
++                        } else if let &[_, a] = call(v, "dx.op.waveReadLaneFirst.i32") {
++                            work.push(a);
++                        } else if let &[o, a, b] = call(v, "dx.op.binary.i32")
++                            && k(o) == Some(40) && k(b).is_some()
++                        {
++                            work.push(a); // UMin
++                        } else {
++                            return false;
++                        }
++                    }
++                }
++            }
++            false
++        };
++        derived(index, true) && derived(slot, false)
++    }
++}
