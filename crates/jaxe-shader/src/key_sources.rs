@@ -116,16 +116,6 @@ const KEPT: &[Kept] = &[
         upstream: include_str!("../key-sources/ea616ed/emit/sites.rs.txt"),
         upstream_fnv: 0xc5f17e4ab2f4508b,
     },
-    // Only the private RET-B compute producer skips exact mesh counts. It is
-    // built in memory and never uses the normal shader translation cache.
-    // The packed triangle rejection test only runs in mesh emulation.
-    // Polaris uses the current sources directly, bypassing this alias.
-    Kept {
-        path: "emit/lower.rs",
-        ours: 0xb1cf706c61c6ace5,
-        upstream: include_str!("../key-sources/v2026.12.22.3/emit/lower.rs.txt"),
-        upstream_fnv: 0x0a889a00ccaeb94f,
-    },
     // The Radeon fixes key only their selected programs in rules_for.
     // lib.rs adds per-program switches to the test allowlist.
     Kept {
@@ -187,9 +177,7 @@ mod tests {
     fn upstream_texts_are_whole() {
         for k in KEPT {
             assert_eq!(fnv(k.upstream), k.upstream_fnv, "{}", k.path);
-            if k.path != "emit/lower.rs" {
-                assert!(!k.upstream.contains('\r'), "{}: line ends changed", k.path);
-            }
+            assert!(!k.upstream.contains('\r'), "{}: line ends changed", k.path);
         }
     }
 

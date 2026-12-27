@@ -447,6 +447,18 @@ const TWO_PI: f32 = std::f32::consts::TAU;
 /// `s_sendmsg` id of a mesh or NGG stage's output allocation request.
 const GS_ALLOC_REQ: u16 = 9;
 
+// For a power-of-two capacity, out-of-range indices have at least one
+// forbidden high bit. Test all three fields and the cull flag together.
+// Bit 30 is not an index. The producer's edge-flag policy selects whether
+// bits 9, 19 and 29 participate. The unpack VS always uses nine bits.
+pub(super) fn reject_mask(vertices: u32, field: u32) -> Option<u32> {
+    if !vertices.is_power_of_two() {
+        return None;
+    }
+    let high = field & !(vertices - 1);
+    Some(0x8000_0000 | high | (high << 10) | (high << 20))
+}
+
 /// `JAXE_MESH_COUNTS=exact` (off by default; ported from another GPL-3.0 project's `JAXE_MESH_COUNTS`): a mesh
 /// program whose thread 0 requests the group's outputs (`s_sendmsg` GS_ALLOC_REQ) ahead of a
 /// barrier every thread passes once declares the counts it requested there
@@ -17083,6 +17095,35 @@ impl<'a> Lower<'a> {
         let at = self.begin_guarded(guard);
         let c = self.cur;
         let z = self.s.m.i32(0);
+        // A guest Wave64 fixed-count export packs all three indices in x.
+        // Select the whole triangle before unpacking it. Keep the pre-clear,
+        // export guard and slot unchanged. Exact counts need a runtime bound
+        // and probes distinguish intentional culls from invalid indices.
+        if self.x.native.wave64
+            && !self.relay_b
+            && self.mesh_counts.is_none()
+            && !mesh_counts_exact()
+            && MESH_PROBE.get().is_none()
+            && self.s.m.int_value(x).is_none()
+            && let Some(mesh) = self.s.mesh
+            && let Some([lanes, 1, 1]) = self.s.threads
+            && let Some(mask) = reject_mask(mesh.max_vertices.min(lanes), super::corner_index_mask())
+        {
+            let mask = self.s.m.i32(mask);
+            let bad = self.s.m.bin(c, Bin::And, x, mask);
+            let culled = self.s.m.cmp(c, pred::NE, bad, z);
+            let packed = self.s.m.select(c, culled, z, x);
+            let field = self.s.m.i32(super::corner_index_mask());
+            let mut args = [flat, z, z, z];
+            for (k, slot) in args[1..].iter_mut().enumerate() {
+                let shift = self.s.m.i32(10 * k as u32);
+                let bits = self.s.m.bin(c, Bin::LShr, packed, shift);
+                *slot = self.s.m.bin(c, Bin::And, bits, field);
+            }
+            self.s.op(c, "emitIndices", Attr::NoUnwind, self.s.t.void, 169, &args);
+            self.end_guarded(at, &[]);
+            return Ok(());
+        }
         let mut culled = self.s.m.cmp(c, pred::SLT, x, z);
         // A primitive that names a vertex past the declared count, or one
         // no lane writes (lane n writes vertex n alone), is culled too: the

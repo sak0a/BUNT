@@ -25,6 +25,7 @@ use std::collections::BTreeMap;
 
 use super::bitcode::{Attr, Bin, Term, V, pred};
 use super::container::SigElement;
+use super::lower::reject_mask;
 use super::shader::Shader;
 use crate::ShaderError;
 use crate::dxbc::{Container, FourCC, u32_at};
@@ -104,18 +105,6 @@ enum OutputSource {
 struct UnpackOutput {
     sig: SigElement,
     src: OutputSource,
-}
-
-// For a power-of-two capacity, out-of-range indices have at least one
-// forbidden high bit. Test all three fields and the cull flag together.
-// Bit 30 is not an index. The producer's edge-flag policy selects whether
-// bits 9, 19 and 29 participate. The unpack VS always uses nine bits.
-fn reject_mask(vertices: u32, field: u32) -> Option<u32> {
-    if !vertices.is_power_of_two() {
-        return None;
-    }
-    let high = field & !(vertices - 1);
-    Some(0x8000_0000 | high | (high << 10) | (high << 20))
 }
 
 pub(super) fn triangle_culled(
