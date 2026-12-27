@@ -1,0 +1,32 @@
+Wave32 length 48
+GPU llvmpipe (LLVM 19.1.7, 256 bits), subgroup 8
+shape 0 pixels 16384 quads 4096 masked-out by 1/5/9/7 0 0 0 0
+shape 1 pixels 256 quads 256 masked-out by 1/5/9/7 192 128 128 64
+shape 2 pixels 1024 quads 640 masked-out by 1/5/9/7 341 128 128 43
+shape 3 pixels 7338 quads 2645 masked-out by 1/5/9/7 1024 0 171 0
+shape 4 pixels 1024 quads 512 masked-out by 1/5/9/7 512 512 0 0
+80 pairs, 0 mismatches, unmasked shader differed on 72 controls
+Wave32 length 192
+GPU llvmpipe (LLVM 19.1.7, 256 bits), subgroup 8
+shape 0 pixels 16384 quads 4096 masked-out by 1/5/9/7 0 0 0 0
+shape 1 pixels 256 quads 256 masked-out by 1/5/9/7 192 128 128 64
+shape 2 pixels 1024 quads 640 masked-out by 1/5/9/7 341 128 128 43
+shape 3 pixels 7338 quads 2645 masked-out by 1/5/9/7 1024 0 171 0
+shape 4 pixels 1024 quads 512 masked-out by 1/5/9/7 512 512 0 0
+80 pairs, 0 mismatches, unmasked shader differed on 72 controls
+Wave64 length 48
+GPU llvmpipe (LLVM 19.1.7, 256 bits), subgroup 8
+shape 0 pixels 16384 quads 4096 masked-out by 1/5/9/7 0 0 0 0
+shape 1 pixels 256 quads 256 masked-out by 1/5/9/7 192 128 128 64
+shape 2 pixels 1024 quads 640 masked-out by 1/5/9/7 341 128 128 43
+shape 3 pixels 7338 quads 2645 masked-out by 1/5/9/7 1024 0 171 0
+shape 4 pixels 1024 quads 512 masked-out by 1/5/9/7 512 512 0 0
+80 pairs, 0 mismatches, unmasked shader differed on 72 controls
+Wave64 length 192
+GPU llvmpipe (LLVM 19.1.7, 256 bits), subgroup 8
+shape 0 pixels 16384 quads 4096 masked-out by 1/5/9/7 0 0 0 0
+shape 1 pixels 256 quads 256 masked-out by 1/5/9/7 192 128 128 64
+shape 2 pixels 1024 quads 640 masked-out by 1/5/9/7 341 128 128 43
+shape 3 pixels 7338 quads 2645 masked-out by 1/5/9/7 1024 0 171 0
+shape 4 pixels 1024 quads 512 masked-out by 1/5/9/7 512 512 0 0
+80 pairs, 0 mismatches, unmasked shader differed on 72 controls

@@ -1,0 +1,5 @@
+SPIRV-Tools v2025.1 unknown hash, 2025-03-18T14:15:19+00:00
+SPIRV-Tools v2026.5 ce1291d6b94ff29a7421c8bb9a67c3c2bc224f79
+HLSL control rejected by v2025.1 and accepted by v2026.5
+Malformed 127 vs 128 rejected as 10589
+34 controls, 34 patched pairs valid with v2026.5, 34 rejected as 07036 on v2025.1

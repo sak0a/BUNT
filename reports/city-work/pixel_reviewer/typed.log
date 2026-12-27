@@ -1,0 +1,9 @@
+GPU llvmpipe (LLVM 19.1.7, 256 bits), subgroup 8
+epoch=0 mode=0 lanes=2097216 mismatches=0
+epoch=0 mode=2 lanes=2097216 mismatches=0
+epoch=0 mode=4 lanes=2097216 mismatches=0
+epoch=0 mode=5 lanes=2097216 mismatches=1933376
+epoch=1 mode=0 lanes=2097216 mismatches=0
+epoch=1 mode=2 lanes=2097216 mismatches=0
+epoch=1 mode=4 lanes=2097216 mismatches=0
+epoch=1 mode=5 lanes=2097216 mismatches=1933312
