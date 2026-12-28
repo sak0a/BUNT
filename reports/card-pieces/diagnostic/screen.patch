@@ -1,0 +1,180 @@
+--- a/crates/jaxe-gpu/src/host.rs
++++ b/crates/jaxe-gpu/src/host.rs
+@@ -5443,6 +5443,9 @@
+ /// hashed, and compare passes after the lists.
+ static CARD_PASSES: [std::sync::atomic::AtomicU64; 3] =
+     [const { std::sync::atomic::AtomicU64::new(0) }; 3];
++
++#[cfg(feature = "bench")]
++mod card_screen;
+
+ /// One declared range of a copy in the card's memory, in a submission.
+ struct CardRange {
+@@ -11525,6 +11528,8 @@
+         }
+         let mut work = CARD_WORK.lock().unwrap_or_else(|e| e.into_inner());
+         let Some(work) = work.as_mut() else {
++            #[cfg(feature = "bench")]
++            card_screen::missing();
+             return (None, None);
+         };
+         // A copy whose shader writes are declared for the first time gets
+@@ -11898,6 +11903,8 @@
+             plan.lists.push((true, check));
+         }
+         work.out += 1;
++        #[cfg(feature = "bench")]
++        card_screen::observe(&plan.ranges, plan.inflight);
+         (Some(plan), order)
+     }
+
+@@ -18952,6 +18959,8 @@
+         crate::skinstat::line(frames);
+         #[cfg(feature = "diagnostics")]
+         crate::nullviews::line(frames);
++        #[cfg(feature = "bench")]
++        card_screen::line(frames);
+         let (busy, idle_us) = card_clock_line(frames, ms, &mut self.sampled_gpu);
+         if let Some(trace) = &mut self.trace {
+             trace.idle_taken += idle_us;
+diff --git a/crates/jaxe-gpu/src/host/card_screen.rs b/crates/jaxe-gpu/src/host/card_screen.rs
+new file mode 100644
+--- /dev/null
++++ b/crates/jaxe-gpu/src/host/card_screen.rs
+@@ -0,0 +1,136 @@
++//! Bench-only observation. Simulate scheduling against immutable submitted ranges.
++use super::CardRange;
++use std::sync::{
++    Arc, Mutex,
++    atomic::{AtomicU64, Ordering::Relaxed},
++};
++
++#[derive(Default, Debug, PartialEq, Eq)]
++struct Counts {
++    plans: u64,
++    empty: u64,
++    partial: u64,
++    unavailable: u64,
++    eligible: u64,
++    with_alias: u64,
++    with_join: u64,
++    ranges: u64,
++    pieces: u64,
++    compared_dispatches: u64,
++    compared_groups: u64,
++    eligible_dispatches: u64,
++    eligible_groups: u64,
++    duplicate_groups: u64,
++    joined_dispatches: u64,
++}
++
++static TOTAL: Mutex<Option<Counts>> = Mutex::new(None);
++static SKIPPED: AtomicU64 = AtomicU64::new(0);
++static DROPPED: AtomicU64 = AtomicU64::new(0);
++static NO_WORK: AtomicU64 = AtomicU64::new(0);
++
++pub(super) fn missing() {
++    NO_WORK.fetch_add(1, Relaxed);
++}
++
++fn measure(ranges: &[CardRange], inflight: bool) -> Counts {
++    let mut c = Counts {
++        plans: 1,
++        ranges: ranges.len() as u64,
++        ..Counts::default()
++    };
++    if ranges.is_empty() {
++        c.empty = 1;
++        return c;
++    }
++    let mut first: Option<&CardRange> = None;
++    let mut length: u32 = 0;
++    let (mut joins, mut aliases) = (0, 0);
++    for r in ranges {
++        c.pieces += u64::from(r.span.pieces);
++        if !r.compared {
++            c.partial = 1;
++            continue;
++        }
++        c.compared_groups += u64::from(r.span.pieces);
++        c.compared_dispatches += 1;
++        if !inflight || c.partial != 0 {
++            continue;
++        }
++        if let Some(h) = first
++            && Arc::ptr_eq(&h.shadow, &r.shadow)
++            && h.span.skew == r.span.skew
++            && let Some(delta) = r.span.first.checked_sub(h.span.first)
++            && delta <= length
++            && let Some(end) = delta.checked_add(r.span.pieces)
++            && length.max(end) <= 65535
++            && let Some(bound) = r.at.checked_add(r.span.pieces)
++            && h.at
++                .checked_add(length.max(end))
++                .is_some_and(|x| x <= bound)
++        {
++            joins += 1;
++            aliases += u64::from(r.span.pieces - end.saturating_sub(length));
++            length = length.max(end);
++        } else {
++            first = Some(r);
++            length = r.span.pieces;
++        }
++    }
++    if c.partial == 0 {
++        if inflight {
++            c.eligible = 1;
++            c.eligible_groups = c.compared_groups;
++            c.eligible_dispatches = c.compared_dispatches;
++            c.duplicate_groups = aliases;
++            c.joined_dispatches = joins;
++            c.with_alias = u64::from(aliases > 0);
++            c.with_join = u64::from(joins > 0);
++        } else {
++            c.unavailable = 1;
++        }
++    }
++    c
++}
++
++pub(super) fn observe(ranges: &[CardRange], inflight: bool) {
++    let c = measure(ranges, inflight);
++    let Ok(mut guard) = TOTAL.try_lock() else {
++        DROPPED.fetch_add(1, Relaxed);
++        return;
++    };
++    let t = guard.get_or_insert_with(Counts::default);
++    macro_rules! add {
++        ($($field:ident),+) => { $(t.$field += c.$field;)+ };
++    }
++    add!(
++        plans,
++        empty,
++        partial,
++        unavailable,
++        eligible,
++        with_alias,
++        with_join,
++        ranges,
++        pieces,
++        compared_dispatches,
++        compared_groups,
++        eligible_dispatches,
++        eligible_groups,
++        duplicate_groups,
++        joined_dispatches
++    );
++}
++
++pub(super) fn line(frames: f64) {
++    let Ok(mut guard) = TOTAL.try_lock() else {
++        SKIPPED.fetch_add(1, Relaxed);
++        return;
++    };
++    let sample = guard.take().unwrap_or_default();
++    let skipped = SKIPPED.swap(0, Relaxed);
++    let dropped = DROPPED.swap(0, Relaxed);
++    let no_work = NO_WORK.swap(0, Relaxed);
++    drop(guard);
++    tracing::info!(frames, skipped, dropped, no_work, ?sample, "card piece screen");
++}
