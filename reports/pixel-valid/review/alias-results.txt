@@ -1,0 +1,8 @@
+baseline masked static 38 live path 33 empty path 20
+retained masked static 32 live path 28 empty path 20
+host masked static 31 live path 27 empty path 20
+masked GPU llvmpipe (LLVM 19.1.7, 256 bits), subgroup 8 private banks: 288 exact pairs, 270 changed without host mask
+baseline plain static 23
+retained plain static 18
+host plain static 16
+plain GPU llvmpipe (LLVM 19.1.7, 256 bits), subgroup 8 private banks: 288 exact pairs, 288 changed without host mask
