@@ -1,0 +1,33 @@
+diff --git a/crates/jaxe-hle/Cargo.toml b/crates/jaxe-hle/Cargo.toml
+index 1a2b3cb..18f7064 100644
+--- a/crates/jaxe-hle/Cargo.toml
++++ b/crates/jaxe-hle/Cargo.toml
+@@ -59,6 +59,7 @@ windows-sys = { workspace = true, features = [
+ ] }
+
+ [features]
++city-screen = ["bench", "diagnostics", "jaxe-gpu/city-screen"]
+ # Debugging switches (scripted keys and the like).
+ diagnostics = ["jaxe-gpu/diagnostics", "jaxe-loader/diagnostics"]
+ # NVIDIA's Aftermath (`jaxe-gpu` `aftermath.rs`).
+diff --git a/crates/jaxe-hle/src/benchfly.rs b/crates/jaxe-hle/src/benchfly.rs
+index c0e4215..b2a888c 100644
+--- a/crates/jaxe-hle/src/benchfly.rs
++++ b/crates/jaxe-hle/src/benchfly.rs
+@@ -1810,6 +1810,16 @@ fn fly_start(
+             a.store(v.to_bits(), Ordering::Relaxed);
+         }
+         set_last = Some(p);
++        // Link the successfully issued route update to the origin token
++        // sampled by the recorder. The fly tick has its own time base.
++        #[cfg(feature = "city-screen")]
++        jaxe_gpu::city69::route(
++            ticks,
++            jaxe_gpu::frame::current(),
++            lap,
++            (along * 1000.0).floor() as u64,
++            done,
++        );
+         if done {
+             // Use the first and last route callbacks, excluding the monitor's polling delay.
+             let _ = s.elapsed.set(now.duration_since(start));
