@@ -1,0 +1,363 @@
+diff --git a/crates/jaxe-gpu/src/draw.rs b/crates/jaxe-gpu/src/draw.rs
+index 6f47ad2..80a0bcd 100644
+--- a/crates/jaxe-gpu/src/draw.rs
++++ b/crates/jaxe-gpu/src/draw.rs
+@@ -32,8 +32,8 @@ use crate::tablefill::Described;
+
+ #[cfg(feature = "city-root-predecode")]
+ #[inline]
+-fn mesh_address(word: u32) -> [u32; 2] {
+-    [word & 1023, (word >> 6) & 0x1f_fff0]
++fn mesh_address(word: u32) -> u32 {
++    (word >> 6) & 0x1f_fff0
+ }
+
+ /// Inline-first buffer for root constants (up to 16 dwords without heap
+@@ -4697,7 +4697,7 @@ impl State {
+                 };
+                 let data = t.host.user_data.as_slice();
+                 #[cfg(feature = "city-root-predecode")]
+-                let data = if plan.mesh_fields { &data[..data.len() - 2] } else { data };
++                let data = if plan.mesh_source.is_some() { &data[..data.len() - 1] } else { data };
+                 for u in data {
+                     if u.root == RootType::Other(jaxe_shader::emit::USER_VIEW_BIAS) {
+                         let roots = if compute {
+@@ -4729,10 +4729,8 @@ impl State {
+                     };
+                 }
+                 #[cfg(feature = "city-root-predecode")]
+-                if plan.mesh_fields {
+-                    // Derive from the value we submit, before Sent compares the packet.
+-                    let fields = mesh_address(values[1]);
+-                    values[6..8].copy_from_slice(&fields);
++                if let Some(source) = plan.mesh_source {
++                    values[15] = mesh_address(values[source]);
+                 }
+                 // SAFETY: an open list; `values` covers the parameter.
+                 unsafe { self.sent.constants(list, host_compute, param, values) };
+@@ -6623,9 +6621,9 @@ impl State {
+             for u in &t.host.user_data {
+                 let v = match u.root {
+                     #[cfg(feature = "city-root-predecode")]
+-                    RootType::Other(_) if stage.plan.mesh_fields && matches!(u.index, 6 | 7) => {
++                    RootType::Other(_) if stage.plan.mesh_source.is_some() && u.index == 15 => {
+                         let source = self.user_value(compute, u.slot, RootType::Constants, u.dword);
+-                        mesh_address(source)[u.index as usize - 6]
++                        mesh_address(source)
+                     }
+                     RootType::Other(kind) => self.host_word(compute, kind, u.slot, u.dword, None),
+                     _ => self.user_value(compute, u.slot, u.root, u.dword),
+diff --git a/crates/jaxe-gpu/src/pipeline/host.rs b/crates/jaxe-gpu/src/pipeline/host.rs
+index c284011..0a2081d 100644
+--- a/crates/jaxe-gpu/src/pipeline/host.rs
++++ b/crates/jaxe-gpu/src/pipeline/host.rs
+@@ -458,9 +458,9 @@ pub(crate) struct Stage {
+ /// What a bind of a stage reads of its program alone, laid out once when
+ /// the host pipeline is made (`crate::draw`'s `bind` and `table_lists`).
+ pub(crate) struct Plan {
+-    /// Last two user-data entries derive from the final packed root word.
++    /// Submitted dword feeding the last user-data entry.
+     #[cfg(feature = "city-root-predecode")]
+-    pub(crate) mesh_fields: bool,
++    pub(crate) mesh_source: Option<usize>,
+     /// It reads its view tables through lists (`t<SLOT_TABLES>`).
+     pub(crate) lists: bool,
+     /// It reads title memory by address (`t<SLOT_MEMORY>`); it traces a
+@@ -646,7 +646,7 @@ impl Plan {
+             .collect();
+         Plan {
+             #[cfg(feature = "city-root-predecode")]
+-            mesh_fields: crate::shader_cache::mesh_fields(host),
++            mesh_source: crate::shader_cache::mesh_source(host),
+             lists: host.root_srvs.contains(&SLOT_TABLES),
+             memory: host.root_srvs.contains(&SLOT_MEMORY),
+             structures: host.root_srvs.iter().any(|&s| sites::is_rtas_slot(s)),
+diff --git a/crates/jaxe-gpu/src/shader_cache.rs b/crates/jaxe-gpu/src/shader_cache.rs
+index 0040500..0703b05 100644
+--- a/crates/jaxe-gpu/src/shader_cache.rs
++++ b/crates/jaxe-gpu/src/shader_cache.rs
+@@ -489,35 +489,33 @@ const _: () = assert!(!jaxe_shader::emit::MESH_PREDECODE || cfg!(feature = "city
+ // Preserve the original wire format for shaders without the private pair.
+ // A legacy reader cannot silently submit zero values with dependent DXIL.
+ #[cfg(feature = "city-root-predecode")]
+-const MESH_MAGIC: &[u8; 4] = b"VMP1";
++const MESH_MAGIC: &[u8; 4] = b"VMP2";
+
+ fn mesh_marker(u: &UserData) -> bool {
+     use jaxe_shader::emit::{USER_MESH_ORIGIN, USER_MESH_SLOT};
+     matches!(u.root, RootType::Other(USER_MESH_SLOT | USER_MESH_ORIGIN))
+ }
+
+-/// The producer appends a private pair to an already occupied second row.
+-/// Check it before building the plan, including on packed shader hits.
++/// Locate the packed input in the packet, including on packed cache hits.
++/// Only the shader producer establishes the layout and SSA proof.
+ #[cfg(feature = "city-root-predecode")]
+-pub(crate) fn mesh_fields(s: &HostShader) -> bool {
+-    use jaxe_shader::emit::{USER_MESH_ORIGIN, USER_MESH_SLOT};
+-    let [base @ .., slot, origin] = s.user_data.as_slice() else {
+-        return false;
+-    };
+-    let entry = |index, root| UserData {
+-        index,
+-        root,
+-        slot: 0,
+-        dword: 1,
+-    };
+-    let first = UserData { dword: 0, ..entry(0, RootType::Constants) };
+-    let source = entry(1, RootType::Constants);
+-    let table = UserData { index: 4, slot: 2, root: RootType::Table, dword: 0 };
+-    s.stage == HwStage::Ms
+-        && s.mesh_emu.is_none()
+-        && *slot == entry(6, RootType::Other(USER_MESH_SLOT))
+-        && *origin == entry(7, RootType::Other(USER_MESH_ORIGIN))
+-        && (base == [first, source, table] || base == [source, table])
++pub(crate) fn mesh_source(s: &HostShader) -> Option<usize> {
++    let (marker, base) = s.user_data.split_last()?;
++    if s.stage != HwStage::Ms || s.mesh_emu.is_some() || marker.index != 15
++        || marker.root != RootType::Other(jaxe_shader::emit::USER_MESH_ORIGIN)
++        || !base.windows(2).all(|p| p[0].index < p[1].index)
++        || base.iter().any(|w| {
++            w.index >= 15 || !matches!(w.root, RootType::Constants | RootType::Table)
++        })
++    {
++        return None;
++    }
++    let mut matching = base.iter().filter(|w| {
++        w.root == RootType::Constants && marker.slot == w.slot && marker.dword == w.dword
++    });
++    let word = matching.next()?;
++    (matches!(word.index, 12 | 13) && word.dword <= word.index && matching.next().is_none())
++        .then_some(word.index as usize)
+ }
+
+ const MAGIC: &[u8; 4] = b"VSH1";
+@@ -559,7 +557,7 @@ fn root_type(code: u32) -> RootType {
+ /// Little-endian words and length-prefixed lists.
+ fn encode(s: &HostShader) -> Vec<u8> {
+     #[cfg(feature = "city-root-predecode")]
+-    let magic = if mesh_fields(s) { MESH_MAGIC } else { MAGIC };
++    let magic = if mesh_source(s).is_some() { MESH_MAGIC } else { MAGIC };
+     #[cfg(not(feature = "city-root-predecode"))]
+     let magic = MAGIC;
+     let mut out = magic.to_vec();
+@@ -846,7 +844,7 @@ fn decode(bytes: &[u8]) -> Option<HostShader> {
+         return None;
+     }
+     #[cfg(feature = "city-root-predecode")]
+-    if tagged && !mesh_fields(&host) {
++    if tagged && mesh_source(&host).is_none() {
+         return None;
+     }
+     Some(host)
+diff --git a/crates/jaxe-gpu/src/shader_replace.rs b/crates/jaxe-gpu/src/shader_replace.rs
+index bc23700..50ba8f3 100644
+--- a/crates/jaxe-gpu/src/shader_replace.rs
++++ b/crates/jaxe-gpu/src/shader_replace.rs
+@@ -1640,8 +1640,8 @@ fn with_views(host: &HostShader, views: &[View]) -> Result<HostShader, String> {
+     // Only the translated DXIL owns these entries. Restore the original
+     // frontier before allocating replacement-specific structure views.
+     #[cfg(feature = "city-root-predecode")]
+-    if crate::shader_cache::mesh_fields(host) {
+-        with.user_data.truncate(with.user_data.len() - 2);
++    if crate::shader_cache::mesh_source(host).is_some() {
++        with.user_data.pop();
+     }
+     for v in views {
+         let root = RootType::Other(USER_RTAS + u32::from(v.k));
+diff --git a/crates/jaxe-shader/src/emit/bitcode.rs b/crates/jaxe-shader/src/emit/bitcode.rs
+index 2093db2..12bd52f 100644
+--- a/crates/jaxe-shader/src/emit/bitcode.rs
++++ b/crates/jaxe-shader/src/emit/bitcode.rs
+@@ -2115,7 +2115,7 @@ mod tests {
+ impl Module {
+     /// Recognise a single typed address in final live SSA. No memory access
+     /// leaves its execution mask. The root is immutable for the draw.
+-    fn mesh_address_pair(&self, entry: usize, v: V) -> Option<(u32, u32, u32, usize)> {
++    fn mesh_origin(&self, v: V) -> Option<(u32, u32, u32)> {
+         let op = |v| match v {
+             V::Inst(i) => Some(&self.insts[i as usize].op),
+             _ => None,
+@@ -2189,11 +2189,11 @@ impl Module {
+         {
+             return None;
+         }
+-        let &Op::Extract(V::Inst(row0), 1) = op(source)? else {
++        let &Op::Extract(V::Inst(read), channel @ (0 | 1)) = op(source)? else {
+             return None;
+         };
+         let cb = "dx.op.cbufferLoadLegacy.i32";
+-        let &[_, handle, row] = call(V::Inst(row0), cb) else {
++        let &[_, handle, row] = call(V::Inst(read), cb) else {
+             return None;
+         };
+         let &[_, binding, props] = call(handle, "dx.op.annotateHandle") else {
+@@ -2202,48 +2202,50 @@ impl Module {
+         let &[_, res, i, nu] = call(binding, "dx.op.createHandleFromBinding") else {
+             return None;
+         };
+-        if !fields(props, &[13, 32])
++        if !fields(props, &[13, 64])
+             || !fields(res, &[0, 0, 0, 2])
+             || k(i) != Some(0)
+             || k(nu) != Some(0)
+-            || k(row) != Some(0)
++            || k(row) != Some(3)
+         {
+             return None;
+         }
+-        let body = &self.blocks[entry].body;
+-        let head = body.iter().position(|&id| id == row0)?;
+-        let tail = &body[head + 1..];
+-        if !tail.contains(&slot) || !tail.contains(&origin) {
+-            return None;
+-        }
+-        let mut rows = tail.iter().copied().filter(
+-            |&id| matches!(call(V::Inst(id), cb), &[_, h, n] if handle == h && k(n) == Some(1)),
+-        );
+-        let row1 = rows.next()?;
+-        rows.next().is_none().then_some((slot, origin, row1, head))
++        Some((origin, read, 12 + channel))
+     }
+
+-    pub(super) fn predecode_mesh(&mut self, entry: usize) -> bool {
+-        let mut found = self
+-            .blocks
+-            .iter()
+-            .flat_map(|b| &b.body)
+-            .filter_map(|&id| self.mesh_address_pair(entry, V::Inst(id)));
+-        let Some((slot, origin, row1, head)) = found.next() else {
+-            return false;
+-        };
++    pub(super) fn predecode_mesh(
++        &mut self,
++        entry: usize,
++        words: &[super::UserData],
++    ) -> Option<super::UserData> {
++        let mut found = self.blocks.iter().flat_map(|b| &b.body)
++            .filter_map(|&id| self.mesh_origin(V::Inst(id)));
++        let (origin, read, index) = found.next()?;
+         if found.next().is_some() {
+-            return false;
+-        }
+-        // Move only the already executed b0 load, after an earlier load of
+-        // the same handle. This dominates both replacement extracts.
+-        let body = &mut self.blocks[entry].body;
+-        body.retain(|&id| id != row1);
+-        body.insert(head + 1, row1);
+-        self.insts[slot as usize].op = Op::Extract(V::Inst(row1), 2);
+-        self.insts[origin as usize].op = Op::Extract(V::Inst(row1), 3);
+-        // Keep the original root and shift if other live paths need them.
++            return None;
++        }
++        let source = words.iter().find(|w| w.index == index)?;
++        if source.root != crate::RootType::Constants || source.dword > index
++            || words.iter().filter(|w| {
++                w.slot == source.slot && w.dword == source.dword && w.root == source.root
++            }).count() != 1
++        {
++            return None;
++        }
++        let body = &self.blocks[entry].body;
++        // The row already dominates the source extract and the matched shift.
++        // Never hoist a load, move a guard or change the component used by the slot.
++        if !body.contains(&read) || self.blocks.iter().flat_map(|b| &b.body).any(|&id| {
++            matches!(self.insts[id as usize].op, Op::Extract(V::Inst(r), 3) if r == read)
++        }) {
++            return None;
++        }
++        self.insts[origin as usize].op = Op::Extract(V::Inst(read), 3);
+         self.drop_dead();
+-        true
++        Some(super::UserData {
++            index: 15,
++            root: crate::RootType::Other(super::USER_MESH_ORIGIN),
++            ..*source
++        })
+     }
+ }
+diff --git a/crates/jaxe-shader/src/emit/lower.rs b/crates/jaxe-shader/src/emit/lower.rs
+index 686a409..ffe6384 100644
+--- a/crates/jaxe-shader/src/emit/lower.rs
++++ b/crates/jaxe-shader/src/emit/lower.rs
+@@ -8423,7 +8423,7 @@ impl<'a> Lower<'a> {
+         let n = self.x.native;
+         if !self.native_mesh64() || !self.x.p.wave64 || n.stage != HwStage::Ms
+             || self.relay.is_some() || self.mesh_emu.is_some() || self.mesh_counts.is_some()
+-            || mesh_counts_exact() || LANE_PAIRS.get() || crate::spill::is_spilled(n)
++            || MESH_PROBE.get().is_some() || mesh_counts_exact() || LANE_PAIRS.get() || crate::spill::is_spilled(n)
+             || self.s.threads != Some([128, 1, 1])
+             || !self.s.mesh.is_some_and(|m| {
+                 m.topology == 2 && m.max_vertices == 128 && m.max_primitives == 128
+@@ -8433,30 +8433,16 @@ impl<'a> Lower<'a> {
+         {
+             return false;
+         }
+-        // Only a known three-parameter signature. Refuse even a declared
+-        // but currently unread fourth parameter. No growth of the root.
+-        let layout = [
+-            (RootType::Constants, 0, 0, 2),
+-            (RootType::ResourceHeap, 1, 2, 1),
+-            (RootType::Table, 2, 4, 1),
+-        ];
+-        n.layout.len() == layout.len()
+-            && n.layout.iter().zip(layout).all(|(p, expected)| {
+-                (p.root, p.slot, p.user_data, p.sgprs) == expected
+-                    && p.base_register == 0 && p.table_offset_dwords == 0
+-            })
+-            && self.s.user_data == 5
+-            && self.user_reads.get(&1) == Some(&UserData {
+-                index: 1, slot: 0, root: RootType::Constants, dword: 1,
++        // A 64-byte b0 and a fourth row already in use. Word 15 must be
++        // outside every declared parameter, even an unread one. User reads
++        // also cover host-derived words, which live after the guest layout.
++        (13..=15).contains(&self.s.user_data)
++            && n.layout.iter().all(|p| {
++                u32::from(p.user_data).checked_add(p.sgprs).is_some_and(|end| end <= 15)
+             })
+-            && self.user_reads.get(&4) == Some(&UserData {
+-                index: 4, slot: 2, root: RootType::Table, dword: 0,
++            && self.user_reads.values().all(|u| {
++                u.index < 15 && matches!(u.root, RootType::Constants | RootType::Table)
+             })
+-            && self.user_reads.values().all(|u| matches!(
+-                (u.index, u.slot, u.root, u.dword),
+-                (0, 0, RootType::Constants, 0) | (1, 0, RootType::Constants, 1)
+-                    | (4, 2, RootType::Table, 0)
+-            ))
+     }
+
+     fn native_mesh64(&self) -> bool {
+diff --git a/crates/jaxe-shader/src/emit/shader.rs b/crates/jaxe-shader/src/emit/shader.rs
+index efc2643..1f817c3 100644
+--- a/crates/jaxe-shader/src/emit/shader.rs
++++ b/crates/jaxe-shader/src/emit/shader.rs
+@@ -1024,13 +1024,9 @@ impl Shader {
+             let required = super::bitcode::opt::NEW | super::bitcode::opt::FOLD | super::bitcode::opt::DEAD;
+             if let Some(words) = pair
+                 && passes & required == required
+-                && self.m.predecode_mesh(self.entry)
++                && let Some(marker) = self.m.predecode_mesh(self.entry, words)
+             {
+-                for (index, tag) in [(6, super::USER_MESH_SLOT), (7, super::USER_MESH_ORIGIN)] {
+-                    words.push(super::UserData {
+-                        index, slot: 0, root: crate::RootType::Other(tag), dword: 1,
+-                    });
+-                }
++                words.push(marker);
+             }
+             if self.threads.is_some() && self.mesh.is_none() {
+                 // Merge sibling copies before the split duplicates any join blocks.
+diff --git a/crates/jaxe-shader/src/lib.rs b/crates/jaxe-shader/src/lib.rs
+index 4d78a84..5cfb096 100644
+--- a/crates/jaxe-shader/src/lib.rs
++++ b/crates/jaxe-shader/src/lib.rs
+@@ -63,7 +63,7 @@ pub fn sources() -> &'static [&'static str] {
+         OWN_SOURCES
+             .iter()
+             .map(|&(path, text)| key_sources::keyed(path, text))
+-            .chain(emit::MESH_PREDECODE.then_some("city-root-predecode-v1"))
++            .chain(emit::MESH_PREDECODE.then_some("city-root-predecode-row3-v2"))
+             .collect()
+     })
+ }

@@ -3,6 +3,9 @@ from pathlib import Path
 import subprocess as sp
 import sys
 kit = Path(__file__).resolve().parent
+row = sys.argv[1:2] == ["--row"]
+if row:
+    sys.argv.pop(1)
 src, out = [Path(p).resolve() for p in sys.argv[1:3]]
 out.mkdir(exist_ok=False, parents=True)
 def section(s, low, high):
@@ -20,6 +23,8 @@ for name in ['Cargo.toml', 'src/shader_cache.rs', 'src/draw.rs', 'src/shader_rep
     (out/p).parent.mkdir(exist_ok=True, parents=True)
     (out/p).write_bytes((src/p).read_bytes())
 run('git','apply',kit/'host.patch')
+if row:
+    run('git','apply','--include=crates/jaxe-gpu/*',kit.parent/'mesh_row/row.patch')
 shader = src/'crates/jaxe-shader/src'
 emit = shader/'emit'
 d = (out/gpu/'src/draw.rs').read_text()
@@ -28,6 +33,12 @@ c = (out/gpu/'src/shader_cache.rs').read_text()
 m = (emit/'mod.rs').read_text()
 n = (shader/'native.rs').read_text()
 stub = (kit/'fixture.rs').read_text()
+if row:
+    stub = stub[:stub.index('#[cfg(feature = "city-root-predecode")]\nfn main()')]
+    stub = stub.replace('n == 8 || n == 4','n == 16 || n == 8 || n == 4')
+    stub = stub.replace('mesh_fields: bool', 'mesh_source: Option<usize>')
+    stub = stub.replace('mesh_fields: mesh_fields(host)', 'mesh_source: mesh_source(host)')
+    stub += (kit.parent/'mesh_row/bind.rs').read_text()
 def rust_struct(s, name):
     return '#[derive(Debug,Clone,PartialEq)]\n'+item(s,'pub struct '+name+' {')
 types = ''
@@ -68,7 +79,8 @@ for arg in sys.argv[3:]:
     emitted.extend(packets)
 run(out/'enabled', *emitted)
 if emitted:
-    marked = sum('Other(266)' in p.read_text() for p in emitted)
+    marker = 'Other(267)' if row else 'Other(266)'
+    marked = sum(marker in p.read_text() for p in emitted)
     print(f'emitted DXIL + user data through codec and packet capture: {marked} candidates and {len(emitted)-marked} controls')
 run(*flags,'-o','disabled')
 run(out/'disabled')

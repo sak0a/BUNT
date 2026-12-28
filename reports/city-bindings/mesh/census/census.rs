@@ -23,6 +23,25 @@ fn marked(data: &[emit::UserData]) -> Option<bool> {
     let Some(a) = markers.next() else {
         return Some(false);
     };
+    if jaxe_shader::sources().contains(&"city-root-predecode-row3-v2") {
+        let (last, base) = data.split_last()?;
+        let mut source = base.iter().filter(|w| {
+            w.root == RootType::Constants && w.slot == a.slot && w.dword == a.dword
+        });
+        let word = source.next()?;
+        return (markers.next().is_none()
+            && last == a
+            && a.index == 15
+            && a.root == RootType::Other(emit::USER_MESH_ORIGIN)
+            && matches!(word.index, 12 | 13)
+            && word.dword <= word.index
+            && source.next().is_none()
+            && base.windows(2).all(|p| p[0].index < p[1].index)
+            && base.iter().all(|w| {
+                w.index < 15 && matches!(w.root, RootType::Constants | RootType::Table)
+            }))
+        .then_some(true);
+    }
     let b = markers.next()?;
     let mark = |index, root| emit::UserData {
         index,
@@ -37,7 +56,43 @@ fn marked(data: &[emit::UserData]) -> Option<bool> {
     .then_some(true)
 }
 
+// Exclusive buckets for the row-3 variant. The last bucket is only a
+// necessary condition. It deliberately omits the module-level SSA proof.
+fn layout_bucket(source: &[u8], words: &[emit::UserData]) -> Option<usize> {
+    use jaxe_shader::{Container, FourCC, native_programs};
+    let container = Container::parse(source).ok()?;
+    let native = native_programs(container.part(FourCC::DXIL)?.data).ok()?
+        .into_iter().find(|p| matches!(
+            p.stage, HwStage::Vs | HwStage::Ps | HwStage::Cs | HwStage::Ms
+        ))?;
+    if native.stage != HwStage::Ms {
+        return None;
+    }
+    Some(if !words.iter().any(|w| {
+        matches!(w.index, 12 | 13) && w.root == RootType::Constants
+    }) {
+        0
+    } else if words.iter().any(|w| w.index >= 15) {
+        1
+    } else if native.layout.iter().any(|p| {
+        u32::from(p.user_data).checked_add(p.sgprs).is_none_or(|end| end > 15)
+    }) {
+        2
+    } else if words.iter().any(|w| !matches!(w.root, RootType::Constants | RootType::Table)) {
+        3
+    } else {
+        4
+    })
+}
+
 fn scan(dir: &Path) -> Option<()> {
+    let row = env::args_os().nth(2).is_some_and(|s| s == "--row");
+    if emit::MESH_PREDECODE
+        && row != jaxe_shader::sources().contains(&"city-root-predecode-row3-v2")
+    {
+        return None;
+    }
+    let mut buckets = [0usize; 5];
     let mut files = BTreeSet::new();
     for entry in fs::read_dir(dir).ok()? {
         let path = entry.ok()?.path();
@@ -65,12 +120,26 @@ fn scan(dir: &Path) -> Option<()> {
             .update(blake3::hash(&original).as_bytes());
         let host = emit::translate(&source).ok()?;
         let pair = marked(&host.user_data)?;
+        let expected = if jaxe_shader::sources().contains(&"city-root-predecode-row3-v2") {
+            16
+        } else {
+            8
+        };
         if host.stage != HwStage::Ms
             || host.mesh_emu.is_some()
-            || (pair && (!emit::MESH_PREDECODE || host.user_data_dwords() != 8))
+            || (pair && (!emit::MESH_PREDECODE || host.user_data_dwords() != expected))
             || pair != (host.dxil != original)
         {
             return None;
+        }
+        if row {
+            let base = &host.user_data[..host.user_data.len() - usize::from(pair)];
+            let category = layout_bucket(&source, base)?;
+            if pair && category != 4 {
+                return None;
+            }
+            buckets[category] += 1;
+            fingerprint.update(&[category as u8]);
         }
         admitted += usize::from(pair);
     }
@@ -81,6 +150,10 @@ fn scan(dir: &Path) -> Option<()> {
         admitted,
         fingerprint.finalize()
     );
+    if row {
+        let [a, b, c, d, e] = buckets;
+        println!("{a} {b} {c} {d} {e}");
+    }
     Some(())
 }
 fn main() {

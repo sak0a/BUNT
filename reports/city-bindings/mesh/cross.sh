@@ -2,7 +2,12 @@
 # Linux-only Rust typecheck against the real Windows bindings, in a fresh tree.
 # No Windows SDK, linker, D3D12MA, SEH execution or runtime validation here.
 set -euo pipefail
-test "$#" = 2 || { echo "usage: bash cross.sh REPO NEW_SCRATCH" >&2; exit 2; }
+row=no
+if [[ "${1:-}" == --row ]]; then
+    row=yes
+    shift
+fi
+test "$#" = 2 || { echo "usage: bash cross.sh [--row] REPO NEW_SCRATCH" >&2; exit 2; }
 source_tree=$(realpath "$1")
 kit=$(cd "$(dirname "$0")" && pwd)
 scratch=$(realpath -m "$2")
@@ -11,6 +16,9 @@ mkdir "$scratch"
 git -C "$source_tree" archive HEAD Cargo.toml Cargo.lock crates apps shaders .cargo locales bindings.ini .jaxe-root | tar -x -C "$scratch"
 cd "$scratch"
 git apply "$kit"/shader.patch "$kit"/../mesh_host/host.patch
+if [[ $row == yes ]]; then
+    git apply "$kit"/../mesh_row/row.patch
+fi
 # Guard the one skipped build step. Only the two native compilation calls
 # require the SDK. No Rust runtime or test sources are stubbed.
 test "$(grep -c '\.compile("jaxe_' crates/jaxe-gpu/build.rs)" -eq 2

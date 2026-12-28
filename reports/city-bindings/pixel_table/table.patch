@@ -1,0 +1,87 @@
+--- a/crates/jaxe-shader/src/emit/lower.rs
++++ b/crates/jaxe-shader/src/emit/lower.rs
+@@ -394,6 +394,40 @@
+ }
+
+ pub(super) fn lower_for_binding(parts: &Parts, relay_b: bool) -> Result<Lowered, ShaderError> {
++    lower_table(parts, relay_b, false)
++}
++
++// Scratch-only ABI. A caller can use the returned variant only with an immutable
++// proof covering all reachable list entries. The baseline interface stays intact.
++pub(crate) const TABLE_ABI: &[u8] = b"BUNT_PIXEL_TABLE_V3 t252 space1 aligned-only\n";
++
++pub(crate) fn table_request(parts: &Parts, relay_b: bool, abi: &[u8])
++    -> Result<(Lowered, Option<&'static [u8]>), ShaderError> {
++    use super::shader::{SLOT_TABLES, SLOT_SHIFTS};
++    let mut base = lower_for_binding(parts, relay_b)?;
++    if abi == TABLE_ABI && !relay_b && parts.native.stage == HwStage::Ps
++        && !ImmutableInputs::build(parts.p).writes_uavs
++        && base.root_uavs.is_empty() && base.mesh_emu.is_none()
++        && base.root_srvs.contains(&SLOT_TABLES) && base.root_srvs.contains(&SLOT_SHIFTS)
++        && let Ok(v) = lower_table(parts, false, true)
++        && !v.root_srvs.contains(&SLOT_SHIFTS)
++        && v.root_srvs.iter().copied().eq(base.root_srvs.iter().copied().filter(|&r| r != SLOT_SHIFTS))
++        && v.cmp_samplers == base.cmp_samplers && v.samplers == base.samplers
++        && v.root_cbvs == base.root_cbvs && v.root_uavs == base.root_uavs
++        && v.slot_views == base.slot_views && v.constant_reads == base.constant_reads
++        && v.user_data == base.user_data && v.wave_size == base.wave_size
++        && v.half_views == base.half_views && v.half_accesses == base.half_accesses
++        && v.lds_meetings == base.lds_meetings && v.mesh_emu.is_none()
++        && v.dxil != base.dxil
++    {
++        // Keep the baseline host plan (including t253 for other stages).
++        base.dxil = v.dxil;
++        return Ok((base, Some(TABLE_ABI)));
++    }
++    Ok((base, None))
++}
++
++fn lower_table(parts: &Parts, relay_b: bool, aligned: bool) -> Result<Lowered, ShaderError> {
+     let _zone = jaxe_tracy::zone!("shader: lower");
+     let inputs = ImmutableInputs::build(parts.p);
+     let mut bad = HashMap::new();
+@@ -404,7 +438,8 @@
+         if !bad.is_empty() || !ask.is_empty() || !together.is_empty() || !wavewise.is_empty() {
+             REUSED.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+         }
+-        let lower = Lower::new(parts, &inputs, &bad, &ask, &together, &wavewise, relay_b);
++        let mut lower = Lower::new(parts, &inputs, &bad, &ask, &together, &wavewise, relay_b);
++        lower.aligned_tables = aligned;
+         match lower.run() {
+             Ok(l) => return Ok(l),
+             Err(Stop::Retry(v, why)) => {
+@@ -792,6 +827,7 @@
+     /// View shifts read from the host's table by heap slot
+     /// ([`super::shader::SLOT_SHIFTS`]), by block and descriptor load.
+     shifts: HashMap<(usize, Site, u8), V>,
++    aligned_tables: bool,
+     /// The handle and first byte of a table's constant view
+     /// ([`Self::table_constants`]), by block and descriptor load.
+     constants: HashMap<(usize, Site, u8), (V, V)>,
+@@ -4143,6 +4179,7 @@
+             handles: HashMap::new(),
+             strides: HashMap::new(),
+             shifts: HashMap::new(),
++            aligned_tables: false,
+             constants: HashMap::new(),
+             edges: HashMap::new(),
+             exported: vec![false; p.blocks.len()],
+@@ -11986,8 +12023,16 @@
+             return self.shift_at(index);
+         }
+         let (in_heap, _, offset) = self.in_heap(index);
+-        let shift = self.shift_at(index);
++        // The flag and inline byte offset still come from the original list.
++        // Leave mixed descriptors, phis, per-lane and direct heap loads alone.
++        let shift = if self.aligned_tables && matches!(src, Source::Loaded { .. })
++            && self.through_tables(src, true)
++        {
++            self.s.m.i32(0)
++        } else {
++            self.shift_at(index)
++        };
+         self.s.m.select(self.cur, in_heap, offset, shift)
+     }
+
+     /// The dword of the host's table of view shifts at heap slot `index`

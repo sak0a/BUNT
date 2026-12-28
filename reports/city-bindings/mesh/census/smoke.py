@@ -5,6 +5,9 @@ import zlib, struct, os, subprocess as sp, sys, tempfile
 here = Path(__file__).parent.resolve()
 original = Path(sys.argv[1]).resolve() / 'reports/city-work/predecode/guest.rs'
 control = Path(sys.argv[2]).resolve()
+if sys.argv[3:] not in ([], ['--row']):
+    sys.exit('Usage: smoke.py SOURCE CONTROL [--row]')
+row = bool(sys.argv[3:])
 build = Path.cwd()
 examples = build / 'crates/jaxe-shader/examples'
 if not (examples/'census.rs').exists() or (examples/'synthetic_pairs.rs').exists():
@@ -12,7 +15,7 @@ if not (examples/'census.rs').exists() or (examples/'synthetic_pairs.rs').exists
 with tempfile.TemporaryDirectory() as work:
     os.chdir(work)
     # Reuse the assembled GFX10 instruction words, then build exactly
-    # the three-parameter native layout in the guest container.
+    # the three-parameter layout or its row-3 extension in the guest container.
     body=original.read_text().split('fn v2(',1)[1].split('    NativeProgram {',1)[0].replace('-> NativeProgram','-> Vec<u32>')
     Path('part.rs').write_text('fn v2('+body+'code}\nfn main(){ for s in ["branch","chain","badbase","badshift"] { std::fs::write(s,guest(s,true,128).iter().flat_map(|v| v.to_le_bytes()).collect::<Vec<_>>()).unwrap(); }}')
     sp.run(['rustc','--edition=2024','part.rs'],check=True)
@@ -21,6 +24,8 @@ with tempfile.TemporaryDirectory() as work:
     def u64(*v):return struct.pack('<'+'Q'*len(v),*v)
     for name in ['branch','chain','badbase','badshift']:
         code=Path(name).read_bytes()
+        if row:
+            code = u32(0xbe890314 + int(name in ('chain','badshift'))) + code
         p=bytearray(u64(6)+u64(0xdeadbeefdeadbeef)*15+bytes(0x580))
         p[0x48:0x50]=u64(0x80)
         p[0x80:0x90]=u64(0x600,len(code))
@@ -30,6 +35,10 @@ with tempfile.TemporaryDirectory() as work:
         p[info:info+8]=struct.pack('<HHHBB',128,128,128,0,2)
         p[0x580:0x5bc]=u32(0,0,2,0,0,5,0,1,0,258,3,0,1,0,516)
         p[0x5bc:0x5d0]=u32(768,0,0,4,0x20404)
+        if row:
+            p[0xa8:0xc0]=u64(0x580,0x5d0)+u32(4,1)
+            p[0x5d0:0x5e4]=p[0x5bc:0x5d0]
+            p[0x5bc:0x5d0]=u32(0,0,3,0,0x30c)
         p+=code
         f=b'FSSM'+u32(0x101)+u64(len(p))+p
         c=zlib.compress(f)
@@ -70,8 +79,13 @@ fn main(){
             '--example', 'synthetic_pairs', '--', work], check=True, env=env)
     captures = Path(work)/'captures'
     cmd = [sys.executable, '-B', here/'census.py', captures]
+    expected = 'Mesh programs 4, admitted 2, unchanged 2'
+    if row:
+        cmd.append('--row')
+        expected = ('No x/y constant 0, packet reaches w or later 0, declaration reaches w or later 0, '
+                    'other host field 0, further checks failed 2\n' + expected)
     result = sp.check_output(cmd, text=True)
-    if result.strip() != 'Mesh programs 4, admitted 2, unchanged 2':
+    if result.strip() != expected:
         raise ValueError('wrong census')
     print(result.strip())
     next(captures.glob('*.dxil')).write_bytes(b'invalid')

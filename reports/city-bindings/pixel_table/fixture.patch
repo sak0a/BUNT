@@ -1,0 +1,61 @@
+--- a/crates/jaxe-shader/src/emit/wave_guest.rs
++++ b/crates/jaxe-shader/src/emit/wave_guest.rs
+@@ -1,7 +1,7 @@
+ // Native GFX10 PS. Compute a descriptor offset from s1 and load s[16:19].
+ // An indexed fetch needs stride and shift. The offset-only control needs no stride.
+ use crate::emit::{container::SigElement, lower};
+-use crate::native::{HwStage, NativeProgram, RootParam, RootType, StageIo};
++use crate::native::{ResourceType, UsedResource, HwStage, NativeProgram, RootParam, RootType, StageIo};
+ use crate::{io, ir, resource, structure};
+ fn shape(count: usize, wave64: bool, masked: bool) -> (Vec<u8>, Option<&'static [u8]>) {
+     let mut code: Vec<u32> = vec![
+@@ -21,6 +21,7 @@
+         0x8004_0206,
+     ];
+     code.extend([0xF800_180F, 0x0302_0100, 0xbf81_0000]);
++    // Distinct slot bounds, one offset-only variant, and the original heap control.
+     let native = NativeProgram {
+         stage: HwStage::Ps,
+         wave64,
+@@ -35,7 +36,7 @@
+                 slot: 0,
+             },
+             RootParam {
+-                root: RootType::ResourceHeap,
++                root: if count == 3 {RootType::ResourceHeap} else {RootType::Table},
+                 table_offset_dwords: 0,
+                 sgprs: 1,
+                 base_register: 0,
+@@ -43,7 +44,10 @@
+                 slot: 1,
+             },
+         ],
+-        used: Vec::new(),
++        used: if count == 3 { vec![] } else { vec![UsedResource {
++            kind: ResourceType::Srv, root: RootType::Table, table_offset_dwords: 0,
++            lower_bound: 0, stride: 4, dwords: 4, user_data: 2, slot: 1,
++        }] },
+         io: StageIo::Ps {
+             inputs: Vec::new(),
+             input_addr: 0xf00,
+@@ -95,8 +99,18 @@
+     };
+     let build = || {
+         let control = lower::lower(&parts).expect("pixel lowering").dxil;
+-        // REQUEST
+-        (control, None)
++        let dir = std::path::PathBuf::from(std::env::var_os("WAVE_GUEST_OUT").unwrap());
++        let w = if wave64 {64} else {32};
++        let k = if masked {"masked"} else {"plain"};
++        let base = dir.parent().unwrap().join("control").join(format!("w{w}-{k}-{count}.dxil"));
++        assert_eq!(std::fs::read(base).unwrap(), control);
++        let refused = lower::table_request(&parts, false, b"wrong ABI").unwrap();
++        assert_eq!(refused.0.dxil, control);
++        assert!(refused.1.is_none());
++        let (output, abi) = lower::table_request(&parts, false, lower::TABLE_ABI).unwrap();
++        assert_eq!(output.dxil == control, abi.is_none());
++        assert_eq!(abi.is_some(), count != 3, "roots {:?}", output.root_srvs);
++        (output.dxil, abi)
+     };
+     if masked {
+         lower::with_quad_mask(build)

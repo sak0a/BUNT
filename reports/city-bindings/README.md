@@ -4,6 +4,15 @@
 
 Base `64b4941d913584ec617fcde1d2009a884c8c5450` includes [#64](https://github.com/sak0a/BUNT/pull/64). Use separate fresh copies for the two experiments. The scratch patches overlap in the shader compiler. Do not combine them or mix their caches with a running comparison.
 
+## Follow-up after the city census
+
+The #67 diagnostic admitted no mesh or pixel variants. Reuse the existing private captures before scheduling another drive. These two **separate** offline experiments neither install code into the current renderer nor modify the benchmark.
+
+1. [Replay fourth-row mesh constants](mesh_row/README.md) from the observed x and y source positions. Require proof of spare capacity, compare saved bytes and report the first failing predicate. Four synthetic programs saved one DXIL instruction each. Independent tests covered 273 binding permutations and 16 guest containers.
+2. [Inventory pixel resource declarations](pixel_table/README.md) before trying the aligned table specialization. The measured exclusions do not identify the distribution of other layouts. The alternative follows BUNT's list and view-shift code. Without a verified immutable generation and packet-specific reachability, the production decision is to keep the original shader.
+
+The following sections preserve the original V1/V2 study. Its synthetic results do not establish city eligibility or any frame-time gain.
+
 ## Decision and evidence
 
 | Priority | Candidate | What the tests establish | Remaining cost and risk |
