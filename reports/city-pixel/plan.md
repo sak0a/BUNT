@@ -1,0 +1,7 @@
+# Count before specializing
+
+Start at #69 `baacf406cd04531b47001e67d7bddc84e809f4d5`. The private test only admits two synthetic programs and cannot estimate city frequency. Prioritize a screen of every direct graphics command recorded during a validated single lap. Count an exact emitted PS graph with an independently checked live packet, retaining per-command variants and exclusions. Measure whole command intervals and report the fraction of total duration and count separately. Also report a hot subset at a prespecified 25 µs per command with sensitivity at 10 and 100 µs. No threshold implies a saving.
+
+Never use a shader count as a draw count, count indirect calls as resolved draws, assign time to a different PS version, or time the pixel stage by subtraction. A single missing batch, malformed shader file or uncovered frame invalidates a complete diagnostic. Test equal bytecode under two different guest profiles, wrong mask, interleaved commands, partial and corrupted data and a no-candidate control. Discard the scratch checkout and private output to roll back.
+
+This diagnostic serializes execution. Do not mix it with native scoring or with #67. Require a separate generation lease and packet ownership proof, a clean native debug-layer replay, exact image and motion parity and stable tails before considering runtime use. Only then look for more than 0.1 ms/frame net beyond repeat spread in two uninstrumented matched warm blocks, quiet, city and streaming. Stop if the strict screen is empty or the live cost ceiling is immaterial.

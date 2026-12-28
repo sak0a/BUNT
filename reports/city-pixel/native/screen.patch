@@ -1,0 +1,368 @@
+--- a/crates/jaxe-gpu/Cargo.toml
++++ b/crates/jaxe-gpu/Cargo.toml
+@@ -48,6 +48,7 @@
+ [features]
+ # Offline CPU metadata observation. No GPU binding.
+ city-prefix-capture = []
++city-screen = ["city-prefix-capture", "bench", "diagnostics", "windows-sys/Win32_Security_Cryptography"]
+ # Debugging switches (frame capture, the host debug layer, per-draw data).
+ diagnostics = []
+ # NVIDIA's Aftermath (`aftermath.rs`): off in every build unless asked for.
+--- a/crates/jaxe-gpu/src/byteviews.rs
++++ b/crates/jaxe-gpu/src/byteviews.rs
+@@ -207,6 +207,16 @@
+         }
+         // SAFETY: a live buffer and a slot of a heap of ours.
+         unsafe { device.CreateShaderResourceView(buffer, Some(desc), at) };
++        #[cfg(feature = "city-screen")]
++        if desc.Format == windows::Win32::Graphics::Dxgi::Common::DXGI_FORMAT_R32_TYPELESS
++            && element == 4
++        {
++            // SAFETY: this method receives a buffer SRV.
++            let raw = unsafe { desc.Anonymous.Buffer };
++            if raw.Flags.0 & D3D12_BUFFER_SRV_FLAG_RAW.0 != 0 {
++                crate::city69::made(at.ptr, raw.NumElements);
++            }
++        }
+         crate::shows::wrote(at, Some(buffer), "as a buffer view");
+         return;
+     };
+@@ -229,6 +239,16 @@
+     let made =
+         unsafe { (by_offset.create)(by_offset.device.as_raw(), buffer.as_raw(), &by_bytes, at) };
+     if made.is_ok() {
++        #[cfg(feature = "city-screen")]
++        if desc.Format == windows::Win32::Graphics::Dxgi::Common::DXGI_FORMAT_R32_TYPELESS
++            && element == 4
++        {
++            // SAFETY: this method receives a buffer SRV.
++            let raw = unsafe { desc.Anonymous.Buffer };
++            if raw.Flags.0 & D3D12_BUFFER_SRV_FLAG_RAW.0 != 0 {
++                crate::city69::made(at.ptr, raw.NumElements);
++            }
++        }
+         crate::shows::wrote(at, Some(buffer), "as a buffer view");
+     } else {
+         write_null_srv(device, desc, at);
+--- a/crates/jaxe-gpu/src/descriptor.rs
++++ b/crates/jaxe-gpu/src/descriptor.rs
+@@ -83,6 +83,11 @@
+     /// The host heap, made on first use from what the title wrote so far.
+     /// Made late because a host view heap the size of the title's
+     /// costs over 100 MB of commit, which its boot needs for its page pool.
++    #[cfg(feature = "city-screen")]
++    pub(crate) fn existing69(&self) -> Option<&host::HostHeap> {
++        self.host.get()?.as_ref()
++    }
++
+     pub(crate) fn host(&self) -> Option<&host::HostHeap> {
+         if let Some(h) = self.host.get() {
+             return h.as_ref();
+--- a/crates/jaxe-gpu/src/descriptor/capture.rs
++++ b/crates/jaxe-gpu/src/descriptor/capture.rs
+@@ -62,6 +62,12 @@
+ }
+
+ impl Identity {
++    #[cfg(feature = "city-screen")]
++    pub(super) fn observing(&self) -> bool {
++        self.heap.is_some() && !self.invalid.load(Ordering::Acquire)
++            && COPYING.load(Ordering::Acquire) == 0
++    }
++
+     pub(crate) fn new() -> Self {
+         Self {
+             heap: ticket(&NEXT),
+--- a/crates/jaxe-gpu/src/descriptor/host.rs
++++ b/crates/jaxe-gpu/src/descriptor/host.rs
+@@ -20,7 +20,13 @@
+ #[path = "capture.rs"]
+ pub(crate) mod capture;
+
++#[cfg(feature = "city-screen")]
++#[path = "slot.rs"]
++mod slot;
++
+ pub(crate) struct HostHeap {
++    #[cfg(feature = "city-screen")]
++    city_width: Box<[std::sync::atomic::AtomicU32]>,
+     pub(crate) heap: ID3D12DescriptorHeap,
+     cpu: usize,
+     /// The heap's first shader-visible handle (`GetGPUDescriptorHandleForHeapStart`).
+@@ -652,6 +658,8 @@
+             sampler,
+             buffer_views_frame: std::sync::atomic::AtomicU64::new(u64::MAX),
+             heap_view: Default::default(),
++            #[cfg(feature = "city-screen")]
++            city_width: (0..capture::N).map(|_| std::sync::atomic::AtomicU32::new(0)).collect(),
+             made: Mutex::new(vec![0; count as usize]),
+             made_fast: (0..count as usize)
+                 .map(|_| std::sync::atomic::AtomicU64::new(0))
+@@ -1730,6 +1738,10 @@
+         } else {
+             null_view(self.cpu(index));
+         }
++        #[cfg(feature = "city-screen")]
++        if let Some(width) = self.city_width.get(index as usize) {
++            width.store(0, std::sync::atomic::Ordering::Relaxed);
++        }
+         self.title_shift(index, 0);
+         #[cfg(feature = "diagnostics")]
+         self.set_null_why(index, 0);
+@@ -2328,6 +2340,8 @@
+                 });
+             }
+             // With the bytes a raw buffer view begins early by.
++            #[cfg(feature = "city-screen")]
++            let _ = crate::city69::take(0);
+             let kept = if later {
+                 None
+             } else if let Some(title) = super::structure_address(&view) {
+@@ -2374,6 +2388,11 @@
+                 if kept.is_none() {
+                     super::MAKINGS[super::PLACED_AT_WRITE_NULL].fetch_add(1, Relaxed);
+                 }
++            }
++            #[cfg(feature = "city-screen")]
++            if let Some(width) = self.city_width.get(index as usize) {
++                let raw = crate::city69::take(self.cpu(index).ptr);
++                width.store(if kept.is_some() { raw } else { 0 }, std::sync::atomic::Ordering::Relaxed);
+             }
+             self.title_shift(index, kept.as_ref().map_or(0, |k| k.1));
+             if publish_after {
+--- a/crates/jaxe-gpu/src/draw.rs
++++ b/crates/jaxe-gpu/src/draw.rs
+@@ -8,6 +8,9 @@
+ //! stencil reference, topology, targets) is set on the host list as the
+ //! title sets it.
+
++#[cfg(feature = "city-screen")]
++#[path = "binding.rs"]
++mod binding;
+ pub(crate) mod cull_trace;
+ mod mesh_pair;
+ mod ret_b;
+@@ -589,6 +592,8 @@
+ /// What one title list has set, and what its host list was last given.
+ #[derive(Default)]
+ pub(crate) struct State {
++    #[cfg(feature = "city-screen")]
++    city: Option<crate::city69::Seen>,
+     // Live RET-B scratch bytes in this recording. Nonzero retains dynamic leases until reset.
+     ret_b_bytes: u64,
+     reflection: Option<Box<(u64, crate::reflection::Pair)>>,
+@@ -3287,7 +3292,13 @@
+     ) {
+         use crate::host::Reuse;
+         self.reflection = None;
++        #[cfg(feature = "city-screen")]
++        {
++            self.city = None;
++        }
+         let State {
++            #[cfg(feature = "city-screen")]
++            city: _,
+             reflection: _,
+             ret_b_bytes,
+             pipeline,
+@@ -4271,6 +4282,10 @@
+             let mut key = std::collections::hash_map::DefaultHasher::new();
+             (&self.target_handles, self.depth_handle).hash(&mut key);
+             crate::barriers::drawn(list, key.finish());
++        }
++        #[cfg(feature = "city-screen")]
++        {
++            self.city = Some(self.screen69(p));
+         }
+         Ok(())
+     }
+@@ -7225,6 +7240,8 @@
+     fn record_mesh(&mut self, list: &HostList, x: u32, emit: impl FnOnce()) {
+         #[cfg(feature = "diagnostics")]
+         list.note_op(|| self.op_text(format!("mesh {x}"), false));
++        #[cfg(feature = "city-screen")]
++        list.city_row("mesh", self.city.as_ref(), x == 0);
+         #[cfg(not(feature = "diagnostics"))]
+         list.note_program(|| self.program_text("mesh"));
+         #[cfg(feature = "diagnostics")]
+@@ -9275,6 +9292,8 @@
+             };
+             #[cfg(feature = "diagnostics")]
+             list.note_op(|| self.op_text(format!("draw {count}x{instances}"), false));
++            #[cfg(feature = "city-screen")]
++            list.city_row("draw", self.city.as_ref(), count == 0 || instances == 0);
+             #[cfg(not(feature = "diagnostics"))]
+             list.note_program(|| self.program_text("draw"));
+             #[cfg(feature = "diagnostics")]
+@@ -9478,6 +9497,8 @@
+         if ran {
+             #[cfg(feature = "diagnostics")]
+             list.note_op(|| self.op_text(format!("indexed {indices}x{instances}"), false));
++            #[cfg(feature = "city-screen")]
++            list.city_row("indexed", self.city.as_ref(), indices == 0 || instances == 0);
+             #[cfg(not(feature = "diagnostics"))]
+             list.note_program(|| self.program_text("indexed"));
+             #[cfg(feature = "diagnostics")]
+@@ -10023,6 +10044,10 @@
+             };
+             #[cfg(feature = "diagnostics")]
+             list.note_op(|| self.op_text(label(), kind == DISPATCH));
++            #[cfg(feature = "city-screen")]
++            if kind != DISPATCH {
++                list.city_row("indirect", self.city.as_ref(), false);
++            }
+             #[cfg(not(feature = "diagnostics"))]
+             list.note_program(label);
+         };
+--- a/crates/jaxe-gpu/src/host.rs
++++ b/crates/jaxe-gpu/src/host.rs
+@@ -3912,6 +3912,8 @@
+     /// (for device-removed data without marker texts), with the host GPU
+     /// range a copy reads.
+     notes: Mutex<Vec<Note>>,
++    #[cfg(feature = "city-screen")]
++    city: Mutex<Vec<crate::city69::Row>>,
+     dirty: std::sync::atomic::AtomicU16,
+     /// Recording state for empty title lists and barrier-only folding.
+     /// GPU_EMPTY alone never authorizes skipping a list.
+@@ -9236,6 +9238,8 @@
+                 queries: crate::query::OnList::default(),
+                 zones: crate::cardzones::OnList::default(),
+                 notes: Mutex::default(),
++                #[cfg(feature = "city-screen")]
++                city: Mutex::default(),
+                 dirty: std::sync::atomic::AtomicU16::new(0),
+                 gpu_work: std::sync::atomic::AtomicU8::new(GPU_EMPTY),
+                 barrier_batches: Mutex::default(),
+@@ -14957,12 +14961,42 @@
+             .as_ref()
+     }
+
++    #[cfg(feature = "city-screen")]
++    pub(crate) fn city_row(&self, kind: &'static str, seen: Option<&crate::city69::Seen>, empty: bool) {
++        if !timing() || !dred_on() {
++            return;
++        }
++        let notes = self.notes.lock().unwrap_or_else(|e| e.into_inner());
++        if let Some(mut seen) = seen.cloned() {
++            if kind == "indirect" {
++                seen.host = "indirect";
++            } else if empty {
++                seen.host = "empty";
++            }
++            self.city.lock().unwrap_or_else(|e| e.into_inner()).push(crate::city69::Row {
++                at: notes.len().wrapping_sub(1),
++                frame: crate::frame::current(),
++                kind,
++                seen,
++            });
++        }
++    }
++
+     /// The noted commands that took longest on the GPU, longest first, as
+     /// (milliseconds, text) (diagnostics, timing on, after the list ran).
+     #[cfg(feature = "diagnostics")]
+     fn slowest(&self, frequency: u64, n: usize) -> Vec<(f64, String)> {
+         let notes = self.notes.lock().unwrap_or_else(|e| e.into_inner());
++        #[cfg(feature = "city-screen")]
++        let emit = |stamps: &[u64]| {
++            if n == usize::MAX {
++                let rows = self.city.lock().unwrap_or_else(|e| e.into_inner());
++                crate::city69::batch(&notes, &rows, stamps, frequency);
++            }
++        };
+         let (Some((_, back)), count) = (self.stamps(), notes.len().min(STAMPS as usize - 1)) else {
++            #[cfg(feature = "city-screen")]
++            emit(&[]);
+             return Vec::new();
+         };
+         let mut data = std::ptr::null_mut();
+@@ -14973,12 +15007,16 @@
+         // SAFETY: a read-back buffer the finished list resolved into.
+         let stamps: Vec<u64> = unsafe {
+             if back.Map(0, Some(&range), Some(&mut data)).is_err() {
++                #[cfg(feature = "city-screen")]
++                emit(&[]);
+                 return Vec::new();
+             }
+             let s = std::slice::from_raw_parts(data.cast::<u64>(), count + 1).to_vec();
+             back.Unmap(0, None);
+             s
+         };
++        #[cfg(feature = "city-screen")]
++        emit(&stamps);
+         let mut times: Vec<(f64, String)> = (0..count)
+             .map(|i| {
+                 let ticks = stamps[i + 1].saturating_sub(stamps[i]);
+@@ -15325,6 +15363,8 @@
+         }
+         if dirty & (1 << 7) != 0 {
+             self.notes.lock().unwrap_or_else(|e| e.into_inner()).clear();
++            #[cfg(feature = "city-screen")]
++            self.city.lock().unwrap_or_else(|e| e.into_inner()).clear();
+         }
+         if dirty & (1 << 8) != 0 {
+             self.barrier_batches
+--- a/crates/jaxe-gpu/src/lib.rs
++++ b/crates/jaxe-gpu/src/lib.rs
+@@ -54,6 +54,8 @@
+ mod byteviews;
+ pub mod capture;
+ pub mod cardmem;
++#[cfg(feature = "city-screen")]
++pub mod city69;
+ pub mod console;
+ #[cfg(feature = "diagnostics")]
+ mod constcheck;
+--- a/crates/jaxe-gpu/src/pipeline/host.rs
++++ b/crates/jaxe-gpu/src/pipeline/host.rs
+@@ -709,7 +709,13 @@
+     Ok((pso, Some(slot)))
+ }
+
++#[cfg(feature = "city-screen")]
++#[path = "selection.rs"]
++mod selection;
++
+ pub(crate) struct HostPipeline {
++    #[cfg(feature = "city-screen")]
++    pub(crate) city: crate::city69::Seen,
+     pub(crate) mesh_emu: Option<Box<EmulatedMeshPipeline>>,
+     pub(crate) lighting: bool,
+     pub(crate) corona: bool,
+@@ -1239,6 +1245,8 @@
+                                 | jaxe_shader::ResourceType::Cbv))
+                 });
+             return Some(HostPipeline {
++                #[cfg(feature = "city-screen")]
++                city: selection::select(&[], false, false),
+                 lighting: false,
+                 corona: false,
+                 coarse_geometry: false,
+@@ -1489,6 +1497,8 @@
+             tracing::trace!(?shaders, "host pipeline: made");
+             crate::host::name(&pso, || format!("{shaders:?}"));
+             return Some(HostPipeline {
++                #[cfg(feature = "city-screen")]
++                city: selection::select(&bound, probe.is_some(), quad_stage.is_some()),
+                 mesh_emu: None,
+                 wire: None,
+                 corona: false,
+@@ -1606,6 +1616,8 @@
+             tracing::trace!(?shaders, "host mesh pipeline: made");
+             crate::host::name(&pso, || format!("{shaders:?}"));
+             return Some(HostPipeline {
++                #[cfg(feature = "city-screen")]
++                city: selection::select(&bound, probe.is_some(), quad_stage.is_some()),
+                 mesh_emu: None,
+                 wire: None,
+                 corona: false,
+@@ -1784,6 +1796,8 @@
+             None
+         };
+         Some(HostPipeline {
++            #[cfg(feature = "city-screen")]
++            city: selection::select(&bound, false, quad_stage.is_some()),
+             mesh_emu: None,
+             wire,
+             corona,
