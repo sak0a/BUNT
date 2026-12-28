@@ -1,0 +1,363 @@
+--- a/raster.cpp
++++ b/raster.cpp
+@@ -1,4 +1,7 @@
+ #include <vulkan/vulkan.h>
++#ifdef NDEBUG
++#error Ownership tests require assertions
++#endif
+ #include <array>
+ #include <cstdio>
+ #include <cstdlib>
+@@ -58,6 +61,14 @@
+     VkApplicationInfo app={VK_STRUCTURE_TYPE_APPLICATION_INFO};app.apiVersion=VK_API_VERSION_1_3;
+     VkInstanceCreateInfo ci={VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO};ci.pApplicationInfo=&app;
+     const char* layer="VK_LAYER_KHRONOS_validation";ci.enabledLayerCount=1;ci.ppEnabledLayerNames=&layer;
++    auto sync = VK_VALIDATION_FEATURE_ENABLE_SYNCHRONIZATION_VALIDATION_EXT;
++    const char* ext = VK_EXT_VALIDATION_FEATURES_EXTENSION_NAME;
++    VkValidationFeaturesEXT validation{VK_STRUCTURE_TYPE_VALIDATION_FEATURES_EXT};
++    validation.enabledValidationFeatureCount=1;
++    validation.pEnabledValidationFeatures=&sync;
++    ci.pNext=&validation;
++    ci.enabledExtensionCount=1;
++    ci.ppEnabledExtensionNames=&ext;
+     CALL(vkCreateInstance(&ci,nullptr,&instance));
+     unsigned count=1;CALL(vkEnumeratePhysicalDevices(instance,&count,&gpu));assert(count==1);
+     VkPhysicalDeviceSubgroupProperties sg={VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SUBGROUP_PROPERTIES};
+@@ -75,6 +86,7 @@
+
+     VkPhysicalDeviceVulkan12Features v12={VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_FEATURES};
+     f.pNext=&v12;
++    v12.timelineSemaphore=VK_TRUE;
+     v12.vulkanMemoryModel=v12.descriptorIndexing=v12.runtimeDescriptorArray=VK_TRUE;
+     VkPhysicalDeviceFeatures enabled{};
+     enabled.shaderStorageBufferArrayDynamicIndexing=VK_TRUE;
+@@ -109,56 +121,114 @@
+     VkDescriptorSetLayout setLayout;
+     CALL(vkCreateDescriptorSetLayout(dev,&dl,nullptr,&setLayout));
+     li.setLayoutCount=1;li.pSetLayouts=&setLayout;
+-    VkDescriptorPoolSize sizes[]={{uniform,1},{storage,slots+2},{typed,1}};
++    VkDescriptorPoolSize sizes[]={{uniform,2},{storage,2*(slots+2)},{typed,2}};
+     VkDescriptorPoolCreateInfo dp={VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO};
+-    dp.poolSizeCount=3;dp.pPoolSizes=sizes;dp.maxSets=1;
++    dp.poolSizeCount=3;dp.pPoolSizes=sizes;dp.maxSets=2;
+     VkDescriptorPool descriptors;
+     CALL(vkCreateDescriptorPool(dev,&dp,nullptr,&descriptors));
+     VkDescriptorSetAllocateInfo allocSet={VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO};
+     allocSet.descriptorPool=descriptors;allocSet.descriptorSetCount=1;allocSet.pSetLayouts=&setLayout;
+-    VkDescriptorSet set;
+-    CALL(vkAllocateDescriptorSets(dev,&allocSet,&set));
++struct Bank {
++        VkDescriptorSet set{};
++        VkBuffer input{};
++        VkDeviceMemory host{};
++        VkBufferView pairView{};
++        VkFence fence{};
++        uint32_t* data{};
++        unsigned epoch{};
++        bool submitted{};
++    } banks[2];
++    constexpr unsigned typedBytes=slots*2*sizeof(uint32_t);
++    static_assert(typedBytes==8192 && typedBytes+3*slab==payload);
++    VkFenceCreateInfo fence{VK_STRUCTURE_TYPE_FENCE_CREATE_INFO};
++    const auto flags=VK_MEMORY_PROPERTY_HOST_COHERENT_BIT|VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT;
++    for(auto& b:banks){
++        CALL(vkAllocateDescriptorSets(dev,&allocSet,&b.set));
++        CALL(vkCreateFence(dev,&fence,nullptr,&b.fence));
++        bc.size=payload+slots*rangeBytes;
++        bc.usage=VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT|VK_BUFFER_USAGE_STORAGE_BUFFER_BIT|VK_BUFFER_USAGE_UNIFORM_TEXEL_BUFFER_BIT;
++        CALL(vkCreateBuffer(dev,&bc,nullptr,&b.input));
++        vkGetBufferMemoryRequirements(dev,b.input,&req);
++        b.host=alloc(req,flags);
++        CALL(vkBindBufferMemory(dev,b.input,b.host,0));
++        void* ptr;
++        CALL(vkMapMemory(dev,b.host,0,bc.size,0,&ptr));
++        b.data=static_cast<uint32_t*>(ptr);
++        VkBufferViewCreateInfo bv{VK_STRUCTURE_TYPE_BUFFER_VIEW_CREATE_INFO};
++        bv.buffer=b.input;
++        bv.offset=3*slab;
++        bv.range=typedBytes;
++        bv.format=VK_FORMAT_R32G32_UINT;
++        CALL(vkCreateBufferView(dev,&bv,nullptr,&b.pairView));
++    }
++    VkSemaphoreTypeCreateInfo type{VK_STRUCTURE_TYPE_SEMAPHORE_TYPE_CREATE_INFO};
++    type.semaphoreType=VK_SEMAPHORE_TYPE_TIMELINE;
++    VkSemaphoreCreateInfo create{VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO};
++    create.pNext=&type;
++    VkSemaphore gate;
++    CALL(vkCreateSemaphore(dev,&create,nullptr,&gate));
++    uint64_t ticket=0;
+
+-    // Only the first 1024 descriptors are addressed by this raster test.
+-    // The full typed view including its tail is tested by pixel_host.
+-    bc.size=payload+slots*rangeBytes;
+-    bc.usage=VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT|VK_BUFFER_USAGE_STORAGE_BUFFER_BIT|VK_BUFFER_USAGE_UNIFORM_TEXEL_BUFFER_BIT;
+-    VkBuffer input;
+-    CALL(vkCreateBuffer(dev,&bc,nullptr,&input));
+-    vkGetBufferMemoryRequirements(dev,input,&req);
+-    auto host=alloc(req,VK_MEMORY_PROPERTY_HOST_COHERENT_BIT|VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT);
+-    CALL(vkBindBufferMemory(dev,input,host,0));
+-    void* ptr;
+-    CALL(vkMapMemory(dev,host,0,bc.size,0,&ptr));
+-    auto root=static_cast<uint32_t*>(ptr);
+-    auto stride=root+slab/4, shift=root+2*slab/4, pairs=root+3*slab/4;
+-    auto values=root+payload/4;
+-    VkBufferViewCreateInfo bv={VK_STRUCTURE_TYPE_BUFFER_VIEW_CREATE_INFO};
+-    bv.buffer=input;bv.offset=3*slab;bv.range=2*slab;bv.format=VK_FORMAT_R32G32_UINT;
+-    VkBufferView pairView;
+-    CALL(vkCreateBufferView(dev,&bv,nullptr,&pairView));
+-    VkDescriptorBufferInfo ubo={input,0,16}, raw[slots];
+-    VkDescriptorBufferInfo x={input,slab,slab}, y={input,2*slab,slab};
+-    for(unsigned i=0;i<slots;i++){
+-        raw[i]={input,payload+i*rangeBytes,rangeBytes};
+-        stride[i]=4*(1+i%4);shift[i]=4*((i+2)%4);
+-        if(guarded && i==5)stride[i]=0;
+-        if(guarded && i==7)stride[i]=0x3fffffff;
+-        pairs[2*i]=stride[i];pairs[2*i+1]=shift[i];
+-        for(unsigned j=0;j<rangeBytes/4;j++){
+-            unsigned index=i*rangeBytes/4+j;
+-            values[index]=0x3f800000u+index;
++    // Always write a full private descriptor set. A shared descriptor pool is
++    // sufficient in this single-threaded test. It survives both generations.
++    auto bind=[&](Bank& b,VkBufferView pair,VkBuffer source){
++        assert(!b.submitted);
++        VkDescriptorBufferInfo ubo={b.input,0,16}, raw[slots];
++        VkDescriptorBufferInfo x={b.input,slab,slab}, y={b.input,2*slab,slab};
++        for(unsigned i=0;i<slots;i++)
++            raw[i]={source,payload+i*rangeBytes,rangeBytes};
++        auto write=[&](unsigned binding,VkDescriptorType type,const VkDescriptorBufferInfo* info,unsigned n=1){
++            VkWriteDescriptorSet w{VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET};
++            w.dstSet=b.set;
++            w.dstBinding=binding;
++            w.descriptorType=type;
++            w.descriptorCount=n;
++            w.pBufferInfo=info;
++            if(type==typed)w.pTexelBufferView=&pair;
++            vkUpdateDescriptorSets(dev,1,&w,0,nullptr);
++        };
++        write(0,uniform,&ubo);
++        write(2,storage,raw,slots);
++        write(4,storage,&y);
++        write(6,storage,&x);
++        write(15,typed,nullptr);
++    };
++    unsigned generation=0;
++    auto publish=[&](Bank& b,unsigned epoch,unsigned slot,unsigned mask){
++        if(b.submitted || epoch<=generation)return false;
++        assert(slot<slots && epoch<=64*slots);
++        generation=b.epoch=epoch;
++        auto root=b.data;
++        auto stride=root+slab/4, shift=root+2*slab/4, pairs=root+3*slab/4;
++        auto values=root+payload/4;
++        root[0]=indexed ? (mask&2 ? 0x40000000u : 0u)+2 : 8;
++        root[1]=slot|0xfffffc00u; // prove typed, split and payload indices agree
++        root[2]=0;
++        root[3]=mask;
++        for(unsigned i=0;i<slots;i++){
++            stride[i]=4*(1+(i+epoch)%4);
++            shift[i]=4*((i+epoch+2)%4);
++            if(guarded && i==5)stride[i]=0;
++            if(guarded && i==7)stride[i]=0x3fffffff;
++            pairs[2*i]=stride[i];
++            pairs[2*i+1]=shift[i];
++            for(unsigned j=0;j<rangeBytes/4;j++){
++                unsigned k=i*rangeBytes/4+j;
++                // Keep positive finite floats, encode the generation and slot.
++                values[k]=0x3f800000u+((epoch%128)<<16)+k;
++            }
+         }
+-    }
+-    auto write=[&](unsigned binding,VkDescriptorType type,const VkDescriptorBufferInfo* info,unsigned n=1){
+-        VkWriteDescriptorSet w={VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET};
+-        w.dstSet=set;w.dstBinding=binding;w.descriptorType=type;
+-        w.descriptorCount=n;w.pBufferInfo=info;
+-        if(type==typed)w.pTexelBufferView=&pairView;
+-        vkUpdateDescriptorSets(dev,1,&w,0,nullptr);
++        bind(b,b.pairView,b.input);
++        return true;
+     };
+-    write(0,uniform,&ubo);write(2,storage,raw,slots);
+-    write(4,storage,&y);write(6,storage,&x);write(15,typed,nullptr);
++    auto retire=[&](Bank& b){
++        if(!b.submitted)return false;
++        VkResult status=vkGetFenceStatus(dev,b.fence);
++        if(status==VK_NOT_READY)return false;
++        if(status!=VK_SUCCESS){fprintf(stderr,"fence fault %d\n",int(status));std::exit(1);}
++        b.submitted=false;
++        return true;
++    };
+     VkPipelineLayout layout;CALL(vkCreatePipelineLayout(dev,&li,nullptr,&layout));
+     VkPipelineRenderingCreateInfo ri={VK_STRUCTURE_TYPE_PIPELINE_RENDERING_CREATE_INFO};ri.colorAttachmentCount=1;ri.pColorAttachmentFormats=&color;ri.depthAttachmentFormat=ri.stencilAttachmentFormat=ds;
+     VkPipelineVertexInputStateCreateInfo vi={VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO};
+@@ -186,7 +256,10 @@
+         CALL(vkCreateGraphicsPipelines(dev,VK_NULL_HANDLE,1,&gp,nullptr,&pipelines[arm]));
+         vkDestroyShaderModule(dev,vert,nullptr);vkDestroyShaderModule(dev,frag,nullptr);
+     }
+-    auto render=[&](unsigned arm,unsigned mask,unsigned shape,Result& out) {
++    unsigned pending=0, denied=0;
++    auto render=[&](Bank& src,unsigned arm,Result& out,Bank* next=nullptr) {
++        assert(src.epoch && !src.submitted);
++        unsigned mask=src.data[3], shape=0;
+         CALL(vkResetCommandBuffer(cmd,0));
+         VkCommandBufferBeginInfo begin={VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO};CALL(vkBeginCommandBuffer(cmd,&begin));
+         auto transition=[&](Attachment a,bool first) {
+@@ -207,10 +280,17 @@
+         VkRenderingInfo render={VK_STRUCTURE_TYPE_RENDERING_INFO};render.renderArea=rect;render.layerCount=1;
+         render.colorAttachmentCount=1;render.pColorAttachments=&col;render.pDepthAttachment=&z;render.pStencilAttachment=&z;
+         vkCmdBeginRendering(cmd,&render);vkCmdBindPipeline(cmd,VK_PIPELINE_BIND_POINT_GRAPHICS,pipelines[arm]);
+-        vkCmdBindDescriptorSets(cmd,VK_PIPELINE_BIND_POINT_GRAPHICS,layout,0,1,&set,0,nullptr);
++        vkCmdBindDescriptorSets(cmd,VK_PIPELINE_BIND_POINT_GRAPHICS,layout,0,1,&src.set,0,nullptr);
+         unsigned push[]={mask,shape};vkCmdPushConstants(cmd,layout,range.stageFlags,0,sizeof push,push);
+         vkCmdDraw(cmd,3,shape?256:1,0,0);vkCmdEndRendering(cmd);
+         transition(target,false);transition(depth,false);
++        // Reusing a single readback buffer across submissions requires
++        // a transfer-write dependency in addition to the host read barrier.
++        VkMemoryBarrier again{VK_STRUCTURE_TYPE_MEMORY_BARRIER};
++        again.srcAccessMask=VK_ACCESS_TRANSFER_WRITE_BIT;
++        again.dstAccessMask=VK_ACCESS_TRANSFER_WRITE_BIT;
++        vkCmdPipelineBarrier(cmd,VK_PIPELINE_STAGE_TRANSFER_BIT,VK_PIPELINE_STAGE_TRANSFER_BIT,
++                             0,1,&again,0,nullptr,0,nullptr);
+         auto copy=[&](Attachment a,VkImageAspectFlags aspect,size_t off) {
+             VkBufferImageCopy reg={};reg.bufferOffset=off;reg.imageSubresource={aspect,0,0,1};reg.imageExtent={N,N,1};
+             vkCmdCopyImageToBuffer(cmd,a.image,VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,buf,1,&reg);
+@@ -221,51 +301,108 @@
+         read.srcAccessMask=VK_ACCESS_TRANSFER_WRITE_BIT;read.dstAccessMask=VK_ACCESS_HOST_READ_BIT;
+         vkCmdPipelineBarrier(cmd,VK_PIPELINE_STAGE_TRANSFER_BIT,VK_PIPELINE_STAGE_HOST_BIT,0,1,&read,0,nullptr,0,nullptr);
+         CALL(vkEndCommandBuffer(cmd));VkSubmitInfo sub={VK_STRUCTURE_TYPE_SUBMIT_INFO};sub.commandBufferCount=1;sub.pCommandBuffers=&cmd;
+-        CALL(vkQueueSubmit(q,1,&sub,VK_NULL_HANDLE));CALL(vkQueueWaitIdle(q));memcpy(&out,mapped,sizeof out);
++VkTimelineSemaphoreSubmitInfo timeline{VK_STRUCTURE_TYPE_TIMELINE_SEMAPHORE_SUBMIT_INFO};
++        VkPipelineStageFlags stage=VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT;
++        if(next){
++            ++ticket;
++            timeline.waitSemaphoreValueCount=1;
++            timeline.pWaitSemaphoreValues=&ticket;
++            sub.pNext=&timeline;
++            sub.waitSemaphoreCount=1;
++            sub.pWaitSemaphores=&gate;
++            sub.pWaitDstStageMask=&stage;
++        }
++        CALL(vkResetFences(dev,1,&src.fence));
++        src.submitted=true;
++        CALL(vkQueueSubmit(q,1,&sub,src.fence));
++        if(next){
++            // Neither fast software execution nor queue scheduling can
++            // complete the old draw before this host signal.
++            assert(vkWaitForFences(dev,1,&src.fence,VK_TRUE,0)==VK_TIMEOUT);
++            assert(!retire(src));
++            assert(!publish(src,generation+1,0,0));
++            assert(&src!=next && src.set!=next->set && src.input!=next->input);
++            assert(src.host!=next->host && src.pairView!=next->pairView);
++            ++denied;
++            // Publish a newer generation of the *same* slot and mask.
++            assert(publish(*next,generation+1,src.data[1]&1023,mask));
++            assert(!publish(*next,generation,0,0));
++            assert(!retire(src));
++            ++pending;
++            VkSemaphoreSignalInfo signal{VK_STRUCTURE_TYPE_SEMAPHORE_SIGNAL_INFO};
++            signal.semaphore=gate;
++            signal.value=ticket;
++            CALL(vkSignalSemaphore(dev,&signal));
++        }
++        // Only this fence can restore a set to the writable pool.
++        CALL(vkWaitForFences(dev,1,&src.fence,VK_TRUE,10000000000ull));
++        assert(retire(src));
++        memcpy(&out,mapped,sizeof out);
+     };
+
+     static Result a,b,bad;
+-    unsigned errors=0,neg=0,cases=0;
++    unsigned errors=0,stalePair=0,stalePayload=0,cases=0;
+     for(unsigned slot : {0u,1u,2u,5u,7u,1023u}) {
+         for(unsigned mask=0;mask<16;mask++){
+-            // Multiplication can wrap. Keep the final address in range.
+-            root[0]=indexed ? (mask&2 ? 0x40000000u : 0u)+2 : 8;
+-            root[1]=slot;root[2]=0;root[3]=mask;
+-            render(0,mask,0,a);
+-            render(1,mask,0,b);
+-            errors+=memcmp(&a,&b,sizeof a)!=0;
+-            const bool null=guarded && (slot==5 || slot==7);
+-            uint32_t offset=(indexed ? stride[slot]*2 : 8)+shift[slot];
+-            assert(null || offset<rangeBytes);
+-            uint32_t z=null?0:values[slot*rangeBytes/4+offset/4];
+-            for(unsigned i=0;i<A;i++){
+-                unsigned bit=((i/N)&1)*2+(i&1);
+-                bool live=!masked || (mask&(1u<<bit));
+-                // Check the expected lane, fetched word and visibility in
+-                // addition to comparing unmodified color/depth/stencil bytes.
+-                errors+=a.pixel[i].b!=(live ? z : 0xdeadbeefu);
+-                errors+=a.stencil[i]!=(live?7:0);
+-                errors+=a.depth[i]!=(live?0.25f:1.0f);
++            assert(publish(banks[0],generation+1,slot,mask));
++            // Exercise both buffers as the older generation and allow
++            // each to be republished after retirement.
++            for(unsigned pass=0;pass<2;pass++){
++                auto& src=banks[pass];
++                auto& next=banks[1-pass];
++                unsigned saved=src.epoch;
++                render(src,0,a);
++                render(src,1,b,&next);
++                assert(src.epoch==saved && next.epoch==saved+1);
++                unsigned stride=4*(1+(slot+saved)%4);
++                unsigned shift=4*((slot+saved+2)%4);
++                unsigned offset=(indexed ? stride*2 : 8)+shift;
++                assert(offset<rangeBytes);
++                const bool null=guarded && (slot==5 || slot==7);
++                uint32_t z=null ? 0 : 0x3f800000u+((saved%128)<<16)+slot*rangeBytes/4+offset/4;
++                errors+=memcmp(&a,&b,sizeof a)!=0;
++                for(unsigned i=0;i<A;i++){
++                    unsigned bit=((i/N)&1)*2+(i&1);
++                    bool live=!masked || (mask&(1u<<bit));
++                    errors+=b.pixel[i].b!=(live ? z : 0xdeadbeefu);
++                    errors+=b.stencil[i]!=(live?7:0);
++                    errors+=b.depth[i]!=(live?0.25f:1.0f);
++                }
++                if(mask==15 && !null){
++                    // Legally mix generations only after both banks are
++                    // idle, with fresh command recording for each draw.
++                    assert(!src.submitted && !next.submitted);
++                    bind(src,next.pairView,src.input);
++                    render(src,1,bad);
++                    stalePair+=bad.pixel[0].b!=z;
++                    bind(src,src.pairView,next.input);
++                    render(src,1,bad);
++                    stalePayload+=bad.pixel[0].b!=z;
++                    bind(src,src.pairView,src.input);
++                }
++                cases++;
+             }
+-            if(slot==0 && mask==15){
+-                std::swap(pairs[0],pairs[1]);
+-                render(1,mask,0,bad);
+-                neg+=memcmp(&b,&bad,sizeof b)!=0;
+-                std::swap(pairs[0],pairs[1]);
+-            }
+-            cases++;
+         }
+     }
+-    printf("%u pairs (%u pixels), %u errors, %u changed channel-swap controls\n",cases,cases*A,errors,neg);
++    unsigned negatives=guarded?8:12;
++    assert(cases==192 && pending==cases && denied==cases);
++    assert(stalePair==negatives && stalePayload==negatives);
++    printf("%u pairs (%u pixels), %u errors, %u pending publications, %u blocked reuses, %u bad tables and %u bad payloads detected\n",
++           cases,cases*A,errors,pending,denied,stalePair,stalePayload);
++    vkDestroySemaphore(dev,gate,nullptr);
+     vkDestroyDescriptorPool(dev,descriptors,nullptr);
+     vkDestroyDescriptorSetLayout(dev,setLayout,nullptr);
+-    vkDestroyBufferView(dev,pairView,nullptr);
+-    vkUnmapMemory(dev,host);
+-    vkDestroyBuffer(dev,input,nullptr);
+-    vkFreeMemory(dev,host,nullptr);
++    for(auto& bank:banks){
++        assert(!bank.submitted);
++        vkDestroyFence(dev,bank.fence,nullptr);
++        vkDestroyBufferView(dev,bank.pairView,nullptr);
++        vkUnmapMemory(dev,bank.host);
++        vkDestroyBuffer(dev,bank.input,nullptr);
++        vkFreeMemory(dev,bank.host,nullptr);
++    }
+     vkUnmapMemory(dev,memory);vkDestroyBuffer(dev,buf,nullptr);vkFreeMemory(dev,memory,nullptr);
+     for(auto p:pipelines)vkDestroyPipeline(dev,p,nullptr);
+     vkDestroyPipelineLayout(dev,layout,nullptr);target.destroy();depth.destroy();
+     vkDestroyCommandPool(dev,pool,nullptr);vkDestroyDevice(dev,nullptr);vkDestroyInstance(instance,nullptr);
+-    return errors||!neg;
++    return errors!=0;
+ }

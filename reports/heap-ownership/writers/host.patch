@@ -1,0 +1,169 @@
+--- a/crates/jaxe-gpu/Cargo.toml
++++ b/crates/jaxe-gpu/Cargo.toml
+@@ -46,6 +46,8 @@
+ cc = "1"
+
+ [features]
++# Offline CPU metadata observation. No GPU binding.
++city-prefix-capture = []
+ # Debugging switches (frame capture, the host debug layer, per-draw data).
+ diagnostics = []
+ # NVIDIA's Aftermath (`aftermath.rs`): off in every build unless asked for.
+--- a/crates/jaxe-gpu/src/descriptor.rs
++++ b/crates/jaxe-gpu/src/descriptor.rs
+@@ -1935,6 +1935,8 @@
+
+ /// Device method: `count` descriptors of `kind` from `src` to `dst`.
+ pub(crate) extern "system" fn copy_simple(_: This, count: u32, dst: u64, src: u64, kind: u32) {
++    #[cfg(feature = "city-prefix-capture")]
++    let _copying = host::capture::Copying::begin();
+     let _zone = jaxe_tracy::zone_fine!("views: the title copies views");
+     let step = u64::from(increment(kind).unwrap_or(0));
+     let len = u64::from(count) * step;
+@@ -1985,6 +1987,8 @@
+     src_sizes: *const u32,
+     kind: u32,
+ ) {
++    #[cfg(feature = "city-prefix-capture")]
++    let _copying = host::capture::Copying::begin();
+     let _zone = jaxe_tracy::zone_fine!("views: the title copies views");
+     let Some(step) = increment(kind) else {
+         return;
+--- a/crates/jaxe-gpu/src/descriptor/host.rs
++++ b/crates/jaxe-gpu/src/descriptor/host.rs
+@@ -15,6 +15,10 @@
+
+ use super::{VIEW_TAG, View, slots::Slots, view_at};
+ use crate::host::host;
++
++#[cfg(feature = "city-prefix-capture")]
++#[path = "capture.rs"]
++pub(crate) mod capture;
+
+ pub(crate) struct HostHeap {
+     pub(crate) heap: ID3D12DescriptorHeap,
+@@ -692,6 +696,10 @@
+         // null instead.
+         let started = std::time::Instant::now();
+         if let Err(e) = h.fill_null(kind, size) {
++            #[cfg(feature = "city-prefix-capture")]
++            if let Some((_, _, shifts)) = &h.shifts {
++                shifts.identity.invalidate();
++            }
+             tracing::warn!(error = %e, "host descriptor heap: its slots not made null");
+         }
+         tracing::debug!(
+@@ -1305,6 +1313,19 @@
+         self.shifts.as_ref().map(|s| s.1)
+     }
+
++    /// Only a point-in-time copy of CPU metadata. No backing, descriptor
++    /// contents, or post-return stability is certified by this function.
++    #[cfg(feature = "city-prefix-capture")]
++    pub(crate) fn capture_prefix(&self) -> Option<capture::PrefixCapture> {
++        if self.sampler || self.strides.is_none()
++            || self.count < capture::N as u32 || self.dynamic_base <= self.count
++        {
++            return None;
++        }
++        let shifts = &self.shifts.as_ref()?.2;
++        shifts.identity.capture(&self.made, &self.strides_held, &shifts.held)
++    }
++
+     /// The table of raw view shifts by host slot (see the field).
+     pub(crate) fn shifts_buffer(&self) -> Option<&ID3D12Resource> {
+         self.shifts.as_ref().map(|s| &s.0)
+@@ -1314,8 +1335,13 @@
+     /// the console's view it was made from (0: any view but a raw buffer
+     /// view made so; see the field). Written with the slot's descriptor,
+     /// before any list that reads it is submitted.
+-    pub(crate) fn set_shift(&self, index: u32, shift: u32) {
++    fn set_shift(&self, index: u32, shift: u32) {
+         write_shift(self.shifts.as_ref().map(|s| &*s.2), index, shift);
++    }
++
++    // Only the two publication sites under self.made use this entry.
++    fn title_shift(&self, index: u32, shift: u32) {
++        store_shift(self.shifts.as_ref().map(|s| &*s.2), index, shift);
+     }
+
+     /// The table's buffer, for a list to hold.
+@@ -1704,7 +1730,7 @@
+         } else {
+             null_view(self.cpu(index));
+         }
+-        self.set_shift(index, 0);
++        self.title_shift(index, 0);
+         #[cfg(feature = "diagnostics")]
+         self.set_null_why(index, 0);
+         if self.held_by_lists(index) {
+@@ -2349,7 +2375,7 @@
+                     super::MAKINGS[super::PLACED_AT_WRITE_NULL].fetch_add(1, Relaxed);
+                 }
+             }
+-            self.set_shift(index, kept.as_ref().map_or(0, |k| k.1));
++            self.title_shift(index, kept.as_ref().map_or(0, |k| k.1));
+             if publish_after {
+                 self.note_buffer(index, Some(&view), by);
+             }
+@@ -2804,6 +2830,8 @@
+ /// dword is stored only when its slot's shift changes, and the table is
+ /// never read back.
+ pub(crate) struct Shifts {
++    #[cfg(feature = "city-prefix-capture")]
++    identity: capture::Identity,
+     card: *mut u32,
+     /// The shift each dword holds (0, 4, 8 or 12: `raw_window`).
+     held: Box<[std::sync::atomic::AtomicU8]>,
+@@ -2826,7 +2854,12 @@
+         let held = (0..jaxe_shader::emit::SLOT_STRIDES_COUNT)
+             .map(|_| std::sync::atomic::AtomicU8::new(0))
+             .collect();
+-        Self { card, held }
++        Self {
++            card,
++            held,
++            #[cfg(feature = "city-prefix-capture")]
++            identity: capture::Identity::new(),
++        }
+     }
+ }
+
+@@ -2845,10 +2878,24 @@
+ /// By the slot's one maker at a time: the thread a staging slot is with, a
+ /// list's own slot, the title's writer of a slot of its heap.
+ pub(super) fn write_shift(shifts: Option<&Shifts>, index: u32, shift: u32) {
++    // All dynamic and staged slots must be outside an admitted prefix.
++    #[cfg(feature = "city-prefix-capture")]
++    if index < capture::N as u32 && let Some(s) = shifts {
++        s.identity.invalidate();
++    }
++    store_shift(shifts, index, shift);
++}
++
++fn store_shift(shifts: Option<&Shifts>, index: u32, shift: u32) {
+     use std::sync::atomic::Ordering::Relaxed;
+     let Some((shifts, held)) = shifts.and_then(|s| Some((s, s.held.get(index as usize)?))) else {
+         return;
+     };
++    // Reject even a wide shift which would truncate to a valid byte.
++    #[cfg(feature = "city-prefix-capture")]
++    if index < capture::N as u32 && !matches!(shift, 0 | 4 | 8 | 12 | SHIFT_STRUCTURE) {
++        shifts.identity.invalidate();
++    }
+     // (A shift past a byte never equals what is held, and is stored.)
+     let same = u32::from(held.load(Relaxed)) == shift;
+     #[cfg(feature = "diagnostics")]
+@@ -2856,7 +2903,11 @@
+     if same {
+         return;
+     }
+-    held.store(shift as u8, Relaxed);
++    #[cfg(feature = "city-prefix-capture")]
++    let order = std::sync::atomic::Ordering::Release;
++    #[cfg(not(feature = "city-prefix-capture"))]
++    let order = Relaxed;
++    held.store(shift as u8, order);
+     // SAFETY: inside the mapping; shaders read it while we write (a
+     // dword, written with the slot's descriptor, which they read at the
+     // same time likewise).
