@@ -1,0 +1,4 @@
+w64-masked-0.dxil GPU llvmpipe (LLVM 19.1.7, 256 bits), subgroup 8
+288 pairs (4718592 pixels), 0 errors, 18 changed roots, 12 refused indices
+w64-plain-0.dxil GPU llvmpipe (LLVM 19.1.7, 256 bits), subgroup 8
+288 pairs (4718592 pixels), 0 errors, 18 changed roots, 12 refused indices
