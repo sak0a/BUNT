@@ -1,0 +1,307 @@
+--- a/crates/jaxe-gpu/src/pipeline.rs
++++ b/crates/jaxe-gpu/src/pipeline.rs
+@@ -1151,6 +1151,7 @@
+ pub(crate) use make::take_longest_wait;
+ mod opening;
+ mod samplers;
++pub(crate) mod wait_detail;
+ mod wait_rank;
+
+ /// Has the blobs' writer append to the lists of the title's creations
+--- a/crates/jaxe-gpu/src/pipeline/blobs.rs
++++ b/crates/jaxe-gpu/src/pipeline/blobs.rs
+@@ -690,13 +690,15 @@
+         .position(|&k| k == kind)
+         .unwrap_or(KINDS.len() - 1);
+     let began = Instant::now();
+-    let (found, replace) = match read(name) {
++    use super::wait_detail::{Phase, time};
++    let (found, replace) = match time(Phase::Lookup, || read(name)) {
+         Found::Blob(blob) => {
+-            let permit = super::compile::driver();
++            let permit = time(Phase::Gate, super::compile::driver);
+             let created = Instant::now();
+             let made = {
+                 let _call = call("load", name);
+-                guarded("load", || create(Some(&blob))).ok_or_else(compiler_fault)?
++                time(Phase::Cached, || guarded("load", || create(Some(&blob))))
++                    .ok_or_else(compiler_fault)?
+             };
+             drop(permit);
+             match made {
+@@ -747,11 +749,11 @@
+             ("its blob damaged".to_owned(), true)
+         }
+     };
+-    let permit = super::compile::driver();
++    let permit = time(Phase::Gate, super::compile::driver);
+     let created = Instant::now();
+     let pso = {
+         let _call = call("make", name);
+-        guarded("make", || create(None)).ok_or_else(compiler_fault)?.inspect_err(|e| {
++        time(Phase::Fresh, || guarded("make", || create(None))).ok_or_else(compiler_fault)?.inspect_err(|e| {
+             if fatal_error(e.code()) {
+                 COMPILER_FAILURES.fetch_add(1, Relaxed);
+             }
+--- a/crates/jaxe-gpu/src/pipeline/make.rs
++++ b/crates/jaxe-gpu/src/pipeline/make.rs
+@@ -343,6 +343,7 @@
+     pub(crate) graphics: Option<Box<GraphicsState>>,
+     queue_state: AtomicU8,
+     made: OnceLock<Option<HostPipeline>>,
++    wait_build: OnceLock<Box<super::wait_detail::Build>>,
+     misses: OnceLock<Option<Arc<crate::work::Losses>>>,
+     /// What identifies it across runs (shader containers and state).
+     key: String,
+@@ -414,6 +415,7 @@
+             graphics,
+             queue_state: AtomicU8::new(NOT_QUEUED),
+             made: OnceLock::new(),
++            wait_build: OnceLock::new(),
+             misses: OnceLock::new(),
+             key,
+             asked: AtomicU64::new(u64::MAX),
+@@ -449,6 +451,7 @@
+             graphics: None,
+             queue_state: AtomicU8::new(NOT_QUEUED),
+             made: OnceLock::new(),
++            wait_build: OnceLock::new(),
+             misses: OnceLock::new(),
+             key: quad_key(&base.key),
+             asked: AtomicU64::new(u64::MAX),
+@@ -539,6 +542,7 @@
+             }
+             return;
+         }
++        let capture = super::wait_detail::Capture::begin();
+         let host = || match &self.base {
+             None => HostPipeline::new(&self.shaders, self.graphics.as_deref(), false),
+             Some(base) => {
+@@ -642,6 +646,13 @@
+             {
+                 refresh_drawn_commit_guard();
+             }
++            // Only retain a timeline for work requested before publication.
++            // A racing ask can miss this sample and must stay unknown.
++            if self.asked.load(Ordering::Relaxed) != u64::MAX
++                && let Some(build) = capture.finish()
++            {
++                let _ = self.wait_build.set(Box::new(build));
++            }
+             let _ = self.made.set(made);
+         } else {
+             RELEASED.fetch_add(1, Ordering::Relaxed);
+@@ -814,17 +825,41 @@
+ /// Longest completed on-demand pipeline wait since the last present. A
+ /// title thread can make the pipeline itself. Background compiles never
+ /// count here, and parallel waits are deliberately not summed.
+-static LONGEST_WAIT_US: AtomicU64 = AtomicU64::new(0);
+-
+-fn note_wait(p: &Pending, waited: Duration) {
+-    LONGEST_WAIT_US.fetch_max(waited.as_micros() as u64, Ordering::Relaxed);
++static LONGEST: super::wait_detail::Peak = super::wait_detail::Peak::new();
++
++fn note_wait(p: &Pending, started: Instant, waited: Duration, path: &'static str) {
++    let published = p.made.get();
++    let mut report = super::wait_detail::Report {
++        path,
++        kind: if p.computes() {
++            "compute"
++        } else if p.quad {
++            "quad"
++        } else if p.shaders.iter().any(|s| s.stage == "mesh") {
++            "mesh"
++        } else {
++            "graphics"
++        },
++        result: match published {
++            Some(Some(_)) => "ready",
++            Some(None) => "refused",
++            None => "pending",
++        },
++        warmed: p.warmed.load(Ordering::Relaxed),
++        resident_mark: p.preload_resident.load(Ordering::Relaxed),
++        lazy: p.lazy.load(Ordering::Relaxed),
++        ..Default::default()
++    };
++    let build = published.and_then(|_| p.wait_build.get()).map(Box::as_ref);
++    report.attach(build, started, waited);
++    LONGEST.note(report);
+     if !p.computes() {
+         super::wait_rank::note(&p.key, waited.as_micros() as u64);
+     }
+ }
+
+-pub(crate) fn take_longest_wait() -> u64 {
+-    LONGEST_WAIT_US.swap(0, Ordering::Relaxed)
++pub(crate) fn take_longest_wait() -> super::wait_detail::Report {
++    LONGEST.take()
+ }
+
+ /// The host pipeline if it is made (or is made within the frame's budget);
+@@ -1089,7 +1124,7 @@
+         }
+     }
+     let waited = started.elapsed();
+-    note_wait(p, waited);
++    note_wait(p, started, waited, if made_on_title_thread { "full_self" } else { "full_wait" });
+     if waited >= Duration::from_millis(250) {
+         tracing::info!(
+             frame,
+@@ -1364,14 +1399,15 @@
+         return;
+     }
+     let started = Instant::now();
+-    if !p.computes() && claim(p) {
++    let made_here = !p.computes() && claim(p);
++    if made_here {
+         make_here(p);
+     } else {
+         bump(p);
+         until_made(p, left);
+     }
+     let elapsed = started.elapsed();
+-    note_wait(p, elapsed);
++    note_wait(p, started, elapsed, if made_here { "lasting_self" } else { "lasting_wait" });
+     let waited = elapsed.min(left);
+     {
+         let mut spent = SPENT.lock().unwrap_or_else(|e| e.into_inner());
+@@ -2302,7 +2338,7 @@
+     spent_lock: &Mutex<(u64, Duration)>,
+     budget: Duration,
+     frame: u64,
+-    f: impl FnOnce(Duration),
++    f: impl FnOnce(Duration) -> &'static str,
+ ) {
+     let left = {
+         let mut spent = spent_lock.lock().unwrap_or_else(|e| e.into_inner());
+@@ -2317,9 +2353,9 @@
+         return;
+     }
+     let started = Instant::now();
+-    f(left);
++    let path = f(left);
+     let elapsed = started.elapsed();
+-    note_wait(p, elapsed);
++    note_wait(p, started, elapsed, path);
+     let waited = elapsed.min(left);
+     {
+         let mut spent = spent_lock.lock().unwrap_or_else(|e| e.into_inner());
+@@ -2345,8 +2381,10 @@
+         // one made here can take longer, and the frame's budget is spent then.)
+         if !p.computes() && claim(p) {
+             make_here(p);
++            "frame_self"
+         } else {
+             until_made(p, left);
++            "frame_wait"
+         }
+     });
+ }
+@@ -2358,6 +2396,7 @@
+     static SPENT: Mutex<(u64, Duration)> = Mutex::new((u64::MAX, Duration::ZERO));
+     run_with_frame_budget(p, &SPENT, budget, frame, |left| {
+         until_made(p, left);
++        "budget_wait"
+     });
+ }
+
+@@ -3543,7 +3582,7 @@
+         let enabled = std::env::var(CHILD).unwrap() == "1";
+         let expected = list[usize::from(enabled)].key.clone();
+         let pending = Pending::new(vec![shaders[1].clone()], None);
+-        note_wait(&pending, Duration::from_millis(72));
++        note_wait(&pending, Instant::now(), Duration::from_millis(72), "fixture");
+         super::super::blobs::save_created();
+         super::super::wait_rank::prioritize(&mut list);
+         let mut queue = Queue::new();
+--- a/crates/jaxe-gpu/src/host.rs
++++ b/crates/jaxe-gpu/src/host.rs
+@@ -18763,7 +18763,7 @@
+             let pipeline = crate::pipeline::take_longest_wait();
+             let (gpu, spike) = self
+                 .hitches
+-                .frame(us, SUBMISSION_US[1].load(Ordering::Relaxed), pipeline);
++                .frame(us, SUBMISSION_US[1].load(Ordering::Relaxed), pipeline.us);
+             if let Some(trace) = &mut self.trace {
+                 trace.record(us, SUBMISSION_US[0].load(Ordering::Relaxed), gpu, pipeline, spike);
+             }
+--- a/crates/jaxe-gpu/src/frame_trace.rs
++++ b/crates/jaxe-gpu/src/frame_trace.rs
+@@ -100,6 +100,7 @@
+     gpu: u64,
+     gpu_busy_est_us: Option<u64>,
+     pipeline: u64,
++    wait: crate::pipeline::wait_detail::Report,
+     pending: u64,
+     upload_pending: Option<u64>,
+     delta: [u64; 17],
+@@ -127,6 +128,30 @@
+     }
+
+     fn log(&self) {
++        let w = &self.wait;
++        if w.us >= 8_000 {
++            let d = w.detail.as_ref();
++            tracing::info!(
++                frame = self.frame,
++                mark = self.mark,
++                interval_us = self.interval,
++                wait_us = w.us,
++                path = w.path,
++                kind = w.kind,
++                result = w.result,
++                warmed = w.warmed,
++                resident_mark = w.resident_mark,
++                lazy = w.lazy,
++                observed = d.is_some(),
++                cached = d.map(|s| s.cached),
++                fresh = d.map(|s| s.fresh),
++                lookup_us = d.map(|s| s.lookup_us),
++                gate_us = d.map(|s| s.gate_us),
++                cached_us = d.map(|s| s.cached_us),
++                fresh_us = d.map(|s| s.fresh_us),
++                "pipeline wait detail"
++            );
++        }
+         if self.interval >= 100_000 || self.spike {
+             let (signal, strongest_us) = self.attribution();
+             let slowest = self
+@@ -353,7 +378,7 @@
+         interval: u32,
+         preparing: u64,
+         gpu: u64,
+-        pipeline: u64,
++        wait: crate::pipeline::wait_detail::Report,
+         spike: bool,
+     ) {
+         let now = Self::counters();
+@@ -370,7 +395,8 @@
+             interval,
+             preparing: self.preparing.delta(preparing),
+             gpu,
+-            pipeline,
++            pipeline: wait.us,
++            wait,
+             gpu_busy_est_us: self.busy(interval, crate::host::trace_idle_us()),
+             pending: crate::pipeline::making(),
+             upload_pending: crate::texevents::pending_bytes(),
+@@ -481,15 +507,15 @@
+         assert_eq!(trace.busy(100, None), None);
+         assert_eq!(trace.busy(100, Some(40)), None);
+         trace.baseline(900);
+-        trace.record(16_000, 1_000, 800, 4_000, false);
+-        trace.record(80_000, 1_500, 300, 8_000, false);
++        trace.record(16_000, 1_000, 800, crate::pipeline::wait_detail::Report { us: 4_000, ..Default::default() }, false);
++        trace.record(80_000, 1_500, 300, crate::pipeline::wait_detail::Report { us: 8_000, ..Default::default() }, false);
+         trace.reset_preparing(1_570);
+         let first = rx.try_recv().unwrap();
+         assert_eq!(
+             (first.preparing, first.gpu, first.pipeline),
+             (100, 800, 4_000)
+         );
+-        trace.record(17_000, 120, 450, 700, false);
++        trace.record(17_000, 120, 450, crate::pipeline::wait_detail::Report { us: 700, ..Default::default() }, false);
+         let last = rx.try_recv().unwrap();
+         assert_eq!(
+             (last.interval, last.preparing, last.skipped),

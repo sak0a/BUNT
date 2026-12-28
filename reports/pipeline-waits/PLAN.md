@@ -1,0 +1,3 @@
+# Wait attribution diagnostic
+
+Pinned main `703aff4925589195a9a1145e29b9709be2002028`. A warm frame trace can report a long pipeline wait with zero compiled PSOs and no shader misses. Test whether a successful cached driver call overlaps the same wait. A gate, lookup, uncached call or unobserved work can refute this explanation. Observe wait owner and type, stage overlaps in microseconds, prior speculative release and hot selection. No speed claim. Compare with intervals without waits, a cold creation, cross-thread overlap and a timeout. Reject contradictory or missing samples. Leave main untouched and use only a disposable diagnostic executable.
