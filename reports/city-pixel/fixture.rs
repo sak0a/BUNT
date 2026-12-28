@@ -30,14 +30,22 @@ fn main() {
             ("mesh", keys[0], true, fail, 60),
             ("mesh", keys[2], true, valid, 11),
             ("draw", "-", false, "no_ps", 1),
-            ("indirect", "-", false, "indirect", 200),
+            ("indirect", keys[0], true, valid, 200),
             ("dispatch", "-", false, "", 150),
         ];
         for (i,(kind,key,quad,host,us)) in items.into_iter().enumerate() {
-            notes.push((format!("{kind} test"), None));
+            let submission = (kind == "indirect").then_some(Submission {
+                op: "mesh", max: 91, counted: true,
+            });
+            let marker = if submission.is_some() {
+                format!("{kind} test kind=10 max=91 stride=12 exec_gpu=0x100 count=0x40")
+            } else {
+                format!("{kind} test")
+            };
+            notes.push((marker, None));
             stamps.push(*stamps.last().unwrap() + us*12);
             if !host.is_empty() {
-                rows.push(Row { at:i, frame:token, kind,
+                rows.push(Row { at:i, frame:token, kind, submission,
                     seen: Seen {key:key.to_owned(), quad, host} });
             }
         }

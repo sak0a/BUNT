@@ -18,6 +18,16 @@ def check(repo, out):
     for kind in ("draw", "indexed", "mesh", "indirect"):
         one(draw, f'list.city_row("{kind}", self.city.as_ref(),')
     one(draw, 'self.city = Some(self.screen69(p));')
+    one(draw, 'kind, max, counter.is_some(),')
+    one(draw, 'list.city_row("indirect", self.city.as_ref(), false, Some(submission));')
+    one(draw, 'DRAW | INDEXED => self.prepare(list, kind == INDEXED),')
+    one(draw, 'MESH => self.prepare_for(list, false, true),')
+    signature = draw.split('fn host_signature_made(')[1].split('Some(signature)\n}')[0]
+    for needle in ('NumArgumentDescs: 1,', 'Type: D3D12_INDIRECT_ARGUMENT_TYPE(kind as i32),',
+                   'None::<&ID3D12RootSignature>'):
+        one(signature, needle)
+    if 'seen.host = "indirect"' in host:
+        raise ValueError("lost binding verdict")
     one(host, "self.city.lock().unwrap_or_else(|e| e.into_inner()).clear();")
     one(host, "if n == usize::MAX {")
     one(host, "emit(&stamps);")
@@ -29,6 +39,9 @@ def check(repo, out):
         (out / Path(name).name).write_text((src/name).read_text())
     writer = (src/"city69.rs").read_text().split("fn session()")[0].replace("use std::sync::{Mutex, OnceLock};", "")
     (out/"city69.rs").write_text(writer + (HERE/"records.rs").read_text())
+    start = host.index("    pub(crate) fn city_row(")
+    stop = host.index("\n    }", start) + len("\n    }")
+    (out / "hook.rs").write_text("impl List {\n" + host[start:stop] + "\n}\n")
     (out/"fixture.rs").write_text((HERE/"fixture.rs").read_text())
     sp.run(["rustc", "--edition=2024", "-O", "--cfg", 'feature="city-screen"', "fixture.rs"],cwd=out,check=True)
     sp.run([out/"fixture"],cwd=out,check=True)

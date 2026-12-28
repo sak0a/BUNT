@@ -12,11 +12,51 @@ pub(crate) struct Seen {
     pub host: &'static str,
 }
 
+// These are the arguments passed to ExecuteIndirect, not data in a GPU buffer.
+// The pinned host_signature_made uses a single argument and no root writes.
+#[derive(Clone, Copy)]
+pub(crate) struct Submission {
+    pub op: &'static str,
+    pub max: u32,
+    pub counted: bool,
+}
+
+impl Submission {
+    pub(crate) fn graphics(kind: u32, max: u32, counted: bool) -> Option<Self> {
+        let op = match kind {
+            0 => "draw",
+            1 => "indexed",
+            10 => "mesh",
+            _ => return None,
+        };
+        Some(Self { op, max, counted })
+    }
+}
+
+// Cross-check the typed sidecar against the original DRED ordinal. A compute
+// marker has no graphics row. Unknown or damaged markers invalidate the batch.
+fn indirect_marker(text: &str) -> Option<(u32, u32, bool)> {
+    let mut fields = text.split_ascii_whitespace();
+    let kind = fields.find_map(|s| s.strip_prefix("kind="))?.parse().ok()?;
+    let max = fields.next()?.strip_prefix("max=")?.parse().ok()?;
+    // The optional count label follows exec_gpu and any mesh guard.
+    // Do not mistake unrelated fields appended by op_text for this label.
+    fields.find(|s| s.starts_with("exec_gpu="))?;
+    let mut next = fields.next();
+    if next == Some("mesh_guard=1") {
+        fields.next()?.strip_prefix("src_offset=")?;
+        next = fields.next();
+    }
+    let counted = next.is_some_and(|s| s.starts_with("count="));
+    Some((kind, max, counted))
+}
+
 pub(crate) struct Row {
     pub at: usize,
     pub frame: u64,
     pub kind: &'static str,
     pub seen: Seen,
+    pub submission: Option<Submission>,
 }
 
 // CPU metadata only. Never infer that a null marker is authoritative.
@@ -145,36 +185,49 @@ fn record(
     let mut it = rows.iter().peekable();
     let mut count = 0;
     for (at, (text, _)) in notes.iter().enumerate() {
-        let kind = match text.split_ascii_whitespace().next() {
-            Some(k @ ("draw" | "mesh" | "indexed")) => k,
-            Some("indirect")
-                if text.contains(" kind=2 ") && it.peek().is_none_or(|r| r.at != at) =>
-            {
-                continue;
-            }
-            Some("indirect") => "indirect",
+        let Some(kind) = text.split_ascii_whitespace().next() else {
+            continue;
+        };
+        let expected = match kind {
+            "draw" | "mesh" | "indexed" => None,
+            "indirect" => match indirect_marker(text) {
+                Some((2, _, _)) => continue,
+                Some((op, max, counted)) => Submission::graphics(op, max, counted),
+                None => None,
+            },
             _ => continue,
         };
         count += 1;
+        let Some(r) = it.next_if(|r| r.at == at && r.kind == kind) else {
+            valid = false;
+            continue;
+        };
         let ticks = stamps
             .get(at..=at + 1)
             .map_or(0, |s| s[1].saturating_sub(s[0]));
-        let (frame, key, quad, host) = match it.next_if(|r| r.at == at && r.kind == kind) {
-            Some(r) => (
-                r.frame,
-                r.seen.key.as_str(),
-                u8::from(r.seen.quad),
-                r.seen.host,
-            ),
-            None => {
-                valid = false;
-                (0, "-", 0, "untagged")
+        let frame = r.frame;
+        let key = &r.seen.key;
+        let quad = u8::from(r.seen.quad);
+        let mut host = r.seen.host;
+        match (kind, expected, r.submission) {
+            ("indirect", Some(marker), Some(s))
+                if (s.op, s.max, s.counted) == (marker.op, marker.max, marker.counted) =>
+            {
+                if s.max == 0 {
+                    host = "empty";
+                }
             }
-        };
-        let _ = writeln!(
+            ("indirect", _, _) | (_, _, Some(_)) => valid = false,
+            _ => {}
+        }
+        let _ = write!(
             buffer,
             "BUNT69,{batch},{count},{frame},{kind},{key},{quad},{host},{ticks},{hz}"
         );
+        if let Some(s) = r.submission {
+            let _ = write!(buffer, ",{},{},{}", s.op, s.max, u8::from(s.counted));
+        }
+        buffer.push('\n');
     }
     valid &= it.next().is_none();
     let _ = writeln!(buffer, "BUNT69END,{batch},{count},{}", u8::from(valid));

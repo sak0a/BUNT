@@ -1,4 +1,25 @@
-# How many expensive city commands could use a precomputed pixel offset?
+# Screen direct and indirect city commands for precomputed pixel offsets
+
+This follow-up to [#71](https://github.com/sak0a/BUNT/pull/71) keeps the original direct cohort and adds a parallel denominator for graphics ExecuteIndirect. The old writer discarded the host verdict even for a selected, bounded program. With a single draw argument and no indirect root writes, the current host can screen the bound PS and packet once per call. The [producer](native/README.md#graphics-executeindirect-extension) records the exact signature kind, record limit and count-buffer flag. No GPU reads are added.
+
+## Reading the indirect report
+
+Use `indirect_minimum_interval_us["25"]` alongside `minimum_interval_us["25"]` and compare the unfiltered counts at `"0"`. Every emitted graphics submission belongs to one denominator. Do not mix timings from separate runs.
+
+| Field | Meaning |
+|---|---|
+| `groups.submissions` | One interval per completed graphics ExecuteIndirect call, including zero limits. Count and time equal the direct report's `groups.indirect` |
+| `groups.count_buffer` and `groups.fixed_count` | Presence or absence of the optional count resource |
+| `groups.binding_match` | Nonzero maximum, strict #69 final PS graph, matching mask, eligible guest and host packet. Subgroups break out operation, mask and count source |
+| `binding_match_count_pct` and `binding_match_time_pct` | Fraction of submissions and their whole intervals matching the screen. Missing denominator or legacy-only data gives null |
+| `groups.unresolved` | Unknown, conflicting or unavailable proof, including legacy rows with no host verdict |
+| `executed_draws` and `nonempty_dispatches` | Always null. The arguments and counter reside on the GPU |
+
+An indirect-only origin now passes the completeness check when it has a typed graphics submission. The reader rejects mixing old and new indirect formats, missing typed origins or guards, malformed counts or PS bytes. Historical indirect rows cannot establish coverage. Top-ten PS rankings are independent by submission type. A zero in this report only addresses the narrow #69 screen. The #67 table and fourth-row experiments need their own admission tests.
+
+Run the fixture and both duration oracles below. They cover a counted mesh call whose maximum is 91 but contributes one interval, zero and maximum limits, mixed and indirect-only origins, and preserved direct totals. The separate seeded oracle exercises 35,840 synthetic commands, 256 rankings and 1,024 cohorts. These are arithmetic tests. Windows acceptance, recording overhead and actual city coverage remain open.
+
+## Original direct screen
 
 [Plan](plan.md) · [Final PS screen](static/README.md) · [Native observer](native/README.md) · [Reader](city.py) · [#69](https://github.com/sak0a/BUNT/pull/69)
 
@@ -52,7 +73,7 @@ $env:JAXE_GPU_TIMING = '1'
 $env:JAXE_OPT_VIEW_MIRROR = '1'
 ```
 
-Run the established isolated drive with those settings. After exit and viewport validation, use `python -B "$kit/city.py" "$env:JAXE_CITY69"`. Repeat with `--start-m` and `--end-m` for a prespecified quiet interior control. The output folder must be new at startup. The report reads the raw log twice and checks its digest, every batch footer, row order, frequency, route and each joined direct PS against its exact file. Reject incomplete runs. Keep captures, shader files, identifiers and logs private. Share aggregates only. Unset the diagnostic environment by closing that shell. Return to the original build and its separate caches.
+Run the established isolated drive with those settings. After exit and viewport validation, use `python -B "$kit/city.py" "$env:JAXE_CITY69"`. Repeat with `--start-m` and `--end-m` for a prespecified quiet interior control. The output folder must be new at startup. The report reads the raw log twice and checks its digest, every batch footer, row order, frequency, route and each joined direct or typed indirect PS against its exact file. Reject incomplete runs. Keep captures, shader files, identifiers and logs private. Share aggregates only. Unset the diagnostic environment by closing that shell. Return to the original build and its separate caches.
 
 ## Reproduce in the cloud
 
@@ -68,10 +89,11 @@ python3 -B "$kit/static/position.py" "$PWD" "$out/position"
 python3 -B "$kit/native/verify.py" "$PWD"
 python3 -B "$kit/check.py" "$out/emit"
 python3 -B "$kit/weighted.py" "$kit" "$out/emit"
+python3 -B "$kit/mixed.py"
 bash "$kit/cross.sh" "$PWD" "$out/observer"
 ```
 
-The Rust writer sent a synthetic route through the real DXC scanner and Python reader. Four of twelve commands cleared the 25 µs screen, covering 100 of 744 µs. This checks arithmetic on invented intervals only. The reader rejected 19 damaged captures. An independent check compared 37,289 seeded commands across 512 windows and 2,048 threshold cohorts to an exact fractional oracle at six clock frequencies. All 512 missing-footer controls failed. [The test](weighted.py) caches three trusted synthetic inputs to isolate the accounting.
+The Rust writer sent a synthetic route through the real DXC scanner and Python reader. Four of twelve commands cleared the 25 µs screen, covering 100 of 744 µs. This checks arithmetic on invented intervals only. The reader rejected 28 damaged captures. An independent check compared 37,289 seeded commands across 512 windows and 2,048 threshold cohorts to an exact fractional oracle at six clock frequencies. All 512 missing-footer controls failed. [The test](weighted.py) caches three trusted synthetic inputs to isolate the accounting.
 
 ## Independent review and decision
 

@@ -9,6 +9,14 @@ static HEAP_PICKS: Mutex<()> = Mutex::new(());
 mod frame {
     pub fn current() -> u64 { 7 }
 }
+#[derive(Default)]
+struct List {
+    notes: Mutex<Vec<(String, Option<(u64, u64)>)>>,
+    city: Mutex<Vec<city69::Row>>,
+}
+fn timing() -> bool { true }
+fn dred_on() -> bool { true }
+include!("hook.rs");
 mod binding;
 mod capture;
 mod city69;
@@ -281,6 +289,7 @@ fn main() {
         };
     }
     result!("bounded");
+    city69::indirect(state.screen69(&p));
     state.quad_bits = 0;
     result!("roots");
     state.sent.had[0][0].words[3] = 0;
@@ -352,6 +361,6 @@ fn main() {
     result!("snapshot");
     city69::test();
     println!(
-        "PASS final PS selection, roots, clipped view, publication refusals, arithmetic and batch records"
+        "PASS final PS selection, roots, clipped view, publication refusals, arithmetic, indirect joins and batch records"
     );
 }

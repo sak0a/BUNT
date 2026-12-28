@@ -181,7 +181,7 @@
          #[cfg(feature = "diagnostics")]
          list.note_op(|| self.op_text(format!("mesh {x}"), false));
 +        #[cfg(feature = "city-screen")]
-+        list.city_row("mesh", self.city.as_ref(), x == 0);
++        list.city_row("mesh", self.city.as_ref(), x == 0, None);
          #[cfg(not(feature = "diagnostics"))]
          list.note_program(|| self.program_text("mesh"));
          #[cfg(feature = "diagnostics")]
@@ -190,7 +190,7 @@
              #[cfg(feature = "diagnostics")]
              list.note_op(|| self.op_text(format!("draw {count}x{instances}"), false));
 +            #[cfg(feature = "city-screen")]
-+            list.city_row("draw", self.city.as_ref(), count == 0 || instances == 0);
++            list.city_row("draw", self.city.as_ref(), count == 0 || instances == 0, None);
              #[cfg(not(feature = "diagnostics"))]
              list.note_program(|| self.program_text("draw"));
              #[cfg(feature = "diagnostics")]
@@ -199,17 +199,20 @@
              #[cfg(feature = "diagnostics")]
              list.note_op(|| self.op_text(format!("indexed {indices}x{instances}"), false));
 +            #[cfg(feature = "city-screen")]
-+            list.city_row("indexed", self.city.as_ref(), indices == 0 || instances == 0);
++            list.city_row("indexed", self.city.as_ref(), indices == 0 || instances == 0, None);
              #[cfg(not(feature = "diagnostics"))]
              list.note_program(|| self.program_text("indexed"));
              #[cfg(feature = "diagnostics")]
-@@ -10023,6 +10044,10 @@
+@@ -10023,6 +10044,13 @@
              };
              #[cfg(feature = "diagnostics")]
              list.note_op(|| self.op_text(label(), kind == DISPATCH));
 +            #[cfg(feature = "city-screen")]
-+            if kind != DISPATCH {
-+                list.city_row("indirect", self.city.as_ref(), false);
++            if let Some(submission) = crate::city69::Submission::graphics(
++                kind, max, counter.is_some(),
++            ) {
++                // This signature takes just the draw/dispatch and never overwrites root arguments.
++                list.city_row("indirect", self.city.as_ref(), false, Some(submission));
 +            }
              #[cfg(not(feature = "diagnostics"))]
              list.note_program(label);
@@ -234,26 +237,28 @@
                  dirty: std::sync::atomic::AtomicU16::new(0),
                  gpu_work: std::sync::atomic::AtomicU8::new(GPU_EMPTY),
                  barrier_batches: Mutex::default(),
-@@ -14957,12 +14961,42 @@
+@@ -14957,12 +14961,44 @@
              .as_ref()
      }
 
 +    #[cfg(feature = "city-screen")]
-+    pub(crate) fn city_row(&self, kind: &'static str, seen: Option<&crate::city69::Seen>, empty: bool) {
++    pub(crate) fn city_row(
++        &self, kind: &'static str, seen: Option<&crate::city69::Seen>, empty: bool,
++        submission: Option<crate::city69::Submission>,
++    ) {
 +        if !timing() || !dred_on() {
 +            return;
 +        }
 +        let notes = self.notes.lock().unwrap_or_else(|e| e.into_inner());
 +        if let Some(mut seen) = seen.cloned() {
-+            if kind == "indirect" {
-+                seen.host = "indirect";
-+            } else if empty {
++            if empty {
 +                seen.host = "empty";
 +            }
 +            self.city.lock().unwrap_or_else(|e| e.into_inner()).push(crate::city69::Row {
 +                at: notes.len().wrapping_sub(1),
 +                frame: crate::frame::current(),
 +                kind,
++                submission,
 +                seen,
 +            });
 +        }
@@ -277,7 +282,7 @@
              return Vec::new();
          };
          let mut data = std::ptr::null_mut();
-@@ -14973,12 +15007,16 @@
+@@ -14973,12 +15009,16 @@
          // SAFETY: a read-back buffer the finished list resolved into.
          let stamps: Vec<u64> = unsafe {
              if back.Map(0, Some(&range), Some(&mut data)).is_err() {
@@ -294,7 +299,7 @@
          let mut times: Vec<(f64, String)> = (0..count)
              .map(|i| {
                  let ticks = stamps[i + 1].saturating_sub(stamps[i]);
-@@ -15325,6 +15363,8 @@
+@@ -15325,6 +15365,8 @@
          }
          if dirty & (1 << 7) != 0 {
              self.notes.lock().unwrap_or_else(|e| e.into_inner()).clear();

@@ -67,6 +67,7 @@ def commands(path, expected):
     digest = hashlib.sha256()
     batches = seq = hz = 0
     started = done = finished = False
+    indirect_width = None
     for row in records(path, digest):
         tag = row[0]
         require(not finished and (not done or tag == 'BUNT69FIN'))
@@ -83,12 +84,24 @@ def commands(path, expected):
                     'rejected or incomplete batch')
             batches, seq = batch, 0
         else:
-            require(started and tag == 'BUNT69' and len(row) == 10)
-            _, batch, serial, origin, kind, key, quad, host, dt, clock = row
+            require(started and tag == 'BUNT69' and len(row) in (10, 13))
+            _, batch, serial, origin, kind, key, quad, host, dt, clock, *extra = row
             seq += 1
             require(number(batch) == batches + 1 and number(serial) == seq, 'row sequence')
             require(kind in KINDS and host in HOST and quad in ('0','1'))
-            require((kind == 'indirect') == (host == 'indirect'), 'indirect mismatch')
+            indirect = None
+            if kind == 'indirect':
+                require(indirect_width in (None, len(row)), 'mixed indirect schemas')
+                indirect_width = len(row)
+            if extra:
+                op, limit, counted = extra
+                require(kind == 'indirect' and op in ('mesh', 'draw', 'indexed'))
+                require(counted in ('0', '1') and host != 'indirect')
+                maximum = number(limit)
+                require(maximum < 2**32 and (maximum or host == 'empty'))
+                indirect = (op, maximum, counted == '1')
+            else:
+                require((kind == 'indirect') == (host == 'indirect'), 'indirect mismatch')
             if key == '-':
                 require(host in ('no_ps', 'pipeline', 'indirect', 'empty'), 'missing PS identity')
             else:
@@ -96,7 +109,7 @@ def commands(path, expected):
             freq = number(clock)
             require(freq > 1 and hz in (0, freq), 'bad or inconsistent queue frequency')
             hz = freq
-            yield number(origin), kind, key, quad == '1', host, number(dt), hz
+            yield number(origin), kind, key, quad == '1', host, number(dt), hz, indirect
     require(finished and batches and expected == digest.digest(), 'incomplete or changing capture')
 
 
@@ -123,17 +136,28 @@ def pct(a, b):
 
 
 class Bin:
-    def __init__(self):
+    def __init__(self, indirect=False):
+        self.indirect = indirect
         self.work = defaultdict(Work)
         self.reasons = defaultdict(Work)
         self.host = defaultdict(Work)
 
-    def add(self, kind, key, quad, host, dt, info):
+    def add(self, kind, key, quad, host, dt, info, submission=None):
         w = self.work
-        if kind == 'indirect':
-            w['indirect'].add(dt, key)
-            return
-        w['direct'].add(dt, key)
+        if self.indirect:
+            w['submissions'].add(dt, key)
+            if submission is None:
+                w['legacy_unresolved'].add(dt, key)
+                w['unresolved'].add(dt, key)
+                self.reasons['legacy'].add(dt, key)
+                self.host['indirect'].add(dt, key)
+                return
+            kind, maximum, counted = submission
+            w['count_buffer' if counted else 'fixed_count'].add(dt, key)
+            if maximum == 0:
+                w['zero_max'].add(dt, key)
+        else:
+            w['direct'].add(dt, key)
         w[kind].add(dt, key)
         self.host[host].add(dt, key)
         conflict = info and info['reason'] == 'shape' and info['masked'] != quad
@@ -158,18 +182,37 @@ class Bin:
         if host != 'bounded':
             w['shape_host_' + host].add(dt, key)
             return
+        if self.indirect:
+            w['binding_match'].add(dt, key)
+            w[kind + '_binding_match'].add(dt, key)
+            w['masked_binding_match' if quad else 'plain_binding_match'].add(dt, key)
+            w['count_buffer_match' if counted else 'fixed_count_match'].add(dt, key)
+            return
         w['candidate'].add(dt, key)
         w['masked_candidate' if quad else 'plain_candidate'].add(dt, key)
         w[kind+'_candidate'].add(dt, key)
 
     def report(self, hz, frames):
         w = self.work
-        for name in ('direct','indirect','paired','root_pair','shape','matched_dxil',
-                     'masked_candidate','plain_candidate','unresolved','candidate'):
-            w.setdefault(name, Work())
-        base, cand = w['direct'], w['candidate']
         def show(group):
             return {k: v.report(hz, frames) for k,v in sorted(group.items())}
+        for name in ('paired','root_pair','shape','matched_dxil','unresolved'):
+            w.setdefault(name, Work())
+        if self.indirect:
+            for name in ('legacy_unresolved', 'zero_max', 'count_buffer', 'fixed_count',
+                         'masked_binding_match', 'plain_binding_match'):
+                w.setdefault(name, Work())
+            base, match = w['submissions'], w['binding_match']
+            legacy = bool(w['legacy_unresolved'].commands)
+            return dict(binding_match_count_pct=None if legacy else pct(match.commands, base.commands),
+                        binding_match_time_pct=None if legacy else pct(match.ticks, base.ticks),
+                        unresolved_time_pct=pct(w['unresolved'].ticks, base.ticks),
+                        executed_draws=None, nonempty_dispatches=None,
+                        groups=show(w), static_reasons=show(self.reasons),
+                        host_verdicts=show(self.host))
+        for name in ('indirect', 'masked_candidate', 'plain_candidate'):
+            w.setdefault(name, Work())
+        base, cand = w['direct'], w['candidate']
         return dict(direct_candidate_count_pct=pct(cand.commands, base.commands),
                     direct_candidate_time_pct=pct(cand.ticks, base.ticks),
                     unresolved_time_pct=pct(w["unresolved"].ticks, base.ticks),
@@ -177,15 +220,16 @@ class Bin:
                     host_verdicts=show(self.host))
 
 
-def top_programs(groups):
+def top_programs(groups, indirect=False):
     # A frequent short draw could dominate even if it misses the fixed cut.
     # Retain all ties. The report never names a program.
-    hot = Bin()
-    ranks = sorted((b.work['direct'].ticks for b in groups), reverse=True)
+    hot = Bin(indirect)
+    rank = 'submissions' if indirect else 'direct'
+    ranks = sorted((b.work[rank].ticks for b in groups), reverse=True)
     if ranks:
         cutoff = max(1, ranks[min(len(ranks), 10)-1])
         for b in groups:
-            if b.work['direct'].ticks >= cutoff:
+            if b.work[rank].ticks >= cutoff:
                 for dest, src in ((hot.work, b.work), (hot.host, b.host), (hot.reasons, b.reasons)):
                     for name, value in src.items():
                         dest[name].commands += value.commands
@@ -200,13 +244,16 @@ def summarize(folder, start_m=600, end_m=1200, dxc='dxc'):
     programs = {}
     by_ps = defaultdict(Bin)
     bins = {limit: Bin() for limit in THRESHOLDS}
+    indirect_bins = {limit: Bin(True) for limit in THRESHOLDS}
+    by_indirect_ps = defaultdict(lambda: Bin(True))
     frames, guards = set(), set()
-    for origin, kind, key, quad, host, ticks, hz in commands(path, digest):
+    for origin, kind, key, quad, host, ticks, hz, submission in commands(path, digest):
+        typed = kind != 'indirect' or submission is not None
         if origin not in window:
-            if kind != 'indirect' and origin in (window.start - 1, window.stop):
+            if typed and origin in (window.start - 1, window.stop):
                 guards.add(origin)
             continue
-        if kind != 'indirect':
+        if typed:
             frames.add(origin)
             if key != '-' and key not in programs:
                 info = screen.scan(folder / (key + '.dxil'), dxc)
@@ -214,18 +261,29 @@ def summarize(folder, start_m=600, end_m=1200, dxc='dxc'):
                 require(info['reason'] != 'non_ps', 'unexpected stage')
                 programs[key] = info
             if key != '-':
-                by_ps[key].add(kind, key, quad, host, ticks, programs[key])
+                group = by_ps if kind != 'indirect' else by_indirect_ps
+                group[key].add(kind, key, quad, host, ticks, programs[key], submission)
         for limit, cohort in bins.items():
             if ticks * 1_000_000 >= limit * hz:
-                cohort.add(kind, key, quad, host, ticks, programs.get(key))
+                if kind == 'indirect':
+                    cohort.work['indirect'].add(ticks, key)
+                    indirect_bins[limit].add(kind, key, quad, host, ticks, programs.get(key), submission)
+                else:
+                    cohort.add(kind, key, quad, host, ticks, programs.get(key))
     require(len(guards) == 2 and len(frames) == len(window),
-            'missing direct commands in window or guards')
-    require(bins[0].work['direct'].ticks > 0, 'no nonzero direct timing')
+            'missing typed graphics commands in window or guards')
+    require(bins[0].work['direct'].ticks or
+            indirect_bins[0].work['submissions'].ticks > indirect_bins[0].work['legacy_unresolved'].ticks,
+            'no nonzero typed graphics timing')
     hot = top_programs(by_ps.values())
     return dict(segment_metres=[start_m, end_m], origin_tokens=len(frames),
                 unit='timed commands by recording origin, whole intervals, diagnostic only',
                 ownership='unproved', deployable_draws=None, savings_ms=None,
                 top_ten_ps_by_direct_time_with_ties=hot.report(hz, len(frames)),
+                top_ten_ps_by_indirect_time_with_ties=top_programs(
+                    by_indirect_ps.values(), True).report(hz, len(frames)),
+                indirect_minimum_interval_us={str(k): b.report(hz, len(frames))
+                                              for k,b in indirect_bins.items()},
                 minimum_interval_us={str(k): b.report(hz, len(frames)) for k,b in bins.items()})
 
 

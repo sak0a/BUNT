@@ -59,6 +59,43 @@ def exercise(base):
     assert city.top_programs(groups[1:]+[groups[2]]).work["direct"].commands == 11
     log = folder / 'draws.csv'
     text = log.read_text()
+    indirect = data['indirect_minimum_interval_us']['25']
+    assert indirect['executed_draws'] is None and indirect['nonempty_dispatches'] is None
+    assert indirect['binding_match_time_pct'] == indirect['binding_match_count_pct'] == 100
+    assert indirect['groups']['mesh_binding_match']['commands'] == 4
+    assert indirect['groups']['count_buffer_match']['total_ms'] == .8
+    assert data['top_ten_ps_by_indirect_time_with_ties']['groups']['submissions']['commands'] == 4
+    line = ',indirect,'+keys[0]+',1,bounded,2400,12000000,mesh,91,1'
+    assert text.count(line) == 14
+    def changed_indirect(row):
+        log.write_text(text.replace(line, row))
+        return city.summarize(folder)['indirect_minimum_interval_us']['25']
+    old = ',indirect,-,0,indirect,2400,12000000'
+    legacy = changed_indirect(old)
+    assert legacy['groups']['legacy_unresolved']['commands'] == 4
+    assert legacy['unresolved_time_pct'] == 100 and legacy['binding_match_count_pct'] is None
+    zero = changed_indirect(line.replace('bounded','empty').replace(',91,',',0,'))
+    assert zero['groups']['zero_max']['commands'] == 4 and zero['binding_match_count_pct'] == 0
+    for op in ('draw', 'indexed', 'mesh'):
+        group = changed_indirect(line.replace('mesh,91,1', op+',4294967295,0'))['groups']
+        assert group[op+'_binding_match']['commands'] == group['fixed_count_match']['commands'] == 4
+    for reason in ('guest', 'snapshot', 'sweep', 'range', 'roots'):
+        r = changed_indirect(line.replace('bounded',reason))
+        assert r['binding_match_count_pct'] == 0
+        assert r['unresolved_time_pct'] == (100 if reason in ('sweep','snapshot') else 0)
+    assert changed_indirect(line.replace(',1,bounded',',0,bounded'))['groups']['mask_conflict']['commands'] == 4
+    # Leave only indirect submissions through the two guards and the entire interior.
+    lines = []
+    for row in text.splitlines():
+        if row.startswith('BUNT69,'):
+            if ',indirect,' not in row:
+                continue
+            row = ','.join(row.split(',')[:2]+['1']+row.split(',')[3:])
+        lines.append(row.removesuffix(',7,1')+',1,1' if row.startswith('BUNT69END,') else row)
+    log.write_text('\n'.join(lines)+'\n')
+    only = city.summarize(folder)
+    assert only['minimum_interval_us']['0']['direct_candidate_count_pct'] is None
+    assert only['indirect_minimum_interval_us']['0']['groups']['binding_match']['commands'] == 4
     for tag in ('snapshot', 'sweep'):
         log.write_text(text.replace(',bounded,',','+tag+','))
         rates = city.summarize(folder)['minimum_interval_us']['25']
@@ -77,6 +114,14 @@ def exercise(base):
         assert p.returncode and not p.stdout and p.stderr.strip().startswith('Incomplete'),count
 
     bad = [
+        (line, old), (line, line.replace('mesh,91,1','mesh,0,1')),
+        (line, line.replace('mesh,91,1','mesh,4294967296,1')),
+        (line, line.replace('mesh,91,1','dispatch,1,1')),
+        (line, line.replace('mesh,91,1','draw,1,2')),
+        (line, line.replace('indirect', 'draw')),
+        (line, line.replace('bounded','indirect')),
+        (line, line.removesuffix(',mesh,91,1')),
+        (',109'+line, ',109'+line.replace(keys[0], 'b'*64)),
         ('BUNT69,9,2,', 'BUNT69,9,1,'),
         ('BUNT69END,9,7,1','BUNT69END,9,7,0'),
         ('BUNT69END,10,7,1','BUNT69END,10,6,1'),
@@ -95,7 +140,7 @@ def exercise(base):
     reject(text + text)
     reject(''.join(line for line in text.splitlines(True) if not line.startswith('BUNT69FIN')))
     reject(text.replace(',109,mesh,',',101,mesh,').replace(',109,draw,',',101,draw,')
-           .replace(',109,indexed,',',101,indexed,'))
+           .replace(',109,indexed,',',101,indexed,').replace(',109,indirect,',',101,indirect,'))
     (folder / (keys[0]+'.dxil')).write_bytes((folder / (keys[1]+'.dxil')).read_bytes())
     reject(text)
     print('PASS writer -> DXC -> aggregate. Count 4/12, interval 100/744 us at 25 us (synthetic).')
