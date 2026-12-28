@@ -1,0 +1,6 @@
+generic w64-masked-0.dxil GPU llvmpipe (LLVM 19.1.7, 256 bits), subgroup 8 192 pairs (3145728 pixels), 0 errors, 192 pending publications, 192 blocked reuses, 12 bad tables and 12 bad payloads detected
+generic w64-plain-0.dxil GPU llvmpipe (LLVM 19.1.7, 256 bits), subgroup 8 192 pairs (3145728 pixels), 0 errors, 192 pending publications, 192 blocked reuses, 12 bad tables and 12 bad payloads detected
+amd w64-masked-0.dxil GPU llvmpipe (LLVM 19.1.7, 256 bits), subgroup 8 192 pairs (3145728 pixels), 0 errors, 192 pending publications, 192 blocked reuses, 8 bad tables and 8 bad payloads detected
+amd w64-masked-1.dxil GPU llvmpipe (LLVM 19.1.7, 256 bits), subgroup 8 192 pairs (3145728 pixels), 0 errors, 192 pending publications, 192 blocked reuses, 8 bad tables and 8 bad payloads detected
+amd w64-plain-0.dxil GPU llvmpipe (LLVM 19.1.7, 256 bits), subgroup 8 192 pairs (3145728 pixels), 0 errors, 192 pending publications, 192 blocked reuses, 8 bad tables and 8 bad payloads detected
+amd w64-plain-1.dxil GPU llvmpipe (LLVM 19.1.7, 256 bits), subgroup 8 192 pairs (3145728 pixels), 0 errors, 192 pending publications, 192 blocked reuses, 8 bad tables and 8 bad payloads detected

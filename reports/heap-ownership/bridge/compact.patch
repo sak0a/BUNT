@@ -1,0 +1,158 @@
+--- a/owner.rs
++++ b/owner.rs
+@@ -19,7 +19,19 @@
+     payload: Vec<u32>,
+ }
+
+-pub(crate) const LEGACY: usize = 2 * TABLE_COUNT;
++// Only for the reviewed, pinned PS with no references to t255/t253.
++// The original root descriptors remain valid for the entire 10-bit domain.
++const _: () = assert!(COUNT == 1024 && TABLE_COUNT == 2_097_152);
++pub(crate) const SHIFT: usize = COUNT;
++pub(crate) const LEGACY: usize = SHIFT + COUNT;
++
++pub(crate) fn root_addresses(base: u64, bytes: usize) -> Option<(u64, u64)> {
++    if base == 0 || base % 16 != 0 || bytes % 4 != 0 || bytes < LEGACY * 4 {
++        return None;
++    }
++    base.checked_add(u64::try_from(bytes).ok()?)?;
++    Some((base, base.checked_add((SHIFT * 4) as u64)?))
++}
+
+ pub(crate) fn seal(slots: Vec<Slot>, b0: [u32; 4]) -> Option<Scene> {
+     if slots.len() != COUNT {
+@@ -97,11 +109,9 @@
+     // GPU upload destination is write-only. No pointer into it escapes.
+     pub(crate) fn populate(&self, out: &mut [std::mem::MaybeUninit<u32>]) {
+         assert_eq!(size_of_val(out), self.bytes());
+-        out[COUNT..TABLE_COUNT].fill(std::mem::MaybeUninit::new(0));
+-        out[TABLE_COUNT + COUNT..LEGACY].fill(std::mem::MaybeUninit::new(0));
+         for (i, &[x, y]) in self.rows().iter().enumerate() {
+             out[i].write(x);
+-            out[TABLE_COUNT + i].write(y);
++            out[SHIFT + i].write(y);
+         }
+         for (dst, word) in out[LEGACY..].iter_mut().zip(&self.payload) {
+             dst.write(*word);
+--- a/owned.rs
++++ b/owned.rs
+@@ -298,11 +298,8 @@
+             d.CreateShaderResourceView(view, Some(&raw), D3D12_CPU_DESCRIPTOR_HANDLE { ptr });
+         }
+
+-        let address = arena.GetGPUVirtualAddress();
+-        if address == 0 {
+-            return None;
+-        }
+-        let shift = address.checked_add((TABLE_COUNT * 4) as u64)?;
++        let (address, shift) =
++            crate::owner::root_addresses(arena.GetGPUVirtualAddress(), scene.bytes())?;
+         list.SetDescriptorHeaps(&[Some(heap.clone())]);
+         list.SetGraphicsRootSignature(&signature);
+         let b0 = scene.root();
+--- a/lifetime.rs
++++ b/lifetime.rs
+@@ -38,15 +38,10 @@
+     assert_eq!(base as usize, owner::LEGACY + 4);
+     assert_eq!(n, 512);
+     assert_eq!(upload[selected], stride);
+-    assert_eq!(upload[TABLE_COUNT + selected], shift);
++    assert_eq!(upload[owner::SHIFT + selected], shift);
+     let word = (b0[0] * stride + shift) / 4;
+     assert_eq!(upload[(base + word) as usize], 0xa500_01ff);
+-    assert!(upload[COUNT..TABLE_COUNT].iter().all(|&x| x == 0));
+-    assert!(
+-        upload[TABLE_COUNT + COUNT..owner::LEGACY]
+-            .iter()
+-            .all(|&x| x == 0)
+-    );
++    assert_eq!(upload.len(), 2048 + 4 + 512);
+     assert_eq!(scene.views()[1], (0, 0));
+     assert_eq!(scene.rows()[1], [0, 0]);
+     assert_eq!(scene.rows()[0], [4, 0]);
+@@ -78,7 +73,73 @@
+     }
+     let scene = seal(slots(Slot::Null), [u32::MAX, 1023, 0, 15]).unwrap();
+     assert_eq!(scene.rows()[1023], [0, 0]);
+-    assert_eq!(scene.bytes(), 2 * TABLE_COUNT * 4);
++    assert_eq!(scene.bytes(), 8192);
++}
++
++#[test]
++fn compact_roots_are_aligned_in_range_and_disjoint() {
++    assert_eq!(COUNT, 1024);
++    assert_eq!(TABLE_COUNT, 2_097_152);
++    assert_eq!(owner::SHIFT, 1024);
++    assert_eq!(owner::LEGACY, 2048);
++    assert_eq!(
++        owner::root_addresses(0x10000, 8192),
++        Some((0x10000, 0x11000))
++    );
++    for (base, width) in [
++        (0, 8192),
++        (4, 8192),
++        (65536, 8191),
++        (65536, 8193),
++        (u64::MAX - 4095, 8192),
++        (u64::MAX - 8191, 8192),
++    ] {
++        assert!(owner::root_addresses(base, width).is_none());
++    }
++}
++
++#[test]
++fn compact_arena_has_no_shadow_tail_and_preserves_every_raw_window() {
++    for dense in [false, true] {
++        let entries = (0..COUNT)
++            .map(|i| {
++                let count = if dense { 512 } else { 1 + i % 512 };
++                let shift = if count >= 4 { (i % 4) * 4 } else { 0 };
++                Slot::Raw {
++                    stride: 4 * (1 + i as u32 % 16),
++                    shift: shift as u32,
++                    words: (0..count)
++                        .map(|j| 0x5a00_0000 | ((i as u32) << 10) | (j as u32))
++                        .collect(),
++                }
++            })
++            .collect();
++        let scene = seal(entries, [0, 1023, 0, 15]).unwrap();
++        let mut upload = vec![std::mem::MaybeUninit::new(u32::MAX); scene.bytes() / 4];
++        scene.populate(&mut upload);
++        // SAFETY: every word started initialized to the sentinel above.
++        let image = unsafe { upload.assume_init_ref() };
++        let mut cursor = 2048;
++        for i in 0..1024 {
++            let (base, n) = scene.views()[i];
++            let base = base as usize;
++            assert_eq!(base % 4, 0);
++            assert!((cursor..=cursor + 3).contains(&base));
++            assert!(image[cursor..base].iter().all(|&x| x == 0));
++            assert_eq!([image[i], image[1024 + i]], scene.rows()[i]);
++            for j in 0..n {
++                assert_eq!(
++                    image[base + j as usize],
++                    0x5a00_0000 | ((i as u32) << 10) | j
++                );
++            }
++            cursor = base + n as usize;
++        }
++        assert_eq!(scene.bytes(), cursor * 4);
++        if dense {
++            assert_eq!(scene.bytes(), 8192 + 2 * 1024 * 1024);
++        }
++    }
+ }
+
+ struct Held(Rc<Cell<usize>>);
+--- a/tests.rs
++++ b/tests.rs
+@@ -35,7 +35,7 @@
+     let slot = (root[1] & 1023) as usize;
+     let (begin, width) = scene.views()[slot];
+     let x = image[slot];
+-    let y = image[super::super::TABLE_COUNT + slot];
++    let y = image[owner::SHIFT + slot];
+     assert_eq!([x, y], scene.rows()[slot]);
+     if x == 0 || x == 0x3fff_ffff {
+         return Some(0);

@@ -1,0 +1,207 @@
+--- a/owned.rs
++++ b/owned.rs
+@@ -1,6 +1,9 @@
+ //! Single-use isolated draw. Every referenced GPU object originates here.
+ use super::*;
+-use crate::owner::Scene;
++use crate::owner::{Scene, Memo};
++use std::{sync::Arc, cell::Cell, rc::Rc};
++
++type ReturnSlot = Rc<Cell<Option<Memo<ID3D12Resource>>>>;
+ use windows::Win32::Graphics::Direct3D::D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST;
+
+ const SIDE: u32 = 128;
+@@ -8,11 +11,13 @@
+ const TABLE: u32 = COUNT as u32;
+
+ struct Owned {
+-    scene: Scene,
++    scene: Arc<Scene>,
+     epoch: Epoch,
+     heap: ID3D12DescriptorHeap,
+     _rtv: ID3D12DescriptorHeap,
+-    _arena: ID3D12Resource,
++    arena: ID3D12Resource,
++    charge: usize,
++    handback: ReturnSlot,
+     _target: ID3D12Resource,
+     _allocator: ID3D12CommandAllocator,
+     _signature: ID3D12RootSignature,
+@@ -24,6 +29,12 @@
+ unsafe impl Lease for Owned {
+     fn epoch(&self) -> Epoch {
+         self.epoch
++    }
++    fn retired(self: Box<Self>) {
++        // Only the checked fence-success path may consume a live owner.
++        // On Stop the bank keeps the entire owner pinned. No Drop hook.
++        let Self { scene, arena, charge, handback, .. } = *self;
++        handback.set(Memo::new(scene, arena, charge));
+     }
+     fn emit(&self, out: &mut Writer) -> bool {
+         self.scene.emit(self.epoch, out)
+@@ -141,9 +152,12 @@
+
+ unsafe fn setup(
+     d: &ID3D12Device,
+-    scene: Scene,
++    scene: Arc<Scene>,
+     epoch: Epoch,
+     budget: &mut usize,
++    hit: Option<ID3D12Resource>,
++    mut charge: usize,
++    handback: ReturnSlot,
+ ) -> Option<(Owned, Direct)> {
+     unsafe {
+         if d.GetNodeCount() != 1 {
+@@ -223,35 +237,44 @@
+             return None;
+         }
+         d.CreateRenderTargetView(&target, None, rt);
+-        let arena = resource(
+-            d,
+-            D3D12_RESOURCE_DESC {
+-                Dimension: D3D12_RESOURCE_DIMENSION_BUFFER,
+-                Width: scene.bytes() as u64,
+-                Height: 1,
+-                DepthOrArraySize: 1,
+-                MipLevels: 1,
+-                Layout: D3D12_TEXTURE_LAYOUT_ROW_MAJOR,
+-                SampleDesc: DXGI_SAMPLE_DESC {
+-                    Count: 1,
+-                    Quality: 0,
++        let arena = if let Some(immutable) = hit {
++            // Held by the same device, exact layout, successfully retired.
++            // No Map, Unmap or resource-state changes on reuse.
++            immutable
++        } else {
++            let before = *budget;
++            let arena = resource(
++                d,
++                D3D12_RESOURCE_DESC {
++                    Dimension: D3D12_RESOURCE_DIMENSION_BUFFER,
++                    Width: scene.bytes() as u64,
++                    Height: 1,
++                    DepthOrArraySize: 1,
++                    MipLevels: 1,
++                    Layout: D3D12_TEXTURE_LAYOUT_ROW_MAJOR,
++                    SampleDesc: DXGI_SAMPLE_DESC {
++                        Count: 1,
++                        Quality: 0,
++                    },
++                    ..Default::default()
+                 },
+-                ..Default::default()
+-            },
+-            true,
+-            budget,
+-        )?;
+-        let mut p = std::ptr::null_mut();
+-        arena
+-            .Map(0, Some(&D3D12_RANGE { Begin: 0, End: 0 }), Some(&mut p))
+-            .ok()?;
+-        if p.is_null() || !p.cast::<u32>().is_aligned() {
+-            arena.Unmap(0, Some(&D3D12_RANGE { Begin: 0, End: 0 }));
+-            return None;
+-        }
+-        let bytes = scene.bytes();
+-        scene.populate(std::slice::from_raw_parts_mut(p.cast(), bytes / 4));
+-        arena.Unmap(0, None);
++                true,
++                budget,
++            )?;
++            let mut p = std::ptr::null_mut();
++            arena
++                .Map(0, Some(&D3D12_RANGE { Begin: 0, End: 0 }), Some(&mut p))
++                .ok()?;
++            if p.is_null() || !p.cast::<u32>().is_aligned() {
++                arena.Unmap(0, Some(&D3D12_RANGE { Begin: 0, End: 0 }));
++                return None;
++            }
++            let bytes = scene.bytes();
++            scene.populate(std::slice::from_raw_parts_mut(p.cast(), bytes / 4));
++            arena.Unmap(0, None);
++            charge = before.checked_sub(*budget)?;
++            arena
++        };
+
+         let cpu = heap.GetCPUDescriptorHandleForHeapStart();
+         let gpu = heap.GetGPUDescriptorHandleForHeapStart();
+@@ -307,7 +330,9 @@
+                 epoch,
+                 heap,
+                 _rtv: rtv,
+-                _arena: arena,
++                arena,
++                charge,
++                handback,
+                 _target: target,
+                 _allocator: allocator,
+                 _signature: signature,
+@@ -329,6 +354,7 @@
+     device: ID3D12Device,
+     info: ID3D12InfoQueue,
+     adapter: Adapter,
++    memo: ReturnSlot,
+     version: u64,
+     observed: Option<[u64; 4]>,
+ }
+@@ -344,6 +370,7 @@
+             device,
+             info,
+             adapter: Adapter::take()?,
++            memo: Rc::default(),
+             version: 0,
+             observed: None,
+         })
+@@ -434,11 +461,26 @@
+             heap: next,
+             version: next,
+         };
++        // A non-idle adapter returned above. There is no mutable alias
++        // to the old heap or upload, even across a fault or cancellation.
++        let prior = self.memo.take();
+         if budget < scene.bytes() + 2 * BYTES {
+             return Route::Original;
+         }
++        let start = budget;
++        let hit = match prior {
++            Some(memo) => match memo.consume(&scene, &mut budget) {
++                Ok(resource) => resource,
++                Err(()) => return Route::Original,
++            },
++            None => None,
++        };
++        let charge = start - budget;
++        let scene = Arc::new(scene);
+         let before = diagnostics(&self.info);
+-        let Some((owner, job)) = (unsafe { setup(&self.device, scene, epoch, &mut budget) }) else {
++        let Some((owner, job)) = (unsafe {
++            setup(&self.device, scene, epoch, &mut budget, hit, charge, self.memo.clone())
++        }) else {
+             return self.adapter.0.health(Route::Original, self.healthy());
+         };
+         if diagnostics(&self.info) != before {
+--- a/adapter.rs
++++ b/adapter.rs
+@@ -100,6 +100,9 @@
+ /// every writable slot, no writer can truncate a shift outside the
+ /// documented byte domain, and any omitted tail is permanently null.
+ pub unsafe trait Lease: 'static {
++    // A successful retirement consumes the exclusive owner. Rejection
++    // and ordinary Drop never call this hook. Default drops as before.
++    fn retired(self: Box<Self>) {}
+     fn epoch(&self) -> Epoch;
+     fn emit(&self, out: &mut Writer) -> bool;
+ }
+@@ -226,7 +229,9 @@
+             0 => false,
+             1 => {
+                 self.signaled = false;
+-                drop(ManuallyDrop::into_inner(self.active.take().unwrap()));
++                let (owner, job) = ManuallyDrop::into_inner(self.active.take().unwrap());
++                drop(job);
++                owner.retired();
+                 true
+             }
+             // UINT64_MAX is removal. Any other unexpected value means this
