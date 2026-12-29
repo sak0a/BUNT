@@ -83,7 +83,7 @@ pub(crate) struct HeapDesc {
 }
 
 #[repr(C)]
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct ResourceDesc {
     dimension: u32,
     alignment: u64,
@@ -1609,27 +1609,51 @@ fn hosted(this: This, make: bool) -> Option<Made> {
 }
 
 fn hosted_for(this: This, make: bool, borrowed: bool) -> Option<Made> {
-    hosted_by(this, make.then_some(makes::By::Use), borrowed)
+    hosted_by(this, make.then_some(Making::Here(makes::By::Use)), borrowed).unwrap_or_default()
 }
 
-/// [`hosted_for`], made if it is not there where something asks for it.
-fn hosted_by(this: This, make: Option<makes::By>, borrowed: bool) -> Option<Made> {
+/// How a host copy that is not there yet comes to be.
+enum Making {
+    /// Made on the spot.
+    Here(makes::By),
+    /// Made by the caller already, with no lock held ([`outside`]); none: the
+    /// host refused it.
+    Done(Option<HostMade>),
+}
+
+/// The texture a caller made may show another's texels and was not filled
+/// whole: it has to be made on zeros ([`fill_or_again`]). Nothing has seen it.
+struct WantsZeros;
+
+fn hosted_by(
+    this: This,
+    making: Option<Making>,
+    borrowed: bool,
+) -> Result<Option<Made>, WantsZeros> {
     use std::sync::atomic::Ordering::Relaxed;
     let r = resource(this);
     if r.desc.dimension == BUFFER {
-        return None;
+        return Ok(None);
     }
     let mut made = r.host.made.lock().unwrap_or_else(|e| e.into_inner());
     if made.is_none() {
-        let by = make?;
+        let Some(making) = making else {
+            return Ok(None);
+        };
         if r.host.refused.load(Relaxed) {
-            return None;
+            return Ok(None);
         }
         let recipe = Recipe::of(r);
-        let holds = if crate::texslab::on() {
-            starts_as(this)
-        } else {
-            crate::texslab::Holds::Zeros
+        let (ready, by) = match making {
+            Making::Here(by) => {
+                let holds = if crate::texslab::on() {
+                    starts_as(this)
+                } else {
+                    crate::texslab::Holds::Zeros
+                };
+                (recipe.make(by, holds), Some(by))
+            }
+            Making::Done(ready) => (ready, None),
         };
         // A texture of the title's events: filled whole from title memory
         // now (what its last event left there), ahead of the next
@@ -1640,19 +1664,26 @@ fn hosted_by(this: This, make: Option<makes::By>, borrowed: bool) -> Option<Made
             (r.host.evented.load(Relaxed) || r.host.locked.load(Relaxed))
                 && crate::texevents::object_made(this, &side.made.0)
         };
+        let mut wants_zeros = false;
         let again = || {
             crate::texslab::made_again();
+            let Some(by) = by else {
+                wants_zeros = true;
+                return None;
+            };
             recipe
                 .make(by, crate::texslab::Holds::Zeros)
                 .map(|m| Side::new(this, r, m))
         };
-        let side = recipe
-            .make(by, holds)
+        let side = ready
             .map(|m| Side::new(this, r, m))
             .and_then(|side| fill_or_again(side, |side| side.used, fill, again));
+        if wants_zeros {
+            return Err(WantsZeros);
+        }
         let Some(side) = side else {
             r.host.refused.store(true, Relaxed);
-            return None;
+            return Ok(None);
         };
         COPIES_MADE.fetch_add(1, Relaxed);
         *made = Some(side.made);
@@ -1665,7 +1696,7 @@ fn hosted_by(this: This, make: Option<makes::By>, borrowed: bool) -> Option<Made
     if borrowed && !r.host.borrowed.load(Relaxed) {
         r.host.borrowed.store(true, Relaxed);
     }
-    made.clone()
+    Ok(made.clone())
 }
 
 /// What the host copy of title texture `this` may start as: anything only if
@@ -1703,7 +1734,8 @@ fn fill_or_again<T>(
 }
 
 /// What the host copy of a title texture is made by: all the making takes of
-/// the object.
+/// the object, so that it needs neither the object nor a lock.
+#[derive(Clone, Debug, PartialEq, Eq)]
 struct Recipe {
     desc: ResourceDesc,
     layout: u32,
@@ -1849,11 +1881,80 @@ pub(crate) fn host_copy_at_statement(resource: This) -> bool {
 }
 
 fn stated(this: This, by: makes::By) -> bool {
-    let all = textures();
-    all.contains(&(this as usize))
-        && crate::descriptor::waits(this as usize)
-        && host_waits(this)
-        && hosted_by(this, Some(by), false).is_some()
+    let awaited = |all: &std::collections::BTreeSet<usize>| {
+        all.contains(&(this as usize))
+            && crate::descriptor::waits(this as usize)
+            && host_waits(this)
+    };
+    if !crate::texslab::on() {
+        let all = textures();
+        return awaited(&all)
+            && matches!(hosted_by(this, Some(Making::Here(by)), false), Ok(Some(_)));
+    }
+    outside(
+        |zeros| {
+            let all = textures();
+            awaited(&all).then(|| {
+                let holds = if zeros {
+                    crate::texslab::Holds::Zeros
+                } else {
+                    starts_as(this)
+                };
+                (Recipe::of(resource(this)), holds)
+            })
+        },
+        |(recipe, holds)| recipe.make(by, *holds),
+        |(recipe, _), ready| {
+            let all = textures();
+            // Another object may be at the same address by now: one made
+            // alike takes the texture as well as the first would have.
+            if !awaited(&all) || Recipe::of(resource(this)) != *recipe {
+                return Put::Not;
+            }
+            match hosted_by(this, Some(Making::Done(ready)), false) {
+                Ok(Some(_)) => Put::There,
+                Ok(None) => Put::Not,
+                Err(WantsZeros) => Put::Zeros,
+            }
+        },
+    )
+}
+
+/// What became of a texture made for an object ([`outside`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Put {
+    /// The object has it, or another thread's made meanwhile.
+    There,
+    /// The object is gone, needs none any more, or was refused one.
+    Not,
+    /// It has to be made on zeros ([`WantsZeros`]).
+    Zeros,
+}
+
+/// An object's texture made with no lock held: `look` finds the object under
+/// the table's lock and says what to make (on zeros, where told so), `make`
+/// makes it, and `put` finds the object again and gives it to it. Every
+/// texture the title makes or lets go of needs the table's lock, and the host
+/// may take tens of milliseconds for one. The object is not kept alive
+/// meanwhile, which would let the title free the memory the texture is filled
+/// from while it is read: `put` fills it under the lock, as before.
+fn outside<R, M>(
+    look: impl Fn(bool) -> Option<R>,
+    make: impl Fn(&R) -> M,
+    put: impl Fn(&R, M) -> Put,
+) -> bool {
+    for zeros in [false, true] {
+        let Some(recipe) = look(zeros) else {
+            return false;
+        };
+        let made = make(&recipe);
+        match put(&recipe, made) {
+            Put::There => return true,
+            Put::Not => return false,
+            Put::Zeros => {}
+        }
+    }
+    false
 }
 
 /// Every build's line on what making texture objects costs, where it is due

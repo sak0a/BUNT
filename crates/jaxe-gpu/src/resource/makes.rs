@@ -24,7 +24,8 @@ pub(super) enum By {
     /// Its first use, by a list being recorded or a view being written.
     Use,
     /// The end of a write of the title's, for slots that waited for the
-    /// texture. Under the lock of the table of textures.
+    /// texture. Under the lock of the table of textures unless
+    /// `JAXE_TEXTURE_SLAB` is on.
     Statement,
     /// A submission, for a copy an earlier one's drain left to it. Under the
     /// same lock as [`By::Statement`].

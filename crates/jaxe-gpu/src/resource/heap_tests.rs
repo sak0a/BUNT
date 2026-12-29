@@ -4,6 +4,7 @@
 use super::*;
 use crate::texslab::Holds;
 use std::cell::{Cell, RefCell};
+use std::sync::Mutex;
 
 /// A stand-in texture: what is read of its two halves.
 #[derive(Debug, PartialEq, Eq)]
@@ -57,6 +58,99 @@ fn nothing_of_the_texture_before_shows_where_the_fill_does_not_reach() {
 fn a_texture_refused_on_zeros_is_refused() {
     let made = fill_or_again(halves(Holds::Anything), |t| t.used, |_| false, || None);
     assert_eq!(made, None);
+}
+
+/// The table of textures and what is made for them, for [`outside`].
+struct Table {
+    /// What each object is, and the texture it was given.
+    objects: Mutex<std::collections::BTreeMap<u32, (u32, Option<(u32, bool)>)>>,
+    makes: RefCell<Vec<(u32, bool)>>,
+}
+
+impl Table {
+    fn new() -> Self {
+        Self {
+            objects: Mutex::new([(1, (7, None))].into()),
+            makes: RefCell::default(),
+        }
+    }
+
+    /// Object 1 is given a texture; `meanwhile` happens while it is made.
+    fn give(&self, whole: bool, meanwhile: impl Fn(&Self)) -> bool {
+        let lone = |of: &(u32, Option<_>)| of.1.is_none().then_some(of.0);
+        outside(
+            |zeros| {
+                let objects = self.objects.lock().unwrap();
+                objects.get(&1).and_then(lone).map(|kind| (kind, zeros))
+            },
+            |&(kind, zeros)| {
+                assert!(
+                    self.objects.try_lock().is_ok(),
+                    "made with the table's lock held"
+                );
+                self.makes.borrow_mut().push((kind, zeros));
+                meanwhile(self);
+                (kind, zeros)
+            },
+            |&(kind, _), made| {
+                let mut objects = self.objects.lock().unwrap();
+                match objects.get_mut(&1) {
+                    Some(of) if lone(of) == Some(kind) => {
+                        if !made.1 && !whole {
+                            return Put::Zeros;
+                        }
+                        of.1 = Some(made);
+                        Put::There
+                    }
+                    _ => Put::Not,
+                }
+            },
+        )
+    }
+
+    fn given(&self) -> Option<(u32, bool)> {
+        self.objects.lock().unwrap().get(&1).and_then(|of| of.1)
+    }
+}
+
+#[test]
+fn a_stated_texture_is_made_with_the_table_free() {
+    let table = Table::new();
+    assert!(table.give(true, |_| ()));
+    assert_eq!(table.given(), Some((7, false)));
+    assert_eq!(*table.makes.borrow(), [(7, false)]);
+    // It has one: nothing is made for it again.
+    assert!(!table.give(true, |_| ()));
+    assert_eq!(table.makes.borrow().len(), 1);
+}
+
+#[test]
+fn a_stated_texture_that_is_not_filled_whole_is_made_on_zeros_once() {
+    let table = Table::new();
+    assert!(table.give(false, |_| ()));
+    assert_eq!(table.given(), Some((7, true)));
+    assert_eq!(*table.makes.borrow(), [(7, false), (7, true)]);
+}
+
+#[test]
+fn a_texture_made_for_an_object_that_is_gone_is_given_to_none() {
+    let table = Table::new();
+    assert!(!table.give(true, |t| {
+        t.objects.lock().unwrap().clear();
+    }));
+    assert_eq!(table.given(), None);
+    // Another object at the same address, of another kind.
+    let table = Table::new();
+    assert!(!table.give(true, |t| {
+        t.objects.lock().unwrap().insert(1, (8, None));
+    }));
+    assert_eq!(table.given(), None);
+    // Another thread made one meanwhile: that one stays.
+    let table = Table::new();
+    assert!(!table.give(true, |t| {
+        t.objects.lock().unwrap().insert(1, (7, Some((7, true))));
+    }));
+    assert_eq!(table.given(), Some((7, true)));
 }
 
 fn desc(width: u64, height: u32, mips: u16, format: u32, flags: u32) -> ResourceDesc {
@@ -134,6 +228,27 @@ fn a_copy_starts_as_anything_only_once_all_of_its_memory_was_stated_written() {
     write(target, 5);
     assert_eq!(starts_as(target), Holds::Zeros);
     resource_release(target);
+}
+
+#[test]
+fn two_objects_made_alike_have_one_recipe_and_others_do_not() {
+    let of = |desc: &ResourceDesc, casts: &[u32]| {
+        let this = object(desc, casts);
+        let recipe = Recipe::of(resource(this));
+        resource_release(this);
+        recipe
+    };
+    let table = desc(256, 1, 1, 2, 0);
+    let recipe = of(&table, &[]);
+    assert_eq!(recipe, of(&table, &[]));
+    assert_ne!(recipe, of(&table, &[67]));
+    for other in [
+        desc(256, 2, 1, 2, 0),
+        desc(256, 1, 1, 28, 0),
+        desc(256, 1, 1, 2, 4),
+    ] {
+        assert_ne!(recipe, of(&other, &[]));
+    }
 }
 
 /// Every texel of `texture`, level by level, without what pads its rows.
