@@ -13,6 +13,7 @@ mod hooks;
 mod inspect;
 mod job_pools;
 mod job_wakes;
+mod load_workers;
 mod mips;
 mod mods;
 mod native_render;
