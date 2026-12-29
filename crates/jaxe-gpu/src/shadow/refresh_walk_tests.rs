@@ -14,6 +14,11 @@ use windows_sys::Win32::System::Memory::{
 
 const CHUNK: usize = cold_skip::CHUNK_PAGES * PAGE;
 
+thread_local! {
+    /// This thread's counts of refreshed pages: calls, looked at, passed over.
+    pub(super) static COUNTED: std::cell::Cell<(u64, u64, u64)> = const { std::cell::Cell::new((0, 0, 0)) };
+}
+
 /// The journal is the process's: one test at a time.
 static ALONE: Mutex<()> = Mutex::new(());
 
@@ -393,4 +398,21 @@ fn chunk_record_is_sized_by_the_copy() {
     println!("entries: small {} large {}", entries(&small), entries(&large));
     assert!(entries(&small) <= 1);
     assert!(entries(&large) <= 2);
+}
+
+/// Counting reads the clock and two shared counters: once a refresh, not
+/// once a page, with the same totals.
+#[test]
+fn refresh_counts_its_pages_once() {
+    let _alone = ALONE.lock().unwrap_or_else(|e| e.into_inner());
+    let title = Title::new(Kind::Watched, 4 * CHUNK);
+    let m = Mirror::new(title.base, 4 * CHUNK);
+    let pages = 4 * cold_skip::CHUNK_PAGES as u64;
+    for refresh in 0..3 {
+        COUNTED.set((0, 0, 0));
+        m.shadow.update(m.start, m.len);
+        let (calls, looked, passed) = COUNTED.get();
+        println!("refresh {refresh}: calls {calls}, looked at {looked}, passed over {passed}");
+        assert_eq!((calls, looked + passed), (1, pages));
+    }
 }

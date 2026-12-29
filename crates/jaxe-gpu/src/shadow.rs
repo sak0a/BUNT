@@ -105,6 +105,8 @@ static COLD_SKIP: [AtomicU64; 3] = [const { AtomicU64::new(0) }; 3];
 /// Counts a refresh's pages walked (`looked`) and passed over (`passed`);
 /// every 30 s or more logs the share passed over.
 fn cold_skip_counted(looked: u64, passed: u64) {
+    #[cfg(test)]
+    refresh_walk_tests::COUNTED.with(|c| c.set((c.get().0 + 1, c.get().1 + looked, c.get().2 + passed)));
     static EPOCH: std::sync::OnceLock<std::time::Instant> = std::sync::OnceLock::new();
     COLD_SKIP[0].fetch_add(looked, Ordering::Relaxed);
     COLD_SKIP[1].fetch_add(passed, Ordering::Relaxed);
@@ -3868,6 +3870,7 @@ impl Shadow {
         let mut writes = written.iter().peekable();
         let mut marks = chunk_marks.unwrap_or_default().iter().peekable();
         let (mut bytes, mut run) = (0, None::<usize>);
+        let (mut looked, mut passed) = (0, 0);
         let last = (to - 1) / PAGE;
         let chunk_pages = cold_skip::CHUNK_PAGES;
         let first_chunk = base / chunk_pages;
@@ -3899,7 +3902,7 @@ impl Shadow {
                 if let Some(first) = run.take() {
                     bytes += self.copy((first * PAGE).max(from), chunk_lo);
                 }
-                cold_skip_counted(0, chunk_pages as u64);
+                passed += chunk_pages as u64;
                 page = (chunk + 1) * chunk_pages;
                 while writes.next_if(|&&(p, _)| p < page).is_some() {}
                 continue;
@@ -3939,13 +3942,15 @@ impl Shadow {
                 } else if let Some(first) = run.take() {
                     bytes += self.copy((first * PAGE).max(from), (page * PAGE).min(to));
                 }
-                cold_skip_counted(1, 0);
+                looked += 1;
                 page += 1;
             }
             if all_fresh && let Some(v) = &mut verified {
                 v[slot] = chunk_mark.saturating_add(1);
             }
         }
+        // Once a refresh: the count reads the clock.
+        cold_skip_counted(looked, passed);
         if let Some(first) = run {
             bytes += self.copy((first * PAGE).max(from), ((last + 1) * PAGE).min(to));
         }
