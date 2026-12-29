@@ -183,14 +183,32 @@ mod system {
             .output()
             .ok()?;
         let text = String::from_utf8_lossy(&output.stdout).trim().to_owned();
-        // One that ended and was not collected yet only has its name, in brackets.
-        (!text.is_empty() && !text.starts_with(['(', '<'])).then_some(text)
+        // One that ended and was not collected yet only has its name: `(name)` on macOS, `[name] <defunct>` on Linux.
+        let is_gone =
+            text.is_empty() || text.starts_with(['(', '<']) || text.ends_with("<defunct>");
+        (!is_gone).then_some(text)
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(unix)]
+    #[test]
+    fn a_process_that_ended_has_no_command_line_before_it_is_collected() {
+        let run = |script| {
+            let mut command = std::process::Command::new("/bin/sh");
+            command.args(["-c", script]).spawn().unwrap()
+        };
+        let (mut ended, mut runs) = (run("exit 0"), run("exec sleep 30"));
+        std::thread::sleep(std::time::Duration::from_secs(1));
+        assert_eq!(command_line(ended.id()), None);
+        assert!(command_line(runs.id()).unwrap().contains("sleep 30"));
+        ended.wait().unwrap();
+        runs.kill().unwrap();
+        runs.wait().unwrap();
+    }
 
     #[test]
     fn only_a_run_is_the_game() {
