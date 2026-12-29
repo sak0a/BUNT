@@ -41,6 +41,17 @@ fn asked(value: Option<&str>) -> bool {
     })
 }
 
+/// Whether they are made while the world is on the screen, too (`JAXE_KNOWN_VARIANTS=play`). Not
+/// unless asked: most of them have a mesh program, two workers take minutes for them on a new
+/// install, and what that does to the frames of a first drive is not measured. Those left when the
+/// world comes are made at the menu of the next start.
+pub(super) fn in_play() -> bool {
+    static ON: OnceLock<bool> = OnceLock::new();
+    *ON.get_or_init(|| {
+        std::env::var("JAXE_KNOWN_VARIANTS").is_ok_and(|v| v.trim().eq_ignore_ascii_case("play"))
+    })
+}
+
 /// Whether they are made ahead. Without a cache folder nothing would be left of
 /// one that is let go.
 pub(super) fn enabled() -> bool {
@@ -111,7 +122,7 @@ pub(super) fn listed(own: &[created::Prepared], stored: &mut created::ListedShad
         to_make = found.len(),
         without_a_stored_shader = left.len(),
         "pipelines: ones the title is known to create only in play are made in the background \
-         (JAXE_KNOWN_VARIANTS=0: not)"
+         until the world is there (JAXE_KNOWN_VARIANTS=0: not, =play: in play too)"
     );
     let mut waiting = LEFT.lock().unwrap_or_else(|e| e.into_inner());
     waiting.records = left;

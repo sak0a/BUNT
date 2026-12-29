@@ -1,8 +1,9 @@
 //! Pipelines made with nothing waiting for them: no draw, not the menu's hold
 //! ([`holding_input`]) and not the title's loading screen
 //! ([`wait_until_all_made`]). A worker takes one only when nothing else is
-//! queued, and in play only two workers do: six of the eight calls an AMD driver
-//! is given at once are left to the title.
+//! queued, and leaves two of the eight calls an AMD driver is given at once to the
+//! title. In play only two workers do, and those of the shipped list wait for the
+//! next start ([`known::in_play`]).
 //!
 //! They are the ones of the shipped list ([`known`]) and those an AMD driver has
 //! lost ([`refill`]).
@@ -58,7 +59,8 @@ fn room(workers: usize, in_world: bool, demand: bool, memory: Option<u64>) -> us
         // The title fills the processor of a PC with fewer than four.
         if workers < 4 { 0 } else { 2 }
     } else {
-        workers.saturating_sub(2).max(1)
+        // Not more than the driver takes at once less two, however many workers were asked for.
+        workers.saturating_sub(2).clamp(1, super::super::compile::AMD_CALLS - 2)
     }
 }
 
@@ -85,6 +87,23 @@ fn untouched(p: &Pending, why: Why) -> bool {
     p.queue_state.load(Ordering::Relaxed) == NOT_QUEUED
         && (why != Why::Known || !p.warmed.load(Ordering::Relaxed))
         && p.made.get().is_none()
+}
+
+impl Lane {
+    /// Leaves the shipped list's to the next start. How many.
+    fn put_off(&mut self) -> usize {
+        let all = self.waiting.len();
+        self.waiting.retain(|(_, why)| *why != Why::Known);
+        if self.waiting.is_empty() && self.running == 0 {
+            (self.done, self.began) = (0, None);
+        }
+        all - self.waiting.len()
+    }
+}
+
+/// Whether the shipped list's may be made now.
+fn known_now() -> bool {
+    known::in_play() || crate::capture::first_world_frame().is_none()
 }
 
 impl Queue {
@@ -127,11 +146,20 @@ impl Queue {
 }
 
 pub(super) fn take(queue: &mut Queue, worker: usize) -> Taken {
+    if !known_now() {
+        let left = queue.extra.put_off();
+        if left != 0 {
+            tracing::info!(left, "pipelines: the world is there, the rest of the known ones is made at the next start");
+        }
+    }
     queue.pop_extra(worker, || may_take(worker))
 }
 
 /// Puts `found` behind everything else. How many this run has not met.
 pub(super) fn add(found: Vec<known::Found>) -> usize {
+    if !known_now() {
+        return 0;
+    }
     let new: Vec<_> = found
         .into_iter()
         .map(|(shaders, record)| shared(Pending::from_listed(shaders, record.prepare())))

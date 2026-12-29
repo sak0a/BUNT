@@ -78,6 +78,27 @@ fn a_draw_joins_the_worker_that_makes_it() {
 }
 
 #[test]
+fn the_world_leaves_the_shipped_list_to_the_next_start_and_the_drivers_cache_its_turn() {
+    let mut queue = Queue::new();
+    let [known, lost] = ["extra known", "extra lost"].map(compute);
+    queue.extra.began = Some(Instant::now());
+    queue.extra.waiting.push_back((known.clone(), Why::Known));
+    queue.extra.waiting.push_back((lost.clone(), Why::Fill));
+    assert_eq!(queue.extra.put_off(), 1);
+    assert_eq!(known.queue_state.load(Ordering::Relaxed), NOT_QUEUED, "a draw makes it as any");
+    let Taken::Work(p, Why::Fill) = queue.pop_extra(0, || true) else {
+        panic!("behind the list")
+    };
+    assert!(Arc::ptr_eq(&p, &lost));
+    // One that runs still ends and says what was made.
+    queue.extra.waiting.push_back((known, Why::Known));
+    assert_eq!(queue.extra.put_off(), 1);
+    assert!(queue.extra_done().is_some());
+    assert!(matches!(queue.pop_extra(0, || true), Taken::Nothing));
+    assert_eq!(queue.extra.put_off(), 0);
+}
+
+#[test]
 fn play_leaves_the_title_its_processor_its_driver_calls_and_its_memory() {
     let plenty = Some(16 << 30);
     for (workers, menu, world) in [
@@ -86,7 +107,9 @@ fn play_leaves_the_title_its_processor_its_driver_calls_and_its_memory() {
         (3, 1, 0),
         (4, 2, 2),
         (8, 6, 2),
-        (24, 22, 2),
+        // As many as the driver takes at once, less two.
+        (24, 6, 2),
+        (64, 6, 2),
     ] {
         assert_eq!(
             room(workers, false, false, plenty),
