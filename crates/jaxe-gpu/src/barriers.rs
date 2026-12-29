@@ -3065,13 +3065,17 @@ impl MeshOrder {
 
 // The distant window mask is written by compute. Its indirect arguments
 // and shading reads must both see those writes.
-pub(crate) fn window_wait(list: &HostList) {
-    let order = Global {
+pub(crate) const fn window_order() -> Global {
+    Global {
         sync: [SYNC_COMPUTE_SHADING, SYNC_EXECUTE_INDIRECT | SYNC_ALL_SHADING],
         access: [ACCESS_UNORDERED_ACCESS, ACCESS_INDIRECT_ARGUMENT | ACCESS_SHADER_RESOURCE | ACCESS_UNORDERED_ACCESS],
-    };
+    }
+}
+
+/// [`window_order`] on `list`, ahead of a run of those draws (`crate::draw::window_order`).
+pub(crate) fn window_wait(list: &HostList) {
     list.note_gpu_work();
-    record(&list.list7, &[order], &[]);
+    record(&list.list7, &[window_order()], &[]);
     crate::work::WINDOWS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
 }
 

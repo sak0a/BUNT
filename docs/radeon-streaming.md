@@ -8,7 +8,7 @@ The current engine applies these rules at startup or when it encounters the affe
 | Intel and other CPUs without SSE4a | With SSSE3 and CMPXCHG16B, eligible immediate EXTRQ and byte-aligned immediate INSERTQ sites use native instructions after the first exception. Sites crossing the atomic publication boundary and register forms keep using emulation. CPUs with SSE4a execute the original instructions. | `JAXE_CONSOLE_PATCH=1` keeps the zeroing loop optimization alone. Explicit masks retain their old meanings. Bit 4 selects field replacements. |
 | RDNA2 hardware ray tracing | Order position copies before builds, allow at most four independent builds between barriers, and stage compacted sizes in local memory. Allocation failure falls back to mapped sizes. Newer cards retain their previous RT path. | `JAXE_RDNA2_RT_GUARD=0` |
 | Road normals | Use explicit gradients when the exact road program and all four layer reads match. Only this program gets a new translation key. | `JAXE_ROAD_GRADIENTS=0` |
-| Distant lights | Order compute writes before indirect draws using the distant window pixel shader. | `JAXE_WINDOW_BARRIER=0` |
+| Distant lights | Order compute writes before indirect draws using the distant window pixel shader. Draws in a row with nothing but plain draws between them share one barrier. | `JAXE_WINDOW_BARRIER=each` for a barrier ahead of every draw, `JAXE_WINDOW_BARRIER=0` for none |
 | Flip pacing | Check 30 completed blocking flip intervals. With sustained short and long alternation, hold a short flip for up to 2 ms within the original timeout. A pause over 250 ms resets learning. Uncapped play, active generation, even origin pacing, the FSR swapchain and frame warp skip this controller. | `JAXE_ADAPTIVE_PACING=0` |
 
 ## Reading a drive

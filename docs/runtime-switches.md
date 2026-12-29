@@ -799,7 +799,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_WHEEL_HOLD` | [native_mouse.rs](../crates/jaxe-hle/src/modules/gameinput/native_mouse.rs) |
 | `JAXE_WHEEL_SCROLL_INVERT` | [mouse.rs](../crates/jaxe-hle/src/modules/gameinput/mouse.rs), [native_mouse.rs](../crates/jaxe-hle/src/modules/gameinput/native_mouse.rs) |
 | `JAXE_WHEEL_SENS` | [native_mouse.rs](../crates/jaxe-hle/src/modules/gameinput/native_mouse.rs) |
-| `JAXE_WINDOW_BARRIER` | [draw.rs](../crates/jaxe-gpu/src/draw.rs) |
+| `JAXE_WINDOW_BARRIER` | [window_order.rs](../crates/jaxe-gpu/src/draw/window_order.rs) |
 | `JAXE_WRITERS` | [writers.rs](../crates/jaxe-gpu/src/writers.rs) |
 | `JAXE_WRITERS_CACHE_CAP` | [writers.rs](../crates/jaxe-gpu/src/writers.rs) |
 | `JAXE_XESS_FG` | [xefg.rs](../crates/jaxe-gpu/src/xefg.rs), [jaxe.ps1](../release/jaxe.ps1) |

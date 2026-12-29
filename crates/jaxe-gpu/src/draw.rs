@@ -13,6 +13,7 @@ mod mesh_pair;
 pub(crate) mod native_roots;
 mod ret_b;
 pub(crate) mod vrs;
+pub(crate) mod window_order;
 
 use std::sync::atomic::{AtomicU64, Ordering};
 
@@ -7592,14 +7593,14 @@ impl State {
         let ready = self.prepare_for(list, false, Some(crate::barriers::MeshCall::Direct));
         let ran = ready.is_ok()
             && if crate::host::draw_fast() {
-                list.note_gpu_work();
+                list.note_draw(|| crate::pipeline::published_host(self.pipeline as This));
                 self.record_mesh(list, x, || {
                     // SAFETY: an open `ID3D12GraphicsCommandList7` (inherits List6) with everything set.
                     unsafe { list.list7.DispatchMesh(x, 1, 1) };
                 });
                 true
             } else if let Ok(l6) = list.list.cast::<ID3D12GraphicsCommandList6>() {
-                list.note_gpu_work();
+                list.note_draw(|| crate::pipeline::published_host(self.pipeline as This));
                 self.record_mesh(list, x, || {
                     // SAFETY: an open list with everything set.
                     unsafe { l6.DispatchMesh(x, 1, 1) };
@@ -9687,7 +9688,7 @@ impl State {
                 format!("draw {count}x{instances} from {from} instance {first_instance}")
             });
             // SAFETY: an open list with everything set.
-            list.note_gpu_work();
+            list.note_draw(|| crate::pipeline::published_host(self.pipeline as This));
             unsafe {
                 list.list
                     .DrawInstanced(count, instances, from, first_instance)
@@ -9893,7 +9894,7 @@ impl State {
                 format!("indexed {indices}x{instances} from {first} base {base} instance {first_instance}")
             });
             // SAFETY: an open list with everything set.
-            list.note_gpu_work();
+            list.note_draw(|| crate::pipeline::published_host(self.pipeline as This));
             let coarse = vrs::begin(self, list, indices);
             // SAFETY: the indexed draw and both shading-rate commands share this open list.
             unsafe {
@@ -10505,14 +10506,13 @@ impl State {
             && p.stages.iter().any(|s| window_mask(&s.shader.stage, &s.shader.hash))
             && jaxe_shader::emit::host_is_amd_vendor()
         {
-            static ENABLED: std::sync::LazyLock<bool> = std::sync::LazyLock::new(|| {
-                std::env::var("JAXE_WINDOW_BARRIER").as_deref() != Ok("0")
-            });
-            if *ENABLED {
-                crate::barriers::window_wait(list);
-            }
+            window_order::before_draw(list);
         }
-        list.note_gpu_work();
+        if kind == DISPATCH {
+            list.note_gpu_work();
+        } else {
+            list.note_draw(|| Some(p));
+        }
         // SAFETY: an open list with everything set; the scratch buffer and
         // host copies are kept alive by the list, and the signature is cached.
         unsafe {
