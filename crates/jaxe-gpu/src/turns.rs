@@ -84,6 +84,10 @@ pub(crate) enum Feature {
     /// `JAXE_SKIP_TITLE_CLWB`: read once a write-back of the title's, whose loop over the cache lines then runs or
     /// not. It changes no byte.
     SkipClwb,
+    /// `JAXE_FEED_CHANGED`: read once a write-back of the title's lasting data, which goes up whole or by the pieces
+    /// written. The first write to a closed piece opens it under both, so what is closed is right for whichever
+    /// comes next. (A pays for those faults too.)
+    FeedChanged,
 }
 
 /// What the engine can tell of a feature in a frame.
@@ -107,7 +111,7 @@ const fn entry(feature: Feature, name: &'static str, tells: Tells) -> Entry {
 }
 
 /// By number, from [`Feature::Same`] on. The first five names are `JAXE_ROTATE`'s.
-const FEATURES: [Entry; 19] = [
+const FEATURES: [Entry; 20] = [
     entry(Feature::Same, "same", Tells::Nothing),
     entry(Feature::Overlay, "overlay", Tells::Acted),
     entry(Feature::Present, "present", Tells::Acted),
@@ -127,6 +131,7 @@ const FEATURES: [Entry; 19] = [
     entry(Feature::PiecesInPlace, "pieces-in-place", Tells::Asked),
     entry(Feature::ExposureWait, "exposure-wait", Tells::Asked),
     entry(Feature::SkipClwb, "skip-clwb", Tells::Asked),
+    entry(Feature::FeedChanged, "feed-changed", Tells::Asked),
 ];
 
 const FRAMES: u32 = 32;

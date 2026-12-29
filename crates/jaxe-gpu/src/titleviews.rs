@@ -6,6 +6,7 @@
 //! guards).
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::ops::Range;
 use std::sync::Mutex;
 
 struct Views {
@@ -108,6 +109,30 @@ pub(crate) fn aliases_of_range(
                 .for_each(&mut each);
         }
     }
+}
+
+/// The addresses in `within` (block starts) that show the bytes of a block
+/// of `[at, at + len)` too. One look-up a block, however many addresses
+/// elsewhere show it.
+pub(crate) fn shown_too_in(at: usize, len: usize, within: Range<usize>) -> Vec<usize> {
+    let v = views();
+    let mut found = Vec::new();
+    for block in
+        (at / ALIAS_BLOCK..at.saturating_add(len).div_ceil(ALIAS_BLOCK)).map(|b| b * ALIAS_BLOCK)
+    {
+        let Some((base, (_, section, offset))) = v
+            .views
+            .range(..=block)
+            .next_back()
+            .filter(|(b, w)| **b + w.0 > block)
+        else {
+            continue;
+        };
+        if let Some(set) = v.by_bytes.get(&(*section, offset + (block - base) as u64)) {
+            found.extend(set.range(within.clone()).filter(|&&a| a != block));
+        }
+    }
+    found
 }
 
 fn views() -> std::sync::MutexGuard<'static, Views> {

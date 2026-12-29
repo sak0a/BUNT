@@ -2925,6 +2925,7 @@ impl Shadow {
         // nothing comes back (the title's CPU reads none of it). The list
         // holds it, as any copy it uses.
         if self.fed {
+            crate::heapfeed::card_writes(address, len.min(self.left(address)));
             list.hold_copy(self);
             return;
         }

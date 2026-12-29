@@ -23,6 +23,9 @@ use std::sync::Mutex;
 /// 4 KiB pages fold into it). Finer units made the checks of the world's
 /// big buffers cost more than the copies they saved.
 pub(crate) const PAGE: usize = 64 << 10;
+
+/// Pages closed to the title's writes until one comes.
+pub(crate) mod touched;
 /// The kernel's page, the unit of its answers.
 const KERNEL_PAGE: usize = 4096;
 
@@ -875,6 +878,7 @@ pub(crate) fn views_mapped(at: usize, len: usize) {
     if len == 0 {
         return;
     }
+    touched::viewed_again(at, len);
     // The guards' lock, then the views' (the order `protect_aliases`
     // takes them in). With no block noted clean there is none to note
     // written: a frame reset maps some 28,000 views, of 5 to 33 or more
@@ -944,13 +948,7 @@ pub(crate) fn read_only_why(at: usize, len: usize) -> u8 {
 
 /// Sets one block's protection; true if it was set.
 fn set_block(block: usize, protection: u32) -> bool {
-    use windows_sys::Win32::System::Memory::VirtualProtect;
-    let mut old = 0;
-    // SAFETY: title view memory; only its protection changes.
-    crate::vmcalls::timed(
-        || unsafe { VirtualProtect((block * BLOCK) as *const _, BLOCK, protection, &mut old) },
-        |_| crate::vmcalls::Vm::Protect,
-    ) != 0
+    set_blocks(block, block + 1, protection)
 }
 
 /// Makes the other addresses of the guarded blocks among `[from, to)`
@@ -1091,6 +1089,7 @@ pub(crate) fn opening(ranges: impl Iterator<Item = (usize, usize)>) {
     let mut to_open = Vec::new();
     for (a, b) in spans {
         open_into(&mut g, a, b, &mut to_open);
+        touched::open(a, b - a);
     }
     open_blocks(to_open);
 }
@@ -1152,21 +1151,23 @@ fn open_blocks(mut to_open: Vec<usize>) {
 }
 
 /// Sets blocks `[from, to)`'s protection in one call; true if it was set.
+/// Given write access, their pages are open to [`touched`] as well.
 fn set_blocks(from: usize, to: usize, protection: u32) -> bool {
-    use windows_sys::Win32::System::Memory::VirtualProtect;
-    let mut old = 0;
-    // SAFETY: title view memory; only its protection changes.
-    crate::vmcalls::timed(
-        || unsafe {
-            VirtualProtect(
-                (from * BLOCK) as *const _,
-                (to - from) * BLOCK,
-                protection,
-                &mut old,
-            )
-        },
-        |_| crate::vmcalls::Vm::Protect,
-    ) != 0
+    use windows_sys::Win32::System::Memory::{PAGE_READWRITE, VirtualProtect};
+    let (at, len) = (from * BLOCK, (to - from) * BLOCK);
+    let set = || {
+        let mut old = 0;
+        // SAFETY: title view memory; only its protection changes.
+        crate::vmcalls::timed(
+            || unsafe { VirtualProtect(at as *const _, len, protection, &mut old) },
+            |_| crate::vmcalls::Vm::Protect,
+        ) != 0
+    };
+    if protection == PAGE_READWRITE {
+        touched::with_open(at, len, set)
+    } else {
+        set()
+    }
 }
 
 /// Before our own write into title memory `[at, at + len)` through the
@@ -1201,6 +1202,7 @@ fn write_begins(at: usize, len: usize) {
     let end = at.saturating_add(len);
     let mut g = guards();
     open(&mut g, at, end);
+    touched::open(at, len);
     #[cfg(feature = "diagnostics")]
     unobserve(at, end);
 }
@@ -1244,6 +1246,7 @@ pub(crate) fn our_write<R>(at: usize, len: usize, write: impl FnOnce() -> R) -> 
     let end = at.saturating_add(len);
     let mut g = guards();
     open(&mut g, at, end);
+    touched::open(at, len);
     #[cfg(feature = "diagnostics")]
     unobserve(at, end);
     let r = write();
@@ -1669,6 +1672,7 @@ pub fn title_memory_view_again(at: usize, len: usize) {
 fn unguarded(at: usize, len: usize) {
     // The views the runtime told us of there are no longer what it shows.
     crate::titleviews::views_gone(at, len);
+    touched::open(at, len);
     let range = at / BLOCK..at.saturating_add(len).div_ceil(BLOCK);
     // Other bytes now, with their own protection.
     #[cfg(feature = "diagnostics")]
@@ -1713,6 +1717,19 @@ fn unguarded(at: usize, len: usize) {
 /// Registers the handler that takes writes to guarded blocks, once, ahead
 /// of the crash reporter's.
 fn install() {
+    static ONCE: std::sync::Once = std::sync::Once::new();
+    ONCE.call_once(register);
+}
+
+/// The same handler once more, before every one registered so far: one that
+/// commits the page of any fault in its memory (`crate::wcdemand`) would
+/// make a page [`touched`] closed writable without a word.
+fn install_first() {
+    static ONCE: std::sync::Once = std::sync::Once::new();
+    ONCE.call_once(register);
+}
+
+fn register() {
     use windows_sys::Win32::Foundation::{EXCEPTION_ACCESS_VIOLATION, NTSTATUS};
     use windows_sys::Win32::System::Diagnostics::Debug::{
         AddVectoredExceptionHandler, EXCEPTION_CONTINUE_EXECUTION, EXCEPTION_CONTINUE_SEARCH,
@@ -1730,6 +1747,11 @@ fn install() {
         }
         let at = r.ExceptionInformation[1];
         let _noted = crate::stall::doing(crate::stall::Doing::Handler, at as u64);
+        // Asked before the guards' lock, which the thread may hold.
+        let touched = touched::opens(at);
+        if touched == touched::Fault::Opened {
+            return EXCEPTION_CONTINUE_EXECUTION;
+        }
         // Held across both checks: another thread may have opened the block
         // since this one faulted, and a copy may have guarded it again since
         // (then it is ours again, not read-only for some other reason).
@@ -1768,17 +1790,16 @@ fn install() {
             crate::writers::fault(unsafe { (*info).ContextRecord }, at);
             return EXCEPTION_CONTINUE_EXECUTION;
         }
-        if writable(at) {
+        if touched == touched::Fault::AskGuards || writable(at) {
             EXCEPTION_CONTINUE_EXECUTION
         } else {
             EXCEPTION_CONTINUE_SEARCH
         }
     }
-    static ONCE: std::sync::Once = std::sync::Once::new();
     // SAFETY: the handler only touches our guard state and protections.
-    ONCE.call_once(|| unsafe {
+    unsafe {
         AddVectoredExceptionHandler(1, Some(on_write));
-    });
+    }
 }
 
 /// Diagnostics, with `crate::writers::observing`: blocks of write-watched

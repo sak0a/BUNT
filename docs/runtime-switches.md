@@ -225,6 +225,8 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_FAST_SIM` | [fast_sim.rs](../apps/jaxe/src/fast_sim.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_FAST_SIM_TRACE` | [profile.rs](../apps/jaxe/src/fast_sim/profile.rs) |
 | `JAXE_FED_HEAP_HIGH` | [residency.rs](../crates/jaxe-gpu/src/residency.rs) |
+| `JAXE_FEED_CHANGED` | [lasting.rs](../crates/jaxe-gpu/src/heapfeed/lasting.rs) |
+| `JAXE_FEED_CHECK` | [lasting.rs](../crates/jaxe-gpu/src/heapfeed/lasting.rs) |
 | `JAXE_FEED_DIRECT` | [heapfeed.rs](../crates/jaxe-gpu/src/heapfeed.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_FG_HUDLESS` | [hudless.rs](../crates/jaxe-gpu/src/hudless.rs) |
 | `JAXE_FG_HUDLESS_TRACKED` | [hudless.rs](../crates/jaxe-gpu/src/hudless.rs) |

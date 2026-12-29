@@ -89,6 +89,7 @@ A lap without any effect is reported wrongly about 3 times in 100, so of ten fea
 | `placed-rows` | `JAXE_PLACED_ROWS` | the rows are read back from the card | given from what was kept. Rare: its gain is in single long frames, so compare laps |
 | `empty` | `JAXE_EMPTY_GRIDS` | empty draws and dispatches are recorded | left out |
 | `skip-clwb` | `JAXE_SKIP_TITLE_CLWB` | the title's loop that writes cache lines back runs | left out for memory we feed |
+| `feed-changed` | `JAXE_FEED_CHANGED` | the title's lasting data goes to the card whole each frame | the pieces somebody wrote |
 | `overlay`, `present`, `wc` | `JAXE_OVERLAP_OVERLAY`, `JAXE_SPLIT_PRESENT`, `JAXE_WC_AVX2` | the older path of [frame diagnostics](frame-lab.md) | the newer |
 
 `overlay` and `present` need the performance panel on the screen, all others want it hidden. The feature's own switch does not count in such a run. Everything else keeps its switch.

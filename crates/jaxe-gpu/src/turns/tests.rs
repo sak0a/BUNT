@@ -162,6 +162,7 @@ fn choices() -> Vec<(Feature, bool)> {
         (Feature::PersistentTables, crate::perf_flags::persistent_tables()),
         (Feature::PlacedRows, crate::mips::served_now()),
         (Feature::SkipClwb, skip_clwb(false)),
+        (Feature::FeedChanged, crate::heapfeed::changed_only()),
     ]
 }
 

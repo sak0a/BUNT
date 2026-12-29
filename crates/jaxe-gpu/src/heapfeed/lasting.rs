@@ -1,0 +1,201 @@
+//! The title's lasting data: the part of its graphics heap that is written
+//! back whole once a frame (its `gpupool` region, 11.5 MiB), though 25 to
+//! 130 of its 2,941 pages change from one frame to the next.
+//!
+//! The title says nothing of where it writes there, so all of it went to the
+//! card with every write-back. `JAXE_FEED_CHANGED=1` watches it by pieces
+//! ([`crate::watch::touched::Pieces`]): what nothing wrote since it last went up
+//! is not sent. The bytes of title memory on the card are the same either
+//! way, since a piece that is left out is one no write can have reached.
+//!
+//! What the card itself writes there is the one difference there could be:
+//! all of the memory sent every frame puts the title's bytes back over it.
+//! Pieces a list declares it writes are therefore always sent
+//! ([`card_writes`]). A declaration over all of the region is a program that
+//! stores by address, which says nothing of where: it is counted, and what
+//! such a program wrote stays, as it does on the console, whose write-back
+//! touches only lines the processor changed. `JAXE_FEED_CHECK=1` reads the
+//! card's memory back over the closed pieces, a few each frame, and says
+//! whether anything there is other than the title's.
+//!
+//! After hustler-amd-steady f3f8029 (what is watched, and its measurement on
+//! an RX 9070 XT) and 6f3bd62 (the look at the card), GPL-3.0-or-later.
+
+use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering::Relaxed};
+use std::sync::{Arc, Mutex, OnceLock};
+
+use super::{Event, direct, made, written};
+use crate::watch::touched::Pieces;
+
+/// `JAXE_FEED_CHANGED=1`, asked at each write-back.
+pub(crate) fn changed_only() -> bool {
+    static ON: OnceLock<bool> = OnceLock::new();
+    let asked = crate::perf_flags::trial(&ON, "JAXE_FEED_CHANGED");
+    crate::turns::on(crate::turns::Feature::FeedChanged, asked)
+}
+
+/// The region, watched from the first write-back with the switch on.
+static WATCHED: OnceLock<Option<Arc<Pieces>>> = OnceLock::new();
+
+fn watched() -> Option<&'static Arc<Pieces>> {
+    WATCHED.get()?.as_ref()
+}
+
+/// Since the last line, in every build: write-backs of the region, its
+/// bytes, those sent and in how many ranges; then lists' declared writes in
+/// it, and those over all of it.
+static SENT: [AtomicU64; 6] = [const { AtomicU64::new(0) }; 6];
+const TIMES: usize = 0;
+const WHOLE: usize = 1;
+const BYTES: usize = 2;
+const RANGES: usize = 3;
+const CARD: usize = 4;
+const BY_ADDRESS: usize = 5;
+
+/// The title wrote its lasting data `[address, address + len)` back from its
+/// caches: the bytes are final. As [`written`], for what changed of them.
+pub fn written_lasting(address: usize, len: usize) {
+    if len == 0 {
+        return;
+    }
+    SENT[TIMES].fetch_add(1, Relaxed);
+    SENT[WHOLE].fetch_add(len as u64, Relaxed);
+    let mut sent = (0, 0);
+    let mut send = |at: usize, n: usize| {
+        written(at, n, Event::WriteBack);
+        sent = (sent.0 + n as u64, sent.1 + 1);
+    };
+    match pieces_for(address, len) {
+        Some(pieces) => {
+            pieces.changed(send);
+            if checking() {
+                check(pieces);
+            }
+        }
+        None => send(address, len),
+    }
+    SENT[BYTES].fetch_add(sent.0, Relaxed);
+    SENT[RANGES].fetch_add(sent.1, Relaxed);
+}
+
+/// The region's pieces, if only what changed is to be sent now. (Before the
+/// card buffer is made nothing is sent, and its first fill carries all.)
+fn pieces_for(address: usize, len: usize) -> Option<&'static Arc<Pieces>> {
+    if !changed_only() || !made() {
+        return None;
+    }
+    // Diagnostics: the watch that names writers protects the same pages.
+    #[cfg(feature = "diagnostics")]
+    if crate::writers::observing() {
+        return None;
+    }
+    WATCHED
+        .get_or_init(|| {
+            let pieces = Pieces::new(address..address + len);
+            tracing::info!(
+                "the fed graphics heap: of the title's lasting data {address:#x}+{len:#x} only what is written goes up (JAXE_FEED_CHANGED)"
+            );
+            pieces
+        })
+        .as_ref()
+        .filter(|p| p.all() == (address..address + len))
+}
+
+/// A list writes `[at, at + len)` of the fed heap's copy on the card.
+pub(crate) fn card_writes(at: u64, len: u64) {
+    let Some(pieces) = watched() else { return };
+    let (all, from) = (pieces.all(), at as usize);
+    let to = from.saturating_add(len as usize);
+    if from >= all.end || to <= all.start {
+        return;
+    }
+    if from <= all.start && to >= all.end {
+        SENT[BY_ADDRESS].fetch_add(1, Relaxed);
+    } else {
+        SENT[CARD].fetch_add(1, Relaxed);
+        pieces.keep_open(from, to);
+    }
+}
+
+fn checking() -> bool {
+    static ON: OnceLock<bool> = OnceLock::new();
+    *ON.get_or_init(|| std::env::var("JAXE_FEED_CHECK").is_ok_and(|v| v.trim() == "1"))
+}
+
+/// Closed pieces held against the card's memory, and those that differed.
+static CHECKED: [AtomicU64; 2] = [const { AtomicU64::new(0) }; 2];
+
+/// Closed pieces, a few at each call, held against the card's memory, which
+/// is read over the bus: slow, for checks only.
+fn check(pieces: &Pieces) {
+    const EACH: usize = 4;
+    static NEXT: AtomicUsize = AtomicUsize::new(0);
+    static BESIDE: Mutex<Vec<u8>> = Mutex::new(Vec::new());
+    let (Some(card), heap) = (direct(), super::RANGE[0].load(Relaxed) as usize) else {
+        return;
+    };
+    let mut beside = BESIDE.lock().unwrap_or_else(|e| e.into_inner());
+    let from = NEXT.load(Relaxed);
+    let mut seen = 0;
+    let mut last = 0;
+    pieces.each_closed(from, &mut |at, n, still| {
+        beside.resize(n, 0);
+        // SAFETY: the card buffer is mapped over the whole heap for the run,
+        // and the piece lies in it.
+        unsafe {
+            std::ptr::copy_nonoverlapping((card + at - heap) as *const u8, beside.as_mut_ptr(), n)
+        };
+        // SAFETY: a closed piece: committed, and read-only while it is.
+        let title = unsafe { std::slice::from_raw_parts(at as *const u8, n) };
+        let other = beside.iter().zip(title).position(|(a, b)| a != b);
+        // (Opened meanwhile: someone has written there since.)
+        if still() {
+            CHECKED[0].fetch_add(1, Relaxed);
+            if let Some(i) = other
+                && CHECKED[1].fetch_add(1, Relaxed) < 16
+            {
+                tracing::warn!(
+                    at = format_args!("{:#x}", at + i),
+                    region = format_args!("{:#x}", pieces.all().start),
+                    "the title's lasting data: the card holds other bytes in a piece that was not sent (JAXE_FEED_CHECK)"
+                );
+            }
+        }
+        seen += 1;
+        last = at + n;
+        seen < EACH
+    });
+    NEXT.store(if seen < EACH { 0 } else { last }, Relaxed);
+}
+
+/// Per frame since the last line: what of the region went up.
+pub(super) fn line(frames: f64) {
+    let n: [u64; 6] = std::array::from_fn(|i| SENT[i].swap(0, Relaxed));
+    if n[TIMES] == 0 {
+        return;
+    }
+    let kb = |i: usize| n[i] as f64 / 1024.0 / frames;
+    let text = format!(
+        "the title's lasting data per frame: {:.0} of {:.0} KiB sent in {:.1} ranges",
+        kb(BYTES),
+        kb(WHOLE),
+        n[RANGES] as f64 / frames
+    );
+    let Some(pieces) = watched() else {
+        tracing::debug!("{text} (JAXE_FEED_CHANGED off)");
+        return;
+    };
+    let [faults, closed, told] = pieces.take_counts();
+    let [now, kept] = pieces.closed_and_kept();
+    let [checked, other] = [0, 1].map(|i| CHECKED[i].load(Relaxed));
+    tracing::info!(
+        "{text}; pieces of 16 KiB: {now} closed, {:.1} opened by a write, {:.1} closed, {:.1} opened as told; {kept} \
+         stay open for the card's writes, declared {} times and {} times over all of it; held against the card since \
+         the start: {checked}, other {other}",
+        faults as f64 / frames,
+        closed as f64 / frames,
+        told as f64 / frames,
+        n[CARD],
+        n[BY_ADDRESS],
+    );
+}

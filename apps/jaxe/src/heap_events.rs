@@ -236,10 +236,17 @@ pub(crate) extern "system" fn written_back(address: usize, len: usize) -> u64 {
         return finish();
     }
     if let Some((t, image)) = TABLE.get() {
-        if len > 0 {
+        let f = &t.frame_heaps;
+        // SAFETY: the title's globals: the region's address and size.
+        let lasting = unsafe {
+            address == global::<usize>(image + f.gpupool)
+                && len as u64 == global::<u64>(image + f.gpupool_size)
+        };
+        if lasting {
+            heapfeed::written_lasting(address, len);
+        } else if len > 0 {
             heapfeed::written(address, len, Event::WriteBack);
         }
-        let f = &t.frame_heaps;
         for (i, &heap) in f.written_back.iter().enumerate() {
             // SAFETY: the title's global, eight bytes per heap.
             let base: usize = unsafe { global(image + f.base + size_of::<u64>() * heap) };

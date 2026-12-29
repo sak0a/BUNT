@@ -51,8 +51,12 @@
 //! flight landed or by which flip, and whether it carried the bytes the
 //! list was sent beside, or never within [`FOLLOW_FLIPS`] flips.
 
+mod lasting;
 mod plan;
 mod ranges;
+
+pub(crate) use lasting::{card_writes, changed_only};
+pub use lasting::written_lasting;
 
 pub(crate) use ranges::store_fence;
 use ranges::{direct_write, outside};
@@ -1789,6 +1793,7 @@ pub(crate) fn report(frames: f64) {
 /// queue was sent, and the submissions put behind it: `crate::host`
 /// `copy_line`.)
 pub(crate) fn line(frames: f64) {
+    lasting::line(frames);
     let c: [u64; 2 * EVENTS + 6] = std::array::from_fn(|i| COUNTS[i].swap(0, Ordering::Relaxed));
     if !made() {
         return;

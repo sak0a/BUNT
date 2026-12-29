@@ -1,0 +1,430 @@
+use std::sync::atomic::{AtomicBool, Ordering::SeqCst};
+
+use windows_sys::Win32::System::Memory::*;
+
+use super::*;
+
+/// Committed memory of a test's own, zeroed.
+struct Memory(usize);
+
+impl Memory {
+    fn new(len: usize) -> Memory {
+        // SAFETY: new memory.
+        let at = unsafe {
+            VirtualAlloc(
+                std::ptr::null(),
+                len,
+                MEM_RESERVE | MEM_COMMIT,
+                PAGE_READWRITE,
+            )
+        };
+        assert!(!at.is_null());
+        Memory(at as usize)
+    }
+}
+
+impl Drop for Memory {
+    fn drop(&mut self) {
+        // SAFETY: the memory made above.
+        unsafe { VirtualFree(self.0 as *mut _, 0, MEM_RELEASE) };
+    }
+}
+
+/// Numbers that look like chance and are the same every time.
+struct Dice(u64);
+
+impl Dice {
+    fn below(&mut self, n: usize) -> usize {
+        self.0 ^= self.0 << 13;
+        self.0 ^= self.0 >> 7;
+        self.0 ^= self.0 << 17;
+        (self.0 % n as u64) as usize
+    }
+}
+
+fn bytes(at: usize, len: usize) -> &'static [u8] {
+    // SAFETY: a test's memory, which nothing writes just then.
+    unsafe { std::slice::from_raw_parts(at as *const u8, len) }
+}
+
+fn fill(at: usize, value: u8, len: usize) {
+    // SAFETY: a test's memory; what is closed opens.
+    unsafe { std::ptr::write_bytes(at as *mut u8, value, len) };
+}
+
+/// What the card holds, copied as the title's bytes are.
+struct Card(usize, Vec<u8>);
+
+impl Card {
+    fn new(at: usize, len: usize) -> Card {
+        Card(at, vec![0xEE; len])
+    }
+
+    fn take(&mut self, at: usize, len: usize) {
+        let to = at - self.0;
+        self.1[to..to + len].copy_from_slice(bytes(at, len));
+    }
+
+    fn same(&self) -> bool {
+        self.1 == bytes(self.0, self.1.len())
+    }
+}
+
+fn protection(at: usize) -> u32 {
+    let mut info = MEMORY_BASIC_INFORMATION::default();
+    let size = size_of_val(&info);
+    // SAFETY: a query into `info`.
+    assert_eq!(
+        unsafe { VirtualQuery(at as *const _, &mut info, size) },
+        size
+    );
+    info.Protect
+}
+
+/// `n` frames in which nothing is written.
+fn quiet(pieces: &Pieces, card: &mut Card, n: u32) {
+    (0..n).for_each(|_| pieces.changed(|a, n| card.take(a, n)));
+}
+
+#[test]
+fn random_writes_are_on_the_card_after_the_next_copy_of_what_is_open() {
+    const LEN: usize = 3 << 20;
+    let memory = Memory::new(LEN + 2 * PAGE);
+    // It begins and ends inside a page, as the title's may.
+    let (at, len) = (memory.0 + 0x80, LEN + 0x123);
+    let pieces = Pieces::new(at..at + len).unwrap();
+    let mut card = Card::new(at, len);
+    let mut dice = Dice(0x9E37_79B9_7F4A_7C15);
+    let (mut sent, mut ranges) = (0, 0);
+    for frame in 0..4000 {
+        for _ in 0..dice.below(6) {
+            // Some places all the time, and now and then any.
+            let off = if dice.below(50) != 0 {
+                dice.below(12) * 200_000 + dice.below(900)
+            } else {
+                dice.below(len - 300)
+            };
+            fill(at + off, dice.below(256) as u8, 1 + dice.below(300));
+        }
+        let mut last = 0;
+        pieces.changed(|a, n| {
+            assert!(n > 0 && a >= last && a >= at && a + n <= at + len);
+            last = a + n + 1;
+            card.take(a, n);
+            if frame >= 1000 {
+                sent += n;
+                ranges += 1;
+            }
+        });
+        assert!(card.same(), "frame {frame}");
+    }
+    let (each, whole) = (sent / 3000, len);
+    println!(
+        "{each} of {whole} bytes a frame in {:.1} ranges",
+        ranges as f64 / 3000.0
+    );
+    assert!(each < whole / 4, "{each} of {whole}");
+    let [faults, closed, _] = pieces.take_counts();
+    println!("4000 frames: {faults} pieces opened by a write, {closed} closed");
+    // The waits grow for what is in use: far fewer faults than copies.
+    assert!(faults > 0 && faults < 4000);
+    remove(pieces.pages.start);
+    assert_eq!(protection(at), PAGE_READWRITE);
+}
+
+#[test]
+fn writes_of_other_threads_before_a_copy_are_in_it() {
+    const LEN: usize = 1 << 20;
+    let memory = Memory::new(LEN);
+    let at = memory.0;
+    let pieces = Pieces::new(at..at + LEN).unwrap();
+    let mut card = Card::new(at, LEN);
+    let stop = AtomicBool::new(false);
+    let done: Vec<AtomicU64> = (0..6).map(|_| AtomicU64::new(0)).collect();
+    // Each counts up in words of its own, and moves on now and then.
+    let place = |t: usize, k: u64| at + (t * 0x2_8000 + (k as usize / 500 % 9) * 0x4440) + 64 * t;
+    std::thread::scope(|s| {
+        for t in 0..done.len() {
+            let (stop, done) = (&stop, &done);
+            s.spawn(move || {
+                for k in 1.. {
+                    if stop.load(SeqCst) {
+                        break;
+                    }
+                    // SAFETY: a word of this thread's; closed ones open.
+                    unsafe { AtomicU64::from_ptr(place(t, k) as *mut u64).store(k, SeqCst) };
+                    done[t].store(k, SeqCst);
+                    if k % 16 == 0 {
+                        std::thread::yield_now();
+                    }
+                }
+            });
+        }
+        // Until enough of them ran into a closed piece.
+        let faults = || pieces.counts[0].load(SeqCst);
+        for frame in (0u32..).take_while(|f| *f < 800 || (faults() < 40 && *f < 3_000_000)) {
+            let before: Vec<u64> = done.iter().map(|d| d.load(SeqCst)).collect();
+            pieces.changed(|a, n| {
+                for w in (a..a + n).step_by(8) {
+                    // SAFETY: inside the memory, a word at a time.
+                    let v = unsafe { AtomicU64::from_ptr(w as *mut u64).load(SeqCst) };
+                    card.1[w - at..w - at + 8].copy_from_slice(&v.to_ne_bytes());
+                }
+            });
+            for (t, &k) in before.iter().enumerate().filter(|(_, k)| **k != 0) {
+                let off = place(t, k) - at;
+                let there = u64::from_ne_bytes(card.1[off..off + 8].try_into().unwrap());
+                assert!(
+                    there >= k,
+                    "frame {frame}, thread {t}: {there}, written {k}"
+                );
+            }
+        }
+        stop.store(true, SeqCst);
+    });
+    quiet(&pieces, &mut card, 1);
+    assert!(card.same());
+    let [faults, ..] = pieces.take_counts();
+    assert!(faults >= 40);
+    remove(at);
+}
+
+/// Our own and the kernel's writes do not fault: they are told of first.
+#[test]
+fn a_write_of_the_kernel_goes_through_and_is_copied() {
+    use windows_sys::Win32::System::Diagnostics::Debug::ReadProcessMemory;
+    use windows_sys::Win32::System::Threading::GetCurrentProcess;
+    const LEN: usize = 1 << 20;
+    let memory = Memory::new(LEN);
+    let at = memory.0;
+    let pieces = Pieces::new(at..at + LEN).unwrap();
+    let mut card = Card::new(at, LEN);
+    quiet(&pieces, &mut card, 80);
+    let from = at + 5 * PIECE + 100;
+    assert_eq!(
+        (protection(from), pieces.closed_and_kept()[0]),
+        (PAGE_READONLY, 64)
+    );
+    let source = [0x5Au8; 3000];
+    let kernel = || {
+        // SAFETY: the kernel copies our bytes into the test's memory, or
+        // refuses to.
+        unsafe {
+            ReadProcessMemory(
+                GetCurrentProcess(),
+                source.as_ptr().cast(),
+                from as *mut _,
+                source.len(),
+                std::ptr::null_mut(),
+            )
+        }
+    };
+    // Unannounced it cannot write there, and says so: nothing is missed.
+    assert_eq!(kernel(), 0);
+    super::super::kernel_write_begins(from, source.len());
+    // A frame passes between the word and the bytes.
+    quiet(&pieces, &mut card, 1);
+    assert_ne!(kernel(), 0);
+    quiet(&pieces, &mut card, 1);
+    assert!(card.same() && bytes(from, 1) == [0x5A]);
+    remove(at);
+}
+
+/// Two addresses that show the same pages.
+struct Twice([usize; 2]);
+
+impl Twice {
+    fn new(len: usize) -> Twice {
+        use windows_sys::Win32::Foundation::{CloseHandle, INVALID_HANDLE_VALUE};
+        // SAFETY: a section of the test's and two views of all of it.
+        unsafe {
+            let section = CreateFileMappingW(
+                INVALID_HANDLE_VALUE,
+                std::ptr::null(),
+                PAGE_READWRITE,
+                0,
+                len as u32,
+                std::ptr::null(),
+            );
+            let view = || MapViewOfFile(section, FILE_MAP_ALL_ACCESS, 0, 0, len).Value as usize;
+            let views = Twice([view(), view()]);
+            CloseHandle(section);
+            assert!(views.0.iter().all(|v| *v != 0));
+            views
+        }
+    }
+}
+
+impl Drop for Twice {
+    fn drop(&mut self) {
+        for v in self.0 {
+            // SAFETY: the views made above.
+            unsafe { UnmapViewOfFile(MEMORY_MAPPED_VIEW_ADDRESS { Value: v as *mut _ }) };
+        }
+    }
+}
+
+#[test]
+fn a_write_through_another_view_of_the_same_pages_is_copied() {
+    const LEN: usize = 1 << 19;
+    const BLOCK: usize = super::super::PAGE;
+    let views = Twice::new(LEN);
+    let [at, other] = views.0;
+    crate::titleviews::title_memory_view(at, LEN, at, 0);
+    let pieces = Pieces::new(at..at + LEN).unwrap();
+    let mut card = Card::new(at, LEN);
+    quiet(&pieces, &mut card, 80);
+    assert_eq!(pieces.closed_and_kept()[0], 32);
+    // The runtime shows the second and third 64 KiB somewhere else as well.
+    crate::titleviews::title_memory_view(other + BLOCK, 2 * BLOCK, at, BLOCK as u64);
+    assert_eq!(pieces.closed_and_kept()[0], 32 - 8);
+    // Not closed in their time either.
+    for frame in 0..2 * ANNOUNCED {
+        fill(other + BLOCK + 40_000, frame as u8, 7);
+        fill(other + 2 * BLOCK + 9, frame as u8, 7);
+        quiet(&pieces, &mut card, 1);
+        assert!(card.same(), "frame {frame}");
+    }
+    assert_eq!(pieces.closed_and_kept()[0], 32 - 8);
+    // Taken away again, they are closed in their time.
+    crate::titleviews::views_gone(other + BLOCK, 2 * BLOCK);
+    quiet(&pieces, &mut card, 2 * LONGEST);
+    assert_eq!(pieces.closed_and_kept()[0], 32);
+    // The guards hold them when a view is mapped: written for them as well.
+    let guard = || super::super::guard_view(at, at + LEN);
+    guard();
+    crate::titleviews::title_memory_view(other + BLOCK, BLOCK, at, BLOCK as u64);
+    assert_eq!(guard(), [at / BLOCK + 1]);
+    // At either address, in a piece that was closed.
+    for (value, view) in [at, other, at].into_iter().enumerate() {
+        fill(view + BLOCK + 9, value as u8 + 3, 7);
+        assert_eq!(guard(), [at / BLOCK + 1]);
+        quiet(&pieces, &mut card, 1);
+        assert!(card.same());
+    }
+    super::super::title_memory_remapped(at, LEN);
+    remove(at);
+    crate::titleviews::views_gone(at, LEN);
+}
+
+/// The guards make the same pages read-only and writable for their copies.
+#[test]
+fn a_page_the_guards_hold_too_is_told_to_both() {
+    const LEN: usize = 1 << 20;
+    const BLOCK: usize = super::super::PAGE;
+    let views = Twice::new(LEN);
+    let at = views.0[0];
+    crate::titleviews::title_memory_view(at, LEN, at, 0);
+    let pieces = Pieces::new(at..at + LEN).unwrap();
+    let mut card = Card::new(at, LEN);
+    let guard = || super::super::guard_view(at, at + LEN);
+    guard();
+    quiet(&pieces, &mut card, 80);
+    assert_eq!((guard().len(), pieces.closed_and_kept()[0]), (0, 64));
+    for frame in 0..1200u32 {
+        // One write: the guards' copy and this one both take it. In the
+        // upper half it is announced, in the lower it faults.
+        let off = (frame as usize * 37) % 16 * BLOCK + 20_000;
+        if off >= LEN / 2 {
+            super::super::opening([(at + off, 9usize)].into_iter());
+        }
+        fill(at + off, (frame + 1) as u8, 5);
+        // The guards opened all of the block for it: no fault here.
+        fill(at + off - PIECE, (frame + 1) as u8, 5);
+        assert_eq!(guard(), [(at + off) / BLOCK], "frame {frame}");
+        quiet(&pieces, &mut card, 1);
+        assert!(card.same(), "frame {frame}");
+        if frame % 100 == 99 {
+            // Opened here for another reason: still theirs to hear of.
+            quiet(&pieces, &mut card, 70);
+            pieces.keep_open(at + 40_000, at + 40_001);
+            super::super::title_memory_view_again(at + 3 * BLOCK, BLOCK);
+            assert!(protect(at + 3 * BLOCK, at + 4 * BLOCK, true));
+            crate::titleviews::title_memory_view(at, LEN, at, 0);
+            let told = guard();
+            assert!(told.contains(&(at / BLOCK + 3)), "{told:?}");
+            fill(at + 40_002, frame as u8, 5);
+            fill(at + 3 * BLOCK + 7, frame as u8, 5);
+            assert_eq!(guard(), [at / BLOCK, at / BLOCK + 3], "frame {frame}");
+            quiet(&pieces, &mut card, 1);
+            assert!(card.same());
+        }
+    }
+    super::super::title_memory_remapped(at, LEN);
+    assert!(protect(at, at + LEN, true));
+    fill(at + 3, 9, LEN - 3);
+    quiet(&pieces, &mut card, 1);
+    assert!(card.same());
+    remove(at);
+    crate::titleviews::views_gone(at, LEN);
+}
+
+#[test]
+fn what_the_card_writes_is_always_sent() {
+    const LEN: usize = 1 << 20;
+    let memory = Memory::new(LEN);
+    let at = memory.0;
+    let pieces = Pieces::new(at..at + LEN).unwrap();
+    let mut card = Card::new(at, LEN);
+    quiet(&pieces, &mut card, 80);
+    pieces.keep_open(at + PIECE + 5, at + PIECE + 9);
+    for frame in 0..2 * ANNOUNCED {
+        // A program of the card's writes its copy there.
+        card.1[PIECE + 5] ^= 0xFF;
+        quiet(&pieces, &mut card, 1);
+        assert!(card.same(), "frame {frame}");
+    }
+    assert_eq!(pieces.closed_and_kept(), [63, 1]);
+    remove(at);
+}
+
+/// What a copy costs, in this process and memory: no measure of the game.
+#[test]
+#[ignore = "microbenchmark"]
+fn benchmark_changed_pieces_against_a_whole_copy_and_a_compare() {
+    const LEN: usize = 12_042_624;
+    let memory = Memory::new(LEN + 65_536);
+    let at = memory.0;
+    let mut dice = Dice(77);
+    // 80 pages in use, in 40 places, and memory of others' between frames.
+    let places: Vec<usize> = (0..40).map(|_| dice.below(LEN / PAGE - 2) * PAGE).collect();
+    let mut others = vec![1u8; 48 << 20];
+    let mut card = Card::new(at, LEN);
+    let mut old = vec![0u8; LEN];
+    let mut run = |name: &str, frames: u32, copy: &mut dyn FnMut(&mut Card)| {
+        let mut ns = Vec::new();
+        for f in 0..frames {
+            places.iter().for_each(|p| fill(at + p + 60, f as u8, PAGE));
+            others
+                .iter_mut()
+                .step_by(64)
+                .for_each(|b| *b = b.wrapping_add(1));
+            let t = std::time::Instant::now();
+            copy(&mut card);
+            ns.push(t.elapsed().as_nanos() as u64);
+        }
+        assert!(card.same());
+        ns.sort_unstable();
+        println!("{name}: median {} us a frame", ns[ns.len() / 2] / 1000);
+    };
+    run("whole", 300, &mut |c| c.take(at, LEN));
+    run("compared by 4 KiB", 300, &mut |c| {
+        for (i, was) in old.chunks_mut(PAGE).enumerate() {
+            let now = bytes(at + i * PAGE, was.len());
+            if now != was {
+                was.copy_from_slice(now);
+                c.take(at + i * PAGE, now.len());
+            }
+        }
+    });
+    let pieces = Pieces::new(at..at + LEN).unwrap();
+    (0..200).for_each(|_| {
+        places.iter().for_each(|p| fill(at + p + 60, 3, PAGE));
+        pieces.changed(|_, _| ());
+    });
+    run("changed pieces", 300, &mut |c| {
+        pieces.changed(|a, n| c.take(a, n))
+    });
+    println!("faults, closed, told: {:?}", pieces.take_counts());
+    remove(at);
+}
