@@ -774,7 +774,7 @@ pub const SETTINGS: &[Setting] = &[
         key: "volumetrics_raymarch_resolution_unclamped",
         page: Page::Picture,
         label: "Fog resolution",
-        about: "Default uses 75% or 100% of render resolution based on your GPU. Both smooth fog edges. Lower values reduce GPU work. Restart to apply.",
+        about: "75% and 100% of render resolution smooth fog edges at a GPU cost. The launcher keeps the game's own by default. Restart to apply.",
         target: Target::FOG_RESOLUTION,
         // Keep the existing file values for the two original grid sizes.
         choices: &[c("off", 0.0), c("on", 1.0), c("75%", 75.0), c("100%", 100.0)],
