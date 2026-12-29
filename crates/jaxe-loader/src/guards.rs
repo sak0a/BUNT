@@ -13,6 +13,7 @@ mod detail_points;
 mod frame_pools;
 mod leg_ik;
 mod missing_parts;
+mod object_list;
 mod phase_ring;
 mod script_list;
 #[cfg(all(test, windows))]
@@ -69,7 +70,7 @@ struct Guard {
     install: unsafe fn(Image) -> Result<(), String>,
 }
 
-const GUARDS: [Guard; 8] = [
+const GUARDS: [Guard; 9] = [
     Guard {
         switch: frame_pools::SWITCH,
         does: "a thread that asks a frame pool for memory before it is set up waits for it",
@@ -109,6 +110,11 @@ const GUARDS: [Guard; 8] = [
         switch: missing_parts::SWITCH,
         does: "a question about a part that is not there gets the answer for an empty one",
         install: missing_parts::install,
+    },
+    Guard {
+        switch: object_list::SWITCH,
+        does: "a frame's list of objects takes no more than it has room for",
+        install: object_list::install,
     },
 ];
 
