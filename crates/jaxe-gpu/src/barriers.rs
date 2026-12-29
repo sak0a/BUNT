@@ -89,6 +89,8 @@ use windows::core::Interface;
 
 pub(crate) mod legacy;
 mod native_ranges;
+#[cfg(test)]
+pub(crate) mod stand_in;
 use crate::host::HostList;
 
 // D3D12_BARRIER_SYNC bits.
@@ -477,6 +479,30 @@ pub(crate) fn around(
             flags: 0,
         },
     ]
+}
+
+/// The barriers ahead of and behind an alias copy's write of `texture`, the host texture of a view
+/// the title placed in another's memory (`crate::texture::alias`), in the common layout and staying
+/// there. That layout holds a copy's write and a shader's read with no change, and orders neither: a
+/// draw ahead, in this list or in one of the same call, may still read the texture, and the draw
+/// behind reads it next ("The GPU is allowed to reorder commands or execute them concurrently if
+/// there are no intervening barriers", D3D12EnhancedBarriers.md). The title gives no barrier for it:
+/// on the console the two textures are one memory.
+pub(crate) fn around_alias_write(texture: &ID3D12Resource) -> [Texture; 2] {
+    let ahead = Texture {
+        sync: [SYNC_ALL, SYNC_COPY],
+        access: [ACCESS_COMMON, ACCESS_COPY_DEST],
+        layout: [LAYOUT_COMMON; 2],
+        resource: texture.as_raw(),
+        sub: WHOLE,
+        flags: 0,
+    };
+    let behind = Texture {
+        sync: [SYNC_COPY, SYNC_ALL],
+        access: [ACCESS_COPY_DEST, ACCESS_COMMON],
+        ..ahead
+    };
+    [ahead, behind]
 }
 
 /// Diagnostics (the pass recorder's and the capture's copies inside a

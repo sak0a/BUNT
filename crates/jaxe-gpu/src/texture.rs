@@ -169,27 +169,6 @@ pub(crate) fn alias(list: &HostList, placed: This, source: This) -> bool {
         return true;
     }
     crate::list::uses(list, placed, COPY_DEST);
-    let part = |texture: &ID3D12Resource, index: usize| D3D12_TEXTURE_COPY_LOCATION {
-        // SAFETY: a borrowed pointer the location never releases.
-        pResource: unsafe { std::mem::transmute_copy(texture) },
-        Type: D3D12_TEXTURE_COPY_TYPE_SUBRESOURCE_INDEX,
-        Anonymous: D3D12_TEXTURE_COPY_LOCATION_0 {
-            SubresourceIndex: index as u32,
-        },
-    };
-    let rows = |row: &D3D12_PLACED_SUBRESOURCE_FOOTPRINT| D3D12_TEXTURE_COPY_LOCATION {
-        // SAFETY: as above.
-        pResource: unsafe { std::mem::transmute_copy(&through.buffer) },
-        Type: D3D12_TEXTURE_COPY_TYPE_PLACED_FOOTPRINT,
-        Anonymous: D3D12_TEXTURE_COPY_LOCATION_0 {
-            PlacedFootprint: *row,
-        },
-    };
-    let (common, read, written) = (
-        D3D12_RESOURCE_STATE_COMMON,
-        D3D12_RESOURCE_STATE_COPY_SOURCE,
-        D3D12_RESOURCE_STATE_COPY_DEST,
-    );
     crate::formatviews::add(crate::formatviews::N::Copies, 1);
     #[cfg(feature = "diagnostics")]
     list.note_op(|| format!("alias copy of {source:?} into {placed:?}"));
@@ -230,26 +209,140 @@ pub(crate) fn alias(list: &HostList, placed: This, source: This) -> bool {
             ),
         );
     }
+    // (One of the layer's own states is moved for the copy by `uses`, above.)
+    let common = crate::resource::host_side(placed).is_some_and(|(copy, _)| copy.rest().is_none());
     // SAFETY: an open list and live resources; the buffer is as big as
     // the footprints and rests in the common state between copies.
-    unsafe {
-        list.list
-            .ResourceBarrier(&[crate::host::transition(&through.buffer, common, written)]);
-        for (index, (of_written, _)) in through.parts.iter().enumerate() {
-            list.list
-                .CopyTextureRegion(&rows(of_written), 0, 0, 0, &part(from, index), None);
-        }
-        list.list
-            .ResourceBarrier(&[crate::host::transition(&through.buffer, written, read)]);
-        for (index, (_, of_read)) in through.parts.iter().enumerate() {
-            list.list
-                .CopyTextureRegion(&part(to, index), 0, 0, 0, &rows(of_read), None);
-        }
-        list.list
-            .ResourceBarrier(&[crate::host::transition(&through.buffer, read, common)]);
-    }
+    unsafe { record_alias_copy(&list.list7, &through, from, to, common) };
     list.keep(&through.buffer);
     true
+}
+
+/// The copy of [`alias`]: `from` through the buffer into `to`. `common`: `to`
+/// is in the common layout, and its write is put behind what reads it ahead
+/// and ahead of what reads it next ([`crate::barriers::around_alias_write`],
+/// after LarpCity af3d0c1 by gamingwithhomie, from Fuad's Battlemage Unified,
+/// GPL-3.0-or-later).
+///
+/// # Safety
+/// `list` is open; the resources are live until it has run; the buffer holds
+/// the footprints and is in the common state.
+unsafe fn record_alias_copy(
+    list: &ID3D12GraphicsCommandList7,
+    through: &Through,
+    from: &ID3D12Resource,
+    to: &ID3D12Resource,
+    common: bool,
+) {
+    let part = |texture: &ID3D12Resource, index: usize| D3D12_TEXTURE_COPY_LOCATION {
+        // SAFETY: a borrowed pointer the location never releases.
+        pResource: unsafe { std::mem::transmute_copy(texture) },
+        Type: D3D12_TEXTURE_COPY_TYPE_SUBRESOURCE_INDEX,
+        Anonymous: D3D12_TEXTURE_COPY_LOCATION_0 {
+            SubresourceIndex: index as u32,
+        },
+    };
+    let rows = |row: &D3D12_PLACED_SUBRESOURCE_FOOTPRINT| D3D12_TEXTURE_COPY_LOCATION {
+        // SAFETY: as above.
+        pResource: unsafe { std::mem::transmute_copy(&through.buffer) },
+        Type: D3D12_TEXTURE_COPY_TYPE_PLACED_FOOTPRINT,
+        Anonymous: D3D12_TEXTURE_COPY_LOCATION_0 {
+            PlacedFootprint: *row,
+        },
+    };
+    let (rest, read, written) = (
+        D3D12_RESOURCE_STATE_COMMON,
+        D3D12_RESOURCE_STATE_COPY_SOURCE,
+        D3D12_RESOURCE_STATE_COPY_DEST,
+    );
+    let around = common.then(|| crate::barriers::around_alias_write(to));
+    // SAFETY: the caller's word.
+    unsafe {
+        list.ResourceBarrier(&[crate::host::transition(&through.buffer, rest, written)]);
+        for (index, (of_written, _)) in through.parts.iter().enumerate() {
+            list.CopyTextureRegion(&rows(of_written), 0, 0, 0, &part(from, index), None);
+        }
+        list.ResourceBarrier(&[crate::host::transition(&through.buffer, written, read)]);
+        if let Some([ahead, _]) = around {
+            crate::barriers::record_textures(list, &[ahead]);
+        }
+        for (index, (_, of_read)) in through.parts.iter().enumerate() {
+            list.CopyTextureRegion(&part(to, index), 0, 0, 0, &rows(of_read), None);
+        }
+        if let Some([_, behind]) = around {
+            crate::barriers::record_textures(list, &[behind]);
+        }
+        list.ResourceBarrier(&[crate::host::transition(&through.buffer, read, rest)]);
+    }
+}
+
+#[cfg(test)]
+mod alias_order_tests {
+    use super::*;
+    use crate::barriers::{
+        ACCESS_COPY_DEST, ACCESS_SHADER_RESOURCE, LAYOUT_COMMON, SYNC_ALL, SYNC_COPY,
+        stand_in::{Call, calls},
+    };
+
+    fn copied(common: bool) -> (Vec<Call>, [usize; 3]) {
+        calls(|list, [buffer, from, to]| {
+            let through = Through {
+                buffer: buffer.clone(),
+                parts: vec![Default::default(); 2],
+            };
+            // SAFETY: a list that only notes the calls.
+            unsafe { record_alias_copy(list, &through, from, to, common) };
+        })
+    }
+
+    /// Whatever read the view's texture ahead of its write is done, and what reads it behind sees
+    /// the write.
+    #[test]
+    fn an_alias_copys_write_stands_between_the_reads_around_it() {
+        let (calls, [buffer, from, to]) = copied(true);
+        let writes: Vec<usize> = (0..calls.len()).filter(|&i| calls[i] == Call::Copy(to, buffer)).collect();
+        assert_eq!(writes.len(), 2, "{calls:?}");
+        // COMMON stands for any access the layout takes, a shader's read among them.
+        let named = |a: u32, of: u32| a == 0 || a & of != 0;
+        let ahead = calls[..writes[0]].iter().any(|c| {
+            matches!(*c, Call::Texture(of, sync, access, layout) if of == to
+                && sync[0] == SYNC_ALL && sync[1] & (SYNC_ALL | SYNC_COPY) != 0
+                && named(access[0], ACCESS_SHADER_RESOURCE) && access[1] == ACCESS_COPY_DEST
+                && layout == [LAYOUT_COMMON; 2])
+        });
+        let behind = calls[writes[1]..].iter().any(|c| {
+            matches!(*c, Call::Texture(of, sync, access, layout) if of == to
+                && sync[0] & (SYNC_ALL | SYNC_COPY) != 0 && sync[1] == SYNC_ALL
+                && access[0] == ACCESS_COPY_DEST && named(access[1], ACCESS_SHADER_RESOURCE)
+                && layout == [LAYOUT_COMMON; 2])
+        });
+        assert!(ahead && behind, "ahead {ahead}, behind {behind}: {calls:?}");
+        // The source's part is as it was: into the buffer, between its transitions.
+        let (rest, read, written) = (
+            D3D12_RESOURCE_STATE_COMMON.0,
+            D3D12_RESOURCE_STATE_COPY_SOURCE.0,
+            D3D12_RESOURCE_STATE_COPY_DEST.0,
+        );
+        assert_eq!(
+            calls[..4],
+            [
+                Call::Transition(buffer, rest, written),
+                Call::Copy(buffer, from),
+                Call::Copy(buffer, from),
+                Call::Transition(buffer, written, read),
+            ]
+        );
+        assert_eq!(calls.last(), Some(&Call::Transition(buffer, read, rest)));
+    }
+
+    /// One the layer moves by its own states gets no barrier from the common layout, which it is
+    /// not in.
+    #[test]
+    fn a_view_with_states_of_the_layers_own_is_copied_as_before() {
+        let (calls, [_, _, to]) = copied(false);
+        assert!(!calls.iter().any(|c| matches!(c, Call::Texture(..) | Call::Global(_))), "{calls:?}");
+        assert_eq!(calls.iter().filter(|c| matches!(c, Call::Copy(of, _) if *of == to)).count(), 2);
+    }
 }
 
 /// A host copy or resolve writes `resource`: its contents are on the host,
