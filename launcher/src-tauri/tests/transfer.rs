@@ -53,6 +53,15 @@ fn cases() -> Vec<(String, String)> {
             "LensExposure=Stabilize transitions\nLensPrecision=Both",
         ),
         ("LensExposure=Stabilize transitions", "lensexposure=both"),
+        // The Exact files of FSR were a setting of their own.
+        ("Upscaler=XeSS", "Upscaler=FSR\nFsrVersion=Auto\nNativeFsrExact=On"),
+        ("", "NativeFsrExact=on\nUpscaler=Profile\nFsrVersion=4.1 (FSR 4)"),
+        ("Upscaler=FSR", "NativeFsrExact=On"),
+        ("Upscaler=XeSS", "NativeFsrExact=On"),
+        ("", "Upscaler=FSR\nFsrVersion=3.1 (FSR 3)\nNativeFsrExact=On"),
+        ("", "Upscaler=XeSS\nNativeFsrExact=On"),
+        ("", "Upscaler=FSR\nNativeFsrExact=Auto"),
+        ("Upscaler=FSR", "NativeFsrExact=On\nNativeFsrExact=Off"),
         // Play then downloads and runs what others release, which only the player's yes to a question allows.
         ("", "Kerosene=On\nMods=On\nKeroseneChannel=latest upstream"),
         ("KeroseneChannel=Latest upstream", "KeroseneChannel=Latest upstream\nTheme=Gold"),
@@ -105,7 +114,9 @@ fn install(name: &str) -> Test {
             "Settings":{"Resolution":"4K","TesterKey":"synthetic-key","CrashData":"On","Theme":"Nope",
             "D_texture_detail":"★ full","D_lod_scale":"1.5","Upscaler":"FSR","LensExposure":"Both",
             "Kerosene":"On","KeroseneChannel":"Latest upstream"}},
-            "Slot3":{"Profile":"Unknown","Settings":{}},"Slot4":{"Name":"empty"}}"#,
+            "Slot2":{"Settings":{"Upscaler":"FSR","FsrVersion":"Auto","NativeFsrExact":"On"}},
+            "Slot3":{"Profile":"Unknown","Settings":{}},"Slot4":{"Name":"empty"},
+            "Slot5":{"Settings":{"nativefsrexact":"on","Upscaler":"FSR","FsrVersion":"3.1 (FSR 3)"}}}"#,
     );
     t
 }
@@ -246,6 +257,10 @@ fn a_file_of_either_launcher_is_read_by_the_other_with_the_same_result() {
     let setup = &json(&to.dir().join("jaxe/profiles.json"))["Slot1"]["Settings"];
     assert_eq!(setup["Kerosene"], "On");
     assert!(setup["KeroseneChannel"].is_null());
+    let setups = json(&to.dir().join("jaxe/profiles.json"));
+    let exact = "FSR 4 INT8 Exact (RX 6000/7000)";
+    assert_eq!(setups["Slot2"]["Settings"]["Upscaler"], exact);
+    assert_eq!(setups["Slot5"]["Settings"]["Upscaler"], "FSR");
     let backups = fs::read_dir(there.join("jaxe/profile-backups")).unwrap();
     assert_eq!(backups.count(), 1, "the other launcher imported it");
 }

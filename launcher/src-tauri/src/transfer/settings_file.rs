@@ -11,7 +11,7 @@ use crate::files;
 use crate::ini::Document;
 use crate::neural::gone;
 use crate::schema::schema;
-use crate::settings::{OF_THIS_PC, Settings, retired};
+use crate::settings::{OF_THIS_PC, Settings, exact, retired};
 use crate::ui::Done;
 
 /// A real export has a few kilobytes.
@@ -93,7 +93,11 @@ pub fn read(path: &Path, now: &Settings) -> Done<Vec<(&'static str, String)>> {
 
 pub(super) fn accept(file: &Document, now: &Settings) -> Vec<(&'static str, String)> {
     let mut accepted: Vec<(&'static str, String)> = vec![];
+    let mut is_exact = "";
     for (key, value) in file.entries() {
+        if key.eq_ignore_ascii_case("NativeFsrExact") {
+            is_exact = value;
+        }
         let Some((key, current)) = now.iter().find(|(k, _)| k.eq_ignore_ascii_case(key)) else {
             continue;
         };
@@ -110,6 +114,14 @@ pub(super) fn accept(file: &Document, now: &Settings) -> Vec<(&'static str, Stri
         }
         accepted.retain(|(k, _)| *k != key);
         accepted.push((key, choice));
+    }
+    let next = |key: &str| {
+        let own = accepted.iter().find(|(k, _)| *k == key);
+        own.map_or(now.get(key), |(_, value)| value)
+    };
+    if let Some(upscaler) = exact(is_exact, next("Upscaler"), next("FsrVersion")) {
+        accepted.retain(|(key, _)| *key != "Upscaler");
+        accepted.push(("Upscaler", upscaler.to_owned()));
     }
     accepted
 }
@@ -150,6 +162,7 @@ pub(super) fn save(ctx: &Ctx, now: &Settings, next: &Settings) -> Done {
 mod tests {
     use super::*;
     use crate::neural::{GONE, resolve_quick};
+    use crate::settings::INT8;
 
     fn settings(text: &str) -> Settings {
         Settings::read(&Document::parse(text))
@@ -205,6 +218,47 @@ mod tests {
             "KeroseneChannel=Jaxe managed",
         );
         assert!(next.is("KeroseneChannel", "Jaxe managed"));
+    }
+
+    #[test]
+    fn exact_files_picked_in_an_older_export_are_the_upscaler_they_became() {
+        let on = "NativeFsrExact=On\n";
+        for (now, file, upscaler) in [
+            ("", "Upscaler=FSR\nFsrVersion=Auto\nNativeFsrExact=On", INT8),
+            (
+                "",
+                "nativefsrexact=on\nupscaler=profile\nFsrVersion=4.1 (FSR 4)",
+                INT8,
+            ),
+            // What the file leaves out is as it is here.
+            ("Upscaler=FSR", on, INT8),
+            ("Upscaler=XeSS", on, "XeSS"),
+            ("Upscaler=FSR\nFsrVersion=3.1 (FSR 3)", on, "FSR"),
+            // Another pick in the file counts, and so do Auto and Off, which asked for nothing.
+            (
+                "",
+                "NativeFsrExact=On\nUpscaler=DLSS\nUpscaler=XeSS",
+                "XeSS",
+            ),
+            (
+                "",
+                "Upscaler=FSR\nFsrVersion=3.1 (FSR 3)\nNativeFsrExact=On",
+                "FSR",
+            ),
+            ("Upscaler=XeSS", "Upscaler=FSR\nNativeFsrExact=Auto", "FSR"),
+            (
+                "Upscaler=FSR",
+                "NativeFsrExact=On\nNativeFsrExact=Off",
+                "FSR",
+            ),
+        ] {
+            let (_, next) = import(now, file);
+            assert_eq!(next.get("Upscaler"), upscaler, "{now} | {file}");
+            assert_eq!(next.get("NativeFsrExact"), "Off");
+        }
+        // A file with nothing else in it has one setting, or none.
+        assert_eq!(import("Upscaler=FSR", on).0, 1);
+        assert_eq!(import("Upscaler=XeSS", on).0, 0);
     }
 
     #[test]

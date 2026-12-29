@@ -614,6 +614,13 @@ function Get-ExposureChoice([string]$value) {
         default { $value }
     }
 }
+# The Exact files of FSR 4 are a choice of Upscaler now. An explicit On there was the only pick of them. Auto never
+# expressed a provider choice. Saved settings, setups and shared files can still have it.
+function Get-ExactChoice($settings, [string]$exact) {
+    if ($exact -eq 'On' -and $settings.Upscaler -in $null,'Profile','FSR' -and $settings.FsrVersion -in $null,'Auto','4.1 (FSR 4)') {
+        'FSR 4 INT8 Exact (RX 6000/7000)'
+    } else { $settings.Upscaler }
+}
 function Load-Settings {
     $s = [ordered]@{}; foreach ($k in $Defaults.Keys) { $s[$k] = $Defaults[$k] }
     if (Test-Path -LiteralPath $script:Ini) {
@@ -630,10 +637,7 @@ function Load-Settings {
     if ($s.SupportPack -eq 'On') { $s.SupportPack = 'Custom' }
     if ($s.SupportPack -notin 'Auto','Custom','Off') { $s.SupportPack = 'Off' }
     if ($s.KeroseneChannel -ne 'Latest upstream') { $s.KeroseneChannel = 'Jaxe managed' }
-    # Migrate an explicit native Exact request once. Auto never expressed a provider choice.
-    if ($s.NativeFsrExact -eq 'On' -and $s.Upscaler -in 'Profile','FSR' -and $s.FsrVersion -in 'Auto','4.1 (FSR 4)') {
-        $s.Upscaler = 'FSR 4 INT8 Exact (RX 6000/7000)'
-    }
+    $s.Upscaler = Get-ExactChoice $s $s.NativeFsrExact
     $s.NativeFsrExact = 'Off'
     if ($s.NoExcuseMode -notin 'Quality','Balanced','Performance') { $s.NoExcuseMode = 'Quality' }
     if ($s.FlickerProtection -notin 'Auto','Off','Aggressive') { $s.FlickerProtection = 'Auto' }
@@ -7185,11 +7189,12 @@ function Write-LauncherSettings($settings, [string]$path) {
 }
 
 function Import-LauncherSettings($settings, [string]$path) {
-    $accepted = @{}
+    $accepted = @{}; $exact = ''
     foreach ($entry in Get-Content -LiteralPath $path) {
         # Only known choices can be shared. Never import arbitrary paths or switches.
         if ($entry -notmatch '^(\w+)=(.*)$') { continue }
         $key = $Matches[1]; $value = $Matches[2]
+        if ($key -eq 'NativeFsrExact') { $exact = $value }
         if (!$choices.Contains($key) -or $key -in 'CrashReports','GenericProfile','LegacyGpu','SupportPack','PackStorage','PackTextures','PackRam','PackApu','PackDsp') { continue }
         if ($key -eq 'LensExposure') { $value = Get-ExposureChoice $value }
         $pick = $choices[$key] | Where-Object { $_ -eq $value -or (Remove-Star $_) -eq (Remove-Star $value) } | Select-Object -First 1
@@ -7206,6 +7211,8 @@ function Import-LauncherSettings($settings, [string]$path) {
         }
     }
     foreach ($key in $accepted.Keys) { $settings[$key] = $accepted[$key] }
+    $upscaler = Get-ExactChoice $settings $exact
+    if ($upscaler -ne $settings.Upscaler) { $settings.Upscaler = $accepted.Upscaler = $upscaler }
     $accepted.Count
 }
 
@@ -11882,6 +11889,8 @@ function Restore-ProfileSlot($num) {
             $ok = ($choices[$k] -contains $v) -or (@($choices[$k] | Where-Object { (Remove-Star $_) -eq (Remove-Star $v) }).Count -gt 0) -or ($k -eq 'StreamBudget' -and $v -match '^\d+(\s*MB)?$')
             if ($ok) { $s[$k] = $v; Set-Val $k }
         }
+        $upscaler = Get-ExactChoice $s $slot.Settings.NativeFsrExact
+        if ($upscaler -ne $s.Upscaler) { $s.Upscaler = $upscaler; Set-Val 'Upscaler' }
         if ($slot.Profile -eq 'Auto' -or $slot.Profile -in $SeriesProfiles) { $s.Profile = [string]$slot.Profile }
         $xt.Text = Get-UserSwitches $slot.Extra
     } finally { $script:ready = $true }
@@ -12683,6 +12692,8 @@ function Get-PortableSlots($inputSlots) {
                 $values[$p.Name] = $value
             }
         }
+        $upscaler = Get-ExactChoice $values $item.Settings.NativeFsrExact
+        if ($upscaler) { $values['Upscaler'] = $upscaler }
         $profile = if ($item.Profile -in $SeriesProfiles) { [string]$item.Profile } else { 'Auto' }
         $out["Slot$num"] = @{Name=([string]$item.Name -replace '[\x00-\x1f]',''); Settings=$values; Profile=$profile; Extra=''}
     }

@@ -425,6 +425,15 @@ const STORED: &str = r#"{
     "Other": { "kept": [1, 2.5, "x"] }
 }"#;
 
+/// The Exact files of FSR were a setting of their own.
+const STORED_EXACT: &str = r#"{
+    "Slot1": { "Settings": { "Upscaler": "FSR", "FsrVersion": "Auto", "NativeFsrExact": "On" } },
+    "Slot2": { "Settings": { "Upscaler": "Profile", "FsrVersion": "4.1 (FSR 4)", "nativefsrexact": "on" } },
+    "Slot3": { "Settings": { "Upscaler": "FSR", "FsrVersion": "3.1 (FSR 3)", "NativeFsrExact": "On" } },
+    "Slot4": { "Settings": { "Upscaler": "XeSS", "FsrVersion": "Auto", "NativeFsrExact": "On" } },
+    "Slot5": { "Settings": { "Upscaler": "FSR", "FsrVersion": "Auto", "NativeFsrExact": "Auto" } }
+}"#;
+
 /// For the installs with `wide` in their name.
 const WIDE: &str = "Ultrawide=3440x1440 (21:9)\r\n";
 
@@ -476,6 +485,11 @@ fn setups(test: &Test) -> Vec<Value> {
         ("wide-to-none", Some(STORED_WIDE), "load", 4),
         ("channel-on", Some(STORED_CHANNEL), "load", 1),
         ("channel-off", Some(STORED_CHANNEL), "load", 2),
+        ("exact-1", Some(STORED_EXACT), "load", 1),
+        ("exact-2", Some(STORED_EXACT), "load", 2),
+        ("exact-3", Some(STORED_EXACT), "load", 3),
+        ("exact-4", Some(STORED_EXACT), "load", 4),
+        ("exact-5", Some(STORED_EXACT), "load", 5),
     ];
     let case = |(name, stored, act, slot): (&str, Option<&str>, &str, u8)| json!({ "root": text(&twins(test, name, stored)), "act": act, "slot": slot });
     cases.map(case).to_vec()

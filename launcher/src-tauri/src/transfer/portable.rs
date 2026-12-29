@@ -13,7 +13,7 @@ use crate::files;
 use crate::ini::{Document, decode_text};
 use crate::launch::profile::SERIES;
 use crate::saves;
-use crate::settings::{Settings, retired};
+use crate::settings::{Settings, exact, retired};
 use crate::text;
 use crate::title;
 use crate::ui::{Done, Stop};
@@ -109,6 +109,26 @@ fn shared_slots(slots: &Value, settings: &Settings) -> Map<String, Value> {
             if let Some(key) = is_choice(key, &value, settings) {
                 kept.insert(key.to_owned(), value.into());
             }
+        }
+        // An older setup has both, or the ones a new install starts with.
+        let next = |key: &str, first: &'static str| {
+            kept.get(key)
+                .and_then(Value::as_str)
+                .unwrap_or(first)
+                .to_owned()
+        };
+        let is_exact = values
+            .iter()
+            .find(|(key, _)| key.eq_ignore_ascii_case("NativeFsrExact"));
+        let is_exact = is_exact
+            .and_then(|(_, value)| value.as_str())
+            .unwrap_or_default();
+        if let Some(upscaler) = exact(
+            is_exact,
+            &next("Upscaler", "Profile"),
+            &next("FsrVersion", "Auto"),
+        ) {
+            kept.insert("Upscaler".to_owned(), upscaler.into());
         }
         let plain = |c: &char| *c >= ' ';
         let own = slots[&name]["Name"].as_str().unwrap_or_default();

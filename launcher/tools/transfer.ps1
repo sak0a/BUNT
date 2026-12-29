@@ -15,7 +15,7 @@ function Import-Function([string]$name) {
     foreach ($path in '\mods\order.ini', 'jaxe\bindings.ini', 'profile-backups\') { $text = $text.Replace($path, $path.Replace('\', '/')) }
     New-Piece $text
 }
-foreach ($name in 'Get-ExposureChoice', 'Load-Settings', 'Save-Settings', 'Get-UserSwitches', 'Remove-Star', 'Write-LauncherSettings',
+foreach ($name in 'Get-ExposureChoice', 'Get-ExactChoice', 'Load-Settings', 'Save-Settings', 'Get-UserSwitches', 'Remove-Star', 'Write-LauncherSettings',
     'Import-LauncherSettings', 'Write-ProfileRecord', 'Get-PortablePaths', 'Get-PortableSlots', 'Get-ProfileSlots',
     'Export-PortableProfile', 'Import-PortableProfile', 'Set-Val') { . (Import-Function $name) }
 foreach ($name in 'Defaults', 'LinkedUw', 'SeriesProfiles') {

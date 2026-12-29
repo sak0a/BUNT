@@ -52,12 +52,12 @@ impl Settings {
         if s.on("SupportPack") {
             s.set("SupportPack", "Custom");
         }
-        // On was the only pick of FSR's Exact files. Auto never said anything about the player's wish.
-        if s.on("NativeFsrExact")
-            && (s.is("Upscaler", "Profile") || s.is("Upscaler", "FSR"))
-            && (s.is("FsrVersion", "Auto") || s.is("FsrVersion", "4.1 (FSR 4)"))
-        {
-            s.set("Upscaler", INT8);
+        if let Some(now) = exact(
+            s.get("NativeFsrExact"),
+            s.get("Upscaler"),
+            s.get("FsrVersion"),
+        ) {
+            s.set("Upscaler", now);
         }
         s.set("NativeFsrExact", "Off");
         for (key, valid, other) in [
@@ -182,6 +182,16 @@ pub fn retired(key: &str, value: &str) -> Option<&'static str> {
         return Some("Default");
     }
     was("Both").then_some("Upscaler auto exposure")
+}
+
+/// `Get-ExactChoice`: the upscaler that `NativeFsrExact` stands for beside these two choices. On was the only pick of
+/// FSR's Exact files. Auto never said anything about the player's wish.
+pub fn exact(exact: &str, upscaler: &str, version: &str) -> Option<&'static str> {
+    let one_of = |value: &str, all: [&str; 2]| all.iter().any(|v| v.eq_ignore_ascii_case(value));
+    let is_picked = exact.eq_ignore_ascii_case("On")
+        && one_of(upscaler, ["Profile", "FSR"])
+        && one_of(version, ["Auto", "4.1 (FSR 4)"]);
+    is_picked.then_some(INT8)
 }
 
 /// `^\W*ultra$`: the word alone, or behind the star that marks the best choice.

@@ -9,7 +9,7 @@ param(
 
 foreach ($name in 'Get-CpuLayout', 'Get-GpuGeneration', 'Update-ProfileAdapter', 'Get-RamNotice', 'Get-Hardware', 'Initialize-ProfileHardware',
     'ConvertFrom-GpuProbe', 'Get-RebarSystem', 'Get-RebarDriver', 'Get-RebarDetails', 'Reset-AutoSettings', 'Set-Pagefile32',
-    'Get-ExposureChoice', 'Load-Settings', 'Save-Settings', 'Get-UserSwitches', 'Read-TitleInfo', 'Set-Title') {
+    'Get-ExposureChoice', 'Get-ExactChoice', 'Load-Settings', 'Save-Settings', 'Get-UserSwitches', 'Read-TitleInfo', 'Set-Title') {
     . (New-Piece (Find-Function $name).Extent.Text.Replace('[Environment]::ProcessorCount', '$processorCount'))
 }
 function Find-Piece([scriptblock]$test, $in = $main) {

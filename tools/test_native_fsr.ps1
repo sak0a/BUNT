@@ -11,7 +11,7 @@ foreach ($node in $ast.EndBlock.Statements) {
             'Set-LearnedFsrScale','Get-HardwareSupport','Get-Launch','Get-LinkedFrameGen','Set-UploadPolicy','Get-GameResolution','Get-GameUltrawide',
             'Get-GameQuality','Get-GameDisplay','Get-GameFsrVersion','Set-FrameGenKey','Set-StreamPolicy',
             'Set-LensEffects','Set-ReflectionSettings','Resolve-AmdNrQuick','Get-ThemeHex','Remove-Star',
-            'Get-UserSwitches','Get-ExposureChoice','Load-Settings','Save-Settings','Get-RamNotice','Get-Hardware','Get-GpuGeneration',
+            'Get-UserSwitches','Get-ExposureChoice','Get-ExactChoice','Load-Settings','Save-Settings','Get-RamNotice','Get-Hardware','Get-GpuGeneration',
             'ConvertFrom-GpuProbe','Update-ProfileAdapter','Sync-FromGameNow','Initialize-ProfileHardware','Resolve-NativeFsrPath','Get-Sha256','Set-OptiScaler','Update-OptiFile','Test-OwnOptiFg','Test-CustomFsrProvider','Test-NoExcuseFiles','Get-Fp8Pin') {
             . ([scriptblock]::Create($node.Extent.Text.Replace('[System.Windows.Forms.Screen]::PrimaryScreen.Bounds', '$script:screen')))
         }

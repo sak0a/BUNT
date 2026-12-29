@@ -15,7 +15,7 @@ use crate::files;
 use crate::launch::profile::SERIES;
 use crate::neural::gone;
 use crate::schema::{schema, user_switches};
-use crate::settings::{OF_THIS_PC, Settings, retired};
+use crate::settings::{OF_THIS_PC, Settings, exact, retired};
 use crate::store::SaveError;
 use crate::text;
 use crate::text::Text;
@@ -276,7 +276,7 @@ pub fn load(ctx: &Ctx, slot: u8) -> Reply {
     let Some(Full { own, settings }) = full(&slots, slot) else {
         return told(Kind::Info, text!("msg.slotEmpty", &slot));
     };
-    let changes = changes(own, settings);
+    let changes = changes(own, settings, &ctx.settings());
     let changes: Vec<(&str, &str)> = changes.iter().map(|(k, v)| (*k, &**v)).collect();
     match ctx.change(&changes) {
         Ok(_) => reply(()),
@@ -292,7 +292,11 @@ fn default(key: &str) -> &'static str {
         .map_or("", |(_, value)| value)
 }
 
-fn changes(own: &Map<String, Value>, kept: &Map<String, Value>) -> Vec<(&'static str, String)> {
+fn changes(
+    own: &Map<String, Value>,
+    kept: &Map<String, Value>,
+    now: &Settings,
+) -> Vec<(&'static str, String)> {
     let mut changes: Vec<(&str, String)> = vec![];
     for key in keys() {
         let value = get(kept, key).map(|value| plain(Some(value)));
@@ -314,6 +318,15 @@ fn changes(own: &Map<String, Value>, kept: &Map<String, Value>) -> Vec<(&'static
         }
         changes.push((key, value));
     }
+    let next = |key: &str| {
+        let own = changes.iter().find(|(k, _)| *k == key);
+        own.map_or(now.get(key), |(_, value)| value)
+    };
+    let is_exact = plain(get(kept, "NativeFsrExact"));
+    if let Some(upscaler) = exact(&is_exact, next("Upscaler"), next("FsrVersion")) {
+        changes.retain(|(key, _)| *key != "Upscaler");
+        changes.push(("Upscaler", upscaler.to_owned()));
+    }
     let profile = plain(get(own, "Profile"));
     if ["Auto"]
         .iter()
@@ -331,6 +344,7 @@ fn changes(own: &Map<String, Value>, kept: &Map<String, Value>) -> Vec<(&'static
 mod tests {
     use super::*;
     use crate::neural::{GONE, resolve_quick};
+    use crate::settings::INT8;
     use crate::testing::{self, Test};
 
     const NAMED: &str = r#"{ "Slot1": { "Profile": "Auto", "Settings": { "Console": "PS5 Pro" }, "Name": "Evening", "Mine": 1 }, "Mine": [1] }"#;
@@ -412,6 +426,37 @@ mod tests {
             let settings = test.settings();
             assert!(settings.is("AmdNrQuickNr", GONE) && settings.on("AmdNrEnabled"));
             assert!(!resolve_quick(&settings).on("AmdNrEnabled"), "{before}");
+        }
+    }
+
+    #[test]
+    fn exact_files_picked_in_an_older_setup_are_the_upscaler_they_became() {
+        let test = testing::ctx("play-slots-exact");
+        for (upscaler, version, exact, now) in [
+            ("FSR", "Auto", "On", INT8),
+            ("Profile", "4.1 (FSR 4)", "on", INT8),
+            ("FSR", "3.1 (FSR 3)", "On", "FSR"),
+            ("XeSS", "Auto", "On", "XeSS"),
+            ("FSR", "Auto", "Auto", "FSR"),
+            ("FSR", "Auto", "Off", "FSR"),
+        ] {
+            let kept = serde_json::json!({ "Upscaler": upscaler, "FsrVersion": version, "NativeFsrExact": exact });
+            let slots = serde_json::json!({ "Slot1": { "Profile": "Auto", "Settings": kept } });
+            test.file("jaxe/profiles.json", slots.to_string());
+            test.file("jaxe/jaxe.ini", "Upscaler=XeSS\r\n");
+            assert_eq!(kind(load(&test, 1)), "done");
+            assert_eq!(test.settings().get("Upscaler"), now, "{slots}");
+        }
+        // One from before the version could be picked takes that of now.
+        let slots = r#"{ "Slot1": { "Settings": { "NativeFsrExact": "On" } } }"#;
+        test.file("jaxe/profiles.json", slots);
+        for (before, now) in [
+            ("Upscaler=FSR\r\n", INT8),
+            ("Upscaler=FSR\r\nFsrVersion=3.1 (FSR 3)\r\n", "FSR"),
+        ] {
+            test.file("jaxe/jaxe.ini", before);
+            assert_eq!(kind(load(&test, 1)), "done");
+            assert_eq!(test.settings().get("Upscaler"), now, "{before}");
         }
     }
 

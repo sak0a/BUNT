@@ -11,7 +11,7 @@ param(
 )
 . (Join-Path $PSScriptRoot 'source.ps1')
 
-foreach ($name in 'Get-ExposureChoice', 'Load-Settings', 'Save-Settings', 'Get-UserSwitches') { . (New-Piece (Find-Function $name).Extent.Text) }
+foreach ($name in 'Get-ExposureChoice', 'Get-ExactChoice', 'Load-Settings', 'Save-Settings', 'Get-UserSwitches') { . (New-Piece (Find-Function $name).Extent.Text) }
 foreach ($name in 'Defaults', 'LinkedUw') {
     $piece = $main.Find({ param($n) $n -is [Management.Automation.Language.AssignmentStatementAst] -and (Get-Target $n) -eq $name -and -not (Test-Nested $n $main) }, $true)
     . (New-Piece $piece.Extent.Text)
