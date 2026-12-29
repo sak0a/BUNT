@@ -476,6 +476,46 @@ struct Held {
 /// page's mark until the page is released.
 static LAST_KEPT: Mutex<BTreeMap<usize, (usize, usize)>> = Mutex::new(BTreeMap::new());
 
+/// Whether a compute batch's enqueue tells the pages its context retired and
+/// still holds, as the graphics queue's does ([`enqueue_pages`]);
+/// `JAXE_COMPUTE_PAGES=0`: the freed ones only, as before.
+fn compute_pages() -> bool {
+    static ON: OnceLock<bool> = OnceLock::new();
+    *ON.get_or_init(|| std::env::var("JAXE_COMPUTE_PAGES").map_or(true, |v| v.trim() != "0"))
+}
+
+/// The page the context at `cmdbuf` kept at its kick before, with its cursor
+/// there, if it has left that page since. What it keeps `now` (the same two)
+/// takes its place.
+fn left_since(cmdbuf: usize, now: Option<(usize, usize)>) -> Option<(usize, usize)> {
+    let mut last = LAST_KEPT.lock().unwrap_or_else(PoisonError::into_inner);
+    let before = match now {
+        Some(now) => last.insert(cmdbuf, now),
+        None => last.remove(&cmdbuf),
+    };
+    before.filter(|b| now.is_none_or(|n| n.0 != b.0))
+}
+
+/// What a context wrote after a kick in a page it has `left` since (its memory
+/// and the cursor at that kick): the bytes below that cursor, unless the page
+/// is released (its mark is that cursor until then).
+fn tell_left(t: &HeapEvents, image: usize, left: Option<(usize, usize)>) {
+    if let Some((memory, cursor)) = left
+        && cursor > memory
+        && let Some(mark) = MARKS.pool(t, image).and_then(|p| p.mark(memory))
+        && mark.load(Ordering::Acquire) == cursor
+    {
+        written(memory, cursor - memory, Event::TransientRetired);
+    }
+}
+
+/// A range of the transient pool is final (`heapfeed::written`).
+#[cfg(not(test))]
+use heapfeed::written;
+
+#[cfg(test)]
+use pages_tests::written;
+
 /// The pages a batch of the graphics queue names, at its enqueue. Its freed
 /// pages are final ([`release_freed`]). So are the pages its context
 /// retired and still holds: a context changes page when the current one is
@@ -517,20 +557,14 @@ unsafe fn enqueue_pages(t: &HeapEvents, image: usize, batch: usize, held: Held) 
             tp.page_next_taken_at,
             |_, memory, page| {
                 if memory != 0 && memory != held.kept && !freed.contains(&memory) {
-                    heapfeed::written(memory, page, Event::TransientRetired);
+                    written(memory, page, Event::TransientRetired);
                 }
             },
         );
     }
     // The page kept at the keep-enqueue before, left since and not released
     // with this batch (its mark is still that cursor).
-    if let Some((memory, cursor)) = held.left
-        && cursor > memory
-        && let Some(mark) = MARKS.pool(t, image).and_then(|p| p.mark(memory))
-        && mark.load(Ordering::Acquire) == cursor
-    {
-        heapfeed::written(memory, cursor - memory, Event::TransientRetired);
-    }
+    tell_left(t, image, held.left);
 }
 
 /// One released page at `memory`, `page` bytes.
@@ -556,7 +590,7 @@ fn release_page(pool: Option<&Pool>, memory: usize, page: usize) {
         }
     };
     if top > memory {
-        heapfeed::written(memory, top - memory, Event::TransientRelease);
+        written(memory, top - memory, Event::TransientRelease);
     }
 }
 
@@ -633,7 +667,7 @@ unsafe fn kept(t: &HeapEvents, image: usize, cmdbuf: usize) -> Option<PageState>
         }
     };
     if top > state.cursor {
-        heapfeed::written(state.cursor, top - state.cursor, Event::TransientKick);
+        written(state.cursor, top - state.cursor, Event::TransientKick);
     }
     Some(state)
 }
@@ -694,13 +728,10 @@ unsafe fn keep_note(t: &HeapEvents, cmdbuf: usize, below_trim: usize) -> KeepNot
 unsafe fn kept_at_enqueue(t: &HeapEvents, image: usize, keeping: Keeping) -> Held {
     // SAFETY: by the contract.
     let now = unsafe { kept(t, image, keeping.cmdbuf) };
-    let mut last = LAST_KEPT.lock().unwrap_or_else(PoisonError::into_inner);
+    let left = left_since(keeping.cmdbuf, now.map(|n| (n.memory, n.cursor)));
     let Some(now) = now else {
-        last.remove(&keeping.cmdbuf);
         return Held::default();
     };
-    let before = last.insert(keeping.cmdbuf, (now.memory, now.cursor));
-    drop(last);
     if now.record == keeping.entry.record {
         let expected = trimmed(t, keeping.entry);
         if now.cursor < expected {
@@ -709,7 +740,7 @@ unsafe fn kept_at_enqueue(t: &HeapEvents, image: usize, keeping: Keeping) -> Hel
     }
     Held {
         kept: now.memory,
-        left: before.filter(|b| b.0 != now.memory),
+        left,
     }
 }
 
@@ -737,7 +768,13 @@ extern "system" fn enqueueing_lists(batch: usize, b: usize, c: usize) -> u64 {
 }
 
 /// In place of `frame_gpuqueue_enqueue_batch(queue, batch, ...)`: the
-/// batch's freed pages are final; then the function.
+/// batch's freed pages are final, and so are the pages its context retired
+/// and still holds, which no async kick releases: the batch's lists read
+/// their constants there, and a loop count left by the page's earlier
+/// lifetime can hold the card for seconds. The page the context keeps is on
+/// the same chain and goes up whole; what it writes there later goes up at
+/// its next kick or the page's release. Then the function. (Suspect c223a94,
+/// Clancy 6216aec, GPL-3.0-or-later.)
 extern "system" fn enqueueing_batch(queue: usize, batch: usize, c: usize) -> u64 {
     // SAFETY: the function as it was.
     let original: extern "system" fn(usize, usize, usize) -> u64 =
@@ -747,9 +784,25 @@ extern "system" fn enqueueing_batch(queue: usize, batch: usize, c: usize) -> u64
     }
     if let Some((t, image)) = TABLE.get() {
         // SAFETY: the batch the title passed, alive for this call.
-        unsafe { release_freed(t, *image, batch) };
+        unsafe { compute_batch(t, *image, batch, compute_pages()) };
     }
     original(queue, batch, c)
+}
+
+/// What the enqueue of a compute batch makes final: with `held`, the pages
+/// its context retired and still holds too.
+///
+/// # Safety
+/// As [`walk_freed`].
+unsafe fn compute_batch(t: &HeapEvents, image: usize, batch: usize, held: bool) {
+    // SAFETY: by the contract.
+    unsafe {
+        if held {
+            enqueue_pages(t, image, batch, Held::default());
+        } else {
+            release_freed(t, image, batch);
+        }
+    }
 }
 
 /// In place of `frame_gpuqueue_discard_batch_items_q(queue, batch)`: the
@@ -814,9 +867,11 @@ extern "system" fn phase_submitting(ctx: usize) -> u64 {
 
 /// In place of `cctx_kick_async_q(cmdbuf, &token, cctx)`: the kept page
 /// from its cursor at entry is final (the batch may be enqueued on another
-/// thread before the function returns); then the function, and if the
-/// cursor fell beyond the trim meanwhile on the same page, those bytes too,
-/// counted, with the mark lowered to the cursor.
+/// thread before the function returns), and so is what the context wrote in
+/// the page it kept at its kick before, if it has left it since (that page is
+/// on no chain of this batch); then the function, and if the cursor fell
+/// beyond the trim meanwhile on the same page, those bytes too, counted, with
+/// the mark lowered to the cursor.
 extern "system" fn kicking_async(cmdbuf: usize, token: usize, cctx: usize) -> u64 {
     // SAFETY: the function as it was.
     let original: extern "system" fn(usize, usize, usize) -> u64 = unsafe { original(KICK_ASYNC) };
@@ -829,15 +884,21 @@ extern "system" fn kicking_async(cmdbuf: usize, token: usize, cctx: usize) -> u6
     // SAFETY: the context's page state the title passed, alive for this
     // call and after it (its context's).
     let entry = unsafe { kept(t, *image, cmdbuf) };
+    if compute_pages() {
+        tell_left(t, *image, left_since(cmdbuf, entry.map(|e| (e.memory, e.cursor))));
+    }
     let result = original(cmdbuf, token, cctx);
     if let Some(entry) = entry {
         // SAFETY: as above.
         let now = unsafe { page_state(t, cmdbuf) };
         let expected = trimmed(t, entry);
         if now.record == entry.record && now.cursor < expected {
-            heapfeed::written(now.cursor, entry.cursor - now.cursor, Event::TransientKick);
+            written(now.cursor, entry.cursor - now.cursor, Event::TransientKick);
             if let Some(mark) = MARKS.pool(t, *image).and_then(|p| p.mark(entry.memory)) {
                 mark.store(now.cursor, Ordering::Release);
+            }
+            if compute_pages() {
+                left_since(cmdbuf, Some((entry.memory, now.cursor)));
             }
             seen(ASYNC_KICK_ALLOCATED, (expected - now.cursor) as u64);
         }
@@ -1299,6 +1360,10 @@ extern "system" fn hit_record_built(
     }
     result
 }
+
+#[cfg(test)]
+#[path = "heap_events/pages_tests.rs"]
+mod pages_tests;
 
 // Adapted from LinkoArts-build e0d44881c (larpcity/larp#6419).
 static DEFERRED_REBUILDS: AtomicU64 = AtomicU64::new(0);
