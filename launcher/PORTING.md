@@ -203,7 +203,7 @@ Up to the sync `68845d04`, checked against `jaxe.ps1` by the parity tests on Lin
 | Profiles and switches by card, RX 5000 profile, NVIDIA series, held switches | `launch/{profile,plan,switches,picture,summary}.rs`, `play/profiles.rs`, `hardware/detect.rs` |
 | *Hardware support* and *Older graphics cards* | `launch/support.rs`; the rules of the rows in `src/areas/hardware/rules.ts` and `mcp/tools/rules.rs` |
 | FSR 4.1.2 Lite, DittoSR and *Native FSR 4 Exact* | `neural/{prepare,exact,opti}.rs`, `Settings::stands_in` |
-| Kerosene channel and its *Restore* | `addons/kerosene.rs`. *Latest upstream* is asked about, and Enter alone says no |
+| Kerosene channel and its *Restore* | `addons/kerosene.rs`. *Latest upstream* is asked about, and Enter alone says no. |
 | Prone Firing comes with the release only | `addons/{catalog,pins}.rs` |
 | `bench-watch.ps1` wants the game's own process | `tune/bench.rs` passes `-GameId`, `-GameStartTicks` and `-GamePath`, `tune/score.rs` checks the run and the focus |
 | Shader archives by the engine (`Invoke-ShaderArchive`) | `shaders/archive.rs` runs `jaxe.exe shader-archive`. Archives of the old kind can still be read |
@@ -455,7 +455,10 @@ in place of the engine. The rest needs the real game, a mouse, or another PC. Us
 - XeSS and ANR files that a pick needs are downloaded at Play without a question, as `jaxe.ps1` does. The AMD-NR
   packages ask first.
 - Only the switches the launcher sets reach the engine. `JAXE_*` variables of the launcher's own environment are
-  removed, as `Start-Game` does; the summary and the preview ignore them too.
+  removed, as `Start-Game` does; the summary and the preview ignore them too. Only `JAXE_ADAPTIVE_FSR`,
+  `JAXE_ALIAS_SHARE`, `JAXE_MIP_TILES`, `JAXE_NATIVE_RENDER`, `JAXE_RDNA4` and `JAXE_VRR_HZ` are taken over from there,
+  also through `jaxe Launcher.cmd`. A benchmark with one of them is no standard run. After an update from `jaxe.ps1` they
+  count again from the next start on, because until then they may be those of its last game.
 
 ### Different on purpose
 

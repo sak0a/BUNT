@@ -52,6 +52,10 @@ function Open-NextLauncher([string]$Program, [int]$Seconds = 25) {
     }
     $opened
 }
+# Features that wait for their measurement (Get-Launch). What the environment says about them is a choice, also for
+# BUNT.exe. After an update it has the switches of the older launcher's last game instead, which are nobody's choice.
+$HeldSwitches = 'JAXE_ADAPTIVE_FSR','JAXE_ALIAS_SHARE','JAXE_MIP_TILES','JAXE_NATIVE_RENDER','JAXE_RDNA4','JAXE_VRR_HZ'
+if ($env:JAXE_LAUNCHER_READY) { Remove-Item -Path @($HeldSwitches | ForEach-Object { "Env:$_" }) -ErrorAction SilentlyContinue }
 if ($PSBoundParameters.Count -eq 0 -and [IO.File]::Exists("$PSScriptRoot\BUNT.exe") -and
     (Open-NextLauncher "$PSScriptRoot\BUNT.exe")) { [Environment]::Exit(0) }
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
@@ -59,14 +63,11 @@ Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 $Root = $PSScriptRoot
 $script:startupEvent = $env:JAXE_LAUNCHER_READY
 $env:JAXE_LAUNCHER_READY = $null
-# Features that wait for their measurement (Get-Launch) and what the environment says about them. Play clears JAXE_*
-# first. Another launcher passes on the switches of its last game, which are nobody's choice.
+# Kept now, because Play clears JAXE_* first.
 $OwnSwitches = @{}
-if (!$script:startupEvent) {
-    foreach ($k in 'JAXE_ADAPTIVE_FSR','JAXE_ALIAS_SHARE','JAXE_MIP_TILES','JAXE_NATIVE_RENDER','JAXE_RDNA4','JAXE_VRR_HZ') {
-        $v = [Environment]::GetEnvironmentVariable($k)
-        if (![string]::IsNullOrWhiteSpace($v)) { $OwnSwitches[$k] = $v.Trim() }
-    }
+foreach ($k in $HeldSwitches) {
+    $v = [Environment]::GetEnvironmentVariable($k)
+    if (![string]::IsNullOrWhiteSpace($v)) { $OwnSwitches[$k] = $v.Trim() }
 }
 $Bin = Join-Path $Root 'bin'
 $Exe = Join-Path $Bin 'jaxe.exe'

@@ -3,11 +3,10 @@
 
 use crate::hardware::Gen;
 use crate::pairs::Pairs;
-use crate::updates::ready;
 
 use super::plan::Draft;
 
-/// What `own` reads. `JAXE_ADAPTIVE_FSR` is the launcher's, not the engine's.
+/// `$HeldSwitches`, which `own` reads. `JAXE_ADAPTIVE_FSR` is the launcher's, not the engine's.
 const NAMES: [&str; 6] = [
     "JAXE_ADAPTIVE_FSR",
     "JAXE_ALIAS_SHARE",
@@ -18,11 +17,8 @@ const NAMES: [&str; 6] = [
 ];
 
 /// `$OwnSwitches`: what this launcher's environment says about them. Play passes on no other `JAXE_*` from there.
+/// `jaxe.ps1` opens this launcher in its own place. It takes the names out first when they are of its last game.
 pub fn own() -> Pairs {
-    // Another launcher passes on the switches of its last game, which are nobody's choice.
-    if ready::is_awaited() {
-        return Pairs::default();
-    }
     NAMES
         .into_iter()
         .filter_map(|name| Some((name, std::env::var(name).ok()?.trim().to_owned())))

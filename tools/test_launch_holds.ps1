@@ -24,12 +24,15 @@ foreach ($node in $ast.FindAll({ param($n) $n -is [Management.Automation.Languag
         . ([scriptblock]::Create($node.Extent.Text))
     }
 }
-# What the launcher keeps of its own environment when it opens.
-$keep = $ast.EndBlock.Statements | Where-Object { $_ -is [Management.Automation.Language.IfStatementAst] -and $_.Extent.Text -match '\$OwnSwitches\[' }
-$keep = if ($keep) { [scriptblock]::Create($keep.Extent.Text) } else { {} }
+# What the launcher keeps of its own environment when it opens, before and after it hands over to BUNT.exe.
+$opening = $ast.EndBlock.Statements | Where-Object { $_ -is [Management.Automation.Language.IfStatementAst] -and $_.Extent.Text -match 'Open-NextLauncher' }
+$keep = @($ast.EndBlock.Statements | Where-Object {
+    $_ -isnot [Management.Automation.Language.FunctionDefinitionAst] -and $_.Extent.Text -match '\$HeldSwitches\b|\$OwnSwitches\[' })
+$before = [scriptblock]::Create(@($keep | Where-Object { $_.Extent.EndOffset -le $opening.Extent.StartOffset } | ForEach-Object { $_.Extent.Text }) -join "`n")
+$keep = [scriptblock]::Create(@($keep | ForEach-Object { $_.Extent.Text }) -join "`n")
 $OwnSwitches = @{}
 function Set-OwnEnvironment($pairs, $from) {
-    $script:startupEvent = $from
+    $script:startupEvent = $env:JAXE_LAUNCHER_READY = $from
     foreach ($k in $pairs.Keys) { [Environment]::SetEnvironmentVariable($k, $pairs[$k]) }
     $script:OwnSwitches = @{}
     . $keep
@@ -150,6 +153,18 @@ try {
     $script:updatedHardware = @{ Gpu='AMD Radeon RX 9070 XT'; Gen='RDNA4'; IsAMD=$true; VramGB=16; RamGB=32; Threads=16 }
     Assert-Switch 'Classic beside an RX 9070 XT' (Get-Launch $script:classicHardware $Defaults).Env 'JAXE_RDNA4' $list
     $script:updatedHardware = $script:classicHardware = $null
+
+    # BUNT.exe takes over the environment of this script. The player's choices reach it, the switches of a game do not.
+    $choices = @{ JAXE_ADAPTIVE_FSR='1'; JAXE_ALIAS_SHARE='1'; JAXE_MIP_TILES='1'; JAXE_NATIVE_RENDER='1'; JAXE_RDNA4='all'; JAXE_VRR_HZ='144' }
+    foreach ($from in $null, 'Local\ready') {
+        foreach ($k in $choices.Keys) { [Environment]::SetEnvironmentVariable($k, $choices[$k]) }
+        $env:JAXE_LAUNCHER_READY = $from
+        . $before
+        $passed = @{}
+        foreach ($k in $choices.Keys) { if (Test-Path "Env:$k") { $passed[$k] = [Environment]::GetEnvironmentVariable($k) } }
+        foreach ($k in $choices.Keys) { Assert-Switch "BUNT.exe, $(if ($from) { 'after an update' } else { 'opened by the player' })" $passed $k $(if (!$from) { $choices[$k] }) }
+        Clear-Switches
+    }
 
     # The separate RX 6000 engine knows none of these.
     $Defaults.Engine = 'RX 6000 build'

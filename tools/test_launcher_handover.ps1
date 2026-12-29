@@ -41,7 +41,7 @@ $fixture = Join-Path $env:TEMP ('jaxe-handover-' + [guid]::NewGuid().ToString('N
 $program = "$fixture\BUNT.exe"
 $said = "$fixture\said.txt"
 $classicSaid = "$fixture\classic.txt"
-$keep = $env:JAXE_LAUNCHER_READY, $env:STANDIN
+$keep = $env:JAXE_LAUNCHER_READY, $env:STANDIN, $env:JAXE_RDNA4
 try {
     $source = & "$PSScriptRoot\Export-Launcher.ps1" -Launcher $Launcher
     Test-BlockedStart $source $fixture
@@ -83,7 +83,8 @@ using System; using System.IO; using System.Threading; using System.Windows.Form
 static class StandIn { [STAThread] static int Main(string[] args) {
     string how = Environment.GetEnvironmentVariable("STANDIN"), ready = Environment.GetEnvironmentVariable("JAXE_LAUNCHER_READY");
     File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "said.txt"),
-        System.Diagnostics.Process.GetCurrentProcess().Id + "|" + Environment.CurrentDirectory + "|" + args.Length + "|" + ready);
+        System.Diagnostics.Process.GetCurrentProcess().Id + "|" + Environment.CurrentDirectory + "|" + args.Length + "|" + ready +
+        "|" + Environment.GetEnvironmentVariable("JAXE_RDNA4"));
     if (how == "fails") return 101;
     if (how == "exits") return 0;
     if (how == "hangs") { Thread.Sleep(60000); return 0; }
@@ -103,7 +104,7 @@ static class StandIn { [STAThread] static int Main(string[] args) {
         Remove-Item $classicSaid, $said -ErrorAction SilentlyContinue
         $id = if ($Updater) { 'Local\JaxeReady-' + [guid]::NewGuid().ToString('N') } else { '' }
         $event = if ($Updater -eq 'waits') { [Threading.EventWaitHandle]::new($false, 'ManualReset', $id) }
-        $env:STANDIN = $How; $env:JAXE_LAUNCHER_READY = $id
+        $env:STANDIN = $How; $env:JAXE_LAUNCHER_READY = $id; $env:JAXE_RDNA4 = 'all'
         $watch = [Diagnostics.Stopwatch]::StartNew()
         # As jaxe Launcher.cmd does, with -NoExit: the script has to end its console itself.
         $run = $null
@@ -125,7 +126,8 @@ static class StandIn { [STAThread] static int Main(string[] args) {
         }
         if ([IO.File]::Exists($said) -ne $Called) { throw "${Name}: the program was $(if ($Called) { 'not ' })started" }
         if ($Called) {
-            $process, $folder, $count, $ready = [IO.File]::ReadAllText($said) -split '\|'
+            $process, $folder, $count, $ready, $choice = [IO.File]::ReadAllText($said) -split '\|'
+            if ($choice -ne $(if ($Updater) { '' } else { 'all' })) { throw "${Name}: the program got JAXE_RDNA4='$choice'" }
             if ($folder -ne $fixture -or $count -ne '0' -or $ready -notmatch '^Local\\JaxeReady-[a-f0-9]{32}$' -or $ready -eq $id) { throw "${Name}: started with $folder, $count, $ready" }
             $running = Get-Process -Id $process -ErrorAction SilentlyContinue
             if ($How -in 'closes','errors') {
@@ -172,7 +174,7 @@ static class StandIn { [STAThread] static int Main(string[] args) {
     if (![IO.File]::Exists($classicSaid) -or [IO.File]::Exists($said)) { throw 'BUNT Classic.cmd: this window did not open' }
     "PASS BUNT Classic.cmd ($([int]$watch.Elapsed.TotalSeconds) s)"
 } finally {
-    $env:JAXE_LAUNCHER_READY, $env:STANDIN = $keep
+    $env:JAXE_LAUNCHER_READY, $env:STANDIN, $env:JAXE_RDNA4 = $keep
     Get-Process BUNT -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $program } | Stop-Process -Force
     Start-Sleep -Milliseconds 300
     Remove-Item -LiteralPath $fixture -Recurse -Force -ErrorAction SilentlyContinue

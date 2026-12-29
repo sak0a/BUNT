@@ -274,20 +274,16 @@ fn features_without_a_measurement_stay_off_until_someone_turns_them_on() {
         let test = place(&format!("start-holds-{asked}"));
         recorder(&test, 0);
         let got = switches(&test, &new, "");
-        let (_, run) = bench::settings(&test.settings(), "");
-        if asked == "own" {
-            assert_eq!(got["JAXE_ALIAS_SHARE"], "1");
-            assert_eq!(got["JAXE_NATIVE_RENDER"], "workers-callbacks");
-            assert_eq!(got["JAXE_RDNA4"], "all");
-            assert_eq!(run, Run::Bench { custom: true });
-            // Advanced is the later choice.
-            assert_eq!(switches(&test, &new, "JAXE_RDNA4=0")["JAXE_RDNA4"], "0");
-        } else {
-            assert_eq!(got["JAXE_ALIAS_SHARE"], "0");
-            assert_eq!(got["JAXE_NATIVE_RENDER"], "0");
-            assert_eq!(got["JAXE_RDNA4"], LIST);
-            assert_eq!(run, Run::Bench { custom: false });
-        }
+        assert_eq!(got["JAXE_ALIAS_SHARE"], "1");
+        assert_eq!(got["JAXE_NATIVE_RENDER"], "workers-callbacks");
+        assert_eq!(got["JAXE_RDNA4"], "all");
+        // The lap has them too, and is no standard one.
+        let (settings, run) = bench::settings(&test.settings(), "");
+        assert_eq!(run, Run::Bench { custom: true });
+        let lap = plans::plan(&test.ctx, &new, &settings, run, None);
+        assert_eq!(lap.env.text("JAXE_RDNA4"), "all");
+        // Advanced is the later choice.
+        assert_eq!(switches(&test, &new, "JAXE_RDNA4=0")["JAXE_RDNA4"], "0");
         return;
     }
     let test = place("start-holds");
@@ -356,7 +352,8 @@ fn features_without_a_measurement_stay_off_until_someone_turns_them_on() {
         ("JAXE_RDNA4", "all"),
     ];
     let name = "start::tests::features_without_a_measurement_stay_off_until_someone_turns_them_on";
-    for (asked, ready) in [("own", ""), ("passed-on", r"Local\JaxeReady-0")] {
+    // Opened by itself, and by `jaxe Launcher.cmd`, whose script always waits for the window.
+    for (asked, ready) in [("own", ""), ("script", r"Local\JaxeReady-0")] {
         let output = std::process::Command::new(std::env::current_exe().unwrap())
             .args(["--exact", name])
             .envs(own)
