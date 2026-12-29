@@ -48,6 +48,8 @@ pub const DISPLAY: Links = &[
 ];
 pub const RATE: Links = &[
     ("Uncapped", "0"),
+    ("15", "15"),
+    ("20", "20"),
     ("30", "30"),
     ("40", "40"),
     ("45", "45"),

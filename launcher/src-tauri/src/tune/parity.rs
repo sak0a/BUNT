@@ -403,7 +403,7 @@ fn tune_runs_saves_and_reports_what_powershell_does() {
 fn every_cap_of_powershell_can_be_a_target_and_nothing_else() {
     let rates = &compared().results.rates;
     let targets: Vec<u32> = rates.iter().filter_map(|rate| rate.parse().ok()).collect();
-    assert_eq!(targets.len(), 9);
+    assert_eq!(targets.len(), 11);
     for target in 0..=1000 {
         assert_eq!(offered(target), targets.contains(&target), "{target}");
     }

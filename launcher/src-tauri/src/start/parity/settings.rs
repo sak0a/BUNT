@@ -70,7 +70,7 @@ const SHARED: [(&str, &str, &[&str]); 9] = [
         "Window",
         &["windowed", "borderless", "fullscreen"],
     ),
-    ("frame_rate", "FrameRate", &["0", "60", "61"]),
+    ("frame_rate", "FrameRate", &["0", "15", "20", "60", "61"]),
     ("anti_lag", "AntiLag", &["on", "off"]),
 ];
 
