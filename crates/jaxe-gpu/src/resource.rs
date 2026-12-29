@@ -2574,7 +2574,14 @@ fn host_texture(
             // Drop the unpublishable object before retrying with the same cast list.
             texture = None;
         }
-        create(D3D12_HEAP_FLAG_NONE, &mut texture).map(|()| texture)
+        // (Refused for want of memory it is made once more now, or never.)
+        crate::oom::once_more(|| {
+            create(D3D12_HEAP_FLAG_NONE, &mut texture)
+                .err()
+                .map_or(windows::Win32::Foundation::S_OK, |e| e.code())
+        })
+        .ok()
+        .map(|()| texture)
     };
     let mut made = make(&casts);
     if !casts.is_empty() && !matches!(made, Ok(Some(_))) {
