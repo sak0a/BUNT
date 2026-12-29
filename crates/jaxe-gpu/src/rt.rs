@@ -101,6 +101,8 @@ pub(crate) mod current;
 mod static_reuse;
 mod prebuild_cache;
 mod shrink;
+#[cfg(test)]
+mod map_tests;
 pub(crate) use static_reuse::{SourceMiss, enabled as retaining_statics, recovery_counts, trim_retired};
 
 #[cfg(feature = "bench")]
@@ -1176,9 +1178,11 @@ const C_SCRATCH_UNALIGNED: usize = 51;
 /// Updates of a structure whose update before left another compacted size than its full
 /// build's ([`Structure::resized`]).
 const C_UPDATE_RESIZED: usize = 52;
+/// Copies of a structure onto itself, which stays as it is ([`CopyOf::InPlace`]).
+const C_COPY_ONTO_ITSELF: usize = 53;
 /// Refusals of a build by [`Refusal`], from here; then prebuilds answered 0, by [`Refusal`],
 /// from [`C_PREBUILD_ZERO`].
-const C_REFUSED: usize = 53;
+const C_REFUSED: usize = 54;
 /// Structure buffers made before streamed memory's range was reserved that meet it
 /// ([`window_opened`]; a total, not a count since the last report).
 static MET_AT_OPEN: AtomicU64 = AtomicU64::new(0);
@@ -3176,6 +3180,64 @@ pub(crate) fn rehydrated(list: usize, count: u32, descs: *const u8, cpu: *const 
     record(list, jobs, true);
 }
 
+/// What a structure copy of the title's comes to ([`copy_of`]).
+#[derive(Debug, PartialEq)]
+enum CopyOf {
+    /// No structure stands at the source.
+    Nothing,
+    /// The source is the destination.
+    InPlace,
+    /// A copy: the compacted size where it compacts, the bytes it needs, and the length of the
+    /// instance array the copy of a top level needs of its own.
+    Made {
+        compact: Option<u64>,
+        size: u64,
+        array: Option<u64>,
+    },
+}
+
+/// What a copy from `source` to `dest` comes to by the structures `built`; `compacts`: in the
+/// compacting mode. A structure copied onto itself stays as it is, whatever the mode: D3D12
+/// takes no copy whose destination overlaps its source ("otherwise results are undefined", the
+/// ray tracing specification at `CopyRaytracingAccelerationStructure`). The structure there is
+/// what a clone would leave, and one that was to be compacted works the same whole.
+fn copy_of(
+    built: Option<&BTreeMap<u64, Structure>>,
+    dest: u64,
+    source: u64,
+    compacts: bool,
+) -> CopyOf {
+    let Some(from) = built.and_then(|m| m.get(&source)) else {
+        return CopyOf::Nothing;
+    };
+    if dest == source {
+        return CopyOf::InPlace;
+    }
+    let compact = compacts
+        .then(|| {
+            if !from.compactable {
+                C[C_COMPACT_UNFLAGGED].fetch_add(1, Ordering::Relaxed);
+                return None;
+            }
+            let n = from.compacted_size();
+            if n.is_none() {
+                C[C_COMPACT_UNREAD].fetch_add(1, Ordering::Relaxed);
+            }
+            n
+        })
+        .flatten();
+    let array = from
+        .range
+        .as_ref()
+        .filter(|_| from.top && current::enabled())
+        .map(|r| r.len);
+    CopyOf::Made {
+        compact,
+        size: compact.unwrap_or(from.size),
+        array,
+    }
+}
+
 /// In place of the DLL's `CopyRaytracingAccelerationStructure(list, dest, source, mode)`: a
 /// copy in the compacting mode (D3D12's, 1) of a source built with `ALLOW_COMPACTION` whose
 /// compacted size the card has written compacts the host structure to that size; any other
@@ -3199,27 +3261,18 @@ pub(crate) fn copied(list: usize, dest: u64, source: u64, mode: u32) {
     }
     // The compacted size when this copy compacts, read once (the card writes it), and the
     // bytes the copy needs: the map is not held over the title's arena entries ([`placed`]).
-    let sized = map().as_ref().and_then(|m| m.get(&source)).map(|from| {
-        let compact = (mode == COMPACT)
-            .then(|| {
-                if !from.compactable {
-                    C[C_COMPACT_UNFLAGGED].fetch_add(1, Ordering::Relaxed);
-                    return None;
-                }
-                let n = from.compacted_size();
-                if n.is_none() {
-                    C[C_COMPACT_UNREAD].fetch_add(1, Ordering::Relaxed);
-                }
-                n
-            })
-            .flatten();
-        let array_len = from.range.as_ref().filter(|_| from.top && current::enabled()).map(|r| r.len);
-        (compact, compact.unwrap_or(from.size), array_len)
-    });
-    let Some((compact, size, array_len)) = sized else {
-        C[C_COPY_WITHOUT].fetch_add(1, Ordering::Relaxed);
-        map().as_mut().and_then(|m| gone(m, dest));
-        return;
+    let copy = copy_of(map().as_ref(), dest, source, mode == COMPACT);
+    let (compact, size, array_len) = match copy {
+        CopyOf::Made { compact, size, array } => (compact, size, array),
+        CopyOf::InPlace => {
+            C[C_COPY_ONTO_ITSELF].fetch_add(1, Ordering::Relaxed);
+            return;
+        }
+        CopyOf::Nothing => {
+            C[C_COPY_WITHOUT].fetch_add(1, Ordering::Relaxed);
+            map().as_mut().and_then(|m| gone(m, dest));
+            return;
+        }
     };
     // At the destination, in its block, when it fits the range the title gave it.
     let Some((block, span)) = placed(
@@ -7258,7 +7311,8 @@ pub(crate) fn report(frames: f64) {
              compaction copies {:.2} \
              ({:.2} MB compacted to {:.2} MB over these frames), compaction copies made as clones: source without \
              ALLOW_COMPACTION {:.2}, its compacted size not read back yet {:.2}; updates of a structure whose update \
-             before left another compacted size than its build's {:.2} (taken to be 0); copies of another mode {:.2}; the \
+             before left another compacted size than its build's {:.2} (taken to be 0); copies of another mode {:.2}, of \
+             a structure onto itself (left as it is) {:.2}; the \
              title's asks for a compacted size {:.2}, given (copied into its readback) {:.2}, not given: structure \
              without ALLOW_COMPACTION {:.2}, no post-build buffer {:.2}, destination with no copy the title reads \
              {:.2}, the rest (no host structure built) {:.2}; asks of another type {:.2}; dispatches of programs \
@@ -7273,6 +7327,7 @@ pub(crate) fn report(frames: f64) {
             per(C_COMPACT_UNREAD),
             per(C_UPDATE_RESIZED),
             per(C_COPY_OTHER_MODE),
+            per(C_COPY_ONTO_ITSELF),
             per(C_POST_ASKED),
             per(C_POST_GIVEN),
             per(C_POST_UNFLAGGED),
