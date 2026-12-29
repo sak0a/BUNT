@@ -42,6 +42,7 @@ use crate::ui::{Done, Kind, Stop, Ui};
 use crate::{job, open, text};
 use base::Base;
 use catalog::{Out, Start};
+pub use kerosene::asks_first;
 use pins::pins;
 use place::remove_left;
 

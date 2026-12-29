@@ -7,6 +7,7 @@ use serde_json::{Map, Value, json};
 use super::rules::{self, Changes, Use, World, choice_name, find, megabytes, own_changes, picked};
 use super::settings::{BUSY, NO_FILE, add_use, current, name, place_of, places, visible};
 use super::{At, Reply, short, switches};
+use crate::addons;
 use crate::reports::Reading;
 use crate::schema::{Place, schema};
 use crate::store::SaveError;
@@ -233,6 +234,15 @@ impl Edit {
         let by_hand = || megabytes(value).filter(|_| key == "StreamBudget");
         let choice = find(&choices, value).map(str::to_owned);
         let choice = choice.or_else(by_name).or_else(by_hand);
+        if let Some(choice) = choice.as_deref()
+            && addons::asks_first(key, choice)
+            && !self.after.settings.is(key, choice)
+        {
+            return Err(format!(
+                "`{key}` cannot be `{choice}` from here: the launcher's window asks the player first. The player can pick \
+                 it there, on the page Mods."
+            ));
+        }
         let changes = choice.map(|choice| {
             (
                 own_changes(place, &choice),

@@ -5,6 +5,7 @@ use std::fs::{self, File};
 use std::io::{self, Read};
 use std::path::Path;
 
+use crate::addons;
 use crate::ctx::Ctx;
 use crate::files;
 use crate::ini::Document;
@@ -104,6 +105,9 @@ pub(super) fn accept(file: &Document, now: &Settings) -> Vec<(&'static str, Stri
         let Some(choice) = pick(key, value).map(str::to_owned).or_else(own) else {
             continue;
         };
+        if addons::asks_first(key, &choice) {
+            continue;
+        }
         accepted.retain(|(k, _)| *k != key);
         accepted.push((key, choice));
     }
@@ -185,6 +189,22 @@ mod tests {
         let (count, next) = import("GameDir=C:\\Games\\Title", file);
         assert_eq!(count, 0);
         assert_eq!(next, settings("GameDir=C:\\Games\\Title"));
+    }
+
+    #[test]
+    fn an_import_never_turns_on_what_the_window_asks_about_first() {
+        let file = "KeroseneChannel=Latest upstream\nKerosene=On";
+        let (count, next) = import("Kerosene=Off", file);
+        assert_eq!(count, 1);
+        assert!(next.on("Kerosene") && next.is("KeroseneChannel", "Jaxe managed"));
+        // Where it is on it stays on, and a file can turn it off.
+        let (_, next) = import("KeroseneChannel=Latest upstream", file);
+        assert!(next.is("KeroseneChannel", "Latest upstream"));
+        let (_, next) = import(
+            "KeroseneChannel=Latest upstream",
+            "KeroseneChannel=Jaxe managed",
+        );
+        assert!(next.is("KeroseneChannel", "Jaxe managed"));
     }
 
     #[test]

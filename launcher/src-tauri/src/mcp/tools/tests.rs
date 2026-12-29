@@ -77,6 +77,17 @@ fn several_settings_change_with_what_belongs_to_them_and_old_and_new_are_told() 
 }
 
 #[test]
+fn what_the_window_asks_about_stays_on_with_other_changes_and_can_be_turned_off() {
+    let test = install("mcp-asked", "KeroseneChannel=Latest upstream\r\n");
+    let channel = |value| ("KeroseneChannel", value);
+    change(&test, &[channel("Latest upstream"), ("FrameRate", "60")]).unwrap();
+    assert!(test.settings().is("KeroseneChannel", "Latest upstream"));
+    change(&test, &[channel("Jaxe managed")]).unwrap();
+    change(&test, &[channel("Latest upstream")]).unwrap_err();
+    assert!(test.settings().is("KeroseneChannel", "Jaxe managed"));
+}
+
+#[test]
 fn the_order_in_the_list_does_not_matter() {
     let test = install("mcp-order", "AmdNrEnabled=On\r\nAmdNrQuickNr=On\r\n");
     // The first waits for the last, which would turn the runtime off too.
@@ -114,6 +125,7 @@ fn one_change_that_cannot_be_keeps_all_of_them_out() {
         (("Extra", "JAXE_OWN=Word"), "does not know"),
         (("Extra", "JAXE_A=1\nJAXE_B=2"), "one line"),
         (("Theme", "Red\r\nTesterKey=x"), "cannot be"),
+        (("KeroseneChannel", "latest upstream"), "asks"),
     ] {
         let refused = change(&test, &[good, bad]).unwrap_err();
         assert!(refused.contains(why), "{bad:?}: {refused}");

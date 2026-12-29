@@ -435,6 +435,12 @@ const STORED_WIDE: &str = r#"{
     "Slot4": { "Settings": { "Console": "PS5 Pro" } }
 }"#;
 
+/// Play then downloads and runs what others release. Only the player's yes to a question turns that on.
+const STORED_CHANNEL: &str = r#"{
+    "Slot1": { "Settings": { "Kerosene": "On", "KeroseneChannel": "Latest upstream" } },
+    "Slot2": { "Settings": { "Kerosene": "Off", "KeroseneChannel": "Jaxe managed" } }
+}"#;
+
 /// Two copies of an install, one for each launcher.
 fn twins(test: &Test, name: &str, setups: Option<&str>) -> PathBuf {
     let more = if name.contains("wide") { WIDE } else { "" };
@@ -468,6 +474,8 @@ fn setups(test: &Test) -> Vec<Value> {
         ("wide-to-4k", Some(STORED_WIDE), "load", 1),
         ("wide-to-another", Some(STORED_WIDE), "load", 2),
         ("wide-to-none", Some(STORED_WIDE), "load", 4),
+        ("channel-on", Some(STORED_CHANNEL), "load", 1),
+        ("channel-off", Some(STORED_CHANNEL), "load", 2),
     ];
     let case = |(name, stored, act, slot): (&str, Option<&str>, &str, u8)| json!({ "root": text(&twins(test, name, stored)), "act": act, "slot": slot });
     cases.map(case).to_vec()
@@ -558,6 +566,11 @@ fn setups_are_saved_and_loaded_alike(both: &Both) {
         assert_eq!(kind, expected, "{case}: {said}");
         if case["act"] == "load" && expected == "none" {
             compare_settings(&theirs, &ctx, &before, &case["root"]);
+            let settings = ctx.settings();
+            assert!(!settings.is("KeroseneChannel", "Latest upstream"), "{case}");
+            if case["root"].as_str().unwrap().ends_with("channel-on") {
+                assert!(settings.on("Kerosene"));
+            }
         }
         let file = |root: &Path| stored(root, (case["act"] == "save").then_some(slot));
         assert_eq!(file(&ctx.install.root), file(&theirs), "{case}");

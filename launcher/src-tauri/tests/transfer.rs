@@ -53,11 +53,15 @@ fn cases() -> Vec<(String, String)> {
             "LensExposure=Stabilize transitions\nLensPrecision=Both",
         ),
         ("LensExposure=Stabilize transitions", "lensexposure=both"),
+        // Play then downloads and runs what others release, which only the player's yes to a question allows.
+        ("", "Kerosene=On\nMods=On\nKeroseneChannel=latest upstream"),
+        ("KeroseneChannel=Latest upstream", "KeroseneChannel=Latest upstream\nTheme=Gold"),
+        ("KeroseneChannel=Latest upstream", "KeroseneChannel=Jaxe managed"),
     ]
     .into_iter()
     .map(|(now, file)| (now.to_owned(), file.to_owned()))
     .collect();
-    // The last choice of every row: nothing that one launcher exports is lost in the other.
+    // The last choice of every row: nothing else that one launcher exports is lost in the other.
     let last: Vec<String> = schema()
         .defaults
         .iter()
@@ -79,7 +83,8 @@ fn install(name: &str) -> Test {
         "jaxe/jaxe.ini",
         format!(
             "\u{feff}Theme=Gold\r\nProfile=RX 6000\r\nResolution=1440p\r\nTesterKey=synthetic-key\r\nGameDir={}\r\n\
-             Extra=JAXE_PRIVATE=1\r\nCrashData=On\r\nLanguage=Español\r\nD_texture_detail=★ full\r\n",
+             Extra=JAXE_PRIVATE=1\r\nCrashData=On\r\nLanguage=Español\r\nD_texture_detail=★ full\r\n\
+             KeroseneChannel=Latest upstream\r\n",
             game.display()
         ),
     );
@@ -98,7 +103,8 @@ fn install(name: &str) -> Test {
         "jaxe/profiles.json",
         r#"{"Slot1":{"Profile":"RX 7000","Extra":"JAXE_PRIVATE=2","Saved":"2026-01-02","Name":"Noche\tseñal",
             "Settings":{"Resolution":"4K","TesterKey":"synthetic-key","CrashData":"On","Theme":"Nope",
-            "D_texture_detail":"★ full","D_lod_scale":"1.5","Upscaler":"FSR","LensExposure":"Both"}},
+            "D_texture_detail":"★ full","D_lod_scale":"1.5","Upscaler":"FSR","LensExposure":"Both",
+            "Kerosene":"On","KeroseneChannel":"Latest upstream"}},
             "Slot3":{"Profile":"Unknown","Settings":{}},"Slot4":{"Name":"empty"}}"#,
     );
     t
@@ -146,6 +152,7 @@ fn change(t: &Test) {
             ("Resolution", "720p"),
             ("Profile", "Auto"),
             ("Theme", "Red"),
+            ("KeroseneChannel", "Jaxe managed"),
         ])
         .unwrap();
     t.file(&format!("local/jaxe/data/{TITLE}/pad.ini"), "A=B");
@@ -195,6 +202,8 @@ fn a_file_of_either_launcher_is_read_by_the_other_with_the_same_result() {
         let next = apply_settings(now, &accepted);
         let theirs = json(&case(i, ".json"));
         assert_eq!(theirs["Count"], accepted.len(), "import of {what:?}");
+        let is_upstream = |s: &Settings| s.is("KeroseneChannel", "Latest upstream");
+        assert!(!is_upstream(&next) || is_upstream(now), "{what:?}");
         for pair in theirs["Settings"].as_array().unwrap() {
             let key = pair[0].as_str().unwrap();
             let own = next.iter().find(|(k, _)| k.eq_ignore_ascii_case(key));
@@ -233,6 +242,10 @@ fn a_file_of_either_launcher_is_read_by_the_other_with_the_same_result() {
         }
     }
     assert!(here.contains_key("jaxe/mods/order.ini") && here.contains_key("jaxe/profiles.json"));
+    assert_eq!(settings(&ini).get("KeroseneChannel"), "Jaxe managed");
+    let setup = &json(&to.dir().join("jaxe/profiles.json"))["Slot1"]["Settings"];
+    assert_eq!(setup["Kerosene"], "On");
+    assert!(setup["KeroseneChannel"].is_null());
     let backups = fs::read_dir(there.join("jaxe/profile-backups")).unwrap();
     assert_eq!(backups.count(), 1, "the other launcher imported it");
 }

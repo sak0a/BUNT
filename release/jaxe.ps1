@@ -7007,6 +7007,8 @@ function Import-LauncherSettings($settings, [string]$path) {
         if (!$choices.Contains($key) -or $key -in 'CrashReports','GenericProfile','LegacyGpu','SupportPack','PackStorage','PackTextures','PackRam','PackApu','PackDsp') { continue }
         if ($key -eq 'LensExposure') { $value = Get-ExposureChoice $value }
         $pick = $choices[$key] | Where-Object { $_ -eq $value -or (Remove-Star $_) -eq (Remove-Star $value) } | Select-Object -First 1
+        # The window asks before this one, because Play then downloads and runs what others release.
+        if ($key -eq 'KeroseneChannel' -and $pick -eq 'Latest upstream') { continue }
         if ($null -ne $pick) { $accepted[$key] = $pick }
     }
     # Earlier full exports predate these selectors. Partial imports leave
@@ -11677,6 +11679,7 @@ function Restore-ProfileSlot($num) {
         foreach ($prop in $slot.Settings.PSObject.Properties) {
             $k = $prop.Name; $v = [string]$prop.Value
             if ($k -in 'Theme','Language','AutoHideHelp','GenericProfile','LegacyGpu','SupportPack','PackStorage','PackTextures','PackRam','PackApu','PackDsp' -or -not $choices.Contains($k)) { continue }
+            if ($k -eq 'KeroseneChannel' -and (Remove-Star $v) -eq 'Latest upstream') { continue } # Asked about first.
             if ($k -eq 'LensExposure') { $v = Get-ExposureChoice $v }
             $ok = ($choices[$k] -contains $v) -or (@($choices[$k] | Where-Object { (Remove-Star $_) -eq (Remove-Star $v) }).Count -gt 0) -or ($k -eq 'StreamBudget' -and $v -match '^\d+(\s*MB)?$')
             if ($ok) { $s[$k] = $v; Set-Val $k }
@@ -12476,6 +12479,7 @@ function Get-PortableSlots($inputSlots) {
         $values = [ordered]@{}
         foreach ($p in $item.Settings.PSObject.Properties) {
             $value = if ($p.Name -eq 'LensExposure') { Get-ExposureChoice $p.Value } else { [string]$p.Value }
+            if ($p.Name -eq 'KeroseneChannel' -and $value -eq 'Latest upstream') { continue } # Asked about first.
             if ($choices.Contains($p.Name) -and $p.Name -notin 'CrashReports','CrashData','GenericProfile','LegacyGpu','SupportPack','PackStorage','PackTextures','PackRam','PackApu','PackDsp' -and $value -in $choices[$p.Name]) {
                 $values[$p.Name] = $value
             }

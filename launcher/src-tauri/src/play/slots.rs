@@ -9,6 +9,7 @@ use serde_json::{Map, Value};
 
 use super::{not_saved, told};
 use crate::actions::{Refusal, Reply, reply};
+use crate::addons;
 use crate::ctx::Ctx;
 use crate::files;
 use crate::launch::profile::SERIES;
@@ -303,7 +304,9 @@ fn changes(own: &Map<String, Value>, kept: &Map<String, Value>) -> Vec<(&'static
             ("StreamBudget", None) => value.as_deref().and_then(megabytes),
             _ => choice.map(str::to_owned),
         };
-        let Some(value) = value else { continue };
+        let Some(value) = value.filter(|value| !addons::asks_first(key, value)) else {
+            continue;
+        };
         if key == "Resolution" && schema().ultrawide.contains(&value) {
             // The row offers these too, but they are kept under their own key.
             changes.extend([("Ultrawide", value), (key, "Profile".to_owned())]);

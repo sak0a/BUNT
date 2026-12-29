@@ -31,6 +31,12 @@ pub const CHANNEL: &str = "KeroseneChannel";
 pub const MANAGED: &str = "Jaxe managed";
 const UPSTREAM: &str = "Latest upstream";
 
+/// Whether the window asks before it takes this choice, because Play then downloads and runs what others release. Nothing
+/// else turns it on: no file, no setup and no assistant.
+pub fn asks_first(key: &str, choice: &str) -> bool {
+    key == CHANNEL && choice.eq_ignore_ascii_case(UPSTREAM)
+}
+
 /// Where updates come from. Each has a copy of its own, also while both have the same release.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Channel {
