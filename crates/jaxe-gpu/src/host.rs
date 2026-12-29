@@ -6168,9 +6168,10 @@ static RELAY_FETCH: Mutex<Option<FetchMark>> = Mutex::new(None);
 /// Since the last frame-rate line, of the thread that lands flights
 /// ([`late`]): landings, flights landed, microseconds it waited for the
 /// card with nothing to land, microseconds it waited for fetches of card
-/// copies' pieces, microseconds of landing in all.
-static RELAY_STATS: [std::sync::atomic::AtomicU64; 5] =
-    [const { std::sync::atomic::AtomicU64::new(0) }; 5];
+/// copies' pieces, microseconds of landing in all, landings that ended at a
+/// fence signal with flights behind it left for the next ([`signal_cut`]).
+static RELAY_STATS: [std::sync::atomic::AtomicU64; 6] =
+    [const { std::sync::atomic::AtomicU64::new(0) }; 6];
 
 /// Since the last frame-rate line, with [`inflight_fetch`]: pieces merged
 /// from the slots their flights fetched them to, their bytes, landings that
@@ -6270,6 +6271,46 @@ fn inflight_tickets_landed(plans: &[&CardPlan]) {
 fn landable(line: impl Iterator<Item = Option<(usize, u64)>>, completed: [u64; 2]) -> usize {
     line.take_while(|f| f.is_none_or(|(q, f)| f <= completed[q]))
         .count()
+}
+
+/// `JAXE_RELAY_EACH=1` (off): a landing ends at the first fence signal
+/// ([`signal_cut`]).
+fn relay_each() -> bool {
+    static ON: OnceLock<bool> = OnceLock::new();
+    *ON.get_or_init(|| {
+        let on = relay_each_asked(std::env::var("JAXE_RELAY_EACH").ok().as_deref());
+        if on {
+            tracing::info!("the relay: a landing ends at the first fence signal (JAXE_RELAY_EACH)");
+        }
+        on
+    })
+}
+
+fn relay_each_asked(value: Option<&str>) -> bool {
+    value.is_some_and(|v| matches!(v.trim().to_ascii_lowercase().as_str(), "1" | "on" | "true" | "yes"))
+}
+
+/// How many of the first `n` things of `line`, all of which can land, one
+/// landing takes: those up to the first fence signal, with the writes and
+/// signals right behind it. A landing tells the title nothing before the
+/// read-backs and merges of all its flights are done ([`Host::relay_land`]),
+/// so a thread of the title that waits for that signal waits for the flights
+/// behind it too. Those stay first in the line and land next, with no wait
+/// between: as if the card had not run them yet when this landing began, so
+/// nothing lands in another order and no signal comes before a byte it stood
+/// behind. Flights with no signal between them still land as one; what two
+/// flights on either side of a signal both wrote is merged twice. After "a
+/// landing ends at the first fence signal" of LarpCity (da4210b, by
+/// gamingwithhomie; after ImTaneax and Vodka Continued), GPL-3.0-or-later.
+fn signal_cut(line: &[Late], n: usize) -> usize {
+    let signal = |l: &Late| matches!(l, Late::Signal(..));
+    let Some(first) = line[..n].iter().position(signal) else {
+        return n;
+    };
+    line[first..n]
+        .iter()
+        .position(|l| matches!(l, Late::Run(_)))
+        .map_or(n, |behind| first + behind)
 }
 
 /// For one plan of copies in the card's memory, with [`late`]: `flags`
@@ -8587,7 +8628,12 @@ fn relay_worker() {
                         fence(&line.line[0]).expect("only a pending flight blocks the relay")
                     );
                 }
-                break Ok((line.begin_landing(n, completed), completed));
+                let take = if relay_each() { signal_cut(&line.line, n) } else { n };
+                if take < n {
+                    RELAY_STATS[5].fetch_add(1, Ordering::Relaxed);
+                    crate::work::RELAY_CUTS.fetch_add(1, Ordering::Relaxed);
+                }
+                break Ok((line.begin_landing(take, completed), completed));
             }
         };
         match next {
@@ -9078,12 +9124,14 @@ fn late_line(frames: f64) {
             "the relay per frame: {:.1} flights landed in {:.1} landings by the thread that copies back, \
              beside the submitting thread; that thread waited {:.1} ms for the card with nothing to land and {:.1} ms for \
              fetches of card copies' pieces, and was {:.1} ms landing in all (the frame line's \"copying back\" is its time; \
-             \"settles\" above are waits of other threads for it)",
+             \"settles\" above are waits of other threads for it); {:.1} landings ended at a fence signal with flights \
+             behind it (JAXE_RELAY_EACH)",
             r[1],
             r[0],
             r[2] / 1000.0,
             r[3] / 1000.0,
             r[4] / 1000.0,
+            r[5],
         );
         if inflight_fetch() {
             let i: Vec<f64> = INFLIGHT_STATS
@@ -22044,6 +22092,100 @@ mod in_flight_tests {
             "{text}"
         );
         assert!(!text.contains("removal"), "{text}");
+    }
+
+    /// A line of things, all of which the card has run: `F` a flight, `W` a
+    /// write behind one, `S` a fence signal.
+    fn line_of(things: &str) -> Vec<Late> {
+        // One fence for every signal: only the kinds are looked at.
+        let mut raw: crate::object::This = std::ptr::null();
+        assert_eq!(
+            crate::fence::create(std::ptr::null(), 0, 0, &crate::fence::FENCE_IIDS[0], &mut raw),
+            crate::object::S_OK
+        );
+        let one = crate::fence::FenceRef::retain(raw);
+        things
+            .chars()
+            .enumerate()
+            .map(|(i, kind)| match kind {
+                'F' => flight(crate::queues::GRAPHICS, i as u64 + 1),
+                'W' => Late::Write(0x1000, crate::queue::Written::Value(1), 8, i as u64),
+                'S' => Late::Signal(crate::fence::FenceRef::retain(one.as_this()), i as u64),
+                other => panic!("no such thing: {other}"),
+            })
+            .collect()
+    }
+
+    /// The landings the relay makes of the line, one after the other.
+    fn landings(things: &str) -> Vec<String> {
+        let mut line = Line {
+            line: line_of(things),
+            ..Line::default()
+        };
+        let mut out = Vec::new();
+        while !line.line.is_empty() {
+            let n = signal_cut(&line.line, line.line.len());
+            assert!(n > 0, "a landing of nothing: {things}");
+            let landed = line.begin_landing(n, [u64::MAX; 2]);
+            out.push(
+                landed
+                    .iter()
+                    .map(|l| match l {
+                        Late::Run(_) => 'F',
+                        Late::Write(..) => 'W',
+                        Late::Signal(..) => 'S',
+                    })
+                    .collect(),
+            );
+        }
+        out
+    }
+
+    #[test]
+    fn a_title_thread_waits_for_no_flight_behind_its_signal() {
+        assert_eq!(landings("FSF"), ["FS", "F"]);
+        assert_eq!(landings("FSFS"), ["FS", "FS"]);
+        // The writes and signals right behind it come along: they cost nothing.
+        assert_eq!(landings("FWSWSSFFWSF"), ["FWSWSS", "FFWS", "F"]);
+        assert_eq!(landings("SSWF"), ["SSW", "F"]);
+        // Where no signal stands between two flights they stay one landing.
+        assert_eq!(landings("FFWFS"), ["FFWFS"]);
+        assert_eq!(landings("FFF"), ["FFF"]);
+        assert_eq!(landings("S"), ["S"]);
+        // Only what can land is looked at: the signal stands behind a flight the card has not run.
+        let line = line_of("FFS");
+        assert_eq!((signal_cut(&line, 1), signal_cut(&line, 0)), (1, 0));
+        assert_eq!(signal_cut(&line_of("FSF"), 2), 2);
+    }
+
+    /// Every landing is one the relay makes anyway where the card has run no more than that: the
+    /// cut brings no new order, and leaves nothing out.
+    #[test]
+    fn a_cut_landing_is_what_the_card_could_have_left_to_land() {
+        for bits in 0..3u32.pow(7) {
+            let things: String = (0..7).map(|i| ['F', 'W', 'S'][(bits / 3u32.pow(i) % 3) as usize]).collect();
+            let all = landings(&things);
+            assert_eq!(all.concat(), things);
+            let mut done = 0;
+            for landing in &all {
+                // The flights so far are run, the next one is not.
+                let from = done;
+                done += landing.len();
+                let run = done as u64;
+                let fences = things.char_indices().skip(from).map(|(i, c)| (c == 'F').then_some((0, i as u64 + 1)));
+                assert_eq!(landable(fences, [run, 0]), landing.len(), "{things}: {all:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn landings_are_cut_only_where_asked_for() {
+        for value in [None, Some(""), Some("0"), Some("off"), Some("each")] {
+            assert!(!relay_each_asked(value), "{value:?}");
+        }
+        for value in ["1", " on ", "TRUE", "yes"] {
+            assert!(relay_each_asked(Some(value)), "{value}");
+        }
     }
 
     #[test]
