@@ -11716,8 +11716,8 @@ void comp_main()
                                 _29035 = _31348;
                             }
                             float _29043 = mad(asfloat(_29035), float(_245), float(_244));
-                            precise float _29044 = 3.0f * _29043;
-                            uint _29048 = uint((_29043 == 0.0f) ? 0.0f : _29044);
+                            // In whole numbers: a float holds them only up to 2^24.
+                            uint _29048 = 3u * uint(_29043);
                             bool _29049 = 0u == _28980;
                             uint _29182;
                             uint _29183;

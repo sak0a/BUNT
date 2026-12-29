@@ -392,3 +392,113 @@ fn specular_colour_survives_the_g_buffer() {
     }
     assert!(failures.is_empty(), "{} of 108:\n{}", failures.len(), failures.join("\n"));
 }
+
+/// (hash, the pixel's index as a float, the first dword of its ray record)
+const RAY_RECORDS: [(&str, &str, &str); 12] = [
+    ("0873f80dd84a3c5c", "_552", "_772"),
+    ("08e50a381bf0a55d", "_17992", "_17997"),
+    ("0fa0a1fcb90a8d21", "_18160", "_18165"),
+    ("381ef16494cc782d", "_37178", "_37183"),
+    ("41d9434155880e8a", "_15279", "_15284"),
+    ("47c46db387f30d7e", "_5377", "_5387"),
+    ("51ada146938b49a2", "_548", "_768"),
+    ("645f920002a6a43f", "_4496", "_4515"),
+    ("6d7fe7745ab9c6d8", "_29043", "_29048"),
+    ("8e5d070d8d4793ea", "_37020", "_37025"),
+    ("be1e7049f0bd75d0", "_4506", "_4525"),
+    ("c44697c4f620d86e", "_4506", "_4525"),
+];
+
+/// Whether `expr` is `mad(width, y, x)` with both coordinates integers turned into floats.
+fn pixel_index<'a>(expr: &str, of: impl Fn(&str) -> Option<&'a str>) -> bool {
+    let Some(args) = expr.strip_prefix("mad(").and_then(|e| e.strip_suffix(')')) else { return false };
+    let coordinate = |a: &str| a.starts_with("float(_") || of(a).is_some_and(|e| e.starts_with("float(_"));
+    let last: Vec<&str> = args.rsplitn(3, ", ").collect();
+    last.len() == 3 && coordinate(last[0]) && coordinate(last[1])
+}
+
+/// The last index whose three dwords the title's float product still gives exactly.
+const LAST_EXACT: u32 = 5_592_406;
+
+/// The rays of a pixel leave three dwords from `3 * index` on. The title multiplies the index as a
+/// float, which rounds past 2^24: from index 5,592,407 (3840x2160: line 1456 of 2160) every odd
+/// pixel's record then lies a dword early or late, over a part of its neighbour's.
+#[test]
+fn ray_records_stay_apart_past_two_to_the_24() {
+    let mut failures = Vec::new();
+    for (hash, index, record) in RAY_RECORDS {
+        let src = source(hash);
+        // The lines a record's place is made of: its own and, where there is one, a product's.
+        let made: Vec<(&str, &str)> = src.lines().filter_map(hlsl::assignment).collect();
+        let of = |name: &str| made.iter().find(|a| a.0 == name).unwrap().1;
+        assert!(pixel_index(of(index), |v| made.iter().find(|a| a.0 == v).map(|a| a.1)), "{hash}");
+        let product = made.iter().find(|a| a.1 == format!("3.0f * {index}")).map_or("", |a| a.0);
+        let first = |i: u32| {
+            assert_eq!(i as f32 as u32, i, "the index is exact");
+            let mut env = Env::default().with(index, Val::F(i as f32));
+            if !product.is_empty() {
+                env = env.clone().with(product, env.eval(of(product)));
+            }
+            env.eval(of(record)).uint()
+        };
+        let pixels = 3840 * 2160;
+        let near = LAST_EXACT - 300..LAST_EXACT + 300;
+        let all = (0..300).chain((300..pixels).step_by(9973)).chain(near).chain(pixels - 300..pixels);
+        let mut wrong: Vec<(u32, u32)> = Vec::new();
+        for i in all {
+            let got = first(i);
+            if i <= LAST_EXACT {
+                // Up to the limit it is what the title's arithmetic gives, bit for bit.
+                assert_eq!(got, (3.0f32 * i as f32) as u32, "{hash} {i}");
+                assert_eq!(got, 3 * i, "{hash} {i}");
+            } else if got != 3 * i {
+                wrong.push((i, got));
+            }
+        }
+        if let Some((i, got)) = wrong.iter().min() {
+            let n = wrong.len();
+            failures.push(format!("{hash}: {n} pixels, the first {i}: at {got}, not {}", 3 * i));
+        }
+    }
+    assert!(failures.is_empty(), "{} of 12:\n{}", failures.len(), failures.join("\n"));
+}
+
+/// No replacement is left that numbers records by a float product, and none is missing above.
+#[test]
+fn every_replacement_that_numbers_ray_records_is_listed() {
+    let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../shaders/replace");
+    let mut found = Vec::new();
+    for entry in std::fs::read_dir(dir).unwrap() {
+        let path = entry.unwrap().path();
+        let Some(hash) = path.to_str().unwrap().strip_suffix(".compute.hlsl") else { continue };
+        let hash = hash.rsplit(['/', '\\']).next().unwrap().to_owned();
+        let src = std::fs::read_to_string(&path).unwrap();
+        let made: HashMap<&str, &str> = src.lines().filter_map(hlsl::assignment).collect();
+        let index = |v: &str| made.get(v).is_some_and(|e| pixel_index(e, |v| made.get(v).copied()));
+        for expr in made.values() {
+            let whole = expr.split("3u * uint(").nth(1).and_then(|r| r.split(')').next());
+            let float = expr.strip_prefix("3.0f * ");
+            if whole.is_some_and(index) || float.is_some_and(index) {
+                found.push(hash.clone());
+            }
+        }
+    }
+    found.sort();
+    assert_eq!(found, RAY_RECORDS.map(|r| r.0));
+}
+
+/// Programs without a replacement are translated from the title's code and share the same records.
+/// Their translator rule counts in whole numbers too, for the programs its list names. Either
+/// change without the other puts writers and readers a dword apart past the limit.
+#[test]
+fn translated_programs_number_ray_records_as_the_replacements_do() {
+    let list = concat!(env!("CARGO_MANIFEST_DIR"), "/src/emit/by_hash/whole_places.rs");
+    let list = std::fs::read_to_string(list)
+        .expect("the translator half (whole ray record places) has to land with these shaders");
+    let list = list.replace('_', "");
+    for (hash, ..) in RAY_RECORDS {
+        assert!(list.contains(&format!("0x{hash}")), "{hash} is not in the translator's list");
+        let src = source(hash);
+        assert!(src.contains("3u * uint(_"), "{hash} multiplies its index as a float");
+    }
+}
