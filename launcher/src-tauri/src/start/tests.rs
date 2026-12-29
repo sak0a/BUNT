@@ -258,7 +258,7 @@ fn trials(value: &str) -> u32 {
 }
 
 /// Held: `JAXE_ALIAS_SHARE` from 16 GB on, `JAXE_NATIVE_RENDER`, `JAXE_MIP_TILES`, `JAXE_VRR_HZ`,
-/// `JAXE_DYNAMIC_ASYNC`, `JAXE_BC7_DISK`, four parts of
+/// `JAXE_DYNAMIC_ASYNC`, `JAXE_BC7_DISK`, `JAXE_FOG_DEFAULT`, four parts of
 /// `JAXE_RDNA4` and the adaptive FSR scale. `tools/test_launch_holds.ps1` has the same for `jaxe.ps1`.
 #[test]
 fn features_without_a_measurement_stay_off_until_someone_turns_them_on() {
@@ -286,6 +286,7 @@ fn features_without_a_measurement_stay_off_until_someone_turns_them_on() {
         assert_eq!(got["JAXE_RDNA4"], "all");
         assert_eq!(got["JAXE_DYNAMIC_ASYNC"], "1");
         assert_eq!(got["JAXE_BC7_DISK"], "1");
+        assert_eq!(got["JAXE_FOG_DEFAULT"], "75");
         // The lap has them too, and is no standard one.
         let (settings, run) = bench::settings(&test.settings(), "");
         assert_eq!(run, Run::Bench { custom: true });
@@ -308,13 +309,14 @@ fn features_without_a_measurement_stay_off_until_someone_turns_them_on() {
         let list = (card.generation == Gen::Rdna4).then_some(LIST);
         // Nothing chosen, and names without a value, which the engine would read as everything.
         let blank = "JAXE_RDNA4=;JAXE_NATIVE_RENDER= ;JAXE_MIP_TILES=;JAXE_VRR_HZ=;JAXE_ALIAS_SHARE=;\
-                     JAXE_DYNAMIC_ASYNC=;JAXE_BC7_DISK= ";
+                     JAXE_DYNAMIC_ASYNC=;JAXE_BC7_DISK= ;JAXE_FOG_DEFAULT=";
         for extra in ["", blank] {
             let got = switches(&test, card, extra);
             assert_eq!(got["JAXE_ALIAS_SHARE"], shares, "{} {extra}", card.gpu);
             for name in OFF {
                 assert_eq!(got[name], "0", "{} {name} {extra}", card.gpu);
             }
+            assert_eq!(got["JAXE_FOG_DEFAULT"], "title", "{} {extra}", card.gpu);
             // In the key of the shader cache: only for the cards that read it.
             let sent = got.get("JAXE_RDNA4").map(String::as_str);
             assert_eq!(sent, list, "{} {extra}", card.gpu);
@@ -334,6 +336,8 @@ fn features_without_a_measurement_stay_off_until_someone_turns_them_on() {
         "JAXE_VRR_HZ=144",
         "JAXE_DYNAMIC_ASYNC=1",
         "JAXE_BC7_DISK=1",
+        "JAXE_FOG_DEFAULT=100",
+        "JAXE_FOG_DEFAULT=card",
         "JAXE_RDNA4=all",
         "JAXE_RDNA4=0",
     ] {
@@ -363,6 +367,7 @@ fn features_without_a_measurement_stay_off_until_someone_turns_them_on() {
         ("JAXE_RDNA4", "all"),
         ("JAXE_DYNAMIC_ASYNC", "1"),
         ("JAXE_BC7_DISK", "1"),
+        ("JAXE_FOG_DEFAULT", "75"),
     ];
     let name = "start::tests::features_without_a_measurement_stay_off_until_someone_turns_them_on";
     // Opened by itself, and by `jaxe Launcher.cmd`, whose script always waits for the window.

@@ -7,11 +7,12 @@ use crate::pairs::Pairs;
 use super::plan::Draft;
 
 /// `$HeldSwitches`, which `own` reads. `JAXE_ADAPTIVE_FSR` is the launcher's, not the engine's.
-const NAMES: [&str; 8] = [
+const NAMES: [&str; 9] = [
     "JAXE_ADAPTIVE_FSR",
     "JAXE_ALIAS_SHARE",
     "JAXE_BC7_DISK",
     "JAXE_DYNAMIC_ASYNC",
+    "JAXE_FOG_DEFAULT",
     "JAXE_MIP_TILES",
     "JAXE_NATIVE_RENDER",
     "JAXE_RDNA4",
@@ -46,6 +47,9 @@ impl Draft<'_> {
         self.hold_at("JAXE_DYNAMIC_ASYNC", "0");
         // Held until a matched Windows A/B: it writes to the cache drive all session and serves 64 blocks at a start.
         self.hold_at("JAXE_BC7_DISK", "0");
+        // Held until a matched Windows A/B: the engine picks the fog by the card, which is the full render size on an
+        // RX 9070 XT, 4 to 7 times the cells of the title's own grid. A pick in F10 always counts.
+        self.hold_at("JAXE_FOG_DEFAULT", "title");
         let named = self.around.adapter.as_ref().unwrap_or(self.hw);
         if self.hw.generation == Gen::Rdna4 || named.generation == Gen::Rdna4 {
             // Held until a matched Windows A/B: `dispatch`, `mesh`, `place` and `dxc`. `all` turns on every trial. The

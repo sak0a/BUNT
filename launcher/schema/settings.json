@@ -2398,6 +2398,11 @@
       "unset": ""
     },
     {
+      "name": "JAXE_FOG_DEFAULT",
+      "example": "75",
+      "unset": ""
+    },
+    {
       "name": "JAXE_ADAPTIVE_FSR",
       "example": "1",
       "unset": ""

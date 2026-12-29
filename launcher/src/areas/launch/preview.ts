@@ -25,6 +25,7 @@ const stock = {
   JAXE_VRR_HZ: "0",
   JAXE_DYNAMIC_ASYNC: "0",
   JAXE_BC7_DISK: "0",
+  JAXE_FOG_DEFAULT: "title",
   JAXE_ALIAS_SHARE: "0",
 };
 const sample = { JAXE_FRAME_GENERATION: "2x", JAXE_FRAME_GENERATOR: "fsr", JAXE_EVEN_PACING: "1", JAXE_PERF_OVERLAY: "1" };

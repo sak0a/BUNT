@@ -113,6 +113,7 @@ try {
         foreach ($got in $play, $lap) {
             Assert-Switch $card.Gpu $got 'JAXE_ALIAS_SHARE' $(if ($card.VramGB -ge 16) { '0' } else { '1' })
             foreach ($k in $off) { Assert-Switch $card.Gpu $got $k '0' }
+            Assert-Switch $card.Gpu $got 'JAXE_FOG_DEFAULT' 'title'
             # In the key of the shader cache: only for the cards that read it.
             Assert-Switch $card.Gpu $got 'JAXE_RDNA4' $(if ($rdna4) { $list })
             foreach ($k in 'JAXE_UPSCALER_SCALE','JAXE_FSR_LEARN_PROFILE','JAXE_FSR_TARGET_FPS') { Assert-Switch $card.Gpu $got $k $null }
@@ -122,7 +123,7 @@ try {
 
         # Either side of a benchmark, through Advanced (JAXE_BENCH_SET sets Extra).
         foreach ($pair in @('JAXE_VRR_HZ=auto','JAXE_VRR_HZ=144','JAXE_VRR_HZ=0','JAXE_ALIAS_SHARE=1','JAXE_ALIAS_SHARE=0','JAXE_NATIVE_RENDER=workers-callbacks','JAXE_NATIVE_RENDER=0',
-                'JAXE_MIP_TILES=1','JAXE_MIP_TILES=0','JAXE_DYNAMIC_ASYNC=1','JAXE_DYNAMIC_ASYNC=0','JAXE_BC7_DISK=1','JAXE_BC7_DISK=0','JAXE_RDNA4=all','JAXE_RDNA4=0','JAXE_RDNA4=dispatch,mesh,place,dxc')) {
+                'JAXE_MIP_TILES=1','JAXE_MIP_TILES=0','JAXE_DYNAMIC_ASYNC=1','JAXE_DYNAMIC_ASYNC=0','JAXE_BC7_DISK=1','JAXE_BC7_DISK=0','JAXE_FOG_DEFAULT=75','JAXE_FOG_DEFAULT=100','JAXE_FOG_DEFAULT=card','JAXE_FOG_DEFAULT=title','JAXE_RDNA4=all','JAXE_RDNA4=0','JAXE_RDNA4=dispatch,mesh,place,dxc')) {
             $k, $v = $pair -split '=', 2
             $bench.Extra = $Defaults.Extra = $pair
             Assert-Switch "$($card.Gpu), $pair" (Get-Launch $hw $Defaults).Env $k $v
@@ -144,11 +145,12 @@ try {
         Assert-Switch "$($card.Gpu), passed on" (Get-Launch $hw $Defaults).Env 'JAXE_NATIVE_RENDER' '0'
         Set-OwnEnvironment @{}
         # A name without a value would turn every trial on.
-        $Defaults.Extra = 'JAXE_RDNA4=;JAXE_NATIVE_RENDER= ;JAXE_MIP_TILES=;JAXE_VRR_HZ=;JAXE_ALIAS_SHARE=;JAXE_DYNAMIC_ASYNC=;JAXE_BC7_DISK= '
+        $Defaults.Extra = 'JAXE_RDNA4=;JAXE_NATIVE_RENDER= ;JAXE_MIP_TILES=;JAXE_VRR_HZ=;JAXE_ALIAS_SHARE=;JAXE_DYNAMIC_ASYNC=;JAXE_BC7_DISK= ;JAXE_FOG_DEFAULT= '
         $blank = Get-ChildSwitches (Get-Launch $hw $Defaults)
         Assert-Switch "$($card.Gpu), blank" $blank 'JAXE_RDNA4' $(if ($rdna4) { $list })
         Assert-Switch "$($card.Gpu), blank" $blank 'JAXE_ALIAS_SHARE' $(if ($card.VramGB -ge 16) { '0' } else { '1' })
         foreach ($k in $off) { Assert-Switch "$($card.Gpu), blank" $blank $k '0' }
+        Assert-Switch "$($card.Gpu), blank" $blank 'JAXE_FOG_DEFAULT' 'title'
         $Defaults.Extra = ''
     }
     foreach ($name in $list -split ',') { if ($trials -cnotcontains $name) { throw "The engine has no RDNA 4 trial '$name'" } }
@@ -161,7 +163,7 @@ try {
     $script:updatedHardware = $script:classicHardware = $null
 
     # BUNT.exe takes over the environment of this script. The player's choices reach it, the switches of a game do not.
-    $choices = @{ JAXE_ADAPTIVE_FSR='1'; JAXE_ALIAS_SHARE='1'; JAXE_BC7_DISK='1'; JAXE_DYNAMIC_ASYNC='1'; JAXE_MIP_TILES='1'; JAXE_NATIVE_RENDER='1'; JAXE_RDNA4='all'; JAXE_VRR_HZ='144' }
+    $choices = @{ JAXE_ADAPTIVE_FSR='1'; JAXE_ALIAS_SHARE='1'; JAXE_BC7_DISK='1'; JAXE_DYNAMIC_ASYNC='1'; JAXE_FOG_DEFAULT='75'; JAXE_MIP_TILES='1'; JAXE_NATIVE_RENDER='1'; JAXE_RDNA4='all'; JAXE_VRR_HZ='144' }
     foreach ($from in $null, 'Local\ready') {
         foreach ($k in $choices.Keys) { [Environment]::SetEnvironmentVariable($k, $choices[$k]) }
         $env:JAXE_LAUNCHER_READY = $from
@@ -175,7 +177,7 @@ try {
     # The separate RX 6000 engine knows none of these.
     $Defaults.Engine = 'RX 6000 build'
     $old = (Get-Launch (@{ Gpu='AMD Radeon RX 6700 XT'; Gen='RDNA2'; IsAMD=$true; VramGB=12; RamGB=32; Threads=16 }) $Defaults).Env
-    foreach ($k in @('JAXE_ALIAS_SHARE','JAXE_RDNA4') + $off) { Assert-Switch 'RX 6000 engine' $old $k $null }
+    foreach ($k in @('JAXE_ALIAS_SHARE','JAXE_RDNA4','JAXE_FOG_DEFAULT') + $off) { Assert-Switch 'RX 6000 engine' $old $k $null }
     "Launch holds passed: $script:checks values on $($cards.Count) cards"
 } finally {
     Clear-Switches

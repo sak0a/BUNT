@@ -319,6 +319,7 @@ mod tests {
         // What the launcher holds back can be seen and turned on here.
         let held = "tiles,probe,limit,mips,prebuild";
         assert_eq!(new.active["JAXE_RDNA4"], held);
+        assert_eq!(new.active["JAXE_FOG_DEFAULT"], "title");
         for name in [
             "JAXE_NATIVE_RENDER",
             "JAXE_MIP_TILES",
