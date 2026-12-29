@@ -12,6 +12,7 @@ mod heap_events;
 mod hooks;
 mod inspect;
 mod job_pools;
+mod job_wakes;
 mod mips;
 mod mods;
 mod native_render;

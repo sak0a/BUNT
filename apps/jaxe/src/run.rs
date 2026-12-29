@@ -320,7 +320,10 @@ pub fn run(
     crate::hooks::global_tables(&hash, image.base());
     crate::hooks::descriptor_tables(&hash, image.base());
     // SAFETY: the title image is mapped for good and no title thread has started.
-    unsafe { crate::job_pools::install(&hash, image.base()) };
+    unsafe {
+        crate::job_pools::install(&hash, image.base());
+        crate::job_wakes::install(&hash, image.base());
+    }
     crate::hooks::wcheap_final(&hash, image.base());
     // The moving benchmark (`JAXE_DRIVE_BENCH=1`; unset: nothing installed or started).
     // SAFETY: the image is mapped at its base and no title code runs yet.
