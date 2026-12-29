@@ -1,8 +1,6 @@
 //! `New-DesktopShortcut`: `BUNT.lnk` on the desktop, with jaxe's icon.
 
-#[cfg(windows)]
-use std::path::Path;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::thread;
@@ -11,7 +9,11 @@ use crate::ctx::Ctx;
 use crate::install::Install;
 use crate::process;
 
-#[derive(Debug, PartialEq, Eq)]
+/// Marks a shortcut as made by a launcher. `New-DesktopShortcut` in jaxe.ps1 has the same.
+#[cfg(any(windows, test))]
+const OWN: &str = "BUNT launcher";
+
+#[derive(Clone, Debug, PartialEq, Eq)]
 struct Link {
     target: PathBuf,
     arguments: String,
@@ -28,23 +30,52 @@ fn link(install: &Install) -> Link {
     } else {
         root.join("jaxe Launcher.cmd")
     };
-    let (target, arguments) = if starter.is_file() {
-        (starter, String::new())
-    } else {
-        let script = root.join("jaxe.ps1");
-        let arguments = format!(
+    let fallback = script_link(root);
+    match starter.is_file() {
+        true => Link {
+            target: starter,
+            arguments: String::new(),
+            ..fallback
+        },
+        false => fallback,
+    }
+}
+
+/// Source checkouts have the script but nothing to open it with.
+fn script_link(root: &Path) -> Link {
+    let script = root.join("jaxe.ps1");
+    Link {
+        target: process::system32(r"WindowsPowerShell\v1.0\powershell.exe"),
+        arguments: format!(
             "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File \"{}\"",
             script.display()
-        );
-        let powershell = process::system32(r"WindowsPowerShell\v1.0\powershell.exe");
-        (powershell, arguments)
-    };
-    Link {
-        target,
-        arguments,
-        folder: root.clone(),
+        ),
+        folder: root.to_owned(),
         icon: root.join("jaxe.ico"),
     }
+}
+
+/// Whether the shortcut on the desktop is one a launcher made for this install, to an older starter or exactly to the
+/// script. Any other is the player's.
+#[cfg(any(windows, test))]
+fn is_outdated(found: &Link, about: &str, new: &Link) -> bool {
+    let same = |a: &Path, b: &Path| {
+        a.to_string_lossy()
+            .eq_ignore_ascii_case(&b.to_string_lossy())
+    };
+    // Without a starter there is nothing better to open.
+    if !new.arguments.is_empty() || !same(&found.folder, &new.folder) || about != OWN {
+        return false;
+    }
+    let opens = |starter: &str| {
+        found.arguments.is_empty() && same(&found.target, &new.folder.join(starter))
+    };
+    let script = script_link(&new.folder);
+    opens("jaxe Launcher.exe")
+        || (new.target.ends_with("BUNT.exe") && opens("jaxe Launcher.cmd"))
+        || (same(&found.target, &script.target)
+            && found.arguments == script.arguments
+            && same(&found.icon, &script.icon))
 }
 
 /// Makes or renews it. False when it could not be written.
@@ -97,15 +128,12 @@ fn automatic(link: &Link, due: bool) -> bool {
     with_com(|| make_at(link, &file()?, due)).unwrap_or(false)
 }
 
-/// Only repair a stock shortcut to this install's old starter, even when that starter is gone.
+/// Only repairs a stock shortcut of this install, even when what it opens is gone.
 #[cfg(windows)]
 fn make_at(link: &Link, file: &Path, due: bool) -> windows::core::Result<bool> {
     if file.exists() {
-        if !link.arguments.is_empty()
-            || !(matches_link(file, &link.folder, "jaxe Launcher.exe")?
-                || (link.target.ends_with("BUNT.exe")
-                    && matches_link(file, &link.folder, "jaxe Launcher.cmd")?))
-        {
+        let (found, about) = load(file)?;
+        if !is_outdated(&found, &about, link) {
             return Ok(false);
         }
     } else if !due {
@@ -158,43 +186,52 @@ fn save(link: &Link, file: &Path) -> windows::core::Result<()> {
         shell.SetArguments(&HSTRING::from(&link.arguments))?;
         shell.SetWorkingDirectory(&HSTRING::from(link.folder.as_path()))?;
         shell.SetIconLocation(&HSTRING::from(link.icon.as_path()), 0)?;
-        shell.SetDescription(&HSTRING::from("BUNT launcher"))?;
+        shell.SetDescription(&HSTRING::from(OWN))?;
         let saver: IPersistFile = shell.cast()?;
         saver.Save(&HSTRING::from(file), true)
     }
 }
 
+/// A shortcut and its description. The icon only when it is the file's first one.
 #[cfg(windows)]
-fn matches_link(file: &Path, root: &Path, starter: &str) -> windows::core::Result<bool> {
+fn load(file: &Path) -> windows::core::Result<(Link, String)> {
     use windows::Win32::System::Com::{
         CLSCTX_INPROC_SERVER, CoCreateInstance, IPersistFile, STGM_READ,
     };
     use windows::Win32::UI::Shell::{IShellLinkW, ShellLink};
     use windows::core::{HSTRING, Interface};
-    // SAFETY: `with_com` has set COM up for this thread, and the buffer is as long as the call is told.
+    let text = |buf: &[u16]| {
+        let end = buf.iter().position(|c| *c == 0).unwrap_or(buf.len());
+        String::from_utf16_lossy(&buf[..end])
+    };
+    // SAFETY: `with_com` has set COM up for this thread, and each buffer is as long as the call is told.
     unsafe {
         let shell: IShellLinkW = CoCreateInstance(&ShellLink, None, CLSCTX_INPROC_SERVER)?;
         let loader: IPersistFile = shell.cast()?;
         loader.Load(&HSTRING::from(file), STGM_READ)?;
-        let mut folder = [0u16; 1024];
-        let mut target = [0u16; 1024];
-        let mut description = [0u16; 256];
-        let mut arguments = [0u16; 256];
-        shell.GetWorkingDirectory(&mut folder)?;
-        shell.GetPath(&mut target, std::ptr::null_mut(), 0)?;
-        shell.GetDescription(&mut description)?;
-        shell.GetArguments(&mut arguments)?;
-        let value = |buf: &[u16]| {
-            let end = buf.iter().position(|c| *c == 0).unwrap_or(buf.len());
-            String::from_utf16_lossy(&buf[..end])
+        let mut buf = [0u16; 2048];
+        shell.GetPath(&mut buf, std::ptr::null_mut(), 0)?;
+        let target = text(&buf).into();
+        shell.GetArguments(&mut buf)?;
+        let arguments = text(&buf);
+        shell.GetWorkingDirectory(&mut buf)?;
+        let folder = text(&buf).into();
+        shell.GetDescription(&mut buf)?;
+        let about = text(&buf);
+        let mut place = 0;
+        shell.GetIconLocation(&mut buf, &mut place)?;
+        let icon = if place == 0 {
+            text(&buf)
+        } else {
+            String::new()
         };
-        let expected = root.join(starter);
-        Ok(
-            value(&target).eq_ignore_ascii_case(&expected.to_string_lossy())
-                && value(&folder).eq_ignore_ascii_case(&root.to_string_lossy())
-                && value(&description).eq_ignore_ascii_case("BUNT launcher")
-                && arguments[0] == 0,
-        )
+        let link = Link {
+            target,
+            arguments,
+            folder,
+            icon: icon.into(),
+        };
+        Ok((link, about))
     }
 }
 
@@ -243,6 +280,44 @@ mod tests {
         );
     }
 
+    /// `New-DesktopShortcut` in jaxe.ps1, which leaves everything else alone too.
+    #[test]
+    fn a_shortcut_to_the_script_moves_to_the_starter_and_a_changed_one_stays() {
+        let t = testing::ctx("shortcut-script");
+        let script = link(&t.ctx.install);
+        assert_eq!(script, script_link(&t.ctx.install.root));
+        assert!(!is_outdated(&script, OWN, &script), "nothing better yet");
+        for starter in ["jaxe Launcher.cmd", "BUNT.exe"] {
+            t.file(&format!("jaxe/{starter}"), "");
+            let new = link(&t.ctx.install);
+            assert!(new.target.ends_with(starter));
+            assert!(is_outdated(&script, OWN, &new));
+            assert!(!is_outdated(&new, OWN, &new));
+            let exe = Link {
+                target: new.folder.join("jaxe Launcher.exe"),
+                ..new.clone()
+            };
+            assert!(is_outdated(&exe, OWN, &new));
+            let own = |change: fn(&mut Link)| {
+                let mut link = script.clone();
+                change(&mut link);
+                link
+            };
+            for changed in [
+                own(|link| link.arguments += " -Classic"),
+                own(|link| link.arguments = link.arguments.replace("jaxe.ps1", "other.ps1")),
+                own(|link| link.arguments = link.arguments.to_uppercase()),
+                own(|link| link.icon = link.icon.with_file_name("custom.ico")),
+                own(|link| link.icon = PathBuf::new()),
+                own(|link| link.folder = link.folder.join("other")),
+                own(|link| link.target = link.target.with_file_name("pwsh.exe")),
+            ] {
+                assert!(!is_outdated(&changed, OWN, &new), "{changed:?}");
+            }
+            assert!(!is_outdated(&script, "my launcher", &new));
+        }
+    }
+
     #[test]
     fn a_locked_file_does_not_bring_a_deleted_shortcut_back() {
         let t = testing::ctx("shortcut-locked");
@@ -287,11 +362,28 @@ mod tests {
         save_old(&old);
         assert!(once(false));
         assert!(!once(false));
-        assert!(with_com(|| matches_link(&file, &new.folder, "jaxe Launcher.cmd")).unwrap());
+        assert_eq!(with_com(|| load(&file)).unwrap().0, new);
         let exe = t.file("jaxe/BUNT.exe", "fixture");
         let direct = link(&t.ctx.install);
         assert_eq!(direct.target, exe);
         assert!(with_com(|| make_at(&direct, &file, false)).unwrap());
-        assert!(with_com(|| matches_link(&file, &direct.folder, "BUNT.exe")).unwrap());
+        assert_eq!(with_com(|| load(&file)).unwrap().0, direct);
+        // The script made it in a source checkout, before there was a starter.
+        let script = script_link(&new.folder);
+        save_old(&script);
+        assert_eq!(
+            with_com(|| load(&file)).unwrap(),
+            (script.clone(), OWN.to_owned())
+        );
+        let own = Link {
+            arguments: format!("{} -Classic", script.arguments),
+            ..script.clone()
+        };
+        save_old(&own);
+        assert!(!with_com(|| make_at(&direct, &file, false)).unwrap());
+        save_old(&script);
+        assert!(!with_com(|| make_at(&script, &file, false)).unwrap());
+        assert!(with_com(|| make_at(&direct, &file, false)).unwrap());
+        assert_eq!(with_com(|| load(&file)).unwrap().0, direct);
     }
 }
