@@ -81,7 +81,7 @@ const KEPT: &[Kept] = &[
         // feed_code keys both sun tile edits when JAXE_SUN_TILE_PACK is active.
         // It keys the two words of by_hash/tile_balance.rs too, unless they are switched off.
         path: "emit/by_hash.rs",
-        ours: 0xae6b532a2e90cbf4,
+        ours: 0x115c95daceb7f6f8,
         upstream: include_str!("../key-sources/v2026.12.18.7/emit/by_hash.rs.txt"),
         upstream_fnv: 0xab75c522e3a21219,
     },

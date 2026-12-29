@@ -9,6 +9,9 @@ const OPAQUE: u64 = 0x425f_4f8e_ab8c_7578; // 71883e40620a567a
 const ALPHA: u64 = 0x4a91_3b36_d8c4_f41d; // 34992f2b65a789a5
 const STD: u64 = 0x5760_82ff_a6c8_171c; // 63381c3250b287fa
 const FULL: u64 = 0x0af3_8db4_05c5_9ec3; // ff6fdf23ce0b9048
+const OPAQUE_1S: u64 = 0x7e3c_ed6b_269c_dc97; // 0ffd3b911e35e7d0
+const OPAQUE_1: u64 = 0x1b47_fc62_14f0_1eab; // 6547aeeef562cc81
+const WATER: u64 = 0x9182_a516_b505_e2ab; // cdaa46da629ca631
 
 fn length(fnv: u64) -> usize {
     match fnv {
@@ -16,6 +19,9 @@ fn length(fnv: u64) -> usize {
         ALPHA => 9728,
         STD => 5504,
         FULL => 14336,
+        OPAQUE_1S => 8512,
+        OPAQUE_1 => 7168,
+        WATER => 6272,
         _ => unreachable!(),
     }
 }
@@ -40,6 +46,9 @@ fn reflection_rules_match_only_the_stored_code_and_key_their_lds() {
     for (fnv, count, allocation) in [
         (OPAQUE, 10, Some(4608)),
         (ALPHA, 15, Some(4608)),
+        (OPAQUE_1S, 10, Some(4608)),
+        (OPAQUE_1, 10, Some(4608)),
+        (WATER, 12, Some(4608)),
         (STD, 10, None),
         (FULL, 10, None),
     ] {
@@ -199,6 +208,100 @@ fn the_cache_fits_its_lds() {
             "{fnv}: {} bytes of LDS",
             lds_rule(length(fnv), fnv).unwrap()
         );
+    }
+}
+
+/// The number an operand is: a literal (`lit(0x00000080)`) or an inline constant.
+fn number(t: &str) -> u32 {
+    match t.strip_prefix("lit(0x") {
+        Some(hex) => u32::from_str_radix(hex.trim_end_matches(')'), 16).unwrap(),
+        None => t.parse().unwrap(),
+    }
+}
+
+/// A group's cache of reflection texels, as its fill leaves it: the entry of each texel. Index `i` is
+/// the texel (i & mask, i >> right) and goes to entry (x << left) + y; a thread's indices go up by 64
+/// until one is `last` or more.
+fn filled(mask: u32, right: u32, left: u32, last: u32) -> std::collections::HashMap<(u32, u32), u32> {
+    let mut cache = std::collections::HashMap::new();
+    for thread in 0..64 {
+        for i in (thread..).step_by(64) {
+            let (x, y) = (i & mask, i >> right);
+            assert_eq!(cache.insert((x, y), (x << left) + y), None, "({x}, {y}) filled twice");
+            if i >= last {
+                break;
+            }
+        }
+    }
+    cache
+}
+
+/// A group is 8 x 8 pixels and reads its own reflection texels and two more on each side: 8 x 8 texels
+/// of reflections of half the screen's size, 12 x 12 of the screen's own size. The words of each
+/// resolve's rules, run for every thread, leave each of those in an entry of its own, every read makes
+/// the entry the fill did, and nothing lies over another thing or past the group memory.
+#[test]
+fn a_group_finds_every_reflection_texel_it_reads_at_full_size() {
+    let holds = |cache: &std::collections::HashMap<(u32, u32), u32>, side: u32| {
+        let read = (0..side).flat_map(|x| (0..side).map(move |y| (x, y)));
+        read.filter(|t| cache.contains_key(t)).count() as u32 == side * side
+    };
+    // The title's own cache is enough for half the size and not for the whole.
+    let title = filled(7, 3, 3, 0);
+    assert!(holds(&title, 8) && !holds(&title, 12));
+    for (fnv, colours, reads) in [
+        (OPAQUE, 260, 5),
+        (ALPHA, 260, 5),
+        (OPAQUE_1S, 260, 5),
+        (OPAQUE_1, 256, 5),
+        (WATER, 256, 6),
+    ] {
+        let lines = text(&resolve_words(fnv));
+        assert!(lines.len() > 6, "{fnv:x}: no rule widens its cache");
+        let words: Vec<Vec<&str>> = lines
+            .iter()
+            .map(|t| t.split([' ', ',']).filter(|w| !w.is_empty()).collect())
+            .collect();
+        let [fill @ .., _] = &words[..6] else { unreachable!() };
+        let [
+            ["v_and_b32", x, mask, index],
+            ["v_lshrrev_b32", y, right, same],
+            ["v_lshl_add_u32", _, of_x, left, of_y],
+            ["ds_write_b32", _, _, positions],
+            ["v_cmpx_le_u32", "exec", last, tested],
+        ] = &fill.iter().map(Vec::as_slice).collect::<Vec<_>>()[..]
+        else {
+            panic!("{fnv:x}: {fill:?}")
+        };
+        assert_eq!((index, index, x, y), (same, tested, of_x, of_y), "{fnv:x}");
+        let cache = filled(number(mask), number(right), number(left), number(last));
+        assert!(holds(&cache, 8) && holds(&cache, 12), "{fnv:x}: a texel nothing fills");
+
+        let entries: std::collections::HashSet<u32> = cache.values().copied().collect();
+        assert_eq!(entries.len(), cache.len(), "{fnv:x}: two texels in one entry");
+        let most = *entries.iter().max().unwrap();
+        let at = number(positions.strip_prefix("offset:").unwrap());
+        assert!(colours + 12 * (most + 1) <= at, "{fnv:x}: a colour over a position");
+        assert!(at + 4 * (most + 1) <= lds_rule(length(fnv), fnv).unwrap(), "{fnv:x}: past the memory");
+
+        let mut positions_read = 0;
+        for line in &words[5..] {
+            match line[..] {
+                ["ds_read_b32", _, _, offset] => {
+                    assert_eq!(offset, *positions, "{fnv:x}");
+                    positions_read += 1;
+                }
+                ["v_lshl_add_u32", _, a, by, b] => {
+                    assert_ne!(a, b);
+                    assert!(cache.iter().all(|(&(x, y), &e)| (x << number(by)) + y == e), "{fnv:x}: {line:?}");
+                }
+                ["v_add_lshl_u32", _, _, _, by] | ["v_lshlrev_b32", _, by, _] => {
+                    assert!((0..12).all(|x| x << number(by) == cache[&(x, 0)]), "{fnv:x}: {line:?}");
+                }
+                _ => panic!("{fnv:x}: {line:?}"),
+            }
+        }
+        assert_eq!(positions_read, reads, "{fnv:x}");
     }
 }
 
@@ -612,7 +715,7 @@ fn a_group_filters_its_tile() {
 #[ignore = "requires a fresh process with JAXE_REFLECTION_RULES=0"]
 fn original_reflection_path_excludes_rewrite_and_lds_overrides() {
     assert!(!super::reflection_enabled());
-    for fnv in [OPAQUE, ALPHA, STD, FULL] {
+    for fnv in [OPAQUE, ALPHA, OPAQUE_1S, OPAQUE_1, WATER, STD, FULL] {
         assert_eq!(code_rules_for(length(fnv), fnv).count(), 0);
         assert_eq!(lds_rule(length(fnv), fnv), None);
     }
@@ -642,7 +745,7 @@ fn ultra_selects_spatial_glass_and_prepass_rules_even_with_disabled_overrides() 
         );
         return;
     }
-    for key in [OPAQUE, ALPHA, STD, FULL] {
+    for key in [OPAQUE, ALPHA, OPAQUE_1S, OPAQUE_1, WATER, STD, FULL] {
         assert_eq!(code_rules_for(length(key), key).count(), 0);
     }
     let prepasses = [0x7168_dd78_1ca7_efb9, 0xd2b1_69b8_2f67_ec5b];
@@ -650,13 +753,21 @@ fn ultra_selects_spatial_glass_and_prepass_rules_even_with_disabled_overrides() 
         assert_eq!(super::rule_of(key), None);
     }
     crate::native::enable_full_size_reflections();
-    for (key, count) in [(STD, 10), (FULL, 10), (OPAQUE, 10), (ALPHA, 24)] {
+    for (key, count) in [
+        (STD, 10),
+        (FULL, 10),
+        (OPAQUE, 10),
+        (ALPHA, 24),
+        (OPAQUE_1S, 10),
+        (OPAQUE_1, 10),
+        (WATER, 12),
+    ] {
         assert_eq!(code_rules_for(length(key), key).count(), count, "{key:x}");
     }
     for key in prepasses {
         assert_eq!(super::rule_of(key), Some(super::Rule::WaveWide));
     }
-    for key in [OPAQUE, ALPHA] {
+    for key in [OPAQUE, ALPHA, OPAQUE_1S, OPAQUE_1, WATER] {
         assert_eq!(lds_rule(length(key), key), Some(4608));
     }
     assert_eq!(super::rule_of(0x03e3_e267_83a5_799b), None);
