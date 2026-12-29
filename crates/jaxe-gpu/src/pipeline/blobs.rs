@@ -689,12 +689,18 @@ pub(super) enum Built {
 }
 
 thread_local! {
-    /// What this thread created since the last [`take_built`].
+    /// What this thread created since the last [`take_built`], and since the last
+    /// [`take_driver`] the driver's time for it.
     static BUILT: std::cell::Cell<Built> = const { std::cell::Cell::new(Built::Unknown) };
+    static DRIVER: std::cell::Cell<Duration> = const { std::cell::Cell::new(Duration::ZERO) };
 }
 
 pub(super) fn take_built() -> Built {
     BUILT.replace(Built::Unknown)
+}
+
+pub(super) fn take_driver() -> Duration {
+    DRIVER.replace(Duration::ZERO)
 }
 
 /// The pipeline named `name`, of `kind`: by `create` with its cached blob
@@ -738,6 +744,7 @@ pub(crate) fn pipeline(
                     if BUILT.get() == Built::Unknown {
                         BUILT.set(Built::Loaded);
                     }
+                    DRIVER.set(DRIVER.get() + driver);
                     crate::host::trail(|| {
                         format!(
                             "pipeline blobs: created {} from its blob in {:.1} ms",
@@ -792,7 +799,9 @@ pub(crate) fn pipeline(
         })?
     };
     drop(permit);
-    COUNTS.without[kind].add(created.elapsed());
+    let driver = created.elapsed();
+    COUNTS.without[kind].add(driver);
+    DRIVER.set(DRIVER.get() + driver);
     MADE.fetch_add(1, Relaxed);
     BUILT.set(Built::Compiled);
     crate::host::trail(|| {

@@ -1,11 +1,5 @@
 use super::*;
 
-/// Whether there is nothing here, waiting or being made.
-fn idle() -> bool {
-    let queue = the_queue().lock().unwrap_or_else(|e| e.into_inner());
-    queue.extra.waiting.is_empty() && queue.extra.running == 0
-}
-
 fn compute(name: &str) -> Arc<Pending> {
     let shader = crate::pipeline::shader("compute", name.as_bytes());
     Arc::new(Pending::with_key(vec![shader], None, name.into()))
@@ -13,7 +7,10 @@ fn compute(name: &str) -> Arc<Pending> {
 
 fn take(queue: &mut Queue, may: bool) -> Option<Arc<Pending>> {
     match queue.pop_extra(0, || may) {
-        Taken::Work(p) => Some(p),
+        Taken::Work(p, why) => {
+            assert_eq!(why, Why::Known);
+            Some(p)
+        }
         Taken::Later => {
             assert!(!may);
             None
@@ -27,7 +24,7 @@ fn a_background_pipeline_comes_after_everything_queued_and_in_no_count() {
     let mut queue = Queue::new();
     let [extra, listed, warm] = ["extra 1", "listed 1", "warm 1"].map(compute);
     warm.lazy.store(true, Ordering::Relaxed);
-    queue.extra.waiting.push_back(extra.clone());
+    queue.extra.waiting.push_back((extra.clone(), Why::Known));
     assert_eq!(queue.push(&warm, QUEUED), Some(true));
     assert_eq!(queue.push(&listed, QUEUED), Some(true));
     for first in [&listed, &warm] {
@@ -53,7 +50,10 @@ fn one_the_title_wants_is_left_to_the_title() {
     let all = ["created", "drawn with", "made", "released", "waiting"]
         .map(|n| compute(&format!("extra {n}")));
     let [created, drawn, made, released, waiting] = &all;
-    queue.extra.waiting.extend(all.iter().cloned());
+    queue
+        .extra
+        .waiting
+        .extend(all.iter().cloned().map(|p| (p, Why::Known)));
     assert_eq!(queue.push(created, QUEUED), Some(true), "new to the queue");
     assert_eq!(queue.push(drawn, REQUESTED), Some(true));
     assert!(made.made.set(None).is_ok());
@@ -71,7 +71,7 @@ fn one_the_title_wants_is_left_to_the_title() {
 fn a_draw_joins_the_worker_that_makes_it() {
     let mut queue = Queue::new();
     let p = compute("extra joined");
-    queue.extra.waiting.push_back(p.clone());
+    queue.extra.waiting.push_back((p.clone(), Why::Known));
     take(&mut queue, true).unwrap();
     assert_eq!(queue.push(&p, REQUESTED), None);
     assert!(!claim_pending(&p, true));
@@ -105,6 +105,23 @@ fn play_leaves_the_title_its_processor_its_driver_calls_and_its_memory() {
         }
     }
     assert_eq!(room(8, true, false, Some(MEMORY_FLOOR)), 2);
+}
+
+#[test]
+fn for_the_driver_one_that_was_let_go_is_made_again_unless_the_title_has_it() {
+    let mut queue = Queue::new();
+    let [gone, drawn] = ["extra let go", "extra let go, drawn"].map(compute);
+    for p in [&gone, &drawn] {
+        p.warmed.store(true, Ordering::Relaxed);
+        queue.extra.waiting.push_back((p.clone(), Why::Known));
+        queue.extra.waiting.push_back((p.clone(), Why::Fill));
+    }
+    drawn.queue_state.store(MAKING, Ordering::Relaxed);
+    let Taken::Work(p, Why::Fill) = queue.pop_extra(0, || true) else {
+        panic!("made again")
+    };
+    assert!(Arc::ptr_eq(&p, &gone));
+    assert!(matches!(queue.pop_extra(0, || true), Taken::Nothing));
 }
 
 /// A new install and the start after it, with no device: the lane, the workers

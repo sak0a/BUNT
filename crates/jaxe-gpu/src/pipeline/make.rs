@@ -43,6 +43,7 @@ use crate::oom::Again;
 #[cfg(test)]
 mod startup_tests;
 mod extra;
+mod refill;
 pub(super) use extra::compiled as extra_compiled;
 
 /// Previously drawn graphics PSOs stay live on the next startup.
@@ -385,6 +386,8 @@ pub(crate) struct Pending {
     /// A list bound it before any draw or dispatch asked ([`ask_ahead`]): kept once
     /// made, as one a draw asked for.
     ahead: AtomicBool,
+    /// To be created though its blob is on disk ([`refill`]).
+    refill: AtomicBool,
     /// The title created it, and not only a list ([`created`]).
     created: AtomicBool,
     /// How the host made it last ([`Pending::built`]).
@@ -448,6 +451,7 @@ impl Pending {
             hot_noted: AtomicBool::new(false),
             recent_window: AtomicU64::new(0),
             ahead: AtomicBool::new(false),
+            refill: AtomicBool::new(false),
             created: AtomicBool::new(false),
             built: AtomicU8::new(0),
             quad: false,
@@ -490,6 +494,7 @@ impl Pending {
             hot_noted: AtomicBool::new(false),
             recent_window: AtomicU64::new(0),
             ahead: AtomicBool::new(false),
+            refill: AtomicBool::new(false),
             created: AtomicBool::new(false),
             built: AtomicU8::new(0),
         }
@@ -684,7 +689,8 @@ impl Pending {
             !prewarming && ((computes && !defer_compute) || keep_drawn || keep_quad || hot);
         let for_driver = !prewarming
             && !keep_resident
-            && (warms_driver(computes, &self.key)
+            && (self.refill.load(Ordering::Relaxed)
+                || warms_driver(computes, &self.key)
                 || (computes && defer_compute && warm_compute_enabled()));
         let warming =
             (!keep_resident && (defer_compute || !computes)) && !self.wanted() && !for_driver;
@@ -2519,6 +2525,9 @@ fn progress() {
                 // On a new install their shaders come only with the title's own creations.
                 extra::add(super::known::created(CREATED[0].load(Ordering::Relaxed)));
             }
+            if p.complete() && !holding_input() {
+                refill::tick();
+            }
             if holding_input() {
                 let progress = preload_progress();
                 if progress != stuck.0 {
@@ -2896,7 +2905,7 @@ impl Queue {
 enum Work {
     Pipeline(Arc<Pending>),
     /// One that nothing waits for ([`extra`]).
-    Extra(Arc<Pending>),
+    Extra(Arc<Pending>, extra::Why),
     Shader(Arc<Shader>),
 }
 
@@ -3011,7 +3020,7 @@ fn next(worker: usize) -> Work {
             return work;
         }
         match extra::take(&mut queue, worker) {
-            extra::Taken::Work(p) => return Work::Extra(p),
+            extra::Taken::Work(p, why) => return Work::Extra(p, why),
             extra::Taken::Later => {
                 queue = AVAILABLE
                     .wait_timeout(queue, extra::PAUSE)
@@ -3144,7 +3153,7 @@ fn workers() -> bool {
                         if let Some(record) = record {
                             let key = match &work {
                                 Work::Shader(shader) => &shader.hash,
-                                Work::Pipeline(p) | Work::Extra(p) => p.key(),
+                                Work::Pipeline(p) | Work::Extra(p, _) => p.key(),
                             };
                             record.lock().unwrap_or_else(|e| e.into_inner()).start(key);
                         }
@@ -3161,7 +3170,7 @@ fn workers() -> bool {
                                 let took = asked.elapsed();
                                 WORKER_NS[0].fetch_add(ns(took), Ordering::Relaxed);
                             }
-                            Work::Extra(p) => extra::make(&p),
+                            Work::Extra(p, why) => extra::make(&p, why),
                             Work::Pipeline(p) => {
                                 // A draw asked for it before this worker took it:
                                 // the title is waiting for it, so this worker

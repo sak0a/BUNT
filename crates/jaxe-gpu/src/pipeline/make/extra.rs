@@ -4,7 +4,8 @@
 //! queued, and in play only two workers do: six of the eight calls an AMD driver
 //! is given at once are left to the title.
 //!
-//! They are the ones of the shipped list ([`known`]).
+//! They are the ones of the shipped list ([`known`]) and those an AMD driver has
+//! lost ([`refill`]).
 //!
 //! One of these is in no count of the queue ([`WAITING`], [`ENQUEUED`]), and
 //! stands as not queued until a worker takes it. So the title's creation of it
@@ -21,9 +22,19 @@ const MEMORY_FLOOR: u64 = 5 << 30;
 /// How often a worker looks again that may not take one now.
 pub(super) const PAUSE: Duration = Duration::from_millis(100);
 
+/// What one is made for.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(super) enum Why {
+    /// Its blob ([`known`]).
+    Known,
+    /// The driver's own cache ([`refill`]): one of those timed, one of all.
+    Sample,
+    Fill,
+}
+
 #[derive(Default)]
 pub(super) struct Lane {
-    waiting: VecDeque<Arc<Pending>>,
+    waiting: VecDeque<(Arc<Pending>, Why)>,
     /// Taken and not made yet.
     running: usize,
     /// Made or found on disk since the lane was last empty, and since when.
@@ -62,16 +73,17 @@ fn may_take(worker: usize) -> bool {
 
 /// What there is for a worker the queue has nothing for.
 pub(super) enum Taken {
-    Work(Arc<Pending>),
+    Work(Arc<Pending>, Why),
     /// Some, and none for this worker now.
     Later,
     Nothing,
 }
 
-/// Whether nothing has asked for `p`, queued or made it.
-fn untouched(p: &Pending) -> bool {
+/// Whether nothing has asked for `p`, queued or made it. For the driver's cache
+/// one that was let go is made again.
+fn untouched(p: &Pending, why: Why) -> bool {
     p.queue_state.load(Ordering::Relaxed) == NOT_QUEUED
-        && !p.warmed.load(Ordering::Relaxed)
+        && (why != Why::Known || !p.warmed.load(Ordering::Relaxed))
         && p.made.get().is_none()
 }
 
@@ -81,7 +93,7 @@ impl Queue {
         while lane
             .waiting
             .front()
-            .is_some_and(|p| !untouched(p))
+            .is_some_and(|(p, why)| !untouched(p, *why))
         {
             lane.waiting.pop_front();
         }
@@ -91,13 +103,13 @@ impl Queue {
         if !may_take() {
             return Taken::Later;
         }
-        let Some(p) = lane.waiting.pop_front() else {
+        let Some((p, why)) = lane.waiting.pop_front() else {
             return Taken::Nothing;
         };
         lane.running += 1;
         p.queue_state.store(MAKING, Ordering::Relaxed);
         self.starts(worker, &p);
-        Taken::Work(p)
+        Taken::Work(p, why)
     }
 
     /// One taken here is made. How many were since the lane was last empty, and
@@ -124,17 +136,23 @@ pub(super) fn add(found: Vec<known::Found>) -> usize {
         .into_iter()
         .map(|(shaders, record)| shared(Pending::from_listed(shaders, record.prepare())))
         .filter(|p| {
-            untouched(p)
+            untouched(p, Why::Known)
                 && !p.shaders.is_empty()
                 && crate::pipeline::skipped_shader(&p.shaders).is_none()
         })
         .collect();
     let count = new.len();
-    put(new);
+    put(new, Why::Known);
     count
 }
 
-fn put(new: Vec<Arc<Pending>>) {
+/// Whether there is nothing here, waiting or being made.
+pub(super) fn idle() -> bool {
+    let queue = the_queue().lock().unwrap_or_else(|e| e.into_inner());
+    queue.extra.waiting.is_empty() && queue.extra.running == 0
+}
+
+fn put(new: Vec<Arc<Pending>>, why: Why) {
     if new.is_empty() || !workers() {
         return;
     }
@@ -143,19 +161,36 @@ fn put(new: Vec<Arc<Pending>>) {
     queue
         .extra
         .waiting
-        .extend(new);
+        .extend(new.into_iter().map(|p| (p, why)));
     AVAILABLE.notify_all();
 }
 
+/// Has the driver create `those` once more, from their blobs.
+pub(super) fn again(those: Vec<Arc<Pending>>, why: Why) {
+    for p in &those {
+        p.refill.store(true, Ordering::Relaxed);
+    }
+    put(those, why);
+}
+
 /// Makes `p` on this worker. In no count of the queue, so not [`finished`].
-pub(super) fn make(p: &Arc<Pending>) {
+pub(super) fn make(p: &Arc<Pending>, why: Why) {
+    blobs::take_driver();
     let active = crate::pipeline::inherit::enter(p, true);
     BUSY.fetch_add(1, Ordering::Relaxed);
     p.make(Some(p));
     drop(active);
     BUSY.fetch_sub(1, Ordering::Relaxed);
-    if p.built() == blobs::Built::Compiled {
+    let (built, driver) = (p.built(), blobs::take_driver());
+    if built == blobs::Built::Compiled {
         COMPILED.fetch_add(1, Ordering::Relaxed);
+    }
+    match why {
+        Why::Known => {}
+        // (Not one that could not be created.)
+        Why::Sample | Why::Fill if built == blobs::Built::Unknown => {}
+        Why::Sample => refill::timed(driver),
+        Why::Fill => refill::gave_one(),
     }
     let done = the_queue()
         .lock()
