@@ -29,6 +29,7 @@ mod detour;
 pub mod frame_rate;
 mod guards;
 mod hooks;
+pub mod picture;
 pub mod prepare;
 pub mod ps5_rumble;
 mod relocate;
