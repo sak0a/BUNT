@@ -27,6 +27,12 @@ RUNTIME_TAG = f"runtime-{BASE_VERSION}"
 BASE_SHA256 = "c927a39f3f7ccc87e7b894b91e12e6b50ec22fc6fa316dea65dcd2c42e51c627"
 
 
+# Package files that change with this checkout. A runtime of an older release has older ones: its benchmark
+# watcher does not know the arguments of the new launcher.
+FROM_SOURCE = ("bench-watch.ps1", "kerosene-patched/kerosene.patch")
+# Starters of an upstream package. BUNT.exe and BUNT Classic.cmd replace them.
+UPSTREAM_ONLY = {"jaxe-launcher.exe", "jaxe-classic-launcher.cmd"}
+
 RX = "jaxe-rx6000-engine-3.zip"
 # Paired release assets. Keep the matching multiplayer source patch with its DLLs.
 EXTRAS = {
@@ -215,6 +221,7 @@ def assemble(root, runtime, engine, launcher, script, archive, version):
         "bin/steam_api64.dll": engine / "steam_api64.dll",
         "bin/steam-controller-support/steam-controller-support.vdf":
             engine / "steam-controller-support/steam-controller-support.vdf",
+        **{name: release / name for name in FROM_SOURCE},
     }
     cache = root / "target/package-cache"
     inputs = {name: cached_input(cache, name, sha) for name, sha in EXTRAS.items()}
@@ -229,7 +236,8 @@ def assemble(root, runtime, engine, launcher, script, archive, version):
         replace.update(shaders(root / "target/shader-replace", shader_list(root / "shaders/replace"),
                                base.namelist()))
         for name in base.namelist():
-            if name in replace or name == "version.txt" or name.startswith("bin/shader-replace/"):
+            if (name in replace or name == "version.txt" or name.startswith("bin/shader-replace/")
+                    or name.lower() in UPSTREAM_ONLY):
                 continue
             out.writestr(name, base.read(name))
         for name, path in replace.items():

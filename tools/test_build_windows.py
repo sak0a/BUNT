@@ -69,7 +69,8 @@ class WindowsPackage(unittest.TestCase):
         patcher = patch.object(build, "shader_list", return_value={self.shader, "polaris/KEY/" + self.shader})
         patcher.start()
         self.addCleanup(patcher.stop)
-        for name in ("jaxe Launcher.cmd", "BUNT Classic.cmd"):
+        for name in ("jaxe Launcher.cmd", "BUNT Classic.cmd", *build.FROM_SOURCE):
+            (self.root / "release" / name).parent.mkdir(exist_ok=True)
             (self.root / "release" / name).write_bytes((build.ROOT / "release" / name).read_bytes())
 
     @staticmethod
@@ -213,6 +214,18 @@ class WindowsPackage(unittest.TestCase):
         with ZipFile(self.runtime, "a") as base:
             base.writestr("bin/shader-replace/polaris/bbbbbbbbbbbbbbbb/fedcba0987654321.compute.dxil", b"old")
         with self.assertRaisesRegex(ValueError, "missing local shader output polaris/KEY/fedcba0987654321"):
+            self.package()
+
+    def test_package_takes_the_watcher_and_patch_of_this_checkout_and_no_upstream_starter(self):
+        with ZipFile(self.runtime, "a") as base:
+            for name in (*build.FROM_SOURCE, "jaxe-launcher.exe", "Jaxe-Classic-Launcher.cmd"):
+                base.writestr(name, b"old")
+        with ZipFile(self.package()) as z:
+            for name in build.FROM_SOURCE:
+                self.assertEqual(z.read(name), (build.ROOT / "release" / name).read_bytes())
+            self.assertFalse({"jaxe-launcher.exe", "Jaxe-Classic-Launcher.cmd"} & set(z.namelist()))
+        (self.root / "release/bench-watch.ps1").unlink()
+        with self.assertRaisesRegex(ValueError, "missing or empty build output bench-watch.ps1"):
             self.package()
 
     def test_stale_compiler_variant_never_selected_by_directory_order(self):
