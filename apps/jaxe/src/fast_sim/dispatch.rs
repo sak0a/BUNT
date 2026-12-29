@@ -76,18 +76,18 @@ unsafe fn read_call(entry: *const u8, argument: u32) -> Option<Call> {
 pub(super) unsafe fn claimed(rt: &Runtime, batch: &Queue, mut invoke: impl FnMut(Call)) -> u32 {
     let first = batch.next.load(Relaxed);
     let s = &rt.sites;
-    if batch.end > s.entry_count {
+    if batch.end as usize > rt.entry_count {
         return first;
     }
-    // SAFETY: all global addresses and the full fixed table fit the
-    // identified mapping. Snapshot both globals once per native-sized batch.
+    // SAFETY: both global addresses fit the identified mapping. Snapshot
+    // them once per native-sized batch.
     let argument = unsafe { ((rt.base + s.worker_argument) as *const u32).read() };
     let table = unsafe { ((rt.base + s.entries_ptr) as *const usize).read() };
-    if table != rt.base + s.entries {
+    if table != rt.entries {
         return first;
     }
     for i in first..batch.end {
-        // SAFETY: i is inside this claim and the fixed table. Read lazily:
+        // SAFETY: i is inside this claim and the known table. Read lazily:
         // an earlier callback can modify the following entry.
         let entry = (table + i as usize * STRIDE) as *const u8;
         let Some(call) = (unsafe { read_call(entry, argument) }) else {

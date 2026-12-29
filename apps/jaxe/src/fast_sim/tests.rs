@@ -197,7 +197,7 @@ fn assignment_protects_the_player_nearby_visible_grouped_and_combat_entities() {
     sites.ped_data = ped as *const () as usize;
     sites.group_lookup = group as *const () as usize;
     sites.assign = consume as *const () as usize;
-    let rt = Runtime { base: 0, sites };
+    let rt = Runtime::new(0, sites);
     // SAFETY: all three buffers are large enough for these pointer fields.
     unsafe {
         ped_data
@@ -334,7 +334,7 @@ fn mapped_image_refuses_one_mismatch_then_installs_all_calls_without_starting() 
         jaxe_loader::patch(last, &before[2], &nop).unwrap();
         install_mode(&hash, base, size, Mode::Combined).unwrap();
         assert_eq!(read(), [before[0], before[1], nop]);
-        let rt = Runtime { base, sites: s };
+        let rt = Runtime::new(base, s);
         assert!(rt.matches(size, Mode::Jobs));
         assert!(!rt.matches(size, Mode::Background));
         worker::compare_with_original(&rt);

@@ -158,6 +158,35 @@ pub unsafe fn install_guards(blake3_hex: &str, base: usize, size: usize) {
     }
 }
 
+/// Gives what the title has too little room for a larger place, in the image
+/// at `base`, whose original BLAKE3 is `blake3_hex`.
+///
+/// # Safety
+/// As [`install_guards`]. No hook or guard is in the image yet either: a copy
+/// of an instruction in one would keep the old address.
+pub unsafe fn make_room(blake3_hex: &str, base: usize, size: usize) {
+    const DOES: &str = "a frame's list of objects";
+    let switch = object_list::ROOM_SWITCH;
+    if blake3_hex != BUILD {
+        return;
+    }
+    if off(std::env::var(switch).ok().as_deref()) {
+        tracing::info!("guard: {DOES} has the title's own room ({switch}=0)");
+        return;
+    }
+    // SAFETY: by contract, on the build it is for.
+    match unsafe { object_list::make_room(Image { base, size }) } {
+        Ok(records) => tracing::info!("guard: {DOES} has room for {records} ({switch})"),
+        Err(why) => tracing::warn!("guard: {DOES} has the title's own room, {why} ({switch})"),
+    }
+}
+
+/// Where the list of the objects a frame sees is, if [`make_room`] has moved
+/// it: its first record's address, and how many records it has room for.
+pub fn moved_object_list() -> Option<(usize, usize)> {
+    object_list::moved()
+}
+
 /// For the vectored handler, before an exception is reported: whether it is
 /// one a guard knows, and the thread goes on where the guard says.
 ///

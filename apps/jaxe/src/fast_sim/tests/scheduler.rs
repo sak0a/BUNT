@@ -154,7 +154,7 @@ unsafe fn check_pedestrian(
     s.ped_context = ptr::addr_of_mut!(context_ptr) as usize;
     s.schedule_lookup += rt.base;
     s.schedule_kind += rt.base;
-    let world = Runtime { base: 0, sites: s };
+    let world = Runtime::new(0, s);
     unsafe {
         let table = s.ped_pool as *mut [u8; 0x38];
         let old_pool = table.replace(pool);

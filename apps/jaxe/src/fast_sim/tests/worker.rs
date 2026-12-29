@@ -84,13 +84,14 @@ fn fixture(count: usize, test: impl FnOnce(Runtime, &mut [Entry])) {
     let arg = ARG;
     let mut sites = table();
     sites.drain = single as *const () as usize;
-    sites.entries = table_ptr;
     sites.entries_ptr = ptr::addr_of!(table_ptr) as usize;
     sites.worker_argument = ptr::addr_of!(arg) as usize;
-    sites.entry_count = count as u32;
     sites.text_start = target;
     sites.text_end = target + 1;
-    test(Runtime { base: 0, sites }, &mut entries);
+    // The table is not where the image has it: its place comes from the loader.
+    let mut rt = Runtime::new(0, sites);
+    (rt.entries, rt.entry_count) = (table_ptr, count);
+    test(rt, &mut entries);
 }
 
 fn queue(start: u32, end: u32) -> Queue {
@@ -101,7 +102,7 @@ fn queue(start: u32, end: u32) -> Queue {
 }
 
 fn run(rt: &Runtime, q: &Queue) -> (Vec<Seen>, u32) {
-    TABLE.set(rt.sites.entries);
+    TABLE.set(rt.entries);
     LOCKS.set(0);
     unsafe { worker_in(rt, q) };
     (take(), LOCKS.get())
@@ -111,7 +112,7 @@ fn run(rt: &Runtime, q: &Queue) -> (Vec<Seen>, u32) {
 fn direct_dispatch_preserves_arguments_and_only_the_native_tail_uses_single_claims() {
     fixture(513, |rt, _| {
         for (start, end) in [(0, 0), (3, 34), (3, 35), (7, 513)] {
-            TABLE.set(rt.sites.entries);
+            TABLE.set(rt.entries);
             LOCKS.set(0);
             let old = queue(start, end);
             drain_batches(&old, |q| unsafe { single(q) });
@@ -145,13 +146,13 @@ fn unknown_entry_returns_only_the_unprocessed_suffix_to_native() {
         assert!(locks > 512);
         rt.sites.text_end += 1;
         let mut count = 0;
-        rt.sites.entry_count = 7;
+        rt.entry_count = 7;
         assert_eq!(
             unsafe { dispatch::claimed(&rt, &queue(1, 8), |_| count += 1) },
             1
         );
-        rt.sites.entry_count = 512;
-        rt.sites.entries += 32;
+        rt.entry_count = 512;
+        rt.entries += 32;
         assert_eq!(
             unsafe { dispatch::claimed(&rt, &queue(1, 8), |_| count += 1) },
             1

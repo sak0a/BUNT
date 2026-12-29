@@ -9,27 +9,42 @@
 //! title's memory. The run ends later, somewhere else. The second function
 //! also notes each of its calls in an array of 5,500, as unguarded.
 //!
-//! Both functions are entered here first. A single record that has no place
-//! is left out, and a job's records are cut to the places left, so what is
-//! too much is not drawn in that frame. The game had no way to draw such a
-//! frame at all. The last [`SPARE`] places stay free. A single record is not
-//! counted while it is on its way, which would cost each of them two locked
-//! instructions, and those places are for the ones that other threads add
-//! between the look and the record. Below that nothing changes. A single
-//! record left out also is not marked as seen, which it is not. Neither of
-//! that function's two callers uses what it returns.
+//! Two things are done about it. Before the title runs the array moves to
+//! memory of ours with room for a million records ([`make_room`]). The pointer
+//! stays where it is, and so do the job notes. Every instruction that reaches
+//! the array gets its new address: 30 by its own address, which the loader
+//! finds and counts, and 17 by the distance from the job notes in front of
+//! it, which are named here with the value each has. With any other number or
+//! value the array stays. A frame below 47,500 records is as before, at
+//! another address. What the title makes from the list grows with it, as
+//! Clancy's authors read it: the copy for shadows, the passes' lists and one
+//! job for 64 or 128 records.
+//!
+//! And both functions are entered here first ([`install`]). A single record
+//! that has no place is left out, and a job's records are cut to the places
+//! left, so what is too much is not drawn in that frame. With the room above
+//! that is only for a frame with more than 5,500 job notes. The last
+//! [`SPARE`] places stay free. A single record is not counted while it is on
+//! its way, which would cost each of them two locked instructions, and those
+//! places are for the ones that other threads add between the look and the
+//! record. Below that nothing changes. A single record left out also is not
+//! marked as seen, which it is not. Neither of that function's two callers
+//! uses what it returns.
 //!
 //! The fault was found by 0-afk620 (issue 2700 of Vodka) and the first guard
 //! is by sanleesam (its pull request 3217) and grosterr (its pull request
-//! 96). This follows the shape Darner (3a2e403d) and Suspect (b2b8b20,
+//! 96). [`install`] follows the shape Darner (3a2e403d) and Suspect (b2b8b20,
 //! `instance_list.rs`) gave it. LarpCity (`instance_room.rs`) has the same
-//! places, and Clancy (`scene_queue.rs`) the same array and pointer. It moves
-//! the array to one with more room instead. All are GPL-3.0-or-later.
+//! places. The move is from Clancy (cb464ac, `scene_queue.rs`) and Palmline by
+//! DismalWraps (in GIMZZY, d65f6af, `title_guards/scene_queue.rs`), which name
+//! the same instructions and values. All are GPL-3.0-or-later.
 
 use super::Image;
+use crate::relocate::{Moved, move_data};
 use std::sync::atomic::{AtomicU32, AtomicU64, AtomicUsize, Ordering};
 
 pub(super) const SWITCH: &str = "JAXE_OBJECT_LIST_GUARD";
+pub(super) const ROOM_SWITCH: &str = "JAXE_OBJECT_LIST_ROOM";
 
 /// `fn(object)`, adds one record: `push rsi`; `push rdi`; `push rbx`;
 /// `mov eax, 20h`
@@ -60,7 +75,45 @@ const FOUND: usize = 4;
 /// Places kept free: more than there are threads that add.
 const SPARE: usize = 128;
 
+/// The records there is room for once the array has moved: 32 MiB.
+const MORE_RECORDS: usize = 1 << 20;
+/// How far behind the job notes the array is.
+const GAP: i32 = (RECORDS - JOBS) as i32;
+/// How the title's code reaches the array.
+const ARRAY: Moved = Moved {
+    rva: RECORDS as u32,
+    len: (NEXT - RECORDS) as u32,
+    room: (MORE_RECORDS * RECORD) as u32,
+    sites: 30,
+    extra: &[],
+    // A record, its flags at +0Ch or its word at +18h, from the job notes.
+    fields: &[
+        (0x10E_0D36, GAP),
+        (0x10E_0D3E, GAP),
+        (0x25F_5512, GAP),
+        (0x25F_551A, GAP),
+        (0x3D7_5901, GAP),
+        (0x3D7_7276, GAP),
+        (0x547_C0BF, GAP),
+        (0x220_117E, GAP + 0x18),
+        (0x266_B929, GAP + 0x18),
+        (0x547_BFF7, GAP + 0xC),
+    ],
+    // From a record back to its distance from the job notes.
+    negated: &[
+        (0x220_0F32, -GAP),
+        (0x266_B8B4, -GAP),
+        (0x3D7_58C0, -GAP),
+        (0x3D7_58ED, -GAP),
+        (0x3D7_71DB, -GAP),
+        (0x546_C607, -GAP),
+        (0x547_BF87, -GAP),
+    ],
+};
+
 static BASE: AtomicUsize = AtomicUsize::new(0);
+/// Where the array has moved to, 0 while it is the title's own.
+static MOVED_TO: AtomicUsize = AtomicUsize::new(0);
 /// The title's functions as they were.
 static ADD_AS_WAS: AtomicUsize = AtomicUsize::new(0);
 static ADD_FOUND_AS_WAS: AtomicUsize = AtomicUsize::new(0);
@@ -111,24 +164,38 @@ impl Drop for Places {
     }
 }
 
-/// How many records are in front of `next` in the list of the image at
-/// `base`. A pointer to none of its places counts as a full list.
-fn records_before(base: usize, next: usize) -> usize {
-    match next.checked_sub(base + RECORDS) {
-        Some(bytes) if bytes.is_multiple_of(RECORD) => bytes / RECORD,
-        _ => MOST_RECORDS,
+/// The first record's address and how many there is room for, in the image
+/// at `base`.
+fn array(base: usize) -> (usize, usize) {
+    match MOVED_TO.load(Ordering::Acquire) {
+        0 => (base + RECORDS, MOST_RECORDS),
+        moved_to => (moved_to, MORE_RECORDS),
     }
 }
 
-fn records_used(base: usize) -> usize {
+/// How many records are in front of `next` in an array of `most` from
+/// `first` on. A pointer to none of its places counts as a full one.
+fn records_before(first: usize, most: usize, next: usize) -> usize {
+    match next.checked_sub(first) {
+        Some(bytes) if bytes.is_multiple_of(RECORD) => bytes / RECORD,
+        _ => most,
+    }
+}
+
+/// The records in the list, and how many it has room for.
+fn records(base: usize) -> (usize, usize) {
+    let (first, most) = array(base);
     // SAFETY: the title's pointer in its mapped image, aligned, which it
     // changes with locked instructions.
     let next = unsafe { AtomicUsize::from_ptr((base + NEXT) as *mut usize) };
-    records_before(base, next.load(Ordering::SeqCst))
+    (
+        records_before(first, most, next.load(Ordering::SeqCst)),
+        most,
+    )
 }
 
 fn jobs_used(base: usize) -> usize {
-    // SAFETY: as in `records_used`.
+    // SAFETY: as in `records`.
     let used = unsafe { AtomicU32::from_ptr((base + JOBS_USED) as *mut u32) };
     used.load(Ordering::SeqCst) as usize
 }
@@ -141,7 +208,7 @@ fn left_out(records: usize) {
     if before == 0 || before.ilog2() != all.ilog2() {
         tracing::warn!(
             left_out = all,
-            "guard: a frame saw more objects than the title's list of {MOST_RECORDS} holds; the rest is not drawn in it ({SWITCH})"
+            "guard: a frame saw more objects than the title's list holds; the rest is not drawn in it ({SWITCH})"
         );
     }
 }
@@ -150,8 +217,8 @@ fn left_out(records: usize) {
 extern "system" fn add(object: usize, b: usize, c: usize, d: usize) -> usize {
     // First the places taken: a job gives them back when its records count.
     let taken = RECORDS_TAKEN.load(Ordering::SeqCst);
-    let used = records_used(BASE.load(Ordering::Relaxed));
-    if used + taken >= MOST_RECORDS - SPARE {
+    let (used, most) = records(BASE.load(Ordering::Relaxed));
+    if used + taken >= most - SPARE {
         left_out(1);
         return 0;
     }
@@ -182,8 +249,8 @@ extern "system" fn add_found(job: *const usize, found: *mut u8, c: usize, d: usi
     // Both are held until the records are in the list.
     let job_place = Places::take(&JOBS_TAKEN, MOST_JOBS, 1, || jobs_used(base));
     let places = job_place.as_ref().and_then(|_| {
-        let most = MOST_RECORDS - SPARE;
-        Places::take(&RECORDS_TAKEN, most, wanted as usize, || records_used(base))
+        let most = array(base).1 - SPARE;
+        Places::take(&RECORDS_TAKEN, most, wanted as usize, || records(base).0)
     });
     let kept = places.as_ref().map_or(0, |places| places.count as u32);
     if kept < wanted {
@@ -193,6 +260,28 @@ extern "system" fn add_found(job: *const usize, found: *mut u8, c: usize, d: usi
         unsafe { *count = kept };
     }
     as_was(job, found, c, d)
+}
+
+/// Moves the array of `image` to memory with room for more, and gives how
+/// many records there is room for.
+///
+/// # Safety
+/// [`super::make_room`]'s contract.
+pub(super) unsafe fn make_room(image: Image) -> Result<usize, String> {
+    image
+        .at(NEXT, size_of::<usize>())
+        .ok_or("the list is outside the image")?;
+    // SAFETY: the build [`ARRAY`] was written for, by contract, which has
+    // not run and has no hook in it.
+    let homes = unsafe { move_data(image.base, &[ARRAY]) }.map_err(|why| why.to_string())?;
+    MOVED_TO.store(homes[0], Ordering::Release);
+    Ok(MORE_RECORDS)
+}
+
+/// Where the array has moved to, and how many records it has room for.
+pub(super) fn moved() -> Option<(usize, usize)> {
+    let moved_to = MOVED_TO.load(Ordering::Acquire);
+    (moved_to != 0).then_some((moved_to, MORE_RECORDS))
 }
 
 /// Enters both functions of `image` here first.
@@ -237,15 +326,25 @@ mod tests {
 
     #[test]
     fn a_pointer_to_no_place_of_the_list_counts_as_full() {
-        const BASE: usize = 0x7FFD_1EA4_0000;
-        let first = BASE + RECORDS;
-        assert_eq!(records_before(BASE, first), 0);
-        assert_eq!(records_before(BASE, first + 3 * RECORD), 3);
-        assert_eq!(records_before(BASE, BASE + NEXT), MOST_RECORDS);
+        const FIRST: usize = 0x7FFD_27FA_BFF0;
+        let before = |next| records_before(FIRST, 100, next);
+        assert_eq!(before(FIRST), 0);
+        assert_eq!(before(FIRST + 3 * RECORD), 3);
+        assert_eq!(before(FIRST + 100 * RECORD), 100);
         // Such as an object's address, which the record too many leaves.
-        for next in [0, 0x2_6728_2200, first - RECORD, first + 1, usize::MAX] {
-            assert!(records_before(BASE, next) >= MOST_RECORDS, "{next:#x}");
+        for next in [0, 0x2_6728_2200, FIRST - RECORD, FIRST + 1, usize::MAX] {
+            assert!(before(next) >= 100, "{next:#x}");
         }
+    }
+
+    #[test]
+    fn no_place_that_reaches_the_array_is_named_twice() {
+        let named = ARRAY.fields.iter().chain(ARRAY.negated);
+        let mut named: Vec<u32> = named.map(|&(at, _)| at).collect();
+        named.sort_unstable();
+        // Fields of four bytes that do not overlap.
+        assert!(named.windows(2).all(|pair| pair[0] + 4 <= pair[1]));
+        assert_eq!(named.len(), 17);
     }
 
     #[test]
@@ -277,13 +376,17 @@ mod title_tests {
     /// What is put in the list: like an object's address, none of its places.
     const OBJECT: usize = 0x2_6728_2200;
     /// Memory behind the pointer, for the records that are too much.
-    const BEHIND: usize = 0x8000;
+    const BEHIND: usize = 0x7FF0;
+    /// `fn()`, starts a frame's list: `lea rax, [RECORDS]`;
+    /// `mov [NEXT], rax`; `ret`.
+    const START: usize = 0x25E_6400;
 
     /// Writes a record for [`OBJECT`] to `at`, if the list or the memory
     /// behind it is there. The title does not ask.
     fn write(at: usize) {
-        let list = BASE.load(Ordering::Relaxed) + RECORDS;
-        if (list..list + NEXT - RECORDS + BEHIND - RECORD).contains(&at) {
+        let (first, most) = array(BASE.load(Ordering::Relaxed));
+        let behind = if moved().is_none() { BEHIND } else { 0 };
+        if (first..first + most * RECORD + behind).contains(&at) {
             // SAFETY: committed by `Lists::new`.
             unsafe { (at as *mut usize).write_unaligned(OBJECT) };
         }
@@ -328,12 +431,59 @@ mod title_tests {
         _alone: MutexGuard<'static, ()>,
     }
 
+    const PAGE: usize = 0x1000;
+
     impl Lists {
+        /// The pages of the stand-in's code.
+        fn pages() -> impl Iterator<Item = usize> {
+            let named = ARRAY.fields.iter().chain(ARRAY.negated);
+            let mut pages: Vec<_> = named.map(|&(at, _)| at as usize).collect();
+            pages.extend([ADD, ADD_FOUND]);
+            pages.iter_mut().for_each(|at| *at &= !(PAGE - 1));
+            pages.sort_unstable();
+            pages.dedup();
+            pages.into_iter()
+        }
+
+        /// The headers of an image with each of those pages as a section, and
+        /// what reaches the array in them: 30 instructions and 17 fields.
+        fn write_image(title: Title) {
+            title.write(0, b"MZ");
+            title.write(0x3C, &0x80u32.to_le_bytes());
+            title.write(0x80, b"PE\0\0");
+            title.write(0x86, &(Self::pages().count() as u16).to_le_bytes());
+            title.write(0x94, &240u16.to_le_bytes());
+            title.write(0x98, &0x20Bu16.to_le_bytes());
+            for (n, page) in Self::pages().enumerate() {
+                let section = 0x188 + 40 * n;
+                title.write(section + 8, &(PAGE as u32).to_le_bytes());
+                title.write(section + 12, &(page as u32).to_le_bytes());
+                title.write(section + 36, &0x2000_0000u32.to_le_bytes());
+                title.write(page, &[0xCC; PAGE]);
+            }
+            for &(at, value) in ARRAY.fields.iter().chain(ARRAY.negated) {
+                title.write(at as usize, &value.to_le_bytes());
+            }
+            // Each gives the array's address; the first also starts a list.
+            for n in 0..ARRAY.sites as usize {
+                let at = START + 0x10 * n;
+                title.write(at, &[0x48, 0x8D, 0x05]);
+                title.write(at + 3, &((RECORDS - at - 7) as u32).to_le_bytes());
+                title.write(at + 7, &[0xC3]);
+            }
+            title.write(START + 7, &[0x48, 0x89, 0x05]);
+            title.write(START + 10, &((NEXT - START - 14) as u32).to_le_bytes());
+            title.write(START + 14, &[0xC3]);
+        }
+
         fn new() -> Self {
             let _alone = ONE_AT_A_TIME.lock().unwrap_or_else(|e| e.into_inner());
-            let lists = (JOBS, NEXT + BEHIND - JOBS);
-            let title = Title::new(NEXT + 0x1_0000, &[(ADD, 0x40), (ADD_FOUND, 0x40), lists]);
+            let mut used: Vec<_> = Self::pages().map(|page| (page, PAGE)).collect();
+            used.extend([(0, PAGE), (JOBS, NEXT + BEHIND - JOBS)]);
+            let title = Title::new(NEXT + 0x1_0000, &used);
             BASE.store(title.base, Ordering::Relaxed);
+            MOVED_TO.store(0, Ordering::Relaxed);
+            Self::write_image(title);
             // What the entry did is undone: `add rsp, 20h` for the second;
             // `pop rbx`; `pop rdi`; `pop rsi`.
             const POPS: [u8; 3] = [0x5B, 0x5F, 0x5E];
@@ -370,16 +520,35 @@ mod title_tests {
             lists
         }
 
+        fn with_room() -> Self {
+            let lists = Self::new();
+            // SAFETY: as above.
+            unsafe {
+                assert_eq!(make_room(lists.title.image()), Ok(MORE_RECORDS));
+                install(lists.title.image()).unwrap();
+            }
+            lists
+        }
+
+        /// The title's code that starts a frame's list.
+        fn start(&self) {
+            // SAFETY: the stand-in's, which takes nothing.
+            let start: extern "system" fn() =
+                unsafe { std::mem::transmute(self.title.base + START) };
+            start();
+            self.title.word(JOBS_USED).store(0, Ordering::SeqCst);
+        }
+
         /// The list holds `records`, the notes `jobs`.
         fn fill(&self, records: usize, jobs: u32) {
-            let next = self.title.base + RECORDS + records * RECORD;
+            let next = array(self.title.base).0 + records * RECORD;
             self.title.long(NEXT).store(next as u64, Ordering::SeqCst);
             self.title.word(JOBS_USED).store(jobs, Ordering::SeqCst);
         }
 
         fn records(&self) -> usize {
             let next = self.title.long(NEXT).load(Ordering::SeqCst) as usize;
-            next.wrapping_sub(self.title.base + RECORDS) / RECORD
+            next.wrapping_sub(array(self.title.base).0) / RECORD
         }
 
         fn jobs(&self) -> u32 {
@@ -411,6 +580,70 @@ mod title_tests {
     fn an_image_with_other_code_stays_as_it_is() {
         let lists = Lists::new();
         refuses_every_changed_byte(lists.title, &SITES, install);
+    }
+
+    /// A frame with 50,000 objects: each is in the list, and what lies behind
+    /// the array in the image is as it was.
+    #[test]
+    fn a_frame_with_more_objects_than_the_title_has_room_for_keeps_them_all() {
+        let lists = Lists::with_room();
+        let left_out = LEFT_OUT.load(Ordering::Relaxed);
+        lists.start();
+        let scan = Scan::into(lists.title.base + NEXT);
+        (0..150).for_each(|_| _ = lists.found(&scan, 320));
+        (0..2_000).for_each(|_| _ = (lists.add)(OBJECT));
+        assert_eq!((lists.records(), lists.jobs()), (50_000, 150));
+        assert_eq!(LEFT_OUT.load(Ordering::Relaxed), left_out);
+        let (first, _) = array(lists.title.base);
+        // SAFETY: the list's records.
+        let object = |n: usize| unsafe { *((first + n * RECORD) as *const usize) };
+        assert!((0..50_000).all(|n| object(n) == OBJECT));
+        assert_eq!(object(50_000), 0);
+        assert_eq!(lists.title.read(NEXT + 8), [0u8; BEHIND - 8]);
+        // The next frame starts in the same place.
+        lists.start();
+        assert_eq!(lists.records(), 0);
+    }
+
+    #[test]
+    fn every_way_to_the_array_leads_to_its_new_place() {
+        let lists = Lists::with_room();
+        let base = lists.title.base;
+        let (first, _) = moved().unwrap();
+        for n in 1..ARRAY.sites as usize {
+            // SAFETY: the stand-in's `lea rax, [RECORDS]`; `ret`.
+            let array: extern "system" fn() -> usize =
+                unsafe { std::mem::transmute(base + START + 0x10 * n) };
+            assert_eq!(array(), first);
+        }
+        let by = first.wrapping_sub(base + RECORDS) as i32;
+        let field = |at: u32| i32::from_le_bytes(lists.title.read(at as usize));
+        assert!(ARRAY.fields.iter().all(|&(at, old)| field(at) == old + by));
+        assert!(ARRAY.negated.iter().all(|&(at, old)| field(at) == old - by));
+    }
+
+    /// One field or instruction that is not as it was read: the array stays,
+    /// and the title's own room is what counts.
+    #[test]
+    fn the_array_stays_in_an_image_with_other_code() {
+        let lists = Lists::new();
+        let image = lists.title.image();
+        let fields = ARRAY.fields.iter().chain(ARRAY.negated);
+        let places: Vec<_> = fields.map(|&(at, _)| at as usize).collect();
+        for at in places {
+            let [was]: [u8; 1] = lists.title.read(at);
+            lists.title.write(at, &[was ^ 0x40]);
+            // SAFETY: the stand-in, which nothing runs yet.
+            assert!(unsafe { make_room(image) }.is_err(), "title+{at:#x}");
+            lists.title.write(at, &[was]);
+        }
+        // An instruction less.
+        lists.title.write(START + 0x10, &[0xC3; 8]);
+        // SAFETY: as above.
+        assert!(unsafe { make_room(image) }.is_err());
+        assert_eq!(array(image.base), (image.base + RECORDS, MOST_RECORDS));
+        lists.start();
+        assert_eq!(lists.records(), 0);
     }
 
     #[test]

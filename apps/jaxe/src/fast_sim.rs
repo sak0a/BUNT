@@ -39,6 +39,10 @@ impl Mode {
 struct Runtime {
     base: usize,
     sites: Simulation,
+    /// The address of the entries, and how many there may be: the ones in
+    /// the image, or the larger place the loader has moved them to.
+    entries: usize,
+    entry_count: usize,
 }
 
 static RUNTIME: OnceLock<Runtime> = OnceLock::new();
@@ -152,6 +156,16 @@ unsafe fn worker_in(rt: &Runtime, queue: &Queue) {
 }
 
 impl Runtime {
+    /// With the entries where the image has them.
+    fn new(base: usize, sites: Simulation) -> Self {
+        Self {
+            base,
+            sites,
+            entries: base + sites.entries,
+            entry_count: sites.entry_count as usize,
+        }
+    }
+
     // SAFETY: caller provides the intact, mapped image for the selected table.
     unsafe fn matches(&self, size: usize, mode: Mode) -> bool {
         let s = self.sites;
@@ -257,7 +271,10 @@ unsafe fn install_mode(hash: &str, base: usize, size: usize, mode: Mode) -> Resu
         tracing::warn!("fast simulation: unsupported image, using normal scheduling");
         return Ok(());
     };
-    let rt = Runtime { base, sites };
+    let mut rt = Runtime::new(base, sites);
+    if let Some(moved) = jaxe_loader::moved_object_list() {
+        (rt.entries, rt.entry_count) = moved;
+    }
     // SAFETY: the matching table comes from the original image hash.
     if !unsafe { rt.matches(size, mode) } {
         tracing::warn!(
