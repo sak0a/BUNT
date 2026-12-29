@@ -745,14 +745,47 @@ fn release_in_place(handle: u64) {
     layer::release(handle);
 }
 
-/// The in-place handle `handle` holds the levels from entry `first` on.
-fn set_levels(handle: u64, first: u32) {
+/// The in-place handle `handle` holds the levels from entry `first` on. The
+/// entry its reads are to bring that up to (`layer::set_levels`).
+fn set_levels(handle: u64, first: u32) -> u32 {
+    #[cfg(test)]
+    if let Some(from) = growth_tests::holds_from(handle, first) {
+        return from;
+    }
     if layer::is_handle(handle) {
-        layer::set_levels(handle, first);
-    } else {
-        warn(Warn::NotHandle, || {
-            format!("an in-place texture's memory is no handle ({handle:#x})")
-        });
+        return layer::set_levels(handle, first);
+    }
+    warn(Warn::NotHandle, || {
+        format!("an in-place texture's memory is no handle ({handle:#x})")
+    });
+    first
+}
+
+/// The in-place handle `handle`, of `cur` levels as the title counts them,
+/// grows to `w`. The levels it holds: fewer than `cur` after a growth that
+/// missed a piece, whose levels no read of the title's own would bring again.
+fn grow(handle: u64, class: Class, cur: u32, w: u32) -> u32 {
+    let from = set_levels(handle, class.first(w));
+    (1..=cur).rev().find(|&k| class.first(k) >= from).unwrap_or(0)
+}
+
+/// Reads again the levels a growth missed a piece of (`layer::lacking`): the
+/// title counts them as there and may never grow the texture again. Under the
+/// title's lock, ahead of the job's stamp: the reader takes them as the job's.
+fn read_lacking(t: &At) {
+    #[cfg(not(test))]
+    let lacking = layer::lacking();
+    #[cfg(test)]
+    let lacking = growth_tests::LACKING.take();
+    for of in lacking {
+        let class = t.class(of.texinfo);
+        let texture = t.slot(of.texinfo).texture();
+        let w = class.entries().wrapping_sub(of.first);
+        if texture != 0 && memory(texture) == of.handle && w > class.n() && w <= class.entries() {
+            // (Fewer than `w`, for the layer said so under the same lock.)
+            let held = grow(of.handle, class, w, w).min(w - 1);
+            read_in_place(t, of.handle, of.texinfo, class, held, w);
+        }
     }
 }
 
@@ -764,8 +797,11 @@ fn set_levels(handle: u64, first: u32) {
 extern "system" fn residency_update(job: u64) -> u64 {
     #[cfg(feature = "diagnostics")]
     let _timing = jaxe_gpu::mip_trace::span(jaxe_gpu::mip_trace::Kind::Residency, 0);
-    let t = at();
-    let job = job as usize;
+    update(at(), job as usize)
+}
+
+/// The body of `tex_mip_residency_update_q`.
+fn update(t: &At, job: usize) -> u64 {
     let mut counter: i32 = 0;
     // SAFETY: the title's job, its ring and entries, its lists; under the
     // title's lock.
@@ -915,6 +951,7 @@ extern "system" fn residency_update(job: u64) -> u64 {
                 }
             }
         }
+        read_lacking(t);
         // 0x14012308B
         let pages_in = get::<i32>(job + 0x78);
         t.pool_gives(&POOL_OWED, job_gives(pages_in, counter));
@@ -969,7 +1006,8 @@ fn slot_takes(t: &At, slot: Slot, memory: u64) {
 /// place: per new level entry (one read of them all for a single slice).
 /// The title's mapping of the new levels' pages (pager op 2, per slice) is
 /// the handle's level set: set at its hand-out, or here for a growth of the
-/// slot texture's handle. Every read asked, the change is issued. A change
+/// slot texture's handle. That one's reads begin at the first level the
+/// handle lacks ([`grow`]). Every read asked, the change is issued. A change
 /// the layer answered from a texture on the card (`layer::wants_reads`)
 /// makes none of the reads; the rest is as the title's (the job's stamp,
 /// lists and the pool's count are the residency update's, unchanged).
@@ -1020,12 +1058,17 @@ fn commit_levels(t: &At, texinfo: usize, entry: Entry) {
     } else if n < cur {
         // 0x1443C4945: in place -> in place, the slot texture's handle grows.
         let handle = self::memory(slot.texture());
-        set_levels(handle, class.first(w));
-        (handle, cur)
+        (handle, grow(handle, class, cur, w))
     } else {
         // 0x1443C48C1: whole -> in place, every level into the new handle.
         (entry.memory(), 0)
     };
+    read_in_place(t, handle, texinfo, class, held, w);
+}
+
+/// The reads of an in-place handle's levels past the `held` it has, up to
+/// `w` of them, for its open change, which is issued.
+fn read_in_place(t: &At, handle: u64, texinfo: usize, class: Class, held: u32, w: u32) {
     // The layer may have the new level set on the card: then no read.
     let wants = layer::wants_reads(handle);
     // 0x1443C4962
@@ -3446,6 +3489,207 @@ mod release_tests {
         // SAFETY: as above.
         unsafe { release_through(t.at_mut() as u64, |_| assert!(layer::is_loaded(handle))) };
         assert!(!layer::is_loaded(handle));
+    }
+}
+
+/// The reads of an in-place texture's growth, in a stand-in of the title. The
+/// layer shows nothing with no device: what it answers is stood in for here,
+/// and tested there (`jaxe_gpu::mips`, `incomplete_growth_tests`).
+#[cfg(test)]
+mod growth_tests {
+    use super::*;
+    use std::cell::{Cell, RefCell};
+
+    thread_local! {
+        /// The handle whose reads begin past this entry, not at the title's.
+        static COARSER: Cell<Option<(u64, u32)>> = const { Cell::new(None) };
+        pub(super) static LACKING: RefCell<Vec<layer::Lacking>> = const { RefCell::new(Vec::new()) };
+        /// The changes asked of the layer: the first entry of each.
+        static CHANGES: RefCell<Vec<u32>> = const { RefCell::new(Vec::new()) };
+        /// The reads asked of the title: (level entry, bytes into it, bytes).
+        static READS: RefCell<Vec<(u64, u64, u64)>> = const { RefCell::new(Vec::new()) };
+        /// How many of them the job's stamp counted.
+        static STAMPED: Cell<usize> = const { Cell::new(0) };
+    }
+
+    pub(super) fn holds_from(handle: u64, first: u32) -> Option<u32> {
+        CHANGES.with_borrow_mut(|c| c.push(first));
+        COARSER.get().filter(|&(of, _)| of == handle).map(|(_, from)| from)
+    }
+
+    /// Three level entries, those past the coarsest in place: pages of 4 KiB.
+    const ENTRIES: u32 = 3;
+    const WHOLE: u32 = 1;
+    const OFFSETS: [u16; 3] = [48, 16, 0];
+    const PAGES: [u16; 3] = [64, 32, 16];
+    const STRIDE: u16 = 112;
+
+    extern "system" fn pool_release(_: u64) {}
+    extern "system" fn file_offset(_: u64, entry: u64) -> u64 {
+        entry << 32
+    }
+    extern "system" fn file_object(_: u64) -> u64 {
+        0
+    }
+    extern "system" fn level_bytes(_: u64, entry: u64) -> u64 {
+        u64::from(PAGES[entry as usize]) << 12
+    }
+    extern "system" fn read(_: u64, offset: u64, to: u64, _: u64, size: u64) {
+        assert_ne!(to, 0);
+        READS.with_borrow_mut(|r| r.push((offset >> 32, offset & 0xFFFF_FFFF, size)));
+    }
+    extern "system" fn issued_seq() -> u64 {
+        STAMPED.set(READS.with_borrow(Vec::len));
+        7
+    }
+
+    /// The title's memory these functions look at, at addresses of the test's
+    /// own (the image is at 0).
+    #[repr(C, align(16))]
+    struct Title {
+        class: [u8; 56],
+        texinfo: [u8; 8],
+        slot: [u8; 16],
+        texture: [u8; 0x20],
+        slots: usize,
+        pending: usize,
+        reading: usize,
+        reading_tail: usize,
+        job: [u8; 0x80],
+        ring: [u8; 0x18],
+        entries: [[u8; 16]; 2],
+    }
+
+    impl Title {
+        /// A texture of `slices` that the title counts `levels` of, in place.
+        fn new(slices: u16, levels: u8) -> (Box<Title>, At, u64) {
+            let mut m = *jaxe_game::mips::mips(jaxe_game::KNOWN_BUILDS[0].blake3).unwrap();
+            // SAFETY: all of it plain bytes and addresses.
+            let mut title: Box<Title> = Box::new(unsafe { std::mem::zeroed() });
+            let size = (u32::from(slices) * u32::from(STRIDE)) << 12;
+            let handle = layer::hand_out(&Range {
+                kind: Kind::InPlace,
+                texinfo: 0,
+                class: 0,
+                desc: [0; 14],
+                first: ENTRIES - u32::from(levels),
+                size: u64::from(size),
+                cpu_read: false,
+                shifted: false,
+                content: None,
+            });
+            let class = title.class.as_mut_ptr() as usize;
+            let slot = title.slot.as_mut_ptr() as usize;
+            let texture = title.texture.as_mut_ptr() as usize;
+            // SAFETY: inside the fields above.
+            unsafe {
+                put(class + 4, ENTRIES | WHOLE << 24);
+                put(class + 24, OFFSETS);
+                put(class + 32, PAGES);
+                put(class + 40, [slices, STRIDE]);
+                put(class + 44, size);
+                put(slot, texture);
+                put(slot + 12, [levels, 0, levels, 0]);
+                put(texture + 0x18, handle);
+            }
+            title.slots = slot;
+            let g = &mut m.globals;
+            g.classes = class;
+            g.slots = &raw const title.slots as usize;
+            g.jobs_pending = &raw const title.pending as usize;
+            g.jobs_reading = &raw const title.reading as usize;
+            g.jobs_reading_tail = &raw const title.reading_tail as usize;
+            let c = &mut m.calls;
+            c.pool_release = pool_release as *const () as usize;
+            c.file_offset = file_offset as *const () as usize;
+            c.file_object = file_object as *const () as usize;
+            c.level_bytes = level_bytes as *const () as usize;
+            c.read = read as *const () as usize;
+            c.issued_seq = issued_seq as *const () as usize;
+            READS.take();
+            CHANGES.take();
+            COARSER.set(None);
+            let t = At { m: Box::leak(Box::new(m)), base: 0 };
+            (title, t, handle)
+        }
+
+        fn texinfo(&self) -> usize {
+            self.texinfo.as_ptr() as usize
+        }
+
+        /// The title's job grows the texture from `cur` levels to `w` (none:
+        /// a job of no entry).
+        fn job(&mut self, t: &At, grows: Option<(u32, u32)>) {
+            let texinfo = self.texinfo() as u64;
+            let (job, ring) = (self.job.as_mut_ptr() as usize, self.ring.as_mut_ptr() as usize);
+            self.pending = job;
+            let entries = self.entries.as_mut_ptr() as usize;
+            // SAFETY: inside the fields above.
+            unsafe {
+                put(ring, entries);
+                put(ring + 0x10, 2u32);
+                put(job + 0x60, ring);
+                put(job + 0x68, [0, u32::from(grows.is_some())]);
+                if let Some((cur, w)) = grows {
+                    put(entries, u64::from(cur) | u64::from(w) << 61 | texinfo);
+                }
+                assert_eq!(update(t, job), 7);
+            }
+        }
+    }
+
+    /// The reads of the levels `held + 1..=w`, one per slice, as the title's.
+    fn levels(slices: u64, held: u32, w: u32) -> Vec<(u64, u64, u64)> {
+        let of = |k: u32| {
+            let (entry, bytes) = (ENTRIES - k, u64::from(PAGES[(ENTRIES - k) as usize]) << 12);
+            (0..slices).map(move |slice| (u64::from(entry), slice * bytes, bytes))
+        };
+        (held + 1..=w).flat_map(of).collect()
+    }
+
+    #[test]
+    fn a_growth_reads_all_the_levels_the_handle_lacks() {
+        // The handle holds what the title counts: the new level, as before.
+        let (mut title, t, _) = Title::new(2, 2);
+        title.job(&t, Some((2, 3)));
+        assert_eq!(READS.take(), levels(2, 2, 3));
+        assert_eq!(CHANGES.take(), [0]);
+
+        // The growth from one level to two missed a piece: the title counts
+        // two, the handle holds one.
+        let (mut title, t, handle) = Title::new(2, 2);
+        COARSER.set(Some((handle, ENTRIES - 1)));
+        title.job(&t, Some((2, 3)));
+        assert_eq!(READS.take(), levels(2, 1, 3), "the level missed is read by nobody");
+        assert_eq!(CHANGES.take(), [0]);
+
+        // One slice: the levels in one read, from the first of them on.
+        for (from, entry, pages) in [(1, 0, 64), (2, 1, 96), (3, 2, 112)] {
+            let (mut title, t, handle) = Title::new(1, 2);
+            COARSER.set(Some((handle, from)));
+            title.job(&t, Some((2, 3)));
+            assert_eq!(READS.take(), [(entry, 0, pages << 12)], "held from entry {from}");
+        }
+    }
+
+    #[test]
+    fn a_growth_that_missed_is_read_again_with_the_next_job() {
+        let (mut title, t, handle) = Title::new(2, 2);
+        COARSER.set(Some((handle, ENTRIES - 1)));
+        let texinfo = title.texinfo();
+        let lacking = |handle| layer::Lacking { handle, texinfo, first: 1 };
+        LACKING.set(vec![lacking(handle)]);
+        title.job(&t, None);
+        assert_eq!(CHANGES.take(), [1], "the levels the title counts");
+        assert_eq!(STAMPED.get(), 2, "ahead of the job's stamp");
+        assert_eq!(READS.take(), levels(2, 1, 2));
+        assert!(LACKING.take().is_empty());
+
+        // Nothing lacks, or the slot's texture is at another handle by now.
+        title.job(&t, None);
+        LACKING.set(vec![lacking(handle + 1)]);
+        title.job(&t, None);
+        assert_eq!((READS.take(), CHANGES.take()), (vec![], vec![]));
     }
 }
 
