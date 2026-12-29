@@ -456,9 +456,10 @@ in place of the engine. The rest needs the real game, a mouse, or another PC. Us
   packages ask first.
 - Only the switches the launcher sets reach the engine. `JAXE_*` variables of the launcher's own environment are
   removed, as `Start-Game` does; the summary and the preview ignore them too. Only `JAXE_ADAPTIVE_FSR`,
-  `JAXE_ALIAS_SHARE`, `JAXE_MIP_TILES`, `JAXE_NATIVE_RENDER`, `JAXE_RDNA4` and `JAXE_VRR_HZ` are taken over from there,
-  also through `jaxe Launcher.cmd`. A benchmark with one of them is no standard run. After an update from `jaxe.ps1` they
-  count again from the next start on, because until then they may be those of its last game.
+  `JAXE_ALIAS_SHARE`, `JAXE_BC7_DISK`, `JAXE_DYNAMIC_ASYNC`, `JAXE_MIP_TILES`, `JAXE_NATIVE_RENDER`, `JAXE_RDNA4` and
+  `JAXE_VRR_HZ` are taken over from there, also through `jaxe Launcher.cmd`. A benchmark with one of them is no standard
+  run. After an update from `jaxe.ps1` they count again from the next start on, because until then they may be those of
+  its last game.
 
 ### Different on purpose
 

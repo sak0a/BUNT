@@ -79,6 +79,8 @@ All five GPU work reductions run by default when eligible. Set `JAXE_GPU_WORK_RE
 
 Hardware compute uses adaptive upload signals by default once the compute queue has started. Eligible uploads share the next graphics signal. Mixed uploads still execute separately. When compute actually waits on a shared signal, the next eight eligible submissions signal their uploads earlier. Title waits, copy dependencies and resource checks still apply.
 
+**The launchers send `JAXE_DYNAMIC_ASYNC=0`** until a matched Windows A/B exists. Set `JAXE_DYNAMIC_ASYNC=1` in Advanced variables to try it.
+
 Set `JAXE_DYNAMIC_ASYNC=0` and restart to restore the previous signal policy. Remove the override and restart to restore the default. This policy requires `JAXE_LIGHTING_SCHEDULE`, folded uploads and layer coalescing. A single queue, legacy barriers or explicit signal batching disables it. Dedicated card checks retain their original ordering.
 
 Compare `fold_candidates`, `upload_signals_saved`, `shared_upload_waits` and `early_uploads` over the same interval. Only `shared_upload_waits` triggers the eight-submission response. The broader `upload_waits` count includes waits on dedicated upload signals. Fewer signals alone do not establish lower GPU load.

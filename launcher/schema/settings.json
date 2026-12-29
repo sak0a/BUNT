@@ -2388,6 +2388,16 @@
       "unset": ""
     },
     {
+      "name": "JAXE_DYNAMIC_ASYNC",
+      "example": "1",
+      "unset": ""
+    },
+    {
+      "name": "JAXE_BC7_DISK",
+      "example": "1",
+      "unset": ""
+    },
+    {
       "name": "JAXE_ADAPTIVE_FSR",
       "example": "1",
       "unset": ""

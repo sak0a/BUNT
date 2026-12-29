@@ -319,7 +319,13 @@ mod tests {
         // What the launcher holds back can be seen and turned on here.
         let held = "tiles,probe,limit,mips,prebuild";
         assert_eq!(new.active["JAXE_RDNA4"], held);
-        for name in ["JAXE_NATIVE_RENDER", "JAXE_MIP_TILES", "JAXE_VRR_HZ"] {
+        for name in [
+            "JAXE_NATIVE_RENDER",
+            "JAXE_MIP_TILES",
+            "JAXE_VRR_HZ",
+            "JAXE_DYNAMIC_ASYNC",
+            "JAXE_BC7_DISK",
+        ] {
             assert_eq!(new.active[name], "0", "{name}");
         }
         test.ctx.change(&[("Extra", "JAXE_RDNA4=all")]).unwrap();

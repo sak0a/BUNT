@@ -7,9 +7,11 @@ use crate::pairs::Pairs;
 use super::plan::Draft;
 
 /// `$HeldSwitches`, which `own` reads. `JAXE_ADAPTIVE_FSR` is the launcher's, not the engine's.
-const NAMES: [&str; 6] = [
+const NAMES: [&str; 8] = [
     "JAXE_ADAPTIVE_FSR",
     "JAXE_ALIAS_SHARE",
+    "JAXE_BC7_DISK",
+    "JAXE_DYNAMIC_ASYNC",
     "JAXE_MIP_TILES",
     "JAXE_NATIVE_RENDER",
     "JAXE_RDNA4",
@@ -39,6 +41,11 @@ impl Draft<'_> {
         // Held until a matched Windows A/B: it waits for 3 FPS below the monitor's advertised maximum, so 57 FPS on a
         // 60 Hz FreeSync screen even with FreeSync off. `auto` or a refresh rate turns it on.
         self.hold_at("JAXE_VRR_HZ", "0");
+        // Held until a matched Windows A/B: every compute submission waits for the newest upload signal, which can be the
+        // title's first group of the frame instead of the uploads alone.
+        self.hold_at("JAXE_DYNAMIC_ASYNC", "0");
+        // Held until a matched Windows A/B: it writes to the cache drive all session and serves 64 blocks at a start.
+        self.hold_at("JAXE_BC7_DISK", "0");
         let named = self.around.adapter.as_ref().unwrap_or(self.hw);
         if self.hw.generation == Gen::Rdna4 || named.generation == Gen::Rdna4 {
             // Held until a matched Windows A/B: `dispatch`, `mesh`, `place` and `dxc`. `all` turns on every trial. The

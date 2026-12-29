@@ -54,7 +54,7 @@ function Open-NextLauncher([string]$Program, [int]$Seconds = 25) {
 }
 # Features that wait for their measurement (Get-Launch). What the environment says about them is a choice, also for
 # BUNT.exe. After an update it has the switches of the older launcher's last game instead, which are nobody's choice.
-$HeldSwitches = 'JAXE_ADAPTIVE_FSR','JAXE_ALIAS_SHARE','JAXE_MIP_TILES','JAXE_NATIVE_RENDER','JAXE_RDNA4','JAXE_VRR_HZ'
+$HeldSwitches = 'JAXE_ADAPTIVE_FSR','JAXE_ALIAS_SHARE','JAXE_BC7_DISK','JAXE_DYNAMIC_ASYNC','JAXE_MIP_TILES','JAXE_NATIVE_RENDER','JAXE_RDNA4','JAXE_VRR_HZ'
 if ($env:JAXE_LAUNCHER_READY) { Remove-Item -Path @($HeldSwitches | ForEach-Object { "Env:$_" }) -ErrorAction SilentlyContinue }
 if ($PSBoundParameters.Count -eq 0 -and [IO.File]::Exists("$PSScriptRoot\BUNT.exe") -and
     (Open-NextLauncher "$PSScriptRoot\BUNT.exe")) { [Environment]::Exit(0) }
@@ -2136,6 +2136,11 @@ function Get-Launch($hw, $s, [switch]$ForGame, $Menus) {
             # Held until a matched Windows A/B: it waits for 3 FPS below the monitor's advertised maximum, so 57 FPS on a
             # 60 Hz FreeSync screen even with FreeSync off. auto or a refresh rate turns it on.
             JAXE_VRR_HZ = '0'
+            # Held until a matched Windows A/B: every compute submission waits for the newest upload signal, which can be
+            # the title's first group of the frame instead of the uploads alone.
+            JAXE_DYNAMIC_ASYNC = '0'
+            # Held until a matched Windows A/B: it writes to the cache drive all session and serves 64 blocks at a start.
+            JAXE_BC7_DISK = '0'
         }
         if ($hw.Gen -eq 'RDNA4' -or $rxAdapter.Gen -eq 'RDNA4') {
             # Held until a matched Windows A/B: dispatch, mesh, place and dxc. all turns on every trial. The engine
@@ -10273,6 +10278,8 @@ function Show-SwitchesGuide {
         ,@('JAXE_MIP_TILES', '1', 'Testing: large textures that load in steps take video memory only for the levels that are there. Watch for wrong textures. Off (0) until it is measured.')
         ,@('JAXE_ALIAS_SHARE', '1', 'Render targets share video memory where the game has them share it. Saves up to about 1 GB, but can tint water and grass. On for cards under 16 GB, off for others until it is measured.')
         ,@('JAXE_VRR_HZ', 'auto', 'Testing: keeps the frame rate 3 below the refresh rate of a FreeSync or G-SYNC screen, for even pacing without V-sync. auto reads the screen, a number sets the rate. Off (0) until it is measured.')
+        ,@('JAXE_DYNAMIC_ASYNC', '1', 'Testing: uploads share the next signal of the graphics queue, and get their own again for a while after compute had to wait for a shared one. Off (0) until it is measured.')
+        ,@('JAXE_BC7_DISK', '1', 'Testing: keeps up to 64 converted texture blocks on disk for the next start. Writes to the cache drive while you play. Off (0) until it is measured.')
         ,@('JAXE_ADAPTIVE_FSR', '1', 'Testing: lowers the FSR render scale in small steps from one start to the next when the last session missed its frame rate. A capped game never raises it again. Off until it is measured.')
         ,@('JAXE_GPU_UPLOAD', '1', 'Set to 0 to disable D3D12 GPU upload heaps for comparison.')
         ,@('JAXE_UPLOAD_RESERVE_MB', '0', 'Local budget headroom in MiB for new GPU upload allocations.')

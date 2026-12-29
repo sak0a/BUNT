@@ -406,6 +406,7 @@ const EXTRAS: &[&str] = &[
     "JAXE_ADAPTIVE_FSR=1;JAXE_UPSCALER_SCALE=0.6",
     "JAXE_ALIAS_SHARE=1;JAXE_NATIVE_RENDER=1;JAXE_RDNA4=all",
     "JAXE_FAST_SIM=1",
+    "JAXE_DYNAMIC_ASYNC=1;JAXE_BC7_DISK=1",
 ];
 
 fn advanced_switches(cases: &mut Vec<Case>) {
