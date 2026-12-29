@@ -57,7 +57,7 @@ impl Bits<'_> {
 }
 
 /// The records of a DXIL module (the writer abbreviates none): block, code, operands.
-fn records(dxil: &[u8]) -> Vec<(u64, u64, Vec<u64>)> {
+pub(super) fn records(dxil: &[u8]) -> Vec<(u64, u64, Vec<u64>)> {
     let start = dxil.windows(4).position(|w| w == b"BC\xc0\xde").unwrap() + 4;
     let mut b = Bits { data: &dxil[start..], at: 0 };
     let (mut open, mut out) = (vec![(0, 2)], Vec::new());

@@ -809,6 +809,9 @@ struct Lower<'a> {
     /// A group barrier before every LDS access (a console wave run as two host waves), but where
     /// `lds_left` leaves it out.
     split_lds: bool,
+    /// Without `split_lds`: a group memory fence before every LDS access, in the programs of
+    /// `by_hash::lamp_shadow_fences`.
+    lds_fence: bool,
     /// With `split_lds`, LDS accesses in lane branches: per IR block whether every lane runs
     /// it, and where the host waves meet at its start and before its exit ([`lds_meetings`]).
     lds_meet: Option<(Vec<bool>, Vec<Meetings>)>,
@@ -4149,6 +4152,9 @@ impl<'a> Lower<'a> {
             src0: None,
             console_lanes,
             split_lds,
+            lds_fence: !split_lds
+                && x.native.stage == HwStage::Cs
+                && super::by_hash::lamp_shadow_fences::fenced(&x.native.code),
             lds_meet,
             lds_left,
             lds_counts: [0; 2],
@@ -9632,8 +9638,18 @@ impl<'a> Lower<'a> {
             self.lds_counts[usize::from(left)] += 1;
             lds_barrier = !left;
         }
-        if live.is_none() || lds_barrier {
+        let lds_fence = self.lds_fence
+            && matches!(inst.fields, Fields::Ds { .. })
+            && !(name.starts_with("ds_swizzle") || name.contains("permute"));
+        if live.is_none() || lds_barrier || lds_fence {
             self.close_span();
+        }
+        if lds_fence {
+            // what other lanes of the wave did to group memory before this stays before it; no
+            // lane waits, so a branch only some lanes take may hold one
+            let (mode, void) = (self.s.m.i32(8), self.s.t.void);
+            self.s
+                .op(self.cur, "barrier", Attr::NoDuplicate, void, 80, &[mode]);
         }
         if lds_barrier {
             // the two host waves of a console wave meet before each LDS access: what the other
@@ -18611,11 +18627,35 @@ pub(super) mod int_image_load_tests {
         words.extend_from_slice(body);
         words.extend_from_slice(&buffer_store_dword(0, 8, 0));
         words.push(S_ENDPGM);
+        let code: Vec<u8> = words.iter().flat_map(|w| w.to_le_bytes()).collect();
+        emit_cs(&code, 8, 7 << 1, [1, 1, 1])
+    }
 
+    /// The code of a program of one console wave of 32 whose group shares memory: v1 to v4 are its
+    /// first four root constants, v6 is the lane, and each lane stores v0.
+    pub(in crate::emit) fn group_memory_cs(body: &[u32]) -> Vec<u8> {
+        let mut words = vec![s_mov_b32(5, 0x80)];
+        words.extend_from_slice(&s_load_dwordx4(8, 4));
+        for i in 0..4u8 {
+            words.push(vop1(0x001, i + 1, i as u16));
+        }
+        words.extend_from_slice(&vop3(0x365, 6, 193, 128, 0)); // v_mbcnt_lo_u32_b32 v6, -1, 0
+        words.extend_from_slice(body);
+        words.extend_from_slice(&buffer_store_dword(0, 8, 0));
+        words.push(S_ENDPGM);
+        words.iter().flat_map(|w| w.to_le_bytes()).collect()
+    }
+
+    /// [`group_memory_cs`] translated: groups of 4 x 8 threads with 512 bytes to share.
+    pub(in crate::emit) fn emit_group_memory_cs(code: &[u8]) -> Vec<u8> {
+        emit_cs(code, 16, 1 << 15 | 7 << 1, [4, 8, 1])
+    }
+
+    fn emit_cs(code: &[u8], vgprs: u16, rsrc2: u32, threads: [u32; 3]) -> Vec<u8> {
         let native = NativeProgram {
             stage: HwStage::Cs,
             wave64: false,
-            vgprs: 8,
+            vgprs,
             layout: vec![
                 RootParam {
                     root: RootType::Constants,
@@ -18664,11 +18704,8 @@ pub(super) mod int_image_load_tests {
                     slot: 2,
                 },
             ],
-            io: StageIo::Cs(ComputeIo {
-                rsrc2: 7 << 1,
-                threads: [1, 1, 1],
-            }),
-            code: words.iter().flat_map(|w| w.to_le_bytes()).collect(),
+            io: StageIo::Cs(ComputeIo { rsrc2, threads }),
+            code: code.to_vec(),
         };
         let p = ir::build(&native.code, native.wave64, native.vgprs).expect("ir::build");
         let st = structure::structure(&p).expect("structure");

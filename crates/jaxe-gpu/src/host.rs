@@ -3241,6 +3241,14 @@ fn create() -> windows::core::Result<Host> {
         if is_amd {
             tracing::info!(sun_tile_pack, "Radeon sun shadow tile flags (JAXE_SUN_TILE_PACK)");
         }
+        let lamp_shadow_fence = !matches!(
+            std::env::var("JAXE_LAMP_SHADOW_FENCE").as_deref(),
+            Ok("0" | "off" | "false")
+        );
+        jaxe_shader::native::set_lamp_shadow_fence(lamp_shadow_fence);
+        if !lamp_shadow_fence {
+            tracing::info!("lamp shadow group memory fences off (JAXE_LAMP_SHADOW_FENCE)");
+        }
         tracing::info!(
             radeon_guard = is_amd,
             "descriptor guard build: deferred freed views and typed heap loads"

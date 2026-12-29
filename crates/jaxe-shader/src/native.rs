@@ -192,6 +192,18 @@ pub(crate) fn sun_tile_pack_enabled() -> bool {
     SUN_TILE_PACK.get().copied().unwrap_or(false) && crate::emit::host_is_amd_vendor()
 }
 
+// Fixed at the same place. On where nothing sets it, as in tools that only translate.
+static LAMP_SHADOW_FENCE: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+
+/// Select the group memory fences of the lamp shadow programs once at adapter initialization.
+pub fn set_lamp_shadow_fence(enabled: bool) {
+    assert_eq!(*LAMP_SHADOW_FENCE.get_or_init(|| enabled), enabled);
+}
+
+pub(crate) fn lamp_shadow_fence_enabled() -> bool {
+    LAMP_SHADOW_FENCE.get().copied().unwrap_or(true)
+}
+
 // Selected once by the replacement loader before translation starts. The original
 // RX 6000 set expects the packed class byte from both screen-space tracers.
 static LIT_SHADOW_ATLAS: std::sync::OnceLock<bool> = std::sync::OnceLock::new();

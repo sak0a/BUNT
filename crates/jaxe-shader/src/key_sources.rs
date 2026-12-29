@@ -71,7 +71,7 @@ const KEPT: &[Kept] = &[
     // Tag 20 includes those offsets when enabled. The original RX pack keeps its old keys.
     Kept {
         path: "native.rs",
-        ours: 0x47afa656ba029abb,
+        ours: 0x86bcda729a3a9545,
         upstream: include_str!("../key-sources/v2026.12.18.7/native.rs.txt"),
         upstream_fnv: 0xb95622a16e5d0c34,
     },
@@ -80,7 +80,7 @@ const KEPT: &[Kept] = &[
     Kept {
         // feed_code keys both sun tile edits when JAXE_SUN_TILE_PACK is active.
         path: "emit/by_hash.rs",
-        ours: 0xfc64a22557b2286b,
+        ours: 0x74c458d2eb086296,
         upstream: include_str!("../key-sources/v2026.12.18.7/emit/by_hash.rs.txt"),
         upstream_fnv: 0xab75c522e3a21219,
     },
@@ -106,9 +106,11 @@ const KEPT: &[Kept] = &[
     // which rules_for keys by that file. No other program's code changes.
     // Polaris uses the current sources directly, bypassing this alias.
     // Cube array samples are only of the programs in CUBE_ARRAYS, which feed_lowering keys.
+    // Lamp shadow fences are only in the programs of by_hash/lamp_shadow_fences.rs, which
+    // rules_for keys while the switch in native.rs is on.
     Kept {
         path: "emit/lower.rs",
-        ours: 0x0a7794503e6b57aa,
+        ours: 0xb7985896845fb37b,
         upstream: include_str!("../key-sources/v2026.12.22.3/emit/lower.rs.txt"),
         upstream_fnv: 0x0a889a00ccaeb94f,
     },

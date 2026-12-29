@@ -68,6 +68,9 @@ const FOG_CODE: &[Code] = include!("by_hash/fog.rs");
 mod fog_fix;
 pub(super) mod gather_opt;
 pub(super) mod glass_opt;
+pub(super) mod lamp_shadow_fences;
+#[cfg(test)]
+mod lamp_shadow_fences_tests;
 pub(super) mod quad_edges;
 pub(super) mod whole_places;
 #[cfg(test)]
@@ -1058,6 +1061,7 @@ pub fn rules_for(container: &[u8]) -> [u8; 32] {
     let program = super::translated_program(&c).ok();
     if let Some(program) = program {
         any |= feed_code(&mut f, program.code.len(), code_key(&program.code));
+        any |= lamp_shadow_fences::feed(&program.code, &mut f);
         // Heat haze off: only the programs it patches key apart ([`crate::native::heathaze`]).
         if let Some((at, word)) = program.heat_haze_patch() {
             f.u64(9);
