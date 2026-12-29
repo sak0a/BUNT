@@ -4740,7 +4740,7 @@ impl State {
                     self.kept_ptrs.clear();
                 }
                 if self.kept_ptrs.insert(raw) {
-                    list.keep(&host.heap);
+                    list.hold(host.for_list());
                 }
                 heaps[count] = Some(host.heap.clone());
                 count += 1;

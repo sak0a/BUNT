@@ -1870,6 +1870,19 @@ fn bury(finished: u64) {
     drop(done);
 }
 
+/// A submission more starts, for a test in a process of its own: its number.
+#[cfg(test)]
+pub(crate) fn test_started() -> u64 {
+    STARTED.fetch_add(1, Ordering::AcqRel) + 1
+}
+
+/// Submission `number` has finished, and all before it.
+#[cfg(test)]
+pub(crate) fn test_finished(number: u64) {
+    FINISHED.store(number, Ordering::Release);
+    bury(number);
+}
+
 /// Objects [`retire`] dropped at once (no submission was running) and
 /// kept until a running submission finished, since the start.
 static RETIREMENTS: [std::sync::atomic::AtomicU64; 2] =

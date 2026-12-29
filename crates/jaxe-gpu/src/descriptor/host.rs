@@ -48,7 +48,8 @@ pub(crate) struct HostHeap {
     /// index heaps directly, so a slot the title has not rewritten since it
     /// released the resource may still be read, and a freed host resource
     /// read there is a GPU page fault (the console reads stale memory).
-    kept: Vec<Mutex<Option<ID3D12Resource>>>,
+    /// Shared with the lists that bind the heap ([`HostHeap::for_list`]).
+    kept: std::sync::Arc<[Mutex<Option<ID3D12Resource>>]>,
     /// Lock-free mirror indicating whether `kept[i]` currently holds `Some(...)`
     /// so dynamic slot releases can skip locking empty mutexes.
     kept_flag: Vec<std::sync::atomic::AtomicBool>,
@@ -516,7 +517,29 @@ pub(crate) static DEVICE_WRITES: [std::sync::atomic::AtomicU64; 2] =
 /// computed sampler index to.
 const SAMPLERS: u32 = 2048;
 
+/// What a list holds of a host heap it binds ([`HostHeap::for_list`]).
+struct OfList {
+    _heap: ID3D12DescriptorHeap,
+    _shown: std::sync::Arc<[Mutex<Option<ID3D12Resource>>]>,
+}
+// SAFETY: D3D12 objects are free-threaded.
+unsafe impl Send for OfList {}
+
 impl HostHeap {
+    /// What a list that binds the heap holds until its reset: the D3D12 heap
+    /// and what its slots show ([`HostHeap::kept`]). The title may release its
+    /// heap object before it submits the list or while the card runs it, and
+    /// the list's shaders pick slots by index: a resource only a slot holds
+    /// would be gone when they read it. It is the slots as they are, not as
+    /// they were: a slot written anew lets go of what it showed before, list
+    /// or no list.
+    pub(crate) fn for_list(&self) -> Box<dyn std::any::Any + Send> {
+        Box::new(OfList {
+            _heap: self.heap.clone(),
+            _shown: self.kept.clone(),
+        })
+    }
+
     /// The host heap of a title heap of `count` descriptors; `Err`: why the
     /// host refused it.
     pub(crate) fn new(sampler: bool, count: u32) -> Result<Self, windows::core::HRESULT> {
@@ -1881,6 +1904,48 @@ impl HostHeap {
         self.keep(index, Some(resource.clone()));
         made[index as usize] = REMADE_AWAY;
         self.made_fast[index as usize].store(REMADE_AWAY, Ordering::Release);
+    }
+
+    /// A view heap of `count` slots with no device behind it, for what its
+    /// slots keep.
+    #[cfg(test)]
+    pub(crate) fn slots_alone(heap: ID3D12DescriptorHeap, count: u32) -> Self {
+        use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64};
+        HostHeap {
+            heap,
+            cpu: 0,
+            gpu: 0,
+            step: 0,
+            count,
+            dynamic: 0,
+            dynamic_base: count + 1,
+            sampler: false,
+            buffer_views_frame: AtomicU64::new(u64::MAX),
+            heap_view: Default::default(),
+            made: Mutex::new(vec![0; count as usize]),
+            made_fast: (0..count).map(|_| AtomicU64::new(0)).collect(),
+            kept: (0..count).map(|_| Mutex::new(None)).collect(),
+            kept_flag: (0..count).map(|_| AtomicBool::new(false)).collect(),
+            next: Mutex::new(Slots::new(0, 0)),
+            ranges: None,
+            free: AtomicU32::new(0),
+            too_long: AtomicU32::new(u32::MAX),
+            strides_held: Box::new([]),
+            strides: None,
+            shifts: None,
+            buffers: Mutex::default(),
+            is_buffer: Box::new([]),
+            changed: Mutex::default(),
+            has_changed: AtomicBool::new(false),
+            #[cfg(feature = "diagnostics")]
+            null_why: Vec::new(),
+        }
+    }
+
+    /// Slot `index` shows `resource` from now on, as a making leaves it.
+    #[cfg(test)]
+    pub(crate) fn slot_shows(&self, index: u32, resource: ID3D12Resource) {
+        self.keep(index, Some(resource));
     }
 
     /// Slot `index` now views `resource` (or nothing of the host's).
