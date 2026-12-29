@@ -4,7 +4,7 @@
 //! for a shader the driver cannot compile and wrong for a refusal that says
 //! there was no memory just then (E_OUTOFMEMORY, or a commit limit): the PC
 //! has memory again a moment later, and what was refused meanwhile stayed
-//! missing for the rest of the run. Two answers to it:
+//! missing for the rest of the run. Three answers to it:
 //!
 //! - A pipeline ([`Again`]) is tried again by a worker while draws ask for
 //!   it. Every draw with it asks in every frame, so asking never tries: an
@@ -16,6 +16,9 @@
 //!   ([`take`]).
 //! - A kind of heap that buffers are placed in ([`Pause`]) is left alone for
 //!   the same times; its buffers are committed ones meanwhile.
+//! - A texture is made once more at once if there was memory to let go
+//!   ([`once_more`]), and its refusal stands. Later is too late for it: the
+//!   uploads and the title's layout changes of the time between are lost.
 //!
 //! `JAXE_OOM_RETRY=0`: a refusal for want of memory is kept like any other.
 
@@ -242,6 +245,38 @@ impl<T> Again<T> {
     }
 }
 
+/// The least time between two passes of [`give_back`], ms.
+const PASS_EVERY: u64 = 250;
+
+/// Lets go of memory the layer keeps for speed alone, the empty heaps of
+/// placed buffers. Whether there was any.
+fn give_back() -> bool {
+    static NEXT: AtomicU64 = AtomicU64::new(0);
+    let (now, next) = (now_ms(), NEXT.load(Relaxed));
+    now >= next
+        && NEXT
+            .compare_exchange(next, now + PASS_EVERY, Relaxed, Relaxed)
+            .is_ok()
+        && crate::heaps::trim_empty(now, Some(0), false).1 > 0
+}
+
+/// `make`, for what nobody can make later: a texture whose uploads and
+/// layouts go by it from its first use on. Where there was no memory for it
+/// it is made once more, at once, if the layer had some to let go. (After
+/// clancy-larp a835f04, crates/clancy-gpu/src/oomretry.rs, GPL-3.0-or-later.)
+pub(crate) fn once_more(make: impl FnMut() -> HRESULT) -> HRESULT {
+    once_more_with(|| enabled() && give_back(), make)
+}
+
+fn once_more_with(give_back: impl FnOnce() -> bool, mut make: impl FnMut() -> HRESULT) -> HRESULT {
+    let first = make();
+    if short(first) && give_back() {
+        make()
+    } else {
+        first
+    }
+}
+
 /// How long a pool that several share asks for no more memory, its lock held
 /// around it: as [`Retry`], and from the start once more was given.
 #[derive(Default)]
@@ -405,6 +440,33 @@ mod tests {
         pause.made();
         assert_eq!(pause.refused(E_INVALIDARG, now), None);
         assert!(pause.on(now + (1 << 40)));
+    }
+
+    #[test]
+    fn a_texture_is_made_once_more_only_for_memory_that_was_let_go() {
+        let run = |answers: &[HRESULT], gives: bool| {
+            let (mut made, mut passes) = (0, 0);
+            let last = once_more_with(
+                || {
+                    passes += 1;
+                    gives
+                },
+                || {
+                    made += 1;
+                    answers[made - 1]
+                },
+            );
+            (last, made, passes)
+        };
+        let ok = HRESULT(0);
+        assert_eq!(run(&[ok], true), (ok, 1, 0));
+        assert_eq!(run(&[E_OUTOFMEMORY, ok], true), (ok, 2, 1));
+        assert_eq!(
+            run(&[E_OUTOFMEMORY, E_OUTOFMEMORY], true),
+            (E_OUTOFMEMORY, 2, 1)
+        );
+        assert_eq!(run(&[E_OUTOFMEMORY], false), (E_OUTOFMEMORY, 1, 1));
+        assert_eq!(run(&[E_INVALIDARG], true), (E_INVALIDARG, 1, 0));
     }
 
     #[test]

@@ -236,7 +236,7 @@ pub(crate) fn texture(
     let grow = crate::cardmem::may_grow(allocator.block);
     // SAFETY: the allocator and the device are live; `desc` is a whole
     // description the caller holds; the out pointers are ours.
-    let made = unsafe {
+    let made = crate::oom::once_more(|| unsafe {
         jaxe_d3d12ma_texture(
             allocator.raw,
             host.device.as_raw(),
@@ -248,7 +248,7 @@ pub(crate) fn texture(
             &mut how,
             &mut saved,
         )
-    };
+    });
     if made.is_err() || texture.is_null() {
         static SAID: std::sync::Once = std::sync::Once::new();
         SAID.call_once(|| {
