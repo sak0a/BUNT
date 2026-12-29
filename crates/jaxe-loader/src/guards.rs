@@ -1,0 +1,166 @@
+//! Guards for faults in the title's own code (build 1.0.2.1).
+//!
+//! Each guard is about one place where the title stops, hangs or damages
+//! memory by itself. It compares all the code it relies on with the code it
+//! was written for before anything is changed. With another build, or one
+//! byte that differs, the title stays as it is and one line of the log says
+//! so. A guard acts only where the title would otherwise go wrong, and each
+//! has a switch of its own: `0`, `off`, `false` or `no` leaves it out.
+
+mod frame_pools;
+#[cfg(all(test, windows))]
+mod testing;
+
+use windows_sys::Win32::Foundation::{EXCEPTION_BREAKPOINT, GetLastError, SetLastError};
+use windows_sys::Win32::System::Diagnostics::Debug::{
+    CONTEXT, EXCEPTION_POINTERS, EXCEPTION_RECORD,
+};
+
+/// BLAKE3 of build 1.0.2.1's image, the only build the offsets describe.
+const BUILD: &str = "b99f876b74d4a77f03af5f878223b27bd647b5c35a79d5decd9f716504239e93";
+
+/// The title's image as it is mapped.
+#[derive(Clone, Copy)]
+struct Image {
+    base: usize,
+    size: usize,
+}
+
+impl Image {
+    /// The address of the `len` bytes at `rva`, if all are in the image.
+    fn at(self, rva: usize, len: usize) -> Option<usize> {
+        (rva.checked_add(len)? <= self.size).then(|| self.base + rva)
+    }
+
+    /// The `len` bytes of code at `rva`.
+    fn code(self, rva: usize, len: usize) -> Option<&'static [u8]> {
+        let at = self.at(rva, len)?;
+        // SAFETY: inside the image, which stays mapped ([`install_guards`]).
+        Some(unsafe { std::slice::from_raw_parts(at as *const u8, len) })
+    }
+
+    /// Whether each place holds the code it was read with.
+    fn holds(self, sites: &[(usize, &[u8])]) -> Result<(), String> {
+        for &(rva, code) in sites {
+            if self.code(rva, code.len()) != Some(code) {
+                return Err(format!(
+                    "the code at title+{rva:#x} is not the code expected"
+                ));
+            }
+        }
+        Ok(())
+    }
+}
+
+/// One guard: its switch, what it does, and what puts it in.
+struct Guard {
+    switch: &'static str,
+    does: &'static str,
+    /// Call before the title runs, on an image of [`BUILD`].
+    install: unsafe fn(Image) -> Result<(), String>,
+}
+
+const GUARDS: [Guard; 1] = [Guard {
+    switch: frame_pools::SWITCH,
+    does: "a thread that asks a frame pool for memory before it is set up waits for it",
+    install: frame_pools::install,
+}];
+
+/// Whether a guard's switch asks for the title's own code.
+fn off(word: Option<&str>) -> bool {
+    word.is_some_and(|word| {
+        ["0", "off", "false", "no"]
+            .iter()
+            .any(|off| word.trim().eq_ignore_ascii_case(off))
+    })
+}
+
+/// Puts the guards in the image at `base`, whose original BLAKE3 is
+/// `blake3_hex`, and says for each whether it is in.
+///
+/// # Safety
+/// The whole image (`size` bytes) is mapped at `base` and stays so, and no
+/// thread runs its code yet.
+pub unsafe fn install_guards(blake3_hex: &str, base: usize, size: usize) {
+    if blake3_hex != BUILD {
+        tracing::info!("guard: none for this build of the title");
+        return;
+    }
+    for guard in &GUARDS {
+        let Guard { switch, does, .. } = guard;
+        if off(std::env::var(switch).ok().as_deref()) {
+            tracing::info!("guard: left out ({switch}=0): {does}");
+            continue;
+        }
+        // SAFETY: the build the guards are for, before it runs.
+        match unsafe { (guard.install)(Image { base, size }) } {
+            Ok(()) => tracing::info!("guard: {does} ({switch})"),
+            Err(why) => tracing::warn!("guard: left out, {why}: {does} ({switch})"),
+        }
+    }
+}
+
+/// For the vectored handler, before an exception is reported: whether it is
+/// one a guard knows, and the thread goes on where the guard says.
+///
+/// # Safety
+/// `info` is the exception being dispatched on this thread, with a record and
+/// a context.
+pub(crate) unsafe fn answered(info: *mut EXCEPTION_POINTERS) -> bool {
+    // SAFETY: by contract.
+    let (record, context) = unsafe { (&*(*info).ExceptionRecord, &mut *(*info).ContextRecord) };
+    // SAFETY: this thread's last error, which the title's code goes on with.
+    let error = unsafe { GetLastError() };
+    let answered = match record.ExceptionCode {
+        EXCEPTION_BREAKPOINT => frame_pools::waited(record, context),
+        _ => false,
+    };
+    // SAFETY: as above.
+    unsafe { SetLastError(error) };
+    answered
+}
+
+/// Whether the thread is at the title's `int3` at `stop`. Windows reports the
+/// `int3` itself, others the byte behind it.
+fn stopped_at(stop: usize, record: &EXCEPTION_RECORD, context: &CONTEXT) -> bool {
+    let at = |at: usize| at == stop || at == stop + 1;
+    record.ExceptionCode == EXCEPTION_BREAKPOINT
+        && record.ExceptionFlags == 0
+        && at(record.ExceptionAddress as usize)
+        && at(context.Rip as usize)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_guard_is_in_unless_its_switch_says_off() {
+        for word in ["0", "off", "OFF", " false ", "no"] {
+            assert!(off(Some(word)), "{word:?}");
+        }
+        for word in [None, Some(""), Some("1"), Some("on"), Some("yes")] {
+            assert!(!off(word), "{word:?}");
+        }
+    }
+
+    #[test]
+    fn code_is_compared_only_inside_the_image() {
+        let bytes: &'static [u8; 4] = &[1, 2, 3, 4];
+        let image = Image {
+            base: bytes.as_ptr() as usize,
+            size: bytes.len(),
+        };
+        assert!(image.holds(&[(0, &[1, 2]), (2, &[3, 4])]).is_ok());
+        let other = image.holds(&[(0, &[1, 2]), (2, &[3, 5])]).unwrap_err();
+        assert!(other.contains("title+0x2 "), "{other}");
+        assert!(image.holds(&[(3, &[4, 0])]).is_err(), "past the end");
+        assert!(image.holds(&[(usize::MAX, &[4])]).is_err());
+    }
+
+    #[test]
+    fn another_build_is_not_touched() {
+        // SAFETY: an image of another build is neither read nor written.
+        unsafe { install_guards("0000", 0, usize::MAX) };
+    }
+}

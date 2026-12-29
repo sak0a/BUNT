@@ -484,6 +484,10 @@ pub(crate) unsafe extern "system" fn handler(info: *mut EXCEPTION_POINTERS) -> i
     if unsafe { emulate_amd_only(info) } {
         return -1; // EXCEPTION_CONTINUE_EXECUTION
     }
+    // SAFETY: as above; the record and the context were looked at.
+    if unsafe { crate::guards::answered(info) } {
+        return -1; // EXCEPTION_CONTINUE_EXECUTION
+    }
     // SAFETY: as above.
     // SAFETY: as above.
     let (code, at, data) = unsafe {

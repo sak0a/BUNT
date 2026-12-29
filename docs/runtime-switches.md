@@ -240,6 +240,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_FRAME_GENERATION` | [settings.rs](../crates/jaxe-game/src/settings.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_FRAME_GENERATOR` | [settings.rs](../crates/jaxe-game/src/settings.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_FRAME_INTERVAL_MS` | [frame_rate.rs](../crates/jaxe-loader/src/frame_rate.rs) |
+| `JAXE_FRAME_POOL_WAIT` | [frame_pools.rs](../crates/jaxe-loader/src/guards/frame_pools.rs) |
 | `JAXE_FRAME_RATE` | [settings.rs](../crates/jaxe-game/src/settings.rs), [frame.rs](../crates/jaxe-gpu/src/frame.rs), [settings.rs](../crates/jaxe-hle/src/settings.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_FRAME_SKIP_ZERO_SLEEP` | [frame.rs](../crates/jaxe-gpu/src/frame.rs) |
 | `JAXE_FRAME_TRACE` | [frame_trace.rs](../crates/jaxe-gpu/src/frame_trace.rs), [hitches.rs](../crates/jaxe-gpu/src/host/hitches.rs) |

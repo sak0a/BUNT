@@ -286,6 +286,10 @@ pub fn run(
     // Before any hook: it aims the title's instructions at moved arrays, and a detour's copy of some would not follow.
     crate::subrender::recording_threads(&hash, image.base());
     crate::phase_order::install(&hash, image.base());
+    // SAFETY: the whole image is mapped and stays so; no title thread runs yet.
+    unsafe {
+        jaxe_loader::install_guards(&hash, image.base(), image.info().size_of_image as usize)
+    };
     bvh_builder(&image, &hash)?;
     crate::hooks::constant_uploads(&hash, image.base());
     crate::hooks::fence_wait(&hash, image.base());

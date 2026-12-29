@@ -27,6 +27,7 @@ mod console_insn;
 mod crash;
 mod detour;
 pub mod frame_rate;
+mod guards;
 mod hooks;
 pub mod prepare;
 pub mod ps5_rumble;
@@ -53,6 +54,7 @@ pub use detour::{
     DetourError, call_site, call_stub, call_stub_with_tail, detour, near_data, patch, replace,
     table_displacement,
 };
+pub use guards::install_guards;
 pub use hooks::watchdog_heartbeat;
 pub use prepare::{PrepareError, PreparedImage, prepare};
 pub use relocate::{MoveError, Moved, function_ends, move_data};
