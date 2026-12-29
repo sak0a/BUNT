@@ -24,7 +24,7 @@ use super::linked::{self, FLARE, SHARPENING, one_of, plain, same};
 use super::sync;
 
 /// Settings of the launcher that `launcher-wrote.ini` notes as they were when it was written.
-const PICKS: [&str; 22] = [
+const PICKS: [&str; 23] = [
     "Console",
     "Profile",
     "UpscaleQuality",
@@ -43,6 +43,7 @@ const PICKS: [&str; 22] = [
     "D_reflection_quality",
     "D_full_size_glass",
     "D_full_size_water",
+    "D_screen_lighting",
     "D_directional_shadow_quality",
     "D_rt_directional_shadows",
     "D_rt_dynamic_shadows",
@@ -100,6 +101,7 @@ fn choices(key: &str, window: bool) -> Vec<&'static str> {
         "D_reflection_quality" => vec!["low", "medium", "high", "ultra"],
         "D_texture_detail" => vec!["full", "1 level down", "2 levels down"],
         "D_full_size_glass" | "D_full_size_water" => vec!["off", "on"],
+        "D_screen_lighting" => vec!["off", "low", "medium", "high"],
         _ => vec![],
     }
 }
@@ -187,6 +189,16 @@ pub fn resolve(
         {
             game.set(k, value);
             continue;
+        }
+        if k == "screen_lighting" {
+            take &= noted.is_none_or(|noted| same(picked.as_deref(), Some(noted)));
+            // As with the two below, a reset in F10 means off.
+            if take && !rules.tune && same(in_file, Some("default")) {
+                settings.set(&pick, "Profile");
+                taken.push((pick.clone(), "Profile".to_owned()));
+                game.set(k, "off");
+                take = false;
+            }
         }
         let layer = one_of(k, &["full_size_glass", "full_size_water"]);
         // Memory management can change what the profile means between two starts.

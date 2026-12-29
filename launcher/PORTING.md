@@ -203,6 +203,7 @@ Up to the sync `68845d04`, checked against `jaxe.ps1` by the parity tests on Lin
 | Profiles and switches by card, RX 5000 profile, NVIDIA series, held switches | `launch/{profile,plan,switches,picture,summary}.rs`, `play/profiles.rs`, `hardware/detect.rs` |
 | *Hardware support* and *Older graphics cards* | `launch/support.rs`; the rules of the rows in `src/areas/hardware/rules.ts` and `mcp/tools/rules.rs` |
 | FSR 4.1.2 Lite, DittoSR and *Native FSR 4 Exact* | `neural/{prepare,exact,opti}.rs`, `Settings::stands_in` |
+| *Experimental lighting*, frame rates of 15 and 20 | `launch/{picture,links,support}.rs`, `start/{sync,game_settings}.rs` |
 | Kerosene channel and its *Restore* | `addons/kerosene.rs`. *Latest upstream* is asked about, and Enter alone says no. An imported file, a setup and an assistant never turn it on (`jaxe.ps1` too) |
 | Prone Firing comes with the release only | `addons/{catalog,pins}.rs` |
 | `bench-watch.ps1` wants the game's own process | `tune/bench.rs` passes `-GameId`, `-GameStartTicks` and `-GamePath`, `tune/score.rs` checks the run and the focus |

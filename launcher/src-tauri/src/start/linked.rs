@@ -21,6 +21,14 @@ pub const REFLECTION: Map = &[
     ("ultra", "ultra"),
 ];
 
+pub const LIGHTING: Map = &[
+    ("Profile", "default"),
+    ("off", "off"),
+    ("low", "low"),
+    ("medium", "medium"),
+    ("high", "high"),
+];
+
 /// `$LinkedSharpening`.
 pub const SHARPENING: [&str; 11] = [
     "off", "0.1", "0.2", "0.3", "0.4", "0.5", "0.6", "0.7", "0.8", "0.9", "1.0",

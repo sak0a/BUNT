@@ -255,11 +255,44 @@ pub fn action(ctx: &Arc<Ctx>, name: &str, _: Value) -> Reply {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::schema::schema;
     use crate::testing;
 
     fn trial(first: Option<(f64, f64)>) -> Option<CpuTrial> {
         let key = "cpu-v4|Ryzen".to_owned();
         Some(CpuTrial { key, first })
+    }
+
+    #[test]
+    fn every_frame_rate_and_every_detail_reaches_the_game() {
+        let test = testing::ctx("launch-rows");
+        for choice in schema().choices("FrameRate") {
+            test.ctx.change(&[("FrameRate", choice)]).unwrap();
+            let sent = preview(&test.ctx).game.text("frame_rate").to_owned();
+            let linked = links::linked(links::RATE, choice);
+            match choice.as_str() {
+                "Profile" => assert_eq!(sent, "60"),
+                "30 game, 60 shown" => assert_eq!(sent, "30"),
+                _ => assert_eq!(Some(sent.as_str()), linked, "{choice}: F10 knows it too"),
+            }
+        }
+        let rows = schema().places().filter(|row| row.key.starts_with("D_"));
+        for row in rows {
+            let last = row.choices.last().unwrap();
+            let name = row.key.trim_start_matches("D_");
+            let sent = |pick: &str| {
+                test.ctx.change(&[(row.key, pick)]).unwrap();
+                let game = preview(&test.ctx).game;
+                game.get(name).map(str::to_owned)
+            };
+            assert_eq!(
+                sent(last).as_deref(),
+                Some(last.trim_start_matches("★ ")),
+                "{name}"
+            );
+            // F10 has its own exposure, which the profile leaves alone.
+            assert_eq!(sent("Profile").is_some(), name != "exposure", "{name}");
+        }
     }
 
     #[test]

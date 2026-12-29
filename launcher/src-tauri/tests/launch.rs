@@ -539,6 +539,8 @@ fn every_branch_was_seen(cases: &[Case], answers: &[String]) {
         ", DittoSR skipped (other backend)",
         ", Lite requested",
         ", Lite skipped",
+        "screen_lighting=medium",
+        "frame_rate=15",
     ];
     let missing: Vec<_> = texts.iter().filter(|text| count(text) == 0).collect();
     assert!(missing.is_empty(), "no plan has: {missing:#?}");

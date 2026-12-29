@@ -707,6 +707,36 @@ fn own_details(cases: &mut Vec<Case>, count: usize) {
     }
 }
 
+/// *Experimental lighting* beside the ray tracing it turns off.
+fn trials(cases: &mut Vec<Case>) {
+    for light in ["Profile", "off", "low", "medium", "high"] {
+        for extra in [
+            "",
+            "JAXE_SCREEN_LIGHT=0",
+            "JAXE_SCREEN_LIGHT=1",
+            "JAXE_SCREEN_LIGHT=",
+            "JAXE_RT=on",
+            "JAXE_RT=off",
+            "JAXE_RT=;JAXE_PRO_DETAIL=1",
+        ] {
+            for console in ["Profile", "PS5 Pro"] {
+                for pc in [0, 1] {
+                    let case = Case {
+                        name: format!("light/{light}/{extra}/{console}/{pc}"),
+                        pc,
+                        ..Case::default()
+                    };
+                    cases.push(case.with(&[
+                        ("D_screen_lighting", light),
+                        ("Extra", extra),
+                        ("Console", console),
+                    ]));
+                }
+            }
+        }
+    }
+}
+
 fn runs(cases: &mut Vec<Case>) {
     let menus = [
         None,
@@ -773,7 +803,12 @@ fn runs(cases: &mut Vec<Case>) {
             Run::Bench { custom: false },
             Run::Bench { custom: true },
         ] {
-            for extra in ["", "JAXE_CPU_BALANCED=1", "JAXE_X=1"] {
+            for extra in [
+                "",
+                "JAXE_CPU_BALANCED=1",
+                "JAXE_X=1",
+                "JAXE_NATIVE_NR=pre,100,0",
+            ] {
                 for threads in ["Auto", "Max"] {
                     let case = Case {
                         name: format!("runs/{room}/{run:?}/{extra}"),
@@ -873,6 +908,7 @@ pub fn all(pcs: &[Hardware]) -> Vec<Case> {
     older(&mut cases);
     support(&mut cases, pcs.len());
     own_details(&mut cases, pcs.len());
+    trials(&mut cases);
     runs(&mut cases);
     random(&mut cases, pcs.len(), 3000);
     // Only Play is shown as text.

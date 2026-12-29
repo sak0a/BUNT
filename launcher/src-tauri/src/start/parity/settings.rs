@@ -6,7 +6,7 @@ use super::*;
 use crate::start::game_settings::{self, Files, Rules};
 use crate::start::sync;
 
-const DETAILS: [(&str, &[&str]); 16] = [
+const DETAILS: [(&str, &[&str]); 17] = [
     ("tex_lod_scale_global", &["default", "0.5", "1.5", "4", "3"]),
     ("local_shadow_quality", &["default", "low", "ultra", "odd"]),
     (
@@ -30,6 +30,10 @@ const DETAILS: [(&str, &[&str]); 16] = [
     ("texture_detail", &["full", "1 level down", "2 levels down"]),
     ("full_size_glass", &["on", "off", "default"]),
     ("full_size_water", &["on", "off", "default"]),
+    (
+        "screen_lighting",
+        &["default", "off", "low", "medium", "high", "odd"],
+    ),
     (
         "upscaler_sharpening",
         &["off", "0", "0.0", "0.3", "1", "1.0", "default", "2"],

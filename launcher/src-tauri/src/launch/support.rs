@@ -135,6 +135,14 @@ impl Draft<'_> {
         }
     }
 
+    /// Whether *Experimental lighting* is on, in place of ray tracing.
+    fn has_screen_light(&self) -> bool {
+        is_one_of(
+            self.game.text("screen_lighting"),
+            &["low", "medium", "high"],
+        )
+    }
+
     /// The PS5 Pro's preset gets more detail where it was picked by hand and the card has room for it.
     pub(super) fn pro_detail(&mut self) {
         let asked = self.e.get("JAXE_PRO_DETAIL").map(str::to_owned);
@@ -144,13 +152,20 @@ impl Draft<'_> {
         // The detected adapter, with the Classic rules too. The engine still checks ray tracing and the preset.
         let (card, s) = (self.adapter, &self.s);
         let family = series(card);
+        // The engine turns ray tracing off for it at its start.
+        let light =
+            self.e.get("JAXE_SCREEN_LIGHT").is_none_or(|own| own == "1") && self.has_screen_light();
+        let rt = match self.e.text("JAXE_RT") {
+            "" if light => "off",
+            own => own.trim(),
+        };
         let eligible = self.pro
             && asked.is_none_or(|own| own == "1")
             && !self.low
             && !self.options.irradiance_limit
             && !s.on("GenericProfile")
             && !self.run.is_bench()
-            && !is_one_of(self.e.text("JAXE_RT").trim(), &OFF)
+            && !is_one_of(rt, &OFF)
             && (["RX 6000", "RX 7000", "RX 9000", "Intel Arc"].contains(&family)
                 || family.starts_with("RTX "))
             && !card.gpu.is_empty()

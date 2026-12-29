@@ -19,7 +19,7 @@ use crate::{ini, saves, text, title};
 use super::identity::{digest, game_file, is_hash, is_offered};
 use super::linked::same;
 
-const PICKS: [&str; 23] = [
+const PICKS: [&str; 24] = [
     "Resolution",
     "Upscaler",
     "UpscaleQuality",
@@ -42,6 +42,7 @@ const PICKS: [&str; 23] = [
     "D_reflection_quality",
     "D_full_size_glass",
     "D_full_size_water",
+    "D_screen_lighting",
     "D_global_illumination_quality",
 ];
 /// The file has a few short lines. A larger one is not ours.

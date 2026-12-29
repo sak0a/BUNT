@@ -92,6 +92,7 @@ impl Draft<'_> {
         // The engine applies both only with full size reflections and global illumination on High.
         self.game.set("full_size_glass", "off");
         self.game.set("full_size_water", "off");
+        self.game.set("screen_lighting", "off");
         self.game.set("lens_flare_intensity", "1.0");
         if !self.pro {
             self.game.set("motion_blur", "off");

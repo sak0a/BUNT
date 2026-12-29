@@ -53,7 +53,7 @@ const fn alike(key: &'static str, pick: &'static str, list: &'static [&'static s
 }
 
 /// `$links`.
-const LINKS: [Link; 18] = [
+const LINKS: [Link; 19] = [
     link(
         "directional_shadow_quality",
         "D_directional_shadow_quality",
@@ -77,6 +77,7 @@ const LINKS: [Link; 18] = [
     ),
     link("full_size_glass", "D_full_size_glass", linked::LAYER),
     link("full_size_water", "D_full_size_water", linked::LAYER),
+    link("screen_lighting", "D_screen_lighting", linked::LIGHTING),
     alike(
         "upscaler_sharpening",
         "D_upscaler_sharpening",
@@ -219,7 +220,7 @@ pub fn compare(
             _ => map.launcher(value),
         };
         let Some(chosen) = chosen else { continue };
-        if SHADOWS.contains(key) || *key == "upscaler_sharpening" {
+        if SHADOWS.contains(key) || one_of(key, &["upscaler_sharpening", "screen_lighting"]) {
             taken.noted.set(key, raw);
             taken.noted.set(&format!("pick_{own}"), chosen);
         }

@@ -46,6 +46,7 @@ const profile = {
   D_global_illumination_quality: "medium",
   D_full_size_glass: "off",
   D_full_size_water: "off",
+  D_screen_lighting: "off",
   D_rt_directional_shadows: "low",
   D_rt_dynamic_shadows: "★ on",
   D_volumetrics_quality: "4",
