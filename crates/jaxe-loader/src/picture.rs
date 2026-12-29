@@ -1,8 +1,9 @@
 //! Faults of the title's own in the picture, put right in its code (build 1.0.2.1 only): the notes
 //! of [`FIXES`]'s entries and of `near_detail` say what goes wrong and why what stands in its place is right.
 //!
-//! All are on. `JAXE_PICTURE_FIXES=0` leaves every one out, and `JAXE_PICTURE_FIXES=<names>` (between commas
-//! or spaces) those named, to compare a picture with and without. A fix goes in before the title runs, whole or
+//! All are on but the two of [`HELD`]. `JAXE_PICTURE_FIXES=0` leaves every one out, `JAXE_PICTURE_FIXES=<names>`
+//! (between commas or spaces) those named and `+<name>` puts a held one in, `all` both, to compare a picture
+//! with and without. A fix goes in before the title runs, whole or
 //! not at all, and only where the code it counts on is, byte for byte, the code it was written for.
 
 use crate::detour::{self, DetourError};
@@ -33,6 +34,11 @@ enum New {
 }
 
 const FIXES: &[Fix] = &[PROBE_SPACING, HAIR, FIRST_MOVE, WATER_GLASS];
+
+/// Not in unless asked for: with these the picture is another than the console's, on purpose. Low is the
+/// console's own setting for the lamps' shadows, so hair glows there too, and its windows may be black under
+/// water as well. Hair also costs time on the card. Neither the pictures nor the cost were compared yet.
+const HELD: &[&str] = &["hair", "water-glass"];
 
 /// The light probes' spacing after a change of the global illumination setting.
 ///
@@ -163,10 +169,16 @@ const WATER_GLASS: Fix = Fix {
     ],
 };
 
-/// Whether `asked`, the switch's value, leaves the fix `name` out.
+/// Whether `asked`, the switch's value, leaves the fix `name` out, or nothing in it asks for a held one.
 fn left_out(asked: Option<&str>, name: &str) -> bool {
-    let words = asked.unwrap_or("").split([',', ' ']).map(str::trim);
-    words.into_iter().any(|w| ["0", "off", name].iter().any(|n| w.eq_ignore_ascii_case(n)))
+    let said = |to: &[&str]| {
+        let mut words = asked.unwrap_or("").split([',', ' ']).map(str::trim);
+        words.any(|w| to.iter().any(|n| w.eq_ignore_ascii_case(n)))
+    };
+    let wanted = || said(&["all"]) || asked.unwrap_or("").split([',', ' ']).any(|w| {
+        w.trim().strip_prefix('+').is_some_and(|w| w.eq_ignore_ascii_case(name))
+    });
+    said(&["0", "off", name]) || HELD.contains(&name) && !wanted()
 }
 
 /// Puts the fixes in the image (BLAKE3 `blake3_hex`) of `size` bytes at `base`, and says in the log what
@@ -278,6 +290,25 @@ mod tests {
         for asked in ["0", " off ", "probe-spacing", "other,Probe-Spacing", "other probe-spacing"] {
             assert!(left_out(Some(asked), "probe-spacing"), "{asked}");
         }
+    }
+
+    #[test]
+    fn what_differs_from_the_console_waits_until_it_is_asked_for() {
+        let on = |asked: Option<&str>| {
+            let names = FIXES.iter().map(|f| f.name).chain(["near-detail"]);
+            names.filter(|n| !left_out(asked, n)).collect::<Vec<_>>()
+        };
+        let all = ["probe-spacing", "hair", "first-move", "water-glass", "near-detail"];
+        for asked in [None, Some(""), Some("1"), Some("+other")] {
+            assert_eq!(on(asked), ["probe-spacing", "first-move", "near-detail"], "{asked:?}");
+        }
+        assert_eq!(on(Some("all")), all);
+        assert_eq!(on(Some("+Hair")), ["probe-spacing", "hair", "first-move", "near-detail"]);
+        assert_eq!(on(Some("+hair, +water-glass")), all);
+        // What leaves one out is stronger.
+        assert_eq!(on(Some("all,hair")), ["probe-spacing", "first-move", "water-glass", "near-detail"]);
+        assert!(on(Some("0,+hair")).is_empty() && on(Some("off all")).is_empty());
+        assert!(HELD.iter().all(|h| FIXES.iter().any(|f| f.name == *h)));
     }
 
     #[test]
