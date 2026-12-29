@@ -7,11 +7,14 @@ mod advisor;
 mod agility;
 mod census;
 mod copyback;
+mod fast_sim;
 mod heap_events;
 mod hooks;
 mod inspect;
 mod mips;
 mod mods;
+mod native_render;
+mod no_rt;
 #[cfg(windows)]
 mod nvprofile;
 mod phase_order;
@@ -27,7 +30,7 @@ mod ziplogs;
 
 use std::path::PathBuf;
 
-use anyhow::Result;
+use anyhow::{Context, Result};
 use clap::{Parser, Subcommand, ValueEnum};
 
 /// The process's allocator: mimalloc, whose per-thread heaps keep the
@@ -65,6 +68,8 @@ struct Cli {
 enum Command {
     /// Report CPU-visible VRAM and D3D12 upload support for the selected GPU.
     GpuProbe,
+    /// Report usable CPU features without opening or starting a title.
+    CpuProbe,
     /// Snapshot verified translated shaders for memory-mapped cache reads.
     PackShaders,
     /// Activate a complete extracted replacement folder for the next launch.
@@ -176,6 +181,30 @@ enum Command {
         import: bool,
         file: PathBuf,
     },
+    /// Import a readable ASAV story file into a free manual slot while offline.
+    ImportPs5Save {
+        #[arg(required_unless_present = "list_slots", conflicts_with = "list_slots")]
+        file: Option<PathBuf>,
+        /// Show existing profiles and available manual slots without writing.
+        #[arg(long, conflicts_with_all = ["slot","profile"])]
+        list_slots: bool,
+        /// Existing profile name as printed by --list-slots.
+        #[arg(long)]
+        profile: Option<String>,
+        /// Eight hexadecimal digits. Optional with just one local title.
+        #[arg(long)]
+        title: Option<String>,
+        #[arg(long, value_parser = clap::value_parser!(u32).range(1..=15))]
+        slot: Option<u32>,
+    },
+    /// Transfer a trusted, engine/adapter/driver-specific cache backup offline.
+    ShaderArchive {
+        root: PathBuf,
+        file: PathBuf,
+        identity: String,
+        #[arg(long)]
+        restore: bool,
+    },
     /// Check cached driver pipelines offline. Close the game first.
     RepairPipelines {
         /// Rename damaged entries to .damaged for rebuilding on next use.
@@ -241,6 +270,23 @@ fn main() -> Result<()> {
     }
     match cli.command {
         Command::GpuProbe => Ok(jaxe_gpu::rebar::probe()?),
+        Command::CpuProbe => {
+            // Use runtime detection, including OS vector state. This is an
+            // inventory, not authorization to run unsupported instructions.
+            #[cfg(target_arch = "x86_64")]
+            {
+                macro_rules! report {
+                    ($($feature:tt),+) => {
+                        $(println!("{}={}", $feature, std::is_x86_feature_detected!($feature));)+
+                    };
+                }
+                report!("sse4.2", "popcnt", "avx", "avx2", "fma", "f16c", "bmi1", "bmi2", "lzcnt");
+            }
+            #[cfg(not(target_arch = "x86_64"))]
+            println!("x86_64=false");
+            println!("title_compatibility=unverified");
+            Ok(())
+        }
         Command::Inspect {
             file,
             imports,
@@ -318,6 +364,56 @@ fn main() -> Result<()> {
             if let Some(path) = backup {
                 println!("Previous bindings saved to {}", path.display());
             }
+            Ok(())
+        }
+        Command::ImportPs5Save {
+            file,
+            slot,
+            title,
+            list_slots,
+            profile,
+        } => {
+            let root = jaxe_core::Config::load()?.data_dir;
+            let mut candidates = Vec::new();
+            for entry in std::fs::read_dir(root)? {
+                let entry = entry?;
+                let name = entry.file_name();
+                let name = name.to_string_lossy();
+                if name.len() == 8
+                    && name.bytes().all(|b| b.is_ascii_hexdigit())
+                    && title
+                        .as_ref()
+                        .is_none_or(|id| id.eq_ignore_ascii_case(&name))
+                    && entry.file_type()?.is_dir()
+                    && entry.path().join("saves").is_dir()
+                {
+                    candidates.push(entry.path().join("saves"));
+                }
+            }
+            let [saves] = &candidates[..] else {
+                anyhow::bail!("Select one existing title with --title");
+            };
+            use jaxe_hle::modules::xgamesave::ps5;
+            if list_slots {
+                for (id, free) in ps5::free_slots(saves).map_err(anyhow::Error::msg)? {
+                    println!("Profile {id:?}  Free manual slots {free:?}");
+                }
+                return Ok(());
+            }
+            let file = file.context("Choose a readable story save")?;
+            let name = ps5::import_into(&file, saves, profile.as_deref(), slot)
+                .map_err(anyhow::Error::msg)?;
+            println!("Imported story save into {name}");
+            Ok(())
+        }
+        Command::ShaderArchive {
+            root,
+            file,
+            identity,
+            restore,
+        } => {
+            let count = jaxe_gpu::pipeline::archive::transfer(&root, &file, &identity, restore)?;
+            println!("{count}");
             Ok(())
         }
         Command::RepairPipelines { apply } => {

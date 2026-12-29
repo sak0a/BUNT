@@ -153,6 +153,9 @@ pub(crate) struct Shape {
     /// The host texture's description (the title's from `base` on).
     desc: [u32; 14],
     footprints: OnceLock<Option<Footprints>>,
+    // The full host layout depends only on this cached description and
+    // held level. No handles, resources or pool availability live here.
+    expanded: OnceLock<Option<Arc<Shape>>>,
 }
 
 /// The uploaded subresources as the host lays them out for a copy (offsets
@@ -164,6 +167,13 @@ struct Footprints {
 }
 
 impl Shape {
+    pub(crate) fn can_expand(&self) -> bool {
+        self.base != 0
+            && self.layout.desc.block > 1
+            && self.layout.slices == 1
+            && self.layout.desc.width.max(self.layout.desc.height) >= 1024
+    }
+
     /// The console layout of the full description.
     pub(crate) fn layout(&self) -> &jaxe_formats::texture::Layout {
         &self.layout
@@ -445,6 +455,7 @@ fn make_shape(key: &[u32; 14], first: u32, handle: bool) -> Option<Shape> {
         len,
         desc: crate::resource::placed_desc_from(key, base, mips),
         footprints: OnceLock::new(),
+        expanded: OnceLock::new(),
         layout,
     })
 }
@@ -488,6 +499,9 @@ pub(crate) struct Hosted {
     /// the host had no memory for it.
     made: OnceLock<Option<HostTexture>>,
     first_tiled: u32,
+    // Pin the shape before an override snapshots the backed suffix. Further
+    // level changes use a separate texture, even if a clear is still queued.
+    paint_selected: AtomicBool,
     pub(crate) bound_at: AtomicU64,
     /// The kind of event that made it (not [`AGAIN`]), or [`MIP_HANDLE`].
     kind: usize,
@@ -582,6 +596,7 @@ impl Hosted {
             title: shape.desc,
             made: OnceLock::new(),
             first_tiled: 0,
+            paint_selected: AtomicBool::new(false),
             bound_at: AtomicU64::new(0),
             kind,
             ready: AtomicBool::new(false),
@@ -603,6 +618,39 @@ impl Hosted {
         Some(Arc::new(hosted))
     }
 
+    /// Keep a compact allocation as the fallback. Only commit to a larger
+    /// virtual description after acquiring physical backing for its suffix.
+    pub(crate) fn promote(key: &[u32; 14], shape: &mut Arc<Shape>) -> Option<Arc<Hosted>> {
+        let full = Self::expandable(key, shape)?;
+        let candidate = Self::for_handle(&full)?;
+        if candidate.first_tiled == 0
+            || !crate::host::mip_tiles::has_room(&candidate.desc, candidate.first_tiled)
+        {
+            return None;
+        }
+        candidate.materialize(Maker::Thread, true)?;
+        *shape = full;
+        Some(candidate)
+    }
+
+    /// The host resource can outlive a change of mip level. Views, offsets
+    /// and copies must use its actual base even on a retained store hit.
+    pub(crate) fn expandable(key: &[u32; 14], shape: &Shape) -> Option<Arc<Shape>> {
+        if !shape.can_expand() || !crate::host::mip_tiles::enabled() {
+            return None;
+        }
+        shape
+            .expanded
+            .get_or_init(|| {
+                let mut full = make_shape(key, shape.held, true)?;
+                full.base = 0;
+                full.levels = full.layout.desc.mips;
+                full.desc = crate::resource::placed_desc_from(key, 0, full.levels);
+                Some(Arc::new(full))
+            })
+            .clone()
+    }
+
     /// A texture of the same description, not made yet: where a texture's
     /// texels are kept before an override paints it
     /// (`crate::mips::repaint_many`).
@@ -612,6 +660,7 @@ impl Hosted {
             title: self.title,
             made: OnceLock::new(),
             first_tiled: 0,
+            paint_selected: AtomicBool::new(false),
             bound_at: AtomicU64::new(0),
             kind: self.kind,
             ready: AtomicBool::new(false),
@@ -674,6 +723,10 @@ impl Hosted {
     /// that asks while another makes it waits for that one's). `None`:
     /// the host had no memory for it, and has none at any later ask.
     pub(crate) fn texture(&self, by: Maker) -> Option<&ID3D12Resource> {
+        self.materialize(by, false)
+    }
+
+    fn materialize(&self, by: Maker, require_tiles: bool) -> Option<&ID3D12Resource> {
         self.made
             .get_or_init(|| {
                 let _zone = jaxe_tracy::zone!("texture events: a host texture for the placement");
@@ -685,6 +738,8 @@ impl Hosted {
                 };
                 let (texture, tiles) = if let Some((texture, tiles)) = reserved {
                     (texture, Some(tiles))
+                } else if require_tiles {
+                    return None;
                 } else if let Some(texture) = crate::resource::placed_host_texture(&self.title, self.copy_queue()) {
                     (texture, None)
                 } else {
@@ -733,10 +788,59 @@ impl Hosted {
 
     /// Its bytes on the card, if it was made.
     pub(crate) fn bytes(&self) -> Option<u64> {
-        self.made.get()?.as_ref().map(|t| t.bytes)
+        self.made
+            .get()?
+            .as_ref()
+            .map(|t| t.tiles.as_ref().map_or(t.bytes, |tiles| tiles.bytes()))
     }
 
-    /// Overrides and backups operate on this same immutable mip suffix.
+    pub(crate) fn select_for_paint(&self) {
+        self.paint_selected.store(true, Relaxed);
+    }
+
+    pub(crate) fn can_grow(&self) -> bool {
+        self.first_tiled != 0 && self.ready() && !self.paint_selected.load(Relaxed)
+    }
+
+    pub(crate) fn prepare_growth(
+        &self,
+        old: u32,
+        first: u32,
+    ) -> Option<crate::host::mip_tiles::PreparedGrowth> {
+        let tiles = self.made.get()?.as_ref()?.tiles.as_ref()?;
+        tiles.prepare_growth(crate::host::host()?, &self.desc, old, first)
+    }
+
+    #[cfg(test)]
+    pub(crate) fn grow(&self, old: u32, first: u32) -> Option<()> {
+        self.commit_growth(old, first, &mut self.prepare_growth(old, first)?)
+    }
+
+    /// The caller serializes level changes and holds exclusive store ownership.
+    pub(crate) fn commit_growth(
+        &self,
+        old: u32,
+        first: u32,
+        plan: &mut crate::host::mip_tiles::PreparedGrowth,
+    ) -> Option<()> {
+        if !self.can_grow() {
+            return None;
+        }
+        let tiles = self.made.get()?.as_ref()?.tiles.as_ref()?;
+        let before = tiles.bytes();
+        let delta = tiles.commit_growth(old, first, plan)?;
+        let after = before + delta;
+        ALIVE[1].fetch_add(delta, Relaxed);
+        let by = &ALIVE_BY[size_class(before)];
+        by[0].fetch_sub(1, Relaxed);
+        by[1].fetch_sub(before, Relaxed);
+        let by = &ALIVE_BY[size_class(after)];
+        by[0].fetch_add(1, Relaxed);
+        by[1].fetch_add(after, Relaxed);
+        Some(())
+    }
+
+    /// Overrides and backups operate on this same mip suffix.
     pub(crate) fn first_backed(&self) -> u32 {
         self.made
             .get()
@@ -755,6 +859,9 @@ impl Hosted {
             && let Some(tiles) = &t.tiles
         {
             tiles.activate(host, &t.resource, list);
+            if self.ready() {
+                tiles.activate_growth(host, &t.resource, list, self.rest());
+            }
         }
     }
 
@@ -805,7 +912,10 @@ impl Drop for Hosted {
         let Some(Some(texture)) = self.made.take() else {
             return;
         };
-        let bytes = texture.bytes;
+        let bytes = texture
+            .tiles
+            .as_ref()
+            .map_or(texture.bytes, |tiles| tiles.bytes());
         ALIVE[0].fetch_sub(1, Relaxed);
         ALIVE[1].fetch_sub(bytes, Relaxed);
         let by = &ALIVE_BY[size_class(bytes)];
@@ -1340,21 +1450,32 @@ impl std::hash::Hash for ReadyKey {
     }
 }
 
+struct CachedRow {
+    data: Arc<Vec<u8>>,
+    recent: bool,
+    protected: bool,
+}
+
 #[derive(Default)]
 struct ReadyRows {
-    entries: std::collections::HashMap<Arc<ReadyKey>, (Arc<Vec<u8>>, bool)>,
+    entries: std::collections::HashMap<Arc<ReadyKey>, CachedRow>,
     clock: std::collections::VecDeque<Arc<ReadyKey>>,
+    protected: std::collections::VecDeque<Arc<ReadyKey>>,
+    protected_bytes: usize,
     bytes: usize,
 }
 
 impl ReadyRows {
     fn lookup(&mut self, key: &ReadyKey, total: usize) -> Option<Arc<Vec<u8>>> {
-        let (data, recent) = self.entries.get_mut(key)?;
-        if data.len() != total {
+        let row = self.entries.get_mut(key)?;
+        if row.data.len() != total {
             return None;
         }
-        *recent = true;
-        Some(Arc::clone(data))
+        if row.protected {
+            crate::gpu_cost::gates::note(&crate::gpu_cost::gates::ROW_PROTECTED_HITS);
+        }
+        row.recent = true;
+        Some(Arc::clone(&row.data))
     }
 
     fn insert(&mut self, key: ReadyKey, bytes: Arc<Vec<u8>>) {
@@ -1362,24 +1483,55 @@ impl ReadyRows {
     }
 
     fn admit(&mut self, key: ReadyKey, bytes: Arc<Vec<u8>>, budget: usize, limit: usize) {
-        if bytes.len() > budget || limit == 0 || self.entries.contains_key(&key) {
+        use crate::gpu_cost::gates;
+        if bytes.len() > budget || limit == 0 {
             return;
         }
-        // Give a reused row one extra rotation ahead of a stream of one-off
-        // misses. A lookup never grows the queue and eviction is bounded.
+        if self.entries.contains_key(&key) {
+            gates::note(&gates::ROW_RACED);
+            return;
+        }
+        // Protect reused rows during long streams of single-use mips.
+        // With protection off, the clock gives a hit one extra turn.
+        // Never reserve more than half the bytes or slots for them.
+        static PROTECT: OnceLock<bool> = OnceLock::new();
+        let protect = *PROTECT.get_or_init(|| jaxe_core::config::frame_feature("JAXE_BC7_PROTECT"));
         while self.bytes + bytes.len() > budget || self.entries.len() >= limit {
-            let victim = self.clock.pop_front().unwrap();
-            let (_, recent) = self.entries.get_mut(&victim).unwrap();
-            if std::mem::take(recent) {
-                self.clock.push_back(victim);
+            let Some(victim) = self.clock.pop_front() else {
+                // A large incoming row may require space from both queues.
+                let key = self.protected.pop_front().unwrap();
+                let n = self.entries.remove(&key).unwrap().data.len();
+                self.protected_bytes -= n;
+                self.bytes -= n;
+                gates::note(&gates::ROW_EVICTED);
+                continue;
+            };
+            let row = self.entries.get_mut(&victim).unwrap();
+            let n = row.data.len();
+            if !std::mem::take(&mut row.recent) {
+                self.entries.remove(&victim);
+                self.bytes -= n;
+                gates::note(&gates::ROW_EVICTED);
+            } else if protect && limit >= 2 && n <= budget / 2 {
+                row.protected = true;
+                while self.protected.len() >= limit / 2 || self.protected_bytes + n > budget / 2 {
+                    let old = self.protected.pop_front().unwrap();
+                    let demoted = self.entries.get_mut(&old).unwrap();
+                    demoted.protected = false;
+                    self.protected_bytes -= demoted.data.len();
+                    self.clock.push_back(old);
+                }
+                gates::note(&gates::ROW_PROMOTED);
+                self.protected.push_back(victim);
+                self.protected_bytes += n;
             } else {
-                self.bytes -= self.entries.remove(&victim).unwrap().0.len();
+                self.clock.push_back(victim);
             }
         }
         self.bytes += bytes.len();
         let key = Arc::new(key);
         self.clock.push_back(key.clone());
-        self.entries.insert(key, (bytes, false));
+        self.entries.insert(key, CachedRow { data: bytes, recent: false, protected: false });
     }
 }
 
@@ -1955,7 +2107,7 @@ fn make_ahead() {
 static QUEUE: Mutex<Option<Queue>> = Mutex::new(None);
 
 /// A busy queue must never block presentation. Omit the gauge in that case.
-pub(crate) fn pending_bytes() -> Option<u64> {
+pub fn pending_bytes() -> Option<u64> {
     QUEUE.try_lock().ok().map(|q| q.as_ref().map_or(0, |q| q.bytes))
 }
 
@@ -2527,14 +2679,30 @@ fn find(r: &Registry, view: &View) -> Found {
         return Found::none(Miss::NoMemory, None);
     }
     let key = crate::resource::placed_desc_key(resource);
-    let e = match r.entries.get(&address) {
-        Some(e) if e.key == key => e,
-        Some(_) => return Found::none(Miss::Other, Some(NO_TEXTURE_OTHER)),
-        None if crate::mips::is_handle(address) => {
-            return Found::none(Miss::Creation, Some(CREATION_NULL));
-        }
-        None => return Found::none(Miss::NoEntry, Some(NO_TEXTURE_NONE)),
+    find_placed(r, address, &key, desc).0
+}
+
+/// A matching entry can still fail level conversion. Keep it available for
+/// the slot's hold decision even when the adjusted view would read null.
+fn find_placed<'r>(
+    r: &'r Registry,
+    address: u64,
+    key: &[u32; 14],
+    desc: &[u32; 16],
+) -> (Found, Option<&'r Entry>) {
+    let entry = r.entries.get(&address);
+    let matched = entry.filter(|e| &e.key == key);
+    let found = match matched {
+        _ if address == 0 => Found::none(Miss::NoMemory, None),
+        Some(e) => entry_view(e, desc),
+        None if entry.is_some() => Found::none(Miss::Other, Some(NO_TEXTURE_OTHER)),
+        None if crate::mips::is_handle(address) => Found::none(Miss::Creation, Some(CREATION_NULL)),
+        None => Found::none(Miss::NoEntry, Some(NO_TEXTURE_NONE)),
     };
+    (found, matched)
+}
+
+fn entry_view(e: &Entry, desc: &[u32; 16]) -> Found {
     let clamped = e.first != crate::resource::first_mip(desc);
     let Ok(mut words) = <[u32; 10]>::try_from(&desc[..10]) else {
         return Found {
@@ -2929,7 +3097,7 @@ pub(crate) fn hold(handle: u64, key: u64, view: &View, for_draw: bool) -> Hold {
     let (texture, found) = with_registry(|r| {
         // What the slot is made of if it is made: read under the lock the
         // decision is taken under.
-        let texture = find(r, view);
+        let (texture, entry) = find_placed(r, address, &new_key, desc);
         // What the slot shows: a texture of the registry, or one whose
         // memory the title released since (`released`), which the slot
         // shows until it is made again or its lists have finished.
@@ -2943,12 +3111,7 @@ pub(crate) fn hold(handle: u64, key: u64, view: &View, for_draw: bool) -> Hold {
             ),
             None => (r.lingering.get(&handle).map(|(s, old)| (s, old)), true),
         };
-        let Some(new) = r
-            .entries
-            .get(&address)
-            .filter(|e| e.key == new_key)
-            .map(|e| e.hosted.clone())
-        else {
+        let Some(new) = entry.map(|e| e.hosted.clone()) else {
             let released = released && showing.is_some();
             // (Kept on the released texture; else made null.)
             if !released {
@@ -4924,6 +5087,17 @@ fn independent_mips(ops: &[crate::mips::Op], uploads: &[Pending]) -> bool {
 
 pub(crate) fn ready_prefix(ops: &[crate::mips::Op]) -> Option<Drained> {
     let (pending, bytes) = with_queue(|q| {
+        use crate::gpu_cost::gates;
+        if gates::enabled() {
+            let category = if !q.uploads.is_empty() {
+                &gates::AHEAD_EVENTS
+            } else if ops.iter().any(|op| matches!(op, crate::mips::Op::Upload { .. })) {
+                &gates::AHEAD_MIPS_ALONE
+            } else {
+                &gates::AHEAD_EMPTY
+            };
+            gates::note(category);
+        }
         // An independent mip upload is already ready to record even when the
         // only texture event is still being detiled. Keep these separate from
         // the byte count for early event textures.
@@ -5001,6 +5175,14 @@ fn mixed_prefix_rejects_mip_aliases_on_either_end_of_a_copy() {
         buffer: buffer.clone(),
         copies: vec![(0, Default::default())],
     };
+    use crate::gpu_cost::gates;
+    assert!(ready_prefix(&[]).is_none());
+    assert!(ready_prefix(&[upload(&b)]).is_none());
+    if gates::enabled() {
+        assert_eq!(gates::AHEAD_EMPTY.load(Relaxed), 1);
+        assert_eq!(gates::AHEAD_MIPS_ALONE.load(Relaxed), 1);
+        assert_eq!(gates::AHEAD_EVENTS.load(Relaxed), 0);
+    }
     a.queued.store(1, Relaxed);
     with_queue(|q| q.uploads.extend(uploads));
     assert!(ready_prefix(&[upload(&a)]).is_none());
@@ -5024,6 +5206,9 @@ fn mixed_prefix_rejects_mip_aliases_on_either_end_of_a_copy() {
     assert_eq!(c.queued.load(Relaxed), 0);
     assert_eq!(a.queued.load(Relaxed), 1);
     assert_eq!(crate::work::AHEAD_BYTES.load(Relaxed), 256);
+    if gates::enabled() {
+        assert_eq!(gates::AHEAD_EVENTS.load(Relaxed), 4);
+    }
     assert_eq!(pending_bytes(), Some(0));
     with_queue(|q| {
         assert_eq!(q.uploads.len(), 1);
@@ -6492,6 +6677,9 @@ pub mod mips {
 }
 
 #[cfg(test)]
+mod lookup_tests;
+
+#[cfg(test)]
 mod tests {
     use super::*;
     use windows::Win32::Graphics::Dxgi::Common::DXGI_FORMAT_BC5_UNORM;
@@ -6531,6 +6719,28 @@ mod tests {
         let make = |base| ReadyKey::new(
             blake3::hash(&[8; 8]), &shape.layout, key, base, 0, 1, vec![], &f.parts,
         );
+        // One repeatedly requested row followed by a cold traversal.
+        let mut scan = ReadyRows::default();
+        scan.admit(make(0), Arc::new(vec![42; 4]), 16, 4);
+        assert!(scan.lookup(&make(0), 4).is_some());
+        for base in 1..16 {
+            scan.admit(make(base), Arc::new(vec![0; 4]), 16, 4);
+        }
+        let protect = jaxe_core::config::frame_feature("JAXE_BC7_PROTECT");
+        assert_eq!(scan.lookup(&make(0), 4).is_some(), protect);
+        assert_eq!(scan.entries.len(), 4);
+        assert_eq!(scan.bytes, 16);
+        // Hot rows must yield to newer hits and to a single full-size row.
+        for base in 16..40 {
+            scan.admit(make(base), Arc::new(vec![0; 4]), 16, 4);
+            assert!(scan.lookup(&make(base), 4).is_some());
+            assert!(scan.protected_bytes <= 8 && scan.protected.len() <= 2);
+            assert_eq!(scan.entries.len(), scan.clock.len() + scan.protected.len());
+        }
+        assert!(scan.lookup(&make(0), 4).is_none());
+        scan.admit(make(40), Arc::new(vec![0; 16]), 16, 4);
+        assert_eq!((scan.bytes, scan.entries.len(), scan.protected_bytes), (16, 1, 0));
+
         let mut rows = ReadyRows::default();
         for base in [0, 1] {
             rows.admit(make(base), Arc::new(vec![base as u8; 4]), 8, 2);
@@ -6650,10 +6860,14 @@ pub(crate) fn legacy_bc7_tail() -> Arc<Shape> {
 }
 
 #[cfg(test)]
+pub(crate) const BC7_HANDLE_KEY: [u32; 14] =
+    [3, 0, 0, 0, 2048, 0, 2048, 1 | (12 << 16), 98, 1, 0, 0, 0, 0];
+
+#[cfg(test)]
 pub(crate) fn bc7_handle_shape(base: u32, held: u32) -> Shape {
     // 2048 square, 12 levels. Force the full-sized host fallback even on
     // drivers supporting non-block-aligned top levels.
-    let key = [3, 0, 0, 0, 2048, 0, 2048, 1 | (12 << 16), 98, 1, 0, 0, 0, 0];
+    let key = BC7_HANDLE_KEY;
     let mut shape = make_shape(&key, held, true).unwrap();
     shape.base = base;
     shape.levels = 12 - base;
@@ -6726,23 +6940,7 @@ pub(crate) fn check_stream_publication(mut submit: impl FnMut(&[(u64, Arc<Hosted
     key[9] = 1;
     key[11] = 0x105;
     let shape = Arc::new(make_shape(&key, 0, false).unwrap());
-    // Unmaterialized textures. No D3D device is required for publication.
-    let old = Arc::new(Hosted {
-        desc: Default::default(),
-        title: shape.desc,
-        made: OnceLock::new(),
-        first_tiled: 0,
-        bound_at: AtomicU64::new(0),
-        kind: MIP_HANDLE,
-        ready: AtomicBool::new(false),
-        sent: AtomicU64::new(0),
-        queued: Default::default(),
-        left: AtomicBool::new(false),
-        entries: Default::default(),
-        rest: SHADER_READ,
-        #[cfg(feature = "diagnostics")]
-        present: std::sync::atomic::AtomicU32::new(crate::texlevels::NEVER_READ),
-    });
+    let old = lookup_tests::unmaterialized(&shape);
     let (skipped, first, final_view, later) = (old.twin(), old.twin(), old.twin(), old.twin());
     let h = 0xffff_aaaa_0000_0000;
     for texture in [&old, &skipped, &first, &final_view, &later] {

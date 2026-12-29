@@ -2,6 +2,8 @@
 //! camera follows a closed route independently of the character and input.
 //! Depth of field is disabled for this view. The world and population stream around it. The benchmark never
 //! moves the player on this path, so route obstacles cannot hit the player.
+//! While the player is unattended, clear outstanding crimes, witnesses,
+//! police response and wanted level, including reports that arrive late.
 //!
 //! The driver waits for shader preparation, enters the world, fixes noon,
 //! and holds the camera at the start for `JAXE_DRIVE_SETTLE` seconds (60,
@@ -36,10 +38,11 @@
 //! The setter `Entity_SetMatrix` 0x145270110 (entity, &matrix, notify,
 //! physics, warp); the entity's vtable slot +0x170 must hold it or a known
 //! override, checked before each use and every 60 frames during the fly. The
-//! clock: `i32` hour, minute, second at 0x14ab5cdd0, its advance interval at
-//! 0x147f028e4.
+//! clock: `i32` hour, minute, second at 0x14ab5cdd0, the pause its missions and
+//! scripts set at 0x1492e0031.
 
 mod camera;
+mod law;
 mod titlecalls;
 
 use std::collections::VecDeque;
@@ -95,7 +98,9 @@ const PHYSICAL_SET_MATRIX: u64 = 0x1_401a_5f20;
 const PED_SET_MATRIX: u64 = 0x1_4506_e300;
 const SET_MATRIX_SLOT: usize = 0x170;
 const CLOCK_GLOBAL: u64 = 0x1_4ab5_cdd0;
-const CLOCK_INTERVAL: u64 = 0x1_47f0_28e4;
+/// While it is 1 the title's clock adds no minutes. The length of a minute
+/// (0x147f028e4) is not for this: the title divides by it.
+const CLOCK_PAUSE: u64 = 0x1_492e_0031;
 /// How long a job for the main thread is waited for.
 const CALL_WAIT: Duration = Duration::from_secs(5);
 /// The setter's flags: bit 0 notify, bit 1 physics, bit 2 warp.
@@ -291,6 +296,9 @@ fn request_exit(plan: &Plan, why: &str) {
             }
         },
         None => tracing::info!("drive bench: {why}; the game goes on (close it yourself)"),
+    }
+    if plan.exit_file.is_some() && var("JAXE_DRIVE_AUTO_EXIT").as_deref() == Some("1") {
+        crate::modules::lifecycle::closed_by_user();
     }
 }
 
@@ -503,7 +511,32 @@ fn drive(plan: &Plan, log: &TpLog) -> Result<String, String> {
     } else {
         ROUTE.to_vec()
     };
-    let route = Route::new(&points, true).ok_or("STOP: the route has no length")?;
+    let mut route = Route::new(&points, true).ok_or("STOP: the route has no length")?;
+    if let Some(path) = var("JAXE_CHECKPOINTS") {
+        if !plan.detached || std::fs::metadata(&path).map_err(|e| e.to_string())?.len() > 65536 {
+            return Err("checkpoints require a detached camera and a small text file".into());
+        }
+        let text = std::fs::read_to_string(path).map_err(|e| e.to_string())?;
+        route.stops = checkpoints(&text, &route).ok_or("invalid checkpoint list")?;
+    }
+    if let Some(value) = var("JAXE_DRIVE_SETTLED") {
+        let seconds = value
+            .parse::<u64>()
+            .ok()
+            .filter(|s| (6..=180).contains(s))
+            .ok_or("expected 6..180 settled seconds")?;
+        let along = route.length - 0.01;
+        if !plan.detached || along <= 0.0 || route.stops.last().is_some_and(|p| p.along >= along) {
+            return Err("settled sampling needs a free final camera stop".into());
+        }
+        route.stops.push(Checkpoint {
+            along,
+            yaw: route.at(along).1,
+            pitch: -8.0,
+            settled: true,
+            hold: Duration::from_secs(seconds),
+        });
+    }
     let pts = points.iter().map(|p| xyz(*p)).collect::<Vec<_>>().join(" ");
     let pace = plan
         .step
@@ -520,8 +553,19 @@ fn drive(plan: &Plan, log: &TpLog) -> Result<String, String> {
         plan.laps,
         plan.up
     ));
-    sleep(Duration::from_secs(8));
     titlecalls::ready().map_err(|why| format!("STOP: frame boundary not installed ({why})"))?;
+    // Protect the player as soon as the save has supplied a valid character.
+    // Use the existing startup wait, even when camera settle is zero.
+    let wait = Instant::now() + Duration::from_secs(8);
+    let mut police = None;
+    while plan.detached && police.is_none() {
+        match look().and_then(|seen| law::Guard::begin(&seen)) {
+            Ok(guard) => police = Some(guard),
+            Err(_) if Instant::now() < wait => sleep(Duration::from_millis(100)),
+            Err(why) => return Err(format!("STOP: drive police cleanup unavailable: {why}")),
+        }
+    }
+    sleep(wait.saturating_duration_since(Instant::now()));
     let (line, n) = titlecalls::status();
     log.say(&format!("calls -> {line}"));
     if n == 0 {
@@ -538,8 +582,15 @@ fn drive(plan: &Plan, log: &TpLog) -> Result<String, String> {
     }
     let seen = look().map_err(|why| format!("STOP: player structure not readable: {why}"))?;
     log.say(&format!("player -> {}", seen.summary()));
-    seen.checked()
+    let (player, _) = seen
+        .checked()
         .map_err(|why| format!("STOP: player structure not plausible: {why}"))?;
+    if let Some(guard) = &police {
+        log.say(&format!(
+            "drive police cleanup before camera {}",
+            guard.check(player)?
+        ));
+    }
     match clock(12, 0) {
         Ok(line) | Err(line) => log.say(&format!("clock 12 0 freeze -> {line}")),
     }
@@ -587,12 +638,22 @@ fn drive(plan: &Plan, log: &TpLog) -> Result<String, String> {
             first.recorded, first.presented, began.elapsed().as_millis()
         ));
     }
-    let route_hash = if plan.detached {
+    let route_hash = if !route.stops.is_empty() {
+        blake3::hash(format!("camera-stops-v1|{pts}|{}|{:?}", plan.up, route.stops).as_bytes())
+    } else if plan.detached {
         blake3::hash(format!("camera-v2|{pts}|{}", plan.up).as_bytes())
     } else {
         blake3::hash(pts.as_bytes())
     };
     log.say(&format!("viewport check required route_blake3={route_hash}"));
+    #[cfg(feature = "diagnostics")]
+    if jaxe_gpu::mip_trace::requested() {
+        if plan.dir.is_none() {
+            return Err("STOP: mip trace requires a drive folder".into());
+        }
+        jaxe_gpu::mip_trace::arm()
+            .map_err(|e| format!("STOP: mip tracer allocation failed {e}"))?;
+    }
     let (shared, reporter) =
         match fly_start(&route, fly_plan, start, plan.dir.clone(), log.dir.clone()) {
             Ok(started) => {
@@ -608,6 +669,12 @@ fn drive(plan: &Plan, log: &TpLog) -> Result<String, String> {
         Some(s) => route.length / f64::from(s) / 30.0,
         None => route.length / f64::from(plan.speed),
     };
+    let per_lap = per_lap
+        + route
+            .stops
+            .iter()
+            .map(|p| p.hold.as_secs_f64() + if p.settled { 120.0 } else { 5.0 })
+            .sum::<f64>();
     let allow = (per_lap * f64::from(plan.laps) * 1.5 + 300.0).max(900.0);
     let mut deadline = Instant::now() + Duration::from_secs_f64(allow);
     log.say(&format!(
@@ -651,10 +718,24 @@ fn drive(plan: &Plan, log: &TpLog) -> Result<String, String> {
         fly_stop(&shared);
     }
     let report = reporter.join();
+    #[cfg(feature = "diagnostics")]
+    let trace_result = plan
+        .dir
+        .as_deref()
+        .map(jaxe_gpu::mip_trace::finish)
+        .transpose();
+    if let Some(guard) = police {
+        log.say(&format!(
+            "drive police cleanup ended {}",
+            guard.check(player)?
+        ));
+    }
     if let Some(guard) = &mut flight {
         guard.release()?;
     }
     report.map_err(|_| "STOP: drive reporter failed")?;
+    #[cfg(feature = "diagnostics")]
+    trace_result.map_err(|e| format!("STOP: mip trace write failed {e}"))?;
     log.say(&format!(
         "fly ended: {}",
         shared.report(None).lines().next().unwrap_or("")
@@ -1142,36 +1223,39 @@ fn matrix_setter(image: &Image, entity: usize) -> Result<Setter, String> {
     })
 }
 
-/// The clock set to `hour`:`minute`:00 and frozen (its interval 0), on the main thread.
+/// Writes `hour`:`minute`:00 to the clock at `at` and pauses it; the pause before.
+fn pause_clock(
+    at: usize,
+    pause_at: usize,
+    hour: i32,
+    minute: i32,
+) -> Result<Option<[u8; 1]>, String> {
+    let mut hms = [0u8; 12];
+    hms[..4].copy_from_slice(&hour.to_le_bytes());
+    hms[4..8].copy_from_slice(&minute.to_le_bytes());
+    let old = read_array::<1>(pause_at);
+    let wrote = |to: usize, bytes: &[u8]| writable_len(to, bytes.len()) && write_bytes(to, bytes);
+    if !wrote(at, &hms) {
+        return Err(format!("the clock at 0x{at:x} cannot be written"));
+    }
+    if !wrote(pause_at, &[1]) {
+        return Err(format!("the pause at 0x{pause_at:x} cannot be written"));
+    }
+    Ok(old)
+}
+
+/// The clock set to `hour`:`minute`:00 and paused, on the main thread.
 fn clock(hour: i32, minute: i32) -> Result<String, String> {
     let image = title_image()?;
     let at = image
         .at(CLOCK_GLOBAL, 12)
         .ok_or("the clock lies outside the image")?;
-    let interval_at = image
-        .at(CLOCK_INTERVAL, 4)
-        .ok_or("the clock's interval lies outside the image")?;
-    let mut hms = [0u8; 12];
-    hms[..4].copy_from_slice(&hour.to_le_bytes());
-    hms[4..8].copy_from_slice(&minute.to_le_bytes());
-    let ran = titlecalls::run_on_main(
-        "clock",
-        CALL_WAIT,
-        move || -> Result<Option<[u8; 4]>, String> {
-            let old = read_array::<4>(interval_at);
-            let wrote =
-                |to: usize, bytes: &[u8]| writable_len(to, bytes.len()) && write_bytes(to, bytes);
-            if !wrote(at, &hms) {
-                return Err(format!("the clock at 0x{at:x} cannot be written"));
-            }
-            if !wrote(interval_at, &[0u8; 4]) {
-                return Err(format!(
-                    "the interval at 0x{interval_at:x} cannot be written"
-                ));
-            }
-            Ok(old)
-        },
-    )?;
+    let pause_at = image
+        .at(CLOCK_PAUSE, 1)
+        .ok_or("the clock's pause lies outside the image")?;
+    let ran = titlecalls::run_on_main("clock", CALL_WAIT, move || {
+        pause_clock(at, pause_at, hour, minute)
+    })?;
     let old = ran.value?;
     let show = |b: Option<[u8; 12]>| {
         b.map_or_else(
@@ -1186,7 +1270,7 @@ fn clock(hour: i32, minute: i32) -> Result<String, String> {
     sleep(Duration::from_secs(1));
     let later = read_array::<12>(at);
     Ok(format!(
-        "clock: set and frozen; {} at once, {} 1 s after (it {}); interval was {} (frame {}, {:.0} ms after asking)",
+        "clock: set and paused; {} at once, {} 1 s after (it {}); the pause was {} (frame {}, {:.0} ms after asking)",
         show(now),
         show(later),
         if now.is_some() && now == later {
@@ -1194,10 +1278,7 @@ fn clock(hour: i32, minute: i32) -> Result<String, String> {
         } else {
             "moved or could not be read"
         },
-        old.map_or_else(
-            || "unreadable".to_string(),
-            |b| format!("0x{:08x}", u32::from_le_bytes(b))
-        ),
+        old.map_or_else(|| "unreadable".to_string(), |[b]| b.to_string()),
         ran.frame,
         ran.waited.as_secs_f64() * 1000.0,
     ))
@@ -1317,9 +1398,68 @@ fn iso_utc(unix: f64) -> String {
 /// A polyline, with the distance along it at each point.
 #[derive(Clone)]
 struct Route {
+    stops: Vec<Checkpoint>,
     points: Vec<[f32; 3]>,
     along: Vec<f64>,
     length: f64,
+}
+
+#[derive(Debug, Clone, Copy)]
+struct Checkpoint {
+    along: f64,
+    yaw: f32,
+    pitch: f32,
+    settled: bool,
+    hold: Duration,
+}
+
+fn checkpoints(text: &str, route: &Route) -> Option<Vec<Checkpoint>> {
+    let mut stops = Vec::<Checkpoint>::new();
+    for row in text
+        .lines()
+        .map(|s| s.split('#').next().unwrap().trim())
+        .filter(|s| !s.is_empty())
+    {
+        let mut words = row.split_ascii_whitespace();
+        let point: usize = words.next()?.parse().ok()?;
+        let yaw: f32 = words.next()?.parse().ok()?;
+        let pitch: f32 = words.next()?.parse().ok()?;
+        let ms: u64 = words.next()?.parse().ok()?;
+        let along = *route.along.get(point.checked_sub(1)?)?;
+        if words.next().is_some()
+            || !(-360.0..=360.0).contains(&yaw)
+            || !(-89.0..=89.0).contains(&pitch)
+            || !(100..=600_000).contains(&ms)
+            || along >= route.length
+            || stops.last().is_some_and(|p| p.along >= along)
+        {
+            return None;
+        }
+        stops.push(Checkpoint {
+            along,
+            yaw,
+            pitch,
+            settled: false,
+            hold: Duration::from_millis(ms),
+        });
+    }
+    (!stops.is_empty()).then_some(stops)
+}
+
+#[test]
+fn checkpoints_have_ordered_stops_and_independent_angles() {
+    let route = Route::new(&ROUTE, true).unwrap();
+    let stops = checkpoints("1 90 -10 500\n3 -180 15 1000", &route).unwrap();
+    assert_eq!(stops[1].along, route.along[2]);
+    assert_eq!(stops[0].hold, Duration::from_millis(500));
+    for bad in [
+        "0 1 1 500",
+        "1 NaN 0 500",
+        "1 0 90 500",
+        "2 0 1 500\n1 1 1 500",
+    ] {
+        assert!(checkpoints(bad, &route).is_none());
+    }
 }
 
 impl Route {
@@ -1341,6 +1481,7 @@ impl Route {
         }
         let length = along.last().copied()?;
         (length > 0.0).then_some(Route {
+            stops: Vec::new(),
             points,
             along,
             length,
@@ -1676,6 +1817,9 @@ fn fly_start(
         u32,
         Option<[f32; 3]>,
     ) = (None, None, 0, None);
+    let mut progress = 0.0f64;
+    let mut stop_index = 0usize;
+    let mut holding: Option<(Instant, Option<Instant>)> = None;
     let routine = move |frame: u64| -> bool {
         if s.stop.load(Ordering::Acquire) {
             s.end(
@@ -1686,6 +1830,10 @@ fn fly_start(
         }
         let now = Instant::now();
         let ticks = s.frames.fetch_add(1, Ordering::Relaxed) + 1;
+        #[cfg(feature = "diagnostics")]
+        if ticks == 1 {
+            jaxe_gpu::mip_trace::start(now);
+        }
         let start = *first.get_or_insert(now);
         let elapsed = last.map_or(Duration::ZERO, |l| now.duration_since(l));
         if let Some(l) = last {
@@ -1696,6 +1844,70 @@ fn fly_start(
         let d = match step {
             Some(m) => f64::from(m) * (ticks - 1) as f64,
             None => f64::from(speed) * now.duration_since(start).as_secs_f64(),
+        };
+        let d = if route.stops.is_empty() {
+            d
+        } else {
+            if holding.is_none() && ticks > 1 {
+                progress +=
+                    step.map_or_else(|| f64::from(speed) * elapsed.as_secs_f64(), f64::from);
+            }
+            let cycle = stop_index / route.stops.len();
+            let point = route.stops[stop_index % route.stops.len()];
+            let target = cycle as f64 * route.length + point.along;
+            if cycle < laps as usize && progress >= target {
+                progress = target;
+                let (arrived, seen) = holding.get_or_insert((now, None));
+                // Start the hold only after a new matching viewport reaches Present.
+                if let Some(view) = jaxe_gpu::dlssfg::drive_camera()
+                    && view.when >= *arrived
+                    && now.saturating_duration_since(view.when) < Duration::from_millis(500)
+                    && camera::at_stop(&route, point, up, &view)
+                    && (!point.settled
+                        || (jaxe_gpu::pipeline::ready_for_benchmark()
+                            && jaxe_gpu::texevents::pending_bytes() == Some(0)))
+                {
+                    if view
+                        .when
+                        .saturating_duration_since(*seen.get_or_insert(view.when))
+                        >= point.hold
+                    {
+                        let unix = unix_now();
+                        if point.settled {
+                            let end = unix - now.saturating_duration_since(view.when).as_secs_f64();
+                            let start = end - point.hold.as_secs_f64();
+                            s.event(
+                                format!("settled lap {} start={start:.3} end={end:.3}", cycle + 1),
+                                None,
+                                unix,
+                            );
+                        }
+                        s.event(
+                            format!(
+                                "checkpoint {} verified unix={unix:.3} frame {frame}",
+                                stop_index + 1
+                            ),
+                            None,
+                            unix,
+                        );
+                        stop_index += 1;
+                        holding = None;
+                    }
+                } else {
+                    *seen = None;
+                }
+                if holding.is_some_and(|(t, _)| {
+                    now.duration_since(t)
+                        > point.hold + Duration::from_secs(if point.settled { 120 } else { 5 })
+                }) {
+                    s.end(
+                        FLY_FAILED,
+                        format!("checkpoint {} never settled", stop_index + 1),
+                    );
+                    return false;
+                }
+            }
+            progress
         };
         let done = d >= total;
         let d = d.min(total);
@@ -2072,6 +2284,16 @@ mod tests {
         assert_eq!(settle_ticks(1), 1);
         assert_eq!(settle_ticks(5), 1);
         assert_eq!(settle_ticks(60), 12);
+    }
+
+    /// The time and the title's pause are written, and nothing beside them.
+    #[test]
+    fn the_clock_is_set_and_paused() {
+        let mut title = [0xAAu8; 20];
+        let at = title.as_mut_ptr() as usize;
+        assert_eq!(pause_clock(at, at + 16, 12, 30), Ok(Some([0xAA])));
+        assert_eq!(title[..12], [12, 0, 0, 0, 30, 0, 0, 0, 0, 0, 0, 0]);
+        assert_eq!(title[12..], [0xAA, 0xAA, 0xAA, 0xAA, 1, 0xAA, 0xAA, 0xAA]);
     }
 
     #[test]

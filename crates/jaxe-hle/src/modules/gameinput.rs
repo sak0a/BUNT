@@ -199,15 +199,13 @@ fn install_console_ctrl_handler() {
     });
 }
 
-pub use mnk::{printed_letters, prompt_keys, prompt_keys_driving, want_key_prompts};
+pub use mnk::{printed_letters, prompt_keys, prompt_keys_driving, prompt_style};
 
-pub(super) fn camera_key_down(vk: u8, lparam: isize) {
-    if lparam & (1 << 30) != 0 || !(mnk::enabled() || native_mouse_enabled()) {
-        return;
-    }
+/// The key a window message is about.
+fn message_key(vk: u8, lparam: isize) -> KeyState {
     let scan = ((lparam >> 16) & 0xff) as u32;
     let extended = lparam & (1 << 24) != 0;
-    let key = KeyState {
+    KeyState {
         scan_code: if extended { 0xe000 | scan } else { scan },
         virtual_key: match vk {
             0x10 => if scan == 0x36 { 0xa1 } else { 0xa0 },
@@ -216,13 +214,24 @@ pub(super) fn camera_key_down(vk: u8, lparam: isize) {
             _ => vk,
         },
         ..Default::default()
-    };
+    }
+}
+
+/// Whether the player bound the key of a window message: it then has no function of ours.
+pub(super) fn key_is_bound(vk: u8, lparam: isize) -> bool {
+    native_mouse::is_bound(&mnk::current(), &message_key(vk, lparam))
+}
+
+pub(super) fn camera_key_down(vk: u8, lparam: isize) {
+    if lparam & (1 << 30) != 0 || !(mnk::enabled() || native_mouse_enabled()) {
+        return;
+    }
+    let key = message_key(vk, lparam);
     if native_mouse::camera_key_held(&[key]) {
         crate::firstperson::camera_press();
     }
 }
 
-pub(crate) use native_mouse::on_foot_held;
 pub use native_mouse::{
     MapDragStep, adjust_mouse_sensitivity, apply_effective_capture, cached_radial_wheel_active,
     has_pending_menu_hover, is_map_dragging, is_ui_map_button_held, map_drag_invert,
@@ -236,6 +245,9 @@ pub use native_mouse::{
     pending_mouse_delta, take_menu_hover_cursor_if_moved, take_mouse_delta_for_block, toggle_user_mouse_capture,
     ui_cursor_norm,
 };
+pub(crate) use native_mouse::{map_reticle_active, on_foot_held, set_map_reticle_active};
+#[cfg(test)]
+pub(crate) use native_mouse::{test_driver_motion, test_map_confirm, user_wants_capture_for_tests};
 
 pub fn monotonic_us() -> u64 {
     now()
@@ -488,6 +500,7 @@ mod joined_tests {
         }
         let devices = std::array::from_fn(Device::new);
         let mut state = State {
+            confirm_down: false,
             slots: Default::default(),
             callbacks: vec![Registration {
                 token: 1,
@@ -629,13 +642,14 @@ fn perf_key(mut keys: Vec<KeyState>) -> Vec<KeyState> {
     static HELD: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
     static TWO_HELD: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
     static SWALLOW_TWO: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+    // Check generic, left and right Ctrl only on a shortcut press.
+    let ctrl = || {
+        keys.iter()
+            .any(|k| matches!(k.virtual_key, 0x11 | 0xA2 | 0xA3))
+    };
     let held = keys.iter().any(|k| k.virtual_key == key);
     if HELD.swap(held, Ordering::Relaxed) != held && held {
-        // Ctrl: either one, or the generic code (0x11, 0xA2, 0xA3).
-        if keys
-            .iter()
-            .any(|k| matches!(k.virtual_key, 0x11 | 0xA2 | 0xA3))
-        {
+        if ctrl() {
             jaxe_gpu::perflog::mark();
         } else {
             jaxe_gpu::overlay::perf::toggle();
@@ -648,15 +662,8 @@ fn perf_key(mut keys: Vec<KeyState>) -> Vec<KeyState> {
     let was_two = TWO_HELD.swap(two, Ordering::Relaxed);
     if !two {
         SWALLOW_TWO.store(false, Ordering::Relaxed);
-    } else if shift && !was_two && !mnk::capturing_rebind() {
-        if keys
-            .iter()
-            .any(|k| matches!(k.virtual_key, 0x11 | 0xA2 | 0xA3))
-        {
-            jaxe_gpu::screenshot::request_file();
-        } else {
-            jaxe_gpu::screenshot::request();
-        }
+    } else if shift && !was_two && !ctrl() && !mnk::capturing_rebind() {
+        jaxe_gpu::screenshot::request();
         SWALLOW_TWO.store(true, Ordering::Relaxed);
     }
     let swallow_two = SWALLOW_TWO.load(Ordering::Relaxed);
@@ -668,6 +675,51 @@ fn perf_key(mut keys: Vec<KeyState>) -> Vec<KeyState> {
 fn perf_vk(name: Option<&str>) -> u8 {
     const F1: u8 = 0x70;
     name.and_then(mouse::parse_vk).unwrap_or(F1)
+}
+
+#[cfg(test)]
+#[test]
+fn ctrl_shift_two_passes_through_and_only_shift_two_requests_a_copy() {
+    // Isolate the key edges and the pending capture from other input tests.
+    const CHILD: &str = "JAXE_TEST_SCREENSHOT_KEYS";
+    if std::env::var_os(CHILD).is_some() {
+        jaxe_core::logging::init();
+        let key = |virtual_key| KeyState {
+            virtual_key,
+            ..KeyState::default()
+        };
+        let two = key(b'2');
+        for (ctrl, shift) in [(0x11, 0x10), (0xa2, 0xa0), (0xa3, 0xa1)] {
+            let chord = [key(ctrl), key(shift), two];
+            assert_eq!(perf_key(chord.to_vec()), chord);
+            // Releasing Ctrl with 2 still down isn't a new press.
+            assert_eq!(perf_key(chord[1..].to_vec()), chord[1..]);
+            perf_key(Vec::new());
+        }
+        let shift = key(0xa0);
+        assert_eq!(perf_key(vec![shift, two]), [shift]);
+        assert_eq!(perf_key(vec![shift, two]), [shift]);
+        jaxe_core::logging::flush();
+        return;
+    }
+    let child = std::process::Command::new(std::env::current_exe().unwrap())
+        .args([
+            "--nocapture",
+            "--exact",
+            "modules::gameinput::ctrl_shift_two_passes_through_and_only_shift_two_requests_a_copy",
+        ])
+        .env(CHILD, "1")
+        .env_remove("JAXE_PERF_KEY")
+        .env("JAXE_LOG", "info")
+        .output()
+        .unwrap();
+    let log = String::from_utf8_lossy(&child.stderr);
+    assert!(child.status.success(), "{log}");
+    assert_eq!(
+        log.matches("screenshot: asked (Shift+2)").count(),
+        1,
+        "{log}"
+    );
 }
 
 #[cfg(test)]
@@ -712,6 +764,7 @@ fn ctrl_perf_key_logs_one_frame_snapshot_per_press_without_a_bench() {
             assert_eq!(perf::state(), mode);
             perf_key(Vec::new());
         }
+        jaxe_core::logging::flush();
         return;
     }
     for case in ["default", "override"] {
@@ -729,6 +782,7 @@ fn ctrl_perf_key_logs_one_frame_snapshot_per_press_without_a_bench() {
             .env(CHILD, case)
             .env_remove("JAXE_PERF_OVERLAY")
             .env("JAXE_LOG", "info")
+            .env("NO_COLOR", "1")
             .env_remove("JAXE_PERF_LOG")
             .output()
             .unwrap();
@@ -784,10 +838,128 @@ fn record_keys(mut keys: Vec<KeyState>) -> Vec<KeyState> {
     keys
 }
 
+/// Alt+Enter switches the window ([`jaxe_gpu::alt_enter`]) and presses nothing: an Enter pressed
+/// with Alt down stays out until it is let go. Enter alone, or Alt added to a held Enter, passes.
+/// Windows reports Enter with Ctrl and Alt (AltGr) as an ordinary key, which switches nothing.
+fn without_alt_enter(mut keys: Vec<KeyState>) -> Vec<KeyState> {
+    const ENTER: u8 = 0x0D;
+    /// Up, down for the title, or down for the window.
+    static ENTER_IS: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(0);
+    let down = |any: &[u8]| keys.iter().any(|k| any.contains(&k.virtual_key));
+    let was = ENTER_IS.load(Ordering::Relaxed);
+    let is = match (down(&[ENTER]), was) {
+        (false, _) => 0,
+        (true, 0) if down(&[0xA4, 0xA5]) && !down(&[0xA2, 0xA3]) => 2,
+        (true, 0) => 1,
+        (true, was) => was,
+    };
+    if is != was {
+        ENTER_IS.store(is, Ordering::Relaxed);
+    }
+    if is == 2 {
+        keys.retain(|k| k.virtual_key != ENTER);
+    }
+    keys
+}
+
+#[test]
+fn alt_enter_presses_nothing_until_enter_is_let_go() {
+    if mnk::alone(
+        "modules::gameinput::alt_enter_presses_nothing_until_enter_is_let_go",
+        None,
+        &[],
+    )
+    .is_none()
+    {
+        return;
+    }
+    static DOWN: Mutex<Vec<u8>> = Mutex::new(Vec::new());
+    struct Host;
+    impl Source for Host {
+        fn playstation(&self, _: usize) -> bool {
+            false
+        }
+        fn pad(&mut self, _: usize) -> Option<PadState> {
+            None
+        }
+        fn keys(&mut self) -> Vec<KeyState> {
+            let key = |&virtual_key: &u8| KeyState { virtual_key, ..Default::default() };
+            lock(&DOWN).iter().map(key).collect()
+        }
+        fn rumbler(&self) -> Rumbler {
+            Box::new(|_, _, _, _| {})
+        }
+    }
+    let hub = Hub::new(Box::new(Host));
+    let a = |down: &[u8]| {
+        *lock(&DOWN) = down.to_vec();
+        hub.poll();
+        let state = hub.state();
+        match &state.slots[FALLBACK].history.back().unwrap().value {
+            Value::Pad(pad) => pad.buttons & A != 0,
+            Value::Keys(_) => unreachable!(),
+        }
+    };
+    const ENTER: u8 = 0x0D;
+    const ALT: u8 = 0xA4;
+    const ALT_GR: [u8; 2] = [0xA2, 0xA5];
+    assert!(!a(&[ALT]));
+    assert!(!a(&[ALT, ENTER]));
+    assert!(!a(&[ENTER]), "Alt let go first");
+    assert!(!a(&[]));
+    assert!(!a(&[ENTER, ALT]), "both in one poll");
+    assert!(!a(&[]));
+    assert!(a(&[ENTER]), "Enter alone confirms");
+    assert!(a(&[ENTER, ALT]), "Alt later steers the stick");
+    assert!(!a(&[ALT]));
+    assert!(a(&[ALT, 0x20]), "Space with Alt still jumps");
+    assert!(!a(&[]));
+    assert!(a(&[ALT_GR[0], ALT_GR[1], ENTER]), "AltGr switches nothing");
+}
+
+fn movement_only(pad: PadState) -> PadState {
+    PadState { buttons: 0, ..pad }
+}
+
+#[test]
+fn quick_menu_only_passes_movement_to_gameplay() {
+    let pad = movement_only(PadState { left_x: 0.8, left_y: -0.5,
+        right_x: 0.75, right_y: -0.25, left_trigger: 0.5, right_trigger: 1.0, buttons: UP | A | VIEW });
+    assert_eq!((pad.left_x, pad.left_y), (0.8, -0.5));
+    assert_eq!((pad.right_x, pad.right_y), (0.75, -0.25));
+    assert_eq!(
+        (pad.left_trigger, pad.right_trigger, pad.buttons),
+        (0.5, 1.0, 0)
+    );
+}
+
+fn quick_chord(value: &str) -> u32 {
+    let mut mask = 0;
+    for name in value.split('+') {
+        mask |= match name.trim().to_ascii_lowercase().as_str() {
+            "lb" => LEFT_SHOULDER, "rb" => RIGHT_SHOULDER, "view" => VIEW,
+            "menu" => MENU, "a" => A, "b" => B, "x" => X, "y" => Y,
+            _ => return 0,
+        };
+    }
+    if mask.count_ones() >= 2 && mask & (VIEW | MENU) != VIEW | MENU { mask } else { 0 }
+}
+
+#[test]
+fn shortcuts_need_two_buttons_and_reserve_the_main_menu() {
+    assert_eq!(quick_chord("view + rb"), VIEW | RIGHT_SHOULDER);
+    for bad in ["A", "A+A", "view+menu", "bad+rb"] {
+        assert_eq!(quick_chord(bad), 0);
+    }
+}
+
 fn menu_chord(buttons: u32) -> u32 {
     use crate::settings::{QUICK, TOGGLE};
     const QUICK_CHORD: u32 = LEFT_SHOULDER | RIGHT_SHOULDER | VIEW;
-    if buttons & QUICK_CHORD == QUICK_CHORD {
+    static CHORD: std::sync::OnceLock<u32> = std::sync::OnceLock::new();
+    let chord = *CHORD.get_or_init(|| std::env::var("JAXE_QUICK_CHORD").ok()
+        .map(|s| quick_chord(&s)).filter(|&mask| mask != 0).unwrap_or(QUICK_CHORD));
+    if buttons & chord == chord {
         TOGGLE | QUICK
     } else if buttons & (VIEW | MENU) == (VIEW | MENU) {
         TOGGLE
@@ -852,6 +1024,8 @@ fn menu_input(
             .iter()
             .filter(|(bit, _)| pad.buttons & bit != 0)
             .fold(0, |all, (_, action)| all | action);
+        // The Quick page uses the d-pad while the left stick drives the player.
+        if menu::quick_open() { continue; }
         // The left stick as a d-pad.
         for (on, action) in [
             (pad.left_y > 0.5, menu::UP),
@@ -872,7 +1046,9 @@ fn menu_input(
     let anything = !keys.is_empty() || pads.iter().flatten().any(PadState::pressed);
     padcfg::set_menu_raw(pads.iter().flatten().fold(0, |b, p| b | p.buttons));
     let was_open = menu::menu_open();
-    let taken = menu::input_with_keys(held, anything, &raw_vks);
+    let taken = menu::input_with_rebind(held, anything, &raw_vks, |i| {
+        mnk::BoundKey::captured(&keys[i])
+    });
     // Closed: the title gets its input back at once, but buttons and keys still held as the menu closed (its
     // chord, confirm, back) wait for their release; sticks and triggers pass (a drifting stick no longer kept
     // the pad from the title after F10 closed).
@@ -882,11 +1058,125 @@ fn menu_input(
         held_at_close.1.clone_from(&raw_vks);
     }
     if taken {
+        if menu::quick_open() {
+            return (pads.map(|p| p.map(movement_only)), Vec::new());
+        }
         return (pads.map(|p| p.map(|_| PadState::default())), Vec::new());
     }
     let (mut pads, mut keys) = (pads, keys);
     keep_held_at_close(&mut pads, &mut keys, &mut held_at_close);
     (pads, keys)
+}
+
+#[test]
+fn azerty_comma_and_m_only_trigger_the_selected_key_after_reload() {
+    let Some(path) = mnk::alone(
+        "modules::gameinput::azerty_comma_and_m_only_trigger_the_selected_key_after_reload",
+        Some(b"Y = M\n"),
+        &[],
+    ) else {
+        return;
+    };
+    let key = |scan_code, virtual_key| KeyState {
+        scan_code,
+        virtual_key,
+        ..Default::default()
+    };
+    let comma = key(0x32, 0xBC);
+    let m = key(0x27, b'M');
+    // An old M has no record of which of the two the player pressed.
+    let old = mnk::current();
+    assert_eq!(old.keys_for("Y"), [b'M']);
+    for k in [comma, m] {
+        assert!(native_mouse::presses(&old, "Y", k));
+    }
+    for (layout, pressed, other) in [
+        ("US M", key(0x32, b'M'), key(0x33, 0xBC)),
+        ("US comma", key(0x33, 0xBC), key(0x32, b'M')),
+        ("QWERTZ Z", key(0x15, b'Z'), key(0x2C, b'Y')),
+        ("QWERTZ Y", key(0x2C, b'Y'), key(0x15, b'Z')),
+        ("AZERTY comma", comma, m),
+        ("AZERTY M", m, comma),
+    ] {
+        crate::settings::listen_for_rebind("Y");
+        menu_input([None; PADS], vec![pressed]);
+        menu_input([None; PADS], Vec::new());
+        let b = mnk::parse(&std::fs::read_to_string(&path).unwrap()).unwrap();
+        let acts = |key: KeyState| native_mouse::presses(&b, "Y", key);
+        assert!(acts(pressed), "{layout}: {:?}", b.keys_for("Y"));
+        assert!(!acts(other), "{layout}: {:?}", b.keys_for("Y"));
+        assert!(native_mouse::presses(&mnk::current(), "Y", pressed));
+        assert!(!native_mouse::presses(&mnk::current(), "Y", other));
+    }
+}
+
+#[test]
+fn a_letter_outside_the_us_letter_rows_does_not_steal_another_key() {
+    let Some(path) = mnk::alone(
+        "modules::gameinput::a_letter_outside_the_us_letter_rows_does_not_steal_another_key",
+        None,
+        &[],
+    ) else {
+        return;
+    };
+    // On Dvorak, O is at the US S position, and S at the semicolon position.
+    let o = message_key(b'O', 0x1F << 16);
+    let s = message_key(b'S', 0x27 << 16);
+    let num = message_key(0x62, 0x50 << 16);
+    let down = message_key(0x28, (0x50 << 16) | (1 << 24));
+    for (selected, other) in [(num, down), (down, num), (s, o), (o, s)] {
+        crate::settings::listen_for_rebind("Camera");
+        menu_input([None; PADS], vec![selected]);
+        menu_input([None; PADS], Vec::new());
+        let b = mnk::parse(&std::fs::read_to_string(&path).unwrap()).unwrap();
+        assert!(native_mouse::presses(&b, "Camera", selected));
+        assert!(!native_mouse::presses(&b, "Camera", other));
+        assert!(native_mouse::camera_key_held(&[selected]));
+        assert!(!native_mouse::camera_key_held(&[other]));
+    }
+}
+
+#[test]
+fn a_rebound_key_is_the_one_pressed_on_every_keyboard_layout() {
+    if mnk::alone(
+        "modules::gameinput::a_rebound_key_is_the_one_pressed_on_every_keyboard_layout",
+        None,
+        &[],
+    )
+    .is_none()
+    {
+        return;
+    }
+    let key = |scan_code, virtual_key| KeyState {
+        scan_code,
+        virtual_key,
+        ..Default::default()
+    };
+    // The key pressed (scan code and the layout's virtual key), and another whose place or
+    // letter it could be taken for.
+    for (layout, pressed, other) in [
+        ("US Z", key(0x2C, b'Z'), key(0x15, b'Y')),
+        ("QWERTZ Z", key(0x15, b'Z'), key(0x2C, b'Y')),
+        ("QWERTZ Y", key(0x2C, b'Y'), key(0x15, b'Z')),
+        ("AZERTY A", key(0x10, b'A'), key(0x1E, b'Q')),
+        ("AZERTY W", key(0x2C, b'W'), key(0x11, b'Z')),
+        ("AZERTY comma", key(0x32, 0xBC), key(0x31, b'N')),
+        ("AZERTY M", key(0x27, b'M'), key(0x26, b'L')),
+        ("Space", key(0x39, 0x20), key(0x32, b'M')),
+    ] {
+        crate::settings::listen_for_rebind("Y");
+        menu_input([None; PADS], vec![pressed]);
+        menu_input([None; PADS], Vec::new());
+        let b = mnk::current();
+        let acts = |key: KeyState| native_mouse::presses(&b, "Y", key);
+        assert!(acts(pressed), "{layout}: {:?}", b.keys_for("Y"));
+        assert!(!acts(other), "{layout}: {:?}", b.keys_for("Y"));
+    }
+    // The menu's own keys while it listens.
+    mnk::rebind_control("Y", mnk::BoundKey::plain(b'F')).unwrap();
+    crate::settings::listen_for_rebind("Y");
+    menu_input([None; PADS], vec![key(1, 0x1B)]);
+    assert_eq!(mnk::current().keys_for("Y"), [b'F']);
 }
 
 /// Takes from `pads` and `keys` what `held` (held at the menu's close) still holds; forgets what was let go.
@@ -915,6 +1205,119 @@ fn keep_held_at_close(
 /// held at the close and not let go since.
 static HELD_AT_CLOSE: std::sync::Mutex<([u32; PADS], Vec<u8>)> =
     std::sync::Mutex::new(([0; PADS], Vec::new()));
+
+#[cfg(test)]
+pub(crate) fn check_pause_press(mnk: bool, enabled: bool) {
+    let devices = std::array::from_fn(Device::new);
+    let mut state = State {
+        confirm_down: false,
+        slots: Default::default(),
+        callbacks: Vec::new(),
+        pending: Vec::new(),
+        running: Vec::new(),
+    };
+    for source in 0..if mnk { 3 } else { 1 } {
+        let mut pads = [None; PADS];
+        let mut keys = Vec::new();
+        let mut overlay = native_mouse::PadOverlay::default();
+        match source {
+            0 => {
+                pads[0] = Some(PadState {
+                    buttons: A,
+                    ..Default::default()
+                })
+            }
+            1 => keys.push(KeyState {
+                virtual_key: 0x0d,
+                ..Default::default()
+            }),
+            _ => overlay.pad.buttons = A,
+        }
+        let (pads, keys) = menu_input(pads, keys);
+        state.poll(&devices, pads, keys, overlay);
+        let slot = if source == 0 { 0 } else { FALLBACK };
+        let reading = state.slots[slot].history.back().unwrap();
+        let Value::Pad(pad) = &reading.value else {
+            panic!("expected pad")
+        };
+        assert_eq!(pad.buttons & A, if enabled { 0 } else { A });
+        if enabled && let Some(r) = state.slots[KEYBOARD].history.back() {
+            assert!(matches!(&r.value, Value::Keys(keys) if keys.is_empty()));
+        }
+        let (pads, keys) = menu_input([None; PADS], Vec::new());
+        assert_eq!(crate::settings::menu_open(), enabled);
+        state.poll(&devices, pads, keys, Default::default());
+        if enabled {
+            menu_input([None; PADS], Vec::new());
+            menu_input(
+                [None; PADS],
+                vec![KeyState {
+                    virtual_key: 0x1b,
+                    ..Default::default()
+                }],
+            );
+            menu_input([None; PADS], Vec::new());
+            assert!(!crate::settings::menu_open());
+            assert!(!crate::mousehook::confirm_wanted());
+        }
+        let mut moving = [None; PADS];
+        moving[0] = Some(PadState {
+            left_y: 1.0,
+            ..Default::default()
+        });
+        let (pads, keys) = menu_input(moving, Vec::new());
+        state.poll(&devices, pads, keys, Default::default());
+        let latest = state.slots[0].history.back().unwrap();
+        let mut out = PadState::default();
+        assert!(gamepad_state(&**latest, &mut out));
+        assert_eq!(out.left_y, 1.0);
+        assert_eq!(out.buttons, 0);
+    }
+}
+
+/// Exercise the keyboard-to-pad path after both modal flows in the isolated
+/// native slot test. Only the title itself can decide whether to move a player.
+#[cfg(test)]
+pub(crate) fn check_movement_after_prompts() {
+    fn sample(vks: &[u8]) -> PadState {
+        let keys = vks
+            .iter()
+            .map(|&virtual_key| KeyState {
+                virtual_key,
+                ..KeyState::default()
+            })
+            .collect();
+        let (_, keys) = held_at_menu(menu_input([None; PADS], keys));
+        native_mouse::fallback_for_seat(&keys, crate::mousehook::VehicleSeat::None, false)
+    }
+    crate::settings::ask_quit();
+    assert_eq!(sample(&[0x0d]), PadState::default());
+    sample(&[]);
+    assert_eq!(sample(&[0x1b]), PadState::default());
+    sample(&[]);
+    assert!(!crate::settings::menu_open());
+    for end in [0x1b, 0x0d] {
+        sample(&[0x71]);
+        sample(&[]);
+        assert!(crate::settings::menu_open());
+        assert_eq!(sample(b"W"), PadState::default());
+        sample(&[]);
+        assert_eq!(sample(&[end]), PadState::default());
+        assert_eq!(sample(&[end]), PadState::default());
+        sample(&[]);
+        assert!(!crate::settings::menu_open());
+        for (vk, x, y) in [
+            (b'W', 0., 1.),
+            (b'A', -1., 0.),
+            (b'S', 0., -1.),
+            (b'D', 1., 0.),
+        ] {
+            let pad = sample(&[vk]);
+            assert_eq!((pad.left_x, pad.left_y), (x, y));
+            assert_eq!(sample(&[]), PadState::default());
+        }
+    }
+}
 
 #[cfg(test)]
 mod held_at_close_tests {
@@ -1170,6 +1573,7 @@ struct Slot {
 }
 
 struct State {
+    confirm_down: bool,
     slots: [Slot; DEVICES],
     callbacks: Vec<Registration>,
     /// Asynchronous enumerations, delivered by the next poll.
@@ -1226,6 +1630,7 @@ impl Hub {
             rumble: [const { AtomicU64::new(0) }; PADS],
             source: Mutex::new((source, prompts::Activity::default())),
             state: Mutex::new(State {
+                confirm_down: false,
                 slots: Default::default(),
                 callbacks: Vec::new(),
                 pending: Vec::new(),
@@ -1334,6 +1739,7 @@ impl Hub {
         };
         #[cfg(feature = "diagnostics")]
         let keys = record_keys(keys);
+        let keys = without_alt_enter(keys);
         let sampled = Instant::now();
         let (mut pads, keys) = held_at_menu(menu_input(pads, perf_key(keys)));
         // JAXE_DRIVE_BENCH's presses (off: one load). With no pad plugged in (keyboard players) the bench's presses
@@ -1445,7 +1851,8 @@ impl State {
         let confirm = crate::mousehook::confirm_wanted();
         // Only poll fallback windows. The title window handles even sub-frame taps directly.
         crate::firstperson::camera(
-            mnk_active && native_mouse::camera_key_held(&keys)
+            mnk_active
+                && (native_mouse::camera_key_held(&keys) || native_mouse::camera_button_held())
                 && !super::lifecycle::foreground_receives_key_messages(),
         );
         let mut pad = match host {
@@ -1460,6 +1867,16 @@ impl State {
                 overlay.rt_override,
             );
         }
+        // This is the first point where the mouse click, typed bindings and
+        // physical controller share a single A button. Keep the matching key
+        // out of the separate keyboard reading too.
+        let mut keys = keys;
+        let down = pad.buttons & A != 0;
+        if down && !self.confirm_down && !confirm && crate::mousehook::take_pause_quit() {
+            pad = PadState::default();
+            keys.clear();
+        }
+        self.confirm_down = down;
         if confirm {
             pad.buttons |= A;
         }

@@ -42,6 +42,7 @@ pub(crate) fn note(e: Event) {
     COUNTERS[e as usize].fetch_add(1, Relaxed);
 }
 pub(crate) fn report() {
+    crate::gpu_cost::report();
     if !enabled() {
         return;
     }
@@ -95,6 +96,13 @@ pub fn toggle_rays() {
     }
 }
 
+/// Discard only the session overrides. The launch settings and RT capability still apply.
+pub fn reset_inspection() {
+    PAUSE_RAYS.store(false, Relaxed);
+    WIREFRAME.store(false, Relaxed);
+    crate::nodof::reset_depth_of_field();
+}
+
 pub(crate) fn feedback() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
     *ON.get_or_init(|| jaxe_core::config::frame_feature("JAXE_SAMPLER_FEEDBACK"))
@@ -120,3 +128,5 @@ mod tests {
         );
     }
 }
+
+pub use crate::nodof::{depth_of_field, toggle_depth_of_field};

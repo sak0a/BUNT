@@ -92,6 +92,12 @@ pub fn is_first_person_aim_camera_active() -> bool {
     if base == 0 {
         return false;
     }
+    // SAFETY: the mouse hook is installed only for the known layout.
+    unsafe { first_person_aim_in(base) }
+}
+
+/// SAFETY: the caller has verified the camera director layout of the mapped image.
+pub(crate) unsafe fn first_person_aim_in(base: usize) -> bool {
     // The title's IS_FIRST_PERSON_AIM_CAM_ACTIVE (1.0.2.1, RVA 0x117f370)
     // reads this flag via the gameplay director getter and RVA 0x4f92d40.
     unsafe {
@@ -183,15 +189,29 @@ static MAP_RAYCAST_OK: AtomicBool = AtomicBool::new(false);
 static LOGGED_MAP_ACTIVE: AtomicBool = AtomicBool::new(false);
 static LOGGED_MAP_DRAG: AtomicBool = AtomicBool::new(false);
 static LOGGED_MAP_ZOOM: AtomicBool = AtomicBool::new(false);
-static LAST_LOGGED_SEAT: AtomicU8 = AtomicU8::new(0);
+static CURRENT_SEAT: AtomicU8 = AtomicU8::new(0);
 static LAST_LOGGED_CINEMATIC: AtomicBool = AtomicBool::new(false);
 
 const AUTO_CENTER_MODE_AUTO: u8 = 0;
 const AUTO_CENTER_MODE_ON: u8 = 1;
 const AUTO_CENTER_MODE_OFF: u8 = 2;
-/// In `auto` mode, hold vehicle camera free for 1.5s after mouse movement,
-/// then let the title smoothly auto-center behind the car (PC feel).
-const AUTO_CENTER_IDLE_DELAY_US: u64 = 1_500_000;
+const DEFAULT_DELAY_US: u64 = 1_500_000;
+static FOLLOW_DELAY_US: AtomicU64 = AtomicU64::new(DEFAULT_DELAY_US);
+
+pub(crate) fn set_follow_delay(seconds: Option<f64>) {
+    let delay = seconds
+        .filter(|s| (0.0..=3.0).contains(s))
+        .map_or(DEFAULT_DELAY_US, |s| (s * 1_000_000.0).round() as u64);
+    FOLLOW_DELAY_US.store(delay, Ordering::Relaxed);
+}
+
+pub(crate) fn auto_follow() -> bool {
+    AUTO_CENTER_MODE.load(Ordering::Relaxed) == AUTO_CENTER_MODE_AUTO
+}
+
+pub(crate) fn clear_vehicle_look() {
+    LAST_LOOK_MOUSE_MOVE_US.store(0, Ordering::Relaxed);
+}
 
 static LAST_LOOK_MOUSE_MOVE_US: AtomicU64 = AtomicU64::new(0);
 /// The look block's last zoom scale (x, y), f32 bits: frame warp turns pending mouse counts into the radians
@@ -247,11 +267,14 @@ fn env_auto_center_mode() -> u8 {
     }
 }
 
-fn should_bypass_auto_center_at(mode: u8, last_move_us: u64, now_us: u64) -> bool {
+pub(crate) fn should_bypass_auto_center_at(mode: u8, last_move_us: u64, now_us: u64) -> bool {
     match mode {
         AUTO_CENTER_MODE_OFF => true,
         AUTO_CENTER_MODE_ON => false,
-        _ => last_move_us != 0 && now_us.saturating_sub(last_move_us) < AUTO_CENTER_IDLE_DELAY_US,
+        _ => {
+            last_move_us != 0
+                && now_us.saturating_sub(last_move_us) < FOLLOW_DELAY_US.load(Ordering::Relaxed)
+        }
     }
 }
 
@@ -268,21 +291,37 @@ pub fn vehicle_auto_center_disabled() -> bool {
     AUTO_CENTER_MODE.load(Ordering::Relaxed) == AUTO_CENTER_MODE_OFF
 }
 
+#[cfg(test)]
+pub(crate) fn vehicle_auto_center_mode_for_tests() -> u8 {
+    AUTO_CENTER_MODE.load(Ordering::Relaxed)
+}
+
 /// Re-reads the live vehicle auto-center preference into the fast atomic flag.
 pub fn sync_vehicle_auto_center_from_env() {
     let mode = crate::modules::gameinput::mnk::current()
         .vehicle_auto_center
         .to_index() as u8;
-    AUTO_CENTER_MODE.store(mode, Ordering::Relaxed);
+    if AUTO_CENTER_MODE.swap(mode, Ordering::Relaxed) != mode {
+        clear_vehicle_look();
+    }
 }
 
 /// Sets vehicle camera auto-center mode directly (`auto`, `on`, or `off`).
 pub(crate) fn set_vehicle_auto_center_mode(mode: crate::modules::gameinput::mnk::AutoCenterMode) {
+    clear_vehicle_look();
     AUTO_CENTER_MODE.store(mode.to_index() as u8, Ordering::SeqCst);
     // SAFETY: synchronized by std's environment lock.
     unsafe {
         std::env::set_var("JAXE_VEHICLE_AUTO_CENTER", mode.as_str());
     }
+}
+
+pub(crate) fn auto_center_notice(mode: u8) -> &'static str {
+    jaxe_core::i18n::text(match mode {
+        AUTO_CENTER_MODE_OFF => "menu.camera.off",
+        AUTO_CENTER_MODE_ON => "menu.camera.on",
+        _ => "menu.camera.auto",
+    })
 }
 
 /// Cycles vehicle camera auto-center mode (`F8` hotkey: `auto -> off -> on -> auto`),
@@ -303,6 +342,7 @@ pub fn toggle_vehicle_auto_center() -> u8 {
             _ => AUTO_CENTER_MODE_AUTO,
         })
         .unwrap_or(AUTO_CENTER_MODE_AUTO);
+    clear_vehicle_look();
     let mode = AutoCenterMode::from_index(next as usize);
     #[cfg(not(test))]
     let _ = crate::modules::gameinput::mnk::update(|b| b.vehicle_auto_center = mode);
@@ -363,7 +403,7 @@ unsafe extern "C" fn look_returned(_rax: u64, slot: *mut u64) {
     if dx == 0 && dy == 0 {
         return;
     }
-    if AUTO_CENTER_MODE.load(Ordering::Relaxed) == AUTO_CENTER_MODE_AUTO {
+    if auto_follow() && CURRENT_SEAT.load(Ordering::Relaxed) != 0 {
         LAST_LOOK_MOUSE_MOVE_US.store(gameinput::monotonic_us(), Ordering::Relaxed);
     }
 
@@ -725,6 +765,13 @@ unsafe extern "C" fn map_update_entered(regs: *mut Regs) {
         if is_map_handler_bound(base, handler) {
             LIVE_MAP_HANDLER.store(handler as usize, Ordering::Release);
             LAST_MAP_UPDATE_US.store(gameinput::monotonic_us(), Ordering::Release);
+            // Mouse movement requests a cursor even in the preview. Wait for the
+            // bound handler's active byte (also used by ensure_map_cursor_ready).
+            gameinput::set_map_reticle_active(
+                MAP_HELPERS_OK.load(Ordering::Relaxed)
+                    && gameinput::map_mouse_cursor_active()
+                    && ((handler + 0x159) as *const u8).read() != 0,
+            );
         } else if LIVE_MAP_HANDLER.load(Ordering::Relaxed) == handler as usize {
             LIVE_MAP_HANDLER.store(0, Ordering::Release);
             LIVE_MAP_CAM.store(0, Ordering::Release);
@@ -984,8 +1031,12 @@ fn bytes(base: usize, rva: usize, n: usize) -> Vec<u8> {
     unsafe { std::slice::from_raw_parts((base + rva) as *const u8, n) }.to_vec()
 }
 
-/// The title's in-game store page, opened by the pause menu's store entry. A console title has no
-/// way to quit; that entry is jaxe's Quit to Desktop instead ([`watch_store_page`], [`rename_store_entry`]).
+mod store;
+pub use store::configure as configure_store_quit;
+pub(crate) use store::take_pause_quit;
+#[cfg(test)]
+pub(crate) use store::check_pause_action;
+
 const HUD_STORE: u32 = 0x8997_9773; // the store page's name hash
 
 /// Whether the store page is being closed (the entry was chosen).
@@ -999,19 +1050,16 @@ pub fn confirm_wanted() -> bool {
     gameinput::monotonic_us() < CONFIRM_UNTIL_US.load(Ordering::Relaxed)
 }
 
-/// The pause menu's store entry as Quit to Desktop: the title's store page (a HUD component of its own, shown in
-/// place of the pause menu, with the title's "no connection" message in it) is closed as it opens, by A (the
-/// message's OK; Back does nothing there) pressed for 100 ms every 400 ms while it stays (the message takes no input
-/// in its first moments), for 8 s at most; once the page is gone, the F10 menu asks to quit
-/// (`crate::settings::ask_quit`), which takes the title's input from that poll on. Called from the input poll, at
-/// most every 16 ms. `JAXE_STORE_QUIT=0` leaves the store entry as it is.
+/// Keep the old close-and-confirm path for builds or transitions that miss
+/// the direct pause action. Normally the Store page never becomes visible.
 pub fn watch_store_page() {
     static ON: LazyLock<bool> =
         LazyLock::new(|| std::env::var_os("JAXE_STORE_QUIT").is_none_or(|v| v != "0"));
     static LAST_US: AtomicU64 = AtomicU64::new(0);
     static SINCE_US: AtomicU64 = AtomicU64::new(0);
     static NEXT_PRESS_US: AtomicU64 = AtomicU64::new(0);
-    let base = BASE.load(Ordering::Acquire);
+    // HUD visibility needs only the validated image, including in Controller only mode.
+    let base = READ_BASE.load(Ordering::Acquire);
     if !*ON || base == 0 {
         return;
     }
@@ -1033,9 +1081,10 @@ pub fn watch_store_page() {
         }
         hud_comp_visible(base, entries, count, HUD_STORE)
     };
-    rename_store_entry(now);
+    store::refresh_label(base, now);
     if !STORE_QUIT.load(Ordering::Relaxed) {
         if store {
+            tracing::warn!("pause menu: Store page reached, using fallback");
             STORE_QUIT.store(true, Ordering::Relaxed);
             SINCE_US.store(now, Ordering::Relaxed);
             NEXT_PRESS_US.store(now + 250_000, Ordering::Relaxed);
@@ -1089,21 +1138,12 @@ fn quit_label() -> String {
     .to_owned()
 }
 
-/// The store entry's text in the title's text table: its entry's place and the table's count of entries (read from
-/// the 06.5 title in Portuguese; the entries are in the same order in every language). Another count (another
-/// title build) leaves the entry as it is. `JAXE_STORE_ENTRY=<index>/<count>` gives another.
-const STORE_ENTRY: (usize, usize) = (29_722, 36_828);
-
 /// The pointer slot of the store entry's text that [`rename_store_entry`] turned, and the address it holds now (0: none).
 static RENAMED_SLOT: AtomicU64 = AtomicU64::new(0);
 static RENAMED_TO: AtomicU64 = AtomicU64::new(0);
 
-/// The pause menu's store entry renamed Quit to Desktop ([`quit_label`]): the title's text table (private
-/// read-write memory of NUL-separated UTF-8 strings, each found by a 16-byte entry holding a pointer to it) is found
-/// by a thread 20 s after the HUD manager is first seen (again every 30 s, 3 times at most, until found), and the
-/// store entry's pointer ([`STORE_ENTRY`]) turned to the new text, which jaxe keeps. The pointer is checked every 2 s
-/// and the table found again if it was replaced. `JAXE_STORE_QUIT=0` off.
-fn rename_store_entry(now: u64) {
+/// Legacy explicit JAXE_STORE_ENTRY=index/count override only.
+fn rename_store_entry(now: u64, entry: (usize, usize)) {
     static NEXT_US: AtomicU64 = AtomicU64::new(0);
     static TRIES: AtomicU8 = AtomicU8::new(0);
     static BUSY: AtomicBool = AtomicBool::new(false);
@@ -1135,8 +1175,8 @@ fn rename_store_entry(now: u64) {
     NEXT_US.store(now + 30_000_000, Ordering::Relaxed);
     let spawned = std::thread::Builder::new()
         .name("jaxe-store-entry".into())
-        .spawn(|| {
-            find_and_rename();
+        .spawn(move || {
+            find_and_rename(entry);
             if RENAMED_SLOT.load(Ordering::Relaxed) != 0 {
                 NEXT_US.store(gameinput::monotonic_us() + 2_000_000, Ordering::Relaxed);
             }
@@ -1222,17 +1262,10 @@ fn sample_has_entries(sample: &[u8], region: usize, size: usize) -> bool {
 /// One try of [`rename_store_entry`]: the regions of the table's size (1 to 32 MB of private read-write memory)
 /// sampled (4 KB every 256 KB; the game is loading or playing meanwhile, so it is kept light), and one that holds
 /// entries read whole.
-fn find_and_rename() {
+fn find_and_rename((k, count): (usize, usize)) {
     use windows_sys::Win32::System::Memory::{
         MEM_COMMIT, MEM_PRIVATE, MEMORY_BASIC_INFORMATION, PAGE_READWRITE, VirtualQuery,
     };
-    let (k, count) = std::env::var("JAXE_STORE_ENTRY")
-        .ok()
-        .and_then(|v| {
-            let (k, n) = v.trim().split_once('/')?;
-            Some((k.trim().parse().ok()?, n.trim().parse().ok()?))
-        })
-        .unwrap_or(STORE_ENTRY);
     let mut at = 0x10000usize;
     while at < 0x7FFF_FFFF_0000 {
         // SAFETY: a query of our own address space into a local.
@@ -1310,6 +1343,102 @@ fn find_and_rename() {
             return;
         }
     }
+}
+
+/// A short-lived snapshot, only taken on an F2 edge. The native Load
+/// screen has a sorted list and a separate copy of the focused row.
+/// Read that copy directly, even when the most recent event rebuilt the list.
+pub(crate) fn manual_load_slot() -> Option<usize> {
+    let base = READ_BASE.load(Ordering::Acquire);
+    if base == 0 {
+        return None;
+    }
+    let mgr = ui_word(base + UI_HUD_MGR)?;
+    load_slot_in(mgr, base)
+}
+
+fn ui_word(address: usize) -> Option<usize> {
+    Some(usize::from_le_bytes(read_own(address, 8)?.try_into().ok()?))
+}
+
+fn ui_id(address: usize) -> Option<u32> {
+    Some(u32::from_le_bytes(read_own(address, 4)?.try_into().ok()?))
+}
+
+fn hud_component(mgr: usize, id: u32) -> Option<usize> {
+    if !ptr_ok(mgr as u64) {
+        return None;
+    }
+    let entries = ui_word(mgr + 0x20)?;
+    let count = ui_id(mgr + 0x28)? as u16 as usize;
+    if !(1..=4096).contains(&count) || !ptr_ok(entries as u64) {
+        return None;
+    }
+    let mut lo = 0;
+    let mut hi = count;
+    while lo < hi {
+        let mid = lo + (hi - lo) / 2;
+        let entry = entries + mid * 16;
+        match ui_id(entry)?.cmp(&id) {
+            std::cmp::Ordering::Less => lo = mid + 1,
+            std::cmp::Ordering::Greater => hi = mid,
+            std::cmp::Ordering::Equal => return ui_word(entry + 8).filter(|p| ptr_ok(*p as u64)),
+        }
+    }
+    None
+}
+
+fn top_screen(comp: usize) -> Option<u32> {
+    ui_id(top_page(comp)? + 8)
+}
+
+fn top_page(comp: usize) -> Option<usize> {
+    let stack = ui_word(comp + 0x20).filter(|p| ptr_ok(*p as u64))?;
+    let count = ui_id(stack + 4)? as usize;
+    if !(1..=64).contains(&count) {
+        return None;
+    }
+    let pages = ui_word(stack + 8).filter(|p| ptr_ok(*p as u64))?;
+    ui_word(pages + (count - 1) * 8).filter(|p| ptr_ok(*p as u64))
+}
+
+fn load_slot_in(mgr: usize, base: usize) -> Option<usize> {
+    // Match the screen check in the title's selection handler at 0x2397c20.
+    let comp = hud_component(mgr, 0xb16658e1)?;
+    if ui_word(comp)? != base + 0x61bcad0
+        || ui_id(comp + 0x38)? & 0x00ff_ffff != 0x0002_0000
+        || top_screen(comp)? != 0x966b41c1
+        || ui_id(comp + 0x2a0)? != 1
+    {
+        return None;
+    }
+    let id = ui_id(comp + 0x2d8)? as usize;
+    let flags = ui_id(comp + 0x310)?;
+    (id < 15 && flags & 0x00ff_ffff == 1).then_some(id)
+}
+
+#[cfg(test)]
+pub(crate) fn test_native_save_menu() -> &'static mut [u64] {
+    // Isolated child test. Build a single visible component with a real
+    // stack and an occupied manual row, independent of list event order.
+    let mut comp = Box::new([0u64; 0x320 / 8]);
+    let page = Box::leak(Box::new([0u64, 0x966b41c1]));
+    let pages = Box::leak(Box::new([page.as_ptr() as usize]));
+    let stack = Box::leak(Box::new([1u64 << 32, pages.as_ptr() as u64]));
+    let table = Box::leak(Box::new([0xb16658e1u64, comp.as_ptr() as u64]));
+    let mgr = Box::leak(Box::new([0u64, 0, 0, 0, table.as_ptr() as u64, 1]));
+    // menu_input may also query the pause and local-player fields.
+    let image = vec![0u8; USER_PAUSE.max(MENU_PAUSE).max(LOCAL_PLAYER) + 8].leak();
+    let base = image.as_ptr() as usize;
+    image[UI_HUD_MGR..UI_HUD_MGR + 8].copy_from_slice(&(mgr.as_ptr() as usize).to_ne_bytes());
+    comp[0] = (base + 0x61bcad0) as u64;
+    comp[4] = stack.as_ptr() as u64;
+    comp[0x38 / 8] = 0x20000;
+    comp[0x2a0 / 8] = 1;
+    comp[0x2d8 / 8] = 1;
+    comp[0x310 / 8] = 0x01000001;
+    READ_BASE.store(base, Ordering::Release);
+    Box::leak(comp)
 }
 
 unsafe fn hud_comp_visible(base: usize, entries: u64, count: usize, hash: u32) -> bool {
@@ -2028,6 +2157,55 @@ pub fn menu_or_paused_cause() -> Option<&'static str> {
     menu_or_paused_cause_with_map(is_map_active())
 }
 
+/// Puts zeroed title data behind [`is_menu_or_paused`], with a player and paused or not.
+#[cfg(test)]
+pub(crate) fn test_pause(paused: bool) {
+    static DATA: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
+    let base = *DATA.get_or_init(|| vec![0u8; 0x0c00_0000].leak().as_mut_ptr() as usize);
+    // SAFETY: both lie within the block above, which lives as long as the process.
+    unsafe {
+        ((base + LOCAL_PLAYER) as *mut u64).write_unaligned(1);
+        *((base + USER_PAUSE) as *mut u8) = u8::from(paused);
+    }
+    BASE.store(base, Ordering::Release);
+}
+
+/// Run the real map update and unbind hooks against a paused, synthetic map in a child test.
+#[cfg(test)]
+pub(crate) fn with_test_map(run: impl FnOnce(&mut dyn FnMut(bool, bool))) {
+    // Zero is the sentinel for a map that has never updated.
+    while gameinput::monotonic_us() == 0 {
+        std::hint::spin_loop();
+    }
+    test_pause(true);
+    let base = BASE.load(Ordering::Acquire);
+    #[repr(align(16))]
+    struct Buf([u8; 0x500]);
+    let mut handler = Buf([0; 0x500]);
+    let mut cam = Buf([0; 0x500]);
+    let ptr = handler.0.as_mut_ptr() as u64;
+    handler.0[..8].copy_from_slice(&((base + MAP_INPUT_HANDLER_VTABLE) as u64).to_le_bytes());
+    handler.0[0x3c] = 1;
+    handler.0[0x48..0x50].copy_from_slice(&ptr.to_le_bytes());
+    cam.0[..8].copy_from_slice(&ptr.to_le_bytes());
+    cam.0[0x153] = 1;
+    cam.0[0x155] = 1;
+    cam.0[0x1c0..0x1c8].copy_from_slice(&ptr.to_le_bytes());
+    LIVE_MAP_CAM.store(cam.0.as_ptr() as usize, Ordering::Release);
+    MAP_ZOOM_HOOK_ACTIVE.store(true, Ordering::Release);
+    // SAFETY: Regs contains only integers. The buffers outlive the hooks and their readers.
+    unsafe {
+        let mut regs: Regs = std::mem::zeroed();
+        regs.rcx = ptr;
+        run(&mut |helpers, active| {
+            MAP_HELPERS_OK.store(helpers, Ordering::Release);
+            ((ptr + 0x159) as *mut u8).write(u8::from(active));
+            map_update_entered(&mut regs);
+        });
+        map_unbind_or_dtor_entered(&mut regs);
+    }
+}
+
 /// Fast path for the 8 ms poll loop when `map_active` was already checked.
 pub(crate) fn menu_or_paused_cause_with_map(map_active: bool) -> Option<&'static str> {
     if crate::settings::menu_open() {
@@ -2295,6 +2473,21 @@ unsafe fn is_aircraft_vehicle(veh: u64) -> bool {
     }
 }
 
+/// Read the live player for the viewport even in controller-only mode,
+/// where the input overlay may never sample seats. Do not change input state.
+/// SAFETY: called on the camera thread with the verified mapped image.
+pub(crate) unsafe fn player_in_vehicle(base: usize) -> bool {
+    // SAFETY: use the same local player and handle checks as the seat reader.
+    unsafe {
+        let player = ((base + LOCAL_PLAYER) as *const u64).read_unaligned();
+        if !ptr_ok(player) {
+            return false;
+        }
+        let handle = ((player + 0x9c) as *const u32).read_unaligned();
+        vehicle_ped_is_in(base, player, handle).is_some()
+    }
+}
+
 unsafe fn vehicle_seat_for_player(base: usize, local_player: u64) -> VehicleSeat {
     if !ptr_ok(local_player) {
         return VehicleSeat::None;
@@ -2347,7 +2540,8 @@ pub(crate) fn vehicle_seat_with_menu(in_menu: bool) -> VehicleSeat {
         VehicleSeat::Passenger => 2,
         VehicleSeat::AircraftPilot => 3,
     };
-    if LAST_LOGGED_SEAT.swap(code, Ordering::Relaxed) != code {
+    if CURRENT_SEAT.swap(code, Ordering::Relaxed) != code {
+        clear_vehicle_look();
         tracing::info!(?seat, "vehicle seat state changed");
     }
     seat
@@ -2369,9 +2563,10 @@ pub unsafe fn gameplay_camera_in(base: usize) -> bool {
 pub(crate) fn test_gameplay_image() -> usize {
     static IMAGE: std::sync::OnceLock<Vec<u8>> = std::sync::OnceLock::new();
     IMAGE.get_or_init(|| {
-        let mut image = vec![0u8; CAM_GAMEPLAY_DIRECTOR + 8];
+        let mut image = vec![0u8; CAM_GAMEPLAY_DIRECTOR.max(LOCAL_PLAYER) + 8];
         let base = image.as_ptr() as usize;
-        let game = 0x0000_0001_2345_1000u64.to_ne_bytes();
+        static DIRECTOR: [u32; 0x310] = [0; 0x310];
+        let game = (DIRECTOR.as_ptr() as u64).to_ne_bytes();
         image[CAM_GAMEPLAY_DIRECTOR..][..8].copy_from_slice(&game);
         // SAFETY: the test arena covers both slots.
         assert!(!unsafe { gameplay_camera_in(base) });
@@ -2774,6 +2969,115 @@ mod tests {
     }
 
     #[test]
+    fn pause_store_requires_a_fresh_confirm_and_back_returns_to_the_title() {
+        use crate::modules::lifecycle::RegisterAppStateChangeNotification;
+        use crate::settings::{self, BACK, CONFIRM};
+        const CHILD: &str = "JAXE_TEST_PAUSE_STORE";
+        let Some(dir) = std::env::var_os(CHILD) else {
+            // The real shutdown terminates the child. Require the suspend callback as proof.
+            let dir = std::env::temp_dir().join(format!("jaxe-store-{}", std::process::id()));
+            std::fs::create_dir(&dir).unwrap();
+            let run = |enabled| {
+                std::process::Command::new(std::env::current_exe().unwrap())
+                    .args(["--exact", "mousehook::tests::pause_store_requires_a_fresh_confirm_and_back_returns_to_the_title"])
+                    .env(CHILD, &dir)
+                    .env("JAXE_STORE_QUIT", enabled)
+                    .env("JAXE_MNK", "0")
+                    .env("JAXE_MNK_BINDINGS", dir.join("bindings.ini"))
+                    .output().unwrap()
+            };
+            let off = run("0");
+            assert!(
+                off.status.success() && String::from_utf8_lossy(&off.stdout).contains("1 passed")
+            );
+            assert!(!dir.join("suspended").exists());
+            let result = run("1");
+            let suspended = dir.join("suspended").exists();
+            std::fs::remove_dir_all(dir).unwrap();
+            assert!(
+                result.status.success() && suspended,
+                "{} {}",
+                String::from_utf8_lossy(&result.stdout),
+                String::from_utf8_lossy(&result.stderr)
+            );
+            return;
+        };
+        extern "system" fn suspend(quiesced: u8, _: *mut std::ffi::c_void) {
+            if quiesced == 1 {
+                let dir = std::path::PathBuf::from(std::env::var_os(CHILD).unwrap());
+                let _ = std::fs::write(dir.join("suspended"), []);
+            }
+        }
+        settings::load(std::path::PathBuf::from(dir).join("settings.ini"));
+        let mut image = vec![0u8; UI_HUD_MGR + 8];
+        let base = image.as_ptr() as usize;
+        let vt = HudVtable {
+            slots: [0, 0, 0, 0, 0, (base + HUD_STD_STATE_VFN) as u64],
+        };
+        let mut comp = make_comp(&vt, 2, 0, 1);
+        let entry = HudEntry {
+            hash: HUD_STORE,
+            _pad: 0,
+            comp: (&raw mut comp) as u64,
+        };
+        let mut mgr = [0usize; 6];
+        mgr[4] = std::ptr::from_ref(&entry) as usize;
+        mgr[5] = 1;
+        image[UI_HUD_MGR..].copy_from_slice(&(mgr.as_ptr() as usize).to_ne_bytes());
+        assert!(!gameinput::native_mouse_hooks_wanted());
+        let size = image.len() as u32;
+        image[0x3c..0x40].copy_from_slice(&0x80u32.to_le_bytes());
+        image[0xd0..0xd4].copy_from_slice(&size.to_le_bytes());
+        // SAFETY: synthetic image covers the prologue and HUD. Controller-only skips code hooks.
+        unsafe { install(base) };
+        assert_eq!(READ_BASE.load(Ordering::Acquire), 0);
+        image[LOOK_PULL..LOOK_PULL + 8].copy_from_slice(&LOOK_PULL_PROLOGUE);
+        // SAFETY: same bounded image, now with the supported prologue.
+        unsafe { install(base) };
+        assert_eq!(READ_BASE.load(Ordering::Acquire), base);
+        assert_eq!(BASE.load(Ordering::Acquire), 0);
+        let poll = || {
+            std::thread::sleep(std::time::Duration::from_millis(20));
+            watch_store_page();
+        };
+        poll();
+        assert!(!STORE_QUIT.load(Ordering::Relaxed));
+        store::check_pause_action(false);
+        for cancel in [true, false] {
+            comp.vis = 0;
+            std::hint::black_box(&comp);
+            poll();
+            if std::env::var("JAXE_STORE_QUIT").as_deref() == Ok("0") {
+                assert!(!STORE_QUIT.load(Ordering::Relaxed));
+                assert!(!settings::input(0, false));
+                return;
+            }
+            assert!(STORE_QUIT.load(Ordering::Relaxed));
+            comp.vis = 1;
+            std::hint::black_box(&comp);
+            poll();
+            assert!(settings::input(CONFIRM, true));
+            assert!(settings::menu_open());
+            settings::input(CONFIRM, true);
+            settings::input(0, false);
+            if cancel {
+                settings::input(BACK, true);
+                assert!(!settings::menu_open(), "Back must return to the title");
+                settings::input(0, false);
+            }
+        }
+        READ_BASE.store(0, Ordering::Release);
+        let mut id = 0;
+        assert_eq!(
+            RegisterAppStateChangeNotification(Some(suspend), std::ptr::null_mut(), &mut id),
+            0
+        );
+        settings::input(CONFIRM, true);
+        std::thread::sleep(std::time::Duration::from_secs(3));
+        panic!("confirmation did not end the child");
+    }
+
+    #[test]
     fn hud_comp_visibility_matches_engine_check() {
         let base = 0x1000_0000usize;
         let vtbl = HudVtable {
@@ -2839,6 +3143,10 @@ mod tests {
 
     #[test]
     fn vehicle_seat_distinguishes_none_driver_passenger_and_exited_driver() {
+        seat_fixture(|_| {});
+    }
+
+    fn seat_fixture(driver: impl FnOnce(usize)) {
         let mut arena = vec![0u8; 0x0ac0_0000];
         let base = arena.as_ptr() as usize;
 
@@ -2937,6 +3245,9 @@ mod tests {
             );
             assert_eq!(vehicle_seat_for_player(base, player_ptr), VehicleSeat::None);
 
+            write_u64(&mut arena, LOCAL_PLAYER, player_ptr);
+            assert!(!player_in_vehicle(base));
+
             // 2. Seated in `CVehicle` (no model info yet) via `comp47` + `CSeatManager` -> Driver.
             write_u32(&mut comp47_pool, c47_off + 0x10, PED_IN_VEHICLE_BIT);
             write_u64(&mut comp47_pool, c47_off + 0x898, veh_ptr);
@@ -2946,6 +3257,9 @@ mod tests {
                 vehicle_seat_for_player(base, player_ptr),
                 VehicleSeat::Driver
             );
+
+            assert!(player_in_vehicle(base));
+            driver(base);
 
             // 2b. Wire `CVehicleModelInfo`: ground/water/rail types keep `Driver`; Plane(1)/Heli(5)/Blimp(6) -> `AircraftPilot`.
             write_u64(&mut veh.0, 0x20, model_info_ptr);
@@ -3009,6 +3323,8 @@ mod tests {
             write_u32(&mut comp47_pool, c47_off + 0x10, 0x2000);
             assert_eq!(vehicle_seat_for_player(base, player_ptr), VehicleSeat::None);
 
+            assert!(!player_in_vehicle(base));
+
             // 6. Fallback: `comp46` (`+0xdb2 & 1`, `+0xda0`) + `ENTITY_POOL_PED` when `PED_POOL` is null -> Driver.
             write_u32(&mut comp47_pool, c47_off + 0x10, 0);
             comp46_pool[c46_off + 0xdb2] = 1;
@@ -3048,6 +3364,92 @@ mod tests {
     #[repr(C, align(16))]
     struct FakeAutoCenter {
         bytes: [u8; 0x180],
+    }
+
+    #[test]
+    fn controller_only_driver_gets_saved_lens_and_height_only_in_gameplay() {
+        const NAME: &str = "mousehook::tests::controller_only_driver_gets_saved_lens_and_height_only_in_gameplay";
+        let Some(file) = gameinput::mnk::alone(NAME, None, &[("JAXE_MNK", "0")]) else {
+            return;
+        };
+        let settings = file.with_file_name("settings.ini");
+        std::fs::write(&settings, "[picture]\nvehicle_fov = 1.25\nvehicle_camera_height = 0.3\n").unwrap();
+        crate::settings::load(settings);
+        assert_eq!(BASE.load(Ordering::Acquire), 0);
+        seat_fixture(|base| {
+            let director = [0u32; 0x310];
+            let game = director.as_ptr() as u64;
+            // SAFETY: isolated child. The mapped slots and director remain valid
+            // until the last viewport call. Only this fixture writes the slots.
+            unsafe {
+                let current = (base + CAM_DOMINANT_DIRECTOR) as *mut u64;
+                ((base + CAM_GAMEPLAY_DIRECTOR) as *mut u64).write_unaligned(game);
+                current.write_unaligned(game);
+                let view = crate::fov::test_vehicle_view(base);
+                let (lens, eye) = view();
+                assert!(lens > 60.0 && lens < 61.0);
+                assert_eq!(eye, 10.3);
+                assert_eq!(view(), (lens, eye));
+                for height in [0.5, 0.15, 0.0, -0.15, -0.3] {
+                    crate::fov::set_override(
+                        jaxe_game::settings::Target::VehicleHeight,
+                        Some(height),
+                    );
+                    assert_eq!(view(), (lens, 10.0 + height as f32));
+                }
+                current.write_unaligned(0);
+                assert_eq!(view(), (50.0, 10.0));
+            }
+        });
+    }
+
+    #[test]
+    fn steering_keeps_native_heading_through_noise_and_after_stick_takeover() {
+        const NAME: &str = "mousehook::tests::steering_keeps_native_heading_through_noise_and_after_stick_takeover";
+        if gameinput::mnk::alone(NAME, None, &[]).is_none() {
+            return;
+        }
+        // Run in a child because the camera hooks and seat reader share globals.
+        seat_fixture(|base| {
+            BASE.store(base, Ordering::Release);
+            AUTO_CENTER_AFTER.store(2, Ordering::Relaxed);
+            let mut look = [0.0_f32; 40];
+            let mut ac = FakeAutoCenter { bytes: [0; 0x180] };
+            let mut output = [0.0_f32; 4];
+            // SAFETY: the seat fixture covers the mapped globals and the arrays
+            // cover all look, heading, pitch, spring and output fields.
+            let mut turn = |mouse, stick| unsafe {
+                gameinput::test_driver_motion(mouse, stick);
+                let mut regs: Regs = std::mem::zeroed();
+                regs.rcx = look.as_mut_ptr() as u64;
+                regs.ret = 1;
+                look_entered(&mut regs);
+                look_returned(0, &mut regs.ret);
+                write_u64(&mut ac.bytes, 0xd8, look.as_ptr() as u64);
+                write_u64(&mut ac.bytes, 0xe0, look.as_ptr().add(1) as u64);
+                write_u64(&mut ac.bytes, 0xe8, output.as_mut_ptr() as u64);
+                regs.rcx = ac.bytes.as_mut_ptr() as u64;
+                auto_center_before(&mut regs);
+                // Stand in for a turn computed by the game. A held camera
+                // replaces this heading in the actual return hook.
+                output[0] = 0.75;
+                if regs.ret == 2 {
+                    auto_center_after(0, &mut regs.ret);
+                }
+                assert_eq!(regs.ret, 1);
+                output[0]
+            };
+            assert_eq!(turn(1, 0.0), 0.75);
+            assert!(turn(10, 0.0) < 0.0, "intentional mouse look should hold");
+            assert_eq!(turn(0, 0.8), 0.75);
+            set_follow_delay(Some(0.0));
+            assert_eq!(turn(10, 0.0), 0.75);
+            set_vehicle_auto_center_mode(gameinput::mnk::AutoCenterMode::Off);
+            assert!(turn(0, 0.0) < 0.0);
+            set_vehicle_auto_center_mode(gameinput::mnk::AutoCenterMode::On);
+            assert_eq!(turn(10, 0.0), 0.75);
+            BASE.store(0, Ordering::Release);
+        });
     }
 
     #[test]
@@ -3132,6 +3534,9 @@ mod tests {
         assert_eq!(env_auto_center_mode(), m2);
         let m3 = toggle_vehicle_auto_center();
         assert_eq!(m3, initial);
+        assert_ne!(auto_center_notice(m1), auto_center_notice(m2));
+        assert_ne!(auto_center_notice(m2), auto_center_notice(m3));
+        assert_ne!(auto_center_notice(m3), auto_center_notice(m1));
         assert_eq!(env_auto_center_mode(), initial);
     }
 

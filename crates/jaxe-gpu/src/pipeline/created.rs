@@ -815,7 +815,7 @@ fn listed(body: &[u8]) -> Option<Listed> {
 
 /// The records of a file's bytes, and the length up to the last whole one
 /// (0 for a file of another tag, or none).
-fn parse(bytes: &[u8]) -> (Vec<Listed>, u64) {
+pub(super) fn parse(bytes: &[u8]) -> (Vec<Listed>, u64) {
     let mut records = Vec::new();
     if !bytes.starts_with(TAG) {
         return (records, 0);
@@ -1024,4 +1024,22 @@ mod tests {
             );
         }
     }
+}
+
+pub(super) fn valid_catalog(bytes: &[u8], shaders: bool) -> bool {
+    let tag = if shaders { SHADERS_TAG } else { TAG };
+    let Some(rest) = bytes.strip_prefix(tag) else { return false };
+    let mut at = Reader(rest);
+    while !at.0.is_empty() {
+        let Some(body) = at.u32().and_then(|n| at.bytes(n as usize)) else { return false };
+        if shaders {
+            if body.len() < 32 || !body.starts_with(b"DXBC")
+                || u32::from_le_bytes(body[24..28].try_into().unwrap()) as usize != body.len() {
+                return false;
+            }
+        } else if body.len() > 1024 * 1024 || listed(body).is_none() {
+            return false;
+        }
+    }
+    true
 }

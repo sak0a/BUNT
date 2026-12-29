@@ -37,6 +37,7 @@ pub fn run(
     }
 
     if execute {
+        jaxe_loader::select_legacy_cpu();
         jaxe_gpu::session::boot("prepared");
         crate::pieces::table(&hash).map_err(anyhow::Error::msg)?;
     }
@@ -183,25 +184,13 @@ pub fn run(
     }
     // Native PlayStation button prompts (Cross / Circle / Square / Triangle / L1-R2 / Touchpad)
     // and PC Keyboard key-cap prompts:
-    //   JAXE_PROMPTS=auto (default): follow the last active physical input device
+    //   JAXE_PROMPTS unset: as chosen in F10 > Controls (`Prompts` in bindings.ini, default auto)
+    //   JAXE_PROMPTS=auto: follow the last active physical input device
     //   JAXE_PROMPTS=playstation|ps|dualsense: force PlayStation prompts
     //   JAXE_PROMPTS=keys|keycaps|keyboard|kb: force PC keyboard key-cap prompts
     //   JAXE_PROMPTS=xbox: keep stock Xbox prompts
     {
-        let prompts_env = std::env::var("JAXE_PROMPTS").ok();
-        let env_lc = prompts_env
-            .as_deref()
-            .map(|s| s.trim().to_ascii_lowercase());
-        let style = match env_lc.as_deref() {
-            Some("xbox") => None,
-            Some("playstation" | "ps" | "dualsense") => {
-                Some(jaxe_game::prompts::Style::PlayStation)
-            }
-            Some("keys" | "keycaps" | "keyboard" | "kb") => {
-                Some(jaxe_game::prompts::Style::KeyCaps)
-            }
-            _ => Some(jaxe_game::prompts::Style::Auto),
-        };
+        let style = jaxe_hle::modules::gameinput::prompt_style();
         // Key caps name the keys `bindings.ini` binds (first choice of each control) as the
         // player's layout prints them, not the stand-in pad's fixed keys.
         if matches!(
@@ -214,7 +203,6 @@ pub fn run(
             jaxe_game::prompts::use_driving_keys(
                 jaxe_hle::modules::gameinput::prompt_keys_driving(),
             );
-            jaxe_game::prompts::use_printed_letters(jaxe_hle::modules::gameinput::printed_letters());
             jaxe_game::prompts::use_mouse_stick(
                 &jaxe_hle::modules::gameinput::mnk::right_stick_mouse_keys(),
             );
@@ -259,6 +247,9 @@ pub fn run(
     jaxe_hle::screenfx::from_env();
     // SAFETY: the mapped, bound image; no title thread runs yet.
     unsafe { jaxe_hle::screenfx::install(&hash, image.base()) };
+    // SAFETY: mapped image before the title starts.
+    unsafe { crate::no_rt::install(&hash, image.base(), image.info().size_of_image as usize) }
+        .map_err(anyhow::Error::msg)?;
     // The settings file before the hooks that read it.
     jaxe_hle::settings::load(jaxe_hle::runtime::title().settings_file());
     // The ultrawide output built in (`jaxe-ultrawide`), when asked and the community mod's dll is not given. Its
@@ -281,7 +272,7 @@ pub fn run(
         )
         .map_err(anyhow::Error::msg)?;
     }
-    jaxe_loader::report_crashes();
+    jaxe_loader::report_crashes()?;
     jaxe_loader::log_crashes_to(temp.with_file_name("crashes.log"));
     jaxe_hle::modules::kernel::report_host_aborts();
     jaxe_hle::runtime::use_console_timers();
@@ -299,8 +290,10 @@ pub fn run(
     crate::hooks::constant_uploads(&hash, image.base());
     crate::hooks::fence_wait(&hash, image.base());
     let expanded = crate::hooks::capacities(&hash, image.base(), native.as_ref());
+    crate::hooks::texture_records(&hash, image.base());
     // SAFETY: the title image is mapped and no title thread has started.
     unsafe {
+        crate::hooks::loading_stream::install(&hash, &image);
         crate::hooks::console_preset(
             console,
             &hash,
@@ -320,6 +313,7 @@ pub fn run(
     crate::hooks::reflex(&hash, image.base());
     crate::hooks::global_tables(&hash, image.base());
     crate::hooks::descriptor_tables(&hash, image.base());
+    crate::hooks::wait_events(&hash, image.base());
     crate::hooks::wcheap_final(&hash, image.base());
     // The moving benchmark (`JAXE_DRIVE_BENCH=1`; unset: nothing installed or started).
     // SAFETY: the image is mapped at its base and no title code runs yet.
@@ -342,7 +336,11 @@ pub fn run(
     }
     crate::hooks::first_person(&hash, image.base());
     crate::hooks::population(&hash, image.base());
+    // SAFETY: the mapped image is still single-threaded. A failed write
+    // must stop startup before a partly installed group can run.
+    unsafe { crate::fast_sim::install(&hash, image.base(), image.info().size_of_image as usize) }?;
     crate::hooks::camera_turn_limit(&hash, image.base());
+    crate::hooks::name_sets(&hash, image.base());
     crate::hooks::rain_height_range(&hash, image.base());
     // Weather and season cycle fixes (JAXE_WEATHER_FIX=0 turns them off).
     crate::weather::install(&hash, image.base());
@@ -358,8 +356,13 @@ pub fn run(
     crate::hooks::mip_counts(&hash, image.base());
     #[cfg(feature = "diagnostics")]
     crate::hooks::speech(&hash, image.base());
+    crate::hooks::entry_types::install(&hash, image.base());
     crate::hooks::video_planes(&hash, image.base());
     crate::heap_events::heap_events(&hash, image.base());
+    // SAFETY: mapped and bound, the gameplay adapter has been selected and no title thread runs.
+    unsafe {
+        crate::native_render::install(&hash, image.base(), image.info().size_of_image as usize)
+    }?;
     let late = LateDlls {
         host: resolver.host.clone(),
         title_dir: title_dir.to_owned(),
@@ -375,6 +378,9 @@ pub fn run(
     // hooks (active when `JAXE_MNK != 0` and `JAXE_NATIVE_MOUSE != 0`).
     // SAFETY: `image` is mapped and no title thread runs yet.
     unsafe { jaxe_hle::mousehook::install(image.base()) };
+    jaxe_hle::mousehook::configure_store_quit(&hash, image.base());
+    // SAFETY: the title image is mapped and its threads have not started.
+    unsafe { jaxe_hle::settings::install_save_labels(&hash, image.base()) };
     // Safe-drill detection, for gradual mouse and keyboard triggers while drilling.
     // SAFETY: as above.
     unsafe { jaxe_hle::drillhook::install(&hash, image.base()) };

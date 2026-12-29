@@ -224,6 +224,20 @@ fn compile(
 
 fn replacements() {
     let repo = Path::new(env!("CARGO_MANIFEST_DIR")).join("..").join("..");
+    // Every profile writes the same files: a second build waits here, then
+    // finds them made. The lock ends with this function, also when it fails,
+    // and its file stays out of the packaged folder.
+    let target = repo.join("target");
+    std::fs::create_dir_all(&target).expect("create the target folder");
+    let lock = std::fs::File::options()
+        .write(true)
+        .create(true)
+        .truncate(false)
+        .open(target.join("shader-replace.lock"))
+        .expect("open the replacement shader lock");
+    if let Err(e) = lock.lock() {
+        println!("cargo:warning=replacement shaders built without a lock: {e}");
+    }
     replacements_in(
         &repo.join("shaders").join("replace"),
         &repo.join("target").join("shader-replace"),
@@ -245,6 +259,11 @@ fn replacements() {
     replacements_in(
         &repo.join("shaders").join("replace").join("vignette"),
         &repo.join("target").join("shader-replace").join("vignette"),
+    );
+    // ReVIctory kernels use Jaxe table slots and the original shader layout.
+    replacements_in(
+        &repo.join("shaders").join("replace").join("shader-work"),
+        &repo.join("target").join("shader-replace").join("shader-work"),
     );
     // Opt-in structured -O3 / native Wave32 compute replacements (`JAXE_FAST_COMPUTE_SHADERS=1`).
     // Ported from victory-bogdy V2.4 (`vb-engine`, GPL-3.0-or-later) and `larp-sousa` (upstream #6164,
@@ -296,6 +315,18 @@ fn lighting_variants(src: &Path, root: &Path) {
         &root.join("ray-binning-guard").join(&key[..16]),
         &["JAXE_RAY_BINNING_GUARD=1"],
     );
+    for hash in include_str!("../../shaders/replace/volume-work.txt").lines() {
+        let base = std::fs::read(root.join(format!("{hash}.compute.dxil")))
+            .expect("water volume base DXIL");
+        let key = blake3::hash(&base).to_hex();
+        compile_variant(
+            &compiler,
+            "",
+            hash,
+            &root.join("volume-work").join(&key[..16]),
+            &["JAXE_VOLUME_WORK=1"],
+        );
+    }
     // Keep miss variants separate and tied to the exact bundled base. Their
     // resource interfaces deliberately omit the native .views sidecars.
     for hash in include_str!("../../shaders/replace/polaris-compute.txt").lines() {
@@ -309,6 +340,20 @@ fn lighting_variants(src: &Path, root: &Path) {
             &root.join("polaris").join(&key[..16]),
             &["JAXE_POLARIS_NO_RT=1"],
         );
+        if include_str!("../../shaders/replace/contact-programs.txt")
+            .lines()
+            .any(|id| id == hash)
+        {
+            for (tier, name) in [(1, "low"), (2, "medium"), (3, "high")] {
+                compile_variant(
+                    &compiler,
+                    "",
+                    hash,
+                    &root.join("contact").join(name).join(&key[..16]),
+                    &["JAXE_POLARIS_NO_RT=1", &format!("JAXE_CONTACT_TIER={tier}")],
+                );
+            }
+        }
     }
     let temporal = "34fb51b8a0312e82";
     let motion = "JAXE_MOTION_DENOISE=1";
@@ -340,6 +385,30 @@ fn lighting_variants(src: &Path, root: &Path) {
     }
     for hash in ["f22a76fcb967ee59", "f607780aa8e502d0"] {
         build(&compiler, "", hash, "", &["precise="]);
+    }
+    // Pair each optional guard with the actual DXIL of its own pack.
+    // Preserve the base's precision policy and explicit binning opt-out.
+    for (folder, flags) in [
+        ("ray-limit", &["RDNA4_RAY_LIMIT=1"][..]),
+        ("ray-binning-limit", &["RDNA4_RAY_LIMIT=1", "JAXE_RAY_BINNING_GUARD=1"][..]),
+    ] {
+        compile_variant(&compiler, "", binning, &root.join(folder).join(&key[..16]), flags);
+    }
+    let probe = "f22a76fcb967ee59";
+    for (pack, relaxed) in [(root, false), (out.as_path(), true)] {
+        let base = std::fs::read(pack.join(format!("{probe}.compute.dxil"))).expect("probe DXIL");
+        let digest = blake3::hash(&base).to_hex();
+        for (folder, finite, limit) in [
+            ("probe-finite", true, false),
+            ("probe-limit", false, true),
+            ("probe-finite-limit", true, true),
+        ] {
+            let mut flags = Vec::new();
+            if relaxed { flags.push("precise="); }
+            if finite { flags.push("RDNA4_PROBE_FINITE=1"); }
+            if limit { flags.push("RDNA4_RAY_LIMIT=1"); }
+            compile_variant(&compiler, "", probe, &pack.join(folder).join(&digest[..16]), &flags);
+        }
     }
     // compile() adds JAXE_FIXED_PARITY for finalgather-static.
     for hash in ["2dc364df5d3278b8", "940c2635dc1312f4"] {

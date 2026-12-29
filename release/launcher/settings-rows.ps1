@@ -101,6 +101,7 @@ function Initialize-SettingRow($rec) {
     if ($rec.Kind -eq 'choice') { New-ChoiceControl $rec }
     elseif ($rec.Kind -eq 'slider') { New-SliderControl $rec }
     if ($ModCatalog.Contains($key)) { Add-AddonButton $rec }
+    if ($key -in 'FsrVersion','NativeFsrExact') { $rec.Ctl.IsEnabled = $s.Upscaler -notin 'FSR 4.1.2 Lite (Experimental)','DittoSR (Experimental)' }
     if ($key -eq 'UpscaleQuality') { $rec.Ctl.IsEnabled = $s.Upscaler -notin 'Off','Game' }
     if ($key -eq 'ShaderOptimizer') { Update-ShaderOptimizerView (Select-PlayEngine $hw $s) }
     if ($key -eq 'LensEffects') { Update-LensEffectsView }
@@ -113,6 +114,9 @@ function Add-RowControl($rec, $el) {
 function Get-OptDisplay([string]$key, [string]$v) {
     if ($key -eq 'Language') { return (Get-LangLabel $v) }
     if ($key -eq 'Theme') { return $v }
+    if ($key -eq 'Window' -and $v -eq 'Fullscreen') {
+        return ('{0} ({1})' -f (TL 'opt.Fullscreen' 'Fullscreen'), (TL 'opt.Borderless' 'Borderless'))
+    }
     if ($key -eq 'AmdNrQuickNr' -and $v -eq 'On') { return 'AMD-NR' }
     if ($key -eq 'AmdNrQuickNr' -and $v -eq 'Native Mochi') { return (T 'nr.native') }
     # Option values already contain the English labels, including any star.

@@ -111,6 +111,7 @@ enum ControlRow {
     Prompts,
     Bind(usize),
     SaveIdentity,
+    SaveSlots,
     Profiles,
     Portable,
     ResetDefaults,
@@ -130,6 +131,7 @@ fn control_rows() -> Vec<ControlRow> {
     for i in 0..mnk::CONTROLS.len() {
         rows.push(ControlRow::Bind(i));
     }
+    rows.push(ControlRow::SaveSlots);
     rows.push(ControlRow::Profiles);
     rows.push(ControlRow::Portable);
     if save_identities().len() > 1 {
@@ -148,12 +150,19 @@ struct Rebind {
     wait_release: bool,
 }
 
+pub(crate) mod camera_slider;
+mod labels;
+pub(crate) mod native_labels;
 mod shortcuts;
 
 #[derive(Default)]
 pub(super) struct Menu {
     shortcuts: shortcuts::Input,
+    labels: labels::Browser,
+    native_prompt: bool,
+    f2_down: bool,
     open: bool,
+    pause_quit: bool,
     page: usize,
     /// Per page: the option the cursor is on and the first one shown.
     cursor: [usize; PAGE_COUNT],
@@ -161,6 +170,7 @@ pub(super) struct Menu {
     /// While a value is being chosen: its index in the option's picks.
     edit: Option<usize>,
     flare_before_preview: Option<f64>,
+    camera: camera_slider::Preview,
     /// While waiting for the user to press a key / mouse button / wheel to rebind.
     rebind: Option<Rebind>,
     /// Ignore navigation keys until all keys are released after a rebind finishes.
@@ -211,6 +221,10 @@ fn pick(index: usize) -> Pick {
 }
 
 /// Whether the menu is shown (mouse and keyboard lets the mouse go while it is).
+pub(crate) fn quick_open() -> bool {
+    super::menu_open() && state().as_ref().is_some_and(|s| s.menu.open && s.menu.page == TAB_QUICK)
+}
+
 pub fn is_open() -> bool {
     state().as_ref().is_some_and(|s| s.menu.open)
 }
@@ -233,8 +247,7 @@ pub fn input(held: u32, anything: bool) -> bool {
     input_with_keys(held, anything, &[])
 }
 
-/// Asked for when the pause menu's store entry is chosen (`crate::mousehook::watch_store_page`): the menu opens at
-/// its next poll on Quit to desktop, "quit now" picked, so the next confirm quits and Back closes it.
+/// The pause menu's Store entry hands off to a dedicated confirmation.
 static ASK_QUIT: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 /// Opens the menu on Quit to desktop at its next poll.
@@ -325,29 +338,65 @@ pub fn ask_quit() {
 /// and `raw_vks` (currently held keyboard virtual keys for live key rebinding).
 /// Returns true if the title is to get no input from this poll.
 pub fn input_with_keys(held: u32, anything: bool, raw_vks: &[u8]) -> bool {
+    input_with_rebind(held, anything, raw_vks, |i| {
+        mnk::BoundKey::plain(mnk::normalize_rebind_vk(raw_vks[i]))
+    })
+}
+
+/// Keep shortcuts and release tracking on raw virtual keys. Only the key chosen for a
+/// binding needs its scan code, which the game input poll supplies by index.
+pub(crate) fn input_with_rebind(
+    held: u32,
+    anything: bool,
+    raw_vks: &[u8],
+    capture: impl FnOnce(usize) -> mnk::BoundKey,
+) -> bool {
     let mut guard = state();
     let Some(s) = guard.as_mut() else {
         return false;
     };
+    let f2 = raw_vks.contains(&0x71);
+    let pressed_f2 = f2 && !s.menu.f2_down;
+    s.menu.f2_down = f2;
     if ASK_QUIT.swap(false, std::sync::atomic::Ordering::Relaxed) {
-        let rows = control_rows();
-        if let Some(at) = rows.iter().position(|&r| r == ControlRow::Quit) {
-            s.menu.open = true;
-            super::set_menu_open(true);
-            cancel_flare_preview(s);
-            s.menu.page = TAB_CONTROLS;
-            s.menu.shortcuts = Default::default();
-            s.menu.cursor[TAB_CONTROLS] = at;
-            s.menu.edit = Some(1);
-            s.menu.rebind = None;
-            // The confirm that asked is still held: it must not confirm here too.
-            s.menu.held = held;
-            s.menu.note = Some("Quit to Desktop? Confirm to quit, Back to stay.".to_owned());
-            keep_cursor_in_view(s);
-            show(s);
-            tracing::info!("pause menu: Quit to Desktop chosen; asking to quit");
-            return true;
+        if s.menu.open {
+            close(s);
         }
+        s.menu.open = true;
+        s.menu.pause_quit = true;
+        super::set_menu_open(true);
+        // Never accept the key or pad button that chose the store entry.
+        s.menu.held = held;
+        tracing::info!("pause menu: Quit to Desktop chosen; asking to quit");
+        let question = jaxe_core::i18n::text("menu.quit.question");
+        let keys = jaxe_core::i18n::text("menu.quit.keys");
+        overlay::show(Panel {
+            columns: 4 + jaxe_core::i18n::display_width(question)
+                .max(jaxe_core::i18n::display_width(keys)) as u16,
+            rows: vec![
+                row(Band::Head, vec![span(2, question, Tone::Heading)]),
+                row(Band::Plain, vec![span(2, keys, Tone::Text)]),
+            ],
+        });
+        return true;
+    }
+    if s.menu.pause_quit {
+        let pressed = held & !s.menu.held;
+        s.menu.held = held;
+        if pressed & (BACK | TOGGLE) != 0 {
+            close(s);
+        } else if pressed & CONFIRM != 0 {
+            apply_control_edit(s, ControlRow::Quit, 1);
+        }
+        return true;
+    }
+    if !s.menu.open
+        && pressed_f2
+        && held & (BACK | CONFIRM | TOGGLE) == 0
+        && native_labels::open(s, raw_vks)
+    {
+        s.menu.held = held;
+        return true;
     }
     // While listening for a keybind press, capture any key, mouse button, or scroll wheel.
     if s.menu.open
@@ -362,14 +411,20 @@ pub fn input_with_keys(held: u32, anything: bool, raw_vks: &[u8]) -> bool {
             s.menu.held = held;
             return true;
         }
-        let mouse_vk = mnk::take_rebind_mouse_vk();
-        let key_vk = raw_vks.iter().copied().find(|&vk| vk != 0x79); // Ignore F10 itself during rebind.
-        if let Some(vk) = mouse_vk.or(key_vk) {
+        let mouse = mnk::take_rebind_mouse_vk().map(mnk::BoundKey::plain);
+        let keyboard = || raw_vks.iter().position(|&vk| vk != 0x79).map(capture); // Skip F10.
+        if let Some(key) = mouse.or_else(keyboard) {
+            let vk = key.vk;
+            let meta = control_meta(rb.control_idx);
+            if matches!(vk, mnk::WHEEL_UP | mnk::WHEEL_DOWN) && !mnk::wheel_works(meta.key) {
+                s.menu.note = Some(jaxe_core::i18n::text("menu.binding.no_wheel").to_owned());
+                show(s);
+                return true;
+            }
             s.menu.rebind = None;
             mnk::set_capturing_rebind(false);
             s.menu.rebind_swallow = true;
             s.menu.held = held;
-            let meta = control_meta(rb.control_idx);
             if vk == 0x1B {
                 s.menu.note = Some("Rebind cancelled.".to_owned());
             } else if vk == 0x2E {
@@ -388,7 +443,7 @@ pub fn input_with_keys(held: u32, anything: bool, raw_vks: &[u8]) -> bool {
                     }
                 }
             } else {
-                match mnk::rebind_control(meta.key, vk) {
+                match mnk::rebind_control(meta.key, key) {
                     Ok((name, path)) => {
                         println!(
                             "mnk            rebound {} -> {} (written to {})",
@@ -484,6 +539,9 @@ pub fn input_with_keys(held: u32, anything: bool, raw_vks: &[u8]) -> bool {
     {
         show(s);
     }
+    if s.menu.open && camera_slider::poll(s) {
+        show(s);
+    }
     if s.menu.open && shortcuts::handle(s, raw_vks) {
         s.menu.held = held;
         s.menu.repeat = None;
@@ -551,8 +609,11 @@ fn cancel_flare_preview(s: &mut State) {
 }
 
 fn close(s: &mut State) {
+    camera_slider::cancel(s);
     cancel_flare_preview(s);
     s.menu.open = false;
+    s.menu.pause_quit = false;
+    s.menu.native_prompt = false;
     s.menu.shortcuts = Default::default();
     s.menu.pad_bind = None;
     super::set_menu_open(false);
@@ -563,6 +624,28 @@ fn close(s: &mut State) {
     s.menu.repeat = None;
     s.menu.note = None;
     overlay::hide();
+}
+
+/// F10 > Controls listening for the next press for `control`.
+#[cfg(test)]
+pub(crate) fn listen_for_rebind(control: &str) {
+    let mut guard = super::state();
+    if guard.is_none() {
+        drop(guard);
+        super::load(mnk::bindings_path().with_file_name("settings.ini"));
+        guard = super::state();
+    }
+    let s = guard.as_mut().unwrap();
+    let control_idx = mnk::CONTROLS.iter().position(|c| c.key == control).unwrap();
+    s.menu.open = true;
+    super::set_menu_open(true);
+    s.menu.page = TAB_CONTROLS;
+    s.menu.rebind_swallow = false;
+    s.menu.rebind = Some(Rebind {
+        control_idx,
+        wait_release: false,
+    });
+    mnk::set_capturing_rebind(true);
 }
 
 fn keep_cursor_in_view(s: &mut State) {
@@ -599,6 +682,10 @@ fn act_on(s: &mut State, act: u32) {
     s.menu.note = None;
     if let Some(e) = s.menu.edit {
         let opt = &s.opts[o];
+        if opt.def.target.is_lens() {
+            camera_slider::edit(s, o, e, act);
+            return;
+        }
         if opt.def.target == Target::LensFlareIntensity {
             let choices = opt.def.choices;
             let current = pick(e).unwrap_or(choices.len() - 1);
@@ -665,7 +752,7 @@ fn act_on(s: &mut State, act: u32) {
     keep_cursor_in_view(s);
 }
 
-fn control_choice_count(row: ControlRow) -> usize {
+fn control_choice_count(s: &State, row: ControlRow) -> usize {
     match row {
         ControlRow::Enabled
         | ControlRow::InvertY
@@ -675,6 +762,7 @@ fn control_choice_count(row: ControlRow) -> usize {
         ControlRow::VehicleAutoCenter | ControlRow::Prompts | ControlRow::Portable => 3,
         ControlRow::ResetDefaults => 4,
         ControlRow::Profiles => 1 + 2 * PROFILE_SLOTS,
+        ControlRow::SaveSlots => s.menu.labels.slots.len().max(1),
         ControlRow::SaveIdentity => 1 + save_identities().len(),
         ControlRow::Sensitivity => SENS_STEPS.len(),
         ControlRow::Bind(_) => 0,
@@ -691,7 +779,10 @@ fn control_current_edit_idx(row: ControlRow) -> usize {
         ControlRow::MenuMouse => usize::from(b.menu_mouse),
         ControlRow::Prompts => b.prompts.to_index(),
         ControlRow::ResetDefaults => 0, // 0 = cancel, 1 = Standard, 2 = Standard FPS, 3 = everything
-        ControlRow::Profiles | ControlRow::Portable | ControlRow::SaveIdentity => 0,
+        ControlRow::Profiles
+        | ControlRow::Portable
+        | ControlRow::SaveIdentity
+        | ControlRow::SaveSlots => 0,
         ControlRow::Quit | ControlRow::Restart => 0,
         ControlRow::Bind(_) => 0,
     }
@@ -724,6 +815,7 @@ fn control_edit_choice_text(s: &State, row: ControlRow, idx: usize) -> String {
             "menu.restart.cancel"
         })
         .to_owned(),
+        ControlRow::SaveSlots => s.menu.labels.summary(idx),
         ControlRow::SaveIdentity => idx
             .checked_sub(1)
             .and_then(|i| save_identities().get(i))
@@ -893,7 +985,10 @@ fn apply_control_edit(s: &mut State, row: ControlRow, idx: usize) {
             },
             _ => return,
         },
-        ControlRow::Bind(_) | ControlRow::Portable | ControlRow::Profiles => return,
+        ControlRow::Bind(_)
+        | ControlRow::Portable
+        | ControlRow::Profiles
+        | ControlRow::SaveSlots => return,
     };
     match res {
         Ok(msg) => {
@@ -915,7 +1010,7 @@ fn act_on_controls(s: &mut State, act: u32) {
     s.menu.note = None;
 
     if let Some(e) = s.menu.edit {
-        let n = control_choice_count(cur);
+        let n = control_choice_count(s, cur);
         if act & (UP | LEFT) != 0 {
             s.menu.edit = Some((e + n - 1) % n);
         } else if act & (DOWN | RIGHT) != 0 {
@@ -939,6 +1034,14 @@ fn act_on_controls(s: &mut State, act: u32) {
         s.menu.page = (TAB_CONTROLS + 1) % PAGE_COUNT;
     } else if act & CONFIRM != 0 {
         match cur {
+            ControlRow::SaveSlots => match labels::Browser::open(&s.path) {
+                Ok(browser) if !browser.slots.is_empty() => {
+                    s.menu.labels = browser;
+                    s.menu.edit = Some(0);
+                }
+                Ok(_) => s.menu.note = Some(jaxe_core::i18n::text("menu.slots.empty").to_owned()),
+                Err(e) => s.menu.note = Some(e.to_string()),
+            },
             ControlRow::Bind(control_idx) => {
                 mnk::set_capturing_rebind(true);
                 let _ = mnk::take_rebind_mouse_vk();
@@ -1541,10 +1644,10 @@ fn control_row_info(item: ControlRow) -> (&'static str, String, &'static str, &'
             "Invert vertical camera mouse movement.",
         ),
         ControlRow::VehicleAutoCenter => (
-            "Vehicle auto-center",
+            jaxe_core::i18n::text("menu.camera.center_label"),
             b.vehicle_auto_center.display_label().to_owned(),
             "now",
-            "Auto-center driving camera: auto (after 1.5s idle, PC default), on (always), or off (F8 cycles).",
+            jaxe_core::i18n::text("menu.camera.center_about"),
         ),
         ControlRow::MenuMouse => (
             "Menu & map mouse",
@@ -1556,7 +1659,7 @@ fn control_row_info(item: ControlRow) -> (&'static str, String, &'static str, &'
             "Button prompts",
             b.prompts.as_str().to_owned(),
             "next start",
-            "On-screen HUD/menu button icons: auto (keycaps when MnK is on), keyboard, or stock xbox.",
+            "On-screen HUD/menu button icons: auto (the device used last), keyboard, or stock xbox.",
         ),
         ControlRow::Bind(i) => {
             let m = control_meta(i);
@@ -1573,6 +1676,12 @@ fn control_row_info(item: ControlRow) -> (&'static str, String, &'static str, &'
             "choose...".to_owned(),
             "action",
             "Ends the game cleanly (as closing the window does): pick 'quit now' and confirm.",
+        ),
+        ControlRow::SaveSlots => (
+            jaxe_core::i18n::text("menu.slots.label"),
+            jaxe_core::i18n::text("menu.restart.choose").to_owned(),
+            "F2",
+            jaxe_core::i18n::text("menu.slots.about"),
         ),
         ControlRow::SaveIdentity => (
             jaxe_core::i18n::text("menu.identity.label"),
@@ -1604,7 +1713,7 @@ fn control_row_info(item: ControlRow) -> (&'static str, String, &'static str, &'
     }
 }
 
-fn show_controls(s: &State) {
+fn controls_panel(s: &State) -> Panel {
     let list = control_rows();
     let at = s.menu.cursor[TAB_CONTROLS].min(list.len().saturating_sub(1));
     let top = s.menu.top[TAB_CONTROLS];
@@ -1674,20 +1783,32 @@ fn show_controls(s: &State) {
 
     let effect_text = if s.menu.rebind.is_some() {
         "Press any keyboard key, mouse button (Mouse1-Mouse5), or scroll wheel. Esc cancels; Delete clears.".to_owned()
+    } else if list.get(at) == Some(&ControlRow::SaveSlots)
+        && let Some(i) = s.menu.edit
+    {
+        s.menu.labels.details(i)
     } else if let Some(ControlRow::Bind(i)) = list.get(at).copied() {
         let meta = mnk::CONTROLS[i];
         let conflicts = mnk::current().conflicts(meta.key);
-        let mut text = jaxe_core::i18n::format("menu.binding.home", &[&meta.default_text]);
+        let default = match mnk::Bindings::default().bound_keys(meta.key) {
+            keys if keys.is_empty() => meta.default_text.to_owned(),
+            keys => mnk::key_text(&keys),
+        };
+        let mut text = jaxe_core::i18n::format("menu.binding.home", &[&default]);
         if !conflicts.is_empty() {
             let shared = conflicts
                 .into_iter()
-                .map(|(vk, other)| format!("{} ({})", control_meta(other).label, mnk::vk_name(vk)))
+                .map(|(vk, other)| format!("{} ({})", control_meta(other).label, mnk::key_text(&[vk])))
                 .collect::<Vec<_>>()
                 .join(", ");
             text.push(' ');
             text.push_str(&jaxe_core::i18n::format("menu.binding.shared", &[&shared]));
         }
+        text.push(' ');
+        text.push_str(jaxe_core::i18n::text("menu.binding.icons"));
         text
+    } else if list.get(at) == Some(&ControlRow::Prompts) {
+        jaxe_core::i18n::text("menu.binding.icons").to_owned()
     } else {
         "Takes effect immediately and saves to bindings.ini. Hotkeys: F8 auto-center, F11 lock, [/] sens.".to_owned()
     };
@@ -1713,8 +1834,9 @@ fn show_controls(s: &State) {
         .menu
         .note
         .clone()
+        .or_else(mnk::file_notice)
         .unwrap_or_else(|| format!("File: {}", mnk::bindings_path().display()));
-    if status.len() > max_status {
+    if jaxe_core::i18n::display_width(&status) > max_status {
         let keep = max_status.saturating_sub(3);
         let tail: String = status
             .chars()
@@ -1736,17 +1858,21 @@ fn show_controls(s: &State) {
         "Up/Down move  Left/Right tab  Enter edit/rebind  Esc close  F10 hide"
     };
     rows.push(row(Band::Plain, vec![span(1, hints, Tone::Dim)]));
-    present(Panel {
+    Panel {
         columns: COLUMNS,
         rows,
-    });
+    }
 }
 
 /// The panel for the menu as it stands, shown from the next present.
 fn show(s: &State) {
+    if s.menu.native_prompt {
+        native_labels::show_prompt(s);
+        return;
+    }
     let page = s.menu.page;
     if page == TAB_CONTROLS {
-        show_controls(s);
+        present(controls_panel(s));
         return;
     }
     if page == TAB_HUD {
@@ -1849,8 +1975,13 @@ fn group_of(def: &jaxe_game::settings::Setting) -> Option<&'static str> {
         | "FSR technology"
         | "Upscaler sharpening"
         | "Lens flare intensity"
-        | "Exposure (EV)"
-        | "Field of view" => "menu.group.image",
+        | "Exposure (EV)" => "menu.group.image",
+        "Field of view"
+        | "On-foot FOV"
+        | "Vehicle FOV"
+        | "First-person FOV"
+        | "Vehicle camera height (m)"
+        | "Vehicle follow delay (s)" => "menu.group.camera",
         "Borderless fullscreen" | "Display mode" => "menu.group.output",
         "AMD Anti-Lag 2" | "Frame generation" | "Frame generator" | "NVIDIA Reflex" => {
             "menu.group.smoothness"
@@ -1895,6 +2026,18 @@ fn default_choice(def: &jaxe_game::settings::Setting) -> Option<usize> {
     def.choices.iter().position(|c| c.text == ours)
 }
 
+// A per-view default inherits the global scale, including the legacy file
+// fallback. Use its closest slider step without writing that value to disk.
+fn default_lens(def: &jaxe_game::settings::Setting) -> Option<usize> {
+    if def.target == Target::FovScale {
+        return default_choice(def);
+    }
+    let global = f64::from(crate::fov::global_scale());
+    def.choices.iter().enumerate().min_by(|(_, a), (_, b)| {
+        (a.value - global).abs().total_cmp(&(b.value - global).abs())
+    }).map(|(i, _)| i)
+}
+
 /// A span that ends at the panel's right edge.
 fn at_right(columns: u16, text: impl Into<String>, tone: Tone) -> Span {
     let text = text.into();
@@ -1907,10 +2050,12 @@ fn at_right(columns: u16, text: impl Into<String>, tone: Tone) -> Span {
 fn value_spans(opt: &super::Opt, shown: Pick, editing: bool) -> Vec<Span> {
     let choices = opt.def.choices;
     // During editing, distinguish the default from the same explicit value.
-    if editing && shown.is_none() {
+    if editing && shown.is_none() && !opt.def.target.is_lens() {
         return field(opt.display_text(None), Tone::Value, true);
     }
-    let index = shown.or_else(|| default_choice(opt.def));
+    let index = shown.or_else(|| {
+        if opt.def.target.is_lens() { default_lens(opt.def) } else { default_choice(opt.def) }
+    });
     let switch = choices.len() == 2 && choices[0].text == "off" && choices[1].text == "on";
     let figures = choices.len() >= 8 && choices.windows(2).all(|w| w[0].value < w[1].value);
     if switch && let Some(i) = index {
@@ -1921,6 +2066,12 @@ fn value_spans(opt: &super::Opt, shown: Pick, editing: bool) -> Vec<Span> {
         let at = i as f64 / (choices.len() - 1) as f64;
         let text = if opt.def.target == Target::LensFlareIntensity {
             format!("{:.0}%", choices[i].value * 100.0)
+        } else if opt.def.target.is_lens() {
+            if shown.is_none() && (editing || opt.def.target != Target::FovScale) {
+                jaxe_core::i18n::text("menu.choice.auto").to_owned()
+            } else {
+                format!("{:.2}×", choices[i].value)
+            }
         } else {
             opt.display_text(Some(i))
         };
@@ -2314,6 +2465,7 @@ fn hud_mode_applies_the_frame_strip_only_on_confirm() {
         manager: None,
         live: false,
         applied: false,
+        applied_lod: None,
         ultrawide_output: None,
     };
     s.menu.page = TAB_HUD;
@@ -3035,8 +3187,117 @@ mod reflection_tests {
             manager: None,
             live: false,
             applied: false,
+            applied_lod: None,
             ultrawide_output: None,
         }
+    }
+
+    #[test]
+    fn quick_search_selects_without_activating_and_reset_respects_launch_choices() {
+        if std::env::var_os("JAXE_TEST_QUICK_FX").is_none() {
+            let dir = std::env::temp_dir().join(format!("jaxe-quick-reset-{}", std::process::id()));
+            std::fs::create_dir(&dir).unwrap();
+            let result = std::process::Command::new(std::env::current_exe().unwrap())
+                .arg("quick_search_selects_without_activating_and_reset_respects_launch_choices")
+                .env("JAXE_TEST_QUICK_FX", "1")
+                .env("JAXE_DATA_DIR", &dir)
+                .env("JAXE_VIGNETTE", "on")
+                .env("JAXE_DOF", "off")
+                .env("JAXE_INSPECT_WIRE", "1")
+                .env_remove("JAXE_DRIVE_BENCH")
+                .output()
+                .unwrap();
+            std::fs::remove_dir_all(dir).unwrap();
+            assert!(
+                result.status.success() && String::from_utf8_lossy(&result.stdout).contains("1 passed"),
+                "{}",
+                String::from_utf8_lossy(&result.stdout)
+            );
+            return;
+        }
+        use crate::screenfx::{self, Effect::Vignette};
+        use jaxe_gpu::frame_work;
+        let mut s = reflection_state();
+        let dir = jaxe_core::config::Config::load().unwrap().data_dir;
+        assert!(dir.starts_with(std::env::temp_dir()));
+        assert!(
+            dir.file_name()
+                .unwrap()
+                .to_string_lossy()
+                .starts_with("jaxe-quick-reset-")
+        );
+        s.path = dir.join("settings.ini");
+        let key = |s: &mut State, keys: &[u8]| {
+            assert!(shortcuts::handle(s, keys));
+            shortcuts::handle(s, &[]);
+        };
+        screenfx::from_env();
+        let picture = on_page(&s, TAB_PICTURE)[0];
+        s.opts[picture].wanted = Some(0);
+        key(&mut s, &[0x11, b'F']);
+        for &c in b"VIGNETTE" {
+            key(&mut s, &[c]);
+        }
+        key(&mut s, &[13]);
+        assert_eq!(s.menu.page, TAB_QUICK);
+        assert_eq!(s.menu.cursor[TAB_QUICK], PROFILE_SLOTS + 5);
+        assert!(!screenfx::is_off(Vignette));
+        for index in [1, 3, 4, 5] {
+            s.menu.cursor[TAB_QUICK] = PROFILE_SLOTS + index;
+            act_on(&mut s, CONFIRM);
+        }
+        key(&mut s, &[0x11, 8]);
+        key(&mut s, &[27]);
+        assert!(screenfx::is_off(Vignette));
+        assert_eq!(frame_work::depth_of_field(), Some(true));
+        assert!(frame_work::wire());
+        assert_eq!(jaxe_core::config::recording_choice(), Some(5));
+        // A failed worker save must not silently apply just the session changes.
+        let workers = dir.join("recording-workers.txt");
+        std::fs::remove_file(&workers).unwrap();
+        std::fs::create_dir(&workers).unwrap();
+        key(&mut s, &[0x11, 8]);
+        key(&mut s, &[13]);
+        assert_eq!(s.menu.note.as_deref(), Some(jaxe_core::i18n::text("quick.write_failed")));
+        assert_eq!(jaxe_core::config::recording_choice(), Some(5));
+        assert!(screenfx::is_off(Vignette));
+        assert!(frame_work::wire());
+        std::fs::remove_dir(&workers).unwrap();
+        key(&mut s, &[0x11, 8]);
+        key(&mut s, &[13]);
+        assert!(!screenfx::is_off(Vignette));
+        assert_eq!(frame_work::depth_of_field(), Some(false));
+        assert!(!frame_work::wire());
+        assert_eq!(jaxe_core::config::recording_choice(), None);
+        assert_eq!(std::fs::read_to_string(workers).unwrap(), "0");
+        assert_eq!(s.opts[picture].wanted, Some(0));
+    }
+
+    #[test]
+    fn quick_focus_and_vignette_toggle_independently() {
+        if std::env::var_os("JAXE_TEST_QUICK_FX").is_none() {
+            let result = std::process::Command::new(std::env::current_exe().unwrap())
+                .arg("quick_focus_and_vignette_toggle_independently")
+                .env("JAXE_TEST_QUICK_FX", "1")
+                .env_remove("JAXE_DRIVE_BENCH")
+                .output().unwrap();
+            assert!(result.status.success() && String::from_utf8_lossy(&result.stdout).contains("1 passed"),
+                "{}", String::from_utf8_lossy(&result.stdout));
+            return;
+        }
+        let mut s = reflection_state();
+        s.menu.page = TAB_QUICK;
+        let vignette = crate::screenfx::Effect::Vignette;
+        let before = crate::screenfx::is_off(vignette);
+        let focus = jaxe_gpu::frame_work::depth_of_field().unwrap();
+        s.menu.cursor[TAB_QUICK] = PROFILE_SLOTS + 4;
+        act_on(&mut s, CONFIRM);
+        assert_eq!(jaxe_gpu::frame_work::depth_of_field(), Some(!focus));
+        assert_eq!(crate::screenfx::is_off(vignette), before);
+        act_on(&mut s, DOWN);
+        act_on(&mut s, CONFIRM);
+        assert_eq!(crate::screenfx::is_off(vignette), !before);
+        assert_eq!(jaxe_gpu::frame_work::depth_of_field(), Some(!focus));
     }
 
     #[test]
@@ -3267,6 +3528,7 @@ mod reflection_tests {
             manager: None,
             live: true,
             applied: false,
+            applied_lod: None,
             ultrawide_output: None,
         };
         assert_eq!(on_page(&s, TAB_PICTURE).len(), 2);
@@ -3335,6 +3597,7 @@ mod flare_tests {
             manager: None,
             live: false,
             applied: false,
+            applied_lod: None,
             ultrawide_output: None,
         };
         act_on(&mut s, CONFIRM);
@@ -3376,6 +3639,95 @@ mod flare_tests {
 mod display_tests {
     use super::*;
     use crate::settings::{load, parse, requested_resolution, state, ultrawide_requested};
+
+    /// The text of F10 > Controls with the cursor on `row`.
+    fn controls_text(s: &mut State, row: ControlRow) -> String {
+        s.menu.page = TAB_CONTROLS;
+        s.menu.cursor[TAB_CONTROLS] = control_rows().iter().position(|&r| r == row).unwrap();
+        keep_cursor_in_view(s);
+        let lines = controls_panel(s).rows.into_iter().map(|row| {
+            let spans: Vec<_> = row.spans.iter().map(|s| s.text.to_string()).collect();
+            spans.join(" ")
+        });
+        lines.collect::<Vec<_>>().join(" ")
+    }
+
+    fn bind_row(key: &str) -> ControlRow {
+        ControlRow::Bind(mnk::CONTROLS.iter().position(|c| c.key == key).unwrap())
+    }
+
+    #[test]
+    fn f10_refuses_the_wheel_for_held_controls_and_goes_on_listening() {
+        use windows_sys::Win32::UI::WindowsAndMessaging::WM_XBUTTONDOWN;
+        const NAME: &str = concat!(
+            "settings::menu::display_tests::",
+            "f10_refuses_the_wheel_for_held_controls_and_goes_on_listening"
+        );
+        if mnk::alone(NAME, None, &[]).is_none() {
+            return;
+        }
+        jaxe_core::i18n::set_language(Some("en"));
+        let poll = || crate::settings::input_with_keys(0, false, &[]);
+        for (control, works) in [
+            ("MoveUp", false),
+            ("LookLeft", false),
+            ("RightStickMouse", false),
+            ("LightRT", false),
+            ("RTMore", false),
+            ("FullRT", false),
+            ("Camera", true),
+            ("RT", true),
+            ("DpadUp", true),
+            ("AircraftGear", true),
+        ] {
+            let before = mnk::current().keys_for(control);
+            listen_for_rebind(control);
+            mnk::wheel_scroll(std::ptr::null_mut(), 120);
+            poll();
+            let keys = mnk::current().keys_for(control);
+            if works {
+                assert_eq!(keys, [mnk::WHEEL_UP], "{control}");
+                continue;
+            }
+            assert_eq!(keys, before, "{control}");
+            let text = controls_text(state().as_mut().unwrap(), bind_row(control));
+            assert!(text.contains("This control is held. The wheel cannot do that."), "{text}");
+            // Still listening: a mouse button is taken.
+            mnk::note_button(WM_XBUTTONDOWN, 1 << 16);
+            poll();
+            assert_eq!(mnk::current().keys_for(control), [5], "{control}");
+        }
+    }
+
+    #[test]
+    fn a_rebind_row_says_the_button_icons_follow_at_the_next_start() {
+        let Some(path) = mnk::alone(
+            concat!(
+                "settings::menu::display_tests::",
+                "a_rebind_row_says_the_button_icons_follow_at_the_next_start"
+            ),
+            Some(b"Y = T\nLB = T\nnonsense\n"),
+            &[],
+        ) else {
+            return;
+        };
+        jaxe_core::i18n::set_language(Some("en"));
+        load(path.with_file_name("settings.ini"));
+        let mut locked = state();
+        let s = locked.as_mut().unwrap();
+        const NEXT_START: &str = "Button icons change at the next start.";
+        const NOW: &str = "Takes effect immediately";
+        for row in [bind_row("Y"), ControlRow::Prompts] {
+            let text = controls_text(s, row);
+            assert!(text.contains(NEXT_START) && !text.contains(NOW), "{text}");
+        }
+        let text = controls_text(s, bind_row("Y"));
+        assert!(text.contains("Shared with Weapon wheel (LB) (T)."), "{text}");
+        // The page also shows what of the file did not count.
+        assert!(text.contains("not understood and skipped: 3"), "{text}");
+        let text = controls_text(s, ControlRow::InvertY);
+        assert!(text.contains(NOW) && !text.contains(NEXT_START), "{text}");
+    }
 
     #[test]
     fn camera_taps_and_reconfirming_the_saved_choice_change_the_live_view() {
@@ -3627,12 +3979,125 @@ mod display_tests {
             let lens = crate::fov::test_camera(1.1);
             let wide = lens(50.0);
             assert!(wide > 60.0 && wide < 61.0);
+            let select_fov = || {
+                let mut guard = state();
+                let s = guard.as_mut().unwrap();
+                s.menu.page = TAB_PICTURE;
+                s.menu.cursor[TAB_PICTURE] = on_page(s, TAB_PICTURE)
+                    .iter()
+                    .position(|&i| s.opts[i].def.target == Target::FovScale)
+                    .unwrap();
+                keep_cursor_in_view(s);
+            };
+            select_fov();
+            let tap = |key| {
+                input(key, true);
+                input(0, false);
+            };
+            tap(TOGGLE);
+            tap(CONFIRM);
+            tap(RIGHT);
+            assert!(lens(50.0) > wide, "F10 must preview before confirmation");
+            assert!(
+                std::fs::read_to_string(&path)
+                    .unwrap()
+                    .contains("fov_scale = 1.25")
+            );
+            tap(BACK);
+            assert_eq!(lens(50.0), wide);
+            for size in [(1280, 720), (1920, 1080), (3440, 1440), (3840, 2160)] {
+                let (_, _, [left, top, right, bottom]) =
+                    camera_slider::track(state().as_ref().unwrap(), size, |t, _| t == Target::FovScale).unwrap();
+                let y = (top + bottom) / 2;
+                camera_slider::start((left - 1, y), Some(size));
+                camera_slider::move_to(right, true);
+                input(0, false);
+                assert_eq!(
+                    lens(50.0),
+                    wide,
+                    "a drag starting outside the track is ignored"
+                );
+                crate::modules::lifecycle::test_menu_drag(size, left, left, y, || {
+                    input(0, false);
+                    assert!(lens(50.0) < 50.0);
+                });
+                crate::modules::lifecycle::test_menu_drag(size, left, right + 15, y, || {
+                    input(0, false);
+                    assert!(lens(50.0) > wide);
+                });
+                input(0, false);
+                assert!(lens(50.0) > wide);
+                assert_eq!(lens(15.0), 15.0);
+                tap(TOGGLE);
+                assert_eq!(lens(50.0), wide);
+                tap(TOGGLE);
+            }
+            tap(CONFIRM);
+            tap(RIGHT);
+            tap(RIGHT);
+            tap(CONFIRM);
+            let saved = lens(50.0);
+            assert!(saved > wide);
+            tap(TOGGLE);
+            load(path.clone());
+            assert_eq!(lens(50.0), saved);
+            assert!(std::fs::read_to_string(&path).unwrap().contains("1.35"));
             choose("fov_scale", "0.8");
             assert!(lens(50.0) < 50.0);
             choose("fov_scale", "1.0");
             assert_eq!(lens(50.0), 50.0);
             choose("fov_scale", "default");
             assert!(lens(50.0) > 50.0 && lens(50.0) < wide);
+            let fallback = lens(50.0);
+            select_fov();
+            tap(TOGGLE);
+            tap(CONFIRM);
+            tap(RIGHT);
+            assert!(lens(50.0) > 50.0 && lens(50.0) < fallback);
+            tap(BACK);
+            assert_eq!(lens(50.0), fallback);
+            tap(TOGGLE);
+            choose("foot_fov", "0.8");
+            choose("vehicle_fov", "1.25");
+            choose("first_person_fov", "1.4");
+            choose("vehicle_camera_height", "0.3");
+            choose("vehicle_follow_delay", "0.25");
+            load(path.clone());
+            assert!(lens(50.0) < 50.0);
+            let follows = |us: u64| !crate::mousehook::should_bypass_auto_center_at(0, 1, us + 1);
+            assert!(!follows(249_999));
+            assert!(follows(250_000));
+            choose("vehicle_follow_delay", "0");
+            assert!(follows(0));
+            choose("vehicle_follow_delay", "default");
+            assert!(!follows(1_499_999));
+            assert!(follows(1_500_000));
+
+            let mut view = 0;
+            // SAFETY: local camera selector fields, no native call.
+            let mut select = |first| unsafe {
+                crate::firstperson::set(first);
+                crate::firstperson::selecting(&mut view, &mut 0, true, || unreachable!());
+            };
+            select(true);
+            assert!(lens(50.0) > wide);
+            select(false);
+            let foot = lens(50.0);
+            assert!(foot < 50.0);
+            tap(TOGGLE);
+            let size = (5120, 1440);
+            let (_, _, [left, top, right, bottom]) =
+                camera_slider::track(state().as_ref().unwrap(), size, |t, _| t == Target::FootFov).unwrap();
+            let y = (top + bottom) / 2;
+            crate::modules::lifecycle::test_menu_drag(size, left, right, y, || {
+                input(0, false);
+                assert!(lens(50.0) > wide);
+            });
+            tap(BACK);
+            assert_eq!(lens(50.0), foot);
+            tap(TOGGLE);
+            choose("foot_fov", "default");
+            assert_eq!(lens(50.0), fallback);
             start("1920x1080", "auto");
             assert_eq!(ultrawide_requested(), Some(None));
             assert_eq!(requested_resolution(), Some((1920, 1080)));
@@ -3681,6 +4146,7 @@ mod layout_tests {
             manager: None,
             live: false,
             applied: false,
+            applied_lod: None,
             ultrawide_output: None,
         }
     }

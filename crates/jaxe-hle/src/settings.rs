@@ -21,6 +21,7 @@
 pub(crate) mod activity;
 mod file;
 mod menu;
+pub(crate) use menu::quick_open;
 
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
@@ -29,10 +30,16 @@ use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
 use jaxe_game::hooks::SettingsManager;
 use jaxe_game::settings::{BLOCK_SIZE, Kind, SETTINGS, Setting, Target, When, size, size_of};
 
+pub(crate) use menu::camera_slider;
+pub use menu::native_labels::install as install_save_labels;
+pub(crate) use menu::native_labels::story_read;
 pub use menu::{
     BACK, CONFIRM, DOWN, FIRST_PERSON, LEFT, NEXT_PAGE, PREV_PAGE, QUICK, RIGHT, TOGGLE, UP,
     ask_quit, input, input_with_keys, is_open, reset_frame, reset_test_thread,
 };
+pub(crate) use menu::input_with_rebind;
+#[cfg(test)]
+pub(crate) use menu::listen_for_rebind;
 
 /// An option's value: one of its choices, or `None`, the title's own (the
 /// layer's, for one of the layer's options).
@@ -83,7 +90,9 @@ impl Opt {
         {
             return When::Start("reflection settings are applied at startup");
         }
-        if self.def.target == Target::FovScale && !crate::fov::available() {
+        if (self.def.target.is_lens() || self.def.target == Target::VehicleHeight)
+            && !crate::fov::available()
+        {
             return When::Start("restart to enable camera scaling on supported builds");
         }
         match self.def.when {
@@ -172,6 +181,13 @@ struct State {
     live: bool,
     /// The title's first apply was seen.
     applied: bool,
+    /// Last override written to the block. The menu may have an unapplied edit.
+    applied_lod: Option<f32>,
+}
+
+/// Object distance to restore if world initialization resets the applied value.
+pub fn applied_object_distance() -> Option<f32> {
+    state().as_ref()?.applied_lod
 }
 
 static STATE: Mutex<Option<State>> = Mutex::new(None);
@@ -340,7 +356,8 @@ fn env(s: &Setting) -> Option<(String, f64, bool)> {
             .ok()
             .filter(|v| (0.8..=2.0).contains(v)),
         // One of the option's own values, by its text.
-        Target::Reflex => s
+        Target::FootFov | Target::VehicleFov | Target::FirstPersonFov
+        | Target::VehicleHeight | Target::FollowDelay | Target::Reflex => s
             .choices
             .iter()
             .find(|c| c.text.eq_ignore_ascii_case(text.trim()))
@@ -433,6 +450,10 @@ fn ours(target: Target, value: Option<f64>) {
         Target::Sharpening => jaxe_gpu::sharpen::ask(value.unwrap_or(0.0)),
         Target::Exposure => jaxe_gpu::planes::ask_exposure(value.unwrap_or(0.0)),
         Target::FovScale => crate::fov::ask(value),
+        Target::FootFov | Target::VehicleFov | Target::FirstPersonFov | Target::VehicleHeight => {
+            crate::fov::set_override(target, value)
+        }
+        Target::FollowDelay => crate::mousehook::set_follow_delay(value),
         Target::Borderless => jaxe_gpu::ask_borderless(value.map(|v| v >= 0.5)),
         Target::FrameGenerator => jaxe_gpu::dlssfg::ask_generator(value.map(|v| v as u32)),
         // Its digits as the value: 31 asks for 3.1, 41 for 4.1; the default leaves JAXE_FSR_VERSION's or the newest.
@@ -578,6 +599,8 @@ fn ours_status(target: Target) -> String {
         Target::Sharpening => jaxe_gpu::sharpen::status(),
         Target::Exposure => jaxe_gpu::planes::exposure_status(),
         Target::FovScale => crate::fov::status(),
+        Target::FootFov | Target::VehicleFov | Target::FirstPersonFov
+        | Target::VehicleHeight | Target::FollowDelay => String::new(),
         Target::Borderless => jaxe_gpu::borderless_status(),
         Target::FrameGenerator => jaxe_gpu::dlssfg::status(),
         Target::FsrVersion => jaxe_gpu::dlss::status(),
@@ -757,6 +780,19 @@ fn reflection_gi(opts: &mut [Opt], active: bool) {
     }
 }
 
+// These fields have no launcher Detail control. Use the enhanced Pro defaults
+// only for this session so F10 choices win and other profiles stay unchanged.
+fn pro_detail_default(def: &Setting) -> Option<f64> {
+    let pick = match def.key {
+        "ped_max_texture_quality" | "ped_prop_max_texture_quality" => "ultra",
+        "weapon_max_texture_quality" => "high",
+        "vrs_enabled" => "off",
+        _ => return None,
+    };
+    let index = parse(def, pick).flatten()?;
+    Some(def.choices[index].value)
+}
+
 pub fn load(path: PathBuf) {
     activity::start(&path);
     let text = match std::fs::read_to_string(&path) {
@@ -896,6 +932,7 @@ pub fn load(path: PathBuf) {
         manager: None,
         live: false,
         applied: false,
+        applied_lod: None,
     });
     // The size the file asks for (F10's or the launcher's, which no longer passes JAXE_RESOLUTION) is the display's
     // mode the title is told, as the switch's was; not under the ultrawide output, which sizes the output itself.
@@ -1060,6 +1097,11 @@ unsafe fn get(block: *const u8, target: Target) -> Option<f64> {
             | Target::LensFlareIntensity
             | Target::Sharpening
             | Target::Exposure
+            | Target::FootFov
+            | Target::VehicleFov
+            | Target::FirstPersonFov
+            | Target::VehicleHeight
+            | Target::FollowDelay
             | Target::FovScale
             | Target::Borderless
             | Target::FrameGeneration
@@ -1113,6 +1155,11 @@ unsafe fn put(block: *mut u8, target: Target, v: f64) {
             | Target::LensFlareIntensity
             | Target::Sharpening
             | Target::Exposure
+            | Target::FootFov
+            | Target::VehicleFov
+            | Target::FirstPersonFov
+            | Target::VehicleHeight
+            | Target::FollowDelay
             | Target::FovScale
             | Target::Borderless
             | Target::FrameGeneration
@@ -1142,27 +1189,36 @@ unsafe fn put(block: *mut u8, target: Target, v: f64) {
 /// `block` must be the title's settings block, [`BLOCK_SIZE`] bytes,
 /// writable, and not read by another thread meanwhile.
 pub unsafe fn applying(block: *mut u8) {
+    use jaxe_game::settings::{PRESET_AT, PS5_PRO_PRESET};
     let mut guard = state();
     let Some(s) = guard.as_mut() else { return };
+    // SAFETY: check the actual preset in the caller's block, including on reapply.
+    let pro = unsafe { read(block, PRESET_AT, Kind::U32) } == f64::from(PS5_PRO_PRESET);
+    let pro_detail = pro && std::env::var("JAXE_PRO_DETAIL").as_deref() == Ok("1");
     let first = !s.applied;
     if first {
         reflection_gi(&mut s.opts, crate::reflections::active());
     }
     s.applied = true;
+    s.applied_lod = None;
     let mut ours = Vec::new();
     for o in &mut s.opts {
         // SAFETY: the caller's block.
         let Some(was) = (unsafe { get(block, o.def.target) }) else {
             continue;
         };
-        match o.written() {
+        let fallback = pro_detail.then(|| pro_detail_default(o.def)).flatten();
+        match o.written().or(fallback) {
             None => o.title = Some(was),
             Some(v) => {
                 if first {
-                    o.title = Some(was);
+                    o.title = Some(fallback.unwrap_or(was));
                 }
                 // SAFETY: as above, and writable (the caller).
                 unsafe { put(block, o.def.target, v) };
+                if o.def.key == "lod_scale" {
+                    s.applied_lod = Some(v as f32);
+                }
                 if first {
                     ours.push(format!(
                         "{} {} (the title's {})",
@@ -1180,10 +1236,7 @@ pub unsafe fn applying(block: *mut u8) {
         }
     }
     if first {
-        // Check the block the title actually supplied, independently of the CLI.
-        use jaxe_game::settings::{PRESET_AT, PS5_PRO_PRESET};
-        // SAFETY: the preset field lies within the caller's settings block.
-        if unsafe { read(block, PRESET_AT, Kind::U32) } == f64::from(PS5_PRO_PRESET) {
+        if pro {
             let mut values = Vec::new();
             for o in &s.opts {
                 if matches!(

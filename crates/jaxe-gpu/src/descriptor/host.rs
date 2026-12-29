@@ -626,7 +626,7 @@ impl HostHeap {
             dynamic_base + SINGLES + STAGED
         };
         // The dynamic slots that are never handed out.
-        let fixed = if !sampler && crate::indirect::mesh_guard_enabled() {
+        let fixed = if !sampler && crate::indirect::mesh_probes_enabled() {
             // The heap view, loop and lighting reports, then one slot per mesh probe.
             3 + crate::mesh_report::PROBES.len() as u32
         } else if !sampler && crate::lighting_probe::stats::requested() {
@@ -1749,6 +1749,17 @@ impl HostHeap {
     pub(crate) fn make_null_for(&self, index: u32, view: &View) {
         null_for(view, self.cpu(index));
         self.set_shift(index, 0);
+    }
+
+    #[cfg(test)]
+    pub(crate) fn test_keep_returning_slot(&self, index: u32, resource: &ID3D12Resource) {
+        use std::sync::atomic::Ordering;
+        let mut made = self.made.lock().unwrap();
+        assert_eq!(made[index as usize], 0);
+        assert_eq!(self.made_fast[index as usize].load(Ordering::Acquire), 0);
+        self.keep(index, Some(resource.clone()));
+        made[index as usize] = REMADE_AWAY;
+        self.made_fast[index as usize].store(REMADE_AWAY, Ordering::Release);
     }
 
     /// Slot `index` now views `resource` (or nothing of the host's).

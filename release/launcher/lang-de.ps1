@@ -1,4 +1,8 @@
 @'
+lbl.FastSimulation|Schnelle Simulation
+opt.Work batches|Arbeitspakete
+opt.Background updates|Hintergrundaktualisierung
+help.FastSimulation|Experimentell, nur im Einzelspielermodus. CPU-Aufgaben b\xfcndeln, entfernte Personen au\xdferhalb des Bildes seltener aktualisieren oder beides. Bei Rucklern deaktivieren. Neustart erforderlich.
 fix.nvidiaMesh.title|Zu wenig Arbeitsspeicher bei der Shader-Vorbereitung (NVIDIA)
 fix.nvidiaMesh.desc|Experimentell. Wenn Windows kaum noch Speicher zuweisen kann, werden optionale Mesh-Shader erst bei Bedarf erstellt. Das kann zu Rucklern oder versp\u00e4tet sichtbaren Objekten f\u00fchren. Nach jeder \u00c4nderung das Spiel neu starten.
 ui.fixAuto|Auto (ein)
@@ -64,6 +68,38 @@ play.detect|Beste Einstellungen f\u00fcr diesen PC erkennen
 play.tune|Auf diese FPS abstimmen (startet das Spiel)
 play.tuneStopped|Die automatische Anpassung wurde wegen zu weniger FPS-Messungen im Spiel gestoppt. Die Launcher-Einstellungen bleiben unver\u00e4ndert. Starte das Spiel normal und lade einen Spielstand, bevor du es erneut versuchst.
 play.tuneNote|Das Abstimmen startet einen Benchmark: Das Spiel startet mehrmals selbst neu (bis zu 25 Min.).
+help.SpeckleFilter|Profil filtert Schatten auf der RX 5000. Bei anderen Karten bleibt der Filter aus. Ein filtert auch bewegte Bereiche.
+play.prof.RX 5000|RX 5000\nSeries S, Mesh-Emulation und FSR f\u00fcr RDNA 1.
+ui.gpuSeries|{0}-Serie
+ui.gpuDetected|Erkannt
+ui.gpuIdentified|{0} erkannt. Profil {1} aktiv.
+ui.genericActive|Allgemeines GPU-Profil aktiv. Pr\u00fcfe System und erweiterte Schalter.
+sec.GPU compatibility|GPU-Kompatibilit\u00e4t
+sec.Legacy hardware and low memory|\u00c4ltere Hardware und wenig Speicher
+lbl.SupportPack|Hardwareunterst\u00fctzung
+opt.Custom|Benutzerdefiniert
+lbl.PackStorage|Versp\u00e4tete Lesevorg\u00e4nge
+lbl.PackTextures|Kleinere Texturbl\u00f6cke
+lbl.PackRam|Freigabe von RAM
+lbl.PackApu|Audiodekodierung
+lbl.PackDsp|Hall
+help.SupportPack|Auto w\u00e4hlt die Optionen f\u00fcr CPU, Grafikspeicher und RAM aus. Mit Benutzerdefiniert w\u00e4hlen Sie selbst. Aus deaktiviert das Paket. Starten Sie das Spiel danach neu.
+help.PackStorage|Sch\u00fctzt sp\u00e4te Lesevorg\u00e4nge auf kleinen CPUs, wenn die manuelle Threadzahl dem Automatikwert entspricht. Bei Auto bereits aktiv.
+help.PackTextures|Verwendet 16-MiB-Bl\u00f6cke in kompakten Pools auf dedizierten Karten mit 6\u20138 GB. Kann zu Wartezeiten f\u00fchren.
+help.PackRam|Gibt ungenutzte Texturpuffer bei Speicherknappheit auf PCs mit bis zu 16 GB RAM fr\u00fcher frei.
+help.PackApu|Verwendet einen Opus-Thread bei bis zu vier schnellen Kernen.
+help.PackDsp|Verwendet einen Hall-Thread bei bis zu vier schnellen Kernen. Manuelle Einstellungen haben Vorrang.
+pack.autoBadge|Legacy-Unterst\u00fctzung automatisch gew\u00e4hlt
+pack.ramBadge|RAM-Sparmodus ({0} GB)
+pack.requested|Hardwareunterst\u00fctzung ({0})
+pack.skipped|Wegen Hardware, Engine oder Einstellungen \u00fcbersprungen.
+lbl.LegacyGpu|\u00c4ltere Grafikkarten
+opt.Experimental|Experimentell
+help.LegacyGpu|Auto aktiviert die experimentelle Unterst\u00fctzung f\u00fcr GTX 10 und Vega 56/64. Experimentell testet zus\u00e4tzlich Speicher, \u00dcbertragungen, GTX-16-Beleuchtung und Polaris-Shader. Aus stellt das bisherige Verhalten wieder her. Nach \u00c4nderungen neu starten.
+lbl.GenericProfile|Allgemeines GPU-Profil (erweitert)
+help.GenericProfile|Verwendet auf diesem PC das allgemeine Profil. Ausschalten stellt die vorherige Auswahl wieder her. Hardwareschutz bleibt aktiv.
+play.prof.Auto|Auto\nDetails je nach verf\u00fcgbarem Grafik- und Arbeitsspeicher.
+play.prof.Other|Andere Grafikkarte\nKein passendes Profil. Details je nach verf\u00fcgbarem Speicher.
 ui.polarisAuto|Automatische Polaris-Kompatibilit\u00e4t (experimentell).
 ui.profLowNote|Weniger Details bei unter 10 GB VRAM, unter 15 GB RAM oder bestimmten mobilen GPUs.
 ui.smallCard|Knapper Grafikspeicher. Series S kann den Verbrauch senken.
@@ -94,6 +130,7 @@ page.Changelog.sub|Verbesserungen des angepassten Launchers gegen\u00fcber dem o
 lbl.Console|Konsolenprofil
 lbl.Resolution|Aufl\u00f6sung
 lbl.Upscaler|Upscaler
+lbl.NativeFsrExact|Natives FSR 4 Exact (RX 6000/7000)
 lbl.FsrVersion|FSR-Version
 lbl.UpscaleQuality|Upscale-Qualit\u00e4t
 lbl.Ultrawide|Ultrawide
@@ -102,6 +139,8 @@ lbl.FrameGen|Frame Generation
 lbl.AntiLag|Anti-Lag 2 (AMD)
 lbl.Hdr|HDR
 lbl.StreamBudget|Streaming-Speicher
+lbl.MeshGuard|Schutz f\u00fcr indirekte Mesh-Aufrufe
+help.MeshGuard|Profil pr\u00fcft und synchronisiert auf RX 7900 XT/XTX drei Shader-Paare und b\u00fcndelt Stromleitungen in Achtergruppen. Auto pr\u00fcft alle Paare auf RX 6700M, 6700 XT, 7900 XT und XTX. Ein pr\u00fcft alle Paare auf jeder GPU und kann die FPS stark senken. Aus deaktiviert das Profil.
 lbl.CrashFix|AMD-Absturzfix
 lbl.D_texture_detail|Texturen
 lbl.D_texture_streaming_quality|Textur-Streaming
@@ -159,12 +198,17 @@ ui.close|Schlie\u00dfen
 ctl.title|Steuerung - Tastatur, Maus und Hotkeys
 ctl.open|bindings.ini \u00f6ffnen
 help.UiScale|Skaliert die gesamte Launcher-Oberfl\u00e4che (Schriften, Zeilenh\u00f6hen, Seitenleiste, Karten und Buttons) f\u00fcr 1080p-, 1440p- oder 4K-Displays. Auto skaliert gleichm\u00e4\u00dfig mit der Fensterbreite.
-help.Console|Das Profil verwendet Series X. Probiere bei knappem Grafikspeicher Series S aus. PS5 Pro nutzt Raytracing-Schatten und braucht die neueste Engine und mehr Grafikspeicher. Starte das Spiel neu.
+help.Console|Das Profil verwendet Series X. Probiere bei knappem Grafikspeicher Series S aus. PS5 Pro nutzt Raytracing-Schatten und braucht die neueste Engine und mehr Grafikspeicher. Starte das Spiel neu. Wenn du PS5 Pro ausw\u00e4hlst, erh\u00f6ht sich auf kompatiblen Desktop-PCs automatisch auch der Detailgrad.
 help.Resolution|Das klassische Profil folgt dem Monitor. Das aktualisierte Profil passt die Aufl\u00f6sung an Bildschirm und Speicher an, bis 1440p. Spiel verwendet die Aufl\u00f6sung des Spiels. Auto beh\u00e4lt die letzte Standardh\u00f6he als Grenze bei.
 lbl.CameraFov|Sichtfeld
 help.CameraFov|Nach Neustart mit F10 anpassen. 1.0 stellt die urspr\u00fcngliche Skalierung wieder her.
-help.Upscaler|Das Profil nutzt FSR. Du kannst XeSS oder die Skalierung des Spiels w\u00e4hlen oder die Skalierung ausschalten. Frame Generation erfordert FSR oder XeSS.
+help.Upscaler|Das Profil nutzt FSR. Du kannst XeSS oder die Skalierung des Spiels w\u00e4hlen oder die Skalierung ausschalten. Frame Generation erfordert FSR oder XeSS. Lite fordert \xfcber OptiScaler ein kleineres Modell an. Details k\xf6nnen verloren gehen. Mit Pos1 pr\xfcfen. Andere Proxy-Modi haben Vorrang.
+help.DittoSR|DittoSR ben\u00f6tigt die separate DLL 0.7.1 und funktioniert nur offline.
+opt.FSR 4.1.2 Lite (Experimental)|FSR 4.1.2 Lite (Experimentell)
+opt.DittoSR (Experimental)|DittoSR (Experimentell)
+msg.dittoUnavailable|DittoSR ist nicht verf\u00fcgbar. Pr\u00fcfe die DLL 0.7.1 und deine manuelle OptiScaler-Installation.
 help.UpscaleQuality|Interne Render-Skalierung vor dem FSR- oder XeSS-Upscaling:\n- Native (1.0x): volle Ausgabeaufl\u00f6sung (nur Kantengl\u00e4ttung) \u2014 sch\u00e4rfstes Bild, h\u00f6chste GPU-Last\n- Ultra Quality (0.77x / 1.3x Skalierung): fast native Sch\u00e4rfe mit leichtem FPS-Plus\n- Quality (0.67x / 1.5x Skalierung): 2/3 pro Achse (1440p -> 960p, 4K -> 1440p) \u2014 beste Balance\n- Balanced (0.58x / 1.72x Skalierung): guter Mittelweg f\u00fcr fordernde Szenen\n- Performance (0.50x / 2.0x Skalierung): halbe Aufl\u00f6sung pro Achse (1080p -> 540p, 4K -> 1080p)\n- Ultra Performance (0.33x / 3.0x Skalierung): ein Drittel pro Achse \u2014 maximale FPS, weichstes Bild\nBei FSR oder XeSS w\u00e4hlt das Profil die Skalierung je nach Grafikkarte und Bildschirm.
+help.NativeFsrExact|Cyboman Exact (bin/fsr-exact/rx6000, rx7000). Auto verwendet das passende, separat installierte Paket. Ein meldet auch ein fehlendes Paket. Aus verwendet die Standardversion. AMD-NR und OptiScaler haben Vorrang. Bei fehlenden oder falschen Dateien wird die Standardversion verwendet.
 help.FsrVersion|Auto fordert FSR 4.1 f\u00fcr die Skalierung an. Die verf\u00fcgbare Version h\u00e4ngt vom Treiber ab. Au\u00dferhalb der RX-9000-Serie nutzt FSR 2x f\u00fcr Frame Generation die Version 3.1.
 help.FrameRate|Das klassische Profil begrenzt auf 60 FPS. Das aktualisierte Profil begrenzt bei weniger als 12 logischen Prozessoren auf 40 FPS, sonst auf 60.
 help.FrameGen|Zus\u00e4tzlich erzeugte Bilder zwischen den eigenen des Spiels: fl\u00fcssigere Bewegung, aber weder h\u00f6heres Spieltempo noch weniger Eingabeverz\u00f6gerung. Erst ab etwa 40 echten fps nutzen; darunter verschmiert das Bild.\nFSR 2x / XeSS 2x: jede Karte. XeSS 3x / 4x: nur Intel Arc (andere Karten bekommen 2x). XeSS 3x / 4x (OptiScaler): jede Karte \u00fcber OptiFG -> XeFG mit XeLL-Low-Latency (Einfg \u00f6ffnet das Men\u00fc). ANR 2x / 3x / 4x (OptiScaler): Apex Neural Rendering FG, wird bei Bedarf geladen, jede Karte.\nSchaltet FSR ein, wenn der Upscaler Game ist. Schaltet Anti-Lag 2 aus.
@@ -185,7 +229,7 @@ nr.nativePreset|Balanced l\u00e4uft vor dem Hochskalieren und Quality danach. Lo
 nr.managed|W\u00e4hle {0}, um die Vorgaben des Presets anzupassen. Wenn BUNT AMD-NR verwaltet, gelten \u00c4nderungen im Spielmen\u00fc nur f\u00fcr die aktuelle Sitzung.
 nr.skip|Beim \u00dcberspringen bleiben die Einstellungen f\u00fcr Hochskalierung und Frame Generation erhalten.
 help.Compile|Beide Modi nutzen denselben Shader-Cache. Smooth begrenzt die Wartezeit bei wiederholtem Zeichnen. Objekte k\u00f6nnen sp\u00e4ter erscheinen. Bei einmaligen Effekten wartet das Spiel weiterhin. Complete wartet auf die Pipeline und kann kurze Ruckler verursachen.
-help.Theme|Die Farben dieses Launchers sowie des F10-Men\u00fcs und F1-Panels im Spiel.\nPurple: Neonnacht mit Palmensilhouetten. Red: Schwarz und Rot mit schwachem Carbon-Geflecht. Midnight: Schiefer-Marineblau und elektrisches Cyan mit Mikropunkt-Raster. Santos: Graphit und Smaragdgr\u00fcn mit Los-Santos-Skyline-Silhouetten an den Seiten. Gold: Obsidian und edles Gold mit schwachem Goldmuster. Synth: Mitternachtspflaume und Neonrosa mit Retro-Gitterlinien. Slate: sauberes neutrales Studiograu mit k\u00fchlen Silberakzenten, ohne Muster. Red, Santos und Gold geben den Spielmen\u00fcs den dunklen Look (JAXE_THEME red); die anderen behalten die Farben des Spiels. Der Launcher wechselt die Farbe sofort, ohne Neustart.
+help.Theme|Windows \u00fcbernimmt den hellen oder dunklen App-Modus f\u00fcr den Launcher. Die Spielmen\u00fcs bleiben dunkel.\nDie Farben dieses Launchers sowie des F10-Men\u00fcs und F1-Panels im Spiel.\nPurple: Neonnacht mit Palmensilhouetten. Red: Schwarz und Rot mit schwachem Carbon-Geflecht. Midnight: Schiefer-Marineblau und elektrisches Cyan mit Mikropunkt-Raster. Santos: Graphit und Smaragdgr\u00fcn mit Los-Santos-Skyline-Silhouetten an den Seiten. Gold: Obsidian und edles Gold mit schwachem Goldmuster. Synth: Mitternachtspflaume und Neonrosa mit Retro-Gitterlinien. Slate: sauberes neutrales Studiograu mit k\u00fchlen Silberakzenten, ohne Muster. Red, Santos und Gold geben den Spielmen\u00fcs den dunklen Look (JAXE_THEME red); die anderen behalten die Farben des Spiels. Der Launcher wechselt die Farbe sofort, ohne Neustart.
 help.AutoHideHelp|Off (Standard): Die untere Hilfeleiste bleibt auf den Einstellungs-Tabs sichtbar. On: Sie bleibt ausgeblendet, bis die Maus direkt \u00fcber einer Einstellung steht.
 help.Language|Die Sprache der Launcher-Texte: Tabs, Titel, Beschriftungen, Hilfe und Buttons. Sie wechselt sofort, ohne Neustart. Texte ohne \u00dcbersetzung bleiben auf Englisch.
 help.ModMenu|VISE-Mod-Men\u00fc und Script-Extender (von Dritten, MIT; wird einmal geladen). Insert \u00f6ffnet es. Eigene Luau-Mods kommen in bin\\scripts (Tools > VISE-Skripte \u00f6ffnen). Nur Offline-Einzelspieler.\nOff: wird gar nicht geladen.
@@ -269,6 +313,7 @@ tooldesc.Cache Storage|Gr\u00f6\u00dfe je Cache ermitteln und eine Gruppe in den
 tool.Delete Mod|Mod l\u00f6schen
 tooldesc.Delete Mod|Eine DLL oder ASI in den Papierkorb verschieben. Community-Mods unter Mods l\u00f6schen.
 btn.deleteMod|L\u00f6schen
+msg.compileFinishing|Shader-Vorbereitung wird abgeschlossen...
 msg.compileCanceled|Die Shader-Kompilierung wurde abgebrochen. Der Compiler wurde nicht gestartet.
 msg.retiredRadioBusy|Die bisherigen Spotify Radio-Dateien konnten nicht entfernt werden. Schlie\u00dfe Programme, die den BUNT-Ordner verwenden, und versuche es erneut.
 msg.addonBlocked|Windows hat {0} ({1}) blockiert. Automatische Downloads f\u00fcr diese Mod sind pausiert. Lass den Schutz aktiviert und pr\u00fcfe den Verlauf deines Virenschutzes.
@@ -301,6 +346,7 @@ msg.shaderOffer|Die Shader-Einstellungen haben sich ge\u00e4ndert. Bekannte Shad
 msg.shaderReset|Der gesamte Cache wurde unter {0} gesichert. Das Spiel baut ihn bei Bedarf neu auf. Der n\u00e4chste Start kann l\u00e4nger dauern.
 tool.Shader Cache Folder|Shader-Cache-Ordner
 tooldesc.Shader Cache Folder|Verschiebt den gesamten Cache samt Shadern und dekodierten Spieldaten ohne erneutes Kompilieren auf ein anderes Laufwerk. Der Standardordner ist %LOCALAPPDATA%\\jaxe\\cache.
+msg.cacheOverlap|W\u00e4hle einen separaten Ordner. Keiner der beiden Cache-Ordner darf den anderen enthalten.
 msg.pickCache|W\u00e4hle einen Ordner f\u00fcr den Jaxe-Cache. Der aktuelle Ordner ist {0}.
 msg.cacheMoved|Der Jaxe-Cache liegt jetzt in {0}.
 ui.cacheMeasuring|wird berechnet...
@@ -444,7 +490,10 @@ sw.JAXE_PRELOAD_THREADS|Shader-Build-Threads: low, medium oder max. Weniger hilf
 sw.JAXE_LOAD_RESET|0 schaltet das automatische Zur\u00fccksetzen der Bilder nach dem Laden aus (der Launcher schaltet es auf Karten unter 12 GB ein).
 sw.JAXE_HEAP_FIRST_LANE|AMD-Absturzfix, Teil 1: Descriptor-Heap-Indizes werden als ein Wert pro Wave gelesen. 0 schaltet es ab.
 sw.JAXE_MESH_COUNTS|AMD-Absturzfix, Teil 2: Mesh-Programme geben die Anzahlen an, die sie wirklich schreiben.
-sw.JAXE_CABLE_BARRIER|Experimentell. Synchronisiert die Darstellung von Stromleitungen zur Untersuchung von GPU-H\u00e4ngern. Kann die Bildrate senken. Standardm\u00e4\u00dfig aus.
+sw.JAXE_GUARD_MESH_INDIRECT|reported pr\u00fcft drei Shader-Paare, 1 alle, 0 keine. Die Pr\u00fcfung kann die FPS senken oder Geometrie ausblenden.
+sw.JAXE_MESH_GUARD_LITE|Das Profil f\u00fcr RX 7900 XT/XTX pr\u00fcft einzelne Aufrufe ohne Lastlimit. 0 aktiviert das Limit und die GPU-Z\u00e4hler wieder.
+sw.JAXE_MESH_BARRIER|Das Profil f\u00fcr RX 7900 XT/XTX synchronisiert einzelne indirekte Aufrufe f\u00fcr drei Shader-Paare. 0 deaktiviert die Synchronisierung. Kann die FPS senken.
+sw.JAXE_CABLE_BARRIER|RX 7900 XT/XTX nutzt im Profil full8 f\u00fcr volle Linienst\u00e4rke mit bis zu acht direkten Aufrufen pro Barriere. full setzt eine Barriere pro Aufruf, 1 synchronisiert nur, 0 schaltet die Funktion aus. Kann die FPS senken.
 sw.JAXE_OWNED_SLAB|Verhindert GPU-eigene Kopien in gemeinsamen Heaps, um GPU-H\u00e4nger beim Welt-Laden auf AMD-RX-7000-Karten (RDNA 3) zu vermeiden.
 sw.JAXE_D3D12_DRED|Absturzdaten: zeichnet Details zu GPU-Abst\u00fcrzen auf. Kostet Bildrate (anderswo etwa 13 % gemessen); nur nutzen, um einen Absturz einzufangen.
 sw.JAXE_PERF_OVERLAY|F1-Leistungspanel beim Start an.
@@ -460,4 +509,22 @@ msg.launchInfoCopied|Startinfos in die Zwischenablage kopiert!
 msg.image32|Jaxe erfordert ein unterst\u00fctztes 64-Bit-Spielabbild. Pr\u00fcfe den gew\u00e4hlten Spielordner. Die Datei ist eine 32-Bit-Datei.
 msg.cacheFull|Das Cache-Laufwerk ist voll (Windows-Fehler 112). Schaffe auf dem Laufwerk mit dem Jaxe-Cache Platz und versuche es erneut.
 msg.rx6000Package|Das RX 6000-Paket ist unvollst\u00e4ndig. Jaxe nutzt die neueste Engine mit Standard-Shadern. Pr\u00fcfe die Verbindung und den freien Speicherplatz. Beim n\u00e4chsten Start des Spiels wird der Download erneut versucht.
+lbl.Kerosene|Kerosene-Men\xfc
+help.Kerosene|Erfordert Mods. Die BUNT-Version \xf6ffnet das Men\xfc mit F12. Danach kannst du mit dem Controller navigieren. Andere Versionen k\xf6nnen andere Tasten verwenden.
+lbl.KeroseneChannel|Kerosene-Updates
+help.KeroseneChannel|BUNT w\xe4hlt eine feste Version. Die Originalversion sucht beim Spielstart alle sechs Stunden nach Updates. Unter Tools kannst du sofort aktualisieren oder zur\xfcckwechseln.
+opt.Jaxe managed|Von BUNT verwaltet
+opt.Latest upstream|Neuestes Original
+tool.Update Kerosene|Kerosene aktualisieren
+tooldesc.Update Kerosene|Versionen vergleichen und den gew\xe4hlten Kanal neu installieren.
+tool.Restore managed Kerosene|BUNT-Version wiederherstellen
+tooldesc.Restore managed Kerosene|Automatische Updates beenden und Einstellungen behalten.
+pkg.menuWarning|Beim Spielen werden automatisch Kerosene-Versionen von Dritten geladen und ausgef\xfchrt. Sie k\xf6nnen mit BUNT inkompatibel sein oder andere Tastatur- und Controllerbelegungen verwenden. Fortfahren?
+pkg.menuRestore|Zur BUNT-Version {0} wechseln und automatische Updates f\xfcr Kerosene beenden?
+pkg.menuVersions|Kerosene installiert: {0}\nJaxe-Version: {1}\nNeuestes Original: {2}
+pkg.menuUnavailable|Originalpaket nicht verifizierbar. Versuche es sp\xe4ter erneut oder stelle die BUNT-Version wieder her.
+pkg.menuForce|{0} ({1}) jetzt herunterladen und neu installieren?
+pkg.menuBusy|Schlie\xdfe zuerst das Spiel.
+pkg.unknown|Nicht verf\xfcgbar
+pkg.inactive|Inaktiv oder unbekannt
 '@

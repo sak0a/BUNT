@@ -9,7 +9,6 @@ $node = $ast.Find({param($n)
 }, $true)
 $code = $node.Extent.Text.Replace("[Environment]::GetFolderPath('Desktop')", '$fixture')
 if ($code -eq $node.Extent.Text -or $code.Contains('GetFolderPath')) { throw 'Desktop redirection failed' }
-. ([scriptblock]::Create($code))
 function Save-Settings { $script:saves++ }
 $fixture = Join-Path $env:TEMP ('jx-shortcut-' + [guid]::NewGuid().ToString('N'))
 $Root = Join-Path $fixture 'Jaxe test'
@@ -25,6 +24,10 @@ function Assert-Link($target) {
 }
 try {
     [void][IO.Directory]::CreateDirectory($Root)
+    # Give the extracted function a real script path, as in a source checkout.
+    $scriptFile = Join-Path $Root 'jaxe.ps1'
+    [IO.File]::WriteAllText($scriptFile, $code)
+    . $scriptFile
     [IO.File]::WriteAllText($cmd, 'fixture')
     [IO.File]::WriteAllText($exe, 'inert')
     $other = Join-Path $fixture 'jaxe.lnk'
@@ -68,7 +71,31 @@ try {
     $link = $sh.CreateShortcut($path)
     if ($link.TargetPath -notlike '*\powershell.exe' -or $link.Arguments -notmatch '\-File ') { throw 'Source checkout fallback failed' }
     if ([IO.File]::ReadAllText($other) -ne 'keep') { throw 'Changed the other shortcut' }
-    'PASS fresh, old EXE present or missing, other installation, custom arguments, deleted and manually restored shortcuts'
+    if (!$link.Arguments.EndsWith('"' + $scriptFile + '"')) { throw 'Wrong script path' }
+    if (New-DesktopShortcut $s) { throw 'Rewrote source shortcut without a starter' }
+    $original = $link.Arguments
+    [IO.File]::WriteAllText($cmd, 'fixture')
+    foreach ($argsText in "$original -Classic", $original.Replace($scriptFile, "$fixture\other\jaxe.ps1")) {
+        $link.Arguments = $argsText
+        $link.Save()
+        if ((New-DesktopShortcut $s) -or $sh.CreateShortcut($path).Arguments -cne $argsText) {
+            throw 'Replaced customized PowerShell shortcut'
+        }
+    }
+    $link.Arguments = $original
+    $icon = $link.IconLocation
+    $link.IconLocation = "$Root\custom.ico,0"
+    $link.Save()
+    if ((New-DesktopShortcut $s) -or $sh.CreateShortcut($path).IconLocation -notlike '*custom.ico,*') {
+        throw 'Replaced customized PowerShell shortcut icon'
+    }
+    $link.IconLocation = $icon
+    $link.Save()
+    if (!(New-DesktopShortcut $s)) { throw 'Packaged install left its shortcut pointing at PowerShell' }
+    Assert-Link $cmd
+    if ($sh.CreateShortcut($path).IconLocation -ne $icon) { throw 'Lost launcher icon' }
+    if ((New-DesktopShortcut $s) -or $saves -ne 1) { throw 'Repeated shortcut repair' }
+    'PASS fresh, old EXE, script to CMD, other installation, custom arguments, deleted and manually restored shortcuts'
 } finally {
     if ((Split-Path $fixture -Parent) -eq $env:TEMP -and (Split-Path $fixture -Leaf) -match '^jx-shortcut-[a-f0-9]{32}$') {
         Remove-Item -LiteralPath $fixture -Recurse -Force

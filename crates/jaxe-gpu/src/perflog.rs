@@ -1,4 +1,5 @@
 //! The performance log: one CSV row a second, `logs\perf-<local time>.csv`
+//! (launcher benchmarks append their unique run ID before the extension)
 //! under the working folder (the launcher's install folder), for benches
 //! and for finding what holds a frame up. Off unless `JAXE_PERF_LOG` is `1`
 //! or `on`. The last column contains the individual present intervals in
@@ -132,7 +133,7 @@ process_cpu_pct,thread1,thread1_pct,thread2,thread2_pct,thread3,thread3_pct,subm
 ram_private_mb,ram_commit_mb,pc_free_mb,vram_used_mb,vram_budget_mb,shared_used_mb,\
 pipelines_making,shader_cache_hits,shader_cache_misses,\
 card_busy_pct,card_idle_ms,card_idle_behind_jaxe_ms,card_idle_title_ms,submit_stood_ms,card_both_queues_ms,\
-graphics_waits_compute_ms,compute_waits_graphics_ms,present_us";
+graphics_waits_compute_ms,compute_waits_graphics_ms,present_us,working_set_mb,window_foreground";
 
 struct Log {
     out: std::io::BufWriter<std::fs::File>,
@@ -192,7 +193,8 @@ pub(crate) fn second(s: &Second<'_>) {
             .map_or(0.0, |&t| f64::from(t) / 1000.0)
     };
     let cpu = cpu_fields(crate::overlay::threads::figures().as_ref());
-    let (private, commit) = (crate::host::private_resident(), commit_bytes());
+    let private = crate::host::private_resident();
+    let (commit, working_set) = process_memory();
     let card = crate::host::host()
         .and_then(|h| h.video_memory())
         .unwrap_or_default();
@@ -264,6 +266,11 @@ pub(crate) fn second(s: &Second<'_>) {
         }
         write!(row, "{us}").unwrap();
     }
+    write!(row, ",{:.0}", mb(working_set)).unwrap();
+    row.push(',');
+    if let Some(active) = crate::host::window_foreground() {
+        row.push(if active { '1' } else { '0' });
+    }
     row.push('\n');
     if log
         .out
@@ -280,12 +287,40 @@ pub(crate) fn second(s: &Second<'_>) {
 /// made.
 fn open() -> Option<Log> {
     let folder = std::path::Path::new("logs");
-    let path = if folder.is_dir() {
-        folder.join(file_name())
+    let drive = std::env::var_os("JAXE_DRIVE_DIR").map(std::path::PathBuf::from);
+    open_in(folder, drive.as_deref())
+}
+
+// Only use a launcher-generated leaf name, never a caller-supplied path.
+// Manual drives and Play keep the ordinary timestamped log.
+fn launcher_run(dir: &std::path::Path) -> Option<&str> {
+    let run = dir.file_name()?.to_str()?.strip_prefix("bench-")?;
+    let mut parts = run.split('-');
+    let (date, time, id) = (parts.next()?, parts.next()?, parts.next()?);
+    (parts.next().is_none()
+        && date.len() == 8
+        && time.len() == 6
+        && date.bytes().chain(time.bytes()).all(|b| b.is_ascii_digit())
+        && id.len() == 32
+        && id.bytes().all(|b| b.is_ascii_hexdigit()))
+    .then_some(run)
+}
+
+fn open_in(folder: &std::path::Path, drive: Option<&std::path::Path>) -> Option<Log> {
+    let (path, file) = if let Some(run) = drive.and_then(launcher_run) {
+        let path = folder.join(format!("perf-{run}.csv"));
+        let file = std::fs::File::create_new(&path);
+        (path, file)
     } else {
-        std::path::PathBuf::from(file_name())
+        let path = if folder.is_dir() {
+            folder.join(file_name())
+        } else {
+            std::path::PathBuf::from(file_name())
+        };
+        let file = std::fs::File::create(&path);
+        (path, file)
     };
-    let made = std::fs::File::create(&path).and_then(|file| {
+    let made = file.and_then(|file| {
         let mut out = std::io::BufWriter::new(file);
         writeln!(out, "{HEADER}")?;
         out.flush()?;
@@ -306,6 +341,27 @@ fn open() -> Option<Log> {
     }
 }
 
+#[test]
+fn launcher_benchmarks_in_the_same_second_get_distinct_logs() {
+    let folder = std::env::temp_dir().join(format!("jaxe-perflog-{}", std::process::id()));
+    std::fs::create_dir(&folder).unwrap();
+    for id in [1, 2] {
+        let run = format!("20261229-010203-{id:032x}");
+        let drive = folder.join(format!("bench-{run}"));
+        let path = folder.join(format!("perf-{run}.csv"));
+        drop(open_in(&folder, Some(&drive)).unwrap());
+        assert_eq!(std::fs::read_to_string(&path).unwrap().trim(), HEADER);
+        std::fs::write(&path, "prior data").unwrap();
+        assert!(open_in(&folder, Some(&drive)).is_none());
+        assert_eq!(std::fs::read(&path).unwrap(), b"prior data");
+    }
+    let manual = folder.join("bench-20261229-010203");
+    assert!(launcher_run(&manual).is_none());
+    drop(open_in(&folder, Some(&manual)).unwrap());
+    assert_eq!(std::fs::read_dir(&folder).unwrap().count(), 3);
+    std::fs::remove_dir_all(folder).unwrap();
+}
+
 /// `perf-<yyyyMMdd-HHmmss>.csv`, in local time, as the launcher names its logs.
 fn file_name() -> String {
     let mut t = windows_sys::Win32::Foundation::SYSTEMTIME::default();
@@ -319,6 +375,10 @@ fn file_name() -> String {
 
 /// The process's committed private bytes.
 pub(crate) fn commit_bytes() -> u64 {
+    process_memory().0
+}
+
+fn process_memory() -> (u64, u64) {
     use windows_sys::Win32::System::ProcessStatus::{
         K32GetProcessMemoryInfo, PROCESS_MEMORY_COUNTERS,
     };
@@ -329,7 +389,11 @@ pub(crate) fn commit_bytes() -> u64 {
     };
     // SAFETY: our own process and a sized structure.
     let ok = unsafe { K32GetProcessMemoryInfo(GetCurrentProcess(), &mut c, c.cb) } != 0;
-    if ok { c.PagefileUsage as u64 } else { 0 }
+    if ok {
+        (c.PagefileUsage as u64, c.WorkingSetSize as u64)
+    } else {
+        (0, 0)
+    }
 }
 
 /// The PC's physical memory free.

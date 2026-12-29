@@ -69,6 +69,14 @@ pub(crate) fn dir() -> Option<&'static PathBuf> {
 fn entries() -> Option<PathBuf> {
     static ENTRIES: OnceLock<PathBuf> = OnceLock::new();
     let dir = DIR.get()?;
+    if jaxe_shader::emit::legacy_gpu() {
+        let mode = jaxe_shader::emit::compatibility();
+        let barriers = if crate::barriers::legacy::enabled() { "legacy" } else { "enhanced" };
+        return Some(dir.join(format!("blobs-compat-v1-{mode}-{barriers}")));
+    }
+    if jaxe_shader::emit::rdna1() {
+        return Some(dir.join(format!("blobs-rdna1-v1-{}", jaxe_shader::emit::compatibility())));
+    }
     if crate::barriers::legacy::enabled() {
         return Some(dir.join("blobs-polaris-v1"));
     }
@@ -157,6 +165,7 @@ pub(crate) fn save_created() {
         }
         _ => {}
     }
+    super::warm::save_recent();
 }
 
 /// The option of vkd3d-proton's `VKD3D_CONFIG` that has it keep compiled
@@ -451,7 +460,7 @@ const TAG: &[u8; 8] = b"VICBLOB1";
 pub(super) mod repair;
 const HEADER: usize = 8 + 8 + 16;
 
-fn header(blob: &[u8]) -> [u8; HEADER] {
+pub(super) fn header(blob: &[u8]) -> [u8; HEADER] {
     let mut header = [0u8; HEADER];
     header[..8].copy_from_slice(TAG);
     header[8..16].copy_from_slice(&(blob.len() as u64).to_le_bytes());
@@ -809,8 +818,23 @@ enum Job {
     },
     /// The list of the title's creations, and the counts' line after it.
     Created,
+    /// Only the small priority lists, without rebuilding the creation cache.
+    Waits,
     /// Release empty spare D3D12 buffer heaps that exceeded their idle timeout.
     TrimIdleHeaps,
+}
+
+static WAITS_PENDING: AtomicBool = AtomicBool::new(false);
+
+/// A prolonged wait must not pile up jobs behind a busy cache writer.
+pub(super) fn save_waits_soon() {
+    if dir().is_some()
+        && !ENDING.load(Relaxed)
+        && !WAITS_PENDING.swap(true, Relaxed)
+        && !send(Job::Waits)
+    {
+        WAITS_PENDING.store(false, Relaxed);
+    }
 }
 
 /// Hands `blob` to the writer.
@@ -875,9 +899,14 @@ fn send(job: Job) -> bool {
                         save_created();
                         say("a save of the list");
                     }
+                    Job::Waits => {
+                        super::wait_rank::save();
+                        super::opening::save_slow();
+                        WAITS_PENDING.store(false, Relaxed);
+                    }
                     Job::TrimIdleHeaps => {
                         let now = crate::host::now_ms();
-                        let available = crate::host::available_physical_ram();
+                        let available = crate::host::memory_headroom();
                         crate::heaps::release_idle(now, available);
                         TRIM_PENDING.store(false, Relaxed);
                     }
@@ -959,6 +988,7 @@ pub(crate) fn save_soon() {
     }
     let written = COUNTS.written.load(Relaxed);
     if !super::created::waiting()
+        && !super::warm::recent_waiting()
         && !super::wait_rank::waiting()
         && !super::opening::slow_waiting()
         && WRITTEN.load(Relaxed) == written

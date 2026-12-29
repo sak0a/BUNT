@@ -336,6 +336,8 @@ fn preload_resident_enabled() -> bool {
 
 /// What a host pipeline is made from, and the host pipeline once made.
 pub(crate) struct Pending {
+    focus: bool,
+    alternate: OnceLock<Option<Box<HostPipeline>>>,
     shaders: Vec<Arc<Shader>>,
     /// The quad mask variant of another pipeline's ([`Pending::quad_of`]): the
     /// driver compiles its pixel program as another program.
@@ -372,6 +374,8 @@ pub(crate) struct Pending {
     /// Marked from the previous run's first-draw-ordered hot list.
     preload_resident: AtomicBool,
     hot_noted: AtomicBool,
+    /// Last sampling window that recorded a ready pipeline for the next Play.
+    recent_window: AtomicU64,
 }
 
 // SAFETY: D3D12 objects are free-threaded; the graphics state (whose input
@@ -410,6 +414,8 @@ impl Pending {
         key: String,
     ) -> Pending {
         Pending {
+            focus: shaders.iter().any(|s| crate::nodof::affects(&s.hash)),
+            alternate: OnceLock::new(),
             shaders,
             graphics,
             queue_state: AtomicU8::new(NOT_QUEUED),
@@ -426,6 +432,7 @@ impl Pending {
             base: None,
             preload_resident: AtomicBool::new(false),
             hot_noted: AtomicBool::new(false),
+            recent_window: AtomicU64::new(0),
             quad: false,
         }
     }
@@ -444,6 +451,8 @@ impl Pending {
     /// of its own.
     pub(crate) fn quad_of(base: &Arc<Pending>) -> Pending {
         Pending {
+            focus: base.focus,
+            alternate: OnceLock::new(),
             shaders: base.shaders.clone(),
             quad: true,
             graphics: None,
@@ -461,6 +470,7 @@ impl Pending {
             base: Some(base.clone()),
             preload_resident: AtomicBool::new(false),
             hot_noted: AtomicBool::new(false),
+            recent_window: AtomicU64::new(0),
         }
     }
 
@@ -484,7 +494,39 @@ impl Pending {
     }
 
     pub(super) fn published(&self) -> Option<&HostPipeline> {
+        if self.focus && crate::nodof::reversed() {
+            return self.alternate.get()?.as_deref();
+        }
         self.made.get()?.as_ref()
+    }
+
+    // Keep both host PSOs alive for in-flight lists. Never mutate the
+    // canonical shader, its history key or its already translated program.
+    fn other_focus(&self) -> Option<&HostPipeline> {
+        self.alternate.get_or_init(|| {
+            let shaders: Vec<_> = self.shaders.iter().map(|s| {
+                if !crate::nodof::affects(&s.hash) {
+                    return s.clone();
+                }
+                Arc::new(Shader {
+                    opposite_focus: true,
+                    cull: s.cull,
+                    reflection: s.reflection,
+                    stage: s.stage,
+                    hash: s.hash.clone(),
+                    container: s.container.clone(),
+                    phone: s.phone,
+                    ray_miss: s.ray_miss,
+                    translated: OnceLock::new(),
+                    quad: OnceLock::new(),
+                })
+            }).collect();
+            if left_out(&shaders).is_some() || super::skipped_shader(&shaders).is_some() {
+                return None;
+            }
+            let graphics = self.base.as_deref().unwrap_or(self).graphics.as_deref();
+            HostPipeline::new(&shaders, graphics, self.quad).map(Box::new)
+        }).as_deref()
     }
 
     pub(super) fn missing_cause(&self) -> crate::work::Miss {
@@ -849,9 +891,11 @@ pub(crate) fn ready(p: &Arc<Pending>) -> Option<&HostPipeline> {
             super::created::note_quad(&base.key);
         }
     }
+    if p.focus && crate::nodof::reversed() {
+        return p.other_focus();
+    }
     if p.made.get().is_none() {
         let _demand = Demand::begin();
-        start(p, REQUESTED);
         // ZonX 1.3.3: skipping even a pixel downsample can leave the next
         // indirect dispatch with stale depth. Wait through a compile budget.
         if crate::cullfirst::on() && p.shaders.iter().any(|s| s.cull) {
@@ -860,6 +904,7 @@ pub(crate) fn ready(p: &Arc<Pending>) -> Option<&HostPipeline> {
             && may_drop(p)
             && let Some(budget) = pipeline_wait_budget()
         {
+            start(p, REQUESTED);
             wait_budgeted(p, frame, budget);
             if p.made.get().is_none() {
                 // This pipeline has now lost a draw to the budget; past the
@@ -873,13 +918,46 @@ pub(crate) fn ready(p: &Arc<Pending>) -> Option<&HostPipeline> {
             // dropped, it stays wrong for the run (black skin, broken ray tracing).
             wait_for(p, frame);
         } else {
+            start(p, REQUESTED);
             wait(p, frame);
             if p.made.get().is_none() && p.lasting() && p.asked.load(Ordering::Relaxed) == frame {
                 wait_lasting(p, frame);
             }
         }
     }
-    p.made.get()?.as_ref()
+    let pipeline = p.made.get()?.as_ref()?;
+    if super::warm::recent_enabled() {
+        // Quad variants are constructed from their catalog entry on startup.
+        let entry = p.base.as_ref().unwrap_or(p);
+        super::warm::record_recent(&entry.recent_window, &entry.key, frame);
+    }
+    Some(pipeline)
+}
+
+fn parse_claim_direct(raw: Option<&str>) -> bool {
+    !matches!(
+        raw.map(|v| v.trim().to_ascii_lowercase()).as_deref(),
+        Some("0" | "off" | "false" | "no")
+    )
+}
+
+/// Whether waiting callers in [`ready`] claim `NOT_QUEUED` pipelines directly
+/// before queueing (`JAXE_PIPELINE_CLAIM_DIRECT`, default on;
+/// `0`/`off`/`false`/`no` reverts to queueing before claiming).
+fn claim_direct_enabled() -> bool {
+    static ON: OnceLock<bool> = OnceLock::new();
+    *ON.get_or_init(|| {
+        let on = parse_claim_direct(
+            std::env::var("JAXE_PIPELINE_CLAIM_DIRECT")
+                .ok()
+                .as_deref(),
+        );
+        tracing::info!(
+            on,
+            "pipelines: claim waited pipelines directly on the calling thread (JAXE_PIPELINE_CLAIM_DIRECT)"
+        );
+        on
+    })
 }
 
 /// Whether a draw with `p` may still be dropped by a budgeted wait: before its first drop, and after it until the
@@ -1012,6 +1090,8 @@ struct Episode {
     longest: Duration,
     /// When the last wait ended (`None` while one is under way).
     ended: Option<Instant>,
+    /// Last request to save wait history while this frame is stuck.
+    checkpoint: Option<(u64, Instant)>,
     /// When it was last said while under way ([`tell_episode`]).
     told: Option<Instant>,
 }
@@ -1041,6 +1121,10 @@ static SHORT: [AtomicU64; 2] = [const { AtomicU64::new(0) }; 2];
 /// workers. (The budgeted waits leave compute to the workers: a compile
 /// can take many seconds, and those waits can end.)
 fn wait_for(p: &Arc<Pending>, frame: u64) {
+    let direct = claim_direct_enabled();
+    if !direct {
+        start(p, REQUESTED);
+    }
     let _zone = jaxe_tracy::zone!("pipeline: wait until made");
     feeder();
     if IN_WAIT.fetch_add(1, Ordering::Relaxed) == 0 {
@@ -1056,17 +1140,24 @@ fn wait_for(p: &Arc<Pending>, frame: u64) {
                     waits: 0,
                     longest: Duration::ZERO,
                     ended: None,
+                    checkpoint: None,
                     told: None,
                 })
             }
         }
     }
     let started = Instant::now();
-    let made_on_title_thread = claim(p);
+    let made_on_title_thread = claim_pending(p, direct);
     if made_on_title_thread {
         let _noted = crate::stall::doing(crate::stall::Doing::PipelineMake, frame);
         make_here(p);
     } else {
+        if direct && p.made.get().is_none() {
+            // A worker-only relay may still be queued as background work.
+            // Promote it, or requeue it if a speculative build released it.
+            // start checks the state under the same lock as release and pop.
+            start(p, REQUESTED);
+        }
         let _noted = crate::stall::doing(crate::stall::Doing::PipelineWait, frame);
         let _waiter = super::inherit::enter(p, false);
         let (lock, done) = &DONE;
@@ -1089,6 +1180,7 @@ fn wait_for(p: &Arc<Pending>, frame: u64) {
         }
     }
     let waited = started.elapsed();
+    crate::frame_trace::span(started, started + waited);
     note_wait(p, waited);
     if waited >= Duration::from_millis(250) {
         tracing::info!(
@@ -1111,12 +1203,46 @@ fn wait_for(p: &Arc<Pending>, frame: u64) {
     if let Some(e) = episode.as_mut() {
         e.waits += 1;
         e.longest = e.longest.max(waited);
+        let now = Instant::now();
         if IN_WAIT.fetch_sub(1, Ordering::Relaxed) == 1 {
-            e.ended = Some(Instant::now());
+            e.ended = Some(now);
+        }
+        // The normal periodic save needs a later GPU submission. A single
+        // frame can spend tens of seconds completing many different PSOs.
+        if frame == crate::frame::current() && checkpoint_due(&mut e.checkpoint, frame, started, now) {
+            drop(episode);
+            super::blobs::save_waits_soon();
         }
     } else {
         IN_WAIT.fetch_sub(1, Ordering::Relaxed);
     }
+}
+
+fn checkpoint_due(last: &mut Option<(u64, Instant)>, frame: u64, started: Instant, now: Instant) -> bool {
+    let (previous, since) = last.get_or_insert((frame, started));
+    if *previous != frame {
+        (*previous, *since) = (frame, started);
+    }
+    if now.duration_since(*since) < Duration::from_secs(5) {
+        return false;
+    }
+    *since = now;
+    true
+}
+
+#[test]
+fn wait_checkpoints_follow_stalled_frames_without_repeating_for_each_waiter() {
+    let start = Instant::now();
+    let mut last = None;
+    let mut due = |frame, from, to| {
+        checkpoint_due(&mut last, frame, start + Duration::from_secs(from), start + Duration::from_secs(to))
+    };
+    assert!(!due(3, 0, 4));
+    assert!(!due(4, 4, 5));
+    assert!(due(4, 5, 9));
+    assert!(!due(4, 4, 9));
+    assert!(due(4, 9, 14));
+    assert!(due(5, 14, 21));
 }
 
 /// Ends the episode if no wait is under way and the last ended a second
@@ -1276,20 +1402,21 @@ fn bump(p: &Arc<Pending>) {
 ///   and are left to the workers.
 /// - A draw or dispatch whose loss lasts ([`Pending::lasting`]) waits on
 ///   past the frame's wait ([`wait_lasting`]).
-///
-/// Takes `p` from the queue for the calling thread to make, if it is queued
-/// and no worker has taken it ([`Queue::pop`] passes it over then); whether
-/// it did.
 fn claim(p: &Pending) -> bool {
-    // make_here() publishes the native refusal without building a relay.
-    // Leave only the profiles selected for this adapter queued for their worker.
+    claim_pending(p, false)
+}
+
+/// Only a caller committed to a full wait can claim before queueing.
+fn claim_pending(p: &Pending, allow_unqueued: bool) -> bool {
+    // The title thread cannot build the AMD reticle relay.
     if ret_b_selected(&p.key).is_some() && left_out(&p.shaders) == Some(AMD_OMISSION) {
         return false;
     }
     let _queue = the_queue().lock().unwrap_or_else(|e| e.into_inner());
-    let state = p.queue_state.load(Ordering::Relaxed);
-    if state != QUEUED && state != REQUESTED {
-        return false;
+    match p.queue_state.load(Ordering::Relaxed) {
+        NOT_QUEUED if allow_unqueued => count_new(p),
+        QUEUED | REQUESTED => {} // Already counted by start.
+        _ => return false,
     }
     p.queue_state.store(MAKING, Ordering::Relaxed);
     true
@@ -1449,8 +1576,9 @@ fn queue(p: &Arc<Pending>) -> bool {
         return false;
     }
     if p.computes() && !compute_all() && !was_used(&p.key) {
-        let legacy = crate::barriers::legacy::enabled();
-        let known = legacy && super::opening::previous().is_some_and(|keys| keys.contains(&p.key));
+        let legacy = jaxe_shader::emit::ray_misses();
+        // A slow key can survive an interrupted run with a stale usage list.
+        let known = super::opening::previous().is_some_and(|keys| keys.contains(&p.key));
         if !known {
             if super::opening::enabled()
                 && !(legacy && polaris_resolve(p.shaders[0].compute_symbol()))
@@ -1542,6 +1670,28 @@ fn was_used(key: &str) -> bool {
         used
     });
     used.is_empty() || used.contains(key)
+}
+
+static ORIGINAL_COMPUTES: AtomicU64 = AtomicU64::new(0);
+
+pub(super) fn note_original_compute() {
+    ORIGINAL_COMPUTES.fetch_add(1, Ordering::Relaxed);
+}
+
+// Keep preload scheduling intact and use the original program for this run.
+// A dispatch records the pipeline key so the next run optimizes it.
+pub(super) fn speculative_compute(hash: &str) -> bool {
+    if compute_all()
+        || on_demand()
+        || !preload()
+        || super::opening::enabled()
+        || PREWARMING.load(Ordering::Relaxed)
+        || crate::shader_replace::work_compute(hash)
+    {
+        return false;
+    }
+    let key = key_of(std::iter::once(("compute", hash)), None);
+    !was_used(&key) && !super::opening::known_for_shader_work(&key)
 }
 
 /// At the title's creation of a pipeline: the one with its key, queued for
@@ -1652,6 +1802,9 @@ fn listed() {
             let used = super::created::used();
             let mut list = super::created::prepare_list(list, &used);
             let ranked = super::warm::prioritize(&mut list, &hot_order);
+            if !PREWARMING.load(Ordering::Relaxed) {
+                super::warm::prioritize_recent(&mut list, &ranked, &hot_keys, &used);
+            }
             super::wait_rank::prioritize(&mut list);
             let mut candidates = Vec::new();
             if !used.is_empty() {
@@ -2201,6 +2354,7 @@ fn progress() {
                         loaded_with_blob = super::blobs::LOADED.load(Ordering::Relaxed),
                         made_without = super::blobs::MADE.load(Ordering::Relaxed),
                         skipped_on_disk = super::blobs::PASSED_OVER.load(Ordering::Relaxed),
+                        speculative_original_compute = ORIGINAL_COMPUTES.load(Ordering::Relaxed),
                         "pipelines: startup preparation complete, the title gets its input"
                     );
                 } else if !strict_start() && (elapsed >= hard_cap || stalled) {
@@ -2610,22 +2764,42 @@ fn reserve_worker(workers: usize, worker: usize, demand: u64) -> bool {
     workers >= 4 && demand != 0 && worker >= workers - workers.div_ceil(4)
 }
 
+// Six logical processors normally get only three compilers. Keep at least
+// one available, even on smaller pools. Requested work bypasses this gate.
+fn reserve_for_read(workers: usize, worker: usize) -> bool {
+    workers >= 2 && worker == workers - 1 && crate::work::serving_late_read()
+}
+
+#[test]
+fn overlapping_late_reads_reserve_only_one_background_worker() {
+    let a = crate::work::late_read();
+    let b = crate::work::late_read();
+    drop(a);
+    assert!(!reserve_for_read(1, 0));
+    for n in [2, 3, 4, 6, 24] {
+        assert_eq!((0..n).filter(|&i| reserve_for_read(n, i)).count(), 1);
+    }
+    drop(b);
+    assert!(!reserve_for_read(3, 2));
+}
+
 fn next(worker: usize) -> Work {
     let mut queue = the_queue().lock().unwrap_or_else(|e| e.into_inner());
     loop {
         // Leave capacity for the next draw to request work. Never defer a
         // requested job or park the last worker. Bound a missed wake to 1 ms.
+        let workers = WORKERS.load(Ordering::Relaxed) as usize;
+        let storage = reserve_for_read(workers, worker);
         if queue.requested.is_empty()
-            && reserve_worker(
-                WORKERS.load(Ordering::Relaxed) as usize,
-                worker,
-                DEMAND.load(Ordering::Relaxed),
-            )
+            && (reserve_worker(workers, worker, DEMAND.load(Ordering::Relaxed)) || storage)
             && (!queue.queued.is_empty()
                 || !queue.compute_queued.is_empty()
                 || !queue.compute_warm.is_empty()
                 || !queue.pretranslate.is_empty())
         {
+            if storage {
+                crate::work::COMPILE_RESERVES.fetch_add(1, Ordering::Relaxed);
+            }
             queue.done(worker);
             crate::work::RESERVED.fetch_add(1, Ordering::Relaxed);
             queue = AVAILABLE
@@ -2724,7 +2898,7 @@ fn workers() -> bool {
     static RUNNING: OnceLock<bool> = OnceLock::new();
     *RUNNING.get_or_init(|| {
         let mut running = false;
-        let logical = std::thread::available_parallelism().map_or(4, |n| n.get());
+        let logical = crate::work::visible_processors().unwrap_or(4);
         let workers = worker_count(logical);
         let offline = PREWARMING
             .load(Ordering::Relaxed)
@@ -3033,7 +3207,13 @@ fn left_out(shaders: &[Arc<Shader>]) -> Option<&'static str> {
     }) {
         return Some(AMD_OMISSION);
     }
-    if let Some(why) = crate::nodof::composite_left_out(shaders.iter().map(|s| s.hash.as_str())) {
+    let hashes = shaders.iter().map(|s| s.hash.as_str());
+    let skip = if shaders.iter().any(|s| s.opposite_focus) {
+        crate::nodof::composite_variant(hashes, true)
+    } else {
+        crate::nodof::composite_left_out(hashes)
+    };
+    if let Some(why) = skip {
         return Some(why);
     }
     if amd_lens_left_out(shaders) {
@@ -3111,6 +3291,7 @@ fn ret_b_supported(
     name: &str,
     wine: bool,
     wave32: bool,
+    rdna1: bool,
 ) -> RetBMode {
     let Some((0x1002, device)) = ids else {
         return RetBMode::Off;
@@ -3118,7 +3299,7 @@ fn ret_b_supported(
     if wine || wave32 {
         return RetBMode::Off;
     }
-    if amd_rx9000(device) || (mode == RetBMode::Extended && ret_b_older_rx(name)) {
+    if amd_rx9000(device) || (mode == RetBMode::Extended && (rdna1 || ret_b_older_rx(name))) {
         mode
     } else {
         RetBMode::Off
@@ -3156,6 +3337,7 @@ fn ret_b_selected(key: &str) -> Option<usize> {
             &host.adapter_name(),
             crate::host::on_wine(),
             jaxe_shader::emit::host_uses_wave32(),
+            jaxe_shader::emit::rdna1(),
         );
         tracing::info!(?requested, ?mode, "RET-B: reticle relay selection");
         mode
@@ -3368,12 +3550,12 @@ mod tests {
             (0x7590, "AMD Radeon RX 9060 XT"),
         ] {
             let ids = Some((0x1002, device));
-            assert_eq!(ret_b_supported(auto, ids, name, false, false), Extended);
-            assert_eq!(ret_b_supported(auto, ids, name, true, false), Off);
-            assert_eq!(ret_b_supported(auto, ids, name, false, true), Off);
-            assert_eq!(ret_b_supported(Off, ids, name, false, false), Off);
+            assert_eq!(ret_b_supported(auto, ids, name, false, false, false), Extended);
+            assert_eq!(ret_b_supported(auto, ids, name, true, false, false), Off);
+            assert_eq!(ret_b_supported(auto, ids, name, false, true, false), Off);
+            assert_eq!(ret_b_supported(Off, ids, name, false, false, false), Off);
             let legacy = if device >= 0x7500 { Standard } else { Off };
-            assert_eq!(ret_b_supported(Standard, ids, name, false, false), legacy);
+            assert_eq!(ret_b_supported(Standard, ids, name, false, false, false), legacy);
         }
         for (ids, name) in [
             (None, "RX 7900 XT"),
@@ -3382,8 +3564,23 @@ mod tests {
             (Some((0x1002, 0x1681)), "AMD Radeon 680M"),
             (Some((0x1002, 0)), "RX 70000"),
         ] {
-            assert_eq!(ret_b_supported(auto, ids, name, false, false), Off);
+            assert_eq!(ret_b_supported(auto, ids, name, false, false, false), Off);
         }
+    }
+
+    #[test]
+    fn rx5000_reticle_needs_the_selected_compatibility_path_and_wave64() {
+        use RetBMode::*;
+        let ids = Some((0x1002, 0x731f));
+        let check = |mode, wine, wave32, active| {
+            ret_b_supported(mode, ids, "Radeon RX 5700 XT", wine, wave32, active)
+        };
+        assert_eq!(check(Extended, false, false, true), Extended);
+        assert_eq!(check(Extended, false, false, false), Off);
+        assert_eq!(check(Extended, false, true, true), Off);
+        assert_eq!(check(Extended, true, false, true), Off);
+        assert_eq!(check(Off, false, false, true), Off);
+        assert_eq!(check(Standard, false, false, true), Off);
     }
 
     // Run alone. Uses two copied created-*.bin files and never dispatches a mesh.
@@ -3391,6 +3588,16 @@ mod tests {
     #[test]
     #[ignore = "requires an isolated AMD D3D12 host and copied lists in JAXE_TEST_RETICLE_CACHE"]
     fn reticle_device_accepts_paired_alternatives_and_keeps_native_draws_excluded() {
+        check_reticle_device(false);
+    }
+
+    #[test]
+    #[ignore = "isolated AMD host and copied lists in JAXE_TEST_RETICLE_CACHE"]
+    fn rx5000_reticle_builds_all_alternatives_with_mesh_emulation() {
+        check_reticle_device(true);
+    }
+
+    fn check_reticle_device(rdna1: bool) {
         use super::super::created;
         let dir = std::path::PathBuf::from(
             std::env::var_os("JAXE_TEST_RETICLE_CACHE").expect("copy the pipeline lists"),
@@ -3399,6 +3606,11 @@ mod tests {
         crate::shader_cache::use_shader_cache(dir.join("test-translations"));
         super::super::use_pipeline_cache(dir);
         let h = crate::host::host().expect("D3D12 host");
+        if rdna1 {
+            jaxe_shader::emit::set_rdna1(false, true, true, false);
+            crate::mesh_emu::set_rdna1(8192, true);
+            assert!(jaxe_shader::emit::emulate_mesh());
+        }
         eprintln!("RET-B on {}", h.adapter_name());
         assert!(h.is_amd());
         let relay = std::env::var("JAXE_ASTRA_RETICLE_RELAY")
@@ -3412,7 +3624,7 @@ mod tests {
             relay != "0" && !jaxe_shader::emit::host_uses_wave32() && !crate::host::on_wine();
         let extended = enabled
             && relay != "standard"
-            && (h.is_rdna4() || ret_b_older_rx(&h.adapter_name()));
+            && (rdna1 || h.is_rdna4() || ret_b_older_rx(&h.adapter_name()));
         let standard_color = "72e1239a2ae1e2d154d70f61968d01a4";
         let standard_mask = "ece0eb43e4bfacb0961ac6859b9b097b";
         let standard = enabled && h.is_rdna4() && relay == "standard";
@@ -3458,16 +3670,25 @@ mod tests {
                     // A first draw can race the worker. An inline refusal
                     // would leave made = Some(None) with no relay for this run.
                     assert!(!claim(&p), "title thread took reticle {}", p.key);
+                    assert!(!claim_pending(&p, true), "direct claim took {}", p.key);
+                    // A worker-only job already queued at background priority
+                    // must be promoted on demand. Leave its old entry in
+                    // this local queue so only a new request can wake a worker.
+                    p.queue_state.store(QUEUED, Ordering::Relaxed);
+                    count_new(&p);
+                    p.asked.store(1, Ordering::Relaxed);
+                    wait_for(&p, 1);
+                    assert!(queue.pop(0).is_none());
                 } else {
                     // The title can still claim unrelated work and disabled profiles.
                     let control = Pending::with_key(p.shaders.clone(), None, p.key.clone());
                     control.queue_state.store(REQUESTED, Ordering::Relaxed);
                     assert!(claim(&control));
+                    let Some(Work::Pipeline(worker)) = queue.pop(0) else {
+                        panic!("no worker request for {}", p.key);
+                    };
+                    worker.make(Some(&worker));
                 }
-                let Some(Work::Pipeline(worker)) = queue.pop(0) else {
-                    panic!("no worker request for {}", p.key);
-                };
-                worker.make(Some(&worker));
                 assert!(matches!(p.made.get(), Some(None)));
                 assert!(
                     p.shaders
@@ -3486,6 +3707,13 @@ mod tests {
         }
         assert!(excluded > 0);
         assert_eq!(candidates.len(), 6 + promoted);
+        // wait_for returns when the native refusal is published. The relay
+        // is built afterwards, before the worker calls finished.
+        let until = Instant::now() + Duration::from_secs(30);
+        while WAITING.load(Ordering::Acquire) != 0 && Instant::now() < until {
+            std::thread::sleep(Duration::from_millis(1));
+        }
+        assert_eq!(WAITING.load(Ordering::Acquire), 0);
         let standard_pair = standard && candidates.iter().any(|p| p.key == standard_color);
         let mut accepted = 0;
         for p in candidates {
@@ -3502,6 +3730,9 @@ mod tests {
                 "{} {:?} target {}",
                 p.key, b.profile.plane, b.color_format.0
             );
+        }
+        if rdna1 && enabled && relay != "standard" {
+            assert!(accepted >= 6, "missing RX 5000 mask or color producers");
         }
         eprintln!("{accepted} paired, {excluded} other excluded pipelines kept out");
         eprintln!(
@@ -3779,4 +4010,205 @@ mod tests {
         assert_eq!(pop_key(&mut q), lazy_cs.key);
         assert!(q.pop(0).is_none());
     }
+
+    #[test]
+    fn claim_direct_env_parsing() {
+        assert!(parse_claim_direct(None));
+        assert!(parse_claim_direct(Some("1")));
+        assert!(parse_claim_direct(Some("on")));
+        assert!(!parse_claim_direct(Some("0")));
+        assert!(!parse_claim_direct(Some("off")));
+        assert!(!parse_claim_direct(Some("false")));
+        assert!(!parse_claim_direct(Some("no")));
+        assert!(!parse_claim_direct(Some(" OFF ")));
+    }
+
+    #[test]
+    fn claim_direct_transitions_and_balances_counters() {
+        let p = Pending::new(vec![super::super::shader("compute", b"direct-cs")], None);
+        let before_wait = WAITING.load(Ordering::Relaxed);
+        let before_enq = ENQUEUED.load(Ordering::Relaxed);
+        let before_cs = COMPUTE_PENDING.load(Ordering::Relaxed);
+
+        assert_eq!(p.queue_state.load(Ordering::Relaxed), NOT_QUEUED);
+        assert!(!claim(&p), "budgeted claims require prior queueing");
+        assert!(claim_pending(&p, true));
+        assert_eq!(p.queue_state.load(Ordering::Relaxed), MAKING);
+        assert_eq!(WAITING.load(Ordering::Relaxed), before_wait + 1);
+        assert_eq!(ENQUEUED.load(Ordering::Relaxed), before_enq + 1);
+        assert_eq!(COMPUTE_PENDING.load(Ordering::Relaxed), before_cs + 1);
+        assert!(!claim_pending(&p, true), "second claim while MAKING must fail");
+        finished(&p);
+        assert_eq!(WAITING.load(Ordering::Relaxed), before_wait);
+        assert_eq!(COMPUTE_PENDING.load(Ordering::Relaxed), before_cs);
+
+        // Pre-queued items must not double-increment WAITING/ENQUEUED/COMPUTE_PENDING.
+        let p2 = Pending::new(vec![super::super::shader("compute", b"queued-cs")], None);
+        p2.queue_state.store(REQUESTED, Ordering::Relaxed);
+        count_new(&p2);
+        assert_eq!(ENQUEUED.load(Ordering::Relaxed), before_enq + 2);
+        assert!(claim_pending(&p2, true));
+        assert_eq!(p2.queue_state.load(Ordering::Relaxed), MAKING);
+        assert_eq!(WAITING.load(Ordering::Relaxed), before_wait + 1);
+        assert_eq!(ENQUEUED.load(Ordering::Relaxed), before_enq + 2);
+        assert_eq!(COMPUTE_PENDING.load(Ordering::Relaxed), before_cs + 1);
+        finished(&p2);
+        assert_eq!(WAITING.load(Ordering::Relaxed), before_wait);
+        assert_eq!(COMPUTE_PENDING.load(Ordering::Relaxed), before_cs);
+    }
+
+    #[test]
+    #[ignore = "isolated process, run with JAXE_PIPELINE_CLAIM_DIRECT=0 and 1"]
+    fn waited_claim_ownership_and_budget_on_live_workers() {
+        // Publish a known translation refusal so only scheduling is measured.
+        static HEART: AtomicU64 = AtomicU64::new(0);
+        feed_watchdog_at(std::ptr::addr_of!(HEART) as usize);
+        assert!(waits_for_all());
+        assert!(pipeline_wait_budget().is_some(), "set JAXE_PIPELINE_SMOOTH=1");
+        const N: usize = 4096;
+        let cs = super::super::shader("compute", b"waited-test");
+        let _ = cs.translated.set(None);
+        let mut times = Vec::with_capacity(N);
+        for _ in 0..N {
+            let p = Arc::new(Pending::new(vec![cs.clone()], None));
+            let started = Instant::now();
+            assert!(ready(&p).is_none());
+            times.push(started.elapsed().as_nanos());
+            assert!(matches!(p.made.get(), Some(None)));
+        }
+        let here = MADE_HERE.load(Ordering::Relaxed);
+        if claim_direct_enabled() {
+            assert_eq!(here, N as u64);
+        }
+        let ps = super::super::shader("pixel", b"budgeted-test");
+        let _ = ps.translated.set(None);
+        let draw = Arc::new(Pending::new(vec![ps], None));
+        assert!(!draw.lasting());
+        assert!(ready(&draw).is_none());
+        let until = Instant::now() + Duration::from_secs(5);
+        while WAITING.load(Ordering::Relaxed) != 0 && Instant::now() < until {
+            std::thread::yield_now();
+        }
+        assert!(matches!(draw.made.get(), Some(None)));
+        assert_eq!(MADE_HERE.load(Ordering::Relaxed), here);
+        assert_eq!(WAITING.load(Ordering::Relaxed), 0);
+        assert_eq!(COMPUTE_PENDING.load(Ordering::Relaxed), 0);
+        assert_eq!(ENQUEUED.load(Ordering::Relaxed), N as u64 + 1);
+        assert_eq!(FINISHED.load(Ordering::Relaxed), N as u64 + 1);
+        times.sort_unstable();
+        eprintln!(
+            "claims here={here} workers={} p50_ns={} p99_ns={} max_ns={}",
+            N as u64 - here, times[N / 2], times[N * 99 / 100], times[N - 1]
+        );
+    }
+}
+
+/// Run alone with a copied native cache. Only the pipeline history is read
+/// from the fixture. The translation cache is private to this process.
+#[test]
+#[ignore = "requires an isolated native RDNA cache, JAXE_SHADER_WORK=1 eager compute and JAXE_PACKED_SHADERS=0"]
+fn speculative_computes_keep_original_code_across_cache_misses_and_hits() {
+    use jaxe_shader::emit;
+    let input = std::path::PathBuf::from(std::env::var_os("JAXE_TEST_SHADER_CACHE").unwrap());
+    let dir = input.parent().unwrap();
+    assert!(!crate::shader_cache::packing_enabled());
+    assert!(dir.join("used-pipelines.txt").is_file());
+    assert!(emit::shader_work() && !super::opening::enabled() && !compute_all());
+    assert!(preload() && !on_demand());
+    assert!(!emit::emulate_mesh());
+    crate::descriptor::host::probe_view_limit();
+    emit::set_host_amd(true);
+    emit::set_host_rdna(true);
+    // A standalone test may lack the launcher's D3D12 feature probes.
+    // Pin the same RDNA 4 heap policy as the recorded native fixture.
+    emit::set_host_rdna2(false);
+    emit::set_host_rx6000(false);
+    emit::set_host_max_wave(64);
+    emit::set_host_native_16bit(true);
+    emit::set_view_heap_limit(999_999);
+    emit::set_view_title_limit(606_782);
+    super::use_pipeline_cache(dir.to_owned());
+    let cache = std::env::temp_dir().join(format!("jaxe-original-compute-{}", std::process::id()));
+    std::fs::create_dir(&cache).unwrap();
+    crate::shader_cache::use_shader_cache(cache.clone());
+    let used = super::created::used();
+    let bytes = std::fs::read(input).unwrap();
+    let mut stored = super::created::ListedShaders::new(&bytes);
+    crate::shader_replace::open().unwrap();
+    assert!(!emit::heap_first_lane() && emit::separate_texture_size_handles());
+    let mut candidates = Vec::new();
+    let mut protected = 0;
+    for p in super::created::list() {
+        let [(stage, hash)] = p.shaders.as_slice() else { continue };
+        if *stage != "compute" {
+            continue;
+        }
+        let shader = stored.resolve(stage, hash).expect("missing compute input");
+        if !speculative_compute(hash) {
+            assert!(
+                used.contains(&p.key())
+                    || super::opening::known_for_shader_work(&p.key())
+                    || crate::shader_replace::work_compute(hash)
+            );
+            protected += 1;
+            continue;
+        }
+        assert!(!used.contains(&p.key()));
+        assert!(!crate::shader_replace::work_compute(hash));
+        candidates.push(shader);
+    }
+    assert!(protected > 0 && !candidates.is_empty());
+    let mut translated = 0;
+    std::thread::scope(|scope| {
+        let mut jobs = Vec::new();
+        for group in candidates.chunks(candidates.len().div_ceil(24)) {
+            let job = std::thread::Builder::new().stack_size(32 * 1024 * 1024);
+            jobs.push(job.spawn_scoped(scope, move || {
+                let mut count = 0;
+                for shader in group {
+                    let hash = &shader.hash;
+                    let cold = match super::translate(shader, false) {
+                        Ok(t) => t,
+                        Err(error) => {
+                            assert!(
+                                super::untranslated(&shader.container, hash, "compute").is_some(),
+                                "no replacement for {hash}: {error}"
+                            );
+                            continue;
+                        }
+                    };
+                    let warm = super::translate(shader, false).unwrap();
+                    assert_eq!(cold.host, warm.host);
+                    assert!(emit::shader_work());
+                    let digest = blake3::hash(&cold.host.dxil).to_hex();
+                    println!("original compute {hash} {}", &digest[..18]);
+                    count += 1u64;
+                }
+                count
+            }).unwrap());
+        }
+        for job in jobs {
+            translated += job.join().unwrap();
+        }
+    });
+    assert!(translated > 0);
+    assert_eq!(ORIGINAL_COMPUTES.load(Ordering::Relaxed), 2 * translated);
+    assert_eq!(crate::shader_cache::counts(), (translated, translated));
+    // Request the same input outside the preload policy. The first work-mode
+    // request must miss even when the resulting bytecode happens to match.
+    let (sample, original) = candidates
+        .iter()
+        .find_map(|s| super::translate(s, false).ok().map(|t| (s, t.host)))
+        .unwrap();
+    let input = crate::nodof::container(&sample.container, &sample.hash);
+    assert_eq!(original, emit::with_original_translation(|| {
+        assert!(!emit::shader_work());
+        emit::translate(&input).unwrap()
+    }));
+    assert!(emit::shader_work());
+    let work = crate::shader_cache::host_shader(&input).unwrap();
+    assert_eq!(work, emit::translate(&input).unwrap());
+    assert_eq!(crate::shader_cache::counts(), (translated + 1, translated + 1));
+    println!("original compute cache translated={translated} protected={protected}");
+    std::fs::remove_dir_all(cache).unwrap();
 }

@@ -1,8 +1,6 @@
-//! Clipboard screenshot capture (Shift+2): copies the swap chain back buffer
-//! after overlay panels are drawn into it so the F3 performance overlay is
-//! included, converts the pixels to 8-bit bottom-up BGRA on a background
-//! thread, places them on the Windows clipboard as `CF_DIB`, and shows a brief
-//! on-screen confirmation in the overlay's top slot.
+//! Capture the swap chain back buffer after drawing overlays. A background
+//! worker converts the pixels and saves a PNG (Print Screen)
+//! or copies a Windows clipboard bitmap (Shift+2).
 
 use std::sync::atomic::Ordering;
 use std::sync::{Mutex, OnceLock};
@@ -25,9 +23,9 @@ use windows::Win32::System::DataExchange::{
 use windows::Win32::System::Memory::{GMEM_MOVEABLE, GlobalAlloc, GlobalLock, GlobalUnlock};
 use windows::Win32::System::Threading::{CreateEventW, WaitForSingleObject};
 
-use crate::overlay::{Band, Panel, Row, Span, Texel, Tone};
+use crate::overlay::Texel;
 
-/// Pending screenshot request set by input polling and consumed by the next
+/// Pending screenshot request set by a shortcut and consumed by the next
 /// present that records onto the swap chain back buffer.
 static REQUESTED: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(0);
 
@@ -533,18 +531,7 @@ fn disk_shot_preserves_odd_full_resolution_and_uses_a_new_name() {
 }
 
 fn show_note(text: &str) {
-    let panel = Panel {
-        columns: text.len() as u16,
-        rows: vec![Row {
-            band: Band::Plain,
-            spans: vec![Span {
-                column: 0,
-                text: text.to_owned(),
-                tone: Tone::Now,
-            }],
-        }],
-    };
-    let id = crate::overlay::show_at_top_numbered(panel);
+    let id = crate::overlay::notice(text);
     std::thread::sleep(NOTE_DURATION);
     crate::overlay::hide_top_if(id);
 }

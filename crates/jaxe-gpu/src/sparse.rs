@@ -50,9 +50,9 @@
 //! every send that maps a chunk of theirs is followed by a signal of a fence of its own on the
 //! graphics queue (`Host::geometry_tiles_sent`), and the copy queue waits for it before the
 //! copies of that submission or any later one (`Host::copies_behind_tiles`): a copy into a
-//! piece runs with the piece's chunks mapped. An unmapping needs no such wait: a chunk is
-//! unmapped only when no piece holds it, and one a piece takes after that is mapped anew, behind
-//! the unmapping on the same queue. A copy queued for a piece released since
+//! piece runs with the piece's chunks mapped. The optional RDNA4 path also signals
+//! after unmap-only batches. A later write to another chunk of the same reserved
+//! buffer must wait for those edits too (#739). A copy queued for a piece released since
 //! may run with its chunk unmapped, and is dropped there: such a buffer is reserved only from
 //! tier 2, where "writes to NULL mappings are discarded" and reads of them give zeros (a read
 //! rounded up past a piece's end may reach a chunk with no memory).
@@ -243,7 +243,7 @@ pub(crate) fn tier(device: &ID3D12Device) -> i32 {
     if tier >= D3D12_TILED_RESOURCES_TIER_1.0 && rt_whole() {
         tracing::info!(
             tier,
-            "JAXE_RT_WHOLE: ray tracing's structure memory and positions' pool are made whole although the host \
+            "whole RT buffers: ray tracing's structure memory and positions' pool are made whole although the host \
              device has tiled resources; streamed geometry follows its own policy"
         );
     } else if tier < D3D12_TILED_RESOURCES_TIER_1.0 {
@@ -272,7 +272,7 @@ pub(crate) fn tier(device: &ID3D12Device) -> i32 {
 /// of 256 MB on a Series S run), which a test of the structures' memory must not change.
 fn rt_whole() -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    *ON.get_or_init(|| std::env::var_os("JAXE_RT_WHOLE").is_some())
+    *ON.get_or_init(|| std::env::var_os("JAXE_RT_WHOLE").is_some() || crate::cardmem::radeon::tuning().whole_rt)
 }
 
 // Avoid reserved geometry copies on legacy AMD drivers. This
@@ -683,7 +683,8 @@ pub(crate) fn send(host: &crate::host::Host) {
     if !maps.is_empty() {
         host.tiles_send(false, |queue| update(queue, &mut maps));
     }
-    if geometry {
+    use jaxe_shader::emit::rdna4;
+    if geometry || (geometry_any && !unmaps.is_empty() && tiles_after_copies() && rdna4::enabled(rdna4::TILES)) {
         host.geometry_tiles_sent();
     }
     // The buffers before their pieces: no buffer left maps a piece given back.

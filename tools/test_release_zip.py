@@ -1,5 +1,6 @@
 """Run with python -B tools/test_release_zip.py."""
 
+import hashlib
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -32,6 +33,14 @@ class ReleaseZip(unittest.TestCase):
                 if version is not None:
                     out.writestr("version.txt", version)
             return check_release(archive, tag=tag)
+
+    def test_managed_kerosene_needs_matching_patch(self):
+        launcher = b"KeroseneChannel = 'Jaxe managed'\n$KeroseneTag = 'v0.15.0-alpha'\n" + SCRIPT
+        with self.assertRaisesRegex(ValueError, "missing managed Kerosene"):
+            self.check_layout(launcher=launcher)
+        files = ["kerosene-patched/" + f for f in ("Kerosene.asi", "kerosene.patch", "LICENSE", "THIRD-PARTY.txt")]
+        with self.assertRaisesRegex(ValueError, "does not match"):
+            self.check_layout("bin/jaxe.exe", *files, launcher=launcher)
 
     def test_source_launcher_needs_export(self):
         with self.assertRaisesRegex(ValueError, "Export-Launcher"):
@@ -73,6 +82,17 @@ class ReleaseZip(unittest.TestCase):
 
     def test_slashes_extract_nested_files(self):
         self.assertEqual(self.check_layout("bin/jaxe.exe", "docs/café.txt"), 8)
+
+    def test_bundled_prone_needs_the_archive_pinned_by_the_launcher(self):
+        digest = hashlib.sha256(b"fixture").hexdigest()
+        launcher = ("AddProne = @{ Name = 'Prone Firing'\n"
+                    f"    Pin = @{{ Tag = 'v1.0.1'; Packed = '{digest}' }} }}\n").encode() + SCRIPT
+        with self.assertRaisesRegex(ValueError, "AddProne"):
+            self.check_layout(launcher=launcher)
+        self.assertEqual(self.check_layout("bin/jaxe.exe", "preinstalled/AddProne.zip", launcher=launcher), 8)
+        with self.assertRaisesRegex(ValueError, "AddProne"):
+            self.check_layout("bin/jaxe.exe", "preinstalled/AddProne.zip",
+                              launcher=launcher.replace(digest.encode(), b"0" * 64))
 
     def test_retired_radio_is_rejected_but_prone_is_allowed(self):
         for member in ("preinstalled/AddSpotify.zip", "PREINSTALLED/addspotify.ZIP", "bin/mods/zSpotifyRadioTrial.dll",

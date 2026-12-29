@@ -156,20 +156,23 @@ pub(crate) fn draws_by_pipeline() -> bool {
 
 /// Marks a list keeps: one timestamp each and one at the close. By
 /// pipeline a list marks far more often than for the profiler's zones.
-fn limit() -> usize {
+pub(crate) fn limit() -> usize {
     if !capture() {
         return 255;
     }
-    // The opt-in legacy trace marks preparation, compute, unpack and the
-    // end of each unpack. Keep native and ordinary captures at their old size.
-    static MESH_TIMES: OnceLock<bool> = OnceLock::new();
-    if crate::barriers::legacy::enabled()
-        && *MESH_TIMES.get_or_init(|| std::env::var("JAXE_POLARIS_TIMES").as_deref() == Ok("1"))
-    {
-        16383
-    } else {
-        4095
-    }
+    if mesh_times() { 16383 } else { 4095 }
+}
+
+// Device selection can finish after the first capture. Cache only the
+// process switches, never the transient adapter state.
+pub(crate) fn mesh_times() -> bool {
+    static SWITCHES: OnceLock<(bool, bool)> = OnceLock::new();
+    let &(rx, polaris) = SWITCHES.get_or_init(|| (
+        std::env::var("JAXE_RDNA1_TIMES").as_deref() == Ok("1"),
+        std::env::var("JAXE_POLARIS_TIMES").as_deref() == Ok("1"),
+    ));
+    capture() && ((rx && jaxe_shader::emit::rdna1())
+        || (polaris && crate::barriers::legacy::enabled()))
 }
 
 /// Marks not taken since the last report because their list was full.
@@ -364,6 +367,21 @@ pub(crate) fn mark(list: &HostList, what: u64, name: impl FnOnce() -> Cow<'stati
 /// resolves, and render target and depth clears. Marks in a row of one kind are
 /// one stretch. Statics: a mark's key is its name's address.
 pub(crate) static TITLE_BARRIERS: &str = "title: barriers";
+pub(crate) static LEGACY_BARRIERS: &str = "title: barriers legacy";
+static GLOBAL_BARRIERS: &str = "title: barriers global";
+static TEXTURE_BARRIERS: &str = "title: barriers texture";
+static MIXED_BARRIERS: &str = "title: barriers mixed";
+static EMPTY_BARRIERS: &str = "title: barriers empty";
+
+pub(crate) fn barrier_kind(global: bool, texture: bool) -> &'static str {
+    match (global, texture) {
+        (true, false) => GLOBAL_BARRIERS,
+        (false, true) => TEXTURE_BARRIERS,
+        (true, true) => MIXED_BARRIERS,
+        (false, false) => EMPTY_BARRIERS,
+    }
+}
+
 pub(crate) static TITLE_COPIES: &str = "title: copies";
 pub(crate) static TITLE_RESOLVES: &str = "title: resolves";
 pub(crate) static TITLE_CLEARS: &str = "title: clears";
@@ -373,7 +391,7 @@ pub(crate) static TITLE_CLEARS: &str = "title: clears";
 #[inline(always)]
 pub(crate) fn title(list: &HostList, name: &'static str) {
     if cfg!(feature = "bench") {
-        if std::ptr::eq(name, TITLE_BARRIERS) && on() {
+        if (std::ptr::eq(name, TITLE_BARRIERS) || name.starts_with("title: barriers ")) && on() {
             let scope = SCOPE.get();
             let key = ((name.as_ptr() as u64)
                 ^ scope.map_or(0, |s| (s.as_ptr() as u64).rotate_left(32)))
@@ -903,12 +921,13 @@ static SUMS: [Mutex<Option<std::collections::HashMap<String, Sum>>>; 2] =
 
 pub(crate) const MESH_PREP: &str = "Polaris mesh indirect preparation";
 pub(crate) const MESH_COMPUTE: &str = "Polaris mesh compute";
+pub(crate) const MESH_INDEX: &str = "RX 5000 mesh index conversion";
 pub(crate) const MESH_UNPACK: &str = "Polaris mesh unpack draw";
 
 // Keep even small phases that would fall outside the sampled top ten.
 // Direct dispatches do not have an indirect preparation phase.
-fn mesh_phases(sums: &std::collections::HashMap<String, Sum>) -> Option<[Sum; 3]> {
-    let phases = [MESH_PREP, MESH_COMPUTE, MESH_UNPACK]
+fn mesh_phases(sums: &std::collections::HashMap<String, Sum>) -> Option<[Sum; 4]> {
+    let phases = [MESH_PREP, MESH_COMPUTE, MESH_INDEX, MESH_UNPACK]
         .map(|name| sums.get(name).copied().unwrap_or_default());
     phases.iter().any(|s| s.stretches != 0).then_some(phases)
 }
@@ -949,11 +968,15 @@ fn polaris_stretches_split_repeated_draws_and_skip_native_work() {
     run(&["draws: pixel test"], &[0, 100], &mut sums);
     assert!(mesh_phases(&sums).is_none());
     run(&[MESH_COMPUTE, MESH_UNPACK, "draws"], &[0, 3, 10, 90], &mut sums);
-    assert_eq!(mesh_phases(&sums).unwrap().map(|s| s.ticks), [0, 3, 7]);
+    assert_eq!(mesh_phases(&sums).unwrap().map(|s| s.ticks), [0, 3, 0, 7]);
     run(&[MESH_PREP, MESH_COMPUTE, MESH_UNPACK], &[0, 2, 6, 12], &mut sums);
     let phases = mesh_phases(&sums).unwrap();
-    assert_eq!(phases.map(|s| s.ticks), [2, 7, 13]);
-    assert_eq!(phases.map(|s| s.stretches), [1, 2, 2]);
+    assert_eq!(phases.map(|s| s.ticks), [2, 7, 0, 13]);
+    assert_eq!(phases.map(|s| s.stretches), [1, 2, 0, 2]);
+    run(&[MESH_COMPUTE, MESH_INDEX, MESH_UNPACK], &[0, 7, 18, 19], &mut sums);
+    let phases = mesh_phases(&sums).unwrap();
+    assert_eq!(phases.map(|s| s.ticks), [2, 14, 11, 14]);
+    assert_eq!(phases.map(|s| s.stretches), [1, 3, 1, 3]);
 }
 
 /// The name of the time on a queue between its lists ([`between`]).
@@ -1119,20 +1142,26 @@ pub(crate) fn report() {
             continue;
         };
         let ms = |ticks: u64| ticks as f64 * 1e3 / hz as f64;
-        if crate::barriers::legacy::enabled()
-            && let Some([prep, compute, unpack]) = mesh_phases(&sums)
+        if crate::native_trials::profile() {
+            profile_compute(queue, &sums, ms);
+        }
+        if mesh_times()
+            && let Some([prep, compute, index, unpack]) = mesh_phases(&sums)
         {
             tracing::info!(
                 queue,
                 sampled = sampled() && !jaxe_tracy::ON,
                 prep_ms = ms(prep.ticks),
                 compute_ms = ms(compute.ticks),
+                index_ms = ms(index.ticks),
                 unpack_ms = ms(unpack.ticks),
                 prep_intervals = prep.stretches,
                 compute_intervals = compute.stretches,
+                index_intervals = index.stretches,
                 unpack_intervals = unpack.stretches,
                 dropped_marks = FULL.load(Ordering::Relaxed),
-                "Polaris mesh GPU totals across marked lists"
+                "{} mesh GPU totals across marked lists",
+                if jaxe_shader::emit::rdna1() { "RX 5000" } else { "Polaris" }
             );
         }
         let mut rt: Vec<_> = sums
@@ -1149,7 +1178,7 @@ pub(crate) fn report() {
             for (name, s) in &sums {
                 let i = if name.starts_with(DRAWS) {
                     0
-                } else if name == TITLE_BARRIERS {
+                } else if name == TITLE_BARRIERS || name.starts_with("title: barriers ") {
                     1
                 } else if name.starts_with("layer:") {
                     2
@@ -1394,8 +1423,63 @@ pub(crate) fn program(stage: &str, hash: &str) -> Cow<'static, str> {
             .collect()
     });
     match names.get(hash) {
-        Some(name) if times() => Cow::Owned(format!("{name} [{stage} {hash}]")),
+        Some(name) if times() || crate::native_trials::profile() => {
+            Cow::Owned(format!("{name} [{stage} {hash}]"))
+        }
         Some(name) => Cow::Owned(name.clone()),
         None => Cow::Owned(format!("{stage} {hash}")),
     }
+}
+
+// Use the landed marks before the per-queue top ten cutoff. Stretches can
+// include earlier work and adjacent dispatches of the same shader. These
+// are sampled queue totals, never per-frame savings.
+fn family(name: &str) -> Option<usize> {
+    let barriers = [GLOBAL_BARRIERS, TEXTURE_BARRIERS, MIXED_BARRIERS, EMPTY_BARRIERS, LEGACY_BARRIERS];
+    if name.starts_with("title: barriers ") {
+        return barriers.iter().position(|&n| n == name);
+    }
+    if name.starts_with(DRAWS) || (!name.starts_with("compute ") && !name.contains("[compute ")) {
+        return None;
+    }
+    let symbols = ["CS_FinalGather", "CS_RaytraceVBuffer", "CS_IrradianceCache",
+        "Volumetric", "BatchCull", "CS_ScreenProbes"];
+    let bucket = symbols.iter().position(|&symbol| name.contains(symbol)).unwrap_or(symbols.len());
+    Some(barriers.len() + bucket)
+}
+
+fn family_ticks(sums: &std::collections::HashMap<String, Sum>) -> [u64; 12] {
+    let mut ticks = [0; 12];
+    for (name, sum) in sums {
+        if let Some(i) = family(name) { ticks[i] += sum.ticks; }
+    }
+    ticks
+}
+
+fn profile_compute(queue: usize, sums: &std::collections::HashMap<String, Sum>,
+                   ms: impl Fn(u64) -> f64) {
+    let [global, texture, mixed, empty, legacy, gather, visibility, irradiance, volumes, culling,
+        probes, other] = family_ticks(sums).map(ms);
+    tracing::info!(queue, global, texture, mixed, empty, legacy, gather, visibility, irradiance,
+        volumes, culling, probes, other, "native GPU categories in ms across marked lists");
+}
+
+#[test]
+fn compute_family_totals_include_small_passes_below_the_top_ten() {
+    let mut sums = std::collections::HashMap::new();
+    for i in 1..=15 {
+        sums.insert(format!("compute {i} [CS_FinalGather_{i}]"),
+            Sum { ticks: i, ..Default::default() });
+    }
+    for (k, v) in [(barrier_kind(true, false), 5), (LEGACY_BARRIERS, 6),
+        (barrier_kind(false, true), 7), (barrier_kind(true, true), 8),
+        (barrier_kind(false, false), 1),
+        ("compute other", 9), ("draws: mesh [compute 1] CS_FinalGather", 50),
+        ("named [compute 2] [CS_IrradianceCache]", 12), ("compute 3 [CS_ScreenProbes]", 3),
+        ("compute 4 [CS_Prop_BatchCull]", 4),
+        ("compute 1 [CS_TransmissionVolumetrics]", 8),
+        ("compute 2 [CS_RaytraceVBuffer_0]", 11), ("layer: RT BLAS build fixed", 45)] {
+        sums.insert(k.to_owned(), Sum { ticks: v, ..Default::default() });
+    }
+    assert_eq!(family_ticks(&sums), [5, 7, 8, 1, 6, 120, 11, 12, 8, 4, 3, 9]);
 }

@@ -1,4 +1,6 @@
-# Exercise model discovery and OptiScaler deployment without starting a game or downloading anything.
+# Offline by default. -CheckNativeDownload also fetches the pinned runtime (~114 MiB)
+# into the temporary fixture. No downloaded binaries are run.
+param([switch]$CheckNativeDownload)
 $ErrorActionPreference = 'Stop'
 $errors = $null
 $ast = [Management.Automation.Language.Parser]::ParseFile(
@@ -69,6 +71,29 @@ function Show-FileDialog($dialog) {
 }
 function Test-OwnOptiFg { $false }
 
+function Test-NativeDownload {
+    # Use the real transfer and pins only in this scope. The other cases stay offline.
+    Add-Type -AssemblyName System.Windows.Forms
+    foreach ($node in $ast.EndBlock.Statements) {
+        if (($node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq 'Invoke-Background') -or
+            ($node -is [Management.Automation.Language.AssignmentStatementAst] -and
+             $node.Left.Extent.Text -in '$LargeZipFetch','$NativeNrUrl','$NativeNrSha','$NativeNrDllSha','$NativeNrExtractorSha')) {
+            . ([scriptblock]::Create($node.Extent.Text))
+        }
+    }
+    $Bin = Join-Path $root 'download\bin'
+    $model = "$Bin\nr\dlssnr-amd\CC_SMALL_FP8.bin"
+    Write-NativeFixture $model
+    $before = Get-Sha256 $model
+    $answer = 'Install'
+    Assert-Equal (Initialize-AmdNrRuntime 'Native Mochi') 'Ready' 'Download and verify the pinned native runtime'
+    Assert-Equal (Test-NativeRuntime) $true 'Installed runtime passes Play checks'
+    Assert-Equal (Get-Sha256 $model) $before 'Download preserves the local model'
+    $answer = 'Cancel'
+    Assert-Equal (Initialize-AmdNrRuntime 'Native Mochi') 'Ready' 'Reuse installed runtime without prompting'
+    'Native Mochi download, verification and reuse passed'
+}
+
 $oldLocal = $env:LOCALAPPDATA
 $root = Join-Path $env:TEMP ("jaxe-nr-test-" + [guid]::NewGuid())
 $Bin = Join-Path $root 'bin'
@@ -77,6 +102,7 @@ $records = Join-Path $root 'AMDNR\records'
 $modelsDir = Join-Path $AmdNrDir 'dlssnr-amd'
 $env:LOCALAPPDATA = $root
 try {
+    if ($CheckNativeDownload) { Test-NativeDownload }
     $questions = $messages = $extractions = $toasts = 0
     $script:uiReadyForMsg = $true
     $answer = 'Skip'
@@ -88,7 +114,7 @@ try {
     Assert-Equal $questions 0 'No model prompts'
 
     Write-Fixture "$AmdNrDir\OptiScaler.dll"
-    Write-Fixture "$AmdNrDir\OptiScaler.ini" (@('[FrameGen]','Enabled = false','[DlssNr]','Enabled = true','NrBackend = auto') -join [Environment]::NewLine)
+    Write-Fixture "$AmdNrDir\OptiScaler.ini" (@('[FrameGen]','Enabled = false','FGOutput = auto','[FSR]','Fsr4FastShaders = off','[DlssNr]','Enabled = true','NrBackend = auto') -join [Environment]::NewLine)
     Write-Fixture "$Bin\OptiScaler.ini" 'manual'
     $nr = @{ Runtime = 'Auto'; FgMode = 'XeFG 5x'; Fsr4Fast = 'Off (Stock)'; Rtgi = 'Low'; Gi = 'Off'; Look = 'Off'; RayRegen = 'Off' }
     $map = @{}
@@ -119,6 +145,8 @@ try {
     Assert-Equal (Set-AmdNr $nr $map) $true 'Play without neural rendering'
     Assert-Equal $prompt 'Auto/False/False/True' 'Missing model and package'
     Assert-Equal $map.JAXE_NR_SHOWN 'RTGI' 'Only active effects on F9'
+    Assert-Equal $map.JAXE_FG_ROUTE 'xefg-nr' 'AMD-NR XeSS route'
+    Assert-Equal $map.JAXE_FG_MODULE "$Bin\winmm.dll" 'AMD-NR proxy'
     Assert-Equal (Get-Content -LiteralPath $Ini) 'AmdNrPasses=3' 'Profile saved during deployment'
     Assert-Equal (Test-Path -LiteralPath "$Bin\OptiScaler.jaxe") $true 'Completed setup marks the managed file'
     $saveDuringSetup = $null
@@ -126,6 +154,21 @@ try {
     if ($optiText -notmatch '\[FrameGen\]\s+Enabled = true' -or $optiText -notmatch '\[DlssNr\]\s+Enabled = false') { throw $optiText }
     Assert-Equal (Initialize-AmdNrRuntime 'Auto') 'Skip' 'Repeat launch'
     Assert-Equal $questions 1 'One prompt per session'
+    $fast = $nr.Clone()
+    $fast.Runtime = 'Off'
+    $fast.Upscaler = 'fsr'
+    $fast.Gen = 'RDNA3'
+    $fast.FgMode = 'FSR-FG 2x'
+    $fast.Fsr4Fast = 'Exact'
+    $fastEnv = @{}
+    Assert-Equal (Set-AmdNr $fast $fastEnv) $true 'AMD-NR FSR setup'
+    Assert-Equal $fastEnv.JAXE_UPSCALER_VARIANT 'nr-exact' 'AMD-NR Exact shader'
+    Assert-Equal $fastEnv.JAXE_FG_ROUTE 'fsr-nr' 'AMD-NR FSR frame generation'
+    $fast.Gen = 'RDNA4'
+    $fast.FgMode = 'Off'
+    $fastEnv = @{}
+    Assert-Equal (Set-AmdNr $fast $fastEnv) $true 'RDNA4 setup'
+    if ($fastEnv.JAXE_UPSCALER_VARIANT -or $fastEnv.JAXE_FG_ROUTE) { throw 'Inactive AMD-NR settings labeled as active' }
 
     Write-Fixture "$records\bad.json" '{'
     Write-Fixture "$records\other.json" (@{ ExeDirectory = "$root\Other Game\" } | ConvertTo-Json)

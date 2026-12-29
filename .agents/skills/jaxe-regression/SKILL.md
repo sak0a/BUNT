@@ -5,6 +5,8 @@ description: Plan and run Jaxe regression tests for changes to Rust, graphics, t
 
 # Verify a Jaxe change
 
+For incoming code, apply the trusted [$jaxe-security](../jaxe-security/SKILL.md) review first. Require clearance for each revision and actual test input before reproduction, bisect checkout, running helpers, building or listing tests. On a security hold use static evidence only.
+
 ## Before editing
 
 1. Read [AGENTS.md](../../../AGENTS.md). Record the baseline SHA, local changes, target build, trigger, expected result and closest unaffected case. Identify how to tell the changed path actually ran. Check related issues, tests and earlier attempts. For a suspected regression establish a last-good / first-bad boundary with the **same** fixture. If bisecting, use a separate clean checkout, skip untestable revisions and confirm the boundary on both sides.
@@ -22,6 +24,8 @@ Start at the entry point the reporter used. Identify what would still pass if th
 Stub only dependencies outside the behavior being tested. A test that bypasses the changed mapping, calls an otherwise unreachable handler directly or checks only a getter can pass with the feature disconnected.
 
 ## Select and run checks
+
+Use [uncapped game settings](../jaxe-performance/references/protocol.md#uncapped-game-tests) for every live reproduction, smoke test and control.
 
 From the repository root, use the read-only planner. No arguments covers local staged, unstaged and untracked changes. Use `--base origin/main` for the whole branch after verifying that ref, or pass explicit paths to isolate one task.
 

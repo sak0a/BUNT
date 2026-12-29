@@ -1,5 +1,14 @@
 # Jaxe performance protocol
 
+## Uncapped game tests
+
+Run every live game test uncapped unless the user explicitly requests a cap. This includes reproductions, smoke tests, visual checks, warmups and every measured arm. Use an isolated test profile and leave the player's settings unchanged.
+
+- For the CLI set `JAXE_FRAME_RATE=0` and `JAXE_VSYNC=0` explicitly. Omitting the frame rate can preserve the title's 60 FPS interval. Set `JAXE_LOADING_FPS=0`, `JAXE_PAUSE_FPS=0` and `JAXE_BACKGROUND_FPS=0` to remove phase limits. Keep the game in focus. `JAXE_PRESENT_CAP` controls resolution, so leave it at the matched display setting.
+- In the launcher select **Uncapped**, turn VSync and the loading, pause and background limits off, then check the effective settings after presets and saved overrides. Record the final launch profile for each run.
+- Verify the engine's `frame interval: asked by the title` entries show `interval=1ms` throughout the test and the log never reports `present: waits for the screen's refresh`. The `asked` value can still be 16.667 ms. Check for driver or external frame limiters. FPS alone cannot prove the cap is off.
+- Flag a capped or unverifiable run and exclude it from uncapped performance claims. Keep its evidence and respect the user's launch limit before repeating a test.
+
 ## Lock the experiment
 
 - Save an experiment note outside Git before looking at B. Include hypothesis, target and minimum gain, change and fallback, source SHA plus local patch, executable SHA-256, feature flags, assets, OS, CPU/topology, RAM, GPU/VRAM, driver, storage, power mode, game build, fixture, camera/input timeline, duration and sampler. Record effective settings including console, internal and output resolution, RT, detail, mods, FG, upscaling, refresh, cap, VSync and cache state. Verify these against the run log. Save a hash of the settings and evidence with each run.
@@ -13,6 +22,8 @@
 Check [launcher settings](../../../../release/jaxe.ps1), [route markers](../../../../crates/jaxe-hle/src/benchfly.rs) and [CSV producer](../../../../crates/jaxe-gpu/src/perflog.rs) in the tested revision. Use a staged test package with a disposable benchmark save and isolated data root. The launcher's **Run benchmark** applies a preset and uses the newer engine even when the older RX 6000 engine was selected for play. Confirm **actual** engine and resolution. A cap can hide throughput improvements.
 
 **Never run the launcher benchmark alongside another session.** [The watcher](../../../../release/bench-watch.ps1) terminates matching Jaxe processes by name. It selects the newest CSV and summarizes one-second bins. Check the matching process, timestamps, route, successful exit and device health yourself. The lossy summary and rate-limited `frame spike` messages cannot supply raw tails or event counts.
+
+By default, skip the intro on benchmark runs. For direct CLI launches, put `-skipToIIS` first after `--` on every arm unless testing normal startup. Verify the recorded arguments.
 
 For an isolated CLI test with a prepared fixture, use the known working launch arguments and settings for that fixture. Set `JAXE_DRIVE_BENCH=1`, `JAXE_DRIVE_LAPS=1`, `JAXE_PERF_LOG=1`, `JAXE_DRIVE_DIR` to a unique run directory, and `JAXE_DRIVE_DONE` to its `done.txt`. A `logs` subdirectory of the working directory must exist before launch. Use the same real-time speed and height for each arm. The default 20 m/s and a faster 50 m/s stress run are separate comparisons. Use an isolated copy of the prepared data per run. Keep the engine alive until a full telemetry row after lap end. Only terminate your own test process when appropriate.
 

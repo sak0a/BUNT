@@ -7,13 +7,13 @@ $ast = [Management.Automation.Language.Parser]::ParseFile(
     (Resolve-Path -LiteralPath $Launcher).Path, [ref]$null, [ref]$errors)
 if ($errors) { throw $errors[0] }
 $functions = 'Invoke-Tune','Wait-TuneStep','Set-RadeonLighting','Test-RadeonLightingFiles','Set-LensEffects','Test-FlareEngine','Get-LensEffectsIssue','Set-StreamPolicy','Select-PlayEngine','Start-Game','Start-Benchmark','Confirm-Rx6000Bench','Initialize-BenchmarkSave','Get-SaveSlots','Get-SaveAccount','Sync-FromGame','Sync-FromGameNow','Read-Form','Save-Settings',
-    'Set-GameSettings','Get-Launch','Set-ReflectionSettings','Resolve-AmdNrQuick','Get-LinkedFrameGen','Get-Profile','Get-ProfileDisplay','Get-Series',
+    'Set-GameSettings','Set-LearnedFsrScale','Get-HardwareSupport','Get-Launch','Set-ReflectionSettings','Resolve-AmdNrQuick','Get-LinkedFrameGen','Get-Profile','Get-ProfileDisplay','Get-Series',
     'Get-SeriesProfile','Get-ThemeHex','Get-UltrawideSize','Remove-Star','Get-GameResolution',
     'Get-GameUltrawide','Get-GameQuality','Get-GameDisplay','Get-GameFsrVersion','Set-FrameGenKey',
     'Set-UploadPolicy','Set-StreamPolicy','Set-RadeonLighting','Write-LauncherSettings','Protect-ReportSecrets','Set-StoryQuicksave','Read-ViseMenuProfile'
 $functions += 'Get-FlickerPlan','Set-FlickerPlan','Get-ViseInfo','Get-ViseMenuKey','Get-Sha256','Write-PlayHistory'
 $functions += 'Get-PlayRecovery','Complete-PlayRecovery','Save-PlayRecovery'
-$functions += 'Get-CrashContext','Protect-ReportText'
+$functions += 'Get-CrashContext','Protect-ReportText','Resolve-NativeFsrPath'
 $functions += 'Get-RecipeId','Get-RecipeKeys','Save-PlayRecipe','Restore-PlayRecipe','Get-LaunchPreview',
     'Get-SaveIdentities','Get-ActiveIdentity','Set-SaveIdentity','Get-IdentityList','New-SaveIdentity','Copy-IdentityFolder','Write-ProfileRecord'
 $functions += 'Set-Vise','Initialize-ViseMenuKey','Test-ViseLoader','Remove-ViseLoaders'
@@ -22,7 +22,7 @@ foreach ($fn in $ast.FindAll({param($n) $n -is [Management.Automation.Language.F
 }
 foreach ($node in $ast.EndBlock.Statements) {
     if ($node -is [Management.Automation.Language.AssignmentStatementAst] -and
-        $node.Left.Extent.Text -match '^\$(Defaults|Linked\w+|GameKeys|HighGame|LowGame|UltraGame|SeriesProfiles|TuneSteps|BenchPreset)$') {
+        $node.Left.Extent.Text -match '^\$(Defaults|Linked\w+|GameKeys|HighGame|LowGame|UltraGame|SeriesProfiles|NativeFsrHashes|TuneSteps|BenchPreset)$') {
         . ([scriptblock]::Create($node.Extent.Text))
     }
 }
@@ -325,8 +325,12 @@ try {
     if ($experiment.Action -ne 'moving') { throw 'Expected a Series X shadow test' }
     $script:flickerTrial = $experiment.Key
     $beforeBench = [IO.File]::ReadAllText("$dir\settings.ini")
+    $boxes.Intro = 'Play'
+    Read-Form
     $beforePicks = [IO.File]::ReadAllText("$dir\launcher-wrote.ini")
     Start-Benchmark $s $hw | Out-Null
+    if ($script:lastArguments[-2] -ne '--' -or $script:lastArguments[-1] -ne '-skipToIIS' -or
+        $script:lastStartupProfile -or $s.Intro -ne 'Play') { throw 'Benchmark must skip the intro independently of Play' }
     if (!($runs[-1] -match '^release=2026\.12\.22\.2 mode=benchmark startedUtc=')) { throw 'Benchmark mislabeled as Play' }
     if ([IO.File]::ReadAllText("$dir\settings.ini") -cne $beforeBench -or
         [IO.File]::ReadAllText("$dir\launcher-wrote.ini") -cne $beforePicks -or
@@ -335,6 +339,11 @@ try {
         $env:JAXE_DATA_DIR -eq $DataRoot -or [IO.File]::ReadAllText("$env:JAXE_DATA_DIR\$TitleId\saves\$account\$slot\0") -ne 'bundled' -or
         [IO.File]::ReadAllText("$personal\0") -ne 'personal') { throw 'Benchmark save isolation failed' }
     $firstData = $env:JAXE_DATA_DIR
+    $boxes.Intro = 'Skip'
+    $env:JAXE_BENCH_SET = 'Intro=Play'
+    Start-Benchmark $s $hw | Out-Null
+    if ('-skipToIIS' -in $script:lastArguments) { throw 'Benchmark ignored explicit Intro=Play' }
+    Read-Form
     $bench = [ordered]@{_Bench=1}
     foreach ($k in $s.Keys) { $bench[$k] = $s[$k] }
     Start-Game $bench $hw | Out-Null
@@ -627,6 +636,62 @@ try {
     $launch = Get-Launch $hw $s
     if ($launch.Env.JAXE_UPSCALER -ne 'fsr' -or $launch.Game.fsr_version -ne '3.1' -or $launch.Game.taa -ne 'default') { throw 'F10 FSR did not restore upscaling' }
     'PASS launcher and F10 upscaler changes respect the latest edit'
+    # Use the real Play and proxy paths with inert files. Start-Process still captures the child settings.
+    & {
+        foreach ($fn in $ast.EndBlock.Statements) {
+            if ($fn -is [Management.Automation.Language.FunctionDefinitionAst] -and
+                $fn.Name -in 'Set-OptiScaler','Test-DittoSrProvider','Update-OptiFile','Test-OwnOptiFg') {
+                . ([scriptblock]::Create($fn.Extent.Text))
+            }
+        }
+        $NoGui = $true
+        function Update-PlayPackages {}
+        function Get-Xess { $true }
+        function Get-Anr { $true }
+        $s.Upscaler = 'DittoSR (Experimental)'
+        $s.FsrVersion = '4.1 (FSR 4)'
+        $s.UpscaleQuality = 'Balanced'
+        [void][IO.Directory]::CreateDirectory("$Root\optiscaler")
+        Copy-Item -LiteralPath "$PSScriptRoot\..\release\optiscaler\OptiScaler.ini" -Destination "$Root\optiscaler"
+        [IO.File]::WriteAllText("$Root\optiscaler\OptiScaler.dll", 'inert proxy')
+        [void](Start-Game $s $hw)
+        if (!($runs[-1] -match 'DittoSR unavailable') -or 'game: frame_gen = off' -notin $runs[-1] -or
+            'game: fsr_version = 3.1' -notin $runs[-1] -or (Test-Path -LiteralPath "$Bin\winmm.dll")) { throw 'Missing DittoSR did not fall back to FSR alone' }
+        if ($env:JAXE_UPSCALER_VARIANT) { throw 'Missing DLL kept a provider label' }
+        $folder = "$Bin\OptiScaler\custom\DittoSR\ffx"
+        [void][IO.Directory]::CreateDirectory($folder)
+        $provider = "$folder\amd_fidelityfx_dx12.dll"
+        [IO.File]::WriteAllText($provider, 'inert provider')
+        $DittoSrHash = Get-Sha256 $provider
+        [void](Start-Game $s $hw)
+        if ('JAXE_UPSCALER=fsr' -notin $runs[-1] -or 'game: upscaler_mode = balanced' -notin $runs[-1] -or
+            'Dx12Upscaler=DittoSR' -cnotin [IO.File]::ReadAllLines("$Bin\OptiScaler.ini") -or
+            [IO.File]::ReadAllText("$Bin\winmm.dll") -ne 'inert proxy') { throw 'Play did not configure DittoSR' }
+        if ($env:JAXE_UPSCALER_VARIANT -ne 'dittosr' -or $env:JAXE_UPSCALER_MODULE -ne $provider) { throw 'Play lost the DittoSR overlay identity' }
+        $s.Upscaler = 'FSR 4.1.2 Lite (Experimental)'
+        [void](Start-Game $s $hw)
+        if ($env:JAXE_UPSCALER_VARIANT -ne 'lite' -or $env:JAXE_UPSCALER_MODULE -ne "$Bin\winmm.dll") { throw 'Play lost Lite' }
+        $s.Upscaler = 'FSR'
+        [void](Start-Game $s $hw)
+        if ($env:JAXE_UPSCALER_VARIANT -or $env:JAXE_UPSCALER_MODULE) { throw 'Stale upscaler on return to stock' }
+        if ('game: fsr_version = 4.1' -notin $runs[-1] -or (Test-Path -LiteralPath "$Bin\winmm.dll") -or
+            (Test-Path -LiteralPath "$Bin\OptiScaler.ini") -or !(Test-Path -LiteralPath $provider)) { throw 'Play did not restore saved FSR' }
+        foreach ($fg in 'XeSS 3x (OptiScaler)','ANR 2x (OptiScaler)','XeSS 2x','FSR 2x','Off') {
+            $s.FrameGen = $fg
+            [void](Start-Game $s $hw)
+            if ($fg -like 'ANR*') {
+                if ($env:JAXE_FG_ROUTE -ne 'anr' -or $env:JAXE_FG_MODULE -notlike '*\dlssg\nvngx_dlssg.dll') { throw 'ANR provider lost' }
+            } elseif ($fg -like '*OptiScaler*') {
+                if ($env:JAXE_FG_ROUTE -ne 'xefg-opti' -or $env:JAXE_FG_MODULE -ne "$Bin\winmm.dll") { throw 'XeFG proxy lost' }
+            } elseif ($env:JAXE_FG_ROUTE -or $env:JAXE_FG_MODULE -or $env:JAXE_FG_LABEL) { throw "Stale FG label for $fg" }
+        }
+        function Get-Anr { $false }
+        $s.FrameGen = 'ANR 2x (OptiScaler)'
+        [void](Start-Game $s $hw)
+        if ($env:JAXE_FRAME_GENERATOR -ne 'fsr' -or $env:JAXE_FG_ROUTE -or $env:JAXE_FG_LABEL) { throw 'ANR label survived fallback to FSR' }
+        $s.FrameGen = 'Off'
+        'PASS Play fallback, DittoSR, Lite, stock FSR and independent frame generation routes'
+    }
     # Put a close request on the UI thread after Tune starts its child.
     & {
         $control = [Windows.Forms.Control]::new()

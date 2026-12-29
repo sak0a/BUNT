@@ -1,4 +1,8 @@
 @'
+lbl.FastSimulation|H\u0131zl\u0131 sim\xfclasyon
+opt.Work batches|G\xf6rev gruplar\u0131
+opt.Background updates|Arka plan g\xfcncellemeleri
+help.FastSimulation|Deneysel, yaln\u0131zca tek oyunculu modda. \u0130\u015flemci g\xf6revlerini gruplar, ekran d\u0131\u015f\u0131ndaki uzak yayalar\u0131 daha seyrek g\xfcnceller veya ikisini birlikte uygular. Tak\u0131lma olursa kapat\u0131n. Yeniden ba\u015flatma gerekir.
 fix.nvidiaMesh.title|Shader haz\u0131rl\u0131\u011f\u0131 s\u0131ras\u0131nda bellek yetersizli\u011fi (NVIDIA)
 fix.nvidiaMesh.desc|Deneysel. Windows belle\u011fi t\u00fckenmek \u00fczereyken iste\u011fe ba\u011fl\u0131 mesh shader\u2019lar\u0131n\u0131 oyun ihtiya\u00e7 duyana kadar erteler. Tak\u0131lmalar olabilir veya nesneler ge\u00e7 g\u00f6r\u00fcnebilir. Ayar\u0131 de\u011fi\u015ftirdikten sonra oyunu yeniden ba\u015flat\u0131n.
 ui.fixAuto|Otomatik (a\u00e7\u0131k)
@@ -64,6 +68,35 @@ play.detect|Bu PC i\u00e7in en iyi ayarlar\u0131 alg\u0131la
 play.tune|Bu fps i\u00e7in ayarla (oyunu \u00e7al\u0131\u015ft\u0131r\u0131r)
 play.tuneStopped|Oyun s\u0131ras\u0131nda yeterli FPS \u00f6l\u00e7\u00fcm\u00fc al\u0131namad\u0131\u011f\u0131 i\u00e7in otomatik ayarlama durduruldu. Ba\u015flat\u0131c\u0131 ayarlar\u0131 de\u011fi\u015fmedi. Tekrar denemeden \u00f6nce oyunu normal \u015fekilde ba\u015flat\u0131p bir kay\u0131t y\u00fckleyin.
 play.tuneNote|Ayarlama bir k\u0131yaslama \u00e7al\u0131\u015ft\u0131r\u0131r: oyun kendili\u011finden birka\u00e7 kez yeniden ba\u015flar (en fazla 25 dk).
+play.prof.RX 5000|RX 5000\nRDNA 1 i\u00e7in Series S, mesh em\u00fclasyonu ve FSR.
+ui.gpuSeries|{0} serisi
+ui.gpuDetected|Alg\u0131land\u0131
+ui.gpuIdentified|{0} alg\u0131land\u0131. {1} profili kullan\u0131l\u0131yor.
+ui.genericActive|Genel GPU profili etkin. Sistem ayarlar\u0131n\u0131 ve geli\u015fmi\u015f anahtarlar\u0131 denetleyin.
+sec.GPU compatibility|GPU uyumlulu\u011fu
+sec.Legacy hardware and low memory|Eski donan\u0131m ve d\u00fc\u015f\u00fck bellek
+lbl.SupportPack|Donan\u0131m deste\u011fi
+lbl.PackStorage|Geciken okumalar
+lbl.PackTextures|K\u00fc\u00e7\u00fck doku bloklar\u0131
+lbl.PackRam|Bo\u015f RAM kullan\u0131m\u0131
+lbl.PackApu|Ses \u00e7\u00f6zme
+lbl.PackDsp|Yank\u0131
+help.SupportPack|Otomatik mod i\u015flemciye, ekran kart\u0131 belle\u011fine ve RAM miktar\u0131na g\u00f6re se\u00e7im yapar. \u00d6zel modda kendiniz se\u00e7ebilirsiniz. Kapal\u0131 mod paketi devre d\u0131\u015f\u0131 b\u0131rak\u0131r. Oyunu yeniden ba\u015flat\u0131n.
+help.PackStorage|Az \u00e7ekirdekli i\u015flemcilerde elle se\u00e7ilen i\u015f par\u00e7ac\u0131\u011f\u0131 say\u0131s\u0131 otomatik de\u011ferle ayn\u0131ysa geciken okumalar\u0131 korur. Otomatik modda zaten a\u00e7\u0131kt\u0131r.
+help.PackTextures|6\u20138 GB harici kartlarda kompakt havuzlar i\u00e7in 16 MiB bloklar\u0131 kullan\u0131r. Tak\u0131lma olabilir.
+help.PackRam|En fazla 16 GB RAM bulunan bilgisayarlarda bellek azald\u0131\u011f\u0131nda bo\u015f doku arabelleklerini daha erken b\u0131rak\u0131r.
+help.PackApu|En fazla d\u00f6rt h\u0131zl\u0131 \u00e7ekirdekte tek Opus i\u015f par\u00e7ac\u0131\u011f\u0131n\u0131 kullan\u0131r.
+help.PackDsp|En fazla d\u00f6rt h\u0131zl\u0131 \u00e7ekirdekte tek yank\u0131 i\u015f par\u00e7ac\u0131\u011f\u0131n\u0131 kullan\u0131r. Elle yap\u0131lan ayarlar \u00f6nceliklidir.
+pack.autoBadge|Eski donan\u0131m deste\u011fi otomatik se\u00e7ildi
+pack.ramBadge|D\u00fc\u015f\u00fck RAM modu ({0} GB)
+pack.requested|Donan\u0131m deste\u011fi ({0})
+pack.skipped|Donan\u0131m, motor veya ayarlar nedeniyle atland\u0131.
+lbl.LegacyGpu|Eski ekran kartlar\u0131
+opt.Experimental|Deneysel
+help.LegacyGpu|Otomatik, GTX 10 ve Vega 56/64 i\u00e7in deneysel deste\u011fi a\u00e7ar. Deneysel mod ayr\u0131ca bellek, aktar\u0131m, GTX 16 ayd\u0131nlatmas\u0131 ve Polaris g\u00f6lgelendirici ayarlar\u0131n\u0131 dener. Kapal\u0131 \u00f6nceki davran\u0131\u015f\u0131 geri getirir. De\u011fi\u015fiklikten sonra yeniden ba\u015flat\u0131n.
+lbl.GenericProfile|Genel GPU profili (geli\u015fmi\u015f)
+help.GenericProfile|Bu bilgisayarda genel profili kullan\u0131r. Kapat\u0131nca \u00f6nceki se\u00e7ime d\u00f6ner. Donan\u0131m korumalar\u0131 etkin kal\u0131r.
+play.prof.Auto|Otomatik\nAyr\u0131nt\u0131 d\u00fczeyi ekran kart\u0131 ve sistem belle\u011fine g\u00f6re belirlenir.
 ui.polarisAuto|Otomatik Polaris uyumlulu\u011fu (deneysel).
 ui.profLowNote|10 GB alt\u0131 VRAM, 15 GB alt\u0131 RAM veya baz\u0131 mobil ekran kartlar\u0131nda ayr\u0131nt\u0131 d\u00fczeyi azal\u0131r.
 ui.smallCard|Ekran kart\u0131 belle\u011fi s\u0131n\u0131rl\u0131. Series S bellek kullan\u0131m\u0131n\u0131 azaltabilir.
@@ -94,6 +127,7 @@ page.Changelog.sub|\u00d6zelle\u015ftirilmi\u015f ba\u015flat\u0131c\u0131n\u013
 lbl.Console|Konsol profili
 lbl.Resolution|\u00c7\u00f6z\u00fcn\u00fcrl\u00fck
 lbl.Upscaler|\u00d6l\u00e7ekleyici
+lbl.NativeFsrExact|Yerel FSR 4 Exact (RX 6000/7000)
 lbl.FsrVersion|FSR s\u00fcr\u00fcm\u00fc
 lbl.UpscaleQuality|\u00d6l\u00e7ekleme kalitesi
 lbl.Ultrawide|Ultra geni\u015f
@@ -147,12 +181,17 @@ ui.close|Kapat
 ctl.title|Kontroller - klavye, fare ve k\u0131sayollar
 ctl.open|bindings.ini'yi a\u00e7
 help.UiScale|T\u00fcm ba\u015flat\u0131c\u0131 aray\u00fcz\u00fcn\u00fc (yaz\u0131 tipleri, sat\u0131r y\u00fckseklikleri, kenar \u00e7ubu\u011fu, kartlar ve d\u00fc\u011fmeler) 1080p, 1440p veya 4K ekranlara g\u00f6re \u00f6l\u00e7ekler. Auto, pencere geni\u015fli\u011fiyle birlikte d\u00fczg\u00fcnce \u00f6l\u00e7eklenir.
-help.Console|Profil, Series X kullan\u0131r. Ekran kart\u0131 belle\u011fi yetersizse Series S deneyin. PS5 Pro \u0131\u015f\u0131n izlemeli g\u00f6lgeler kullan\u0131r. En yeni motor ve daha fazla ekran kart\u0131 belle\u011fi gerekir. Oyunu yeniden ba\u015flat\u0131n.
+help.Console|Profil, Series X kullan\u0131r. Ekran kart\u0131 belle\u011fi yetersizse Series S deneyin. PS5 Pro \u0131\u015f\u0131n izlemeli g\u00f6lgeler kullan\u0131r. En yeni motor ve daha fazla ekran kart\u0131 belle\u011fi gerekir. Oyunu yeniden ba\u015flat\u0131n. Uyumlu masa\u00fcst\u00fc bilgisayarlarda PS5 Pro se\u00e7ildi\u011finde ayr\u0131nt\u0131 d\u00fczeyi de otomatik olarak artar.
 help.Resolution|Klasik profil monit\u00f6re uyar. G\u00fcncel profil ekran ve belle\u011fe g\u00f6re \u00e7\u00f6z\u00fcn\u00fcrl\u00fc\u011f\u00fc en fazla 1440p olacak \u015fekilde ayarlar. Oyun se\u00e7ene\u011fi oyunun kendi \u00e7\u00f6z\u00fcn\u00fcrl\u00fc\u011f\u00fcn\u00fc kullan\u0131r. Otomatik mod son standart y\u00fckseklik s\u0131n\u0131r\u0131n\u0131 korur.
 lbl.CameraFov|G\u00f6r\u00fc\u015f alan\u0131
 help.CameraFov|F10 ile ayarlamak i\u00e7in yeniden ba\u015flat\u0131n. 1.0 \u00f6zg\u00fcn \u00f6l\u00e7e\u011fi geri y\u00fckler.
-help.Upscaler|Profil FSR kullan\u0131r. XeSS veya oyunun \u00f6l\u00e7eklemesini se\u00e7ebilir ya da \u00f6l\u00e7eklemeyi kapatabilirsiniz. Kare \u00fcretimi i\u00e7in FSR veya XeSS gerekir.
+help.Upscaler|Profil FSR kullan\u0131r. XeSS veya oyunun \u00f6l\u00e7eklemesini se\u00e7ebilir ya da \u00f6l\u00e7eklemeyi kapatabilirsiniz. Kare \u00fcretimi i\u00e7in FSR veya XeSS gerekir. Lite, OptiScaler \xfczerinden daha k\xfc\xe7\xfck bir model ister. Ayr\u0131nt\u0131lar azalabilir. Home ile kontrol edin. Di\u011fer proxy modlar\u0131 \xf6nceliklidir.
+help.DittoSR|DittoSR i\u00e7in ayr\u0131 0.7.1 DLL dosyas\u0131 gerekir. Yaln\u0131zca \u00e7evrimd\u0131\u015f\u0131 oynarken kullan\u0131labilir.
+opt.FSR 4.1.2 Lite (Experimental)|FSR 4.1.2 Lite (Deneysel)
+opt.DittoSR (Experimental)|DittoSR (Deneysel)
+msg.dittoUnavailable|DittoSR kullan\u0131lam\u0131yor. 0.7.1 DLL dosyas\u0131n\u0131 ve elle kurdu\u011funuz OptiScaler ayarlar\u0131n\u0131 kontrol edin.
 help.UpscaleQuality|FSR veya XeSS \u00f6l\u00e7eklemesinden \u00f6nceki i\u00e7 \u00e7izim \u00e7\u00f6z\u00fcn\u00fcrl\u00fc\u011f\u00fc \u00f6l\u00e7e\u011fi:\n- Native (1.0x): Tam \u00e7\u0131k\u0131\u015f \u00e7\u00f6z\u00fcn\u00fcrl\u00fc\u011f\u00fc (yaln\u0131zca anti-aliasing \u2014 en keskin g\u00f6r\u00fcnt\u00fc, en y\u00fcksek GPU maliyeti)\n- Ultra Quality (0.77x / 1.3x \u00f6l\u00e7ek): Yerele yak\u0131n netlik, hafif FPS art\u0131\u015f\u0131\n- Quality (0.67x / 1.5x \u00f6l\u00e7ek): Eksen ba\u015f\u0131na 2/3 (1440p -> 960p, 4K -> 1440p) \u2014 en iyi denge\n- Balanced (0.58x / 1.72x \u00f6l\u00e7ek): Zorlu sahneler i\u00e7in iyi bir orta yol\n- Performance (0.50x / 2.0x \u00f6l\u00e7ek): Eksen ba\u015f\u0131na yar\u0131 \u00e7\u00f6z\u00fcn\u00fcrl\u00fck (1080p -> 540p, 4K -> 1080p)\n- Ultra Performance (0.33x / 3.0x \u00f6l\u00e7ek): Eksen ba\u015f\u0131na \u00fc\u00e7te bir \u2014 maksimum FPS, en yumu\u015fak g\u00f6r\u00fcnt\u00fc\nFSR veya XeSS ile profil, \u00f6l\u00e7e\u011fi ekran kart\u0131na ve monit\u00f6re g\u00f6re belirler.
+help.NativeFsrExact|Cyboman Exact (bin/fsr-exact/rx6000, rx7000). Otomatik, ayr\u0131 y\u00fcklenmi\u015f uyumlu paketi kullan\u0131r. A\u00e7\u0131k se\u00e7ene\u011fi eksik paketi de bildirir. Kapal\u0131 se\u00e7ene\u011fi orijinal s\u00fcr\u00fcm\u00fc kullan\u0131r. AMD-NR ve OptiScaler \u00f6nceliklidir. Dosyalar eksik veya uyumsuzsa orijinal s\u00fcr\u00fcm kullan\u0131l\u0131r.
 help.FsrVersion|Otomatik mod \u00f6l\u00e7ekleme i\u00e7in FSR 4.1 ister. Kullan\u0131labilen s\u00fcr\u00fcm s\u00fcr\u00fcc\u00fcye ba\u011fl\u0131d\u0131r. RX 9000 serisi d\u0131\u015f\u0131nda FSR 2x kare \u00fcretimi 3.1 s\u00fcr\u00fcm\u00fcn\u00fc kullan\u0131r.
 help.FrameRate|Klasik profil 60 FPS s\u0131n\u0131r\u0131 uygular. G\u00fcncel profil 12\u2019den az mant\u0131ksal i\u015flemcide 40 FPS, di\u011fer durumlarda 60 FPS s\u0131n\u0131r\u0131 uygular.
 help.FrameGen|Oyunun kendi kareleri aras\u0131na \u00fcretilen ek kareler: daha ak\u0131c\u0131 hareket sa\u011flar, oyun h\u0131z\u0131n\u0131 veya girdiyi h\u0131zland\u0131rmaz. Yaln\u0131zca ~40 ger\u00e7ek fps'ten itibaren kullan; alt\u0131nda g\u00f6r\u00fcnt\u00fc bulan\u0131kla\u015f\u0131r.\nFSR 2x / XeSS 2x: her kart. XeSS 3x / 4x: yaln\u0131zca Intel Arc (di\u011fer kartlar 2x al\u0131r). XeSS 3x / 4x (OptiScaler): XeLL d\u00fc\u015f\u00fck gecikmesiyle OptiFG -> XeFG \u00fczerinden her kart (Home men\u00fcy\u00fc a\u00e7ar). XeSS 5x / 6x (AMD-NR): AMD-NR ile 6x'e kadar \u00c7oklu Kare \u00dcretimi (gerekti\u011finde indirilir). ANR 2x / 3x / 4x (OptiScaler): Apex Neural Rendering FG, her kart.\n\u00d6l\u00e7ekleyici Oyun ise FSR'yi a\u00e7ar. Anti-Lag 2'yi kapat\u0131r.
@@ -173,14 +212,14 @@ nr.nativePreset|Dengeli y\u00fckseltmeden \u00f6nce, Kalite ise sonra \u00e7al\u
 nr.managed|\u00d6n ayar\u0131n belirledi\u011fi de\u011ferleri de\u011fi\u015ftirmek i\u00e7in {0} se\u00e7ene\u011fini kullan\u0131n. AMD-NR\u2019\u0131 BUNT y\u00f6netiyorsa oyun i\u00e7i men\u00fcdeki de\u011fi\u015fiklikler yaln\u0131zca bu oturum i\u00e7in ge\u00e7erlidir.
 nr.skip|Atlamak, y\u00fckseltme ve kare olu\u015fturma ayarlar\u0131n\u0131z\u0131 korur.
 help.Compile|\u0130ki mod da ayn\u0131 shader \u00f6nbelle\u011fini kullan\u0131r. Ak\u0131c\u0131, tekrarlanan \u00e7izimlerde beklemeyi s\u0131n\u0131rlar. Baz\u0131 nesneler ge\u00e7 g\u00f6r\u00fcnebilir. Tek seferlik efektler yine bekler. Tam, i\u015flem hatt\u0131 haz\u0131r olana kadar bekledi\u011finden k\u0131sa tak\u0131lmalar olabilir.
-help.Theme|Bu ba\u015flat\u0131c\u0131n\u0131n, oyunun F10 men\u00fcs\u00fcn\u00fcn ve F1 panelinin renkleri.\nPurple: palmiye sil\u00fcetli neon gece. Red: siyah ve k\u0131rm\u0131z\u0131, hafif karbon dokulu. Midnight: arduvaz lacivert ve elektrik camg\u00f6be\u011fi, mikro nokta \u0131zgaral\u0131. Santos: grafit ve z\u00fcmr\u00fct ye\u015fili, yanlarda Los Santos siluetli. Gold: obsidyen ve l\u00fcks alt\u0131n, hafif alt\u0131n desenli. Synth: gece eri\u011fi ve neon g\u00fcl, retro \u0131zgara \u00e7izgili. Slate: temiz, n\u00f6tr st\u00fcdyo grisi ve so\u011fuk g\u00fcm\u00fc\u015f vurgular, desensiz. Red, Santos ve Gold oyunun men\u00fclerine koyu g\u00f6r\u00fcn\u00fcm verir (JAXE_THEME red); di\u011ferleri oyunun kendi renklerini korur. Ba\u015flat\u0131c\u0131 yeniden ba\u015flatmadan an\u0131nda renk de\u011fi\u015ftirir.
+help.Theme|Windows se\u00e7ene\u011fi ba\u015flat\u0131c\u0131da sistemin a\u00e7\u0131k veya koyu uygulama temas\u0131n\u0131 kullan\u0131r. Oyun men\u00fcleri koyu kal\u0131r.\nBu ba\u015flat\u0131c\u0131n\u0131n, oyunun F10 men\u00fcs\u00fcn\u00fcn ve F1 panelinin renkleri.\nPurple: palmiye sil\u00fcetli neon gece. Red: siyah ve k\u0131rm\u0131z\u0131, hafif karbon dokulu. Midnight: arduvaz lacivert ve elektrik camg\u00f6be\u011fi, mikro nokta \u0131zgaral\u0131. Santos: grafit ve z\u00fcmr\u00fct ye\u015fili, yanlarda Los Santos siluetli. Gold: obsidyen ve l\u00fcks alt\u0131n, hafif alt\u0131n desenli. Synth: gece eri\u011fi ve neon g\u00fcl, retro \u0131zgara \u00e7izgili. Slate: temiz, n\u00f6tr st\u00fcdyo grisi ve so\u011fuk g\u00fcm\u00fc\u015f vurgular, desensiz. Red, Santos ve Gold oyunun men\u00fclerine koyu g\u00f6r\u00fcn\u00fcm verir (JAXE_THEME red); di\u011ferleri oyunun kendi renklerini korur. Ba\u015flat\u0131c\u0131 yeniden ba\u015flatmadan an\u0131nda renk de\u011fi\u015ftirir.
 help.AutoHideHelp|Off (varsay\u0131lan): alttaki yard\u0131m \u00e7ubu\u011funu ayar sekmelerinde g\u00f6r\u00fcn\u00fcr tutar. On: fare do\u011frudan bir ayar se\u00e7ene\u011finin \u00fczerine gelene kadar alttaki yard\u0131m \u00e7ubu\u011funu gizler.
 help.Language|Ba\u015flat\u0131c\u0131n\u0131n kendi metinlerinin dili: sekmeler, ba\u015fl\u0131klar, etiketler, yard\u0131m ve d\u00fc\u011fmeler. Yeniden ba\u015flatmadan an\u0131nda de\u011fi\u015fir. Hen\u00fcz \u00e7evirisi olmayan metinler \u0130ngilizce kal\u0131r.
 help.ModMenu|VISE mod men\u00fcs\u00fc ve betik geni\u015fleticisi (\u00fc\u00e7\u00fcnc\u00fc taraf, MIT; bir kez indirilir). Insert a\u00e7ar. Kendi Luau modlar\u0131n\u0131z bin\\scripts klas\u00f6r\u00fcne gider (Ara\u00e7lar > VISE Betik Klas\u00f6r\u00fc). Yaln\u0131zca \u00e7evrimd\u0131\u015f\u0131 tek oyunculu.\nOff: hi\u00e7 y\u00fcklenmez.
 lbl.AddProne|Yatarak ate\u015f etme (F3)
 lbl.AddHustling|Vice Hustling (VISE gerekir)
 lbl.AddGarage|ViceGarage (VISE gerekir)
-help.AddProne|Yere yat\u0131n, s\u00fcr\u00fcn\u00fcn ve yatarken ate\u015f edin (Prone Firing, StuartVoid; Zyder ve worldsmithh \u00e7al\u0131\u015fmas\u0131ndan, GPL-3.0). F3 veya A bas\u0131l\u0131yken sol \u00e7ubuk. VISE olmadan \u00e7al\u0131\u015f\u0131r. Varsay\u0131lan olarak a\u00e7\u0131kt\u0131r ve \u00f6nceden y\u00fckl\u00fcd\u00fcr. \u00c7ok oyunculu a\u00e7\u0131kken kapal\u0131d\u0131r. \u00dc\u00e7\u00fcnc\u00fc taraf.
+help.AddProne|Yere yat\u0131n, s\u00fcr\u00fcn\u00fcn ve yatarken ate\u015f edin (Prone Firing, StuartVoid; Zyder ve worldsmithh \u00e7al\u0131\u015fmas\u0131ndan, GPL-3.0). F3 veya A bas\u0131l\u0131yken sol \u00e7ubuk. VISE olmadan \u00e7al\u0131\u015f\u0131r. Varsay\u0131lan olarak kapal\u0131d\u0131r. \u00c7ok oyunculu a\u00e7\u0131kken kapal\u0131d\u0131r. \u00dc\u00e7\u00fcnc\u00fc taraf. Y\u00fckle, BUNT paketindeki preinstalled\\AddProne.zip dosyas\u0131n\u0131 kullan\u0131r. \u00c7evrimi\u00e7i g\u00fcncelleme yoktur.
 help.AddHustling|Telefon uygulamas\u0131ndan y\u00fcr\u00fct\u00fclen sokak sat\u0131c\u0131l\u0131\u011f\u0131 kariyeri (Vice Hustling, sylvester, CC BY-NC 4.0). Mod men\u00fcs\u00fcn\u00fcn (VISE 0.5.0+ ve Luau) A\u00c7IK olmas\u0131 GEREK\u0130R. \u00c7ok oyunculu a\u00e7\u0131kken kapal\u0131d\u0131r. A\u00e7\u0131k: BUNT en yeni s\u00fcr\u00fcm\u00fc yap\u0131mc\u0131s\u0131n\u0131n GitHub sayfas\u0131ndan indirir (1 MB). \u00dc\u00e7\u00fcnc\u00fc taraf: sorunlar\u0131 yap\u0131mc\u0131s\u0131na bildirin. Hik\u00e2ye modu, oyun s\u00fcr\u00fcm\u00fc 1.0.2.1.
 help.AddGarage|Ara\u00e7lar\u0131n\u0131z i\u00e7in sat\u0131n al\u0131nabilen d\u00f6rt otopark, tekneleriniz i\u00e7in marinalar ve teslimat uygulamas\u0131nda resimler (ViceGarage, MIT). Mod men\u00fcs\u00fcn\u00fcn (VISE) A\u00c7IK olmas\u0131 GEREK\u0130R. UYARI: oyun bu mod olmadan kaydederse otoparklar\u0131nda ve marinalar\u0131nda tuttu\u011funuz ara\u00e7lar ve tekneler kal\u0131c\u0131 olarak kaybolur. Kapatmadan veya \u00c7ok oyunculuyu a\u00e7madan \u00f6nce onlar\u0131 ta\u015f\u0131y\u0131n. \u00c7ok oyunculu a\u00e7\u0131kken kapal\u0131d\u0131r. A\u00e7\u0131k: BUNT en yeni s\u00fcr\u00fcm\u00fc yap\u0131mc\u0131s\u0131n\u0131n GitHub sayfas\u0131ndan indirir (4 MB). \u00dc\u00e7\u00fcnc\u00fc taraf: sorunlar\u0131 yap\u0131mc\u0131s\u0131na bildirin. Hik\u00e2ye modu, oyun s\u00fcr\u00fcm\u00fc 1.0.2.1.
 sec.Community mods|Topluluk modlar\u0131
@@ -195,11 +234,11 @@ lbl.SpeckleFilter|Benek filtresi
 help.AddEmotes|150'den fazla dans ve grup hareketi i\u00e7eren ifade \u00e7ark\u0131 (VI Emotes, skicarver522, MIT). Mod men\u00fcs\u00fcn\u00fcn (VISE) A\u00c7IK olmas\u0131 GEREK\u0130R. \u00c7ok oyunculu a\u00e7\u0131kken kapal\u0131d\u0131r. A\u00e7\u0131k: BUNT en yeni s\u00fcr\u00fcm\u00fc yap\u0131mc\u0131s\u0131n\u0131n GitHub sayfas\u0131ndan indirir (594 MB). \u00dc\u00e7\u00fcnc\u00fc taraf: sorunlar\u0131 yap\u0131mc\u0131s\u0131na bildirin. Hik\u00e2ye modu, oyun s\u00fcr\u00fcm\u00fc 1.0.2.1.
 help.AddContractor|Telefon uygulamas\u0131ndan suikast s\u00f6zle\u015fmeleri, k\u0131l\u0131k de\u011fi\u015ftirme ve gizlilik (The Contractor, ZazaTsar, GPL-3.0, beta). Mod men\u00fcs\u00fcn\u00fcn (VISE) A\u00c7IK olmas\u0131 GEREK\u0130R. \u00c7ok oyunculu a\u00e7\u0131kken kapal\u0131d\u0131r. A\u00e7\u0131k: BUNT en yeni s\u00fcr\u00fcm\u00fc yap\u0131mc\u0131s\u0131n\u0131n GitHub sayfas\u0131ndan indirir (4 MB). \u00dc\u00e7\u00fcnc\u00fc taraf: sorunlar\u0131 yap\u0131mc\u0131s\u0131na bildirin. Hik\u00e2ye modu, oyun s\u00fcr\u00fcm\u00fc 1.0.2.1.
 help.AddProtagonist|Ana karakterlerin yerine bir yan karakterle oynay\u0131n; men\u00fcs\u00fcn\u00fc F5 a\u00e7ar (Protagonist Swap, Sweet-Victory, GPL-3.0). VISE olmadan \u00e7al\u0131\u015f\u0131r: varsay\u0131lan olarak a\u00e7\u0131k olan Modlar (mods klas\u00f6r\u00fc) onu y\u00fckler. \u00c7ok oyunculu a\u00e7\u0131kken kapal\u0131d\u0131r. A\u00e7\u0131k: BUNT en yeni s\u00fcr\u00fcm\u00fc yap\u0131mc\u0131s\u0131n\u0131n GitHub sayfas\u0131ndan indirir (798 MB). \u00dc\u00e7\u00fcnc\u00fc taraf: sorunlar\u0131 yap\u0131mc\u0131s\u0131na bildirin. Hik\u00e2ye modu, oyun s\u00fcr\u00fcm\u00fc 1.0.2.1.
-help.AddLeonida|Telefonda hisse senedi ve kripto borsas\u0131 (Leonida Exchange, Geovannisz, MIT). Kay\u0131t onarma arac\u0131 kurulmaz. Mod men\u00fcs\u00fcn\u00fcn (VISE) A\u00c7IK olmas\u0131 GEREK\u0130R. \u00c7ok oyunculu a\u00e7\u0131kken kapal\u0131d\u0131r. A\u00e7\u0131k: BUNT en yeni s\u00fcr\u00fcm\u00fc yap\u0131mc\u0131s\u0131n\u0131n GitHub sayfas\u0131ndan indirir (43 MB). \u00dc\u00e7\u00fcnc\u00fc taraf: sorunlar\u0131 yap\u0131mc\u0131s\u0131na bildirin. Hik\u00e2ye modu, oyun s\u00fcr\u00fcm\u00fc 1.0.2.1.
+help.AddLeonida|Telefonda hisse senedi ve kripto borsas\u0131 (Leonida Exchange, Geovannisz, https://github.com/Geovannisz/leonida-exchange). v1.3.4 ve sonras\u0131 Community License 1.0, \u00f6nceki s\u00fcr\u00fcmler MIT. Kay\u0131t onarma arac\u0131 kurulmaz. Mod men\u00fcs\u00fcn\u00fcn (VISE) A\u00c7IK olmas\u0131 GEREK\u0130R. \u00c7ok oyunculu a\u00e7\u0131kken kapal\u0131d\u0131r. A\u00e7\u0131k: BUNT en yeni s\u00fcr\u00fcm\u00fc yap\u0131mc\u0131s\u0131n\u0131n GitHub sayfas\u0131ndan indirir (43 MB). \u00dc\u00e7\u00fcnc\u00fc taraf: sorunlar\u0131 yap\u0131mc\u0131s\u0131na bildirin. Hik\u00e2ye modu.
 help.AddPandaMart|Telefon ma\u011fazas\u0131ndan ev, ara\u00e7, evcil hayvan, koruma ve mobilya sat\u0131n al\u0131n (PandaMart, Leering). v8 i\u00e7in Mod men\u00fcs\u00fc (VISE 0.9.8 veya daha yeni) gerekir. Eski s\u00fcr\u00fcmler mods klas\u00f6r\u00fcn\u00fc kullan\u0131r. \u00c7ok oyunculu a\u00e7\u0131kken kapal\u0131d\u0131r. A\u00e7\u0131k: BUNT en yeni s\u00fcr\u00fcm\u00fc yap\u0131mc\u0131s\u0131n\u0131n GitHub sayfas\u0131ndan indirir (291 MB). \u00dc\u00e7\u00fcnc\u00fc taraf: sorunlar\u0131 yap\u0131mc\u0131s\u0131na bildirin. Hik\u00e2ye modu, oyun s\u00fcr\u00fcm\u00fc 1.0.2.1.
 help.AddViceNet|\u015eehirdeki insanlarla konu\u015fun, size cevap versinler (ViceNet, trevaun23, MIT). Bir yapay zek\u00e2 sa\u011flay\u0131c\u0131 anahtar\u0131 veya yerel bir yapay zek\u00e2 modeli gerekir; oyun \u00e7al\u0131\u015f\u0131rken http://localhost:8080 adresinden ayarlan\u0131r. \u00c7evrimi\u00e7i sa\u011flay\u0131c\u0131da s\u00f6yledikleriniz ve yazd\u0131klar\u0131n\u0131z o sa\u011flay\u0131c\u0131ya g\u00f6nderilir. Mod men\u00fcs\u00fcn\u00fcn (VISE) A\u00c7IK olmas\u0131 GEREK\u0130R. \u00c7ok oyunculu a\u00e7\u0131kken kapal\u0131d\u0131r. A\u00e7\u0131k: BUNT en yeni s\u00fcr\u00fcm\u00fc yap\u0131mc\u0131s\u0131n\u0131n GitHub sayfas\u0131ndan indirir (14 MB). \u00dc\u00e7\u00fcnc\u00fc taraf: sorunlar\u0131 yap\u0131mc\u0131s\u0131na bildirin. Hik\u00e2ye modu, oyun s\u00fcr\u00fcm\u00fc 1.0.2.1.
-help.AddAutoUpdate|A\u00e7\u0131k: Oyna, a\u00e7t\u0131\u011f\u0131n\u0131z topluluk modlar\u0131n\u0131n yeni s\u00fcr\u00fcmlerini en fazla 6 saatte bir GitHub'da arar ve kurar. Kapal\u0131: yaln\u0131zca G\u00fcncelle d\u00fc\u011fmesine bast\u0131\u011f\u0131n\u0131zda de\u011fi\u015firler.
-help.SpeckleFilter|Hareketli ara\u00e7lar\u0131n alt\u0131ndaki ve g\u00f6lgelerdeki noktalar\u0131 yumu\u015fat\u0131r. Varsay\u0131lan olarak kapal\u0131. A\u00e7\u0131kken RX 9070 XT'de yakla\u015f\u0131k 2 fps'ye mal olur ve k\u00fc\u00e7\u00fck ayr\u0131nt\u0131lar biraz daha yumu\u015fak g\u00f6r\u00fcnebilir.
+help.AddAutoUpdate|A\u00e7\u0131k: Oyna, a\u00e7t\u0131\u011f\u0131n\u0131z topluluk modlar\u0131n\u0131n yeni s\u00fcr\u00fcmlerini en fazla 6 saatte bir GitHub'da arar ve kurar. Kapal\u0131: yaln\u0131zca G\u00fcncelle d\u00fc\u011fmesine bast\u0131\u011f\u0131n\u0131zda de\u011fi\u015firler. Yatarak ate\u015f etme g\u00fcncellenmez.
+help.SpeckleFilter|Profil, RX 5000 kartlarda g\u00f6lgeleri filtreler. Di\u011fer kartlarda filtre kapal\u0131d\u0131r. A\u00e7\u0131k se\u00e7ene\u011fi hareketli alanlar\u0131 da filtreler.
 btn.install|Y\u00fckle
 btn.update|G\u00fcncelle
 help.Ultrawide|Do\u011fru g\u00f6r\u00fc\u015f alan\u0131 ve HUD ile ultra geni\u015f boyutta \u00e7izer (VI-Ultrawide yamalar\u0131 BUNT i\u00e7inde yerle\u015fiktir, indirme gerekmez).\nOtomatik: bu monit\u00f6r\u00fcn kendi boyutu (yaln\u0131zca 16:9'dan geni\u015fse). Kapal\u0131: yanlarda siyah bantl\u0131 16:9. 16:9'dan daha a\u011f\u0131rd\u0131r: FSR veya XeSS ile kullan.\nDuraklatma haritas\u0131n\u0131 bozabilir; bir \u015fey yanl\u0131\u015f g\u00f6r\u00fcn\u00fcrse Kapal\u0131 yap.
@@ -282,10 +321,12 @@ tooldesc.Cache Storage|Her \u00f6nbelle\u011fi \u00f6l\u00e7\u00fcn ve bir grubu
 tool.Delete Mod|Modu sil
 tooldesc.Delete Mod|Bir DLL veya ASI dosyas\u0131n\u0131 Geri D\u00f6n\u00fc\u015f\u00fcm Kutusu\u2019na ta\u015f\u0131. Topluluk modlar\u0131n\u0131 Modlar sayfas\u0131ndan sil.
 btn.deleteMod|Sil
+msg.compileFinishing|G\u00f6lgelendirici haz\u0131rl\u0131\u011f\u0131 tamamlan\u0131yor...
 msg.compileCanceled|G\u00f6lgelendirici derlemesi iptal edildi. Derleyici ba\u015flat\u0131lmad\u0131.
 msg.retiredRadioBusy|Eski Spotify Radio dosyalar\u0131 kald\u0131r\u0131lamad\u0131. BUNT klas\u00f6r\u00fcn\u00fc kullanan programlar\u0131 kapat\u0131p tekrar deneyin.
 msg.addonBlocked|Windows, {0} ({1}) indirmesini engelledi. Bu mod i\u00e7in otomatik indirmeler duraklat\u0131ld\u0131. Korumay\u0131 a\u00e7\u0131k tutun ve antivir\u00fcs ge\u00e7mi\u015fini kontrol edin.
 msg.deleteAddon|{0} kapat\u0131ls\u0131n ve kurulu dosyalar\u0131 silinsin mi?
+msg.restoreBundledMod|Tam BUNT ZIP ar\u015fivinden preinstalled\\{0}.zip dosyas\u0131n\u0131 geri y\u00fckleyin
 msg.closeModGame|\u00d6nce oyunu kapat\u0131n.
 msg.noModFiles|DLL veya ASI modu bulunamad\u0131.
 msg.deleteMod|Dosya Geri D\u00f6n\u00fc\u015f\u00fcm Kutusu\u2019na ta\u015f\u0131ns\u0131n m\u0131? Y\u00f6netilen modlar oyun a\u00e7\u0131ld\u0131\u011f\u0131nda geri gelebilir.
@@ -316,6 +357,7 @@ msg.shaderOffer|Shader ayarlar\u0131 de\u011fi\u015fti. Tak\u0131lmalar\u0131 az
 msg.shaderReset|T\u00fcm \u00f6nbellek {0} konumuna yedeklendi. Oyun gerekti\u011finde \u00f6nbelle\u011fi yeniden olu\u015fturacak. Bir sonraki a\u00e7\u0131l\u0131\u015f daha uzun s\u00fcrebilir.
 tool.Shader Cache Folder|Shader \u00d6nbelle\u011fi
 tooldesc.Shader Cache Folder|Shader'lar ve kodu \u00e7\u00f6z\u00fclm\u00fc\u015f oyun verileri dahil t\u00fcm \u00f6nbelle\u011fi yeniden derlemeden ba\u015fka bir s\u00fcr\u00fcc\u00fcye ta\u015f\u0131r. Varsay\u0131lan klas\u00f6r %LOCALAPPDATA%\\jaxe\\cache.
+msg.cacheOverlap|Ayr\u0131 bir klas\u00f6r se\u00e7in. \u00d6nbellek klas\u00f6rleri birbirinin i\u00e7inde olamaz.
 msg.pickCache|BUNT \u00f6nbelle\u011fi i\u00e7in bir klas\u00f6r se\u00e7. Ge\u00e7erli klas\u00f6r {0}.
 msg.cacheMoved|BUNT \u00f6nbelle\u011fi art\u0131k {0} konumunda.
 ui.cacheTotal|Toplam \u00f6nbellek  {0}
@@ -471,7 +513,9 @@ sw.JAXE_PRELOAD_THREADS|Shader derleme i\u015f par\u00e7ac\u0131klar\u0131: low,
 sw.JAXE_LOAD_RESET|0 y\u00fcklemelerden sonraki otomatik kare s\u0131f\u0131rlamay\u0131 kapat\u0131r (ba\u015flat\u0131c\u0131 bunu 12 GB alt\u0131 kartlarda a\u00e7ar).
 sw.JAXE_HEAP_FIRST_LANE|AMD \u00e7\u00f6kme d\u00fczeltmesi, 1. k\u0131s\u0131m: descriptor heap indeksleri dalga ba\u015f\u0131na tek de\u011fer olarak okunur. 0 kapatmay\u0131 zorlar.
 sw.JAXE_MESH_COUNTS|AMD \u00e7\u00f6kme d\u00fczeltmesi, 2. k\u0131s\u0131m: mesh programlar\u0131 ger\u00e7ekten yazd\u0131klar\u0131 say\u0131lar\u0131 bildirir.
-sw.JAXE_CABLE_BARRIER|Deneysel. GPU kilitlenmelerini ara\u015ft\u0131rmak i\u00e7in kablo \u00e7izimini e\u015fzamanlar. FPS d\u00fc\u015febilir. Varsay\u0131lan olarak kapal\u0131d\u0131r.
+sw.JAXE_MESH_GUARD_LITE|RX 7900 XT/XTX profili tek kay\u0131tlar\u0131 y\u00fck s\u0131n\u0131r\u0131 olmadan denetler. 0, s\u0131n\u0131r\u0131 ve GPU saya\u00e7lar\u0131n\u0131 geri getirir.
+sw.JAXE_MESH_BARRIER|RX 7900 XT/XTX profili \u00fc\u00e7 g\u00f6lgelendirici \u00e7iftinin tekli dolayl\u0131 \u00e7a\u011fr\u0131lar\u0131n\u0131 e\u015fitler. 0 e\u015fitlemeyi kapat\u0131r. FPS d\u00fc\u015febilir.
+sw.JAXE_CABLE_BARRIER|RX 7900 XT/XTX profili, kablolar\u0131 tam kal\u0131nl\u0131kta \u00e7izmek i\u00e7in full8 ile her sekiz do\u011frudan \u00e7a\u011fr\u0131da bir bariyer uygular. full her \u00e7a\u011fr\u0131da bariyer uygular, 1 yaln\u0131zca e\u015fitler, 0 kapat\u0131r. FPS d\u00fc\u015febilir.
 sw.JAXE_OWNED_SLAB|AMD RX 7000 (RDNA 3) kartlarda d\u00fcnya y\u00fcklenirken GPU tak\u0131lmalar\u0131n\u0131 \u00f6nlemek i\u00e7in GPU'ya ait kopyalar\u0131n payla\u015f\u0131ml\u0131 heap'lere yerle\u015ftirilmesini kapat\u0131r.
 sw.JAXE_D3D12_DRED|\u00c7\u00f6kme verisi: GPU \u00e7\u00f6kme ayr\u0131nt\u0131lar\u0131n\u0131 kaydeder. Kare h\u0131z\u0131na mal olur (ba\u015fka yerde \u00f6l\u00e7\u00fclen yakla\u015f\u0131k 13 %); yaln\u0131zca bir \u00e7\u00f6kmeyi yakalamak i\u00e7in kullan.
 sw.JAXE_PERF_OVERLAY|Ba\u015flang\u0131\u00e7ta F1 performans paneli a\u00e7\u0131k.
@@ -502,7 +546,7 @@ fix.lowTextures8gb.title|8 GB kartlarda eksik zemin/a\u011fa\u00e7 veya d\u00fc\
 fix.noMods.desc|Sorunun bir moddan kaynaklan\u0131p kaynaklanmad\u0131\u011f\u0131n\u0131 s\u0131namak i\u00e7in mods klas\u00f6r\u00fcnden hi\u00e7bir \u015fey y\u00fcklemez. Modlar\u0131n\u0131 geri almak i\u00e7in S\u0131f\u0131rla.
 fix.noMods.title|Bir mod soruna yol a\u00e7\u0131yor olabilir
 fix.reticle9000.desc|G\u00fcncel motor Windows'ta Wave64 ile bilinen ni\u015fang\u00e2hlar\u0131 RET-B (Guru#3934) \u00fczerinden otomatik olarak dener. AMD \u00e7\u00f6kme korumas\u0131n\u0131 Otomatik'te b\u0131rak\u0131n. Eski ni\u015fang\u00e2h d\u00fczeltmesini s\u0131f\u0131rlay\u0131n, \u00f6zel JAXE_AMD_LEAVE_OUT de\u011ferlerini kald\u0131r\u0131n ve oyunu yeniden ba\u015flat\u0131n.
-fix.reticle9000.title|AMD RX 6000, 7000 ve 9000 i\u00e7in otomatik k\u0131rm\u0131z\u0131 noktal\u0131 ni\u015fang\u00e2hlar
+fix.reticle9000.title|AMD RX 5000, 6000, 7000 ve 9000 i\u00e7in otomatik k\u0131rm\u0131z\u0131 noktal\u0131 ni\u015fang\u00e2hlar
 fix.radeonLighting.desc|I\u015f\u0131k titreme d\u00fczeltmesini \u00e7al\u0131\u015ft\u0131r\u0131r. Yakla\u015f\u0131k 1,3 GB daha fazla video belle\u011fi kullan\u0131r (bellek tasarruflar\u0131 kapan\u0131r); 8-12 GB kartlarda dokular ge\u00e7 y\u00fckleniyorsa kullanmay\u0131n.
 fix.radeonLighting.title|I\u015f\u0131klar veya g\u00f6lgeler titriyor (Radeon)
 fix.reticleWin10.desc|Oyunun kendi ni\u015fang\u00e2h \u00e7izimlerinden birini geri getirir ve di\u011fer iki AMD korumas\u0131n\u0131 korur. Bir hastane sahnesinde \u00e7\u00f6kmeye yol a\u00e7abilir. Bu ayar ni\u015fang\u00e2h aktar\u0131m\u0131n\u0131 kapat\u0131r. Aktar\u0131m\u0131 denemeden \u00f6nce S\u0131f\u0131rla'y\u0131 se\u00e7in.
@@ -571,7 +615,6 @@ help.FwSmooth|B\u00fck\u00fclen g\u00f6r\u00fcnt\u00fcn\u00fcn titremesini sakin
 help.FwStrength|Bekleyen d\u00f6n\u00fc\u015f\u00fcn ne kadar\u0131n\u0131n g\u00f6sterilece\u011fi. %100: tamam\u0131. Daha d\u00fc\u015f\u00fck: daha sakin kenarlar, daha az h\u0131zlanma. %100 \u00fczeri: biraz ilerisini \u00e7izer (durdu\u011funda fazla savrulabilir).
 help.FwWithFg|Kare \u00fcretimiyle (XeSS 2x-6x veya FSR 2x) frame warp'\u0131 a\u00e7\u0131k tutar. \u00dcretilen kareler b\u00fck\u00fclm\u00fc\u015f g\u00f6r\u00fcnt\u00fclerden olu\u015fturulur: Kapal\u0131 haliyle kar\u015f\u0131la\u015ft\u0131r.
 help.HdrPaperWhite|HDR a\u00e7\u0131kken men\u00fclerin, HUD'un ve beyaz ka\u011f\u0131t benzeri y\u00fczeylerin nit cinsinden parlakl\u0131\u011f\u0131. G\u00f6r\u00fcnt\u00fc Windows'a g\u00f6re s\u00f6n\u00fck g\u00f6r\u00fcn\u00fcyorsa art\u0131r; karanl\u0131k odada d\u00fc\u015f\u00fcr.
-help.Kerosene|Kerosene mod men\u00fcs\u00fc (\u00fc\u00e7\u00fcnc\u00fc taraf, MIT; bir kez indirilir). F12 a\u00e7ar; kumandada a\u00e7\u0131ld\u0131ktan sonra gezinilir (kumanda k\u0131sayolu yoktur). Kendi ayarlar\u0131ndan tu\u015f se\u00e7medik\u00e7e h\u0131zl\u0131 eylemlerde tu\u015f atanmaz. Modlar > Modlar A\u00e7\u0131k gerektirir; \u00c7ok oyunculu a\u00e7\u0131kken kapal\u0131 kal\u0131r.
 help.Multiplayer|FasterMP \u00e7evrimi\u00e7i \u00e7ok oyunculu (\u00fc\u00e7\u00fcnc\u00fc taraf, GPL-3.0; bir kez indirilir). A\u00e7\u0131k: serbest dola\u015f\u0131mda sunucu taray\u0131c\u0131s\u0131 kendili\u011finden a\u00e7\u0131l\u0131r veya F7'ye bas (kumanda: RB + y\u00f6n yukar\u0131). Yukar\u0131/A\u015fa\u011f\u0131 se\u00e7er, Enter kat\u0131l\u0131r, R yeniler. F8 konsolunu a\u00e7ar (ara\u00e7 kameras\u0131 otomatik ortalamay\u0131 da a\u00e7\u0131p kapat\u0131r). A\u00e7\u0131kken hikaye g\u00f6revleri kapal\u0131d\u0131r (konsol: story on). Mod men\u00fcs\u00fc (VISE) bununla birlikte y\u00fcklenmez (ikisi birden a\u00e7\u0131l\u0131\u015fta \u00e7\u00f6ker).\nAra\u00e7lar > \u00c7ok Oyunculuyu G\u00fcncelle en yeni s\u00fcr\u00fcm\u00fc al\u0131r. Modlar > Modlar A\u00e7\u0131k gerektirir. Kapal\u0131: y\u00fcklenmez.
 help.OverlayCorner|F1 performans katman\u0131n\u0131n ekran\u0131n hangi k\u00f6\u015fesinde duraca\u011f\u0131.
 help.RainFix|1.0.2.1 s\u00fcr\u00fcm\u00fcnde serbest dola\u015f\u0131mda eksik olan ya\u011fmuru geri getirir. G\u00f6revler ve ara sahneler kendi hava durumunu korur (VODKA'dan uyarland\u0131). Varsay\u0131lan olarak a\u00e7\u0131k; oyunda F10 > G\u00f6r\u00fcnt\u00fc alt\u0131ndan canl\u0131 de\u011fi\u015ftirilebilir.
@@ -635,7 +678,6 @@ lbl.FwSmooth|Yumu\u015fatma
 lbl.FwStrength|G\u00fc\u00e7
 lbl.FwWithFg|Kare \u00fcretimi ile
 lbl.HdrPaperWhite|HDR ka\u011f\u0131t beyaz\u0131 (nit)
-lbl.Kerosene|Kerosene men\u00fcs\u00fc (F12)
 lbl.Multiplayer|\u00c7ok oyunculu (FasterMP, F7)
 lbl.OverlayCorner|F1 katman konumu
 lbl.RainFix|Ya\u011fmur D\u00fczeltmesi (Deneysel)
@@ -808,7 +850,7 @@ page.cancel|\u0130ptal
 page.free|{0}  -  {1:N0} GB bo\u015f
 page.note|40 GB bo\u015f alan, y\u00f6netici izni ve yeniden ba\u015flatma gerekir. Bu i\u015flem t\u00fcm s\u00fcr\u00fcc\u00fclerde otomatik disk belle\u011fi y\u00f6netimini kapat\u0131r ve mevcut dosyalar\u0131 ta\u015f\u0131maz.
 page.title|32 GB disk belle\u011fi dosyas\u0131 ayarla
-play.prof.Other|Di\u011fer ekran kart\u0131\nNVIDIA, Intel ve di\u011fer GPU\u2019lar. Ayr\u0131nt\u0131 d\u00fczeyi belle\u011fe g\u00f6re belirlenir.
+play.prof.Other|Di\u011fer ekran kart\u0131\nUygun profil yok. Ayr\u0131nt\u0131 d\u00fczeyi kullan\u0131labilir belle\u011fe g\u00f6re belirlenir.
 play.prof.RX 6000|RX 6000\nRX 6000 i\u00e7in FSR Kalite ve uyumlu g\u00f6lgelendiriciler.
 play.prof.RX 7000|RX 7000\nOtomatik ayarlama, RX 7000 \u00fczerinde FSR 4 ile 3.1\u2019i kar\u015f\u0131la\u015ft\u0131rabilir.
 play.prof.RX 9000|RX 9000\nFSR \u00f6l\u00e7e\u011fi ve ayr\u0131nt\u0131 d\u00fczeyi belle\u011fe g\u00f6re otomatik ayarlan\u0131r.
@@ -859,7 +901,7 @@ sw.JAXE_FINAL_GATHER_0|Deneysel AMD FinalGather shader 2dc364df5d3278b8.
 sw.JAXE_FINAL_GATHER_1|Deneysel AMD FinalGather shader 940c2635dc1312f4.
 sw.JAXE_FINAL_GATHER_SYNC|AMD testi: yaln\u0131zca iki FinalGather g\u00f6nderimi \u00f6ncesi ve sonras\u0131nda GPU i\u015fini s\u0131ralar.
 sw.JAXE_FIXED_PARITY|Se\u00e7ili FinalGather yedeklerinde sabit dama tahtas\u0131 e\u015fli\u011fini test eder. Kareye g\u00f6re de\u011fi\u015fen g\u00fcr\u00fclt\u00fcy\u00fc korur.
-sw.JAXE_GUARD_MESH_INDIRECT|Deneysel. RX 7900 XT ve XTX kilitlenmeleri i\u00e7in dolayl\u0131 mesh \u00e7izim arg\u00fcmanlar\u0131n\u0131 GPU'da denetler. Otomatik modda sadece RX 7900 XT ve XTX i\u00e7in etkinle\u015fir. Performans\u0131 d\u00fc\u015f\u00fcrebilir veya geometriyi gizleyebilir.
+sw.JAXE_GUARD_MESH_INDIRECT|reported \u00fc\u00e7 g\u00f6lgelendirici \u00e7iftini, 1 t\u00fcm \u00e7iftleri denetler. 0 denetimi kapat\u0131r. FPS d\u00fc\u015febilir veya geometri gizlenebilir.
 sw.JAXE_KEEP_READBACK|AMD testi: haz\u0131rland\u0131k\u00e7a g\u00f6nderim a\u00e7\u0131kken bekleyen doku geri okumalar\u0131 i\u00e7eren g\u00f6nderimlerin b\u00f6l\u00fcnmesine izin verir.
 sw.JAXE_KILLS_GO_ON|Shader \u00e7evirisi: \u00f6ld\u00fcr\u00fclen \u015feritlerin d\u0131\u015fa aktar\u0131ma kadar devam etti\u011fi piksel programlar\u0131. Ayars\u0131z: Windows'ta AMD kartta konsol bi\u00e7imi cihaz\u0131 kald\u0131rd\u0131\u011f\u0131nda (0x887A0006) ye\u015fillik kenarlar\u0131n\u0131 temiz tutar. 0: hi\u00e7biri. all: t\u00fcm programlar. Veya hash listesi.
 sw.JAXE_LIGHTING_DEEP|Aday atlas yazarlar\u0131n\u0131 belirler ve biti\u015fik g\u00f6lge g\u00fcncellemelerini \u00f6l\u00e7er. Ayd\u0131nlatma yoklamalar\u0131 gerektirir.
@@ -915,20 +957,18 @@ tool.Send Feedback|Geri Bildirim G\u00f6nder
 tool.Start Benchmark Preset|K\u0131yaslama \u00d6n Ayar\u0131n\u0131 Ba\u015flat
 tool.Tester Key|Test Anahtar\u0131
 tool.Update DirectX|DirectX'i G\u00fcncelle
-tool.Update Kerosene|Kerosene'i G\u00fcncelle
 tool.Update Multiplayer|\u00c7ok Oyunculuyu G\u00fcncelle
 tool.Update VISE|VISE'\u0131 G\u00fcncelle
 tooldesc.Create Desktop Shortcut|Simgesiyle birlikte masa\u00fcst\u00fcnde BUNT ba\u015flat\u0131c\u0131 k\u0131sayolunu (BUNT.lnk) olu\u015fturur veya onar\u0131r.
 tooldesc.Get AMD-NR Launcher|Yerel NR model \u00e7\u0131karma, Play Anywhere ve Masa\u00fcst\u00fc NR i\u00e7in iste\u011fe ba\u011fl\u0131 resmi AMD-NR Launcher'\u0131 (76 MB) amdnr\\ klas\u00f6r\u00fcne indirir.
 tooldesc.Get AMD-NR Mochi|RDNA 2, 3 ve 4 i\u00e7in Mochi Direct D3D12 ACO n\u00f6ral i\u015fleme \u00e7al\u0131\u015fma zaman\u0131n\u0131 (121 MB) amdnr\\ klas\u00f6r\u00fcne indirir ve kurar.
 tooldesc.Get AMD-NR Suite|6x XeFG Kare \u00dcretimi, Ray Regeneration, N\u00f6ral \u0130\u015fleme ve FSR 4 Fast i\u00e7in AMD-NR Paketini (430 MB, 3zwr1/AMD-NR---OptiScaler) amdnr\\ klas\u00f6r\u00fcne indirir ve kurar.
-tooldesc.Get Custom Radio|Custom Radio Station topluluk modunu (kunaiss) GitHub s\u00fcr\u00fcm\u00fcnden indirir: kendi m\u00fcziklerin bir radyo istasyonunda \u00e7alar (oynat, duraklat, sonraki, ses, istasyon ad\u0131). Mod men\u00fcs\u00fc a\u00e7\u0131k olmal\u0131d\u0131r (Modlar > Mod men\u00fcs\u00fc). M\u00fczikler a\u00e7\u0131lan music klas\u00f6r\u00fcne konur; g\u00fcncellemek i\u00e7in tekrar \u00e7al\u0131\u015ft\u0131r (m\u00fcziklerin ve ayarlar\u0131n kal\u0131r).
+tooldesc.Get Custom Radio|kunaiss'in Custom Radio v2.0.4 modunu kurar veya g\u00fcnceller. Tek oyunculu modda Modlar > Mod men\u00fcs\u00fc (VISE) se\u00e7ene\u011fini a\u00e7. Yerel dosyalar, Spotify veya YouTube ba\u011flant\u0131lar\u0131 ile m\u00fczik dinle. Mod, YouTube i\u00e7in ek ara\u00e7lar indirir. M\u00fcziklerin ve ayarlar\u0131n korunur.
 tooldesc.Open AMD-NR Folder|\u0130ndirilen AMD-NR Paketi, Mochi \u00e7al\u0131\u015fma zaman\u0131 ve model ara\u00e7lar\u0131n\u0131 i\u00e7eren amdnr\\ klas\u00f6r\u00fcn\u00fc a\u00e7ar.
 tooldesc.Send Feedback|Bu BUNT derlemesinin geli\u015ftiricilerine yaz: bir sorun, bir istek veya iyi \u00e7al\u0131\u015fan bir \u015fey. En yeni g\u00fcnl\u00fckler ve ayarlar eklenebilir (kullan\u0131c\u0131 ad\u0131n, PC ad\u0131 ve a\u011f adresleri \u00e7\u0131kar\u0131l\u0131r).
 tooldesc.Start Benchmark Preset|Derlemeleri ve PC'leri kar\u015f\u0131la\u015ft\u0131rmak i\u00e7in oyunu sabit k\u0131yaslama ayarlar\u0131yla (Series X, 1080p, yerel FSR, 60 fps, kare \u00fcretimi yok, mod men\u00fcs\u00fc yok) bir kez ba\u015flat\u0131r. Kendi ayarlar\u0131n de\u011fi\u015fmez. K\u0131sayol: jaxe.ps1 -NoGui -Benchmark.
 tooldesc.Tester Key|Yaln\u0131zca geli\u015ftiricilerden test anahtar\u0131 alan test\u00e7iler, y\u00f6neticiler ve moderat\u00f6rler i\u00e7indir: bu PC daha fazla raporu tam ayr\u0131nt\u0131 ve test\u00e7i ad\u0131yla g\u00f6nderebilir. Aksi halde bo\u015f b\u0131rak.
 tooldesc.Update DirectX|bin\\D3D12 i\u00e7indeki DirectX 12 Agility SDK'y\u0131 denetler ve onar\u0131r (her a\u00e7\u0131l\u0131\u015fta da denetlenir).
-tooldesc.Update Kerosene|Kerosene'i (Modlar > Kerosene men\u00fcs\u00fc) denetler ve onar\u0131r; yeni s\u00fcr\u00fcm \u00e7\u0131kt\u0131\u011f\u0131nda haber verir.
 tooldesc.Update Multiplayer|En yeni FasterMP s\u00fcr\u00fcm\u00fcn\u00fc al\u0131r (\u00e7evrimi\u00e7i \u00e7ok oyunculu, Modlar > \u00c7ok oyunculu). Her a\u00e7\u0131l\u0131\u015fta kendili\u011finden de g\u00fcncellenir.
 tooldesc.Update VISE|En yeni VISE mod men\u00fcs\u00fcn\u00fc \u015fimdi denetler (Modlar > Mod men\u00fcs\u00fc) ve onar\u0131r. Ayr\u0131ca 6 saatte bir kendili\u011finden denetler; sorunlu oldu\u011fu bilinen s\u00fcr\u00fcmler atlan\u0131r.
 ui.apply|Uygula
@@ -1041,7 +1081,7 @@ help.LensPrecision|Parlama veya \u0131\u015f\u0131k yay\u0131lmas\u0131 i\u00e7i
 lbl.MemoryManagement|Bellek y\u00f6netimi
 help.MemoryManagement|Otomatik, etkin harici GPU'nun kapasitesini ve Windows'un anl\u0131k bellek b\u00fct\u00e7esini kullan\u0131r. Bellek darald\u0131\u011f\u0131nda bo\u015fta kalan kaynaklar\u0131 serbest b\u0131rak\u0131r ve doku ayr\u0131nt\u0131s\u0131n\u0131 azalt\u0131r. Kapal\u0131, bu profili devre d\u0131\u015f\u0131 b\u0131rak\u0131r. Bir sonraki ba\u015flatmada uygulan\u0131r.
 lbl.MeshGuard|Dolayl\u0131 mesh dispatch denetimi
-help.MeshGuard|Deneysel olarak dolayl\u0131 mesh dispatch parametrelerini GPU'da denetler. Otomatik, RX 6700M, 6700 XT, 7900 XT ve 7900 XTX kartlar\u0131nda etkinle\u015fir. Varsay\u0131lan olarak kapal\u0131d\u0131r. Bir testte kare h\u0131z\u0131 yakla\u015f\u0131k yar\u0131ya d\u00fc\u015ft\u00fc. Yaln\u0131zca kart\u0131n kilitleniyorsa a\u00e7.
+help.MeshGuard|Profil, RX 7900 XT/XTX kartlar\u0131nda \u00fc\u00e7 g\u00f6lgelendirici \u00e7iftini denetleyip e\u015fitler ve kablo \u00e7izimlerini sekizli gruplar h\u00e2linde i\u015fler. Otomatik, RX 6700M, 6700 XT, 7900 XT ve XTX kartlar\u0131nda t\u00fcm \u00e7iftleri denetler. A\u00e7\u0131k, t\u00fcm kartlarda t\u00fcm \u00e7iftleri denetler ve FPS de\u011ferini ciddi \u00f6l\u00e7\u00fcde d\u00fc\u015f\u00fcrebilir. Kapal\u0131 profili devre d\u0131\u015f\u0131 b\u0131rak\u0131r.
 lbl.StarburstStrength|I\u015f\u0131k \u00e7izgilerinin \u015fiddeti
 help.StarburstStrength|Parlak \u0131\u015f\u0131klar\u0131n \u00e7evresindeki \u00e7izgileri ayarlar. Her parlama ge\u00e7i\u015fi bu \u015fiddeti kullan\u0131r. %0 \u00e7izgileri kald\u0131r\u0131r, %100 \u00f6zg\u00fcn g\u00f6r\u00fcn\u00fcm\u00fc korur.
 lbl.UploadMode|GPU'ya veri aktar\u0131m\u0131
@@ -1095,4 +1135,22 @@ pkg.sdkFailed|DirectX 12 Agility SDK {0} indirilemedi veya y\u00fcklenemedi. Ba\
 msg.image32|Jaxe desteklenen bir 64 bit oyun g\u00f6r\u00fcnt\u00fcs\u00fc gerektirir. Se\u00e7ilen oyun klas\u00f6r\u00fcn\u00fc kontrol edin. Dosya 32 bit.
 msg.cacheFull|\u00d6nbellek diski dolu (Windows hatas\u0131 112). Jaxe \u00f6nbelle\u011finin bulundu\u011fu diskte yer a\u00e7\u0131p tekrar deneyin.
 msg.rx6000Package|RX 6000 paketi eksik. Jaxe en yeni motoru standart g\u00f6lgelendiricilerle kullanacak. Ba\u011flant\u0131y\u0131 ve bo\u015f disk alan\u0131n\u0131 kontrol edin. Oyun tekrar ba\u015flat\u0131ld\u0131\u011f\u0131nda indirme yeniden denenecek.
+lbl.Kerosene|Kerosene men\xfcs\xfc
+help.Kerosene|Modlar a\xe7\u0131k olmal\u0131. BUNT s\xfcr\xfcm\xfcnde F12 ile a\xe7\u0131l\u0131r, kumandayla gezinilir. Orijinal s\xfcr\xfcmde tu\u015flar de\u011fi\u015febilir.
+lbl.KeroseneChannel|Kerosene g\xfcncellemeleri
+help.KeroseneChannel|BUNT s\xfcr\xfcm\xfc sabittir. Orijinal s\xfcr\xfcm, men\xfc etkinse oyunu ba\u015flat\u0131rken alt\u0131 saatte bir g\xfcncelleme arar. Ara\xe7lar'dan hemen g\xfcncelleyebilir veya geri d\xf6nebilirsin.
+opt.Jaxe managed|BUNT y\xf6netiminde
+opt.Latest upstream|Son orijinal s\xfcr\xfcm
+tool.Update Kerosene|Kerosene'i g\xfcncelle
+tooldesc.Update Kerosene|S\xfcr\xfcmleri kar\u015f\u0131la\u015ft\u0131r ve se\xe7ili kanal\u0131 yeniden y\xfckle.
+tool.Restore managed Kerosene|BUNT Kerosene'e geri d\xf6n
+tooldesc.Restore managed Kerosene|Ayarlar\u0131n\u0131 koruyarak BUNT s\xfcr\xfcm\xfcne d\xf6n ve otomatik g\xfcncellemeleri durdur.
+pkg.menuWarning|Oyun ba\u015flat\u0131ld\u0131\u011f\u0131nda \xfc\xe7\xfcnc\xfc taraf Kerosene s\xfcr\xfcmleri otomatik indirilip \xe7al\u0131\u015ft\u0131r\u0131lacak. BUNT ile uyumsuz olabilirler. Klavye ve kumanda k\u0131sayollar\u0131 farkl\u0131 olabilir. Devam edilsin mi?
+pkg.menuRestore|BUNT y\xf6netimindeki Kerosene {0} s\xfcr\xfcm\xfcne d\xf6n\xfcls\xfcn ve otomatik g\xfcncellemeler durdurulsun mu?
+pkg.menuVersions|Y\xfckl\xfc Kerosene: {0}\nJaxe s\xfcr\xfcm\xfc: {1}\nSon orijinal s\xfcr\xfcm: {2}
+pkg.menuUnavailable|Orijinal paket do\u011frulanamad\u0131. Daha sonra tekrar dene veya BUNT s\xfcr\xfcm\xfcne d\xf6n.
+pkg.menuForce|{0} ({1}) \u015fimdi indirilip yeniden y\xfcklensin mi?
+pkg.menuBusy|\xd6nce oyunu kapat.
+pkg.unknown|Kullan\u0131lam\u0131yor
+pkg.inactive|Etkin de\u011fil veya bilinmiyor
 '@

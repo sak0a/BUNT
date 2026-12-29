@@ -1,6 +1,7 @@
 """Check a local Jaxe release ZIP before publishing it. Never run its contents."""
 
 import argparse
+import hashlib
 import re
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -78,6 +79,26 @@ def check_release(path, *, tag=None):
             cmd = (root / name).read_bytes().lower()
             if b"%~dp0jaxe.ps1" not in cmd or (b"-classic" in cmd) != classic:
                 raise ValueError(f"wrong launcher route in {name}")
+        # The standalone mod has no online fallback. Read its pin from the exported catalog.
+        prone = re.search(rb"(?m)^[ \t]*AddProne\s*=\s*@\{", launcher)
+        if prone:
+            entry = re.split(rb"(?m)^[ \t]*Add\w+\s*=\s*@\{", launcher[prone.end():], maxsplit=1)[0]
+            packed = re.search(rb"\bPacked\s*=\s*'([a-fA-F0-9]{64})'", entry)
+            bundle = root / "preinstalled/AddProne.zip"
+            if not packed or not bundle.is_file() or hashlib.sha256(bundle.read_bytes()).hexdigest() != packed[1].decode().lower():
+                raise ValueError("missing or mismatched preinstalled/AddProne.zip for this launcher")
+        if b"KeroseneChannel =" in launcher:
+            tag = re.search(rb"\$KeroseneTag = 'v([^']+)'", launcher)
+            folder = root / "kerosene-patched"
+            for file in ("Kerosene.asi", "kerosene.patch", "LICENSE", "THIRD-PARTY.txt"):
+                if not (folder / file).is_file() or not (folder / file).stat().st_size:
+                    raise ValueError(f"missing managed Kerosene file {file}")
+            # Check Windows resource strings without loading the ASI, including on Linux.
+            menu = (folder / "Kerosene.asi").read_bytes()
+            if (not tag or b"MZ" != menu[:2]
+                    or "Kerosene for Jaxe (F12)".encode("utf-16le") not in menu
+                    or ("\0" + tag[1].decode("ascii") + "\0").encode("utf-16le") not in menu):
+                raise ValueError("managed Kerosene build does not match the launcher")
         if not any((root / "bin/shader-replace").glob("*.dxil")):
             raise ValueError("missing extracted bin/shader-replace shaders")
         if any(name.lower().startswith("vise-scripts/") for name in names):

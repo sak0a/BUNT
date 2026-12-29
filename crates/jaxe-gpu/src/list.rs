@@ -278,7 +278,12 @@ pub(crate) fn with_recording<R>(
         &LIST_FUNCTIONS, &NEWER_LIST_FUNCTIONS, &noted::FUNCTIONS, &noted::NEWER_FUNCTIONS,
         &noted::PAIR_FUNCTIONS, &noted::NEWER_PAIR_FUNCTIONS,
     ];
-    if !ours.iter().any(|f| table == f.0.as_ptr().cast()) {
+    if !ours.into_iter()
+        .chain(noted::COMPACT.iter().flatten())
+        .chain(noted::BATCHED.iter().flatten())
+        .chain(noted::packet::methods())
+        .any(|f| table == f.0.as_ptr().cast())
+    {
         return None;
     }
     noted::drain(this);
@@ -1348,6 +1353,8 @@ extern "system" fn list_type(this: This) -> u32 {
     unsafe { (*this.cast::<List>()).kind }
 }
 extern "system" fn close(this: This) -> HRESULT {
+    #[cfg(feature = "diagnostics")]
+    let _timing = crate::mip_trace::span(crate::mip_trace::Kind::CloseList, 0);
     crate::frame_lab::note(crate::frame_lab::Op::Close);
     let _zone = jaxe_tracy::zone!("list: close");
     if let Some(host) = host_list(this) {
@@ -1492,7 +1499,12 @@ extern "system" fn barrier(this: This, count: u32, barriers: *const Barrier) -> 
     if let Some(list) = host_list(this)
         && !barriers.is_null()
     {
-        crate::cardzones::title(list, crate::cardzones::TITLE_BARRIERS);
+        let zone = if crate::native_trials::profile() {
+            crate::cardzones::LEGACY_BARRIERS
+        } else {
+            crate::cardzones::TITLE_BARRIERS
+        };
+        crate::cardzones::title(list, zone);
         // SAFETY: the title passes `count` barriers.
         let barriers = unsafe { std::slice::from_raw_parts(barriers, count as usize) };
         let mut host: Vec<Barrier> = barriers
@@ -3041,7 +3053,7 @@ mod state {
         with_state(this, |list, s| s.dispatch(list, x, y, z, threads));
     }
     /// Retain the direct/indirect distinction before `with_state` borrows the state mutably.
-    fn ret_b_direct(this: This) -> bool {
+    pub(super) fn ret_b_direct(this: This) -> bool {
         if this.is_null() {
             return false;
         }
@@ -3358,7 +3370,6 @@ extern "system" fn barrier_groups(this: This, count: u32, groups: *const u8) {
     if count > 0
         && let Some(list) = host_list(this)
     {
-        crate::cardzones::title(list, crate::cardzones::TITLE_BARRIERS);
         let _orders = crate::barriers::title_groups(list, count, groups);
         #[cfg(feature = "diagnostics")]
         if _orders {
@@ -3596,4 +3607,5 @@ const fn list_table(newer: bool) -> [*const (); 160] {
 static LIST_FUNCTIONS: Table<160> = Table(list_table(false));
 static NEWER_LIST_FUNCTIONS: Table<160> = Table(list_table(true));
 
+pub mod native;
 pub(crate) mod noted;

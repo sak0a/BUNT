@@ -45,7 +45,7 @@ const KEPT: &[Kept] = &[
     // rules_for. Ordinary translations retain the v2026.12.20.1 fingerprint.
     Kept {
         path: "emit/bitcode/opt.rs",
-        ours: 0x7503872b22a8c7eb,
+        ours: 0xf05c75ad3efd9df8,
         upstream: include_str!("../key-sources/v2026.12.20.1/emit/bitcode/opt.rs.txt"),
         upstream_fnv: 0x04338ce8b84ce098,
     },
@@ -71,26 +71,27 @@ const KEPT: &[Kept] = &[
     // Tag 20 includes those offsets when enabled. The original RX pack keeps its old keys.
     Kept {
         path: "native.rs",
-        ours: 0xcd7841d329db3287,
+        ours: 0x47afa656ba029abb,
         upstream: include_str!("../key-sources/v2026.12.18.7/native.rs.txt"),
         upstream_fnv: 0xb95622a16e5d0c34,
     },
     // RX 6000 quad edges and glass optimization: rules_for includes each
     // trial's source only for selected programs.
     Kept {
+        // feed_code keys both sun tile edits when JAXE_SUN_TILE_PACK is active.
         path: "emit/by_hash.rs",
-        ours: 0x25ff344196457924,
+        ours: 0x8dfc08ea31f37fa2,
         upstream: include_str!("../key-sources/v2026.12.18.7/emit/by_hash.rs.txt"),
         upstream_fnv: 0xab75c522e3a21219,
     },
     // Keep the original key for unchanged translations after DexterZoo's jump fix.
     Kept {
         path: "structure.rs",
-        ours: 0x220669b878304d92,
+        ours: 0x967c4ddac6157362,
         upstream: include_str!("../key-sources/v2026.12.22.2/structure.rs.txt"),
         upstream_fnv: 0xf00508108f8f8273,
     },
-    // Polaris uses the original source texts plus mesh_emu.rs in sources().
+    // Compatibility uses the full texts plus mesh_emu.rs and bary.rs in sources().
     // Keep the native path's pre-Polaris inputs for unchanged translations.
     Kept {
         path: "emit/host.rs",
@@ -98,51 +99,34 @@ const KEPT: &[Kept] = &[
         upstream: include_str!("../key-sources/ea616ed/emit/host.rs.txt"),
         upstream_fnv: 0x234e6c087f14262f,
     },
-    Kept {
-        path: "emit/rayquery.rs",
-        ours: 0x682b75a4d1d40fc1,
-        upstream: include_str!("../key-sources/ea616ed/emit/rayquery.rs.txt"),
-        upstream_fnv: 0x8a6bb11c635001f6,
-    },
-    Kept {
-        path: "emit/shader.rs",
-        ours: 0x731156e1512f03e0,
-        upstream: include_str!("../key-sources/ea616ed/emit/shader.rs.txt"),
-        upstream_fnv: 0x5deb40122648860d,
-    },
-    Kept {
-        path: "emit/sites.rs",
-        ours: 0x2812336f0c7b5a1c,
-        upstream: include_str!("../key-sources/ea616ed/emit/sites.rs.txt"),
-        upstream_fnv: 0xc5f17e4ab2f4508b,
-    },
     // Only the private RET-B compute producer skips exact mesh counts. It is
     // built in memory and never uses the normal shader translation cache.
     // The packed triangle rejection test only runs in mesh emulation.
     // Polaris uses the current sources directly, bypassing this alias.
     Kept {
         path: "emit/lower.rs",
-        ours: 0xb1cf706c61c6ace5,
+        ours: 0x2a91239138f3245f,
         upstream: include_str!("../key-sources/v2026.12.22.3/emit/lower.rs.txt"),
         upstream_fnv: 0x0a889a00ccaeb94f,
     },
-    // The Radeon fixes key only their selected programs in rules_for.
-    // lib.rs adds per-program switches to the test allowlist.
-    Kept {
-        path: "lib.rs",
-        ours: 0xd3f9a7fe94138b9a,
-        upstream: include_str!("../key-sources/v2026.12.22.3/lib.rs.txt"),
-        upstream_fnv: 0xab11cfb7d02ff7f9,
-    },
-    // Glass and classified gather trials change the optimizer mask only
-    // for the selected programs. Their rule keys include the mask.
-    Kept {
-        path: "emit/mod.rs",
-        ours: 0xdf1479ab5815c23f,
-        upstream: include_str!("../key-sources/v2026.12.22.3/emit/mod.rs.txt"),
-        upstream_fnv: 0xdfe8dedf6d1e83a7,
-    },
 ];
+
+// These remaining native translator changes are guarded by shader_work().
+// Keep the existing, byte-checked aliases only for the original path. Never
+// hide an edit to a file participating in the optimized program's identity.
+const WORK_FILES: &[&str] = &[
+    "emit/bitcode/opt.rs",
+    "emit/lower.rs",
+    "structure.rs",
+];
+
+pub(crate) fn for_shader_work(path: &str, text: &'static str, work: bool) -> &'static str {
+    if work && WORK_FILES.contains(&path) {
+        text
+    } else {
+        keyed(path, text)
+    }
+}
 
 /// The text the key takes for the file at `path` (under `src`), whose text
 /// is `text`.
@@ -182,6 +166,18 @@ mod tests {
         }
     }
 
+    #[test]
+    fn original_sources_keep_their_keys_and_work_passes_key_current_sources() {
+        for &path in WORK_FILES {
+            let item = KEPT.iter().find(|k| k.path == path).unwrap();
+            let &(_, text) = crate::OWN_SOURCES.iter().find(|&&(p, _)| p == path).unwrap();
+            assert_eq!(for_shader_work(path, text, false), item.upstream);
+            assert_eq!(for_shader_work(path, text, true), text);
+            assert_eq!(for_shader_work(path, "future edit", false), "future edit");
+            assert_eq!(for_shader_work(path, "future edit", true), "future edit");
+        }
+    }
+
     /// The kept texts are whole (a damaged copy would change the key).
     #[test]
     fn upstream_texts_are_whole() {
@@ -189,6 +185,16 @@ mod tests {
             assert_eq!(fnv(k.upstream), k.upstream_fnv, "{}", k.path);
             if k.path != "emit/lower.rs" {
                 assert!(!k.upstream.contains('\r'), "{}: line ends changed", k.path);
+            }
+        }
+    }
+
+    #[test]
+    fn compatibility_mode_selection_always_keys_current_sources() {
+        for path in ["lib.rs", "emit/mod.rs"] {
+            let &(_, text) = crate::OWN_SOURCES.iter().find(|&&(p, _)| p == path).unwrap();
+            for work in [false, true] {
+                assert!(std::ptr::eq(for_shader_work(path, text, work), text));
             }
         }
     }
@@ -253,7 +259,7 @@ mod every_translator_file {
         let tables = |f: &str| f.starts_with("emit/by_hash/") || f.starts_with("emit/sites/")
             || f == "emit/bitcode/opt/ped_search.rs"
             || f == "emit/bitcode/opt/road.rs"
-            || f == "emit/mesh_emu.rs"; // Polaris-only input in sources()
+            || matches!(f, "emit/mesh_emu.rs" | "emit/bary.rs"); // Emulation-only inputs in sources()
         let missing: Vec<_> = files
             .iter()
             .filter(|f| {

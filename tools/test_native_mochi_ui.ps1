@@ -9,7 +9,10 @@ try {
     [IO.File]::WriteAllText("$fixture\jaxe.ini", "SmoothOnce=6`nUpscaler=Off`nStreamBudget=4321`nLanguage=English")
     # Trim before Show(), skip desktop integration, and let failures reach the test.
     $source = & "$PSScriptRoot\Export-Launcher.ps1"
-    $source = $source.Substring(0, $source.IndexOf('$script:uiWin.Show()'))
+    # The hide-on-play callback restores the window inline before startup.
+    $startup = [regex]::Match($source, '(?m)^\$script:uiWin\.Show\(\)\r?$')
+    if (!$startup.Success) { throw 'Missing launcher startup Show call' }
+    $source = $source.Substring(0, $startup.Index)
     $handler = $source.IndexOf('$script:uiApp.Add_DispatcherUnhandledException')
     $source = $source.Remove($handler, $source.IndexOf('$script:ready = $true', $handler) - $handler)
     $source = $source -replace '(?m)^if \(-not \$NoGui\) \{ \[void\]\[jaxeLauncher.Con\]::ShowWindow.*', ''
@@ -26,11 +29,41 @@ try {
     foreach ($lang in $LangShow.Keys) {
         Initialize-LauncherLanguage $lang
         $s.Language = $lang
+        if ($lang -ne 'English') {
+            Assert-Ui ($script:i18n[$lang]['opt.FSR 4.1.2 Lite (Experimental)']) "Missing Lite translation in $lang"
+            Assert-Ui ($script:i18n[$lang]['opt.DittoSR (Experimental)'] -and $script:i18n[$lang]['help.DittoSR'] -match 'DittoSR' -and
+                $script:i18n[$lang]['msg.dittoUnavailable'] -match 'DittoSR') "Missing DittoSR guidance in $lang"
+        }
         foreach ($key in 'nr.native','nr.nativePreset','page.Neural.sub','help.AmdNrQuickNr') {
             Assert-Ui ($script:i18n[$lang][$key] -and (T $key) -eq $script:i18n[$lang][$key]) "Missing $key in $lang"
         }
     }
     $s.Language = 'English'
+    Update-GlobalSearch 'dittosr'
+    Assert-Ui ($script:uiRows.Upscaler.Border.Visibility -eq 'Visible') 'Find DittoSR by name'
+    Stop-GlobalSearch $true
+    Select-Page $pGr.Index
+    $lite = [array]::IndexOf($choices.Upscaler, 'FSR 4.1.2 Lite (Experimental)')
+    Assert-Ui ($lite -ge 0) 'Missing Lite option'
+    $boxes.Upscaler.SelectedIndex = $lite
+    Assert-Ui ($s.Upscaler -eq $choices.Upscaler[$lite] -and !$boxes.FsrVersion.IsEnabled -and $boxes.UpscaleQuality.IsEnabled) 'Lite controls'
+    $boxes.Upscaler.SelectedIndex = [array]::IndexOf($choices.Upscaler, 'Off')
+    Assert-Ui ($boxes.FsrVersion.IsEnabled -and $s.Upscaler -eq 'Off') 'Leave Lite'
+    $dittoIndex = [array]::IndexOf($choices.Upscaler, 'DittoSR (Experimental)')
+    Assert-Ui ($dittoIndex -ge 0) 'Missing DittoSR option'
+    $boxes.Taa.SelectedIndex = [array]::IndexOf($choices.Taa, 'Off')
+    $boxes.Upscaler.SelectedIndex = $dittoIndex
+    Assert-Ui ($script:uiRows.Upscaler.Hint.Text -match '0\.7\.1') 'Show required DittoSR version'
+    Assert-Ui ($s.Upscaler -eq $choices.Upscaler[$dittoIndex] -and $s.Taa -eq 'Default' -and
+        !$boxes.FsrVersion.IsEnabled -and !$boxes.NativeFsrExact.IsEnabled -and $boxes.UpscaleQuality.IsEnabled) 'DittoSR controls'
+    Read-Form
+    Save-Settings $s
+    $loaded = Load-Settings
+    Assert-Ui ((Get-Launch $hw $loaded).Opti.Mode -eq 'dittosr') 'Saved DittoSR selection reaches launch'
+    $boxes.Upscaler.SelectedIndex = [array]::IndexOf($choices.Upscaler, 'Off')
+    Assert-Ui ($boxes.FsrVersion.IsEnabled -and $boxes.NativeFsrExact.IsEnabled -and $s.Upscaler -eq 'Off' -and
+        $script:uiRows.Upscaler.Hint.Text -notmatch '0\.7\.1') 'Leave DittoSR'
+    'DittoSR search, translations, controls and saved launch selection passed'
     $script:nrAutoPrompted = $false
     Select-Page $pNr.Index
     Assert-Ui ($boxes.AmdNrQuickNr.Items.Count -eq 3 -and $nrStatusCard.Visibility -eq 'Collapsed') 'Off only shows the backend'

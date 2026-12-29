@@ -67,7 +67,7 @@ use crate::structure::{Atom, Bool, Bools, Structured};
 /// Whether the sites with a candidate body count their lanes, candidates, commits and hits
 /// and keep samples of the hits ([`SLOT_RT_COUNTS`]; diagnostics builds).
 pub fn counted() -> bool {
-    cfg!(feature = "diagnostics") && !super::polaris()
+    cfg!(feature = "diagnostics") && !super::ray_misses()
 }
 
 /// D3D12 ray flags.
@@ -465,6 +465,12 @@ pub(super) fn feed(hash: u64, f: &mut super::by_hash::Feed) -> bool {
         return false;
     };
     f.u64(7);
+    if super::rdna4::enabled(super::rdna4::PROBE) && hash == 0xf22a_76fc_b967_ee59 {
+        f.u64(0xf22a_76fc_b967_ee59);
+    }
+    if super::rdna4::enabled(super::rdna4::LIMIT) {
+        f.u64(4095);
+    }
     f.list(sites, feed_site);
     if counted() {
         f.u32(first_ordinal(hash));
@@ -3775,8 +3781,8 @@ pub fn substituted(
                 None
             }
             Ok(q) => {
-                if super::polaris() {
-                    note(hash, &format!("{} sites as Polaris ray misses", plan.len()));
+                if super::ray_misses() {
+                    note(hash, &format!("{} sites as non-DXR misses", plan.len()));
                 } else {
                     note(
                         hash,

@@ -15,6 +15,21 @@ from warm_reset import transfer
 
 
 class FrameTools(unittest.TestCase):
+    def test_reset_handles_recent_pipeline_hints_alongside_warm_order(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            hints = ["recent-order-v1.txt", "warm-order-v1.txt"]
+            for name in hints:
+                (root / name).write_bytes(b"hint")
+            self.assertEqual(transfer(root), (hints, None))
+            names, backup = transfer(root, apply=True)
+            self.assertEqual(names, hints)
+            for name in hints:
+                self.assertFalse((root / name).exists())
+            transfer(root, restore=backup, apply=True)
+            for name in hints:
+                self.assertEqual((root / name).read_bytes(), b"hint")
+
     def test_reset_preview_isolation_restore_and_collision(self):
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
@@ -100,6 +115,12 @@ class FrameTools(unittest.TestCase):
         report = measure(log, rows)["growth"]
         self.assertTrue(report["ram_private_mb"]["investigate"])
         self.assertFalse(report["vram_used_mb"]["investigate"])
+        self.assertNotIn("working_set_mb", report)
+        measured = [dict(x, working_set_mb=6000-x["unix_ms"]//1000) for x in rows]
+        result = measure(log, measured)["growth"]
+        self.assertEqual(result["working_set_mb"]["mib_per_hour"], -3600)
+        self.assertEqual(result["vram_used_mb"]["mib_per_hour"], 0)
+        self.assertEqual(result["ram_private_mb"]["observed_seconds"], 20)
         for broken in (rows[:1] + rows, [rows[1], rows[0], *rows[2:]]):
             with self.assertRaisesRegex(ValueError, "timestamp"):
                 measure(log, broken)

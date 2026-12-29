@@ -299,28 +299,35 @@ extern "system" fn window_proc(
     {
         return 0;
     }
+    let menu_open = crate::settings::menu_open();
+    if menu_open {
+        use crate::settings::camera_slider;
+        match message {
+            wm::WM_LBUTTONDOWN => camera_slider::start(client_xy(lparam), client_size(hwnd)),
+            wm::WM_MOUSEMOVE if wparam & 1 != 0 => {
+                camera_slider::move_to(client_xy(lparam).0, false)
+            }
+            wm::WM_LBUTTONUP => camera_slider::move_to(client_xy(lparam).0, true),
+            wm::WM_KILLFOCUS | wm::WM_CANCELMODE => camera_slider::clear(),
+            _ => {}
+        }
+    }
     if !super::gameinput::native_mouse_enabled()
         && super::gameinput::mouse::handle_window_message(hwnd, message, wparam, lparam)
     {
         return 0;
     }
-    let menu_open = crate::settings::menu_open();
     if matches!(message, wm::WM_KEYDOWN | wm::WM_SYSKEYDOWN) && !menu_open {
         super::gameinput::camera_key_down(wparam as u8, lparam);
     }
     match message {
         wm::WM_SETCURSOR => {
             if (lparam & 0xffff) == wm::HTCLIENT as isize {
-                // The pointer over the picture: hidden while playing (mouse aiming or a controller), the four-way
-                // arrow while dragging the map, the arrow only where it is used (F10, pause and shop menus, map).
-                let in_menu = menu_open
-                    || (super::gameinput::native_mouse_enabled()
-                        && crate::mousehook::is_menu_or_paused());
                 // SAFETY: plain cursor calls on the window's thread.
                 unsafe {
-                    if super::gameinput::mouse_captured() || !in_menu {
+                    if !cursor_wanted() {
                         wm::SetCursor(std::ptr::null_mut());
-                    } else if super::gameinput::is_map_dragging() {
+                    } else if !menu_open && super::gameinput::is_map_dragging() {
                         wm::SetCursor(wm::LoadCursorW(std::ptr::null_mut(), wm::IDC_SIZEALL));
                     } else {
                         wm::SetCursor(wm::LoadCursorW(std::ptr::null_mut(), wm::IDC_ARROW));
@@ -423,9 +430,12 @@ extern "system" fn window_proc(
             }
         }
         wm::WM_KEYDOWN if (lparam & (1 << 30)) == 0 && !menu_open => match wparam as u32 {
+            // A key the player bound does only that. `[` and `]` are letter keys on some layouts.
+            0x77 | 0x7A | 0xDB | 0xDD if super::gameinput::key_is_bound(wparam as u8, lparam) => {}
             0x77 if super::gameinput::native_mouse_enabled() => {
                 // VK_F8 toggles vehicle camera auto-center bypass.
-                crate::mousehook::toggle_vehicle_auto_center();
+                let next = crate::mousehook::toggle_vehicle_auto_center();
+                jaxe_gpu::overlay::flash(crate::mousehook::auto_center_notice(next));
                 return 0;
             }
             0x7A if super::gameinput::native_mouse_enabled() => {
@@ -471,13 +481,24 @@ extern "system" fn window_proc(
     }
 }
 
-/// Suspends the title as the console does when it ends it, runs `then`
-/// (once), then ends the process. Returns at once; later calls do nothing.
-/// Whether the pointer shows over the picture: only in menus (F10, pause, shop, map) and not while the mouse aims.
+/// Both window procedures leave the map to its native reticle once it follows the mouse.
 pub fn cursor_wanted() -> bool {
-    let in_menu = crate::settings::menu_open()
-        || (super::gameinput::native_mouse_enabled() && crate::mousehook::is_menu_or_paused());
-    in_menu && !super::gameinput::mouse_captured()
+    use super::gameinput;
+    if gameinput::mouse_captured() {
+        return false;
+    }
+    if crate::settings::menu_open() {
+        return true;
+    }
+    if !gameinput::native_mouse_enabled() {
+        return false;
+    }
+    if crate::mousehook::is_map_active() {
+        return !(gameinput::map_reticle_active()
+            && gameinput::map_mouse_cursor_active()
+            && gameinput::menu_mouse_enabled());
+    }
+    crate::mousehook::menu_or_paused_cause_with_map(false).is_some()
 }
 
 /// A user close of the layer's own presenting window ends the title as a close of its window does.
@@ -485,6 +506,8 @@ pub fn closed_by_user() {
     end_title("window closed", Box::new(|| {}));
 }
 
+/// Suspends the title as the console does when it ends it, runs `then`
+/// (once), then ends the process. Returns at once; later calls do nothing.
 pub(crate) fn end_title(why: &'static str, then: Box<dyn FnOnce() + Send>) {
     crate::settings::activity::flush();
     static ENDING: AtomicBool = AtomicBool::new(false);
@@ -583,6 +606,20 @@ fn end() {
     super::xgamesave::written();
     // Compiled host pipelines kept for the next run.
     jaxe_gpu::pipeline::save_pipeline_cache();
+    // TerminateProcess skips LLVM's CRT exit callback. Only the instrumented
+    // build links the profiling runtime. Flush after title suspension.
+    #[cfg(jaxe_train)]
+    {
+        unsafe extern "C" {
+            fn __llvm_profile_write_file() -> i32;
+        }
+        // SAFETY: build_pgo links compiler-rt and only one shutdown wins.
+        if unsafe { __llvm_profile_write_file() } == 0 {
+            tracing::info!("training profile flushed");
+        } else {
+            tracing::error!("training profile flush failed");
+        }
+    }
     // SAFETY: ends this process, as the console ends a suspended title.
     unsafe {
         jaxe_core::logging::flush();
@@ -604,6 +641,199 @@ pub(crate) fn module() -> HleModule {
             hle_export!(CreateWindowExA),
         ],
     }
+}
+
+#[cfg(test)]
+fn test_input_window(size: (i32, i32)) -> HWND {
+    use std::ptr::{null, null_mut};
+    // SAFETY: this test thread owns the message-only window. Forward unhandled
+    // events to the original procedure without installing a shutdown hook.
+    let hwnd = unsafe {
+        let hwnd = wm::CreateWindowExW(
+            0, w!("STATIC"), null(), wm::WS_POPUP, 0, 0, size.0, size.1, wm::HWND_MESSAGE,
+            null_mut(), null_mut(), null(),
+        );
+        assert!(!hwnd.is_null());
+        let proc = wm::GetWindowLongPtrW(hwnd, wm::GWLP_WNDPROC);
+        wm::SetPropW(hwnd, TITLE_PROC, proc as *mut c_void);
+        hwnd
+    };
+    assert_eq!(client_size(hwnd), Some(size));
+    hwnd
+}
+
+/// Deliver a drag on an invisible window through the production input handler.
+#[cfg(test)]
+pub(crate) fn test_menu_drag(size: (i32, i32), start: i32, end: i32, y: i32, preview: impl FnOnce()) {
+    let hwnd = test_input_window(size);
+    let xy = |x: i32| ((y << 16) | (x & 0xffff)) as isize;
+    window_proc(hwnd, wm::WM_LBUTTONDOWN, 1, xy(start));
+    window_proc(hwnd, wm::WM_MOUSEMOVE, 1, xy(end));
+    preview();
+    window_proc(hwnd, wm::WM_LBUTTONUP, 0, xy(end));
+    // SAFETY: created above, owned by this thread.
+    unsafe { wm::DestroyWindow(hwnd) };
+}
+
+#[test]
+fn a_hotkey_the_player_bound_does_only_what_it_is_bound_to() {
+    use super::gameinput;
+    use gameinput::mnk;
+    use std::ptr::{null, null_mut};
+    const NAME: &str = "modules::lifecycle::a_hotkey_the_player_bound_does_only_what_it_is_bound_to";
+    const ENV: [(&str, &str); 2] = [("JAXE_MNK", "1"), ("JAXE_NATIVE_MOUSE", "1")];
+    if mnk::alone(NAME, None, &ENV).is_none() {
+        return;
+    }
+    // SAFETY: system class, invisible message-only window on this thread, the default procedure
+    // as the title's.
+    let hwnd = unsafe {
+        let name = w!("STATIC");
+        let parent = wm::HWND_MESSAGE;
+        let hwnd =
+            wm::CreateWindowExW(0, name, null(), 0, 0, 0, 0, 0, parent, null_mut(), null_mut(), null());
+        assert!(!hwnd.is_null());
+        wm::SetPropW(hwnd, TITLE_PROC, wm::DefWindowProcW as *const () as *mut c_void);
+        hwnd
+    };
+    // F8, F11, [ and ]: scan code and virtual key.
+    let hotkeys = [(0x42, 0x77), (0x57, 0x7A), (0x1A, 0xDB), (0x1B, 0xDD)];
+    let state = || {
+        (
+            mnk::current().mouse_sensitivity,
+            crate::mousehook::vehicle_auto_center_mode_for_tests(),
+            gameinput::user_wants_capture_for_tests(),
+        )
+    };
+    for bound in [false, true] {
+        for (scan, vk) in hotkeys {
+            let keys = if bound { vec![vk] } else { vec![b'F'] };
+            mnk::update(|b| {
+                b.set_keys_for("Y", keys.clone());
+            })
+            .unwrap();
+            let before = state();
+            window_proc(hwnd, wm::WM_KEYDOWN, vk.into(), 1 | (scan << 16));
+            assert_eq!(state() == before, bound, "{vk:#x} bound={bound}");
+        }
+    }
+    // Another key bound leaves the hotkeys alone, and so does a letter at a bound place.
+    mnk::update(|b| {
+        b.set_keys_for("Y", vec![0xDD]);
+    })
+    .unwrap();
+    let before = state();
+    window_proc(hwnd, wm::WM_KEYDOWN, 0xDB, 1 | (0x1A << 16));
+    assert_ne!(state(), before);
+    // SAFETY: created above, owned by this thread.
+    unsafe {
+        wm::RemovePropW(hwnd, TITLE_PROC);
+        wm::DestroyWindow(hwnd)
+    };
+}
+
+#[cfg(test)]
+fn deliver_cursor(hwnd: HWND) -> wm::HCURSOR {
+    let mut msg = wm::MSG::default();
+    // SAFETY: the live message-only window belongs to this thread.
+    unsafe {
+        let id = wm::WM_SETCURSOR;
+        assert_ne!(wm::PeekMessageW(&mut msg, hwnd, id, id, wm::PM_REMOVE), 0);
+        assert_eq!(window_proc(hwnd, msg.message, msg.wParam, msg.lParam), 1);
+        wm::GetCursor()
+    }
+}
+
+#[test]
+fn map_reticle_replaces_the_pointer_until_returning_to_the_menu() {
+    use super::gameinput;
+    const NAME: &str = concat!(
+        "modules::lifecycle::",
+        "map_reticle_replaces_the_pointer_until_returning_to_the_menu"
+    );
+    let env = [("JAXE_MNK", "1"), ("JAXE_NATIVE_MOUSE", "1")];
+    if gameinput::mnk::alone(NAME, None, &env).is_none() {
+        return;
+    }
+    let hwnd = test_input_window((800, 600));
+    // SAFETY: shared system cursor, and this thread owns the window and its queue.
+    let arrow = unsafe { wm::LoadCursorW(std::ptr::null_mut(), wm::IDC_ARROW) };
+    assert!(!arrow.is_null());
+    let cursor = || {
+        window_proc(hwnd, wm::WM_SETCURSOR, hwnd as usize, wm::HTCLIENT as isize);
+        unsafe { wm::GetCursor() }
+    };
+    gameinput::apply_effective_capture(hwnd, true, false);
+    assert!(deliver_cursor(hwnd).is_null());
+    crate::mousehook::with_test_map(|update| {
+        update(true, true);
+        assert!(crate::mousehook::is_map_active());
+        gameinput::apply_effective_capture(hwnd, false, false);
+        assert_eq!(deliver_cursor(hwnd), arrow, "no mouse input yet");
+        window_proc(hwnd, wm::WM_MOUSEMOVE, 0, (300 << 16) | 600);
+        assert_eq!(gameinput::take_map_cursor_if_moved(), Some([0.75, 0.5]));
+        update(false, true);
+        assert_eq!(cursor(), arrow, "unsupported map helpers");
+        update(true, false);
+        assert_eq!(cursor(), arrow, "reticle still inactive");
+        update(true, true);
+        assert!(cursor().is_null(), "two pointers on the map");
+        assert!(!cursor_wanted(), "fallback window must agree");
+        assert!(deliver_cursor(hwnd).is_null(), "stationary pointer");
+        window_proc(hwnd, wm::WM_MOUSEMOVE, 0, (150 << 16) | 400);
+        assert_eq!(gameinput::take_map_cursor_if_moved(), Some([0.5, 0.25]));
+        window_proc(hwnd, wm::WM_MOUSEWHEEL, 120 << 16, 0);
+        assert_eq!(gameinput::take_map_zoom_wheel_delta().abs(), 120);
+        window_proc(hwnd, wm::WM_LBUTTONDOWN, 1, (150 << 16) | 400);
+        window_proc(hwnd, wm::WM_LBUTTONUP, 0, (150 << 16) | 400);
+        assert!(gameinput::test_map_confirm(), "click reaches the pad");
+        window_proc(hwnd, wm::WM_LBUTTONDOWN, 1, (150 << 16) | 400);
+        window_proc(hwnd, wm::WM_MOUSEMOVE, 1, (160 << 16) | 425);
+        assert!(gameinput::is_map_dragging());
+        let drag = gameinput::take_map_drag_step().unwrap();
+        assert_eq!((drag.dx_px, drag.dy_px), (25, 10));
+        assert!(deliver_cursor(hwnd).is_null());
+        window_proc(hwnd, wm::WM_LBUTTONUP, 0, (160 << 16) | 425);
+        assert!(deliver_cursor(hwnd).is_null());
+        crate::settings::set_menu_open(true);
+        assert_eq!(cursor(), arrow, "F10 over the map");
+        crate::settings::set_menu_open(false);
+        assert!(cursor().is_null());
+        update(true, false);
+        assert_eq!(deliver_cursor(hwnd), arrow, "reticle lost");
+        update(true, true);
+        assert!(deliver_cursor(hwnd).is_null());
+        window_proc(hwnd, wm::WM_KILLFOCUS, 0, 0);
+        assert_eq!(deliver_cursor(hwnd), arrow, "focus lost");
+        update(true, true);
+        assert_eq!(cursor(), arrow, "wait for fresh mouse input");
+        window_proc(hwnd, wm::WM_MOUSEMOVE, 0, (300 << 16) | 600);
+        update(true, true);
+        assert!(deliver_cursor(hwnd).is_null());
+        gameinput::mnk::update(|b| b.menu_mouse = false).unwrap();
+        assert_eq!(cursor(), arrow, "menu mouse switched off");
+        gameinput::mnk::update(|b| b.menu_mouse = true).unwrap();
+        assert!(cursor().is_null());
+        update(true, true);
+        // SAFETY: the window belongs to this thread. An unchanged map must not
+        // queue another cursor change that could mask a missing one on unbind.
+        let mut msg = wm::MSG::default();
+        let id = wm::WM_SETCURSOR;
+        assert_eq!(unsafe { wm::PeekMessageW(&mut msg, hwnd, id, id, 0) }, 0);
+    });
+    assert_eq!(
+        deliver_cursor(hwnd),
+        arrow,
+        "return to pause without moving"
+    );
+    assert!(cursor_wanted());
+    window_proc(hwnd, wm::WM_MOUSEMOVE, 0, (300 << 16) | 200);
+    assert_eq!(
+        gameinput::take_menu_hover_cursor_if_moved(),
+        Some([0.25, 0.5])
+    );
+    // SAFETY: created above, owned by this thread.
+    unsafe { wm::DestroyWindow(hwnd) };
 }
 
 #[test]
@@ -643,24 +873,6 @@ fn menu_release_on_input_thread_restores_window_cursor() {
             wm::ShowCursor(0)
         }
     }
-    fn deliver_cursor(hwnd: HWND) -> wm::HCURSOR {
-        let mut msg = wm::MSG::default();
-        // SAFETY: the live message-only window belongs to this thread.
-        unsafe {
-            assert_ne!(
-                wm::PeekMessageW(
-                    &mut msg,
-                    hwnd,
-                    wm::WM_SETCURSOR,
-                    wm::WM_SETCURSOR,
-                    wm::PM_REMOVE
-                ),
-                0
-            );
-            assert_eq!(window_proc(hwnd, msg.message, msg.wParam, msg.lParam), 1);
-            wm::GetCursor()
-        }
-    }
     // SAFETY: system class, invisible message-only window on this thread.
     let hwnd = unsafe {
         wm::CreateWindowExW(
@@ -682,6 +894,24 @@ fn menu_release_on_input_thread_restores_window_cursor() {
     // SAFETY: shared system cursor.
     let arrow = unsafe { wm::LoadCursorW(null_mut(), wm::IDC_ARROW) };
     assert!(!arrow.is_null());
+    // Route F8 through the actual window handler, including the repeat and menu guards.
+    // SAFETY: forward unhandled keys to this message-only window's original procedure.
+    unsafe {
+        let proc = wm::GetWindowLongPtrW(hwnd, wm::GWLP_WNDPROC);
+        wm::SetPropW(hwnd, TITLE_PROC, proc as *mut c_void);
+    }
+    let mode = || std::env::var("JAXE_VEHICLE_AUTO_CENTER").unwrap();
+    crate::settings::set_menu_open(false);
+    window_proc(hwnd, wm::WM_KEYDOWN, 0x77, 0);
+    let first = mode();
+    window_proc(hwnd, wm::WM_KEYDOWN, 0x77, 1 << 30);
+    assert_eq!(mode(), first);
+    crate::settings::set_menu_open(true);
+    window_proc(hwnd, wm::WM_KEYDOWN, 0x77, 0);
+    assert_eq!(mode(), first);
+    crate::settings::set_menu_open(false);
+    window_proc(hwnd, wm::WM_KEYDOWN, 0x77, 0);
+    assert_ne!(mode(), first);
     let initial = count();
     for polled in [false, true, true] {
         crate::settings::set_menu_open(false);
