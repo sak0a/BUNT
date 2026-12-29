@@ -9,6 +9,7 @@
 
 mod batch_contexts;
 mod frame_pools;
+mod phase_ring;
 #[cfg(all(test, windows))]
 mod testing;
 
@@ -61,7 +62,7 @@ struct Guard {
     install: unsafe fn(Image) -> Result<(), String>,
 }
 
-const GUARDS: [Guard; 2] = [
+const GUARDS: [Guard; 3] = [
     Guard {
         switch: frame_pools::SWITCH,
         does: "a thread that asks a frame pool for memory before it is set up waits for it",
@@ -71,6 +72,11 @@ const GUARDS: [Guard; 2] = [
         switch: batch_contexts::SWITCH,
         does: "a batch of frame jobs that finds no context free waits for one",
         install: batch_contexts::install,
+    },
+    Guard {
+        switch: phase_ring::SWITCH,
+        does: "an entry for the full ring of recording jobs waits for room",
+        install: phase_ring::install,
     },
 ];
 
