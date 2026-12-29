@@ -37,7 +37,7 @@ $turns = '.agents/skills/jaxe-performance/scripts/turns.py'
    Remove-Item Env:JAXE_TURNS
    ```
 
-If the runner keeps the game visible but never in front, for every lap, add `--background` to each of these commands. The answer then says so and holds for equal conditions only.
+If the runner keeps the game visible but never in front, for every lap, add `--background` to each of these commands. The answer is then `REVIEW` with a finding that holds for equal conditions only. In step 2 the finding has to be `SAME_CLEAN`.
 
 In the launcher set the same variable under Advanced variables. `JAXE_TURNS=barriers,48,12` asks for turns of 48 frames, 12 of which do not count (32 and 8 otherwise). A fourth number is the seed. Leave it out so that each lap draws its own order. The log says `by turns: feature=...` once, or why it was not done.
 
@@ -49,25 +49,54 @@ FASTER: barriers, 125 blocks of 4 x 32 frames (8 of each left out), 1 lap(s)
   over 18.5 ms     A    11.1 of 1000, B -2.4 (99.5 %: -9.9 to +4.3): not resolved
 ```
 
-(An example from synthetic frames.) A is off, B is on. Two lines decide: the frame time, in which a frame of the slowest hundredth counts as much as the limit of that hundredth, and how many frames of each state lie over that limit. The mean with all stalls, p95 and p99 follow with their ranges and decide nothing.
+(An example from synthetic frames.) A is off, B is on. The frame time counts a frame of the slowest hundredth as much as the limit of that hundredth. The second line counts how many frames of each state lie over that limit. The mean with all stalls, p95 and p99 follow with their ranges.
+
+**`FASTER` has to hold in every one of these ways:**
+
+- The frame time is less.
+- The mean over all counted frames, every stall included, is less too. The percentage in the report comes from this mean.
+- B does not have clearly more frames over 25 or 50 ms.
+- With the guard frames counted B is still quicker.
+- B is still quicker when it is charged with what A turns take longer straight after it. Work that B only puts off makes B quick and the next A slow, which looks like a gain twice over.
 
 | Answer | Exit | Meaning |
 | --- | --- | --- |
-| `FASTER` | 0 | B takes less time, and no more slow frames were found |
+| `FASTER` | 0 | All of the above |
 | `SAME_CLEAN` | 0 | `same` found nothing |
-| `SLOWER` | 1 | B takes more time or has more slow frames |
+| `SLOWER` | 1 | B takes more time with or without its stalls, or has more slow frames or stalls, even where its usual frame is quicker |
 | `INVALID` | 2 | Shader or pipeline work in the lap, focus lost, an unknown or changed drive setup, a frame limit, laps that differ in anything else, turns that do not fit the frames, or a feature nothing asked for |
 | `NOT_RESOLVED` | 3 | No difference that this lap can tell. The report says how large one could still hide. This is not "no effect" |
-| `REVIEW` | 3 | A result with a reason not to believe it yet |
+| `REVIEW` | 3 | A result with a reason not to believe it yet, or laps in the background |
+
+With `--background` the best answer is `REVIEW`, as in `compare.py`. The first line and `finding` in the JSON then hold what was found under equal conditions. `SLOWER` stays `SLOWER`.
 
 Reasons for `REVIEW`:
 
+- **Stalls.** B is quicker without them, and with them the lap does not show it, or B clearly has more of them. Such a feature is not a gain for play. Another lap tells which.
+- **Work put off.** A turns are slower the more turns of B came just before, or the lap is too noisy to rule that out. Pool two to four laps. One lap rarely rules it out for less than 1 %.
 - **Carry-over.** A turn still shows the one before it, or what the switch itself costs. Use longer turns and more guard frames.
 - **Draws.** B records another number of draws than A. For `empty` that is the point. For anything else look at the picture first.
 - **Rare.** The feature is asked for in less than half of the frames. Compare whole laps.
 - **`same` found something.** Trust nothing from this setup until that is explained.
 
-A lap without any effect is reported wrongly about 3 times in 100, so of ten features tried about one in four such rounds holds a false one. Repeat a lap before believing a small gain.
+How often one lap of 8,400 synthetic frames gave which answer, in percent. Frames after each other are independent ("white"), depend on each other for a hundred frames, or come with bursts of slow ones:
+
+| What B does | white: FASTER / SLOWER / REVIEW | dependent | bursts |
+| --- | --- | --- | --- |
+| Nothing | 0.5 / 1.6 / 2 | 0.5 / 1.6 / 2 | 0 / 1.8 / 5 |
+| 0.5 % quicker | 54 / 0 / 19 | 4 / 0 / 7 | 2 / 1 / 8 |
+| 1 % quicker | 93 / 0 / 7 | 21 / 0 / 20 | 8 / 1 / 18 |
+| 0.5 % quicker, four laps pooled | 97 / 0 / 3 | 27 / 0 / 22 | |
+| 0.25 ms quicker, 0.4 % of its frames 120 ms longer | 0.3 / 92 / 8 | 0 / 90 / 10 | 0.5 / 70 / 21 |
+| 0.1 ms quicker, 0.15 % of its frames 100 ms longer (a loss) | 1 / 6 / 90 | 0 / 12 / 40 | 1 / 9 / 29 |
+| 0.2 ms quicker, 0.2 % of its frames 60 ms longer (a gain on average) | 26 / 25 / 49 | 8 / 21 / 68 | 2 / 18 / 45 |
+| Puts 0.15 ms a frame off, paid in the first frame of the next A | 0 / 0 / 100 | 7 / 0 / 49 | 3 / 1 / 30 |
+| The same, paid in its guard frames | 0 / 0 / 100 | 4 / 0 / 45 | 3 / 0 / 23 |
+| The same, paid over that turn | 0 / 0 / 100 | 6 / 0 / 93 | 6 / 0 / 54 |
+
+Two things stay out of reach. Work that is paid slowly, over all A turns up to the next B, still gives `FASTER` in 57 % of the dependent laps, and work paid evenly at any time cannot be told from a gain at all. For a feature that moves work in time (`relay-each`, `upload-ahead`) a gain needs whole laps as well. And a stall that comes less than about six times a lap in B alone is not "clearly more".
+
+Repeat a lap before believing a small gain.
 
 ## What can take part
 
@@ -123,4 +152,4 @@ To add one, add it to `Feature` and `FEATURES` in [turns.rs](../crates/jaxe-gpu/
 
 The performance CSV gets three columns behind its others, only in such a run: `turn_plan` (feature, lengths, offset, seed), `turn` (one word per frame of `present_us`: the turn and `A` or `B`, a small letter for frames that do not count, `.` where the feature was asked for, `+` where it made a difference, `-` ahead of the first turn) and `turn_draws`. `compare.py` refuses such laps. A build without the `bench` feature has none of this.
 
-`python -B .agents/tests/test_turns.py` checks the script on synthetic laps: a known effect is found with its size, nothing is reported in at least 95 of 100 laps without one, and a street that grows heavier or has a rhythm of its own is not taken for an effect.
+`python -B .agents/tests/test_turns.py` checks the script on synthetic laps: a known effect is found with its size, nothing is reported in at least 95 of 100 laps without one, a street that grows heavier or has a rhythm of its own is not taken for an effect, and neither a quicker frame with stalls nor work put off until the next turn is called faster.

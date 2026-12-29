@@ -72,9 +72,42 @@ def judged(*laps, plan=PLAN, draws=1200):
     return turns.judge([turns.blocks_of(turns.turns_of(frames, plan)) for frames in laps], draws=draws)
 
 
+def said(result):
+    """What a script would act on."""
+    return turns.answer(*turns.decide(result))
+
+
 def told(result):
-    """Whether it reports a difference: the two questions that decide."""
-    return bool(result["typical_ms"]["resolved"] or result["slowest"]["resolved"])
+    """Whether it reports a difference."""
+    return said(result) in ("FASTER", "SLOWER")
+
+
+def stalling(frames, rng, share, us):
+    """`share` of the frames of B stall for `us` more."""
+    for f in frames:
+        if f.on and rng.random() < share:
+            f.us += us
+    return frames
+
+
+def put_off(frames, us, into):
+    """B leaves `us` of each frame undone. The first `into` frames of the A turn behind it do it all."""
+    owed = at = 0
+    while at < len(frames):
+        end = at
+        while end < len(frames) and frames[end].turn == frames[at].turn:
+            end += 1
+        part = frames[at:end]
+        if part[0].on:
+            for f in part:
+                f.us -= us
+            owed += us * len(part)
+        elif owed:
+            for f in part[:into]:
+                f.us += owed // len(part[:into])
+            owed = 0
+        at = end
+    return frames
 
 
 class JudgeTests(unittest.TestCase):
@@ -99,6 +132,78 @@ class JudgeTests(unittest.TestCase):
                 self.assertNotEqual(r["resolved"], -1 if effect > 0 else 1)
             self.assertGreaterEqual(held, 46)
             self.assertGreaterEqual(found, 48)
+
+    def test_a_real_gain_is_still_called_faster(self):
+        one = four = 0
+        for seed in range(20):
+            made = []
+            for lap in range(4):
+                rng = random.Random(1000 * seed + lap)
+                made.append(by_turns(street(rng), rng, -300))
+            one += said(judged(made[0])) == "FASTER"
+            four += seed < 10 and said(judged(*made)) == "FASTER"
+        self.assertGreaterEqual(one, 10)
+        self.assertGreaterEqual(four, 9)
+
+    def test_a_quicker_frame_with_stalls_is_never_faster(self):
+        """Review 3, finding 2: B 0.25 ms quicker, 0.4 % of its frames 120 ms longer, a loss in all."""
+        answers = []
+        for seed in range(20):
+            rng = random.Random(seed)
+            r = judged(stalling(by_turns(street(rng), rng, -250), rng, 0.004, 120_000))
+            self.assertLess(r["typical_ms"]["b_minus_a"], 0)
+            answers.append(said(r))
+        self.assertEqual(answers.count("FASTER"), 0)
+        self.assertGreaterEqual(answers.count("SLOWER"), 10)
+        # Rarer, and still a loss: no evidence for SLOWER, and none for FASTER.
+        answers = []
+        for seed in range(20):
+            rng = random.Random(seed)
+            answers.append(said(judged(stalling(by_turns(street(rng), rng, -300), rng, 0.0035, 100_000))))
+        self.assertLessEqual(answers.count("FASTER"), 1)
+
+    def test_more_stalls_ask_for_a_review_though_the_mean_is_better(self):
+        rng = random.Random(1)
+        frames = by_turns(street(rng), rng, -900)
+        for f in [f for f in frames if f.on and not f.guard][100::350]:
+            f.us += 60_000
+        r = judged(frames)
+        self.assertTrue(r["mean_ms"]["quicker"])
+        finding, review = turns.decide(r)
+        self.assertIn(turns.answer(finding, review), ("REVIEW", "SLOWER"))
+        self.assertRegex(review[0], r"^B has more stalls: .*\d+ against \d+ frames over 50 ms")
+
+    def test_work_that_b_puts_off_is_no_gain(self):
+        """Review 3, finding 3. A pays in one frame, in the guard frames, or over the whole turn. Always on there is
+        no gain."""
+        for into in (1, 8, 32):
+            answers, before = [], 0
+            for seed in range(20):
+                rng = random.Random(seed)
+                r = judged(put_off(by_turns(street(rng), rng), 200, into))
+                before += r["typical_ms"]["resolved"] == -1
+                answers.append(said(r))
+            self.assertGreaterEqual(before, 13, into)  # The frame time alone would have called it faster.
+            self.assertLessEqual(answers.count("FASTER"), 4, into)
+        # Four laps say so.
+        made = []
+        for lap in range(4):
+            rng = random.Random(lap)
+            made.append(put_off(by_turns(street(rng), rng), 300, 32))
+        finding, review = turns.decide(judged(*made))
+        self.assertEqual(finding, "FASTER")
+        self.assertTrue(any(s.startswith("B puts work off") for s in review), review)
+
+    def test_a_switch_that_costs_what_the_turn_gives_is_no_gain(self):
+        rng = random.Random(5)
+        frames = by_turns([15000 + rng.randrange(400) for _ in range(9000)], rng, -200)
+        for f in frames:
+            f.us += 1000 * (f.on and f.guard)
+        r = judged(frames)
+        self.assertEqual((r["typical_ms"]["resolved"], r["every_ms"] > 0), (-1, True))
+        finding, review = turns.decide(r)
+        self.assertEqual(turns.answer(finding, review), "REVIEW")
+        self.assertTrue(any("with the guard frames B is not quicker" in s for s in review), review)
 
     def test_several_laps_tell_what_one_cannot(self):
         def at(laps, seed):
@@ -247,7 +352,7 @@ class RunTests(unittest.TestCase):
         nothing = drive(self.root, "nothing", self.frames(1))
         text = self.cli(faster)
         self.assertRegex(text, r"^FASTER: barriers, \d\d blocks of 4 x 32 frames \(8 of each left out\), 1 lap")
-        self.assertRegex(text, r"That is \+[23]\.\d+ % frames")
+        self.assertRegex(text, r"With every stall that is \+[23]\.\d+ % frames")
         self.assertIn("SLOWER", self.cli(slower, expected=1))
         text = self.cli(nothing, expected=3)
         self.assertTrue(text.startswith("NOT_RESOLVED"), text)
@@ -256,6 +361,15 @@ class RunTests(unittest.TestCase):
         self.assertEqual((report["status"], report["turn_frames"], report["runs"][0]["run"]), ("FASTER", 32, "faster"))
         self.assertGreater(report["frames"]["A"], 2500)
         self.assertEqual(report["frames"]["A"], report["frames"]["B"])
+
+    def test_a_lap_with_stalls_in_b_is_no_clear_answer_to_a_script(self):
+        rng = random.Random(7)
+        folder = drive(self.root, "stalls", stalling(self.frames(1, -250), rng, 0.004, 120_000))
+        text = self.cli(folder, expected=1)
+        self.assertTrue(text.startswith("SLOWER"), text)
+        self.assertRegex(text, r"With every stall that is -\d")
+        self.assertRegex(text, r"review: B has more stalls: .* frames over 50 ms")
+        self.assertIn("review: without its stalls B is quicker, with them the laps do not show it", text)
 
     def test_the_same_twice_is_clean_or_condemns_the_setup(self):
         same = {**PLAN, "feature": "same", "tells": "nothing"}
@@ -316,12 +430,21 @@ class RunTests(unittest.TestCase):
         folder = drive(self.root, "behind", self.frames(1, -400), **behind)
         self.refused("window focus lost", folder)
         report = turns.evaluate([folder], background=True)
-        self.assertEqual((report["status"], report["focus"], report["typical_ms"]["resolved"]),
-                         ("FASTER", "background", -1))
-        text = self.cli(folder, "--background")
-        self.assertRegex(text, r"^FASTER: barriers, .* 1 lap\(s\), in the background\n")
+        self.assertEqual((report["status"], report["finding"], report["focus"], report["review"]),
+                         ("REVIEW", "FASTER", "background", []))
+        # Nothing a script could take for clear. A loss stays one, as in compare.py.
+        text = self.cli(folder, "--background", expected=3)
+        self.assertRegex(text, r"^REVIEW: barriers, .* 1 lap\(s\), in the background\. "
+                               r"Finding under equal conditions: FASTER\n")
         self.assertIn("equal conditions only, not for foreground play", text)
-        self.assertEqual(json.loads(self.cli(folder, "--background", "--json"))["focus"], "background")
+        self.assertEqual(json.loads(self.cli(folder, "--background", "--json", expected=3))["focus"], "background")
+        same = {**PLAN, "feature": "same", "tells": "nothing"}
+        for name, frames, plan, turned, status, finding, code in (
+                ("behind-same", self.frames(1), same, "same", "REVIEW", "SAME_CLEAN", 3),
+                ("behind-none", self.frames(1), PLAN, "barriers", "REVIEW", "NOT_RESOLVED", 3),
+                ("behind-slower", self.frames(1, 400), PLAN, "barriers", "SLOWER", "SLOWER", 1)):
+            text = self.cli(drive(self.root, name, frames, plan, turned=turned, **behind), "--background", expected=code)
+            self.assertTrue(text.startswith(status + ": ") and text.splitlines()[0].endswith(": " + finding), text)
         front = drive(self.root, "front", self.frames(2, -400))
         self.assertNotIn("focus", turns.evaluate([front]))
         for folders in ([front], [folder, front]):
@@ -390,7 +513,7 @@ class RunTests(unittest.TestCase):
         report = turns.placebo([lap], [24, 48], 8, tries=25)
         self.assertEqual([r["turn_frames"] for r in report["placebo"]], [24, 48])
         for row in report["placebo"]:
-            self.assertLessEqual(row["found"], 4)
+            self.assertLessEqual(row["faster"] + row["slower"], 4)
             self.assertLess(0.3, row["scatter_ms"] / row["error_ms"])
             self.assertLess(row["scatter_ms"] / row["error_ms"], 1.6)
         self.assertIn("Nothing was switched", "\n".join(turns.words(report)))

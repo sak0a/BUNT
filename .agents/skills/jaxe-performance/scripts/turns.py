@@ -30,9 +30,15 @@ spec.loader.exec_module(compare)
 require = compare.require
 
 EXIT = {"FASTER": 0, "SAME_CLEAN": 0, "SLOWER": 1, "INVALID": 2, "NOT_RESOLVED": 3, "REVIEW": 3}
-# Two questions decide: the frame time, and how many of the lap's slowest hundredth of frames each state has.
-# Together they find something in fewer than one lap of twenty where there is nothing.
+# Each question may find a difference where there is none: the frame time in 2 laps of 100, the slow frames in 1 of
+# 200. FASTER also has to hold with every stall counted (one-sided, 95 %).
 FRAME, SLOWEST, CHECK = 0.98, 0.995, 0.99
+STALLS = 0.90
+# B clearly has more stalls: this many errors one-sided asks for a review, SLOWEST decides.
+CLEARLY = 0.95
+# Errors at which what A turns pay straight after B counts as found (one-sided, 97.5 %), and by which B has to be
+# quicker once it is charged with that (one-sided, 90 %).
+OWED, CHARGED = 1.96, 1.28
 BLOCK = 4
 LEAST_BLOCKS = 16
 DRAWS = 3000
@@ -107,7 +113,7 @@ def read_frames(text, start, end):
 
 
 def turns_of(frames, plan):
-    """The complete turns by number, each as (on, its counted frames), checked against the plan."""
+    """The complete turns by number, each as (on, its counted frames, all of them), checked against the plan."""
     turns, at = {}, 0
     while at < len(frames):
         turn, end = frames[at].turn, at
@@ -123,19 +129,19 @@ def turns_of(frames, plan):
             if len(part) == plan["frames"]:
                 require([f.guard for f in part] == [i < plan["guard"] for i in range(len(part))],
                         "guard frames are not where the plan has them")
-                turns[turn] = (part[0].on, part[plan["guard"]:])
+                turns[turn] = (part[0].on, part[plan["guard"]:], part)
         at = end
     return turns
 
 
 def blocks_of(turns):
-    """The blocks whose four turns are all there: lists of (on, frames)."""
+    """The blocks whose four turns are all there: lists of (on, counted frames, all frames)."""
     blocks = []
     for first in sorted(t for t in turns if t % BLOCK == 0):
         block = [turns.get(first + i) for i in range(BLOCK)]
         if None in block:
             continue
-        order = [on for on, _ in block]
+        order = [on for on, *_ in block]
         require(order[0] == order[3] != order[1] == order[2], "a block is neither A B B A nor B A A B")
         blocks.append(block)
     return blocks
@@ -145,9 +151,9 @@ def mean(values):
     return sum(values) / len(values)
 
 
-def summed(block, value):
-    """Block contrast: mean of the two B turns less that of the two A turns."""
-    return sum((1 if on else -1) * mean([value(f) for f in frames]) for on, frames in block) / 2
+def summed(block, value, which=1):
+    """Block contrast: mean of the two B turns less that of the two A turns. `which`: 1 counted frames, 2 all."""
+    return sum((1 if turn[0] else -1) * mean([value(f) for f in turn[which]]) for turn in block) / 2
 
 
 def settling(block, value):
@@ -157,7 +163,7 @@ def settling(block, value):
     """
     total = 0
     for j in (1, 3):
-        on, frames = block[j]
+        on, frames, _ = block[j]
         half = len(frames) // 2
         early, late = mean([value(f) for f in frames[:half]]), mean([value(f) for f in frames[half:]])
         total += (1 if on else -1) * (early - late)
@@ -169,6 +175,54 @@ def lasting(block, value):
     on = block[1][0]
     first, second = (mean([value(f) for f in block[j][1]]) for j in (1, 2))
     return (1 if on else -1) * (second - first)
+
+
+def owed(laps):
+    """What B gives a frame if it is charged with what A pays for it.
+
+    Work that B only puts off makes B quick and the A turns after it slow, and their difference looks like a gain
+    twice over. A turns straight after two of B then pay more than those after one, and those after another A turn
+    pay nothing. So the turns, guard frames included, are set out as: the block's level, B, and for A the number of
+    B turns just before it, paid in the first turn after them or spread over all up to the next B. Least squares
+    within blocks, errors by block. For each of the two ways: B charged with the debt, its error, the debt, its error.
+    """
+    rows = []
+    for lap in laps:
+        states = [turn[0] for block in lap for turn in block]
+        first, spread_out, before, at = [0] * len(states), [0] * len(states), 0, 0
+        while at < len(states):
+            end = at
+            while end < len(states) and states[end] == states[at]:
+                end += 1
+            if states[at]:
+                before = end - at
+            else:
+                first[at] = before
+                spread_out[at:end] = [before / (end - at)] * (end - at)
+            at = end
+        # (No limit: the whole debt may be paid in one frame.)
+        times = [mean([f.us for f in turn[2]]) for block in lap for turn in block]
+        # (What stood before the lap's first block is not known.)
+        for at in range(BLOCK, len(states), BLOCK):
+            part = slice(at, at + BLOCK)
+            rows.append([times[part], [float(s) for s in states[part]], first[part], spread_out[part]])
+    level = [[[v - mean(column) for v in column] for column in row] for row in rows]
+    found = []
+    for way in (2, 3):
+        ss, sd, dd, sy, dy = (sum(a * b for row in level for a, b in zip(row[i], row[j]))
+                              for i, j in ((1, 1), (1, way), (way, way), (1, 0), (way, 0)))
+        size = ss * dd - sd * sd
+        on, debt = (dd * sy - sd * dy) / size, (ss * dy - sd * sy) / size
+        both = alone = 0
+        for row in level:
+            left = [y - on * s - debt * d for y, s, d in zip(row[0], row[1], row[way])]
+            sl, dl = (sum(a * b for a, b in zip(row[i], left)) for i in (1, way))
+            of_on, of_debt = (dd * sl - sd * dl) / size, (ss * dl - sd * sl) / size
+            both += (of_on + of_debt) ** 2
+            alone += of_debt ** 2
+        few = len(rows) / (len(rows) - 2)
+        found.append((on + debt, math.sqrt(both * few), debt, math.sqrt(alone * few)))
+    return found
 
 
 # ---------------------------------------------------------------------------------------------------------
@@ -198,7 +252,7 @@ def tail(blocks, share, level, rng, draws=DRAWS):
     """B less A of the interval that `share` of all frames stay under, and its range over redrawn blocks."""
     sides = []
     for side in (False, True):
-        slowest = sorted(((f.us, b) for b, block in enumerate(blocks) for on, frames in block if on == side
+        slowest = sorted(((f.us, b) for b, block in enumerate(blocks) for on, frames, _ in block if on == side
                           for f in frames), reverse=True)
         sides.append(slowest)
     count = len(sides[0])
@@ -228,7 +282,7 @@ def tail(blocks, share, level, rng, draws=DRAWS):
 
 def clipped(blocks, share=0.99):
     """The interval that a hundredth of a lap's counted frames go over: a stall counts as this much."""
-    ordered = sorted(f.us for block in blocks for _, frames in block for f in frames)
+    ordered = sorted(f.us for block in blocks for _, frames, _ in block for f in frames)
     return ordered[math.ceil(share * len(ordered)) - 1]
 
 
@@ -249,19 +303,26 @@ def judge(laps, *, draws=DRAWS, checks=True):
     result = {}
     for name, values, level, cap in (("typical_ms", typical, FRAME, cuts), ("mean_ms", plain, FRAME, None)):
         a = mean([min(f.us, cuts[i]) if cap else f.us
-                  for i, lap in enumerate(laps) for block in lap for on, frames in block if not on for f in frames])
+                  for i, lap in enumerate(laps) for block in lap for on, frames, _ in block if not on for f in frames])
         low, high = interval(values, level, rng, draws)
         result[name] = dict(a=a / 1000, b_minus_a=mean(values) / 1000, low=low / 1000, high=high / 1000,
-                            level=level, error=spread(values) / 1000)
-    result["typical_ms"]["resolved"] = resolved(*(result["typical_ms"][k] for k in ("low", "high")))
+                            level=level, error=spread(values) / 1000, resolved=resolved(low, high))
     if not checks:
         return result
+    result["mean_ms"]["quicker"] = interval(plain, STALLS, rng, draws)[1] < 0
+    # Guard frames too: what a switch costs is paid there.
+    result["every_ms"] = mean([summed(block, lambda f: f.us, 2) for block in blocks]) / 1000
+    ways = owed(laps)
+    charged, error, debt, _ = ways[0]
+    result["charged"] = dict(b_minus_a=charged / 1000, error=error / 1000, owed=debt / 1000,
+                             quicker=charged + CHARGED * error < 0,
+                             found=any(debt > OWED * error for *_, debt, error in ways))
     over = [summed(block, lambda f, cut=cut: 1000 * (f.us > cut)) for lap, cut in zip(laps, cuts) for block in lap]
     low, high = interval(over, SLOWEST, rng, draws)
     result["slowest"] = dict(over_ms=mean(cuts) / 1000, b_minus_a=mean(over), low=low, high=high, level=SLOWEST,
                              resolved=resolved(low, high),
                              a=mean([1000 * (f.us > cuts[i]) for i, lap in enumerate(laps) for block in lap
-                                     for on, frames in block if not on for f in frames]))
+                                     for on, frames, _ in block if not on for f in frames]))
     for name, share in (("p95_ms", 0.95), ("p99_ms", 0.99)):
         a, b, (low, high) = tail(blocks, share, FRAME, rng, draws)
         result[name] = dict(a=a / 1000, b_minus_a=(b - a) / 1000, low=low / 1000, high=high / 1000, level=FRAME)
@@ -271,17 +332,67 @@ def judge(laps, *, draws=DRAWS, checks=True):
         result[name] = dict(ms=mean(values) / 1000, low=low / 1000, high=high / 1000, resolved=resolved(low, high))
     drawn = [summed(block, lambda f: f.draws) for block in blocks]
     low, high = interval(drawn, CHECK, rng, draws)
-    result["draws"] = dict(a=mean([f.draws for block in blocks for on, frames in block if not on for f in frames]),
+    result["draws"] = dict(a=mean([f.draws for block in blocks for on, frames, _ in block if not on for f in frames]),
                            b_minus_a=mean(drawn), low=low, high=high, resolved=resolved(low, high))
-    counted = {side: [f for block in blocks for on, frames in block if on == side for f in frames]
+    counted = {side: [f for block in blocks for on, frames, _ in block if on == side for f in frames]
                for side in (False, True)}
     result["frames"] = {"AB"[side]: len(fs) for side, fs in counted.items()}
     result["slow"] = {f"{limit / 1000:g}": {"AB"[side]: sum(f.us >= limit for f in fs)
                                              for side, fs in counted.items()} for limit in SLOW}
+    result["stalls"] = {}
+    for limit in SLOW[0], SLOW[-1]:
+        more = [summed(block, lambda f: 1000 * (f.us >= limit)) for block in blocks]
+        result["stalls"][f"{limit / 1000:g}"] = dict(
+            clearly=interval(more, CLEARLY, rng, draws)[0] > 0, resolved=resolved(*interval(more, SLOWEST, rng, draws)))
     result["asked"] = {"AB"[side]: mean([f.asked for f in fs]) for side, fs in counted.items()}
     result["acted"] = {"AB"[side]: mean([f.acted for f in fs]) for side, fs in counted.items()}
     result["blocks"] = len(blocks)
     return result
+
+
+def decide(found, same=False):
+    """The finding, and every reason not to take it as it stands."""
+    review = []
+    effect, whole, charged = found["typical_ms"], found["mean_ms"], found["charged"]
+    stalls = [limit for limit, more in found["stalls"].items() if more["clearly"]]
+    if stalls:
+        review.append("B has more stalls: " + ", ".join(
+            f"{found['slow'][k]['B']} against {found['slow'][k]['A']} frames over {k} ms" for k in stalls))
+    slower = (effect["resolved"] > 0 or whole["resolved"] > 0 or found["slowest"]["resolved"] > 0
+              or any(more["resolved"] > 0 for more in found["stalls"].values()))
+    quicker = effect["resolved"] < 0
+    if quicker and not whole["quicker"]:
+        review.append(f"without its stalls B is quicker, with them the laps do not show it ({whole['b_minus_a']:+.3f} ms "
+                      f"over all counted frames, {whole['low']:+.3f} to {whole['high']:+.3f})")
+    if found["settling"]["resolved"] or found["lasting"]["resolved"]:
+        review.append("carry-over: a turn still shows the one before it (or what the switch itself costs). "
+                      "The effect is not to be trusted. Use more guard frames and longer turns")
+    if quicker and found["every_ms"] >= 0:
+        review.append(f"with the guard frames B is not quicker ({found['every_ms']:+.3f} ms): the switch costs what "
+                      "the turn gives")
+    if quicker and charged["found"]:
+        review.append("B puts work off: A turns are slower the more turns of B came just before them. Charged with "
+                      f"that B gives {charged['b_minus_a']:+.3f} ms. Compare whole laps")
+    elif quicker and not charged["quicker"]:
+        review.append("the laps cannot tell this from work that B puts off and A pays for. Charged with what A turns "
+                      f"take longer straight after B, B gives {charged['b_minus_a']:+.3f} ms, give or take "
+                      f"{charged['error']:.3f}. Pool more laps of this feature")
+    if found["draws"]["resolved"]:
+        review.append(f"B records {found['draws']['b_minus_a']:+.1f} draws a frame: a gain may be a missing draw. "
+                      "Compare pictures")
+    if same:
+        clean = not (slower or quicker or found["slowest"]["resolved"])
+        if not clean:
+            review.append("the two states are the same and a difference was found: this setup cannot be trusted")
+        return ("SAME_CLEAN" if clean else "REVIEW"), review
+    if slower:
+        return "SLOWER", review
+    return ("FASTER" if quicker and whole["quicker"] and not stalls else "REVIEW" if quicker else "NOT_RESOLVED"), review
+
+
+def answer(finding, review, background=False):
+    """The status a script may act on. A lap in the background never clears anything, as in compare.py."""
+    return finding if finding == "SLOWER" or not (review or background) else "REVIEW"
 
 
 # ---------------------------------------------------------------------------------------------------------
@@ -347,28 +458,9 @@ def evaluate(folders, background=False):
                           "rare, compare whole laps")
         if found["acted"]["A"] > 0.02:
             review.append(f"it acted in {found['acted']['A']:.1%} of the A frames: more guard frames are needed")
-    effect = found["typical_ms"]
-    if found["settling"]["resolved"] or found["lasting"]["resolved"]:
-        review.append("carry-over: a turn still shows the one before it (or what the switch itself costs). "
-                      "The effect is not to be trusted. Use more guard frames and longer turns")
-    if found["draws"]["resolved"]:
-        review.append(f"B records {found['draws']['b_minus_a']:+.1f} draws a frame: a gain may be a missing draw. "
-                      "Compare pictures")
-    slowest = found["slowest"]
-    if same:
-        clean = not (effect["resolved"] or slowest["resolved"])
-        status = "SAME_CLEAN" if clean else "REVIEW"
-        if not clean:
-            review.append("the two states are the same and a difference was found: this setup cannot be trusted")
-    elif effect["resolved"] > 0 or slowest["resolved"] > 0:
-        status = "SLOWER"
-    elif effect["resolved"] < 0:
-        status = "FASTER"
-    else:
-        status = "NOT_RESOLVED"
-    if review and status != "SLOWER":
-        status = "REVIEW"
-    result = dict(status=status, **label(background), feature=plan["feature"], engine=loaded[0][0]["engine"],
+    finding, reasons = decide(found, same)
+    review += reasons
+    result = dict(status=answer(finding, review, background), finding=finding, **label(background), feature=plan["feature"], engine=loaded[0][0]["engine"],
                   route_blake3=loaded[0][1]["route_blake3"], turn_frames=plan["frames"], guard_frames=plan["guard"],
                   runs=[dict(run=folder.name, offset=p["offset"], seed=p["seed"], blocks=len(lap),
                              sha256=run["sha256"], fps=run["metrics"]["fps"], h50=run["metrics"]["h50"],
@@ -408,7 +500,7 @@ def placebo(folders, lengths, guard, tries=100, background=False):
     rows = []
     for length in lengths:
         require(0 < guard < length, "more guard frames than a turn has")
-        rng, wrong, tails, errors, widths, found, n = random.Random(length), 0, 0, [], [], [], 0
+        rng, said, errors, widths, found, n = random.Random(length), [], [], [], [], 0
         for _ in range(tries):
             laps = []
             for *_, frames, _ in loaded:
@@ -416,13 +508,13 @@ def placebo(folders, lengths, guard, tries=100, background=False):
                 laps.append(blocks_of(turns_of(frames, dict(frames=length, guard=guard))))
             result = judge(laps, draws=1000)
             effect = result["typical_ms"]
-            wrong += effect["resolved"] != 0
-            tails += result["slowest"]["resolved"] != 0
+            said.append(answer(*decide(result)))
             errors.append(effect["error"])
             widths.append((effect["high"] - effect["low"]) / 2)
             found.append(effect["b_minus_a"])
             n = result["blocks"]
-        rows.append(dict(turn_frames=length, guard_frames=guard, blocks=n, tries=tries, found=wrong, found_slowest=tails,
+        rows.append(dict(turn_frames=length, guard_frames=guard, blocks=n, tries=tries,
+                         **{name.lower(): said.count(name) for name in ("FASTER", "SLOWER", "REVIEW")},
                          scatter_ms=math.sqrt(mean([v * v for v in found])), error_ms=mean(errors),
                          half_interval_ms=mean(widths)))
     return dict(status="NOT_RESOLVED", **label(background), placebo=rows, runs=[f.name for f in folders])
@@ -438,20 +530,22 @@ def words(result):
     where = [f"  {compare.BACKGROUND}"] if result.get("focus") == "background" else []
     if "placebo" in result:
         lines = ["Nothing was switched in these laps. Turns laid over them by chance:", *where,
-                 "turn  guard  blocks  half interval  found an effect  found one in the slowest"]
+                 f"turn  guard  blocks  half interval  of {result['placebo'][0]['tries']}: FASTER  SLOWER  REVIEW"]
         for r in result["placebo"]:
             lines.append(f"{r['turn_frames']:4d}  {r['guard_frames']:5d}  {r['blocks']:6d}  "
-                         f"+-{r['half_interval_ms']:.3f} ms     {r['found']:3d} of {r['tries']}       "
-                         f"{r['found_slowest']:3d} of {r['tries']}")
-        return lines + ["Two or three of 100 are chance. Take the turn with the smallest interval."]
+                         f"+-{r['half_interval_ms']:.3f} ms          {r['faster']:6d}  {r['slower']:6d}  {r['review']:6d}")
+        return lines + ["One FASTER and two SLOWER of 100 are chance. Take the turn with the smallest interval."]
     lines = [f"{result['status']}: {result['feature']}, {result['blocks']} blocks of {BLOCK} x "
              f"{result['turn_frames']} frames ({result['guard_frames']} of each left out), "
-             f"{len(result['runs'])} lap(s)" + (", in the background" if where else "")]
+             f"{len(result['runs'])} lap(s)"
+             + (f", in the background. Finding under equal conditions: {result['finding']}" if where else "")]
     for key, name in NAMES.items():
         r = result[key]
         lines.append(f"  {name:16s} A {r['a']:7.3f} ms, B {r['b_minus_a']:+.3f} ms "
                      f"({100 * r['level']:g} %: {r['low']:+.3f} to {r['high']:+.3f})"
                      + (f": {SAID[r['resolved']]}" if "resolved" in r else ""))
+    lines.append(f"  with the guard frames B {result['every_ms']:+.3f} ms, charged with what A pays after it "
+                 f"{result['charged']['b_minus_a']:+.3f} ms")
     r = result["slowest"]
     lines.insert(2, f"  over {r['over_ms']:.1f} ms     A {r['a']:7.1f} of 1000, B {r['b_minus_a']:+.1f} "
                     f"({100 * r['level']:g} %: {r['low']:+.1f} to {r['high']:+.1f}): {SAID[r['resolved']]}")
@@ -461,7 +555,9 @@ def words(result):
         lines.append(f"  An effect under about {3.2 * effect['error']:.3f} ms ({320 * effect['error'] / effect['a']:.1f} %) "
                      "would not have shown.")
     else:
-        lines.append(f"  That is {-100 * effect['b_minus_a'] / (effect['a'] + effect['b_minus_a']):+.2f} % frames.")
+        whole = result["mean_ms"]
+        lines.append(f"  With every stall that is {-100 * whole['b_minus_a'] / (whole['a'] + whole['b_minus_a']):+.2f} % "
+                     "frames.")
     lines.append(f"  carry-over: within a turn {result['settling']['ms']:+.3f} ms "
                  f"({result['settling']['low']:+.3f} to {result['settling']['high']:+.3f}), from one to the next "
                  f"{result['lasting']['ms']:+.3f} ({result['lasting']['low']:+.3f} to {result['lasting']['high']:+.3f})")
