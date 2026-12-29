@@ -922,7 +922,6 @@ void comp_main()
                 if (_557)
                 {
                     heap_RWTexture2D_float4(min(asuint(asfloat(table_lists.Load<uint>((_310 >> 2u) * 4 + 0))), 999999u))[uint2(_320, _321)] = 0.0f.xxxx;
-                    uint _572 = WaveGetLaneIndex() & 31u;
                     bool _54839;
                     bool _54869;
                     if ((_303 & 128u) == 0u)
@@ -951,7 +950,8 @@ void comp_main()
                         float _640 = (_301 && (_302 && ((1u == (3u & _606)) || ((2u == (7u & _606)) || (1u == (1u & (_606 >> 6u))))))) ? _639 : _628;
                         uint _641 = asuint(_640);
                         uint _665;
-                        if ((((_303 >> _572) & 1u) != 0u) && (((((WaveGetLaneIndex() < 32u) ? 128u : 0u) >> _572) & 1u) != 0u))
+                        // _303 is one number for the wave, not a mask of lanes: bit 7 holds for all of them.
+                        if ((_303 & 128u) != 0u)
                         {
                             precise float _658 = _594 - heap_Texture2D_float4(min(asuint(asfloat(table_lists.Load<uint>((min((((_140 + 1440u) >> 5u) << 2u), 2147483584u) >> 2u) * 4 + 0))), 999999u)).Load(int3(uint2(_554, _555), 0u)).x;
                             _665 = (_301 && (_302 && (9.9999997473787516355514526367188e-06f > abs(_658)))) ? 4294967295u : 0u;
