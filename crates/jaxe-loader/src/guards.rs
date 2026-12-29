@@ -7,6 +7,7 @@
 //! so. A guard acts only where the title would otherwise go wrong, and each
 //! has a switch of its own: `0`, `off`, `false` or `no` leaves it out.
 
+mod batch_contexts;
 mod frame_pools;
 #[cfg(all(test, windows))]
 mod testing;
@@ -60,11 +61,18 @@ struct Guard {
     install: unsafe fn(Image) -> Result<(), String>,
 }
 
-const GUARDS: [Guard; 1] = [Guard {
-    switch: frame_pools::SWITCH,
-    does: "a thread that asks a frame pool for memory before it is set up waits for it",
-    install: frame_pools::install,
-}];
+const GUARDS: [Guard; 2] = [
+    Guard {
+        switch: frame_pools::SWITCH,
+        does: "a thread that asks a frame pool for memory before it is set up waits for it",
+        install: frame_pools::install,
+    },
+    Guard {
+        switch: batch_contexts::SWITCH,
+        does: "a batch of frame jobs that finds no context free waits for one",
+        install: batch_contexts::install,
+    },
+];
 
 /// Whether a guard's switch asks for the title's own code.
 fn off(word: Option<&str>) -> bool {
@@ -112,7 +120,9 @@ pub(crate) unsafe fn answered(info: *mut EXCEPTION_POINTERS) -> bool {
     // SAFETY: this thread's last error, which the title's code goes on with.
     let error = unsafe { GetLastError() };
     let answered = match record.ExceptionCode {
-        EXCEPTION_BREAKPOINT => frame_pools::waited(record, context),
+        EXCEPTION_BREAKPOINT => {
+            frame_pools::waited(record, context) || batch_contexts::waited(record, context)
+        }
         _ => false,
     };
     // SAFETY: as above.
