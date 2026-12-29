@@ -216,6 +216,20 @@ pub(crate) fn tile_balance_clamp_enabled() -> bool {
     TILE_BALANCE_CLAMP.get().copied().unwrap_or(true)
 }
 
+// As the ones above, but off where nothing sets it.
+static RAY_SOUND: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+
+/// Select once at adapter initialization whether a ray with an infinity in it or without a
+/// direction is a miss.
+pub fn set_ray_sound(enabled: bool) {
+    assert_eq!(*RAY_SOUND.get_or_init(|| enabled), enabled);
+}
+
+/// Whether [`set_ray_sound`] turned the check on.
+pub fn ray_sound_enabled() -> bool {
+    RAY_SOUND.get().copied().unwrap_or(false)
+}
+
 // Selected once by the replacement loader before translation starts. The original
 // RX 6000 set expects the packed class byte from both screen-space tracers.
 static LIT_SHADOW_ATLAS: std::sync::OnceLock<bool> = std::sync::OnceLock::new();

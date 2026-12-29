@@ -3297,6 +3297,14 @@ fn create() -> windows::core::Result<Host> {
         if !tile_balance_clamp {
             tracing::info!("shadow tile balance loop unbounded (JAXE_TILE_BALANCE_CLAMP)");
         }
+        let ray_sound = matches!(
+            std::env::var("JAXE_RAY_SOUND").as_deref(),
+            Ok("1" | "on" | "true")
+        );
+        jaxe_shader::native::set_ray_sound(ray_sound);
+        if ray_sound {
+            tracing::info!("rays with an infinity or without a direction miss (JAXE_RAY_SOUND)");
+        }
         tracing::info!(
             radeon_guard = is_amd,
             "descriptor guard build: deferred freed views and typed heap loads"

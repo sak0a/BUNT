@@ -527,6 +527,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_RAIN_FIX` | [rain.rs](../apps/jaxe/src/rain.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_RAYMISS_KEEP` | [draw.rs](../crates/jaxe-gpu/src/draw.rs) |
 | `JAXE_RAY_BINNING_GUARD` | [build.rs](../apps/jaxe/build.rs), [shader_replace.rs](../crates/jaxe-gpu/src/shader_replace.rs) |
+| `JAXE_RAY_SOUND` | [host.rs](../crates/jaxe-gpu/src/host.rs), [shader_replace.rs](../crates/jaxe-gpu/src/shader_replace.rs) |
 | `JAXE_RDNA1_AUTO` | [rdna1.rs](../crates/jaxe-gpu/src/host/rdna1.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_RDNA1_BARY` | [rdna1.rs](../crates/jaxe-gpu/src/host/rdna1.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_RDNA1_BATCH` | [mesh_pair.rs](../crates/jaxe-gpu/src/list/noted/mesh_pair.rs) |

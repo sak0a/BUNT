@@ -289,6 +289,15 @@ RayQuery<RAY_FLAG_NONE> q; q.TraceRayInline(scene, flags, mask, ray); ...
   its code), ends the query with `Abort()` there, and gives the code after it the count and the cap flag the
   walk leaves. Each file's header has its sites' caps and the console addresses of their compares.
 
+### Rays from infinity or without a direction
+
+A ray with a NaN in it is a miss in every replacement, as in the translator's own queries. An
+infinity in the origin or direction, or a direction of zero, is traced. `JAXE_RAY_SOUND=1` makes
+those a miss too (off by default). `apps/jaxe/build.rs` compiles each replacement that traces once
+more behind `ray_sound.hlsli`, into `ray-sound/`, and the layer takes that one. On Navi 48 and
+Navi 44 the ray binning (`6d7fe7745ab9c6d8`) and the probe trace (`f22a76fcb967ee59`) have the check
+without the switch.
+
 ### The hit triangle's positions
 
 The host keeps, per host bottom level, a copy of its

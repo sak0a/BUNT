@@ -286,7 +286,8 @@ fn file(hash: &str, stage: &str) -> Option<&'static File> {
         return legacy_file(hash, stage, file, true);
     }
     if !legacy && !jaxe_shader::emit::ray_misses() {
-        return (!(stage == "mesh" && jaxe_shader::emit::emulate_mesh())).then_some(file);
+        return (!(stage == "mesh" && jaxe_shader::emit::emulate_mesh()))
+            .then(|| checked_rays(hash, stage, file));
     }
     legacy_file(hash, stage, file, if legacy {
         crate::barriers::legacy::supports_wave32()
@@ -353,6 +354,9 @@ fn polaris_keeps_picture_replacement_and_excludes_rt() {
 
 const RAY_BINNING: &str = "6d7fe7745ab9c6d8";
 const RAY_BINNING_DIR: &str = "ray-binning-guard";
+/// With `JAXE_RAY_SOUND`: the replacements that trace, each with the check of
+/// `shaders/replace/ray_sound.hlsli`.
+const RAY_SOUND_DIR: &str = "ray-sound";
 static GUARD_BINNING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 // The 12.22 stops at this dispatch were on Navi 48 and Navi 44 under native D3D12.
@@ -453,7 +457,32 @@ fn ray_variant(base: &File, folder: &str) -> Option<File> {
     }
     guard.views.clone_from(&base.views);
     guard.heap = base.heap;
+    guard.interface.clone_from(&base.interface);
     Some(guard)
+}
+
+/// `file`, or with `JAXE_RAY_SOUND` its variant that checks each ray it traces. The two programs
+/// of [`guard_folder`] have the check among their own variants.
+fn checked_rays(hash: &str, stage: &str, file: &'static File) -> &'static File {
+    static VARIANTS: OnceLock<std::sync::Mutex<HashMap<String, &'static File>>> = OnceLock::new();
+    if !jaxe_shader::native::ray_sound_enabled()
+        || stage != "compute"
+        || matches!(hash, RAY_BINNING | PROBE_TRACE)
+        || (file.views.is_empty() && !file.heap)
+    {
+        return file;
+    }
+    let mut variants = VARIANTS
+        .get_or_init(Default::default)
+        .lock()
+        .unwrap_or_else(|e| e.into_inner());
+    *variants.entry(hash.to_owned()).or_insert_with(|| {
+        let variant = ray_variant(file, RAY_SOUND_DIR);
+        if variant.is_none() {
+            tracing::warn!(hash, "no variant with the ray check (JAXE_RAY_SOUND), keeping the replacement");
+        }
+        variant.map_or(file, |v| &*Box::leak(Box::new(v)))
+    })
 }
 
 #[test]
@@ -508,6 +537,30 @@ fn rdna4_rt_variants_match_each_pack_and_preserve_views() {
         }
         assert!(guard_folder(hash, false, false, false).is_none());
     }
+}
+
+#[test]
+#[ignore = "requires cargo build -p jaxe and JAXE_TEST_SHADER_PACK pointing to target"]
+fn every_replacement_that_traces_has_a_variant_with_the_ray_check() {
+    let dir = PathBuf::from(std::env::var_os("JAXE_TEST_SHADER_PACK").unwrap()).join("shader-replace");
+    let (files, _) = read(&dir).unwrap();
+    let mut checked = 0;
+    for ((hash, stage), mut base) in files {
+        let traces = !base.views.is_empty() || base.heap;
+        let variant = ray_variant(&base, RAY_SOUND_DIR);
+        if stage != "compute" || !traces || matches!(&*hash, RAY_BINNING | PROBE_TRACE) {
+            assert!(variant.is_none(), "{hash}");
+            continue;
+        }
+        let variant = variant.unwrap_or_else(|| panic!("{hash} has none"));
+        assert_ne!(variant.bytes, base.bytes);
+        assert_eq!((&variant.views, variant.heap), (&base.views, base.heap), "{hash}");
+        assert_eq!(variant.interface.is_some(), base.interface.is_some(), "{hash}");
+        base.bytes[20] ^= 1;
+        assert!(ray_variant(&base, RAY_SOUND_DIR).is_none(), "{hash}: another base");
+        checked += 1;
+    }
+    assert!(checked > 50, "{checked}");
 }
 
 #[test]
@@ -2036,10 +2089,12 @@ pub fn apply(hash: &str, stage: &str, host: &mut HostShader) -> Option<&'static 
         return None;
     }
     use jaxe_shader::emit::rdna4;
-    let binning = GUARD_BINNING.load(Relaxed);
+    let checked = jaxe_shader::native::ray_sound_enabled();
+    let binning = checked || GUARD_BINNING.load(Relaxed);
+    let finite = checked || rdna4::enabled(rdna4::PROBE);
     let file = if stage == "compute" && !file.ray_miss
         && matches!(hash, RAY_BINNING | PROBE_TRACE)
-        && let Some(folder) = guard_folder(hash, binning, rdna4::enabled(rdna4::PROBE), rdna4::enabled(rdna4::LIMIT))
+        && let Some(folder) = guard_folder(hash, binning, finite, rdna4::enabled(rdna4::LIMIT))
     {
         static BIN: OnceLock<Option<File>> = OnceLock::new();
         static PROBE: OnceLock<Option<File>> = OnceLock::new();

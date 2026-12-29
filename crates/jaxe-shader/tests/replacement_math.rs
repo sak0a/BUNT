@@ -237,6 +237,8 @@ mod hlsl {
                 ("sqrt", &[a]) => F(a.float().sqrt()),
                 ("mad", &[a, b, c]) => F(a.float().mul_add(b.float(), c.float())),
                 ("min", &[U(a), U(b)]) => U(a.min(b)),
+                ("max", &[U(a), U(b)]) => U(a.max(b)),
+                ("and", &[B(a), B(b)]) => B(a && b),
                 _ => panic!("{t}({args:?}) is not known here"),
             }
         }
@@ -589,5 +591,45 @@ fn translated_programs_number_ray_records_as_the_replacements_do() {
         assert!(list.contains(&format!("0x{hash}")), "{hash} is not in the translator's list");
         let src = source(hash);
         assert!(src.contains("3u * uint(_"), "{hash} multiplies its index as a float");
+    }
+}
+
+/// `JAXE_RAY_SOUND`: the check put before each replacement that traces, on the rays the
+/// translator's own check is tested with (`emit/rayquery.rs`).
+#[test]
+fn the_ray_check_of_the_replacements_takes_only_rays_that_go_somewhere() {
+    let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../shaders/replace");
+    let text = std::fs::read_to_string(dir.join("ray_sound.hlsli")).unwrap();
+    let body = text.split_once("bool ray_is_sound(RayDesc ray)").unwrap().1.split_once("return sound;").unwrap().0;
+    let sound = |origin: [f32; 3], direction: [f32; 3]| {
+        let mut env = Env::default();
+        for (of, v) in [("Origin", origin), ("Direction", direction)] {
+            for (c, x) in ["x", "y", "z"].iter().zip(v) {
+                env = env.with(&format!("ray.{of}.{c}"), Val::F(x));
+            }
+        }
+        env.run(body.lines(), &["ox", "oy", "oz", "dx", "dy", "dz", "most", "size", "sound"]);
+        env.vars["sound"].truth()
+    };
+    let (at, up) = ([1.0, -2.0, 300.0], [0.0, 0.6, -0.8]);
+    for (o, d) in [
+        (at, up),
+        ([0.0, -0.0, 0.0], [0.0, -0.0, 1.0]),
+        ([f32::MAX, f32::MIN, 1e-45], [-1.0, 0.0, 0.0]),
+        (at, [0.0, f32::MIN_POSITIVE, 0.0]),
+    ] {
+        assert!(sound(o, d), "{o:?} {d:?}");
+    }
+    for bad in [f32::INFINITY, f32::NEG_INFINITY, f32::NAN, -f32::NAN] {
+        for k in 0..3 {
+            let with = |mut v: [f32; 3]| {
+                v[k] = bad;
+                v
+            };
+            assert!(!sound(with(at), up) && !sound(at, with(up)), "{bad} at {k}");
+        }
+    }
+    for nowhere in [[0.0; 3], [-0.0, 0.0, -0.0], [1e-45, -1e-40, 0.0]] {
+        assert!(!sound(at, nowhere), "{nowhere:?}");
     }
 }

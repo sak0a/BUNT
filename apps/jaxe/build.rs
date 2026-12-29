@@ -315,6 +315,45 @@ fn lighting_variants(src: &Path, root: &Path) {
         &root.join("ray-binning-guard").join(&key[..16]),
         &["JAXE_RAY_BINNING_GUARD=1"],
     );
+    // JAXE_RAY_SOUND: every replacement that traces once more, with a ray that has an infinity in it
+    // or no direction as a miss. The ray binning and the probe trace have variants of their own for
+    // it. The text that puts the check first stays outside shader-replace, as the stamp above.
+    let traces = |path: &Path| {
+        std::fs::read_to_string(path)
+            .is_ok_and(|s| s.contains("TraceRayInline(") || s.contains("trace_shadow_rays.hlsli"))
+    };
+    let compile_sound = |dxc: &Path, pack: &Path, hash: &str, flags: &[&str]| {
+        let path = src.join(format!("{hash}.compute.hlsl"));
+        if matches!(hash, "6d7fe7745ab9c6d8" | "f22a76fcb967ee59") || !traces(&path) {
+            return;
+        }
+        let base = std::fs::read(pack.join(format!("{hash}.compute.dxil"))).expect("base DXIL");
+        let key = blake3::hash(&base).to_hex();
+        let dest = pack.join("ray-sound").join(&key[..16]);
+        std::fs::create_dir_all(&dest).expect("create ray check folder");
+        let to = dest.join(format!("{hash}.compute.dxil"));
+        let stamp = modified(&path).max(newest).max(modified(dxc));
+        if !changed && modified(&to).is_some_and(|made| Some(made) >= stamp) && atlas_current(&path, &to) {
+            return;
+        }
+        let text = root.with_file_name("ray-sound.hlsl");
+        std::fs::write(&text, format!("#include \"ray_sound.hlsli\"\n#include \"{hash}.compute.hlsl\"\n"))
+            .expect("write the ray check's text");
+        compile(dxc, src, &text, &to, "cs_6_6", flags).unwrap_or_else(|e| panic!("{hash}: {e}"));
+        if lit_atlas_source(&path) {
+            let stamp = atlas_stamp(&to).expect("read the ray check's DXIL");
+            std::fs::write(to.with_extension("lit-v1"), stamp).expect("write its atlas stamp");
+        }
+    };
+    let mut sources: Vec<_> = std::fs::read_dir(src)
+        .expect("replacement shaders")
+        .flatten()
+        .filter_map(|e| e.file_name().to_str()?.strip_suffix(".compute.hlsl").map(str::to_owned))
+        .collect();
+    sources.sort();
+    for hash in &sources {
+        compile_sound(&compiler, root, hash, &[]);
+    }
     for hash in include_str!("../../shaders/replace/volume-work.txt").lines() {
         let base = std::fs::read(root.join(format!("{hash}.compute.dxil")))
             .expect("water volume base DXIL");
@@ -382,9 +421,11 @@ fn lighting_variants(src: &Path, root: &Path) {
         "c07823591d4c66c0",
     ] {
         build(&shadow_compiler, "", hash, "", &[]);
+        compile_sound(&shadow_compiler, &out, hash, &[]);
     }
     for hash in ["f22a76fcb967ee59", "f607780aa8e502d0"] {
         build(&compiler, "", hash, "", &["precise="]);
+        compile_sound(&compiler, &out, hash, &["precise="]);
     }
     // Pair each optional guard with the actual DXIL of its own pack.
     // Preserve the base's precision policy and explicit binning opt-out.

@@ -77,7 +77,7 @@ pub(super) mod lifted_limits;
 mod lifted_limits_tests;
 pub(super) mod whole_places;
 #[cfg(test)]
-mod whole_places_tests;
+pub(super) mod whole_places_tests;
 mod sun_tiles;
 mod tile_balance;
 pub use fog_fix::fog_coordinate;
@@ -1169,6 +1169,10 @@ pub fn rules_for(container: &[u8]) -> [u8; 32] {
     any |= lifted_limits::feed(h, &mut f);
     // (tag 7)
     any |= super::sites::feed(h, &mut f);
+    if crate::native::ray_sound_enabled() && super::sites::listed(h) {
+        f.0.update(b"ray-sound-v1");
+        any = true;
+    }
     if super::probe::feed(h, &mut f) {
         for &(_, source) in crate::PROBE_SOURCES {
             f.usize(source.len());

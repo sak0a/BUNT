@@ -60,6 +60,32 @@ struct Ray {
     ray: [V; 8],
 }
 
+/// Whether a ray comes from a place and goes somewhere (`JAXE_RAY_SOUND`): no infinity and no NaN
+/// in its origin or direction, and a direction that is not zero. It is told by the bits, as
+/// `shaders/replace/ray_sound.hlsli` does it for the replacements: a compiler may take a float to
+/// be a number. A direction of nothing but numbers below the smallest normal one is zero to a
+/// card that has no others.
+fn ray_sound(s: &mut Shader, c: usize, origin: [V; 3], direction: [V; 3]) -> V {
+    let mask = s.m.i32(0x7fff_ffff);
+    let mut size = |v: V| {
+        let bits = s.m.cast(c, Cast::Bitcast, v, s.t.i32);
+        s.m.bin(c, Bin::And, bits, mask)
+    };
+    let (o, d) = (origin.map(&mut size), direction.map(&mut size));
+    // A NaN is above the infinity.
+    let i32t = s.t.i32;
+    let most = [o[1], o[2], d[0], d[1], d[2]].into_iter().fold(o[0], |a, b| {
+        s.op(c, "binary.i32", Attr::ReadNone, i32t, 39, &[a, b]) // UMax
+    });
+    let (infinite, normal) = (s.m.i32(0x7f80_0000), s.m.i32(0x0080_0000));
+    let finite = s.m.cmp(c, pred::IULT, most, infinite);
+    // (a bit from 23 up in any of the three)
+    let any = s.m.bin(c, Bin::Or, d[0], d[1]);
+    let any = s.m.bin(c, Bin::Or, any, d[2]);
+    let somewhere = s.m.cmp(c, pred::IUGE, any, normal);
+    s.m.bin(c, Bin::And, finite, somewhere)
+}
+
 /// The query of a site with a candidate body, from its trace at E to its committed hit at
 /// X' ([`Kind::Trace`]).
 pub(super) struct OpenQuery {
@@ -381,6 +407,10 @@ impl<'a> Lower<'a> {
             }
             let nonzero = self.s.m.cmp(c, pred::NE, magnitude, zero);
             return self.s.m.bin(c, Bin::And, valid, nonzero);
+        }
+        if crate::native::ray_sound_enabled() {
+            let sound = ray_sound(&mut self.s, c, origin, direction);
+            return self.s.m.bin(c, Bin::And, valid, sound);
         }
         for &v in origin.iter().chain(&direction) {
             let ordered = self.s.m.cmp(c, pred::ORD, v, v);
@@ -945,5 +975,54 @@ impl<'a> Lower<'a> {
         }
         self.s.m.terminate(store, Term::Br(join));
         self.cur = join;
+    }
+}
+
+#[cfg(test)]
+mod ray_sound_tests {
+    use super::super::super::by_hash::whole_places_tests::run;
+    use super::*;
+
+    /// [`ray_sound`] of one ray, made as DXIL and run.
+    fn sound(origin: [f32; 3], direction: [f32; 3]) -> bool {
+        let mut s = Shader::new(false);
+        s.threads = Some([1, 1, 1]);
+        let b = s.entry;
+        let to = s.root_uav_handle(0);
+        let (o, d) = (origin.map(|x| s.m.f32(x.to_bits())), direction.map(|x| s.m.f32(x.to_bits())));
+        let is = ray_sound(&mut s, b, o, d);
+        let (zero, one, four) = (s.m.i32(0), s.m.i32(1), s.m.i32(4));
+        let (undef, mask) = (s.m.undef(s.t.i32), s.m.i8(1));
+        let v = s.m.select(b, is, one, zero);
+        let void = s.t.void;
+        let args = [to, zero, undef, v, undef, undef, undef, mask, four];
+        s.op(b, "rawBufferStore.i32", Attr::NoUnwind, void, 140, &args);
+        s.m.terminate(b, Term::Ret);
+        run(&s.finish(), [0; 4]) != 0
+    }
+
+    #[test]
+    fn a_ray_with_an_infinity_or_without_a_direction_is_not_sound() {
+        let (at, up) = ([1.0, -2.0, 300.0], [0.0, 0.6, -0.8]);
+        for (o, d) in [
+            (at, up),
+            ([0.0, -0.0, 0.0], [0.0, -0.0, 1.0]),
+            ([f32::MAX, f32::MIN, 1e-45], [-1.0, 0.0, 0.0]),
+            (at, [0.0, f32::MIN_POSITIVE, 0.0]),
+        ] {
+            assert!(sound(o, d), "{o:?} {d:?}");
+        }
+        for bad in [f32::INFINITY, f32::NEG_INFINITY, f32::NAN, -f32::NAN] {
+            for k in 0..3 {
+                let with = |mut v: [f32; 3]| {
+                    v[k] = bad;
+                    v
+                };
+                assert!(!sound(with(at), up) && !sound(at, with(up)), "{bad} at {k}");
+            }
+        }
+        for nowhere in [[0.0; 3], [-0.0, 0.0, -0.0], [1e-45, -1e-40, 0.0]] {
+            assert!(!sound(at, nowhere), "{nowhere:?}");
+        }
     }
 }

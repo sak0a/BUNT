@@ -75,7 +75,11 @@ fn validate(root: &Path, bundle: &Path) -> Result<String> {
     let mut required = Vec::new();
     files(bundle, Path::new(""), &mut required)?;
     // The guard is optional and its directory depends on the pack's own base DXIL.
-    required.retain(|file| !file.starts_with(super::RAY_BINNING_DIR));
+    // So is the ray check, of either lighting pack.
+    required.retain(|file| {
+        !file.starts_with(super::RAY_BINNING_DIR)
+            && !file.components().any(|c| c.as_os_str() == super::RAY_SOUND_DIR)
+    });
     ensure!(
         !required.is_empty() && required.iter().all(|f| list.contains(f)),
         "pack incomplete for this installation"

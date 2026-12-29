@@ -100,7 +100,7 @@ use Val::{Float, Int, Row, Unknown};
 
 /// What the program of `dxil` stores with its root constants as `input`. A value the store does
 /// not need may stay unknown.
-pub(super) fn run(dxil: &[u8], input: [u32; 4]) -> u32 {
+pub(in crate::emit) fn run(dxil: &[u8], input: [u32; 4]) -> u32 {
     const MODULE: u64 = 8;
     const CONSTANTS: u64 = 11;
     const FUNCTION: u64 = 12;
@@ -164,6 +164,8 @@ pub(super) fn run(dxil: &[u8], input: [u32; 4]) -> u32 {
                 (33, Int(a), Int(b)) => Int(u32::from(a != b)),
                 (38, Int(a), Int(b)) => Int(u32::from(a as i32 > b as i32)),
                 (40, Int(a), Int(b)) => Int(u32::from((a as i32) < b as i32)),
+                (35, Int(a), Int(b)) => Int(u32::from(a >= b)),    // icmp uge
+                (36, Int(a), Int(b)) => Int(u32::from(a < b)),     // icmp ult
                 _ => Unknown,
             },
             (FUNCTION, 29) => match val(2) {
@@ -183,6 +185,10 @@ pub(super) fn run(dxil: &[u8], input: [u32; 4]) -> u32 {
                     },
                     Int(59) => match val(6) {
                         Int(row) => Row(row),
+                        _ => Unknown,
+                    },
+                    Int(39) => match (val(5), val(6)) {
+                        (Int(a), Int(b)) => Int(a.max(b)), // UMax
                         _ => Unknown,
                     },
                     Int(140) => match val(8) {

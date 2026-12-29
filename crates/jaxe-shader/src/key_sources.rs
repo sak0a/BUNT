@@ -71,7 +71,7 @@ const KEPT: &[Kept] = &[
     // Tag 20 includes those offsets when enabled. The original RX pack keeps its old keys.
     Kept {
         path: "native.rs",
-        ours: 0xc99f3656fae98021,
+        ours: 0x170e10aadbfdd824,
         upstream: include_str!("../key-sources/v2026.12.18.7/native.rs.txt"),
         upstream_fnv: 0xb95622a16e5d0c34,
     },
@@ -81,7 +81,7 @@ const KEPT: &[Kept] = &[
         // feed_code keys both sun tile edits when JAXE_SUN_TILE_PACK is active.
         // It keys the two words of by_hash/tile_balance.rs too, unless they are switched off.
         path: "emit/by_hash.rs",
-        ours: 0xd419a9bc25d79153,
+        ours: 0xd8546c1d8ae4c662,
         upstream: include_str!("../key-sources/v2026.12.18.7/emit/by_hash.rs.txt"),
         upstream_fnv: 0xab75c522e3a21219,
     },
@@ -115,6 +115,14 @@ const KEPT: &[Kept] = &[
         ours: 0x5a5a88379c09ca01,
         upstream: include_str!("../key-sources/v2026.12.22.3/emit/lower.rs.txt"),
         upstream_fnv: 0x0a889a00ccaeb94f,
+    },
+    // The test of JAXE_RAY_SOUND is only made with the switch on, and rules_for then
+    // keys every program with a ray query site.
+    Kept {
+        path: "emit/rayquery.rs",
+        ours: 0x043ef40d9475d849,
+        upstream: include_str!("../key-sources/8175d28a/emit/rayquery.rs.txt"),
+        upstream_fnv: 0x1c361ff49b7b5aea,
     },
 ];
 
