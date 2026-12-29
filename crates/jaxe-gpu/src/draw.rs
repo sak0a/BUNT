@@ -6830,6 +6830,10 @@ impl State {
             }
         }
         let _ = write!(text, " tables {:?}", self.reads(compute));
+        #[cfg(feature = "city-screen")]
+        if !compute {
+            text.push_str(&self.city_mark(p));
+        }
         let _ = write!(
             text,
             " {{mem {}}}",
@@ -6843,6 +6847,23 @@ impl State {
             crate::copystat::where_note(key, self.where_text(&kind, compute));
         }
         text
+    }
+
+    /// The word that names the pipeline bound for this draw (`crate::city_screen`): `p`, or its
+    /// quad mask variant once this draw has asked for it (so that asking here makes nothing).
+    #[cfg(feature = "city-screen")]
+    fn city_mark(&self, p: &HostPipeline) -> String {
+        let bound = |p: &HostPipeline| p.pso.as_raw() as usize == self.host_pipeline;
+        let masked = self
+            .quad_classed
+            .is_some_and(|(k, c)| k == std::ptr::from_ref(p) as usize && matches!(c, Quad::Pixels(..)));
+        crate::city_screen::mark(if bound(p) {
+            Some(p)
+        } else if masked {
+            crate::pipeline::quad_pipeline(self.pipeline as This).filter(|v| bound(v))
+        } else {
+            None
+        })
     }
 
     /// `JAXE_WATCH_PICKS` (`crate::pickwatch`): for a stage of `p` that
@@ -10390,6 +10411,8 @@ impl State {
                         s.owned()
                     );
                 }
+                #[cfg(feature = "city-screen")]
+                text.push_str(&crate::city_screen::call(kind, max, counter.is_some()));
                 if let Some(id) = trace_id {
                     let _ = write!(text, " trace={id}");
                 }

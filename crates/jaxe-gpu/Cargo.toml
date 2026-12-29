@@ -53,6 +53,8 @@ jaxe-shader = { workspace = true, features = ["host"] }
 [features]
 # Debugging switches (frame capture, the host debug layer, per-draw data).
 diagnostics = []
+# The final pixel program of each timed graphics command (`city_screen.rs`): an unscored drive only.
+city-screen = ["bench", "diagnostics", "windows-sys/Win32_Security_Cryptography"]
 # NVIDIA's Aftermath (`aftermath.rs`): off in every build unless asked for.
 aftermath = []
 # The bench's measuring: the per-second performance log (`JAXE_PERF_LOG`) and the

@@ -912,6 +912,9 @@ pub(crate) struct HostPipeline {
     /// What the card's time spent in it goes under (`crate::cardzones::pipeline`): made at its
     /// first mark and kept for the run.
     pub(crate) card_name: std::sync::OnceLock<&'static str>,
+    /// Its final pixel program, named at its first timed draw.
+    #[cfg(feature = "city-screen")]
+    pub(crate) city: std::sync::OnceLock<crate::city_screen::Seen>,
 }
 
 /// Logs a pipeline that gets no host pipeline, once per reason.
@@ -1452,6 +1455,8 @@ impl HostPipeline {
                 sample_mask: g.sample_mask,
                 quad_stage: quad_stage.is_some(),
                 card_name: std::sync::OnceLock::new(),
+                #[cfg(feature = "city-screen")]
+                city: std::sync::OnceLock::new(),
                 mesh_emu: Some(Box::new(EmulatedMeshPipeline {
                     pair_safe,
                     reuse_bindings,
@@ -1723,6 +1728,8 @@ impl HostPipeline {
                 sample_mask: u32::MAX,
                 quad_stage: false,
                 card_name: std::sync::OnceLock::new(),
+                #[cfg(feature = "city-screen")]
+                city: std::sync::OnceLock::new(),
             });
         }
         let Some(g) = g else {
@@ -1861,6 +1868,8 @@ impl HostPipeline {
                 sample_mask: g.sample_mask,
                 quad_stage: quad_stage.is_some(),
                 card_name: std::sync::OnceLock::new(),
+                #[cfg(feature = "city-screen")]
+                city: std::sync::OnceLock::new(),
             });
         }
 
@@ -2067,6 +2076,8 @@ impl HostPipeline {
             sample_mask: g.sample_mask,
             quad_stage: quad_stage.is_some(),
             card_name: std::sync::OnceLock::new(),
+            #[cfg(feature = "city-screen")]
+            city: std::sync::OnceLock::new(),
             state: {
                 let (d, r, b) = (&g.depth, &g.rasterizer, &g.blend.RenderTarget[0]);
                 let face = |f: &D3D12_DEPTH_STENCILOP_DESC| {

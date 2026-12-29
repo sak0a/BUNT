@@ -65,6 +65,8 @@ diagnostics = ["jaxe-gpu/diagnostics", "jaxe-loader/diagnostics"]
 aftermath = ["jaxe-gpu/aftermath"]
 # The bench's measuring (`jaxe-gpu` `bench`).
 bench = ["jaxe-gpu/bench"]
+# The drive's route for `jaxe-gpu` `city_screen.rs`.
+city-screen = ["bench", "diagnostics", "jaxe-gpu/city-screen"]
 steam-input = ["dep:steamworks"]
 
 [lints]

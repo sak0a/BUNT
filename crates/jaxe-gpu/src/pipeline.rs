@@ -64,7 +64,7 @@ pub(crate) struct Shader {
     pub(crate) stage: &'static str,
     /// The first 8 bytes of its BLAKE3, as logged.
     pub(crate) hash: String,
-    container: Vec<u8>,
+    pub(crate) container: Vec<u8>,
     pub(crate) phone: Option<crate::phone::Role>,
     /// Reflections' miss program (`CS_RayMiss_<8 hex>_`), recognised from the
     /// console container bytes ([`is_ray_miss`]).

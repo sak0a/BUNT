@@ -55,6 +55,8 @@ pub mod bvh;
 mod byteviews;
 pub mod capture;
 pub mod cardmem;
+#[cfg(feature = "city-screen")]
+pub mod city_screen;
 pub mod console;
 #[cfg(feature = "diagnostics")]
 mod constcheck;

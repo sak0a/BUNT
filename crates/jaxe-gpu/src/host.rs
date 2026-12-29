@@ -4076,7 +4076,7 @@ static PENDING_CLOSES: std::sync::atomic::AtomicUsize = std::sync::atomic::Atomi
 
 /// Timestamps per list (diagnostics); commands past them are not timed.
 #[cfg(feature = "diagnostics")]
-pub(crate) const STAMPS: u32 = 4096;
+pub(crate) const STAMPS: u32 = if cfg!(feature = "city-screen") { 16384 } else { 4096 };
 
 /// A marker's text and the host range its command reads.
 type Note = (String, Option<(u64, u64)>);
@@ -15301,7 +15301,16 @@ impl HostList {
     #[cfg(feature = "diagnostics")]
     fn slowest(&self, frequency: u64, n: usize) -> Vec<(f64, String)> {
         let notes = self.notes.lock().unwrap_or_else(|e| e.into_inner());
+        // Each run of the list once: with every command asked for, and with no time when none is read.
+        #[cfg(feature = "city-screen")]
+        let city = |stamps: &[u64]| {
+            if n == usize::MAX {
+                crate::city_screen::finished(&notes, stamps, frequency);
+            }
+        };
         let (Some((_, back)), count) = (self.stamps(), notes.len().min(STAMPS as usize - 1)) else {
+            #[cfg(feature = "city-screen")]
+            city(&[]);
             return Vec::new();
         };
         let mut data = std::ptr::null_mut();
@@ -15312,12 +15321,16 @@ impl HostList {
         // SAFETY: a read-back buffer the finished list resolved into.
         let stamps: Vec<u64> = unsafe {
             if back.Map(0, Some(&range), Some(&mut data)).is_err() {
+                #[cfg(feature = "city-screen")]
+                city(&[]);
                 return Vec::new();
             }
             let s = std::slice::from_raw_parts(data.cast::<u64>(), count + 1).to_vec();
             back.Unmap(0, None);
             s
         };
+        #[cfg(feature = "city-screen")]
+        city(&stamps);
         let mut times: Vec<(f64, String)> = (0..count)
             .map(|i| {
                 let ticks = stamps[i + 1].saturating_sub(stamps[i]);

@@ -2022,6 +2022,15 @@ fn fly_start(
             a.store(v.to_bits(), Ordering::Relaxed);
         }
         set_last = Some(p);
+        // The frame commands are noted with, not the tick count: the drive has a time of its own.
+        #[cfg(feature = "city-screen")]
+        jaxe_gpu::city_screen::route(
+            ticks,
+            jaxe_gpu::frame::current(),
+            lap,
+            (along * 1000.0) as u64,
+            done,
+        );
         if done {
             // Use the first and last route callbacks, excluding the monitor's polling delay.
             let _ = s.elapsed.set(now.duration_since(start));
