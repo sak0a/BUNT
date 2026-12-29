@@ -28,6 +28,14 @@ use std::time::SystemTime;
 
 fn main() {
     println!("cargo:rerun-if-changed=build.rs");
+    // Cargo reads the repository's .cargo/config.toml only when it is started inside it.
+    println!("cargo:rerun-if-env-changed=MIMALLOC_DEFINES");
+    if std::env::var_os("MIMALLOC_DEFINES").is_none() {
+        println!(
+            "cargo:warning=MIMALLOC_DEFINES of .cargo/config.toml is missing: blocks of 80 to 512 KiB will cost \
+             about ten times as much. Start cargo inside the repository."
+        );
+    }
     steam_input_runtime();
     if std::env::var("CARGO_CFG_TARGET_ENV").as_deref() == Ok("msvc") {
         println!("cargo:rustc-link-arg-bins=/EXPORT:D3D12SDKVersion,DATA");
