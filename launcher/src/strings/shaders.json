@@ -27,6 +27,7 @@
   "shaders.unknownPc": "Unknown adapter, driver or title.",
   "shaders.badArchive": "Invalid or incompatible shader archive.",
   "shaders.archived": "{0} ({1})",
+  "shaders.archiveFailed": "The shader archive failed.",
   "shaders.noGroups": "No cache groups found.",
   "shaders.groupSize": "{0} MiB, {1} files",
   "shaders.toBin": "Recycle",

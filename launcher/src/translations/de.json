@@ -1251,6 +1251,7 @@
   "sec.Upscaling": "Upscaling",
   "shaders.adding": "Die Shader, die mit dieser Version kamen, werden hinzugefügt",
   "shaders.archived": "{0} ({1})",
+  "shaders.archiveFailed": "Das Shader-Archiv ist fehlgeschlagen.",
   "shaders.badArchive": "Ungültiges oder inkompatibles Shader-Archiv.",
   "shaders.badPack": "Ungültiger Aufbau des Shader-Pakets.",
   "shaders.beingMoved": "Ein anderer BUNT-Launcher verschiebt gerade den Shader-Cache. Warte, bis er fertig ist.",

@@ -19,7 +19,9 @@ use crate::ctx::Ctx;
 use crate::job;
 use crate::process;
 
-pub use archive::{read as read_archive, tag as archive_tag, write as write_archive};
+pub use archive::{
+    by_engine as engine_archive, read as read_archive, tag as archive_tag, write as write_archive,
+};
 pub use cache::initialize_cache;
 pub use compile::{compile, compiling};
 pub(crate) use inventory::to_recycle_bin;

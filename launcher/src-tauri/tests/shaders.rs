@@ -13,7 +13,7 @@ use zip::write::SimpleFileOptions;
 use jaxe_launcher::files::copy_tree;
 use jaxe_launcher::hardware::Hardware;
 use jaxe_launcher::shaders::{
-    archive_tag, check_pack, groups, initialize_cache, read_archive, write_archive,
+    archive_tag, check_pack, engine_archive, groups, initialize_cache, read_archive, write_archive,
 };
 use jaxe_launcher::testing::{self, Test};
 use jaxe_launcher::ui::{Script, Stop};
@@ -112,6 +112,19 @@ fn prepare_inventory(t: &Test) {
     fs::remove_dir_all(links.join("images")).unwrap();
     testing::link(&t.dir().join("elsewhere"), &links.join("images"));
     fs::create_dir_all(t.dir().join("cases/inventory/empty")).unwrap();
+}
+
+/// A program in the engine's place that writes down what it is asked and says 7.
+fn prepare_engine(t: &Test) {
+    let path = "cases/archive/asks.exe";
+    #[cfg(unix)]
+    testing::program(
+        &t.dir().join(path),
+        "printf '%s\\n' \"$@\" > \"$(dirname \"$0\")/asked.txt\"; echo 7",
+    );
+    #[cfg(windows)]
+    t.file(path, testing::compiled(ASKS));
+    t.file("cases/archive/new.jaxeshaders", "JaxeShaders2\nand more");
 }
 
 /// An install that knows its game, card and driver, and the same for the PowerShell launcher.
@@ -228,6 +241,15 @@ class Program {
     }
 }"#;
 
+#[cfg(windows)]
+const ASKS: &str = r#"class Program {
+    static void Main(string[] a) {
+        string here = System.IO.Path.GetDirectoryName(System.Reflection.Assembly.GetExecutingAssembly().Location);
+        System.IO.File.WriteAllText(System.IO.Path.Combine(here, "asked.txt"), string.Join("\n", a) + "\n");
+        System.Console.WriteLine("7");
+    }
+}"#;
+
 fn prepare_packs(t: &Test) {
     for (i, names) in PACKS.iter().enumerate() {
         t.file(&format!("cases/packs/{i:02}.zip"), zip(names));
@@ -246,6 +268,7 @@ fn both_launchers_treat_the_cache_archives_and_packs_the_same() {
     let t = testing::ctx("shaders-parity");
     let cases: PathBuf = t.dir().join("cases");
     prepare_archive(&t);
+    prepare_engine(&t);
     prepare_tag(&t);
     prepare_inventory(&t);
     prepare_moves(&t);
@@ -285,6 +308,24 @@ fn both_launchers_treat_the_cache_archives_and_packs_the_same() {
         files(&archive.join("launcher")),
         files(&archive.join("powershell"))
     );
+
+    let asks = archive.join("asks.exe");
+    for (count, (name, restores)) in [("out.jaxeshaders", false), ("new.jaxeshaders", true)]
+        .into_iter()
+        .enumerate()
+    {
+        let (cache, file) = (archive.join("cache"), archive.join(name));
+        let told = engine_archive(&asks, &cache, &file, TAG, restores, &ui);
+        assert_eq!(
+            told.map(|n| json!(n)),
+            Ok(json(&archive.join("asked.json"))[count].clone())
+        );
+        assert_eq!(
+            fs::read_to_string(archive.join("asked.txt")).unwrap(),
+            fs::read_to_string(archive.join(format!("asked-powershell-{name}.txt"))).unwrap(),
+            "{name}"
+        );
+    }
 
     let inventory = cases.join("inventory");
     for case in ["good", "odd", "half", "links", "empty"] {

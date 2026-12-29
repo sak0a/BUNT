@@ -40,6 +40,15 @@ $out = [JaxeShaderTransfer]::Transfer((Join-Path $dir 'cache'), (Join-Path $dir 
 $in = [JaxeShaderTransfer]::Transfer((Join-Path $dir 'powershell'), (Join-Path $dir 'launcher.jaxeshaders'), $Tag, $true)
 Write-Json "$dir/counts.json" @($out, $in)
 
+# asks.exe is in the engine's place for a new archive of cache and for new.jaxeshaders. It keeps what it is asked.
+. (Import-Function 'Invoke-ShaderArchive' @{ '[Windows.Forms.Application]::DoEvents()' = '[void]0' })
+$asks = Join-Path $dir 'asks.exe'
+$counts = foreach ($name in 'out.jaxeshaders', 'new.jaxeshaders') {
+    Invoke-ShaderArchive $asks (Join-Path $dir 'cache') (Join-Path $dir $name) $Tag ($name -eq 'new.jaxeshaders')
+    [IO.File]::Move((Join-Path $dir 'asked.txt'), (Join-Path $dir "asked-powershell-$name.txt"))
+}
+Write-Json "$dir/asked.json" @($counts)
+
 # inventory\<case>: a cache each.
 . (Import-Function 'Get-CacheInventory' @{
     '"$base\$group"' = '"$base/$($group.Replace(''\'',''/''))"'
@@ -54,6 +63,7 @@ foreach ($cache in Get-ChildItem -LiteralPath (Join-Path $Cases 'inventory') -Di
 }
 
 # move\<case>: an install and %LOCALAPPDATA%\jaxe, as at the start of a game.
+. (Import-Function 'Test-CacheOverlap' @{ "'\'" = "'/'" })
 foreach ($name in 'Merge-Tree', 'Initialize-Cache') { . (Import-Function $name) }
 $Version = '1.2.3'
 foreach ($case in Get-ChildItem -LiteralPath (Join-Path $Cases 'move') -Directory) {

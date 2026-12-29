@@ -1,22 +1,32 @@
-//! The shader archive (`.jaxeshaders`): the translated shaders of the cache in one file, for the same title, engine,
-//! graphics card and driver. `JaxeShaderTransfer` in `jaxe.ps1` reads and writes the same bytes.
+//! The shader archive (`.jaxeshaders`): what the cache has in one file, for the same title, engine, graphics card and
+//! driver. The engine writes and reads it, as in `Invoke-ShaderArchive`: only it knows which entries of the cache count.
+//! An archive of an older version is read here, as `JaxeShaderTransfer` in `jaxe.ps1` does.
 //!
-//! The file: `JaxeShaders1`, a line with the tag, and for each shader its length, its name of 64 digits, its bytes and
+//! The old file: `JaxeShaders1`, a line with the tag, and for each shader its length, its name of 64 digits, its bytes and
 //! a SHA-256 of both; then a length of 0 and the number of shaders. Numbers are 32 bits, the low byte first.
 
 use std::fs::{self, File};
 use std::io::{self, BufReader, BufWriter, ErrorKind, Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
+use std::process::Stdio;
+use std::thread;
+use std::time::Duration;
 
+use base64::Engine;
+use base64::engine::general_purpose::STANDARD;
 use sha2::{Digest, Sha256};
 
 use crate::ctx::Ctx;
 use crate::files;
+use crate::process;
 use crate::text;
 use crate::title;
-use crate::transfer::{Way, new_name, way};
+use crate::transfer::{Way, new_name, plain, way};
 use crate::ui::{Done, Kind, Stop, Ui};
 
+/// What an archive of an older version begins with.
+const OLD: &[u8] = b"JaxeShaders1\n";
+const PAUSE: Duration = Duration::from_millis(80);
 const LARGEST_SHADER: u64 = 32 << 20;
 const SMALLEST_SHADER: u64 = 44;
 const MOST_SHADERS: u32 = 2_000_000;
@@ -29,13 +39,93 @@ pub(super) fn transfer(ctx: &Ctx, ui: &dyn Ui) -> Done {
     let way = way(ui, &label, about, ("Shader Archive", &["jaxeshaders"]))?;
     ui.step(label.clone(), None);
     let tag = tag(ctx)?;
-    let shaders = ctx.install.cache(&ctx.settings()).join("shaders");
+    let cache = ctx.install.cache(&ctx.settings());
+    let engine = ctx.install.engine();
     let count = match way {
-        Way::Out(file) => write(&shaders, &file, &tag, ui),
-        Way::In(file) => read(&shaders, &file, &tag, ui),
+        Way::Out(file) => by_engine(&engine, &cache, &file, &tag, false, ui),
+        Way::In(file) if is_old(&file)? => read(&cache.join("shaders"), &file, &tag, ui),
+        Way::In(file) => by_engine(&engine, &cache, &file, &tag, true, ui),
     }?;
     ui.say(Kind::Info, vec![text!("shaders.archived", label, &count)]);
     Ok(())
+}
+
+/// Whether an older version wrote this archive. A file that ends before that is none.
+fn is_old(file: &Path) -> Done<bool> {
+    let mut start = [0; OLD.len()];
+    fill(&mut File::open(file)?, &mut start)?;
+    Ok(start == OLD)
+}
+
+/// `jaxe.exe shader-archive`, and how many entries it says it wrote or added.
+pub fn by_engine(
+    engine: &Path,
+    cache: &Path,
+    file: &Path,
+    tag: &str,
+    restores: bool,
+    ui: &dyn Ui,
+) -> Done<u32> {
+    let mut command = process::hidden(engine);
+    command
+        .arg("shader-archive")
+        .args([cache, file])
+        .arg(STANDARD.encode(tag))
+        .args(restores.then_some("--restore"))
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped());
+    let mut child = files::patiently(|| process::start_helper(|| command.spawn()))?;
+    let id = child.id();
+    // Each on a thread of its own: the engine waits when nobody takes what it says.
+    let said = [listen(child.stdout.take()), listen(child.stderr.take())];
+    let end = loop {
+        match child.try_wait() {
+            Ok(None) => {}
+            Ok(Some(status)) => break Ok(status),
+            Err(e) => break Err(e.into()),
+        }
+        if let Err(stop) = ui.check() {
+            let _ = child.kill();
+            let _ = child.wait();
+            clear(cache, file, id);
+            break Err(stop);
+        }
+        thread::sleep(PAUSE);
+    };
+    // While the `Child` is still kept, so that its number is no other program's.
+    process::helper_ended(id);
+    let status = end?;
+    let [output, errors] = said.map(|said| said.join().unwrap_or_default());
+    if !status.success() {
+        let lines = vec![text!("shaders.archiveFailed"), plain(&errors)];
+        return Err(Stop::Failed(lines));
+    }
+    let output = String::from_utf8_lossy(&output);
+    let count = output
+        .trim()
+        .lines()
+        .last()
+        .and_then(|n| n.trim().parse().ok());
+    count.ok_or_else(|| Stop::Failed(vec![text!("shaders.archiveFailed"), plain(&errors)]))
+}
+
+fn listen(output: Option<impl Read + Send + 'static>) -> thread::JoinHandle<Vec<u8>> {
+    thread::spawn(move || {
+        let mut bytes = vec![];
+        if let Some(mut output) = output {
+            let _ = output.read_to_end(&mut bytes);
+        }
+        bytes
+    })
+}
+
+/// What the engine leaves when it is stopped: the unfinished archive, or the entries it has not put in place.
+fn clear(cache: &Path, file: &Path, id: u32) {
+    let mut part = file.as_os_str().to_owned();
+    part.push(format!(".{id}.partial"));
+    let _ = fs::remove_file(part);
+    let _ = fs::remove_dir_all(cache.join(format!(".import-{id}")));
 }
 
 /// What an archive is for: the title, the graphics card, its driver and the engine.
@@ -89,7 +179,8 @@ fn hash(key: &[u8], shader: &[u8]) -> [u8; 32] {
     hash.finalize().into()
 }
 
-/// Puts the shaders of the folder into a new file and returns how many. The file gets its name when it is complete.
+/// Puts the shaders of the folder into a new file of the old format and returns how many. The file gets its name when it
+/// is complete. Only the tests still make one.
 pub fn write(folder: &Path, file: &Path, tag: &str, ui: &dyn Ui) -> Done<u32> {
     let header = header(tag)?;
     check(!files::is_link(folder))?;
@@ -285,6 +376,8 @@ mod tests {
     use crate::hardware::Hardware;
     use crate::testing::{self, Test};
     use crate::ui::Script;
+    #[cfg(unix)]
+    use crate::ui::{Pick, Question};
 
     const TAG: &str = "1A2B3C4D|Sample GPU|32.0.1|ABC";
 
@@ -339,20 +432,152 @@ mod tests {
             driver: driver.to_owned(),
             ..Hardware::default()
         };
-        let export = |name: &str| {
-            let ui = Script::answering(&[Some(0)]);
-            let file = t.dir().join(name);
-            ui.files.lock().unwrap().push(file.clone());
-            transfer(&t, &ui).map(|()| fs::read(file).unwrap())
-        };
         for unknown in [hardware("", "32.0.1"), hardware("Sample GPU", "")] {
             t.machine.set(unknown);
-            assert_eq!(export("x"), Err(text!("shaders.unknownPc").into()));
+            assert_eq!(tag(&t), Err(text!("shaders.unknownPc").into()));
         }
         t.machine.set(hardware("Sample GPU", "32.0.1"));
-        let header = "JaxeShaders1\n1A2B3C4D|Sample GPU|32.0.1|\
-                      BA7816BF8F01CFEA414140DE5DAE2223B00361A396177A9CB410FF61F20015AD\n";
-        assert!(export("mine").unwrap().starts_with(header.as_bytes()));
+        assert_eq!(
+            tag(&t).unwrap(),
+            "1A2B3C4D|Sample GPU|32.0.1|\
+             BA7816BF8F01CFEA414140DE5DAE2223B00361A396177A9CB410FF61F20015AD"
+        );
+    }
+
+    /// An install with a game, a card and a stand-in for the engine that does this in the launcher's folder.
+    #[cfg(unix)]
+    fn install(name: &str, does: &str) -> Test {
+        let t = testing::ctx(name);
+        let config = "<Executable Name=\"Game.exe\"/><TitleId>1A2B3C4D</TitleId>";
+        t.file("game/MicrosoftGame.Config", config);
+        let game = t.dir().join("game");
+        t.ctx
+            .change(&[("GameDir", game.to_str().unwrap())])
+            .unwrap();
+        t.machine.set(Hardware {
+            gpu: "Sample GPU ®".to_owned(),
+            driver: "32.0.1".to_owned(),
+            ..Hardware::default()
+        });
+        let keep = t.dir().join("arguments");
+        let does = format!("printf '%s\\n' \"$@\" > '{}'\n{does}", keep.display());
+        testing::program(&t.install.engine(), &does);
+        t
+    }
+
+    /// Transfers out (0) or in (1) with this file, and what the engine was asked.
+    #[cfg(unix)]
+    fn transferred(t: &Test, way: usize, file: &Path) -> (Done, Vec<String>, Vec<String>) {
+        let ui = Script::answering(&[Some(way), Some(0)]);
+        ui.files.lock().unwrap().push(file.to_owned());
+        let end = transfer(t, &ui);
+        let asked = fs::read_to_string(t.dir().join("arguments")).unwrap_or_default();
+        (end, asked.lines().map(str::to_owned).collect(), ui.told())
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn the_engine_writes_and_reads_an_archive_of_the_cache_it_knows() {
+        // The entries of today's cache begin with a digest, which only the engine checks.
+        let t = install("archive-engine", "echo 'a line before' ; echo 41");
+        let sealed = [vec![7; 32], shader(1, 44)].concat();
+        t.file(
+            &format!("local/jaxe/cache/shaders/00/{}", "a".repeat(62)),
+            sealed,
+        );
+        let cache = t.install.cache(&t.settings());
+        let (file, new) = (
+            t.dir().join("a b.jaxeshaders"),
+            t.file("new", "JaxeShaders2\n..."),
+        );
+        let identity = STANDARD.encode(tag(&t).unwrap());
+        let path = |path: &Path| path.to_str().unwrap().to_owned();
+        let mut arguments = vec![
+            "shader-archive".to_owned(),
+            path(&cache),
+            path(&file),
+            identity,
+        ];
+        let (end, asked, told) = transferred(&t, 0, &file);
+        assert_eq!((end, asked), (Ok(()), arguments.clone()));
+        assert_eq!(told.last().unwrap(), "Shader Archive (41)");
+        arguments[2] = path(&new);
+        arguments.push("--restore".to_owned());
+        let (end, asked, _) = transferred(&t, 1, &new);
+        assert_eq!((end, asked), (Ok(()), arguments));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn an_archive_of_an_older_version_is_read_without_the_engine() {
+        let t = install("archive-old", "echo 1");
+        let old = t.dir().join("old");
+        fs::create_dir_all(old.join("00")).unwrap();
+        fs::write(old.join("00").join("a".repeat(62)), shader(1, 44)).unwrap();
+        let file = t.dir().join("old.jaxeshaders");
+        write(&old, &file, &tag(&t).unwrap(), &Script::default()).unwrap();
+        let (end, asked, _) = transferred(&t, 1, &file);
+        assert_eq!((end, asked), (Ok(()), vec![]));
+        let cache = t.install.cache(&t.settings());
+        assert_eq!(files_in(&cache.join("shaders")), 1);
+        // Too short for either.
+        let (end, asked, _) = transferred(&t, 1, &t.file("short", "Jaxe"));
+        assert_eq!((end, asked), (Err(invalid()), vec![]));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn what_the_engine_says_about_an_archive_it_refuses_is_shown() {
+        let refuses =
+            "echo 'Error: incompatible archive, engine, title, GPU or driver' >&2; exit 1";
+        let failed = |what: &[u8]| {
+            Err(Stop::Failed(vec![
+                text!("shaders.archiveFailed"),
+                plain(what),
+            ]))
+        };
+        let t = install("archive-refused", refuses);
+        let file = t.file("new", "JaxeShaders2\n...");
+        let why = b"Error: incompatible archive, engine, title, GPU or driver";
+        assert_eq!(transferred(&t, 1, &file).0, failed(why));
+        // Neither is one without a number a success.
+        let t = install("archive-silent", "exit 0");
+        assert_eq!(transferred(&t, 0, &t.dir().join("x")).0, failed(b""));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn an_engine_that_is_stopped_leaves_nothing_behind() {
+        let does = "for last; do :; done\nmkdir -p \"$2/.import-$$/shaders\"\ntouch \"$3.$$.partial\" \"$2/started\"\nexec sleep 30";
+        let t = install("archive-cancel", does);
+        let cache = t.install.cache(&t.settings());
+        struct Stops(PathBuf);
+        impl Ui for Stops {
+            fn step(&self, _: text::Text, _: Option<f64>) {}
+            fn ask(&self, _: Question) -> Option<usize> {
+                None
+            }
+            fn toast(&self, _: &'static str, _: text::Text) {}
+            fn pick(&self, _: Pick) -> Option<PathBuf> {
+                None
+            }
+            fn cancelled(&self) -> bool {
+                self.0.exists()
+            }
+        }
+        let file = t.dir().join("mine");
+        let ui = Stops(cache.join("started"));
+        let end = by_engine(&t.install.engine(), &cache, &file, TAG, false, &ui);
+        assert_eq!(end, Err(Stop::Cancelled));
+        let names = |folder: &Path| -> Vec<String> {
+            let entries = fs::read_dir(folder).unwrap().flatten();
+            entries
+                .map(|e| e.file_name().to_string_lossy().into_owned())
+                .collect()
+        };
+        assert_eq!(names(&cache), ["started"]);
+        assert!(!names(t.dir()).iter().any(|name| name.contains("partial")));
+        assert!(process::helper_ids().is_empty());
     }
 
     #[test]
