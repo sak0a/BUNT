@@ -385,6 +385,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_MIP_TILES` | [mip_tiles.rs](../crates/jaxe-gpu/src/host/mip_tiles.rs), [tests.rs](../crates/jaxe-gpu/src/host/mip_tiles/tests.rs), [mips.rs](../crates/jaxe-gpu/src/mips.rs), [texevents.rs](../crates/jaxe-gpu/src/texevents.rs) |
 | `JAXE_MIP_TRACE` | [mip_trace.rs](../crates/jaxe-gpu/src/mip_trace.rs), [waits.rs](../crates/jaxe-hle/src/modules/waits.rs) |
 | `JAXE_MIRROR_REFRESH` | [shadow.rs](../crates/jaxe-gpu/src/shadow.rs) |
+| `JAXE_MISSING_PART_GUARD` | [missing_parts.rs](../crates/jaxe-loader/src/guards/missing_parts.rs) |
 | `JAXE_MNK` | [mnk.rs](../crates/jaxe-hle/src/modules/gameinput/mnk.rs), [lifecycle.rs](../crates/jaxe-hle/src/modules/lifecycle.rs), [mousehook.rs](../crates/jaxe-hle/src/mousehook.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_MNK_BINDINGS` | [mnk.rs](../crates/jaxe-hle/src/modules/gameinput/mnk.rs), [lifecycle.rs](../crates/jaxe-hle/src/modules/lifecycle.rs), [mousehook.rs](../crates/jaxe-hle/src/mousehook.rs), [menu.rs](../crates/jaxe-hle/src/settings/menu.rs), [labels.rs](../crates/jaxe-hle/src/settings/menu/labels.rs), [native_labels.rs](../crates/jaxe-hle/src/settings/menu/native_labels.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_MOTION_DENOISE` | [build.rs](../apps/jaxe/build.rs), [host.rs](../crates/jaxe-gpu/src/pipeline/host.rs), [shader_replace.rs](../crates/jaxe-gpu/src/shader_replace.rs), [jaxe.ps1](../release/jaxe.ps1) |
