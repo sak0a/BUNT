@@ -267,7 +267,7 @@ impl Pieces {
         if pages.start + PIECE > pages.end {
             return None;
         }
-        let n = pages.len().div_ceil(PIECE);
+        let n = (pages.end - pages.start / PIECE * PIECE).div_ceil(PIECE);
         let words = n.div_ceil(64);
         let pieces = Arc::new(Pieces {
             all,
@@ -292,7 +292,7 @@ impl Pieces {
     }
 
     fn count(&self) -> usize {
-        self.pages.len().div_ceil(PIECE)
+        (self.pages.end - self.grid()).div_ceil(PIECE)
     }
 
     fn is_open(&self, i: usize) -> bool {
@@ -308,9 +308,16 @@ impl Pieces {
         }
     }
 
+    /// Where the first piece would begin on [`PIECE`]. The pieces lie on that
+    /// grid, the first and the last may be shorter: so none lies in two of the
+    /// guards' blocks or in two views, which begin and end on 64 KiB.
+    fn grid(&self) -> usize {
+        self.pages.start / PIECE * PIECE
+    }
+
     /// The addresses of pieces `[i, k)`.
     fn span(&self, i: usize, k: usize) -> Range<usize> {
-        let at = |i: usize| (self.pages.start + i * PIECE).min(self.pages.end);
+        let at = |i: usize| (self.grid() + i * PIECE).clamp(self.pages.start, self.pages.end);
         at(i)..at(k)
     }
 
@@ -321,7 +328,7 @@ impl Pieces {
         if from >= to {
             return 0..0;
         }
-        (from - self.pages.start) / PIECE..(to - self.pages.start).div_ceil(PIECE)
+        (from - self.grid()) / PIECE..(to - self.grid()).div_ceil(PIECE)
     }
 
     /// Hands `copy` every stretch of bytes that can differ from what it was
@@ -369,16 +376,42 @@ impl Pieces {
     }
 
     /// Closes pieces of `open` whose time has come.
+    ///
+    /// One that cannot be closed is not made writable here: the guards may
+    /// hold its page. It stays closed for them and for the handler until they
+    /// are told, with this stretch's lock let go ([`told`]).
     fn close(&self, open: &[u64]) {
+        let not = self.close_due(open);
+        for &p in &not {
+            let span = self.span(p, p + 1);
+            told(span.start, span.len());
+        }
+        if !not.is_empty() {
+            // (Not tried again with every frame.)
+            let mut t = locked(&self.state);
+            let later = t.frame.wrapping_add(LONGEST);
+            not.iter().for_each(|&p| t.at[p] = later);
+        }
+    }
+
+    /// Those of them that could not be made read-only whole.
+    fn close_due(&self, open: &[u64]) -> Vec<usize> {
+        let mut not = Vec::new();
         let mut t = locked(&self.state);
         t.frame = t.frame.wrapping_add(1);
         let now = t.frame;
         if t.over {
-            return;
+            return not;
         }
         let is = |bits: &[u64], i: usize| bits[i / 64] >> (i % 64) & 1 != 0;
         let due = |t: &Times, i: usize| {
             is(open, i) && !is(&t.kept, i) && now.wrapping_sub(t.at[i]) < u32::MAX / 2
+        };
+        // Asked under this lock: a view the runtime maps later opens its bytes
+        // here once it is known ([`viewed_again`], which waits for the lock).
+        let shown_once = |i: usize| {
+            let span = self.span(i, i + 1);
+            !has_other_views(span.start, span.len())
         };
         let (mut i, mut left) = (0, CLOSED_A_FRAME);
         while i < self.count() && left > 0 {
@@ -386,31 +419,24 @@ impl Pieces {
                 i += 1;
                 continue;
             }
+            if !shown_once(i) {
+                t.at[i] = now.wrapping_add(LONGEST);
+                i += 1;
+                continue;
+            }
             let mut k = i + 1;
-            while k < self.count() && k - i < left && due(&t, k) {
+            while k < self.count() && k - i < left && due(&t, k) && shown_once(k) {
                 k += 1;
             }
             (i..k).for_each(|p| self.set_open(p, false));
             t.at[i..k].fill(now);
-            let mut not = Vec::new();
+            let before = not.len();
             self.protect_run(i..k, &mut not);
-            // Looked at once they are closed: a view mapped later opens them
-            // ([`open`], which waits for this lock).
-            not.extend((i..k).filter(|&p| {
-                let span = self.span(p, p + 1);
-                has_other_views(span.start, span.len())
-            }));
-            for &p in &not {
-                let span = self.span(p, p + 1);
-                self.set_open(p, true);
-                protect(span.start, span.end, true);
-                // (Not tried again with every frame.)
-                t.at[p] = now.wrapping_add(LONGEST);
-            }
-            self.counts[1].fetch_add((k - i - not.len()) as u64, Relaxed);
+            self.counts[1].fetch_add((k - i - (not.len() - before)) as u64, Relaxed);
             left -= k - i;
             i = k;
         }
+        not
     }
 
     /// Makes `pieces` read-only; `not`: those that cannot be. Windows changes

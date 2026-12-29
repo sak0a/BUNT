@@ -495,6 +495,80 @@ fn a_piece_that_cannot_be_closed_keeps_no_other_open() {
     crate::titleviews::views_gone(at, LEN);
 }
 
+/// A piece that is not closed leaves its page to the guards, who hold it.
+#[test]
+fn a_piece_that_stays_open_leaves_the_guards_their_page() {
+    const LEN: usize = 1 << 19;
+    const BLOCK: usize = super::super::PAGE;
+    let views = Twice::new(LEN);
+    let [at, other] = views.0;
+    crate::titleviews::title_memory_view(at, LEN, at, 0);
+    crate::titleviews::title_memory_view(other + BLOCK, BLOCK, at, BLOCK as u64);
+    let pieces = Pieces::new(at..at + LEN).unwrap();
+    let mut card = Card::new(at, LEN);
+    let guard = || super::super::guard_view(at, at + LEN);
+    guard();
+    // Its time comes, and its bytes show elsewhere.
+    quiet(&pieces, &mut card, 80);
+    for write in 0..3 {
+        fill(at + BLOCK + 9, write + 3, 7);
+        assert_eq!(guard(), [at / BLOCK + 1], "write {write}");
+        quiet(&pieces, &mut card, 1);
+        assert!(card.same());
+    }
+    super::super::title_memory_remapped(at, LEN);
+    assert!(protect(at, at + LEN, true));
+    remove(at);
+    crate::titleviews::views_gone(other + BLOCK, BLOCK);
+    crate::titleviews::views_gone(at, LEN);
+}
+
+/// The guards are asked about the block a write faulted in. No piece lies in
+/// two, wherever the region begins.
+#[test]
+fn a_piece_lies_in_one_block_of_the_guards() {
+    const LEN: usize = 1 << 19;
+    const BLOCK: usize = super::super::PAGE;
+    let views = Twice::new(LEN);
+    let at = views.0[0];
+    crate::titleviews::title_memory_view(at, LEN, at, 0);
+    for begins in [PAGE, 3 * PAGE + 0x80, 5 * PAGE] {
+        let from = at + begins;
+        let pieces = Pieces::new(from..at + LEN).unwrap();
+        let spans: Vec<_> = (0..pieces.count()).map(|i| pieces.span(i, i + 1)).collect();
+        assert_eq!(
+            (spans[0].start, spans.last().unwrap().end),
+            (pieces.pages.start, at + LEN)
+        );
+        assert!(
+            spans
+                .windows(2)
+                .all(|s| s[0].end == s[1].start && !s[0].is_empty())
+        );
+        assert!(spans.iter().all(|s| pieces.met(s.start, s.end).len() == 1));
+        let guard = || super::super::guard_view(at, at + LEN);
+        guard();
+        let mut card = Card::new(from, LEN - begins);
+        quiet(&pieces, &mut card, 80);
+        for (value, off) in [(3, BLOCK - 100), (4, BLOCK + 100), (5, BLOCK - 1)] {
+            guard();
+            fill(at + off, value, 1);
+            assert_eq!(
+                guard(),
+                [(at + off) / BLOCK],
+                "begins at {begins:#x}, write {off:#x}"
+            );
+            quiet(&pieces, &mut card, 1);
+            assert!(card.same());
+        }
+        super::super::title_memory_remapped(at, LEN);
+        assert!(protect(at, at + LEN, true));
+        remove(pieces.pages.start);
+        crate::titleviews::title_memory_view(at, LEN, at, 0);
+    }
+    crate::titleviews::views_gone(at, LEN);
+}
+
 /// The guards make the same pages read-only and writable for their copies.
 #[test]
 fn a_page_the_guards_hold_too_is_told_to_both() {
