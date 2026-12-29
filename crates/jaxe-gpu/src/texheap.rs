@@ -234,6 +234,7 @@ pub(crate) fn texture(
     let mut texture = std::ptr::null_mut();
     let (mut bytes, mut how, mut saved) = (0u64, 0u32, 0u64);
     let grow = crate::cardmem::may_grow(allocator.block);
+    let since = std::time::Instant::now();
     // SAFETY: the allocator and the device are live; `desc` is a whole
     // description the caller holds; the out pointers are ours.
     let made = crate::oom::once_more(|| unsafe {
@@ -249,6 +250,8 @@ pub(crate) fn texture(
             &mut saved,
         )
     });
+    // SAFETY: as above.
+    crate::resource::placed_made(unsafe { &*desc }, bytes, since.elapsed());
     if made.is_err() || texture.is_null() {
         static SAID: std::sync::Once = std::sync::Once::new();
         SAID.call_once(|| {

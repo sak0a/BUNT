@@ -4561,7 +4561,7 @@ fn feed(
     let mut unmade = Vec::new();
     let uploaded = feed_made(address, found, fill, counts, from, &mut unmade);
     for resource in unmade {
-        if crate::resource::host_copy_stated(resource) {
+        if crate::resource::host_copy_at_statement(resource) {
             #[cfg(feature = "diagnostics")]
             crate::descriptor::MAKINGS[crate::descriptor::COPY_AT_STATEMENT].fetch_add(1, Relaxed);
         }

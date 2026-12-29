@@ -118,6 +118,18 @@ impl ResourceDesc {
         unsafe { desc.as_ptr().cast::<ResourceDesc>().read_unaligned() }.brief()
     }
 
+    /// Width, height, depth or slices, levels, format and flags.
+    fn numbers(&self) -> [u64; 6] {
+        [
+            self.width,
+            u64::from(self.height),
+            u64::from(self.depth_or_array_size),
+            u64::from(self.mip_levels),
+            u64::from(self.format),
+            u64::from(self.flags),
+        ]
+    }
+
     /// The bind flags (target 0x1, depth 0x2, unordered access 0x4).
     pub(crate) fn flags(&self) -> u32 {
         self.flags
@@ -1377,7 +1389,16 @@ static TEXTURES: std::sync::Mutex<std::collections::BTreeSet<usize>> =
     std::sync::Mutex::new(std::collections::BTreeSet::new());
 
 fn textures() -> std::sync::MutexGuard<'static, std::collections::BTreeSet<usize>> {
-    TEXTURES.lock().unwrap_or_else(|e| e.into_inner())
+    match TEXTURES.try_lock() {
+        Ok(all) => all,
+        Err(std::sync::TryLockError::Poisoned(e)) => e.into_inner(),
+        Err(std::sync::TryLockError::WouldBlock) => {
+            let since = std::time::Instant::now();
+            let all = TEXTURES.lock().unwrap_or_else(|e| e.into_inner());
+            makes::stood(since.elapsed());
+            all
+        }
+    }
 }
 
 /// The title textures the host renders to or writes (targets, depth,
@@ -1588,6 +1609,11 @@ fn hosted(this: This, make: bool) -> Option<Made> {
 }
 
 fn hosted_for(this: This, make: bool, borrowed: bool) -> Option<Made> {
+    hosted_by(this, make.then_some(makes::By::Use), borrowed)
+}
+
+/// [`hosted_for`], made if it is not there where something asks for it.
+fn hosted_by(this: This, make: Option<makes::By>, borrowed: bool) -> Option<Made> {
     use std::sync::atomic::Ordering::Relaxed;
     let r = resource(this);
     if r.desc.dimension == BUFFER {
@@ -1595,7 +1621,8 @@ fn hosted_for(this: This, make: bool, borrowed: bool) -> Option<Made> {
     }
     let mut made = r.host.made.lock().unwrap_or_else(|e| e.into_inner());
     if made.is_none() {
-        if !make || r.host.refused.load(Relaxed) {
+        let by = make?;
+        if r.host.refused.load(Relaxed) {
             return None;
         }
         let clear = r
@@ -1613,9 +1640,11 @@ fn hosted_for(this: This, make: bool, borrowed: bool) -> Option<Made> {
             Backing::Address(at) if !r.host.placed.load(Relaxed) => at as usize,
             _ => 0,
         };
-        let Some((texture, casts, is_pooled)) =
-            host_texture(&r.desc, layout, clear, Some(&r.host.casts), at)
-        else {
+        let since = std::time::Instant::now();
+        let made_now = host_texture(&r.desc, layout, clear, Some(&r.host.casts), at);
+        let took = since.elapsed();
+        let Some((texture, casts, is_pooled)) = made_now else {
+            makes::made(by, (r.desc.numbers(), 0), !fills(&r.desc), took);
             r.host.refused.store(true, Relaxed);
             return None;
         };
@@ -1633,7 +1662,9 @@ fn hosted_for(this: This, make: bool, borrowed: bool) -> Option<Made> {
                     .unwrap_or_default()
             )
         });
+        let since = std::time::Instant::now();
         let twin = twin_texture(&r.desc, &texture);
+        let twin_took = since.elapsed();
         // One line per depth texture with unordered access: its address is
         // the one target dumps and the captured frame's list of commands
         // name.
@@ -1647,6 +1678,11 @@ fn hosted_for(this: This, make: bool, borrowed: bool) -> Option<Made> {
         }
         let mut host = HostTexture::new(texture, layout);
         host.filled = fills(&r.desc);
+        makes::made(by, (r.desc.numbers(), host.bytes), !host.filled, took);
+        if let Some(twin) = &twin {
+            let bytes = twin.colour.bytes + twin.plane.as_ref().map_or(0, |p| p.bytes);
+            makes::made(by, (r.desc.numbers(), bytes), true, twin_took);
+        }
         // texture_at creates internal read views in COMMON. A matching
         // render target may appear after we create this copy. Track these
         // views from the first use so even a later alias copy transitions
@@ -1686,19 +1722,53 @@ fn hosted_for(this: This, make: bool, borrowed: bool) -> Option<Made> {
     made.clone()
 }
 
-/// A statement of the title's said the memory of texture `resource` written
-/// while it had no host copy (`crate::texevents` `feed`), or a slot made
-/// inside a submission's drain found it so (`crate::descriptor`
-/// `stated_late`): if slots wait for its copy, the copy is made now, and its
-/// making fills it from the statement. Whether it was. `resource` may be
-/// gone by now (whoever found it holds nothing of it): it is looked up
-/// under the table's lock, which a texture leaves before it is freed.
+/// A slot made inside a submission's drain found texture `resource` stated
+/// written and with no host copy (`crate::descriptor` `stated_late`): as
+/// [`host_copy_at_statement`], at the next submission.
 pub(crate) fn host_copy_stated(resource: This) -> bool {
+    stated(resource, makes::By::Submission)
+}
+
+/// A statement of the title's said the memory of texture `resource` written
+/// while it had no host copy (`crate::texevents` `feed`): if slots wait for
+/// its copy, the copy is made now, and its making fills it from the
+/// statement. Whether it was. `resource` may be gone by now (whoever found it
+/// holds nothing of it): it is looked up under the table's lock, which a
+/// texture leaves before it is freed.
+pub(crate) fn host_copy_at_statement(resource: This) -> bool {
+    stated(resource, makes::By::Statement)
+}
+
+fn stated(this: This, by: makes::By) -> bool {
     let all = textures();
-    all.contains(&(resource as usize))
-        && crate::descriptor::waits(resource as usize)
-        && host_waits(resource)
-        && hosted(resource, true).is_some()
+    all.contains(&(this as usize))
+        && crate::descriptor::waits(this as usize)
+        && host_waits(this)
+        && hosted_by(this, Some(by), false).is_some()
+}
+
+/// Every build's line on what making texture objects costs, where it is due
+/// (`crate::host`), and at the session's end.
+pub(crate) fn makes_line(last: bool) {
+    makes::report(last);
+}
+
+/// A texture the title placed in its memory was made in `took`
+/// (`crate::texheap`).
+pub(crate) fn placed_made(
+    desc: &windows::Win32::Graphics::Direct3D12::D3D12_RESOURCE_DESC,
+    bytes: u64,
+    took: std::time::Duration,
+) {
+    let numbers = [
+        desc.Width,
+        u64::from(desc.Height),
+        u64::from(desc.DepthOrArraySize),
+        u64::from(desc.MipLevels),
+        desc.Format.0 as u64,
+        desc.Flags.0 as u64,
+    ];
+    makes::made(makes::By::Placed, (numbers, bytes), false, took);
 }
 
 /// The host copy of title texture `this` if it is made, without making it
@@ -3985,6 +4055,8 @@ fn unmap_retires_unique_copy_and_pins_live_descriptor_and_borrow() {
     // SAFETY: the legacy reference remains valid while the object exists.
     assert_eq!(unsafe { pin.GetDesc() }.Width, 2048);
 }
+
+mod makes;
 
 #[cfg(test)]
 mod alias_tests;

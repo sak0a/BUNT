@@ -26,5 +26,6 @@ pub(crate) fn presents() -> u64 {
 pub fn finish() {
     crate::mips::report_allocations();
     crate::mips::report_rows();
+    crate::resource::makes_line(true);
     crate::host::report_hitches();
 }
