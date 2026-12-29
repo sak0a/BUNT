@@ -3195,6 +3195,8 @@ fn settings_fixture(name: &str, pro_detail: bool, test: impl FnOnce(&std::path::
             .args(["--exact", name])
             .env(CHILD, "1")
             .env("JAXE_PRO_DETAIL", if pro_detail { "1" } else { "0" })
+            // An unset fog resolution is written too otherwise, which is not what these tests look at.
+            .env("JAXE_FOG_DEFAULT", "title")
             .output()
             .unwrap();
         let stdout = String::from_utf8_lossy(&output.stdout);
