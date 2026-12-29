@@ -40,6 +40,15 @@
 //! the setup gives its slot (`+0x876e640/648/650`, `+0x876e660/668/670`) the
 //! target's, 0x40 bytes on (`+0x1eece61`). The teardown (`+0x358d170`) frees
 //! both slots, the same texture twice, so its hook clears a shared slot first.
+//!
+//! The shared slots stay so when the setup next runs for a preset below full size (a change of the global
+//! illumination quality while the game runs, from Ultra or from High with this option). It then makes each
+//! buffer anew over the object its slot holds, the same one twice: both lists of tiles are one buffer from
+//! then on, each pass reading the other's tiles, and the reflections break into squares until a restart.
+//! So the setup's hook, with the option on or off, first gives a shared slot back what it held before the
+//! title put its target's object there, or nothing ([`own_slots`]). A console never changes the quality
+//! while the game runs. Fault and repair: man4red (VODKA 0.9.0), by way of LarpCity 8dcbcfd8 and Clancy
+//! 15ec8b10, GPL-3.0-or-later.
 
 use std::sync::atomic::{
     AtomicBool, AtomicU8, AtomicUsize,
@@ -286,10 +295,46 @@ fn full_size_grid(shifts: [u32; 3]) -> bool {
     shifts.contains(&0)
 }
 
-/// Entered at the reflection setup with the option off: reads, changes nothing.
+/// Entered at the reflection setup with the option off: only the slots are put right.
 unsafe extern "C" fn setup_seen(regs: *mut Regs) {
+    let base = BASE.load(Relaxed);
     // SAFETY: hooked by `install` on the exact retail image only.
-    unsafe { setup_shifts(BASE.load(Relaxed), regs) };
+    unsafe {
+        if setup_shifts(base, regs).is_some() {
+            slots_of_their_own(base);
+        }
+    }
+}
+
+/// What the traced slots held of their own when the setup last ran, in the order of [`SHARING_SLOTS`].
+static OWN: std::sync::Mutex<[u64; SHARING_SLOTS.len()]> = std::sync::Mutex::new([0; SHARING_SLOTS.len()]);
+
+/// Gives each traced slot that holds its full-size target's object back what is in `own`, and keeps in
+/// `own` what the others hold. Returns how many were shared.
+fn own_slots(slots: &mut [u64; 16], own: &mut [u64; SHARING_SLOTS.len()]) -> usize {
+    let mut shared = 0;
+    for (i, own) in SHARING_SLOTS.into_iter().zip(own) {
+        if slots[i] != 0 && slots[i] == slots[i + 8] {
+            slots[i] = *own;
+            shared += 1;
+        } else {
+            *own = slots[i];
+        }
+    }
+    shared
+}
+
+/// [`own_slots`] on the title's slots, before its setup makes them anew.
+///
+/// # Safety
+/// The exact retail image at `base`, at the entry of its setup, on the thread that runs it.
+unsafe fn slots_of_their_own(base: usize) {
+    let mut own = OWN.lock().unwrap_or_else(|e| e.into_inner());
+    // SAFETY: 8-byte aligned `.data` that only the setup and the teardown write, on this thread.
+    let shared = own_slots(unsafe { &mut *((base + SLOTS) as *mut [u64; 16]) }, &mut own);
+    if shared > 0 {
+        tracing::info!(shared, "reflections: slots that held a full-size target's object have their own again");
+    }
 }
 
 /// Entered at the reflection setup: for a preset whose layer 0 is full size,
@@ -303,6 +348,7 @@ unsafe extern "C" fn setup_entered(regs: *mut Regs) {
         let Some((preset, shifts)) = setup_shifts(base, regs) else {
             return;
         };
+        slots_of_their_own(base);
         let switch = (base + UPSCALE_SWITCH) as *mut u8;
         if upscale_off_for(shifts) {
             *switch = 0;
@@ -394,6 +440,105 @@ mod tests {
         assert_eq!(slots[..8], [0, 0xB, 0, 0xD, 0, 0, 0, 0]);
         assert_eq!(slots[8..], [0xA, 0xC, 0, 0xD, 0, 0, 0xE, 0]);
         assert_eq!(unshare_slots(&mut slots), 0);
+    }
+
+    /// The title's setup as far as its slots go: each target and each traced buffer is made in the object
+    /// its slot holds (`in_place`), or that one is given back and another made. A layer at full size makes
+    /// no traced buffer and puts its target's object in the slot.
+    #[derive(Default)]
+    struct Title {
+        slots: [u64; 16],
+        own: [u64; SHARING_SLOTS.len()],
+        in_place: bool,
+        made: u64,
+        given_back: Vec<u64>,
+    }
+
+    impl Title {
+        fn make(&mut self, slot: usize) {
+            let there = self.slots[slot];
+            if there == 0 || !self.in_place {
+                self.given_back.extend((there != 0).then_some(there));
+                self.made += 1;
+                self.slots[slot] = self.made;
+            }
+        }
+
+        fn setup(&mut self, full: [bool; 3], hooked: bool) {
+            if hooked {
+                own_slots(&mut self.slots, &mut self.own);
+            }
+            for i in SHARING_SLOTS {
+                self.make(i + 8);
+                if full[i % 4] {
+                    self.slots[i] = self.slots[i + 8];
+                } else {
+                    self.make(i);
+                }
+            }
+        }
+
+        fn sound(&self) -> bool {
+            let mut back = self.given_back.clone();
+            back.sort_unstable();
+            back.dedup();
+            back.len() == self.given_back.len() && back.iter().all(|o| !self.slots.contains(o))
+        }
+
+        fn apart(&self) -> bool {
+            SHARING_SLOTS.into_iter().all(|i| self.slots[i] != 0 && !self.slots[8..].contains(&self.slots[i]))
+        }
+    }
+
+    const ULTRA: [bool; 3] = [true; 3];
+    const HIGH: [bool; 3] = [false; 3];
+    const HIGH_FULL_PAINT: [bool; 3] = [true, false, false];
+
+    #[test]
+    fn the_titles_own_slots_stay_shared_after_ultra() {
+        for in_place in [true, false] {
+            let mut title = Title { in_place, ..Title::default() };
+            title.setup(ULTRA, false);
+            title.setup(HIGH, false);
+            assert!(!title.apart() || !title.sound(), "in place {in_place}");
+        }
+    }
+
+    #[test]
+    fn a_reduced_layer_has_its_own_buffer_whatever_came_before() {
+        for in_place in [true, false] {
+            for high in [HIGH, HIGH_FULL_PAINT] {
+                for order in 0..64u32 {
+                    let mut title = Title { in_place, ..Title::default() };
+                    for step in 0..6 {
+                        let full = if order >> step & 1 == 1 { ULTRA } else { high };
+                        title.setup(full, true);
+                        for i in SHARING_SLOTS {
+                            assert_eq!(title.slots[i] == title.slots[i + 8], full[i % 4], "slot {i}, {order:#b}");
+                        }
+                        assert!(title.sound(), "given back twice, or while in use: {order:#b}");
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn the_same_buffers_come_back_after_each_visit_to_ultra() {
+        let mut title = Title { in_place: true, ..Title::default() };
+        title.setup(HIGH, true);
+        let (first, made) = (title.slots, title.made);
+        for _ in 0..3 {
+            title.setup(ULTRA, true);
+            title.setup(ULTRA, true);
+            title.setup(HIGH, true);
+            assert_eq!((title.slots, title.made), (first, made), "none lost, none made");
+        }
+        // The teardown frees what the slots hold and empties them: nothing freed comes back.
+        title.setup(ULTRA, true);
+        title.slots = [0; 16];
+        title.setup(HIGH, true);
+        assert!(title.apart() && SHARING_SLOTS.into_iter().all(|i| title.slots[i] > made));
     }
 
     #[test]
