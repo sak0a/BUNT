@@ -725,6 +725,7 @@ pub(crate) fn pipeline(
                     return Ok(pso);
                 }
                 Err(e) if fatal_error(e.code()) => {
+                    crate::oom::note(e.code());
                     COMPILER_FAILURES.fetch_add(1, Relaxed);
                     return Err(e);
                 }
@@ -761,6 +762,7 @@ pub(crate) fn pipeline(
     let pso = {
         let _call = call("make", name);
         guarded("make", || create(None)).ok_or_else(compiler_fault)?.inspect_err(|e| {
+            crate::oom::note(e.code());
             if fatal_error(e.code()) {
                 COMPILER_FAILURES.fetch_add(1, Relaxed);
             }

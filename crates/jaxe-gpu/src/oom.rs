@@ -1,0 +1,367 @@
+//! What the host refuses for want of memory, asked for again.
+//!
+//! What is made once is kept with its refusal as the answer, which is right
+//! for a shader the driver cannot compile and wrong for a refusal that says
+//! there was no memory just then (E_OUTOFMEMORY, or a commit limit): the PC
+//! has memory again a moment later, and what was refused meanwhile stayed
+//! missing for the rest of the run.
+//!
+//! A pipeline ([`Again`]) is tried again by a worker while draws ask for it.
+//! Every draw with it asks in every frame, so asking never tries: an object
+//! has a time its next try is due ([`Retry`]: from half a second on, twice as
+//! long each time, [`TRIES`] in all, after which the refusal stands), and all
+//! objects share a [`Gate`]: after a refusal one of them tries, alone, and the
+//! others follow once one was made. The thread that sees the refusal notes it
+//! ([`note`]), who keeps the answer asks ([`take`]).
+//!
+//! `JAXE_OOM_RETRY=0`: a refusal for want of memory is kept like any other.
+
+use std::cell::Cell;
+use std::sync::OnceLock;
+use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering::Relaxed};
+
+use windows::Win32::Foundation::{E_OUTOFMEMORY, ERROR_COMMITMENT_LIMIT, ERROR_NOT_ENOUGH_MEMORY};
+use windows::core::HRESULT;
+
+use crate::host::now_ms;
+
+/// An object's first wait and the longest one, ms.
+const FIRST: u64 = 500;
+const LONGEST: u64 = 64_000;
+/// How often an object is tried again before its refusal stands: 255 s
+/// from the first to the last.
+const TRIES: u32 = 10;
+/// The wait between two objects' tries while they are refused, ms: the
+/// first and the longest.
+const GATE_FIRST: u64 = 250;
+const GATE_LONGEST: u64 = 4_000;
+
+/// Whether `code` says that there was no memory, and not that there is
+/// anything wrong with what was asked for.
+pub(crate) fn short(code: HRESULT) -> bool {
+    code == E_OUTOFMEMORY
+        || code == ERROR_NOT_ENOUGH_MEMORY.to_hresult()
+        || code == ERROR_COMMITMENT_LIMIT.to_hresult()
+}
+
+/// `JAXE_OOM_RETRY` (read once): on unless it is `0`.
+fn enabled() -> bool {
+    static ON: OnceLock<bool> = OnceLock::new();
+    *ON.get_or_init(|| std::env::var("JAXE_OOM_RETRY").map_or(true, |v| v.trim() != "0"))
+}
+
+thread_local! {
+    static NOTED: Cell<bool> = const { Cell::new(false) };
+}
+
+/// The host refused something this thread makes with `code`.
+pub(crate) fn note(code: HRESULT) {
+    if short(code) && enabled() {
+        NOTED.set(true);
+        GATE.close(now_ms());
+    }
+}
+
+/// Whether a refusal since the last call, on this thread, was for want of
+/// memory.
+pub(crate) fn take() -> bool {
+    NOTED.replace(false)
+}
+
+/// How a try ended.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum End {
+    Made,
+    /// No memory, once more.
+    Short,
+    /// Refused for what it is.
+    Refused,
+}
+
+/// Lets one object try at a time while objects are refused, and all of them
+/// while they are made.
+pub(crate) struct Gate {
+    /// When the next object may try; 0 while open.
+    next: AtomicU64,
+    /// The wait after the next refusal.
+    wait: AtomicU64,
+    trying: AtomicBool,
+}
+
+pub(crate) static GATE: Gate = Gate::new();
+
+impl Gate {
+    const fn new() -> Self {
+        Self {
+            next: AtomicU64::new(0),
+            wait: AtomicU64::new(GATE_FIRST),
+            trying: AtomicBool::new(false),
+        }
+    }
+
+    fn enter(&self, now: u64) -> bool {
+        let next = self.next.load(Relaxed);
+        next == 0 || (now >= next && !self.trying.swap(true, Relaxed))
+    }
+
+    /// Something was refused for want of memory. (A refusal of an object's
+    /// first making closes it too, and leaves the wait as it is.)
+    fn close(&self, now: u64) {
+        self.next
+            .store((now + self.wait.load(Relaxed)).max(1), Relaxed);
+    }
+
+    fn leave(&self, now: u64, end: End) {
+        match end {
+            End::Made => {
+                self.wait.store(GATE_FIRST, Relaxed);
+                self.next.store(0, Relaxed);
+            }
+            End::Short => {
+                let wait = self.wait.load(Relaxed);
+                self.wait.store((wait * 2).min(GATE_LONGEST), Relaxed);
+                self.next.store((now + wait).max(1), Relaxed);
+            }
+            // Says nothing about memory.
+            End::Refused => {}
+        }
+        self.trying.store(false, Relaxed);
+    }
+}
+
+/// [`Retry::due`] while it is tried, and once its refusal stands.
+const TRYING: u64 = u64::MAX - 1;
+const OVER: u64 = u64::MAX;
+
+/// When an object is tried again.
+struct Retry {
+    due: AtomicU64,
+    tried: AtomicU32,
+}
+
+impl Retry {
+    fn new(now: u64) -> Self {
+        Self {
+            due: AtomicU64::new(now + FIRST),
+            tried: AtomicU32::new(0),
+        }
+    }
+
+    /// Whether the caller is to try it now, which [`Retry::end`] ends. One
+    /// load where it is not due.
+    fn begin(&self, gate: &Gate, now: u64) -> bool {
+        let due = self.due.load(Relaxed);
+        if now < due || !gate.enter(now) {
+            return false;
+        }
+        let mine = self
+            .due
+            .compare_exchange(due, TRYING, Relaxed, Relaxed)
+            .is_ok();
+        if !mine {
+            gate.trying.store(false, Relaxed);
+        }
+        mine
+    }
+
+    fn end(&self, gate: &Gate, now: u64, end: End) {
+        let tried = self.tried.fetch_add(1, Relaxed) + 1;
+        let due = if end == End::Short && tried < TRIES {
+            now + (FIRST << tried).min(LONGEST)
+        } else {
+            OVER
+        };
+        self.due.store(due, Relaxed);
+        gate.leave(now, end);
+    }
+}
+
+/// In place of an object the host refused for want of memory: when it is
+/// tried again, and what came of it.
+pub(crate) struct Again<T> {
+    made: OnceLock<T>,
+    retry: Retry,
+}
+
+impl<T> Again<T> {
+    pub(crate) fn new() -> Self {
+        static SAID: std::sync::Once = std::sync::Once::new();
+        SAID.call_once(|| {
+            tracing::warn!(
+                tries = TRIES,
+                "host objects: one refused for want of memory is tried again later (JAXE_OOM_RETRY=0: not)"
+            );
+        });
+        Self {
+            made: OnceLock::new(),
+            retry: Retry::new(now_ms()),
+        }
+    }
+
+    pub(crate) fn get(&self) -> Option<&T> {
+        self.made.get()
+    }
+
+    /// Whether the caller is to have it tried now ([`Again::run`]).
+    pub(crate) fn due(&self) -> bool {
+        self.retry.begin(&GATE, now_ms())
+    }
+
+    /// Tries it once more with `make`, which notes what the host answers
+    /// ([`note`]), for the caller that found it due. Whether it was made.
+    pub(crate) fn run(&self, make: impl FnOnce() -> Option<T>) -> bool {
+        if self.retry.due.load(Relaxed) != TRYING {
+            return false;
+        }
+        take();
+        let made = make();
+        let end = match (&made, take()) {
+            (Some(_), _) => End::Made,
+            (None, true) => End::Short,
+            (None, false) => End::Refused,
+        };
+        if let Some(made) = made {
+            let _ = self.made.set(made);
+        }
+        self.retry.end(&GATE, now_ms(), end);
+        static COUNTS: [AtomicU64; 3] = [const { AtomicU64::new(0) }; 3];
+        let n = COUNTS[end as usize].fetch_add(1, Relaxed) + 1;
+        if n.is_power_of_two() {
+            tracing::info!(
+                ?end,
+                made = COUNTS[End::Made as usize].load(Relaxed),
+                short = COUNTS[End::Short as usize].load(Relaxed),
+                refused = COUNTS[End::Refused as usize].load(Relaxed),
+                "host objects: tried again after a refusal for want of memory"
+            );
+        }
+        end == End::Made
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use windows::Win32::Foundation::{E_ABORT, E_INVALIDARG, E_NOTIMPL};
+    use windows::Win32::Graphics::Dxgi::{DXGI_ERROR_DEVICE_REMOVED, DXGI_ERROR_UNSUPPORTED};
+
+    #[test]
+    fn only_memory_errors_are_worth_another_try() {
+        for code in [0x8007_000e_u32, 0x8007_0008, 0x8007_05af] {
+            assert!(short(HRESULT(code as i32)), "{code:#x}");
+        }
+        for code in [
+            E_INVALIDARG,
+            E_ABORT,
+            E_NOTIMPL,
+            DXGI_ERROR_DEVICE_REMOVED,
+            DXGI_ERROR_UNSUPPORTED,
+        ] {
+            assert!(!short(code), "{code:?}");
+            note(code);
+            assert!(!take(), "{code:?}");
+        }
+        note(E_OUTOFMEMORY);
+        assert!(take());
+        assert!(!take(), "a note is for one refusal");
+    }
+
+    /// Asks as draws do, 40 of them a frame at 120 frames a second.
+    #[test]
+    fn an_object_asked_for_in_every_frame_is_tried_a_few_times_and_then_given_up() {
+        let (gate, retry) = (Gate::new(), Retry::new(0));
+        gate.close(0);
+        let mut tries = Vec::new();
+        for frame in 0..(600 * 120u64) {
+            let now = frame * 1000 / 120;
+            for _ in 0..40 {
+                if retry.begin(&gate, now) {
+                    tries.push(now);
+                    retry.end(&gate, now, End::Short);
+                }
+            }
+        }
+        assert_eq!(tries.len(), TRIES as usize, "{tries:?}");
+        let gaps: Vec<u64> = tries.windows(2).map(|t| t[1] - t[0]).collect();
+        assert!(
+            tries[0] >= FIRST && gaps.windows(2).all(|g| g[0] <= g[1] + 9),
+            "{gaps:?}"
+        );
+        assert!(
+            gaps.iter().all(|&g| (2 * FIRST..=LONGEST + 9).contains(&g)),
+            "{gaps:?}"
+        );
+    }
+
+    #[test]
+    fn one_of_thousands_tries_while_memory_is_short_and_all_are_made_once_it_is_back() {
+        let gate = Gate::new();
+        gate.close(0);
+        let objects: Vec<Retry> = (0..3227).map(|_| Retry::new(0)).collect();
+        let (mut tries, mut made, mut trying) = (0, 0, None::<usize>);
+        for frame in 0..(90 * 60u64) {
+            let now = frame * 1000 / 60;
+            let back = now >= 45_000;
+            // A try takes a frame.
+            if let Some(i) = trying.take() {
+                assert!(
+                    !objects.iter().any(|o| o.begin(&gate, now)),
+                    "a second one at {now}"
+                );
+                objects[i].end(&gate, now, if back { End::Made } else { End::Short });
+                made += u32::from(back);
+                continue;
+            }
+            for (i, o) in objects.iter().enumerate() {
+                if o.begin(&gate, now) {
+                    if !back {
+                        tries += 1;
+                        trying = Some(i);
+                    } else {
+                        o.end(&gate, now, End::Made);
+                        made += 1;
+                    }
+                }
+            }
+        }
+        // 45 s at 0.25, 0.5, 1, 2 and then 4 s apart.
+        assert!((10..=16).contains(&tries), "{tries} tries in 45 s");
+        assert_eq!(made, 3227);
+    }
+
+    #[test]
+    fn a_refusal_for_another_reason_stands_and_leaves_the_gate_to_others() {
+        let gate = Gate::new();
+        let (bad, good) = (Retry::new(0), Retry::new(0));
+        gate.close(0);
+        assert!(!bad.begin(&gate, FIRST - 1));
+        assert!(bad.begin(&gate, FIRST));
+        assert!(!good.begin(&gate, FIRST), "one at a time");
+        bad.end(&gate, FIRST, End::Refused);
+        assert!(good.begin(&gate, FIRST));
+        good.end(&gate, FIRST, End::Made);
+        for now in [FIRST, 1_000_000, u64::MAX - 2] {
+            assert!(!bad.begin(&gate, now) && !good.begin(&gate, now));
+        }
+    }
+
+    #[test]
+    fn what_a_later_try_makes_is_what_there_is() {
+        let again = Again::new();
+        assert!(!again.run(|| panic!("not due yet")));
+        again.retry.due.store(TRYING, Relaxed);
+        assert!(!again.run(|| {
+            note(E_OUTOFMEMORY);
+            None
+        }));
+        assert!(again.get().is_none());
+        again.retry.due.store(TRYING, Relaxed);
+        // A blob the driver had no memory for, then the pipeline without it.
+        assert!(again.run(|| {
+            note(E_OUTOFMEMORY);
+            Some(7)
+        }));
+        assert_eq!(again.get(), Some(&7));
+        assert!(!take(), "the note does not outlive the try");
+    }
+}

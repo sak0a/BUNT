@@ -2437,13 +2437,17 @@ fn root_signature(
                     String::from_utf8_lossy(text)
                 );
             }
+            crate::oom::note(e.code());
             return Err(e);
         }
         let blob = blob.ok_or_else(windows::core::Error::empty)?;
         let bytes =
             std::slice::from_raw_parts(blob.GetBufferPointer().cast::<u8>(), blob.GetBufferSize());
         let _permit = super::compile::driver();
-        Ok((device.CreateRootSignature(0, bytes)?, bytes.to_vec()))
+        let root = device
+            .CreateRootSignature(0, bytes)
+            .inspect_err(|e| crate::oom::note(e.code()))?;
+        Ok((root, bytes.to_vec()))
     }
 }
 

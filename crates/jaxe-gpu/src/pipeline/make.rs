@@ -38,6 +38,7 @@ use super::Shader;
 use super::estimate::{Batch, Estimate};
 use super::host::ret_b::{PROFILES as RET_B_PROFILES, RetBHost};
 use super::host::{GraphicsState, HostPipeline};
+use crate::oom::Again;
 
 #[cfg(test)]
 mod startup_tests;
@@ -345,6 +346,9 @@ pub(crate) struct Pending {
     pub(crate) graphics: Option<Box<GraphicsState>>,
     queue_state: AtomicU8,
     made: OnceLock<Option<HostPipeline>>,
+    /// Beside a `made` of `None` that was for want of memory alone, once a
+    /// draw or dispatch asks for it: it is made again later ([`again`]).
+    again: OnceLock<Box<Again<HostPipeline>>>,
     misses: OnceLock<Option<Arc<crate::work::Losses>>>,
     /// What identifies it across runs (shader containers and state).
     key: String,
@@ -420,6 +424,7 @@ impl Pending {
             graphics,
             queue_state: AtomicU8::new(NOT_QUEUED),
             made: OnceLock::new(),
+            again: OnceLock::new(),
             misses: OnceLock::new(),
             key,
             asked: AtomicU64::new(u64::MAX),
@@ -458,6 +463,7 @@ impl Pending {
             graphics: None,
             queue_state: AtomicU8::new(NOT_QUEUED),
             made: OnceLock::new(),
+            again: OnceLock::new(),
             misses: OnceLock::new(),
             key: quad_key(&base.key),
             asked: AtomicU64::new(u64::MAX),
@@ -497,7 +503,7 @@ impl Pending {
         if self.focus && crate::nodof::reversed() {
             return self.alternate.get()?.as_deref();
         }
-        self.made.get()?.as_ref()
+        self.made.get()?.as_ref().or_else(|| self.again.get()?.get())
     }
 
     // Keep both host PSOs alive for in-flight lists. Never mutate the
@@ -541,6 +547,7 @@ impl Pending {
             {
                 Miss::Translation
             }
+            Some(None) if self.again.get().is_some_and(|a| a.get().is_some()) => Miss::Pending,
             Some(None) => Miss::Refused,
             // A worker can publish the pipeline after ready() returned None.
             Some(Some(_)) => Miss::Pending,
@@ -554,8 +561,24 @@ impl Pending {
     /// choice is made under the queue's lock, where a first ask queues it
     /// ([`start`]): an ask before the choice is seen by it, and one after
     /// finds the pipeline not queued.
+    /// (A refusal for want of memory is no such answer: unasked for it is
+    /// released like the others, asked for it is tried again, [`again`].)
     fn make(&self, worker_pending: Option<&Arc<Pending>>) {
         self.make_with_headroom(worker_pending, nvidia_mesh_headroom);
+    }
+
+    /// Has the host make it.
+    fn host(&self) -> Option<HostPipeline> {
+        let Some(base) = &self.base else {
+            return HostPipeline::new(&self.shaders, self.graphics.as_deref(), false);
+        };
+        let made = HostPipeline::new(&self.shaders, base.graphics.as_deref(), true);
+        if let Some(p) = &made {
+            tracing::debug!(shaders = ?self.shaders, pixel_stage_added = p.quad_stage, "quad mask variant: made");
+            #[cfg(feature = "diagnostics")]
+            crate::draw::quad_variant_made(p.quad_stage);
+        }
+        made
     }
 
     fn make_with_headroom(
@@ -563,7 +586,26 @@ impl Pending {
         worker_pending: Option<&Arc<Pending>>,
         mesh_headroom: impl FnOnce() -> Option<u64>,
     ) {
-        if self.made.get().is_some() {
+        self.make_by(worker_pending, mesh_headroom, Pending::host);
+    }
+
+    fn make_by(
+        &self,
+        worker_pending: Option<&Arc<Pending>>,
+        mesh_headroom: impl FnOnce() -> Option<u64>,
+        host: impl Fn(&Pending) -> Option<HostPipeline>,
+    ) {
+        // For the order of the compile gates while a draw may ask for it.
+        let _job = super::compile::job(&self.asked);
+        let host = || host(self);
+        if let Some(made) = self.made.get() {
+            if made.is_none()
+                && let Some(again) = self.again.get()
+                && again.run(host)
+            {
+                let kept = if self.computes() { &KEPT_COMPUTE } else { &KEPT_FOR_DRAWS };
+                kept.fetch_add(1, Ordering::Relaxed);
+            }
             return;
         }
         if let Some(why) = left_out(&self.shaders) {
@@ -581,20 +623,6 @@ impl Pending {
             }
             return;
         }
-        // For the order of the compile gates while a draw may ask for it.
-        let _job = super::compile::job(&self.asked);
-        let host = || match &self.base {
-            None => HostPipeline::new(&self.shaders, self.graphics.as_deref(), false),
-            Some(base) => {
-                let made = HostPipeline::new(&self.shaders, base.graphics.as_deref(), true);
-                if let Some(p) = &made {
-                    tracing::debug!(shaders = ?self.shaders, pixel_stage_added = p.quad_stage, "quad mask variant: made");
-                    #[cfg(feature = "diagnostics")]
-                    crate::draw::quad_variant_made(p.quad_stage);
-                }
-                made
-            }
-        };
         // A graphics pipeline nothing has asked for is made only for its
         // blob (released below), so not at all when its blob is there
         // already (`super::blobs::unless_on_disk`): at a start after the
@@ -624,6 +652,8 @@ impl Pending {
         let warming = (!keep_resident && (defer_compute || !computes))
             && self.asked.load(Ordering::Relaxed) == u64::MAX
             && !for_driver;
+        // (Not of what this thread made before.)
+        crate::oom::take();
         // As with a blob hit, finish only the speculative job. Recheck
         // asked under the queue lock below so a racing draw still builds.
         let (mut made, passed) = if !prewarming
@@ -661,8 +691,9 @@ impl Pending {
             }
             made = host();
         }
+        let short = crate::oom::take() && made.is_none();
         let compute = made.is_some() && computes;
-        let keep = should_keep_made(made.is_none(), keep_resident) || {
+        let keep = should_keep_made(made.is_none() && !short, keep_resident && !short) || {
             let _queue = the_queue().lock().unwrap_or_else(|e| e.into_inner());
             let asked = self.asked.load(Ordering::Relaxed) != u64::MAX;
             if !asked {
@@ -685,6 +716,9 @@ impl Pending {
                 && (prev + 1).is_multiple_of(DRAWN_COMMIT_CHECK_STRIDE)
             {
                 refresh_drawn_commit_guard();
+            }
+            if short {
+                let _ = self.again.set(Box::new(Again::new()));
             }
             let _ = self.made.set(made);
         } else {
@@ -816,6 +850,7 @@ pub(crate) fn missing(p: &Pending) -> Option<String> {
     match p.made.get() {
         Some(Some(_)) => None,
         None => Some("being made".into()),
+        Some(None) if p.again.get().is_some_and(|a| a.get().is_some()) => None,
         Some(None) => {
             let failed: Vec<String> = p
                 .shaders
@@ -927,13 +962,38 @@ pub(crate) fn ready(p: &Arc<Pending>) -> Option<&HostPipeline> {
             }
         }
     }
-    let pipeline = p.made.get()?.as_ref()?;
+    let pipeline = p.made.get()?.as_ref().or_else(|| again(p))?;
     if super::warm::recent_enabled() {
         // Quad variants are constructed from their catalog entry on startup.
         let entry = p.base.as_ref().unwrap_or(p);
         super::warm::record_recent(&entry.recent_window, &entry.key, frame);
     }
     Some(pipeline)
+}
+
+/// The host pipeline of `p`, first refused for want of memory, if it was made
+/// since. Where its next try is due a worker makes it, and what asks for it
+/// meanwhile goes without it, as it has: nothing waits here.
+#[cold]
+fn again(p: &Arc<Pending>) -> Option<&HostPipeline> {
+    let again = p.again.get()?;
+    if again.get().is_none() && again.due() {
+        retry(p);
+    }
+    again.get()
+}
+
+/// Queues `p` once more, made or not, for [`Pending::make`]'s other try.
+fn retry(p: &Arc<Pending>) {
+    count_new(p);
+    if !workers() {
+        p.make(Some(p));
+        finished(p);
+        return;
+    }
+    let mut queue = the_queue().lock().unwrap_or_else(|e| e.into_inner());
+    queue.push_again(p);
+    AVAILABLE.notify_one();
 }
 
 fn parse_claim_direct(raw: Option<&str>) -> bool {
@@ -2622,6 +2682,12 @@ impl Queue {
         Some(prev == NOT_QUEUED)
     }
 
+    /// Queues one a worker has made before ([`retry`]).
+    fn push_again(&mut self, p: &Arc<Pending>) {
+        p.queue_state.store(REQUESTED, Ordering::Relaxed);
+        self.requested.push_back(p.clone());
+    }
+
     fn pop(&mut self, worker: usize) -> Option<Work> {
         self.done(worker);
         // A requested entry can have been claimed by a title thread ([`claim`]).
@@ -3934,6 +4000,84 @@ mod tests {
         draw.make_with_headroom(Some(&draw), || panic!("draw must bypass the check"));
         assert!(matches!(p.made.get(), Some(None)));
         assert!(queue.pop(0).is_none());
+    }
+
+    fn compute(name: &[u8]) -> Arc<Pending> {
+        Arc::new(Pending::new(vec![super::super::shader("compute", name)], None))
+    }
+
+    fn no_memory(_: &Pending) -> Option<HostPipeline> {
+        crate::oom::note(windows::Win32::Foundation::E_OUTOFMEMORY);
+        None
+    }
+
+    fn not_supported(_: &Pending) -> Option<HostPipeline> {
+        crate::oom::note(windows::Win32::Foundation::E_INVALIDARG);
+        None
+    }
+
+    #[test]
+    fn a_warmup_out_of_memory_leaves_the_pipeline_to_its_first_draw() {
+        let p = compute(b"warmup-out-of-memory");
+        let mut queue = Queue::new();
+        assert_eq!(queue.push(&p, QUEUED), Some(true));
+        assert!(matches!(queue.pop(0), Some(Work::Pipeline(_))));
+        p.make_by(Some(&p), || None, no_memory);
+        assert!(p.made.get().is_none(), "no memory at the start is the answer for the run");
+        assert_eq!(p.queue_state.load(Ordering::Relaxed), NOT_QUEUED);
+        assert_eq!(queue.push(&p, QUEUED), None, "warmed again");
+        assert_eq!(queue.push(&p, REQUESTED), Some(true));
+
+        // What the driver cannot make is known from the start on, as before.
+        let bad = compute(b"warmup-not-supported");
+        bad.queue_state.store(MAKING, Ordering::Relaxed);
+        bad.make_by(Some(&bad), || None, not_supported);
+        assert!(matches!(bad.made.get(), Some(None)) && bad.again.get().is_none());
+    }
+
+    #[test]
+    fn a_draw_s_pipeline_out_of_memory_is_made_again_but_not_by_every_draw() {
+        use std::cell::Cell;
+        let p = compute(b"draw-out-of-memory");
+        p.asked.store(1, Ordering::Relaxed);
+        p.queue_state.store(MAKING, Ordering::Relaxed);
+        p.make_by(Some(&p), || None, no_memory);
+        assert!(matches!(p.made.get(), Some(None)), "a waiting draw is let go");
+        let kept = p.again.get().expect("no memory for a draw is the answer for the run");
+        assert!(p.published().is_none());
+        assert_eq!(p.missing_cause(), crate::work::Miss::Refused);
+
+        // A maker that comes by before it is due makes nothing.
+        let made = Cell::new(0);
+        let host = |_: &Pending| {
+            made.set(made.get() + 1);
+            None
+        };
+        p.make_by(Some(&p), || None, host);
+        assert_eq!(made.get(), 0);
+        let started = Instant::now();
+        while !kept.due() {
+            assert!(started.elapsed() < Duration::from_secs(20), "never due");
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        assert!(started.elapsed() >= Duration::from_millis(200));
+        let mut queue = Queue::new();
+        queue.push_again(&p);
+        let Some(Work::Pipeline(job)) = queue.pop(0) else {
+            panic!("not queued again")
+        };
+        assert!(Arc::ptr_eq(&job, &p) && queue.pop(0).is_none());
+        assert!(!kept.due(), "tried twice at once");
+        // Refused for another reason this time: that stands.
+        job.make_by(Some(&job), || None, host);
+        assert_eq!(made.get(), 1);
+        assert!(!kept.due() && p.published().is_none());
+
+        let bad = compute(b"draw-not-supported");
+        bad.asked.store(1, Ordering::Relaxed);
+        bad.queue_state.store(MAKING, Ordering::Relaxed);
+        bad.make_by(Some(&bad), || None, not_supported);
+        assert!(matches!(bad.made.get(), Some(None)) && bad.again.get().is_none());
     }
 
     #[test]

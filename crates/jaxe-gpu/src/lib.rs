@@ -156,6 +156,7 @@ mod nr;
 #[cfg(feature = "diagnostics")]
 mod nullviews;
 pub mod object;
+mod oom;
 pub mod overlay;
 #[cfg(feature = "diagnostics")]
 mod pickwatch;
