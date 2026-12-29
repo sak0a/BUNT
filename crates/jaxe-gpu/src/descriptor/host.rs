@@ -218,6 +218,67 @@ fn publish_stride_after_write(view: &View) -> bool {
     matches!(view, View::Constant(..)) || view_stride(view).is_some()
 }
 
+/// Stores a slot's `value` in the stride table, in the order a list on the card
+/// has to see it in: a value that lets shaders load through the slot behind the
+/// descriptor and the shift written for it, and the end of one ahead of the
+/// descriptor that takes its place. All three are write-combined memory, whose
+/// stores the processor may bring out in any order until a fence or a locked
+/// instruction, and between them the code has neither of its own. (After ren,
+/// vodka-rdna4 9da1a15, `crates/larp-gpu/src/descriptor/host.rs`,
+/// GPL-3.0-or-later. By the memory model alone: nobody has shown it happen.)
+fn publish_stride(value: u32, fence: impl Fn(), store: impl FnOnce(u32)) {
+    if value != 0 {
+        fence();
+        store(value);
+    } else {
+        store(value);
+        fence();
+    }
+}
+
+/// `JAXE_SLOT_FENCE` (on by default; `0`: off): the fences of
+/// [`publish_stride`], where the table gates loads (AMD cards).
+fn slot_fence() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    jaxe_shader::emit::host_is_amd_vendor()
+        && crate::perf_flags::env_bool(&ON, "JAXE_SLOT_FENCE", "store fences around the stride table's writes")
+}
+
+#[test]
+fn a_stride_is_stored_behind_its_descriptor_and_cleared_ahead_of_the_next() {
+    let order = |value| {
+        let seen = std::cell::RefCell::new(vec!["the slot's descriptor"]);
+        publish_stride(value, || seen.borrow_mut().push("fence"), |_| seen.borrow_mut().push("stride"));
+        seen.borrow_mut().push("the next descriptor");
+        seen.into_inner()
+    };
+    for value in [1, 16, jaxe_shader::emit::SLOT_STRIDE_CBV] {
+        assert_eq!(order(value), ["the slot's descriptor", "fence", "stride", "the next descriptor"]);
+    }
+    assert_eq!(order(0), ["the slot's descriptor", "stride", "fence", "the next descriptor"]);
+}
+
+/// A slot's way from a constant view to a texture and to a buffer: the table is
+/// written once at each change, and not at a write of the same kind again.
+#[test]
+fn the_stride_table_follows_the_slot() {
+    let mut table = vec![9u32; 8];
+    let mut heap = HostHeap::stand_in(4);
+    heap.strides = Some((crate::heaps::stand_in::buffer(), 0, table.as_mut_ptr() as usize));
+    heap.strides_held = (0..4).map(|_| std::sync::atomic::AtomicU32::new(0)).collect();
+    // SAFETY: the table above, which only this test touches.
+    let entry = |n: usize| unsafe { table.as_ptr().add(n).read_volatile() };
+    let typed = View::Shader(0, Some([41, 1, 0, 0, 3, 0, 64, 0, 0, 0]));
+    let texture = View::Shader(0, Some([41, 4, 0, 0, 0, 1, 0, 0, 0, 0]));
+    heap.note_buffer(2, Some(&typed), By::Write);
+    assert_eq!((entry(1), entry(2)), (9, 4));
+    heap.note_buffer(2, Some(&texture), By::Write);
+    assert_eq!(entry(2), 0);
+    heap.note_buffer(2, None, By::Write);
+    assert_eq!((entry(2), entry(3)), (0, 9));
+    heap.strides = None;
+}
+
 #[test]
 #[ignore = "requires an isolated AMD D3D12 device"]
 fn returning_an_empty_amd_slot_does_not_wait_on_retained_resources() {
@@ -1615,13 +1676,19 @@ impl HostHeap {
                 }
             });
             if held != value {
+                let fence = || {
+                    if slot_fence() {
+                        crate::heapfeed::store_fence();
+                    }
+                };
                 // SAFETY: inside the mapping; shaders read it while we write (a
                 // dword, either value is one the slot had).
-                unsafe {
+                let store = |value| unsafe {
                     (*data as *mut u32)
                         .add(index as usize)
                         .write_volatile(value)
                 };
+                publish_stride(value, fence, store);
                 if let Some(h) = self.strides_held.get(index as usize) {
                     h.store(value, std::sync::atomic::Ordering::Relaxed);
                 }

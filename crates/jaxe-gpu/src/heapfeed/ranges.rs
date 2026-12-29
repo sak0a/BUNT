@@ -56,7 +56,7 @@ fn stripe_order(set: [u64; STRIPE_COUNT / 64]) -> impl Iterator<Item = usize> {
 /// Flushes write-combined CPU stores before releasing stripe locks so later
 /// writers and subsequent GPU submissions see complete bytes in order.
 #[inline]
-pub(super) fn store_fence() {
+pub(crate) fn store_fence() {
     #[cfg(target_arch = "x86_64")]
     // SAFETY: SSE2 is guaranteed on x86-64.
     unsafe {

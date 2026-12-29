@@ -54,7 +54,8 @@
 mod plan;
 mod ranges;
 
-use ranges::{direct_write, outside, store_fence};
+pub(crate) use ranges::store_fence;
+use ranges::{direct_write, outside};
 
 use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
