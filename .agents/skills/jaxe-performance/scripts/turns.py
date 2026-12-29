@@ -288,13 +288,13 @@ def judge(laps, *, draws=DRAWS, checks=True):
 # Runs.
 
 
-def load(folder, tagged=True):
+def load(folder, tagged=True, background=False):
     """One clean lap: its settings, what compare.py says of it, and its frames. Refuses anything else."""
     kept = []
-    config, _, run = compare.load_run(folder, kept)
+    config, _, run = compare.load_run(folder, kept, background=background)
     blockers = [b for b in run["blockers"] if not (tagged and b == "JAXE_TURNS")]
     require(not blockers, "; ".join(blockers))
-    require(run.get("window_focus") == "verified", "the CSV does not say whether the game kept the focus")
+    require("window_focus" in run, "the CSV does not say whether the game was in front")
     setup = run.get("drive_setup")
     require(setup and setup["police_cleared"] and setup["clock"] != "not set",
             "the drive did not record its scene setup (police cleared, clock held)")
@@ -329,8 +329,8 @@ def together(loaded):
                     "laps differ in their turns")
 
 
-def evaluate(folders):
-    loaded = [load(folder) for folder in folders]
+def evaluate(folders, background=False):
+    loaded = [load(folder, background=background) for folder in folders]
     together(loaded)
     plan = loaded[0][2]
     same = plan["feature"] == "same"
@@ -368,7 +368,7 @@ def evaluate(folders):
         status = "NOT_RESOLVED"
     if review and status != "SLOWER":
         status = "REVIEW"
-    result = dict(status=status, feature=plan["feature"], engine=loaded[0][0]["engine"],
+    result = dict(status=status, **label(background), feature=plan["feature"], engine=loaded[0][0]["engine"],
                   route_blake3=loaded[0][1]["route_blake3"], turn_frames=plan["frames"], guard_frames=plan["guard"],
                   runs=[dict(run=folder.name, offset=p["offset"], seed=p["seed"], blocks=len(lap),
                              sha256=run["sha256"], fps=run["metrics"]["fps"], h50=run["metrics"]["h50"],
@@ -397,9 +397,13 @@ def pretend(frames, length, guard, rng):
         f.on, f.guard = (place in (1, 2)) != orders[block], within < guard
 
 
-def placebo(folders, lengths, guard, tries=100):
+def label(background):
+    return {"focus": "background"} if background else {}
+
+
+def placebo(folders, lengths, guard, tries=100, background=False):
     """How often, and how far, turns would have been wrong on these laps, for each length of a turn."""
-    loaded = [load(folder, tagged=False) for folder in folders]
+    loaded = [load(folder, tagged=False, background=background) for folder in folders]
     together(loaded)
     rows = []
     for length in lengths:
@@ -421,7 +425,7 @@ def placebo(folders, lengths, guard, tries=100):
         rows.append(dict(turn_frames=length, guard_frames=guard, blocks=n, tries=tries, found=wrong, found_slowest=tails,
                          scatter_ms=math.sqrt(mean([v * v for v in found])), error_ms=mean(errors),
                          half_interval_ms=mean(widths)))
-    return dict(status="NOT_RESOLVED", placebo=rows, runs=[f.name for f in folders])
+    return dict(status="NOT_RESOLVED", **label(background), placebo=rows, runs=[f.name for f in folders])
 
 
 # ---------------------------------------------------------------------------------------------------------
@@ -431,8 +435,9 @@ def words(result):
     """The result for people."""
     if result["status"] == "INVALID":
         return ["INVALID: " + result["reason"]]
+    where = [f"  {compare.BACKGROUND}"] if result.get("focus") == "background" else []
     if "placebo" in result:
-        lines = ["Nothing was switched in these laps. Turns laid over them by chance:",
+        lines = ["Nothing was switched in these laps. Turns laid over them by chance:", *where,
                  "turn  guard  blocks  half interval  found an effect  found one in the slowest"]
         for r in result["placebo"]:
             lines.append(f"{r['turn_frames']:4d}  {r['guard_frames']:5d}  {r['blocks']:6d}  "
@@ -441,7 +446,7 @@ def words(result):
         return lines + ["Two or three of 100 are chance. Take the turn with the smallest interval."]
     lines = [f"{result['status']}: {result['feature']}, {result['blocks']} blocks of {BLOCK} x "
              f"{result['turn_frames']} frames ({result['guard_frames']} of each left out), "
-             f"{len(result['runs'])} lap(s)"]
+             f"{len(result['runs'])} lap(s)" + (", in the background" if where else "")]
     for key, name in NAMES.items():
         r = result[key]
         lines.append(f"  {name:16s} A {r['a']:7.3f} ms, B {r['b_minus_a']:+.3f} ms "
@@ -464,7 +469,7 @@ def words(result):
                  f"{result['acted']['A']:.0%} / {result['acted']['B']:.0%}; draws {result['draws']['a']:.0f} "
                  f"{result['draws']['b_minus_a']:+.1f}; frames over "
                  + ", ".join(f"{k} ms: {v['A']} / {v['B']}" for k, v in result["slow"].items()))
-    lines += [f"  review: {r}" for r in result["review"]] + [f"  note: {n}" for n in result["notes"]]
+    lines += where + [f"  review: {r}" for r in result["review"]] + [f"  note: {n}" for n in result["notes"]]
     return lines
 
 
@@ -474,14 +479,17 @@ def main():
     parser.add_argument("--placebo", action="store_true", help="lay false turns over laps with nothing switched")
     parser.add_argument("--frames", default="24,32,48,64", help="with --placebo: lengths of a turn to try")
     parser.add_argument("--guard", type=int, default=8, help="with --placebo: frames left out of each turn")
+    parser.add_argument("--background", action="store_true",
+                        help="every lap ran with the game visible and never in front")
     parser.add_argument("--json", action="store_true", help="everything, for a script")
     args = parser.parse_args()
     try:
         require(len({r.resolve() for r in args.runs}) == len(args.runs), "a run is named twice")
         if args.placebo:
-            result = placebo(args.runs, [int(n) for n in args.frames.split(",")], args.guard)
+            result = placebo(args.runs, [int(n) for n in args.frames.split(",")], args.guard,
+                             background=args.background)
         else:
-            result = evaluate(args.runs)
+            result = evaluate(args.runs, args.background)
     except (ValueError, OSError, csv.Error, OverflowError, KeyError) as error:
         result = {"status": "INVALID", "reason": str(error)}
     print(json.dumps(result, indent=2, allow_nan=False) if args.json else "\n".join(words(result)))

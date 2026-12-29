@@ -37,6 +37,8 @@ $turns = '.agents/skills/jaxe-performance/scripts/turns.py'
    Remove-Item Env:JAXE_TURNS
    ```
 
+If the runner keeps the game visible but never in front, for every lap, add `--background` to each of these commands. The answer then says so and holds for equal conditions only.
+
 In the launcher set the same variable under Advanced variables. `JAXE_TURNS=barriers,48,12` asks for turns of 48 frames, 12 of which do not count (32 and 8 otherwise). A fourth number is the seed. Leave it out so that each lap draws its own order. The log says `by turns: feature=...` once, or why it was not done.
 
 ## The answer

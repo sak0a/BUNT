@@ -311,6 +311,29 @@ class RunTests(unittest.TestCase):
                     self.refused("evens the two states out", folder)
         self.assertIn("INVALID", self.cli(self.root / "misses", expected=2))
 
+    def test_laps_in_the_background_are_judged_only_when_said_and_only_together(self):
+        behind = dict(cells=dict(window_foreground=lambda i, was: 0))
+        folder = drive(self.root, "behind", self.frames(1, -400), **behind)
+        self.refused("window focus lost", folder)
+        report = turns.evaluate([folder], background=True)
+        self.assertEqual((report["status"], report["focus"], report["typical_ms"]["resolved"]),
+                         ("FASTER", "background", -1))
+        text = self.cli(folder, "--background")
+        self.assertRegex(text, r"^FASTER: barriers, .* 1 lap\(s\), in the background\n")
+        self.assertIn("equal conditions only, not for foreground play", text)
+        self.assertEqual(json.loads(self.cli(folder, "--background", "--json"))["focus"], "background")
+        front = drive(self.root, "front", self.frames(2, -400))
+        self.assertNotIn("focus", turns.evaluate([front]))
+        for folders in ([front], [folder, front]):
+            with self.assertRaisesRegex(ValueError, "not in the background throughout"):
+                turns.evaluate(folders, background=True)
+        limited = drive(self.root, "limited", self.frames(1), settings="JAXE_BACKGROUND_FPS=15\n", **behind)
+        self.assertIn("INVALID: JAXE_BACKGROUND_FPS=15 limits", self.cli(limited, "--background", expected=2))
+        plain = drive(self.root, "plain", [turns.Frame(us) for us in street(random.Random(4), seconds=119)],
+                      plan=None, turned=None, **behind)
+        report = turns.placebo([plain], [32], 8, tries=2, background=True)
+        self.assertIn("equal conditions only", turns.words(report)[1])
+
     def test_turns_that_do_not_follow_the_plan_are_refused(self):
         def frames(change):
             made = self.frames(1, -400)
