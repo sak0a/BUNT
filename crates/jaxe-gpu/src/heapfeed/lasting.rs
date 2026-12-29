@@ -24,7 +24,7 @@
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering::Relaxed};
 use std::sync::{Arc, Mutex, OnceLock};
 
-use super::{Event, direct, made, written};
+use super::{Event, all_written, direct, made};
 use crate::watch::touched::Pieces;
 
 /// `JAXE_FEED_CHANGED=1`, asked at each write-back.
@@ -62,8 +62,11 @@ pub fn written_lasting(address: usize, len: usize) {
     SENT[WHOLE].fetch_add(len as u64, Relaxed);
     let mut sent = (0, 0);
     let mut send = |at: usize, n: usize| {
-        written(at, n, Event::WriteBack);
-        sent = (sent.0 + n as u64, sent.1 + 1);
+        let went = all_written(at, n, Event::WriteBack);
+        if went {
+            sent = (sent.0 + n as u64, sent.1 + 1);
+        }
+        went
     };
     match pieces_for(address, len) {
         Some(pieces) => {
@@ -72,7 +75,8 @@ pub fn written_lasting(address: usize, len: usize) {
                 check(pieces);
             }
         }
-        None => send(address, len),
+        // (All of it goes again with the next frame, whatever went now.)
+        None => _ = send(address, len),
     }
     SENT[BYTES].fetch_add(sent.0, Relaxed);
     SENT[RANGES].fetch_add(sent.1, Relaxed);
@@ -185,17 +189,56 @@ pub(super) fn line(frames: f64) {
         tracing::debug!("{text} (JAXE_FEED_CHANGED off)");
         return;
     };
-    let [faults, closed, told] = pieces.take_counts();
+    let [faults, closed, told, missed] = pieces.take_counts();
     let [now, kept] = pieces.closed_and_kept();
     let [checked, other] = [0, 1].map(|i| CHECKED[i].load(Relaxed));
     tracing::info!(
-        "{text}; pieces of 16 KiB: {now} closed, {:.1} opened by a write, {:.1} closed, {:.1} opened as told; {kept} \
-         stay open for the card's writes, declared {} times and {} times over all of it; held against the card since \
-         the start: {checked}, other {other}",
+        "{text}; pieces of 16 KiB: {now} closed, {:.1} opened by a write, {:.1} closed, {:.1} opened as told; {missed} \
+         ranges did not go and go again; {kept} stay open for the card's writes, declared {} times and {} times over \
+         all of it; held against the card since the start: {checked}, other {other}",
         faults as f64 / frames,
         closed as f64 / frames,
         told as f64 / frames,
         n[CARD],
         n[BY_ADDRESS],
     );
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The host makes no upload memory: nothing of the region goes, so nothing
+    /// of it may count as being on the card.
+    #[test]
+    fn what_found_no_upload_memory_is_not_taken_for_sent() {
+        // (The feed is the process's, and here no device is.)
+        if crate::host::test_card::apart() {
+            return;
+        }
+        // SAFETY: this process is the test's alone.
+        unsafe { std::env::set_var("JAXE_FEED_CHANGED", "1") };
+        let mut memory = vec![0u8; (1 << 20) + (64 << 10)];
+        let start = (memory.as_mut_ptr() as usize).next_multiple_of(64 << 10);
+        super::super::fed_without_a_card(start, 1 << 20);
+        super::super::hooked();
+        for frame in 0..200u32 {
+            // SAFETY: the test's memory.
+            unsafe { ((start + 0x9000) as *mut u8).write_volatile(frame as u8) };
+            written_lasting(start, 1 << 20);
+        }
+        let pieces = watched().expect("the region is watched");
+        assert_eq!(
+            (pieces.closed_and_kept(), super::super::queued()),
+            ([0, 0], false)
+        );
+        // Every frame's one range, and none goes.
+        assert_eq!(pieces.take_counts()[3], 200);
+        // Without the watch it is the same: all of it, every frame.
+        assert_eq!(
+            (SENT[TIMES].load(Relaxed), SENT[BYTES].load(Relaxed)),
+            (200, 0)
+        );
+        std::mem::forget(memory);
+    }
 }

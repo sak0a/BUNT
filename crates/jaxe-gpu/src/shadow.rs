@@ -2521,6 +2521,16 @@ impl Shadow {
         })
     }
 
+    /// A copy whose buffer is a stand-in no method is called on. Not to be
+    /// dropped.
+    #[cfg(test)]
+    pub(crate) fn without_a_card(start: u64, len: u64) -> Shadow {
+        let object = Box::into_raw(Box::new(0usize));
+        // SAFETY: as said, and it is kept for ever.
+        let buffer = unsafe { crate::host::test_card::stand_in(object.cast()) };
+        Shadow::new(buffer, std::ptr::null_mut(), 0, start, len)
+    }
+
     fn new(buffer: ID3D12Resource, data: *mut u8, gpu: u64, start: u64, len: u64) -> Shadow {
         let pages = (start + len).div_ceil(PAGE as u64) - start / PAGE as u64;
         LIVE[0].fetch_add(1, Ordering::Relaxed);

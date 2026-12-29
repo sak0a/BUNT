@@ -234,6 +234,9 @@ struct Heap {
 struct Feed {
     heap: Option<Heap>,
     queued: Vec<Queued>,
+    /// Some title bytes could not be read since this was last asked: zeros
+    /// were queued for them ([`take`]).
+    unread: bool,
     staging: Staging,
     /// The ranges the card alone writes, `[from, to)`, sorted and apart
     /// ([`cards_own`]).
@@ -254,6 +257,7 @@ struct Feed {
 static FEED: Mutex<Feed> = Mutex::new(Feed {
     heap: None,
     queued: Vec::new(),
+    unread: false,
     staging: Staging::new("upload memory of the fed graphics heap", uploads_made),
     cards_own: Vec::new(),
     #[cfg(feature = "diagnostics")]
@@ -350,18 +354,20 @@ fn uploads_made(arena: bool, bytes: u64) {
 /// of ours). The source lies in the heap's range, which the runtime's views
 /// showed whole when the card buffer was made and which stays reserved for
 /// the run, so it is read where it is; a fault all the same goes to the
-/// kernel's read, and a range the kernel cannot read either is zeros.
-fn take(src: usize, dst: *mut u8, len: usize) {
+/// kernel's read, and a range the kernel cannot read either is zeros (false).
+fn take(src: usize, dst: *mut u8, len: usize) -> bool {
     if crate::safecopy::copy_known(src as *const u8, dst, len) {
-        return;
+        return true;
     }
     count(FAULTED, 1);
     // SAFETY: `dst` is mapped upload memory of `len` bytes, written only
     // by this thread under the feed's lock.
     let into = unsafe { std::slice::from_raw_parts_mut(dst, len) };
-    if !crate::host::read_title(src as *const u8, into) {
+    let read = crate::host::read_title(src as *const u8, into);
+    if !read {
         into.fill(0);
     }
+    read
 }
 
 impl Feed {
@@ -401,12 +407,12 @@ impl Feed {
                 #[cfg(feature = "diagnostics")]
                 if let Some(model) = &mut self.model {
                     let beside = &mut model[from - start..to - start];
-                    take(from, beside.as_mut_ptr(), to - from);
+                    self.unread |= !take(from, beside.as_mut_ptr(), to - from);
                     // SAFETY: `dst` is mapped upload memory of `to - from` bytes, apart from `model`.
                     unsafe { std::ptr::copy_nonoverlapping(beside.as_ptr(), dst, to - from) };
                     return Ok(());
                 }
-                take(from, dst, to - from);
+                self.unread |= !take(from, dst, to - from);
                 return Ok(());
             }
             if q.at < end && at < q_end {
@@ -438,13 +444,13 @@ impl Feed {
                 #[cfg(feature = "diagnostics")]
                 if let Some(model) = &mut self.model {
                     let beside = &mut model[last_end as usize..end as usize];
-                    take(ext_from, beside.as_mut_ptr(), ext_len);
+                    self.unread |= !take(ext_from, beside.as_mut_ptr(), ext_len);
                     // SAFETY: `ext_dst` has `ext_len` bytes of live arena upload memory.
                     unsafe { std::ptr::copy_nonoverlapping(beside.as_ptr(), ext_dst, ext_len) };
                     last.len = end - last.at;
                     return Ok(());
                 }
-                take(ext_from, ext_dst, ext_len);
+                self.unread |= !take(ext_from, ext_dst, ext_len);
                 last.len = end - last.at;
                 return Ok(());
             } else if last.at <= at
@@ -460,13 +466,13 @@ impl Feed {
                 #[cfg(feature = "diagnostics")]
                 if let Some(model) = &mut self.model {
                     let beside = &mut model[from - start..to - start];
-                    take(from, beside.as_mut_ptr(), to - from);
+                    self.unread |= !take(from, beside.as_mut_ptr(), to - from);
                     // SAFETY: `dst` has `to - from` bytes of live arena upload memory.
                     unsafe { std::ptr::copy_nonoverlapping(beside.as_ptr(), dst, to - from) };
                     last.len = end - last.at;
                     return Ok(());
                 }
-                take(from, dst, to - from);
+                self.unread |= !take(from, dst, to - from);
                 last.len = end - last.at;
                 return Ok(());
             }
@@ -484,7 +490,7 @@ impl Feed {
         #[cfg(feature = "diagnostics")]
         if let Some(model) = &mut self.model {
             let beside = &mut model[from - start..to - start];
-            take(from, beside.as_mut_ptr(), to - from);
+            self.unread |= !take(from, beside.as_mut_ptr(), to - from);
             // SAFETY: `data` is mapped upload memory of `to - from` bytes,
             // apart from the model.
             unsafe { std::ptr::copy_nonoverlapping(beside.as_ptr(), data, to - from) };
@@ -499,7 +505,7 @@ impl Feed {
             QUEUED.store(true, Ordering::Release);
             return Ok(());
         }
-        take(from, data, to - from);
+        self.unread |= !take(from, data, to - from);
         self.queued.push(Queued {
             buffer,
             offset,
@@ -592,6 +598,20 @@ pub(crate) fn fill(shadow: &Arc<Shadow>, mapped: Option<Mapped>) -> bool {
     }
 }
 
+/// The heap over title memory `[start, start + len)`, fed through upload
+/// memory, with nothing that could be sent anywhere: for a test that runs
+/// apart (`crate::host::test_card::apart`).
+#[cfg(test)]
+fn fed_without_a_card(start: usize, len: usize) {
+    feed().heap = Some(Heap {
+        start,
+        end: start + len,
+        shadow: Arc::new(Shadow::without_a_card(start as u64, len as u64)),
+    });
+    RANGE[0].store(start as u64, Ordering::Release);
+    RANGE[1].store((start + len) as u64, Ordering::Release);
+}
+
 /// The fed heap, if it holds title memory `[start, start + len)`: another
 /// title buffer inside the heap's shares its copy.
 pub(crate) fn holding(start: u64, len: u64) -> Option<Arc<Shadow>> {
@@ -645,6 +665,9 @@ pub(crate) fn card_buffer() -> Option<(ID3D12Resource, u64, u64)> {
 /// made they are dropped (counted): its first fill carries them. Called
 /// from any title thread.
 ///
+/// Whoever does not announce the same bytes again by itself has to know
+/// whether they went: [`all_written`].
+///
 /// Where a range needs upload memory not yet made, the feed's lock is let
 /// go while it is made ([`Feed`]) and the announcement goes on from that
 /// range with the lock taken again, the ranges worked out again with the
@@ -652,8 +675,19 @@ pub(crate) fn card_buffer() -> Option<(ID3D12Resource, u64, u64)> {
 /// its copy queued in one section of the lock, so a later copy of the same
 /// bytes holds later bytes.
 pub fn written(address: usize, len: usize, event: Event) {
-    if len == 0 || !on() {
-        return;
+    all_written(address, len, event);
+}
+
+/// [`written`]; false where the card buffer does not get every byte of the
+/// range as title memory holds it: for want of upload memory, in the card's
+/// own ranges, or because it could not be read. (Bytes outside the heap are
+/// none of the card buffer's.)
+fn all_written(address: usize, len: usize, event: Event) -> bool {
+    if len == 0 {
+        return true;
+    }
+    if !on() {
+        return false;
     }
     let end = address.saturating_add(len);
     // Outside the heap, once its range is known: no lock.
@@ -662,13 +696,12 @@ pub fn written(address: usize, len: usize, event: Event) {
         RANGE[1].load(Ordering::Acquire) as usize,
     );
     if stop != 0 && (address >= stop || end <= start) {
-        return;
+        return true;
     }
     // Direct feed writes straight into the mapped GPU_UPLOAD buffer without
     // taking the global feed lock or queuing copy-queue work.
     if let Some(base) = direct() {
-        written_direct(address, end, event, base);
-        return;
+        return written_direct(address, end, event, base);
     }
     // Where the bytes not yet queued begin, and upload memory made for the
     // range there.
@@ -676,13 +709,13 @@ pub fn written(address: usize, len: usize, event: Event) {
     let mut made: Option<Made> = None;
     // Whether this announcement is counted among those refused in part.
     let mut refused = false;
+    let mut unread = false;
     loop {
         let mut feed = feed();
         if let Some(base) = direct() {
             drop(feed);
             drop(made);
-            written_direct(at, end, event, base);
-            return;
+            return written_direct(at, end, event, base) && !refused && !unread;
         }
         let held = tracing::enabled!(tracing::Level::DEBUG).then(std::time::Instant::now);
         let Some(heap) = &feed.heap else {
@@ -690,7 +723,7 @@ pub fn written(address: usize, len: usize, event: Event) {
             drop(made);
             count(DROPPED, 1);
             count(DROPPED + 1, len as u64);
-            return;
+            return false;
         };
         let (start, from, to) = (heap.start, at.max(heap.start), end.min(heap.end));
         // The range that wants upload memory, and where it begins.
@@ -740,6 +773,7 @@ pub fn written(address: usize, len: usize, event: Event) {
                 }
                 count(REFUSED + 1, (passed - kept) as u64);
             }
+            unread |= std::mem::take(&mut feed.unread);
         }
         drop(feed);
         if let Some(held) = held {
@@ -747,12 +781,14 @@ pub fn written(address: usize, len: usize, event: Event) {
         }
         // Made for a range that came out otherwise: dropped unlocked.
         drop(made.take());
-        let Some((want, a)) = wanted else { return };
+        let Some((want, a)) = wanted else {
+            return !refused && !unread;
+        };
         match want.make() {
             Some(m) => made = Some(m),
             None => {
                 no_upload_memory();
-                return;
+                return false;
             }
         }
         at = a;
@@ -2257,15 +2293,17 @@ fn fill_direct(shadow: &Arc<Shadow>, start: usize, end: usize, mapped: Mapped) -
     true
 }
 
-fn written_direct(address: usize, end: usize, event: Event, base: usize) {
+/// [`all_written`] into the mapped card buffer.
+fn written_direct(address: usize, end: usize, event: Event, base: usize) -> bool {
     let (hs, he) = (
         RANGE[0].load(Ordering::Acquire) as usize,
         RANGE[1].load(Ordering::Acquire) as usize,
     );
     let (from, to) = (address.max(hs), end.min(he));
     if from >= to {
-        return;
+        return true;
     }
+    let mut read = true;
     let own = CARDS_OWN.read();
     #[cfg(feature = "diagnostics")]
     let mut checked = if check_on() { Some(feed()) } else { None };
@@ -2279,7 +2317,7 @@ fn written_direct(address: usize, end: usize, event: Event, base: usize) {
         }) = checked.as_deref_mut()
         {
             let beside = &mut model[a - hs..b - hs];
-            take(a, beside.as_mut_ptr(), b - a);
+            read &= take(a, beside.as_mut_ptr(), b - a);
             // SAFETY: `[a, b)` lies inside `[hs, he)` and is disjoint from `model`.
             direct_write(base, a - hs, b - hs, |dst| unsafe {
                 std::ptr::copy_nonoverlapping(beside.as_ptr(), dst, b - a)
@@ -2290,7 +2328,7 @@ fn written_direct(address: usize, end: usize, event: Event, base: usize) {
             count(2 * event as usize + 1, (b - a) as u64);
             continue;
         }
-        direct_write(base, a - hs, b - hs, |dst| take(a, dst, b - a));
+        direct_write(base, a - hs, b - hs, |dst| read &= take(a, dst, b - a));
         kept += b - a;
         count(2 * event as usize, 1);
         count(2 * event as usize + 1, (b - a) as u64);
@@ -2302,4 +2340,5 @@ fn written_direct(address: usize, end: usize, event: Event, base: usize) {
     #[cfg(feature = "diagnostics")]
     drop(checked);
     drop(own);
+    read && kept == to - from
 }

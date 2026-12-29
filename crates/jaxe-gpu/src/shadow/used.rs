@@ -117,6 +117,14 @@ impl Used {
         Some(parts)
     }
 
+    /// The last parts could not all be read. (A close that found no upload
+    /// memory never came to [`Used::parts`]: what was open then is still.)
+    fn start_over(&self) {
+        if let Some(Some(watched)) = self.watched.get() {
+            watched.start_over();
+        }
+    }
+
     /// The title gives the object's memory back.
     pub(super) fn end(&self) {
         if let Some(Some(watched)) = self.watched.get() {
@@ -143,13 +151,12 @@ pub(super) fn stage(
     let close = matches!(why, Sent::Close);
     let mut history = history.map(|h| h.lock().unwrap_or_else(|e| e.into_inner()));
     let (parts, how) = if close && let Some(parts) = used.parts(object, ways) {
-        write_parts(object, why, into, &parts);
+        if !write_parts(object, why, into, &parts) {
+            used.start_over();
+        }
         (parts, How::PartInUse)
     } else if let Some(h) = history.as_deref_mut().filter(|_| ways.compare) {
-        let read = |at: usize, to: &mut [u8]| {
-            crate::host::read_title((object.start + at) as *const u8, to)
-        };
-        let changed = h.stage(into, read);
+        let changed = h.stage(into, |at, to| read_title(object, at, to));
         crate::bufobj::sent_range(object, why, h.current(), changed.len());
         ([changed, 0..0], How::Compared)
     } else {
@@ -167,13 +174,25 @@ pub(super) fn stage(
     parts
 }
 
+/// `object`'s bytes from the offset `at` on; false if they cannot be read.
+fn read_title(object: &Object, at: usize, to: &mut [u8]) -> bool {
+    #[cfg(test)]
+    if tests::UNREADABLE.get() {
+        return false;
+    }
+    crate::host::read_title((object.start + at) as *const u8, to)
+}
+
 /// [`super::write_object`] for these parts of it (offsets): the rest of `into`
-/// stays as it is and is not sent.
-fn write_parts(object: &Object, why: Sent, into: &mut [u8], parts: &[Range<usize>]) {
+/// stays as it is and is not sent. False if some could not be read: they are
+/// zeros.
+fn write_parts(object: &Object, why: Sent, into: &mut [u8], parts: &[Range<usize>]) -> bool {
+    let mut read = true;
     for part in parts.iter().filter(|p| !p.is_empty()) {
         let to = &mut into[part.clone()];
-        if !crate::host::read_title((object.start + part.start) as *const u8, to) {
+        if !read_title(object, part.start, to) {
             to.fill(0);
+            read = false;
         }
     }
     let sent = parts.iter().map(|p| p.len()).sum();
@@ -187,6 +206,7 @@ fn write_parts(object: &Object, why: Sent, into: &mut [u8], parts: &[Range<usize
     }
     #[cfg(not(feature = "diagnostics"))]
     crate::bufobj::sent_range(object, why, into, sent);
+    read
 }
 
 /// A buffer object of the title's: the one made, not another that lies at
@@ -322,6 +342,92 @@ mod tests {
         };
         assert!(close(1, true) && close(2, true));
         assert!(close(3, false) && close(2, true), "taken for unchanged");
+    }
+
+    thread_local! {
+        /// Title memory cannot be read. (Wine reads pages with nothing behind
+        /// them as zeros where Windows refuses.)
+        pub(super) static UNREADABLE: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    }
+
+    /// A close that found no upload memory sent nothing and is not counted:
+    /// what was open and what went up last stand as before, for the next one.
+    #[test]
+    fn a_close_that_found_no_upload_memory_changes_nothing() {
+        use crate::shadow::{Shadow, Upload, owned_upload};
+        // (Here no device is, so the host makes none.)
+        if crate::host::test_card::apart() {
+            return;
+        }
+        for var in ["JAXE_UPLOAD_USED", "JAXE_UPLOAD_RANGES"] {
+            // SAFETY: this process is the test's alone.
+            unsafe { std::env::set_var(var, "1") };
+        }
+        let title = vec![1u8; 100_000];
+        let (at, heap) = (title.as_ptr() as usize, crate::bufobj::Heap::Coherent);
+        let object = Object::new(at, title.len(), 0, 0, heap, false, false);
+        let mut shadow = Shadow::without_a_card(at as u64, title.len() as u64);
+        shadow.uploaded = Some(object);
+        let mut history = History::new(title.len() as u64).unwrap();
+        history.stage(&mut vec![0u8; title.len()], |_, to| {
+            to.fill(9);
+            true
+        });
+        shadow.history = Some(Box::new(Mutex::new(history)));
+        let shadow = std::mem::ManuallyDrop::new(Arc::new(shadow));
+        for why in [Upload::First, Upload::Written, Upload::Written] {
+            owned_upload(&shadow, why);
+        }
+        assert_eq!(shadow.filled.closes.load(Relaxed), 0);
+        let mut history = shadow.history.as_ref().unwrap().lock().unwrap();
+        // It is compared with what went up last, the nines, not with these.
+        let mut upload = vec![0u8; title.len()];
+        let whole = history.stage(&mut upload, |from, to| {
+            to.copy_from_slice(&title[from..from + to.len()]);
+            true
+        });
+        assert_eq!(whole, 0..title.len());
+    }
+
+    /// While the title's bytes cannot be read zeros go up for them. What is
+    /// closed meanwhile is among them.
+    #[test]
+    fn a_part_that_could_not_be_read_is_sent_again() {
+        use windows_sys::Win32::System::Memory::*;
+        const LEN: usize = 400_000;
+        // SAFETY: committed memory of the test's, never given back.
+        let at = unsafe {
+            VirtualAlloc(
+                std::ptr::null(),
+                LEN,
+                MEM_RESERVE | MEM_COMMIT,
+                PAGE_READWRITE,
+            )
+        } as usize;
+        crate::regions::reserved(at, LEN, 0x3000, 0x183, 0x2_2004, false);
+        let heap = crate::bufobj::Heap::Coherent;
+        let object = Object::new(at, LEN, 0, 0, heap, false, false);
+        // SAFETY: the test's memory, which nothing else writes.
+        unsafe { std::ptr::write_bytes(at as *mut u8, 7, LEN) };
+        for compare in [false, true] {
+            let used = Used::default();
+            let history = Mutex::new(History::new(LEN as u64).unwrap());
+            let mut card = vec![0u8; LEN];
+            let ways = Ways {
+                part_in_use: !compare,
+                compare,
+            };
+            let mut close = || {
+                stage(&object, Sent::Close, &used, Some(&history), ways, &mut card);
+                card.iter().filter(|&&b| b != 7).count()
+            };
+            (0..KNOWN + 2).for_each(|_| assert_eq!(close(), 0));
+            UNREADABLE.set(true);
+            (0..60).for_each(|_| assert_eq!(close(), LEN));
+            UNREADABLE.set(false);
+            assert_eq!(close(), 0, "zeros that stay on the card");
+            used.end();
+        }
     }
 
     /// Buffers of the title's heap, filled and closed while both ways are

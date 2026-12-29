@@ -243,8 +243,9 @@ pub(crate) struct Pieces {
     /// One copy at a time: a second one that finds a piece closed must find
     /// it copied too.
     turn: Mutex<()>,
-    /// Pieces opened by a fault, closed, and opened by [`open`].
-    counts: [AtomicU64; 3],
+    /// Pieces opened by a fault, closed, and opened by [`open`]; stretches
+    /// whose copy did not go.
+    counts: [AtomicU64; 4],
 }
 
 struct Times {
@@ -280,7 +281,7 @@ impl Pieces {
                 over: false,
             }),
             turn: Mutex::new(()),
-            counts: [const { AtomicU64::new(0) }; 3],
+            counts: [const { AtomicU64::new(0) }; 4],
         });
         add(pages.start, pages.end, pieces.clone());
         Some(pieces)
@@ -327,7 +328,11 @@ impl Pieces {
     /// at the last call, as (address, length), apart and in order; a write
     /// before this call is in one of them. What nothing wrote for a while is
     /// closed first.
-    pub(crate) fn changed(&self, mut copy: impl FnMut(usize, usize)) {
+    ///
+    /// `copy` answers whether every byte is on its way to the card. The one
+    /// copy of a piece after its closing is the last until something writes
+    /// there: what of that did not go is opened, and is the next call's.
+    pub(crate) fn changed(&self, mut copy: impl FnMut(usize, usize) -> bool) {
         let _turn = locked(&self.turn);
         // Open now or closed just now: what is closed by the end of `close`
         // and was not open at its start is on the card already.
@@ -339,8 +344,9 @@ impl Pieces {
             open[n / 64] &= (1 << (n % 64)) - 1;
         }
         let mut send = |a: usize, b: usize| {
-            if a < b {
-                copy(a, b - a);
+            if a < b && !copy(a, b - a) {
+                told(a, b - a);
+                self.counts[3].fetch_add(1, Relaxed);
             }
         };
         let mut run = self.all.start..self.pages.start;
@@ -432,8 +438,9 @@ impl Pieces {
     }
 
     /// Since the last call: pieces opened by a fault, closed, and opened
-    /// because their bytes were about to change with none.
-    pub(crate) fn take_counts(&self) -> [u64; 3] {
+    /// because their bytes were about to change with none; then stretches
+    /// whose copy did not go.
+    pub(crate) fn take_counts(&self) -> [u64; 4] {
         std::array::from_fn(|i| self.counts[i].swap(0, Relaxed))
     }
 
@@ -630,6 +637,15 @@ impl Refilled {
         } else {
             [0..at(end), at(self.pages.end)..self.all.len()]
         }
+    }
+
+    /// What was told to differ did not all reach the card: everything is open
+    /// again and goes with the next copies, as at the beginning.
+    pub(crate) fn start_over(&self) {
+        let mut p = locked(&self.part);
+        self.open_to(&mut p, self.pages.end);
+        p.recent = [self.pages.end; RECENT];
+        (p.used, p.before, p.wait) = (self.all.start, self.pages.end, TRY);
     }
 
     /// Since the last call: opened by a fault, and tries to close more.

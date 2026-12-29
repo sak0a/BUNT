@@ -60,9 +60,11 @@ impl Card {
         Card(at, vec![0xEE; len])
     }
 
-    fn take(&mut self, at: usize, len: usize) {
+    /// (They always reach it: true.)
+    fn take(&mut self, at: usize, len: usize) -> bool {
         let to = at - self.0;
         self.1[to..to + len].copy_from_slice(bytes(at, len));
+        true
     }
 
     fn same(&self) -> bool {
@@ -115,6 +117,7 @@ fn random_writes_are_on_the_card_after_the_next_copy_of_what_is_open() {
                 sent += n;
                 ranges += 1;
             }
+            true
         });
         assert!(card.same(), "frame {frame}");
     }
@@ -124,7 +127,7 @@ fn random_writes_are_on_the_card_after_the_next_copy_of_what_is_open() {
         ranges as f64 / 3000.0
     );
     assert!(each < whole / 4, "{each} of {whole}");
-    let [faults, closed, _] = pieces.take_counts();
+    let [faults, closed, ..] = pieces.take_counts();
     println!("4000 frames: {faults} pieces opened by a write, {closed} closed");
     // The waits grow for what is in use: far fewer faults than copies.
     assert!(faults > 0 && faults < 4000);
@@ -170,6 +173,7 @@ fn writes_of_other_threads_before_a_copy_are_in_it() {
                     let v = unsafe { AtomicU64::from_ptr(w as *mut u64).load(SeqCst) };
                     card.1[w - at..w - at + 8].copy_from_slice(&v.to_ne_bytes());
                 }
+                true
             });
             for (t, &k) in before.iter().enumerate().filter(|(_, k)| **k != 0) {
                 let off = place(t, k) - at;
@@ -187,6 +191,43 @@ fn writes_of_other_threads_before_a_copy_are_in_it() {
     let [faults, ..] = pieces.take_counts();
     assert!(faults >= 40);
     remove(at);
+}
+
+/// The copy of the frame a piece is closed in is the only one that carries a
+/// write of that frame. If it does not go, the next one does.
+#[test]
+fn a_copy_that_did_not_go_is_made_again() {
+    const LEN: usize = 16 * PIECE;
+    let memory = Memory::new(LEN);
+    let at = memory.0;
+    let (mut stale, mut missed) = (Vec::new(), 0);
+    // Written until the frame `last`, whose copies are lost, and those of
+    // `more` frames after it.
+    for (last, more) in (55..75).flat_map(|last| [(last, 0), (last, 7)]) {
+        let pieces = Pieces::new(at..at + LEN).unwrap();
+        let mut card = Card::new(at, LEN);
+        quiet(&pieces, &mut card, 1);
+        for frame in 1..200 {
+            if frame <= last {
+                fill(at + 5 * PIECE + 9, frame as u8, 40);
+            }
+            let lost = (last..=last + more).contains(&frame);
+            pieces.changed(|a, n| !lost && card.take(a, n));
+        }
+        if !card.same() {
+            stale.push((last, more));
+        }
+        // Lost, all of them were opened. They are closed in their time.
+        missed += pieces.take_counts()[3];
+        quiet(&pieces, &mut card, ANNOUNCED);
+        assert_eq!(pieces.closed_and_kept()[0], 16);
+        remove(at);
+    }
+    assert!(
+        stale.is_empty(),
+        "never sent again, by last write and frames lost after: {stale:?}"
+    );
+    assert!(missed >= 40);
 }
 
 /// Our own and the kernel's writes do not fault: they are told of first.
@@ -499,7 +540,7 @@ fn benchmark_changed_pieces_against_a_whole_copy_and_a_compare() {
         ns.sort_unstable();
         println!("{name}: median {} us a frame", ns[ns.len() / 2] / 1000);
     };
-    run("whole", 300, &mut |c| c.take(at, LEN));
+    run("whole", 300, &mut |c| _ = c.take(at, LEN));
     run("compared by 4 KiB", 300, &mut |c| {
         for (i, was) in old.chunks_mut(PAGE).enumerate() {
             let now = bytes(at + i * PAGE, was.len());
@@ -512,7 +553,7 @@ fn benchmark_changed_pieces_against_a_whole_copy_and_a_compare() {
     let pieces = Pieces::new(at..at + LEN).unwrap();
     (0..200).for_each(|_| {
         places.iter().for_each(|p| fill(at + p + 60, 3, PAGE));
-        pieces.changed(|_, _| ());
+        pieces.changed(|_, _| true);
     });
     run("changed pieces", 300, &mut |c| {
         pieces.changed(|a, n| c.take(a, n))
