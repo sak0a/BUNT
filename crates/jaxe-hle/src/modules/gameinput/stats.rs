@@ -834,7 +834,11 @@ mod tests {
             call(Call::Current, Some(0));
             failed(Some(0), false);
             timestamp();
-            let change_at = now().saturating_sub(1_000);
+            // The clock starts at its first use, and a change at 0 is none.
+            while now() <= 1_000 {
+                std::thread::yield_now();
+            }
+            let change_at = now() - 1_000;
             changed(0, 1, change_at, &active_pad);
             pad_reading(0, 1, change_at, 1, true);
             presented();
