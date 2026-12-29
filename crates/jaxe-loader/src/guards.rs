@@ -18,6 +18,7 @@ mod object_list;
 mod phase_ring;
 mod record_set;
 mod script_list;
+mod stale_job;
 #[cfg(all(test, windows))]
 mod testing;
 
@@ -72,7 +73,7 @@ struct Guard {
     install: unsafe fn(Image) -> Result<(), String>,
 }
 
-const GUARDS: [Guard; 11] = [
+const GUARDS: [Guard; 12] = [
     Guard {
         switch: frame_pools::SWITCH,
         does: "a thread that asks a frame pool for memory before it is set up waits for it",
@@ -122,6 +123,11 @@ const GUARDS: [Guard; 11] = [
         switch: record_set::SWITCH,
         does: "a full set of records loses its oldest before it grows past what it can count",
         install: record_set::install,
+    },
+    Guard {
+        switch: stale_job::SWITCH,
+        does: "a job about an object that is gone counts as done",
+        install: stale_job::install,
     },
     Guard {
         switch: audio_lock::SWITCH,
