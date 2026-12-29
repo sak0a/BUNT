@@ -439,7 +439,7 @@ All of these run automatically. To disable one, add its switch below in **System
 |---|---|
 | `JAXE_PREWARM_WAITS=0` | Keep up to 128 peak graphics pipeline waits of at least 1 ms in `pipelines/graphics-waits-v1.txt`. On the next start, prioritize matching listed pipelines. The order of unranked entries stays stable. Remove the file while the game is closed to reset history. |
 | `JAXE_PIPELINE_INHERIT=0` | Apply the configured `JAXE_WAIT_BOOST` priority while a draw or dispatch waits, including waits that start during compilation. |
-| `JAXE_KNOWN_VARIANTS=0` | Prepare 626 pipelines in the background that the title is known to create only when play first needs them. The list names shader hashes and graphics state. The shaders come from this PC, and one it has not got is skipped. Neither the menu nor the loading screen waits, and in play only two workers take part. |
+| `JAXE_KNOWN_VARIANTS=0` | Prepare 626 pipelines in the background that the title is known to create only when play first needs them. The list names shader hashes and graphics state. The shaders come from this PC, and one it has not got is skipped. Neither the menu nor the loading screen waits, and in play only two workers take part. The `pipelines first needed in play` line reports what play still waited for, with the list on or off. |
 | `JAXE_DSTORAGE_BYPASS=0` | When staging space is full, allow the head of another queue in the same priority class to proceed if it uses no staging. Compare `staging_blocks`, `staging_bypasses` and late status counts in `storage waits`. |
 
 </details>

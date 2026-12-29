@@ -34,7 +34,8 @@ pub(super) struct Lane {
 /// Pipelines the driver compiled here in this run.
 static COMPILED: AtomicU64 = AtomicU64::new(0);
 
-fn compiled() -> u64 {
+/// For the line on what play needed (`super::super::late`).
+pub(crate) fn compiled() -> u64 {
     COMPILED.load(Ordering::Relaxed)
 }
 

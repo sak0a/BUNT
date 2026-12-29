@@ -924,6 +924,7 @@ fn send(job: Job) -> bool {
                     Job::Created => {
                         save_created();
                         say("a save of the list");
+                        super::late::say(false);
                     }
                     Job::Waits => {
                         super::wait_rank::save();
@@ -1032,6 +1033,7 @@ static ENDING: AtomicBool = AtomicBool::new(false);
 /// Keep the existing 15 s shutdown limit and 3 s inactivity timeout in play.
 pub(crate) fn end() {
     drain_writer(false);
+    super::late::say(true);
 }
 
 /// Offline, allow a busy writer to finish. A large rebuild can still have

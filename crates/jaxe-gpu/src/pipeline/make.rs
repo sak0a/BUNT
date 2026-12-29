@@ -43,6 +43,7 @@ use crate::oom::Again;
 #[cfg(test)]
 mod startup_tests;
 mod extra;
+pub(super) use extra::compiled as extra_compiled;
 
 /// Previously drawn graphics PSOs stay live on the next startup.
 static PREWARMING: AtomicBool = AtomicBool::new(false);
@@ -381,6 +382,8 @@ pub(crate) struct Pending {
     hot_noted: AtomicBool,
     /// Last sampling window that recorded a ready pipeline for the next Play.
     recent_window: AtomicU64,
+    /// The title created it, and not only a list ([`created`]).
+    created: AtomicBool,
     /// How the host made it last ([`Pending::built`]).
     built: AtomicU8,
 }
@@ -441,6 +444,7 @@ impl Pending {
             preload_resident: AtomicBool::new(false),
             hot_noted: AtomicBool::new(false),
             recent_window: AtomicU64::new(0),
+            created: AtomicBool::new(false),
             built: AtomicU8::new(0),
             quad: false,
         }
@@ -481,6 +485,7 @@ impl Pending {
             preload_resident: AtomicBool::new(false),
             hot_noted: AtomicBool::new(false),
             recent_window: AtomicU64::new(0),
+            created: AtomicBool::new(false),
             built: AtomicU8::new(0),
         }
     }
@@ -935,11 +940,11 @@ pub(crate) fn ready(p: &Arc<Pending>) -> Option<&HostPipeline> {
     if !p.computes() && !p.hot_noted.swap(true, Ordering::Relaxed) {
         super::created::note_hot(&p.key);
     }
-    if p.asked.load(Ordering::Relaxed) == u64::MAX
+    let first = p.asked.load(Ordering::Relaxed) == u64::MAX
         && p.asked
             .compare_exchange(u64::MAX, frame, Ordering::Relaxed, Ordering::Relaxed)
-            .is_ok()
-    {
+            .is_ok();
+    if first {
         // Record this pipeline as actually used, for prioritizing next run's compile order.
         super::created::note_used(&p.key);
         if !p.computes() {
@@ -955,6 +960,8 @@ pub(crate) fn ready(p: &Arc<Pending>) -> Option<&HostPipeline> {
     }
     if p.made.get().is_none() {
         let _demand = Demand::begin();
+        let built = || p.built();
+        let _standing = super::late::wait(&p.key, first, &built);
         // ZonX 1.3.3: skipping even a pixel downsample can leave the next
         // indirect dispatch with stale depth. Wait through a compile budget.
         if crate::cullfirst::on() && p.shaders.iter().any(|s| s.cull) {
@@ -983,6 +990,8 @@ pub(crate) fn ready(p: &Arc<Pending>) -> Option<&HostPipeline> {
                 wait_lasting(p, frame);
             }
         }
+    } else if first {
+        super::late::ready(&p.key);
     }
     let pipeline = p.made.get()?.as_ref().or_else(|| again(p))?;
     if super::warm::recent_enabled() {
@@ -1797,6 +1806,9 @@ pub(crate) fn created(p: Pending) -> Arc<Pending> {
     }
     CREATED[usize::from(p.computes())].fetch_add(1, Ordering::Relaxed);
     let p = shared(p);
+    if !p.created.swap(true, Ordering::Relaxed) {
+        super::late::created(&p.key);
+    }
     queue(&p);
     p
 }

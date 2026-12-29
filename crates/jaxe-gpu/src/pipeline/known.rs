@@ -53,7 +53,8 @@ fn records() -> Vec<Listed> {
     created::parse(RECORDS).0
 }
 
-/// Their keys.
+/// Their keys, whether they are made ahead or not: a run without them says how
+/// many it would have had use for (`super::late`).
 pub(super) fn keys() -> &'static HashSet<String> {
     static KEYS: OnceLock<HashSet<String>> = OnceLock::new();
     KEYS.get_or_init(|| records().iter().map(Listed::key).collect())

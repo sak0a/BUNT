@@ -1096,6 +1096,7 @@ mod estimate;
 pub(crate) mod host;
 mod inherit;
 mod known;
+mod late;
 mod make;
 mod warm;
 pub(crate) use make::idle_tick;
