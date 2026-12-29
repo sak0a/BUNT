@@ -11,6 +11,7 @@ mod ambient_entry;
 mod audio_lock;
 mod batch_contexts;
 mod detail_points;
+mod first_level;
 mod frame_pools;
 mod gone_children;
 mod leg_ik;
@@ -23,7 +24,7 @@ mod stale_job;
 #[cfg(all(test, windows))]
 mod testing;
 
-use iced_x86::{Decoder, DecoderOptions, Instruction};
+use iced_x86::{Decoder, DecoderOptions, FlowControl, Instruction};
 use std::ops::Range;
 use windows_sys::Win32::Foundation::{
     EXCEPTION_ACCESS_VIOLATION, EXCEPTION_BREAKPOINT, GetLastError, SetLastError,
@@ -93,6 +94,22 @@ impl Image {
         }
         Ok(())
     }
+
+    /// Whether no direct jump of the code in `around` goes into `place`,
+    /// except to its start.
+    fn no_jump_into(self, place: Range<usize>, around: Range<usize>) -> Result<(), String> {
+        let inside = place.start as u64 + 1..place.end as u64;
+        let jumps = |i: &Instruction| {
+            matches!(
+                i.flow_control(),
+                FlowControl::ConditionalBranch | FlowControl::UnconditionalBranch
+            ) && inside.contains(&i.near_branch_target())
+        };
+        match self.instructions(around)?.find(jumps) {
+            Some(jump) => Err(format!("title+{:#x} jumps into the place", jump.ip())),
+            None => Ok(()),
+        }
+    }
 }
 
 /// One guard: its switch, what it does, and what puts it in.
@@ -103,7 +120,7 @@ struct Guard {
     install: unsafe fn(Image) -> Result<(), String>,
 }
 
-const GUARDS: [Guard; 13] = [
+const GUARDS: [Guard; 14] = [
     Guard {
         switch: frame_pools::SWITCH,
         does: "a thread that asks a frame pool for memory before it is set up waits for it",
@@ -168,6 +185,11 @@ const GUARDS: [Guard; 13] = [
         switch: audio_lock::SWITCH,
         does: "a mixer without an output gives its lock back",
         install: audio_lock::install,
+    },
+    Guard {
+        switch: first_level::SWITCH,
+        does: "a texture's first level has nothing taken off for one in front of it",
+        install: first_level::install,
     },
 ];
 
