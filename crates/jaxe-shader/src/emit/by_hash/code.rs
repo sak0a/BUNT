@@ -1979,5 +1979,33 @@ const POPS_NOTHING_TO_WAIT_FOR: &[u32] = &[
     Code { len: 8896, fnv: 0x6aed_f0ff_ae60_afac, from: 0x4c4, to: 0x4c8, every_host: true, words: &[0xBE82_0406] }, // pixel 175b7bea0cfc9a9c: s_mov_b64 s[2:3], s[6:7] (s_wqm_b64)
     Code { len: 8896, fnv: 0x6aed_f0ff_ae60_afac, from: 0x4cc, to: 0x4d0, every_host: true, words: &[0xBE82_0406] }, // pixel 175b7bea0cfc9a9c: s_mov_b64 s[2:3], s[6:7] (s_wqm_b64)
     Code { len: 8896, fnv: 0x6aed_f0ff_ae60_afac, from: 0x818, to: 0x81c, every_host: true, words: &[0xBE82_0406] }, // pixel 175b7bea0cfc9a9c: s_mov_b64 s[2:3], s[6:7] (s_wqm_b64)
+    // The light scattered under skin: e070816c3b889df0 and 3fda18401a281695 (pixel), 71467c35bb721a24,
+    // 0606143b82b98517 and eb0509de8210a2ee (compute). Before each reads the light beside a pixel it looks into a mask
+    // with one bit for each tile of 16 x 16 pixels, set where there is skin. It finds the tile as the place (0 to 1) times
+    // the number of tiles, a whole one rounded up: 1,080 rows are 67.5 tiles and count as 68. The tile it looks at runs ahead
+    // of the place, by half a tile at the bottom, and light is taken from beside the skin or left out on it. Here it is the
+    // place times the picture's size / 16, the same number where the size is a multiple of 16.
+    //
+    // The read of the two counts makes room for 1/16, in a register the title writes before it reads it again. The two
+    // conversions of the counts to floats become products of it with the picture's height and width (s33 and s32, or s65 and
+    // s64, which hold them from the program's start on). Nothing else reads the counts or the results.
+    //
+    // The words and what is said of the programs are Mandy's (e9e64e51, GPL-3.0-or-later), after PengVIn ea4357c. The programs
+    // are not in this repository. tests/skin_tiles.rs runs the words.
+    Code { len: 6848, fnv: 0x3cef_8a40_3016_1a36, from: 0x15c8, to: 0x15d0, every_host: true, words: &[0x7E52_02FF, 0x3D80_0000] }, // e070816c3b889df0: v_mov_b32 v41, 0.0625
+    Code { len: 6848, fnv: 0x3cef_8a40_3016_1a36, from: 0x1604, to: 0x1608, every_host: true, words: &[0x1056_5221] }, // e070816c3b889df0: v_mul_f32 v43, s33, v41
+    Code { len: 6848, fnv: 0x3cef_8a40_3016_1a36, from: 0x166c, to: 0x1670, every_host: true, words: &[0x104C_5220] }, // e070816c3b889df0: v_mul_f32 v38, s32, v41
+    Code { len: 6848, fnv: 0x3bbb_6549_5896_407a, from: 0x15c8, to: 0x15d0, every_host: true, words: &[0x7E52_02FF, 0x3D80_0000] }, // 3fda18401a281695: v_mov_b32 v41, 0.0625
+    Code { len: 6848, fnv: 0x3bbb_6549_5896_407a, from: 0x1604, to: 0x1608, every_host: true, words: &[0x1056_5221] }, // 3fda18401a281695: v_mul_f32 v43, s33, v41
+    Code { len: 6848, fnv: 0x3bbb_6549_5896_407a, from: 0x166c, to: 0x1670, every_host: true, words: &[0x104C_5220] }, // 3fda18401a281695: v_mul_f32 v38, s32, v41
+    Code { len: 6848, fnv: 0x9dd2_9952_fc07_0b5d, from: 0x1448, to: 0x1450, every_host: true, words: &[0x7E58_02FF, 0x3D80_0000] }, // 71467c35bb721a24: v_mov_b32 v44, 0.0625
+    Code { len: 6848, fnv: 0x9dd2_9952_fc07_0b5d, from: 0x14c0, to: 0x14c4, every_host: true, words: &[0x1056_5840] }, // 71467c35bb721a24: v_mul_f32 v43, s64, v44
+    Code { len: 6848, fnv: 0x9dd2_9952_fc07_0b5d, from: 0x14e4, to: 0x14e8, every_host: true, words: &[0x1058_5841] }, // 71467c35bb721a24: v_mul_f32 v44, s65, v44
+    Code { len: 6848, fnv: 0xe473_eb23_b40f_8710, from: 0x1448, to: 0x1450, every_host: true, words: &[0x7E58_02FF, 0x3D80_0000] }, // 0606143b82b98517: v_mov_b32 v44, 0.0625
+    Code { len: 6848, fnv: 0xe473_eb23_b40f_8710, from: 0x14c0, to: 0x14c4, every_host: true, words: &[0x1056_5840] }, // 0606143b82b98517: v_mul_f32 v43, s64, v44
+    Code { len: 6848, fnv: 0xe473_eb23_b40f_8710, from: 0x14e4, to: 0x14e8, every_host: true, words: &[0x1058_5841] }, // 0606143b82b98517: v_mul_f32 v44, s65, v44
+    Code { len: 6912, fnv: 0x9896_7a3b_3b7e_6eea, from: 0x1460, to: 0x1468, every_host: true, words: &[0x7E58_02FF, 0x3D80_0000] }, // eb0509de8210a2ee: v_mov_b32 v44, 0.0625
+    Code { len: 6912, fnv: 0x9896_7a3b_3b7e_6eea, from: 0x14d8, to: 0x14dc, every_host: true, words: &[0x1056_5840] }, // eb0509de8210a2ee: v_mul_f32 v43, s64, v44
+    Code { len: 6912, fnv: 0x9896_7a3b_3b7e_6eea, from: 0x14fc, to: 0x1500, every_host: true, words: &[0x1058_5841] }, // eb0509de8210a2ee: v_mul_f32 v44, s65, v44
 ]
 }
