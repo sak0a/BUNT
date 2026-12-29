@@ -397,6 +397,9 @@ fn detail() {
         ("rt_table_read", &TABLE_READ),
         ("rt_table_ns", &TABLE_NS),
         ("stage_narrowed", &STAGE_NARROWED),
+        ("pieces_in_place", &PIECES_IN_PLACE),
+        ("pieces_faulted", &PIECES_FAULTED),
+        ("pieces_by_kernel", &PIECES_BY_KERNEL),
         ("relay_cuts", &RELAY_CUTS),
         ("legacy_transitions", &LEGACY_MOVES),
         ("legacy_transition_calls", &LEGACY_CALLS),
@@ -448,6 +451,11 @@ pub(crate) static TABLE_MADE: AtomicU64 = AtomicU64::new(0);
 pub(crate) static TABLE_READ: AtomicU64 = AtomicU64::new(0);
 pub(crate) static TABLE_NS: AtomicU64 = AtomicU64::new(0);
 pub(crate) static STAGE_NARROWED: AtomicU64 = AtomicU64::new(0);
+/// System copies of pieces read where they are, those of them that faulted, and the reads the
+/// kernel made (`crate::pieces`).
+pub(crate) static PIECES_IN_PLACE: AtomicU64 = AtomicU64::new(0);
+pub(crate) static PIECES_FAULTED: AtomicU64 = AtomicU64::new(0);
+pub(crate) static PIECES_BY_KERNEL: AtomicU64 = AtomicU64::new(0);
 /// Landings that ended at a fence signal with flights behind it (`JAXE_RELAY_EACH`).
 pub(crate) static RELAY_CUTS: AtomicU64 = AtomicU64::new(0);
 /// Texture transitions the title gave in legacy barrier calls, and the calls they went to the card

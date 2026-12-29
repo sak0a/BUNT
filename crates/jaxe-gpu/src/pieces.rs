@@ -1074,6 +1074,48 @@ pub fn ended(object: usize, system: usize) {
     }
 }
 
+/// `JAXE_PIECES_IN_PLACE` (on; `=0`: every system copy is read by the
+/// kernel).
+fn reads_in_place() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| {
+        let on = !std::env::var("JAXE_PIECES_IN_PLACE")
+            .is_ok_and(|v| matches!(v.trim().to_ascii_lowercase().as_str(), "0" | "off" | "false" | "no"));
+        tracing::info!(on, "pieces: streamed memory is read where it is for the upload (JAXE_PIECES_IN_PLACE)");
+        on
+    })
+}
+
+/// Reads the `into.len()` bytes of a system copy at `system`: with
+/// `in_place` (they lie in the pager's arena) where they are, with no call
+/// into the system, else by `kernel`. The arena is none of the memory
+/// `crate::safecopy::read` knows readable (no committed heap, no view of the
+/// runtime, nothing of the guards), so every piece made and every vertex
+/// copy filled was a call into the system on the title's thread. Its pages
+/// are committed, readable and writable, or not there; the title's call
+/// holds the piece, but the pager may take a block back on another thread:
+/// the copy then faults and `kernel` reads the whole range again, or says it
+/// cannot be read, as before. After LarpCity (c510659, by gamingwithhomie)
+/// and Clancy (5a2c715, by ka1qux), both GPL-3.0-or-later.
+fn read_system_copy(
+    system: *const u8,
+    into: &mut [u8],
+    in_place: bool,
+    kernel: impl FnOnce(*const u8, &mut [u8]) -> bool,
+) -> bool {
+    if in_place {
+        #[cfg(feature = "diagnostics")]
+        crate::regions::read_any(system as usize, into.len());
+        if crate::safecopy::copy_known(system, into.as_mut_ptr(), into.len()) {
+            crate::work::PIECES_IN_PLACE.fetch_add(1, Relaxed);
+            return true;
+        }
+        crate::work::PIECES_FAULTED.fetch_add(1, Relaxed);
+    }
+    crate::work::PIECES_BY_KERNEL.fetch_add(1, Relaxed);
+    kernel(system, into)
+}
+
 /// `len` bytes of the system copy at `system` go up to `at` bytes into the
 /// piece `id` at `address`, queued for the next submission; dropped if the
 /// piece is gone by then.
@@ -1094,7 +1136,8 @@ fn go_up(
             into.copy_from_slice(bytes);
             true
         } else {
-            crate::host::read_title(system as *const u8, into)
+            let in_place = reads_in_place() && crate::pager::in_arena(system, len);
+            read_system_copy(system as *const u8, into, in_place, crate::host::read_title)
         }
     };
     // A making into a buffer the CPU writes ([`direct`]): the bytes go there
@@ -2167,6 +2210,155 @@ pub(crate) fn report(frames: f64) {
             std::mem::take(&mut *OVER_NAMED.lock().unwrap_or_else(|e| e.into_inner())).iter()
         {
             tracing::debug!("  pieces, a buffer object made over bytes of a live piece: {line}");
+        }
+    }
+}
+
+#[cfg(all(test, target_arch = "x86_64"))]
+mod system_copy_tests {
+    use super::read_system_copy;
+    use windows_sys::Win32::System::Memory::{
+        MEM_COMMIT, MEM_DECOMMIT, MEM_RELEASE, MEM_RESERVE, PAGE_READWRITE, VirtualAlloc, VirtualFree,
+    };
+
+    const PAGE: usize = 4096;
+    const PAGES: usize = 6;
+
+    /// Pages as the pager has them: committed or not there, one by one.
+    struct Arena(*mut u8, [bool; PAGES]);
+
+    impl Arena {
+        fn new() -> Arena {
+            // SAFETY: pages of the test's own, freed when it is dropped.
+            let at = unsafe {
+                VirtualAlloc(std::ptr::null(), PAGES * PAGE, MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE)
+            };
+            assert!(!at.is_null());
+            let arena = Arena(at.cast(), [true; PAGES]);
+            for i in 0..PAGES * PAGE {
+                // SAFETY: inside the pages just committed.
+                unsafe { arena.0.add(i).write(Arena::byte(i)) };
+            }
+            arena
+        }
+
+        fn byte(i: usize) -> u8 {
+            (i * 7 ^ i >> 5) as u8
+        }
+
+        fn show(&mut self, page: usize, there: bool) {
+            if self.1[page] == there {
+                return;
+            }
+            self.1[page] = there;
+            // SAFETY: a page of this test's; its bytes are written again.
+            unsafe {
+                let at = self.0.add(page * PAGE);
+                if there {
+                    assert!(!VirtualAlloc(at.cast(), PAGE, MEM_COMMIT, PAGE_READWRITE).is_null());
+                    (0..PAGE).for_each(|i| at.add(i).write(Arena::byte(page * PAGE + i)));
+                } else {
+                    assert_ne!(VirtualFree(at.cast(), PAGE, MEM_DECOMMIT), 0);
+                }
+            }
+        }
+    }
+
+    impl Drop for Arena {
+        fn drop(&mut self) {
+            // SAFETY: the whole reservation, once.
+            unsafe { VirtualFree(self.0.cast(), 0, MEM_RELEASE) };
+        }
+    }
+
+    #[test]
+    fn a_piece_in_the_arena_is_read_without_the_kernel_and_by_it_once_a_page_is_gone() {
+        let mut arena = Arena::new();
+        let mut into = vec![0xAA; PAGE + 512];
+        let from = arena.0.cast_const();
+        let expected: Vec<u8> = (0..into.len()).map(Arena::byte).collect();
+        assert!(read_system_copy(from, &mut into, true, |_, _| panic!("asked the kernel")));
+        assert_eq!(into, expected);
+        // Elsewhere, or switched off: the kernel alone, once, for the whole.
+        into.fill(0xAA);
+        let mut asked = 0;
+        assert!(read_system_copy(from, &mut into, false, |at, into| {
+            asked += 1;
+            assert!(at == from && into.iter().all(|&b| b == 0xAA));
+            into.fill(1);
+            true
+        }));
+        assert_eq!((asked, into[0]), (1, 1));
+        // The second page is taken back: the kernel has the last word.
+        arena.show(1, false);
+        for readable in [true, false] {
+            let read = read_system_copy(from, &mut into, true, |at, into| {
+                assert!(at == from && into.len() == PAGE + 512);
+                into.fill(2);
+                readable
+            });
+            assert_eq!((read, into.iter().all(|&b| b == 2)), (readable, true));
+        }
+    }
+
+    /// In place and by the kernel the same bytes and the same answer, whatever is there.
+    #[test]
+    fn reads_in_place_say_and_bring_what_the_kernel_does() {
+        let mut seed = 0x9E37_79B9_7F4A_7C15u64;
+        let mut below = |n: usize| {
+            seed ^= seed << 13;
+            seed ^= seed >> 7;
+            seed ^= seed << 17;
+            (seed % n as u64) as usize
+        };
+        let mut arena = Arena::new();
+        let (mut whole, mut gone) = (0, 0);
+        for _ in 0..3_000 {
+            if below(3) == 0 {
+                arena.show(below(PAGES), below(3) != 0);
+            }
+            let at = below(PAGES * PAGE - 1);
+            let len = (1 + below(3 * PAGE)).min(PAGES * PAGE - at);
+            // SAFETY: inside the reservation; only the two readers go there.
+            let from = unsafe { arena.0.add(at) }.cast_const();
+            let mut here = vec![0x55; len];
+            let mut there = vec![0xAA; len];
+            let mut asked = false;
+            let in_place = read_system_copy(from, &mut here, true, |system, into| {
+                asked = true;
+                crate::host::read_title(system, into)
+            });
+            let kernel = read_system_copy(from, &mut there, false, crate::host::read_title);
+            assert_eq!(in_place, kernel, "{at:#x} {len:#x} {:?}", arena.1);
+            // The kernel is asked where a page is gone, and only there. (Windows says no then;
+            // Wine reads such a page as zeros.)
+            let pages = &arena.1[at / PAGE..=(at + len - 1) / PAGE];
+            assert_eq!(asked, !pages.iter().all(|&p| p), "{at:#x} {len:#x} {:?}", arena.1);
+            if in_place {
+                assert_eq!(here, there, "{at:#x} {len:#x}");
+            }
+            whole += u32::from(!asked);
+            gone += u32::from(asked);
+        }
+        assert!(whole > 300 && gone > 300, "{whole} whole, {gone} not");
+    }
+
+    #[test]
+    #[ignore = "a measurement: run on Windows in an optimized build with --ignored --nocapture"]
+    fn cost_of_a_read_in_place_and_by_the_kernel() {
+        let arena = Arena::new();
+        for len in [256, 1024, 4096, 16384] {
+            let mut into = vec![0; len];
+            let mut ns = [f64::MAX; 2];
+            for round in 0..10 {
+                let which = round % 2;
+                let start = std::time::Instant::now();
+                for _ in 0..2_000 {
+                    assert!(read_system_copy(arena.0, &mut into, which == 0, crate::host::read_title));
+                }
+                ns[which] = ns[which].min(start.elapsed().as_nanos() as f64 / 2_000.0);
+            }
+            println!("{len} bytes: in place {:.0} ns, by the kernel {:.0} ns", ns[0], ns[1]);
         }
     }
 }
