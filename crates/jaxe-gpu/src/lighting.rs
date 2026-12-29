@@ -243,11 +243,31 @@ pub(crate) fn trace_pass(frame: u64, hash: &str, recorded: bool, queried: bool) 
     }
 }
 
+/// The exposure's histogram: `ComputeSceneHistogramDepthWeightedCS` counts the
+/// picture's pixels into it by their brightness. The dispatch ahead of it
+/// (`ClearHistogramDepthWeightedCS`, d511f57ab09c0a90) empties it, and the title
+/// says no wait between the two. A card that runs both at once can empty it
+/// behind the counts: with nothing in it the exposure rises to its end and the
+/// picture turns white (larp-more-better v0.6.1; recompdev, tequila f8be5fa3,
+/// `native/crates/tequila-pc/src/render/recorder.rs`, GPL-3.0-or-later: seen on
+/// an RTX 3070). So the counts wait for compute's writes ahead of them.
+const HISTOGRAM_COUNTS: &str = "214cae4f6e1ef745";
+
+/// `JAXE_EXPOSURE_WAIT`: on unless `0`.
+fn exposure_wait(value: Option<&str>) -> bool {
+    value.map(str::trim) != Some("0")
+}
+
+/// Whether the program `hash`, about to be dispatched if `bound`, needs that wait.
 fn histogram_wait(hash: &str, bound: bool) -> bool {
     static WAIT: OnceLock<bool> = OnceLock::new();
     bound
-        && hash == "214cae4f6e1ef745"
-        && *WAIT.get_or_init(|| std::env::var("JAXE_EXPOSURE_WAIT").as_deref() == Ok("1"))
+        && hash == HISTOGRAM_COUNTS
+        && *WAIT.get_or_init(|| {
+            let on = exposure_wait(std::env::var("JAXE_EXPOSURE_WAIT").ok().as_deref());
+            tracing::info!(on, "exposure: the histogram is empty before it is filled (JAXE_EXPOSURE_WAIT)");
+            on
+        })
 }
 
 pub(crate) fn dispatch(list: &HostList, shader: &crate::pipeline::Shader, bound: bool) {
@@ -335,6 +355,21 @@ pub(crate) fn report() {
 
 #[cfg(test)]
 mod tests {
+    /// As it runs with no switch set: the counts wait, and neither the program that
+    /// empties the histogram nor the ones that read it do.
+    #[test]
+    fn only_the_exposure_counts_wait_for_their_empty_histogram() {
+        assert!(super::histogram_wait("214cae4f6e1ef745", true));
+        assert!(!super::histogram_wait("214cae4f6e1ef745", false));
+        for other in ["d511f57ab09c0a90", "e622b718b6d9b057", "647d1f745d5a8a3a", ""] {
+            assert!(!super::histogram_wait(other, true), "{other}");
+        }
+        assert!(jaxe_shader::emit::optics::pass(0xd511f57ab09c0a90).unwrap().starts_with("ClearHistogram"));
+        assert!(jaxe_shader::emit::optics::pass(0x214cae4f6e1ef745).unwrap().starts_with("ComputeSceneHistogram"));
+        let on = [None, Some("1"), Some(""), Some("0"), Some(" 0 ")].map(super::exposure_wait);
+        assert_eq!(on, [true, true, true, false, false]);
+    }
+
     #[test]
     fn gather_control_is_independent() {
         for chain in [true, false] {
