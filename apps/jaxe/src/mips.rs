@@ -769,15 +769,24 @@ fn grow(handle: u64, class: Class, cur: u32, w: u32) -> u32 {
     (1..=cur).rev().find(|&k| class.first(k) >= from).unwrap_or(0)
 }
 
+/// What a job reads again at most of the levels growths missed
+/// ([`read_lacking`]): this many textures, and none more once this many bytes
+/// are asked for. The job's own textures wait for these reads.
+const LACKING_MOST: u32 = 8;
+const LACKING_BYTES: u64 = 8 << 20;
+
 /// Reads again the levels a growth missed a piece of (`layer::lacking`): the
 /// title counts them as there and may never grow the texture again. Under the
 /// title's lock, ahead of the job's stamp: the reader takes them as the job's.
+/// A few a job, the others with the next ones.
 fn read_lacking(t: &At) {
     #[cfg(not(test))]
-    let lacking = layer::lacking();
+    let next = layer::lacking;
     #[cfg(test)]
-    let lacking = growth_tests::LACKING.take();
-    for of in lacking {
+    let next = growth_tests::lacking;
+    let (mut textures, mut bytes) = (0, 0);
+    while textures < LACKING_MOST && bytes < LACKING_BYTES {
+        let Some(of) = next() else { break };
         let class = t.class(of.texinfo);
         let texture = t.slot(of.texinfo).texture();
         let w = class.entries().wrapping_sub(of.first);
@@ -785,6 +794,9 @@ fn read_lacking(t: &At) {
             // (Fewer than `w`, for the layer said so under the same lock.)
             let held = grow(of.handle, class, w, w).min(w - 1);
             read_in_place(t, of.handle, of.texinfo, class, held, w);
+            textures += 1;
+            let pages: u64 = (held + 1..=w).map(|k| u64::from(class.pages(class.first(k)))).sum();
+            bytes += (pages * u64::from(class.slices())) << 12;
         }
     }
 }
@@ -3499,17 +3511,23 @@ mod release_tests {
 mod growth_tests {
     use super::*;
     use std::cell::{Cell, RefCell};
+    use std::collections::VecDeque;
 
     thread_local! {
         /// The handle whose reads begin past this entry, not at the title's.
         static COARSER: Cell<Option<(u64, u32)>> = const { Cell::new(None) };
-        pub(super) static LACKING: RefCell<Vec<layer::Lacking>> = const { RefCell::new(Vec::new()) };
+        /// What the layer has to be read again, the next first.
+        static LACKING: RefCell<VecDeque<layer::Lacking>> = const { RefCell::new(VecDeque::new()) };
         /// The changes asked of the layer: the first entry of each.
         static CHANGES: RefCell<Vec<u32>> = const { RefCell::new(Vec::new()) };
         /// The reads asked of the title: (level entry, bytes into it, bytes).
         static READS: RefCell<Vec<(u64, u64, u64)>> = const { RefCell::new(Vec::new()) };
         /// How many of them the job's stamp counted.
         static STAMPED: Cell<usize> = const { Cell::new(0) };
+    }
+
+    pub(super) fn lacking() -> Option<layer::Lacking> {
+        LACKING.with_borrow_mut(VecDeque::pop_front)
     }
 
     pub(super) fn holds_from(handle: u64, first: u32) -> Option<u32> {
@@ -3678,7 +3696,7 @@ mod growth_tests {
         COARSER.set(Some((handle, ENTRIES - 1)));
         let texinfo = title.texinfo();
         let lacking = |handle| layer::Lacking { handle, texinfo, first: 1 };
-        LACKING.set(vec![lacking(handle)]);
+        LACKING.set([lacking(handle)].into());
         title.job(&t, None);
         assert_eq!(CHANGES.take(), [1], "the levels the title counts");
         assert_eq!(STAMPED.get(), 2, "ahead of the job's stamp");
@@ -3687,9 +3705,33 @@ mod growth_tests {
 
         // Nothing lacks, or the slot's texture is at another handle by now.
         title.job(&t, None);
-        LACKING.set(vec![lacking(handle + 1)]);
+        LACKING.set([lacking(handle + 1)].into());
         title.job(&t, None);
         assert_eq!((READS.take(), CHANGES.take()), (vec![], vec![]));
+    }
+
+    /// When many growths miss together, as while memory is short.
+    #[test]
+    fn a_job_reads_a_few_of_many_growths_that_missed() {
+        // (The same texture each time: the bound is on their number and bytes.)
+        let jobs = |slices: u16, many: usize| {
+            let (mut title, t, handle) = Title::new(slices, 2);
+            COARSER.set(Some((handle, ENTRIES - 1)));
+            let of = layer::Lacking { handle, texinfo: title.texinfo(), first: 1 };
+            LACKING.set(vec![of; many].into());
+            let mut jobs = Vec::new();
+            while LACKING.with_borrow(|l| !l.is_empty()) {
+                title.job(&t, None);
+                assert_eq!(STAMPED.get(), READS.with_borrow(Vec::len));
+                assert_eq!(READS.take().len(), CHANGES.with_borrow(Vec::len) * usize::from(slices));
+                jobs.push(CHANGES.take().len());
+            }
+            jobs
+        };
+        // 256 KiB each: by their number. 3 MiB each, and 16 MiB: by their bytes.
+        assert_eq!(jobs(2, 20), [8, 8, 4]);
+        assert_eq!(jobs(24, 7), [3, 3, 1]);
+        assert_eq!(jobs(128, 3), [1, 1, 1]);
     }
 }
 

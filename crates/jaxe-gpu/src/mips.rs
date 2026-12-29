@@ -363,6 +363,8 @@ struct Change {
     open: u32,
     /// A read was made for it: not for a drop.
     read: bool,
+    /// A read of it failed, or the host had no memory for what one brought.
+    short: bool,
     issued: bool,
     /// The new levels' pieces detiled from its buffers, (level, slice).
     done: BTreeSet<(u32, u32)>,
@@ -393,9 +395,13 @@ struct Record {
     shown_name: Option<Name>,
     shown_whole: bool,
     shown_hashes: Option<Arc<Hashes>>,
-    /// The growths in a row that read all the texture shown lacks and missed
-    /// a piece ([`complete`]).
+    /// The growths since that asked for all the texture shown lacks, got it
+    /// and missed a piece ([`TRIES`]).
     missed: u8,
+    /// Those in a row that came [`Change::short`], and its place in the list of
+    /// [`lacking`], if it is there.
+    refused: u8,
+    again: Option<u64>,
     /// The first level of the last change opened.
     target: u32,
     /// Changes not complete, oldest first.
@@ -656,6 +662,7 @@ fn open_change(
         hosted,
         open: 0,
         read: false,
+        short: false,
         issued: false,
         done: BTreeSet::new(),
         name,
@@ -709,6 +716,8 @@ pub fn hand_out(range: &Range) -> u64 {
         shown_whole: false,
         shown_hashes: None,
         missed: 0,
+        refused: 0,
+        again: None,
         target: range.first,
         changes: VecDeque::new(),
         next_change: 0,
@@ -921,14 +930,37 @@ pub fn set_levels(handle: u64, first: u32) -> u32 {
     }
 }
 
-/// How often all the levels a texture lacks are read before it is shown with
-/// what they brought: a read that failed brings them the next time, and a
-/// piece missing each time is in no read.
+/// How often a growth gets all the levels a texture lacks, their bytes and
+/// memory to upload them, before it is shown with what they brought. What it
+/// misses then is in no read, and nothing else is missing: such a growth has
+/// every piece that an earlier one had.
 const TRIES: u8 = 3;
 
+/// The pause before a growth that came short is made again, in milliseconds,
+/// doubled with each in a row up to [`PAUSES`] times.
+const PAUSE_MS: u64 = 100;
+const PAUSES: u8 = 7;
+
 /// The handles [`complete`] left on a coarser texture than the title counts
-/// on, for [`lacking`].
-static LACKING: Mutex<Vec<u64>> = Mutex::new(Vec::new());
+/// on, for [`lacking`]: by when they are read again ([`Record::again`]), the
+/// first first. Locked behind the handles' lock.
+static LACKING: Mutex<BTreeSet<(u64, u64)>> = Mutex::new(BTreeSet::new());
+
+fn lacking_list() -> std::sync::MutexGuard<'static, BTreeSet<(u64, u64)>> {
+    LACKING.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+/// `handle`, with no change open, lacks levels the title counts as there:
+/// they are read again, after a pause if the last growths came short.
+fn read_again(handle: u64, r: &mut Record) {
+    let pause = r.refused.checked_sub(1).map_or(0, |n| PAUSE_MS << n.min(PAUSES));
+    let at = crate::host::now_ms() + pause;
+    let mut list = lacking_list();
+    if let Some(before) = r.again.replace(at) {
+        list.remove(&(before, handle));
+    }
+    list.insert((at, handle));
+}
 
 /// An in-place handle that shows a complete texture from a coarser level on
 /// than the title counts as there.
@@ -941,37 +973,40 @@ pub struct Lacking {
     pub first: u32,
 }
 
-/// The handles whose last growth missed a piece and that no change is open
-/// for: the front end opens one to the same levels ([`set_levels`]) and makes
-/// its reads. Each is told once for a growth that missed.
-pub fn lacking() -> Vec<Lacking> {
-    let list = || LACKING.lock().unwrap_or_else(|e| e.into_inner());
-    let mut waiting = std::mem::take(&mut *list());
-    if waiting.is_empty() {
-        return Vec::new();
+/// The next handle whose last growth missed a piece, that no change is open
+/// for and whose pause is over: the front end opens one to the same levels
+/// ([`set_levels`]) and makes its reads, a few a job. Each is told once for a
+/// growth that missed, in the order they did.
+pub fn lacking() -> Option<Lacking> {
+    lacking_at(crate::host::now_ms())
+}
+
+fn lacking_at(now: u64) -> Option<Lacking> {
+    if lacking_list().first().is_none_or(|&(at, _)| at > now) {
+        return None;
     }
-    let mut now = Vec::new();
     with_mips(|m| {
-        waiting.retain(|&handle| {
-            let Ok(r) = mip_record(m, handle) else {
-                return false;
+        loop {
+            let handle = {
+                let mut list = lacking_list();
+                let handle = list.first().filter(|&&(at, _)| at <= now)?.1;
+                list.pop_first();
+                handle
             };
-            // One open may bring them.
-            if !r.changes.is_empty() {
-                return true;
-            }
-            if held_from(r) > r.target {
-                now.push(Lacking {
+            let Ok(r) = mip_record(m, handle) else {
+                continue;
+            };
+            r.again = None;
+            // (With a change open, how that one ends says whether it lacks any.)
+            if r.changes.is_empty() && held_from(r) > r.target {
+                return Some(Lacking {
                     handle,
                     texinfo: r.range.texinfo,
                     first: r.target,
                 });
             }
-            false
-        });
-    });
-    list().append(&mut waiting);
-    now
+        }
+    })
 }
 
 /// Whether the front end makes the storage reads of the handle's open
@@ -1177,6 +1212,9 @@ pub fn release(handle: u64) {
         }
         add(RELEASED, 1);
         if let Ok(r) = record_in(&mut m.slots, handle) {
+            if let Some(at) = r.again {
+                lacking_list().remove(&(at, handle));
+            }
             let_go(&mut m.store, r);
         }
         free(m, handle);
@@ -1442,6 +1480,7 @@ pub fn landed(into: Destination, ok: bool) {
             ));
         }
         // (Nothing to detile: the change goes on without it.)
+        c.short |= b.failed;
         c.open -= 1;
         advance(&mut m.store, handle, r);
         None
@@ -1544,6 +1583,7 @@ pub fn landed(into: Destination, ok: bool) {
         let Some(c) = r.changes.iter_mut().find(|c| c.id == id) else {
             return;
         };
+        c.short |= d.short;
         c.done.extend(d.done);
         c.hashes.extend(
             d.hashes
@@ -1566,6 +1606,8 @@ struct Detiled {
     base: *const u8,
     /// The pieces detiled, (level, slice).
     done: Vec<(u32, u32)>,
+    /// The host had no memory for the texture or its upload.
+    short: bool,
     /// A level the change brings lies partly in the buffer, or none whole.
     misplaced: bool,
     /// Level 0's slices as plain images, for [`cpu_image`].
@@ -2151,6 +2193,7 @@ fn detile(
         upload: None,
         base: std::ptr::null(),
         done: Vec::new(),
+        short: false,
         misplaced: false,
         cpu: Vec::new(),
         hashes: Vec::new(),
@@ -2210,10 +2253,12 @@ fn detile(
     // Create the host D3D12 texture on the worker thread (free-threaded) so
     // `Host::texture_send` doesn't stall the submission thread on `CreatePlacedResource`.
     if hosted.texture(crate::texevents::Maker::Thread).is_none() {
+        d.short = true;
         return d;
     }
     let Some((buffer, at, data)) = crate::texevents::upload_memory(total) else {
         add(NO_UPLOAD, 1);
+        d.short = true;
         return d;
     };
     let mut copies = Vec::with_capacity(parts.len());
@@ -2327,8 +2372,10 @@ fn advance(store: &mut Store, handle: u64, r: &mut Record) {
 /// ([`Store::release`]). A change that misses a piece does not take the place
 /// of a texture that has all of its own: the piece would show what the memory
 /// held before. The levels are read again, by the next growth or [`lacking`];
-/// after [`TRIES`] reads of them all the change is shown as it is, for the
-/// title takes them for shown and a texture would stay coarse for good. A
+/// after [`TRIES`] that got them all the change is shown as it is, for the
+/// title takes them for shown and a texture would stay coarse for good. One
+/// that came short of memory or of a read is no try: it is made again, less
+/// and less often ([`read_again`]), and the complete texture stays. A
 /// handle that shows none yet, or one with a hole already, has nothing better.
 /// A change found in the store shows its texture with no copy (module comment,
 /// "Kept textures": the order).
@@ -2359,7 +2406,7 @@ fn complete(store: &mut Store, handle: u64, r: &mut Record, c: Change) {
         }
         r.shown = Some((c.first, shape, hosted));
         (r.shown_name, r.shown_whole, r.shown_hashes) = (Some(name), true, c.found_hashes);
-        r.missed = 0;
+        (r.missed, r.refused) = (0, 0);
         return;
     }
     let layout = shape.layout();
@@ -2457,16 +2504,20 @@ fn complete(store: &mut Store, handle: u64, r: &mut Record, c: Change) {
         && r.shown_whole
         && !whole
     {
-        r.missed += u8::from(c.read && c.new.1 >= first);
-        if r.missed < TRIES {
-            let mut lacking = LACKING.lock().unwrap_or_else(|e| e.into_inner());
-            if !lacking.contains(&handle) {
-                lacking.push(handle);
+        if c.short {
+            r.refused = r.refused.saturating_add(1);
+        } else if c.read && c.new.1 >= first {
+            (r.missed, r.refused) = (r.missed + 1, 0);
+        }
+        if c.short || r.missed < TRIES {
+            // (Else the change that is open says whether it lacks any.)
+            if r.changes.is_empty() {
+                read_again(handle, r);
             }
             return;
         }
     }
-    r.missed = 0;
+    (r.missed, r.refused) = (0, 0);
     add(CARD_COPIES, copied.0);
     add(CARD_BYTES, copied.1);
     exchange(handle, r, c.first, shape.clone(), hosted.clone(), ops);
@@ -3032,6 +3083,8 @@ fn hand_out_placed(l: &Loaded, rows: placed_rows::Mode) -> u64 {
         shown_whole: false,
         shown_hashes: None,
         missed: 0,
+        refused: 0,
+        again: None,
         target: 0,
         changes: VecDeque::new(),
         next_change: 0,
@@ -4717,9 +4770,111 @@ mod incomplete_growth_tests {
         })
     }
 
-    /// Whether `handle` is told to be read again.
+    /// Whether `handle`, the only one there is, is told to be read again.
     fn told(handle: u64) -> Option<Lacking> {
-        lacking().into_iter().find(|l| l.handle == handle)
+        lacking().inspect(|l| assert_eq!(l.handle, handle))
+    }
+
+    /// The title grows the handle to the levels from `first` on, and a read of
+    /// its whole image lands or fails. The host refuses the texture for what
+    /// it brought.
+    fn reads(handle: u64, first: u32, ok: bool) {
+        set_levels(handle, first);
+        let size = with_mips(|m| {
+            let r = record_in(&mut m.slots, handle).unwrap();
+            let c = r.changes.back_mut().unwrap();
+            let shape = c.shape.as_ref().unwrap();
+            let hosted = crate::texevents::test_loaded(shape, None);
+            for (level, slice) in all(c.new.0..c.new.1) {
+                // (No device to ask: any will do, nothing is written.)
+                let sub = subresource(shape, &hosted, level, slice).unwrap();
+                let key = FootprintKey { desc: *hosted.desc(), sub, offset: 0 };
+                cached_footprint(key, || Some((Default::default(), 64, 256, 1 << 14)));
+            }
+            c.hosted = Some(hosted);
+            r.range.size
+        });
+        let at = read_into(handle, 0, size) as usize;
+        issued(handle);
+        landed(destination(at, size as usize), ok);
+    }
+
+    /// Reads that fail and memory that is short for a while, however long,
+    /// leave the complete texture shown.
+    #[test]
+    fn a_growth_that_came_short_is_no_try() {
+        if crate::host::test_card::apart() {
+            return;
+        }
+        let handle = handed_out(6, 2);
+        end(handle, all(2..LEVELS));
+        let hole = [(1, 1)];
+        // One try that got all: slice 1 is in no read.
+        grows(handle, 1, &hole);
+        for n in 1..=10 {
+            reads(handle, 1, n % 2 == 0);
+            assert_eq!((shown(handle).0, shown(handle).1), (2, true), "a hole after {n} came short");
+            assert_eq!(lacking_at(u64::MAX).map(|l| l.first), Some(1), "given up after {n} came short");
+        }
+        // The second and the third that got all, with no pause: the texture is
+        // shown with the slice that every one of them brought.
+        grows(handle, 1, &hole);
+        assert_eq!((shown(handle).0, shown(handle).1), (2, true));
+        assert_eq!(told(handle).map(|l| l.first), Some(1));
+        grows(handle, 1, &hole);
+        assert_eq!((shown(handle).0, shown(handle).1, told(handle)), (1, false, None));
+        release(handle);
+
+        // Memory is back and nothing is missing: the texture is complete.
+        let handle = handed_out(7, 2);
+        end(handle, all(2..LEVELS));
+        for _ in 0..5 {
+            reads(handle, 1, true);
+        }
+        assert_eq!(grows(handle, 1, &[]), 1..2);
+        assert_eq!((shown(handle).0, shown(handle).1, lacking_at(u64::MAX)), (1, true, None));
+        release(handle);
+    }
+
+    #[test]
+    fn a_growth_that_came_short_is_made_again_after_a_pause_that_grows() {
+        if crate::host::test_card::apart() {
+            return;
+        }
+        let handle = handed_out(8, 2);
+        end(handle, all(2..LEVELS));
+        for pause in [100, 200, 400, 800, 1600, 3200, 6400, 12800, 12800, 12800] {
+            let before = crate::host::now_ms();
+            reads(handle, 1, pause % 200 == 0);
+            let after = crate::host::now_ms();
+            assert_eq!(lacking_at(before + pause - 1), None, "again at once, not after {pause} ms");
+            let again = Lacking { handle, texinfo: 0, first: 1 };
+            assert_eq!(lacking_at(after + pause), Some(again), "not again after {pause} ms");
+        }
+        release(handle);
+    }
+
+    #[test]
+    fn many_growths_that_missed_are_told_one_at_a_time_in_order() {
+        if crate::host::test_card::apart() {
+            return;
+        }
+        let handles: Vec<u64> = (0..1000).map(|n| handed_out(100 + n, 2)).collect();
+        for &handle in &handles {
+            end(handle, all(2..LEVELS));
+            grows(handle, 1, &[(1, 0)]);
+        }
+        for &handle in &handles[..3] {
+            assert_eq!(told(handle).map(|l| l.first), Some(1));
+        }
+        // One that misses again is behind those that wait, and one given back
+        // is told no more.
+        std::thread::sleep(std::time::Duration::from_millis(2));
+        grows(handles[0], 1, &[(1, 0)]);
+        release(handles[3]);
+        let rest: Vec<u64> = std::iter::from_fn(|| lacking().map(|l| l.handle)).collect();
+        assert_eq!(rest, [&handles[4..], &handles[..1]].concat());
+        assert!(lacking_list().is_empty());
     }
 
     #[test]
