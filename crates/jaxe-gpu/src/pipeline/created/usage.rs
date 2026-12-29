@@ -5,6 +5,11 @@ use std::fs::File;
 use std::io::{self, Read, Seek, SeekFrom, Write};
 use std::path::Path;
 
+// On Unix a child may inherit a locked descriptor until exec. Keep
+// this module's test subprocess launches apart from try_lock calls.
+#[cfg(all(test, not(windows)))]
+pub(super) static TEST_SPAWN: std::sync::RwLock<()> = std::sync::RwLock::new(());
+
 fn complete(mut bytes: Vec<u8>) -> io::Result<String> {
     let end = bytes.iter().rposition(|&b| b == b'\n').map_or(0, |i| i + 1);
     bytes.truncate(end);
@@ -39,6 +44,8 @@ impl Usage {
         if pending.is_empty() {
             return Ok(());
         }
+        #[cfg(all(test, not(windows)))]
+        let _guard = TEST_SPAWN.read().unwrap();
         let mut options = File::options();
         options.create(true).truncate(false).read(true).write(true);
         #[cfg(windows)]
@@ -124,7 +131,7 @@ mod tests {
                     file.write_all(&bytes[..cut])?;
                     Err(io::Error::other("injected write failure"))
                 });
-                assert!(result.is_err());
+                assert_eq!(result.unwrap_err().to_string(), "injected write failure");
                 assert_eq!(keys, ["abc", "def"]);
                 let mut expected = b"previous\r\n".to_vec();
                 expected.extend_from_slice(&batch[..cut / 4 * 4]);
