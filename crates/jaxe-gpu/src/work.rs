@@ -401,6 +401,8 @@ fn detail() {
         ("pieces_faulted", &PIECES_FAULTED),
         ("pieces_by_kernel", &PIECES_BY_KERNEL),
         ("relay_cuts", &RELAY_CUTS),
+        ("compare_result_waits", &RESULT_WAITS),
+        ("compare_result_wait_us", &RESULT_WAIT_US),
         ("title_full_ahead_of_copy", &TITLE_FULL),
         ("legacy_transitions", &LEGACY_MOVES),
         ("legacy_transition_calls", &LEGACY_CALLS),
@@ -457,6 +459,10 @@ pub(crate) static STAGE_NARROWED: AtomicU64 = AtomicU64::new(0);
 pub(crate) static PIECES_IN_PLACE: AtomicU64 = AtomicU64::new(0);
 pub(crate) static PIECES_FAULTED: AtomicU64 = AtomicU64::new(0);
 pub(crate) static PIECES_BY_KERNEL: AtomicU64 = AtomicU64::new(0);
+/// Waits of the submitting thread for room for the compares' results (`crate::host`), and their
+/// time.
+pub(crate) static RESULT_WAITS: AtomicU64 = AtomicU64::new(0);
+pub(crate) static RESULT_WAIT_US: AtomicU64 = AtomicU64::new(0);
 /// Landings that ended at a fence signal with flights behind it (`JAXE_RELAY_EACH`).
 pub(crate) static RELAY_CUTS: AtomicU64 = AtomicU64::new(0);
 /// Title barrier calls made a full barrier (`JAXE_TITLE_COPY_WAITS`).
