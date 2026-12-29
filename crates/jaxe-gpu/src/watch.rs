@@ -1294,8 +1294,8 @@ pub fn kernel_wrote(at: usize, len: usize) {
 struct Spans {
     /// To tell them apart.
     next: u64,
-    /// Reads under way: number, start and end.
-    reads: Vec<(u64, usize, usize)>,
+    /// Reads under way: number, start, end and the thread that reads.
+    reads: Vec<(u64, usize, usize, u32)>,
     /// Changes: number, start, end, and whether under way (else waiting for
     /// the reads over its bytes to end; no read begins over them meanwhile,
     /// so that one read after another cannot keep a change waiting).
@@ -1340,9 +1340,51 @@ fn meet(a: usize, b: usize, c: usize, d: usize) -> bool {
 impl Spans {
     fn read(&mut self, at: usize, end: usize) -> Span {
         self.next += 1;
-        self.reads.push((self.next, at, end));
+        self.reads.push((self.next, at, end, this_thread()));
         Span(self.next, false)
     }
+
+    /// What `thread` is to do, whose access of `at` faulted.
+    ///
+    /// A change waits for the reads under way over its bytes, so a thread
+    /// that reads must not wait for a change that has not begun: each would
+    /// wait for the other, and with them every thread that reads or changes
+    /// title memory. That holds for any read of the thread's, not only one
+    /// the change meets: two threads that each read what the other's change
+    /// waits for stand just as well. Nothing is lost by it: a change that
+    /// has not begun has taken nothing away. One that has begun waits for
+    /// no read and ends, so it is waited for by every thread.
+    fn gap(&self, at: usize, thread: u32) -> Gap {
+        let mut over = self
+            .changes
+            .iter()
+            .filter(|c| c.1 <= at && at < c.2)
+            .peekable();
+        if over.peek().is_none() {
+            Gap::Over
+        } else if over.any(|c| c.3) || !self.reads.iter().any(|r| r.3 == thread) {
+            Gap::Wait
+        } else {
+            Gap::Reader
+        }
+    }
+}
+
+/// [`Spans::gap`]'s answer.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum Gap {
+    /// No change covers the address.
+    Over,
+    /// To wait until a read or a change ends, and ask again.
+    Wait,
+    /// Only changes that have not begun cover it, and the thread is one of
+    /// the readers: what the memory is now decides.
+    Reader,
+}
+
+fn this_thread() -> u32 {
+    // SAFETY: a plain query.
+    unsafe { windows_sys::Win32::System::Threading::GetCurrentThreadId() }
 }
 
 /// A read's or a change's place in [`SPANS`] (its number, and whether a
@@ -1450,7 +1492,8 @@ thread_local! {
 /// here; one run died of a read whose page was mapped again by then):
 /// an address inside what changes ever held that can be read, or written,
 /// now is run again too. Anything else is not ours and goes on to the
-/// next handler.
+/// next handler. A thread that holds a read of title memory waits only for
+/// a change that has begun ([`Spans::gap`]).
 fn install_gap() {
     use windows_sys::Win32::Foundation::{EXCEPTION_ACCESS_VIOLATION, NTSTATUS};
     use windows_sys::Win32::System::Diagnostics::Debug::{
@@ -1477,12 +1520,19 @@ fn install_gap() {
         {
             return EXCEPTION_CONTINUE_SEARCH;
         }
-        let held = |s: &Spans| s.changes.iter().any(|c| c.1 <= at && at < c.2);
+        let thread = this_thread();
         let mut s = spans();
-        if held(&s) {
-            while held(&s) {
-                s = spans_wait(s, crate::stall::Doing::Handler, at);
+        let mut waited = false;
+        let gap = loop {
+            match s.gap(at, thread) {
+                Gap::Wait => {
+                    waited = true;
+                    s = spans_wait(s, crate::stall::Doing::Handler, at);
+                }
+                gap => break gap,
             }
+        };
+        if waited && gap == Gap::Over {
             drop(s);
             VIEW_CALLS[6].fetch_add(1, Relaxed);
             return EXCEPTION_CONTINUE_EXECUTION;
@@ -2009,4 +2059,94 @@ fn alias_protection_keeps_good_pages_when_a_neighbour_is_unmapped() {
         crate::titleviews::views_gone(src, 2 * len);
         assert_ne!(VirtualFree(reservation, 0, MEM_RELEASE), 0);
     }
+}
+
+/// Addresses of a test's own, reserved and with no memory behind them.
+#[cfg(test)]
+struct Reserved(usize);
+
+#[cfg(test)]
+impl Reserved {
+    fn new(len: usize) -> Reserved {
+        use windows_sys::Win32::System::Memory::{MEM_RESERVE, PAGE_NOACCESS, VirtualAlloc};
+        // SAFETY: a reservation of this test's.
+        let at = unsafe { VirtualAlloc(std::ptr::null(), len, MEM_RESERVE, PAGE_NOACCESS) };
+        assert!(!at.is_null());
+        Reserved(at as usize)
+    }
+}
+
+#[cfg(test)]
+impl Drop for Reserved {
+    fn drop(&mut self) {
+        use windows_sys::Win32::System::Memory::{MEM_RELEASE, VirtualFree};
+        // SAFETY: the reservation made above.
+        unsafe { VirtualFree(self.0 as *mut _, 0, MEM_RELEASE) };
+    }
+}
+
+/// A thread reads title memory in place where a page is gone, while the
+/// runtime waits to change the mapping there: the read fails at once, so
+/// the change can go on. Any other thread waits for the change.
+#[cfg(target_arch = "x86_64")]
+#[test]
+fn a_reader_that_faults_does_not_wait_for_a_change_that_waits_for_it() {
+    use std::sync::mpsc::channel;
+    use std::time::Duration;
+    let memory = Reserved::new(PAGE);
+    let base = memory.0;
+    let read = move || {
+        let mut into = [7u8; 64];
+        crate::safecopy::copy_known(base as *const u8, into.as_mut_ptr(), into.len())
+    };
+    // The order of a run: the copy's handler first, the gap's before it.
+    assert!(!read());
+    drop(title_memory_remapping(base, PAGE));
+    let (said, heard) = channel();
+    let (go, gone) = channel::<()>();
+    let reader = std::thread::spawn(move || {
+        let held = title_memory_reading(base, PAGE);
+        let change = std::thread::spawn(move || drop(title_memory_remapping(base, PAGE)));
+        while !spans().changes.iter().any(|c| c.1 == base && !c.3) {
+            std::thread::yield_now();
+        }
+        let other = std::thread::spawn(read);
+        std::thread::sleep(Duration::from_millis(50));
+        let other_waits = !other.is_finished();
+        said.send((read(), other_waits)).unwrap();
+        gone.recv().unwrap();
+        drop(held);
+        change.join().unwrap();
+        // Run again after the change, and still nothing there.
+        assert!(!other.join().unwrap());
+    });
+    let answer = heard.recv_timeout(Duration::from_secs(10));
+    assert_eq!(
+        answer,
+        Ok((false, true)),
+        "the reader waited for a change that waited for it"
+    );
+    go.send(()).unwrap();
+    reader.join().unwrap();
+}
+
+#[test]
+fn only_a_change_that_has_begun_holds_up_a_reader() {
+    let (a, b, reader, none) = (0x1_0000, 0x2_0000, 7, 9);
+    let mut s = Spans {
+        next: 0,
+        reads: vec![(1, a, a + 64, reader)],
+        changes: vec![(2, a, a + 64, false)],
+        waiting: 0,
+    };
+    assert_eq!(s.gap(a, reader), Gap::Reader);
+    assert_eq!(s.gap(a, none), Gap::Wait);
+    assert_eq!(s.gap(a + 64, none), Gap::Over);
+    // One that has begun is over soon, whoever asks.
+    s.changes[0].3 = true;
+    assert_eq!(s.gap(a, reader), Gap::Wait);
+    // Two readers, each at the bytes whose change waits for the other.
+    s.reads = vec![(1, a, a + 64, 7), (3, b, b + 64, 8)];
+    s.changes = vec![(2, a, a + 64, false), (4, b, b + 64, false)];
+    assert_eq!([s.gap(b, 7), s.gap(a, 8)], [Gap::Reader; 2]);
 }
