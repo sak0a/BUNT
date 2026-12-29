@@ -1,5 +1,5 @@
 //! Faults of the title's own in the picture, put right in its code (build 1.0.2.1 only): the notes
-//! of [`FIXES`]'s entries say what goes wrong and why what stands in its place is right.
+//! of [`FIXES`]'s entries and of `near_detail` say what goes wrong and why what stands in its place is right.
 //!
 //! All are on. `JAXE_PICTURE_FIXES=0` leaves every one out, and `JAXE_PICTURE_FIXES=<names>` (between commas
 //! or spaces) those named, to compare a picture with and without. A fix goes in before the title runs, whole or
@@ -32,7 +32,7 @@ enum New {
     Stub(&'static [u8]),
 }
 
-const FIXES: &[Fix] = &[PROBE_SPACING, HAIR, FIRST_MOVE];
+const FIXES: &[Fix] = &[PROBE_SPACING, HAIR, FIRST_MOVE, WATER_GLASS];
 
 /// The light probes' spacing after a change of the global illumination setting.
 ///
@@ -141,6 +141,28 @@ const FIRST_MOVE_STUB: [u8; 46] = [
     0x9d, 0xc3,                         // popfq ; ret
 ];
 
+/// Glass seen from under water.
+///
+/// After the water the title draws glass again with a copy of the scene to show through it, and at +0x205046 it
+/// binds its black picture over that copy for every pass of glass (`pass | 20h == 2Bh`): windows are black
+/// with the camera under water. The flag in `edi` is set by the pass after the water alone. Here that pass
+/// keeps the scene, and every other gets the black picture as before.
+///
+/// Cause and place: Coroq (761f18cf), by way of Clancy 64209480, GPL-3.0-or-later.
+const WATER_GLASS: Fix = Fix {
+    name: "water-glass",
+    // mov eax, esi ; or eax, 20h ; cmp eax, 2Bh
+    old: (0x20_5046, &[0x89, 0xf0, 0x83, 0xc8, 0x20, 0x83, 0xf8, 0x2b]),
+    // lea eax, [rsi-0Bh] ; and al, 0DFh ; or al, dil: zero for glass, and not after the water
+    new: New::Bytes(&[0x8d, 0x46, 0xf5, 0x24, 0xdf, 0x40, 0x08, 0xf8]),
+    around: &[
+        (0x20_4cc0, &[0x89, 0xd6]),                         // mov esi, edx
+        (0x20_4cd8, &[0x44, 0x89, 0xcf, 0x44, 0x89, 0xc5]), // mov edi, r9d ; mov ebp, r8d
+        // je to the black picture, then the arguments of the scene's, which write eax anew
+        (0x20_504e, &[0x0f, 0x84, 0xea, 0x02, 0, 0, 0x89, 0xe9, 0x89, 0xfa, 0x41, 0x89, 0xd8]),
+    ],
+};
+
 /// Whether `asked`, the switch's value, leaves the fix `name` out.
 fn left_out(asked: Option<&str>, name: &str) -> bool {
     let words = asked.unwrap_or("").split([',', ' ']).map(str::trim);
@@ -172,6 +194,8 @@ pub unsafe fn install(blake3_hex: &str, base: usize, size: usize) {
         // SAFETY: the retail image by its hash, and no title thread runs.
         put(fix.name, &|| unsafe { place(fix, base, size) });
     }
+    // SAFETY: as above.
+    put("near-detail", &|| unsafe { crate::near_detail::place(base, size) });
 }
 
 /// # Safety
@@ -439,6 +463,41 @@ mod tests {
             for old in [[-5332, 3505, 66], [7, 0, 0], [0, -7, 0], [0, 0, 7]] {
                 assert_eq!(stored(true, old, packed(way)), packed(way), "{way:?} from {old:?}");
             }
+        }
+    }
+
+    #[test]
+    fn only_glass_after_the_water_keeps_the_scene_behind_it() {
+        // Whether the title goes on to the black picture, by its own test and jump or by the fix's.
+        let black = |fixed: bool, pass: u32, after_water: bool| {
+            let image = Image::of(&WATER_GLASS);
+            let test = WATER_GLASS.old.0;
+            // push rsi ; push rdi ; mov esi, ecx ; mov edi, edx
+            image.put(test - 6, &[0x56, 0x57, 0x89, 0xce, 0x89, 0xd7]);
+            // The scene's path, behind the jump: xor eax, eax ; pop rdi ; pop rsi ; ret. The other gives 1.
+            let jump = WATER_GLASS.around[2];
+            image.put(jump.0 + 6, &[0x31, 0xc0, 0x5f, 0x5e, 0xc3]);
+            image.put(aimed(jump.0, jump.1, 2), &[0xb8, 1, 0, 0, 0, 0x5f, 0x5e, 0xc3]);
+            if fixed {
+                // SAFETY: an image of the test's own that nothing runs. (The scene's path is ours by now.)
+                unsafe { detour::patch(image.0 + test, WATER_GLASS.old.1, bytes_of(&WATER_GLASS)) }.unwrap();
+            }
+            // SAFETY: the function laid out above.
+            let run: extern "system" fn(u32, u32) -> u32 = unsafe { std::mem::transmute(image.0 + test - 6) };
+            run(pass, 0xa5a5_a500 | u32::from(after_water)) != 0
+        };
+        for pass in [0x0b, 0x2b, 0x00, 0x0a, 0x0c, 0x0e, 0x20, 0x2a, 0x2c, 0x4b] {
+            let glass = pass == 0x0b || pass == 0x2b;
+            assert_eq!(black(false, pass, false), glass, "{pass:#x}");
+            assert_eq!(black(false, pass, true), glass, "the title's own, {pass:#x}");
+            assert_eq!(black(true, pass, false), glass, "{pass:#x}");
+            assert!(!black(true, pass, true), "{pass:#x}");
+        }
+    }
+
+    fn bytes_of(fix: &Fix) -> &'static [u8] {
+        match fix.new {
+            New::Bytes(new) | New::Stub(new) => new,
         }
     }
 }
