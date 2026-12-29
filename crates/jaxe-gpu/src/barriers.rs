@@ -2248,6 +2248,136 @@ impl Batch {
     }
 }
 
+/// Makes [`FULL`] of `globals`, a title call's as they go to the card, where the call holds a
+/// barrier that names no access and something in it goes to a copy, an indirect fetch or all
+/// stages. `textures` are recorded in the same call. Whether it did.
+///
+/// A title's pair of accesses that D3D12 takes in no global barrier is recorded with any access
+/// before and after ([`Read::host_access`]). By the specification that waits for and flushes more
+/// than the pair, not less. NVIDIA's driver was seen to hold back neither a copy nor an indirect
+/// fetch behind it, nor, in the same call, behind a barrier beside it that names its accesses;
+/// everything waited behind [`FULL`], which took the card no longer (RTX 3070 Ti, by
+/// gamingwithhomie: LarpCity fe1e73a, GPL-3.0-or-later). Shaders and draws wait behind every form,
+/// so other calls go as they are.
+fn full_ahead_of_copies(globals: &mut Vec<Global>, textures: &[Texture]) -> bool {
+    const LATE: u32 = SYNC_ALL | SYNC_COPY | SYNC_EXECUTE_INDIRECT;
+    let to_a_copy = |g: &Global| g.sync[1] & (SYNC_ALL | SYNC_COPY) == SYNC_COPY;
+    let weak = textures.iter().any(|t| t.access == FULL.access)
+        || globals
+            .iter()
+            .any(|g| g.access == FULL.access || g.access[1] == ACCESS_COMMON && to_a_copy(g));
+    let full = weak && globals[..] != [FULL] && globals.iter().any(|g| g.sync[1] & LATE != 0);
+    if full {
+        globals.clear();
+        globals.push(FULL);
+    }
+    full
+}
+
+/// `JAXE_TITLE_COPY_WAITS` ([`full_ahead_of_copies`]): on for NVIDIA cards, where the driver needs
+/// it; `=1` and `=0` for any.
+fn title_copy_waits() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| {
+        let nvidia = crate::host::host().is_some_and(|h| h.is_nvidia());
+        let on = title_copy_waits_for(nvidia, std::env::var("JAXE_TITLE_COPY_WAITS").ok().as_deref());
+        tracing::info!(on, nvidia, "barriers: a title's barrier with no access named is a full one ahead of copies (JAXE_TITLE_COPY_WAITS)");
+        on
+    })
+}
+
+fn title_copy_waits_for(nvidia: bool, value: Option<&str>) -> bool {
+    match value.map(|v| v.trim().to_ascii_lowercase()).as_deref() {
+        Some("1" | "on" | "true" | "yes") => true,
+        Some("0" | "off" | "false" | "no") => false,
+        _ => nvidia,
+    }
+}
+
+#[cfg(test)]
+mod title_copy_wait_tests {
+    use super::*;
+
+    /// A shader's write, and the copy of it.
+    const TO_COPY: Global = Global {
+        sync: [SYNC_COMPUTE_SHADING, SYNC_COPY],
+        access: [ACCESS_UNORDERED_ACCESS, ACCESS_COPY_SOURCE],
+    };
+    /// A depth texture given to the shaders: no global barrier takes the pair.
+    const DEPTH_TO_SHADERS: Global = Global {
+        sync: [SYNC_DEPTH_STENCIL, SYNC_COMPUTE_SHADING],
+        access: [ACCESS_DEPTH_STENCIL_WRITE, ACCESS_UNORDERED_ACCESS],
+    };
+    const GIVEN: Global = Global { access: FULL.access, ..DEPTH_TO_SHADERS };
+
+    /// What a title call of `entries` gives the card, recorded with textures of these accesses.
+    fn recorded(entries: &[Global], textures: &[[u32; 2]]) -> Vec<Global> {
+        let mut read = Read::default();
+        entries.iter().for_each(|&g| read.take(g));
+        read.widen();
+        read.host_access();
+        read.coalesce_globals();
+        let textures: Vec<Texture> = textures
+            .iter()
+            .map(|&access| Texture {
+                sync: [SYNC_COMPUTE_SHADING | SYNC_COPY; 2],
+                access,
+                layout: [LAYOUT_COMMON; 2],
+                resource: std::ptr::null_mut(),
+                sub: WHOLE,
+                flags: 0,
+            })
+            .collect();
+        full_ahead_of_copies(&mut read.kept, &textures);
+        read.kept
+    }
+
+    #[test]
+    fn a_copy_or_indirect_fetch_stands_behind_no_barrier_without_accesses() {
+        let of = |sync, access| recorded(&[Global { sync, access }], &[]);
+        // Pairs no global barrier takes.
+        assert_eq!(of([SYNC_ALL, SYNC_COPY], [ACCESS_COMMON, ACCESS_COPY_SOURCE]), [FULL]);
+        assert_eq!(of([SYNC_ALL, SYNC_EXECUTE_INDIRECT], [ACCESS_COMMON, ACCESS_INDIRECT_ARGUMENT]), [FULL]);
+        assert_eq!(of([SYNC_DEPTH_STENCIL, SYNC_ALL], [ACCESS_DEPTH_STENCIL_WRITE, ACCESS_UNORDERED_ACCESS]), [FULL]);
+        // Any access behind a named one: too weak ahead of a copy alone.
+        assert_eq!(of([SYNC_COMPUTE_SHADING, SYNC_COPY], [ACCESS_UNORDERED_ACCESS, ACCESS_COMMON]), [FULL]);
+        // Beside a copy's own wait, in either order, of a buffer or of a texture.
+        assert_eq!(recorded(&[DEPTH_TO_SHADERS, TO_COPY], &[]), [FULL]);
+        assert_eq!(recorded(&[TO_COPY, DEPTH_TO_SHADERS], &[]), [FULL]);
+        assert_eq!(recorded(&[TO_COPY], &[FULL.access]), [FULL]);
+    }
+
+    #[test]
+    fn every_other_call_goes_to_the_card_as_it_is() {
+        for g in [
+            TO_COPY,
+            Global { sync: [SYNC_COMPUTE_SHADING, SYNC_ALL], access: [ACCESS_UNORDERED_ACCESS, ACCESS_COMMON] },
+        ] {
+            assert_eq!(recorded(&[g], &[]), [g]);
+        }
+        // Shaders behind a pair of no global barrier's; beside textures with names, or none at all.
+        assert_eq!(recorded(&[DEPTH_TO_SHADERS], &[]), [GIVEN]);
+        let named = [ACCESS_UNORDERED_ACCESS, ACCESS_COPY_DEST];
+        assert_eq!(recorded(&[DEPTH_TO_SHADERS], &[named]), [GIVEN]);
+        assert_eq!(recorded(&[TO_COPY], &[named]), [TO_COPY]);
+        assert_eq!(recorded(&[], &[FULL.access]), []);
+        assert_eq!(recorded(&[FULL], &[FULL.access]), [FULL]);
+    }
+
+    #[test]
+    fn the_full_barrier_is_the_drivers_that_need_it_unless_asked_for() {
+        for (nvidia, value, on) in [
+            (true, None, true),
+            (false, None, false),
+            (false, Some("1"), true),
+            (true, Some(" OFF "), false),
+            (true, Some("2"), true),
+        ] {
+            assert_eq!(title_copy_waits_for(nvidia, value), on, "{nvidia} {value:?}");
+        }
+    }
+}
+
 /// Runs the texture and global barrier post-passes on `read`, calling
 /// `tex_dedup` for the list-dependent texture dedup passes
 /// (`cross_dedup_textures` and `range_dedup_textures`).
@@ -2529,6 +2659,9 @@ fn record_groups(
         }
         if crate::perf_flags::stage_barriers() && !read.kept.is_empty() {
             list.stages.before(&mut read.kept,list.kind==crate::allocators::COMPUTE && crate::queues::hw_compute());
+        }
+        if title_copy_waits() && full_ahead_of_copies(&mut read.kept, &read.textures) {
+            crate::work::TITLE_FULL.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         }
         if !(read.kept.is_empty() && read.textures.is_empty()) {
             #[cfg(feature = "diagnostics")]

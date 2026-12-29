@@ -21207,6 +21207,11 @@ impl Host {
             .map(|d| (d.VendorId, d.DeviceId))
     }
 
+    /// Whether the host GPU adapter is an NVIDIA GPU (`VendorId == 0x10de`).
+    pub(crate) fn is_nvidia(&self) -> bool {
+        self.adapter_ids().is_some_and(|(vendor, _)| vendor == 0x10de)
+    }
+
     /// Whether the host GPU adapter is an AMD GPU (`VendorId == 0x1002`).
     pub(crate) fn is_amd(&self) -> bool {
         self.adapter

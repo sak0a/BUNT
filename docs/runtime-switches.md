@@ -739,6 +739,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_TIMER_LOG` | [run.rs](../apps/jaxe/src/run.rs) |
 | `JAXE_TIMER_RES_US` | [runtime.rs](../crates/jaxe-hle/src/runtime.rs) |
 | `JAXE_TINTED_GLASS_FIX` | [mod.rs](../crates/jaxe-shader/src/emit/mod.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs), [tinted_glass.rs](../crates/jaxe-shader/tests/tinted_glass.rs) |
+| `JAXE_TITLE_COPY_WAITS` | [barriers.rs](../crates/jaxe-gpu/src/barriers.rs) |
 | `JAXE_TITLE_PRIO_CLAMP` | [placement.rs](../crates/jaxe-hle/src/modules/placement.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_TRACY_FINE` | [lib.rs](../crates/jaxe-tracy/src/lib.rs) |
 | `JAXE_TRACY_WAIT` | [lib.rs](../crates/jaxe-tracy/src/lib.rs) |
