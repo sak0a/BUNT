@@ -12,6 +12,7 @@ mod audio_lock;
 mod batch_contexts;
 mod detail_points;
 mod frame_pools;
+mod gone_children;
 mod leg_ik;
 mod missing_parts;
 mod object_list;
@@ -22,6 +23,8 @@ mod stale_job;
 #[cfg(all(test, windows))]
 mod testing;
 
+use iced_x86::{Decoder, DecoderOptions, Instruction};
+use std::ops::Range;
 use windows_sys::Win32::Foundation::{
     EXCEPTION_ACCESS_VIOLATION, EXCEPTION_BREAKPOINT, GetLastError, SetLastError,
 };
@@ -65,6 +68,33 @@ impl Image {
     }
 }
 
+/// Instructions of the title's code, read one after another.
+impl Image {
+    fn instructions(
+        self,
+        place: Range<usize>,
+    ) -> Result<impl Iterator<Item = Instruction>, String> {
+        let code = self
+            .code(place.start, place.len())
+            .ok_or("the code is outside the image")?;
+        let ip = place.start as u64;
+        Ok(Decoder::with_ip(64, code, ip, DecoderOptions::NONE).into_iter())
+    }
+
+    /// Whether the code read from `from` on has an instruction that starts at
+    /// `to`.
+    fn reads_on(self, from: usize, to: usize) -> Result<(), String> {
+        let ends = self
+            .instructions(from..to)?
+            .last()
+            .map(|last| (last.next_ip(), last.is_invalid()));
+        if ends != Some((to as u64, false)) {
+            return Err(format!("no instruction starts at title+{to:#x}"));
+        }
+        Ok(())
+    }
+}
+
 /// One guard: its switch, what it does, and what puts it in.
 struct Guard {
     switch: &'static str,
@@ -73,7 +103,7 @@ struct Guard {
     install: unsafe fn(Image) -> Result<(), String>,
 }
 
-const GUARDS: [Guard; 12] = [
+const GUARDS: [Guard; 13] = [
     Guard {
         switch: frame_pools::SWITCH,
         does: "a thread that asks a frame pool for memory before it is set up waits for it",
@@ -123,6 +153,11 @@ const GUARDS: [Guard; 12] = [
         switch: record_set::SWITCH,
         does: "a full set of records loses its oldest before it grows past what it can count",
         install: record_set::install,
+    },
+    Guard {
+        switch: gone_children::SWITCH,
+        does: "a child of an object that is gone is passed over",
+        install: gone_children::install,
     },
     Guard {
         switch: stale_job::SWITCH,
@@ -218,6 +253,7 @@ pub(crate) unsafe fn answered(info: *mut EXCEPTION_POINTERS) -> bool {
             leg_ik::answered(record, context)
                 || script_list::answered(record, context)
                 || missing_parts::answered(record, context)
+                || gone_children::answered(record, context)
         }
         _ => false,
     };
