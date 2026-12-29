@@ -309,6 +309,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_HEAP_FIRST_LANE` | [host.rs](../crates/jaxe-gpu/src/host.rs), [lower.rs](../crates/jaxe-shader/src/emit/lower.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs), [rx6000_gather.rs](../crates/jaxe-shader/tests/rx6000_gather.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_HEAP_NONUNIFORM` | [lower.rs](../crates/jaxe-shader/src/emit/lower.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_HEAP_RELEASE_THREAD` | [heaps.rs](../crates/jaxe-gpu/src/heaps.rs) |
+| `JAXE_HEAP_RETIRE` | [descriptor.rs](../crates/jaxe-gpu/src/descriptor.rs) |
 | `JAXE_HEAT_HAZE` | [lib.rs](../crates/jaxe-shader/src/lib.rs), [native.rs](../crates/jaxe-shader/src/native.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_HELPER_PRIORITY` | [perf_flags.rs](../crates/jaxe-gpu/src/perf_flags.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_HISTORY_DIR` | [benchfly.rs](../crates/jaxe-hle/src/benchfly.rs), [activity.rs](../crates/jaxe-hle/src/settings/activity.rs), [jaxe.ps1](../release/jaxe.ps1) |
@@ -693,6 +694,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_TEST_GATHER_CHILD` | [rx6000_gather.rs](../crates/jaxe-shader/tests/rx6000_gather.rs) |
 | `JAXE_TEST_GRAPHS` | [tree.rs](../crates/jaxe-shader/src/emit/bitcode/tree.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs) |
 | `JAXE_TEST_HARDWARE_CHILD` | [threads.rs](../crates/jaxe-gpu/src/overlay/threads.rs) |
+| `JAXE_TEST_HEAP_RETIRE` | [descriptor.rs](../crates/jaxe-gpu/src/descriptor.rs) |
 | `JAXE_TEST_HOLD_LOOKUP` | [lookup_tests.rs](../crates/jaxe-gpu/src/texevents/lookup_tests.rs) |
 | `JAXE_TEST_INTERVALS` | [hitches.rs](../crates/jaxe-gpu/src/host/hitches.rs) |
 | `JAXE_TEST_KEYS` | [tests.rs](../crates/jaxe-gpu/src/pipeline/known/tests.rs) |

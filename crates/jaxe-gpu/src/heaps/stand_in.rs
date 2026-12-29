@@ -117,6 +117,12 @@ pub(crate) fn buffer() -> ID3D12Resource {
     unsafe { ID3D12Resource::from_raw(object(&BUFFER, false)) }
 }
 
+/// How many hold `buffer`, one of [`buffer`]'s.
+pub(crate) fn holders(buffer: &ID3D12Resource) -> u32 {
+    // SAFETY: a live `Object`.
+    unsafe { &*buffer.as_raw().cast::<Object>() }.holders.load(Ordering::Acquire)
+}
+
 /// A descriptor heap nothing asks for more than its holders.
 pub(crate) fn descriptors() -> ID3D12DescriptorHeap {
     // SAFETY: an object whose table begins as a descriptor heap's does.

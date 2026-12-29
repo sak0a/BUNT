@@ -333,6 +333,19 @@ pub(crate) fn submissions() -> (u64, u64) {
     )
 }
 
+/// A submission starts, or the last one started ends and what waited for it
+/// goes, for a test in a process of its own.
+#[cfg(test)]
+pub(crate) fn submission_for_test(starts: bool) {
+    if starts {
+        STARTED.fetch_add(1, Ordering::AcqRel);
+    } else {
+        let last = STARTED.load(Ordering::Acquire);
+        FINISHED.store(last, Ordering::Release);
+        bury(last);
+    }
+}
+
 /// A list of ours sent ahead of a submission, open, and the lease of the
 /// allocator it records from (`crate::allocators`).
 type Small = (crate::allocators::Lease, ID3D12GraphicsCommandList);

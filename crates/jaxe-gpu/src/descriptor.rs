@@ -526,7 +526,24 @@ impl Drop for Heap {
             crate::draw::forget_heap(host);
             crate::memory::forget_heap(host);
         }
+        if heap_retired()
+            && let Some(Some(host)) = self.host.take()
+        {
+            crate::host::retire(host);
+        }
     }
+}
+
+/// `JAXE_HEAP_RETIRE` (on by default; `0`: off): the host heap of a title heap
+/// that goes is let go once the submissions running have finished. The lists
+/// hold the descriptors themselves, but not what its slots show: shaders index
+/// the heap, and nothing says which slots a list on the card reads. Let go at
+/// once, a texture or a buffer shown nowhere else went under its reads. (After
+/// Mandy 1507ab17 and ea023368, `crates/leonida-gpu/src/descriptor.rs`, by way
+/// of DismalWraps' Palmline 3877a16, GPL-3.0-or-later.)
+fn heap_retired() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    crate::perf_flags::env_bool(&ON, "JAXE_HEAP_RETIRE", "view heaps let go behind the submissions running")
 }
 
 /// Bytes per descriptor, by heap type (views, samplers, render targets,
@@ -2444,6 +2461,55 @@ mod tests {
         hosted.set_sent(1);
         assert_eq!(texevents::due(), [slot(0)]);
         drop(again);
+    }
+
+    /// What a slot shows is its slot's alone here, and a list on the card may read it.
+    #[test]
+    fn a_heap_let_go_keeps_what_it_shows_until_the_running_submission_ends() {
+        use crate::heaps::stand_in::{buffer, holders};
+        // The submissions' counts are the process's.
+        const CHILD: &str = "JAXE_TEST_HEAP_RETIRE";
+        if std::env::var_os(CHILD).is_none() {
+            let name = "descriptor::tests::a_heap_let_go_keeps_what_it_shows_until_the_running_submission_ends";
+            let out = std::process::Command::new(std::env::current_exe().unwrap())
+                .args(["--exact", name, "--nocapture"])
+                .env(CHILD, "1")
+                .output()
+                .unwrap();
+            let log = String::from_utf8_lossy(&out.stdout);
+            let ok = out.status.success() && log.contains("test result: ok. 1 passed");
+            assert!(ok, "{log}\n{}", String::from_utf8_lossy(&out.stderr));
+            return;
+        }
+        let shown = || {
+            let heap = super::test_view_heap_with_records();
+            assert!(heap.host.set(Some(super::host::HostHeap::stand_in(32))).is_ok());
+            let texture = buffer();
+            heap.host.get().unwrap().as_ref().unwrap().made_for_test(5, 7, &texture);
+            assert_eq!(holders(&texture), 2);
+            (heap, texture)
+        };
+        let let_go = |texture| {
+            // (A thread of its own may let go of what a submission kept.)
+            let until = std::time::Instant::now() + std::time::Duration::from_secs(10);
+            while holders(texture) > 1 {
+                assert!(std::time::Instant::now() < until, "never let go");
+                std::thread::sleep(std::time::Duration::from_millis(5));
+            }
+        };
+        // Nothing runs: at once.
+        let (heap, texture) = shown();
+        drop(heap);
+        assert_eq!(holders(&texture), 1);
+        crate::host::submission_for_test(true);
+        let (heap, texture) = shown();
+        let handle = heap.start;
+        drop(heap);
+        assert_eq!(holders(&texture), 2, "let go under the submission running");
+        // It is no heap of the title's any more.
+        assert!(super::shader_slot(handle).is_none());
+        crate::host::submission_for_test(false);
+        let_go(&texture);
     }
 
     #[test]
