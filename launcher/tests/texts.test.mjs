@@ -119,5 +119,5 @@ test("a hint does not end inside brackets, in any language", async () => {
   }
   await setLanguage("Deutsch");
   assert.equal(hint("AmdNrMfgTargetFps"), "Ziel-Bildrate des Monitors für Dynamisches MFG (z. B. 120, 144, 165 oder 240 Hz).");
-  assert.equal(hint("Console"), "Das Profil verwendet Series X.");
+  assert.equal(hint("Console"), "„Profile“ wählt je nach PC Series X oder Series S.");
 });

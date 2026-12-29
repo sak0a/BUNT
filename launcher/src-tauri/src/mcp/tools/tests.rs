@@ -272,7 +272,7 @@ fn settings_are_found_by_page_words_and_change() {
         keys.collect::<Vec<_>>()
     };
     let all = list(json!({}));
-    assert_eq!(all.len(), 151);
+    assert_eq!(all.len(), 152);
     assert!(all.iter().any(|key| key == "AddProne"));
     assert!(list(json!({ "search": "Spotify" })).is_empty());
     call(&test, "get_setting", json!({ "key": "AddSpotify" })).unwrap_err();
