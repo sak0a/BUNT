@@ -5451,11 +5451,12 @@ pub(crate) fn take() -> Option<Drained> {
                 return None;
             }
             // (A texture worker may have begun one of those left meanwhile.)
-            let (left, taken) = if q.uploads.iter().any(short) {
+            let (mut left, taken) = if q.uploads.iter().any(short) {
                 std::mem::take(&mut q.uploads).into_iter().partition(unread)
             } else {
                 (Vec::new(), std::mem::take(&mut q.uploads))
             };
+            one_of_each(&mut left);
             q.uploads = left;
             // The first drain of a texture that goes without its copy.
             let unfilled: Vec<Arc<Hosted>> = q
@@ -5497,6 +5498,43 @@ pub(crate) fn take() -> Option<Drained> {
         uploads,
         mirrors,
     })
+}
+
+/// Of the uploads a drain leaves for want of memory, the last for each texture
+/// and range is kept, or each write under a texture would add a copy of it to
+/// the drain that has memory again. All read the title's memory as it is when
+/// they are read, so one that waits has nothing that a later one of the same
+/// levels or more has not. One of fewer levels replaces none of more, one a
+/// texture worker is reading stays, and those kept stay in order.
+fn one_of_each(left: &mut Vec<Pending>) {
+    // By texture and place, the first title level the later ones upload.
+    let mut later: BTreeMap<(usize, u64, u32), u32> = BTreeMap::new();
+    let mut keep: Vec<bool> = left
+        .iter()
+        .rev()
+        .map(|p| {
+            let Late {
+                hosted,
+                shape,
+                address,
+                ..
+            } = &*p.late;
+            let key = (Arc::as_ptr(hosted) as usize, *address, shape.base);
+            let first = later.entry(key).or_insert(u32::MAX);
+            if *first <= shape.held {
+                let mut state = p.late.state();
+                if matches!(*state, Bytes::Waiting) {
+                    // (A texture worker may still have it to read.)
+                    *state = Bytes::Dropped;
+                    hosted.queued.fetch_sub(1, Relaxed);
+                    return false;
+                }
+            }
+            *first = shape.held.min(*first);
+            true
+        })
+        .collect();
+    left.retain(|_| keep.pop().unwrap_or(true));
 }
 
 fn consume(pending: Vec<Pending>) -> Vec<Upload> {

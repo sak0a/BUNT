@@ -341,6 +341,90 @@ fn a_copy_on_its_way_is_not_covered_with_zeros() {
     });
 }
 
+#[test]
+fn one_upload_waits_for_each_texture_however_often_it_is_written() {
+    alone(
+        "one_upload_waits_for_each_texture_however_often_it_is_written",
+        || {
+            let mut title = [vec![9u8; BYTES], vec![8u8; BYTES]];
+            REFUSE.store(true, Relaxed);
+            let (address, hosted) = placed(&title[0]);
+            let (_, other) = placed(&title[1]);
+            for n in 1..200 {
+                ours(address as usize, 4);
+                drain(n);
+                assert!(
+                    left() <= 2,
+                    "{} wait after {n} updates of one texture",
+                    left()
+                );
+            }
+            assert_eq!(hosted.queued.load(Relaxed), 1);
+            title[0].fill(0xAB);
+            let arena = memory_is_back();
+            assert_eq!(drain(200), [COPY, COPY]);
+            let bytes: std::collections::BTreeSet<_> =
+                [&arena[..BYTES], &arena[BYTES..2 * BYTES]].into();
+            assert_eq!(
+                bytes,
+                [&title[0][..], &title[1][..]].into(),
+                "the last bytes"
+            );
+            for h in [&hosted, &other] {
+                assert_eq!((h.sent.load(Relaxed), h.queued.load(Relaxed)), (200, 0));
+            }
+            assert_eq!((left(), pending_bytes()), (0, Some(0)));
+        },
+    );
+}
+
+/// Which of the uploads that wait are kept: the last of each texture, place and
+/// range. Fewer levels do not stand in for more, and nothing changes places.
+#[test]
+fn of_the_uploads_that_wait_the_last_of_each_range_is_kept_in_its_place() {
+    let shape = |held| {
+        let mut shape = make_shape(&KEY, 0, false).unwrap();
+        shape.held = held;
+        Arc::new(shape)
+    };
+    let (all, small) = (shape(0), shape(2));
+    let hosted = || lookup_tests::loaded(&all, Some(stand_in()));
+    let (a, b) = (hosted(), hosted());
+    let mut left: Vec<Pending> = [
+        (&a, &all, 64),
+        (&a, &small, 64),
+        (&b, &all, 64),
+        // Read by a texture worker just now.
+        (&a, &all, 64),
+        (&a, &small, 64),
+        (&a, &all, 128),
+        (&a, &all, 64),
+        (&a, &small, 64),
+    ]
+    .into_iter()
+    .enumerate()
+    .map(|(n, (hosted, shape, address))| {
+        hosted.queued.fetch_add(1, Relaxed);
+        Pending {
+            late: Late::new(hosted.clone(), shape.clone(), address),
+            frame: n as u64,
+        }
+    })
+    .collect();
+    *left[3].late.state() = Bytes::Reading(16);
+    let gone = left[0].late.clone();
+    one_of_each(&mut left);
+    let kept: Vec<_> = left.iter().map(|p| p.frame).collect();
+    assert_eq!(kept, [2, 3, 5, 6, 7]);
+    assert!(
+        matches!(*gone.state(), Bytes::Dropped),
+        "a worker would read it"
+    );
+    assert_eq!([&a, &b].map(|h| h.queued.load(Relaxed)), [4, 1]);
+    one_of_each(&mut left);
+    assert_eq!(left.len(), 5);
+}
+
 /// Every row of every slice of each level is written once, from inside the
 /// buffer.
 #[test]
