@@ -8,7 +8,7 @@ import { icon } from "../../icons/index.ts";
 import { actionRow, note } from "../../pages/parts.ts";
 import { t } from "../../state/i18n.ts";
 import { allKeys, keyOf, keyText, mouseKey, wheelKey } from "./keys.ts";
-import { actionName, fits, MOST_KEYS, overlaps, reserved, sharedWith, takes, withKey, type Keys } from "./rules.ts";
+import { actionName, fits, MOST_KEYS, overlaps, reserved, sharedWith, takesWheel, withKey, type Keys } from "./rules.ts";
 
 const modifiers = new Set(["Shift", "Ctrl", "Alt"]);
 
@@ -28,8 +28,7 @@ export function askKey(app: App, action: string, old: string | undefined): Promi
   let held: string | undefined;
 
   const [title, how, label] = [newId("press"), newId("press-how"), newId("press-list")];
-  const kind = takes(action);
-  const words = h("span", { attrs: { id: title } }, t({ all: "controls.press", buttons: "controls.pressNoWheel", keys: "controls.pressKeys" }[kind]));
+  const words = h("span", { attrs: { id: title } }, t(takesWheel(action) ? "controls.press" : "controls.pressNoWheel"));
   const box = h("div", { class: "press-box", attrs: { tabindex: 0, role: "button", autofocus: true, "aria-labelledby": title, "aria-describedby": how } }, icon("E765", 26), words);
   const answer = h("div", { class: "press-answer", attrs: { role: "status" } });
   const options = allKeys.filter((key) => fits(action, key));

@@ -35,7 +35,6 @@
   "controls.saved": "Saved: {0}",
   "controls.pressTitle": "Key for: {0}",
   "controls.press": "Press a key or a mouse button here, or turn the wheel",
-  "controls.pressKeys": "Press a key",
   "controls.pressNoWheel": "Press a key or a mouse button here",
   "controls.pressHow": "Esc closes this window, Shift+Tab leaves the box. For Esc itself, or to pick without pressing, use the list.",
   "controls.fromList": "Or pick from the list",

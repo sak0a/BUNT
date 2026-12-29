@@ -493,10 +493,10 @@ fn a_file_the_game_cannot_read_at_all_is_only_changed_after_its_repair() {
 
 #[test]
 fn keys_the_file_has_already_do_not_stop_a_change() {
-    let own = "Camera = V\nMoveUp = W, Mouse1\nA = 1, 2, 3, 4, 5, 6, 7, 8\n";
+    let own = "Camera = V\nMoveUp = W, WheelUp\nA = 1, 2, 3, 4, 5, 6, 7, 8\n";
     let (t, file) = with_file("controls-kept", own);
-    run(&t, "keys", json!({ "MoveUp": ["Mouse1"] })).unwrap();
-    assert_eq!(keys(&text(&file), "MoveUp"), ["Mouse1"]);
+    run(&t, "keys", json!({ "MoveUp": ["WheelUp"] })).unwrap();
+    assert_eq!(keys(&text(&file), "MoveUp"), ["WheelUp"]);
     run(
         &t,
         "keys",
@@ -504,7 +504,7 @@ fn keys_the_file_has_already_do_not_stop_a_change() {
     )
     .unwrap();
     assert_eq!(keys(&text(&file), "A").len(), 7);
-    let more = json!({ "MoveUp": ["Mouse1", "Mouse2"] });
+    let more = json!({ "MoveUp": ["WheelUp", "WheelDown"] });
     assert_eq!(run(&t, "keys", more), Err(Refusal::Unknown));
 }
 
@@ -611,7 +611,7 @@ fn the_window_can_only_name_controls_and_keys_that_fit() {
         json!({ "Y": ["N:27"] }),
         json!({ "Y": ["M:27\nX = G"] }),
         json!({ "A": ["none"] }),
-        json!({ "MoveUp": ["Mouse1"] }),
+        json!({ "MoveUp": ["WheelUp"] }),
         json!({ "RT": ["F10"] }),
         json!({ "A": ["1", "2", "3", "4", "5", "6", "7"] }),
         json!({ "Enabled": ["A"] }),
@@ -623,6 +623,12 @@ fn the_window_can_only_name_controls_and_keys_that_fit() {
         );
     }
     assert_eq!(text(&file), engine_defaults());
+    let mouse =
+        json!({ "MoveUp": ["Mouse5"], "LookLeft": ["Mouse4"], "Camera": ["WheelUp", "Mouse3"] });
+    run(&t, "keys", mouse).unwrap();
+    assert_eq!(keys(&text(&file), "MoveUp"), ["Mouse5"]);
+    assert_eq!(keys(&text(&file), "Camera"), ["WheelUp", "Mouse3"]);
+    fs::write(&file, engine_defaults()).unwrap();
     // The same key twice is one.
     run(&t, "keys", json!({ "rt": ["Mouse1", "mouse1"] })).unwrap();
     assert_eq!(text(&file), engine_defaults());

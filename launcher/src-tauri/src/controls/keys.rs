@@ -90,17 +90,16 @@ pub fn name(vk: u8) -> String {
     }
 }
 
-/// Whether the game acts on this key for this control. It reads the sticks and the camera from the keyboard only, and
-/// what is held for a while never from the wheel. F10 and the Windows keys never reach a control.
+/// Whether the game acts on this key for this control: `wheel_works` in the engine's `mnk.rs`. A notch of the wheel is
+/// too short for what is held for a while. F10 and the Windows keys never reach a control.
 pub fn fits(control: &str, vk: u8) -> bool {
     let wheel = matches!(vk, WHEEL_UP | WHEEL_DOWN);
-    let mouse = matches!(vk, 1..=6);
-    let stick = control.starts_with("Move") || control.starts_with("Look") || control == "Camera";
+    let stick = control.starts_with("Move") || control.starts_with("Look");
     let held = [
         "LightLT", "LightRT", "LTLess", "LTMore", "RTLess", "RTMore", "FullRT",
     ];
-    let held = held.contains(&control) || control == "RightStickMouse";
-    !(matches!(vk, 0x5B | 0x5C | 0x79) || stick && (mouse || wheel) || held && wheel)
+    let held = held.contains(&control) || control == "RightStickMouse" || stick;
+    !(matches!(vk, 0x5B | 0x5C | 0x79) || held && wheel)
 }
 
 /// What the key without a name of its own has printed on it, with the keyboard layout of now.
@@ -212,11 +211,39 @@ pub mod tests {
 
     #[test]
     fn a_control_only_takes_what_the_game_reads_for_it() {
+        let source = engine();
+        let list = |start: &str, end: &str| -> Vec<String> {
+            let table = &source[source.find(start).unwrap()..];
+            let table = &table[..table.find(end).unwrap()];
+            let name = Regex::new(r#"(?m)^\s*\(?"(\w+)""#).unwrap();
+            name.captures_iter(table)
+                .map(|found| found[1].to_owned())
+                .collect()
+        };
+        let (axes, partial) = (list("const AXES:", "\n];"), list("const ANALOG:", "\n];"));
+        assert_eq!((axes.len(), partial.len()), (10, 7));
+        let rule = &source[source.find("fn wheel_works(").unwrap()..];
+        let rule: String = rule[..rule.find("\n}").unwrap()]
+            .split_whitespace()
+            .collect();
         assert!(
-            fits("RT", 1) && fits("LB", WHEEL_UP) && fits("MoveUp", b'W') && fits("LightRT", 5)
+            rule.ends_with(
+                r#"{control!="RightStickMouse"&&!AXES[2..].contains(&control)&&!ANALOG.iter().any(|a|a.0==control)"#
+            ),
+            "{rule}"
         );
-        assert!(!fits("MoveUp", 5) && !fits("LookLeft", WHEEL_UP) && !fits("Camera", 4));
-        assert!(!fits("RightStickMouse", WHEEL_DOWN) && fits("RightStickMouse", 2));
-        assert!(!fits("RT", 0x79) && !fits("RT", 0x5B));
+        for control in crate::controls::file::read("").keys.into_keys() {
+            let is = |list: &[String]| list.iter().any(|own| own == control);
+            let is_held = control == "RightStickMouse" || is(&axes[2..]) || is(&partial);
+            assert_eq!(fits(control, WHEEL_UP), !is_held, "{control}");
+            assert_eq!(fits(control, WHEEL_DOWN), !is_held, "{control}");
+            assert!(
+                (1..=6).filter(|vk| *vk != 3).all(|vk| fits(control, vk)),
+                "{control}"
+            );
+            assert!(!fits(control, 0x79) && !fits(control, 0x5B));
+        }
+        assert!(fits("Camera", WHEEL_UP) && fits("MoveUp", 5) && fits("LookLeft", 1));
+        assert!(!fits("MoveUp", WHEEL_UP) && !fits("RightStickMouse", WHEEL_DOWN));
     }
 }

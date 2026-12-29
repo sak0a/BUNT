@@ -34,21 +34,13 @@ export const actionAbout = (action: string) => (has(`controls.act.${action}.abou
 const ofButton: Readonly<Record<string, string>> = { up: "DpadUp", down: "DpadDown", left: "DpadLeft", right: "DpadRight", view: "View", menu: "Menu" };
 export const actionOf = (id: string) => ofButton[id] ?? id.toUpperCase();
 
-const isMouse = (key: string) => key.startsWith("Mouse");
 const isWheel = (key: string) => key.startsWith("Wheel");
 
-/** What the game reads for an action: it takes the sticks from the keyboard only, and what is held never from the wheel. */
-export function takes(action: string): "all" | "buttons" | "keys" {
-  if (/^(Move|Look)|^Camera$/.test(action)) return "keys";
-  return /^(Light|LTLess|LTMore|RTLess|RTMore|FullRT|RightStickMouse)/.test(action) ? "buttons" : "all";
-}
+/** Whether a notch of the wheel does something for an action. It is too short for what is held. */
+export const takesWheel = (action: string) => !/^(Move|Look|Light|LTLess|LTMore|RTLess|RTMore|FullRT|RightStickMouse)/.test(action);
 
 /** `fits` in src-tauri/src/controls/keys.rs. */
-export function fits(action: string, key: string): boolean {
-  if (["F10", "0x5B", "0x5C"].includes(key)) return false;
-  const kind = takes(action);
-  return kind === "all" || !(isWheel(key) || (kind === "keys" && isMouse(key)));
-}
+export const fits = (action: string, key: string) => !["F10", "0x5B", "0x5C"].includes(key) && (takesWheel(action) || !isWheel(key));
 
 export const same = (a: readonly string[] = [], b: readonly string[] = []) => a.join() === b.join();
 export const isChanged = (keys: Keys, action: string) => !same(keys[action], defaults[action]);

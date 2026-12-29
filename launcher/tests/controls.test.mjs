@@ -106,15 +106,16 @@ test("the backend knows every key the window offers", () => {
 test("the window and the backend agree on which key fits which action", () => {
   const source = rust("keys.rs");
   const held = [...(/let held = \[([^\]]+)\]/.exec(source)[1]).matchAll(/"(\w+)"/g)].map((m) => m[1]).concat("RightStickMouse");
-  const isStick = (action) => /^(Move|Look)/.test(action) || action === "Camera";
-  assert.match(source, /starts_with\("Move"\) \|\| control\.starts_with\("Look"\) \|\| control == "Camera"/);
-  assert.match(source, /matches!\(vk, 0x5B \| 0x5C \| 0x79\) \|\| stick && \(mouse \|\| wheel\) \|\| held && wheel/);
+  const isStick = (action) => /^(Move|Look)/.test(action);
+  assert.match(source, /stick = control\.starts_with\("Move"\) \|\| control\.starts_with\("Look"\);/);
+  assert.match(source, /matches!\(vk, 0x5B \| 0x5C \| 0x79\) \|\| held && wheel/);
   for (const action of actions) {
-    assert.equal(fits(action, "Mouse1"), !isStick(action), action);
+    assert.ok(fits(action, "Mouse1") && fits(action, "Mouse5"), action);
     assert.equal(fits(action, "WheelUp"), !isStick(action) && !held.includes(action), action);
     assert.ok(fits(action, "G") && !fits(action, "F10") && !fits(action, "0x5B"), action);
     assert.ok(defaults[action].every((key) => fits(action, key)), action);
   }
+  assert.ok(fits("Camera", "WheelUp") && !fits("MoveUp", "WheelUp"));
   assert.equal(Number(/const MOST_KEYS: usize = (\d+);/.exec(rust("mod.rs"))[1]), MOST_KEYS);
   const [, least, most] = /RangeInclusive<f32> = ([\d.]+)\.\.=([\d.]+);/.exec(rust("file.rs"));
   for (const speed of speeds) assert.ok(sensitivityOf(speed) >= least - 1e-9 && sensitivityOf(speed) <= Number(most) + 1e-9, speed);

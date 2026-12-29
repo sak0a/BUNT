@@ -452,7 +452,6 @@
   "controls.pick": "Taste wählen...",
   "controls.press": "Drücke hier eine Taste oder Maustaste oder drehe das Mausrad",
   "controls.pressHow": "Esc schließt dieses Fenster, Umschalt+Tab verlässt das Feld. Für Esc selbst oder zum Auswählen ohne Drücken gibt es die Liste.",
-  "controls.pressKeys": "Drücke eine Taste",
   "controls.pressNoWheel": "Drücke hier eine Taste oder Maustaste",
   "controls.pressTitle": "Taste für: {0}",
   "controls.remove": "Entfernen",
