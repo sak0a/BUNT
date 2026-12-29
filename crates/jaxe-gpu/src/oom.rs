@@ -4,15 +4,18 @@
 //! for a shader the driver cannot compile and wrong for a refusal that says
 //! there was no memory just then (E_OUTOFMEMORY, or a commit limit): the PC
 //! has memory again a moment later, and what was refused meanwhile stayed
-//! missing for the rest of the run.
+//! missing for the rest of the run. Two answers to it:
 //!
-//! A pipeline ([`Again`]) is tried again by a worker while draws ask for it.
-//! Every draw with it asks in every frame, so asking never tries: an object
-//! has a time its next try is due ([`Retry`]: from half a second on, twice as
-//! long each time, [`TRIES`] in all, after which the refusal stands), and all
-//! objects share a [`Gate`]: after a refusal one of them tries, alone, and the
-//! others follow once one was made. The thread that sees the refusal notes it
-//! ([`note`]), who keeps the answer asks ([`take`]).
+//! - A pipeline ([`Again`]) is tried again by a worker while draws ask for
+//!   it. Every draw with it asks in every frame, so asking never tries: an
+//!   object has a time its next try is due ([`Retry`]: from half a second on,
+//!   twice as long each time, [`TRIES`] in all, after which the refusal
+//!   stands), and all objects share a [`Gate`]: after a refusal one of them
+//!   tries, alone, and the others follow once one was made. The thread that
+//!   sees the refusal notes it ([`note`]), who keeps the answer asks
+//!   ([`take`]).
+//! - A kind of heap that buffers are placed in ([`Pause`]) is left alone for
+//!   the same times; its buffers are committed ones meanwhile.
 //!
 //! `JAXE_OOM_RETRY=0`: a refusal for want of memory is kept like any other.
 
@@ -239,6 +242,41 @@ impl<T> Again<T> {
     }
 }
 
+/// How long a pool that several share asks for no more memory, its lock held
+/// around it: as [`Retry`], and from the start once more was given.
+#[derive(Default)]
+pub(crate) struct Pause {
+    until: u64,
+    refused: u32,
+}
+
+impl Pause {
+    pub(crate) const fn new() -> Self {
+        Self {
+            until: 0,
+            refused: 0,
+        }
+    }
+
+    pub(crate) fn on(&self, now: u64) -> bool {
+        now < self.until
+    }
+
+    /// The host refused it more with `code`. The milliseconds of the pause;
+    /// none: for the run.
+    pub(crate) fn refused(&mut self, code: HRESULT, now: u64) -> Option<u64> {
+        let wait = (FIRST << self.refused).min(LONGEST);
+        self.refused += 1;
+        let again = short(code) && enabled() && self.refused <= TRIES;
+        self.until = if again { now + wait } else { OVER };
+        again.then_some(wait)
+    }
+
+    pub(crate) fn made(&mut self) {
+        *self = Self::new();
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -343,6 +381,30 @@ mod tests {
         for now in [FIRST, 1_000_000, u64::MAX - 2] {
             assert!(!bad.begin(&gate, now) && !good.begin(&gate, now));
         }
+    }
+
+    #[test]
+    fn a_pool_pauses_longer_each_time_and_from_the_start_once_it_grew() {
+        let (mut pause, mut now, mut waits) = (Pause::new(), 1_000, Vec::new());
+        assert!(!pause.on(now));
+        while let Some(wait) = pause.refused(E_OUTOFMEMORY, now) {
+            assert!(pause.on(now) && pause.on(now + wait - 1) && !pause.on(now + wait));
+            now += wait;
+            waits.push(wait);
+        }
+        assert_eq!(
+            waits,
+            [
+                500, 1_000, 2_000, 4_000, 8_000, 16_000, 32_000, 64_000, 64_000, 64_000
+            ]
+        );
+        assert!(pause.on(now + (1 << 40)), "given up");
+        pause.made();
+        assert!(!pause.on(now));
+        assert_eq!(pause.refused(E_OUTOFMEMORY, now), Some(500));
+        pause.made();
+        assert_eq!(pause.refused(E_INVALIDARG, now), None);
+        assert!(pause.on(now + (1 << 40)));
     }
 
     #[test]

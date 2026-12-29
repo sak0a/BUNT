@@ -53,6 +53,7 @@ use std::ffi::c_void;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicU32, AtomicU64, Ordering};
 
+use windows::Win32::Foundation::E_FAIL;
 use windows::Win32::Graphics::Direct3D12::*;
 use windows::Win32::Graphics::Dxgi::Common::DXGI_SAMPLE_DESC;
 use windows::core::{GUID, HRESULT, IUnknown, Interface};
@@ -261,8 +262,9 @@ impl Heap {
 struct Pool {
     /// By number; `None`: released, the number free for the next heap made.
     heaps: Vec<Option<Heap>>,
-    /// Said once: no more heaps of this kind can be made.
-    refused: bool,
+    /// No heaps of this kind are asked for: the host refused one, a while
+    /// for want of memory or for good.
+    refused: crate::oom::Pause,
     /// The one empty spare heap and the timestamp (`now_ms`) when its final piece was returned.
     spare: Option<(usize, u64)>,
 }
@@ -273,7 +275,7 @@ static POOLS: Mutex<[Pool; KINDS]> = Mutex::new(
     [const {
         Pool {
             heaps: Vec::new(),
-            refused: false,
+            refused: crate::oom::Pause::new(),
             spare: None,
         }
     }; KINDS],
@@ -336,7 +338,7 @@ fn take(device: &ID3D12Device, kind: Kind, len: u64) -> Option<(ID3D12Heap, usiz
         if let Some(piece) = pool.try_take(len) {
             return Some(piece);
         }
-        if pool.refused {
+        if pool.refused.on(crate::host::now_ms()) {
             return None;
         }
         if copy_heap {
@@ -376,17 +378,22 @@ fn take(device: &ID3D12Device, kind: Kind, len: u64) -> Option<(ID3D12Heap, usiz
     let mut heap: Option<ID3D12Heap> = None;
     // SAFETY: plain creation.
     let made = unsafe { device.CreateHeap(&desc, &mut heap) };
+    let code = made.as_ref().err().map_or(E_FAIL, windows::core::Error::code);
     let Some(heap) = made.ok().and(heap) else {
         let mut pools = pools();
         let pool = &mut pools[kind as usize];
         if copy_heap && let Some(piece) = pool.try_take(len) {
             return Some(piece);
         }
-        if !pool.refused {
-            pool.refused = true;
+        let now = crate::host::now_ms();
+        // (Another thread's refusal of the same moment counts once.)
+        if !pool.refused.on(now) {
+            let pause_ms = pool.refused.refused(code, now);
             tracing::warn!(
                 kind = kind as usize,
-                "no heap for placed buffers: buffers of this kind are committed from now on"
+                error = ?code,
+                ?pause_ms,
+                "no heap for placed buffers: buffers of this kind are committed meanwhile (no pause_ms: for the run)"
             );
         }
         return None;
@@ -419,6 +426,7 @@ fn take(device: &ID3D12Device, kind: Kind, len: u64) -> Option<(ID3D12Heap, usiz
     };
     let mut pools = pools();
     let pool = &mut pools[kind as usize];
+    pool.refused.made();
     if let Some(book) = &mut made.reservation {
         if let Some(piece) = pool.try_take(len) {
             drop(pools);
@@ -925,6 +933,69 @@ pub(crate) fn counts() -> [u64; 5] {
         heaps,
         COUNT[3].load(Ordering::Relaxed),
     ]
+}
+
+#[cfg(test)]
+mod refusal_tests {
+    use super::*;
+    use std::ffi::c_void;
+    use windows::Win32::Foundation::{E_INVALIDARG, E_OUTOFMEMORY};
+    use windows::core::{GUID, HRESULT};
+
+    /// A device that refuses every heap with `code`.
+    #[repr(C)]
+    struct Device {
+        table: *const ID3D12Device_Vtbl,
+        code: HRESULT,
+        asked: usize,
+    }
+
+    unsafe extern "system" fn create_heap(
+        this: *mut c_void,
+        _: *const D3D12_HEAP_DESC,
+        _: *const GUID,
+        _: *mut *mut c_void,
+    ) -> HRESULT {
+        // SAFETY: called through the table of a live `Device`.
+        unsafe {
+            (*this.cast::<Device>()).asked += 1;
+            (*this.cast::<Device>()).code
+        }
+    }
+
+    unsafe extern "system" fn unexpected() {
+        eprintln!("a device call no taking of a piece makes");
+        std::process::abort();
+    }
+
+    #[test]
+    fn a_kind_of_heap_refused_for_want_of_memory_is_asked_for_again_later() {
+        const METHODS: usize = size_of::<ID3D12Device_Vtbl>() / size_of::<usize>();
+        let mut methods = [unexpected as unsafe extern "system" fn() as usize; METHODS];
+        let table = methods.as_mut_ptr().cast::<ID3D12Device_Vtbl>();
+        // SAFETY: `methods` has the table's size, and every entry is a function.
+        unsafe { (*table).CreateHeap = create_heap };
+        // (A kind no other test takes pieces of.)
+        let kind = Kind::Shared;
+        for (code, asked_again) in [(E_OUTOFMEMORY, true), (E_INVALIDARG, false)] {
+            let mut device = Device { table, code, asked: 0 };
+            let at = (&raw mut device).cast::<c_void>();
+            // A frame's buffers, all of which are committed.
+            let burst = || {
+                for _ in 0..500 {
+                    // SAFETY: `at` stands for a device for this call.
+                    let host = unsafe { ID3D12Device::from_raw_borrowed(&at) }.unwrap();
+                    assert!(take(host, kind, STEP).is_none());
+                }
+                // SAFETY: a plain read of the live `device`.
+                unsafe { (*at.cast::<Device>()).asked }
+            };
+            assert_eq!(burst(), 1, "{code:?}");
+            std::thread::sleep(std::time::Duration::from_millis(600));
+            assert_eq!(burst(), 1 + usize::from(asked_again), "{code:?}");
+            pools()[kind as usize].refused.made();
+        }
+    }
 }
 
 #[cfg(test)]
