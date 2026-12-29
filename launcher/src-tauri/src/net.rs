@@ -60,10 +60,14 @@ pub fn get_text(url: &str, seconds: u64) -> io::Result<String> {
     body.read_to_string().map_err(io::Error::other)
 }
 
-/// A file of at most `most` bytes, `None` for a larger one.
-pub fn get_bytes(url: &str, seconds: u64, most: u64) -> io::Result<Option<Vec<u8>>> {
+/// A file of at most `most` bytes, `None` for a larger one. `whole`: the seconds all of it may take, so a server that
+/// sends a byte now and then does not keep the job for ever.
+pub fn get_bytes(url: &str, seconds: u64, whole: u64, most: u64) -> io::Result<Option<Vec<u8>>> {
     let mut answer = agent(url, seconds)?
         .get(url)
+        .config()
+        .timeout_recv_body(Some(Duration::from_secs(whole)))
+        .build()
         .call()
         .map_err(io::Error::other)?;
     let mut bytes = vec![];
@@ -220,6 +224,40 @@ mod tests {
         let url = server(vec!["wrong"]);
         assert!(download_checked(&ui, "x", &[&url], sha, &to, 5).is_err());
         assert_eq!(fs::read(&to).unwrap(), b"right", "the good file is lost");
+    }
+
+    #[test]
+    fn a_file_that_comes_in_drops_is_given_up_and_a_slow_whole_one_arrives() {
+        // A byte every 100 ms: each read is quick, and `end` is where the server stops.
+        let drip = |end: usize| {
+            let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+            let address = format!("http://{}/", listener.local_addr().unwrap());
+            std::thread::spawn(move || {
+                let (mut stream, _) = listener.accept().unwrap();
+                let _ = stream.read(&mut [0; 2048]);
+                let head = format!(
+                    "HTTP/1.1 200 OK\r\nContent-Length: {end}\r\nConnection: close\r\n\r\n"
+                );
+                let _ = stream.write_all(head.as_bytes());
+                for _ in 0..end {
+                    if stream.write_all(b"x").is_err() {
+                        break;
+                    }
+                    std::thread::sleep(Duration::from_millis(100));
+                }
+            });
+            address
+        };
+        let start = Instant::now();
+        assert!(get_bytes(&drip(150), 5, 1, 1000).is_err());
+        assert!(
+            start.elapsed() < Duration::from_secs(8),
+            "{:?}",
+            start.elapsed()
+        );
+        let whole = get_bytes(&drip(5), 5, 30, 1000).unwrap();
+        assert_eq!(whole.unwrap(), b"xxxxx");
+        assert_eq!(get_bytes(&drip(5), 5, 30, 4).unwrap(), None);
     }
 
     #[test]

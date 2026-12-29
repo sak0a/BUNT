@@ -14,9 +14,12 @@ use crate::ui::Done;
 const UNSPLASH: &str = "https://images.unsplash.com/";
 const UNSPLASH_SIZE: &str = "?w=2560&q=85&fm=jpg";
 
+/// How long all of a picture may take.
+const WHOLE: u64 = 300;
+
 pub fn download(url: &str) -> Done<Vec<u8>> {
     let most = LARGEST_IMAGE as u64;
-    match net::get_bytes(url, SECONDS, most) {
+    match net::get_bytes(url, SECONDS, WHOLE, most) {
         Ok(Some(bytes)) => Ok(bytes),
         Ok(None) => Err(text!("backdrops.large", &(most >> 20)).into()),
         Err(_) => Err(text!("backdrops.offline").into()),
