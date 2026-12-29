@@ -910,6 +910,43 @@ const REFLECTION_FILTERS: &[&str] = &[
     "ff6fdf23ce0b9048", // SpatialFilter
 ];
 
+/// The reflections' rays in bins. Each group takes 32 rays of the picture's
+/// list, by its number (`group + base` in their replacements), and the last
+/// group of a bin need not be full. By hash, in order. (Read by Darner,
+/// trustno1-coder, 8a09eb4d1f and 299129fc52, and LarpCity 8d4d468,
+/// GPL-3.0-or-later.)
+const BINNED_RAYS: &[&str] = &[
+    "08e50a381bf0a55d", // RaytraceVBuffer_RayBinning_ShaderBinning_Shared
+    "41d9434155880e8a", // RaytraceVBuffer_RayBinning_ShaderBinning_Mixed
+    "697f2629f7dc5be0", // RaytraceVBuffer_Voxels_RayBinning
+    "6d7fe7745ab9c6d8", // RaytraceVBuffer_RayBinning_ShaderBinning_Mixed_WithFar
+    "8e5d070d8d4793ea", // RaytraceVBuffer_RayBinning_ShaderBinning_Shared_WithFar
+];
+
+/// `JAXE_SPLIT_BINNED_RAYS=1`: the dispatches of [`BINNED_RAYS`] are taken in
+/// parts where the picture can hold more than [`PART`] groups of them
+/// ([`ray_groups`]). Off by default: that they pass it in play is not shown
+/// ([`asked`] says it of a run), and parts cost a clamp, a barrier and two
+/// executions more each.
+fn split_binned_rays() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| {
+        let on = std::env::var("JAXE_SPLIT_BINNED_RAYS").is_ok_and(|v| v.trim() == "1");
+        if on {
+            tracing::info!("indirect: binned rays in parts where the picture can pass {PART} groups (JAXE_SPLIT_BINNED_RAYS)");
+        }
+        on
+    })
+}
+
+/// The most groups one of [`BINNED_RAYS`] can run on `grid`: a ray for each
+/// pixel of whole tiles of 16 x 16 (one for four on a half-size grid), 32 to a
+/// group, and as many groups again for the bins' last ones.
+fn ray_groups(((width, height), full): Grid) -> u32 {
+    let tiles = u64::from(width.div_ceil(16)) * u64::from(height.div_ceil(16));
+    u32::try_from(tiles * if full { 8 } else { 2 } * 2).unwrap_or(u32::MAX)
+}
+
 /// Whether the title's reflections run on a half-size grid, as its last
 /// reflection setup made them ([`set_reflection_grid`]). Until one is seen,
 /// a full-size grid is taken: the most groups.
@@ -942,32 +979,47 @@ fn filter_groups(((width, height), full): Grid) -> u32 {
 }
 
 /// How many of the [`SPLIT`] parts of a dispatch of program `hash` are
-/// executed: for [`REFLECTION_FILTERS`] those its most groups fill, and one
-/// to spare; for the others all.
+/// executed: for [`REFLECTION_FILTERS`] and, where [`split_binned_rays`],
+/// [`BINNED_RAYS`] those its most groups fill, and one to spare; for the
+/// others all.
 pub(crate) fn parts(hash: &str) -> u32 {
-    parts_at(hash, grid())
+    parts_at(hash, grid(), split_binned_rays)
 }
 
-/// [`parts`], with the grid given.
-fn parts_at(hash: &str, grid: Grid) -> u32 {
-    if REFLECTION_FILTERS.binary_search(&hash).is_err() {
+/// [`parts`], with the grid and whether binned rays are split given.
+fn parts_at(hash: &str, grid: Grid, split_rays: impl FnOnce() -> bool) -> u32 {
+    let most = if REFLECTION_FILTERS.binary_search(&hash).is_ok() {
+        filter_groups(grid)
+    } else if BINNED_RAYS.binary_search(&hash).is_ok() && split_rays() {
+        ray_groups(grid)
+    } else {
         return SPLIT;
-    }
-    (filter_groups(grid).div_ceil(PART) + 1).min(SPLIT)
+    };
+    (most.div_ceil(PART) + 1).min(SPLIT)
 }
 
 /// Whether an indirect dispatch of program `hash` is executed as the title
 /// made it, and why: every program but those of [`OVER`], and of
-/// [`REFLECTION_FILTERS`] on a grid where they can pass [`PART`].
+/// [`REFLECTION_FILTERS`] and, where asked for, [`BINNED_RAYS`] on a grid
+/// where they can pass [`PART`].
 pub(crate) fn bounded(hash: &str) -> Option<Bound> {
-    bounded_at(hash, grid(), big_render)
+    bounded_at(hash, grid(), big_render, split_binned_rays)
 }
 
-/// [`bounded`], with the grid and whether the render size is a big one
-/// given. The filters go by the output's size: the render size is never
-/// over it, and can change during the run.
-fn bounded_at(hash: &str, grid: Grid, big_render: impl FnOnce() -> bool) -> Option<Bound> {
+/// [`bounded`], with the grid, whether the render size is a big one and
+/// whether binned rays are split given. The filters and the rays go by the
+/// output's size: the render size is never over it, and can change during the
+/// run.
+fn bounded_at(
+    hash: &str,
+    grid: Grid,
+    big_render: impl FnOnce() -> bool,
+    split_rays: impl FnOnce() -> bool,
+) -> Option<Bound> {
     if OVER.binary_search(&hash).is_ok() {
+        return None;
+    }
+    if BINNED_RAYS.binary_search(&hash).is_ok() && ray_groups(grid) > PART && split_rays() {
         return None;
     }
     if REFLECTION_FILTERS.binary_search(&hash).is_ok() {
@@ -1243,8 +1295,9 @@ mod clamp_shader_tests {
     use windows::core::{Interface, PCSTR, s};
 
     use super::{
-        BOUNDED, Bound, IN_PARTS, MESH, MeshWatch, OVER, PART, REFLECTION_FILTERS, SOURCE, SPLIT,
-        bounded_at, filter_groups, make_for, mesh_bytes, parts_at, record_clamp_at,
+        BINNED_RAYS, BOUNDED, Bound, IN_PARTS, MESH, MeshWatch, OVER, PART, REFLECTION_FILTERS,
+        SOURCE, SPLIT, bounded_at, filter_groups, make_for, mesh_bytes, parts_at, ray_groups,
+        record_clamp_at,
     };
 
     #[test]
@@ -1473,11 +1526,11 @@ mod clamp_shader_tests {
                 for hash in REFLECTION_FILTERS {
                     // Whatever JAXE_SPLIT_UNREAD says.
                     for big in [false, true] {
-                        let as_made = bounded_at(hash, grid, || big).is_some();
+                        let as_made = bounded_at(hash, grid, || big, || false).is_some();
                         assert_eq!(as_made, parts.is_none(), "{hash} {grid:?}");
                     }
                     if let Some(parts) = parts {
-                        assert_eq!(parts_at(hash, grid), parts, "{grid:?}");
+                        assert_eq!(parts_at(hash, grid, || false), parts, "{grid:?}");
                         let run: u32 = (0..parts).map(|p| part_groups(groups, p)).sum();
                         assert_eq!(run, groups, "{grid:?}: groups lost");
                     }
@@ -1494,10 +1547,10 @@ mod clamp_shader_tests {
                 for h in (200..=4320).step_by(8) {
                     let grid = ((w, h), full);
                     let groups = filter_groups(grid);
-                    if bounded_at(hash, grid, || false).is_some() {
+                    if bounded_at(hash, grid, || false, || false).is_some() {
                         assert!(groups <= PART, "{grid:?}");
                     } else {
-                        assert!(groups <= parts_at(hash, grid) * PART, "{grid:?}");
+                        assert!(groups <= parts_at(hash, grid, || false) * PART, "{grid:?}");
                     }
                 }
             }
@@ -1514,22 +1567,60 @@ mod clamp_shader_tests {
         assert!(super::grid().1);
     }
 
+    /// Each of the five, where the picture can hold more groups than the host
+    /// runs and it is asked for; no program else is touched by it.
+    #[test]
+    fn binned_rays_are_taken_in_parts_only_where_asked_and_the_picture_can_pass_the_limit() {
+        for (output, half, full) in [
+            ((1280, 720), (14_400, None), (57_600, None)),
+            ((1664, 936), (24_544, None), (98_176, Some(3))),
+            ((1920, 1080), (32_640, None), (130_560, Some(3))),
+            ((2560, 1440), (57_600, None), (230_400, Some(5))),
+            ((3840, 2160), (129_600, Some(3)), (518_400, Some(8))),
+        ] {
+            for (is_full, (groups, parts)) in [(false, half), (true, full)] {
+                let grid = (output, is_full);
+                assert_eq!(ray_groups(grid), groups, "{grid:?}");
+                for hash in BINNED_RAYS {
+                    let split = bounded_at(hash, grid, || false, || true).is_none();
+                    assert_eq!(split, parts.is_some(), "{hash} {grid:?}");
+                    if let Some(parts) = parts {
+                        assert_eq!(parts_at(hash, grid, || true), parts, "{grid:?}");
+                        let run: u32 = (0..parts).map(|p| part_groups(groups, p)).sum();
+                        assert_eq!(run, groups, "{grid:?}: groups lost");
+                    }
+                    // Not asked for: as before, whatever the picture.
+                    assert_eq!(bounded_at(hash, grid, || false, || false), Some(Bound::Unread));
+                    assert_eq!(bounded_at(hash, grid, || true, || false), None);
+                    assert_eq!(parts_at(hash, grid, || false), SPLIT);
+                }
+                let unread = "39f0e9aeb156a61c";
+                assert_eq!(bounded_at(unread, grid, || false, || true), Some(Bound::Unread));
+                for (hash, bound) in BOUNDED {
+                    assert_eq!(bounded_at(hash, grid, || false, || true), Some(*bound));
+                }
+            }
+        }
+        assert!(BINNED_RAYS.windows(2).all(|w| w[0] < w[1]));
+        assert!(BINNED_RAYS.iter().all(|h| !OVER.contains(h) && !REFLECTION_FILTERS.contains(h)));
+    }
+
     #[test]
     fn the_other_programs_split_as_before() {
         let grid = ((3440, 1440), true);
         for (hash, bound) in BOUNDED {
             assert!(REFLECTION_FILTERS.binary_search(hash).is_err());
-            assert_eq!(bounded_at(hash, grid, || true), Some(*bound), "{hash}");
+            assert_eq!(bounded_at(hash, grid, || true, || false), Some(*bound), "{hash}");
         }
         for hash in OVER {
-            assert_eq!(bounded_at(hash, grid, || false), None, "{hash}");
-            assert_eq!(parts_at(hash, grid), SPLIT, "{hash}");
+            assert_eq!(bounded_at(hash, grid, || false, || false), None, "{hash}");
+            assert_eq!(parts_at(hash, grid, || false), SPLIT, "{hash}");
         }
         // CS_ScreenProbes_ActivateRays, in no table: by the render size.
         let unread = "39f0e9aeb156a61c";
-        assert_eq!(bounded_at(unread, grid, || true), None);
-        assert_eq!(bounded_at(unread, grid, || false), Some(Bound::Unread));
-        assert_eq!(parts_at(unread, grid), SPLIT);
+        assert_eq!(bounded_at(unread, grid, || true, || false), None);
+        assert_eq!(bounded_at(unread, grid, || false, || false), Some(Bound::Unread));
+        assert_eq!(parts_at(unread, grid, || false), SPLIT);
         assert!(OVER.windows(2).all(|w| w[0] < w[1]));
         assert!(REFLECTION_FILTERS.windows(2).all(|w| w[0] < w[1]));
         assert!(BOUNDED.windows(2).all(|w| w[0].0 < w[1].0));
