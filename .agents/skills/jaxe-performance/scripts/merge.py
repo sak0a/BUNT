@@ -45,7 +45,11 @@ def check_drive(root, base, head, engine):
         report["engines"] == {side: builds.get(side) for side in "AB"},
         "recorded build hashes do not match the measured engines",
     )
-    print(report["status"], *report["failures"], *report["review"])
+    findings = "; ".join([*report["failures"], *report["review"]])
+    print(report["status"], *([findings] if findings else []))
+    # A clear verdict does not weigh these. Whoever merges has to see that they disagree with it.
+    for finding in report["beside_verdict"]:
+        print(f"  B is worse outside the verdict: {finding}")
     return report["status"] == "TIMING_CLEAR"
 
 

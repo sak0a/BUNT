@@ -17,8 +17,13 @@ EXIT = {"TIMING_CLEAR": 0, "REGRESSION": 1, "INVALID": 2, "REVIEW": 3}
 # Relative deterioration in percent. Hitches use extra events per minute.
 LIMITS = {"fps": 3, "p95_ms": 8, "p99_ms": 12, "p999_ms": 15}
 HITCHES = {"h50": 3, "h100": 0.5, "h500": 0}
-# Tail figures also reported over all scored intervals of an arm. No limit applies to them.
+# Tail figures also reported over all scored intervals of an arm. Past a limit above they ask for a review.
 POOLED = ("p99_ms", "p999_ms", "max_ms")
+# The slowest second or so of a run. Clearly worse: B's median past every A run and by the first percentage,
+# or its worst run past the worst of A by the second.
+STRETCH = (8, 25)
+# Figures outside the verdict and the percent at which a loss in them is said beside it.
+BESIDE = {"low_1pct_fps": LIMITS["p99_ms"], "low_01pct_fps": LIMITS["p999_ms"]}
 COLUMNS = {
     "unix_ms",
     "present_us",
@@ -579,7 +584,7 @@ def differences(a, b):
     return {k for k in a.keys() | b.keys() if a.get(k) != b.get(k)}
 
 
-def assess(runs):
+def assess(runs, pooled=None):
     arms = [[v["metrics"] for k, v in runs.items() if k.startswith(side)] for side in "AB"]
     summary = {}
     failures, review = [], []
@@ -604,7 +609,9 @@ def assess(runs):
     if len(runs) < 8:
         review.append("one ABBA block only")
     unverified = [name for name, run in runs.items() if "window_focus" not in run]
-    if 0 < len(unverified) < len(runs):
+    if len(unverified) == len(runs):
+        review.append("window focus not recorded in any run: show separately that the game was in front throughout")
+    elif unverified:
         review.append(f"window focus not recorded in {', '.join(unverified)}, needs separate evidence")
     setups = {name: run.get("drive_setup") for name, run in runs.items()}
     if any(setup != setups["A1"] for setup in setups.values()):
@@ -633,6 +640,11 @@ def assess(runs):
             for arm in arms
         ):
             review.append(f"wide spread in {key}")
+        # A median over runs hides one bad run, and percentiles of single runs hide a tail that all share.
+        row = (pooled or {}).get(key)
+        if row and key not in failures and row["loss_pct"] > limit + 1e-9:
+            review.append(f"pooled {key} is {row['loss_pct']:.1f} % worse in B over all frames "
+                          f"({row['A']:g} to {row['B']:g} ms, limit {limit} %) while the medians of the runs stay within it")
     for key, limit in HITCHES.items():
         totals = [sum(x[key] for x in arm) for arm in arms]
         rates = [60 * total / sum(x["seconds"] for x in arm) for total, arm in zip(totals, arms)]
@@ -657,14 +669,39 @@ def assess(runs):
             review.append(f"increased {key} beyond baseline spread")
     if summary["max_ms"]["B"]["max"] > max(100, 1.15 * summary["max_ms"]["A"]["max"]):
         review.append("worse single stall")
+    if row := summary.get("worst_60_frames_ms"):
+        a, b = [row[side]["median"] for side in "AB"]
+        row["loss_pct"] = 100 * (b - a) / a
+        usual, single = STRETCH
+        if row["loss_pct"] > usual and b > row["A"]["max"]:
+            review.append(f"the worst 60 frames in a row take {row['loss_pct']:.1f} % longer in B ({a:g} to {b:g} ms"
+                          + (", under 60 fps only in B)" if a <= 1000 < b else ")"))
+        elif row["B"]["max"] > (1 + single / 100) * row["A"]["max"]:
+            review.append(f"one run of B has a far slower stretch than any of A (its worst 60 frames in a row take "
+                          f"{row['B']['max']:g} ms, those of A {row['A']['max']:g} ms at most)")
     if any(summary["boundary_max_ms"][s]["max"] >= 100 for s in "AB"):
         review.append("stall in a boundary row")
     status = "REGRESSION" if failures else "REVIEW" if review else "TIMING_CLEAR"
     return {"status": status, "failures": failures, "review": review, "summary": summary, "runs": runs}
 
 
+def beside(summary):
+    """Figures outside the verdict that say B is worse. A reader must see them next to it."""
+    said = []
+    for key, limit in BESIDE.items():
+        a, b = [summary[key][side]["median"] for side in "AB"]
+        if 100 * (a - b) / a > limit + 1e-9:
+            said.append(f"{key} falls from {a:.1f} to {b:.1f} ({100 * (b - a) / a:+.1f} %)")
+    row = summary["longest_over_60hz_frames"]
+    a, b = [row[side]["median"] for side in "AB"]
+    # Counts of a few frames double by chance.
+    if b > max(2 * a, a + 10, row["A"]["max"]):
+        said.append(f"the longest run of frames over 1/60 s grows from {a:g} to {b:g} frames")
+    return said
+
+
 def pool(intervals):
-    """Tails over every scored interval of an arm, and of each ABBA block. Reported only."""
+    """Tails over every scored interval of an arm, and of each ABBA block."""
     order = ORDER[:len(intervals)]
     arms = [[intervals[k] for k in order if k.startswith(side)] for side in "AB"]
 
@@ -721,13 +758,16 @@ def compare(root, variable):
     require(
         differences(configs["A"], configs["B"]) == {variable}, "expected only the declared change across arms"
     )
+    pooled = pool(intervals)
+    verdict = assess(runs, pooled)
     return dict(
         variable=variable,
         route=configs["A"]["route"],
         route_blake3=runs["A1"]["route_blake3"],
         engines={k: v["engine"] for k, v in configs.items()},
-        **assess(runs),
-        pooled=pool(intervals),
+        **verdict,
+        pooled=pooled,
+        beside_verdict=beside(verdict["summary"]),
     )
 
 

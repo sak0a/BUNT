@@ -23,7 +23,7 @@ PASSED = ("12:36:30 viewport check pass tracked=195 samples=195 missing=0 stalle
           "last_frames=Some((4700, 4699))\n12:36:30 detached=true camera mismatches=0\n")
 
 
-def fixture(root, mode="flat", *, cli=False, switch=False, runs=8, legacy=False):
+def fixture(root, mode="flat", *, cli=False, switch=False, runs=8, legacy=False, focus=True):
     for i, name in enumerate(("A1", "B1", "B2", "A2", "A3", "B3", "B4", "A4")[:runs]):
         b = name.startswith("B")
         folder = root / name
@@ -82,6 +82,10 @@ def fixture(root, mode="flat", *, cli=False, switch=False, runs=8, legacy=False)
                     times = [20000] * 25 + [500000]
                 if name == "B2" and mode == "burst" and 30 <= j < 50:
                     times = [20000] * 48 + [40000]
+                if b and mode == "lows" and 20 <= j < 60:
+                    # p99 and p99.9 stay inside their limits. What lies behind them does not.
+                    slow = 49900 if j in (25, 35, 45, 55) else 22900
+                    times = [20000] * 48 + [slow, 40000 - slow] if slow < 40000 else [20000] * 47 + [slow, 10100]
                 if b and mode == "pooled_only" and 30 <= j < 40:
                     slow = 24000 if name in ("B1", "B3") else 21600
                     times = [20000] * 48 + [40000 - slow, slow]
@@ -102,12 +106,14 @@ def fixture(root, mode="flat", *, cli=False, switch=False, runs=8, legacy=False)
                         0,
                     ]
                 )
+        if focus:
+            newer_columns(folder)
 
 
 class WindowFocusTests(unittest.TestCase):
     def test_scoring_rejects_lost_or_unknown_focus_only_inside_the_lap(self):
         with tempfile.TemporaryDirectory() as root:
-            fixture(Path(root), runs=1)
+            fixture(Path(root), runs=1, focus=False)
             path = Path(root) / "A1" / "perf-1.csv"
             lines = path.read_text().splitlines()
             start = 1800000000000
@@ -353,8 +359,9 @@ class MergeTests(unittest.TestCase):
         self.assertIn("TIMING_CLEAR", self.check_merge("--drive", "drive", expected=0))
 
     def test_merge_holds_until_focus_and_scene_of_both_builds_are_known(self):
-        fixture(self.drive)
+        fixture(self.drive, focus=False)
         self.record(self.drive)
+        self.assertIn("window focus not recorded in any run", self.check_merge("--drive", "drive"))
         for folder in self.drive.glob("B*"):
             newer_columns(folder)
         self.assertIn("window focus not recorded in A1, A2, A3, A4", self.check_merge("--drive", "drive"))
@@ -411,14 +418,29 @@ class MergeTests(unittest.TestCase):
                 self.assertIn("HOLD", result)
                 self.assertIn(reason, result)
 
-    def test_pooled_tail_gap_alone_adds_no_merge_finding(self):
+    def test_merge_names_a_pooled_tail_gap_that_the_medians_hide(self):
         fixture(self.drive, mode="burst")
         self.record(self.drive)
         self.assertEqual(
             self.check_merge("--drive", "drive"),
-            "Drive 1 REVIEW wide spread in p999_ms\n"
+            "Drive 1 REVIEW wide spread in p999_ms; pooled p999_ms is 100.0 % worse in B over all frames "
+            "(20 to 40 ms, limit 15 %) while the medians of the runs stay within it\n"
             "HOLD - resolve every regression or review finding before merging\n",
         )
+
+    def test_merge_holds_on_a_worse_tail_or_stretch_and_says_what_a_clear_verdict_leaves_out(self):
+        for mode, finding in (("pooled_only", "pooled p999_ms is 20.0 % worse"),
+                              ("cadence", "the worst 60 frames in a row take 25.0 % longer")):
+            root = self.root / mode
+            root.mkdir()
+            fixture(root, mode=mode)
+            self.record(root)
+            self.assertIn(finding, self.check_merge("--drive", mode))
+        fixture(self.drive, mode="lows")
+        self.record(self.drive)
+        text = self.check_merge("--drive", "drive", expected=0)
+        self.assertIn("Drive 1 TIMING_CLEAR\n  B is worse outside the verdict: low_1pct_fps falls from 50.0 to 4", text)
+        self.assertIn("  B is worse outside the verdict: low_01pct_fps falls from 50.0 to 22", text)
 
 
 class DriveTests(unittest.TestCase):
@@ -582,7 +604,9 @@ class DriveTests(unittest.TestCase):
         # perflog.rs writes one decimal place for drops per frame.
         path = self.root / "B2/perf-1.csv"
         rows = path.read_text().splitlines()
-        rows[10] = rows[10].rsplit(",", 1)[0] + f",{1 / 50:.1f}"
+        cells = rows[10].split(",")
+        cells[rows[0].split(",").index("dropped")] = f"{1 / 50:.1f}"
+        rows[10] = ",".join(cells)
         path.write_text("\n".join(rows))
         report = self.cli(3)
         self.assertEqual(report["status"], "REVIEW")
@@ -665,7 +689,9 @@ class DriveTests(unittest.TestCase):
 
     def test_same_fps_and_percentiles_reveal_a_long_slow_stretch_across_rows(self):
         fixture(self.root, mode="cadence")
-        report = self.cli(0)
+        report = self.cli(3)
+        self.assertEqual((report["failures"], report["review"]), ([], [
+            "the worst 60 frames in a row take 25.0 % longer in B (1000 to 1250 ms, under 60 fps only in B)"]))
         a, b = [report["runs"][name]["metrics"] for name in ("A1", "B1")]
         for run in (a, b):
             self.assertEqual((run["fps"], run["p999_ms"], run["over_60hz_frames"]), (60, 25, 1780))
@@ -675,6 +701,26 @@ class DriveTests(unittest.TestCase):
         self.assertEqual(report["pooled"]["p999_ms"]["block_deltas"], [0, 0])
         self.root /= "B1"
         self.assertEqual(self.cli(3, "--inspect")["metrics"], b)
+
+    def test_a_slightly_slower_stretch_or_one_far_slower_run_are_told_apart(self):
+        a = gate.metrics([20000] * 5000)
+        a.update(over_budget_rows=0, dropped_peak=0, boundary_max_ms=20, vram_peak_mib=1024, vram_median_mib=900,
+                 worst_60_frames_ms=1000)
+        def review(*worst):
+            runs = {k: {"metrics": dict(a), "window_focus": "verified"} for k in gate.ORDER}
+            for name, ms in zip(("A1", "A2", "A3", "A4", "B1", "B2", "B3", "B4"), worst):
+                runs[name]["metrics"]["worst_60_frames_ms"] = ms
+            return gate.assess(runs)["review"]
+        # No longer by the limit, or no longer than an A run was: nothing to say.
+        self.assertEqual(review(1000, 1000, 1000, 1000, 1080, 1080, 1080, 1080), [])
+        self.assertEqual(review(1000, 1000, 1000, 1200, 1100, 1100, 1100, 1100), [])
+        self.assertEqual(review(1300, 1300, 1300, 1300, 1000, 1000, 1000, 1000), [])
+        self.assertEqual(review(1000, 1000, 1000, 1000, 1000, 1000, 1000, 1250), [])
+        self.assertIn("8.1 % longer in B (1000 to 1081 ms, under 60 fps only in B)",
+                      review(1000, 1000, 1000, 1000, 1081, 1081, 1081, 1081)[0])
+        self.assertIn("(1200 to 1400 ms)", review(1200, 1200, 1200, 1200, 1400, 1400, 1400, 1400)[0])
+        self.assertIn("one run of B has a far slower stretch than any of A (its worst 60 frames in a row take 1251 ms",
+                      review(1000, 1000, 1000, 1000, 1000, 1000, 1000, 1251)[0])
 
     def test_60hz_uses_raw_microseconds_and_includes_first_and_last_windows(self):
         self.assertEqual(gate.cadence([16666, 16667] * 30), {
@@ -707,10 +753,12 @@ class DriveTests(unittest.TestCase):
         self.assertEqual(report["p99_ms"], {"A": 60, "B": 60, "block_deltas": [0, 0], "loss_pct": 0})
         self.assertEqual(report["max_ms"], {"A": 100, "B": 60, "block_deltas": [-30, -40]})
 
-    def test_one_slow_run_moves_pooled_p999_while_median_and_verdict_stay(self):
+    def test_one_slow_run_moves_pooled_p999_and_asks_for_review_while_the_median_stays(self):
         fixture(self.root, mode="burst")
         report = self.cli(3)
-        self.assertEqual((report["failures"], report["review"]), ([], ["wide spread in p999_ms"]))
+        self.assertEqual((report["failures"], report["review"]), ([], ["wide spread in p999_ms",
+            "pooled p999_ms is 100.0 % worse in B over all frames (20 to 40 ms, limit 15 %) "
+            "while the medians of the runs stay within it"]))
         row = report["summary"]["p999_ms"]
         self.assertEqual((row["B"]["median"], row["B"]["max"], row["loss_pct"]), (20, 40, 0))
         self.assertEqual(row["block_deltas"], [10, 0])
@@ -721,10 +769,12 @@ class DriveTests(unittest.TestCase):
         self.assertEqual(pooled["p99_ms"], {"A": 20, "B": 20, "block_deltas": [0, 0], "loss_pct": 0})
         self.assertEqual(pooled["max_ms"], {"A": 20, "B": 40, "block_deltas": [20, 0]})
 
-    def test_pooled_loss_above_the_per_run_limit_is_descriptive_only(self):
+    def test_pooled_loss_above_the_per_run_limit_needs_review(self):
         fixture(self.root, mode="pooled_only")
-        report = self.cli(0)
-        self.assertEqual(report["status"], "TIMING_CLEAR")
+        report = self.cli(3)
+        self.assertEqual((report["status"], report["failures"]), ("REVIEW", []))
+        self.assertEqual(len(report["review"]), 1)
+        self.assertIn("pooled p999_ms is 20.0 % worse in B over all frames (20 to 24 ms, limit 15 %)", report["review"][0])
         self.assertAlmostEqual(report["summary"]["p999_ms"]["loss_pct"], 14)
         self.assertEqual(report["pooled"]["p999_ms"]["loss_pct"], 20)
 
@@ -741,7 +791,8 @@ class DriveTests(unittest.TestCase):
         for name in gate.ORDER:
             self.drop_samples(name, [(5, 0), (90, int(name == "B2"))])
         report = self.cli(3)
-        self.assertEqual(report["review"], ["B2 increased observed classified_drops"])
+        self.assertEqual(report["review"][0], "B2 increased observed classified_drops")
+        self.assertIn("the worst 60 frames in a row", report["review"][1])
         self.assertEqual(report["route_blake3"], ROUTE)
         self.assertEqual(report["pooled"]["frames"], {"A": 21360, "B": 21360})
         self.assertEqual(report["pooled"]["p999_ms"]["block_deltas"], [0, 0])
@@ -755,32 +806,36 @@ class DriveTests(unittest.TestCase):
         fixture(self.root, cli=True, switch=True)
         report = self.cli(0, "--variable", "JAXE_COPY_SLAB_REUSE")
         self.assertEqual(list(report), ["variable", "route", "route_blake3", "engines", "status",
-                                        "failures", "review", "summary", "runs", "pooled"])
+                                        "failures", "review", "summary", "runs", "pooled", "beside_verdict"])
         self.assertEqual(list(report["pooled"]), ["frames", *gate.POOLED])
         self.assertEqual(list(report["summary"]["p999_ms"]),
                          ["A", "B", "block_deltas", "baseline_range", "loss_pct"])
         run = ["route_blake3", "start_ms", "end_ms", "sha256", "metrics", "activity", "pressure",
-               "blockers", "redacted"]
+               "blockers", "redacted", "window_focus"]
         self.assertEqual(list(report["runs"]["A1"]), run)
         self.assertEqual(list(self.cli(2)), ["status", "reason"])
         self.root = self.root / "B1"
         self.assertEqual(list(self.cli(3, "--inspect")), ["status", "engine", "route", *run])
 
     def test_added_columns_score_as_before_wherever_they_stand(self):
-        fixture(self.root)
-        old = self.cli(0)
-        self.assertNotIn("focus", json.dumps(old))
+        fixture(self.root, focus=False)
+        old = self.cli(3)
+        unproven = ["window focus not recorded in any run: show separately that the game was in front throughout"]
+        self.assertEqual((old["status"], old["failures"], old.pop("review")), ("REVIEW", [], unproven))
+        self.assertNotIn("window_focus", json.dumps(old))
         for name in old["runs"]:
             newer_columns(self.root / name, first=name in ("A1", "B1"))
         new = self.cli(0)
         self.assertEqual({run.pop("window_focus") for run in new["runs"].values()}, {"verified"})
+        self.assertEqual((new.pop("status"), new.pop("review")), ("TIMING_CLEAR", []))
+        del old["status"]
         for report in (old, new):
             for run in report["runs"].values():
                 del run["sha256"]
         self.assertEqual(old, new)
 
     def test_focus_recorded_by_one_build_needs_review_and_by_one_run_is_invalid(self):
-        fixture(self.root)
+        fixture(self.root, focus=False)
         for name in ("B1", "B2", "B3", "B4"):
             newer_columns(self.root / name)
         report = self.cli(3)
@@ -790,13 +845,13 @@ class DriveTests(unittest.TestCase):
         self.assertRegex(self.cli(2)["reason"], "A2: perf CSV columns differ between runs of one engine")
 
     def test_one_binary_cannot_record_focus_in_one_arm_only(self):
-        fixture(self.root, cli=True, switch=True)
+        fixture(self.root, cli=True, switch=True, focus=False)
         for name in ("B1", "B2", "B3", "B4"):
             newer_columns(self.root / name)
         self.assertRegex(self.cli(2, "--variable", "JAXE_COPY_SLAB_REUSE")["reason"], "B1: perf CSV columns")
 
     def test_lost_focus_invalidates_the_comparison(self):
-        fixture(self.root)
+        fixture(self.root, focus=False)
         for name in ("A1", "B1", "B2", "A2", "A3", "B3", "B4", "A4"):
             newer_columns(self.root / name, "0" if name == "B3" else "1")
         self.assertEqual(self.cli(2)["reason"], "B3: game window focus lost or unverified")
@@ -835,9 +890,9 @@ class DriveTests(unittest.TestCase):
             over_budget_rows=0, dropped_peak=0, boundary_max_ms=20, vram_peak_mib=1024, vram_median_mib=900
         )
         b = {**a, "p99_ms": 22.4, "fps": 48.5}
-        runs = {k: {"metrics": a if k.startswith("A") else b} for k in gate.ORDER}
+        runs = {k: {"metrics": a if k.startswith("A") else b, "window_focus": "verified"} for k in gate.ORDER}
         self.assertEqual(gate.assess(runs)["status"], "TIMING_CLEAR")
-        runs["B1"] = {"metrics": {**b, "fps": 45}}
+        runs["B1"] = {**runs["B1"], "metrics": {**b, "fps": 45}}
         self.assertEqual(gate.assess(runs)["status"], "REVIEW")
 
     def test_hitch_rates_are_time_weighted(self):
