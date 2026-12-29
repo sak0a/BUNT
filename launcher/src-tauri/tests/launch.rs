@@ -259,13 +259,17 @@ fn here(ctx: &Ctx, pcs: &[Hardware], case: &Case) -> Fields {
         suited: _,
     } = plan;
     let opti = opti.map(|o| {
-        // The two that only stand in for the upscaler have neither.
-        let own = ["lite", "dittosr"].contains(&o.mode.as_str());
+        // Those that only stand in for the upscaler have neither.
+        let own = ["lite", "dittosr", "noexcuse"].contains(&o.mode.as_str());
         let [count, fsr31] = match own {
             true => [String::new(), String::new()],
             false => [o.count.to_string(), boolean(o.fsr31)],
         };
-        [o.mode, count, o.upscaler, fsr31].join("|")
+        let sr_mode = match o.mode.as_str() {
+            "noexcuse" => o.sr_mode.to_string(),
+            _ => String::new(),
+        };
+        [o.mode, count, o.upscaler, fsr31, sr_mode].join("|")
     });
     let trial = bench.as_ref().and_then(|bench| bench.trial.as_ref());
     let trial = trial.map(|trial| {
@@ -539,6 +543,10 @@ fn every_branch_was_seen(cases: &[Case], answers: &[String]) {
         ", DittoSR skipped (other backend)",
         ", Lite requested",
         ", Lite skipped",
+        ", NoExcuse-SR requested (Balanced)",
+        ", NoExcuse-SR skipped (offline RX 6000/7000 only)",
+        ", NoExcuse-SR skipped (other backend)",
+        "noexcuse||fsr||2",
         "screen_lighting=medium",
         "frame_rate=15",
     ];

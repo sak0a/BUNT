@@ -178,6 +178,7 @@ fn each_choice(cases: &mut Vec<Case>) {
         (3, pcs::SMALL_OLD, HELPERS, PACK),
         // Only a card without a profile of its own gets the one the player picked.
         (4, pcs::UNKNOWN, &[], &["Profile"]),
+        (5, 2, &[("Upscaler", "NoExcuse-SR")], &["NoExcuseMode"]),
     ] {
         let start = Case {
             name: format!("each/{base}/{pc}"),
@@ -216,6 +217,7 @@ fn hidden_values(key: &str) -> &'static [&'static str] {
         "Shortcut" | "CrashSeen" | "ShaderOptSeen" | "FlickerSaved" => &["1"],
         "CacheDir" => &["/somewhere/else"],
         "RayTracing" => &["Profile", "Off", "High"],
+        "NativeFsrExact" => &["Auto", "Off", "On"],
         "FlickerProtection" => &["Auto", "Off", "Aggressive"],
         "AmdNrRayRegen" => &["Off", "FSR-RR (Native)"],
         "AmdNrOtterRR" | "AmdNrQuickRr" | "AmdNrQuickPt" => &["On", "Off"],
@@ -670,7 +672,13 @@ fn own_details(cases: &mut Vec<Case>, count: usize) {
             }
         }
     }
-    for upscaler in ["DittoSR (Experimental)", "FSR 4.1.2 Lite (Experimental)"] {
+    for upscaler in [
+        "DittoSR (Experimental)",
+        "FSR 4.1.2 Lite (Experimental)",
+        "NoExcuse-SR",
+        "FSR 4 INT8 Exact (RX 6000/7000)",
+        "FSR 4 FP8 Exact (RX 9000)",
+    ] {
         for version in ["Auto", "3.1 (FSR 3.1)", "4.0 (FSR 4)"] {
             for fg in [
                 "Off",
@@ -685,9 +693,12 @@ fn own_details(cases: &mut Vec<Case>, count: usize) {
                     ("Taa", "Off"),
                     ("Extra", "JAXE_DRIVE_BENCH=1"),
                     ("Extra", "JAXE_UPSCALER=off"),
+                    ("Extra", "JAXE_FSR_VERSION=3.1"),
+                    ("Extra", "JAXE_FSR_PATH=C:\\fsr"),
+                    ("NoExcuseMode", "Balanced"),
                     ("Theme", "Windows"),
                 ] {
-                    for pc in [0, 4] {
+                    for pc in [0, 2, 3, 4] {
                         let case = Case {
                             name: format!("upscaler/{upscaler}/{version}/{fg}/{own:?}/{pc}"),
                             pc,

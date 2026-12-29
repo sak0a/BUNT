@@ -153,8 +153,8 @@ pub fn plain_frame_gen(neural: &str) -> String {
 /// `Set-FrameGenKey`: the frame generation line of the game's file from what the launch runs, after its fallbacks.
 /// The ones F10 does not know (XeSS 3x and 4x, OptiScaler, ANR) are `default`, which it leaves as started.
 pub fn set_frame_gen_key(plan: &mut Plan) {
-    // Those two only stand in for the upscaler.
-    let is_upscaler = |o: &Opti| ["lite", "dittosr"].contains(&o.mode.as_str());
+    // Those only stand in for the upscaler.
+    let is_upscaler = |o: &Opti| ["lite", "dittosr", "noexcuse"].contains(&o.mode.as_str());
     let suite = plan.opti.as_ref().is_some_and(|o| !is_upscaler(o)) || plan.amdnr.is_some();
     plan.game
         .set("frame_gen", if suite { "default" } else { runs(&plan.env) });

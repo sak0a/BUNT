@@ -20,9 +20,13 @@ pub const OF_THIS_PC: [&str; 8] = [
     "PackDsp",
 ];
 
-/// Two upscalers that stand in for FSR, whose interface they have.
+/// Upscalers that stand in for FSR, whose interface they have. The player installs all but `LITE`.
 pub const LITE: &str = "FSR 4.1.2 Lite (Experimental)";
 pub const DITTO: &str = "DittoSR (Experimental)";
+pub const NOEXCUSE: &str = "NoExcuse-SR";
+pub const INT8: &str = "FSR 4 INT8 Exact (RX 6000/7000)";
+pub const FP8: &str = "FSR 4 FP8 Exact (RX 9000)";
+pub const STAND_INS: [&str; 5] = [LITE, DITTO, NOEXCUSE, INT8, FP8];
 
 impl Settings {
     /// What the file means: defaults for missing keys, and the values older versions wrote brought up to date.
@@ -48,9 +52,22 @@ impl Settings {
         if s.on("SupportPack") {
             s.set("SupportPack", "Custom");
         }
+        // On was the only pick of FSR's Exact files. Auto never said anything about the player's wish.
+        if s.on("NativeFsrExact")
+            && (s.is("Upscaler", "Profile") || s.is("Upscaler", "FSR"))
+            && (s.is("FsrVersion", "Auto") || s.is("FsrVersion", "4.1 (FSR 4)"))
+        {
+            s.set("Upscaler", INT8);
+        }
+        s.set("NativeFsrExact", "Off");
         for (key, valid, other) in [
             ("SupportPack", &["Auto", "Custom", "Off"][..], "Off"),
             ("KeroseneChannel", &["Latest upstream"], "Jaxe managed"),
+            (
+                "NoExcuseMode",
+                &["Quality", "Balanced", "Performance"],
+                "Quality",
+            ),
             ("FlickerProtection", &["Auto", "Off", "Aggressive"], "Auto"),
             (
                 "FastSimulation",
@@ -125,9 +142,9 @@ impl Settings {
         self.get(key).eq_ignore_ascii_case(value)
     }
 
-    /// Whether `Upscaler` is one of the two that stand in for FSR.
+    /// Whether `Upscaler` is one of those that stand in for FSR.
     pub fn stands_in(&self) -> bool {
-        self.is("Upscaler", LITE) || self.is("Upscaler", DITTO)
+        STAND_INS.iter().any(|name| self.is("Upscaler", name))
     }
 
     pub fn iter(&self) -> impl Iterator<Item = (&'static str, &str)> {
@@ -192,6 +209,11 @@ pub fn apply(doc: &mut Document, changes: &[(String, String)]) {
             doc.set(key, value);
         }
     }
+    // What an older value stood for can be missing in the file.
+    let now = Settings::read(doc);
+    for (key, value) in want.iter().filter(|(key, value)| now.get(key) != *value) {
+        doc.set(key, value);
+    }
 }
 
 #[cfg(test)]
@@ -215,6 +237,36 @@ mod tests {
             (s.get("Theme"), s.get("UiScale"), s.get("SmoothOnce")),
             ("Gold", "Auto", "6")
         );
+    }
+
+    #[test]
+    fn exact_files_turned_on_in_an_older_version_are_a_pick_of_the_upscaler() {
+        let pick = |text: &str| {
+            let s = Settings::read(&Document::parse(text));
+            assert_eq!(s.get("NativeFsrExact"), "Off", "{text}");
+            s.get("Upscaler").to_owned()
+        };
+        let on = "NativeFsrExact=On\n";
+        assert_eq!(pick(on), INT8);
+        assert_eq!(
+            pick(&format!("{on}Upscaler=FSR\nFsrVersion=4.1 (FSR 4)\n")),
+            INT8
+        );
+        // Neither another pick nor what was never one.
+        assert_eq!(pick(&format!("{on}Upscaler=XeSS\n")), "XeSS");
+        assert_eq!(pick(&format!("{on}FsrVersion=3.1 (FSR 3)\n")), "Profile");
+        assert_eq!(pick("NativeFsrExact=Auto\nUpscaler=FSR\n"), "FSR");
+
+        // Another pick then stays, and so does this one beside another change.
+        for (before, change_, after) in [
+            ("Upscaler=FSR\n", ("Upscaler", "FSR"), "FSR"),
+            ("", ("Upscaler", "Profile"), "Profile"),
+            ("", ("VSync", "On"), INT8),
+            ("", ("FsrVersion", "3.1 (FSR 3)"), INT8),
+        ] {
+            let doc = change(&format!("{on}{before}"), &[change_]);
+            assert_eq!(Settings::read(&doc).get("Upscaler"), after, "{change_:?}");
+        }
     }
 
     #[test]

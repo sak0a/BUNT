@@ -283,7 +283,9 @@ fn settings_are_found_by_page_words_and_change() {
     );
     assert_eq!(list(json!({ "page": "Controls" })).len(), 3);
     assert!(list(json!({ "search": "DLSS5" })).contains(&"AmdNrQuickNr".to_owned()));
-    assert!(list(json!({ "search": "DittoSR" })).contains(&"Upscaler".to_owned()));
+    for name in ["DittoSR", "NoExcuse", "FP8 Exact"] {
+        assert!(list(json!({ "search": name })).contains(&"Upscaler".to_owned()));
+    }
     assert_eq!(list(json!({ "changed_only": true })), ["Upscaler"]);
     assert!(list(json!({ "search": "nothing has this" })).is_empty());
     for wrong in [

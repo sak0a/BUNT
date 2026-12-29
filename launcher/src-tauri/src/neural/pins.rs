@@ -22,6 +22,10 @@ pub struct Pins {
     pub inputs: [&'static str; 2],
     /// `$DittoSrHash`: the DLL of DittoSR, which the player installs.
     pub ditto: &'static str,
+    /// `$NoExcuseHash`: the plugin of NoExcuse-SR, which the player installs.
+    pub noexcuse: &'static str,
+    /// `$StockFsr412Hash`: AMD's own upscaler 4.1.2.4555, which NoExcuse-SR and FP8 Exact need.
+    pub stock: &'static str,
     /// `$NativeFsrHashes`: FSR's upscaler of the optional Exact files for the RX 6000 and the RX 7000.
     pub exact: [&'static str; 2],
 }
@@ -62,6 +66,9 @@ pub const PINS: Pins = Pins {
     ],
     // Vancete/DittoSR v0.7.1, DittoSR.zip, build/amd_fidelityfx_dx12.dll.
     ditto: "9D422A80EAC355E638AD35A0D8FD499B590D1BF05D6190ED8FFCFDFE415489A2",
+    // versodv/NoExcuse-SR v2.2.6, amd_fidelityfx_upscaler_dx12.dll.
+    noexcuse: "B22F6AFF0A370F847CB22D3E88DDAEE53E2DA3DD6BC376647398EDAA15D9A339",
+    stock: "AAD4FCCCCB29084A655F9A4F9F613BD22C8C03FB4A0F8840148CC6543B4CCACE",
     // Cyboman dll-2026-11-22, full Exact only.
     exact: [
         "08DFCA86C15BB1D4E8D12740E68DF6F054F12434F0D9D254A76387B86A621EA0",

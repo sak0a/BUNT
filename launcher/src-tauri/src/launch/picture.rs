@@ -2,7 +2,7 @@
 
 use crate::hardware::{Gen, Screen};
 use crate::pairs::Pairs;
-use crate::settings::{DITTO, LITE};
+use crate::settings::{DITTO, FP8, INT8, LITE, NOEXCUSE};
 
 use super::plan::{Draft, starts_with, text};
 use super::policy::{LOW_GLOBAL_ILLUMINATION, is_one_of, set_reflections};
@@ -189,11 +189,13 @@ impl Draft<'_> {
         self.upscaler = profile(s.get("Upscaler"), "FSR");
         self.lite = self.upscaler.eq_ignore_ascii_case(LITE);
         self.ditto = self.upscaler.eq_ignore_ascii_case(DITTO);
-        if self.lite || self.ditto {
+        self.noexcuse = self.upscaler.eq_ignore_ascii_case(NOEXCUSE);
+        let exact = is_one_of(&self.upscaler, &[INT8, FP8]);
+        if self.lite || self.ditto || self.noexcuse || exact {
             "FSR".clone_into(&mut self.upscaler);
         }
         // The version saved stays for when the player switches back.
-        let version = if self.lite {
+        let version = if self.lite || self.noexcuse || exact {
             "4.1 (FSR 4)"
         } else {
             s.get("FsrVersion")
@@ -319,6 +321,7 @@ impl Draft<'_> {
                 count,
                 upscaler,
                 fsr31,
+                ..Opti::default()
             });
         } else if let Some(count @ (5 | 6)) = links::digit(&pick, "XeSS ", "x (AMD-NR)")
             && !self.run.is_bench()
@@ -337,6 +340,7 @@ impl Draft<'_> {
                 count,
                 upscaler,
                 fsr31,
+                ..Opti::default()
             });
         } else if let Some(count) = links::digit(&pick, "XeSS ", "x") {
             self.e.set("JAXE_XESS_FG", count);

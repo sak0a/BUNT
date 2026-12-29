@@ -59,6 +59,22 @@ fn label(gpu: &str) -> &'static str {
     hit.map_or("Other", |(_, name)| name)
 }
 
+/// The series some upscalers are made for, when the card's name and its generation say the same: 6, 7 or 9.
+pub fn upscaler_series(hw: &Hardware) -> Option<u32> {
+    static NUMBER: OnceLock<Regex> = OnceLock::new();
+    let number =
+        NUMBER.get_or_init(|| Regex::new(r"(?i)\bRX\s*([679])\d{3}").expect("a valid pattern"));
+    let wanted = match hw.generation {
+        Gen::Rdna2 => "6",
+        Gen::Rdna3 => "7",
+        Gen::Rdna4 => "9",
+        _ => return None,
+    };
+    // PowerShell looks for the one number, wherever it is.
+    let mut names = number.captures_iter(&hw.gpu);
+    (hw.is_amd && names.any(|name| &name[1] == wanted)).then(|| wanted.parse().ok())?
+}
+
 /// `Get-SeriesProfile`: the card's series. A pick only counts where the card is unknown.
 pub fn series_profile(hw: &Hardware, s: &Settings) -> &'static str {
     if s.on("GenericProfile") {

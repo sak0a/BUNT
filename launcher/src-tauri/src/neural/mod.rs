@@ -7,6 +7,7 @@ mod fetch;
 mod get;
 mod install;
 mod models;
+mod noexcuse;
 mod nrini;
 mod opti;
 mod optini;
@@ -105,12 +106,13 @@ pub fn prepare(
 /// `$env:JAXE_FSR_PATH`. `is_own` is what `prepare` said.
 pub fn fsr_path(
     ctx: &Ctx,
+    ui: &dyn Ui,
     hardware: &Hardware,
     settings: &Settings,
     plan: &mut Plan,
     is_own: bool,
 ) -> PathBuf {
-    exact::resolve(&Kit::of(ctx), hardware, settings, plan, is_own)
+    exact::resolve(&Kit::of(ctx), ui, hardware, settings, plan, is_own)
 }
 
 /// `Resolve-AmdNrQuick`: the settings with the picks of the quick neural setup filled in.
@@ -166,6 +168,15 @@ pub fn action(ctx: &Arc<Ctx>, name: &str, value: Value) -> Reply {
             return reply(());
         }
         "folder" => return open_folder(ctx),
+        "noexcuse" => {
+            let is_ready = noexcuse::prepare_folder(&Kit::of(ctx)).is_ok();
+            if is_ready && open::browse(noexcuse::PAGE).is_ok() {
+                return reply(());
+            }
+            return Err(Refusal::Failed {
+                lines: vec![text!("msg.noExcuseUnavailable")],
+            });
+        }
         "install" => {
             let Which { id } = input(value)?;
             job::start(ctx, "neural.install", move |ctx, ui| {

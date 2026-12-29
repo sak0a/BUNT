@@ -2,6 +2,7 @@
 // in release/jaxe.ps1.
 import places from "../../schema/places.json" with { type: "json" };
 import { defaults, schema, type Row } from "./schema.ts";
+import { standIns } from "./upscalers.ts";
 
 export type Values = Readonly<Record<string, string>>;
 export type Changes = Record<string, string>;
@@ -73,7 +74,7 @@ function linkedFrameGen(key: string, choice: string): string {
 }
 
 /** The upscalers that replace the game's own TAA, so it has to be on. */
-const NEEDS_TAA = new Set(["fsr", "xess", "fsr 4.1.2 lite (experimental)", "dittosr (experimental)"]);
+const NEEDS_TAA = new Set(["fsr", "xess", ...standIns.keys()]);
 
 /**
  * The keys to save when the player picks `choice` in the row itself: Invoke-RowChanged also moves the settings that go

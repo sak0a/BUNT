@@ -140,6 +140,7 @@ fn frames(kit: &Kit, ui: &dyn Ui, mode: &str, count: u32) -> Done<Placed> {
         count,
         upscaler: "fsr".into(),
         fsr31: false,
+        sr_mode: 0,
     };
     opti::set(kit, ui, Some(&opti))
 }
@@ -742,6 +743,7 @@ fn a_dll_of_the_players_in_the_slot_stays_and_the_launcher_does_without() {
         count: 3,
         upscaler: "fsr".into(),
         fsr31: false,
+        sr_mode: 0,
     };
     assert_eq!(opti::set(kit, &ui, Some(&opti)), Ok(own));
     assert_eq!(without_companions(files(&kit.bin)), left);

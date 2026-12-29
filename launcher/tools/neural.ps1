@@ -30,7 +30,7 @@ function Get-Portable($ast, [int]$from = $ast.Extent.StartOffset, [int]$to = $as
         # A text inside of another one changes with it.
         for ($p = $part.Parent; $p -and $p -isnot $kinds[1]; $p = $p.Parent) { }
         if ($p) { continue }
-        $isPattern = $part.Value -match '^(\^|\\[|.]$)'
+        $isPattern = $part.Value -match '^(\^|\\bRX|\\[|.]$)'
         $new = if (!$isPattern) { $part.Extent.Text.Replace('\', '/') }
             # Full paths have no drive here.
             elseif ($part.Value -eq '^[a-z]:[\\/]') { "'^/'" }
@@ -46,7 +46,7 @@ function Find-Assignment([string]$name) {
     $main.Find({ param($n) $n -is [Management.Automation.Language.AssignmentStatementAst] -and (Get-Target $n) -eq $name -and -not (Test-Nested $n $main) }, $true)
 }
 
-foreach ($name in 'Get-Sha256', 'Test-DittoSrProvider', 'Resolve-NativeFsrPath', 'Repair-OwnOptiScaler', 'Update-OptiFile', 'Test-OwnOptiFg', 'Test-Xess', 'Test-AmdNr',
+foreach ($name in 'Get-Sha256', 'Test-CustomFsrProvider', 'Test-NoExcuseFiles', 'Get-Fp8Pin', 'Resolve-NativeFsrPath', 'Repair-OwnOptiScaler', 'Update-OptiFile', 'Test-OwnOptiFg', 'Test-Xess', 'Test-AmdNr',
     'Test-AmdNrFile', 'Test-AmdNrMochi', 'Test-AmdNrAlternative', 'Get-AmdNrModels', 'Test-AmdNrWeights', 'Copy-AmdNrModels',
     'Import-AmdNrWeights', 'Find-AmdNrInput', 'New-AmdNrModels', 'Test-AmdNrLauncher', 'Test-OtterRR', 'Get-NeuralPackage', 'Read-NeuralStamp', 'Get-NeuralDigest',
     'Test-NeuralUpgrade', 'Install-NeuralPackage', 'Get-NeuralTransfer', 'Request-NeuralPackage', 'Update-NeuralPackage',
@@ -68,10 +68,12 @@ $last = $first.Parent.Statements | Where-Object { $_ -is [Management.Automation.
 # The addresses and hashes as they are in the source, then those of the tests.
 $pinNames = @{ Suite = 'AmdNr'; Mochi = 'AmdNrMochi'; Launcher = 'AmdNrLauncher'; Xess = 'Xess'; Anr = 'Anr' }
 $pins = [ordered]@{}
-foreach ($name in @($pinNames.Values | ForEach-Object { "${_}Ver", "${_}Url", "${_}Sha" }) + 'AmdNrExtractorSha', 'AmdNrInputSha', 'DittoSrHash', 'NativeFsrHashes') {
+foreach ($name in @($pinNames.Values | ForEach-Object { "${_}Ver", "${_}Url", "${_}Sha" }) + 'AmdNrExtractorSha', 'AmdNrInputSha', 'DittoSrHash', 'NoExcuseHash', 'StockFsr412Hash', 'NativeFsrHashes') {
     . (New-Piece (Find-Assignment $name).Extent.Text)
     $pins[$name] = (Get-Variable $name).Value
 }
+
+. (New-Piece (Find-Assignment 'help').Extent.Text)
 
 # What the functions reach outside themselves. The answers and the network come from the steps.
 function Start-Sleep { }
@@ -81,7 +83,11 @@ function New-Item($Path, $ItemType, [switch]$Force) { [IO.Directory]::CreateDire
 function Get-ChildItem($LiteralPath, $Filter = '*', [switch]$File, [switch]$Recurse, $Depth = 0, $ErrorAction) {
     if (![IO.Directory]::Exists($LiteralPath)) { return }
     $options = [IO.EnumerationOptions]@{ RecurseSubdirectories = $Depth -gt 0; MaxRecursionDepth = $Depth }
-    [IO.DirectoryInfo]::new($LiteralPath).GetFiles($Filter, $options)
+    $folder = [IO.DirectoryInfo]::new($LiteralPath)
+    if ($File) { return $folder.GetFiles($Filter, $options) }
+    foreach ($item in $folder.GetFileSystemInfos($Filter, $options)) {
+        $item | Add-Member PSIsContainer ($item -is [IO.DirectoryInfo]) -PassThru
+    }
 }
 }
 function Get-OptiFileUsers { }
@@ -150,7 +156,7 @@ function Get-Files {
 }
 function Invoke-Prepare($step) {
     $hw = @{ Gen = $step.gen; Gpu = "$($step.gpu)"; IsAMD = "$($step.gpu)" -match 'Radeon' }
-    $s = [ordered]@{ FixOwnOpti = 'On'; NativeFsrExact = $(if ($step.exact) { $step.exact } else { 'Off' }); AmdNrEnabled = 'Off' }
+    $s = [ordered]@{ FixOwnOpti = 'On'; AmdNrEnabled = 'Off'; Upscaler = "$($step.upscaler)"; NoExcuseMode = "$($step.sr_mode)"; Multiplayer = "$($step.multiplayer)" }
     if ($step.run -eq 'bench') { $s._Bench = '1' }
     $TuneInput = $step.run -eq 'tune'
     $NoGui = [bool]$step.no_gui
@@ -164,6 +170,8 @@ function Invoke-Prepare($step) {
         Opti = $step.plan.opti
         AmdNr = Get-Given $(if ($step.plan.amdnr) { [pscustomobject]$amdnr })
     }
+    # JSON has longer numbers, which are other keys of a table.
+    if ($l.Opti) { $l.Opti.SrMode = [int]$l.Opti.SrMode }
     $script:lastSet = @{}
     if (@(Invoke-Block $l)[-1] -ne 'ready') { return 'cancelled' }
     $fsr = Resolve-NativeFsrPath $s $hw $l
@@ -200,7 +208,7 @@ foreach ($case in ([IO.File]::ReadAllText($Cases) | ConvertFrom-Json)) {
         foreach ($part in 'Ver', 'Url', 'Sha') { Set-Variable "$($p.Value)$part" $case.pins.($p.Key).$part }
     }
     $AmdNrExtractorSha = $case.pins.Extractor; $AmdNrInputSha = $case.pins.Inputs
-    $DittoSrHash = $case.pins.Ditto; $NativeFsrHashes = @{ rx6000 = $case.pins.Exact[0]; rx7000 = $case.pins.Exact[1] }
+    $DittoSrHash = $case.pins.Ditto; $NoExcuseHash = $case.pins.NoExcuse; $StockFsr412Hash = $case.pins.Stock; $NativeFsrHashes = @{ rx6000 = $case.pins.Exact[0]; rx7000 = $case.pins.Exact[1] }
     $Root = $case.root; $Bin = "$Root${slash}bin"; $AmdNrDir = "$Root${slash}amdnr"; $OtterDir = "$AmdNrDir${slash}otterrr"; $Exe = "$Bin${slash}jaxe.exe"
     $env:LOCALAPPDATA = $case.local
     $script:isOnline = $true; $script:isRunning = $false; $script:closing = $false; $script:uiReadyForMsg = $true; $script:nrSkippedSetup = $null

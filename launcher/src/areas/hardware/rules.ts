@@ -2,6 +2,7 @@
 // Update-LensEffectsView, and in Set-Val and Show-Tier of release/jaxe.ps1 the lock of Global illumination, the parts of
 // Hardware support and the rows of FSR.
 import type { Rules, World } from "../../state/rules.ts";
+import { standIns } from "../../state/upscalers.ts";
 import type { Availability } from "../../state/values.ts";
 
 const is = (value: string | undefined, other: string) => (value ?? "").toLowerCase() === other.toLowerCase();
@@ -11,8 +12,6 @@ const overrides = /(^|;)\s*JAXE_(STARBURST|LENS_GHOSTS|SOFT_BLOOM|MASKED_GLARE|U
 
 /** The parts of *Hardware support*. */
 const parts = new Set(["PackStorage", "PackTextures", "PackRam", "PackApu", "PackDsp"]);
-/** FSR 4.1.2 Lite and DittoSR bring a version of their own. */
-const ownVersion = new Set(["fsr 4.1.2 lite (experimental)", "dittosr (experimental)"]);
 
 const isCustom = ({ values }: World) => is(values.SupportPack, "Custom");
 const isUsed = (key: string, { facts }: World) => facts.launch?.support.includes(key.slice(4).toLowerCase()) ?? false;
@@ -50,8 +49,10 @@ function lensHint(world: World): string | undefined {
 export const rules: Rules = {
   availability({ key }, world) {
     if (parts.has(key)) return partAvailability(key, world);
-    if (key === "Upscaler" && is(world.values.Upscaler, "DittoSR (Experimental)")) return { enabled: true, why: "help.DittoSR" };
-    if (key === "FsrVersion" || key === "NativeFsrExact") return { enabled: !ownVersion.has((world.values.Upscaler ?? "").toLowerCase()), resets: true };
+    const upscaler = (world.values.Upscaler ?? "").toLowerCase();
+    if (key === "Upscaler" && standIns.get(upscaler)) return { enabled: true, why: standIns.get(upscaler) };
+    // They bring a version of their own.
+    if (key === "FsrVersion") return { enabled: !standIns.has(upscaler), resets: true };
     if (key === "ShaderOptimizer" && world.facts.engine?.old) return { enabled: false, why: "probe.newest", resets: true };
     // No way back to the default here: it would replace the saved pick, which the row does not show.
     if (key === "D_global_illumination_quality" && isLocked(world)) return { enabled: false };
@@ -63,6 +64,7 @@ export const rules: Rules = {
   },
   visible({ key }, world) {
     if (custom.has(key)) return !lensIssue(world) && is(world.values.LensEffects, "Custom");
+    if (key === "NoExcuseMode") return is(world.values.Upscaler, "NoExcuse-SR");
     if (key === "D_lens_flare_intensity") return !is(world.values.Engine, "RX 6000 build") && world.facts.engine?.flare !== false;
     return;
   },

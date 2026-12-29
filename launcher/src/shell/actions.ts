@@ -28,6 +28,7 @@ export const WITHOUT_SETTINGS: ReadonlySet<string> = new Set([
   "hardware.probe",
   "mcp.look",
   "neural.folder",
+  "neural.noexcuse",
   "neural.look",
   "play.look",
   "play.renameSlot",

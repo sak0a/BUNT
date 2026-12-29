@@ -4,6 +4,7 @@ use crate::neural::GONE;
 use crate::pairs::Pairs;
 
 use super::plan::{Draft, Lighting};
+use super::profile::upscaler_series;
 use super::{Menus, Opti};
 
 impl Draft<'_> {
@@ -90,11 +91,15 @@ impl Draft<'_> {
         }
     }
 
-    /// DittoSR and FSR 4.1.2 Lite, for the start to set up. Frame generation and the neural page's setups come first.
+    /// NoExcuse-SR, DittoSR and FSR 4.1.2 Lite, for the start to set up. Frame generation and the neural page's setups
+    /// come first.
     fn other_upscaler(&mut self) -> &'static str {
         let taken = self.opti.is_some() || self.amdnr.is_some();
         let bench = self.run.is_bench();
         let fsr = self.is("JAXE_UPSCALER", "fsr");
+        if self.noexcuse {
+            return self.own_plugin(taken || !fsr);
+        }
         let (mode, said) = if self.ditto {
             if self.s.on("Multiplayer") || bench || self.is("JAXE_DRIVE_BENCH", "1") {
                 return ", DittoSR skipped (offline Play only)";
@@ -116,6 +121,39 @@ impl Draft<'_> {
         self.opti = Some(Opti {
             mode: mode.to_owned(),
             upscaler: "fsr".to_owned(),
+            ..Opti::default()
+        });
+        said
+    }
+
+    /// NoExcuse-SR is the player's own OptiScaler plugin, for the RX 6000 and the RX 7000.
+    fn own_plugin(&mut self, is_taken: bool) -> &'static str {
+        let suits = matches!(upscaler_series(self.hw), Some(6 | 7));
+        if !suits
+            || self.s.on("Multiplayer")
+            || self.run.is_bench()
+            || self.is("JAXE_DRIVE_BENCH", "1")
+        {
+            return ", NoExcuse-SR skipped (offline RX 6000/7000 only)";
+        }
+        let version = self.e.text("JAXE_FSR_VERSION");
+        if is_taken
+            || self.s.on("AmdNrEnabled")
+            || version == "3"
+            || version.starts_with("3.")
+            || !self.e.text("JAXE_FSR_PATH").is_empty()
+        {
+            return ", NoExcuse-SR skipped (other backend)";
+        }
+        let (sr_mode, said) = match self.s.get("NoExcuseMode").to_ascii_lowercase().as_str() {
+            "balanced" => (1, ", NoExcuse-SR requested (Balanced)"),
+            "performance" => (2, ", NoExcuse-SR requested (Performance)"),
+            _ => (0, ", NoExcuse-SR requested (Quality)"),
+        };
+        self.opti = Some(Opti {
+            mode: "noexcuse".to_owned(),
+            upscaler: "fsr".to_owned(),
+            sr_mode,
             ..Opti::default()
         });
         said

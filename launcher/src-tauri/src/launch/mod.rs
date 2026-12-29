@@ -64,8 +64,10 @@ pub struct Menus {
 /// `$l.Opti`.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Opti {
-    /// `xefg`, `anr`, `lite` or `dittosr`. The last two only stand in for the upscaler.
+    /// `xefg`, `anr`, `lite`, `dittosr` or `noexcuse`. The last three only stand in for the upscaler.
     pub mode: String,
+    /// The mode of NoExcuse-SR: 0 is *Quality*, 1 *Balanced*, 2 *Performance*.
+    pub sr_mode: u32,
     pub count: u32,
     pub upscaler: String,
     pub fsr31: bool,
@@ -261,6 +263,22 @@ mod tests {
     fn trial(first: Option<(f64, f64)>) -> Option<CpuTrial> {
         let key = "cpu-v4|Ryzen".to_owned();
         Some(CpuTrial { key, first })
+    }
+
+    /// `jaxe.ini` is the same file for both launchers, and *Upscaler* has names that only a newer one knew.
+    #[test]
+    fn no_upscaler_that_can_be_picked_is_taken_for_none() {
+        let test = testing::ctx("launch-upscalers");
+        for choice in schema().choices("Upscaler") {
+            test.ctx.change(&[("Upscaler", choice)]).unwrap();
+            let sent = preview(&test.ctx).env.text("JAXE_UPSCALER").to_owned();
+            let expected = match choice.as_str() {
+                "Game" | "Off" => "off",
+                "XeSS" => "xess",
+                _ => "fsr",
+            };
+            assert_eq!(sent, expected, "{choice}");
+        }
     }
 
     #[test]

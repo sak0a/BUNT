@@ -14,7 +14,7 @@ use crate::hardware::engine::{LENS, knows};
 use crate::hardware::{Gen, Hardware};
 use crate::launch::holds::rdna4;
 use crate::launch::policy::LIGHTING;
-use crate::launch::{self as plans, Menus, Plan, Run};
+use crate::launch::{self as plans, Menus, Opti, Plan, Run};
 use crate::settings::Settings;
 use crate::testing::{self, Test};
 use crate::title::Title;
@@ -526,6 +526,34 @@ fn a_resumed_launch_does_not_touch_the_games_own_settings() {
     assert_eq!(fs::read_to_string(data.join("settings.ini")).unwrap(), FILE);
     let once = fs::read_to_string(data.join("settings-recovery.ini")).unwrap();
     assert_eq!(once, "[untested]\r\nframe_gen = off\r\nfov_scale = 1.3\r\n");
+}
+
+#[test]
+fn a_resumed_launch_does_without_the_plugin_that_may_have_ended_the_last_one() {
+    for (replay, said) in [
+        (true, ", NoExcuse-SR skipped (recovery)"),
+        // It is not installed here.
+        (false, "NoExcuse-SR unavailable (regular FSR)"),
+    ] {
+        let test = place(&format!("start-plugin-{replay}"));
+        let mut plan = plan();
+        plan.summary = "RX, NoExcuse-SR requested (Quality)".to_owned();
+        plan.opti = Some(Opti {
+            mode: "noexcuse".to_owned(),
+            upscaler: "fsr".to_owned(),
+            ..Opti::default()
+        });
+        let how = How {
+            replay,
+            ..How::new(Run::Play)
+        };
+        let ui = Script::answering(&[Some(0)]);
+        let launch = basis(&test, test.settings()).launch(&test.ctx, &ui, &how, plan);
+        let plan = launch.unwrap().unwrap().plan;
+        assert!(plan.summary.contains(said), "{}", plan.summary);
+        assert_eq!(plan.opti, None);
+        assert!(plan.env.text("JAXE_UPSCALER_VARIANT").is_empty());
+    }
 }
 
 #[test]

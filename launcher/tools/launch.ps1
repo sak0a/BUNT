@@ -103,7 +103,7 @@ foreach ($line in ($json | Select-Object -Skip 1)) {
         $l = Get-Launch $hw $s -ForGame:($case.play) -Menus $menus
         # Newer PowerShell versions invent a Count for an object without one.
         $count = if ($l.Opti) { $l.Opti.PSObject.Properties['Count'].Value }
-        $opti = if ($l.Opti) { $l.Opti.Mode, $count, $l.Opti.Upscaler, $l.Opti.Fsr31 -join '|' }
+        $opti = if ($l.Opti) { $l.Opti.Mode, $count, $l.Opti.Upscaler, $l.Opti.Fsr31, $l.Opti.SrMode -join '|' }
         $suite = if ($l.AmdNr) { @(foreach ($p in $l.AmdNr.PSObject.Properties) { "$($p.Name)=$($p.Value)" }) -join $part }
         $first = if ($trial) { $t = $trial | ConvertFrom-Json; "$($t.Key)$part$($t.Fps)$part$($t.Low)" }
         $preview = $null; $dry = $null

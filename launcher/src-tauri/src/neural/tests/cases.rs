@@ -202,6 +202,8 @@ pub fn packages() -> Packages {
         extractor: extractor(),
         input: INPUT,
         ditto: "DittoSR",
+        noexcuse: "NoExcuse-SR",
+        stock: STOCK,
         exact: ["Exact for the RX 6000", "Exact for the RX 7000"],
     }
 }
@@ -303,7 +305,7 @@ fn amdnr(changes: &[(&str, &str)]) -> Value {
 }
 
 fn opti(mode: &str, count: u32, upscaler: &str, fsr31: bool) -> Value {
-    json!({ "Mode": mode, "Count": count, "Upscaler": upscaler, "Fsr31": fsr31 })
+    json!({ "Mode": mode, "Count": count, "Upscaler": upscaler, "Fsr31": fsr31, "SrMode": 0 })
 }
 
 /// A start with this plan. More fields may be put into it.
@@ -635,8 +637,164 @@ fn upscaler_cases() -> Vec<Case> {
     ]
 }
 
-/// FSR's Exact files for the RX 6000 and the RX 7000.
+/// AMD's own upscaler.
+const STOCK: &str = "AMD's own upscaler 4.1.2";
+const NOEXCUSE: &str = "bin/OptiScaler/custom/NoExcuse-SR/ffx";
+
+/// The shaders of NoExcuse-SR: the index, with an entry for each of these uses, and what it points to.
+fn shaders(uses: &[u32]) -> Vec<u8> {
+    let mut file = vec![];
+    let count = uses.len() as u32;
+    let end = 16 + 88 * count;
+    for number in [0x3352_3446, 2, count, 0] {
+        file.extend(u32::to_le_bytes(number));
+    }
+    for flags in uses {
+        let start = file.len();
+        file.extend([0xff; 12]);
+        for number in [4, end, *flags] {
+            file.extend(u32::to_le_bytes(number));
+        }
+        file.resize(start + 88, 0);
+    }
+    file.extend(*b"dxil");
+    file
+}
+
+/// NoExcuse-SR: the plugin the player installed, AMD's file and the shaders its installer made.
+fn noexcuse_cases() -> Vec<Case> {
+    let start = |sr_mode: u32| {
+        let name = ["Quality", "Balanced", "Performance"][sr_mode as usize];
+        let mut step = prepare(
+            &FSR[..1],
+            opti("noexcuse", 1, "fsr", false),
+            Value::Null,
+            &[],
+        );
+        step["plan"]["opti"]["SrMode"] = json!(sr_mode);
+        step["plan"]["summary"] = json!(format!("RX | NoExcuse-SR requested ({name}), x"));
+        with(
+            with(step, "sr_mode", json!(name)),
+            "upscaler",
+            json!("NoExcuse-SR"),
+        )
+    };
+    let all = || vec![start(0), start(1), start(2)];
+    let own = |name: &str, text: &str| write(&format!("{NOEXCUSE}/{name}"), text);
+    let bytes = |content: &[u8]| -> String { content.iter().map(|b| *b as char).collect() };
+    let cache = |uses: &[u32]| own("fsr412_rdna3_opt.bin", &bytes(&shaders(uses)));
+    let raw = |change: &dyn Fn(&mut Vec<u8>)| {
+        let mut file = shaders(&[0, 8, 128]);
+        change(&mut file);
+        own("fsr412_rdna3_opt.bin", &bytes(&file))
+    };
+    let shared = |name: &str, text: &str| {
+        let path = format!("FSR412_RDNA3_Opt/{name}");
+        with(write(&path, text), "local", json!(true))
+    };
+    let stock = || write("bin/fsr/amd_fidelityfx_upscaler_dx12.dll", STOCK);
+    let plugin = || own("amd_fidelityfx_upscaler_dx12.dll", "NoExcuse-SR");
+    let core = || own("amd_fidelityfx_upscaler_dx12_orig.dll", STOCK);
+    let put = |file: &mut Vec<u8>, at: usize, number: u32| {
+        file[at..at + 4].copy_from_slice(&number.to_le_bytes());
+    };
+    vec![
+        case(
+            "NoExcuse-SR with its files, piece by piece",
+            vec![
+                vec![start(0)],
+                optiscaler(),
+                vec![start(0), with(start(1), "no_gui", json!(true))],
+                vec![plugin(), start(0), core(), start(0)],
+                vec![cache(&[0, 8, 128]), start(0), stock()],
+                all(),
+                vec![cache(&[0, 128])],
+                all(),
+                vec![cache(&[8, 128])],
+                all(),
+                vec![nothing()],
+            ],
+        ),
+        case(
+            "NoExcuse-SR with files that are not right",
+            vec![
+                optiscaler(),
+                vec![plugin(), core(), stock(), cache(&[0, 8, 128])],
+                vec![raw(&|f| put(f, 0, 1)), start(0)],
+                vec![raw(&|f| put(f, 4, 3)), start(0)],
+                vec![raw(&|f| put(f, 8, 0)), start(0)],
+                vec![raw(&|f| put(f, 8, 1025)), start(0)],
+                vec![raw(&|f| put(f, 28, 0)), start(0)],
+                vec![raw(&|f| put(f, 28, 5)), start(0)],
+                vec![raw(&|f| put(f, 32, 16)), start(0)],
+                vec![raw(&|f| f.truncate(100)), start(0)],
+                vec![raw(&|f| f.truncate(9)), start(0)],
+                vec![cache(&[0, 8, 128]), start(0)],
+                vec![own("notes.txt", "x"), start(0)],
+                vec![own("other.dll", "x"), start(0)],
+                vec![remove(&format!("{NOEXCUSE}/other.dll")), start(0)],
+                vec![own("more/file.txt", "x"), start(0)],
+                vec![remove(&format!("{NOEXCUSE}/more")), start(0)],
+                vec![own("amd_fidelityfx_upscaler_dx12.dll.old", "x"), start(0)],
+                vec![remove(&format!(
+                    "{NOEXCUSE}/amd_fidelityfx_upscaler_dx12.dll.old"
+                ))],
+                vec![
+                    own("amd_fidelityfx_upscaler_dx12_orig.dll", "x"),
+                    start(0),
+                    core(),
+                ],
+                vec![own("amd_fidelityfx_upscaler_dx12.dll", "x"), start(0)],
+                vec![
+                    plugin(),
+                    write("bin/fsr/amd_fidelityfx_upscaler_dx12.dll", "x"),
+                ],
+                vec![start(0), stock(), start(0)],
+            ],
+        ),
+        case(
+            "NoExcuse-SR with the files its installer shares",
+            vec![
+                optiscaler(),
+                vec![plugin(), stock(), start(0)],
+                vec![shared("fsr412_core.dll", STOCK), start(0)],
+                vec![
+                    shared("fsr412_rdna3_opt.bin", &bytes(&shaders(&[0, 8]))),
+                    start(0),
+                    start(1),
+                    start(2),
+                    shared("fsr412_core.dll", "x"),
+                    start(0),
+                    core(),
+                    start(0),
+                ],
+            ],
+        ),
+        case(
+            "NoExcuse-SR leaves the player's own OptiScaler alone",
+            vec![
+                optiscaler(),
+                vec![plugin(), core(), stock(), cache(&[0])],
+                vec![write("bin/winmm.dll", "own"), start(0)],
+                vec![write(
+                    "bin/OptiScaler.ini",
+                    "[FrameGen]\r\nFGInput=nvngxfg\r\n",
+                )],
+                vec![
+                    start(0),
+                    remove("bin/OptiScaler.ini"),
+                    remove("bin/winmm.dll"),
+                ],
+                vec![start(0), write("bin/OptiScaler.ini", "changed"), start(0)],
+            ],
+        ),
+    ]
+}
+
+/// FSR's Exact files: INT8 for the RX 6000 and the RX 7000, FP8 for the RX 9000.
 fn exact_cases() -> Vec<Case> {
+    const INT8: &str = "FSR 4 INT8 Exact (RX 6000/7000)";
+    const FP8: &str = "FSR 4 FP8 Exact (RX 9000)";
     let file = |folder: &str, part: &str, text: &str| {
         write(
             &format!("bin/{folder}/amd_fidelityfx_{part}_dx12.dll"),
@@ -647,20 +805,24 @@ fn exact_cases() -> Vec<Case> {
         let mut step = prepare(&FSR[..1], Value::Null, Value::Null, &[]);
         step["plan"]["game"] = json!({ "frame_generation": "off", "fsr_version": "4.1" });
         with(
-            with(with(step, "gen", json!(generation)), "exact", json!(pick)),
+            with(
+                with(step, "gen", json!(generation)),
+                "upscaler",
+                json!(pick),
+            ),
             "gpu",
             json!(gpu),
         )
     };
     let (rx6, rx7) = ("AMD Radeon RX 6800 XT", "AMD Radeon RX 7900 XTX");
     let old = |key: &str, value: &str| {
-        let mut step = start(rx6, "RDNA2", "On");
+        let mut step = start(rx6, "RDNA2", INT8);
         step["plan"]["env"][key] = json!(value);
         step
     };
-    let mut other = start(rx6, "RDNA2", "On");
+    let mut other = start(rx6, "RDNA2", INT8);
     other["plan"]["game"]["fsr_version"] = json!("3.1");
-    let mut opti_step = start(rx6, "RDNA2", "On");
+    let mut opti_step = start(rx6, "RDNA2", INT8);
     opti_step["plan"]["opti"] = opti("lite", 1, "fsr", false);
     let pack = |family: &str, dll: &str| {
         vec![
@@ -673,50 +835,88 @@ fn exact_cases() -> Vec<Case> {
         vec![
             start(rx6, "RDNA2", pick),
             start(rx7, "RDNA3", pick),
+            with(start(rx7, "RDNA3", pick), "multiplayer", json!("On")),
             start("AMD Radeon RX 9070 XT", "RDNA4", pick),
             start("AMD Radeon RX 9070 XT", "RDNA2", pick),
             start(rx6, "RDNA3", pick),
             start("NVIDIA GeForce RTX 4070", "RDNA2", pick),
         ]
     };
-    vec![case(
+    let stock = || {
+        vec![
+            file("fsr", "loader", "loader"),
+            file("fsr", "framegeneration", "frames"),
+            file("fsr", "upscaler", STOCK),
+        ]
+    };
+    let fp8 = || start("AMD Radeon RX 9070 XT", "RDNA4", FP8);
+    let hash = |text: &str| -> String {
+        use sha2::Digest;
+        let hash = sha2::Sha256::digest(text);
+        hash.iter().map(|b| format!("{b:02x}")).collect()
+    };
+    let approve = |text: &str| write("fp8-exact.sha256", text);
+    let own = "an FP8 build";
+    let mut online = fp8();
+    online["plan"]["env"]["JAXE_FSR_PATH"] = json!("somewhere");
+    let int8 = case(
         "FSR's Exact files",
         vec![
-            vec![
-                file("fsr", "loader", "loader"),
-                file("fsr", "framegeneration", "frames"),
-                file("fsr", "upscaler", "stock"),
-            ],
-            picks("Auto"),
-            picks("On"),
+            stock(),
+            picks("FSR"),
+            picks(INT8),
             pack("rx6000", "Exact for the RX 6000"),
             pack("rx7000", "Exact for the RX 7000"),
-            picks("Auto"),
-            picks("On"),
-            picks("Off"),
+            picks("Profile"),
+            picks(INT8),
+            picks("FSR"),
             vec![
                 old("JAXE_FSR_VERSION", "3.1"),
                 old("JAXE_FSR_VERSION", "3"),
                 old("JAXE_FSR_VERSION", "31"),
                 old("JAXE_UPSCALER", "xess"),
                 old("JAXE_RECOVERY_SESSION", "1"),
+                old("JAXE_FSR_PATH", "somewhere"),
                 other,
                 opti_step,
                 write("bin/OptiScaler.ini", "own"),
-                start(rx6, "RDNA2", "On"),
+                start(rx6, "RDNA2", INT8),
                 remove("bin/OptiScaler.ini"),
                 write("bin/fsr-exact/rx6000/more.txt", "x"),
-                start(rx6, "RDNA2", "Auto"),
+                start(rx6, "RDNA2", INT8),
                 remove("bin/fsr-exact/rx6000/more.txt"),
                 file("fsr", "loader", "a newer loader"),
-                start(rx6, "RDNA2", "Auto"),
+                start(rx6, "RDNA2", INT8),
                 file("fsr-exact/rx6000", "loader", "a newer loader"),
-                start(rx6, "RDNA2", "Auto"),
+                start(rx6, "RDNA2", INT8),
                 file("fsr-exact/rx6000", "upscaler", "Exact for the RX 7000"),
-                start(rx6, "RDNA2", "On"),
+                start(rx6, "RDNA2", INT8),
             ],
         ],
-    )]
+    );
+    let fp8 = case(
+        "FP8 Exact only with an approval on this PC",
+        vec![
+            stock(),
+            picks(FP8),
+            vec![with(fp8(), "no_gui", json!(true))],
+            pack("rx9000", own),
+            // The hash a contributor put into the launcher of another build is none.
+            vec![fp8(), approve(&hash("another build")), fp8()],
+            vec![approve(&hash(STOCK)), fp8(), approve(""), fp8()],
+            // Too long to be only a hash.
+            vec![approve(&format!("{}\r\n   ", hash(own))), fp8()],
+            vec![approve(&format!("{}\r\n", hash(own)))],
+            picks(FP8),
+            picks("FSR"),
+            vec![online],
+            vec![file("fsr", "upscaler", "a newer one"), fp8()],
+            vec![file("fsr", "upscaler", STOCK), fp8()],
+            vec![file("fsr-exact/rx9000", "upscaler", STOCK), fp8()],
+            vec![approve(&hash(STOCK)), fp8()],
+        ],
+    );
+    vec![int8, fp8]
 }
 
 fn missing_cases() -> Vec<Case> {
@@ -1333,11 +1533,32 @@ pub fn left_by_a_kill(states: Vec<(Files, Vec<Files>)>) {
 }
 
 #[test]
+fn both_launchers_take_the_same_upscaler() {
+    let cases: Vec<_> = [upscaler_cases(), exact_cases(), noexcuse_cases()]
+        .into_iter()
+        .flatten()
+        .collect();
+    let results = compare(&cases);
+    let count = |name: &str, text: &str| {
+        let steps = results[name].iter();
+        steps.filter(|step| step.to_string().contains(text)).count()
+    };
+    // Each is taken, and only where all of it is right.
+    let approved = "FP8 Exact only with an approval on this PC";
+    assert_eq!(count(approved, "FP8 Exact requested (rx9000)"), 2);
+    assert!(count(approved, "help.Fp8Exact") + count(approved, "verified FP8 Exact pack") > 8);
+    assert!(count("FSR's Exact files", "FSR Exact requested (rx6000)") > 1);
+    let noexcuse = "NoExcuse-SR with its files, piece by piece";
+    for mode in 0..3 {
+        assert!(count(noexcuse, &format!("[Plugin.NoExcuse-SR]\\nSrMode={mode}")) > 0);
+    }
+    assert!(count(noexcuse, "NoExcuse-SR unavailable (regular FSR)") > 5);
+}
+
+#[test]
 fn both_launchers_do_the_same() {
     let cases: Vec<_> = [
         optiscaler_cases(),
-        upscaler_cases(),
-        exact_cases(),
         missing_cases(),
         choice_cases(),
         file_cases(),

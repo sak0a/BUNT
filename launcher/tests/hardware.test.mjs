@@ -9,6 +9,7 @@ import { defaults, rows, schema } from "../src/state/schema.ts";
 
 globalThis.window = new EventTarget();
 const { supportBadge } = await import("../src/areas/hardware/card.ts");
+const { noExcuseSetup } = await import("../src/areas/hardware/noexcuse.ts");
 
 const row = (key) => rows.get(key).row;
 const newest = { old: false, lens: true, flare: true };
@@ -70,12 +71,31 @@ test("the parts of Hardware support show what this PC uses, and are the player's
 });
 
 test("the FSR version is off with an upscaler that brings its own", () => {
-  for (const key of ["FsrVersion", "NativeFsrExact"]) {
-    for (const Upscaler of ["FSR 4.1.2 Lite (Experimental)", "DittoSR (Experimental)"]) assert.equal(availability(row(key), world({ Upscaler }, newest)).enabled, false, `${key} ${Upscaler}`);
-    for (const Upscaler of ["FSR", "Profile", "Off"]) assert.equal(availability(row(key), world({ Upscaler }, newest)).enabled, true, `${key} ${Upscaler}`);
+  const own = {
+    "FSR 4.1.2 Lite (Experimental)": undefined,
+    "DittoSR (Experimental)": "help.DittoSR",
+    "NoExcuse-SR": "help.NoExcuseMode",
+    "FSR 4 INT8 Exact (RX 6000/7000)": "help.NativeFsrExact",
+    "FSR 4 FP8 Exact (RX 9000)": "help.Fp8Exact",
+  };
+  const others = ["Profile", "Game", "FSR", "XeSS", "Off"];
+  assert.deepEqual([...Object.keys(own), ...others].sort(), [...row("Upscaler").choices].sort());
+  for (const Upscaler of row("Upscaler").choices) {
+    const now = (key) => availability(row(key), world({ Upscaler }, newest));
+    assert.equal(now("FsrVersion").enabled, others.includes(Upscaler), Upscaler);
+    // What the player has to install is said at the row itself, not only when it is missing at the start.
+    assert.equal(now("Upscaler").why, own[Upscaler], Upscaler);
   }
-  assert.equal(availability(row("Upscaler"), world({ Upscaler: "DittoSR (Experimental)" }, newest)).why, "help.DittoSR");
-  assert.equal(availability(row("Upscaler"), world({ Upscaler: "FSR" }, newest)).why, undefined);
+});
+
+test("NoExcuse-SR has its mode and the way to its installer only while it is picked", () => {
+  const mode = row("NoExcuseMode");
+  for (const Upscaler of row("Upscaler").choices) assert.equal(visible(mode, world({ Upscaler }, newest)), Upscaler === "NoExcuse-SR", Upscaler);
+  const did = [];
+  const { element } = noExcuseSetup({ run: async (name) => void did.push(name) });
+  assert.match(element.text, /Quality = FSR4\+ +\/ +Balanced = FSR4- +\/ +Performance = FSR4- Lite/);
+  element.all(({ tag }) => tag === "button")[0].dispatchEvent(new Event("click"));
+  assert.deepEqual(did, ["neural.noexcuse"]);
 });
 
 test("only the choice that runs what others release asks first", () => {
@@ -109,7 +129,7 @@ test("before the engine is known no row is locked or hidden for it", () => {
     const start = world({}, undefined);
     // The parts of Hardware support wait for the player's own Custom, whatever the engine is.
     if (!/^Pack/.test(any.key)) assert.notEqual(rules.availability(any, start)?.enabled, false, any.key);
-    if (!/^(Starburst|Ghost|Lens(Bloom|Precision|Exposure))/.test(any.key)) assert.notEqual(rules.visible(any, start), false, any.key);
+    if (!/^(Starburst|Ghost|Lens(Bloom|Precision|Exposure)|NoExcuse)/.test(any.key)) assert.notEqual(rules.visible(any, start), false, any.key);
   }
 });
 

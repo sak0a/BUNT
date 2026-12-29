@@ -89,3 +89,19 @@
 .hardware-drive > .combo-box {
   width: 100%;
 }
+
+/* The modes of NoExcuse-SR, and the way to its installer. */
+.hardware-under {
+  display: flex;
+  grid-column: 1 / -1;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s10);
+  margin-top: var(--s10);
+}
+
+.hardware-under > p {
+  color: var(--muted);
+  font-size: var(--f12-5);
+}

@@ -202,7 +202,7 @@ Up to the sync `68845d04`, checked against `jaxe.ps1` by the parity tests on Lin
 |---|---|
 | Profiles and switches by card, RX 5000 profile, NVIDIA series, held switches | `launch/{profile,plan,switches,picture,summary}.rs`, `play/profiles.rs`, `hardware/detect.rs` |
 | *Hardware support* and *Older graphics cards* | `launch/support.rs`; the rules of the rows in `src/areas/hardware/rules.ts` and `mcp/tools/rules.rs` |
-| FSR 4.1.2 Lite, DittoSR and *Native FSR 4 Exact* | `neural/{prepare,exact,opti}.rs`, `Settings::stands_in` |
+| FSR 4.1.2 Lite, DittoSR, NoExcuse-SR, INT8 Exact and FP8 Exact | `neural/{prepare,exact,noexcuse,opti}.rs`, `Settings::stands_in`, `state/upscalers.ts`. FP8 needs an approval on this PC (`tools/confirm_fp8_exact.py`) |
 | *Experimental lighting*, frame rates of 15 and 20 | `launch/{picture,links,support}.rs`, `start/{sync,game_settings}.rs` |
 | Kerosene channel and its *Restore* | `addons/kerosene.rs`. *Latest upstream* is asked about, and Enter alone says no. An imported file, a setup and an assistant never turn it on (`jaxe.ps1` too) |
 | Prone Firing comes with the release only | `addons/{catalog,pins}.rs` |
@@ -356,7 +356,10 @@ in place of the engine. The rest needs the real game, a mouse, or another PC. Us
 - [ ] Neural Rendering: get each package, start with each renderer, import a real model file. Hold `bin\OptiScaler.dll`
       open and press Play: the question names the program. Start once in `jaxe.ps1` with it off: all placed files are
       gone, and the other way round. An older package is updated in the background (BITS) and installed at a later start.
-- [ ] FSR 4.1.2 Lite, DittoSR and, on an RX 6000 or 7000, *Native FSR 4 Exact*: F1 names the one that was picked.
+- [ ] FSR 4.1.2 Lite, DittoSR and, on an RX 6000 or 7000, NoExcuse-SR and INT8 Exact: F1 names the one that was picked.
+- [ ] FP8 Exact on an RX 9000 without `fp8-exact.sha256`: a short notice says that the pack is missing or not verified, and
+      the game runs with regular FSR 4.
+- [ ] *Get NoExcuse-SR* opens the page of its installer in the browser, and `bin\OptiScaler\custom` is there.
 - [ ] Kerosene from *Jaxe managed* to *Latest upstream* and back: the menu opens with each, and *Restore* brings back ours.
 - [ ] Shaders: compile, cancel, close the launcher during it; update, install local, roll back, repair; *Cache Storage*
       recycles into the Recycle Bin; move the cache to another drive and back, and cancel once.
@@ -469,6 +472,7 @@ What the player can notice, or what matters when both launchers work on one inst
 - **Jobs.** Long work shows in the dock with a progress line and *Cancel*, not in windows of its own. Messages that need
   no answer are short notices.
 - **Play page.** The game folder is picked, not typed. The page file button is in the hardware card.
+- **NoExcuse-SR.** Its mode counts as changed only while NoExcuse-SR is picked, as the row is hidden otherwise.
 - **Everyday settings.** The Play page also has the rows for resolution, upscaler, upscale quality, frame rate cap, frame
   generation, the F1 overlay and the startup screens. They are the rows of *Graphics*, *Frame generation* and *System*,
   not copies: one value, one set of rules, and a change in one place shows in the other. `jaxe.ps1` has them only on their

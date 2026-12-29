@@ -232,6 +232,12 @@ impl Basis {
         if has(&plan.env, "JAXE_ULTRAWIDE") {
             fs::create_dir_all(install.root.join("ultrawide"))?;
         }
+        // Its settings are for one start only, and so is the game's file it gets.
+        let once = how.replay || self.recovery.as_ref().is_some_and(|r| r.retry.is_some());
+        if once && plan.opti.as_ref().is_some_and(|o| o.mode == "noexcuse") {
+            plan.opti = None;
+            plan.summary += ", NoExcuse-SR skipped (recovery)";
+        }
         let is_own = neural::prepare(ctx, ui, &hardware, &settings, &mut plan, how.run)?;
         ui.check()?;
         launch::set_frame_gen_key(&mut plan);
@@ -242,8 +248,6 @@ impl Basis {
         if !has_flare {
             plan.game.remove("lens_flare_intensity");
         }
-        // Its settings are for one start only, and so is the game's file it gets.
-        let once = how.replay || self.recovery.as_ref().is_some_and(|r| r.retry.is_some());
         let may_try = how.is_play() && !once && !is_test(ctx) && !options.irradiance_limit;
         let flicker = may_try
             .then(|| fixes::apply_flicker_plan(ctx, &hardware, &settings, &mut plan, how.run))
@@ -253,7 +257,7 @@ impl Basis {
             false => drop(plan.env.remove("JAXE_RECOVERY_SESSION")),
         }
 
-        let fsr = neural::fsr_path(ctx, &hardware, &settings, &mut plan, is_own);
+        let fsr = neural::fsr_path(ctx, ui, &hardware, &settings, &mut plan, is_own);
 
         fs::create_dir_all(install.logs())?;
         fs::create_dir_all(saves::data_root(ctx))?;

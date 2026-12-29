@@ -49,9 +49,10 @@ pub(super) struct Draft<'a> {
     pub size: String,
     pub rate: String,
     pub upscaler: String,
-    /// FSR 4.1.2 Lite or DittoSR was picked, both under the name FSR.
+    /// What was picked to stand in for FSR, whose name `upscaler` then has.
     pub lite: bool,
     pub ditto: bool,
+    pub noexcuse: bool,
     pub fsr_version: String,
     pub quality: String,
     pub taa: String,
@@ -103,6 +104,7 @@ pub fn plan(
         upscaler: String::new(),
         lite: false,
         ditto: false,
+        noexcuse: false,
         fsr_version: String::new(),
         quality: String::new(),
         taa: String::new(),

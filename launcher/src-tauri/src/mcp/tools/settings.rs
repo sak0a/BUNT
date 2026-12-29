@@ -101,7 +101,9 @@ fn other_words(key: &str) -> &'static str {
         "LensEffects" => "starburst streaks ghosts bloom flare glare precision exposure",
         "AmdNrQuickNr" => "dlss 5 dlss5 mochi amd-nr",
         "Resolution" => "ultrawide",
-        "Upscaler" => "dittosr",
+        "Upscaler" => {
+            "dittosr noexcuse-sr noexcuse sr int8 exact rx 6000 rx 7000 fp8 exact rx 9000"
+        }
         _ => "",
     }
 }

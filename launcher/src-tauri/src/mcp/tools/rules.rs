@@ -14,7 +14,7 @@ use crate::launch;
 use crate::neural::{GONE, gone};
 use crate::play;
 use crate::schema::{Place, schema};
-use crate::settings::{DITTO, LITE, Settings};
+use crate::settings::{NOEXCUSE, STAND_INS, Settings};
 use crate::text;
 use crate::text::Text;
 
@@ -152,6 +152,8 @@ impl World {
                 None => (!self.is("LensEffects", "Custom"))
                     .then(|| "Only counts with LensEffects set to Custom.".to_owned()),
             },
+            "NoExcuseMode" => (!self.is("Upscaler", NOEXCUSE))
+                .then(|| format!("Only counts with Upscaler set to {NOEXCUSE}.")),
             "D_lens_flare_intensity" => (self.is("Engine", RX6000) || !self.engine.flare)
                 .then(|| "The engine these settings start does not know this setting.".to_owned()),
             "LegacyGpu" => {
@@ -182,7 +184,7 @@ impl World {
                     .to_owned(),
             ),
             "LensEffects" => self.lens_issue().map(|issue| issue.english()),
-            "FsrVersion" | "NativeFsrExact" => self
+            "FsrVersion" => self
                 .settings
                 .stands_in()
                 .then(|| "The picked Upscaler brings a version of its own.".to_owned()),
@@ -355,8 +357,8 @@ pub fn picked(place: &Place<'static>, choice: &str, settings: &Settings) -> Chan
     let mut changes = own_changes(place, choice);
     let native = |taa: &str| same(taa, "Native TAA (no upscaler)") || same(taa, "Off");
     let upscales = |pick: &str| {
-        let own = ["FSR", "XeSS", LITE, DITTO];
-        own.iter().any(|own| same(pick, own))
+        let own = ["FSR", "XeSS"].iter().chain(&STAND_INS);
+        own.into_iter().any(|own| same(pick, own))
     };
     match place.key {
         "Upscaler" if upscales(choice) && native(settings.get("Taa")) => {

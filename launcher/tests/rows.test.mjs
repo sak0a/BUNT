@@ -146,8 +146,9 @@ test("the same rows are there, can be used and count as changed in mixed situati
         key,
         set,
         ours: [rules.shown(row(key), world), rules.availability(row(key), world).enabled, rules.visible(row(key), world), rules.isChanged(row(key), world)],
-        // There an ultrawide size counts only until the launcher is opened again.
-        real: [value, enabled, there, changed || (key === "Resolution" && !!set.Ultrawide)],
+        // There an ultrawide size counts only until the launcher is opened again, and a mode of NoExcuse-SR also while
+        // another upscaler is picked and its row is not there.
+        real: [value, enabled, there, (changed && (key !== "NoExcuseMode" || there)) || (key === "Resolution" && !!set.Ultrawide)],
       }));
   });
   assert.ok(list.some(({ real }) => !real[1]) && list.some(({ real }) => real[3]));
@@ -155,7 +156,7 @@ test("the same rows are there, can be used and count as changed in mixed situati
 });
 
 test("the last explicit upscaler or TAA pick resolves only incompatible choices", () => {
-  for (const Upscaler of ["FSR", "XeSS", "FSR 4.1.2 Lite (Experimental)", "DittoSR (Experimental)"]) {
+  for (const Upscaler of row("Upscaler").choices.filter((choice) => !["Profile", "Game", "Off"].includes(choice))) {
     for (const Taa of ["Native TAA (no upscaler)", "Off"]) {
       const values = { Upscaler, Taa, FrameGen: "Off" };
       assert.deepEqual(picked(row("Upscaler"), Upscaler, values), { Upscaler, Taa: "Default" });

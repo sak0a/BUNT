@@ -18,6 +18,7 @@ use crate::text::Text;
 use crate::ui::{Done, Kind, Stop, Ui};
 
 use super::Kit;
+use super::noexcuse;
 use super::optini::{self, Changes, Form, entry, header};
 use super::place;
 
@@ -156,9 +157,8 @@ pub fn set(kit: &Kit, ui: &dyn Ui, opti: Option<&Opti>) -> Done<Placed> {
         clean(kit, ui)?;
         return Ok(Placed::None);
     }
-    let mode = Mode::of(opti);
-    if mode.is_upscaler()
-        && let Some(placed) = stand_in(kit, ui, mode)?
+    if Mode::of(opti).is_upscaler()
+        && let Some(placed) = stand_in(kit, ui, opti)?
     {
         return Ok(placed);
     }
@@ -179,8 +179,9 @@ pub enum Mode {
     Xefg,
     /// Apex Neural Rendering's frame generation.
     Anr,
-    /// DittoSR or FSR 4.1.2 Lite in the place of the upscaler, with no frame generation.
+    /// DittoSR, NoExcuse-SR or FSR 4.1.2 Lite in the place of the upscaler, with no frame generation.
     Ditto,
+    NoExcuse,
     Lite,
 }
 
@@ -190,6 +191,7 @@ impl Mode {
         match () {
             () if is("anr") => Self::Anr,
             () if is("dittosr") => Self::Ditto,
+            () if is("noexcuse") => Self::NoExcuse,
             () if is("lite") => Self::Lite,
             () => Self::Xefg,
         }
@@ -197,13 +199,22 @@ impl Mode {
 
     /// Only the upscaler is another.
     pub fn is_upscaler(self) -> bool {
-        matches!(self, Self::Ditto | Self::Lite)
+        self.provider().is_some() || self == Self::Lite
+    }
+
+    /// The name of an upscaler the player installed as a plugin of OptiScaler, and of its folder.
+    pub fn provider(self) -> Option<&'static str> {
+        match self {
+            Self::Ditto => Some("DittoSR"),
+            Self::NoExcuse => Some("NoExcuse-SR"),
+            _ => None,
+        }
     }
 }
 
-/// `Test-DittoSrProvider`: the player's DittoSR is there, whole and the only one, and `optiscaler\OptiScaler.ini` has
+/// `Test-CustomFsrProvider`: the player's plugin is there, whole and the only one, and `optiscaler\OptiScaler.ini` has
 /// every key that picks it. With a part of that, OptiScaler would take another upscaler without a word.
-fn has_ditto(kit: &Kit) -> bool {
+fn has_provider(kit: &Kit, provider: &str, sr_mode: u32) -> bool {
     const KEYS: [(&str, &str); 8] = [
         ("Upscalers", "Dx12Upscaler"),
         ("Libraries", "OptiDllPath"),
@@ -218,11 +229,14 @@ fn has_ditto(kit: &Kit) -> bool {
         return false;
     }
     let mut folder = kit.bin.clone();
-    for part in ["OptiScaler", "custom", "DittoSR", "ffx"] {
+    for part in ["OptiScaler", "custom", provider, "ffx"] {
         folder.push(part);
         if !fs::symlink_metadata(&folder).is_ok_and(|m| m.is_dir()) {
             return false;
         }
+    }
+    if provider != "DittoSR" {
+        return noexcuse::is_whole(kit, &folder, sr_mode);
     }
     let Ok(list) = fs::read_dir(&folder) else {
         return false;
@@ -265,8 +279,9 @@ fn has_keys(kit: &Kit, keys: &[(&str, &str)]) -> bool {
 
 /// The two that stand in for the upscaler take nothing away from the player, not even a file that one of them changed:
 /// `Some` when OptiScaler stays as it is or is not for this start.
-fn stand_in(kit: &Kit, ui: &dyn Ui, mode: Mode) -> Done<Option<Placed>> {
-    if mode == Mode::Ditto
+fn stand_in(kit: &Kit, ui: &dyn Ui, opti: &Opti) -> Done<Option<Placed>> {
+    let provider = Mode::of(opti).provider();
+    if provider.is_some()
         && let Some(mark) = read_mark(kit)
     {
         let is_known = |proxy: &String| PROXIES.iter().any(|p| p.eq_ignore_ascii_case(proxy));
@@ -278,8 +293,8 @@ fn stand_in(kit: &Kit, ui: &dyn Ui, mode: Mode) -> Done<Option<Placed>> {
             return Ok(Some(Placed::Own { makes_frames }));
         }
     }
-    let has_it = match mode {
-        Mode::Ditto => has_ditto(kit),
+    let has_it = match provider {
+        Some(provider) => has_provider(kit, provider, opti.sr_mode),
         // An older template cannot ask for it.
         _ => has_keys(kit, &[("", "Fsr4Model"), ("", "Fsr4GpuSupport")]),
     };
@@ -288,7 +303,7 @@ fn stand_in(kit: &Kit, ui: &dyn Ui, mode: Mode) -> Done<Option<Placed>> {
         return Ok(None);
     }
     clean(kit, ui)?;
-    let is_own = !is_free && mode == Mode::Ditto;
+    let is_own = !is_free && provider.is_some();
     Ok(Some(match is_own {
         true => Placed::Own {
             makes_frames: false,
@@ -319,7 +334,11 @@ fn files_for(kit: &Kit, ui: &dyn Ui, opti: &Opti, first: &dyn Fn() -> Done) -> D
         }
     }
     let text = optini::read(&from.join("OptiScaler.ini"))?;
-    let lines = optini::rewrite(&text, &wanted(kit, opti), Form::Tight);
+    let mut lines = optini::rewrite(&text, &wanted(kit, opti), Form::Tight);
+    if Mode::of(opti) == Mode::NoExcuse {
+        let mode = format!("SrMode={}", opti.sr_mode);
+        lines.extend([String::new(), "[Plugin.NoExcuse-SR]".to_owned(), mode]);
+    }
     put(kit, ui, &lines, None, &kit.opti_dll(), first)
 }
 
@@ -349,8 +368,8 @@ fn wanted(kit: &Kit, opti: &Opti) -> Changes {
     set.section("Menu", &[("ShortcutKey", "0x24")]);
     let mode = Mode::of(opti);
     if mode.is_upscaler() {
-        if mode == Mode::Ditto {
-            set.set("Upscalers", "Dx12Upscaler", "DittoSR");
+        if let Some(provider) = mode.provider() {
+            set.set("Upscalers", "Dx12Upscaler", provider);
             set.set("Libraries", "OptiDllPath", "OptiScaler");
         } else {
             // OptiScaler has a number for what the card counts as, and one for the model.

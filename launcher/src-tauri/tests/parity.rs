@@ -200,6 +200,34 @@ fn an_exposure_choice_that_is_gone_becomes_what_is_left_of_it() {
 }
 
 #[test]
+fn exact_files_turned_on_before_are_read_as_the_same_upscaler() {
+    let versions = ["Auto", "4.1 (FSR 4)", "3.1 (FSR 3)"];
+    let picks = ["Profile", "fsr", "XeSS", "Off", "NoExcuse-SR", "nonsense"];
+    let mut ini = vec![];
+    for old in ["On", "auto", "Off", "nonsense"] {
+        for (n, pick) in picks.iter().enumerate() {
+            let version = versions[(n + old.len()) % 3];
+            ini.push(format!(
+                "NativeFsrExact={old}\nUpscaler={pick}\nFsrVersion={version}\nNoExcuseMode={pick}\n"
+            ));
+        }
+    }
+    ini.extend(
+        versions.map(|v| format!("NativeFsrExact=ON\nFsrVersion={v}\nNoExcuseMode=balanced\n")),
+    );
+    let mut moved = 0;
+    for (n, ini) in ini.iter().enumerate() {
+        let case = Case::new(&format!("exact-{n}"), ini.as_bytes());
+        let here = case.here();
+        assert_eq!(here, case.powershell(&[]), "{ini}");
+        moved += usize::from(
+            here.contains(&("Upscaler".into(), "FSR 4 INT8 Exact (RX 6000/7000)".into())),
+        );
+    }
+    assert!((3..ini.len() / 2).contains(&moved), "{moved}");
+}
+
+#[test]
 fn choices_that_are_gone_are_read_alike() {
     let more = "Profile=off\nConsole= Ultra PC\nD_global_illumination_quality=ultra\nAmdNrRrStability=Responsive\n";
     for (name, ini) in [("first", FIRST), ("first-more", more)] {

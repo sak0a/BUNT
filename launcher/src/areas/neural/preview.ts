@@ -35,6 +35,7 @@ export const preview: PreviewArea = {
   actions: {
     look: () => {},
     folder: () => {},
+    noexcuse: () => {},
     install: ({ id }: { id: PackageId }, world) => {
       if (!(id in packages)) throw { kind: "unknown" } satisfies Refusal;
       return world.job("neural.install", async (stage) => {

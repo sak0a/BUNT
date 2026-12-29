@@ -60,8 +60,10 @@ pub struct Packages {
     /// Of files inside of the packages, and of the player's own DLL.
     pub extractor: &'static str,
     pub input: &'static str,
-    /// The DLL of DittoSR and the two upscalers of FSR's Exact files.
+    /// The DLL of DittoSR, that of NoExcuse-SR, AMD's own upscaler and the two of FSR's Exact files.
     pub ditto: &'static str,
+    pub noexcuse: &'static str,
+    pub stock: &'static str,
     pub exact: [&'static str; 2],
 }
 
@@ -97,6 +99,8 @@ impl Packages {
             extractor: sha(&bytes(self.extractor)),
             inputs: [sha(&bytes(self.input)), PINS.inputs[1]],
             ditto: sha(&bytes(self.ditto)),
+            noexcuse: sha(&bytes(self.noexcuse)),
+            stock: sha(&bytes(self.stock)),
             exact: self.exact.map(|dll| sha(&bytes(dll))),
         }
     }
@@ -285,6 +289,7 @@ pub fn plan(value: &Value) -> Plan {
             count: opti["Count"].as_u64().unwrap() as u32,
             upscaler: opti["Upscaler"].as_str().unwrap().into(),
             fsr31: opti["Fsr31"].as_bool().unwrap(),
+            sr_mode: opti["SrMode"].as_u64().unwrap() as u32,
         }),
         amdnr: value["amdnr"].is_object().then(|| pairs(&value["amdnr"])),
         summary: value["summary"].as_str().unwrap_or_default().to_owned(),
@@ -348,6 +353,8 @@ impl Twin {
                 "Extractor": pins.extractor,
                 "Inputs": pins.inputs,
                 "Ditto": pins.ditto,
+                "NoExcuse": pins.noexcuse,
+                "Stock": pins.stock,
                 "Exact": pins.exact,
             },
             "steps": serde_json::from_str::<Value>(&steps).unwrap(),
@@ -460,7 +467,15 @@ impl Twin {
             ..Hardware::default()
         };
         let mut settings = Settings::read(&Document::parse(""));
-        settings.set("NativeFsrExact", step["exact"].as_str().unwrap_or("Off"));
+        for (key, field) in [
+            ("Upscaler", "upscaler"),
+            ("NoExcuseMode", "sr_mode"),
+            ("Multiplayer", "multiplayer"),
+        ] {
+            if let Some(value) = step[field].as_str() {
+                settings.set(key, value);
+            }
+        }
         let start = Start {
             kit: &self.kit,
             ui,
@@ -475,13 +490,13 @@ impl Twin {
             Err(Stop::Cancelled) => json!("cancelled"),
             Err(Stop::Failed(lines)) => json!(format!("failed: {lines:?}")),
             Ok(is_own) => {
-                let fsr = exact::resolve(&self.kit, &hardware, &settings, &mut plan, is_own);
+                let fsr = exact::resolve(&self.kit, ui, &hardware, &settings, &mut plan, is_own);
                 let all = |pairs: &Pairs| -> Map<_, _> {
                     let list = pairs.iter();
                     list.map(|(k, v)| (k.to_owned(), json!(v))).collect()
                 };
                 let opti = plan.opti.as_ref().map(|o| {
-                    json!({ "Mode": o.mode, "Count": o.count, "Upscaler": o.upscaler, "Fsr31": o.fsr31 })
+                    json!({ "Mode": o.mode, "Count": o.count, "Upscaler": o.upscaler, "Fsr31": o.fsr31, "SrMode": o.sr_mode })
                 });
                 json!({ "fsr": fsr, "plan": {
                     "Env": all(&plan.env),
@@ -572,6 +587,12 @@ fn check_mark(seen: &mut Value, raw: &Value, dir: &TempDir) {
         assert_eq!(dll, hash(bytes(&format!("bin/{name}")).unwrap()));
     }
     let mark = mark.replace(&hash(ini), "(the ini)");
+    // PowerShell ends lines in another way outside Windows, so an ini from before has another hash there.
+    let is_hash = mark.len() == 64 && mark.bytes().all(|b| b.is_ascii_hexdigit());
+    let mark = match is_hash && !cfg!(windows) {
+        true => "(another ini)".to_owned(),
+        false => mark,
+    };
     seen["files"]["bin/OptiScaler.jaxe"] = json!(mark);
 }
 
@@ -707,6 +728,9 @@ fn check_pins(theirs: &Value) {
     assert_eq!(theirs["AmdNrExtractorSha"], PINS.extractor);
     assert_eq!(theirs["AmdNrInputSha"], json!(PINS.inputs));
     assert_eq!(theirs["DittoSrHash"], PINS.ditto);
+    assert_eq!(theirs["NoExcuseHash"], PINS.noexcuse);
+    let stock = theirs["StockFsr412Hash"].as_str().unwrap();
+    assert_eq!(stock.to_uppercase(), PINS.stock);
     let exact = ["rx6000", "rx7000"].map(|name| &theirs["NativeFsrHashes"][name]);
     let exact = exact.map(|hash| hash.as_str().unwrap().to_uppercase());
     assert_eq!(exact.each_ref().map(String::as_str), PINS.exact);

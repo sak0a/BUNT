@@ -124,6 +124,10 @@ impl Start<'_> {
                 );
                 ("JAXE_UPSCALER_VARIANT", dll, "dittosr")
             }
+            (Placed::Ours, Some(Mode::NoExcuse)) => {
+                let dll = r"OptiScaler\custom\NoExcuse-SR\ffx\amd_fidelityfx_upscaler_dx12.dll";
+                ("JAXE_UPSCALER_VARIANT", under(bin, dll), "noexcuse")
+            }
             (Placed::Ours, Some(Mode::Lite)) => ("JAXE_UPSCALER_VARIANT", proxy, "lite"),
             (Placed::Ours, Some(Mode::Xefg)) => ("JAXE_FG_ROUTE", proxy, "xefg-opti"),
             (Placed::Ours, Some(Mode::Anr)) => {
@@ -220,21 +224,36 @@ impl Start<'_> {
             return;
         }
         let Some(mode) = mode(plan) else { return };
-        if mode == Mode::Ditto {
-            let instead = match is_own {
-                true => "DittoSR unavailable (manual OptiScaler)",
-                false => "DittoSR unavailable (using regular FSR 3.1)",
+        if mode.provider().is_some() {
+            let (asked, regular, said) = match mode {
+                Mode::Ditto => (
+                    "DittoSR requested (check Home)".to_owned(),
+                    "DittoSR unavailable (using regular FSR 3.1)",
+                    text!("msg.dittoUnavailable"),
+                ),
+                _ => (
+                    format!(
+                        "NoExcuse-SR requested ({})",
+                        self.settings.get("NoExcuseMode")
+                    ),
+                    "NoExcuse-SR unavailable (regular FSR)",
+                    text!("msg.noExcuseUnavailable"),
+                ),
             };
-            let asked = "DittoSR requested (check Home)";
-            plan.summary = plan.summary.replace(asked, instead);
+            let manual = match mode {
+                Mode::Ditto => "DittoSR unavailable (manual OptiScaler)",
+                _ => "NoExcuse-SR unavailable (manual OptiScaler)",
+            };
+            let instead = if is_own { manual } else { regular };
+            plan.summary = plan.summary.replace(&asked, instead);
             if !self.ui.is_console() {
-                self.ui.toast("E946", text!("msg.dittoUnavailable"));
+                self.ui.toast("E946", said);
             }
             plan.opti = None;
         }
         if makes_frames {
             no_frame_generation(plan);
-        } else if mode == Mode::Ditto {
+        } else if mode.provider().is_some() {
         } else if mode == Mode::Lite {
             plan.summary += ", Lite unavailable, using regular FSR";
             if !is_own && !self.ui.is_console() {
