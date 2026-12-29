@@ -273,6 +273,11 @@ fn replacements() {
         &repo.join("shaders").join("replace").join("shader-work"),
         &repo.join("target").join("shader-replace").join("shader-work"),
     );
+    // Keep the 32-lane NVIDIA classifiers out of the default shader set.
+    replacements_in(
+        &repo.join("shaders").join("replace").join("nvidia"),
+        &repo.join("target").join("shader-replace").join("nvidia"),
+    );
     // Opt-in structured -O3 / native Wave32 compute replacements (`JAXE_FAST_COMPUTE_SHADERS=1`).
     // Ported from victory-bogdy V2.4 (`vb-engine`, GPL-3.0-or-later) and `larp-sousa` (upstream #6164,
     // GPL-3.0-or-later).
@@ -489,6 +494,23 @@ fn lighting_variants(src: &Path, root: &Path) {
             "JAXE_IRRADIANCE_GUARD=1",
         ],
     );
+    // Match each diagnostic program to the actual compiled base. Custom packs
+    // and older engines keep the original counter layout.
+    let reads = |base: &Path, folder: &str, hash: &str, mut flags: Vec<&str>| {
+        let bytes = std::fs::read(base.join(format!("{hash}.compute.dxil")))
+            .expect("base for texture read counters");
+        let digest = blake3::hash(&bytes).to_hex();
+        let dest = base.join("texture-reads").join(&digest[..16]);
+        flags.extend(["JAXE_LIGHTING_STATS=1", "JAXE_TEXTURE_READS=1"]);
+        compile_variant(&compiler, folder, hash, &dest, &flags);
+    };
+    for hash in ["2dc364df5d3278b8", "940c2635dc1312f4"] {
+        reads(&root.join("finalgather"), "finalgather", hash, vec![]);
+        reads(&root.join("finalgather-static"), "finalgather", hash, vec!["JAXE_FIXED_PARITY=1"]);
+        reads(&out.join("finalgather-static"), "finalgather", hash,
+            vec!["JAXE_FIXED_PARITY=1", "JAXE_GI_CLEAR=1", "JAXE_AGE_GUARD=1", clear]);
+    }
+    reads(&out.join("lighting-history"), "lighting-history", temporal, vec![clear]);
     if changed {
         std::fs::write(stamp_path, compilers).expect("record Radeon shader compilers");
     }

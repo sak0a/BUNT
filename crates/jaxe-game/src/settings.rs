@@ -90,6 +90,8 @@ pub enum Target {
     FullSizeGlass,
     /// Trace water at full size with FullSizeReflections and High GI.
     FullSizeWater,
+    /// Optional screen-space lighting tier, selected once before device setup.
+    ScreenLighting,
     /// Live override of the launcher free-roam rain fix (ported from
     /// `skuza-oss/vodka`, GPL-3.0-or-later): default follows `JAXE_RAIN_FIX`.
     RainFix,
@@ -107,13 +109,15 @@ pub enum Target {
 }
 
 impl Target {
+    /// The title stores one flag. The startup hook selects finer grids separately.
+    pub const FOG_RESOLUTION: Self = Self::Field { at: 0x5e8, kind: Kind::Bool };
+
     pub const fn is_lens(self) -> bool {
         matches!(self, Self::FovScale | Self::FootFov | Self::VehicleFov | Self::FirstPersonFov)
     }
 
     /// The text of what the layer does with one of its own options left
-    /// at default; `None` for a field of the title's, whose default is the
-    /// title's value.
+    /// at default. Most fields inherit the title's value.
     pub const fn layer_default(self) -> Option<&'static str> {
         match self {
             Target::Field { .. } | Target::OutputSize { .. } => None,
@@ -139,6 +143,7 @@ impl Target {
             Target::Language => Some("English"),
             Target::FirstPerson => Some("off"),
             Target::DualSense => Some("on"),
+            Target::ScreenLighting => Some("off"),
             Target::FullSizeReflections | Target::FullSizeGlass | Target::FullSizeWater => {
                 Some("off")
             }
@@ -177,6 +182,7 @@ impl Target {
             | Target::FullSizeReflections
             | Target::FullSizeGlass
             | Target::FullSizeWater
+            | Target::ScreenLighting
             | Target::RainFix
             | Target::Language => false,
         }
@@ -483,6 +489,8 @@ pub const SETTINGS: &[Setting] = &[
         // (40, 45, 70, 75) hold too.
         choices: &[
             c("0", 0.0),
+            c("15", 15.0),
+            c("20", 20.0),
             c("30", 30.0),
             c("40", 40.0),
             c("45", 45.0),
@@ -761,6 +769,27 @@ pub const SETTINGS: &[Setting] = &[
         ],
         when: When::Now,
         env: Some("JAXE_TEXTURE_DETAIL"),
+    },
+    Setting {
+        key: "volumetrics_raymarch_resolution_unclamped",
+        page: Page::Picture,
+        label: "Fog resolution",
+        about: "Default uses 75% or 100% of render resolution based on your GPU. Both smooth fog edges. Lower values reduce GPU work. Restart to apply.",
+        target: Target::FOG_RESOLUTION,
+        // Keep the existing file values for the two original grid sizes.
+        choices: &[c("off", 0.0), c("on", 1.0), c("75%", 75.0), c("100%", 100.0)],
+        when: When::Start("fog grid size is selected at startup"),
+        env: None,
+    },
+    Setting {
+        key: "screen_lighting",
+        page: Page::Picture,
+        label: "Experimental lighting",
+        about: "Off keeps normal lighting. Low, Medium and High disable ray tracing. Use an upscaler, SDR and no frame generation. Medium adds reflections and High adds scattering. Restart to apply.",
+        target: Target::ScreenLighting,
+        choices: &[c("off", 0.0), c("low", 1.0), c("medium", 2.0), c("high", 3.0)],
+        when: When::Start("lighting and ray tracing are selected at startup"),
+        env: None,
     },
     Setting {
         key: "full_size_reflections",
@@ -1839,15 +1868,6 @@ pub const SETTINGS: &[Setting] = &[
         0x5e4,
         Kind::I32,
         QUALITY,
-        When::Reset,
-    ),
-    untested(
-        "volumetrics_raymarch_resolution_unclamped",
-        "Volumetric full resolution",
-        "Ray marching of volumetric effects at an unclamped resolution.",
-        0x5e8,
-        Kind::Bool,
-        SWITCH,
         When::Reset,
     ),
     untested(

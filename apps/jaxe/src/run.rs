@@ -247,11 +247,11 @@ pub fn run(
     jaxe_hle::screenfx::from_env();
     // SAFETY: the mapped, bound image; no title thread runs yet.
     unsafe { jaxe_hle::screenfx::install(&hash, image.base()) };
+    // The settings file before the hooks that read it.
+    jaxe_hle::settings::load(jaxe_hle::runtime::title().settings_file());
     // SAFETY: mapped image before the title starts.
     unsafe { crate::no_rt::install(&hash, image.base(), image.info().size_of_image as usize) }
         .map_err(anyhow::Error::msg)?;
-    // The settings file before the hooks that read it.
-    jaxe_hle::settings::load(jaxe_hle::runtime::title().settings_file());
     // The ultrawide output built in (`jaxe-ultrawide`), when asked and the community mod's dll is not given. Its
     // options, when it patched the title, are for the capacities hook below (the alias pool its size needs).
     // SAFETY: the mapped, bound image; no title thread runs yet.
@@ -340,6 +340,8 @@ pub fn run(
     // The title's own faults in the picture (`JAXE_PICTURE_FIXES`).
     // SAFETY: the whole image is mapped and stays so; no title thread runs yet.
     unsafe { jaxe_loader::picture::install(&hash, image.base(), image.info().size_of_image as usize) };
+    // SAFETY: settings are loaded and no title thread runs yet.
+    unsafe { crate::fog::install(&hash, image.base(), image.info().size_of_image as usize) };
     // Full-size car paint and optional glass and water reflections (see jaxe_hle::reflections).
     // SAFETY: the mapped title image; no title thread runs yet.
     if unsafe { jaxe_hle::reflections::install(&hash, image.base()) } {

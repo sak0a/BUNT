@@ -9,6 +9,7 @@ mod allocator;
 mod census;
 mod copyback;
 mod fast_sim;
+mod fog;
 mod heap_events;
 mod sent_table;
 mod hooks;

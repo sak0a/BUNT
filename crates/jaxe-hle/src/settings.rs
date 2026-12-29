@@ -67,6 +67,16 @@ struct Opt {
     env: Option<(String, f64, bool)>,
 }
 
+// This default is selected after the settings file is read. Keep it out
+// of the saved choice so moving the profile to another GPU works.
+fn layer_default(target: Target) -> Option<&'static str> {
+    if target == Target::FOG_RESOLUTION {
+        Some(if jaxe_gpu::default_fog_percent() == 100 { "100%" } else { "75%" })
+    } else {
+        target.layer_default()
+    }
+}
+
 impl Opt {
     /// The number this run writes, if any.
     fn written(&self) -> Option<f64> {
@@ -74,6 +84,11 @@ impl Opt {
             .as_ref()
             .map(|e| e.1)
             .or_else(|| self.running.map(|i| self.def.choices[i].value))
+            // Both the title flag and the grid hook must see the same default.
+            .or_else(|| {
+                (self.def.target == Target::FOG_RESOLUTION)
+                    .then(|| f64::from(jaxe_gpu::default_fog_percent()))
+            })
     }
 
     /// When a change takes effect in this run. One of the layer's own
@@ -114,7 +129,7 @@ impl Opt {
     fn text(&self, pick: Pick) -> String {
         match pick {
             Some(i) => self.def.choices[i].text.to_owned(),
-            None if let Some(ours) = self.def.target.layer_default() => format!("default ({ours})"),
+            None if let Some(ours) = layer_default(self.def.target) => format!("default ({ours})"),
             None => match self.title {
                 Some(v) => format!("title ({})", self.number(v)),
                 None => "title".to_owned(),
@@ -126,7 +141,7 @@ impl Opt {
     fn display_text(&self, pick: Pick) -> String {
         match pick {
             Some(i) => display_choice(self.def.target, self.def.choices[i].text),
-            None if let Some(ours) = self.def.target.layer_default() => {
+            None if let Some(ours) = layer_default(self.def.target) => {
                 let default_word = jaxe_core::i18n::text("menu.value.default");
                 let ours_label = match self.def.target {
                     Target::Upscaler | Target::FrameGenerator => {
@@ -235,6 +250,11 @@ fn parse(s: &Setting, value: &str) -> Option<Pick> {
     if value.eq_ignore_ascii_case("default") {
         return Some(None);
     }
+    let value = match (s.target, value) {
+        (Target::FOG_RESOLUTION, "37.5%" | "37.5") => "off",
+        (Target::FOG_RESOLUTION, "50%" | "50") => "on",
+        _ => value,
+    };
     if let Some(i) = s
         .choices
         .iter()
@@ -381,6 +401,7 @@ fn env(s: &Setting) -> Option<(String, f64, bool)> {
         | Target::Ultrawide
         | Target::AntiLag
         | Target::DualSense
+        | Target::ScreenLighting
         | Target::InterfaceColour => s
             .choices
             .iter()
@@ -484,7 +505,7 @@ fn ours(target: Target, value: Option<f64>) {
             }
         }
         // The launcher gives the mod its size at the next start (from the file).
-        Target::Ultrawide => {}
+        Target::Ultrawide | Target::ScreenLighting => {}
         Target::AntiLag => jaxe_gpu::antilag::ask(value.map(|v| v >= 0.5)),
         Target::InterfaceColour => jaxe_gpu::overlay::ask_colour(value.map(|v| v.round().clamp(0.0, 8.0) as u8)),
         // The frame-rate cap: the title's field, and the layer's own cap beside it (`jaxe_gpu::frame`), which holds the
@@ -542,6 +563,8 @@ fn display_choice(target: Target, text: &str) -> String {
             },
             "0",
         ) => return jaxe_core::i18n::text("menu.choice.uncapped").to_owned(),
+        (Target::FOG_RESOLUTION, "off") => return "37.5%".to_owned(),
+        (Target::FOG_RESOLUTION, "on") => return "50%".to_owned(),
         (Target::FsrVersion, version @ ("3.1" | "4.1")) => return format!("FSR {version}"),
         (Target::FrameGen, "xess 2x") => return "XeSS 2x".to_owned(),
         (Target::FrameGen, "fsr 3.1 2x") => return "FSR 3.1 2x".to_owned(),
@@ -605,7 +628,7 @@ fn ours_status(target: Target) -> String {
         Target::FrameGenerator => jaxe_gpu::dlssfg::status(),
         Target::FsrVersion => jaxe_gpu::dlss::status(),
         Target::FrameGen => jaxe_gpu::dlssfg::line_status(),
-        Target::Ultrawide | Target::InterfaceColour => String::new(),
+        Target::Ultrawide | Target::ScreenLighting | Target::InterfaceColour => String::new(),
         Target::AntiLag if jaxe_gpu::antilag::driver_disable_failed() => {
             jaxe_core::i18n::text("status.antilag_refused").to_owned()
         }
@@ -753,6 +776,21 @@ pub fn requested_resolution() -> Option<(u32, u32)> {
     None
 }
 
+/// Read the same running choice that writes the boolean at 0x5e8. The
+/// percentages are layer settings and never go into the title as raw bytes.
+pub fn fine_fog_grid() -> Option<u32> {
+    let guard = state();
+    let pick = guard
+        .as_ref()?
+        .opts
+        .iter()
+        .find(|o| o.def.target == Target::FOG_RESOLUTION)?;
+    match pick.written()? as u32 {
+        percent @ (75 | 100) => Some(percent),
+        _ => None,
+    }
+}
+
 // Direct launches can read an Ultra pick that F10 saved after the launcher
 // last wrote the master switch. Resolve the pair before installing any hooks.
 fn reflection_startup(opts: &mut [Opt]) {
@@ -859,6 +897,12 @@ pub fn load(path: PathBuf) {
                 file::values(o.def)
             ),
         }
+    }
+    // Resolve the restart-only choice before applying options that may open the GPU.
+    if let Some(o) = opts.iter().find(|o| o.def.target == Target::ScreenLighting)
+        && let Some(i) = o.wanted
+    {
+        jaxe_gpu::frame_work::select_screen_lighting(o.def.choices[i].text);
     }
     reflection_startup(&mut opts);
     launcher_colour::settle(&path, &mut file, &mut opts);
@@ -1117,6 +1161,7 @@ unsafe fn get(block: *const u8, target: Target) -> Option<f64> {
             | Target::FullSizeReflections
             | Target::FullSizeGlass
             | Target::FullSizeWater
+            | Target::ScreenLighting
             | Target::RainFix
             | Target::Language => None,
         }
@@ -1175,6 +1220,7 @@ unsafe fn put(block: *mut u8, target: Target, v: f64) {
             | Target::FullSizeReflections
             | Target::FullSizeGlass
             | Target::FullSizeWater
+            | Target::ScreenLighting
             | Target::RainFix
             | Target::Language => {}
         }

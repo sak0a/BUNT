@@ -1003,6 +1003,11 @@ fn parts_at(hash: &str, grid: Grid, split_rays: impl FnOnce() -> bool) -> u32 {
 /// [`REFLECTION_FILTERS`] and, where asked for, [`BINNED_RAYS`] on a grid
 /// where they can pass [`PART`].
 pub(crate) fn bounded(hash: &str) -> Option<Bound> {
+    // At 75% of 4K an 8x8 reconstruction list can reach 72,900
+    // groups. Route both lists through the existing group-base split.
+    if crate::fog::large_grid() && matches!(hash, crate::fog::FULL | crate::fog::LAST) {
+        return None;
+    }
     bounded_at(hash, grid(), big_render, split_binned_rays)
 }
 

@@ -128,7 +128,8 @@ def shader_list(sources):
 
     # replacements_in()
     for out, folder in {"": "", "finalgather": "finalgather", "finalgather-static": "finalgather",
-                        "vignette": "vignette", "shader-work": "shader-work", "fast-cs": "fast-cs"}.items():
+                        "vignette": "vignette", "shader-work": "shader-work", "nvidia": "nvidia",
+                        "fast-cs": "fast-cs"}.items():
         found = [p for p in (sources / folder).iterdir() if p.suffix in (".hlsl", ".views", ".interface")]
         if not found:
             raise ValueError(f"no replacement shaders in {sources / folder}")
@@ -185,6 +186,11 @@ def shader_list(sources):
     for shader in (temporal, "f0c91b4d2578f5bf"):
         variant("radeon-lighting/lighting-history", shader, "lighting-history")
     variant("radeon-lighting/lighting-history/stability", temporal, "lighting-history")
+    # The texture counters, beside each program they count.
+    for shader in ("2dc364df5d3278b8", "940c2635dc1312f4"):
+        for folder in ("finalgather", "finalgather-static", "radeon-lighting/finalgather-static"):
+            variant(folder + "/texture-reads/KEY", shader, "finalgather")
+    variant("radeon-lighting/lighting-history/texture-reads/KEY", temporal, "lighting-history")
     return names
 
 

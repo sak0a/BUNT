@@ -1,4 +1,9 @@
 @'
+lbl.NoExcuseMode|NoExcuse-SR modu
+btn.getNoExcuse|NoExcuse-SR edin
+help.NoExcuseMode|Yaln\u0131zca RX 6000/7000. Resm\u00ee y\u00fckleyicide OptiScaler eklentisini se\u00e7in. Ayarlar i\u00e7in Home tu\u015funa bas\u0131n.
+help.Fp8Exact|Yaln\u0131zca RX 9000. Do\u011frulanm\u0131\u015f FP8 Exact paketi yoksa standart FSR 4 kullan\u0131l\u0131r.
+msg.noExcuseUnavailable|NoExcuse-SR kullan\u0131lam\u0131yor. Eklentiyi ve g\u00f6lgelendirici \u00f6nbelle\u011fini kontrol edin.
 lbl.FastSimulation|H\u0131zl\u0131 sim\xfclasyon
 opt.Work batches|G\xf6rev gruplar\u0131
 opt.Background updates|Arka plan g\xfcncellemeleri
@@ -93,7 +98,7 @@ pack.requested|Donan\u0131m deste\u011fi ({0})
 pack.skipped|Donan\u0131m, motor veya ayarlar nedeniyle atland\u0131.
 lbl.LegacyGpu|Eski ekran kartlar\u0131
 opt.Experimental|Deneysel
-help.LegacyGpu|Otomatik, GTX 10 ve Vega 56/64 i\u00e7in deneysel deste\u011fi a\u00e7ar. Deneysel mod ayr\u0131ca bellek, aktar\u0131m, GTX 16 ayd\u0131nlatmas\u0131 ve Polaris g\u00f6lgelendirici ayarlar\u0131n\u0131 dener. Kapal\u0131 \u00f6nceki davran\u0131\u015f\u0131 geri getirir. De\u011fi\u015fiklikten sonra yeniden ba\u015flat\u0131n.
+help.LegacyGpu|Otomatik, GTX 10 ve Vega 56/64 i\u00e7in deneysel deste\u011fi a\u00e7ar. Deneysel mod ayr\u0131ca bellek, aktar\u0131m, GTX 16 ayd\u0131nlatmas\u0131 ve Polaris g\u00f6lgelendirici ayarlar\u0131n\u0131 dener. Kapal\u0131 \u00f6nceki davran\u0131\u015f\u0131 geri getirir. De\u011fi\u015fiklikten sonra yeniden ba\u015flat\u0131n. Desteklenen 4 GB NVIDIA kartlarda deneysel mod ayr\u0131nt\u0131lar\u0131 azalt\u0131r, 30 FPS s\u0131n\u0131r\u0131 koyar ve dolayl\u0131 \u0131\u015f\u0131\u011f\u0131 \u0131\u015f\u0131n izleme olmadan hesaplar. RTX kartlar kuruluysa DLSS kullanabilir.
 lbl.GenericProfile|Genel GPU profili (geli\u015fmi\u015f)
 help.GenericProfile|Bu bilgisayarda genel profili kullan\u0131r. Kapat\u0131nca \u00f6nceki se\u00e7ime d\u00f6ner. Donan\u0131m korumalar\u0131 etkin kal\u0131r.
 play.prof.Auto|Otomatik\nAyr\u0131nt\u0131 d\u00fczeyi ekran kart\u0131 ve sistem belle\u011fine g\u00f6re belirlenir.
@@ -101,6 +106,10 @@ ui.polarisAuto|Otomatik Polaris uyumlulu\u011fu (deneysel).
 ui.profLowNote|10 GB alt\u0131 VRAM, 15 GB alt\u0131 RAM veya baz\u0131 mobil ekran kartlar\u0131nda ayr\u0131nt\u0131 d\u00fczeyi azal\u0131r.
 ui.smallCard|Ekran kart\u0131 belle\u011fi s\u0131n\u0131rl\u0131. Series S bellek kullan\u0131m\u0131n\u0131 azaltabilir.
 ui.seriesSNoFg|Series S, kare \u00fcretimi kapal\u0131
+ui.gameDefault|Oyun varsay\u0131lan\u0131
+ui.guardReported|Bildirilen durumlar
+ui.spatialOnly|Yaln\u0131zca uzamsal
+ui.motionOnly|Yaln\u0131zca hareket
 ui.profileReset|Kart se\u00e7imi profil ayarlar\u0131n\u0131 s\u0131f\u0131rlar. GPU d\u00fczeltmeleri ger\u00e7ek donan\u0131ma g\u00f6re uygulan\u0131r.
 lbl.ProfileRules|Otomatik profiller
 opt.Classic|Klasik
@@ -115,9 +124,9 @@ play.prof.Ultra|\u2605 Ultra \u2014 Maksimum PC\nMaksimuma ayarl\u0131 Series X:
 page.Play.title|Oyna
 page.Play.sub|Bilgisayar\u0131n, oyun klas\u00f6r\u00fc ve profil.
 page.Graphics.title|Grafik
-page.Graphics.sub|Profilin \u00fczerine yazar ('Profile' profilin se\u00e7imini korur).
+page.Graphics.sub|Profil, Jaxe\u2019in bilgisayar\u0131n\u0131za uygun ayarlar\u0131 se\u00e7mesini sa\u011flar. De\u011feri g\u00f6rmek i\u00e7in ayar\u0131n \u00fczerine gelin.
 page.Detail.title|Ayr\u0131nt\u0131
-page.Detail.sub|Oyunun kendi grafik ayarlar\u0131, profilin \u00fczerine ('Profile' profilinkini korur).
+page.Detail.sub|Profil, her ayar i\u00e7in ayr\u0131 bir de\u011fer se\u00e7er. De\u011feri g\u00f6rmek i\u00e7in ayar\u0131n \u00fczerine gelin.
 page.System.title|Sistem
 page.System.sub|Pencere, katman, shader'lar ve geli\u015fmi\u015f anahtarlar.
 page.Tools.title|Ara\u00e7lar
@@ -127,7 +136,6 @@ page.Changelog.sub|\u00d6zelle\u015ftirilmi\u015f ba\u015flat\u0131c\u0131n\u013
 lbl.Console|Konsol profili
 lbl.Resolution|\u00c7\u00f6z\u00fcn\u00fcrl\u00fck
 lbl.Upscaler|\u00d6l\u00e7ekleyici
-lbl.NativeFsrExact|Yerel FSR 4 Exact (RX 6000/7000)
 lbl.FsrVersion|FSR s\u00fcr\u00fcm\u00fc
 lbl.UpscaleQuality|\u00d6l\u00e7ekleme kalitesi
 lbl.Ultrawide|Ultra geni\u015f
@@ -145,6 +153,7 @@ lbl.D_small_cull_threshold|K\u00fc\u00e7\u00fck nesneler
 lbl.D_directional_shadow_quality|G\u00f6lgeler
 lbl.D_reflection_quality|Yans\u0131malar
 lbl.D_full_size_glass|Tam \u00e7\u00f6z\u00fcn\u00fcrl\u00fckte cam yans\u0131malar\u0131
+lbl.D_screen_lighting|Deneysel ayd\u0131nlatma
 lbl.D_full_size_water|Tam \u00e7\u00f6z\u00fcn\u00fcrl\u00fckte su yans\u0131malar\u0131
 lbl.D_global_illumination_quality|Global ayd\u0131nlatma
 lbl.D_volumetrics_quality|Sis ve bulutlar
@@ -181,17 +190,17 @@ ui.close|Kapat
 ctl.title|Kontroller - klavye, fare ve k\u0131sayollar
 ctl.open|bindings.ini'yi a\u00e7
 help.UiScale|T\u00fcm ba\u015flat\u0131c\u0131 aray\u00fcz\u00fcn\u00fc (yaz\u0131 tipleri, sat\u0131r y\u00fckseklikleri, kenar \u00e7ubu\u011fu, kartlar ve d\u00fc\u011fmeler) 1080p, 1440p veya 4K ekranlara g\u00f6re \u00f6l\u00e7ekler. Auto, pencere geni\u015fli\u011fiyle birlikte d\u00fczg\u00fcnce \u00f6l\u00e7eklenir.
-help.Console|Profil, Series X kullan\u0131r. Ekran kart\u0131 belle\u011fi yetersizse Series S deneyin. PS5 Pro \u0131\u015f\u0131n izlemeli g\u00f6lgeler kullan\u0131r. En yeni motor ve daha fazla ekran kart\u0131 belle\u011fi gerekir. Oyunu yeniden ba\u015flat\u0131n. Uyumlu masa\u00fcst\u00fc bilgisayarlarda PS5 Pro se\u00e7ildi\u011finde ayr\u0131nt\u0131 d\u00fczeyi de otomatik olarak artar.
+help.Console|Profil, bilgisayar\u0131n\u0131za g\u00f6re Series X veya Series S se\u00e7er. Ekran kart\u0131 belle\u011fi yetersizse Series S deneyin. PS5 Pro \u0131\u015f\u0131n izlemeli g\u00f6lgeler kullan\u0131r. En yeni motor ve daha fazla ekran kart\u0131 belle\u011fi gerekir. Oyunu yeniden ba\u015flat\u0131n. Uyumlu masa\u00fcst\u00fc bilgisayarlarda PS5 Pro se\u00e7ildi\u011finde ayr\u0131nt\u0131 d\u00fczeyi de otomatik olarak artar.
 help.Resolution|Klasik profil monit\u00f6re uyar. G\u00fcncel profil ekran ve belle\u011fe g\u00f6re \u00e7\u00f6z\u00fcn\u00fcrl\u00fc\u011f\u00fc en fazla 1440p olacak \u015fekilde ayarlar. Oyun se\u00e7ene\u011fi oyunun kendi \u00e7\u00f6z\u00fcn\u00fcrl\u00fc\u011f\u00fcn\u00fc kullan\u0131r. Otomatik mod son standart y\u00fckseklik s\u0131n\u0131r\u0131n\u0131 korur.
 lbl.CameraFov|G\u00f6r\u00fc\u015f alan\u0131
 help.CameraFov|F10 ile ayarlamak i\u00e7in yeniden ba\u015flat\u0131n. 1.0 \u00f6zg\u00fcn \u00f6l\u00e7e\u011fi geri y\u00fckler.
-help.Upscaler|Profil FSR kullan\u0131r. XeSS veya oyunun \u00f6l\u00e7eklemesini se\u00e7ebilir ya da \u00f6l\u00e7eklemeyi kapatabilirsiniz. Kare \u00fcretimi i\u00e7in FSR veya XeSS gerekir. Lite, OptiScaler \xfczerinden daha k\xfc\xe7\xfck bir model ister. Ayr\u0131nt\u0131lar azalabilir. Home ile kontrol edin. Di\u011fer proxy modlar\u0131 \xf6nceliklidir.
+help.Upscaler|Profil ve FSR standart FSR kullan\u0131r. XeSS veya oyunun \u00f6l\u00e7eklemesini se\u00e7ebilir ya da \u00f6l\u00e7eklemeyi kapatabilirsiniz. Kare \u00fcretimi i\u00e7in FSR veya XeSS gerekir. Lite, OptiScaler \xfczerinden daha k\xfc\xe7\xfck bir model ister. Ayr\u0131nt\u0131lar azalabilir. Home ile kontrol edin. Di\u011fer proxy modlar\u0131 \xf6nceliklidir.
 help.DittoSR|DittoSR i\u00e7in ayr\u0131 0.7.1 DLL dosyas\u0131 gerekir. Yaln\u0131zca \u00e7evrimd\u0131\u015f\u0131 oynarken kullan\u0131labilir.
 opt.FSR 4.1.2 Lite (Experimental)|FSR 4.1.2 Lite (Deneysel)
 opt.DittoSR (Experimental)|DittoSR (Deneysel)
 msg.dittoUnavailable|DittoSR kullan\u0131lam\u0131yor. 0.7.1 DLL dosyas\u0131n\u0131 ve elle kurdu\u011funuz OptiScaler ayarlar\u0131n\u0131 kontrol edin.
 help.UpscaleQuality|FSR veya XeSS \u00f6l\u00e7eklemesinden \u00f6nceki i\u00e7 \u00e7izim \u00e7\u00f6z\u00fcn\u00fcrl\u00fc\u011f\u00fc \u00f6l\u00e7e\u011fi:\n- Native (1.0x): Tam \u00e7\u0131k\u0131\u015f \u00e7\u00f6z\u00fcn\u00fcrl\u00fc\u011f\u00fc (yaln\u0131zca anti-aliasing \u2014 en keskin g\u00f6r\u00fcnt\u00fc, en y\u00fcksek GPU maliyeti)\n- Ultra Quality (0.77x / 1.3x \u00f6l\u00e7ek): Yerele yak\u0131n netlik, hafif FPS art\u0131\u015f\u0131\n- Quality (0.67x / 1.5x \u00f6l\u00e7ek): Eksen ba\u015f\u0131na 2/3 (1440p -> 960p, 4K -> 1440p) \u2014 en iyi denge\n- Balanced (0.58x / 1.72x \u00f6l\u00e7ek): Zorlu sahneler i\u00e7in iyi bir orta yol\n- Performance (0.50x / 2.0x \u00f6l\u00e7ek): Eksen ba\u015f\u0131na yar\u0131 \u00e7\u00f6z\u00fcn\u00fcrl\u00fck (1080p -> 540p, 4K -> 1080p)\n- Ultra Performance (0.33x / 3.0x \u00f6l\u00e7ek): Eksen ba\u015f\u0131na \u00fc\u00e7te bir \u2014 maksimum FPS, en yumu\u015fak g\u00f6r\u00fcnt\u00fc\nFSR veya XeSS ile profil, \u00f6l\u00e7e\u011fi ekran kart\u0131na ve monit\u00f6re g\u00f6re belirler.
-help.NativeFsrExact|Cyboman Exact (bin/fsr-exact/rx6000, rx7000). Otomatik, ayr\u0131 y\u00fcklenmi\u015f uyumlu paketi kullan\u0131r. A\u00e7\u0131k se\u00e7ene\u011fi eksik paketi de bildirir. Kapal\u0131 se\u00e7ene\u011fi orijinal s\u00fcr\u00fcm\u00fc kullan\u0131r. AMD-NR ve OptiScaler \u00f6nceliklidir. Dosyalar eksik veya uyumsuzsa orijinal s\u00fcr\u00fcm kullan\u0131l\u0131r.
+help.NativeFsrExact|Yaln\u0131zca RX 6000/7000. INT8 Exact paketi ayr\u0131ca kurulmal\u0131d\u0131r. Eksik veya de\u011fi\u015ftirilmi\u015f dosya varsa standart FSR 4 kullan\u0131l\u0131r. Oyunu yeniden ba\u015flat\u0131n.
 help.FsrVersion|Otomatik mod \u00f6l\u00e7ekleme i\u00e7in FSR 4.1 ister. Kullan\u0131labilen s\u00fcr\u00fcm s\u00fcr\u00fcc\u00fcye ba\u011fl\u0131d\u0131r. RX 9000 serisi d\u0131\u015f\u0131nda FSR 2x kare \u00fcretimi 3.1 s\u00fcr\u00fcm\u00fcn\u00fc kullan\u0131r.
 help.FrameRate|Klasik profil 60 FPS s\u0131n\u0131r\u0131 uygular. G\u00fcncel profil 12\u2019den az mant\u0131ksal i\u015flemcide 40 FPS, di\u011fer durumlarda 60 FPS s\u0131n\u0131r\u0131 uygular.
 help.FrameGen|Oyunun kendi kareleri aras\u0131na \u00fcretilen ek kareler: daha ak\u0131c\u0131 hareket sa\u011flar, oyun h\u0131z\u0131n\u0131 veya girdiyi h\u0131zland\u0131rmaz. Yaln\u0131zca ~40 ger\u00e7ek fps'ten itibaren kullan; alt\u0131nda g\u00f6r\u00fcnt\u00fc bulan\u0131kla\u015f\u0131r.\nFSR 2x / XeSS 2x: her kart. XeSS 3x / 4x: yaln\u0131zca Intel Arc (di\u011fer kartlar 2x al\u0131r). XeSS 3x / 4x (OptiScaler): XeLL d\u00fc\u015f\u00fck gecikmesiyle OptiFG -> XeFG \u00fczerinden her kart (Home men\u00fcy\u00fc a\u00e7ar). XeSS 5x / 6x (AMD-NR): AMD-NR ile 6x'e kadar \u00c7oklu Kare \u00dcretimi (gerekti\u011finde indirilir). ANR 2x / 3x / 4x (OptiScaler): Apex Neural Rendering FG, her kart.\n\u00d6l\u00e7ekleyici Oyun ise FSR'yi a\u00e7ar. Anti-Lag 2'yi kapat\u0131r.
@@ -250,6 +259,7 @@ help.D_small_cull_threshold|Y\u00fcksek de\u011ferlerde k\u00fc\u00e7\u00fck uza
 help.D_directional_shadow_quality|G\u00fcne\u015f g\u00f6lgesi ayr\u0131nt\u0131s\u0131. Ultra'da b\u00fcy\u00fck GPU maliyeti.
 help.D_reflection_quality|Ultra, genel ayd\u0131nlatmay\u0131 Y\u00fcksek olarak ayarlar ve ara\u00e7 boyas\u0131 i\u00e7in tam \u00e7\u00f6z\u00fcn\u00fcrl\u00fckl\u00fc yans\u0131ma filtrelerini etkinle\u015ftirir. Cam ve su ayr\u0131 ayarlan\u0131r.
 help.D_full_size_glass|Cam yans\u0131malar\u0131nda g\u00f6lgeler kaybolur ve kareler g\u00f6r\u00fclebilir. Yans\u0131malar Ultra ve genel ayd\u0131nlatma Y\u00fcksek olmal\u0131d\u0131r. Varsay\u0131lan olarak kapal\u0131d\u0131r. FPS d\u00fc\u015febilir. Oyunu yeniden ba\u015flat\u0131n. Yaln\u0131zca 1.0.2.1.
+help.D_screen_lighting|Kapal\u0131 se\u00e7ene\u011fi normal ayd\u0131nlatmay\u0131 korur. Di\u011fer d\u00fczeyler \u0131\u015f\u0131n izlemeyi kapat\u0131r. \u00d6l\u00e7ekleme ve SDR kullan\u0131n, kare \u00fcretimini kapat\u0131n. Orta d\u00fczey yans\u0131ma, y\u00fcksek d\u00fczey ayr\u0131ca \u0131\u015f\u0131k sa\u00e7\u0131lmas\u0131 ekler. Oyunu yeniden ba\u015flat\u0131n.
 help.D_full_size_water|Yans\u0131malar Ultra ve genel ayd\u0131nlatma Y\u00fcksek olmal\u0131d\u0131r. Varsay\u0131lan olarak kapal\u0131d\u0131r. FPS d\u00fc\u015febilir. Oyunu yeniden ba\u015flat\u0131n. Yaln\u0131zca 1.0.2.1.
 help.D_global_illumination_quality|Yans\u0131malar Ultra iken genel ayd\u0131nlatma Y\u00fcksek olarak sabitlenir. Sekmeli \u0131\u015f\u0131k kalitesi. Low daha h\u0131zl\u0131d\u0131r ama titrer; medium (Low end'in kendi ayar\u0131) titremez. Ultra sunulmuyor: yans\u0131malarda renkli noktalar olu\u015fturuyor.
 help.D_volumetrics_quality|Sis, bulutlar ve \u0131\u015f\u0131k h\u00fczmeleri. High ve ultra'da b\u00fcy\u00fck GPU maliyeti.
@@ -259,7 +269,7 @@ help.D_rt_directional_shadows|I\u015f\u0131n izlemeli g\u00fcne\u015f g\u00f6lge
 help.D_rt_dynamic_shadows|Hareketli nesnelerin \u0131\u015f\u0131n izlemeli g\u00f6lgeleri (yaln\u0131zca Series X / PS5 Pro). Off daha h\u0131zl\u0131d\u0131r.
 help.D_motion_blur|Oyunun hareket bulan\u0131kl\u0131\u011f\u0131. Her bilgisayarda varsay\u0131lan olarak kapal\u0131 (Profile = off); a\u00e7mak onu geri getirir.
 help.Vignette|Kararan ekran kenarlar\u0131. Her bilgisayarda varsay\u0131lan olarak kapal\u0131; On oyunun kendi kenarlar\u0131n\u0131 geri getirir.
-help.D_upscaler_sharpening|FSR ve DLSS i\u00e7in ge\u00e7erlidir. XeSS ve oyunun kendi \u00f6l\u00e7ekleyicisi bu ayar\u0131 yok sayar. %0 (kapal\u0131) ile %100 aras\u0131nda %10\u2019luk ad\u0131mlarla ayarlan\u0131r. Profile, profil de\u011ferini kullan\u0131r.
+help.D_upscaler_sharpening|FSR ve DLSS i\u00e7in ge\u00e7erlidir. XeSS ve oyunun kendi \u00f6l\u00e7ekleyicisi bu ayar\u0131 yok sayar. %0 (kapal\u0131) ile %100 aras\u0131nda %10\u2019luk ad\u0131mlarla ayarlan\u0131r.
 help.RayTracing|Oyunun \u0131\u015f\u0131n izlemeli ayd\u0131nlatmas\u0131, yans\u0131malar\u0131 ve g\u00f6lgeleri. Ba\u015flat\u0131c\u0131 se\u00e7ene\u011fi de\u011fil: kapal\u0131yken ayd\u0131nlatma siyaha d\u00f6ner.\nOn: oyunun kendi modu. Off: Series S profilini \u00e7al\u0131\u015ft\u0131r\u0131r, yani oyunun \u0131\u015f\u0131n izlemesiz modu (en h\u0131zl\u0131s\u0131, biraz daha az ayr\u0131nt\u0131).\nProfile: High end'de On (Series X), Low end'de Off (Series S).
 help.CrashData|Yaln\u0131zca oyun \u00e7\u00f6kt\u00fc\u011f\u00fcnde ('device removed'): s\u00fcr\u00fcc\u00fc kart\u0131n ne yapt\u0131\u011f\u0131n\u0131 saklar, b\u00f6ylece g\u00fcnl\u00fckte \u00e7\u00f6ken shader'\u0131n ad\u0131 g\u00f6r\u00fcn\u00fcr. Biraz daha yava\u015ft\u0131r. A\u00e7, \u00e7\u00f6kene kadar oyna, sonra Ara\u00e7lar > G\u00fcnl\u00fckleri Kaydet'i kullan\u0131p zip'i g\u00f6nder.
 help.Hdr|HDR monit\u00f6rde HDR10 g\u00f6r\u00fcnt\u00fc. \u00d6nce Windows'ta HDR'yi a\u00e7 (Ayarlar > Sistem > Ekran > HDR kullan); aksi halde g\u00f6r\u00fcnt\u00fc SDR kal\u0131r.\nMen\u00fcler ve HUD 200 nit'te durur (Geli\u015fmi\u015f: JAXE_HDR_PAPER_WHITE=80..500). Kare \u00fcretimi bununla \u00e7al\u0131\u015f\u0131r.
@@ -269,7 +279,7 @@ help.Intro|A\u00e7\u0131l\u0131\u015f videolar\u0131n\u0131 ge\u00e7mek i\u00e7i
 help.Ultimate|On: oyun Ultimate s\u00fcr\u00fcm\u00fcn i\u00e7eri\u011fini al\u0131r (Ultimate y\u00fckseltmesi ve eklenti paketi; bunlarla yap\u0131lan kay\u0131tlar onlara ihtiya\u00e7 duyar). Off: yaln\u0131zca standart s\u00fcr\u00fcm.
 help.StreamBudget|Oyunun dokular\u0131 ve binalar\u0131 kart\u0131n belle\u011finin ne kadar\u0131na ak\u0131tt\u0131\u011f\u0131. Otomatik: 10 GB+ kartlarda oyunun kendi havuzu (Series X 6236 MB, Series S 3977 MB); 10 GB alt\u0131 kartlarda (\u00f6r. 8 GB) sabit havuz tutar (Series S / Alt Seviye 2000 MB veya Series X'te kart\u0131n \u00fc\u00e7te birine kadar). Elle ayarlamak i\u00e7in 100 MB'l\u0131k bir ad\u0131m se\u00e7 (1600-6000 MB). Bulan\u0131k veya ge\u00e7 gelen zemin/duvar: daha b\u00fcy\u00fc\u011f\u00fcn\u00fc se\u00e7. Dakikalar sonra kare h\u0131z\u0131 yar\u0131ya d\u00fc\u015f\u00fcyorsa: daha k\u00fc\u00e7\u00fc\u011f\u00fcn\u00fc se\u00e7.
 help.Mods|On: mods klas\u00f6r\u00fcndeki (Ara\u00e7lar > Mod Klas\u00f6r\u00fcn\u00fc A\u00e7) her .dll ve .asi modu oyun a\u00e7\u0131l\u0131rken y\u00fcklenir; b\u00f6ylece modlar kendi derlemeleri olmadan payla\u015f\u0131labilir. Off: hi\u00e7biri y\u00fcklenmez (bir modun sorun \u00e7\u0131kar\u0131p \u00e7\u0131karmad\u0131\u011f\u0131n\u0131 denemek i\u00e7in).\nTek oyunculu modda h\u0131zl\u0131 kay\u0131t eklentisiyle F5 oyunu kaydeder, F6 etkin kayd\u0131 y\u00fckler. Oyuna d\u00f6n\u00fcnce iki tu\u015fu da 1 saniye b\u0131rak\u0131n. VISE bu tu\u015flardan birini kullan\u0131yorsa iki k\u0131sayol da devre d\u0131\u015f\u0131 kal\u0131r.
-help.D_exposure|Bitmi\u015f g\u00f6r\u00fcnt\u00fcn\u00fcn parlakl\u0131\u011f\u0131, ad\u0131mlarla (EV): 0'\u0131n alt\u0131 daha koyu, \u00fcst\u00fc daha parlak. Kayd\u0131r\u0131c\u0131y\u0131 0.25 EV'lik ad\u0131mlarla s\u00fcr\u00fckle (-1.00 ile +1.00 aras\u0131). Profile: profilin kendi de\u011feri. Oyunda da canl\u0131d\u0131r (F10 > Picture).
+help.D_exposure|Bitmi\u015f g\u00f6r\u00fcnt\u00fcn\u00fcn parlakl\u0131\u011f\u0131, ad\u0131mlarla (EV): 0'\u0131n alt\u0131 daha koyu, \u00fcst\u00fc daha parlak. Kayd\u0131r\u0131c\u0131y\u0131 0.25 EV'lik ad\u0131mlarla s\u00fcr\u00fckle (-1.00 ile +1.00 aras\u0131). Profil, oyundaki pozlama ayar\u0131n\u0131 korur (F10 > Picture).
 help.Extra|Test i\u00e7in: ';' ile ayr\u0131lm\u0131\u015f ANAHTAR=de\u011fer \u00e7iftleri (yaln\u0131zca JAXE_ adlar\u0131), yukar\u0131daki her \u015feyin \u00fczerine en son uygulan\u0131r. Ne yazaca\u011f\u0131n s\u00f6ylenmediyse bo\u015f b\u0131rak. Bir JAXE_ ad\u0131 yazmak anahtar \u00f6nerir; Anahtarlar d\u00fc\u011fmesi hepsini listeler.
 tool.Compile Shaders|Shader'lar\u0131 Derle
 tooldesc.Compile Shaders|Tak\u0131lmalar\u0131 azaltmak i\u00e7in bilinen shader\u2019lar\u0131 \u00f6nceden haz\u0131rlar. Oyun a\u00e7\u0131l\u0131\u015fta \u00f6nbelle\u011fi y\u00fckler ve oynarken yeni shader\u2019lar derleyebilir.
@@ -1037,7 +1047,7 @@ ui.themeSet|Tema: {0}
 ui.thisPc|BU B\u0130LG\u0130SAYAR
 ui.threads|{0} i\u015f par\u00e7ac\u0131\u011f\u0131
 ui.tipDot|Bir ayar\u0131n yan\u0131ndaki nokta varsay\u0131landan farkl\u0131 oldu\u011funu g\u00f6sterir; sekmeler bunlar\u0131 sayar.
-ui.tipProfile|'Profil', se\u00e7ti\u011fin profilin de\u011ferini korur. Yaln\u0131zca farkl\u0131 olmas\u0131n\u0131 istedi\u011fini de\u011fi\u015ftir.
+ui.tipProfile|Profil se\u00e7iliyken de\u011feri Jaxe belirler. Oyun varsay\u0131lan\u0131 ise se\u00e7imi oyuna b\u0131rak\u0131r.
 ui.tipSearch|Ctrl+F t\u00fcm ayarlarda ayn\u0131 anda arama yapar.
 ui.tuneBtn|Ayar\u0131 ba\u015flat
 ui.unknown|bilinmiyor

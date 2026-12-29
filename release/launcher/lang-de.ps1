@@ -1,4 +1,9 @@
 @'
+lbl.NoExcuseMode|NoExcuse-SR-Modus
+btn.getNoExcuse|NoExcuse-SR holen
+help.NoExcuseMode|Nur RX 6000/7000. Im offiziellen Installer das OptiScaler-Plugin w\u00e4hlen. Pos1 \u00f6ffnet die Einstellungen.
+help.Fp8Exact|Nur RX 9000. Ohne gepr\u00fcftes FP8-Exact-Paket wird normales FSR 4 verwendet.
+msg.noExcuseUnavailable|NoExcuse-SR fehlt. Plugin und Shader-Cache pr\u00fcfen.
 lbl.FastSimulation|Schnelle Simulation
 opt.Work batches|Arbeitspakete
 opt.Background updates|Hintergrundaktualisierung
@@ -95,7 +100,7 @@ pack.requested|Hardwareunterst\u00fctzung ({0})
 pack.skipped|Wegen Hardware, Engine oder Einstellungen \u00fcbersprungen.
 lbl.LegacyGpu|\u00c4ltere Grafikkarten
 opt.Experimental|Experimentell
-help.LegacyGpu|Auto aktiviert die experimentelle Unterst\u00fctzung f\u00fcr GTX 10 und Vega 56/64. Experimentell testet zus\u00e4tzlich Speicher, \u00dcbertragungen, GTX-16-Beleuchtung und Polaris-Shader. Aus stellt das bisherige Verhalten wieder her. Nach \u00c4nderungen neu starten.
+help.LegacyGpu|Auto aktiviert die experimentelle Unterst\u00fctzung f\u00fcr GTX 10 und Vega 56/64. Experimentell testet zus\u00e4tzlich Speicher, \u00dcbertragungen, GTX-16-Beleuchtung und Polaris-Shader. Aus stellt das bisherige Verhalten wieder her. Nach \u00c4nderungen neu starten. Auf unterst\u00fctzten NVIDIA-Karten mit 4 GB nutzt der experimentelle Modus weniger Details, 30 FPS und indirektes Licht ohne Raytracing. RTX kann installiertes DLSS nutzen.
 lbl.GenericProfile|Allgemeines GPU-Profil (erweitert)
 help.GenericProfile|Verwendet auf diesem PC das allgemeine Profil. Ausschalten stellt die vorherige Auswahl wieder her. Hardwareschutz bleibt aktiv.
 play.prof.Auto|Auto\nDetails je nach verf\u00fcgbarem Grafik- und Arbeitsspeicher.
@@ -104,6 +109,13 @@ ui.polarisAuto|Automatische Polaris-Kompatibilit\u00e4t (experimentell).
 ui.profLowNote|Weniger Details bei unter 10 GB VRAM, unter 15 GB RAM oder bestimmten mobilen GPUs.
 ui.smallCard|Knapper Grafikspeicher. Series S kann den Verbrauch senken.
 ui.seriesSNoFg|Series S ohne Frame Generation
+ui.tipProfile|Bei \u201eProfile\u201c w\u00e4hlt Jaxe den Wert. \u201eSpielstandard\u201c \u00fcberl\u00e4sst die Auswahl dem Spiel.
+ui.gameDefault|Spielstandard
+ui.guardReported|Gemeldete F\u00e4lle
+ui.spatialOnly|Nur r\u00e4umlich
+ui.motionOnly|Nur Bewegung
+ui.now|JETZT
+ui.default|STANDARD
 ui.profileReset|Die Kartenauswahl setzt Profileinstellungen zur\u00fcck. GPU-Korrekturen richten sich nach deiner Hardware.
 lbl.ProfileRules|Automatische Profile
 opt.Classic|Klassisch
@@ -118,9 +130,9 @@ play.prof.Ultra|\u2605 Ultra \u2014 Maximaler PC\nSeries X voll aufgedreht: 1440
 page.Play.title|Spielen
 page.Play.sub|Dein PC, der Spielordner und das Profil.
 page.Graphics.title|Grafik
-page.Graphics.sub|Zus\u00e4tzlich zum Profil ('Profile' \u00fcbernimmt die Wahl des Profils).
+page.Graphics.sub|Mit \u201eProfile\u201c w\u00e4hlt Jaxe die Einstellungen f\u00fcr deinen PC. Zeige auf eine Einstellung, um den Wert zu sehen.
 page.Detail.title|Details
-page.Detail.sub|Eigene Grafikeinstellungen des Spiels zus\u00e4tzlich zum Profil ('Profile' \u00fcbernimmt die des Profils).
+page.Detail.sub|Mit \u201eProfile\u201c w\u00e4hlt Jaxe jeden Wert einzeln. Zeige auf eine Einstellung, um den Wert zu sehen.
 page.System.title|System
 page.System.sub|Fenster, Steuerung und erweiterte Schalter.
 page.Tools.title|Tools
@@ -130,7 +142,6 @@ page.Changelog.sub|Verbesserungen des angepassten Launchers gegen\u00fcber dem o
 lbl.Console|Konsolenprofil
 lbl.Resolution|Aufl\u00f6sung
 lbl.Upscaler|Upscaler
-lbl.NativeFsrExact|Natives FSR 4 Exact (RX 6000/7000)
 lbl.FsrVersion|FSR-Version
 lbl.UpscaleQuality|Upscale-Qualit\u00e4t
 lbl.Ultrawide|Ultrawide
@@ -150,6 +161,7 @@ lbl.D_small_cull_threshold|Kleine Objekte
 lbl.D_directional_shadow_quality|Schatten
 lbl.D_reflection_quality|Reflexionen
 lbl.D_full_size_glass|Glas in voller Aufl\u00f6sung
+lbl.D_screen_lighting|Experimentelle Beleuchtung
 lbl.D_full_size_water|Wasser in voller Aufl\u00f6sung
 lbl.D_global_illumination_quality|Globale Beleuchtung
 lbl.D_volumetrics_quality|Nebel und Wolken
@@ -198,17 +210,17 @@ ui.close|Schlie\u00dfen
 ctl.title|Steuerung - Tastatur, Maus und Hotkeys
 ctl.open|bindings.ini \u00f6ffnen
 help.UiScale|Skaliert die gesamte Launcher-Oberfl\u00e4che (Schriften, Zeilenh\u00f6hen, Seitenleiste, Karten und Buttons) f\u00fcr 1080p-, 1440p- oder 4K-Displays. Auto skaliert gleichm\u00e4\u00dfig mit der Fensterbreite.
-help.Console|Das Profil verwendet Series X. Probiere bei knappem Grafikspeicher Series S aus. PS5 Pro nutzt Raytracing-Schatten und braucht die neueste Engine und mehr Grafikspeicher. Starte das Spiel neu. Wenn du PS5 Pro ausw\u00e4hlst, erh\u00f6ht sich auf kompatiblen Desktop-PCs automatisch auch der Detailgrad.
+help.Console|\u201eProfile\u201c w\u00e4hlt je nach PC Series X oder Series S. Probiere bei knappem Grafikspeicher Series S aus. PS5 Pro nutzt Raytracing-Schatten und braucht die neueste Engine und mehr Grafikspeicher. Starte das Spiel neu. Wenn du PS5 Pro ausw\u00e4hlst, erh\u00f6ht sich auf kompatiblen Desktop-PCs automatisch auch der Detailgrad.
 help.Resolution|Das klassische Profil folgt dem Monitor. Das aktualisierte Profil passt die Aufl\u00f6sung an Bildschirm und Speicher an, bis 1440p. Spiel verwendet die Aufl\u00f6sung des Spiels. Auto beh\u00e4lt die letzte Standardh\u00f6he als Grenze bei.
 lbl.CameraFov|Sichtfeld
 help.CameraFov|Nach Neustart mit F10 anpassen. 1.0 stellt die urspr\u00fcngliche Skalierung wieder her.
-help.Upscaler|Das Profil nutzt FSR. Du kannst XeSS oder die Skalierung des Spiels w\u00e4hlen oder die Skalierung ausschalten. Frame Generation erfordert FSR oder XeSS. Lite fordert \xfcber OptiScaler ein kleineres Modell an. Details k\xf6nnen verloren gehen. Mit Pos1 pr\xfcfen. Andere Proxy-Modi haben Vorrang.
+help.Upscaler|Profil und FSR verwenden Standard-FSR. Du kannst XeSS oder die Skalierung des Spiels w\u00e4hlen oder die Skalierung ausschalten. Frame Generation erfordert FSR oder XeSS. Lite fordert \xfcber OptiScaler ein kleineres Modell an. Details k\xf6nnen verloren gehen. Mit Pos1 pr\xfcfen. Andere Proxy-Modi haben Vorrang.
 help.DittoSR|DittoSR ben\u00f6tigt die separate DLL 0.7.1 und funktioniert nur offline.
 opt.FSR 4.1.2 Lite (Experimental)|FSR 4.1.2 Lite (Experimentell)
 opt.DittoSR (Experimental)|DittoSR (Experimentell)
 msg.dittoUnavailable|DittoSR ist nicht verf\u00fcgbar. Pr\u00fcfe die DLL 0.7.1 und deine manuelle OptiScaler-Installation.
 help.UpscaleQuality|Interne Render-Skalierung vor dem FSR- oder XeSS-Upscaling:\n- Native (1.0x): volle Ausgabeaufl\u00f6sung (nur Kantengl\u00e4ttung) \u2014 sch\u00e4rfstes Bild, h\u00f6chste GPU-Last\n- Ultra Quality (0.77x / 1.3x Skalierung): fast native Sch\u00e4rfe mit leichtem FPS-Plus\n- Quality (0.67x / 1.5x Skalierung): 2/3 pro Achse (1440p -> 960p, 4K -> 1440p) \u2014 beste Balance\n- Balanced (0.58x / 1.72x Skalierung): guter Mittelweg f\u00fcr fordernde Szenen\n- Performance (0.50x / 2.0x Skalierung): halbe Aufl\u00f6sung pro Achse (1080p -> 540p, 4K -> 1080p)\n- Ultra Performance (0.33x / 3.0x Skalierung): ein Drittel pro Achse \u2014 maximale FPS, weichstes Bild\nBei FSR oder XeSS w\u00e4hlt das Profil die Skalierung je nach Grafikkarte und Bildschirm.
-help.NativeFsrExact|Cyboman Exact (bin/fsr-exact/rx6000, rx7000). Auto verwendet das passende, separat installierte Paket. Ein meldet auch ein fehlendes Paket. Aus verwendet die Standardversion. AMD-NR und OptiScaler haben Vorrang. Bei fehlenden oder falschen Dateien wird die Standardversion verwendet.
+help.NativeFsrExact|Nur RX 6000/7000. Separates INT8 Exact-Paket erforderlich. Bei fehlenden oder ver\u00e4nderten Dateien wird Standard-FSR 4 verwendet. Spiel neu starten.
 help.FsrVersion|Auto fordert FSR 4.1 f\u00fcr die Skalierung an. Die verf\u00fcgbare Version h\u00e4ngt vom Treiber ab. Au\u00dferhalb der RX-9000-Serie nutzt FSR 2x f\u00fcr Frame Generation die Version 3.1.
 help.FrameRate|Das klassische Profil begrenzt auf 60 FPS. Das aktualisierte Profil begrenzt bei weniger als 12 logischen Prozessoren auf 40 FPS, sonst auf 60.
 help.FrameGen|Zus\u00e4tzlich erzeugte Bilder zwischen den eigenen des Spiels: fl\u00fcssigere Bewegung, aber weder h\u00f6heres Spieltempo noch weniger Eingabeverz\u00f6gerung. Erst ab etwa 40 echten fps nutzen; darunter verschmiert das Bild.\nFSR 2x / XeSS 2x: jede Karte. XeSS 3x / 4x: nur Intel Arc (andere Karten bekommen 2x). XeSS 3x / 4x (OptiScaler): jede Karte \u00fcber OptiFG -> XeFG mit XeLL-Low-Latency (Einfg \u00f6ffnet das Men\u00fc). ANR 2x / 3x / 4x (OptiScaler): Apex Neural Rendering FG, wird bei Bedarf geladen, jede Karte.\nSchaltet FSR ein, wenn der Upscaler Game ist. Schaltet Anti-Lag 2 aus.
@@ -242,6 +254,7 @@ help.D_small_cull_threshold|Bei h\u00f6heren Zahlen verschwinden kleine ferne Ob
 help.D_directional_shadow_quality|Detail der Sonnenschatten. Hohe GPU-Last bei ultra.
 help.D_reflection_quality|Ultra setzt die globale Beleuchtung auf Hoch und aktiviert die Filter f\u00fcr Autolackreflexionen in voller Aufl\u00f6sung. Glas und Wasser sind getrennt einstellbar.
 help.D_full_size_glass|In Glasreflexionen fehlen Schatten und es k\u00f6nnen Bl\u00f6cke auftreten. Erfordert Reflexionen auf Ultra und globale Beleuchtung auf Hoch. Standardm\u00e4\u00dfig aus. Kann die FPS senken. Spiel neu starten. Nur f\u00fcr 1.0.2.1.
+help.D_screen_lighting|Aus beh\u00e4lt die normale Beleuchtung bei. Jede andere Stufe deaktiviert Raytracing. Upscaler und SDR verwenden, Frame-Generierung ausschalten. Mittel erg\u00e4nzt Reflexionen, Hoch auch Lichtstreuung. Neustart erforderlich.
 help.D_full_size_water|Erfordert Reflexionen auf Ultra und globale Beleuchtung auf Hoch. Standardm\u00e4\u00dfig aus. Kann die FPS senken. Spiel neu starten. Nur f\u00fcr 1.0.2.1.
 help.D_global_illumination_quality|Bei Reflexionen auf Ultra ist die globale Beleuchtung auf Hoch festgelegt. Qualit\u00e4t des Streulichts. Low ist schneller, flackert aber; medium (das von Low end) nicht. Ultra wird nicht angeboten: Es sprenkelt Reflexionen mit bunten Punkten.
 help.D_volumetrics_quality|Nebel, Wolken und Lichtstrahlen. Hohe GPU-Last bei high und ultra.
@@ -251,7 +264,7 @@ help.D_rt_directional_shadows|Raytracing-Sonnenschatten (nur Series X / PS5 Pro)
 help.D_rt_dynamic_shadows|Raytracing-Schatten bewegter Objekte (nur Series X / PS5 Pro). Off ist schneller.
 help.D_motion_blur|Die Bewegungsunsch\u00e4rfe des Spiels. Auf jedem PC standardm\u00e4\u00dfig aus (Profile = off); On bringt sie zur\u00fcck.
 help.Vignette|Die abgedunkelten Bildschirmr\u00e4nder. Auf jedem PC standardm\u00e4\u00dfig aus; On bringt die des Spiels zur\u00fcck.
-help.D_upscaler_sharpening|F\u00fcr FSR und DLSS. XeSS und der spieleigene Upscaler ignorieren diese Einstellung. Von 0 % (aus) bis 100 % in 10-%-Schritten. Profile \u00fcbernimmt den Profilwert.
+help.D_upscaler_sharpening|F\u00fcr FSR und DLSS. XeSS und der spieleigene Upscaler ignorieren diese Einstellung. Von 0 % (aus) bis 100 % in 10-%-Schritten.
 help.RayTracing|Die Raytracing-Beleuchtung, -Reflexionen und -Schatten des Spiels. Keine Launcher-Wahl: Ohne sie wird die Beleuchtung schwarz.\nOn: die des Spiels. Off: nutzt das Series-S-Profil, den eigenen Modus des Spiels ohne Raytracing (am schnellsten, etwas weniger Details).\nProfile: On bei High end (Series X), Off bei Low end (Series S).
 help.CrashData|Nur wenn das Spiel abst\u00fcrzt ('device removed'): Der Treiber merkt sich, was die Karte tat, sodass das Log den abgest\u00fcrzten Shader nennt. Etwas langsamer. Einschalten, bis zum Absturz spielen, dann Tools > Logs speichern und die zip senden.
 help.Hdr|HDR10-Bild auf einem HDR-Monitor. Schalte zuerst HDR in Windows ein (Einstellungen > System > Anzeige > HDR verwenden); ohne bleibt das Bild SDR.\nMen\u00fcs und HUD liegen bei 200 Nits (Advanced: JAXE_HDR_PAPER_WHITE=80..500). Frame Generation funktioniert damit.
@@ -261,7 +274,7 @@ help.Intro|Mit Skip \u00fcberspringst du die Introvideos. Bei einem neuen Profil
 help.Ultimate|On: Das Spiel bekommt die Inhalte der Ultimate Edition (das Ultimate-Upgrade und sein Zusatzpaket; Saves damit brauchen sie). Off: nur die Standard Edition.
 help.StreamBudget|Wie viel Kartenspeicher das Spiel zum Streamen von Texturen und Geb\u00e4uden nutzt. Auto: auf Karten ab 10 GB w\u00e4hrend des Spielens verwaltet, mit 2 GB Reserve zur schnellen Gr\u00f6\u00dfe (3600 MB Series X, 2000 MB Series S); auf Karten unter 10 GB (z. B. 8 GB) ein fester Pool (2000 MB Series S / Low end, oder bis zu einem Drittel der Karte bei Series X). W\u00e4hle einen 100-MB-Schritt (1600\u20136000 MB) zum Feinabstimmen. Unscharfer oder sp\u00e4ter Boden/W\u00e4nde: gr\u00f6\u00dfer w\u00e4hlen. Bildrate halbiert sich nach Minuten: kleiner w\u00e4hlen.
 help.Mods|On: Jede .dll- und .asi-Mod im Ordner mods (Tools > Mods-Ordner \u00f6ffnen) wird beim Spielstart geladen, sodass Mods ohne eigenen Build geteilt werden k\u00f6nnen. Off: keine wird geladen (um zu testen, ob eine Mod ein Problem verursacht).\nIm Einzelspielermodus mit Schnellspeicher-Mod speichert F5 und F6 l\u00e4dt den aktuellen Spielstand. Lass nach der R\u00fcckkehr ins Spiel beide Tasten 1 s lang los. Nutzt VISE eine der Tasten, sind beide K\u00fcrzel deaktiviert.
-help.D_exposure|Helligkeit des fertigen Bildes in Stufen (EV): unter 0 dunkler, \u00fcber 0 heller. Zieh den Regler in 0.25-EV-Schritten (-1.00 bis +1.00). Profile: der Wert des Profils. Auch live im Spiel (F10 > Picture).
+help.D_exposure|Helligkeit des fertigen Bildes in Stufen (EV): unter 0 dunkler, \u00fcber 0 heller. Zieh den Regler in 0.25-EV-Schritten (-1.00 bis +1.00). \u201eProfile\u201c beh\u00e4lt die Belichtung aus dem Spiel bei (F10 > Picture).
 help.Extra|Zum Testen: KEY=value-Paare, getrennt durch ';' (nur JAXE_-Namen), zuletzt \u00fcber allem oben angewendet. Leer lassen, au\u00dfer dir wurde gesagt, was hier stehen soll. Tippst du einen JAXE_-Namen, schl\u00e4gt es Schalter vor; der Button Schalter listet alle auf.
 tool.Compile Shaders|Shader kompilieren
 tooldesc.Compile Shaders|Bereitet bekannte Shader vor, um Ruckler zu verringern. Das Spiel l\u00e4dt beim Start weiterhin den Cache und kann beim Spielen neue Shader kompilieren.

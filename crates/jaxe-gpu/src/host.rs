@@ -11,6 +11,7 @@ mod diagnostic_tests;
 #[cfg(test)]
 mod feedback_probe;
 mod card_results;
+pub(crate) mod screen_light;
 mod frame_schedule;
 pub(crate) mod hitches;
 pub(crate) mod mip_tiles;
@@ -111,6 +112,74 @@ fn shared_upload_timeline_on_graphics() {
         back.Unmap(0, None);
         assert_eq!(mismatch, None, "first mismatched byte");
     }
+}
+
+#[test]
+#[ignore = "requires an isolated D3D12 host with hardware compute"]
+fn mixed_upload_prefix_reaches_compute_at_first_title_mark() {
+    use crate::queues::{COMPUTE, GRAPHICS};
+    use windows::Win32::Foundation::{CloseHandle, WAIT_OBJECT_0};
+    let h = host().expect("D3D12");
+    assert!(dynamic_async() && !batch_signals());
+    const SIZE: u64 = 32768;
+    let (src, ptr) = h.upload_buffer(Pool::Upload, SIZE).unwrap();
+    let middle = h.uav_buffer(Pool::Copies, SIZE).unwrap();
+    let result = h.uav_buffer(Pool::Copies, SIZE).unwrap();
+    let back = h.read_back_buffer(Pool::ReadBack, SIZE).unwrap();
+    let tail = h.read_back_buffer(Pool::ReadBack, SIZE).unwrap();
+    let expected: Vec<_> = (0..SIZE).map(|i| (i ^ (i >> 7)) as u8).collect();
+    let mut submitted = h.submitted.lock().unwrap();
+    let before = submitted[GRAPHICS];
+    let (prefix_lease, prefix) = h.small_list().unwrap();
+    let (title_lease, title) = h.small_list().unwrap();
+    let (last_lease, last) = h.small_list().unwrap();
+    let (read_lease, read) = h.small_list_of(crate::queues::allocator_kind(COMPUTE)).unwrap();
+    // SAFETY: disjoint destinations. The prefix writes a buffer that
+    // needs a separate execute to decay before the first title read.
+    // The final title group is independent of the compute readback.
+    unsafe {
+        std::ptr::copy_nonoverlapping(expected.as_ptr(), ptr, expected.len());
+        src.Unmap(0, None);
+        prefix.CopyBufferRegion(&middle, 0, &src, 0, SIZE);
+        title.CopyBufferRegion(&result, 0, &middle, 0, SIZE);
+        last.CopyBufferRegion(&tail, 0, &src, 0, SIZE);
+        read.CopyBufferRegion(&back, 0, &result, 0, SIZE);
+        for list in [&prefix, &title, &last, &read] {
+            list.Close().unwrap();
+        }
+    }
+    prefix_lease.closed();
+    title_lease.closed();
+    last_lease.closed();
+    read_lease.closed();
+    let lists = [&prefix, &title, &last].map(|list| Some(list.cast().unwrap()));
+    let (marks, fence) = h.send_groups(&mut submitted, GRAPHICS, &lists, &[2], 1).unwrap();
+    h.publish_uploads(&marks, fence, true, false);
+    h.compute_lists(&Touch::default(), 0, 0, false);
+    h.send_lists(&mut submitted, COMPUTE, &[Some(read.cast().unwrap())]).unwrap();
+    // SAFETY: hold all leases and resources through both queue completions.
+    unsafe {
+        let event = CreateEventW(None, false, false, None).unwrap();
+        for q in [COMPUTE, GRAPHICS] {
+            h.fences[q].SetEventOnCompletion(submitted[q], event).unwrap();
+            assert_eq!(WaitForSingleObject(event, 10000), WAIT_OBJECT_0);
+        }
+        CloseHandle(event).unwrap();
+        h.device.GetDeviceRemovedReason().unwrap();
+        for buffer in [&back, &tail] {
+            let mut mapped = std::ptr::null_mut();
+            buffer.Map(0, None, Some(&mut mapped)).unwrap();
+            let bytes = std::slice::from_raw_parts(mapped.cast::<u8>(), expected.len());
+            let mismatch = bytes.iter().zip(&expected).position(|(a, b)| a != b);
+            buffer.Unmap(0, None);
+            assert_eq!(mismatch, None);
+        }
+    }
+    assert_eq!(marks, [before + 1]);
+    assert_eq!(fence, before + 2);
+    assert_eq!(h.sends_at.load(Ordering::Acquire), before + 1);
+    h.publish_uploads(&[], fence, true, false);
+    assert_eq!(h.sends_at.load(Ordering::Acquire), fence);
 }
 
 /// Check the upload and paging paths on one isolated host, without a title.
@@ -267,6 +336,7 @@ pub(crate) struct Host {
     /// The graphics queue's fence value signalled behind the layer's last
     /// sends ([`Host::sends_signal`]).
     sends_at: std::sync::atomic::AtomicU64,
+    upload_pressure: UploadPressure,
     /// Uploads use either a dedicated SDMA queue or the graphics timeline.
     /// Immutable over the lifetime of the copy list pool.
     direct_uploads: bool,
@@ -400,6 +470,13 @@ static COPY_STATS: [std::sync::atomic::AtomicU64; 9] =
 /// `(ops, created, barriers, find_us, rec_us, exec_us, post_us)`
 static MIPS_STATS: [std::sync::atomic::AtomicU64; 7] =
     [const { std::sync::atomic::AtomicU64::new(0) }; 7];
+
+// Use each recorder's retained byte total once. Earlier input ranges can
+// be fully overwritten before recording, even within a single batch.
+fn record_upload_bytes(bytes: u64) {
+    COPY_STATS[8].fetch_add(bytes, Ordering::Relaxed);
+    stream_copy::account(|| bytes);
+}
 
 /// Keeps `small`, closed and sent ahead of submission `number`, with the
 /// copies it names ([`SMALL_LISTS`]).
@@ -632,6 +709,135 @@ fn folding_uploads() -> bool {
 /// Keep the original fence boundary for mixed batches and separate card checks.
 fn fold_prefix(all_uploads: bool, has_title: bool, card_check: bool) -> bool {
     all_uploads && has_title && !card_check && fold_sends()
+}
+
+// Share only a fence, never a resource-state boundary. Once async compute
+// starts, buffer uploads usually move off graphics, but texture, tile and
+// card sends can still use the first graphics mark. Back off only when a
+// compute wait actually targets such a mark.
+fn dynamic_async() -> bool {
+    static ON: OnceLock<bool> = OnceLock::new();
+    crate::perf_flags::env_bool(&ON, "JAXE_DYNAMIC_ASYNC", "adaptive upload signals")
+        && crate::gpu_cost::schedule()
+        && crate::queues::hw_compute()
+        && coalesce_layer()
+        && fold_sends()
+        && !batch_signals()
+}
+
+#[test]
+fn adaptive_upload_default_respects_queue_and_signal_overrides() {
+    // The switches and queue policy are read once per process.
+    const CHILD: &str = "GPU_UPLOAD_DEFAULT_TEST";
+    if let Ok(expected) = std::env::var(CHILD) {
+        assert_eq!(dynamic_async(), expected == "1");
+        return;
+    }
+    let cases = [
+        ("JAXE_DYNAMIC_ASYNC", "0"),
+        ("JAXE_DYNAMIC_ASYNC", " off "),
+        ("JAXE_ONE_QUEUE", "1"),
+        ("JAXE_ASYNC_COMPUTE", "0"),
+        ("JAXE_LIGHTING_SCHEDULE", "0"),
+        ("JAXE_GPU_WORK_REDUCTION", "0"),
+        ("JAXE_COALESCE_LAYER", "0"),
+        ("JAXE_FOLD_SENDS", "0"),
+        ("JAXE_COALESCE_SENDS", "0"),
+        ("JAXE_BATCH_SIGNALS", "1"),
+    ];
+    for case in std::iter::once(None).chain(cases.into_iter().map(Some)) {
+        let mut cmd = std::process::Command::new(std::env::current_exe().unwrap());
+        cmd.args(["--exact", "host::adaptive_upload_default_respects_queue_and_signal_overrides"]);
+        for (name, _) in cases {
+            cmd.env_remove(name);
+        }
+        if let Some((name, value)) = case {
+            cmd.env(name, value);
+        }
+        let out = cmd.env(CHILD, if case.is_none() { "1" } else { "0" }).output().unwrap();
+        let stdout = String::from_utf8_lossy(&out.stdout);
+        assert!(
+            out.status.success() && stdout.contains("1 passed"),
+            "{case:?} {stdout} {}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+    }
+}
+
+#[derive(Default)]
+struct UploadPressure {
+    shared: std::sync::atomic::AtomicU64,
+    remaining: std::sync::atomic::AtomicU8,
+}
+
+impl UploadPressure {
+    fn shared(&self, fence: u64) {
+        self.shared.store(fence, Ordering::Relaxed);
+    }
+
+    fn blocked(&self, fence: u64) -> bool {
+        if fence == 0 || self.shared.load(Ordering::Relaxed) != fence {
+            return false;
+        }
+        self.remaining.store(8, Ordering::Relaxed);
+        true
+    }
+
+    fn split(&self) -> bool {
+        self.remaining
+            .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |n| n.checked_sub(1))
+            .is_ok()
+    }
+}
+
+// A mixed prefix needs its own ExecuteCommandLists even if compute can
+// wait for a later signal. A flushed prefix is already on graphics.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum UploadMark {
+    BeforeTitle,
+    WithTitle,
+    SeparateExecute(usize),
+}
+
+fn upload_mark(prefix: usize, fold: bool, adaptive: bool, early: bool) -> UploadMark {
+    if early || (!fold && !adaptive) {
+        UploadMark::BeforeTitle
+    } else if fold || prefix == 0 {
+        UploadMark::WithTitle
+    } else {
+        UploadMark::SeparateExecute(prefix)
+    }
+}
+
+#[test]
+fn adaptive_fences_preserve_mixed_upload_execution_boundaries() {
+    use UploadMark::*;
+    assert_eq!(upload_mark(0, false, false, false), BeforeTitle);
+    assert_eq!(upload_mark(2, false, false, false), BeforeTitle);
+    assert_eq!(upload_mark(2, true, false, false), WithTitle);
+    assert_eq!(upload_mark(2, false, true, false), SeparateExecute(2));
+    assert_eq!(upload_mark(0, false, true, false), WithTitle);
+    for (n, fold) in [(0, false), (2, false), (2, true)] {
+        assert_eq!(upload_mark(n, fold, true, true), BeforeTitle);
+    }
+}
+
+#[test]
+fn compute_upload_pressure_decays_and_refreshes() {
+    let policy = UploadPressure::default();
+    assert!(!policy.blocked(0));
+    policy.shared(5);
+    assert!(!policy.blocked(6));
+    assert!(!policy.split());
+    assert!(policy.blocked(5));
+    assert!(policy.split());
+    policy.shared(15);
+    assert!(!policy.blocked(5));
+    assert!(policy.blocked(15));
+    for _ in 0..8 {
+        assert!(policy.split());
+    }
+    assert!(!policy.split());
 }
 
 #[test]
@@ -3036,7 +3242,7 @@ pub(crate) fn host() -> Option<&'static Host> {
 /// Play must stop before starting a title thread if all adapters failed.
 /// An optional upscaler may already have tried to initialize the same host.
 pub fn require_gameplay_device() -> Result<(), &'static str> {
-    host_result().map(|_| ())
+    host_result().map(crate::fog::select_default)
 }
 
 /// What [`host`] answers in tests.
@@ -3499,6 +3705,13 @@ fn create() -> windows::core::Result<Host> {
         let discrete = discrete_device(&device);
         crate::cardmem::auto::init(bytes, discrete);
         let rx_name = desc.map(|d| String::from_utf16_lossy(&d.Description)).unwrap_or_default();
+        let nv4 = crate::legacy_gpu::mode() == crate::legacy_gpu::Mode::Experimental
+            && std::env::var("JAXE_NVIDIA_4GB").as_deref() == Ok("1")
+            && crate::legacy_gpu::nvidia_4gb(vendor, &rx_name, discrete, bytes);
+        jaxe_shader::native::set_nvidia_4gb(nv4);
+        if nv4 {
+            tracing::info!("NVIDIA 4 GB experimental renderer enabled");
+        }
         if crate::legacy_gpu::mode() == crate::legacy_gpu::Mode::Experimental {
             let card = compat.map(|p| p.card)
                 .or_else(|| crate::legacy_gpu::card(vendor, &rx_name))
@@ -3598,6 +3811,7 @@ fn create() -> windows::core::Result<Host> {
             ordered: [const { std::sync::atomic::AtomicU64::new(0) }; 2],
             sends_made: std::sync::atomic::AtomicBool::new(false),
             sends_at: std::sync::atomic::AtomicU64::new(0),
+            upload_pressure: UploadPressure::default(),
             direct_uploads,
             copy_queue,
             copy_fence,
@@ -10622,7 +10836,7 @@ impl Host {
                         }
                         COPY_STATS[3].fetch_add(rs.runs_data.len() as u64, Ordering::Relaxed);
                         COPY_STATS[4].fetch_add(num_runs as u64, Ordering::Relaxed);
-                        COPY_STATS[8].fetch_add(total_bytes, Ordering::Relaxed);
+                        record_upload_bytes(total_bytes);
                         COPY_COUNTS[COPY_LIST_COUNT].fetch_add(num_runs as u64, Ordering::Relaxed);
                     });
                 });
@@ -10750,7 +10964,7 @@ impl Host {
             COPY_STATS[4].fetch_add(1, Ordering::Relaxed);
             COPY_STATS[6].fetch_add(rec_us, Ordering::Relaxed);
             COPY_STATS[7].fetch_add(exec_us, Ordering::Relaxed);
-            COPY_STATS[8].fetch_add(len, Ordering::Relaxed);
+            record_upload_bytes(len);
             COPY_COUNTS[2 * class as usize].fetch_add(1, Ordering::Relaxed);
             COPY_COUNTS[2 * class as usize + 1].fetch_add(len, Ordering::Relaxed);
             COPY_COUNTS[COPY_LIST_COUNT].fetch_add(1, Ordering::Relaxed);
@@ -10936,7 +11150,7 @@ impl Host {
                                     t_exec.elapsed().as_micros() as u64,
                                     Ordering::Relaxed,
                                 );
-                                COPY_STATS[8].fetch_add(total_bytes, Ordering::Relaxed);
+                                record_upload_bytes(total_bytes);
                                 COPY_COUNTS[COPY_LIST_COUNT]
                                     .fetch_add(num_runs as u64, Ordering::Relaxed);
                                 self.uploaded();
@@ -13551,6 +13765,7 @@ impl Host {
         queue: usize,
         lists: &[Option<ID3D12CommandList>],
         ends: &[usize],
+        separate_prefix: usize,
     ) -> windows::core::Result<(Vec<u64>, u64)> {
         // JAXE_BATCH_SIGNALS: one ECL over all lists, one signal at the end.
         // Every mark names that final value â€” conservative for `late_met`
@@ -13564,7 +13779,17 @@ impl Host {
             return Ok((vec![value; ends.len()], value));
         }
         let mut marks = Vec::with_capacity(ends.len());
-        let mut start = 0;
+        let mut start = separate_prefix;
+        if start != 0 {
+            debug_assert_eq!(queue, crate::queues::GRAPHICS);
+            debug_assert!(start < lists.len() && ends.first().is_none_or(|&end| end >= start));
+            HOST_ECL_CALLS.fetch_add(1, Ordering::Relaxed);
+            crate::cardzones::sending(self, queue);
+            let _timed = crate::framewaits::host_execute(start);
+            // SAFETY: exactly the same closed graphics lists as a marked
+            // prefix. Their resources stay held through the final fence.
+            unsafe { crate::paging::execute(&self.queues[queue], &lists[..start]) };
+        }
         for &end in ends {
             HOST_ECL_CALLS.fetch_add(1, Ordering::Relaxed);
             crate::cardzones::sending(self, queue);
@@ -13663,6 +13888,19 @@ impl Host {
                 }
             }
         }
+    }
+
+    // A standalone prefix owns the first mark. When sharing, the first
+    // title mark (or the final fence for one group) also covers the sends.
+    fn publish_uploads(&self, marks: &[u64], fence: u64, shared: bool, fold: bool) {
+        let value = marks.first().copied().unwrap_or(fence);
+        if shared {
+            self.upload_pressure.shared(value);
+            if !fold {
+                crate::gpu_cost::UPLOAD_SIGNALS_SAVED.fetch_add(1, Ordering::Relaxed);
+            }
+        }
+        self.sends_at.store(value, Ordering::Release);
     }
 
     /// After a submission's sends to the graphics queue (if it made any):
@@ -13991,7 +14229,14 @@ impl Host {
             }
         }
         let (value, why) = need;
-        let waited = self.order(COMPUTE, value, why) && why == crate::queues::WHY_UNTOLD;
+        let issued = self.order(COMPUTE, value, why);
+        if issued && why == crate::queues::WHY_SEND && dynamic_async() {
+            crate::gpu_cost::UPLOAD_WAITS.fetch_add(1, Ordering::Relaxed);
+            if self.upload_pressure.blocked(value) {
+                crate::gpu_cost::SHARED_UPLOAD_WAITS.fetch_add(1, Ordering::Relaxed);
+            }
+        }
+        let waited = issued && why == crate::queues::WHY_UNTOLD;
         if found != [0; 2] {
             crate::queues::untold_textures(COMPUTE, found, waited);
         }
@@ -14277,6 +14522,16 @@ impl Host {
         crate::submitzones::to(crate::submitzones::Place::Plan);
         let was_working = working(true);
         submitting(1, runs.len());
+        stream_copy::account(|| {
+            runs.iter().fold(0u64, |bytes, l| {
+                l.deferred().backs.iter().fold(bytes, |sum, &(_, _, [row, rows, pitch])| {
+                    let bytes = if rows == 0 || row == 0 { 0 } else {
+                        (rows - 1).saturating_mul(pitch).saturating_add(row)
+                    };
+                    sum.saturating_add(bytes as u64)
+                })
+            })
+        });
         // Flights in the air ([`late`]): a submission that is waited for
         // settles them first, one sent ahead only if preparing it reads
         // what they write.
@@ -14937,10 +15192,31 @@ impl Host {
             }
             lists.splice(0..0, layer_lists);
         }
-        let mark_uploads = layer_count != 0
+        let adaptive = late
+            && queue == crate::queues::GRAPHICS
+            && lists.len() > layer_count
+            && dynamic_async()
+            && !card.as_ref().is_some_and(|c| c.check.is_some())
+            && self.signalled[crate::queues::COMPUTE].load(Ordering::Acquire) != 0
+            && self.sends_made.load(Ordering::Relaxed);
+        let early = if adaptive {
+            crate::gpu_cost::FOLDED_UPLOADS.fetch_add(1, Ordering::Relaxed);
+            self.upload_pressure.split()
+        } else {
+            false
+        };
+        if early {
+            crate::gpu_cost::EARLY_UPLOADS.fetch_add(1, Ordering::Relaxed);
+        }
+        let mark = upload_mark(layer_count, fold, adaptive, early);
+        let mark_uploads = (layer_count != 0 || (adaptive && !early))
             && late
             && self.sends_made.swap(false, Ordering::Relaxed);
-        let coalesced_signal = mark_uploads && !fold;
+        let coalesced_signal = mark_uploads && mark == UploadMark::BeforeTitle;
+        let separate_prefix = match mark {
+            UploadMark::SeparateExecute(n) => n,
+            _ => 0,
+        };
         if coalesced_signal {
             ends.insert(0, layer_count);
             for group in &mut groups_of {
@@ -14985,7 +15261,7 @@ impl Host {
                 // thread queued it: the lists may read what any of them
                 // copies.
                 self.behind_copies(queue);
-                self.send_groups(&mut submitted, queue, &lists, &ends)
+                self.send_groups(&mut submitted, queue, &lists, &ends, separate_prefix)
             });
             self.card_sent(queue);
             objdirect_cut.fire();
@@ -14997,10 +15273,7 @@ impl Host {
                 )),
             };
             if mark_uploads {
-                // With a folded prefix the first title mark covers the uploads.
-                // A submission without an intermediate mark uses its final fence.
-                self.sends_at
-                    .store(marks.first().copied().unwrap_or(fence), Ordering::Release);
+                self.publish_uploads(&marks, fence, adaptive && !early, fold);
             }
             drop(card_order);
             sendprep::sent(queue, fence, runs);
@@ -17239,7 +17512,16 @@ impl HostList {
         let (buffer, data) = self
             .budget
             .get_or_init(|| {
-                let (b, d) = host()?.shared_buffer(Pool::Bind, 256)?;
+                let host = host()?;
+                if !crate::heaps::copies::lists_packed(host) {
+                    let (b, d) = host.shared_buffer(Pool::Bind, 256)?;
+                    return Some((b, d as usize));
+                }
+                let (b, d) = host.shared_scratch(Pool::Bind, 256)?;
+                // SAFETY: the mapping of 256 bytes, in no submission yet. A
+                // piece holds what its last taker left, and the first
+                // submission counts these words before it zeroes them.
+                unsafe { d.write_bytes(0, 256) };
                 Some((b, d as usize))
             })
             .as_ref()?;
@@ -17319,7 +17601,9 @@ impl HostList {
         if !draw_fast() {
             self.list.cast::<ID3D12GraphicsCommandList2>().ok()?;
         }
-        let buffer = host()?.uav_buffer(Pool::Bind, 256)?;
+        let host = host()?;
+        let buffer = crate::heaps::copies::list_buffer(host, 256)
+            .or_else(|| host.uav_buffer(Pool::Bind, 256))?;
         name(&buffer, || "indirect budget".to_owned());
         Some(buffer)
     }
@@ -17415,30 +17699,29 @@ impl HostList {
     /// list. Smaller buffers replaced mid-list stay alive until
     /// [`HostList::reset`].
     pub(crate) fn indirect_scratch(&self, size: u64) -> Option<ID3D12Resource> {
-        let needed = size.max(64 << 10);
         let mut slot = self.indirect_args.lock().unwrap_or_else(|e| e.into_inner());
         if let Some((buffer, cap)) = &*slot
-            && *cap >= needed
+            && *cap >= size
         {
             return Some(buffer.clone());
         }
         let prev = slot.as_ref().map_or(0, |(_, cap)| *cap);
-        let alloc = prev
-            .saturating_mul(2)
-            .max(needed)
-            .next_multiple_of(64 << 10);
+        let host = host()?;
+        let alloc = arguments_room(prev, size, crate::heaps::copies::lists_packed(host))?;
         // A piece of a heap of ours (`crate::heaps`): a clamp writes a place
         // of it before the execution it is for fetches there.
-        let host = host()?;
-        let buffer = crate::heaps::buffer(
-            &host.device,
-            crate::heaps::Kind::Card,
-            Pool::Bind,
-            alloc,
-            D3D12_RESOURCE_STATE_COMMON,
-            D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS,
-        )
-        .or_else(|| host.uav_buffer(Pool::Bind, alloc))?;
+        let buffer = crate::heaps::copies::list_buffer(host, alloc)
+            .or_else(|| {
+                crate::heaps::buffer(
+                    &host.device,
+                    crate::heaps::Kind::Card,
+                    Pool::Bind,
+                    alloc,
+                    D3D12_RESOURCE_STATE_COMMON,
+                    D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS,
+                )
+            })
+            .or_else(|| host.uav_buffer(Pool::Bind, alloc))?;
         name(&buffer, || format!("indirect arguments {alloc:#x}"));
         let old = slot.replace((buffer.clone(), alloc));
         drop(slot);
@@ -19263,6 +19546,7 @@ struct Presenter {
     ahead: Vec<(HostList, u64)>,
     // Same retirement index as the base copy. Both lists execute on DIRECT.
     panels: Vec<HostList>,
+    lights: [Option<std::sync::Arc<screen_light::Work>>; 3],
     hwnd: HWND,
     meter: Meter,
     /// The display the window is on, followed across presents.
@@ -20369,6 +20653,7 @@ impl Host {
         // whether FSR/DLSS FG or XeSS FG uses it (never carried to a later frame).
         let hudless = crate::hudless::presented(&base.0.texture);
         let plain = read_now || out == Some(crate::hdr::Out::Sdr);
+        let light_depth = screen_light::take();
         if crate::dlssfg::present(
             self,
             &p.swap_chain,
@@ -20456,7 +20741,10 @@ impl Host {
                 None
             };
             if prepared.is_some() { crate::frame_lab::activated("overlay"); }
-            let panel = slot.filter(|_| prepared.is_some() && crate::stream_work::split_present())
+            let light = slot.filter(|&i| i < 3 && whole && !read_now
+                    && !told_hdr && p.schedule.native() && !crate::xefg::presents())
+                .and_then(|i| screen_light::prepare(self, &mut p.lights[i], format, width, height, light_depth.as_ref()));
+            let panel = slot.filter(|_| light.is_some() || (prepared.is_some() && crate::stream_work::split_present()))
                 .and_then(|i| {
                     while p.panels.len() <= i {
                         let panel = self.new_list().ok()?;
@@ -20479,7 +20767,34 @@ impl Host {
             } else {
                 crate::barriers::ACCESS_SHADER_RESOURCE
             };
-            let (mut read, mut unread) = crate::barriers::bracket(base.0, reads);
+            // Run lighting on the scene before drawing the title's HUD. Close
+            // the input bracket before crossing submissions. The last direct
+            // list owns the output and all UI, readbacks and transitions.
+            let (copy, list, panel, lit) = if let (Some(next), Some(work), Some(depth)) =
+                (panel, light, light_depth)
+            {
+                let (before, after) = crate::barriers::bracket(base.0, reads);
+                crate::barriers::record_textures(list, &before);
+                work.input(copy, &base.0.texture, depth);
+                crate::barriers::record_textures(list, &after);
+                crate::cardzones::layer_close(list);
+                copy.close();
+                if self.execute_own(copy) == 0 {
+                    fail(format_args!("lighting input submission failed"));
+                }
+                next.reset();
+                crate::cardzones::layer(&next.list, false, "layer: lit scene and UI");
+                let completion = work.send(self);
+                (next, &next.list, None, Some((work, completion)))
+            } else {
+                (copy, list, panel, None)
+            };
+            // The input submission already closed its own scene transitions.
+            let (mut read, mut unread) = if lit.is_some() {
+                (Vec::new(), Vec::new())
+            } else {
+                crate::barriers::bracket(base.0, reads)
+            };
             for plane in &over {
                 let (there, from) =
                     crate::barriers::bracket(plane.0, crate::barriers::ACCESS_SHADER_RESOURCE);
@@ -20565,8 +20880,16 @@ impl Host {
             };
             if whole {
                 to(&mut state, D3D12_RESOURCE_STATE_COPY_DEST);
-                list.CopyResource(&back, &base.0.texture);
+                if let Some((work, _)) = &lit {
+                    work.output(list, &back);
+                } else {
+                    list.CopyResource(&back, &base.0.texture);
+                }
             }
+            let lighting = lit.map(|(work, completion)| {
+                copy.hold(Box::new(work));
+                completion
+            });
             if drawn {
                 to(&mut state, D3D12_RESOURCE_STATE_RENDER_TARGET);
                 if !whole {
@@ -20720,7 +21043,9 @@ impl Host {
                 if self.execute_own(copy) == 0 {
                     fail(format_args!("present copy submission failed"));
                 }
-                crate::frame_lab::activated("present");
+                if prepared.is_some() && crate::stream_work::split_present() {
+                    crate::frame_lab::activated("present");
+                }
                 panel.reset();
                 crate::cardzones::layer(&panel.list, false, "layer: present overlay");
                 (panel, &panel.list)
@@ -20765,9 +21090,13 @@ impl Host {
             copy.close();
             let flown = match slot {
                 Some(i) => {
+                    let needs_fence = panel.is_some() || lighting.is_some();
+                    if let Some(completion) = lighting {
+                        completion.wait(self);
+                    }
                     let flown = self.execute_own(copy);
-                    if panel.is_some() && flown == 0 {
-                        fail(format_args!("present overlay submission failed"));
+                    if needs_fence && flown == 0 {
+                        fail(format_args!("present output submission failed"));
                     }
                     LAST_PRESENT.store(flown, Ordering::Relaxed);
                     p.ahead[i].1 = flown;
@@ -21008,6 +21337,7 @@ impl Host {
                 copy,
                 ahead: Vec::new(),
                 panels: Vec::new(),
+                lights: Default::default(),
                 hwnd,
                 meter: Meter::new(),
                 follow: crate::hdr::Follow::new(),
@@ -23868,4 +24198,30 @@ fn rdna4_idle_geometry_unmap_orders_the_next_copy() {
     }
     assert_eq!(gpu.log_messages(), None);
     assert_eq!(*gpu.first_validation_error.lock().unwrap(), None);
+}
+
+/// The bytes of a list's next argument buffer ([`HostList::indirect_scratch`]):
+/// room for `size`, at least twice the last one's (`prev`). In 4 KiB pages
+/// where lists are `packed` and it stays under 64 KiB, else in steps of that.
+fn arguments_room(prev: u64, size: u64, packed: bool) -> Option<u64> {
+    const STEP: u64 = 64 << 10;
+    let room = prev.saturating_mul(2).max(size).max(1);
+    if packed && room < STEP {
+        room.checked_next_multiple_of(4 << 10)
+    } else {
+        room.checked_next_multiple_of(STEP)
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn a_lists_arguments_grow_from_one_page_only_where_packed() {
+    const K: u64 = 1 << 10;
+    assert_eq!(arguments_room(0, u64::MAX, true), None);
+    let packed = |prev, size| arguments_room(prev, size, true).unwrap();
+    assert_eq!([packed(0, 96), packed(4 * K, 4 * K + 96)], [4 * K, 8 * K]);
+    assert_eq!([packed(0, 20 * K + 4), packed(32 * K, 33 * K)], [24 * K, 64 * K]);
+    assert_eq!([packed(0, 61 * K), packed(0, 64 * K + 4)], [64 * K, 128 * K]);
+    let before = |prev, size| arguments_room(prev, size, false).unwrap();
+    assert_eq!([before(0, 96), before(64 * K, 65 * K)], [64 * K, 128 * K]);
 }
