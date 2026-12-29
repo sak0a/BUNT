@@ -1,10 +1,10 @@
 //! Which parts of title memory the title writes, told by the processor.
 //!
 //! Some memory the card has a copy of is written by the title without a word
-//! on where: its lasting data (`crate::heapfeed::lasting`). All of it was
-//! copied each time, though little of it changes. Comparing it with what went
-//! up last finds that little, and costs the way through all of the memory
-//! twice.
+//! on where: its lasting data (`crate::heapfeed::lasting`), the buffers it
+//! refills every frame (`crate::shadow`). All of it was copied each time,
+//! though little of it changes. Comparing it with what went up last finds
+//! that little, and costs the way through all of the memory twice.
 //!
 //! Here pages nothing writes are made read-only ("closed"). The first write
 //! to a closed page faults, the handler ([`opens`]) opens it and has the
@@ -12,7 +12,7 @@
 //! when it was closed, and only the open ones have to be copied: nothing is
 //! compared and nothing is guessed. A stretch of memory decides which of its
 //! pages it closes and when ([`Stretch`]): the lasting data by pieces
-//! ([`Pieces`]).
+//! ([`Pieces`]), a buffer behind the part in use ([`Refilled`]).
 //!
 //! **Order.** A page is closed first and copied after: the protection change
 //! returns once no processor can still write through the old one, so every
@@ -33,8 +33,8 @@
 //! then a stretch's own, then the runtime's views. No title memory is
 //! written under the last three, so the handler can take them.
 //!
-//! After hustler-amd-steady's `system/touched.rs` (f3f8029, e76bfac),
-//! GPL-3.0-or-later, by kratos78230:
+//! After hustler-amd-steady's `system/used.rs` (01e8d94) and
+//! `system/touched.rs` (f3f8029, e76bfac), GPL-3.0-or-later, by kratos78230:
 //! closing what nothing writes, and the waits that keep faults rare. Written
 //! here for memory the title made itself and this layer guards too.
 
@@ -526,6 +526,197 @@ pub(super) fn viewed_again(at: usize, len: usize) {
     }
     for block in crate::titleviews::shown_too_in(at, len, within) {
         told(block, super::PAGE);
+    }
+}
+
+/// What at the beginning of a buffer is never closed.
+const FIRST: usize = 16 << 10;
+/// Where a write goes past the open part, that much more is opened at least
+/// (a quarter of what lies before it, if that is more): others follow.
+const AHEAD: usize = 64 << 10;
+/// Closes of a buffer before the next try to close more of it; and before
+/// the end of the part in use is looked for anew once it is known.
+const TRY: u32 = 16;
+const REST: u32 = 512;
+/// What was open at this many closes before is copied too: a copy made
+/// beside the closes (`crate::host`, a list's use under an open lock) may
+/// have read a page's bytes before their last write and land later.
+const RECENT: usize = 4;
+
+/// A buffer the title fills anew from its beginning, as far as it needs,
+/// and closes without a word on how far. What lies behind the part in use is
+/// closed.
+pub(crate) struct Refilled {
+    all: Range<usize>,
+    /// The whole pages of `all` that can be closed.
+    pages: Range<usize>,
+    part: Mutex<Part>,
+    /// Pages opened by a fault, and tries to close more.
+    counts: [AtomicU64; 2],
+}
+
+/// The end of the part in use is looked for by halves: it lies behind `used`,
+/// and before `open` as long as no write faults.
+struct Part {
+    /// Where the closed pages begin.
+    open: usize,
+    recent: [usize; RECENT],
+    closes: u32,
+    wait: u32,
+    used: usize,
+    /// `open` before the last try.
+    before: usize,
+    over: bool,
+}
+
+impl Refilled {
+    /// The least bytes worth it.
+    pub(crate) const LEAST: usize = 64 << 10;
+
+    /// Watches `all`, committed read-write memory that no view shows, until
+    /// what it returns is dropped. `None`: too small.
+    pub(crate) fn new(all: Range<usize>) -> Option<Watched> {
+        let pages = (all.start + FIRST).next_multiple_of(PAGE)..all.end / PAGE * PAGE;
+        if all.len() < Refilled::LEAST || pages.is_empty() {
+            return None;
+        }
+        let part = Part {
+            open: pages.end,
+            recent: [pages.end; RECENT],
+            closes: 0,
+            wait: TRY,
+            used: all.start,
+            before: pages.end,
+            over: false,
+        };
+        let new = Arc::new(Refilled {
+            all,
+            pages: pages.clone(),
+            part: Mutex::new(part),
+            counts: [const { AtomicU64::new(0) }; 2],
+        });
+        add(pages.start, pages.end, new.clone());
+        Some(Watched(new))
+    }
+
+    /// The title is through with writing for now: the bytes that can differ
+    /// from what they were at the last call, as offsets, the second behind
+    /// the first. (The last page is another buffer's too: never closed.)
+    pub(crate) fn written(&self) -> [Range<usize>; 2] {
+        let mut p = locked(&self.part);
+        let open = p.open;
+        let end = p.recent.iter().fold(open, |a, &b| a.max(b));
+        p.recent.rotate_right(1);
+        p.recent[0] = open;
+        p.closes += 1;
+        if p.closes >= p.wait && !p.over {
+            p.closes = 0;
+            let least = ((open - self.all.start) / 8).max(2 * PAGE);
+            let less = (p.used + (open - p.used) / 2)
+                .next_multiple_of(PAGE)
+                .max(self.pages.start);
+            if open - p.used <= least || less >= open {
+                (p.used, p.wait) = (self.all.start, REST);
+            } else if protect(less, open, false) {
+                (p.before, p.open, p.wait) = (open, less, TRY);
+                self.counts[1].fetch_add(1, Relaxed);
+            } else {
+                p.wait = REST;
+            }
+        }
+        let at = |a: usize| a - self.all.start;
+        if end >= self.pages.end {
+            [0..self.all.len(), 0..0]
+        } else {
+            [0..at(end), at(self.pages.end)..self.all.len()]
+        }
+    }
+
+    /// Since the last call: opened by a fault, and tries to close more.
+    pub(crate) fn take_counts(&self) -> [u64; 2] {
+        std::array::from_fn(|i| self.counts[i].swap(0, Relaxed))
+    }
+
+    fn open_to(&self, p: &mut Part, to: usize) {
+        if to > p.open {
+            protect(p.open, to, true);
+            p.open = to;
+            p.before = p.before.max(to);
+        }
+        p.closes = 0;
+    }
+}
+
+impl Stretch for Refilled {
+    fn fault(&self, at: usize) -> bool {
+        let mut p = locked(&self.part);
+        if at < p.open || at >= self.pages.end {
+            return false;
+        }
+        let to = if at < p.before {
+            p.before
+        } else {
+            (at + AHEAD.max((at - self.all.start) / 4))
+                .next_multiple_of(PAGE)
+                .min(self.pages.end)
+        };
+        self.open_to(&mut p, to);
+        (p.used, p.before, p.wait) = (at, to, TRY);
+        self.counts[0].fetch_add(1, Relaxed);
+        true
+    }
+
+    fn open(&self, from: usize, to: usize, change: &mut dyn FnMut()) {
+        let mut p = locked(&self.part);
+        if from < self.pages.end && to > self.pages.start {
+            let to = to.next_multiple_of(PAGE).min(self.pages.end);
+            self.open_to(&mut p, to);
+            // (The write may be under way for long.)
+            p.wait = REST;
+        }
+        change();
+    }
+
+    fn end(&self) {
+        let mut p = locked(&self.part);
+        p.over = true;
+        self.open_to(&mut p, self.pages.end);
+    }
+
+    fn view(&self) -> bool {
+        false
+    }
+}
+
+/// A [`Refilled`] in the list until this is dropped, or [`Watched::end`].
+pub(crate) struct Watched(Arc<Refilled>);
+
+impl std::ops::Deref for Watched {
+    type Target = Refilled;
+    fn deref(&self) -> &Refilled {
+        &self.0
+    }
+}
+
+impl Watched {
+    /// The title gives the memory back: all of it is open.
+    pub(crate) fn end(&self) {
+        let from = self.0.pages.start;
+        let ours: Arc<dyn Stretch> = self.0.clone();
+        let listed = here()
+            .get(&from)
+            .is_some_and(|(_, s)| Arc::ptr_eq(s, &ours));
+        if listed {
+            remove(from);
+        } else {
+            self.0.end();
+        }
+    }
+}
+
+impl Drop for Watched {
+    fn drop(&mut self) {
+        self.end();
     }
 }
 

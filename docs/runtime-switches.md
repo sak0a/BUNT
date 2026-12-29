@@ -791,7 +791,9 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_UPLOAD_ARENA_SHARED` | [perf_flags.rs](../crates/jaxe-gpu/src/perf_flags.rs) |
 | `JAXE_UPLOAD_BUDGET` | [stream_work.rs](../crates/jaxe-gpu/src/stream_work.rs) |
 | `JAXE_UPLOAD_JOURNAL` | [uploadjournal.rs](../crates/jaxe-gpu/src/uploadjournal.rs), [jaxe.ps1](../release/jaxe.ps1) |
+| `JAXE_UPLOAD_RANGES` | [ranges.rs](../crates/jaxe-gpu/src/shadow/ranges.rs), [used.rs](../crates/jaxe-gpu/src/shadow/used.rs) |
 | `JAXE_UPLOAD_RESERVE_MB` | [host.rs](../crates/jaxe-gpu/src/host.rs), [jaxe.ps1](../release/jaxe.ps1) |
+| `JAXE_UPLOAD_USED` | [ranges.rs](../crates/jaxe-gpu/src/shadow/ranges.rs), [used.rs](../crates/jaxe-gpu/src/shadow/used.rs) |
 | `JAXE_UPSCALER` | [hooks.rs](../apps/jaxe/src/hooks.rs), [run.rs](../apps/jaxe/src/run.rs), [settings.rs](../crates/jaxe-game/src/settings.rs), [dlss.rs](../crates/jaxe-gpu/src/dlss.rs), [indirect.rs](../crates/jaxe-gpu/src/indirect.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_UPSCALER_AUTO_EXPOSURE` | [ffx.rs](../crates/jaxe-gpu/src/ffx.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_UPSCALER_BIAS` | [sampler.rs](../crates/jaxe-gpu/src/sampler.rs) |

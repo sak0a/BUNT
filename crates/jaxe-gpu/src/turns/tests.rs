@@ -163,6 +163,8 @@ fn choices() -> Vec<(Feature, bool)> {
         (Feature::PlacedRows, crate::mips::served_now()),
         (Feature::SkipClwb, skip_clwb(false)),
         (Feature::FeedChanged, crate::heapfeed::changed_only()),
+        (Feature::UploadUsed, crate::shadow::close_ways()[0]),
+        (Feature::UploadRanges, crate::shadow::close_ways()[1]),
     ]
 }
 
@@ -191,6 +193,9 @@ fn only_the_named_choice_follows_its_turns_and_the_log_has_each_frame() {
             let expected = place.filter(|_| feature == plan.feature).map_or(*usual, |p| p.on);
             assert_eq!(now, expected, "{feature:?} in frame {n}, {place:?}");
         }
+        // A buffer made in any state keeps what the compare needs.
+        let kept = cfg!(feature = "bench") && plan.feature == Feature::UploadRanges;
+        assert_eq!(crate::shadow::image_kept(), kept, "frame {n}, {place:?}");
         if place.is_some_and(|p| p.on) {
             FEATURES
                 .iter()

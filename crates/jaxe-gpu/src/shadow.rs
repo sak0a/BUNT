@@ -67,6 +67,7 @@ pub(crate) fn objdirect_cut(number: u64) -> ObjDirectCut<'static> {
 /// `JAXE_OBJECT_DIRECT`'s periodic line with the frame line, when enabled.
 pub(crate) fn object_direct_line(frames: f64) {
     objdirect::line(frames);
+    used::line(frames);
 }
 
 /// Diagnostics, `JAXE_OBJECT_DIRECT`: at a submission, re-check guard
@@ -218,6 +219,8 @@ pub(crate) struct Shadow {
     object_direct: Option<Box<objdirect::Direct>>,
     // Private to this exact GPU allocation. Never shared with a replacement.
     history: Option<Box<Mutex<ranges::History>>>,
+    /// Of such a copy: which part of the object the title uses.
+    filled: used::Used,
     /// Of a taken buffer's copy: a readback object (`crate::copyback`),
     /// whose ranges the lists declare written are copied back into title
     /// memory behind their submission.
@@ -2556,6 +2559,7 @@ impl Shadow {
             uploaded: None,
             object_direct: None,
             history: None,
+            filled: used::Used::default(),
             readback: None,
             held: Default::default(),
             slab: None,
@@ -2892,7 +2896,7 @@ impl Shadow {
         *shadow.watched.get_mut() = NOT_WATCHED;
         shadow.owned = true;
         shadow.uploaded = Some(object);
-        if object_direct.is_none() && crate::cardmem::radeon::tuning().upload_ranges {
+        if used::may_compare(object_direct.is_some()) {
             shadow.history = ranges::History::new(len).map(|h| Box::new(Mutex::new(h)));
         }
         shadow.object_direct = object_direct;
@@ -4632,6 +4636,7 @@ pub(crate) fn let_go_object(object: &Arc<crate::bufobj::Object>) {
             .collect()
     };
     for shadow in gone {
+        shadow.filled.end();
         crate::host::retire(shadow);
     }
 }
@@ -4781,6 +4786,9 @@ impl OwnedSend {
 }
 
 mod ranges;
+mod used;
+#[cfg(test)]
+pub(crate) use used::{close_ways, image_kept};
 
 /// The uploads waiting, and the upload memory they are cut from.
 struct Sends {
@@ -4933,7 +4941,8 @@ fn owned_upload_held(
     why: Upload,
 ) {
     let len = shadow.len;
-    let mut changed = 0..len as usize;
+    // What of it goes up: the second part lies behind the first.
+    let mut parts = [0..len as usize, 0..0];
     let crate::staging::Piece {
         buffer: upload,
         offset,
@@ -4951,20 +4960,19 @@ fn owned_upload_held(
             // A post-cut fallback can race a reserved first write. Wait for
             // its stores to drain before taking a later snapshot.
             let _writing = shadow.object_direct.as_deref().map(objdirect::Direct::lock);
-            if let Some(history) = &shadow.history {
-                // Both the snapshot and its send are serialized by OWNED_SENDS.
-                let mut h = history.lock().unwrap_or_else(|e| e.into_inner());
-                changed = h.stage(into, |at, bytes| {
-                    crate::host::read_title((object.start + at) as *const u8, bytes)
-                });
-                crate::bufobj::sent_range(object, why, h.current(), changed.len());
-                if changed.is_empty() {
-                    // One cut, no GPU reader. Keep any earlier submission fence.
-                    sends.staging.taken(arena, 0);
-                    return;
-                }
-            } else {
-                write_object(object, why, into);
+            // Both the snapshot and its send are serialized by OWNED_SENDS.
+            parts = used::stage(
+                object,
+                why,
+                &shadow.filled,
+                shadow.history.as_deref(),
+                used::ways(),
+                into,
+            );
+            if parts.iter().all(|p| p.is_empty()) {
+                // One cut, no GPU reader. Keep any earlier submission fence.
+                sends.staging.taken(arena, 0);
+                return;
             }
         }
         None => {
@@ -4988,15 +4996,20 @@ fn owned_upload_held(
             }
         }
     }
-    let at = changed.start as u64;
-    sends.sends.push(OwnedSend {
-        copy: shadow.clone(),
-        upload,
-        at,
-        offset: offset + at,
-        len: changed.len() as u64,
-        arena,
-    });
+    // One piece was cut: one send gives it back to its arena, the other only
+    // keeps the buffer.
+    let mut arena = arena;
+    for part in parts.into_iter().filter(|p| !p.is_empty()) {
+        let at = part.start as u64;
+        sends.sends.push(OwnedSend {
+            copy: shadow.clone(),
+            upload: upload.clone(),
+            at,
+            offset: offset + at,
+            len: part.len() as u64,
+            arena: arena.take(),
+        });
+    }
     objdirect::queued(shadow);
     OWNED_WAITING.store(true, Ordering::Release);
 }

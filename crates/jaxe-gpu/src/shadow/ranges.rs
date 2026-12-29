@@ -49,6 +49,11 @@ impl History {
         &self.image
     }
 
+    /// The object went up another way: the next compare sends all of it.
+    pub(super) fn forget(&mut self) {
+        self.valid = false;
+    }
+
     /// Puts what changed since the last call into `upload`, at its offset,
     /// and answers with its range. `read` reads the object from an offset.
     pub(super) fn stage(
@@ -299,9 +304,10 @@ fn queued_writes_copy_the_changed_offset_and_keep_the_rest_on_the_card() {
         false,
         false,
     );
-    let mut shadow = Shadow::uploaded_copy(object).unwrap();
-    assert!(shadow.object_direct.is_none());
-    shadow.history = Some(Box::new(Mutex::new(History::new(shadow.len).unwrap())));
+    // SAFETY: this test has its process to itself.
+    unsafe { std::env::set_var("JAXE_UPLOAD_RANGES", "1") };
+    let shadow = Shadow::uploaded_copy(object).unwrap();
+    assert!(shadow.object_direct.is_none() && shadow.history.is_some());
     let shadow = Arc::new(shadow);
     owned_upload(&shadow, Upload::First);
     data[3100] = 77;
@@ -313,4 +319,58 @@ fn queued_writes_copy_the_changed_offset_and_keep_the_rest_on_the_card() {
         assert_eq!((q.sends[1].at, q.sends[1].len), (3072, 256));
     }
     assert!(on_the_card(&shadow) == data);
+}
+
+/// The part in use and the last page go up as two copies out of one piece of
+/// upload memory, which its arena gets back once. With `JAXE_OBJECT_DIRECT=1`
+/// they are written in place, but where an upload is still under way.
+#[test]
+#[ignore = "isolated D3D12 staged uploads"]
+fn the_part_in_use_reaches_the_card_and_what_lies_behind_it_stays() {
+    use super::*;
+    use windows_sys::Win32::System::Memory::*;
+    const LEN: usize = 300_001;
+    // SAFETY: memory of the test's, kept for the run as a heap of the title's.
+    let heap = unsafe {
+        VirtualAlloc(
+            std::ptr::null(),
+            LEN + 64,
+            MEM_RESERVE | MEM_COMMIT,
+            PAGE_READWRITE,
+        )
+    } as usize;
+    crate::regions::reserved(heap, LEN + 64, 0x3000, 0x183, 0x2_2004, false);
+    let heap_of = crate::bufobj::Heap::Coherent;
+    let object = crate::bufobj::Object::new(heap + 64, LEN, 0, 0, heap_of, false, false);
+    // SAFETY: this test has its process to itself.
+    unsafe { std::env::set_var("JAXE_UPLOAD_USED", "1") };
+    let shadow = Arc::new(Shadow::uploaded_copy(object).unwrap());
+    let fill = |at: usize, value: u8, n: usize| {
+        // SAFETY: inside the test's memory; what is closed opens.
+        unsafe { std::ptr::write_bytes((heap + 64 + at) as *mut u8, value, n) };
+    };
+    let mut two = 0;
+    for close in 0..400u32 {
+        fill(0, close as u8, 20_000);
+        if close % 150 == 149 {
+            fill(LEN - 60_000, close as u8, 100);
+        }
+        fill(LEN - 1, close as u8, 1);
+        let why = if close == 0 {
+            Upload::First
+        } else {
+            Upload::Written
+        };
+        let waiting = || OWNED_SENDS.lock().unwrap().sends.len();
+        let before = waiting();
+        owned_upload(&shadow, why);
+        two += usize::from(waiting() - before == 2);
+        if close % 10 != 9 {
+            continue;
+        }
+        // SAFETY: the test's memory, which nothing writes just now.
+        let title = unsafe { std::slice::from_raw_parts((heap + 64) as *const u8, LEN) };
+        assert!(on_the_card(&shadow) == title, "close {close}");
+    }
+    assert!(two > 0 || shadow.object_direct.is_some());
 }

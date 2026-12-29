@@ -378,6 +378,98 @@ fn what_the_card_writes_is_always_sent() {
     remove(at);
 }
 
+#[test]
+fn no_byte_of_a_refilled_buffer_is_missing_on_the_card() {
+    let mut dice = Dice(0x9E37_79B9_7F4A_7C15);
+    let lens = [1_900_545, 300_000, Refilled::LEAST + 33, 2 << 20];
+    // One allocation after the other, as in the title's heap.
+    let memory = Memory::new(lens.iter().sum::<usize>() + 4 * PAGE);
+    let mut from = memory.0 + 0x40;
+    let mut buffers: Vec<_> = lens
+        .iter()
+        .map(|&len| {
+            let at = from;
+            from += len;
+            (
+                at,
+                len,
+                Refilled::new(at..at + len).unwrap(),
+                Card::new(at, len),
+            )
+        })
+        .collect();
+    let mut sent = 0;
+    for round in 0..24_000usize {
+        let (at, len, buffer, card) = &mut buffers[round % lens.len()];
+        // The part in use grows and shrinks slowly; for some of the time
+        // something is written far behind it now and then.
+        let part = (*len / 10) * (1 + (round / 3000) % 4);
+        for _ in 0..dice.below(6) {
+            let far = round % 12_000 < 2000 && dice.below(400) == 0;
+            let off = dice.below(if far { *len } else { part });
+            fill(
+                *at + off,
+                dice.below(256) as u8,
+                dice.below(200).min(*len - off),
+            );
+        }
+        if dice.below(50) == 0 {
+            // On its last page, which it shares and which never closes.
+            fill(*at + *len - 1, dice.below(256) as u8, 1);
+        }
+        let ranges = buffer.written();
+        assert!(ranges[0].end <= ranges[1].start || ranges[1].is_empty());
+        for r in ranges.into_iter().filter(|r| !r.is_empty()) {
+            sent += r.len();
+            card.take(*at + r.start, r.len());
+        }
+        assert!(card.same(), "round {round}");
+    }
+    let whole = lens.iter().sum::<usize>() * 24_000 / lens.len();
+    println!(
+        "{:.1} % of the bytes sent",
+        100.0 * sent as f64 / whole as f64
+    );
+    assert!(sent < whole * 8 / 10, "{sent} of {whole}");
+    drop(buffers);
+    assert_eq!(protection(memory.0), PAGE_READWRITE);
+    fill(memory.0, 1, lens.iter().sum());
+}
+
+#[test]
+fn what_a_buffer_does_not_use_is_left_out_soon_and_found_again() {
+    let len = 2 << 20;
+    let memory = Memory::new(len);
+    let at = memory.0;
+    let buffer = Refilled::new(at..at + len).unwrap();
+    let writes = |n: usize, times: usize| {
+        let mut last = 0;
+        for _ in 0..times {
+            fill(at, 1, n);
+            last = buffer.written().iter().map(|r| r.len()).sum();
+        }
+        last
+    };
+    // The first times all of it: anyone may have written anywhere.
+    assert_eq!(writes(300_000, 2), len);
+    let used = writes(300_000, 400);
+    assert!((300_000..=350_000).contains(&used), "{used}");
+    // Less is used from now on, and then all of it again.
+    let used = writes(20_000, 20_000);
+    assert!(used <= 40_960, "{used}");
+    assert_eq!(writes(len, 1), len);
+    let [faults, tries] = buffer.take_counts();
+    println!("20,403 closes: {faults} faults, {tries} tries");
+    assert!(faults < 200);
+    // Given back while part of it is closed: open for whoever is next.
+    writes(20_000, 400);
+    buffer.end();
+    assert_eq!(
+        (protection(at + len - 1), here().contains_key(&(at + FIRST))),
+        (PAGE_READWRITE, false)
+    );
+}
+
 /// What a copy costs, in this process and memory: no measure of the game.
 #[test]
 #[ignore = "microbenchmark"]

@@ -287,7 +287,9 @@ pub(super) fn begin(shadow: &Arc<Shadow>, why: crate::bufobj::Sent) -> Option<Wr
 
 impl Write<'_> {
     /// Copies title bytes straight into mapped card memory with no table or
-    /// send lock held.
+    /// send lock held: those that can differ from what lies there
+    /// ([`super::used`]; every upload before this one has landed, or it
+    /// would not go this way).
     pub(super) fn finish(self) {
         #[cfg(feature = "diagnostics")]
         check::written(self.shadow);
@@ -296,11 +298,18 @@ impl Write<'_> {
         let into = unsafe {
             std::slice::from_raw_parts_mut(self.direct.map as *mut u8, self.shadow.len as usize)
         };
-        super::write_object(self.object, self.why, into);
+        let parts = super::used::stage(
+            self.object,
+            self.why,
+            &self.shadow.filled,
+            self.shadow.history.as_deref(),
+            super::used::ways(),
+            into,
+        );
         match self.why {
             crate::bufobj::Sent::Close => {
                 COUNTS[0].fetch_add(1, Relaxed);
-                COUNTS[1].fetch_add(self.shadow.len, Relaxed);
+                COUNTS[1].fetch_add(parts.iter().map(|p| p.len() as u64).sum(), Relaxed);
             }
             crate::bufobj::Sent::First => {
                 COUNTS[4].fetch_add(1, Relaxed);

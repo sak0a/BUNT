@@ -88,6 +88,12 @@ pub(crate) enum Feature {
     /// written. The first write to a closed piece opens it under both, so what is closed is right for whichever
     /// comes next. (A pays for those faults too.)
     FeedChanged,
+    /// `JAXE_UPLOAD_USED`: read once a write lock's close; the buffer goes up whole or as far as it is used. As
+    /// above for what is closed.
+    UploadUsed,
+    /// `JAXE_UPLOAD_RANGES`: read once a write lock's close. Buffers keep an image of what went up in both states
+    /// ([`named`]); after a close that sent all of one, the next compare sends all of it too.
+    UploadRanges,
 }
 
 /// What the engine can tell of a feature in a frame.
@@ -111,7 +117,7 @@ const fn entry(feature: Feature, name: &'static str, tells: Tells) -> Entry {
 }
 
 /// By number, from [`Feature::Same`] on. The first five names are `JAXE_ROTATE`'s.
-const FEATURES: [Entry; 20] = [
+const FEATURES: [Entry; 22] = [
     entry(Feature::Same, "same", Tells::Nothing),
     entry(Feature::Overlay, "overlay", Tells::Acted),
     entry(Feature::Present, "present", Tells::Acted),
@@ -132,6 +138,8 @@ const FEATURES: [Entry; 20] = [
     entry(Feature::ExposureWait, "exposure-wait", Tells::Asked),
     entry(Feature::SkipClwb, "skip-clwb", Tells::Asked),
     entry(Feature::FeedChanged, "feed-changed", Tells::Asked),
+    entry(Feature::UploadUsed, "upload-used", Tells::Asked),
+    entry(Feature::UploadRanges, "upload-ranges", Tells::Asked),
 ];
 
 const FRAMES: u32 = 32;
