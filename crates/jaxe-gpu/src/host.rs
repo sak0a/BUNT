@@ -3249,6 +3249,14 @@ fn create() -> windows::core::Result<Host> {
         if !lamp_shadow_fence {
             tracing::info!("lamp shadow group memory fences off (JAXE_LAMP_SHADOW_FENCE)");
         }
+        let tile_balance_clamp = !matches!(
+            std::env::var("JAXE_TILE_BALANCE_CLAMP").as_deref(),
+            Ok("0" | "off" | "false")
+        );
+        jaxe_shader::native::set_tile_balance_clamp(tile_balance_clamp);
+        if !tile_balance_clamp {
+            tracing::info!("shadow tile balance loop unbounded (JAXE_TILE_BALANCE_CLAMP)");
+        }
         tracing::info!(
             radeon_guard = is_amd,
             "descriptor guard build: deferred freed views and typed heap loads"

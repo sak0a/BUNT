@@ -76,6 +76,7 @@ pub(super) mod whole_places;
 #[cfg(test)]
 mod whole_places_tests;
 mod sun_tiles;
+mod tile_balance;
 pub use fog_fix::fog_coordinate;
 
 fn fog_enabled() -> bool {
@@ -414,6 +415,7 @@ fn code_rules_for(len: usize, fnv: u64) -> impl Iterator<Item = &'static Code> {
         .chain(if fog_enabled() { FOG_CODE } else { &[] })
         .chain(fog_fix::history(len, fnv))
         .chain(sun_tiles::rules(len, fnv))
+        .chain(tile_balance::rules(len, fnv))
         .chain(if reflection_rule_enabled(len, fnv) {
             REFLECTION_CODE
         } else {

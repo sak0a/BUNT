@@ -204,6 +204,18 @@ pub(crate) fn lamp_shadow_fence_enabled() -> bool {
     LAMP_SHADOW_FENCE.get().copied().unwrap_or(true)
 }
 
+// As the one above.
+static TILE_BALANCE_CLAMP: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+
+/// Select the bound of the shadow tile balance loop once at adapter initialization.
+pub fn set_tile_balance_clamp(enabled: bool) {
+    assert_eq!(*TILE_BALANCE_CLAMP.get_or_init(|| enabled), enabled);
+}
+
+pub(crate) fn tile_balance_clamp_enabled() -> bool {
+    TILE_BALANCE_CLAMP.get().copied().unwrap_or(true)
+}
+
 // Selected once by the replacement loader before translation starts. The original
 // RX 6000 set expects the packed class byte from both screen-space tracers.
 static LIT_SHADOW_ATLAS: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
