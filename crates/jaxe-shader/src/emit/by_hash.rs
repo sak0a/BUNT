@@ -69,6 +69,9 @@ mod fog_fix;
 pub(super) mod gather_opt;
 pub(super) mod glass_opt;
 pub(super) mod quad_edges;
+pub(super) mod whole_places;
+#[cfg(test)]
+mod whole_places_tests;
 mod sun_tiles;
 pub use fog_fix::fog_coordinate;
 
@@ -1144,6 +1147,7 @@ pub fn rules_for(container: &[u8]) -> [u8; 32] {
         any = true;
     }
     any |= fog_fix::feed(h, &mut f);
+    any |= whole_places::feed(h, &mut f);
     // (tag 7)
     any |= super::sites::feed(h, &mut f);
     if super::probe::feed(h, &mut f) {

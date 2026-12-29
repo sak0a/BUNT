@@ -80,7 +80,7 @@ const KEPT: &[Kept] = &[
     Kept {
         // feed_code keys both sun tile edits when JAXE_SUN_TILE_PACK is active.
         path: "emit/by_hash.rs",
-        ours: 0xe56029bbeffab0c7,
+        ours: 0xfc64a22557b2286b,
         upstream: include_str!("../key-sources/v2026.12.18.7/emit/by_hash.rs.txt"),
         upstream_fnv: 0xab75c522e3a21219,
     },
@@ -102,11 +102,13 @@ const KEPT: &[Kept] = &[
     // Only the private RET-B compute producer skips exact mesh counts. It is
     // built in memory and never uses the normal shader translation cache.
     // The packed triangle rejection test only runs in mesh emulation.
+    // Ray record places are followed only in the programs of by_hash/whole_places.rs,
+    // which rules_for keys by that file. No other program's code changes.
     // Polaris uses the current sources directly, bypassing this alias.
     // Cube array samples are only of the programs in CUBE_ARRAYS, which feed_lowering keys.
     Kept {
         path: "emit/lower.rs",
-        ours: 0x8ce59010c5ce8fe4,
+        ours: 0x0a7794503e6b57aa,
         upstream: include_str!("../key-sources/v2026.12.22.3/emit/lower.rs.txt"),
         upstream_fnv: 0x0a889a00ccaeb94f,
     },

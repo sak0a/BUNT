@@ -716,6 +716,8 @@ struct Lower<'a> {
     lane_fail: HashMap<Value, Why>,
     vals: HashMap<Value, Val>,
     floats: HashMap<Value, V>,
+    /// In a program that numbers ray records: what a record's place is made of.
+    places: Option<super::by_hash::whole_places::Places>,
     /// DXIL block per IR block (unreachable: none).
     block: Vec<Option<usize>>,
     cur: usize,
@@ -4078,6 +4080,7 @@ impl<'a> Lower<'a> {
             lane_fail: HashMap::new(),
             vals: HashMap::new(),
             floats: HashMap::new(),
+            places: super::by_hash::whole_places::Places::of_current(),
             block: vec![None; p.blocks.len()],
             cur: 0,
             bools: HashMap::new(),
@@ -6453,6 +6456,13 @@ impl<'a> Lower<'a> {
             46,
             &[a, b, c],
         )
+    }
+
+    /// Tells [`Self::places`] that instruction `name` made `r` of `xs`.
+    fn follow_place(&mut self, name: &str, r: V, xs: &[V]) {
+        if let Some(places) = &mut self.places {
+            places.follow(name, r, xs, |v| self.s.m.float_k(v));
+        }
     }
 
     fn rcp_quantized(&self, inst: &Inst) -> bool {
@@ -12704,12 +12714,14 @@ impl<'a> Lower<'a> {
                     "v_max_f32" => self.max_min(true, a, bb),
                     _ => self.max_min(false, a, bb),
                 };
+                self.follow_place(name, r, &[a, bb]);
                 float(self, r)
             }
             "v_fma_f32" | "v_fmaak_f32" | "v_fmamk_f32" => {
                 // shortcut: DXIL has no fused f32 multiply-add; FMad lets the driver fuse.
                 let (a, bb, cc) = (f(self, 0)?, f(self, 1)?, f(self, 2)?);
                 let r = self.fmad(a, bb, cc);
+                self.follow_place(name, r, &[a, bb, cc]);
                 float(self, r)
             }
             "v_div_scale_f32" => {
@@ -12885,6 +12897,7 @@ impl<'a> Lower<'a> {
                         self.s.m.bin(c, Bin::Add, m, acc)
                     }
                 };
+                self.follow_place(name, r, &[a, bb, acc]);
                 float(self, r)
             }
             "v_mad_f32" | "v_madak_f32" | "v_madmk_f32" | "v_mad_legacy_f32" => {
@@ -12895,6 +12908,7 @@ impl<'a> Lower<'a> {
                     self.s.m.bin(c, Bin::Mul, a, bb)
                 };
                 let r = self.s.m.bin(c, Bin::Add, m, cc);
+                self.follow_place(name, r, &[a, bb, cc]);
                 float(self, r)
             }
             "v_max3_f32" | "v_min3_f32" | "v_med3_f32" => {
@@ -12965,6 +12979,14 @@ impl<'a> Lower<'a> {
             }
             "v_cvt_i32_f32" | "v_cvt_u32_f32" | "v_cvt_flr_i32_f32" | "v_cvt_rpi_i32_f32" => {
                 let mut a = f(self, 0)?;
+                if name == "v_cvt_u32_f32"
+                    && let Some(index) = self.places.as_ref().and_then(|p| p.index_of(a))
+                {
+                    let index = self.s.m.cast(c, Cast::FpToUi, index, self.s.t.i32);
+                    let three = self.s.m.i32(3);
+                    let r = self.s.m.bin(c, Bin::Mul, index, three);
+                    return int(self, r);
+                }
                 if name == "v_cvt_rpi_i32_f32" {
                     let h = self.s.m.f32(0.5f32.to_bits());
                     a = self.s.m.bin(c, Bin::Add, a, h);
@@ -13043,6 +13065,7 @@ impl<'a> Lower<'a> {
                     Cast::UiToFp
                 };
                 let r = self.s.m.cast(c, op, a, self.s.t.f32);
+                self.follow_place(name, r, &[]);
                 float(self, r)
             }
             "v_fma_mix_f32" | "v_fma_mixlo_f16" | "v_fma_mixhi_f16" => {
@@ -18404,7 +18427,7 @@ fn array_kind(inst: &Inst) -> u32 {
 }
 
 #[cfg(test)]
-mod int_image_load_tests {
+pub(super) mod int_image_load_tests {
     use crate::native::{
         ComputeIo, HwStage, NativeProgram, ResourceType, RootParam, RootType, StageIo, UsedResource,
     };
@@ -18573,7 +18596,8 @@ mod int_image_load_tests {
         emit_image_load_cs(&body)
     }
 
-    fn emit_image_load_cs(body: &[u32]) -> Vec<u8> {
+    /// The program's v1 to v4 are its first four root constants; it stores v0.
+    pub(in crate::emit) fn emit_image_load_cs(body: &[u32]) -> Vec<u8> {
         // s0..s3: root constants -> v1..v4 (v1,v2 = 2D coords, v3 = aux)
         // s4: UAV output table -> s[8:11]
         // s6: SRV image table  -> s[16:23]
