@@ -20,6 +20,7 @@ pub mod ui;
 
 mod actions;
 mod addons;
+mod backdrops;
 mod backend;
 mod controls;
 mod fixes;

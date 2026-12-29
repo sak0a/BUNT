@@ -21,8 +21,10 @@
 @import "../areas/tune/style.css";
 @import "../areas/reports/style.css";
 @import "../areas/themes/style.css";
+@import "../areas/backdrops/style.css";
 @import "../areas/mcp/style.css";
 @import "./redline.css";
+@import "./glass.css";
 @import "./small.css";
 @import "./layout.css";
 @import "./contrast.css";

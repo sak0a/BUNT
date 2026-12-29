@@ -5,6 +5,7 @@ import { icon } from "../../icons/index.ts";
 import { note } from "../../pages/parts.ts";
 import type { View } from "../../pages/row.ts";
 import { t } from "../../state/i18n.ts";
+import { quickBackground } from "../backdrops/gallery.ts";
 import { assistantLink, previewProposal } from "./assistant.ts";
 import { drafts, Editor, editorBar, editorPanel, layoutPicker, makeMovable } from "./editor.ts";
 import { draggable, positionBoard } from "./placement.ts";
@@ -73,6 +74,7 @@ export function playHome(app: App, grid: Grid): View {
     } else if (configuring) {
       main(t("home.back"), "E7F4", () => { configuring = false; draw("setup"); }, "back");
     } else {
+      actions.append(...quickBackground(app));
       main(t("home.setup"), "E713", () => { configuring = true; draw("back"); }, "setup");
       main(t("home.edit"), "E70F", () => {
         editor = new Editor(layout);
@@ -93,7 +95,7 @@ export function playHome(app: App, grid: Grid): View {
         draw("switch");
       });
       picker.title = t("home.active", layoutName(layout));
-      heading.append(h("label", { class: "layout-quick" }, t("home.layout"), picker));
+      heading.append(h("label", { class: "layout-quick" }, t("home.layout"), h("span", { class: "layout-pick" }, picker)));
     }
     return h("header", { class: "page-head" }, heading, actions);
   }

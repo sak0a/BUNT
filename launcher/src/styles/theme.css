@@ -71,6 +71,32 @@
   --speed: 1;
 }
 
+/* The light on the edge of a pane of Glass, set by theme/light.ts. Not inherited, so that a pane's contents stay as they
+   are while it moves. */
+@property --light {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+
+@property --light-x {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 50%;
+}
+
+@property --light-y {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 0%;
+}
+
+@property --light-near {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
 :root {
   --accent-faint: color-mix(in srgb, var(--accent) calc(18 / 255 * 100%), transparent);
   --accent-grad: linear-gradient(90deg, var(--accent2), var(--accent));
@@ -89,6 +115,15 @@
   --shadow-toast: 0 8px 26px rgb(0 0 0 / calc(35% * var(--shadow)));
   --shadow-dialog: 0 16px 60px rgb(0 0 0 / calc(45% * var(--shadow)));
   --disabled: 0.4;
+
+  /* The shade under and the light on the edge of a pane, for the look Glass. As strong as the theme's shadows. */
+  --shade-1: rgb(0 0 0 / calc(22% * var(--shadow)));
+  --shade-2: rgb(0 0 0 / calc(34% * var(--shadow)));
+  --shade-3: rgb(0 0 0 / calc(55% * var(--shadow)));
+  --shade-4: rgb(0 0 0 / calc(70% * var(--shadow)));
+  --shine: rgb(255 255 255 / 34%);
+  /* A name on a small picture, which has the shade above behind it in every theme. */
+  --on-picture: #ffffff;
 
   /* Inside a control with two pixels around it. */
   --r2-in: max(0px, var(--r2) - 2px);

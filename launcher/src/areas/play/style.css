@@ -740,9 +740,13 @@
   color: var(--muted);
 }
 
+.layout-pick {
+  max-width: min(250px, 72%);
+}
+
 .layout-quick .home-select {
   width: auto;
-  max-width: min(250px, 72%);
+  max-width: 100%;
   padding: var(--s4) var(--s8);
 }
 

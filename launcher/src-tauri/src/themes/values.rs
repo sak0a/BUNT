@@ -264,7 +264,7 @@ fn webp(bytes: &[u8]) -> Option<(u32, u32)> {
 }
 
 #[cfg(test)]
-pub(super) mod tests {
+pub mod tests {
     use super::*;
     use serde_json::Value;
 

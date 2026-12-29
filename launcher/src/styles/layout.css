@@ -61,6 +61,13 @@
 
   .inspector {
     right: auto;
+    left: var(--edge-start, var(--edge));
+  }
+}
+
+/* The panes of Glass are the same on both sides. */
+:root[data-help="left"]:not([data-look="glass"]) {
+  .inspector {
     left: calc(var(--edge) - var(--s14));
     border-right: var(--line-width) solid var(--line);
     border-left: 0;

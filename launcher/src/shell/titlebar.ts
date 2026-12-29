@@ -45,10 +45,10 @@ export function titlebar({ frame, preview, search, toast, signal }: TitlebarOpti
 
   const act = (action: () => void) => () => (frame.native ? action() : toast(t("app.previewWindow"), "E946"));
   const windowButton = (name: string, glyph: string, label: string, action: () => void) =>
-    h("button", { class: `window-button ${name}`, attrs: { type: "button", "aria-label": label }, onclick: act(action) }, icon(glyph, 16));
+    h("button", { class: `window-button ${name}`, attrs: { type: "button", "aria-label": label }, onclick: act(action) }, icon(glyph, 18));
   const maximize = windowButton("maximize", "E922", t("app.maximize"), () => frame.toggleMaximize());
   frame.onMaximized((maximized) => {
-    maximize.replaceChildren(icon(maximized ? "E923" : "E922", 16));
+    maximize.replaceChildren(icon(maximized ? "E923" : "E922", 18));
     maximize.setAttribute("aria-label", t(maximized ? "app.restore" : "app.maximize"));
   }, signal);
 

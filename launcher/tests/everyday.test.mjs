@@ -230,9 +230,15 @@ test("the Play page mounts the compact everyday selection and keeps full control
   page.sync();
   const picker = part(page.element, "play-folder");
   assert.ok(picker.all((element) => element.tag === "button" && !element.hidden && element.text === t("ui.choose")).length);
+  // Glass can drop the duplicate heading only while the folder picker already says it.
+  const banner = () => part(page.element, "card home-banner");
+  assert.equal(banner().classList.contains("needs-folder"), true);
+  assert.ok(banner().text.includes(t("home.defaultSave")));
   app.facts.known.gameFolder = { state: "ok", path: "Game", exe: "game.exe", id: "demo" };
   page.sync();
   assert.equal(part(page.element, "play-folder"), undefined);
+  assert.equal(banner().classList.contains("needs-folder"), false);
+  assert.equal(banner().children[0].text, "Game");
   assert.deepEqual(state.edits, []);
   page.close();
 });

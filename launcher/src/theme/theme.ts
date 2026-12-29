@@ -1,12 +1,13 @@
 import all from "../../schema/looks.json" with { type: "json" };
 import { schema } from "../state/schema.ts";
+import { colorsOf, panesOf, sceneOf, type Glass, type Tones } from "./palette.ts";
 import { cssValue, groups, tokens } from "./tokens.ts";
 
-/** What the window looks like apart from the theme's colours. Redline is the one without a choice. */
-export type Look = "redline" | "legacy";
+/** What the window looks like apart from the theme's colours. Glass is the default for built-in themes. */
+export type Look = "redline" | "glass" | "legacy";
 type Values = Record<string, string | number>;
 /** What a look sets, by the groups of schema/theme.json; the colours for each built-in theme. Legacy sets nothing. */
-const looks: Partial<Record<Look, { colors: Record<string, Values> } & Record<string, Record<string, Values | string | number>>>> = { redline: all.redline };
+const looks: Partial<Record<Look, { colors: Record<string, Values> } & Record<string, Record<string, Values | string | number>>>> = { redline: all.redline, glass: all.glass };
 
 /** A theme of the player's: what its file has. Everything it leaves out comes from the base theme and the defaults. */
 export interface CustomTheme {
@@ -17,6 +18,14 @@ export interface CustomTheme {
   css?: string;
   /** By the groups and tokens of schema/theme.json. */
   [group: string]: unknown;
+}
+
+/** The picture behind the window in the look Glass, and what the player set for it. */
+export interface Scene extends Glass {
+  /** Undefined for a picture that was not measured yet. */
+  tones: Tones | undefined;
+  /** Whether a built-in theme takes its colours from the picture. */
+  colors: boolean;
 }
 
 const LONGEST_CSS = 256 * 1024;
@@ -32,7 +41,10 @@ function ownOf(theme: CustomTheme | undefined, group: string): Record<string, un
   return typeof given === "object" && given !== null ? (given as Record<string, unknown>) : {};
 }
 
-const lookOf = (theme: CustomTheme): Look => (ownOf(theme, "shape").look === "redline" ? "redline" : "legacy");
+const lookOf = (theme: CustomTheme): Look => {
+  const { look } = ownOf(theme, "shape");
+  return look === "redline" || look === "glass" ? look : "legacy";
+};
 
 /** What a built-in theme has in a look, by token: the thirteen colours, and what the look sets. */
 function builtIn(name: string, look: Look): Map<string, string | number> {
@@ -48,6 +60,8 @@ function builtIn(name: string, look: Look): Map<string, string | number> {
 /** What a theme of the player's starts from: what counts, by token, for all it does not set itself. */
 export function startOf(theme: CustomTheme): Map<string, string | number> {
   const values = builtIn(String(theme.base), lookOf(theme));
+  // The photograph's opacity is tuned to its own lighting. Keep the usual image default for a player's picture.
+  if (ownOf(theme, "background").image) values.delete("imageOpacity");
   // Filled buttons go along with the theme's own accent, not with that of the base.
   const { accent, accentFg, accentHover, solid } = ownOf(theme, "colors");
   if (accent !== undefined || accentFg !== undefined) for (const id of ["solid", "solidHover", "solidText"]) values.delete(id);
@@ -104,6 +118,37 @@ function applyCss(css: string, still: boolean): void {
   if (still) calm(all.moving.cssRules);
 }
 
+/** A picture that was not measured can be as bright as any. */
+const unknown: Pick<Tones, "peak" | "spark"> = { peak: 1, spark: 1 };
+
+/** What the scene sets below whatever a theme of the player's has itself, which starts without the picture's colours. */
+function withScene(start: Map<string, string | number>, scene: Scene, own: boolean): Map<string, string | number> {
+  const colors = !own && scene.colors && scene.tones ? colorsOf(scene.tones) : {};
+  return new Map([...start, ...Object.entries(colors), ...Object.entries(panesOf(scene))]);
+}
+
+/** How strongly the picture shows behind a page and on Play, for the colours the window has now. */
+function showScene(root: HTMLElement, values: Map<string, string> | undefined, scene: Scene | undefined): void {
+  if (!values || !scene) {
+    for (const name of ["--scene", "--scene-shade", "--mist-blur", "--frost-blur"]) root.style.removeProperty(name);
+    return;
+  }
+  const color = (id: string) => values.get(id) ?? "#000000";
+  const number = (id: string) => Number(values.get(id) ?? 1);
+  const { page, play } = sceneOf(scene.tones ?? unknown, {
+    bg: color("bg"), side: color("side"), surface: color("surface"), text: color("text"), muted: color("muted"), faint: color("faint"), accent: color("accent"),
+    cardOpacity: number("cardOpacity"), sidebarOpacity: number("sidebarOpacity"), imageOpacity: number("imageOpacity"),
+  });
+  root.style.setProperty("--scene", String(page));
+  root.style.setProperty("--scene-shade", `${Math.round((1 - play) * 100)}%`);
+  root.style.setProperty("--mist-blur", `${5 + scene.glass * 0.24}px`);
+  root.style.setProperty("--frost-blur", `${16 + scene.glass * 0.24}px`);
+}
+
+let picture = false;
+/** Whether the window shows one of the pictures to pick: other looks, and themes with a picture of their own, do not. */
+export const showsPicture = (): boolean => picture;
+
 let shown = new Map<string, string>();
 let shownCss = "";
 
@@ -113,9 +158,13 @@ let shownCss = "";
  * <html> as attributes. The image is in a style sheet, because Chromium ignores a variable with more than two million
  * characters.
  */
-export function applyTheme(name: string, look: Look, custom?: CustomTheme): void {
+export function applyTheme(name: string, look: Look, custom?: CustomTheme, scene?: Scene): void {
   const root = document.documentElement;
-  const values = valuesOf(custom ? startOf(custom) : builtIn(name, look), custom);
+  let start = custom ? startOf(custom) : builtIn(name, look);
+  const { image, gradient } = ownOf(custom, "background");
+  const behind = scene && start.get("look") === "glass" && !image && !gradient;
+  if (behind) start = withScene(start, scene, !!custom);
+  const values = valuesOf(start, custom);
   for (const token of tokens) {
     const value = values.get(token.id);
     // Setting a large image again takes a tenth of a second.
@@ -128,6 +177,11 @@ export function applyTheme(name: string, look: Look, custom?: CustomTheme): void
     else root.setAttribute(token.attr!, value);
   }
   root.toggleAttribute("data-background", groups.find(({ id }) => id === "background")!.tokens.some(({ id }) => values.has(id)));
+  // The bundled picture is a fallback. Even a translucent gradient of the player's replaces it completely.
+  const wallpaper = values.get("look") === "glass" && !values.has("image") && !values.has("gradient");
+  picture = wallpaper;
+  root.toggleAttribute("data-wallpaper", wallpaper);
+  showScene(root, wallpaper && behind ? values : undefined, scene);
   const css = typeof custom?.css === "string" && custom.css.length <= LONGEST_CSS ? custom.css : "";
   const still = values.get("animations") === "off";
   if (css !== shownCss || still !== (shown.get("animations") === "off")) applyCss(css, still);

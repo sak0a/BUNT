@@ -1,4 +1,4 @@
-The icons in this folder are from Fluent UI System Icons (@fluentui/svg-icons 1.1.348),
+The icons in this folder, except window_*.svg and fluxer.svg, are from Fluent UI System Icons (@fluentui/svg-icons 1.1.348),
 https://github.com/microsoft/fluentui-system-icons, unchanged, under this licence:
 
 MIT License

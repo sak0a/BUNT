@@ -14,6 +14,7 @@ use tauri::{AppHandle, DragDropEvent, Emitter, Manager, Runtime, State};
 use tauri_plugin_dialog::{DialogExt, FilePath, MessageDialogButtons, MessageDialogKind};
 
 use crate::actions::{self, Refusal, Reply};
+use crate::backdrops;
 use crate::cli::Options;
 use crate::ctx::{Ctx, SETTINGS_CHANGED, Window};
 use crate::install::Install;
@@ -209,6 +210,7 @@ pub fn boot(backend: State<'_, Backend>) -> Boot {
     // Among the facts from the start, so that nothing is drawn in other colours first.
     if let Some(ctx) = ctx {
         themes::open(ctx);
+        backdrops::boot(ctx);
     }
     let boot = Boot {
         version: ctx.map(|c| c.install.version()).unwrap_or_default(),

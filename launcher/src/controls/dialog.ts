@@ -48,7 +48,7 @@ export function openDialog({ title, width, height, body, buttons, signal }: Dial
       if (first) element.setAttribute("autofocus", "");
       return element;
     });
-    const cross = h("button", { class: "window-button close", attrs: { type: "button", "aria-label": t("app.dialogClose") }, onclick: () => close(-1) }, icon("E8BB", 16));
+    const cross = h("button", { class: "window-button close", attrs: { type: "button", "aria-label": t("app.dialogClose") }, onclick: () => close(-1) }, icon("E8BB", 18));
     const dialog = h(
       "dialog",
       {

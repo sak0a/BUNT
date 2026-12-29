@@ -8,6 +8,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 use serde::Serialize;
 use serde_json::{Value, json};
 
+use crate::backdrops;
 use crate::cli::Options;
 use crate::hardware::Machine;
 use crate::install::Install;
@@ -68,6 +69,7 @@ pub struct Ctx {
     pub window: Box<dyn Window>,
     pub reports: reports::State,
     pub themes: themes::State,
+    pub backdrops: backdrops::State,
     facts: Mutex<BTreeMap<&'static str, Value>>,
     touched: SyncSender<()>,
     touches: Mutex<Receiver<()>>,
@@ -85,6 +87,7 @@ impl Ctx {
             game: Game::default(),
             play: play::State::default(),
             themes: themes::State::new(options.default_theme),
+            backdrops: backdrops::State::default(),
             options,
             window,
             reports: reports::State::default(),
