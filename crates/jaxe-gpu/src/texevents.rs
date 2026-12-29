@@ -884,6 +884,13 @@ impl Hosted {
         }
     }
 
+    /// A placed texture whose drain had no copy for it: it is in the
+    /// shader-read state and holds zeros ([`Upload::zeros`]). It counts as not
+    /// sent, so a slot held for it goes on showing what it shows.
+    fn unfilled(&self) -> bool {
+        self.kind != MIP_HANDLE && self.ready() && self.sent.load(Relaxed) == 0
+    }
+
     /// Whether it has had a drain (it is in the shader-read state).
     pub(crate) fn ready(&self) -> bool {
         self.ready.load(Relaxed)
@@ -1092,6 +1099,9 @@ struct Late {
     /// Told when a read ends or the upload is dropped (a drain waits for a
     /// read the texture thread is in).
     settled: std::sync::Condvar,
+    /// The last drain ([`DRAIN`]) that had no upload memory for it and left it
+    /// to the next; 0: none did.
+    short: AtomicU64,
 }
 // SAFETY: D3D12 resources are free-threaded.
 unsafe impl Send for Late {}
@@ -1119,6 +1129,7 @@ impl Late {
             address,
             state: Mutex::new(Bytes::Waiting),
             settled: std::sync::Condvar::new(),
+            short: AtomicU64::new(0),
         })
     }
 
@@ -1147,6 +1158,14 @@ impl Bytes {
         *budget += size;
         *self = Self::Reading(size);
         true
+    }
+
+    /// The bytes it holds of [`BOUND`].
+    fn charged(&self) -> u64 {
+        match *self {
+            Self::Read(_, n) | Self::Reading(n) => n,
+            Self::Waiting | Self::Dropped => 0,
+        }
     }
 
     fn cancel(&mut self) -> Option<u64> {
@@ -1205,10 +1224,21 @@ fn abandoned_texture_read_preserves_cancellation_and_results() {
     assert!(matches!(ready, Bytes::Read(None, 64)));
 }
 
+/// The drain under way ([`take`], one at a time), counted from 1.
+static DRAIN: AtomicU64 = AtomicU64::new(0);
+
+/// The drains ask the host for no upload memory before this
+/// (`crate::host::now_ms`), after it refused them some: it would refuse each
+/// upload that waits, at each submission. What fits the memory there is goes on.
+static SHORT_UNTIL: AtomicU64 = AtomicU64::new(0);
+const SHORT_MS: u64 = 100;
+
 /// Reads and detiles `late`'s bytes unless that is done, being done by the
 /// other reader (a drain then waits for it) or of no use any more.
 /// `by_drain`: a drain reads what the texture thread has not reached; the
-/// texture thread leaves an upload over the upload bound to the drain.
+/// texture thread leaves an upload over the upload bound to the drain. One the
+/// drain has no upload memory for stays for the next ([`Late::short`]): the
+/// title does not write the view again for it.
 fn read_late(late: &Late, by_drain: bool) {
     {
         let mut state = late.state();
@@ -1244,6 +1274,12 @@ fn read_late(late: &Late, by_drain: bool) {
         late.settled.notify_all();
         kept
     };
+    // Left by an earlier drain, and its entry has left the registry since: no
+    // slot will show what it would fill.
+    if by_drain && late.short.load(Relaxed) != 0 && late.hosted.left.load(Relaxed) {
+        settle(Bytes::Dropped);
+        return;
+    }
     // The host texture, if no slot needed it yet: here, on the texture
     // thread, for nearly every one. One the host has no memory for has no
     // copy, and its entry leaves: its views read null.
@@ -1275,10 +1311,11 @@ fn read_late(late: &Late, by_drain: bool) {
         return;
     }
     let footprints = late.shape.footprints(&late.hosted.desc);
+    let paused = by_drain && crate::host::now_ms() < SHORT_UNTIL.load(Relaxed);
     let memory = footprints.and_then(|f| {
         upload_then(
             f.total,
-            |q| by_drain || fits(q.bytes, f.total),
+            |q| (by_drain || fits(q.bytes, f.total)) && (!paused || q.has_room(f.total)),
             |q, cut| {
                 // Allocation can drop the queue lock. Recheck cancellation
                 // under it before billing this batch.
@@ -1287,8 +1324,23 @@ fn read_late(late: &Late, by_drain: bool) {
         ).flatten()
     });
     let (Some(f), Some((buffer, offset, at))) = (footprints, memory) else {
-        // No upload memory: the drain's turn, which goes without the copy.
-        settle(if by_drain {
+        // No upload memory: the drain's turn, and after it the next drain's.
+        // (With no footprints there never is a copy.)
+        if by_drain && let Some(f) = footprints {
+            late.short.store(DRAIN.load(Relaxed), Relaxed);
+            if !paused {
+                SHORT_UNTIL.store(crate::host::now_ms() + SHORT_MS, Relaxed);
+                static SAID: std::sync::Once = std::sync::Once::new();
+                SAID.call_once(|| {
+                    tracing::warn!(
+                        bytes = f.total,
+                        "texture events: no upload memory for a placed texture: it holds zeros, or what it held, until a \
+                         later submission has some (said once)"
+                    );
+                });
+            }
+        }
+        settle(if by_drain && footprints.is_none() {
             Bytes::Read(None, 0)
         } else {
             Bytes::Waiting
@@ -1863,6 +1915,10 @@ type Cut = (ID3D12Resource, u64, *mut u8);
 /// The upload memory `want` asks for. Called with no lock held: a creation
 /// is a driver call.
 fn make_upload(want: Want) -> Option<Made> {
+    #[cfg(test)]
+    if short_tests::refused() {
+        return None;
+    }
     let host = crate::host::host()?;
     Some(match want {
         Want::Own(len) => {
@@ -1882,6 +1938,16 @@ fn make_upload(want: Want) -> Option<Made> {
 }
 
 impl Queue {
+    /// Whether a cut of `len` asks the host for nothing.
+    fn has_room(&self, len: u64) -> bool {
+        len <= OWN_UPLOAD
+            && (!self.spares.is_empty()
+                || self
+                    .arena
+                    .as_ref()
+                    .is_some_and(|a| a.used + len.next_multiple_of(PLACEMENT) <= ARENA))
+    }
+
     /// `len` bytes of upload memory on [`PLACEMENT`], cut from the arena, or
     /// what must be made first. `made`, memory made for an earlier `Want` of
     /// the same `len`: a buffer of its own is taken; an arena replaces the
@@ -5005,6 +5071,10 @@ pub(crate) struct Upload {
     /// The upload memory and the offset of its bytes, with the shape that
     /// lays them out; none: no copy.
     from: Option<(ID3D12Resource, u64, Arc<Shape>)>,
+    /// With no copy: the texture never had one, and lists may read it from
+    /// this drain on. It is filled with zeros, not left as its memory was
+    /// (another texture's texels, as a rule).
+    zeros: bool,
 }
 // SAFETY: D3D12 resources are free-threaded.
 unsafe impl Send for Upload {}
@@ -5024,14 +5094,25 @@ impl Upload {
         self.from.as_ref().map(|(buffer, _, _)| buffer.clone())
     }
 
-    /// The upload buffer, and per subresource of the host texture the
-    /// footprint of its bytes in it.
-    pub(crate) fn copies(
-        &self,
-    ) -> Option<(
-        &ID3D12Resource,
-        Vec<(u32, D3D12_PLACED_SUBRESOURCE_FOOTPRINT)>,
-    )> {
+    /// Its drain is recorded, ahead of submission `number`'s lists: the
+    /// texture is sent if a copy of its bytes was. (One whose memory went
+    /// before the first is as before, unless it holds zeros already.)
+    pub(crate) fn sent(&self, number: u64) {
+        if self.zeros {
+            self.hosted.drained();
+        } else if self.from.is_some() || !self.hosted.unfilled() {
+            self.hosted.set_sent(number);
+        }
+    }
+
+    /// The upload buffer, and per copy the subresource of the host texture,
+    /// the first row of texels and the slice it goes to, and the footprint of
+    /// its bytes in the buffer.
+    pub(crate) fn copies(&self) -> Option<(&ID3D12Resource, Vec<Part>)> {
+        if self.zeros {
+            let footprints = footprints(&self.hosted.desc, 0, 0)?;
+            return Some((zeros()?, zero_parts(&footprints)));
+        }
         let (buffer, offset, shape) = self.from.as_ref()?;
         let f = shape.footprints.get()?.as_ref()?;
         let copies = f
@@ -5041,11 +5122,58 @@ impl Upload {
             .map(|(p, &sub)| {
                 let mut footprint = p.footprint;
                 footprint.Offset += offset;
-                (sub, footprint)
+                (sub, [0, 0], footprint)
             })
             .collect();
         Some((buffer, copies))
     }
+}
+
+/// One copy of an upload ([`Upload::copies`]).
+pub(crate) type Part = (u32, [u32; 2], D3D12_PLACED_SUBRESOURCE_FOOTPRINT);
+
+/// Zeros in upload memory: a row of the widest texture (16,384 texels of 16
+/// bytes) at least.
+const ZEROS: u64 = 256 << 10;
+
+/// The buffer of [`ZEROS`], made at the first drain, while there is memory.
+fn zeros() -> Option<&'static ID3D12Resource> {
+    static BUFFER: OnceLock<Option<ID3D12Resource>> = OnceLock::new();
+    BUFFER
+        .get_or_init(|| {
+            #[cfg(test)]
+            if short_tests::refused() {
+                return None;
+            }
+            let (buffer, data) =
+                crate::host::host()?.upload_buffer(crate::hostmem::Pool::Upload, ZEROS)?;
+            // SAFETY: the buffer's own mapping, of that size.
+            unsafe { data.write_bytes(0, ZEROS as usize) };
+            Some(buffer)
+        })
+        .as_ref()
+}
+
+/// The copies from [`zeros`] that write every row of a texture of
+/// `footprints`: as many rows at a time as the buffer holds.
+fn zero_parts(footprints: &Footprints) -> Vec<Part> {
+    let mut parts = Vec::new();
+    for (part, &sub) in footprints.parts.iter().zip(&footprints.subresources) {
+        let whole = part.footprint.Footprint;
+        // Rows of blocks, `texels` high each.
+        let texels = whole.Height / part.rows.max(1);
+        let most = (ZEROS / u64::from(whole.RowPitch.max(1))).max(1) as u32;
+        for slice in 0..whole.Depth {
+            for row in (0..part.rows).step_by(most as usize) {
+                let mut footprint = part.footprint;
+                footprint.Offset = 0;
+                footprint.Footprint.Height = most.min(part.rows - row) * texels;
+                footprint.Footprint.Depth = 1;
+                parts.push((sub, [row * texels, slice], footprint));
+            }
+        }
+    }
+    parts
 }
 
 /// What a submission puts ahead of its lists ([`take`]).
@@ -5271,20 +5399,23 @@ pub(crate) fn take() -> Option<Drained> {
     // Every upload that waits has its bytes before it leaves the queue,
     // where a release of its memory still finds it: the drain reads those
     // the texture thread has not reached, and waits for the one it is in.
-    let (pending, mirrors, unbind) = loop {
-        let unread: Vec<Arc<Late>> = with_queue(|q| {
-            let unread = |p: &&Pending| matches!(*p.late.state(), Bytes::Waiting | Bytes::Reading(_));
+    // Those it has no upload memory for stay in the queue for the next drain.
+    let drain = DRAIN.fetch_add(1, Relaxed) + 1;
+    let unread = |p: &Pending| matches!(*p.late.state(), Bytes::Waiting | Bytes::Reading(_));
+    let short = |p: &Pending| p.late.short.load(Relaxed) == drain;
+    let (pending, mirrors, unbind, unfilled) = loop {
+        let unread_now: Vec<Arc<Late>> = with_queue(|q| {
             q.uploads
                 .iter()
-                .filter(unread)
+                .filter(|p| unread(p) && !short(p))
                 .map(|p| p.late.clone())
                 .collect()
         });
-        if unread.len() >= 2 {
+        if unread_now.len() >= 2 {
             // The common case is a single read at an address. Only
             // allocate a second list for actual repeats.
             let mut groups = BTreeMap::new();
-            for late in unread {
+            for late in unread_now {
                 use std::collections::btree_map::Entry;
                 match groups.entry(late.address) {
                     Entry::Vacant(slot) => { slot.insert((late, Vec::new())); }
@@ -5304,25 +5435,41 @@ pub(crate) fn take() -> Option<Drained> {
                 .collect();
             crate::shadow::wide_run(jobs);
         } else {
-            for late in &unread {
+            for late in &unread_now {
                 read_late(late, true);
             }
         }
         let taken = with_queue(|q| {
-            if q.uploads
-                .iter()
-                .any(|p| matches!(*p.late.state(), Bytes::Waiting | Bytes::Reading(_)))
-            {
+            if q.uploads.iter().any(|p| unread(p) && !short(p)) {
                 return None;
             }
-            if q.uploads.is_empty() && q.mirrors.is_empty() && q.unbind.is_empty() {
+            // (A texture worker may have begun one of those left meanwhile.)
+            let (left, taken) = if q.uploads.iter().any(short) {
+                std::mem::take(&mut q.uploads).into_iter().partition(unread)
+            } else {
+                (Vec::new(), std::mem::take(&mut q.uploads))
+            };
+            q.uploads = left;
+            // The first drain of a texture that goes without its copy.
+            let unfilled: Vec<Arc<Hosted>> = q
+                .uploads
+                .iter()
+                .filter(|p| !p.late.hosted.ready())
+                .map(|p| p.late.hosted.clone())
+                .collect();
+            q.bytes = q.uploads.iter().map(|p| p.late.state().charged()).sum();
+            if taken.is_empty()
+                && unfilled.is_empty()
+                && q.mirrors.is_empty()
+                && q.unbind.is_empty()
+            {
                 return Some(None);
             }
-            q.bytes = 0;
             Some(Some((
-                std::mem::take(&mut q.uploads),
+                taken,
                 std::mem::take(&mut q.mirrors),
                 std::mem::take(&mut q.unbind),
+                unfilled,
             )))
         });
         match taken {
@@ -5331,7 +5478,11 @@ pub(crate) fn take() -> Option<Drained> {
         }
     };
     add(DRAINS, 1);
-    let uploads = consume(pending);
+    if !pending.is_empty() {
+        zeros();
+    }
+    let mut uploads = consume(pending);
+    fill_with_zeros(&mut uploads, unfilled);
     #[cfg(feature = "diagnostics")]
     add(DRAIN_US, began.elapsed().as_micros() as u64);
     Some(Drained {
@@ -5350,21 +5501,45 @@ fn consume(pending: Vec<Pending>) -> Vec<Upload> {
         late.hosted.queued.fetch_sub(1, Relaxed);
         #[cfg(feature = "diagnostics")]
         waited(now.saturating_sub(p.frame), late.hosted.ready());
-        let from = match std::mem::replace(&mut *late.state(), Bytes::Dropped) {
-            Bytes::Read(Some((buffer, offset)), _) => Some((buffer, offset, late.shape.clone())),
-            _ => None,
+        let (from, undetiled) = match std::mem::replace(&mut *late.state(), Bytes::Dropped) {
+            Bytes::Read(Some((buffer, offset)), _) => {
+                (Some((buffer, offset, late.shape.clone())), false)
+            }
+            Bytes::Read(None, _) => (None, true),
+            _ => (None, false),
         };
         if let Some((_, _, shape)) = &from
             && let Some(Some(f)) = shape.footprints.get()
         {
             add(COPIES, f.parts.len() as u64);
         }
+        // (Its bytes could not be detiled, and will not be.)
+        let zeros = undetiled && !late.hosted.ready();
         uploads.push(Upload {
             hosted: late.hosted.clone(),
             from,
+            zeros,
         });
     }
     uploads
+}
+
+/// Each texture of `unfilled`, which has its first drain without its copy, is
+/// filled with zeros, unless another upload of the same drain fills it.
+fn fill_with_zeros(uploads: &mut Vec<Upload>, unfilled: Vec<Arc<Hosted>>) {
+    uploads.extend(unfilled.into_iter().map(|hosted| Upload {
+        hosted,
+        from: None,
+        zeros: true,
+    }));
+    if uploads.iter().any(|u| u.zeros) {
+        let mut filled: std::collections::BTreeSet<usize> = uploads
+            .iter()
+            .filter(|u| u.from.is_some())
+            .map(|u| Arc::as_ptr(&u.hosted) as usize)
+            .collect();
+        uploads.retain(|u| !u.zeros || filled.insert(Arc::as_ptr(&u.hosted) as usize));
+    }
 }
 
 /// The host state of the registry's textures after a drain.
@@ -6702,6 +6877,9 @@ pub mod mips {
 
 #[cfg(test)]
 mod lookup_tests;
+
+#[cfg(test)]
+mod short_tests;
 
 #[cfg(test)]
 mod tests {

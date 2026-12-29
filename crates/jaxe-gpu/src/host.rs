@@ -11453,7 +11453,7 @@ impl Host {
                                 } else {
                                     graphics_list()
                                 };
-                                for (subresource, footprint) in copies {
+                                for (subresource, [y, z], footprint) in copies {
                                     let to = D3D12_TEXTURE_COPY_LOCATION {
                                         pResource: std::mem::transmute_copy(texture),
                                         Type: D3D12_TEXTURE_COPY_TYPE_SUBRESOURCE_INDEX,
@@ -11468,7 +11468,7 @@ impl Host {
                                             PlacedFootprint: footprint,
                                         },
                                     };
-                                    destination.CopyTextureRegion(&to, 0, 0, 0, &from, None);
+                                    destination.CopyTextureRegion(&to, 0, y, z, &from, None);
                                 }
                             }
                             let defer = defer && d.uploads.iter().all(|u| u.hosted.made().is_some());
@@ -11551,7 +11551,7 @@ impl Host {
                 }
                 if !parked && let Some(d) = drained.as_ref() {
                     for &idx in &sc.drain_textures {
-                        d.uploads[idx].hosted.set_sent(number);
+                        d.uploads[idx].sent(number);
                     }
                 }
                 if has_mips {
