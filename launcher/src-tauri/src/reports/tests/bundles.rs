@@ -2,6 +2,18 @@
 
 use super::*;
 
+/// What the summary of a run calls a card.
+const SERIES: &[&str] = &[
+    "RX 7000 (lighter)",
+    "RX 400/500 (lighter)",
+    "RX 5000",
+    "GTX 10xx (lighter)",
+    "RTX 40xx",
+    "NVIDIA",
+    "Vega",
+    "Intel Arc",
+];
+
 const FAILURES: &[&str] = &[
     DEVICE_REMOVED,
     "2026-12-17T20:54:34.120Z ERROR jaxe_gpu::host: host GPU device removed after 12 submissions, 3 queued; breadcrumbs: no breadcrumbs (0x887A0001); device removed: hung (0x887A0006); page fault at 0x1",
@@ -288,14 +300,13 @@ fn a_crash_has_the_headline_and_context_of_the_powershell_launcher() {
         let settings = test.install.logs().join("settings-20261217-205432.txt");
         match i % 3 {
             0 => fs::remove_file(settings).unwrap(),
-            1 => {
-                let polaris = fs::read_to_string(&settings)
+            _ => {
+                let changed = fs::read_to_string(&settings)
                     .unwrap()
-                    .replace("RX 7000 (lighter)", "RX 400/500 (lighter)")
+                    .replace("RX 7000 (lighter)", SERIES[(i - i / 3 - 1) % SERIES.len()])
                     .replace("RX 7 RDNA3 16 GB", "RX 580 Polaris 8 GB");
-                fs::write(settings, polaris).unwrap();
+                fs::write(settings, changed).unwrap();
             }
-            _ => {}
         }
         let crashes = record(1_797_004_000, 44, failure) + &record(1_797_004_100, 45, other);
         fs::write(title_data(&test).join("crashes.log"), crashes).unwrap();
@@ -329,7 +340,7 @@ fn a_crash_has_the_headline_and_context_of_the_powershell_launcher() {
         })
         .collect();
     let theirs = answers(&cases);
-    let (mut named, mut polaris) = (0, 0);
+    let (mut named, mut other) = (0, std::collections::BTreeSet::new());
     for ((i, session), theirs) in wanted.iter().zip(theirs["headlines"].as_array().unwrap()) {
         let test = &tests[*i];
         let context = context(session, &test.install.logs(), &hardware(), &shield);
@@ -364,9 +375,15 @@ fn a_crash_has_the_headline_and_context_of_the_powershell_launcher() {
             "{case}"
         );
         named += usize::from(!head.signature.is_empty());
-        polaris += usize::from(context.profile == "RX 400/500");
+        if SERIES.iter().any(|name| name.starts_with(&context.profile)) {
+            other.insert(context.profile);
+        }
     }
-    assert!(named > 40 && polaris > 4, "{named} {polaris}");
+    other.remove("");
+    assert!(
+        named > 40 && other.len() == SERIES.len(),
+        "{named} {other:?}"
+    );
 }
 
 #[test]

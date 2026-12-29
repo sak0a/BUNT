@@ -143,7 +143,8 @@ fn a_crash_is_asked_about_and_sent_once() {
         lines[0].starts_with("The game closed unexpectedly."),
         "{lines:?}"
     );
-    assert_eq!(lines.last().unwrap(), "Exit code 0xC0000005");
+    let detail = ["Exit code 0xC0000005", "run-20261217-205432.log.err"];
+    assert_eq!(lines[lines.len() - 2..], detail);
     assert_eq!(server.texts(), [""; 0], "sent before the answer");
     assert!(presence::is_crashed(&test.ctx));
     press(&test, 1, "Send report");

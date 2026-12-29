@@ -6,12 +6,14 @@ use std::time::{Duration, SystemTime};
 
 use regex::Regex;
 
-use super::bundle::{Entry, is_run, is_title_crash, newest};
+use super::bundle::{Entry, is_run, is_title_crash, newest, run_stamp};
 use super::headline::{Session, latest};
 use super::logs::run_end;
 use super::{diagnosis, pattern, title_folder};
 use crate::ctx::Ctx;
+use crate::text;
 use crate::text::Text;
+use crate::transfer::plain;
 
 /// A run whose end is still to be looked at.
 #[derive(Clone, Debug, Default)]
@@ -40,6 +42,8 @@ pub struct Crash {
     pub diagnosis: Vec<Text>,
     /// Of an end that was none by itself: `0xC0000005`.
     pub code: Option<String>,
+    /// `$exitDetail`: the exit code and where the run stopped, for the question alone.
+    pub detail: Vec<Text>,
     /// Only the exit code tells of it, so no log may give it a name; and whether there is a log of it.
     pub exit: Option<bool>,
     pub gpu: bool,
@@ -118,6 +122,40 @@ fn evidence(ctx: &Ctx, check: &Check, seen: i64) -> Evidence {
     }
 }
 
+/// `$exitDetail`: the exit code, the place of the last unhandled exception when it is the one the game ended with, and
+/// for the usual ones the name of the log. Never the place of an exception the game went on from. `run`: the log, when it
+/// is surely the one of this end.
+fn exit_detail(tail: &str, code: Option<&str>, run: Option<&str>) -> Vec<Text> {
+    static EXCEPTION: LazyLock<Regex> = pattern!(r"(?im)^jaxe: unhandled exception\b[^\r\n]*");
+    static PLACE: LazyLock<Regex> = pattern!(concat!(
+        r"(?i)^jaxe: unhandled exception (0x80000003|0xc0000005|0xc00000fd) at ",
+        r"([a-z0-9_.-]{1,100}\.(?:dll|exe)\+0x[0-9a-f]{1,16}|0x[0-9a-f]{1,16})(?:\s|$)",
+    ));
+    let run = run.filter(|run| run_stamp(run).is_some());
+    let place = run
+        .and_then(|_| EXCEPTION.find_iter(tail).last())
+        .and_then(|last| PLACE.captures(last.as_str()))
+        .filter(|place| code.is_none_or(|code| place[1].eq_ignore_ascii_case(code)));
+    let mut lines = vec![];
+    match (code, &place) {
+        (Some(code), Some(place)) => {
+            lines.push(text!("reports.exitCode", &format!("{code}  {}", &place[2])));
+        }
+        (Some(code), None) => lines.push(text!("reports.exitCode", code)),
+        (None, Some(place)) => {
+            lines.push(plain(format!("{}  {}", &place[1], &place[2]).as_bytes()))
+        }
+        (None, None) => {}
+    }
+    let usual = ["0x80000003", "0xC0000005", "0xC00000FD"];
+    if let Some(run) = run
+        && code.map_or(place.is_some(), |code| usual.contains(&code))
+    {
+        lines.push(plain(run.as_bytes()));
+    }
+    lines
+}
+
 /// `Invoke-CrashCheck` up to the question.
 pub fn look(ctx: &Ctx, check: &Check) -> Look {
     static FATAL: LazyLock<Regex> = pattern!(concat!(
@@ -132,6 +170,9 @@ pub fn look(ctx: &Ctx, check: &Check) -> Look {
     static GPU_RECORD: LazyLock<Regex> = pattern!("(?i)^jaxe: host GPU failure:");
     static CLEAN: LazyLock<Regex> = pattern!(r"(?i)title: suspending \((?:window closed|quit)");
     static REMOVED: LazyLock<Regex> = pattern!("(?i)device removed");
+    static BENCH: LazyLock<Regex> = pattern!(
+        r"(?i)drive bench: the done file is written \(STOP: the world was not reached in \d+ s\)"
+    );
 
     let session = &check.session;
     let seen: i64 = ctx.settings().get("CrashSeen").trim().parse().unwrap_or(0);
@@ -176,6 +217,13 @@ pub fn look(ctx: &Ctx, check: &Check) -> Look {
     };
     // Closing the game from outside gives one of these codes.
     let closed = !abnormal || matches!(check.code, Some(-1 | 1 | -1_073_741_510));
+    // `bench-watch.ps1` ends the game once the drive has written that it gives up. That is no crash.
+    if !check.startup && check.code == Some(-1) && !fatal && last.is_none() && BENCH.is_match(&tail)
+    {
+        return Look::Nothing(format!(
+            "skip: benchmark timed out before world entry, exit {code}"
+        ));
+    }
     if !fatal && !fresh && CLEAN.is_match(&tail) && quiet && closed {
         return Look::Nothing(format!("skip: normal quit, exit {code}"));
     }
@@ -213,7 +261,11 @@ pub fn look(ctx: &Ctx, check: &Check) -> Look {
     } else {
         "abnormal exit"
     };
+    let of_this = session.path.is_some() || session.started.is_some() || (check.startup && fatal);
+    let run_name = run.as_ref().filter(|_| of_this).map(|run| &*run.name);
+    let detail = exit_detail(&tail, abnormal.then_some(&*code), run_name);
     Look::Crash(Box::new(Crash {
+        detail,
         reason: format!(
             "detected: {reason}, exit {code}, attempt {}",
             check.attempts

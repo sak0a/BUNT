@@ -386,6 +386,9 @@ fn the_end_of_a_log_is_cut_as_in_the_powershell_launcher() {
     let shield = Shield::new(&names);
     let test = testing::ctx("tails");
     let startup = "2026-12-17T20:54:34.120Z  INFO jaxe::advisor: memory configuration dimms=2 configured_min_mts=Some(6000) firmware_max_at_min_mts=None\n\
+        2026-12-17T20:54:34Z  INFO jaxe_gpu::overlay::threads: host processor cpu=\"Example CPU 9\" logical_threads=Some(16)\n\
+        2026-12-17T20:54:34Z  INFO jaxe_gpu::overlay::threads: host GPU pcie_current=Gen4x16 pcie_max=unknown\n\
+        2026-12-17T20:54:34Z  INFO jaxe_gpu::overlay::drives: storage device role=\"decoded_cache\" same_disk_as_game=true\n\
         2026-12-17T20:54:34Z  INFO jaxe_gpu::overlay::drives: storage device role=\"game\" info=bus=NVMe media_hint=SSD model=\"Example ExampleTester\" pcie_current=Gen4x4 temperature_c=40\n";
     let line = "2026 line \u{e9} \u{1f600} of ExampleTester at 10.0.0.1\n";
     let secret = format!("JAXE_TEST_TOKEN={}\n", "synthetic-secret ".repeat(2000));

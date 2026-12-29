@@ -276,18 +276,14 @@ fn wish(ui: &dyn Ui, crash: &Crash, never: bool) -> Wish {
         if lines.is_empty() {
             lines.push(text!("reports.crashed"));
         }
+        lines.extend(crash.detail.iter().cloned());
         lines.push(text!("reports.askSave"));
     } else {
         lines.push(text!("msg.crashSend"));
         if crash.session.before.is_some() {
             lines.push(text!("reports.earlierGame"));
         }
-        lines.extend(
-            crash
-                .code
-                .as_ref()
-                .map(|code| text!("reports.exitCode", code)),
-        );
+        lines.extend(crash.detail.iter().cloned());
         buttons.insert(0, text!("ui.btn.sendReport"));
         wishes.insert(0, Wish::Send);
     }

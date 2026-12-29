@@ -19,6 +19,17 @@ const LOGS: &[Option<&str>] = &[
     ),
     Some("Error: no replacement shaders: x\r\n"),
     Some("WARN jaxe: unhandled exception 0xc0000005 seen first\r\n"),
+    Some(
+        "INFO started\r\njaxe: unhandled exception 0xc0000005 at ntdll.dll+0x1A2b (first)\r\n\
+         jaxe: unhandled exception 0x887A0006 at ntdll.dll+0x1\r\n",
+    ),
+    Some(
+        "jaxe: unhandled exception 0x80000003 at x.dll+0x1\r\n\
+         jaxe: unhandled exception 0xc0000005 at jaxe.exe+0x1A2b thread 4\r\nINFO after\r\n",
+    ),
+    Some(
+        "INFO drive bench: the done file is written (STOP: the world was not reached in 600 s)\r\n",
+    ),
     Some("unreadable"),
 ];
 const HISTORIES: &[Option<&str>] = &[
@@ -83,6 +94,7 @@ fn cases(paths: &[Option<PathBuf>]) -> Vec<Case> {
         None,
         Some(0),
         Some(1),
+        Some(-1),
         Some(-1_073_741_510),
         Some(-1_073_741_819),
         Some(REMOVED),

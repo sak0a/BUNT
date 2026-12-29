@@ -46,11 +46,17 @@ impl Entry {
     pub fn at(path: &Path) -> Option<Self> {
         let meta = fs::metadata(path).ok().filter(fs::Metadata::is_file)?;
         let changed = meta.modified().ok()?;
+        let made = meta.created().unwrap_or(changed);
         Some(Self {
             path: path.to_owned(),
             name: name_of(path),
             changed,
-            made: meta.created().unwrap_or(changed),
+            // Outside Windows, .NET says so of a file that got an older time later.
+            made: if cfg!(windows) {
+                made
+            } else {
+                made.min(changed)
+            },
             length: meta.len(),
         })
     }
