@@ -10,14 +10,24 @@ use std::path::Path;
 #[cfg(all(test, not(windows)))]
 pub(super) static TEST_SPAWN: std::sync::RwLock<()> = std::sync::RwLock::new(());
 
-fn complete(mut bytes: Vec<u8>) -> io::Result<String> {
+/// The complete lines of `bytes`, and where they end. A line that is no text is
+/// no key: it is passed over and stays in the file.
+fn complete(mut bytes: Vec<u8>) -> (String, usize) {
     let end = bytes.iter().rposition(|&b| b == b'\n').map_or(0, |i| i + 1);
     bytes.truncate(end);
-    String::from_utf8(bytes).map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))
+    let text = String::from_utf8(bytes).unwrap_or_else(|e| {
+        e.as_bytes()
+            .split_inclusive(|&b| b == b'\n')
+            .filter_map(|line| std::str::from_utf8(line).ok())
+            .collect()
+    });
+    (text, end)
 }
 
 pub(super) fn read(path: &Path) -> String {
-    std::fs::read(path).and_then(complete).unwrap_or_default()
+    std::fs::read(path)
+        .map(|bytes| complete(bytes).0)
+        .unwrap_or_default()
 }
 
 #[derive(Default)]
@@ -79,8 +89,8 @@ impl Usage {
             if bytes.len() as u64 != len {
                 return Err(io::Error::other("pipeline usage file changed during read"));
             }
-            let text = complete(bytes)?;
-            let whole = text.len() as u64;
+            let (text, whole) = complete(bytes);
+            let whole = whole as u64;
             if whole < len {
                 file.set_len(whole)?;
             }
@@ -162,7 +172,7 @@ mod tests {
     }
 
     #[test]
-    fn a_changed_file_is_reindexed_and_an_unreadable_record_is_left_intact() {
+    fn a_changed_file_is_reindexed() {
         let path = std::env::temp_dir().join(format!("jaxe-rescan-usage-{}", std::process::id()));
         let mut disk = Usage::default();
         fs::write(&path, b"").unwrap();
@@ -171,11 +181,23 @@ mod tests {
         disk.append(&path, &mut vec!["next".into(), "last".into()])
             .unwrap();
         assert_eq!(fs::read(&path).unwrap(), b"abc\nnext\nlast\n");
-        fs::write(&path, b"bad\xff\ntail").unwrap();
-        let mut keys = vec!["fresh".into()];
-        assert!(disk.append(&path, &mut keys).is_err());
-        assert_eq!(fs::read(&path).unwrap(), b"bad\xff\ntail");
-        assert_eq!(keys, ["fresh"]);
+        fs::remove_file(path).unwrap();
+    }
+
+    #[test]
+    fn a_line_that_is_no_text_is_passed_over_and_the_list_still_grows() {
+        let path = std::env::temp_dir().join(format!("jaxe-bad-line-usage-{}", std::process::id()));
+        let mut disk = Usage::default();
+        fs::write(&path, b"first\r\nbad\xff\nsecond\ntail").unwrap();
+        // The next start reads the lines around it.
+        assert_eq!(read(&path), "first\r\nsecond\n");
+        let mut keys = vec!["second".into(), "fresh".into()];
+        disk.append(&path, &mut keys).unwrap();
+        assert!(keys.is_empty());
+        // Nothing complete is taken out of the file, and nothing listed is repeated.
+        assert_eq!(fs::read(&path).unwrap(), b"first\r\nbad\xff\nsecond\nfresh\n");
+        disk.append(&path, &mut vec!["later".into(), "first".into()]).unwrap();
+        assert_eq!(read(&path), "first\r\nsecond\nfresh\nlater\n");
         fs::remove_file(path).unwrap();
     }
 }
