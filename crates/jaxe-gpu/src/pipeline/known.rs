@@ -176,5 +176,11 @@ pub(super) fn created(creations: u64) -> Vec<Found> {
     found
 }
 
+/// How many wait for their shaders.
+#[cfg(test)]
+pub(super) fn left() -> usize {
+    LEFT.lock().unwrap_or_else(|e| e.into_inner()).records.len()
+}
+
 #[cfg(test)]
 mod tests;

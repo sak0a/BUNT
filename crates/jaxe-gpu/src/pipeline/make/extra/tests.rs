@@ -201,6 +201,52 @@ fn the_shipped_ones_hold_up_neither_the_menu_nor_the_loading_screen() {
     assert_eq!(add(vec![record("lane a")]), 0);
 }
 
+/// The title's first creation on a new install, through the real start: the list
+/// is read, waits for its shaders and holds nothing up. Off, it is not read.
+#[test]
+fn the_start_takes_the_shipped_list_in_unless_it_is_turned_off() {
+    const CHILD: &str = "JAXE_TEST_KNOWN_START";
+    let Ok(value) = std::env::var(CHILD) else {
+        for value in ["", "1", "play", "0", "off"] {
+            let mut child = std::process::Command::new(std::env::current_exe().unwrap());
+            child
+                .args([
+                    "--exact",
+                    "pipeline::make::extra::tests::the_start_takes_the_shipped_list_in_unless_it_is_turned_off",
+                ])
+                .env(CHILD, value)
+                .env("JAXE_PRELOAD_THREADS", "4")
+                .env_remove("JAXE_KNOWN_VARIANTS");
+            if !value.is_empty() {
+                child.env("JAXE_KNOWN_VARIANTS", value);
+            }
+            let out = child.output().unwrap();
+            let log = String::from_utf8_lossy(&out.stdout);
+            assert!(
+                out.status.success() && log.contains("1 passed"),
+                "{value}: {log}"
+            );
+        }
+        return;
+    };
+    let dir = std::env::temp_dir().join(format!("jaxe-known-start-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    crate::pipeline::use_pipeline_cache(dir.clone());
+    let shader = crate::pipeline::shader("compute", b"no program");
+    let _ = shader.translated.set(None);
+    super::super::created(Pending::new(vec![shader], None));
+    assert!(holding_input());
+    let start = Instant::now();
+    while holding_input() || !LISTED_QUEUED.load(Ordering::Acquire) {
+        assert!(start.elapsed() < Duration::from_secs(20));
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    let on = !matches!(value.as_str(), "0" | "off");
+    assert_eq!(known::left(), if on { 626 } else { 0 });
+    assert_eq!((waiting(), idle()), (0, true));
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
 /// What a first draw with a shipped pipeline costs on this PC, made ahead and not.
 /// The driver keeps what it compiled between processes, so each arm draws with
 /// its own half of the list. Prints both arms and touches no cache of the player.
