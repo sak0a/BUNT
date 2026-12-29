@@ -430,6 +430,7 @@ struct Buffer {
     check: Option<Box<Check>>,
 }
 
+mod placed_rows;
 mod read_buffers;
 use read_buffers::Memory;
 pub(crate) use read_buffers::{maintain as maintain_read_buffers, pooling, report_allocations};
@@ -478,6 +479,7 @@ struct Mips {
     /// By the address of their bytes.
     buffers: BTreeMap<usize, Buffer>,
     store: Store,
+    rows: placed_rows::Kept,
 }
 
 static MIPS: Mutex<Option<Mips>> = Mutex::new(None);
@@ -836,6 +838,7 @@ fn free(m: &mut Mips, handle: u64) {
     };
     slot.record = None;
     slot.generation = slot.generation.wrapping_add(1).max(1);
+    m.rows.forget(handle);
     m.free.push_back(index);
     crate::texevents::handle_released(handle);
 }
@@ -2826,6 +2829,9 @@ pub struct Loaded {
     /// chunks are read before its place), and their size.
     pub memory: usize,
     pub size: u64,
+    /// The bytes from its start that the title's own reader of rows can
+    /// reach in a texture of its width ([`memory_start`]; 0: none).
+    pub rows: usize,
 }
 
 /// A loaded handle's own part of its record.
@@ -2910,14 +2916,20 @@ pub fn hand_out_loaded(l: &Loaded) -> u64 {
             sent: false,
         })),
     };
+    let bytes: &[u8] = if l.memory != 0 && l.size != 0 {
+        // SAFETY: the texture's bytes, which the title's own constructor
+        // gave the card as its memory: committed and readable, written
+        // by the storage read before the place.
+        unsafe { std::slice::from_raw_parts(l.memory as *const u8, l.size as usize) }
+    } else {
+        &[]
+    };
+    // Whether the card gets every level: [`memory_start`] can rebuild the
+    // bytes only from a texture that is there.
+    let mut whole = false;
     let mut ops = Vec::new();
     match (&shape, &hosted) {
-        (Some(shape), Some(hosted)) if l.memory != 0 && l.size != 0 => {
-            // SAFETY: the texture's bytes, which the title's own constructor
-            // gave the card as its memory: committed and readable, written
-            // by the storage read before the place.
-            let bytes =
-                unsafe { std::slice::from_raw_parts(l.memory as *const u8, l.size as usize) };
+        (Some(shape), Some(hosted)) if !bytes.is_empty() => {
             let mips = shape.layout().desc.mips;
             let d = detile(
                 shape,
@@ -2937,7 +2949,8 @@ pub fn hand_out_loaded(l: &Loaded) -> u64 {
                 layout.slices
             };
             let missing = (mips * slices) as usize - d.done.len().min((mips * slices) as usize);
-            if d.misplaced || missing > 0 {
+            whole = !d.misplaced && missing == 0;
+            if !whole {
                 premise(PLACE, || {
                     format!(
                         "loaded texture {texture:#x}: {missing} of its (level, slice) pieces are not in its {:#x} bytes \
@@ -2973,6 +2986,9 @@ pub fn hand_out_loaded(l: &Loaded) -> u64 {
         let handle = insert(m, record);
         if handle == HANDLE {
             return handle;
+        }
+        if !whole {
+            m.rows.keep(handle, bytes, l.rows);
         }
         // The entry and the ops under the queue's lock, as at a change's
         // completion: a drain takes both or neither.
@@ -3110,6 +3126,8 @@ pub(crate) fn object_asked(handle: u64, words: &[u32; 14], layout: u32) -> AtHan
     // so it lives meanwhile).
     match hosted.texture(crate::texevents::Maker::Slot) {
         Some(texture) => {
+            // Before the title has the object: its lists may write it.
+            with_mips(|m| m.rows.forget(handle));
             add(OBJECTS_MADE, 1);
             AtHandle::Loaded(texture.clone(), hosted.rest().0 as u32)
         }
@@ -3354,13 +3372,23 @@ pub fn level_image(handle: u64, level: u32) -> Option<CpuImage> {
 /// The first `len` bytes of loaded handle `handle`'s memory as the title
 /// placed them (fewer where the texture is smaller), for title code that
 /// reads a texture's memory itself, with no layout object (`apps/jaxe`
-/// `mips.rs` `rows_from_memory`): the plain images ([`level_image`]) of the
-/// levels that begin there, each put back by the layout the bytes came in
-/// (`jaxe_formats::texture::Layout::tile`). What the layout leaves
-/// between levels is zero. None, with the premise said: not a live loaded
-/// handle, a level's image not to be had, a layout with no address for an
-/// element.
-pub fn memory_start(handle: u64, len: usize) -> Option<Vec<u8>> {
+/// `mips.rs` `rows_from_memory`): those kept at its hand-out
+/// ([`placed_rows`]), else rebuilt. None, with the premise said, where they
+/// were not kept and cannot be rebuilt ([`rebuild_start`]).
+pub fn memory_start(handle: u64, len: usize) -> Option<Arc<[u8]>> {
+    if let Some(bytes) = with_mips(|m| m.rows.get(handle, len)) {
+        return Some(bytes);
+    }
+    rebuild_start(handle, len).map(Arc::from)
+}
+
+/// [`memory_start`] from the texture's host image: the plain images
+/// ([`level_image`]) of the levels that begin there, each put back by the
+/// layout the bytes came in (`jaxe_formats::texture::Layout::tile`). What
+/// the layout leaves between levels is zero. None, with the premise said:
+/// not a live loaded handle, a level's image not to be had, a layout with no
+/// address for an element.
+fn rebuild_start(handle: u64, len: usize) -> Option<Vec<u8>> {
     let _zone = jaxe_tracy::zone!("mips: a loaded texture's memory rebuilt");
     let layout = with_mips(|m| match record(m, handle) {
         Ok(r) if r.loaded.is_some() => r.shown.as_ref().map(|(_, shape, _)| shape.layout().clone()),

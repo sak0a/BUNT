@@ -2039,6 +2039,7 @@ extern "system" fn init_loaded(texture: u64, map: u64) -> u64 {
                 desc: std::array::from_fn(|i| desc.get32(4 * i)),
                 memory: memory as usize,
                 size: u64::from(size),
+                rows: row_bytes(u32::from(get::<u16>(tex + 0x38))),
             }))
         };
         // placement {0, 0, memory, count * stride}, dword +32 and byte +36 0.
@@ -2752,6 +2753,18 @@ extern "system" fn ramp_layout(block: u64) -> u64 {
 static ROWS_MEMORY: LazyLock<std::sync::RwLock<HashMap<u64, std::sync::Arc<[u8]>>>> =
     LazyLock::new(Default::default);
 
+/// The rows [`rows_from_memory`] reads of a texture of width field `width`,
+/// and the dwords of each.
+fn row_shape(width: u32) -> (u32, u32) {
+    (width >> (8 - (width & 7)), 0x100 >> (width & 7))
+}
+
+/// The bytes of [`row_shape`]'s rows, from the start of the texture's memory.
+fn row_bytes(width: u32) -> usize {
+    let (rows, row_len) = row_shape(width);
+    4 * rows as usize * row_len as usize
+}
+
 /// The value that ends a row before its length (0x14404D959).
 const ROW_END: u32 = 0xFFFF_BBFF;
 
@@ -2812,14 +2825,13 @@ extern "system" fn rows_from_memory(object: u64) {
             list += 8;
             if get::<u64>(tex + 0x28) != default && get::<u64>(tex + 0x18) != 0 {
                 let width = u32::from(get::<u16>(tex + 0x38));
-                if width >> (8 - (width & 7)) != 0 {
+                if row_shape(width).0 != 0 {
                     break (tex, width);
                 }
             }
         };
         // 0x14404D87B
-        let rows = width >> (8 - (width & 7));
-        let row_len = 0x100u32 >> (width & 7);
+        let (rows, row_len) = row_shape(width);
         if get::<u32>(o + 0x20) < rows {
             // 0x14404D89A: room for the rows.
             let room = t.call2(c.alloc_aligned, 8, u64::from(rows << 4));
@@ -2844,7 +2856,7 @@ extern "system" fn rows_from_memory(object: u64) {
         // layer, by its handle.
         let memory = get::<u64>(tex + 0x18);
         let placed = if layer::is_loaded(memory) {
-            Some(rows_memory(memory, 4 * rows as usize * row_len as usize))
+            Some(rows_memory(memory, row_bytes(width)))
         } else if layer::is_handle(memory) {
             unreached(
                 0x1_4404_D956,
@@ -2918,10 +2930,9 @@ fn rows_memory(handle: u64, len: usize) -> std::sync::Arc<[u8]> {
     let Some(bytes) = layer::memory_start(handle, len) else {
         unreached(
             0x1_4404_D956,
-            "the rows' loaded texture has no memory the layer can rebuild",
+            "the rows' loaded texture has no memory the layer kept or can rebuild",
         )
     };
-    let bytes: std::sync::Arc<[u8]> = bytes.into();
     ROWS_MEMORY
         .write()
         .unwrap_or_else(|e| e.into_inner())

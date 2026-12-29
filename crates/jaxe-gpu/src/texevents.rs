@@ -6875,6 +6875,13 @@ pub(crate) fn bc7_handle_shape(base: u32, held: u32) -> Shape {
     shape
 }
 
+/// A loaded handle's texture of `shape` without a device: made as `texture`,
+/// or one the host refused.
+#[cfg(test)]
+pub(crate) fn test_loaded(shape: &Shape, texture: Option<ID3D12Resource>) -> Arc<Hosted> {
+    lookup_tests::loaded(shape, texture)
+}
+
 #[test]
 #[ignore = "isolated D3D12 host with JAXE_MIP_TILES=1"]
 fn complete_and_compact_handles_keep_placed_storage() {

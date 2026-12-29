@@ -21,6 +21,17 @@ pub(super) fn unmaterialized(shape: &Shape) -> Arc<Hosted> {
     })
 }
 
+pub(super) fn loaded(shape: &Shape, texture: Option<ID3D12Resource>) -> Arc<Hosted> {
+    let mut hosted = Arc::into_inner(unmaterialized(shape)).unwrap();
+    hosted.desc = crate::resource::placed_host_desc(&shape.desc).unwrap();
+    hosted.made = OnceLock::from(texture.map(|resource| HostTexture {
+        resource,
+        bytes: 0,
+        tiles: None,
+    }));
+    Arc::new(hosted)
+}
+
 pub(super) fn view(at: u64, dimension: u32) -> View {
     let mut desc = [0; 16];
     desc[1] = dimension;
