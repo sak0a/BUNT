@@ -101,27 +101,104 @@ def build_programs(root):
 
 
 def shader_id(name):
-    # These directories depend on the DXC output. Use the local compiler's hashes.
-    return re.sub(r"^((?:polaris|ray-binning-guard)/)[0-9a-f]{16}/", r"\1", name)
+    # build.rs names these directories after the compiled base shader, so they change with the compiler.
+    return re.sub(r"(^|/)[0-9a-f]{16}/", r"\1KEY/", name)
 
 
-def shaders(folder, inventory):
-    expected = {shader_id(n.removeprefix("bin/shader-replace/")) for n in inventory
-                if n.startswith("bin/shader-replace/") and not n.endswith("/")}
+def shader_list(sources):
+    """Every file replacements() in apps/jaxe/build.rs writes, from the sources in shaders/replace.
+
+    KEY stands for a directory named after the compiled base shader. Keep this in step with build.rs.
+    A difference stops the package, so a new shader folder can never be left out unnoticed.
+    """
+    names = set()
+
+    def add(folder, path):
+        name = "/".join(filter(None, (folder, path.stem)))
+        names.add(name + ".dxil")
+        # compile() writes the shadow atlas format of each output beside it. The engine checks it.
+        if b"shadow_atlas_byte.hlsli" in path.read_bytes():
+            names.add(name + ".lit-v1")
+
+    # replacements_in()
+    for out, folder in {"": "", "finalgather": "finalgather", "finalgather-static": "finalgather",
+                        "vignette": "vignette", "shader-work": "shader-work", "fast-cs": "fast-cs"}.items():
+        found = [p for p in (sources / folder).iterdir() if p.suffix in (".hlsl", ".views", ".interface")]
+        if not found:
+            raise ValueError(f"no replacement shaders in {sources / folder}")
+        for path in found:
+            if path.suffix != ".hlsl":
+                names.add("/".join(filter(None, (out, path.name))))
+                continue
+            add(out, path)
+            extra = {"b58eb3ca6ee46427.compute": "gather-verify", "3592426e3e9142d8.compute": "gather-verify",
+                     "7c649c422f6208e4.pixel": "soft-bloom"}.get(path.stem)
+            if extra:
+                add("/".join(filter(None, (out, extra))), path)
+
+    # lighting_variants()
+    def variant(folder, shader, source=""):
+        add(folder, sources / source / f"{shader}.compute.hlsl")
+
+    def listed(name):
+        return (sources / name).read_text(encoding="utf-8").split()
+
+    binning, probe, temporal = "6d7fe7745ab9c6d8", "f22a76fcb967ee59", "34fb51b8a0312e82"
+    for folder in ("ray-binning-guard", "ray-limit", "ray-binning-limit"):
+        variant(folder + "/KEY", binning)
+    for shader in listed("volume-work.txt"):
+        variant("volume-work/KEY", shader)
+    for shader in listed("polaris-compute.txt"):
+        variant("polaris/KEY", shader)
+        if shader in listed("contact-programs.txt"):
+            for tier in ("low", "medium", "high"):
+                variant(f"contact/{tier}/KEY", shader)
+    for folder in ("motion-denoise", "spatial-denoise", "hybrid-denoise"):
+        variant(folder + "/fast", temporal, "fast-cs")
+        variant(folder, temporal, "lighting-history")
+        variant(folder + "/stability", temporal, "lighting-history")
+    for shader in ("4e816e1ef600ddcf", "559d9f0184e15fe3", "b1eb5db361c10621", "c07823591d4c66c0",
+                   probe, "f607780aa8e502d0"):
+        variant("radeon-lighting", shader)
+    for pack in ("", "radeon-lighting/"):
+        for folder in ("probe-finite", "probe-limit", "probe-finite-limit"):
+            variant(f"{pack}{folder}/KEY", probe)
+    for shader in ("2dc364df5d3278b8", "940c2635dc1312f4"):
+        variant("radeon-lighting/finalgather-static", shader, "finalgather")
+    for shader in (temporal, "f0c91b4d2578f5bf"):
+        variant("radeon-lighting/lighting-history", shader, "lighting-history")
+    variant("radeon-lighting/lighting-history/stability", temporal, "lighting-history")
+    return names
+
+
+def some(names):
+    names = sorted(names)
+    return ", ".join(names[:5]) + (f" and {len(names) - 5} more" if len(names) > 5 else "")
+
+
+def shaders(folder, expected, inventory):
+    """All shaders this build made. Refuse a missing, unknown, stale or empty file."""
+    # The pinned runtime may only add to the list. It can never hide a shader that this checkout makes.
+    expected = expected | {shader_id(n.removeprefix("bin/shader-replace/")) for n in inventory
+                           if n.startswith("bin/shader-replace/") and not n.endswith("/")}
     files = {}
-    seen = set()
+    found = {}
     for path in folder.rglob("*"):
+        if path.is_dir() and not path.is_symlink():
+            continue
         rel = path.relative_to(folder).as_posix()
         key = shader_id(rel)
-        if path.is_file() and key in expected:
-            if key in seen:
-                raise ValueError(f"ambiguous shader {key}, rebuild with a clean target/shader-replace")
-            if path.is_symlink() or not path.stat().st_size:
-                raise ValueError(f"invalid shader file {rel}")
-            files["bin/shader-replace/" + rel] = path
-            seen.add(key)
-    if missing := expected - seen:
-        raise ValueError(f"missing local shader output {min(missing)}")
+        if key in found:
+            raise ValueError(f"ambiguous shader {found[key]} and {rel}, rebuild with a clean target/shader-replace")
+        if path.is_symlink() or not path.stat().st_size:
+            raise ValueError(f"invalid shader file {rel}")
+        found[key] = rel
+        files["bin/shader-replace/" + rel] = path
+    if missing := expected - found.keys():
+        raise ValueError(f"missing local shader output {some(missing)}")
+    if unknown := found.keys() - expected:
+        raise ValueError(f"unexpected shader output {some(found[key] for key in unknown)}. Delete "
+                         "target/shader-replace and rebuild. If build.rs now writes it, add it to shader_list()")
     return files
 
 
@@ -149,7 +226,8 @@ def assemble(root, runtime, engine, launcher, script, archive, version):
         "licenses/FasterMP/fastermp-jaxe-source.patch": inputs["fastermp-jaxe-source.patch"],
     })
     with ZipFile(runtime) as base, ZipFile(archive, "w", ZIP_DEFLATED, compresslevel=5) as out:
-        replace.update(shaders(root / "target/shader-replace", base.namelist()))
+        replace.update(shaders(root / "target/shader-replace", shader_list(root / "shaders/replace"),
+                               base.namelist()))
         for name in base.namelist():
             if name in replace or name == "version.txt" or name.startswith("bin/shader-replace/"):
                 continue

@@ -3,7 +3,9 @@
 import hashlib
 import json
 from io import BytesIO
+import os
 from pathlib import Path
+import re
 from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
@@ -11,6 +13,23 @@ from zipfile import ZipFile
 
 import build_windows as build
 import bunt_release as release
+
+# Every folder apps/jaxe/build.rs wrote on Linux with DXC 1.10 at upstream 8175d28a, KEY as in shader_id().
+SHADER_FOLDERS = """
+. contact/high/KEY contact/low/KEY contact/medium/KEY fast-cs finalgather finalgather-static gather-verify
+hybrid-denoise hybrid-denoise/fast hybrid-denoise/stability motion-denoise motion-denoise/fast
+motion-denoise/stability polaris/KEY probe-finite/KEY probe-finite-limit/KEY probe-limit/KEY radeon-lighting
+radeon-lighting/finalgather-static radeon-lighting/lighting-history radeon-lighting/lighting-history/stability
+radeon-lighting/probe-finite/KEY radeon-lighting/probe-finite-limit/KEY radeon-lighting/probe-limit/KEY
+ray-binning-guard/KEY ray-binning-limit/KEY ray-limit/KEY shader-work soft-bloom spatial-denoise
+spatial-denoise/fast spatial-denoise/stability vignette vignette/soft-bloom volume-work/KEY
+""".split()
+# What the pinned runtime 2026.12.25.1 cannot have, because these folders are newer.
+NEW_FOLDERS = ("shader-work", "volume-work", "contact", "ray-limit", "ray-binning-limit", "probe-finite",
+               "probe-limit", "probe-finite-limit", "radeon-lighting/probe-finite", "radeon-lighting/probe-limit",
+               "radeon-lighting/probe-finite-limit")
+SOURCES = build.ROOT / "shaders/replace"
+SHADER_LIST = build.shader_list
 
 
 class WindowsPackage(unittest.TestCase):
@@ -47,6 +66,9 @@ class WindowsPackage(unittest.TestCase):
                      self.root / "target/shader-replace" / self.variant):
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(b"MZnew")
+        patcher = patch.object(build, "shader_list", return_value={self.shader, "polaris/KEY/" + self.shader})
+        patcher.start()
+        self.addCleanup(patcher.stop)
         for name in ("jaxe Launcher.cmd", "BUNT Classic.cmd"):
             (self.root / "release" / name).write_bytes((build.ROOT / "release" / name).read_bytes())
 
@@ -76,7 +98,6 @@ class WindowsPackage(unittest.TestCase):
         self.assertEqual(run.call_args_list[3].kwargs["env"]["CARGO_TARGET_DIR"], str(target / "launcher"))
 
     def test_build_replaces_both_programs_and_preserves_runtime_files(self):
-        (self.root / "target/shader-replace/private.log").write_bytes(b"omit")
         (self.engine / "jaxe.ini").write_bytes(b"omit")
         archive = self.package()
         with ZipFile(archive) as z:
@@ -112,6 +133,86 @@ class WindowsPackage(unittest.TestCase):
     def test_missing_shader_cannot_fall_back_to_old_package(self):
         (self.root / "target/shader-replace" / self.shader).unlink()
         with self.assertRaisesRegex(ValueError, "missing local shader"):
+            self.package()
+
+    def full_tree(self):
+        """target/shader-replace as build.rs leaves it: every file it writes from this checkout's sources."""
+        folder = self.root / "target/shader-replace"
+        build.shutil.rmtree(folder)
+        expected = SHADER_LIST(SOURCES)
+        for name in expected:
+            path = folder / name.replace("KEY", "0123456789abcdef")
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(name.encode())
+        build.shader_list.return_value = expected
+        # The runtime of 25 December has the older folders only, under the keys of another compiler.
+        with ZipFile(BytesIO(self.runtime.read_bytes())) as old, ZipFile(self.runtime, "w") as base:
+            for name in old.namelist():
+                if not name.startswith("bin/shader-replace/"):
+                    base.writestr(name, old.read(name))
+            for name in expected:
+                if not name.startswith(tuple(folder + "/" for folder in NEW_FOLDERS)):
+                    base.writestr("bin/shader-replace/" + name.replace("KEY", "a" * 16), b"old")
+        return folder, expected
+
+    def test_package_holds_every_shader_the_build_made_and_not_only_those_of_the_old_runtime(self):
+        _, expected = self.full_tree()
+        with ZipFile(self.package()) as z:
+            packed = {build.shader_id(n.removeprefix("bin/shader-replace/")): z.read(n)
+                      for n in z.namelist() if n.startswith("bin/shader-replace/")}
+        self.assertEqual(packed, {name: name.encode() for name in expected})
+        for folder in NEW_FOLDERS:
+            self.assertTrue(any(name.startswith(folder + "/") for name in packed), folder)
+
+    def test_incomplete_or_unknown_shader_tree_stops_packaging_and_names_the_file(self):
+        folder, expected = self.full_tree()
+        for part in NEW_FOLDERS + ("fast-cs", "finalgather-static", "vignette/soft-bloom"):
+            name = min(n for n in expected if n.startswith(part + "/"))
+            path = folder / name.replace("KEY", "0123456789abcdef")
+            data = path.read_bytes()
+            path.unlink()
+            with self.subTest(missing=name), self.assertRaisesRegex(ValueError, "missing local shader output " + name):
+                self.package()
+            path.write_bytes(b"")
+            with self.subTest(empty=name), self.assertRaisesRegex(ValueError, "invalid shader file"):
+                self.package()
+            path.write_bytes(data)
+        for name in ("next-work/" + self.shader, "private.log", "shader-work/1ea7e2dbf731c8dc.compute.dxil.part",
+                     "aaaaaaaaaaaaaaaa.compute.dxil"):
+            path = folder / name
+            path.parent.mkdir(exist_ok=True)
+            path.write_bytes(b"unknown")
+            with self.subTest(unknown=name), self.assertRaisesRegex(ValueError, "unexpected shader output " + name):
+                self.package()
+            path.unlink()
+        self.package()
+
+    def test_shader_list_names_the_folders_the_build_script_writes(self):
+        expected = SHADER_LIST(SOURCES)
+        self.assertEqual({str(Path(name).parent.as_posix()) for name in expected}, set(SHADER_FOLDERS))
+        # A folder added to build.rs has to reach shader_list() too. Read each folder name it uses.
+        script = (build.ROOT / "apps/jaxe/build.rs").read_text(encoding="utf-8")
+        body = script[script.index("fn replacements() {"):]
+        used = set(re.findall(r'\.join\("([a-z][a-z-]*)"\)', body)) | set(re.findall(r'\(\s*"([a-z][a-z-]+)", ', body))
+        used |= set(re.findall(r'^\s*"((?:finalgather|lighting)[a-z/-]*)",$', body, re.M))
+        known = {part for name in SHADER_FOLDERS for part in name.split("/")}
+        elsewhere = {"shaders", "replace", "target", "shader-replace"}
+        self.assertGreater(len(used & known), 15)
+        self.assertEqual({part for name in used for part in name.split("/")} - known - elsewhere, set())
+        with self.assertRaisesRegex(ValueError, "no replacement shaders"):
+            (self.root / "empty").mkdir()
+            SHADER_LIST(self.root / "empty")
+
+    @unittest.skipUnless(os.environ.get("JAXE_TEST_SHADER_PACK"), "set JAXE_TEST_SHADER_PACK to a built target folder")
+    def test_real_build_output_is_packed_whole(self):
+        folder = Path(os.environ["JAXE_TEST_SHADER_PACK"]) / "shader-replace"
+        files = build.shaders(folder, SHADER_LIST(SOURCES), [])
+        self.assertEqual(set(files.values()), {p for p in folder.rglob("*") if p.is_file()})
+
+    def test_runtime_inventory_still_reports_a_shader_this_build_no_longer_makes(self):
+        with ZipFile(self.runtime, "a") as base:
+            base.writestr("bin/shader-replace/polaris/bbbbbbbbbbbbbbbb/fedcba0987654321.compute.dxil", b"old")
+        with self.assertRaisesRegex(ValueError, "missing local shader output polaris/KEY/fedcba0987654321"):
             self.package()
 
     def test_stale_compiler_variant_never_selected_by_directory_order(self):
