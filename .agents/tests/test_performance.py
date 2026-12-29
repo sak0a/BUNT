@@ -125,6 +125,21 @@ class WindowFocusTests(unittest.TestCase):
                     score(value)
 
 
+def newer_columns(folder, value="1", *, first=False):
+    """Give a capture the columns the engine added after present_us, at the end or before it."""
+    path = next(folder.rglob("perf*.csv"))
+    header, *rows = path.read_text().splitlines()
+    parts = [(header, "working_set_mb,window_foreground"), *((row, f"5120,{value}") for row in rows)]
+    path.write_text("\n".join(f"{b},{a}" if first else f"{a},{b}" for a, b in parts) + "\n")
+
+
+SETUP = {
+    "old": "12:34:50 clock 12 0 freeze -> clock: set and frozen; 12:00:00 at once\n",
+    "new": "12:34:49 drive police cleanup before camera clears=1 peak_wanted=0 peak_score=0 witnesses_seen=false\n"
+           "12:34:50 clock 12 0 freeze -> clock: set and paused; 12:00:00 at once\n",
+}
+
+
 class ActivationTests(unittest.TestCase):
     def test_partial_interval_and_exclusions_do_not_inflate_unexpected_skips(self):
         def row(second, data):
@@ -335,6 +350,16 @@ class MergeTests(unittest.TestCase):
             self.record(self.drive, **stale)
             self.assertIn("HOLD", self.check_merge("--drive", "drive"))
         self.record(self.drive)
+        self.assertIn("TIMING_CLEAR", self.check_merge("--drive", "drive", expected=0))
+
+    def test_merge_holds_until_focus_and_scene_of_both_builds_are_known(self):
+        fixture(self.drive)
+        self.record(self.drive)
+        for folder in self.drive.glob("B*"):
+            newer_columns(folder)
+        self.assertIn("window focus not recorded in A1, A2, A3, A4", self.check_merge("--drive", "drive"))
+        for folder in self.drive.glob("A*"):
+            newer_columns(folder)
         self.assertIn("TIMING_CLEAR", self.check_merge("--drive", "drive", expected=0))
 
     def test_merge_holds_when_route_changes_despite_matching_builds(self):
@@ -740,6 +765,61 @@ class DriveTests(unittest.TestCase):
         self.assertEqual(list(self.cli(2)), ["status", "reason"])
         self.root = self.root / "B1"
         self.assertEqual(list(self.cli(3, "--inspect")), ["status", "engine", "route", *run])
+
+    def test_added_columns_score_as_before_wherever_they_stand(self):
+        fixture(self.root)
+        old = self.cli(0)
+        self.assertNotIn("focus", json.dumps(old))
+        for name in old["runs"]:
+            newer_columns(self.root / name, first=name in ("A1", "B1"))
+        new = self.cli(0)
+        self.assertEqual({run.pop("window_focus") for run in new["runs"].values()}, {"verified"})
+        for report in (old, new):
+            for run in report["runs"].values():
+                del run["sha256"]
+        self.assertEqual(old, new)
+
+    def test_focus_recorded_by_one_build_needs_review_and_by_one_run_is_invalid(self):
+        fixture(self.root)
+        for name in ("B1", "B2", "B3", "B4"):
+            newer_columns(self.root / name)
+        report = self.cli(3)
+        self.assertEqual((report["status"], report["failures"], report["review"]),
+                         ("REVIEW", [], ["window focus not recorded in A1, A2, A3, A4, needs separate evidence"]))
+        newer_columns(self.root / "A2")
+        self.assertRegex(self.cli(2)["reason"], "A2: perf CSV columns differ between runs of one engine")
+
+    def test_one_binary_cannot_record_focus_in_one_arm_only(self):
+        fixture(self.root, cli=True, switch=True)
+        for name in ("B1", "B2", "B3", "B4"):
+            newer_columns(self.root / name)
+        self.assertRegex(self.cli(2, "--variable", "JAXE_COPY_SLAB_REUSE")["reason"], "B1: perf CSV columns")
+
+    def test_lost_focus_invalidates_the_comparison(self):
+        fixture(self.root)
+        for name in ("A1", "B1", "B2", "A2", "A3", "B3", "B4", "A4"):
+            newer_columns(self.root / name, "0" if name == "B3" else "1")
+        self.assertEqual(self.cli(2)["reason"], "B3: game window focus lost or unverified")
+
+    def test_same_camera_path_with_another_scene_needs_review(self):
+        fixture(self.root)
+        def prepare(kinds):
+            for folder, kind in kinds.items():
+                path = self.root / folder / "tp-log.txt"
+                text = path.read_text()
+                for lines in SETUP.values():
+                    text = text.replace(lines, "")
+                path.write_text(text.replace(MODE, SETUP.get(kind, "") + MODE))
+        arms = ("A1", "B1", "B2", "A2", "A3", "B3", "B4", "A4")
+        prepare({name: "old" if name[0] == "A" else "new" for name in arms})
+        report = self.cli(3)
+        self.assertEqual(report["failures"], [])
+        self.assertRegex(report["review"][0], "drive setup in B1, B2, B3, B4 differs from A1")
+        self.assertEqual(report["runs"]["A1"]["drive_setup"], {"police_cleared": False, "clock": "frozen"})
+        self.assertEqual(report["runs"]["B1"]["drive_setup"], {"police_cleared": True, "clock": "paused"})
+        for kind in SETUP:
+            prepare(dict.fromkeys(arms, kind))
+            self.cli(0)
 
     def test_diagnostics_visible_but_excluded_from_comparison(self):
         fixture(self.root, cli=True)

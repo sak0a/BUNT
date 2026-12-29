@@ -97,18 +97,28 @@ def course(text):
         notes.append("a death or respawn was seen")
     if route[2] == "step":
         notes.append("the fly moved a fixed step a frame, so time gives no place on the route")
-    return dict(length_m=float(route[1]), pace=f"{route[2]}={route[3]}", timed=route[2] == "speed",
-                laps=laps, route_blake3=route_digest(text, route.end())), notes
+    stopped = bool(re.search(r"\bcheckpoint \d+ (?:verified|never settled)", text))
+    if stopped:
+        notes.append("the camera held at checkpoints, so time gives no place on the route")
+    clock = re.search(r"clock 12 0 freeze -> clock: set and (\w+);", text)
+    return dict(length_m=float(route[1]), pace=f"{route[2]}={route[3]}",
+                timed=route[2] == "speed" and not stopped,
+                laps=laps, route_blake3=route_digest(text, route.end()),
+                setup=("drive police cleanup before camera" in text, clock and clock[1])), notes
 
 
 def intervals(text, laps, edges=None):
     """Each present interval of the scored rows as (us, end ms, lap, second), the seconds' figures,
+    all read by column name, so the engine may add or move columns,
     counts with the first and last row's time, and the time each lap's scored rows span.
     Keep excluded frames, including the first row, in edges for trace matching only."""
     rows = csv.DictReader(io.StringIO(text), strict=True)
     require({"unix_ms", "present_us"} <= set(rows.fieldnames or ()),
             "need the original perf CSV with unix_ms and present_us")
     frames, seconds, stats, spans = [], [], Counter(), {}
+    # Captures of engines before f4842679 have no focus column. Report focus only where it was recorded.
+    focus = "window_foreground" in rows.fieldnames
+    stats["focus_recorded"] = focus
     previous = misses_before = None
     for row in rows:
         require(None not in row and None not in row.values(), "incomplete CSV row")
@@ -124,6 +134,8 @@ def intervals(text, laps, edges=None):
                 placed.append((us, at, lap, len(seconds)))
                 at -= us / 1000
             (frames if lap is not None else edges).extend(reversed(placed))
+        if focus and any(start <= now <= end for _, start, end in laps):
+            stats["unfocused_rows"] += row["window_foreground"] != "1"
         if previous is None:
             stats["first_ms"] = now
         else:
@@ -143,6 +155,8 @@ def intervals(text, laps, edges=None):
                 making = int(second.get("pipelines_making") or 0)
                 stats["pipelines_peak"] = max(stats["pipelines_peak"], making)
                 second["fps"] = number(row.get("fps"))
+                if focus:
+                    second["window_foreground"] = number(row["window_foreground"])
                 seconds.append(second)
             else:
                 stats["empty_rows"] += 1
@@ -461,6 +475,13 @@ def analyse(folders, band="0.1%", tolerance_m=20.0, window_ms=1000, quote=False)
         if (stats["new_shader_misses"] or stats["pipelines_peak"] or stats["boundary_new_shader_misses"]
                 or stats["boundary_pipelines_peak"]):
             notes.append("pipelines were made during the laps, so the checker refuses this as a warm run")
+        if stats["unfocused_rows"]:
+            notes.append(f"the game window was not in front, or its focus was unknown, in "
+                         f"{stats['unfocused_rows']} one-second samples of the laps. The checker refuses the "
+                         "run, and slow frames near them can come from background play")
+        elif not stats["focus_recorded"] and any(r["stats"]["focus_recorded"] for r in runs):
+            notes.append("this CSV has no window_foreground column, unlike another run here, so its focus "
+                         "needs separate evidence")
         if stats["mismatched_rows"]:
             notes.append(f"{stats['mismatched_rows']} rows disagree with their timestamps by over 125 ms; "
                          "frame times near them are unsure")
@@ -486,7 +507,8 @@ def analyse(folders, band="0.1%", tolerance_m=20.0, window_ms=1000, quote=False)
                      new_shader_misses=stats["new_shader_misses"], pipelines_peak=stats["pipelines_peak"],
                      boundary_new_shader_misses=stats["boundary_new_shader_misses"],
                      boundary_pipelines_peak=stats["boundary_pipelines_peak"],
-                     empty_rows=stats["empty_rows"]),
+                     empty_rows=stats["empty_rows"],
+                     **({"unfocused_rows": stats["unfocused_rows"]} if stats["focus_recorded"] else {})),
             trace=dict(rows=inside, covers_pct=round(100 * inside / figures["frames"], 1),
                        skipped=sum(row.get("skipped", 0) for row in run["rows"]), log_files=run["logs"]),
             log=dict(Counter(kind for ms, kind, _, _ in run["clues"]
@@ -506,6 +528,9 @@ def analyse(folders, band="0.1%", tolerance_m=20.0, window_ms=1000, quote=False)
     elif len(scored_m) > 1:
         report["note"] += (" Pooling and repeated sites withheld. Each run needs one valid, matching "
                            "route_blake3 marker before the first lap.")
+    if len({r["route"]["setup"] for r in runs}) > 1:
+        report["note"] += (" The runs prepared the scene differently (police cleanup or clock), so the same "
+                           "place on the route can hold another workload.")
     # The listed band goes last, so its frames keep the count of passes made within that band.
     for name in sorted(BANDS, key=lambda name: name == band):
         frames = sorted(described[name], key=lambda f: -f["interval_ms"])

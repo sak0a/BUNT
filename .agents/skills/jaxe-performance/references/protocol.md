@@ -55,6 +55,11 @@ On supported Ryzen systems the launcher may alternate CPU worker settings during
 
 The launcher can replace paths and other settings with `<redacted>`. The checker still detects regressions and reports **REVIEW** on otherwise clean comparisons. Verify the run pairing, configuration and cache seeds against the original private run notes. Leave any unverifiable comparison unverified. Keep the launcher's redactions intact.
 
+The checker reads the perf CSV by column name, so captures of older and newer engines can stand side by side. Two differences between them always need a decision.
+
+- **Focus** · An engine that writes `window_foreground` must show 1 in every second of the lap. A lost or blank reading invalidates the run. If only one arm records the column, the result is **REVIEW** and names the other runs. Show separately that their window was in front. One engine can never write both forms, so a mixture under one hash is invalid.
+- **Scene** · `route_blake3` covers the camera path, not the world around it. Since `b938e64e` the drive clears police activity and since `cb45e459` it pauses the clock in another way. The checker reads both from `tp-log.txt` and reports **REVIEW** when runs differ. Older laps are no baseline for newer ones without that check.
+
 ### Scoring and limits
 
 The checker accepts one clean, finished, real-time lap per launch. It trims five seconds after lap start, scores complete rows bounded by adjacent timestamps and requires a row covering lap end. It checks each overlapping row against elapsed time within 125 ms. After every complete scored row, the sum of raw intervals since the first complete row must match that same span of CSV timestamps within 125 ms, allowing up to one additional microsecond of shortfall per frame for truncation. Partial edge rows stay outside this cumulative check. Measured duration must still be within 2.5 seconds of the target to allow for those edges. Clock drift or a delayed logging sample can also trigger a mismatch. Investigate the original log before attributing it to lost frames. Keep at least 60 scored seconds and 1,000 intervals. Review excluded edges. Extend observation for rare stalls or sparse p99.9 samples.

@@ -128,6 +128,19 @@ def lap(text, done):
     return start, end, routes[0]
 
 
+def drive_setup(text):
+    """How the drive prepared the scene. The same camera path does not prove the same workload.
+
+    Engines before b938e64e left police activity alone and before cb45e459 stopped the clock another way.
+    None when tp-log.txt records neither step.
+    """
+    police = "drive police cleanup before camera" in text
+    clock = re.search(r"clock 12 0 freeze -> clock: set and (frozen|paused);", text)
+    if not police and "clock 12 0 freeze ->" not in text:
+        return None
+    return {"police_cleared": police, "clock": clock[1] if clock else "not set"}
+
+
 def percentiles(ordered):
     """Nearest-rank intervals for a lap or pooled frame population."""
     n = len(ordered)
@@ -515,9 +528,14 @@ def load_run(folder, kept=None):
         "recorded route differs from effective settings",
     )
     perf_dir = folder / "logs" if cli and (folder / "logs").is_dir() else folder
-    result, scored, pressure = score(
-        read_one(perf_dir, "perf*.csv", hashes), start, end, kept, with_window=True
-    )
+    perf = read_one(perf_dir, "perf*.csv", hashes)
+    result, scored, pressure = score(perf, start, end, kept, with_window=True)
+    # Say only what a capture recorded. Reports for older captures keep their exact form.
+    recorded = {}
+    if "window_foreground" in next(csv.reader(io.StringIO(perf))):
+        recorded["window_focus"] = "verified"  # score() refuses any other lap
+    if setup := drive_setup(log):
+        recorded["drive_setup"] = setup
     work = activity_log(folder, hashes, (start, end), scored=scored)
     blockers = [
         key
@@ -552,6 +570,7 @@ def load_run(folder, kept=None):
             "pressure": pressure,
             "blockers": blockers,
             "redacted": output is None or "<redacted>" in config.values(),
+            **recorded,
         },
     )
 
@@ -584,6 +603,14 @@ def assess(runs):
                 review.append(f"{name} increased observed classified_drops")
     if len(runs) < 8:
         review.append("one ABBA block only")
+    unverified = [name for name, run in runs.items() if "window_focus" not in run]
+    if 0 < len(unverified) < len(runs):
+        review.append(f"window focus not recorded in {', '.join(unverified)}, needs separate evidence")
+    setups = {name: run.get("drive_setup") for name, run in runs.items()}
+    if any(setup != setups["A1"] for setup in setups.values()):
+        changed = ", ".join(name for name, setup in setups.items() if setup != setups["A1"])
+        review.append(f"drive setup in {changed} differs from A1 (police cleanup or clock), "
+                      "the camera path matches but the scene may not")
     if any(run.get("redacted") for run in runs.values()):
         review.append("redacted settings or paths require independent verification of run pairing and setup")
     for key in arms[0][0]:
@@ -683,6 +710,11 @@ def compare(root, variable):
                 outputs.add(output)
             side = name[0]
             require(not differences(configs.setdefault(side, config), config), "settings changed within arm")
+            # One build always writes the same columns. A mixture means exchanged files.
+            twin = next((run for other, run in runs.items()
+                         if configs[other[0]]["engine"] == config["engine"]), run)
+            require(("window_focus" in twin) == ("window_focus" in run),
+                    "perf CSV columns differ between runs of one engine")
             runs[name] = run
         except (ValueError, OSError, csv.Error, OverflowError) as exc:
             raise ValueError(f"{name}: {exc}") from exc

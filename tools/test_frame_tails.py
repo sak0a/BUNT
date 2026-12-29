@@ -3,6 +3,7 @@ import importlib.util
 import json
 import random
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -26,10 +27,34 @@ def checker():
     return module
 
 
+# The header of the build that wrote CAPTURE_ROW below. Captures like it must keep reading as they did.
+RECORDED_COLUMNS = (
+    "unix_ms,seconds,mark,fps,frame_ms,present_p50_ms,present_p95_ms,present_p99_ms,present_max_ms,"
+    "preparing_ms,gpu_wait_ms,copy_ms,copy_mb,copyback_ms,copyback_mb,draws,dropped,indirect,"
+    "process_cpu_pct,thread1,thread1_pct,thread2,thread2_pct,thread3,thread3_pct,submit_pct,"
+    "ram_private_mb,ram_commit_mb,pc_free_mb,vram_used_mb,vram_budget_mb,shared_used_mb,"
+    "pipelines_making,shader_cache_hits,shader_cache_misses,"
+    "card_busy_pct,card_idle_ms,card_idle_behind_jaxe_ms,card_idle_title_ms,submit_stood_ms,"
+    "card_both_queues_ms,graphics_waits_compute_ms,compute_waits_graphics_ms,present_us").split(",")
+
+
 def perf_columns():
-    """The perf CSV's columns as crates/jaxe-gpu/src/perflog.rs writes its header."""
+    """The perf CSV's columns as crates/jaxe-gpu/src/perflog.rs writes its header now."""
     source = (ROOT / "crates/jaxe-gpu/src/perflog.rs").read_text(encoding="utf-8")
     return re.sub(r"\\\n\s*", "", re.search(r'const HEADER: &str = "(.*?)";', source, re.S)[1]).split(",")
+
+
+def rewrite(folder, columns, **changes):
+    """The perf CSV of `folder` in the columns of another build. `changes` maps a column to row -> cell."""
+    path = folder / CSV
+    ours = [line.split(",") for line in path.read_text().splitlines()]
+    filler = dict(thread1="jaxe-submit; 2", thread2="", card_busy_pct="NaN", card_idle_title_ms="NaN",
+                  working_set_mb="5120", window_foreground="1")
+    rows = [",".join(columns)]
+    for i, line in enumerate(ours[1:]):
+        cells = {**filler, **dict(zip(ours[0], line)), **{k: change(i) for k, change in changes.items()}}
+        rows.append(",".join(cells.get(name, "1.0") for name in columns))
+    path.write_text("\n".join(rows) + "\n")
 
 
 def stamp(ms):
@@ -473,23 +498,70 @@ class FrameTails(unittest.TestCase):
         self.assertEqual(report["runs"][0]["log"], {})
 
     def test_engine_csv_with_unmeasured_clock_and_empty_thread_columns_still_reads(self):
-        header = perf_columns()
-        self.assertEqual((len(header), header[0], header[-1]), (44, "unix_ms", "present_us"))
-        text, _ = drive(self.root, "full", {100: (61_234, {})})
-        ours = text.splitlines()
-        rows = [",".join(header)]
-        for line in ours[1:]:
-            cells = dict(zip(ours[0].split(","), line.split(",")))
-            filler = dict(thread1="jaxe-submit; 2", thread2="", card_busy_pct="NaN", card_idle_title_ms="NaN")
-            rows.append(",".join(cells.get(name, filler.get(name, "1.0")) for name in header))
-        (self.root / "full/logs/perf-20261225-100000.csv").write_text("\n".join(rows) + "\n")
-        report = analyse([self.root / "full"])
-        self.assertEqual(report["frames"][0]["interval_ms"], 61.234)
-        second = report["frames"][0]["second"]
-        self.assertIsNone(second["card_busy_pct"])
-        self.assertEqual((second["preparing_ms"], second["vram_budget_mb"], second["submit_pct"]),
-                         (4, 11000, 1))
-        json.dumps(report, allow_nan=False)
+        current = perf_columns()
+        self.assertEqual((len(RECORDED_COLUMNS), RECORDED_COLUMNS[-1]), (44, "present_us"))
+        # A build may add or move columns. It may not drop or rename one a recorded capture has.
+        self.assertLessEqual(set(RECORDED_COLUMNS), set(current))
+        self.assertIn("window_foreground", current)
+        reports = []
+        for columns in (RECORDED_COLUMNS, current, sorted(current)):
+            text, _ = drive(self.root, "full", {100: (61_234, {})})
+            rewrite(self.root / "full", columns)
+            report = analyse([self.root / "full"])
+            self.assertEqual(report["frames"][0]["interval_ms"], 61.234)
+            second = report["frames"][0]["second"]
+            self.assertIsNone(second["card_busy_pct"])
+            self.assertEqual((second["preparing_ms"], second["vram_budget_mb"], second["submit_pct"]),
+                             (4, 11000, 1))
+            reports.append(json.dumps(report, allow_nan=False))
+            shutil.rmtree(self.root / "full")
+        self.assertEqual(reports[1], reports[2])
+        # Nothing else changes with the build. An old capture says nothing about focus.
+        self.assertNotIn("foreground", reports[0])
+        without = reports[1].replace(', "unfocused_rows": 0', "").replace(', "window_foreground": 1', "")
+        self.assertEqual(reports[0], without)
+
+    def test_lost_or_unknown_focus_is_reported_where_the_engine_recorded_it(self):
+        for name, value, second in (("lost", "0", 0), ("blank", "", None)):
+            drive(self.root, name, {100: (61_234, {}), 200: (52_000, {})})
+            # The second that holds the slowest frame, and one before the lap that no rule reads.
+            at = next(i for i, line in enumerate((self.root / name / CSV).read_text().splitlines()[1:])
+                      if " 61234 " in line)
+            rewrite(self.root / name, perf_columns(),
+                    window_foreground=lambda i, at=at, value=value: value if i in (0, at) else "1")
+            report = analyse([self.root / name])
+            run = report["runs"][0]
+            self.assertEqual(run["csv"]["unfocused_rows"], 1)
+            self.assertIn("focus was unknown, in 1 one-second samples", " ".join(run["notes"]))
+            self.assertEqual([f["second"]["window_foreground"] for f in report["frames"][:2]], [second, 1])
+            # The figures stay, for diagnosis. The checker refuses the lap.
+            self.assertEqual(run["metrics"]["max_ms"], 61.234)
+            text = (self.root / name / CSV).read_text().replace("jaxe-submit; 2", "")
+            with self.assertRaisesRegex(ValueError, "window focus"):
+                checker().score(text, T0, T0 + 240_000)
+        drive(self.root, "old")
+        rewrite(self.root / "old", RECORDED_COLUMNS)
+        drive(self.root, "new")
+        rewrite(self.root / "new", perf_columns())
+        notes = [" ".join(r["notes"]) for r in analyse([self.root / "old", self.root / "new"])["runs"]]
+        self.assertIn("no window_foreground column, unlike another run", notes[0])
+        self.assertNotIn("window_foreground", notes[1])
+        self.assertNotIn("window_foreground", json.dumps(analyse([self.root / "old"])))
+
+    def test_laps_of_a_differently_prepared_scene_and_camera_stops_are_named(self):
+        old = "12:00:00 clock 12 0 freeze -> clock: set and frozen; 12:00:00 at once\n"
+        new = ("12:00:00 drive police cleanup before camera clears=1 peak_wanted=0\n"
+               "12:00:00 clock 12 0 freeze -> clock: set and paused; 12:00:00 at once\n")
+        for name, lines in (("a", old), ("b", old), ("c", new)):
+            drive(self.root, name, {100: (61_234, {})})
+            path = self.root / name / "tp-log.txt"
+            path.write_text(path.read_text().replace(MARKER, lines + MARKER))
+        self.assertNotIn("prepared the scene", analyse([self.root / "a", self.root / "b"])["note"])
+        self.assertIn("prepared the scene differently", analyse([self.root / "a", self.root / "c"])["note"])
+        path.write_text(path.read_text() + "12:00:00 checkpoint 1 verified unix=1800000240.000 frame 9\n")
+        report = analyse([self.root / "c"])
+        self.assertIn("held at checkpoints", " ".join(report["runs"][0]["notes"]))
+        self.assertIsNone(report["frames"][0]["distance_m"])
 
     def test_lines_of_a_recorded_capture_read_as_the_generated_ones_do(self):
         rows, clues = frame_tails.events(CAPTURE_LOG, 0, 1e15)
@@ -506,14 +578,17 @@ class FrameTails(unittest.TestCase):
         start, end = 1_893_553_445_900, 1_893_553_681_061
         self.assertEqual((route["length_m"], route["pace"], route["laps"], notes),
                          (4698.6, "speed=20", [(1, start, end)], []))
-        header = perf_columns()
-        self.assertEqual(len(CAPTURE_ROW.split(",")), len(header))
-        text = "\n".join([",".join(header)] + [CAPTURE_ROW.format(start + 5000 + 1000 * i, "250000 " * 4)
-                                               for i in range(4)])
-        frames, seconds, stats, _ = frame_tails.intervals(text, route["laps"])
-        self.assertEqual((len(frames), stats["rows"], stats["pipelines_peak"]), (12, 3, 40840))
-        self.assertEqual([seconds[0][k] for k in ("process_cpu_pct", "submit_pct", "card_busy_pct",
-                                                  "vram_budget_mb")], [None, None, None, 15419])
+        self.assertEqual(len(CAPTURE_ROW.split(",")), len(RECORDED_COLUMNS))
+        recorded = [CAPTURE_ROW.format(start + 5000 + 1000 * i, "250000 " * 4) for i in range(4)]
+        # The same second as the current engine would write it, found by name and not by place.
+        current = [",".join({**dict(zip(RECORDED_COLUMNS, row.split(","))), "working_set_mb": "5120",
+                             "window_foreground": "1"}[name] for name in perf_columns()) for row in recorded]
+        for header, rows in ((RECORDED_COLUMNS, recorded), (perf_columns(), current)):
+            frames, seconds, stats, _ = frame_tails.intervals("\n".join([",".join(header)] + rows),
+                                                              route["laps"])
+            self.assertEqual((len(frames), stats["rows"], stats["pipelines_peak"]), (12, 3, 40840))
+            self.assertEqual([seconds[0][k] for k in ("process_cpu_pct", "submit_pct", "card_busy_pct",
+                                                      "vram_budget_mb")], [None, None, None, 15419])
 
     def test_place_slow_in_two_laps_without_trace_rows_is_a_site_that_says_so(self):
         for i in range(2):
