@@ -7,6 +7,7 @@
 //! so. A guard acts only where the title would otherwise go wrong, and each
 //! has a switch of its own: `0`, `off`, `false` or `no` leaves it out.
 
+mod ambient_entry;
 mod batch_contexts;
 mod detail_points;
 mod frame_pools;
@@ -63,7 +64,7 @@ struct Guard {
     install: unsafe fn(Image) -> Result<(), String>,
 }
 
-const GUARDS: [Guard; 4] = [
+const GUARDS: [Guard; 5] = [
     Guard {
         switch: frame_pools::SWITCH,
         does: "a thread that asks a frame pool for memory before it is set up waits for it",
@@ -83,6 +84,11 @@ const GUARDS: [Guard; 4] = [
         switch: detail_points::SWITCH,
         does: "a vehicle's list of detail points stays as short as its reader has room for",
         install: detail_points::install,
+    },
+    Guard {
+        switch: ambient_entry::SWITCH,
+        does: "an entry of what stands around counts as there once it is made",
+        install: ambient_entry::install,
     },
 ];
 
