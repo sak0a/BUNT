@@ -6046,6 +6046,11 @@ void main(uint3 id : SV_DispatchThreadID) {
 /// sorted by title address, and with the flags byte (+55) cut to the four D3D12 instance flags
 /// (the title's `rt_instance_flags_to_d3d12` can set 0xC0 there, which is no D3D12 flag). An instance whose structure is not there gets mask 0 and no
 /// structure (it stays in its place, so instance indices do not move), and is counted.
+/// One whose transform places nothing ([`places`]: NaN, infinite or out of any reach) gets mask
+/// 0 and the identity: rays go into an instance by its transform's inverse, and the boxes above
+/// it would be no numbers either, over every other instance they hold. It keeps its structure,
+/// as an update may not take one away.
+/// (After clancy-larp a835f04, clancy-gpu/rt.rs, GPL-3.0-or-later.)
 ///
 /// Beside the table, a dword an entry (t2), the pool
 /// offset of the entry's copy or [`NONE`]; instance i's goes to dword i of the instance array
@@ -6070,6 +6075,13 @@ void main(uint3 id : SV_DispatchThreadID) {
     uint4 d3 = src.Load4(at + 48u);
     // Of the flags byte only the four D3D12 instance flags: the title's can hold 0xC0.
     d3.y &= 0x0FFFFFFFu;
+    if (any((d0 & 0x7FFFFFFFu) > 0x501502F9u) || any((d1 & 0x7FFFFFFFu) > 0x501502F9u)
+        || any((d2 & 0x7FFFFFFFu) > 0x501502F9u)) {
+        d0 = asuint(float4(1.0, 0.0, 0.0, 0.0));
+        d1 = asuint(float4(0.0, 1.0, 0.0, 0.0));
+        d2 = asuint(float4(0.0, 0.0, 1.0, 0.0));
+        d3.x &= 0x00FFFFFFu;
+    }
     uint2 blas = d3.zw;
     uint copy = 4294967295u;
     if (blas.x != 0u || blas.y != 0u) {
@@ -7876,4 +7888,40 @@ fn a_quantised_header_without_numbers_gives_one_point_for_every_vertex() {
             }
         }
     }
+}
+
+#[test]
+#[ignore = "D3D12 device"]
+fn an_instance_whose_transform_places_nothing_is_masked_and_keeps_the_rest() {
+    let device = &host().unwrap().device;
+    let instances = pass(device, "instances", INSTANCES, &INSTANCES_ROOT).unwrap();
+    let good = [1.5f32, 0.0, 0.25, -4096.0, -0.0, 2.0, 0.0, 12.0, 0.0, 0.0, 0.0, 1.0e10];
+    let identity = [1.0f32, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0];
+    let describe = |t: [f32; 12], mask: u32, blas: [u32; 2]| -> Vec<u32> {
+        let mut words = t.map(f32::to_bits).to_vec();
+        words.extend([mask << 24 | 0x1234, 0x0300_0056, blas[0], blas[1]]);
+        words
+    };
+    let (mut given, mut wanted) = (Vec::new(), Vec::new());
+    let mut case = |t, placed, mask| {
+        given.extend(describe(t, 0xFF, [0x40, 7]));
+        wanted.extend(describe(placed, mask, [0x100, 9]));
+    };
+    case(good, good, 0xFF);
+    for at in 0..12 {
+        for bad in [f32::NAN, f32::INFINITY, f32::NEG_INFINITY, 1.1e10] {
+            let mut t = good;
+            t[at] = bad;
+            case(t, identity, 0);
+        }
+    }
+    let count = given.len() / 16;
+    let table = [0x40u32, 7, 0x100, 9];
+    let out = run_pass(
+        &instances,
+        &[count as u32, 1, 0, 0],
+        &[&given, &table, &[5]],
+        &[given.len(), 1, count],
+    );
+    assert_eq!(out, [wanted, vec![0], vec![5; count]]);
 }
