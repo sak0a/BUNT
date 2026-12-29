@@ -30,7 +30,7 @@ enum New {
     Bytes(&'static [u8]),
 }
 
-const FIXES: &[Fix] = &[PROBE_SPACING];
+const FIXES: &[Fix] = &[PROBE_SPACING, HAIR];
 
 /// The light probes' spacing after a change of the global illumination setting.
 ///
@@ -59,6 +59,39 @@ const PROBE_SPACING: Fix = Fix {
         // cmp r15d, esi ; cmovae r15d, esi
         (0x1ee_805e, &[0x41, 0x39, 0xf7, 0x44, 0x0f, 0x43, 0xfe]),
     ],
+};
+
+/// Hair in the sun with ray-traced local shadows at Low.
+///
+/// The sun's shadows are drawn by tiles of the screen. A tile goes to the programs made for hair only where it
+/// lies in a box of the hair's own kind (the classifier 9991e29feaa26e3e, bit 0x8000 of a tile). The title puts
+/// that box around a character's hair (+0x3b14b9) when bit 28 of the hair's draw flags is set, and it sets the
+/// bit (+0x3b10a5) from three bytes it fills once, as it starts, and only with ray-traced local shadows above
+/// Low. At Low the hair's tiles go to the programs for see-through things, and hair the sun lights from behind
+/// or from the side glows through and through.
+///
+/// Here the bit is set whatever the bytes say. They stay as they are, and with them the lamps' ray-traced
+/// shadows, which hang on them too. The list of boxes drops what it has no room for. Above Low nothing
+/// changes.
+///
+/// Cause and place: Pipodi and VGLALALA, by way of LarpCity f3e2ea0c, GPL-3.0-or-later.
+const HAIR: Fix = Fix {
+    name: "hair",
+    // cmp byte [the first of the bytes], 0 ; je to the path without the bit ; mov cl, [the second]
+    old: (0x3b_10a5, &[0x80, 0x3d, 0x34, 0x9a, 0x9c, 0x08, 0, 0x74, 0x1a, 0x8a, 0x0d, 0x75, 0x8b, 0x9a, 0x08]),
+    // mov eax, [rbp-10h] ; mov ecx, 1 << 28 ; jmp to where both paths go on ; nop
+    new: New::Bytes(&[0x8b, 0x45, 0xf0, 0xb9, 0, 0, 0, 0x10, 0xeb, 0x1e, 0x0f, 0x1f, 0x44, 0, 0]),
+    // The rest of the block, never reached now, and the path without the bit up to where both go on. Nothing
+    // enters the block but at its first byte.
+    around: &[(
+        0x3b_10b4,
+        &[
+            0x0a, 0x0d, 0x6e, 0x8b, 0x9a, 0x08, // or cl, [the third]
+            0x8b, 0x45, 0xf0, // mov eax, [rbp-10h]
+            0x0f, 0xb6, 0xc9, 0x83, 0xe1, 0x01, 0xc1, 0xe1, 0x1c, // movzx ecx, cl ; and ecx, 1 ; shl ecx, 28
+            0xeb, 0x05, // jmp past the other path
+        ],
+    )],
 };
 
 /// Whether `asked`, the switch's value, leaves the fix `name` out.
@@ -243,6 +276,45 @@ mod tests {
         // A fresh start at either is as it was.
         for own in [HIGH, ULTRA] {
             assert_eq!(spacings(false, &[own]), spacings(true, &[own]));
+        }
+    }
+
+    /// The flags the title goes on with for a hair draw given `flags`, by its own instructions with or without
+    /// the fix. The three bytes are `set`.
+    fn hair_flags(fixed: bool, set: [u8; 3], flags: u32) -> u32 {
+        let (start, rest) = (HAIR.old, HAIR.around[0]);
+        let image = Image::of(&HAIR);
+        for (value, at) in set.into_iter().zip([
+            aimed(start.0, start.1, 2) + 1, // (an immediate follows the displacement)
+            aimed(start.0, start.1, 11),
+            aimed(rest.0, rest.1, 2),
+        ]) {
+            image.put(at, &[value]);
+        }
+        // push rbp ; mov rbp, rsp ; sub rsp, 20h ; mov [rbp-10h], ecx
+        image.put(start.0 - 11, &[0x55, 0x48, 0x89, 0xe5, 0x48, 0x83, 0xec, 0x20, 0x89, 0x4d, 0xf0]);
+        // The path without the bit: mov eax, [rbp-10h] ; xor ecx, ecx. Both go on: and eax, ~(1 << 28) ;
+        // or eax, ecx ; leave ; ret
+        let end = rest.0 + rest.1.len();
+        image.put(end, &[0x8b, 0x45, 0xf0, 0x33, 0xc9, 0x25, 0xff, 0xff, 0xff, 0xef, 0x09, 0xc8, 0xc9, 0xc3]);
+        if fixed {
+            // SAFETY: an image of the test's own that nothing runs yet.
+            unsafe { place(&HAIR, image.0, SIZE) }.unwrap();
+        }
+        // SAFETY: the function laid out above.
+        let run: extern "system" fn(u32) -> u32 = unsafe { std::mem::transmute(image.0 + start.0 - 11) };
+        run(flags)
+    }
+
+    #[test]
+    fn hair_is_told_as_hair_at_every_setting_of_the_lamps_shadows() {
+        const HAIR_BOX: u32 = 1 << 28;
+        for flags in [0, 1, 0x0123_4567, !HAIR_BOX, HAIR_BOX, u32::MAX] {
+            // At Low none of the bytes is set, above it all are.
+            assert_eq!(hair_flags(false, [0, 0, 0], flags), flags & !HAIR_BOX, "the title's own, {flags:#x}");
+            assert_eq!(hair_flags(false, [1, 1, 1], flags), flags | HAIR_BOX);
+            assert_eq!(hair_flags(true, [0, 0, 0], flags), flags | HAIR_BOX);
+            assert_eq!(hair_flags(true, [1, 1, 1], flags), flags | HAIR_BOX);
         }
     }
 }
