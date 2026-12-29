@@ -348,6 +348,153 @@ fn a_write_through_another_view_of_the_same_pages_is_copied() {
     crate::titleviews::views_gone(at, LEN);
 }
 
+/// Sections of the test's shown one behind the other: a view for each length,
+/// none where it is not `shown`.
+struct Row(usize, Vec<(usize, bool)>);
+
+impl Row {
+    fn new(views: &[(usize, bool)]) -> Row {
+        use windows_sys::Win32::Foundation::{CloseHandle, INVALID_HANDLE_VALUE};
+        use windows_sys::Win32::System::Threading::GetCurrentProcess;
+        let len: usize = views.iter().map(|v| v.0).sum();
+        // SAFETY: a placeholder of the test's, cut in as many parts.
+        unsafe {
+            let at = VirtualAlloc2(
+                GetCurrentProcess(),
+                std::ptr::null(),
+                len,
+                MEM_RESERVE | MEM_RESERVE_PLACEHOLDER,
+                PAGE_NOACCESS,
+                std::ptr::null_mut(),
+                0,
+            );
+            assert!(!at.is_null());
+            let mut from = 0;
+            for (i, &(n, shown)) in views.iter().enumerate() {
+                let part = at.byte_add(from);
+                if i + 1 != views.len() {
+                    assert_ne!(
+                        VirtualFree(part, n, MEM_RELEASE | MEM_PRESERVE_PLACEHOLDER),
+                        0
+                    );
+                }
+                from += n;
+                if !shown {
+                    continue;
+                }
+                let section = CreateFileMappingW(
+                    INVALID_HANDLE_VALUE,
+                    std::ptr::null(),
+                    PAGE_READWRITE,
+                    0,
+                    n as u32,
+                    std::ptr::null(),
+                );
+                let view = MapViewOfFile3(
+                    section,
+                    GetCurrentProcess(),
+                    part,
+                    0,
+                    n,
+                    MEM_REPLACE_PLACEHOLDER,
+                    PAGE_READWRITE,
+                    std::ptr::null_mut(),
+                    0,
+                );
+                CloseHandle(section);
+                assert_eq!(view.Value, part);
+            }
+            Row(at as usize, views.to_vec())
+        }
+    }
+}
+
+impl Drop for Row {
+    fn drop(&mut self) {
+        let mut at = self.0;
+        for &(n, shown) in &self.1 {
+            // SAFETY: the views and the placeholders made above.
+            unsafe {
+                if shown {
+                    UnmapViewOfFile(MEMORY_MAPPED_VIEW_ADDRESS {
+                        Value: at as *mut _,
+                    });
+                } else {
+                    VirtualFree(at as *mut _, 0, MEM_RELEASE);
+                }
+            }
+            at += n;
+        }
+    }
+}
+
+/// No protection change goes across the end of a view.
+#[test]
+fn pieces_are_closed_wherever_the_views_of_the_region_end() {
+    const BLOCK: usize = super::super::PAGE;
+    let views = [
+        (5 * BLOCK, true),
+        (BLOCK, true),
+        (3 * BLOCK, true),
+        (7 * BLOCK, true),
+    ];
+    let row = Row::new(&views);
+    let len = 16 * BLOCK;
+    let pieces = Pieces::new(row.0..row.0 + len).unwrap();
+    let mut card = Card::new(row.0, len);
+    for frame in 0..80u32 {
+        fill(row.0 + 6 * BLOCK - 3, frame as u8, 9);
+        quiet(&pieces, &mut card, 1);
+        assert!(card.same(), "frame {frame}");
+    }
+    // All but the two that are written.
+    assert_eq!(pieces.closed_and_kept()[0], 62);
+    fill(row.0, 5, len);
+    quiet(&pieces, &mut card, 1);
+    assert!(card.same());
+    remove(row.0);
+}
+
+/// What cannot be closed stays open by itself, and is not tried again with
+/// every frame.
+#[test]
+fn a_piece_that_cannot_be_closed_keeps_no_other_open() {
+    const BLOCK: usize = super::super::PAGE;
+    // Four pieces with nothing behind them.
+    let row = Row::new(&[(4 * BLOCK, true), (BLOCK, false), (3 * BLOCK, true)]);
+    let pieces = Pieces::new(row.0..row.0 + 8 * BLOCK).unwrap();
+    for _ in 0..200 {
+        pieces.changed(|_, _| true);
+    }
+    let t = locked(&pieces.state);
+    let open: Vec<usize> = (0..32).filter(|&i| pieces.is_open(i)).collect();
+    assert_eq!(open, [16, 17, 18, 19]);
+    assert!(
+        open.iter()
+            .all(|&i| t.at[i].wrapping_sub(t.frame) > LONGEST / 2)
+    );
+    drop(t);
+    remove(row.0);
+
+    // Four whose bytes show at another address.
+    const LEN: usize = 8 * BLOCK;
+    let views = Twice::new(LEN);
+    let [at, other] = views.0;
+    crate::titleviews::title_memory_view(at, LEN, at, 0);
+    crate::titleviews::title_memory_view(other + 4 * BLOCK, BLOCK, at, 4 * BLOCK as u64);
+    let pieces = Pieces::new(at..at + LEN).unwrap();
+    let mut card = Card::new(at, LEN);
+    quiet(&pieces, &mut card, 200);
+    let open: Vec<usize> = (0..32).filter(|&i| pieces.is_open(i)).collect();
+    assert_eq!(open, [16, 17, 18, 19]);
+    fill(other + 4 * BLOCK + 77, 3, 9);
+    quiet(&pieces, &mut card, 1);
+    assert!(card.same());
+    remove(at);
+    crate::titleviews::views_gone(other + 4 * BLOCK, BLOCK);
+    crate::titleviews::views_gone(at, LEN);
+}
+
 /// The guards make the same pages read-only and writable for their copies.
 #[test]
 fn a_page_the_guards_hold_too_is_told_to_both() {

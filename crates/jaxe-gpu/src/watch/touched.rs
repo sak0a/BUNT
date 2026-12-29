@@ -390,22 +390,44 @@ impl Pieces {
             while k < self.count() && k - i < left && due(&t, k) {
                 k += 1;
             }
-            let span = self.span(i, k);
             (i..k).for_each(|p| self.set_open(p, false));
+            t.at[i..k].fill(now);
+            let mut not = Vec::new();
+            self.protect_run(i..k, &mut not);
             // Looked at once they are closed: a view mapped later opens them
             // ([`open`], which waits for this lock).
-            let closed = protect(span.start, span.end, false);
-            if closed && !has_other_views(span.start, span.len()) {
-                t.at[i..k].fill(now);
-                self.counts[1].fetch_add((k - i) as u64, Relaxed);
-            } else {
-                (i..k).for_each(|p| self.set_open(p, true));
+            not.extend((i..k).filter(|&p| {
+                let span = self.span(p, p + 1);
+                has_other_views(span.start, span.len())
+            }));
+            for &p in &not {
+                let span = self.span(p, p + 1);
+                self.set_open(p, true);
                 protect(span.start, span.end, true);
-                t.at[i..k].fill(now.wrapping_add(LONGEST));
+                // (Not tried again with every frame.)
+                t.at[p] = now.wrapping_add(LONGEST);
             }
+            self.counts[1].fetch_add((k - i - not.len()) as u64, Relaxed);
             left -= k - i;
             i = k;
         }
+    }
+
+    /// Makes `pieces` read-only; `not`: those that cannot be. Windows changes
+    /// nothing where a range goes across the end of a view or holds a page
+    /// with nothing behind it, so such a run is tried by halves.
+    fn protect_run(&self, pieces: Range<usize>, not: &mut Vec<usize>) {
+        let span = self.span(pieces.start, pieces.end);
+        if protect(span.start, span.end, false) {
+            return;
+        }
+        if pieces.len() == 1 {
+            not.push(pieces.start);
+            return;
+        }
+        let half = pieces.start + pieces.len() / 2;
+        self.protect_run(pieces.start..half, not);
+        self.protect_run(half..pieces.end, not);
     }
 
     /// The card writes `[from, to)` of its copy itself. Those pieces stay
