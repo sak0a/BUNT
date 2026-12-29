@@ -15,7 +15,8 @@
 //! reset), so a piece is never taken again while the card may use it.
 //!
 //! What a piece holds when it is taken again is what the buffer before it
-//! held: a committed buffer starts zeroed, a placed one does not. So only
+//! held: a committed buffer starts zeroed, a placed one does not (and a new
+//! heap of [`Kind::Shared`] is not zeroed either, [`unzeroed`]). So only
 //! buffers whose taker writes every byte it reads later are cut here: upload
 //! memory the CPU fills, read-back buffers a copy fills, ray tracing's
 //! structures, scratch, decoded inputs, instance arrays and compacted sizes
@@ -53,7 +54,7 @@ use std::ffi::c_void;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicU32, AtomicU64, Ordering};
 
-use windows::Win32::Foundation::E_FAIL;
+use windows::Win32::Foundation::{E_FAIL, E_INVALIDARG};
 use windows::Win32::Graphics::Direct3D12::*;
 use windows::Win32::Graphics::Dxgi::Common::DXGI_SAMPLE_DESC;
 use windows::core::{GUID, HRESULT, IUnknown, Interface};
@@ -75,6 +76,9 @@ const STEP: u64 = 64 << 10;
 /// (upstream PR #5692 via victory-bogdy V2.4 `vb-engine` `heaps.rs`,
 /// GPL-3.0-or-later).
 const FIXED_TILE_HEAP: u64 = 4 << 20;
+/// A heap of [`Kind::Shared`] ([`quick_shared`]): room for 512 calls' sizes of
+/// compacted structures at once. The largest buffer cut from one still fits.
+const SHARED_HEAP: u64 = MOST;
 
 /// `JAXE_COMPACT_HEAPS=1` splits out fixed RT tiles and selects five
 /// size-segregated texture pools. `JAXE_TEX_BLOCK_MB=8..256` can set
@@ -161,7 +165,46 @@ fn heap_size_of(kind: Kind, len: u64) -> u64 {
         Kind::CardTilesFixed => FIXED_TILE_HEAP,
         Kind::OwnedCopy | Kind::UploadedCopy | Kind::TightOwned | Kind::TightUploaded => copies::capacity(),
         Kind::Card => configured_card_heap().size_for(len),
+        Kind::Shared if quick_shared() => SHARED_HEAP,
         Kind::Upload | Kind::ReadBack | Kind::Shared => HEAP,
+    }
+}
+
+/// `JAXE_PC_HEAPS_QUICK` (on by default, `0` or `off` turns it off): a heap
+/// of the PC's memory that shaders write ([`Kind::Shared`]) is small
+/// ([`SHARED_HEAP`]) and not zeroed ([`unzeroed`]), as its maker, a thread
+/// that records the world's first structures, waits for it, and other
+/// threads' creations wait behind it. (After recompdev's tequila 19edd851,
+/// `crates/larp-gpu/src/heaps.rs`, GPL-3.0-or-later: 6 to 50 ms for the
+/// zeroed heap of 128 MiB in 88 runs, of which 2 MiB were used.)
+fn quick_shared() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    crate::perf_flags::env_bool(
+        &ON,
+        "JAXE_PC_HEAPS_QUICK",
+        "heaps of the PC's memory shaders write are small and not zeroed",
+    )
+}
+
+/// What a heap of `kind` is made with beside [`D3D12_HEAP_FLAG_ALLOW_ONLY_BUFFERS`]:
+/// for [`Kind::Shared`] the leave not to zero it. Its one user, ray tracing's
+/// compacted sizes (`crate::rt` `post_build`), zeroes every byte before the
+/// card or the CPU reads one.
+///
+/// Every other kind stays zeroed, as somebody may read a byte of a new heap
+/// before it is written:
+/// - [`Kind::Upload`]: a streamed piece whose system copy cannot be read is
+///   sent up all the same (`crate::pieces` `go_up`);
+/// - [`Kind::ReadBack`]: a texture read back through a box lands the whole
+///   footprint, also what the box left out (`crate::list` `read_back`);
+/// - the copy pools rely on it ([`copies`]);
+/// - the card's heaps took no longer zeroed where it was measured (tequila's
+///   commit above), and their users were not gone through here.
+fn unzeroed(kind: Kind) -> D3D12_HEAP_FLAGS {
+    if kind == Kind::Shared && quick_shared() {
+        D3D12_HEAP_FLAG_CREATE_NOT_ZEROED
+    } else {
+        D3D12_HEAP_FLAG_NONE
     }
 }
 
@@ -365,7 +408,7 @@ impl Pool {
 /// A heap of `size` bytes of `kind` from the host, in no table yet; or why it refused.
 #[track_caller]
 fn create(device: &ID3D12Device, kind: Kind, size: u64) -> Result<ID3D12Heap, HRESULT> {
-    let desc = D3D12_HEAP_DESC {
+    let mut desc = D3D12_HEAP_DESC {
         SizeInBytes: size,
         Properties: match kind {
             Kind::Card | Kind::CardTilesFixed | Kind::OwnedCopy | Kind::UploadedCopy
@@ -391,11 +434,19 @@ fn create(device: &ID3D12Device, kind: Kind, size: u64) -> Result<ID3D12Heap, HR
             },
         },
         Alignment: 0,
-        Flags: D3D12_HEAP_FLAG_ALLOW_ONLY_BUFFERS,
+        Flags: D3D12_HEAP_FLAG_ALLOW_ONLY_BUFFERS | unzeroed(kind),
     };
     let mut heap: Option<ID3D12Heap> = None;
     // SAFETY: plain creation.
-    let made = unsafe { device.CreateHeap(&desc, &mut heap) };
+    let mut made = unsafe { device.CreateHeap(&desc, &mut heap) };
+    // (A system that does not know the flag.)
+    if unzeroed(kind) != D3D12_HEAP_FLAG_NONE
+        && made.as_ref().is_err_and(|e| e.code() == E_INVALIDARG)
+    {
+        desc.Flags = D3D12_HEAP_FLAG_ALLOW_ONLY_BUFFERS;
+        // SAFETY: plain creation.
+        made = unsafe { device.CreateHeap(&desc, &mut heap) };
+    }
     let heap = match made {
         Ok(()) => heap.ok_or(E_FAIL)?,
         Err(e) => return Err(e.code()),
@@ -1041,7 +1092,7 @@ mod refusal_tests {
         // SAFETY: `methods` has the table's size, and every entry is a function.
         unsafe { (*table).CreateHeap = create_heap };
         // (A kind no other test takes pieces of.)
-        let kind = Kind::Shared;
+        let kind = Kind::ReadBack;
         for (code, asked_again) in [(E_OUTOFMEMORY, true), (E_INVALIDARG, false)] {
             let mut device = Device { table, code, asked: 0 };
             let at = (&raw mut device).cast::<c_void>();
@@ -1236,10 +1287,55 @@ mod release_tests {
                 assert!(manual.split_tiles);
             }
         }
-        for kind in [Kind::Upload, Kind::ReadBack, Kind::Shared] {
+        for kind in [Kind::Upload, Kind::ReadBack] {
             assert_eq!(heap_size_of(kind, STEP), HEAP);
         }
         assert_eq!(heap_size_of(Kind::CardTilesFixed, STEP), FIXED_TILE_HEAP);
+    }
+
+    /// The first buffer of each kind, as its users ask for it, and the heap it makes.
+    #[test]
+    fn only_the_shared_heap_is_small_and_not_zeroed() {
+        use super::stand_in::{ASKED, Bench, next};
+        use windows::Win32::Foundation::E_OUTOFMEMORY;
+        let bench = Bench::new();
+        let asked = || std::mem::take(&mut *ASKED.lock().unwrap());
+        let plain = D3D12_HEAP_FLAG_ALLOW_ONLY_BUFFERS.0;
+        let not_zeroed = plain | D3D12_HEAP_FLAG_CREATE_NOT_ZEROED.0;
+        // (Not taken from its pool, which another test asks a device of its own for.)
+        let size = heap_size_of(Kind::Shared, STEP);
+        drop(create(&bench.device, Kind::Shared, size).unwrap());
+        assert_eq!(asked(), [(not_zeroed, 32 << 20)]);
+        // The largest buffer that is placed fits in one of that size.
+        assert!(heap_size_of(Kind::Shared, MOST) >= MOST);
+
+        for kind in [
+            Kind::Card,
+            Kind::Upload,
+            Kind::ReadBack,
+            Kind::CardTilesFixed,
+            Kind::OwnedCopy,
+            Kind::UploadedCopy,
+            Kind::TightOwned,
+            Kind::TightUploaded,
+        ] {
+            let size = heap_size_of(kind, STEP);
+            drop(create(&bench.device, kind, size).unwrap());
+            assert_eq!(asked(), [(plain, size)], "{kind:?}");
+        }
+
+        // A system that does not know the flag gets the heap without it; any
+        // other refusal is one.
+        next(|| E_INVALIDARG);
+        assert!(create(&bench.device, Kind::Shared, SHARED_HEAP).is_ok());
+        assert_eq!(asked(), [(not_zeroed, SHARED_HEAP), (plain, SHARED_HEAP)]);
+        next(|| E_OUTOFMEMORY);
+        assert_eq!(create(&bench.device, Kind::Shared, SHARED_HEAP).err(), Some(E_OUTOFMEMORY));
+        assert_eq!(asked().len(), 1);
+        next(|| E_INVALIDARG);
+        assert_eq!(create(&bench.device, Kind::Upload, HEAP).err(), Some(E_INVALIDARG));
+        assert_eq!(asked().len(), 1);
+        bench.no_heaps();
     }
 
     #[test]
