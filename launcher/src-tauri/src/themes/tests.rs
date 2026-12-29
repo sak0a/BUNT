@@ -126,7 +126,7 @@ fn a_theme_that_is_picked_sets_its_base_and_is_there_at_the_next_start() {
 #[test]
 fn a_look_is_there_at_the_next_start_and_in_every_install_and_leaves_the_settings_alone() {
     let t = with("themes-look", &[("calm", PLAIN)]);
-    assert_eq!(shown(&t)["look"], "redline");
+    assert_eq!(shown(&t)["look"], "glass");
     act(&t.ctx, "use", json!({ "id": "calm" })).unwrap();
     let running = second(&t, Options::default(), Box::new(NoWindow));
     current::open(&running);
@@ -142,8 +142,12 @@ fn a_look_is_there_at_the_next_start_and_in_every_install_and_leaves_the_setting
     let elsewhere = Ctx::new(elsewhere, Options::default(), Box::new(NoWindow));
     current::open(&elsewhere);
     assert_eq!(shown(&elsewhere)["look"], "legacy");
-    act(&t.ctx, "look", json!({ "look": "redline" })).unwrap();
-    assert_eq!(shown(&t)["look"], "redline");
+    for look in ["redline", "glass"] {
+        act(&t.ctx, "look", json!({ "look": look })).unwrap();
+        assert_eq!(shown(&t)["look"], look);
+        current::poll(&running);
+        assert_eq!(shown(&running)["look"], look);
+    }
 }
 
 #[test]
@@ -157,7 +161,7 @@ fn a_look_that_does_not_exist_changes_nothing() {
     // A file nobody can read is like none.
     fs::write(folder(&t).path().join(".look"), "{").unwrap();
     current::poll(&t.ctx);
-    assert_eq!(shown(&t)["look"], "redline");
+    assert_eq!(shown(&t)["look"], "glass");
     assert_eq!(shown(&t)["list"], json!([]));
 }
 

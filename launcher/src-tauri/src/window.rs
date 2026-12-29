@@ -96,10 +96,21 @@ pub fn create<R: Runtime>(
         .min_inner_size(fit.min[0], fit.min[1])
         .background_color(background(theme))
         .on_navigation(is_own_page);
+    // macOS only rounds a window that has its frame, so the page fills one whose title bar cannot be seen. Windows 11
+    // rounds the window without a frame.
+    #[cfg(target_os = "macos")]
+    {
+        window = window
+            .decorations(true)
+            .title_bar_style(tauri::TitleBarStyle::Overlay)
+            .hidden_title(true);
+    }
     if preview {
         window = window.initialization_script("window.__JAXE_PREVIEW__ = true;");
     }
     let window = window.build()?;
+    #[cfg(target_os = "macos")]
+    hide_buttons(&window)?;
     // In another place it is still a window.
     let frame = settle(&window, &fit).unwrap_or_default();
     window.show()?;
@@ -108,6 +119,25 @@ pub fn create<R: Runtime>(
         app.manage(Kept { file, frame, main });
     }
     Ok(window)
+}
+
+/// Takes the system's window buttons out of the frame. The launcher's title bar has its own.
+#[cfg(target_os = "macos")]
+fn hide_buttons<R: Runtime>(window: &WebviewWindow<R>) -> tauri::Result<()> {
+    use objc2_app_kit::{NSWindow, NSWindowButton};
+    let native = window.ns_window()?.cast::<NSWindow>();
+    // SAFETY: Tauri gives the window it just made, on the main thread, where `create` runs.
+    let native = unsafe { &*native };
+    for button in [
+        NSWindowButton::CloseButton,
+        NSWindowButton::MiniaturizeButton,
+        NSWindowButton::ZoomButton,
+    ] {
+        if let Some(button) = native.standardWindowButton(button) {
+            button.setHidden(true);
+        }
+    }
+    Ok(())
 }
 
 /// What is needed to save the window's place.

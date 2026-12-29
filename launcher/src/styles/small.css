@@ -167,7 +167,7 @@
   }
 
   .dock {
-    margin: var(--s10) var(--s16) var(--s14) var(--s24);
+    margin: var(--s10) var(--s16) var(--s14) var(--edge-start, var(--s24));
   }
 }
 

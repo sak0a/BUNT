@@ -3,6 +3,8 @@ import { readFileSync, readdirSync } from "node:fs";
 import { afterEach, test } from "node:test";
 import { schema } from "../src/state/schema.ts";
 import { strings } from "../src/strings/index.ts";
+import { colorsOf, lchOf, measure, panesOf, PANE, rgbOf, sceneOf } from "../src/theme/palette.ts";
+import { photos } from "../src/areas/backdrops/facts.ts";
 import { outdated } from "../tools/themes.mjs";
 
 // What theme.ts needs of a document.
@@ -187,6 +189,187 @@ test("Redline sets its values for every built-in theme, and all of them can be r
   assert.deepEqual(now().attributes, {}, "nothing stays when the look changes");
 });
 
+test("Glass shows the bundled wallpaper until a theme supplies a picture or gradient, and restores it on return", () => {
+  const mine = { name: "Mine", base: "Red", shape: { look: "glass" } };
+  const wallpaper = () => root.attributes.has("data-wallpaper");
+  applyTheme("Red", "glass");
+  assert.ok(wallpaper());
+  applyTheme("Red", "legacy", { ...mine, background: { image: PIXEL } });
+  assert.equal(wallpaper(), false);
+  assert.ok(now().image.includes(PIXEL));
+  assert.equal(now().variables["--image-opacity"], undefined, "a custom picture gets the usual image opacity");
+  applyTheme("Red", "legacy", { ...mine, background: { image: PIXEL, imageOpacity: 0.6 } });
+  assert.equal(now().variables["--image-opacity"], "0.6");
+  applyTheme("Red", "legacy", { ...mine, background: { gradient: "linear-gradient(red, blue)" } });
+  assert.equal(wallpaper(), false);
+  assert.equal(now().image, "");
+  applyTheme("Red", "legacy", { ...mine, background: { cardOpacity: 0.8 } });
+  assert.ok(wallpaper());
+  assert.equal(now().variables["--gradient"], undefined);
+  for (const look of ["legacy", "redline"]) {
+    applyTheme("Red", look);
+    assert.equal(wallpaper(), false);
+    applyTheme("Red", "glass");
+    assert.ok(wallpaper());
+  }
+});
+
+test("Glass keeps settings readable even over the brightest pixel in the wallpaper", () => {
+  const { glass } = JSON.parse(read("schema/looks.json"));
+  const { colors: all, ...others } = glass;
+  assert.deepEqual(Object.keys(all), schema.themes.map(({ name }) => name));
+  const token = (id) => tokens.find((item) => item.id === id);
+  for (const [group, values] of Object.entries(others)) for (const id of Object.keys(values)) assert.ok(groups.find((item) => item.id === group)?.tokens.includes(token(id)), `${group}.${id}`);
+  // Bound the wallpaper by solid white. Blurring cannot raise that maximum. Play's open sky is checked separately.
+  const own = css("src/styles/glass.css");
+  const percent = (name) => Number(new RegExp(`--${name}: [^;]*? (\\d+)%`).exec(own)[1]) / 100;
+  const brightness = (name) => Number(new RegExp(`--${name}: [^;]*brightness\\(([.\\d]+)\\)`).exec(own)[1]);
+  const shade = Number(/opacity: calc\(var\(--image-opacity\) \* var\(--scene, ([.\d]+)\)\)/.exec(own)[1]);
+  const [mist, frost] = ["mist", "frost"].map(brightness);
+  const [sheen, control, controlHover, well, pane] = ["sheen", "control-fill", "control-fill-hover", "well", "pane"].map(percent);
+  assert.ok([shade, mist, frost, sheen, control, controlHover, well, pane].every((value) => value > 0 && value < 1));
+  // palette.ts works out how much of a picture may show with the same numbers.
+  assert.deepEqual(PANE, { mist, frost, sheen, control, hover: controlHover });
+  for (const { name } of schema.themes) {
+    applyTheme(name, "glass");
+    const { variables, attributes } = now();
+    assert.deepEqual(attributes, { "data-background": "", "data-look": "glass", "data-wallpaper": "" }, name);
+    for (const [id, value] of Object.entries({ ...all[name], ...Object.assign({}, ...Object.values(others)) })) assert.equal(variables[token(id).var], cssValue(token(id), value), `${name}: ${id}`);
+    const c = (id) => rgba(variables[token(id).var] ?? { solid: variables["--accent"], solidHover: variables["--accent"], solidText: variables["--accentfg"] }[id]).slice(0, 3);
+    const mix = (top, strength, below) => over([...top, strength], below);
+    const opacity = (id) => Number(variables[token(id).var]);
+    const page = mix([255, 255, 255], opacity("imageOpacity") * shade, c("bg"));
+    const glass = (fill, strength, light) => mix(c("text"), sheen, mix(c(fill), strength, page.map((v) => v * light)));
+    const card = glass("surface", opacity("cardOpacity"), mist);
+    const places = {
+      page,
+      card,
+      sidebar: glass("side", opacity("sidebarOpacity"), frost),
+      dock: glass("surface", opacity("dockOpacity"), frost),
+      control: mix(c("text"), control, card),
+      hover: mix(c("text"), controlHover, card),
+      well: mix(c("bg"), well, card),
+      list: mix(c("surface2"), pane, page.map((v) => v * frost)),
+    };
+    const check = (text, place, back) => {
+      const ratio = ratioOf(c(text), back);
+      assert.ok(ratio >= 4.5, `${name}: ${text} on ${place} has ${ratio.toFixed(2)}`);
+    };
+    for (const [place, back] of Object.entries(places)) {
+      check("text", place, back);
+      check("muted", place, back);
+      if (place !== "control" && place !== "hover") check("faint", place, back);
+    }
+    check("accent", "card", card);
+    check("accent", "soft accent", mix(c("accent"), 38 / 255, card));
+    check("text", "marked", mix(c("accent"), 0.24, card));
+    check("accentFg", "accent", c("accent"));
+    for (const fill of ["solid", "solidHover"]) check("solidText", fill, c(fill));
+  }
+  applyTheme("Red", "legacy");
+  assert.deepEqual(now().attributes, {}, "nothing stays when the look changes");
+});
+
+// Counted apart from palette.ts, which chooses its colours with its own.
+const ratio01 = (one, other) => ratioOf(...[one, other].map((color) => color.map((v) => v * 255)));
+const glassSettings = [0, 25, 60, 100].flatMap((glass) => [20, 100].map((brightness) => ({ glass, blur: 0, brightness })));
+const hues = [0, 40, 80, 120, 160, 200, 240, 280, 320];
+const madeUp = hues.flatMap((hue) => {
+  const accent = `#${[0, 120, 240].map((shift) => Math.round(128 + 120 * Math.cos(((hue - shift) * Math.PI) / 180)).toString(16).padStart(2, "0")).join("")}`;
+  return [0.2, 0.6, 1].map((peak) => ({ accent, accent2: accent, base: accent, peak, spark: 1 }));
+});
+
+test("text stays readable over every picture, with its colours or the theme's, however the glass is set", () => {
+  const over = (top, strength, below) => below.map((v, i) => v + (top[i] - v) * strength);
+  const own = css("src/styles/glass.css");
+  assert.match(own, /var\(--scene, /);
+  assert.match(own, /var\(--scene-shade, /);
+  const all = [...photos.map(({ id, tones }) => [id, tones]), ...madeUp.map((tones) => [JSON.stringify(tones), tones]), ["not measured", undefined]];
+  for (const [id, tones] of all) for (const settings of glassSettings) for (const colors of [true, false]) {
+    applyTheme("Gold", "glass", undefined, { tones, colors, ...settings });
+    const { variables, attributes } = now();
+    assert.ok("data-wallpaper" in attributes);
+    const c = (name) => rgbOf(variables[`--${name}`]);
+    const [peak, spark] = tones ? [tones.peak, tones.spark] : [1, 1];
+    const strength = Number(variables["--image-opacity"]);
+    const where = `${id} ${JSON.stringify(settings)} ${colors}`;
+    for (const part of [Number(variables["--scene"]), 1 - parseInt(variables["--scene-shade"]) / 100]) {
+      assert.ok(part >= 0.05 && part <= 0.71, where);
+      const behind = (light) => over([light, light, light], strength * part, c("bg"));
+      const card = over(c("text"), PANE.sheen, over(c("surface"), Number(variables["--card-opacity"]), behind(peak).map((v) => v * PANE.mist)));
+      for (const [ink, back] of [["text", behind(spark)], ["muted", behind(spark)], ["text", card], ["muted", card], ["faint", card], ["accent", card], ["muted", over(c("text"), PANE.hover, card)]]) {
+        const ratio = ratio01(c(ink), back);
+        assert.ok(ratio >= 4.5, `${where}: ${ink} has ${ratio.toFixed(2)}`);
+      }
+    }
+    for (const [ink, back] of [["accentfg", "accent"], ["solidfg", "solid"], ["solidfg", "solid-hover"]]) {
+      if (colors && tones) assert.ok(ratio01(c(ink), c(back)) >= 4.5, `${where}: ${ink} on ${back}`);
+    }
+  }
+  applyTheme("Red", "legacy");
+  assert.deepEqual(Object.keys(now().variables).filter((name) => /scene|mist|frost/.test(name)), [], "nothing of it stays");
+});
+
+test("a dark picture may show more than a bright one, and clear glass lets less of it through than frosted", () => {
+  const needs = { bg: "#101010", side: "#181818", surface: "#222222", text: "#f5f5f5", muted: "#dddddd", faint: "#c8c8c8", accent: "#ffbbaa", cardOpacity: 0.3, sidebarOpacity: 0.35, imageOpacity: 0.9 };
+  const page = (peak, cardOpacity = 0.3) => sceneOf({ peak, spark: peak }, { ...needs, cardOpacity }).page;
+  assert.ok(page(0.3) > page(1));
+  assert.ok(page(1, 0.7) >= page(1, 0.15));
+});
+
+test("a picture gives its own colours, and a theme of the player's keeps those it has", () => {
+  const tones = photos[0].tones;
+  const scene = { tones, colors: true, glass: 25, blur: 10, brightness: 100 };
+  applyTheme("Red", "glass", undefined, scene);
+  assert.equal(now().variables["--accent"], colorsOf(tones).accent);
+  assert.equal(now().variables["--image-blur"], "3px");
+  applyTheme("Red", "glass", undefined, { ...scene, colors: false });
+  const red = now().variables["--accent"];
+  assert.notEqual(red, colorsOf(tones).accent);
+  applyTheme("Red", "legacy", { name: "Mine", base: "Red", shape: { look: "glass" }, background: { cardOpacity: 0.8 } }, scene);
+  assert.deepEqual([now().variables["--accent"], now().variables["--card-opacity"], now().variables["--image-blur"]], [red, "0.8", "3px"]);
+  // Its own picture is not behind ours, and nothing of ours is set for it.
+  applyTheme("Red", "legacy", { name: "Mine", base: "Red", shape: { look: "glass" }, background: { gradient: "linear-gradient(#000, #111)" } }, scene);
+  assert.equal("data-wallpaper" in now().attributes, false);
+  assert.equal(now().variables["--image-blur"], undefined);
+  applyTheme("Red", "legacy", undefined, scene);
+  assert.deepEqual(now().attributes, {});
+  assert.deepEqual(panesOf({ glass: 25, blur: 0, brightness: 100 }), { cardOpacity: 0.3, sidebarOpacity: 0.35, dockOpacity: 0.35, imageBlur: 0, imageOpacity: 0.9 }, "the look's own numbers");
+});
+
+test("measuring finds the sign on a dark wall, a second colour, and how bright it gets", () => {
+  const paint = (at) => Array.from({ length: 96 * 60 }, (_, i) => [...at(i % 96, Math.floor(i / 96)), 255]).flat();
+  const hue = (hex) => lchOf(rgbOf(hex))[2];
+  const near = (hex, other) => Math.abs(((hue(hex) - hue(other) + 540) % 360) - 180) < 25;
+  const night = measure(paint((x, y) => (y > 20 && y < 30 ? (x < 60 ? [255, 30, 180] : [20, 200, 230]) : [14, 16, 40])), 96, 60);
+  assert.ok(near(night.accent, "#ff1eb4"), night.accent);
+  assert.ok(near(night.accent2, "#14c8e6"), night.accent2);
+  assert.ok(near(night.base, "#0e1028"), night.base);
+  const grey = measure(paint(() => [120, 120, 120]), 96, 60);
+  assert.ok(lchOf(rgbOf(grey.accent))[1] < 0.03, "a grey picture gets no made-up colour");
+  assert.ok(Math.abs(grey.peak - 120 / 255) < 0.01);
+  const black = measure(paint(() => [0, 0, 0]), 96, 60);
+  const white = measure(paint(() => [255, 255, 255]), 96, 60);
+  assert.deepEqual([black.peak, white.peak, white.spark], [0, 1, 1]);
+  for (const { accent, accent2, base } of [grey, black, white]) for (const color of [accent, accent2, base]) assert.match(color, /^#[0-9a-f]{6}$/);
+});
+
+test("every photograph has its small copy, its credit and its colours, and only the first is in the launcher whole", () => {
+  assert.equal(new Set(photos.map(({ id }) => id)).size, photos.length);
+  assert.deepEqual(readdirSync(at("src/assets/backgrounds")).sort(), photos.map(({ id }) => `${id}.webp`).sort());
+  assert.deepEqual(readdirSync(at("src/assets")).filter((name) => name.endsWith(".webp")), [`${photos[0].id}.webp`]);
+  for (const { id, name, by, page, url, at: place, tones } of photos) {
+    const small = readFileSync(at(`src/assets/backgrounds/${id}.webp`));
+    assert.equal(small.toString("ascii", 8, 12), "WEBP", id);
+    assert.ok(small.length < 40_000, id);
+    assert.ok(name && by, id);
+    assert.ok(page.startsWith("https://unsplash.com/photos/") && url.startsWith("https://images.unsplash.com/photo-"), id);
+    assert.ok(place.length === 2 && place.every((part) => part >= 0 && part <= 100), id);
+    for (const color of [tones.accent, tones.accent2, tones.base]) assert.match(color, /^#[0-9a-f]{6}$/, id);
+    assert.ok(tones.peak > 0 && tones.spark >= tones.peak && tones.spark <= 1, id);
+  }
+});
+
 test("a theme of the player's has the look its file says, Legacy without one, whatever is picked for the built-in ones", () => {
   const mine = { name: "Mine", base: "Midnight" };
   applyTheme("Red", "redline", mine);
@@ -204,18 +387,31 @@ test("a theme of the player's has the look its file says, Legacy without one, wh
   assert.equal(now().variables["--solid-hover"], "#5030a0");
   applyTheme("Gold", "legacy", { ...red, colors: { accentHover: "#00ffff" } });
   assert.deepEqual([now().variables["--accent-hover"], now().variables["--solid-hover"]], ["#00ffff", undefined]);
+  // Glass, with one of its values set again.
+  applyTheme("Gold", "redline", { ...mine, shape: { look: "glass" }, background: { cardOpacity: 0.8 } });
+  assert.deepEqual([now().attributes["data-look"], now().variables["--r3"], now().variables["--card-opacity"], now().variables["--sidebar-opacity"]], ["glass", "16px", "0.8", "0.35"]);
+  applyTheme("Gold", "glass", { ...mine, shape: { look: "frosted" } });
+  assert.equal(now().attributes["data-look"], undefined, "a look that does not exist is Legacy");
 });
 
-test("the styles of Redline count for Redline only", () => {
-  const own = css("src/styles/redline.css").replace(/@keyframes [^{]+\{(?:[^{}]*\{[^{}]*\})*\s*\}/g, "").replace(/@media [^{]+\{([^]*)\}\s*$/, "$1");
-  let depth = 0;
-  const outer = [];
-  for (const part of own.split(/(?<=[{}])/)) {
-    if (part.endsWith("{") && depth++ === 0) outer.push(part.slice(0, -1).trim());
-    if (part.endsWith("}")) depth--;
+test("the styles of a look count for that look only", () => {
+  for (const look of ["redline", "glass"]) {
+    const own = css(`src/styles/${look}.css`).replace(/@keyframes [^{]+\{(?:[^{}]*\{[^{}]*\})*\s*\}/g, "");
+    let depth = 0;
+    // The rules of the file, and those right inside its @media and @container.
+    const rules = [];
+    const inside = [];
+    for (const part of own.split(/(?<=[{}])/)) {
+      if (part.endsWith("{")) {
+        const selector = part.slice(0, -1).trim();
+        if (depth === inside.length) selector.startsWith("@") ? inside.push(selector) : rules.push(selector);
+        depth++;
+      }
+      if (part.endsWith("}") && --depth < inside.length) inside.pop();
+    }
+    assert.ok(rules.length > 1, look);
+    assert.deepEqual(rules.filter((selector) => !selector.startsWith(`:where(:root[data-look="${look}"]`)), [], look);
   }
-  assert.ok(outer.length > 1);
-  assert.deepEqual(outer.filter((selector) => !selector.startsWith(':where(:root[data-look="redline"]')), []);
 });
 
 test("no variable a theme sets reaches the editor and the question whether to keep it", () => {

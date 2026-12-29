@@ -60,7 +60,7 @@
     {
       "id": "shape",
       "tokens": [
-        { "id": "look", "attr": "data-look", "type": "choice", "choices": ["legacy", "redline"], "default": "legacy" },
+        { "id": "look", "attr": "data-look", "type": "choice", "choices": ["legacy", "redline", "glass"], "default": "legacy" },
         { "id": "smallRadius", "var": "--r1", "type": "number", "unit": "px", "min": 0, "max": 12, "step": 1, "default": 5 },
         { "id": "controlRadius", "var": "--r2", "type": "number", "unit": "px", "min": 0, "max": 24, "step": 1, "default": 8 },
         { "id": "cardRadius", "var": "--r3", "type": "number", "unit": "px", "min": 0, "max": 40, "step": 1, "default": 12 },

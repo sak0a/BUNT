@@ -59,6 +59,11 @@ document.documentElement = styleOf(new Element("html"));
 document.adoptedStyleSheets = [];
 document.activeElement = null;
 document.getAnimations = () => [];
+// The picture behind the window.
+document.body = Object.assign(new Element("body"), { prepend() {} });
+globalThis.Image = class extends Element {
+  decode = () => new Promise(() => {});
+};
 /** Whether a dialog of the page is open. */
 let isUnderDialog = false;
 document.querySelector = (selector) => (selector === "dialog:modal" && isUnderDialog ? {} : null);
@@ -437,6 +442,8 @@ test("the editor shows what a theme's look brings, and the colours it has set it
   assert.deepEqual([startOf(theme).get("cardRadius"), startOf(theme).get("solid"), startOf({ ...theme, shape: {} }).get("cardRadius")], [3, "#cf333a", undefined]);
   assert.deepEqual(hardToRead({ ...theme, colors: { solid: "#ffe0e0" } }).map(({ text, back }) => [text, back]), [["solidText", "solid"]]);
   assert.deepEqual(hardToRead({ ...theme, colors: { solid: "#8a1016" } }), []);
+  const glass = { ...theme, shape: { look: "glass" } };
+  assert.deepEqual([startOf(glass).get("cardRadius"), startOf(glass).get("cardOpacity"), startOf(glass).get("accent")], [16, 0.3, "#ffbaba"]);
 });
 
 test("picking a look in the preview goes back to the built-in themes", () => {
@@ -445,5 +452,6 @@ test("picking a look in the preview goes back to the built-in themes", () => {
   preview.actions.use({ id: "Paper Lantern" }, world);
   preview.actions.look({ look: "legacy" }, world);
   preview.actions.look({ look: "redline" }, world);
-  assert.deepEqual(told, [["themes", "redline", "Paper Lantern"], ["themes", "legacy", null], ["themes", "redline", null]]);
+  preview.actions.look({ look: "glass" }, world);
+  assert.deepEqual(told, [["themes", "glass", "Paper Lantern"], ["themes", "legacy", null], ["themes", "redline", null], ["themes", "glass", null]]);
 });

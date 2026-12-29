@@ -28,6 +28,7 @@ function banner(app: App, phase: Phase, tile: Tile, issue: boolean): View {
   const extra = h("p");
   const about = h("div", { class: "home-context" });
   const element = h("section", { class: "card home-banner" }, title, extra, about);
+  if (issue && phase === "ready") element.classList.add("needs-folder");
   return {
     element,
     sync() {

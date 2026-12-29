@@ -72,6 +72,7 @@ pub struct Found {
 #[serde(rename_all = "lowercase")]
 pub enum Look {
     #[default]
+    Glass,
     Redline,
     /// As the launcher was before, and as `jaxe.ps1` is.
     Legacy,
@@ -202,7 +203,7 @@ impl Folder {
         })
     }
 
-    /// The look of every install, Redline until the player picks one.
+    /// The look of every install, Glass until the player picks one.
     pub fn look(&self) -> Look {
         let text = read_file(&self.path.join(LOOK), false, 100);
         text.ok()

@@ -10,6 +10,7 @@ import { FactStore } from "./state/facts.ts";
 import { Jobs } from "./state/jobs.ts";
 import { rows } from "./state/schema.ts";
 import { Settings, type Snapshot, type Update } from "./state/settings.ts";
+import { startLight } from "./theme/light.ts";
 import { scaleFor } from "./theme/scale.ts";
 import { applyTheme } from "./theme/theme.ts";
 
@@ -53,7 +54,7 @@ async function start(): Promise<void> {
     boot = await bridge.boot();
   } catch (error) {
     console.error(error);
-    applyTheme("Red", "redline");
+    applyTheme("Red", "glass");
     host.textContent = t("app.bootFailed");
     host.className = "boot-failed";
     return;
@@ -66,6 +67,7 @@ async function start(): Promise<void> {
   await setLanguage(value("Language"));
   document.documentElement.lang = languageTag();
   startTooltips(new AbortController().signal);
+  startLight(new AbortController().signal);
 
   let shell: Shell;
   const open = (place: Place) => openShell(host, { bridge, frame, settings, facts, jobs, version: boot.version, start: place });

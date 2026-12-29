@@ -1,14 +1,16 @@
 // What the window looks like: the built-in theme of the settings, the player's own that is on or on trial, or the one in
 // the editor.
 import type { App } from "../../app.ts";
-import type { FactStore } from "../../state/facts.ts";
-import { applyTheme, type CustomTheme } from "../../theme/theme.ts";
+import { followPick, sceneNow, tell, whenChanged } from "../backdrops/scene.ts";
+import type { FactStore, Known } from "../../state/facts.ts";
+import { showPicture } from "../../theme/backdrop.ts";
+import { applyTheme, showsPicture, type CustomTheme } from "../../theme/theme.ts";
 import type { Themes } from "./facts.ts";
 
 /** A change of the setting and of the fact that belong together arrive one after the other. */
 const TOGETHER = 40;
 
-let known = (): [setting: string, themes: Themes | undefined] => ["Red", undefined];
+let known = (): [setting: string, themes: Themes | undefined, facts: Known] => ["Red", undefined, {}];
 /** Whether the theme on the page has css of its own. */
 let css = false;
 /** What is in the editor. */
@@ -35,10 +37,16 @@ export function choose(setting: string, themes: Themes | undefined, editing?: Cu
 function show(): void {
   clearTimeout(timer);
   cancelAnimationFrame(frame);
-  const [setting, themes] = known();
+  const [setting, themes, facts] = known();
   const [name, own] = choose(setting, off ? undefined : themes, draft, refused);
   css = own?.css !== undefined;
-  applyTheme(name, themes?.look ?? "redline", own && bare ? { ...own, css: undefined } : own);
+  const { scene, picture } = sceneNow(facts, setting);
+  const had = showsPicture();
+  applyTheme(name, themes?.look ?? "glass", own && bare ? { ...own, css: undefined } : own, scene);
+  // Nothing is decoded for a look that shows no picture.
+  if (showsPicture()) showPicture(picture);
+  // The gallery says whether its pictures show.
+  if (showsPicture() !== had) tell();
 }
 
 /** Takes the css of the theme away until `putCss`. False when there is none. */
@@ -71,8 +79,11 @@ function heard(): void {
 
 /** Before the window is built. Follows what the backend says from then on. */
 export function startLook(facts: FactStore, setting: () => string): void {
-  known = () => [setting(), facts.known.themes];
+  known = () => [setting(), facts.known.themes, facts.known];
+  followPick(facts);
+  whenChanged(() => showTheme(true));
   facts.subscribe((name) => {
+    if (name === "backdrops" || name === "backdrop") return showTheme(true);
     if (name !== "themes") return;
     heard();
     showTheme(false);

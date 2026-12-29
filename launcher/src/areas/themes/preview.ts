@@ -24,7 +24,7 @@ const files = new Map<string, CustomTheme>([
 ]);
 /** The css and layout the player said yes to. */
 const kept = new Set<string>();
-let look: Look = "redline";
+let look: Look = "glass";
 let active: string | null = null;
 let trial: { id: string; number: number; seconds: number } | null = null;
 let trials = 0;

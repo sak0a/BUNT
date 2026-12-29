@@ -109,6 +109,8 @@ export function openShell(host: HTMLElement, { bridge, frame, settings, facts, j
 
   // The page fades out above the dock. The fade ends where the page does, so its last card is never dimmed.
   const fade = () => {
+    // In Glass, dim the photograph once the controls start to scroll over it.
+    scroll.classList.toggle("scrolled", scroll.scrollTop > 8);
     const rest = scroll.scrollHeight - scroll.clientHeight - scroll.scrollTop;
     scroll.style.setProperty("--fade", `${Math.max(0, Math.min(48, rest))}px`);
   };

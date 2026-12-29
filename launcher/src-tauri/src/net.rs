@@ -21,7 +21,7 @@ pub const USER_AGENT: &str = concat!("jaxe-launcher/", env!("CARGO_PKG_VERSION")
 const LARGEST_ANSWER: u64 = 16 << 20;
 
 /// Plain HTTP is only for a test's own server, and tests ask no other.
-fn is_allowed(url: &str) -> bool {
+pub fn is_allowed(url: &str) -> bool {
     let is_own = cfg!(debug_assertions) && url.starts_with("http://127.0.0.1:");
     is_own || (!cfg!(test) && url.starts_with("https://"))
 }
@@ -58,6 +58,18 @@ pub fn get_text(url: &str, seconds: u64) -> io::Result<String> {
         .map_err(io::Error::other)?;
     let body = answer.body_mut().with_config().limit(LARGEST_ANSWER);
     body.read_to_string().map_err(io::Error::other)
+}
+
+/// A file of at most `most` bytes, `None` for a larger one.
+pub fn get_bytes(url: &str, seconds: u64, most: u64) -> io::Result<Option<Vec<u8>>> {
+    let mut answer = agent(url, seconds)?
+        .get(url)
+        .call()
+        .map_err(io::Error::other)?;
+    let mut bytes = vec![];
+    let body = answer.body_mut().with_config().limit(u64::MAX).reader();
+    body.take(most + 1).read_to_end(&mut bytes)?;
+    Ok((bytes.len() as u64 <= most).then_some(bytes))
 }
 
 pub fn get_json(url: &str, seconds: u64) -> io::Result<Value> {
