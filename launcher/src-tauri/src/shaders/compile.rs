@@ -21,6 +21,7 @@ use crate::saves;
 use crate::settings::Settings;
 use crate::start;
 use crate::text;
+use crate::text::Text;
 use crate::title;
 use crate::transfer::plain;
 use crate::ui::{Done, Kind, Stop, Ui};
@@ -175,9 +176,11 @@ fn run(
             stop(&mut child);
             return Err(Stop::Cancelled);
         }
-        let line = log.as_deref().and_then(progress).filter(|l| *l != told);
+        let line = log.as_deref().and_then(last_line).filter(|l| *l != told);
         if let Some(line) = line {
-            ui.step(plain(line.as_bytes()), part(&line));
+            if let Some((text, part)) = progress(&line) {
+                ui.step(text, part);
+            }
             told = line;
         }
         thread::sleep(Duration::from_millis(250));
@@ -215,12 +218,30 @@ fn in_console(command: &mut Command) {
 #[cfg(not(windows))]
 fn in_console(_: &mut Command) {}
 
-/// What the compiler says about its progress in the last line of its log.
-fn progress(log: &Path) -> Option<String> {
+fn last_line(log: &Path) -> Option<String> {
     let text = read_end(log, 8192).ok()?;
     let last = text.trim_end().rsplit('\n').next()?;
-    let line = last.strip_prefix("precompile: ")?.trim();
-    (!line.is_empty()).then(|| line.to_owned())
+    Some(last.trim_end().to_owned())
+}
+
+/// What the compiler says about its progress in the last line of its log, and how far that is.
+fn progress(line: &str) -> Option<(Text, Option<f64>)> {
+    static FINAL: OnceLock<[Regex; 2]> = OnceLock::new();
+    // A run with a full cache can write the final count and the summary between two looks. The caches are written after
+    // the count, so the compiler still runs with either.
+    let [summary, count] = FINAL.get_or_init(|| {
+        [
+            r"^done: \d+ pipeline jobs processed in [\d.]+s including cache writes$",
+            r"^precompile: [^|]+ (\d+) / (\d+)\s+100% in [\d.]+s$",
+        ]
+        .map(|pattern| Regex::new(pattern).expect("a valid pattern"))
+    });
+    let counted = count.captures(line).is_some_and(|c| c[1] == c[2]);
+    if counted || summary.is_match(line) {
+        return Some((text!("msg.compileFinishing"), Some(1.0)));
+    }
+    let line = line.strip_prefix("precompile: ")?.trim();
+    (!line.is_empty()).then(|| (plain(line.as_bytes()), part(line)))
 }
 
 /// How far that is: its first "3 / 12".
@@ -295,7 +316,7 @@ fn is_version(text: &str) -> bool {
 }
 
 /// What the log says about an error, or what to do when it says nothing.
-fn why(logs: Option<&Logs>) -> Vec<crate::text::Text> {
+fn why(logs: Option<&Logs>) -> Vec<Text> {
     let found = logs.and_then(|logs| {
         let path = logs.path("err");
         let tail = read_end(&path, TAIL).ok()?;
@@ -342,11 +363,14 @@ mod tests {
     #[test]
     fn progress_is_the_last_line_of_the_compiler() {
         let t = testing::ctx("compile-progress");
-        let log = |text: &str| progress(&t.file("x.log", text));
+        let log = |text: &str| {
+            let (text, part) = progress(&last_line(&t.file("x.log", text))?)?;
+            Some((text.english(), part))
+        };
         let line = "Preparing shaders 1 / 4  25% | Preparing pipelines 0 / 9  0% | 8 workers";
         assert_eq!(
             log(&format!("start\nprecompile: old\nprecompile: {line}\r\n")).unwrap(),
-            line
+            (line.to_owned(), Some(0.25))
         );
         assert_eq!(part(line), Some(0.25));
         assert_eq!(part("Loading"), None);
@@ -355,7 +379,47 @@ mod tests {
         assert_eq!(log("precompile: 1 / 4\nsome warning\n"), None);
         assert_eq!(log(""), None);
         let long = format!("{}\nprecompile: 3 / 4\n", "é".repeat(9000));
-        assert_eq!(log(&long).unwrap(), "3 / 4");
+        assert_eq!(log(&long).unwrap(), ("3 / 4".to_owned(), Some(0.75)));
+    }
+
+    #[test]
+    fn the_bar_is_full_while_the_compiler_writes_its_caches() {
+        let end = Some((text!("msg.compileFinishing"), Some(1.0)));
+        let counted = "precompile: Preparing pipelines 26 / 26  100% in 3.4s";
+        let summary = "done: 26 pipeline jobs processed in 3.9s including cache writes";
+        assert_eq!(progress(counted), end);
+        assert_eq!(progress(summary), end);
+        // A phase before the last one, the saving after it and other lines are no end.
+        for (line, part) in [
+            ("Preparing shaders 4 / 4 100% | 8 workers", Some(1.0)),
+            ("Preparing pipelines 2 / 26 100% in 3.4s", Some(2.0 / 26.0)),
+            ("saving pipeline cache (3 entries remaining)", None),
+        ] {
+            let told = Some((plain(line.as_bytes()), part));
+            assert_eq!(progress(&format!("precompile: {line}")), told);
+        }
+        for other in [
+            "done: 26 pipeline jobs processed in 3.9s",
+            "done: 26 pipeline jobs processed in 3.9s including cache writes ",
+            "a done: 1 pipeline jobs processed in 1s including cache writes",
+        ] {
+            assert_eq!(progress(other), None, "{other}");
+        }
+        // The texts are the engine's own.
+        for (file, text) in [
+            (
+                "apps/jaxe/src/main.rs",
+                r#""done: {n} pipeline jobs processed in {:.1}s including cache writes""#,
+            ),
+            (
+                "crates/jaxe-gpu/src/pipeline/make.rs",
+                r#""precompile: {} {} in {:.1}s""#,
+            ),
+        ] {
+            let source = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+            let source = fs::read_to_string(source.join(file)).unwrap();
+            assert!(source.contains(text), "{file}");
+        }
     }
 
     #[test]
