@@ -351,3 +351,44 @@ fn sun_shadow_classes_read_the_second_depth_on_every_lane() {
     }
     assert!(failures.is_empty(), "{failures:#?}");
 }
+
+/// The G-buffer keeps the specular colour F as `sqrt(1 - sqrt(1 - F))`. The resolves of decals,
+/// here run as they are written, make that value; the deferred light has to read F back from it.
+#[test]
+fn specular_colour_survives_the_g_buffer() {
+    let decode = |name: &str, stored: f32| {
+        let src = source(name);
+        let mut env = Env::default().with("gbSpec.xyz", Val::F(stored));
+        env.run(src.lines(), &["specSq", "baseAlb"]);
+        env.vars["baseAlb"].float()
+    };
+    let mut failures = Vec::new();
+    for writer in ["c4183d3cbee28e8e", "e4a9f58e3acfcf7b"] {
+        let src = source(writer);
+        // (channel, what the resolve calls it, the store's value)
+        for (channel, stored) in [("x", "o13"), ("y", "o12"), ("z", "o9")] {
+            for f in [0.0, 0.02, 0.04, 0.1, 0.25, 0.5, 0.75, 0.9, 1.0f32] {
+                let mut env = Env::default()
+                    .with("acc.col.x", Val::F(0.0))
+                    .with("acc.col.y", Val::F(0.0))
+                    .with("acc.col.z", Val::F(0.0))
+                    .with(&format!("acc.col.{channel}"), Val::F(f))
+                    .with("acc.a20", Val::F(1.0))
+                    .with("r21", Val::F(0.0));
+                let names = "k0416 cb_ cr_ cg_ w22 u12 u2 u22 u13 u21 u9b o12 o9 o13";
+                let names: Vec<&str> = names.split(' ').collect();
+                let from = src.lines().position(|l| l.contains("float k0416 = ")).unwrap();
+                env.run(src.lines().skip(from), &names);
+                let kept = env.vars[stored].float();
+                assert!((kept - (1.0 - (1.0 - f).sqrt()).sqrt()).abs() < 1e-3, "{writer} {channel}");
+                for reader in ["fast-cs/f0c91b4d2578f5bf", "lighting-history/f0c91b4d2578f5bf"] {
+                    let read = decode(reader, kept);
+                    if (read - f).abs() > 1e-3 {
+                        failures.push(format!("{reader}: {f} from {writer}.{channel} reads {read:.4}"));
+                    }
+                }
+            }
+        }
+    }
+    assert!(failures.is_empty(), "{} of 108:\n{}", failures.len(), failures.join("\n"));
+}
