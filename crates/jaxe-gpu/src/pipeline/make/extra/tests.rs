@@ -319,6 +319,10 @@ fn a_shipped_pipeline_is_loaded_at_its_first_draw_and_not_compiled() {
     let mut draws = Vec::new();
     for (shaders, record) in found.into_iter().skip(usize::from(ahead)).step_by(2) {
         let p = shared(Pending::from_listed(shaders, record.prepare()));
+        // The title translates these at its load, for the material's other states.
+        for shader in &p.shaders {
+            let _ = shader.translated();
+        }
         let start = Instant::now();
         let drawn = ready(&p).is_some();
         draws.push((start.elapsed(), p.built(), drawn));
