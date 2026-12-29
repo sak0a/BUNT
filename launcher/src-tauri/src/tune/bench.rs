@@ -27,7 +27,7 @@ use crate::ui::{Done, Kind, Stop, Ui};
 
 /// `$BenchPreset`: Series X graphics as the profile has them, 1080p with FSR 4 at native size, 60 fps, and nothing
 /// that differs from PC to PC. Without the cap the menus ran at about 1000 fps and the driver removed the device.
-pub const PRESET: [(&str, &str); 57] = [
+pub const PRESET: [(&str, &str); 58] = [
     ("Intro", "Skip"),
     ("FastSimulation", "Off"),
     ("Profile", "High end"),
@@ -39,6 +39,7 @@ pub const PRESET: [(&str, &str); 57] = [
     ("FsrVersion", "4.1 (FSR 4)"),
     ("Taa", "Default"),
     ("FrameRate", "60"),
+    ("BackgroundFps", "Off"),
     ("FrameGen", "Off"),
     ("AntiLag", "Off"),
     ("Hdr", "Off"),

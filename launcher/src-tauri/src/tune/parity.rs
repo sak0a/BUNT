@@ -409,6 +409,12 @@ fn the_benchmark_runs_with_the_settings_of_powershell() {
         .collect();
     assert_eq!(preset, results.preset);
     for (case, expected) in cases.presets.iter().zip(&results.presets) {
+        // The engine would hold a lap at the player's 15 FPS while another window is in front.
+        let set = |settings: &List| {
+            let entry = settings.iter().find(|(key, _)| key == "BackgroundFps");
+            entry.unwrap().1.clone()
+        };
+        assert_eq!([set(&case.settings), set(expected)], ["15", "Off"]);
         let test = install(&format!("tune-preset-{}", case.own.len()), &case.settings);
         let (settings, run) = bench::settings(&test.settings(), case.own);
         assert_eq!(

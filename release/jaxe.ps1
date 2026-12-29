@@ -5095,7 +5095,7 @@ $BenchPreset = [ordered]@{
     Intro = 'Skip'
     FastSimulation = 'Off'
     Profile = 'High end'; GenericProfile = 'Off'; Console = 'Series X'; Resolution = '1080p'; Upscaler = 'FSR'; UpscaleQuality = 'Native'; FsrVersion = '4.1 (FSR 4)'; Taa = 'Default'
-    FrameRate = '60'; FrameGen = 'Off'; AntiLag = 'Off'; Hdr = 'Off'; Ultrawide = 'Off'; Window = 'Borderless'; RayTracing = 'Profile'
+    FrameRate = '60'; BackgroundFps = 'Off'; FrameGen = 'Off'; AntiLag = 'Off'; Hdr = 'Off'; Ultrawide = 'Off'; Window = 'Borderless'; RayTracing = 'Profile'
     MemoryManagement = 'Auto'; StreamBudget = 'Auto'; Vignette = 'Off'; DepthOfField = 'Off'; SpeckleFilter = 'Off'; HeatHaze = 'Off'; ModMenu = 'Off'; Kerosene = 'Off'; Multiplayer = 'Off'; Overlay = 'Off'
     D_full_size_glass = 'Profile'; D_full_size_water = 'Profile'
     D_texture_detail = 'Profile'; D_texture_streaming_quality = 'Profile'; D_lod_scale = 'Profile'; D_grass_lod = 'Profile'; D_small_cull_threshold = 'Profile'

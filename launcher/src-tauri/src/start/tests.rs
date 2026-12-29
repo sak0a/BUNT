@@ -219,6 +219,31 @@ fn switches(test: &Test, card: &Hardware, extra: &str) -> BTreeMap<String, Strin
         .collect()
 }
 
+/// A window in front of the game would hold a lap at the player's 15 FPS.
+#[test]
+fn a_benchmark_keeps_its_speed_behind_another_window() {
+    const NAME: &str = "JAXE_BACKGROUND_FPS";
+    let test = place("start-background");
+    let card = card("AMD Radeon RX 9070 XT", Gen::Rdna4, 16);
+    let sent = |settings: &Settings, run| {
+        let plan = plans::plan(&test.ctx, &card, settings, run, None);
+        plan.env.text(NAME).to_owned()
+    };
+    let mut saved = test.settings();
+    assert_eq!(saved.get("BackgroundFps"), "15");
+    for rate in ["15", "5", "60", "Off"] {
+        saved.set("BackgroundFps", rate);
+        // The game is limited in play, as the player has it.
+        let played = if rate == "Off" { "" } else { rate };
+        assert_eq!(sent(&saved, Run::Play), played);
+        let (lap, run) = bench::settings(&saved, "");
+        assert_eq!(sent(&lap, run), "", "{rate}");
+    }
+    // One side of a comparison can still ask for it.
+    let (lap, run) = bench::settings(&saved, "BackgroundFps=30");
+    assert_eq!(sent(&lap, run), "30");
+}
+
 /// `JAXE_RDNA4` as the engine reads it on an RX 9070 XT, in a process of its own.
 fn trials(value: &str) -> u32 {
     let name = "start::tests::features_without_a_measurement_stay_off_until_someone_turns_them_on";

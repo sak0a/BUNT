@@ -329,6 +329,7 @@ try {
     Read-Form
     $beforePicks = [IO.File]::ReadAllText("$dir\launcher-wrote.ini")
     Start-Benchmark $s $hw | Out-Null
+    if ($s.BackgroundFps -ne '15' -or $env:JAXE_BACKGROUND_FPS) { throw 'Benchmark must keep its speed behind another window' }
     if ($script:lastArguments[-2] -ne '--' -or $script:lastArguments[-1] -ne '-skipToIIS' -or
         $script:lastStartupProfile -or $s.Intro -ne 'Play') { throw 'Benchmark must skip the intro independently of Play' }
     if (!($runs[-1] -match '^release=2026\.12\.22\.2 mode=benchmark startedUtc=')) { throw 'Benchmark mislabeled as Play' }
