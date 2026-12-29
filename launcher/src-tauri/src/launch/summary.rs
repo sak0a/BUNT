@@ -1,5 +1,7 @@
 //! What a plan says about itself, in English.
 
+use std::borrow::Cow;
+
 use crate::neural::GONE;
 use crate::pairs::Pairs;
 
@@ -31,7 +33,7 @@ impl Draft<'_> {
             sum += &format!(" + {} frame gen", self.frame_gen);
         }
         sum += self.native_neural();
-        sum += self.other_upscaler();
+        sum += &self.other_upscaler();
         if let Some(suite) = &self.amdnr {
             sum += &neural(suite);
         }
@@ -93,7 +95,7 @@ impl Draft<'_> {
 
     /// NoExcuse-SR, DittoSR and FSR 4.1.2 Lite, for the start to set up. Frame generation and the neural page's setups
     /// come first.
-    fn other_upscaler(&mut self) -> &'static str {
+    fn other_upscaler(&mut self) -> Cow<'static, str> {
         let taken = self.opti.is_some() || self.amdnr.is_some();
         let bench = self.run.is_bench();
         let fsr = self.is("JAXE_UPSCALER", "fsr");
@@ -102,39 +104,39 @@ impl Draft<'_> {
         }
         let (mode, said) = if self.ditto {
             if self.s.on("Multiplayer") || bench || self.is("JAXE_DRIVE_BENCH", "1") {
-                return ", DittoSR skipped (offline Play only)";
+                return ", DittoSR skipped (offline Play only)".into();
             }
             if taken || !fsr {
-                return ", DittoSR skipped (other backend)";
+                return ", DittoSR skipped (other backend)".into();
             }
             // Only the upscaler takes the place of FSR 3.1's. The frame generator stays as it is.
             self.game.set("fsr_version", "3.1");
             ("dittosr", ", DittoSR requested (check Home)")
         } else if self.lite && fsr {
             if taken || bench {
-                return ", Lite skipped (other backend or benchmark)";
+                return ", Lite skipped (other backend or benchmark)".into();
             }
             ("lite", ", Lite requested (check Home)")
         } else {
-            return "";
+            return "".into();
         };
         self.opti = Some(Opti {
             mode: mode.to_owned(),
             upscaler: "fsr".to_owned(),
             ..Opti::default()
         });
-        said
+        said.into()
     }
 
     /// NoExcuse-SR is the player's own OptiScaler plugin, for the RX 6000 and the RX 7000.
-    fn own_plugin(&mut self, is_taken: bool) -> &'static str {
+    fn own_plugin(&mut self, is_taken: bool) -> Cow<'static, str> {
         let suits = matches!(upscaler_series(self.hw), Some(6 | 7));
         if !suits
             || self.s.on("Multiplayer")
             || self.run.is_bench()
             || self.is("JAXE_DRIVE_BENCH", "1")
         {
-            return ", NoExcuse-SR skipped (offline RX 6000/7000 only)";
+            return ", NoExcuse-SR skipped (offline RX 6000/7000 only)".into();
         }
         let version = self.e.text("JAXE_FSR_VERSION");
         if is_taken
@@ -143,12 +145,15 @@ impl Draft<'_> {
             || version.starts_with("3.")
             || !self.e.text("JAXE_FSR_PATH").is_empty()
         {
-            return ", NoExcuse-SR skipped (other backend)";
+            return ", NoExcuse-SR skipped (other backend)".into();
         }
-        let (sr_mode, said) = match self.s.get("NoExcuseMode").to_ascii_lowercase().as_str() {
-            "balanced" => (1, ", NoExcuse-SR requested (Balanced)"),
-            "performance" => (2, ", NoExcuse-SR requested (Performance)"),
-            _ => (0, ", NoExcuse-SR requested (Quality)"),
+        // Said as it is written in the file: `neural/prepare.rs` looks for these words when the plugin is not there.
+        let mode = self.s.get("NoExcuseMode");
+        let said = format!(", NoExcuse-SR requested ({mode})");
+        let sr_mode = match mode.to_ascii_lowercase().as_str() {
+            "balanced" => 1,
+            "performance" => 2,
+            _ => 0,
         };
         self.opti = Some(Opti {
             mode: "noexcuse".to_owned(),
@@ -156,7 +161,7 @@ impl Draft<'_> {
             sr_mode,
             ..Opti::default()
         });
-        said
+        said.into()
     }
 
     /// Multiplayer needs the rebuilt VISE core for either menu. Says why Insert and F12 do nothing.

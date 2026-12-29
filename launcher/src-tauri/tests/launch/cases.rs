@@ -698,6 +698,7 @@ fn own_details(cases: &mut Vec<Case>, count: usize) {
                     ("Extra", "JAXE_FSR_VERSION=3.1"),
                     ("Extra", "JAXE_FSR_PATH=C:\\fsr"),
                     ("NoExcuseMode", "Balanced"),
+                    ("NoExcuseMode", "performance"),
                     ("Theme", "Windows"),
                 ] {
                     for pc in [0, 2, 3, 4] {

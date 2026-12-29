@@ -547,6 +547,7 @@ fn every_branch_was_seen(cases: &[Case], answers: &[String]) {
         ", Lite requested",
         ", Lite skipped",
         ", NoExcuse-SR requested (Balanced)",
+        ", NoExcuse-SR requested (performance)",
         ", NoExcuse-SR skipped (offline RX 6000/7000 only)",
         ", NoExcuse-SR skipped (other backend)",
         "noexcuse||fsr||2",
