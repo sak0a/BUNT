@@ -13,6 +13,7 @@ pub(super) fn unmaterialized(shape: &Shape) -> Arc<Hosted> {
         ready: AtomicBool::new(false),
         sent: AtomicU64::new(0),
         queued: Default::default(),
+        copied: AtomicBool::new(false),
         left: AtomicBool::new(false),
         entries: Default::default(),
         rest: SHADER_READ,

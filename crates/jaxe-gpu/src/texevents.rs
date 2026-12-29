@@ -513,6 +513,11 @@ pub(crate) struct Hosted {
     sent: AtomicU64,
     /// Copies into it queued and not drained yet.
     queued: std::sync::atomic::AtomicU32,
+    /// A drain handed out a copy of its bytes ([`consume`]), which may still be
+    /// on its way: the first of a texture can wait on the copy queue for the
+    /// submission that reads it (`host/stream_copy.rs`), not [`Hosted::ready`]
+    /// until then.
+    copied: AtomicBool,
     /// Its entry left the registry (released, or replaced by a later event
     /// at its address): a slot held for it is decided again ([`due`]). A
     /// mip handle's texture may be the entry of several handles at once, and
@@ -602,6 +607,7 @@ impl Hosted {
             ready: AtomicBool::new(false),
             sent: AtomicU64::new(0),
             queued: Default::default(),
+            copied: AtomicBool::new(false),
             left: AtomicBool::new(false),
             entries: Default::default(),
             rest: SHADER_READ,
@@ -666,6 +672,7 @@ impl Hosted {
             ready: AtomicBool::new(false),
             sent: AtomicU64::new(0),
             queued: Default::default(),
+            copied: AtomicBool::new(false),
             left: AtomicBool::new(false),
             entries: Default::default(),
             rest: SHADER_READ,
@@ -5071,8 +5078,8 @@ pub(crate) struct Upload {
     /// The upload memory and the offset of its bytes, with the shape that
     /// lays them out; none: no copy.
     from: Option<(ID3D12Resource, u64, Arc<Shape>)>,
-    /// With no copy: the texture never had one, and lists may read it from
-    /// this drain on. It is filled with zeros, not left as its memory was
+    /// With no copy: the texture never had one ([`Hosted::copied`]), and lists
+    /// may read it from this drain on. It is filled with zeros, not left as its memory was
     /// (another texture's texels, as a rule).
     zeros: bool,
 }
@@ -5513,6 +5520,9 @@ fn consume(pending: Vec<Pending>) -> Vec<Upload> {
         {
             add(COPIES, f.parts.len() as u64);
         }
+        if from.is_some() {
+            late.hosted.copied.store(true, Relaxed);
+        }
         // (Its bytes could not be detiled, and will not be.)
         let zeros = undetiled && !late.hosted.ready();
         uploads.push(Upload {
@@ -5525,7 +5535,8 @@ fn consume(pending: Vec<Pending>) -> Vec<Upload> {
 }
 
 /// Each texture of `unfilled`, which has its first drain without its copy, is
-/// filled with zeros, unless another upload of the same drain fills it.
+/// filled with zeros, unless a copy of its bytes was handed out, by this drain
+/// or an earlier one: zeros would go over it.
 fn fill_with_zeros(uploads: &mut Vec<Upload>, unfilled: Vec<Arc<Hosted>>) {
     uploads.extend(unfilled.into_iter().map(|hosted| Upload {
         hosted,
@@ -5533,12 +5544,12 @@ fn fill_with_zeros(uploads: &mut Vec<Upload>, unfilled: Vec<Arc<Hosted>>) {
         zeros: true,
     }));
     if uploads.iter().any(|u| u.zeros) {
-        let mut filled: std::collections::BTreeSet<usize> = uploads
-            .iter()
-            .filter(|u| u.from.is_some())
-            .map(|u| Arc::as_ptr(&u.hosted) as usize)
-            .collect();
-        uploads.retain(|u| !u.zeros || filled.insert(Arc::as_ptr(&u.hosted) as usize));
+        let mut filled = std::collections::BTreeSet::new();
+        uploads.retain(|u| {
+            !u.zeros
+                || !u.hosted.copied.load(Relaxed)
+                    && filled.insert(Arc::as_ptr(&u.hosted) as usize)
+        });
     }
 }
 

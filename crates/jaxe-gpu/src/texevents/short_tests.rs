@@ -311,6 +311,36 @@ fn another_upload_of_the_same_drain_fills_the_texture_instead_of_zeros() {
     );
 }
 
+/// The first copy is on the copy queue, not taken over by the graphics queue
+/// yet (`host/stream_copy.rs` parks it), when an update finds no memory.
+#[test]
+fn a_copy_on_its_way_is_not_covered_with_zeros() {
+    alone("a_copy_on_its_way_is_not_covered_with_zeros", || {
+        let title = [vec![9u8; BYTES], vec![8u8; BYTES]];
+        let (address, parked) = placed(&title[0]);
+        memory_is_back();
+        let first = take().expect("the first copy");
+        assert!(first.uploads[0].from.is_some() && !parked.ready());
+        REFUSE.store(true, Relaxed);
+        with_queue(|q| q.arena = None);
+        ours(address as usize, 4);
+        // Beside it one that never had a copy.
+        let (_, never) = placed(&title[1]);
+        let drained = take().expect("the zeros of the second");
+        let zeros: Vec<_> = drained.uploads.iter().filter(|u| u.zeros).collect();
+        assert!(
+            !zeros.iter().any(|u| Arc::ptr_eq(&u.hosted, &parked)),
+            "zeros over the copy that was sent"
+        );
+        assert!(zeros.iter().any(|u| Arc::ptr_eq(&u.hosted, &never)));
+        drained.uploads.iter().for_each(|u| u.sent(2));
+        // Nor where the update's bytes cannot be detiled.
+        with_queue(|q| *q.uploads[0].late.state() = Bytes::Read(None, 0));
+        let drained = take().expect("the upload without a copy");
+        assert!(drained.uploads.iter().all(|u| !u.zeros));
+    });
+}
+
 /// Every row of every slice of each level is written once, from inside the
 /// buffer.
 #[test]
