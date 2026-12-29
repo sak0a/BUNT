@@ -15,9 +15,9 @@ SOURCE = Path(__file__).resolve().parents[2] / "crates/jaxe-hle/src"
 # The upstream commit whose drive sources were reviewed. The waypoints, the default camera path and its
 # route_blake3 are those of 703aff4925589195a9a1145e29b9709be2002028, the earlier pin. The scene is not:
 # since b938e64e the drive clears police activity, so check drive_setup in window.py before comparing laps.
-COMMIT = "8175d28ac2468d4258cce2589eb3467b5b110bf9"
+COMMIT = "82e6cb06e9cfba264cf2728132f4d9589b68095a"
 PINS = {
-    "benchfly.rs": "6e5edad84a3dd4a4cdd675785da3a4491a9caf518397b6657afb62788ce740e9",
+    "benchfly.rs": "9efafb43c5630fd48eaf6a48338e49406ddf1a5394d2b03924fadcc152220434",
     "benchfly/camera.rs": "cb570b5c74651ac62a5791eb4415cf5a816ae00e33daf15a7c7e9dab1472d96e",
 }
 SPEED = 20

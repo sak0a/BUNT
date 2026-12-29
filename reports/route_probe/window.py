@@ -60,7 +60,7 @@ ROUTE_DIGESTS = {
 
 def expected_digest(args):
     suffix = " speed=20 up=6 laps=1 loop"
-    require(route.COMMIT == "8175d28ac2468d4258cce2589eb3467b5b110bf9" and args.endswith(suffix),
+    require(route.COMMIT == "82e6cb06e9cfba264cf2728132f4d9589b68095a" and args.endswith(suffix),
             "review camera and route pins for this version")
     payload = f"camera-v2|{args.removesuffix(suffix)}|6".encode("ascii")
     pinned = ROUTE_DIGESTS.get(hashlib.sha256(payload).hexdigest())
