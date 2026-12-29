@@ -8,16 +8,16 @@ use std::collections::HashMap;
 const LISTED: u64 = 0x7168_dd78_1ca7_efb9;
 const OTHER: u64 = 0x7168_dd78_1ca7_efb8;
 
-const fn vgpr(n: u32) -> u32 {
+pub(super) const fn vgpr(n: u32) -> u32 {
     256 + n
 }
-const fn vop1(op: u32, dst: u32, src: u32) -> u32 {
+pub(super) const fn vop1(op: u32, dst: u32, src: u32) -> u32 {
     0x7e00_0000 | dst << 17 | op << 9 | src
 }
-const fn vop2(op: u32, dst: u32, src0: u32, vsrc1: u32) -> u32 {
+pub(super) const fn vop2(op: u32, dst: u32, src0: u32, vsrc1: u32) -> u32 {
     op << 25 | dst << 17 | vsrc1 << 9 | src0
 }
-const V_MOV_B32: u32 = 0x01;
+pub(super) const V_MOV_B32: u32 = 0x01;
 const V_CVT_F32_U32: u32 = 0x06;
 const V_CVT_U32_F32: u32 = 0x07;
 const V_ADD_F32: u32 = 0x03;
@@ -100,12 +100,13 @@ use Val::{Float, Int, Row, Unknown};
 
 /// What the program of `dxil` stores with its root constants as `input`. A value the store does
 /// not need may stay unknown.
-fn run(dxil: &[u8], input: [u32; 4]) -> u32 {
+pub(super) fn run(dxil: &[u8], input: [u32; 4]) -> u32 {
     const MODULE: u64 = 8;
     const CONSTANTS: u64 = 11;
     const FUNCTION: u64 = 12;
     const TYPES: u64 = 17;
     let (mut types, mut float, mut void, mut returns) = (0, None, None, HashMap::new());
+    let (mut bit, mut of_constants) = (None, 0);
     let mut vals: Vec<Val> = Vec::new();
     for (block, code, ops) in records(dxil) {
         let val = |k: usize| vals[vals.len() - ops[k] as usize];
@@ -115,17 +116,24 @@ fn run(dxil: &[u8], input: [u32; 4]) -> u32 {
                 match code {
                     2 => void = Some(types),
                     3 => float = Some(types),
+                    7 if ops[0] == 1 => bit = Some(types),
                     21 => drop(returns.insert(types, ops[1])),
                     _ => {}
                 }
                 types += 1;
                 continue;
             }
-            (CONSTANTS, 1) => continue,
+            (CONSTANTS, 1) => {
+                of_constants = ops[0];
+                continue;
+            }
+            (CONSTANTS, 2) if Some(of_constants) == float => Float(0.0),
+            (CONSTANTS, 2) => Int(0),
             // The low bit is the sign.
             (CONSTANTS, 4) => {
                 let v = (ops[0] >> 1) as u32;
-                Int(if ops[0] & 1 == 1 { v.wrapping_neg() } else { v })
+                let v = if ops[0] & 1 == 1 { v.wrapping_neg() } else { v };
+                Int(if Some(of_constants) == bit { v & 1 } else { v })
             }
             (CONSTANTS, 6) => Float(f32::from_bits(ops[0] as u32)),
             (CONSTANTS, _) | (MODULE, 7 | 8) => Unknown,
@@ -135,8 +143,10 @@ fn run(dxil: &[u8], input: [u32; 4]) -> u32 {
                 (2, Float(a), Float(b)) => Float(a * b),
                 (0, Int(a), Int(b)) => Int(a.wrapping_add(b)),
                 (2, Int(a), Int(b)) => Int(a.wrapping_mul(b)),
+                (7, Int(a), Int(b)) => Int(a << b),
                 (10, Int(a), Int(b)) => Int(a & b),
                 (11, Int(a), Int(b)) => Int(a | b),
+                (12, Int(a), Int(b)) => Int(a ^ b),
                 _ => Unknown,
             },
             (FUNCTION, 3) => match (ops[2], val(0)) {
@@ -148,6 +158,12 @@ fn run(dxil: &[u8], input: [u32; 4]) -> u32 {
             },
             (FUNCTION, 28) => match (ops[2], val(0), val(1)) {
                 (1, Float(a), Float(b)) => Int(u32::from(a == b)), // fcmp oeq
+                (2, Float(a), Float(b)) => Int(u32::from(a > b)),
+                (4, Float(a), Float(b)) => Int(u32::from(a < b)),
+                (32, Int(a), Int(b)) => Int(u32::from(a == b)), // icmp eq
+                (33, Int(a), Int(b)) => Int(u32::from(a != b)),
+                (38, Int(a), Int(b)) => Int(u32::from(a as i32 > b as i32)),
+                (40, Int(a), Int(b)) => Int(u32::from((a as i32) < b as i32)),
                 _ => Unknown,
             },
             (FUNCTION, 29) => match val(2) {
@@ -188,7 +204,7 @@ fn run(dxil: &[u8], input: [u32; 4]) -> u32 {
     panic!("nothing is stored");
 }
 
-fn translated(hash: u64, body: &[u32]) -> Vec<u8> {
+pub(super) fn translated(hash: u64, body: &[u32]) -> Vec<u8> {
     let _hash = enter_hash(hash);
     emit_image_load_cs(body)
 }

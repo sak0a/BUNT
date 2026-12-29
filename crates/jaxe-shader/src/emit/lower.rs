@@ -718,6 +718,8 @@ struct Lower<'a> {
     floats: HashMap<Value, V>,
     /// In a program that numbers ray records: what a record's place is made of.
     places: Option<super::by_hash::whole_places::Places>,
+    /// In a program whose limit is lifted: the limit, and what its compare gave.
+    lift: Option<super::by_hash::lifted_limits::Lift>,
     /// DXIL block per IR block (unreachable: none).
     block: Vec<Option<usize>>,
     cur: usize,
@@ -4084,6 +4086,7 @@ impl<'a> Lower<'a> {
             vals: HashMap::new(),
             floats: HashMap::new(),
             places: super::by_hash::whole_places::Places::of_current(),
+            lift: super::by_hash::lifted_limits::Lift::of(p),
             block: vec![None; p.blocks.len()],
             cur: 0,
             bools: HashMap::new(),
@@ -14921,8 +14924,22 @@ impl<'a> Lower<'a> {
             }
             _ => return Err(inst.name()),
         };
+        let r = self.lifted(inst.machine.offset, r);
         self.lane_bits_for(inst, r);
         Ok(())
+    }
+
+    /// The result `r` of the vector compare at `offset`, or what [`Self::lift`] makes of it.
+    fn lifted(&mut self, offset: usize, r: V) -> V {
+        use super::by_hash::lifted_limits::Outcome;
+        match self.lift.as_mut().map_or(Outcome::Own, |l| l.compare(offset, r)) {
+            Outcome::Own => r,
+            Outcome::Lifted => self.s.m.bool(true),
+            Outcome::Within(within, over) => {
+                let over = self.s.m.bool(over);
+                self.s.m.select(self.cur, within, r, over)
+            }
+        }
     }
 
     fn lane(&mut self, inst: &Inst, value: Option<bool>) {

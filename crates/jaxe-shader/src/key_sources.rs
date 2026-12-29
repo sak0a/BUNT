@@ -81,7 +81,7 @@ const KEPT: &[Kept] = &[
         // feed_code keys both sun tile edits when JAXE_SUN_TILE_PACK is active.
         // It keys the two words of by_hash/tile_balance.rs too, unless they are switched off.
         path: "emit/by_hash.rs",
-        ours: 0x115c95daceb7f6f8,
+        ours: 0xab263d06eb970137,
         upstream: include_str!("../key-sources/v2026.12.18.7/emit/by_hash.rs.txt"),
         upstream_fnv: 0xab75c522e3a21219,
     },
@@ -105,13 +105,14 @@ const KEPT: &[Kept] = &[
     // The packed triangle rejection test only runs in mesh emulation.
     // Ray record places are followed only in the programs of by_hash/whole_places.rs,
     // which rules_for keys by that file. No other program's code changes.
+    // The limit of by_hash/lifted_limits.rs is lifted in its one program, keyed the same way.
     // Polaris uses the current sources directly, bypassing this alias.
     // Cube array samples are only of the programs in CUBE_ARRAYS, which feed_lowering keys.
     // Lamp shadow fences are only in the programs of by_hash/lamp_shadow_fences.rs, which
     // rules_for keys while the switch in native.rs is on.
     Kept {
         path: "emit/lower.rs",
-        ours: 0xb7985896845fb37b,
+        ours: 0x5a5a88379c09ca01,
         upstream: include_str!("../key-sources/v2026.12.22.3/emit/lower.rs.txt"),
         upstream_fnv: 0x0a889a00ccaeb94f,
     },
