@@ -1539,8 +1539,12 @@ static ENDED: std::sync::Mutex<std::collections::VecDeque<(u64, u32)>> =
     std::sync::Mutex::new(std::collections::VecDeque::new());
 static ENDED_COUNT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 /// Entries [`ENDED`] keeps: after more releases than this between two asks,
-/// the asker is told that it does not have them all.
-const ENDED_LOG: usize = 1 << 14;
+/// the asker is told that it does not have them all, and the pass over the
+/// buffer views picked by index looks at every slot of its heap (0.1 s at
+/// best). A frame of aiming ends 34,000 to 42,000 views (counted by s3lverd
+/// and vanya890; the length of the log is LarpCity's, f8713db,
+/// `crates/larp-gpu/src/descriptor.rs`, GPL-3.0-or-later). 4 MiB.
+const ENDED_LOG: usize = 1 << 18;
 
 /// How many table entries releases have ended so far. A record read after
 /// this count names a view a later release ends only with a later count.
@@ -1554,18 +1558,21 @@ pub(crate) fn ended_in(after: u64, upto: u64) -> Option<Vec<u32>> {
     if upto <= after {
         return Some(Vec::new());
     }
-    let log = ENDED.lock().unwrap_or_else(|e| e.into_inner());
-    if log.front().is_none_or(|e| e.0 > after + 1) {
-        return None;
-    }
-    Some(
-        log.iter()
-            .rev()
-            .skip_while(|e| e.0 > upto)
-            .take_while(|e| e.0 > after)
-            .map(|e| e.1)
-            .collect(),
-    )
+    ended_from(&ENDED.lock().unwrap_or_else(|e| e.into_inner()), after, upto)
+}
+
+/// [`ended_in`] of `log`, whose counts follow one another with none left out:
+/// the entry of a count is found by its place, so that a release does not wait
+/// for a walk over a long log.
+fn ended_from(
+    log: &std::collections::VecDeque<(u64, u32)>,
+    after: u64,
+    upto: u64,
+) -> Option<Vec<u32>> {
+    let first = log.front()?.0;
+    let from = usize::try_from((after + 1).checked_sub(first)?).ok()?;
+    let to = usize::try_from(upto + 1 - first).ok()?.min(log.len());
+    Some(log.range(from.min(to)..to).map(|e| e.1).collect())
 }
 
 /// The table entry the record at `handle` names, if it names one: a view of
@@ -1607,6 +1614,9 @@ pub(crate) fn forget(resource: usize) {
         views.free.push(i);
         if ended.len() == ENDED_LOG {
             ended.pop_front();
+        } else if ended.capacity() == 0 {
+            // (Its memory at once: grown, it would be copied under both locks.)
+            ended.reserve_exact(ENDED_LOG);
         }
         // (The count is given under the log's lock: the log's are in order.)
         ended.push_back((
@@ -2142,6 +2152,44 @@ static FUNCTIONS: Table<24> = {
 #[cfg(test)]
 mod tests {
     use super::{normalize_placed_desc, shape_of};
+
+    /// 42,000 views end between two passes over the buffer views shaders pick by index, as in a
+    /// frame of aiming: the next pass is told which, and looks at their slots only.
+    #[test]
+    fn every_view_a_heavy_frame_ends_is_told_to_the_next_pass() {
+        let resource = std::ptr::from_ref(Box::leak(Box::new(0u64))) as usize;
+        let made: std::collections::BTreeSet<u32> = (0..42_000)
+            .map(|n| super::words_for(super::View::Shader(resource, Some([n; 10])))[0])
+            .collect();
+        assert_eq!(made.len(), 42_000);
+        let before = super::ended_count();
+        super::forget(resource);
+        let told = super::ended_in(before, super::ended_count());
+        let told = told.expect("the log lost some, so every slot of the heap is looked at");
+        // (Other tests' views may end meanwhile.)
+        assert!(made.is_subset(&told.into_iter().collect()));
+    }
+
+    #[test]
+    fn a_window_of_the_log_is_its_own_views_or_told_to_be_incomplete() {
+        let keep = 5;
+        let mut log = std::collections::VecDeque::new();
+        assert_eq!(super::ended_from(&log, 0, 1), None);
+        for count in 1..=12u64 {
+            if log.len() == keep {
+                log.pop_front();
+            }
+            log.push_back((count, count as u32 * 7));
+            for after in 0..14 {
+                for upto in after + 1..16 {
+                    let kept = log.front().is_some_and(|e| e.0 <= after + 1);
+                    let all = (after + 1..=upto.min(count)).map(|c| c as u32 * 7).collect();
+                    let asked = super::ended_from(&log, after, upto);
+                    assert_eq!(asked, kept.then_some(all), "{after}..={upto} of {count}");
+                }
+            }
+        }
+    }
 
     #[test]
     fn stripes_separate_slots_and_repeated_heap_offsets() {

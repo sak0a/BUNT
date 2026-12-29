@@ -2695,6 +2695,55 @@ pub(crate) fn forget_heap(host: &crate::descriptor::host::HostHeap) {
     drop(gone);
 }
 
+/// Adds the slots whose record names one of `entries` ([`Picks::by_entry`]) to
+/// `slots`. Few are looked up one by one. Many, as a frame of aiming ends, are
+/// met in one walk of both in order.
+fn slots_of(
+    by_entry: &std::collections::BTreeSet<(u32, u32)>,
+    mut entries: Vec<u32>,
+    slots: &mut Vec<u32>,
+) {
+    if entries.len() < by_entry.len() / 32 {
+        for entry in entries {
+            slots.extend(by_entry.range((entry, 0)..=(entry, u32::MAX)).map(|&(_, slot)| slot));
+        }
+        return;
+    }
+    entries.sort_unstable();
+    let mut ended = entries.into_iter().peekable();
+    for &(entry, slot) in by_entry {
+        while ended.next_if(|&e| e < entry).is_some() {}
+        match ended.peek() {
+            Some(&e) if e == entry => slots.push(slot),
+            Some(_) => {}
+            None => break,
+        }
+    }
+}
+
+#[test]
+fn ended_views_name_the_same_slots_however_many_ended() {
+    // Entries 0, 3, 6 ..., of which every fifth is named by two slots.
+    let by_entry: std::collections::BTreeSet<(u32, u32)> = (0..4000u32)
+        .flat_map(|n| [(3 * n, 9000 - n), (3 * n, 20_000 + n)].into_iter().take(1 + usize::from(n % 5 == 0)))
+        .collect();
+    for many in [0u32, 1, 20, 140, 160, 3000, 40_000] {
+        // Out of order, some twice, some no slot's.
+        let entries: Vec<u32> = (0..many).map(|n| n.wrapping_mul(7919) % 13_000).collect();
+        let named: std::collections::BTreeSet<u32> = entries.iter().copied().collect();
+        let mut expected: Vec<u32> =
+            by_entry.iter().filter(|(e, _)| named.contains(e)).map(|&(_, s)| s).collect();
+        let mut slots = vec![77];
+        slots_of(&by_entry, entries, &mut slots);
+        assert_eq!(slots.remove(0), 77);
+        for s in [&mut slots, &mut expected] {
+            s.sort_unstable();
+            s.dedup();
+        }
+        assert_eq!(slots, expected, "{many}");
+    }
+}
+
 impl Picks {
     fn take(&mut self, slot: u32) -> Option<Picked> {
         let was = self.slots.remove(&slot)?;
@@ -5412,14 +5461,7 @@ impl State {
                 let written = slots.len();
                 let _z_ent =
                     jaxe_tracy::zone_fine!("heap pass: ended entries", "{}", entries.len());
-                for entry in entries {
-                    slots.extend(
-                        picks
-                            .by_entry
-                            .range((entry, 0)..=(entry, u32::MAX))
-                            .map(|&(_, slot)| slot),
-                    );
-                }
+                slots_of(&picks.by_entry, entries, &mut slots);
                 drop(_z_ent);
                 let released = slots.len();
                 let _z_ch = jaxe_tracy::zone_fine!(
