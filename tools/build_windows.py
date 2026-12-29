@@ -13,7 +13,7 @@ from urllib.error import HTTPError
 from urllib.request import urlopen
 from zipfile import BadZipFile, ZIP_DEFLATED, ZipFile
 
-from check_release_zip import check_release
+from check_release_zip import bundle_problems, check_release
 from build_setup import make_setup
 
 
@@ -208,6 +208,33 @@ def shaders(folder, expected, inventory):
     return files
 
 
+def launcher_source(root):
+    """The launcher before Export-Launcher.ps1 joins it. The pins in it decide which bundles it accepts."""
+    release = root / "release"
+    return b"\n".join(p.read_bytes() for p in (release / "jaxe.ps1", *sorted((release / "launcher").glob("*.ps1"))))
+
+
+def check_runtime(root, runtime):
+    """Before the long build, name each bundled file this launcher needs and the runtime lacks."""
+    with ZipFile(runtime) as base:
+        names = set(base.namelist())
+
+        def read(name):
+            if name in FROM_SOURCE:
+                return (root / "release" / name).read_bytes()
+            return base.read(name) if name in names else None
+
+        problems = bundle_problems(launcher_source(root), read)
+        old = {shader_id(n.removeprefix("bin/shader-replace/")) for n in names
+               if n.startswith("bin/shader-replace/") and not n.endswith("/")}
+        if retired := old - shader_list(root / "shaders/replace"):
+            problems.append(f"bin/shader-replace has shaders this checkout does not make: {some(retired)}")
+    if problems:
+        raise ValueError(f"the runtime {runtime.name} cannot supply this launcher\n  - "
+                         + "\n  - ".join(problems)
+                         + "\nMake a new runtime as docs/windows-runtime.md describes")
+
+
 def assemble(root, runtime, engine, launcher, script, archive, version):
     release = root / "release"
     replace = {
@@ -291,13 +318,24 @@ def package(root, runtime, engine, launcher, version):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--version", help="numeric release version, e.g. 2026.12.26.1")
+    parser.add_argument("--check-runtime", type=Path, metavar="ZIP",
+                        help="only check whether ZIP can become the pinned runtime, on any system")
     args = parser.parse_args()
+    if args.check_runtime:
+        try:
+            check_runtime(ROOT, args.check_runtime)
+            print(f"{args.check_runtime.name} has every bundled file this launcher needs\n"
+                  f"SHA-256 {digest(args.check_runtime)}")
+        except (OSError, ValueError, BadZipFile) as error:
+            parser.exit(1, f"Unusable runtime: {error}\n")
+        return
     if args.version and not re.fullmatch(r"[0-9]+(?:\.[0-9]+){1,3}", args.version):
         parser.error("use a numeric version without a leading v")
     if sys.platform != "win32":
         parser.error("build on Windows x64")
     try:
         runtime = runtime_archive(ROOT / "target/package-cache")
+        check_runtime(ROOT, runtime)
         engine, launcher = build_programs(ROOT)
         package(ROOT, runtime, engine, launcher, args.version)
     except (OSError, ValueError, BadZipFile, subprocess.CalledProcessError) as error:

@@ -32,6 +32,10 @@ SOURCES = build.ROOT / "shaders/replace"
 SHADER_LIST = build.shader_list
 
 
+def kerosene(version):
+    return b"MZ" + "Kerosene for Jaxe (F12)".encode("utf-16le") + f"\0{version}\0".encode("utf-16le")
+
+
 class WindowsPackage(unittest.TestCase):
     def setUp(self):
         work = TemporaryDirectory()
@@ -227,6 +231,54 @@ class WindowsPackage(unittest.TestCase):
         (self.root / "release/bench-watch.ps1").unlink()
         with self.assertRaisesRegex(ValueError, "missing or empty build output bench-watch.ps1"):
             self.package()
+
+    def test_runtime_problems_are_all_named_before_the_build_starts(self):
+        def check():
+            with patch.object(build, "runtime_archive", return_value=self.runtime), \
+                    patch.object(build.sys, "platform", "win32"), patch.object(build.sys, "argv", ["build"]), \
+                    patch.object(build, "build_programs", side_effect=AssertionError("built")), \
+                    patch.object(build.argparse.ArgumentParser, "exit", side_effect=lambda code, text: self.fail(text)):
+                build.main()
+
+        # The real launcher sources against a runtime of 25 December, then a repaired one.
+        with self.assertRaises(self.failureException) as caught:
+            check()
+        text = str(caught.exception)
+        for part in (build.BASE_NAME, "preinstalled/AddProne.zip", "needs SHA-256 b56308fc", "found missing",
+                     "kerosene-patched/Kerosene.asi", "kerosene-patched/LICENSE", "kerosene-patched/THIRD-PARTY.txt",
+                     "docs/windows-runtime.md"):
+            self.assertIn(part, text)
+        self.assertNotIn("kerosene.patch", text)
+        self.assertTrue((build.ROOT / "docs/windows-runtime.md").is_file())
+        with patch.object(release, "runtime_archive", return_value=self.runtime), \
+                self.assertRaisesRegex(ValueError, "Kerosene"):
+            release.prepare(self.cache)
+        with ZipFile(self.runtime, "a") as base:
+            for name in ("LICENSE", "THIRD-PARTY.txt"):
+                base.writestr("kerosene-patched/" + name, b"text")
+            base.writestr("preinstalled/AddProne.zip", b"fixture")
+            base.writestr("kerosene-patched/Kerosene.asi", kerosene("0.13.5-alpha"))
+        launcher = build.launcher_source(build.ROOT)
+        pin = re.search(rb"Packed = '([0-9a-f]{64})'", launcher)[1]
+        launcher = launcher.replace(pin, hashlib.sha256(b"fixture").hexdigest().encode())
+        with patch.object(build, "launcher_source", return_value=launcher):
+            with self.assertRaisesRegex(ValueError, "Kerosene.asi is not the v0.15.0-alpha rebuild") as caught:
+                build.check_runtime(build.ROOT, self.runtime)
+            self.assertEqual(str(caught.exception).count("\n  - "), 1)
+            self.repack({"kerosene-patched/Kerosene.asi": kerosene("0.15.0-alpha")})
+            build.check_runtime(build.ROOT, self.runtime)
+            with self.assertRaisesRegex(self.failureException, "built"):
+                check()
+            with patch.object(build.sys, "argv", ["build", "--check-runtime", str(self.runtime)]):
+                build.main()
+            build.shader_list.return_value = {self.shader}
+            with self.assertRaisesRegex(ValueError, "does not make: polaris/KEY/" + self.shader):
+                build.check_runtime(build.ROOT, self.runtime)
+
+    def repack(self, changes):
+        with ZipFile(BytesIO(self.runtime.read_bytes())) as old, ZipFile(self.runtime, "w") as new:
+            for name in old.namelist():
+                new.writestr(name, changes.get(name, old.read(name)))
 
     def test_stale_compiler_variant_never_selected_by_directory_order(self):
         other = self.root / "target/shader-replace/polaris/ffffffffffffffff" / self.shader

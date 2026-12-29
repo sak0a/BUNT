@@ -18,6 +18,37 @@ QUICKSAVE_FILES = (
 )
 
 
+def bundle_problems(launcher, read):
+    """Every bundled file this launcher needs that `read` cannot supply. It takes a package path and returns
+    the bytes, or None for a missing file. Never load or run them."""
+    problems = []
+    # The standalone mod has no online fallback. Read its pin from the exported catalog.
+    prone = re.search(rb"(?m)^[ \t]*AddProne\s*=\s*@\{", launcher)
+    if prone:
+        entry = re.split(rb"(?m)^[ \t]*Add\w+\s*=\s*@\{", launcher[prone.end():], maxsplit=1)[0]
+        packed = re.search(rb"\bPacked\s*=\s*'([a-fA-F0-9]{64})'", entry)
+        bundle = read("preinstalled/AddProne.zip")
+        found = "missing" if bundle is None else "SHA-256 " + hashlib.sha256(bundle).hexdigest()
+        wanted = "SHA-256 " + packed[1].decode().lower() if packed else "a Packed hash in its catalog entry"
+        if found != wanted:
+            problems.append(f"missing or mismatched preinstalled/AddProne.zip for this launcher: "
+                            f"needs {wanted}, found {found}")
+    if b"KeroseneChannel =" in launcher:
+        tag = re.search(rb"\$KeroseneTag = 'v([^']+)'", launcher)
+        for file in ("Kerosene.asi", "kerosene.patch", "LICENSE", "THIRD-PARTY.txt"):
+            if not read("kerosene-patched/" + file):
+                problems.append(f"missing managed Kerosene file kerosene-patched/{file}")
+        # Check Windows resource strings without loading the ASI, including on Linux.
+        menu = read("kerosene-patched/Kerosene.asi")
+        if menu and (not tag or b"MZ" != menu[:2]
+                     or "Kerosene for Jaxe (F12)".encode("utf-16le") not in menu
+                     or ("\0" + tag[1].decode("ascii") + "\0").encode("utf-16le") not in menu):
+            version = "v" + tag[1].decode("ascii") if tag else "a pinned version"
+            problems.append("managed Kerosene build does not match the launcher: "
+                            f"kerosene-patched/Kerosene.asi is not the {version} rebuild for Jaxe (F12)")
+    return problems
+
+
 def check_release(path, *, tag=None):
     path = Path(path)
     nvidia = path.name.startswith("jaxe-nvidia-4gb-")
@@ -79,26 +110,9 @@ def check_release(path, *, tag=None):
             cmd = (root / name).read_bytes().lower()
             if b"%~dp0jaxe.ps1" not in cmd or (b"-classic" in cmd) != classic:
                 raise ValueError(f"wrong launcher route in {name}")
-        # The standalone mod has no online fallback. Read its pin from the exported catalog.
-        prone = re.search(rb"(?m)^[ \t]*AddProne\s*=\s*@\{", launcher)
-        if prone:
-            entry = re.split(rb"(?m)^[ \t]*Add\w+\s*=\s*@\{", launcher[prone.end():], maxsplit=1)[0]
-            packed = re.search(rb"\bPacked\s*=\s*'([a-fA-F0-9]{64})'", entry)
-            bundle = root / "preinstalled/AddProne.zip"
-            if not packed or not bundle.is_file() or hashlib.sha256(bundle.read_bytes()).hexdigest() != packed[1].decode().lower():
-                raise ValueError("missing or mismatched preinstalled/AddProne.zip for this launcher")
-        if b"KeroseneChannel =" in launcher:
-            tag = re.search(rb"\$KeroseneTag = 'v([^']+)'", launcher)
-            folder = root / "kerosene-patched"
-            for file in ("Kerosene.asi", "kerosene.patch", "LICENSE", "THIRD-PARTY.txt"):
-                if not (folder / file).is_file() or not (folder / file).stat().st_size:
-                    raise ValueError(f"missing managed Kerosene file {file}")
-            # Check Windows resource strings without loading the ASI, including on Linux.
-            menu = (folder / "Kerosene.asi").read_bytes()
-            if (not tag or b"MZ" != menu[:2]
-                    or "Kerosene for Jaxe (F12)".encode("utf-16le") not in menu
-                    or ("\0" + tag[1].decode("ascii") + "\0").encode("utf-16le") not in menu):
-                raise ValueError("managed Kerosene build does not match the launcher")
+        if problems := bundle_problems(launcher, lambda name: (
+                (root / name).read_bytes() if (root / name).is_file() else None)):
+            raise ValueError("; ".join(problems))
         if not any((root / "bin/shader-replace").glob("*.dxil")):
             raise ValueError("missing extracted bin/shader-replace shaders")
         if any(name.lower().startswith("vise-scripts/") for name in names):

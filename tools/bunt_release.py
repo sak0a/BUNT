@@ -9,7 +9,8 @@ import subprocess
 from tempfile import TemporaryDirectory
 from zipfile import ZIP_DEFLATED, ZipFile
 
-from build_windows import BASE_VERSION, EXTRAS, REPO, ROOT, cached_input, digest, runtime_archive
+from build_windows import (BASE_VERSION, EXTRAS, REPO, ROOT, cached_input, check_runtime, digest,
+                           runtime_archive)
 from check_release_zip import check_release
 from scan_release import check_asset
 
@@ -23,7 +24,7 @@ def version_number(version):
 
 
 def prepare(cache):
-    runtime_archive(cache)
+    check_runtime(ROOT, runtime_archive(cache))
     for name, sha in EXTRAS.items():
         cached_input(cache, name, sha)
 
