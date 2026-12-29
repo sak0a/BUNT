@@ -369,6 +369,33 @@ fn append(
     Ok(whole + out.len() as u64)
 }
 
+// A cached zero offset after a read error could truncate a previously
+// good file when the next append succeeds.
+fn read_catalog(dir: &Path, name: &str) -> std::io::Result<Vec<u8>> {
+    match std::fs::read(dir.join(name)) {
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound && dir.is_dir() => Ok(Vec::new()),
+        result => result,
+    }
+}
+
+fn read_disk(dir: &Path) -> std::io::Result<Disk> {
+    let (records, whole) = parse(&read_catalog(dir, FILE)?);
+    let mut shaders = HashSet::new();
+    let shaders_whole = visit_shaders(&read_catalog(dir, SHADERS_FILE)?, |hash, _| {
+        shaders.insert(hash.to_hex()[..16].to_owned());
+    });
+    Ok(Disk {
+        keys: records.iter().map(Listed::key).collect(),
+        whole,
+        shaders,
+        shaders_whole,
+        quads: usage::Usage::default(),
+        used: usage::Usage::default(),
+        drawn: usage::Usage::default(),
+        hots: usage::Usage::default(),
+    })
+}
+
 /// Appends what was put aside and the files lack: the containers first,
 /// so that the list names no shader the store has not. How many creations
 /// it wrote and how many the list holds then; `None` with no cache folder
@@ -378,6 +405,20 @@ pub(crate) fn save() -> Option<std::io::Result<(usize, usize)>> {
     let dir = super::blobs::dir()?;
     // Held over the writes: one save at a time.
     let mut disk = DISK.lock().unwrap_or_else(|e| e.into_inner());
+    // Build both indexes before taking any queued records. Leave them
+    // pending on error and retry the reads on the next save.
+    let disk = match &mut *disk {
+        Some(index) => index,
+        slot @ None => {
+            if !waiting() {
+                return None;
+            }
+            match read_disk(dir) {
+                Ok(index) => slot.insert(index),
+                Err(e) => return Some(Err(e)),
+            }
+        }
+    };
     let (fresh, fresh_shaders, mut new_quads, mut new_used, mut new_drawn, mut new_hots) = {
         let mut noted = NOTED.lock().unwrap_or_else(|e| e.into_inner());
         let noted = noted.as_mut()?;
@@ -403,26 +444,6 @@ pub(crate) fn save() -> Option<std::io::Result<(usize, usize)>> {
     {
         return None;
     }
-    let disk = disk.get_or_insert_with(|| {
-        let (records, whole) = parse(&std::fs::read(dir.join(FILE)).unwrap_or_default());
-        let mut shaders = HashSet::new();
-        let shaders_whole = visit_shaders(
-            &std::fs::read(dir.join(SHADERS_FILE)).unwrap_or_default(),
-            |hash, _| {
-                shaders.insert(hash.to_hex()[..16].to_owned());
-            },
-        );
-        Disk {
-            keys: records.iter().map(Listed::key).collect(),
-            whole,
-            shaders,
-            shaders_whole,
-            quads: usage::Usage::default(),
-            used: usage::Usage::default(),
-            drawn: usage::Usage::default(),
-            hots: usage::Usage::default(),
-        }
-    });
     let new_shaders: Vec<_> = fresh_shaders
         .into_iter()
         .filter(|(hash, _)| !disk.shaders.contains(hash))
@@ -901,7 +922,13 @@ mod tests {
             HOT_FILE,
         ];
         let Ok(blocked) = std::env::var(CHILD) else {
-            for name in files {
+            #[cfg(not(windows))]
+            let _guard = usage::TEST_SPAWN.write().unwrap();
+            for name in files.into_iter().chain([
+                "indexed-shaders",
+                "indexed-pipelines",
+                "missing-directory",
+            ]) {
                 let out = std::process::Command::new(std::env::current_exe().unwrap())
                     .args([
                         "--exact",
@@ -921,6 +948,42 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("jaxe-usage-retry-{}", std::process::id()));
         std::fs::create_dir(&dir).unwrap();
         super::super::use_pipeline_cache(dir.clone());
+        // A temporarily unreadable catalog must keep its earlier entries.
+        // Also block writes after building a good in-memory index.
+        let missing_dir = blocked == "missing-directory";
+        let (blocked, indexed) = match blocked.as_str() {
+            "missing-directory" => (SHADERS_FILE, false),
+            "indexed-shaders" => (SHADERS_FILE, true),
+            "indexed-pipelines" => (FILE, true),
+            name => (name, false),
+        };
+        assert!(files.contains(&blocked));
+        let path = dir.join(blocked);
+        let saved = dir.with_extension("backup");
+        let binary = matches!(blocked, SHADERS_FILE | FILE);
+        let mut previous = Vec::new();
+        if binary {
+            let old = super::super::shader("pixel", b"earlier");
+            let mut recipe = Record::new(false);
+            recipe.shader(&old);
+            if indexed {
+                note("old", &recipe, &[old]);
+                save().unwrap().unwrap();
+            } else {
+                append(
+                    &dir.join(SHADERS_FILE),
+                    0,
+                    SHADERS_TAG,
+                    &[(old.hash.clone(), old.container.clone())],
+                )
+                .unwrap();
+                append(&dir.join(FILE), 0, TAG, &[("old".into(), recipe.body())]).unwrap();
+            }
+            for name in [SHADERS_FILE, FILE] {
+                previous.push((name, std::fs::read(dir.join(name)).unwrap()));
+            }
+            std::fs::rename(if missing_dir { &dir } else { &path }, &saved).unwrap();
+        }
         let shader = super::super::shader("pixel", b"usage retry");
         let mut record = Record::new(false);
         record.shader(&shader);
@@ -932,24 +995,29 @@ mod tests {
         note_hot("first");
 
         // A directory in place of a file forces an open error even with elevated permissions.
-        assert!(files.contains(&blocked.as_str()));
-        let path = dir.join(&blocked);
-        std::fs::create_dir(&path).unwrap();
+        if !missing_dir {
+            std::fs::create_dir(&path).unwrap();
+        }
         assert!(save().unwrap().is_err());
         assert!(waiting());
         note_hot("second");
         assert!(save().unwrap().is_err());
-        if matches!(blocked.as_str(), QUADS_FILE | USED_FILE | DRAWN_FILE) {
+        if matches!(blocked, QUADS_FILE | USED_FILE | DRAWN_FILE) {
             assert_eq!(hots_ordered(), ["first", "second"]);
         }
-        if matches!(blocked.as_str(), SHADERS_FILE | FILE) {
+        if binary {
             assert!(hots_ordered().is_empty());
         }
-        std::fs::remove_dir(&path).unwrap();
+        if !missing_dir {
+            std::fs::remove_dir(&path).unwrap();
+        }
+        if binary {
+            std::fs::rename(&saved, if missing_dir { &dir } else { &path }).unwrap();
+        }
 
         // Simulate what a short write can leave when the retry opens its
         // list. Even before saving, startup must see only complete keys.
-        match blocked.as_str() {
+        match blocked {
             QUADS_FILE => {
                 std::fs::write(&path, "fir").unwrap();
                 assert!(quads().is_empty());
@@ -973,11 +1041,21 @@ mod tests {
         assert!(save().is_none());
 
         // Read through the startup consumers and check for duplicated successful appends on disk.
-        assert_eq!(list().len(), 1);
+        for (name, prefix) in previous {
+            assert!(
+                std::fs::read(dir.join(name)).unwrap().starts_with(&prefix),
+                "catalog prefix lost on retry"
+            );
+        }
+        assert_eq!(list().len(), if binary { 2 } else { 1 });
         let mut containers = Vec::new();
         let data = container_bytes();
         visit_shaders(&data, |_, bytes| containers.push(bytes));
-        assert_eq!(containers, [b"usage retry".as_slice()]);
+        let mut expected = vec![b"usage retry".as_slice()];
+        if binary {
+            expected.insert(0, b"earlier".as_slice());
+        }
+        assert_eq!(containers, expected);
         let first = HashSet::from(["first".to_owned()]);
         assert_eq!(quads(), first);
         assert_eq!(
