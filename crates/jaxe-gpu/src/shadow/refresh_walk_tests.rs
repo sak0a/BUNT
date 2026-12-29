@@ -73,7 +73,8 @@ impl Title {
                 let title = Title { base: hint, len };
                 // Windows notes a page never touched as written when it is first read, too: the
                 // copy would take it once more than the model below, which knows only writes.
-                (0..len).step_by(PAGE).for_each(|page| title.write(page, 0));
+                // (Each of its own pages of 4 KiB, not one in each of ours of 64.)
+                (0..len).step_by(4096).for_each(|page| title.write(page, 0));
                 return title;
             }
         }
