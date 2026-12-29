@@ -66,6 +66,8 @@ struct Given {
     change: fn(&mut Plan),
     old: bool,
     input: bool,
+    /// The player picked something in F10 since the last start.
+    f10: bool,
 }
 
 impl Default for Given {
@@ -84,6 +86,7 @@ impl Default for Given {
             change: |_| {},
             old: false,
             input: false,
+            f10: false,
         }
     }
 }
@@ -161,6 +164,21 @@ fn starts() -> Vec<Given> {
             ..play()
         },
         Given {
+            run: BENCH,
+            env: &[
+                ("JAXE_DATA_DIR", "{at}/bench/data"),
+                ("JAXE_DRIVE_DIR", "{at}/bench"),
+            ],
+            game: PRESET,
+            f10: true,
+            ..play()
+        },
+        Given {
+            game: PRESET,
+            f10: true,
+            ..play()
+        },
+        Given {
             run: Run::Tune,
             input: true,
             settings: &[("Intro", "Skip")],
@@ -186,6 +204,20 @@ fn starts() -> Vec<Given> {
 /// The game's settings before a start.
 const OWN: &str = "[a]\r\nkept = 1\r\nfov_scale = 1.1\r\n";
 
+/// What the launcher asks for, what it had written, and what is there since the player looked at F10.
+const PRESET: &[(&str, &str)] = &[
+    ("screen_lighting", "off"),
+    ("reflection_quality", "low"),
+    ("lens_flare_intensity", "0.5"),
+    ("bvh_quality", "default"),
+    ("local_shadow_quality", "medium"),
+];
+const WROTE: &str = "screen_lighting=off\r\npick_D_screen_lighting=Profile\r\nreflection_quality=low\r\n\
+    pick_D_reflection_quality=Profile\r\nlens_flare_intensity=0.5\r\npick_D_lens_flare_intensity=Profile\r\n\
+    bvh_quality=default\r\nlocal_shadow_quality=medium\r\n";
+const F10: &str = "[a]\r\nkept = 1\r\nscreen_lighting = high\r\nreflection_quality = ultra\r\n\
+    lens_flare_intensity = 0.9\r\nbvh_quality = ultra\r\nlocal_shadow_quality = ultra\r\n";
+
 /// The two installs, the times and the log's own time are not the same.
 fn plain(text: &str, place: &Place) -> String {
     let stamp = Regex::new(r"[0-9]{8}-[0-9]{6}").unwrap();
@@ -205,7 +237,13 @@ fn the_engine_gets_the_environment_and_arguments_that_jaxe_ps1_gives_it() {
             place.file("jaxe/bin/jaxe-rx6000.exe", "older");
             place.file("jaxe/bin/shader-replace-rx6000/test.dxil", "shader");
             place.file("jaxe/bin/jaxe-rx6000.ver", "2\r\n");
-            place.file("local/jaxe/data/AB12/settings.ini", OWN);
+            place.file(
+                "local/jaxe/data/AB12/settings.ini",
+                if start.f10 { F10 } else { OWN },
+            );
+            if start.f10 {
+                place.file("local/jaxe/data/AB12/launcher-wrote.ini", WROTE);
+            }
             place.file("own/AB12/settings.ini", "before");
             // `Test-RadeonLightingFiles` is not part of this comparison.
             for name in LIGHTING {
@@ -246,7 +284,13 @@ fn the_engine_gets_the_environment_and_arguments_that_jaxe_ps1_gives_it() {
         let (ctx, settings, plan, engine) = made(theirs);
         if start.run.is_bench() {
             // As `Initialize-BenchmarkSave` leaves it. The saves area compares that itself.
-            theirs.file("bench/data/AB12/settings.ini", OWN);
+            theirs.file(
+                "bench/data/AB12/settings.ini",
+                if start.f10 { F10 } else { OWN },
+            );
+            if start.f10 {
+                theirs.file("bench/data/AB12/launcher-wrote.ini", WROTE);
+            }
         }
         let input = theirs.at("jaxe/tune.txt");
         let more = json!({
@@ -296,9 +340,10 @@ fn the_engine_gets_the_environment_and_arguments_that_jaxe_ps1_gives_it() {
             .launch(&ctx, &Script::default(), &how, plan)
             .unwrap()
             .unwrap();
-        ours.push((places, options, launch));
+        ours.push((places, options, launch, start.run, start.f10));
     }
-    for (n, (theirs, ([place, twin], options, launch))) in ask(&cases).iter().zip(ours).enumerate()
+    for (n, (theirs, ([place, twin], options, launch, run, f10))) in
+        ask(&cases).iter().zip(ours).enumerate()
     {
         assert_eq!(theirs["error"], Value::Null, "case {n}");
         let begun = &theirs["answer"]["started"];
@@ -365,6 +410,30 @@ fn the_engine_gets_the_environment_and_arguments_that_jaxe_ps1_gives_it() {
                 text(&twin.at(file)),
                 "case {n}: {file}"
             );
+        }
+        // A lap and Tune have their own settings. The window's and those of F10 are taken over by a Play alone.
+        assert_eq!(
+            theirs["answer"]["synced"],
+            json!(run == Run::Play),
+            "case {n}"
+        );
+        if f10 {
+            let lap = run.is_bench();
+            let file = place
+                .at(if lap { "bench/data" } else { "local/jaxe/data" })
+                .join("AB12/settings.ini");
+            let written = text(&file).unwrap();
+            for ((key, preset), line) in PRESET.iter().zip(F10.lines().skip(2)) {
+                let expected = if lap {
+                    format!("{key} = {preset}")
+                } else {
+                    line.to_owned()
+                };
+                assert!(
+                    written.lines().any(|line| line == expected),
+                    "case {n}: {expected} in {written}"
+                );
+            }
         }
         assert_eq!(
             place.at("jaxe/ultrawide").is_dir(),

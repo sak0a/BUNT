@@ -207,7 +207,7 @@ fn the_games_settings_are_written_as_jaxe_ps1_writes_them() {
         let files = Files::new(&place.at(&format!("{n}/ours")), "AB12");
         let rules = Rules {
             hardware: hw,
-            tune,
+            fixed: tune,
             old_engine: false,
             window,
             unsaved: &[],

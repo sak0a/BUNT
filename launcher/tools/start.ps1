@@ -61,7 +61,7 @@ function Set-Kerosene { $false }
 function Set-Addons { }
 function Get-Agility { $true }
 function Initialize-Cache { }
-function Sync-FromGame { }
+function Sync-FromGame { $script:synced = $true }
 function Install-BundledSave { }
 function Initialize-BenchmarkSave { }
 function Set-StoryQuicksave { }
@@ -153,7 +153,7 @@ function Test-Start {
     foreach ($pair in $case.inherited) { Set-Item "env:$($pair[0])" $pair[1] }
     if ($case.input) { [void](Start-Game $s $hw -TuneInput $case.input) } else { [void](Start-Game $s $hw) }
     Get-ChildItem env: | Where-Object { $_.Name -match '^JAXE_' -or $_.Name -eq 'RUST_LOG' } | ForEach-Object { Remove-Item "env:$($_.Name)" }
-    @{ started = $script:begun; settings = Get-Pairs $s; saved = $script:saved }
+    @{ started = $script:begun; synced = $script:synced; settings = Get-Pairs $s; saved = $script:saved }
 }
 
 # The parentheses make Windows PowerShell take the list apart, which it otherwise passes on as one.
@@ -179,6 +179,7 @@ $answers = foreach ($case in ([IO.File]::ReadAllText($Cases) | ConvertFrom-Json)
     $script:told = @()
     $script:answer = 'Yes'
     $script:begun = $null
+    $script:synced = $false
     $result = try { @{ answer = (& "Test-$($case.kind)") } } catch { @{ error = $_.Exception.Message } }
     $result.told = @($script:told)
     $result

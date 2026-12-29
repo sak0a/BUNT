@@ -55,8 +55,8 @@ const FLARES: &str = "lens_flare_intensity";
 /// What decides beside the files.
 pub struct Rules<'a> {
     pub hardware: &'a Hardware,
-    /// `-TuneStep`: takes nothing over.
-    pub tune: bool,
+    /// `-TuneStep`, for a step of Tune and a lap of the benchmark: takes nothing over from F10.
+    pub fixed: bool,
     /// The older engine for RX 6000 cards runs, `Test-OldEngine`.
     pub old_engine: bool,
     /// Without the window `$choices` is empty and only a few picks are taken over.
@@ -148,7 +148,7 @@ pub fn resolve(
         let default = same(game.get(k), Some("default"));
 
         // F10 keeps these for the next start. The launcher has no control for them, so its valid picks stay.
-        if let Some(value) = some.filter(|_| !rules.tune && default)
+        if let Some(value) = some.filter(|_| !rules.fixed && default)
             && (one_of(k, &["bvh_quality", "rt_local_shadows"])
                 && one_of(value, &["low", "medium", "high", "ultra"])
                 || one_of(k, &["rt_lod_light_shadows"]) && one_of(value, &["on", "off"]))
@@ -175,7 +175,7 @@ pub fn resolve(
 
         let mut take = was.is_some() && changed && same(game.get(k), was);
         // These F10 settings have no corresponding Detail control.
-        if let Some(value) = some.filter(|_| take && !rules.tune && same_preset)
+        if let Some(value) = some.filter(|_| take && !rules.fixed && same_preset)
             && match k {
                 "tex_lod_scale_global" => one_of(
                     value,
@@ -193,7 +193,7 @@ pub fn resolve(
         if k == "screen_lighting" {
             take &= noted.is_none_or(|noted| same(picked.as_deref(), Some(noted)));
             // As with the two below, a reset in F10 means off.
-            if take && !rules.tune && same(in_file, Some("default")) {
+            if take && !rules.fixed && same(in_file, Some("default")) {
                 settings.set(&pick, "Profile");
                 taken.push((pick.clone(), "Profile".to_owned()));
                 game.set(k, "off");
@@ -229,7 +229,7 @@ pub fn resolve(
         }
         if layer {
             // Reset in F10 means off. The value is written back, as for a reset to the profile.
-            if same(in_file, Some("default")) && take && !rules.tune {
+            if same(in_file, Some("default")) && take && !rules.fixed {
                 settings.set(&pick, "Profile");
                 taken.push((pick.clone(), "Profile".to_owned()));
                 game.set(k, "off");
@@ -239,7 +239,7 @@ pub fn resolve(
             }
         }
         if k == "upscaler_sharpening"
-            && !rules.tune
+            && !rules.fixed
             && let Some(value) = in_file
         {
             if noted.is_some() {
@@ -262,7 +262,7 @@ pub fn resolve(
             };
             take = unchanged && changed && !same(in_file, Some("Profile"));
         }
-        if !rules.tune && take && own {
+        if !rules.fixed && take && own {
             let list = choices(&pick, rules.window);
             let choice = in_file.and_then(|value| {
                 list.into_iter()

@@ -5854,11 +5854,10 @@ function Start-Game($s, $hw, [string]$TuneInput, [switch]$Review, [switch]$Repla
     if ((Set-Addons $s $viseDeployed) -eq $false -or $script:closing) { return }
     if (-not (Get-Agility)) { Show-Msg "bin\D3D12 is not the DirectX 12 Agility SDK $AgilityVer this build runs with. The game may not start. Check your connection and folder permissions, then retry Tools > Update DirectX." 'OK' 'Warning' | Out-Null }
     if (-not $TuneInput) { Initialize-Cache }
-    # Keep the benchmark preset or explicit test override across the Play form refresh.
-    if ($s.Contains('_Bench')) { $benchIntro = $s.Intro }
-    # Sync-FromGame reads the window, which would replace the current Tune step with the player's picks.
-    if (!$TuneInput -and !$Replay) { [void](Sync-FromGame) }
-    if ($s.Contains('_Bench')) { $s.Intro = $benchIntro }
+    # Sync-FromGame reads the window, which would replace the current Tune step or the benchmark's preset with the
+    # player's picks.
+    $fixed = [bool]$TuneInput -or $s.Contains('_Bench')
+    if (!$fixed -and !$Replay) { [void](Sync-FromGame) }
     $engineHash = try { (Get-FileHash -LiteralPath $Exe -Algorithm SHA256 -ErrorAction Stop).Hash } catch { 'unknown' }
     $plan = $null
     if (!$Replay -and !$TuneInput -and !$s.Contains('_Bench') -and !$NoGui -and $Exe -eq $ExeMain -and
@@ -6087,11 +6086,11 @@ function Start-Game($s, $hw, [string]$TuneInput, [switch]$Review, [switch]$Repla
     if ($Review -or $Replay) {
         $preview = @{Summary=$l.Summary; Game=[ordered]@{}}
         foreach ($key in $l.Game.Keys) { $preview.Game[$key] = $l.Game[$key] }
-        Set-GameSettings $preview.Game -SettingsRoot $settingsRoot -Recovery:($Replay -or [bool]$plan.Retry) -PreviewOnly
+        Set-GameSettings $preview.Game -TuneStep:$fixed -SettingsRoot $settingsRoot -Recovery:($Replay -or [bool]$plan.Retry) -PreviewOnly
         $lines = @(Get-LaunchPreview $s $hw $preview $Exe $a -Resolved)
         if (!(Confirm-LaunchPreview $lines)) { return }
     }
-    Set-GameSettings $l.Game -TuneStep:([bool]$TuneInput) -SettingsRoot $settingsRoot -Recovery:($Replay -or [bool]$plan.Retry)
+    Set-GameSettings $l.Game -TuneStep:$fixed -SettingsRoot $settingsRoot -Recovery:($Replay -or [bool]$plan.Retry)
     if (!$s.Contains('_Bench') -and $l.Env.JAXE_DATA_DIR -and $TitleId) {
         Copy-Item -LiteralPath (Join-Path $DataRoot "$TitleId\settings.ini") -Destination (Join-Path $l.Env.JAXE_DATA_DIR "$TitleId\settings.ini") -Force -ErrorAction SilentlyContinue
     }

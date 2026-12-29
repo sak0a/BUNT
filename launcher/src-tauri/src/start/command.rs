@@ -65,7 +65,7 @@ impl Launch {
             .then(|| Files::new(if bench { &own_data } else { &data }, &title.id));
         let rules = Rules {
             hardware: &self.hardware,
-            tune: how.is_tune(),
+            fixed: how.is_tune() || bench,
             old_engine: self.engine != ctx.install.engine(),
             window: !ctx.options.no_gui,
             unsaved: &self.unsaved,
