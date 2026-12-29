@@ -60,12 +60,16 @@
 //! Lock order: [`SPARSE`] is taken under any of `crate::rt`'s locks (a span dropped with a
 //! structure's record, a range of the positions' pool, what a top level holds or what a heap
 //! slot shows, under the lock of what held it) and under `crate::pieces`' state (a piece's
-//! span taken and dropped), never before one; under it only the heaps'
-//! lock is taken (a chunk's piece taken or given back), and under that the list of what was
-//! made (`crate::made`, a new heap). The submission lock is held around
-//! [`send`] and never taken under [`SPARSE`]; nothing is retired under it.
+//! span taken and dropped), never before one. No other lock is taken under it, and no piece is
+//! taken or given back: either can make or release a heap, a driver call of milliseconds that
+//! every other span, every list reset that lets one go and the submission would wait for
+//! (recompdev's tequila 34711ee3, `crates/larp-gpu/src/sparse.rs`, GPL-3.0-or-later, saw up to
+//! 55 ms). So [`Sparse::span`] finds the chunks with no memory under the lock, takes their
+//! pieces without it and looks again ([`occupy`]), and what gives pieces back hands them out of
+//! the lock first. The submission lock is held around [`send`] and never taken under
+//! [`SPARSE`]; nothing is retired under it.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::sync::atomic::{AtomicBool, AtomicI32, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 
@@ -156,9 +160,9 @@ pub(crate) struct Span {
 
 /// A chunk with memory: its users, its piece, whether its mapping was sent, and since when it
 /// has had no user (the time its last user went, in [`crate::host::now_us`]'s microseconds).
-struct Chunk {
+struct Chunk<T = crate::heaps::Tiles> {
     users: u32,
-    tiles: crate::heaps::Tiles,
+    tiles: T,
     mapped: bool,
     idle_at: Option<u64>,
 }
@@ -413,68 +417,102 @@ impl Sparse {
     }
 
     /// A span of the `len` bytes at `at` (from its start): every chunk they touch counts a user
-    /// more, and one with no memory takes a piece of a heap now. `None` (counted, said once)
-    /// where a piece cannot be had: nothing is taken. `None` too for bytes past its end (not
-    /// reached: its users' ranges lie in it).
+    /// more, and one with no memory takes a piece of a heap now, had with no lock held (module
+    /// comment, "Lock order"). `None` (counted, said once) where a piece cannot be had: nothing
+    /// is taken. `None` too for bytes past its end (not reached: its users' ranges lie in it).
     pub(crate) fn span(self: &Arc<Self>, at: u64, len: u64) -> Option<Span> {
+        self.span_on(&crate::host::host()?.device, at, len)
+    }
+
+    /// [`Sparse::span`] with the pieces' heaps made on `device`.
+    fn span_on(self: &Arc<Self>, device: &ID3D12Device, at: u64, len: u64) -> Option<Span> {
         let (first, last) = span_chunks(self.width, self.chunk, at, len)?;
-        let host = crate::host::host()?;
-        let mut r = registry();
-        let Registry {
-            buffers, to_map, ..
-        } = &mut *r;
-        let entry = buffers.get_mut(&self.id)?;
-        for c in first..=last {
-            if let Some(k) = entry.chunks.get_mut(&c) {
-                k.users += 1;
-                k.idle_at = None;
-                continue;
-            }
-            match crate::heaps::tiles(
-                &host.device,
-                crate::heaps::Kind::Card,
-                self.class.pool(),
-                self.chunk,
-            ) {
-                Some(tiles) => {
-                    entry.chunks.insert(
-                        c,
-                        Chunk {
-                            users: 1,
-                            tiles,
-                            mapped: false,
-                            idle_at: None,
-                        },
-                    );
+        let mut pieces = VecDeque::new();
+        let mut refused = false;
+        loop {
+            let bare = {
+                let mut r = registry();
+                let Registry {
+                    buffers, to_map, ..
+                } = &mut *r;
+                let entry = buffers.get_mut(&self.id)?;
+                let bare = occupy(&mut entry.chunks, first, last, &mut pieces, |c| {
                     to_map.insert((self.id, c));
                     HELD[self.class as usize].fetch_add(self.chunk, Ordering::Relaxed);
+                });
+                if bare == 0 && !to_map.is_empty() {
+                    PENDING.store(true, Ordering::Release);
                 }
-                None => {
-                    if c > first {
-                        release(&mut r, self.id, first, c - 1);
-                    }
-                    REFUSED[self.class as usize].fetch_add(1, Ordering::Relaxed);
-                    static SAID: std::sync::Once = std::sync::Once::new();
-                    SAID.call_once(|| {
-                        tracing::warn!(
-                            bytes = self.chunk,
-                            "no heap memory for a chunk of a reserved buffer: what would use it is refused (said once, \
-                             counted)"
-                        );
-                    });
-                    return None;
+                bare
+            };
+            // (pieces another thread was quicker than go back here, behind the lock)
+            if bare == 0 {
+                return Some(Span {
+                    sparse: self.clone(),
+                    first,
+                    last,
+                });
+            }
+            if refused {
+                REFUSED[self.class as usize].fetch_add(1, Ordering::Relaxed);
+                static SAID: std::sync::Once = std::sync::Once::new();
+                SAID.call_once(|| {
+                    tracing::warn!(
+                        bytes = self.chunk,
+                        "no heap memory for a chunk of a reserved buffer: what would use it is refused (said once, \
+                         counted)"
+                    );
+                });
+                return None;
+            }
+            while pieces.len() < bare && !refused {
+                match crate::heaps::tiles(
+                    device,
+                    crate::heaps::Kind::Card,
+                    self.class.pool(),
+                    self.chunk,
+                ) {
+                    Some(tiles) => pieces.push_back(tiles),
+                    // (looked at once more: the chunk may have its memory from another by now)
+                    None => refused = true,
                 }
             }
         }
-        if !r.to_map.is_empty() {
-            PENDING.store(true, Ordering::Release);
-        }
-        Some(Span {
-            sparse: self.clone(),
-            first,
-            last,
-        })
     }
+}
+
+/// Chunks `first` to `last` of `chunks` count a user more, those with no memory each taking the
+/// next of `pieces` (`took` hears which). All or none: with fewer pieces than chunks that need
+/// one nothing changes, and how many need one is returned; 0 once they are held.
+fn occupy<T>(
+    chunks: &mut BTreeMap<u32, Chunk<T>>,
+    first: u32,
+    last: u32,
+    pieces: &mut VecDeque<T>,
+    mut took: impl FnMut(u32),
+) -> usize {
+    let bare = (last - first) as usize + 1 - chunks.range(first..=last).count();
+    if bare > pieces.len() {
+        return bare;
+    }
+    for c in first..=last {
+        if let Some(k) = chunks.get_mut(&c) {
+            k.users += 1;
+            k.idle_at = None;
+        } else if let Some(tiles) = pieces.pop_front() {
+            chunks.insert(
+                c,
+                Chunk {
+                    users: 1,
+                    tiles,
+                    mapped: false,
+                    idle_at: None,
+                },
+            );
+            took(c);
+        }
+    }
+    0
 }
 
 impl Drop for Sparse {
@@ -482,15 +520,20 @@ impl Drop for Sparse {
     /// NULL at the next [`send`], and the buffer goes then. (No span of it is left: each holds
     /// it.)
     fn drop(&mut self) {
+        let mut back = Vec::new();
         let ended = {
             let mut r = registry();
             let Some(entry) = r.buffers.get_mut(&self.id) else {
                 return;
             };
-            let before = entry.chunks.len() as u64;
-            entry.chunks.retain(|_, k| k.mapped);
-            let freed = before - entry.chunks.len() as u64;
-            HELD[self.class as usize].fetch_sub(freed * self.chunk, Ordering::Relaxed);
+            for (c, k) in std::mem::take(&mut entry.chunks) {
+                if k.mapped {
+                    entry.chunks.insert(c, k);
+                } else {
+                    back.push(k.tiles);
+                }
+            }
+            HELD[self.class as usize].fetch_sub(back.len() as u64 * self.chunk, Ordering::Relaxed);
             if entry.chunks.is_empty() {
                 RESERVED[self.class as usize].fetch_sub(self.width, Ordering::Relaxed);
                 BUFFERS[self.class as usize].fetch_sub(1, Ordering::Relaxed);
@@ -502,6 +545,7 @@ impl Drop for Sparse {
                 None
             }
         };
+        drop(back);
         // (a submission running now may have used it)
         if let Some(resource) = ended {
             crate::host::retire(resource);
@@ -518,19 +562,23 @@ impl Span {
 
 impl Drop for Span {
     fn drop(&mut self) {
-        release(&mut registry(), self.sparse.id, self.first, self.last);
+        // (the lock is let go of at the end of the first statement, the pieces in the second)
+        let back = release(&mut registry(), self.sparse.id, self.first, self.last);
+        drop(back);
     }
 }
 
 /// Chunks `first` to `last` of buffer `id` count a user less (under [`SPARSE`]'s lock). One
 /// left with none gives its piece back if it is not mapped (nothing on a queue maps it), else
-/// stands idle from now.
-fn release(r: &mut Registry, id: u64, first: u32, last: u32) {
+/// stands idle from now. The pieces are the caller's, to drop once the lock is let go of.
+#[must_use]
+fn release(r: &mut Registry, id: u64, first: u32, last: u32) -> Vec<crate::heaps::Tiles> {
     let Registry {
         buffers, to_map, ..
     } = r;
+    let mut back = Vec::new();
     let Some(entry) = buffers.get_mut(&id) else {
-        return;
+        return back;
     };
     let now = crate::host::now_us();
     for c in first..=last {
@@ -544,11 +592,12 @@ fn release(r: &mut Registry, id: u64, first: u32, last: u32) {
         if k.mapped {
             k.idle_at = Some(now);
         } else {
-            entry.chunks.remove(&c);
+            back.extend(entry.chunks.remove(&c).map(|k| k.tiles));
             to_map.remove(&(id, c));
             HELD[entry.class as usize].fetch_sub(entry.chunk, Ordering::Relaxed);
         }
     }
+    back
 }
 
 /// A mapping to send: tiles of `resource` from `tile`, `tiles` of them, to a heap's tiles from
@@ -834,6 +883,9 @@ pub(crate) fn totals(class: Class) -> ([u64; 6], u64) {
         SENDS.load(Ordering::Relaxed),
     )
 }
+
+#[cfg(test)]
+mod lock_tests;
 
 #[cfg(test)]
 mod span_tests {
