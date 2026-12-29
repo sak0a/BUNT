@@ -66,6 +66,8 @@ pub(crate) fn code_rules(code: &[u8]) -> impl Iterator<Item = &'static Code> {
 
 const FOG_CODE: &[Code] = include!("by_hash/fog.rs");
 mod fog_fix;
+#[cfg(test)]
+mod gather_border_tests;
 pub(super) mod gather_opt;
 pub(super) mod glass_opt;
 pub(super) mod lamp_shadow_fences;
@@ -500,6 +502,16 @@ fn feed_code(f: &mut Feed, len: usize, fnv: u64) -> bool {
         any = true;
     }
     any
+}
+
+/// Whether `code` may have an `image_gather4_l` or `image_gather4_l_o`, whose border the lowering
+/// reads (`JAXE_GATHER_BORDER`). A constant that looks like one only gives a program a key of its
+/// own.
+fn gathers_at_a_level(code: &[u8]) -> bool {
+    code.chunks_exact(4).any(|w| {
+        let w = u32::from_le_bytes(w.try_into().expect("4 bytes"));
+        w >> 26 == 0x3c && matches!(w >> 18 & 0x7f, 0x44 | 0x54) && w & 1 == 0
+    })
 }
 
 /// `code` (a program's GFX10 code as stored) with what [`CODE`] replaces in that program on
@@ -1076,6 +1088,10 @@ pub fn rules_for(container: &[u8]) -> [u8; 32] {
     if let Some(program) = program {
         any |= feed_code(&mut f, program.code.len(), code_key(&program.code));
         any |= lamp_shadow_fences::feed(&program.code, &mut f);
+        if crate::native::gather_border_enabled() && gathers_at_a_level(&program.code) {
+            f.0.update(b"gather-border-v1");
+            any = true;
+        }
         // Heat haze off: only the programs it patches key apart ([`crate::native::heathaze`]).
         if let Some((at, word)) = program.heat_haze_patch() {
             f.u64(9);

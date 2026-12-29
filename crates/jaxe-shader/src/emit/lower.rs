@@ -15957,23 +15957,66 @@ impl<'a> Lower<'a> {
                         // two texels beside the first one's place, so a
                         // meshlet three or four texels wide was tested
                         // against a quarter of what it covers.
-                        // shortcut: the level is rounded to a whole one and
-                        // coordinates past the edge are clamped, whatever
-                        // the sampler says.
+                        // Past the level's edge an axis whose sampler has a
+                        // border takes the border's colour
+                        // (`JAXE_GATHER_BORDER`): that culling reads the
+                        // pyramid so, and a block that reaches off the screen
+                        // meets the border's 0, the farthest depth, and is
+                        // kept.
+                        // shortcut: the level is rounded to a whole one, and
+                        // an axis that wraps or mirrors is clamped.
+                        let sampler = match ss {
+                            Source::Constant(w)
+                                if w.len() >= 4 && crate::native::gather_border_enabled() =>
+                            {
+                                let words = [w[0], w[1], w[2], w[3]];
+                                Some((words, super::StaticSampler::from_words(words)))
+                            }
+                            _ => None,
+                        };
                         let lod = addr_packed(self, coord_base, coords)?;
-                        let lod = to_float(self, lod);
+                        let mut lod = to_float(self, lod);
                         let (i32t, f32t) = (self.s.t.i32, self.s.t.f32);
                         let zero = self.s.m.f32(0);
+                        // The sampler's bias and limits of the level, where it
+                        // chooses among levels at all.
+                        if let Some((words, s)) = &sampler
+                            && words[2] >> 26 & 3 != 0
+                        {
+                            if s.mip_lod_bias != 0.0 {
+                                let bias = self.s.m.f32(s.mip_lod_bias.to_bits());
+                                lod = self.s.m.bin(c, Bin::Add, lod, bias);
+                            }
+                            let most = self.s.m.f32(s.max_lod.to_bits());
+                            lod = self.binary(36, lod, most); // minimum
+                            let least = self.s.m.f32(s.min_lod.to_bits());
+                            lod = self.binary(35, lod, least); // maximum
+                        }
                         let lod = self.binary(35, lod, zero); // maximum
                         let lod = self.unary(26, lod); // round to nearest
-                        let mip = self.s.m.cast(c, Cast::FpToUi, lod, i32t);
+                        let mut mip = self.s.m.cast(c, Cast::FpToUi, lod, i32t);
                         let dims = self.s.m.named_struct("dx.types.Dimensions", vec![i32t; 4]);
+                        if sampler.is_some() {
+                            // The view's last level stands for those past it.
+                            let (none, one) = (self.s.m.i32(0), self.s.m.i32(1));
+                            let base = self
+                                .s
+                                .op(c, "getDimensions", Attr::ReadOnly, dims, 72, &[h, none]);
+                            let levels = self.s.m.extract(c, base, 3);
+                            let last = self.s.m.bin(c, Bin::Sub, levels, one);
+                            mip = self
+                                .s
+                                .op(c, "binary.i32", Attr::ReadNone, i32t, 40, &[mip, last]); // UMin
+                        }
                         let d = self
                             .s
                             .op(c, "getDimensions", Attr::ReadOnly, dims, 72, &[h, mip]);
                         let half = self.s.m.f32(0.5f32.to_bits());
                         let one = self.s.m.f32(1.0f32.to_bits());
                         let (mut lo, mut hi) = ([iu; 2], [iu; 2]);
+                        // Of an axis with a border: whether its first and its
+                        // next texel lie in the level.
+                        let mut inside: [[Option<V>; 2]; 2] = [[None; 2]; 2];
                         for k in 0..2 {
                             let n = self.s.m.extract(c, d, k as u32);
                             let n = self.s.m.cast(c, Cast::UiToFp, n, f32t);
@@ -15985,6 +16028,13 @@ impl<'a> Lower<'a> {
                             let by = self.s.m.cast(c, Cast::SiToFp, os[k], f32t);
                             let first = self.s.m.bin(c, Bin::Add, first, by);
                             let next = self.s.m.bin(c, Bin::Add, first, one);
+                            if sampler.as_ref().is_some_and(|(_, s)| s.address[k] == 4) {
+                                for (slot, x) in inside[k].iter_mut().zip([first, next]) {
+                                    let from = self.s.m.cmp(c, pred::OGE, x, zero);
+                                    let to = self.s.m.cmp(c, pred::OLE, x, last);
+                                    *slot = Some(self.s.m.bin(c, Bin::And, from, to));
+                                }
+                            }
                             for (slot, x) in [(&mut lo[k], first), (&mut hi[k], next)] {
                                 let x = self.binary(35, x, zero); // maximum
                                 let x = self.binary(36, x, last); // minimum
@@ -15992,14 +16042,16 @@ impl<'a> Lower<'a> {
                             }
                         }
                         let ch = dmask.trailing_zeros();
+                        // Transparent black, opaque black, opaque white.
+                        let border = sampler.as_ref().is_some_and(|(_, s)| {
+                            s.border == 2 || s.border == 1 && ch == 3
+                        });
+                        let border = if border { 1.0f32 } else { 0.0 };
                         let mut g = [fu; 4];
-                        let texels = [
-                            (lo[0], hi[1]),
-                            (hi[0], hi[1]),
-                            (hi[0], lo[1]),
-                            (lo[0], lo[1]),
-                        ];
-                        for (slot, (x, y)) in g.iter_mut().zip(texels) {
+                        // Each texel's place across and down: 0 the first, 1 the next.
+                        let texels = [(0, 1), (1, 1), (1, 0), (0, 0)];
+                        for (slot, (i, j)) in g.iter_mut().zip(texels) {
+                            let (x, y) = ([lo[0], hi[0]][i], [lo[1], hi[1]][j]);
                             let r = self.s.op(
                                 c,
                                 "textureLoad.f32",
@@ -16008,7 +16060,12 @@ impl<'a> Lower<'a> {
                                 66,
                                 &[h, mip, x, y, iu, iu, iu, iu],
                             );
-                            *slot = self.s.m.extract(c, r, ch);
+                            let mut texel = self.s.m.extract(c, r, ch);
+                            for within in [inside[0][i], inside[1][j]].into_iter().flatten() {
+                                let border = self.s.m.f32(border.to_bits());
+                                texel = self.s.m.select(c, within, texel, border);
+                            }
+                            *slot = texel;
                         }
                         gathered = Some(g);
                         None

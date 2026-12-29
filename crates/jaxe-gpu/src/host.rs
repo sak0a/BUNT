@@ -3297,6 +3297,14 @@ fn create() -> windows::core::Result<Host> {
         if !tile_balance_clamp {
             tracing::info!("shadow tile balance loop unbounded (JAXE_TILE_BALANCE_CLAMP)");
         }
+        let gather_border = !matches!(
+            std::env::var("JAXE_GATHER_BORDER").as_deref(),
+            Ok("0" | "off" | "false")
+        );
+        jaxe_shader::native::set_gather_border(gather_border);
+        if !gather_border {
+            tracing::info!("gathers at a level clamp past its edge (JAXE_GATHER_BORDER)");
+        }
         let ray_sound = matches!(
             std::env::var("JAXE_RAY_SOUND").as_deref(),
             Ok("1" | "on" | "true")

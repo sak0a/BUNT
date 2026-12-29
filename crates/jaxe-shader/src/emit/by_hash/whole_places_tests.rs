@@ -94,13 +94,30 @@ enum Val {
     Int(u32),
     Float(f32),
     Row(u32),
+    /// What `getDimensions` gives: width, height, nothing, levels.
+    Size([u32; 4]),
+    /// What a texture load gives, the same in every channel.
+    Texel(f32),
     Unknown,
 }
-use Val::{Float, Int, Row, Unknown};
+use Val::{Float, Int, Row, Size, Texel, Unknown};
+
+/// A square texture: its side, its levels and what a texel (level, x, y) holds.
+#[derive(Clone, Copy)]
+pub(in crate::emit) struct Texture {
+    pub side: u32,
+    pub levels: u32,
+    pub texel: fn(u32, u32, u32) -> f32,
+}
 
 /// What the program of `dxil` stores with its root constants as `input`. A value the store does
 /// not need may stay unknown.
 pub(in crate::emit) fn run(dxil: &[u8], input: [u32; 4]) -> u32 {
+    run_with(dxil, input, None)
+}
+
+/// [`run`] with a texture in every view.
+pub(in crate::emit) fn run_with(dxil: &[u8], input: [u32; 4], texture: Option<Texture>) -> u32 {
     const MODULE: u64 = 8;
     const CONSTANTS: u64 = 11;
     const FUNCTION: u64 = 12;
@@ -140,7 +157,9 @@ pub(in crate::emit) fn run(dxil: &[u8], input: [u32; 4]) -> u32 {
             (FUNCTION, 1) => continue,
             (FUNCTION, 2) => match (ops[2], val(0), val(1)) {
                 (0, Float(a), Float(b)) => Float(a + b),
+                (1, Float(a), Float(b)) => Float(a - b),
                 (2, Float(a), Float(b)) => Float(a * b),
+                (1, Int(a), Int(b)) => Int(a.wrapping_sub(b)),
                 (0, Int(a), Int(b)) => Int(a.wrapping_add(b)),
                 (2, Int(a), Int(b)) => Int(a.wrapping_mul(b)),
                 (7, Int(a), Int(b)) => Int(a << b),
@@ -151,7 +170,9 @@ pub(in crate::emit) fn run(dxil: &[u8], input: [u32; 4]) -> u32 {
             },
             (FUNCTION, 3) => match (ops[2], val(0)) {
                 (3, Float(a)) => Int(a as u32), // fptoui, saturated as D3D has it
+                (4, Float(a)) => Int(a as i32 as u32), // fptosi, the same
                 (5, Int(a)) => Float(a as f32),
+                (6, Int(a)) => Float(a as i32 as f32),
                 (11, Int(a)) if Some(ops[1]) == float => Float(f32::from_bits(a)),
                 (11, Float(a)) => Int(a.to_bits()),
                 _ => Unknown,
@@ -164,6 +185,8 @@ pub(in crate::emit) fn run(dxil: &[u8], input: [u32; 4]) -> u32 {
                 (33, Int(a), Int(b)) => Int(u32::from(a != b)),
                 (38, Int(a), Int(b)) => Int(u32::from(a as i32 > b as i32)),
                 (40, Int(a), Int(b)) => Int(u32::from((a as i32) < b as i32)),
+                (3, Float(a), Float(b)) => Int(u32::from(a >= b)), // fcmp oge
+                (5, Float(a), Float(b)) => Int(u32::from(a <= b)), // fcmp ole
                 (35, Int(a), Int(b)) => Int(u32::from(a >= b)),    // icmp uge
                 (36, Int(a), Int(b)) => Int(u32::from(a < b)),     // icmp ult
                 _ => Unknown,
@@ -174,6 +197,8 @@ pub(in crate::emit) fn run(dxil: &[u8], input: [u32; 4]) -> u32 {
             },
             (FUNCTION, 26) => match val(0) {
                 Row(0) => Int(input[ops[1] as usize]),
+                Size(of) => Int(of[ops[1] as usize]),
+                Texel(x) if ops[1] < 4 => Float(x),
                 _ => Unknown,
             },
             // attributes, calling convention, the function's type, the function, its arguments
@@ -187,8 +212,31 @@ pub(in crate::emit) fn run(dxil: &[u8], input: [u32; 4]) -> u32 {
                         Int(row) => Row(row),
                         _ => Unknown,
                     },
-                    Int(39) => match (val(5), val(6)) {
-                        (Int(a), Int(b)) => Int(a.max(b)), // UMax
+                    Int(op @ (35 | 36 | 39 | 40)) => match (op, val(5), val(6)) {
+                        (35, Float(a), Float(b)) => Float(a.max(b)),
+                        (36, Float(a), Float(b)) => Float(a.min(b)),
+                        (39, Int(a), Int(b)) => Int(a.max(b)), // UMax
+                        (40, Int(a), Int(b)) => Int(a.min(b)), // UMin
+                        _ => Unknown,
+                    },
+                    Int(op @ (26 | 27)) => match val(5) {
+                        Float(a) if op == 26 => Float(a.round_ties_even()),
+                        Float(a) => Float(a.floor()),
+                        _ => Unknown,
+                    },
+                    // Past the last level a view has no size, and a load past an edge gives 0.
+                    Int(72) => match (texture, val(6)) {
+                        (Some(t), Int(mip)) => {
+                            let side = if mip < t.levels { (t.side >> mip).max(1) } else { 0 };
+                            Size([side, side, 0, t.levels])
+                        }
+                        _ => Unknown,
+                    },
+                    Int(66) => match (texture, val(6), val(7), val(8)) {
+                        (Some(t), Int(mip), Int(x), Int(y)) => {
+                            let side = if mip < t.levels { (t.side >> mip).max(1) } else { 0 };
+                            Texel(if x < side && y < side { (t.texel)(mip, x, y) } else { 0.0 })
+                        }
                         _ => Unknown,
                     },
                     Int(140) => match val(8) {

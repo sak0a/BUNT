@@ -225,6 +225,30 @@ pub fn set_ray_sound(enabled: bool) {
     assert_eq!(*RAY_SOUND.get_or_init(|| enabled), enabled);
 }
 
+// As the lamp shadow fence.
+static GATHER_BORDER: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+
+/// Select once at adapter initialization whether a gather at a named level takes the sampler's
+/// border past the level's edge.
+pub fn set_gather_border(enabled: bool) {
+    assert_eq!(*GATHER_BORDER.get_or_init(|| enabled), enabled);
+}
+
+pub(crate) fn gather_border_enabled() -> bool {
+    #[cfg(test)]
+    if let Some(on) = TEST_GATHER_BORDER.get() {
+        return on;
+    }
+    GATHER_BORDER.get().copied().unwrap_or(true)
+}
+
+#[cfg(test)]
+thread_local! {
+    /// For tests on this thread: [`gather_border_enabled`] as given.
+    pub(crate) static TEST_GATHER_BORDER: std::cell::Cell<Option<bool>> =
+        const { std::cell::Cell::new(None) };
+}
+
 /// Whether [`set_ray_sound`] turned the check on.
 pub fn ray_sound_enabled() -> bool {
     RAY_SOUND.get().copied().unwrap_or(false)
