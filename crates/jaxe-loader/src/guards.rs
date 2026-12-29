@@ -13,6 +13,7 @@ mod detail_points;
 mod frame_pools;
 mod leg_ik;
 mod phase_ring;
+mod script_list;
 #[cfg(all(test, windows))]
 mod testing;
 
@@ -67,7 +68,7 @@ struct Guard {
     install: unsafe fn(Image) -> Result<(), String>,
 }
 
-const GUARDS: [Guard; 6] = [
+const GUARDS: [Guard; 7] = [
     Guard {
         switch: frame_pools::SWITCH,
         does: "a thread that asks a frame pool for memory before it is set up waits for it",
@@ -97,6 +98,11 @@ const GUARDS: [Guard; 6] = [
         switch: leg_ik::SWITCH,
         does: "a character whose shape is gone has its legs set as if the shape had no height",
         install: leg_ik::install,
+    },
+    Guard {
+        switch: script_list::SWITCH,
+        does: "a script that reads an entry of a list that is not there gets the answer for an empty one",
+        install: script_list::install,
     },
 ];
 
@@ -149,7 +155,9 @@ pub(crate) unsafe fn answered(info: *mut EXCEPTION_POINTERS) -> bool {
         EXCEPTION_BREAKPOINT => {
             frame_pools::waited(record, context) || batch_contexts::waited(record, context)
         }
-        EXCEPTION_ACCESS_VIOLATION => leg_ik::answered(record, context),
+        EXCEPTION_ACCESS_VIOLATION => {
+            leg_ik::answered(record, context) || script_list::answered(record, context)
+        }
         _ => false,
     };
     // SAFETY: as above.
