@@ -21,7 +21,7 @@
 //! - Rules by the program's own hash ([`Rule`], [`WHOLE`], [`IDLE_LDS_READS`], and the
 //!   lowering lists [`ALIKE`], [`HALF_WAVE_LDS`], [`BATCHED_LANE_READS`], [`COUNTED_VIEWS`],
 //!   [`CHOSEN_SAMPLERS`], [`OWN_BARRIERS`], [`ORDERED_VIEWS`], [`EXCHANGED_ADDS`],
-//!   [`BOUNDED_SCALAR_READS`], [`STRIPPED_GONE`], [`LIT_SHADOW_BYTES`]): a
+//!   [`BOUNDED_SCALAR_READS`], [`CUBE_ARRAYS`], [`STRIPPED_GONE`], [`LIT_SHADOW_BYTES`]): a
 //!   form chosen for the program in `emit`, or a lowering detail ([`rule`], [`idle_lds_reads`],
 //!   [`lowering`], [`stripped_gone`]: the lists' analyses are general, the lists say for which
 //!   programs they are on). The key is the hash a program is known by ([`hash`]): the first 16 hex digits of the BLAKE3 of
@@ -867,6 +867,21 @@ pub(super) fn lit_shadow_byte(offset: usize) -> bool {
 /// start but not its end. What the program reads past its view: with the entries.
 const BOUNDED_SCALAR_READS: &[u64] = include!("by_hash/bounded_scalar_reads.rs");
 
+/// Programs that sample a cube array through the console's 2D array dimension, with the byte offset
+/// of that `image_sample_lz`. The console's sampler goes by the view: over a cube array the first
+/// two coordinates are a cube's face coordinates and the third is the face plus 8 times the cube.
+/// The host's program names the kind of view itself, and what a 2D array sample reads through the
+/// title's cube array view is undefined, so the lowering declares a cube array there and takes the
+/// face and the cube apart (`lower::array_kind`). What each reads: with the entries.
+const CUBE_ARRAYS: &[(u64, usize)] = include!("by_hash/cube_arrays.rs");
+
+/// Whether [`CUBE_ARRAYS`] applies (`JAXE_CUBE_ARRAYS`, read once): on unless `0`, which samples
+/// those views as 2D arrays.
+fn cube_arrays_on() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| std::env::var("JAXE_CUBE_ARRAYS").as_deref() != Ok("0"))
+}
+
 /// The lowering details switched on for one program. The default switches nothing on.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub(super) struct Lowering {
@@ -889,6 +904,8 @@ pub(super) struct Lowering {
     pub exchanged_adds: bool,
     /// [`BOUNDED_SCALAR_READS`].
     pub bounded_scalar_reads: bool,
+    /// [`CUBE_ARRAYS`]: the byte offset of the sample.
+    pub cube_array: Option<usize>,
     pub shared_texture_sizes: bool,
     /// Table view containing a scalar unsigned UAV: user-data index and table dword.
     pub uint_buffer: Option<(u8, u32)>,
@@ -911,6 +928,10 @@ fn lowering_of(h: u64) -> Lowering {
         ordered_views: ORDERED_VIEWS.contains(&h),
         exchanged_adds: EXCHANGED_ADDS.contains(&h),
         bounded_scalar_reads: BOUNDED_SCALAR_READS.contains(&h),
+        cube_array: CUBE_ARRAYS
+            .iter()
+            .find(|e| e.0 == h && cube_arrays_on())
+            .map(|e| e.1),
         shared_texture_sizes: SHARED_TEXTURE_SIZES.contains(&h),
         // The shadow and raster classifiers access packed tile flags through R32_UINT.
         uint_buffer: matches!(
@@ -935,6 +956,7 @@ thread_local! {
             ordered_views: false,
             exchanged_adds: false,
             bounded_scalar_reads: false,
+            cube_array: None,
             shared_texture_sizes: false,
             uint_buffer: None,
         }) };
@@ -1071,56 +1093,7 @@ pub fn rules_for(container: &[u8]) -> [u8; 32] {
         any = true;
     }
     // the lowering lists
-    let l = lowering_of(h);
-    if l != Lowering::default() {
-        let Lowering {
-            alike,
-            halves,
-            batch,
-            counted,
-            chosen_samplers,
-            own_barriers,
-            ordered_views,
-            exchanged_adds,
-            bounded_scalar_reads,
-            shared_texture_sizes,
-            uint_buffer,
-            optics,
-        } = l;
-        f.u64(4);
-        for on in [alike, halves, batch, counted, chosen_samplers] {
-            f.bool(on);
-        }
-        match own_barriers {
-            None => f.u64(0),
-            Some(dwords) => {
-                f.u64(1);
-                f.u32(dwords);
-            }
-        }
-        f.bool(ordered_views);
-        f.bool(exchanged_adds);
-        if let Some((user_data, dword)) = uint_buffer {
-            f.u64(8);
-            f.u64(u64::from(user_data));
-            f.u32(dword);
-        }
-        // Only when on, so that the digest of every program the list does not name stays
-        // as it was.
-        if shared_texture_sizes {
-            f.u64(19);
-        }
-        if bounded_scalar_reads {
-            f.u64(9);
-        }
-        if optics != super::optics::Rule::NATIVE {
-            f.u64(10);
-            f.u8(optics.gain.unwrap_or(100));
-            f.bool(optics.jitter);
-            f.bool(optics.bloom);
-        }
-        any = true;
-    }
+    any |= feed_lowering(&mut f, lowering_of(h));
     if ped_skinning(h, super::shader_opt) {
         f.0.update(b"ped-skinning-count-v1");
         f.0.update(include_bytes!("bitcode/opt/ped_search.rs"));
@@ -1185,6 +1158,65 @@ pub fn rules_for(container: &[u8]) -> [u8; 32] {
     } else {
         NO_RULES
     }
+}
+
+/// Of [`rules_for`]: the lowering lists' details `l`, if any is on.
+fn feed_lowering(f: &mut Feed, l: Lowering) -> bool {
+    if l == Lowering::default() {
+        return false;
+    }
+    let Lowering {
+        alike,
+        halves,
+        batch,
+        counted,
+        chosen_samplers,
+        own_barriers,
+        ordered_views,
+        exchanged_adds,
+        bounded_scalar_reads,
+        cube_array,
+        shared_texture_sizes,
+        uint_buffer,
+        optics,
+    } = l;
+    f.u64(4);
+    for on in [alike, halves, batch, counted, chosen_samplers] {
+        f.bool(on);
+    }
+    match own_barriers {
+        None => f.u64(0),
+        Some(dwords) => {
+            f.u64(1);
+            f.u32(dwords);
+        }
+    }
+    f.bool(ordered_views);
+    f.bool(exchanged_adds);
+    if let Some((user_data, dword)) = uint_buffer {
+        f.u64(8);
+        f.u64(u64::from(user_data));
+        f.u32(dword);
+    }
+    // Only when on, so that the digest of every program the list does not name stays
+    // as it was.
+    if shared_texture_sizes {
+        f.u64(19);
+    }
+    if bounded_scalar_reads {
+        f.u64(9);
+    }
+    if let Some(offset) = cube_array {
+        f.u64(23);
+        f.usize(offset);
+    }
+    if optics != super::optics::Rule::NATIVE {
+        f.u64(10);
+        f.u8(optics.gain.unwrap_or(100));
+        f.bool(optics.jitter);
+        f.bool(optics.bloom);
+    }
+    true
 }
 
 /// The encoding [`rules_for`] digests: every number as 8 bytes little-endian, a list with its
@@ -1321,6 +1353,42 @@ mod tests {
         assert_eq!(lit_shadow_bytes_of(0xe6ac_855a_4cdd_b16d), [0x70b0, 0x70c4]);
         assert_eq!(lit_shadow_bytes_of(0xeb9a_057a_81d1_8c42), [0x6410]);
         assert!(lit_shadow_bytes_of(0).is_empty() && !lit_shadow_byte(0x70b0));
+    }
+
+    /// The far lamps' samples reach the lowering, and a translation made without the rule is not
+    /// served for one with it. A program next to one of the list has no rule.
+    #[test]
+    fn the_far_lamps_sample_cube_arrays_under_a_key_of_their_own() {
+        let digest = |l: Lowering| {
+            let mut f = Feed(blake3::Hasher::new());
+            feed_lowering(&mut f, l).then(|| f.0.finalize())
+        };
+        assert_eq!(CUBE_ARRAYS.len(), 6);
+        for &(h, offset) in CUBE_ARRAYS {
+            let l = lowering_of(h);
+            assert_eq!(l.cube_array, Some(offset), "{h:016x}");
+            assert!(digest(l).is_some(), "{h:016x}");
+            assert_ne!(digest(l), digest(Lowering { cube_array: None, ..l }));
+            assert_ne!(digest(l), digest(Lowering { cube_array: Some(offset + 4), ..l }));
+            assert_eq!(lowering_of(h ^ 1), Lowering::default());
+        }
+        assert_eq!(digest(Lowering::default()), None);
+        // A program of another list keeps the digest it had before this one.
+        let mut was = Feed(blake3::Hasher::new());
+        was.u64(4);
+        for on in [true, false, false, false, false] {
+            was.bool(on);
+        }
+        was.u64(0);
+        was.bool(false);
+        was.bool(false);
+        was.u64(9);
+        let other = Lowering {
+            alike: true,
+            bounded_scalar_reads: true,
+            ..Lowering::default()
+        };
+        assert_eq!(digest(other), Some(was.0.finalize()));
     }
 
     /// dxc moves a second ballot of one condition into the branches before it, where each branch counts its own lanes:

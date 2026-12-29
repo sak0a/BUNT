@@ -10893,7 +10893,7 @@ impl<'a> Lower<'a> {
                         1 => 2,
                         2 => 4,
                         4 => 6,
-                        5 => 7,
+                        5 => array_kind(ui),
                         _ => return Err("an image dimension (cube or MSAA)"),
                     };
                     ((kind | u, 0x409), Some(kind))
@@ -11059,11 +11059,15 @@ impl<'a> Lower<'a> {
                 let hi = self.s.m.bin(c, Bin::And, hi, mask);
                 let ht = self.s.m.bin(c, Bin::Shl, height, k14);
                 let d2 = self.s.m.bin(c, Bin::Or, hi, ht);
-                let ty = [0, 8, 9, 0, 10, 0, 12, 13][kind as usize];
-                let base = k(self, 0xFAC | ty << 28);
-                let last = self.s.m.bin(c, Bin::Shl, levels, k16);
-                let d3 = self.s.m.bin(c, Bin::Or, base, last);
-                vec![(1, d1), (2, d2), (3, d3), (4, depth)]
+                let mut words = vec![(1, d1), (2, d2)];
+                // Not of a cube array (9): the host counts cubes, the console's depth is not known.
+                if let Some(ty) = [0, 8, 9, 0, 10, 0, 12, 13].get(kind as usize) {
+                    let base = k(self, 0xFAC | ty << 28);
+                    let last = self.s.m.bin(c, Bin::Shl, levels, k16);
+                    let d3 = self.s.m.bin(c, Bin::Or, base, last);
+                    words.extend([(3, d3), (4, depth)]);
+                }
+                words
             }
             None => {
                 // A raw view counts bytes; the descriptor's record count is in elements.
@@ -15273,9 +15277,11 @@ impl<'a> Lower<'a> {
                 (5, 3)
             }
             4 => (6, 2),
-            5 => (7, 3),
+            5 => (array_kind(inst), 3),
             _ => return Err("an image dimension (cube loads or MSAA)"),
         };
+        // Sampled by a direction: a cube, or a cube of an array.
+        let cube = matches!(kind, 5 | 9);
         // Address VGPRs in order.
         let mut regs = Vec::new();
         for a in addr {
@@ -15588,7 +15594,7 @@ impl<'a> Lower<'a> {
                     l.as_float(x)
                 }
             };
-            if kind == 5 && (*unorm || op == 81) {
+            if cube && (*unorm || op == 81) {
                 return Err("a cube sample with texel coordinates or a level query");
             }
             // The coordinates the host's sampler takes, of the coordinate VGPRs' values `raw`
@@ -15606,7 +15612,10 @@ impl<'a> Lower<'a> {
                     }
                     *slot = to_float(l, x);
                 }
-                if kind == 5 {
+                if kind == 9 {
+                    (cs[2], cs[3]) = l.cube_of_array(cs[2]);
+                }
+                if cube {
                     let dir = l.cube_direction(cs[0], cs[1], cs[2]);
                     cs[..3].copy_from_slice(&dir);
                 }
@@ -15659,7 +15668,7 @@ impl<'a> Lower<'a> {
                 }
                 return Ok(());
             }
-            let offsets = if kind == 5 {
+            let offsets = if cube {
                 0
             } else {
                 (coords - usize::from(kind == 6 || kind == 7)).min(3)
@@ -16148,8 +16157,10 @@ impl<'a> Lower<'a> {
     /// console takes s and t in [1, 2] (`v_cubesc`/`v_cubetc` over
     /// `|v_cubema|`, plus 1.5) and the face id (`v_cubeid`), which the
     /// host's cube sampling turns back into the same texel.
-    // shortcut: the view is taken as a cube, not a cube array (whose face
-    // operand adds 8 × the slice).
+    // shortcut: a sample of the console's cube dimension is taken as of a
+    // cube, not of a cube array (whose face operand adds 8 × the cube,
+    // `cube_of_array`): none is known in the title. Its known cube arrays
+    // are read through the 2D array dimension (`by_hash::CUBE_ARRAYS`).
     fn cube_direction(&mut self, s: V, t: V, face: V) -> [V; 3] {
         let c = self.cur;
         let k = |l: &mut Self, v: f32| l.s.m.f32(v.to_bits());
@@ -16180,6 +16191,21 @@ impl<'a> Lower<'a> {
             }
             r
         })
+    }
+
+    /// The face and the cube, as floats, that a cube array sample's third coordinate names: the
+    /// face plus 8 × the cube. The host's sampler takes the cube as a number of its own.
+    fn cube_of_array(&mut self, layer: V) -> (V, V) {
+        let c = self.cur;
+        let (i32t, f32t) = (self.s.t.i32, self.s.t.f32);
+        let n = self.s.m.cast(c, Cast::FpToUi, layer, i32t);
+        let (three, seven) = (self.s.m.i32(3), self.s.m.i32(7));
+        let face = self.s.m.bin(c, Bin::And, n, seven);
+        let cube = self.s.m.bin(c, Bin::LShr, n, three);
+        (
+            self.s.m.cast(c, Cast::UiToFp, face, f32t),
+            self.s.m.cast(c, Cast::UiToFp, cube, f32t),
+        )
     }
 
     fn buffer(&mut self, inst: &Inst, b: usize, i: usize) -> Result<(), Why> {
@@ -18369,6 +18395,14 @@ const RCP_CARRIERS: &[&str] = &[
     "v_max_f32",
 ];
 
+/// The host's kind of view for an image access of the console's 2D array dimension: a 2D array (7),
+/// or a cube array (9) for the one sample `by_hash::CUBE_ARRAYS` names in this program.
+fn array_kind(inst: &Inst) -> u32 {
+    let cubes = super::by_hash::current_lowering().cube_array == Some(inst.machine.offset)
+        && inst.name() == "image_sample_lz";
+    if cubes { 9 } else { 7 }
+}
+
 #[cfg(test)]
 mod int_image_load_tests {
     use crate::native::{
@@ -18516,6 +18550,29 @@ mod int_image_load_tests {
         ]
     }
 
+    /// [`emit_image_load_cs`] of one image sample `op` of the console's dimension `dim`: a channel
+    /// of the image at v1.. into v0, through an immediate sampler of clamped point filters, then
+    /// `after`. With `cube_array` the program's entry of `by_hash::CUBE_ARRAYS` names the byte
+    /// that many past the sample's own.
+    fn emit_image_sample_cs(op: u32, dim: u32, cube_array: Option<usize>, after: &[u32]) -> Vec<u8> {
+        use super::super::by_hash::{Lowering, enter_lowering};
+
+        // (the words `emit_image_load_cs` puts first: moves and loads)
+        let mut offset = 4 * 12;
+        let mut body = Vec::new();
+        for (reg, word) in [(24, 0x92), (25, 0), (26, 1 << 26), (27, 0)] {
+            body.extend([s_mov_b32(reg, 0xFF), word]);
+        }
+        offset += 4 * body.len();
+        body.extend([0x3C << 26 | op << 18 | 1 << 8 | dim << 3, 6 << 21 | 4 << 16 | 1]);
+        body.extend(after);
+        let _scope = enter_lowering(Lowering {
+            cube_array: cube_array.map(|past| offset + past),
+            ..Default::default()
+        });
+        emit_image_load_cs(&body)
+    }
+
     fn emit_image_load_cs(body: &[u32]) -> Vec<u8> {
         // s0..s3: root constants -> v1..v4 (v1,v2 = 2D coords, v3 = aux)
         // s4: UAV output table -> s[8:11]
@@ -18610,9 +18667,9 @@ mod int_image_load_tests {
         lowered.dxil
     }
 
-    /// Extract symbol and named-struct strings from a DXIL bitcode stream
-    /// produced by `emit::bitcode::Module` (unabbreviated LLVM 3.7 records).
-    fn dxil_names(dxil: &[u8]) -> Vec<String> {
+    /// The records of a DXIL bitcode stream produced by `emit::bitcode::Module` (unabbreviated
+    /// LLVM 3.7 records), in order: each one's block, code and operands.
+    fn dxil_records(dxil: &[u8]) -> Vec<(u64, u64, Vec<u64>)> {
         // Bitcode begins at the `BC\xc0\xde` magic inside the DXIL part.
         let start = dxil
             .windows(4)
@@ -18656,7 +18713,7 @@ mod int_image_load_tests {
         }
         let mut b = Bits { data: bc, pos: 0 };
         let mut stack: Vec<(u64, usize)> = Vec::new();
-        let mut names = Vec::new();
+        let mut records = Vec::new();
         while b.pos + 2 <= bc.len() * 8 {
             let width = stack.last().map_or(2, |s| s.1);
             let abbrev = b.read(width);
@@ -18681,21 +18738,78 @@ mod int_image_load_tests {
                     for _ in 0..n {
                         ops.push(b.vbr(6));
                     }
-                    let blk = stack.last().map(|s| s.0);
-                    if blk == Some(14) && code == 1 && ops.len() > 1 {
-                        // VALUE_SYMTAB_BLOCK: [val_id, chars...]
-                        let s: String = ops[1..].iter().map(|&c| c as u8 as char).collect();
-                        names.push(s);
-                    } else if blk == Some(17) && code == 19 && !ops.is_empty() {
-                        // TYPE_BLOCK STRUCT_NAME: [chars...]
-                        let s: String = ops.iter().map(|&c| c as u8 as char).collect();
-                        names.push(s);
-                    }
+                    records.push((stack.last().map_or(0, |s| s.0), code, ops));
                 }
                 _ => break,
             }
         }
-        names
+        records
+    }
+
+    /// The symbol and named-struct strings of a DXIL program ([`dxil_records`]).
+    fn dxil_names(dxil: &[u8]) -> Vec<String> {
+        let text = |ops: &[u64]| ops.iter().map(|&c| c as u8 as char).collect();
+        dxil_records(dxil)
+            .iter()
+            .filter_map(|(block, code, ops)| match (block, code) {
+                // VALUE_SYMTAB_BLOCK: [val_id, chars...]
+                (14, 1) if ops.len() > 1 => Some(text(&ops[1..])),
+                // TYPE_BLOCK STRUCT_NAME: [chars...]
+                (17, 19) if !ops.is_empty() => Some(text(ops)),
+                _ => None,
+            })
+            .collect()
+    }
+
+    /// The kinds of view the handles on textures of floats are declared with in a program of
+    /// [`emit_image_sample_cs`] (5 a cube, 7 a 2D array, 9 a cube array): the first word of each
+    /// `ResourceProperties` constant whose second is four floats, but for the 2D texture (2) of
+    /// the load every such program starts with.
+    fn sampled_view_kinds(dxil: &[u8]) -> Vec<u64> {
+        let records = dxil_records(dxil);
+        let of = |block: u64| records.iter().filter(move |r| r.0 == block);
+        // Value ids: the globals and functions, then the constants (all but their SETTYPEs).
+        let first = of(8).filter(|r| matches!(r.1, 7 | 8)).count() as u64;
+        let constants: Vec<_> = of(11).filter(|r| r.1 != 1).collect();
+        let int = |id: u64| match constants[(id - first) as usize] {
+            (_, 4, value) => Some(value[0] >> 1),
+            _ => None,
+        };
+        constants
+            .iter()
+            .filter(|r| r.1 == 7 && r.2.len() == 2 && int(r.2[1]) == Some(0x409))
+            .filter_map(|r| int(r.2[0]))
+            .filter(|&kind| kind != 2)
+            .collect()
+    }
+
+    /// The one `image_sample_lz` a program's entry of `by_hash::CUBE_ARRAYS` names samples a cube
+    /// array, as the title's view there is. Every other sample of the console's 2D array dimension
+    /// stays one of a 2D array, and one of its cube dimension one of a cube.
+    #[test]
+    fn a_named_sample_of_the_2d_array_dimension_reads_a_cube_array() {
+        const LZ: u32 = 0x27;
+        const L: u32 = 0x24;
+        let (array, cube) = (5, 3);
+        let plain = emit_image_sample_cs(LZ, array, None, &[]);
+        assert_eq!(sampled_view_kinds(&plain), [7]);
+        let named = emit_image_sample_cs(LZ, array, Some(0), &[]);
+        assert_eq!(sampled_view_kinds(&named), [9]);
+        // Another place in a named program, another kind of sample there, a cube.
+        assert!(emit_image_sample_cs(LZ, array, Some(4), &[]) == plain);
+        for (op, dim, kind) in [(L, array, 7), (LZ, cube, 5)] {
+            let other = emit_image_sample_cs(op, dim, None, &[]);
+            assert_eq!(sampled_view_kinds(&other), [kind]);
+            assert!(emit_image_sample_cs(op, dim, Some(0), &[]) == other);
+        }
+        // The size the code takes from the descriptor (v_and_b32 v0, s18, v0) is asked of the
+        // same kind of view.
+        let sized = |named| emit_image_sample_cs(LZ, array, named, &[vop2(0x1b, 0, 0, 18)]);
+        for (named, kind) in [(None, 7), (Some(0), 9)] {
+            let dxil = sized(named);
+            assert!(dxil_names(&dxil).iter().any(|n| n == "dx.op.getDimensions"));
+            assert_eq!(sampled_view_kinds(&dxil), [kind]);
+        }
     }
 
     #[test]
