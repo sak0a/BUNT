@@ -10,7 +10,7 @@ param(
 Set-StrictMode -Off
 
 $names = 'Get-LastSession', 'Get-Series', 'Get-SeriesProfile', 'Get-Profile', 'Get-TitleDisplayName', 'Sync-DiscordPresence',
-    'Load-Settings', 'Save-Settings', 'Get-UserSwitches', 'Read-Form', 'Set-Val', 'Get-Val', 'Remove-Star', 'Get-LangKey', 'Get-LangLabel',
+    'Get-ExposureChoice', 'Load-Settings', 'Save-Settings', 'Get-UserSwitches', 'Read-Form', 'Set-Val', 'Get-Val', 'Remove-Star', 'Get-LangKey', 'Get-LangLabel',
     'Get-ProfileSlots', 'Write-ProfileSlots', 'Save-ProfileSlot', 'Restore-ProfileSlot', 'Update-ProfileHardware', 'Update-ProfCardTexts'
 foreach ($name in $names) { . (New-Piece (Find-Function $name).Extent.Text) }
 foreach ($name in 'Defaults', 'LinkedUw', 'SeriesProfiles', 'DiscordAppId', 'DiscordAssetKey', 'LangShow') {

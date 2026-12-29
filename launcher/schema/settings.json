@@ -828,7 +828,7 @@
               "key": "LensExposure",
               "kind": "combo",
               "base": "Default",
-              "choices": ["Default", "Stabilize transitions", "Upscaler auto exposure", "Both"]
+              "choices": ["Default", "Upscaler auto exposure"]
             }
           ]
         }

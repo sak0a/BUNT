@@ -10,7 +10,7 @@ use crate::files;
 use crate::ini::Document;
 use crate::neural::gone;
 use crate::schema::schema;
-use crate::settings::{OF_THIS_PC, Settings};
+use crate::settings::{OF_THIS_PC, Settings, retired};
 use crate::ui::Done;
 
 /// A real export has a few kilobytes.
@@ -60,6 +60,7 @@ fn pick(key: &str, value: &str) -> Option<&'static str> {
     choices
         .find(|c| same(c, value) || same(without_star(c), without_star(value)))
         .or_else(|| gone(key, value))
+        .or_else(|| retired(key, value))
 }
 
 /// `-eq` of two texts.

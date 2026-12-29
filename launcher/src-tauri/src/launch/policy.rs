@@ -221,15 +221,9 @@ pub fn set_lens_effects(s: &Settings, e: &mut Pairs) {
     on("LensBloom", &["Soft"], "JAXE_SOFT_BLOOM");
     on("LensPrecision", &["Glare", "Both"], "JAXE_GLARE_PRECISION");
     on("LensPrecision", &["Bloom", "Both"], "JAXE_BLOOM_PRECISION");
-    let exposure = "LensExposure";
     on(
-        exposure,
-        &["Stabilize transitions", "Both"],
-        "JAXE_EXPOSURE_WAIT",
-    );
-    on(
-        exposure,
-        &["Upscaler auto exposure", "Both"],
+        "LensExposure",
+        &["Upscaler auto exposure"],
         "JAXE_UPSCALER_AUTO_EXPOSURE",
     );
 }

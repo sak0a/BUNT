@@ -262,7 +262,7 @@
   "help.LegacyGpu": "Auto adds experimental GTX 10 and Vega 56/64 support. Experimental also tries memory and upload tuning, GTX 16 lighting and Polaris shader changes. Off restores the previous behavior. Restart after changing.",
   "help.LensBloom": "Soft reduces light halos to 65% and softens bloom around bright areas. Native keeps both at their original strength.",
   "help.LensEffects": "Choose Soft for gentler glare or Custom to tune it. Native restores the original streaks, ghosts and bloom. Lens flare intensity stays independent. Changes apply the next time you start the game.",
-  "help.LensExposure": "Tests fixes for flashes when lighting changes. Stabilize transitions adds GPU synchronization and can cost performance. Upscaler auto exposure asks FSR or DLSS to meter the scene. Default follows the game.",
+  "help.LensExposure": "Tests a fix for flashes when lighting changes. Upscaler auto exposure asks FSR or DLSS to meter the scene. Default follows the game.",
   "help.LensPrecision": "Tests more precise glare or bloom calculations. Try Glare for shimmering streaks or Bloom for flickering highlights. Default keeps the usual calculations.",
   "help.LoadingFps": "Maximum frame rate during preload or while waiting for the local player. Off keeps the game limit.",
   "help.MemoryManagement": "Auto uses the active discrete GPU's capacity and Windows memory budget to release idle resources and adjust texture detail under pressure. Off disables this profile. Applies on next launch.",

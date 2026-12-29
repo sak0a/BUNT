@@ -132,9 +132,9 @@ $boxes.StarburstStrength.Value = 5
 $boxes.GhostStrength.Value = 0
 $boxes.LensBloom.SelectedIndex = 1
 $boxes.LensPrecision.SelectedIndex = 3
-$boxes.LensExposure.SelectedIndex = 3
+$boxes.LensExposure.SelectedIndex = 1
 $custom = @{JAXE_STARBURST='25';JAXE_LENS_GHOSTS='0';JAXE_SOFT_BLOOM='1';JAXE_GLARE_PRECISION='1'
-    JAXE_BLOOM_PRECISION='1';JAXE_EXPOSURE_WAIT='1';JAXE_UPSCALER_AUTO_EXPOSURE='1'}
+    JAXE_BLOOM_PRECISION='1';JAXE_UPSCALER_AUTO_EXPOSURE='1'}
 Assert-Settings $custom 7
 $Ini = [IO.Path]::GetTempFileName()
 try {
@@ -144,6 +144,16 @@ try {
     foreach ($key in $script:lensSection.Items.Key) {
         if ($loaded[$key] -ne $s[$key]) { throw "Saved value lost for $key" }
     }
+    # The engine waits for the histogram by default now. What an older launcher saved goes to what is left of it.
+    $kept = $s.LensExposure
+    foreach ($pair in @('Stabilize transitions','Default'), @('Both','Upscaler auto exposure'), @('Default','Default')) {
+        $s.LensExposure = $pair[0]
+        Save-Settings $s
+        $loaded = Load-Settings
+        if ($loaded.LensExposure -cne $pair[1] -or $loaded.LensPrecision -ne $s.LensPrecision) { throw "$($pair[0]) became $($loaded.LensExposure)" }
+        if ((Get-Launch $hw $loaded).Env.Contains('JAXE_EXPOSURE_WAIT')) { throw 'The option still sets the engine default' }
+    }
+    $s.LensExposure = $kept
 } finally { Remove-Item -LiteralPath $Ini }
 $boxes.LensEffects.SelectedIndex = 0
 Assert-Settings @{} 2

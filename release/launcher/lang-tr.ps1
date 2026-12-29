@@ -1075,7 +1075,7 @@ help.LensBloom|Yumu\u015fak, \u0131\u015f\u0131k halelerini %65'e d\u00fc\u015f\
 lbl.LensEffects|Mercek efektleri
 help.LensEffects|Parlamay\u0131 azaltmak i\u00e7in Yumu\u015fak, kendin ayarlamak i\u00e7in \u00d6zel se\u00e7ene\u011fini kullan. Yerel, \u00f6zg\u00fcn \u0131\u015f\u0131k \u00e7izgilerini, yans\u0131malar\u0131 ve \u0131\u015f\u0131k yay\u0131lmas\u0131n\u0131 geri getirir. Mercek parlamas\u0131 \u015fiddeti ba\u011f\u0131ms\u0131zd\u0131r. De\u011fi\u015fiklikler oyunu bir sonraki ba\u015flat\u0131\u015f\u0131nda uygulan\u0131r.
 lbl.LensExposure|Pozlama (deneysel)
-help.LensExposure|Ayd\u0131nlatma de\u011fi\u015fimlerinde olu\u015fan ani parlamalara y\u00f6nelik d\u00fczeltmeleri dener. Ge\u00e7i\u015fleri dengele se\u00e7ene\u011fi GPU e\u015fitlemesi ekler ve performans\u0131 d\u00fc\u015f\u00fcrebilir. Otomatik pozlamada sahneyi FSR veya DLSS \u00f6l\u00e7er. Varsay\u0131lan, oyunun ayar\u0131n\u0131 kullan\u0131r.
+help.LensExposure|Ayd\u0131nlatma de\u011fi\u015fimlerinde olu\u015fan ani parlamalara y\u00f6nelik bir d\u00fczeltmeyi dener. Otomatik pozlamada sahneyi FSR veya DLSS \u00f6l\u00e7er. Varsay\u0131lan, oyunun ayar\u0131n\u0131 kullan\u0131r.
 lbl.LensPrecision|Hassasiyet (deneysel)
 help.LensPrecision|Parlama veya \u0131\u015f\u0131k yay\u0131lmas\u0131 i\u00e7in daha hassas hesaplamalar\u0131 dener. Titreyen \u00e7izgiler i\u00e7in Parlama, yan\u0131p s\u00f6nen parlak noktalar i\u00e7in I\u015f\u0131k yay\u0131lmas\u0131 se\u00e7ene\u011fini dene. Varsay\u0131lan, normal hesaplamalar\u0131 korur.
 lbl.MemoryManagement|Bellek y\u00f6netimi
@@ -1093,7 +1093,6 @@ opt.Staged|A\u015famal\u0131
 opt.Glare|Parlama
 opt.Bloom|I\u015f\u0131k yay\u0131lmas\u0131
 opt.Both|Her ikisi
-opt.Stabilize transitions|Ge\u00e7i\u015fleri dengele
 opt.Upscaler auto exposure|\u00d6l\u00e7ekleyici ile otomatik pozlama
 save.pickGame|\u00d6nce oyun klas\u00f6r\u00fcn\u00fc se\u00e7.
 save.restore|Kayd\u0131 geri y\u00fckle

@@ -47,6 +47,9 @@ test("lens effects say what they need, and do not count while the engine cannot 
 
   assert.equal(availability(lens, soft(newest)).why, "lens.soft");
   assert.equal(availability(lens, soft(newest, { LensEffects: "custom" })).why, "lens.custom");
+  // The engine waits for the exposure histogram by default: no choice for that is left.
+  assert.deepEqual(row("LensExposure").choices, ["Default", "Upscaler auto exposure"]);
+  assert.deepEqual(row("LensPrecision").choices, ["Default", "Glare", "Bloom", "Both"]);
   assert.equal(availability(lens, soft(newest, { Extra: "A=1; jaxe_soft_bloom=0" })).why, "lens.override");
   assert.equal(availability(lens, world({}, newest)).why, undefined);
 });

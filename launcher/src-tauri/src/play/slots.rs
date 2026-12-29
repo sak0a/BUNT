@@ -14,7 +14,7 @@ use crate::files;
 use crate::launch::profile::SERIES;
 use crate::neural::gone;
 use crate::schema::{schema, user_switches};
-use crate::settings::{OF_THIS_PC, Settings};
+use crate::settings::{OF_THIS_PC, Settings, retired};
 use crate::store::SaveError;
 use crate::text;
 use crate::text::Text;
@@ -148,6 +148,7 @@ fn choice(key: &str, value: &str) -> Option<&'static str> {
         .or_else(|| find(&|c| c.eq_ignore_ascii_case(value)))
         .or_else(|| find(&|c| star(c).eq_ignore_ascii_case(star(value))))
         .or_else(|| gone(key, value))
+        .or_else(|| retired(key, value))
 }
 
 /// A `StreamBudget` set by hand: `1650` and `1650 MB`.

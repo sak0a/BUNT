@@ -780,7 +780,7 @@
   "help.HeatHaze": "Das Flimmern über heißen Straßen und Motoren (Hitzeflimmern). Standardmäßig an, wie im Spiel. Off nimmt den eigenen Weg des Spiels ohne Flimmern: Bild und Himmel bleiben wie sie waren, ohne das Wabern. Eine Änderung baut einmal ein paar Shader neu (Sekunden). Portiert von VODKA (skuza).",
   "help.LensBloom": "Soft verringert Lichthöfe auf 65 % und macht Bloom um helle Bereiche weicher. Native behält beides in seiner ursprünglichen Stärke bei.",
   "help.LensEffects": "Wähle Soft für sanftere Blendung oder Custom, um sie einzustellen. Native stellt die ursprünglichen Streifen, Ghosts und Bloom wieder her. Die Stärke der Lens Flares bleibt unabhängig. Änderungen gelten beim nächsten Spielstart.",
-  "help.LensExposure": "Testet Korrekturen gegen Aufblitzen bei wechselnder Beleuchtung. Stabilize transitions fügt GPU-Synchronisation hinzu und kann Leistung kosten. Upscaler auto exposure lässt FSR oder DLSS die Szene messen. Default folgt dem Spiel.",
+  "help.LensExposure": "Testet eine Korrektur gegen Aufblitzen bei wechselnder Beleuchtung. Upscaler auto exposure lässt FSR oder DLSS die Szene messen. Default folgt dem Spiel.",
   "help.LensPrecision": "Testet genauere Berechnungen für Blendung oder Bloom. Probiere Glare bei flimmernden Streifen oder Bloom bei flackernden Glanzlichtern. Default behält die üblichen Berechnungen bei.",
   "help.LoadingFps": "Maximale Bildrate während des Vorladens oder beim Warten auf den lokalen Spieler. Off behält das Limit des Spiels bei.",
   "help.MemoryManagement": "Auto nutzt die Kapazität der aktiven dedizierten GPU und das Speicherbudget von Windows, um ungenutzte Ressourcen freizugeben und die Texturdetails unter Druck anzupassen. Off deaktiviert dieses Profil. Wirkt beim nächsten Start.",

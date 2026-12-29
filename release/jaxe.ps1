@@ -603,6 +603,15 @@ function Get-UserSwitches([string]$value) {
 }
 # Setup dialogs can run a settings callback under a caller with its own $ini.
 # Pin profile reads and writes to the launcher's script scope.
+# The engine waits for the exposure histogram by default now, so 'Stabilize transitions' is no choice any more. Saved
+# settings, setups and shared files can still have it.
+function Get-ExposureChoice([string]$value) {
+    switch ($value) {
+        'Stabilize transitions' { 'Default' }
+        'Both' { 'Upscaler auto exposure' }
+        default { $value }
+    }
+}
 function Load-Settings {
     $s = [ordered]@{}; foreach ($k in $Defaults.Keys) { $s[$k] = $Defaults[$k] }
     if (Test-Path -LiteralPath $script:Ini) {
@@ -620,6 +629,7 @@ function Load-Settings {
     if ($s.SupportPack -notin 'Auto','Custom','Off') { $s.SupportPack = 'Off' }
     if ($s.KeroseneChannel -ne 'Latest upstream') { $s.KeroseneChannel = 'Jaxe managed' }
     if ($s.FlickerProtection -notin 'Auto','Off','Aggressive') { $s.FlickerProtection = 'Auto' }
+    $s.LensExposure = Get-ExposureChoice $s.LensExposure
     if ($s.FastSimulation -notin 'Work batches','Background updates','Combined') { $s.FastSimulation = 'Off' }
     # Read profiles saved by the single-selector preview too. Keep the two
     # established keys on disk so Auto can retain its numeric height limit.
@@ -1456,8 +1466,7 @@ function Set-LensEffects($hw, $s, $envMap) {
     if ($s.LensBloom -eq 'Soft') { $envMap.JAXE_SOFT_BLOOM = '1' }
     if ($s.LensPrecision -in 'Glare','Both') { $envMap.JAXE_GLARE_PRECISION = '1' }
     if ($s.LensPrecision -in 'Bloom','Both') { $envMap.JAXE_BLOOM_PRECISION = '1' }
-    if ($s.LensExposure -in 'Stabilize transitions','Both') { $envMap.JAXE_EXPOSURE_WAIT = '1' }
-    if ($s.LensExposure -in 'Upscaler auto exposure','Both') { $envMap.JAXE_UPSCALER_AUTO_EXPOSURE = '1' }
+    if ($s.LensExposure -eq 'Upscaler auto exposure') { $envMap.JAXE_UPSCALER_AUTO_EXPOSURE = '1' }
 }
 
 # Intel ARK desktop and mobile layouts through Core Ultra Series 3.
@@ -6995,6 +7004,7 @@ function Import-LauncherSettings($settings, [string]$path) {
         if ($entry -notmatch '^(\w+)=(.*)$') { continue }
         $key = $Matches[1]; $value = $Matches[2]
         if (!$choices.Contains($key) -or $key -in 'CrashReports','GenericProfile','LegacyGpu','SupportPack','PackStorage','PackTextures','PackRam','PackApu','PackDsp') { continue }
+        if ($key -eq 'LensExposure') { $value = Get-ExposureChoice $value }
         $pick = $choices[$key] | Where-Object { $_ -eq $value -or (Remove-Star $_) -eq (Remove-Star $value) } | Select-Object -First 1
         if ($null -ne $pick) { $accepted[$key] = $pick }
     }
@@ -8506,7 +8516,7 @@ $help = @{
     GhostStrength = "Controls the faint reflections across the lens. 0% removes ghosts and 100% keeps the original."
     LensBloom = "Soft reduces light halos to 65% and softens bloom around bright areas. Native keeps both at their original strength."
     LensPrecision = "Tests more precise glare or bloom calculations. Try Glare for shimmering streaks or Bloom for flickering highlights. Default keeps the usual calculations."
-    LensExposure = "Tests fixes for flashes when lighting changes. Stabilize transitions adds GPU synchronization and can cost performance. Upscaler auto exposure asks FSR or DLSS to meter the scene. Default follows the game."
+    LensExposure = "Tests a fix for flashes when lighting changes. Upscaler auto exposure asks FSR or DLSS to meter the scene. Default follows the game."
     D_lens_flare_intensity = "Scales lens flares and light halos in 5% steps. 100% keeps the selected preset. At 0% the lamps and their beams stay lit. Adjust live in F10 > Picture on build 1.0.2.1."
     D_exposure     = "Brightness of the finished picture in steps (EV): below 0 darker, above 0 brighter. Drag the slider in 0.25 EV steps (-1.00 to +1.00). Profile: the profile's own. Also live in the game (F10 > Picture)."
     SupportPack    = "Auto selects options for the detected CPU, graphics memory and system RAM. Custom lets you choose. Off disables this pack. Restart the game to apply changes."
@@ -11666,6 +11676,7 @@ function Restore-ProfileSlot($num) {
         foreach ($prop in $slot.Settings.PSObject.Properties) {
             $k = $prop.Name; $v = [string]$prop.Value
             if ($k -in 'Theme','Language','AutoHideHelp','GenericProfile','LegacyGpu','SupportPack','PackStorage','PackTextures','PackRam','PackApu','PackDsp' -or -not $choices.Contains($k)) { continue }
+            if ($k -eq 'LensExposure') { $v = Get-ExposureChoice $v }
             $ok = ($choices[$k] -contains $v) -or (@($choices[$k] | Where-Object { (Remove-Star $_) -eq (Remove-Star $v) }).Count -gt 0) -or ($k -eq 'StreamBudget' -and $v -match '^\d+(\s*MB)?$')
             if ($ok) { $s[$k] = $v; Set-Val $k }
         }
@@ -11755,7 +11766,7 @@ Add-Slider $script:lensSection 'Starburst strength' 'StarburstStrength' $gainSte
 Add-Slider $script:lensSection 'Lens ghost strength' 'GhostStrength' $gainSteps
 Add-Choice $script:lensSection 'Bloom' 'LensBloom' @('Native', 'Soft')
 Add-Choice $script:lensSection 'Precision (experimental)' 'LensPrecision' @('Default', 'Glare', 'Bloom', 'Both')
-Add-Choice $script:lensSection 'Exposure (experimental)' 'LensExposure' @('Default', 'Stabilize transitions', 'Upscaler auto exposure', 'Both') -Combo
+Add-Choice $script:lensSection 'Exposure (experimental)' 'LensExposure' @('Default', 'Upscaler auto exposure') -Combo
 
 # =============================== Neural Rendering (AMD-NR) ===============================
 $script:nrAutoPrompted = $false
@@ -12463,8 +12474,9 @@ function Get-PortableSlots($inputSlots) {
         if (!$item.Settings) { continue }
         $values = [ordered]@{}
         foreach ($p in $item.Settings.PSObject.Properties) {
-            if ($choices.Contains($p.Name) -and $p.Name -notin 'CrashReports','CrashData','GenericProfile','LegacyGpu','SupportPack','PackStorage','PackTextures','PackRam','PackApu','PackDsp' -and [string]$p.Value -in $choices[$p.Name]) {
-                $values[$p.Name] = [string]$p.Value
+            $value = if ($p.Name -eq 'LensExposure') { Get-ExposureChoice $p.Value } else { [string]$p.Value }
+            if ($choices.Contains($p.Name) -and $p.Name -notin 'CrashReports','CrashData','GenericProfile','LegacyGpu','SupportPack','PackStorage','PackTextures','PackRam','PackApu','PackDsp' -and $value -in $choices[$p.Name]) {
+                $values[$p.Name] = $value
             }
         }
         $profile = if ($item.Profile -in $SeriesProfiles) { [string]$item.Profile } else { 'Auto' }

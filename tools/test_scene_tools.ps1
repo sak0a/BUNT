@@ -5,7 +5,7 @@ $errors = $null
 $ast = [Management.Automation.Language.Parser]::ParseFile($Launcher,[ref]$null,[ref]$errors)
 if ($errors) { throw $errors[0] }
 foreach ($name in 'Invoke-ShaderArchive','Set-LearnedFsrScale','Get-RamNotice','Initialize-ShaderTransfer','Write-ProfileRecord','Get-PortablePaths',
-    'Get-PortableSlots','Get-ProfileSlots','Export-PortableProfile','Import-PortableProfile',
+    'Get-ExposureChoice','Get-PortableSlots','Get-ProfileSlots','Export-PortableProfile','Import-PortableProfile',
     'Write-LauncherSettings','Import-LauncherSettings','Remove-Star') {
     $def = $ast.Find({param($n) $n -is [Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq $name},$true)
     if (!$def) { throw "Missing $name" }

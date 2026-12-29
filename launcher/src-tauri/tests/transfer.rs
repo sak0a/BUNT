@@ -48,6 +48,11 @@ fn cases() -> Vec<(String, String)> {
         ("AmdNrQuickNr=On", "amdnrquicknr=native mochi\nAmdNrEnabled=On"),
         ("AmdNrQuickNr=Native Mochi\nAmdNrEnabled=On", "Theme=Gold"),
         ("CrashData=Next game\nCrashReports=Never", "just text"),
+        (
+            "LensExposure=Upscaler auto exposure",
+            "LensExposure=Stabilize transitions\nLensPrecision=Both",
+        ),
+        ("LensExposure=Stabilize transitions", "lensexposure=both"),
     ]
     .into_iter()
     .map(|(now, file)| (now.to_owned(), file.to_owned()))
@@ -93,7 +98,7 @@ fn install(name: &str) -> Test {
         "jaxe/profiles.json",
         r#"{"Slot1":{"Profile":"RX 7000","Extra":"JAXE_PRIVATE=2","Saved":"2026-01-02","Name":"Noche\tseñal",
             "Settings":{"Resolution":"4K","TesterKey":"synthetic-key","CrashData":"On","Theme":"Nope",
-            "D_texture_detail":"★ full","D_lod_scale":"1.5","Upscaler":"FSR"}},
+            "D_texture_detail":"★ full","D_lod_scale":"1.5","Upscaler":"FSR","LensExposure":"Both"}},
             "Slot3":{"Profile":"Unknown","Settings":{}},"Slot4":{"Name":"empty"}}"#,
     );
     t

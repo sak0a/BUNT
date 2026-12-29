@@ -62,6 +62,9 @@ impl Settings {
                 s.set(key, other);
             }
         }
+        if let Some(now) = retired("LensExposure", s.get("LensExposure")) {
+            s.set("LensExposure", now);
+        }
         // A preview version saved ultrawide sizes under Resolution.
         let resolution = s.get("Resolution").to_owned();
         if !resolution.eq_ignore_ascii_case("Off")
@@ -149,6 +152,19 @@ fn plain_language(value: &str) -> &str {
         Some(at) if from + at + 1 < inner.len() => inner[..from + at].trim_end(),
         _ => value,
     }
+}
+
+/// `Get-ExposureChoice`: what a choice stands for that is offered no more. The engine waits for the exposure histogram
+/// by default now, so *Stabilize transitions* has nothing left to do.
+pub fn retired(key: &str, value: &str) -> Option<&'static str> {
+    let was = |old: &str| value.eq_ignore_ascii_case(old);
+    if !key.eq_ignore_ascii_case("LensExposure") {
+        return None;
+    }
+    if was("Stabilize transitions") {
+        return Some("Default");
+    }
+    was("Both").then_some("Upscaler auto exposure")
 }
 
 /// `^\W*ultra$`: the word alone, or behind the star that marks the best choice.

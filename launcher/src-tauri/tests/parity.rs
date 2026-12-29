@@ -179,6 +179,27 @@ const FIRST: &str = "GameDir=\nProfile=Auto\nConsole=Profile\nFrameRate=50\nReso
     AmdNrRrStability=Stable\nAmdNrOtterRR=On\n";
 
 #[test]
+fn an_exposure_choice_that_is_gone_becomes_what_is_left_of_it() {
+    for (n, (saved, now)) in [
+        ("Stabilize transitions", "Default"),
+        ("BOTH", "Upscaler auto exposure"),
+        ("Upscaler auto exposure", "Upscaler auto exposure"),
+        ("Default", "Default"),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        // Both of the glare and bloom corrections are still offered.
+        let ini = format!("LensEffects=Custom\nLensPrecision=Both\nLensExposure={saved}\n");
+        let case = Case::new(&format!("exposure-{n}"), ini.as_bytes());
+        let here = case.here();
+        assert_eq!(here, case.powershell(&[]), "{saved}");
+        let get = |key: &str| here.iter().find(|(k, _)| k == key).unwrap().1.as_str();
+        assert_eq!((get("LensExposure"), get("LensPrecision")), (now, "Both"));
+    }
+}
+
+#[test]
 fn choices_that_are_gone_are_read_alike() {
     let more = "Profile=off\nConsole= Ultra PC\nD_global_illumination_quality=ultra\nAmdNrRrStability=Responsive\n";
     for (name, ini) in [("first", FIRST), ("first-more", more)] {

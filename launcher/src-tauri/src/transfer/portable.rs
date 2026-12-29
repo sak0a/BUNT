@@ -13,7 +13,7 @@ use crate::files;
 use crate::ini::{Document, decode_text};
 use crate::launch::profile::SERIES;
 use crate::saves;
-use crate::settings::Settings;
+use crate::settings::{Settings, retired};
 use crate::text;
 use crate::title;
 use crate::ui::{Done, Stop};
@@ -105,6 +105,7 @@ fn shared_slots(slots: &Value, settings: &Settings) -> Map<String, Value> {
                 Value::String(text) => text.clone(),
                 other => other.to_string(),
             };
+            let value = retired(key, &value).map_or(value, str::to_owned);
             if let Some(key) = is_choice(key, &value, settings) {
                 kept.insert(key.to_owned(), value.into());
             }
