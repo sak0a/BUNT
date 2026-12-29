@@ -581,6 +581,8 @@ impl Pending {
             }
             return;
         }
+        // For the order of the compile gates while a draw may ask for it.
+        let _job = super::compile::job(&self.asked);
         let host = || match &self.base {
             None => HostPipeline::new(&self.shaders, self.graphics.as_deref(), false),
             Some(base) => {
