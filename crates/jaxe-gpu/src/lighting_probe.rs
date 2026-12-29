@@ -2255,6 +2255,14 @@ pub(crate) fn after(list: &HostList, targets: Option<Targets>) {
 
 #[cfg(test)]
 mod tests {
+    /// What it counts between two reports is written and taken by the lighting's.
+    #[test]
+    fn the_lightings_report_takes_what_the_probe_counted() {
+        super::history(|h| h.measured += 1);
+        crate::lighting::report();
+        assert_eq!(super::history(|h| h.measured), 0);
+    }
+
     #[test]
     fn edge_budget_does_not_consume_pass_slots() {
         let edges = Pool::new();

@@ -380,6 +380,7 @@ fn prune_only_empty_or_unbindable_lighting_work() {
 }
 
 pub(crate) fn report() {
+    crate::lighting_probe::report();
     let empty = EMPTY_LIGHTING.swap(0, Relaxed);
     let unbound = UNBOUND_LIGHTING.swap(0, Relaxed);
     if empty != 0 || unbound != 0 {
