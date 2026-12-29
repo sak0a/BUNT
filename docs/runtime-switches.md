@@ -37,6 +37,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_ASYNC_RESIDENT` | [paging.rs](../crates/jaxe-gpu/src/paging.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_ASYNC_SAVES` | [xgamesave.rs](../crates/jaxe-hle/src/modules/xgamesave.rs) |
 | `JAXE_AUDIO_CAPTURE` | [capture_audio.rs](../crates/jaxe-hle/src/capture_audio.rs) |
+| `JAXE_AUDIO_LOCK_GUARD` | [audio_lock.rs](../crates/jaxe-loader/src/guards/audio_lock.rs) |
 | `JAXE_AUDIT_DIR` | [opt.rs](../crates/jaxe-shader/src/emit/bitcode/opt.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs) |
 | `JAXE_AUDIT_MAX_WAVE` | [opt.rs](../crates/jaxe-shader/src/emit/bitcode/opt.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs) |
 | `JAXE_AUDIT_OUT` | [opt.rs](../crates/jaxe-shader/src/emit/bitcode/opt.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs) |

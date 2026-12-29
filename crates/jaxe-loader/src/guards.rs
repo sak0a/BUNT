@@ -8,6 +8,7 @@
 //! has a switch of its own: `0`, `off`, `false` or `no` leaves it out.
 
 mod ambient_entry;
+mod audio_lock;
 mod batch_contexts;
 mod detail_points;
 mod frame_pools;
@@ -71,7 +72,7 @@ struct Guard {
     install: unsafe fn(Image) -> Result<(), String>,
 }
 
-const GUARDS: [Guard; 10] = [
+const GUARDS: [Guard; 11] = [
     Guard {
         switch: frame_pools::SWITCH,
         does: "a thread that asks a frame pool for memory before it is set up waits for it",
@@ -121,6 +122,11 @@ const GUARDS: [Guard; 10] = [
         switch: record_set::SWITCH,
         does: "a full set of records loses its oldest before it grows past what it can count",
         install: record_set::install,
+    },
+    Guard {
+        switch: audio_lock::SWITCH,
+        does: "a mixer without an output gives its lock back",
+        install: audio_lock::install,
     },
 ];
 
