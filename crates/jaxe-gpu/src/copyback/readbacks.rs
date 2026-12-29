@@ -34,10 +34,14 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering::Relaxed};
 use std::sync::{Arc, Mutex, RwLock};
 
 use windows::Win32::Graphics::Direct3D12::*;
+use windows::core::Interface;
 
+use crate::barriers;
 use crate::host::{Host, HostList};
 use crate::shadow::{Shadow, joined};
 
+#[cfg(test)]
+mod order_tests;
 #[cfg(test)]
 mod tests;
 
@@ -458,28 +462,71 @@ pub(super) fn copies(host: &Host, runs: &[&HostList], number: u64) -> Vec<Copy> 
     out
 }
 
-/// Records `copies` on `list`, behind what the submission's shaders wrote.
+/// Records `copies` on `list`, behind what the submission's lists wrote.
 pub(super) fn record(list: &ID3D12GraphicsCommandList, copies: &[Copy]) {
     if copies.is_empty() {
         return;
     }
-    // SAFETY: an open list; the card buffers and read-back buffers are live
-    // (the copies hold them); each range lies inside both (the read-back
+    record_ranges(
+        list,
+        barriers::legacy::enabled(),
+        copies
+            .iter()
+            .map(|c| (&c.buffer, &c.shadow.buffer, &c.ranges[..])),
+    );
+}
+
+/// What the lists ahead may have written of a readback object (shaders and
+/// copies: [`copies`] takes both), before the copies here read it. They are
+/// lists of the same `ExecuteCommandLists` call, so nothing else ends their
+/// work. Its access before is named: D3D12 gives a global barrier from any
+/// access (COMMON) no access after but any, and a UAV barrier waits for and
+/// flushes unordered accesses for unordered accesses alone
+/// (`D3D12EnhancedBarriers.md`, "UAV Barriers"), a copy's read is none.
+const WRITTEN_TO_COPY: barriers::Global = barriers::Global {
+    sync: [barriers::SYNC_ALL, barriers::SYNC_COPY],
+    access: [
+        barriers::ACCESS_UNORDERED_ACCESS | barriers::ACCESS_COPY_DEST,
+        barriers::ACCESS_COPY_SOURCE,
+    ],
+};
+
+/// Records [`WRITTEN_TO_COPY`], then a copy of each range of each source
+/// (destination, source, ranges) at its own offset. With `legacy` barriers
+/// each list ahead has taken the buffers it wrote back to the common state
+/// at its end (`barriers::legacy::Buffers::finish`), which orders them.
+fn record_ranges<'a>(
+    list: &ID3D12GraphicsCommandList,
+    legacy: bool,
+    copies: impl Iterator<Item = (&'a ID3D12Resource, &'a ID3D12Resource, &'a [(usize, usize)])>,
+) {
+    let list7 = if legacy {
+        None
+    } else {
+        list.cast::<ID3D12GraphicsCommandList7>().ok()
+    };
+    let wait = [WRITTEN_TO_COPY];
+    // SAFETY: an open list; `Global` has `D3D12_GLOBAL_BARRIER`'s layout and
+    // outlives the call; the card buffers and read-back buffers are live
+    // (the caller holds them); each range lies inside both (the read-back
     // buffer has the object's size, the card buffer at least that).
     unsafe {
-        list.ResourceBarrier(&[D3D12_RESOURCE_BARRIER {
-            Type: D3D12_RESOURCE_BARRIER_TYPE_UAV,
-            ..Default::default()
-        }]);
-        for c in copies {
-            for &(from, to) in &c.ranges {
-                list.CopyBufferRegion(
-                    &c.buffer,
-                    from as u64,
-                    &c.shadow.buffer,
-                    from as u64,
-                    (to - from) as u64,
-                );
+        match list7 {
+            Some(list7) => list7.Barrier(&[D3D12_BARRIER_GROUP {
+                Type: D3D12_BARRIER_TYPE_GLOBAL,
+                NumBarriers: wait.len() as u32,
+                Anonymous: D3D12_BARRIER_GROUP_0 {
+                    pGlobalBarriers: wait.as_ptr().cast(),
+                },
+            }]),
+            None => list.ResourceBarrier(&[D3D12_RESOURCE_BARRIER {
+                Type: D3D12_RESOURCE_BARRIER_TYPE_UAV,
+                ..Default::default()
+            }]),
+        }
+        for (to, from, ranges) in copies {
+            for &(start, end) in ranges {
+                list.CopyBufferRegion(to, start as u64, from, start as u64, (end - start) as u64);
             }
         }
     }
