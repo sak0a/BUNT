@@ -38,8 +38,8 @@ const LONGEST: usize = 400;
 const LARGEST: u64 = 16 * 1024 * 1024;
 
 /// Switches that measure or trace, as `compare.py` has them. It refuses a run that has one, whatever its value: also
-/// one that means off can change what the engine does.
-const DIAGNOSTIC: [&str; 8] = [
+/// one that means off can change what the engine does. A feature that a comparison turns on or off is not one of them.
+const DIAGNOSTIC: [&str; 11] = [
     "JAXE_GPU_TIMING",
     "JAXE_CARD_TIMES",
     "JAXE_STACKS",
@@ -48,6 +48,10 @@ const DIAGNOSTIC: [&str; 8] = [
     "JAXE_VRAM_TRACE",
     "JAXE_EMIT_DUMP",
     "JAXE_DRIVE_STEP",
+    "JAXE_FEED_CHECK",
+    // Two states in one lap.
+    "JAXE_TURNS",
+    "JAXE_ROTATE",
 ];
 /// Stands for a switch whose name is not for a report either.
 const UNNAMED: &str = "<redacted>";
@@ -903,6 +907,22 @@ mod tests {
     }
 
     #[test]
+    fn the_switches_that_keep_a_run_out_of_comparisons_are_those_of_compare_py() {
+        let script = "../../.agents/skills/jaxe-performance/scripts/compare.py";
+        let script = Path::new(env!("CARGO_MANIFEST_DIR")).join(script);
+        let script = std::fs::read_to_string(script).unwrap();
+        let (_, list) = script.split_once("blockers = [").unwrap();
+        let (list, _) = list.split_once("if key in config").unwrap();
+        // Without the comments, whose names would count too.
+        let list: String = list
+            .lines()
+            .filter(|l| !l.trim().starts_with('#'))
+            .collect();
+        let names: Vec<_> = list.split('"').filter(|n| n.starts_with("JAXE_")).collect();
+        assert_eq!(names, DIAGNOSTIC);
+    }
+
+    #[test]
     fn a_run_that_measured_or_traced_is_not_compared_whatever_the_switch_says() {
         let reasons = |notes: &str| {
             let run = Run {
@@ -928,6 +948,18 @@ mod tests {
         );
         let debug = NOTES.replace("1080p, ", "1080p, DEBUG MODE (slower), ");
         assert_eq!(reasons(&debug), ["diagnostics"]);
+        // Laps of an A/B with a feature on or off are what a comparison is for. It names the switches that differ.
+        for name in [
+            "UPLOAD_USED",
+            "UPLOAD_RANGES",
+            "TABLE_CHANGED",
+            "FEED_CHANGED",
+            "SKIP_TITLE_CLWB",
+        ] {
+            for value in [0, 1] {
+                assert_eq!(reasons(&format!("{NOTES}JAXE_{name}={value}\r\n")), [""; 0]);
+            }
+        }
         // A name that only begins like one, and the words anywhere but in the line about the preset.
         let near = format!("{NOTES}JAXE_STACKS_MORE=1\r\nvise: DEBUG MODE\r\n");
         assert_eq!(reasons(&near), [""; 0]);
