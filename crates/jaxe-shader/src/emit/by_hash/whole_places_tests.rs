@@ -224,6 +224,8 @@ pub(in crate::emit) fn run_with(dxil: &[u8], input: [u32; 4], texture: Option<Te
                         Float(a) => Float(a.floor()),
                         _ => Unknown,
                     },
+                    // WaveReadLaneFirst (`uniform_loads`, on by default on Windows): of the one lane there is.
+                    Int(118) => val(5),
                     // Past the last level a view has no size, and a load past an edge gives 0.
                     Int(72) => match (texture, val(6)) {
                         (Some(t), Int(mip)) => {
