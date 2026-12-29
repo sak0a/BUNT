@@ -4087,6 +4087,7 @@ fn place_transforms(l: &HostList, jobs: &mut Vec<Job>) {
     let mut at = 0u64;
     for job in jobs.iter_mut() {
         for &(g, _, bytes) in &job.transforms {
+            let bytes = placing(bytes);
             // SAFETY: `data` maps `48 * n` bytes of upload memory the list holds until it is
             // reset; `at` stays below that.
             unsafe {
@@ -4108,6 +4109,26 @@ fn place_transforms(l: &HostList, jobs: &mut Vec<Job>) {
             .flat_map(|j| j.transforms.iter().map(|&(_, at, bytes)| (at, bytes)))
             .collect();
         l.defer_host(move || transforms_checked(&kept));
+    }
+}
+
+/// Whether the float with bits `v` places something a structure can hold: a number, and no
+/// larger than 1e10 (the bound of [`POSITIONS`]).
+fn places(v: u32) -> bool {
+    v & 0x7FFF_FFFF <= MOST_COORDINATE
+}
+
+/// The bits of 1e10: far past any coordinate of the title's, and its square, which a build's
+/// areas go by, is still far below what a float holds.
+const MOST_COORDINATE: u32 = 0x5015_02F9;
+
+/// A geometry's transform as its build takes it: where it has a value that places nothing, all
+/// zeros, which put every corner on one point ([`POSITIONS`] has why a point).
+fn placing(transform: [u32; 12]) -> [u32; 12] {
+    if transform.iter().all(|&v| places(v)) {
+        transform
+    } else {
+        [0; 12]
     }
 }
 
@@ -5958,6 +5979,10 @@ const HEADER: u64 = 32;
 /// header (8 dwords).
 #[cfg(feature = "diagnostics")]
 fn quantised(header: &[u32; 8], d0: u32, d1: u32) -> [f64; 3] {
+    let reach = |i: usize| f32::from_bits(header[i]).abs() + f32::from_bits(header[4 + i]).abs() * 16_777_216.0;
+    if !(0..3).all(|i| places(reach(i).to_bits())) {
+        return [0.0; 3];
+    }
     let q = [d0 >> 8, ((d1 & 0xFFFF) << 8) | (d0 & 0xFF), d1 >> 16];
     let p: [f32; 3] = std::array::from_fn(|i| {
         q[i] as f32 * f32::from_bits(header[4 + i]) + f32::from_bits(header[i])
@@ -5978,6 +6003,20 @@ fn quantised(header: &[u32; 8], d0: u32, d1: u32) -> [f64; 3] {
 /// bits 15:0 << 8 | d0 bits 7:0, c = d1 bits 31:16, as unsigned integers;
 /// p = (a, b, c) * scale + offset per component. The mode orders p's components as x, y, z:
 /// 0 (p2, p1, p0), 1 (p1, p2, p0), any other (p0, p1, p2).
+///
+/// A header that is still loading can hold anything, and gives positions that are NaN, infinite
+/// or out of any reach. D3D12 leaves a build over them undefined where the NaN is not in x
+/// ("none of the input coordinates may be NaN unless the first coordinate is also NaN"), and a
+/// NaN in x makes the triangle inactive, which no later update of the structure may undo ("results
+/// are undefined if attempted"): the update behind the header's arrival is that. So the whole
+/// geometry is one point then: a triangle without an area is active, no ray meets it, and an
+/// update may give it one (DirectX-Specs `Raytracing.md`, "Inactive primitives and instances",
+/// "Degenerate primitives and instances"). The header decides for all vertices at once, by the
+/// farthest one of 24 bits a component can lie: some on the point and others not would be
+/// triangles that rays meet.
+/// (The bound and the rule for a whole geometry are after clancy-larp a835f04,
+/// clancy-gpu/rt.rs, and LarpCity 3d15001, larp-gpu/rt.rs, GPL-3.0-or-later, whose contributors
+/// lost RX 6000 cards to such updates.)
 const POSITIONS: &str = r"
 cbuffer C : register(b0) { uint vertices; uint stride; uint bias; uint unused; };
 ByteAddressBuffer vb : register(t0);
@@ -5989,6 +6028,11 @@ void main(uint3 id : SV_DispatchThreadID) {
     uint4 head = vb.Load4(bias);
     float3 offset = asfloat(head.xyz);
     float3 scale = asfloat(vb.Load3(bias + 16u));
+    uint3 reach = asuint(abs(offset) + abs(scale) * 16777216.0) & 0x7FFFFFFFu;
+    if (any(reach > 0x501502F9u)) {
+        outb.Store3(12u * v, uint3(0u, 0u, 0u));
+        return;
+    }
     uint2 d = vb.Load2(bias + 32u + stride * v);
     float3 q = float3(float(d.x >> 8), float(((d.y & 0xFFFFu) << 8) | (d.x & 0xFFu)), float(d.y >> 16));
     float3 p = q * scale + offset;
@@ -7734,4 +7778,102 @@ fn dynamic_blas_keeps_prebuild_flags_through_a_real_refit() {
         assert!(counts.contains(" rt_blas_refit=1 "), "{counts}");
     }
     gone(map().as_mut().unwrap(), dest);
+}
+
+#[test]
+fn a_transform_that_places_nothing_puts_its_geometry_on_one_point() {
+    let good = [1.5f32, 0.0, 0.25, -4096.0, 0.0, 2.0, 0.0, 12.0, -0.0, 0.0, 0.5, 1.0e10].map(f32::to_bits);
+    assert_eq!(placing(good), good);
+    // A transform that takes a geometry out on purpose stays one.
+    assert_eq!(placing([0; 12]), [0; 12]);
+    for at in 0..12 {
+        for bad in [f32::NAN, -f32::NAN, f32::INFINITY, f32::NEG_INFINITY, 1.1e10, f32::MIN] {
+            let mut t = good;
+            t[at] = bad.to_bits();
+            assert_eq!(placing(t), [0; 12], "{bad} at {at}");
+        }
+    }
+}
+
+/// What `pass` writes: `constants`, then the words of its SRVs, then the size of each UAV in
+/// words, all zero before.
+#[cfg(test)]
+fn run_pass(pass: &Pass, constants: &[u32], inputs: &[&[u32]], outputs: &[usize]) -> Vec<Vec<u32>> {
+    use crate::hostmem::Pool::RayTracing;
+    let host = host().unwrap();
+    let list = host.new_list().unwrap();
+    let mut held = Vec::new();
+    let mut backs = Vec::new();
+    // SAFETY: fresh buffers of the sizes copied, held until `execute` has waited for the list.
+    unsafe {
+        pass.bind(&list);
+        list.list
+            .SetComputeRoot32BitConstants(0, constants.len() as u32, constants.as_ptr().cast(), 0);
+        for (i, words) in inputs.iter().enumerate() {
+            let (input, data) = host.upload_buffer(RayTracing, words.len() as u64 * 4).unwrap();
+            std::ptr::copy_nonoverlapping(words.as_ptr(), data.cast(), words.len());
+            list.list
+                .SetComputeRootShaderResourceView(1 + i as u32, input.GetGPUVirtualAddress());
+            held.push(input);
+        }
+        for (i, &words) in outputs.iter().enumerate() {
+            let bytes = words as u64 * 4;
+            let out = buffer(bytes, D3D12_RESOURCE_STATE_UNORDERED_ACCESS, "test pass").unwrap();
+            list.list.SetComputeRootUnorderedAccessView(
+                (1 + inputs.len() + i) as u32,
+                out.GetGPUVirtualAddress(),
+            );
+            backs.push((out, host.read_back_buffer(RayTracing, bytes).unwrap(), words));
+        }
+        list.list.Dispatch(1, 1, 1);
+        for (out, back, words) in &backs {
+            list.list.ResourceBarrier(&[crate::host::transition(
+                out,
+                D3D12_RESOURCE_STATE_UNORDERED_ACCESS,
+                D3D12_RESOURCE_STATE_COPY_SOURCE,
+            )]);
+            list.list
+                .CopyBufferRegion(back, 0, out, 0, *words as u64 * 4);
+        }
+        list.close();
+        host.execute(&[&list]);
+        backs
+            .iter()
+            .map(|(_, back, words)| {
+                let mut at = std::ptr::null_mut();
+                back.Map(0, None, Some(&mut at)).unwrap();
+                std::slice::from_raw_parts(at.cast::<u32>(), *words).to_vec()
+            })
+            .collect()
+    }
+}
+
+#[test]
+#[ignore = "D3D12 device"]
+fn a_quantised_header_without_numbers_gives_one_point_for_every_vertex() {
+    let device = &host().unwrap().device;
+    let positions = pass(device, "quantised positions", POSITIONS, &DECODE_ROOT).unwrap();
+    let run = |offset: [f32; 3], scale: [f32; 3], mode: u32| -> Vec<f32> {
+        let mut words: Vec<u32> = offset.map(f32::to_bits).to_vec();
+        words.push(mode);
+        words.extend(scale.map(f32::to_bits));
+        // The header's end, then the corners (0, 0, 0), (1, 1, 1) and the farthest one.
+        words.extend([0, 0, 0, 0x101, 0x1_0000, u32::MAX, u32::MAX]);
+        let out = run_pass(&positions, &[3, 8, 0, 0], &[&words], &[9]);
+        out[0].iter().map(|&v| f32::from_bits(v)).collect()
+    };
+    let (offset, scale) = ([1.0, 2.0, 3.0], [0.5, 0.25, 2.0]);
+    let there = [1.0, 2.0, 3.0, 1.5, 2.25, 5.0, 8_388_608.0, 4_194_306.0, 131_073.0];
+    assert_eq!(run(offset, scale, 2), there);
+    for mode in 0..3 {
+        for at in 0..3 {
+            for bad in [f32::NAN, f32::INFINITY, f32::NEG_INFINITY, 2.0e10] {
+                let (mut o, mut s) = (offset, scale);
+                o[at] = bad;
+                assert_eq!(run(o, scale, mode), [0.0; 9], "offset {o:?} mode {mode}");
+                s[at] = bad;
+                assert_eq!(run(offset, s, mode), [0.0; 9], "scale {s:?} mode {mode}");
+            }
+        }
+    }
 }
