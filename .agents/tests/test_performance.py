@@ -7,6 +7,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from datetime import datetime, timezone
 from pathlib import Path
 
 SCRIPT = Path(__file__).resolve().parents[1] / "skills/jaxe-performance/scripts/compare.py"
@@ -15,7 +16,14 @@ gate = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(gate)
 
 
-def fixture(root, mode="flat", *, cli=False, switch=False, runs=8):
+ROUTE = "0123456789abcdef" * 4
+MODE = "12:34:55 detached camera v2, route heading, pitch -8 deg, vertical FOV 60 deg, depth of field off, player left in place\n"
+REQUIRED = f"12:34:56 viewport check required route_blake3={ROUTE}\n"
+PASSED = ("12:36:30 viewport check pass tracked=195 samples=195 missing=0 stalled=false "
+          "last_frames=Some((4700, 4699))\n12:36:30 detached=true camera mismatches=0\n")
+
+
+def fixture(root, mode="flat", *, cli=False, switch=False, runs=8, legacy=False):
     for i, name in enumerate(("A1", "B1", "B2", "A2", "A3", "B3", "B4", "A4")[:runs]):
         b = name.startswith("B")
         folder = root / name
@@ -25,8 +33,10 @@ def fixture(root, mode="flat", *, cli=False, switch=False, runs=8):
         (folder / "done.txt").write_text("drive benchmark done")
         (folder / "tp-log.txt").write_text(
             "route: 6 points, 4698.6 m a lap, 1 laps, speed=50, up 6 m\n"
-            f"lap 1 start unix={start}.000 utc=test\n"
-            f"lap 1 end unix={start + 94}.000 utc=test (finished)\n"
+            + ("" if legacy else MODE + REQUIRED)
+            + f"lap 1 start unix={start}.000 utc=test\n"
+            + ("" if legacy else PASSED)
+            + f"lap 1 end unix={start + 94}.000 utc=test (finished)\n"
             f"fly: finished: 1 lap(s), 4698.6 m in 4700 frames unix={start + 94}.000 frame 5000\n"
             "fly deaths/respawns seen 0 (must be 0; clean)\n"
         )
@@ -70,6 +80,16 @@ def fixture(root, mode="flat", *, cli=False, switch=False, runs=8):
                     times = [20000] * 48 + [23800, 16200]
                 if name == "B2" and mode == "freeze" and j == 67:
                     times = [20000] * 25 + [500000]
+                if name == "B2" and mode == "burst" and 30 <= j < 50:
+                    times = [20000] * 48 + [40000]
+                if b and mode == "pooled_only" and 30 <= j < 40:
+                    slow = 24000 if name in ("B1", "B3") else 21600
+                    times = [20000] * 48 + [40000 - slow, slow]
+                if mode == "cadence":
+                    # Every second scores 60 fps with the same histogram. Only B bunches its slow frames.
+                    times = [12500, 12500, 25000] * 20
+                    if b:
+                        times.sort(reverse=bool(j % 2))
                 writer.writerow(
                     [
                         (start + j) * 1000,
@@ -296,6 +316,25 @@ class MergeTests(unittest.TestCase):
         self.record(self.drive)
         self.assertIn("TIMING_CLEAR", self.check_merge("--drive", "drive", expected=0))
 
+    def test_merge_holds_when_route_changes_despite_matching_builds(self):
+        fixture(self.drive)
+        self.record(self.drive)
+        for path in self.drive.glob("B*/tp-log.txt"):
+            path.write_text(path.read_text().replace(ROUTE, "b" * 64))
+        self.assertIn("route_blake3", self.check_merge("--drive", "drive"))
+
+    def test_separate_drive_comparisons_can_use_different_routes(self):
+        fixture(self.drive)
+        self.record(self.drive)
+        other = self.root / "other"
+        other.mkdir()
+        fixture(other)
+        self.record(other)
+        for path in other.glob("*/tp-log.txt"):
+            path.write_text(path.read_text().replace(ROUTE, "c" * 64))
+        result = self.check_merge("--drive", "drive", "--drive", "other", expected=0)
+        self.assertEqual(result.count("TIMING_CLEAR"), 2)
+
     def test_one_binary_cannot_clear_an_engine_fix_but_can_compare_a_launcher_setting(self):
         fixture(self.drive, cli=True, switch=True)
         change = {"B": "a" * 64, "variable": "JAXE_COPY_SLAB_REUSE"}
@@ -326,6 +365,15 @@ class MergeTests(unittest.TestCase):
                 self.assertIn("HOLD", result)
                 self.assertIn(reason, result)
 
+    def test_pooled_tail_gap_alone_adds_no_merge_finding(self):
+        fixture(self.drive, mode="burst")
+        self.record(self.drive)
+        self.assertEqual(
+            self.check_merge("--drive", "drive"),
+            "Drive 1 REVIEW wide spread in p999_ms\n"
+            "HOLD - resolve every regression or review finding before merging\n",
+        )
+
 
 class DriveTests(unittest.TestCase):
     def setUp(self):
@@ -344,7 +392,7 @@ class DriveTests(unittest.TestCase):
         return json.loads(p.stdout)
 
     def test_viewport_check_excludes_frozen_or_missing_views_and_accepts_legacy(self):
-        fixture(self.root)
+        fixture(self.root, legacy=True)
         log = (self.root / "A1" / "tp-log.txt").read_text()
         done = "drive benchmark done"
         legacy = gate.lap(log, done)
@@ -354,12 +402,177 @@ class DriveTests(unittest.TestCase):
                 gate.lap(current + suffix, done)
         self.assertEqual(legacy, gate.lap(current + "viewport check pass samples=50", done))
 
+    def test_matching_labels_cannot_hide_route_changes_within_or_between_arms(self):
+        fixture(self.root, cli=True)
+        for name in ("B4", "B1", "B2", "B3"):
+            path = self.root / name / "tp-log.txt"
+            path.write_text(path.read_text().replace(ROUTE, "e" * 64))
+            with self.subTest(name=name):
+                self.assertIn("route_blake3", self.cli(2)["reason"])
+
+    def test_incomplete_or_ambiguous_route_cannot_clear(self):
+        fixture(self.root)
+        path = self.root / "A1/tp-log.txt"
+        original = path.read_text()
+        for bad in ("", REQUIRED + REQUIRED, REQUIRED + "route_blake3=" + ROUTE + "\n",
+                    REQUIRED.replace(ROUTE, ROUTE[:-1]), REQUIRED.replace(ROUTE, ROUTE + "0"),
+                    REQUIRED.replace(ROUTE, "z" * 64), REQUIRED.replace("required ", "")):
+            with self.subTest(bad=bad):
+                path.write_text(original.replace(REQUIRED, bad))
+                self.assertIn("route_blake3", self.cli(2)["reason"])
+        for bad in ("", "ignored " + PASSED, PASSED + PASSED):
+            path.write_text(original.replace(PASSED, bad))
+            self.cli(2)
+        path.write_bytes(original.replace("\n", "\r\n").encode())
+        self.assertEqual(self.cli(0)["route_blake3"], ROUTE)
+
+    def test_view_evidence_is_complete_and_in_order(self):
+        fixture(self.root)
+        log = self.root / "B1/tp-log.txt"
+        original = log.read_text()
+        for bad in (PASSED.replace("false", "true"), PASSED.replace("true", "false"),
+                    PASSED.replace("mismatches=0", "mismatches=2"), PASSED.splitlines(True)[0],
+                    PASSED.replace("tracked=195", "tracked=0"), PASSED.replace("missing=0", "missing=1"),
+                    PASSED.replace("195", "9"), PASSED.replace("195", "9999999999"),
+                    PASSED.replace("Some((4700, 4699))", "None"), PASSED.replace("12:36:30", "99:99:99"),
+                    "12:36:30 viewport check pass t\n"):
+            with self.subTest(bad=bad):
+                log.write_text(original.replace(PASSED, bad))
+                self.cli(2)
+        for bad in (original.replace(REQUIRED, REQUIRED + PASSED).replace(PASSED + "lap 1 end", "lap 1 end"),
+                    original.replace(REQUIRED, "").replace(PASSED, REQUIRED + PASSED)):
+            log.write_text(bad)
+            self.cli(2)
+        # Reporter can emit its verdict after the lap-end notification.
+        log.write_text(original.replace(PASSED, "").replace("fly deaths", PASSED + "fly deaths"))
+        self.cli(0)
+
+    def test_street_height_and_legacy_player_camera(self):
+        fixture(self.root, cli=True)
+        for folder in self.root.iterdir():
+            profile = folder / "profile.txt"
+            profile.write_text(profile.read_text() + "JAXE_STREET_ROUTE=test.txt\nJAXE_DRIVE_CAMERA=0\n")
+            log = folder / "tp-log.txt"
+            log.write_text(log.read_text().replace(MODE, "").replace("up 6 m", "up 1.5 m").replace("detached=true", "detached=false"))
+        self.cli(0)
+        log.write_text(log.read_text().replace("up 1.5 m", "up 6 m"))
+        self.cli(2)
+
+    def test_legacy_is_inspect_only_and_cannot_mix_with_current(self):
+        fixture(self.root, legacy=True)
+        self.cli(2)
+        path = self.root / "A1/tp-log.txt"
+        path.write_text(REQUIRED + path.read_text() + PASSED)
+        self.cli(2)
+        self.root /= "B1"
+        report = self.cli(3, "--inspect")
+        self.assertIsNone(report["route_blake3"])
+        self.assertIn("route_blake3", " ".join(report["blockers"]))
+        path = self.root / "tp-log.txt"
+        path.write_text(path.read_text() + PASSED)
+        self.cli(2, "--inspect")
+
+    def test_flight_and_frame_bounds(self):
+        fixture(self.root)
+        log = self.root / "A1/tp-log.txt"
+        orig = log.read_text()
+        for bad in (orig.replace(MODE, ""), orig.replace("camera v2,", "camera v1,"),
+                    orig.replace("4700, 4699", f"{2**64}, 4699"), orig.replace(PASSED, "") + PASSED):
+            log.write_text(bad)
+            self.cli(2)
+
+    def test_lows_and_pacing_preserve_order(self):
+        run = gate.metrics([20000] * 3999 + [100000, 200000])
+        self.assertAlmostEqual(run["mean_ms"], (3999 * 20 + 300) / 4001)
+        self.assertAlmostEqual(run["low_1pct_fps"], 41000 / (39 * 20 + 300))
+        self.assertAlmostEqual(run["low_01pct_fps"], 5000 / (3 * 20 + 300))
+        smooth = gate.metrics(([18000] * 10 + [32000] * 10) * 120)
+        rough = gate.metrics([18000, 32000] * 1200)
+        self.assertEqual(smooth["p999_ms"], rough["p999_ms"])
+        self.assertEqual((smooth["jumps_over_10ms"], rough["jumps_over_10ms"]), (239, 2399))
+        self.assertEqual(rough["jumps_over_10ms_pct"], 100)
+        self.assertEqual(gate.metrics([20000, 30000] * 1200)["jumps_over_10ms"], 0)
+
+    def test_pressure_ignores_unscored_rows_and_keeps_idle(self):
+        fixture(self.root)
+        path = self.root / "A1/perf-1.csv"
+        with path.open(newline="") as stream:
+            rows = list(csv.reader(stream))
+        rows[0].extend(["process_cpu_pct", "ram_private_mb", "pc_free_mb"])
+        for j, row in enumerate(rows[1:]):
+            row.extend((["99", "1234", "1"] if j <= 5 or j >= 95 else
+                        ["0", "0", "512"] if j == 6 else ["", "1000", "6500"]))
+        with path.open("w", newline="") as stream:
+            csv.writer(stream).writerows(rows)
+        report = self.cli(0)["runs"]
+        self.assertIsNone(report["B1"]["pressure"]["process_cpu_pct"])
+        measured = report["A1"]["pressure"]
+        self.assertEqual(measured["process_cpu_pct"]["samples"], 1)
+        self.assertEqual(measured["process_cpu_pct"]["max"], 0)
+        self.assertEqual(measured["ram_private_mb"]["samples"], 88)
+        self.assertEqual(measured["ram_private_mb"]["max"], 1000)
+        self.assertEqual(measured["pc_free_mb"]["min"], 512)
+
     def test_control_and_intervals(self):
         fixture(self.root)
         report = self.cli(0)
         self.assertEqual(report["status"], "TIMING_CLEAR")
         run = report["runs"]["A1"]["metrics"]
         self.assertEqual((run["frames"], run["fps"], run["seconds"], run["p999_ms"]), (4450, 50, 89, 20))
+
+    def drop_samples(self, name, samples):
+        start = 1800000000 + 300 * gate.ORDER.index(name)
+        rows = []
+        for offset, count in samples:
+            stamp = datetime.fromtimestamp(start + offset, timezone.utc).isoformat()
+            fields = " ".join(f"{key}={count if key == 'classified_drops' else 1}" for key in gate.COUNTERS)
+            rows.append(f"{stamp} INFO jaxe_gpu::work: optimization work {fields}")
+        (self.root / name / "stderr.log").write_text("\n".join(rows))
+
+    def test_one_classified_drop_hidden_by_rounding_needs_review(self):
+        fixture(self.root)
+        for name in gate.ORDER:
+            self.drop_samples(name, [(5, 43), (10, 43 + (name == "B2")), (90, 43 + (name == "B2"))])
+        # perflog.rs writes one decimal place for drops per frame.
+        path = self.root / "B2/perf-1.csv"
+        rows = path.read_text().splitlines()
+        rows[10] = rows[10].rsplit(",", 1)[0] + f",{1 / 50:.1f}"
+        path.write_text("\n".join(rows))
+        report = self.cli(3)
+        self.assertEqual(report["status"], "REVIEW")
+        self.assertEqual(report["summary"]["dropped_peak"]["B"]["max"], 0)
+        self.assertEqual(report["review"], ["B2 increased observed classified_drops"])
+        observed = report["runs"]["B2"]["activity"]["lap"]["classified_window"]
+        self.assertEqual((observed["delta"], observed["samples"], observed["span_ms"]), (1, 3, 85000))
+        self.drop_samples("A3", [(5, 0), (10, 1), (90, 1)])
+        self.cli(0)
+
+    def test_unmatched_counters_and_unscored_edges_do_not_create_drop_evidence(self):
+        fixture(self.root)
+        for name in gate.ORDER:
+            self.drop_samples(name, [(5, 0), (10, 0), (90, 0)])
+        self.drop_samples("B2", [(1, 0), (4, 8), (5, 9), (90, 9), (95, 10)])
+        self.assertEqual(self.cli(0)["runs"]["B2"]["activity"]["lap"]["classified_window"]["delta"], 0)
+        for sample in [[(5, 0)], [(6, 0), (6, 1)], [(8, 0), (6, 1)]]:
+            with self.subTest(sample=sample):
+                self.drop_samples("B2", sample)
+                self.assertIsNone(self.cli(0)["runs"]["B2"]["activity"]["lap"]["classified_window"])
+        self.drop_samples("A2", [(10, 9)])
+        self.drop_samples("B2", [(5, 0), (10, 1)])
+        self.cli(0)
+
+    def test_partial_csv_rows_cannot_supply_a_classified_delta(self):
+        fixture(self.root)
+        for name in gate.ORDER:
+            self.drop_samples(name, [(5, 0), (10, 0), (90, 0)])
+        # Shift the CSV half a second earlier. Only 5.5 through 93.5 s score.
+        path = self.root / "B2/perf-1.csv"
+        header, *rows = path.read_text().splitlines()
+        shifted = [str(int(row.split(",", 1)[0]) - 500) + "," + row.split(",", 1)[1] for row in rows]
+        path.write_text("\n".join([header, *shifted]))
+        self.drop_samples("B2", [(5.25, 0), (5.5, 1), (93.5, 1), (93.75, 2)])
+        observed = self.cli(0)["runs"]["B2"]["activity"]["lap"]["classified_window"]
+        self.assertEqual(observed, {"delta": 0, "samples": 2, "span_ms": 88000})
 
     def test_launcher_redactions_need_review_and_preserve_regressions(self):
         fixture(self.root)
@@ -404,9 +617,108 @@ class DriveTests(unittest.TestCase):
         self.assertEqual(report["failures"], ["h500"])
         self.assertEqual(report["summary"]["h500"]["total_B"], 1)
 
+    def test_same_fps_and_percentiles_reveal_a_long_slow_stretch_across_rows(self):
+        fixture(self.root, mode="cadence")
+        report = self.cli(0)
+        a, b = [report["runs"][name]["metrics"] for name in ("A1", "B1")]
+        for run in (a, b):
+            self.assertEqual((run["fps"], run["p999_ms"], run["over_60hz_frames"]), (60, 25, 1780))
+        self.assertEqual((a["longest_over_60hz_frames"], a["worst_60_frames_ms"]), (1, 1000))
+        self.assertEqual((b["longest_over_60hz_frames"], b["worst_60_frames_ms"]), (40, 1250))
+        self.assertEqual(report["summary"]["worst_60_frames_ms"]["block_deltas"], [250, 250])
+        self.assertEqual(report["pooled"]["p999_ms"]["block_deltas"], [0, 0])
+        self.root /= "B1"
+        self.assertEqual(self.cli(3, "--inspect")["metrics"], b)
+
+    def test_60hz_uses_raw_microseconds_and_includes_first_and_last_windows(self):
+        self.assertEqual(gate.cadence([16666, 16667] * 30), {
+            "over_60hz_frames": 30, "longest_over_60hz_frames": 1, "worst_60_frames_ms": 999.99,
+        })
+        for samples in ([500000] + [10000] * 99, [10000] * 99 + [500000]):
+            self.assertEqual(gate.cadence(samples)["worst_60_frames_ms"], 1090)
+        self.assertEqual(gate.cadence([10000] * 100)["longest_over_60hz_frames"], 0)
+
     def test_one_block_is_only_a_screen(self):
         fixture(self.root, runs=4)
         self.cli(3)
+
+    def test_pooled_tails_use_nearest_rank_over_every_interval_of_an_arm(self):
+        # 60 ms frames. A1 is longer than A2. Pooling counts frames, whichever run they came from.
+        slow = {"A1": [70000, 80000, 90000], "A3": [100000]}
+        sizes = {"A1": 700, "A2": 300}
+        intervals = {
+            name: [60000] * (sizes.get(name, 500) - len(slow.get(name, []))) + slow.get(name, [])
+            for name in gate.ORDER
+        }
+        report = gate.pool(intervals)
+        self.assertEqual(report["frames"], {"A": 2000, "B": 2000})
+        # 2,000 intervals: sorted index ceil(0.999 * 2000) - 1 = 1997 is the third slowest.
+        self.assertEqual(report["p999_ms"]["A"], 80)
+        # Each block has 1,000 intervals and index 998, the second slowest: 80 ms, then 60 ms.
+        self.assertEqual(report["p999_ms"]["block_deltas"], [-20, 0])
+        self.assertEqual(report["p999_ms"]["loss_pct"], -25)
+        # Index ceil(0.99 * 2000) - 1 = 1979 is the 21st slowest, an ordinary frame.
+        self.assertEqual(report["p99_ms"], {"A": 60, "B": 60, "block_deltas": [0, 0], "loss_pct": 0})
+        self.assertEqual(report["max_ms"], {"A": 100, "B": 60, "block_deltas": [-30, -40]})
+
+    def test_one_slow_run_moves_pooled_p999_while_median_and_verdict_stay(self):
+        fixture(self.root, mode="burst")
+        report = self.cli(3)
+        self.assertEqual((report["failures"], report["review"]), ([], ["wide spread in p999_ms"]))
+        row = report["summary"]["p999_ms"]
+        self.assertEqual((row["B"]["median"], row["B"]["max"], row["loss_pct"]), (20, 40, 0))
+        self.assertEqual(row["block_deltas"], [10, 0])
+        pooled = report["pooled"]
+        self.assertEqual(pooled["frames"], {"A": 17800, "B": 17780})
+        # B2 holds 20 frames of 40 ms. Index ceil(0.999 * 17780) - 1 is the 18th slowest of the arm.
+        self.assertEqual(pooled["p999_ms"], {"A": 20, "B": 40, "block_deltas": [20, 0], "loss_pct": 100})
+        self.assertEqual(pooled["p99_ms"], {"A": 20, "B": 20, "block_deltas": [0, 0], "loss_pct": 0})
+        self.assertEqual(pooled["max_ms"], {"A": 20, "B": 40, "block_deltas": [20, 0]})
+
+    def test_pooled_loss_above_the_per_run_limit_is_descriptive_only(self):
+        fixture(self.root, mode="pooled_only")
+        report = self.cli(0)
+        self.assertEqual(report["status"], "TIMING_CLEAR")
+        self.assertAlmostEqual(report["summary"]["p999_ms"]["loss_pct"], 14)
+        self.assertEqual(report["pooled"]["p999_ms"]["loss_pct"], 20)
+
+    def test_single_block_pools_two_runs_per_arm(self):
+        fixture(self.root, mode="burst", runs=4)
+        report = self.cli(1)
+        self.assertEqual(report["failures"], ["p999_ms"])
+        pooled = report["pooled"]
+        self.assertEqual(pooled["frames"], {"A": 8900, "B": 8880})
+        self.assertEqual(pooled["p999_ms"], {"A": 20, "B": 40, "block_deltas": [20], "loss_pct": 100})
+
+    def test_pooled_cadence_keeps_route_pressure_and_lost_work_review(self):
+        fixture(self.root, mode="cadence")
+        for name in gate.ORDER:
+            self.drop_samples(name, [(5, 0), (90, int(name == "B2"))])
+        report = self.cli(3)
+        self.assertEqual(report["review"], ["B2 increased observed classified_drops"])
+        self.assertEqual(report["route_blake3"], ROUTE)
+        self.assertEqual(report["pooled"]["frames"], {"A": 21360, "B": 21360})
+        self.assertEqual(report["pooled"]["p999_ms"]["block_deltas"], [0, 0])
+        b = report["runs"]["B2"]
+        self.assertEqual(b["pressure"]["vram_used_mb"]["samples"], 89)
+        self.assertEqual(b["metrics"]["low_01pct_fps"], 40)
+        self.assertEqual(b["metrics"]["longest_over_60hz_frames"], 40)
+        self.assertEqual(b["metrics"]["worst_60_frames_ms"], 1250)
+
+    def test_pooled_section_is_appended_and_other_reports_keep_their_keys(self):
+        fixture(self.root, cli=True, switch=True)
+        report = self.cli(0, "--variable", "JAXE_COPY_SLAB_REUSE")
+        self.assertEqual(list(report), ["variable", "route", "route_blake3", "engines", "status",
+                                        "failures", "review", "summary", "runs", "pooled"])
+        self.assertEqual(list(report["pooled"]), ["frames", *gate.POOLED])
+        self.assertEqual(list(report["summary"]["p999_ms"]),
+                         ["A", "B", "block_deltas", "baseline_range", "loss_pct"])
+        run = ["route_blake3", "start_ms", "end_ms", "sha256", "metrics", "activity", "pressure",
+               "blockers", "redacted"]
+        self.assertEqual(list(report["runs"]["A1"]), run)
+        self.assertEqual(list(self.cli(2)), ["status", "reason"])
+        self.root = self.root / "B1"
+        self.assertEqual(list(self.cli(3, "--inspect")), ["status", "engine", "route", *run])
 
     def test_diagnostics_visible_but_excluded_from_comparison(self):
         fixture(self.root, cli=True)
@@ -473,6 +785,74 @@ class DriveTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     gate.compare(self.root, "engine")
                 path.write_text(orig, encoding=encoding)
+
+    def drift_csv(self, edits, shift=0):
+        # 64 complete seconds after trimming, plus a row after the end.
+        rows = ["unix_ms,present_us,present_max_ms,shader_cache_misses,pipelines_making,"
+                "vram_used_mb,vram_budget_mb,dropped"]
+        for second in range(71):
+            values = [20_000] * 40 + [100_000, 100_000]
+            if second in edits:
+                values = edits[second]
+            stamp = (second + 1) * 1000 - shift
+            rows.append(f"{stamp},{' '.join(map(str, values))},{max(values) / 1000},0,0,7000,7800,0")
+        return "\n".join(rows)
+
+    def test_cumulative_drift_rejects_lost_added_and_compensating_intervals(self):
+        clean = gate.score(self.drift_csv({}), 1000, 70000)
+        self.assertEqual((clean["seconds"], clean["fps"], clean["h100"]), (64, 42, 128))
+        # One missing 100 ms interval per row stays under the row tolerance
+        # and leaves present_max_ms unchanged. An aggregate check alone can
+        # miss a later block of padded rows that cancels the deficit.
+        short = [20_000] * 40 + [100_000]
+        long = short + [100_000, 100_000]
+        lost = dict.fromkeys(range(11, 35), short)
+        extra = dict.fromkeys(range(35, 59), long)
+        for edits in (lost, extra, {**lost, **extra}):
+            kept = []
+            with self.assertRaisesRegex(ValueError, "cumulative"):
+                gate.score(self.drift_csv(edits), 1000, 70000, kept, with_window=True)
+            self.assertEqual(kept, [])
+
+    def test_cumulative_drift_allows_microsecond_truncation_and_bounded_jitter(self):
+        # 42 intervals per row. Only the negative bound gets an allowance
+        # for truncation. An exact boundary is allowed in both directions.
+        for sign in (-1, 1):
+            values = [20_000 + sign * 2_500] * 40 + [100_000] * 2
+            edits = {6: values}
+            for second in range(7, 70):
+                edits[second] = [20_000] * 40 + [100_000] * 2
+            edits[69][0:2] = [20_000 + sign * 12_500] * 2
+            if sign < 0:
+                edits = {i: [us - 1 for us in row] for i, row in edits.items()}
+            self.assertEqual(gate.score(self.drift_csv(edits), 1000, 70000)["rows"], 64)
+            edits[69][0] += sign
+            with self.assertRaisesRegex(ValueError, "cumulative"):
+                gate.score(self.drift_csv(edits), 1000, 70000)
+        jitter = {i: [20_000 + (-1) ** i * 2_500] * 40 + [100_000] * 2 for i in range(6, 70)}
+        self.assertEqual(gate.score(self.drift_csv(jitter), 1000, 70000)["seconds"], 64)
+
+    def test_cumulative_drift_excludes_partial_edges_and_keeps_boundary_checks(self):
+        short = [20_000] * 40 + [100_000]
+        edits = {6: short, 70: short}
+        metrics, window, _ = gate.score(self.drift_csv(edits, shift=500), 1000, 70000, with_window=True)
+        self.assertEqual((window, metrics["rows"], metrics["boundary_max_ms"]), ((6500, 69500), 63, 100))
+        edits[70] = short[:-1]
+        with self.assertRaisesRegex(ValueError, "interval/time mismatch"):
+            gate.score(self.drift_csv(edits, shift=500), 1000, 70000)
+
+    def test_cumulative_drift_makes_comparison_invalid_before_pooling(self):
+        fixture(self.root)
+        path = self.root / "B2/perf-1.csv"
+        rows = path.read_text().splitlines()
+        for i in range(20, 44):
+            rows[i] = rows[i].replace("20000 " * 5, "", 1)
+        path.write_text("\n".join(rows))
+        report = self.cli(2)
+        self.assertEqual(report["status"], "INVALID")
+        self.assertIn("B2:", report["reason"])
+        self.assertIn("cumulative", report["reason"])
+        self.assertNotIn("pooled", report)
 
     def test_coverage_and_time_order(self):
         fixture(self.root)

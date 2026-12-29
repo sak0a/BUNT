@@ -17,6 +17,8 @@ EXIT = {"TIMING_CLEAR": 0, "REGRESSION": 1, "INVALID": 2, "REVIEW": 3}
 # Relative deterioration in percent. Hitches use extra events per minute.
 LIMITS = {"fps": 3, "p95_ms": 8, "p99_ms": 12, "p999_ms": 15}
 HITCHES = {"h50": 3, "h100": 0.5, "h500": 0}
+# Tail figures also reported over all scored intervals of an arm. No limit applies to them.
+POOLED = ("p99_ms", "p999_ms", "max_ms")
 COLUMNS = {
     "unix_ms",
     "present_us",
@@ -126,21 +128,60 @@ def lap(text, done):
     return start, end, routes[0]
 
 
+def percentiles(ordered):
+    """Nearest-rank intervals for a lap or pooled frame population."""
+    n = len(ordered)
+    return {
+        name + "_ms": ordered[(permille * n - 1) // 1000] / 1000
+        for name, permille in (("p50", 500), ("p95", 950), ("p99", 990), ("p999", 999))
+    }
+
+
 def metrics(samples):
     ordered = sorted(samples)
     n = len(ordered)
     seconds = sum(ordered) / 1e6
     require(n >= 1000 and seconds >= 60, "need 60 seconds and 1000 intervals for tail checks")
     result = {"frames": n, "seconds": seconds, "fps": n / seconds, "max_ms": ordered[-1] / 1000}
-    for name, permille in (("p50", 500), ("p95", 950), ("p99", 990), ("p999", 999)):
-        result[name + "_ms"] = ordered[(permille * n - 1) // 1000] / 1000
+    result["mean_ms"] = 1000 * seconds / n
+    for name, size in (("low_1pct_fps", 100), ("low_01pct_fps", 1000)):
+        count = (n + size - 1) // size
+        result[name] = count * 1e6 / sum(ordered[-count:])
+    # perflog.rs writes the raw intervals in presentation order. Never join separate laps.
+    jumps = sum(abs(a - b) > 10_000 for a, b in zip(samples, samples[1:]))
+    result["jumps_over_10ms"] = jumps
+    result["jumps_over_10ms_pct"] = 100 * jumps / (n - 1)
+    result.update(percentiles(ordered))
     for key in HITCHES:
         result[key] = sum(t >= int(key[1:]) * 1000 for t in ordered)
         result[key + "_per_min"] = result[key] * 60 / seconds
     return result
 
 
-def score(text, start, end):
+def cadence(samples):
+    """Measure 60 Hz consistency in one scored run, before sorting or pooling intervals."""
+    require(len(samples) >= 60, "need 60 intervals for a rolling window")
+    over = streak = longest = window = worst = 0
+    for i, us in enumerate(samples):
+        if us * 60 > 1_000_000:
+            over += 1
+            streak += 1
+            longest = max(longest, streak)
+        else:
+            streak = 0
+        window += us
+        if i >= 60:
+            window -= samples[i - 60]
+        if i >= 59:
+            worst = max(worst, window)
+    return {
+        "over_60hz_frames": over,
+        "longest_over_60hz_frames": longest,
+        "worst_60_frames_ms": worst / 1000,
+    }
+
+
+def score(text, start, end, kept=None, *, with_window=False):
     rows = csv.DictReader(io.StringIO(text), strict=True)
     fields = rows.fieldnames or []
     require(
@@ -150,6 +191,10 @@ def score(text, start, end):
     previous = before_misses = None
     samples, usage, budgets, drops = [], [], [], []
     begin = start + 5000
+    first_row_start = last_row_end = None
+    drift_us = 0
+    pressure = {k: [] for k in ("process_cpu_pct", "submit_pct", "ram_private_mb", "ram_commit_mb",
+                                "pc_free_mb", "shared_used_mb", "vram_used_mb", "vram_budget_mb")}
     boundary_max = new_misses = making = 0
     for row in rows:
         require(None not in row and None not in row.values(), "incomplete CSV row")
@@ -163,10 +208,8 @@ def score(text, start, end):
             if now > begin and previous < end:
                 values = [int(x) for x in row["present_us"].split()]
                 require(values and min(values) > 0 and max(values) <= 4294967295, "invalid interval")
-                require(
-                    abs(sum(values) / 1000 - (now - previous)) <= 125,
-                    "missing rows or interval/time mismatch",
-                )
+                delta_us = sum(values) - 1000 * (now - previous)
+                require(abs(delta_us) <= 125_000, "missing rows or interval/time mismatch")
                 require(
                     abs(max(values) / 1000 - float(row["present_max_ms"])) < 0.006,
                     "inconsistent present_max_ms",
@@ -176,10 +219,28 @@ def score(text, start, end):
                 new_misses += misses - before_misses
                 making = max(making, active)
                 if previous >= begin and now <= end:
+                    if first_row_start is None:
+                        first_row_start = previous
+                    last_row_end = now
                     samples.extend(values)
+                    # host.rs truncates each Instant delta to integer microseconds.
+                    # perflog.rs records wall time later, at millisecond precision.
+                    # Check every complete prefix so later padding cannot hide loss.
+                    drift_us += delta_us
+                    require(-125_000 - len(samples) <= drift_us <= 125_000,
+                            "cumulative interval/time mismatch in scored rows")
                     usage.append(int(row["vram_used_mb"]))
                     budgets.append(int(row["vram_budget_mb"]))
                     drops.append(float(row["dropped"]))
+                    if with_window:
+                        for key, readings in pressure.items():
+                            if not row.get(key, "").strip():
+                                continue
+                            value = float(row[key])
+                            require(math.isfinite(value) and value >= 0, f"invalid {key}")
+                            # Zero can signal a failed host memory query. A measured idle CPU is valid.
+                            if value or key not in {"ram_private_mb", "ram_commit_mb", "pc_free_mb"}:
+                                readings.append(value)
                 else:
                     boundary_max = max(boundary_max, max(values))
         previous, before_misses = now, misses
@@ -191,6 +252,7 @@ def score(text, start, end):
         "unavailable VRAM or dropped-draw telemetry",
     )
     result.update(
+        **cadence(samples),
         vram_peak_mib=max(usage),
         vram_median_mib=median(usage),
         min_headroom_mib=min(b - u for u, b in zip(usage, budgets)),
@@ -201,7 +263,13 @@ def score(text, start, end):
         shader_misses=new_misses,
         pipelines_peak=making,
     )
-    return result
+    if kept is not None:
+        kept.extend(samples)
+    if not with_window:
+        return result
+    readings = {key: (dict(samples=len(v), min=min(v), median=median(v), max=max(v)) if v else None)
+                for key, v in pressure.items()}
+    return result, (first_row_start, last_row_end), readings
 
 
 COUNTERS = ("texture_allocations", "decode_deferrals", "strip_bytes", "idle_ready",
@@ -310,12 +378,13 @@ def activation(text):
             "reasons": reasons, "decisions": decisions}
 
 
-def lap_activity(text, start, end):
+def lap_activity(text, start, end, *, scored=None):
     """Report only observed changes inside the lap. Keep the opening partial report separate."""
     first, last, samples = {}, {}, Counter()
     excluded = other = boundary_other = overflow = reports = 0
     labels = Counter()
     include_rows = False
+    classified = []
     for line in text.splitlines():
         if not any(s in line for s in ("pipeline skips in interval", "top skipped pipeline",
                                        "runtime activity", "frame work activity", "optimization work")):
@@ -328,6 +397,12 @@ def lap_activity(text, start, end):
         if date.tzinfo is None or not start < date.timestamp() * 1000 <= end:
             continue
         fields = {k: int(v) for k, v in re.findall(r"\b(\w+)=(\d+)(?=\s|$)", plain)}
+        # Only cumulative counters at two or more instants *inside* the
+        # whole scored rows can show a loss hidden by the rounded CSV.
+        if scored and "optimization work" in plain and "classified_drops" in fields:
+            stamp = round(date.timestamp() * 1_000_000)
+            if scored[0] * 1000 <= stamp <= scored[1] * 1000:
+                classified.append((stamp, fields["classified_drops"]))
         if "pipeline skips in interval" in plain:
             require({"excluded", "other", "overflow_keys"} <= fields.keys(), "incomplete skip report")
             include_rows = reports > 0
@@ -357,10 +432,19 @@ def lap_activity(text, start, end):
         skips = dict(intervals=reports - 1, excluded=excluded, other=other,
                      boundary_other=boundary_other, overflow_keys=overflow,
                      top_exclusions=dict(labels.most_common(8)))
-    return {"skips": skips, "deltas": {k: last[k] - v for k, v in first.items() if samples[k] > 1}}
+    result = {"skips": skips, "deltas": {k: last[k] - v for k, v in first.items() if samples[k] > 1}}
+    if scored:
+        result["classified_window"] = None
+        if len(classified) >= 2 and all(b[0] > a[0] for a, b in zip(classified, classified[1:])):
+            result["classified_window"] = dict(
+                delta=classified[-1][1] - classified[0][1],
+                samples=len(classified),
+                span_ms=(classified[-1][0] - classified[0][0]) / 1000,
+            )
+    return result
 
 
-def activity_log(folder, hashes, window=None):
+def activity_log(folder, hashes, window=None, *, scored=None):
     paths = [p for p in (folder / "stderr.log", folder / "stdout.log") if p.is_file()]
     paths.extend(folder.glob("run-*.log"))
     paths.extend(folder.glob("run-*.log.err"))
@@ -372,29 +456,67 @@ def activity_log(folder, hashes, window=None):
             text = data.decode("utf-8-sig", errors="replace")
             work = activation(text)
             if window:
-                work["lap"] = lap_activity(text, *window)
+                work["lap"] = lap_activity(text, *window, scored=scored)
             found.append(work)
     require(len(found) <= 1, "ambiguous optimization logs")
     return found[0] if found else activation("")
 
 
-def load_run(folder):
+def route_identity(text, detached):
+    """Match the pinned TpLog and ViewCheck records. Unmarked legacy logs are inspect-only."""
+    if not any(key in text for key in ("viewport check", "route_blake3", "camera mismatch")):
+        return None
+    lines = text.splitlines()
+    checks = [i for i, line in enumerate(lines) if "viewport check" in line]
+    cameras = [i for i, line in enumerate(lines) if "camera mismatch" in line]
+    prefix = r"(?:(?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9] )?"
+    require(len(checks) == 2 and text.count("route_blake3") == 1, "missing or duplicate route_blake3 evidence")
+    first, last = checks
+    marker = re.fullmatch(prefix + r"viewport check required route_blake3=([0-9a-f]{64})", lines[first])
+    require(marker, "invalid route_blake3 marker")
+    # fly_report may drain the lap-end event before or after it notices flight completion.
+    route = next(i for i, line in enumerate(lines) if re.search(r"route: \d+ points,", line))
+    start = next(i for i, line in enumerate(lines) if "lap 1 start unix=" in line)
+    done = next(i for i, line in enumerate(lines) if "fly deaths/respawns seen 0" in line)
+    require(route < first < start < last < done, "viewport evidence outside the flight")
+    modes = [i for i, line in enumerate(lines) if "detached camera v" in line]
+    require((not detached and not modes) or
+            (detached and len(modes) == 1 and route < modes[0] < first and
+             re.match(prefix + "detached camera v2, ", lines[modes[0]])), "wrong or missing camera mode")
+    view = re.fullmatch(prefix + r"viewport check pass tracked=([0-9]+) samples=([0-9]+) "
+                        r"missing=([0-9]+) stalled=false last_frames=Some\(\(([0-9]+), ([0-9]+)\)\)", lines[last])
+    require(view, "incomplete or stalled viewport")
+    tracked, samples, missing, recorded, presented = map(int, view.groups())
+    require(max(recorded, presented) < 2**64, "invalid viewport frame index")
+    require(10 <= samples <= 0xffffffff and tracked + missing <= samples and 10 * tracked >= 9 * samples,
+            "inconsistent viewport counts")
+    camera = "true" if detached else "false"
+    require(len(cameras) == 1 and last < cameras[0] < done and
+            re.fullmatch(prefix + f"detached={camera} camera mismatches=0", lines[cameras[0]]),
+            "missing or mismatched camera verdict")
+    return marker[1]
+
+
+def load_run(folder, kept=None):
     hashes = {}
     cli = (folder / "profile.txt").is_file()
     require(not (cli and list(folder.glob("settings*.txt"))), "ambiguous settings files")
     config, output = settings(read_one(folder, "profile.txt" if cli else "settings*.txt", hashes), cli)
-    start, end, config["route"] = lap(
-        read_one(folder, "tp-log.txt", hashes), read_one(folder, "done.txt", hashes)
-    )
+    log = read_one(folder, "tp-log.txt", hashes)
+    start, end, config["route"] = lap(log, read_one(folder, "done.txt", hashes))
+    digest = route_identity(log, config.get("JAXE_DRIVE_CAMERA") != "0")
+    default_up = 1.5 if config.get("JAXE_STREET_ROUTE") else 6
     speed, height = re.search(r"speed=([\d.]+), up ([-\d.]+)", config["route"]).groups()
     require(
         math.isclose(float(speed), float(config.get("JAXE_DRIVE_SPEED", 20)), rel_tol=1e-6)
-        and math.isclose(float(height), float(config.get("JAXE_DRIVE_UP", 6)), rel_tol=1e-6),
+        and math.isclose(float(height), float(config.get("JAXE_DRIVE_UP", default_up)), rel_tol=1e-6),
         "recorded route differs from effective settings",
     )
     perf_dir = folder / "logs" if cli and (folder / "logs").is_dir() else folder
-    result = score(read_one(perf_dir, "perf*.csv", hashes), start, end)
-    work = activity_log(folder, hashes, (start, end))
+    result, scored, pressure = score(
+        read_one(perf_dir, "perf*.csv", hashes), start, end, kept, with_window=True
+    )
+    work = activity_log(folder, hashes, (start, end), scored=scored)
     blockers = [
         key
         for key in (
@@ -409,6 +531,8 @@ def load_run(folder):
         )
         if key in config
     ]
+    if digest is None:
+        blockers.append("missing route_blake3 (legacy log, --inspect only)")
     if result["shader_misses"] or result["pipelines_peak"]:
         blockers.append("shader activity during warm measurement")
     if "DEBUG MODE" in config.get("preset", ""):
@@ -417,11 +541,13 @@ def load_run(folder):
         config,
         output,
         {
+            "route_blake3": digest,
             "start_ms": start,
             "end_ms": end,
             "sha256": hashes,
             "metrics": result,
             "activity": work,
+            "pressure": pressure,
             "blockers": blockers,
             "redacted": output is None or "<redacted>" in config.values(),
         },
@@ -443,6 +569,17 @@ def assess(runs):
                 review.append(f"{name} missing optimization counters")
             elif inactive := [k for k in work["inactive"] if k != "classified_drops"]:
                 review.append(f"{name} inactive paths: {', '.join(inactive)}")
+    # Classified work includes indirect and dispatch failures as well as
+    # draws. Review an observed increase without claiming a draw count or
+    # treating a missing baseline sample as zero.
+    windows = {name: (run.get("activity") or {}).get("lap", {}).get("classified_window")
+               for name, run in runs.items()}
+    baseline = [sample for name, sample in windows.items() if name.startswith("A")]
+    if baseline and all(baseline):
+        peak = max(sample["delta"] for sample in baseline)
+        for name, sample in windows.items():
+            if name.startswith("B") and sample and sample["delta"] > peak:
+                review.append(f"{name} increased observed classified_drops")
     if len(runs) < 8:
         review.append("one ABBA block only")
     if any(run.get("redacted") for run in runs.values()):
@@ -497,18 +634,44 @@ def assess(runs):
     return {"status": status, "failures": failures, "review": review, "summary": summary, "runs": runs}
 
 
+def pool(intervals):
+    """Tails over every scored interval of an arm, and of each ABBA block. Reported only."""
+    order = ORDER[:len(intervals)]
+    arms = [[intervals[k] for k in order if k.startswith(side)] for side in "AB"]
+
+    def tails(runs):
+        # No adjacency, cadence or slow-frame averages across separate launches.
+        ordered = sorted(t for run in runs for t in run)
+        require(len(ordered) >= 1000 and sum(ordered) >= 60_000_000,
+                "need 60 seconds and 1000 intervals for tail checks")
+        return dict(frames=len(ordered), max_ms=ordered[-1] / 1000, **percentiles(ordered))
+
+    whole = [tails(arm) for arm in arms]
+    blocks = [[tails(arm[i : i + 2]) for arm in arms] for i in range(0, len(arms[0]), 2)]
+    result = {"frames": {side: x["frames"] for side, x in zip("AB", whole)}}
+    for key in POOLED:
+        a, b = [x[key] for x in whole]
+        result[key] = {"A": a, "B": b, "block_deltas": [y[key] - x[key] for x, y in blocks]}
+        if key in LIMITS:
+            result[key]["loss_pct"] = 100 * (b - a) / a
+    return result
+
+
 def compare(root, variable):
     require(variable == "engine" or re.fullmatch(r"JAXE_[A-Z0-9_]+", variable), "invalid variable")
     entries = {p.name for p in root.iterdir() if p.is_dir()}
     require(
         entries in (set(ORDER), set(ORDER[:4])), "expected exactly A1,B1,B2,A2 and optionally A3,B3,B4,A4"
     )
-    configs, outputs, runs = {}, set(), {}
+    configs, outputs, runs, intervals = {}, set(), {}, {}
     last = 0
     for name in ORDER[: len(entries)]:
         try:
-            config, output, run = load_run(root / name)
+            intervals[name] = []
+            config, output, run = load_run(root / name, intervals[name])
             require(not run["blockers"], ", ".join(run["blockers"]))
+            if runs:
+                require(run["route_blake3"] == runs["A1"]["route_blake3"], "route_blake3 differs from A1")
             require(
                 run["start_ms"] > last and output not in outputs,
                 "overlap, reused run or incorrect ABBA order",
@@ -527,8 +690,10 @@ def compare(root, variable):
     return dict(
         variable=variable,
         route=configs["A"]["route"],
+        route_blake3=runs["A1"]["route_blake3"],
         engines={k: v["engine"] for k, v in configs.items()},
         **assess(runs),
+        pooled=pool(intervals),
     )
 
 
