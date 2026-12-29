@@ -107,7 +107,7 @@
   "help.Extra": "用於測試：以 ';' 分隔的 KEY=value 鍵值對（僅限 JAXE_ 名稱），最後應用並覆蓋以上所有設定。除非被告知要填什麼，否則請留空。輸入 JAXE_ 名稱時會提示開關；「開關」按鈕會列出全部開關。",
   "help.FastSimulation": "實驗功能，僅限單人模式。可批次處理 CPU 工作、降低畫面外遠處行人的更新頻率，或同時啟用兩者。若動作不順暢，請關閉。重新啟動後生效。",
   "help.FirstPerson": "以第一人稱視角開始（鏡頭位於角色的眼睛處）。遊戲中可按 V（鏡頭：近、遠、第一人稱）或用 F10 選單切換。",
-  "help.Fp8Exact": "僅限 RX 9000。缺少已驗證的 FP8 Exact 套件時會使用標準 FSR 4。",
+  "help.Fp8Exact": "僅限 RX 9000。需要在此電腦上核准過的 FP8 Exact 套件，否則使用標準 FSR 4。說明：GitHub 上 BUNT 儲存庫中的 docs/native-fsr-exact.md",
   "help.FrameGen": "在遊戲自身的幀之間插入額外生成的幀：動作更流暢，但不會加快遊戲速度或降低輸入延遲。真實幀數約 40 fps 以上再用，低於此會產生拖影。\nFSR 2x / XeSS 2x：任何顯示卡。XeSS 3x / 4x：僅限 Intel Arc（其他顯示卡為 2x）。XeSS 3x / 4x (OptiScaler)：任何顯示卡，經 OptiFG -> XeFG 並配合 XeLL 低延遲（Home 開啟選單）。ANR 2x / 3x / 4x (OptiScaler)：Apex Neural Rendering FG，按需下載，任何顯示卡。\n放大器為 Game 時會開啟 FSR。會關閉 Anti-Lag 2。",
   "help.FrameRate": "經典設定檔限制為 60 FPS。新版在邏輯處理器少於 12 個時限制為 40 FPS，否則為 60 FPS。",
   "help.FsrVersion": "自動模式要求使用 FSR 4.1 放大畫面。可用版本取決於驅動程式。除 RX 9000 系列外，FSR 2x 影格生成使用 3.1 版。",

@@ -1549,7 +1549,10 @@ fn both_launchers_take_the_same_upscaler() {
     // Each is taken, and only where all of it is right.
     let approved = "FP8 Exact only with an approval on this PC";
     assert_eq!(count(approved, "FP8 Exact requested (rx9000)"), 2);
-    assert!(count(approved, "help.Fp8Exact") + count(approved, "verified FP8 Exact pack") > 8);
+    assert!(
+        count(approved, "help.Fp8Exact") + count(approved, "an FP8 Exact pack that was approved")
+            > 8
+    );
     let int8 = "FSR's Exact files";
     assert!(count(int8, "FSR Exact requested (rx6000)") > 1);
     // On another Radeon, and without its files, the player hears why it is stock FSR. A pick of FSR has nothing to say.

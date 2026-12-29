@@ -2,7 +2,7 @@
 lbl.NoExcuseMode|Mode NoExcuse-SR
 btn.getNoExcuse|Obtenir NoExcuse-SR
 help.NoExcuseMode|RX 6000/7000 uniquement. Choisissez le module OptiScaler dans l\u2019installateur officiel. Accueil ouvre ses r\u00e9glages.
-help.Fp8Exact|RX 9000 uniquement. Sans module FP8 Exact v\u00e9rifi\u00e9, FSR 4 standard reste actif.
+help.Fp8Exact|RX 9000 uniquement. N\u00e9cessite un module FP8 Exact approuv\u00e9 sur ce PC. Sinon, FSR 4 standard reste actif. Guide : docs/native-fsr-exact.md dans le d\u00e9p\u00f4t BUNT sur GitHub.
 msg.noExcuseUnavailable|NoExcuse-SR indisponible. V\u00e9rifiez le module et le cache des shaders.
 lbl.FastSimulation|Simulation rapide
 opt.Work batches|Lots de t\xe2ches

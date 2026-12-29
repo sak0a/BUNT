@@ -1,5 +1,6 @@
 import "./dom.mjs";
 import assert from "node:assert/strict";
+import { readFileSync, readdirSync } from "node:fs";
 import { test } from "node:test";
 import { driveText } from "../src/areas/hardware/drives.ts";
 import { rules } from "../src/areas/hardware/rules.ts";
@@ -85,6 +86,18 @@ test("the FSR version is off with an upscaler that brings its own", () => {
     assert.equal(now("FsrVersion").enabled, others.includes(Upscaler), Upscaler);
     // What the player has to install is said at the row itself, not only when it is missing at the start.
     assert.equal(now("Upscaler").why, own[Upscaler], Upscaler);
+  }
+});
+
+test("the notice of FP8 Exact names the guide to the approval in every language", () => {
+  const guide = "docs/native-fsr-exact.md";
+  // The script for the approval is not in the package, so the guide is where the player finds it.
+  assert.match(readFileSync(new URL(`../../${guide}`, import.meta.url), "utf8"), /tools\/confirm_fp8_exact\.py/);
+  const languages = readdirSync(new URL("../src/locales/", import.meta.url)).filter((name) => name.endsWith(".json"));
+  assert.ok(languages.length > 10);
+  for (const name of languages) {
+    const texts = JSON.parse(readFileSync(new URL(`../src/locales/${name}`, import.meta.url), "utf8"));
+    assert.ok(texts["help.Fp8Exact"].includes(guide), name);
   }
 });
 

@@ -107,7 +107,7 @@
   "help.Extra": "Para testes: pares CHAVE=valor separados por ';' (só nomes JAXE_), aplicados por último sobre tudo acima. Deixe vazio, a menos que digam o que colocar. Ao digitar um nome JAXE_, aparecem sugestões; o botão Variáveis lista todas.",
   "help.FastSimulation": "Experimental, apenas para um jogador. Agrupe tarefas da CPU, atualize com menos frequência pessoas distantes fora da tela ou combine as duas opções. Desative se houver engasgos. Reinicie para aplicar.",
   "help.FirstPerson": "Começa em visão em primeira pessoa (a câmera nos olhos do personagem). V (câmera: perto, longe, primeira pessoa) ou o menu F10 trocam no jogo.",
-  "help.Fp8Exact": "Apenas RX 9000. Sem o pacote FP8 Exact verificado, será usado o FSR 4 padrão.",
+  "help.Fp8Exact": "Apenas RX 9000. Requer um pacote FP8 Exact aprovado neste PC. Sem ele, será usado o FSR 4 padrão. Guia: docs/native-fsr-exact.md no repositório do BUNT no GitHub.",
   "help.FrameGen": "Quadros extras gerados entre os do jogo: movimento mais fluido, não mais velocidade nem resposta. Use só a partir de uns 40 FPS reais; abaixo disso borra.\nFSR 2x / XeSS 2x: qualquer placa. XeSS 3x / 4x: só Intel Arc (as demais recebem 2x). XeSS 3x / 4x (OptiScaler): qualquer placa via OptiFG -> XeFG com baixa latência XeLL (Home abre o menu). ANR 2x / 3x / 4x (OptiScaler): Apex Neural Rendering FG, baixado sob demanda, qualquer placa.\nLiga o FSR se o upscaler for Game. Desliga o Anti-Lag 2.",
   "help.FrameRate": "O perfil clássico limita a 60 FPS. O atualizado limita a 40 FPS com menos de 12 processadores lógicos e a 60 nos demais casos.",
   "help.FsrVersion": "Auto solicita FSR 4.1 para ampliação. A versão disponível depende do driver. Fora da série RX 9000, a geração de quadros FSR 2x usa a versão 3.1.",
