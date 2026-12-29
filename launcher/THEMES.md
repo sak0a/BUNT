@@ -4,13 +4,13 @@ A theme changes how the launcher looks: colours, background, corners, fonts, lay
 else. It is one JSON file that you can keep, change and give to others. The seven built-in themes stay as they are; your
 theme starts from one of them and says only what is different.
 
-The built-in themes have two looks, which you choose under *Theme* on *System*: **Redline**, and **Legacy**, the one the
-launcher had before. Your own theme has the look its file names in `shape.look`, and Legacy without one, so it looks the
-same for everybody you give it to. *New theme* takes the one you picked.
+Choose **Glass**, **Redline** or **Legacy** under *Customization* → *Theme* → *Look*. The built-in themes start in
+Glass. A theme of your own uses the look in `shape.look` and falls back to Legacy if that field is missing.
+*New theme* starts with the look you picked.
 
 ## Make one
 
-1. Open *System* and choose *New theme* under *Theme*. You see every change at once.
+1. Open *Customization* and choose *New theme* under *Theme*. You see every change at once.
 2. Or write the file yourself: put it into `%LOCALAPPDATA%\jaxe\themes` (the folder button beside *Import* opens it) and
    choose it under *Theme*. When you save the file, the window follows. Links and folders in there are left out.
 
@@ -48,7 +48,7 @@ picture is too lively, lower `imageOpacity` or raise `imageBlur`.
   this for you. An address or a path does not work, so a theme is always complete and loads nothing.
 
 "Follows other colours" means that the value fits itself to the rest until you set it. The tables have what counts in the
-Legacy look; what Redline has instead is in [`schema/looks.json`](schema/looks.json). The last column has the CSS
+Legacy look; what Glass and Redline have instead is in [`schema/looks.json`](schema/looks.json). The last column has the CSS
 variable or the attribute of `<html>` for use in `css`, and for the image what draws it.
 
 <!-- made by tools/themes.mjs: begin -->
@@ -113,7 +113,7 @@ variable or the attribute of `<html>` for use in `css`, and for the image what d
 
 | Name | What | Values | Without it | In `css` |
 |---|---|---|---|---|
-| `look` | Look | `legacy`, `redline` | `legacy` | `data-look` |
+| `look` | Look | `legacy`, `redline`, `glass` | `legacy` | `data-look` |
 | `smallRadius` | Corners of small parts | 0 to 12 px | 5 px | `--r1` |
 | `controlRadius` | Corners of buttons and lists | 0 to 24 px | 8 px | `--r2` |
 | `cardRadius` | Corners of cards and dialogs | 0 to 40 px | 12 px | `--r3` |
@@ -183,7 +183,7 @@ These names are meant for you and stay:
 
 | Part | Classes |
 |---|---|
-| Window | `.app`, `.titlebar`, `.search`, `.window-button`, `.body`, `.scroll` (what scrolls), `.page`, `.banner`, `.toast-box`, `.tooltip` |
+| Window | `.app`, `.titlebar`, `.search`, `.window-buttons`, `.window-button`, `.body`, `.scroll` (what scrolls), `.page`, `.banner`, `.toast-box`, `.tooltip` |
 | Sidebar | `.sidebar`, `.logo`, `.nav`, `.nav-group` (heading), `.nav-item` (`[aria-current]` is the open page), `.nav-pill` (the mark behind it), `.nav-count`, `.sidebar-foot` |
 | Page | `.page-head`, `.section`, `.eyebrow` (heading of a section), `.card`, `.panel`, `.item`, `.item-icon`, `.tool`, `.chip`, `.note` |
 | Play page | `.play-everyday` (the everyday settings), `.play-everyday-pages` (the ways to their pages), `.play-everyday-rows` (their card) |
@@ -196,6 +196,18 @@ These names are meant for you and stay:
 With `"look": "redline"`, `body` draws the hatching, `.titlebar::before` and `.titlebar::after` the scale under the title
 bar, and the corners of `.play`, `.button.accent`, `.dock-icon`, `.item-icon`, `.logo-box` and `.nav-pill` are cut with
 `clip-path`, which `clip-path: none` takes back.
+
+With `"shape": { "look": "glass" }`, the launcher shows the photo picked under *Customization > Background*. It dims the
+picture when you scroll down or open settings. A theme keeps its own colours over the photo. In `background`, set
+`imageOpacity` to `0` to hide the photo. A `gradient` or `image` of your own replaces it and uses your lighting throughout.
+
+`sidebarOpacity`, `cardOpacity` and `dockOpacity` control how much shows through the frosted panels. Use
+`backdrop-filter: none` on a panel to remove the blur. Glass hides the background and uses solid panels when
+the system requests reduced transparency. Reduced motion disables the entrance and hover animations.
+
+The edges of the panels catch a light that follows the pointer. Each panel's `::before` draws it: `display: none` there
+takes it away. The page and its texts never move with it. Reduced motion, reduced transparency and `animations: off` turn
+it off.
 
 Use the variables of the tables for colours and sizes, so that your CSS goes along when you change the theme. These are
 worth knowing too: `--space` (1, scales every distance), `--control` (the height of a control), `--disabled` (how visible

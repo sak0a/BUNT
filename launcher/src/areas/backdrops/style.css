@@ -1,0 +1,314 @@
+/* The pictures to pick from */
+.backdrop-gallery {
+  container: backdrops / inline-size;
+}
+
+.backdrop-gallery > .panel {
+  display: grid;
+  gap: var(--s16);
+}
+
+.backdrop-about {
+  color: var(--muted);
+  font-size: var(--f13);
+}
+
+/* As high as three rows; the others by scrolling. */
+.backdrop-box {
+  position: relative;
+  min-height: 0;
+  container: backdrop-box / inline-size;
+}
+
+.backdrop-box::before,
+.backdrop-grid {
+  --columns: 4;
+}
+
+/* Padding in percent is part of the width, and unlike cqw right at every UI scale in WebKit. */
+.backdrop-box::before {
+  display: block;
+  padding-top: calc((100% - (var(--columns) - 1) * var(--s10)) / var(--columns) * 3 * 10 / 16 + 2 * var(--s10) + 1px);
+  content: "";
+}
+
+/* The space around the pictures is for the ring of the picked one. */
+.backdrop-grid {
+  --ring: 8px;
+  position: absolute;
+  inset: calc(var(--ring) * -1);
+  display: grid;
+  grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+  align-content: start;
+  padding: var(--ring);
+  overflow: hidden auto;
+  gap: var(--s10);
+  scroll-padding: var(--ring);
+}
+
+@container backdrop-box (width < 500px) {
+  .backdrop-box::before,
+  .backdrop-grid {
+    --columns: 2;
+  }
+}
+
+.backdrop-card {
+  position: relative;
+  min-width: 0;
+}
+
+.backdrop-pick {
+  position: relative;
+  display: block;
+  width: 100%;
+  overflow: hidden;
+  border-radius: calc(var(--r2) + 2px);
+  aspect-ratio: 16 / 10;
+  background: var(--surface2);
+  box-shadow: 0 0 0 1px var(--line2), var(--shadow-list);
+  cursor: pointer;
+  isolation: isolate;
+  transition: box-shadow var(--pace) var(--ease);
+}
+
+.backdrop-pick:hover {
+  box-shadow: 0 0 0 1px var(--text), var(--shadow-list);
+}
+
+.backdrop-pick[aria-checked="true"] {
+  box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--tone, var(--accent)), var(--shadow-list);
+}
+
+.backdrop-pick:focus-visible {
+  outline: var(--focus-width) solid var(--text);
+  outline-offset: 5px;
+}
+
+.backdrop-pick img {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: scale var(--slow) var(--ease);
+}
+
+.backdrop-pick:hover img {
+  scale: 1.05;
+}
+
+.backdrop-name {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  align-items: center;
+  gap: var(--s8);
+  padding: var(--s24) var(--s10) var(--s8);
+  background: linear-gradient(transparent, var(--shade-4) 60%);
+  color: var(--on-picture);
+  font-size: var(--f12-5);
+  font-weight: var(--strong);
+  text-align: left;
+  text-shadow: 0 0 3px var(--shade-4);
+}
+
+.backdrop-name > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.backdrop-dot {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--tone, var(--accent));
+}
+
+.backdrop-state {
+  position: absolute;
+  top: var(--s8);
+  left: var(--s8);
+  display: grid;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--shade-4);
+  color: var(--on-picture);
+  place-items: center;
+}
+
+.backdrop-state:empty {
+  display: none;
+}
+
+.backdrop-pick[data-state="away"] .backdrop-state {
+  opacity: 0;
+  transition: opacity var(--pace) var(--ease);
+}
+
+.backdrop-pick[data-state="away"]:is(:hover, :focus-visible) .backdrop-state {
+  opacity: 1;
+}
+
+.backdrop-spin {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  border: 2px solid color-mix(in srgb, currentColor 30%, transparent);
+  border-top-color: currentColor;
+  border-radius: 50%;
+  animation: backdrop-spin calc(800ms / var(--speed)) linear infinite;
+}
+
+@keyframes backdrop-spin {
+  to { rotate: 360deg; }
+}
+
+.button.backdrop-remove {
+  position: absolute;
+  top: var(--s6);
+  right: var(--s6);
+  min-height: 28px;
+  width: 28px;
+  background: var(--shade-4);
+  color: var(--on-picture);
+  opacity: 0;
+}
+
+.backdrop-card:hover .backdrop-remove,
+.backdrop-card:focus-within .backdrop-remove {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .button.backdrop-remove {
+    opacity: 1;
+  }
+}
+
+.backdrop-bar,
+.backdrop-hidden {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s10);
+}
+
+.backdrop-bar .action-row {
+  flex-wrap: wrap;
+}
+
+.backdrop-wait {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s8);
+  color: var(--muted);
+  font-size: var(--f13);
+}
+
+.backdrop-wait:empty {
+  display: none;
+}
+
+.backdrop-credit {
+  color: var(--muted);
+  font-size: var(--f12-5);
+}
+
+.backdrop-controls {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  padding-top: var(--s16);
+  border-top: var(--line-width) solid var(--line);
+  gap: var(--s14) var(--s26);
+}
+
+@container backdrops (width < 720px) {
+  .backdrop-controls {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.backdrop-range {
+  display: grid;
+  min-width: 0;
+  gap: var(--s6);
+  font-size: var(--f13);
+  font-weight: var(--strong);
+}
+
+.backdrop-range .slider-row,
+.backdrop-range .seg {
+  width: 100%;
+}
+
+.backdrop-range .slider-value {
+  width: 58px;
+}
+
+.backdrop-end {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.backdrop-link {
+  display: grid;
+  gap: var(--s12);
+}
+
+.backdrop-link .text {
+  width: 100%;
+}
+
+/* On Play, over the page */
+.backdrop-quick {
+  position: fixed;
+  inset: auto;
+  width: min(620px, calc(100vw - 16px));
+  margin: 0;
+  padding: var(--s16);
+  overflow: hidden;
+  flex-direction: column;
+  border: var(--line-width) solid var(--line2);
+  border-radius: calc(var(--r3) + 4px);
+  background: var(--surface);
+  box-shadow: var(--shadow-dialog);
+  color: var(--text);
+}
+
+.backdrop-quick:popover-open {
+  display: flex;
+}
+
+.backdrop-quick > * + * {
+  margin-top: var(--s14);
+}
+
+.backdrop-quick .backdrop-grid {
+  overscroll-behavior: contain;
+}
+
+.backdrop-quick-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.backdrop-quick-head h2 {
+  font: var(--heading-weight) var(--h16) var(--display);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-animations="off"]) .backdrop-quick {
+    animation: backdrop-open var(--slow) var(--ease);
+  }
+}
+
+@keyframes backdrop-open {
+  from { opacity: 0; transform: translateY(-6px) scale(0.985); }
+}

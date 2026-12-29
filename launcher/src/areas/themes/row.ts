@@ -8,14 +8,15 @@ import { icon } from "../../icons/index.ts";
 import { chip, note } from "../../pages/parts.ts";
 import type { View } from "../../pages/row.ts";
 import { say, t } from "../../state/i18n.ts";
-import { themeOf, type Look } from "../../theme/theme.ts";
+import { showsPicture, themeOf, type Look } from "../../theme/theme.ts";
+import { colorsNow } from "../backdrops/scene.ts";
 import { isEditing, leaveEditor, openEditor } from "./editor.ts";
 import type { OwnTheme, Themes } from "./facts.ts";
 import { allowOwn, ownOff, resetLook, stop } from "./look.ts";
 import { menu } from "./menu.ts";
 import { focused } from "./shelter.ts";
 
-const none: Themes = { look: "redline", list: [], active: null, trial: null, theme: null };
+const none: Themes = { look: "glass", list: [], active: null, trial: null, theme: null };
 const themes = (app: App): Themes => app.facts.known.themes ?? none;
 /** The one the window shows, also while the player has not said yet whether it stays. */
 const current = ({ active, trial }: Themes) => trial?.id ?? active;
@@ -117,7 +118,7 @@ function row(app: App, id: string) {
   };
 }
 
-const looks: Record<string, Look> = { Redline: "redline", Legacy: "legacy" };
+const looks: Record<string, Look> = { Glass: "glass", Redline: "redline", Legacy: "legacy" };
 
 /** Under the colours: how the built-in themes look apart from them. */
 function lookLine(app: App) {
@@ -176,9 +177,12 @@ export function ownThemes(app: App): View {
 
   // The built-in themes are another group of the same choice: picking one there turns the own one off, also the one
   // that is its base, which is no change of the setting.
+  const fromPhoto = () => showsPicture() && colorsNow(app.facts.known, app.settings.values.Theme ?? "") === "picture";
   const builtIn = () => {
     if (current(themes(app)) === null) stop();
     else void resetLook(app);
+    // The player wants to see the colours they picked, not those of the photograph.
+    if (fromPhoto()) void app.run("backdrops.set", { colors: "theme" });
   };
   let swatches: HTMLElement | null | undefined;
   function follow(on: boolean): void {
@@ -188,10 +192,10 @@ export function ownThemes(app: App): View {
       // An arrow key picks too. The group has already acted on it.
       swatches?.addEventListener("keydown", (event) => event.defaultPrevented && builtIn());
     }
-    if (!on || !swatches) return;
+    if (!swatches || (!on && !fromPhoto())) return;
     for (const item of swatches.children) item.setAttribute("aria-checked", "false");
     const name = swatches.parentElement?.querySelector(".swatch-name");
-    if (name) name.textContent = t("themes.yours");
+    if (name) name.textContent = t(on ? "themes.yours" : "backdrops.fromPicture");
   }
 
   return {

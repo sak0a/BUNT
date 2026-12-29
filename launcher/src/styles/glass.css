@@ -1,0 +1,716 @@
+/* The photograph has a shaded area behind the profile and a clear view to the right. Only the opacity of the whole
+   layer changes between pages. theme.ts sets how much of the picture may show from how bright it is. A player's own
+   theme with a picture or gradient uses background.css without this lighting. */
+:where(:root[data-look="glass"])[data-wallpaper][data-background] {
+  .backdrop {
+    position: fixed;
+    z-index: -1;
+    display: block;
+    inset: 0;
+    overflow: hidden;
+    opacity: calc(var(--image-opacity) * var(--scene, 0.28));
+    pointer-events: none;
+    transition: opacity var(--slow) var(--ease);
+  }
+
+  .backdrop img {
+    position: absolute;
+    /* Larger than the window by what the blur softens at its edges. */
+    inset: calc(var(--image-blur) * -2);
+    width: calc(100% + var(--image-blur) * 4);
+    height: calc(100% + var(--image-blur) * 4);
+    object-fit: cover;
+    filter: blur(var(--image-blur));
+    animation: backdrop-in calc(640ms / var(--speed)) var(--ease);
+  }
+
+  /* A small copy while the picture is on its way. */
+  .backdrop .soft {
+    scale: 1.06;
+    filter: blur(14px);
+  }
+
+  .backdrop .first {
+    animation: none;
+  }
+
+  .backdrop::after {
+    --shade: color-mix(in srgb, var(--bg) var(--scene-shade, 62%), transparent);
+    position: absolute;
+    inset: 0;
+    background-image:
+      radial-gradient(43% 32% at 29% 26%, var(--shade) 32%, transparent),
+      linear-gradient(180deg, var(--shade), transparent 22% 28%, var(--shade) 38%, color-mix(in srgb, var(--shade) 88%, transparent) 84%, transparent);
+    content: "";
+  }
+
+  /* Open the view at the top of Play. A layout editor or scrolled page needs shade behind it. */
+  body:has(.scroll:not(.scrolled) .play-home .home-board:is([data-layout="standard"], [data-layout="minimal"]) .home-banner) .backdrop {
+    opacity: var(--image-opacity);
+  }
+
+  .layout-sketch > span[data-block="banner"] {
+    background: url("../assets/backgrounds/ocean-drive.webp") center 32% / cover;
+  }
+}
+
+@keyframes backdrop-in {
+  from { opacity: 0; }
+}
+
+:where(:root[data-look="glass"]) {
+  --float: 14px;
+  --frost: blur(var(--frost-blur, 22px)) saturate(1.25) brightness(0.7);
+  --mist: blur(var(--mist-blur, 11px)) brightness(0.78);
+  --rim-top: color-mix(in srgb, var(--text) 17%, transparent);
+  --rim-soft: color-mix(in srgb, var(--text) 10%, transparent);
+  --rim: inset 0 1px 0 var(--rim-top), inset 0 -1px 0 var(--shade-1);
+  --lift-low: 0 2px 6px var(--shade-1), 0 12px 30px -18px var(--shade-3);
+  --lift-high: 0 3px 6px var(--shade-1), 0 24px 56px -18px var(--shade-4);
+  --control-fill: color-mix(in srgb, var(--text) 9%, transparent);
+  --control-fill-hover: color-mix(in srgb, var(--text) 13%, transparent);
+  --well: color-mix(in srgb, var(--bg) 38%, transparent);
+  --well-shade: inset 0 1px 2px var(--shade-2), 0 1px 0 var(--rim-soft);
+  --pane: color-mix(in srgb, var(--surface2) 58%, transparent);
+  --gloss: linear-gradient(165deg, var(--solid-hover, var(--accent-hover)), var(--solid, var(--accent)) 70%);
+  --gloss-hover: var(--solid-hover, var(--accent-hover));
+  --gloss-rim: inset 0 1px 0 var(--shine), inset 0 -1px 0 var(--shade-1);
+  --sheen: linear-gradient(130deg, color-mix(in srgb, var(--text) 7%, transparent), transparent 60%);
+  --edge-light: color-mix(in srgb, var(--text) 88%, var(--accent));
+  --bevel: inset 0 0 7px color-mix(in srgb, var(--text) 62%, transparent), inset 0 0 18px color-mix(in srgb, var(--accent) 45%, transparent);
+  --glow: 0 8px 26px -9px color-mix(in srgb, var(--solid, var(--accent)) 65%, transparent);
+
+  /* All panes keep the same distance to the window's edges, on every side and in every size. */
+  .app {
+    --edge-end: var(--float);
+    --bar: min(var(--control), var(--titlebar-now) - var(--float));
+  }
+
+  /* A mask makes the scroller a backdrop root. Remove it so the cards can sample the scene behind the page. */
+  .scroll {
+    padding-right: calc(22px * var(--space) + var(--help-right));
+    mask-image: none;
+  }
+
+  .banner:not(:empty) {
+    padding-right: calc(34px * var(--space) + var(--help-right));
+  }
+
+  .sidebar {
+    margin: var(--float) 0 var(--float) var(--float);
+    border: var(--line-width) solid var(--card-line);
+    border-radius: calc(var(--r3) + 6px);
+    background: var(--sheen), var(--sidebar-fill);
+    box-shadow: var(--rim), var(--lift-high);
+    backdrop-filter: var(--frost);
+  }
+
+  /* A capsule as high as the search box and in line with the Play bar. The buttons reach on to the window's corner. */
+  .window-buttons {
+    --reach: calc(var(--float) + var(--inset, 0px));
+    height: var(--bar);
+    margin: var(--reach) var(--reach) 0 auto;
+    padding: 0 3px;
+    border: var(--line-width) solid var(--card-line);
+    border-radius: calc(var(--r2) * 2);
+    background: var(--sheen), var(--card-fill);
+    box-shadow: var(--rim), var(--lift-low);
+    backdrop-filter: var(--frost);
+  }
+
+  .window-buttons > .window-button {
+    position: relative;
+    width: 38px;
+    height: calc(100% - 6px);
+    margin-block: 3px;
+    border-radius: calc(var(--r2) * 2 - 4px);
+    transition: background-color var(--pace) var(--ease), color var(--pace) var(--ease);
+  }
+
+  .window-buttons > .window-button::after {
+    position: absolute;
+    inset: calc(var(--reach) * -1 - 4px) 0 -4px;
+    content: "";
+  }
+
+  .window-buttons > .close::after {
+    right: calc(var(--reach) * -1 - 4px);
+  }
+
+  .dialog-head > .window-button {
+    width: 38px;
+    height: 38px;
+    margin: var(--s8);
+    border-radius: calc(var(--r2) + 2px);
+  }
+
+  .window-button:hover {
+    background: var(--control-fill-hover);
+  }
+
+  .window-button.close:hover {
+    background: color-mix(in srgb, var(--close) 82%, transparent);
+  }
+
+  .preview-label {
+    background: color-mix(in srgb, var(--bg) 76%, transparent);
+    color: var(--muted);
+    border: var(--line-width) solid var(--card-line);
+  }
+
+  .logo {
+    margin-block: var(--s16) var(--s24);
+    letter-spacing: -0.035em;
+  }
+
+  .logo-box {
+    border: 0;
+    border-radius: var(--r2);
+    background: var(--gloss);
+    box-shadow: var(--gloss-rim), var(--glow);
+    color: var(--solidfg, var(--accentfg));
+  }
+
+  .titlebar > .search {
+    --search: var(--bar);
+    margin-top: var(--float);
+  }
+
+  .titlebar > .preview-label {
+    margin: calc(var(--float) + var(--bar) / 2 - 11px) var(--s10) 0 var(--s14);
+  }
+
+  .app > .dock {
+    margin-right: var(--float);
+    margin-bottom: var(--float);
+  }
+
+  .dock {
+    border-radius: calc(var(--r3) + 6px);
+    background: var(--sheen), var(--dock-fill);
+    box-shadow: var(--rim), var(--lift-high);
+    backdrop-filter: var(--frost);
+  }
+
+  .search {
+    border-radius: calc(var(--r2) * 2);
+    background: var(--sheen), var(--card-fill);
+    box-shadow: var(--rim), var(--lift-low);
+    backdrop-filter: var(--frost);
+    transition: border-color var(--pace) var(--ease), box-shadow var(--pace) var(--ease);
+  }
+
+  .search:focus-within {
+    box-shadow: var(--rim), 0 0 0 3px var(--accent-soft);
+  }
+
+  .card,
+  .value-box,
+  .banner-box,
+  .inspector {
+    box-shadow: var(--rim), var(--lift-low);
+    backdrop-filter: var(--mist);
+  }
+
+  .inspector {
+    border: var(--line-width) solid var(--card-line);
+    border-radius: var(--r3);
+    background: var(--sheen), var(--card-fill);
+    /* The text scrolls in the pane, so that its edge stays in place. */
+    overflow: hidden;
+  }
+
+  .inspector-body {
+    box-sizing: border-box;
+    height: 100%;
+    margin: 0;
+    padding: var(--s20);
+    overflow: hidden auto;
+  }
+
+  .card,
+  .value-box {
+    --card-fill: var(--sheen), color-mix(in srgb, var(--surface) calc(var(--card-opacity) * 100%), transparent);
+    --card-fill-hover: var(--sheen), color-mix(in srgb, var(--surface2) calc(var(--card-opacity) * 100%), transparent);
+  }
+
+  /* The light of theme/light.ts: a bright edge with a soft bevel inside it, seen where the light falls and, weaker, on
+     the opposite side. The same panes as there. */
+  :where(.sidebar, .dock, .search, .window-buttons, .card, .value-box, .banner-box, .layout-pick, .page-actions .button.normal, .play, .toast-box) {
+    position: relative;
+  }
+
+  :is(.sidebar, .dock, .search, .window-buttons, .card, .value-box, .banner-box, .inspector, .nav-pill, .layout-pick, .page-actions .button.normal, .play, .dialog, .backdrop-quick, .toast-box)::before {
+    --light: inherit;
+    --light-x: inherit;
+    --light-y: inherit;
+    --light-near: inherit;
+    position: absolute;
+    z-index: 1;
+    width: auto;
+    height: auto;
+    border: calc(var(--line-width) * 1.5) solid var(--edge-light);
+    border-radius: inherit;
+    background: none;
+    box-shadow: var(--bevel);
+    content: "";
+    opacity: var(--light);
+    pointer-events: none;
+    mask-image:
+      radial-gradient(circle at var(--light-x) var(--light-y), #000 calc(var(--light-near) + 24px), rgb(0 0 0 / 55%) calc(var(--light-near) + 90px), transparent calc(var(--light-near) + 260px)),
+      radial-gradient(circle at calc(100% - var(--light-x)) calc(100% - var(--light-y)), rgb(0 0 0 / 60%) var(--light-near), transparent calc(var(--light-near) + 170px));
+  }
+
+  /* On the pane's own border, or inside where there is none or the pane cuts off what lies on it. */
+  :is(.sidebar, .dock, .search, .window-buttons, .card, .value-box, .banner-box, .page-actions .button, .backdrop-quick, .toast-box)::before {
+    inset: calc(var(--line-width) * -1);
+  }
+
+  :is(.inspector, .nav-pill, .layout-pick, .play, .dialog)::before {
+    inset: 0;
+  }
+
+  .home-banner {
+    background: var(--card-fill);
+  }
+
+  /* Set the title directly over the photograph. Other layouts keep a movable, self-contained tile. */
+  .home-board:is([data-layout="standard"], [data-layout="minimal"]) .home-banner {
+    border: 0;
+    min-height: clamp(132px, 32cqh - 128px, 240px);
+    padding-inline: 0;
+    background: none;
+    box-shadow: none;
+    backdrop-filter: none;
+    text-shadow: 0 0 3px var(--shade-4), 0 0 10px var(--shade-4), 0 1px 6px var(--shade-4), 0 2px 14px var(--shade-4);
+  }
+
+  .home-board:is([data-layout="standard"], [data-layout="minimal"]) .home-banner::before {
+    display: none;
+  }
+
+  .home-board:is([data-layout="standard"], [data-layout="minimal"]) .home-banner h2 {
+    font-size: clamp(var(--h28), 5cqw, calc(var(--h28) * 2));
+    letter-spacing: -0.035em;
+    font-weight: var(--heavy);
+  }
+
+  .home-banner > * {
+    max-width: 80%;
+  }
+
+  /* The first-run folder picker already has the setup heading. Keep the profile details below it. */
+  .play-home > .section:has(.play-folder) {
+    max-width: max(540px, 60%);
+  }
+
+  .home-board:is([data-layout="standard"], [data-layout="minimal"]) .home-banner.needs-folder {
+    min-height: 0;
+    padding-block: 0;
+
+    h2 {
+      display: none;
+    }
+  }
+
+  .play-home .page-head:has(.layout-quick) {
+    align-items: center;
+  }
+
+  .play-home .page-head > div:has(.layout-quick) {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--s24);
+  }
+
+  .layout-quick {
+    margin: 0;
+    gap: var(--s8);
+    color: var(--text);
+    text-shadow: 0 0 3px var(--shade-4), 0 1px 6px var(--shade-4);
+  }
+
+  .layout-quick .home-select,
+  .page-actions .button.normal {
+    background: var(--sheen), var(--sidebar-fill);
+    backdrop-filter: var(--frost);
+    box-shadow: var(--rim);
+    text-shadow: none;
+    border-color: var(--card-line);
+    padding-inline: var(--s14);
+    min-height: var(--button);
+    border-radius: calc(var(--r2) * 2);
+  }
+
+  /* Make the native picker as tall as the actions next to it, including in WKWebView. */
+  .layout-quick .home-select {
+    appearance: none;
+    padding-right: calc(var(--s14) + 18px);
+    height: var(--button);
+  }
+
+  .layout-pick {
+    border-radius: calc(var(--r2) * 2);
+  }
+
+  .layout-pick::after {
+    position: absolute;
+    top: calc(50% - 5px);
+    right: var(--s14);
+    width: 7px;
+    height: 7px;
+    border: solid currentColor;
+    border-width: 0 1px 1px 0;
+    transform: rotate(45deg);
+    content: "";
+    pointer-events: none;
+  }
+
+  .layout-quick .home-select:hover,
+  .page-actions .button.normal:hover:enabled {
+    border-color: var(--line2);
+    background-color: var(--control-fill-hover);
+  }
+
+  .home-select option {
+    background: var(--surface);
+  }
+
+  .tool,
+  .combo,
+  .button,
+  .play {
+    transition:
+      background-color var(--pace) var(--ease),
+      border-color var(--pace) var(--ease),
+      box-shadow var(--pace) var(--ease),
+      transform var(--pace) var(--ease);
+  }
+
+  .tool:hover:not([aria-disabled="true"]) {
+    border-color: var(--line2);
+    box-shadow: var(--rim), var(--lift-high);
+  }
+
+  .page-head h1 {
+    letter-spacing: -0.035em;
+  }
+
+  .eyebrow,
+  .nav-group {
+    font-size: var(--f11-5);
+    letter-spacing: 0.095em;
+    text-transform: uppercase;
+  }
+
+  .eyebrow {
+    color: var(--text);
+    text-shadow: 0 0 3px var(--shade-4), 0 1px 5px var(--shade-4), 0 2px 10px var(--shade-4);
+  }
+
+  .tweak-chip {
+    color: var(--text);
+  }
+
+  .play-stat {
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+  }
+
+  .nav-item > .icon {
+    margin-right: var(--s10);
+  }
+
+  .nav-pill {
+    background: linear-gradient(110deg, color-mix(in srgb, var(--accent) 25%, transparent), var(--rim-soft));
+    box-shadow: var(--rim), inset 0 0 0 1px var(--rim-soft), 0 6px 14px -8px var(--shade-3);
+  }
+
+  /* Controls: raised ones are a thin pane, those that take a value are a well. */
+  .button {
+    background: var(--control-fill);
+    box-shadow: inset 0 1px 0 var(--rim-soft);
+  }
+
+  .button.normal:hover:enabled,
+  .button.ghost:hover:enabled {
+    background: var(--control-fill-hover);
+  }
+
+  .card .button.normal:not(:hover, [aria-pressed="true"]) {
+    background: var(--control-fill);
+  }
+
+  .button.ghost {
+    box-shadow: none;
+  }
+
+  .button.accent,
+  .play {
+    background: var(--gloss);
+    box-shadow: var(--gloss-rim), var(--glow);
+  }
+
+  .button.accent:hover:enabled,
+  .play:hover:enabled {
+    background: var(--gloss-hover);
+  }
+
+  .play {
+    border-radius: calc(var(--r2) * 3);
+  }
+
+  .play.live,
+  .play.live:hover:enabled {
+    background: var(--control-fill-hover);
+    box-shadow: var(--rim);
+  }
+
+  .combo {
+    background: var(--control-fill);
+    box-shadow: inset 0 1px 0 var(--rim-soft);
+  }
+
+  .seg,
+  .text,
+  .check-box,
+  .toggle-track {
+    background: var(--well);
+    box-shadow: var(--well-shade);
+  }
+
+  .seg-item:hover:enabled:not([aria-checked="true"])::before {
+    background-color: var(--control-fill);
+  }
+
+  .seg-item[aria-checked="true"]::before {
+    background: var(--gloss);
+    box-shadow: var(--gloss-rim), 0 2px 6px -2px var(--shade-3);
+  }
+
+  .toggle[aria-checked="true"] .toggle-track,
+  .check :checked + .check-box {
+    background: var(--gloss);
+    box-shadow: var(--gloss-rim);
+  }
+
+  .toggle-knob {
+    box-shadow: 0 1px 3px var(--shade-3);
+  }
+
+  .slider::-webkit-slider-runnable-track {
+    box-shadow: var(--well-shade);
+  }
+
+  .slider::-webkit-slider-thumb {
+    box-shadow: 0 2px 6px var(--shade-3);
+  }
+
+  kbd {
+    background: var(--control-fill);
+    box-shadow: inset 0 1px 0 var(--rim-soft), 0 1px 0 var(--shade-2);
+  }
+
+  /* What opens over the page */
+  .combo-list,
+  .themes-menu,
+  .backdrop-quick,
+  .tooltip,
+  .toast-box {
+    background: var(--pane);
+    box-shadow: var(--rim), var(--lift-high);
+    backdrop-filter: var(--frost);
+  }
+
+  .combo-list,
+  .themes-menu {
+    border-radius: calc(var(--r2) + 2px);
+  }
+
+  .combo-option.marked {
+    background: var(--control-fill-hover);
+  }
+
+  .dialog {
+    border-radius: calc(var(--r3) + 4px);
+    background: color-mix(in srgb, var(--dialog) 58%, transparent);
+    box-shadow: var(--rim), var(--shadow-dialog);
+    backdrop-filter: var(--frost);
+  }
+
+  /* The window behind a dialog goes out of focus. */
+  .dialog::backdrop {
+    backdrop-filter: blur(3px);
+  }
+}
+
+:where(:root[data-look="glass"][data-sidebar="right"]) {
+  /* The search box, the Play bar and the help panel are at the window's edge here. */
+  .app {
+    --edge-start: var(--float);
+  }
+
+  .sidebar {
+    margin: var(--float) var(--float) var(--float) 0;
+  }
+
+  /* On the sidebar, which is a pane already. */
+  .window-buttons {
+    --inset: 6px;
+    border-color: transparent;
+    background: none;
+    box-shadow: none;
+    backdrop-filter: none;
+  }
+
+  .window-buttons::before {
+    display: none;
+  }
+}
+
+/* With icons only there is no room to stand off the edge. */
+@container app ((width < 900px) or style(--sidebar-look: icons)) {
+  :where(:root[data-look="glass"]) {
+    .sidebar {
+      margin: 0;
+      border-width: 0 var(--line-width) 0 0;
+      border-radius: 0;
+    }
+
+    .logo {
+      margin-top: calc(var(--titlebar-now) / 2 - 15px);
+    }
+  }
+
+  :where(:root[data-look="glass"][data-sidebar="right"]) .sidebar {
+    border-width: 0 0 0 var(--line-width);
+  }
+}
+
+/* An ancestor below full opacity cuts off the cards' backdrop. Move the heading and individual Play
+   tiles so a long settings page doesn't have to move every frosted panel during navigation. */
+@media (prefers-reduced-motion: no-preference) {
+  :where(:root[data-look="glass"]:not([data-animations="off"])) {
+    .page > .enter {
+      animation: none;
+    }
+
+    .page > .enter > .page-head {
+      animation: glass-arrive var(--slow) var(--ease);
+    }
+
+    .nav-pill:not(.still) {
+      transition: transform var(--slow) cubic-bezier(0.22, 1, 0.32, 1.08);
+    }
+
+    .home-board:is([data-layout="standard"], [data-layout="minimal"]) {
+      .home-banner h2,
+      .home-banner p {
+        animation: glass-title calc(400ms / var(--speed)) var(--ease) backwards;
+      }
+
+      .home-banner p {
+        animation-delay: calc(60ms / var(--speed));
+      }
+
+      .home-tile:not([data-home="banner"]) .home-surface {
+        animation: glass-arrive calc(340ms / var(--speed)) var(--ease) backwards;
+      }
+
+      .home-tile:nth-child(n+4) .home-surface {
+        animation-delay: calc(50ms / var(--speed));
+      }
+
+      .home-tile:nth-child(n+5) .home-surface {
+        animation-delay: calc(90ms / var(--speed));
+      }
+    }
+
+    .tool:hover:not([aria-disabled="true"]),
+    .play:hover:enabled {
+      transform: translateY(-2px);
+    }
+
+    .tool:active:not([aria-disabled="true"]),
+    .play:active:enabled {
+      transform: scale(0.98);
+      transition-duration: var(--quick);
+    }
+
+    .play {
+      position: relative;
+      overflow: hidden;
+    }
+
+    .play:hover:enabled:not(.live)::after {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(110deg, transparent 30%, var(--shine), transparent 70%);
+      content: "";
+      pointer-events: none;
+      animation: glass-sweep calc(540ms / var(--speed)) var(--ease) both;
+    }
+  }
+}
+
+@keyframes glass-arrive {
+  from { transform: translateY(10px); }
+}
+
+@keyframes glass-title {
+  from { opacity: 0; transform: translateY(10px); }
+}
+
+@keyframes glass-sweep {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(100%); }
+}
+
+/* Keep the same controls if the system requests solid panes. */
+@media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+  :where(:root[data-look="glass"]) {
+    --control-fill: var(--surface2);
+    --control-fill-hover: var(--surface3);
+    --well: var(--surface2);
+    --pane: var(--surface2);
+    --frost: none;
+    --mist: none;
+    --sheen: none;
+
+    .backdrop,
+    body::before,
+    body::after {
+      display: none;
+    }
+
+    .preview-label,
+    .banner-box {
+      background: var(--surface);
+    }
+
+    .app,
+    .card,
+    .value-box {
+      --sidebar-fill: var(--side);
+      --dock-fill: var(--dock);
+      --card-fill: var(--surface);
+      --card-fill-hover: var(--surface2);
+    }
+
+    .dialog {
+      background: var(--dialog);
+    }
+
+    .dialog::backdrop {
+      backdrop-filter: none;
+    }
+  }
+}
+
+@media (forced-colors: active) {
+  :where(:root[data-look="glass"]) * {
+    box-shadow: none;
+    text-shadow: none;
+  }
+}

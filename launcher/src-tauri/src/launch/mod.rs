@@ -8,6 +8,7 @@ pub mod profile;
 
 mod cpu;
 mod facts;
+pub(crate) mod holds;
 mod picture;
 mod plan;
 mod preview;
@@ -158,6 +159,8 @@ pub struct Surroundings {
     pub hdr: bool,
     /// `RUST_LOG` is set: logging was asked for.
     pub rust_log: bool,
+    /// `$OwnSwitches`: what the launcher's environment says about features that wait for their measurement.
+    pub own: Pairs,
     /// `$updatedHardware`: with the adapter the engine named, while the plan is for the one the Classic rules use.
     pub adapter: Option<Hardware>,
 }
@@ -168,6 +171,7 @@ fn surroundings(ctx: &Ctx, settings: &Settings) -> Surroundings {
         screen: ctx.machine.screen(),
         hdr: ctx.machine.hdr(),
         rust_log: std::env::var_os("RUST_LOG").is_some_and(|filter| !filter.is_empty()),
+        own: holds::own(),
         adapter: classic.then(|| (*ctx.machine.get()).clone()),
     }
 }

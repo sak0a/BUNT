@@ -47,7 +47,6 @@ function watchFiles(app: App, signal: AbortSignal): void {
 
 export const area: Area = {
   above: { Customization: [layoutLibrary] },
-  cards: { Customization: layoutLibrary },
   start: (app, signal) => {
     startAssistant(app, signal);
     watchFiles(app, signal);

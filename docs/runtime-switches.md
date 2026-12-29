@@ -382,7 +382,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_MINIDUMPS` | [crash.rs](../crates/jaxe-loader/src/crash.rs) |
 | `JAXE_MIP_DEMAND_ZERO` | [read_buffers.rs](../crates/jaxe-gpu/src/mips/read_buffers.rs), [dstorage.rs](../crates/jaxe-hle/src/modules/dstorage.rs) |
 | `JAXE_MIP_READ_POOL` | [read_buffers.rs](../crates/jaxe-gpu/src/mips/read_buffers.rs), [dstorage.rs](../crates/jaxe-hle/src/modules/dstorage.rs), [jaxe.ps1](../release/jaxe.ps1) |
-| `JAXE_MIP_TILES` | [mip_tiles.rs](../crates/jaxe-gpu/src/host/mip_tiles.rs), [tests.rs](../crates/jaxe-gpu/src/host/mip_tiles/tests.rs), [mips.rs](../crates/jaxe-gpu/src/mips.rs), [texevents.rs](../crates/jaxe-gpu/src/texevents.rs) |
+| `JAXE_MIP_TILES` | [mip_tiles.rs](../crates/jaxe-gpu/src/host/mip_tiles.rs), [tests.rs](../crates/jaxe-gpu/src/host/mip_tiles/tests.rs), [mips.rs](../crates/jaxe-gpu/src/mips.rs), [texevents.rs](../crates/jaxe-gpu/src/texevents.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_MIP_TRACE` | [mip_trace.rs](../crates/jaxe-gpu/src/mip_trace.rs), [waits.rs](../crates/jaxe-hle/src/modules/waits.rs) |
 | `JAXE_MIRROR_REFRESH` | [shadow.rs](../crates/jaxe-gpu/src/shadow.rs) |
 | `JAXE_MISSING_PART_GUARD` | [missing_parts.rs](../crates/jaxe-loader/src/guards/missing_parts.rs) |
@@ -405,7 +405,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_NATIVE_NR` | [nr.rs](../crates/jaxe-gpu/src/nr.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_NATIVE_OUTPUT` | [settings.rs](../crates/jaxe-hle/src/settings.rs) |
 | `JAXE_NATIVE_RECOVER` | [native_trials.rs](../crates/jaxe-gpu/src/native_trials.rs) |
-| `JAXE_NATIVE_RENDER` | [native_render.rs](../apps/jaxe/src/native_render.rs) |
+| `JAXE_NATIVE_RENDER` | [native_render.rs](../apps/jaxe/src/native_render.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_NATIVE_RETIRE` | [native_trials.rs](../crates/jaxe-gpu/src/native_trials.rs) |
 | `JAXE_NATIVE_ROOTS` | [native_trials.rs](../crates/jaxe-gpu/src/native_trials.rs) |
 | `JAXE_NATIVE_SAVE_LABELS` | [native_labels.rs](../crates/jaxe-hle/src/settings/menu/native_labels.rs) |
@@ -518,7 +518,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_RDNA1_WIDE_MESH` | [mesh_emu.rs](../crates/jaxe-gpu/src/mesh_emu.rs) |
 | `JAXE_RDNA2_RT_GUARD` | [rt.rs](../crates/jaxe-gpu/src/rt.rs) |
 | `JAXE_RDNA3_WAXMAN` | [host.rs](../crates/jaxe-gpu/src/pipeline/host.rs), [waxman.rs](../crates/jaxe-gpu/src/pipeline/host/waxman.rs), [by_hash.rs](../crates/jaxe-shader/src/emit/by_hash.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs), [amd_lod.rs](../crates/jaxe-shader/tests/amd_lod.rs), [mesh_compute.rs](../crates/jaxe-shader/tests/mesh_compute.rs) |
-| `JAXE_RDNA4` | [host.rs](../crates/jaxe-gpu/src/host.rs), [prebuild_cache.rs](../crates/jaxe-gpu/src/rt/prebuild_cache.rs), [rdna4.rs](../crates/jaxe-shader/src/emit/rdna4.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs) |
+| `JAXE_RDNA4` | [host.rs](../crates/jaxe-gpu/src/host.rs), [prebuild_cache.rs](../crates/jaxe-gpu/src/rt/prebuild_cache.rs), [rdna4.rs](../crates/jaxe-shader/src/emit/rdna4.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_RDNA_FLOAT` | [host.rs](../crates/jaxe-gpu/src/host.rs), [mod.rs](../crates/jaxe-shader/src/emit/mod.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_RDNA_REFLECTIONS` | [reflection.rs](../crates/jaxe-gpu/src/reflection.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_READ_RECORD_SPINS` | [descriptor.rs](../crates/jaxe-gpu/src/descriptor.rs) |
@@ -768,7 +768,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_VRAM_RECLAIM` | [shadow.rs](../crates/jaxe-gpu/src/shadow.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_VRAM_TARGET_PCT` | [cardmem.rs](../crates/jaxe-gpu/src/cardmem.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_VRAM_TRACE` | [hostmem.rs](../crates/jaxe-gpu/src/hostmem.rs) |
-| `JAXE_VRR_HZ` | [frame_schedule.rs](../crates/jaxe-gpu/src/host/frame_schedule.rs) |
+| `JAXE_VRR_HZ` | [frame_schedule.rs](../crates/jaxe-gpu/src/host/frame_schedule.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_VRS` | [vrs.rs](../crates/jaxe-gpu/src/draw/vrs.rs) |
 | `JAXE_VSYNC` | [host.rs](../crates/jaxe-gpu/src/host.rs), [threads.rs](../crates/jaxe-gpu/src/overlay/threads.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_WAITABLE_PRESENT` | [host.rs](../crates/jaxe-gpu/src/host.rs) |

@@ -98,6 +98,8 @@ export function allCards(): Card[] {
         text: t(renamed[name]?.[1] ?? `tooldesc.${name}`),
       };
     }),
+    { page: "Customization", id: "Customization/background", group: "", glyph: "E8B9", name: t("backdrops.title"),
+      text: [t("backdrops.about"), t("backdrops.link"), t("backdrops.glass"), t("backdrops.blur"), t("backdrops.brightness"), t("backdrops.colors")].join(" ") },
     { page: "Customization", id: "Customization/layouts", group: "", glyph: "E790", name: t("home.library"),
       text: [t("nav.Customization"), t("home.preset"), t("home.edit"), t("home.import"), t("home.export")].join(" ") },
     // History is a launcher-only action, separate from the PowerShell tool list.
@@ -117,7 +119,7 @@ export function allCards(): Card[] {
 /** Words a player may type that are in no name or help text, from the PowerShell launcher's search. */
 const extra: Record<string, string> = {
   Controls: "keybinds bindings rebind remap keys buttons",
-  Theme: "look redline legacy",
+  Theme: "look glass redline legacy",
   LensEffects: "starburst streaks ghosts bloom flare glare precision exposure",
   AmdNrQuickNr: "dlss 5 dlss5 mochi amd-nr",
 };
@@ -165,6 +167,7 @@ export const otherNames: Record<string, string> = {
   "Play/hardware": "hardware, specs, pc, gpu, graphics card, vram, ram, cpu, processor, rebar, resizable bar, page file, pagefile",
   "Play/quick": "auto tune, autotune, detect",
   "Play/setups": "slots, presets",
+  "Customization/background": "wallpaper, backdrop, background image, photo, picture, glass, hintergrundbild",
   "System/assistants": "mcp, claude, claude code, codex, chatgpt, ai, ki",
 };
 

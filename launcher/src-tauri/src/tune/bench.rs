@@ -17,7 +17,7 @@ use super::score::{self, Scored};
 use crate::actions::{Refusal, Reply, input, reply};
 use crate::ctx::Ctx;
 use crate::files;
-use crate::launch::Run;
+use crate::launch::{Run, holds};
 use crate::reports::Shield;
 use crate::settings::Settings;
 use crate::start::{self, How};
@@ -115,7 +115,7 @@ pub fn settings(saved: &Settings, own: &str) -> (Settings, Run) {
             settings.set(key, value.trim());
         }
     }
-    let custom = !own.is_empty();
+    let custom = !own.is_empty() || !holds::own().is_empty();
     (settings, Run::Bench { custom })
 }
 

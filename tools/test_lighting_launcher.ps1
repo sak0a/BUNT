@@ -158,9 +158,12 @@ $Defaults.UpscaleQuality = 'Ultra Quality'
 $ExeMain = Join-Path $Bin $exe
 $script:FlareEngines = @{}
 foreach ($vendor in 'NVIDIA','Intel') {
-    $adapter = @{ Gen='Other'; IsAMD=$false; VramGB=24; RamGB=32; Threads=16; Gpu=$vendor }
-    if ((Get-Launch $adapter $Defaults).Env.JAXE_ALIAS_SHARE -ne 1) {
-        throw "Alias pool disabled by default on $vendor"
+    # Held from 16 GB on until it is measured (test_launch_holds.ps1).
+    foreach ($gb in 12,24) {
+        $adapter = @{ Gen='Other'; IsAMD=$false; VramGB=$gb; RamGB=32; Threads=16; Gpu=$vendor }
+        if ((Get-Launch $adapter $Defaults).Env.JAXE_ALIAS_SHARE -ne [int]($gb -lt 16)) {
+            throw "Wrong default of the alias pool on $vendor with $gb GB"
+        }
     }
 }
 $Defaults.Extra = 'JAXE_RADEON_LIGHTING=0'
@@ -227,7 +230,7 @@ if ($normal.Game.frame_rate -ne '60' -or $normal.Game.upscaler_mode -ne 'ultra q
 }
 $Defaults.Extra = 'JAXE_RADEON_LIGHTING=0'
 $off = Get-Launch $hw $Defaults
-if ($off.Env.JAXE_IRRADIANCE_GUARD -or $off.Env.JAXE_RADEON_LIGHTING -or $off.Env.JAXE_ALIAS_SHARE -ne 1 -or
+if ($off.Env.JAXE_IRRADIANCE_GUARD -or $off.Env.JAXE_RADEON_LIGHTING -or $off.Env.JAXE_ALIAS_SHARE -ne 0 -or
     $off.Env.JAXE_FAST_COMPUTE_SHADERS -ne 1 -or $off.Env.JAXE_RT_FAST_TRACE -ne 1) { throw 'Opt-out failed' }
 $Defaults.Extra = 'JAXE_LOG=info;JAXE_IRRADIANCE_LIMIT_TRACE=0'
 $custom = Get-Launch $hw $Defaults
@@ -250,7 +253,7 @@ foreach ($gen in 'RDNA3','RDNA4') {
             throw "Upload path changed on $gen with $gb GB"
         }
         if ($result.LightingDefault -or $result.Env.JAXE_RADEON_LIGHTING -or $result.Env.JAXE_IRRADIANCE_GUARD -or
-            $result.Env.JAXE_ALIAS_SHARE -ne 1) { throw "Default on $gen with $gb GB" }
+            $result.Env.JAXE_ALIAS_SHARE -ne [int]($gb -lt 16)) { throw "Default on $gen with $gb GB" }
     }
     $hw.VramGB = 8
     $Defaults.Extra = 'JAXE_RT=off'
@@ -324,6 +327,8 @@ function TL($key,$fallback) { $fallback }
 function Res {}
 function Set-ExtraItems($items) { $xt.Text = $s.Extra = $items -join ';' }
 $s = $Defaults
+# Cards from 16 GB on share nothing by default.
+$hw.VramGB = 12
 $xt = @{Text=''}
 $s.Extra = ''
 $script:fixRows = foreach ($fix in $FixList) {
@@ -344,6 +349,7 @@ Update-FixRows
 if ($water.State.Label.Text -ne 'Not applied' -or (Get-Launch $hw $s).Env.JAXE_ALIAS_SHARE -ne 1) {
     throw 'Water tint reset did not restore sharing'
 }
+$hw.VramGB = 16
 & {
     $hw = $hw.Clone()
     $s = @{} + $Defaults

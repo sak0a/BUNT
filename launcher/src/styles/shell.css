@@ -278,7 +278,7 @@
   display: flex;
   min-width: 0;
   align-items: flex-start;
-  padding-left: var(--edge);
+  padding-left: var(--edge-start, var(--edge));
   background: var(--titlebar-fill);
 }
 
@@ -635,7 +635,7 @@
   min-width: 0;
   align-items: center;
   grid-column: 2;
-  margin: var(--s14) var(--edge-end) var(--s20) var(--edge);
+  margin: var(--s14) var(--edge-end) var(--s20) var(--edge-start, var(--edge));
   padding: 10px 10px 10px var(--s14);
   border: var(--line-width) solid var(--card-line);
   border-radius: var(--r3);

@@ -1,5 +1,5 @@
 {
-  "$comment": "What a look sets for each built-in theme, by the groups and names of theme.json. A player's theme with this look can set all of it again. styles/redline.css has what no value can say.",
+  "$comment": "What a look sets for each built-in theme, by the groups and names of theme.json. A player's theme with this look can set all of it again. styles/redline.css and styles/glass.css have what no value can say.",
   "redline": {
     "colors": {
       "Purple": { "bg": "#0e0c10", "side": "#0b090d", "surface": "#161319", "surface2": "#211d26", "surface3": "#2e2a35", "line": "#2a2531", "line2": "#484150", "text": "#f4f1f7", "muted": "#b1aab9", "faint": "#96909e", "accent": "#b69cf5", "cardLine": "#2a2531", "controlLine": "#302c37" },
@@ -13,5 +13,19 @@
     "shape": { "smallRadius": 2, "controlRadius": 2, "cardRadius": 3, "roundRadius": 2, "shadow": 0.8 },
     "text": { "headingFont": "Bahnschrift, DIN Alternate, Arial Narrow", "headingSize": 1.15, "headingWeight": 700 },
     "layout": { "sidebarWidth": 236 }
+  },
+  "glass": {
+    "colors": {
+      "Purple": { "bg": "#0c0a10", "side": "#15121a", "surface": "#1f1b26", "surface2": "#28232f", "surface3": "#353040", "line": "#ffffff1f", "line2": "#ffffff45", "text": "#f4f1f7", "muted": "#deddea", "faint": "#c9c7d9", "accent": "#d0baff", "cardLine": "#ffffff26", "controlLine": "#ffffff21" },
+      "Red": { "bg": "#0e0c1a", "side": "#171424", "surface": "#252137", "surface2": "#312d44", "surface3": "#454058", "line": "#ffffff1f", "line2": "#ffffff45", "text": "#f3f3f5", "muted": "#deddea", "faint": "#c9c7d9", "accent": "#ffbaba", "accentFg": "#1a0506", "solid": "#ff9389", "solidHover": "#ffada2", "solidText": "#290e1b", "cardLine": "#ffffff26", "controlLine": "#ffffff21" },
+      "Midnight": { "bg": "#080b11", "side": "#10151d", "surface": "#19202b", "surface2": "#222a36", "surface3": "#2f3846", "line": "#ffffff1f", "line2": "#ffffff45", "text": "#f0f3f8", "muted": "#deddea", "faint": "#c9c7d9", "accent": "#9acaff", "cardLine": "#ffffff26", "controlLine": "#ffffff21" },
+      "Santos": { "bg": "#090d0b", "side": "#111614", "surface": "#1a211e", "surface2": "#232b27", "surface3": "#303a35", "line": "#ffffff1f", "line2": "#ffffff45", "text": "#f1f5f3", "muted": "#deddea", "faint": "#c9c7d9", "accent": "#7adfb5", "cardLine": "#ffffff26", "controlLine": "#ffffff21" },
+      "Gold": { "bg": "#0d0c09", "side": "#161410", "surface": "#201e19", "surface2": "#2a2721", "surface3": "#38342d", "line": "#ffffff1f", "line2": "#ffffff45", "text": "#f6f3ee", "muted": "#deddea", "faint": "#c9c7d9", "accent": "#f5cb79", "cardLine": "#ffffff26", "controlLine": "#ffffff21" },
+      "Synth": { "bg": "#0d0a11", "side": "#16121b", "surface": "#201b27", "surface2": "#2a2431", "surface3": "#373040", "line": "#ffffff1f", "line2": "#ffffff45", "text": "#f7f3f9", "muted": "#deddea", "faint": "#c9c7d9", "accent": "#ffaddc", "accentFg": "#1b0d15", "solid": "#b5407f", "solidHover": "#bd4586", "solidText": "#ffffff", "cardLine": "#ffffff26", "controlLine": "#ffffff21" },
+      "Slate": { "bg": "#0b0c0d", "side": "#141516", "surface": "#1d1e20", "surface2": "#27282b", "surface3": "#343539", "line": "#ffffff1f", "line2": "#ffffff45", "text": "#f3f3f5", "muted": "#deddea", "faint": "#c9c7d9", "accent": "#c8cdd5", "cardLine": "#ffffff26", "controlLine": "#ffffff21" }
+    },
+    "background": { "imageOpacity": 0.9, "sidebarOpacity": 0.35, "cardOpacity": 0.3, "dockOpacity": 0.35 },
+    "shape": { "smallRadius": 6, "controlRadius": 10, "cardRadius": 16, "roundRadius": 12 },
+    "layout": { "sidebarWidth": 224 }
   }
 }

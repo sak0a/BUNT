@@ -44,8 +44,27 @@
   }
 }
 
+/* The photograph of the look Glass, see theme/backdrop.ts and glass.css. Other looks have none. */
+.backdrop {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .backdrop,
+  .backdrop img {
+    animation: none;
+    transition: none;
+  }
+}
+
+:root[data-animations="off"] :is(.backdrop, .backdrop img) {
+  animation: none;
+  transition: none;
+}
+
 /* In Windows contrast themes text stands on the system's plain colour. */
 @media (forced-colors: active) {
+  .backdrop,
   :root[data-background] body::before,
   :root[data-background] body::after {
     display: none;

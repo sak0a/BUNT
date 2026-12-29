@@ -59,6 +59,15 @@ Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 $Root = $PSScriptRoot
 $script:startupEvent = $env:JAXE_LAUNCHER_READY
 $env:JAXE_LAUNCHER_READY = $null
+# Features that wait for their measurement (Get-Launch) and what the environment says about them. Play clears JAXE_*
+# first. Another launcher passes on the switches of its last game, which are nobody's choice.
+$OwnSwitches = @{}
+if (!$script:startupEvent) {
+    foreach ($k in 'JAXE_ADAPTIVE_FSR','JAXE_ALIAS_SHARE','JAXE_MIP_TILES','JAXE_NATIVE_RENDER','JAXE_RDNA4','JAXE_VRR_HZ') {
+        $v = [Environment]::GetEnvironmentVariable($k)
+        if (![string]::IsNullOrWhiteSpace($v)) { $OwnSwitches[$k] = $v.Trim() }
+    }
+}
 $Bin = Join-Path $Root 'bin'
 $Exe = Join-Path $Bin 'jaxe.exe'
 if ($IrradianceLimit) {
@@ -1646,8 +1655,10 @@ function Set-ReflectionSettings($game, $s, $low) {
 }
 
 function Set-LearnedFsrScale($e, $s, $hw, $res, $uq, $rate, $oldEngine, $Root) {
-    $adaptive = if ($e.Contains('JAXE_ADAPTIVE_FSR')) { $e.JAXE_ADAPTIVE_FSR } else { $env:JAXE_ADAPTIVE_FSR }
-    if (($null -eq $adaptive -or "$adaptive".Trim() -in '1','true','on','yes') -and !$s.Contains('_Bench') -and !$oldEngine -and
+    # Held until a matched Windows A/B: it lowers the render size at every start and a 60 FPS cap never raises it again.
+    # JAXE_ADAPTIVE_FSR=1 turns it on.
+    $adaptive = if ($e.Contains('JAXE_ADAPTIVE_FSR')) { $e.JAXE_ADAPTIVE_FSR } else { $OwnSwitches.JAXE_ADAPTIVE_FSR }
+    if ("$adaptive".Trim() -in '1','true','on','yes' -and !$s.Contains('_Bench') -and !$oldEngine -and
         $e.JAXE_UPSCALER -eq 'fsr' -and $e.JAXE_DRIVE_BENCH -ne '1' -and
         !$e.Contains('JAXE_UPSCALER_SCALE') -and !$env:JAXE_UPSCALER_SCALE) {
         # A capped game cannot reach a higher target by reducing render size.
@@ -2063,10 +2074,33 @@ function Get-Launch($hw, $s, [switch]$ForGame, $Menus) {
     if ($rdna) {
         foreach ($k in 'SMART_TRIM', 'COMPACT_HEAPS', 'VIEW_RESIDENCY', 'OBJECT_DIRECT', 'FAST_COMPUTE_SHADERS', 'COPY_ON_GRAPHICS') { $e["JAXE_$k"] = 1 }
     }
-    # New engine shares the pool at every capacity. Advanced switches and
-    # the water-tint workaround can still turn sharing off.
+    # New engine features that wait for their measurement. A benchmark uses them too, so it measures what is played.
+    # An Advanced switch or the environment always wins.
     if (!$oldEngine) {
-        $e.JAXE_ALIAS_SHARE = if ($env:JAXE_ALIAS_SHARE -eq '0') { 0 } else { 1 }
+        $held = [ordered]@{
+            # Held until a matched Windows A/B: sharing tints water and grass, and its fix JAXE_ALIAS_ZERO_DISCARD is off.
+            # Cards below 16 GB keep sharing for the memory it saves.
+            JAXE_ALIAS_SHARE = $(if ($hw.VramGB -ge 16) { '0' } else { '1' })
+            # Held until a matched Windows A/B: the only known pair has the worse p99. workers-callbacks turns it on.
+            JAXE_NATIVE_RENDER = '0'
+            # Held until a matched Windows A/B: a texture grown in place does not wait for async compute that may read it.
+            JAXE_MIP_TILES = '0'
+            # Held until a matched Windows A/B: it waits for 3 FPS below the monitor's advertised maximum, so 57 FPS on a
+            # 60 Hz FreeSync screen even with FreeSync off. auto or a refresh rate turns it on.
+            JAXE_VRR_HZ = '0'
+        }
+        if ($hw.Gen -eq 'RDNA4' -or $rxAdapter.Gen -eq 'RDNA4') {
+            # Held until a matched Windows A/B: dispatch, mesh, place and dxc. all turns on every trial. The engine
+            # reads an empty value as all, and an unknown name turns every trial off (emit/rdna4.rs).
+            $held.JAXE_RDNA4 = 'tiles,probe,limit,mips,prebuild'
+        }
+        foreach ($k in $held.Keys) {
+            $e[$k] = if ($OwnSwitches.$k) { $OwnSwitches.$k } else { $held[$k] }
+        }
+        # A name without a value is no choice.
+        foreach ($k in @($held.Keys) + 'JAXE_RDNA4') {
+            if ($extra.Contains($k) -and [string]::IsNullOrWhiteSpace($extra[$k])) { $extra.Remove($k) }
+        }
     } elseif ($hw.VramGB -ge 16) {
         $e.JAXE_ALIAS_SHARE = 0
     }
@@ -5128,7 +5162,7 @@ function Start-Benchmark($s, $hw) {
     foreach ($k in $BenchPreset.Keys) { if ($b.Contains($k)) { $b[$k] = $BenchPreset[$k] } }
     # Test runs only: JAXE_BENCH_SET='D_x=v;D_y=w' measures one setting against the preset (the preset is unchanged).
     # Start-Game clears JAXE_* before Get-Launch. Mark custom runs here.
-    if ($env:JAXE_BENCH_SET) { $b._Bench = 'custom' }
+    if ($env:JAXE_BENCH_SET -or $OwnSwitches.Count) { $b._Bench = 'custom' }
     foreach ($kv in "$env:JAXE_BENCH_SET" -split ';') { if ($kv -match '^\s*(\w+)=(.*)$' -and $b.Contains($Matches[1])) { $b[$Matches[1]] = $Matches[2].Trim() } }
     $r = Start-Game $b $hw
     if ($r -and $r.JaxeBenchDir) {

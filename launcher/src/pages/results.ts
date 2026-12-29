@@ -1,12 +1,14 @@
 // The search results: the settings themselves, ready to change, and the tools, fixes, cards and switches that match.
 // The best hit comes first: the pages in the order of their best hit, and what was found of a page in that order too.
 import type { App } from "../app.ts";
+import { backgroundGallery } from "../areas/backdrops/gallery.ts";
 import { hardwareCard } from "../areas/hardware/card.ts";
 import { each } from "../areas/index.ts";
 import { switchesFor } from "../areas/launch/switches.ts";
 import { assistantsCard } from "../areas/mcp/card.ts";
 import { folderCard } from "../areas/play/folder.ts";
 import { quickSetup } from "../areas/play/index.ts";
+import { layoutLibrary } from "../areas/play/library.ts";
 import { profileSection } from "../areas/play/profiles.ts";
 import { sessionCard } from "../areas/play/session.ts";
 import { setupsCard } from "../areas/play/setups.ts";
@@ -22,7 +24,7 @@ import { pageName, toolGrid } from "./page.ts";
 import { item, itemList } from "./parts.ts";
 import { settingRow, type View } from "./row.ts";
 
-/** The cards of Play and System as their page shows them, by their ids in the search. */
+/** The cards of Play, Customization and System as their page shows them, by their ids in the search. */
 const pageCards: Record<string, (app: App) => View> = {
   "Play/folder": folderCard,
   "Play/hardware": hardwareCard,
@@ -30,6 +32,8 @@ const pageCards: Record<string, (app: App) => View> = {
   "Play/quick": quickSetup,
   "Play/session": sessionCard,
   "Play/setups": setupsCard,
+  "Customization/background": backgroundGallery,
+  "Customization/layouts": layoutLibrary,
   "System/assistants": assistantsCard,
 };
 
@@ -50,6 +54,7 @@ function cardViews(app: App, page: Page, found: readonly Card[]): View[] {
     const views = found.flatMap(({ id }) => (pageCards[id] ? [pageCards[id](app)] : []));
     return [{ element: h("div", { class: "play-page" }, ...views.map((view) => view.element)), sync: () => views.forEach((view) => view.sync()), close: () => views.forEach((view) => view.close?.()) }];
   }
+  if (page.key === "Customization") return found.flatMap(({ id }) => (pageCards[id] ? [pageCards[id](app)] : []));
   if (page.key === "System") {
     const switches = found.filter(({ id }) => !pageCards[id]);
     const views = found.flatMap(({ id }) => (pageCards[id] ? [pageCards[id](app)] : []));

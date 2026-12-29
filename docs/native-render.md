@@ -6,6 +6,8 @@ This experimental path takes the idea of replacing engine draw functions from th
 
 Jaxe selects workers with callbacks by default for supported builds on all GPU profiles with enhanced barriers and recorded lists. Set `JAXE_NATIVE_RENDER=0` in the launcher's Advanced switches or in the environment for a direct engine launch, then restart to restore original recording. Remove the override and restart to use the default. The game executable stays unchanged on disk.
 
+**The launchers send `JAXE_NATIVE_RENDER=0`** until a matched Windows A/B exists. Set `JAXE_NATIVE_RENDER=workers-callbacks` in Advanced switches for the engine's own default. `1` selects a different mode, see below.
+
 | JAXE_NATIVE_RENDER | Engine functions | Recording policy |
 |---|---|---|
 | Unset | Same as workers-callbacks when supported | Existing compatibility checks still apply. |

@@ -40,6 +40,17 @@ toml_edit = "0.25"
 ureq = { version = "3", default-features = false, features = ["native-tls-no-default"] }
 zip = { version = "4", default-features = false, features = ["deflate-flate2-zlib-rs"] }
 
+[target.'cfg(target_os = "macos")'.dependencies]
+# Only to hide the window's own buttons. Tauri uses the same version.
+objc2-app-kit = { version = "0.3", default-features = false, features = [
+    "std",
+    "NSButton",
+    "NSControl",
+    "NSResponder",
+    "NSView",
+    "NSWindow",
+] }
+
 [target.'cfg(windows)'.dependencies]
 # Only for COM, which windows-sys has no interfaces for: the questions to WMI, the desktop shortcut, the background
 # transfers and files dropped on the window. Tauri uses the same version.

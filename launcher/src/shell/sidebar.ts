@@ -16,13 +16,10 @@ export const tweaks = (count: number) => `${count} ${t(count === 1 ? "footer.twe
 /** Whether there was a window before: one that is built again in another language only has other words. */
 let opened = false;
 
-/**
- * Start-NavTextFx: the name of the picked page runs through the accent colours and settles on its own. Not in Redline: there
- * it is on a mark in the accent colour and could not be read meanwhile.
- */
+/** Only Legacy cycles through accent colours on selection. Keep the text legible over the other looks’ highlights. A theme can also ask for Legacy by its name. */
 function run(name: HTMLElement): void {
   const root = document.documentElement;
-  if (root.dataset.look === "redline" || matchMedia("(prefers-reduced-motion: reduce)").matches || root.dataset.animations === "off") return;
+  if ((root.dataset.look ?? "legacy") !== "legacy" || matchMedia("(prefers-reduced-motion: reduce)").matches || root.dataset.animations === "off") return;
   const speed = Number(getComputedStyle(root).getPropertyValue("--speed")) || 1;
   // Without a last colour it ends at the one the name has. A newer run takes the place of an older one.
   name.animate({ color: ["var(--accent2)", "var(--accent)"], offset: [0, 280 / 750] }, 750 / speed);
@@ -91,7 +88,7 @@ export function sidebar(app: App) {
       login.element,
       version,
       button({ glyph: "E895", label: t("tool.Check Updates"), look: "ghost", class: "square update", click: () => app.tool("Check Updates") }),
-      button({ text: t("ui.fluxerServer"), glyph: "fluxer", look: "ghost", class: "community", click: () => app.open("community") }),
+      button({ text: "Fluxer", label: t("tool.Join the Fluxer server"), glyph: "fluxer", look: "ghost", class: "community", click: () => app.open("community") }),
       picker,
     ),
   );

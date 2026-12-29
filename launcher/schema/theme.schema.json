@@ -360,7 +360,8 @@
           "description": "Look",
           "enum": [
             "legacy",
-            "redline"
+            "redline",
+            "glass"
           ],
           "default": "legacy"
         },

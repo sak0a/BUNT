@@ -92,6 +92,7 @@ fn english() -> &'static HashMap<String, String> {
             "strings/tune",
             "strings/reports",
             "strings/themes",
+            "strings/backdrops",
             "strings/mcp",
         ];
         files.iter().copied().flat_map(read).collect()

@@ -24,6 +24,9 @@ use crate::ctx::Ctx;
 use crate::job;
 
 pub use current::{Overlay, State, open, overlay, refresh};
+#[cfg(test)]
+pub use values::tests::png_of;
+pub use values::{LARGEST_IMAGE, Picture, image, image_problem, is_color};
 
 pub fn begin(ctx: &Arc<Ctx>) {
     current::watch(ctx);

@@ -99,7 +99,7 @@ export async function openEditor(app: App, id: string | null): Promise<void> {
     const { name: base } = themeOf(app.settings.values.Theme ?? "");
     const theme: CustomTheme = { name: freeName(t("themes.newName"), names(app)), base };
     const look = app.facts.known.themes?.look;
-    return begin(app, { id, notes: [], comments: false }, look === "redline" ? { ...theme, shape: { look } } : theme);
+    return begin(app, { id, notes: [], comments: false }, look && look !== "legacy" ? { ...theme, shape: { look } } : theme);
   }
   const read = await app.run<Read>("themes.read", { id });
   if (read) begin(app, { id, notes: read.notes, comments: read.comments }, read.theme);

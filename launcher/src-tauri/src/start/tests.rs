@@ -1,6 +1,7 @@
 //! Starts with a stand-in for the engine, and what is left when something on the way fails. The comparison with
 //! `jaxe.ps1` is in `parity`.
 
+use std::collections::BTreeMap;
 use std::fs;
 use std::io::{Read, Write};
 use std::path::Path;
@@ -10,11 +11,14 @@ use sha2::{Digest, Sha256};
 use crate::addons::Prepared;
 use crate::files;
 use crate::hardware::engine::{LENS, knows};
+use crate::hardware::{Gen, Hardware};
+use crate::launch::holds::rdna4;
 use crate::launch::policy::LIGHTING;
-use crate::launch::{Menus, Plan, Run};
+use crate::launch::{self as plans, Menus, Plan, Run};
 use crate::settings::Settings;
 use crate::testing::{self, Test};
 use crate::title::Title;
+use crate::tune::bench;
 use crate::ui::{Script, Stop};
 
 use super::command::Launch;
@@ -180,6 +184,163 @@ fn the_engine_gets_its_own_switches_and_none_that_are_left_over() {
     let history =
         fs::read_to_string(test.install.logs().join("launcher/play-history.csv")).unwrap();
     assert!(history.contains("\"started\""), "{history}");
+}
+
+fn card(gpu: &str, generation: Gen, vram_gb: u32) -> Hardware {
+    Hardware {
+        gpu: gpu.to_owned(),
+        generation,
+        is_amd: generation != Gen::Other,
+        vram_gb,
+        ram_gb: 32,
+        threads: 16,
+        ..Hardware::default()
+    }
+}
+
+/// The `JAXE_*` variables of the engine's process when this card's game starts, with this in Advanced.
+fn switches(test: &Test, card: &Hardware, extra: &str) -> BTreeMap<String, String> {
+    let mut settings = test.settings();
+    settings.set("Extra", extra);
+    let plan = plans::plan(&test.ctx, card, &settings, Run::Play, None);
+    let mut basis = basis(test, settings);
+    basis.hardware = card.clone();
+    let how = How::new(Run::Play);
+    let launch = basis.launch(&test.ctx, &Script::default(), &how, plan);
+    let mut started = (launch.unwrap().unwrap())
+        .go(&test.ctx, &Script::default())
+        .unwrap();
+    started.child.wait().unwrap();
+    let seen = fs::read_to_string(test.dir().join("game/env.txt")).unwrap();
+    seen.lines()
+        .filter(|line| line.starts_with("JAXE_"))
+        .filter_map(|line| line.split_once('='))
+        .map(|(name, value)| (name.to_owned(), value.to_owned()))
+        .collect()
+}
+
+/// `JAXE_RDNA4` as the engine reads it on an RX 9070 XT, in a process of its own.
+fn trials(value: &str) -> u32 {
+    let name = "start::tests::features_without_a_measurement_stay_off_until_someone_turns_them_on";
+    let output = std::process::Command::new(std::env::current_exe().unwrap())
+        .args(["--exact", name, "--nocapture"])
+        .envs([("JAXE_ASKED", "engine"), ("JAXE_RDNA4", value)])
+        .output()
+        .unwrap();
+    let said = String::from_utf8_lossy(&output.stdout);
+    let trials = said.lines().find_map(|line| line.split_once("trials "));
+    trials.expect(&said).1.trim().parse().unwrap()
+}
+
+/// Held: `JAXE_ALIAS_SHARE` from 16 GB on, `JAXE_NATIVE_RENDER`, `JAXE_MIP_TILES`, `JAXE_VRR_HZ`, four parts of
+/// `JAXE_RDNA4` and the adaptive FSR scale. `tools/test_launch_holds.ps1` has the same for `jaxe.ps1`.
+#[test]
+fn features_without_a_measurement_stay_off_until_someone_turns_them_on() {
+    const LIST: &str = "tiles,probe,limit,mips,prebuild";
+    const OFF: [&str; 3] = ["JAXE_NATIVE_RENDER", "JAXE_MIP_TILES", "JAXE_VRR_HZ"];
+    let new = card("AMD Radeon RX 9070 XT", Gen::Rdna4, 16);
+    let asked = std::env::var("JAXE_ASKED").unwrap_or_default();
+    if asked == "engine" {
+        println!("trials {}", rdna4::configure(0x1002, 0x7550, false));
+        return;
+    }
+    if !asked.is_empty() {
+        // The launcher's own environment has a choice for each.
+        let test = place(&format!("start-holds-{asked}"));
+        recorder(&test, 0);
+        let got = switches(&test, &new, "");
+        let (_, run) = bench::settings(&test.settings(), "");
+        if asked == "own" {
+            assert_eq!(got["JAXE_ALIAS_SHARE"], "1");
+            assert_eq!(got["JAXE_NATIVE_RENDER"], "workers-callbacks");
+            assert_eq!(got["JAXE_RDNA4"], "all");
+            assert_eq!(run, Run::Bench { custom: true });
+            // Advanced is the later choice.
+            assert_eq!(switches(&test, &new, "JAXE_RDNA4=0")["JAXE_RDNA4"], "0");
+        } else {
+            assert_eq!(got["JAXE_ALIAS_SHARE"], "0");
+            assert_eq!(got["JAXE_NATIVE_RENDER"], "0");
+            assert_eq!(got["JAXE_RDNA4"], LIST);
+            assert_eq!(run, Run::Bench { custom: false });
+        }
+        return;
+    }
+    let test = place("start-holds");
+    recorder(&test, 0);
+    for (card, shares) in [
+        (&new, "0"),
+        (&card("AMD Radeon RX 9060 XT", Gen::Rdna4, 8), "1"),
+        (&card("AMD Radeon RX 7900 XTX", Gen::Rdna3, 24), "0"),
+        (&card("AMD Radeon RX 7600", Gen::Rdna3, 8), "1"),
+        (&card("NVIDIA GeForce RTX 4080", Gen::Other, 16), "0"),
+        (&card("NVIDIA GeForce RTX 3060", Gen::Other, 12), "1"),
+    ] {
+        let list = (card.generation == Gen::Rdna4).then_some(LIST);
+        // Nothing chosen, and names without a value, which the engine would read as everything.
+        let blank =
+            "JAXE_RDNA4=;JAXE_NATIVE_RENDER= ;JAXE_MIP_TILES=;JAXE_VRR_HZ=;JAXE_ALIAS_SHARE=";
+        for extra in ["", blank] {
+            let got = switches(&test, card, extra);
+            assert_eq!(got["JAXE_ALIAS_SHARE"], shares, "{} {extra}", card.gpu);
+            for name in OFF {
+                assert_eq!(got[name], "0", "{} {name} {extra}", card.gpu);
+            }
+            // In the key of the shader cache: only for the cards that read it.
+            let sent = got.get("JAXE_RDNA4").map(String::as_str);
+            assert_eq!(sent, list, "{} {extra}", card.gpu);
+            for name in ["JAXE_UPSCALER_SCALE", "JAXE_FSR_LEARN_PROFILE"] {
+                assert_eq!(got.get(name), None, "{} {name}", card.gpu);
+            }
+            // A default beside them stays.
+            assert_eq!(got["JAXE_SUBMIT_AHEAD"], "1");
+        }
+    }
+    // Either side of a comparison, in play and in the benchmark.
+    for choice in [
+        "JAXE_ALIAS_SHARE=1",
+        "JAXE_NATIVE_RENDER=workers-callbacks",
+        "JAXE_MIP_TILES=1",
+        "JAXE_VRR_HZ=auto",
+        "JAXE_VRR_HZ=144",
+        "JAXE_RDNA4=all",
+        "JAXE_RDNA4=0",
+    ] {
+        let (name, value) = choice.split_once('=').unwrap();
+        assert_eq!(switches(&test, &new, choice)[name], value);
+        let own = format!("Extra={choice}");
+        let (settings, run) = bench::settings(&test.settings(), &own);
+        let plan = plans::plan(&test.ctx, &new, &settings, run, None);
+        assert_eq!(plan.env.text(name), value);
+    }
+    let (settings, run) = bench::settings(&test.settings(), "");
+    let lap = plans::plan(&test.ctx, &new, &settings, run, None);
+    assert_eq!(lap.env.text("JAXE_RDNA4"), LIST);
+    assert_eq!(lap.env.text("JAXE_ALIAS_SHARE"), "0");
+
+    // The engine reads the list as exactly these. An empty value and `all` are every trial, a wrong name is none.
+    use rdna4::*;
+    assert_eq!(trials(LIST), TILES | PROBE | LIMIT | MIPS | PREBUILD);
+    let held = DISPATCH | MESH | PLACE | DXC;
+    assert_eq!(trials(""), trials(LIST) | held);
+    assert_eq!(trials("all"), trials(LIST) | held);
+    assert_eq!(trials(&format!("{LIST},")), 0);
+
+    let own = [
+        ("JAXE_ALIAS_SHARE", "1"),
+        ("JAXE_NATIVE_RENDER", " workers-callbacks "),
+        ("JAXE_RDNA4", "all"),
+    ];
+    let name = "start::tests::features_without_a_measurement_stay_off_until_someone_turns_them_on";
+    for (asked, ready) in [("own", ""), ("passed-on", r"Local\JaxeReady-0")] {
+        let output = std::process::Command::new(std::env::current_exe().unwrap())
+            .args(["--exact", name])
+            .envs(own)
+            .envs([("JAXE_ASKED", asked), ("JAXE_LAUNCHER_READY", ready)])
+            .output()
+            .unwrap();
+        let said = String::from_utf8_lossy(&output.stdout);
+        assert!(said.contains("1 passed"), "{said}");
+    }
 }
 
 #[test]
