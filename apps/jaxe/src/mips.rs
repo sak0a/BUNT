@@ -27,7 +27,8 @@
 //! the console counted the bucket blocks the range lay in: added to the
 //! residency update's counter when it is handed out, taken from it (or
 //! released) when it is given back. The size each small handle was counted
-//! at is kept until its release.
+//! at is kept until its release. A job sets pages aside as the console counts
+//! them, so its small ranges can come to more than that ([`At::pool_gives`]).
 //!
 //! A loaded texture (a resource's, placed by `tex_init_loaded_q`) is held
 //! under the third kind of handle (`jaxe_gpu::mips::hand_out_loaded`),
@@ -193,9 +194,34 @@ impl At {
         f(a, b, c, d)
     }
 
-    fn pool_release(&self, bytes: u64) {
-        // SAFETY: `xmem_stream_pool_release(bytes)`.
-        unsafe { self.call1(self.m.calls.pool_release, bytes) };
+    fn pool_release(&self, bytes: u32) {
+        self.pool_gives(&POOL_OWED, i64::from(bytes));
+    }
+    /// Gives `bytes` back to the stream pool's count, less what is `owed`
+    /// to it. Fewer than none are owed: the title's release takes no
+    /// negative number and ends the title (`title+0x221C150`) for one larger
+    /// than all that is in use.
+    fn pool_gives(&self, owed: &AtomicU64, bytes: i64) {
+        // Relaxed: the number is all there is to it.
+        let before = owed
+            .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |owed| {
+                Some(owed.saturating_add_signed(bytes.saturating_neg()))
+            })
+            .unwrap_or_else(|owed| owed);
+        if bytes < 0 {
+            static SAID: std::sync::Once = std::sync::Once::new();
+            SAID.call_once(|| {
+                tracing::info!(
+                    "mips: the small textures of a streaming job came to {} bytes more than it had set aside; what is given back next pays for them (said once)",
+                    bytes.unsigned_abs()
+                );
+            });
+        }
+        if let Ok(bytes) = u64::try_from(bytes) {
+            let release = bytes.saturating_sub(before);
+            // SAFETY: `xmem_stream_pool_release(bytes)`.
+            unsafe { self.call1(self.m.calls.pool_release, release) };
+        }
     }
     fn round_size(&self, bytes: u32) -> u32 {
         // SAFETY: `xmem_mip_round_alloc_size(bytes) -> bytes`.
@@ -504,6 +530,16 @@ fn set_memory(texture: u64, value: u64) {
     unsafe { put(texture as usize + 0x18, value) }
 }
 
+/// Bytes that are handed out and not in the stream pool's count.
+static POOL_OWED: AtomicU64 = AtomicU64::new(0);
+
+/// What a job gives back to the stream pool's count once its ranges are
+/// handed out: the 64 KiB pages it had set aside for whole ranges, less the
+/// small ones handed out for it.
+fn job_gives(pages: i32, small: i32) -> i64 {
+    (i64::from(pages) << 16) - i64::from(small)
+}
+
 /// What a premise of these replacements that turns out wrong looks like;
 /// each said once (a release build prints them).
 #[derive(Clone, Copy)]
@@ -761,7 +797,7 @@ extern "system" fn residency_update(job: u64) -> u64 {
         let out = get::<i32>(job + 0x7C);
         if out < 0 {
             // 0x140122DBB
-            t.pool_release(out.wrapping_mul(-65536) as i64 as u64);
+            t.pool_gives(&POOL_OWED, -(i64::from(out) << 16));
         }
         let mut i = get::<u32>(job + 0x68);
         let write_at = get::<u32>(job + 0x6C);
@@ -881,9 +917,7 @@ extern "system" fn residency_update(job: u64) -> u64 {
         }
         // 0x14012308B
         let pages_in = get::<i32>(job + 0x78);
-        t.pool_release(
-            (i64::from(pages_in.wrapping_shl(16))).wrapping_sub(i64::from(counter)) as u64,
-        );
+        t.pool_gives(&POOL_OWED, job_gives(pages_in, counter));
         put::<u64>(job + 0x58, u64::MAX);
         let pending = t.g(t.m.globals.jobs_pending);
         put::<usize>(pending, get::<usize>(get::<usize>(pending)));
@@ -1152,7 +1186,7 @@ extern "system" fn release_levels(texinfo: u64, entry: u64) -> u64 {
         if let Some(bytes) = release_whole(entry.memory(), size).or((!small(size)).then_some(size))
         {
             if bytes != 0 {
-                t.pool_release(u64::from(bytes));
+                t.pool_release(bytes);
             }
         }
     } else if n >= w {
@@ -1171,7 +1205,7 @@ extern "system" fn release_levels(texinfo: u64, entry: u64) -> u64 {
         // 0x140121E56, 0x140121E62: the unmap and the address space's free.
         release_in_place(entry.memory());
         // 0x140121E73
-        t.pool_release(u64::from(bytes));
+        t.pool_release(bytes);
     }
     0
 }
@@ -1337,7 +1371,7 @@ extern "system" fn slot_free_memory(texinfo: u64, at_texture: u64) -> u64 {
             if let Some(bytes) = given {
                 if bytes != 0 {
                     // 0x14516B69D
-                    t.pool_release(u64::from(bytes));
+                    t.pool_release(bytes);
                 }
             }
         }
@@ -3412,5 +3446,103 @@ mod release_tests {
         // SAFETY: as above.
         unsafe { release_through(t.at_mut() as u64, |_| assert!(layer::is_loaded(handle))) };
         assert!(!layer::is_loaded(handle));
+    }
+}
+
+#[cfg(all(test, windows))]
+mod pool_tests {
+    use super::*;
+    use std::cell::Cell;
+    use windows_sys::Win32::System::Memory::{
+        MEM_COMMIT, MEM_RESERVE, PAGE_EXECUTE_READWRITE, VirtualAlloc,
+    };
+
+    thread_local! {
+        /// The title's count, and how often its release ended the title.
+        static USED: Cell<u64> = const { Cell::new(0) };
+        static BREAKS: Cell<u32> = const { Cell::new(0) };
+    }
+
+    /// The title's `xmem_stream_pool_release`.
+    extern "system" fn release(bytes: u64) {
+        match USED.get().checked_sub(bytes) {
+            Some(used) => USED.set(used),
+            None => BREAKS.set(BREAKS.get() + 1),
+        }
+    }
+
+    /// A title with nothing but that function, and `used` bytes in its pool.
+    fn title(used: u64) -> At {
+        USED.set(used);
+        BREAKS.set(0);
+        let m = jaxe_game::mips::mips(jaxe_game::KNOWN_BUILDS[0].blake3).unwrap();
+        let rva = m.calls.pool_release;
+        // SAFETY: fresh memory of the test's own, never freed. The code is
+        // `jmp [rip+0]` with the function's address behind it.
+        unsafe {
+            let base = VirtualAlloc(
+                std::ptr::null(),
+                rva + 0x1000,
+                MEM_RESERVE,
+                PAGE_EXECUTE_READWRITE,
+            ) as usize;
+            assert_ne!(base, 0);
+            let page = (base + rva) as *const _;
+            assert!(!VirtualAlloc(page, 0x20, MEM_COMMIT, PAGE_EXECUTE_READWRITE).is_null());
+            put(base + rva, [0xFFu8, 0x25, 0, 0, 0, 0]);
+            put(base + rva + 6, release as *const () as usize);
+            At { m, base }
+        }
+    }
+
+    #[test]
+    fn a_job_whose_small_ranges_pass_its_pages_does_not_end_the_title() {
+        // One page set aside, 11000h bytes handed out.
+        let (t, owed) = (title(0x1_0000), AtomicU64::new(0));
+        let mut held = 0x1_1000;
+        t.pool_gives(&owed, job_gives(1, 0x1_1000));
+        assert_eq!((USED.get(), BREAKS.get()), (0x1_0000, 0));
+        assert_eq!(owed.load(Ordering::Relaxed), 0x1000);
+        // Less than what is owed is given back, then more, then the rest.
+        for (gives, used, still) in [
+            (0x800, 0x1_0000, 0x800),
+            (0x3000, 0xD800, 0),
+            (0xD800, 0, 0),
+        ] {
+            t.pool_gives(&owed, gives);
+            held -= gives;
+            assert_eq!((USED.get(), owed.load(Ordering::Relaxed)), (used, still));
+        }
+        assert_eq!((held, BREAKS.get()), (0, 0));
+    }
+
+    #[test]
+    fn a_job_that_has_set_enough_aside_gives_back_the_rest_as_before() {
+        let (t, owed) = (title(0x9_0000), AtomicU64::new(0));
+        t.pool_gives(&owed, job_gives(3, 0x1_1000));
+        assert_eq!(USED.get(), 0x9_0000 - 0x1_F000);
+        // Small ranges of the job's drops, with no page set aside.
+        t.pool_gives(&owed, job_gives(0, -0x3000));
+        assert_eq!(USED.get(), 0x9_0000 - 0x2_2000);
+        t.pool_gives(&owed, job_gives(0, 0));
+        assert_eq!(USED.get(), 0x9_0000 - 0x2_2000);
+        assert_eq!((owed.load(Ordering::Relaxed), BREAKS.get()), (0, 0));
+    }
+
+    #[test]
+    fn pages_past_two_gigabytes_are_counted() {
+        assert_eq!(job_gives(0x8000, 0), 0x8000_0000);
+        assert_eq!(job_gives(-0x8000, 0), -0x8000_0000);
+    }
+
+    #[test]
+    fn what_several_jobs_owe_adds_up() {
+        let (t, owed) = (title(0x1_0000), AtomicU64::new(0));
+        for bytes in [-5, -7] {
+            t.pool_gives(&owed, bytes);
+        }
+        assert_eq!(owed.load(Ordering::Relaxed), 12);
+        t.pool_gives(&owed, 13);
+        assert_eq!((USED.get(), BREAKS.get()), (0xFFFF, 0));
     }
 }
