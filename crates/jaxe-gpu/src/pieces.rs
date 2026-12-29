@@ -1136,7 +1136,8 @@ fn go_up(
             into.copy_from_slice(bytes);
             true
         } else {
-            let in_place = reads_in_place() && crate::pager::in_arena(system, len);
+            let in_place = crate::turns::on(crate::turns::Feature::PiecesInPlace, reads_in_place())
+                && crate::pager::in_arena(system, len);
             read_system_copy(system as *const u8, into, in_place, crate::host::read_title)
         }
     };

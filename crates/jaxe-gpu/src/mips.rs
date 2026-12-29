@@ -431,6 +431,8 @@ struct Buffer {
 }
 
 mod placed_rows;
+#[cfg(test)]
+pub(crate) use placed_rows::served_now;
 mod read_buffers;
 use read_buffers::Memory;
 pub(crate) use read_buffers::{maintain as maintain_read_buffers, pooling, report_allocations};
@@ -3417,7 +3419,7 @@ pub fn level_image(handle: u64, level: u32) -> Option<CpuImage> {
 /// `JAXE_PLACED_ROWS=1`; else rebuilt. None, with the premise said, where
 /// they were not kept and cannot be rebuilt ([`rebuild_start`]).
 pub fn memory_start(handle: u64, len: usize) -> Option<Arc<[u8]>> {
-    start_of(handle, len, placed_rows::mode())
+    start_of(handle, len, placed_rows::serving())
 }
 
 fn start_of(handle: u64, len: usize, rows: placed_rows::Mode) -> Option<Arc<[u8]>> {

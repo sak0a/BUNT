@@ -1725,8 +1725,12 @@ fn live_of(
     // (Dropped once the map is let go: what they alone held goes with them.)
     let mut replaced = Vec::new();
     if let Some(m) = m.as_mut() {
-        let changed = std::mem::take(&mut m.changed);
+        let mut changed = std::mem::take(&mut m.changed);
         if by_pages {
+            // (Off by turns: every page is read again, as the whole map was.)
+            if !crate::turns::on(crate::turns::Feature::LivePages, true) {
+                changed.extend(kept.pages.keys());
+            }
             replaced = remake_pages(&mut kept.pages, m, changed, |names| LivePage::of(names));
         } else {
             replaced.extend(kept.pages.remove(&0));

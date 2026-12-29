@@ -220,6 +220,8 @@ fn the_table_by_pages_is_the_whole_table() {
                     }
                 }
             }
+            // (`JAXE_TURNS=live-pages`, as `crate::turns` runs this test: read by pages and whole in turn.)
+            crate::turns::frame();
             // Not every change is followed by a top level's build.
             if below(3) == 0 {
                 continue;

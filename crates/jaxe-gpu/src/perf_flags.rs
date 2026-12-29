@@ -6,6 +6,8 @@
 
 use std::sync::OnceLock;
 
+use crate::turns::Feature;
+
 /// Independent experiments require an explicit opt-in. Read once per process.
 #[inline]
 pub(crate) fn trial(cell: &OnceLock<bool>, var: &str) -> bool {
@@ -65,7 +67,7 @@ pub(crate) fn barrier_dedup() -> bool {
 pub(crate) fn barrier_cross_dedup() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
     barrier_dedup()
-        && env_bool(&ON, "JAXE_BARRIER_CROSS_DEDUP", "cross-call texture barrier dedup")
+        && crate::turns::on(Feature::CrossDedup, env_bool(&ON, "JAXE_BARRIER_CROSS_DEDUP", "cross-call texture barrier dedup"))
 }
 
 /// Deduplicate and coalesce redundant `D3D12_TEXTURE_BARRIER` entries within a
@@ -102,7 +104,7 @@ pub(crate) fn opt_view_mirror() -> bool {
 pub(crate) fn barrier_narrow_sync() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
     barrier_dedup()
-        && env_bool(&ON, "JAXE_BARRIER_NARROW_SYNC", "narrow sync masks on title barriers")
+        && crate::turns::on(Feature::NarrowSync, env_bool(&ON, "JAXE_BARRIER_NARROW_SYNC", "narrow sync masks on title barriers"))
 }
 
 /// Chain-collapse redundant adjacent global barriers within a single title
@@ -253,7 +255,7 @@ fn boost_levels_parse() {
 #[inline]
 pub(crate) fn persistent_tables() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
-    env_bool(&ON, "JAXE_PERSISTENT_TABLES", "persistent tables")
+    crate::turns::on(Feature::PersistentTables, env_bool(&ON, "JAXE_PERSISTENT_TABLES", "persistent tables"))
 }
 
 #[inline]
@@ -265,13 +267,13 @@ pub(crate) fn stage_barriers() -> bool {
 #[inline]
 pub(crate) fn refresh_pages() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
-    env_bool(&ON, "JAXE_REFRESH_PAGES", "refresh pages")
+    crate::turns::on(Feature::RefreshPages, env_bool(&ON, "JAXE_REFRESH_PAGES", "refresh pages"))
 }
 
 #[inline]
 pub(crate) fn upload_ahead() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
-    env_bool(&ON, "JAXE_UPLOAD_AHEAD", "upload ahead")
+    crate::turns::on(Feature::UploadAhead, env_bool(&ON, "JAXE_UPLOAD_AHEAD", "upload ahead"))
 }
 
 #[inline]

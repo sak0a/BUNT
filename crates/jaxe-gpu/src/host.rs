@@ -8819,7 +8819,8 @@ fn relay_worker() {
                         fence(&line.line[0]).expect("only a pending flight blocks the relay")
                     );
                 }
-                let take = if relay_each() { signal_cut(&line.line, n) } else { n };
+                let each = crate::turns::on(crate::turns::Feature::RelayEach, relay_each());
+                let take = if each { signal_cut(&line.line, n) } else { n };
                 if take < n {
                     RELAY_STATS[5].fetch_add(1, Ordering::Relaxed);
                     crate::work::RELAY_CUTS.fetch_add(1, Ordering::Relaxed);

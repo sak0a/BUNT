@@ -129,6 +129,7 @@ pub(crate) fn fsr(render: u32, output: u32) {
 }
 pub(crate) fn frame(us: u32) {
     rotate(us);
+    crate::turns::frame();
     static SET: OnceLock<Option<f64>> = OnceLock::new();
     let Some(&target) = SET
         .get_or_init(|| {
@@ -296,10 +297,11 @@ static PHASE: AtomicU32 = AtomicU32::new(0);
 static HITS: [AtomicU64; OPTIONS.len()] = [const { AtomicU64::new(0) }; OPTIONS.len()];
 
 pub(crate) fn rotating() -> bool {
-    rotation().is_some()
+    rotation().is_some() || crate::turns::asked()
 }
 
 pub(crate) fn policy(name: &str, fallback: bool) -> bool {
+    let fallback = crate::turns::option(name, fallback);
     let Some(plan) = rotation() else {
         return fallback;
     };
@@ -312,6 +314,7 @@ pub(crate) fn policy(name: &str, fallback: bool) -> bool {
 }
 
 pub(crate) fn activated(name: &str) {
+    crate::turns::acted(name);
     if rotation().is_some() {
         HITS[OPTIONS.iter().position(|s| *s == name).unwrap()].fetch_add(1, Relaxed);
     }

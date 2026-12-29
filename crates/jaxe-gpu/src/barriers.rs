@@ -2789,7 +2789,7 @@ pub(crate) fn title_transitions(list: &HostList, moves: &[Transition]) {
         record_transitions(list, &records);
         calls += 1;
     };
-    if transitions_grouped() {
+    if crate::turns::on(crate::turns::Feature::BarrierGroups, transitions_grouped()) {
         transition_calls(moves).for_each(&mut record);
     } else {
         moves.chunks(1).for_each(&mut record);

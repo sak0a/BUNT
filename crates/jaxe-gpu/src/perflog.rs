@@ -271,6 +271,7 @@ pub(crate) fn second(s: &Second<'_>) {
     if let Some(active) = crate::host::window_foreground() {
         row.push(if active { '1' } else { '0' });
     }
+    row.push_str(&crate::turns::row(s.intervals.len()));
     row.push('\n');
     if log
         .out
@@ -322,7 +323,7 @@ fn open_in(folder: &std::path::Path, drive: Option<&std::path::Path>) -> Option<
     };
     let made = file.and_then(|file| {
         let mut out = std::io::BufWriter::new(file);
-        writeln!(out, "{HEADER}")?;
+        writeln!(out, "{HEADER}{}", crate::turns::columns())?;
         out.flush()?;
         Ok(out)
     });

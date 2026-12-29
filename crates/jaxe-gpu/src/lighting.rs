@@ -263,11 +263,11 @@ fn histogram_wait(hash: &str, bound: bool) -> bool {
     static WAIT: OnceLock<bool> = OnceLock::new();
     bound
         && hash == HISTOGRAM_COUNTS
-        && *WAIT.get_or_init(|| {
+        && crate::turns::on(crate::turns::Feature::ExposureWait, *WAIT.get_or_init(|| {
             let on = exposure_wait(std::env::var("JAXE_EXPOSURE_WAIT").ok().as_deref());
             tracing::info!(on, "exposure: the histogram is empty before it is filled (JAXE_EXPOSURE_WAIT)");
             on
-        })
+        }))
 }
 
 pub(crate) fn dispatch(list: &HostList, shader: &crate::pipeline::Shader, bound: bool) {

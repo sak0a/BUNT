@@ -1,0 +1,436 @@
+//! `JAXE_TURNS=<feature>`: one feature goes off and on by turns within one lap, so that a single drive says
+//! what it gives a frame. Only in builds with the `bench` feature and with `JAXE_PERF_LOG=1`; off unless asked.
+//!
+//! Two laps of one build differ by 0.3 to 0.5 FPS, by where the traffic stands and what else the PC does. What
+//! gives less than a hundredth is lost in that. A minute's street does not differ from itself: switched every
+//! second or so, both states meet the same scene, and their difference is known to a few hundredths of a
+//! millisecond. `JAXE_ROTATE` (`crate::frame_lab`) cycles through combinations in phases of seconds and reports
+//! a mean for each; here the frames keep their order and their state, and
+//! `.agents/skills/jaxe-performance/scripts/turns.py` judges them. See `docs/turns.md`.
+//!
+//! **The order.** `JAXE_TURNS=<feature>[,<frames>[,<guard>[,<seed>]]]`: turns of `frames` presents (32), the
+//! first `guard` of each (8) counted for nothing, since frames prepared before the switch are still under way.
+//! Four turns are a block, A B B A or B A A B (A: the feature is off), so that a street that grows heavier
+//! weighs on both states alike. Which of the two is drawn by lot for each block, and where in the drive the
+//! first begins; a rhythm of the scene can then not follow the turns, and the script may ask how often mere
+//! chance gives what it found. The seed is in the log and in every row, to have the same turns again.
+//!
+//! **What can take part** is what [`Feature`] lists. A turn begins at a present, while recording threads, the
+//! submitting thread and the card are at work on the frames after it. So each read of the choice has to be free:
+//! both answers right at that moment, whatever the read before or on another thread said, and nothing kept that
+//! only one of them keeps up. A choice read when a heap, a pipeline, a thread or a queue is made is not one of
+//! those, nor is one read twice for the same work.
+//!
+//! After Mandy `crates/leonida-gpu/src/turns.rs` (a52ff6d8, by OreoFR: off, on, on, off, the first frames left
+//! out), LarpCity `crates/larp-gpu/src/ab.rs` (what may be flipped, and orders that change) and
+//! hustler-amd-steady `crates/hustler-pc/src/engine/trial.rs` (bd35684: one word read at each choice, on a cache
+//! line of its own), all GPL-3.0-or-later. This is Jaxe's own code.
+
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering::Relaxed};
+use std::sync::{Mutex, OnceLock};
+
+/// What can go by turns. Each says why a change between any two reads of it is right.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(u32)]
+pub(crate) enum Feature {
+    /// Nothing: both states are the same. What the script finds here is the error of the method.
+    Same = 1,
+    /// `JAXE_OVERLAP_OVERLAY`: read once a present; the panel is then prepared ahead or recorded in place.
+    Overlay,
+    /// `JAXE_SPLIT_PRESENT`: read once a present; that present's own lists are one or two.
+    Present,
+    /// `JAXE_WC_AVX2`: read once a copy; both ways write the same bytes before they return.
+    Wc,
+    /// `JAXE_EMPTY_GRIDS`: read once a draw or dispatch that has nothing to do, recorded or not.
+    Empty,
+    /// `JAXE_GROUP_TRANSITIONS`: read as barriers are noted and as two lists' are joined. Barriers noted under
+    /// one answer and sent under the other stay two records in their order.
+    Barriers,
+    /// `JAXE_BARRIER_NARROW_SYNC`: read once a title `Barrier` call; wide or narrow, the call orders its work.
+    NarrowSync,
+    /// `JAXE_BARRIER_CROSS_DEDUP`: read once a title `Barrier` call. A texture barrier left out is told to the
+    /// list like the others (`HostList::stated`), so the layouts known later are the same.
+    CrossDedup,
+    /// `JAXE_REFRESH_PAGES`: read once a write the submission makes; all gathered refreshes go first or those of
+    /// the pages it meets. The pages' index lives and ends with the refreshes gathered.
+    RefreshPages,
+    /// `JAXE_UPLOAD_AHEAD`: read once a submission; its uploads go in one batch or two, in their order.
+    UploadAhead,
+    /// `JAXE_PERSISTENT_TABLES`: read once a top-level build; it reads a table kept on the card or one of its
+    /// own. The kept one is never changed.
+    PersistentTables,
+    /// `JAXE_PLACED_ROWS=1`: the rows are kept in both states; read once a question for them, which is then
+    /// answered from those or from the card. The same bytes, `check` compares them.
+    PlacedRows,
+    /// `JAXE_WINDOW_BARRIER`: one barrier ahead of a run of distant window draws, or one ahead of each. Read once a
+    /// draw; under both the list knows whether such a barrier stands.
+    WindowBarrier,
+    /// `JAXE_BARRIER_GROUPS`: read once a legacy barrier call of the title's, whose transitions go in one call or in
+    /// one each, in their order.
+    BarrierGroups,
+    /// `JAXE_RT_LIVE_PAGES`: read as the table of bottom levels is made again, from the pages that changed or from
+    /// all of them. The pages are kept either way, so the table is the same. (`=0` keeps none and cannot change in
+    /// a run; reading every page anew is what it does.)
+    LivePages,
+    /// `JAXE_RELAY_EACH`: read once a landing, which ends at the first fence signal or takes all the card has run.
+    /// What is left stays first in the line.
+    RelayEach,
+    /// `JAXE_PIECES_IN_PLACE`: read once a piece; its bytes are read where they are or by the kernel.
+    PiecesInPlace,
+    /// `JAXE_EXPOSURE_WAIT`: read once a dispatch of the program that fills the exposure's histogram. Without the
+    /// wait a card may show the fault it is there for (a white picture), which can last beyond the turn: this one is
+    /// for what the wait costs, on a card that does not.
+    ExposureWait,
+}
+
+/// What the engine can tell of a feature in a frame.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Tells {
+    Nothing,
+    /// The choice was read ([`on`]).
+    Asked,
+    /// Also that being on made a difference ([`acted`]).
+    Acted,
+}
+
+struct Entry {
+    feature: Feature,
+    name: &'static str,
+    tells: Tells,
+}
+
+const fn entry(feature: Feature, name: &'static str, tells: Tells) -> Entry {
+    Entry { feature, name, tells }
+}
+
+/// By number, from [`Feature::Same`] on. The first five names are `JAXE_ROTATE`'s.
+const FEATURES: [Entry; 18] = [
+    entry(Feature::Same, "same", Tells::Nothing),
+    entry(Feature::Overlay, "overlay", Tells::Acted),
+    entry(Feature::Present, "present", Tells::Acted),
+    entry(Feature::Wc, "wc", Tells::Acted),
+    entry(Feature::Empty, "empty", Tells::Acted),
+    entry(Feature::Barriers, "barriers", Tells::Acted),
+    entry(Feature::NarrowSync, "narrow-sync", Tells::Asked),
+    entry(Feature::CrossDedup, "cross-dedup", Tells::Asked),
+    entry(Feature::RefreshPages, "refresh-pages", Tells::Asked),
+    entry(Feature::UploadAhead, "upload-ahead", Tells::Asked),
+    entry(Feature::PersistentTables, "persistent-tables", Tells::Asked),
+    entry(Feature::PlacedRows, "placed-rows", Tells::Asked),
+    entry(Feature::WindowBarrier, "window-barrier", Tells::Acted),
+    entry(Feature::BarrierGroups, "barrier-groups", Tells::Asked),
+    entry(Feature::LivePages, "live-pages", Tells::Asked),
+    entry(Feature::RelayEach, "relay-each", Tells::Asked),
+    entry(Feature::PiecesInPlace, "pieces-in-place", Tells::Asked),
+    entry(Feature::ExposureWait, "exposure-wait", Tells::Asked),
+];
+
+const FRAMES: u32 = 32;
+const GUARD: u32 = 8;
+/// The frames in flight at most, three, and a deferred present: a turn never counts one sent before it.
+const LEAST_GUARD: u32 = 4;
+const LEAST_COUNTED: u32 = 8;
+const MOST_FRAMES: u32 = 3600;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct Plan {
+    feature: Feature,
+    frames: u32,
+    guard: u32,
+    seed: u32,
+    /// Frames ahead of the first turn.
+    offset: u32,
+}
+
+/// Where a frame lies.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct Place {
+    turn: u64,
+    on: bool,
+    guard: bool,
+}
+
+/// A number drawn from `seed` for `what` (splitmix64).
+fn lot(seed: u32, what: u64) -> u64 {
+    let mut z = (u64::from(seed) << 32 | 0x5EED).wrapping_add(what.wrapping_mul(0x9E37_79B9_7F4A_7C15));
+    z = (z ^ z >> 30).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+    z = (z ^ z >> 27).wrapping_mul(0x94D0_49BB_1331_11EB);
+    z ^ z >> 31
+}
+
+impl Plan {
+    fn new(feature: Feature, frames: u32, guard: u32, seed: u32) -> Plan {
+        // (At least one: the frame before the first present counted has no turn yet.)
+        let offset = 1 + (lot(seed, u64::MAX) % u64::from(4 * frames)) as u32;
+        Plan {
+            feature,
+            frames,
+            guard,
+            seed,
+            offset,
+        }
+    }
+
+    /// `text` as `JAXE_TURNS` has it, `seed` where it names none. None: not to be done.
+    fn parse(text: &str, seed: u32) -> Option<Plan> {
+        let mut parts = text.split(',').map(str::trim);
+        let name = parts.next()?;
+        let feature = FEATURES.iter().find(|e| e.name.eq_ignore_ascii_case(name))?.feature;
+        let mut number = |usual: u32| match parts.next() {
+            Some(text) => text.parse().ok(),
+            None => Some(usual),
+        };
+        let (frames, guard, seed) = (number(FRAMES)?, number(GUARD)?, number(seed)?);
+        let fits = guard >= LEAST_GUARD && (guard.checked_add(LEAST_COUNTED)?..=MOST_FRAMES).contains(&frames);
+        (fits && parts.next().is_none()).then(|| Plan::new(feature, frames, guard, seed))
+    }
+
+    /// Of frame `n`, counted from the first one; none ahead of the first turn.
+    fn place(&self, n: u64) -> Option<Place> {
+        let at = n.checked_sub(u64::from(self.offset))?;
+        let (turn, within) = (at / u64::from(self.frames), at % u64::from(self.frames));
+        let turned = lot(self.seed, turn / 4) & 1 != 0;
+        Some(Place {
+            turn,
+            on: matches!(turn % 4, 1 | 2) != turned,
+            guard: within < u64::from(self.guard),
+        })
+    }
+
+    fn text(&self) -> String {
+        let e = &FEATURES[self.feature as usize - 1];
+        format!(
+            "feature={} frames={} guard={} offset={} seed={} tells={}",
+            e.name,
+            self.frames,
+            self.guard,
+            self.offset,
+            self.seed,
+            match e.tells {
+                Tells::Nothing => "nothing",
+                Tells::Asked => "asked",
+                Tells::Acted => "acted",
+            }
+        )
+    }
+}
+
+fn plan() -> Option<&'static Plan> {
+    static ASKED: OnceLock<Option<Plan>> = OnceLock::new();
+    ASKED
+        .get_or_init(|| {
+            let text = std::env::var("JAXE_TURNS").ok().filter(|v| !v.trim().is_empty())?;
+            let now = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map_or(0, |d| d.as_nanos() as u64);
+            let Some(plan) = Plan::parse(&text, lot(now as u32, now >> 32) as u32) else {
+                tracing::warn!(
+                    "JAXE_TURNS={text:?} is not done: it is <feature>[,<frames>[,<guard frames>[,<seed>]]], the feature one of {:?}. \
+                     docs/turns.md says why others cannot take part",
+                    FEATURES.map(|e| e.name)
+                );
+                return None;
+            };
+            if !crate::perflog::on() {
+                tracing::warn!("JAXE_TURNS is not done: nothing would write the frames down (JAXE_PERF_LOG=1)");
+                return None;
+            }
+            if std::env::var_os("JAXE_ROTATE").is_some() {
+                tracing::warn!("JAXE_TURNS is not done: JAXE_ROTATE switches too");
+                return None;
+            }
+            tracing::info!(
+                "by turns: {} (JAXE_TURNS; its own switch does not count now). A is off, B is on",
+                plan.text()
+            );
+            Some(plan)
+        })
+        .as_ref()
+}
+
+/// On a cache line of its own: the word is read at every choice and nothing written may lie beside it.
+#[repr(align(128))]
+struct Apart<T>(T);
+
+/// The feature that goes by turns, times two, and whether it is on now. 0: none, every choice is the usual one.
+static NOW: Apart<AtomicU32> = Apart(AtomicU32::new(0));
+/// Whether this frame read the choice, and whether being on made a difference.
+static SEEN: Apart<[AtomicBool; 2]> = Apart([const { AtomicBool::new(false) }; 2]);
+
+/// (A store only where it changes something, and the same in both states: counting would cost the state that
+/// reads more.)
+#[inline(always)]
+fn seen(what: usize) {
+    if !SEEN.0[what].load(Relaxed) {
+        SEEN.0[what].store(true, Relaxed);
+    }
+}
+
+/// Whether `feature` is on now: as its turn has it, or else `usual`. Without the `bench` feature `usual`, with no
+/// code beside it.
+#[inline(always)]
+pub(crate) fn on(feature: Feature, usual: bool) -> bool {
+    if !cfg!(feature = "bench") {
+        return usual;
+    }
+    let now = NOW.0.load(Relaxed);
+    if now >> 1 != feature as u32 {
+        return usual;
+    }
+    seen(0);
+    now & 1 != 0
+}
+
+/// [`on`] for one of `JAXE_ROTATE`'s names.
+#[inline]
+pub(crate) fn option(name: &str, usual: bool) -> bool {
+    if !cfg!(feature = "bench") || NOW.0.load(Relaxed) == 0 {
+        return usual;
+    }
+    match FEATURES.iter().find(|e| e.name == name) {
+        Some(e) => on(e.feature, usual),
+        None => usual,
+    }
+}
+
+/// The feature called `name` was on and made a difference.
+#[inline]
+pub(crate) fn acted(name: &str) {
+    if cfg!(feature = "bench")
+        && let Some(at) = ((NOW.0.load(Relaxed) >> 1) as usize).checked_sub(1)
+        && FEATURES[at].name == name
+    {
+        seen(1);
+    }
+}
+
+/// Whether `feature` goes by turns in this run: for what has to be there in both states.
+pub(crate) fn named(feature: Feature) -> bool {
+    cfg!(feature = "bench") && plan().is_some_and(|p| p.feature == feature)
+}
+
+/// Whether anything does.
+pub(crate) fn asked() -> bool {
+    cfg!(feature = "bench") && plan().is_some()
+}
+
+/// A frame as it is written down.
+struct Noted {
+    place: Option<Place>,
+    asked: bool,
+    acted: bool,
+    draws: u64,
+}
+
+impl Noted {
+    /// `-` ahead of the first turn; else the turn and its state, a small letter for a frame that does not count,
+    /// and `.` where the choice was read, `+` where it made a difference.
+    fn push(&self, text: &mut String) {
+        use std::fmt::Write as _;
+        let Some(p) = self.place else {
+            text.push('-');
+            return;
+        };
+        let state = match (p.on, p.guard) {
+            (false, false) => 'A',
+            (true, false) => 'B',
+            (false, true) => 'a',
+            (true, true) => 'b',
+        };
+        let _ = write!(text, "{}{state}", p.turn);
+        if self.acted {
+            text.push('+');
+        } else if self.asked {
+            text.push('.');
+        }
+    }
+}
+
+#[derive(Default)]
+struct Run {
+    frame: u64,
+    drawn: u64,
+    noted: Vec<Noted>,
+}
+
+static RUN: Mutex<Run> = Mutex::new(Run {
+    frame: 0,
+    drawn: 0,
+    noted: Vec::new(),
+});
+
+impl Run {
+    /// A frame ended at a present. The state from here on.
+    fn next(&mut self, plan: &Plan, [asked, acted]: [bool; 2], drawn: u64) -> u32 {
+        // (Rows that nobody takes, where the log could not be made.)
+        if self.noted.len() > 1 << 20 {
+            self.noted.clear();
+        }
+        self.noted.push(Noted {
+            place: plan.place(self.frame),
+            asked,
+            acted,
+            draws: drawn.saturating_sub(self.drawn),
+        });
+        self.drawn = drawn;
+        self.frame += 1;
+        plan.place(self.frame)
+            .map_or(0, |p| (plan.feature as u32) << 1 | u32::from(p.on))
+    }
+
+    /// What [`COLUMNS`] name, of the `intervals` of a row. A row whose frames are not all known says so, and the
+    /// script refuses it.
+    fn row(&mut self, plan: &Plan, intervals: usize) -> String {
+        let noted = std::mem::take(&mut self.noted);
+        let mut text = format!(",{},", plan.text());
+        if noted.len() != intervals {
+            text.push_str("?,?");
+            return text;
+        }
+        for (i, n) in noted.iter().enumerate() {
+            if i != 0 {
+                text.push(' ');
+            }
+            n.push(&mut text);
+        }
+        text.push(',');
+        for (i, n) in noted.iter().enumerate() {
+            use std::fmt::Write as _;
+            let _ = write!(text, "{}{}", if i == 0 { "" } else { " " }, n.draws);
+        }
+        text
+    }
+}
+
+/// A present came back, an interval after the one before (`crate::host`'s `Meter`): the frame is written down
+/// and the next begins in the state of its turn.
+#[inline]
+pub(crate) fn frame() {
+    if !cfg!(feature = "bench") {
+        return;
+    }
+    let Some(plan) = plan() else { return };
+    let seen = SEEN.0.each_ref().map(|s| s.swap(false, Relaxed));
+    let mut run = RUN.lock().unwrap_or_else(|e| e.into_inner());
+    NOW.0.store(run.next(plan, seen, crate::draw::drawn()), Relaxed);
+}
+
+const COLUMNS: &str = ",turn_plan,turn,turn_draws";
+
+/// The performance log's columns of the turns, behind its others. Empty without turns.
+pub(crate) fn columns() -> &'static str {
+    if asked() { COLUMNS } else { "" }
+}
+
+/// Their cells for a row of `intervals`.
+pub(crate) fn row(intervals: usize) -> String {
+    if !cfg!(feature = "bench") {
+        return String::new();
+    }
+    plan().map_or_else(String::new, |plan| {
+        RUN.lock().unwrap_or_else(|e| e.into_inner()).row(plan, intervals)
+    })
+}
+
+#[cfg(test)]
+mod tests;

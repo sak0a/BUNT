@@ -99,10 +99,16 @@ pub(super) fn before_draw(list: &HostList) {
         tracing::info!(?barriers, "distant windows: barriers ahead of their draws (JAXE_WINDOW_BARRIER)");
         barriers
     });
+    // (Under either answer `window_order` says whether a barrier stands.)
+    let barriers = match barriers {
+        Barriers::Runs if !crate::turns::on(crate::turns::Feature::WindowBarrier, true) => Barriers::Each,
+        other => other,
+    };
     if list.window_order.needs(barriers) {
         crate::barriers::window_wait(list);
         list.window_order.begin();
     } else if barriers == Barriers::Runs {
+        crate::turns::acted("window-barrier");
         static FIRST: std::sync::Once = std::sync::Once::new();
         FIRST.call_once(|| tracing::info!("distant windows: a draw goes behind the barrier of the one before it"));
     }
@@ -251,12 +257,19 @@ mod tests {
     /// The list with the barriers `barriers` puts ahead of its window draws, by the calls the
     /// engine makes as it records.
     fn recorded(commands: &[Command], barriers: Barriers) -> Vec<Vec<Command>> {
+        recorded_by(commands, |_| barriers)
+    }
+
+    /// [`recorded`] with a choice for each window draw, by its number.
+    fn recorded_by(commands: &[Command], barriers: impl Fn(usize) -> Barriers) -> Vec<Vec<Command>> {
+        let mut windows = 0;
         let order = WindowOrder::default();
         let mut lists = vec![Vec::new()];
         for &c in commands {
             match c {
                 Command::Window => {
-                    if order.needs(barriers) {
+                    windows += 1;
+                    if order.needs(barriers(windows - 1)) {
                         lists.last_mut().unwrap().push(Command::Barrier(window_order()));
                         // (The barrier is noted as any other is.)
                         order.end();
@@ -314,6 +327,31 @@ mod tests {
             }
         }
         assert!(sequences > 60_000 && left_out > 10_000, "{sequences} {left_out}");
+    }
+
+    /// `JAXE_TURNS=window-barrier`: the choice may change between any two draws of a list.
+    #[test]
+    fn a_change_between_the_two_within_a_list_loses_no_order() {
+        let mut mixed = 0;
+        for len in 1..=4 {
+            for mut n in 0..COMMANDS.len().pow(len) {
+                let mut commands = vec![Command::Window];
+                for _ in 0..len {
+                    commands.push(COMMANDS[n % COMMANDS.len()]);
+                    n /= COMMANDS.len();
+                }
+                let windows = commands.iter().filter(|&&c| c == Command::Window).count();
+                let each = recorded(&commands, Barriers::Each);
+                for runs in 1..(1 << windows) - 1 {
+                    let now = recorded_by(&commands, |i| if runs >> i & 1 != 0 { Barriers::Runs } else { Barriers::Each });
+                    mixed += usize::from(barriers_in(&now) < barriers_in(&each));
+                    for (each, now) in each.iter().zip(&now) {
+                        assert_eq!(ordered(each), ordered(now), "{commands:?} {runs:b}");
+                    }
+                }
+            }
+        }
+        assert!(mixed > 1_000, "{mixed}");
     }
 
     /// The model sees what a rule without one of the ends would lose.

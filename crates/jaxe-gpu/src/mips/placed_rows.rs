@@ -36,6 +36,8 @@ use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering::Relaxed};
 use std::sync::{Arc, Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
+use crate::turns::Feature;
+
 /// The most bytes kept of textures that have an image (a texture's rows are
 /// at most four bytes for each texel of its width: 8 KiB at 2048).
 const LIMIT: usize = 32 << 20;
@@ -61,13 +63,30 @@ fn parse(asked: Option<&str>) -> Mode {
 pub(super) fn mode() -> Mode {
     static MODE: OnceLock<Mode> = OnceLock::new();
     *MODE.get_or_init(|| {
-        let mode = parse(std::env::var("JAXE_PLACED_ROWS").ok().as_deref());
+        let mode = if crate::turns::named(Feature::PlacedRows) {
+            Mode::First
+        } else {
+            parse(std::env::var("JAXE_PLACED_ROWS").ok().as_deref())
+        };
         tracing::info!(
             ?mode,
             "loaded textures' rows for the title's reader (JAXE_PLACED_ROWS)"
         );
         mode
     })
+}
+
+/// How a question for rows is answered. While `JAXE_TURNS=placed-rows` has it off they are read back though they
+/// are kept.
+pub(super) fn serving() -> Mode {
+    let mode = mode();
+    if crate::turns::on(Feature::PlacedRows, true) { mode } else { Mode::Unmade }
+}
+
+/// Whether a question for rows of a texture that has an image is answered from those kept.
+#[cfg(test)]
+pub(crate) fn served_now() -> bool {
+    serving() == Mode::First
 }
 
 /// The rows kept, by handle (a value never used twice: its generation), under
