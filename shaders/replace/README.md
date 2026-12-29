@@ -365,6 +365,11 @@ reflection stripped). A container compiled without
 validation (`-Vd`, digest zero) is accepted: the layer sets the digest native D3D12 checks and says so in the
 log line.
 
+A view taken by an index that can differ between the lanes of a wave needs `NonUniformResourceIndex`: an AMD
+driver otherwise reads one lane's descriptor for all of them. dxc can lose the mark when it joins two handles
+of one index, so take such a view from the heap once and pass it on. `python -B tools/lane_indices.py --dxc
+<dxc> target/shader-replace` checks the compiled files and lists each index that differs and has no mark.
+
 ## What the log says
 
 - `shader replacements` with the folder, the usable files, those with declared structure views, those with an
