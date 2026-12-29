@@ -202,7 +202,7 @@ mod texlevels;
 mod texture;
 mod titleviews;
 mod turns;
-pub use turns::skip_clwb;
+pub use turns::{skip_clwb, table_by_turns, table_changed};
 mod vmcalls;
 mod watch;
 pub mod wcdemand;
@@ -288,6 +288,7 @@ pub fn mapping_change(origin: MappingOrigin, map: bool, pages: u64) {
     #[cfg(not(feature = "diagnostics"))]
     let _ = (origin, map, pages);
 }
+pub use shadow::{BufferMark, buffer_mark};
 pub use watch::{
     ViewShort, kernel_write_begins, kernel_wrote, title_memory_reading, title_memory_remapped,
     title_memory_remapping, title_memory_view_again, title_memory_view_call, title_memory_view_cut,

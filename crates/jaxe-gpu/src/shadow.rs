@@ -4789,6 +4789,7 @@ mod ranges;
 mod used;
 #[cfg(test)]
 pub(crate) use used::{close_ways, image_kept};
+pub use used::{BufferMark, buffer_mark};
 
 /// The uploads waiting, and the upload memory they are cut from.
 struct Sends {

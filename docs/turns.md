@@ -92,6 +92,7 @@ A lap without any effect is reported wrongly about 3 times in 100, so of ten fea
 | `feed-changed` | `JAXE_FEED_CHANGED` | the title's lasting data goes to the card whole each frame | the pieces somebody wrote |
 | `upload-used` | `JAXE_UPLOAD_USED` | a buffer goes up whole at a write lock's close | as far as it is used |
 | `upload-ranges` | `JAXE_UPLOAD_RANGES` | the same | it is compared, its unchanged ends stay |
+| `table-changed` | `JAXE_TABLE_CHANGED` | the title's table for the card is copied whole | its changed entries. Set `JAXE_UPLOAD_USED=1` for both states, or the copy still goes up whole |
 | `overlay`, `present`, `wc` | `JAXE_OVERLAP_OVERLAY`, `JAXE_SPLIT_PRESENT`, `JAXE_WC_AVX2` | the older path of [frame diagnostics](frame-lab.md) | the newer |
 
 `overlay` and `present` need the performance panel on the screen, all others want it hidden. The feature's own switch does not count in such a run. Everything else keeps its switch.

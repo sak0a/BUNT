@@ -373,6 +373,7 @@ pub fn run(
     crate::hooks::entry_types::install(&hash, image.base());
     crate::hooks::video_planes(&hash, image.base());
     crate::heap_events::heap_events(&hash, image.base());
+    crate::sent_table::sent_table(&hash, image.base());
     // SAFETY: mapped and bound, the gameplay adapter has been selected and no title thread runs.
     unsafe {
         crate::native_render::install(&hash, image.base(), image.info().size_of_image as usize)

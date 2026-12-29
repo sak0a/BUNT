@@ -165,6 +165,7 @@ fn choices() -> Vec<(Feature, bool)> {
         (Feature::FeedChanged, crate::heapfeed::changed_only()),
         (Feature::UploadUsed, crate::shadow::close_ways()[0]),
         (Feature::UploadRanges, crate::shadow::close_ways()[1]),
+        (Feature::TableChanged, table_changed(false)),
     ]
 }
 
@@ -340,6 +341,7 @@ fn every_feature_is_asked_for_in_the_engine() {
     sources(&src.join("../../../apps/jaxe/src"), &mut all);
     let in_the_app = [
         (Feature::SkipClwb, "jaxe_gpu::skip_clwb("),
+        (Feature::TableChanged, "jaxe_gpu::table_changed("),
     ];
     for e in &FEATURES[1..] {
         let by_app = in_the_app

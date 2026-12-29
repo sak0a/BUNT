@@ -28,7 +28,7 @@
 
 use std::ops::Range;
 use std::sync::atomic::{AtomicU32, AtomicU64, Ordering::Relaxed};
-use std::sync::{Mutex, OnceLock};
+use std::sync::{Arc, Mutex, OnceLock, Weak};
 
 use super::ranges::History;
 use crate::bufobj::{Object, Sent};
@@ -189,6 +189,27 @@ fn write_parts(object: &Object, why: Sent, into: &mut [u8], parts: &[Range<usize
     crate::bufobj::sent_range(object, why, into, sent);
 }
 
+/// A buffer object of the title's: the one made, not another that lies at
+/// its address later.
+pub struct BufferMark(Weak<Object>);
+
+/// The buffer object of `crate::bufobj`'s class that holds title address
+/// `at`, if there is one: memory only the title's threads write.
+pub fn buffer_mark(at: usize) -> Option<BufferMark> {
+    let object = crate::bufobj::holding(at).filter(|o| o.in_class())?;
+    Some(BufferMark(Arc::downgrade(&object)))
+}
+
+impl BufferMark {
+    /// Whether it still holds `at` and nothing but the title wrote it.
+    pub fn is_at(&self, at: usize) -> bool {
+        // (The count keeps the object's own memory, so no other object can
+        // have its address.)
+        crate::bufobj::holding(at)
+            .is_some_and(|o| o.in_class() && std::ptr::eq(Arc::as_ptr(&o), self.0.as_ptr()))
+    }
+}
+
 /// Since the last line, in every build: closes that sent, their objects'
 /// bytes, the bytes sent and their ranges; closes that knew the part in use
 /// and closes that compared; then pages opened by a write, and tries to
@@ -258,6 +279,50 @@ pub(super) fn line(frames: f64) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_buffer_made_anew_at_the_same_address_is_another() {
+        let at = 0x7180_0000_0000usize;
+        let make = || {
+            let heap = crate::bufobj::Heap::WcHeap;
+            Object::new(at, 0x1000, 0, 0, heap, false, false)
+        };
+        assert!(buffer_mark(at).is_none());
+        crate::bufobj::created(&make());
+        let mark = buffer_mark(at + 0x40).unwrap();
+        assert!(mark.is_at(at) && mark.is_at(at + 0xFFF) && !mark.is_at(at + 0x1000));
+        crate::bufobj::released(at);
+        assert!(!mark.is_at(at));
+        crate::bufobj::created(&make());
+        assert!(!mark.is_at(at) && buffer_mark(at).unwrap().is_at(at));
+        // Written by someone else as well from now on.
+        let now = buffer_mark(at).unwrap();
+        crate::bufobj::layer_writes(at + 9, 1);
+        assert!(!now.is_at(at) && buffer_mark(at).is_none());
+        crate::bufobj::released(at);
+    }
+
+    /// The image a compare goes by is of the last close it saw. What went up
+    /// another way since is not in it.
+    #[test]
+    fn bytes_that_change_back_while_the_compare_rests_are_sent() {
+        let mut title = vec![1u8; 9000];
+        let (at, heap) = (title.as_ptr() as usize, crate::bufobj::Heap::Coherent);
+        let object = Object::new(at, title.len(), 0, 0, heap, false, false);
+        let (used, history) = (Used::default(), Mutex::new(History::new(9000).unwrap()));
+        let mut card = vec![0u8; title.len()];
+        let mut close = |value: u8, compare: bool| {
+            title[4321] = value;
+            let ways = Ways {
+                part_in_use: false,
+                compare,
+            };
+            stage(&object, Sent::Close, &used, Some(&history), ways, &mut card);
+            card == title
+        };
+        assert!(close(1, true) && close(2, true));
+        assert!(close(3, false) && close(2, true), "taken for unchanged");
+    }
 
     /// Buffers of the title's heap, filled and closed while both ways are
     /// turned on and off in every order: the card holds the title's bytes

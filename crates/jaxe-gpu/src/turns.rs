@@ -94,6 +94,9 @@ pub(crate) enum Feature {
     /// `JAXE_UPLOAD_RANGES`: read once a write lock's close. Buffers keep an image of what went up in both states
     /// ([`named`]); after a close that sent all of one, the next compare sends all of it too.
     UploadRanges,
+    /// `JAXE_TABLE_CHANGED`: read once a copy of the title's table. The hooks are in and its writers are noted in
+    /// both states ([`table_by_turns`]).
+    TableChanged,
 }
 
 /// What the engine can tell of a feature in a frame.
@@ -117,7 +120,7 @@ const fn entry(feature: Feature, name: &'static str, tells: Tells) -> Entry {
 }
 
 /// By number, from [`Feature::Same`] on. The first five names are `JAXE_ROTATE`'s.
-const FEATURES: [Entry; 22] = [
+const FEATURES: [Entry; 23] = [
     entry(Feature::Same, "same", Tells::Nothing),
     entry(Feature::Overlay, "overlay", Tells::Acted),
     entry(Feature::Present, "present", Tells::Acted),
@@ -140,6 +143,7 @@ const FEATURES: [Entry; 22] = [
     entry(Feature::FeedChanged, "feed-changed", Tells::Asked),
     entry(Feature::UploadUsed, "upload-used", Tells::Asked),
     entry(Feature::UploadRanges, "upload-ranges", Tells::Asked),
+    entry(Feature::TableChanged, "table-changed", Tells::Asked),
 ];
 
 const FRAMES: u32 = 32;
@@ -329,6 +333,16 @@ pub(crate) fn named(feature: Feature) -> bool {
 /// [`on`] for `JAXE_SKIP_TITLE_CLWB`, which lives in the app.
 pub fn skip_clwb(usual: bool) -> bool {
     on(Feature::SkipClwb, usual)
+}
+
+/// [`on`] for `JAXE_TABLE_CHANGED`, which lives in the app.
+pub fn table_changed(usual: bool) -> bool {
+    on(Feature::TableChanged, usual)
+}
+
+/// [`named`] for it: its hooks have to be placed.
+pub fn table_by_turns() -> bool {
+    named(Feature::TableChanged)
 }
 
 /// Whether anything does.

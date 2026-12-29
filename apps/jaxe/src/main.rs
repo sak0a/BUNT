@@ -10,6 +10,7 @@ mod census;
 mod copyback;
 mod fast_sim;
 mod heap_events;
+mod sent_table;
 mod hooks;
 mod inspect;
 mod job_pools;
