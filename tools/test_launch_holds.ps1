@@ -1,0 +1,163 @@
+# Engine features that wait for a matched Windows A/B: what the game's process gets by default, and what turns each on.
+param([string]$Launcher = "$PSScriptRoot\..\release\jaxe.ps1")
+$ErrorActionPreference = 'Stop'
+$errors = $null
+$ast = [Management.Automation.Language.Parser]::ParseFile((Resolve-Path $Launcher).Path, [ref]$null, [ref]$errors)
+if ($errors) { throw $errors[0] }
+
+# Get-Launch with everything it calls and reads. Never run the launcher itself.
+$functions = @{}
+foreach ($node in $ast.FindAll({ param($n) $n -is [Management.Automation.Language.FunctionDefinitionAst] }, $true)) { $functions[$node.Name] = $node }
+$wanted = [Collections.Generic.Queue[string]]::new([string[]]@('Get-Launch'))
+$loaded = @{}
+while ($wanted.Count) {
+    $name = $wanted.Dequeue()
+    if ($loaded[$name] -or !$functions[$name]) { continue }
+    $loaded[$name] = $true
+    . ([scriptblock]::Create($functions[$name].Extent.Text.Replace('[System.Windows.Forms.Screen]::PrimaryScreen.Bounds', '$script:screen')))
+    foreach ($call in $functions[$name].FindAll({ param($n) $n -is [Management.Automation.Language.CommandAst] }, $true)) {
+        if ($call.GetCommandName()) { $wanted.Enqueue($call.GetCommandName()) }
+    }
+}
+foreach ($node in $ast.FindAll({ param($n) $n -is [Management.Automation.Language.AssignmentStatementAst] }, $true)) {
+    if ($node.Left.Extent.Text -match '^\$(Defaults|Linked\w+|GameKeys|HighGame|LowGame|UltraGame|SeriesProfiles)$') {
+        . ([scriptblock]::Create($node.Extent.Text))
+    }
+}
+# What the launcher keeps of its own environment when it opens.
+$keep = $ast.EndBlock.Statements | Where-Object { $_ -is [Management.Automation.Language.IfStatementAst] -and $_.Extent.Text -match '\$OwnSwitches\[' }
+$keep = if ($keep) { [scriptblock]::Create($keep.Extent.Text) } else { {} }
+$OwnSwitches = @{}
+function Set-OwnEnvironment($pairs, $from) {
+    $script:startupEvent = $from
+    foreach ($k in $pairs.Keys) { [Environment]::SetEnvironmentVariable($k, $pairs[$k]) }
+    $script:OwnSwitches = @{}
+    . $keep
+    Clear-Switches  # as Play does
+}
+$screen = @{ Width = 2560; Height = 1440 }
+function Test-WindowsHdr { $false }
+function T($key) { $key }
+function TL($key, $text) { $text }
+function Test-Rx6000Package($hw, $s) { $s.Engine -eq 'RX 6000 build' }
+function Test-OldEngine($hw, $s) { $s.Engine -eq 'RX 6000 build' }
+function Test-FlareEngine { $true }
+
+# The statement of Start-Game that hands the launch to the child process, and a child that says what it got.
+$apply = $functions['Start-Game'].Find({ param($n)
+    $n -is [Management.Automation.Language.ForEachStatementAst] -and $n.Body.Extent.Text -match 'Set-Item "env:\$k"' }, $true)
+if (!$apply) { throw 'Start-Game no longer passes the launch by environment variables' }
+$apply = [scriptblock]::Create($apply.Extent.Text)
+$shell = (Get-Process -Id $PID).Path
+function Get-ChildSwitches($l) {
+    & $apply
+    $switches = @{}
+    $say = 'foreach ($i in Get-ChildItem Env:JAXE_*) { $i.Name + [char]61 + $i.Value }'
+    foreach ($line in & $shell -NoProfile -Command $say) { $k, $v = $line -split '=', 2; $switches[$k] = $v }
+    Clear-Switches
+    $switches
+}
+function Clear-Switches { Get-ChildItem Env:JAXE_* | ForEach-Object { Remove-Item "Env:$($_.Name)" } }
+
+# The names the engine knows. It reads an empty list as all of them and an unknown name as none.
+$parser = [IO.File]::ReadAllText((Resolve-Path "$PSScriptRoot\..\crates\jaxe-shader\src\emit\rdna4.rs").Path)
+$trials = @([regex]::Matches($parser, '(?m)^\s+"([a-z]+)" => [A-Z]+,') | ForEach-Object { $_.Groups[1].Value })
+if ($trials.Count -ne 9) { throw "Expected nine RDNA 4 trials, found $($trials -join ',')" }
+$list = 'tiles,probe,limit,mips,prebuild'
+
+$script:checks = 0
+function Assert-Switch($what, $got, $key, $want) {
+    $script:checks++
+    if ($got.Contains($key) -ne ($null -ne $want) -or ($null -ne $want -and [string]$got[$key] -cne $want)) {
+        throw "${what}: $key is '$($got[$key])', expected '$want'"
+    }
+}
+$cards = @(
+    @{ Gpu='AMD Radeon RX 9070 XT'; Gen='RDNA4'; IsAMD=$true; VramGB=16 }
+    @{ Gpu='AMD Radeon RX 9060 XT'; Gen='RDNA4'; IsAMD=$true; VramGB=8 }
+    @{ Gpu='AMD Radeon RX 7900 XTX'; Gen='RDNA3'; IsAMD=$true; VramGB=24 }
+    @{ Gpu='AMD Radeon RX 7600'; Gen='RDNA3'; IsAMD=$true; VramGB=8 }
+    @{ Gpu='AMD Radeon RX 6700 XT'; Gen='RDNA2'; IsAMD=$true; VramGB=12 }
+    @{ Gpu='AMD Radeon RX 5700 XT'; Gen='RDNA1'; IsAMD=$true; VramGB=8 }
+    @{ Gpu='NVIDIA GeForce RTX 4080'; Gen='Other'; IsAMD=$false; VramGB=16 }
+    @{ Gpu='NVIDIA GeForce RTX 3060'; Gen='Other'; IsAMD=$false; VramGB=12 }
+)
+$saved = @{}
+Get-ChildItem Env:JAXE_* | ForEach-Object { $saved[$_.Name] = $_.Value }
+$Root = Join-Path ([IO.Path]::GetTempPath()) ('jaxe-holds-' + [guid]::NewGuid().ToString('N'))
+$Bin = Join-Path $Root 'bin'
+[void][IO.Directory]::CreateDirectory($Bin)
+try {
+    Clear-Switches
+    foreach ($card in $cards) {
+        $hw = $card + @{ RamGB=32; Threads=16; DriverVersion='1' }
+        $rdna4 = $card.Gen -eq 'RDNA4'
+        # Recommended in the last session for exactly this launch.
+        $Defaults.Upscaler = 'FSR'; $Defaults.Extra = 'JAXE_ADAPTIVE_FSR=1'
+        $asked = (Get-Launch $hw $Defaults).Env
+        if (!$asked.JAXE_FSR_LEARN_PROFILE) { throw "$($card.Gpu): adaptive FSR cannot be turned on" }
+        [IO.File]::WriteAllLines((Join-Path $Root 'fsr-recommendation.txt'),
+            [string[]]@('Recommended FSR scale 0.62 (current 0.67, target 60 FPS)', $asked.JAXE_FSR_LEARN_PROFILE))
+        Assert-Switch "$($card.Gpu), adaptive" (Get-Launch $hw $Defaults).Env 'JAXE_UPSCALER_SCALE' '0.62'
+
+        # Nothing set: a normal start and the benchmark.
+        $Defaults.Extra = ''
+        $bench = [ordered]@{ _Bench = '1' }; foreach ($k in $Defaults.Keys) { $bench[$k] = $Defaults[$k] }
+        $play = Get-ChildSwitches (Get-Launch $hw $Defaults)
+        $lap = Get-ChildSwitches (Get-Launch $hw $bench)
+        foreach ($got in $play, $lap) {
+            Assert-Switch $card.Gpu $got 'JAXE_ALIAS_SHARE' $(if ($card.VramGB -ge 16) { '0' } else { '1' })
+            Assert-Switch $card.Gpu $got 'JAXE_NATIVE_RENDER' '0'
+            Assert-Switch $card.Gpu $got 'JAXE_MIP_TILES' '0'
+            Assert-Switch $card.Gpu $got 'JAXE_VRR_HZ' '0'
+            # In the key of the shader cache: only for the cards that read it.
+            Assert-Switch $card.Gpu $got 'JAXE_RDNA4' $(if ($rdna4) { $list })
+            foreach ($k in 'JAXE_UPSCALER_SCALE','JAXE_FSR_LEARN_PROFILE','JAXE_FSR_TARGET_FPS') { Assert-Switch $card.Gpu $got $k $null }
+            # A default next to them stays.
+            Assert-Switch $card.Gpu $got 'JAXE_SUBMIT_AHEAD' '1'
+        }
+
+        # Either side of a benchmark, through Advanced (JAXE_BENCH_SET sets Extra).
+        foreach ($pair in @('JAXE_VRR_HZ=auto','JAXE_VRR_HZ=144','JAXE_VRR_HZ=0','JAXE_ALIAS_SHARE=1','JAXE_ALIAS_SHARE=0','JAXE_NATIVE_RENDER=workers-callbacks','JAXE_NATIVE_RENDER=0',
+                'JAXE_MIP_TILES=1','JAXE_MIP_TILES=0','JAXE_RDNA4=all','JAXE_RDNA4=0','JAXE_RDNA4=dispatch,mesh,place,dxc')) {
+            $k, $v = $pair -split '=', 2
+            $bench.Extra = $Defaults.Extra = $pair
+            Assert-Switch "$($card.Gpu), $pair" (Get-Launch $hw $Defaults).Env $k $v
+            Assert-Switch "$($card.Gpu), $pair, benchmark" (Get-Launch $hw $bench).Env $k $v
+            $Defaults.Extra = ''
+            Set-OwnEnvironment @{ $k = $v }
+            if ($rdna4 -or $k -ne 'JAXE_RDNA4') { Assert-Switch "$($card.Gpu), environment $pair" (Get-Launch $hw $Defaults).Env $k $v }
+        }
+        Set-OwnEnvironment @{ JAXE_ADAPTIVE_FSR = '1' }
+        Assert-Switch "$($card.Gpu), adaptive by environment" (Get-Launch $hw $Defaults).Env 'JAXE_UPSCALER_SCALE' '0.62'
+        # Another launcher that opened this one passed on the switches of its last game.
+        Set-OwnEnvironment @{ JAXE_NATIVE_RENDER = '1' } 'Local\ready'
+        Assert-Switch "$($card.Gpu), passed on" (Get-Launch $hw $Defaults).Env 'JAXE_NATIVE_RENDER' '0'
+        Set-OwnEnvironment @{}
+        # A name without a value would turn every trial on.
+        $Defaults.Extra = 'JAXE_RDNA4=;JAXE_NATIVE_RENDER= ;JAXE_MIP_TILES=;JAXE_VRR_HZ=;JAXE_ALIAS_SHARE='
+        $blank = Get-ChildSwitches (Get-Launch $hw $Defaults)
+        Assert-Switch "$($card.Gpu), blank" $blank 'JAXE_RDNA4' $(if ($rdna4) { $list })
+        Assert-Switch "$($card.Gpu), blank" $blank 'JAXE_ALIAS_SHARE' $(if ($card.VramGB -ge 16) { '0' } else { '1' })
+        foreach ($k in 'JAXE_NATIVE_RENDER','JAXE_MIP_TILES','JAXE_VRR_HZ') { Assert-Switch "$($card.Gpu), blank" $blank $k '0' }
+        $Defaults.Extra = ''
+    }
+    foreach ($name in $list -split ',') { if ($trials -cnotcontains $name) { throw "The engine has no RDNA 4 trial '$name'" } }
+    if (@($trials | Where-Object { ($list -split ',') -cnotcontains $_ }) -join ',' -cne 'dispatch,mesh,place,dxc') { throw 'Wrong RDNA 4 trials held' }
+
+    # Another card described by Classic: the engine reads the real adapter, so its hold must be sent.
+    $script:classicHardware = @{ Gpu='AMD Radeon RX 6700 XT'; Gen='RDNA2'; IsAMD=$true; VramGB=12; RamGB=32; Threads=16 }
+    $script:updatedHardware = @{ Gpu='AMD Radeon RX 9070 XT'; Gen='RDNA4'; IsAMD=$true; VramGB=16; RamGB=32; Threads=16 }
+    Assert-Switch 'Classic beside an RX 9070 XT' (Get-Launch $script:classicHardware $Defaults).Env 'JAXE_RDNA4' $list
+    $script:updatedHardware = $script:classicHardware = $null
+
+    # The separate RX 6000 engine knows none of these.
+    $Defaults.Engine = 'RX 6000 build'
+    $old = (Get-Launch (@{ Gpu='AMD Radeon RX 6700 XT'; Gen='RDNA2'; IsAMD=$true; VramGB=12; RamGB=32; Threads=16 }) $Defaults).Env
+    foreach ($k in 'JAXE_ALIAS_SHARE','JAXE_NATIVE_RENDER','JAXE_MIP_TILES','JAXE_VRR_HZ','JAXE_RDNA4') { Assert-Switch 'RX 6000 engine' $old $k $null }
+    "Launch holds passed: $script:checks values on $($cards.Count) cards"
+} finally {
+    Clear-Switches
+    foreach ($k in $saved.Keys) { [Environment]::SetEnvironmentVariable($k, $saved[$k]) }
+    [IO.Directory]::Delete($Root, $true)
+}

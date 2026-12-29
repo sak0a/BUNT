@@ -43,15 +43,19 @@ try {
     try { Import-PortableProfile $profile $settings } catch { $failed = $true }
     if (!$failed) { throw 'Unknown path accepted' }
     $oldScale = $env:JAXE_UPSCALER_SCALE
-    $oldAdaptive = $env:JAXE_ADAPTIVE_FSR
     $oldTarget = $env:JAXE_FSR_TARGET_FPS
     $oldRate = $env:JAXE_FRAME_RATE
     try {
         $env:JAXE_UPSCALER_SCALE = $null
-        $env:JAXE_ADAPTIVE_FSR = $null
         $env:JAXE_FSR_TARGET_FPS = $null
         $env:JAXE_FRAME_RATE = $null
         $hw = @{Gpu='test';DriverVersion='a'}
+        # Held until it is measured. Nothing is learned or applied unless it is asked for (test_launch_holds.ps1).
+        $OwnSwitches = @{}
+        $e = @{JAXE_UPSCALER='fsr'}
+        Set-LearnedFsrScale $e $settings $hw 1080 'Quality' 60 $false $Root
+        if ($e.Count -ne 1) { throw 'Adaptive FSR must stay off by default' }
+        $OwnSwitches = @{JAXE_ADAPTIVE_FSR='1'}
         $e = @{JAXE_UPSCALER='fsr'}
         Set-LearnedFsrScale $e $settings $hw 1080 'Quality' 60 $false $Root
         if (!$e.JAXE_FSR_LEARN_PROFILE -or $e.Contains('JAXE_UPSCALER_SCALE')) { throw 'First launch must learn without overriding scale' }
@@ -84,7 +88,6 @@ try {
         if ($e.Contains('JAXE_UPSCALER_SCALE')) { throw 'Benchmark inherited advice' }
     } finally {
         $env:JAXE_UPSCALER_SCALE = $oldScale
-        $env:JAXE_ADAPTIVE_FSR = $oldAdaptive
         $env:JAXE_FSR_TARGET_FPS = $oldTarget
         $env:JAXE_FRAME_RATE = $oldRate
     }

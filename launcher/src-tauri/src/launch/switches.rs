@@ -154,12 +154,12 @@ impl Draft<'_> {
                 e.set(name, 1);
             }
         }
-        // Sharing can tint water and grass.
-        if self.hw.vram_gb >= 16 {
+        if !self.old {
+            self.hold();
+        } else if self.hw.vram_gb >= 16 {
             e.set("JAXE_ALIAS_SHARE", 0);
-        } else if rdna {
-            e.set("JAXE_ALIAS_SHARE", 1);
         }
+        let e = &mut self.e;
         if rdna {
             e.set("JAXE_ASYNC_COMPUTE", 1);
             e.set("JAXE_MESH_WAVE32", 1);

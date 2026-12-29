@@ -1,7 +1,7 @@
 //! Tune and the benchmark.
 
 mod auto;
-mod bench;
+pub(crate) mod bench;
 mod family;
 mod frames;
 mod game;

@@ -18,13 +18,17 @@ fn new_name() -> String {
     format!(r"Local\JaxeReady-{:016x}{:016x}", number(), number())
 }
 
-/// Whether a launcher waits for this one, which it does when it started this one in its own place.
+/// Whether a launcher waits for this one, which it does when it started this one in its own place. Stays true once
+/// `asked` has taken the name out of the environment.
 pub fn is_awaited() -> bool {
-    std::env::var_os(VARIABLE).is_some_and(|name| !name.is_empty())
+    static AWAITED: LazyLock<bool> =
+        LazyLock::new(|| std::env::var_os(VARIABLE).is_some_and(|name| !name.is_empty()));
+    *AWAITED
 }
 
 /// The name this launcher was started with, once: on Windows, the programs it starts do not inherit it.
 pub fn asked() -> Option<String> {
+    is_awaited();
     let name = std::env::var(VARIABLE).ok()?;
     // SAFETY: always safe on Windows. Elsewhere other threads could be reading the environment, so it stays.
     #[cfg(windows)]
