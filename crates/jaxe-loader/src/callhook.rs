@@ -13,7 +13,8 @@
 //! ([`Regs`]), restores everything, runs the bytes it replaced (an entry
 //! hook's prologue; nothing for a call site) and jumps on to the original
 //! code: the title sees the same registers, flags and stack as without it.
-//! The routine runs on a 16-byte aligned stack with its shadow space.
+//! The routine runs on a 16-byte aligned stack with its shadow space,
+//! wherever in a function the hook is.
 //!
 //! A routine may replace [`Regs::ret`] (the return address of the call
 //! being made) with an [`after_stub`]: the function then returns there,
@@ -47,23 +48,28 @@ pub fn is_call_to(code: &[u8], site: usize, target: usize) -> bool {
 }
 
 /// The thunk: saves, calls `before`, restores, runs `replaced`, jumps to
-/// `resume`. Position independent.
+/// `resume`. Position independent. The stack is aligned here and not taken
+/// to be: at a function's entry it is 8 off 16 bytes, inside a body it is
+/// on them (`jaxe_hle::joinwake`'s join end), and `before` may store to its
+/// frame with instructions that fault on the wrong one.
 fn before_thunk(before: usize, replaced: &[u8], resume: usize) -> Vec<u8> {
     let mut c = vec![
         0x9C, 0x50, 0x51, 0x52, 0x41, 0x50, 0x41, 0x51, 0x41, 0x52, 0x41, 0x53,
     ];
-    c.extend([0x48, 0x81, 0xEC, 0x88, 0, 0, 0]); // sub rsp, 0x88
+    c.extend([0x48, 0x89, 0xE1]); // mov rcx, rsp: the saved registers
+    c.extend([0x48, 0x81, 0xEC, 0x90, 0, 0, 0]); // sub rsp, 0x90
+    c.extend([0x48, 0x83, 0xE4, 0xF0]); // and rsp, -16
+    c.extend([0x48, 0x89, 0x8C, 0x24, 0x80, 0, 0, 0]); // mov [rsp+0x80], rcx
     for x in 0..6u8 {
         c.extend([0xF3, 0x0F, 0x7F, 0x44 | x << 3, 0x24, 0x20 + 0x10 * x]); // movdqu [rsp+..], xmmN
     }
-    c.extend([0x48, 0x8D, 0x8C, 0x24, 0x88, 0, 0, 0]); // lea rcx, [rsp+0x88]: the saved registers
     c.extend([0x48, 0xB8]);
     c.extend((before as u64).to_le_bytes()); // mov rax, before
     c.extend([0xFF, 0xD0]); // call rax
     for x in 0..6u8 {
         c.extend([0xF3, 0x0F, 0x6F, 0x44 | x << 3, 0x24, 0x20 + 0x10 * x]); // movdqu xmmN, [rsp+..]
     }
-    c.extend([0x48, 0x81, 0xC4, 0x88, 0, 0, 0]); // add rsp, 0x88
+    c.extend([0x48, 0x8B, 0xA4, 0x24, 0x80, 0, 0, 0]); // mov rsp, [rsp+0x80]
     c.extend([
         0x41, 0x5B, 0x41, 0x5A, 0x41, 0x59, 0x41, 0x58, 0x5A, 0x59, 0x58, 0x9D,
     ]);
@@ -366,5 +372,187 @@ mod tests {
         let back = RETURNED.lock().unwrap().clone();
         assert_eq!(back.iter().map(|b| b.0).collect::<Vec<_>>(), [42, 15]);
         assert_eq!(back[0].1, seen[0].ret);
+    }
+
+    /// The volatile registers a hooked instruction must leave alone, as the
+    /// code around the hook had them before it and as it finds them behind
+    /// it. `graph` is what the hooked instruction writes to (+0x48).
+    #[repr(C, align(16))]
+    struct Around {
+        graph: [u8; 0x50],
+        xmm: [[u64; 2]; 6],
+        /// rax, rdx, r8 to r11, flags.
+        general: [u64; 7],
+        /// Around the hook: the stack pointer before and after it.
+        stack: [u64; 2],
+    }
+
+    const XMM: usize = std::mem::offset_of!(Around, xmm);
+    const GENERAL: usize = std::mem::offset_of!(Around, general);
+    const STACK: usize = std::mem::offset_of!(Around, stack);
+    /// `mov dword [rcx+0x48], 0`, where the task-graph join ends
+    /// (`jaxe_hle::joinwake`): the one hook inside a function's body.
+    const JOIN_END: [u8; 7] = [0xC7, 0x41, 0x48, 0, 0, 0, 0];
+
+    /// A function with [`JOIN_END`] in its body, `$pad` bytes below one
+    /// saved register, as the title's join has it with 0x20: every volatile
+    /// register holds a value of its own at the hook, and is stored after it.
+    macro_rules! hooked_body {
+        ($name:ident, $pad:literal) => {
+            #[unsafe(naked)]
+            unsafe extern "C" fn $name(_: *mut Around) {
+                std::arch::naked_asm!(
+                    "push rbx",
+                    concat!("sub rsp, ", $pad),
+                    "mov rbx, rcx",
+                    "movups xmm0, [rbx + {x}]",
+                    "movups xmm1, [rbx + {x} + 0x10]",
+                    "movups xmm2, [rbx + {x} + 0x20]",
+                    "movups xmm3, [rbx + {x} + 0x30]",
+                    "movups xmm4, [rbx + {x} + 0x40]",
+                    "movups xmm5, [rbx + {x} + 0x50]",
+                    "mov rdx, [rbx + {g} + 0x08]",
+                    "mov r8, [rbx + {g} + 0x10]",
+                    "mov r9, [rbx + {g} + 0x18]",
+                    "mov r10, [rbx + {g} + 0x20]",
+                    "mov r11, [rbx + {g} + 0x28]",
+                    "mov [rbx + {s}], rsp",
+                    // Carry, zero and parity set, sign and overflow clear.
+                    "xor eax, eax",
+                    "stc",
+                    "mov rax, [rbx + {g}]",
+                    "mov dword ptr [rcx + 0x48], 0",
+                    "mov [rbx + {s} + 0x08], rsp",
+                    "mov [rbx + {g}], rax",
+                    "pushfq",
+                    "pop rax",
+                    "mov [rbx + {g} + 0x30], rax",
+                    "mov [rbx + {g} + 0x08], rdx",
+                    "mov [rbx + {g} + 0x10], r8",
+                    "mov [rbx + {g} + 0x18], r9",
+                    "mov [rbx + {g} + 0x20], r10",
+                    "mov [rbx + {g} + 0x28], r11",
+                    "movups [rbx + {x}], xmm0",
+                    "movups [rbx + {x} + 0x10], xmm1",
+                    "movups [rbx + {x} + 0x20], xmm2",
+                    "movups [rbx + {x} + 0x30], xmm3",
+                    "movups [rbx + {x} + 0x40], xmm4",
+                    "movups [rbx + {x} + 0x50], xmm5",
+                    concat!("add rsp, ", $pad),
+                    "pop rbx",
+                    "ret",
+                    x = const XMM,
+                    g = const GENERAL,
+                    s = const STACK,
+                )
+            }
+        };
+    }
+    hooked_body!(body_on_16, "0x20");
+    hooked_body!(body_on_8, "0x28");
+
+    /// The stack pointers [`needs_alignment`] was entered with.
+    static ENTERED_AT: [AtomicUsize; 2] = [const { AtomicUsize::new(0) }; 2];
+    static ENTERED: AtomicUsize = AtomicUsize::new(0);
+
+    extern "C" fn entered_at(rsp: usize) {
+        let n = ENTERED.fetch_add(1, Ordering::Relaxed);
+        ENTERED_AT[n % 2].store(rsp, Ordering::Relaxed);
+    }
+
+    /// A [`Before`] routine as a compiler may write one: aligned stores to
+    /// its frame, which fault on a stack 8 bytes off. It says where it was
+    /// entered first and stores only if that is right, so that a wrong thunk
+    /// fails the test and not the process. Leaves every volatile register,
+    /// the flags and its shadow space overwritten.
+    #[unsafe(naked)]
+    unsafe extern "C" fn needs_alignment(_: *mut Regs) {
+        std::arch::naked_asm!(
+            "mov [rsp + 0x08], rcx",
+            "mov [rsp + 0x10], rcx",
+            "mov [rsp + 0x18], rcx",
+            "mov [rsp + 0x20], rcx",
+            "push rbx",
+            "mov rbx, rsp",
+            "lea rcx, [rsp + 8]",
+            "and rsp, -16",
+            "sub rsp, 0x20",
+            "call {entered}",
+            "mov rsp, rbx",
+            "pcmpeqd xmm0, xmm0",
+            "movdqa xmm1, xmm0",
+            "movdqa xmm2, xmm0",
+            "movdqa xmm3, xmm0",
+            "movdqa xmm4, xmm0",
+            "movdqa xmm5, xmm0",
+            "sub rsp, 0x20",
+            "test rsp, 0xf",
+            "jnz 2f",
+            "movaps [rsp], xmm0",
+            "movaps [rsp + 0x10], xmm5",
+            "2:",
+            "mov rsp, rbx",
+            "pop rbx",
+            "mov rax, -1",
+            "mov rcx, rax",
+            "mov rdx, rax",
+            "mov r8, rax",
+            "mov r9, rax",
+            "mov r10, rax",
+            "mov r11, rax",
+            // Carry and zero clear.
+            "or eax, eax",
+            "ret",
+            entered = sym entered_at,
+        )
+    }
+
+    #[test]
+    fn a_hook_inside_a_body_calls_its_routine_on_an_aligned_stack_and_leaves_the_registers() {
+        let bodies: [unsafe extern "C" fn(*mut Around); 2] = [body_on_16, body_on_8];
+        for (body, off) in bodies.into_iter().zip([0, 8]) {
+            // SAFETY: the routine's own code, longer than this.
+            let code = unsafe { std::slice::from_raw_parts(body as *const u8, 160) };
+            let at = code
+                .windows(JOIN_END.len())
+                .position(|w| w == JOIN_END)
+                .expect("the hooked instruction");
+            let around = || Around {
+                graph: [0xFF; 0x50],
+                xmm: std::array::from_fn(|i| [0x1000 + i as u64, 0x2000 + i as u64]),
+                general: std::array::from_fn(|i| 0x3000 + i as u64),
+                stack: [0; 2],
+            };
+            let run = || {
+                let mut a = around();
+                // SAFETY: our routine and its whole argument.
+                unsafe { body(&mut a) };
+                a
+            };
+            let plain = run();
+            // SAFETY: our code, not running (one test alone runs it).
+            unsafe { hook_entry(body as usize + at, &JOIN_END, needs_alignment) }.unwrap();
+            let before = ENTERED.load(Ordering::Relaxed);
+            let hooked = run();
+            assert_eq!(ENTERED.load(Ordering::Relaxed), before + 1);
+            // The fixture is what it says: the title's join has rsp on 16
+            // bytes in its body, a function's entry has it 8 off.
+            assert_eq!(plain.stack[0] % 16, off);
+            // The ABI: rsp + 8 on 16 bytes at a function's entry.
+            let entered = ENTERED_AT[before % 2].load(Ordering::Relaxed);
+            assert_eq!(
+                entered % 16,
+                8,
+                "the routine's stack, hooked with rsp % 16 = {off}"
+            );
+            for a in [&plain, &hooked] {
+                assert_eq!(a.xmm, around().xmm);
+                assert_eq!(a.general[..6], around().general[..6]);
+                assert_eq!(a.stack[0], a.stack[1]);
+                assert_eq!(a.graph[0x48..0x4C], [0; 4], "the hooked instruction ran");
+            }
+            assert_eq!(hooked.general[6], plain.general[6], "the flags");
+            assert_eq!(hooked.general[6] & 0x41, 0x41);
+        }
     }
 }
