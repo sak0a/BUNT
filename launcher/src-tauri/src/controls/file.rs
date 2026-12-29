@@ -157,6 +157,8 @@ fn read_line(
                 .contains(&value.to_ascii_lowercase().as_str())
                 .then_some(());
         }
+        // Gone from the engine, which drops the line. Every file saved while it was there has it.
+        "aircraftfire" => return keys_of(value, "").map(|_| ()),
         _ => {
             let own = schema().control(name)?;
             let comment = line.split_once('#').map_or("", |(_, tail)| tail);

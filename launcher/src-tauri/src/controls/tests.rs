@@ -63,6 +63,30 @@ fn a_new_file_says_what_the_engine_and_the_release_have() {
     assert!(!fresh().contains("OnFootHold"));
 }
 
+/// The launcher and F10 wrote a line for every control, with `AircraftFire` among them until the engine dropped it.
+#[test]
+fn a_file_from_before_a_control_was_dropped_is_still_read_and_changed() {
+    let gear = "AircraftGear = G\n";
+    let fire = format!("{gear}AircraftFire = Mouse1, Space\n");
+    let old = engine_defaults().replace(gear, &fire);
+    assert!(old.contains(&fire));
+    let read = file::read(&old);
+    assert!(read.problems.is_empty(), "{:?}", read.problems);
+    assert_eq!(read.keys, file::read(&engine_defaults()).keys);
+
+    let (t, file) = with_file("controls-dropped", &old);
+    run(&t, "look", Value::Null).unwrap();
+    assert_eq!(t.facts()["controls"]["problems"], json!([]));
+    run(&t, "keys", json!({ "Y": ["G"] })).unwrap();
+    assert_eq!(text(&file), old.replace("Y = F\n", "Y = G\n"));
+    assert_eq!(file::repaired(&old), old);
+
+    // As in the engine, a wrong key on that line and any other unknown name are still wrong lines.
+    for wrong in ["AircraftFire = Oops", "AircraftBrake = Space"] {
+        assert_eq!(file::read(wrong).problems.len(), 1, "{wrong}");
+    }
+}
+
 #[test]
 fn a_change_touches_its_own_line_only() {
     let old = engine_defaults()

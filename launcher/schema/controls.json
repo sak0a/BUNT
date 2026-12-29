@@ -177,10 +177,6 @@
       ["G"]
     ],
     [
-      "AircraftFire",
-      ["Mouse1", "Space"]
-    ],
-    [
       "OnFootHold",
       []
     ]
@@ -230,7 +226,6 @@
     "AircraftRollLeft": 4,
     "AircraftRollRight": 4,
     "AircraftGear": 4,
-    "AircraftFire": 4,
     "OnFootHold": 1
   },
   "pad": [
