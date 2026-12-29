@@ -62,7 +62,10 @@ pub struct Mod {
     /// The setting that turns it on.
     pub key: String,
     pub name: String,
+    /// Its page on GitHub and its file there. Empty for one that only comes with the package.
+    #[serde(default)]
     pub repo: String,
+    #[serde(default)]
     pub asset: String,
     /// `Needed`, `Optional` or empty.
     pub vise: String,
@@ -73,17 +76,15 @@ pub struct Mod {
     pub made: Vec<String>,
     /// A pattern for the names in the zip, and where such a file goes.
     pub map: Vec<(String, String)>,
+    /// It comes as `preinstalled\<key>.zip` and is never looked for online.
     pub pin: Option<ModPin>,
 }
 
 #[derive(Deserialize)]
 pub struct ModPin {
     pub tag: String,
-    pub name: String,
-    /// The hash of `preinstalled\<key>.zip`.
+    /// The hash of the zip.
     pub packed: String,
-    pub url: String,
-    pub sha: String,
 }
 
 pub fn pins() -> &'static Pins {

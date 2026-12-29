@@ -19,14 +19,14 @@ use crate::pairs::Pairs;
 use crate::settings::Settings;
 use crate::testing;
 use crate::text::Text;
-use crate::ui::{Done, Kind, Pick, Question, Stop, Ui};
+use crate::ui::{Kind, Pick, Question, Stop, Ui};
 
 use super::super::fetch::{State, Transfer, Transfers};
 use super::super::models::walk;
 use super::super::packages::{Id, Package};
 use super::super::pins::{File, PINS, Pins};
 use super::super::prepare::Start;
-use super::super::{Kit, opti, sync, under};
+use super::super::{Kit, exact, opti, sync, under};
 
 pub fn leak(text: String) -> &'static str {
     Box::leak(text.into_boxed_str())
@@ -60,6 +60,9 @@ pub struct Packages {
     /// Of files inside of the packages, and of the player's own DLL.
     pub extractor: &'static str,
     pub input: &'static str,
+    /// The DLL of DittoSR and the two upscalers of FSR's Exact files.
+    pub ditto: &'static str,
+    pub exact: [&'static str; 2],
 }
 
 impl Packages {
@@ -93,6 +96,8 @@ impl Packages {
             anr: file("anr.zip", PINS.anr),
             extractor: sha(&bytes(self.extractor)),
             inputs: [sha(&bytes(self.input)), PINS.inputs[1]],
+            ditto: sha(&bytes(self.ditto)),
+            exact: self.exact.map(|dll| sha(&bytes(dll))),
         }
     }
 }
@@ -282,6 +287,7 @@ pub fn plan(value: &Value) -> Plan {
             fsr31: opti["Fsr31"].as_bool().unwrap(),
         }),
         amdnr: value["amdnr"].is_object().then(|| pairs(&value["amdnr"])),
+        summary: value["summary"].as_str().unwrap_or_default().to_owned(),
         ..Plan::default()
     }
 }
@@ -341,6 +347,8 @@ impl Twin {
                 "Anr": file(&pins.anr),
                 "Extractor": pins.extractor,
                 "Inputs": pins.inputs,
+                "Ditto": pins.ditto,
+                "Exact": pins.exact,
             },
             "steps": serde_json::from_str::<Value>(&steps).unwrap(),
         })
@@ -440,27 +448,34 @@ impl Twin {
 
     fn prepare(&self, ui: &Player, step: &Value) -> Value {
         let mut plan = plan(&step["plan"]);
+        let gpu = step["gpu"].as_str().unwrap_or_default();
         let hardware = Hardware {
             generation: match step["gen"].as_str().unwrap() {
                 "RDNA4" => Gen::Rdna4,
+                "RDNA2" => Gen::Rdna2,
                 _ => Gen::Rdna3,
             },
+            is_amd: gpu.contains("Radeon"),
+            gpu: gpu.to_owned(),
             ..Hardware::default()
         };
+        let mut settings = Settings::read(&Document::parse(""));
+        settings.set("NativeFsrExact", step["exact"].as_str().unwrap_or("Off"));
         let start = Start {
             kit: &self.kit,
             ui,
             transfers: &self.jobs,
             hardware: &hardware,
-            settings: &Settings::read(&Document::parse("")),
+            settings: &settings,
             engine: "jaxe.exe",
             run: run_of(step),
         };
-        let result: Done = start.prepare(&mut plan);
+        let result = start.prepare(&mut plan);
         match result {
             Err(Stop::Cancelled) => json!("cancelled"),
             Err(Stop::Failed(lines)) => json!(format!("failed: {lines:?}")),
-            Ok(()) => {
+            Ok(is_own) => {
+                let fsr = exact::resolve(&self.kit, &hardware, &settings, &mut plan, is_own);
                 let all = |pairs: &Pairs| -> Map<_, _> {
                     let list = pairs.iter();
                     list.map(|(k, v)| (k.to_owned(), json!(v))).collect()
@@ -468,7 +483,7 @@ impl Twin {
                 let opti = plan.opti.as_ref().map(|o| {
                     json!({ "Mode": o.mode, "Count": o.count, "Upscaler": o.upscaler, "Fsr31": o.fsr31 })
                 });
-                json!({ "plan": {
+                json!({ "fsr": fsr, "plan": {
                     "Env": all(&plan.env),
                     "Game": all(&plan.game),
                     "Summary": plan.summary,
@@ -691,6 +706,10 @@ fn check_pins(theirs: &Value) {
     }
     assert_eq!(theirs["AmdNrExtractorSha"], PINS.extractor);
     assert_eq!(theirs["AmdNrInputSha"], json!(PINS.inputs));
+    assert_eq!(theirs["DittoSrHash"], PINS.ditto);
+    let exact = ["rx6000", "rx7000"].map(|name| &theirs["NativeFsrHashes"][name]);
+    let exact = exact.map(|hash| hash.as_str().unwrap().to_uppercase());
+    assert_eq!(exact.each_ref().map(String::as_str), PINS.exact);
 }
 
 /// The ini of the tests has every key that `jaxe.ps1` would change, or a wrong value could go unseen.

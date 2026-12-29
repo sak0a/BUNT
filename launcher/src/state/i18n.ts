@@ -94,6 +94,8 @@ export function choiceText(key: string, value: string): string {
   if (key === "Theme" || key === "Language") return value;
   if (key === "FlickerProtection") return t(`shadow.${value}`);
   if (key === "AmdNrQuickNr" && value === "On") return "AMD-NR";
+  // It is a window without a frame, as large as the screen.
+  if (key === "Window" && value === "Fullscreen") return `${t("opt.Fullscreen")} (${t("opt.Borderless")})`;
   if (rows.get(key)?.row.kind === "slider" && value !== "Default") return sliderText(key, value);
   if (code === "en") return value;
   const plain = withoutStar(value);

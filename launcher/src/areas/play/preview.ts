@@ -1,6 +1,6 @@
 import type { Question } from "../../bridge/types.ts";
 import type { Text } from "../../state/i18n.ts";
-import { rows } from "../../state/schema.ts";
+import { isOn, same } from "../../state/values.ts";
 import type { PreviewArea, World } from "../preview.ts";
 import type { GameFolder, PlayStatus, Series, Setup } from "./facts.ts";
 
@@ -8,6 +8,7 @@ const text = (key: string, ...args: (string | Text)[]): Text => ({ key, args });
 const message = (kind: Question["kind"], line: Text): Question => ({ kind, lines: [line], buttons: [text("app.ok")] });
 
 const own: Series = "RX 9000";
+const pc = { own, family: own, model: "RX 9070 XT", generic: false, polaris: false, legacy: false, low: false, small: false };
 const gigabyte = 2 ** 30;
 
 const folder: GameFolder = { state: "ok", path: "C:\\Games\\Night Drive", exe: "Game.exe", id: "4A3B2C1D" };
@@ -37,7 +38,7 @@ function set(world: World, slot: number, changes: Partial<Setup>): void {
 export const preview: PreviewArea = {
   facts: {
     gameFolder: folder,
-    playProfile: { picked: own, own, polaris: false, low: false, small: false },
+    playProfile: { picked: own, ...pc },
     playStatus: status,
     setups,
     lastSession: { session: { when: "2026-12-23T20:41:00", minutes: 73, avg: 88, peak: 117, samples: [79,83,90,84,86,95,96,81,75,97,88,83,82,91,117,95,87,82,88,97,90,93,78,71,82,95,86,81,90,93,89,85], busy: 71, freezes: 0, hitches: 6 } },
@@ -54,10 +55,7 @@ export const preview: PreviewArea = {
       world.job("play.openSaves", async (stage) => {
         await stage.ask(message("info", text("play.noData", "C:\\Users\\Player\\AppData\\Local\\jaxe\\data\\4A3B2C1D")));
       }),
-    profile: ({ series }: { series: Series }, world) => {
-      const reset = [...rows.values()].filter(({ row }) => row.choices.includes("Profile")).map(({ row }) => [row.key, "Profile"]);
-      world.change({ ...Object.fromEntries(reset), Profile: series });
-    },
+    profile: (_, world) => world.change({ GenericProfile: "Off" }),
     saveSlot: ({ slot }: { slot: number }, world) => {
       const { Theme: _theme, Language: _language, AutoHideHelp: _help, ...values } = world.values;
       kept.set(slot, values);
@@ -72,7 +70,7 @@ export const preview: PreviewArea = {
     },
   },
   refresh: (world) => {
-    const picked = (["RX 9000", "RX 7000", "RX 6000", "Other"] as const).find((series) => series === world.values.Profile) ?? own;
-    world.fact("playProfile", { picked, own, polaris: false, low: false, small: false });
+    const generic = isOn(world.values, "GenericProfile");
+    world.fact("playProfile", { ...pc, picked: generic ? "Other" : own, generic, legacy: !same(world.values.LegacyGpu ?? "Auto", "Auto") });
   },
 };

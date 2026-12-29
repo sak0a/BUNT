@@ -4,9 +4,11 @@ import { button } from "../../controls/button.ts";
 import { setTip } from "../../controls/tooltip.ts";
 import { h } from "../../dom.ts";
 import { icon } from "../../icons/index.ts";
-import { chip, item, panel } from "../../pages/parts.ts";
+import { chip, item, note, panel } from "../../pages/parts.ts";
 import type { View } from "../../pages/row.ts";
 import { say, t } from "../../state/i18n.ts";
+import type { World } from "../../state/rules.ts";
+import { same } from "../../state/values.ts";
 import type { ShaderHeap } from "../fixes/facts.ts";
 import { heapState } from "../fixes/texts.ts";
 import type { Hardware, Rebar } from "./facts.ts";
@@ -19,6 +21,19 @@ export function heapChip(heap: ShaderHeap | undefined): HTMLElement[] {
   const element = chip(t("fixes.heapChip", heapState(heap)), heap.acts.includes("set") ? "accent" : "plain");
   setTip(element, `${t("nav.Fixes")} → ${t("fixes.heapTitle")}`);
   return [element];
+}
+
+/** Update-CpuRamBadge: which of the helpers for a weak processor or little memory the next start has by itself. */
+export function supportBadge({ values, facts: { hardware, launch } }: World): { detail: string; reasons: string[] } | undefined {
+  if (!hardware || !launch || !same(values.SupportPack ?? "Auto", "Auto")) return;
+  const parts = [];
+  const reasons = ["Storage", "Apu", "Dsp"].filter((part) => launch.support.includes(part.toLowerCase())).map((part) => t(`lbl.Pack${part}`));
+  if (reasons.length > 0) parts.push(t("hardware.cpuBadge", hardware.cores, hardware.threads));
+  if (launch.support.includes("ram")) {
+    parts.push(t("pack.ramBadge", hardware.ramGb));
+    reasons.push(t("lbl.PackRam"));
+  }
+  return parts.length > 0 ? { detail: parts.join("   ·   "), reasons } : undefined;
 }
 
 function chips({ generation, vramGb, classicVramGb, ramGb, ramNotice, threads }: Hardware, heap: ShaderHeap | undefined): HTMLElement[] {
@@ -78,11 +93,19 @@ export function hardwareCard(app: App): View {
   const list = h("div", { class: "hardware-chips" });
   const rebar = rebarButton(app);
   const head = item({ glyph: "E7F4", title: gpu, text: cpu, tone: "accent" });
+  const support = h("span");
+  const badge = note(h("div", {}, h("b", {}, t("pack.autoBadge")), h("br"), support), "good", "E73E");
   let drawn: Hardware | undefined;
   let drawnHeap: ShaderHeap | undefined;
 
   const sync = () => {
     rebar.sync();
+    const used = supportBadge({ values: app.settings.values, facts: app.facts.known });
+    badge.hidden = !used;
+    if (used) {
+      support.textContent = used.detail;
+      setTip(badge, used.reasons.join("\n"));
+    }
     const { hardware, shaderHeap } = app.facts.known;
     if (!hardware || (hardware === drawn && shaderHeap === drawnHeap)) return;
     [drawn, drawnHeap] = [hardware, shaderHeap];
@@ -91,5 +114,5 @@ export function hardwareCard(app: App): View {
     list.replaceChildren(...chips(hardware, shaderHeap));
   };
   sync();
-  return { element: panel(t("hardware.thisPc"), h("div", { class: "hardware-card" }, head, list, rebar.element, pageFileItem(app))), sync };
+  return { element: panel(t("hardware.thisPc"), h("div", { class: "hardware-card" }, head, list, badge, rebar.element, pageFileItem(app))), sync };
 }

@@ -265,6 +265,7 @@ pub struct Release {
 
 #[derive(Clone, Deserialize)]
 pub struct Asset {
+    pub id: Option<u64>,
     pub name: String,
     pub browser_download_url: String,
     pub digest: Option<String>,
@@ -288,6 +289,7 @@ impl Release {
     /// A release by its tag, with these files at their plain download links.
     pub fn by_tag(repo: &str, tag: &str, files: &[&str]) -> Self {
         let link = |name: &&str| Asset {
+            id: None,
             name: (*name).to_owned(),
             browser_download_url: format!(
                 "https://github.com/{repo}/releases/download/{tag}/{name}"

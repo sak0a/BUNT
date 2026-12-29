@@ -232,7 +232,7 @@ impl Basis {
         if has(&plan.env, "JAXE_ULTRAWIDE") {
             fs::create_dir_all(install.root.join("ultrawide"))?;
         }
-        neural::prepare(ctx, ui, &hardware, &settings, &mut plan, how.run)?;
+        let is_own = neural::prepare(ctx, ui, &hardware, &settings, &mut plan, how.run)?;
         ui.check()?;
         launch::set_frame_gen_key(&mut plan);
         if options.irradiance_limit {
@@ -253,12 +253,14 @@ impl Basis {
             false => drop(plan.env.remove("JAXE_RECOVERY_SESSION")),
         }
 
+        let fsr = neural::fsr_path(ctx, &hardware, &settings, &mut plan, is_own);
+
         fs::create_dir_all(install.logs())?;
         fs::create_dir_all(saves::data_root(ctx))?;
         let stamp = free_stamp(&install.logs());
         let program = self.dir.join(&self.title.exe);
         let mut launch = Launch {
-            env: environment(ctx, &settings, &self.dir, &plan, &stamp),
+            env: environment(ctx, &settings, &self.dir, &fsr, &plan, &stamp),
             arguments: arguments(&program, &plan.cmd, skip_intro),
             program,
             log: install.logs().join(format!("run-{stamp}.log")),
@@ -297,11 +299,12 @@ fn only_now(options: &Options) -> &'static [(&'static str, &'static str)] {
         &[
             ("Engine", "Auto"),
             ("Profile", "RX 6000"),
+            ("GenericProfile", "Off"),
             ("ModMenu", "On"),
             ("StreamBudget", "Auto"),
         ]
     } else if options.irradiance_limit {
-        &[("Engine", "Newest")]
+        &[("Engine", "Newest"), ("GenericProfile", "Off")]
     } else {
         &[]
     }

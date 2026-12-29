@@ -121,13 +121,13 @@ pub struct Second {
 #[serde(rename_all = "camelCase", default)]
 pub struct Report {
     pub format: String,
-    /// The folder's name, `bench-yyyyMMdd-HHmmss` on this PC's clock.
+    /// The folder's name, `bench-yyyyMMdd-HHmmss-` on this PC's clock and 32 characters of its own.
     pub id: String,
     /// When it was scored, in UTC.
     pub made: String,
     pub state: State,
-    /// Why it cannot be compared, by code: `crashed`, `deviceLost`, `late`, `view`, `deaths`, `unfinished`, `noLog`,
-    /// `noFrames`, `partial`, `short`, `shaders`, `diagnostics`, `noRoute`.
+    /// Why it cannot be compared, by code: `crashed`, `deviceLost`, `late`, `view`, `focus`, `deaths`, `unfinished`,
+    /// `noLog`, `noFrames`, `partial`, `short`, `shaders`, `diagnostics`, `noRoute`.
     pub reasons: Vec<String>,
     /// What the game ended with when it ended by itself, `0xC0000005`.
     pub exit: Option<String>,
@@ -394,6 +394,7 @@ pub fn build(scored: &Scored, run: &Run, shield: &Shield) -> Report {
     add("crashed", !lost && (gone || fatal));
     add("late", run.end == End::Late);
     add("view", !scored.valid);
+    add("focus", scored.unfocused > 0);
     add("deaths", scored.deaths > 0);
     add(
         "unfinished",
@@ -814,6 +815,7 @@ mod tests {
                     r"C:\Users\Mara\Games\jaxe\logs\perf-20261224-120000.csv"
                 ),
             ],
+            unfocused: 0,
             valid: true,
             deaths: 0,
             started: true,

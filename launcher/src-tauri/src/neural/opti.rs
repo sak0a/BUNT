@@ -156,6 +156,12 @@ pub fn set(kit: &Kit, ui: &dyn Ui, opti: Option<&Opti>) -> Done<Placed> {
         clean(kit, ui)?;
         return Ok(Placed::None);
     }
+    let mode = Mode::of(opti);
+    if mode.is_upscaler()
+        && let Some(placed) = stand_in(kit, ui, mode)?
+    {
+        return Ok(placed);
+    }
     if !is_free(kit, ui, PROXY)? {
         return refuse(kit, ui, PROXY, text!("neural.slotOpti"));
     }
@@ -166,12 +172,137 @@ pub fn set(kit: &Kit, ui: &dyn Ui, opti: Option<&Opti>) -> Done<Placed> {
     Ok(Placed::Ours)
 }
 
+/// What a pick makes of OptiScaler.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Mode {
+    /// XeSS frame generation at 3x or 4x.
+    Xefg,
+    /// Apex Neural Rendering's frame generation.
+    Anr,
+    /// DittoSR or FSR 4.1.2 Lite in the place of the upscaler, with no frame generation.
+    Ditto,
+    Lite,
+}
+
+impl Mode {
+    pub fn of(opti: &Opti) -> Self {
+        let is = |name: &str| opti.mode.eq_ignore_ascii_case(name);
+        match () {
+            () if is("anr") => Self::Anr,
+            () if is("dittosr") => Self::Ditto,
+            () if is("lite") => Self::Lite,
+            () => Self::Xefg,
+        }
+    }
+
+    /// Only the upscaler is another.
+    pub fn is_upscaler(self) -> bool {
+        matches!(self, Self::Ditto | Self::Lite)
+    }
+}
+
+/// `Test-DittoSrProvider`: the player's DittoSR is there, whole and the only one, and `optiscaler\OptiScaler.ini` has
+/// every key that picks it. With a part of that, OptiScaler would take another upscaler without a word.
+fn has_ditto(kit: &Kit) -> bool {
+    const KEYS: [(&str, &str); 8] = [
+        ("Upscalers", "Dx12Upscaler"),
+        ("Libraries", "OptiDllPath"),
+        ("Inputs", "EnableFfxInputs"),
+        ("Inputs", "UseFfxInputs"),
+        ("FrameGen", "Enabled"),
+        ("FrameGen", "FGInput"),
+        ("FrameGen", "FGOutput"),
+        ("Plugins", "LoadAsiPlugins"),
+    ];
+    if !has_keys(kit, &KEYS) {
+        return false;
+    }
+    let mut folder = kit.bin.clone();
+    for part in ["OptiScaler", "custom", "DittoSR", "ffx"] {
+        folder.push(part);
+        if !fs::symlink_metadata(&folder).is_ok_and(|m| m.is_dir()) {
+            return false;
+        }
+    }
+    let Ok(list) = fs::read_dir(&folder) else {
+        return false;
+    };
+    // OptiScaler takes the first DLL of the folder.
+    let is_dll = |path: &PathBuf| {
+        path.extension()
+            .is_some_and(|e| e.eq_ignore_ascii_case("dll"))
+    };
+    let dlls: Vec<_> = list.flatten().map(|e| e.path()).filter(is_dll).collect();
+    let [dll] = &dlls[..] else { return false };
+    let name = dll.file_name().unwrap_or_default();
+    name.eq_ignore_ascii_case(DITTO_DLL)
+        && fs::symlink_metadata(dll).is_ok_and(|m| m.is_file())
+        && files::sha256(dll).is_ok_and(|hash| hash.eq_ignore_ascii_case(kit.pins.ditto))
+}
+
+const DITTO_DLL: &str = "amd_fidelityfx_dx12.dll";
+
+/// Whether the launcher's own `OptiScaler.ini` has all of these. An empty section stands for any.
+fn has_keys(kit: &Kit, keys: &[(&str, &str)]) -> bool {
+    let Ok(text) = optini::read(&kit.root.join("optiscaler").join("OptiScaler.ini")) else {
+        return false;
+    };
+    let mut section = "";
+    let mut known = vec![];
+    for line in text.lines() {
+        if let Some(name) = header(line, Form::Tight) {
+            section = name;
+        } else if let Some((key, false, _)) = entry(line) {
+            known.push((section, key));
+        }
+    }
+    let is = |a: &str, b: &str| a.eq_ignore_ascii_case(b);
+    keys.iter().all(|(section, key)| {
+        let mut known = known.iter();
+        known.any(|(s, k)| (section.is_empty() || is(s, section)) && is(k, key))
+    })
+}
+
+/// The two that stand in for the upscaler take nothing away from the player, not even a file that one of them changed:
+/// `Some` when OptiScaler stays as it is or is not for this start.
+fn stand_in(kit: &Kit, ui: &dyn Ui, mode: Mode) -> Done<Option<Placed>> {
+    if mode == Mode::Ditto
+        && let Some(mark) = read_mark(kit)
+    {
+        let is_known = |proxy: &String| PROXIES.iter().any(|p| p.eq_ignore_ascii_case(proxy));
+        let ini = kit.opti_ini();
+        let is_right = mark.proxy.as_ref().is_some_and(is_known)
+            && files::sha256(&ini).is_ok_and(|hash| hash.eq_ignore_ascii_case(&mark.hash));
+        if ini.exists() && !is_right {
+            let makes_frames = makes_frames(&ini);
+            return Ok(Some(Placed::Own { makes_frames }));
+        }
+    }
+    let has_it = match mode {
+        Mode::Ditto => has_ditto(kit),
+        // An older template cannot ask for it.
+        _ => has_keys(kit, &[("", "Fsr4Model"), ("", "Fsr4GpuSupport")]),
+    };
+    let is_free = is_free(kit, ui, PROXY)?;
+    if has_it && is_free {
+        return Ok(None);
+    }
+    clean(kit, ui)?;
+    let is_own = !is_free && mode == Mode::Ditto;
+    Ok(Some(match is_own {
+        true => Placed::Own {
+            makes_frames: false,
+        },
+        false => Placed::None,
+    }))
+}
+
 /// The files of a pick, and at last the proxy. `false` when another file took its place.
 fn files_for(kit: &Kit, ui: &dyn Ui, opti: &Opti, first: &dyn Fn() -> Done) -> Done<bool> {
     let from = kit.root.join("optiscaler");
     let own = kit.bin.join("OptiScaler");
     fs::create_dir_all(own.join("plugins"))?;
-    if !is_anr(opti) {
+    if Mode::of(opti) == Mode::Xefg {
         // The MFG Unlocker (MIT) for 3x and 4x on any card. OptiScaler loads its own XeSS files from bin\OptiScaler\,
         // or the unlocker's hooks never see jaxe's calls and the limit of 2x holds.
         let unlocker = from.join("plugins").join("MFGUnlocker.asi");
@@ -190,10 +321,6 @@ fn files_for(kit: &Kit, ui: &dyn Ui, opti: &Opti, first: &dyn Fn() -> Done) -> D
     let text = optini::read(&from.join("OptiScaler.ini"))?;
     let lines = optini::rewrite(&text, &wanted(kit, opti), Form::Tight);
     put(kit, ui, &lines, None, &kit.opti_dll(), first)
-}
-
-fn is_anr(opti: &Opti) -> bool {
-    opti.mode.eq_ignore_ascii_case("anr")
 }
 
 /// The values for `optiscaler\OptiScaler.ini`. GPU spoofing stays off, or the layer would take an AMD card for another
@@ -220,7 +347,41 @@ fn wanted(kit: &Kit, opti: &Opti) -> Changes {
     }
     // Home. The mod menu VISE has Insert, OptiScaler's own default.
     set.section("Menu", &[("ShortcutKey", "0x24")]);
-    if is_anr(opti) {
+    let mode = Mode::of(opti);
+    if mode.is_upscaler() {
+        if mode == Mode::Ditto {
+            set.set("Upscalers", "Dx12Upscaler", "DittoSR");
+            set.set("Libraries", "OptiDllPath", "OptiScaler");
+        } else {
+            // OptiScaler has a number for what the card counts as, and one for the model.
+            set.section(
+                "FSR",
+                &[
+                    ("UpscalerIndex", "0"),
+                    ("Fsr4GpuSupport", "4"),
+                    ("Fsr4Model", "3"),
+                ],
+            );
+        }
+        set.section(
+            "Inputs",
+            &[
+                ("EnableFfxInputs", "true"),
+                ("UseFfxInputs", "true"),
+                ("EnableDlssInputs", "false"),
+                ("EnableXeSSInputs", "false"),
+            ],
+        );
+        set.section(
+            "FrameGen",
+            &[
+                ("Enabled", "false"),
+                ("FGInput", "nofg"),
+                ("FGOutput", "nofg"),
+            ],
+        );
+        set.section("Plugins", &[("LoadAsiPlugins", "false")]);
+    } else if mode == Mode::Anr {
         set.section(
             "FrameGen",
             &[

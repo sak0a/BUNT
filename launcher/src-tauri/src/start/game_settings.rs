@@ -119,9 +119,14 @@ pub fn resolve(
     let mut write = vec![];
     let mut reflection_changed = false;
     let same_preset = ["Console", "Profile"].iter().all(|key| {
-        wrote
-            .get(&format!("pick_{key}"))
-            .is_none_or(|value| settings.is(key, value))
+        let noted = wrote.get(&format!("pick_{key}"));
+        noted.is_none_or(|value| match value {
+            // `Profile` had it once, for what is Auto now.
+            _ if *key == "Profile" && value.eq_ignore_ascii_case("Other") => {
+                settings.is(key, "Auto")
+            }
+            _ => settings.is(key, value),
+        })
     });
     let pro = settings.is("Console", "PS5 Pro") && !rules.old_engine;
     let keys: Vec<String> = game.iter().map(|(k, _)| k.to_owned()).collect();
@@ -264,6 +269,15 @@ pub fn resolve(
     }
 
     // F10 may have changed the reflections and the global illumination. Both are settled before either is written.
+    if pro
+        && settings.is("D_reflection_quality", "Profile")
+        && same(game.get("reflection_quality"), Some("ultra"))
+        && one_of(game.text("global_illumination_quality"), &["low", "medium"])
+    {
+        // A change of the global illumination alone also takes back the full size of the reflections.
+        game.set("reflection_quality", "default");
+        reflection_changed = true;
+    }
     if reflection_changed && game.contains("full_size_reflections") {
         let low = !pro && is_low_end(rules.hardware, &settings);
         set_reflections(&mut game, &settings, low);

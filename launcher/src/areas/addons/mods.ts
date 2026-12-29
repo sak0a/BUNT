@@ -25,10 +25,13 @@ function modState(app: App, { key, name, repo, pin }: Mod): View {
       // The focus would be lost with the button that was just used.
       if (!there && document.activeElement === remove) get.focus();
       remove.hidden = !there;
-      const text = t(have || pin ? "btn.update" : "btn.install");
+      // One that comes with the package has no updates.
+      if (pin && have && document.activeElement === get) remove.focus();
+      get.hidden = Boolean(pin && have);
+      const text = t(have ? "btn.update" : "btn.install");
       get.lastElementChild!.textContent = text;
       get.setAttribute("aria-label", `${text}: ${name}`);
-      setTip(get, [have, `github.com/${repo}`].filter(Boolean).join(", "));
+      setTip(get, [have, pin ? `preinstalled\\${key}.zip` : `github.com/${repo}`].filter(Boolean).join(", "));
       why.hidden = !out;
       why.replaceChildren(...(out ? [note(t("addons.outForNow", say(out)))] : []));
     },

@@ -34,7 +34,7 @@ pub trait Launcher {
     fn start(&self, settings: &Settings) -> Done<Option<(PathBuf, Box<dyn Game>)>>;
 }
 
-/// The benchmark waits for the last log writes even if the game exited.
+/// Waits the whole time, also when the game exits meanwhile.
 pub fn wait(ui: &dyn Ui, game: &mut dyn Game, time: Duration) -> Done {
     wait_for(ui, game, time, false)
 }
@@ -74,7 +74,7 @@ pub fn close(ui: &dyn Ui, game: &mut dyn Game) {
 }
 
 /// The real one. What it started ends with it, such as a game that started again in its own place. Other installs' games
-/// are not touched, unlike with `bench-watch.ps1`.
+/// are not touched.
 pub struct Engine {
     child: Child,
     since: Instant,

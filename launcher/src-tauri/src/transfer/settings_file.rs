@@ -10,16 +10,16 @@ use crate::files;
 use crate::ini::Document;
 use crate::neural::gone;
 use crate::schema::schema;
-use crate::settings::Settings;
+use crate::settings::{OF_THIS_PC, Settings};
 use crate::ui::Done;
 
 /// A real export has a few kilobytes.
 const LARGEST: u64 = 1 << 20;
 
 /// Whether a setting is in exports at all: those with a list to pick from. Sending crash reports is each player's own
-/// decision, so it is not one of them.
+/// decision, and what a PC's own hardware needs is of no use on another one, so those are not.
 pub(super) fn is_shared(key: &str) -> bool {
-    !schema().choices(key).is_empty() && key != "CrashReports"
+    !schema().choices(key).is_empty() && key != "CrashReports" && !OF_THIS_PC.contains(&key)
 }
 
 /// `Write-LauncherSettings`: the settings for a file that others may see, without private keys and paths.

@@ -185,7 +185,11 @@ impl Machine {
     /// `Initialize-ProfileHardware`: what the profile rules of these settings see, `$hw`.
     pub fn for_rules(&self, settings: &Settings) -> Hardware {
         let known = self.known();
-        if settings.is("ProfileRules", "Classic") {
+        // The older rules predate the support for RDNA 1 and would not know such a card.
+        let is_rdna1 = [&known.updated, &known.classic]
+            .iter()
+            .any(|hardware| hardware.generation == Gen::Rdna1);
+        if settings.is("ProfileRules", "Classic") && !is_rdna1 {
             let mut hardware = (*known.classic).clone();
             // Only Classic uses a capped reading, and only for compatibility.
             if let Some(gb) = hardware

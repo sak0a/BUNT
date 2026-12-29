@@ -109,6 +109,7 @@
   "hardware.requirements": "Windows requirements",
   "hardware.vram": "{0} GB VRAM",
   "hardware.ram": "{0} GB RAM",
+  "hardware.cpuBadge": "CPU {0}C / {1}T",
   "hardware.detectRx6000": "RX 6000: {0} / {1} → {2}",
   "hardware.detectSwitches": "{0} → {1}",
   "hardware.noDrives": "Could not list local drives. Check your drives and try again.",

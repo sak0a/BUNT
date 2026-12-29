@@ -16,6 +16,8 @@ use crate::text;
 use crate::text::Text;
 use crate::ui::{Kind, Question};
 
+pub(crate) use profiles::is_legacy;
+
 mod discord;
 mod folder;
 #[cfg(test)]

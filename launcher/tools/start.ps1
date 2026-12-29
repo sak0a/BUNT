@@ -13,7 +13,7 @@ $slash = [string][IO.Path]::DirectorySeparatorChar
 
 # .NET takes a backslash for a part of the name where the separator is another one. Patterns keep theirs.
 function Get-Portable([string]$text) {
-    [regex]::Replace($text, '(?<=\$Root|\$Bin|\$TitleId|logs|launcher|bench|vise-patched)\\(?=[a-z$])', $slash)
+    [regex]::Replace($text, '(?<=\$Root|\$Bin|\$TitleId|\$stock|\$folder|logs|launcher|bench|vise-patched|fsr-exact)\\(?=[a-z$])', $slash)
 }
 $functions = @{}
 foreach ($ast in @($parts) + $main) {
@@ -22,11 +22,11 @@ foreach ($ast in @($parts) + $main) {
 foreach ($name in 'Remove-Star', 'Get-Profile', 'Set-ReflectionSettings', 'Set-GameSettings', 'Sync-FromGameNow', 'Set-FrameGenKey',
         'Test-WantOldEngine', 'Test-Rx6000Package', 'Test-OldEngine', 'Select-PlayEngine', 'Test-FlareEngine', 'Set-RadeonLighting',
         'Set-IrradianceLimitProfile', 'Get-PlayRecovery', 'Save-PlayRecovery', 'Complete-PlayRecovery', 'Write-PlayHistory',
-        'Get-RecipeId', 'Get-RecipeKeys', 'Save-PlayRecipe', 'Restore-PlayRecipe', 'Write-ProfileRecord', 'Protect-ReportSecrets', 'Start-Game') {
+        'Get-RecipeId', 'Get-RecipeKeys', 'Save-PlayRecipe', 'Restore-PlayRecipe', 'Write-ProfileRecord', 'Protect-ReportSecrets', 'Resolve-NativeFsrPath', 'Start-Game') {
     . (New-Piece (Get-Portable $functions[$name].Extent.Text))
 }
 $tables = 'LinkedQuality', 'LinkedFsr', 'LinkedFrameGen', 'LinkedRes', 'LinkedUw', 'LinkedDisplay', 'LinkedRate', 'LinkedFov', 'LinkedAntiLag',
-    'LinkedSharpening', 'LinkedSharpAliases', 'FlareChoices', 'LowGame', 'ModCatalog', 'Rx6000Ver'
+    'LinkedSharpening', 'LinkedSharpAliases', 'FlareChoices', 'LowGame', 'ModCatalog', 'Rx6000Ver', 'NativeFsrHashes'
 foreach ($statement in @($main) + $parts | ForEach-Object { $_.EndBlock.Statements }) {
     if ($statement -is [Management.Automation.Language.AssignmentStatementAst] -and (Get-Target $statement) -in $tables) { . (New-Piece $statement.Extent.Text) }
 }

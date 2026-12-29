@@ -28,7 +28,7 @@ function dice(seed) {
 /** Situations with a dozen settings changed each, some spelled another way, as a hand or an older version leaves them. */
 function situations(count) {
   const next = dice(7);
-  const list = inPages("Graphics", "Detail", "Frame generation", "Frame warp", "Controls", "Customization", "System").filter(({ kind, key }) => kind !== "text" && key !== "Language");
+  const list = inPages("Play", "Graphics", "Detail", "Frame generation", "Frame warp", "Controls", "Customization", "System").filter(({ kind, key }) => kind !== "text" && key !== "Language");
   const spell = [(text) => text, (text) => text, (text) => text.toLowerCase(), (text) => text.replace(/^★ /, ""), () => "no such choice"];
   return Array.from({ length: count }, (_, i) => {
     const set = {};
@@ -39,7 +39,10 @@ function situations(count) {
     if (i % 5 === 1) set.Ultrawide = schema.ultrawide.at(-1);
     if (i % 5 === 2) set.Extra = "JAXE_A=1; jaxe_probe_opt=0";
     if (i % 5 === 3) set.StreamBudget = "1650";
-    return { set, old: next(3) === 0, flare: next(3) > 0, starburst: next(3) > 0 };
+    if (i % 4 === 1) set.SupportPack = "Custom";
+    // The parts of Hardware support that the plan has.
+    const support = ["storage", "textures", "ram", "apu", "dsp"].filter(() => next(2) === 0);
+    return { set, old: next(3) === 0, flare: next(3) > 0, starburst: next(3) > 0, support };
   });
 }
 
@@ -122,9 +125,12 @@ test("a slider goes to and from the profile the same way", () => {
 });
 
 test("every choice reads the same, in English and in another language", async () => {
+  // jaxe.ps1 shows these in English: its own language files do not have them.
+  const own = JSON.parse(readFileSync(new URL("../src/translations/de.json", import.meta.url), "utf8"));
+  const isOurs = (language, choice) => language === "Deutsch" && `opt.${choice}` in own;
   for (const language of new Set(theirs.texts.map(([name]) => name))) {
     await setLanguage(language);
-    differences(theirs.texts.filter(([name, , choice]) => name === language && choice !== GONE).map(([, key, choice, real]) => ({ language, key, choice, ours: choiceText(key, choice), real })));
+    differences(theirs.texts.filter(([name, , choice]) => name === language && choice !== GONE && !isOurs(language, choice)).map(([, key, choice, real]) => ({ language, key, choice, ours: choiceText(key, choice), real })));
   }
   await setLanguage("English");
 });
@@ -133,8 +139,8 @@ test("the same rows are there, can be used and count as changed in mixed situati
   assert.equal(theirs.situations.length, 40);
   const states = situations(40);
   const list = theirs.situations.flatMap(({ set, rows: real }, i) => {
-    const { old, flare, starburst } = states[i];
-    const world = { values: { ...defaults, Extra: "", ...set }, facts: { engine: { old, flare, lens: starburst } } };
+    const { old, flare, starburst, support } = states[i];
+    const world = { values: { ...defaults, Extra: "", ...set }, facts: { engine: { old, flare, lens: starburst }, launch: { support, profile: {} } } };
     return Object.entries(real)
       .map(([key, { value, enabled, visible: there, changed }]) => ({
         key,
@@ -149,7 +155,7 @@ test("the same rows are there, can be used and count as changed in mixed situati
 });
 
 test("the last explicit upscaler or TAA pick resolves only incompatible choices", () => {
-  for (const Upscaler of ["FSR", "XeSS"]) {
+  for (const Upscaler of ["FSR", "XeSS", "FSR 4.1.2 Lite (Experimental)", "DittoSR (Experimental)"]) {
     for (const Taa of ["Native TAA (no upscaler)", "Off"]) {
       const values = { Upscaler, Taa, FrameGen: "Off" };
       assert.deepEqual(picked(row("Upscaler"), Upscaler, values), { Upscaler, Taa: "Default" });

@@ -1,10 +1,14 @@
+import "./dom.mjs";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { driveText } from "../src/areas/hardware/drives.ts";
 import { rules } from "../src/areas/hardware/rules.ts";
 import { setLanguage } from "../src/state/i18n.ts";
-import { availability, isChanged, resets, shown, visible } from "../src/state/rules.ts";
+import { asks, availability, baseOf, isChanged, resets, shown, visible } from "../src/state/rules.ts";
 import { defaults, rows, schema } from "../src/state/schema.ts";
+
+globalThis.window = new EventTarget();
+const { supportBadge } = await import("../src/areas/hardware/card.ts");
 
 const row = (key) => rows.get(key).row;
 const newest = { old: false, lens: true, flare: true };
@@ -47,6 +51,35 @@ test("lens effects say what they need, and do not count while the engine cannot 
   assert.equal(availability(lens, world({}, newest)).why, undefined);
 });
 
+test("the parts of Hardware support show what this PC uses, and are the player's only with Custom", () => {
+  const ram = row("PackRam");
+  const pc = (values, support = []) => ({ values: { ...defaults, ...values }, facts: { engine: newest, launch: { support, profile: {} } } });
+  const seen = (where) => [shown(ram, where), availability(ram, where).enabled, isChanged(ram, where), resets(ram, where)];
+  assert.deepEqual(seen(pc({}, ["ram"])), ["On", false, false, false]);
+  assert.deepEqual(seen(pc({}, ["storage"])), ["Off", false, false, false]);
+  // A saved pick stays for later, unseen.
+  assert.deepEqual(seen(pc({ SupportPack: "Off", PackRam: "On" })), ["Off", false, false, false]);
+  assert.deepEqual(seen(pc({ SupportPack: "custom", PackRam: "On" }, ["ram"])), ["On", true, true, true]);
+  assert.equal(availability(ram, pc({ SupportPack: "Custom", PackRam: "On" }, ["ram"])).why, undefined);
+  assert.equal(availability(ram, pc({ SupportPack: "Custom", PackRam: "On" })).why, "pack.skipped");
+  assert.equal(availability(ram, { values: { ...defaults, SupportPack: "Custom", PackRam: "On" }, facts: {} }).why, undefined, "the plan is not known yet");
+  assert.equal(baseOf(ram, pc({}, ["ram"])), "On");
+});
+
+test("the FSR version is off with an upscaler that brings its own", () => {
+  for (const key of ["FsrVersion", "NativeFsrExact"]) {
+    for (const Upscaler of ["FSR 4.1.2 Lite (Experimental)", "DittoSR (Experimental)"]) assert.equal(availability(row(key), world({ Upscaler }, newest)).enabled, false, `${key} ${Upscaler}`);
+    for (const Upscaler of ["FSR", "Profile", "Off"]) assert.equal(availability(row(key), world({ Upscaler }, newest)).enabled, true, `${key} ${Upscaler}`);
+  }
+  assert.equal(availability(row("Upscaler"), world({ Upscaler: "DittoSR (Experimental)" }, newest)).why, "help.DittoSR");
+  assert.equal(availability(row("Upscaler"), world({ Upscaler: "FSR" }, newest)).why, undefined);
+});
+
+test("only the choice that runs what others release asks first", () => {
+  const all = [...rows.values()].flatMap(({ row: own }) => own.choices.map((choice) => [own.key, choice, asks(own, choice)]));
+  assert.deepEqual(all.filter(([, , question]) => question), [["KeroseneChannel", "Latest upstream", "pkg.menuWarning"]]);
+});
+
 test("a row that does nothing now can still go back to its default, except a locked one", () => {
   assert.equal(resets(row("LensEffects"), world({ LensEffects: "Soft" }, older)), true);
   assert.equal(resets(row("LensEffects"), world({}, older)), false, "it has its default");
@@ -71,7 +104,8 @@ test("the custom lens rows are there only for Custom, the flare row only for an 
 test("before the engine is known no row is locked or hidden for it", () => {
   for (const { row: any } of rows.values()) {
     const start = world({}, undefined);
-    assert.notEqual(rules.availability(any, start)?.enabled, false, any.key);
+    // The parts of Hardware support wait for the player's own Custom, whatever the engine is.
+    if (!/^Pack/.test(any.key)) assert.notEqual(rules.availability(any, start)?.enabled, false, any.key);
     if (!/^(Starburst|Ghost|Lens(Bloom|Precision|Exposure))/.test(any.key)) assert.notEqual(rules.visible(any, start), false, any.key);
   }
 });
@@ -84,4 +118,20 @@ test("a drive's line has its name and its free space in every language", async (
     assert.ok(line.includes(drive.name) && line.includes("212") && !line.includes("N0"), `${name}: ${line}`);
   }
   await setLanguage("English");
+});
+
+test("the card of this PC says which help for a weak processor or little memory is on by itself", () => {
+  const hardware = { cores: 4, threads: 8, ramGb: 12 };
+  const badge = (support, SupportPack = "Auto") => supportBadge({ values: { SupportPack }, facts: { hardware, launch: { support } } });
+  assert.deepEqual(badge(["storage", "textures", "ram", "apu", "dsp"]), {
+    detail: "CPU 4C / 8T   ·   Low RAM mode (12 GB)",
+    reasons: ["Late storage reads", "Audio decoding", "Audio reverb", "Idle RAM release"],
+  });
+  assert.equal(badge(["dsp"]).detail, "CPU 4C / 8T");
+  assert.equal(badge(["ram"]).detail, "Low RAM mode (12 GB)");
+  // Smaller texture pools are about the graphics card, and picks of the player's own are not automatic.
+  assert.equal(badge(["textures"]), undefined);
+  assert.equal(badge([]), undefined);
+  assert.equal(badge(["storage", "ram"], "Custom"), undefined);
+  assert.equal(supportBadge({ values: { SupportPack: "Auto" }, facts: { hardware } }), undefined);
 });

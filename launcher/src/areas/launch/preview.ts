@@ -48,6 +48,8 @@ const profile = {
   D_upscaler_sharpening: "1.0",
   D_exposure: "0.0",
   D_lens_flare_intensity: "1.0",
+  MeshGuard: "Off",
+  SpeckleFilter: "Off",
 };
 
 /** The sample plan with the Advanced switches on top, so that one inserted in the guide shows there. */
@@ -62,6 +64,8 @@ function launch(extra = ""): Launch {
     active: { ...stock, ...sample, ...Object.fromEntries(own) },
     hardware: ["JAXE_HEAP_FIRST_LANE", "JAXE_MESH_COUNTS"],
     profile,
+    support: [],
+    nvidia4Gb: false,
   };
 }
 

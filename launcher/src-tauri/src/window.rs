@@ -26,6 +26,43 @@ pub fn sizes(width: f64, height: f64) -> [f64; 4] {
     ]
 }
 
+/// `Test-WindowsLightTheme`: whether apps are light. They are unless Windows says otherwise.
+#[cfg(windows)]
+fn has_light_apps() -> bool {
+    use windows_sys::Win32::System::Registry::{HKEY_CURRENT_USER, RRF_RT_REG_DWORD, RegGetValueW};
+    use windows_sys::w;
+
+    let mut value = 1u32;
+    let mut bytes = size_of::<u32>() as u32;
+    // SAFETY: both names end in a zero, and the value has room for `bytes`.
+    let code = unsafe {
+        RegGetValueW(
+            HKEY_CURRENT_USER,
+            w!(r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize"),
+            w!("AppsUseLightTheme"),
+            RRF_RT_REG_DWORD,
+            std::ptr::null_mut(),
+            (&raw mut value).cast(),
+            &mut bytes,
+        )
+    };
+    code != 0 || value != 0
+}
+
+#[cfg(not(windows))]
+fn has_light_apps() -> bool {
+    true
+}
+
+/// The theme that shows: the one that follows Windows is Red where apps are dark, as in src/theme/theme.ts.
+fn shown(theme: &str, light: bool) -> &str {
+    if theme.eq_ignore_ascii_case("Windows") && !light {
+        "Red"
+    } else {
+        theme
+    }
+}
+
 /// The background of a theme, Red's for an unknown one.
 fn background(theme: &str) -> Color {
     let themes = &schema().themes;
@@ -94,7 +131,7 @@ pub fn create<R: Runtime>(
         .visible(false)
         .inner_size(fit.width / screens[0].scale, fit.height / screens[0].scale)
         .min_inner_size(fit.min[0], fit.min[1])
-        .background_color(background(theme))
+        .background_color(background(shown(theme, has_light_apps())))
         .on_navigation(is_own_page);
     // macOS only rounds a window that has its frame, so the page fills one whose title bar cannot be seen. Windows 11
     // rounds the window without a frame.
@@ -285,6 +322,10 @@ mod tests {
     fn every_theme_has_a_background() {
         assert_eq!(background("gold"), Color(0x13, 0x12, 0x0f, 255));
         assert_eq!(background("Nope"), Color(0x11, 0x11, 0x12, 255));
+        assert_eq!(shown("Gold", false), "Gold");
+        let windows = |light| background(shown("windows", light));
+        assert_eq!(windows(true), Color(0xf5, 0xf6, 0xf8, 255));
+        assert_eq!(windows(false), background("Red"));
         assert!(
             schema()
                 .themes

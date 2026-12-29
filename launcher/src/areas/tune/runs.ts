@@ -26,7 +26,7 @@ export interface Figures {
 }
 
 export interface Run {
-  /** The folder's name, `bench-yyyyMMdd-HHmmss`. All the window has of where it is. */
+  /** The folder's name, `bench-yyyyMMdd-HHmmss-` and 32 characters. All the window has of where it is. */
   id: string;
   state: "comparable" | "rejected" | "summary";
   /** Why it is not compared, by code. */
@@ -65,6 +65,7 @@ const reasons: Record<string, string> = {
   crashed: "tune.report.reason.crashed",
   late: "tune.report.reason.late",
   view: "tune.report.reason.view",
+  focus: "tune.report.reason.focus",
   deaths: "tune.report.reason.deaths",
   unfinished: "tune.report.reason.unfinished",
   noLog: "tune.report.reason.noLog",

@@ -73,9 +73,9 @@ export function openDialog({ title, width, height, body, buttons, signal }: Dial
   });
 }
 
-/** A yes or no question. Only the Yes button is a yes. */
-export async function ask(text: string): Promise<boolean> {
+/** A yes or no question. Only the Yes button is a yes. `careful`: Enter alone says no. */
+export async function ask(text: string, careful = false): Promise<boolean> {
   const body = h("div", { class: "question" }, h("span", { class: "question-icon" }, icon("E9CE", 22)), h("p", {}, text));
-  const buttons: DialogButton[] = [{ text: t("ui.btn.Yes"), look: "accent", first: true }, { text: t("ui.btn.No") }];
+  const buttons: DialogButton[] = [{ text: t("ui.btn.Yes"), look: "accent", first: !careful }, { text: t("ui.btn.No"), first: careful }];
   return (await openDialog({ title: "BUNT", width: 540, body, buttons })) === 0;
 }

@@ -185,6 +185,31 @@ fn content(root: &Path) -> BTreeMap<String, String> {
     files.into_iter().map(read).collect()
 }
 
+/// As much of a program as is looked at: one text of its version resource.
+fn program(name: &str, version: &str) -> String {
+    let wide = |text: &str| {
+        text.encode_utf16()
+            .flat_map(u16::to_le_bytes)
+            .collect::<Vec<_>>()
+    };
+    let value = version.len() as u16 + 1;
+    let mut bytes = b"MZ filler FileVersion ".to_vec();
+    bytes.extend(
+        [32 + value * 2, value, 1]
+            .iter()
+            .flat_map(|n| n.to_le_bytes()),
+    );
+    // The value begins at a multiple of four.
+    let padding = if name.len() % 2 == 1 { "\0" } else { "" };
+    bytes.extend(wide(&format!("{name}\0{padding}{version}\0")));
+    String::from_utf8(bytes).unwrap()
+}
+
+/// Kerosene's menu of this release.
+fn kerosene_menu(tag: &str) -> String {
+    program("ProductVersion", tag.trim_start_matches('v'))
+}
+
 fn settings(on: &[&str]) -> Settings {
     let mut s = Settings::read(&crate::ini::Document::parse(""));
     for m in &super::pins::pins().mods {

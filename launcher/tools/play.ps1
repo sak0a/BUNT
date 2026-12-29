@@ -85,24 +85,33 @@ $out.sessions = @(foreach ($folder in $in.sessions) {
 
 # The cards as the window makes them, with a short text, and the lines of Show-Tier that say which one is on.
 $hwT2 = @{}; $genChip = @{ Label = @{} }; $vramChip = @{ Label = @{} }
-$script:uiProfCards = @(foreach ($name in $SeriesProfiles) {
-    [pscustomobject]@{ Tag = $name; TextHolder = @{ Text = "$name`nabout" }; NameTb = @{}; DescTb = @{}; HardwareBadge = @{} }
+$cards = $main.Find({ param($n) $n -is [Management.Automation.Language.AssignmentStatementAst] -and (Get-Target $n) -eq 'profCards' }, $true)
+if (!$cards) { throw 'The launcher has no $profCards' }
+. (New-Piece $cards.Extent.Text)
+$script:uiProfCards = @(foreach ($card in $profCards) {
+    [pscustomobject]@{ Tag = $card.K; TextHolder = @{ Text = "$($card.K)`nabout" }; NameTb = @{}; DescTb = @{}; HardwareBadge = @{}; Visibility = 'Visible'; IsEnabled = $true }
 })
+$uiProfGrid = @{}
+function Res { }
 $tier = Find-Function 'Show-Tier'
-$chosen = @(foreach ($start in '$prof = Get-SeriesProfile $hw $s', "if (`$prof -eq 'RX 400/500')") {
+$chosen = @(foreach ($start in '$prof = if ($preview)', '$legacyHw = ', '$legacyVisible = ', 'if ($prof -notin $SeriesProfiles') {
     $piece = $tier.Find({ param($n) $n -is [Management.Automation.Language.StatementAst] -and $n.Extent.Text.StartsWith($start) }, $true)
     if (!$piece) { throw "Show-Tier has no: $start" }
     New-Piece $piece.Extent.Text
 })
 $out.profiles = @(foreach ($case in $in.profiles) {
     $hw = $case.hw
-    $s = @{ Profile = $case.profile; ProfileRules = $case.rules }
+    $s = @{ Profile = $case.profile; ProfileRules = $case.rules; GenericProfile = $case.generic; LegacyGpu = $case.legacy }
+    $script:updatedHardware = $hw; $script:classicHardware = $null; $preview = $null
     foreach ($piece in $chosen) { . $piece }
+    foreach ($card in $script:uiProfCards) { $card.Visibility = 'Visible' }
     Update-ProfCardTexts
-    $on = @($script:uiProfCards | Where-Object { [string]$_.Tag -eq [string]$prof } | ForEach-Object Tag)
+    $shown = @($script:uiProfCards | Where-Object { $_.Visibility -eq 'Visible' })
+    $on = @($shown | Where-Object { [string]$_.Tag -eq [string]$prof } | ForEach-Object Tag)
     $own = @($script:uiProfCards | Where-Object { $_.HardwareBadge.Visibility -eq 'Visible' } | ForEach-Object Tag)
-    $other = $script:uiProfCards[-1]
-    , @((Get-Series $hw), $on, (Get-Profile $hw $s), $own, "$($other.NameTb.Text): $($other.DescTb.Text)")
+    $named = @($script:uiProfCards | Where-Object { $_.HardwareBadge.Visibility -eq 'Visible' } | ForEach-Object { "$($_.NameTb.Text): $($_.DescTb.Text)" })
+    $free = @($shown | Where-Object IsEnabled | ForEach-Object Tag)
+    , @((Get-Series $hw), $on, (Get-Profile $hw $s), $own, $named, $free, [bool]$legacyVisible)
 })
 
 $out.presence = @(foreach ($case in $in.presence) {
@@ -134,8 +143,8 @@ $pick, $null = Find-Block $main '$s.Profile = if ($this.Tag'
 $out.picks = @(foreach ($case in $in.picks) {
     Open-Install $case.root
     $script:ready = $true; $script:uiSetting = $false
-    $hw = @{ Gen = $case.gen }
-    $this = [pscustomobject]@{ Tag = $case.series; NameTb = [pscustomobject]@{ Text = $case.series } }
+    $badge = [pscustomobject]@{ Visibility = $(if ($case.own) { 'Visible' } else { 'Collapsed' }) }
+    $this = [pscustomobject]@{ Tag = $case.series; NameTb = [pscustomobject]@{ Text = $case.series }; IsEnabled = $true; Visibility = 'Visible'; HardwareBadge = $badge }
     . $pick
     Save-Settings $s
     [string]$script:said[0]

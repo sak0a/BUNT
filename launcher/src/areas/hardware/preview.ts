@@ -46,6 +46,7 @@ export const preview: PreviewArea = {
       classicVramGb: null,
       ramGb: 32,
       ramNotice: null,
+      cores: 8,
       threads: 16,
       cpu: "AMD Ryzen 7 9800X3D 8-Core Processor",
     },

@@ -227,7 +227,8 @@ test("the best hit is first: the name before the help, a whole word before a par
   // The start of the name before its middle.
   const frame = find("frame");
   assert.ok(frame.indexOf("FrameGen") < frame.indexOf("FsrFgPacing") && frame.indexOf("FrameRate") < frame.indexOf("AmdNrFgPacing"));
-  assert.equal(find("gen")[0], "FrameGen", "the start of a word, typed so far");
+  assert.equal(find("gen")[0], "GenericProfile", "the start of the name");
+  assert.equal(find("genera")[0], "FrameGen", "the start of a word, typed so far");
 });
 
 test("a switch of the guide comes after a setting or a tool that is as good a hit", async () => {

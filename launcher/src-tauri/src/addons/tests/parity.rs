@@ -66,9 +66,11 @@ impl Case {
         if self.args["game"] == true {
             base.game_open = || true;
         }
+        // The question about Kerosene has Yes first, those about a loss have No.
+        let yes = usize::from(self.call != "updateKerosene");
         let button = match self.answer {
-            "Yes" => Some(1),
-            "No" => Some(0),
+            "Yes" => Some(yes),
+            "No" => Some(1 - yes),
             _ => None,
         };
         let ui = Script::answering(&[button]);
@@ -97,7 +99,21 @@ impl Case {
                 json!([shown, vise_menu::logged(&base), note])
             }
             "sixm" => json!(sixm::set(&base, &ui, on).unwrap()),
-            "kerosene" => json!(kerosene::set(&base, &ui, on).unwrap()),
+            "kerosene" => {
+                let channel = kerosene::Channel::of(&s);
+                json!(kerosene::set(&base, &ui, channel, on).unwrap())
+            }
+            "updateKerosene" => {
+                let saved = std::cell::Cell::new(false);
+                let keep = || {
+                    saved.set(true);
+                    Ok(())
+                };
+                let back = self.args["back"] == true;
+                let back = back.then_some(&keep as &dyn Fn() -> Done);
+                closing = kerosene::update(&base, &ui, &s, back).unwrap();
+                json!(saved.get())
+            }
             "package" => {
                 let names = self.args["files"].as_array().unwrap();
                 let names = names.iter().map(|n| n.as_str().unwrap());

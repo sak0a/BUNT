@@ -37,7 +37,15 @@ function Start-Sleep($Seconds) {
     }
 }
 function Stop-Process([Parameter(ValueFromPipeline)]$InputObject, $Id, [switch]$Force) { process { if ($Id) { $global:run.Killed = $true } } }
-function Get-Process { }
+# The benchmark's game, for bench-watch.ps1, which is told what to look for.
+function Get-Process($Id) {
+    if (!$global:watched) { return }
+    $p = [pscustomobject]@{ Id = $Id; Handle = 1; StartTime = $global:watched.At; Path = $global:watched.Path }
+    $p | Add-Member ScriptProperty HasExited { $global:watched.Closed -or ($null -ne $global:watched.Exits -and ($global:clock - $global:watched.At).TotalSeconds -ge $global:watched.Exits) }
+    $p | Add-Member ScriptMethod Kill { $global:watched.Closed = $true }
+    $p | Add-Member ScriptMethod Dispose { }
+    $p
+}
 function Test-Ready { $true }
 function Initialize-Cache { }
 function Sync-FromGame { }
@@ -135,10 +143,14 @@ $ErrorActionPreference = 'Continue'
 $watch = Join-Path $Release 'bench-watch.ps1'
 $result.laps = [object[]]@(foreach ($lap in $cases.laps) {
     $global:clock = $start
-    & $watch -Dir $lap.dir -Root $lap.root -Quiet
+    $global:watched = @{ At = $start.ToUniversalTime(); Exits = $lap.exits; Closed = $false; Path = (Join-Path $lap.root 'bin\jaxe.exe') }
+    # The clock is this PC's, a start time is not.
+    $global:clock = $global:watched.At
+    & $watch -Dir $lap.dir -Root $lap.root -Quiet -GameId 7 -GameStartTicks $global:watched.At.Ticks -GamePath $global:watched.Path
     $state = Join-Path (Join-Path $lap.root 'logs') 'cpu-balance.json'
     @{
-        seconds = ($global:clock - $start).TotalSeconds
+        seconds = ($global:clock - $global:watched.At).TotalSeconds
+        killed = $global:watched.Closed
         result = [string[]][IO.File]::ReadAllLines((Join-Path $lap.dir 'result.txt'))
         balance = Get-Given $(if ([IO.File]::Exists($state)) { [IO.File]::ReadAllText($state) })
     }

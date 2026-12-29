@@ -46,7 +46,7 @@ function Find-Assignment([string]$name) {
     $main.Find({ param($n) $n -is [Management.Automation.Language.AssignmentStatementAst] -and (Get-Target $n) -eq $name -and -not (Test-Nested $n $main) }, $true)
 }
 
-foreach ($name in 'Get-Sha256', 'Repair-OwnOptiScaler', 'Update-OptiFile', 'Test-OwnOptiFg', 'Test-Xess', 'Test-AmdNr',
+foreach ($name in 'Get-Sha256', 'Test-DittoSrProvider', 'Resolve-NativeFsrPath', 'Repair-OwnOptiScaler', 'Update-OptiFile', 'Test-OwnOptiFg', 'Test-Xess', 'Test-AmdNr',
     'Test-AmdNrFile', 'Test-AmdNrMochi', 'Test-AmdNrAlternative', 'Get-AmdNrModels', 'Test-AmdNrWeights', 'Copy-AmdNrModels',
     'Import-AmdNrWeights', 'Find-AmdNrInput', 'New-AmdNrModels', 'Test-AmdNrLauncher', 'Test-OtterRR', 'Get-NeuralPackage', 'Read-NeuralStamp', 'Get-NeuralDigest',
     'Test-NeuralUpgrade', 'Install-NeuralPackage', 'Get-NeuralTransfer', 'Request-NeuralPackage', 'Update-NeuralPackage',
@@ -68,7 +68,7 @@ $last = $first.Parent.Statements | Where-Object { $_ -is [Management.Automation.
 # The addresses and hashes as they are in the source, then those of the tests.
 $pinNames = @{ Suite = 'AmdNr'; Mochi = 'AmdNrMochi'; Launcher = 'AmdNrLauncher'; Xess = 'Xess'; Anr = 'Anr' }
 $pins = [ordered]@{}
-foreach ($name in @($pinNames.Values | ForEach-Object { "${_}Ver", "${_}Url", "${_}Sha" }) + 'AmdNrExtractorSha', 'AmdNrInputSha') {
+foreach ($name in @($pinNames.Values | ForEach-Object { "${_}Ver", "${_}Url", "${_}Sha" }) + 'AmdNrExtractorSha', 'AmdNrInputSha', 'DittoSrHash', 'NativeFsrHashes') {
     . (New-Piece (Find-Assignment $name).Extent.Text)
     $pins[$name] = (Get-Variable $name).Value
 }
@@ -149,8 +149,8 @@ function Get-Files {
     $files
 }
 function Invoke-Prepare($step) {
-    $hw = @{ Gen = $step.gen }
-    $s = [ordered]@{ FixOwnOpti = 'On' }
+    $hw = @{ Gen = $step.gen; Gpu = "$($step.gpu)"; IsAMD = "$($step.gpu)" -match 'Radeon' }
+    $s = [ordered]@{ FixOwnOpti = 'On'; NativeFsrExact = $(if ($step.exact) { $step.exact } else { 'Off' }); AmdNrEnabled = 'Off' }
     if ($step.run -eq 'bench') { $s._Bench = '1' }
     $TuneInput = $step.run -eq 'tune'
     $NoGui = [bool]$step.no_gui
@@ -160,13 +160,14 @@ function Invoke-Prepare($step) {
     $l = [pscustomobject]@{
         Env = ConvertTo-Table $step.plan.env
         Game = ConvertTo-Table $step.plan.game
-        Summary = ''
+        Summary = "$($step.plan.summary)"
         Opti = $step.plan.opti
         AmdNr = Get-Given $(if ($step.plan.amdnr) { [pscustomobject]$amdnr })
     }
     $script:lastSet = @{}
     if (@(Invoke-Block $l)[-1] -ne 'ready') { return 'cancelled' }
-    @{ plan = $l; set = @(foreach ($section in $script:lastSet.Keys) { foreach ($key in $script:lastSet[$section].Keys) { "$section/$key" } }) }
+    $fsr = Resolve-NativeFsrPath $s $hw $l
+    @{ plan = $l; fsr = $fsr; set = @(foreach ($section in $script:lastSet.Keys) { foreach ($key in $script:lastSet[$section].Keys) { "$section/$key" } }) }
 }
 function Invoke-Step($step) {
     $path = "$(if ($step.local) { $env:LOCALAPPDATA } else { $Root })/$($step.path)"
@@ -199,6 +200,7 @@ foreach ($case in ([IO.File]::ReadAllText($Cases) | ConvertFrom-Json)) {
         foreach ($part in 'Ver', 'Url', 'Sha') { Set-Variable "$($p.Value)$part" $case.pins.($p.Key).$part }
     }
     $AmdNrExtractorSha = $case.pins.Extractor; $AmdNrInputSha = $case.pins.Inputs
+    $DittoSrHash = $case.pins.Ditto; $NativeFsrHashes = @{ rx6000 = $case.pins.Exact[0]; rx7000 = $case.pins.Exact[1] }
     $Root = $case.root; $Bin = "$Root${slash}bin"; $AmdNrDir = "$Root${slash}amdnr"; $OtterDir = "$AmdNrDir${slash}otterrr"; $Exe = "$Bin${slash}jaxe.exe"
     $env:LOCALAPPDATA = $case.local
     $script:isOnline = $true; $script:isRunning = $false; $script:closing = $false; $script:uiReadyForMsg = $true; $script:nrSkippedSetup = $null

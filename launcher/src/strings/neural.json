@@ -31,6 +31,7 @@
   "neural.wrongInput": "BUNT could not verify that file. Choose an original nvngx_dlssnr.dll version 310.9.16 or 310.8.0.",
   "neural.noModelMade": "Mochi could not create the model files. Check free space and write access to amdnr\\dlssnr-amd, then try Reinstall Mochi Runtime on the Neural Rendering tab.",
   "neural.nativeGone": "Native Mochi can no longer be downloaded, so it counts as Off here.",
+  "neural.noLite": "FSR Lite unavailable. Using regular FSR.",
   "neural.noXess": "Intel's XeSS files could not be downloaded (offline?). FSR is used instead this time.",
   "neural.askSuite": "AMD-NR Suite ({0}, 430 MB) is not downloaded yet. Download and install it now?\n\nNo: start without AMD-NR this time.",
   "neural.noSuite": "AMD-NR Suite could not be downloaded (offline?). Starting without AMD-NR this time.",

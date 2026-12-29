@@ -234,11 +234,12 @@ impl Launch {
     }
 }
 
-/// Every `JAXE_*` variable of the engine. An empty one is not set, as in Windows.
+/// Every `JAXE_*` variable of the engine. `fsr`: the folder with FSR's files. An empty one is not set, as in Windows.
 pub(super) fn environment(
     ctx: &Ctx,
     settings: &Settings,
     game: &Path,
+    fsr: &Path,
     plan: &Plan,
     stamp: &str,
 ) -> Pairs {
@@ -249,7 +250,7 @@ pub(super) fn environment(
         ("JAXE_LAUNCHER_DIR", install.root.clone()),
         ("JAXE_CACHE_DIR", install.cache(settings)),
         ("JAXE_DATA_DIR", saves::data_root(ctx)),
-        ("JAXE_FSR_PATH", bin.join("fsr")),
+        ("JAXE_FSR_PATH", fsr.to_owned()),
         ("JAXE_DLSS_PATH", bin.join("dlss")),
         ("JAXE_XESS_PATH", bin.join("xess")),
     ]

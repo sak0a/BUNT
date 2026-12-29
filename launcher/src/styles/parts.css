@@ -125,6 +125,10 @@
   margin-top: 1px;
 }
 
+.note.good > .icon {
+  color: var(--good);
+}
+
 .note.warn > .icon {
   color: var(--warn);
 }

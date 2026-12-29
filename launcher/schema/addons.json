@@ -18,10 +18,10 @@
     "need": ["sixm_host.dll", "sixm\\sixm.dll"]
   },
   "kerosene": {
-    "tag": "v0.13.5-alpha",
+    "tag": "v0.15.0-alpha",
     "file": {
-      "url": "https://api.github.com/repos/ACDevkit/Kerosene/releases/assets/900904023",
-      "sha": "4B45EC4AFCD5E666E7FAFE6F1897EC344801C5C8EBD1540F3AF5F7274AA3D30E"
+      "url": "https://api.github.com/repos/ACDevkit/Kerosene/releases/assets/939492447",
+      "sha": "480609EB6048BFA68319C38ED4B0310E8FF0346D68AE27D82520BC67FB3F90BC"
     }
   },
   "agility": {
@@ -32,26 +32,21 @@
     }
   },
   "radio": {
-    "url": "https://api.github.com/repositories/1488912107/releases/assets/861936190",
-    "sha": "A2DE59A442A136E3664E187F35A8416FD2FD13E741DF7FC708A5EF56D2DA09CA"
+    "url": "https://api.github.com/repositories/1488912107/releases/assets/936170734",
+    "sha": "6820D2230ACFD2649D3EE6687D415E18FB4AB9A56B3579170AAF3ED2AA0F1172"
   },
   "modCheckHours": 6,
   "mods": [
     {
       "key": "AddProne",
       "name": "Prone Firing",
-      "repo": "StuartVoid/prone-firing",
-      "asset": "^prone-firing\\.zip$",
       "vise": "",
       "map": [
         ["^(prone-firing\\.asi)$", "mods/$1"]
       ],
       "pin": {
         "tag": "v1.0.1",
-        "name": "prone-firing.zip",
-        "packed": "B56308FC8AB9300FFD8663325FF6B0B0F85E2DCFBC77B383DDFCCF621586662C",
-        "url": "https://github.com/StuartVoid/prone-firing/releases/download/v1.0.1/prone-firing.zip",
-        "sha": "77C0982BA3B8E202F4D345526F700CFC05ED74514E419C8D2C4AA8045F0384C4"
+        "packed": "B56308FC8AB9300FFD8663325FF6B0B0F85E2DCFBC77B383DDFCCF621586662C"
       }
     },
     {
@@ -92,6 +87,8 @@
       "asset": "^Leonida-Exchange-[\\d.]+-win64\\.zip$",
       "vise": "Needed",
       "map": [
+        ["^Leonida-Exchange/(LICENSE(?:-MIT)?)$", "bin/LeonidaExchange/licenses/$1"],
+        ["^Leonida-Exchange/(?:native|runtime|i18n/licenses)/([A-Za-z0-9_-]+-(?:LICENSE|OFL)\\.txt)$", "bin/LeonidaExchange/licenses/$1"],
         ["^Leonida-Exchange/runtime/plugins/(LeonidaExchange\\.asi)$", "bin/plugins/$1"],
         ["^Leonida-Exchange/scripts/(leonida_exchange\\.luau)$", "bin/LeonidaExchange/$1"],
         ["^Leonida-Exchange/scripts/lib/(lx_[^/]+\\.(luau|wav))$", "bin/LeonidaExchange/lib/$1"],

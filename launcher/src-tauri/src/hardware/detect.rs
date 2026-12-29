@@ -74,11 +74,13 @@ macro_rules! is_match {
 pub fn generation(name: &str) -> Gen {
     if is_match!(r"(?i)\bRX\s*(?:4[56789]0|5[56789]0)(?:X|D|M)?\b", name) {
         Gen::Polaris
-    } else if is_match!(r"(?i)RX\s*9\d{3}", name) {
+    } else if is_match!(r"(?i)\bRX\s*5[3567]00(?:M|XT)?\b", name) {
+        Gen::Rdna1
+    } else if is_match!(r"(?i)\bRX\s*9\d{3}(?:M|S|XT|XTX|MXT|GRE)?\b", name) {
         Gen::Rdna4
     } else if is_match!(r"(?i)\bRX\s*7[0-9]{3}(?:M|S|XT|XTX|MXT|GRE)?\b", name) {
         Gen::Rdna3
-    } else if is_match!(r"(?i)RX\s*6\d{3}", name) {
+    } else if is_match!(r"(?i)\bRX\s*6\d{3}(?:M|S|XT|XTX|MXT|GRE)?\b", name) {
         Gen::Rdna2
     } else if is_match!(r"(?i)Radeon\s*(8\d{2}0S|8\d0M)", name) {
         Gen::Rdna35

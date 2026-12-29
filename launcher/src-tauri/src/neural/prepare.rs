@@ -7,12 +7,12 @@ use crate::settings::Settings;
 use crate::text;
 use crate::ui::{Done, Kind, Ui};
 
-use super::Kit;
 use super::amdnr::{self, is_off};
 use super::fetch::Transfers;
-use super::opti::{self, Placed};
+use super::opti::{self, Mode, Placed};
 use super::packages::Id;
 use super::quick::GONE;
+use super::{Kit, under};
 
 const XESS_FG: &str = "JAXE_XESS_FG";
 const UNCAPPED: &str = "JAXE_XESS_FG_UNCAPPED";
@@ -38,6 +38,14 @@ fn has_mode(plan: &Plan, mode: &str) -> bool {
     opti.is_some_and(|o| o.mode.eq_ignore_ascii_case(mode))
 }
 
+/// The label is for the generator that runs.
+fn forget_label(plan: &mut Plan) {
+    let is = |name: &str, value: &str| plan.env.text(name).eq_ignore_ascii_case(value);
+    if is("JAXE_FG_LABEL", "ANR") && !is("JAXE_FG_ROUTE", "anr") {
+        plan.env.remove("JAXE_FG_LABEL");
+    }
+}
+
 fn no_xess_fg(plan: &mut Plan) {
     plan.env.remove(XESS_FG);
     plan.env.remove(UNCAPPED);
@@ -51,8 +59,13 @@ fn no_frame_generation(plan: &mut Plan) {
     plan.game.set("frame_generation", "off");
 }
 
+fn mode(plan: &Plan) -> Option<Mode> {
+    plan.opti.as_ref().map(Mode::of)
+}
+
 impl Start<'_> {
-    pub fn prepare(&self, plan: &mut Plan) -> Done {
+    /// Whether an OptiScaler of the player's own is in the way.
+    pub fn prepare(&self, plan: &mut Plan) -> Done<bool> {
         let Self { kit, ui, .. } = *self;
         let needs_xess = plan.env.text("JAXE_UPSCALER").eq_ignore_ascii_case("xess")
             || !plan.env.text(XESS_FG).is_empty()
@@ -78,7 +91,9 @@ impl Start<'_> {
         }
         ui.check()?;
 
-        opti::repair_own(kit, self.settings)?;
+        if !mode(plan).is_some_and(Mode::is_upscaler) {
+            opti::repair_own(kit, self.settings)?;
+        }
         let wanted = plan.amdnr.as_ref().map(|nr| nr.text("Runtime").to_owned());
         let placed = match plan.amdnr.as_mut() {
             Some(nr) => amdnr::set(kit, ui, nr, &mut plan.env, self.engine)?,
@@ -92,7 +107,42 @@ impl Start<'_> {
         if placed != Placed::Ours {
             self.without_opti(plan, placed);
         }
-        Ok(())
+        self.name_provider(plan, placed);
+        Ok(matches!(placed, Placed::Own { .. }))
+    }
+
+    /// Who upscales and who makes the frames, for F10's panel. Only after everything that can replace them: the panel
+    /// checks the module apart from what was asked for.
+    fn name_provider(&self, plan: &mut Plan, placed: Placed) {
+        let bin = &self.kit.bin;
+        let proxy = bin.join(opti::PROXY);
+        let (route, module, value) = match (placed, mode(plan)) {
+            (Placed::Ours, Some(Mode::Ditto)) => {
+                let dll = under(
+                    bin,
+                    r"OptiScaler\custom\DittoSR\ffx\amd_fidelityfx_dx12.dll",
+                );
+                ("JAXE_UPSCALER_VARIANT", dll, "dittosr")
+            }
+            (Placed::Ours, Some(Mode::Lite)) => ("JAXE_UPSCALER_VARIANT", proxy, "lite"),
+            (Placed::Ours, Some(Mode::Xefg)) => ("JAXE_FG_ROUTE", proxy, "xefg-opti"),
+            (Placed::Ours, Some(Mode::Anr)) => {
+                let dll = r"OptiScaler\custom\Apex Neural Rendering FG\dlssg\nvngx_dlssg.dll";
+                ("JAXE_FG_ROUTE", under(bin, dll), "anr")
+            }
+            _ => {
+                if placed == (Placed::Own { makes_frames: true }) {
+                    plan.env.set("JAXE_FG_ROUTE", "manual");
+                }
+                return forget_label(plan);
+            }
+        };
+        plan.env.set(route, value);
+        let name = route
+            .replace("_VARIANT", "_MODULE")
+            .replace("_ROUTE", "_MODULE");
+        plan.env.set(&name, module.display());
+        forget_label(plan);
     }
 
     /// FSR's frame generation at 2x in place of a pick that is not there.
@@ -169,11 +219,28 @@ impl Start<'_> {
             }
             return;
         }
-        let Some(opti) = &plan.opti else { return };
-        let is_xefg = opti.mode.eq_ignore_ascii_case("xefg");
+        let Some(mode) = mode(plan) else { return };
+        if mode == Mode::Ditto {
+            let instead = match is_own {
+                true => "DittoSR unavailable (manual OptiScaler)",
+                false => "DittoSR unavailable (using regular FSR 3.1)",
+            };
+            let asked = "DittoSR requested (check Home)";
+            plan.summary = plan.summary.replace(asked, instead);
+            if !self.ui.is_console() {
+                self.ui.toast("E946", text!("msg.dittoUnavailable"));
+            }
+            plan.opti = None;
+        }
         if makes_frames {
             no_frame_generation(plan);
-        } else if is_xefg {
+        } else if mode == Mode::Ditto {
+        } else if mode == Mode::Lite {
+            plan.summary += ", Lite unavailable, using regular FSR";
+            if !is_own && !self.ui.is_console() {
+                self.ui.toast("E946", text!("neural.noLite"));
+            }
+        } else if mode == Mode::Xefg {
             if !is_own {
                 self.ui.say(Kind::Info, vec![text!("neural.noOptiXess")]);
             }

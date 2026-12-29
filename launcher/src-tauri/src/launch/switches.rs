@@ -75,7 +75,10 @@ impl Draft<'_> {
             e.set("JAXE_RX6000_QUAD_EDGES", 1);
             e.set("JAXE_RX6000_GLASS_OPT", "both");
         }
-        if s.on("MeshGuard") || (s.is("MeshGuard", "Auto") && is_mesh_guard_gpu(self.hw)) {
+        if s.is("MeshGuard", "Profile") {
+            let guard = if self.card.mesh { "reported" } else { "0" };
+            e.set("JAXE_GUARD_MESH_INDIRECT", guard);
+        } else if s.on("MeshGuard") || (s.is("MeshGuard", "Auto") && is_mesh_guard_gpu(self.hw)) {
             e.set("JAXE_GUARD_MESH_INDIRECT", 1);
         } else if s.is("MeshGuard", "Off") {
             e.set("JAXE_GUARD_MESH_INDIRECT", 0);
@@ -317,7 +320,7 @@ impl Draft<'_> {
             e.set("JAXE_NO_MODS", 1);
         }
         // The dark look of the game's F1 and F10 overlays instead of the bright purple one.
-        if is_one_of(s.get("Theme"), &["Red", "Santos", "Gold"]) {
+        if is_one_of(s.get("Theme"), &["Red", "Santos", "Gold", "Windows"]) {
             e.set("JAXE_THEME", "red");
         }
         let (accent, back) = profile::theme_colors(s.get("Theme"));
@@ -335,6 +338,13 @@ impl Draft<'_> {
         // Sent both ways: the engine keeps the title's when it is missing.
         let depth = if s.on("DepthOfField") { "on" } else { "off" };
         e.set("JAXE_DOF", depth);
+        if self.card.rx5000_auto && !self.extra.contains("JAXE_SHADER_REPLACE") {
+            // Missing light probes are repaired from matching surfaces beside them.
+            if s.is("SpeckleFilter", "Profile") {
+                e.set("JAXE_MOTION_DENOISE", "spatial");
+            }
+            e.set("JAXE_RDNA_REFLECTIONS", 1);
+        }
         if s.on("SpeckleFilter") {
             e.set("JAXE_MOTION_DENOISE", 1);
         }

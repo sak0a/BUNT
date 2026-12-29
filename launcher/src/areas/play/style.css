@@ -115,10 +115,6 @@
   min-width: min(110px, 100%);
 }
 
-.home-tile .play-profiles {
-  grid-template-columns: repeat(auto-fit, minmax(min(205px, 100%), 1fr));
-}
-
 .home-tile .cards {
   grid-template-columns: repeat(auto-fit, minmax(min(265px, 100%), 1fr));
   gap: var(--s8);
@@ -422,6 +418,14 @@
   font-size: var(--f12-5);
 }
 
+.play-head p.good {
+  color: var(--good);
+}
+
+.play-head p.warn {
+  color: var(--warn);
+}
+
 /* The everyday settings: the rows of their pages, closer together and two beside each other. */
 .play-everyday {
   container: everyday / inline-size;
@@ -519,8 +523,8 @@
 
 .play-profiles {
   display: grid;
-  /* The last name is the longest, and "your card" can stand beside it. */
-  grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.2fr);
+  /* Three or four: the cards of the other series are not there. */
+  grid-template-columns: repeat(auto-fit, minmax(min(205px, 100%), 1fr));
   gap: var(--s12);
 }
 
@@ -579,6 +583,10 @@
   color: var(--muted);
   font-size: var(--f12-5);
   line-height: var(--l18);
+}
+
+.play-older {
+  margin-top: var(--s12);
 }
 
 .play-low {
@@ -677,12 +685,6 @@
 :root[data-play-pad] .check :focus + .check-box {
   outline: var(--focus-width) solid var(--focus);
   outline-offset: 2px;
-}
-
-@container body (width < 1180px) {
-  .play-profiles {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 }
 
 @container body (width < 1000px) {

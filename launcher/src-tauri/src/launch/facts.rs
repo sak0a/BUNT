@@ -26,6 +26,11 @@ pub struct Launch {
     /// What the choice *Profile* stands for now, row by row: one of the row's choices, or a value between them. `game`
     /// where the game keeps its own and [`GAME`] does not have it.
     profile: Values,
+    /// The parts of *Hardware support* that this launch uses, by the ends of their keys and in lower case: `ram` for
+    /// `PackRam`.
+    support: Vec<String>,
+    /// The profile gives an NVIDIA card with 4 GB its own lighter detail.
+    nvidia4_gb: bool,
 }
 
 type Values = serde_json::Map<String, serde_json::Value>;
@@ -35,16 +40,25 @@ pub fn read(ctx: &Ctx) -> Launch {
     let around = surroundings(ctx, &settings);
     let hw = ctx.machine.for_rules(&settings);
     let now = plan_in(ctx, &hw, &settings, Run::Preview, None, &around);
+    let stock = stock(ctx, &hw, &settings, &around).env;
     Launch {
-        stock: known(&stock(ctx, &hw, &settings, &around).env),
+        stock: known(&stock),
         active: known(&now.env),
-        hardware: about(&hw),
+        hardware: about(&hw, &stock),
         profile: profile(ctx, &hw, settings, &around, &now.suited),
+        support: support(&now.env),
+        nvidia4_gb: now.nvidia_4gb,
         summary: now.summary,
     }
 }
 
 const PROFILE: &str = "Profile";
+/// The rows with that choice which set a switch of the engine: the value it has where the profile turns it on, which is
+/// less than the row's *On*. Elsewhere it is *Off*.
+const IN_ENV: [(&str, &str, &str); 2] = [
+    ("MeshGuard", "JAXE_GUARD_MESH_INDIRECT", "reported"),
+    ("SpeckleFilter", "JAXE_MOTION_DENOISE", "spatial"),
+];
 
 /// The detail the game sets itself for the console it is told, as the engine reads it in a start of game version 1.0.2.1:
 /// on Series X, Series S and PS5 Pro. Empty: not read yet. On Series X no size or frame rate changed one.
@@ -104,12 +118,13 @@ fn profile(
 ) -> Values {
     // The engine runs the light on High with these reflections: `set_reflections`.
     let full_reflections = settings.is("D_reflection_quality", "ultra");
-    for row in rows_with_profile().filter(|row| row.key.starts_with("D_")) {
+    let follows = |row: &Place| row.key.starts_with("D_") || IN_ENV.iter().any(|e| e.0 == row.key);
+    for row in rows_with_profile().filter(follows) {
         settings.set(row.key, PROFILE);
     }
     // It scales the detail distance.
     settings.set("DrawDistance", "100%");
-    let game = plan_in(ctx, hw, &settings, Run::Preview, None, around).game;
+    let Plan { game, env, .. } = plan_in(ctx, hw, &settings, Run::Preview, None, around);
     let value = |row: &Place| match row.key {
         "Console" => suited.console.to_owned(),
         "Resolution" => suited.resolution.to_owned(),
@@ -119,6 +134,10 @@ fn profile(
         "FrameRate" => suited.rate.to_owned(),
         // The engine's own when nothing is set.
         "D_exposure" => "0.0".to_owned(),
+        key if let Some((_, name, own)) = IN_ENV.iter().find(|e| e.0 == key) => {
+            let is_on = env.get(name) == Some(own);
+            if is_on { own } else { &"Off" }.to_string()
+        }
         "D_global_illumination_quality" if full_reflections => as_choice(row, "high").to_owned(),
         key => {
             let name = key.trim_start_matches("D_");
@@ -159,11 +178,29 @@ fn known(env: &Pairs) -> Values {
         .collect()
 }
 
+/// `$packSelections` for these settings.
+pub fn support_of(ctx: &Ctx, hw: &Hardware, settings: &Settings) -> Vec<String> {
+    let around = surroundings(ctx, settings);
+    support(&plan_in(ctx, hw, settings, Run::Preview, None, &around).env)
+}
+
+fn support(env: &Pairs) -> Vec<String> {
+    let parts = env.text("JAXE_SUPPORT_PACK").split(',');
+    parts
+        .filter(|part| !part.is_empty())
+        .map(str::to_owned)
+        .collect()
+}
+
 /// `$swHwSet`.
-fn about(hw: &Hardware) -> Vec<&'static str> {
+fn about(hw: &Hardware, stock: &Pairs) -> Vec<&'static str> {
     let radeon = matches!(hw.generation, Gen::Rdna2 | Gen::Rdna3 | Gen::Rdna4);
+    let has_reported = stock.get("JAXE_GUARD_MESH_INDIRECT") == Some("reported");
     [
         ("JAXE_GUARD_MESH_INDIRECT", is_mesh_guard_gpu(hw)),
+        ("JAXE_MESH_GUARD_LITE", has_reported),
+        ("JAXE_MESH_BARRIER", has_reported),
+        ("JAXE_CABLE_BARRIER", has_reported),
         ("JAXE_OWNED_SLAB", hw.generation == Gen::Rdna3),
         ("JAXE_HEAP_FIRST_LANE", radeon),
         ("JAXE_MESH_COUNTS", radeon),
@@ -252,6 +289,76 @@ mod tests {
         // Copied from another PC.
         let (stock, active, _) = shown(Gen::Rdna2, "AMD Radeon RX 6600", off);
         assert_eq!((stock, active), (None, None));
+    }
+
+    #[test]
+    fn the_guide_marks_the_switches_a_card_starts_with() {
+        let test = testing::ctx("launch-guide-card");
+        let shown = |generation, gpu: &str, vram_gb| {
+            test.machine.set(Hardware {
+                gpu: gpu.to_owned(),
+                generation,
+                is_amd: true,
+                vram_gb,
+                ram_gb: 32,
+                ..Hardware::default()
+            });
+            read(&test)
+        };
+        let guards = [
+            "JAXE_GUARD_MESH_INDIRECT",
+            "JAXE_MESH_GUARD_LITE",
+            "JAXE_MESH_BARRIER",
+            "JAXE_CABLE_BARRIER",
+        ];
+        let big = shown(Gen::Rdna3, "AMD Radeon RX 7900 XTX", 24);
+        assert!(guards.iter().all(|name| big.hardware.contains(name)));
+        assert_eq!(big.stock["JAXE_CABLE_BARRIER"], "full8");
+        let new = shown(Gen::Rdna4, "AMD Radeon RX 9070 XT", 16);
+        assert!(!guards.iter().any(|name| new.hardware.contains(name)));
+        // What the launcher holds back can be seen and turned on here.
+        let held = "tiles,probe,limit,mips,prebuild";
+        assert_eq!(new.active["JAXE_RDNA4"], held);
+        for name in ["JAXE_NATIVE_RENDER", "JAXE_MIP_TILES", "JAXE_VRR_HZ"] {
+            assert_eq!(new.active[name], "0", "{name}");
+        }
+        test.ctx.change(&[("Extra", "JAXE_RDNA4=all")]).unwrap();
+        let changed = read(&test);
+        assert_eq!(
+            (&changed.stock["JAXE_RDNA4"], &changed.active["JAXE_RDNA4"]),
+            (&held.into(), &"all".into())
+        );
+    }
+
+    #[test]
+    fn the_window_hears_which_helpers_this_pc_uses() {
+        let test = testing::ctx("launch-support");
+        let shown = |changes: &[(&str, &str)], hw: Hardware| {
+            test.machine.set(hw);
+            test.ctx.change(changes).unwrap();
+            let now = serde_json::to_value(read(&test)).unwrap();
+            (now["support"].clone(), now["nvidia4Gb"].clone())
+        };
+        let own = |gpu: &str, generation, vram_gb, ram_gb| Hardware {
+            gpu: gpu.to_owned(),
+            generation,
+            is_amd: generation != Gen::Other,
+            vram_gb,
+            ram_gb,
+            threads: 16,
+            ..Hardware::default()
+        };
+        let small = || own("NVIDIA GeForce GTX 1650", Gen::Other, 4, 8);
+        let big = || own("AMD Radeon RX 9070 XT", Gen::Rdna4, 16, 32);
+        let none = serde_json::json!([]);
+        assert_eq!(shown(&[], big()), (none.clone(), false.into()));
+        let (support, is_4gb) = shown(&[], small());
+        let support = support.as_array().unwrap();
+        assert!(support.contains(&"ram".into()), "{support:?}");
+        assert!(is_4gb.as_bool().unwrap());
+        assert_eq!(shown(&[("SupportPack", "Off")], small()).0, none);
+        let own_choice = [("SupportPack", "Custom"), ("PackRam", "On")];
+        assert_eq!(shown(&own_choice, small()).0, serde_json::json!(["ram"]));
     }
 
     /// A PC of a tier, and what the window is told about *Profile* there.
@@ -446,11 +553,12 @@ mod tests {
     #[test]
     fn the_switches_about_a_card_are_marked() {
         let card = |generation, vram_gb| {
-            about(&Hardware {
+            let hw = Hardware {
                 generation,
                 vram_gb,
                 ..Hardware::default()
-            })
+            };
+            about(&hw, &Pairs::default())
         };
         assert_eq!(card(Gen::Other, 24), Vec::<&str>::new());
         assert_eq!(

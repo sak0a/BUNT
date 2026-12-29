@@ -128,6 +128,15 @@ pub fn make(pc: &Hardware) -> Rooms {
     ] {
         rooms.add(false, &[version, engine, ("logs/cpu-balance.json", &saved)]);
     }
+    // What the engine writes after a session of the first PC with the settings as they come.
+    let advice = format!(
+        "Recommended FSR scale 0.55 (current 0.60, target 60 FPS)\n{}|{}|Auto|Profile|1440p|Monitor|60|Auto|",
+        pc.gpu, pc.driver
+    );
+    rooms.add(
+        false,
+        &[version, engine, ("fsr-recommendation.txt", &advice)],
+    );
     rooms
 }
 

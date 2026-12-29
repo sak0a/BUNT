@@ -14,9 +14,9 @@ macOS and on Windows 11. What still needs the real game, a mouse or another PC i
 
 | Page | In `jaxe.ps1` | Here | vicity | Status |
 |---|---|---|---|---|
-| Play | 10011–10818: folder `Update-Folder`, hardware card, profiles `Update-ProfCardTexts`, quick setup `New-ActionCard`, saved setups `Get-ProfileSlots`, last session `Get-LastSession` | `play`, `hardware`, `tune` | `game`, `hardware`, `tools` (slots), `start` | **Done** |
+| Play | 10011–10818: folder `Update-Folder`, hardware card, profiles `Update-ProfCardTexts`, quick setup `New-ActionCard`, saved setups `Get-ProfileSlots`, last session `Get-LastSession` | `play`, `hardware`, `tune` | `game`, `hardware`, `tools` (slots), `start` | **Done**, 1 setting |
 | Graphics | 10819 | `src/pages` | – | **Done**, 25 settings |
-| Detail | 10850 | `src/pages` | `detail.ts`, `depth.ts` | **Done**, 36 settings |
+| Detail | 10850 | `src/pages` | `detail.ts`, `depth.ts` | **Done**, 38 settings |
 | Frame generation | 10898 | `src/pages`, `Get-LinkedFrameGen` 885 in `src/state/values.ts` | `launch` | **Done**, 7 settings |
 | Neural | 10909–11220, visibility `Test-NeuralRow` 12395, `Update-NeuralView` 12404, `Show-AmdNrSetup` 11017 | `neural` | – | **Done**, 26 settings |
 | Frame warp | 11222 | `src/pages` | – | **Done**, 9 settings |
@@ -25,7 +25,7 @@ macOS and on Windows 11. What still needs the real game, a mouse or another PC i
 | Saves | Save tools | `areas/saves` | `saves` | Profiles, backups, imports and presets |
 | Shaders | Shader tools | `areas/shaders` | `shaders` | Compilation, packages, storage and repair |
 | Customization | Launcher appearance from System | `areas/themes`, `areas/play/library.ts` | `layouts` | 4 settings and local Play layout sharing |
-| System | 11277, `Reset-Tab` 11314 | `src/pages` | – | **Done**, 13 settings |
+| System | 11277, `Reset-Tab` 11314 | `src/pages` | – | **Done**, 20 settings |
 | Tools | 11347–12033 | see below | see below | **Support & Updates** groups diagnostics, feedback, tester login and launcher updates. Other tools appear on their respective pages. |
 | Changelog | 12035, `Get-ReleaseNotes` 7917 | `updates` | `update` | **Done** |
 | Fixes | 12103–12373: `Test-Fix` 12256, `Set-FixSetting` 12236, `Update-FlickerCard` 12124 | `fixes` | – | **Done**, 16 fixes and the flicker test |
@@ -35,7 +35,7 @@ macOS and on Windows 11. What still needs the real game, a mouse or another PC i
 | Part | In `jaxe.ps1` | Here | vicity | Status |
 |---|---|---|---|---|
 | Window, title bar, sidebar | 9506–9670, `launcher/styles.ps1`, `launcher/navigation.ps1`; `winpos.json`, 13542–13599 | `window.rs`, `src/shell` | `winfit` | **Done** |
-| Themes, UI scale | `Set-UiTheme` 8705, `Get-UiScaleWanted` 12743 | `src/theme` | – | **Done**, all seven. New: two more looks, Glass, which is the default, and Redline, and [themes of your own](THEMES.md) in `themes` |
+| Themes, UI scale | `Set-UiTheme` 8705, `Get-UiScaleWanted` 12743 | `src/theme` | – | **Done**, all eight: *Windows* follows the light or dark apps of Windows. New: two more looks, Glass, which is the default, and Redline, and [themes of your own](THEMES.md) in `themes` |
 | Languages | 7515–7692, `launcher/lang-*.ps1` | `src/locales`, `src/strings`, `src/translations` | `i18n`, `i18n.ts` | **Done**, all eleven, generated. German is complete, with a file of its own for new texts and for what `lang-de.ps1` lacks. The others show those in English |
 | Rows, help hints | 9792–10017, `launcher/settings-rows.ps1` | `src/pages`, `src/controls` | – | **Done** |
 | Search | 12375–12618 | `src/state/search.ts` | `search.ts` | **Done** |
@@ -60,7 +60,7 @@ macOS and on Windows 11. What still needs the real game, a mouse or another PC i
 | First start | 7510–7522 | `hardware/auto.rs` | `hardware` | **Done** |
 | Hardware | `Get-Hardware` 384, `Get-GpuGeneration` 347, `Get-CpuLayout` 277 | `hardware` | `hardware` | **Done** |
 | Automatic settings, profiles | `Reset-AutoSettings` 662, `Get-Profile` 809 | `hardware/auto.rs`, `launch/profile.rs` | `hardware`, `launch` | **Done** |
-| Switches for the engine | `Get-Launch` 1506–2215 and the `Set-*Policy` functions before it | `launch` | `launch`, `arguments.ts`; `tools/parity.ps1` | **Done**, compared over 19,000 combinations of settings and PCs |
+| Switches for the engine | `Get-Launch` 1506–2215 and the `Set-*Policy` functions before it | `launch` | `launch`, `arguments.ts`; `tools/parity.ps1` | **Done**, compared over 30,000 combinations of settings and PCs |
 | Settings changed in the game | `Sync-FromGame` 2239, `Set-GameSettings` 2347 | `start/sync.rs`, `start/game_settings.rs` | `game`, `launch` | **Done** |
 | Start | `Start-Game` 4987–5312, `Use-Engine` 58, `Select-PlayEngine` 81 | `start` | `start`, `addons`, `fetch`, `verify` | **Done** |
 | After a failed start | `Get-PlayRecovery` 4720, `Get-LaunchDiagnosis` 7121 | `start/recovery.rs`, `reports/diagnosis.rs` | `start`, `reports` | **Done** |
@@ -119,6 +119,7 @@ In the order of the page. All of them run.
 | Mods and add-ons | Update Multiplayer | `Update-Sixm` 3119 | `addons` | `addons` |
 | Mods and add-ons | Update VISE | `Update-ViseNow` 2766 | `addons` | `addons` |
 | Mods and add-ons | Update Kerosene | `Update-Kerosene` 3247 | `addons` | – |
+| Mods and add-ons | Restore managed Kerosene | `Update-Kerosene -Rollback` | `addons/kerosene.rs` | – |
 | Mods and add-ons | Update DirectX | `Update-Agility` 3297 | `addons` | – |
 | Mods and add-ons | AMD Fluid Motion Frames | in its `Add-Tool` call | `addons` | – |
 | Diagnostics and support | Save Logs | `Save-Logs` 6821 | `reports` | `reports` |
@@ -194,6 +195,21 @@ From `484367d` through `e4e5b0d` on main, checked on Windows with temporary inst
 | #684 (`aec77d1`, `170a076`) | Drone controls and logging | The engine switches layouts at run time. The lists read for `schema/controls.json` are unchanged |
 | `fa445cc`, #698 (`282a1c0`, `14b055a`) | Polaris and RDNA3 LOD guards | The engine handles these. No launcher setting or default changed |
 | `65b7304` | Scan reports in patch notes | Release tooling only |
+
+Up to the sync `68845d04`, checked against `jaxe.ps1` by the parity tests on Linux. The Windows checks below are open:
+
+| In `jaxe.ps1` | Here |
+|---|---|
+| Profiles and switches by card, RX 5000 profile, NVIDIA series, held switches | `launch/{profile,plan,switches,picture,summary}.rs`, `play/profiles.rs`, `hardware/detect.rs` |
+| *Hardware support* and *Older graphics cards* | `launch/support.rs`; the rules of the rows in `src/areas/hardware/rules.ts` and `mcp/tools/rules.rs` |
+| FSR 4.1.2 Lite, DittoSR and *Native FSR 4 Exact* | `neural/{prepare,exact,opti}.rs`, `Settings::stands_in` |
+| Kerosene channel and its *Restore* | `addons/kerosene.rs`. *Latest upstream* is asked about, and Enter alone says no |
+| Prone Firing comes with the release only | `addons/{catalog,pins}.rs` |
+| `bench-watch.ps1` wants the game's own process | `tune/bench.rs` passes `-GameId`, `-GameStartTicks` and `-GamePath`, `tune/score.rs` checks the run and the focus |
+| Shader archives by the engine (`Invoke-ShaderArchive`) | `shaders/archive.rs` runs `jaxe.exe shader-archive`. Archives of the old kind can still be read |
+| A cache inside the install or the other way round | `shaders/folder.rs` |
+| Details of a crash, names of cards in a report | `reports/{look,crash,headline,logs}.rs` |
+| Theme *Windows* | `window.rs` reads the light or dark setting, `src/theme/theme.ts` follows it |
 
 ### Tester login
 
@@ -271,6 +287,7 @@ in place of the engine. The rest needs the real game, a mouse, or another PC. Us
       `JAXE_HDR` in *Copy Launch Info* of both launchers. Paste that text into an editor.
 - [ ] On a Radeon RX 400 or 500: Play shows its own profile with a badge; picking *RX 6000* and then it again gives
       `Profile=Auto`. With `JAXE_POLARIS_AUTO=0` it is Series X. F1 shows *Legacy*.
+- [ ] On a Radeon RX 9000: *Preview Launch* names the same switches as `jaxe.ps1`, with the held ones left out or at 0.
 - [ ] Set the page file: refuse the administrator prompt once, accept it once, compare with Windows' own dialog.
 - [ ] Close the launcher during "Checking...": no `jaxe.exe` stays.
 - [ ] On an NVIDIA card: *Fixes* shows *NVIDIA shader heap* with the state `jaxe.exe nv-profile` prints in `bin`, and
@@ -306,6 +323,7 @@ in place of the engine. The rest needs the real game, a mouse, or another PC. Us
       Bring the launcher to the front and press *Cancel*: the game ends. End the launcher in the Task Manager during
       a step: the game ends too. End the game in the Task Manager during a step: Tune stops, says so and saves nothing.
       After a Tune, *Restore Save Backup* still lists two backups from before it.
+- [ ] Benchmark: click another window during the drive. The result says that the game was not in front, in both launchers.
 - [ ] Fixes, on a Radeon card: *Try next game*, play, keep it, play, undo it. `jaxe.ps1` shows the same states.
 
 **Files**
@@ -335,8 +353,12 @@ in place of the engine. The rest needs the real game, a mouse, or another PC. Us
 - [ ] Neural Rendering: get each package, start with each renderer, import a real model file. Hold `bin\OptiScaler.dll`
       open and press Play: the question names the program. Start once in `jaxe.ps1` with it off: all placed files are
       gone, and the other way round. An older package is updated in the background (BITS) and installed at a later start.
+- [ ] FSR 4.1.2 Lite, DittoSR and, on an RX 6000 or 7000, *Native FSR 4 Exact*: F1 names the one that was picked.
+- [ ] Kerosene from *Jaxe managed* to *Latest upstream* and back: the menu opens with each, and *Restore* brings back ours.
 - [ ] Shaders: compile, cancel, close the launcher during it; update, install local, roll back, repair; *Cache Storage*
       recycles into the Recycle Bin; move the cache to another drive and back, and cancel once.
+- [ ] Write a shader archive here and restore it in `jaxe.ps1`, then the other way round. Start the game: nothing is
+      prepared again.
 - [ ] *Create Desktop Shortcut*; deleted by hand, it stays away. The first start leaves one alone that opens another
       install.
 
@@ -348,6 +370,7 @@ in place of the engine. The rest needs the real game, a mouse, or another PC. Us
 - [ ] With no saved look, the launcher opens in Glass. At 100 %, 150 % and 200 % in WebView2, check blur on the
       sidebar, cards, Play bar, search box, lists, tips, messages and dialogs. The photo dims on scroll and in settings.
       Check small labels over the brightest areas. Switch to a custom background and back.
+- [ ] Theme *Windows*: change the app mode of Windows between light and dark while the launcher is open.
 - [ ] Move the pointer over Play, a long settings page and a dialog in Glass: the bright part of the edges follows a little
       behind, also at 150 % and 200 %, and goes out when the pointer leaves the window. Watch the CPU and GPU use while it
       moves on a slower PC with a large window; at rest there is none. With *Animation effects* off the edges stay still.

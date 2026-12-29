@@ -84,7 +84,15 @@ pub fn help(place: &Place) -> String {
     if place.key == "CheckUpdatesOnPlay" {
         return text!("ui.checkOnPlayTip").english();
     }
-    named(format!("help.{}", place.key), "")
+    let help = named(format!("help.{}", place.key), "");
+    match place.key {
+        // What the window asks the player before it takes this choice.
+        "KeroseneChannel" => format!(
+            "{help}\nLatest upstream: {}",
+            text!("pkg.menuWarning").english()
+        ),
+        _ => help,
+    }
 }
 
 /// Words the window's search also finds these rows by.
@@ -93,6 +101,7 @@ fn other_words(key: &str) -> &'static str {
         "LensEffects" => "starburst streaks ghosts bloom flare glare precision exposure",
         "AmdNrQuickNr" => "dlss 5 dlss5 mochi amd-nr",
         "Resolution" => "ultrawide",
+        "Upscaler" => "dittosr",
         _ => "",
     }
 }

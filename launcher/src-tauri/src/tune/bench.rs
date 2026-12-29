@@ -27,8 +27,11 @@ use crate::ui::{Done, Kind, Stop, Ui};
 
 /// `$BenchPreset`: Series X graphics as the profile has them, 1080p with FSR 4 at native size, 60 fps, and nothing
 /// that differs from PC to PC. Without the cap the menus ran at about 1000 fps and the driver removed the device.
-pub const PRESET: [(&str, &str); 54] = [
+pub const PRESET: [(&str, &str); 57] = [
+    ("Intro", "Skip"),
+    ("FastSimulation", "Off"),
     ("Profile", "High end"),
+    ("GenericProfile", "Off"),
     ("Console", "Series X"),
     ("Resolution", "1080p"),
     ("Upscaler", "FSR"),
@@ -84,9 +87,8 @@ pub const PRESET: [(&str, &str); 54] = [
     ("AmdNrFsr4Fast", "Off (Stock)"),
 ];
 
-/// How long the drive may take, and how long the engine may take to show up as running.
+/// How long the drive may take.
 const LONGEST: Duration = Duration::from_secs(25 * 60);
-const STARTING: Duration = Duration::from_secs(60);
 const PAUSE: Duration = Duration::from_secs(2);
 
 /// Test runs only: `D_x=v;D_y=w` measures single settings against the preset.
@@ -186,22 +188,21 @@ impl Drop for Running {
 /// Until the drive wrote that it is done, then ends the game. It would stand there for ever.
 pub fn watch(ui: &dyn Ui, game: &mut dyn Game, dir: &Path) -> Done<End> {
     let done = dir.join("done.txt");
-    let mut gone = false;
-    while !done.exists() && game.elapsed() < LONGEST {
+    while !done.exists() && !game.ended() && game.elapsed() < LONGEST {
         wait(ui, game, PAUSE)?;
-        if game.elapsed() > STARTING && game.ended() {
-            gone = true;
-            break;
-        }
     }
+    let gone = game.ended();
+    if !gone {
+        // The last lines of its logs.
+        wait(ui, game, PAUSE)?;
+    }
+    game.kill();
     // What it wrote in its last moment counts.
     let end = match (done.exists(), gone) {
         (true, _) => End::Done,
         (false, true) => End::Gone(None),
         (false, false) => End::Late,
     };
-    wait(ui, game, PAUSE)?;
-    game.kill();
     ui.check()?;
     Ok(end)
 }
@@ -426,18 +427,28 @@ mod tests {
             (end, game.at.as_secs())
         };
         assert_eq!(ends(None, Some(200), "done"), (End::Done, 202));
-        // In its first minute the engine is not there yet.
-        assert_eq!(ends(Some(10), None, "gone"), (End::Gone(None), 64));
-        assert_eq!(ends(Some(300), None, "later"), (End::Gone(None), 302));
+        assert_eq!(ends(Some(9), None, "gone"), (End::Gone(None), 10));
+        assert_eq!(ends(Some(300), None, "later"), (End::Gone(None), 300));
         assert_eq!(ends(None, None, "late"), (End::Late, 25 * 60 + 2));
         // Done, and gone in the same moment.
-        assert_eq!(ends(Some(200), Some(200), "both"), (End::Done, 202));
+        assert_eq!(ends(Some(200), Some(200), "both"), (End::Done, 200));
+    }
+
+    /// A run's folder has a name of its own, and its performance log has the same.
+    const STAMP: &str = "20261224-120000-0123456789abcdef0123456789abcdef";
+
+    fn name() -> String {
+        format!("bench-{STAMP}")
+    }
+
+    fn csv() -> String {
+        format!("perf-{STAMP}.csv")
     }
 
     /// A lap of 80 s at 50 fps in a made-up install, with these columns for the shaders in the measured part.
     fn lap(test: &testing::Test, misses: &str, making: &str) -> PathBuf {
         let logs = &test.ctx.install.logs();
-        let dir = logs.join("bench-20261224-120000");
+        let dir = logs.join(name());
         fs::create_dir_all(&dir).unwrap();
         let lines = [
             "route: 12 points, 1600.0 m a lap, 1 laps, speed=20, up 30 m",
@@ -452,7 +463,7 @@ mod tests {
         fs::write(dir.join("done.txt"), "drive benchmark done").unwrap();
         fs::write(dir.join("cpu-trial.json"), r#"{"Key":"a|b"}"#).unwrap();
         let mut csv = "unix_ms,seconds,fps,present_p99_ms,process_cpu_pct,preparing_ms,gpu_wait_ms,thread1,thread1_pct,\
-            ram_private_mb,vram_used_mb,vram_budget_mb,pipelines_making,shader_cache_hits,shader_cache_misses,present_us\n"
+            ram_private_mb,vram_used_mb,vram_budget_mb,pipelines_making,shader_cache_hits,shader_cache_misses,window_foreground,present_us\n"
             .to_owned();
         let frames = ["20000"; 50].join(" ");
         for second in 995..=1085 {
@@ -462,10 +473,10 @@ mod tests {
                 _ => ("7", "0"),
             };
             csv += &format!(
-                "{second}000,0.0,50.0,20.0,40.0,4.0,9.0,main,71.5,4096,6000,8000,{making},90,{misses},{frames}\n"
+                "{second}000,0.0,50.0,20.0,40.0,4.0,9.0,main,71.5,4096,6000,8000,{making},90,{misses},1,{frames}\n"
             );
         }
-        fs::write(logs.join("perf-20261224-120000.csv"), csv).unwrap();
+        fs::write(logs.join(self::csv()), csv).unwrap();
         let notes = "Made-up CPU | 16 threads | 32 GB RAM | Made-up GPU RDNA4 16 GB\r\nSeries X, BENCHMARK RUN\r\n\
             engine=C:\\made\\up\\jaxe.exe sha256=00000000000000000000000000000000000000000000000000000000000000aa rxStamp= flareControl=True\r\n\
             release=2026.12.20.3 mode=benchmark startedUtc=2026-12-24T11:00:00Z\r\n";
@@ -508,7 +519,7 @@ mod tests {
 
         assert_eq!(shown["state"], "comparable");
         assert_eq!(shown["reasons"], json!([]));
-        assert_eq!(shown["id"], "bench-20261224-120000");
+        assert_eq!(shown["id"], name());
         assert_eq!(shown["route"], "00112233445566778899aabbccddeeff".repeat(2));
         assert_eq!(shown["release"], "2026.12.20.3");
         assert_eq!(shown["cap"], 60);
@@ -523,7 +534,7 @@ mod tests {
             (&shown["hasFrames"], &shown["frames"]),
             (&json!(true), &json!([]))
         );
-        let id = json!({ "id": "bench-20261224-120000" });
+        let id = json!({ "id": name() });
         let frames = action(&test.ctx, "frames", id).unwrap();
         assert_eq!(frames.as_array().unwrap().len(), 75);
         assert_eq!(
@@ -594,6 +605,56 @@ mod tests {
     }
 
     #[test]
+    fn a_lap_whose_window_was_not_in_front_is_marked_and_decides_nothing() {
+        let logs = |test: &testing::Test| test.ctx.install.logs();
+        for (name, cell, bad) in [
+            ("behind", ",0,", 1),
+            ("unknown", ",,", 1),
+            ("no-column", "", 81),
+        ] {
+            let test = testing::ctx(&format!("bench-report-focus-{name}"));
+            let dir = lap(&test, "7", "0");
+            let path = logs(&test).join(csv());
+            let rows = fs::read_to_string(&path).unwrap();
+            let rows: Vec<_> = rows
+                .lines()
+                .map(|row| match bad {
+                    1 if row.starts_with("1001000,") => row.replace(",7,1,", &format!(",7{cell}")),
+                    1 => row.to_owned(),
+                    _ => row.replace("window_foreground", "other"),
+                })
+                .collect();
+            fs::write(&path, rows.join("\n")).unwrap();
+            let (lines, shown) = finish(&test, &dir, End::Done);
+            let said = format!(
+                "Unscored drive. Game window focus lost or unverified in {bad} of 81 samples."
+            );
+            assert_eq!(lines[1], said, "{name}");
+            assert!(!logs(&test).join("cpu-balance.json").exists());
+            assert_eq!(shown["reasons"], json!(["focus"]), "{name}");
+            assert_eq!(shown["figures"]["frames"], 3750);
+        }
+    }
+
+    #[test]
+    fn a_drive_that_never_reached_the_world_says_so() {
+        let test = testing::ctx("bench-report-world");
+        let dir = lap(&test, "7", "0");
+        fs::write(dir.join("tp-log.txt"), "route: 12 points\r\n").unwrap();
+        fs::write(
+            dir.join("done.txt"),
+            "STOP: the world was not reached in 300 s\r\n",
+        )
+        .unwrap();
+        let (lines, _) = finish(&test, &dir, End::Done);
+        let said = [
+            "Unscored drive. The world was not reached in 300 s.",
+            "See tp-log.txt and the run log for loading details.",
+        ];
+        assert_eq!(lines, said);
+    }
+
+    #[test]
     fn a_benchmark_that_still_runs_is_not_listed_as_never_scored() {
         let test = testing::ctx("bench-history-running");
         let dir = test.ctx.install.logs().join("bench-20261224-130000");
@@ -630,7 +691,7 @@ mod tests {
         )
         .unwrap();
         fs::remove_file(dir.join("done.txt")).unwrap();
-        let csv = test.ctx.install.logs().join("perf-20261224-120000.csv");
+        let csv = test.ctx.install.logs().join(csv());
         let rows = fs::read_to_string(&csv).unwrap();
         let kept: Vec<_> = rows
             .lines()
@@ -638,8 +699,15 @@ mod tests {
             .collect();
         fs::write(&csv, kept.join("\n")).unwrap();
         let (lines, shown) = finish(&test, &dir, End::Gone(Some(-1_073_741_819)));
-        // Its view was never confirmed, so `result.txt` has no frame rate, as before.
-        assert_eq!(lines[2], "Discard this lap and check tp-log.txt.");
+        // Its view was never confirmed, so `result.txt` has no frame rate.
+        assert_eq!(
+            lines,
+            [
+                "Unscored drive. The camera check failed or was missing.",
+                "viewport check pass tracked=195 samples=195",
+                "Unscored drive. Benchmark ended without a completion marker.",
+            ]
+        );
         assert!(!test.ctx.install.logs().join("cpu-balance.json").exists());
         assert_eq!(shown["state"], "rejected");
         assert_eq!(shown["reasons"], json!(["crashed", "view", "short"]));
@@ -651,9 +719,12 @@ mod tests {
     fn a_run_without_a_performance_log_has_a_report_without_figures() {
         let test = testing::ctx("bench-report-no-log");
         let dir = lap(&test, "7", "0");
-        fs::remove_file(test.ctx.install.logs().join("perf-20261224-120000.csv")).unwrap();
+        let logs = test.ctx.install.logs();
+        // The one of another benchmark is not this one's, however new it is.
+        fs::rename(logs.join(csv()), logs.join("perf-20261224-130000.csv")).unwrap();
         let (lines, shown) = finish(&test, &dir, End::Done);
-        assert!(lines[1].starts_with("No perf log"), "{lines:?}");
+        let said = "Unscored drive. No matching performance log. Check that the engine supports benchmark logging.";
+        assert_eq!(lines[1..], [said]);
         assert_eq!(shown["reasons"], json!(["noLog"]));
         assert_eq!(
             (&shown["figures"], &shown["hasFrames"]),
@@ -667,14 +738,14 @@ mod tests {
         let dir = lap(&test, "7", "0");
         finish(&test, &dir, End::Done);
         let ask = |id: &str| action(&test.ctx, "report", json!({ "id": id }));
-        assert!(ask("bench-20261224-120000").is_ok());
+        assert!(ask(&name()).is_ok());
         for id in [
             "",
             "bench-",
             "bench-20261224-120001",
             "..",
             "bench-..",
-            r"bench-1\..\bench-20261224-120000",
+            r"bench-1\..\bench-20261224-120000-0123456789abcdef0123456789abcdef",
             "bench-20261224-120000/",
             "launcher",
         ] {

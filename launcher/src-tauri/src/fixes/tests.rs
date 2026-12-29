@@ -120,6 +120,8 @@ fn case(pick: &mut Picker) -> Case {
         ("JAXE_HOST_MAX_WAVE", "32"),
         ("JAXE_BARRIER_DEDUP", "0"),
         ("JAXE_LEAVE_OUT", "aa , 11276d0c8bbe180a"),
+        ("JAXE_RDNA1_AUTO", " Off "),
+        ("JAXE_RDNA1_AUTO", "1"),
     ] {
         if !env.contains(name) && pick.number(6) == 0 {
             env.set(name, value);
@@ -143,7 +145,14 @@ fn case(pick: &mut Picker) -> Case {
     let generation = if pick.number(10) == 0 {
         pick.of(&[Gen::Other, Gen::Polaris])
     } else {
-        pick.of(&[Gen::Rdna2, Gen::Rdna3, Gen::Rdna35, Gen::Rdna4, Gen::Rdna4])
+        pick.of(&[
+            Gen::Rdna1,
+            Gen::Rdna2,
+            Gen::Rdna3,
+            Gen::Rdna35,
+            Gen::Rdna4,
+            Gen::Rdna4,
+        ])
     };
     let console = if pick.number(10) == 0 {
         pick.of(&["series-s", "series-x-4k"])
@@ -434,11 +443,11 @@ fn write_game(folder: &Path, pick: &mut Picker) {
 fn fixes_and_flicker_protection_do_what_jaxe_ps1_does() {
     let t = testing::ctx("fixes-parity");
     let mut pick = Picker(20261224);
-    let cases: Vec<_> = (0..240).map(|_| case(&mut pick)).collect();
+    let cases: Vec<_> = (0..480).map(|_| case(&mut pick)).collect();
     let inputs: Vec<_> = cases.iter().map(Case::input).collect();
     let input = t.file("cases.json", serde_json::to_vec(&inputs).unwrap());
     let games = t.dir().join("games");
-    for i in 0..120 {
+    for i in 0..300 {
         write_game(&games.join(format!("{i:03}")), &mut pick);
     }
     let out = t.dir().join("out.json");
@@ -480,7 +489,7 @@ fn fixes_and_flicker_protection_do_what_jaxe_ps1_does() {
     }
 
     let sessions = result["sessions"].as_array().unwrap();
-    assert_eq!(sessions.len(), 120);
+    assert_eq!(sessions.len(), 300);
     let mut dips = 0;
     for theirs in sessions {
         let folder = games.join(theirs["name"].as_str().unwrap());

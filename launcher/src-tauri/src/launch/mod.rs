@@ -13,6 +13,7 @@ mod picture;
 mod plan;
 mod preview;
 mod summary;
+mod support;
 mod switches;
 
 use std::hash::{BuildHasher, RandomState};
@@ -29,6 +30,7 @@ use crate::hardware::{Hardware, Screen};
 use crate::pairs::Pairs;
 use crate::settings::Settings;
 
+pub use facts::support_of;
 pub use links::set_frame_gen_key;
 pub use preview::{dry_run_in, dry_run_lines, preview_lines};
 
@@ -62,7 +64,7 @@ pub struct Menus {
 /// `$l.Opti`.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Opti {
-    /// `xefg` or `anr`.
+    /// `xefg`, `anr`, `lite` or `dittosr`. The last two only stand in for the upscaler.
     pub mode: String,
     pub count: u32,
     pub upscaler: String,
@@ -129,6 +131,8 @@ pub struct Plan {
     pub cpu_policy: String,
     pub flicker_engine: String,
     pub nvidia_mesh_available: bool,
+    /// An NVIDIA card with 4 GB that gets its own lighter detail, `$l.Nvidia4GB`.
+    pub nvidia_4gb: bool,
     pub lighting_available: bool,
     pub lighting_default: bool,
     pub lighting_conflicts: Vec<String>,
@@ -159,6 +163,9 @@ pub struct Surroundings {
     pub hdr: bool,
     /// `RUST_LOG` is set: logging was asked for.
     pub rust_log: bool,
+    /// Workers of the game's sound set for the whole PC: `APU_WORKERS` and `DSP_THREAD`, names without `JAXE_`.
+    pub apu_workers: bool,
+    pub dsp_thread: bool,
     /// `$OwnSwitches`: what the launcher's environment says about features that wait for their measurement.
     pub own: Pairs,
     /// `$updatedHardware`: with the adapter the engine named, while the plan is for the one the Classic rules use.
@@ -171,6 +178,8 @@ fn surroundings(ctx: &Ctx, settings: &Settings) -> Surroundings {
         screen: ctx.machine.screen(),
         hdr: ctx.machine.hdr(),
         rust_log: std::env::var_os("RUST_LOG").is_some_and(|filter| !filter.is_empty()),
+        apu_workers: std::env::var_os("APU_WORKERS").is_some(),
+        dsp_thread: std::env::var_os("DSP_THREAD").is_some(),
         own: holds::own(),
         adapter: classic.then(|| (*ctx.machine.get()).clone()),
     }

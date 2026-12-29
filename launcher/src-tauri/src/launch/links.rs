@@ -3,7 +3,7 @@
 
 use crate::pairs::Pairs;
 
-use super::Plan;
+use super::{Opti, Plan};
 
 /// The launcher's value and the one in the game's settings file.
 pub type Links = &'static [(&'static str, &'static str)];
@@ -71,10 +71,19 @@ pub const FOV: Links = &[
     ("1.2", "1.2"),
     ("1.25", "1.25"),
     ("1.3", "1.3"),
+    ("1.35", "1.35"),
     ("1.4", "1.4"),
+    ("1.45", "1.45"),
     ("1.5", "1.5"),
+    ("1.55", "1.55"),
     ("1.6", "1.6"),
+    ("1.65", "1.65"),
+    ("1.7", "1.7"),
+    ("1.75", "1.75"),
     ("1.8", "1.8"),
+    ("1.85", "1.85"),
+    ("1.9", "1.9"),
+    ("1.95", "1.95"),
     ("2.0", "2.0"),
 ];
 pub const ANTI_LAG: Links = &[("Off", "off"), ("On", "on")];
@@ -142,7 +151,9 @@ pub fn plain_frame_gen(neural: &str) -> String {
 /// `Set-FrameGenKey`: the frame generation line of the game's file from what the launch runs, after its fallbacks.
 /// The ones F10 does not know (XeSS 3x and 4x, OptiScaler, ANR) are `default`, which it leaves as started.
 pub fn set_frame_gen_key(plan: &mut Plan) {
-    let suite = plan.opti.is_some() || plan.amdnr.is_some();
+    // Those two only stand in for the upscaler.
+    let is_upscaler = |o: &Opti| ["lite", "dittosr"].contains(&o.mode.as_str());
+    let suite = plan.opti.as_ref().is_some_and(|o| !is_upscaler(o)) || plan.amdnr.is_some();
     plan.game
         .set("frame_gen", if suite { "default" } else { runs(&plan.env) });
 }

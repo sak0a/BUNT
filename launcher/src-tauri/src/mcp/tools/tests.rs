@@ -260,14 +260,18 @@ fn settings_are_found_by_page_words_and_change() {
         keys.collect::<Vec<_>>()
     };
     let all = list(json!({}));
-    assert_eq!(all.len(), 140);
+    assert_eq!(all.len(), 151);
     assert!(all.iter().any(|key| key == "AddProne"));
     assert!(list(json!({ "search": "Spotify" })).is_empty());
     call(&test, "get_setting", json!({ "key": "AddSpotify" })).unwrap_err();
     change(&test, &[("AddSpotify", "On")]).unwrap_err();
-    assert_eq!(list(json!({ "page": "play" })), ["CheckUpdatesOnPlay"]);
+    assert_eq!(
+        list(json!({ "page": "play" })),
+        ["LegacyGpu", "CheckUpdatesOnPlay"]
+    );
     assert_eq!(list(json!({ "page": "Controls" })).len(), 3);
     assert!(list(json!({ "search": "DLSS5" })).contains(&"AmdNrQuickNr".to_owned()));
+    assert!(list(json!({ "search": "DittoSR" })).contains(&"Upscaler".to_owned()));
     assert_eq!(list(json!({ "changed_only": true })), ["Upscaler"]);
     assert!(list(json!({ "search": "nothing has this" })).is_empty());
     for wrong in [

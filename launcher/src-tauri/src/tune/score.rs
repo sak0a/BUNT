@@ -86,6 +86,8 @@ pub struct Scored {
     pub lines: Vec<Text>,
     /// The view was the right one all the way.
     pub valid: bool,
+    /// How many seconds of the lap the window was not in front, or nobody knows.
+    pub unfocused: usize,
     pub deaths: usize,
     /// The drive began, and it ended as it should.
     pub started: bool,
@@ -109,8 +111,19 @@ fn unix(line: &str) -> f64 {
     found.unwrap_or_default()
 }
 
-/// Scores the lap in `dir`, the benchmark's folder, with the install's newest performance log. `diagnostics`: the run
-/// measured or traced something meanwhile.
+/// The performance log of the run in this folder: both have the same name of their own. `None` for a folder of an older
+/// launcher.
+fn log_of(logs: &Path, dir: &Path) -> Option<PathBuf> {
+    static NAME: OnceLock<Regex> = OnceLock::new();
+    let name = NAME.get_or_init(|| {
+        Regex::new(r"(?i)^bench-([0-9]{8}-[0-9]{6}-[0-9a-f]{32})$").expect("a fixed pattern")
+    });
+    let dir = dir.file_name()?.to_string_lossy();
+    Some(logs.join(format!("perf-{}.csv", &name.captures(&dir)?[1])))
+}
+
+/// Scores the lap in `dir`, the benchmark's folder, with its performance log. `diagnostics`: the run measured or traced
+/// something meanwhile.
 pub fn score(logs: &Path, dir: &Path, diagnostics: bool) -> Scored {
     let lap = Lap::read(dir);
     let done = fs::read(dir.join("done.txt")).ok();
@@ -119,42 +132,60 @@ pub fn score(logs: &Path, dir: &Path, diagnostics: bool) -> Scored {
         .with(pattern!("viewport check (pass|invalid) "))
         .collect();
     let mut valid = checks.len() == 1 && pattern!("viewport check pass ").is_match(checks[0]);
-    let detached = lap.has(pattern!("detached camera v[0-9]+,"));
-    if detached {
+    let said = done
+        .as_deref()
+        .map(|text| text.trim_start_matches('\u{feff}').trim());
+    if lap.has(pattern!("detached camera v[0-9]+,")) {
         let views: Vec<&str> = lap
             .with(pattern!("detached=true camera mismatches="))
             .collect();
-        let said = done
-            .as_deref()
-            .map(|text| text.trim_start_matches('\u{feff}').trim());
         valid = valid
             && views.len() == 1
             && pattern!(r"mismatches=0\s*$").is_match(views[0])
             && said.is_some_and(|text| text.eq_ignore_ascii_case("drive benchmark done"));
     }
 
+    let start = lap.start();
+    let slow = pattern!(r"^STOP: the world was not reached in (\d+) s$");
+    let slow = said
+        .filter(|_| start.is_none())
+        .and_then(|said| slow.captures(said));
+    let path = log_of(logs, dir);
+    let failure = match (&path, &done) {
+        (None, _) => Some(text!("tune.bench.noId")),
+        (_, None) => Some(text!("tune.bench.noMark")),
+        _ => None,
+    };
     let mut out = vec![];
-    if !valid {
+    if let Some(slow) = &slow {
+        out.push(text!("tune.bench.noWorld", &slow[1]));
+    } else if !valid {
         out.push(text!("tune.bench.unscored"));
     }
     if let Some(check) = checks.last() {
         out.push(text!("tune.line", check));
     }
-    let csv = newest(logs);
-    let start = lap.start();
+    let csv = path.filter(|path| path.is_file());
+    let has_log = slow.is_none() && failure.is_none() && csv.is_some();
+    let mut unfocused = 0;
     let measured = csv.as_ref().zip(start);
     let measured = measured.map(|(csv, start)| frames::read(csv, start + SETTLING, lap.end()));
     match (&csv, start) {
+        _ if slow.is_some() => out.push(text!("tune.bench.noWorldWhy")),
+        _ if failure.is_some() => out.extend(failure),
         (None, _) => out.push(text!("tune.bench.noLog")),
-        _ if detached && !valid => out.push(text!("tune.bench.discard")),
+        _ if !valid => out.push(text!("tune.bench.discard")),
         (_, None) => {
             let file = dir.join("tp-log.txt");
             out.push(text!("tune.bench.notStarted", &file.display()));
         }
         (Some(csv), Some(start)) => {
-            let seconds = Seconds::read(csv, start + SETTLING, lap.end());
+            let seconds = Seconds::read(csv, start, lap.end());
             let count = seconds.fps.len();
-            if count < FEWEST {
+            unfocused = seconds.unfocused;
+            if unfocused > 0 {
+                out.push(text!("tune.bench.focus", &unfocused, &seconds.samples));
+            } else if count < FEWEST {
                 out.push(text!("tune.bench.fewRows", &count));
             } else {
                 let deaths = lap.deaths();
@@ -176,13 +207,13 @@ pub fn score(logs: &Path, dir: &Path, diagnostics: bool) -> Scored {
     }
     let name = |path: &PathBuf| Some(path.file_name()?.to_string_lossy().into_owned());
     let log = csv.as_ref().and_then(name);
-    let csv = csv
-        .map(|path| path.display().to_string())
-        .unwrap_or_default();
-    out.push(text!("tune.bench.log", &csv));
+    if let Some(csv) = csv.filter(|_| has_log) {
+        out.push(text!("tune.bench.log", &csv.display()));
+    }
     Scored {
         lines: out,
         valid,
+        unfocused,
         deaths: lap.deaths(),
         started: start.is_some(),
         finished: done.is_some() && lap.finished(),
@@ -196,18 +227,12 @@ pub fn score(logs: &Path, dir: &Path, diagnostics: bool) -> Scored {
     }
 }
 
-/// The performance log written last.
-fn newest(logs: &Path) -> Option<PathBuf> {
-    let files = fs::read_dir(logs).ok()?.flatten().filter(|entry| {
-        let name = entry.file_name().to_string_lossy().to_lowercase();
-        name.starts_with("perf-") && name.ends_with(".csv") && entry.path().is_file()
-    });
-    let time = |entry: &fs::DirEntry| entry.metadata().and_then(|m| m.modified()).ok();
-    files.max_by_key(time).map(|entry| entry.path())
-}
-
-/// The rows of the lap, one a second. Frame rates and spacings are in order of size.
+/// The rows of the lap, one a second. Frame rates and spacings are in order of size, and without the first seconds.
 struct Seconds {
+    /// All of the lap's rows, and those where the window was not in front or the log does not say so: another program
+    /// had the card or the processor.
+    samples: usize,
+    unfocused: usize,
     fps: Vec<f64>,
     slowest: f64,
     /// `None` without a sample.
@@ -217,11 +242,12 @@ struct Seconds {
 }
 
 impl Seconds {
-    fn read(csv: &Path, from: f64, to: f64) -> Self {
+    fn read(csv: &Path, start: f64, to: f64) -> Self {
         let text = fs::read(csv).unwrap_or_default();
         let text = String::from_utf8_lossy(&text);
         let mut lines = text.trim_start_matches('\u{feff}').lines();
         let names: Vec<&str> = lines.next().unwrap_or_default().split(',').collect();
+        let (mut samples, mut unfocused) = (0, 0);
         const CPU: usize = 3;
         let columns = [
             "unix_ms",
@@ -230,12 +256,14 @@ impl Seconds {
             "process_cpu_pct",
             "preparing_ms",
             "gpu_wait_ms",
+            "window_foreground",
         ]
         .map(|name| {
             names
                 .iter()
                 .position(|n| n.trim_matches('"').eq_ignore_ascii_case(name))
         });
+        let [columns @ .., front] = columns;
         let rows: Vec<[f64; 6]> = lines
             .filter(|line| !line.is_empty())
             .filter_map(|line| {
@@ -254,7 +282,13 @@ impl Seconds {
                     };
                 }
                 let at = row[0] / 1000.0;
-                (at >= from && at <= to && row[1] > 0.0).then_some(row)
+                if at < start || at > to {
+                    return None;
+                }
+                samples += 1;
+                let front = front.and_then(|at| cells.get(at));
+                unfocused += usize::from(front.is_none_or(|cell| cell.trim_matches('"') != "1"));
+                (at >= start + SETTLING && row[1] > 0.0).then_some(row)
             })
             .collect();
         let column = |at: usize| rows.iter().map(|row| row[at]).collect::<Vec<_>>();
@@ -263,6 +297,8 @@ impl Seconds {
         let mut cpu = column(CPU);
         cpu.retain(|share| (0.0..=100.0).contains(share));
         Self {
+            samples,
+            unfocused,
             fps,
             slowest: column(2).into_iter().fold(0.0, f64::max),
             cpu: (!cpu.is_empty()).then(|| average(&cpu)),

@@ -31,7 +31,7 @@ test("the kind narrows the list, with and without a search", () => {
 });
 
 test("every mod to find says what it does, and is not one Jaxe installs itself", () => {
-  const own = new Set(catalog.mods.map(({ repo }) => repo.toLowerCase()));
+  const own = new Set(catalog.mods.flatMap(({ repo }) => (repo ? [repo.toLowerCase()] : [])));
   for (const { id, repo } of discover) {
     assert.ok(has(`discover.${id}`), id);
     assert.ok(!own.has(repo.toLowerCase()), repo);

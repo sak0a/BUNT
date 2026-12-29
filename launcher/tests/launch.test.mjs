@@ -24,11 +24,17 @@ test("a switch whose default depends on the card shows as not set", () => {
   assert.deepEqual(switchValues(scale, launch({}, { JAXE_UPSCALER_SCALE: "0.5" })), { stock: undefined, active: "0.5", changed: true });
 });
 
-test("the guide lists the Polaris switch first, and only for such a card", () => {
+test("the guide lists the switches of one series only for its cards, a Polaris switch first", () => {
   const names = (generation) => switchesFor(generation).map(({ name }) => name);
+  const own = { Polaris: ["JAXE_POLARIS_AUTO"], RDNA1: ["AUTO", "PIXEL_GUARD", "BARY", "FAST_MESH", "PAIRS"].map((name) => `JAXE_RDNA1_${name}`) };
+  const all = Object.values(own).flat();
+  const common = names(undefined);
+  assert.equal(common.length, schema.switches.length - all.length);
+  for (const card of ["RDNA4", "RDNA3.5", "RDNA3", "RDNA2", "RDNA1", "Polaris", "Other"]) {
+    assert.deepEqual(names(card).filter((name) => all.includes(name)).sort(), (own[card] ?? []).sort(), card);
+    assert.deepEqual(names(card).filter((name) => !all.includes(name)), common, card);
+  }
   assert.equal(names("Polaris")[0], "JAXE_POLARIS_AUTO");
-  assert.equal(names("Polaris").length, schema.switches.length);
-  for (const other of ["RDNA4", "RDNA3.5", "RDNA3", "RDNA2", "Other", undefined]) assert.deepEqual(names(other), names("Polaris").slice(1), other);
 });
 
 test("another case of the same value is no change", () => {
@@ -63,6 +69,10 @@ test("a setting on the profile says what that is, in the words of its own choice
   const own = told("D_grass_lod", { D_grass_lod: "game" });
   assert.deepEqual(own, { value: undefined, text: "the game's own value" });
   assert.equal(choiceWith("D_grass_lod", "Profile", own), "Profile");
+  // The engine does only a part of what On does.
+  assert.deepEqual(told("MeshGuard", { MeshGuard: "reported" }), { value: undefined, text: "three known shader pairs" });
+  assert.deepEqual(told("SpeckleFilter", { SpeckleFilter: "spatial" }), { value: undefined, text: "shade only" });
+  assert.deepEqual(told("SpeckleFilter", { SpeckleFilter: "Off" }), { value: "Off", text: "Off" });
   // Neither a row without that choice nor a window that knows nothing yet says anything.
   assert.equal(told("VSync", { VSync: "On" }), undefined);
   assert.equal(standsFor(rows.get("Resolution").row, undefined), undefined);

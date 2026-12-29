@@ -16,6 +16,8 @@ pub const OLD: usize = 2;
 pub const TITLE: usize = 3;
 /// With a `cpu-balance.json` each.
 pub const BALANCED: std::ops::Range<usize> = 4..11;
+/// With a render scale the engine advised for the settings as they come.
+pub const ADVISED: usize = 11;
 
 pub const SCREEN: Screen = Screen {
     width: 2560,
@@ -129,6 +131,12 @@ const EVERYTHING: &[(&str, &str)] = &[
 /// For the neural settings, which a plain pick of a frame generation would overrule.
 const NEURAL: &[(&str, &str)] = &[("AmdNrQuickNr", "On"), ("AmdNrEnabled", "On")];
 
+/// For the parts of *Hardware support*, on a PC that is small enough for all of them.
+const HELPERS: &[(&str, &str)] = &[
+    ("SupportPack", "Custom"),
+    ("Extra", "JAXE_DSTORAGE_WORKERS=2"),
+];
+
 /// Every choice of every row, one at a time over the bases, on the five PCs of `pcs::EVERY`. `each/<base>/<pc>` is
 /// the base itself, `each/<base>/<pc>/<key>=<value>` a choice.
 fn each_choice(cases: &mut Vec<Case>) {
@@ -156,6 +164,36 @@ fn each_choice(cases: &mut Vec<Case>) {
             }
             cases.push(start);
         }
+    }
+    const PACK: &[&str] = &[
+        "SupportPack",
+        "PackStorage",
+        "PackTextures",
+        "PackRam",
+        "PackApu",
+        "PackDsp",
+    ];
+    for (base, pc, settings, keys) in [
+        (3, pcs::SMALL, HELPERS, PACK),
+        (3, pcs::SMALL_OLD, HELPERS, PACK),
+        // Only a card without a profile of its own gets the one the player picked.
+        (4, pcs::UNKNOWN, &[], &["Profile"]),
+    ] {
+        let start = Case {
+            name: format!("each/{base}/{pc}"),
+            pc,
+            ..Case::default()
+        }
+        .with(settings);
+        for key in keys {
+            let choices = schema().choices(key).iter().map(String::as_str);
+            for value in choices.chain(hidden_values(key).iter().copied()) {
+                let mut case = start.clone().with(&[(key, value)]);
+                case.name = format!("{}/{key}={value}", start.name);
+                cases.push(case);
+            }
+        }
+        cases.push(start);
     }
 }
 
@@ -224,7 +262,7 @@ fn every_pc(cases: &mut Vec<Case>, pcs: &[Hardware]) {
         if pc < 200 {
             let classic = case.clone().with(&[("ProfileRules", "Classic")]);
             cases.push(classic.clone());
-            for updated in [0, 1, 2, 4, pcs::POLARIS.start] {
+            for updated in [0, 1, 2, 4, 6, pcs::POLARIS.start, pcs::OLDER.start] {
                 cases.push(Case {
                     updated: Some(updated),
                     ..classic.clone()
@@ -355,12 +393,25 @@ const EXTRAS: &[&str] = &[
     "JAXE_NO_MODS=0;JAXE_DOF=on",
     "JAXE_POLARIS_AUTO=0",
     "JAXE_GPU_PROFILE_SHOWN=stale;JAXE_POLARIS_AUTO=1",
+    "JAXE_RDNA1_AUTO=False;JAXE_LEGACY_GPU=Experimental",
+    "JAXE_LEGACY_GPU=Off;JAXE_SUPPORT_PACK=ram",
+    "JAXE_DSTORAGE_AUTO_WORKERS=8;JAXE_DSTORAGE_WORKERS=4",
+    "JAXE_GUARD_MESH_INDIRECT=Reported",
+    "JAXE_MESH_GUARD_LITE=0;JAXE_MESH_BARRIER=off;JAXE_CABLE_BARRIER=",
+    "JAXE_RX6000_TUNING=off",
+    "JAXE_PRO_DETAIL=1",
+    "JAXE_ADAPTIVE_FSR=0",
+    "JAXE_ADAPTIVE_FSR= On ;JAXE_FSR_TARGET_FPS=50",
+    "JAXE_ADAPTIVE_FSR=1;JAXE_FRAME_RATE=40",
+    "JAXE_ADAPTIVE_FSR=1;JAXE_UPSCALER_SCALE=0.6",
+    "JAXE_ALIAS_SHARE=1;JAXE_NATIVE_RENDER=1;JAXE_RDNA4=all",
+    "JAXE_FAST_SIM=1",
 ];
 
 fn advanced_switches(cases: &mut Vec<Case>) {
     for extra in EXTRAS {
-        // 26: Polaris. 32 and later: other processors and little memory.
-        for pc in [0, 1, 2, 4, 7, 16, 18, 26, 33, 39, 66] {
+        // 26: Polaris. 32: RX 5000. 48 and later: other processors and little memory.
+        for pc in [0, 1, 2, 4, 7, 16, 18, 26, 32, 48, 54, 60, 87] {
             for (room, run) in [
                 (PLAIN, Run::Preview),
                 (RX6000, Run::Play),
@@ -434,6 +485,221 @@ fn polaris(cases: &mut Vec<Case>) {
                         ("Console", console),
                         ("Resolution", size),
                     ]));
+                }
+            }
+        }
+    }
+}
+
+/// The other older cards: their own profile, what turns parts of it on and off, and what the player picks over it.
+fn older(cases: &mut Vec<Case>) {
+    let extras = [
+        "",
+        "JAXE_RDNA1_AUTO=0",
+        "JAXE_RDNA1_AUTO=FALSE",
+        "JAXE_RDNA1_AUTO=1",
+        "JAXE_LEGACY_GPU=off",
+        "JAXE_LEGACY_GPU=Experimental",
+        "JAXE_LEGACY_GPU=auto",
+        "JAXE_SHADER_REPLACE=C:\\shaders",
+        "JAXE_LEGACY_GPU=experimental;JAXE_STREAM_AUTO=0",
+        "JAXE_LEGACY_GPU=experimental;JAXE_MEMORY_AUTO=0",
+    ];
+    let picks: [&[(&str, &str)]; 14] = [
+        &[],
+        &[("GenericProfile", "On")],
+        &[("Profile", "RX 6000")],
+        &[("Profile", "High end")],
+        &[("LegacyGpu", "Off")],
+        &[("LegacyGpu", "Experimental")],
+        &[("StreamBudget", "2048 MB")],
+        &[("StreamBudget", "Game's own")],
+        &[("SpeckleFilter", "Off")],
+        &[("SpeckleFilter", "On")],
+        &[("Console", "PS5 Pro")],
+        &[
+            ("D_texture_detail", "full"),
+            ("D_volumetrics_quality", "medium"),
+        ],
+        &[("Resolution", "Monitor"), ("ProfileRules", "Classic")],
+        &[("UpscaleQuality", "Quality"), ("FrameRate", "30")],
+    ];
+    let readings = [
+        None,
+        Some(0),
+        Some(pcs::OLDER.start),
+        Some(pcs::OLDER.end - 6),
+    ];
+    for pc in pcs::OLDER.chain([19]) {
+        for (n, extra) in extras.into_iter().enumerate() {
+            for (m, pick) in picks.into_iter().enumerate() {
+                let bench = (n + m) % 7 == 3;
+                let case = Case {
+                    name: format!("older/{pc}/{n}/{m}"),
+                    pc,
+                    room: if (n * m) % 11 == 5 { OLD } else { PLAIN },
+                    updated: readings[(pc + n + m) % 4],
+                    run: match bench {
+                        true => Run::Bench { custom: m % 2 == 0 },
+                        false => Run::Preview,
+                    },
+                    ..Case::default()
+                };
+                let classic = case.updated.map(|_| ("ProfileRules", "Classic"));
+                cases.push(
+                    case.with(&[("Extra", extra)])
+                        .with(classic.as_slice())
+                        .with(pick),
+                );
+            }
+        }
+    }
+}
+
+/// The parts of *Hardware support*, beside switches that keep them out.
+fn support(cases: &mut Vec<Case>, count: usize) {
+    let extras = [
+        "",
+        "JAXE_DSTORAGE_WORKERS=2",
+        "JAXE_DSTORAGE_WORKERS= 2 ;JAXE_DSTORAGE_PRIORITY=auto",
+        "JAXE_DSTORAGE_WORKERS=2;JAXE_DSTORAGE_PRIORITY=normal",
+        "JAXE_DSTORAGE_WORKERS=2;JAXE_STREAM_GUARD=0",
+        "JAXE_DSTORAGE_WORKERS=2;JAXE_STREAM_GUARD=0;JAXE_STREAM_COOPERATE=off",
+        "JAXE_DSTORAGE_WORKERS=3;JAXE_APU_WORKERS=1;JAXE_MIP_READ_POOL=0",
+        "JAXE_MEMORY_AUTO=0;JAXE_DSP_WORKERS=1",
+        "JAXE_COMPACT_HEAPS=0;DSP_THREAD=1",
+        "JAXE_TEX_BLOCK_MB=8",
+        "JAXE_TEST_VRAM_GB=6",
+    ];
+    // Around every step of the memory, and the small processors.
+    for pc in pcs::CARDS.len()..count.min(pcs::CARDS.len() + 130) {
+        for (n, extra) in extras.into_iter().enumerate() {
+            let modes = ["Auto", "Custom", "Off"];
+            let mode = modes[(pc + n) % 3];
+            let mut case = Case {
+                name: format!("support/{pc}/{n}/{mode}"),
+                pc,
+                room: if (pc + n) % 13 == 0 { OLD } else { PLAIN },
+                run: match (pc + n) % 17 {
+                    0 => Run::Bench { custom: false },
+                    _ => Run::Preview,
+                },
+                ..Case::default()
+            }
+            .with(&[("Extra", extra), ("SupportPack", mode)]);
+            case.options.irradiance_limit = (pc + n) % 19 == 0;
+            let parts = [
+                "PackStorage",
+                "PackTextures",
+                "PackRam",
+                "PackApu",
+                "PackDsp",
+            ];
+            for (bit, part) in parts.into_iter().enumerate() {
+                let on = (pc * 7 + n * 3) >> bit & 1 == 1;
+                case = case.with(&[(part, if on { "On" } else { "Off" })]);
+            }
+            cases.push(case);
+        }
+    }
+}
+
+/// The PS5 Pro's detail, the mesh guard's own profile and the scale the engine advises.
+fn own_details(cases: &mut Vec<Case>, count: usize) {
+    let picks: [&[(&str, &str)]; 9] = [
+        &[],
+        &[("GenericProfile", "On")],
+        &[("D_global_illumination_quality", "high")],
+        &[("D_global_illumination_quality", "medium")],
+        &[("D_reflection_quality", "low")],
+        &[
+            ("D_volumetrics_quality", "low"),
+            ("D_texture_streaming_quality", "low"),
+        ],
+        &[("Extra", "JAXE_PRO_DETAIL=0")],
+        &[("Extra", "JAXE_PRO_DETAIL=1;JAXE_RT= Off ")],
+        &[("Extra", "JAXE_PRO_DETAIL=2")],
+    ];
+    for pc in 0..count.min(pcs::CARDS.len() + 100) {
+        for (n, pick) in picks.into_iter().enumerate() {
+            let updated = [None, None, Some(0), Some(46)][(pc + n) % 4];
+            let case = Case {
+                name: format!("pro/{pc}/{n}"),
+                pc,
+                updated,
+                ..Case::default()
+            };
+            let classic = updated.map(|_| ("ProfileRules", "Classic"));
+            let console = if n == 8 { "Series X" } else { "PS5 Pro" };
+            cases.push(
+                case.with(&[("Console", console)])
+                    .with(classic.as_slice())
+                    .with(pick),
+            );
+        }
+    }
+    let on = "JAXE_ADAPTIVE_FSR=1";
+    for (n, pick) in [
+        &[("Extra", on)][..],
+        &[("Extra", "JAXE_ADAPTIVE_FSR=yes"), ("FrameRate", "60")],
+        &[("Extra", on), ("FrameRate", "50")],
+        &[("Extra", on), ("FrameRate", "120")],
+        &[("Extra", on), ("FrameRate", "30 game, 60 shown")],
+        &[("Extra", on), ("UpscaleQuality", "Quality")],
+        &[("Extra", on), ("Upscaler", "XeSS")],
+        &[("Extra", on), ("Upscaler", "DittoSR (Experimental)")],
+        &[("Extra", on), ("Upscaler", "FSR 4.1.2 Lite (Experimental)")],
+        &[("Extra", on), ("GenericProfile", "On")],
+        &[("Extra", "JAXE_ADAPTIVE_FSR=2")],
+        &[],
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        for run in [Run::Play, Run::Bench { custom: false }] {
+            for pc in [0, 1] {
+                let case = Case {
+                    name: format!("advised/{n}/{pc}"),
+                    room: ADVISED,
+                    pc,
+                    run,
+                    ..Case::default()
+                };
+                cases.push(case.with(pick));
+            }
+        }
+    }
+    for upscaler in ["DittoSR (Experimental)", "FSR 4.1.2 Lite (Experimental)"] {
+        for version in ["Auto", "3.1 (FSR 3.1)", "4.0 (FSR 4)"] {
+            for fg in [
+                "Off",
+                "FSR 2x",
+                "XeSS 2x",
+                "XeSS 4x (OptiScaler)",
+                "ANR 2x (OptiScaler)",
+            ] {
+                for own in [
+                    ("Multiplayer", "On"),
+                    ("AmdNrEnabled", "On"),
+                    ("Taa", "Off"),
+                    ("Extra", "JAXE_DRIVE_BENCH=1"),
+                    ("Extra", "JAXE_UPSCALER=off"),
+                    ("Theme", "Windows"),
+                ] {
+                    for pc in [0, 4] {
+                        let case = Case {
+                            name: format!("upscaler/{upscaler}/{version}/{fg}/{own:?}/{pc}"),
+                            pc,
+                            run: Run::Play,
+                            ..Case::default()
+                        };
+                        cases.push(case.with(&[
+                            ("Upscaler", upscaler),
+                            ("FsrVersion", version),
+                            ("FrameGen", fg),
+                            own,
+                        ]));
+                    }
                 }
             }
         }
@@ -603,6 +869,9 @@ pub fn all(pcs: &[Hardware]) -> Vec<Case> {
     screens(&mut cases);
     advanced_switches(&mut cases);
     polaris(&mut cases);
+    older(&mut cases);
+    support(&mut cases, pcs.len());
+    own_details(&mut cases, pcs.len());
     runs(&mut cases);
     random(&mut cases, pcs.len(), 3000);
     // Only Play is shown as text.

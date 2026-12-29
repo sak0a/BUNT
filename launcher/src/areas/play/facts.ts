@@ -9,18 +9,26 @@ export interface GameFolder {
   id: string;
 }
 
-export type Series = "RX 9000" | "RX 7000" | "RX 6000" | "Other";
+/** "Auto" is the card for a series that is known but has no profile of its own. */
+export type Series = "RX 9000" | "RX 7000" | "RX 6000" | "RX 5000" | "Auto" | "Other";
 
 export interface PlayProfile {
   /** The card in use. "Auto" in jaxe.ini follows the PC. */
   picked: Series;
-  /** The one for this PC, null when its graphics card is unknown. */
+  /** The one for this PC, null when its graphics card is unknown. With one no other can be picked. */
   own: Series | null;
-  /** The card "Other" stands for this PC's RX 400 or 500: picking it saves "Auto". */
+  /** This PC's series, "RTX 40", and its card without the maker's name, "RTX 4070". */
+  family: string | null;
+  model: string | null;
+  /** The profile for any card is in use, although this PC has its own. */
+  generic: boolean;
+  /** An RX 400 or 500. */
   polaris: boolean;
+  /** The choices for older graphics cards are of use here. */
+  legacy: boolean;
   /** The profile gives this PC lighter detail. */
   low: boolean;
-  /** It has less than 10 GB of video memory. */
+  /** It has less than 8 GB of video memory. */
   small: boolean;
 }
 

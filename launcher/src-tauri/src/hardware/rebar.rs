@@ -7,7 +7,7 @@ use regex::Regex;
 use serde::Serialize;
 
 use super::detect::{generation, same};
-use super::{Adapter, Hardware};
+use super::{Adapter, Gen, Hardware};
 use crate::text;
 use crate::text::{Arg, Text};
 
@@ -221,6 +221,11 @@ fn matching<'a>(adapters: &'a [Adapter], pci: &str) -> Vec<&'a Adapter> {
         .collect()
 }
 
+/// `^73[146][0-9a-f]$`: a device number of the RX 5000 series.
+fn is_rdna1(device: &str) -> bool {
+    matches!(device.as_bytes(), [b'7', b'3', b'1' | b'4' | b'6', last] if last.is_ascii_hexdigit())
+}
+
 /// `Update-ProfileAdapter`: the hardware with the adapter the engine selected, or `None` when that says nothing new.
 /// Only a local GPU counts, and never the size of the CPU-visible heap.
 pub fn correct(hardware: &Hardware, probe: &Probe) -> Option<Hardware> {
@@ -241,7 +246,12 @@ pub fn correct(hardware: &Hardware, probe: &Probe) -> Option<Hardware> {
         return None;
     }
     let is_amd = probe.pci.starts_with("1002:");
-    let generation = generation(&probe.gpu);
+    // The device number tells the RX 5000 series, whatever the driver calls the card.
+    let generation = if probe.pci.strip_prefix("1002:").is_some_and(is_rdna1) {
+        Gen::Rdna1
+    } else {
+        generation(&probe.gpu)
+    };
     if same(&hardware.gpu, &probe.gpu)
         && hardware.vram_gb == vram_gb
         && hardware.is_amd == is_amd

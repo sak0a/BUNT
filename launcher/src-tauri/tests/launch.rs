@@ -33,7 +33,7 @@ use rooms::{Room, Rooms};
 /// Between the parts of a result, and inside a part.
 const FIELD: char = '\u{1e}';
 const PART: char = '\u{1f}';
-const FIELDS: [&str; 21] = [
+const FIELDS: [&str; 22] = [
     "engine",
     "lens effects",
     "env",
@@ -51,6 +51,7 @@ const FIELDS: [&str; 21] = [
     "lighting available",
     "lighting default",
     "lighting conflicts",
+    "NVIDIA 4 GB",
     "bench",
     "trial",
     "preview",
@@ -80,6 +81,7 @@ const WITHOUT_EFFECT: &[(&str, &[&str])] = &[
     (
         "add-ons, which are files put in place before the start",
         &[
+            "KeroseneChannel",
             "AddAutoUpdate",
             "AddContractor",
             "AddEmotes",
@@ -95,7 +97,7 @@ const WITHOUT_EFFECT: &[(&str, &[&str])] = &[
     ),
     (
         "Start-Game adds them, and the preview shows them",
-        &["CacheDir", "Intro"],
+        &["CacheDir", "Intro", "NativeFsrExact"],
     ),
     (
         "the shadow test before a start",
@@ -220,6 +222,7 @@ fn here(ctx: &Ctx, pcs: &[Hardware], case: &Case) -> Fields {
         hdr: case.hdr,
         rust_log: !case.rust_log.is_empty(),
         adapter: case.updated.map(|pc| pcs[pc].clone()),
+        ..Surroundings::default()
     };
     let plan = launch::plan_in(ctx, pc, &settings, case.run, case.menus, &around);
     let program = engine::select(&ctx.install, pc, &settings, case.run);
@@ -250,13 +253,19 @@ fn here(ctx: &Ctx, pcs: &[Hardware], case: &Case) -> Fields {
         lighting_available,
         lighting_default,
         lighting_conflicts,
+        nvidia_4gb,
         bench,
         // For the window only: `jaxe.ps1` has nothing like it to compare with.
         suited: _,
     } = plan;
     let opti = opti.map(|o| {
-        let count = o.count.to_string();
-        [o.mode, count, o.upscaler, boolean(o.fsr31)].join("|")
+        // The two that only stand in for the upscaler have neither.
+        let own = ["lite", "dittosr"].contains(&o.mode.as_str());
+        let [count, fsr31] = match own {
+            true => [String::new(), String::new()],
+            false => [o.count.to_string(), boolean(o.fsr31)],
+        };
+        [o.mode, count, o.upscaler, fsr31].join("|")
     });
     let trial = bench.as_ref().and_then(|bench| bench.trial.as_ref());
     let trial = trial.map(|trial| {
@@ -283,6 +292,7 @@ fn here(ctx: &Ctx, pcs: &[Hardware], case: &Case) -> Fields {
         boolean(lighting_available),
         boolean(lighting_default),
         join(&lighting_conflicts),
+        boolean(nvidia_4gb),
         bench.unwrap_or_default().to_owned(),
         trial.unwrap_or_default(),
         join(&preview),
@@ -293,8 +303,9 @@ fn here(ctx: &Ctx, pcs: &[Hardware], case: &Case) -> Fields {
 /// The names of new folders differ each time.
 fn without_names(text: &str) -> String {
     static NAMES: OnceLock<Regex> = OnceLock::new();
-    let names =
-        NAMES.get_or_init(|| Regex::new(r"(bench-)\d{8}-\d{6}|(bench-data.)[0-9a-f]{32}").unwrap());
+    let names = NAMES.get_or_init(|| {
+        Regex::new(r"(bench-)\d{8}-\d{6}-[0-9a-f]{32}|(bench-data.)[0-9a-f]{32}").unwrap()
+    });
     names.replace_all(text, "${1}${2}<new>").into_owned()
 }
 
@@ -463,7 +474,7 @@ fn every_branch_was_seen(cases: &[Case], answers: &[String]) {
             .filter(|answer| answer.contains(text))
             .count()
     };
-    for text in [
+    let texts = [
         "Radeon lighting (ignored JAXE_",
         "Radeon lighting unavailable",
         "PS5 Pro requires the newest engine",
@@ -500,10 +511,37 @@ fn every_branch_was_seen(cases: &[Case], answers: &[String]) {
         "JAXE_POLARIS_AUTO=0",
         "JAXE_POLARIS_AUTO=Off",
         "JAXE_GPU_PROFILE_SHOWN=Legacy",
-        "JAXE_GPU_PROFILE_SHOWN=RX 400/500",
-    ] {
-        assert!(count(text) > 0, "no plan has: {text}");
-    }
+        "JAXE_GPU_PROFILE_SHOWN=RX 5000",
+        "JAXE_GPU_PROFILE_SHOWN=GTX 10xx",
+        "JAXE_GPU_PROFILE_SHOWN=RTX 40xx",
+        "JAXE_GPU_PROFILE_SHOWN=Vega",
+        "JAXE_GPU_PROFILE_SHOWN=Intel Arc",
+        "JAXE_MOTION_DENOISE=spatial",
+        "JAXE_LEGACY_GPU=off",
+        "JAXE_LEGACY_GPU=experimental",
+        " / NVIDIA 4 GB",
+        "--stream-budget\u{1f}1200",
+        "--stream-budget\u{1f}1800",
+        "--stream-budget\u{1f}2400",
+        "JAXE_FAST_SIM=jobs",
+        "JAXE_DSTORAGE_AUTO_WORKERS=8",
+        "JAXE_GUARD_MESH_INDIRECT=reported",
+        "JAXE_CABLE_BARRIER=full8",
+        "JAXE_PRO_DETAIL=1",
+        "JAXE_PRO_DETAIL=0",
+        "JAXE_RX6000_UPLOAD_RANGES=1",
+        "JAXE_SUPPORT_PACK=storage,textures,ram,apu,dsp",
+        "JAXE_FSR_LEARN_PROFILE=",
+        "JAXE_UPSCALER_SCALE=0.55",
+        "JAXE_FSR_TARGET_FPS=50",
+        ", DittoSR requested",
+        ", DittoSR skipped (offline Play only)",
+        ", DittoSR skipped (other backend)",
+        ", Lite requested",
+        ", Lite skipped",
+    ];
+    let missing: Vec<_> = texts.iter().filter(|text| count(text) == 0).collect();
+    assert!(missing.is_empty(), "no plan has: {missing:#?}");
     // Tune tells its steps apart by these, as in `Invoke-Tune`.
     for (_, answer) in cases
         .iter()

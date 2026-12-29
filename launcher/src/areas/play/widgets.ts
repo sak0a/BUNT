@@ -14,7 +14,7 @@ import { fieldsOf, labels, type Phase, type Tile } from "./layout.ts";
 import { profileSection } from "./profiles.ts";
 import { sessionCard } from "./session.ts";
 import { setupsCard } from "./setups.ts";
-import { clock, size } from "./texts.ts";
+import { clock, profileName, size } from "./texts.ts";
 
 export type Grid = (cards: Card[]) => View;
 const actions = {
@@ -40,7 +40,7 @@ function banner(app: App, phase: Phase, tile: Tile, issue: boolean): View {
         [playStatus?.saves || t("home.defaultSave"), playStatus && t("home.modCount", playStatus.dll + playStatus.luau)].filter(Boolean).join("  ·  ");
       extra.hidden = tile.density === "compact";
       about.hidden = tile.density !== "detailed";
-      about.textContent = [playProfile?.picked, gameFolder?.exe, gameFolder?.path].filter(Boolean).join("  ·  ");
+      about.textContent = [playProfile && profileName(playProfile), gameFolder?.exe, gameFolder?.path].filter(Boolean).join("  ·  ");
     },
   };
 }

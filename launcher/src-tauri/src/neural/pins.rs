@@ -20,6 +20,10 @@ pub struct Pins {
     pub extractor: &'static str,
     /// The two `nvngx_dlssnr.dll` the extractors read.
     pub inputs: [&'static str; 2],
+    /// `$DittoSrHash`: the DLL of DittoSR, which the player installs.
+    pub ditto: &'static str,
+    /// `$NativeFsrHashes`: FSR's upscaler of the optional Exact files for the RX 6000 and the RX 7000.
+    pub exact: [&'static str; 2],
 }
 
 pub const PINS: Pins = Pins {
@@ -55,5 +59,12 @@ pub const PINS: Pins = Pins {
     inputs: [
         "2BC19BC09A7B89DD44F73E2AC0108FCC586E2154BDD0830F242F4F040E28789F", // 310.9.16
         "E16BCF15E16E13F527491CDF7845B2FE6521A738D8F7C9C721866A8496E1FC8E", // 310.8.0
+    ],
+    // Vancete/DittoSR v0.7.1, DittoSR.zip, build/amd_fidelityfx_dx12.dll.
+    ditto: "9D422A80EAC355E638AD35A0D8FD499B590D1BF05D6190ED8FFCFDFE415489A2",
+    // Cyboman dll-2026-11-22, full Exact only.
+    exact: [
+        "08DFCA86C15BB1D4E8D12740E68DF6F054F12434F0D9D254A76387B86A621EA0",
+        "BC0D8DAFCEBC44F89B98FEBCD45442F02231F9A5D68F3265B364A04EFB96B067",
     ],
 };

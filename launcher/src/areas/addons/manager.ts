@@ -24,7 +24,7 @@ export function modManager(app: App, page: Page, tools: View): View {
     if (community) {
       const terms = rows.map(({ key }) => {
         const mod = catalog.mods.find((entry) => entry.key === key);
-        return [t(`lbl.${key}`), mod?.name, mod?.repo, mod?.pin?.name].join(" ").toLocaleLowerCase();
+        return [t(`lbl.${key}`), mod?.name, mod?.repo].join(" ").toLocaleLowerCase();
       });
       const search = h("input", {
         class: "text mod-search",

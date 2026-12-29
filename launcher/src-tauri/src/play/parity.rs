@@ -1,6 +1,7 @@
 //! The Play page against the PowerShell launcher's own functions, through `tools/play.ps1`. PowerShell starts once for
 //! all cases.
 
+use std::collections::BTreeSet;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -165,25 +166,38 @@ fn machines() -> Vec<Value> {
         ("AMD Radeon 780M Graphics", "RDNA3"),
         ("AMD Radeon 890M Graphics", "RDNA3.5"),
         ("AMD Radeon RX 6800 M", "RDNA2"),
+        ("AMD Radeon RX 5700 XT", "RDNA1"),
+        ("AMD Radeon Graphics", "RDNA3"),
         ("AMD Radeon RX 580 2048SP", "Polaris"),
         // The name alone does not say it, and no name.
         ("AMD Radeon RX 580", "Other"),
         ("", "Polaris"),
         ("NVIDIA GeForce RTX 5080 Laptop GPU", "Other"),
         ("NVIDIA GeForce RTX 4070", "Other"),
+        ("NVIDIA GeForce GTX 980 Ti", "Other"),
+        ("GeForce GTX 1080 Ti", "Other"),
+        ("NVIDIA GeForce GTX 1650 SUPER", "Other"),
+        ("NVIDIA GeForce RTX 2060", "Other"),
+        ("NVIDIA GeForce RTX 3050 Laptop GPU", "Other"),
+        ("NVIDIA TITAN V", "Other"),
+        ("Radeon RX Vega 64", "Other"),
+        ("Intel(R) Arc(TM) B580 Graphics", "Other"),
+        ("Matrox G200", "Other"),
         ("", "Other"),
     ];
     let mut cases = vec![];
     for (gpu, generation) in gpus {
-        for (vram, ram) in [(16, 32), (9, 32), (10, 15), (12, 14), (0, 0)] {
-            for (rules, profile) in [
-                ("Classic", "Auto"),
-                ("Updated", "rx 7000"),
-                ("Updated", "Other"),
-                ("Updated", "Ultra"),
+        for (vram, ram) in [(16, 32), (9, 32), (8, 32), (10, 15), (12, 14), (0, 0)] {
+            for (rules, profile, generic, legacy) in [
+                ("Classic", "Auto", "Off", "Auto"),
+                ("Updated", "rx 7000", "Off", "Auto"),
+                ("Updated", "RX 6000", "On", "Auto"),
+                ("Updated", "Auto", "Off", "Experimental"),
             ] {
                 let hw = json!({ "Gpu": gpu, "Gen": generation, "VramGB": vram, "RamGB": ram });
-                cases.push(json!({ "hw": hw, "rules": rules, "profile": profile }));
+                cases.push(json!({
+                    "hw": hw, "rules": rules, "profile": profile, "generic": generic, "legacy": legacy,
+                }));
             }
         }
     }
@@ -199,7 +213,7 @@ fn settings(test: &Test, changes: &[(&str, &str)]) -> Settings {
 }
 
 fn a_pc_gets_the_same_card_and_the_same_detail(both: &Both) {
-    let mut polaris = 0;
+    let mut names = BTreeSet::new();
     for (case, theirs) in each(both, "profiles") {
         let number = |name: &str| case["hw"][name].as_u64().unwrap() as u32;
         let hardware = Hardware {
@@ -209,6 +223,7 @@ fn a_pc_gets_the_same_card_and_the_same_detail(both: &Both) {
                 "RDNA3.5" => Gen::Rdna35,
                 "RDNA3" => Gen::Rdna3,
                 "RDNA2" => Gen::Rdna2,
+                "RDNA1" => Gen::Rdna1,
                 "Polaris" => Gen::Polaris,
                 _ => Gen::Other,
             },
@@ -219,21 +234,51 @@ fn a_pc_gets_the_same_card_and_the_same_detail(both: &Both) {
         let own = |name: &str| case[name].as_str().unwrap();
         let settings = settings(
             &both.test,
-            &[("ProfileRules", own("rules")), ("Profile", own("profile"))],
+            &[
+                ("ProfileRules", own("rules")),
+                ("Profile", own("profile")),
+                ("GenericProfile", own("generic")),
+                ("LegacyGpu", own("legacy")),
+            ],
         );
-        let ours = profiles::read(&hardware, &settings);
-        // The window has the names of the cards. Only *Other* gets another one, on a Polaris PC.
-        let named = if ours.polaris {
-            "RX 400/500: Polaris. Automatic legacy compatibility (experimental)."
-        } else {
-            "Other: about"
+        let ours = profiles::read(&hardware, &hardware, &settings);
+        let ours = json!(ours);
+        let is_known = !ours["own"].is_null();
+        // The card for any other one is not there beside this PC's own.
+        let is_shown = !is_known || ours["picked"] != "Other";
+        // The window has the names of the cards. This PC's has its own.
+        let named = match (&ours["model"], &ours["family"]) {
+            (Value::Null, family) => family.as_str().map(str::to_owned),
+            (model, _) => model.as_str().map(str::to_owned),
+        };
+        let about = match (ours["polaris"].as_bool(), &named) {
+            (Some(true), _) => "Polaris. Automatic legacy compatibility (experimental).",
+            _ => "about",
         };
         let ours = json!([
-            profiles::series(&hardware),
-            [ours.picked],
+            crate::launch::profile::series(&hardware),
+            match is_shown {
+                true => vec![ours["picked"].clone()],
+                false => vec![],
+            },
             profiles::tier(&hardware, &settings),
-            ours.own.map_or(vec![], |own| vec![own]),
-            named,
+            if is_known {
+                vec![ours["own"].clone()]
+            } else {
+                vec![]
+            },
+            named
+                .as_ref()
+                .map(|name| vec![format!("{name}: {about}")])
+                .unwrap_or_default(),
+            if is_known {
+                vec![ours["own"].clone()]
+            } else {
+                ["RX 9000", "RX 7000", "RX 6000", "Other"]
+                    .map(Value::from)
+                    .to_vec()
+            },
+            ours["legacy"],
         ]);
         // PowerShell gives a picked name back as the file has it.
         assert_eq!(
@@ -241,9 +286,9 @@ fn a_pc_gets_the_same_card_and_the_same_detail(both: &Both) {
             theirs.to_string().to_lowercase(),
             "{case}"
         );
-        polaris += usize::from(named.starts_with("RX 400/500"));
+        names.extend(named);
     }
-    assert!(polaris > 20, "{polaris}");
+    assert!(names.len() > 12, "{names:?}");
 }
 
 // ---- Discord ----
@@ -353,10 +398,12 @@ fn the_cache_is_measured_and_mods_are_counted_alike(both: &Both) {
         let path = |name: &str| Path::new(case[name].as_str().unwrap()).to_owned();
         let ours = status::find(&path("cache"), &path("root"), &path("bin"));
         let ours = json!({ "cache": ours.cache, "dll": ours.dll, "luau": ours.luau });
-        // -Filter takes the name's case into account on Linux, which leaves TWO.LUAU out.
+        // -Filter of some versions takes the name's case into account on Linux, which leaves TWO.LUAU out.
         let mut theirs = theirs.clone();
         let found = theirs["luau"].as_u64().unwrap();
-        theirs["luau"] = (found + u64::from(cfg!(target_os = "linux"))).into();
+        if cfg!(target_os = "linux") && json!(found + 1) == ours["luau"] {
+            theirs["luau"] = ours["luau"].clone();
+        }
         assert_eq!(ours, theirs, "{case}");
     }
 }
@@ -427,13 +474,12 @@ fn setups(test: &Test) -> Vec<Value> {
 }
 
 fn picks(test: &Test) -> Vec<Value> {
-    let case = |(name, series, generation): (&str, &str, &str)| json!({ "root": text(&twins(test, name, None)), "series": series, "gen": generation });
+    let case = |(name, series, own): (&str, &str, bool)| json!({ "root": text(&twins(test, name, None)), "series": series, "own": own });
     let cases = [
-        ("pick-new", "RX 9000", "RDNA2"),
-        ("pick-other", "Other", "RDNA4"),
-        ("pick-wide", "RX 6000", "Other"),
-        ("pick-polaris", "Other", "Polaris"),
-        ("pick-past-polaris", "RX 6000", "Polaris"),
+        ("pick-new", "RX 9000", false),
+        ("pick-other", "Other", false),
+        ("pick-wide", "RX 6000", false),
+        ("pick-own", "RX 6000", true),
     ];
     cases.map(case).to_vec()
 }
@@ -522,21 +568,29 @@ fn picking_a_card_changes_the_same_settings(both: &Both) {
     for (case, said) in each(both, "picks") {
         let (theirs, ctx) = ours(both, &case["root"]);
         let series = case["series"].as_str().unwrap();
-        let polaris = case["gen"] == "Polaris";
+        let is_own = case["own"] == true;
         ctx.machine.set(Hardware {
-            generation: if polaris { Gen::Polaris } else { Gen::Other },
+            gpu: "Matrox G200".to_owned(),
+            generation: if is_own { Gen::Rdna2 } else { Gen::Other },
             ..Hardware::default()
         });
         let before = ini(&ctx.install.root);
         profiles::pick(&ctx, series).unwrap();
+        // The script says nothing when this PC's own card is picked: nothing was reset.
+        let expected = format!("Profile: {series}");
+        let said = said.as_str().unwrap();
         assert!(
-            said.as_str()
-                .unwrap()
-                .ends_with(&format!("Profile: {series}"))
+            if is_own {
+                said.is_empty()
+            } else {
+                said.ends_with(&expected)
+            },
+            "{said}"
         );
-        let follows = polaris && series == "Other";
-        let saved = if follows { "Auto" } else { series };
-        assert_eq!(ini(&theirs).get("Profile"), Some(saved));
+        if !is_own {
+            let saved = if series == "Other" { "Auto" } else { series };
+            assert_eq!(ini(&theirs).get("Profile"), Some(saved));
+        }
         compare_settings(&theirs, &ctx, &before, &case["root"]);
     }
 }

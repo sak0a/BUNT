@@ -1,46 +1,92 @@
 //! Kerosene, packages, the radio, the catalogue and the order of mods.
 
-use serde_json::json;
+use serde_json::{Value, json};
 
 use super::{API, Case};
 use crate::addons::catalog;
-use crate::addons::pins::{Pin, pins};
-use crate::addons::tests::{Files, Pages};
+use crate::addons::pins::pins;
+use crate::addons::tests::{Files, Pages, kerosene_menu};
+
+/// Texts for as long as the tests run, as those of a `Case`.
+fn kept(files: &[(&str, &str)]) -> Files<'static> {
+    let keep = |text: &str| -> &'static str { String::leak(text.to_owned()) };
+    Vec::leak(files.iter().map(|(p, t)| (keep(p), keep(t))).collect())
+}
+
+/// What the newest release of Kerosene says about itself, with these files and their digests. GitHub has each by its
+/// number.
+fn upstream(web: &mut Pages, tag: &str, files: &[(&str, &str, Value)]) {
+    let list: Vec<_> = files
+        .iter()
+        .map(|(name, digest, id)| {
+            let link = format!("https://github.com/{REPO}/releases/download/{tag}/{name}");
+            json!({ "id": id, "name": name, "digest": digest, "browser_download_url": link })
+        })
+        .collect();
+    let release = json!({ "tag_name": tag, "draft": false, "prerelease": false, "assets": list });
+    let url = format!("{API}/{REPO}/releases/latest");
+    web.says(&url, release.to_string());
+}
+
+const REPO: &str = "ACDevkit/Kerosene";
 
 pub fn packages(cases: &mut Vec<Case>, offline: &Pages) {
     let k = &pins().kerosene;
+    let (old_menu, new_menu) = (kerosene_menu("v0.1.0"), kerosene_menu(&k.tag));
     let release = [
         ("mods/ViceHook.dll", "host 2"),
-        ("mods/Kerosene.asi", "menu 2"),
+        ("mods/Kerosene.asi", &*new_menu),
         ("mods/Kerosene/themes/a", "theirs"),
         ("mods/Kerosene/settings.ini", "theirs"),
         ("README.md", ""),
     ];
     offline.zip("kerosene.zip", &release);
     offline.zip("half.zip", &release[1..]);
+    let other = [
+        &[release[0], ("mods/Kerosene.asi", &*old_menu)],
+        &release[2..],
+    ]
+    .concat();
+    offline.zip("kerosene-other.zip", &other);
     let online = |file: &str| {
         let mut web = offline.clone();
         web.pinned(&k.file, file);
         web
     };
-    const HAVE: Files = &[
+    let have = kept(&[
         ("kerosene/mods/ViceHook.dll", "host 1"),
-        ("kerosene/mods/Kerosene.asi", "menu 1"),
+        ("kerosene/mods/Kerosene.asi", &old_menu),
         ("kerosene/mods/Kerosene/themes/a", "theirs 1"),
-        ("kerosene/version.txt", "v0.1"),
+        ("kerosene/version.txt", "v0.1.0"),
         ("mods/Kerosene/settings.ini", "mine"),
         ("mods/Kerosene/mine", "mine"),
         ("mods/ViceHook.dll", "host 1"),
         ("mods/Kerosene.asi", "older"),
         ("mods/other.dll", "mine"),
-    ];
-    let with = |more: Files<'static>| &*Vec::leak([HAVE, more].concat());
-    let current = with(Vec::leak(vec![("kerosene/version.txt", &*k.tag)]));
-    let old = HAVE
-        .iter()
-        .take(4)
-        .map(|(p, t)| (&*String::leak(p.replace("kerosene/", "kerosene.old/")), *t));
-    let mut add = |name, pages: &Pages, files| {
+    ]);
+    let with = |more: &[(&str, &str)]| kept(&[have, more].concat());
+    let is = ("kerosene/version.txt", &*k.tag);
+    let is_menu = ("kerosene/mods/Kerosene.asi", &*new_menu);
+    let rebuilt = format!("{new_menu}rebuilt");
+    let rebuilt = ("kerosene-patched/Kerosene.asi", &*rebuilt);
+    // The first ones are the release.
+    let moved = |to: &str| -> Vec<(String, &str)> {
+        let own = have[..4].iter();
+        own.map(|(p, t)| (p.replace("kerosene/", to), *t)).collect()
+    };
+    let (old, theirs) = (moved("kerosene.old/"), moved("kerosene.upstream/"));
+    let refs = |files: &[(String, &'static str)]| -> Vec<(&str, &'static str)> {
+        files
+            .iter()
+            .map(|(p, t)| (p.as_str(), *t))
+            .collect::<Vec<_>>()
+            .into_iter()
+            .map(|(p, t)| (&*String::leak(p.to_owned()), t))
+            .collect()
+    };
+    let (old, theirs) = (refs(&old), refs(&theirs));
+
+    let mut add = |name, pages: &Pages, files: Files<'static>| {
         cases.push(Case::new(name, "kerosene", pages, files));
         cases.len() - 1
     };
@@ -52,9 +98,9 @@ pub fn packages(cases: &mut Vec<Case>, offline: &Pages) {
     add(
         "Kerosene is replaced by the pinned release",
         &online("kerosene.zip"),
-        HAVE,
+        have,
     );
-    add("an older Kerosene is used without a network", offline, HAVE);
+    add("an older Kerosene is used without a network", offline, have);
     add(
         "no Kerosene without a network",
         offline,
@@ -63,21 +109,299 @@ pub fn packages(cases: &mut Vec<Case>, offline: &Pages) {
     add(
         "Kerosene stays when the download is not whole",
         &online("half.zip"),
-        HAVE,
+        have,
     );
-    add("the pinned Kerosene is not fetched again", offline, current);
+    add(
+        "Kerosene stays when the download is another version",
+        &online("kerosene-other.zip"),
+        have,
+    );
+    add(
+        "the pinned Kerosene is not fetched again",
+        offline,
+        with(&[is, is_menu]),
+    );
     add(
         "the rebuilt menu takes the place of Kerosene's own",
         offline,
-        with(&[("kerosene-patched/Kerosene.asi", "rebuilt")]),
+        with(&[is, is_menu, rebuilt]),
+    );
+    add(
+        "a rebuilt menu of another version is not used",
+        offline,
+        with(&[is, is_menu, ("kerosene-patched/Kerosene.asi", &old_menu)]),
+    );
+    add(
+        "the rebuilt menu is not put beside an older host",
+        offline,
+        with(&[rebuilt]),
     );
     add(
         "Kerosene comes back after an install that stopped half way",
         offline,
-        Vec::leak(old.collect()),
+        kept(&old),
     );
-    let off = add("Kerosene is taken out when it is off", offline, HAVE);
+    let off = add("Kerosene is taken out when it is off", offline, have);
     cases[off].args = json!({ "on": false });
+
+    // The author's own releases.
+    let tag = "v7.8.9-beta.1";
+    let newest = kerosene_menu(tag);
+    let package = [
+        &[release[0], ("mods/Kerosene.asi", &*newest)],
+        &release[2..],
+    ]
+    .concat();
+    let sum = format!(
+        "sha256:{}",
+        offline.zip("kerosene-new.zip", &package).to_lowercase()
+    );
+    let good = ("Kerosene-7.8.9-beta.1-larp.zip", &*sum, json!(77));
+    let offers = |files: &[(&str, &str, Value)]| {
+        let mut web = offline.clone();
+        upstream(&mut web, tag, files);
+        let page = format!("{API}/{REPO}/releases/assets/77");
+        web.file(&page, "kerosene-new.zip");
+        web
+    };
+    let other_host = ("Kerosene-7.8.9-beta.1-vise.zip", &*sum, json!(78));
+    let there = offers(&[other_host.clone(), good.clone()]);
+    let latest = |more: &[(&str, &str)]| kept(&[have, &theirs, more].concat());
+    let mut wrong_tag = offline.clone();
+    upstream(&mut wrong_tag, "nightly", std::slice::from_ref(&good));
+    let mut other_tag = there.clone();
+    upstream(
+        &mut other_tag,
+        "v7.8.9",
+        &[("Kerosene-7.8.9-larp.zip", &sum, json!(77))],
+    );
+    let mut add = |name, pages: &Pages, files: Files<'static>| {
+        let mut case = Case::new(name, "kerosene", pages, files);
+        case.on = vec!["Kerosene", "KeroseneChannel=Latest upstream"];
+        cases.push(case);
+        cases.len() - 1
+    };
+    add(
+        "the author's Kerosene is fetched the first time",
+        &there,
+        &[],
+    );
+    add(
+        "the author's Kerosene has a folder of its own",
+        &there,
+        have,
+    );
+    add(
+        "the author's Kerosene is replaced by a newer one",
+        &there,
+        latest(&[]),
+    );
+    add(
+        "the author's Kerosene is used without a network",
+        offline,
+        latest(&[]),
+    );
+    let recent = add(
+        "the author's Kerosene is not looked for at every start",
+        &there,
+        latest(&[("kerosene.upstream/checked.txt", "v0.1.0")]),
+    );
+    cases[recent].fresh = vec!["kerosene.upstream/checked.txt"];
+    let mut add = |name, pages: &Pages, files: Files<'static>| {
+        let mut case = Case::new(name, "kerosene", pages, files);
+        case.on = vec!["Kerosene", "KeroseneChannel=Latest upstream"];
+        cases.push(case);
+    };
+    add(
+        "the author's Kerosene is looked for again after some hours",
+        &there,
+        latest(&[("kerosene.upstream/checked.txt", "v0.1.0")]),
+    );
+    add(
+        "the author's Kerosene is not fetched again",
+        &there,
+        latest(&[("kerosene.upstream/version.txt", tag)]),
+    );
+    add(
+        "the bundled menu stays out of the author's Kerosene",
+        offline,
+        latest(&[rebuilt]),
+    );
+    for (name, web) in [
+        (
+            "two files of one name are no release",
+            offers(&[good.clone(), good.clone()]),
+        ),
+        (
+            "a file in another case is another one",
+            offers(&[("kerosene-7.8.9-beta.1-larp.zip", &sum, json!(77))]),
+        ),
+        (
+            "a file without a checksum is not used",
+            offers(&[(good.0, "", json!(77))]),
+        ),
+        (
+            "a file with another kind of checksum is not used",
+            offers(&[(good.0, "md5:12", json!(77))]),
+        ),
+        (
+            "a file without a number is not used",
+            offers(&[(good.0, &sum, Value::Null)]),
+        ),
+        ("a release without a version is not used", wrong_tag),
+        ("a file of another version is not used", other_tag),
+        (
+            "a release for another host is not used",
+            offers(&[other_host]),
+        ),
+    ] {
+        add(name, &web, latest(&[]));
+    }
+    let off = Case {
+        args: json!({ "on": false }),
+        on: vec!["KeroseneChannel=Latest upstream"],
+        ..Case::new(
+            "the author's Kerosene is taken out when it is off",
+            "kerosene",
+            offline,
+            latest(&[]),
+        )
+    };
+    cases.push(off);
+
+    let mut add =
+        |name, answer, back: bool, on: &[&'static str], pages: &Pages, files: Files<'static>| {
+            let mut case = Case::new(name, "updateKerosene", pages, files);
+            case.on = on.to_vec();
+            case.answer = answer;
+            case.args = json!({ "back": back });
+            cases.push(case);
+        };
+    const ON: &[&str] = &["Kerosene", "Mods"];
+    const THEIRS: &[&str] = &["Kerosene", "Mods", "KeroseneChannel=Latest upstream"];
+    let mut all = there.clone();
+    all.pinned(&k.file, "kerosene.zip");
+    let current = with(&[is, is_menu, rebuilt, ("mods/Kerosene.asi", &old_menu)]);
+    add(
+        "the bundled Kerosene is installed again",
+        "Yes",
+        false,
+        ON,
+        &all,
+        current,
+    );
+    add(
+        "a refused update of Kerosene changes nothing",
+        "No",
+        false,
+        ON,
+        &all,
+        current,
+    );
+    add(
+        "a closed question about Kerosene changes nothing",
+        "Cancel",
+        false,
+        THEIRS,
+        &all,
+        current,
+    );
+    add(
+        "an update of Kerosene that fails is said",
+        "Yes",
+        false,
+        ON,
+        offline,
+        current,
+    );
+    add(
+        "the author's Kerosene is installed by the button",
+        "Yes",
+        false,
+        THEIRS,
+        &all,
+        current,
+    );
+    add(
+        "the author's Kerosene is installed again",
+        "Yes",
+        false,
+        THEIRS,
+        &all,
+        latest(&[("kerosene.upstream/version.txt", tag)]),
+    );
+    add(
+        "no newest Kerosene is said",
+        "Yes",
+        false,
+        THEIRS,
+        offline,
+        latest(&[]),
+    );
+    add(
+        "Kerosene that is off is only fetched",
+        "Yes",
+        false,
+        &["Mods"],
+        &all,
+        &[],
+    );
+    add(
+        "Kerosene stays out without the mods folder",
+        "Yes",
+        false,
+        &["Kerosene", "Mods=Off"],
+        &all,
+        &[],
+    );
+    add(
+        "Kerosene stays out of multiplayer without the rebuilt core",
+        "Yes",
+        false,
+        &["Kerosene", "Mods", "Multiplayer"],
+        &all,
+        &[],
+    );
+    add(
+        "Kerosene goes into multiplayer with the rebuilt core",
+        "Yes",
+        false,
+        &["Kerosene", "Mods", "Multiplayer"],
+        &all,
+        &[("vise-patched/vise_core.dll", "x")],
+    );
+    add(
+        "the bundled Kerosene comes back",
+        "Yes",
+        true,
+        THEIRS,
+        &all,
+        latest(&[]),
+    );
+    add(
+        "the bundled Kerosene comes back from its folder",
+        "Yes",
+        true,
+        THEIRS,
+        offline,
+        kept(&[current, &theirs].concat()),
+    );
+    add(
+        "an older bundled Kerosene is not enough to go back",
+        "Yes",
+        true,
+        THEIRS,
+        offline,
+        latest(&[]),
+    );
+    add(
+        "the author's Kerosene stays after a no",
+        "No",
+        true,
+        THEIRS,
+        &all,
+        latest(&[]),
+    );
 
     let mut add = |name, names: &[&str], files| {
         let mut case = Case::new(name, "package", offline, files);
@@ -202,22 +526,37 @@ pub fn mods(cases: &mut Vec<Case>, offline: &Pages) {
         "Leonida-Exchange-1.0-win64.zip",
         &[("somewhere/else.luau", "")],
     );
-    offer(
-        "AddProne",
-        "v2",
-        "prone-firing.zip",
-        &[("prone-firing.asi", "prone 2")],
-    );
-    let prone = find("AddProne").pin.as_ref().unwrap();
-    let mut pinned = offline.clone();
-    pinned.zip("prone-1.zip", &[("prone-firing.asi", "prone 1")]);
-    pinned.pinned(
-        &Pin {
-            url: prone.url.clone(),
-            sha: prone.sha.clone(),
-        },
-        "prone-1.zip",
-    );
+    const EXCHANGE: Files = &[
+        (
+            "Leonida-Exchange/runtime/plugins/LeonidaExchange.asi",
+            "lx 1",
+        ),
+        ("Leonida-Exchange/scripts/leonida_exchange.luau", "script"),
+        ("Leonida-Exchange/scripts/lib/lx_a.luau", "lib"),
+        ("Leonida-Exchange/LICENSE", "terms"),
+        ("Leonida-Exchange/runtime/Inter-OFL.txt", "font terms"),
+        ("Leonida-Exchange/README.md", ""),
+    ];
+    let mut whole = offline.clone();
+    let mut no_terms = offline.clone();
+    for (pages, name, files) in [
+        (
+            &mut whole,
+            "Leonida-Exchange-1.1-win64.zip",
+            EXCHANGE.to_vec(),
+        ),
+        (
+            &mut no_terms,
+            "Leonida-Exchange-1.2-win64.zip",
+            [&EXCHANGE[..3], &EXCHANGE[4..]].concat(),
+        ),
+    ] {
+        pages.zip(name, &files);
+        let repo = &find("AddLeonida").repo;
+        let release = pages.release(repo, "v1.1", &[name], None);
+        let url = format!("{API}/{repo}/releases?per_page=10");
+        pages.says(&url, format!("[{release}]"));
+    }
 
     let mut add = |name, call, pages: &Pages, files, on: &[&'static str]| {
         let mut case = Case::new(name, call, pages, files);
@@ -282,25 +621,56 @@ pub fn mods(cases: &mut Vec<Case>, offline: &Pages) {
         &["AddViceNet"],
     );
     add(
-        "the pinned release is used the first time",
+        "a package without its preinstalled file says nothing at a start",
         "mods",
-        &pinned,
-        &[],
-        &["AddProne"],
-    );
-    add(
-        "nothing is said about a mod that is on by default",
-        "mods",
-        offline,
+        &online,
         &[],
         &["AddProne"],
     );
     add(
         "a preinstalled file that is not the right one is not used",
         "mods",
-        &pinned,
+        offline,
         &[("preinstalled/AddProne.zip", "x")],
         &["AddProne"],
+    );
+    add(
+        "a preinstalled mod is never looked for",
+        "mods",
+        &online,
+        &[
+            ("addons/AddProne/files/mods/prone-firing.asi", "prone 1"),
+            ("addons/AddProne/version.txt", "v0.9"),
+        ],
+        &["AddProne", "AddAutoUpdate"],
+    );
+    add(
+        "a mod with its license is fetched",
+        "mods",
+        &whole,
+        &[],
+        &["AddLeonida"],
+    );
+    add(
+        "a mod whose license an older launcher left out is fetched once more",
+        "mods",
+        &whole,
+        &[
+            (
+                "addons/AddLeonida/files/bin/plugins/LeonidaExchange.asi",
+                "lx 1",
+            ),
+            ("addons/AddLeonida/version.txt", "v1.1"),
+            ("bin/plugins/LeonidaExchange.asi", "lx 1"),
+        ],
+        &["AddLeonida", "AddAutoUpdate"],
+    );
+    add(
+        "a mod without its license is not installed",
+        "mods",
+        &no_terms,
+        &[],
+        &["AddLeonida"],
     );
     let no_menu = add(
         "a mod that needs the menu stays out and is named",
@@ -429,10 +799,20 @@ pub fn mods(cases: &mut Vec<Case>, offline: &Pages) {
         &["AddGarage", "ModMenu=Off"],
     );
     add(
-        "the button takes the newest of a pinned mod",
+        "the button names the package that a preinstalled mod is missing from",
         "AddProne",
         &online,
         &[],
+        &["AddProne", "Mods"],
+    );
+    add(
+        "the button leaves a preinstalled mod as it is",
+        "AddProne",
+        &online,
+        &[
+            ("addons/AddProne/files/mods/prone-firing.asi", "prone 1"),
+            ("addons/AddProne/version.txt", "v0.9"),
+        ],
         &["AddProne", "Mods"],
     );
     add(

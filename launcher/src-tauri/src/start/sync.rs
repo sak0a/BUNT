@@ -196,14 +196,17 @@ pub fn compare(
             if same(Some(value), Some("off")) {
                 taken.picks.push((UPSCALER, "Game"));
             } else if default {
+                if settings.stands_in() {
+                    taken.picks.push((UPSCALER, "FSR"));
+                }
                 taken.picks.push(("FsrVersion", "Auto"));
             } else if let Some(version) = map.launcher(value) {
                 taken
                     .picks
                     .extend([(UPSCALER, "FSR"), ("FsrVersion", version)]);
-                if native {
-                    taken.picks.push(("Taa", "Default"));
-                }
+            }
+            if native && taken.picks[first..].contains(&(UPSCALER, "FSR")) {
+                taken.picks.push(("Taa", "Default"));
             }
             for (name, choice) in &taken.picks[first..] {
                 taken.noted.set(key, raw);

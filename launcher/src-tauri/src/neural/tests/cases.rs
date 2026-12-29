@@ -201,6 +201,8 @@ pub fn packages() -> Packages {
         ],
         extractor: extractor(),
         input: INPUT,
+        ditto: "DittoSR",
+        exact: ["Exact for the RX 6000", "Exact for the RX 7000"],
     }
 }
 
@@ -500,6 +502,221 @@ fn optiscaler_cases() -> Vec<Case> {
             ],
         ),
     ]
+}
+
+const FSR: [(&str, &str); 2] = [("JAXE_UPSCALER", "fsr"), ("JAXE_FG_LABEL", "ANR")];
+const DITTO: &str = "bin/OptiScaler/custom/DittoSR/ffx";
+
+fn ditto() -> Vec<Value> {
+    vec![write(
+        &format!("{DITTO}/amd_fidelityfx_dx12.dll"),
+        "DittoSR",
+    )]
+}
+
+/// The two that stand in for the upscaler: what they need, what is in their way and what they leave behind.
+fn upscaler_cases() -> Vec<Case> {
+    let start = |mode: &str, env: &[(&str, &str)]| {
+        let mut step = prepare(env, opti(mode, 1, "fsr", false), Value::Null, &[]);
+        step["plan"]["summary"] = json!("RX | DittoSR requested (check Home), x");
+        step
+    };
+    let both = || vec![start("dittosr", &FSR), start("lite", &FSR)];
+    let own = |fg: &str| write("bin/OptiScaler.ini", &format!("[FrameGen]\r\n{fg}\r\n"));
+    let without = |key: &str| {
+        let ini = include_str!("../../../../../release/optiscaler/OptiScaler.ini");
+        let lines = ini.lines().filter(|l| !l.starts_with(&format!("{key}=")));
+        let ini: Vec<_> = lines.collect();
+        write("optiscaler/OptiScaler.ini", &ini.join("\r\n"))
+    };
+    let bad_ditto = |change: Vec<Value>, back: Vec<Value>| {
+        [change, vec![start("dittosr", &FSR)], back].concat()
+    };
+    vec![
+        case(
+            "DittoSR and Lite, then frame generation, then none",
+            vec![
+                optiscaler(),
+                xess(),
+                ditto(),
+                vec![anr_files()],
+                both(),
+                vec![
+                    prepare(&XEFG, opti("xefg", 3, "fsr", false), Value::Null, &[]),
+                    start("dittosr", &FSR),
+                    prepare(&ANR, opti("anr", 3, "xess", true), Value::Null, &[]),
+                    start("lite", &XEFG),
+                    nothing(),
+                    prepare(&FSR, Value::Null, Value::Null, &[]),
+                ],
+            ],
+        ),
+        case(
+            "DittoSR and Lite without what they need",
+            vec![
+                both(),
+                optiscaler(),
+                both(),
+                vec![with(start("dittosr", &FSR), "no_gui", json!(true))],
+                vec![
+                    write("optiscaler/OptiScaler.ini", ""),
+                    with(start("lite", &FSR), "no_gui", json!(true)),
+                ],
+                ditto(),
+                both(),
+                vec![without("Fsr4Model"), start("lite", &FSR)],
+                vec![without("fsr4gpusupport")],
+                both(),
+                vec![without("OptiDllPath")],
+                both(),
+                vec![without("Fsr4GpuSupport")],
+                both(),
+                optiscaler(),
+                bad_ditto(
+                    vec![write(
+                        &format!("{DITTO}/amd_fidelityfx_dx12.dll"),
+                        "another",
+                    )],
+                    ditto(),
+                ),
+                bad_ditto(
+                    vec![write(&format!("{DITTO}/second.dll"), "x")],
+                    vec![remove(&format!("{DITTO}/second.dll"))],
+                ),
+                bad_ditto(
+                    vec![write(&format!("{DITTO}/notes.txt"), "x")],
+                    vec![remove(&format!("{DITTO}/amd_fidelityfx_dx12.dll"))],
+                ),
+                bad_ditto(
+                    vec![write(&format!("{DITTO}/other.dll"), "DittoSR")],
+                    vec![],
+                ),
+            ],
+        ),
+        case(
+            "DittoSR and Lite leave the player's own OptiScaler alone",
+            vec![
+                optiscaler(),
+                ditto(),
+                vec![own("FGInput=nvngxfg"), write("bin/winmm.dll", "own")],
+                both(),
+                vec![own("FGInput=auto")],
+                both(),
+                vec![remove("bin/OptiScaler.ini")],
+                both(),
+            ],
+        ),
+        case(
+            "DittoSR leaves an ini that was changed since a launcher wrote it",
+            vec![
+                optiscaler(),
+                ditto(),
+                both(),
+                vec![
+                    own("FGInput=xefg"),
+                    start("dittosr", &XEFG),
+                    own("FGInput=nofg"),
+                    start("dittosr", &XEFG),
+                    start("lite", &FSR),
+                ],
+            ],
+        ),
+        case(
+            "DittoSR after AMD-NR in another slot",
+            vec![
+                suite(),
+                optiscaler(),
+                ditto(),
+                vec![nr(&[("Proxy", "dxgi.dll")], &[])],
+                both(),
+                vec![nothing()],
+            ],
+        ),
+    ]
+}
+
+/// FSR's Exact files for the RX 6000 and the RX 7000.
+fn exact_cases() -> Vec<Case> {
+    let file = |folder: &str, part: &str, text: &str| {
+        write(
+            &format!("bin/{folder}/amd_fidelityfx_{part}_dx12.dll"),
+            text,
+        )
+    };
+    let start = |gpu: &str, generation: &str, pick: &str| {
+        let mut step = prepare(&FSR[..1], Value::Null, Value::Null, &[]);
+        step["plan"]["game"] = json!({ "frame_generation": "off", "fsr_version": "4.1" });
+        with(
+            with(with(step, "gen", json!(generation)), "exact", json!(pick)),
+            "gpu",
+            json!(gpu),
+        )
+    };
+    let (rx6, rx7) = ("AMD Radeon RX 6800 XT", "AMD Radeon RX 7900 XTX");
+    let old = |key: &str, value: &str| {
+        let mut step = start(rx6, "RDNA2", "On");
+        step["plan"]["env"][key] = json!(value);
+        step
+    };
+    let mut other = start(rx6, "RDNA2", "On");
+    other["plan"]["game"]["fsr_version"] = json!("3.1");
+    let mut opti_step = start(rx6, "RDNA2", "On");
+    opti_step["plan"]["opti"] = opti("lite", 1, "fsr", false);
+    let pack = |family: &str, dll: &str| {
+        vec![
+            file(&format!("fsr-exact/{family}"), "loader", "loader"),
+            file(&format!("fsr-exact/{family}"), "framegeneration", "frames"),
+            file(&format!("fsr-exact/{family}"), "upscaler", dll),
+        ]
+    };
+    let picks = |pick: &str| {
+        vec![
+            start(rx6, "RDNA2", pick),
+            start(rx7, "RDNA3", pick),
+            start("AMD Radeon RX 9070 XT", "RDNA4", pick),
+            start("AMD Radeon RX 9070 XT", "RDNA2", pick),
+            start(rx6, "RDNA3", pick),
+            start("NVIDIA GeForce RTX 4070", "RDNA2", pick),
+        ]
+    };
+    vec![case(
+        "FSR's Exact files",
+        vec![
+            vec![
+                file("fsr", "loader", "loader"),
+                file("fsr", "framegeneration", "frames"),
+                file("fsr", "upscaler", "stock"),
+            ],
+            picks("Auto"),
+            picks("On"),
+            pack("rx6000", "Exact for the RX 6000"),
+            pack("rx7000", "Exact for the RX 7000"),
+            picks("Auto"),
+            picks("On"),
+            picks("Off"),
+            vec![
+                old("JAXE_FSR_VERSION", "3.1"),
+                old("JAXE_FSR_VERSION", "3"),
+                old("JAXE_FSR_VERSION", "31"),
+                old("JAXE_UPSCALER", "xess"),
+                old("JAXE_RECOVERY_SESSION", "1"),
+                other,
+                opti_step,
+                write("bin/OptiScaler.ini", "own"),
+                start(rx6, "RDNA2", "On"),
+                remove("bin/OptiScaler.ini"),
+                write("bin/fsr-exact/rx6000/more.txt", "x"),
+                start(rx6, "RDNA2", "Auto"),
+                remove("bin/fsr-exact/rx6000/more.txt"),
+                file("fsr", "loader", "a newer loader"),
+                start(rx6, "RDNA2", "Auto"),
+                file("fsr-exact/rx6000", "loader", "a newer loader"),
+                start(rx6, "RDNA2", "Auto"),
+                file("fsr-exact/rx6000", "upscaler", "Exact for the RX 7000"),
+                start(rx6, "RDNA2", "On"),
+            ],
+        ],
+    )]
 }
 
 fn missing_cases() -> Vec<Case> {
@@ -1119,6 +1336,8 @@ pub fn left_by_a_kill(states: Vec<(Files, Vec<Files>)>) {
 fn both_launchers_do_the_same() {
     let cases: Vec<_> = [
         optiscaler_cases(),
+        upscaler_cases(),
+        exact_cases(),
         missing_cases(),
         choice_cases(),
         file_cases(),

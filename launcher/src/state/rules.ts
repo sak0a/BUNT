@@ -26,6 +26,8 @@ export interface Rules {
   shown?(row: Row, world: World): string | undefined;
   /** False: what the row is set to does nothing now, so it does not count as changed. */
   counts?(row: Row, world: World): boolean | undefined;
+  /** What the player has to say yes to before the row gets this choice: a text key. */
+  asks?(row: Row, choice: string): string | undefined;
 }
 
 const all: readonly Rules[] = [hardware, play, fixes, addons, neural, {
@@ -38,6 +40,15 @@ export function availability(row: Row, world: World): Availability {
     if (own) return own;
   }
   return basic(row, world.values);
+}
+
+/** The question before the row gets this choice, a text key. */
+export function asks(row: Row, choice: string): string | undefined {
+  for (const rules of all) {
+    const own = rules.asks?.(row, choice);
+    if (own) return own;
+  }
+  return;
 }
 
 /** Those of a row's choices that can be picked now. */

@@ -26,6 +26,7 @@ const tools: Record<string, Tool> = {
   "Update Multiplayer": { run: (app) => app.job("addons.updateMultiplayer") },
   "Update VISE": { run: (app) => app.job("addons.updateVise") },
   "Update Kerosene": { run: (app) => app.job("addons.updateKerosene") },
+  "Restore managed Kerosene": { run: (app) => app.job("addons.restoreKerosene") },
   "Update DirectX": { run: (app) => app.job("addons.updateDirectx") },
   "AMD Fluid Motion Frames": { run: openAmdSoftware },
 };

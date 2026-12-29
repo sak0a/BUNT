@@ -8,9 +8,9 @@ import type { KnownMod } from "./facts.ts";
 export interface Mod {
   key: string;
   name: string;
-  /** On GitHub. */
-  repo: string;
-  /** The release Jaxe comes with. */
+  /** On GitHub. One that comes with the package has none. */
+  repo?: string;
+  /** The release in the package. */
   pin?: unknown;
 }
 

@@ -11,6 +11,7 @@ use super::settings_file::{self, same};
 use crate::ctx::Ctx;
 use crate::files;
 use crate::ini::{Document, decode_text};
+use crate::launch::profile::SERIES;
 use crate::saves;
 use crate::settings::Settings;
 use crate::text;
@@ -20,9 +21,6 @@ use crate::ui::{Done, Stop};
 /// The most one of the files may have.
 const LARGEST_FILE: u64 = 1 << 20;
 const LARGEST_PROFILE: u64 = 16 << 20;
-
-/// `$SeriesProfiles`.
-const SERIES: [&str; 4] = ["RX 9000", "RX 7000", "RX 6000", "Other"];
 
 /// The files of the game's own that go along, by their names in the profile, for the selected game.
 struct Place {

@@ -30,9 +30,20 @@ export interface Scene extends Glass {
 
 const LONGEST_CSS = 256 * 1024;
 
+/** The theme that follows the app mode of Windows. Its own colours are the light ones. A dark Windows gets Red. */
+const FOLLOWS = "Windows";
+const DARK = "Red";
+/** Set-UiTheme in release/jaxe.ps1: the usual ones are too pale on a light page. */
+const LIGHT_STATES = { good: "#146C39", warn: "#884800", bad: "#B01B2E" };
+
+/** Tells when Windows changes between light and dark apps. */
+export const lightApps = (): MediaQueryList => matchMedia("(prefers-color-scheme: light)");
+
+const follows = (name: string) => name.toLowerCase() === FOLLOWS.toLowerCase();
+
 const named = (name: string) => schema.themes.find((theme) => theme.name.toLowerCase() === name.toLowerCase());
 
-/** The theme with this name, Red for an unknown one. */
+/** The theme with this name, Red for an unknown one. *Windows* is the light one. */
 export const themeOf = (name: string) => named(name) ?? named("Red")!;
 
 /** What a theme sets in a group of the catalogue. */
@@ -46,15 +57,23 @@ const lookOf = (theme: CustomTheme): Look => {
   return look === "redline" || look === "glass" ? look : "legacy";
 };
 
-/** What a built-in theme has in a look, by token: the thirteen colours, and what the look sets. */
+/** What a built-in theme has in a look, by token: the thirteen colours, and what the look sets. Only Legacy can be light. */
 function builtIn(name: string, look: Look): Map<string, string | number> {
-  const theme = themeOf(name);
+  const isLight = follows(name) && look === "legacy";
+  const theme = themeOf(follows(name) && !isLight ? DARK : name);
   const ids = new Map(tokens.map(({ id }) => [id.toLowerCase(), id]));
   const values = new Map<string, string | number>(Object.entries(theme.colors).map(([role, color]) => [ids.get(role.toLowerCase())!, color]));
   const { colors, ...others } = looks[look] ?? { colors: {} };
   for (const set of [colors[theme.name] ?? {}, ...Object.values(others)]) for (const [id, value] of Object.entries(set)) values.set(id, value as string | number);
   if (look !== "legacy") values.set("look", look);
+  if (isLight) for (const [id, color] of Object.entries(LIGHT_STATES)) values.set(id, color);
   return values;
+}
+
+/** The built-in theme of the settings. With light apps in Windows, *Windows* is light whatever look was picked. */
+function builtInNow(name: string, look: Look): Map<string, string | number> {
+  if (!follows(name)) return builtIn(name, look);
+  return lightApps().matches ? builtIn(name, "legacy") : builtIn(DARK, look);
 }
 
 /** What a theme of the player's starts from: what counts, by token, for all it does not set itself. */
@@ -160,7 +179,7 @@ let shownCss = "";
  */
 export function applyTheme(name: string, look: Look, custom?: CustomTheme, scene?: Scene): void {
   const root = document.documentElement;
-  let start = custom ? startOf(custom) : builtIn(name, look);
+  let start = custom ? startOf(custom) : builtInNow(name, look);
   const { image, gradient } = ownOf(custom, "background");
   const behind = scene && start.get("look") === "glass" && !image && !gradient;
   if (behind) start = withScene(start, scene, !!custom);

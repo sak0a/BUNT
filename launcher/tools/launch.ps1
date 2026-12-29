@@ -23,7 +23,7 @@ $swaps = @{
 foreach ($name in 'Test-WantOldEngine', 'Test-Rx6000Package', 'Test-OldEngine', 'Select-PlayEngine', 'Test-FlareEngine', 'Remove-Star',
     'Get-ProfileDisplay', 'Get-Series', 'Get-SeriesProfile', 'Get-Profile', 'Get-ThemeHex', 'Resolve-AmdNrQuick', 'Get-LinkedFrameGen',
     'Set-RadeonLighting', 'Test-MeshGuardGpu', 'Set-UploadPolicy', 'Set-StreamPolicy', 'Get-LensEffectsIssue', 'Set-LensEffects',
-    'Get-IntelModel', 'Get-CpuWorkerPlan', 'Get-CpuBalance', 'Set-ReflectionSettings', 'Get-UltrawideSize', 'Get-GameDisplay',
+    'Get-IntelModel', 'Get-CpuWorkerPlan', 'Get-CpuBalance', 'Set-ReflectionSettings', 'Set-LearnedFsrScale', 'Get-HardwareSupport', 'Get-UltrawideSize', 'Get-GameDisplay',
     'Get-GameResolution', 'Get-GameUltrawide', 'Get-GameQuality', 'Get-GameFsrVersion', 'Set-FrameGenKey', 'Get-Launch', 'Get-LaunchPreview', 'Protect-ReportSecrets') {
     $text = (Find-Function $name).Extent.Text
     $pairs = $swaps[$name]
@@ -101,7 +101,9 @@ foreach ($line in ($json | Select-Object -Skip 1)) {
     $lens = !(Get-LensEffectsIssue $hw $s)
     try {
         $l = Get-Launch $hw $s -ForGame:($case.play) -Menus $menus
-        $opti = if ($l.Opti) { $l.Opti.Mode, $l.Opti.Count, $l.Opti.Upscaler, $l.Opti.Fsr31 -join '|' }
+        # Newer PowerShell versions invent a Count for an object without one.
+        $count = if ($l.Opti) { $l.Opti.PSObject.Properties['Count'].Value }
+        $opti = if ($l.Opti) { $l.Opti.Mode, $count, $l.Opti.Upscaler, $l.Opti.Fsr31 -join '|' }
         $suite = if ($l.AmdNr) { @(foreach ($p in $l.AmdNr.PSObject.Properties) { "$($p.Name)=$($p.Value)" }) -join $part }
         $first = if ($trial) { $t = $trial | ConvertFrom-Json; "$($t.Key)$part$($t.Fps)$part$($t.Low)" }
         $preview = $null; $dry = $null
@@ -117,7 +119,7 @@ foreach ($line in ($json | Select-Object -Skip 1)) {
             'plan', $neural, $engine, $lens, (Join-Table $l.Env $l.Env.Keys), ($l.Cmd -join $part),
             (Join-Table $l.Game ($l.Game.Keys | Sort-Object)), $l.Summary, "$opti", "$suite", $l.Release, $l.FirstDred, $l.CaptureOnce,
             $l.CpuPolicy, "$($l.FlickerEngine)", $l.NvidiaMeshAvailable, $l.LightingAvailable, $l.LightingDefault,
-            ($l.LightingConflicts -join $part), "$($s['_Bench'])", "$first", "$preview", "$dry") -join $field))
+            ($l.LightingConflicts -join $part), [bool]$l.Nvidia4GB, "$($s['_Bench'])", "$first", "$preview", "$dry") -join $field))
     } catch { $lines.Add(('error', $neural, "$_" -join $field)) }
 }
 [IO.File]::WriteAllText($Out, (($lines -join "`n") -replace "`r", ''), (New-Object Text.UTF8Encoding $false))

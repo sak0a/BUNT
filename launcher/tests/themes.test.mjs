@@ -68,6 +68,7 @@ globalThis.Image = class extends Element {
 let isUnderDialog = false;
 document.querySelector = (selector) => (selector === "dialog:modal" && isUnderDialog ? {} : null);
 globalThis.HTMLElement = Element;
+globalThis.matchMedia = () => ({ matches: false, addEventListener() {} });
 globalThis.requestAnimationFrame = (run) => setTimeout(run, 16);
 globalThis.cancelAnimationFrame = (id) => clearTimeout(id);
 

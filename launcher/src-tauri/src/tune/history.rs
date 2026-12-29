@@ -31,7 +31,7 @@ pub struct History {
 /// Whether this is the name of a benchmark's folder. The window knows a run by it alone.
 fn is_name(name: &str) -> bool {
     static NAME: LazyLock<Regex> =
-        LazyLock::new(|| Regex::new(r"^bench-[A-Za-z0-9-]{1,40}$").expect("a valid pattern"));
+        LazyLock::new(|| Regex::new(r"^bench-[A-Za-z0-9-]{1,64}$").expect("a valid pattern"));
     NAME.is_match(name)
 }
 

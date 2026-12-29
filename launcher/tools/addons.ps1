@@ -48,16 +48,19 @@ $result = [ordered]@{
         $unknown = @($m.Keys | Where-Object { $_ -notin 'Name', 'Repo', 'Asset', 'Vise', 'Map', 'Pin', 'Pre', 'Made', 'Loses' })
         if ($unknown) { throw "$key has something new: $unknown" }
         if ($m.Vise -notin 'Needed', 'Optional', '') { throw "$key needs VISE in a new way: $($m.Vise)" }
-        $o = [ordered]@{ key = $key; name = $m.Name; repo = $m.Repo; asset = $m.Asset; vise = $m.Vise }
+        # One that comes in the package has no page to look for a newer one on.
+        if ([bool]$m['Pin'] -eq ([bool]$m['Repo'] -or [bool]$m['Asset'])) { throw "$key is neither bundled nor on GitHub" }
+        $o = [ordered]@{ key = $key; name = $m.Name }
+        if (!$m['Pin']) { $o.repo = $m.Repo; $o.asset = $m.Asset }
+        $o.vise = $m.Vise
         if ($m['Pre']) { $o.pre = $true }
         if ($m['Loses']) { $o.loses = $m.Loses }
         if ($m['Made']) { $o.made = [string[]]$m.Made }
         $o.map = [object[]]@(foreach ($pair in $m.Map) { , [string[]]@($pair[0], $pair[1]) })
         if ($m['Pin']) {
-            $pin = [ordered]@{ tag = $m.Pin.Tag; name = $m.Pin.Name; packed = $m.Pin.Packed.ToUpperInvariant() }
-            $file = Get-Pin $m.Pin.Url $m.Pin.Sha
-            $pin.url = $file.url; $pin.sha = $file.sha
-            $o.pin = $pin
+            $unknown = @($m.Pin.Keys | Where-Object { $_ -notin 'Tag', 'Packed' })
+            if ($unknown -or $m.Pin.Packed -notmatch '^[0-9A-Fa-f]{64}$') { throw "$key has another kind of pin: $unknown" }
+            $o.pin = [ordered]@{ tag = $m.Pin.Tag; packed = $m.Pin.Packed.ToUpperInvariant() }
         }
         $o
     })

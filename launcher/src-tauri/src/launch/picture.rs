@@ -2,6 +2,7 @@
 
 use crate::hardware::{Gen, Screen};
 use crate::pairs::Pairs;
+use crate::settings::{DITTO, LITE};
 
 use super::plan::{Draft, starts_with, text};
 use super::policy::{LOW_GLOBAL_ILLUMINATION, is_one_of, set_reflections};
@@ -140,6 +141,13 @@ impl Draft<'_> {
                 self.e.set(name, share);
             }
         }
+        let simulation = match self.s.get("FastSimulation").to_ascii_lowercase().as_str() {
+            "work batches" => "jobs",
+            "background updates" => "background",
+            "combined" => "1",
+            _ => return,
+        };
+        self.e.set("JAXE_FAST_SIM", simulation);
     }
 
     /// The console, the frame rate, the output size, the upscaler and TAA. What F10 can change too goes to the game's
@@ -153,7 +161,7 @@ impl Draft<'_> {
             }
         };
         let s = &self.s;
-        let suited = if self.polaris_auto {
+        let suited = if self.card.lighter {
             "Series S"
         } else {
             "Series X"
@@ -165,7 +173,12 @@ impl Draft<'_> {
             || (self.old && console.eq_ignore_ascii_case("PS5 Pro"));
         self.console = if series_x { "Series X" } else { console }.to_owned();
 
-        let suits = display(self.hw, s, self.around.screen, self.polaris_auto);
+        let card = if self.card.lighter {
+            self.adapter
+        } else {
+            self.hw
+        };
+        let suits = display(card, s, self.around.screen, self.card.lighter);
         self.rate = profile(s.get("FrameRate"), suits.cap);
         self.size = profile(s.get("Resolution"), suits.resolution);
         if s.is("Resolution", "Monitor") {
@@ -173,6 +186,18 @@ impl Draft<'_> {
         }
         self.quality = profile(s.get("UpscaleQuality"), suits.quality);
         self.upscaler = profile(s.get("Upscaler"), "FSR");
+        self.lite = self.upscaler.eq_ignore_ascii_case(LITE);
+        self.ditto = self.upscaler.eq_ignore_ascii_case(DITTO);
+        if self.lite || self.ditto {
+            "FSR".clone_into(&mut self.upscaler);
+        }
+        // The version saved stays for when the player switches back.
+        let version = if self.lite {
+            "4.1 (FSR 4)"
+        } else {
+            s.get("FsrVersion")
+        };
+        version.clone_into(&mut self.fsr_version);
         self.suited = Suited {
             console: suited,
             resolution: suits.resolution,
@@ -347,7 +372,7 @@ impl Draft<'_> {
     }
 
     fn has_fsr31(&self) -> bool {
-        starts_with(self.s.get("FsrVersion"), "3.1") && self.hw.generation == Gen::Rdna4
+        starts_with(&self.fsr_version, "3.1") && self.hw.generation == Gen::Rdna4
     }
 
     /// The AMD-NR suite of the Neural page. Never in a benchmark.
@@ -456,7 +481,7 @@ impl Draft<'_> {
     /// The upscaler's lines in the game's file, which F10 changes live.
     pub fn game_lines(&mut self) {
         // Only a 3.x pick pins frame generation: there is none in 4.1, so a 4.x pick keeps the newest.
-        let version = self.s.get("FsrVersion");
+        let version = &self.fsr_version;
         if self.is("JAXE_FRAME_GENERATOR", "fsr")
             && let Some(own) = version.get(..3)
             && own.starts_with("3.")
@@ -472,10 +497,10 @@ impl Draft<'_> {
         } else if !self.upscaler.eq_ignore_ascii_case("FSR") {
             // F10 leaves XeSS as it was started.
             "default"
-        } else if self.s.is("FsrVersion", "Auto") {
+        } else if self.fsr_version.eq_ignore_ascii_case("Auto") {
             links::game_fsr_version("4.1 (FSR 4)")
         } else {
-            links::game_fsr_version(self.s.get("FsrVersion"))
+            links::game_fsr_version(&self.fsr_version)
         };
         self.game.set("fsr_version", version);
     }

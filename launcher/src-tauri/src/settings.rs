@@ -8,6 +8,22 @@ use crate::schema::{schema, user_switches};
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Settings(Vec<(&'static str, String)>);
 
+/// Two upscalers that stand in for FSR, whose interface they have.
+/// What this PC needs, not what a player likes: such a choice stays here when setups are saved, shared or loaded.
+pub const OF_THIS_PC: [&str; 8] = [
+    "GenericProfile",
+    "LegacyGpu",
+    "SupportPack",
+    "PackStorage",
+    "PackTextures",
+    "PackRam",
+    "PackApu",
+    "PackDsp",
+];
+
+pub const LITE: &str = "FSR 4.1.2 Lite (Experimental)";
+pub const DITTO: &str = "DittoSR (Experimental)";
+
 impl Settings {
     /// What the file means: defaults for missing keys, and the values older versions wrote brought up to date.
     /// (Left out: an empty `GameDir`, for which the PowerShell launcher looks beside the install. It comes with
@@ -28,11 +44,23 @@ impl Settings {
         // Older versions saved the picker's label: "Español (Spanish)".
         let language = plain_language(s.get("Language")).to_owned();
         s.set("Language", &language);
-        if !["Auto", "Off", "Aggressive"]
-            .iter()
-            .any(|v| s.is("FlickerProtection", v))
-        {
-            s.set("FlickerProtection", "Auto");
+        // Local builds saved On for a selection made by hand.
+        if s.on("SupportPack") {
+            s.set("SupportPack", "Custom");
+        }
+        for (key, valid, other) in [
+            ("SupportPack", &["Auto", "Custom", "Off"][..], "Off"),
+            ("KeroseneChannel", &["Latest upstream"], "Jaxe managed"),
+            ("FlickerProtection", &["Auto", "Off", "Aggressive"], "Auto"),
+            (
+                "FastSimulation",
+                &["Work batches", "Background updates", "Combined"],
+                "Off",
+            ),
+        ] {
+            if !valid.iter().any(|value| s.is(key, value)) {
+                s.set(key, other);
+            }
         }
         // A preview version saved ultrawide sizes under Resolution.
         let resolution = s.get("Resolution").to_owned();
@@ -61,7 +89,12 @@ impl Settings {
         if s.get("Console").to_ascii_lowercase().contains("ultra") {
             s.set("Console", "Profile");
         }
-        if s.is("Profile", "Ultra") {
+        // Other was the generic profile, which is a setting of its own now.
+        let profile = s.get("Profile").trim();
+        if ["Ultra", "Other"]
+            .iter()
+            .any(|old| profile.eq_ignore_ascii_case(old))
+        {
             s.set("Profile", "Auto");
         }
         s.set("ShowUltraPill", "Off");
@@ -87,6 +120,11 @@ impl Settings {
     /// `$s.Key -eq 'value'`: without regard to case.
     pub fn is(&self, key: &str, value: &str) -> bool {
         self.get(key).eq_ignore_ascii_case(value)
+    }
+
+    /// Whether `Upscaler` is one of the two that stand in for FSR.
+    pub fn stands_in(&self) -> bool {
+        self.is("Upscaler", LITE) || self.is("Upscaler", DITTO)
     }
 
     pub fn iter(&self) -> impl Iterator<Item = (&'static str, &str)> {

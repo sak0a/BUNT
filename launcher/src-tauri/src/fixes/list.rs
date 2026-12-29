@@ -141,11 +141,16 @@ fn row(fix: &'static Fix, now: &Now) -> Row {
 fn relay_fits(now: &Now) -> bool {
     let env = &now.plan.env;
     let leave_out = env.text("JAXE_AMD_LEAVE_OUT").trim();
+    // The engine tries them on an RX 5000 as a part of its compatibility for that card.
+    let compatible = env.text("JAXE_RDNA1_AUTO").trim();
+    let is_kept = !["0", "off", "false"]
+        .iter()
+        .any(|off| compatible.eq_ignore_ascii_case(off));
     now.hardware.is_amd
-        && matches!(
-            now.hardware.generation,
-            Gen::Rdna2 | Gen::Rdna3 | Gen::Rdna4
-        )
+        && match now.hardware.generation {
+            Gen::Rdna1 => is_kept,
+            generation => matches!(generation, Gen::Rdna2 | Gen::Rdna3 | Gen::Rdna4),
+        }
         && !now.old_engine
         && env.text("JAXE_HOST_MAX_WAVE") != "32"
         && (leave_out.is_empty() || leave_out.eq_ignore_ascii_case("default"))

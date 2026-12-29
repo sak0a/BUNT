@@ -5,6 +5,7 @@ import { panel } from "../../pages/parts.ts";
 import type { View } from "../../pages/row.ts";
 import { say, t } from "../../state/i18n.ts";
 import { labels, metrics, validMod, type Component, type Metric, type Tile } from "./layout.ts";
+import { profileName } from "./texts.ts";
 
 export const tileName = (tile: Tile) => tile.component?.title ?? t(labels[tile.id as keyof typeof labels]);
 
@@ -30,7 +31,7 @@ function value(app: App, field: Metric, cached: string | null | undefined): stri
     case "profile": return playStatus ? playStatus.saves || t("home.defaultSave") : "–";
     case "viseInstalled": return addons?.viseInstalled || "–";
     case "viseLatest": return addons?.viseLatest || cached || t("home.notChecked");
-    case "gpu": return playProfile?.picked || "–";
+    case "gpu": return playProfile ? profileName(playProfile) : "–";
     case "mods": return playStatus ? String(playStatus.dll + playStatus.luau) : "–";
     case "played": return session ? t("ui.runMin", session.minutes) : "–";
     case "hitches":

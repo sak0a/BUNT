@@ -32,7 +32,7 @@ test("the mod menu's texts name the key that opens it now, in every language", a
   await setLanguage("English");
   key = "Home";
   assert.equal(hint("ModMenu"), "VISE mod menu and script extender (third-party, MIT; downloaded once).");
-  assert.equal(t("lbl.Kerosene"), "Kerosene menu (F12)");
+  assert.equal(t("lbl.Kerosene"), "Kerosene menu");
 });
 
 /** An app whose mods are the ones given; what it was asked for is in `asked`. */

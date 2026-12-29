@@ -38,14 +38,16 @@ fn identity(
     if !is_hash(engine_hash) {
         return None;
     }
-    Some(digest([
+    let (data, cache) = (saves::data_root(ctx), ctx.install.cache(settings));
+    let (data, cache) = (data.to_string_lossy(), cache.to_string_lossy());
+    let mut inputs = vec![
         "launch-v1",
         &title.id,
         &game,
         &length,
         &ticks,
-        &saves::data_root(ctx).to_string_lossy(),
-        &ctx.install.cache(settings).to_string_lossy(),
+        &data,
+        &cache,
         &hardware.gpu,
         engine_hash,
         settings.get("Extra"),
@@ -56,7 +58,11 @@ fn identity(
         settings.get("Engine"),
         // `jaxe.ps1` wants the add-ons here, but PowerShell only writes this for a list in a list. Its files say the same.
         "System.Object[]",
-    ]))
+    ];
+    if settings.on("Kerosene") && settings.is("KeroseneChannel", "Latest upstream") {
+        inputs.push("Latest upstream");
+    }
+    Some(digest(inputs))
 }
 
 /// `Get-RecipeKeys`: the settings that are kept, when they have one of their choices.
@@ -67,7 +73,7 @@ fn keys(settings: &Settings) -> impl Iterator<Item = &'static str> {
             r"ProfileRules|Window|CameraFov|DrawDistance|CrowdDensity|Anisotropy|Hdr|HdrPaperWhite|VSync|Ultrawide|",
             r"FsrVersion|RayTracing|StreamBudget|Compile|CompileThreads|MemoryManagement|ShaderOptimizer|WaveWidth|",
             r"Intro|FsrFgPacing|Vignette|DepthOfField|SpeckleFilter|HeatHaze|LensEffects|WeatherFix|RainFix|Ultimate|",
-            r"TrafficDensity|BackgroundFps|PauseFps|LoadingFps|Controls|CrashFix|DirectObjects|FirstPerson|Fw\w+|",
+            r"TrafficDensity|FastSimulation|BackgroundFps|PauseFps|LoadingFps|Controls|CrashFix|DirectObjects|FirstPerson|Fw\w+|",
             r"MeshGuard|Overlay|OverlayCorner|Prompts|SmoothOnce|UploadMode)$",
         ))
         .expect("a valid pattern")

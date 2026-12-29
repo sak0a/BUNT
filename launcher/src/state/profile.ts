@@ -5,6 +5,9 @@ import type { Row } from "./schema.ts";
 
 export const PROFILE = "Profile";
 
+/** Values that are none of the row's choices, with their texts. The last two do more than Off and less than On. */
+const notChoices: Readonly<Record<string, string>> = { game: "profile.game", reported: "profile.reported", spatial: "profile.spatial" };
+
 export interface Stands {
   /** The row's choice it is the same as. Undefined when none is. */
   value: string | undefined;
@@ -14,7 +17,7 @@ export interface Stands {
 export function standsFor({ key, choices }: Row, launch: Launch | undefined): Stands | undefined {
   const own = choices.includes(PROFILE) ? launch?.profile[key] : undefined;
   if (own === undefined) return undefined;
-  if (own === "game") return { value: undefined, text: t("profile.game") };
+  if (own in notChoices) return { value: undefined, text: t(notChoices[own]!) };
   if (choices.includes(own)) return { value: own, text: choiceText(key, own) };
   // The game has more steps of quality than the row.
   return { value: undefined, text: choices.includes("high") ? t("profile.level", own) : own };

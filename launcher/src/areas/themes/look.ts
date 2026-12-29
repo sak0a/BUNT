@@ -4,7 +4,7 @@ import type { App } from "../../app.ts";
 import { followPick, sceneNow, tell, whenChanged } from "../backdrops/scene.ts";
 import type { FactStore, Known } from "../../state/facts.ts";
 import { showPicture } from "../../theme/backdrop.ts";
-import { applyTheme, showsPicture, type CustomTheme } from "../../theme/theme.ts";
+import { applyTheme, lightApps, showsPicture, type CustomTheme } from "../../theme/theme.ts";
 import type { Themes } from "./facts.ts";
 
 /** A change of the setting and of the fact that belong together arrive one after the other. */
@@ -81,6 +81,7 @@ function heard(): void {
 export function startLook(facts: FactStore, setting: () => string): void {
   known = () => [setting(), facts.known.themes, facts.known];
   followPick(facts);
+  lightApps().addEventListener("change", () => showTheme(true));
   whenChanged(() => showTheme(true));
   facts.subscribe((name) => {
     if (name === "backdrops" || name === "backdrop") return showTheme(true);

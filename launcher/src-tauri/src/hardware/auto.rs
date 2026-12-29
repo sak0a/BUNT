@@ -17,9 +17,17 @@ use crate::title;
 use crate::ui::{Done, Kind, Stop, Ui};
 
 /// What `Reset-AutoSettings` puts back, besides the game's own graphics settings.
-const AUTOMATIC: [&str; 18] = [
+const AUTOMATIC: [&str; 27] = [
     "ProfileRules",
     "Profile",
+    "GenericProfile",
+    "LegacyGpu",
+    "SupportPack",
+    "PackStorage",
+    "PackTextures",
+    "PackRam",
+    "PackApu",
+    "PackDsp",
     "Console",
     "Resolution",
     "Upscaler",
@@ -36,6 +44,7 @@ const AUTOMATIC: [&str; 18] = [
     "CrashData",
     "Window",
     "StreamBudget",
+    "SpeckleFilter",
 ];
 
 /// `Reset-AutoSettings`.

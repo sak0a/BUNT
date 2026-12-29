@@ -72,6 +72,9 @@ function linkedFrameGen(key: string, choice: string): string {
   return same(choice, "FSR-FG 2x") ? "FSR 2x" : "Off";
 }
 
+/** The upscalers that replace the game's own TAA, so it has to be on. */
+const NEEDS_TAA = new Set(["fsr", "xess", "fsr 4.1.2 lite (experimental)", "dittosr (experimental)"]);
+
 /**
  * The keys to save when the player picks `choice` in the row itself: Invoke-RowChanged also moves the settings that go
  * with it. Going back to the default changes only the row's own.
@@ -81,7 +84,7 @@ export function picked(row: Row, choice: string, values: Values): Changes {
   if (row.key === "Upscaler" || row.key === "Taa") {
     const upscaler = own.Upscaler ?? values.Upscaler ?? "";
     const taa = own.Taa ?? values.Taa ?? "";
-    if ((same(upscaler, "FSR") || same(upscaler, "XeSS")) && (same(taa, "Native TAA (no upscaler)") || same(taa, "Off"))) {
+    if (NEEDS_TAA.has(upscaler.toLowerCase()) && (same(taa, "Native TAA (no upscaler)") || same(taa, "Off"))) {
       if (row.key === "Upscaler") return { ...own, Taa: "Default" };
       if (same(values.FrameGen ?? defaults.FrameGen!, "Off")) return { ...own, Upscaler: "Off" };
     }

@@ -28,6 +28,7 @@
       "anyOf": [
         {
           "enum": [
+            "Windows",
             "Purple",
             "Red",
             "Midnight",
@@ -39,7 +40,7 @@
         },
         {
           "type": "string",
-          "pattern": "^\\s*([pP][uU][rR][pP][lL][eE]|[rR][eE][dD]|[mM][iI][dD][nN][iI][gG][hH][tT]|[sS][aA][nN][tT][oO][sS]|[gG][oO][lL][dD]|[sS][yY][nN][tT][hH]|[sS][lL][aA][tT][eE])\\s*$"
+          "pattern": "^\\s*([wW][iI][nN][dD][oO][wW][sS]|[pP][uU][rR][pP][lL][eE]|[rR][eE][dD]|[mM][iI][dD][nN][iI][gG][hH][tT]|[sS][aA][nN][tT][oO][sS]|[gG][oO][lL][dD]|[sS][yY][nN][tT][hH]|[sS][lL][aA][tT][eE])\\s*$"
         }
       ],
       "default": "Red"

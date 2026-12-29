@@ -3,6 +3,7 @@ import type { App } from "../app.ts";
 import { each } from "../areas/index.ts";
 import { button } from "../controls/button.ts";
 import { combo } from "../controls/combo.ts";
+import { ask } from "../controls/dialog.ts";
 import { segmented, swatches } from "../controls/radio.ts";
 import { slider } from "../controls/slider.ts";
 import { switchesBox } from "../controls/switches.ts";
@@ -13,7 +14,7 @@ import { h, newId } from "../dom.ts";
 import { helpParagraphs, hint, t } from "../state/i18n.ts";
 import { standsFor } from "../state/profile.ts";
 import type { Row } from "../state/schema.ts";
-import { availability, isChanged, offered, shown, visible } from "../state/rules.ts";
+import { asks, availability, isChanged, offered, shown, visible } from "../state/rules.ts";
 import { choices, isOn, picked } from "../state/values.ts";
 import { openSwitchesGuide } from "./guides.ts";
 import { helpDetails } from "../shell/inspector.ts";
@@ -88,8 +89,15 @@ export function settingRow(app: App, row: Row): View {
     choices: row.choices,
     labelledBy: label,
     describedBy: about,
-    pick: (choice) => app.edit(picked(row, choice, app.settings.values)),
+    // An arrow key on the way to another choice must not raise a question.
+    deliberate: row.choices.some((choice) => asks(row, choice)),
+    pick: async (choice) => {
+      const question = asks(row, choice);
+      if (question && !(await ask(t(question), true))) return show();
+      app.edit(picked(row, choice, app.settings.values));
+    },
   });
+  const show = () => input.show(shown(row, app.world()), choices(row, app.settings.values), standsFor(row, app.facts.known.launch));
   const dot = h("span", { class: "dot", attrs: { role: "img", "aria-label": t("ui.changed") } });
   setTip(dot, t("ui.changed"));
   const name = h("span", { attrs: { id: label } });
@@ -116,7 +124,7 @@ export function settingRow(app: App, row: Row): View {
       const world = app.world();
       element.hidden = !visible(row, world);
       if (element.hidden) return;
-      const { values, editable } = app.settings;
+      const { editable } = app.settings;
       const { enabled, why } = availability(row, world);
       const text = why ? t(why) : hint(row.key);
       dot.hidden = !isChanged(row, world);
@@ -125,7 +133,7 @@ export function settingRow(app: App, row: Row): View {
       line.hidden = !text;
       // Why a setting is as it is shows in full; only a hint has its long form in the help.
       line.classList.toggle("whole", !!why);
-      input.show(shown(row, world), choices(row, values), standsFor(row, world.facts.launch));
+      show();
       input.enable(enabled && editable);
       own.sync(element);
       for (const view of under) view.sync();

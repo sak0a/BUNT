@@ -450,7 +450,7 @@ fn a_lap_is_scored_as_bench_watch_does() {
         seen.borrow_mut().killed.push(Cell::new(false));
         let mut game = Played {
             run: Run {
-                exits_at: Some(0),
+                exits_at: folder.exits,
                 ..Run::default()
             },
             log: PathBuf::new(),
@@ -461,12 +461,19 @@ fn a_lap_is_scored_as_bench_watch_does() {
             seen: seen.clone(),
         };
         bench::watch(&Script::default(), &mut game, &folder.dir).unwrap();
-        assert_eq!(
-            game.elapsed().as_secs_f64(),
-            expected.seconds,
-            "{name}: seconds"
-        );
+        // Here it also ends what the game started.
         assert!(seen.borrow().killed[0].get());
+        // The script does not watch a folder that has no name of its own. The launcher's always has one.
+        if laps()[i].folder != cases::FOLDER {
+            assert_eq!((expected.seconds, expected.killed), (0.0, false), "{name}");
+        } else {
+            assert_eq!(
+                game.elapsed().as_secs_f64(),
+                expected.seconds,
+                "{name}: seconds"
+            );
+            assert_eq!(expected.killed, folder.exits.is_none(), "{name}");
+        }
 
         let lines: Vec<_> = bench::result(&logs, &folder.dir)
             .iter()

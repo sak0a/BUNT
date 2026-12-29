@@ -128,7 +128,8 @@ test("a pick in the group is saved as on its page and shows on the page, and the
   const { state, inGroup, onPage } = open({ values: { Upscaler: "FSR", FrameGen: "FSR 2x", AmdNrFgMode: "FSR-FG 2x", Overlay: "Off", Intro: "Skip" } });
   const pick = (row, choice) => click(buttons(row).find((button) => button.dataset.value === choice));
 
-  pick(inGroup("Upscaler"), "XeSS");
+  // Its letter takes a choice of a closed list.
+  buttons(inGroup("Upscaler"))[0].dispatchEvent(Object.assign(new Event("keydown", { cancelable: true }), { key: "x" }));
   assert.equal(state.values.Upscaler, "XeSS");
   assert.deepEqual(read(onPage("Upscaler")).value, ["XeSS"]);
 

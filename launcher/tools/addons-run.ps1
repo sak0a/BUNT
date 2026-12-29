@@ -9,7 +9,7 @@ param(
 )
 . (Join-Path $PSScriptRoot 'source.ps1')
 # The functions have a $dir of their own, and what they call would see that one.
-$Prepared = $Dir
+$HarnessDir = $Dir
 $slash = [string][IO.Path]::DirectorySeparatorChar
 $isWindowsPc = $slash -eq '\'
 
@@ -26,7 +26,7 @@ function Convert-Paths($ast) {
     $text.Replace('[Net.WebRequest]::Create(', 'New-WebPage(').Replace('New-Object Net.WebClient', 'New-WebClient').
         Replace('[Microsoft.VisualBasic.FileIO.FileSystem]::DeleteDirectory(', 'Move-ToBin(').Replace('[Microsoft.VisualBasic.FileIO.FileSystem]::DeleteFile(', 'Move-ToBin(').
         Replace('New-Object Windows.Controls.ListBox', 'New-ListBox').Replace('[Windows.Window]::GetWindow($this).Close()', '$script:closed = $true').
-        Replace("`$env:LOCALAPPDATA${slash}jaxe", "`$Root${slash}shared")
+        Replace("`$env:LOCALAPPDATA${slash}jaxe", "`$Root${slash}shared").Replace('[Diagnostics.FileVersionInfo]::GetVersionInfo($path)', '(Read-VersionInfo $path)')
 }
 function Find-Paths($ast) {
     $ast.FindAll({ param($n)
@@ -43,7 +43,7 @@ function Find-Paths($ast) {
 }
 $functions = 'Get-Sha256', 'Remove-OldMods', 'Remove-BundledScripts', 'Test-ViseTree', 'Restore-ViseTree', 'Install-ViseTree', 'Update-Vise', 'Get-Vise', 'Read-ViseMenuProfile',
     'Get-ViseMenuKey', 'Initialize-ViseMenuKey', 'Set-StoryQuicksave', 'Test-ViseLoader', 'Remove-ViseLoaders', 'Set-Vise', 'Get-ViseInfo', 'Get-Sixm', 'Set-Sixm', 'Remove-OldSixm',
-    'Install-PackageFiles', 'Test-KeroseneTree', 'Get-Kerosene', 'Set-Kerosene', 'Install-Radio', 'Get-AddonVersion', 'Test-SameAddonFile', 'Set-Addon', 'Install-Addon', 'Test-AddonIn',
+    'Install-PackageFiles', 'Test-KeroseneTree', 'Get-KeroseneVersion', 'Get-KeroseneRelease', 'Get-Kerosene', 'Set-Kerosene', 'Update-Kerosene', 'Install-Radio', 'Get-AddonVersion', 'Test-SameAddonFile', 'Set-Addon', 'Install-Addon', 'Test-AddonIn',
     'Get-AddonBlock', 'Remove-RetiredRadio', 'Set-Addons', 'Update-Addon', 'Get-ModRules', 'Write-ProfileRecord',
     'Remove-Addon', 'Show-DeleteMod'
 $values = 'ViseUrl', 'ViseSha', 'ViseRepo', 'ViseHeldBack', 'ViseHoldUrl', 'ViseHoldSha', 'ViseNeed', 'ViseCheckHours', 'PinnedFetch', 'ViseFetch', 'SixmRepo', 'SixmNeed', 'KeroseneTag',
@@ -124,6 +124,13 @@ function Show-Msg($text, $buttons = 'OK') {
     $answer, $script:answers = $script:answers
     $answer
 }
+# Of the files here only the text of a version resource is like that of a program.
+function Read-VersionInfo($path) {
+    $text = [Text.Encoding]::Unicode.GetString([IO.File]::ReadAllBytes($path))
+    [pscustomobject]@{ ProductVersion = $(if ($text -match "ProductVersion`0([^`0]+)`0") { $Matches[1] }) }
+}
+function Set-Val($key) { }
+function Save-Settings($settings) { $script:kept = $true }
 function Test-AddonGameOpen { [bool]$script:case.args.game }
 function Update-AddonButton { }
 function TL($key, $english) { $english }
@@ -157,7 +164,7 @@ function Get-Page([string]$url) {
 $claims = @{}
 function Save-Page([string]$url, [string]$to) {
     $page = Get-Page $url
-    if ($null -ne $page.text) { [IO.File]::WriteAllText($to, $page.text) } else { [IO.File]::Copy("$Prepared/web/$($page.file)", $to, $true) }
+    if ($null -ne $page.text) { [IO.File]::WriteAllText($to, $page.text) } else { [IO.File]::Copy("$HarnessDir/web/$($page.file)", $to, $true) }
     # The pinned files are not here: the test says which file stands for which hash.
     if ($page.claims) { $claims[$to] = $page.claims } else { $claims.Remove($to) }
 }
@@ -191,7 +198,7 @@ foreach ($case in ([IO.File]::ReadAllText("$Dir/cases.json") | ConvertFrom-Json)
     $script:pausedAddonDownloads = @{}
     $script:activeViseVersion = $null
     $script:activeViseLuau = $false
-    $Root = "$Prepared${slash}ps${slash}$($case.name)"; $Bin = "$Root${slash}bin"
+    $Root = "$HarnessDir${slash}ps${slash}$($case.name)"; $Bin = "$Root${slash}bin"
     $ViseDir = "$Root${slash}vise"; $SixmDir = "$Root${slash}sixm"; $KeroseneDir = "$Root${slash}kerosene"; $AddonDir = "$Root${slash}addons"
     $said = New-Object Collections.ArrayList
     $answers = @($case.answers)
@@ -208,6 +215,7 @@ foreach ($case in ([IO.File]::ReadAllText("$Dir/cases.json") | ConvertFrom-Json)
         'menuKey' { $shown = Get-ViseMenuKey; Initialize-ViseMenuKey; @($shown, (Get-ViseMenuKey -ForLog), $viseNote) }
         'sixm' { Set-Sixm $a.on }
         'kerosene' { [bool](Set-Kerosene $a.on) }
+        'updateKerosene' { $kept = $false; Update-Kerosene -Rollback:([bool]$a.back); [bool]$kept }
         'package' { try { Install-PackageFiles "$Root/to" @($a.files | ForEach-Object { "$Root/from/$_" }); $true } catch { $false } }
         'radio' { [bool](Install-Radio $RadioUrl $RadioSha $Bin) }
         'mods' { Set-Addons $s $a.vise }

@@ -1,6 +1,6 @@
-//! Community mods with a switch each on the Mods page. Only Prone Firing comes preinstalled and on by default.
-//! Other mods come from their authors' GitHub releases. Check each file against the SHA-256 listed by GitHub
-//! and keep it in `addons\<key>\files`. Deploy it only while its switch is on.
+//! Community mods with a switch each on the Mods page. Prone Firing only comes from the package's own zip and has no
+//! updates online. Other mods come from their authors' GitHub releases. Check each file against its SHA-256 and keep it
+//! in `addons\<key>\files`. Deploy it only while its switch is on.
 
 use std::fs;
 use std::io;
@@ -46,7 +46,7 @@ struct Listed {
 enum Copy {
     None,
     /// This release, without some or all of its files: an antivirus tool takes single ones out.
-    Broken(String),
+    Broken,
     Whole(String),
 }
 
@@ -64,7 +64,7 @@ fn installed(base: &Base, m: &Mod) -> Copy {
     };
     match is_whole {
         true => Copy::Whole(tag),
-        false => Copy::Broken(tag),
+        false => Copy::Broken,
     }
 }
 
@@ -152,8 +152,14 @@ fn put_in(new: &Path, live: &Path, yours: &Path) -> io::Result<()> {
 struct Offer {
     tag: String,
     name: String,
-    url: String,
+    from: Source,
     sha: String,
+}
+
+enum Source {
+    /// The zip in the package.
+    Packed(PathBuf),
+    Web(String),
 }
 
 /// `$AddonCheck`: the newest release's file.
@@ -173,7 +179,7 @@ fn newest(web: &dyn Web, m: &Mod) -> Result<Offer, Text> {
             Some(Offer {
                 tag: r.tag_name.clone(),
                 name: a.name.clone(),
-                url: a.browser_download_url.clone(),
+                from: Source::Web(a.browser_download_url.clone()),
                 sha: sha.to_owned(),
             })
         })
@@ -182,26 +188,29 @@ fn newest(web: &dyn Web, m: &Mod) -> Result<Offer, Text> {
 
 const PAUSED: &str = "jaxe-blocked-download.txt";
 
+/// Whether a copy an older launcher installed lacks the license that belongs to it.
+fn misses_license(base: &Base, m: &Mod) -> bool {
+    let license = "files/bin/LeonidaExchange/licenses/LICENSE";
+    m.key == "AddLeonida" && !dir(base, m).join(license).is_file()
+}
+
 /// `Install-Addon`: installs a mod, or its newer release. The inner error is why not. An installed copy stays when
-/// anything fails. `pinned` takes the release Jaxe was tested with, where there is one.
-pub(super) fn install(
-    base: &Base,
-    ui: &dyn Ui,
-    m: &'static Mod,
-    pinned: bool,
-) -> Done<Result<(), Text>> {
-    let mut packed = None;
-    let offer = if let Some(pin) = m.pin.as_ref().filter(|_| pinned) {
-        let zip = base
-            .root
-            .join("preinstalled")
-            .join(format!("{}.zip", m.key));
-        packed = Some((zip, &pin.packed)).filter(|(zip, _)| zip.is_file());
+/// anything fails.
+pub(super) fn install(base: &Base, ui: &dyn Ui, m: &'static Mod) -> Done<Result<(), Text>> {
+    let offer = if let Some(pin) = &m.pin {
+        if !version(base, m).is_empty() {
+            return Ok(Ok(()));
+        }
+        let name = format!("{}.zip", m.key);
+        let zip = base.root.join("preinstalled").join(&name);
+        if !zip.is_file() {
+            return Ok(Err(text!("msg.restoreBundledMod", &m.key)));
+        }
         Offer {
             tag: pin.tag.clone(),
-            name: pin.name.clone(),
-            url: pin.url.clone(),
-            sha: pin.sha.clone(),
+            name,
+            from: Source::Packed(zip),
+            sha: pin.packed.clone(),
         }
     } else {
         let web = base.web.clone();
@@ -213,13 +222,13 @@ pub(super) fn install(
     };
     let (dir, have) = (dir(base, m), version(base, m));
     let tag = offer.tag.clone();
-    if have != tag {
+    if have != tag || misses_license(base, m) {
         let (web, folder) = (base.web.clone(), base.root.join("addons"));
         let name = offer.name.clone();
         let fetched = limited(ui, 3600, move |ui| -> Done<TempDir> {
             // On the same drive, so that gigabytes are not written twice.
             let temp = TempDir::inside(&folder, &m.key)?;
-            fetch(&*web, ui, m, &offer, packed, temp.path())?;
+            fetch(&*web, ui, m, &offer, temp.path())?;
             Ok(temp)
         })?;
         let temp = match fetched {
@@ -239,9 +248,13 @@ pub(super) fn install(
             return Ok(Err(text!("addons.why.gameOpen")));
         }
         let turn = Turn::wait(base, ui)?;
-        // What another launcher installed meanwhile is no older than the pinned release.
+        // What another launcher installed meanwhile is no older than the release in the package.
         let now = version(base, m);
-        if now != tag && (now.is_empty() || !pinned) {
+        let is_new = match m.pin {
+            Some(_) => now.is_empty(),
+            None => now != tag || misses_license(base, m),
+        };
+        if is_new {
             let put = replace(base, &turn, m, &temp.path().join("files"));
             if let Err(why) = put.and_then(|files| note(&dir, tag, files)) {
                 return Ok(Err(why));
@@ -292,27 +305,20 @@ fn note(dir: &Path, tag: String, files: Vec<PathBuf>) -> Result<(), Text> {
 }
 
 /// `$AddonFetch`: the offered file, checked, with only the mapped files unpacked into `to\files`.
-fn fetch(
-    web: &dyn Web,
-    ui: &dyn Ui,
-    m: &Mod,
-    offer: &Offer,
-    packed: Option<(PathBuf, &String)>,
-    to: &Path,
-) -> Done {
+fn fetch(web: &dyn Web, ui: &dyn Ui, m: &Mod, offer: &Offer, to: &Path) -> Done {
     let (files, download) = (to.join("files"), to.join("download"));
     fs::create_dir_all(&files)?;
-    let from = match packed {
-        Some((zip, sha)) => {
-            if !sha256(&zip)?.eq_ignore_ascii_case(sha) {
+    let from = match &offer.from {
+        Source::Packed(zip) => {
+            if !sha256(zip)?.eq_ignore_ascii_case(&offer.sha) {
                 return Err(text!("addons.why.checksum").into());
             }
-            zip
+            zip.clone()
         }
-        None => {
+        Source::Web(url) => {
             let file = Download {
                 name: &m.name,
-                url: &offer.url,
+                url,
                 sha: &offer.sha,
             };
             web.file(ui, file, &download, 60)?;
@@ -348,6 +354,14 @@ fn check_layout(m: &Mod, files: &Path) -> Done {
             || !files.join("bin/scripts/drug_dealer.luau").is_file())
     {
         return Err(text!("addons.why.hustling").into());
+    }
+    let exchange = files.join("bin/LeonidaExchange");
+    if m.key == "AddLeonida"
+        && (!plugins.join("LeonidaExchange.asi").is_file()
+            || !exchange.join("leonida_exchange.luau").is_file()
+            || !exchange.join("licenses/LICENSE").is_file())
+    {
+        return Err(text!("addons.why.leonida").into());
     }
     Ok(())
 }
@@ -595,13 +609,13 @@ fn set_one(
     }
     let have = installed(base, m);
     let is_due = || !is_recent(&dir(base, m).join("checked.txt"), pins().mod_check_hours);
-    let (fetch, pinned) = match &have {
-        Copy::None => (true, true),
+    let fetch = match &have {
+        Copy::None => true,
         // Not at every start: the antivirus tool may take the same file out again.
-        Copy::Broken(tag) => (is_due(), m.pin.as_ref().is_some_and(|pin| pin.tag == *tag)),
-        Copy::Whole(_) => (start.settings.on("AddAutoUpdate") && is_due(), false),
+        Copy::Broken => is_due(),
+        Copy::Whole(_) => m.pin.is_none() && start.settings.on("AddAutoUpdate") && is_due(),
     };
-    // One that is on by default is not worth a message at every start.
+    // A package without the zip is not worth a message at every start. Install says how to get it back.
     let tell = m.pin.is_none();
     let keep_legacy = m.key == "AddPandaMart"
         && matches!(have, Copy::Whole(_))
@@ -613,7 +627,7 @@ fn set_one(
             if matches!(have, Copy::None) {
                 return Ok(None);
             }
-        } else if let Err(why) = install(base, ui, m, pinned)? {
+        } else if let Err(why) = install(base, ui, m)? {
             if why.key == "msg.addonBlocked" {
                 ui.say(Kind::Warning, vec![why]);
                 if matches!(have, Copy::None) {
@@ -657,7 +671,7 @@ fn set_one(
     if !set_files(base, ui, m, true)? {
         return Ok(Some(text!("addons.notPutIn", &m.name)));
     }
-    let is_broken = tell && matches!(installed(base, m), Copy::Broken(_));
+    let is_broken = tell && matches!(installed(base, m), Copy::Broken);
     Ok(is_broken.then(|| text!("addons.modBroken", &m.name)))
 }
 
@@ -675,8 +689,12 @@ pub fn update(
     }
     restore(base, ui, m)?;
     let had = version(base, m);
-    ui.step(text!("addons.modLooking", name), None);
-    if let Err(why) = install(base, ui, m, false)? {
+    if m.pin.is_none() {
+        ui.step(text!("addons.modLooking", name), None);
+    } else if !had.is_empty() {
+        return Ok(None);
+    }
+    if let Err(why) = install(base, ui, m)? {
         if why.key == "msg.addonBlocked" {
             ui.say(Kind::Warning, vec![why]);
             return Ok(None);

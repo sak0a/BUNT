@@ -30,10 +30,20 @@ const INTEL: &str = "GenuineIntel";
 /// The five that every choice of every setting is tried on: RX 9000, 7000 and 6000, one with little memory, NVIDIA.
 pub const EVERY: [usize; 5] = [0, 1, 2, 3, 4];
 
-/// RX 400 and 500, the last ones of `CARDS`: 8 GB, 4 GB, one of a laptop, and three where the readings do not fit.
+/// RX 400 and 500: 8 GB, 4 GB, one of a laptop, and three where the readings do not fit.
 pub const POLARIS: std::ops::Range<usize> = 26..32;
 
-pub const CARDS: [(&str, Gen, bool, u32); 32] = [
+/// The other older cards, the last ones of `CARDS`: RX 5000, Vega, GTX, small RTX, and readings that do not fit.
+pub const OLDER: std::ops::Range<usize> = 32..46;
+
+/// The first of those that *Hardware support* is for: 4 cores, 8 threads and 8 GB of both kinds of memory.
+pub const SMALL: usize = CARDS.len();
+/// As small, with a processor that gets no plan of its own.
+pub const SMALL_OLD: usize = SMALL + 5;
+
+pub const UNKNOWN: usize = 23;
+
+pub const CARDS: [(&str, Gen, bool, u32); 48] = [
     ("AMD Radeon RX 9070 XT", Gen::Rdna4, true, 16),
     ("AMD Radeon RX 7800 XT", Gen::Rdna3, true, 16),
     ("AMD Radeon RX 6700 XT", Gen::Rdna2, true, 12),
@@ -52,7 +62,7 @@ pub const CARDS: [(&str, Gen, bool, u32); 32] = [
     ("AMD Radeon RX 6800S", Gen::Rdna2, true, 8),
     ("AMD Radeon RX 6600", Gen::Rdna2, true, 8),
     ("AMD Radeon RX 6400", Gen::Rdna2, true, 4),
-    ("AMD Radeon RX 5700 XT", Gen::Other, true, 8),
+    ("AMD Radeon RX 5700 XT", Gen::Rdna1, true, 8),
     ("NVIDIA GeForce RTX 3080", Gen::Other, false, 10),
     ("NVIDIA GeForce RTX 5090", Gen::Other, false, 32),
     ("NVIDIA GeForce RTX 4080 Laptop GPU", Gen::Other, false, 12),
@@ -67,6 +77,23 @@ pub const CARDS: [(&str, Gen, bool, u32); 32] = [
     ("Radeon RX 590 GME", Gen::Polaris, true, 16),
     ("AMD Radeon RX 570", Gen::Other, true, 8),
     ("AMD Radeon RX 580", Gen::Polaris, false, 8),
+    ("AMD Radeon RX 5600 XT", Gen::Rdna1, true, 6),
+    ("AMD Radeon RX 5500 XT", Gen::Rdna1, true, 4),
+    ("AMD Radeon RX 5700", Gen::Rdna1, false, 8),
+    ("Radeon RX Vega", Gen::Other, true, 8),
+    ("Radeon RX Vega 56", Gen::Other, true, 8),
+    ("NVIDIA GeForce GTX 970", Gen::Other, false, 4),
+    ("NVIDIA GeForce GTX 1060 6GB", Gen::Other, false, 6),
+    ("NVIDIA GeForce GTX 1050 Ti", Gen::Other, false, 4),
+    ("NVIDIA GeForce GTX 1650 SUPER", Gen::Other, false, 4),
+    ("NVIDIA GeForce GTX 1660 Ti", Gen::Other, false, 6),
+    ("NVIDIA GeForce RTX 2060 SUPER", Gen::Other, false, 8),
+    ("NVIDIA GeForce RTX 3050 Laptop GPU", Gen::Other, false, 4),
+    ("NVIDIA GeForce GT 1030", Gen::Other, false, 2),
+    ("AMD Radeon RX 5700 XT", Gen::Other, true, 8),
+    // Room for the PS5 Pro's detail beside a Radeon.
+    ("NVIDIA GeForce RTX 4090", Gen::Other, false, 24),
+    ("Intel(R) Arc(TM) A770 Graphics", Gen::Other, false, 16),
 ];
 
 pub fn all() -> Vec<Hardware> {
@@ -87,6 +114,16 @@ pub fn all() -> Vec<Hardware> {
     let mut pcs: Vec<Hardware> = (0..CARDS.len())
         .map(|card| with(common, card, 32))
         .collect();
+    for (cpu, card, ram) in [
+        (7, 3, 8),
+        (7, 17, 16),
+        (8, 10, 12),
+        (16, 38, 16),
+        (12, 37, 8),
+        (12, 3, 8),
+    ] {
+        pcs.push(with(&cpus[cpu], card, ram));
+    }
     // Around every step of the video memory, the RAM and the threads.
     for card in [0, 1, 2, 4] {
         for vram_gb in [0, 1, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 15, 16, 17, 20, 24] {

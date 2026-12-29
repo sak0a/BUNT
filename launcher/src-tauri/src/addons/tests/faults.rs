@@ -4,6 +4,7 @@ use std::thread;
 use serde_json::{Value, json};
 
 use super::super::catalog::{self, Start};
+use super::super::kerosene::Channel;
 use super::super::pins::{local, pins};
 use super::super::turn::Turn;
 use super::super::{action, agility, begin, kerosene, order, refresh, set_up, sixm, vise_files};
@@ -71,7 +72,7 @@ fn giving_up_a_download_changes_nothing_and_starts_nothing() {
             });
             // Kerosene is only taken out by a start without it.
             match on[0] {
-                "Kerosene" => kerosene::set(&base, &ui, true).map(drop),
+                "Kerosene" => kerosene::set(&base, &ui, Channel::Managed, true).map(drop),
                 "ModMenu" => vise_files::set(&base, &ui, true).map(drop),
                 _ => set_up(&base, &ui, &settings(&on), false).map(drop),
             }
@@ -163,7 +164,7 @@ fn another_mods_host_is_kept_out_of_the_way_of_kerosene() {
         ],
     );
     let base = place.base();
-    let set = |on| kerosene::set(&base, &Script::default(), on).unwrap();
+    let set = |on| kerosene::set(&base, &Script::default(), Channel::Managed, on).unwrap();
     assert!(set(true));
     assert_eq!(fs::read_to_string(&host).unwrap(), "theirs");
     assert!(!set(false));
@@ -176,6 +177,120 @@ fn another_mods_host_is_kept_out_of_the_way_of_kerosene() {
         kept,
         [("ViceHook.dll", "mine"), ("ViceHook.dll.2", "mine 2")]
     );
+}
+
+/// A release of Kerosene in `dir`, and what `mods` has of it.
+fn menu(dir: &str, tag: &str) -> Vec<(String, String)> {
+    vec![
+        (format!("{dir}/mods/ViceHook.dll"), format!("host {tag}")),
+        (format!("{dir}/mods/Kerosene.asi"), kerosene_menu(tag)),
+        (format!("{dir}/mods/Kerosene/a"), String::new()),
+        (format!("{dir}/version.txt"), tag.to_owned()),
+    ]
+}
+
+#[test]
+fn kerosene_changes_its_channel_without_losing_a_file() {
+    let place = Place::new("channel");
+    let root = place.root();
+    let tag = &pins().kerosene.tag;
+    for (path, text) in [menu("kerosene", tag), menu("kerosene.upstream", "v9.9.9")].concat() {
+        tree(&root, &[(&path, &text)]);
+    }
+    fs::write(root.join("kerosene.upstream").join("checked.txt"), "").unwrap();
+    let base = place.base();
+    let set = |channel| kerosene::set(&base, &Script::default(), channel, true).unwrap();
+    let host = || content(&root.join("mods"))["ViceHook.dll"].clone();
+    for _ in 0..2 {
+        assert!(set(Channel::Upstream));
+        assert_eq!(host(), "host v9.9.9");
+        assert!(set(Channel::Managed));
+        assert_eq!(host(), format!("host {tag}"));
+    }
+    // The host of the other channel is Kerosene's own, not another mod's.
+    assert!(!root.join("mods").join("yours").exists());
+}
+
+#[test]
+fn a_failed_change_of_kerosenes_channel_starts_nothing_with_the_old_menu() {
+    let place = Place::new("channel-failed");
+    let root = place.root();
+    let tag = &pins().kerosene.tag;
+    for (path, text) in menu("kerosene", tag) {
+        tree(&root, &[(&path, &text)]);
+    }
+    let base = place.base();
+    let start = |channel: &str| {
+        let channel = format!("KeroseneChannel={channel}");
+        let ui = Script::default();
+        let done = set_up(
+            &base,
+            &ui,
+            &settings(&["Kerosene", "Mods", &channel]),
+            false,
+        );
+        (done.map(|prepared| prepared.menus.kerosene), ui.told())
+    };
+    let (done, _) = start("Jaxe managed");
+    assert_eq!(done, Ok(true));
+    let (done, told) = start("Latest upstream");
+    assert_eq!(done, Err(Stop::Cancelled));
+    assert!(
+        told[0].starts_with("Kerosene could not be installed"),
+        "{told:?}"
+    );
+    // Without a menu that could load, the game starts without it.
+    fs::remove_file(root.join("mods").join("Kerosene.asi")).unwrap();
+    let (done, told) = start("Latest upstream");
+    assert_eq!(done, Ok(false));
+    assert!(
+        told[0].starts_with("Kerosene could not be installed"),
+        "{told:?}"
+    );
+}
+
+#[test]
+fn kerosene_goes_back_to_the_bundled_release_only_when_it_is_there() {
+    let mut place = Place::new("channel-back");
+    let k = &pins().kerosene;
+    let root = place.root();
+    for (path, text) in menu("kerosene.upstream", "v9.9.9") {
+        tree(&root, &[(&path, &text)]);
+    }
+    let s = settings(&["Kerosene", "Mods", "KeroseneChannel=Latest upstream"]);
+    let saves = std::cell::Cell::new(0);
+    let keep = || {
+        saves.set(saves.get() + 1);
+        Ok(())
+    };
+    let back = |place: &Place| {
+        let ui = Script::answering(&[Some(0)]);
+        let done = kerosene::update(&place.base(), &ui, &s, Some(&keep)).unwrap();
+        (done.map(|text| text.english()), ui.told())
+    };
+    let (done, told) = back(&place);
+    assert_eq!((done, saves.get()), (None, 0));
+    assert!(
+        told[1].starts_with("Could not download or install Kerosene"),
+        "{told:?}"
+    );
+
+    let files = menu("x", &k.tag);
+    let files: Vec<_> = files[..3]
+        .iter()
+        .map(|(path, text)| (path.strip_prefix("x/").unwrap(), &**text))
+        .collect();
+    place.pages.zip("kerosene.zip", &files);
+    place.pages.pinned(&k.file, "kerosene.zip");
+    let (done, told) = back(&place);
+    assert_eq!(
+        done,
+        Some(format!("Kerosene {} is installed and checked.", k.tag))
+    );
+    assert_eq!(saves.get(), 1);
+    assert_eq!(told.len(), 1, "{told:?}");
+    let live = content(&root.join("mods"));
+    assert_eq!(live["ViceHook.dll"], format!("host {}", k.tag));
 }
 
 #[test]
@@ -366,28 +481,13 @@ fn a_benchmark_has_no_community_mods() {
     assert!(content(&place.root().join("bin")).is_empty());
 }
 
-/// As much of a DLL as is looked at: the text of its version.
-fn dll(version: &str) -> String {
-    let wide = |text: &str| {
-        text.encode_utf16()
-            .flat_map(u16::to_le_bytes)
-            .collect::<Vec<_>>()
-    };
-    let value = version.len() as u16 + 1;
-    let mut bytes = b"MZ filler FileVersion ".to_vec();
-    bytes.extend(
-        [32 + value * 2, value, 1]
-            .iter()
-            .flat_map(|n| n.to_le_bytes()),
-    );
-    bytes.extend(wide(&format!("FileVersion\0\0{version}\0")));
-    String::from_utf8(bytes).unwrap()
-}
-
 #[test]
 fn directx_files_are_replaced_together_by_exactly_the_right_version() {
     let pin = &pins().agility;
-    let (right, other) = (dll(&format!("{}.0", pin.version)), dll("1.6.0.0"));
+    let (right, other) = (
+        program("FileVersion", &format!("{}.0", pin.version)),
+        program("FileVersion", "1.6.0.0"),
+    );
     let zip = |place: &mut Place, layers: &str| {
         let folder = "build/native/bin/x64/";
         let names = ["D3D12Core.dll", "d3d12SDKLayers.dll"].map(|n| format!("{folder}{n}"));
@@ -586,43 +686,85 @@ fn opening_the_launcher_takes_away_what_only_older_versions_used() {
     assert_eq!(left, mine);
 }
 
-#[test]
-fn the_bundled_prone_zip_needs_its_own_checksum() {
-    // The installer keeps a static catalogue entry while its download worker runs.
-    static PRONE: std::sync::OnceLock<super::super::pins::Mod> = std::sync::OnceLock::new();
-    let place = Place::new("prone");
-    let base = place.base();
+/// A mod like Prone Firing whose zip is in the package.
+pub fn bundled(root: &Path) -> &'static super::super::pins::Mod {
     let pages = Pages {
-        dir: base.root.join("preinstalled"),
+        dir: root.join("preinstalled"),
         ..Pages::default()
     };
-    let zip = "AddProne.zip";
-    let good = &[("prone-firing.asi", "plugin")];
-    let packed = pages.zip(zip, good);
-    let original = fs::read(pages.dir.join(zip)).unwrap();
-    let m = PRONE.get_or_init(|| {
-        let all: super::super::pins::Pins =
-            serde_json::from_str(include_str!("../../../../schema/addons.json")).unwrap();
-        let mut m = all.mods.into_iter().find(|m| m.key == "AddProne").unwrap();
-        let pin = m.pin.as_mut().unwrap();
-        pin.packed = packed;
-        m
-    });
+    let packed = pages.zip("AddProne.zip", &[("prone-firing.asi", "plugin")]);
+    let all: super::super::pins::Pins =
+        serde_json::from_str(include_str!("../../../../schema/addons.json")).unwrap();
+    let mut m = all.mods.into_iter().find(|m| m.key == "AddProne").unwrap();
+    m.pin.as_mut().unwrap().packed = packed;
+    // As the catalogue is: the download worker outlives a test that gave up.
+    Box::leak(Box::new(m))
+}
+
+#[test]
+fn the_bundled_prone_zip_needs_its_own_checksum() {
+    let place = Place::new("prone");
+    let base = place.base();
+    let m = bundled(&base.root);
+    let zip = base.root.join("preinstalled").join("AddProne.zip");
+    let original = fs::read(&zip).unwrap();
     let ui = Script::default();
-    pages.zip(zip, &[("prone-firing.asi", "other")]);
-    let failure = catalog::install(&base, &ui, m, true).unwrap().unwrap_err();
+    fs::write(&zip, "other").unwrap();
+    let failure = catalog::install(&base, &ui, m).unwrap().unwrap_err();
     assert_eq!(failure.key, "addons.why.checksum");
     assert!(!catalog::is_there(&base, m));
 
-    fs::write(pages.dir.join(zip), original).unwrap();
+    fs::write(&zip, original).unwrap();
     #[cfg(windows)]
-    testing::marker::mark(&pages.dir.join(zip));
-    catalog::install(&base, &ui, m, true).unwrap().unwrap();
+    testing::marker::mark(&zip);
+    catalog::install(&base, &ui, m).unwrap().unwrap();
     assert_eq!(catalog::version(&base, m), m.pin.as_ref().unwrap().tag);
     let files = content(&catalog::dir(&base, m).join("files/mods"));
     assert_eq!(files["prone-firing.asi"], "plugin");
     #[cfg(windows)]
     testing::marker::check(&catalog::dir(&base, m).join("files/mods/prone-firing.asi"));
+}
+
+#[test]
+fn a_bundled_mod_only_ever_comes_from_the_package() {
+    let mut place = Place::new("prone-offline");
+    let m = bundled(&place.root());
+    // Also with an answer to every question for a release online, as earlier versions of the launcher asked.
+    place
+        .pages
+        .zip("prone-firing.zip", &[("prone-firing.asi", "online")]);
+    let release = place
+        .pages
+        .release(&m.repo, "v9", &["prone-firing.zip"], None);
+    let url = format!(
+        "https://api.github.com/repos/{}/releases?per_page=10",
+        m.repo
+    );
+    place.pages.says(&url, format!("[{release}]"));
+    let base = place.base();
+    let zip = base.root.join("preinstalled").join("AddProne.zip");
+    let (away, ui) = (zip.with_extension("away"), Script::default());
+    fs::rename(&zip, &away).unwrap();
+    let failure = catalog::install(&base, &ui, m).unwrap().unwrap_err();
+    assert_eq!(
+        failure.english(),
+        "Restore preinstalled\\AddProne.zip from the complete BUNT release ZIP"
+    );
+    assert!(!catalog::is_there(&base, m));
+
+    fs::rename(&away, &zip).unwrap();
+    catalog::install(&base, &ui, m).unwrap().unwrap();
+    let before = content(&base.root);
+    // A whole copy stays, whatever its version is and whatever became of the zip.
+    let version = catalog::dir(&base, m).join("version.txt");
+    fs::write(&version, "v0").unwrap();
+    fs::write(&zip, "damaged").unwrap();
+    catalog::install(&base, &ui, m).unwrap().unwrap();
+    let after = content(&base.root);
+    assert_eq!(after["addons/AddProne/version.txt"], "v0");
+    let file = "addons/AddProne/files/mods/prone-firing.asi";
+    assert_eq!(after[file], before[file]);
+    assert!(ui.told().is_empty());
 }
 
 #[cfg(windows)]
@@ -701,7 +843,7 @@ fn retired_radio_is_not_offered_even_with_a_saved_switch() {
     let s = Settings::read(&crate::ini::Document::parse(
         "AddSpotify=On\nAddAutoUpdate=On",
     ));
-    assert!(s.on("AddAutoUpdate") && s.on("AddProne"));
+    assert!(s.on("AddAutoUpdate") && !s.on("AddProne"));
     assert!(!s.on("AddSpotify"));
     assert!(catalog::find("AddSpotify").is_none());
     for name in ["mod", "update", "delete"] {
@@ -778,7 +920,7 @@ fn retired_radio_lock_warns_and_stops_launch_until_retry() {
     let test = testing::ctx("retired-lock");
     let root = &test.install.root;
     let live = root.join("bin/mods");
-    let right = dll(&format!("{}.0", pins().agility.version));
+    let right = program("FileVersion", &format!("{}.0", pins().agility.version));
     tree(
         root,
         &[

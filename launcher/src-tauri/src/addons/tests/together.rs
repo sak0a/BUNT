@@ -3,10 +3,11 @@
 use std::sync::Barrier;
 use std::thread;
 
+use super::super::kerosene::Channel;
 use super::super::pins::pins;
 use super::super::turn::Turn;
 use super::super::{catalog, clean_up, kerosene, radio, sixm, vise_files};
-use super::faults::{offer_mod, update_mod};
+use super::faults::{bundled, offer_mod, update_mod};
 use super::*;
 use crate::testing;
 use crate::ui::{Script, Stop};
@@ -102,6 +103,7 @@ fn two_launchers_that_update_one_mod_leave_the_whole_new_one() {
 fn two_launchers_that_start_with_new_menus_put_in_whole_ones() {
     let mut place = Place::new("two-menus");
     let (v, k) = (&pins().vise, &pins().kerosene);
+    let menu = &kerosene_menu(&k.tag);
     place.pages.zip(
         "vise.zip",
         &[
@@ -115,7 +117,7 @@ fn two_launchers_that_start_with_new_menus_put_in_whole_ones() {
         "kerosene.zip",
         &[
             ("mods/ViceHook.dll", "host 2"),
-            ("mods/Kerosene.asi", "menu 2"),
+            ("mods/Kerosene.asi", menu),
             ("mods/Kerosene/a", "data 2"),
         ],
     );
@@ -145,17 +147,20 @@ fn two_launchers_that_start_with_new_menus_put_in_whole_ones() {
         ("bin/vise_core.dll", "core 2"),
         ("bin/plugins/vise-menu.asi", "menu 2"),
         ("kerosene/mods/ViceHook.dll", "host 2"),
-        ("kerosene/mods/Kerosene.asi", "menu 2"),
+        ("kerosene/mods/Kerosene.asi", menu),
         ("kerosene/mods/Kerosene/a", "data 2"),
         ("kerosene/version.txt", &k.tag),
         ("mods/ViceHook.dll", "host 2"),
-        ("mods/Kerosene.asi", "menu 2"),
+        ("mods/Kerosene.asi", menu),
         ("mods/Kerosene/a", "data 2"),
     ];
     rounds(&place, old, || {
         let is_in = both(&place, |base, ui| {
             let vise = vise_files::set(base, ui, true).unwrap();
-            (vise, kerosene::set(base, ui, true).unwrap())
+            (
+                vise,
+                kerosene::set(base, ui, Channel::Managed, true).unwrap(),
+            )
         });
         let mut files = installed(&place.root());
         files.retain(|name, _| !name.ends_with("vise-menu-settings.json"));
@@ -344,32 +349,29 @@ const NEWER: Files = &[
 
 #[test]
 fn a_pinned_mod_does_not_replace_a_newer_one_of_another_launcher() {
-    let mut place = Place::new("overtaken");
-    let pin = catalog::find("AddProne").unwrap().pin.as_ref().unwrap();
-    place
-        .pages
-        .zip("prone.zip", &[("prone-firing.asi", "pinned")]);
-    let file = Pin {
-        url: pin.url.clone(),
-        sha: pin.sha.clone(),
+    let place = Place::new("overtaken");
+    let (root, base) = (place.root(), place.base());
+    let m = bundled(&root);
+    // The other one has its turn while this one unpacks.
+    let turn = Turn::take(&place.base()).unwrap();
+    let is_unpacking = || {
+        let entries = fs::read_dir(root.join("addons")).into_iter().flatten();
+        let mut names = entries.flatten().map(|entry| entry.file_name());
+        names.any(|name| name.to_string_lossy().starts_with("jaxe-AddProne-"))
     };
-    place.pages.pinned(&file, "prone.zip");
-    let root = place.root();
-    let base = Base::testing(
-        &root,
-        Arc::new(Overtaken(place.pages.clone(), root.clone(), NEWER)),
-    );
-    let on = settings(&["AddProne", "ModMenu", "Mods"]);
-    let start = catalog::Start {
-        settings: &on,
-        bench: false,
-        vise_in: true,
-    };
-    catalog::set_all(&base, &Script::default(), start).unwrap();
-    let in_game = [("bin/plugins/prone-firing.asi", "newer")];
+    thread::scope(|threads| {
+        let ours = threads.spawn(|| catalog::install(&base, &Script::default(), m));
+        while !is_unpacking() {
+            assert!(!ours.is_finished());
+            thread::sleep(Duration::from_millis(1));
+        }
+        tree(&root, NEWER);
+        drop(turn);
+        ours.join().unwrap().unwrap().unwrap();
+    });
     let mut files = installed(&root);
-    files.retain(|name, _| !name.starts_with("mods/"));
-    assert_eq!(files, wanted(&[NEWER, &in_game].concat()));
+    files.retain(|name, _| !name.starts_with("preinstalled/"));
+    assert_eq!(files, wanted(NEWER));
 }
 
 #[test]
@@ -437,7 +439,7 @@ fn a_launcher_waits_for_its_turn_and_says_when_it_does_not_come() {
         &|base, ui| catalog::update(base, ui, m, &s).map(drop),
         &|base, ui| vise_files::set(base, ui, false).map(drop),
         &|base, ui| sixm::set(base, ui, false).map(drop),
-        &|base, ui| kerosene::set(base, ui, false).map(drop),
+        &|base, ui| kerosene::set(base, ui, Channel::Managed, false).map(drop),
         &|base, ui| radio::install(base, ui).map(drop),
     ];
     let turn = Turn::take(&other).unwrap();

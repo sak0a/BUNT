@@ -33,6 +33,8 @@ globalThis.CSSStyleSheet = class {
     });
   }
 };
+let lightApps = false;
+globalThis.matchMedia = (query) => ({ matches: query === "(prefers-color-scheme: light)" && lightApps });
 const { applyTheme } = await import("../src/theme/theme.ts");
 const { cssValue, groups, tokens, LARGEST_IMAGE, LONGEST_FONT, LONGEST_GRADIENT } = await import("../src/theme/tokens.ts");
 
@@ -45,6 +47,8 @@ const files = [
 ];
 const sheets = new Map(files.map((path) => [path, css(path)]));
 const variables = new Map([...css("src/styles/theme.css").matchAll(/^ {2}(--[\w-]+):\s*([^;]+);/gm)].map(([, name, value]) => [name, value.trim()]));
+/** All built-in themes but the one that follows Windows. */
+const dark = schema.themes.map(({ name }) => name).filter((name) => name !== "Windows");
 const colors = Object.keys(schema.themes[0].colors).map((role) => role.toLowerCase());
 const now = () => ({
   variables: Object.fromEntries([...root.variables].sort()),
@@ -152,19 +156,44 @@ test("every group, token and choice has its text, and no text is left over", () 
 });
 
 test("a built-in theme sets its thirteen colours and nothing else", () => {
-  for (const { name, colors: own } of schema.themes) {
+  for (const { name, colors: own } of schema.themes.filter(({ name }) => dark.includes(name))) {
     applyTheme(name, "legacy");
     assert.deepEqual(now(), { variables: Object.fromEntries(Object.entries(own).map(([role, color]) => [`--${role.toLowerCase()}`, color]).sort()), attributes: {}, css: "", image: "" }, name);
+  }
+});
+
+test("the theme Windows is light with light apps, in every look, and Red with dark ones", (t) => {
+  t.after(() => ((lightApps = false), applyTheme("Red", "legacy")));
+  const { colors: own } = schema.themes.find(({ name }) => name === "Windows");
+  for (const look of ["legacy", "redline", "glass"]) {
+    lightApps = false;
+    applyTheme("Red", look);
+    const red = now();
+    applyTheme("windows", look);
+    assert.deepEqual(now(), red, look);
+    lightApps = true;
+    applyTheme("Windows", look);
+    const { variables, attributes } = now();
+    assert.deepEqual(attributes, {}, look);
+    for (const [role, color] of Object.entries(own)) assert.equal(variables[`--${role.toLowerCase()}`], color, `${look}: ${role}`);
+    // The marks of a state are dark enough for the page: the usual ones have under 3.
+    for (const id of ["good", "warn", "bad"]) assert.ok(contrast(variables[`--${id}`], own.Surface) >= 4.5, `${look}: ${id}`);
+    // The others do not follow it.
+    applyTheme("Gold", look);
+    const gold = now();
+    lightApps = false;
+    applyTheme("Gold", look);
+    assert.deepEqual(now(), gold, look);
   }
 });
 
 test("Redline sets its values for every built-in theme, and all of them can be read", () => {
   const { redline } = JSON.parse(read("schema/looks.json"));
   const { colors: all, ...others } = redline;
-  assert.deepEqual(Object.keys(all), schema.themes.map(({ name }) => name));
+  assert.deepEqual(Object.keys(all), dark);
   const token = (id) => tokens.find((item) => item.id === id);
   for (const [group, values] of Object.entries(others)) for (const id of Object.keys(values)) assert.ok(groups.find((item) => item.id === group)?.tokens.includes(token(id)), `${group}.${id}`);
-  for (const { name } of schema.themes) {
+  for (const name of dark) {
     applyTheme(name, "redline");
     const { variables, attributes } = now();
     assert.deepEqual(attributes, { "data-look": "redline" }, name);
@@ -217,7 +246,7 @@ test("Glass shows the bundled wallpaper until a theme supplies a picture or grad
 test("Glass keeps settings readable even over the brightest pixel in the wallpaper", () => {
   const { glass } = JSON.parse(read("schema/looks.json"));
   const { colors: all, ...others } = glass;
-  assert.deepEqual(Object.keys(all), schema.themes.map(({ name }) => name));
+  assert.deepEqual(Object.keys(all), dark);
   const token = (id) => tokens.find((item) => item.id === id);
   for (const [group, values] of Object.entries(others)) for (const id of Object.keys(values)) assert.ok(groups.find((item) => item.id === group)?.tokens.includes(token(id)), `${group}.${id}`);
   // Bound the wallpaper by solid white. Blurring cannot raise that maximum. Play's open sky is checked separately.
@@ -230,7 +259,7 @@ test("Glass keeps settings readable even over the brightest pixel in the wallpap
   assert.ok([shade, mist, frost, sheen, control, controlHover, well, pane].every((value) => value > 0 && value < 1));
   // palette.ts works out how much of a picture may show with the same numbers.
   assert.deepEqual(PANE, { mist, frost, sheen, control, hover: controlHover });
-  for (const { name } of schema.themes) {
+  for (const name of dark) {
     applyTheme(name, "glass");
     const { variables, attributes } = now();
     assert.deepEqual(attributes, { "data-background": "", "data-look": "glass", "data-wallpaper": "" }, name);

@@ -26,7 +26,7 @@ const destinations: Partial<Record<Card["page"], string[]>> = {
   Controls: ["Export Bindings", "Import Bindings"],
   System: ["Export Settings", "Import Settings", "Reset Game Settings", "Portable Profile", "Reset All Settings", "Create Desktop Shortcut", "Update DirectX"],
   Neural: ["Get AMD-NR Suite", "Get AMD-NR Mochi", "Get AMD-NR Launcher", "Open AMD-NR Folder", "Get ANR FG"],
-  Mods: ["Delete Mod", "Mod Order", "Open Mods Folder", "Open VISE Scripts Folder", "Update Multiplayer", "Update VISE", "Update Kerosene", "Get Custom Radio"],
+  Mods: ["Delete Mod", "Mod Order", "Open Mods Folder", "Open VISE Scripts Folder", "Update Multiplayer", "Update VISE", "Update Kerosene", "Restore managed Kerosene", "Get Custom Radio"],
 };
 
 function toolPage(name: string, group: string): Card["page"] {

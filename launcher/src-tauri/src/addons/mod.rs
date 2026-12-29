@@ -17,6 +17,7 @@ mod place;
 mod radio;
 mod sixm;
 mod turn;
+mod version;
 mod vise;
 mod vise_files;
 mod vise_menu;
@@ -37,7 +38,7 @@ use crate::pairs::Pairs;
 use crate::settings::Settings;
 use crate::text::Text;
 use crate::transfer::saved;
-use crate::ui::{Done, Kind, Ui};
+use crate::ui::{Done, Kind, Stop, Ui};
 use crate::{job, open, text};
 use base::Base;
 use catalog::{Out, Start};
@@ -77,9 +78,13 @@ fn set_up(base: &Base, ui: &dyn Ui, s: &Settings, bench: bool) -> Done<Prepared>
     let vise = set_up_vise(base, ui, s, vise_wanted)?;
     set_up_multiplayer(base, ui, s)?;
     let wanted = s.on("Kerosene") && !s.is("Mods", "Off") && together;
-    let kerosene = kerosene::set(base, ui, wanted)?;
+    let kerosene = kerosene::set(base, ui, kerosene::Channel::of(s), wanted)?;
     if wanted && !kerosene {
         ui.say(Kind::Info, vec![text!("addons.keroseneFailed")]);
+        // The menu of the other channel may still be there. It does not run after a switch that failed.
+        if kerosene::is_in(base) {
+            return Err(Stop::Cancelled);
+        }
     }
     let start = Start {
         settings: s,
@@ -172,6 +177,7 @@ fn clean_up(base: &Base, now: SystemTime) {
     for (folder, name) in [
         (root, "vise"),
         (root, "kerosene"),
+        (root, "kerosene.upstream"),
         (&root.join("sixm"), "mods"),
         // The copy of a file that was looked at before it was added as a mod.
         (&root.join("addons"), "mod-add"),
@@ -416,8 +422,15 @@ pub fn action(ctx: &Arc<Ctx>, name: &str, value: Value) -> Reply {
             sixm::update(base, ui, s.on("Multiplayer"))
         }),
         "updateKerosene" => start(ctx, "addons.updateKerosene", |base, ui, s| {
-            kerosene::update(base, ui, s.on("Kerosene"))
+            kerosene::update(base, ui, s, None)
         }),
+        "restoreKerosene" => {
+            let work = |ctx: &Arc<Ctx>, ui: &dyn Ui| {
+                let keep = || saved(ctx.change(&[(kerosene::CHANNEL, kerosene::MANAGED)]));
+                kerosene::update(&Base::of(ctx), ui, &ctx.settings(), Some(&keep))
+            };
+            Ok(job::start(ctx, "addons.restoreKerosene", work)?.into())
+        }
         "updateDirectx" => start(ctx, "addons.updateDirectx", |base, ui, _| {
             agility::update(base, ui)
         }),

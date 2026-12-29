@@ -104,10 +104,12 @@ fn libraries(kit: &Kit, nr: &Pairs, set: &mut Changes) {
     }
 }
 
-/// The version of FSR 4 and its Fast shaders for RDNA 2, 3 and integrated graphics. RDNA 4 keeps its own.
-fn fsr(nr: &Pairs, set: &mut Changes) {
-    let is = |name: &str, value: &str| nr.text(name).eq_ignore_ascii_case(value);
-    let fast = pick(
+/// The Fast shaders of FSR 4 for RDNA 2, 3 and integrated graphics. RDNA 4 keeps its own.
+fn fast_shaders(nr: &Pairs) -> &'static str {
+    if nr.text("Gen").eq_ignore_ascii_case("RDNA4") {
+        return "off";
+    }
+    pick(
         nr.text("Fsr4Fast"),
         &[
             ("Exact", "exact"),
@@ -116,8 +118,13 @@ fn fsr(nr: &Pairs, set: &mut Changes) {
             ("Lossy Experimental", "lossy-experimental"),
         ],
         "off",
-    );
-    let fast = if is("Gen", "RDNA4") { "off" } else { fast };
+    )
+}
+
+/// The version of FSR 4 and its Fast shaders.
+fn fsr(nr: &Pairs, set: &mut Changes) {
+    let is = |name: &str, value: &str| nr.text(name).eq_ignore_ascii_case(value);
+    let fast = fast_shaders(nr);
     set.section("FSR", &[("Fsr4FastShaders", fast)]);
     if is("Fsr31", "True") {
         set.set("FSR", "UpscalerIndex", "1");
@@ -128,6 +135,28 @@ fn fsr(nr: &Pairs, set: &mut Changes) {
             set.set("FSR", "Fsr4GpuSupport", "2");
         }
     }
+}
+
+/// Who upscales and who makes the frames, for F10's panel: what the ini that was written says.
+pub fn providers(nr: &Pairs, ini: &str) -> [Option<String>; 2] {
+    let is = |name: &str, value: &str| nr.text(name).eq_ignore_ascii_case(value);
+    let has = |line: String| ini.lines().any(|l| l.eq_ignore_ascii_case(&line));
+    let fast = fast_shaders(nr);
+    let is_fast = fast != "off"
+        && is("Upscaler", "fsr")
+        && !is("Fsr31", "True")
+        && has(format!("Fsr4FastShaders = {fast}"));
+    let mode = nr.text("FgMode").to_ascii_lowercase();
+    let (output, route) = match mode.starts_with("xefg ") {
+        true => ("xefg", "xefg-nr"),
+        false => ("fsrfg", "fsr-nr"),
+    };
+    let makes_frames =
+        (mode.starts_with("xefg ") || mode == "fsr-fg 2x") && has(format!("FGOutput = {output}"));
+    [
+        is_fast.then(|| format!("nr-{fast}")),
+        makes_frames.then(|| route.to_owned()),
+    ]
 }
 
 /// XeFG up to 6x, or FSR 2x.

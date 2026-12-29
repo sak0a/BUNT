@@ -1,11 +1,34 @@
 // Rows that depend on the graphics card and on the engine that runs for it: Update-ShaderOptimizerView,
-// Update-LensEffectsView and the lock of Global illumination in Set-Val of release/jaxe.ps1.
+// Update-LensEffectsView, and in Set-Val and Show-Tier of release/jaxe.ps1 the lock of Global illumination, the parts of
+// Hardware support and the rows of FSR.
 import type { Rules, World } from "../../state/rules.ts";
+import type { Availability } from "../../state/values.ts";
 
 const is = (value: string | undefined, other: string) => (value ?? "").toLowerCase() === other.toLowerCase();
 
 const custom = new Set(["StarburstStrength", "GhostStrength", "LensBloom", "LensPrecision", "LensExposure"]);
 const overrides = /(^|;)\s*JAXE_(STARBURST|LENS_GHOSTS|SOFT_BLOOM|MASKED_GLARE|UNMASKED_GLARE|GLARE_PRECISION|BLOOM_PRECISION|EXPOSURE_WAIT|UPSCALER_AUTO_EXPOSURE)=/i;
+
+/** The parts of *Hardware support*. */
+const parts = new Set(["PackStorage", "PackTextures", "PackRam", "PackApu", "PackDsp"]);
+/** FSR 4.1.2 Lite and DittoSR bring a version of their own. */
+const ownVersion = new Set(["fsr 4.1.2 lite (experimental)", "dittosr (experimental)"]);
+
+const isCustom = ({ values }: World) => is(values.SupportPack, "Custom");
+const isUsed = (key: string, { facts }: World) => facts.launch?.support.includes(key.slice(4).toLowerCase()) ?? false;
+
+/** Only with *Custom* they are the player's to pick, and count. */
+function partAvailability(key: string, world: World): Availability {
+  if (!isCustom(world)) return { enabled: false };
+  const isSkipped = is(world.values[key], "On") && !!world.facts.launch && !isUsed(key, world);
+  return { enabled: true, ...(isSkipped && { why: "pack.skipped" }) };
+}
+
+/** What they show without the saved picks, which stay for later: with *Auto* what this PC uses. */
+function partShown(key: string, world: World): string | undefined {
+  if (isCustom(world)) return;
+  return is(world.values.SupportPack, "Auto") && isUsed(key, world) ? "On" : "Off";
+}
 
 /** Ultra reflections go with High global illumination, except in the older engine. The saved pick stays for later. */
 const isLocked = ({ values, facts }: World) => is(values.D_reflection_quality, "ultra") && facts.engine?.old === false;
@@ -26,6 +49,9 @@ function lensHint(world: World): string | undefined {
 
 export const rules: Rules = {
   availability({ key }, world) {
+    if (parts.has(key)) return partAvailability(key, world);
+    if (key === "Upscaler" && is(world.values.Upscaler, "DittoSR (Experimental)")) return { enabled: true, why: "help.DittoSR" };
+    if (key === "FsrVersion" || key === "NativeFsrExact") return { enabled: !ownVersion.has((world.values.Upscaler ?? "").toLowerCase()), resets: true };
     if (key === "ShaderOptimizer" && world.facts.engine?.old) return { enabled: false, why: "probe.newest", resets: true };
     // No way back to the default here: it would replace the saved pick, which the row does not show.
     if (key === "D_global_illumination_quality" && isLocked(world)) return { enabled: false };
@@ -40,6 +66,11 @@ export const rules: Rules = {
     if (key === "D_lens_flare_intensity") return !is(world.values.Engine, "RX 6000 build") && world.facts.engine?.flare !== false;
     return;
   },
-  shown: ({ key }, world) => (key === "D_global_illumination_quality" && isLocked(world) ? "high" : undefined),
-  counts: ({ key }, world) => key !== "LensEffects" || !lensIssue(world),
+  // What is only shown is nobody's change.
+  base: ({ key }, world) => (parts.has(key) ? partShown(key, world) : undefined),
+  shown: ({ key }, world) => {
+    if (parts.has(key)) return partShown(key, world);
+    return key === "D_global_illumination_quality" && isLocked(world) ? "high" : undefined;
+  },
+  counts: ({ key }, world) => (key !== "LensEffects" || !lensIssue(world)) && (!parts.has(key) || isCustom(world)),
 };

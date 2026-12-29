@@ -9,7 +9,6 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 
 use super::*;
-use crate::hardware::Gen;
 use crate::ini::Document;
 use crate::testing;
 
@@ -75,20 +74,21 @@ fn world(numbers: &mut Numbers, ctx: &Arc<Ctx>) -> World {
         file += "D_reflection_quality=ultra\n";
     }
     let any = |numbers: &mut Numbers| numbers.below(2) == 0;
-    let generations = [Gen::Rdna4, Gen::Rdna35, Gen::Rdna3, Gen::Rdna2, Gen::Other];
+    let parts = ["storage", "textures", "ram", "apu", "dsp"];
     World {
         ctx: ctx.clone(),
         settings: Settings::read(&Document::parse(&file)),
-        hardware: Hardware {
-            is_amd: any(numbers),
-            generation: generations[numbers.below(generations.len())],
-            ..Hardware::default()
-        },
         engine: Selected {
             old: any(numbers),
             lens: any(numbers),
             flare: any(numbers),
         },
+        support: parts
+            .into_iter()
+            .filter(|_| any(numbers))
+            .map(str::to_owned)
+            .collect(),
+        legacy: any(numbers),
     }
 }
 
@@ -110,9 +110,10 @@ fn window(worlds: &[World]) -> Window {
                 .iter()
                 .map(|(k, v)| (k.into(), v.into()))
                 .collect();
-            let hardware =
-                json!({ "isAmd": world.hardware.is_amd, "generation": world.hardware.generation });
-            json!({ "values": values, "hardware": hardware, "engine": world.engine })
+            json!({
+                "values": values, "engine": world.engine,
+                "launch": { "support": world.support }, "playProfile": { "legacy": world.legacy },
+            })
         })
         .collect();
     let script = Path::new(env!("CARGO_MANIFEST_DIR")).join("../tools/mcp-rules.mjs");

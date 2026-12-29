@@ -37,6 +37,9 @@ pub enum Gen {
     Rdna3,
     #[serde(rename = "RDNA2")]
     Rdna2,
+    /// RX 5500 to RX 5700.
+    #[serde(rename = "RDNA1")]
+    Rdna1,
     /// RX 400 and RX 500.
     Polaris,
     #[default]
@@ -107,6 +110,8 @@ struct Shown<'a> {
     classic_vram_gb: Option<u32>,
     ram_gb: u32,
     ram_notice: Option<&'static str>,
+    /// `$cpuRamBadge` names them: all cores, or those of the fastest class.
+    cores: u32,
     threads: u32,
     cpu: &'a str,
 }
@@ -142,6 +147,13 @@ fn show(ctx: &Ctx) {
             classic_vram_gb: hardware.classic_vram_gb,
             ram_gb: hardware.ram_gb,
             ram_notice: hardware.ram_notice,
+            cores: hardware
+                .cpu_layout
+                .as_ref()
+                .map_or(0, |cpu| match cpu.cores {
+                    0 => cpu.fast,
+                    cores => cores,
+                }),
             threads: hardware.threads,
             cpu: &hardware.cpu,
         },

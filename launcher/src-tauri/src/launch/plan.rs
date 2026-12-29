@@ -7,14 +7,14 @@ use regex::Regex;
 
 use crate::cli::Options;
 use crate::ctx::Ctx;
-use crate::hardware::{Gen, Hardware, detect};
+use crate::hardware::{Gen, Hardware};
 use crate::install::Install;
 use crate::pairs::Pairs;
 use crate::settings::Settings;
 use crate::{files, neural, saves, themes, title};
 
 use super::policy::{is_one_of, set_radeon_lighting, set_stream};
-use super::profile::{series, series_profile};
+use super::support::{Card, OFF};
 use super::{BenchRun, CpuTrial, Menus, Opti, Plan, Run, Suited, Surroundings};
 use super::{cpu, engine, links, profile};
 
@@ -24,6 +24,9 @@ pub(super) struct Draft<'a> {
     pub options: &'a Options,
     pub around: &'a Surroundings,
     pub hw: &'a Hardware,
+    /// `$rxAdapter`: with the Classic rules the adapter the engine named. The card's own defaults go by it, and the
+    /// engine checks the device again.
+    pub adapter: &'a Hardware,
     pub s: Settings,
     pub run: Run,
     /// The older engine starts.
@@ -36,10 +39,8 @@ pub(super) struct Draft<'a> {
     pub pro: bool,
     /// A Radeon the current engine's own improvements are measured on.
     pub rdna: bool,
-    /// An RX 400 or 500 by both readings of the hardware, with the current engine.
-    polaris: bool,
-    /// Its own profile: *Auto*, and Advanced switches do not turn it off.
-    pub polaris_auto: bool,
+    /// What the card's own profile brings.
+    pub card: Card,
     pub e: Pairs,
     pub game: Pairs,
     /// Advanced switches, applied last.
@@ -48,6 +49,10 @@ pub(super) struct Draft<'a> {
     pub size: String,
     pub rate: String,
     pub upscaler: String,
+    /// FSR 4.1.2 Lite or DittoSR was picked, both under the name FSR.
+    pub lite: bool,
+    pub ditto: bool,
+    pub fsr_version: String,
     pub quality: String,
     pub taa: String,
     pub frame_gen: String,
@@ -71,32 +76,23 @@ pub fn plan(
     s.set("AmdNrOtterRR", "Off");
     s.set("AmdNrRayRegen", "Off");
     let old = engine::is_old(install, hw, &s, run);
-    // With the Classic rules the card's own defaults still go by the adapter the engine named. It checks the device
-    // again.
     let adapter = around.adapter.as_ref().unwrap_or(hw);
     // Read before the display is chosen, so that an opt-out applies to both.
     let extra = read_switches(s.get("Extra"));
-    let polaris = [hw, adapter]
-        .iter()
-        .all(|card| card.generation == Gen::Polaris)
-        && adapter.is_amd
-        && !old;
+    let pro = s.is("Console", "PS5 Pro") && !old;
     let mut d = Draft {
         install,
         options: &ctx.options,
         around,
         hw,
+        adapter,
         run,
         old,
         rx_package: engine::has_rx6000_package(install, hw, &s, run),
         low: profile::is_low_end(hw, &s),
-        pro: s.is("Console", "PS5 Pro") && !old,
-        rdna: !matches!(hw.generation, Gen::Polaris | Gen::Other) && !old,
-        polaris,
-        // The engine knows these two only as they are written here.
-        polaris_auto: polaris
-            && s.is("Profile", "Auto")
-            && !matches!(extra.get("JAXE_POLARIS_AUTO"), Some("0" | "off")),
+        pro,
+        rdna: !matches!(hw.generation, Gen::Rdna1 | Gen::Polaris | Gen::Other) && !old,
+        card: Card::read(adapter, &s, &extra, run, old, pro),
         s,
         e: Pairs::default(),
         game: Pairs::default(),
@@ -105,6 +101,9 @@ pub fn plan(
         size: String::new(),
         rate: String::new(),
         upscaler: String::new(),
+        lite: false,
+        ditto: false,
+        fsr_version: String::new(),
         quality: String::new(),
         taa: String::new(),
         frame_gen: String::new(),
@@ -115,6 +114,7 @@ pub fn plan(
     };
     d.detail();
     d.densities();
+    d.older_cards();
     d.picture();
     d.frame_generation();
     d.neural_suite();
@@ -138,15 +138,16 @@ pub fn plan(
     }
     d.keep_shaders();
     let (cpu_policy, cpu_trial, model_flags) = d.cpu();
-    d.radeon_render(adapter);
+    d.radeon_render();
     let nvidia_mesh_available = d.nvidia_mesh();
     d.drop_foreign_overrides(&model_flags);
     let lighting = d.lighting();
     d.apply_extra();
+    d.after_extra();
     let cmd = d.finish();
 
     let mut plan = Plan {
-        summary: d.summary(&lighting, &cpu_policy, menus),
+        summary: d.summary(&lighting, &cpu_policy, menus) + &d.support(),
         cmd,
         release,
         first_dred,
@@ -154,6 +155,7 @@ pub fn plan(
         cpu_policy,
         flicker_engine: lighting.engine.to_owned(),
         nvidia_mesh_available,
+        nvidia_4gb: d.card.nvidia_4gb,
         lighting_available: lighting.available,
         // Off on every card (it costs frames and video memory); Fixes > Lighting turns it on.
         lighting_default: false,
@@ -272,7 +274,8 @@ impl Draft<'_> {
     }
 
     /// Adaptive shading (`RX6000_RENDER_AUTO`) apart from ray tracing and uploads.
-    fn radeon_render(&mut self, adapter: &Hardware) {
+    fn radeon_render(&mut self) {
+        let adapter = self.adapter;
         static SERIES: OnceLock<Regex> = OnceLock::new();
         let name = SERIES.get_or_init(|| {
             Regex::new(r"(?i)\bRX\s*([67])[0-9]{3}(?:M|S|XT|XTX|MXT|GRE)?\b")
@@ -285,19 +288,26 @@ impl Draft<'_> {
         let Some(found) = name.captures(&adapter.gpu) else {
             return;
         };
-        let picked = series_profile(adapter, &self.s);
-        let own = picked.eq_ignore_ascii_case(series(adapter));
-        let marker = match (&found[1], adapter.generation) {
-            ("6", Gen::Rdna2) if own => "JAXE_RX6000_RENDER_AUTO",
-            ("7", Gen::Rdna3) if own => "JAXE_RX7000_AUTO",
+        let marker = match (&found[1], adapter.generation, self.card.profile) {
+            ("6", Gen::Rdna2, "RX 6000") => "JAXE_RX6000_RENDER_AUTO",
+            ("7", Gen::Rdna3, "RX 7000") => "JAXE_RX7000_AUTO",
             _ => return,
         };
         if is_one_of(self.extra.text(marker), &["0", "off"]) {
             return;
         }
         self.e.set(marker, 1);
-        if marker == "JAXE_RX6000_RENDER_AUTO" && self.is("JAXE_RX6000_LIVE_LANES", "1") {
-            self.e.set("JAXE_RX6000_GATHER_OPT", 1);
+        if marker == "JAXE_RX6000_RENDER_AUTO" {
+            // Only a request: the engine checks the adapter and its memory.
+            if !is_one_of(self.extra.text("JAXE_RX6000_TUNING"), &["0", "off"]) {
+                self.e.set("JAXE_RX6000_TUNING", 1);
+                if !self.s.is("UploadMode", "Off") {
+                    self.e.set("JAXE_RX6000_UPLOAD_RANGES", 1);
+                }
+            }
+            if self.is("JAXE_RX6000_LIVE_LANES", "1") {
+                self.e.set("JAXE_RX6000_GATHER_OPT", 1);
+            }
         }
         self.e.set("JAXE_RT_PACKED_INDICES", 1);
         self.e.set("JAXE_RT_EXACT_PACKED_REUSE", 1);
@@ -309,10 +319,9 @@ impl Draft<'_> {
     /// The mesh guard is the default only for playing on NVIDIA with the current engine, which checks the actual
     /// adapter even if the launcher's reading was stale. Before saved overrides, without pinning it to the profile.
     fn nvidia_mesh(&mut self) -> bool {
-        let gpu = self.hw.gpu.to_ascii_uppercase();
-        let available = !self.hw.is_amd
+        let gpu = self.adapter.gpu.to_ascii_uppercase();
+        let available = !self.adapter.is_amd
             && (gpu.contains("NVIDIA") || gpu.contains("GEFORCE"))
-            && series_profile(self.hw, &self.s).eq_ignore_ascii_case("Other")
             && !self.old
             && !self.options.irradiance_limit
             && !self.run.is_bench()
@@ -399,13 +408,44 @@ impl Draft<'_> {
             self.e.set("JAXE_SHADOW_CASCADES", cascades);
         }
         // Another card must not get it from Advanced switches copied from another PC.
-        if self.polaris {
+        if self.card.polaris {
             self.e.set("JAXE_POLARIS_AUTO", 1);
         } else {
             self.extra.remove("JAXE_POLARIS_AUTO");
         }
+        // A number of workers from here is still the engine's to change, one of the player's own is not, even when it is
+        // the same.
+        self.extra.remove("JAXE_DSTORAGE_AUTO_WORKERS");
+        let workers = self.e.get("JAXE_DSTORAGE_WORKERS").map(str::to_owned);
+        if let Some(workers) = workers
+            && !self.old
+            && !self.extra.contains("JAXE_DSTORAGE_WORKERS")
+        {
+            self.e.set("JAXE_DSTORAGE_AUTO_WORKERS", workers);
+        }
         for (name, value) in self.extra.iter() {
             self.e.set(name, value);
+        }
+    }
+
+    /// The defaults that depend on Advanced switches.
+    fn after_extra(&mut self) {
+        self.pro_detail();
+        // Other modes of the guard, trials and single opt-outs stay as they are.
+        if self.card.mesh && self.e.text("JAXE_GUARD_MESH_INDIRECT") == "reported" {
+            for (name, value) in [
+                ("JAXE_MESH_GUARD_LITE", "1"),
+                ("JAXE_MESH_BARRIER", "reported"),
+                ("JAXE_CABLE_BARRIER", "full8"),
+            ] {
+                if !self.e.contains(name) {
+                    self.e.set(name, value);
+                }
+            }
+        }
+        // What was measured with FSR's own files says nothing about the ones that stand in for them.
+        if !self.ditto {
+            self.learned_scale();
         }
         if self.is("JAXE_IRRADIANCE_GUARD", "1") {
             self.e.set("JAXE_ASYNC_COMPUTE", 0);
@@ -442,6 +482,10 @@ impl Draft<'_> {
             self.game.set("taa", 1);
         }
         self.e.remove("JAXE_COOP");
+        let standard = matches!(self.run, Run::Bench { custom: false });
+        if self.old || self.s.on("Multiplayer") || standard {
+            self.e.remove("JAXE_FAST_SIM");
+        }
         let series_s = self.console.eq_ignore_ascii_case("Series S");
         let console = match (self.pro, series_s) {
             (true, _) => "ps5-pro",
@@ -449,17 +493,18 @@ impl Draft<'_> {
             _ => "series-x",
         };
         let mut cmd = vec!["--console".to_owned(), console.to_owned()];
-        // Sessions without ray tracing can spare separate render targets.
-        if self.hw.is_amd && !self.extra.contains("JAXE_ALIAS_SHARE") && self.is("JAXE_RT", "off") {
+        // Sessions of the older engine without ray tracing can spare separate render targets.
+        if self.old
+            && self.hw.is_amd
+            && !self.extra.contains("JAXE_ALIAS_SHARE")
+            && self.is("JAXE_RT", "off")
+        {
             self.e.set("JAXE_ALIAS_SHARE", 0);
         }
         set_stream(self.hw, &self.s, series_s, &mut self.e, self.old);
         // The low profile's fixed drop hides the recovery by distance. Below 6 GB the careful starting detail stays, and
         // so do picks of the player's own.
-        let managed = !is_one_of(
-            self.e.text("JAXE_MEMORY_AUTO").trim(),
-            &["0", "off", "false"],
-        );
+        let managed = !is_one_of(self.e.text("JAXE_MEMORY_AUTO").trim(), &OFF);
         if !self.old
             && self.low
             && self.hw.vram_gb >= 6
@@ -467,6 +512,18 @@ impl Draft<'_> {
             && self.s.is("D_texture_detail", "Profile")
         {
             self.game.set("texture_detail", "full");
+        }
+        let legacy_stream = self.card.legacy_trial
+            && (1..=8).contains(&self.adapter.vram_gb)
+            && managed
+            && !is_one_of(self.e.text("JAXE_STREAM_AUTO"), &OFF);
+        if self.card.rx5000_auto && !legacy_stream && self.s.is("StreamBudget", "Auto") {
+            let pool = match self.adapter.vram_gb {
+                ..6 => 1200,
+                6..8 => 1800,
+                _ => 2400,
+            };
+            cmd.extend(["--stream-budget".to_owned(), pool.to_string()]);
         }
         // Explicit sizes replace the automatic pool: "1650", "1650 MB". "Game's own" and Auto pass none.
         let budget = self.s.get("StreamBudget");
@@ -493,16 +550,16 @@ impl Draft<'_> {
         cmd
     }
 
-    /// F1 shows the card picked, also a manual *Other*. A Polaris card on *Auto* is named there without a change to
-    /// the choice and without any fix turned on.
+    /// F1 shows the card's profile.
     fn show_profile(&mut self) {
-        let legacy = self.s.is("Profile", "Auto")
-            && self.hw.is_amd
-            && detect::generation(&self.hw.gpu) == Gen::Polaris;
-        let shown = if legacy {
-            "Legacy"
-        } else {
-            series_profile(self.hw, &self.s)
+        // An RX 5000 whose own profile is turned off in Advanced switches runs the general one.
+        if self.card.auto_series && self.adapter.generation == Gen::Rdna1 && !self.card.rx5000_auto
+        {
+            self.card.profile = "Other";
+        }
+        let shown = match self.card.profile {
+            "RX 400/500" => "Legacy",
+            own => own,
         };
         self.e.set("JAXE_GPU_PROFILE_SHOWN", shown);
     }
@@ -512,7 +569,8 @@ impl Draft<'_> {
         let dir = self
             .install
             .logs()
-            .join(format!("bench-{}", files::stamp()));
+            // The engine's log and `bench-watch.ps1` share this name: two starts within a second must not.
+            .join(format!("bench-{}-{}", files::stamp(), super::new_id()));
         let mut custom = custom;
         // After Extra: a scored lap must never load the player's DLLs.
         if !custom {

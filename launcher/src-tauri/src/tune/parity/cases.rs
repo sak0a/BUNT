@@ -60,6 +60,8 @@ pub struct Preset {
 pub struct Folder {
     pub root: PathBuf,
     pub dir: PathBuf,
+    /// When the game ends by itself.
+    pub exits: Option<u64>,
 }
 
 // ---- What comes back ----
@@ -106,6 +108,7 @@ pub struct Ran {
 #[derive(Deserialize)]
 pub struct Scored {
     pub seconds: f64,
+    pub killed: bool,
     pub result: Vec<String>,
     pub balance: Option<String>,
 }
@@ -439,6 +442,11 @@ pub struct Lap {
     pub rows: Option<Vec<[f64; 6]>>,
     /// The processor's samples in turn, instead of the ones in `rows`.
     pub cpu: &'static [&'static str],
+    /// Whether the window is in front, in turn. `None`: the engine does not say so.
+    pub front: Option<&'static [&'static str]>,
+    pub exits: Option<u64>,
+    /// The folder's name.
+    pub folder: &'static str,
     pub trial: Option<&'static str>,
 }
 
@@ -464,6 +472,8 @@ fn rows(low: f64, fps: f64) -> Vec<[f64; 6]> {
     (100..=130).map(row).collect()
 }
 
+pub const FOLDER: &str = "bench-20261219-120000-0123456789abcdefABCDEF0123456789";
+
 pub fn laps() -> Vec<Lap> {
     let lap = |name, lines: &[&'static str]| Lap {
         name,
@@ -471,6 +481,9 @@ pub fn laps() -> Vec<Lap> {
         done: Some("drive benchmark done\r\n"),
         rows: Some(rows(40.0, 60.0)),
         cpu: &[],
+        front: Some(&["1"]),
+        exits: None,
+        folder: FOLDER,
         trial: Some(r#"{"Key":"a|b"}"#),
     };
     let without = |at: usize| {
@@ -563,6 +576,50 @@ pub fn laps() -> Vec<Lap> {
             ..lap("not done", &CLEAN)
         },
         Lap {
+            done: None,
+            exits: Some(9),
+            ..lap("gone before the end", &CLEAN)
+        },
+        Lap {
+            exits: Some(1),
+            ..lap("done and gone", &CLEAN)
+        },
+        Lap {
+            done: Some("STOP: the world was not reached in 300 s\r\n"),
+            ..lap("no world", &without(0))
+        },
+        Lap {
+            done: Some("stop: the world was not reached in 300 s"),
+            rows: None,
+            ..lap("no world and no log", &[])
+        },
+        Lap {
+            done: Some("STOP: the world was not reached in 300 s"),
+            ..lap("a world after all", &CLEAN)
+        },
+        Lap {
+            folder: "bench-20261219-120000",
+            ..lap("a folder without its own name", &CLEAN)
+        },
+        Lap {
+            folder: "bench-20261219-120000",
+            done: None,
+            exits: Some(4),
+            ..lap("neither a name nor an end", &CLEAN)
+        },
+        Lap {
+            front: None,
+            ..lap("nobody knows what was in front", &CLEAN)
+        },
+        Lap {
+            front: Some(&["1", "1", "1", "1", "1", "1", "1", "0"]),
+            ..lap("another window was in front", &CLEAN)
+        },
+        Lap {
+            front: Some(&["1", "", "\"1\""]),
+            ..lap("not known all the time", &CLEAN)
+        },
+        Lap {
             rows: None,
             ..lap("no performance log", &CLEAN)
         },
@@ -572,6 +629,7 @@ pub fn laps() -> Vec<Lap> {
         },
         Lap {
             done: None,
+            exits: Some(30),
             rows: None,
             trial: None,
             ..lap("nothing", &[])
@@ -580,7 +638,7 @@ pub fn laps() -> Vec<Lap> {
 }
 
 pub fn write_lap(lap: &Lap, root: PathBuf) -> Folder {
-    let dir = root.join("logs").join("bench-20261219-120000");
+    let dir = root.join("logs").join(lap.folder);
     fs::create_dir_all(&dir).unwrap();
     let write = |name: &str, text: &str| fs::write(dir.join(name), text).unwrap();
     if !lap.lines.is_empty() {
@@ -593,17 +651,27 @@ pub fn write_lap(lap: &Lap, root: PathBuf) -> Folder {
         write("cpu-trial.json", trial);
     }
     if let Some(rows) = &lap.rows {
-        let mut csv =
-            "unix_ms,seconds,fps,present_p99_ms,process_cpu_pct,preparing_ms,gpu_wait_ms,thread1\n"
-                .to_owned();
+        let front = lap.front.map_or("", |_| ",window_foreground");
+        let mut csv = format!(
+            "unix_ms,seconds,fps,present_p99_ms,process_cpu_pct,preparing_ms,gpu_wait_ms,thread1{front}\n"
+        );
         for (n, [at, fps, slowest, cpu, preparing, waiting]) in rows.iter().enumerate() {
             let cpu = match lap.cpu.len() {
                 0 => cpu.to_string(),
                 count => lap.cpu[n % count].to_owned(),
             };
-            csv += &format!("{at},0.0,{fps},{slowest},{cpu},{preparing},{waiting},main;x\n");
+            let front = lap
+                .front
+                .map(|front| format!(",{}", front[n % front.len()]));
+            let front = front.unwrap_or_default();
+            csv += &format!("{at},0.0,{fps},{slowest},{cpu},{preparing},{waiting},main;x{front}\n");
         }
-        fs::write(root.join("logs").join("perf-20261219-120000.csv"), csv).unwrap();
+        let name = lap.folder.replace("bench-", "perf-") + ".csv";
+        fs::write(root.join("logs").join(name), csv).unwrap();
+        // The newest one is another run's.
+        let other = "perf-20261219-130000-0123456789abcdef0123456789abcdef.csv";
+        fs::write(root.join("logs").join(other), "unix_ms,fps\n").unwrap();
     }
-    Folder { root, dir }
+    let exits = lap.exits;
+    Folder { root, dir, exits }
 }

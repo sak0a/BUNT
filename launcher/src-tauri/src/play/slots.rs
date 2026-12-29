@@ -7,14 +7,14 @@ use chrono::{Local, NaiveDateTime};
 use serde::Serialize;
 use serde_json::{Map, Value};
 
-use super::profiles::SERIES;
 use super::{not_saved, told};
 use crate::actions::{Refusal, Reply, reply};
 use crate::ctx::Ctx;
 use crate::files;
+use crate::launch::profile::SERIES;
 use crate::neural::gone;
 use crate::schema::{schema, user_switches};
-use crate::settings::Settings;
+use crate::settings::{OF_THIS_PC, Settings};
 use crate::store::SaveError;
 use crate::text;
 use crate::text::Text;
@@ -167,7 +167,9 @@ fn megabytes(value: &str) -> Option<String> {
 
 /// The keys a setup keeps, sorted. `Extra` has its own place, and an ultrawide size is kept as the `Resolution`.
 fn keys() -> Vec<&'static str> {
-    let kept = |key: &&str| !schema().choices(key).is_empty() && !TASTE.contains(key);
+    let kept = |key: &&str| {
+        !schema().choices(key).is_empty() && !TASTE.contains(key) && !OF_THIS_PC.contains(key)
+    };
     let mut keys: Vec<&str> = schema().visible().filter(kept).collect();
     keys.sort_by_key(|key| key.to_ascii_lowercase());
     keys

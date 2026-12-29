@@ -3,14 +3,12 @@
 
 use std::fs;
 use std::path::Path;
-use std::sync::LazyLock;
-
-use regex::bytes::Regex;
 
 use super::base::{Base, Download, limited};
 use super::pins::{local, pins};
 use super::place::place_all;
 use super::turn::Turn;
+use super::version::version_text;
 use crate::files::{TempDir, unzip};
 use crate::text;
 use crate::text::Text;
@@ -23,31 +21,9 @@ const LARGEST: u64 = 4 << 30;
 fn is_right(dir: &Path) -> bool {
     let wanted = format!("{}.", pins().agility.version);
     FILES.iter().all(|file| {
-        fs::read(dir.join(file))
-            .is_ok_and(|dll| file_version(&dll).is_some_and(|v| v.starts_with(&wanted)))
-    })
-}
-
-/// `VersionInfo.FileVersion`: the text in the version resource of a program. Read from the file, not through Windows, so
-/// that it is the same everywhere.
-fn file_version(program: &[u8]) -> Option<String> {
-    // A String structure: its length, the length and the type of its value, its name with a zero, two bytes to the next
-    // multiple of four, and the value with a zero. All text is UTF-16.
-    static ENTRY: LazyLock<Regex> = LazyLock::new(|| {
-        let name: String = "FileVersion\0\0"
-            .chars()
-            .map(|c| format!(r"\x{:02x}\x00", c as u32))
-            .collect();
-        Regex::new(&format!(
-            r"(?s-u)..(..)\x01\x00{name}((?:[^\x00]\x00)*)\x00\x00"
-        ))
-        .expect("a fixed pattern")
-    });
-    ENTRY.captures_iter(program).find_map(|found| {
-        let (length, value) = (&found[1], &found[2]);
-        let length = usize::from(u16::from_le_bytes([length[0], length[1]]));
-        let is_entry = length == value.len() / 2 + 1;
-        is_entry.then(|| value.iter().step_by(2).map(|b| char::from(*b)).collect())
+        fs::read(dir.join(file)).is_ok_and(|dll| {
+            version_text(&dll, "FileVersion").is_some_and(|v| v.starts_with(&wanted))
+        })
     })
 }
 

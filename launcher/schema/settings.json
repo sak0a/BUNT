@@ -1,8 +1,11 @@
 {
   "defaults": [
+    ["NativeFsrExact", "Auto"],
+    ["KeroseneChannel", "Jaxe managed"],
     ["ShaderOptimizer", "Auto"],
     ["FlickerProtection", "Auto"],
     ["FlickerSaved", ""],
+    ["FastSimulation", "Off"],
     ["CameraFov", "Default"],
     ["UploadMode", "Auto"],
     ["DirectObjects", "Auto"],
@@ -19,6 +22,14 @@
     ["GameDir", ""],
     ["ProfileRules", "Classic"],
     ["Profile", "Auto"],
+    ["GenericProfile", "Off"],
+    ["LegacyGpu", "Auto"],
+    ["SupportPack", "Auto"],
+    ["PackStorage", "Off"],
+    ["PackTextures", "Off"],
+    ["PackRam", "Off"],
+    ["PackApu", "Off"],
+    ["PackDsp", "Off"],
     ["Console", "Profile"],
     ["Resolution", "Profile"],
     ["Upscaler", "Profile"],
@@ -28,7 +39,7 @@
     ["FrameGen", "Off"],
     ["AntiLag", "On"],
     ["CrashFix", "Auto"],
-    ["MeshGuard", "Off"],
+    ["MeshGuard", "Profile"],
     ["Compile", "Smooth"],
     ["ModMenu", "Off"],
     ["Window", "Borderless"],
@@ -91,7 +102,7 @@
     ["CompileThreads", "Auto"],
     ["WaveWidth", "Auto"],
     ["Multiplayer", "Off"],
-    ["AddProne", "On"],
+    ["AddProne", "Off"],
     ["AddHustling", "Off"],
     ["AddGarage", "Off"],
     ["AddEmotes", "Off"],
@@ -102,7 +113,7 @@
     ["AddViceNet", "Off"],
     ["AddAutoUpdate", "Off"],
     ["DepthOfField", "Off"],
-    ["SpeckleFilter", "Off"],
+    ["SpeckleFilter", "Profile"],
     ["HeatHaze", "Off"],
     ["WeatherFix", "On"],
     ["RainFix", "On"],
@@ -164,6 +175,24 @@
   ],
   "ultrawide": ["Off", "Auto (this monitor)", "2560x1080 (21:9)", "3440x1440 (21:9)", "3840x1600 (21:9)", "5120x2160 (21:9)", "3840x1080 (32:9)", "5120x1440 (32:9)"],
   "themes": [
+    {
+      "name": "Windows",
+      "colors": {
+        "Bg": "#F5F6F8",
+        "Side": "#EBEDF1",
+        "Surface": "#FFFFFF",
+        "Surface2": "#F0F2F5",
+        "Surface3": "#E6E9EE",
+        "Line": "#CFD4DC",
+        "Line2": "#A8B1BF",
+        "Text": "#191D25",
+        "Muted": "#404956",
+        "Faint": "#566174",
+        "Accent": "#005FB8",
+        "Accent2": "#004A91",
+        "AccentFg": "#FFFFFF"
+      }
+    },
     {
       "name": "Purple",
       "colors": {
@@ -353,7 +382,19 @@
       "key": "Play",
       "icon": "E768",
       "settings": false,
-      "sections": []
+      "sections": [
+        {
+          "title": "GPU compatibility",
+          "rows": [
+            {
+              "key": "LegacyGpu",
+              "kind": "combo",
+              "base": "Auto",
+              "choices": ["Auto", "Experimental", "Off"]
+            }
+          ]
+        }
+      ]
     },
     {
       "key": "Graphics",
@@ -386,7 +427,7 @@
               "key": "CameraFov",
               "kind": "slider",
               "base": "Default",
-              "choices": ["Default", "0.8", "0.85", "0.9", "0.95", "1.0", "1.05", "1.1", "1.15", "1.2", "1.25", "1.3", "1.4", "1.5", "1.6", "1.8", "2.0"]
+              "choices": ["Default", "0.8", "0.85", "0.9", "0.95", "1.0", "1.05", "1.1", "1.15", "1.2", "1.25", "1.3", "1.35", "1.4", "1.45", "1.5", "1.55", "1.6", "1.65", "1.7", "1.75", "1.8", "1.85", "1.9", "1.95", "2.0"]
             },
             {
               "key": "Hdr",
@@ -419,15 +460,21 @@
           "rows": [
             {
               "key": "Upscaler",
-              "kind": "seg",
+              "kind": "combo",
               "base": "Profile",
-              "choices": ["Profile", "Game", "FSR", "XeSS", "Off"]
+              "choices": ["Profile", "Game", "FSR", "FSR 4.1.2 Lite (Experimental)", "DittoSR (Experimental)", "XeSS", "Off"]
             },
             {
               "key": "FsrVersion",
               "kind": "seg",
               "base": "Auto",
               "choices": ["Auto", "4.1 (FSR 4)", "3.1 (FSR 3)"]
+            },
+            {
+              "key": "NativeFsrExact",
+              "kind": "seg",
+              "base": "Auto",
+              "choices": ["Auto", "Off", "On"]
             },
             {
               "key": "UpscaleQuality",
@@ -520,8 +567,8 @@
             {
               "key": "MeshGuard",
               "kind": "seg",
-              "base": "Off",
-              "choices": ["Auto", "On", "Off"]
+              "base": "Profile",
+              "choices": ["Profile", "Auto", "On", "Off"]
             },
             {
               "key": "Engine",
@@ -576,6 +623,12 @@
               "kind": "seg",
               "base": "100%",
               "choices": ["100%", "75%", "50%", "25%", "0%"]
+            },
+            {
+              "key": "FastSimulation",
+              "kind": "combo",
+              "base": "Off",
+              "choices": ["Off", "Work batches", "Background updates", "Combined"]
             },
             {
               "key": "D_grass_lod",
@@ -708,9 +761,9 @@
             },
             {
               "key": "SpeckleFilter",
-              "kind": "toggle",
-              "base": "Off",
-              "choices": ["Off", "On"]
+              "kind": "seg",
+              "base": "Profile",
+              "choices": ["Profile", "Off", "On"]
             },
             {
               "key": "HeatHaze",
@@ -1150,6 +1203,12 @@
               "choices": ["Off", "On"]
             },
             {
+              "key": "KeroseneChannel",
+              "kind": "combo",
+              "base": "Jaxe managed",
+              "choices": ["Jaxe managed", "Latest upstream"]
+            },
+            {
               "key": "Multiplayer",
               "kind": "toggle",
               "base": "Off",
@@ -1181,7 +1240,7 @@
             {
               "key": "AddProne",
               "kind": "toggle",
-              "base": "On",
+              "base": "Off",
               "choices": ["Off", "On"]
             },
             {
@@ -1254,7 +1313,7 @@
               "key": "Theme",
               "kind": "swatch",
               "base": "Red",
-              "choices": ["Purple", "Red", "Midnight", "Santos", "Gold", "Synth", "Slate"]
+              "choices": ["Windows", "Purple", "Red", "Midnight", "Santos", "Gold", "Synth", "Slate"]
             },
             {
               "key": "Language",
@@ -1341,6 +1400,47 @@
           ]
         },
         {
+          "title": "Legacy hardware and low memory",
+          "rows": [
+            {
+              "key": "SupportPack",
+              "kind": "seg",
+              "base": "Auto",
+              "choices": ["Auto", "Custom", "Off"]
+            },
+            {
+              "key": "PackStorage",
+              "kind": "toggle",
+              "base": "Off",
+              "choices": ["Off", "On"]
+            },
+            {
+              "key": "PackTextures",
+              "kind": "toggle",
+              "base": "Off",
+              "choices": ["Off", "On"]
+            },
+            {
+              "key": "PackRam",
+              "kind": "toggle",
+              "base": "Off",
+              "choices": ["Off", "On"]
+            },
+            {
+              "key": "PackApu",
+              "kind": "toggle",
+              "base": "Off",
+              "choices": ["Off", "On"]
+            },
+            {
+              "key": "PackDsp",
+              "kind": "toggle",
+              "base": "Off",
+              "choices": ["Off", "On"]
+            }
+          ]
+        },
+        {
           "title": "Diagnostics",
           "rows": [
             {
@@ -1351,6 +1451,12 @@
             },
             {
               "key": "DebugMode",
+              "kind": "toggle",
+              "base": "Off",
+              "choices": ["Off", "On"]
+            },
+            {
+              "key": "GenericProfile",
               "kind": "toggle",
               "base": "Off",
               "choices": ["Off", "On"]
@@ -1599,6 +1705,11 @@
     },
     {
       "group": "Mods and add-ons",
+      "icon": "E777",
+      "name": "Restore managed Kerosene"
+    },
+    {
+      "group": "Mods and add-ons",
       "icon": "E7F8",
       "name": "Update DirectX"
     },
@@ -1803,7 +1914,7 @@
         ["Left / Right Mouse", "Vehicle weapons (bumpers)"],
         ["Shift / Ctrl", "Lean forward / back"],
         ["Backspace", "B button (vehicle action)"],
-        ["Aircraft", "W / S throttle, A / D yaw, Num8 / Num5 nose, Num4 / Num6 roll, G gear, Mouse1 or Space fire"]
+        ["Aircraft", "W / S throttle, A / D yaw, Num8 / Num5 nose, Num4 / Num6 roll, G gear"]
       ]
     },
     {
@@ -1861,6 +1972,36 @@
       "example": "0",
       "unset": "",
       "generations": ["Polaris"]
+    },
+    {
+      "name": "JAXE_RDNA1_AUTO",
+      "example": "0",
+      "unset": "",
+      "generations": ["RDNA1"]
+    },
+    {
+      "name": "JAXE_RDNA1_PIXEL_GUARD",
+      "example": "0",
+      "unset": "",
+      "generations": ["RDNA1"]
+    },
+    {
+      "name": "JAXE_RDNA1_BARY",
+      "example": "0",
+      "unset": "",
+      "generations": ["RDNA1"]
+    },
+    {
+      "name": "JAXE_RDNA1_FAST_MESH",
+      "example": "0",
+      "unset": "",
+      "generations": ["RDNA1"]
+    },
+    {
+      "name": "JAXE_RDNA1_PAIRS",
+      "example": "0",
+      "unset": "",
+      "generations": ["RDNA1"]
     },
     {
       "name": "JAXE_FRAME_RATE",
@@ -2278,6 +2419,11 @@
       "unset": ""
     },
     {
+      "name": "JAXE_RX6000_TUNING",
+      "example": "0",
+      "unset": ""
+    },
+    {
       "name": "JAXE_UNIFORM_LOADS",
       "example": "1",
       "unset": ""
@@ -2345,6 +2491,16 @@
     {
       "name": "JAXE_GUARD_MESH_INDIRECT",
       "example": "1",
+      "unset": "0"
+    },
+    {
+      "name": "JAXE_MESH_GUARD_LITE",
+      "example": "1",
+      "unset": "0"
+    },
+    {
+      "name": "JAXE_MESH_BARRIER",
+      "example": "reported",
       "unset": "0"
     },
     {

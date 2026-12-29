@@ -9,11 +9,12 @@ use std::borrow::Cow;
 use std::sync::Arc;
 
 use crate::ctx::Ctx;
-use crate::hardware::Hardware;
 use crate::hardware::engine::{Selected, selected_by};
+use crate::launch;
 use crate::neural::{GONE, gone};
+use crate::play;
 use crate::schema::{Place, schema};
-use crate::settings::Settings;
+use crate::settings::{DITTO, LITE, Settings};
 use crate::text;
 use crate::text::Text;
 
@@ -26,8 +27,11 @@ pub type Changes = Vec<(&'static str, String)>;
 pub struct World {
     ctx: Arc<Ctx>,
     pub settings: Settings,
-    hardware: Hardware,
     engine: Selected,
+    /// The parts of *Hardware support* that the next start uses.
+    support: Vec<String>,
+    /// Play shows the setting for older graphics cards.
+    legacy: bool,
 }
 
 /// Whether a row does something now.
@@ -42,20 +46,22 @@ pub enum Use {
 
 impl World {
     pub fn new(ctx: &Arc<Ctx>, settings: Settings) -> Self {
+        let hardware = ctx.machine.for_rules(&settings);
         Self {
-            hardware: ctx.machine.for_rules(&settings),
             engine: selected_by(ctx, &settings),
+            support: launch::support_of(ctx, &hardware, &settings),
+            legacy: play::is_legacy(&hardware, &settings),
             ctx: ctx.clone(),
             settings,
         }
     }
 
     pub fn change(&mut self, changes: &Changes) {
+        let mut settings = self.settings.clone();
         for (key, value) in changes {
-            self.settings.set(key, value);
+            settings.set(key, value);
         }
-        self.hardware = self.ctx.machine.for_rules(&self.settings);
-        self.engine = selected_by(&self.ctx, &self.settings);
+        *self = Self::new(&self.ctx.clone(), settings);
     }
 
     fn is(&self, key: &str, value: &str) -> bool {
@@ -99,6 +105,20 @@ impl World {
         })
     }
 
+    /// What a part of *Hardware support* shows without the player's own *Custom*: with *Auto* what this PC uses.
+    fn part(&self, key: &str) -> Option<&'static str> {
+        if !is_part(key) || self.is("SupportPack", "Custom") {
+            return None;
+        }
+        let used = self.is("SupportPack", "Auto") && self.uses(key);
+        Some(if used { "On" } else { "Off" })
+    }
+
+    fn uses(&self, key: &str) -> bool {
+        let part = key.trim_start_matches("Pack");
+        self.support.iter().any(|used| same(used, part))
+    }
+
     /// Ultra reflections go with High global illumination, except in the older engine.
     fn locks_illumination(&self) -> bool {
         self.is("D_reflection_quality", "ultra") && !self.engine.old
@@ -134,6 +154,9 @@ impl World {
             },
             "D_lens_flare_intensity" => (self.is("Engine", RX6000) || !self.engine.flare)
                 .then(|| "The engine these settings start does not know this setting.".to_owned()),
+            "LegacyGpu" => {
+                (!self.legacy).then(|| "This PC has no graphics card that this is for.".to_owned())
+            }
             "AmdNrQuickNr" => None,
             _ if place.page == "Neural" => self.neural_hidden(place.key),
             _ => None,
@@ -159,6 +182,13 @@ impl World {
                     .to_owned(),
             ),
             "LensEffects" => self.lens_issue().map(|issue| issue.english()),
+            "FsrVersion" | "NativeFsrExact" => self
+                .settings
+                .stands_in()
+                .then(|| "The picked Upscaler brings a version of its own.".to_owned()),
+            _ if self.part(key).is_some() => {
+                Some("Only counts with SupportPack set to Custom.".to_owned())
+            }
             "UpscaleQuality" if self.is("Upscaler", "Off") || self.is("Upscaler", "Game") => {
                 Some("Only counts with Upscaler set to one of jaxe's own upscalers.".to_owned())
             }
@@ -198,7 +228,7 @@ impl World {
         let key = place.key;
         let instead = match key {
             "D_global_illumination_quality" if self.locks_illumination() => Some("high"),
-            _ => self.quick(key),
+            _ => self.part(key).or_else(|| self.quick(key)),
         };
         let saved = self.settings.get(key);
         self.choice_for(place, instead.unwrap_or(saved))
@@ -230,10 +260,17 @@ impl World {
         let counts = match place.key {
             "Theme" | "Language" => false,
             "LensEffects" => self.lens_issue().is_none(),
-            key => self.quick(key).is_none(),
+            key => self.quick(key).is_none() && self.part(key).is_none(),
         };
         counts && self.hidden(place).is_none() && !same(&self.saved(place), place.base)
     }
+}
+
+fn is_part(key: &str) -> bool {
+    matches!(
+        key,
+        "PackStorage" | "PackTextures" | "PackRam" | "PackApu" | "PackDsp"
+    )
 }
 
 pub fn same(a: &str, b: &str) -> bool {
@@ -317,7 +354,10 @@ pub fn own_changes(place: &Place<'static>, choice: &str) -> Changes {
 pub fn picked(place: &Place<'static>, choice: &str, settings: &Settings) -> Changes {
     let mut changes = own_changes(place, choice);
     let native = |taa: &str| same(taa, "Native TAA (no upscaler)") || same(taa, "Off");
-    let upscales = |pick: &str| same(pick, "FSR") || same(pick, "XeSS");
+    let upscales = |pick: &str| {
+        let own = ["FSR", "XeSS", LITE, DITTO];
+        own.iter().any(|own| same(pick, own))
+    };
     match place.key {
         "Upscaler" if upscales(choice) && native(settings.get("Taa")) => {
             changes.push(("Taa", "Default".to_owned()));

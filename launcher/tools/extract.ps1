@@ -149,7 +149,7 @@ foreach ($a in $guide.FindAll({ param($n) $n -is [Management.Automation.Language
 # Some rows are only there for some graphics cards: the list as each kind of card has it, then all rows together.
 $lists = [ordered]@{}
 $own = $hw
-foreach ($generation in 'RDNA4', 'RDNA3.5', 'RDNA3', 'RDNA2', 'Polaris', 'Other') {
+foreach ($generation in 'RDNA4', 'RDNA3.5', 'RDNA3', 'RDNA2', 'RDNA1', 'Polaris', 'Other') {
     $hw = @{ IsAMD = $true; Gen = $generation }
     . $pieces.swRows
     $lists[$generation] = $swRows

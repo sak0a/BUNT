@@ -48,9 +48,20 @@ pub fn set(kit: &Kit, ui: &dyn Ui, nr: &mut Pairs, env: &mut Pairs, engine: &str
 
     // The panel on F1 must describe the runtime that was written, also for a start that skips it.
     let shown = nrini::shown(nr);
+    let module = kit.bin.join(proxy);
+    let written = optini::read(&kit.opti_ini())?;
+    let names = ["JAXE_UPSCALER_VARIANT", "JAXE_FG_ROUTE"];
+    let modules = ["JAXE_UPSCALER_MODULE", "JAXE_FG_MODULE"];
+    let providers = nrini::providers(nr, &written);
+    for ((name, by), value) in names.iter().zip(modules).zip(providers) {
+        if let Some(value) = value {
+            env.set(name, value);
+            env.set(by, module.display());
+        }
+    }
     if !shown.is_empty() {
         env.set("JAXE_NR_SHOWN", shown);
-        env.set("JAXE_NR_PROXY", kit.bin.join(proxy).display());
+        env.set("JAXE_NR_PROXY", module.display());
     }
     Ok(Placed::Ours)
 }

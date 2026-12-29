@@ -82,16 +82,19 @@ function Sty($name) { $name }
 function Set-Cell($element) { $element }
 foreach ($name in 'Reg-T', 'Res', 'New-UiBrush', 'Add-Kids', 'Add-RowControl', 'Update-RowLines', 'Save-Settings', 'Apply-Language', 'Show-Toast', 'Show-Msg',
         'Show-AmdNrDownloadDialog', 'Update-GlobalSearch', 'Update-ProfileHardware', 'Update-NeuralChoices', 'Update-NeuralView', 'Update-FixRows',
-        'Update-FlickerCard', 'Sync-AutoHideHelp', 'Sync-UiScale', 'Get-SeriesProfile', 'Get-Profile', 'Get-Launch', 'Set-StatusLine', 'Set-DockSummary',
+        'Update-FlickerCard', 'Sync-AutoHideHelp', 'Sync-UiScale', 'Update-CpuRamBadge', 'Get-SeriesProfile', 'Get-Profile', 'Set-StatusLine', 'Set-DockSummary',
         'Update-PlayState', 'Set-Desc', 'Sync-DiscordPresence') { Set-Item "function:$name" { } }
 function Switch-Theme($name) { $script:CurTheme = $name }
 foreach ($name in 'Test-AmdNr', 'Test-AmdNrMochi', 'Test-Xess', 'Test-OtterRR') { Set-Item "function:$name" { $true } }
+# Of the plan, the parts of Hardware support in this situation.
+function Get-Launch { [pscustomobject]@{ Env = @{ JAXE_SUPPORT_PACK = $script:case.support -join ',' }; GpuProfile = 'RX 9000'; Nvidia4GB = $false; Summary = '' } }
+function Show-Msg { 'Yes' }
 $ModCatalog = @{}
 $NoGui = $false
 
 # ---- the engine of a situation ----
 $ExeMain = 'jaxe.exe'; $ExeRx6000 = 'jaxe-rx6000.exe'
-$script:case = [pscustomobject]@{ old = $false; flare = $true; starburst = $true }
+$script:case = [pscustomobject]@{ old = $false; flare = $true; starburst = $true; support = @() }
 function Test-OldEngine { $script:case.old }
 function Select-PlayEngine { if ($script:case.old) { $ExeRx6000 } else { $ExeMain } }
 function Test-FlareEngine($path, $key) { if ($key) { $script:case.starburst } else { $script:case.flare } }
@@ -102,7 +105,7 @@ function New-UiPage([string]$key, $sub, $glyph, [bool]$settings = $false) {
     [void]$script:uiPages.Add($page); $page
 }
 function New-UiSection($page, [string]$title) {
-    $section = [pscustomobject]@{ Page = $page; Title = $title; Items = (New-Object Collections.ArrayList) }
+    $section = [pscustomobject]@{ Page = $page; Title = $title; Items = (New-Object Collections.ArrayList); Wrap = (New-Fake); Head = (New-Fake) }
     [void]$page.Sections.Add($section); $section
 }
 $script:uiPages = New-Object Collections.ArrayList
@@ -114,7 +117,7 @@ foreach ($name in 'Start', 'Stop') { $script:editTimer | Add-Member ScriptMethod
 $hw = [pscustomobject]@{ IsAMD = $true; Gen = 'RDNA4'; Gpu = 'AMD Radeon RX 9070 XT'; VramGB = 16; ClassicVramGB = 0 }
 $script:classicHardware = $script:updatedHardware = $script:hw = $hw
 $uiCheckOnPlay = New-Object Windows.Controls.CheckBox
-$uiProfNoteText = New-Fake; $smallCardBtn = New-Fake; $script:uiProfNote = New-Fake; $uiTweakChip = New-Fake; $uiTweakText = New-Fake
+$uiProfNoteText = New-Fake; $smallCardBtn = New-Fake; $script:uiProfNote = New-Fake; $resetHint = New-Fake; $hwT2 = New-Fake; $uiTweakChip = New-Fake; $uiTweakText = New-Fake
 $script:uiProfCards = @(); $script:uiDescKey = $null; $gt = $null
 
 foreach ($name in 'Get-NeuralChoices', 'Remove-Star', 'New-UiRow', 'Add-Choice', 'Add-Slider', 'New-ChoiceControl', 'New-SliderControl', 'Set-SliderState',
@@ -150,13 +153,15 @@ $order = @(foreach ($page in $script:uiPages) { foreach ($section in $page.Secti
 foreach ($rec in $order) { if ($rec.Kind -eq 'slider') { New-SliderControl $rec } else { New-ChoiceControl $rec } }
 $shown = @(foreach ($rec in $order) {
     $key = $rec.Key; $before = $s[$key]
+    # The parts of Hardware support show what is saved only with Custom.
+    $s.SupportPack = 'Custom'
     $values = @($choices[$key]) + @($choices[$key] | ForEach-Object { $_.ToLower(); Remove-Star $_ }) + 'no such choice'
     if ($key -eq 'StreamBudget') { $values += '1650', '1650 MB', '1700', '0', '1650MB' }
     foreach ($value in ($values | Select-Object -Unique)) {
         $s[$key] = $value; Set-Val $key
         , [string[]]@($key, $value, (Get-Val $boxes[$key]))
     }
-    $s[$key] = $before; Set-Val $key
+    $s.SupportPack = $Defaults.SupportPack; $s[$key] = $before; Set-Val $key
 })
 # Amounts set by hand stay in the list of the control. Not in what follows.
 $rec = $script:uiRows.StreamBudget; $choices.StreamBudget = @($choices.StreamBudget | Where-Object { $_ -notlike '1650*' }); New-ChoiceControl $rec
@@ -176,6 +181,7 @@ function Read-Picked {
 }
 $starts = @(foreach ($last in $false, $true) {
     foreach ($rec in $order) { $s[$rec.Key] = if ($last) { $choices[$rec.Key][-1] } else { Get-BaseVal $rec.Key } }
+    $s.SupportPack = 'Custom'   # Its parts cannot be picked without it.
     $s.Ultrawide = 'Off'; if ($last) { $s.Resolution = '720p'; $s.Language = 'English' }
     foreach ($rec in $order) { Set-Val $rec.Key }
     $script:CurTheme = $s.Theme
@@ -197,7 +203,6 @@ $starts = @(foreach ($last in $false, $true) {
 })
 
 # ---- "Reset tab", with every setting on its last choice and an ultrawide size ----
-function Show-Msg { 'Yes' }
 $resets = @(foreach ($page in $script:uiPages) {
     if (!$page.Settings) { continue }
     foreach ($rec in $order) { $s[$rec.Key] = $choices[$rec.Key][-1] }
@@ -254,7 +259,7 @@ $situations = @(foreach ($case in (ConvertFrom-Json ([IO.File]::ReadAllText($Sta
     foreach ($rec in $order) {
         if ($rec.Page.Key -in 'Neural', 'Mods') { continue }
         $rows[$rec.Key] = [ordered]@{
-            value = Get-Val $rec.Ctl; enabled = $rec.Ctl.IsEnabled; visible = $rec.Border.Visibility -eq 'Visible'
+            value = Get-Val $rec.Ctl; enabled = $rec.Ctl.IsEnabled; visible = $rec.Border.Visibility -eq 'Visible' -and $rec.Sec.Wrap.Visibility -eq 'Visible'
             changed = $rec.Changed; hint = if ($rec.Key -in 'LensEffects', 'ShaderOptimizer') { $rec.Hint.Text }
         }
     }

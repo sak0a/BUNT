@@ -193,6 +193,7 @@ export const preview: PreviewArea = {
     updateVise: update("updateVise", text("addons.said", "VISE v0.9.10")),
     updateMultiplayer: update("updateMultiplayer", text("addons.sixmUpdated", "2026.12.24")),
     updateKerosene: update("updateKerosene", text("pkg.menuReady", catalog.kerosene.tag)),
+    restoreKerosene: update("restoreKerosene", text("pkg.menuReady", catalog.kerosene.tag)),
     updateDirectx: update("updateDirectx", text("pkg.sdkReady", catalog.agility.version)),
     radio: (_: never, world) =>
       world.job("addons.radio", async (stage) => {

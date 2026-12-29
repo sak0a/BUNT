@@ -3,9 +3,8 @@
 use crate::neural::GONE;
 use crate::pairs::Pairs;
 
-use super::Menus;
 use super::plan::{Draft, Lighting};
-use super::profile::series_profile;
+use super::{Menus, Opti};
 
 impl Draft<'_> {
     pub fn summary(&mut self, lighting: &Lighting, cpu: &str, menus: Option<Menus>) -> String {
@@ -31,6 +30,7 @@ impl Draft<'_> {
             sum += &format!(" + {} frame gen", self.frame_gen);
         }
         sum += self.native_neural();
+        sum += self.other_upscaler();
         if let Some(suite) = &self.amdnr {
             sum += &neural(suite);
         }
@@ -68,8 +68,13 @@ impl Draft<'_> {
             &self.size
         };
         format!(
-            "{}{}  |  {}, {size}, {upscaler}, {} fps",
-            series_profile(self.hw, &self.s),
+            "{}{}{}  |  {}, {size}, {upscaler}, {} fps",
+            self.card.profile,
+            if self.card.nvidia_4gb {
+                " / NVIDIA 4 GB"
+            } else {
+                ""
+            },
             if self.low { " (lighter)" } else { "" },
             self.console,
             self.rate
@@ -83,6 +88,37 @@ impl Draft<'_> {
             true => ", Native Mochi unavailable",
             false => "",
         }
+    }
+
+    /// DittoSR and FSR 4.1.2 Lite, for the start to set up. Frame generation and the neural page's setups come first.
+    fn other_upscaler(&mut self) -> &'static str {
+        let taken = self.opti.is_some() || self.amdnr.is_some();
+        let bench = self.run.is_bench();
+        let fsr = self.is("JAXE_UPSCALER", "fsr");
+        let (mode, said) = if self.ditto {
+            if self.s.on("Multiplayer") || bench || self.is("JAXE_DRIVE_BENCH", "1") {
+                return ", DittoSR skipped (offline Play only)";
+            }
+            if taken || !fsr {
+                return ", DittoSR skipped (other backend)";
+            }
+            // Only the upscaler takes the place of FSR 3.1's. The frame generator stays as it is.
+            self.game.set("fsr_version", "3.1");
+            ("dittosr", ", DittoSR requested (check Home)")
+        } else if self.lite && fsr {
+            if taken || bench {
+                return ", Lite skipped (other backend or benchmark)";
+            }
+            ("lite", ", Lite requested (check Home)")
+        } else {
+            return "";
+        };
+        self.opti = Some(Opti {
+            mode: mode.to_owned(),
+            upscaler: "fsr".to_owned(),
+            ..Opti::default()
+        });
+        said
     }
 
     /// Multiplayer needs the rebuilt VISE core for either menu. Says why Insert and F12 do nothing.

@@ -2,6 +2,7 @@
 
 mod amdnr;
 mod bits;
+mod exact;
 mod fetch;
 mod get;
 mod install;
@@ -77,7 +78,8 @@ fn under(dir: &Path, name: &str) -> PathBuf {
 
 /// The part of `Start-Game` from `$needXess` on: updates and downloads the packages this plan needs,
 /// asks about them, sets their files up beside the engine, and changes the plan where one is missing. Also cleans up
-/// what an earlier plan left there. `Err(Stop::Cancelled)` when nothing should start.
+/// what an earlier plan left there. `Err(Stop::Cancelled)` when nothing should start. Whether an OptiScaler of the
+/// player's own is in the way.
 pub fn prepare(
     ctx: &Arc<Ctx>,
     ui: &dyn Ui,
@@ -85,7 +87,7 @@ pub fn prepare(
     settings: &Settings,
     plan: &mut Plan,
     run: Run,
-) -> Done {
+) -> Done<bool> {
     let engine = start::select_engine(&ctx.install, hardware, settings, run);
     let engine = engine.file_name().unwrap_or_default().to_string_lossy();
     let start = prepare::Start {
@@ -98,6 +100,17 @@ pub fn prepare(
         run,
     };
     start.prepare(plan)
+}
+
+/// `$env:JAXE_FSR_PATH`. `is_own` is what `prepare` said.
+pub fn fsr_path(
+    ctx: &Ctx,
+    hardware: &Hardware,
+    settings: &Settings,
+    plan: &mut Plan,
+    is_own: bool,
+) -> PathBuf {
+    exact::resolve(&Kit::of(ctx), hardware, settings, plan, is_own)
 }
 
 /// `Resolve-AmdNrQuick`: the settings with the picks of the quick neural setup filled in.
