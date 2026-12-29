@@ -6323,3 +6323,6 @@ mod tests {
         }
     }
 }
+
+#[cfg(test)]
+mod refresh_walk_tests;
