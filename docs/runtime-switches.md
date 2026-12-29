@@ -48,6 +48,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_BARRIER_CROSS_DEDUP` | [perf_flags.rs](../crates/jaxe-gpu/src/perf_flags.rs) |
 | `JAXE_BARRIER_DEDUP` | [perf_flags.rs](../crates/jaxe-gpu/src/perf_flags.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_BARRIER_FENCE` | [lower.rs](../crates/jaxe-shader/src/emit/lower.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs) |
+| `JAXE_BARRIER_GROUPS` | [barriers.rs](../crates/jaxe-gpu/src/barriers.rs) |
 | `JAXE_BARRIER_NARROW_SYNC` | [perf_flags.rs](../crates/jaxe-gpu/src/perf_flags.rs) |
 | `JAXE_BARRIER_ORDER_FIX` | [barriers.rs](../crates/jaxe-gpu/src/barriers.rs) |
 | `JAXE_BARRIER_RANGE_DEDUP` | [perf_flags.rs](../crates/jaxe-gpu/src/perf_flags.rs), [jaxe.ps1](../release/jaxe.ps1) |

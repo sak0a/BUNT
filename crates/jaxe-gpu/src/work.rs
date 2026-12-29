@@ -397,6 +397,8 @@ fn detail() {
         ("rt_table_read", &TABLE_READ),
         ("rt_table_ns", &TABLE_NS),
         ("stage_narrowed", &STAGE_NARROWED),
+        ("legacy_transitions", &LEGACY_MOVES),
+        ("legacy_transition_calls", &LEGACY_CALLS),
         ("refresh_deferred", &DEFERRED),
         ("ahead_blocked", &AHEAD_BLOCKED),
         ("ahead_single", &AHEAD_SINGLE),
@@ -445,6 +447,10 @@ pub(crate) static TABLE_MADE: AtomicU64 = AtomicU64::new(0);
 pub(crate) static TABLE_READ: AtomicU64 = AtomicU64::new(0);
 pub(crate) static TABLE_NS: AtomicU64 = AtomicU64::new(0);
 pub(crate) static STAGE_NARROWED: AtomicU64 = AtomicU64::new(0);
+/// Texture transitions the title gave in legacy barrier calls, and the calls they went to the card
+/// in (`crate::barriers::title_transitions`).
+pub(crate) static LEGACY_MOVES: AtomicU64 = AtomicU64::new(0);
+pub(crate) static LEGACY_CALLS: AtomicU64 = AtomicU64::new(0);
 pub(crate) static DEFERRED: AtomicU64 = AtomicU64::new(0);
 pub(crate) static AHEAD_BLOCKED: AtomicU64 = AtomicU64::new(0);
 pub(crate) static AHEAD_SINGLE: AtomicU64 = AtomicU64::new(0);

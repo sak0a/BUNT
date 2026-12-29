@@ -1408,10 +1408,22 @@ pub(crate) struct Barrier {
     last: u64,
 }
 
+/// The transition of a title texture that `b` is: recorded with the call's others as the texture
+/// barrier it stands for (`crate::barriers::title_transitions`). `None` for a barrier of another
+/// kind, for one of what `hosted` says has no host texture (a buffer), and for the first half of a
+/// split barrier: its second half transitions.
+fn transition_of(b: &Barrier, hosted: impl FnOnce(This) -> bool) -> Option<crate::barriers::Transition> {
+    const BEGIN_ONLY: u32 = 1;
+    (b.kind == 0 && b.flags & BEGIN_ONLY == 0 && hosted(b.first)).then(|| crate::barriers::Transition {
+        resource: b.first as usize,
+        subresource: b.second as u32,
+        before: (b.second >> 32) as u32,
+        after: b.last as u32,
+    })
+}
+
 /// The barrier on host resources, or `None` if it names a resource the host
-/// GPU does not have (buffers so far), or is a transition of a texture:
-/// recorded here as the texture barrier it stands for
-/// (`crate::barriers::title_transition`).
+/// GPU does not have (buffers so far), or is a transition ([`transition_of`]).
 fn host_barrier(list: &crate::host::HostList, b: &Barrier) -> Option<Barrier> {
     use windows::core::Interface;
     // A title texture's host texture is named by enhanced barriers alone
@@ -1427,24 +1439,6 @@ fn host_barrier(list: &crate::host::HostList, b: &Barrier) -> Option<Barrier> {
         })
     };
     match b.kind {
-        0 => {
-            // A split barrier's first half: its second half transitions.
-            const BEGIN_ONLY: u32 = 1;
-            if b.flags & BEGIN_ONLY != 0 {
-                return None;
-            }
-            if crate::resource::host_side(b.first).is_some() {
-                let (subresource, before) = (b.second as u32, (b.second >> 32) as u32);
-                crate::barriers::title_transition(
-                    list,
-                    b.first as usize,
-                    subresource,
-                    before,
-                    b.last as u32,
-                );
-            }
-            None
-        }
         1 => Some(Barrier {
             first: if b.first.is_null() {
                 b.first
@@ -1483,6 +1477,27 @@ fn host_barrier(list: &crate::host::HostList, b: &Barrier) -> Option<Barrier> {
     }
 }
 
+#[test]
+fn a_legacy_barrier_gives_its_transition_unless_it_begins_a_split_one_or_names_a_buffer() {
+    let barrier = |kind, flags, first: usize| Barrier {
+        kind,
+        flags,
+        first: first as This,
+        second: 0x40 << 32 | 3,
+        last: 0x800,
+    };
+    let texture = |r: This| r as usize != 9;
+    let expected = crate::barriers::Transition { resource: 5, subresource: 3, before: 0x40, after: 0x800 };
+    assert_eq!(transition_of(&barrier(0, 0, 5), texture), Some(expected));
+    // The second half of a split one (END_ONLY).
+    assert_eq!(transition_of(&barrier(0, 2, 5), texture), Some(expected));
+    assert_eq!(transition_of(&barrier(0, 1, 5), texture), None);
+    assert_eq!(transition_of(&barrier(0, 0, 9), texture), None);
+    for kind in [1, 2] {
+        assert_eq!(transition_of(&barrier(kind, 0, 5), texture), None);
+    }
+}
+
 /// An unordered access barrier on every resource: earlier shader writes
 /// finish before later work reads or writes.
 const UAV_BARRIER: Barrier = Barrier {
@@ -1507,6 +1522,12 @@ extern "system" fn barrier(this: This, count: u32, barriers: *const Barrier) -> 
         crate::cardzones::title(list, zone);
         // SAFETY: the title passes `count` barriers.
         let barriers = unsafe { std::slice::from_raw_parts(barriers, count as usize) };
+        // (Ahead of the call's other barriers.)
+        let moves: Vec<crate::barriers::Transition> = barriers
+            .iter()
+            .filter_map(|b| transition_of(b, |r| crate::resource::host_side(r).is_some()))
+            .collect();
+        crate::barriers::title_transitions(list, &moves);
         let mut host: Vec<Barrier> = barriers
             .iter()
             .filter_map(|b| host_barrier(list, b))

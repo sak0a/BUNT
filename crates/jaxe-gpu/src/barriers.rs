@@ -2438,6 +2438,173 @@ pub(crate) fn title_transition(
     record_transitions(list, &[transition_record(resource, subresource, before, after)]);
 }
 
+/// A legacy transition of a title texture, as [`title_transition`] takes it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct Transition {
+    pub(crate) resource: usize,
+    pub(crate) subresource: u32,
+    pub(crate) before: u32,
+    pub(crate) after: u32,
+}
+
+impl Transition {
+    /// Whether the two name a subresource in common: the later one then starts from the layout the
+    /// other leaves.
+    fn meets(&self, other: &Transition) -> bool {
+        self.resource == other.resource
+            && (self.subresource == other.subresource
+                || self.subresource == ALL_SUBRESOURCES
+                || other.subresource == ALL_SUBRESOURCES)
+    }
+}
+
+/// `moves` cut into the fewest `Barrier` calls, in their order, that leave two of one subresource
+/// in two calls and none with more records than a call has. (D3D12 has the barriers of one call on
+/// one subresource complete in the order given; whether each driver does is not known here.)
+fn transition_calls(moves: &[Transition]) -> impl Iterator<Item = &[Transition]> {
+    let mut rest = moves;
+    std::iter::from_fn(move || {
+        if rest.is_empty() {
+            return None;
+        }
+        let most = rest.len().min(MOST_RECORDS as usize);
+        let n = (1..most)
+            .find(|&i| rest[..i].iter().any(|t| t.meets(&rest[i])))
+            .unwrap_or(most);
+        let (now, then) = rest.split_at(n);
+        rest = then;
+        Some(now)
+    })
+}
+
+/// `JAXE_BARRIER_GROUPS` (on; `=0`: a `Barrier` call for each transition).
+fn transitions_grouped() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| {
+        let on = !std::env::var("JAXE_BARRIER_GROUPS")
+            .is_ok_and(|v| matches!(v.trim().to_ascii_lowercase().as_str(), "0" | "off" | "false" | "no"));
+        tracing::info!(on, "barriers: the texture transitions of one legacy call go to the card in one call (JAXE_BARRIER_GROUPS)");
+        on
+    })
+}
+
+/// The transitions of one legacy barrier call of the title's ([`title_transition`]), in its order:
+/// in one `Barrier` call where no two are of one subresource ([`transition_calls`]). Each stands
+/// for everything before and everything after, so with a call for each the card finished all its
+/// work once per transition. After "batch legacy texture transitions into enhanced-barrier calls"
+/// of LarpCity (cdc256b, by DanteP) and Clancy (03d2b36, by ka1qux), both GPL-3.0-or-later.
+pub(crate) fn title_transitions(list: &HostList, moves: &[Transition]) {
+    if moves.is_empty() {
+        return;
+    }
+    let mut calls = 0;
+    let mut record = |now: &[Transition]| {
+        let records: Vec<TextureRecord> = now
+            .iter()
+            .map(|t| transition_record(t.resource, t.subresource, t.before, t.after))
+            .collect();
+        record_transitions(list, &records);
+        calls += 1;
+    };
+    if transitions_grouped() {
+        transition_calls(moves).for_each(&mut record);
+    } else {
+        moves.chunks(1).for_each(&mut record);
+    }
+    use std::sync::atomic::Ordering::Relaxed;
+    crate::work::LEGACY_MOVES.fetch_add(moves.len() as u64, Relaxed);
+    crate::work::LEGACY_CALLS.fetch_add(calls, Relaxed);
+}
+
+#[cfg(test)]
+mod transition_tests {
+    use super::*;
+
+    fn of(resource: usize, subresource: u32) -> Transition {
+        Transition { resource, subresource, before: 0x4, after: 0x80 }
+    }
+
+    fn sizes(moves: &[Transition]) -> Vec<usize> {
+        transition_calls(moves).map(<[Transition]>::len).collect()
+    }
+
+    #[test]
+    fn the_transitions_of_one_call_stay_together_unless_two_share_a_subresource() {
+        const ALL: u32 = ALL_SUBRESOURCES;
+        assert_eq!(sizes(&[]), []);
+        // Other textures, and other parts of one texture.
+        assert_eq!(sizes(&[of(1, ALL), of(2, ALL), of(3, 0), of(4, 7)]), [4]);
+        assert_eq!(sizes(&[of(1, 0), of(1, 1), of(1, 2), of(2, 1)]), [4]);
+        // One subresource twice, a whole texture and a part of it in either order, a texture twice:
+        // the second begins a call, and what follows it stays behind it.
+        assert_eq!(sizes(&[of(1, 3), of(2, 3), of(1, 3), of(3, 3)]), [2, 2]);
+        assert_eq!(sizes(&[of(1, ALL), of(2, 0), of(1, 5)]), [2, 1]);
+        assert_eq!(sizes(&[of(1, 5), of(1, ALL)]), [1, 1]);
+        assert_eq!(sizes(&[of(1, ALL), of(1, ALL), of(1, ALL)]), [1, 1, 1]);
+        // No more than one call may have.
+        let many: Vec<Transition> = (0..MOST_RECORDS + 5).map(|i| of(1, i)).collect();
+        assert_eq!(sizes(&many), [MOST_RECORDS as usize, 5]);
+    }
+
+    /// Whatever the order within a call, every subresource goes through the layouts the title
+    /// gave it, one after the other.
+    #[test]
+    fn grouped_transitions_leave_the_layouts_single_ones_do() {
+        const PARTS: u32 = 4;
+        let mut seed = 0x9E37_79B9_7F4A_7C15u64;
+        let mut below = |n: usize| {
+            seed ^= seed << 13;
+            seed ^= seed >> 7;
+            seed ^= seed << 17;
+            (seed % n as u64) as usize
+        };
+        let (mut joined, mut split) = (0, 0);
+        for _ in 0..4_000 {
+            // What a title gives: each from the state its subresources are in.
+            let mut state = [[0u32; PARTS as usize]; 5];
+            let start = state;
+            let mut moves = Vec::new();
+            for _ in 0..below(12) {
+                let r = below(state.len());
+                let whole = state[r].iter().all(|s| *s == state[r][0]) && below(2) == 0;
+                let (sub, parts) = if whole {
+                    (ALL_SUBRESOURCES, 0..PARTS as usize)
+                } else {
+                    let i = below(PARTS as usize);
+                    (i as u32, i..i + 1)
+                };
+                let (before, after) = (state[r][parts.start], 1 << below(12));
+                state[r][parts].fill(after);
+                moves.push(Transition { resource: r, subresource: sub, before, after });
+            }
+            let mut card = start;
+            let mut given = Vec::new();
+            for call in transition_calls(&moves) {
+                given.extend_from_slice(call);
+                joined += usize::from(call.len() > 1);
+                let mut order: Vec<Transition> = call.to_vec();
+                for i in (1..order.len()).rev() {
+                    order.swap(i, below(i + 1));
+                }
+                for t in order {
+                    let parts = if t.subresource == ALL_SUBRESOURCES {
+                        0..PARTS as usize
+                    } else {
+                        t.subresource as usize..t.subresource as usize + 1
+                    };
+                    for part in &mut card[t.resource][parts] {
+                        assert_eq!(*part, t.before, "{t:?} in {moves:?}");
+                        *part = t.after;
+                    }
+                }
+            }
+            assert_eq!((given, card), (moves.clone(), state));
+            split += usize::from(transition_calls(&moves).count() > 1);
+        }
+        assert!(joined > 1_000 && split > 500, "{joined} joined, {split} in several calls");
+    }
+}
+
 fn transition_record(resource: usize, sub: u32, before: u32, after: u32) -> TextureRecord {
     TextureRecord {
         sync: [SYNC_ALL, SYNC_ALL],
