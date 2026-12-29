@@ -537,6 +537,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_RECORD_POOL_MB` | [passrec.rs](../crates/jaxe-gpu/src/passrec.rs) |
 | `JAXE_RECORD_PRIORITY` | [placement.rs](../crates/jaxe-hle/src/modules/placement.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_RECORD_RING_MB` | [passrec.rs](../crates/jaxe-gpu/src/passrec.rs) |
+| `JAXE_RECORD_SET_GUARD` | [record_set.rs](../crates/jaxe-loader/src/guards/record_set.rs) |
 | `JAXE_RECORD_TOGGLE_GB` | [passrec.rs](../crates/jaxe-gpu/src/passrec.rs) |
 | `JAXE_RECOVERY_SESSION` | [runtime.rs](../crates/jaxe-hle/src/runtime.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_RECYCLE_PRIORITY` | [perf_flags.rs](../crates/jaxe-gpu/src/perf_flags.rs) |

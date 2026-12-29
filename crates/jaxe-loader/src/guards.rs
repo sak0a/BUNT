@@ -15,6 +15,7 @@ mod leg_ik;
 mod missing_parts;
 mod object_list;
 mod phase_ring;
+mod record_set;
 mod script_list;
 #[cfg(all(test, windows))]
 mod testing;
@@ -70,7 +71,7 @@ struct Guard {
     install: unsafe fn(Image) -> Result<(), String>,
 }
 
-const GUARDS: [Guard; 9] = [
+const GUARDS: [Guard; 10] = [
     Guard {
         switch: frame_pools::SWITCH,
         does: "a thread that asks a frame pool for memory before it is set up waits for it",
@@ -115,6 +116,11 @@ const GUARDS: [Guard; 9] = [
         switch: object_list::SWITCH,
         does: "a frame's list of objects takes no more than it has room for",
         install: object_list::install,
+    },
+    Guard {
+        switch: record_set::SWITCH,
+        does: "a full set of records loses its oldest before it grows past what it can count",
+        install: record_set::install,
     },
 ];
 
