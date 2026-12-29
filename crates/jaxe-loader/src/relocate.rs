@@ -60,6 +60,20 @@ pub struct Moved {
     pub negated: &'static [(u32, i32)],
 }
 
+impl Moved {
+    /// What the range takes of a block of ours. It keeps its address modulo
+    /// 64: the code stores to some ranges with instructions that fault on an
+    /// address not aligned.
+    pub(crate) const fn span(&self) -> usize {
+        let room = if self.room > self.len {
+            self.room
+        } else {
+            self.len
+        };
+        ((self.rva & 63) as usize + room as usize).next_multiple_of(64)
+    }
+}
+
 /// The fields of `fields` and `negated` that moves have rewritten, by the
 /// image's base, as offsets in it. What such a field says depends on where
 /// the block of ours lies, and could by chance be an offset inside another
@@ -423,18 +437,14 @@ pub unsafe fn move_data(base: usize, moved: &[Moved]) -> Result<Vec<usize>, Move
     }
 
     // The block: each range's bytes, zeroes behind them.
-    // A range keeps its address modulo 64: the code stores to some of them
-    // with instructions that fault on an address not aligned.
-    let span =
-        |m: &Moved| ((m.rva & 63) as usize + m.room.max(m.len) as usize).next_multiple_of(64);
-    let total: usize = moved.iter().map(span).sum();
+    let total: usize = moved.iter().map(Moved::span).sum();
     let block = crate::tls::near_block(base + lowest as usize, (highest - lowest) as usize, total)
         .map_err(|_| MoveError::NoRoom(total))? as usize;
     let mut homes = Vec::with_capacity(moved.len());
     let mut next = block;
     for m in moved {
         homes.push(next + (m.rva & 63) as usize);
-        next += span(m);
+        next += m.span();
     }
     let aimed: Vec<(u32, i32)> = sites
         .iter()

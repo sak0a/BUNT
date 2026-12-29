@@ -227,6 +227,9 @@ pub unsafe fn install_guards(blake3_hex: &str, base: usize, size: usize) {
     }
 }
 
+/// The bytes [`make_room`] takes near the image, in whole pages.
+pub(crate) const ROOM: usize = object_list::ARRAY.span().next_multiple_of(4096);
+
 /// Gives what the title has too little room for a larger place, in the image
 /// at `base`, whose original BLAKE3 is `blake3_hex`.
 ///

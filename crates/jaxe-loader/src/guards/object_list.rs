@@ -19,6 +19,8 @@
 //! another address. What the title makes from the list grows with it, as
 //! Clancy's authors read it: the copy for shadows, the passes' lists and one
 //! job for 64 or 128 records.
+//! The title's note of the array's address and size (`title+0x8550A70`) gets
+//! the new address and keeps the old size. They found no reader of it.
 //!
 //! And both functions are entered here first ([`install`]). A single record
 //! that has no place is left out, and a job's records are cut to the places
@@ -80,7 +82,7 @@ const MORE_RECORDS: usize = 1 << 20;
 /// How far behind the job notes the array is.
 const GAP: i32 = (RECORDS - JOBS) as i32;
 /// How the title's code reaches the array.
-const ARRAY: Moved = Moved {
+pub(super) const ARRAY: Moved = Moved {
     rva: RECORDS as u32,
     len: (NEXT - RECORDS) as u32,
     room: (MORE_RECORDS * RECORD) as u32,
@@ -603,6 +605,27 @@ mod title_tests {
         // The next frame starts in the same place.
         lists.start();
         assert_eq!(lists.records(), 0);
+    }
+
+    /// By the time the array moves, nothing else near the image may be free.
+    #[test]
+    fn the_array_moves_into_the_room_held_near_the_image() {
+        let lists = Lists::new();
+        let title = lists.title;
+        crate::tls::with_reserve(title.base, title.size, |held| {
+            // The first pages go to what is placed before.
+            let page = crate::tls::near(title.base, title.size).unwrap() as usize;
+            // SAFETY: the stand-in, which nothing runs yet.
+            let room = unsafe { make_room(title.image()) };
+            assert_eq!(room, Ok(MORE_RECORDS));
+            let (first, most) = moved().unwrap();
+            let array = first..first + most * RECORD;
+            assert!(held.contains(&page) && !array.contains(&page));
+            assert!(
+                held.start <= array.start && array.end <= held.end,
+                "{array:x?} in {held:x?}"
+            );
+        });
     }
 
     #[test]

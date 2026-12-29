@@ -168,7 +168,9 @@ pub(crate) fn near(base: usize, size: usize) -> Result<*mut u8> {
 /// fill the 2 GiB around the image before the hooks go in; their pages then
 /// come from here, not from a search that finds nothing.
 static RESERVE: std::sync::Mutex<(usize, usize, usize)> = std::sync::Mutex::new((0, 0, 0));
-const RESERVE_LEN: usize = 32 << 20;
+/// 32 MiB for the hooks, and what moves there before them, so that it leaves
+/// them as much as they had without it.
+const RESERVE_LEN: usize = (32 << 20) + crate::guards::ROOM;
 
 /// Reserves (no memory committed) [`RESERVE_LEN`] bytes near the image at
 /// `[base, base + size)` for [`near_block`]. Without room nothing is held
@@ -235,6 +237,18 @@ fn search(base: usize, size: usize, len: usize, kind: u32, protect: u32) -> Resu
     bail!("no free page near the image")
 }
 
+/// Holds room near a stand-in image and gives it to `run`. One test at a
+/// time: the room is one for the process.
+#[cfg(test)]
+pub(crate) fn with_reserve(base: usize, size: usize, run: impl FnOnce(std::ops::Range<usize>)) {
+    static ONE_AT_A_TIME: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    let _alone = ONE_AT_A_TIME.lock().unwrap_or_else(|e| e.into_inner());
+    reserve_near(base, size);
+    let (start, end, _) = *RESERVE.lock().unwrap();
+    assert_ne!(start, 0, "room held near the image");
+    run(start..end);
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -245,17 +259,28 @@ mod tests {
     fn near_pages_come_from_the_room_held() {
         // A stand-in image: this function's code.
         let base = near_pages_come_from_the_room_held as *const () as usize;
-        reserve_near(base, 0x1000);
-        let (start, end, _) = *RESERVE.lock().unwrap();
-        assert_ne!(start, 0, "room held near the image");
-        let a = near(base, 0x1000).unwrap() as usize;
-        let b = near_block(base, 0x1000, 0x1_0000).unwrap() as usize;
-        for p in [a, b] {
-            assert!((start..end).contains(&p), "{p:#x} in [{start:#x}, {end:#x})");
-            assert!(p.abs_diff(base) < 1 << 31, "in rel32 reach");
-        }
-        assert!(b >= a + 4096, "not handed out twice");
-        // SAFETY: committed read-write by `near`.
-        unsafe { (a as *mut u8).write(1) };
+        with_reserve(base, 0x1000, |held| {
+            let a = near(base, 0x1000).unwrap() as usize;
+            let b = near_block(base, 0x1000, 0x1_0000).unwrap() as usize;
+            for p in [a, b] {
+                assert!(held.contains(&p), "{p:#x} in {held:x?}");
+                assert!(p.abs_diff(base) < 1 << 31, "in rel32 reach");
+            }
+            assert!(b >= a + 4096, "not handed out twice");
+            // SAFETY: committed read-write by `near`.
+            unsafe { (a as *mut u8).write(1) };
+        });
+    }
+
+    /// With what moves before them in it, the room still has 32 MiB for the
+    /// hooks.
+    #[test]
+    fn what_moves_before_the_hooks_leaves_them_their_room() {
+        let base = what_moves_before_the_hooks_leaves_them_their_room as *const () as usize;
+        with_reserve(base, 0x1000, |held| {
+            let moved = near_block(base, 0x1000, crate::guards::ROOM).unwrap() as usize;
+            assert!(held.contains(&moved));
+            assert!(held.end - moved - crate::guards::ROOM >= (32 << 20) - 0x10_0000);
+        });
     }
 }
