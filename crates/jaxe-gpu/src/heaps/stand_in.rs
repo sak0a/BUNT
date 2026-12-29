@@ -47,18 +47,32 @@ struct Object {
 
 const METHODS: usize = size_of::<ID3D12Device_Vtbl>() / size_of::<usize>();
 
-/// A table of methods for all of them, those of [`Object`] first.
+/// A table of methods, those of [`Object`] first: the device's and its heaps', and a buffer's.
 struct Table([usize; METHODS]);
-static TABLE: std::sync::LazyLock<Table> = std::sync::LazyLock::new(|| {
-    let mut methods = Table([unexpected as unsafe extern "system" fn() as usize; METHODS]);
-    let table = methods.0.as_mut_ptr();
-    // SAFETY: room for a device's table, every entry a function; those written have their types.
-    unsafe {
-        table.cast::<IUnknown_Vtbl>().write(IUnknown_Vtbl { QueryInterface: query, AddRef: add, Release: let_go });
-        (*table.cast::<ID3D12Device_Vtbl>()).CreateHeap = create_heap;
-    }
+static DEVICE: std::sync::LazyLock<Table> = std::sync::LazyLock::new(|| {
+    let mut methods = counted();
+    // SAFETY: room for a device's table; the entry has its type.
+    unsafe { (*methods.0.as_mut_ptr().cast::<ID3D12Device_Vtbl>()).CreateHeap = create_heap };
     methods
 });
+static BUFFER: std::sync::LazyLock<Table> = std::sync::LazyLock::new(|| {
+    let mut methods = counted();
+    // SAFETY: as above, a buffer's table being the shorter.
+    unsafe { (*methods.0.as_mut_ptr().cast::<ID3D12Resource_Vtbl>()).GetGPUVirtualAddress = gpu_address };
+    methods
+});
+
+fn counted() -> Table {
+    let mut methods = Table([unexpected as unsafe extern "system" fn() as usize; METHODS]);
+    let unknown = IUnknown_Vtbl { QueryInterface: query, AddRef: add, Release: let_go };
+    // SAFETY: every table begins so.
+    unsafe { methods.0.as_mut_ptr().cast::<IUnknown_Vtbl>().write(unknown) };
+    methods
+}
+
+unsafe extern "system" fn gpu_address(this: *mut c_void) -> u64 {
+    this as u64
+}
 
 unsafe extern "system" fn unexpected() {
     eprintln!("a device call no taking of a piece makes");
@@ -92,15 +106,21 @@ unsafe extern "system" fn let_go(this: *mut c_void) -> u32 {
 }
 
 /// An object of its own; a `heap` is counted in [`GONE`] as it goes.
-fn object(heap: bool) -> *mut c_void {
-    let table = TABLE.0.as_ptr().cast();
+fn object(table: &'static Table, heap: bool) -> *mut c_void {
+    let table = table.0.as_ptr().cast();
     Box::into_raw(Box::new(Object { table, holders: AtomicU32::new(1), heap })).cast()
 }
 
-/// A buffer nothing asks for more than its holders.
+/// A buffer or a texture nothing asks for more than its holders and its address.
 pub(crate) fn buffer() -> ID3D12Resource {
-    // SAFETY: an object whose table begins as a buffer's does.
-    unsafe { ID3D12Resource::from_raw(object(false)) }
+    // SAFETY: an object whose table is a resource's.
+    unsafe { ID3D12Resource::from_raw(object(&BUFFER, false)) }
+}
+
+/// A descriptor heap nothing asks for more than its holders.
+pub(crate) fn descriptors() -> ID3D12DescriptorHeap {
+    // SAFETY: an object whose table begins as a descriptor heap's does.
+    unsafe { ID3D12DescriptorHeap::from_raw(object(&BUFFER, false)) }
 }
 
 unsafe extern "system" fn create_heap(
@@ -118,7 +138,7 @@ unsafe extern "system" fn create_heap(
     if answer == S_OK {
         MADE.fetch_add(1, Ordering::Relaxed);
         // SAFETY: the caller's pointer.
-        unsafe { *out = object(true) };
+        unsafe { *out = object(&DEVICE, true) };
     }
     answer
 }
@@ -135,7 +155,7 @@ impl Bench {
         *DRIVER.lock().unwrap() = None;
         let bench = Self {
             // SAFETY: an object whose table is a device's.
-            device: unsafe { ID3D12Device::from_raw(object(false)) },
+            device: unsafe { ID3D12Device::from_raw(object(&DEVICE, false)) },
             _alone: alone,
         };
         // After a test that had a heap refused the pool asks for none for a while.

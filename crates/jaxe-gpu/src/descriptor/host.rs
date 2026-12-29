@@ -722,6 +722,58 @@ impl HostHeap {
         Some(h)
     }
 
+    /// A view heap of `count` title slots and as many dynamic ones, for tests
+    /// without a device: nothing is written into it.
+    #[cfg(test)]
+    pub(crate) fn stand_in(count: u32) -> Self {
+        use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64};
+        let slots = 2 * count + 1;
+        HostHeap {
+            heap: crate::heaps::stand_in::descriptors(),
+            cpu: 0,
+            gpu: 0,
+            step: 32,
+            count,
+            dynamic: count,
+            dynamic_base: count + 1,
+            sampler: false,
+            buffer_views_frame: AtomicU64::new(u64::MAX),
+            heap_view: Default::default(),
+            made: Mutex::new(vec![0; count as usize]),
+            made_fast: (0..count).map(|_| AtomicU64::new(0)).collect(),
+            kept: (0..slots).map(|_| Mutex::new(None)).collect(),
+            kept_flag: (0..slots).map(|_| AtomicBool::new(false)).collect(),
+            next: Mutex::new(Slots::new(count, 0)),
+            ranges: None,
+            free: AtomicU32::new(count),
+            too_long: AtomicU32::new(u32::MAX),
+            strides_held: Box::new([]),
+            strides: None,
+            shifts: None,
+            buffers: Mutex::default(),
+            is_buffer: (0..slots.div_ceil(64)).map(|_| AtomicU64::new(0)).collect(),
+            changed: Mutex::default(),
+            has_changed: AtomicBool::new(false),
+            #[cfg(feature = "diagnostics")]
+            null_why: (0..slots).map(|_| std::sync::atomic::AtomicU8::new(0)).collect(),
+        }
+    }
+
+    /// Slot `index` was made from the record `key` and shows `resource`.
+    #[cfg(test)]
+    pub(super) fn made_for_test(&self, index: u32, key: u64, resource: &ID3D12Resource) {
+        self.made.lock().unwrap()[index as usize] = key;
+        self.made_fast[index as usize].store(key, std::sync::atomic::Ordering::Release);
+        self.keep(index, Some(resource.clone()));
+    }
+
+    /// The record slot `index` was made from (0: none), and what it shows.
+    #[cfg(test)]
+    pub(super) fn shown_for_test(&self, index: u32) -> (u64, Option<ID3D12Resource>) {
+        let made = self.made.lock().unwrap()[index as usize];
+        (made, self.kept[index as usize].lock().unwrap().clone())
+    }
+
     /// Makes the first `total` slots null: one null slot in a CPU-side heap,
     /// doubled by copies to a block, the block copied over the heap.
     fn fill_null(&self, kind: D3D12_DESCRIPTOR_HEAP_TYPE, total: u32) -> windows::core::Result<()> {

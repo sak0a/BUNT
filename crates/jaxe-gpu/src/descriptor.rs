@@ -344,9 +344,50 @@ pub(crate) fn unmake_shown(
         return false;
     };
     match heap.host.get() {
-        Some(Some(host)) => host.unmake_shown(index, handle, texture),
+        Some(Some(host)) => {
+            host.unmake_shown(index, handle, texture) && !placed_again(host, index, handle)
+        }
         _ => false,
     }
+}
+
+/// Makes slot `index` (title slot `handle`), null since the end of its linger,
+/// of the texture the title placed meanwhile where its record says; whether
+/// there is one. `JAXE_COPIED_VIEW_REMAKE=0`: never.
+///
+/// A record of placed memory names its description and address alone. A
+/// texture released and placed again there, streamed out and in, has the
+/// record it had, so a copy of it into this slot, from a heap of the title's
+/// own, is no change ([`host::HostHeap::mirror_by`]) and the slot goes on
+/// showing the released texture. The console's shows what lies there. Null,
+/// it stayed so until the title wrote another record in it: a texture shaders
+/// pick by its index was black. (A record the title creates in the slot is
+/// made in any case, [`placed_record`], [`event_record`]. After recompdev,
+/// tequila c0c52ee5, `crates/larp-gpu/src/descriptor.rs`, GPL-3.0-or-later.)
+///
+/// As any slot that shows nothing it is held until the texture's copy has
+/// run (`crate::texevents::hold`), and the drain makes it then.
+fn placed_again(host: &host::HostHeap, index: u32, handle: u64) -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    let label = "slots of a released texture are made of the one placed there since";
+    if !crate::perf_flags::env_bool(&ON, "JAXE_COPIED_VIEW_REMAKE", label) {
+        return false;
+    }
+    let there = view(handle)
+        .is_some_and(|v| crate::texevents::takes(&v) && crate::texevents::lookup(&v).is_ok());
+    if there {
+        host.mirror_by(index, handle, host::By::Drain);
+        static MADE: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+        let n = MADE.fetch_add(1, std::sync::atomic::Ordering::Relaxed) + 1;
+        if n.is_power_of_two() {
+            tracing::info!(
+                n,
+                slot = format_args!("{handle:#x}"),
+                "views: a slot of a released texture made of the one placed there since (said at 1, 2, 4, 8 ...)"
+            );
+        }
+    }
+    there
 }
 
 /// Gives back dynamic slots of the host heap behind the title heap at
@@ -2168,6 +2209,91 @@ mod tests {
         let told = told.expect("the log lost some, so every slot of the heap is looked at");
         // (Other tests' views may end meanwhile.)
         assert!(made.is_subset(&told.into_iter().collect()));
+    }
+
+    /// A shader picks the slot by its index: no bind makes it again.
+    #[test]
+    fn a_copied_record_shows_the_texture_placed_again_at_its_address() {
+        use crate::texevents::{self, BC7_HANDLE_KEY};
+        // The registry, its queue and the held slots are the process's.
+        const CHILD: &str = "JAXE_TEST_PLACED_AGAIN";
+        if std::env::var_os(CHILD).is_none() {
+            let name = "descriptor::tests::a_copied_record_shows_the_texture_placed_again_at_its_address";
+            let out = std::process::Command::new(std::env::current_exe().unwrap())
+                .args(["--exact", name, "--nocapture"])
+                .env(CHILD, "1")
+                .output()
+                .unwrap();
+            let log = String::from_utf8_lossy(&out.stdout);
+            let ok = out.status.success() && log.contains("test result: ok. 1 passed");
+            assert!(ok, "{log}\n{}", String::from_utf8_lossy(&out.stderr));
+            return;
+        }
+        let heap = super::test_view_heap_with_records();
+        assert!(heap.host.set(Some(super::host::HostHeap::stand_in(32))).is_ok());
+        let host = heap.host.get().unwrap().as_ref().unwrap();
+        // The title's own heap, and three of its records' textures: one that is placed again,
+        // one that is not, and one with another at its address since.
+        let mut own = [[0u64; 4]; 3];
+        let own_at = own.as_mut_ptr() as u64;
+        let shape = std::sync::Arc::new(texevents::bc7_handle_shape(0, 0));
+        let address = |n: u64| 0x12_3400_0000 + (n << 28);
+        let place = |n: u64, key: [u32; 14]| {
+            let texture = crate::heaps::stand_in::buffer();
+            let hosted = texevents::test_loaded(&shape, Some(texture.clone()));
+            texevents::handle_shows(address(n), key, 0, shape.clone(), hosted.clone());
+            (texture, hosted)
+        };
+        let copy = |n: u64| super::copy_simple(std::ptr::null(), 1, heap.start + n * 32, own_at + n * 32, super::VIEWS_KIND);
+        let old = [0, 1, 2].map(|n| {
+            let mut desc = [0; 16];
+            (desc[0], desc[1], desc[5]) = (98, 4, 12);
+            (desc[10], desc[11]) = (address(n) as u32, (address(n) >> 32) as u32);
+            let view = super::View::Placed(false, BC7_HANDLE_KEY, desc);
+            let (texture, hosted) = place(n, BC7_HANDLE_KEY);
+            hosted.set_sent(1);
+            assert!(super::write_record(own_at + n * 32, view.clone()));
+            copy(n);
+            // (Without a device the slot is noted as made by hand.)
+            let [_, i, generation] = super::read_record::<3>(heap.start + n * 32);
+            let key = u64::from(generation) << 32 | u64::from(i);
+            assert!(matches!(texevents::hold(heap.start + n * 32, key, &view, false), texevents::Hold::Make(..)));
+            host.made_for_test(n as u32, key, &texture);
+            (texture, key)
+        });
+        for n in 0..3 {
+            texevents::released(address(n) as usize, 1 << 16);
+        }
+        let (again, hosted) = place(0, BC7_HANDLE_KEY);
+        let mut other = BC7_HANDLE_KEY;
+        other[4] *= 2;
+        place(2, other);
+        // The title copies its records again. The words are the same.
+        for n in 0..3 {
+            copy(n);
+            assert_eq!(host.shown_for_test(n as u32), (old[n as usize].1, Some(old[n as usize].0.clone())));
+        }
+        // Two frames on, as a submission drains: no list reads the released textures any more.
+        texevents::linger_batch(texevents::take().expect("three slots").unbind, 0);
+        crate::frame::pass_for_test(2);
+        let slot = |n: u64| heap.start + n * 32;
+        let mut over = texevents::lingered(0);
+        over.sort_by_key(|(handle, _)| *handle);
+        assert_eq!(over.iter().map(|o| o.0).collect::<Vec<_>>(), [slot(0), slot(1), slot(2)]);
+        let gone: Vec<bool> =
+            over.iter().map(|(handle, hosted)| super::unmake_shown(*handle, hosted.made().unwrap())).collect();
+        for n in 0..3 {
+            assert_eq!(host.shown_for_test(n), (0, None), "{n} shows the released texture");
+        }
+        // Where the same texture is again the slot waits for its copy, and is made then;
+        // where none or another is, it reads null as the console's names nothing it can show.
+        assert_eq!(gone, [false, true, true], "left null for good");
+        let waits = [0, 1, 2].map(|n| !texevents::linger_over(slot(n)));
+        assert_eq!(waits, [true, false, false]);
+        assert!(texevents::due().is_empty());
+        hosted.set_sent(1);
+        assert_eq!(texevents::due(), [slot(0)]);
+        drop(again);
     }
 
     #[test]

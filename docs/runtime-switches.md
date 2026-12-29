@@ -128,6 +128,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_COOP_TRACE` | [game.rs](../crates/jaxe-coop/src/game.rs), [trace.rs](../crates/jaxe-coop/src/trace.rs) |
 | `JAXE_COOP_UI` | [panels.rs](../crates/jaxe-coop/src/screen/panels.rs) |
 | `JAXE_COOP_WEATHER` | [config.rs](../crates/jaxe-coop/src/config.rs), [control.rs](../crates/jaxe-coop/src/control.rs) |
+| `JAXE_COPIED_VIEW_REMAKE` | [descriptor.rs](../crates/jaxe-gpu/src/descriptor.rs) |
 | `JAXE_COPY_ECL_BATCH` | [host.rs](../crates/jaxe-gpu/src/host.rs) |
 | `JAXE_COPY_FIRST_USE` | [stream_work.rs](../crates/jaxe-gpu/src/stream_work.rs) |
 | `JAXE_COPY_ON_GRAPHICS` | [host.rs](../crates/jaxe-gpu/src/host.rs) |
@@ -694,6 +695,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_TEST_NR_DIR` | [nr.rs](../crates/jaxe-gpu/src/nr.rs) |
 | `JAXE_TEST_PAUSE_STORE` | [mousehook.rs](../crates/jaxe-hle/src/mousehook.rs) |
 | `JAXE_TEST_PED_SKINNING_PROFILE` | [ped_skinning.rs](../crates/jaxe-shader/tests/ped_skinning.rs) |
+| `JAXE_TEST_PLACED_AGAIN` | [descriptor.rs](../crates/jaxe-gpu/src/descriptor.rs) |
 | `JAXE_TEST_PROBE_CHILD` | [probe.rs](../crates/jaxe-shader/tests/probe.rs) |
 | `JAXE_TEST_QUICK_FX` | [menu.rs](../crates/jaxe-hle/src/settings/menu.rs) |
 | `JAXE_TEST_RANKED_QUEUE` | [make.rs](../crates/jaxe-gpu/src/pipeline/make.rs) |
