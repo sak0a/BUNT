@@ -133,6 +133,13 @@ test("every action has one place on the page and its texts", () => {
   assert.deepEqual(reserved.filter((key) => !has(`controls.reserved.${key}`)), []);
 });
 
+test("only a key that keeps its own function in the game is announced", () => {
+  const source = readFileSync(new URL("../../crates/jaxe-hle/src/modules/lifecycle.rs", import.meta.url), "utf8");
+  const [, given] = /WM_KEYDOWN if [^\n]+\n(?:\s*\/\/[^\n]*\n)*\s*(0x[^\n]+) if super::gameinput::key_is_bound\(/.exec(source);
+  assert.deepEqual(given.split(" | "), ["0x77", "0x7A", "0xDB", "0xDD"]);
+  assert.deepEqual(reserved, ["F1"]);
+});
+
 test("a key is shared only where both actions count, and not when the game does so itself", () => {
   assert.deepEqual(actions.flatMap((action) => defaults[action].flatMap((key) => sharedWith(defaults, action, key))), [], "the standard keys");
   const keys = { ...defaults, B: ["R"], AircraftGear: ["R"] };

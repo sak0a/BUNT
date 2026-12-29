@@ -69,8 +69,8 @@ export function sharedWith(keys: Keys, action: string, key: string): string[] {
   });
 }
 
-/** Keys that do something of their own while the game runs, which a binding does not end. */
-export const reserved: readonly string[] = ["F1", "F8", "F11", "0xDB", "0xDD"];
+/** Keys that do something of their own while the game runs, which a binding does not end. It does for F8, F11, [ and ]. */
+export const reserved: readonly string[] = ["F1"];
 
 /** The new keys of `action`: `key` in the place of `old`, or behind the others. */
 export function withKey(keys: readonly string[], key: string, old: string | undefined): string[] {
