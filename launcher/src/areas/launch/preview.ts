@@ -19,6 +19,11 @@ const stock = {
   JAXE_WEATHER_FIX: "1",
   JAXE_RAIN_FIX: "1",
   JAXE_THEME: "red",
+  JAXE_RDNA4: "tiles,probe,limit,mips,prebuild",
+  JAXE_NATIVE_RENDER: "0",
+  JAXE_MIP_TILES: "0",
+  JAXE_VRR_HZ: "0",
+  JAXE_ALIAS_SHARE: "0",
 };
 const sample = { JAXE_FRAME_GENERATION: "2x", JAXE_FRAME_GENERATOR: "fsr", JAXE_EVEN_PACING: "1", JAXE_PERF_OVERLAY: "1" };
 

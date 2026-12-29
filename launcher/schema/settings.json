@@ -2004,6 +2004,12 @@
       "generations": ["RDNA1"]
     },
     {
+      "name": "JAXE_RDNA4",
+      "example": "all",
+      "unset": "",
+      "generations": ["RDNA4"]
+    },
+    {
       "name": "JAXE_FRAME_RATE",
       "example": "60",
       "unset": ""
@@ -2351,6 +2357,31 @@
     {
       "name": "JAXE_SHADER_OPT",
       "example": "200959",
+      "unset": ""
+    },
+    {
+      "name": "JAXE_NATIVE_RENDER",
+      "example": "workers-callbacks",
+      "unset": ""
+    },
+    {
+      "name": "JAXE_MIP_TILES",
+      "example": "1",
+      "unset": ""
+    },
+    {
+      "name": "JAXE_ALIAS_SHARE",
+      "example": "1",
+      "unset": ""
+    },
+    {
+      "name": "JAXE_VRR_HZ",
+      "example": "auto",
+      "unset": ""
+    },
+    {
+      "name": "JAXE_ADAPTIVE_FSR",
+      "example": "1",
       "unset": ""
     },
     {

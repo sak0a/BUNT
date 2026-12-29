@@ -10015,6 +10015,10 @@ function Show-SwitchesGuide {
         if ($hw.Gen -eq 'Polaris') {
             ,@('JAXE_POLARIS_AUTO', '0', 'RX 400/500 legacy compatibility. Auto by default. 0 disables the experimental fallback.')
         }
+        # Get-Launch holds these until a matched Windows A/B. Either side can be picked here.
+        if ($hw.Gen -eq 'RDNA4') {
+            ,@('JAXE_RDNA4', 'all', 'Testing (RX 9000): new shader and GPU paths by name. The launcher leaves out dispatch, mesh, place and dxc until they are measured. all = all nine, 0 = none. A change prepares the shaders again.')
+        }
         ,@('JAXE_FRAME_RATE', '60', 'Frame-rate cap. 0 = uncapped; 30 runs the game at its own 30 so frame generation can show 60. Higher caps cost GPU time.')
         ,@('JAXE_RESOLUTION', '2560x1440', 'Size the picture and HUD render at (WxH). Unset = the game''s own size (4K on Series X). Lower is faster.')
         ,@('JAXE_UPSCALER', 'fsr', 'Our upscaler: fsr, xess or off. Frame generation needs fsr or xess.')
@@ -10085,6 +10089,11 @@ function Show-SwitchesGuide {
         ,@('JAXE_STREAM_FLOOR_MB', '3600', 'Floor of that automatic pool (3600 Series X, 2000 Series S). Too low leaves ground and trees missing.')
         ,@('JAXE_CARD_BUDGET_MB', '7000', 'Testing: runs the game as if the card''s memory budget were this many MB (an 8 GB card''s is about 7000).')
         ,@('JAXE_SHADER_OPT', '200959', 'Faster shader translation options (native 16-bit, plain multiply, exact min/max and half rounding). A change may rebuild shaders once.')
+        ,@('JAXE_NATIVE_RENDER', 'workers-callbacks', 'Testing: our own code records draws and compute instead of the game''s. The effect on speed varies. workers-callbacks is the engine''s own choice. 1 is a different mode without parallel recording. Off (0) until it is measured.')
+        ,@('JAXE_MIP_TILES', '1', 'Testing: large textures that load in steps take video memory only for the levels that are there. Watch for wrong textures. Off (0) until it is measured.')
+        ,@('JAXE_ALIAS_SHARE', '1', 'Render targets share video memory where the game has them share it. Saves up to about 1 GB, but can tint water and grass. On for cards under 16 GB, off for others until it is measured.')
+        ,@('JAXE_VRR_HZ', 'auto', 'Testing: keeps the frame rate 3 below the refresh rate of a FreeSync or G-SYNC screen, for even pacing without V-sync. auto reads the screen, a number sets the rate. Off (0) until it is measured.')
+        ,@('JAXE_ADAPTIVE_FSR', '1', 'Testing: lowers the FSR render scale in small steps from one start to the next when the last session missed its frame rate. A capped game never raises it again. Off until it is measured.')
         ,@('JAXE_GPU_UPLOAD', '1', 'Set to 0 to disable D3D12 GPU upload heaps for comparison.')
         ,@('JAXE_UPLOAD_RESERVE_MB', '0', 'Local budget headroom in MiB for new GPU upload allocations.')
         ,@('JAXE_OBJECT_DIRECT', '0', 'Request direct uploads for eligible buffer objects.')

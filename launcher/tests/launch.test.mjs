@@ -26,7 +26,7 @@ test("a switch whose default depends on the card shows as not set", () => {
 
 test("the guide lists the switches of one series only for its cards, a Polaris switch first", () => {
   const names = (generation) => switchesFor(generation).map(({ name }) => name);
-  const own = { Polaris: ["JAXE_POLARIS_AUTO"], RDNA1: ["AUTO", "PIXEL_GUARD", "BARY", "FAST_MESH", "PAIRS"].map((name) => `JAXE_RDNA1_${name}`) };
+  const own = { Polaris: ["JAXE_POLARIS_AUTO"], RDNA1: ["AUTO", "PIXEL_GUARD", "BARY", "FAST_MESH", "PAIRS"].map((name) => `JAXE_RDNA1_${name}`), RDNA4: ["JAXE_RDNA4"] };
   const all = Object.values(own).flat();
   const common = names(undefined);
   assert.equal(common.length, schema.switches.length - all.length);
