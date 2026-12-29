@@ -70,7 +70,11 @@ impl Title {
             };
             if at as usize == hint {
                 assert_eq!(hint % CHUNK, 0);
-                return Title { base: hint, len };
+                let title = Title { base: hint, len };
+                // Windows notes a page never touched as written when it is first read, too: the
+                // copy would take it once more than the model below, which knows only writes.
+                (0..len).step_by(PAGE).for_each(|page| title.write(page, 0));
+                return title;
             }
         }
         panic!("no title memory");
