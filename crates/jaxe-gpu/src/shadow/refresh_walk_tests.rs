@@ -343,6 +343,11 @@ fn refresh_matches_a_plain_page_walk_over_real_title_memory() {
 /// writes. Once it stops, one more refresh must leave nothing behind.
 #[test]
 fn concurrent_refreshes_never_hide_a_title_write() {
+    // It starts threads in each of 400 rounds, and the stall watch has 256 places for threads and gives
+    // none back: a test of it that came later in the same process found no place.
+    if crate::host::test_card::apart() {
+        return;
+    }
     let _alone = ALONE.lock().unwrap_or_else(|e| e.into_inner());
     for kind in [Kind::Watched, Kind::View] {
         let title = Title::new(kind, 2 * CHUNK);
