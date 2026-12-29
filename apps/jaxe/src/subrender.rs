@@ -889,6 +889,7 @@ pub fn recording_threads(blake3_hex: &str, base: usize) {
             sites: t.sites,
             extra: t.extra,
             fields: t.fields,
+            negated: &[],
         })
         .collect();
     // SAFETY: the table is for this exact image (its hash), mapped at

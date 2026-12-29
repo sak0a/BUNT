@@ -25,6 +25,7 @@
 //! for those ([`Moved::extra`] takes the first kind, site by site).
 
 use std::ops::Range;
+use std::sync::Mutex;
 
 use iced_x86::{Decoder, DecoderOptions, Instruction, OpKind, Register};
 #[cfg(windows)]
@@ -53,7 +54,17 @@ pub struct Moved {
     /// outside it (`[object + index * n + disp]`, the object staying where
     /// it is): the offset in the image of each 32-bit field, and its value.
     pub fields: &'static [(u32, i32)],
+    /// As `fields`, where the distance counts the other way: from an address
+    /// in the range back to one that stays (`lea reg, [pointer - disp]`,
+    /// `add reg, -imm`). Such a field changes by the opposite of the move.
+    pub negated: &'static [(u32, i32)],
 }
+
+/// The fields of `fields` and `negated` that moves have rewritten, by the
+/// image's base, as offsets in it. What such a field says depends on where
+/// the block of ours lies, and could by chance be an offset inside another
+/// range: a later search does not take it for one.
+static REWRITTEN: Mutex<Vec<(usize, u32)>> = Mutex::new(Vec::new());
 
 #[derive(Debug, thiserror::Error)]
 pub enum MoveError {
@@ -166,6 +177,8 @@ fn holder(ranges: &[(u32, u32, usize)], rva: u32) -> Option<usize> {
 pub struct Site {
     pub field: u32,
     pub range: usize,
+    /// It counts the other way ([`Moved::negated`]).
+    pub negated: bool,
 }
 
 /// Decodes `[begin, end)` of the image and calls `each` with every
@@ -274,6 +287,7 @@ pub unsafe fn search(
         }
     }
 
+    let rewritten = REWRITTEN.lock().unwrap_or_else(|e| e.into_inner()).clone();
     // The instructions around them, function by function.
     let mut sites: Vec<Site> = Vec::new();
     let mut counts = vec![0u32; moved.len()];
@@ -316,6 +330,7 @@ pub unsafe fn search(
                             sites.push(Site {
                                 field: rva + offsets.displacement_offset() as u32,
                                 range,
+                                negated: false,
                             });
                             counts[range] += 1;
                         }
@@ -324,7 +339,8 @@ pub unsafe fn search(
                     || ins.memory_index() != Register::None
                 {
                     let displacement = ins.memory_displacement64();
-                    if offsets.displacement_size() == 4 {
+                    let field = rva + offsets.displacement_offset() as u32;
+                    if offsets.displacement_size() == 4 && !rewritten.contains(&(base, field)) {
                         if let Some(range) = holder(&ranges, displacement as u32) {
                             image_relative.get_or_insert((rva, range));
                         }
@@ -368,14 +384,21 @@ pub unsafe fn search(
             outside.push(Site {
                 field: field.ok_or(MoveError::Extra(at, range))?,
                 range,
+                negated: false,
             });
         }
-        for &(field, value) in m.fields {
+        let onward = m.fields.iter().map(|&field| (field, false));
+        let back = m.negated.iter().map(|&field| (field, true));
+        for ((field, value), negated) in onward.chain(back) {
             // SAFETY: four bytes of the mapped image, by the table.
             if unsafe { ((base + field as usize) as *const i32).read_unaligned() } != value {
                 return Err(MoveError::Extra(field, range));
             }
-            outside.push(Site { field, range });
+            outside.push(Site {
+                field,
+                range,
+                negated,
+            });
         }
     }
     sites.append(&mut outside);
@@ -416,7 +439,8 @@ pub unsafe fn move_data(base: usize, moved: &[Moved]) -> Result<Vec<usize>, Move
     let aimed: Vec<(u32, i32)> = sites
         .iter()
         .map(|s| {
-            let delta = homes[s.range] as i64 - (base + moved[s.range].rva as usize) as i64;
+            let by = homes[s.range] as i64 - (base + moved[s.range].rva as usize) as i64;
+            let delta = if s.negated { -by } else { by };
             // SAFETY: a displacement field of the image's code, found above.
             let old = unsafe { ((base + s.field as usize) as *const i32).read_unaligned() };
             i32::try_from(old as i64 + delta)
@@ -456,6 +480,10 @@ pub unsafe fn move_data(base: usize, moved: &[Moved]) -> Result<Vec<usize>, Move
             FlushInstructionCache(GetCurrentProcess(), start as *const _, section.len());
         }
     }
+    let named = moved.iter().flat_map(|m| m.fields.iter().chain(m.negated));
+    let mut rewritten = REWRITTEN.lock().unwrap_or_else(|e| e.into_inner());
+    rewritten.extend(named.map(|&(field, _)| (base, field)));
+    drop(rewritten);
     tracing::debug!(
         ranges = moved.len(),
         references = aimed.len(),
@@ -524,4 +552,156 @@ pub unsafe fn function_ends(base: usize, starts: &[u32]) -> Vec<Option<u32>> {
                 })
         })
         .collect()
+}
+
+#[cfg(all(test, windows))]
+mod tests {
+    use super::*;
+    use windows_sys::Win32::System::Memory::{
+        MEM_COMMIT, MEM_RESERVE, PAGE_EXECUTE_READWRITE as WRITABLE, VirtualAlloc,
+    };
+
+    /// Where the stand-in's objects lie: one that stays, and right behind it
+    /// the range to move.
+    const STAYS: u32 = 0x2000;
+    const MOVES: u32 = 0x2040;
+    const GAP: i32 = (MOVES - STAYS) as i32;
+    const LEN: u32 = 0x40;
+
+    /// Code that reaches the range in each way: `fn(rcx) -> rax`.
+    /// By its own address: `lea rax, [MOVES]`; `ret`.
+    const BY_ADDRESS: u32 = 0x1000;
+    /// From the object that stays: `lea rax, [STAYS]`;
+    /// `lea rax, [rax+rcx+GAP]`; `ret`.
+    const ONWARD: u32 = 0x1020;
+    /// Back, from an address in the range to an offset from the object that
+    /// stays: `lea rax, [STAYS]`; `sub rcx, rax`; `lea rax, [rcx-GAP]`; `ret`.
+    const BACK: u32 = 0x1040;
+
+    /// A PE32+ image as mapped, with that code in its only section.
+    fn image() -> usize {
+        // SAFETY: fresh memory of the test's own, never freed, and every
+        // write inside it.
+        unsafe {
+            let kind = MEM_COMMIT | MEM_RESERVE;
+            let base = VirtualAlloc(std::ptr::null(), 0x3000, kind, WRITABLE) as usize;
+            assert_ne!(base, 0);
+            let write = |at: u32, bytes: &[u8]| {
+                let to = (base + at as usize) as *mut u8;
+                std::ptr::copy_nonoverlapping(bytes.as_ptr(), to, bytes.len());
+            };
+            write(0, b"MZ");
+            write(0x3C, &0x80u32.to_le_bytes());
+            write(0x80, b"PE\0\0");
+            write(0x86, &1u16.to_le_bytes());
+            write(0x94, &240u16.to_le_bytes());
+            write(0x98, &0x20Bu16.to_le_bytes());
+            // The section: 200h bytes at 1000h, executable.
+            write(0x188 + 8, &0x200u32.to_le_bytes());
+            write(0x188 + 12, &0x1000u32.to_le_bytes());
+            write(0x188 + 36, &0x2000_0000u32.to_le_bytes());
+            // Between the functions, as the title has it.
+            write(0x1000, &[0xCC; 0x200]);
+            let lea = |at: u32, to: u32| {
+                write(at, &[0x48, 0x8D, 0x05]);
+                write(at + 3, &(to - at - 7).to_le_bytes());
+            };
+            lea(BY_ADDRESS, MOVES);
+            write(BY_ADDRESS + 7, &[0xC3]);
+            lea(ONWARD, STAYS);
+            write(ONWARD + 7, &[0x48, 0x8D, 0x84, 0x08]);
+            write(ONWARD + 11, &GAP.to_le_bytes());
+            write(ONWARD + 15, &[0xC3]);
+            lea(BACK, STAYS);
+            write(BACK + 7, &[0x48, 0x29, 0xC1, 0x48, 0x8D, 0x81]);
+            write(BACK + 13, &(-GAP).to_le_bytes());
+            write(BACK + 17, &[0xC3]);
+            write(MOVES, &[7; LEN as usize]);
+            base
+        }
+    }
+
+    const RANGE: Moved = Moved {
+        rva: MOVES,
+        len: LEN,
+        room: 0x1000,
+        sites: 1,
+        extra: &[],
+        fields: &[(ONWARD + 11, GAP)],
+        negated: &[(BACK + 13, -GAP)],
+    };
+
+    fn call(base: usize, rva: u32, argument: usize) -> usize {
+        // SAFETY: one of the three functions.
+        let function: extern "system" fn(usize) -> usize =
+            unsafe { std::mem::transmute(base + rva as usize) };
+        function(argument)
+    }
+
+    #[test]
+    fn every_way_to_a_moved_range_leads_to_its_new_place() {
+        let base = image();
+        let old = base + MOVES as usize;
+        for (rva, argument, wanted) in [
+            (BY_ADDRESS, 0, old),
+            (ONWARD, 9, old + 9),
+            (BACK, old + 9, 9),
+        ] {
+            assert_eq!(call(base, rva, argument), wanted);
+        }
+        // SAFETY: the stand-in, which nothing else runs.
+        let home = unsafe { move_data(base, &[RANGE]) }.unwrap()[0];
+        assert_ne!(home, old);
+        assert_eq!(call(base, BY_ADDRESS, 0), home);
+        assert_eq!(call(base, ONWARD, 9), home + 9);
+        assert_eq!(call(base, BACK, home + 9), 9);
+        // SAFETY: the range's bytes, and the room behind them.
+        let moved = unsafe { std::slice::from_raw_parts(home as *const u8, 0x1000) };
+        let (known, room) = moved.split_at(LEN as usize);
+        assert!(known.iter().all(|&byte| byte == 7) && room.iter().all(|&byte| byte == 0));
+    }
+
+    #[test]
+    fn a_field_with_another_value_leaves_the_range_where_it_is() {
+        let base = image();
+        for other in [
+            Moved {
+                negated: &[(BACK + 13, -GAP - 1)],
+                ..RANGE
+            },
+            Moved {
+                fields: &[(ONWARD + 11, GAP + 1)],
+                ..RANGE
+            },
+            Moved { sites: 2, ..RANGE },
+        ] {
+            // SAFETY: as above.
+            assert!(unsafe { move_data(base, &[other]) }.is_err());
+            assert_eq!(call(base, BY_ADDRESS, 0), base + MOVES as usize);
+            assert_eq!(call(base, ONWARD, 9), base + MOVES as usize + 9);
+        }
+    }
+
+    /// A field a move has written may read like an offset inside the next
+    /// range to move. That is by chance and no way to reach it.
+    #[test]
+    fn what_a_move_has_written_is_not_taken_for_a_way_to_another_range() {
+        let base = image();
+        let next = [Moved {
+            rva: STAYS + 0x100,
+            sites: 0,
+            fields: &[],
+            negated: &[],
+            ..RANGE
+        }];
+        let field = (base + ONWARD as usize + 11) as *mut u32;
+        // SAFETY: the field, in code nothing runs, as a move may leave it.
+        unsafe { field.write_unaligned(STAYS + 0x110) };
+        // SAFETY: the stand-in.
+        let found = unsafe { search(base, &next) };
+        assert!(matches!(found, Err(MoveError::ImageRelative(..))));
+        REWRITTEN.lock().unwrap().push((base, ONWARD + 11));
+        // SAFETY: as above.
+        assert!(unsafe { search(base, &next) }.is_ok());
+    }
 }
