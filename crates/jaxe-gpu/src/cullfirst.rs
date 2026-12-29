@@ -8,8 +8,9 @@
 //! `CS_InitTotalCulledMeshlets`, `CS_ClearCulledMeshletOffsets`,
 //! `CS_AllocBatchCSCullOutput`) and culls (`CS_BatchCullMeshlets` and its
 //! forms, `CS_Prop_`/`Tree_`/`Grass_`/`Slod_`/`Simple_BatchCull`,
-//! `CS_Visibility`, `CS_CullMaskPass`) into the counts its indirect mesh
-//! dispatches read. One of them dropped leaves those draws with another
+//! `CS_Visibility`, `CS_CullMaskPass`, and for the lit windows far away
+//! `CS_DistanceWindowEmissivesCulling`) into the counts its indirect mesh
+//! dispatches and draws read. One of them dropped leaves those draws with another
 //! frame's counts: trees and objects flicker in and out. So a pipeline with
 //! one of these programs is waited for however long it takes to make (as
 //! every pipeline is where the title's watchdog is fed,
@@ -58,6 +59,10 @@ pub(crate) fn in_chain(name: &str) -> bool {
         || has("BatchNoCull")
         || has("CullMaskPass")
         || n == "CS_Visibility"
+        // The list of visible windows and its draws' counts. Named by crsN and
+        // Ibn-batutta (Vodka Continued), by way of Gimzzy larp 29b3dae
+        // (GPL-3.0-or-later).
+        || n == "CS_DistanceWindowEmissivesCulling"
 }
 
 /// Whether a `stage` shader with `container` is part of the culling chain
@@ -104,6 +109,7 @@ mod tests {
             "CS_Tree_BatchCull",
             "CS_Visibility",
             "CS_CullMaskPass",
+            "g:CS_DistanceWindowEmissivesCulling_0123abcd",
         ] {
             assert!(in_chain(n), "{n}");
         }
@@ -111,6 +117,8 @@ mod tests {
             "CS_LodBlend",
             "CS_RaytracingResolve",
             "PS_Visibility2",
+            "PS_DistantWindowEmissivesDeferred_0123abcd",
+            "CS_DistanceWindowEmissivesCullingStats",
             "CS_Tonemap_0123abcd",
         ] {
             assert!(!in_chain(n), "{n}");
