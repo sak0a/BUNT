@@ -4954,7 +4954,9 @@ fn owned_upload_held(
             if let Some(history) = &shadow.history {
                 // Both the snapshot and its send are serialized by OWNED_SENDS.
                 let mut h = history.lock().unwrap_or_else(|e| e.into_inner());
-                changed = h.stage(into, |bytes| crate::host::read_title(object.start as *const u8, bytes));
+                changed = h.stage(into, |at, bytes| {
+                    crate::host::read_title((object.start + at) as *const u8, bytes)
+                });
                 crate::bufobj::sent_range(object, why, h.current(), changed.len());
                 if changed.is_empty() {
                     // One cut, no GPU reader. Keep any earlier submission fence.
