@@ -15,7 +15,7 @@ import { note } from "./parts.ts";
 /** Whether the player has other keys in the game than the ones in the guide. With a file it cannot read it has those. */
 function hasOwnKeys({ facts: { known } }: App): boolean {
   const { controls } = known;
-  if (!controls || controls.unreadable || controls.encoding || controls.problems.length) return false;
+  if (!controls || controls.unreadable || controls.encoding) return false;
   return Object.keys(defaults).some((action) => isChanged(controls.keys, action));
 }
 

@@ -347,45 +347,65 @@ fn a_change_keeps_the_ends_of_all_other_lines() {
     );
 }
 
-/// Without a line a control has no key in the game, which had the standard keys while it refused the file.
+/// The engine's own test for this in `mnk.rs` has the same files.
 #[test]
-fn a_repair_leaves_no_action_without_a_key() {
-    let bad = "Camera = V\nMoveUp = Ww\nA = Spcae, P\nB = Oops\nB = C\nMoveDown = none\nOnFootHold = Oops\nNew = 1";
-    let new = file::repaired(bad);
-    assert!(file::read(&new).problems.is_empty(), "{new}");
-    assert_eq!(keys(&new, "MoveUp"), ["W"]);
-    assert_eq!(keys(&new, "A"), ["P"], "the part that was right");
-    assert_eq!(keys(&new, "B"), ["C"], "it has another line");
-    assert_eq!(keys(&new, "MoveDown"), [""; 0], "as the player wanted");
-    assert_eq!(keys(&new, "OnFootHold"), [""; 0]);
-    assert!(new.contains("# New = 1\n"));
-    assert_eq!(file::repaired(&new), new);
+fn a_wrong_line_costs_only_itself() {
+    let bad = "Camera = V\nMoveUp = Ww\nA = Spcae, P\nB = Oops\nB = C\nMoveDown = none\nOnFootHold = Oops\n";
+    let read = file::read(bad);
+    let lines: Vec<_> = read.problems.iter().map(|(line, _)| *line).collect();
+    assert_eq!(lines, [2, 3, 4, 7]);
+    assert_eq!(keys(bad, "MoveUp"), ["W"], "its first key");
+    assert_eq!(keys(bad, "A"), ["P"], "the part that is right");
+    assert_eq!(keys(bad, "B"), ["C"], "it has another line");
+    assert_eq!(keys(bad, "MoveDown"), [""; 0], "as the player wants");
+    assert_eq!(keys(bad, "OnFootHold"), [""; 0]);
+    assert_eq!(keys(bad, "Y"), [""; 0], "no line, no key");
     // Nothing says which control a line without a name or with a wrong one meant.
-    for bad in ["MoveUp W", "MovUp = W", "junk"] {
-        let new = file::repaired(&format!("Camera = V\nA = P\nMoveDown = none\n{bad}\n"));
-        assert_eq!(keys(&new, "A"), ["P"]);
-        assert_eq!(keys(&new, "MoveDown"), [""; 0]);
-        let first = file::read(&engine_defaults()).keys;
-        for (control, own) in file::read(&new).keys {
-            let is_kept = ["A", "MoveDown"].contains(&control);
-            // P is the player's now, so a control that came later leaves it alone.
-            let is_free = own.is_empty() && first[control].contains(&Binding::plain(b'P'));
-            assert!(
-                is_kept || is_free || own == first[control],
-                "{bad}: {control}"
-            );
+    let first = file::read(&engine_defaults()).keys;
+    for bad in ["MoveUp W", "MovUp = W", "junk", "InvertY = maybe"] {
+        let file = format!("Camera = V\n{bad}\nA = Space\nMoveDown = none\n");
+        let read = file::read(&file);
+        assert_eq!(read.problems, [(2, bad.to_owned())]);
+        for (control, own) in read.keys {
+            match control {
+                "A" => assert_eq!(own, [Binding::plain(32)], "{bad}"),
+                "MoveDown" => assert!(own.is_empty(), "{bad}"),
+                _ => assert_eq!(own, first[control], "{bad}: {control}"),
+            }
         }
     }
 }
 
 #[test]
-fn repair_does_not_copy_the_scan_from_a_refused_line() {
+fn a_repair_changes_no_key_of_the_game() {
+    for bad in [
+        "Camera = V\nMoveUp = Ww\nA = Spcae, P\nB = Oops, D\nB = C\nMoveDown = none\nOnFootHold = Oops\nNew = 1",
+        "Camera = V\nA = P\nMoveDown = none\nMovUp = W\n",
+        "Focus = Oops\nFocus = Ups\nView = V, Oops\nLS = Ctrl\njunk\n",
+        "InvertY = maybe\r\nCamera = V\r\n",
+    ] {
+        let new = file::repaired(bad);
+        let after = file::read(&new);
+        assert!(after.problems.is_empty(), "{new}");
+        assert_eq!(after.keys, file::read(bad).keys, "{new}");
+        assert_eq!(file::repaired(&new), new);
+        for line in bad.lines() {
+            assert!(new.contains(line), "{line}: {new}");
+        }
+    }
+}
+
+#[test]
+fn a_repair_keeps_the_exact_positions_the_game_used() {
     let bad = "Camera = V\nY = M, Oops # jaxe-scan M:32\nX = N # jaxe-scan N:31\n";
     let (t, file) = with_file("controls-scan-repair", bad);
+    run(&t, "look", Value::Null).unwrap();
+    assert_eq!(t.facts()["controls"]["keys"]["Y"], json!(["M:32"]));
     run(&t, "repair", Value::Null).unwrap();
-    assert!(text(&file).starts_with(
-        "Camera = V\n# Y = M, Oops # jaxe-scan M:32\nY = M\nX = N # jaxe-scan N:31\n"
-    ));
+    assert_eq!(
+        text(&file),
+        "Camera = V\n# Y = M, Oops # jaxe-scan M:32\nY = M # jaxe-scan M:32\nX = N # jaxe-scan N:31\n"
+    );
 }
 
 #[test]
@@ -411,13 +431,64 @@ fn what_a_new_pad_ini_would_lose_is_seen() {
     }
 }
 
+fn copies(file: &Path) -> Vec<PathBuf> {
+    let all = fs::read_dir(file.parent().unwrap()).unwrap();
+    let all = all.map(|entry| entry.unwrap().path());
+    all.filter(|path| path != file).collect()
+}
+
 #[test]
-fn a_file_with_a_mark_at_its_start_is_only_changed_with_a_copy() {
+fn a_file_the_game_reads_in_another_encoding_can_be_changed() {
     let marked = format!("\u{feff}{}", engine_defaults());
     let (t, file) = with_file("controls-mark", &marked);
+    refresh(&t.ctx);
+    let fact = &t.facts()["controls"];
+    assert_eq!(
+        (&fact["encoding"], &fact["problems"]),
+        (&json!(false), &json!([]))
+    );
+    run(&t, "keys", json!({ "A": ["P"] })).unwrap();
+    let new = engine_defaults().replace("A = Space, Enter\n", "A = P\n");
+    assert_eq!(text(&file), new);
+    assert_eq!(copies(&file), [PathBuf::new(); 0]);
+
+    // An old editor's umlaut in a comment. It is only guessed at, so the player's bytes stay in a copy.
+    let old = [b"# f\xfcr mich\n", engine_defaults().as_bytes()].concat();
+    fs::write(&file, &old).unwrap();
+    refresh(&t.ctx);
+    assert_eq!(t.facts()["controls"]["problems"], json!([]));
+    run(&t, "keys", json!({ "A": ["P"] })).unwrap();
+    assert!(text(&file).ends_with(&new));
+    let [copy] = &copies(&file)[..] else {
+        panic!("one copy")
+    };
+    assert_eq!(fs::read(copy).unwrap(), old);
+}
+
+#[test]
+fn a_file_the_game_cannot_read_at_all_is_only_changed_after_its_repair() {
+    let (t, file) = with_file("controls-utf16", "");
+    let wide = |text: &str| -> Vec<u8> {
+        let units = "\u{feff}"
+            .encode_utf16()
+            .chain(text.encode_utf16())
+            .collect::<Vec<_>>();
+        units.into_iter().flat_map(u16::to_le_bytes).collect()
+    };
+    let old = wide(&engine_defaults());
+    fs::write(&file, &old).unwrap();
+    refresh(&t.ctx);
+    assert_eq!(t.facts()["controls"]["encoding"], true);
     let change = json!({ "A": ["P"] });
-    assert_eq!(said(&run(&t, "keys", change)), "controls.repairFirst");
-    assert_eq!(text(&file), marked);
+    assert_eq!(
+        said(&run(&t, "keys", change.clone())),
+        "controls.repairFirst"
+    );
+    assert_eq!(fs::read(&file).unwrap(), old);
+    run(&t, "repair", Value::Null).unwrap();
+    assert_eq!(text(&file), engine_defaults());
+    assert_eq!(copies(&file).len(), 1);
+    run(&t, "keys", change).unwrap();
 }
 
 #[test]
@@ -438,40 +509,55 @@ fn keys_the_file_has_already_do_not_stop_a_change() {
 }
 
 #[test]
-fn a_file_the_game_refuses_is_only_changed_after_its_repair() {
-    let bad = "\u{feff}# mine\r\nCamera = V\r\nA = Spcae\r\nJump\r\nB = Ctrl\r\n";
+fn a_file_with_wrong_lines_can_be_changed_and_repaired() {
+    let bad = "# mine\r\nCamera = V\r\nA = Spcae\r\nJump\r\nB = Ctrl\r\nInvertY = maybe\r\n";
     let (t, file) = with_file("controls-bad", bad);
     refresh(&t.ctx);
     let fact = t.facts()["controls"].clone();
     assert_eq!(
         fact["problems"],
-        json!([{ "line": 3, "text": "A = Spcae" }, { "line": 4, "text": "Jump" }])
+        json!([{ "line": 3, "text": "A = Spcae" }, { "line": 4, "text": "Jump" }, { "line": 6, "text": "InvertY = maybe" }])
     );
-    assert_eq!(fact["encoding"], true);
-    for (action, input) in [
-        ("keys", json!({ "B": ["C"] })),
-        ("mouse", json!({ "invertY": true })),
-    ] {
-        assert_eq!(said(&run(&t, action, input)), "controls.repairFirst");
-    }
-    assert_eq!(text(&file), bad);
-    run(&t, "repair", Value::Null).unwrap();
-    let good = "# mine\r\nCamera = V\r\n# A = Spcae\r\nA = Space, Enter\r\n# Jump\r\nB = Ctrl\r\n";
-    // The others had no line, so they get their standard keys behind it.
-    let new = text(&file);
-    assert!(new.starts_with(&format!("{good}MoveUp = W\r\n")), "{new}");
-    let copies = fs::read_dir(file.parent().unwrap())
-        .unwrap()
-        .map(|entry| entry.unwrap().path());
-    let copies: Vec<PathBuf> = copies.filter(|path| *path != file).collect();
-    assert_eq!(copies.len(), 1);
-    assert_eq!(text(&copies[0]), bad);
-    let fact = t.facts()["controls"].clone();
-    assert_eq!(
-        (&fact["problems"], &fact["encoding"]),
-        (&json!([]), &json!(false))
-    );
+    assert_eq!(fact["keys"]["A"], json!(["Space", "Enter"]));
+    assert_eq!(fact["keys"]["MoveUp"], json!(["W"]));
     run(&t, "keys", json!({ "B": ["C"] })).unwrap();
+    let new = bad.replace("B = Ctrl", "B = C");
+    assert_eq!(text(&file), new, "the other lines are the player's");
+    // The keys do not go with the wrong lines they hang on.
+    run(&t, "mouse", json!({ "invertY": true })).unwrap();
+    run(&t, "keys", json!({ "A": ["P"] })).unwrap();
+    assert_eq!(
+        text(&file),
+        new.replace("maybe", "on").replace("A = Spcae", "A = P")
+    );
+    let before = t.facts()["controls"]["keys"].clone();
+    assert_eq!(before["MoveUp"], json!(["W"]));
+    assert_eq!(copies(&file), [PathBuf::new(); 0]);
+
+    let old = text(&file);
+    run(&t, "repair", Value::Null).unwrap();
+    assert!(text(&file).starts_with(
+        "# mine\r\nCamera = V\r\nA = P\r\n# Jump\r\nB = C\r\nInvertY = on\r\nMoveUp = W\r\n"
+    ));
+    let fact = t.facts()["controls"].clone();
+    assert_eq!((&fact["problems"], &fact["keys"]), (&json!([]), &before));
+    assert_eq!(
+        copies(&file)
+            .iter()
+            .map(|copy| text(copy))
+            .collect::<Vec<_>>(),
+        [old]
+    );
+}
+
+#[test]
+fn a_setting_that_replaces_the_last_wrong_line_takes_no_key_away() {
+    let old = "InvertY = maybe\nCamera = V\n";
+    let new = file::with_settings(old, &[("InvertY", "on".to_owned())]);
+    let after = file::read(&new);
+    assert!(after.problems.is_empty() && after.mouse.invert_y);
+    assert_eq!(after.keys, file::read(old).keys);
+    assert_eq!(keys(&new, "MoveUp"), ["W"]);
 }
 
 #[test]

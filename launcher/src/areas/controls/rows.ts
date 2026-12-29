@@ -16,7 +16,7 @@ export function locked(app: App): string | undefined {
   const { controls, game } = app.facts.known;
   if (game?.running) return t("controls.running");
   if (!controls || controls.unreadable) return t("controls.unreadable");
-  return controls.problems.length || controls.encoding ? t("controls.repairFirst") : undefined;
+  return controls.encoding ? t("controls.repairFirst") : undefined;
 }
 
 let last: Promise<unknown> = Promise.resolve();

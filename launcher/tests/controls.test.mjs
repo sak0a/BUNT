@@ -162,14 +162,15 @@ test("a value set elsewhere has its place on a slider", () => {
   assert.deepEqual(stepsWith(["0%", "25%"], "25%"), ["0%", "25%"]);
 });
 
-test("nothing can be changed while the game runs or its file is broken", () => {
+test("nothing can be changed while the game runs or cannot read its file", () => {
   const good = { unreadable: false, problems: [], encoding: false };
   const why = (controls, running = false) => locked({ facts: { known: { controls, game: { running } } } });
   assert.equal(why(good), undefined);
   assert.equal(why(good, true), t("controls.running"));
   assert.equal(why(undefined), t("controls.unreadable"));
   assert.equal(why({ ...good, unreadable: true }), t("controls.unreadable"));
-  for (const bad of [{ problems: [{ line: 1, text: "x" }] }, { encoding: true }]) assert.equal(why({ ...good, ...bad }), t("controls.repairFirst"));
+  assert.equal(why({ ...good, encoding: true }), t("controls.repairFirst"));
+  assert.equal(why({ ...good, problems: [{ line: 1, text: "x" }] }), undefined, "the game skips only this line");
 });
 
 test("sync.mjs notices when the engine lists its controls in another way", () => {

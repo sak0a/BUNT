@@ -108,7 +108,8 @@ function notes(app: App): HTMLElement[] {
     repair.disabled = !!game?.running;
     const lines = problems.map(({ line, text }) => h("li", {}, t("controls.badLine", line, text)));
     list.push(note(h("div", {}, h("p", {}, t(problems.length ? "controls.bad" : "controls.encoding")), lines.length > 0 && h("ul", { class: "keys-bad" }, ...lines), h("p", {}, t("controls.repairAbout")), actionRow(repair, open)), "warn"));
-  } else if (!enabled) {
+  }
+  if (!encoding && !enabled) {
     const on = button({ text: t("controls.turnOn"), click: () => void app.run("controls.mouse", { enabled: true }) });
     on.disabled = !!game?.running;
     list.push(note(h("div", {}, h("p", {}, t("controls.off")), actionRow(on)), "warn"));

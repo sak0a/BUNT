@@ -112,9 +112,9 @@ fn read_file(path: &Path) -> io::Result<Option<Vec<u8>>> {
     }
 }
 
-/// The engine reads UTF-8 without a mark at the start.
-fn is_plain(bytes: &[u8]) -> bool {
-    !bytes.starts_with(b"\xef\xbb\xbf") && std::str::from_utf8(bytes).is_ok()
+/// The engine reads every byte as UTF-8 and skips what that spoils. Of UTF-16 it can read nothing.
+fn is_utf16(bytes: &[u8]) -> bool {
+    bytes.starts_with(b"\xff\xfe") || bytes.starts_with(b"\xfe\xff")
 }
 
 /// What the engine reads of a `pad.ini`: nothing when it is not UTF-8.
@@ -150,9 +150,9 @@ struct Controls {
     keys: BTreeMap<&'static str, Vec<String>>,
     /// Labels for exact positions and unnamed keys in the current layout.
     printed: BTreeMap<String, String>,
-    /// Lines the game does not take. It then uses its first keys for everything.
+    /// Lines the game skips.
     problems: Vec<Problem>,
-    /// Saved in a way the game does not read.
+    /// Saved in a way the game does not read. It then uses its first keys for everything.
     encoding: bool,
     enabled: bool,
     sensitivity: f32,
@@ -167,7 +167,7 @@ fn look(ctx: &Ctx) -> Controls {
     let bytes = read_file(&bindings(ctx));
     let unreadable = bytes.is_err();
     let bytes = bytes.ok().flatten();
-    let encoding = bytes.as_deref().is_some_and(|bytes| !is_plain(bytes));
+    let encoding = bytes.as_deref().is_some_and(is_utf16);
     let read = file::read(&bytes.map_or_else(fresh, |bytes| decode_text(&bytes)));
     let printed = read
         .keys
@@ -251,7 +251,7 @@ fn keep_copy(path: &Path, bytes: &[u8]) -> Done {
     unreachable!("some number is free")
 }
 
-/// Writes the keys' file with what `change` makes of it. `anew`: also a file the game does not take, and with a copy of
+/// Writes the keys' file with what `change` makes of it. `anew`: also a file the game does not read, and with a copy of
 /// the old one. In such a file any other change would do nothing, so the player has it repaired first.
 fn edit(
     ctx: &Ctx,
@@ -263,15 +263,17 @@ fn edit(
     let path = bindings(ctx);
     let bytes = read_file(&path)?;
     let old = bytes.as_deref().map_or_else(fresh, decode_text);
-    let is_sound = bytes.as_deref().is_none_or(is_plain) && file::read(&old).problems.is_empty();
-    if !anew && !is_sound {
+    if !anew && bytes.as_deref().is_some_and(is_utf16) {
         return Err(Stop::from(text!("controls.repairFirst")).into());
     }
     let new = change(&old)?;
     if bytes.as_deref() == Some(new.as_bytes()) {
         return Ok(());
     }
-    if anew && let Some(bytes) = &bytes {
+    // Bytes that are no UTF-8 are only guessed at.
+    if let Some(bytes) = &bytes
+        && (anew || std::str::from_utf8(bytes).is_err())
+    {
         keep_copy(&path, bytes)?;
     }
     Ok(written(&path, &new)?)
@@ -423,11 +425,7 @@ pub fn action(ctx: &Arc<Ctx>, name: &str, value: Value) -> Reply {
         }
         "mouse" => {
             let lines = input::<MouseChange>(value)?.lines()?;
-            edit(ctx, false, |old| {
-                Ok(lines.iter().fold(old.to_owned(), |text, (name, value)| {
-                    file::with(&text, name, Some(value))
-                }))
-            })?;
+            edit(ctx, false, |old| Ok(file::with_settings(old, &lines)))?;
         }
         "repair" => edit(ctx, true, |old| Ok(file::repaired(old)))?,
         "reset" => {

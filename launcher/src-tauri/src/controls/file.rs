@@ -57,11 +57,23 @@ pub struct Mouse {
     pub menu_mouse: bool,
 }
 
+impl Default for Mouse {
+    fn default() -> Self {
+        Self {
+            enabled: true,
+            sensitivity: 0.0015,
+            invert_y: false,
+            auto_center: "auto",
+            menu_mouse: true,
+        }
+    }
+}
+
 #[derive(Debug)]
 pub struct Read {
     pub keys: Keys,
     pub mouse: Mouse,
-    /// The lines the engine does not take, by their numbers. It then takes none of the file.
+    /// The lines the engine skips, by their numbers.
     pub problems: Vec<(usize, String)>,
     /// Older files do not have it, and the engine moves some keys of theirs.
     has_camera: bool,
@@ -110,19 +122,25 @@ fn scans(comment: &str) -> impl Iterator<Item = Option<Binding>> {
         .map(Binding::tag)
 }
 
+/// The key of every word with its exact position. Nothing for a word that is no key.
+fn each_key(value: &str, comment: &str) -> impl Iterator<Item = Option<Binding>> {
+    let mut tags = scans(comment);
+    value.split(',').map(move |word| {
+        let tag = tags.next().flatten();
+        let vk = key(word)?;
+        Some(tag.filter(|k| k.vk == vk).unwrap_or(Binding::plain(vk)))
+    })
+}
+
 fn keys_of(value: &str, comment: &str) -> Option<Vec<Binding>> {
     if value.is_empty() || value.eq_ignore_ascii_case("none") {
         return Some(vec![]);
     }
-    let mut tags = scans(comment);
-    value
-        .split(',')
-        .map(|word| {
-            let vk = key(word)?;
-            let tag = tags.next().flatten().filter(|k| k.vk == vk);
-            Some(tag.unwrap_or(Binding::plain(vk)))
-        })
-        .collect()
+    each_key(value, comment).collect()
+}
+
+fn comment(line: &str) -> &str {
+    line.split_once('#').map_or("", |(_, comment)| comment)
 }
 
 /// A line's name and value, without its comment. `None` for a line that is empty without it.
@@ -161,27 +179,83 @@ fn read_line(
         "aircraftfire" => return keys_of(value, "").map(|_| ()),
         _ => {
             let own = schema().control(name)?;
-            let comment = line.split_once('#').map_or("", |(_, tail)| tail);
-            let own_keys = keys.entry(own).or_default();
-            let list = keys_of(value, comment)?;
-            if has_camera {
-                own_keys.extend(list);
-            } else {
-                // Older files move Ctrl to crouch and R to reload in place. Keep
-                // their order alongside the keys already on those actions.
-                for binding in list {
-                    let (action, key) = match (own, binding.vk) {
-                        ("View", b'V') => ("View", Binding::plain(b'M')),
-                        ("LS", 0x11) => ("B", binding),
-                        ("B", b'R') => ("X", binding),
-                        _ => (own, binding),
-                    };
-                    keys.entry(action).or_default().push(key);
-                }
-            }
+            put(own, &keys_of(value, comment(line))?, has_camera, keys);
         }
     }
     Some(())
+}
+
+/// Gives a control the keys of one of its lines.
+fn put(own: &'static str, list: &[Binding], has_camera: bool, keys: &mut Keys) {
+    let own_keys = keys.entry(own).or_default();
+    if has_camera {
+        own_keys.extend(list);
+        return;
+    }
+    // Older files move Ctrl to crouch and R to reload in place. Keep
+    // their order alongside the keys already on those actions.
+    for &binding in list {
+        let (action, key) = match (own, binding.vk) {
+            ("View", b'V') => ("View", Binding::plain(b'M')),
+            ("LS", 0x11) => ("B", binding),
+            ("B", b'R') => ("X", binding),
+            _ => (own, binding),
+        };
+        keys.entry(action).or_default().push(key);
+    }
+}
+
+/// What the engine makes of the lines it does not take (`parse_player`): each costs only itself.
+struct Mended {
+    problems: Vec<(usize, String)>,
+    /// What counts instead of them, by their index. Nothing for a line that names no control.
+    instead: BTreeMap<usize, Option<(&'static str, Vec<Binding>)>>,
+    /// Such a line may have been for any control without one, so these get their first keys.
+    more: Vec<(&'static str, Vec<Binding>)>,
+}
+
+fn mend(text: &str, has_camera: bool) -> Mended {
+    let control = |line| match entry(line) {
+        Some(Ok((name, value))) => schema().control(name).map(|name| (name, value)),
+        _ => None,
+    };
+    let first = |name: &str| {
+        let own = schema().defaults.iter().find(|(own, _)| own == name);
+        own.expect("one of them").1.clone()
+    };
+    let named: Vec<&str> = text.lines().filter_map(|l| Some(control(l)?.0)).collect();
+    let mut mended = Mended {
+        problems: vec![],
+        instead: BTreeMap::new(),
+        more: vec![],
+    };
+    for (i, line) in text.lines().enumerate() {
+        let Some(entry) = entry(line) else { continue };
+        let (mut keys, mut mouse) = (Keys::new(), Mouse::default());
+        let read = entry.ok().and_then(|(name, value)| {
+            read_line(name, value, line, has_camera, &mut keys, &mut mouse)
+        });
+        if read.is_some() {
+            continue;
+        }
+        mended.problems.push((i + 1, line.trim().to_owned()));
+        let instead = control(line).map(|(name, value)| {
+            let mut keys: Vec<_> = each_key(value, comment(line)).flatten().collect();
+            if keys.is_empty() && named.iter().filter(|own| **own == name).count() == 1 {
+                keys = first(name);
+            }
+            (name, keys)
+        });
+        mended.instead.insert(i, instead);
+    }
+    if mended.instead.values().any(Option::is_none) {
+        let without = (schema().defaults.iter())
+            .filter_map(|(name, _)| schema().control(name))
+            .filter(|name| !named.contains(name) && *name != OPTIONAL)
+            .filter(|name| *name != "Camera" && !is_given(name) && !came_later(name));
+        mended.more = without.map(|name| (name, first(name))).collect();
+    }
+    mended
 }
 
 pub fn read(text: &str) -> Read {
@@ -189,29 +263,27 @@ pub fn read(text: &str) -> Read {
     let has_camera = text.lines().any(
         |line| matches!(entry(line), Some(Ok((name, _))) if name.eq_ignore_ascii_case("Camera")),
     );
+    let mended = mend(text, has_camera);
     let mut keys = Keys::new();
-    let mut mouse = Mouse {
-        enabled: true,
-        sensitivity: 0.0015,
-        invert_y: false,
-        auto_center: "auto",
-        menu_mouse: true,
-    };
-    let mut problems = vec![];
+    let mut mouse = Mouse::default();
     for (i, line) in text.lines().enumerate() {
-        let Some(entry) = entry(line) else { continue };
-        let read = entry.ok().and_then(|(name, value)| {
-            read_line(name, value, line, has_camera, &mut keys, &mut mouse)
-        });
-        if read.is_none() {
-            problems.push((i + 1, line.trim().to_owned()));
+        match (mended.instead.get(&i), entry(line)) {
+            (Some(Some((name, own))), _) => put(name, own, has_camera, &mut keys),
+            (None, Some(Ok((name, value)))) => {
+                read_line(name, value, line, has_camera, &mut keys, &mut mouse)
+                    .expect("not one of the problems");
+            }
+            _ => {}
         }
+    }
+    for (name, own) in &mended.more {
+        put(name, own, has_camera, &mut keys);
     }
     fill(&mut keys);
     Read {
         keys,
         mouse,
-        problems,
+        problems: mended.problems,
         has_camera,
     }
 }
@@ -224,17 +296,19 @@ fn came_later(name: &str) -> bool {
         || name.ends_with("More")
 }
 
+/// The controls that have their first keys in every file without a line for them.
+fn is_given(name: &str) -> bool {
+    matches!(name, "Handbrake" | "Focus" | "RightStickMouse")
+        || name.starts_with("Look")
+        || name.starts_with("Aircraft")
+}
+
 /// What the engine gives a file from before a control was there.
 fn fill(keys: &mut Keys) {
     keys.entry("Camera")
         .or_insert_with(|| vec![Binding::plain(b'V')]);
-    let always = |name: &str| {
-        matches!(name, "Handbrake" | "Focus" | "RightStickMouse")
-            || name.starts_with("Look")
-            || name.starts_with("Aircraft")
-    };
     for (name, defaults) in &schema().defaults {
-        if always(name) && !keys.contains_key(name.as_str()) {
+        if is_given(name) && !keys.contains_key(name.as_str()) {
             keys.insert(name, defaults.clone());
         }
     }
@@ -390,64 +464,51 @@ pub fn with_changes(text: &str, changes: &Keys) -> String {
             out = with_keys(&out, name, keys);
         }
     }
-    let after = read(&out).keys;
-    for (name, keys) in &wanted {
-        if after[name] != *keys {
-            out = with_keys(&out, name, keys);
-        }
-    }
-    out
+    keeping(out, &wanted)
 }
 
-/// The file with the lines the engine does not take turned into comments. A control that has no other line gets one with
-/// the keys of the wrong line that are right, else with its first keys. So does one without any line, which may be what
-/// a wrong name meant: without a line it would have no key in the game.
+/// The file with other settings. The keys stay, also those that hang on a wrong line one of the settings had.
+pub fn with_settings(text: &str, settings: &[(&'static str, String)]) -> String {
+    let new = settings
+        .iter()
+        .fold(text.to_owned(), |text, (name, value)| {
+            with(&text, name, Some(value))
+        });
+    keeping(new, &read(text).keys)
+}
+
+fn keeping(mut text: String, wanted: &Keys) -> String {
+    let now = read(&text).keys;
+    for (name, keys) in wanted {
+        if now[name] != *keys {
+            text = with_keys(&text, name, keys);
+        }
+    }
+    text
+}
+
+/// The file with the lines the engine does not take turned into comments, and behind each what the engine reads of it.
+/// The keys in the game stay as they are.
 pub fn repaired(text: &str) -> String {
-    let bad: Vec<usize> = read(text)
-        .problems
-        .into_iter()
-        .map(|(line, _)| line)
-        .collect();
-    let control = |line| match entry(line) {
-        Some(Ok((name, value))) => schema().control(name).map(|name| (name, value)),
-        _ => None,
-    };
-    let good = lines(text).enumerate();
-    let mut there: Vec<&str> = good
-        .filter(|(i, _)| !bad.contains(&(i + 1)))
-        .filter_map(|(_, (line, _))| Some(control(line)?.0))
-        .collect();
+    let before = read(text);
+    let mended = mend(text, before.has_camera);
     let mut out = String::with_capacity(text.len() + 64);
-    for (i, (line, end)) in lines(text).enumerate() {
-        if !bad.contains(&(i + 1)) {
-            out.push_str(line);
+    let line = |name: &str, keys: &[Binding]| format!("{name} = {}", list(keys));
+    for (i, (own, end)) in lines(text).enumerate() {
+        let Some(instead) = mended.instead.get(&i) else {
+            out.push_str(own);
             out.push_str(end);
             continue;
-        }
-        out.push_str(&format!("# {line}{end}"));
-        let Some((name, value)) = control(line).filter(|(name, _)| !there.contains(name)) else {
-            continue;
         };
-        there.push(name);
-        let mut keys: Vec<_> = value
-            .split(',')
-            .filter_map(key)
-            .map(Binding::plain)
-            .collect();
-        if keys.is_empty() {
-            let first = schema().defaults.iter().find(|(own, _)| own == name);
-            keys = first.expect("one of them").1.clone();
-        }
-        if name != OPTIONAL || !keys.is_empty() {
-            push_line(&mut out, &format!("{name} = {}", list(&keys)), end_of(text));
+        out.push_str(&format!("# {own}{end}"));
+        if let Some((name, keys)) = instead
+            && !keys.is_empty()
+        {
+            push_line(&mut out, &line(name, keys), end_of(text));
         }
     }
-    let after = read(&out).keys;
-    for (name, keys) in &schema().defaults {
-        let is_lost = !there.contains(&name.as_str()) && after[name.as_str()].is_empty();
-        if is_lost && !came_later(name) && !keys.is_empty() {
-            push_line(&mut out, &format!("{name} = {}", list(keys)), end_of(text));
-        }
+    for (name, keys) in &mended.more {
+        push_line(&mut out, &line(name, keys), end_of(text));
     }
-    out
+    keeping(out, &before.keys)
 }

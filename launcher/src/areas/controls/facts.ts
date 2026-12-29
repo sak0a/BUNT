@@ -18,9 +18,9 @@ export interface GameControls {
   keys: Readonly<Record<string, readonly string[]>>;
   /** Labels for exact positions and unnamed keys in the current layout. */
   printed: Readonly<Record<string, string>>;
-  /** Lines the game does not take. It then uses its standard keys for everything. */
+  /** Lines the game skips. */
   problems: readonly { line: number; text: string }[];
-  /** Saved in a format the game does not read. */
+  /** Saved in a format the game does not read. It then uses its standard keys for everything. */
   encoding: boolean;
   enabled: boolean;
   sensitivity: number;
