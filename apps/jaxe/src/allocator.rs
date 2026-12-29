@@ -4,10 +4,10 @@ use std::ffi::{c_int, c_long};
 
 use mimalloc::sys::{
     mi_option_arena_purge_immediate_size, mi_option_arena_purge_mult, mi_option_remap_threshold,
-    mi_option_set_default,
+    mi_option_set_default, mi_option_stats_merge_threshold,
 };
 
-/// Three defaults of mimalloc 3.7.3 put back to what 3.3.2 did, which every
+/// Four defaults of mimalloc 3.7.3 put back to what 3.3.2 did, which every
 /// figure of ours was taken with:
 /// - freed memory goes back to the system after the purge delay of 1 s, not
 ///   after four times that;
@@ -15,13 +15,18 @@ use mimalloc::sys::{
 ///   buffer of that size taken again every frame would be committed and
 ///   zeroed anew each time;
 /// - a block of 32 MiB and more grows as any other; 3.7.3 moves it to a
-///   reservation of its own, twice its size.
+///   reservation of its own, twice its size;
+/// - a thread's statistics go to the process's when it ends; 3.7.3 adds them
+///   up after every 4 MiB, which for blocks of a megabyte was half their cost.
 ///
-/// The two sizes are in KiB; `i32::MAX` of them is 2 TiB, 0 is off.
-const DEFAULTS: [(c_int, c_long); 3] = [
+/// The first two sizes are in KiB; `i32::MAX` of them is 2 TiB, 0 is off. One
+/// more is set as the crate is built: `MIMALLOC_DEFINES` in
+/// `.cargo/config.toml`.
+const DEFAULTS: [(c_int, c_long); 4] = [
     (mi_option_arena_purge_mult, 1),
     (mi_option_arena_purge_immediate_size, i32::MAX as c_long),
     (mi_option_remap_threshold, 0),
+    (mi_option_stats_merge_threshold, 0),
 ];
 
 /// Sets [`DEFAULTS`]. A `MIMALLOC_*` environment variable of the player's
@@ -52,6 +57,22 @@ mod tests {
         // SAFETY: as above.
         let delay = unsafe { mimalloc::sys::mi_option_get(mimalloc::sys::mi_option_purge_delay) };
         assert_eq!(delay, 1000, "3.3.2's own, in ms");
+    }
+
+    /// Blocks of 100 KiB lie side by side in a page of many. In pages of
+    /// their own each begins at a slice of 64 KiB, so 128 KiB after the last.
+    #[test]
+    fn blocks_of_a_hundred_kib_share_their_pages() {
+        let blocks: Vec<_> = (0..16)
+            .map(|_| Vec::<u8>::with_capacity(100 << 10))
+            .collect();
+        let mut at: Vec<_> = blocks.iter().map(|b| b.as_ptr() as usize).collect();
+        at.sort_unstable();
+        let nearest = at.windows(2).map(|w| w[1] - w[0]).min().unwrap();
+        assert!(
+            nearest < 120 << 10,
+            "{nearest} bytes apart: built without MIMALLOC_DEFINES of .cargo/config.toml"
+        );
     }
 }
 
