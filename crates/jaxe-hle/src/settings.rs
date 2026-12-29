@@ -71,7 +71,7 @@ struct Opt {
 // of the saved choice so moving the profile to another GPU works.
 fn layer_default(target: Target) -> Option<&'static str> {
     if target == Target::FOG_RESOLUTION {
-        Some(if jaxe_gpu::default_fog_percent() == 100 { "100%" } else { "75%" })
+        jaxe_gpu::default_fog_percent().map(|p| if p == 100 { "100%" } else { "75%" })
     } else {
         target.layer_default()
     }
@@ -87,7 +87,9 @@ impl Opt {
             // Both the title flag and the grid hook must see the same default.
             .or_else(|| {
                 (self.def.target == Target::FOG_RESOLUTION)
-                    .then(|| f64::from(jaxe_gpu::default_fog_percent()))
+                    .then(jaxe_gpu::default_fog_percent)
+                    .flatten()
+                    .map(f64::from)
             })
     }
 

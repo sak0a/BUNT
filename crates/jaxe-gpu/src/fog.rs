@@ -23,9 +23,24 @@ mod tests;
 // device selection, so querying the menu must never create a D3D12 device.
 static FULL_DEFAULT: AtomicBool = AtomicBool::new(false);
 
-/// Automatic fog resolution. Explicit choices stay independent of the adapter.
-pub fn default_fog_percent() -> u32 {
-    if FULL_DEFAULT.load(Relaxed) { 100 } else { 75 }
+/// The fog resolution while the player has not chosen one, in percent; `None`:
+/// the title's own, 37.5 or 50 percent, which is left alone.
+/// `JAXE_FOG_DEFAULT` says which: `title`, `75` or `100`. Anything else, or
+/// nothing, goes by the card. A choice in the settings stands above it.
+pub fn default_fog_percent() -> Option<u32> {
+    static ASKED: OnceLock<Option<Option<u32>>> = OnceLock::new();
+    let asked = *ASKED.get_or_init(|| asked_default(std::env::var("JAXE_FOG_DEFAULT").ok().as_deref()));
+    asked.unwrap_or(Some(if FULL_DEFAULT.load(Relaxed) { 100 } else { 75 }))
+}
+
+/// What a value of `JAXE_FOG_DEFAULT` asks for, if it does.
+fn asked_default(value: Option<&str>) -> Option<Option<u32>> {
+    match value?.trim().trim_end_matches('%') {
+        v if v.eq_ignore_ascii_case("title") => Some(None),
+        "75" => Some(Some(75)),
+        "100" => Some(Some(100)),
+        _ => None,
+    }
 }
 
 pub(crate) fn select_default(gpu: &crate::host::Host) {
@@ -33,7 +48,10 @@ pub(crate) fn select_default(gpu: &crate::host::Host) {
         prefer_full(vendor, device, &gpu.adapter_name(), gpu.adapter_memory())
     });
     FULL_DEFAULT.store(full, Relaxed);
-    tracing::info!(percent = default_fog_percent(), "automatic fog resolution");
+    match default_fog_percent() {
+        Some(percent) => tracing::info!(percent, "automatic fog resolution"),
+        None => tracing::info!("automatic fog resolution: the title's own (JAXE_FOG_DEFAULT=title)"),
+    }
 }
 
 // Conservative starting points for unmeasured devices. Follow the launcher's

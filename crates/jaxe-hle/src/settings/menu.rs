@@ -3940,6 +3940,60 @@ mod display_tests {
         std::fs::remove_dir_all(dir).unwrap();
     }
 
+    /// `JAXE_FOG_DEFAULT=title`, which is read once: in a process of its own.
+    #[test]
+    fn fog_keeps_the_titles_value_until_it_is_chosen_where_asked() {
+        const CHILD: &str = "JAXE_TEST_FOG_TITLE";
+        const GRID: &str = "volumetrics_raymarch_resolution_unclamped";
+        if std::env::var_os(CHILD).is_none() {
+            let thread = std::thread::current();
+            let out = std::process::Command::new(std::env::current_exe().unwrap())
+                .args(["--exact", thread.name().unwrap(), "--nocapture"])
+                .env(CHILD, "1")
+                .env("JAXE_FOG_DEFAULT", "title")
+                .output()
+                .unwrap();
+            let log = String::from_utf8_lossy(&out.stdout);
+            assert!(out.status.success() && log.contains("1 passed"), "{log}{}", String::from_utf8_lossy(&out.stderr));
+            return;
+        }
+        let dir = std::env::temp_dir().join(format!("jaxe-fog-title-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("settings.ini");
+        let flag = |title: u8| {
+            let mut block = [0u8; jaxe_game::settings::BLOCK_SIZE];
+            block[0x5e8] = title;
+            // SAFETY: the test owns this whole writable settings block.
+            unsafe { crate::settings::applying(block.as_mut_ptr()) };
+            block[0x5e8]
+        };
+        // Nothing chosen: no grid of ours and the title's own flag, whichever it is.
+        std::fs::write(&path, "[picture]\n").unwrap();
+        load(path.clone());
+        assert_eq!(crate::settings::fine_fog_grid(), None);
+        assert_eq!([flag(0), flag(1)], [0, 1]);
+        {
+            let mut locked = state();
+            let s = locked.as_mut().unwrap();
+            s.live = true;
+            let o = s.opts.iter().position(|o| o.def.key == GRID).unwrap();
+            assert!(s.opts[o].text(None).starts_with("title"), "{}", s.opts[o].text(None));
+            assert_eq!(default_choice(s.opts[o].def), None);
+            // The slider still starts, at its first figure.
+            camera_slider::edit(s, o, 0, RIGHT);
+            assert_eq!(s.menu.edit, Some(1));
+            camera_slider::edit(s, o, 1, BACK);
+        }
+        // A choice stands above it.
+        for (text, percent, title) in [("100%", Some(100), 0), ("75%", Some(75), 0), ("on", None, 0), ("off", None, 1)] {
+            std::fs::write(&path, format!("[picture]\n{GRID} = {text}\n")).unwrap();
+            load(path.clone());
+            assert_eq!(crate::settings::fine_fog_grid(), percent, "{text}");
+            assert_eq!(flag(title), u8::from(text != "off"), "{text}");
+        }
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
     // Start from the old Untested entry. The Picture slider saves the same
     // key and leaves the running grid unchanged until settings are reloaded.
     fn fog_grid_in_f10(path: &std::path::Path) {

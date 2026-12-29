@@ -247,6 +247,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_FIRST_PERSON` | [settings.rs](../crates/jaxe-game/src/settings.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_FIXED_PARITY` | [build.rs](../apps/jaxe/build.rs), [shader_replace.rs](../crates/jaxe-gpu/src/shader_replace.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_FLICKER_DIR` | [diagnostic_tests.rs](../crates/jaxe-gpu/src/host/diagnostic_tests.rs), [screenshot.rs](../crates/jaxe-gpu/src/screenshot.rs) |
+| `JAXE_FOG_DEFAULT` | [fog.rs](../crates/jaxe-gpu/src/fog.rs), [menu.rs](../crates/jaxe-hle/src/settings/menu.rs) |
 | `JAXE_FOG_FILTER` | [fog.rs](../crates/jaxe-gpu/src/fog.rs) |
 | `JAXE_FOG_FIX` | [fog_tests.rs](../crates/jaxe-gpu/src/pipeline/host/fog_tests.rs), [fog_fix.rs](../crates/jaxe-shader/src/emit/by_hash/fog_fix.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs), [fog_reconstruction.rs](../crates/jaxe-shader/tests/fog_reconstruction.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_FOG_TILE_BOUNDS` | [by_hash.rs](../crates/jaxe-shader/src/emit/by_hash.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs) |
@@ -718,6 +719,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_TEST_EXTRA_LANE` | [tests.rs](../crates/jaxe-gpu/src/pipeline/make/extra/tests.rs) |
 | `JAXE_TEST_FOG_CACHE` | [fog_tests.rs](../crates/jaxe-gpu/src/pipeline/host/fog_tests.rs) |
 | `JAXE_TEST_FOG_HITS` | [fog_tests.rs](../crates/jaxe-gpu/src/pipeline/host/fog_tests.rs) |
+| `JAXE_TEST_FOG_TITLE` | [menu.rs](../crates/jaxe-hle/src/settings/menu.rs) |
 | `JAXE_TEST_FSR_ADVICE_CHILD` | [frame_lab.rs](../crates/jaxe-gpu/src/frame_lab.rs) |
 | `JAXE_TEST_GATHER_CHILD` | [rx6000_gather.rs](../crates/jaxe-shader/tests/rx6000_gather.rs) |
 | `JAXE_TEST_GRAPHS` | [tree.rs](../crates/jaxe-shader/src/emit/bitcode/tree.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs) |

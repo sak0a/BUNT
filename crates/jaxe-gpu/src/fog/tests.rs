@@ -29,6 +29,23 @@ fn automatic_fog_reserves_full_resolution_for_known_desktop_cards() {
 }
 
 #[test]
+fn only_a_known_word_takes_the_default_from_the_card() {
+    for (value, wanted) in [
+        ("title", Some(None)),
+        (" Title ", Some(None)),
+        ("75", Some(Some(75))),
+        ("100%", Some(Some(100))),
+        ("", None),
+        ("0", None),
+        ("50", None),
+        ("auto", None),
+    ] {
+        assert_eq!(asked_default(Some(value)), wanted, "{value:?}");
+    }
+    assert_eq!(asked_default(None), None);
+}
+
+#[test]
 fn classified_fog_needs_both_lists_at_the_same_table() {
     let mut pair = Pending::default();
     assert!(!pair.follows(LAST, 32));
