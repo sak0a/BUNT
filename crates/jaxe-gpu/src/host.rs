@@ -3904,8 +3904,134 @@ fn enhanced_barriers(device: &ID3D12Device) -> windows::core::Result<bool> {
         && list.cast::<ID3D12GraphicsCommandList9>().is_ok())
 }
 
-/// Places of a list's `held_lately`.
-const HELD_LATELY: usize = 8;
+/// Copies a list holds, each at the place its address falls on: one found
+/// here is held, one not found may be. A frame's draws take turns between
+/// more than a handful of copies (vertex and index buffers, root views), and
+/// of two at one place each use takes the list's lock. More places after
+/// LarpCity (d611761, by gamingwithhomie), GPL-3.0-or-later.
+struct HeldLately([std::sync::atomic::AtomicUsize; HELD_LATELY]);
+
+const HELD_LATELY: usize = 64;
+
+impl HeldLately {
+    fn new() -> Self {
+        Self([const { std::sync::atomic::AtomicUsize::new(0) }; HELD_LATELY])
+    }
+
+    /// The place of the copy at address `copy`. Copies are allocations of
+    /// one size, whose addresses can agree in any few bits, and one product
+    /// puts them on a few places where they lie at certain steps (96 bytes:
+    /// 24 copies on 12 places in pairs). The second product comes from all
+    /// the bits of the first.
+    #[inline(always)]
+    fn place(copy: usize) -> usize {
+        const { assert!(HELD_LATELY.is_power_of_two()) };
+        const ODD: u64 = 0x9E37_79B9_7F4A_7C15;
+        let once = (copy as u64).wrapping_mul(ODD);
+        let twice = (once ^ once >> 32).wrapping_mul(ODD);
+        (twice >> (u64::BITS - HELD_LATELY.ilog2())) as usize
+    }
+
+    #[inline(always)]
+    fn has(&self, copy: usize) -> bool {
+        self.0[Self::place(copy)].load(Ordering::Relaxed) == copy
+    }
+
+    fn note(&self, copy: usize) {
+        self.0[Self::place(copy)].store(copy, Ordering::Relaxed);
+    }
+
+    fn clear(&self) {
+        self.0.iter().for_each(|held| held.store(0, Ordering::Relaxed));
+    }
+}
+
+#[cfg(test)]
+mod held_lately_tests {
+    use super::{FastSet, HeldLately};
+
+    fn dice(mut seed: u64) -> impl FnMut(usize) -> usize {
+        move |n| {
+            seed ^= seed << 13;
+            seed ^= seed >> 7;
+            seed ^= seed << 17;
+            (seed % n as u64) as usize
+        }
+    }
+
+    /// The answer, whether a copy is the list's first hold of it, is the
+    /// list's own record's: a place never says held of one that is not.
+    #[test]
+    fn a_copy_is_new_exactly_once_until_the_list_is_cleared() {
+        let mut below = dice(0x9E37_79B9_7F4A_7C15);
+        let lately = HeldLately::new();
+        let (mut held, mut plain) = (FastSet::default(), FastSet::default());
+        for _ in 0..200_000 {
+            if below(700) == 0 {
+                lately.clear();
+                held.clear();
+                plain.clear();
+            }
+            let copy = 0x1_9C40_0000 + 512 * below(300);
+            // As `HostList::hold_copy` asks.
+            let first = !lately.has(copy) && {
+                let first = held.insert(copy);
+                lately.note(copy);
+                first
+            };
+            assert_eq!(first, plain.insert(copy), "{copy:#x}");
+        }
+    }
+
+    /// Whatever the step between copies, copies in turn are found without
+    /// the lock: with steps of 512 bytes the bits from 6 up name one place
+    /// of eight.
+    #[test]
+    fn copies_used_in_turn_are_found_whatever_lies_between_them() {
+        for step in (64..=4096).step_by(16) {
+            let lately = HeldLately::new();
+            let copies: Vec<usize> = (0..24).map(|i| 0x1_9C40_0000 + i * step).collect();
+            let mut found = 0;
+            for round in 0..5 {
+                for &copy in &copies {
+                    found += usize::from(round > 0 && lately.has(copy));
+                    lately.note(copy);
+                }
+            }
+            // (Of 96 uses past the first round.)
+            assert!(found >= 24, "step {step}: {found} of 96");
+        }
+    }
+
+    #[test]
+    #[ignore = "a measurement: run in an optimized build with --ignored --nocapture"]
+    fn cost_of_holding_copies_in_turn() {
+        // SAFETY: the least of a list's record of its copies: a lock and a set.
+        let record = std::sync::Mutex::new(FastSet::<usize>::default());
+        for (name, places) in [("eight places", 8usize), ("sixty-four", 64)] {
+            for count in [4usize, 8, 16, 32, 64, 128] {
+                let lately = HeldLately::new();
+                let copies: Vec<usize> = (0..count).map(|i| 0x1_9C40_0000 + i * 576).collect();
+                let place = |copy: usize| if places == 8 { (copy >> 6) % 8 } else { HeldLately::place(copy) };
+                let mut best = f64::MAX;
+                for _ in 0..9 {
+                    let start = std::time::Instant::now();
+                    for _ in 0..200_000 / count {
+                        for &copy in &copies {
+                            let at = &lately.0[place(std::hint::black_box(copy))];
+                            if at.load(super::Ordering::Relaxed) != copy {
+                                record.lock().unwrap().insert(copy);
+                                at.store(copy, super::Ordering::Relaxed);
+                            }
+                        }
+                    }
+                    best = best.min(start.elapsed().as_nanos() as f64 / (200_000 / count * count) as f64);
+                }
+                println!("{name}, {count} copies in turn: {best:.2} ns a hold");
+            }
+        }
+    }
+}
 
 /// A host command list, recorded from allocators of the threads that open
 /// it (`crate::allocators`).
@@ -3930,7 +4056,7 @@ pub(crate) struct HostList {
     /// its address falls on, 0 for none: [`HostList::hold_copy`] of one of
     /// them returns with no lock. Written with `deferred` locked, and
     /// emptied with it ([`HostList::clear`]), so a copy found here is held.
-    held_lately: [std::sync::atomic::AtomicUsize; HELD_LATELY],
+    held_lately: HeldLately,
     /// Upload memory for data the list's draws make (expanded vertices),
     /// reused after a reset.
     scratch: Mutex<Scratch>,
@@ -9524,7 +9650,7 @@ impl Host {
                 list7,
                 list9,
                 deferred: Mutex::default(),
-                held_lately: Default::default(),
+                held_lately: HeldLately::new(),
                 scratch: Mutex::default(),
                 named: Mutex::default(),
                 entries: Mutex::default(),
@@ -15698,9 +15824,7 @@ impl HostList {
         {
             let mut deferred = self.deferred();
             deferred.clear();
-            for held in &self.held_lately {
-                held.store(0, Ordering::Relaxed);
-            }
+            self.held_lately.clear();
         }
         #[cfg(feature = "diagnostics")]
         crate::texlevels::reset(std::ptr::from_ref(self) as usize);
@@ -17248,9 +17372,7 @@ impl HostList {
     /// and the heap pass ask at their every use).
     pub(crate) fn hold_copy(&self, shadow: &std::sync::Arc<crate::shadow::Shadow>) -> bool {
         let copy = std::sync::Arc::as_ptr(shadow) as usize;
-        // (A copy is its own line of memory at least: the bits above 6.)
-        let lately = &self.held_lately[(copy >> 6) % HELD_LATELY];
-        let first = if lately.load(Ordering::Relaxed) == copy {
+        let first = if self.held_lately.has(copy) {
             false
         } else {
             let mut deferred = self.deferred();
@@ -17261,7 +17383,7 @@ impl HostList {
                 }
                 std::collections::hash_map::Entry::Occupied(_) => false,
             };
-            lately.store(copy, Ordering::Relaxed);
+            self.held_lately.note(copy);
             first
         };
         #[cfg(feature = "diagnostics")]
