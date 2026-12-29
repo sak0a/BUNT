@@ -30,7 +30,7 @@ def engine_changed(base, head):
     return any(engine_path(path) for path in paths)
 
 
-def check_drive(root, base, head, engine):
+def check_drive(root, base, head, engine, background=False):
     builds = json.loads((root / "builds.json").read_text(encoding="utf-8-sig"))
     compare.require(isinstance(builds, dict), "expected a build record")
     compare.require(
@@ -40,7 +40,7 @@ def check_drive(root, base, head, engine):
     variable = builds.get("variable", "engine")
     compare.require(isinstance(variable, str), "invalid comparison variable")
     compare.require(not engine or variable == "engine", "engine changes need two measured builds")
-    report = compare.compare(root, variable)
+    report = compare.compare(root, variable, background=background)
     compare.require(
         report["engines"] == {side: builds.get(side) for side in "AB"},
         "recorded build hashes do not match the measured engines",
@@ -64,6 +64,8 @@ def main():
         help="For a low-risk change with no performance goal, explain why and give two observed results",
     )
     evidence.add_argument("--drive", action="append", type=Path, help="Private comparison directory")
+    parser.add_argument("--background", action="store_true",
+                        help="Every drive ran in the background throughout. Reported, but never enough to merge")
     args = parser.parse_args()
     if not all(re.fullmatch("[0-9a-f]{40}", sha) for sha in (args.base, args.head)):
         parser.error("Use full lowercase base and head commit IDs.")
@@ -83,7 +85,7 @@ def main():
         clear = True
         for index, root in enumerate(args.drive, 1):
             print(f"Drive {index}", end=" ")
-            if not check_drive(root, args.base, args.head, engine):
+            if not check_drive(root, args.base, args.head, engine, args.background):
                 clear = False
         compare.require(clear, "resolve every regression or review finding before merging")
     except (ValueError, OSError, csv.Error, OverflowError, subprocess.CalledProcessError) as exc:

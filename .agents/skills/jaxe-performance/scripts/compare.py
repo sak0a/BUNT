@@ -24,6 +24,9 @@ POOLED = ("p99_ms", "p999_ms", "max_ms")
 STRETCH = (8, 25)
 # Figures outside the verdict and the percent at which a loss in them is said beside it.
 BESIDE = {"low_1pct_fps": LIMITS["p99_ms"], "low_01pct_fps": LIMITS["p999_ms"]}
+# Said of every comparison with --background. `window_foreground` is 0 for a minimized window too.
+BACKGROUND = ("measured in the background: these laps stand for a comparison of equal conditions only, not for "
+              "foreground play, and the runner's record has to show that the window stayed visible")
 COLUMNS = {
     "unix_ms",
     "present_us",
@@ -199,7 +202,17 @@ def cadence(samples):
     }
 
 
-def score(text, start, end, kept=None, *, with_window=False):
+def background_limit(config):
+    """Why the engine may have held a lap in the background to a frame rate (crates/jaxe-gpu/src/frame.rs)."""
+    value = config.get("JAXE_BACKGROUND_FPS", "")
+    if value == "<redacted>":
+        return "JAXE_BACKGROUND_FPS is redacted, so a frame limit in the background cannot be ruled out"
+    if re.fullmatch(r"\+?[0-9]+", value) and 5 <= int(value) <= 60:
+        return f"JAXE_BACKGROUND_FPS={value} limits the frames of a game in the background"
+    return None
+
+
+def score(text, start, end, kept=None, *, with_window=False, background=False):
     rows = csv.DictReader(io.StringIO(text), strict=True)
     fields = rows.fieldnames or []
     require(
@@ -218,7 +231,11 @@ def score(text, start, end, kept=None, *, with_window=False):
         require(None not in row and None not in row.values(), "incomplete CSV row")
         now = int(row["unix_ms"])
         if start <= now <= end and "window_foreground" in fields:
-            require(row["window_foreground"] == "1", "game window focus lost or unverified")
+            if background:
+                require(row["window_foreground"] == "0",
+                        "not in the background throughout: the game window was in front or its focus is unverified")
+            else:
+                require(row["window_foreground"] == "1", "game window focus lost or unverified")
         misses = int(row["shader_cache_misses"])
         require(misses >= 0 and now > 0, "invalid telemetry")
         if previous is None:
@@ -517,7 +534,7 @@ def route_identity(text, detached):
     return marker[1]
 
 
-def load_run(folder, kept=None):
+def load_run(folder, kept=None, *, background=False):
     hashes = {}
     cli = (folder / "profile.txt").is_file()
     require(not (cli and list(folder.glob("settings*.txt"))), "ambiguous settings files")
@@ -534,11 +551,14 @@ def load_run(folder, kept=None):
     )
     perf_dir = folder / "logs" if cli and (folder / "logs").is_dir() else folder
     perf = read_one(perf_dir, "perf*.csv", hashes)
-    result, scored, pressure = score(perf, start, end, kept, with_window=True)
+    limit = background_limit(config) if background else None
+    require(limit is None, limit)
+    result, scored, pressure = score(perf, start, end, kept, with_window=True, background=background)
     # Say only what a capture recorded. Reports for older captures keep their exact form.
     recorded = {}
     if "window_foreground" in next(csv.reader(io.StringIO(perf))):
-        recorded["window_focus"] = "verified"  # score() refuses any other lap
+        # score() refuses any other lap
+        recorded["window_focus"] = "background" if background else "verified"
     if setup := drive_setup(log):
         recorded["drive_setup"] = setup
     work = activity_log(folder, hashes, (start, end), scored=scored)
@@ -584,7 +604,7 @@ def differences(a, b):
     return {k for k in a.keys() | b.keys() if a.get(k) != b.get(k)}
 
 
-def assess(runs, pooled=None):
+def assess(runs, pooled=None, *, background=False):
     arms = [[v["metrics"] for k, v in runs.items() if k.startswith(side)] for side in "AB"]
     summary = {}
     failures, review = [], []
@@ -609,7 +629,12 @@ def assess(runs, pooled=None):
     if len(runs) < 8:
         review.append("one ABBA block only")
     unverified = [name for name, run in runs.items() if "window_focus" not in run]
-    if len(unverified) == len(runs):
+    if background:
+        review.append(BACKGROUND)
+        if unverified:
+            review.append(f"window focus not recorded in {', '.join(unverified)}: the runner's record has to show the "
+                          "same background state there")
+    elif len(unverified) == len(runs):
         review.append("window focus not recorded in any run: show separately that the game was in front throughout")
     elif unverified:
         review.append(f"window focus not recorded in {', '.join(unverified)}, needs separate evidence")
@@ -723,7 +748,7 @@ def pool(intervals):
     return result
 
 
-def compare(root, variable):
+def compare(root, variable, *, background=False):
     require(variable == "engine" or re.fullmatch(r"JAXE_[A-Z0-9_]+", variable), "invalid variable")
     entries = {p.name for p in root.iterdir() if p.is_dir()}
     require(
@@ -734,7 +759,7 @@ def compare(root, variable):
     for name in ORDER[: len(entries)]:
         try:
             intervals[name] = []
-            config, output, run = load_run(root / name, intervals[name])
+            config, output, run = load_run(root / name, intervals[name], background=background)
             require(not run["blockers"], ", ".join(run["blockers"]))
             if runs:
                 require(run["route_blake3"] == runs["A1"]["route_blake3"], "route_blake3 differs from A1")
@@ -759,12 +784,13 @@ def compare(root, variable):
         differences(configs["A"], configs["B"]) == {variable}, "expected only the declared change across arms"
     )
     pooled = pool(intervals)
-    verdict = assess(runs, pooled)
+    verdict = assess(runs, pooled, background=background)
     return dict(
         variable=variable,
         route=configs["A"]["route"],
         route_blake3=runs["A1"]["route_blake3"],
         engines={k: v["engine"] for k, v in configs.items()},
+        **({"focus": "background"} if background else {}),
         **verdict,
         pooled=pooled,
         beside_verdict=beside(verdict["summary"]),
@@ -777,6 +803,10 @@ def main():
     parser.add_argument("--variable", default="engine", help="engine or one effective JAXE_* switch")
     parser.add_argument(
         "--inspect", action="store_true", help="diagnostics for one run, always requires review"
+    )
+    parser.add_argument(
+        "--background", action="store_true",
+        help="every lap ran with the game visible and never in front. Never clear, at best a review",
     )
     parser.add_argument("--activity", action="store_true", help="check execution counters in one run folder")
     keys = COUNTERS + RUNTIME_COUNTERS + CACHE_COUNTERS + FRAME_COUNTERS + BARRIER_COUNTERS + DETAIL_COUNTERS
@@ -793,10 +823,11 @@ def main():
             return 0
         require(not args.require, "--require needs --activity")
         if args.inspect:
-            config, _, run = load_run(args.root)
-            report = dict(status="REVIEW", engine=config["engine"], route=config["route"], **run)
+            config, _, run = load_run(args.root, background=args.background)
+            focus = {"focus": "background"} if args.background else {}
+            report = dict(status="REVIEW", engine=config["engine"], route=config["route"], **focus, **run)
         else:
-            report = compare(args.root, args.variable)
+            report = compare(args.root, args.variable, background=args.background)
     except (ValueError, OSError, csv.Error, OverflowError) as exc:
         report = {"status": "INVALID", "reason": str(exc)}
     print(json.dumps(report, indent=2, allow_nan=False))

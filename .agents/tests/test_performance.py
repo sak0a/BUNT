@@ -107,7 +107,7 @@ def fixture(root, mode="flat", *, cli=False, switch=False, runs=8, legacy=False,
                     ]
                 )
         if focus:
-            newer_columns(folder)
+            newer_columns(folder, "1" if focus is True else focus)
 
 
 class WindowFocusTests(unittest.TestCase):
@@ -441,6 +441,20 @@ class MergeTests(unittest.TestCase):
         text = self.check_merge("--drive", "drive", expected=0)
         self.assertIn("Drive 1 TIMING_CLEAR\n  B is worse outside the verdict: low_1pct_fps falls from 50.0 to 4", text)
         self.assertIn("  B is worse outside the verdict: low_01pct_fps falls from 50.0 to 22", text)
+
+    def test_laps_in_the_background_are_reported_and_never_enough_to_merge(self):
+        fixture(self.drive, focus="0")
+        self.record(self.drive)
+        self.assertIn("HOLD - A1: game window focus lost or unverified", self.check_merge("--drive", "drive"))
+        text = self.check_merge("--drive", "drive", "--background")
+        self.assertIn("Drive 1 REVIEW measured in the background: these laps stand for a comparison of equal "
+                      "conditions only, not for foreground play", text)
+        self.assertIn("HOLD - resolve every regression or review finding", text)
+        worse = self.root / "worse"
+        worse.mkdir()
+        fixture(worse, mode="freeze", focus="0")
+        self.record(worse)
+        self.assertIn("REGRESSION h500", self.check_merge("--drive", "worse", "--background"))
 
 
 class DriveTests(unittest.TestCase):
@@ -855,6 +869,96 @@ class DriveTests(unittest.TestCase):
         for name in ("A1", "B1", "B2", "A2", "A3", "B3", "B4", "A4"):
             newer_columns(self.root / name, "0" if name == "B3" else "1")
         self.assertEqual(self.cli(2)["reason"], "B3: game window focus lost or unverified")
+
+    def set_everywhere(self, line, *names):
+        for name in names or gate.ORDER:
+            path = next(iter((self.root / name).glob("settings*.txt")), self.root / name / "profile.txt")
+            coding = "utf-16" if path.name.startswith("settings") else "utf-8"
+            path.write_text(path.read_text(encoding=coding) + line + "\n", encoding=coding)
+
+    def test_background_mode_needs_the_background_in_every_second_of_every_run(self):
+        fixture(self.root, focus="0")
+        # Without the option nothing changes.
+        self.assertEqual(self.cli(2)["reason"], "A1: game window focus lost or unverified")
+        report = self.cli(3, "--background")
+        self.assertEqual((report["status"], report["focus"], report["failures"], report["review"]),
+                         ("REVIEW", "background", [], [gate.BACKGROUND]))
+        self.assertEqual({run["window_focus"] for run in report["runs"].values()}, {"background"})
+        path = self.root / "B3/perf-1.csv"
+        kept = path.read_text()
+        for row, value in ((3, "1"), (40, "1"), (40, ""), (40, "unknown"), (94, "1")):
+            lines = kept.splitlines()
+            self.assertTrue(lines[row].endswith(",0"))
+            lines[row] = lines[row][:-1] + value
+            path.write_text("\n".join(lines) + "\n")
+            with self.subTest(row=row, value=value):
+                self.assertRegex(self.cli(2, "--background")["reason"], "^B3: not in the background throughout")
+        # After the lap it may come back to the front.
+        lines = kept.splitlines()
+        lines[96] = lines[96][:-1] + "1"
+        path.write_text("\n".join(lines) + "\n")
+        self.cli(3, "--background")
+
+    def test_background_and_foreground_runs_never_mix(self):
+        fixture(self.root)
+        self.cli(0)
+        self.assertRegex(self.cli(2, "--background")["reason"], "^A1: not in the background throughout")
+        for name in gate.ORDER:
+            if name.startswith("B"):
+                path = self.root / name / "perf-1.csv"
+                path.write_text(path.read_text().replace(",5120,1", ",5120,0"))
+        self.assertRegex(self.cli(2)["reason"], "^B1: game window focus lost")
+        self.assertRegex(self.cli(2, "--background")["reason"], "^A1: not in the background throughout")
+
+    def test_a_frame_limit_for_the_background_invalidates_laps_measured_there(self):
+        fixture(self.root, focus="0")
+        for value in ("0", "4", "61", "off", "240"):
+            # What the engine does not take for a limit.
+            self.assertIsNone(gate.background_limit({"JAXE_BACKGROUND_FPS": value}), value)
+        for value in ("5", "15", "+30", "60"):
+            self.assertIn("limits the frames", gate.background_limit({"JAXE_BACKGROUND_FPS": value}), value)
+        self.assertIn("cannot be ruled out", gate.background_limit({"JAXE_BACKGROUND_FPS": "<redacted>"}))
+        self.assertIsNone(gate.background_limit({}))
+        self.set_everywhere("JAXE_BACKGROUND_FPS=0")
+        self.cli(3, "--background")
+        self.set_everywhere("JAXE_PAUSE_FPS=60")
+        self.cli(3, "--background")
+
+    def test_a_background_limit_in_one_arm_is_enough_and_does_not_matter_in_front(self):
+        for arms, first in (("B", "B1"), ("AB", "A1")):
+            with tempfile.TemporaryDirectory() as root:
+                self.root = Path(root)
+                fixture(self.root, focus="0")
+                self.set_everywhere("JAXE_BACKGROUND_FPS=15", *(n for n in gate.ORDER if n[0] in arms))
+                self.assertEqual(self.cli(2, "--background")["reason"],
+                                 f"{first}: JAXE_BACKGROUND_FPS=15 limits the frames of a game in the background")
+        with tempfile.TemporaryDirectory() as root:
+            self.root = Path(root)
+            fixture(self.root)
+            self.set_everywhere("JAXE_BACKGROUND_FPS=15")
+            self.cli(0)
+
+    def test_an_old_engine_without_the_column_is_named_in_background_mode(self):
+        fixture(self.root, focus=False)
+        for name in gate.ORDER:
+            if name.startswith("B"):
+                newer_columns(self.root / name, "0")
+        report = self.cli(3, "--background")
+        self.assertEqual(report["review"], [gate.BACKGROUND,
+            "window focus not recorded in A1, A2, A3, A4: the runner's record has to show the same background state "
+            "there"])
+        self.set_everywhere("JAXE_BACKGROUND_FPS=30", "A1", "A2", "A3", "A4")
+        self.assertRegex(self.cli(2, "--background")["reason"], "^A1: JAXE_BACKGROUND_FPS=30")
+
+    def test_background_mode_keeps_regressions_and_the_other_findings(self):
+        fixture(self.root, mode="tail", focus="0")
+        report = self.cli(1, "--background")
+        self.assertEqual((report["status"], report["focus"]), ("REGRESSION", "background"))
+        self.assertIn("p99_ms", report["failures"])
+        self.root /= "A1"
+        run = self.cli(3, "--inspect", "--background")
+        self.assertEqual((run["focus"], run["window_focus"]), ("background", "background"))
+        self.assertRegex(self.cli(2, "--inspect")["reason"], "focus lost")
 
     def test_same_camera_path_with_another_scene_needs_review(self):
         fixture(self.root)
