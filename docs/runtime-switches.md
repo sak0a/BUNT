@@ -151,6 +151,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_DEFER_PRESENT` | [frame_schedule.rs](../crates/jaxe-gpu/src/host/frame_schedule.rs) |
 | `JAXE_DENORMALS` | [placement.rs](../crates/jaxe-hle/src/modules/placement.rs) |
 | `JAXE_DESCRIPTOR_RANGES` | [stream_work.rs](../crates/jaxe-gpu/src/stream_work.rs) |
+| `JAXE_DETAIL_POINTS_GUARD` | [detail_points.rs](../crates/jaxe-loader/src/guards/detail_points.rs) |
 | `JAXE_DIRECT_UPLOADS` | [host.rs](../crates/jaxe-gpu/src/host.rs) |
 | `JAXE_DISPLAY_MODE` | [host.rs](../crates/jaxe-gpu/src/host.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_DLSS_JITTER` | [dlss.rs](../crates/jaxe-gpu/src/dlss.rs) |

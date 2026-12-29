@@ -8,6 +8,7 @@
 //! has a switch of its own: `0`, `off`, `false` or `no` leaves it out.
 
 mod batch_contexts;
+mod detail_points;
 mod frame_pools;
 mod phase_ring;
 #[cfg(all(test, windows))]
@@ -62,7 +63,7 @@ struct Guard {
     install: unsafe fn(Image) -> Result<(), String>,
 }
 
-const GUARDS: [Guard; 3] = [
+const GUARDS: [Guard; 4] = [
     Guard {
         switch: frame_pools::SWITCH,
         does: "a thread that asks a frame pool for memory before it is set up waits for it",
@@ -77,6 +78,11 @@ const GUARDS: [Guard; 3] = [
         switch: phase_ring::SWITCH,
         does: "an entry for the full ring of recording jobs waits for room",
         install: phase_ring::install,
+    },
+    Guard {
+        switch: detail_points::SWITCH,
+        does: "a vehicle's list of detail points stays as short as its reader has room for",
+        install: detail_points::install,
     },
 ];
 
