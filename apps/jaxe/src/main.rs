@@ -5,7 +5,6 @@
 
 mod advisor;
 mod agility;
-mod allocator;
 mod census;
 mod copyback;
 mod fast_sim;
@@ -43,7 +42,7 @@ use clap::{Parser, Subcommand, ValueEnum};
 /// global allocator comes from mimalloc, while the title's CRT `malloc`,
 /// `XMemVirtualAlloc`, the graphics runtime and the driver keep the system's
 /// heaps and `VirtualAlloc`, and no block is freed by an allocator other than
-/// its own. `allocator::hold_defaults` has its settings.
+/// its own.
 #[cfg(not(feature = "diagnostics"))]
 #[global_allocator]
 static HEAP: mimalloc::MiMalloc = mimalloc::MiMalloc;
@@ -255,7 +254,6 @@ impl Console {
 }
 
 fn main() -> Result<()> {
-    allocator::hold_defaults();
     jaxe_core::logging::init();
     // Before any library or thread of ours takes the low 4 GiB: the title's
     // 32-bit memory needs nearly all of it (`jaxe_hle::reserve_low_bank`).
