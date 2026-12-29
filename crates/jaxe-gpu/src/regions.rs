@@ -1022,7 +1022,8 @@ fn own(base: usize, len: usize, kind: u32, flags: u64, protect: u32, title_place
 /// placeholder the title split, each with its own protection) is kept beside
 /// it: an address belongs to the smallest reservation that holds it.
 /// `title_placed`: the title gave the address (a part of a reservation of
-/// its own), we did not choose it.
+/// its own), we did not choose it. An address we chose was free, so what is
+/// listed there was given back since ([`forget_freed`]).
 pub fn reserved(base: usize, len: usize, kind: u32, flags: u64, protect: u32, title_placed: bool) {
     if len == 0 {
         return;
@@ -1033,6 +1034,9 @@ pub fn reserved(base: usize, len: usize, kind: u32, flags: u64, protect: u32, ti
     coherent(base, len, protect);
     committed_heap(base, len, kind, flags, protect);
     let mut regions = REGIONS.write().unwrap_or_else(|e| e.into_inner());
+    if !title_placed {
+        forget_freed(&mut regions, base, len);
+    }
     if let Some(r) = regions.iter_mut().find(|r| r.base == base && r.len == len) {
         (r.kind, r.flags, r.protect) = (kind, flags, protect);
         return;
@@ -1044,6 +1048,19 @@ pub fn reserved(base: usize, len: usize, kind: u32, flags: u64, protect: u32, ti
         flags,
         protect,
         counts: [const { AtomicU64::new(0) }; COUNTS],
+    });
+}
+
+/// Takes the reservations that meet `[base, base + len)` off the list: the
+/// host placed a new one there, which it does among free addresses only, and
+/// nothing else tells of the title giving one back. Left there, one smaller
+/// than the new reservation would go on answering for its addresses
+/// ([`smallest`]), and [`with_flags`] would count them to its heap. (The
+/// same range again keeps its counts.)
+fn forget_freed(regions: &mut Vec<Region>, base: usize, len: usize) {
+    let end = base.saturating_add(len);
+    regions.retain(|r| {
+        (r.base, r.len) == (base, len) || r.base >= end || r.base.saturating_add(r.len) <= base
     });
 }
 
@@ -1729,6 +1746,50 @@ mod tests {
         assert!(set.add(usize::MAX - 0xFF, 0x100));
         assert!(set.contains(usize::MAX - 0xFF, 0xFF));
         assert!(!set.contains(usize::MAX - 0x100, 0x100));
+    }
+
+    #[test]
+    fn a_reservation_given_back_does_not_answer_for_the_next_one_there() {
+        // Addresses no other test names; nothing is mapped there.
+        const AT: usize = 0x7100_0000_0000;
+        const K64: usize = 64 << 10;
+        let reserve = |base, len, flags, protect, placed| {
+            reserved(base, len, 0x2000, flags, protect, placed);
+        };
+        let listed = || {
+            let mut l: Vec<_> = REGIONS
+                .read()
+                .unwrap()
+                .iter()
+                .filter(|r| r.base >= AT && r.base < AT + 32 * K64)
+                .map(|r| (r.base, r.len))
+                .collect();
+            l.sort_unstable();
+            l
+        };
+        let (low, high) = ((AT, K64), (AT + 8 * K64, K64));
+        reserve(low.0, low.1, 0x27, 0x404, false);
+        reserve(high.0, high.1, 0x27, 0x404, false);
+        // Memory of the graphics heap the card only reads, given back.
+        let gone = AT + 4 * K64;
+        reserve(gone, K64, 0x27, GPU_EXECUTE_READ | 0x404, false);
+        reserve(gone + K64, K64, 0x27, 0x404, false);
+        assert!(in_execute_read(gone, 64) && in_graphics_heap(gone, gone + 2 * K64));
+        // The next one the host places there is neither, and longer.
+        let next = (AT + 2 * K64, 6 * K64);
+        reserve(next.0, next.1, 0, 0x404, false);
+        assert!(!in_execute_read(gone, 64), "the freed one still answers");
+        assert!(
+            !in_graphics_heap(gone, gone + 2 * K64),
+            "still of that heap"
+        );
+        assert_eq!(listed(), [low, next, high]);
+        // A part the title splits off keeps its own labels beside it.
+        reserve(gone, K64, 0, GPU_EXECUTE_READ | 0x404, true);
+        assert!(in_execute_read(gone, 64) && !in_execute_read(gone + K64, 64));
+        assert_eq!(listed(), [low, next, (gone, K64), high]);
+        reserve(next.0, next.1, 0, 0x404, false);
+        assert_eq!(listed(), [low, next, high]);
     }
 
     #[test]
