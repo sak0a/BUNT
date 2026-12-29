@@ -159,6 +159,7 @@ impl Steps {
             }
             for (key, value) in [
                 ("FrameRate", "Uncapped"),
+                ("BackgroundFps", "Off"),
                 ("FrameGen", "Off"),
                 ("AmdNrFgMode", "Off"),
             ] {

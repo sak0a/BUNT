@@ -876,7 +876,7 @@ function Invoke-Tune($target) {
             foreach ($k in $s.Keys) { $run[$k] = if ($k -like 'D_*') { 'Profile' } else { $s[$k] } }
             $run.Resolution = '1080p'; $run.Upscaler = 'FSR'; $run.Taa = 'Default'
             foreach ($k in $st.Keys) { if ($k -ne 'N') { $run[$k] = $st[$k] } }
-            $run.FrameRate = 'Uncapped'; $run.FrameGen = 'Off'; $run.AmdNrFgMode = 'Off'
+            $run.FrameRate = 'Uncapped'; $run.BackgroundFps = 'Off'; $run.FrameGen = 'Off'; $run.AmdNrFgMode = 'Off'
             # Compare what the game receives. The first reduction already matches
             # Low end, and the draw-distance slider can collapse further steps.
             $game = (Get-Launch $hw $run).Game

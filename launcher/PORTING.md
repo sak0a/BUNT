@@ -320,6 +320,8 @@ in place of the engine. The rest needs the real game, a mouse, or another PC. Us
 - [ ] Tune at 60 fps from Play: the game closes after each step; check the report, the saved settings and *Undo*. Close
       the launcher during a step. Run the benchmark, and cancel one.
 - [ ] During a step of Tune and during the benchmark the launcher is in the task bar and the game keeps the focus.
+- [ ] With *Frame rate in background* at 15, another window in front does not slow down a step of Tune or a lap. The lap
+      is reported as one that lost the focus.
       Bring the launcher to the front and press *Cancel*: the game ends. End the launcher in the Task Manager during
       a step: the game ends too. End the game in the Task Manager during a step: Tune stops, says so and saves nothing.
       After a Tune, *Restore Save Backup* still lists two backups from before it.

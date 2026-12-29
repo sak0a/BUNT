@@ -291,6 +291,12 @@ fn a_log_has_the_reading_that_powershell_finds() {
     assert!(results.logs.iter().filter(|log| log.fps.is_some()).count() > 10);
 }
 
+/// The choice of `Frame rate in background`.
+fn background(settings: &List) -> &str {
+    let entry = settings.iter().find(|(key, _)| key == "BackgroundFps");
+    &entry.unwrap().1
+}
+
 #[test]
 fn tune_runs_saves_and_reports_what_powershell_does() {
     let Compared { cases, results } = compared();
@@ -328,6 +334,8 @@ fn tune_runs_saves_and_reports_what_powershell_does() {
                 "{name}: run {}",
                 i + 1
             );
+            // The engine would hold a step at the player's 15 FPS while another window is in front.
+            assert_eq!(background(&there.settings), "Off", "{name}");
             assert_eq!(there.input, auto::INPUT.lines().collect::<Vec<_>>());
             assert_eq!(
                 seen.killed[i].get(),
@@ -384,6 +392,7 @@ fn tune_runs_saves_and_reports_what_powershell_does() {
             "{name}: saved"
         );
         let changed = differences(&case.settings, &expected.settings).len();
+        assert_eq!(background(&expected.settings), "15", "{name}: saved");
         assert_eq!(expected.saves > 0, changed > 0, "{name}");
         let known = test.facts()["tune"]["changes"].as_array().unwrap().len();
         assert_eq!(known, changed, "{name}: undo");
@@ -410,11 +419,8 @@ fn the_benchmark_runs_with_the_settings_of_powershell() {
     assert_eq!(preset, results.preset);
     for (case, expected) in cases.presets.iter().zip(&results.presets) {
         // The engine would hold a lap at the player's 15 FPS while another window is in front.
-        let set = |settings: &List| {
-            let entry = settings.iter().find(|(key, _)| key == "BackgroundFps");
-            entry.unwrap().1.clone()
-        };
-        assert_eq!([set(&case.settings), set(expected)], ["15", "Off"]);
+        assert_eq!(background(&case.settings), "15");
+        assert_eq!(background(expected), "Off");
         let test = install(&format!("tune-preset-{}", case.own.len()), &case.settings);
         let (settings, run) = bench::settings(&test.settings(), case.own);
         assert_eq!(
