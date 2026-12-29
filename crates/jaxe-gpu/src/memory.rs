@@ -15,7 +15,8 @@
 //!   filled;
 //! - per view heap a run of slots with a raw unordered access view of each
 //!   numbered copy (slot 0 of the run: a null view, for pages without a
-//!   copy);
+//!   copy). A new copy's view is in the run of every heap before the
+//!   directory shows its number ([`Memory::adopt`]);
 //! - the **faults**: the page numbers shaders found empty, read back here
 //!   once a frame, so the copies exist from the next frame on. A pointer a
 //!   shader takes out of memory cannot be known before it runs; the
@@ -123,6 +124,9 @@ impl Numbered {
 }
 
 struct HeapRun {
+    /// The heap it is in, which takes the run out as it goes
+    /// ([`forget_heap`]).
+    heap: *const HostHeap,
     base: u32,
     shown: Vec<u64>,
     handed: u64,
@@ -223,6 +227,32 @@ pub(crate) struct Ready {
     pub(crate) faults: u64,
     /// The view heap slot of the null view; copy `n`'s view is `n` further.
     pub(crate) base: u32,
+}
+
+impl HeapRun {
+    /// Slot `n` of the run (an index into the copies) shows `copy`'s bytes, or
+    /// nothing, if it does not yet.
+    fn show(&mut self, n: usize, copy: Option<&Numbered>) {
+        if self.shown.len() <= n {
+            self.shown.resize(n + 1, 0);
+        }
+        let id = copy.map_or(0, |c| c.id);
+        if self.shown[n] == id {
+            return;
+        }
+        // SAFETY: the heap stands while its run is in the table, whose lock the
+        // caller holds: `forget_heap` takes the run out first.
+        let heap = unsafe { &*self.heap };
+        let slot = self.base + 1 + n as u32;
+        match copy {
+            Some(c) => {
+                let (_, len) = c.span();
+                heap.raw_uav_at(slot, &c.shadow.buffer, c.section.map_or(0, |s| s.0), len);
+            }
+            None => heap.null_raw_uav_at(slot),
+        }
+        self.shown[n] = id;
+    }
 }
 
 impl Memory {
@@ -360,39 +390,7 @@ impl Memory {
                     });
                     return Err("no number left for another copy");
                 };
-                self.handed += 1;
-                self.by_shadow.insert(
-                    key,
-                    CopyNumber::try_from(n).expect("copy index is bounded by COPIES"),
-                );
-                // Every page the copy holds whole, not only the one asked
-                // for: a structure is more than 64 KiB.
-                // shortcut: a page of a title buffer inside this one that
-                // has a copy of its own is given this copy too.
-                let mut pages = Vec::new();
-                let (first, len) = {
-                    let (first, len) = shadow.span();
-                    section.map_or((first, len), |(at, n)| (first + at, n))
-                };
-                let mut at = first.next_multiple_of(PAGE);
-                while at + PAGE <= first + len && at / PAGE < u64::from(MEMORY_PAGES) - 1 {
-                    if self.copy_number(at / PAGE) == 0 {
-                        self.fill(
-                            at / PAGE,
-                            CopyNumber::try_from(n + 1).expect("copy number is bounded by COPIES"),
-                            (at - first) as u32,
-                        );
-                        pages.push((at / PAGE) as u32);
-                    }
-                    at += PAGE;
-                }
-                self.copies[n] = Some(Numbered {
-                    shadow: shadow.clone(),
-                    id: self.handed,
-                    used: std::cell::Cell::new(self.now),
-                    pages,
-                    section,
-                });
+                self.adopt(n, shadow.clone(), section);
                 n
             }
         };
@@ -411,6 +409,44 @@ impl Memory {
             c_used(c, self.now);
         }
         Ok(())
+    }
+
+    /// Gives the free number `n` (an index) to `shadow`, or to a `section` of
+    /// it: its view goes into every heap's run, then its pages into the
+    /// directory. All lists read the one directory, also those on the card now
+    /// and those recorded with another heap than the caller's: shown first, a
+    /// number led them to a slot that held whatever was in it last. (After
+    /// faisalkindi's VODKA change, by way of LarpCity 2874455,
+    /// `crates/larp-gpu/src/memory.rs`, GPL-3.0-or-later.)
+    fn adopt(&mut self, n: usize, shadow: Arc<Shadow>, section: Option<(u64, u64)>) {
+        self.handed += 1;
+        let mut copy = Numbered {
+            shadow,
+            id: self.handed,
+            used: std::cell::Cell::new(self.now),
+            pages: Vec::new(),
+            section,
+        };
+        let number = CopyNumber::try_from(n + 1).expect("copy number is bounded by COPIES");
+        self.by_shadow.insert(copy.key(), number - 1);
+        for run in self.heaps.values_mut() {
+            run.show(n, Some(&copy));
+        }
+        // Every page the copy holds whole, not only the one asked
+        // for: a structure is more than 64 KiB.
+        // shortcut: a page of a title buffer inside this one that
+        // has a copy of its own is given this copy too.
+        let (first, len) = copy.span();
+        let mut at = first.next_multiple_of(PAGE);
+        while at + PAGE <= first + len && at / PAGE < u64::from(MEMORY_PAGES) - 1 {
+            if self.copy_number(at / PAGE) == 0 {
+                debug_assert!(self.heaps.values().all(|run| run.shown.get(n) == Some(&copy.id)));
+                self.fill(at / PAGE, number, (at - first) as u32);
+                copy.pages.push((at / PAGE) as u32);
+            }
+            at += PAGE;
+        }
+        self.copies[n] = Some(copy);
     }
 
     /// Copy number for a directory page (0: no copy).
@@ -756,6 +792,7 @@ pub(crate) fn ready(
         m.heaps.insert(
             key,
             HeapRun {
+                heap: std::ptr::from_ref(heap),
                 base,
                 shown: Vec::new(),
                 handed: 0,
@@ -765,23 +802,10 @@ pub(crate) fn ready(
     let (handed, copies) = (m.handed, &m.copies);
     let run = m.heaps.get_mut(&key)?;
     if run.handed != handed {
-        // Slots of numbers handed out (or given back) since: the copy that
-        // has the number now, or the null view.
-        run.shown.resize(copies.len(), 0);
+        // Slots of numbers given back since, or handed out before the heap
+        // had its run: the copy that has the number now, or the null view.
         for (n, c) in copies.iter().enumerate() {
-            let id = c.as_ref().map_or(0, |c| c.id);
-            if run.shown[n] == id {
-                continue;
-            }
-            match c {
-                Some(c) => {
-                    let (_, len) = c.span();
-                    let at = c.section.map_or(0, |s| s.0);
-                    heap.raw_uav_at(run.base + 1 + n as u32, &c.shadow.buffer, at, len);
-                }
-                None => heap.null_raw_uav_at(run.base + 1 + n as u32),
-            }
-            run.shown[n] = id;
+            run.show(n, c.as_ref());
         }
         run.handed = handed;
     }
@@ -862,6 +886,62 @@ pub(crate) fn ready(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Two heaps' lists read the one directory: the copy the second heap's list
+    /// meets is in the first one's run as its pages appear, whole or a section.
+    #[test]
+    fn a_new_copy_is_in_every_view_heap_as_its_pages_show_it() {
+        use crate::heaps::stand_in;
+        let heaps = [(); 2].map(|()| Box::new(HostHeap::stand_in(1)));
+        let mut directory = vec![0u32; 64];
+        let mapped = directory.as_mut_ptr();
+        let mut m = Memory {
+            directory: (stand_in::buffer(), mapped, 0),
+            copy_numbers: vec![0; 32],
+            faults: (stand_in::buffer(), std::ptr::null_mut(), 0),
+            copies: vec![None, None],
+            by_shadow: HashMap::new(),
+            free: Vec::new(),
+            handed: 0,
+            heaps: heaps
+                .iter()
+                .map(|heap| {
+                    let heap = std::ptr::from_ref::<HostHeap>(heap);
+                    (heap as usize, HeapRun { heap, base: 1, shown: Vec::new(), handed: 0 })
+                })
+                .collect(),
+            frame: 0,
+            now: 5,
+            refused: Default::default(),
+        };
+        let shown = |m: &Memory, n: usize| heaps.each_ref().map(|heap| {
+            let run = &m.heaps[&(std::ptr::from_ref::<HostHeap>(heap) as usize)];
+            run.shown.get(n).copied().unwrap_or(0)
+        });
+        // SAFETY: the directory above, with no other reader.
+        let entry = |page: usize| unsafe { [*mapped.add(2 * page), *mapped.add(2 * page + 1)] };
+        let copy = |start: u64, pages: u64| Arc::new(Shadow::pieces(stand_in::buffer(), start * PAGE, pages * PAGE));
+
+        m.adopt(1, copy(4, 3), None);
+        assert_eq!(shown(&m, 1), [1, 1], "a heap whose list did not meet the copy");
+        assert_eq!([3, 4, 5, 6, 7].map(entry), [[0, 0], [2, 0], [2, 1 << 16], [2, 2 << 16], [0, 0]]);
+        m.adopt(0, copy(10, 4), Some((2 * PAGE, PAGE)));
+        assert_eq!((shown(&m, 0), shown(&m, 1)), ([2, 2], [1, 1]));
+        assert_eq!([11, 12, 13].map(entry), [[0, 0], [1, 0], [0, 0]]);
+        assert_eq!(m.copies[0].as_ref().unwrap().pages, [12]);
+
+        // Given back, the slots keep it until a list looks; the next copy with the number is in both.
+        m.give_back(1);
+        assert_eq!((entry(4), shown(&m, 1)), ([0, 0], [1, 1]));
+        assert_eq!(m.number(), Some(1));
+        m.adopt(1, copy(20, 1), None);
+        assert_eq!((entry(20), shown(&m, 1)), ([2, 0], [3, 3]));
+        m.give_back(1);
+        for run in m.heaps.values_mut() {
+            run.show(1, None);
+        }
+        assert_eq!(shown(&m, 1), [0, 0]);
+    }
 
     /// A numbered copy another holder still has (the table that hands it
     /// out, a list that reads it) keeps its number however long ago it was
