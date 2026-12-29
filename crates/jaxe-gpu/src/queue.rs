@@ -178,6 +178,8 @@ fn flush_pending_why(this: This, why: FlushWhy) {
 
 /// Runs a pending submission already taken off its queue.
 fn flush_taken(p: Pending, why: FlushWhy) {
+    #[cfg(test)]
+    entry_tests::handoff();
     MERGE_FLUSHED.fetch_add(1, Ordering::Relaxed);
     if submit_stats_on() {
         SUBMIT_STATS[why.index()].fetch_add(1, Ordering::Relaxed);
@@ -1650,3 +1652,6 @@ const fn queue_table(newer: bool) -> [*const (); 38] {
 
 static FUNCTIONS: Table<38> = Table(queue_table(false));
 static NEWER_FUNCTIONS: Table<38> = Table(queue_table(true));
+
+#[cfg(test)]
+mod entry_tests;

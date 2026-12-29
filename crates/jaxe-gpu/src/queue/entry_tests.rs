@@ -1,0 +1,227 @@
+//! The queue's own methods around a held-back submission. An empty packet
+//! stands in for the lists, so no device is needed: what is observed is
+//! the fence, the present's return and the count of handoffs.
+use super::*;
+use std::sync::mpsc::{Receiver, Sender, channel};
+use std::sync::{Mutex, MutexGuard, TryLockError};
+use std::time::{Duration, Instant};
+
+type Stop = (Sender<()>, Receiver<()>);
+static STOP: Mutex<Option<Stop>> = Mutex::new(None);
+
+/// From `flush_taken`: the packet has left its queue and the host does not have it yet.
+pub(super) fn handoff() {
+    let stop = lock(&STOP).take();
+    if let Some((reached, go)) = stop {
+        reached.send(()).unwrap();
+        go.recv().unwrap();
+    }
+}
+
+/// The next handoff stops there: when it has, and the word to go on.
+fn stop_next() -> (Receiver<()>, Sender<()>) {
+    let (reached, at) = channel();
+    let (go, resume) = channel();
+    *lock(&STOP) = Some((reached, resume));
+    (at, go)
+}
+
+/// The registry and the counters are the process's.
+fn alone() -> MutexGuard<'static, ()> {
+    static ONE: Mutex<()> = Mutex::new(());
+    let one = lock(&ONE);
+    assert!(lock(&PENDING_QUEUES).is_empty());
+    one
+}
+
+fn new_queue() -> usize {
+    let mut out: This = std::ptr::null();
+    let desc = QueueDesc {
+        kind: 0,
+        priority: 0,
+        flags: 0,
+        nodes: 1,
+    };
+    assert_eq!(
+        create(std::ptr::null(), &desc, &QUEUE_IIDS[0], &mut out),
+        S_OK
+    );
+    out as usize
+}
+
+fn new_fence() -> usize {
+    let mut out: This = std::ptr::null();
+    assert_eq!(
+        crate::fence::create(
+            std::ptr::null(),
+            0,
+            0,
+            &crate::fence::FENCE_IIDS[0],
+            &mut out
+        ),
+        S_OK
+    );
+    out as usize
+}
+
+fn packet() -> Pending {
+    Pending {
+        taken: Vec::new(),
+        order: Vec::new(),
+        host_queue: 0,
+        at: Instant::now(),
+        merged: 1,
+    }
+}
+
+fn hold_back(q: usize) {
+    let slot = &queue(q as This).pending;
+    let mut held = lock(slot);
+    pending::list(&PENDING_QUEUES, slot);
+    *held = Some(packet());
+}
+
+fn within(wait: Duration, done: impl Fn() -> bool) -> bool {
+    let until = Instant::now() + wait;
+    while Instant::now() < until {
+        if done() {
+            return true;
+        }
+        std::thread::sleep(Duration::from_millis(1));
+    }
+    done()
+}
+const SOON: Duration = Duration::from_millis(300);
+const LONG: Duration = Duration::from_secs(20);
+
+#[test]
+fn a_signal_stays_behind_a_submission_the_present_is_handing_over() {
+    let _one = alone();
+    let (q, other, fence, free) = (new_queue(), new_queue(), new_fence(), new_fence());
+    hold_back(q);
+    let (at, go) = stop_next();
+    let (early, control) = std::thread::scope(|s| {
+        s.spawn(|| present(q as This, 0, std::ptr::null(), std::ptr::null()));
+        at.recv_timeout(LONG).unwrap();
+        s.spawn(|| signal(q as This, fence as This, 7));
+        let early = within(SOON, || crate::fence::value(fence as This) == 7);
+        // Another queue's signal has nothing to wait for.
+        s.spawn(|| signal(other as This, free as This, 9));
+        let control = within(LONG, || crate::fence::value(free as This) == 9);
+        go.send(()).unwrap();
+        (early, control)
+    });
+    assert_eq!(crate::fence::value(fence as This), 7);
+    assert!(control, "a signal on another queue was held up");
+    assert!(
+        !early,
+        "the fence was set before the host had the submission"
+    );
+    assert_eq!((release(q as This), release(other as This)), (0, 0));
+}
+
+#[test]
+fn a_present_stays_behind_a_submission_a_signal_is_handing_over() {
+    let _one = alone();
+    let (q, fence) = (new_queue(), new_fence());
+    hold_back(q);
+    let (at, go) = stop_next();
+    let shown = AtomicBool::new(false);
+    let early = std::thread::scope(|s| {
+        s.spawn(|| signal(q as This, fence as This, 7));
+        at.recv_timeout(LONG).unwrap();
+        s.spawn(|| {
+            present(q as This, 0, std::ptr::null(), std::ptr::null());
+            shown.store(true, Ordering::SeqCst);
+        });
+        let early = within(SOON, || shown.load(Ordering::SeqCst));
+        go.send(()).unwrap();
+        early
+    });
+    assert!(shown.load(Ordering::SeqCst));
+    assert!(!early, "the present passed a submission made before it");
+    assert_eq!(release(q as This), 0);
+}
+
+#[test]
+fn only_the_last_release_hands_over_what_the_queue_held_back() {
+    let _one = alone();
+    let q = new_queue();
+    hold_back(q);
+    object::add_ref(q as This);
+    let sent = MERGE_FLUSHED.load(Ordering::SeqCst);
+    assert_eq!(release(q as This), 1);
+    assert_eq!(MERGE_FLUSHED.load(Ordering::SeqCst), sent);
+    assert_eq!(lock(&PENDING_QUEUES).len(), 1);
+    assert_eq!(release(q as This), 0);
+    assert!(lock(&PENDING_QUEUES).is_empty());
+    assert_eq!(
+        MERGE_FLUSHED.load(Ordering::SeqCst),
+        sent + 1,
+        "the submission was dropped"
+    );
+}
+
+#[test]
+fn a_queue_released_during_a_present_is_sent_once_and_not_read_again() {
+    let _one = alone();
+    let (first, later) = (new_queue(), new_queue());
+    hold_back(first);
+    hold_back(later);
+    let sent = MERGE_FLUSHED.load(Ordering::SeqCst);
+    let (at, go) = stop_next();
+    std::thread::scope(|s| {
+        s.spawn(|| present(first as This, 0, std::ptr::null(), std::ptr::null()));
+        at.recv_timeout(LONG).unwrap();
+        assert_eq!(release(later as This), 0);
+        go.send(()).unwrap();
+    });
+    assert!(lock(&PENDING_QUEUES).is_empty());
+    assert_eq!(
+        MERGE_FLUSHED.load(Ordering::SeqCst),
+        sent + 2,
+        "a submission was dropped or sent twice"
+    );
+    assert_eq!(release(first as This), 0);
+}
+
+#[test]
+fn a_present_that_waits_for_a_busy_queue_holds_no_lock_a_submission_needs() {
+    let _one = alone();
+    let q = new_queue();
+    hold_back(q);
+    let (registry, releasing) = std::thread::scope(|s| {
+        // As `submit_cut` holds it while it sends the older submission.
+        let slot = lock(&queue(q as This).pending);
+        s.spawn(|| present(q as This, 0, std::ptr::null(), std::ptr::null()));
+        std::thread::sleep(SOON);
+        let registry = !matches!(PENDING_QUEUES.try_lock(), Err(TryLockError::WouldBlock));
+        let releasing = !matches!(RELEASING.try_lock(), Err(TryLockError::WouldBlock));
+        drop(slot);
+        (registry, releasing)
+    });
+    assert!(
+        registry,
+        "submit_cut would wait for the registry and the present for the queue: deadlock"
+    );
+    assert!(
+        releasing,
+        "every pass over the waiting queues would wait too"
+    );
+    assert_eq!(release(q as This), 0);
+}
+
+#[test]
+fn with_nothing_held_back_a_signal_and_a_present_pass_at_once() {
+    let _one = alone();
+    let (q, fence) = (new_queue(), new_fence());
+    let sent = MERGE_FLUSHED.load(Ordering::SeqCst);
+    assert_eq!(signal(q as This, fence as This, 3), S_OK);
+    assert!(within(LONG, || crate::fence::value(fence as This) == 3));
+    assert_eq!(
+        present(q as This, 0, std::ptr::null(), std::ptr::null()),
+        S_OK
+    );
+    assert_eq!(release(q as This), 0);
+    assert_eq!(MERGE_FLUSHED.load(Ordering::SeqCst), sent);
+}
