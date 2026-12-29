@@ -9916,10 +9916,7 @@ impl Host {
                         } else {
                             D3D12_RESOURCE_STATE_GENERIC_READ
                         };
-                        list.ResourceBarrier(&[D3D12_RESOURCE_BARRIER {
-                            Type: D3D12_RESOURCE_BARRIER_TYPE_UAV,
-                            ..Default::default()
-                        }]);
+                        copies_wait(list);
                         for (chunk, at, shadow, from, len) in fills {
                             list.CopyBufferRegion(&chunk, at, &shadow.buffer, from, len);
                             if chunks.insert(chunk.as_raw() as usize) {
@@ -16341,10 +16338,7 @@ impl HostList {
                 // common state, taken to the copy state by the copy),
                 // which the list's draws then read.
                 FILL_LATE[5].fetch_add(1, Ordering::Relaxed);
-                list.ResourceBarrier(&[D3D12_RESOURCE_BARRIER {
-                    Type: D3D12_RESOURCE_BARRIER_TYPE_UAV,
-                    ..Default::default()
-                }]);
+                copies_wait(list);
                 let mut chunks: Vec<&ID3D12Resource> = Vec::new();
                 for (chunk, at, shadow, from, len) in &fills {
                     list.CopyBufferRegion(chunk, *at, &shadow.buffer, *from, *len);
@@ -16601,21 +16595,12 @@ impl HostList {
         // SAFETY: an open list; both buffers are live and the ranges inside
         // them (checked above).
         unsafe {
-            let mut before = [
-                D3D12_RESOURCE_BARRIER {
-                    Type: D3D12_RESOURCE_BARRIER_TYPE_UAV,
-                    ..Default::default()
-                },
-                D3D12_RESOURCE_BARRIER::default(),
-            ];
-            let before_len = if *readable {
-                before[1] = transition(buffer, constants, D3D12_RESOURCE_STATE_COPY_DEST);
-                2
-            } else {
-                1
-            };
             self.note_gpu_work();
-            self.list.ResourceBarrier(&before[..before_len]);
+            crate::barriers::before_copies_out(&self.list7);
+            if *readable {
+                self.list
+                    .ResourceBarrier(&[transition(buffer, constants, D3D12_RESOURCE_STATE_COPY_DEST)]);
+            }
             self.list
                 .CopyBufferRegion(buffer, at, &shadow.buffer, offset, len);
             self.list.ResourceBarrier(&[transition(
@@ -16666,10 +16651,7 @@ impl HostList {
         // SAFETY: refresh holds the source. This list exclusively owns
         // the destination and retains it until its last submission lands.
         let gpu = unsafe {
-            self.list.ResourceBarrier(&[D3D12_RESOURCE_BARRIER {
-                Type: D3D12_RESOURCE_BARRIER_TYPE_UAV,
-                ..Default::default()
-            }]);
+            crate::barriers::before_copies_out(&self.list7);
             self.list.CopyBufferRegion(&root.buffer, 0, &shadow.buffer, from, len - from);
             root.clear_tail(&self.list, len - from);
             self.list.ResourceBarrier(&[transition(&root.buffer, D3D12_RESOURCE_STATE_COPY_DEST, read)]);
@@ -23130,6 +23112,14 @@ mod copy_runs_tests {
 impl Drop for HostList {
     fn drop(&mut self) {
         self.finish_pending_close();
+    }
+}
+
+/// [`crate::barriers::before_copies_out`] on a small list of the layer's.
+fn copies_wait(list: &ID3D12GraphicsCommandList) {
+    match list.cast() {
+        Ok(list7) => crate::barriers::before_copies_out(&list7),
+        Err(e) => fail(format_args!("no host barrier interface ({e})")),
     }
 }
 

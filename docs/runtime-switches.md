@@ -133,6 +133,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_COPY_ON_GRAPHICS` | [host.rs](../crates/jaxe-gpu/src/host.rs) |
 | `JAXE_COPY_SLAB_REUSE` | [copies.rs](../crates/jaxe-gpu/src/heaps/copies.rs) |
 | `JAXE_COPY_TIGHT` | [copies.rs](../crates/jaxe-gpu/src/heaps/copies.rs) |
+| `JAXE_COPY_WAITS` | [barriers.rs](../crates/jaxe-gpu/src/barriers.rs) |
 | `JAXE_COPY_WRITER_DEDUP` | [host.rs](../crates/jaxe-gpu/src/host.rs) |
 | `JAXE_CORES` | [placement.rs](../crates/jaxe-hle/src/modules/placement.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_CORPUS_COVERAGE` | [translate.rs](../apps/jaxe/src/translate.rs) |
@@ -145,7 +146,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_CULL_TRACE` | [cull_trace.rs](../crates/jaxe-gpu/src/draw/cull_trace.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_D16_BIAS` | [host.rs](../crates/jaxe-gpu/src/pipeline/host.rs) |
 | `JAXE_D3D12_BACKGROUND` | [host.rs](../crates/jaxe-gpu/src/host.rs), [jaxe.ps1](../release/jaxe.ps1) |
-| `JAXE_D3D12_DEBUG` | [copies.rs](../crates/jaxe-gpu/src/heaps/copies.rs), [host.rs](../crates/jaxe-gpu/src/host.rs), [guard.rs](../crates/jaxe-gpu/src/lighting_probe/guard.rs), [make.rs](../crates/jaxe-gpu/src/pipeline/make.rs), [alias_tests.rs](../crates/jaxe-gpu/src/resource/alias_tests.rs), [host.rs](../crates/jaxe-shader/src/emit/host.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs) |
+| `JAXE_D3D12_DEBUG` | [barriers.rs](../crates/jaxe-gpu/src/barriers.rs), [copies.rs](../crates/jaxe-gpu/src/heaps/copies.rs), [host.rs](../crates/jaxe-gpu/src/host.rs), [guard.rs](../crates/jaxe-gpu/src/lighting_probe/guard.rs), [make.rs](../crates/jaxe-gpu/src/pipeline/make.rs), [alias_tests.rs](../crates/jaxe-gpu/src/resource/alias_tests.rs), [host.rs](../crates/jaxe-shader/src/emit/host.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs) |
 | `JAXE_D3D12_DRED` | [city_screen.rs](../crates/jaxe-gpu/src/city_screen.rs), [host.rs](../crates/jaxe-gpu/src/host.rs), [minmax_watch.rs](../crates/jaxe-gpu/src/minmax_watch.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_D3D12_GBV` | [host.rs](../crates/jaxe-gpu/src/host.rs), [make.rs](../crates/jaxe-gpu/src/pipeline/make.rs) |
 | `JAXE_D3D_BG_IDLE` | [bgidle.rs](../crates/jaxe-gpu/src/bgidle.rs) |
@@ -670,6 +671,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_TEST_ANTILAG_CHILD` | [antilag.rs](../crates/jaxe-gpu/src/antilag.rs) |
 | `JAXE_TEST_BINDINGS_CHILD` | [mnk.rs](../crates/jaxe-hle/src/modules/gameinput/mnk.rs) |
 | `JAXE_TEST_CAMERA_CHILD` | [menu.rs](../crates/jaxe-hle/src/settings/menu.rs) |
+| `JAXE_TEST_CATALOG_CHANGED` | [created.rs](../crates/jaxe-gpu/src/pipeline/created.rs) |
 | `JAXE_TEST_CONTAINERS` | [fog_tests.rs](../crates/jaxe-gpu/src/pipeline/host/fog_tests.rs), [tree.rs](../crates/jaxe-shader/src/emit/bitcode/tree.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs), [fog_reconstruction.rs](../crates/jaxe-shader/tests/fog_reconstruction.rs), [probe.rs](../crates/jaxe-shader/tests/probe.rs), [road.rs](../crates/jaxe-shader/tests/road.rs), [rx6000_gather.rs](../crates/jaxe-shader/tests/rx6000_gather.rs) |
 | `JAXE_TEST_CURSOR_CHILD` | [lifecycle.rs](../crates/jaxe-hle/src/modules/lifecycle.rs) |
 | `JAXE_TEST_DISPLAY_CHILD` | [menu.rs](../crates/jaxe-hle/src/settings/menu.rs) |

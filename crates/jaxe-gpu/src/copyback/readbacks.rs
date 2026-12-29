@@ -476,22 +476,10 @@ pub(super) fn record(list: &ID3D12GraphicsCommandList, copies: &[Copy]) {
     );
 }
 
-/// What the lists ahead may have written of a readback object (shaders and
-/// copies: [`copies`] takes both), before the copies here read it. They are
-/// lists of the same `ExecuteCommandLists` call, so nothing else ends their
-/// work. Its access before is named: D3D12 gives a global barrier from any
-/// access (COMMON) no access after but any, and a UAV barrier waits for and
-/// flushes unordered accesses for unordered accesses alone
-/// (`D3D12EnhancedBarriers.md`, "UAV Barriers"), a copy's read is none.
-const WRITTEN_TO_COPY: barriers::Global = barriers::Global {
-    sync: [barriers::SYNC_ALL, barriers::SYNC_COPY],
-    access: [
-        barriers::ACCESS_UNORDERED_ACCESS | barriers::ACCESS_COPY_DEST,
-        barriers::ACCESS_COPY_SOURCE,
-    ],
-};
-
-/// Records [`WRITTEN_TO_COPY`], then a copy of each range of each source
+/// Records the wait for what the lists ahead may have written of a readback
+/// object (shaders and copies: [`copies`] takes both; they are lists of the
+/// same `ExecuteCommandLists` call, so nothing else ends their work,
+/// [`barriers::WRITTEN_TO_COPY`]), then a copy of each range of each source
 /// (destination, source, ranges) at its own offset. With `legacy` barriers
 /// each list ahead has taken the buffers it wrote back to the common state
 /// at its end (`barriers::legacy::Buffers::finish`), which orders them.
@@ -505,7 +493,7 @@ fn record_ranges<'a>(
     } else {
         list.cast::<ID3D12GraphicsCommandList7>().ok()
     };
-    let wait = [WRITTEN_TO_COPY];
+    let wait = [barriers::WRITTEN_TO_COPY];
     // SAFETY: an open list; `Global` has `D3D12_GLOBAL_BARRIER`'s layout and
     // outlives the call; the card buffers and read-back buffers are live
     // (the caller holds them); each range lies inside both (the read-back

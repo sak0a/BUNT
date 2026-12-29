@@ -1691,20 +1691,39 @@ impl Wait {
     /// what follows reads, to the access that follows.
     /// - After the clamp: its compute writes before; the fetch after.
     /// - Before a copy: earlier accesses, including copies and uploads
-    ///   recorded outside this helper; the copy after, named by its sync.
+    ///   recorded outside this helper; the copy's read and write after. The
+    ///   accesses named are all a buffer the layer copies has, and all a
+    ///   texture has in a layout a copy takes ([`LAYOUTS`]'s first): a
+    ///   texture written in another is brought to such a one by a barrier of
+    ///   its own.
     /// - Between the two copies through a list buffer: the first copy's
     ///   read of a range the second writes.
     /// - After a copy: its reads and writes before; anything after.
-    /// - Before the dump's copies: anything before; the copies after.
+    /// - Before the dump's copies: as before a copy.
     ///
     /// A global barrier whose access before is any (COMMON) has any after:
     /// D3D12 refuses another (the list does not close; vkd3d-proton takes
-    /// it), so such a wait names what follows by its sync.
+    /// it). Such a barrier with the copy named by its sync alone is enough by
+    /// the specification, which has COMMON before stand for every write, but
+    /// was seen not to hold a copy back on an NVIDIA card (RTX 3070 Ti, by
+    /// gamingwithhomie: LarpCity 575efcf, GPL-3.0-or-later).
     fn global(self) -> Global {
+        self.scopes(copy_waits())
+    }
+
+    /// [`Wait::global`]; the waits before copies with their accesses `named`.
+    fn scopes(self, named: bool) -> Global {
         match self {
             Wait::ClampAfter => Global {
                 sync: [SYNC_COMPUTE_SHADING, SYNC_EXECUTE_INDIRECT],
                 access: [ACCESS_UNORDERED_ACCESS, ACCESS_INDIRECT_ARGUMENT],
+            },
+            Wait::CopyBefore if named => Global {
+                sync: [SYNC_ALL, SYNC_COPY],
+                access: [
+                    ACCESS_UNORDERED_ACCESS | ACCESS_SHADER_RESOURCE | ACCESS_COPY_SOURCE | ACCESS_COPY_DEST,
+                    ACCESS_COPY_SOURCE | ACCESS_COPY_DEST,
+                ],
             },
             Wait::CopyBefore => Global {
                 sync: [SYNC_ALL, SYNC_COPY],
@@ -1719,10 +1738,7 @@ impl Wait {
                 access: [ACCESS_COPY_SOURCE | ACCESS_COPY_DEST, ACCESS_COMMON],
             },
             #[cfg(feature = "diagnostics")]
-            Wait::Dump => Global {
-                sync: [SYNC_ALL, SYNC_COPY],
-                access: [ACCESS_COMMON, ACCESS_COMMON],
-            },
+            Wait::Dump => Wait::CopyBefore.scopes(named),
         }
     }
 
@@ -1746,6 +1762,49 @@ impl Wait {
             Wait::CopyAfter => stats::SITE_COPY_AFTER,
             Wait::Dump => stats::SITE_DUMP,
         }
+    }
+}
+
+/// What shaders and copies wrote to any memory, before a copy on the card reads it. A UAV barrier
+/// does not order these two: it waits for and flushes unordered accesses for unordered accesses
+/// alone (D3D12EnhancedBarriers.md, "UAV Barriers"), and a copy's read is none. The access before is
+/// named: a global barrier from any access (COMMON) has no access after but any.
+pub(crate) const WRITTEN_TO_COPY: Global = Global {
+    sync: [SYNC_ALL, SYNC_COPY],
+    access: [ACCESS_UNORDERED_ACCESS | ACCESS_COPY_DEST, ACCESS_COPY_SOURCE],
+};
+
+/// `JAXE_COPY_WAITS` (on; `=0`: copies on the card stand behind a UAV barrier or a global barrier
+/// that names no access, as they did).
+fn copy_waits() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| {
+        let on = !std::env::var("JAXE_COPY_WAITS")
+            .is_ok_and(|v| matches!(v.trim().to_ascii_lowercase().as_str(), "0" | "off" | "false" | "no"));
+        tracing::info!(on, "barriers: the layer's copies wait for the accesses they follow by name (JAXE_COPY_WAITS)");
+        on
+    })
+}
+
+/// Before the layer's own copies out of buffers on `list`: they stand behind what the shaders and
+/// copies ahead wrote ([`WRITTEN_TO_COPY`]).
+pub(crate) fn before_copies_out(list: &ID3D12GraphicsCommandList7) {
+    record_before_copies_out(list, copy_waits() && !legacy::enabled());
+}
+
+/// (With legacy barriers a list takes the buffers it wrote back to the common state, which orders
+/// them, [`legacy::Buffers::finish`].)
+fn record_before_copies_out(list: &ID3D12GraphicsCommandList7, named: bool) {
+    if named {
+        return record(list, &[WRITTEN_TO_COPY], &[]);
+    }
+    use windows::Win32::Graphics::Direct3D12::{D3D12_RESOURCE_BARRIER, D3D12_RESOURCE_BARRIER_TYPE_UAV};
+    // SAFETY: an open list; a barrier that names no resource.
+    unsafe {
+        list.ResourceBarrier(&[D3D12_RESOURCE_BARRIER {
+            Type: D3D12_RESOURCE_BARRIER_TYPE_UAV,
+            ..Default::default()
+        }]);
     }
 }
 
@@ -1773,6 +1832,70 @@ pub(crate) fn wait(list: &HostList, wait: Wait) {
     crate::passes::by(wait.site());
     list.note_gpu_work();
     record(&list.list7, &[wait.global()], &[]);
+}
+
+#[cfg(test)]
+mod copy_wait_tests {
+    use super::stand_in::{Call, calls, orders};
+    use super::*;
+
+    /// Every write that memory can have had ahead of the copy, by a shader or a copy, is waited for
+    /// by name, and the copy's own access is named.
+    #[test]
+    fn copies_out_of_buffers_wait_for_shader_writes_and_copies() {
+        let ahead = |named| calls(|list, []| record_before_copies_out(list, named)).0;
+        let calls = ahead(true);
+        for wrote in [ACCESS_UNORDERED_ACCESS, ACCESS_COPY_DEST] {
+            assert!(
+                calls.iter().any(|c| c.orders_copy_behind(wrote, ACCESS_COPY_SOURCE)),
+                "nothing orders {wrote:#x} ahead of the copy: {calls:?}"
+            );
+        }
+        assert_eq!(calls, [Call::Global(WRITTEN_TO_COPY)]);
+        assert!(WRITTEN_TO_COPY.global_takes(), "D3D12 refuses it");
+        // As it was, and as it stays with legacy barriers.
+        assert_eq!(ahead(false), [Call::Uav]);
+    }
+
+    #[test]
+    fn a_wait_before_a_copy_names_every_access_memory_a_copy_takes_can_have_had() {
+        let wait = Wait::CopyBefore.scopes(true);
+        assert!(wait.global_takes(), "D3D12 refuses it");
+        assert!(!wait.access.contains(&ACCESS_COMMON), "no access named: {wait:?}");
+        // The layouts a copy's source or destination may be in.
+        let copies = ACCESS_COPY_SOURCE | ACCESS_COPY_DEST;
+        for layout in LAYOUTS.iter().filter(|l| *l & copies != 0) {
+            for write in [ACCESS_RENDER_TARGET, ACCESS_UNORDERED_ACCESS, ACCESS_DEPTH_STENCIL_WRITE, ACCESS_COPY_DEST, 0x1000] {
+                if layout & write != 0 {
+                    assert!(orders(wait.sync, wait.access, write, copies), "a write {write:#x} goes unnamed");
+                }
+            }
+        }
+        // The form before is one the specification takes as well.
+        let before = Wait::CopyBefore.scopes(false);
+        assert!(before.global_takes() && orders(before.sync, before.access, ACCESS_UNORDERED_ACCESS, copies));
+        // The other waits name what they did.
+        for wait in [Wait::ClampAfter, Wait::CopyBetween, Wait::CopyAfter] {
+            assert_eq!(wait.scopes(true), wait.scopes(false));
+        }
+    }
+
+    /// D3D12 takes every wait of the layer's as it stands: the list closes, and runs.
+    #[test]
+    #[ignore = "requires D3D12; with JAXE_D3D12_DEBUG=1 the debug layer's messages fail it too"]
+    fn the_layers_waits_close_and_run_on_device() {
+        let host = crate::host::host().unwrap();
+        let list = host.new_list().unwrap();
+        for w in [Wait::ClampAfter, Wait::CopyBefore, Wait::CopyBetween, Wait::CopyAfter] {
+            wait(&list, w);
+        }
+        before_copies_out(&list.list7);
+        list.close();
+        host.execute(&[&list]);
+        assert_eq!(host.log_messages(), None);
+        // SAFETY: a plain query.
+        unsafe { host.device.GetDeviceRemovedReason() }.unwrap();
+    }
 }
 
 /// One `Barrier` call of the global barriers `globals` and the texture
