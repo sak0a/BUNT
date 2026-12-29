@@ -1,10 +1,19 @@
 use super::super::*;
 use super::Mode;
+use std::collections::BTreeSet;
 use windows::core::Interface;
 
 thread_local! {
     /// The rebuilds this test's thread asked for.
     pub(super) static REBUILDS: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
+}
+
+/// The handles whose texture is a [`stand_in`]: a PC with a card would hand it to D3D12, which
+/// takes it for a resource of its own. A handle's value is never used twice.
+static NOT_OF_A_DEVICE: Mutex<BTreeSet<u64>> = Mutex::new(BTreeSet::new());
+
+pub(super) fn no_device_made(handle: u64) -> bool {
+    NOT_OF_A_DEVICE.lock().unwrap_or_else(|e| e.into_inner()).contains(&handle)
 }
 
 /// A texture the layout library knows nothing about: the hand-out has no
@@ -108,6 +117,9 @@ pub(super) const SMALL: [u32; 14] = [3, 0, 0, 0, 8, 0, 8, 1 | (1 << 16), 28, 1, 
 
 /// Shows `handle` a texture of [`SMALL`] that is made, or not.
 fn show(handle: u64, made: bool) {
+    if made {
+        NOT_OF_A_DEVICE.lock().unwrap_or_else(|e| e.into_inner()).insert(handle);
+    }
     let shape = crate::texevents::handle_shape(&SMALL, 0).unwrap();
     let hosted = crate::texevents::test_loaded(&shape, made.then(stand_in));
     with_mips(|m| {
@@ -138,10 +150,14 @@ fn a_made_object_ends_the_rows_and_a_refused_one_does_not() {
 
 /// A texture of [`SMALL`], placed as `tiled` in title memory, that the
 /// hand-out put on the card whole: its upload, detiled, still in upload
-/// memory, or `sent` (there is no card here to read it back from).
+/// memory, or `sent` (no device made it, so no card is asked for it).
 fn imaged(tiled: &[u8], rows: usize, mode: Mode, sent: bool) -> u64 {
     let handle = placed(tiled, 0);
     show(handle, true);
+    if !sent {
+        // Read from upload memory, with no device.
+        NOT_OF_A_DEVICE.lock().unwrap_or_else(|e| e.into_inner()).remove(&handle);
+    }
     with_mips(|m| {
         let r = record(m, handle).unwrap();
         let (_, shape, hosted) = r.shown.clone().unwrap();

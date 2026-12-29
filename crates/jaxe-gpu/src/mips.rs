@@ -3413,7 +3413,9 @@ fn start_of(handle: u64, len: usize, rows: placed_rows::Mode) -> Option<Arc<[u8]
         return Some(k.bytes.clone());
     }
     let began = std::time::Instant::now();
-    let rebuilt = rebuild_start(handle, len);
+    let rebuilt = placed_rows::card_has(handle)
+        .then(|| rebuild_start(handle, len))
+        .flatten();
     placed_rows::rebuilt(began.elapsed());
     match (rebuilt, kept) {
         (Some(bytes), kept) => {

@@ -240,6 +240,19 @@ fn settle_at(finished: u64) {
     WAITED.store(behind.len(), Relaxed);
 }
 
+/// Whether the card can be asked for the bytes of `handle`'s texture: always, but for a test's
+/// texture that no device made.
+#[inline]
+pub(super) fn card_has(handle: u64) -> bool {
+    #[cfg(test)]
+    return !tests::no_device_made(handle);
+    #[cfg(not(test))]
+    {
+        let _ = handle;
+        true
+    }
+}
+
 /// The reader's bytes were rebuilt, or could not be, in `took`.
 pub(super) fn rebuilt(took: Duration) {
     #[cfg(test)]
