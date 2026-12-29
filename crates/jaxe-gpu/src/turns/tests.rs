@@ -161,6 +161,7 @@ fn choices() -> Vec<(Feature, bool)> {
         (Feature::UploadAhead, crate::perf_flags::upload_ahead()),
         (Feature::PersistentTables, crate::perf_flags::persistent_tables()),
         (Feature::PlacedRows, crate::mips::served_now()),
+        (Feature::SkipClwb, skip_clwb(false)),
     ]
 }
 
@@ -329,10 +330,19 @@ fn every_feature_is_asked_for_in_the_engine() {
             _ => all.push_str(&std::fs::read_to_string(&e).unwrap()),
         }
     }
+    // Those that live in the app ask through a function of their own.
+    sources(&src.join("../../../apps/jaxe/src"), &mut all);
+    let in_the_app = [
+        (Feature::SkipClwb, "jaxe_gpu::skip_clwb("),
+    ];
     for e in &FEATURES[1..] {
+        let by_app = in_the_app
+            .iter()
+            .any(|(feature, call)| *feature == e.feature && all.contains(call));
         let by_name = all.contains(&format!("frame_lab::policy(\"{}\"", e.name));
         assert!(
             by_name
+                || by_app
                 || all.contains(&format!("on(Feature::{:?},", e.feature))
                 || all.contains(&format!("on(crate::turns::Feature::{:?},", e.feature)),
             "{}",

@@ -79,8 +79,9 @@ unsafe fn global<T: Copy>(address: usize) -> T {
 /// transient bytes allocated inside an async kick. And how often a
 /// material's bind ended while a setter of material instances ran on
 /// another thread, and of those how often the setter was of the bound
-/// material, so that the bind waited for it ([`setters_done`]).
-static SEEN: [AtomicU64; 8] = [const { AtomicU64::new(0) }; 8];
+/// material, so that the bind waited for it ([`setters_done`]). And the
+/// write-back loops that were not run and their bytes ([`skips_loop`]).
+static SEEN: [AtomicU64; 10] = [const { AtomicU64::new(0) }; 10];
 const WALK_STOPPED: usize = 0;
 const OUTSIDE: usize = 1;
 const STALE_MARK: usize = 2;
@@ -89,6 +90,8 @@ const END_PHASE_BELOW_TRIM: usize = 4;
 const ASYNC_KICK_ALLOCATED: usize = 5;
 const BIND_WHILE_SETTING: usize = 6;
 const BIND_WAITED: usize = 7;
+const LOOPS_SKIPPED: usize = 8;
+const BYTES_SKIPPED: usize = 9;
 
 fn seen(what: usize, n: u64) {
     SEEN[what].fetch_add(n, Ordering::Relaxed);
@@ -182,10 +185,43 @@ pub(crate) fn writeback_ready() -> bool {
     ORIGINALS[WRITEBACK].load(Ordering::Acquire) != 0
 }
 
+/// `JAXE_SKIP_TITLE_CLWB=1`, asked at each write-back.
+fn loops_skipped() -> bool {
+    static ON: OnceLock<bool> = OnceLock::new();
+    let on = || std::env::var("JAXE_SKIP_TITLE_CLWB").is_ok_and(|v| v.trim() == "1");
+    jaxe_gpu::skip_clwb(*ON.get_or_init(on))
+}
+
+/// Whether the title's loop over the cache lines of `[address, address +
+/// len)` is not run. It does one thing: it writes each line the processor
+/// changed back to memory (`clwb`), for the console's card, which reads that
+/// memory past the caches. No byte changes by it, and every processor reads
+/// the same bytes with it and without it. Only a reader of the memory that
+/// does not ask the caches could tell, and there is none on the PC: the card
+/// never reads title memory, only what is copied out of it by the
+/// processor. The range is one the feed took its copy of a moment ago; any
+/// other keeps its loop. (A processor without `clwb` has always run without:
+/// `jaxe_loader`'s `clwb_loop` steps over the whole of it there.)
+///
+/// What the loop does and returns was read by Mandy (3a1679c2, after
+/// skuza's vodka 34f5be7, GPL-3.0-or-later), which leaves it out too, and
+/// stands in `native_render::commands::writeback` alike.
+fn skips_loop(asked: bool, address: usize, len: usize) -> bool {
+    asked && heapfeed::fed(address, len)
+}
+
+/// What `xmem_cache_writeback_range(address, len)` returns, the address of
+/// the last byte. What the processor wrote before is visible to every thread
+/// before what it writes next.
+fn as_after_loop(address: usize, len: usize) -> u64 {
+    fence(Ordering::SeqCst);
+    address.wrapping_add(len).wrapping_sub(1) as u64
+}
+
 /// In place of `xmem_cache_writeback_range(address, len)`: the range is
 /// final; a range from the current base of a heap the job writes back is
 /// the job's (no other writer starts there), and its end is that heap's
-/// mark. Then the function.
+/// mark. Then the function, unless [`skips_loop`].
 pub(crate) extern "system" fn written_back(address: usize, len: usize) -> u64 {
     let finish = || {
         if crate::native_render::commands::shared_active() {
@@ -210,6 +246,14 @@ pub(crate) extern "system" fn written_back(address: usize, len: usize) -> u64 {
             if base != 0 && base == address {
                 MARKS.job_wrote(i, base, address + len);
             }
+        }
+        // (The command layer has a stand-in of its own, which counts.)
+        if !crate::native_render::commands::shared_active()
+            && skips_loop(loops_skipped(), address, len)
+        {
+            seen(LOOPS_SKIPPED, 1);
+            seen(BYTES_SKIPPED, len as u64);
+            return as_after_loop(address, len);
         }
     }
     finish()
@@ -369,7 +413,7 @@ fn print_seen() {
         "heap events: since the start: page walks stopped at the pool's length {}, pages or cursors outside the \
          pool {}, marks of a page's earlier lifetime {}; bytes below the trimmed cursor at the nested enqueue: \
          kicks {}, ends of phase {}; transient bytes allocated inside an async kick {}; material binds ended while a \
-         material setter ran {}, waiting for a setter of the bound material {}",
+         material setter ran {}, waiting for a setter of the bound material {}; cache write-back loops not run {}, over {} bytes",
         n(WALK_STOPPED),
         n(OUTSIDE),
         n(STALE_MARK),
@@ -378,6 +422,8 @@ fn print_seen() {
         n(ASYNC_KICK_ALLOCATED),
         n(BIND_WHILE_SETTING),
         n(BIND_WAITED),
+        n(LOOPS_SKIPPED),
+        n(BYTES_SKIPPED),
     );
 }
 
@@ -1892,4 +1938,67 @@ pub fn heap_events(blake3_hex: &str, base: usize) {
     tracing::debug!(
         "hook: heap events: all 17 hooks in; the title's statements that a range of the graphics heap is written are heard"
     );
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The title's function as it stands in for here: every cache line of
+    /// the range written back, one at least, then the fence.
+    #[cfg(target_arch = "x86_64")]
+    fn the_loop(address: usize, len: usize) -> u64 {
+        use std::arch::x86_64::{_mm_clflush, _mm_sfence};
+        let last = address.wrapping_add(len).wrapping_sub(1);
+        let mut line = address & !63;
+        // SAFETY: the test's memory: a line written back holds what it held.
+        // (`clflush`, which every such processor has, also drops the line.)
+        unsafe {
+            loop {
+                _mm_clflush(line as *const u8);
+                line += 64;
+                if line > last {
+                    break;
+                }
+            }
+            _mm_sfence();
+        }
+        last as u64
+    }
+
+    #[cfg(target_arch = "x86_64")]
+    #[test]
+    fn a_loop_left_out_leaves_what_the_loop_leaves() {
+        let mut memory = vec![0u8; 1 << 20];
+        let start = memory.as_ptr() as usize;
+        for (i, (from, len)) in [(0, 1 << 20), (77, 1), (64, 64), (4097, 300_001), (640, 0)]
+            .into_iter()
+            .enumerate()
+        {
+            memory
+                .iter_mut()
+                .enumerate()
+                .for_each(|(k, b)| *b = (k * 31 + i) as u8);
+            let was = memory.clone();
+            let told = [
+                the_loop(start + from, len),
+                as_after_loop(start + from, len),
+            ];
+            assert_eq!(told, [(start + from + len) as u64 - 1; 2]);
+            // Another thread reads the same bytes after either.
+            let same = std::thread::scope(|s| s.spawn(|| memory == was).join().unwrap());
+            assert!(same);
+        }
+        // The command layer's own stand-in answers alike.
+        assert_eq!(
+            crate::native_render::commands::writeback(start, 9),
+            as_after_loop(start, 9)
+        );
+        assert_eq!(
+            [as_after_loop(0, 0), as_after_loop(usize::MAX, 2)],
+            [u64::MAX, 0]
+        );
+        // Memory that is not fed keeps its loop, asked for or not.
+        assert!(!loops_skipped() && !skips_loop(true, start, 4096));
+    }
 }

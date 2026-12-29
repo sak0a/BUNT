@@ -602,6 +602,12 @@ pub(crate) fn holds(at: u64, len: u64) -> bool {
     end != 0 && at >= RANGE[0].load(Ordering::Acquire) && at.saturating_add(len) <= end
 }
 
+/// Whether title memory `[address, address + len)` lies in the heap the feed
+/// keeps the card's copy of: what the card reads of it is that copy.
+pub fn fed(address: usize, len: usize) -> bool {
+    on() && holds(address as u64, len as u64)
+}
+
 /// The fed heap's copy once its card buffer is made, with no lock: it is
 /// made once and never let go (the feed holds it for the run), so what
 /// is made on its buffer or answers with it needs no count of its own.

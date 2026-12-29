@@ -81,6 +81,9 @@ pub(crate) enum Feature {
     /// wait a card may show the fault it is there for (a white picture), which can last beyond the turn: this one is
     /// for what the wait costs, on a card that does not.
     ExposureWait,
+    /// `JAXE_SKIP_TITLE_CLWB`: read once a write-back of the title's, whose loop over the cache lines then runs or
+    /// not. It changes no byte.
+    SkipClwb,
 }
 
 /// What the engine can tell of a feature in a frame.
@@ -104,7 +107,7 @@ const fn entry(feature: Feature, name: &'static str, tells: Tells) -> Entry {
 }
 
 /// By number, from [`Feature::Same`] on. The first five names are `JAXE_ROTATE`'s.
-const FEATURES: [Entry; 18] = [
+const FEATURES: [Entry; 19] = [
     entry(Feature::Same, "same", Tells::Nothing),
     entry(Feature::Overlay, "overlay", Tells::Acted),
     entry(Feature::Present, "present", Tells::Acted),
@@ -123,6 +126,7 @@ const FEATURES: [Entry; 18] = [
     entry(Feature::RelayEach, "relay-each", Tells::Asked),
     entry(Feature::PiecesInPlace, "pieces-in-place", Tells::Asked),
     entry(Feature::ExposureWait, "exposure-wait", Tells::Asked),
+    entry(Feature::SkipClwb, "skip-clwb", Tells::Asked),
 ];
 
 const FRAMES: u32 = 32;
@@ -307,6 +311,11 @@ pub(crate) fn acted(name: &str) {
 /// Whether `feature` goes by turns in this run: for what has to be there in both states.
 pub(crate) fn named(feature: Feature) -> bool {
     cfg!(feature = "bench") && plan().is_some_and(|p| p.feature == feature)
+}
+
+/// [`on`] for `JAXE_SKIP_TITLE_CLWB`, which lives in the app.
+pub fn skip_clwb(usual: bool) -> bool {
+    on(Feature::SkipClwb, usual)
 }
 
 /// Whether anything does.

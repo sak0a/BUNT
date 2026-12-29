@@ -202,6 +202,7 @@ mod texlevels;
 mod texture;
 mod titleviews;
 mod turns;
+pub use turns::skip_clwb;
 mod vmcalls;
 mod watch;
 pub mod wcdemand;

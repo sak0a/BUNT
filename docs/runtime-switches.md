@@ -636,6 +636,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_SITES` | [patches.rs](../crates/jaxe-ultrawide/src/patches.rs) |
 | `JAXE_SKIP_EMPTY_LISTS` | [host.rs](../crates/jaxe-gpu/src/host.rs) |
 | `JAXE_SKIP_PIPELINES` | [pipeline.rs](../crates/jaxe-gpu/src/pipeline.rs) |
+| `JAXE_SKIP_TITLE_CLWB` | [heap_events.rs](../apps/jaxe/src/heap_events.rs) |
 | `JAXE_SLEEP_CAP` | [waits.rs](../crates/jaxe-hle/src/modules/waits.rs) |
 | `JAXE_SLOT_FENCE` | [host.rs](../crates/jaxe-gpu/src/descriptor/host.rs) |
 | `JAXE_SMART_TRIM` | [mips.rs](../crates/jaxe-gpu/src/mips.rs) |
