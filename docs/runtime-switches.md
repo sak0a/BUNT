@@ -138,6 +138,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_CROWD_DENSITY` | [hooks.rs](../apps/jaxe/src/hooks.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_CULL_FIRST` | [cullfirst.rs](../crates/jaxe-gpu/src/cullfirst.rs) |
 | `JAXE_CULL_TRACE` | [cull_trace.rs](../crates/jaxe-gpu/src/draw/cull_trace.rs), [jaxe.ps1](../release/jaxe.ps1) |
+| `JAXE_D16_BIAS` | [host.rs](../crates/jaxe-gpu/src/pipeline/host.rs) |
 | `JAXE_D3D12_BACKGROUND` | [host.rs](../crates/jaxe-gpu/src/host.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_D3D12_DEBUG` | [copies.rs](../crates/jaxe-gpu/src/heaps/copies.rs), [host.rs](../crates/jaxe-gpu/src/host.rs), [guard.rs](../crates/jaxe-gpu/src/lighting_probe/guard.rs), [make.rs](../crates/jaxe-gpu/src/pipeline/make.rs), [alias_tests.rs](../crates/jaxe-gpu/src/resource/alias_tests.rs), [host.rs](../crates/jaxe-shader/src/emit/host.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs) |
 | `JAXE_D3D12_DRED` | [host.rs](../crates/jaxe-gpu/src/host.rs), [minmax_watch.rs](../crates/jaxe-gpu/src/minmax_watch.rs), [jaxe.ps1](../release/jaxe.ps1) |

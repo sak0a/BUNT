@@ -267,6 +267,18 @@ pub(crate) fn pc_format(format: u32) -> u32 {
     }
 }
 
+/// How many steps of the host's depth format one step of the title's depth
+/// `format` is ([`pc_format`]): the unit of a pipeline's constant depth bias.
+/// A step of n-bit normalized depth is 2^-n, on the console's GPU and in
+/// D3D12 alike, so one of the 16-bit depth is 256 of the 24-bit depth that
+/// stands in for it. Every other depth format is the host's own.
+pub(crate) fn depth_bias_steps(format: u32) -> i32 {
+    match format {
+        118 => 1 << (24 - 16),
+        _ => 1,
+    }
+}
+
 /// The format of a texture the host GPU renders to or writes as unordered
 /// access, for the title's `format`. The console's GPU does both with the
 /// 16-bit colour formats B5G5R5A1 (86) and B4G4R4A4 (115), and

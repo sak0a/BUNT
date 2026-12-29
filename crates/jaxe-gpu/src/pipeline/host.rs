@@ -32,7 +32,11 @@ use crate::host::host;
 pub(crate) struct GraphicsState {
     blend: D3D12_BLEND_DESC,
     sample_mask: u32,
+    /// Its constant depth bias in steps of the host's depth format ([`Self::scale_bias`]).
     rasterizer: D3D12_RASTERIZER_DESC,
+    /// The title's constant depth bias, and the host's steps in one of the title's.
+    title_bias: i32,
+    bias_steps: i32,
     depth: D3D12_DEPTH_STENCIL_DESC,
     depth_bounds: bool,
     /// Input elements, their names pointing into `names`.
@@ -76,6 +80,8 @@ impl Default for GraphicsState {
                 DepthClipEnable: true.into(),
                 ..Default::default()
             },
+            title_bias: 0,
+            bias_steps: 1,
             depth: D3D12_DEPTH_STENCIL_DESC {
                 DepthEnable: true.into(),
                 DepthWriteMask: D3D12_DEPTH_WRITE_MASK_ALL,
@@ -326,7 +332,30 @@ fn cable_raster_preserves_other_materials_and_replacements() {
     assert_eq!(g.describe_raster(raster), g.describe());
 }
 
+/// Whether a constant depth bias is given in the host's depth steps (`JAXE_D16_BIAS`, read once):
+/// on unless `0` or `off`, which leave the title's number as it is.
+fn bias_scaled() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| {
+        !std::env::var("JAXE_D16_BIAS")
+            .is_ok_and(|v| v.trim() == "0" || v.trim().eq_ignore_ascii_case("off"))
+    })
+}
+
 impl GraphicsState {
+    /// Gives the host the title's constant depth bias at the depth the title means. D3D12 counts
+    /// it in steps of the bound depth format, and the title's 16-bit depth with stencil is 24-bit
+    /// depth here: unscaled, its shadow maps get 1/256 of their bias and shade the surfaces that
+    /// cast them in rings. The slope-scaled bias and the clamp are in depth units, the same in
+    /// every format. A stream gives the rasterizer and the depth format in either order.
+    ///
+    /// The scaled number is part of [`Self::describe`], so the pipeline's key and its blob on disk
+    /// are not those of a 24-bit target with the same unscaled bias.
+    fn scale_bias(&mut self) {
+        let steps = if bias_scaled() { self.bias_steps } else { 1 };
+        self.rasterizer.DepthBias = self.title_bias.saturating_mul(steps);
+    }
+
     /// Takes in one subobject of a stream: its type, then its data at +4
     /// (+8 for those holding pointers). Whether it took anything from it.
     ///
@@ -339,7 +368,11 @@ impl GraphicsState {
             match kind {
                 8 => self.blend = data.cast::<D3D12_BLEND_DESC>().read_unaligned(),
                 9 => self.sample_mask = data.cast::<u32>().read_unaligned(),
-                10 => self.rasterizer = data.cast::<D3D12_RASTERIZER_DESC>().read_unaligned(),
+                10 => {
+                    self.rasterizer = data.cast::<D3D12_RASTERIZER_DESC>().read_unaligned();
+                    self.title_bias = self.rasterizer.DepthBias;
+                    self.scale_bias();
+                }
                 11 => {
                     self.depth = data.cast::<D3D12_DEPTH_STENCIL_DESC>().read_unaligned();
                     self.depth_bounds = false;
@@ -401,6 +434,8 @@ impl GraphicsState {
                 16 => {
                     let f = data.cast::<u32>().read_unaligned();
                     self.depth_format = DXGI_FORMAT(crate::resource::pc_format(f) as i32);
+                    self.bias_steps = crate::resource::depth_bias_steps(f);
+                    self.scale_bias();
                 }
                 17 => self.samples = data.cast::<DXGI_SAMPLE_DESC>().read_unaligned(),
                 _ => return false,
@@ -2462,6 +2497,116 @@ fn reported_mesh_builds_as_compute_beside_native_mesh_pipelines() {
     crate::shader_replace::open().unwrap();
     host().unwrap();
     check_reported_mesh();
+}
+
+#[cfg(test)]
+mod depth_bias_tests {
+    use super::*;
+
+    const D16_S8: u32 = 118; // the console's D16_UNORM_S8_UINT
+
+    #[repr(C)]
+    struct Raster {
+        kind: u32,
+        desc: D3D12_RASTERIZER_DESC,
+    }
+
+    /// The state read from a stream of a rasterizer with constant bias `bias` and the depth
+    /// format `format`, the format first or last.
+    fn read(format: u32, bias: i32, format_first: bool) -> GraphicsState {
+        let raster = Raster {
+            kind: 10,
+            desc: D3D12_RASTERIZER_DESC {
+                DepthBias: bias,
+                DepthBiasClamp: 0.25,
+                SlopeScaledDepthBias: -1.5,
+                ..GraphicsState::default().rasterizer
+            },
+        };
+        assert_eq!(std::mem::offset_of!(Raster, desc), 4);
+        let depth = [16, format];
+        let mut parts = [
+            (10, std::ptr::from_ref(&raster).cast::<u8>()),
+            (16, depth.as_ptr().cast()),
+        ];
+        if format_first {
+            parts.reverse();
+        }
+        let mut g = GraphicsState::default();
+        for (kind, at) in parts {
+            // SAFETY: each pointer is at a whole subobject of its kind.
+            assert!(unsafe { g.read(kind, at) });
+        }
+        g
+    }
+
+    /// The bits of a normalized depth format, by its number.
+    fn unorm_bits(format: i32) -> Option<u32> {
+        match format {
+            118 | 55 => Some(16),
+            45 => Some(24),
+            _ => None, // D32_FLOAT, with stencil or without
+        }
+    }
+
+    #[test]
+    fn a_depth_bias_moves_the_depth_the_title_asked_for_in_either_stream_order() {
+        for format_first in [false, true] {
+            for bias in [-4, 1, 40] {
+                let g = read(D16_S8, bias, format_first);
+                assert_eq!(g.depth_format, DXGI_FORMAT_D24_UNORM_S8_UINT);
+                let host_bits = unorm_bits(g.depth_format.0).unwrap();
+                let host = f64::from(g.rasterizer.DepthBias) / f64::from(1u32 << host_bits);
+                let title = f64::from(bias) / f64::from(1 << 16);
+                assert_eq!(host, title, "format first: {format_first}");
+                // Depth units: no format changes them.
+                assert_eq!(g.rasterizer.DepthBiasClamp, 0.25);
+                assert_eq!(g.rasterizer.SlopeScaledDepthBias, -1.5);
+                // The bias reaches what the host pipeline is made with.
+                assert_eq!(g.host_raster(false).0.DepthBias, bias * 256);
+                assert_eq!(g.host_raster(true).0.DepthBias, bias * 256);
+            }
+            assert_eq!(read(D16_S8, i32::MAX, format_first).rasterizer.DepthBias, i32::MAX);
+            assert_eq!(read(D16_S8, i32::MIN, format_first).rasterizer.DepthBias, i32::MIN);
+        }
+    }
+
+    #[test]
+    fn depth_formats_the_host_has_keep_the_titles_bias() {
+        // D32_FLOAT_S8X24, D32_FLOAT, D24_UNORM_S8, D16_UNORM and no depth.
+        for format in [20, 40, 45, 55, 0] {
+            assert_eq!(crate::resource::pc_format(format), format);
+            assert_eq!(crate::resource::depth_bias_steps(format), 1);
+            for format_first in [false, true] {
+                let g = read(format, -4, format_first);
+                assert_eq!(g.rasterizer.DepthBias, -4, "format {format}");
+                let mut plain = GraphicsState::default();
+                plain.depth_format = DXGI_FORMAT(format as i32);
+                let raster = D3D12_RASTERIZER_DESC {
+                    DepthBias: -4,
+                    DepthBiasClamp: 0.25,
+                    SlopeScaledDepthBias: -1.5,
+                    ..plain.rasterizer
+                };
+                assert_eq!(g.describe(), plain.describe_raster(raster), "format {format}");
+            }
+        }
+        // A 16-bit depth target drawn to without a constant bias has its old name.
+        assert_eq!(read(D16_S8, 0, false).describe(), read(45, 0, false).describe());
+    }
+
+    #[test]
+    fn a_biased_16_bit_target_has_a_pipeline_of_its_own() {
+        let key = |g: &GraphicsState| {
+            super::super::make::key_of([("vertex", "0123456789abcdef")].into_iter(), Some(g))
+        };
+        let shadow = read(D16_S8, -4, false);
+        // The same number on a real 24-bit target is a smaller bias.
+        assert_ne!(key(&shadow), key(&read(45, -4, false)));
+        // One host state, one pipeline.
+        assert_eq!(key(&shadow), key(&read(45, -1024, false)));
+        assert_eq!(key(&shadow), key(&read(D16_S8, -4, true)));
+    }
 }
 
 #[cfg(test)]
