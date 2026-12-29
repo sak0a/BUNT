@@ -8,8 +8,8 @@ import { icon } from "../../icons/index.ts";
 import { chip, note } from "../../pages/parts.ts";
 import type { View } from "../../pages/row.ts";
 import { say, t } from "../../state/i18n.ts";
-import { showsPicture, themeOf, type Look } from "../../theme/theme.ts";
-import { colorsNow } from "../backdrops/scene.ts";
+import { isLight, showsPicture, themeOf, type Look } from "../../theme/theme.ts";
+import { colorsNow, whenChanged } from "../backdrops/scene.ts";
 import { isEditing, leaveEditor, openEditor } from "./editor.ts";
 import type { OwnTheme, Themes } from "./facts.ts";
 import { allowOwn, ownOff, resetLook, stop } from "./look.ts";
@@ -128,15 +128,19 @@ function lookLine(app: App) {
     void ownOff(app, () => app.run("themes.look", { look: looks[name] }));
   };
   const names = Object.keys(looks);
+  const hint = h("p", { class: "themes-hint", attrs: { id: about } });
+  const explain = () => void (hint.textContent = t(isLight(app.settings.values.Theme ?? "") ? "themes.lightOnly" : "themes.lookAbout"));
   const control = segmented({ key: "Look", choices: names, labelledBy: title, describedBy: about, pick });
   return {
-    element: h("div", { class: "themes-look" }, h("div", { class: "row-text" }, h("h3", { attrs: { id: title } }, t("themes.token.look")), h("p", { class: "themes-hint", attrs: { id: about } }, t("themes.lookAbout"))), control.element),
+    element: h("div", { class: "themes-look" }, h("div", { class: "row-text" }, h("h3", { attrs: { id: title } }, t("themes.token.look")), hint), control.element),
     sync(own: boolean, editable: boolean): void {
+      explain();
       control.show(names.find((name) => looks[name] === themes(app).look)!, names);
       // As with the colours: none of them is picked while one of the player's own is on.
       if (own) for (const item of control.element.children) item.setAttribute("aria-checked", "false");
       control.enable(editable);
     },
+    close: whenChanged(explain),
   };
 }
 
@@ -227,5 +231,6 @@ export function ownThemes(app: App): View {
       const stop = picks.find((pick) => pick === focused()) ?? picks[Math.max(0, ids.indexOf(on ?? ""))];
       for (const pick of picks) pick.tabIndex = pick === stop ? 0 : -1;
     },
+    close: look.close,
   };
 }

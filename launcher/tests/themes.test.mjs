@@ -73,10 +73,12 @@ globalThis.requestAnimationFrame = (run) => setTimeout(run, 16);
 globalThis.cancelAnimationFrame = (id) => clearTimeout(id);
 
 const { cssValue, groups, tokens } = await import("../src/theme/tokens.ts");
-const { startOf } = await import("../src/theme/theme.ts");
+const { showsPicture, startOf } = await import("../src/theme/theme.ts");
+const { backgroundGallery } = await import("../src/areas/backdrops/gallery.ts");
 const { contrast, hardToRead, parse, toHex } = await import("../src/areas/themes/colors.ts");
 const { Draft, isSame, parts, withValue } = await import("../src/areas/themes/draft.ts");
 const { choose, preview: show, resetLook, startLook, whenStopped } = await import("../src/areas/themes/look.ts");
+const { ownThemes } = await import("../src/areas/themes/row.ts");
 const { freeName } = await import("../src/areas/themes/editor.ts");
 const { startTrials } = await import("../src/areas/themes/trial.ts");
 const { preview } = await import("../src/areas/themes/preview.ts");
@@ -455,4 +457,79 @@ test("picking a look in the preview goes back to the built-in themes", () => {
   preview.actions.look({ look: "redline" }, world);
   preview.actions.look({ look: "glass" }, world);
   assert.deepEqual(told, [["themes", "glass", "Paper Lantern"], ["themes", "legacy", null], ["themes", "redline", null], ["themes", "glass", null]]);
+});
+
+test("the line about the looks says when Windows keeps its theme light", () => {
+  const media = globalThis.matchMedia;
+  let light = false;
+  const heard = [];
+  globalThis.matchMedia = (query) => ({ matches: light && query === "(prefers-color-scheme: light)", addEventListener: (_, run) => heard.push(run) });
+  try {
+    const app = appWith();
+    app.settings.values = { Theme: "Windows" };
+    startLook(app.facts, () => app.settings.values.Theme);
+    const view = ownThemes(app);
+    view.element.closest = () => null;
+    view.sync();
+    const hint = view.element.all(({ className }) => className === "themes-hint")[0];
+    assert.equal(hint.text, t("themes.lookAbout"));
+    // The page stays open while the player changes it in Windows.
+    light = true;
+    heard.forEach((run) => run());
+    assert.equal(hint.text, t("themes.lightOnly"));
+    app.settings.values.Theme = "Gold";
+    view.sync();
+    assert.equal(hint.text, t("themes.lookAbout"));
+    view.close();
+  } finally {
+    globalThis.matchMedia = media;
+  }
+});
+
+test("where no photo shows the gallery says why, and its button makes one show", async (context) => {
+  context.mock.timers.enable({ apis: ["setTimeout"] });
+  const media = globalThis.matchMedia;
+  const added = {
+    getBoundingClientRect: () => ({ left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0 }),
+    querySelector(tag) {
+      return this.all((one) => one !== this && one.tag === tag)[0] ?? null;
+    },
+  };
+  Object.assign(Element.prototype, added);
+  try {
+    // The theme Windows is light with light apps in Windows, whatever look was picked. Any other one only needs Glass.
+    for (const [theme, look, light, why, button, after] of [
+      ["Gold", "legacy", false, "backdrops.hidden", t("backdrops.show"), "Gold"],
+      ["Gold", "legacy", true, "backdrops.hidden", t("backdrops.show"), "Gold"],
+      ["Windows", "legacy", false, "backdrops.hidden", t("backdrops.show"), "Windows"],
+      ["Windows", "glass", true, "themes.lightOnly", t("backdrops.showDark", "Red"), "Red"],
+      ["windows", "legacy", true, "themes.lightOnly", t("backdrops.showDark", "Red"), "Red"],
+    ]) {
+      globalThis.matchMedia = (query) => ({ matches: light && query === "(prefers-color-scheme: light)", addEventListener() {} });
+      const where = `${theme} in ${look} with ${light ? "light" : "dark"} apps`;
+      const app = appWith();
+      app.settings.values = { Theme: theme };
+      app.edit = (changes) => void Object.assign(app.settings.values, changes);
+      // The backend keeps the look and says so.
+      const { run } = app;
+      app.run = (name, input) => (app.facts.receive("themes", facts(null, input)), run.call(app, name, input));
+      app.facts.receive("themes", facts(null, { look }));
+      startLook(app.facts, () => app.settings.values.Theme);
+      const view = backgroundGallery(app);
+      view.sync();
+      const hint = view.element.all(({ className }) => className === "backdrop-hidden")[0];
+      const use = hint.all(({ tag }) => tag === "button")[0];
+      assert.equal("data-wallpaper" in document.documentElement.attributes, false, where);
+      assert.equal(hint.text, t(why) + button, where);
+      use.dispatchEvent(new Event("click"));
+      await Promise.resolve();
+      context.mock.timers.tick(100);
+      assert.deepEqual([app.settings.values.Theme, app.calls], [after, [["themes.look", { look: "glass" }]]], where);
+      assert.equal(showsPicture(), true, `${where}: a photo shows`);
+      view.close();
+    }
+  } finally {
+    globalThis.matchMedia = media;
+    for (const name of Object.keys(added)) delete Element.prototype[name];
+  }
 });

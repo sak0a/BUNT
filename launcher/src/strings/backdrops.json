@@ -26,5 +26,6 @@
   "backdrops.reset": "Reset",
   "backdrops.hidden": "Your current look does not show these photos.",
   "backdrops.show": "Use Glass",
+  "backdrops.showDark": "Use {0} and Glass",
   "backdrops.more": "Customize"
 }

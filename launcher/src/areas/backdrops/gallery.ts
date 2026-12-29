@@ -11,7 +11,7 @@ import { note } from "../../pages/parts.ts";
 import type { View } from "../../pages/row.ts";
 import { t } from "../../state/i18n.ts";
 import type { Glass } from "../../theme/palette.ts";
-import { showsPicture } from "../../theme/theme.ts";
+import { DARK, isLight, showsPicture } from "../../theme/theme.ts";
 import { ownOff } from "../themes/look.ts";
 import { photos, type OwnPicture, type Photo } from "./facts.ts";
 import { colorsNow, isComing, known, move, pick, pickedNow, settle, thumbOf, whenChanged } from "./scene.ts";
@@ -192,12 +192,22 @@ export function backgroundGallery(app: App): View {
   const add = adders(app);
   let shown: Photo | undefined;
   const credit = button({ text: t("backdrops.title"), glyph: "E71B", look: "ghost", class: "backdrop-credit", tip: t("backdrops.photoTip"), click: () => shown && void app.run("backdrops.page", { id: shown.id }) });
-  const hidden = note(h("div", { class: "backdrop-hidden" }, t("backdrops.hidden"), button({ text: t("backdrops.show"), look: "accent", click: () => void ownOff(app, () => app.run("themes.look", { look: "glass" })) })));
+  const theme = () => app.settings.values.Theme ?? DARK;
+  const why = h("span");
+  const use = button({
+    text: t("backdrops.show"),
+    look: "accent",
+    click: () =>
+      void ownOff(app, () => {
+        if (isLight(theme())) app.edit({ Theme: DARK });
+        return app.run("themes.look", { look: "glass" });
+      }),
+  });
+  const hidden = note(h("div", { class: "backdrop-hidden" }, why, use));
 
   const colorsId = newId("colors");
   const names = { [t("backdrops.fromPicture")]: "picture", [t("backdrops.fromTheme")]: "theme" } as const;
   const choices = Object.keys(names);
-  const theme = () => app.settings.values.Theme ?? "Red";
   const colors = segmented({ key: "BackdropColors", choices, labelledBy: colorsId, describedBy: colorsId, pick: (name) => void app.run("backdrops.set", { colors: names[name] }) });
   const ranges = { glass: range(app, "glass", t("backdrops.glass")), blur: range(app, "blur", t("backdrops.blur")), brightness: range(app, "brightness", t("backdrops.brightness"), 20) };
   const reset = button({ text: t("backdrops.reset"), glyph: "E777", look: "ghost", click: () => void app.run("backdrops.reset") });
@@ -218,6 +228,10 @@ export function backgroundGallery(app: App): View {
     credit.hidden = !shown;
     credit.querySelector("span")!.textContent = shown ? t("backdrops.photo", shown.by) : "";
     hidden.hidden = showsPicture();
+    // There Glass alone changes nothing.
+    const light = isLight(theme());
+    why.textContent = t(light ? "themes.lightOnly" : "backdrops.hidden");
+    use.querySelector("span")!.replaceChildren(light ? t("backdrops.showDark", DARK) : t("backdrops.show"));
     colors.show(choices.find((name) => names[name] === colorsNow(facts, theme()))!, choices);
     for (const [key, one] of Object.entries(ranges)) one.show(now[key as keyof Glass]);
   };

@@ -35,6 +35,7 @@
   "themes.imageLarge": "This picture is too large for a theme. Use one with at most {0} MB and 50 megapixels.",
   "themes.imageOther": "This file is not a picture a theme can hold. Use a PNG, JPEG, WebP or GIF.",
   "themes.lookAbout": "Glass puts frosted panels over a photo of your choice. Redline has cut corners and stripes. Legacy keeps the original look.",
+  "themes.lightOnly": "Windows uses light apps, so the theme Windows is light and always has the Legacy look. Glass, Redline and photos need another theme.",
   "themes.title": "Your themes",
   "themes.empty": "You have none yet. A new theme begins with the look you have now, and you change its colours, background, corners, fonts and layout in an editor beside the window. A theme is one file, so you can share it and import those of others.",
   "themes.new": "New theme",

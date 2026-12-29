@@ -81,8 +81,9 @@ function heard(): void {
 export function startLook(facts: FactStore, setting: () => string): void {
   known = () => [setting(), facts.known.themes, facts.known];
   followPick(facts);
-  lightApps().addEventListener("change", () => showTheme(true));
   whenChanged(() => showTheme(true));
+  // Also for what a page says about it.
+  lightApps().addEventListener("change", tell);
   facts.subscribe((name) => {
     if (name === "backdrops" || name === "backdrop") return showTheme(true);
     if (name !== "themes") return;
