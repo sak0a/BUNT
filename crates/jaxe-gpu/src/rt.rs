@@ -3342,8 +3342,8 @@ pub(crate) fn rehydrated(list: usize, count: u32, descs: *const u8, cpu: *const 
 enum CopyOf {
     /// No structure stands at the source.
     Nothing,
-    /// The source is the destination.
-    InPlace,
+    /// The source is the destination: the structure's bytes.
+    InPlace { size: u64 },
     /// A copy: the compacted size where it compacts, the bytes it needs, and the length of the
     /// instance array the copy of a top level needs of its own.
     Made {
@@ -3351,6 +3351,19 @@ enum CopyOf {
         size: u64,
         array: Option<u64>,
     },
+}
+
+/// Whether a structure of `size` bytes copied onto itself stays: as [`placed`] has it of any other,
+/// where the title's range for it is known and holds it.
+fn keeps_its_place(size: u64, range: Option<u64>) -> bool {
+    range.is_some_and(|range| size <= range)
+}
+
+#[test]
+fn a_structure_copied_onto_itself_stays_only_while_its_range_holds_it() {
+    assert!(keeps_its_place(0x400, Some(0x400)));
+    assert!(!keeps_its_place(0x400, Some(0x300)), "the title compacted its own");
+    assert!(!keeps_its_place(0x400, Some(0)) && !keeps_its_place(0x400, None), "given back");
 }
 
 /// What a copy from `source` to `dest` comes to by the structures `built`; `compacts`: in the
@@ -3368,7 +3381,7 @@ fn copy_of(
         return CopyOf::Nothing;
     };
     if dest == source {
-        return CopyOf::InPlace;
+        return CopyOf::InPlace { size: from.size };
     }
     let compact = compacts
         .then(|| {
@@ -3421,8 +3434,14 @@ pub(crate) fn copied(list: usize, dest: u64, source: u64, mode: u32) {
     let copy = copy_of(map().as_deref(), dest, source, mode == COMPACT);
     let (compact, size, array_len) = match copy {
         CopyOf::Made { compact, size, array } => (compact, size, array),
-        CopyOf::InPlace => {
+        CopyOf::InPlace { size } => {
             C[C_COPY_ONTO_ITSELF].fetch_add(1, Ordering::Relaxed);
+            // The title may have made its range as small as the compacted structure: ours is still
+            // whole, and what is built behind the range would write into it.
+            if !keeps_its_place(size, range_at(dest).map(|(_, range, _)| range)) {
+                C[C_LARGER].fetch_add(1, Ordering::Relaxed);
+                map().as_mut().and_then(|m| gone(m, dest));
+            }
             return;
         }
         CopyOf::Nothing => {

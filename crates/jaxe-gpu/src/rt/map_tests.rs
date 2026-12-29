@@ -63,7 +63,7 @@ fn a_structure_copied_onto_itself_is_left_alone_in_every_mode() {
         for compacts in [false, true] {
             assert_eq!(
                 copy_of(Some(&built), at, at, compacts),
-                CopyOf::InPlace,
+                CopyOf::InPlace { size: built[&at].size },
                 "{at:#x} onto itself, compacting: {compacts}"
             );
         }

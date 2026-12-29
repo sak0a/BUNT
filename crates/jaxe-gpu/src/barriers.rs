@@ -1692,7 +1692,8 @@ impl Wait {
     /// - After the clamp: its compute writes before; the fetch after.
     /// - Before a copy: earlier accesses, including copies and uploads
     ///   recorded outside this helper; the copy's read and write after. The
-    ///   accesses named are all a buffer the layer copies has, and all a
+    ///   accesses named are all that write a buffer the layer copies (reads
+    ///   of it wait by the sync alone), and all a
     ///   texture has in a layout a copy takes ([`LAYOUTS`]'s first): a
     ///   texture written in another is brought to such a one by a barrier of
     ///   its own.
