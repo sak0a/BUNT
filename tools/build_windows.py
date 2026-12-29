@@ -154,6 +154,15 @@ def shader_list(sources):
         variant(folder + "/KEY", binning)
     for shader in listed("volume-work.txt"):
         variant("volume-work/KEY", shader)
+
+    # compile_sound(): every replacement that traces, but the two with ray checks of their own.
+    def traces(shader):
+        text = (sources / f"{shader}.compute.hlsl").read_text(encoding="utf-8")
+        return shader not in (binning, probe) and ("TraceRayInline(" in text or "trace_shadow_rays.hlsli" in text)
+
+    for path in sources.glob("*.compute.hlsl"):
+        if traces(shader := path.name.removesuffix(".compute.hlsl")):
+            variant("ray-sound/KEY", shader)
     for shader in listed("polaris-compute.txt"):
         variant("polaris/KEY", shader)
         if shader in listed("contact-programs.txt"):
@@ -166,6 +175,8 @@ def shader_list(sources):
     for shader in ("4e816e1ef600ddcf", "559d9f0184e15fe3", "b1eb5db361c10621", "c07823591d4c66c0",
                    probe, "f607780aa8e502d0"):
         variant("radeon-lighting", shader)
+        if traces(shader):
+            variant("radeon-lighting/ray-sound/KEY", shader)
     for pack in ("", "radeon-lighting/"):
         for folder in ("probe-finite", "probe-limit", "probe-finite-limit"):
             variant(f"{pack}{folder}/KEY", probe)
