@@ -64,9 +64,33 @@ pub(crate) struct Heap {
     memory: Option<Memory>,
     /// Shader-visible view and sampler heaps get a host heap with the same
     /// descriptor order when a draw first uses them (decision 0007, step
-    /// 3); slots written before wait in `pending`.
+    /// 3); slots written before wait in `pending`. `None` once a refusal of
+    /// the host's stands ([`Heap::made_host`]).
     host: std::sync::OnceLock<Option<host::HostHeap>>,
-    pending: std::sync::Mutex<Vec<u32>>,
+    pending: std::sync::Mutex<Pending>,
+}
+
+/// What a title heap keeps until its host heap is made.
+#[derive(Default)]
+struct Pending {
+    /// The slots the title wrote.
+    slots: Vec<u32>,
+    /// The host refused the heap for want of memory: when it is asked again.
+    refused: crate::oom::Pause,
+}
+
+impl Pending {
+    /// Slot `index` of a heap of `count` was written. The slots' records are
+    /// read when the host heap is made, so each is needed once: while the host
+    /// refuses the heap the title writes on, and past twice the heap's slots
+    /// the doubles go.
+    fn note(&mut self, count: u32, index: u32) {
+        self.slots.push(index);
+        if self.slots.len() as u64 > 2 * u64::from(count) {
+            self.slots.sort_unstable();
+            self.slots.dedup();
+        }
+    }
 }
 
 pub(crate) fn heap<'a>(this: This) -> &'a Heap {
@@ -91,19 +115,65 @@ impl Heap {
         {
             return None;
         }
+        self.made_host(crate::host::now_ms, || {
+            host::HostHeap::new(self.samplers(), self.desc.count)
+        })
+    }
+
+    /// [`Heap::host`] where there is none yet: made with `make`, from the
+    /// slots written so far. Refused for want of memory it is asked for again
+    /// at the times of [`crate::oom::Pause`], as every draw with this heap is
+    /// dropped without it: kept for the run, as any other refusal is, one bad
+    /// moment would leave the picture without them. (After LarpCity 983cd0a,
+    /// `crates/larp-gpu/src/descriptor.rs`, GPL-3.0-or-later.)
+    fn made_host(
+        &self,
+        now: impl Fn() -> u64,
+        make: impl FnOnce() -> Result<host::HostHeap, windows::core::HRESULT>,
+    ) -> Option<&host::HostHeap> {
+        let step = u64::from(increment(self.desc.kind)?);
         let mut pending = self.pending.lock().unwrap_or_else(|e| e.into_inner());
-        // A recorder can take the fast path as soon as the OnceLock is
-        // initialized. Publish only after replaying the queued writes.
-        self.host
-            .get_or_init(|| {
-                let step = u64::from(increment(self.desc.kind)?);
-                let h = host::HostHeap::new(self.samplers(), self.desc.count)?;
-                for i in pending.drain(..) {
+        // (Another thread made it, or its refusal stands.)
+        if let Some(h) = self.host.get() {
+            return h.as_ref();
+        }
+        if pending.refused.on(now()) {
+            return None;
+        }
+        let made = match make() {
+            Ok(h) => {
+                for &i in &pending.slots {
                     h.mirror(i, self.start + u64::from(i) * step, false);
                 }
                 Some(h)
-            })
-            .as_ref()
+            }
+            Err(code) => {
+                // (From the end of a slow try on.)
+                if let Some(pause_ms) = pending.refused.refused(code, now()) {
+                    tracing::warn!(
+                        count = self.desc.count,
+                        sampler = self.samplers(),
+                        pause_ms,
+                        "host descriptor heap: asked for again later, its draws are dropped meanwhile (JAXE_OOM_RETRY)"
+                    );
+                    return None;
+                }
+                None
+            }
+        };
+        pending.slots = Vec::new();
+        // A recorder can take the fast path as soon as the OnceLock is
+        // initialized. Publish only after replaying the queued writes.
+        self.host.get_or_init(|| made).as_ref()
+    }
+
+    /// Whether this heap has no host heap and may have one at the next ask:
+    /// its making was refused for want of memory. Asked after [`Heap::host`]
+    /// gave none.
+    pub(crate) fn waits_for_host(&self) -> bool {
+        self.desc.flags & SHADER_VISIBLE != 0
+            && matches!(self.desc.kind, VIEWS_KIND | SAMPLERS)
+            && !matches!(self.host.get(), Some(None))
     }
 
     /// The handle of descriptor `index` of this heap.
@@ -229,7 +299,7 @@ fn mirror(handle: u64, by: host::By) {
     }
     let mut pending = heap.pending.lock().unwrap_or_else(|e| e.into_inner());
     match heap.host.get() {
-        None => pending.push(index),
+        None => pending.note(heap.desc.count, index),
         Some(host) => {
             drop(pending);
             if let Some(host) = host {
@@ -2209,6 +2279,86 @@ mod tests {
         let told = told.expect("the log lost some, so every slot of the heap is looked at");
         // (Other tests' views may end meanwhile.)
         assert!(made.is_subset(&told.into_iter().collect()));
+    }
+
+    /// A title heap whose host heap is asked for with a clock and a host of the test's.
+    struct Asked {
+        heap: Box<super::Heap>,
+        clock: std::cell::Cell<u64>,
+        tries: std::cell::Cell<u32>,
+    }
+
+    impl Asked {
+        fn new() -> Self {
+            let heap = super::test_view_heap_with_records();
+            Self { heap, clock: std::cell::Cell::new(1_000), tries: Default::default() }
+        }
+
+        /// At `at`; every try takes 200 ms and is answered with `answer`.
+        fn ask(&self, at: u64, answer: windows::core::HRESULT) -> Option<&super::host::HostHeap> {
+            self.clock.set(at);
+            self.heap.made_host(
+                || self.clock.get(),
+                || {
+                    self.tries.set(self.tries.get() + 1);
+                    self.clock.set(self.clock.get() + 200);
+                    answer.ok().map(|()| super::host::HostHeap::stand_in(32)).map_err(|e| e.code())
+                },
+            )
+        }
+
+        fn waiting(&self) -> Vec<u32> {
+            self.heap.pending.lock().unwrap().slots.clone()
+        }
+    }
+
+    #[test]
+    fn a_host_heap_refused_for_want_of_memory_is_made_later_with_every_slot() {
+        use windows::Win32::Foundation::{E_OUTOFMEMORY, S_OK};
+        let asked = Asked::new();
+        // (A typed buffer view of nothing.)
+        let view = [41, 1, 0, 0, 3, 0, 64, 0, 0, 0];
+        let write = |slot: u64| super::create_srv(std::ptr::null(), std::ptr::null(), &view, asked.heap.start + slot * 32);
+        write(3);
+        assert!(asked.ask(1_000, E_OUTOFMEMORY).is_none());
+        assert!(asked.heap.waits_for_host(), "the refusal is kept for the run");
+        // It ended at 1,200: nothing is asked before 1,700, and the title writes on.
+        write(7);
+        assert!(asked.ask(1_699, S_OK).is_none());
+        assert_eq!((asked.tries.get(), asked.waiting()), (1, vec![3, 7]));
+        // The second in a row waits twice as long.
+        assert!(asked.ask(1_700, E_OUTOFMEMORY).is_none());
+        assert!(asked.ask(2_899, S_OK).is_none());
+        assert_eq!(asked.tries.get(), 2);
+        let made: *const _ = asked.ask(2_900, S_OK).expect("made");
+        assert_eq!((asked.tries.get(), asked.waiting().len()), (3, 0));
+        // Both slots' records were looked at.
+        // SAFETY: the heap's own, alive.
+        assert_eq!(unsafe { &*made }.buffer_slots(), [3, 7]);
+        assert!(std::ptr::eq(asked.ask(9_000, E_OUTOFMEMORY).unwrap(), made), "made once");
+        assert_eq!(asked.tries.get(), 3);
+    }
+
+    #[test]
+    fn a_host_heap_refused_for_what_it_is_stays_refused() {
+        use windows::Win32::Foundation::{E_INVALIDARG, S_OK};
+        let asked = Asked::new();
+        assert!(asked.ask(1_000, E_INVALIDARG).is_none());
+        assert!(!asked.heap.waits_for_host());
+        assert!(asked.ask(1_000_000, S_OK).is_none());
+        assert_eq!(asked.tries.get(), 1);
+    }
+
+    #[test]
+    fn slots_waiting_for_a_host_heap_are_bounded_and_none_is_lost() {
+        let mut pending = super::Pending::default();
+        for write in 0..10_000u32 {
+            pending.note(8, write % 7);
+            assert!(pending.slots.len() <= 17);
+        }
+        pending.slots.sort_unstable();
+        pending.slots.dedup();
+        assert_eq!(pending.slots, [0, 1, 2, 3, 4, 5, 6]);
     }
 
     /// A shader picks the slot by its index: no bind makes it again.

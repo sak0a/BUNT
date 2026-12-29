@@ -4719,20 +4719,31 @@ impl State {
             let mut heaps = [None, None];
             let mut count = 0usize;
             for &h in &self.heaps {
-                if h != 0
-                    && let Some(host) = crate::descriptor::heap(h as This).host()
-                {
-                    let raw = host.heap.as_raw() as usize;
-                    if self.kept_list != list.id() {
-                        self.kept_list = list.id();
-                        self.kept_ptrs.clear();
-                    }
-                    if self.kept_ptrs.insert(raw) {
-                        list.keep(&host.heap);
-                    }
-                    heaps[count] = Some(host.heap.clone());
-                    count += 1;
+                if h == 0 {
+                    continue;
                 }
+                let heap = crate::descriptor::heap(h as This);
+                let Some(host) = heap.host() else {
+                    // Refused for want of memory and asked for again: made at
+                    // a later look of this bind, or by another thread, its
+                    // tables would be set from a heap the list was not given.
+                    // `host_heaps` stays, so the next bind asks again.
+                    if heap.waits_for_host() {
+                        once!("draw: dropped, its descriptor heap has no host heap yet (asked for again)");
+                        return false;
+                    }
+                    continue;
+                };
+                let raw = host.heap.as_raw() as usize;
+                if self.kept_list != list.id() {
+                    self.kept_list = list.id();
+                    self.kept_ptrs.clear();
+                }
+                if self.kept_ptrs.insert(raw) {
+                    list.keep(&host.heap);
+                }
+                heaps[count] = Some(host.heap.clone());
+                count += 1;
             }
             // SAFETY: an open list and shader-visible heaps.
             unsafe { l.SetDescriptorHeaps(&heaps[..count]) };

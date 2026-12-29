@@ -456,8 +456,10 @@ pub(crate) static DEVICE_WRITES: [std::sync::atomic::AtomicU64; 2] =
 const SAMPLERS: u32 = 2048;
 
 impl HostHeap {
-    pub(crate) fn new(sampler: bool, count: u32) -> Option<Self> {
-        let host = host()?;
+    /// The host heap of a title heap of `count` descriptors; `Err`: why the
+    /// host refused it.
+    pub(crate) fn new(sampler: bool, count: u32) -> Result<Self, windows::core::HRESULT> {
+        let host = host().ok_or(windows::Win32::Foundation::E_FAIL)?;
         let kind = if sampler {
             D3D12_DESCRIPTOR_HEAP_TYPE_SAMPLER
         } else {
@@ -536,7 +538,7 @@ impl HostHeap {
                 }
                 Err(e) => {
                     tracing::warn!(error = %e, count, sampler, "host descriptor heap: not made");
-                    return None;
+                    return Err(e.code());
                 }
             }
         } else if null == 0 {
@@ -544,7 +546,7 @@ impl HostHeap {
                 Ok(heap) => (heap, count, count + extra),
                 Err(e) => {
                     tracing::warn!(error = %e, count, sampler, "host descriptor heap: not made");
-                    return None;
+                    return Err(e.code());
                 }
             }
         } else {
@@ -563,7 +565,7 @@ impl HostHeap {
                 Ok(heap) => (heap, fitted, size),
                 Err(e) => {
                     tracing::warn!(error = %e, count, size, "host view heap: not made");
-                    return None;
+                    return Err(e.code());
                 }
             }
         };
@@ -719,7 +721,7 @@ impl HostHeap {
             crate::lighting_probe::stats::show(&h, dynamic_base);
             crate::mesh_report::show(&h, dynamic_base);
         }
-        Some(h)
+        Ok(h)
     }
 
     /// A view heap of `count` title slots and as many dynamic ones, for tests
