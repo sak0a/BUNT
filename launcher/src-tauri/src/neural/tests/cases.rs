@@ -857,6 +857,8 @@ fn exact_cases() -> Vec<Case> {
     };
     let approve = |text: &str| write("fp8-exact.sha256", text);
     let own = "an FP8 build";
+    let mut without_window = start(rx6, "RDNA2", INT8);
+    without_window["no_gui"] = json!(true);
     let mut online = fp8();
     online["plan"]["env"]["JAXE_FSR_PATH"] = json!("somewhere");
     let int8 = case(
@@ -865,6 +867,7 @@ fn exact_cases() -> Vec<Case> {
             stock(),
             picks("FSR"),
             picks(INT8),
+            vec![without_window],
             pack("rx6000", "Exact for the RX 6000"),
             pack("rx7000", "Exact for the RX 7000"),
             picks("Profile"),
@@ -1547,7 +1550,17 @@ fn both_launchers_take_the_same_upscaler() {
     let approved = "FP8 Exact only with an approval on this PC";
     assert_eq!(count(approved, "FP8 Exact requested (rx9000)"), 2);
     assert!(count(approved, "help.Fp8Exact") + count(approved, "verified FP8 Exact pack") > 8);
-    assert!(count("FSR's Exact files", "FSR Exact requested (rx6000)") > 1);
+    let int8 = "FSR's Exact files";
+    assert!(count(int8, "FSR Exact requested (rx6000)") > 1);
+    // On another Radeon, and without its files, the player hears why it is stock FSR. A pick of FSR has nothing to say.
+    let skipped = "INT8 Exact skipped (offline RX 6000/7000 only)";
+    assert_eq!(count(int8, skipped), 6);
+    let told = |name: &str| count(int8, name);
+    let missing = told("FSR Exact files missing or mismatched (stock)");
+    assert!(missing > 4);
+    // Without the window only the summary says it.
+    let toasts = told("help.NativeFsrExact") + told("a separate INT8 Exact pack");
+    assert_eq!(toasts, missing - 1);
     let noexcuse = "NoExcuse-SR with its files, piece by piece";
     for mode in 0..3 {
         assert!(count(noexcuse, &format!("[Plugin.NoExcuse-SR]\\nSrMode={mode}")) > 0);

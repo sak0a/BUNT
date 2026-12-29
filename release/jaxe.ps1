@@ -5744,7 +5744,10 @@ function Resolve-NativeFsrPath($settings, $hardware, $launch) {
         $family = 'rx9000'
     } elseif ($hardware.Gen -eq 'RDNA2' -and $hardware.Gpu -match '\bRX\s*6\d{3}') { $family = 'rx6000' }
     elseif ($hardware.Gen -eq 'RDNA3' -and $hardware.Gpu -match '\bRX\s*7\d{3}') { $family = 'rx7000' }
-    else { return $stock }
+    else {
+        $launch.Summary += ', INT8 Exact skipped (offline RX 6000/7000 only)'
+        return $stock
+    }
 
     # The loader discovers sibling DLLs, including frame generation. Keep the directory
     # limited to these three files and require matching companions after Jaxe updates.
@@ -5766,7 +5769,10 @@ function Resolve-NativeFsrPath($settings, $hardware, $launch) {
             if (!$expected -or (Get-Sha256 $entry.FullName) -ne $expected) { throw $name }
         }
     } catch {
-        if ($fp8 -and !$NoGui) { Show-Toast (TL 'help.Fp8Exact' $help.Fp8Exact) 'E946' }
+        if (!$NoGui) {
+            $text = if ($fp8) { TL 'help.Fp8Exact' $help.Fp8Exact } else { TL 'help.NativeFsrExact' $help.NativeFsrExact }
+            Show-Toast $text 'E946'
+        }
         $launch.Summary += $(if ($fp8) { ', FP8 Exact missing or unverified (stock)' } else { ', FSR Exact files missing or mismatched (stock)' })
         return $stock
     }

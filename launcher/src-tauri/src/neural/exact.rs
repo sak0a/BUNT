@@ -55,12 +55,19 @@ pub fn resolve(
         }
         (_, Some(6)) => ("rx6000", Some(kit.pins.exact[0].to_owned())),
         (_, Some(7)) => ("rx7000", Some(kit.pins.exact[1].to_owned())),
-        _ => return stock,
+        _ => {
+            plan.summary += ", INT8 Exact skipped (offline RX 6000/7000 only)";
+            return stock;
+        }
     };
     let folder = kit.bin.join("fsr-exact").join(family);
     if !pin.is_some_and(|pin| is_whole(&folder, &stock, &pin)) {
-        if fp8 && !ui.is_console() {
-            ui.toast("E946", text!("help.Fp8Exact"));
+        if !ui.is_console() {
+            let help = match fp8 {
+                true => text!("help.Fp8Exact"),
+                false => text!("help.NativeFsrExact"),
+            };
+            ui.toast("E946", help);
         }
         plan.summary += match fp8 {
             true => ", FP8 Exact missing or unverified (stock)",
