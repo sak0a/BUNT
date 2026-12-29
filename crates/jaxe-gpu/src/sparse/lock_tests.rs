@@ -2,31 +2,21 @@
 //! the host's: it is told of every heap made and let go of, and asks for the lock then.
 
 use super::*;
-use std::ffi::c_void;
-use std::sync::atomic::{AtomicU32, AtomicUsize};
+use crate::heaps::stand_in::{self, Bench, GONE, MADE, next};
+use std::sync::atomic::AtomicUsize;
 use std::time::{Duration, Instant};
 
-use windows::Win32::Foundation::{E_NOINTERFACE, E_OUTOFMEMORY, S_OK};
-use windows::core::{GUID, HRESULT, IUnknown_Vtbl};
+use windows::Win32::Foundation::{E_OUTOFMEMORY, S_OK};
 
 /// The size of a chunk here: the largest piece a heap is cut into, and the heap made for it is
 /// as large, so that a chunk needs a heap of its own.
 const CHUNK: u64 = 32 << 20;
 
-/// Heaps made and gone again, and those of these calls made with the lock held by their thread.
-static MADE: AtomicUsize = AtomicUsize::new(0);
-static GONE: AtomicUsize = AtomicUsize::new(0);
+/// Heaps made or let go of by a thread that had the lock.
 static LOCKED: AtomicUsize = AtomicUsize::new(0);
 
-/// What the next heap's making does first, and what it answers.
-type Step = Box<dyn FnOnce() -> HRESULT + Send>;
-static NEXT: Mutex<Option<Step>> = Mutex::new(None);
-
-/// One of these tests at a time: they share the heaps' pool and the counts.
-static ALONE: Mutex<()> = Mutex::new(());
-
-/// The host destroys objects and makes heaps here. Another thread may have the lock for a
-/// moment; this one has it if it does not come free.
+/// The driver makes a heap or lets one go. Another thread may have the lock for a moment; this
+/// one has it if it does not come free.
 fn driver_call() {
     if LOCKED.load(Ordering::Relaxed) > 0 {
         return;
@@ -41,128 +31,25 @@ fn driver_call() {
     }
 }
 
-/// A heap or a buffer: a count of its holders. (The first holds a device's place too.)
-#[repr(C)]
-struct Object {
-    table: *const c_void,
-    holders: AtomicU32,
-    heap: bool,
+fn bench() -> Bench {
+    let bench = Bench::new();
+    LOCKED.store(0, Ordering::Relaxed);
+    bench.driver(driver_call);
+    bench
 }
 
-const METHODS: usize = size_of::<ID3D12Device_Vtbl>() / size_of::<usize>();
-
-/// A table of methods for all of them, those of [`Object`] first.
-struct Table([usize; METHODS]);
-static TABLE: std::sync::LazyLock<Table> = std::sync::LazyLock::new(|| {
-    let mut methods = Table([unexpected as unsafe extern "system" fn() as usize; METHODS]);
-    let table = methods.0.as_mut_ptr();
-    // SAFETY: room for a device's table, every entry a function; those written have their types.
-    unsafe {
-        table.cast::<IUnknown_Vtbl>().write(IUnknown_Vtbl { QueryInterface: query, AddRef: add, Release: let_go });
-        (*table.cast::<ID3D12Device_Vtbl>()).CreateHeap = create_heap;
-    }
-    methods
-});
-
-unsafe extern "system" fn unexpected() {
-    eprintln!("a device call no span makes");
-    std::process::abort();
-}
-
-unsafe extern "system" fn query(_: *mut c_void, _: *const GUID, out: *mut *mut c_void) -> HRESULT {
-    // SAFETY: the caller's pointer.
-    unsafe { *out = std::ptr::null_mut() };
-    E_NOINTERFACE
-}
-
-unsafe extern "system" fn add(this: *mut c_void) -> u32 {
-    // SAFETY: called on a live `Object`.
-    unsafe { &*this.cast::<Object>() }.holders.fetch_add(1, Ordering::Relaxed) + 1
-}
-
-unsafe extern "system" fn let_go(this: *mut c_void) -> u32 {
-    // SAFETY: as above.
-    let object = unsafe { &*this.cast::<Object>() };
-    let left = object.holders.fetch_sub(1, Ordering::AcqRel) - 1;
-    if left == 0 {
-        if object.heap {
-            driver_call();
-            GONE.fetch_add(1, Ordering::Relaxed);
-        }
-        // SAFETY: its last holder, made by `object`.
-        drop(unsafe { Box::from_raw(this.cast::<Object>()) });
-    }
-    left
-}
-
-fn object(heap: bool) -> *mut c_void {
-    let table = TABLE.0.as_ptr().cast();
-    Box::into_raw(Box::new(Object { table, holders: AtomicU32::new(1), heap })).cast()
-}
-
-unsafe extern "system" fn create_heap(
-    _: *mut c_void,
-    _: *const D3D12_HEAP_DESC,
-    _: *const GUID,
-    out: *mut *mut c_void,
-) -> HRESULT {
-    driver_call();
-    let step = NEXT.lock().unwrap().take();
-    let answer = step.map_or(S_OK, |step| step());
-    if answer == S_OK {
-        MADE.fetch_add(1, Ordering::Relaxed);
-        // SAFETY: the caller's pointer.
-        unsafe { *out = object(true) };
-    }
-    answer
-}
-
-/// Holds the tests apart, and starts with no heap in the pool.
-struct Bench {
-    device: ID3D12Device,
-    _alone: std::sync::MutexGuard<'static, ()>,
-}
-
-impl Bench {
-    fn new() -> Self {
-        let alone = ALONE.lock().unwrap_or_else(|e| e.into_inner());
-        let bench = Self {
-            // SAFETY: an object whose table is a device's.
-            device: unsafe { ID3D12Device::from_raw(object(false)) },
-            _alone: alone,
-        };
-        // After a test that had a heap refused the pool asks for none for a while.
-        let until = Instant::now() + Duration::from_secs(20);
-        let pool = Class::Structures.pool();
-        while crate::heaps::tiles(&bench.device, crate::heaps::Kind::Card, pool, CHUNK).is_none() {
-            assert!(Instant::now() < until, "no heap is asked for");
-            std::thread::sleep(Duration::from_millis(20));
-        }
-        bench.no_heaps();
-        for count in [&MADE, &GONE, &LOCKED] {
-            count.store(0, Ordering::Relaxed);
-        }
-        bench
-    }
-
-    /// Lets the pool's empty heaps go.
-    fn no_heaps(&self) {
-        crate::heaps::trim_empty(crate::host::now_ms(), Some(0), true);
-    }
-
-    fn sparse(&self, class: Class, chunks: u64, chunk: u64) -> Arc<Sparse> {
-        // SAFETY: an object nothing asks for more than its holders.
-        let resource = unsafe { ID3D12Resource::from_raw(object(false)) };
-        let mut r = registry();
-        let id = r.next;
-        r.next += 1;
-        let width = chunks * chunk;
-        let entry = Entry { resource: resource.clone(), chunk, width, class, chunks: BTreeMap::new(), dead: false };
-        r.buffers.insert(id, entry);
-        BUFFERS[class as usize].fetch_add(1, Ordering::Relaxed);
-        RESERVED[class as usize].fetch_add(width, Ordering::Relaxed);
-        Arc::new(Sparse { id, resource, width, chunk, class })
-    }
+/// A reserved buffer of so many chunks, in the registry.
+fn sparse(class: Class, chunks: u64, chunk: u64) -> Arc<Sparse> {
+    let resource = stand_in::buffer();
+    let mut r = registry();
+    let id = r.next;
+    r.next += 1;
+    let width = chunks * chunk;
+    let entry = Entry { resource: resource.clone(), chunk, width, class, chunks: BTreeMap::new(), dead: false };
+    r.buffers.insert(id, entry);
+    BUFFERS[class as usize].fetch_add(1, Ordering::Relaxed);
+    RESERVED[class as usize].fetch_add(width, Ordering::Relaxed);
+    Arc::new(Sparse { id, resource, width, chunk, class })
 }
 
 /// Each chunk of `s` with memory: its number and users.
@@ -199,21 +86,21 @@ fn sent() {
 
 #[test]
 fn a_heap_in_the_making_holds_up_no_other_span() {
-    let bench = Bench::new();
+    let bench = bench();
     let before = held();
-    let (new, old) = (bench.sparse(Class::Structures, 2, CHUNK), bench.sparse(Class::Geometry, 1, CHUNK));
+    let (new, old) = (sparse(Class::Structures, 2, CHUNK), sparse(Class::Geometry, 1, CHUNK));
     let kept = old.span_on(&bench.device, 0, 1).unwrap();
 
     let (making, asked) = std::sync::mpsc::channel();
     let (go, wait) = std::sync::mpsc::channel::<()>();
-    *NEXT.lock().unwrap() = Some(Box::new(move || {
+    next(move || {
         making.send(()).unwrap();
         // (with the lock held the other thread never gets to say it)
         if wait.recv_timeout(Duration::from_secs(5)).is_err() {
             LOCKED.fetch_add(1, Ordering::Relaxed);
         }
         S_OK
-    }));
+    });
     std::thread::scope(|s| {
         let slow = s.spawn(|| new.span_on(&bench.device, 0, 1));
         asked.recv().unwrap();
@@ -234,8 +121,8 @@ fn a_heap_in_the_making_holds_up_no_other_span() {
 
 #[test]
 fn heaps_are_made_and_let_go_of_without_the_lock() {
-    let bench = Bench::new();
-    let sparse = bench.sparse(Class::Structures, 3, CHUNK);
+    let bench = bench();
+    let sparse = sparse(Class::Structures, 3, CHUNK);
     // Three heaps, and as the span goes two of them do: the pool keeps one.
     let span = sparse.span_on(&bench.device, 0, 3 * CHUNK).unwrap();
     assert_eq!(users(&sparse), [(0, 1), (1, 1), (2, 1)]);
@@ -251,13 +138,13 @@ fn heaps_are_made_and_let_go_of_without_the_lock() {
 
 #[test]
 fn a_refused_span_leaves_nothing_behind() {
-    let bench = Bench::new();
+    let bench = bench();
     let before = held();
-    let sparse = bench.sparse(Class::Structures, 3, CHUNK);
+    let sparse = sparse(Class::Structures, 3, CHUNK);
     let first = sparse.span_on(&bench.device, 0, 1).unwrap();
     let refused = || REFUSED[Class::Structures as usize].load(Ordering::Relaxed);
     let was = refused();
-    *NEXT.lock().unwrap() = Some(Box::new(|| E_OUTOFMEMORY));
+    next(|| E_OUTOFMEMORY);
     assert!(sparse.span_on(&bench.device, 0, 3 * CHUNK).is_none());
     assert_eq!((users(&sparse), refused()), (vec![(0, 1)], was + 1));
     assert_eq!(held() - before, CHUNK);
@@ -282,16 +169,16 @@ fn a_refused_span_leaves_nothing_behind() {
 #[test]
 fn a_chunk_another_thread_gave_memory_meanwhile_is_shared() {
     for answer in [S_OK, E_OUTOFMEMORY] {
-        let bench = Bench::new();
+        let bench = bench();
         let before = held();
-        let sparse = bench.sparse(Class::Structures, 1, CHUNK);
+        let sparse = sparse(Class::Structures, 1, CHUNK);
         let (quick, slot) = (sparse.clone(), Arc::new(Mutex::new(None)));
         let (device, other) = (bench.device.clone(), slot.clone());
         // SAFETY: the stand-in is a count and a table.
         struct Sent<T>(T);
         unsafe impl<T> Send for Sent<T> {}
         let sent = Sent((quick, device));
-        *NEXT.lock().unwrap() = Some(Box::new(move || {
+        next(move || {
             let sent = sent;
             if LOCKED.load(Ordering::Relaxed) > 0 {
                 return answer;
@@ -299,7 +186,7 @@ fn a_chunk_another_thread_gave_memory_meanwhile_is_shared() {
             // (this thread again, which holds nothing: a heap of its own is made for it)
             *other.lock().unwrap() = sent.0.0.span_on(&sent.0.1, 0, 1);
             answer
-        }));
+        });
         let span = sparse.span_on(&bench.device, 0, 1);
         assert!(span.is_some(), "{answer:?}: refused with the chunk's memory there");
         assert_eq!(users(&sparse), [(0, 2)]);
@@ -317,12 +204,12 @@ fn many_threads_share_chunks_and_lose_no_piece() {
     const ROUNDS: usize = 600;
     const CHUNKS: u64 = 12;
     // Chunks that share heaps, of two sizes.
-    let bench = Bench::new();
+    let bench = bench();
     let before = held();
     let buffers = [
-        bench.sparse(Class::Structures, CHUNKS, 1 << 20),
-        bench.sparse(Class::Positions, CHUNKS, 1 << 20),
-        bench.sparse(Class::Geometry, CHUNKS, 4 << 20),
+        sparse(Class::Structures, CHUNKS, 1 << 20),
+        sparse(Class::Positions, CHUNKS, 1 << 20),
+        sparse(Class::Geometry, CHUNKS, 4 << 20),
     ];
     let stop = AtomicBool::new(false);
     std::thread::scope(|s| {

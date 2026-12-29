@@ -583,6 +583,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_RT_PACKED_INDICES` | [radeon.rs](../crates/jaxe-gpu/src/cardmem/radeon.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_RT_POSITIONS_MB` | [rt.rs](../crates/jaxe-gpu/src/rt.rs) |
 | `JAXE_RT_STANDBY` | [rt.rs](../crates/jaxe-gpu/src/rt.rs) |
+| `JAXE_RT_TILE_AHEAD` | [ahead.rs](../crates/jaxe-gpu/src/heaps/ahead.rs) |
 | `JAXE_RT_WHOLE` | [radeon.rs](../crates/jaxe-gpu/src/cardmem/radeon.rs), [sparse.rs](../crates/jaxe-gpu/src/sparse.rs) |
 | `JAXE_RX6000_AUTO` | [rx6000.rs](../crates/jaxe-gpu/src/cardmem/rx6000.rs) |
 | `JAXE_RX6000_COMPACT_RT` | [radeon.rs](../crates/jaxe-gpu/src/cardmem/radeon.rs) |

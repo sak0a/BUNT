@@ -58,7 +58,10 @@ use windows::Win32::Graphics::Direct3D12::*;
 use windows::Win32::Graphics::Dxgi::Common::DXGI_SAMPLE_DESC;
 use windows::core::{GUID, HRESULT, IUnknown, Interface};
 
+pub(crate) mod ahead;
 pub(crate) mod copies;
+#[cfg(test)]
+pub(crate) mod stand_in;
 
 /// A heap's size, and the largest buffer cut from one (larger ones are
 /// committed, as before).
@@ -267,6 +270,9 @@ struct Pool {
     refused: crate::oom::Pause,
     /// The one empty spare heap and the timestamp (`now_ms`) when its final piece was returned.
     spare: Option<(usize, u64)>,
+    /// Empty heaps beside the spare that are kept ready for ray tracing's chunks ([`ahead`]),
+    /// each with the time it was made or emptied at.
+    ahead: Vec<(usize, u64)>,
 }
 // SAFETY: D3D12 heaps are free-threaded.
 unsafe impl Send for Pool {}
@@ -277,6 +283,7 @@ static POOLS: Mutex<[Pool; KINDS]> = Mutex::new(
             heaps: Vec::new(),
             refused: crate::oom::Pause::new(),
             spare: None,
+            ahead: Vec::new(),
         }
     }; KINDS],
 );
@@ -314,41 +321,52 @@ impl Pool {
             h.free.insert(at + len, n - len);
         }
         h.free_bytes -= len;
+        let taken = (h.heap.clone(), i, at);
+        self.no_spare(i);
+        Some(taken)
+    }
+
+    /// The empty heaps it keeps.
+    fn empties(&self) -> usize {
+        usize::from(self.spare.is_some()) + self.ahead.len()
+    }
+
+    /// Since when heap `i` has been kept empty, if it is.
+    fn empty_since(&self, i: usize) -> Option<u64> {
+        let mut kept = self.spare.iter().chain(&self.ahead);
+        kept.find(|(slot, _)| *slot == i).map(|&(_, since)| since)
+    }
+
+    /// Heap `i` is not one kept empty any more.
+    fn no_spare(&mut self, i: usize) {
         if self.spare.is_some_and(|(slot, _)| slot == i) {
             self.spare = None;
+        } else if !self.ahead.is_empty() {
+            self.ahead.retain(|(slot, _)| *slot != i);
         }
-        Some((h.heap.clone(), i, at))
+    }
+
+    /// Puts a heap made into the table; its number.
+    fn install(&mut self, made: Heap) -> usize {
+        match self.heaps.iter().position(Option::is_none) {
+            Some(i) => {
+                RECREATED.fetch_add(1, Ordering::Relaxed);
+                self.heaps[i] = Some(made);
+                i
+            }
+            None => {
+                self.heaps.push(Some(made));
+                self.heaps.len() - 1
+            }
+        }
     }
 }
 
-/// Reserve copy capacity before calling the driver with POOLS unlocked.
-/// A concurrent take or return can open a hole while creation is in flight.
+/// A heap of `size` bytes of `kind` from the host, in no table yet; or why it refused.
 #[track_caller]
-fn take(device: &ID3D12Device, kind: Kind, len: u64) -> Option<(ID3D12Heap, usize, u64)> {
-    let copy_heap = kind.copy_pool();
-    // The first budget lookup can acquire the card memory lock.
-    let heap_bytes = heap_size_of(kind, len);
-    let usable = heap_bytes - if kind.tight() { STEP } else { 0 };
-    if len > usable {
-        return None;
-    }
-    let reservation = {
-        let mut pools = pools();
-        let pool = &mut pools[kind as usize];
-        if let Some(piece) = pool.try_take(len) {
-            return Some(piece);
-        }
-        if pool.refused.on(crate::host::now_ms()) {
-            return None;
-        }
-        if copy_heap {
-            Some(copies::reserve(len, heap_bytes)?)
-        } else {
-            None
-        }
-    };
+fn create(device: &ID3D12Device, kind: Kind, size: u64) -> Result<ID3D12Heap, HRESULT> {
     let desc = D3D12_HEAP_DESC {
-        SizeInBytes: heap_bytes,
+        SizeInBytes: size,
         Properties: match kind {
             Kind::Card | Kind::CardTilesFixed | Kind::OwnedCopy | Kind::UploadedCopy
             | Kind::TightOwned | Kind::TightUploaded => {
@@ -378,32 +396,16 @@ fn take(device: &ID3D12Device, kind: Kind, len: u64) -> Option<(ID3D12Heap, usiz
     let mut heap: Option<ID3D12Heap> = None;
     // SAFETY: plain creation.
     let made = unsafe { device.CreateHeap(&desc, &mut heap) };
-    let code = made.as_ref().err().map_or(E_FAIL, windows::core::Error::code);
-    let Some(heap) = made.ok().and(heap) else {
-        let mut pools = pools();
-        let pool = &mut pools[kind as usize];
-        if copy_heap && let Some(piece) = pool.try_take(len) {
-            return Some(piece);
-        }
-        let now = crate::host::now_ms();
-        // (Another thread's refusal of the same moment counts once.)
-        if !pool.refused.on(now) {
-            let pause_ms = pool.refused.refused(code, now);
-            tracing::warn!(
-                kind = kind as usize,
-                error = ?code,
-                ?pause_ms,
-                "no heap for placed buffers: buffers of this kind are committed meanwhile (no pause_ms: for the run)"
-            );
-        }
-        return None;
+    let heap = match made {
+        Ok(()) => heap.ok_or(E_FAIL)?,
+        Err(e) => return Err(e.code()),
     };
-    crate::made::at("heap of placed buffers", heap_bytes);
-    crate::hostmem::heap_of_pieces(kind.place(), heap_bytes);
+    crate::made::at("heap of placed buffers", size);
+    crate::hostmem::heap_of_pieces(kind.place(), size);
     crate::residency::set_heap(
         device,
         &heap,
-        if copy_heap {
+        if kind.copy_pool() {
             crate::residency::Priority::Elevated
         } else if kind.on_card() {
             crate::residency::Priority::Critical
@@ -412,6 +414,66 @@ fn take(device: &ID3D12Device, kind: Kind, len: u64) -> Option<(ID3D12Heap, usiz
         },
     );
     crate::host::name(&heap, || "a heap of placed buffers".into());
+    Ok(heap)
+}
+
+/// Reserve copy capacity before calling the driver with POOLS unlocked.
+/// A concurrent take or return can open a hole while creation is in flight.
+/// The time of a creation is counted in `waited`.
+#[track_caller]
+fn take(
+    device: &ID3D12Device,
+    kind: Kind,
+    len: u64,
+    waited: &ahead::Waited,
+) -> Option<(ID3D12Heap, usize, u64)> {
+    let copy_heap = kind.copy_pool();
+    // The first budget lookup can acquire the card memory lock.
+    let heap_bytes = heap_size_of(kind, len);
+    let usable = heap_bytes - if kind.tight() { STEP } else { 0 };
+    if len > usable {
+        return None;
+    }
+    let reservation = {
+        let mut pools = pools();
+        let pool = &mut pools[kind as usize];
+        if let Some(piece) = pool.try_take(len) {
+            return Some(piece);
+        }
+        if pool.refused.on(crate::host::now_ms()) {
+            return None;
+        }
+        if copy_heap {
+            Some(copies::reserve(len, heap_bytes)?)
+        } else {
+            None
+        }
+    };
+    let began = std::time::Instant::now();
+    let made = create(device, kind, heap_bytes);
+    waited.add(began.elapsed().as_micros() as u64);
+    let heap = match made {
+        Ok(heap) => heap,
+        Err(code) => {
+            let mut pools = pools();
+            let pool = &mut pools[kind as usize];
+            if copy_heap && let Some(piece) = pool.try_take(len) {
+                return Some(piece);
+            }
+            let now = crate::host::now_ms();
+            // (Another thread's refusal of the same moment counts once.)
+            if !pool.refused.on(now) {
+                let pause_ms = pool.refused.refused(code, now);
+                tracing::warn!(
+                    kind = kind as usize,
+                    error = ?code,
+                    ?pause_ms,
+                    "no heap for placed buffers: buffers of this kind are committed meanwhile (no pause_ms: for the run)"
+                );
+            }
+            return None;
+        }
+    };
     let mut free = BTreeMap::new();
     if usable > len {
         free.insert(len, usable - len);
@@ -436,17 +498,7 @@ fn take(device: &ID3D12Device, kind: Kind, len: u64) -> Option<(ID3D12Heap, usiz
         }
         book.publish();
     }
-    let number = match pool.heaps.iter().position(Option::is_none) {
-        Some(i) => {
-            RECREATED.fetch_add(1, Ordering::Relaxed);
-            pool.heaps[i] = Some(made);
-            i
-        }
-        None => {
-            pool.heaps.push(Some(made));
-            pool.heaps.len() - 1
-        }
-    };
+    let number = pool.install(made);
     Some((heap, number, 0))
 }
 
@@ -458,7 +510,7 @@ fn give(kind: usize, heap: usize, at: u64, len: u64) {
 
 /// A piece free again: joined with the free pieces beside it. A heap it
 /// leaves empty is released unless it is its kind's spare (module comment,
-/// "Heaps go back").
+/// "Heaps go back") or kept for ray tracing's next chunks ([`ahead`]).
 fn put_back(kind: usize, heap: usize, mut at: u64, mut len: u64) {
     let released = {
         let mut pools = pools();
@@ -482,11 +534,15 @@ fn put_back(kind: usize, heap: usize, mut at: u64, mut len: u64) {
         if !h.empty() {
             return;
         }
-        if pool.spare.is_some() {
-            pool.heaps[heap].take()
-        } else {
-            pool.spare = Some((heap, crate::host::now_ms()));
+        let now = crate::host::now_ms();
+        if pool.spare.is_none() {
+            pool.spare = Some((heap, now));
             None
+        } else if pool.empties() < ahead::wanted_of(kind) {
+            pool.ahead.push((heap, now));
+            None
+        } else {
+            pool.heaps[heap].take()
         }
     };
     // Dropped outside the lock: the host's release of the heap.
@@ -510,6 +566,15 @@ fn release_thread() -> bool {
         }
         on
     })
+}
+
+/// Lowers the calling thread's priority: one of ours that makes or releases heaps.
+fn below_normal() {
+    use windows::Win32::System::Threading::{
+        GetCurrentThread, SetThreadPriority, THREAD_PRIORITY_BELOW_NORMAL,
+    };
+    // SAFETY: lowers this thread's own priority only.
+    let _ = unsafe { SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL) };
 }
 
 /// Card bytes handed to the release thread and not yet gone.
@@ -548,13 +613,7 @@ fn retire(kind: usize, heap: Heap) {
         std::thread::Builder::new()
             .name("jaxe-heap-release".into())
             .spawn(move || {
-                // SAFETY: lowers this thread's own priority only.
-                unsafe {
-                    use windows::Win32::System::Threading::{
-                        GetCurrentThread, SetThreadPriority, THREAD_PRIORITY_BELOW_NORMAL,
-                    };
-                    let _ = SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL);
-                }
+                below_normal();
                 for (kind, heap) in rx {
                     let bytes = heap.size;
                     release(kind, heap);
@@ -594,19 +653,16 @@ pub(crate) fn trim_empty(now: u64, regular_idle_ms: Option<u64>, urgent: bool) -
             } else {
                 continue;
             };
-            for (i, slot) in pool.heaps.iter_mut().enumerate() {
+            for i in 0..pool.heaps.len() {
                 // Keep recently returned upload and card heaps warm on early trims.
-                if pool.spare.is_some_and(|(index, since)| {
-                    index == i && now.saturating_sub(since) < min_idle_ms
-                }) {
+                if (pool.empty_since(i)).is_some_and(|since| now.saturating_sub(since) < min_idle_ms)
+                {
                     continue;
                 }
-                if slot.as_ref().is_some_and(Heap::empty)
-                    && let Some(h) = slot.take()
+                if pool.heaps[i].as_ref().is_some_and(Heap::empty)
+                    && let Some(h) = pool.heaps[i].take()
                 {
-                    if pool.spare.is_some_and(|(s, _)| s == i) {
-                        pool.spare = None;
-                    }
+                    pool.no_spare(i);
                     released.push((kind, h));
                 }
             }
@@ -681,6 +737,10 @@ pub(crate) fn release_idle(now: u64, available: Option<(u64, u64)>) {
         std::array::from_fn::<_, KINDS, _>(|kind| {
             let pool = &mut pools[kind];
             let (index, since) = pool.spare?;
+            // (Kept ready for ray tracing: the thread would make it again.)
+            if pool.empties() <= ahead::wanted_of(kind) {
+                return None;
+            }
             let timeout = if is_card_kind(kind) {
                 NORMAL_SPARE_MS
             } else {
@@ -794,7 +854,7 @@ pub(crate) fn buffer(
     if len > MOST {
         return None;
     }
-    let (heap, number, at) = take(device, kind, len)?;
+    let (heap, number, at) = take(device, kind, len, &ahead::OTHERS)?;
     let desc = D3D12_RESOURCE_DESC {
         Dimension: D3D12_RESOURCE_DIMENSION_BUFFER,
         Width: size.max(1),
@@ -907,7 +967,12 @@ pub(crate) fn tiles(
         return None;
     }
     let kind = tile_kind(kind, pool, len, configured_card_heap().split_tiles);
-    let (heap, number, at) = take(device, kind, len)?;
+    let rt = matches!(pool, crate::hostmem::Pool::RayTracing);
+    let waited = if rt { &ahead::RT } else { &ahead::OTHERS };
+    let (heap, number, at) = take(device, kind, len, waited)?;
+    if rt && ahead::wanted_of(kind as usize) > 0 {
+        ahead::ask(device, kind, ahead::wanted());
+    }
     crate::hostmem::piece(pool, kind.place(), len);
     Some(Tiles {
         heap,
@@ -985,7 +1050,7 @@ mod refusal_tests {
                 for _ in 0..500 {
                     // SAFETY: `at` stands for a device for this call.
                     let host = unsafe { ID3D12Device::from_raw_borrowed(&at) }.unwrap();
-                    assert!(take(host, kind, STEP).is_none());
+                    assert!(take(host, kind, STEP, &ahead::OTHERS).is_none());
                 }
                 // SAFETY: a plain read of the live `device`.
                 unsafe { (*at.cast::<Device>()).asked }
@@ -1024,8 +1089,8 @@ mod release_tests {
             D3D12CreateDevice(&adapter, D3D_FEATURE_LEVEL_12_0, &mut warp)?;
             warp.unwrap()
         };
-        let (upload, slot, at) = take(&device, Kind::Upload, STEP).unwrap();
-        let (card, other, offset) = take(&device, Kind::Card, STEP).unwrap();
+        let (upload, slot, at) = take(&device, Kind::Upload, STEP, &ahead::OTHERS).unwrap();
+        let (card, other, offset) = take(&device, Kind::Card, STEP, &ahead::OTHERS).unwrap();
         drop(card);
         put_back(Kind::Card as usize, other, offset, STEP);
         let pressure = Some((12 << 30, 128 << 20));
@@ -1050,8 +1115,8 @@ mod release_tests {
             let slots = pools()[pool].heaps.len().max(1);
             let before = IDLE_RELEASES.load(Ordering::Relaxed);
             for second in 0..120 {
-                let (live, index, at) = take(&device, kind, STEP).unwrap();
-                let (adjacent, same, next) = take(&device, kind, STEP).unwrap();
+                let (live, index, at) = take(&device, kind, STEP, &ahead::OTHERS).unwrap();
+                let (adjacent, same, next) = take(&device, kind, STEP, &ahead::OTHERS).unwrap();
                 assert_eq!(index, same);
                 drop(adjacent);
                 put_back(pool, same, next, STEP);
@@ -1065,7 +1130,7 @@ mod release_tests {
                 assert_eq!(pools()[pool].heaps.len(), slots);
             }
             assert_eq!(IDLE_RELEASES.load(Ordering::Relaxed) - before, 120);
-            let (recovered, index, at) = take(&device, kind, STEP).unwrap();
+            let (recovered, index, at) = take(&device, kind, STEP, &ahead::OTHERS).unwrap();
             drop(recovered);
             put_back(pool, index, at, STEP);
             release_idle(crate::host::now_ms(), Some((12 << 30, 8 << 30)));

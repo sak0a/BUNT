@@ -1,0 +1,165 @@
+//! A device that stands in for the host's in tests: it makes heaps that are a count of their
+//! holders and tells of every heap made and let go of.
+
+use std::ffi::c_void;
+use std::sync::Mutex;
+use std::sync::atomic::{AtomicU32, AtomicUsize, Ordering};
+use std::time::{Duration, Instant};
+
+use windows::Win32::Foundation::{E_NOINTERFACE, S_OK};
+use windows::Win32::Graphics::Direct3D12::*;
+use windows::core::{GUID, HRESULT, IUnknown_Vtbl, Interface};
+
+/// Heaps made and gone again.
+pub(crate) static MADE: AtomicUsize = AtomicUsize::new(0);
+pub(crate) static GONE: AtomicUsize = AtomicUsize::new(0);
+/// The flags and sizes of the heaps asked for.
+pub(crate) static ASKED: Mutex<Vec<(i32, u64)>> = Mutex::new(Vec::new());
+
+/// Run by the thread that has a heap made or let go of, as the driver.
+static DRIVER: Mutex<Option<fn()>> = Mutex::new(None);
+
+/// What the next heap's making does first, and what it answers.
+type Step = Box<dyn FnOnce() -> HRESULT + Send>;
+static NEXT: Mutex<Option<Step>> = Mutex::new(None);
+
+/// One of these tests at a time: they share the heaps' pool and the counts.
+static ALONE: Mutex<()> = Mutex::new(());
+
+pub(crate) fn next(step: impl FnOnce() -> HRESULT + Send + 'static) {
+    *NEXT.lock().unwrap() = Some(Box::new(step));
+}
+
+fn driver() {
+    let run = *DRIVER.lock().unwrap();
+    if let Some(run) = run {
+        run();
+    }
+}
+
+/// A heap, a buffer or the device: a count of its holders.
+#[repr(C)]
+struct Object {
+    table: *const c_void,
+    holders: AtomicU32,
+    heap: bool,
+}
+
+const METHODS: usize = size_of::<ID3D12Device_Vtbl>() / size_of::<usize>();
+
+/// A table of methods for all of them, those of [`Object`] first.
+struct Table([usize; METHODS]);
+static TABLE: std::sync::LazyLock<Table> = std::sync::LazyLock::new(|| {
+    let mut methods = Table([unexpected as unsafe extern "system" fn() as usize; METHODS]);
+    let table = methods.0.as_mut_ptr();
+    // SAFETY: room for a device's table, every entry a function; those written have their types.
+    unsafe {
+        table.cast::<IUnknown_Vtbl>().write(IUnknown_Vtbl { QueryInterface: query, AddRef: add, Release: let_go });
+        (*table.cast::<ID3D12Device_Vtbl>()).CreateHeap = create_heap;
+    }
+    methods
+});
+
+unsafe extern "system" fn unexpected() {
+    eprintln!("a device call no taking of a piece makes");
+    std::process::abort();
+}
+
+unsafe extern "system" fn query(_: *mut c_void, _: *const GUID, out: *mut *mut c_void) -> HRESULT {
+    // SAFETY: the caller's pointer.
+    unsafe { *out = std::ptr::null_mut() };
+    E_NOINTERFACE
+}
+
+unsafe extern "system" fn add(this: *mut c_void) -> u32 {
+    // SAFETY: called on a live `Object`.
+    unsafe { &*this.cast::<Object>() }.holders.fetch_add(1, Ordering::Relaxed) + 1
+}
+
+unsafe extern "system" fn let_go(this: *mut c_void) -> u32 {
+    // SAFETY: as above.
+    let object = unsafe { &*this.cast::<Object>() };
+    let left = object.holders.fetch_sub(1, Ordering::AcqRel) - 1;
+    if left == 0 {
+        if object.heap {
+            driver();
+            GONE.fetch_add(1, Ordering::Relaxed);
+        }
+        // SAFETY: its last holder, made by `object`.
+        drop(unsafe { Box::from_raw(this.cast::<Object>()) });
+    }
+    left
+}
+
+/// An object of its own; a `heap` is counted in [`GONE`] as it goes.
+fn object(heap: bool) -> *mut c_void {
+    let table = TABLE.0.as_ptr().cast();
+    Box::into_raw(Box::new(Object { table, holders: AtomicU32::new(1), heap })).cast()
+}
+
+/// A buffer nothing asks for more than its holders.
+pub(crate) fn buffer() -> ID3D12Resource {
+    // SAFETY: an object whose table begins as a buffer's does.
+    unsafe { ID3D12Resource::from_raw(object(false)) }
+}
+
+unsafe extern "system" fn create_heap(
+    _: *mut c_void,
+    desc: *const D3D12_HEAP_DESC,
+    _: *const GUID,
+    out: *mut *mut c_void,
+) -> HRESULT {
+    driver();
+    // SAFETY: the caller's pointer.
+    let desc = unsafe { &*desc };
+    ASKED.lock().unwrap().push((desc.Flags.0, desc.SizeInBytes));
+    let step = NEXT.lock().unwrap().take();
+    let answer = step.map_or(S_OK, |step| step());
+    if answer == S_OK {
+        MADE.fetch_add(1, Ordering::Relaxed);
+        // SAFETY: the caller's pointer.
+        unsafe { *out = object(true) };
+    }
+    answer
+}
+
+/// Holds the tests apart, and starts with no empty heap in the pools.
+pub(crate) struct Bench {
+    pub(crate) device: ID3D12Device,
+    _alone: std::sync::MutexGuard<'static, ()>,
+}
+
+impl Bench {
+    pub(crate) fn new() -> Self {
+        let alone = ALONE.lock().unwrap_or_else(|e| e.into_inner());
+        *DRIVER.lock().unwrap() = None;
+        let bench = Self {
+            // SAFETY: an object whose table is a device's.
+            device: unsafe { ID3D12Device::from_raw(object(false)) },
+            _alone: alone,
+        };
+        // After a test that had a heap refused the pool asks for none for a while.
+        let until = Instant::now() + Duration::from_secs(20);
+        let pool = crate::hostmem::Pool::RayTracing;
+        while super::tiles(&bench.device, super::Kind::Card, pool, super::MOST).is_none() {
+            assert!(Instant::now() < until, "no heap is asked for");
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        bench.no_heaps();
+        for count in [&MADE, &GONE] {
+            count.store(0, Ordering::Relaxed);
+        }
+        ASKED.lock().unwrap().clear();
+        bench
+    }
+
+    /// Has `run` run at every making and end of a heap from here on.
+    pub(crate) fn driver(&self, run: fn()) {
+        *DRIVER.lock().unwrap() = Some(run);
+    }
+
+    /// Lets the pools' empty heaps go.
+    pub(crate) fn no_heaps(&self) {
+        super::trim_empty(u64::MAX, Some(0), true);
+    }
+}
