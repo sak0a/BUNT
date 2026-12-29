@@ -33,7 +33,7 @@ use rooms::{Room, Rooms};
 /// Between the parts of a result, and inside a part.
 const FIELD: char = '\u{1e}';
 const PART: char = '\u{1f}';
-const FIELDS: [&str; 22] = [
+const FIELDS: [&str; 23] = [
     "engine",
     "lens effects",
     "env",
@@ -52,6 +52,7 @@ const FIELDS: [&str; 22] = [
     "lighting default",
     "lighting conflicts",
     "NVIDIA 4 GB",
+    "automatic DLSS",
     "bench",
     "trial",
     "preview",
@@ -254,6 +255,7 @@ fn here(ctx: &Ctx, pcs: &[Hardware], case: &Case) -> Fields {
         lighting_default,
         lighting_conflicts,
         nvidia_4gb,
+        auto_dlss,
         bench,
         // For the window only: `jaxe.ps1` has nothing like it to compare with.
         suited: _,
@@ -297,6 +299,7 @@ fn here(ctx: &Ctx, pcs: &[Hardware], case: &Case) -> Fields {
         boolean(lighting_default),
         join(&lighting_conflicts),
         boolean(nvidia_4gb),
+        boolean(auto_dlss),
         bench.unwrap_or_default().to_owned(),
         trial.unwrap_or_default(),
         join(&preview),
@@ -547,6 +550,11 @@ fn every_branch_was_seen(cases: &[Case], answers: &[String]) {
         ", NoExcuse-SR skipped (offline RX 6000/7000 only)",
         ", NoExcuse-SR skipped (other backend)",
         "noexcuse||fsr||2",
+        "JAXE_NVIDIA_4GB=1",
+        "JAXE_AMBIENT=1",
+        "JAXE_AMBIENT=0",
+        "--stream-budget\u{1f}2000",
+        "DLSS Performance, 30 fps",
         "screen_lighting=medium",
         "frame_rate=15",
     ];

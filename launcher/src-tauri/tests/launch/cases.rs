@@ -18,6 +18,8 @@ pub const TITLE: usize = 3;
 pub const BALANCED: std::ops::Range<usize> = 4..11;
 /// With a render scale the engine advised for the settings as they come.
 pub const ADVISED: usize = 11;
+/// With NVIDIA's own file for DLSS.
+pub const DLSS: usize = 12;
 
 pub const SCREEN: Screen = Screen {
     width: 2560,
@@ -718,8 +720,9 @@ fn own_details(cases: &mut Vec<Case>, count: usize) {
     }
 }
 
-/// *Experimental lighting* beside the ray tracing it turns off.
-fn trials(cases: &mut Vec<Case>) {
+/// *Experimental lighting* beside the ray tracing it turns off, and the trial for NVIDIA cards with 4 GB beside
+/// everything that takes a part of it back.
+fn trials(cases: &mut Vec<Case>, pcs: &[Hardware]) {
     for light in ["Profile", "off", "low", "medium", "high"] {
         for extra in [
             "",
@@ -743,6 +746,60 @@ fn trials(cases: &mut Vec<Case>) {
                         ("Console", console),
                     ]));
                 }
+            }
+        }
+    }
+    let picks: [&[(&str, &str)]; 17] = [
+        &[],
+        &[("LegacyGpu", "Auto")],
+        &[("ProfileRules", "Classic")],
+        &[("Console", "PS5 Pro")],
+        &[("FrameRate", "20"), ("D_lod_scale", "1.5")],
+        &[("FrameRate", "15"), ("DrawDistance", "50%")],
+        &[("StreamBudget", "2100 MB"), ("D_grass_lod", "1.0")],
+        &[("StreamBudget", "Game's own")],
+        &[("MemoryManagement", "Off")],
+        &[("Upscaler", "FSR"), ("D_screen_lighting", "medium")],
+        &[("Upscaler", "XeSS"), ("D_particle_quality", "high")],
+        &[("Upscaler", "Off")],
+        &[("Taa", "Off")],
+        &[("FrameGen", "XeSS 2x")],
+        &[("FrameGen", "FSR 2x"), ("UpscaleQuality", "Quality")],
+        &[("AmdNrEnabled", "On"), ("AmdNrRuntime", "Auto")],
+        &[("D_screen_lighting", "off"), ("Multiplayer", "On")],
+    ];
+    let extras = [
+        "",
+        "JAXE_NVIDIA_4GB=0",
+        "JAXE_NVIDIA_4GB=Off",
+        "JAXE_NVIDIA_4GB=1",
+        "JAXE_LEGACY_GPU=auto",
+        "JAXE_RT=on;JAXE_AMBIENT=0;JAXE_REFLEX_SLEEP=1",
+        "JAXE_UPSCALER=fsr",
+        "JAXE_STREAM_FLOOR_MB=1600",
+        "JAXE_STREAM_AUTO=0",
+        "JAXE_STREAM_KEEP_TOTAL=0",
+        "JAXE_MEMORY_AUTO=off",
+        "JAXE_SHADOW_DISTANCE=high;JAXE_DLSS_PRESET=J",
+    ];
+    let names = ["GTX 1650 SUPER", "RTX 3050 Laptop GPU", "RTX 4090"];
+    let of = |name: &str| pcs.iter().position(|pc| pc.gpu.contains(name)).unwrap();
+    for pc in names.map(of) {
+        for (n, extra) in extras.into_iter().enumerate() {
+            for (m, pick) in picks.into_iter().enumerate() {
+                let case = Case {
+                    name: format!("nvidia/{pc}/{n}/{m}"),
+                    pc,
+                    room: if (n + m) % 3 == 0 { PLAIN } else { DLSS },
+                    run: match (n + m) % 7 {
+                        5 => Run::Bench { custom: true },
+                        6 => Run::Tune,
+                        _ => Run::Play,
+                    },
+                    ..Case::default()
+                };
+                let trial = [("LegacyGpu", "Experimental"), ("Extra", extra)];
+                cases.push(case.with(&trial).with(pick));
             }
         }
     }
@@ -919,7 +976,7 @@ pub fn all(pcs: &[Hardware]) -> Vec<Case> {
     older(&mut cases);
     support(&mut cases, pcs.len());
     own_details(&mut cases, pcs.len());
-    trials(&mut cases);
+    trials(&mut cases, pcs);
     runs(&mut cases);
     random(&mut cases, pcs.len(), 3000);
     // Only Play is shown as text.

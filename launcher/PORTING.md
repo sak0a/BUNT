@@ -204,6 +204,7 @@ Up to the sync `68845d04`, checked against `jaxe.ps1` by the parity tests on Lin
 | *Hardware support* and *Older graphics cards* | `launch/support.rs`; the rules of the rows in `src/areas/hardware/rules.ts` and `mcp/tools/rules.rs` |
 | FSR 4.1.2 Lite, DittoSR, NoExcuse-SR, INT8 Exact and FP8 Exact | `neural/{prepare,exact,noexcuse,opti}.rs`, `Settings::stands_in`, `state/upscalers.ts`. FP8 needs an approval on this PC (`tools/confirm_fp8_exact.py`) |
 | *Experimental lighting*, frame rates of 15 and 20 | `launch/{picture,links,support}.rs`, `start/{sync,game_settings}.rs` |
+| The trial for NVIDIA cards with 4 GB | `launch/support.rs` (`trial`) |
 | Kerosene channel and its *Restore* | `addons/kerosene.rs`. *Latest upstream* is asked about, and Enter alone says no. An imported file, a setup and an assistant never turn it on (`jaxe.ps1` too) |
 | Prone Firing comes with the release only | `addons/{catalog,pins}.rs` |
 | `bench-watch.ps1` wants the game's own process | `tune/bench.rs` passes `-GameId`, `-GameStartTicks` and `-GamePath`, `tune/score.rs` checks the run and the focus |

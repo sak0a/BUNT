@@ -180,13 +180,15 @@ impl Draft<'_> {
             self.hw
         };
         let suits = display(card, s, self.around.screen, self.card.lighter);
-        self.rate = profile(s.get("FrameRate"), suits.cap);
+        let cap = if self.card.trial { "30" } else { suits.cap };
+        self.rate = profile(s.get("FrameRate"), cap);
         self.size = profile(s.get("Resolution"), suits.resolution);
         if s.is("Resolution", "Monitor") {
             suits.monitor.clone_into(&mut self.size);
         }
         self.quality = profile(s.get("UpscaleQuality"), suits.quality);
-        self.upscaler = profile(s.get("Upscaler"), "FSR");
+        let upscaler = if self.has_dlss() { "DLSS" } else { "FSR" };
+        self.upscaler = profile(s.get("Upscaler"), upscaler);
         self.lite = self.upscaler.eq_ignore_ascii_case(LITE);
         self.ditto = self.upscaler.eq_ignore_ascii_case(DITTO);
         self.noexcuse = self.upscaler.eq_ignore_ascii_case(NOEXCUSE);
@@ -205,8 +207,8 @@ impl Draft<'_> {
             console: suited,
             resolution: suits.resolution,
             quality: suits.quality,
-            upscaler: "FSR",
-            rate: suits.cap,
+            upscaler,
+            rate: cap,
             runs: self.console.clone(),
         };
 
@@ -275,11 +277,13 @@ impl Draft<'_> {
         if is_one_of(&self.taa, &[NATIVE_TAA, "Off"]) && no_frame_gen {
             "Off".clone_into(&mut self.upscaler);
         }
-        // Game or Off: none of ours.
+        // Game or Off: none of ours. Without a switch the engine takes DLSS, and FSR where that does not start.
         let ours = is_one_of(&self.upscaler, &["FSR", "XeSS"]);
         let upscaler = self.upscaler.to_lowercase();
-        self.e
-            .set("JAXE_UPSCALER", if ours { &upscaler } else { "off" });
+        if !self.upscaler.eq_ignore_ascii_case("DLSS") {
+            self.e
+                .set("JAXE_UPSCALER", if ours { &upscaler } else { "off" });
+        }
         // Off: the game renders at the full output size. Anything else puts the game's own back.
         let native = self.upscaler.eq_ignore_ascii_case("Off");
         self.game
@@ -529,7 +533,7 @@ pub(super) fn without_star(value: &str) -> &str {
 }
 
 /// `^(\d+)\s*%?$`, or 100.
-fn percent(value: &str) -> u32 {
+pub(super) fn percent(value: &str) -> u32 {
     let number = value.strip_suffix('%').unwrap_or(value).trim_end();
     if super::plan::is_number(number) {
         number.parse().unwrap_or(100)

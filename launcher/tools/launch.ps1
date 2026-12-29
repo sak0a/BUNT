@@ -15,7 +15,8 @@ Set-StrictMode -Off
 # what is there, what replaces it.
 $bounds = '[System.Windows.Forms.Screen]::PrimaryScreen.Bounds'
 $swaps = @{
-    'Get-Launch' = '$extra = @{}', '$extra = [ordered]@{}', '$extra.ContainsKey(', '$extra.Contains('
+    'Get-Launch' = '$extra = @{}', '$extra = [ordered]@{}', '$extra.ContainsKey(', '$extra.Contains(', '$trialDefaults = @{', '$trialDefaults = [ordered]@{',
+        '"$Bin\dlss\nvngx_dlss.dll"', '"$Bin/dlss/nvngx_dlss.dll"' # Only Windows takes the other slash.
     'Get-CpuWorkerPlan' = '$flags = @{}', '$flags = [ordered]@{}'
     'Get-ProfileDisplay' = $bounds, '$testScreen'
     'Get-UltrawideSize' = $bounds, '$testScreen'
@@ -119,7 +120,7 @@ foreach ($line in ($json | Select-Object -Skip 1)) {
             'plan', $neural, $engine, $lens, (Join-Table $l.Env $l.Env.Keys), ($l.Cmd -join $part),
             (Join-Table $l.Game ($l.Game.Keys | Sort-Object)), $l.Summary, "$opti", "$suite", $l.Release, $l.FirstDred, $l.CaptureOnce,
             $l.CpuPolicy, "$($l.FlickerEngine)", $l.NvidiaMeshAvailable, $l.LightingAvailable, $l.LightingDefault,
-            ($l.LightingConflicts -join $part), [bool]$l.Nvidia4GB, "$($s['_Bench'])", "$first", "$preview", "$dry") -join $field))
+            ($l.LightingConflicts -join $part), [bool]$l.Nvidia4GB, $l.AutoDlss, "$($s['_Bench'])", "$first", "$preview", "$dry") -join $field))
     } catch { $lines.Add(('error', $neural, "$_" -join $field)) }
 }
 [IO.File]::WriteAllText($Out, (($lines -join "`n") -replace "`r", ''), (New-Object Text.UTF8Encoding $false))

@@ -137,6 +137,7 @@ pub fn make(pc: &Hardware) -> Rooms {
         false,
         &[version, engine, ("fsr-recommendation.txt", &advice)],
     );
+    rooms.add(false, &[version, engine, ("bin/dlss/nvngx_dlss.dll", "")]);
     rooms
 }
 

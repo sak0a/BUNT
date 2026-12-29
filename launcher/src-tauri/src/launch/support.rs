@@ -44,6 +44,8 @@ pub(super) struct Card {
     pub legacy_trial: bool,
     /// An NVIDIA card with 4 GB that gets its own lighter detail.
     pub nvidia_4gb: bool,
+    /// `$tiny`: such a card with *Experimental*, which goes further.
+    pub trial: bool,
     /// Series S, and the lighter size and scale.
     pub lighter: bool,
     /// The profile of an RX 7900 XT or XTX has a mesh guard of its own.
@@ -103,6 +105,7 @@ impl Card {
             },
             legacy_trial,
             nvidia_4gb,
+            trial: nvidia_4gb && legacy_trial && !is_one_of(extra.text("JAXE_NVIDIA_4GB"), &OFF),
             lighter: polaris_auto || rx5000_auto || legacy_display || nvidia_4gb,
             // Classic can describe another card.
             mesh: s.is("MeshGuard", "Profile")
@@ -133,6 +136,49 @@ impl Draft<'_> {
                 self.game.set(key, value);
             }
         }
+        if self.card.trial {
+            self.small_scene();
+        }
+    }
+
+    /// `$tiny`: a smaller scene, no ray tracing and an estimate of its light. The engine checks the card again.
+    fn small_scene(&mut self) {
+        for (key, value) in [
+            ("local_shadow_quality", "low"),
+            ("grass_lod", "0.25"),
+            ("small_cull_threshold", "4"),
+            ("reflection_quality", "low"),
+            ("particle_quality", "low"),
+            ("rt_directional_shadows", "low"),
+            ("rt_dynamic_shadows", "off"),
+            ("lod_scale", "0.5"),
+        ] {
+            let pick = self.s.get(&format!("D_{key}"));
+            // The draw distance has scaled this one.
+            let scaled =
+                key == "lod_scale" && super::picture::percent(self.s.get("DrawDistance")) != 100;
+            if (pick.is_empty() || pick.eq_ignore_ascii_case("Profile")) && !scaled {
+                self.game.set(key, value);
+            }
+        }
+        self.e.set("JAXE_NVIDIA_4GB", 1);
+        if self.has_screen_light() {
+            self.e.set("JAXE_AMBIENT", 0);
+        }
+        for (name, value) in [
+            ("JAXE_RT", "off"),
+            ("JAXE_AMBIENT", "1"),
+            ("JAXE_REFLEX_SLEEP", "0"),
+            ("JAXE_SOLID_CABLES", "1"),
+            ("JAXE_D3D12_BACKGROUND", "0"),
+            ("JAXE_D3D_BG_IDLE", "1"),
+            ("JAXE_DLSS_PRESET", "K"),
+            ("JAXE_SHADOW_DISTANCE", "low"),
+        ] {
+            if !self.e.contains(name) {
+                self.e.set(name, value);
+            }
+        }
     }
 
     /// Whether *Experimental lighting* is on, in place of ray tracing.
@@ -141,6 +187,26 @@ impl Draft<'_> {
             self.game.text("screen_lighting"),
             &["low", "medium", "high"],
         )
+    }
+
+    /// Whether *Profile* leaves the upscaler to the engine in the trial. It then takes DLSS, and FSR where that does not
+    /// start.
+    pub(super) fn has_dlss(&self) -> bool {
+        let dll = self.install.bin().join("dlss").join("nvngx_dlss.dll");
+        self.card.trial
+            && is_match!(r"(?i)\bRTX", &self.adapter.gpu)
+            && self.s.is("FrameGen", "Off")
+            && !self.extra.contains("JAXE_UPSCALER")
+            && dll.is_file()
+    }
+
+    /// Whether the trial's own size of the streamed memory counts.
+    pub(super) fn has_small_pool(&self, managed: bool) -> bool {
+        self.card.trial
+            && managed
+            && self.s.is("StreamBudget", "Auto")
+            && !self.e.contains("JAXE_STREAM_AUTO")
+            && !self.e.contains("JAXE_STREAM_FLOOR_MB")
     }
 
     /// The PS5 Pro's preset gets more detail where it was picked by hand and the card has room for it.

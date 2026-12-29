@@ -13,7 +13,7 @@ use crate::pairs::Pairs;
 use crate::settings::Settings;
 use crate::{files, neural, saves, themes, title};
 
-use super::policy::{is_one_of, set_radeon_lighting, set_stream};
+use super::policy::{is_one_of, set_missing, set_radeon_lighting, set_stream};
 use super::support::{Card, OFF};
 use super::{BenchRun, CpuTrial, Menus, Opti, Plan, Run, Suited, Surroundings};
 use super::{cpu, engine, links, profile};
@@ -158,6 +158,7 @@ pub fn plan(
         flicker_engine: lighting.engine.to_owned(),
         nvidia_mesh_available,
         nvidia_4gb: d.card.nvidia_4gb,
+        auto_dlss: d.upscaler.eq_ignore_ascii_case("DLSS"),
         lighting_available: lighting.available,
         // Off on every card (it costs frames and video memory); Fixes > Lighting turns it on.
         lighting_default: false,
@@ -542,6 +543,9 @@ impl Draft<'_> {
             .filter(|n| *n > 0)
         {
             cmd.extend(["--stream-budget".to_owned(), amount.to_string()]);
+        } else if self.has_small_pool(managed) {
+            set_missing(&mut self.e, "JAXE_STREAM_KEEP_TOTAL", 1);
+            cmd.extend(["--stream-budget".to_owned(), "2000".to_owned()]);
         }
         // For testing: the game runs as if the card's budget were that.
         let card = self.e.text("JAXE_CARD_BUDGET_MB");

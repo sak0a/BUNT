@@ -135,6 +135,8 @@ pub struct Plan {
     pub nvidia_mesh_available: bool,
     /// An NVIDIA card with 4 GB that gets its own lighter detail, `$l.Nvidia4GB`.
     pub nvidia_4gb: bool,
+    /// The engine picks DLSS by itself, and FSR where it cannot: `$l.AutoDlss`.
+    pub auto_dlss: bool,
     pub lighting_available: bool,
     pub lighting_default: bool,
     pub lighting_conflicts: Vec<String>,

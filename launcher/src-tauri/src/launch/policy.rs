@@ -187,7 +187,7 @@ pub fn set_stream(hw: &Hardware, s: &Settings, series_s: bool, e: &mut Pairs, ol
     }
 }
 
-fn set_missing(e: &mut Pairs, name: &str, value: i32) {
+pub fn set_missing(e: &mut Pairs, name: &str, value: i32) {
     if !e.contains(name) {
         e.set(name, value);
     }
