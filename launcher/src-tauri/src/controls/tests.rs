@@ -450,7 +450,7 @@ fn a_file_the_game_reads_in_another_encoding_can_be_changed() {
     run(&t, "keys", json!({ "A": ["P"] })).unwrap();
     let new = engine_defaults().replace("A = Space, Enter\n", "A = P\n");
     assert_eq!(text(&file), new);
-    assert_eq!(copies(&file), [PathBuf::new(); 0]);
+    assert!(copies(&file).is_empty());
 
     // An old editor's umlaut in a comment. It is only guessed at, so the player's bytes stay in a copy.
     let old = [b"# f\xfcr mich\n", engine_defaults().as_bytes()].concat();
@@ -532,7 +532,7 @@ fn a_file_with_wrong_lines_can_be_changed_and_repaired() {
     );
     let before = t.facts()["controls"]["keys"].clone();
     assert_eq!(before["MoveUp"], json!(["W"]));
-    assert_eq!(copies(&file), [PathBuf::new(); 0]);
+    assert!(copies(&file).is_empty());
 
     let old = text(&file);
     run(&t, "repair", Value::Null).unwrap();
