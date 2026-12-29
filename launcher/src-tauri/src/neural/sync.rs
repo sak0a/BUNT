@@ -31,11 +31,13 @@ fn ticks(time: io::Result<SystemTime>) -> io::Result<i128> {
 
 /// `|created|written`
 fn times(data: &Metadata) -> io::Result<String> {
-    Ok(format!(
-        "|{}|{}",
-        ticks(data.created())?,
-        ticks(data.modified())?
-    ))
+    let changed = ticks(data.modified())?;
+    // Outside Windows .NET has no other time for it either, and the tests compare with `jaxe.ps1`.
+    let made = match cfg!(windows) {
+        true => ticks(data.created())?,
+        false => changed,
+    };
+    Ok(format!("|{made}|{changed}"))
 }
 
 struct Work<'a> {
