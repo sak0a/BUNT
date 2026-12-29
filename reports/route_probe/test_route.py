@@ -26,6 +26,17 @@ class Routes(unittest.TestCase):
         self.assertAlmostEqual(plan["lap_s"], 69.08473, places=5)
         self.assertAlmostEqual(plan["length_m"] - plan["closure_m"], 800, places=3)
 
+    def test_presets_keep_the_route_flown_before_the_source_pins_moved(self):
+        # Hashes of the bundles made from 703aff4925589195a9a1145e29b9709be2002028. A new value here means
+        # that earlier laps cover another path. Never update one to make this pass.
+        self.assertEqual({name: route.build(*args)[0]["route_sha256"] for name, args in route.PRESETS.items()}, {
+            "city": "2eb5edfc6690ce80c190b6999804dc04848a6d93bcb0d7b15b4e6bdbfbc5889b",
+            "quiet": "c31df07cd7f729200566433d19bef119e84bc48e3cb884bd21d316e162365a69",
+            "first-use": "2a2cce69c0b0faaaed438759db4edb3d61231d54d2e26c5a95d8e67342e3aecb",
+        })
+        self.assertEqual(" ".join(route.coordinate(v) for p in route.original()[:-1] for v in p),
+                         "-690.2 170.8 3.7 -709.2 514.6 4.1 -747 1199 4 -150 1200 4 -150 -600 4 -650 -600 4")
+
     def test_straight_cut_includes_midpoint_for_street_parser(self):
         plan, text = route.build(2050, 2300, 40, 60)
         self.assertEqual(plan["core_start_s"], 2)

@@ -60,7 +60,7 @@ ROUTE_DIGESTS = {
 
 def expected_digest(args):
     suffix = " speed=20 up=6 laps=1 loop"
-    require(route.COMMIT == "703aff4925589195a9a1145e29b9709be2002028" and args.endswith(suffix),
+    require(route.COMMIT == "8175d28ac2468d4258cce2589eb3467b5b110bf9" and args.endswith(suffix),
             "review camera and route pins for this version")
     payload = f"camera-v2|{args.removesuffix(suffix)}|6".encode("ascii")
     pinned = ROUTE_DIGESTS.get(hashlib.sha256(payload).hexdigest())
@@ -88,7 +88,7 @@ def read_lap(folder, hashes, args, desc):
     expected = f"fly {args} -> fly: detached camera from {origin}, {length} m in all"
     flights = [s for s in lines if s.startswith("fly ") and " -> " in s]
     require(flights == [expected], "fly path or mode mismatch")
-    return start, end, digest
+    return start, end, digest, drive.drive_setup(text)
 
 
 def optional(value):
@@ -106,10 +106,14 @@ def intervals(text, start, end):
     previous = before = None
     cumulative = measured = 0
     all_values, events = [], []
+    focus = "window_foreground" in names
     for line, row in enumerate(rows, 2):
         require(None not in row and None not in row.values(), "incomplete perf row")
         now, misses = int(row["unix_ms"]), int(row["shader_cache_misses"])
         require(now > 0 and misses >= 0, "invalid clock or counter")
+        # The rule of compare.py. An older capture has no such column and is reported as not recorded.
+        require(not focus or not start <= now <= end or row["window_foreground"] == "1",
+                "game window focus lost or unverified")
         values = [int(x) for x in row["present_us"].split()]
         require(all(0 < us < 2**32 for us in values), "invalid interval")
         if previous is None:
@@ -143,7 +147,7 @@ def intervals(text, start, end):
         all_values.extend(values)
         previous, before = now, misses
     require(previous is not None and previous >= end, "CSV ends early")
-    return all_values, events
+    return all_values, events, "verified" if focus else "not recorded"
 
 
 def signatures(values):
@@ -191,11 +195,11 @@ def diagnose(bundle, folder, full=False, zone=None, trace=None):
                      if (a, b) == (m["start_m"], m["end_m"])), "custom")
     require(re.fullmatch(r"[a-zA-Z0-9_-]{1,48}", zone), "invalid zone label")
     hashes = {"bundle_route": m["route_sha256"], "expected_fly_args": hashlib.sha256(args.encode()).hexdigest()}
-    start, end, digest = read_lap(folder, hashes, args, desc)
+    start, end, digest, setup = read_lap(folder, hashes, args, desc)
     files = [p for d in (folder, folder / "logs") for p in d.glob("perf*.csv")]
     require(len(files) == 1, "need one perf CSV")
     data = drive.read_one(files[0].parent, "perf*.csv", hashes)
-    values, events = intervals(data, start, end)
+    values, events, focus = intervals(data, start, end)
     lo = round(offset*1e6)
     hi = lo + round((m["end_m"] - m["start_m"]) * 1e6/route.SPEED)
     require(0 <= lo < hi <= (end-start)*1000, "core outside lap")
@@ -235,7 +239,8 @@ def diagnose(bundle, folder, full=False, zone=None, trace=None):
                 intervals=len(keep), over_60hz_budget=sum(values[i]*60 > 1000000 for i, *_ in keep),
                 windows_of_60=windows, windows_over_one_second=over,
                 excluded_boundary_intervals=len(edges),
-                excluded_boundary_max_us=max(edges, default=None), top=top, route_blake3=digest, sha256=hashes)
+                excluded_boundary_max_us=max(edges, default=None), top=top, route_blake3=digest,
+                window_focus=focus, drive_setup=setup, sha256=hashes)
 
 
 if __name__ == "__main__":

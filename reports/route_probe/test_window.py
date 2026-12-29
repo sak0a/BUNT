@@ -166,6 +166,41 @@ class Check(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "legacy"):
             self.report()
 
+    def test_newer_engine_csv_and_drive_setup(self):
+        f = self.short/"perf.csv"
+        old = self.report()
+        self.assertEqual((old["window_focus"], old["drive_setup"]), ("not recorded", None))
+        header, *rows = f.read_text().splitlines()
+        flags = ["1"]*len(rows)
+
+        def write():
+            f.write_text("\n".join([header+",window_foreground", *map(",".join, zip(rows, flags))]))
+
+        write()
+        new = self.report()
+        self.assertEqual(new.pop("window_focus"), "verified")
+        for doc in (old, new):
+            del doc["sha256"]
+        del old["window_focus"]
+        self.assertEqual(new, old)
+        flags[-1] = "0"  # after the lap
+        write()
+        self.report()
+        for value in ("0", ""):
+            flags[40] = value
+            write()
+            with self.assertRaisesRegex(ValueError, "window focus"):
+                self.report()
+        flags[40] = "1"
+        write()
+        log = self.short/"tp-log.txt"
+        raw = log.read_text()
+        for clock, police in (("frozen", False), ("paused", True)):
+            lines = "drive police cleanup before camera clears=1\n" if police else ""
+            lines += f"clock 12 0 freeze -> clock: set and {clock}; 12:00:00 at once\n"
+            log.write_text(lines + raw)
+            self.assertEqual(self.report()["drive_setup"], {"police_cleared": police, "clock": clock})
+
     def test_pins_bind_exact_bytes(self):
         with patch.dict("sys.modules", {"blake3": None}):
             for name, distances in route.PRESETS.items():

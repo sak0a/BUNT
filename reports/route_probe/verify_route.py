@@ -19,12 +19,14 @@ def compile_checker(directory):
     fly = route.source("benchfly.rs")
     camera = route.source("benchfly/camera.rs")
     pieces = [
+        "#![allow(dead_code)]\nuse std::time::Duration;",
         item(fly, "const ROUTE:", "\n];"),
         item(fly, "const XY_MOST:", ";"),
         item(fly, "const Z_MOST:", ";"),
         *(item(fly, "fn " + name + "(") for name in
           ("distance", "in_world", "street_points", "xyz", "dot", "yaw_rows")),
         item(fly, "struct Route {"),
+        item(fly, "struct Checkpoint {"),
         item(fly, "impl Route {"),
         item(camera, "const FOV:", ";"),
         item(camera, "const PITCH:", ";"),
