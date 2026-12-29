@@ -62,6 +62,8 @@ struct Placement {
 pub(crate) struct Heap {
     object: Object,
     desc: HeapDesc,
+    /// [`Heap::number`].
+    number: usize,
     /// The first descriptor: in `memory`, or in the title's own memory.
     pub(crate) start: u64,
     memory: Option<Memory>,
@@ -101,7 +103,20 @@ pub(crate) fn heap<'a>(this: This) -> &'a Heap {
     unsafe { &*this.cast::<Heap>() }
 }
 
+/// A number no heap had before.
+fn heap_number() -> usize {
+    static LAST: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+    LAST.fetch_add(1, std::sync::atomic::Ordering::Relaxed) + 1
+}
+
 impl Heap {
+    /// Which heap of the title's this is, from 1, never given twice: what is
+    /// noted of a heap past its life goes by this. Its address may be another
+    /// heap's by then.
+    pub(crate) fn number(&self) -> usize {
+        self.number
+    }
+
     /// Whether this is a sampler heap.
     pub(crate) fn samplers(&self) -> bool {
         self.desc.kind == SAMPLERS
@@ -220,6 +235,7 @@ pub(crate) fn test_view_heap() -> Box<Heap> {
             flags: SHADER_VISIBLE,
             nodes: 0,
         },
+        number: heap_number(),
         start: 0,
         memory: None,
         host: Default::default(),
@@ -239,9 +255,35 @@ pub(crate) fn test_view_heap_records(count: u32) -> Box<Heap> {
     let memory = Memory::zeroed(heap.end() - heap.start, 64).unwrap();
     heap.start = memory.address();
     heap.memory = Some(memory);
-    let at = std::ptr::from_ref(heap.as_ref()) as usize;
-    shader_heaps_change(|heaps| heaps.push((heap.start, heap.end(), at)));
+    test_registered(&heap);
     heap
+}
+
+#[cfg(test)]
+fn test_registered(heap: &Heap) {
+    let at = std::ptr::from_ref(heap) as usize;
+    shader_heaps_change(|heaps| heaps.push((heap.start, heap.end(), at)));
+}
+
+/// A view heap whose host heap has as many dynamic slots as it has slots.
+#[cfg(test)]
+pub(crate) fn test_view_heap_with_host() -> Box<Heap> {
+    let heap = test_view_heap_with_records();
+    assert!(heap.host.set(Some(host::HostHeap::stand_in(heap.desc.count))).is_ok());
+    heap
+}
+
+/// The title releases `heap`, and the next one it makes is given its address.
+#[cfg(test)]
+pub(crate) fn test_next_heap_at(heap: &mut Heap) {
+    let mut next = test_view_heap_with_host();
+    let elsewhere = std::ptr::from_ref(next.as_ref()) as usize;
+    shader_heaps_change(|heaps| heaps.retain(|&(_, _, at)| at != elsewhere));
+    // (What was `heap` is dropped from `next`'s place, unregistered there.)
+    let here = std::ptr::from_ref(&*heap) as usize;
+    shader_heaps_change(|heaps| heaps.retain(|&(_, _, at)| at != here));
+    std::mem::swap(heap, &mut *next);
+    test_registered(heap);
 }
 
 /// Shader-visible heaps by address range, for mirroring descriptor writes:
@@ -463,8 +505,20 @@ fn placed_again(host: &host::HostHeap, index: u32, handle: u64) -> bool {
     there
 }
 
-/// Gives back dynamic slots of the host heap behind the title heap at
-/// `heap`, if that heap still exists.
+/// The heap of that [`Heap::number`] in `heaps` ([`SHADER_HEAPS`], locked by
+/// the caller), if the title has it still.
+fn numbered(heaps: &[(u64, u64, usize)], number: usize) -> Option<&Heap> {
+    heaps
+        .iter()
+        // SAFETY: registered heaps are live (removed when dropped, which waits
+        // for the caller's lock).
+        .map(|&(_, _, at)| unsafe { &*(at as *const Heap) })
+        .find(|heap| heap.number() == number)
+}
+
+/// Gives back dynamic slots, `(heap, first, count)` each, of the host heaps
+/// behind the title heaps of those numbers ([`Heap::number`]). Those of a heap
+/// that is gone went with it: a later one, wherever it lies, numbers its own.
 pub(crate) fn release_dynamic_batch(ranges: &[(usize, u32, u32)]) {
     if ranges.is_empty() {
         return;
@@ -484,21 +538,16 @@ pub(crate) fn release_dynamic_batch(ranges: &[(usize, u32, u32)]) {
         } else {
             overflow.push(heap);
         }
-        if heaps.iter().any(|&(_, _, h)| h == heap)
-            // SAFETY: registered heaps are live (removed when dropped, guarded by `SHADER_HEAPS.read()`).
-            && let Some(Some(host)) = unsafe { &*(heap as *const Heap) }.host.get()
-        {
+        if let Some(Some(host)) = numbered(&heaps, heap).and_then(|h| h.host.get()) {
             host.release_batch(ranges, heap);
         }
     }
 }
 
+/// [`release_dynamic_batch`] of one range.
 pub(crate) fn release_dynamic(heap: usize, first: u32, n: u32) {
     let heaps = SHADER_HEAPS.read().unwrap_or_else(|e| e.into_inner());
-    if heaps.iter().any(|&(_, _, h)| h == heap)
-        // SAFETY: registered heaps are live (removed when dropped).
-        && let Some(Some(host)) = unsafe { &*(heap as *const Heap) }.host.get()
-    {
+    if let Some(Some(host)) = numbered(&heaps, heap).and_then(|h| h.host.get()) {
         host.release(first, n);
     }
 }
@@ -2238,6 +2287,7 @@ pub(crate) extern "system" fn create_heap(
     let heap = Box::new(Heap {
         object: Object::new(&FUNCTIONS),
         desc,
+        number: heap_number(),
         start,
         memory,
         host: std::sync::OnceLock::new(),

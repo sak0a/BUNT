@@ -109,6 +109,7 @@ fn view_heap() -> Box<super::Heap> {
             flags: super::SHADER_VISIBLE,
             nodes: 0,
         },
+        number: super::heap_number(),
         start: 0,
         memory: None,
         host: std::sync::OnceLock::from(Some(HostHeap::slots_alone(none, 1))),

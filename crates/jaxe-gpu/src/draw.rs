@@ -597,6 +597,10 @@ pub(crate) struct State {
     pipeline: usize,
     /// View heap, sampler heap.
     heaps: [usize; 2],
+    /// Which heaps those are (`crate::descriptor::Heap::number`). What the
+    /// state keeps of a heap goes by it: the title may release one and be
+    /// given another at its address.
+    heap_numbers: [usize; 2],
     graphics: Vec<Root>,
     compute: Vec<Root>,
     vertex: [VertexView; 32],
@@ -665,11 +669,11 @@ pub(crate) struct State {
     /// The root arguments the host list has under those root signatures.
     sent: Sent,
     host_heaps: [usize; 2],
-    /// The host list ([`HostList::id`]), bound heaps, and the view heap's table
+    /// The host list ([`HostList::id`]), bound heaps by number, and the view heap's table
     /// GPU address that [`State::heap_buffers`] and [`State::view_shifts`] last
     /// asked the list about: a bind of the same skips heap lookups and list locks.
     heap_tables: [(u64, [usize; 2], u64); 2],
-    /// The dynamic slots the list holds: title heap, first, count; given
+    /// The dynamic slots the list holds: title heap by number, first, count; given
     /// back when the list has run, is reset or released.
     dynamic: Vec<(usize, u32, u32)>,
     /// The host resources of the views made at single slots of the list's
@@ -685,7 +689,7 @@ pub(crate) struct State {
     /// The staged slots the host list's tables named and made readable
     /// ([`Seen`]).
     seen: Seen,
-    /// Root UAVs bound as one-view tables in this list: (title heap, title
+    /// Root UAVs bound as one-view tables in this list: (title heap's number, title
     /// address; 0 for none, 0) â†’ dynamic slot, and the host copy the slot
     /// shows: later draws of the list bring that one up to date, whatever
     /// copy the address would find by then (`shadow.rs` `tails`).
@@ -706,7 +710,7 @@ pub(crate) struct State {
     /// is taken out and put back by its pointer, at every bind of a table.
     lent: Option<Box<Built>>,
     /// Single dynamic slots the list took and has not used yet, and the
-    /// title heap they are of.
+    /// title heap they are of, by number.
     singles: (usize, Vec<u32>),
     /// The raw view of each scratch chunk that holds lists, by the title
     /// heap and the chunk's buffer: its dynamic slot; under chunk 0, the
@@ -3359,6 +3363,66 @@ fn should_skip_sky_miss(layer: Option<u32>, asked: Option<bool>, rays_found: boo
     layer == Some(MISS_OPAQUE) && !asked.unwrap_or(rays_found)
 }
 
+/// What a list keeps of a view heap, once the title has released the heap and
+/// the next one it makes is given its address.
+#[cfg(test)]
+mod next_heap_tests {
+    use super::State;
+    use crate::descriptor::{Heap, test_next_heap_at, test_view_heap_with_host};
+
+    /// Slots of its own as a list takes them for its tables, `most` if the
+    /// heap has as many.
+    fn take(state: &mut State, heap: &Heap, most: usize) -> Vec<u32> {
+        let host = heap.host().unwrap();
+        (0..most).map_while(|_| state.single(heap.number(), host)).collect()
+    }
+
+    #[test]
+    fn slots_given_back_late_are_not_taken_from_a_list_of_the_next_heap() {
+        type Back = fn(State);
+        let ways: [(&str, Back); 3] = [
+            ("the list has run", |mut l| l.tables_done()),
+            ("the list is reset", |mut l| l.clear()),
+            ("the list is released", drop),
+        ];
+        for (when, back) in ways {
+            let mut heap = test_view_heap_with_host();
+            let (mut l, mut m, mut n) = (State::default(), State::default(), State::default());
+            let of_l = take(&mut l, &heap, 16);
+            test_next_heap_at(&mut heap);
+            let of_m = take(&mut m, &heap, 16);
+            assert_eq!((of_m.len(), &of_l), (16, &of_m), "both heaps number their slots alike");
+            back(l);
+            let of_n = take(&mut n, &heap, usize::MAX);
+            assert_eq!(of_n.len(), 16, "{when}: two lists have {of_m:?}");
+            assert!(of_n.iter().all(|s| !of_m.contains(s)), "{when}");
+            // The heap's own list gives its slots back as before.
+            back(m);
+            let mut again = take(&mut n, &heap, usize::MAX);
+            again.sort_unstable();
+            assert_eq!(again, of_m, "{when}");
+        }
+    }
+
+    #[test]
+    fn the_next_heap_is_bound_anew_in_a_list_that_had_the_one_before() {
+        let mut heap = test_view_heap_with_host();
+        let mut state = State::default();
+        let bind = |state: &mut State, heap: &Heap| {
+            state.set_heaps(&[std::ptr::from_ref(heap).cast()]);
+            let anew = state.host_heaps != state.heap_numbers;
+            state.host_heaps = state.heap_numbers;
+            anew
+        };
+        assert!(bind(&mut state, &heap));
+        assert!(!bind(&mut state, &heap), "the same heap again");
+        test_next_heap_at(&mut heap);
+        assert!(bind(&mut state, &heap), "taken for the one before");
+        state.clear();
+        assert!(bind(&mut state, &heap), "another recording");
+    }
+}
+
 #[cfg(test)]
 mod ported_tests {
     use super::{
@@ -3452,6 +3516,7 @@ impl State {
             ret_b_bytes,
             pipeline,
             heaps,
+            heap_numbers,
             graphics,
             compute,
             vertex,
@@ -3524,6 +3589,7 @@ impl State {
         *ret_b_bytes = 0;
         *pipeline = 0;
         *heaps = [0; 2];
+        *heap_numbers = [0; 2];
         graphics.reuse();
         compute.reuse();
         *vertex = [VertexView::default(); 32];
@@ -3873,13 +3939,16 @@ impl State {
 
     pub(crate) fn set_heaps(&mut self, heaps: &[This]) {
         let mut next = [0usize; 2];
+        let mut numbers = [0usize; 2];
         for &h in heaps {
             if !h.is_null() {
-                let samplers = crate::descriptor::heap(h).samplers();
-                next[usize::from(samplers)] = h as usize;
+                let heap = crate::descriptor::heap(h);
+                next[usize::from(heap.samplers())] = h as usize;
+                numbers[usize::from(heap.samplers())] = heap.number();
             }
         }
         self.heaps = next;
+        self.heap_numbers = numbers;
     }
 
     fn roots(&mut self, compute: bool) -> &mut Vec<Root> {
@@ -4715,7 +4784,7 @@ impl State {
         self.watch_picks(p, compute);
         // Heaps first: a root signature with directly indexed heaps must be
         // set after them.
-        if self.host_heaps != self.heaps {
+        if self.host_heaps != self.heap_numbers {
             let mut heaps = [None, None];
             let mut count = 0usize;
             for &h in &self.heaps {
@@ -4747,7 +4816,7 @@ impl State {
             }
             // SAFETY: an open list and shader-visible heaps.
             unsafe { l.SetDescriptorHeaps(&heaps[..count]) };
-            self.host_heaps = self.heaps;
+            self.host_heaps = self.heap_numbers;
             self.host_roots = [0; 2];
         }
         let root = root_sig.as_raw() as usize;
@@ -5229,7 +5298,7 @@ impl State {
             once!("draw: dropped, a root UAV without a bound view heap");
             return false;
         };
-        let key = (std::ptr::from_ref(heap) as usize, address.unwrap_or(0), 0);
+        let key = (heap.number(), address.unwrap_or(0), 0);
         let (index, shadow) = match self.root_uav_slots.get(&key) {
             Some((index, shadow)) => (*index, address.zip(shadow.clone())),
             None => {
@@ -5361,7 +5430,7 @@ impl State {
     /// by `list`.
     fn view_shifts(&mut self, list: &HostList) -> Option<u64> {
         let lid = list.id();
-        if self.heap_tables[1].0 == lid && self.heap_tables[1].1 == self.heaps {
+        if self.heap_tables[1].0 == lid && self.heap_tables[1].1 == self.heap_numbers {
             return Some(self.heap_tables[1].2);
         }
         let heap = self
@@ -5372,7 +5441,7 @@ impl State {
             .find(|h| !h.samplers())?;
         let host = heap.host()?;
         let gpu = host.shifts_gpu()?;
-        self.heap_tables[1] = (lid, self.heaps, gpu);
+        self.heap_tables[1] = (lid, self.heap_numbers, gpu);
         // The list may outlive the title's heap object, which owns the table.
         if let Some(buffer) = host.shifts_buffer()
             && list.first_use(buffer.as_raw() as usize)
@@ -5396,7 +5465,7 @@ impl State {
     fn heap_buffers(&mut self, list: &HostList) -> Option<u64> {
         let _zone = jaxe_tracy::zone_fine!("draw: heap buffer views pass");
         let lid = list.id();
-        if self.heap_tables[0].0 == lid && self.heap_tables[0].1 == self.heaps {
+        if self.heap_tables[0].0 == lid && self.heap_tables[0].1 == self.heap_numbers {
             return Some(self.heap_tables[0].2);
         }
         let heap = self
@@ -5407,7 +5476,7 @@ impl State {
             .find(|h| !h.samplers())?;
         let host = heap.host()?;
         let gpu = host.strides_gpu()?;
-        self.heap_tables[0] = (lid, self.heaps, gpu);
+        self.heap_tables[0] = (lid, self.heap_numbers, gpu);
         // Every bound table must live until execution, including a second
         // heap bound after the first sweep.
         if let Some(buffer) = host.strides_buffer() {
@@ -7379,7 +7448,7 @@ impl State {
                 // (including the second half of a pair) always binds in full.
                 let reuse = base != 0 && emu.reuse_bindings
                     && self.host_pipeline == p.pso.as_raw() as usize
-                    && self.host_heaps == self.heaps
+                    && self.host_heaps == self.heap_numbers
                     && self.host_roots[0] == p.root.as_raw() as usize;
                 let reset = reuse && list.pass_state_left();
                 if reset {
@@ -7442,7 +7511,7 @@ impl State {
                     self.set_again(list);
                 }
                 let keep_gfx = reuse && self.host_roots[0] == p.root.as_raw() as usize
-                    && self.host_heaps == self.heaps;
+                    && self.host_heaps == self.heap_numbers;
                 if keep_gfx {
                     l.SetPipelineState(&p.pso);
                     self.host_pipeline = p.pso.as_raw() as usize;
@@ -7876,7 +7945,7 @@ impl State {
             return None;
         };
         let host = heap.host()?;
-        let heap_key = std::ptr::from_ref(heap) as usize;
+        let heap_key = heap.number();
         let staged_here = crate::descriptor::stage::region_in(&host.heap);
         // Live from here, before any look at a staged view
         // (`crate::descriptor::stage::Live`): what the lists name and made

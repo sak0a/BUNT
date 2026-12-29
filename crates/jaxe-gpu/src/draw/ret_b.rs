@@ -250,7 +250,7 @@ impl State {
     }
 
     fn ensure_ret_b_heaps(&mut self, list: &HostList) {
-        if self.host_heaps != self.heaps {
+        if self.host_heaps != self.heap_numbers {
             let mut heaps = [None, None];
             let mut count = 0usize;
             for &h in &self.heaps {
@@ -271,7 +271,7 @@ impl State {
             }
             // SAFETY: an open list and shader-visible heaps.
             unsafe { list.list.SetDescriptorHeaps(&heaps[..count]) };
-            self.host_heaps = self.heaps;
+            self.host_heaps = self.heap_numbers;
             self.host_roots = [0; 2];
         }
     }
@@ -320,11 +320,11 @@ impl State {
         }
         *phase = "scratch allocation";
         let scratch = crate::host::host()?.uav_buffer(crate::hostmem::Pool::Copies, shape.bytes)?;
-        let heap = self.heaps[0];
-        let vh = crate::descriptor::heap(heap as This).host()?;
+        let heap = crate::descriptor::heap(self.heaps[0] as This);
+        let vh = heap.host()?;
         *phase = "dynamic view slots";
         let base = vh.dynamic(3)?;
-        self.dynamic.push((heap, base, 3));
+        self.dynamic.push((heap.number(), base, 3));
         vh.raw_at(base, &stream, offset, len);
         vh.raw_uav_at(base + 1, &scratch, 0, shape.bytes);
         vh.raw_at(base + 2, &scratch, 0, shape.bytes);
