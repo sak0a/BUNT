@@ -382,6 +382,9 @@ pub(crate) struct Pending {
     hot_noted: AtomicBool,
     /// Last sampling window that recorded a ready pipeline for the next Play.
     recent_window: AtomicU64,
+    /// A list bound it before any draw or dispatch asked ([`ask_ahead`]): kept once
+    /// made, as one a draw asked for.
+    ahead: AtomicBool,
     /// The title created it, and not only a list ([`created`]).
     created: AtomicBool,
     /// How the host made it last ([`Pending::built`]).
@@ -444,6 +447,7 @@ impl Pending {
             preload_resident: AtomicBool::new(false),
             hot_noted: AtomicBool::new(false),
             recent_window: AtomicU64::new(0),
+            ahead: AtomicBool::new(false),
             created: AtomicBool::new(false),
             built: AtomicU8::new(0),
             quad: false,
@@ -485,6 +489,7 @@ impl Pending {
             preload_resident: AtomicBool::new(false),
             hot_noted: AtomicBool::new(false),
             recent_window: AtomicU64::new(0),
+            ahead: AtomicBool::new(false),
             created: AtomicBool::new(false),
             built: AtomicU8::new(0),
         }
@@ -493,6 +498,11 @@ impl Pending {
     /// What identifies it across runs ([`key_of`]).
     pub(crate) fn key(&self) -> &str {
         &self.key
+    }
+
+    /// Whether a draw or dispatch asked for it, or a list bound it.
+    fn wanted(&self) -> bool {
+        self.asked.load(Ordering::Relaxed) != u64::MAX || self.ahead.load(Ordering::Relaxed)
     }
 
     /// Whether the driver had to compile it, or anything of it.
@@ -676,15 +686,14 @@ impl Pending {
             && !keep_resident
             && (warms_driver(computes, &self.key)
                 || (computes && defer_compute && warm_compute_enabled()));
-        let warming = (!keep_resident && (defer_compute || !computes))
-            && self.asked.load(Ordering::Relaxed) == u64::MAX
-            && !for_driver;
+        let warming =
+            (!keep_resident && (defer_compute || !computes)) && !self.wanted() && !for_driver;
         // (Not of what this thread made before.)
         crate::oom::take();
         // As with a blob hit, finish only the speculative job. Recheck
         // asked under the queue lock below so a racing draw still builds.
         let (mut made, passed) = if !prewarming
-            && self.asked.load(Ordering::Relaxed) == u64::MAX
+            && !self.wanted()
             && self.shaders.iter().any(|s| s.stage == "mesh")
             && let Some(bytes) = mesh_headroom()
             && bytes < MESH_COMMIT_FLOOR
@@ -703,7 +712,7 @@ impl Pending {
         if passed {
             let released = {
                 let _queue = the_queue().lock().unwrap_or_else(|e| e.into_inner());
-                let asked = self.asked.load(Ordering::Relaxed) != u64::MAX;
+                let asked = self.wanted();
                 if !asked {
                     self.warmed.store(true, Ordering::Relaxed);
                     self.queue_state.store(NOT_QUEUED, Ordering::Relaxed);
@@ -722,7 +731,7 @@ impl Pending {
         let compute = made.is_some() && computes;
         let keep = should_keep_made(made.is_none() && !short, keep_resident && !short) || {
             let _queue = the_queue().lock().unwrap_or_else(|e| e.into_inner());
-            let asked = self.asked.load(Ordering::Relaxed) != u64::MAX;
+            let asked = self.wanted();
             if !asked {
                 self.warmed.store(true, Ordering::Relaxed);
                 self.queue_state.store(NOT_QUEUED, Ordering::Relaxed);
@@ -1000,6 +1009,60 @@ pub(crate) fn ready(p: &Arc<Pending>) -> Option<&HostPipeline> {
         super::warm::record_recent(&entry.recent_window, &entry.key, frame);
     }
     Some(pipeline)
+}
+
+/// A list binds `p`, ahead of its draws (`JAXE_PIPELINE_ASK_AHEAD=1`, off by
+/// default). One that is not made is put at the front of the queue, so that the
+/// workers make side by side what the title's thread would make one after another
+/// at its draws. This never waits and makes nothing on the calling thread. The
+/// draw waits for its pipeline as before, so nothing is left out, and what a draw
+/// writes down for the next start stays with the draw.
+///
+/// Only where a draw waits however long ([`waits_for_all`]): elsewhere it waits
+/// for a worker no longer than its frame's budget and makes itself what no worker
+/// took ([`wait`]), so an ask ahead could cost the draw.
+///
+/// After clancy-larp b21b2c88 and 1fbc4116 (GPL-3.0-or-later).
+pub(crate) fn ask_ahead(p: &Arc<Pending>) {
+    static ON: OnceLock<bool> = OnceLock::new();
+    if !*ON.get_or_init(|| std::env::var("JAXE_PIPELINE_ASK_AHEAD").is_ok_and(|v| v.trim() == "1"))
+        || p.made.get().is_some()
+        || HEARTBEAT.load(Ordering::Relaxed) == 0
+        || p.shaders.is_empty()
+        || super::skipped_shader(&p.shaders).is_some()
+    {
+        return;
+    }
+    if ask_ahead_with(p, workers) {
+        ASKED_AT_BIND.fetch_add(1, Ordering::Relaxed);
+    }
+}
+
+static ASKED_AT_BIND: AtomicU64 = AtomicU64::new(0);
+
+/// For the line on what play needed (`super::late`).
+pub(super) fn asked_at_bind() -> u64 {
+    ASKED_AT_BIND.load(Ordering::Relaxed)
+}
+
+/// Whether `p` was asked for. Not without `workers`: the draw makes it then.
+fn ask_ahead_with(p: &Arc<Pending>, workers: impl FnOnce() -> bool) -> bool {
+    let stands = || p.queue_state.load(Ordering::Relaxed);
+    if (p.ahead.load(Ordering::Relaxed) && stands() >= REQUESTED) || !workers() {
+        return false;
+    }
+    // Under the queue's lock, where a worker decides whether to let go of what it
+    // made ([`Pending::make`]): one being made now is kept, one let go is asked for.
+    let stood = {
+        let _queue = the_queue().lock().unwrap_or_else(|e| e.into_inner());
+        p.ahead.store(true, Ordering::Relaxed);
+        stands()
+    };
+    if stood >= REQUESTED {
+        return false;
+    }
+    start(p, REQUESTED);
+    true
 }
 
 /// The host pipeline of `p`, first refused for want of memory, if it was made
@@ -3034,7 +3097,7 @@ fn set_own_priority(normal: bool) -> bool {
 /// The waiter's mark: a draw or dispatch asked for the pipeline before this
 /// worker took it ([`Pending::asked`]). Only then is the title waiting.
 fn raise_for_waiter(p: &Pending) -> bool {
-    if p.asked.load(Ordering::Relaxed) == u64::MAX {
+    if !p.wanted() {
         return false;
     }
     set_own_priority(true)
@@ -3939,6 +4002,47 @@ mod tests {
         };
         std::fs::remove_dir_all(&dir).unwrap();
         assert_eq!(first.key(), expected);
+    }
+
+    #[test]
+    fn a_bind_asks_once_ahead_of_the_draw_and_the_pipeline_is_kept() {
+        // Being made for its blob alone: marked, so that it is kept, and not queued.
+        let p = compute(b"ask at a bind, being made");
+        p.lazy.store(true, Ordering::Relaxed);
+        p.queue_state.store(MAKING, Ordering::Relaxed);
+        assert!(!ask_ahead_with(&p, || true));
+        assert!(p.wanted());
+        assert_eq!(p.asked.load(Ordering::Relaxed), u64::MAX, "the draw's own ask stays its own");
+        // (A shortage is the one answer that is let go like a pipeline, with no device.)
+        p.make_by(None, || None, no_memory);
+        assert!(!p.warmed.load(Ordering::Relaxed) && p.made.get().is_some(), "not let go");
+
+        // Without workers the draw makes it, and nothing is marked.
+        let p = compute(b"ask at a bind, no workers");
+        assert!(!ask_ahead_with(&p, || false));
+        assert!(!p.wanted());
+        assert_eq!(p.queue_state.load(Ordering::Relaxed), NOT_QUEUED);
+        // Asked for by a draw, or bound again: no second ask.
+        p.ahead.store(true, Ordering::Relaxed);
+        for state in [REQUESTED, MAKING] {
+            p.queue_state.store(state, Ordering::Relaxed);
+            assert!(!ask_ahead_with(&p, || panic!("asked again")));
+        }
+        // The switch is off, and the title's watchdog is not fed in this process.
+        let p = compute(b"ask at a bind, default");
+        ask_ahead(&p);
+        assert!(!p.wanted() && p.queue_state.load(Ordering::Relaxed) == NOT_QUEUED);
+    }
+
+    /// The control: one nothing asked for is let go once its blob is on disk.
+    #[test]
+    fn a_pipeline_no_list_bound_is_still_let_go() {
+        let p = compute(b"never bound");
+        p.lazy.store(true, Ordering::Relaxed);
+        p.queue_state.store(MAKING, Ordering::Relaxed);
+        p.make_by(None, || None, no_memory);
+        assert!(p.warmed.load(Ordering::Relaxed) && p.made.get().is_none());
+        assert_eq!(p.queue_state.load(Ordering::Relaxed), NOT_QUEUED);
     }
 
     #[test]

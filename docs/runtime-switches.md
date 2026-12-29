@@ -477,6 +477,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_PIECES_DIRECT` | [pieces.rs](../crates/jaxe-gpu/src/pieces.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_PIECES_IN_PLACE` | [pieces.rs](../crates/jaxe-gpu/src/pieces.rs) |
 | `JAXE_PIECE_MERGE` | [pieces.rs](../crates/jaxe-gpu/src/pieces.rs) |
+| `JAXE_PIPELINE_ASK_AHEAD` | [make.rs](../crates/jaxe-gpu/src/pipeline/make.rs) |
 | `JAXE_PIPELINE_CLAIM_DIRECT` | [make.rs](../crates/jaxe-gpu/src/pipeline/make.rs) |
 | `JAXE_PIPELINE_DROP_MS` | [make.rs](../crates/jaxe-gpu/src/pipeline/make.rs) |
 | `JAXE_PIPELINE_GATE_DEMAND` | [compile.rs](../crates/jaxe-gpu/src/pipeline/compile.rs) |

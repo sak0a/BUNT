@@ -1,6 +1,6 @@
 # Graphics performance experiments
 
-The five experiments in the first table are off by default. Set one to `1` before launch, then restart without it to restore the usual path. They are independent of the group setting in [streaming and submission experiments](stream-work.md). No performance benefit has been established.
+The experiments in the first table are off by default. Set one to `1` before launch, then restart without it to restore the usual path. They are independent of the group setting in [streaming and submission experiments](stream-work.md). No performance benefit has been established.
 
 The profiler measures work. Leave it off when timing the other experiments. The feed heap trial needs confirmation under physical memory pressure. Prior barrier grouping runs found no folded inputs on the test route. Recent pipeline hints and Windows priority showed regressions in some trials. Keep them for diagnosis and controlled comparisons.
 
@@ -11,6 +11,7 @@ The profiler measures work. Leave it off when timing the other experiments. The 
 | `JAXE_NOTED_PROFILE` | With recorded lists, report per-frame counts and bytes for indexed draws, direct compute dispatches and all chunks. Time the submitting thread in successful replay attempts, condition-variable waits including lock reacquisition, and everything else inside submission draining. Workers overlap these measurements. Keep this instrumentation out of scored runs. |
 | `JAXE_GROUP_BARRIER_LISTS` | In automatic barrier folding, adjacent eligible barrier-only lists of the same kind can share a prelude even when their barriers stay separate. Existing transition and full-wait rules still apply. The report counts folded inputs and preludes containing title barriers. Keep `JAXE_BARRIER_BATCHES` enabled, leave `JAXE_FOLD_BARRIER_LISTS` unset and check DRED and capture exclusions. |
 | `JAXE_RECENT_PIPELINES` | Record up to 2,048 ready pipeline samples, once per pipeline per 120 frames, in the cache writer. On the next Play, `recent-order-v1.txt` breaks ties among adjacent peers with the same warm, resident, usage and compute classification. Graphics waits still take precedence. An invalid file or absent key leaves the original order intact. `JAXE_WARM_MANIFEST=0` disables the experiment. No cache deletion is necessary. |
+| `JAXE_PIPELINE_ASK_AHEAD` | Ask the workers for a pipeline that is not made yet when a command list binds it, ahead of its first draw. Draws wait for it as before, so nothing is dropped. It has no effect where the title's watchdog is not fed. Compare `stood_ms` and `asked_at_bind` in the `pipelines first needed in play` line. |
 
 The existing `JAXE_COMPACT_INDEXED` setting stays on by default with recorded lists. Direct indexed draws occupy 40 bytes, or 56 bytes with `JAXE_COMPACT_INDEXED=0`. Keep this choice fixed between runs. The warm state tool includes the optional recent history file when isolating or restoring pipeline state.
 

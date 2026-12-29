@@ -293,6 +293,7 @@ pub(super) fn say(last: bool) {
         created_on_list = state.created_on_list,
         list_made_ahead = super::known::enabled(),
         compiled_ahead = super::make::extra_compiled(),
+        asked_at_bind = super::make::asked_at_bind(),
         "pipelines first needed in play: how many the title's threads had to wait for, and how many are on the list of \
          those known to be created only then"
     );
