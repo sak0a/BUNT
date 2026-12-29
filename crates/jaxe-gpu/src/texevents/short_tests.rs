@@ -425,6 +425,70 @@ fn of_the_uploads_that_wait_the_last_of_each_range_is_kept_in_its_place() {
     assert_eq!(left.len(), 5);
 }
 
+/// More than a frame should take waits when memory comes back: it goes over
+/// several frames, and what is new goes at once.
+#[test]
+fn what_waited_for_memory_comes_a_part_at_a_time() {
+    alone("what_waited_for_memory_comes_a_part_at_a_time", || {
+        const MANY: usize = 700;
+        let title = vec![5u8; BYTES * (MANY + 1)];
+        let at = |n: usize| &title[n * BYTES..][..BYTES];
+        REFUSE.store(true, Relaxed);
+        let waiting: Vec<_> = (0..MANY).map(|n| placed(at(n)).1).collect();
+        drain(1);
+        assert_eq!(left(), MANY);
+        memory_is_back();
+        SHORT_UNTIL.store(0, Relaxed);
+        let (_, new) = placed(at(MANY));
+        let (mut frames, mut sent) = (0, 0);
+        while left() > 0 {
+            frames += 1;
+            assert!(frames < 20, "{} never come", left());
+            let copies = drain(2).iter().filter(|&&c| c == COPY).count();
+            assert!(new.sent.load(Relaxed) != 0, "the new one waited too");
+            assert!(copies > 0, "nothing comes");
+            assert_eq!(
+                SHORT_UNTIL.load(Relaxed),
+                0,
+                "what waits its turn is no refusal"
+            );
+            let bytes = copies * BYTES;
+            assert!(bytes <= (8 << 20) + BYTES, "{bytes} bytes in one drain");
+            sent += copies;
+            // (Another frame, or as long as one.)
+            std::thread::sleep(std::time::Duration::from_millis(60));
+        }
+        assert_eq!((sent, frames), (MANY + 1, 2));
+        assert!(waiting.iter().all(|h| h.sent.load(Relaxed) != 0));
+        assert_eq!(pending_bytes(), Some(0));
+    });
+}
+
+#[test]
+fn a_frame_takes_so_much_of_what_waited_and_one_upload_at_least() {
+    const MIB: u64 = 1 << 20;
+    let mut again = Again::default();
+    again.begin(1, 1_000);
+    for _ in 0..4 {
+        assert!(again.admits(2 * MIB));
+        again.bytes += 2 * MIB;
+    }
+    assert!(!again.admits(1));
+    // Another drain of the frame, then the next frame.
+    again.begin(1, 1_000 + AGAIN_MS - 1);
+    assert!(!again.admits(1));
+    again.begin(2, 1_001);
+    assert!(
+        again.admits(40 * MIB),
+        "one larger than all of it comes too"
+    );
+    again.bytes += 40 * MIB;
+    assert!(!again.admits(1));
+    // No frame ends while the title loads.
+    again.begin(2, 1_001 + AGAIN_MS);
+    assert!(again.admits(1));
+}
+
 /// Every row of every slice of each level is written once, from inside the
 /// buffer.
 #[test]

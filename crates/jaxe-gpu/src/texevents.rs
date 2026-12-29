@@ -1240,12 +1240,46 @@ static DRAIN: AtomicU64 = AtomicU64::new(0);
 static SHORT_UNTIL: AtomicU64 = AtomicU64::new(0);
 const SHORT_MS: u64 = 100;
 
+/// What the drains of one frame take of the uploads earlier ones left
+/// ([`Late::short`]): memory that comes back would otherwise bring all of them
+/// into one drain, a long frame and perhaps the next refusal. Their textures
+/// hold what they held, or zeros, for some frames more. New uploads are not
+/// held back.
+#[derive(Default)]
+struct Again {
+    frame: u64,
+    since: u64,
+    bytes: u64,
+}
+/// [`Again::bytes`] at most, or one upload larger than that.
+const AGAIN_A_FRAME: u64 = 8 << 20;
+/// As long as a frame lasts for [`Again`], ms: a load may show none for long.
+const AGAIN_MS: u64 = 50;
+
+impl Again {
+    /// A drain of `frame` begins at `now` (`crate::host::now_ms`).
+    fn begin(&mut self, frame: u64, now: u64) {
+        if self.frame != frame || now.saturating_sub(self.since) >= AGAIN_MS {
+            *self = Again {
+                frame,
+                since: now,
+                bytes: 0,
+            };
+        }
+    }
+
+    fn admits(&self, bytes: u64) -> bool {
+        self.bytes == 0 || self.bytes + bytes <= AGAIN_A_FRAME
+    }
+}
+
 /// Reads and detiles `late`'s bytes unless that is done, being done by the
 /// other reader (a drain then waits for it) or of no use any more.
 /// `by_drain`: a drain reads what the texture thread has not reached; the
 /// texture thread leaves an upload over the upload bound to the drain. One the
 /// drain has no upload memory for stays for the next ([`Late::short`]): the
-/// title does not write the view again for it.
+/// title does not write the view again for it. So does one left before that is
+/// more than this frame takes ([`Again`]).
 fn read_late(late: &Late, by_drain: bool) {
     {
         let mut state = late.state();
@@ -1319,11 +1353,23 @@ fn read_late(late: &Late, by_drain: bool) {
     }
     let footprints = late.shape.footprints(&late.hosted.desc);
     let paused = by_drain && crate::host::now_ms() < SHORT_UNTIL.load(Relaxed);
+    let again = by_drain && late.short.load(Relaxed) != 0;
+    let put_off = std::cell::Cell::new(false);
     let memory = footprints.and_then(|f| {
         upload_then(
             f.total,
-            |q| (by_drain || fits(q.bytes, f.total)) && (!paused || q.has_room(f.total)),
+            |q| {
+                put_off.set(again && !q.again.admits(f.total));
+                (by_drain || fits(q.bytes, f.total))
+                    && !put_off.get()
+                    && (!paused || q.has_room(f.total))
+            },
             |q, cut| {
+                // (Only what got memory counts: one that never does holds up
+                // no other.)
+                if again {
+                    q.again.bytes += f.total;
+                }
                 // Allocation can drop the queue lock. Recheck cancellation
                 // under it before billing this batch.
                 (by_drain || late.state().reserve(&mut q.bytes, f.total)).then_some(cut)
@@ -1335,7 +1381,7 @@ fn read_late(late: &Late, by_drain: bool) {
         // (With no footprints there never is a copy.)
         if by_drain && let Some(f) = footprints {
             late.short.store(DRAIN.load(Relaxed), Relaxed);
-            if !paused {
+            if !paused && !put_off.get() {
                 SHORT_UNTIL.store(crate::host::now_ms() + SHORT_MS, Relaxed);
                 static SAID: std::sync::Once = std::sync::Once::new();
                 SAID.call_once(|| {
@@ -1894,6 +1940,8 @@ struct Queue {
     spares: Vec<Arena>,
     /// A thread (or the arena thread, [`make_ahead`]) is making an arena.
     making: bool,
+    /// What this frame took of the uploads left before.
+    again: Again,
     /// Uploads into title texture objects' host copies (the video planes),
     /// in event order, their bytes taken at the event ([`take_objects`]).
     objects: Vec<ObjectUpload>,
@@ -5410,6 +5458,8 @@ pub(crate) fn take() -> Option<Drained> {
     let drain = DRAIN.fetch_add(1, Relaxed) + 1;
     let unread = |p: &Pending| matches!(*p.late.state(), Bytes::Waiting | Bytes::Reading(_));
     let short = |p: &Pending| p.late.short.load(Relaxed) == drain;
+    let (frame, now) = (crate::frame::current(), crate::host::now_ms());
+    with_queue(|q| q.again.begin(frame, now));
     let (pending, mirrors, unbind, unfilled) = loop {
         let unread_now: Vec<Arc<Late>> = with_queue(|q| {
             q.uploads
