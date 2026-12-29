@@ -843,21 +843,30 @@ extern "system" fn texture_records_made(pool: usize, asked: u32, size: u32) {
 /// session or a mission change can take the last one, and the title stops
 /// itself at the next. Call before the title runs.
 ///
+/// The room is 0.65 MB of the heap the title sizes for its `console`. With a
+/// Series X's memory that is nothing, and the larger pool is the default; a
+/// Series S has little to spare there and keeps the title's count.
+/// `JAXE_TEXTURE_RECORDS=60000` and `=40000` choose for either.
+///
 /// Adapted from larp #1396 (d5cb16a4, gamingwithhomie, GPL-3.0-or-later).
-pub fn texture_records(blake3_hex: &str, base: usize) -> bool {
-    texture_records_for(
-        blake3_hex,
-        base,
-        std::env::var("JAXE_TEXTURE_RECORDS").ok().as_deref(),
-    )
+pub fn texture_records(
+    blake3_hex: &str,
+    base: usize,
+    console: jaxe_hle::console::Console,
+) -> bool {
+    let request = std::env::var("JAXE_TEXTURE_RECORDS").ok();
+    more_texture_records(request.as_deref(), console) && grow_texture_records(blake3_hex, base)
 }
 
-// Keep the original allocation unless explicitly testing the larger pool.
-// Series S has limited heap headroom. Never pass an arbitrary size to the title.
-fn texture_records_for(blake3_hex: &str, base: usize, request: Option<&str>) -> bool {
-    if request != Some("60000") {
-        return false;
+/// Never an arbitrary size: any value but the two leaves the title's count.
+fn more_texture_records(request: Option<&str>, console: jaxe_hle::console::Console) -> bool {
+    match request.map(str::trim) {
+        None | Some("") => console == jaxe_hle::console::Console::SeriesX,
+        Some(asked) => asked == "60000",
     }
+}
+
+fn grow_texture_records(blake3_hex: &str, base: usize) -> bool {
     let Some(t) = jaxe_game::hooks::hooks(blake3_hex).and_then(|h| h.texture_records) else {
         tracing::debug!("hook: none for this build (texture records)");
         return false;
@@ -882,7 +891,8 @@ fn texture_records_for(blake3_hex: &str, base: usize, request: Option<&str>) -> 
 
 #[cfg(test)]
 mod texture_record_tests {
-    use super::texture_records_for;
+    use super::{grow_texture_records, more_texture_records};
+    use jaxe_hle::console::Console;
     use windows_sys::Win32::System::Memory::{
         MEM_COMMIT, MEM_RELEASE, MEM_RESERVE, PAGE_EXECUTE_READWRITE, PAGE_NOACCESS, VirtualAlloc,
         VirtualFree,
@@ -926,27 +936,28 @@ mod texture_record_tests {
                 pool
             };
             assert_eq!(made(40_000), [40_000, 16]);
-            for request in [
-                None,
-                Some("0"),
-                Some("1"),
-                Some("59999"),
-                Some("65535"),
-                Some("invalid"),
-            ] {
-                assert!(!texture_records_for(hash, base, request));
-                assert_eq!(made(40_000), [40_000, 16]);
-            }
-            assert!(!texture_records_for("another build", base, Some("60000")));
+            assert!(!grow_texture_records("another build", base));
             assert_eq!(made(40_000), [40_000, 16]);
-            assert!(texture_records_for(hash, base, Some("60000")));
+            assert!(grow_texture_records(hash, base));
             assert_eq!(made(40_000), [60_000, 16]);
             assert_eq!(made(60_001), [60_001, 16]);
-            assert!(
-                !texture_records_for(hash, base, Some("60000")),
-                "the call is ours by now"
-            );
+            assert!(!grow_texture_records(hash, base), "the call is ours by now");
             VirtualFree(base as *mut _, 0, MEM_RELEASE);
+        }
+    }
+
+    /// The larger pool goes with a Series X's memory, unless asked otherwise.
+    #[test]
+    fn a_series_x_gets_the_larger_pool_and_a_series_s_the_titles() {
+        for unset in [None, Some(""), Some(" ")] {
+            assert!(more_texture_records(unset, Console::SeriesX), "{unset:?}");
+            assert!(!more_texture_records(unset, Console::SeriesS), "{unset:?}");
+        }
+        for console in [Console::SeriesX, Console::SeriesS] {
+            assert!(more_texture_records(Some("60000"), console));
+            for kept in ["40000", "0", "1", "59999", "65535", "invalid"] {
+                assert!(!more_texture_records(Some(kept), console), "{kept}");
+            }
         }
     }
 }

@@ -296,7 +296,7 @@ pub fn run(
     crate::hooks::constant_uploads(&hash, image.base());
     crate::hooks::fence_wait(&hash, image.base());
     let expanded = crate::hooks::capacities(&hash, image.base(), native.as_ref());
-    crate::hooks::texture_records(&hash, image.base());
+    crate::hooks::texture_records(&hash, image.base(), console.model());
     // SAFETY: the title image is mapped and no title thread has started.
     unsafe {
         crate::hooks::loading_stream::install(&hash, &image);
