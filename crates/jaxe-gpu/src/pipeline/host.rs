@@ -10,6 +10,7 @@ pub(crate) mod waxman;
 
 #[cfg(test)]
 mod fog_tests;
+mod hit_records;
 #[cfg(test)]
 mod rdna1_tests;
 
@@ -648,7 +649,8 @@ pub(crate) struct TablePlan {
     /// Only this dword needs R32_UINT. All other twins remain 16-bit.
     pub(crate) fog_dword: Option<u32>,
     /// The entries whose dword the shader takes as a view's slot alone
-    /// (`slot_views`), as bits (entry k is bit k % 64 of word k / 64);
+    /// (`slot_views`) or whose reads need the view's end ([`hit_records`]),
+    /// as bits (entry k is bit k % 64 of word k / 64);
     /// `every_slot`: every entry of the table. At the others a buffer
     /// view's bytes may be named by their place.
     pub(crate) slot_bits: Vec<u64>,
@@ -686,7 +688,28 @@ impl Translated {
     }
 }
 
+/// [`TablePlan::slot_bits`] of the table at root parameter `slot`, of `entries`.
+fn slot_bits(slot: u8, entries: &[(u8, u32)]) -> Vec<u64> {
+    let mut bits = Vec::new();
+    for &(_, entry) in entries.iter().filter(|e| e.0 == slot && e.1 != jaxe_shader::emit::EVERY_ENTRY) {
+        let at = entry as usize / 64;
+        if bits.len() <= at {
+            bits.resize(at + 1, 0u64);
+        }
+        bits[at] |= 1 << (entry % 64);
+    }
+    bits
+}
+
 impl Plan {
+    /// The table entries bound as views' slots: those the shader takes so (`views`) and those whose reads
+    /// need the view's end ([`hit_records`]).
+    fn slot_entries(views: &[(u8, u32)], table_used: &[jaxe_shader::UsedResource]) -> Vec<(u8, u32)> {
+        let mut entries = views.to_vec();
+        entries.extend(hit_records::ended_entries(table_used));
+        entries
+    }
+
     fn of(t: &Translated) -> Plan {
         use jaxe_shader::RootType;
         use jaxe_shader::emit::{SLOT_MEMORY, SLOT_TABLES, USER_VIEW_BIAS, sites};
@@ -713,6 +736,7 @@ impl Plan {
             .filter(|u| u.root == RootType::Table)
             .copied()
             .collect();
+        let slot_entries = Plan::slot_entries(&host.slot_views, &table_used);
         let mut slots: Vec<u8> = host
             .user_data
             .iter()
@@ -765,21 +789,7 @@ impl Plan {
                     halves,
                     half_dwords,
                     fog_dword: None,
-                    slot_bits: {
-                        let mut bits = Vec::new();
-                        for v in host
-                            .slot_views
-                            .iter()
-                            .filter(|v| v.0 == slot && v.1 != jaxe_shader::emit::EVERY_ENTRY)
-                        {
-                            let at = v.1 as usize / 64;
-                            if bits.len() <= at {
-                                bits.resize(at + 1, 0u64);
-                            }
-                            bits[at] |= 1 << (v.1 % 64);
-                        }
-                        bits
-                    },
+                    slot_bits: slot_bits(slot, &slot_entries),
                     every_slot: host
                         .slot_views
                         .contains(&(slot, jaxe_shader::emit::EVERY_ENTRY)),
