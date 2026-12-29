@@ -28,9 +28,11 @@ struct Fix {
 enum New {
     /// As many bytes.
     Bytes(&'static [u8]),
+    /// A call of this code, which ends in `ret` (`detour::call_stub`).
+    Stub(&'static [u8]),
 }
 
-const FIXES: &[Fix] = &[PROBE_SPACING, HAIR];
+const FIXES: &[Fix] = &[PROBE_SPACING, HAIR, FIRST_MOVE];
 
 /// The light probes' spacing after a change of the global illumination setting.
 ///
@@ -94,6 +96,51 @@ const HAIR: Fix = Fix {
     )],
 };
 
+/// How far a thing just made is said to have moved.
+///
+/// When the title hands an object's state to its drawable (+0x8eee0) it stores the way the drawable came since
+/// the last time at +0xf4 of it, three signed numbers of eight bits and one exponent. The ray-traced sun
+/// shadows read that word in the record of what a ray hits: a caster that moved a metre or more takes the
+/// smoothing over time from its shadow (`shaders/replace/002e93a6cc2aa355.compute.hlsl`, `>> 27u`). A drawable
+/// just made, as at every change of level of detail, has no old place. Its way is then its whole place on the
+/// map, and what stands still is not handed over again, so the word stays: the shadow of a fence or a palm
+/// falls apart into dots, for as long as the camera moves.
+///
+/// Here a way from the place 0, 0, 0 or of 64 metres or more in one frame, faster than anything the title
+/// moves, is stored as none. Every other way, and every register and flag, is as it was.
+///
+/// Cause and place: manupa14 (larp-more-better), by way of LarpCity 38fccbd2 and Clancy 64209480,
+/// GPL-3.0-or-later.
+const FIRST_MOVE: Fix = Fix {
+    name: "first-move",
+    // mov [rdi+0F4h], eax
+    old: (0x8_fbd8, &[0x89, 0x87, 0xf4, 0, 0, 0]),
+    new: New::Stub(&FIRST_MOVE_STUB),
+    around: &[
+        // or r11d, r10d ; and r11d, 0FFFBFC00h ; or eax, r11d
+        (0x8_fbcb, &[0x45, 0x09, 0xd3, 0x41, 0x81, 0xe3, 0, 0xfc, 0xfb, 0xff, 0x44, 0x09, 0xd8]),
+        // jmp past the store of a thing without an old matrix
+        (0x8_fbde, &[0xeb, 0x05]),
+    ],
+};
+
+/// `eax` is the way, `rdi` the drawable and `rsi` its old matrix, whose place in whole metres is three numbers
+/// from +0x30. The exponent is the top five bits, over 24, and the largest part has nine bits (its lowest is
+/// the sign's): 64 metres begin at the exponent 22.
+#[rustfmt::skip]
+const FIRST_MOVE_STUB: [u8; 46] = [
+    0x9c,                               // pushfq
+    0x3d, 0, 0, 0, 0xb0,                // cmp eax, 22 << 27
+    0x73, 0x12,                         // jae still
+    0x83, 0x7e, 0x30, 0, 0x75, 0x18,    // cmp dword [rsi+30h], 0 ; jne moved
+    0x83, 0x7e, 0x34, 0, 0x75, 0x12,    // cmp dword [rsi+34h], 0 ; jne moved
+    0x83, 0x7e, 0x38, 0, 0x75, 0x0c,    // cmp dword [rsi+38h], 0 ; jne moved
+    0xc7, 0x87, 0xf4, 0, 0, 0, 0, 0, 0, 0, // still: mov dword [rdi+0F4h], 0
+    0x9d, 0xc3,                         // popfq ; ret
+    0x89, 0x87, 0xf4, 0, 0, 0,          // moved: mov [rdi+0F4h], eax
+    0x9d, 0xc3,                         // popfq ; ret
+];
+
 /// Whether `asked`, the switch's value, leaves the fix `name` out.
 fn left_out(asked: Option<&str>, name: &str) -> bool {
     let words = asked.unwrap_or("").split([',', ' ']).map(str::trim);
@@ -143,6 +190,8 @@ unsafe fn place(fix: &Fix, base: usize, size: usize) -> Result<(), DetourError> 
     match fix.new {
         // SAFETY: whole instructions of the title's for whole ones, by the entry's notes.
         New::Bytes(new) => unsafe { detour::patch(at, old, new) },
+        // SAFETY: as above; the stub leaves every register and flag the title goes on with.
+        New::Stub(stub) => unsafe { detour::call_stub(at, old, stub) },
     }
 }
 
@@ -210,9 +259,13 @@ mod tests {
     #[test]
     fn every_fix_stands_for_as_many_bytes_and_has_a_name_of_its_own() {
         for (i, fix) in FIXES.iter().enumerate() {
-            let New::Bytes(new) = fix.new;
-            assert_eq!(new.len(), fix.old.1.len(), "{}", fix.name);
-            assert_ne!(new, fix.old.1, "{}", fix.name);
+            match fix.new {
+                New::Bytes(new) => {
+                    assert_eq!(new.len(), fix.old.1.len(), "{}", fix.name);
+                    assert_ne!(new, fix.old.1, "{}", fix.name);
+                }
+                New::Stub(stub) => assert_eq!(stub.last(), Some(&0xc3), "{}", fix.name),
+            }
             assert!(FIXES[..i].iter().all(|f| f.name != fix.name));
         }
     }
@@ -315,6 +368,77 @@ mod tests {
             assert_eq!(hair_flags(false, [1, 1, 1], flags), flags | HAIR_BOX);
             assert_eq!(hair_flags(true, [0, 0, 0], flags), flags | HAIR_BOX);
             assert_eq!(hair_flags(true, [1, 1, 1], flags), flags | HAIR_BOX);
+        }
+    }
+
+    /// The title's packing of a way in metres: a sign and eight bits for each part, one exponent.
+    fn packed(way: [f32; 3]) -> u32 {
+        let most = way.iter().fold(0.0f32, |m, v| m.max(v.abs()));
+        let exponent = if most == 0.0 { 0 } else { (most.log2().floor() as i32 + 16).clamp(0, 31) };
+        way.iter().enumerate().fold((exponent as u32) << 27, |word, (i, v)| {
+            let part = (v.abs() / 2f32.powi(exponent - 24)) as u32 & 0x1fe;
+            word | (part | u32::from(*v < 0.0)) << (9 * i)
+        })
+    }
+
+    /// How far the sun shadows take a caster to have moved, 0 to 1, as their shader reads the word.
+    fn moved(word: u32) -> f32 {
+        let scale = ((word >> 27) as f32 - 24.0).exp2();
+        let parts = [0, 9, 18].map(|by| (word >> by & 510) as f32 * scale);
+        parts.iter().map(|p| p * p).sum::<f32>().sqrt().clamp(0.0, 1.0)
+    }
+
+    /// The word stored for a drawable whose old place was `old`, by the title's store or by the fix. Checks
+    /// that nothing else changed.
+    fn stored(fixed: bool, old: [i32; 3], way: u32) -> u32 {
+        let image = Image::of(&FIRST_MOVE);
+        let store = image.0 + FIRST_MOVE.old.0;
+        // The jump behind the store goes to a return.
+        let end = FIRST_MOVE.around[1].0 + 2 + 5;
+        image.put(end, &[0xc3]);
+        if fixed {
+            // SAFETY: an image of the test's own that nothing runs yet.
+            unsafe { place(&FIRST_MOVE, image.0, SIZE) }.unwrap();
+        }
+        let mut matrix = [0i32; 16];
+        matrix[12..15].copy_from_slice(&old);
+        matrix[15] = 0x1234; // (no part of the place)
+        let mut drawable = [0xaaaa_aaaau32; 0x40];
+        for flags in [0x202u64, 0x202 | 0x8d5] {
+            let (mut a, mut after) = (u64::from(way) | 0x55 << 32, flags);
+            // SAFETY: the code reads the matrix, writes the drawable and returns.
+            unsafe {
+                std::arch::asm!(
+                    "push {flags}", "popfq", "call {code}", "pushfq", "pop {flags}",
+                    code = in(reg) store, flags = inout(reg) after,
+                    inout("rax") a, in("rsi") matrix.as_ptr(), in("rdi") drawable.as_mut_ptr(),
+                );
+            }
+            assert_eq!((a, after & 0x8d5), (u64::from(way) | 0x55 << 32, flags & 0x8d5));
+        }
+        assert!(drawable.iter().enumerate().all(|(i, v)| i == 0xf4 / 4 || *v == 0xaaaa_aaaa));
+        drawable[0xf4 / 4]
+    }
+
+    #[test]
+    fn a_thing_just_made_stands_still_for_the_sun_and_real_moves_stay() {
+        // A fence at its place on the map, made this frame.
+        let fence = packed([-5332.0, 3505.0, 66.0]);
+        assert_eq!(moved(stored(false, [0; 3], fence)), 1.0, "the title's own: it moved");
+        for (old, way) in [
+            ([0; 3], fence),
+            ([0; 3], packed([12.0, -30.0, 5.0])), // near the middle of the map its place is a short way
+            ([-5332, 3505, 66], packed([64.0, 0.0, 0.0])), // put somewhere else
+            ([-5332, 3505, 66], fence),
+        ] {
+            assert_eq!(moved(stored(true, old, way)), 0.0, "{old:?} {way:#x}");
+        }
+        // At rest, on foot, in a car, in a jet at 30 frames a second, just below the limit. One part of an
+        // old place is enough.
+        for way in [[0.0f32; 3], [0.024, -0.05, 0.0], [1.5, 0.2, -0.01], [-10.0, 12.0, 3.0], [0.0, 63.0, -63.9]] {
+            for old in [[-5332, 3505, 66], [7, 0, 0], [0, -7, 0], [0, 0, 7]] {
+                assert_eq!(stored(true, old, packed(way)), packed(way), "{way:?} from {old:?}");
+            }
         }
     }
 }
