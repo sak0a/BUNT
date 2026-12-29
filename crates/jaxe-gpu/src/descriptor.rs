@@ -13,6 +13,7 @@ use crate::resource::{Memory, PAGEABLE_IIDS};
 pub(crate) mod host;
 #[cfg(test)]
 mod recorded_lists;
+mod levels;
 mod slots;
 pub(crate) mod stage;
 

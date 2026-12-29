@@ -3996,10 +3996,11 @@ pub(super) fn make(view: &View, at: D3D12_CPU_DESCRIPTOR_HANDLE) -> Option<(Kept
                 ) {
                     return None;
                 }
-                if let Some(d) = &desc
-                    && !in_texture(texture, &view_words(d), 4, false)
-                {
-                    return None;
+                if let Some(d) = &mut desc {
+                    super::levels::onto_texture(texture, d);
+                    if !in_texture(texture, &view_words(d), 4, false) {
+                        return None;
+                    }
                 }
                 crate::paging::settle(texture);
                 // SAFETY: a live texture and a slot of our heap.
@@ -4186,9 +4187,11 @@ fn make_event_found(
         return None;
     };
     let mut desc = srv_desc(&words);
-    if !fits(texture, Some(&mut desc.Format), false, &[])
-        || !in_texture(texture, &view_words(&desc), 4, false)
-    {
+    let made = fits(texture, Some(&mut desc.Format), false, &[]) && {
+        super::levels::onto_texture(texture, &mut desc);
+        in_texture(texture, &view_words(&desc), 4, false)
+    };
+    if !made {
         #[cfg(feature = "diagnostics")]
         crate::nullviews::made(crate::nullviews::REFUSED);
         return None;
