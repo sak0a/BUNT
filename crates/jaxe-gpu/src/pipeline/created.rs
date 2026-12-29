@@ -1170,6 +1170,8 @@ mod tests {
         let mut containers = 0;
         assert_eq!(visit_shaders(&bytes, |_, _| containers += 1), bytes.len() as u64);
         assert_eq!(containers, expected, "{case}: shaders");
+        let sizes = DISK.lock().unwrap().as_ref().unwrap().sizes;
+        assert!(!changed(&dir, sizes), "the next save reads both again");
         std::fs::remove_dir_all(dir).unwrap();
     }
 

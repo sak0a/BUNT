@@ -195,8 +195,12 @@ mod tests {
         disk.append(&path, &mut keys).unwrap();
         assert!(keys.is_empty());
         // Nothing complete is taken out of the file, and nothing listed is repeated.
-        assert_eq!(fs::read(&path).unwrap(), b"first\r\nbad\xff\nsecond\nfresh\n");
-        disk.append(&path, &mut vec!["later".into(), "first".into()]).unwrap();
+        assert_eq!(
+            fs::read(&path).unwrap(),
+            b"first\r\nbad\xff\nsecond\nfresh\n"
+        );
+        disk.append(&path, &mut vec!["later".into(), "first".into()])
+            .unwrap();
         assert_eq!(read(&path), "first\r\nsecond\nfresh\nlater\n");
         fs::remove_file(path).unwrap();
     }
