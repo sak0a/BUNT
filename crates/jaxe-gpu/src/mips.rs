@@ -657,6 +657,17 @@ fn open_change(
     });
 }
 
+/// The first level the handle holds once its open changes are complete: the
+/// last one's, or with none open that of the complete texture shown, which
+/// lies behind it after a growth that missed a piece ([`complete`]). The next
+/// growth brings those levels too, where its reads have them.
+fn held_from(r: &Record) -> u32 {
+    match &r.shown {
+        Some((first, ..)) if r.changes.is_empty() && r.shown_whole => r.target.max(*first),
+        _ => r.target,
+    }
+}
+
 /// The levels of `r`'s description.
 fn levels_of(r: &Record) -> u32 {
     crate::texevents::handle_shape(&r.key, 0).map_or(0, |s| s.layout().desc.mips)
@@ -859,13 +870,13 @@ pub fn set_levels(handle: u64, first: u32) {
         let Ok(r) = record_in(&mut m.slots, handle) else {
             return;
         };
-        let before = r.target;
-        add(if first < before { GROWN } else { SHRUNK }, 1);
+        add(if first < r.target { GROWN } else { SHRUNK }, 1);
+        let held = held_from(r);
         open_change(
             &mut m.store,
             r,
             first,
-            (first, before.max(first)),
+            (first, held.max(first)),
             prepared.map(|(texture, plan)| (&*texture, plan)),
         );
     };
@@ -2240,8 +2251,11 @@ fn advance(store: &mut Store, handle: u64, r: &mut Record) {
 /// handle shows from now on, and the drain makes the slots showing the
 /// handle again after those copies. Its texture enters the store if it
 /// holds every piece of its levels; the texture shown before is let go
-/// ([`Store::release`]). A change found in the store shows its texture with
-/// no copy (module comment, "Kept textures": the order).
+/// ([`Store::release`]). A change that misses a piece does not take the place
+/// of a texture that has all of its own: the piece would show what the memory
+/// held before. A handle that shows none yet, or one with a hole already, has
+/// nothing better. A change found in the store shows its texture with no copy
+/// (module comment, "Kept textures": the order).
 fn complete(store: &mut Store, handle: u64, r: &mut Record, c: Change) {
     let (Some(shape), Some(hosted)) = (c.shape, c.hosted) else {
         return;
@@ -2302,6 +2316,7 @@ fn complete(store: &mut Store, handle: u64, r: &mut Record, c: Change) {
     let mut whole = missing == 0;
     let mut hashes = c.hashes;
     let mut ops = Vec::new();
+    let mut copied = (0, 0);
     let kept: Vec<u32> = (c.first..layout.desc.mips)
         .filter(|l| !(c.new.0..c.new.1).contains(l))
         .collect();
@@ -2341,8 +2356,7 @@ fn complete(store: &mut Store, handle: u64, r: &mut Record, c: Change) {
                         )
                     });
                 }
-                add(CARD_COPIES, subresources.len() as u64);
-                add(CARD_BYTES, bytes);
+                copied = (subresources.len() as u64, bytes);
                 if !subresources.is_empty() {
                     ops.push(Op::Copy {
                         from: source_of(old),
@@ -2361,6 +2375,12 @@ fn complete(store: &mut Store, handle: u64, r: &mut Record, c: Change) {
             }
         }
     }
+    // (VODKA #4020, vodka-rdna bc51c2d, GPL-3.0-or-later.)
+    if !whole && r.shown_whole {
+        return;
+    }
+    add(CARD_COPIES, copied.0);
+    add(CARD_BYTES, copied.1);
     exchange(handle, r, c.first, shape.clone(), hosted.clone(), ops);
     let hashes = kept_check().then(|| Arc::new(hashes));
     let indexed = match c.name {
@@ -4530,6 +4550,117 @@ mod view_residency_tests {
         let pressure_order: Vec<&str> =
             std::iter::from_fn(|| kept.pop_first().map(|(_, n)| n)).collect();
         assert_eq!(pressure_order, vec!["coarse_512", "cube_probe", "phone_ui"]);
+    }
+}
+
+#[cfg(test)]
+mod incomplete_growth_tests {
+    use super::*;
+
+    const LEVELS: u32 = 7;
+    const SLICES: u32 = 2;
+
+    /// The handle's oldest change ends with these (level, slice) pieces.
+    fn end(handle: u64, pieces: impl IntoIterator<Item = (u32, u32)>) {
+        with_mips(|m| {
+            let r = record_in(&mut m.slots, handle).unwrap();
+            let mut c = r.changes.pop_front().unwrap();
+            assert!(!c.found);
+            // (With no device here none is described for the change.)
+            let shape = c.shape.as_ref().unwrap();
+            let stand_in = || crate::texevents::test_loaded(shape, None);
+            c.hosted.get_or_insert_with(stand_in);
+            c.done.extend(pieces);
+            c.issued = true;
+            complete(&mut m.store, handle, r, c);
+        });
+    }
+
+    fn all(levels: std::ops::Range<u32>) -> impl Iterator<Item = (u32, u32)> {
+        levels.flat_map(|l| (0..SLICES).map(move |s| (l, s)))
+    }
+
+    /// What the handle shows: its first level, whether it is whole, the
+    /// texture, and how many handles use its name in the store.
+    fn shown(handle: u64) -> (u32, bool, Arc<Hosted>, Option<u32>) {
+        with_mips(|m| {
+            let r = record(m, handle).ok().unwrap();
+            let (first, whole, name) = (r.shown.as_ref().unwrap().0, r.shown_whole, r.shown_name);
+            let hosted = r.shown.as_ref().unwrap().2.clone();
+            let users = name.map(|name| m.store.by_name[&name].users);
+            (first, whole, hosted, users)
+        })
+    }
+
+    fn brings(handle: u64) -> (u32, u32) {
+        with_mips(|m| record(m, handle).ok().unwrap().changes.back().unwrap().new)
+    }
+
+    /// 64 x 64 texels of four bytes, two slices, in place, from `first` on.
+    fn handed_out(index: u32, first: u32) -> u64 {
+        let desc = [3, 0, 0, 0, 64, 0, 64, (LEVELS << 16) | SLICES, 28, 1, 0, 0x109, 0, 0];
+        let key = crate::resource::placed_desc_key(&desc);
+        let size = crate::texevents::handle_shape(&key, 0).unwrap().layout().size;
+        hand_out(&Range {
+            kind: Kind::InPlace,
+            texinfo: 0,
+            class: 0,
+            desc,
+            first,
+            size,
+            cpu_read: false,
+            shifted: false,
+            content: Some(Content { path: 0x7e57_1e55, index }),
+        })
+    }
+
+    #[test]
+    fn a_growth_that_misses_a_piece_leaves_the_complete_texture_shown() {
+        let handle = handed_out(1, 2);
+        end(handle, all(2..LEVELS));
+        let before = shown(handle);
+        assert_eq!((before.0, before.1, before.3), (2, true, Some(1)));
+        // One slice of the new level was in no read.
+        set_levels(handle, 1);
+        assert_eq!(brings(handle), (1, 2));
+        end(handle, [(1, 0)]);
+        let after = shown(handle);
+        assert_eq!((after.0, after.1, after.3), (2, true, Some(1)), "swapped for one with a hole");
+        assert!(Arc::ptr_eq(&before.2, &after.2));
+        // The next growth is of all it lacks, and complete it is shown.
+        set_levels(handle, 0);
+        assert_eq!(brings(handle), (0, 2));
+        end(handle, all(0..2));
+        let after = shown(handle);
+        assert_eq!((after.0, after.1, after.3), (0, true, Some(1)));
+        assert!(!Arc::ptr_eq(&before.2, &after.2));
+        release(handle);
+    }
+
+    /// As before: a drop and a growth that bring all they say, and a first
+    /// read with a hole, where there is nothing better to show.
+    #[test]
+    fn a_complete_change_and_a_first_incomplete_one_are_shown() {
+        let handle = handed_out(2, 2);
+        end(handle, all(2..LEVELS).skip(1));
+        assert_eq!((shown(handle).0, shown(handle).1), (2, false));
+        // With a hole already, a growth is shown whatever it brings.
+        set_levels(handle, 1);
+        end(handle, [(1, 0)]);
+        assert_eq!((shown(handle).0, shown(handle).1), (1, false));
+        release(handle);
+
+        let handle = handed_out(3, 1);
+        end(handle, all(1..LEVELS));
+        set_levels(handle, 3);
+        assert_eq!(brings(handle), (3, 3));
+        end(handle, []);
+        assert_eq!((shown(handle).0, shown(handle).1), (3, true));
+        set_levels(handle, 2);
+        assert_eq!(brings(handle), (2, 3));
+        end(handle, all(2..3));
+        assert_eq!((shown(handle).0, shown(handle).1), (2, true));
+        release(handle);
     }
 }
 
