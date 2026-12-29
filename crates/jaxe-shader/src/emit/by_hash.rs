@@ -89,6 +89,9 @@ fn fog_enabled() -> bool {
 
 const REFLECTION_CODE: &[Code] = include!("by_hash/reflection_code.rs");
 const REFLECTION_CACHE: &[Code] = include!("by_hash/reflection_cache.rs");
+const LIGHT_GRID: &[Code] = include!("by_hash/light_grid.rs");
+#[cfg(test)]
+mod light_grid_tests;
 const GLASS_CODE: &[Code] = include!("by_hash/glass.rs");
 const LDS_BYTES: &[(usize, u64, u32)] = include!("by_hash/lds_bytes.rs");
 
@@ -415,6 +418,7 @@ fn reflection_rule_enabled(len: usize, fnv: u64) -> bool {
 
 fn code_rules_for(len: usize, fnv: u64) -> impl Iterator<Item = &'static Code> {
     CODE.iter()
+        .chain(LIGHT_GRID)
         .chain(lod_fades().map(|(_, code)| code))
         .chain(if fog_enabled() { FOG_CODE } else { &[] })
         .chain(fog_fix::history(len, fnv))
