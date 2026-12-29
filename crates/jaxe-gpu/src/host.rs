@@ -9926,33 +9926,11 @@ impl Host {
                 }
                 PreludeWork::Fills(fills) => {
                     FILL_LATE[5].fetch_add(1, Ordering::Relaxed);
-                    let mut chunks: FastSet<usize> = FastSet::default();
-                    let mut read = Vec::new();
-                    // SAFETY: the title lists keep the source and scratch
-                    // buffers alive through the submission.
+                    // SAFETY: a plain query; the title lists keep the source
+                    // and scratch buffers alive through the submission.
                     unsafe {
-                        let read_state = if list.GetType() == D3D12_COMMAND_LIST_TYPE_COMPUTE {
-                            D3D12_RESOURCE_STATE_VERTEX_AND_CONSTANT_BUFFER
-                                | D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE
-                                | D3D12_RESOURCE_STATE_INDIRECT_ARGUMENT
-                                | D3D12_RESOURCE_STATE_COPY_SOURCE
-                        } else {
-                            D3D12_RESOURCE_STATE_GENERIC_READ
-                        };
-                        copies_wait(list);
-                        for (chunk, at, shadow, from, len) in fills {
-                            list.CopyBufferRegion(&chunk, at, &shadow.buffer, from, len);
-                            if chunks.insert(chunk.as_raw() as usize) {
-                                read.push(transition(
-                                    &chunk,
-                                    D3D12_RESOURCE_STATE_COPY_DEST,
-                                    read_state,
-                                ));
-                            }
-                        }
-                        if !read.is_empty() {
-                            list.ResourceBarrier(&read);
-                        }
+                        let compute = list.GetType() == D3D12_COMMAND_LIST_TYPE_COMPUTE;
+                        record_fills(list, compute, fills.iter().map(card_fill));
                     }
                 }
             }
@@ -16371,25 +16349,8 @@ impl HostList {
                 // common state, taken to the copy state by the copy),
                 // which the list's draws then read.
                 FILL_LATE[5].fetch_add(1, Ordering::Relaxed);
-                copies_wait(list);
-                let mut chunks: Vec<&ID3D12Resource> = Vec::new();
-                for (chunk, at, shadow, from, len) in &fills {
-                    list.CopyBufferRegion(chunk, *at, &shadow.buffer, *from, *len);
-                    if !chunks.iter().any(|c| c.as_raw() == chunk.as_raw()) {
-                        chunks.push(chunk);
-                    }
-                }
-                let read: Vec<D3D12_RESOURCE_BARRIER> = chunks
-                    .iter()
-                    .map(|c| {
-                        transition(
-                            c,
-                            D3D12_RESOURCE_STATE_COPY_DEST,
-                            D3D12_RESOURCE_STATE_GENERIC_READ,
-                        )
-                    })
-                    .collect();
-                list.ResourceBarrier(&read);
+                let compute = self.kind == crate::allocators::COMPUTE;
+                record_fills(list, compute, fills.iter().map(card_fill));
                 crate::cardzones::layer_close(list);
                 list.Close()
             })
@@ -23195,6 +23156,90 @@ fn copies_wait(list: &ID3D12GraphicsCommandList) {
     match list.cast() {
         Ok(list7) => crate::barriers::before_copies_out(&list7),
         Err(e) => fail(format_args!("no host barrier interface ({e})")),
+    }
+}
+
+/// The state a list's scratch buffers are read in behind the fills of its
+/// prelude. A compute list takes no state of the pixel stage, in a barrier
+/// of its own or of its prelude.
+fn filled_state(compute: bool) -> D3D12_RESOURCE_STATES {
+    if compute {
+        D3D12_RESOURCE_STATE_VERTEX_AND_CONSTANT_BUFFER
+            | D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE
+            | D3D12_RESOURCE_STATE_INDIRECT_ARGUMENT
+            | D3D12_RESOURCE_STATE_COPY_SOURCE
+    } else {
+        D3D12_RESOURCE_STATE_GENERIC_READ
+    }
+}
+
+/// Records fills (scratch buffer, its offset, copy, its offset, bytes) of a
+/// prelude: behind what shaders and copies wrote to the copies, the scratch
+/// buffers readable behind them.
+///
+/// # Safety
+/// `list` is open and of the kind `compute` says; the buffers live until it
+/// has run, the ranges lie inside them, and the scratch buffers are in the
+/// common state, which a copy takes to the copy state.
+unsafe fn record_fills<'a>(
+    list: &ID3D12GraphicsCommandList,
+    compute: bool,
+    fills: impl Iterator<Item = (&'a ID3D12Resource, u64, &'a ID3D12Resource, u64, u64)>,
+) {
+    let mut chunks: FastSet<usize> = FastSet::default();
+    let mut read = Vec::new();
+    copies_wait(list);
+    for (chunk, at, copy, from, len) in fills {
+        // SAFETY: the caller's word.
+        unsafe { list.CopyBufferRegion(chunk, at, copy, from, len) };
+        if chunks.insert(chunk.as_raw() as usize) {
+            read.push(transition(chunk, D3D12_RESOURCE_STATE_COPY_DEST, filled_state(compute)));
+        }
+    }
+    if !read.is_empty() {
+        // SAFETY: as above.
+        unsafe { list.ResourceBarrier(&read) };
+    }
+}
+
+fn card_fill(fill: &CardFill) -> (&ID3D12Resource, u64, &ID3D12Resource, u64, u64) {
+    let (chunk, at, shadow, from, len) = fill;
+    (chunk, *at, &shadow.buffer, *from, *len)
+}
+
+/// The copies stand behind the writes to what they read; each scratch buffer
+/// is moved once, to a state its list has.
+#[test]
+fn a_preludes_fills_wait_for_writes_and_leave_states_their_list_takes() {
+    use crate::barriers::{ACCESS_COPY_DEST, ACCESS_COPY_SOURCE, ACCESS_UNORDERED_ACCESS, stand_in};
+    for compute in [false, true] {
+        let (calls, [a, b, from]) = stand_in::calls(|list, [a, b, from]| {
+            let fills = [(a, 0, from, 64, 16), (b, 0, from, 0, 16), (a, 16, from, 128, 16)];
+            // SAFETY: a list that only notes the calls.
+            unsafe { record_fills(list, compute, fills.into_iter()) };
+        });
+        let start = calls.iter().position(|c| matches!(c, stand_in::Call::Copy(..))).unwrap();
+        for wrote in [ACCESS_UNORDERED_ACCESS, ACCESS_COPY_DEST] {
+            assert!(
+                calls[..start].iter().any(|c| c.orders_copy_behind(wrote, ACCESS_COPY_SOURCE)),
+                "nothing orders {wrote:#x} ahead of the fills: {calls:?}"
+            );
+        }
+        let moved = |of| stand_in::Call::Transition(of, D3D12_RESOURCE_STATE_COPY_DEST.0, filled_state(compute).0);
+        assert_eq!(
+            calls[start..],
+            [
+                stand_in::Call::Copy(a, from),
+                stand_in::Call::Copy(b, from),
+                stand_in::Call::Copy(a, from),
+                moved(a),
+                moved(b),
+            ]
+        );
+        // What each kind of list reads a scratch buffer as: constants, raw views, arguments.
+        let reads = filled_state(compute).0;
+        assert_eq!(reads & 0x1 != 0 && reads & 0x40 != 0 && reads & 0x200 != 0, true);
+        assert_eq!(reads & D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE.0 != 0, !compute);
     }
 }
 
