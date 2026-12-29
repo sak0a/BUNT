@@ -42,6 +42,7 @@ use crate::oom::Again;
 
 #[cfg(test)]
 mod startup_tests;
+mod extra;
 
 /// Previously drawn graphics PSOs stay live on the next startup.
 static PREWARMING: AtomicBool = AtomicBool::new(false);
@@ -380,6 +381,8 @@ pub(crate) struct Pending {
     hot_noted: AtomicBool,
     /// Last sampling window that recorded a ready pipeline for the next Play.
     recent_window: AtomicU64,
+    /// How the host made it last ([`Pending::built`]).
+    built: AtomicU8,
 }
 
 // SAFETY: D3D12 objects are free-threaded; the graphics state (whose input
@@ -438,6 +441,7 @@ impl Pending {
             preload_resident: AtomicBool::new(false),
             hot_noted: AtomicBool::new(false),
             recent_window: AtomicU64::new(0),
+            built: AtomicU8::new(0),
             quad: false,
         }
     }
@@ -477,12 +481,25 @@ impl Pending {
             preload_resident: AtomicBool::new(false),
             hot_noted: AtomicBool::new(false),
             recent_window: AtomicU64::new(0),
+            built: AtomicU8::new(0),
         }
     }
 
     /// What identifies it across runs ([`key_of`]).
     pub(crate) fn key(&self) -> &str {
         &self.key
+    }
+
+    /// Whether the driver had to compile it, or anything of it.
+    fn built(&self) -> super::blobs::Built {
+        use super::blobs::Built;
+        const LOADED: u8 = Built::Loaded as u8;
+        const COMPILED: u8 = Built::Compiled as u8;
+        match self.built.load(Ordering::Relaxed) {
+            LOADED => Built::Loaded,
+            COMPILED => Built::Compiled,
+            _ => Built::Unknown,
+        }
     }
 
     pub(super) fn attribute(&self, why: crate::work::Miss) {
@@ -597,7 +614,12 @@ impl Pending {
     ) {
         // For the order of the compile gates while a draw may ask for it.
         let _job = super::compile::job(&self.asked);
-        let host = || host(self);
+        let host = || {
+            super::blobs::take_built();
+            let made = host(self);
+            self.built.store(super::blobs::take_built() as u8, Ordering::Relaxed);
+            made
+        };
         if let Some(made) = self.made.get() {
             if made.is_none()
                 && let Some(again) = self.again.get()
@@ -1868,6 +1890,11 @@ fn listed() {
                 super::warm::prioritize_recent(&mut list, &ranked, &hot_keys, &used);
             }
             super::wait_rank::prioritize(&mut list);
+            let known = if super::known::enabled() {
+                super::known::listed(&list, &mut stored)
+            } else {
+                Vec::new()
+            };
             let mut candidates = Vec::new();
             if !used.is_empty() {
                 tracing::info!(
@@ -1957,6 +1984,17 @@ fn listed() {
                         variants += 1;
                     }
                 }
+            }
+            // Neither the menu nor the loading screen waits for the known ones. An
+            // offline run has nothing else to do, and a benchmark starts only with
+            // no work left that a lap would share the processor with.
+            if offline || strict_start() {
+                for (shaders, record) in known {
+                    let p = shared(Pending::from_listed(shaders, record.prepare()));
+                    queued += u64::from(queue(&p));
+                }
+            } else {
+                extra::add(known);
             }
             // Live creations can already be in flight. They share the same OnceLock.
             let pretranslate = unique_shaders.len();
@@ -2402,6 +2440,10 @@ fn progress() {
             let batch = current_progress(batch_from);
             let p = batch.active;
             let made = p.done;
+            if p.complete() && super::known::enabled() {
+                // On a new install their shaders come only with the title's own creations.
+                extra::add(super::known::created(CREATED[0].load(Ordering::Relaxed)));
+            }
             if holding_input() {
                 let progress = preload_progress();
                 if progress != stuck.0 {
@@ -2596,6 +2638,8 @@ struct Queue {
     /// samples only used compute pipelines and all resident PSOs finish first.
     compute_warm: VecDeque<Arc<Pending>>,
     requested: VecDeque<Arc<Pending>>,
+    /// Made when there is nothing else, with nothing waiting for them ([`extra`]).
+    extra: extra::Lane,
     /// The shaders of the listed pipelines, to be translated ahead of the
     /// pipelines that use them ([`listed`], [`Queue::pop`]): the driver
     /// compiles a shader for the first time at the pipeline it first comes
@@ -2635,6 +2679,7 @@ impl Queue {
             queued: VecDeque::new(),
             compute_warm: VecDeque::new(),
             requested: VecDeque::new(),
+            extra: extra::Lane::default(),
             pretranslate: VecDeque::new(),
             started: std::collections::HashSet::new(),
             compiling: Vec::new(),
@@ -2775,6 +2820,8 @@ impl Queue {
 /// translate ahead of the pipelines that use it ([`Queue::pretranslate`]).
 enum Work {
     Pipeline(Arc<Pending>),
+    /// One that nothing waits for ([`extra`]).
+    Extra(Arc<Pending>),
     Shader(Arc<Shader>),
 }
 
@@ -2887,6 +2934,17 @@ fn next(worker: usize) -> Work {
         }
         if let Some(work) = queue.pop(worker) {
             return work;
+        }
+        match extra::take(&mut queue, worker) {
+            extra::Taken::Work(p) => return Work::Extra(p),
+            extra::Taken::Later => {
+                queue = AVAILABLE
+                    .wait_timeout(queue, extra::PAUSE)
+                    .unwrap_or_else(|e| e.into_inner())
+                    .0;
+                continue;
+            }
+            extra::Taken::Nothing => {}
         }
         queue = AVAILABLE.wait(queue).unwrap_or_else(|e| e.into_inner());
     }
@@ -3011,7 +3069,7 @@ fn workers() -> bool {
                         if let Some(record) = record {
                             let key = match &work {
                                 Work::Shader(shader) => &shader.hash,
-                                Work::Pipeline(p) => p.key(),
+                                Work::Pipeline(p) | Work::Extra(p) => p.key(),
                             };
                             record.lock().unwrap_or_else(|e| e.into_inner()).start(key);
                         }
@@ -3028,6 +3086,7 @@ fn workers() -> bool {
                                 let took = asked.elapsed();
                                 WORKER_NS[0].fetch_add(ns(took), Ordering::Relaxed);
                             }
+                            Work::Extra(p) => extra::make(&p),
                             Work::Pipeline(p) => {
                                 // A draw asked for it before this worker took it:
                                 // the title is waiting for it, so this worker

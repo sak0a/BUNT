@@ -156,6 +156,16 @@ fn shader_hashed(stage: &'static str, bytes: &[u8], full: blake3::Hash) -> Arc<S
         .clone()
 }
 
+/// Fills in the shaders created so far whose hashes begin as those in `wanted`.
+fn find_shaders(wanted: &mut HashMap<[u8; 8], Option<Arc<Shader>>>) {
+    let shaders = SHADERS.lock().unwrap_or_else(|e| e.into_inner());
+    for (full, shader) in shaders.iter().flatten() {
+        if let Some(found) = wanted.get_mut(&full[..8]) {
+            found.get_or_insert_with(|| shader.clone());
+        }
+    }
+}
+
 /// Whether a console compute shader container is the reflections' miss program:
 /// `CS_RayMiss_` followed by eight ASCII hex digits and `_` (not
 /// `CS_RayMiss_Volumetrics` nor the screen probes' miss programs). Ported from
@@ -1085,6 +1095,7 @@ mod created;
 mod estimate;
 pub(crate) mod host;
 mod inherit;
+mod known;
 mod make;
 mod warm;
 pub(crate) use make::idle_tick;

@@ -677,6 +677,26 @@ pub(crate) static PASSED_OVER: AtomicU64 = AtomicU64::new(0);
 /// pipeline of the same name meanwhile is given this one.
 static QUEUED: Mutex<Option<HashMap<String, Arc<[u8]>>>> = Mutex::new(None);
 
+/// How a pipeline came to be ([`take_built`]).
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(super) enum Built {
+    /// Not said: nothing was created.
+    Unknown,
+    /// By the driver from its blob.
+    Loaded,
+    /// By the driver without one, or a part of it.
+    Compiled,
+}
+
+thread_local! {
+    /// What this thread created since the last [`take_built`].
+    static BUILT: std::cell::Cell<Built> = const { std::cell::Cell::new(Built::Unknown) };
+}
+
+pub(super) fn take_built() -> Built {
+    BUILT.replace(Built::Unknown)
+}
+
 /// The pipeline named `name`, of `kind`: by `create` with its cached blob
 /// if there is one, else (or if the host refuses it) by `create(None)`,
 /// its blob then queued for the writer. Returned at once in every case.
@@ -715,6 +735,9 @@ pub(crate) fn pipeline(
                     note_driver_load(kind_name, driver);
                     COUNTS.blob_bytes[kind].fetch_add(blob.len() as u64, Relaxed);
                     LOADED.fetch_add(1, Relaxed);
+                    if BUILT.get() == Built::Unknown {
+                        BUILT.set(Built::Loaded);
+                    }
                     crate::host::trail(|| {
                         format!(
                             "pipeline blobs: created {} from its blob in {:.1} ms",
@@ -771,6 +794,7 @@ pub(crate) fn pipeline(
     drop(permit);
     COUNTS.without[kind].add(created.elapsed());
     MADE.fetch_add(1, Relaxed);
+    BUILT.set(Built::Compiled);
     crate::host::trail(|| {
         format!(
             "pipeline blobs: made {} in {:.1} ms ({found})",

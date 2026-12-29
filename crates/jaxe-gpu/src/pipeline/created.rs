@@ -667,7 +667,7 @@ impl Listed {
         )
     }
 
-    fn prepare(self) -> Prepared {
+    pub(super) fn prepare(self) -> Prepared {
         let graphics = self.graphics();
         let key = self.key_with(graphics.as_deref());
         Prepared {

@@ -8,3 +8,5 @@ crates/jaxe-shader/key-sources/** -text
 release/kerosene-patched/kerosene.patch text eol=lf
 release/vise-patched/vise-menu.patch text eol=lf
 tools/quicksave/quicksave.patch text eol=lf
+# Records of the pipeline list, read byte for byte.
+crates/jaxe-gpu/src/pipeline/known-variants.bin -text

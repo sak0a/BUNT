@@ -1,0 +1,175 @@
+//! Pipelines made with nothing waiting for them: no draw, not the menu's hold
+//! ([`holding_input`]) and not the title's loading screen
+//! ([`wait_until_all_made`]). A worker takes one only when nothing else is
+//! queued, and in play only two workers do: six of the eight calls an AMD driver
+//! is given at once are left to the title.
+//!
+//! They are the ones of the shipped list ([`known`]).
+//!
+//! One of these is in no count of the queue ([`WAITING`], [`ENQUEUED`]), and
+//! stands as not queued until a worker takes it. So the title's creation of it
+//! queues it as any other and a draw makes it as any other, and its entry here
+//! is passed over then.
+
+use super::*;
+use crate::pipeline::{blobs, known};
+
+/// Memory left for the driver's compiler under which none is begun: with less
+/// the compile gate has fewer than six permits (`compile::budget`), and the
+/// title needs those.
+const MEMORY_FLOOR: u64 = 5 << 30;
+/// How often a worker looks again that may not take one now.
+pub(super) const PAUSE: Duration = Duration::from_millis(100);
+
+#[derive(Default)]
+pub(super) struct Lane {
+    waiting: VecDeque<Arc<Pending>>,
+    /// Taken and not made yet.
+    running: usize,
+    /// Made or found on disk since the lane was last empty, and since when.
+    done: u64,
+    began: Option<Instant>,
+}
+
+/// Pipelines the driver compiled here in this run.
+static COMPILED: AtomicU64 = AtomicU64::new(0);
+
+fn compiled() -> u64 {
+    COMPILED.load(Ordering::Relaxed)
+}
+
+/// How many workers may make one now, of `workers`.
+fn room(workers: usize, in_world: bool, demand: bool, memory: Option<u64>) -> usize {
+    if demand || memory.is_some_and(|bytes| bytes < MEMORY_FLOOR) {
+        0
+    } else if in_world {
+        // The title fills the processor of a PC with fewer than four.
+        if workers < 4 { 0 } else { 2 }
+    } else {
+        workers.saturating_sub(2).max(1)
+    }
+}
+
+fn may_take(worker: usize) -> bool {
+    let workers = WORKERS.load(Ordering::Relaxed) as usize;
+    let in_world = crate::capture::first_world_frame().is_some();
+    let demand = DEMAND.load(Ordering::Relaxed) != 0 || crate::work::serving_late_read();
+    // Windows is asked for its memory only for a worker that has room otherwise.
+    worker < room(workers, in_world, demand, None)
+        && worker < room(workers, in_world, demand, available_for_compile())
+}
+
+/// What there is for a worker the queue has nothing for.
+pub(super) enum Taken {
+    Work(Arc<Pending>),
+    /// Some, and none for this worker now.
+    Later,
+    Nothing,
+}
+
+/// Whether nothing has asked for `p`, queued or made it.
+fn untouched(p: &Pending) -> bool {
+    p.queue_state.load(Ordering::Relaxed) == NOT_QUEUED
+        && !p.warmed.load(Ordering::Relaxed)
+        && p.made.get().is_none()
+}
+
+impl Queue {
+    fn pop_extra(&mut self, worker: usize, may_take: impl FnOnce() -> bool) -> Taken {
+        let lane = &mut self.extra;
+        while lane
+            .waiting
+            .front()
+            .is_some_and(|p| !untouched(p))
+        {
+            lane.waiting.pop_front();
+        }
+        if lane.waiting.is_empty() {
+            return Taken::Nothing;
+        }
+        if !may_take() {
+            return Taken::Later;
+        }
+        let Some(p) = lane.waiting.pop_front() else {
+            return Taken::Nothing;
+        };
+        lane.running += 1;
+        p.queue_state.store(MAKING, Ordering::Relaxed);
+        self.starts(worker, &p);
+        Taken::Work(p)
+    }
+
+    /// One taken here is made. How many were since the lane was last empty, and
+    /// in what time, if it is again.
+    fn extra_done(&mut self) -> Option<(u64, Duration)> {
+        let lane = &mut self.extra;
+        lane.running -= 1;
+        lane.done += 1;
+        if lane.running != 0 || !lane.waiting.is_empty() {
+            return None;
+        }
+        let took = lane.began.take().map_or(Duration::ZERO, |at| at.elapsed());
+        Some((std::mem::take(&mut lane.done), took))
+    }
+}
+
+pub(super) fn take(queue: &mut Queue, worker: usize) -> Taken {
+    queue.pop_extra(worker, || may_take(worker))
+}
+
+/// Puts `found` behind everything else. How many this run has not met.
+pub(super) fn add(found: Vec<known::Found>) -> usize {
+    let new: Vec<_> = found
+        .into_iter()
+        .map(|(shaders, record)| shared(Pending::from_listed(shaders, record.prepare())))
+        .filter(|p| {
+            untouched(p)
+                && !p.shaders.is_empty()
+                && crate::pipeline::skipped_shader(&p.shaders).is_none()
+        })
+        .collect();
+    let count = new.len();
+    put(new);
+    count
+}
+
+fn put(new: Vec<Arc<Pending>>) {
+    if new.is_empty() || !workers() {
+        return;
+    }
+    let mut queue = the_queue().lock().unwrap_or_else(|e| e.into_inner());
+    queue.extra.began.get_or_insert_with(Instant::now);
+    queue
+        .extra
+        .waiting
+        .extend(new);
+    AVAILABLE.notify_all();
+}
+
+/// Makes `p` on this worker. In no count of the queue, so not [`finished`].
+pub(super) fn make(p: &Arc<Pending>) {
+    let active = crate::pipeline::inherit::enter(p, true);
+    BUSY.fetch_add(1, Ordering::Relaxed);
+    p.make(Some(p));
+    drop(active);
+    BUSY.fetch_sub(1, Ordering::Relaxed);
+    if p.built() == blobs::Built::Compiled {
+        COMPILED.fetch_add(1, Ordering::Relaxed);
+    }
+    let done = the_queue()
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .extra_done();
+    if let Some((done, took)) = done {
+        tracing::info!(
+            done,
+            s = format_args!("{:.1}", took.as_secs_f64()),
+            compiled_in_this_run = compiled(),
+            in_world = crate::capture::first_world_frame().is_some(),
+            "pipelines: those made in the background are all ready, the rest of them was on disk"
+        );
+    }
+}
+
+#[cfg(test)]
+mod tests;
