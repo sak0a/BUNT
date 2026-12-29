@@ -114,7 +114,7 @@ fn object(table: &'static Table, heap: bool) -> *mut c_void {
 /// A buffer or a texture nothing asks for more than its holders and its address.
 pub(crate) fn buffer() -> ID3D12Resource {
     // SAFETY: an object whose table is a resource's.
-    unsafe { ID3D12Resource::from_raw(object(&BUFFER, false)) }
+    unsafe { crate::host::test_card::stand_in(object(&BUFFER, false)) }
 }
 
 /// How many hold `buffer`, one of [`buffer`]'s.
@@ -126,7 +126,7 @@ pub(crate) fn holders(buffer: &ID3D12Resource) -> u32 {
 /// A descriptor heap nothing asks for more than its holders.
 pub(crate) fn descriptors() -> ID3D12DescriptorHeap {
     // SAFETY: an object whose table begins as a descriptor heap's does.
-    unsafe { ID3D12DescriptorHeap::from_raw(object(&BUFFER, false)) }
+    unsafe { crate::host::test_card::stand_in(object(&BUFFER, false)) }
 }
 
 unsafe extern "system" fn create_heap(
@@ -156,12 +156,15 @@ pub(crate) struct Bench {
 }
 
 impl Bench {
+    /// Its heaps lie in the pools of the process, so the test runs apart
+    /// (`crate::host::test_card::apart`).
     pub(crate) fn new() -> Self {
+        assert!(crate::host::test_card::is_apart(), "other tests would find its heaps");
         let alone = ALONE.lock().unwrap_or_else(|e| e.into_inner());
         *DRIVER.lock().unwrap() = None;
         let bench = Self {
             // SAFETY: an object whose table is a device's.
-            device: unsafe { ID3D12Device::from_raw(object(&DEVICE, false)) },
+            device: unsafe { crate::host::test_card::stand_in(object(&DEVICE, false)) },
             _alone: alone,
         };
         // After a test that had a heap refused the pool asks for none for a while.

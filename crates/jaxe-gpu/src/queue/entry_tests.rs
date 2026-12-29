@@ -1,6 +1,7 @@
 //! The queue's own methods around a held-back submission. An empty packet
-//! stands in for the lists, so no device is needed: what is observed is
-//! the fence, the present's return and the count of handoffs.
+//! stands in for the lists, so no device is needed, and none is there where a
+//! packet is handed over: what is observed is the fence, the present's return
+//! and the count of handoffs.
 use super::*;
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Mutex, MutexGuard, TryLockError};
@@ -96,6 +97,9 @@ const LONG: Duration = Duration::from_secs(20);
 
 #[test]
 fn a_signal_stays_behind_a_submission_the_present_is_handing_over() {
+    if crate::host::test_card::apart() {
+        return;
+    }
     let _one = alone();
     let (q, other, fence, free) = (new_queue(), new_queue(), new_fence(), new_fence());
     hold_back(q);
@@ -122,6 +126,9 @@ fn a_signal_stays_behind_a_submission_the_present_is_handing_over() {
 
 #[test]
 fn a_present_stays_behind_a_submission_a_signal_is_handing_over() {
+    if crate::host::test_card::apart() {
+        return;
+    }
     let _one = alone();
     let (q, fence) = (new_queue(), new_fence());
     hold_back(q);
@@ -145,6 +152,9 @@ fn a_present_stays_behind_a_submission_a_signal_is_handing_over() {
 
 #[test]
 fn only_the_last_release_hands_over_what_the_queue_held_back() {
+    if crate::host::test_card::apart() {
+        return;
+    }
     let _one = alone();
     let q = new_queue();
     hold_back(q);
@@ -164,6 +174,9 @@ fn only_the_last_release_hands_over_what_the_queue_held_back() {
 
 #[test]
 fn a_queue_released_during_a_present_is_sent_once_and_not_read_again() {
+    if crate::host::test_card::apart() {
+        return;
+    }
     let _one = alone();
     let (first, later) = (new_queue(), new_queue());
     hold_back(first);
@@ -187,6 +200,9 @@ fn a_queue_released_during_a_present_is_sent_once_and_not_read_again() {
 
 #[test]
 fn a_present_that_waits_for_a_busy_queue_holds_no_lock_a_submission_needs() {
+    if crate::host::test_card::apart() {
+        return;
+    }
     let _one = alone();
     let q = new_queue();
     hold_back(q);

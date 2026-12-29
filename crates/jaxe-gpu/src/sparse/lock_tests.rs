@@ -86,6 +86,9 @@ fn sent() {
 
 #[test]
 fn a_heap_in_the_making_holds_up_no_other_span() {
+    if crate::host::test_card::apart() {
+        return;
+    }
     let bench = bench();
     let before = held();
     let (new, old) = (sparse(Class::Structures, 2, CHUNK), sparse(Class::Geometry, 1, CHUNK));
@@ -121,6 +124,9 @@ fn a_heap_in_the_making_holds_up_no_other_span() {
 
 #[test]
 fn heaps_are_made_and_let_go_of_without_the_lock() {
+    if crate::host::test_card::apart() {
+        return;
+    }
     let bench = bench();
     let sparse = sparse(Class::Structures, 3, CHUNK);
     // Three heaps, and as the span goes two of them do: the pool keeps one.
@@ -138,6 +144,9 @@ fn heaps_are_made_and_let_go_of_without_the_lock() {
 
 #[test]
 fn a_refused_span_leaves_nothing_behind() {
+    if crate::host::test_card::apart() {
+        return;
+    }
     let bench = bench();
     let before = held();
     let sparse = sparse(Class::Structures, 3, CHUNK);
@@ -168,6 +177,9 @@ fn a_refused_span_leaves_nothing_behind() {
 /// While one thread's heap is made, or refused, another gives the chunk its memory.
 #[test]
 fn a_chunk_another_thread_gave_memory_meanwhile_is_shared() {
+    if crate::host::test_card::apart() {
+        return;
+    }
     for answer in [S_OK, E_OUTOFMEMORY] {
         let bench = bench();
         let before = held();
@@ -200,6 +212,9 @@ fn a_chunk_another_thread_gave_memory_meanwhile_is_shared() {
 
 #[test]
 fn many_threads_share_chunks_and_lose_no_piece() {
+    if crate::host::test_card::apart() {
+        return;
+    }
     const THREADS: u64 = 8;
     const ROUNDS: usize = 600;
     const CHUNKS: u64 = 12;

@@ -1,7 +1,6 @@
 use super::super::*;
 use super::Mode;
 use std::collections::BTreeSet;
-use windows::core::Interface;
 
 thread_local! {
     /// The rebuilds this test's thread asked for.
@@ -109,7 +108,7 @@ pub(super) fn stand_in() -> ID3D12Resource {
     static OBJECT: Object = Object(&raw const TABLE);
     // SAFETY: an object that lives for ever, whose table answers AddRef and
     // Release (entries 1 and 2), the only calls the tests make.
-    unsafe { ID3D12Resource::from_raw((&raw const OBJECT).cast_mut().cast()) }
+    unsafe { crate::host::test_card::stand_in((&raw const OBJECT).cast_mut().cast()) }
 }
 
 /// 8 x 8 texels of four bytes, one level, in the title's 4 KiB tiles.

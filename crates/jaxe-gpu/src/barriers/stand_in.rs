@@ -164,8 +164,8 @@ pub(crate) fn calls<const N: usize>(
         // borrows it here.
         let (taken, resources) = unsafe {
             (
-                ID3D12GraphicsCommandList7::from_raw((&raw mut list).cast()),
-                at.map(|a| ID3D12Resource::from_raw(a)),
+                crate::host::test_card::stand_in::<ID3D12GraphicsCommandList7>((&raw mut list).cast()),
+                at.map(|a| crate::host::test_card::stand_in::<ID3D12Resource>(a)),
             )
         };
         record(&taken, &resources);

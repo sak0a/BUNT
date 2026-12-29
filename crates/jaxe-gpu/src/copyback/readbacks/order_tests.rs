@@ -163,8 +163,8 @@ fn calls(
         // table, and outlive what borrows them here.
         let (taken, resources) = unsafe {
             (
-                ID3D12GraphicsCommandList::from_raw((&raw mut list).cast()),
-                at.map(|a| ID3D12Resource::from_raw(a)),
+                crate::host::test_card::stand_in::<ID3D12GraphicsCommandList>((&raw mut list).cast()),
+                at.map(|a| crate::host::test_card::stand_in::<ID3D12Resource>(a)),
             )
         };
         record_ranges(

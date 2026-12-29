@@ -691,8 +691,10 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_TEST` | [switch.rs](../crates/jaxe-hle/src/switch.rs) |
 | `JAXE_TEST_ACTIVITY_CHILD` | [activity.rs](../crates/jaxe-hle/src/settings/activity.rs) |
 | `JAXE_TEST_ANTILAG_CHILD` | [antilag.rs](../crates/jaxe-gpu/src/antilag.rs) |
+| `JAXE_TEST_APART` | [host.rs](../crates/jaxe-gpu/src/host.rs) |
 | `JAXE_TEST_BINDINGS_CHILD` | [mnk.rs](../crates/jaxe-hle/src/modules/gameinput/mnk.rs) |
 | `JAXE_TEST_CAMERA_CHILD` | [menu.rs](../crates/jaxe-hle/src/settings/menu.rs) |
+| `JAXE_TEST_CARD` | [host.rs](../crates/jaxe-gpu/src/host.rs) |
 | `JAXE_TEST_CATALOG_CHANGED` | [created.rs](../crates/jaxe-gpu/src/pipeline/created.rs) |
 | `JAXE_TEST_CONTAINERS` | [fog_tests.rs](../crates/jaxe-gpu/src/pipeline/host/fog_tests.rs), [tree.rs](../crates/jaxe-shader/src/emit/bitcode/tree.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs), [fog_reconstruction.rs](../crates/jaxe-shader/tests/fog_reconstruction.rs), [probe.rs](../crates/jaxe-shader/tests/probe.rs), [road.rs](../crates/jaxe-shader/tests/road.rs), [rx6000_gather.rs](../crates/jaxe-shader/tests/rx6000_gather.rs) |
 | `JAXE_TEST_CURSOR_CHILD` | [lifecycle.rs](../crates/jaxe-hle/src/modules/lifecycle.rs) |
@@ -704,7 +706,6 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_TEST_GATHER_CHILD` | [rx6000_gather.rs](../crates/jaxe-shader/tests/rx6000_gather.rs) |
 | `JAXE_TEST_GRAPHS` | [tree.rs](../crates/jaxe-shader/src/emit/bitcode/tree.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs) |
 | `JAXE_TEST_HARDWARE_CHILD` | [threads.rs](../crates/jaxe-gpu/src/overlay/threads.rs) |
-| `JAXE_TEST_HEAP_RETIRE` | [descriptor.rs](../crates/jaxe-gpu/src/descriptor.rs) |
 | `JAXE_TEST_HOLD_LOOKUP` | [lookup_tests.rs](../crates/jaxe-gpu/src/texevents/lookup_tests.rs) |
 | `JAXE_TEST_INTERVALS` | [hitches.rs](../crates/jaxe-gpu/src/host/hitches.rs) |
 | `JAXE_TEST_KEYS` | [tests.rs](../crates/jaxe-gpu/src/pipeline/known/tests.rs) |
@@ -719,7 +720,6 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_TEST_NR_DIR` | [nr.rs](../crates/jaxe-gpu/src/nr.rs) |
 | `JAXE_TEST_PAUSE_STORE` | [mousehook.rs](../crates/jaxe-hle/src/mousehook.rs) |
 | `JAXE_TEST_PED_SKINNING_PROFILE` | [ped_skinning.rs](../crates/jaxe-shader/tests/ped_skinning.rs) |
-| `JAXE_TEST_PLACED_AGAIN` | [descriptor.rs](../crates/jaxe-gpu/src/descriptor.rs) |
 | `JAXE_TEST_PROBE_CHILD` | [probe.rs](../crates/jaxe-shader/tests/probe.rs) |
 | `JAXE_TEST_QUICK_FX` | [menu.rs](../crates/jaxe-hle/src/settings/menu.rs) |
 | `JAXE_TEST_RANKED_QUEUE` | [make.rs](../crates/jaxe-gpu/src/pipeline/make.rs) |

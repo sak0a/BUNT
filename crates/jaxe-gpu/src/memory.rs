@@ -891,6 +891,9 @@ mod tests {
     /// meets is in the first one's run as its pages appear, whole or a section.
     #[test]
     fn a_new_copy_is_in_every_view_heap_as_its_pages_show_it() {
+        if crate::host::test_card::apart() {
+            return;
+        }
         use crate::heaps::stand_in;
         let heaps = [(); 2].map(|()| Box::new(HostHeap::stand_in(1)));
         let mut directory = vec![0u32; 64];

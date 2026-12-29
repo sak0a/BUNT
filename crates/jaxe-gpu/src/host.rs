@@ -3039,7 +3039,127 @@ pub fn require_gameplay_device() -> Result<(), &'static str> {
     host_result().map(|_| ())
 }
 
+/// What [`host`] answers in tests.
+///
+/// Under Wine there is no device, on a PC with a card there is one, and tests
+/// run on both. A test with objects that stand in for the host's must not reach
+/// a device: D3D12 takes them for its own and the driver writes through them.
+/// - Tests make stand-ins with [`stand_in`]. One that then asks for the
+///   device fails, on any machine, unless it runs [`apart`].
+/// - [`apart`] runs a test in a process of its own with no device in it. So does
+///   a test that means what it says only without one.
+#[cfg(test)]
+pub(crate) mod test_card {
+    use std::cell::Cell;
+    use std::sync::OnceLock;
+    use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
+
+    thread_local! {
+        /// The test of this thread made a stand-in.
+        static STANDS_IN: Cell<bool> = const { Cell::new(false) };
+    }
+    static NONE: AtomicBool = AtomicBool::new(false);
+
+    /// Names the test a process was started for by [`apart`].
+    const CHILD: &str = "JAXE_TEST_APART";
+
+    /// Whether this process is one test's, with no device ([`apart`], [`none`]).
+    pub(crate) fn is_apart() -> bool {
+        NONE.load(Relaxed)
+    }
+
+    /// There is no device in this process, which the caller made for itself
+    /// alone. (Not in one that tests share: what is made once by the card that
+    /// is there would be made as without one, for all of them.)
+    pub(crate) fn none() {
+        NONE.store(true, Relaxed);
+    }
+
+    /// Runs the calling test in a process of its own, with [`none`]. True in the
+    /// process that waited for that, where the test is over with it; false in
+    /// the other, which goes on. Also for a test whose stand-ins lie where the
+    /// whole process finds them (the pools of heaps, the tables of buffers,
+    /// views and textures): there another test's thread, which has the device,
+    /// would take them for objects of it.
+    pub(crate) fn apart() -> bool {
+        let thread = std::thread::current();
+        let name = thread.name().expect("a test's thread has the test's name");
+        if std::env::var(CHILD).is_ok_and(|child| child == name) {
+            none();
+            return false;
+        }
+        let out = std::process::Command::new(std::env::current_exe().unwrap())
+            .args(["--exact", name, "--nocapture"])
+            .env(CHILD, name)
+            .output()
+            .unwrap();
+        let log = String::from_utf8_lossy(&out.stdout);
+        assert!(
+            out.status.success() && log.contains("test result: ok. 1 passed"),
+            "{log}\n{}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+        true
+    }
+
+    /// The object at `object`, which stands in for one of the host's, as the
+    /// interface `T`. Tests make all their stand-ins with this.
+    ///
+    /// # Safety
+    /// As [`windows::core::Interface::from_raw`]: its first word is a table of
+    /// methods good for all that the test has called on it.
+    pub(crate) unsafe fn stand_in<T: windows::core::Interface>(object: *mut std::ffi::c_void) -> T {
+        STANDS_IN.set(true);
+        // SAFETY: the caller's word.
+        unsafe { T::from_raw(object) }
+    }
+
+    /// `JAXE_TEST_CARD=1`, one test a process: as on a PC with a card, but the
+    /// first ask for its device ends the process and says who asked. So a
+    /// machine without a card shows which tests reach one.
+    fn played() -> bool {
+        static ON: OnceLock<bool> = OnceLock::new();
+        *ON.get_or_init(|| std::env::var("JAXE_TEST_CARD").is_ok_and(|v| v == "1"))
+    }
+
+    /// Why there is no device for the caller, if there is none whatever the
+    /// machine has.
+    pub(super) fn missing() -> Option<&'static str> {
+        if is_apart() {
+            return Some("no device in this test's process");
+        }
+        assert!(
+            !STANDS_IN.get(),
+            "a test with stand-ins for the host's objects asked for the device: run it apart (test_card::apart)"
+        );
+        if played() {
+            let from = std::backtrace::Backtrace::force_capture();
+            eprintln!("JAXE_TEST_CARD: the device was asked for\n{from}");
+            std::process::abort();
+        }
+        None
+    }
+
+    #[test]
+    fn a_stand_in_and_a_device_never_meet_in_a_test() {
+        use crate::host::host;
+        if apart() {
+            // Here another test may have the device, so this one may not ask for it.
+            let _buffer = crate::heaps::stand_in::buffer();
+            assert!(std::panic::catch_unwind(|| host().is_some()).is_err());
+            return;
+        }
+        let _buffer = crate::heaps::stand_in::buffer();
+        assert!(host().is_none());
+        assert!(std::thread::spawn(|| host().is_none()).join().unwrap(), "a thread of the test's");
+    }
+}
+
 fn host_result() -> Result<&'static Host, &'static str> {
+    #[cfg(test)]
+    if let Some(why) = test_card::missing() {
+        return Err(why);
+    }
     static HOST: OnceLock<Result<Host, String>> = OnceLock::new();
     initialize_host(&HOST, create)
 }

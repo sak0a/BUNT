@@ -5,7 +5,6 @@
 
 use super::*;
 use std::mem::ManuallyDrop;
-use windows::core::Interface;
 use windows_sys::Win32::Foundation::INVALID_HANDLE_VALUE;
 use windows_sys::Win32::System::Memory::{
     CreateFileMappingW, FILE_MAP_ALL_ACCESS, MEM_COMMIT, MEM_RESERVE, MapViewOfFileEx, PAGE_READWRITE,
@@ -112,7 +111,7 @@ impl Mirror {
         let data = Box::leak(vec![0xcdu8; len].into_boxed_slice()).as_mut_ptr();
         let object = Box::into_raw(Box::new(0usize));
         // SAFETY: no method of the buffer is called and it is not released.
-        let buffer = unsafe { ID3D12Resource::from_raw(object.cast()) };
+        let buffer = unsafe { crate::host::test_card::stand_in(object.cast()) };
         let shadow = Shadow::new(buffer, data, 0, start as u64, len as u64);
         let pages = (start + len).div_ceil(PAGE) - start / PAGE;
         Mirror {

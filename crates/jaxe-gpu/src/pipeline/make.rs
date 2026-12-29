@@ -4015,6 +4015,9 @@ mod tests {
 
     #[test]
     fn a_bind_asks_once_ahead_of_the_draw_and_the_pipeline_is_kept() {
+        if crate::host::test_card::apart() {
+            return;
+        }
         // Being made for its blob alone: marked, so that it is kept, and not queued.
         let p = compute(b"ask at a bind, being made");
         p.lazy.store(true, Ordering::Relaxed);
@@ -4046,6 +4049,9 @@ mod tests {
     /// The control: one nothing asked for is let go once its blob is on disk.
     #[test]
     fn a_pipeline_no_list_bound_is_still_let_go() {
+        if crate::host::test_card::apart() {
+            return;
+        }
         let p = compute(b"never bound");
         p.lazy.store(true, Ordering::Relaxed);
         p.queue_state.store(MAKING, Ordering::Relaxed);
@@ -4211,6 +4217,9 @@ mod tests {
 
     #[test]
     fn a_warmup_out_of_memory_leaves_the_pipeline_to_its_first_draw() {
+        if crate::host::test_card::apart() {
+            return;
+        }
         let p = compute(b"warmup-out-of-memory");
         let mut queue = Queue::new();
         assert_eq!(queue.push(&p, QUEUED), Some(true));
@@ -4230,6 +4239,9 @@ mod tests {
 
     #[test]
     fn a_draw_s_pipeline_out_of_memory_is_made_again_but_not_by_every_draw() {
+        if crate::host::test_card::apart() {
+            return;
+        }
         use std::cell::Cell;
         let p = compute(b"draw-out-of-memory");
         p.asked.store(1, Ordering::Relaxed);

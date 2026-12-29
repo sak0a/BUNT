@@ -24,6 +24,7 @@ fn asked() -> u64 {
 fn alone(name: &str, test: impl FnOnce()) {
     const CHILD: &str = "JAXE_TEST_SHORT_UPLOAD";
     if std::env::var_os(CHILD).is_some() {
+        crate::host::test_card::none();
         return test();
     }
     let name = format!("texevents::short_tests::{name}");
@@ -58,7 +59,7 @@ fn stand_in() -> ID3D12Resource {
     static OBJECT: Object = Object(&raw const TABLE);
     // SAFETY: an object that lives for ever, whose table answers AddRef and
     // Release (entries 1 and 2), the only calls the tests make.
-    unsafe { windows::core::Interface::from_raw((&raw const OBJECT).cast_mut().cast()) }
+    unsafe { crate::host::test_card::stand_in((&raw const OBJECT).cast_mut().cast()) }
 }
 
 fn footprint(

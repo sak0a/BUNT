@@ -4618,6 +4618,9 @@ mod incomplete_growth_tests {
 
     #[test]
     fn a_growth_that_misses_a_piece_leaves_the_complete_texture_shown() {
+        if crate::host::test_card::apart() {
+            return;
+        }
         let handle = handed_out(1, 2);
         end(handle, all(2..LEVELS));
         let before = shown(handle);
@@ -4643,6 +4646,9 @@ mod incomplete_growth_tests {
     /// read with a hole, where there is nothing better to show.
     #[test]
     fn a_complete_change_and_a_first_incomplete_one_are_shown() {
+        if crate::host::test_card::apart() {
+            return;
+        }
         let handle = handed_out(2, 2);
         end(handle, all(2..LEVELS).skip(1));
         assert_eq!((shown(handle).0, shown(handle).1), (2, false));

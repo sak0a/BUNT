@@ -166,6 +166,7 @@ fn the_shipped_ones_hold_up_neither_the_menu_nor_the_loading_screen() {
         assert!(out.status.success() && log.contains("1 passed"), "{log}");
         return;
     }
+    crate::host::test_card::none();
     let record = |name: &str| {
         let shader = crate::pipeline::shader("compute", name.as_bytes());
         // A program that does not translate, so each ends refused with no device.
@@ -229,6 +230,7 @@ fn the_start_takes_the_shipped_list_in_unless_it_is_turned_off() {
         }
         return;
     };
+    crate::host::test_card::none();
     let dir = std::env::temp_dir().join(format!("jaxe-known-start-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     crate::pipeline::use_pipeline_cache(dir.clone());

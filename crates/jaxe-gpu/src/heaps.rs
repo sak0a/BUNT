@@ -1086,6 +1086,9 @@ mod refusal_tests {
 
     #[test]
     fn a_kind_of_heap_refused_for_want_of_memory_is_asked_for_again_later() {
+        if crate::host::test_card::apart() {
+            return;
+        }
         const METHODS: usize = size_of::<ID3D12Device_Vtbl>() / size_of::<usize>();
         let mut methods = [unexpected as unsafe extern "system" fn() as usize; METHODS];
         let table = methods.as_mut_ptr().cast::<ID3D12Device_Vtbl>();
@@ -1296,6 +1299,9 @@ mod release_tests {
     /// The first buffer of each kind, as its users ask for it, and the heap it makes.
     #[test]
     fn only_the_shared_heap_is_small_and_not_zeroed() {
+        if crate::host::test_card::apart() {
+            return;
+        }
         use super::stand_in::{ASKED, Bench, next};
         use windows::Win32::Foundation::E_OUTOFMEMORY;
         let bench = Bench::new();

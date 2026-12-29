@@ -55,7 +55,7 @@ fn counted(bytes: u64) -> (ID3D12Resource, &'static Counted) {
     // SAFETY: its first word is a table with the three methods of `IUnknown`,
     // the only ones used, and it lives for ever.
     let resource =
-        unsafe { ID3D12Resource::from_raw(std::ptr::from_ref(object).cast_mut().cast()) };
+        unsafe { crate::host::test_card::stand_in(std::ptr::from_ref(object).cast_mut().cast()) };
     (resource, object)
 }
 
@@ -69,6 +69,7 @@ impl Counted {
 fn alone(name: &str, body: impl FnOnce()) {
     const CHILD: &str = "JAXE_TEST_RECORDED_LISTS";
     if std::env::var_os(CHILD).is_some() {
+        crate::host::test_card::none();
         return body();
     }
     let name = format!(
@@ -99,7 +100,7 @@ fn alone(name: &str, body: impl FnOnce()) {
 fn view_heap() -> Box<super::Heap> {
     // SAFETY: only the references of a stand-in are counted, by the same three
     // methods.
-    let none = unsafe { ID3D12DescriptorHeap::from_raw(counted(0).0.into_raw()) };
+    let none = unsafe { crate::host::test_card::stand_in(counted(0).0.into_raw()) };
     Box::new(super::Heap {
         object: super::Object::new(&super::FUNCTIONS),
         desc: super::HeapDesc {

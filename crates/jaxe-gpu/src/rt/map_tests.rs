@@ -16,7 +16,7 @@ pub(super) fn buffer(n: usize) -> ID3D12Resource {
     static OBJECTS: [Object; 32] = [const { Object(&raw const TABLE) }; 32];
     // SAFETY: an object that lives for ever, whose table answers AddRef and Release (entries 1
     // and 2), the only calls the tests make.
-    unsafe { ID3D12Resource::from_raw((&raw const OBJECTS[n]).cast_mut().cast()) }
+    unsafe { crate::host::test_card::stand_in((&raw const OBJECTS[n]).cast_mut().cast()) }
 }
 
 /// A structure of 4096 bytes in `buffer`, a build's.

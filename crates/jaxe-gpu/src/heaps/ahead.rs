@@ -237,6 +237,9 @@ mod tests {
 
     #[test]
     fn a_chunk_takes_a_heap_made_ahead_and_makes_none() {
+        if crate::host::test_card::apart() {
+            return;
+        }
         for wanted in [1, 2] {
             let bench = Bench::new();
             let take = || tiles(&bench.device, KIND, RayTracing, CHUNK).unwrap();
@@ -264,6 +267,9 @@ mod tests {
 
     #[test]
     fn none_is_made_ahead_without_room_or_while_heaps_are_refused() {
+        if crate::host::test_card::apart() {
+            return;
+        }
         let bench = Bench::new();
         filled(&bench, 2, false);
         assert_eq!(calls(), (0, 0));
@@ -295,6 +301,9 @@ mod tests {
 
     #[test]
     fn heaps_made_ahead_go_when_the_card_is_short() {
+        if crate::host::test_card::apart() {
+            return;
+        }
         let bench = Bench::new();
         filled(&bench, 2, true);
         let now = crate::host::now_ms();

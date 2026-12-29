@@ -2334,6 +2334,9 @@ mod tests {
 
     #[test]
     fn a_host_heap_refused_for_want_of_memory_is_made_later_with_every_slot() {
+        if crate::host::test_card::apart() {
+            return;
+        }
         use windows::Win32::Foundation::{E_OUTOFMEMORY, S_OK};
         let asked = Asked::new();
         // (A typed buffer view of nothing.)
@@ -2386,17 +2389,7 @@ mod tests {
     fn a_copied_record_shows_the_texture_placed_again_at_its_address() {
         use crate::texevents::{self, BC7_HANDLE_KEY};
         // The registry, its queue and the held slots are the process's.
-        const CHILD: &str = "JAXE_TEST_PLACED_AGAIN";
-        if std::env::var_os(CHILD).is_none() {
-            let name = "descriptor::tests::a_copied_record_shows_the_texture_placed_again_at_its_address";
-            let out = std::process::Command::new(std::env::current_exe().unwrap())
-                .args(["--exact", name, "--nocapture"])
-                .env(CHILD, "1")
-                .output()
-                .unwrap();
-            let log = String::from_utf8_lossy(&out.stdout);
-            let ok = out.status.success() && log.contains("test result: ok. 1 passed");
-            assert!(ok, "{log}\n{}", String::from_utf8_lossy(&out.stderr));
+        if crate::host::test_card::apart() {
             return;
         }
         let heap = super::test_view_heap_with_records();
@@ -2471,17 +2464,7 @@ mod tests {
     fn a_heap_let_go_keeps_what_it_shows_until_the_running_submission_ends() {
         use crate::heaps::stand_in::{buffer, holders};
         // The submissions' counts are the process's.
-        const CHILD: &str = "JAXE_TEST_HEAP_RETIRE";
-        if std::env::var_os(CHILD).is_none() {
-            let name = "descriptor::tests::a_heap_let_go_keeps_what_it_shows_until_the_running_submission_ends";
-            let out = std::process::Command::new(std::env::current_exe().unwrap())
-                .args(["--exact", name, "--nocapture"])
-                .env(CHILD, "1")
-                .output()
-                .unwrap();
-            let log = String::from_utf8_lossy(&out.stdout);
-            let ok = out.status.success() && log.contains("test result: ok. 1 passed");
-            assert!(ok, "{log}\n{}", String::from_utf8_lossy(&out.stderr));
+        if crate::host::test_card::apart() {
             return;
         }
         let shown = || {
