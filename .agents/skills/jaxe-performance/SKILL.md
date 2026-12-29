@@ -57,6 +57,8 @@ python -B $compare $comparisonRoot
 python -B $compare $switchComparisonRoot --variable JAXE_COPY_SLAB_REUSE
 ```
 
+For an effect under about 1% that can change between frames, a bench build can switch it within one lap. See [JAXE_TURNS](../../../docs/turns.md). That adds to the drives a default needs and replaces none.
+
 For other workloads use equivalent matched measurements in their native units. Never substitute a drive lap for launch time, a synthetic microbenchmark for play, or a software budget for physical hardware. Keep scoring separate from diagnostics and [visual review](references/protocol.md#visual-and-motion-review).
 
 ## Before merging

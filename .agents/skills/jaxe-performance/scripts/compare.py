@@ -573,6 +573,9 @@ def load_run(folder, kept=None, *, background=False):
             "JAXE_VRAM_TRACE",
             "JAXE_EMIT_DUMP",
             "JAXE_DRIVE_STEP",
+            # Two states in one lap. turns.py reads the first.
+            "JAXE_TURNS",
+            "JAXE_ROTATE",
         )
         if key in config
     ]

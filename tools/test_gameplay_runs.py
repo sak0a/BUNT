@@ -24,7 +24,7 @@ assert e["JAXE_FRAME_RATE"] == "0"
 for key in ("JAXE_VSYNC", "JAXE_BACKGROUND_FPS", "JAXE_LOADING_FPS", "JAXE_PAUSE_FPS"):
     assert e[key] == "0"
 assert Path(e["JAXE_DATA_DIR"]).parent == Path.cwd()
-assert "JAXE_ROTATE" not in e
+assert "JAXE_ROTATE" not in e and "JAXE_TURNS" not in e
 seed = Path(e["JAXE_CACHE_DIR"])/"seed"
 assert seed.read_text() == "clean"
 seed.write_text("changed")
@@ -68,7 +68,7 @@ class GameplayRuns(unittest.TestCase):
         (args.seed_cache/"seed").write_text("clean")
         args.game.touch()
         args.config.write_text(json.dumps({
-            "JAXE_ROTATE": "30,overlay", "JAXE_FRAME_RATE": "60", "JAXE_VSYNC": "1",
+            "JAXE_ROTATE": "30,overlay", "JAXE_TURNS": "wc", "JAXE_FRAME_RATE": "60", "JAXE_VSYNC": "1",
             "JAXE_BACKGROUND_FPS": "30", "JAXE_LOADING_FPS": "60", "JAXE_PAUSE_FPS": "30",
         }))
         args.route.write_text("0 10 5\n15 20 5\n30 25 5")

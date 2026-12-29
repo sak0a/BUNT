@@ -109,7 +109,7 @@ def environment(settings, folder, route, game, laps, soak_seconds):
         if not re.fullmatch("JAXE_[A-Z0-9_]+", key):
             raise ValueError("Use a launcher environment JSON with JAXE_* keys only")
         if not key.startswith("JAXE_DRIVE_") and key not in {
-                "JAXE_ROTATE", "JAXE_CHECKPOINTS", "JAXE_RELAUNCHED_FROM", "JAXE_NEXT_ROUTE",
+                "JAXE_ROTATE", "JAXE_TURNS", "JAXE_CHECKPOINTS", "JAXE_RELAUNCHED_FROM", "JAXE_NEXT_ROUTE",
                 "JAXE_FSR_LEARN_PROFILE", "JAXE_STARTUP_PROFILE", "JAXE_REPLAY_SCENE"}:
             env[key] = str(value)
     env.update(JAXE_LOG="info", JAXE_DRIVE_CAMERA="1", JAXE_DRIVE_BENCH="1",
