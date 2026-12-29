@@ -2108,7 +2108,7 @@ function Get-Launch($hw, $s, [switch]$ForGame, $Menus) {
             $e[$k] = if ($OwnSwitches.$k) { $OwnSwitches.$k } else { $held[$k] }
         }
         # A name without a value is no choice.
-        foreach ($k in @($held.Keys) + 'JAXE_RDNA4') {
+        foreach ($k in @($held.Keys) + 'JAXE_RDNA4','JAXE_ADAPTIVE_FSR') {
             if ($extra.Contains($k) -and [string]::IsNullOrWhiteSpace($extra[$k])) { $extra.Remove($k) }
         }
     } elseif ($hw.VramGB -ge 16) {

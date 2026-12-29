@@ -133,6 +133,12 @@ try {
         }
         Set-OwnEnvironment @{ JAXE_ADAPTIVE_FSR = '1' }
         Assert-Switch "$($card.Gpu), adaptive by environment" (Get-Launch $hw $Defaults).Env 'JAXE_UPSCALER_SCALE' '0.62'
+        # A name without a value is no choice against it, a zero is.
+        foreach ($pair in @('JAXE_ADAPTIVE_FSR=', '0.62'), @('JAXE_ADAPTIVE_FSR= ', '0.62'), @('JAXE_ADAPTIVE_FSR=0', $null)) {
+            $Defaults.Extra = $pair[0]
+            Assert-Switch "$($card.Gpu), environment and '$($pair[0])'" (Get-Launch $hw $Defaults).Env 'JAXE_UPSCALER_SCALE' $pair[1]
+        }
+        $Defaults.Extra = ''
         # Another launcher that opened this one passed on the switches of its last game.
         Set-OwnEnvironment @{ JAXE_NATIVE_RENDER = '1' } 'Local\ready'
         Assert-Switch "$($card.Gpu), passed on" (Get-Launch $hw $Defaults).Env 'JAXE_NATIVE_RENDER' '0'
