@@ -8,7 +8,6 @@ use crate::schema::{schema, user_switches};
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Settings(Vec<(&'static str, String)>);
 
-/// Two upscalers that stand in for FSR, whose interface they have.
 /// What this PC needs, not what a player likes: such a choice stays here when setups are saved, shared or loaded.
 pub const OF_THIS_PC: [&str; 8] = [
     "GenericProfile",
@@ -21,6 +20,7 @@ pub const OF_THIS_PC: [&str; 8] = [
     "PackDsp",
 ];
 
+/// Two upscalers that stand in for FSR, whose interface they have.
 pub const LITE: &str = "FSR 4.1.2 Lite (Experimental)";
 pub const DITTO: &str = "DittoSR (Experimental)";
 
