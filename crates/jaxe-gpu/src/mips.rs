@@ -2751,6 +2751,7 @@ pub(crate) fn kept_bytes() -> u64 {
 static TRIMMED_FRAME: AtomicU64 = AtomicU64::new(u64::MAX);
 
 pub(crate) fn submission() {
+    placed_rows::settle();
     let frame = crate::frame::current();
     if TRIMMED_FRAME.load(Relaxed) == frame {
         return;
@@ -2879,6 +2880,10 @@ thread_local! {
 /// (`crate::texevents::Hosted::for_loaded`). Its range is noted for this
 /// thread's place ([`placed_pages`]). Never 0.
 pub fn hand_out_loaded(l: &Loaded) -> u64 {
+    hand_out_placed(l, placed_rows::mode())
+}
+
+fn hand_out_placed(l: &Loaded, rows: placed_rows::Mode) -> u64 {
     let _zone = jaxe_tracy::zone!("mips: a loaded texture handed out");
     add(LOADED_HANDED, 1);
     let key = crate::resource::placed_desc_key(&l.desc);
@@ -2987,8 +2992,8 @@ pub fn hand_out_loaded(l: &Loaded) -> u64 {
         if handle == HANDLE {
             return handle;
         }
-        if !whole {
-            m.rows.keep(handle, bytes, l.rows);
+        if !whole || rows != placed_rows::Mode::Unmade {
+            m.rows.keep(handle, bytes, l.rows, whole);
         }
         // The entry and the ops under the queue's lock, as at a change's
         // completion: a drain takes both or neither.
@@ -3373,13 +3378,42 @@ pub fn level_image(handle: u64, level: u32) -> Option<CpuImage> {
 /// placed them (fewer where the texture is smaller), for title code that
 /// reads a texture's memory itself, with no layout object (`apps/jaxe`
 /// `mips.rs` `rows_from_memory`): those kept at its hand-out
-/// ([`placed_rows`]), else rebuilt. None, with the premise said, where they
-/// were not kept and cannot be rebuilt ([`rebuild_start`]).
+/// ([`placed_rows`]) where nothing can rebuild them, or for any texture with
+/// `JAXE_PLACED_ROWS=1`; else rebuilt. None, with the premise said, where
+/// they were not kept and cannot be rebuilt ([`rebuild_start`]).
 pub fn memory_start(handle: u64, len: usize) -> Option<Arc<[u8]>> {
-    if let Some(bytes) = with_mips(|m| m.rows.get(handle, len)) {
-        return Some(bytes);
+    start_of(handle, len, placed_rows::mode())
+}
+
+fn start_of(handle: u64, len: usize, rows: placed_rows::Mode) -> Option<Arc<[u8]>> {
+    let (kept, sent) = with_mips(|m| {
+        let kept = m.rows.get(handle, len);
+        let sent = record(m, handle).is_ok_and(|r| r.loaded.as_ref().is_some_and(|l| l.sent));
+        (kept, sent)
+    });
+    if let Some(k) = &kept
+        && (k.unmade || rows == placed_rows::Mode::First)
+    {
+        placed_rows::served(k.unmade, sent);
+        return Some(k.bytes.clone());
     }
-    rebuild_start(handle, len).map(Arc::from)
+    let began = std::time::Instant::now();
+    let rebuilt = rebuild_start(handle, len);
+    placed_rows::rebuilt(began.elapsed());
+    match (rebuilt, kept) {
+        (Some(bytes), kept) => {
+            if let Some(k) = kept {
+                placed_rows::compared(handle, &k.bytes, &bytes);
+            }
+            Some(bytes.into())
+        }
+        // The card did not give them back.
+        (None, Some(k)) => {
+            placed_rows::served(true, sent);
+            Some(k.bytes)
+        }
+        (None, None) => None,
+    }
 }
 
 /// [`memory_start`] from the texture's host image: the plain images
@@ -3749,12 +3783,19 @@ pub(crate) fn remade(n: u64) {
     add(SLOTS_REMADE, n);
 }
 
+/// The counts of the title's reads of a loaded texture's memory
+/// ([`placed_rows`]), where any changed since the last line.
+pub(crate) fn report_rows() {
+    placed_rows::report(with_mips(|m| m.rows.held()));
+}
+
 /// The periodic line, beside the allocator's (`crate::host`): in a
 /// diagnostics build the handles' counts per frame; in every build the
 /// premises found wrong since the start, when one of the counts moved since
 /// the line last said them.
 pub(crate) fn line(frames: f64) {
     crate::host::mip_tiles::report();
+    report_rows();
     #[cfg(feature = "diagnostics")]
     {
         let c: [f64; COUNTS] = std::array::from_fn(|i| FRAME[i].swap(0, Relaxed) as f64 / frames);

@@ -37,4 +37,24 @@ Run `python -B tools/measure_mip_trace.py <trace-file>` with Python 3.10 or late
 
 Run the GPU and HLE library tests and the application tests with default features and again with diagnostics. The isolated reuse fixture needs at least 2 GiB of physical and commit headroom to retain a 256 KiB block. Run `python -B tools/test_measure_mip_trace.py` for the reader controls. Compare all four configurations on the same prepared workload before drawing performance conclusions. Include frame tails, memory pressure, stability and moving texture quality.
 
+## Rows read from a loaded texture
+
+The title reads small tables straight from the memory of textures loaded whole with their resource. That memory is given back once the texture is on the card, so the layer reads the levels back from the card and tiles them again. The worker waits behind all graphics work already sent. LNX-xsp measured 15 to 80 ms waits there with a title lock held.
+
+`JAXE_PLACED_ROWS` is **off by default**. Restart after changing it.
+
+| Value | Behavior |
+|---|---|
+| unset or `0` | Read back. Only a texture without a complete host image keeps its rows, since nothing could rebuild them. |
+| `check` | Keep the rows of every loaded texture. Read back as before, return that result and compare the two. For correctness runs, not timing. |
+| `1` | Keep the rows of every loaded texture and return them without a read-back. |
+
+- Only the bytes the title's reader can reach for that width are kept, at most 8 KiB for a 2,048-texel texture. Rows that can be rebuilt share 32 MiB. The oldest go first and are read back again when needed.
+- Rows go with the handle. They also go before the title gets a resource object for the texture, because its lists can write it from then on.
+- A read past the kept bytes falls back to the read-back unless the whole placement was kept.
+
+`loaded textures' rows, since the start` appears in the log when a count changed and at session end, in every build. `rebuilt`, `rebuilt_ms` and `longest_rebuilt_ms` are the time the title's worker stood in read-backs. With `1` they should stay near zero while `served` grows. `card_behind` counts reads answered while the card had work outstanding. `card_behind_ms` is how long it then took to finish that work, seen at the next submissions, so it is an upper estimate of the waits avoided. `different` must be 0 in a `check` run. The rebuilt bytes have zeros between levels where the placed bytes can hold padding. The warning gives the first differing offset so padding can be told from texels.
+
+To decide the default, first do a `check` run over a long drive, a mission start and an interior. Then compare unset with `1` in two ABBA blocks using the same executable, save, route and warm caches. Compare p99, p99.9, hitch counts and the longest scene graph waits. Require `rebuilt` above zero in the unset runs, since otherwise the route never reached the reader. Include a fixed view as a control and check signs, decals and vehicles for wrong detail.
+
 Related investigations include [Vodka-RDNA #62](https://git.gtahub.st/VGLALALA/vodka-rdna/pulls/62), [Sauce #7](https://git.gtahub.st/wearefreess/Sauce/pulls/7), [Vilocity #69](https://git.gtahub.st/INFIERNO/Vilocity/pulls/69), [PlayGreg6 #1500](https://github.com/PlayGreg6Web/playGreg6web/pull/1500) and [Vodka-RDNA #58](https://git.gtahub.st/VGLALALA/vodka-rdna/pulls/58).
