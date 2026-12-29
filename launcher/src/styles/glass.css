@@ -409,6 +409,14 @@
     text-shadow: 0 0 3px var(--shade-4), 0 1px 5px var(--shade-4), 0 2px 10px var(--shade-4);
   }
 
+  /* These lie on the picture itself. Only `text` and `muted` are sure to be readable there. */
+  .play-head p,
+  .play-head p.good,
+  .play-head p.warn,
+  .play-everyday-pages {
+    color: var(--muted);
+  }
+
   .tweak-chip {
     color: var(--text);
   }

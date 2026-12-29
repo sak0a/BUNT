@@ -339,6 +339,15 @@ test("text stays readable over every picture, with its colours or the theme's, h
   assert.deepEqual(Object.keys(now().variables).filter((name) => /scene|mist|frost/.test(name)), [], "nothing of it stays");
 });
 
+test("what Play writes on the picture itself has one of the two colours that stay readable there", () => {
+  const rules = (path) => [...css(path).matchAll(/([^{}]+)\{([^{}]*)\}/g)].flatMap(([, selectors, body]) => selectors.split(",").map((selector) => [selector.trim().replace(/\s+/g, " "), /(?:^|\s)color: ([^;]+);/.exec(body)?.[1]]));
+  const colored = (path) => new Map(rules(path).filter(([selector, color]) => color && /^\.play-(head|everyday-pages)\b/.test(selector)));
+  const [usual, glass] = [colored("src/areas/play/style.css"), colored("src/styles/glass.css")];
+  assert.ok(usual.size >= 4, [...usual.keys()].join());
+  // The same selector, later in the sheet. The test above has `text` and `muted` over every picture.
+  for (const selector of usual.keys()) assert.match(glass.get(selector) ?? "none of its own", /^var\(--(text|muted)\)$/, selector);
+});
+
 test("a dark picture may show more than a bright one, and clear glass lets less of it through than frosted", () => {
   const needs = { bg: "#101010", side: "#181818", surface: "#222222", text: "#f5f5f5", muted: "#dddddd", faint: "#c8c8c8", accent: "#ffbbaa", cardOpacity: 0.3, sidebarOpacity: 0.35, imageOpacity: 0.9 };
   const page = (peak, cardOpacity = 0.3) => sceneOf({ peak, spark: peak }, { ...needs, cardOpacity }).page;
