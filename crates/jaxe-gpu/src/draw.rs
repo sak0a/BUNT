@@ -10055,14 +10055,19 @@ impl State {
                 && crate::indirect::guard_rt(&stage.shader.hash, stage.heap_structures || stage.plan.structures)
             {
                 let count = counter.as_ref().map(|(s, at)| (&s.buffer, s.offset(*at)));
-                let checked = crate::indirect::bound_rt(list, (&args.buffer, offset), stride, max, count);
+                let own = (&args.buffer, offset);
+                let checked = crate::indirect::bound_rt(list, own, stride, max, count);
                 rt_checked = checked.is_some();
                 if rt_checked {
                     static FIRST: std::sync::Once = std::sync::Once::new();
                     FIRST.call_once(|| tracing::info!(hash = %stage.shader.hash, stride, max,
                         "RDNA4: recorded indirect RT argument guard"));
+                } else {
+                    static FAILED: std::sync::Once = std::sync::Once::new();
+                    FAILED.call_once(|| tracing::warn!(hash = %stage.shader.hash, stride, max, offset,
+                        "RDNA4: indirect RT argument guard unavailable for this dispatch, using original arguments (reported once)"));
                 }
-                checked.map(|(scratch, at)| (Cow::Owned(scratch), at))
+                Some(crate::indirect::checked_or_own(checked, own))
             } else if kind == MESH
                 && max != 0
                 && crate::indirect::mesh_guard_enabled()

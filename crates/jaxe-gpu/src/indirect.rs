@@ -693,6 +693,32 @@ pub(crate) fn bound_rt(
     Some((buffer, at))
 }
 
+/// The records an execution behind an optional guard reads: the guard's `checked` copy, else the
+/// title's `own`, as without the guard. A guard that cannot be recorded (no pipeline, budget or
+/// scratch, a layout it does not take) is no reason to leave the title's work out, and has
+/// recorded nothing in its list.
+pub(crate) fn checked_or_own<B: Clone>(
+    checked: Option<(B, u64)>,
+    (own, offset): (&B, u64),
+) -> (std::borrow::Cow<'_, B>, u64) {
+    match checked {
+        Some((scratch, at)) => (std::borrow::Cow::Owned(scratch), at),
+        None => (std::borrow::Cow::Borrowed(own), offset),
+    }
+}
+
+#[test]
+fn a_dispatch_the_guard_cannot_check_runs_on_the_titles_own_records() {
+    use std::borrow::Cow;
+    let own = (&"title", 64);
+    // Not a multiple of 4: the guard takes no such layout.
+    assert_eq!(validate_layout((2, 12, 1), 66, None), None);
+    assert!(matches!(checked_or_own(None, own), (Cow::Borrowed(&"title"), 64)));
+    // A copy that was made is what runs, at its own place.
+    assert_eq!(validate_layout((2, 12, 1), own.1, None), Some(12));
+    assert!(matches!(checked_or_own(Some(("scratch", 128)), own), (Cow::Owned("scratch"), 128)));
+}
+
 #[test]
 fn guarded_reflections_and_probes_leave_unrelated_work_alone() {
     assert!(guard_rt("6d7fe7745ab9c6d8", false));
