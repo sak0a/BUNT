@@ -86,6 +86,13 @@ uint raw_off_dyn(uint base_off, uint off)
     return min(max(off, base_off + off), RAW_MAX_OFFSET);
 }
 
+// x to the power p as the title has it. Its multiply gives 0 for 0 times anything, so a power of 0 is 1 for x = 0
+// too, where exp2(0 * log2(0)) is NaN on the host.
+float pow_or_one(float x, float p) { return select(p == 0.0f, 1.0f, exp2(p * log2(x))); }
+
+// v at length 1, and 0 for a zero vector, for the same reason.
+float3 normalize_or_zero(float3 v) { return select(dot(v, v) == 0.0f, v, normalize(v)); }
+
 float3 decode_oct_snorm2(float2 e)
 {
     float nz = 1.0f - abs(e.x) - abs(e.y);
@@ -533,8 +540,8 @@ void main(uint3 gid : SV_GroupID, uint tid : SV_GroupIndex)
                     float3 eye0 = asfloat(eyeBuf.Load3(raw_off_dyn(eyeBase, eOff)));
                     float3 eye1 = asfloat(eyeBuf.Load3(raw_off_dyn(eyeBase, eOff + 12u)));
                     eyeN = eye1;
-                    eyeT = normalize(eye0 - eye1 * dot(eye0, eye1));
-                    eyeB = normalize(cross(eye0, eye1));
+                    eyeT = normalize_or_zero(eye0 - eye1 * dot(eye0, eye1));
+                    eyeB = normalize_or_zero(cross(eye0, eye1));
 
                     if (gbExt.z < 1.0f)
                     {
@@ -557,7 +564,7 @@ void main(uint3 gid : SV_GroupID, uint tid : SV_GroupIndex)
                     float3 cb80 = asfloat(cb5568.Load3(min(cb5568Base + 80u, RAW_MAX_OFFSET)));
                     float2 dir2 = mad(gbSpec.yz, 2.0f, -1.0f);
                     float3 radial = normalize(eyeT * dir2.x + eyeB * dir2.y);
-                    float rPow = exp2(cb80.z * log2(saturate(cb80.x * length(dir2))));
+                    float rPow = pow_or_one(saturate(cb80.x * length(dir2)), cb80.z);
                     float3 w = cb80.y * (-radial - eyeN);
                     float3 irisN = normalize(mad(-rPow, w, w + eyeN));
                     float3 blendedN = normalize(lerp(N, irisN, irisMask));

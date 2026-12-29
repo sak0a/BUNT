@@ -44,11 +44,25 @@ mod hlsl {
     pub struct Env {
         pub lane: u32,
         pub vars: HashMap<String, Val>,
+        /// A shader's own functions of one line: parameters and what is returned.
+        pub functions: HashMap<String, (Vec<String>, String)>,
     }
 
     impl Env {
         pub fn with(mut self, name: &str, v: Val) -> Self {
             self.vars.insert(name.to_owned(), v);
+            self
+        }
+
+        /// With the functions of `src` that are one `return` on one line.
+        pub fn with_functions(mut self, src: &str) -> Self {
+            for line in src.lines().filter(|l| l.starts_with("float")) {
+                let Some((head, body)) = line.split_once(") { return ") else { continue };
+                let Some((name, params)) = head.split_once('(') else { continue };
+                let params = params.split(", ").map(|p| p.rsplit(' ').next().unwrap().to_owned()).collect();
+                let name = name.rsplit(' ').next().unwrap().to_owned();
+                self.functions.insert(name, (params, body.split(';').next().unwrap().to_owned()));
+            }
             self
         }
 
@@ -198,8 +212,23 @@ mod hlsl {
                 }
             }
             self.expect(")");
+            if let Some((params, body)) = self.env.functions.get(&t) {
+                assert_eq!(params.len(), args.len(), "{t}");
+                let vars = params.iter().cloned().zip(args).collect();
+                return Env { lane: self.env.lane, vars, functions: self.env.functions.clone() }.eval(body);
+            }
             match (t.as_str(), &args[..]) {
                 ("WaveGetLaneIndex", []) => U(self.env.lane),
+                ("exp2", &[a]) => F(a.float().exp2()),
+                ("log2", &[a]) => F(a.float().log2()),
+                ("saturate", &[a]) => F(a.float().clamp(0.0, 1.0)),
+                ("select", &[c, a, b]) => if c.truth() { a } else { b },
+                ("lerp", &[a, b, t]) => F(a.float() + t.float() * (b.float() - a.float())),
+                // Of vectors with one part.
+                ("length", &[a]) => F(a.float().abs()),
+                ("dot", &[a, b]) => F(a.float() * b.float()),
+                ("cross", &[_, _]) => F(0.0),
+                ("normalize", &[a]) => F(a.float() * (1.0 / (a.float() * a.float()).sqrt())),
                 ("uint", &[a]) => U(a.uint()),
                 ("float", &[a]) => F(a.float()),
                 ("asuint", &[F(a)]) => U(a.to_bits()),
@@ -408,6 +437,66 @@ const RAY_RECORDS: [(&str, &str, &str); 12] = [
     ("be1e7049f0bd75d0", "_4506", "_4525"),
     ("c44697c4f620d86e", "_4506", "_4525"),
 ];
+
+/// The final gathers of bounced light and the reflections' ray hits raise to a power and bring vectors to
+/// length 1 with the title's multiply, which gives 0 for 0 times anything: a power of 0 is 1, of 0 too, and
+/// a zero vector stays zero. `exp2(p * log2(x))` and `normalize(v)` are NaN there on the host, and one NaN
+/// goes from pixel to pixel through the history.
+#[test]
+fn zero_to_the_power_of_zero_is_one_and_a_zero_vector_stays_zero() {
+    let times = |a: f32, b: f32| if a == 0.0 || b == 0.0 { 0.0 } else { a * b };
+    let power = |x: f32, p: f32| times(p, x.log2()).exp2();
+    let gather = [("aoFinal", "bentLen", "pExp"), ("hTerm", "worldPos.z", "skyExp"), ("aoScale", "bentDotN", "aoExp")];
+    let mut failures = Vec::new();
+    for (name, powers, vectors) in [
+        ("finalgather/2dc364df5d3278b8", &gather[..], &["bentVec", "bentUnit"][..]),
+        ("fast-cs/2dc364df5d3278b8", &gather, &["bentVec", "bentUnit"]),
+        ("finalgather/940c2635dc1312f4", &gather, &["bentVec", "bentUnit"]),
+        ("fast-cs/940c2635dc1312f4", &gather, &["bentVec", "bentUnit"]),
+        ("fast-cs/f0c91b4d2578f5bf", &[("rPow", "dir2", "cb80.z")], &["eyeT", "eyeB"]),
+    ] {
+        let src = source(name);
+        let line = |of: &str| {
+            let of_it = |e: &&str| e.contains("log2") || e.contains("pow_") || e.contains("normalize") || of == "bentUnit";
+            let made = src.lines().filter_map(hlsl::assignment).filter(|a| a.0 == of).map(|a| a.1).filter(of_it);
+            let [line] = made.collect::<Vec<_>>()[..] else { panic!("{name}: {of} is not made once") };
+            line
+        };
+        let env = |vars: &[(&str, f32)]| {
+            vars.iter().fold(Env::default().with_functions(&src), |env, &(n, v)| env.with(n, Val::F(v)))
+        };
+        // (each line's other numbers leave the base as it is given)
+        let same = [("cbMain432.x", 1.0), ("cbMain432.y", 0.0), ("cb80.x", 1.0)];
+        for &(of, base, exponent) in powers {
+            for x in [0.0f32, 0.25, 1.0] {
+                for p in [0.0f32, 0.5, 2.0] {
+                    let got = env(&same).with(base, Val::F(x)).with(exponent, Val::F(p)).eval(line(of)).float();
+                    if got.to_bits() != power(x, p).to_bits() {
+                        failures.push(format!("{name}: {of} of {x} to {p} is {got}, not {}", power(x, p)));
+                    }
+                }
+            }
+        }
+        for &of in vectors {
+            for (zero, vars) in [
+                (true, [("bnAvg", 0.0f32), ("bnLenAvg", 0.0), ("bentVec", 0.0), ("aoFinal", 0.0), ("eye0", 1.0), ("eye1", 1.0)]),
+                (false, [("bnAvg", 0.5), ("bnLenAvg", 0.5), ("bentVec", 0.5), ("aoFinal", 0.5), ("eye0", 1.0), ("eye1", 0.0)]),
+            ] {
+                let got = env(&vars).eval(line(of)).float();
+                // (a vector of one part crosses to zero)
+                let want = match of {
+                    _ if zero || of == "eyeB" => 0.0,
+                    "bentVec" => 0.5,
+                    _ => 1.0,
+                };
+                if got.to_bits() != f32::to_bits(want) {
+                    failures.push(format!("{name}: {of} is {got}, not {want}"));
+                }
+            }
+        }
+    }
+    assert!(failures.is_empty(), "{}:\n{}", failures.len(), failures.join("\n"));
+}
 
 /// Whether `expr` is `mad(width, y, x)` with both coordinates integers turned into floats.
 fn pixel_index<'a>(expr: &str, of: impl Fn(&str) -> Option<&'a str>) -> bool {
