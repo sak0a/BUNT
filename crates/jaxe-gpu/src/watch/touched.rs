@@ -291,7 +291,7 @@ impl Pieces {
         self.all.clone()
     }
 
-    fn count(&self) -> usize {
+    pub(crate) fn count(&self) -> usize {
         (self.pages.end - self.grid()).div_ceil(PIECE)
     }
 

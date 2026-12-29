@@ -124,6 +124,8 @@ Repeat a lap before believing a small gain.
 | `table-changed` | `JAXE_TABLE_CHANGED` | the title's table for the card is copied whole | its changed entries. Set `JAXE_UPLOAD_USED=1` for both states, or the copy still goes up whole |
 | `overlay`, `present`, `wc` | `JAXE_OVERLAP_OVERLAY`, `JAXE_SPLIT_PRESENT`, `JAXE_WC_AVX2` | the older path of [frame diagnostics](frame-lab.md) | the newer |
 
+`feed-changed` and `upload-used` close pages to writes and the first write to one faults. What was closed in a B turn still faults in the A turn after it, and `upload-ranges` keeps its images in both. So A costs a little more than the feature switched off for good, and the gain found here is a little too small. If one of them is found equal, compare whole laps before giving it up. On an RX 6000 the launcher's profile has the compare of `upload-ranges` on for copies that are not written in place: there A is not what is played.
+
 `overlay` and `present` need the performance panel on the screen, all others want it hidden. The feature's own switch does not count in such a run. Everything else keeps its switch.
 
 ## What cannot, and why

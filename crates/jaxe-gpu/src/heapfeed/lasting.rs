@@ -16,7 +16,9 @@
 //! such a program wrote stays, as it does on the console, whose write-back
 //! touches only lines the processor changed. `JAXE_FEED_CHECK=1` reads the
 //! card's memory back over the closed pieces, a few each frame, and says
-//! whether anything there is other than the title's.
+//! whether anything there is other than the title's. It says at its beginning
+//! what it cannot see ([`check_says`]): where the heap goes through upload
+//! memory, that is everything.
 //!
 //! After hustler-amd-steady f3f8029 (what is watched, and its measurement on
 //! an RX 9070 XT) and 6f3bd62 (the look at the card), GPL-3.0-or-later.
@@ -68,7 +70,11 @@ pub fn written_lasting(address: usize, len: usize) {
         }
         went
     };
-    match pieces_for(address, len) {
+    let pieces = pieces_for(address, len);
+    if checking() && made() {
+        say_check(pieces.map(|p| p.count()));
+    }
+    match pieces {
         Some(pieces) => {
             pieces.changed(send);
             if checking() {
@@ -126,34 +132,74 @@ fn checking() -> bool {
     *ON.get_or_init(|| std::env::var("JAXE_FEED_CHECK").is_ok_and(|v| v.trim() == "1"))
 }
 
+/// Closed pieces held against the card at each write-back.
+const EACH: usize = 4;
+
+/// What the check looks at and what it cannot see. `pieces`: how many are
+/// watched, if any are. `mapped`: the processor can read the card's buffer.
+fn check_says(pieces: Option<usize>, mapped: bool) -> String {
+    match pieces {
+        None => "sees nothing: the region goes up whole (JAXE_FEED_CHANGED is off, or it is not watched)",
+        Some(_) if !mapped => {
+            "sees nothing: the heap goes through upload memory here, and the processor cannot read the \
+             card's buffer. A missing copy would not be found"
+        }
+        Some(n) => return format!(
+            "holds {EACH} closed pieces a frame against the card, all {n} in {} frames. Not seen: pieces that are \
+             open; what is wrong for less than such a round; a write of the kernel's that failed on a closed page; \
+             the buffers of JAXE_UPLOAD_USED and JAXE_UPLOAD_RANGES; the table of JAXE_TABLE_CHANGED, which is held \
+             against its buffer at every 64th copy",
+            n.div_ceil(EACH)
+        ),
+    }
+    .to_owned()
+}
+
+/// [`check_says`], each of its answers once (they change by turns).
+fn say_check(pieces: Option<usize>) {
+    static SAID: AtomicU64 = AtomicU64::new(0);
+    let mapped = direct().is_some();
+    let bit = 1 << (u64::from(pieces.is_some()) + u64::from(pieces.is_some() && mapped));
+    if SAID.load(Relaxed) & bit != 0 || SAID.fetch_or(bit, Relaxed) & bit != 0 {
+        return;
+    }
+    let says = check_says(pieces, mapped);
+    if pieces.is_some() && mapped {
+        tracing::info!("the title's lasting data: JAXE_FEED_CHECK=1 {says}");
+    } else {
+        tracing::warn!("the title's lasting data: JAXE_FEED_CHECK=1 {says}");
+    }
+}
+
 /// Closed pieces held against the card's memory, and those that differed.
 static CHECKED: [AtomicU64; 2] = [const { AtomicU64::new(0) }; 2];
 
 /// Closed pieces, a few at each call, held against the card's memory, which
 /// is read over the bus: slow, for checks only.
 fn check(pieces: &Pieces) {
-    const EACH: usize = 4;
     static NEXT: AtomicUsize = AtomicUsize::new(0);
-    static BESIDE: Mutex<Vec<u8>> = Mutex::new(Vec::new());
+    static BESIDE: Mutex<[Vec<u8>; 2]> = Mutex::new([Vec::new(), Vec::new()]);
     let (Some(card), heap) = (direct(), super::RANGE[0].load(Relaxed) as usize) else {
         return;
     };
     let mut beside = BESIDE.lock().unwrap_or_else(|e| e.into_inner());
+    let [there, here] = &mut *beside;
     let from = NEXT.load(Relaxed);
     let mut seen = 0;
     let mut last = 0;
     pieces.each_closed(from, &mut |at, n, still| {
-        beside.resize(n, 0);
+        there.resize(n, 0);
+        here.resize(n, 0);
         // SAFETY: the card buffer is mapped over the whole heap for the run,
         // and the piece lies in it.
         unsafe {
-            std::ptr::copy_nonoverlapping((card + at - heap) as *const u8, beside.as_mut_ptr(), n)
+            std::ptr::copy_nonoverlapping((card + at - heap) as *const u8, there.as_mut_ptr(), n)
         };
-        // SAFETY: a closed piece: committed, and read-only while it is.
-        let title = unsafe { std::slice::from_raw_parts(at as *const u8, n) };
-        let other = beside.iter().zip(title).position(|(a, b)| a != b);
+        // (The runtime may take the view away at any moment.)
+        let read = crate::host::read_title(at as *const u8, here);
+        let other = there.iter().zip(here.iter()).position(|(a, b)| a != b);
         // (Opened meanwhile: someone has written there since.)
-        if still() {
+        if read && still() {
             CHECKED[0].fetch_add(1, Relaxed);
             if let Some(i) = other
                 && CHECKED[1].fetch_add(1, Relaxed) < 16
@@ -191,11 +237,19 @@ pub(super) fn line(frames: f64) {
     };
     let [faults, closed, told, missed] = pieces.take_counts();
     let [now, kept] = pieces.closed_and_kept();
-    let [checked, other] = [0, 1].map(|i| CHECKED[i].load(Relaxed));
+    let checked = match (checking(), direct()) {
+        (false, _) => "not held against the card (JAXE_FEED_CHECK)".to_owned(),
+        (_, None) => "cannot be held against the card here".to_owned(),
+        _ => format!(
+            "held against the card since the start: {}, other {}",
+            CHECKED[0].load(Relaxed),
+            CHECKED[1].load(Relaxed)
+        ),
+    };
     tracing::info!(
         "{text}; pieces of 16 KiB: {now} closed, {:.1} opened by a write, {:.1} closed, {:.1} opened as told; {missed} \
          ranges did not go and go again; {kept} stay open for the card's writes, declared {} times and {} times over \
-         all of it; held against the card since the start: {checked}, other {other}",
+         all of it; {checked}",
         faults as f64 / frames,
         closed as f64 / frames,
         told as f64 / frames,
@@ -207,6 +261,26 @@ pub(super) fn line(frames: f64) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_check_says_what_it_cannot_see() {
+        for mapped in [false, true] {
+            let off = check_says(None, mapped);
+            assert!(off.starts_with("sees nothing: the region goes up whole"));
+        }
+        let queued = check_says(Some(735), false);
+        assert!(queued.starts_with("sees nothing: the heap goes through upload memory"));
+        let mapped = check_says(Some(735), true);
+        assert!(mapped.contains("all 735 in 184 frames"));
+        for unseen in [
+            "JAXE_UPLOAD_USED",
+            "JAXE_UPLOAD_RANGES",
+            "JAXE_TABLE_CHANGED",
+            "kernel",
+        ] {
+            assert!(mapped.contains(unseen), "{unseen}");
+        }
+    }
 
     /// The host makes no upload memory: nothing of the region goes, so nothing
     /// of it may count as being on the card.
