@@ -295,6 +295,38 @@ fn nothing_is_changed_while_the_game_runs() {
 }
 
 #[test]
+fn a_lap_takes_from_a_switch_what_the_player_picked_in_the_game() {
+    let world = World::new("lap-picks");
+    let bench = account_in(&world.test.dir().join("jaxe/bench/save"));
+    slot(&bench, "SARC0015", 4, "bench");
+    let own = world.place.here().join("settings.ini");
+    let data = world.test.dir().join("lap");
+    let lap = || {
+        let _ = fs::remove_dir_all(&data);
+        backup::benchmark(&world.place, &world.test.dir().join("jaxe"), &data).unwrap();
+        fs::read_to_string(data.join(TITLE).join("settings.ini")).unwrap()
+    };
+    let picked = super::parity::PICKED;
+    put(own.clone(), picked);
+    let expected = "[picture]\r\nresolution = 1920x1080\r\n\
+        volumetrics_raymarch_resolution_unclamped = default\r\n\train_fix= default\r\nupscaler_mode = native\r\n\
+        [untested]\nasync_compute_enabled  =  off\ntransfer_queues_enabled = off\n\
+        volumetrics_raymarch_resolution_unclamped= default\nbvh_quality = high\n# rain_fix = on\n\
+        rain_fix_more = off";
+    assert_eq!(lap(), expected);
+    // The player's own file stays as it is, and a lap without such a pick has the same.
+    assert_eq!(fs::read_to_string(&own).unwrap(), picked);
+    for (own_text, expected) in [
+        ("\u{feff}[picture]\r\nname = J\u{fc}rg\r\n", None),
+        ("\u{feff}rain_fix = on", Some("\u{feff}rain_fix = default")),
+    ] {
+        put(own.clone(), own_text);
+        assert_eq!(lap(), expected.unwrap_or(own_text));
+        assert_eq!(fs::read_to_string(&own).unwrap(), own_text);
+    }
+}
+
+#[test]
 fn a_file_that_cannot_be_read_stops_an_import_before_anything_moves() {
     let world = World::new("locked");
     let before = world.mine();

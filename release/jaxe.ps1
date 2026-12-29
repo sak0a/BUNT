@@ -5299,6 +5299,15 @@ function Initialize-BenchmarkSave($destination) {
             [IO.File]::Copy($path, (Join-Path $destination "$TitleId\$name"))
         }
     }
+    # These F10 picks stand above a switch (JAXE_FOG_DEFAULT, JAXE_RAIN_FIX). With one of them a lap would measure the
+    # pick on both sides of a comparison of that switch. One byte is one letter here, so everything else stays as it is.
+    $copy = Join-Path $destination "$TitleId\settings.ini"
+    if (Test-Path -LiteralPath $copy -PathType Leaf) {
+        $bytes = [Text.Encoding]::GetEncoding(28591)
+        $text = $bytes.GetString([IO.File]::ReadAllBytes($copy))
+        $without = $text -replace '(?m)^((?:\xEF\xBB\xBF)?[ \t]*(?:volumetrics_raymarch_resolution_unclamped|rain_fix)[ \t]*=)[^\r\n]*', '$1 default'
+        if ($without -cne $text) { [IO.File]::WriteAllBytes($copy, $bytes.GetBytes($without)) }
+    }
 }
 
 function Start-Benchmark($s, $hw) {
@@ -7206,7 +7215,7 @@ function Protect-ReportSecrets([string]$text) {
     # simple diagnostic values, and never retain even a numeric credential.
     if (!$script:reportPrivateFields) {
         $sensitive = 'TOKEN|SECRET|PASS|PWD|CREDENTIAL|AUTH|COOKIE|KEY|WEBHOOK|URL|URI|SESSION|COOP_(?:PEER|BIND|NAME)'
-        $scalar = '[-+]?\d{1,10}(?:\.\d{1,8})?|on|off|auto|true|false|yes|no|default|exact|native|low|medium|high|ultra|fsr|xess|dlss|info|debug|warn|error|trace'
+        $scalar = '[-+]?\d{1,10}(?:\.\d{1,8})?|on|off|auto|true|false|yes|no|default|exact|native|low|medium|high|ultra|fsr|xess|dlss|title|card|info|debug|warn|error|trace'
         $fields = 'shaderDirectory|TesterKey|X-Jaxe-Tester|Authorization|(?:api|access|private)[_-]?key|(?:access[_-]?|refresh[_-]?)?token|password|client[_-]?secret'
         $private = "(?:JAXE_\w*(?:$sensitive)\w*|$fields)[\x22']?[ \t]*[=:]"
         $custom = "JAXE_\w+[\x22']?[ \t]*=(?![ \t]*(?:$scalar)[ \t]*(?:[;\r\n]|$))"

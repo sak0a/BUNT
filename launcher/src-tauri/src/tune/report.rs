@@ -319,7 +319,7 @@ impl Notes {
         static PLAIN: LazyLock<Regex> = LazyLock::new(|| {
             Regex::new(concat!(
                 r"^(?i:[-+]?[0-9]{1,10}(?:\.[0-9]{1,8})?|on|off|auto|true|false|yes|no|default",
-                r"|exact|native|low|medium|high|ultra|fsr|xess|dlss)$",
+                r"|exact|native|low|medium|high|ultra|fsr|xess|dlss|title|card)$",
             ))
             .expect("a valid pattern")
         });
@@ -987,6 +987,11 @@ mod tests {
         ));
         assert_eq!(names.as_deref(), Some("JAXE_HEAP JAXE_LOG"));
         assert_eq!(switches, ["APU_WORKERS", "JAXE_FAST"]);
+        // The words of the fog switch, which every lap has.
+        let (names, switches) =
+            withheld(&format!("{head}JAXE_FOG_DEFAULT=title\nJAXE_FAST=card\n"));
+        assert_eq!(names.as_deref(), Some(""));
+        assert_eq!(switches, ["JAXE_FAST", "JAXE_FOG_DEFAULT"]);
         // One under a name that is not for a report counts, without the name.
         let (names, switches) = withheld(&format!(
             "{head}JAXE_COOP_PASS=hunter2\nJAXE_X_TOKEN=12\nJAXE_MARA=a b\n"

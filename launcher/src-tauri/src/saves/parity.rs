@@ -19,6 +19,7 @@ use crate::text::Arg;
 use crate::ui::{Console, Script, Stop};
 
 mod cases;
+pub use cases::PICKED;
 use cases::{Case, FIRST, SECOND, cases, data, unfinished};
 
 /// What `tools/saves.ps1` does for a step.

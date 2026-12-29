@@ -199,9 +199,9 @@ pub fn make_all(path: &Path) -> io::Result<()> {
 }
 
 /// A small file, all at once.
-pub fn write(path: &Path, content: &str) -> io::Result<()> {
+pub fn write(path: &Path, content: impl AsRef<[u8]>) -> io::Result<()> {
     harm::change()?;
-    files::write_whole(path, content.as_bytes())
+    files::write_whole(path, content.as_ref())
 }
 
 /// Removes a folder this program made. A link in it goes, what it shows stays.

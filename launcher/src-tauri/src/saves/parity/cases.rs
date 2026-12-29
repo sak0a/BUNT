@@ -98,6 +98,12 @@ fn benchmark(dir: &Path, version: u32) -> PathBuf {
     account
 }
 
+/// The game's settings with picks in F10 that stand above a switch, in every spelling the game reads, beside others.
+pub const PICKED: &str = "[picture]\r\nresolution = 1920x1080\r\nvolumetrics_raymarch_resolution_unclamped = 100%\r\n\
+    \train_fix=off \r\nupscaler_mode = native\r\n[untested]\nasync_compute_enabled  =  off\n\
+    transfer_queues_enabled = off\nvolumetrics_raymarch_resolution_unclamped=on\nbvh_quality = high\n\
+    # rain_fix = on\nrain_fix_more = off";
+
 pub fn cases() -> Vec<Case> {
     vec![
         case(
@@ -538,6 +544,16 @@ pub fn cases() -> Vec<Case> {
             |d| {
                 mine(d);
                 benchmark(d, 4);
+            },
+            &["benchmark @/bench"],
+        ),
+        case(
+            "benchmark-picks",
+            |d| {
+                mine(d);
+                benchmark(d, 4);
+                put(data(d).join("settings.ini"), PICKED);
+                put(data(d).join("launcher-wrote.ini"), "rain_fix=on\r\n");
             },
             &["benchmark @/bench"],
         ),

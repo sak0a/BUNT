@@ -3,6 +3,9 @@
 use std::fs;
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
+use std::sync::LazyLock;
+
+use regex::bytes::Regex;
 
 use super::slots::{self, name_of};
 use super::tree::{self, Links, Lock, Stage};
@@ -84,6 +87,16 @@ fn is_backup(name: &str) -> bool {
     lengths == [Some(8), Some(6), Some(3)]
 }
 
+/// Picks in F10 that stand above a switch, `JAXE_FOG_DEFAULT` and `JAXE_RAIN_FIX`. With one of them a lap would measure
+/// the pick on both sides of a comparison of that switch.
+static PICKS: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(concat!(
+        r"(?m-u)^((?:\xEF\xBB\xBF)?[ \t]*",
+        r"(?:volumetrics_raymarch_resolution_unclamped|rain_fix)[ \t]*=)[^\r\n]*",
+    ))
+    .expect("a valid pattern")
+});
+
 /// The one slot the benchmark starts from.
 const BENCHMARK: &str = "SARC0015";
 
@@ -110,6 +123,14 @@ pub fn benchmark(place: &Place, root: &Path, data: &Path) -> Done {
         let own = place.here().join(name);
         if own.is_file() {
             tree::copy_file(&own, &title.join(name))?;
+        }
+    }
+    let copy = title.join("settings.ini");
+    if copy.is_file() {
+        let read = fs::read(&copy)?;
+        let without = PICKS.replace_all(&read, b"$1 default");
+        if without != read {
+            tree::write(&copy, &without)?;
         }
     }
     Ok(())

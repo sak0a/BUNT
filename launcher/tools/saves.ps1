@@ -11,8 +11,9 @@ param(
 Set-StrictMode -Off
 $slash = [IO.Path]::DirectorySeparatorChar
 
-# The right side of -match, also as in Where-Object Name -match '...'.
+# The right side of -match or -replace, also as in Where-Object Name -match '...'.
 function Test-Pattern($node) {
+    if ($node.Parent -is [Management.Automation.Language.ArrayLiteralAst]) { $node = $node.Parent }
     $parent = $node.Parent
     if ($parent -is [Management.Automation.Language.BinaryExpressionAst]) {
         return $parent.Right -eq $node -and "$($parent.Operator)" -match 'match|replace'

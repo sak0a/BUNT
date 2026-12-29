@@ -83,6 +83,7 @@ These are starting points. Choose any of the four sizes on any GPU.
 **The launchers send `JAXE_FOG_DEFAULT=title`** until a matched Windows A/B exists. Without
 a choice of your own the game then keeps its own fog grid. A choice in F10 always counts.
 Set `JAXE_FOG_DEFAULT=75`, `100` or `card` in Advanced variables to try the automatic sizes.
+The benchmark leaves a choice of yours out of its private copy of the settings, so it measures this switch.
 
 Drag the slider or select it and use Left and Right.
 Confirm the choice and restart the game. With an upscaler, 100% follows its input
