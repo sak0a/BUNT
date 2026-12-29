@@ -11,8 +11,8 @@
 //! bounds, past which D3D12 gives zero: these entries are taken so too.
 //!
 //! Of the title's programs the ones that look hits up are known by two lists only they read together, the
-//! scene's instances (116 bytes each) and its geometries (68 bytes each). The programs that draw keep the
-//! heap's form: they have no batch without its paint.
+//! scene's instances (116 bytes each) and its geometries (68 bytes each). The stage is not asked: no
+//! program that draws is known to read both, and one that did would look hits up as well.
 //!
 //! Adapted from LarpCity 579e4a76 (`ended_entries`, GPL-3.0-or-later), an idea of ZakME (clubsandwich).
 use jaxe_shader::{ResourceType, UsedResource};
