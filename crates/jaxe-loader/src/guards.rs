@@ -11,11 +11,14 @@ mod ambient_entry;
 mod batch_contexts;
 mod detail_points;
 mod frame_pools;
+mod leg_ik;
 mod phase_ring;
 #[cfg(all(test, windows))]
 mod testing;
 
-use windows_sys::Win32::Foundation::{EXCEPTION_BREAKPOINT, GetLastError, SetLastError};
+use windows_sys::Win32::Foundation::{
+    EXCEPTION_ACCESS_VIOLATION, EXCEPTION_BREAKPOINT, GetLastError, SetLastError,
+};
 use windows_sys::Win32::System::Diagnostics::Debug::{
     CONTEXT, EXCEPTION_POINTERS, EXCEPTION_RECORD,
 };
@@ -64,7 +67,7 @@ struct Guard {
     install: unsafe fn(Image) -> Result<(), String>,
 }
 
-const GUARDS: [Guard; 5] = [
+const GUARDS: [Guard; 6] = [
     Guard {
         switch: frame_pools::SWITCH,
         does: "a thread that asks a frame pool for memory before it is set up waits for it",
@@ -89,6 +92,11 @@ const GUARDS: [Guard; 5] = [
         switch: ambient_entry::SWITCH,
         does: "an entry of what stands around counts as there once it is made",
         install: ambient_entry::install,
+    },
+    Guard {
+        switch: leg_ik::SWITCH,
+        does: "a character whose shape is gone has its legs set as if the shape had no height",
+        install: leg_ik::install,
     },
 ];
 
@@ -141,6 +149,7 @@ pub(crate) unsafe fn answered(info: *mut EXCEPTION_POINTERS) -> bool {
         EXCEPTION_BREAKPOINT => {
             frame_pools::waited(record, context) || batch_contexts::waited(record, context)
         }
+        EXCEPTION_ACCESS_VIOLATION => leg_ik::answered(record, context),
         _ => false,
     };
     // SAFETY: as above.
@@ -156,6 +165,16 @@ fn stopped_at(stop: usize, record: &EXCEPTION_RECORD, context: &CONTEXT) -> bool
         && record.ExceptionFlags == 0
         && at(record.ExceptionAddress as usize)
         && at(context.Rip as usize)
+}
+
+/// Whether the instruction at `at` read from `address`, where nothing is.
+fn read_nothing(at: usize, address: usize, record: &EXCEPTION_RECORD, context: &CONTEXT) -> bool {
+    record.ExceptionCode == EXCEPTION_ACCESS_VIOLATION
+        && record.ExceptionFlags == 0
+        && record.NumberParameters >= 2
+        && record.ExceptionInformation[..2] == [0, address]
+        && record.ExceptionAddress as usize == at
+        && context.Rip as usize == at
 }
 
 #[cfg(test)]
