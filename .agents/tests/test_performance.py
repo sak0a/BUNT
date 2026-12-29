@@ -362,10 +362,10 @@ class MergeTests(unittest.TestCase):
         fixture(self.drive, focus=False)
         self.record(self.drive)
         self.assertIn("window focus not recorded in any run", self.check_merge("--drive", "drive"))
-        for folder in self.drive.glob("B*"):
+        for folder in self.drive.glob("B[0-9]"):
             newer_columns(folder)
         self.assertIn("window focus not recorded in A1, A2, A3, A4", self.check_merge("--drive", "drive"))
-        for folder in self.drive.glob("A*"):
+        for folder in self.drive.glob("A[0-9]"):
             newer_columns(folder)
         self.assertIn("TIMING_CLEAR", self.check_merge("--drive", "drive", expected=0))
 
@@ -1012,7 +1012,7 @@ class DriveTests(unittest.TestCase):
 
     def test_memory_growth_requires_review_even_under_budget(self):
         fixture(self.root)
-        for folder in self.root.glob("B*"):
+        for folder in self.root.glob("B[0-9]"):
             path = folder / "perf-1.csv"
             path.write_text(path.read_text().replace(",6572,", ",7500,"))
         report = self.cli(3)
