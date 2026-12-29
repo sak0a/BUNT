@@ -50,9 +50,9 @@
 //! every send that maps a chunk of theirs is followed by a signal of a fence of its own on the
 //! graphics queue (`Host::geometry_tiles_sent`), and the copy queue waits for it before the
 //! copies of that submission or any later one (`Host::copies_behind_tiles`): a copy into a
-//! piece runs with the piece's chunks mapped. The optional RDNA4 path also signals
-//! after unmap-only batches. A later write to another chunk of the same reserved
-//! buffer must wait for those edits too (#739). A copy queued for a piece released since
+//! piece runs with the piece's chunks mapped. A batch that only unmaps signals too: a later
+//! write to another chunk of the same reserved buffer must wait for those edits as well
+//! (#739). A copy queued for a piece released since
 //! may run with its chunk unmapped, and is dropped there: such a buffer is reserved only from
 //! tier 2, where "writes to NULL mappings are discarded" and reads of them give zeros (a read
 //! rounded up past a piece's end may reach a chunk with no memory).
@@ -677,20 +677,38 @@ pub(crate) fn send(host: &crate::host::Host) {
     if geometry_any && (!unmaps.is_empty() || !maps.is_empty()) && tiles_after_copies() {
         host.tiles_behind_copies();
     }
-    if !unmaps.is_empty() {
+    let unmapped = !unmaps.is_empty();
+    if unmapped {
         host.tiles_send(true, |queue| update(queue, &mut unmaps));
     }
     if !maps.is_empty() {
         host.tiles_send(false, |queue| update(queue, &mut maps));
     }
-    use jaxe_shader::emit::rdna4;
-    if geometry || (geometry_any && !unmaps.is_empty() && tiles_after_copies() && rdna4::enabled(rdna4::TILES)) {
+    if copies_wait(geometry, geometry_any && unmapped, tiles_after_copies()) {
         host.geometry_tiles_sent();
     }
     // The buffers before their pieces: no buffer left maps a piece given back.
     if !back.is_empty() || !ended.is_empty() {
         crate::host::retire((ended, back));
     }
+}
+
+/// Whether the copy queue's next writes wait for this send's edits of the pieces' buffers: where
+/// it `mapped` a chunk of theirs, always (a copy needs its chunk there), and where it only
+/// `unmapped` some, as a write to another chunk of the same reserved buffer is in the edit's way
+/// on any card (#739). Not only with `tiles` of `JAXE_RDNA4`: a run without that trial
+/// would have the race back.
+fn copies_wait(mapped: bool, unmapped: bool, ordered: bool) -> bool {
+    mapped || (unmapped && ordered)
+}
+
+#[test]
+fn copies_wait_for_unmaps_alone_whatever_the_rdna4_trials_are() {
+    assert!(copies_wait(false, true, true));
+    assert!(copies_wait(true, false, false));
+    // Nothing of theirs was edited, or `JAXE_TILES_AFTER_COPIES=0`.
+    assert!(!copies_wait(false, false, true));
+    assert!(!copies_wait(false, true, false));
 }
 
 /// Whether the pieces' mappings go behind the copy queue's writes ([`send`]): on unless
