@@ -7,7 +7,7 @@
 //! family found single ones of 5 to 59 ms in play (Tequila d87e27e3 and
 //! 86202cf7 with a GeForce card, Clancy 3d93c85), each the longest frame of its
 //! seconds. No such figure was taken on a Radeon card. The line says what there
-//! is to win on the machine it is read on.
+//! is to win on the machine it is read on, with `JAXE_TEXTURE_SLAB` off too.
 //!
 //! A making is timed around the host's calls alone: not its fill from the
 //! title's memory, nor a wait for the texture's own lock while another thread
@@ -43,8 +43,9 @@ const LONG: [Duration; 3] = [
     Duration::from_millis(16),
 ];
 
-/// What was made: a texture nothing on the card writes, by its bytes, or one
-/// that it does.
+/// What was made, by what a heap that is there could take of it
+/// (`crate::texslab`): a texture nothing on the card writes, by its bytes, or
+/// one that it does.
 const KINDS: [&str; 5] = ["to_1_mib", "to_4_mib", "to_8_mib", "larger", "card_written"];
 
 fn kind(bytes: u64, card_writes: bool) -> usize {
@@ -222,6 +223,7 @@ pub(super) fn report(last: bool) {
         table_waits_ms = stood_us as f64 / 1e3,
         longest_table_wait_ms = longest_stood_us as f64 / 1e3,
         placed_by_the_title = of(&stretch, By::Placed),
+        slab = crate::texslab::summary(),
         start_at_first_use = of(&all, By::Use),
         start_at_a_writes_end = of(&all, By::Statement),
         start_at_a_submission = of(&all, By::Submission),

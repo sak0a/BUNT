@@ -249,7 +249,7 @@ impl<T> Again<T> {
 const PASS_EVERY: u64 = 250;
 
 /// Lets go of memory the layer keeps for speed alone, the empty heaps of
-/// placed buffers. Whether there was any.
+/// placed buffers and of texture objects. Whether there was any.
 fn give_back() -> bool {
     static NEXT: AtomicU64 = AtomicU64::new(0);
     let (now, next) = (now_ms(), NEXT.load(Relaxed));
@@ -257,7 +257,7 @@ fn give_back() -> bool {
         && NEXT
             .compare_exchange(next, now + PASS_EVERY, Relaxed, Relaxed)
             .is_ok()
-        && crate::heaps::trim_empty(now, Some(0), false).1 > 0
+        && crate::heaps::trim_empty(now, Some(0), false).1 + crate::texslab::give_back() > 0
 }
 
 /// `make`, for what nobody can make later: a texture whose uploads and

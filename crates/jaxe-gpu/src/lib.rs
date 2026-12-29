@@ -115,6 +115,7 @@ mod submitzones;
 #[cfg(feature = "diagnostics")]
 pub mod tableslots;
 mod texheap;
+mod texslab;
 mod uploadjournal;
 mod xefg;
 pub mod xess;

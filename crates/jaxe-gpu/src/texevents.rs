@@ -4464,25 +4464,25 @@ fn lock_written(resource: crate::object::This, mode: u8, flagged: bool, wrote: b
 /// lock): it is filled whole from the texture's memory, which holds what
 /// its last event left there, ahead of the next submission's lists, and is
 /// fed from then on. One the host wrote is left to the host.
-pub(crate) fn object_made(resource: crate::object::This, host: &Arc<crate::resource::HostTexture>) {
+/// Whether every texel of it is written so: not where only its smaller levels
+/// were stated, nor for a texture of several planes (the first is filled).
+pub(crate) fn object_made(
+    resource: crate::object::This,
+    host: &Arc<crate::resource::HostTexture>,
+) -> bool {
     if crate::texture::host_wrote(resource as usize) {
         add(MADE_HOST_WROTE, 1);
-        return;
+        return false;
     }
     let Some((memory, desc)) = crate::resource::texture_memory(resource) else {
-        return;
+        return false;
     };
     // Until an event of the title's has filled this memory, its making says
     // nothing of when the bytes are complete (seen in a run: streamed textures
     // made for placed views were filled at making and changed some 70 frames
     // later with no event): the copy holds zeros until the first event.
-    let Some(from) = with_objects(|o| {
-        o.filled
-            .get(&(memory as u64))
-            .filter(|p| p.told)
-            .map(|p| p.from)
-    }) else {
-        return;
+    let Some(from) = told_from(memory as u64) else {
+        return false;
     };
     let kind = crate::resource::creation(resource);
     add(OBJECT_MADE + kind.index(), 1);
@@ -4492,7 +4492,31 @@ pub(crate) fn object_made(resource: crate::object::This, host: &Arc<crate::resou
         desc,
         host: Some(host.clone()),
     };
-    feed(memory as u64, vec![t], Fill::Made, &MADE_COUNTS, from);
+    let uploaded = feed(memory as u64, vec![t], Fill::Made, &MADE_COUNTS, from);
+    let [_, _, planes] = host.shape();
+    uploaded != 0 && from == 0 && planes == 1
+}
+
+/// The first level the last event of the title's at `memory` stated written
+/// (0: all); none where none did.
+fn told_from(memory: u64) -> Option<u32> {
+    with_objects(|o| o.filled.get(&memory).filter(|p| p.told).map(|p| p.from))
+}
+
+/// For the tests: an event stated the memory at `memory` written from level
+/// `from` on.
+#[cfg(test)]
+pub(crate) fn state_from(memory: u64, from: u32) {
+    stated(memory, Fill::Unmap, from);
+}
+
+/// Whether [`object_made`] is to fill all of a host copy of texture `resource`
+/// made now, as far as the statements say: what the copy starts as is then
+/// never read. A guess that does not hold is told by [`object_made`] itself.
+pub(crate) fn object_fills(resource: crate::object::This) -> bool {
+    !crate::texture::host_wrote(resource as usize)
+        && crate::resource::texture_memory(resource)
+            .is_some_and(|(memory, _)| told_from(memory as u64) == Some(0))
 }
 
 /// Where one class of event counts its uploads: textures uploaded, their

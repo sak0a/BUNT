@@ -1829,6 +1829,19 @@ pub(crate) fn retire_vec<T: 'static>(objects: Vec<T>) {
     }
 }
 
+/// For the tests: `run` with a submission counted as running until it calls
+/// what it is given. Run alone.
+#[cfg(test)]
+pub(crate) fn with_a_submission_running(run: impl FnOnce(&dyn Fn())) {
+    assert_eq!(started(), finished());
+    let flight = STARTED.fetch_add(1, Ordering::AcqRel) + 1;
+    run(&|| {
+        FINISHED.store(flight, Ordering::Release);
+        bury(flight);
+    });
+    assert_eq!(started(), finished());
+}
+
 /// Drops what waited for submissions up to `finished`.
 fn bury(finished: u64) {
     let done: Vec<(u64, Retired)> = {

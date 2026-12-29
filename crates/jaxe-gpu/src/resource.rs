@@ -1625,29 +1625,150 @@ fn hosted_by(this: This, make: Option<makes::By>, borrowed: bool) -> Option<Made
         if r.host.refused.load(Relaxed) {
             return None;
         }
-        let clear = r
-            .host
-            .clear
-            .as_ref()
-            .map_or(std::ptr::null(), |c| std::ptr::from_ref(c).cast::<c_void>());
-        // In the layout the title created it with, as the host has that
-        // layout (`crate::barriers`): the title's barriers of it start
-        // there.
-        let layout = crate::barriers::made_in(r.host.layout, r.desc.flags & 6 == 6);
-        // A title's object at an address may be a member of the alias
-        // pool, placed in its heap (`crate::poolheap`).
-        let at = match r.backing {
-            Backing::Address(at) if !r.host.placed.load(Relaxed) => at as usize,
-            _ => 0,
+        let recipe = Recipe::of(r);
+        let holds = if crate::texslab::on() {
+            starts_as(this)
+        } else {
+            crate::texslab::Holds::Zeros
         };
-        let since = std::time::Instant::now();
-        let made_now = host_texture(&r.desc, layout, clear, Some(&r.host.casts), at);
-        let took = since.elapsed();
-        let Some((texture, casts, is_pooled)) = made_now else {
-            makes::made(by, (r.desc.numbers(), 0), !fills(&r.desc), took);
+        // A texture of the title's events: filled whole from title memory
+        // now (what its last event left there), ahead of the next
+        // submission, and fed from then on. Under the lock: a thread that
+        // asks for the host copy finds it fed once its upload is queued.
+        // So is one the host writes that the title wrote by a lock.
+        let fill = |side: &Side| {
+            (r.host.evented.load(Relaxed) || r.host.locked.load(Relaxed))
+                && crate::texevents::object_made(this, &side.made.0)
+        };
+        let again = || {
+            crate::texslab::made_again();
+            recipe
+                .make(by, crate::texslab::Holds::Zeros)
+                .map(|m| Side::new(this, r, m))
+        };
+        let side = recipe
+            .make(by, holds)
+            .map(|m| Side::new(this, r, m))
+            .and_then(|side| fill_or_again(side, |side| side.used, fill, again));
+        let Some(side) = side else {
             r.host.refused.store(true, Relaxed);
             return None;
         };
+        COPIES_MADE.fetch_add(1, Relaxed);
+        *made = Some(side.made);
+        // Slots the title wrote with views of it while it had no host copy
+        // are made before the next submission runs.
+        crate::descriptor::texture_made(this as usize);
+    }
+    // Publish the permanent pin under the same lock as reclamation, before
+    // any reference can escape. An unsuccessful lookup does not pin.
+    if borrowed && !r.host.borrowed.load(Relaxed) {
+        r.host.borrowed.store(true, Relaxed);
+    }
+    made.clone()
+}
+
+/// What the host copy of title texture `this` may start as: anything only if
+/// its making fills all of it from the title's memory.
+fn starts_as(this: This) -> crate::texslab::Holds {
+    use std::sync::atomic::Ordering::Relaxed;
+    let host = &resource(this).host;
+    if (host.evented.load(Relaxed) || host.locked.load(Relaxed))
+        && crate::texevents::object_fills(this)
+    {
+        crate::texslab::Holds::Anything
+    } else {
+        crate::texslab::Holds::Zeros
+    }
+}
+
+/// `made`, after `fill`, which says whether all of it is written before it is
+/// read. One that may show another texture's texels (`used`) and is not
+/// written whole is let go for one `again` makes on zeros, filled in its turn:
+/// what the title's memory does not give reads as zeros, as in any texture
+/// just made.
+fn fill_or_again<T>(
+    made: T,
+    used: impl Fn(&T) -> bool,
+    fill: impl Fn(&T) -> bool,
+    again: impl FnOnce() -> Option<T>,
+) -> Option<T> {
+    if fill(&made) || !used(&made) {
+        return Some(made);
+    }
+    drop(made);
+    let made = again()?;
+    fill(&made);
+    Some(made)
+}
+
+/// What the host copy of a title texture is made by: all the making takes of
+/// the object.
+struct Recipe {
+    desc: ResourceDesc,
+    layout: u32,
+    clear: Option<[u32; 5]>,
+    casts: Box<[u32]>,
+    /// The address of a title's object at an address, which may be a member
+    /// of the alias pool, placed in its heap (`crate::poolheap`); 0: none.
+    at: usize,
+}
+
+impl Recipe {
+    fn of(r: &Resource) -> Recipe {
+        use std::sync::atomic::Ordering::Relaxed;
+        Recipe {
+            desc: r.desc,
+            // In the layout the title created it with, as the host has that
+            // layout (`crate::barriers`): the title's barriers of it start
+            // there.
+            layout: crate::barriers::made_in(r.host.layout, r.desc.flags & 6 == 6),
+            clear: r.host.clear,
+            casts: r.host.casts.clone(),
+            at: match r.backing {
+                Backing::Address(at) if !r.host.placed.load(Relaxed) => at as usize,
+                _ => 0,
+            },
+        }
+    }
+
+    /// The texture, made now for `by`; none where the host refuses it.
+    fn make(&self, by: makes::By, holds: crate::texslab::Holds) -> Option<HostMade> {
+        let clear = self
+            .clear
+            .as_ref()
+            .map_or(std::ptr::null(), |c| std::ptr::from_ref(c).cast::<c_void>());
+        let since = std::time::Instant::now();
+        let made = host_texture(
+            &self.desc,
+            self.layout,
+            clear,
+            Some((&self.casts, holds)),
+            self.at,
+        );
+        let took = since.elapsed();
+        if made.is_none() {
+            makes::made(by, (self.desc.numbers(), 0), !fills(&self.desc), took);
+        }
+        made.map(|made| HostMade {
+            by: Some((by, took)),
+            ..made
+        })
+    }
+}
+
+/// A title texture's host side as it was just made, seen by nobody yet.
+struct Side {
+    made: Made,
+    /// [`HostMade::used`].
+    used: bool,
+}
+
+impl Side {
+    /// The host side of `this` (`r`) of the texture `m` made for it.
+    fn new(this: This, r: &Resource, m: HostMade) -> Side {
+        use std::sync::atomic::Ordering::Relaxed;
+        let texture = m.texture;
         // Over the name `host_texture` gave it: the title's object, and the
         // name the title gave that, for a report of a fault on the card.
         crate::host::name(&texture, || {
@@ -1676,12 +1797,16 @@ fn hosted_by(this: This, make: Option<makes::By>, borrowed: bool) -> Option<Made
                 "depth textures: one with unordered access made"
             );
         }
+        let layout = crate::barriers::made_in(r.host.layout, r.desc.flags & 6 == 6);
         let mut host = HostTexture::new(texture, layout);
         host.filled = fills(&r.desc);
-        makes::made(by, (r.desc.numbers(), host.bytes), !host.filled, took);
-        if let Some(twin) = &twin {
-            let bytes = twin.colour.bytes + twin.plane.as_ref().map_or(0, |p| p.bytes);
-            makes::made(by, (r.desc.numbers(), bytes), true, twin_took);
+        if let Some((by, took)) = m.by {
+            let shape = r.desc.numbers();
+            makes::made(by, (shape, host.bytes), !host.filled, took);
+            if let Some(twin) = &twin {
+                let bytes = twin.colour.bytes + twin.plane.as_ref().map_or(0, |p| p.bytes);
+                makes::made(by, (shape, bytes), true, twin_took);
+            }
         }
         // texture_at creates internal read views in COMMON. A matching
         // render target may appear after we create this copy. Track these
@@ -1691,35 +1816,19 @@ fn hosted_by(this: This, make: Option<makes::By>, borrowed: bool) -> Option<Made
             debug_assert_eq!(layout, crate::barriers::LAYOUT_COMMON);
             host.rest = Some(0);
         }
-        host.pooled = is_pooled;
-        if !casts.is_empty() {
+        host.pooled = m.pooled;
+        if !m.casts.is_empty() {
             use crate::formatviews::{N, add};
             add(N::Made, 1);
             add(N::Alive, 1);
             add(N::AliveBytes, host.bytes);
-            host.casts = casts;
+            host.casts = m.casts;
         }
-        COPIES_MADE.fetch_add(1, Relaxed);
-        let host = std::sync::Arc::new(host);
-        // A texture of the title's events: filled whole from title memory
-        // now (what its last event left there), ahead of the next
-        // submission, and fed from then on. Under the lock: a thread that
-        // asks for the host copy finds it fed once its upload is queued.
-        // So is one the host writes that the title wrote by a lock.
-        if r.host.evented.load(Relaxed) || r.host.locked.load(Relaxed) {
-            crate::texevents::object_made(this, &host);
+        Side {
+            made: (std::sync::Arc::new(host), twin),
+            used: m.used,
         }
-        *made = Some((host, twin));
-        // Slots the title wrote with views of it while it had no host copy
-        // are made before the next submission runs.
-        crate::descriptor::texture_made(this as usize);
     }
-    // Publish the permanent pin under the same lock as reclamation, before
-    // any reference can escape. An unsuccessful lookup does not pin.
-    if borrowed && !r.host.borrowed.load(Relaxed) {
-        r.host.borrowed.store(true, Relaxed);
-    }
-    made.clone()
 }
 
 /// A slot made inside a submission's drain found texture `resource` stated
@@ -2433,6 +2542,20 @@ fn host_desc(desc: &ResourceDesc) -> ResourceDesc {
     d
 }
 
+/// A host texture just made ([`host_texture`]).
+struct HostMade {
+    texture: windows::Win32::Graphics::Direct3D12::ID3D12Resource,
+    /// The formats outside its family it is castable to.
+    casts: Box<[u32]>,
+    /// Placed in the alias pool's shared heap ([`HostTexture::pooled`]).
+    pooled: bool,
+    /// Placed where another texture was, whose texels it shows until it is
+    /// written (`crate::texslab`).
+    used: bool,
+    /// For a title texture: what asked for it, and how long the host took.
+    by: Option<(makes::By, std::time::Duration)>,
+}
+
 /// A host texture like the title's: same description, in GPU memory,
 /// without the console's layout and flags. With the formats outside its
 /// family it is castable to (`crate::formatviews::casts_for`; `title`: the
@@ -2444,18 +2567,16 @@ fn host_desc(desc: &ResourceDesc) -> ResourceDesc {
 /// memory is the layer's own, placed in a heap in legacy state `state`.
 /// `at`: the address of a title's object at an address (0: none): one in
 /// the alias pool is placed in the pool's heap where its host copies share
-/// memory (`crate::poolheap`), else and otherwise committed.
+/// memory (`crate::poolheap`), else and otherwise committed, or placed in
+/// memory that is there and holds what `title` says (`crate::texslab`,
+/// off by default).
 fn host_texture(
     desc: &ResourceDesc,
     state: u32,
     clear: *const c_void,
-    title: Option<&[u32]>,
+    title: Option<(&[u32], crate::texslab::Holds)>,
     at: usize,
-) -> Option<(
-    windows::Win32::Graphics::Direct3D12::ID3D12Resource,
-    Box<[u32]>,
-    bool,
-)> {
+) -> Option<HostMade> {
     // (The description it is made with: [`host_desc`].)
     use windows::Win32::Graphics::Direct3D12::*;
     if desc.dimension == BUFFER {
@@ -2506,7 +2627,7 @@ fn host_texture(
     // A texture the title placed ([`placed_host_texture`]): a piece of a
     // heap that stays (`crate::texheap`), not a committed texture of its
     // own, which the title's streaming would make by the thousand a second.
-    let Some(title) = title else {
+    let Some((title, holds)) = title else {
         let _zone = jaxe_tracy::zone!("host texture: placed in a heap");
         let state = D3D12_RESOURCE_STATES(crate::host::legal_for(
             d.flags,
@@ -2515,7 +2636,13 @@ fn host_texture(
         let texture = crate::texheap::texture(host, (&raw const d).cast(), state)?;
         name(&texture, false);
         crate::host::note_texture(what, &texture);
-        return Some((texture, Box::default(), false));
+        return Some(HostMade {
+            texture,
+            casts: Box::default(),
+            pooled: false,
+            used: false,
+            by: None,
+        });
     };
     let legacy = crate::barriers::legacy::enabled();
     let device = if legacy { None } else { Some(host.device10()?) };
@@ -2545,6 +2672,8 @@ fn host_texture(
         SamplerFeedbackMipRegion: D3D12_MIP_REGION::default(),
     };
     let pooled = std::cell::Cell::new(false);
+    // Placed by `crate::texslab`: whether where another texture was.
+    let slab = std::cell::Cell::new(None);
     let in_pool = if at != 0 {
         crate::poolheap::texture(at, &plain)
     } else {
@@ -2601,6 +2730,24 @@ fn host_texture(
                     });
                 }
             }
+        }
+        if in_pool.is_none()
+            && clear_value.is_none()
+            && let Some(placed) = crate::texslab::texture(
+                host,
+                device,
+                &crate::texslab::Shape {
+                    desc: &plain,
+                    desc1: &desc1,
+                    layout: D3D12_BARRIER_LAYOUT(state as i32),
+                    state: crate::barriers::legacy::state(state, d.flags),
+                    casts: &formats,
+                },
+                holds,
+            )
+        {
+            slab.set(Some(placed.used));
+            return Ok(Some(placed.texture));
         }
         let _zone = jaxe_tracy::zone!("host texture: CreateCommittedResource3");
         // SAFETY: a description of the host's layout, a clear value of the
@@ -2671,8 +2818,9 @@ fn host_texture(
     }
     match made {
         Ok(Some(t)) => {
-            // (One placed in the alias pool's heap is counted with the heap.)
-            if !pooled.get() {
+            // (One placed in the alias pool's heap, or in one of
+            // `crate::texslab`'s, is counted with the heap.)
+            if !pooled.get() && slab.get().is_none() {
                 crate::hostmem::committed(crate::hostmem::Pool::Textures, &heap, &t);
                 if let Some(priority) = crate::residency::for_texture_flags(d.flags) {
                     crate::residency::set_resource(&host.device, &t, priority);
@@ -2680,7 +2828,13 @@ fn host_texture(
             }
             name(&t, !casts.is_empty());
             crate::host::note_texture(what, &t);
-            Some((t, casts.into_boxed_slice(), pooled.get()))
+            Some(HostMade {
+                texture: t,
+                casts: casts.into_boxed_slice(),
+                pooled: pooled.get(),
+                used: slab.get().unwrap_or(false),
+                by: None,
+            })
         }
         made => {
             tracing::warn!(error = ?made.err(), desc = ?d, layout = state, "no host texture");
@@ -3449,7 +3603,7 @@ pub(crate) fn placed_host_texture(
         None,
         0,
     )
-    .map(|(t, _, _)| t)
+    .map(|made| made.texture)
 }
 
 /// Textures the title placed in its own memory and views without a
@@ -4060,3 +4214,5 @@ mod makes;
 
 #[cfg(test)]
 mod alias_tests;
+#[cfg(test)]
+mod heap_tests;
