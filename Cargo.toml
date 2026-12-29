@@ -51,8 +51,9 @@ opus-pure = "0.2.4"
 # The `jaxe` binary's global allocator (MIT; Microsoft's mimalloc, built
 # from source as the `mimalloc` crate bundles it). Its per-thread heaps keep
 # the translation workers and the title's threads from queueing on the system
-# heap's locks.
-mimalloc = { version = "0.1.52", default-features = false }
+# heap's locks. Not below 3.4.0: 3.3.x (crate 0.1.49 to 0.1.52) crashes where
+# a thread of an overlay ran before `main` (`apps/jaxe/src/allocator`).
+mimalloc = { version = "3.7.3", default-features = false }
 # Optional native Steam Input API support (Steamworks; disabled by default).
 steamworks = "0.13.1"
 
