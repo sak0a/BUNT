@@ -42,6 +42,8 @@ use windows::core::s;
 
 use crate::host::{HostList, host};
 
+pub(crate) mod asked;
+
 // Written for both compilers `D3DCompile` may be: Microsoft's and, under
 // Wine, vkd3d-shader's, which lacks `ByteAddressBuffer`/`RWByteAddressBuffer`
 // methods, `[allow_uav_condition]`, and embedded `[RootSignature(...)]`.

@@ -10222,8 +10222,15 @@ impl State {
             };
             #[cfg(not(feature = "diagnostics"))]
             let checked = false;
-            // (A clamp or a check bound its own compute pipeline and root.)
-            if parts.is_some() || mesh_check.is_some() || rt_checked || checked {
+            let counted = kind == DISPATCH
+                && max == 1
+                && count.is_none()
+                && crate::indirect::asked::on()
+                && p.stages.first().is_some_and(|s| {
+                    crate::indirect::asked::record(list, (&args.buffer, offset), &s.shader.hash)
+                });
+            // (A clamp, a check or a count bound its own compute pipeline and root.)
+            if parts.is_some() || mesh_check.is_some() || rt_checked || checked || counted {
                 self.host_pipeline = 0;
                 self.host_depth_bias = None;
                 self.host_roots[1] = 0;
