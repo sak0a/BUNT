@@ -333,6 +333,9 @@ struct Disk {
     whole: u64,
     shaders: HashSet<String>,
     shaders_whole: u64,
+    /// Each catalog's length when it was last read or written here, a torn
+    /// record at its end included ([`changed`]).
+    sizes: [u64; 2],
     quads: usage::Usage,
     used: usage::Usage,
     drawn: usage::Usage,
@@ -378,10 +381,25 @@ fn read_catalog(dir: &Path, name: &str) -> std::io::Result<Vec<u8>> {
     }
 }
 
+/// Whether another program removed a catalog, put one back or cut it since: an
+/// append at the length known here would then cut it short, or leave zeros
+/// before the new records, which no reader gets past.
+fn changed(dir: &Path, sizes: [u64; 2]) -> bool {
+    [FILE, SHADERS_FILE]
+        .into_iter()
+        .zip(sizes)
+        .any(|(name, size)| std::fs::metadata(dir.join(name)).map_or(0, |m| m.len()) != size)
+}
+
 fn read_disk(dir: &Path) -> std::io::Result<Disk> {
-    let (records, whole) = parse(&read_catalog(dir, FILE)?);
+    let bytes = read_catalog(dir, FILE)?;
+    let mut sizes = [bytes.len() as u64, 0];
+    let (records, whole) = parse(&bytes);
+    drop(bytes);
+    let bytes = read_catalog(dir, SHADERS_FILE)?;
+    sizes[1] = bytes.len() as u64;
     let mut shaders = HashSet::new();
-    let shaders_whole = visit_shaders(&read_catalog(dir, SHADERS_FILE)?, |hash, _| {
+    let shaders_whole = visit_shaders(&bytes, |hash, _| {
         shaders.insert(hash.to_hex()[..16].to_owned());
     });
     Ok(Disk {
@@ -389,6 +407,7 @@ fn read_disk(dir: &Path) -> std::io::Result<Disk> {
         whole,
         shaders,
         shaders_whole,
+        sizes,
         quads: usage::Usage::default(),
         used: usage::Usage::default(),
         drawn: usage::Usage::default(),
@@ -408,11 +427,12 @@ pub(crate) fn save() -> Option<std::io::Result<(usize, usize)>> {
     // Build both indexes before taking any queued records. Leave them
     // pending on error and retry the reads on the next save.
     let disk = match &mut *disk {
-        Some(index) => index,
-        slot @ None => {
+        Some(index) if !changed(dir, index.sizes) => index,
+        slot => {
             if !waiting() {
                 return None;
             }
+            *slot = None;
             match read_disk(dir) {
                 Ok(index) => slot.insert(index),
                 Err(e) => return Some(Err(e)),
@@ -476,6 +496,7 @@ pub(crate) fn save() -> Option<std::io::Result<(usize, usize)>> {
         ) {
             Ok(whole) => {
                 disk.shaders_whole = whole;
+                disk.sizes[1] = whole;
                 disk.shaders
                     .extend(new_shaders.into_iter().map(|(hash, _)| hash));
             }
@@ -487,7 +508,10 @@ pub(crate) fn save() -> Option<std::io::Result<(usize, usize)>> {
     }
     if !new.is_empty() {
         match append(&dir.join(FILE), disk.whole, TAG, &new) {
-            Ok(whole) => disk.whole = whole,
+            Ok(whole) => {
+                disk.whole = whole;
+                disk.sizes[0] = whole;
+            }
             Err(e) => {
                 put_back(Vec::new(), new, new_quads, new_used, new_drawn, new_hots);
                 return Some(Err(e));
@@ -1072,6 +1096,80 @@ mod tests {
         ] {
             assert_eq!(std::fs::read_to_string(dir.join(name)).unwrap(), expected);
         }
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    /// Another program took a catalog away or put another in its place while
+    /// this run knew its length. The cache directory lives for the process.
+    #[test]
+    fn a_catalog_changed_by_another_program_keeps_every_complete_record() {
+        const CHILD: &str = "JAXE_TEST_CATALOG_CHANGED";
+        let Ok(case) = std::env::var(CHILD) else {
+            #[cfg(not(windows))]
+            let _guard = usage::TEST_SPAWN.write().unwrap();
+            for case in ["put back", "taken away", "untouched"] {
+                let out = std::process::Command::new(std::env::current_exe().unwrap())
+                    .args([
+                        "--exact",
+                        "pipeline::created::tests::a_catalog_changed_by_another_program_keeps_every_complete_record",
+                    ])
+                    .env(CHILD, case)
+                    .output()
+                    .unwrap();
+                let log = String::from_utf8_lossy(&out.stdout);
+                assert!(
+                    out.status.success() && log.contains("1 passed"),
+                    "{case}: {log}"
+                );
+            }
+            return;
+        };
+        let dir = std::env::temp_dir().join(format!("jaxe-catalog-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir(&dir).unwrap();
+        super::super::use_pipeline_cache(dir.clone());
+        let create = |n: usize| {
+            let shader = super::super::shader("pixel", format!("shader {n}").as_bytes());
+            let mut record = Record::new(false);
+            record.shader(&shader);
+            note(&format!("key {n}"), &record, &[shader]);
+        };
+        let both = [SHADERS_FILE, FILE];
+        // Five records and their shaders of an earlier run.
+        (0..5).for_each(create);
+        save().unwrap().unwrap();
+        let earlier = both.map(|name| std::fs::read(dir.join(name)).unwrap());
+        // The index of this run is of a catalog with one record.
+        *DISK.lock().unwrap() = None;
+        for name in both {
+            std::fs::remove_file(dir.join(name)).unwrap();
+        }
+        create(5);
+        save().unwrap().unwrap();
+        assert_eq!(list().len(), 1);
+        let expected = match case.as_str() {
+            "put back" => {
+                for (name, bytes) in both.iter().zip(&earlier) {
+                    std::fs::write(dir.join(name), bytes).unwrap();
+                }
+                6
+            }
+            "taken away" => {
+                for name in both {
+                    std::fs::remove_file(dir.join(name)).unwrap();
+                }
+                1
+            }
+            _ => 2,
+        };
+        create(6);
+        save().unwrap().unwrap();
+        // What the next start reads.
+        assert_eq!(list().len(), expected, "{case}: records");
+        let bytes = container_bytes();
+        let mut containers = 0;
+        assert_eq!(visit_shaders(&bytes, |_, _| containers += 1), bytes.len() as u64);
+        assert_eq!(containers, expected, "{case}: shaders");
         std::fs::remove_dir_all(dir).unwrap();
     }
 
