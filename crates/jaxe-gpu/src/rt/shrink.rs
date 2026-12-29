@@ -98,22 +98,41 @@ fn matches_source<T>(current: Option<&Arc<T>>, expected: &Weak<T>) -> bool {
     current.is_some_and(|s| std::ptr::eq(Arc::as_ptr(s), expected.as_ptr()))
 }
 
-fn publish(p: &Pending) {
-    let mut table = map();
-    let Some(s) = table.as_mut().and_then(|m| m.get_mut(&p.name)) else {
-        return;
-    };
-    if !matches_source(s.lease.as_ref(), &p.source) || s.top || s.size <= p.bytes {
-        return;
-    }
+/// Gives the structure its compacted place in `m`: the bytes saved, `None` where it is another by now.
+fn published(m: &mut Structures, p: &Pending) -> Option<u64> {
+    let mut saved = 0;
     // Existing top levels keep their leases. Only subsequent instance
     // tables resolve the new address. The position range is unchanged.
-    let saved = s.size - p.bytes;
-    s.size = p.bytes;
-    s.gpu = p.target.gpu;
-    s.resource = p.target.resource.clone();
-    s.lease = Some(p.target.clone());
-    BOTTOMS.fetch_add(1, Ordering::Relaxed);
+    m.change(p.name, |s| {
+        if !matches_source(s.lease.as_ref(), &p.source) || s.top || s.size <= p.bytes {
+            return false;
+        }
+        saved = s.size - p.bytes;
+        s.size = p.bytes;
+        s.gpu = p.target.gpu;
+        s.resource = p.target.resource.clone();
+        s.lease = Some(p.target.clone());
+        true
+    })
+    .then_some(saved)
+}
+
+/// What [`step`] does with a compaction the card has run, in `m`.
+#[cfg(test)]
+pub(super) fn compact_for_test(m: &mut Structures, name: u64, source: Weak<Lease>, target: Arc<Lease>) -> bool {
+    let bytes = target.len;
+    let fence = Fence {
+        recording: Weak::new(),
+        last: Arc::new(AtomicU64::new(1)),
+    };
+    published(m, &Pending { name, source, target, bytes, fence }).is_some()
+}
+
+fn publish(p: &Pending) {
+    let mut table = map();
+    let Some(saved) = table.as_mut().and_then(|m| published(m, p)) else {
+        return;
+    };
     drop(table);
     if !REPORTED.swap(true, Ordering::Relaxed) {
         tracing::info!(

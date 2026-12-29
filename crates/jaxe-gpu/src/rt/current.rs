@@ -2,7 +2,7 @@
 //! describe a different build than the one the GPU will see. Its GPU address
 //! is already stable in Jaxe. Pin the bottom levels and triangle copies of
 //! the submitted build as well, without modifying a closed command list.
-use super::{Holds, HostList, Range, Structure};
+use super::{Holds, HostList, Range, Ranges, Structure};
 use std::sync::{
     Arc, Mutex, OnceLock,
     atomic::{AtomicU64, Ordering::Relaxed},
@@ -31,7 +31,7 @@ struct Submitted {
     gpu: u64,
     offset: u64,
     holds: Option<Arc<Holds>>,
-    copies: Option<Arc<Vec<Arc<Range>>>>,
+    copies: Option<Arc<Ranges>>,
 }
 
 impl Slot {
@@ -72,7 +72,7 @@ pub(super) fn build(
     gpu: u64,
     array: Option<&Arc<Range>>,
     holds: &Option<Arc<Holds>>,
-    copies: &Option<Arc<Vec<Arc<Range>>>>,
+    copies: &Option<Arc<Ranges>>,
     source: Option<(u64, &Arc<Range>)>,
 ) {
     let Some((slot, offset)) = array.and_then(|a| Some((a.submitted.clone()?, a.at))) else {

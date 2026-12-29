@@ -327,7 +327,7 @@ fn retire_inner(s: Structure, explicit: bool) -> Option<Structure> {
     old.first
 }
 
-fn recover(m: &mut BTreeMap<u64, Structure>, dest: u64, next: &Recipe) -> bool {
+fn recover(m: &mut Structures, dest: u64, next: &Recipe) -> bool {
     if !next.placed || !recover_enabled() || m.contains_key(&dest) {
         return false;
     }

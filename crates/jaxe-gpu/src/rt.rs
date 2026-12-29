@@ -1324,7 +1324,7 @@ struct Structure {
     /// array (none for a bottom level whose copy was refused, or with no triangles).
     range: Option<Arc<Range>>,
     /// A top level: the copies of the bottom levels alive when it was built.
-    ranges: Option<Arc<Vec<Arc<Range>>>>,
+    ranges: Option<Arc<Ranges>>,
     /// Built with `ALLOW_COMPACTION` (a clone keeps the flag; a compacted structure is not
     /// compacted again).
     compactable: bool,
@@ -1397,7 +1397,37 @@ unsafe impl Send for Structure {}
 /// title allocates, a title address of streamed memory for a prebuilt one (the two never meet:
 /// [`structure_buffer`]). A range of streamed memory taken back finds the prebuilt structures
 /// named in it ([`released`]); a block released, the structures in it ([`freed`]).
-static MAP: Mutex<Option<BTreeMap<u64, Structure>>> = Mutex::new(None);
+static MAP: Mutex<Option<Structures>> = Mutex::new(None);
+
+/// The structures by name, and the pages of names ([`live_page_of`]) in which a bottom level came,
+/// went or was replaced since [`live`] last took them. Read as the map it is. It changes through
+/// [`put`], [`gone`] and [`Structures::change`] alone, and each notes the page: no change of a
+/// bottom level goes past the table [`live`] makes.
+#[derive(Default)]
+struct Structures {
+    by_name: BTreeMap<u64, Structure>,
+    changed: BTreeSet<u64>,
+}
+
+impl std::ops::Deref for Structures {
+    type Target = BTreeMap<u64, Structure>;
+    fn deref(&self) -> &Self::Target {
+        &self.by_name
+    }
+}
+
+impl Structures {
+    /// The structure at `at`, a bottom level, changed in its place by `change`, which says whether
+    /// it did.
+    fn change(&mut self, at: u64, change: impl FnOnce(&mut Structure) -> bool) -> bool {
+        let changed = self.by_name.get_mut(&at).is_some_and(change);
+        if changed {
+            self.changed.insert(live_page_of(at));
+            BOTTOMS.fetch_add(1, Ordering::Relaxed);
+        }
+        changed
+    }
+}
 
 /// The last answer of each post-build slot of the title's staging buffer (its
 /// address): the layer buffer holding the compacted size and where in its mapping. The title
@@ -1428,7 +1458,7 @@ pub(crate) fn size_copied(l: &HostList, to: usize, from: usize, len: u64) -> boo
     true
 }
 
-fn map() -> std::sync::MutexGuard<'static, Option<BTreeMap<u64, Structure>>> {
+fn map() -> std::sync::MutexGuard<'static, Option<Structures>> {
     MAP.lock().unwrap_or_else(|e| e.into_inner())
 }
 
@@ -1453,20 +1483,27 @@ fn bottom(s: &Structure) -> Option<(u64, usize, usize, Option<(u64, u32, u32)>)>
 }
 
 /// Maps `s` at `at`.
-fn put(m: &mut BTreeMap<u64, Structure>, at: u64, s: Structure) {
+fn put(m: &mut Structures, at: u64, s: Structure) {
     let new = bottom(&s);
     #[cfg(feature = "diagnostics")]
     with(&ENDED, |e| e.remove(&at));
-    let old = m.insert(at, s);
-    if new != old.as_ref().and_then(bottom) {
+    let old = m.by_name.insert(at, s);
+    let old = old.as_ref().and_then(bottom);
+    // (Also where the instance pass reads the same of both, which calls for no new table: the
+    // next one made holds the span and the range of this one, not of the one before.)
+    if new.is_some() || old.is_some() {
+        m.changed.insert(live_page_of(at));
+    }
+    if new != old {
         BOTTOMS.fetch_add(1, Ordering::Relaxed);
     }
 }
 
 /// Takes the structure mapped at `at` out.
-fn gone(m: &mut BTreeMap<u64, Structure>, at: u64) -> Option<Structure> {
-    let old = m.remove(&at);
+fn gone(m: &mut Structures, at: u64) -> Option<Structure> {
+    let old = m.by_name.remove(&at);
     if old.as_ref().is_some_and(|s| !s.top) {
+        m.changed.insert(live_page_of(at));
         BOTTOMS.fetch_add(1, Ordering::Relaxed);
     }
     old
@@ -1538,12 +1575,16 @@ struct Live {
     table: Vec<u64>,
     offsets: Vec<u32>,
     holds: Arc<Holds>,
-    ranges: Arc<Vec<Arc<Range>>>,
+    ranges: Arc<Ranges>,
 }
+
 // SAFETY: D3D12 objects are free-threaded.
 unsafe impl Send for Live {}
 // SAFETY: as above.
 unsafe impl Sync for Live {}
+
+/// The copies' ranges of the bottom levels, by [`LivePage`].
+type Ranges = Vec<Arc<Vec<Arc<Range>>>>;
 
 impl Live {
     // Owned by this bottom-level generation and every recording list using it.
@@ -1570,62 +1611,172 @@ impl Live {
 /// [`Live`]s made, for the report.
 static TABLES: AtomicU64 = AtomicU64::new(0);
 
-/// The last [`Live`] made and the count of [`BOTTOMS`] it was made at.
-static LIVE: Mutex<Option<(u64, Arc<Live>)>> = Mutex::new(None);
+/// Bottom levels are named in 4 MiB pages of addresses: the part of the table [`live`] makes again
+/// for a change of one of them.
+const LIVE_PAGE_SHIFT: u32 = 22;
 
-/// The bottom levels alive now ([`Live`]): the one made last while no bottom level changed
-/// since, else made here (the map is locked for the reading of its entries only).
-fn live() -> Arc<Live> {
-    let mut kept = LIVE.lock().unwrap_or_else(|e| e.into_inner());
-    let (at, table, offsets, buffers, leases, spans, ranges) = {
-        let m = map();
-        let at = BOTTOMS.load(Ordering::Relaxed);
-        if let Some((made_at, live)) = kept.as_ref()
-            && *made_at == at
-        {
-            return live.clone();
+fn live_page_of(name: u64) -> u64 {
+    name >> LIVE_PAGE_SHIFT
+}
+
+/// The part of [`Live`] of one page of names. Never changed once made: every [`Live`] made while
+/// nothing changes in the page has it, and the top levels built from those hold the same one.
+struct LivePage {
+    table: Vec<u64>,
+    offsets: Vec<u32>,
+    holds: Arc<PageHolds>,
+    ranges: Arc<Vec<Arc<Range>>>,
+}
+// SAFETY: D3D12 objects are free-threaded.
+unsafe impl Send for LivePage {}
+
+impl LivePage {
+    /// Of the bottom levels among `structures`, in the order given; `None` where there is none.
+    fn of<'a>(structures: impl Iterator<Item = (&'a u64, &'a Structure)> + Clone) -> Option<LivePage> {
+        let count = structures.clone().filter(|(_, s)| !s.top).count();
+        if count == 0 {
+            return None;
         }
         // Build the persistent arrays directly from the map. The old
         // intermediate tuple Vec cloned every resource and Arc, then
         // cloned the Arcs again into the arrays below.
-        let count = m
-            .as_ref()
-            .map_or(0, |m| m.values().filter(|s| !s.top).count());
-        let items = m
-            .as_ref()
-            .into_iter()
-            .flat_map(|m| m.iter())
-            .map(|(&address, s)| {
-                (
-                    s.top,
-                    address,
-                    s.gpu,
-                    s.range.as_ref().map_or(NONE, |r| r.at as u32),
-                    &s.resource,
-                    s.lease.as_ref(),
-                    s.span.as_ref(),
-                    s.range.as_ref(),
-                )
-            });
+        let items = structures.map(|(&address, s)| {
+            (
+                s.top,
+                address,
+                s.gpu,
+                s.range.as_ref().map_or(NONE, |r| r.at as u32),
+                &s.resource,
+                s.lease.as_ref(),
+                s.span.as_ref(),
+                s.range.as_ref(),
+            )
+        });
         let (table, offsets, buffers, leases, spans, ranges) =
             live_parts(items, count, |r| r.as_raw() as usize);
-        (at, table, offsets, buffers, leases, spans, ranges)
+        crate::work::TABLE_READ.fetch_add(count as u64, Ordering::Relaxed);
+        Some(LivePage {
+            table,
+            offsets,
+            holds: Arc::new(PageHolds {
+                buffers,
+                leases,
+                spans,
+            }),
+            ranges: Arc::new(ranges),
+        })
+    }
+}
+
+/// The last [`Live`] made with the count of [`BOTTOMS`] it was made at, and the pages it was
+/// joined from, by number.
+struct KeptLive {
+    live: Option<(u64, Arc<Live>)>,
+    pages: BTreeMap<u64, LivePage>,
+}
+
+impl KeptLive {
+    const NONE: KeptLive = KeptLive {
+        live: None,
+        pages: BTreeMap::new(),
     };
+}
+
+static LIVE: Mutex<KeptLive> = Mutex::new(KeptLive::NONE);
+
+/// `JAXE_RT_LIVE_PAGES` (on; `=0`: every bottom level is read again after each change of one).
+fn live_pages() -> bool {
+    static ON: OnceLock<bool> = OnceLock::new();
+    *ON.get_or_init(|| {
+        let on = !std::env::var("JAXE_RT_LIVE_PAGES")
+            .is_ok_and(|v| matches!(v.trim().to_ascii_lowercase().as_str(), "0" | "off" | "false" | "no"));
+        tracing::info!(on, "host ray tracing: the table of bottom levels is made again by the pages that changed (JAXE_RT_LIVE_PAGES)");
+        on
+    })
+}
+
+/// The bottom levels alive now ([`Live`]): the one made last while no bottom level changed
+/// since, else made here.
+fn live() -> Arc<Live> {
+    let mut kept = LIVE.lock().unwrap_or_else(|e| e.into_inner());
+    live_of(&mut kept, map(), live_pages())
+}
+
+/// [`live`] of the structures `m`, locked for the reading of its entries only. With `by_pages`
+/// only the pages in which something changed are read again: as the title streams a world past,
+/// bottom levels come and go in most frames, and all of them are thousands to walk, with a
+/// reference more to the parts of each, while the map is locked. A page made again leaves the one
+/// it replaces to the top levels and lists that have it, which hold every bottom level it named,
+/// as they held the whole table. After "remake only the changed parts of the live ray tracing
+/// table" of LarpCity (98618ad, by gamingwithhomie) and "the table of bottom levels made again by
+/// the 4 MiB pages that changed" of Clancy (0c2e77c, by ka1qux), both GPL-3.0-or-later.
+fn live_of(
+    kept: &mut KeptLive,
+    mut m: impl std::ops::DerefMut<Target = Option<Structures>>,
+    by_pages: bool,
+) -> Arc<Live> {
+    let started = std::time::Instant::now();
+    let at = BOTTOMS.load(Ordering::Relaxed);
+    if let Some((made_at, live)) = kept.live.as_ref()
+        && *made_at == at
+    {
+        return live.clone();
+    }
+    // (Dropped once the map is let go: what they alone held goes with them.)
+    let mut replaced = Vec::new();
+    if let Some(m) = m.as_mut() {
+        let changed = std::mem::take(&mut m.changed);
+        if by_pages {
+            replaced = remake_pages(&mut kept.pages, m, changed, |names| LivePage::of(names));
+        } else {
+            replaced.extend(kept.pages.remove(&0));
+            kept.pages.extend(LivePage::of(m.iter()).map(|p| (0, p)));
+        }
+    }
+    drop(m);
+    drop(replaced);
     // (in the order of the title addresses: the map's)
+    let count = kept.pages.values().map(|p| p.offsets.len()).sum();
+    let mut table = Vec::with_capacity(count * 2);
+    let mut offsets = Vec::with_capacity(count);
+    for page in kept.pages.values() {
+        table.extend_from_slice(&page.table);
+        offsets.extend_from_slice(&page.offsets);
+    }
     let live = Arc::new(Live {
         uploaded: OnceLock::new(),
         table,
         offsets,
-        ranges: Arc::new(ranges),
+        ranges: Arc::new(kept.pages.values().map(|p| p.ranges.clone()).collect()),
         holds: Arc::new(Holds {
-            buffers,
-            leases,
-            spans,
+            pages: kept.pages.values().map(|p| p.holds.clone()).collect(),
         }),
     });
     TABLES.fetch_add(1, Ordering::Relaxed);
-    *kept = Some((at, live.clone()));
+    kept.live = Some((at, live.clone()));
+    crate::work::TABLE_MADE.fetch_add(1, Ordering::Relaxed);
+    crate::work::TABLE_NS.fetch_add(started.elapsed().as_nanos() as u64, Ordering::Relaxed);
     live
+}
+
+/// Makes the pages `changed` of `made` again from `m`, each by `make` from the entries named in
+/// it. One that `make` finds nothing in goes. The pages replaced.
+fn remake_pages<V, P>(
+    made: &mut BTreeMap<u64, P>,
+    m: &BTreeMap<u64, V>,
+    changed: BTreeSet<u64>,
+    make: impl Fn(std::collections::btree_map::Range<'_, u64, V>) -> Option<P>,
+) -> Vec<P> {
+    let mut replaced = Vec::new();
+    for page in changed {
+        let first = page << LIVE_PAGE_SHIFT;
+        let last = first | ((1 << LIVE_PAGE_SHIFT) - 1);
+        replaced.extend(match make(m.range(first..=last)) {
+            Some(p) => made.insert(page, p),
+            None => made.remove(&page),
+        });
+    }
+    replaced
 }
 
 /// What a top level holds of the bottom levels alive when it was built ([`Live`]): the buffers
@@ -1637,6 +1788,12 @@ fn live() -> Arc<Live> {
 /// (A range of the arena is the title's to hand out again, by its own order.)
 struct Holds {
     #[allow(dead_code)]
+    pages: Vec<Arc<PageHolds>>,
+}
+
+/// The [`Holds`] of the bottom levels of one [`LivePage`].
+struct PageHolds {
+    #[allow(dead_code)]
     buffers: Vec<ID3D12Resource>,
     #[allow(dead_code)]
     leases: Vec<Arc<Lease>>,
@@ -1644,9 +1801,9 @@ struct Holds {
     spans: Vec<Arc<Span>>,
 }
 // SAFETY: D3D12 objects are free-threaded.
-unsafe impl Send for Holds {}
+unsafe impl Send for PageHolds {}
 // SAFETY: as above.
-unsafe impl Sync for Holds {}
+unsafe impl Sync for PageHolds {}
 
 /// What a top level holds, held by a list as one thing.
 struct Held(#[allow(dead_code)] Arc<Holds>);
@@ -3261,7 +3418,7 @@ pub(crate) fn copied(list: usize, dest: u64, source: u64, mode: u32) {
     }
     // The compacted size when this copy compacts, read once (the card writes it), and the
     // bytes the copy needs: the map is not held over the title's arena entries ([`placed`]).
-    let copy = copy_of(map().as_ref(), dest, source, mode == COMPACT);
+    let copy = copy_of(map().as_deref(), dest, source, mode == COMPACT);
     let (compact, size, array_len) = match copy {
         CopyOf::Made { compact, size, array } => (compact, size, array),
         CopyOf::InPlace => {
@@ -3291,7 +3448,7 @@ pub(crate) fn copied(list: usize, dest: u64, source: u64, mode: u32) {
     let copy_array = array_len.and_then(|len| array_at(dest, len));
     let done = crate::list::with_recording(list as crate::object::This, |l, state| {
         let mut m = map();
-        let m = m.get_or_insert_with(BTreeMap::new);
+        let m = m.get_or_insert_with(Structures::default);
         let Some(from) = m.get(&source) else {
             C[C_COPY_WITHOUT].fetch_add(1, Ordering::Relaxed);
             gone(m, dest);
@@ -4658,7 +4815,7 @@ fn record_jobs(ready: &Ready, l: &HostList, mut jobs: Vec<Job>, rehydrate: bool)
     }
     // Top levels: the instances with host addresses, and each instance's copy in the top
     // level's instance array. Entries stay in job-index order for the cursor below.
-    type InstanceTable = (ID3D12Resource, Arc<Holds>, Arc<Vec<Arc<Range>>>);
+    type InstanceTable = (ID3D12Resource, Arc<Holds>, Arc<Ranges>);
     // Scratch lives through this list. Reuse an upload only inside this
     // batch and only while the identical Live snapshot is retained.
     let mut uploaded: Option<(Arc<Live>, u64, u64)> = None;
@@ -4812,7 +4969,7 @@ fn record_jobs(ready: &Ready, l: &HostList, mut jobs: Vec<Job>, rehydrate: bool)
         Option<Arc<Span>>,
         Option<Arc<Holds>>,
         usize,
-        Option<Arc<Vec<Arc<Range>>>>,
+        Option<Arc<Ranges>>,
     )> = Vec::new();
     {
         let mut table_cursor = 0;
@@ -4887,7 +5044,7 @@ fn record_jobs(ready: &Ready, l: &HostList, mut jobs: Vec<Job>, rehydrate: bool)
                 },
             };
             let mut m = map();
-            let m = m.get_or_insert_with(BTreeMap::new);
+            let m = m.get_or_insert_with(Structures::default);
             let Some((resource, gpu, lease)) = placed else {
                 gone(m, job.dest);
                 continue;
