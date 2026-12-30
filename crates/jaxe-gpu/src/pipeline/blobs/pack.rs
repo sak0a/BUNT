@@ -534,7 +534,16 @@ impl Store {
 
     /// The small file of `name` is there, and the pack has no copy.
     pub(super) fn missed(&self, name: Name) {
-        lock(&self.missing).insert(name);
+        self.remember([name]);
+    }
+
+    fn remember(&self, names: impl IntoIterator<Item = Name>) {
+        // A file check or a collection can outlive let_go. Check under the
+        // same lock it clears, so neither can rebuild the table afterwards.
+        let mut missing = lock(&self.missing);
+        if !self.is_gone() {
+            missing.extend(names);
+        }
     }
 
     /// Takes the blob of `name` in, behind the others and over an earlier one of
@@ -738,7 +747,7 @@ impl Store {
         });
         // What was not looked at is still missing.
         let left = names.into_iter().skip(next.load(Relaxed));
-        lock(&self.missing).extend(left);
+        self.remember(left);
         taken.into_inner()
     }
 

@@ -582,3 +582,34 @@ fn the_priority_is_asked_for_at_a_place_of_eight_bytes() {
     three(&cache);
     println!("{:?}", low_priority(&File::open(cache.file()).unwrap()));
 }
+
+#[test]
+fn a_collection_in_progress_cannot_put_names_back_after_release() {
+    let cache = Cache::new("collect-release");
+    three(&cache);
+    let store = cache.open();
+    for n in 4..=64 {
+        store.missed(name(n));
+    }
+    // A normal interruption leaves the work for the next collection.
+    assert_eq!(store.collect(1, |_| unreachable!(), || true), 0);
+    assert_eq!(store.missing(), 61);
+    let before = fs::read(cache.file()).unwrap();
+    // The heap worker releases the pack while a small file is being read.
+    let taken = store.collect(
+        1,
+        |n| {
+            assert!(!store.is_gone());
+            store.let_go();
+            Some(Arc::from(blob(n[15])))
+        },
+        || false,
+    );
+    assert_eq!(taken, 0);
+    assert_eq!(store.missing(), 0, "including the unvisited names");
+    // A file check may also finish late.
+    store.missed(name(65));
+    assert_eq!(store.missing(), 0);
+    assert_eq!(fs::read(cache.file()).unwrap(), before);
+    assert_eq!(give(&cache.open(), 1), Some(blob(1)));
+}
