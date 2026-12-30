@@ -7071,6 +7071,8 @@ pub mod mips {
 }
 
 #[cfg(test)]
+mod card_upload;
+#[cfg(test)]
 mod lookup_tests;
 
 #[cfg(test)]
