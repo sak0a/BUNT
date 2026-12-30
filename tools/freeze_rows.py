@@ -39,6 +39,27 @@ def whole(row, key):
     return int(value) if re.fullmatch(r"\d+", value) else 0
 
 
+# Only the fixed labels from freeze::work_in, never arbitrary text from a log.
+WORK = re.compile(r"(save|file|store|upscaler|swap_chain|title_memory|host_memory|texture|driver_sleep)([*]?) ([0-9]{1,20})")
+
+
+def measurements(named):
+    """Samples and overlapping work in the freeze itself. A star means a different thread."""
+    parts = []
+    # The watcher logs zero ready and paging threads even without a
+    # process snapshot. Only a snapshot supplies the fault fields.
+    sampled = any(re.fullmatch(r"[0-9]{1,20}", named.get(k, "")) for k in ("hard_faults", "page_faults"))
+    for key in ("ready_threads", "paging_threads", "hard_faults"):
+        value = named.get(key, "")
+        if re.fullmatch(r"[0-9]{1,20}", value) and (sampled or int(value)):
+            parts.append(f"{key.removesuffix('_threads')}={value}")
+    for item in named.get("work_ms", "").split(", "):
+        match = WORK.fullmatch(item)
+        if match:
+            parts.append(f"{match[1]}{match[2]}={match[3]}")
+    return " ".join(parts)
+
+
 def read(text):
     """Trace rows and freeze lines by frame, the marks beside them and the samples of the PC."""
     log = dict(rows={}, named={}, marks=[], samples=[], gaps=[], waited=None, store=None, wrote=None, first=None)
@@ -143,31 +164,40 @@ def freezes(log, least_us):
         if phase == "play" and not named and sample.get("foreground") == "false":
             phase = "background"
         fits = explain(row, after) if row["stages"] or "prepare_us" in row else "not traced"
+        # A freeze can arrive during the trace cooldown. Only the trace
+        # carries compilation counts and bytes read. Missing is not zero.
+        gpu = row.get("gpu_busy_est_us")
+        if gpu is None and re.fullmatch(r"[0-9]{1,20}", named.get("gpu_busy_us", "")):
+            gpu = int(named["gpu_busy_us"])
+        free = named.get("available_mib", "")
+        if not re.fullmatch(r"[0-9]{1,20}", free):
+            free = sample.get("available_mib")
         gap = polled(log, end)
         listed.append(dict(
             at_s=(begin - log["first"]) / 1000, frame=frame, ms=row["interval_us"] / 1000, phase=phase,
             draws=row.get("draws", 0), draws_before=max(before) if before else None,
             cause=named.get("cause"), fits=fits, poll_ms=gap,
             stages=sorted(((us / 1000, name) for name, us in row["stages"].items() if us >= 5000), reverse=True)[:3],
-            gpu_ms=row["gpu_busy_est_us"] / 1000 if "gpu_busy_est_us" in row else None,
-            compiled=row.get("compiled", 0), storage_mb=row.get("storage_bytes", 0) / 1e6,
-            near=near, free_mib=sample.get("available_mib"), reads=sample.get("page_reads_per_s")))
+            gpu_ms=gpu / 1000 if gpu is not None else None, compiled=row.get("compiled"),
+            storage_mb=row["storage_bytes"] / 1e6 if "storage_bytes" in row else None,
+            near=near, free_mib=free, reads=sample.get("page_reads_per_s"), details=measurements(named)))
     return listed
 
 
 def report(listed, log, name):
     lines = [f"{name}: {len(listed)} long frames",
              "   at_s     ms phase    draws before fits/cause          gpu_ms poll_ms made read_MB free_MiB reads/s "
-             "largest stages, lines beside it"]
+             "stages (ms), thread and fault counts, work (ms, * other threads), lines beside it"]
     dash = lambda value, form: "-" if value is None else format(value, form)  # noqa: E731
     for f in listed:
         said = f"{f['fits']}/{f['cause']}" if f["cause"] else f["fits"]
         stages = " ".join(f"{n}={ms:.0f}" for ms, n in f["stages"])
+        details = " ".join(filter(None, (stages, f["details"])))
         near = " ".join(f"{w}x{n}" if n > 1 else w for w, n in sorted(f["near"].items()))
         lines.append(f"{f['at_s']:7.0f} {f['ms']:6.0f} {f['phase']:<8} {f['draws']:5} "
                      f"{dash(f['draws_before'], 'd'):>6} {said:<19} {dash(f['gpu_ms'], '.0f'):>6} "
-                     f"{dash(f['poll_ms'], '.0f'):>7} {f['compiled']:4} {f['storage_mb']:7.1f} {f['free_mib'] or '-':>8} {f['reads'] or '-':>7} "
-                     f"{stages}{' | ' + near if near else ''}".rstrip())
+                     f"{dash(f['poll_ms'], '.0f'):>7} {dash(f['compiled'], 'd'):>4} {dash(f['storage_mb'], '.1f'):>7} {f['free_mib'] or '-':>8} {f['reads'] or '-':>7} "
+                     f"{details}{' | ' + near if near else ''}".rstrip())
     if any(f["poll_ms"] is not None for f in listed):
         lines.append("poll_ms shows a nearby report's interval peak. The log does not say when the gap occurred.")
     groups = defaultdict(list)

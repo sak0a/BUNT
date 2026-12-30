@@ -101,6 +101,37 @@ class FreezeRows(unittest.TestCase):
                          [(9, "title_cpu", "paused", 2500), (40, "title_cpu", "paused", 2500)])
         self.assertRegex(text, r"paused +title_cpu +2 +380 +200")
 
+    def test_a_freeze_without_a_trace_keeps_its_own_measurements(self):
+        freeze = ("freeze frame=9 cause=title_worker interval_us=180000 phase=play draws=3000 "
+                  'work_ms="host_memory 87, store* 52, private 42, file bad" '
+                  "gpu_busy_us=41000 ready_threads=2 paging_threads=0 hard_faults=4 available_mib=350")
+        lines = (info(T, "jaxe_gpu::overlay::threads", "hardware sample available_mib=730"),
+                 info(T + 500, "jaxe_gpu::freeze", freeze))
+        for form in (str, coloured):
+            (f,), text = rows(*map(form, lines))
+            self.assertEqual((f["gpu_ms"], f["free_mib"], f["fits"]), (41, "350", "not traced"))
+            self.assertEqual((f["compiled"], f["storage_mb"]), (None, None))
+            self.assertRegex(text, r"41 +- +- +- +350")
+            self.assertIn("ready=2 paging=0 hard_faults=4", text)
+            self.assertIn("host_memory=87 store*=52", text)
+            self.assertNotIn("private", text)
+            self.assertNotIn("bad", text)
+
+    def test_zero_and_absent_measurements_are_distinct(self):
+        freeze = "freeze frame=9 cause=gpu interval_us=180000 phase=play draws=3000"
+        named = info(T + 20, "jaxe_gpu::freeze", freeze)
+        (f,), text = rows(named + " looks=0 ready_threads=0 paging_threads=0")
+        self.assertNotIn("ready=", text)
+        self.assertNotIn("paging=", text)
+        self.assertIsNone(f["gpu_ms"])
+        self.assertIsNone(f["free_mib"])
+        traced = trace_line(T, 9, 180_000, gpu_busy_est_us=0)
+        (f,), text = rows(traced, named + " gpu_busy_us=12000 available_mib=0")
+        self.assertEqual((f["gpu_ms"], f["free_mib"], f["compiled"], f["storage_mb"]), (0, "0", 0, 0))
+        self.assertRegex(text, r"0 +- +0 +0[.]0 +0")
+        (f,), _ = rows(traced.replace("gpu_busy_est_us=0", ""), named + " gpu_busy_us=12000")
+        self.assertEqual(f["gpu_ms"], 12)
+
     def test_the_sample_nearest_in_time_is_beside_a_freeze(self):
         sample = "hardware sample process_cpu_pct=42 available_mib={} total_mib=32000 page_reads_per_s={} foreground={}"
         lines = (info(T, "jaxe_gpu::overlay::threads", sample.format(700, 900.5, "true")),
