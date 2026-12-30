@@ -280,6 +280,9 @@ impl Sample {
 // Keep ordinary frames local to the meter. Only a capture wakes the writer.
 // The cooldown limits automatic log volume even at sustained low frame rates.
 const BEFORE: usize = 8;
+/// From here an interval is written whatever the cooldown says: there are few,
+/// and the cooldown of a small hitch just before must not hide the worst one.
+const SEVERE_US: u32 = 500_000;
 
 struct Window {
     recent: VecDeque<Sample>,
@@ -306,6 +309,7 @@ impl Window {
         self.mark = sample.mark;
         let non_ok = sample.delta[4];
         let event = marked
+            || sample.interval >= SEVERE_US
             || (self.cooldown_us == 0
                 && (sample.spike || sample.interval >= 100_000 || non_ok != 0));
 
@@ -552,6 +556,23 @@ mod tests {
         }
         // Fifteen consecutive intervals at 15 FPS, eight prior and three following.
         assert_eq!(frames, (50..=61).chain(193..=201).collect::<Vec<_>>());
+    }
+
+    #[test]
+    fn a_severe_freeze_right_after_a_small_hitch_is_still_written() {
+        let mut window = Window::new(0);
+        let mut frames = Vec::new();
+        for frame in 1..=30 {
+            let interval = match frame {
+                10 => 100_000,
+                // Inside the first event's five seconds.
+                20 => 499_999,
+                25 => 500_000,
+                _ => 16_000,
+            };
+            window.record(Sample { frame, interval, ..Sample::default() }, |s| frames.push(s.frame));
+        }
+        assert_eq!(frames, (2..=13).chain(17..=28).collect::<Vec<_>>());
     }
 
     /// The first generated picture of a frame is shown on the title's own

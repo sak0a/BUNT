@@ -150,7 +150,9 @@ mod tests {
             jaxe_core::logging::flush();
             return;
         }
-        for (setting, expected) in [(None, 4), (Some("0"), 0), (Some("1"), 7), (Some("auto"), 4)] {
+        // 150 ms, then two severe ones in its cooldown, each written, and the
+        // three frames after the last.
+        for (setting, expected) in [(None, 6), (Some("0"), 0), (Some("1"), 7), (Some("auto"), 6)] {
             let mut child = std::process::Command::new(std::env::current_exe().unwrap());
             if let Some(value) = setting {
                 child.env("JAXE_FRAME_TRACE", value);
