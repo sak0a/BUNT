@@ -23,11 +23,13 @@
 //! The lines carry numbers, fixed words, thread names and `module+offset`:
 //! no path, no window title, no address of anything else.
 
+mod card;
 mod judge;
 mod stacks;
 mod standing;
 mod system;
 
+use card::{Flights, Still};
 use standing::{Stood, Who};
 
 use judge::{CAUSES, Cause, Facts, KEYS, Look, NAMES, STATE_NAMES, STATES, Seen, State};
@@ -75,6 +77,11 @@ const USUAL: Bounds = Bounds {
 const LEAST_MS: u32 = 35;
 
 impl Bounds {
+    /// Shorter freezes than usual are asked for: the card is asked about too ([`card`]).
+    fn close(&self) -> bool {
+        self.freeze_us < FREEZE_US
+    }
+
     /// `JAXE_FREEZE_MS`: from 35 to 99, else as usual. For frames that are
     /// held for one moment only: the looks begin at two thirds of it, while
     /// what holds the frame still stands, and come every 10 ms.
@@ -461,6 +468,8 @@ pub(crate) fn reset_begins(upscaler: bool) {
 
 /// When the title's last present ended (0: none yet).
 static PRESENT_AT: AtomicU64 = AtomicU64::new(0);
+/// The submissions as they were then: begun and landed.
+static PRESENT_FLIGHTS: [AtomicU64; 2] = [const { AtomicU64::new(0) }; 2];
 /// What frames take of late, freezes left out.
 static TYPICAL_US: AtomicU64 = AtomicU64::new(0);
 
@@ -475,6 +484,8 @@ struct Ended {
     signal: Option<(&'static str, u64)>,
     gpu_busy_us: Option<u64>,
     drew: Drew,
+    /// The submissions at the present before it, and at its end.
+    flights: [Flights; 2],
     /// The last in-game tick before the freeze's end.
     tick: u64,
 }
@@ -520,6 +531,7 @@ pub(crate) fn presented(
     let end = now_us().max(1);
     let drew = DRAWS.frame(drawn);
     let since = PRESENT_AT.load(Relaxed);
+    let flights = [last_flights(), Flights::now()];
     if in_frame(RESET_AT.load(Relaxed), since) {
         RESET_DONE.store(end, Relaxed);
     }
@@ -536,6 +548,7 @@ pub(crate) fn presented(
                     signal,
                     gpu_busy_us,
                     drew,
+                    flights,
                     tick: TICK_AT.load(Relaxed),
                 });
             } else {
@@ -547,6 +560,9 @@ pub(crate) fn presented(
             TYPICAL_US.store(now, Relaxed);
         }
     }
+    let [begun, landed] = &PRESENT_FLIGHTS;
+    begun.store(flights[1].begun, Relaxed);
+    landed.store(flights[1].landed, Relaxed);
     PRESENT_AT.store(end, Relaxed);
     static WATCHER: std::sync::Once = std::sync::Once::new();
     WATCHER.call_once(|| {
@@ -555,6 +571,11 @@ pub(crate) fn presented(
             .spawn(watch)
             .map_err(|e| tracing::warn!(error = %e, "freeze: no watcher; freezes are not named"));
     });
+}
+
+fn last_flights() -> Flights {
+    let [begun, landed] = PRESENT_FLIGHTS.each_ref().map(|n| n.load(Relaxed));
+    Flights { begun, landed }
 }
 
 /// Freezes the watcher had no room for.
@@ -584,6 +605,8 @@ struct Episode {
     first: Option<(u64, system::Process)>,
     last: Option<(u64, system::Process)>,
     memory: Option<system::Memory>,
+    /// The submissions from look to look.
+    still: Still,
     stacks: Vec<Stood>,
     stacks_taken: usize,
 }
@@ -608,6 +631,7 @@ struct Watcher {
     asker: system::Asker,
     asked: Asked,
     stacks: stacks::Stacks,
+    card: card::Asker,
     episode: Episode,
     ledger: Ledger,
     /// The system is asked and stacks are read (not under Wine).
@@ -651,6 +675,7 @@ impl Watcher {
             asker: system::Asker::default(),
             asked: Asked::default(),
             stacks: stacks::Stacks::new(),
+            card: card::Asker::default(),
             episode: Episode::default(),
             ledger: Ledger::new(),
             native: false,
@@ -671,13 +696,19 @@ impl Watcher {
             self.ledger.report(now);
         }
         let age = now.saturating_sub(last);
-        let arm = self.bounds.arm(TYPICAL_US.load(Relaxed));
+        let typical = TYPICAL_US.load(Relaxed);
+        let arm = self.bounds.arm(typical);
         if age < arm {
+            // (Not where a frame takes longer than most: it may be held already.)
+            if self.native && self.bounds.close() && age < typical {
+                self.card.between(now);
+            }
             // (A frame that ends meanwhile moves the goal.)
             return (arm - age).max(self.bounds.wait_us);
         }
         if self.episode.looks == 0 {
             self.episode.keys = threads();
+            self.episode.still.look(last, last_flights());
             if self.native {
                 let keys = self.episode.keys;
                 self.episode.kept = keys.into_iter().filter_map(system::Kept::open).collect();
@@ -759,6 +790,7 @@ impl Watcher {
         e.looks_us[judge::at_look(&look) as usize] += since;
         e.last_look = now;
         e.looks += 1;
+        e.still.look(now, Flights::now());
         if !self.stacks_due(age) {
             return;
         }
@@ -840,14 +872,19 @@ impl Watcher {
             self.ask(now);
             std::mem::swap(&mut self.episode, &mut e);
         }
+        // The card again, after the freeze and before the next one.
+        let before = self.card.before.take();
+        let after = (before.is_some() && !ended.is_empty()).then(|| self.card.ask()).flatten();
+        let card = before.as_ref().zip(after.as_ref());
         let unseen = Episode { late_us: late, ..Episode::default() };
         for f in ended {
             let own = e.begin == f.since;
-            self.name(&f, if own { &e } else { &unseen });
+            self.name(&f, if own { &e } else { &unseen }, card);
         }
+        self.card.before = after.or(before);
     }
 
-    fn name(&mut self, f: &Ended, e: &Episode) {
+    fn name(&mut self, f: &Ended, e: &Episode, card: Option<(&card::Count, &card::Count)>) {
         let begin = f.end.saturating_sub(f.interval_us);
         let keys = if e.looks == 0 { threads() } else { e.keys };
         let (work_us, words) = {
@@ -874,6 +911,10 @@ impl Watcher {
         let phase = phase(f.drew.before);
         if self.ledger.count(cause, f, phase) {
             self.say(f, e, (cause, share), phase, &words, &busiest, reset);
+            if self.bounds.close() {
+                self.say_card(f, e, card);
+            }
+            self.say_stacks(f, e);
         }
     }
 
@@ -939,6 +980,47 @@ impl Watcher {
             reset_by = reset.then(|| RESET_WHO[RESET_BY.load(Relaxed) as usize]),
             "freeze"
         );
+    }
+
+    /// Whether the card stood, and with whose work it was busy.
+    fn say_card(&self, f: &Ended, e: &Episode, card: Option<(&card::Count, &card::Count)>) {
+        let mut still = e.still;
+        // (Without a look there is no more to tell than what the ends say.)
+        if e.looks == 0 {
+            still.look(f.end.saturating_sub(f.interval_us), f.flights[0]);
+        }
+        still.look(f.end, f.flights[1]);
+        let [before, after] = f.flights;
+        let ran = card.map(|(was, now)| now.since(was));
+        let change = |of: fn(&card::Count) -> u64| card.map(|(was, now)| of(now) as i64 - of(was) as i64);
+        let now = card.map(|(_, now)| now);
+        tracing::info!(
+            frame = f.frame,
+            begun = after.begun.saturating_sub(before.begun),
+            landed = after.landed.saturating_sub(before.landed),
+            flying_before = before.flying(),
+            flying_after = after.flying(),
+            none_begun_ms = still.none_begun / 1000,
+            dry_ms = still.dry / 1000,
+            stuck_ms = still.stuck / 1000,
+            window_ms = ran.map(|r| r.window),
+            engine_ms = ran.map(|r| r.all),
+            engine_ours_ms = ran.map(|r| r.ours),
+            engine_system_ms = ran.map(|r| r.system),
+            card_mib = now.map(|c| c.local.used),
+            card_change_mib = change(|c| c.local.used),
+            budget_mib = now.map(|c| c.local.budget),
+            budget_change_mib = change(|c| c.local.budget),
+            demoted_mib = now.map(|c| c.local.demoted),
+            demoted_change_mib = change(|c| c.local.demoted),
+            shared_mib = now.map(|c| c.shared.used),
+            shared_change_mib = change(|c| c.shared.used),
+            asking_us = now.map(|_| self.card.cost_us),
+            "freeze card"
+        );
+    }
+
+    fn say_stacks(&mut self, f: &Ended, e: &Episode) {
         if e.stacks.is_empty() {
             return;
         }
@@ -1634,6 +1716,13 @@ mod tests {
         assert_eq!(named.len(), 1, "{log}");
         assert!(named[0].contains("cause=save") && !named[0].contains("looks=0 "), "{log}");
         assert!(log.contains("freeze totals cause=save count=1 ") && log.contains("from_ms=45"), "{log}");
+        // Nothing was sent to the card, which had nothing.
+        let card = log.lines().find(|l| l.contains("freeze: freeze card frame=")).expect(&log);
+        assert!(card.contains(" begun=0 landed=0 flying_before=0 flying_after=0 none_begun_ms="), "{card}");
+        let ms = |key: &str| -> u64 {
+            card.split(key).nth(1).unwrap().split([' ', '\n']).next().unwrap().parse().unwrap()
+        };
+        assert!(ms(" none_begun_ms=") >= 65 && ms(" dry_ms=") >= 65 && ms(" stuck_ms=") == 0, "{card}");
         for usual in [None, Some("100")] {
             assert!(!run(usual).contains("freeze"), "{usual:?}");
         }
