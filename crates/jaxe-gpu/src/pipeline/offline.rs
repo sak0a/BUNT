@@ -6,6 +6,8 @@ use std::sync::{Mutex, OnceLock};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
+pub(super) mod check;
+
 static WORKERS: OnceLock<Vec<Mutex<Worker>>> = OnceLock::new();
 
 pub(super) fn pool(count: usize) -> &'static [Mutex<Worker>] {

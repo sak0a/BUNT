@@ -1202,13 +1202,21 @@ pub(crate) fn prepare_host() {
 }
 
 /// Offline preparation includes saving the queued pipeline cache entries.
+///
+/// With `JAXE_PRECOMPILE_CHECK=1` other processes do it and this one does not return
+/// (`offline::check`).
 pub fn precompile() -> Result<u64, String> {
+    offline::check::take_over();
+    let watch = offline::check::Watch::begin();
     crate::host::host().ok_or("no D3D12 device")?;
-    let made = make::precompile();
+    let made = make::precompile(watch);
     let saved = blobs::finish_precompile();
     blobs::save_created();
     let count = made?;
     saved?;
+    if offline::check::role() == offline::check::Role::Sample {
+        offline::check::say_sample(count);
+    }
     Ok(count)
 }
 

@@ -529,6 +529,8 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_POLARIS_TIMES` | [cardzones.rs](../crates/jaxe-gpu/src/cardzones.rs) |
 | `JAXE_POLARIS_WHOLE_GEOMETRY` | [sparse.rs](../crates/jaxe-gpu/src/sparse.rs) |
 | `JAXE_POOL_REFILL` | [refill.rs](../crates/jaxe-gpu/src/host/refill.rs) |
+| `JAXE_PRECOMPILE_CHECK` | [check.rs](../crates/jaxe-gpu/src/pipeline/offline/check.rs) |
+| `JAXE_PRECOMPILE_ROLE` | [blobs.rs](../crates/jaxe-gpu/src/pipeline/blobs.rs), [startup_tests.rs](../crates/jaxe-gpu/src/pipeline/make/startup_tests.rs), [check.rs](../crates/jaxe-gpu/src/pipeline/offline/check.rs) |
 | `JAXE_PRELOAD` | [make.rs](../crates/jaxe-gpu/src/pipeline/make.rs), [tests.rs](../crates/jaxe-gpu/src/pipeline/make/extra/tests.rs), [startup_tests.rs](../crates/jaxe-gpu/src/pipeline/make/startup_tests.rs) |
 | `JAXE_PRELOAD_COLD` | [make.rs](../crates/jaxe-gpu/src/pipeline/make.rs) |
 | `JAXE_PRELOAD_CPU` | [make.rs](../crates/jaxe-gpu/src/pipeline/make.rs), [jaxe.ps1](../release/jaxe.ps1) |
@@ -736,6 +738,9 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_TEST_CAMERA_CHILD` | [menu.rs](../crates/jaxe-hle/src/settings/menu.rs) |
 | `JAXE_TEST_CARD` | [host.rs](../crates/jaxe-gpu/src/host.rs) |
 | `JAXE_TEST_CATALOG_CHANGED` | [created.rs](../crates/jaxe-gpu/src/pipeline/created.rs) |
+| `JAXE_TEST_CHECK_DIR` | [blobs.rs](../crates/jaxe-gpu/src/pipeline/blobs.rs) |
+| `JAXE_TEST_CHECK_FAMILY` | [tests.rs](../crates/jaxe-gpu/src/pipeline/offline/check/tests.rs) |
+| `JAXE_TEST_CHECK_FIRST` | [tests.rs](../crates/jaxe-gpu/src/pipeline/offline/check/tests.rs) |
 | `JAXE_TEST_CONTAINERS` | [fog_tests.rs](../crates/jaxe-gpu/src/pipeline/host/fog_tests.rs), [tree.rs](../crates/jaxe-shader/src/emit/bitcode/tree.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs), [fog_reconstruction.rs](../crates/jaxe-shader/tests/fog_reconstruction.rs), [probe.rs](../crates/jaxe-shader/tests/probe.rs), [road.rs](../crates/jaxe-shader/tests/road.rs), [rx6000_gather.rs](../crates/jaxe-shader/tests/rx6000_gather.rs) |
 | `JAXE_TEST_CURSOR_CHILD` | [lifecycle.rs](../crates/jaxe-hle/src/modules/lifecycle.rs) |
 | `JAXE_TEST_DISPLAY_CHILD` | [menu.rs](../crates/jaxe-hle/src/settings/menu.rs) |
@@ -786,6 +791,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_TEST_RX6000_HIT` | [shader_cache.rs](../crates/jaxe-gpu/src/shader_cache.rs) |
 | `JAXE_TEST_RX6000_PIXEL` | [shader_cache.rs](../crates/jaxe-gpu/src/shader_cache.rs) |
 | `JAXE_TEST_RX6700XT` | [rx6000.rs](../crates/jaxe-gpu/src/cardmem/rx6000.rs), [jaxe.ps1](../release/jaxe.ps1) |
+| `JAXE_TEST_SAMPLE_START` | [startup_tests.rs](../crates/jaxe-gpu/src/pipeline/make/startup_tests.rs) |
 | `JAXE_TEST_SCREENSHOT_KEYS` | [gameinput.rs](../crates/jaxe-hle/src/modules/gameinput.rs) |
 | `JAXE_TEST_SCREEN_TIER` | [host.rs](../crates/jaxe-gpu/src/pipeline/host.rs) |
 | `JAXE_TEST_SETTINGS_FIXTURE_CHILD` | [hooks.rs](../apps/jaxe/src/hooks.rs) |

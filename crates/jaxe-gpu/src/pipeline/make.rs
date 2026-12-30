@@ -45,6 +45,7 @@ mod startup_tests;
 mod extra;
 mod refill;
 pub(super) use extra::compiled as extra_compiled;
+pub(super) use refill::without as driver_is_without;
 
 /// Previously drawn graphics PSOs stay live on the next startup.
 static PREWARMING: AtomicBool = AtomicBool::new(false);
@@ -2038,7 +2039,15 @@ fn listed() {
             let mut seen_shaders: HashSet<usize> = HashSet::new();
             let mut unique_shaders: Vec<Arc<Shader>> = Vec::new();
             let listed_count = list.len();
+            // The offline check's process makes only some of them (`super::offline::check`).
+            let sample = (super::offline::check::role() == super::offline::check::Role::Sample)
+                .then(crate::host::now_us);
             for listed in list {
+                if sample.is_some_and(|run| {
+                    !super::offline::check::in_sample(&listed.key, listed_count, run)
+                }) {
+                    continue;
+                }
                 let shaders: Option<Vec<Arc<Shader>>> = listed
                     .shaders
                     .iter()
@@ -2106,7 +2115,9 @@ fn listed() {
             // Neither the menu nor the loading screen waits for the known ones. An
             // offline run has nothing else to do, and a benchmark starts only with
             // no work left that a lap would share the processor with.
-            if offline || strict_start() {
+            if sample.is_some() {
+                drop(known);
+            } else if offline || strict_start() {
                 for (shaders, record) in known {
                     let p = shared(Pending::from_listed(shaders, record.prepare()));
                     queued += u64::from(queue(&p));
@@ -2429,7 +2440,9 @@ fn current_progress(batch_from: u64) -> Batch {
 }
 
 /// Offline shader preparation. Never describe a timeout as a successful warm.
-pub(crate) fn precompile() -> Result<u64, String> {
+pub(crate) fn precompile(
+    mut watch: Option<super::offline::check::Watch>,
+) -> Result<u64, String> {
     PREWARMING.store(true, Ordering::Relaxed);
     struct Offline;
     impl Drop for Offline {
@@ -2466,6 +2479,7 @@ pub(crate) fn precompile() -> Result<u64, String> {
             }
             return Ok(p.done);
         }
+        super::offline::check::Watch::look(&mut watch);
         if !strict_start()
             && super::offline::gives_up(moved.1.elapsed(), super::blobs::latest_call())
         {
