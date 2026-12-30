@@ -62,6 +62,8 @@ From `JAXE_FRAME_TRACE=1` or an older build a row has one line. That decides a c
 
 It also lists the times that grew, and textures, buffers, lists and draws where there were a good deal more, each with the usual figure. In a run folder it adds the lap and the place on the route. From a perf CSV alone, also an old one, it says whether the long frames are the first after the meter's second. To see whether they come back at the same place in every lap, use `tools/frame_tails.py <run folders> --band 1%`.
 
+A submission that finds nothing in the air is late already, and the card stands until its lists are there. `JAXE_SEND_FIRST=1` has it send them first and do the sweep and the returning of freed view slots behind them. It also does away with the landing of everything once in 60 seconds. It is off: no drive has measured it. To see what it can win, compare `sweep_views_us`, `sweep_rest_us` and `returned_us` of the long frames with `empty` above 0. With it on those times stay, but behind a submission.
+
 ## Heaps of upload memory
 
 A new heap of upload memory can hold up the whole frame, also when a thread nobody waits for makes it. They are 32 MiB each, up to four empty ones stay beside each other, and they stay for the run. Before that they were 128 MiB, and an empty one went back after a minute, so the next street made it again. The largest buffer placed in one is 32 MiB in both cases. No buffer is placed or copied differently.

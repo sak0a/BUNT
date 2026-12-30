@@ -19,6 +19,7 @@ mod geometry_tests;
 pub(crate) mod stand_in;
 mod present_csv;
 pub(crate) mod hitches;
+mod upkeep;
 pub(crate) mod mip_tiles;
 mod print_screen;
 pub(crate) mod refill;
@@ -7436,6 +7437,8 @@ struct Sent {
     layers: Vec<crate::cardzones::Layer>,
     /// How its lists were sent (`crate::cardzones::sent_at`).
     sent_at: crate::cardzones::Sending,
+    /// The sweep and the freed slots are left to do ([`upkeep`]).
+    upkeep: bool,
 }
 
 /// A submission on the card that has not been waited for ([`late`]): its
@@ -14911,6 +14914,7 @@ impl Host {
             crate::list::recycle(lists, &order);
             return;
         };
+        let upkeep = sent.upkeep;
         let most = {
             let mut line = line();
             let Line {
@@ -14964,6 +14968,9 @@ impl Host {
         };
         LATE_STATS[0].fetch_add(1, Ordering::Relaxed);
         RELAY_MOVED.notify_one();
+        if upkeep {
+            upkeep::behind();
+        }
         crate::submitzones::to(crate::submitzones::Place::Most);
         if most {
             // Until there are fewer, not until there are none.
@@ -15008,7 +15015,7 @@ impl Host {
         else {
             return 0;
         };
-        let number = sent.number;
+        let (number, upkeep) = (sent.number, sent.upkeep);
         {
             let mut line = line();
             let Line {
@@ -15061,6 +15068,9 @@ impl Host {
         }
         LATE_STATS[0].fetch_add(1, Ordering::Relaxed);
         RELAY_MOVED.notify_one();
+        if upkeep {
+            upkeep::behind();
+        }
         drop(submitted);
         number
     }
@@ -15171,28 +15181,31 @@ impl Host {
         // Before this submission counts as started: what the sweep lets go
         // of is named by no list, and nothing runs now (behind flights the
         // sweep waits for a submission that finds none in the air: there is
-        // one at every present).
-        static SWEPT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
-        if !behind {
-            sweep();
-            reclaim_pool_views();
-            SWEPT.store(now_ms(), Ordering::Relaxed);
-        } else if now_ms() > SWEPT.load(Ordering::Relaxed) + sweep_settle_ms() {
-            // With the present sent ahead nothing else brings a moment
-            // with nothing in the air: one is made for the sweep.
-            #[cfg(feature = "diagnostics")]
-            let waiting = std::time::Instant::now();
-            self.settle(&mut submitted, WHY_SYNC);
-            #[cfg(feature = "diagnostics")]
-            {
-                READ_SETTLES[6].fetch_add(1, Ordering::Relaxed);
-                READ_SETTLES[7].fetch_add(waiting.elapsed().as_micros() as u64, Ordering::Relaxed);
+        // one at every present). Or behind its lists ([`upkeep`]).
+        let upkeep = upkeep::When::of(late, behind, behind && upkeep::due(), upkeep::send_first());
+        match upkeep {
+            upkeep::When::Before => {
+                upkeep::sweep();
+                reclaim_pool_views();
             }
-            sweep();
-            SWEPT.store(now_ms(), Ordering::Relaxed);
-        } else {
-            crate::pipeline::save_lists_soon();
+            upkeep::When::Settled => {
+                // With the present sent ahead nothing else brings a moment
+                // with nothing in the air: one is made for the sweep.
+                #[cfg(feature = "diagnostics")]
+                let waiting = std::time::Instant::now();
+                self.settle(&mut submitted, WHY_SYNC);
+                #[cfg(feature = "diagnostics")]
+                {
+                    READ_SETTLES[6].fetch_add(1, Ordering::Relaxed);
+                    READ_SETTLES[7].fetch_add(waiting.elapsed().as_micros() as u64, Ordering::Relaxed);
+                }
+                upkeep::sweep();
+            }
+            upkeep::When::Behind if !behind => reclaim_pool_views(),
+            upkeep::When::Behind => {}
+            upkeep::When::Not => crate::pipeline::save_lists_soon(),
         }
+        let upkeep_behind = upkeep == upkeep::When::Behind;
         crate::submitzones::to(crate::submitzones::Place::Begin);
         let begin = std::time::Instant::now();
         let behind = late && flying();
@@ -15201,7 +15214,7 @@ impl Host {
         crate::descriptor::make_waiting();
         let descriptors = std::time::Instant::now();
         // The title's freed view slots whose lists have finished go back to its pool.
-        let returned = crate::slotfree::send();
+        let returned = if upkeep_behind { 0 } else { crate::slotfree::send() };
         let slots = std::time::Instant::now();
         let this_submission = STARTED.fetch_add(1, Ordering::AcqRel) + 1;
         let _building = Building::begin();
@@ -15975,6 +15988,7 @@ impl Host {
                 touch,
                 layers: crate::cardzones::layers_sent(runs.len(), queue),
                 sent_at,
+                upkeep: upkeep_behind,
             };
             working(was_working);
             return Some((submitted, sent));

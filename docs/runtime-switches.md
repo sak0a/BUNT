@@ -92,7 +92,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_CARD_BUDGET_MB` | [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_CARD_CLOCK` | [host.rs](../crates/jaxe-gpu/src/host.rs), [clock_tests.rs](../crates/jaxe-gpu/src/host/clock_tests.rs) |
 | `JAXE_CARD_HEAP_MB` | [heaps.rs](../crates/jaxe-gpu/src/heaps.rs) |
-| `JAXE_CARD_TIMES` | [cardzones.rs](../crates/jaxe-gpu/src/cardzones.rs), [stage.rs](../crates/jaxe-gpu/src/descriptor/stage.rs), [framewaits.rs](../crates/jaxe-gpu/src/framewaits.rs), [heapfeed.rs](../crates/jaxe-gpu/src/heapfeed.rs), [host.rs](../crates/jaxe-gpu/src/host.rs), [tests.rs](../crates/jaxe-gpu/src/host/joins/tests.rs), [idle_tests.rs](../crates/jaxe-gpu/src/memory/idle_tests.rs), [tests.rs](../crates/jaxe-gpu/src/queue/join/tests.rs), [tablefill.rs](../crates/jaxe-gpu/src/tablefill.rs), [jaxe.ps1](../release/jaxe.ps1) |
+| `JAXE_CARD_TIMES` | [cardzones.rs](../crates/jaxe-gpu/src/cardzones.rs), [stage.rs](../crates/jaxe-gpu/src/descriptor/stage.rs), [framewaits.rs](../crates/jaxe-gpu/src/framewaits.rs), [heapfeed.rs](../crates/jaxe-gpu/src/heapfeed.rs), [host.rs](../crates/jaxe-gpu/src/host.rs), [tests.rs](../crates/jaxe-gpu/src/host/joins/tests.rs), [upkeep.rs](../crates/jaxe-gpu/src/host/upkeep.rs), [idle_tests.rs](../crates/jaxe-gpu/src/memory/idle_tests.rs), [tests.rs](../crates/jaxe-gpu/src/queue/join/tests.rs), [tablefill.rs](../crates/jaxe-gpu/src/tablefill.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_CARD_TIMES_ALL` | [cardzones.rs](../crates/jaxe-gpu/src/cardzones.rs) |
 | `JAXE_CCD_SINGLE` | [placement.rs](../crates/jaxe-hle/src/modules/placement.rs) |
 | `JAXE_CHECKPOINTS` | [benchfly.rs](../crates/jaxe-hle/src/benchfly.rs) |
@@ -662,6 +662,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_SDL_PATH` | [sdl.rs](../crates/jaxe-hle/src/modules/gameinput/sdl.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_SEND_AS_PREPARED` | [sendprep.rs](../crates/jaxe-gpu/src/host/sendprep.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_SEND_AS_PREPARED_PARTS` | [sendprep.rs](../crates/jaxe-gpu/src/host/sendprep.rs) |
+| `JAXE_SEND_FIRST` | [upkeep.rs](../crates/jaxe-gpu/src/host/upkeep.rs) |
 | `JAXE_SHADER_AUDIT` | [shader_cache.rs](../crates/jaxe-gpu/src/shader_cache.rs) |
 | `JAXE_SHADER_LOOP_LIMIT` | [shader_cache.rs](../crates/jaxe-gpu/src/shader_cache.rs), [lower.rs](../crates/jaxe-shader/src/emit/lower.rs), [mod.rs](../crates/jaxe-shader/src/emit/mod.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs) |
 | `JAXE_SHADER_MIGRATE` | [shader_cache.rs](../crates/jaxe-gpu/src/shader_cache.rs) |
