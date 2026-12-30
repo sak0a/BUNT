@@ -44,6 +44,8 @@ A lap can be free of hitches and still have some frames of 25 to 45 ms among tho
 - `meter_us`: once a second the frame meter asks Windows for the memory in use and writes its lines, in the title's present. The frame after that has the time.
 - `read_us`: what reading all this took at the frame before. `work_ms`: timed calls in a long frame, as in the [`freeze` line](#naming-a-freeze).
 
+A third line, `frame begin`, has what the stages `sweep` and `begin` are made of, with the same `frame`. `empty` counts the submissions that found nothing of ours in the air: the card had run dry. Only those let go of what nothing names any more, so a long `sweep` is first of all a sign of that. `sweep_views_us` is staged views, `sweep_rest_us` the work once a second, `sweep_pools_us` views of pools that were replaced. `waiting_views_us` are views that waited for their texture, `returned_us` and `slots` the title's freed view slots, `lingers_us` the time those left to the stage `texture_send`, `order_us` waits put on the queues, `objects_us` uploads into texture objects and `shadows_us` ranges that shaders write. `made` and `making_us` are textures made for the title on any thread.
+
 Queues and threads overlap, so the figures do not add up. `python -B tools/long_frames.py <run folder or log>` compares each long frame with the median of the usual ones beside it and sorts them by cause:
 
 | Cause | What covers half of the time over the usual frame, for the side six tenths |

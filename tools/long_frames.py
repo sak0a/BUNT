@@ -31,12 +31,14 @@ AMOUNTS = (("texture_bytes", "textures", 2**20, "MiB", 1), ("buffer_bytes", "buf
            ("mip_copies", "mip copies", 1, "", 8), ("submissions", "submissions", 1, "", 8),
            ("graphics_lists", "lists", 1, "", 20), ("compute_lists", "compute lists", 1, "", 10),
            ("enhanced_barriers", "barriers", 1, "", 400), ("draws", "draws", 1, "", 500),
+           ("empty", "card found empty", 1, "", 1), ("slots", "slots given back", 1, "", 64),
+           ("made", "textures made", 1, "", 8),
            ("storage_bytes", "read", 2**20, "MiB", 2))
 WORK = re.compile(r"[a-z_]{2,20}\*? [0-9]{1,9}(?:, [a-z_]{2,20}\*? [0-9]{1,9})*")
 
 
 def read(text):
-    """The rows of the trace in their order, each with its second line."""
+    """The rows of the trace in their order, each with the lines that belong to it."""
     rows = []
     for line in text.splitlines():
         found = LINE.match(ANSI.sub("", line))
@@ -57,6 +59,8 @@ def read(text):
                 whole["busy"] = whole["gpu_busy_est_us"]
                 whole["idle"] = max(0, whole["interval_us"] - whole["busy"])
             rows.append(dict(whole, at_ms=at))
+        elif message.startswith("frame begin ") and rows and whole.get("frame") == rows[-1]["frame"]:
+            rows[-1].update(whole)
         elif message.startswith("frame tail ") and rows and whole.get("frame") == rows[-1]["frame"]:
             work = re.search(r'work_ms="([^"]*)"', message)
             rows[-1].update(whole, tail=True)
@@ -137,16 +141,20 @@ def long_frames(rows, least_us, laps=None):
 
 
 def words(row, usual):
-    """The times that grew by 1.5 ms or more, longest first, then the amounts, each with the usual."""
+    """The times that grew by 0.7 ms or more, longest first, then the amounts, each with the usual."""
     named = {f"stage {s}": s for s in STAGES} | {f"{t}_us": f"{t} works" for t in THREADS} | {
         "graphics_held_us": "graphics behind compute", "compute_held_us": "compute behind graphics",
         "graphics_idle_us": "graphics idle", "compute_idle_us": "compute idle", "behind_us": "idle behind us",
         "stood_us": "stood for the card", "gpu_wait_us": "waited for the card", "prepare_us": "preparing",
         "pipeline_max_us": "pipeline", "residency_us": "residency", "meter_us": "meter",
-        "tick_ago_us": "tick ago", "present_us": "Present", "storage_us": "storage"}
+        "tick_ago_us": "tick ago", "present_us": "Present", "storage_us": "storage",
+        "sweep_views_us": "sweep: views let go", "sweep_rest_us": "sweep: once a second",
+        "sweep_pools_us": "sweep: pool views", "waiting_views_us": "begin: views that waited",
+        "returned_us": "begin: slots given back", "order_us": "begin: order", "objects_us": "begin: uploads",
+        "shadows_us": "begin: written copies", "lingers_us": "lingers", "making_us": "textures made"}
     grown = sorted(((row[k] - usual[k], name, usual[k]) for k, name in named.items() if k in row and k in usual),
                    reverse=True)
-    out = [f"{name} {(d + u) / 1000:.1f} ({u / 1000:.1f})" for d, name, u in grown[:6] if d >= 1500]
+    out = [f"{name} {(d + u) / 1000:.1f} ({u / 1000:.1f})" for d, name, u in grown[:8] if d >= 700]
     for key, name, unit, said, least in AMOUNTS:
         if key in row and key in usual and row[key] - usual[key] >= max(least * unit, usual[key] / 2):
             a, b = row[key] / unit, usual[key] / unit

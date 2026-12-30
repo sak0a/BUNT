@@ -1755,9 +1755,13 @@ pub(crate) fn references(object: &impl Interface) -> u32 {
 /// Once a second, before a submission starts: lets go of what nothing
 /// names any more (copies of windows of title memory).
 fn sweep() {
+    use crate::frame_trace::tail::{What, timed};
     tick();
     // Staged views, every few frames (`crate::descriptor::stage`).
-    crate::descriptor::stage::sweep();
+    {
+        let _timed = timed(What::SweepViews);
+        crate::descriptor::stage::sweep();
+    }
     static LAST: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
     let now = now_ms();
     let last = LAST.load(Ordering::Relaxed);
@@ -1768,6 +1772,7 @@ fn sweep() {
     {
         return;
     }
+    let _timed = timed(What::SweepRest);
     crate::pipeline::save_lists_soon();
     crate::shadow::let_go_idle();
     crate::shadow::reclaim_pressure();
@@ -1826,6 +1831,7 @@ pub(crate) fn trim_empty_heaps_over_budget(now: u64) {
 /// pinning a superseded pool's heap. The ordinary sweep can also run behind
 /// flights, so descriptor edits must not be added to that path.
 fn reclaim_pool_views() {
+    let _timed = crate::frame_trace::tail::timed(crate::frame_trace::tail::What::SweepPools);
     static LAST: Mutex<(u64, u64, u64)> = Mutex::new((0, 0, 0));
     let before = crate::regions::pool_placements();
     if before < 2 || started() > finished() {
@@ -15152,6 +15158,9 @@ impl Host {
         tick();
         crate::cardmem::auto::tick(COARSE_MS.load(Ordering::Relaxed));
         let behind = late && flying();
+        if late && !behind {
+            crate::frame_trace::tail::add(crate::frame_trace::tail::What::Empty, 1);
+        }
         // Before this submission counts as started: what the sweep lets go
         // of is named by no list, and nothing runs now (behind flights the
         // sweep waits for a submission that finds none in the air: there is
@@ -15652,6 +15661,20 @@ impl Host {
         // can see.
         const SLOW_MS: u128 = if cfg!(feature = "bench") { 5 } else { 20 };
         let total = ready - begin + lingers;
+        if crate::frame_trace::tail::on() {
+            use crate::frame_trace::tail::{What, add};
+            for (what, took) in [
+                (What::WaitingViews, descriptors - begin),
+                (What::ReturnedSlots, slots - descriptors),
+                (What::Order, ordered - slots),
+                (What::Objects, objects - ordered),
+                (What::Shadows, started - objects),
+                (What::Lingers, lingers),
+            ] {
+                add(what, took.as_micros() as u64);
+            }
+            add(What::Slots, returned as u64);
+        }
         if total.as_millis() >= SLOW_MS {
             tracing::info!(
                 submission = this_submission,
@@ -20522,7 +20545,7 @@ impl Meter {
             return;
         }
         // (In the title's present: the frame after this one has it.)
-        let _meter = crate::frame_trace::tail::meter();
+        let _meter = crate::frame_trace::tail::timed(crate::frame_trace::tail::What::Meter);
         // The individual events are sampled. Report exact cumulative counts
         // on the existing maintenance tick, including non-power-of-two totals.
         static GUARD_TICKS: AtomicU32 = AtomicU32::new(0);

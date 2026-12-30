@@ -148,6 +148,8 @@ fn counted<R>(with: impl FnOnce(&mut [Stretch; 2]) -> R) -> R {
 /// for `by`.
 pub(super) fn made(by: By, shape: Shape, card_writes: bool, took: Duration) {
     crate::freeze::worked(crate::freeze::Work::HostMemory, took);
+    crate::frame_trace::tail::add(crate::frame_trace::tail::What::Made, 1);
+    crate::frame_trace::tail::add(crate::frame_trace::tail::What::MakingUs, took.as_micros() as u64);
     counted(|stretches| {
         for s in stretches {
             s.made(by, shape, card_writes, took);

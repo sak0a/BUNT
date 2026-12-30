@@ -16,14 +16,18 @@ USUAL = dict(card_idle_us=1500, behind_us=200, stood_us=1000, both_us=2000, grap
              graphics_lists=240, graphics_waits=8, compute_calls=20, compute_lists=30, compute_waits=9, textures=3,
              texture_bytes=2 << 20, mip_copies=4, buffer_bytes=1 << 20, update_us=9000, render_us=8000,
              submit_us=7000, tick_ago_us=20000, meter_us=0, read_us=9)
+BEGIN = dict(empty=0, sweep_views_us=0, sweep_rest_us=0, sweep_pools_us=0, waiting_views_us=10, returned_us=300,
+             order_us=5, objects_us=40, shadows_us=20, slots=70, lingers_us=60, made=2, making_us=150)
 
 
 def lines(frame, us=14_000, work="", stages=None, trace=None, **more):
     at = T + frame * 14
     first = trace_line(at, frame, us, stages=dict({"frame_wait": 5000, "land": 900}, **(stages or {})),
                        **dict(dict(prepare_us=4000, gpu_wait_us=1000), **(trace or {})))
+    parts = " ".join(f"{k}={more.pop(k, v)}" for k, v in BEGIN.items())
     tail = " ".join(f"{k}={v}" for k, v in dict(USUAL, **more).items() if v is not None)
-    return [first, f'{stamp(at)}  INFO jaxe_gpu::frame_trace::tail: frame tail frame={frame} {tail} work_ms="{work}"']
+    return [first, f'{stamp(at)}  INFO jaxe_gpu::frame_trace::tail: frame tail frame={frame} {tail} work_ms="{work}"',
+            f"{stamp(at)}  INFO jaxe_gpu::frame_trace::tail: frame begin frame={frame} {parts}"]
 
 
 def session(*longs):
@@ -73,7 +77,7 @@ class LongFrames(unittest.TestCase):
     def test_a_long_frame_is_measured_against_usual_ones_of_its_own_place(self):
         # Two long ones beside each other are not each other's usual, and a later stretch is slower.
         log = session((26_000, dict(card_idle_us=1500)))
-        log[18:20] = lines(9, 30_000, card_idle_us=1500)
+        log[27:30] = lines(9, 30_000, card_idle_us=1500)
         for frame in range(300, 312):
             log += lines(frame, 24_000 if frame == 308 else 19_000, card_idle_us=1500)
         rows = long_frames.read("\n".join(log))
@@ -105,6 +109,13 @@ class LongFrames(unittest.TestCase):
         self.assertFalse(any({"graphics_held_us", "compute_held_us", "both_us"} & set(r) for r in rows))
         # One that was measured keeps its zeros.
         self.assertIn("graphics_held_us", long_frames.read(log)[0])
+
+    def test_the_parts_of_the_two_stages_stand_beside_what_grew(self):
+        _, text = judged((26_000, dict(card_idle_us=12_000, stages={"sweep": 2000}, empty=1, sweep_views_us=1900,
+                                       returned_us=2300, slots=400)))
+        for part in ("begin: slots given back 2.3 (0.3)", "sweep 2.0 (0.0)", "sweep: views let go 1.9 (0.0)"):
+            self.assertIn(part, text)
+        self.assertIn("card found empty 1 (0); slots given back 400 (70)", text)
 
     def test_nothing_of_the_log_s_text_is_printed(self):
         log = session((26_000, dict(card_idle_us=12_000, work="file* 9, save 3")),
@@ -147,9 +158,10 @@ class LongFrames(unittest.TestCase):
     def test_the_fields_it_reads_are_the_engines(self):
         crates = HERE.parent / "crates/jaxe-gpu/src"
         source = "".join((crates / p).read_text(encoding="utf-8") for p in ("frame_trace.rs", "frame_trace/tail.rs"))
-        for key in list(USUAL) + ["work_ms", "inline_copy_bytes", "enhanced_barriers", "gpu_busy_est_us", "stages_us"]:
+        for key in list(USUAL) + list(BEGIN) + ["work_ms", "inline_copy_bytes", "enhanced_barriers", "gpu_busy_est_us", "stages_us"]:
             self.assertRegex(source, rf"\b{key}\b")
         self.assertIn('"frame tail"', source)
+        self.assertIn('"frame begin"', source)
         capture = (crates / "capture.rs").read_text(encoding="utf-8")
         self.assertIn(f"WORLD_DRAWS: u64 = {long_frames.WORLD_DRAWS};", capture)
 

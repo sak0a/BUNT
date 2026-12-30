@@ -40,9 +40,30 @@ pub(crate) enum What {
     BufferBytes,
     /// Microseconds of the meter's work once a second.
     Meter,
+    /// Submissions sent ahead that found nothing of ours in the air.
+    Empty,
+    /// Microseconds of what the stages `sweep` and `begin` are made of: staged
+    /// views let go, the work once a second, the views of superseded pools;
+    /// then slots that waited for a texture, freed slots given back, the
+    /// order of the queues, uploads into texture objects and what shaders
+    /// write of the copies.
+    SweepViews,
+    SweepRest,
+    SweepPools,
+    WaitingViews,
+    ReturnedSlots,
+    Order,
+    Objects,
+    Shadows,
+    /// Freed slots given back, and the time they left to the textures' part.
+    Slots,
+    Lingers,
+    /// Textures made for the title on any thread, and the time it took.
+    Made,
+    MakingUs,
 }
 
-const WHATS: usize = What::Meter as usize + 1;
+const WHATS: usize = What::MakingUs as usize + 1;
 static COUNTED: [AtomicU64; WHATS] = [const { AtomicU64::new(0) }; WHATS];
 
 /// Whether long frames are told so.
@@ -112,17 +133,17 @@ fn level_bytes(f: &windows::Win32::Graphics::Direct3D12::D3D12_SUBRESOURCE_FOOTP
     u64::from(f.RowPitch) * u64::from(rows) * u64::from(f.Depth)
 }
 
-/// The meter works once a second until what this returns is dropped.
-pub(crate) struct Meter(Option<Instant>);
+/// The time until this is dropped goes to a count.
+pub(crate) struct Timed(Option<(What, Instant)>);
 
-pub(crate) fn meter() -> Meter {
-    Meter(on().then(Instant::now))
+pub(crate) fn timed(what: What) -> Timed {
+    Timed(on().then(|| (what, Instant::now())))
 }
 
-impl Drop for Meter {
+impl Drop for Timed {
     fn drop(&mut self) {
-        if let Some(since) = self.0 {
-            add(What::Meter, since.elapsed().as_micros() as u64);
+        if let Some((what, since)) = self.0 {
+            add(what, since.elapsed().as_micros() as u64);
         }
     }
 }
@@ -304,6 +325,23 @@ impl Tail {
             read_us = self.read_us,
             work_ms = self.work.as_str(),
             "frame tail"
+        );
+        tracing::info!(
+            frame,
+            empty = n(What::Empty),
+            sweep_views_us = n(What::SweepViews),
+            sweep_rest_us = n(What::SweepRest),
+            sweep_pools_us = n(What::SweepPools),
+            waiting_views_us = n(What::WaitingViews),
+            returned_us = n(What::ReturnedSlots),
+            order_us = n(What::Order),
+            objects_us = n(What::Objects),
+            shadows_us = n(What::Shadows),
+            slots = n(What::Slots),
+            lingers_us = n(What::Lingers),
+            made = n(What::Made),
+            making_us = n(What::MakingUs),
+            "frame begin"
         );
     }
 }

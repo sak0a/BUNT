@@ -103,6 +103,9 @@ fn a_long_frame_has_a_line_of_what_was_sent_and_worked_in_it() {
         }
         let meter = long[0].split(" meter_us=").nth(1).unwrap().split(' ').next().unwrap();
         assert!(meter.parse::<u64>().unwrap() >= 5_000, "{}", long[0]);
+        let begin: Vec<_> = of("frame begin frame=").into_iter().filter(|l| l.contains(" empty=2 ")).collect();
+        assert_eq!((of("frame begin frame=").len(), begin.len()), (12, 1), "{log}");
+        assert!(begin[0].contains(" sweep_views_us=700 sweep_rest_us=0 "), "{}", begin[0]);
         // The clock did not run: no time of the card's, and no zero for it.
         assert!(!long[0].contains("card_idle_us"), "{}", long[0]);
         for (trace, rows) in [(None, 0), (Some("0"), 0), (Some("1"), 19)] {
@@ -119,7 +122,9 @@ fn a_long_frame_has_a_line_of_what_was_sent_and_worked_in_it() {
     for frame in 0..20 {
         if frame == 12 {
             let _at = crate::freeze::work(crate::freeze::Work::File, 0);
-            let _meter = meter();
+            let _meter = timed(What::Meter);
+            add(What::Empty, 2);
+            add(What::SweepViews, 700);
             sent(crate::queues::GRAPHICS, 3);
             sent(crate::queues::COMPUTE, 2);
             waits(crate::queues::GRAPHICS);
