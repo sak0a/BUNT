@@ -141,6 +141,28 @@ class FreezeRows(unittest.TestCase):
         self.assertRegex(text, r"\n +other - 33\.\.33\n")
         self.assertNotIn("ecret", text)
 
+    def test_unknown_freeze_fields_are_not_printed_as_measurements(self):
+        listed, text = rows(
+            info(T - 200, "jaxe_gpu::overlay::threads", "hardware sample available_mib=512 page_reads_per_s=private"),
+            info(T, "jaxe_gpu::freeze", "freeze frame=9 cause=private interval_us=180000 phase=private draws=3000"),
+            info(T + 10, "jaxe_gpu::heaps", "heaps made while their taker waited rt=3 rt_longest_ms=12.25 others=private"),
+            info(T + 20, "store", "dstorage store: read mb=private zlib_mb=25"),
+            info(T + 30, "store", "dstorage store: written since_start_mib=private"))
+        self.assertNotIn("private", text)
+        self.assertEqual((listed[0]["phase"], listed[0]["cause"]), ("unknown", None))
+        self.assertIn("512", text)
+        self.assertIn("rt=3 rt_longest_ms=12.25", text)
+        self.assertIn("mb=- zlib_mb=25", text)
+
+    def test_a_cut_off_duration_cannot_hide_earlier_freezes(self):
+        freeze = info(T, "jaxe_gpu::freeze", "freeze frame=4 cause=save interval_us=180000 phase=play")
+        for ms in ("9e", "inf", "NaN", "-1", "450.5"):
+            with self.subTest(ms=ms):
+                mark = info(T + 700, "jaxe_gpu::heaps", "a heap was long to make ms=" + ms)
+                (f,), _ = rows(freeze, mark)
+                self.assertEqual(f["cause"], "save")
+                self.assertEqual(f["near"]["heap"], int(ms == "450.5"))
+
     def test_a_log_without_those_lines_is_printed_as_before(self):
         listed, text = rows(info(T, "jaxe_gpu::freeze", "freeze frame=9 cause=save interval_us=180000 phase=play"))
         self.assertEqual((listed[0]["card"], listed[0]["stacks"]), (None, []))

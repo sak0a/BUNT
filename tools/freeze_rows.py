@@ -35,9 +35,22 @@ def fields(text):
     return {k: v.strip('"') for k, v in FIELD.findall(text)}
 
 
+# Only values the engine can report, including logs cut off during a write.
+PHASES = {"start", "background", "play", "paused", "loading"}
+CAUSES = {"frame_reset", "save", "file", "upscaler", "swap_chain", "title_memory", "host_memory",
+          "texture", "driver_sleep", "compilation", "gpu", "present", "submission", "paging",
+          "kernel_lock", "system_call", "cpu_starved", "process_held", "title_cpu", "title_worker",
+          "storage", "title_idle", "unexplained"}
+
+
+def measured(row, key):
+    value = row.get(key, "")
+    return value if re.fullmatch(r"[0-9]{1,20}(?:[.][0-9]{1,20})?", value) else None
+
+
 def whole(row, key):
     value = row.get(key, "")
-    return int(value) if re.fullmatch(r"\d+", value) else 0
+    return int(value) if re.fullmatch(r"[0-9]{1,20}", value) else 0
 
 
 # Only the fixed labels from freeze::work_in, never arbitrary text from a log.
@@ -107,8 +120,8 @@ def read(text):
         level, message = found[2], found[3].partition(": ")[2]
         if message.startswith("frame trace "):
             row = fields(message)
-            stages = [int(x) for x in re.findall(r"\d+", row.get("stages_us", ""))]
-            number = {k: int(v) for k, v in row.items() if re.fullmatch(r"\d+", v)}
+            stages = [int(x) for x in re.findall(r"\b[0-9]{1,20}\b", row.get("stages_us", ""))]
+            number = {k: int(v) for k, v in row.items() if re.fullmatch(r"[0-9]{1,20}", v)}
             if "interval_us" in number and "frame" in number:
                 number["stages"] = dict(zip(STAGES, stages)) if len(stages) == len(STAGES) else {}
                 log["rows"][number["frame"]] = dict(number, end=at)
@@ -140,7 +153,7 @@ def read(text):
             log["marks"].append((at, at, "warning"))
         for word, words, length in MARKS:
             if words in message:
-                took = float(fields(message).get(length, 0) or 0) if length else 0
+                took = float(measured(fields(message), length) or 0) if length else 0
                 log["marks"].append((at - took, at, word))
     return log
 
@@ -195,6 +208,9 @@ def freezes(log, least_us):
             before = [whole(named, "draws_before")]
         draws = max(before) if before else row.get("draws", 0)
         phase = named.get("phase") or ("play" if draws >= WORLD_DRAWS else "loading")
+        if phase not in PHASES:
+            phase = "unknown"
+        cause = named.get("cause")
         near = Counter(word for since, until, word in log["marks"]
                        if since - NEAR_MS <= end and until + (RESET_MS if word == "reset" else NEAR_MS) >= begin)
         sample = min(log["samples"], key=lambda s: abs(s[0] - end), default=(0, {}))
@@ -209,16 +225,16 @@ def freezes(log, least_us):
             gpu = int(named["gpu_busy_us"])
         free = named.get("available_mib", "")
         if not re.fullmatch(r"[0-9]{1,20}", free):
-            free = sample.get("available_mib")
+            free = measured(sample, "available_mib")
         gap = polled(log, end)
         listed.append(dict(
             at_s=(begin - log["first"]) / 1000, frame=frame, ms=row["interval_us"] / 1000, phase=phase,
             draws=row.get("draws", 0), draws_before=max(before) if before else None,
-            cause=named.get("cause"), fits=fits, poll_ms=gap,
+            cause=cause if cause in CAUSES else None, fits=fits, poll_ms=gap,
             stages=sorted(((us / 1000, name) for name, us in row["stages"].items() if us >= 5000), reverse=True)[:3],
             gpu_ms=gpu / 1000 if gpu is not None else None, compiled=row.get("compiled"),
             storage_mb=row["storage_bytes"] / 1e6 if "storage_bytes" in row else None,
-            card=log["card"].get(frame), stacks=log["stacks"].get(frame, []), near=near, free_mib=free, reads=sample.get("page_reads_per_s"), details=measurements(named)))
+            card=log["card"].get(frame), stacks=log["stacks"].get(frame, []), near=near, free_mib=free, reads=measured(sample, "page_reads_per_s"), details=measurements(named)))
     return listed
 
 
@@ -256,13 +272,13 @@ def report(listed, log, name):
                      f"{max(f['ms'] for f in some):7.0f}          " + " ".join(f"{n:5}" for n in beside))
     if log["waited"]:
         keys = ("rt", "rt_longest_ms", "rt_over_16_ms", "others", "others_longest_ms", "others_over_16_ms")
-        lines.append("heaps a thread waited for: " + " ".join(f"{k}={log['waited'].get(k, '-')}" for k in keys))
+        lines.append("heaps a thread waited for: " + " ".join(f"{k}={measured(log['waited'], k) or '-'}" for k in keys))
     if log["store"]:
         # The next session's figures less these are what this one wrote to the drive while it streamed.
         keys = ("mb", "zlib_mb", "zlib_cap_mb")
-        lines.append("store of streamed data at the start: " + " ".join(f"{k}={log['store'].get(k, '-')}" for k in keys))
+        lines.append("store of streamed data at the start: " + " ".join(f"{k}={measured(log['store'], k) or '-'}" for k in keys))
     if log["wrote"]:
-        lines.append(f"written to it in this session: {log['wrote'].get('since_start_mib', '-')} MiB")
+        lines.append(f"written to it in this session: {measured(log['wrote'], 'since_start_mib') or '-'} MiB")
     return "\n".join(lines)
 
 
