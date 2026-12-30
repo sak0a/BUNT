@@ -171,9 +171,17 @@ fn waited(since: Instant) {
     WAITED[2].fetch_max(ns, Relaxed);
 }
 
-/// What the writers' waits for each other cost per frame, all threads together. In every build and
-/// with the switch off: it is what the switch can win.
+/// Called once a second: says every five what the writers' waits for each other cost per frame, all
+/// threads together. In every build and with the switch off: it is what the switch can win.
 pub(super) fn line(frames: f64) {
+    static CALLS: AtomicU64 = AtomicU64::new(0);
+    static FRAMES: AtomicU64 = AtomicU64::new(0);
+    let frames = frames as u64 + FRAMES.fetch_add(frames as u64, Relaxed);
+    if !crate::work::fifth(&CALLS) {
+        return;
+    }
+    FRAMES.store(0, Relaxed);
+    let frames = frames.max(1) as f64;
     let [writes, ns, longest] = WAITED.each_ref().map(|n| n.swap(0, Relaxed) as f64);
     if writes > 0.0 {
         tracing::info!(
@@ -189,6 +197,24 @@ pub(super) fn line(frames: f64) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Over all its frames and not the last second's, and no more often than the other totals.
+    #[test]
+    fn waits_are_said_every_five_seconds() {
+        if crate::host::test_card::apart() {
+            return;
+        }
+        let said = crate::shortcuts::tests::said(|| {
+            for _ in 0..11 {
+                waited(Instant::now() - std::time::Duration::from_millis(2));
+                line(4.0);
+            }
+        });
+        let per_frame = |lines: &str| said.iter().filter(|s| s.contains(lines)).count();
+        assert_eq!(said.len(), 3, "{said:?}");
+        // One wait in the first four frames, then five in twenty: the same per frame.
+        assert_eq!(per_frame("per frame: 0.2, "), 3, "{said:?}");
+    }
 
     #[test]
     fn only_cpu_owned_bytes_are_written_once_in_address_order() {

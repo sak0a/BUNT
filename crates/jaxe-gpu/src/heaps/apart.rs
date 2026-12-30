@@ -251,10 +251,14 @@ impl All {
     }
 }
 
-/// Says what heaps cost, if any was made since the last call. In every build and with the switch
-/// off: it sizes what the switch can win.
+/// Called once a second: says every five what heaps cost, if any was made since the last time. In
+/// every build and with the switch off: it sizes what the switch can win.
 pub(crate) fn line() {
+    static CALLS: AtomicU64 = AtomicU64::new(0);
     static SAID: AtomicU64 = AtomicU64::new(0);
+    if !crate::work::fifth(&CALLS) {
+        return;
+    }
     let all = ALL.get();
     if SAID.swap(all[0], Relaxed) == all[0] {
         return;

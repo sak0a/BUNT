@@ -77,9 +77,15 @@ static REASONS: [AtomicU64; 13] = [const { AtomicU64::new(0) }; 13];
 pub(crate) fn miss(reason: Miss) {
     REASONS[reason as usize].fetch_add(1, Relaxed);
 }
+/// Whether this second's call, counted in `calls`, is one that writes: the first
+/// and every fifth from there, as [`report`]'s.
+pub(crate) fn fifth(calls: &AtomicU64) -> bool {
+    calls.fetch_add(1, Relaxed) % 5 == 0
+}
+
 pub(crate) fn report() {
     static N: AtomicU64 = AtomicU64::new(0);
-    if N.fetch_add(1, Relaxed) % 5 != 0 {
+    if !fifth(&N) {
         return;
     }
     detail();

@@ -273,3 +273,21 @@ fn it_is_off_unless_asked_for() {
         assert!(parse(Some(on)), "{on}");
     }
 }
+
+/// A heap in every second, and then none.
+#[test]
+fn heaps_are_said_every_five_seconds_and_only_where_one_was_made() {
+    if crate::host::test_card::apart() {
+        return;
+    }
+    let said = crate::shortcuts::tests::said(|| {
+        for second in 0..21 {
+            if second < 10 {
+                ALL.0[0].fetch_add(1, Relaxed);
+            }
+            line();
+        }
+    });
+    let made: Vec<_> = said.iter().map(|s| s.split(' ').find(|f| f.starts_with("made=")).unwrap()).collect();
+    assert_eq!(made, ["made=1", "made=6", "made=10"], "{said:?}");
+}
