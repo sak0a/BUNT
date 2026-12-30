@@ -3050,55 +3050,50 @@ pub(crate) fn private_bytes() -> u64 {
     c.PagefileUsage as u64
 }
 
-/// The process's private memory that is in the PC's physical memory (the
-/// performance panel's RAM row). The private bytes are not that on
-/// Windows: they count every page committed, touched or not, and whatever
-/// else the system charges to the process's commit. Windows reports the
-/// private working set in the longer form of the counters
-/// (`PROCESS_MEMORY_COUNTERS_EX2`, Windows 10 22H2 on); a system that
-/// fills only the short form leaves the field 0, or refuses the longer
-/// one, and the private bytes stand in: an older Windows, and Wine, whose
-/// private bytes are the anonymous memory resident or swapped out, so the
-/// same thing already.
+/// Preserve the private-bytes fallback for existing diagnostics.
 pub(crate) fn private_resident() -> u64 {
+    let memory = process_private_memory();
+    memory.resident.or(memory.commit).unwrap_or(0)
+}
+
+#[derive(Default)]
+pub(crate) struct PrivateMemory {
+    pub resident: Option<u64>,
+    pub commit: Option<u64>,
+}
+
+/// Keep committed bytes separate. Only a measured private working set
+/// can be subtracted from the machine's physical RAM in use.
+pub(crate) fn process_private_memory() -> PrivateMemory {
     use windows_sys::Win32::System::ProcessStatus::{
-        K32GetProcessMemoryInfo, PROCESS_MEMORY_COUNTERS,
+        K32GetProcessMemoryInfo, PROCESS_MEMORY_COUNTERS, PROCESS_MEMORY_COUNTERS_EX2,
     };
     use windows_sys::Win32::System::Threading::GetCurrentProcess;
-    /// `PROCESS_MEMORY_COUNTERS_EX2`: `cb`, the page faults, six sizes
-    /// (the working set's and the quotas'), `PagefileUsage`, its peak and
-    /// `PrivateUsage`, `PrivateWorkingSetSize`, `SharedCommitUsage`.
-    #[repr(C)]
-    #[derive(Default)]
-    struct Counters {
-        cb: u32,
-        _page_faults: u32,
-        _before: [usize; 6],
-        pagefile: usize,
-        _between: [usize; 2],
-        private_working_set: usize,
-        _shared_commit: u64,
-    }
-    let mut c = Counters {
-        cb: size_of::<Counters>() as u32,
+    let mut c = PROCESS_MEMORY_COUNTERS_EX2 {
+        cb: size_of::<PROCESS_MEMORY_COUNTERS_EX2>() as u32,
         ..Default::default()
     };
     // SAFETY: our own process; the structure begins as the short form does
     // and `cb` says its whole size, which is what the call may fill.
     let filled =
         unsafe { K32GetProcessMemoryInfo(GetCurrentProcess(), (&raw mut c).cast(), c.cb) } != 0;
-    if filled && c.private_working_set != 0 {
-        return c.private_working_set as u64;
+    if filled && c.PrivateWorkingSetSize != 0 {
+        return PrivateMemory {
+            resident: Some(c.PrivateWorkingSetSize as u64),
+            commit: (c.PagefileUsage > 0).then_some(c.PagefileUsage as u64),
+        };
     }
-    // The short form, which every system fills.
-    c = Counters {
+    // Older systems may reject EX2 or fill only its prefix.
+    let mut short = PROCESS_MEMORY_COUNTERS {
         cb: size_of::<PROCESS_MEMORY_COUNTERS>() as u32,
         ..Default::default()
     };
-    // SAFETY: as above; the short form is the structure's beginning, up
-    // to the peak of `PagefileUsage`.
-    unsafe { K32GetProcessMemoryInfo(GetCurrentProcess(), (&raw mut c).cast(), c.cb) };
-    c.pagefile as u64
+    // SAFETY: our own process and a sized output structure.
+    let ok = unsafe { K32GetProcessMemoryInfo(GetCurrentProcess(), &mut short, short.cb) } != 0;
+    PrivateMemory {
+        resident: None,
+        commit: (ok && short.PagefileUsage > 0).then_some(short.PagefileUsage as u64),
+    }
 }
 
 /// What the runtime does when the host GPU fails for good: report it like a

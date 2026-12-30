@@ -696,6 +696,67 @@ mod sampler {
         bytes as f64 / f64::from(1u32 << 30)
     }
 
+    /// Full F1 uses total usable RAM as the fixed scale. The remainder includes
+    /// the OS and shared pages as well as other processes.
+    fn ram_rows(rows: &mut Vec<Row>, s: &Readings, compact: bool) {
+        use jaxe_core::i18n::text;
+        const GAME: [u8; 3] = [121, 218, 234];
+        const OTHER_RAM: [u8; 3] = [189, 163, 247];
+        // Keep the figures within five cells even on machines with over a TB.
+        let amount = |gb: f64| {
+            if gb >= 999.95 {
+                format!("{gb:.0}")
+            } else {
+                format!("{gb:.1}")
+            }
+        };
+        if let Some(available) = s.available.filter(|&n| s.total > 0 && n <= s.total) {
+            let used = s.total - available;
+            let game = s.resident.filter(|&n| n <= used);
+            let summary = match (compact, game) {
+                (true, Some(n)) => format!("RAM  Jaxe {} GB", amount(gb(n))),
+                _ => format!("RAM {}/{} GB", amount(gb(used)), amount(gb(s.total))),
+            };
+            let left = format!("{} GB {}", amount(gb(available)), text("perf.ram_avail"));
+            rows.push(line(&summary, left, VALUE));
+            if !compact && let Some(game) = game {
+                let share = |n: u64| {
+                    (u128::from(n) * u128::from(u16::MAX) / u128::from(s.total)) as u16
+                };
+                let first = share(game);
+                rows.push(Row {
+                    band: Band::Meter {
+                        parts: vec![(first, GAME), (share(used) - first, OTHER_RAM)],
+                        mark: None,
+                        thick: 4,
+                    },
+                    spans: Vec::new(),
+                });
+                rows.push(Row {
+                    band: Band::Plain,
+                    spans: vec![
+                        span(0, format!("Jaxe {} GB", amount(gb(game))), Tone::Rgb(GAME)),
+                        right(
+                            format!("{} {} GB", text("perf.ram_other"), amount(gb(used - game))),
+                            Tone::Rgb(OTHER_RAM),
+                        ),
+                    ],
+                });
+            }
+        } else if let Some(game) = s.resident {
+            rows.push(line("RAM  Jaxe", format!("{:.1} GB", gb(game)), VALUE));
+        }
+        if !compact && let Some((used, limit)) = s.commit_mib.filter(|&(_, limit)| limit > 0) {
+            let value = |mib: usize| amount(mib as f64 / 1024.0);
+            let left = limit.saturating_sub(used);
+            rows.push(line(
+                &format!("{} {}/{} GB", text("perf.commit"), value(used), value(limit)),
+                format!("{} GB {}", value(left), text("perf.commit_left")),
+                VALUE,
+            ));
+        }
+    }
+
     /// A pool's colour, distinct from the others' on the panel's dark
     /// ground.
     fn colour(pool: Pool) -> [u8; 3] {
@@ -1409,16 +1470,8 @@ mod sampler {
             {
                 memory(&mut rows, g[0][0], g[0][1], true, false);
             }
-            if on(RAM)
-                && let Some(used) = readings.resident
-            {
-                let all = used + readings.available.unwrap_or(0);
-                rows.push(bar(
-                    "RAM",
-                    used as f32 / all.max(1) as f32,
-                    format!("{:.1} GB", gb(used)),
-                    Tone::Rgb(WHITE),
-                ));
+            if on(RAM) {
+                ram_rows(&mut rows, &readings, true);
             }
             // Detached HUD items also arrive here with just their own bit set.
             let cpu = cpu_text(None, readings, mask | CPU);
@@ -1615,11 +1668,8 @@ mod sampler {
                     .is_some_and(|[game, cache]| game.is_some() && game == cache);
                 drive_rows(&mut rows, &readings, shared);
             }
-            if on(RAM)
-                && let Some(resident) = readings.resident
-            {
-                let all = resident + readings.available.unwrap_or(0);
-                rows.push(bar("RAM", resident as f32 / all.max(1) as f32, format!("{:.1} GB", gb(resident)), VALUE));
+            if on(RAM) {
+                ram_rows(&mut rows, &readings, false);
             }
             // The card's memory as asked once above for this refresh.
             if let Some(g) = groups {
@@ -1670,18 +1720,22 @@ mod sampler {
                 }
             }
             if on(SYSTEM) {
+                // Reuse two duplicate readouts for the RAM split and commit.
+                // A separate Hardware & session panel keeps its own summary.
+                let detail = if on(RAM) {
+                    right(format!("SESSION {}", session()), VALUE)
+                } else {
+                    let ram = readings
+                        .resident
+                        .map_or_else(String::new, |n| format!("{:.1} GB  ", gb(n)));
+                    right(format!("{ram}{mean_ms:.1} MS"), VALUE)
+                };
+                let room = detail.column.saturating_sub(2).min(22) as usize;
                 rows.push(Row {
                     band: Band::Plain,
-                    spans: {
-                        let mut v = vec![span(0, cut(cpu_name(), 22), Tone::Rgb(NAME))];
-                        let ram = readings
-                            .resident
-                            .map_or_else(String::new, |n| format!("{:.1} GB  ", gb(n)));
-                        v.push(right(format!("{ram}{mean_ms:.1} MS"), Tone::Rgb(WHITE)));
-                        v
-                    },
+                    spans: vec![span(0, cut(cpu_name(), room), Tone::Rgb(NAME)), detail],
                 });
-                if let Some(available) = readings.available {
+                if !on(RAM) && let Some(available) = readings.available {
                     let total = readings.total;
                     let used = total.saturating_sub(available);
                     let percent = used as f64 * 100.0 / total.max(1) as f64;
@@ -1726,13 +1780,15 @@ mod sampler {
                         v
                     },
                 });
-                rows.push(Row {
-                    band: Band::Plain,
-                    spans: vec![
-                        span(0, "SESSION", Tone::Rgb(NAME)),
-                        right(session(), Tone::Rgb(WHITE)),
-                    ],
-                });
+                if !on(RAM) {
+                    rows.push(Row {
+                        band: Band::Plain,
+                        spans: vec![
+                            span(0, "SESSION", Tone::Rgb(NAME)),
+                            right(session(), VALUE),
+                        ],
+                    });
+                }
             }
             // Host pipelines made and loaded so far; and, while any is being
             // made, those being made now and those queued behind them (the
@@ -2098,6 +2154,31 @@ mod sampler {
                 let [r, g, b] = accent();
                 assert!(p.pixels.iter().filter(|&&q| q == [r, g, b, 255]).count() > p.width as usize);
             }
+        }
+
+        #[test]
+        fn ram_without_consistent_residency_never_subtracts_commit() {
+            let mut s = Readings {
+                total: 32 << 30,
+                available: Some(12 << 30),
+                private_commit: Some(14 << 30),
+                ..Default::default()
+            };
+            for resident in [None, Some(21 << 30)] {
+                s.resident = resident;
+                for compact in [false, true] {
+                    let mut rows = Vec::new();
+                    ram_rows(&mut rows, &s, compact);
+                    assert_eq!(rows.len(), 1);
+                    assert_eq!(rows[0].spans[0].text, "RAM 20.0/32.0 GB");
+                }
+            }
+            s.resident = None;
+            s.available = None;
+            s.commit_mib = Some((0, 0));
+            let mut rows = Vec::new();
+            ram_rows(&mut rows, &s, false);
+            assert!(rows.is_empty());
         }
 
         #[test]
