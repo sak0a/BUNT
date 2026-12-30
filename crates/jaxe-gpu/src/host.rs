@@ -23825,6 +23825,35 @@ mod in_flight_tests {
     }
 
     #[test]
+    fn relay_prefix_respects_both_queues_across_the_low_word_wrap() {
+        let base = u64::from(u32::MAX) - 1;
+        // Every six-step line of writes/signals, graphics flights and compute flights.
+        for mut pattern in 0..3_usize.pow(6) {
+            let mut sent = [base; 2];
+            let line: [_; 6] = std::array::from_fn(|_| {
+                let queue = pattern % 3;
+                pattern /= 3;
+                let next = sent.get_mut(queue)?;
+                *next += 1;
+                Some((queue, *next))
+            });
+            for a in base..=sent[0] {
+                for b in base..=sent[1] {
+                    let done = [a, b];
+                    let n = landable(line.into_iter(), done);
+                    for &(q, value) in line[..n].iter().flatten() {
+                        assert!(value <= done[q], "{line:?} at {done:?} landed {n}");
+                    }
+                    if n < line.len() {
+                        let (q, value) = line[n].expect("a write cannot block a landing");
+                        assert!(value > done[q], "{line:?} at {done:?} stopped at {n}");
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
     fn joined_ranges_preserve_alias_boundaries_and_storage() {
         let mut owned = Vec::with_capacity(16);
         let ptr = owned.as_ptr();
