@@ -103,6 +103,9 @@ pub(crate) enum Feature {
     /// `JAXE_HEAPS_APART`: read once a heap made. Either way the maker has the heap with its memory when the call
     /// returns, and nobody has it before, so nothing tells later which way it was made.
     HeapsApart,
+    /// `JAXE_KEPT_ANSWERS`: read as a thread keeps an answer of the table of title buffers and as it looks for one.
+    /// What B kept is right by the count of the table's changes whichever state asks; A only looks at fewer.
+    KeptAnswers,
 }
 
 /// What the engine can tell of a feature in a frame.
@@ -126,7 +129,7 @@ const fn entry(feature: Feature, name: &'static str, tells: Tells) -> Entry {
 }
 
 /// By number, from [`Feature::Same`] on. The first five names are `JAXE_ROTATE`'s.
-const FEATURES: [Entry; 25] = [
+const FEATURES: [Entry; 26] = [
     entry(Feature::Same, "same", Tells::Nothing),
     entry(Feature::Overlay, "overlay", Tells::Acted),
     entry(Feature::Present, "present", Tells::Acted),
@@ -152,6 +155,7 @@ const FEATURES: [Entry; 25] = [
     entry(Feature::TableChanged, "table-changed", Tells::Asked),
     entry(Feature::SlotSpread, "slot-spread", Tells::Acted),
     entry(Feature::HeapsApart, "heaps-apart", Tells::Acted),
+    entry(Feature::KeptAnswers, "kept-answers", Tells::Asked),
 ];
 
 const FRAMES: u32 = 32;

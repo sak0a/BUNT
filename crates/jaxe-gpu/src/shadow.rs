@@ -4370,7 +4370,7 @@ static OPENED: AtomicU64 = AtomicU64::new(0);
 /// it answers takes a count of the thread's and writes nothing another
 /// thread reads ([`Found`]). A copy the table has let go stays with the
 /// thread until its next ask no answer meets ([`found`]): at most [`KEPT`]
-/// copies, with a thread that asks no more.
+/// copies ([`steady::MOST`]), with a thread that asks no more.
 ///
 /// Why the span answers alike ([`holding_span`]): the buffer that holds an
 /// ask is the first, going down from the ask's address among the buffers
@@ -4418,8 +4418,12 @@ impl Found {
     }
 }
 
-/// Answers a thread keeps at a time.
+/// Answers a thread keeps at a time ([`steady::MOST`] with `JAXE_KEPT_ANSWERS=1`).
 const KEPT: usize = 4;
+
+fn most_kept() -> usize {
+    if steady::on() { steady::MOST } else { KEPT }
+}
 
 thread_local! {
     /// The thread's kept answers and the place of the next one.
@@ -4439,13 +4443,17 @@ static OPENED_SEEN: AtomicU64 = AtomicU64::new(0);
 #[cfg(feature = "diagnostics")]
 pub(crate) fn kept_report(frames: f64) {
     let n = |k: usize| KEPT_ASKS[k].swap(0, Ordering::Relaxed) as f64 / frames;
+    let others = steady::ASKS.each_ref().map(|n| n.swap(0, Ordering::Relaxed) as f64 / frames);
     let opened = OPENED.load(Ordering::Relaxed);
     tracing::debug!(
         "the fed heap's copy found by address per frame: {:.0} by an answer the thread kept, {:.0} by the table \
-         of title buffers; the table opened for a change {:.1} times a frame; copies made and let go, another \
+         of title buffers; other buffers' copies {:.0} by an answer kept (JAXE_KEPT_ANSWERS), {:.0} by the table; \
+         the table opened for a change {:.1} times a frame; copies made and let go, another \
          thread's stored first or the buffer changed, {:.2} a frame",
         n(0),
         n(1),
+        others[0],
+        others[1],
         opened.abs_diff(OPENED_SEEN.swap(opened, Ordering::Relaxed)) as f64 / frames,
         LOST.swap(0, Ordering::Relaxed) as f64 / frames
     );
@@ -4457,6 +4465,7 @@ fn kept<R>(address: u64, end: u64, f: impl FnOnce(&std::rc::Rc<Arc<Shadow>>) -> 
     let opened = OPENED.load(Ordering::Acquire);
     KEPT_ANSWERS.with_borrow(|(kept, _)| {
         kept.iter()
+            .take(most_kept())
             .find(|k| k.opened == opened && k.from <= address && address < k.until && end <= k.end)
             .map(|k| f(&k.copy))
     })
@@ -4466,14 +4475,15 @@ fn kept<R>(address: u64, end: u64, f: impl FnOnce(&std::rc::Rc<Arc<Shadow>>) -> 
 /// change has ended, with their copies; with none ended and no place free,
 /// in the place of the oldest.
 fn keep(answer: Kept) {
+    let most = most_kept();
     KEPT_ANSWERS.with_borrow_mut(|(kept, next)| {
         kept.retain(|k| k.opened == answer.opened);
-        if kept.len() < KEPT {
+        if kept.len() < most {
             kept.push(answer);
         } else {
-            *next %= KEPT;
+            *next %= most;
             kept[*next] = answer;
-            *next = (*next + 1) % KEPT;
+            *next = (*next + 1) % most;
         }
     });
 }
@@ -4796,6 +4806,7 @@ impl OwnedSend {
 }
 
 mod ranges;
+pub(crate) mod steady;
 mod used;
 #[cfg(test)]
 pub(crate) use used::{close_ways, image_kept};
@@ -5107,6 +5118,10 @@ pub(crate) fn found(address: u64, len: u64) -> Option<Found> {
             kept.retain(|k| k.opened == opened);
         }
     });
+    // Any other buffer the thread asked about before.
+    if let Some(copy) = steady::found(address, end) {
+        return Some(Found::Shared(copy));
+    }
     lookup(address, len, end).map(Found::Shared)
 }
 
@@ -5269,7 +5284,7 @@ pub(crate) fn view_extent(base: u64, width: u64, read_end: u64) -> u64 {
         return width;
     };
     // (A kept answer: a registered buffer holds it.)
-    if kept(base, end, |_| ()).is_some() {
+    if kept(base, end, |_| ()).is_some() || steady::holds(base, end) {
         return width;
     }
     let map = buffers();
@@ -5575,15 +5590,21 @@ fn lookup(address: u64, len: u64, end: u64) -> Option<Arc<Shadow>> {
                         copy: std::rc::Rc::new(shadow.clone()),
                     });
                 }
+                let steady = || {
+                    if !shadow.fed {
+                        steady::keep(entry, shadow, from, until);
+                    }
+                    Some(shadow.clone())
+                };
                 match &entry.object {
                     // A buffer object in its class: its copy as made.
-                    Some(object) if object.in_class() => return Some(shadow.clone()),
+                    Some(object) if object.in_class() => return steady(),
                     // One that left its class: once its uploaded copy is
                     // replaced (below), the mirrored copy.
                     Some(_) if shadow.uploaded.is_some() => {}
                     _ => {
                         note_small(shadow);
-                        return Some(shadow.clone());
+                        return steady();
                     }
                 }
             }

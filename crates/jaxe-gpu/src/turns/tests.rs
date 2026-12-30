@@ -168,6 +168,7 @@ fn choices() -> Vec<(Feature, bool)> {
         (Feature::TableChanged, table_changed(false)),
         (Feature::SlotSpread, crate::slotfree::spread()),
         (Feature::HeapsApart, crate::heaps::apart::on()),
+        (Feature::KeptAnswers, crate::shadow::steady::on()),
     ]
 }
 

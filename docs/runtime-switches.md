@@ -357,6 +357,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_KEEP_DRAWN_PIPELINES` | [make.rs](../crates/jaxe-gpu/src/pipeline/make.rs) |
 | `JAXE_KEEP_MIN_FREE_MB` | [store.rs](../crates/jaxe-hle/src/modules/dstorage/store.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_KEEP_READBACK` | [lighting.rs](../crates/jaxe-gpu/src/lighting.rs), [jaxe.ps1](../release/jaxe.ps1) |
+| `JAXE_KEPT_ANSWERS` | [shadow.rs](../crates/jaxe-gpu/src/shadow.rs), [steady.rs](../crates/jaxe-gpu/src/shadow/steady.rs), [tests.rs](../crates/jaxe-gpu/src/shadow/steady/tests.rs) |
 | `JAXE_KEPT_CHECK` | [mips.rs](../crates/jaxe-gpu/src/mips.rs) |
 | `JAXE_KEPT_MIPS_MB` | [mips.rs](../crates/jaxe-gpu/src/mips.rs) |
 | `JAXE_KEY_SOURCES_DUMP` | [key_sources.rs](../crates/jaxe-shader/src/key_sources.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs) |
