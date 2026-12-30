@@ -9070,6 +9070,33 @@ pub(crate) fn late_signal(fence: crate::object::This, value: u64) -> bool {
     true
 }
 
+/// Whether one of these writes (address, what, bytes) stores a value that meets
+/// `wait`.
+fn writes_meet(writes: &[(usize, crate::queue::Written, usize)], wait: &crate::list::ValueWait) -> bool {
+    let (address, bytes) = wait.place();
+    writes.iter().any(|&(at, what, n)| {
+        at == address && n >= bytes && matches!(what, crate::queue::Written::Value(v) if wait.holds_for(v))
+    })
+}
+
+#[test]
+fn only_a_value_that_is_waited_for_meets_a_wait() {
+    use crate::queue::Written;
+    static AT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    let wait = crate::list::ValueWait::for_qword(&AT, 7);
+    let at = wait.place().0;
+    let meets = |write| writes_meet(&[(at + 8, Written::Value(7), 8), write], &wait);
+    assert!(meets((at, Written::Value(7), 8)));
+    for other in [
+        (at, Written::Value(6), 8),
+        (at, Written::Value(7), 4),
+        (at, Written::GpuTimestamp, 8),
+        (at + 16, Written::Value(7), 8),
+    ] {
+        assert!(!meets(other), "{other:?}");
+    }
+}
+
 /// Per host queue, the last of the flights in the air that a signal taking
 /// `fence` to `value` is behind (0: none), or `None` if none is ([`late_signal`]).
 /// What goes behind them on the card goes behind what the signal tells of. A
@@ -17654,6 +17681,11 @@ impl HostList {
     /// Stores `what` (`bytes` of it) at `dst` once the list has run.
     pub(crate) fn defer_write(&self, dst: *mut u8, what: crate::queue::Written, bytes: usize) {
         self.deferred().writes.push((dst as usize, what, bytes));
+    }
+
+    /// Whether a bottom-of-pipe value write of the list's meets `wait`.
+    pub(crate) fn meets(&self, wait: &crate::list::ValueWait) -> bool {
+        writes_meet(&self.deferred().writes, wait)
     }
 
     /// The list ends at a bottom-of-pipe value write a queue may wait for

@@ -25,6 +25,9 @@ pub(crate) enum Cut {
     FencePassed,
     /// It ran past a fence behind the flights its signal is behind.
     FenceOrdered,
+    /// Another queue was let past its wait first, as it held what the presenting one
+    /// waited for. (The wait is among those passed too.)
+    WaitInTheWay,
     /// A queue was let past a wait nothing had met for two presents, or half a
     /// second with none: a value the layer failed to write.
     WaitGivenUp,
@@ -69,6 +72,7 @@ pub(crate) fn report() {
         values_passed = counted(ValuePassed),
         fences_passed = counted(FencePassed),
         fences_kept_in_order = counted(FenceOrdered),
+        waits_of_others_passed = counted(WaitInTheWay),
         waits_given_up = counted(WaitGivenUp),
         mesh_rows_left_out = counted(MeshRows),
         mesh_indirect_left_out = counted(MeshIndirect),

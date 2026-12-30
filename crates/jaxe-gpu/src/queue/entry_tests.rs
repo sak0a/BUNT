@@ -364,29 +364,33 @@ fn a_wait_nothing_meets_is_given_up_without_a_present() {
     }
 }
 
-/// The card can be frames behind. A fence that waits for it alone is not given up.
+/// The card can be frames behind. A fence that waits for it alone is not given up, nor one
+/// another queue will signal once that has come.
 #[test]
 fn a_fence_in_the_air_is_waited_for() {
     if crate::host::test_card::apart() {
         return;
     }
     let _one = alone();
-    let (graphics, compute) = (new_queue(), new_queue());
-    let (drawn, done) = (new_fence(), new_fence());
+    let (graphics, compute, copy) = (new_queue(), new_queue(), new_queue());
+    let (drawn, done, copied) = (new_fence(), new_fence(), new_fence());
     crate::host::stand_in::in_the_air(&[(crate::queues::GRAPHICS, 10)]);
     signal(graphics as This, drawn as This, 1);
     wait(compute as This, drawn as This, 1);
     signal(compute as This, done as This, 1);
+    wait(copy as This, done as This, 1);
+    signal(copy as This, copied as This, 1);
     for _ in 0..3 * OUTLIVES {
         show(graphics);
     }
     std::thread::sleep(GIVES_UP + GIVES_UP / 2);
-    assert_eq!(crate::fence::value(done as This), 0);
+    let at = |fence: usize| crate::fence::value(fence as This);
+    assert_eq!((at(done), at(copied)), (0, 0));
     assert_eq!(counted(Cut::WaitGivenUp), 0);
     crate::host::stand_in::in_the_air(&[]);
     crate::fence::signal(drawn as This, 1);
-    assert_eq!(crate::fence::value(done as This), 1);
-    for q in [graphics, compute] {
+    assert_eq!((at(done), at(copied)), (1, 1));
+    for q in [graphics, compute, copy] {
         assert_eq!(release(q as This), 0);
     }
 }
@@ -505,6 +509,48 @@ fn a_present_passes_one_wait_and_lets_what_ran_meet_the_next() {
     assert_eq!(at(shown), 3);
     assert_eq!(passed(), [2, 1, 0]);
     for q in [graphics, compute] {
+        assert_eq!(release(q as This), 0);
+    }
+}
+
+/// Compute stands at a value the processor stores, and graphics shows what compute makes.
+#[test]
+fn a_present_lets_on_the_queue_its_own_waits_for() {
+    if crate::host::test_card::apart() {
+        return;
+    }
+    let _one = alone();
+    static GATE: AtomicU64 = AtomicU64::new(0);
+    let [graphics, compute, copy, idle] = std::array::from_fn(|_| new_queue());
+    let [copied, computed, shown, idled] = std::array::from_fn(|_| new_fence());
+    let at = |fence: usize| crate::fence::value(fence as This);
+    let counts = || [Cut::ValuePassed, Cut::FencePassed, Cut::WaitInTheWay, Cut::WaitGivenUp].map(counted);
+    // The gate holds up copy, copy compute, and compute graphics.
+    stand_at(copy, &GATE);
+    signal(copy as This, copied as This, 1);
+    wait(compute as This, copied as This, 1);
+    signal(compute as This, computed as This, 1);
+    wait(graphics as This, computed as This, 1);
+    signal(graphics as This, shown as This, 1);
+    // Control: another queue at the same gate, which graphics does not wait for.
+    stand_at(idle, &GATE);
+    signal(idle as This, idled as This, 1);
+    show(graphics);
+    assert_eq!((at(copied), at(computed), at(shown)), (1, 1, 1), "the picture goes without their work");
+    assert_eq!(at(idled), 0);
+    assert_eq!(counts(), [1, 0, 1, 0]);
+
+    // Two that wait for each other: the queue that presents runs on, once.
+    wait(compute as This, shown as This, 2);
+    signal(compute as This, computed as This, 2);
+    wait(graphics as This, computed as This, 2);
+    signal(graphics as This, shown as This, 2);
+    show(graphics);
+    assert_eq!((at(shown), at(computed)), (2, 2));
+    assert_eq!(counts(), [1, 1, 1, 0]);
+    GATE.store(1, Ordering::SeqCst);
+    assert!(within(LONG, || at(idled) == 1));
+    for q in [graphics, compute, copy, idle] {
         assert_eq!(release(q as This), 0);
     }
 }

@@ -354,6 +354,7 @@ const FENCE_WATCH: std::time::Duration = std::time::Duration::from_millis(50);
 /// of the title's either.
 fn watch_values() {
     crate::host::frame_thread();
+    let mut looked = 0;
     loop {
         let at_value = {
             let mut stands = lock(&STANDS.0);
@@ -382,8 +383,10 @@ fn watch_values() {
                 late |= given_up(of, &held);
             }
         }
-        if late && !met {
+        // (Not at every look: what is late may wait for another queue still.)
+        if late && !met && clock() - looked > 5_000 {
             release_held(None, Releaser::Watcher);
+            looked = clock();
         }
         if met {
             static SEEN: AtomicU64 = AtomicU64::new(0);
@@ -837,10 +840,11 @@ fn given_up(of: &Queue, held: &[Held]) -> bool {
 /// [`RELEASING`].
 ///
 /// `present`: the title presents on this queue, which runs all it holds, its
-/// waits met or not ([`present`]). The other queues stay at their waits: on
-/// the console a present waits behind the work of its own queue and moves no
-/// other. Passed too, a compute queue ran ahead of the graphics work it waits
-/// for and signalled its own consumers before anything was there for them.
+/// waits met or not ([`present`]). The other queues stay at their waits, but
+/// for one that holds what this one waits for ([`in_the_way`]): on the console
+/// a present waits behind the work of its own queue and moves no other. Passed
+/// too, a compute queue ran ahead of the graphics work it waits for and signalled
+/// its own consumers before anything was there for them.
 /// (After LarpCity c9d026b, GPL-3.0-or-later.) Their waits end met or
 /// [`given_up`].
 pub(crate) fn release_held(present: Option<This>, by: Releaser) {
@@ -858,12 +862,58 @@ pub(crate) fn release_held(present: Option<This>, by: Releaser) {
         let late = queues.into_iter().find(|&q| {
             // SAFETY: a live queue, as in [`run_ready`].
             let of = unsafe { &*(q as *const Queue) };
-            Some(q) != own && given_up(of, &lock(&of.held))
+            Some(q) != own && given_up(of, &lock(&of.held)) && in_the_way(q) == q
         });
         match (late, own) {
             (Some(q), _) => pass_wait(q, true),
-            (None, Some(q)) => pass_wait(q, false),
+            (None, Some(own)) => {
+                let q = in_the_way(own);
+                if q != own {
+                    count(Cut::WaitInTheWay);
+                }
+                pass_wait(q, false);
+            }
             (None, None) => return stand(stands),
+        }
+    }
+}
+
+/// What a wait is for, without the queue that stands at it.
+enum Wanted {
+    /// A fence and its value.
+    Fence(usize, u64),
+    Value(crate::list::ValueWait),
+}
+
+/// The queue to let on for the queue `own` to go on, which is also the one whose
+/// wait is to be given up if `own` waits for too long: the one that holds what
+/// `own` stands at, behind a wait of its own, and so on from there. `own` itself
+/// if nobody holds it, or if they wait for each other. [`RELEASING`] is held.
+///
+/// Compute can stand at the same gate as graphics, which shows what compute
+/// makes. On the console the present waits for both. Passed at graphics alone,
+/// the picture went without compute's work.
+fn in_the_way(own: usize) -> usize {
+    let queues = lock(&WAITING).clone();
+    // SAFETY: live queues, as in [`run_ready`].
+    let held = |q: usize| lock(unsafe { &(*(q as *const Queue)).held });
+    let mut way = vec![own];
+    loop {
+        let last = way[way.len() - 1];
+        let wanted = match held(last).first() {
+            Some(&Held::Wait(ref fence, value, _)) => Wanted::Fence(fence.addr(), value),
+            Some(Held::Value(wait, _)) => Wanted::Value(*wait),
+            _ => return last,
+        };
+        let gives = |h: &Held| match (h, &wanted) {
+            (&Held::Signal(ref fence, to), &Wanted::Fence(of, value)) => fence.addr() == of && to >= value,
+            (Held::Run(lists, ..), Wanted::Value(wait)) => lists.iter().any(|l| l.host().meets(wait)),
+            _ => false,
+        };
+        match queues.iter().copied().find(|&q| q != last && held(q).iter().any(gives)) {
+            None => return last,
+            Some(q) if way.contains(&q) => return own,
+            Some(q) => way.push(q),
         }
     }
 }
