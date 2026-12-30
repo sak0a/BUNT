@@ -127,6 +127,7 @@ Repeat a lap before believing a small gain.
 | `kept-answers` | `JAXE_KEPT_ANSWERS` | a thread remembers the last 4 places of the graphics heap it asked about | and the last 16 of it and 16 other buffers |
 | `fed-heap-bytes` | `JAXE_FED_HEAP_BYTES` | a write into the graphics heap keeps others off the 64 KiB around it, and off its own 128 bytes as well | off its own 128 bytes |
 | `join-parts` | `JAXE_JOIN_PARTS` | each part of a list behind a wait for a value is a submission of its own, and a call's first lists go in up to three | those whose waits are met go with the part ahead of them, while the card has other work |
+| `batch-signals` | `JAXE_BATCH_SIGNALS` | a submission is cut behind each write another queue may wait for | one call and one signal, for which that queue waits longer |
 | `overlay`, `present`, `wc` | `JAXE_OVERLAP_OVERLAY`, `JAXE_SPLIT_PRESENT`, `JAXE_WC_AVX2` | the older path of [frame diagnostics](frame-lab.md) | the newer |
 
 `feed-changed` and `upload-used` close pages to writes and the first write to one faults. What was closed in a B turn still faults in the A turn after it, and `upload-ranges` keeps its images in both. So A costs a little more than the feature switched off for good, and the gain found here is a little too small. If one of them is found equal, compare whole laps before giving it up. On an RX 6000 the launcher's profile has the compare of `upload-ranges` on for copies that are not written in place: there A is not what is played.

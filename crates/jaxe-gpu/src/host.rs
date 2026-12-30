@@ -161,7 +161,7 @@ fn mixed_upload_prefix_reaches_compute_at_first_title_mark() {
     last_lease.closed();
     read_lease.closed();
     let lists = [&prefix, &title, &last].map(|list| Some(list.cast().unwrap()));
-    let (marks, fence) = h.send_groups(&mut submitted, GRAPHICS, &lists, &[2], 1).unwrap();
+    let (marks, fence) = h.send_groups(&mut submitted, GRAPHICS, &lists, &[2], &[], 1).unwrap();
     h.publish_uploads(&marks, fence, true, false);
     h.compute_lists(&Touch::default(), 0, 0, false);
     h.send_lists(&mut submitted, COMPUTE, &[Some(read.cast().unwrap())]).unwrap();
@@ -653,12 +653,13 @@ static COPY_COUNTS: [std::sync::atomic::AtomicU64; 2 * COPY_CLASSES + 2] =
 const COPY_LIST_COUNT: usize = 2 * COPY_CLASSES;
 const COPY_SIGNAL_COUNT: usize = 2 * COPY_CLASSES + 1;
 
-/// `JAXE_BATCH_SIGNALS=1`: `send_groups` sends all of a submission's list
-/// groups to the queue in a single `ExecuteCommandLists` call followed by
-/// one fence signal, instead of one ECL+signal per group. Every group mark
-/// then names the final signal value, which is conservative for `late_met`
+/// `JAXE_BATCH_SIGNALS=1`: `send_groups` sends a submission's list groups
+/// that end at a write to the queue in a single `ExecuteCommandLists` call
+/// followed by one fence signal, instead of one ECL+signal per group. Their
+/// marks then name that signal's value, which is conservative for `late_met`
 /// (each mark covers at least as much work as its original group's signal,
-/// since the fence value is monotonically increasing). Off by default.
+/// since the fence value is monotonically increasing). Uploads that rely on
+/// the end of their call keep it. Off by default.
 fn batch_signals() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
     *ON.get_or_init(|| {
@@ -991,6 +992,31 @@ fn separate_checks_and_mixed_uploads_keep_their_boundary() {
     assert!(!fold_prefix(false, true, false));
     assert!(!fold_prefix(true, false, false));
     assert!(!fold_prefix(true, true, true));
+}
+
+/// Uploads into buffers and fresh textures are left to decay to the common state at the end of their call, which the
+/// lists behind them read them in.
+#[test]
+fn batched_signals_keep_the_uploads_in_a_call_of_their_own() {
+    use crate::queues::GRAPHICS;
+    if test_card::apart_with(&[("JAXE_CARD_TIMES", "0"), ("JAXE_BATCH_SIGNALS", "1")]) {
+        return;
+    }
+    let h = stand_in::install();
+    let hosts: Vec<_> = (0..5).map(|_| h.new_list().unwrap()).collect();
+    hosts.iter().for_each(HostList::close);
+    let lists: Vec<Option<ID3D12CommandList>> = hosts.iter().map(|l| l.list.cast().ok()).collect();
+    let of = |of: std::ops::Range<usize>| hosts[of].iter().map(|l| l.list.as_raw() as usize).collect::<Vec<_>>();
+    let mut submitted = h.submitted.lock().unwrap();
+    // The first list is uploads; the second and the fourth end at a write.
+    let (marks, last) = h.send_groups(&mut submitted, GRAPHICS, &lists, &[1, 2, 4], &[1], 0).unwrap();
+    let calls: Vec<_> = stand_in::calls(GRAPHICS).into_iter().map(|c| c.1).collect();
+    assert_eq!(calls, [of(0..1), of(1..5)]);
+    assert_eq!((marks, last), (vec![1, 2, 2], 2));
+    // Control: with no uploads all of it is one call.
+    let (marks, last) = h.send_groups(&mut submitted, GRAPHICS, &lists, &[2, 4], &[], 0).unwrap();
+    assert_eq!(stand_in::calls(GRAPHICS)[2].1, of(0..5));
+    assert_eq!((marks, last), (vec![3, 3], 3));
 }
 
 #[derive(Default)]
@@ -14061,26 +14087,22 @@ impl Host {
     /// once the card has run everything sent to the queue up to it: the
     /// mark from which a bottom-of-pipe write at the end of its last list
     /// counts ([`late_met`]).
+    ///
+    /// With `JAXE_BATCH_SIGNALS` only the ends of `work` keep a call of their
+    /// own: what follows them needs the end of a call, not the signal alone.
+    /// The other marks name the signal behind the call they are in, which is
+    /// later than their place and never earlier.
     fn send_groups(
         &self,
         submitted: &mut [u64; 2],
         queue: usize,
         lists: &[Option<ID3D12CommandList>],
         ends: &[usize],
+        work: &[usize],
         separate_prefix: usize,
     ) -> windows::core::Result<(Vec<u64>, u64)> {
-        // JAXE_BATCH_SIGNALS: one ECL over all lists, one signal at the end.
-        // Every mark names that final value â€” conservative for `late_met`
-        // (the fence value is monotonically increasing, so the final signal
-        // covers at least as much work as each group's original signal).
-        // The signal is on the queue before this returns, so any later
-        // `order()` that reads `signalled` sees a signalled value. No
-        // cross-call deferral: no flush points needed in `order`/`execute_own`.
-        if batch_signals() && !ends.is_empty() {
-            let value = self.send_lists(submitted, queue, lists)?;
-            return Ok((vec![value; ends.len()], value));
-        }
-        let mut marks = Vec::with_capacity(ends.len());
+        let batch = crate::turns::on(crate::turns::Feature::BatchSignals, batch_signals());
+        let mut sent = Vec::with_capacity(ends.len());
         let mut start = separate_prefix;
         if start != 0 {
             debug_assert_eq!(queue, crate::queues::GRAPHICS);
@@ -14094,18 +14116,23 @@ impl Host {
             unsafe { crate::paging::execute(&self.queues[queue], &lists[..start]) };
         }
         for &end in ends {
+            if batch && !work.contains(&end) {
+                crate::turns::acted("batch-signals");
+                continue;
+            }
             HOST_ECL_CALLS.fetch_add(1, Ordering::Relaxed);
             tally::execute(queue, end - start);
             crate::cardzones::sending(self, queue);
             let _timed = crate::framewaits::host_execute(end - start);
             // SAFETY: closed lists and our queue.
             unsafe { crate::paging::execute(&self.queues[queue], &lists[start..end]) };
-            marks.push(self.signal(submitted, queue)?);
+            sent.push((end, self.signal(submitted, queue)?));
             crate::queues::marked(queue);
             start = end;
         }
         let last = self.send_lists(submitted, queue, &lists[start..])?;
-        Ok((marks, last))
+        let mark = |end: &usize| sent.iter().find(|(at, _)| at >= end).map_or(last, |s| s.1);
+        Ok((ends.iter().map(mark).collect(), last))
     }
 
     /// The flights of host queue `of` the card may still be running whose
@@ -15116,6 +15143,8 @@ impl Host {
         // Where groups of `lists` end ([`Host::send_groups`]), and per run
         // the group its list is in.
         let mut ends: Vec<usize> = Vec::new();
+        // Those of them that order work, not only the signal behind it.
+        let mut work: Vec<usize> = Vec::new();
         let mut groups_of: Vec<usize> = Vec::with_capacity(runs.len());
         let mut waits: Vec<(usize, usize)> = Vec::new();
         let skip_empty = !own && self.skip_empty_lists();
@@ -15323,8 +15352,11 @@ impl Host {
                     }
                 } else if let Some(sync) = self.sync_list(this_submission, list.kind, "layer: the wait between joined parts") {
                     lists.push(Some(sync));
-                } else if !write_mark {
-                    ends.push(lists.len());
+                } else {
+                    if !write_mark {
+                        ends.push(lists.len());
+                    }
+                    work.push(lists.len());
                 }
             }
             if backs_behind == Some(i) {
@@ -15551,7 +15583,7 @@ impl Host {
             // the ends. The layer's own end is retained even without a title
             // list behind it: its sends_signal is still required.
             ends.retain(|&end| end < lists.len());
-            for end in &mut ends {
+            for end in ends.iter_mut().chain(&mut work) {
                 *end += layer_count;
             }
             // Synchronous per-list timing includes the layer prefix in the
@@ -15588,6 +15620,8 @@ impl Host {
         };
         if coalesced_signal {
             ends.insert(0, layer_count);
+            // What the uploads wrote goes back to the common state there.
+            work.push(layer_count);
             for group in &mut groups_of {
                 *group += 1;
             }
@@ -15630,7 +15664,7 @@ impl Host {
                 // thread queued it: the lists may read what any of them
                 // copies.
                 self.behind_copies(queue);
-                self.send_groups(&mut submitted, queue, &lists, &ends, separate_prefix)
+                self.send_groups(&mut submitted, queue, &lists, &ends, &work, separate_prefix)
             });
             self.card_sent(queue);
             objdirect_cut.fire();

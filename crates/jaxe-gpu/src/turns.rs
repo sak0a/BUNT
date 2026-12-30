@@ -114,6 +114,8 @@ pub(crate) enum Feature {
     /// with the one ahead of it in that very call or as a submission of its own, in the same order: nothing waits for
     /// the next read.
     JoinParts,
+    /// `JAXE_BATCH_SIGNALS`: read once a submission as it is sent. Each flight keeps the marks it was sent with.
+    BatchSignals,
 }
 
 /// What the engine can tell of a feature in a frame.
@@ -137,7 +139,7 @@ const fn entry(feature: Feature, name: &'static str, tells: Tells) -> Entry {
 }
 
 /// By number, from [`Feature::Same`] on. The first five names are `JAXE_ROTATE`'s.
-const FEATURES: [Entry; 28] = [
+const FEATURES: [Entry; 29] = [
     entry(Feature::Same, "same", Tells::Nothing),
     entry(Feature::Overlay, "overlay", Tells::Acted),
     entry(Feature::Present, "present", Tells::Acted),
@@ -166,6 +168,7 @@ const FEATURES: [Entry; 28] = [
     entry(Feature::KeptAnswers, "kept-answers", Tells::Asked),
     entry(Feature::FedHeapBytes, "fed-heap-bytes", Tells::Asked),
     entry(Feature::JoinParts, "join-parts", Tells::Acted),
+    entry(Feature::BatchSignals, "batch-signals", Tells::Acted),
 ];
 
 const FRAMES: u32 = 32;
