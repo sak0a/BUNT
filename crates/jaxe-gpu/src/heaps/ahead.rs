@@ -327,7 +327,7 @@ mod tests {
             let told: Vec<_> =
                 log.lines().filter(|l| l.contains("a heap was long to make")).collect();
             assert_eq!(told.len(), 3, "{log}");
-            assert!(told[0].contains("kind=Upload mib=128 ms="), "{log}");
+            assert!(told[0].contains("kind=ReadBack mib=128 ms="), "{log}");
             assert!(told[0].contains(" frame_thread=true "), "{log}");
             assert!(told[1].contains(" frame_thread=false "), "{log}");
             // One nobody waits for.
@@ -343,12 +343,12 @@ mod tests {
                 windows::Win32::Foundation::S_OK
             });
         };
-        let upload = || take(&bench.device, Kind::Upload, MOST, &OTHERS).unwrap();
+        let read_back = || take(&bench.device, Kind::ReadBack, MOST, &OTHERS).unwrap();
         crate::freeze::i_am(crate::freeze::Role::Submit);
         slow();
-        let first = upload();
+        let first = read_back();
         // Room for three more in that one, then one that is quick to make.
-        let rest: Vec<_> = (0..4).map(|_| upload()).collect();
+        let rest: Vec<_> = (0..4).map(|_| read_back()).collect();
         assert_eq!(calls().0, 2);
         std::thread::scope(|s| {
             s.spawn(|| {

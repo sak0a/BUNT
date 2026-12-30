@@ -34,11 +34,11 @@ fn swing(bench: &Bench, times: usize) {
 }
 
 #[test]
-fn a_heap_is_as_large_as_before_unless_a_size_that_fits_is_named() {
-    for as_before in [None, Some("128"), Some(""), Some("0"), Some("16"), Some("33"), Some("-32"), Some("x")] {
-        assert_eq!(heap_of(as_before), 128 * MIB, "{as_before:?}");
+fn a_heap_is_small_unless_another_size_that_fits_is_named() {
+    for usual in [None, Some("32"), Some(""), Some("0"), Some("16"), Some("33"), Some("-128"), Some("x")] {
+        assert_eq!(heap_of(usual), 32 * MIB, "{usual:?}");
     }
-    assert_eq!([Some("32"), Some(" 64 ")].map(heap_of), [32 * MIB, 64 * MIB]);
+    assert_eq!([Some("128"), Some(" 64 ")].map(heap_of), [128 * MIB, 64 * MIB]);
     // The largest buffer fits each, and as much stays empty.
     for size in [32, 64, 128].map(|n| n * MIB) {
         assert!(size >= MOST && size.is_multiple_of(MOST));
@@ -50,6 +50,11 @@ fn a_heap_is_as_large_as_before_unless_a_size_that_fits_is_named() {
 fn an_empty_heap_stays_as_asked_only_with_enough_memory() {
     assert_eq!([None, Some("x"), Some("-1"), Some("")].map(asked_of), [None; 4]);
     assert_eq!([Some("0"), Some(" 600 ")].map(asked_of), [Some(0), Some(600_000)]);
+    // For the run, but on a PC that saves memory as before; and what is asked for on either.
+    assert_eq!([false, true].map(|saver| stay_of(None, saver)), [Some(0), None]);
+    for asked in [0, 60_000] {
+        assert_eq!([false, true].map(|saver| stay_of(Some(asked), saver)), [Some(asked); 2]);
+    }
     // (What the others have now, what they have with enough.)
     for (ram_ms, normal_ms) in [(60_000, 60_000), (10_000, 60_000), (2_000, 60_000), (0, 60_000), (20_000, 20_000)] {
         assert_eq!(idle_for(None, ram_ms, normal_ms), Some(ram_ms));
@@ -57,14 +62,16 @@ fn an_empty_heap_stays_as_asked_only_with_enough_memory() {
         assert_eq!(idle_for(Some(0), ram_ms, normal_ms), if enough { None } else { Some(ram_ms) });
         assert_eq!(idle_for(Some(600_000), ram_ms, normal_ms), Some(if enough { 600_000 } else { ram_ms }));
     }
-    assert!(gives_way_for(None, 1000) && gives_way_for(None, 0));
     assert!(gives_way_for(Some(0), 0) && !gives_way_for(Some(0), 1000));
+    for as_before in [None, Some(60_000)] {
+        assert!(gives_way_for(as_before, 1000) && gives_way_for(as_before, 0));
+    }
 }
 
+/// Both ways back together are the heaps as they were.
 #[test]
-fn without_a_switch_one_large_heap_serves_and_goes_after_a_minute() {
-    // (On a PC with 24 GB of memory or less it is a third of one.)
-    if apart_with(&[("JAXE_MEMORY_SAVER", "0")]) {
+fn the_ways_back_give_one_large_heap_that_goes_after_a_minute() {
+    if apart_with(&[("JAXE_UPLOAD_HEAP_MB", "128"), ("JAXE_UPLOAD_SPARE_S", "60")]) {
         return;
     }
     let bench = Bench::new();
@@ -81,9 +88,27 @@ fn without_a_switch_one_large_heap_serves_and_goes_after_a_minute() {
     assert_eq!(trim_empty(crate::host::now_ms() + 1_001, Some(1_000), false).0, 1);
 }
 
+/// With little memory in the PC they go as soon as before, one at a look.
+#[test]
+fn a_pc_that_saves_memory_gives_them_back_as_before() {
+    if apart_with(&[("JAXE_MEMORY_SAVER", "1")]) {
+        return;
+    }
+    let bench = Bench::new();
+    swing(&bench, 3);
+    assert_eq!((calls(), empties()), ((4, 0), 4));
+    let now = crate::host::now_ms();
+    release_idle(now + 19_000, PLENTY);
+    assert_eq!(empties(), 4);
+    for left in [3, 2, 1, 0] {
+        release_idle(now + 20_001, PLENTY);
+        assert_eq!(empties(), left);
+    }
+}
+
 #[test]
 fn small_heaps_hold_as_much_and_are_not_made_again_at_each_swing() {
-    if apart_with(&[("JAXE_UPLOAD_HEAP_MB", "32")]) {
+    if apart_with(&[("JAXE_UPLOAD_SPARE_S", "60")]) {
         return;
     }
     let bench = Bench::new();
@@ -120,9 +145,11 @@ fn small_heaps_hold_as_much_and_are_not_made_again_at_each_swing() {
     assert_eq!(empties(), 1);
 }
 
+/// With no switch set: the next street makes none again.
 #[test]
-fn an_empty_heap_stays_for_the_run_and_gives_way_where_memory_is_short() {
-    if apart_with(&[("JAXE_UPLOAD_SPARE_S", "0")]) {
+fn empty_heaps_stay_for_the_run_and_give_way_where_memory_is_short() {
+    // (A PC with 24 GiB of memory or less saves it.)
+    if apart_with(&[("JAXE_MEMORY_SAVER", "0")]) {
         return;
     }
     let bench = Bench::new();
@@ -130,7 +157,7 @@ fn an_empty_heap_stays_for_the_run_and_gives_way_where_memory_is_short() {
         ("the PC's memory", |now| release_idle(now, Some((1 << 30, 12 << 30)))),
         ("the commit", |now| release_idle(now, Some((12 << 30, 100 << 20)))),
         // (Past the card's budget, or a creation refused.)
-        ("the card's", |now| assert_eq!(trim_empty(now, Some(0), false).0, 1)),
+        ("the card's", |now| assert_eq!(trim_empty(now, Some(0), false).0, 4)),
     ];
     for (n, (what, short)) in short.into_iter().enumerate() {
         swing(&bench, 2);
@@ -138,9 +165,9 @@ fn an_empty_heap_stays_for_the_run_and_gives_way_where_memory_is_short() {
         release_idle(later, PLENTY);
         trim_empty(later, Some(1_000), false);
         trim_empty(later, None, true);
-        assert_eq!((calls(), empties()), ((n + 1, n), 1), "{what}: not made again, however long");
+        assert_eq!((calls(), empties()), ((4 * n + 4, 4 * n), 4), "{what}: not made again, however long");
         short(later);
-        assert_eq!((calls(), empties()), ((n + 1, n + 1), 0), "{what} is short");
+        assert_eq!((calls(), empties()), ((4 * n + 4, 4 * n + 4), 0), "{what} is short");
     }
 }
 

@@ -38,6 +38,7 @@
 //! memory the reserved buffers give back is the card's again, but for one
 //! heap for up to a minute. Low system RAM shortens the wait for RAM-backed heaps
 //! (idle spare release ported from a fork of this layer, GPL-3.0-or-later).
+//! Those for uploads are small, and up to four empty ones stay for the run ([`upload`]).
 //! A heap's number stays its own while it lives (pieces name it); a released
 //! one's number is taken by the next heap made. Releasing is safe once every
 //! piece is free: a buffer's piece is given back when the host destroys the
@@ -1340,9 +1341,7 @@ mod release_tests {
                 assert!(manual.split_tiles);
             }
         }
-        for kind in [Kind::Upload, Kind::ReadBack] {
-            assert_eq!(heap_size_of(kind, STEP), HEAP);
-        }
+        assert_eq!(heap_size_of(Kind::ReadBack, STEP), HEAP);
         assert_eq!(heap_size_of(Kind::CardTilesFixed, STEP), FIXED_TILE_HEAP);
     }
 

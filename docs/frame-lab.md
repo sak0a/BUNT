@@ -28,11 +28,30 @@ Search for `hitch attribution` to see the dominant signal, the busiest submissio
 
 A `slow submission begin` line says what the stage `begin` was made of, from 20 ms (5 ms in a bench build): `slots_us` and `returned` are view slots the title freed that went back to its pool, `lingers_us` the slots of released textures that wait for the lists that may read them (their time lies in the stage `texture_send`, and `total_us` has it too), `descriptors_us` views that waited for a texture and `objects_us` uploads into textures.
 
-A heap that a thread had to make in need and that took more than 16 ms is told as `a heap was long to make`, with its kind, its size and whether one of the frame's threads waited (`frame_thread`). `last_released_ms_ago` and `released_by` say when the last heap of that kind was let go of and by which thread: made again soon after, it need not have gone. `heaps made while their taker waited` counts all of them.
-
-A new heap of upload memory can hold up everything else, also on a thread nobody waits for. `JAXE_UPLOAD_HEAP_MB=32` (or 64, instead of 128) makes them smaller and keeps as much empty memory as before. `JAXE_UPLOAD_SPARE_S` is the time after which an empty one goes back, 0 for never (60 s otherwise, 20 on a PC with 24 GB or less). Both give way where memory is short. The line `heaps made by any thread` counts them in `upload_made` and `upload_released`.
+A heap that a thread had to make in need and that took more than 16 ms is told as `a heap was long to make`, with its kind, its size and whether one of the frame's threads waited (`frame_thread`). `last_released_ms_ago` and `released_by` say when the last heap of that kind was let go of and by which thread: made again soon after, it need not have gone (see [heaps of upload memory](#heaps-of-upload-memory)). `heaps made while their taker waited` counts all of them.
 
 The order of `stages_us` is defined by [submitzones.rs](../crates/jaxe-gpu/src/submitzones.rs). Each reader keeps an independent baseline. These figures represent time charged to a stage during the interval and can span a frame boundary. The present's own time counts for the frame it ends. Setting `JAXE_FRAME_TRACE=1` writes every frame and can produce large logs. The default automatic mode retains context around detected events.
+
+## Heaps of upload memory
+
+A new heap of upload memory can hold up the whole frame, also when a thread nobody waits for makes it. They are 32 MiB each, up to four empty ones stay beside each other, and they stay for the run. Before that they were 128 MiB, and an empty one went back after a minute, so the next street made it again. The largest buffer placed in one is 32 MiB in both cases. No buffer is placed or copied differently.
+
+`JAXE_UPLOAD_HEAP_MB=128` and `JAXE_UPLOAD_SPARE_S=60` together are the way back. 64 MiB and any other number of seconds work too, and 0 seconds means for the run.
+
+Empty ones still go where memory is short: after 10 seconds with less than 4 GiB of the PC's memory or its commit free, after 2 with less than 2 GiB, at once with less than 512 MiB of commit left, past the card's budget or after a refused allocation. A PC with 24 GiB or less, or with `JAXE_MEMORY_SAVER=1`, gives an empty one back after 20 seconds, as before. It gets the smaller heaps alone.
+
+An RX 9070 XT, the city drive at 20 m/s, laps on the route:
+
+| | 128 MiB, back after a minute, three laps | 32 MiB, for the run, four laps |
+| --- | --- | --- |
+| Heaps made and given back on the route | 1 and 1 in two of the laps, made again 6.2 and 3.5 s after | none |
+| What making one took | 59 and 66 ms on the route, 52 to 66 before it | 17 to 25 ms, all before it |
+| Longest frame beside it | 64.8 and 66.4 ms | no frame of 45 ms or more |
+| Frame rate | 70.81, 70.69, 70.80 | 70.80, 70.68, 70.41, 70.20 |
+
+Committed and shared memory were alike, with 8 to 9 heaps of 32 MiB in all. The last two laps were 0.4 and 0.6 FPS slower. No heap was made or given back on the route, so the heaps were the same in all four laps and do not explain a fall from lap to lap. There were only three laps to compare with, so a small cost is not ruled out. The pair was measured together, neither alone. Not measured are other cards, a PC with little memory and a card short of its own.
+
+The line `heaps: those for uploads` says what holds on a PC, and `heaps made by any thread` counts them in `upload_made` and `upload_released`. The second should not grow while driving.
 
 ## Naming a freeze
 
