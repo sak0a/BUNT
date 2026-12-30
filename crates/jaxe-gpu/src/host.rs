@@ -11554,7 +11554,10 @@ impl Host {
     /// left the registry.
     /// A known resource list can be empty. None means unrestricted access,
     /// including any draw or dispatch with bindless descriptors.
-    fn texture_send(&self, number: u64, readers: Option<&[usize]>) {
+    ///
+    /// The time that its slots took: those due, and those that linger, from
+    /// the first note of them to the last.
+    fn texture_send(&self, number: u64, readers: Option<&[usize]>) -> std::time::Duration {
         #[cfg(feature = "diagnostics")]
         let mut timing = crate::mip_trace::span(crate::mip_trace::Kind::Texture, 0);
         use crate::mips::Op;
@@ -11596,6 +11599,7 @@ impl Host {
                 to_read: Vec::new(),
             });
         }
+        let lingers = std::cell::Cell::new(std::time::Duration::ZERO);
         let send = |sc: &mut Scratch, drained: Option<crate::texevents::Drained>, mips_take_us: u64| {
             let t2 = std::time::Instant::now();
             if crate::stream_work::copy_waits() {
@@ -12110,7 +12114,9 @@ impl Host {
             sc.to_read.clear();
 
             if let Some(drained) = drained {
+                let began = std::time::Instant::now();
                 crate::texevents::linger_batch(drained.unbind, number);
+                lingers.set(lingers.get() + began.elapsed());
                 for upload in drained.uploads {
                     if let Some(buffer) = upload.buffer() {
                         sc.buffers.push(buffer);
@@ -12190,8 +12196,10 @@ impl Host {
                     crate::texevents::nulled();
                 }
             }
-            TEX_PARTS[3].fetch_add(t3.elapsed().as_micros() as u64, Ordering::Relaxed);
-        });
+            let slots = t3.elapsed();
+            TEX_PARTS[3].fetch_add(slots.as_micros() as u64, Ordering::Relaxed);
+            lingers.get() + slots
+        })
     }
 
     /// Ahead of submission `number`'s lists: the uploads of
@@ -14915,27 +14923,7 @@ impl Host {
         // wait for the card and the copy-back have their own places on the
         // frame line (one run showed them twice, "preparing" 250 ms for 135).
         let mut settled = std::time::Duration::ZERO;
-        // What a slow Begin was made of. A player's build says those that a
-        // player can see.
-        const SLOW_MS: u128 = if cfg!(feature = "bench") { 5 } else { 20 };
-        {
-            let ready = std::time::Instant::now();
-            if (ready - begin).as_millis() >= SLOW_MS {
-                tracing::info!(
-                    submission = this_submission,
-                    queue,
-                    total_us = (ready - begin).as_micros() as u64,
-                    descriptors_us = (descriptors - begin).as_micros() as u64,
-                    slots_us = (slots - descriptors).as_micros() as u64,
-                    ordering_us = (ordered - slots).as_micros() as u64,
-                    objects_us = (objects - ordered).as_micros() as u64,
-                    shadow_us = (started - objects).as_micros() as u64,
-                    scratch_us = (ready - started).as_micros() as u64,
-                    returned,
-                    "slow submission begin"
-                );
-            }
-        }
+        let ready = std::time::Instant::now();
         crate::submitzones::to(crate::submitzones::Place::AskOnce);
         crate::vmcalls::set(crate::vmcalls::Phase::AskOnce);
         // One write-watch asking for everything the submission refreshes
@@ -15289,7 +15277,28 @@ impl Host {
         // Textures of the title's events (`crate::texevents`): their copies
         // ahead of this submission's lists, then the slots the events wrote.
         crate::submitzones::to(crate::submitzones::Place::TextureSend);
-        self.texture_send(this_submission, readers.as_deref());
+        let lingers = self.texture_send(this_submission, readers.as_deref());
+        // What a slow Begin was made of, with what the slots given back leave
+        // to the textures' part. A player's build says those that a player
+        // can see.
+        const SLOW_MS: u128 = if cfg!(feature = "bench") { 5 } else { 20 };
+        let total = ready - begin + lingers;
+        if total.as_millis() >= SLOW_MS {
+            tracing::info!(
+                submission = this_submission,
+                queue,
+                total_us = total.as_micros() as u64,
+                descriptors_us = (descriptors - begin).as_micros() as u64,
+                slots_us = (slots - descriptors).as_micros() as u64,
+                lingers_us = lingers.as_micros() as u64,
+                ordering_us = (ordered - slots).as_micros() as u64,
+                objects_us = (objects - ordered).as_micros() as u64,
+                shadow_us = (started - objects).as_micros() as u64,
+                scratch_us = (ready - started).as_micros() as u64,
+                returned,
+                "slow submission begin"
+            );
+        }
         // Buffer objects (`crate::bufobj`, diagnostics): the lists that used
         // one while a write lock on it was open, against the lock now; and
         // the check's sweep, once a frame.

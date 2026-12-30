@@ -3529,7 +3529,9 @@ pub(crate) fn due() -> Vec<u64> {
 
 /// Slots that show a texture whose memory the title released: the
 /// submission whose lists were the last sent when the drain heard of it,
-/// the frame then, the slot and the texture.
+/// the frame then, the slot and the texture. Every submission walks the
+/// list once one of it may be over, so what cannot leave it yet, a slot the
+/// title freed, waits with its hold ([`Freed::lingers`]).
 static LINGER: Mutex<Vec<(u64, u64, u64, Arc<Hosted>)>> = Mutex::new(Vec::new());
 static LINGERING: AtomicU64 = AtomicU64::new(0);
 static LINGER_NEXT_FRAME: AtomicU64 = AtomicU64::new(u64::MAX);
@@ -3559,29 +3561,66 @@ pub(crate) fn linger(handle: u64, hosted: Arc<Hosted>, number: u64) {
 }
 
 /// Batched [`linger`] for all unbinds in one drain, taking `LINGER` once.
+/// Those of slots the title freed, as a rule nearly all, go to their holds.
 pub(crate) fn linger_batch(unbind: Vec<(u64, Arc<Hosted>)>, number: u64) {
     if unbind.is_empty() {
         return;
     }
-    let count = unbind.len() as u64;
-    add(LINGER_BEGUN, count);
+    add(LINGER_BEGUN, unbind.len() as u64);
     let frame = crate::frame::current();
     let mut all = LINGER.lock().unwrap_or_else(|e| e.into_inner());
-    all.reserve(unbind.len());
+    let before = all.len();
+    let mut freed = (FREED_COUNT.load(Relaxed) > 0).then(freed);
     for (handle, hosted) in unbind {
-        all.push((number, frame, handle, hosted));
+        match freed.as_mut().and_then(|f| f.get_mut(&handle)) {
+            Some(f) => f.lingers.push((number, frame, hosted)),
+            None => all.push((number, frame, handle, hosted)),
+        }
     }
-    LINGER_NEXT_FRAME.fetch_min(frame + LINGER_FRAMES, std::sync::atomic::Ordering::AcqRel);
-    LINGERING.fetch_add(count, Relaxed);
+    drop(freed);
+    lingers_more(&all, before, frame + LINGER_FRAMES);
+}
+
+/// [`LINGER`], locked by the caller, had `before` and has more now, the
+/// first of them over at `frame`.
+fn lingers_more(all: &[(u64, u64, u64, Arc<Hosted>)], before: usize, frame: u64) {
+    if all.len() > before {
+        LINGER_NEXT_FRAME.fetch_min(frame, std::sync::atomic::Ordering::AcqRel);
+        LINGERING.fetch_add((all.len() - before) as u64, Relaxed);
+    }
+}
+
+/// The hold of the freed slot at `handle` ended, and what lingered in it
+/// waited there. What is over by now is let go: the slot was made from its
+/// record, and the registry knows nothing of a slot the title freed. The
+/// rest waits on in [`LINGER`].
+fn hold_over(handle: u64, lingers: Vec<(u64, u64, Arc<Hosted>)>) {
+    let (finished, frame) = (crate::host::finished(), crate::frame::current());
+    let mut rest = lingers
+        .into_iter()
+        .filter(|(number, since, _)| *number > finished || since + LINGER_FRAMES > frame)
+        .peekable();
+    if rest.peek().is_some() {
+        linger_on(handle, rest);
+    }
+}
+
+/// `lingers` of the slot at `handle` wait in [`LINGER`] from here on.
+fn linger_on(handle: u64, lingers: impl Iterator<Item = (u64, u64, Arc<Hosted>)>) {
+    let mut all = LINGER.lock().unwrap_or_else(|e| e.into_inner());
+    let before = all.len();
+    all.extend(lingers.map(|(number, since, hosted)| (number, since, handle, hosted)));
+    let first = all[before..].iter().map(|l| l.1).min().unwrap_or(0);
+    lingers_more(&all, before, first + LINGER_FRAMES);
 }
 
 /// The slots of [`linger`] whose time is over (`finished`: the last
 /// submission finished), with the texture each showed: the drain makes
 /// each null if it still shows it and its linger is still over then
 /// ([`linger_over`]). One held on its released texture stays
-/// until its hold ends (the flip makes it), and so does one the title freed
-/// until `crate::slotfree` gives it back ([`slot_returning`] makes it); one
-/// made from a record since is not among them.
+/// until its hold ends (the flip makes it), and one the title freed waits
+/// with its hold until `crate::slotfree` gives it back ([`slot_returning`]
+/// makes it); one made from a record since is not among them.
 pub(crate) fn lingered(finished: u64) -> Vec<(u64, Arc<Hosted>)> {
     if LINGERING.load(Relaxed) == 0 {
         return Vec::new();
@@ -3594,13 +3633,10 @@ pub(crate) fn lingered(finished: u64) -> Vec<(u64, Arc<Hosted>)> {
     let mut over = Vec::new();
     {
         let mut all = LINGER.lock().unwrap_or_else(|e| e.into_inner());
-        // A freed slot held on it stays until its hold ends ([`freed_held`]).
-        let freed_holding = (FREED_COUNT.load(Relaxed) > 0).then(freed);
-        let freed_held = |handle: &u64| {
-            freed_holding
-                .as_ref()
-                .is_some_and(|f| f.contains_key(handle))
-        };
+        #[cfg(test)]
+        WALKED.fetch_add(all.len() as u64, Relaxed);
+        // One the title freed after its linger began goes to its hold.
+        let mut freed_holding = (FREED_COUNT.load(Relaxed) > 0).then(freed);
         let mut next_frame = u64::MAX;
         let mut i = 0;
         while i < all.len() {
@@ -3608,10 +3644,13 @@ pub(crate) fn lingered(finished: u64) -> Vec<(u64, Arc<Hosted>)> {
             if *number <= finished
                 && since + LINGER_FRAMES <= frame
                 && !holding.as_ref().is_some_and(|h| h.contains_key(handle))
-                && !freed_held(handle)
             {
-                let (_, _, handle, hosted) = all.swap_remove(i);
-                over.push((handle, hosted));
+                let (number, since, handle, hosted) = all.swap_remove(i);
+                LINGERING.fetch_sub(1, Relaxed);
+                match freed_holding.as_mut().and_then(|f| f.get_mut(&handle)) {
+                    Some(f) => f.lingers.push((number, since, hosted)),
+                    None => over.push((handle, hosted)),
+                }
             } else {
                 next_frame = next_frame.min(*since + LINGER_FRAMES);
                 i += 1;
@@ -3623,7 +3662,6 @@ pub(crate) fn lingered(finished: u64) -> Vec<(u64, Arc<Hosted>)> {
     if over.is_empty() {
         return over;
     }
-    LINGERING.fetch_sub(over.len() as u64, Relaxed);
     with_registry(|r| {
         over.retain(|(handle, hosted)| {
             if r.lingering
@@ -3640,6 +3678,10 @@ pub(crate) fn lingered(finished: u64) -> Vec<(u64, Arc<Hosted>)> {
     });
     over
 }
+
+/// Entries that [`lingered`] looked at.
+#[cfg(test)]
+pub(crate) static WALKED: AtomicU64 = AtomicU64::new(0);
 
 /// Whether the linger of the slot at `handle`, over by [`lingered`], is
 /// still over: the slot is not held ([`hold`]), not held as freed
@@ -3758,6 +3800,7 @@ pub(crate) fn slot_freed(handle: u64) {
                     began,
                     frame,
                     showed: hosted.clone(),
+                    lingers: Vec::new(),
                 },
             );
             FREED_COUNT.fetch_add(1, Relaxed);
@@ -3803,7 +3846,7 @@ pub(crate) fn slot_returning(handle: u64) -> bool {
         FREED_MOST[1].fetch_max(frames, Relaxed);
     }
     crate::descriptor::mirror_now(handle);
-    drop(f);
+    hold_over(handle, f.lingers);
     true
 }
 
@@ -3811,7 +3854,7 @@ pub(crate) fn slot_returning(handle: u64) -> bool {
 pub(crate) fn hold_returning_test_slot(handle: u64) -> std::sync::Weak<Hosted> {
     let showed = Hosted::for_handle(&bc7_handle_shape(0, 0)).unwrap();
     let held = Arc::downgrade(&showed);
-    let entry = Freed { began: 0, frame: 0, showed };
+    let entry = Freed { began: 0, frame: 0, showed, lingers: Vec::new() };
     assert!(freed().insert(handle, entry).is_none());
     FREED_COUNT.fetch_add(1, Relaxed);
     held
@@ -3830,6 +3873,10 @@ struct Freed {
     /// The texture the slot shows, kept alive while it does.
     #[allow(dead_code)]
     showed: Arc<Hosted>,
+    /// What of the slot is in [`LINGER`] otherwise. It cannot leave it while
+    /// the hold stands, and thousands of them there were walked at every
+    /// submission.
+    lingers: Vec<(u64, u64, Arc<Hosted>)>,
 }
 
 /// By title slot. Lock order: the registry's lock, and [`HELD`]'s and
@@ -3867,9 +3914,14 @@ pub(crate) fn freed_held(handle: u64, view: Option<&View>, for_draw: bool) -> bo
         return false;
     }
     if view.is_some() {
-        all.remove(&handle);
+        let f = all.remove(&handle);
         FREED_COUNT.fetch_sub(1, Relaxed);
         add(FREED_WRITTEN, 1);
+        drop(all);
+        // (The slot is made of the view only after this.)
+        if let Some(f) = f.filter(|f| !f.lingers.is_empty()) {
+            linger_on(handle, f.lingers.into_iter());
+        }
         return false;
     }
     if for_draw {

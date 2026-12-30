@@ -2453,6 +2453,150 @@ mod tests {
         assert_eq!(pending.slots, [0, 1, 2, 3, 4, 5, 6]);
     }
 
+    /// `count` slots of `heap` that show a texture of the registry each, and
+    /// the textures. Each lies at [`street_at`] of its number.
+    fn a_street(heap: &super::Heap, count: u32) -> Vec<windows::Win32::Graphics::Direct3D12::ID3D12Resource> {
+        use crate::texevents::{self, BC7_HANDLE_KEY};
+        let host = heap.host.get().unwrap().as_ref().unwrap();
+        let shape = std::sync::Arc::new(texevents::bc7_handle_shape(0, 0));
+        (0..count)
+            .map(|i| {
+                let (at, slot) = (street_at(i), heap.handle(i).unwrap());
+                let texture = crate::heaps::stand_in::buffer();
+                let hosted = texevents::test_loaded(&shape, Some(texture.clone()));
+                hosted.set_sent(1);
+                texevents::handle_shows(at, BC7_HANDLE_KEY, 0, shape.clone(), hosted);
+                let view = street_view(i);
+                assert!(super::write_record(slot, view.clone()));
+                let [_, k, generation] = super::read_record::<3>(slot);
+                let key = u64::from(generation) << 32 | u64::from(k);
+                assert!(matches!(texevents::hold(slot, key, &view, false), texevents::Hold::Make(..)));
+                host.made_for_test(i, key, &texture);
+                texture
+            })
+            .collect()
+    }
+
+    fn street_at(i: u32) -> u64 {
+        0x12_3400_0000 + (u64::from(i) << 28)
+    }
+
+    fn street_view(i: u32) -> super::View {
+        let at = street_at(i);
+        let mut desc = [0; 16];
+        (desc[0], desc[1], desc[5]) = (98, 4, 12);
+        (desc[10], desc[11]) = (at as u32, (at >> 32) as u32);
+        super::View::Placed(false, crate::texevents::BC7_HANDLE_KEY, desc)
+    }
+
+    extern "system" fn to_the_pool(_: u64) -> u64 {
+        0
+    }
+
+    /// The title's free of a view slot, as its detour does it.
+    fn free_slot(slot: u64) {
+        super::view_slot_freeing(slot);
+        crate::slotfree::defer(slot);
+        super::view_slot_freed(slot);
+    }
+
+    /// What a submission does for freed and lingering slots, in its order.
+    fn submission() -> usize {
+        use crate::texevents;
+        let sent = crate::slotfree::send();
+        if let Some(drained) = texevents::take() {
+            texevents::linger_batch(drained.unbind, crate::host::finished());
+        }
+        for (handle, hosted) in texevents::lingered(crate::host::finished()) {
+            super::unmake_shown(handle, hosted.made().unwrap());
+        }
+        sent
+    }
+
+    /// A street goes: its slots wait for their turn over many frames. No
+    /// submission looks at all of them again, and each texture stays until its
+    /// own slot is back and no longer, whether the title frees the slots or
+    /// the memory first.
+    #[test]
+    fn slots_that_wait_for_their_turn_are_not_walked_by_every_submission() {
+        use crate::heaps::stand_in::holders;
+        use std::sync::atomic::Ordering::Relaxed;
+        if crate::host::test_card::apart() {
+            return;
+        }
+        const N: u32 = 3000;
+        const SUBMISSIONS: usize = 10;
+        crate::cardmem::set_room(Some(4 << 30));
+        crate::slotfree::placed(to_the_pool as *const () as usize);
+        let heap = super::test_view_heaps_in_one_place(N)();
+        let host = heap.host.get().unwrap().as_ref().unwrap();
+        for memory_first in [false, true] {
+            crate::texevents::WALKED.store(0, Relaxed);
+            let textures = a_street(&heap, N);
+            let memory = |i: u32| crate::texevents::released(street_at(i) as usize, 1 << 16);
+            if memory_first {
+                (0..N).for_each(memory);
+                // The linger begins before the free.
+                crate::host::test_finished(crate::host::test_started());
+                submission();
+            }
+            (0..N).for_each(|i| free_slot(heap.handle(i).unwrap()));
+            if !memory_first {
+                (0..N).for_each(memory);
+            }
+            let (mut back, mut frames) = (0, 0);
+            while back < N as usize {
+                crate::host::test_finished(crate::host::test_started());
+                for _ in 0..SUBMISSIONS {
+                    back += submission();
+                    // (The oldest go first.)
+                    assert!(textures[..back].iter().all(|t| holders(t) == 1), "{back}: one is kept");
+                    assert!(textures[back..].iter().all(|t| holders(t) > 1), "{back}: one went early");
+                }
+                crate::frame::pass_for_test(1);
+                frames += 1;
+                assert!(frames < 200);
+            }
+            assert!(frames > 5, "they go back in parts: {frames}");
+            assert!((0..N).all(|i| host.shown_for_test(i) == (0, None)));
+            // Each once at the most. It was each of those that wait, at each of
+            // the submissions.
+            let walked = crate::texevents::WALKED.load(Relaxed);
+            assert!(walked <= u64::from(N), "{walked} looks at {N} slots in {frames} frames");
+        }
+    }
+
+    /// What lingers in a freed slot is not lost where its hold ends before it
+    /// is over: by a view written there, or by a slot that goes back while a
+    /// submission of the time still runs.
+    #[test]
+    fn what_lingers_in_a_freed_slot_waits_on_after_its_hold() {
+        use crate::heaps::stand_in::holders;
+        use crate::texevents;
+        if crate::host::test_card::apart() {
+            return;
+        }
+        let heap = super::test_view_heaps_in_one_place(2)();
+        let textures = a_street(&heap, 2);
+        let slot = |i: u32| heap.handle(i).unwrap();
+        for i in 0..2 {
+            texevents::slot_freed(slot(i));
+            texevents::released(street_at(i) as usize, 1 << 16);
+        }
+        let last = crate::host::test_started();
+        texevents::linger_batch(texevents::take().expect("two slots").unbind, last);
+        crate::frame::pass_for_test(3);
+        assert!(texevents::lingered(last - 1).is_empty());
+        assert!(!texevents::freed_held(slot(0), Some(&street_view(0)), false));
+        assert!(texevents::slot_returning(slot(1)));
+        assert!(texevents::lingered(last - 1).is_empty(), "a list that may read them runs");
+        assert!(textures.iter().all(|t| holders(t) > 1));
+        let mut over: Vec<_> = texevents::lingered(last).into_iter().map(|(handle, _)| handle).collect();
+        over.sort_unstable();
+        assert_eq!(over, [slot(0), slot(1)]);
+        assert!(texevents::lingered(last).is_empty());
+    }
+
     /// A shader picks the slot by its index: no bind makes it again.
     #[test]
     fn a_copied_record_shows_the_texture_placed_again_at_its_address() {
