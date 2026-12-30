@@ -23842,7 +23842,12 @@ mod in_flight_tests {
 
     #[test]
     fn relay_prefix_respects_both_queues_across_the_low_word_wrap() {
-        let base = u64::from(u32::MAX) - 1;
+        check_relay_prefix(u64::from(u32::MAX) - 1);
+        // A signed comparison also loses a flight at the high bit.
+        check_relay_prefix((1_u64 << 63) - 2);
+    }
+
+    fn check_relay_prefix(base: u64) {
         // Every six-step line of writes/signals, graphics flights and compute flights.
         for mut pattern in 0..3_usize.pow(6) {
             let mut sent = [base; 2];
