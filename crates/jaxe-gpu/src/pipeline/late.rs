@@ -10,13 +10,22 @@
 //! on this PC (by any thread): no list of pipelines helps those.
 //! How many are on the shipped list (`super::known`), whether that list
 //! is made ahead in this run or not.
+//!
+//! `kinds` tells graphics pipelines, their quad mask variants and compute ones
+//! apart. `loaded`, `no_blob` and `bad_blob` say whether the blob was there, and
+//! where the time went ([`Took`]) in all, at the median and at the 95th
+//! percentile. `frames` has the frames that stood longest for all their pipelines
+//! together, as a hundred quick loads in one frame are a hitch too. `drawn_before` are those not
+//! ready although an earlier run drew them, which its list should have prevented.
 
+use std::collections::BTreeMap;
 use std::fmt::Write;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering::Relaxed};
 use std::time::{Duration, Instant};
 
-use super::blobs::Built;
+use super::blobs::{Built, PHASES, Phases};
+use super::make::Pending;
 
 const ENTRY_FRAMES: u64 = 600;
 /// The longest waits named, and the shortest that is worth its name.
@@ -24,6 +33,70 @@ const NAMED: usize = 12;
 const NAMED_FROM_US: u64 = 16_000;
 /// Keys kept between two lines. More are counted and not told apart.
 const KEPT: usize = 8192;
+
+/// What kind of pipeline a draw or dispatch asked for.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(super) enum Kind {
+    Graphics,
+    Quad,
+    Compute,
+}
+const KINDS: [&str; 3] = ["graphics", "quad mask", "compute"];
+
+/// How long the making of a pipeline took and in which phases, in microseconds.
+/// The rest of `us` is our own work: root signatures' text, names, bindings.
+#[derive(Clone, Copy, Default)]
+pub(super) struct Took {
+    pub(super) us: u32,
+    pub(super) phases: Phases,
+}
+
+/// Waits for pipelines made in the same way, each with where its time went.
+#[derive(Default)]
+struct Split(Vec<(u32, Took)>);
+
+/// The median and the 95th percentile of `all`, in milliseconds.
+fn middle_and_tail(all: impl Iterator<Item = u32>) -> String {
+    let mut all: Vec<u32> = all.collect();
+    all.sort_unstable();
+    let at = |part: usize| {
+        let us = all.get((all.len() * part).div_ceil(100).saturating_sub(1));
+        us.map_or(0.0, |&us| f64::from(us) / 1e3)
+    };
+    format!("{:.1}/{:.1}", at(50), at(95))
+}
+
+impl Split {
+    fn add(&mut self, waited_us: u64, took: Took) {
+        // (An hour of play is a few thousand.)
+        if self.0.len() < 2 * KEPT {
+            self.0
+                .push((u32::try_from(waited_us).unwrap_or(u32::MAX), took));
+        }
+    }
+
+    /// The waits, and for each part all of it, the median and the 95th percentile
+    /// in ms: "<n> waits 900 (3.2/9.8), queue ..., <phase> ..., rest ...".
+    fn text(&self) -> String {
+        let part = |name: &str, us: &dyn Fn(&(u32, Took)) -> u32| {
+            let sum: u64 = self.0.iter().map(|w| u64::from(us(w))).sum();
+            let spread = middle_and_tail(self.0.iter().map(us));
+            format!("{name} {:.0} ({spread})", sum as f64 / 1e3)
+        };
+        let mut parts = vec![
+            part("waits", &|w| w.0),
+            part("queue", &|w| w.0.saturating_sub(w.1.us)),
+        ];
+        for (i, name) in PHASES.iter().enumerate() {
+            parts.push(part(name, &|w| w.1.phases[i]));
+        }
+        parts.push(part("rest", &|w| {
+            w.1.us
+                .saturating_sub(w.1.phases.iter().fold(0, |a, b| a.saturating_add(*b)))
+        }));
+        format!("{} {}", self.0.len(), parts.join(", "))
+    }
+}
 
 struct Wait {
     key: String,
@@ -47,6 +120,13 @@ struct Stretch {
     on_list: [u64; 3],
     worst: Vec<Wait>,
     stood: Duration,
+    /// By [`Kind`]: needed, not ready, compiled, and the waits' microseconds.
+    kinds: [[u64; 4]; KINDS.len()],
+    /// Loaded from a blob, compiled with none, and compiled with one that the
+    /// host refused or that was damaged.
+    split: [Split; 3],
+    /// Not ready though an earlier run drew it.
+    drawn_before: u64,
 }
 
 struct State {
@@ -55,7 +135,12 @@ struct State {
     waits: [Vec<Wait>; 2],
     /// Threads that stand now, and since when the first of them does.
     standing: u32,
-    since: Option<Instant>,
+    since: Option<(Instant, u64)>,
+    /// What each frame since the last line stood, and for how many pipelines.
+    frames: BTreeMap<u64, (u32, Duration)>,
+    worst_frames: Vec<(u64, u32, Duration)>,
+    /// Late pipelines in each frame that had any.
+    late_in_frame: Vec<u32>,
     total: [Stretch; 2],
     created: Vec<String>,
     created_on_list: u64,
@@ -74,6 +159,9 @@ const fn stretch() -> Stretch {
         on_list: [0; 3],
         worst: Vec::new(),
         stood: Duration::ZERO,
+        kinds: [[0; 4]; KINDS.len()],
+        split: [const { Split(Vec::new()) }; 3],
+        drawn_before: 0,
     }
 }
 
@@ -82,6 +170,9 @@ static STATE: Mutex<State> = Mutex::new(State {
     waits: [const { Vec::new() }; 2],
     standing: 0,
     since: None,
+    frames: BTreeMap::new(),
+    worst_frames: Vec::new(),
+    late_in_frame: Vec::new(),
     total: [const { stretch() }; 2],
     created: Vec::new(),
     created_on_list: 0,
@@ -99,9 +190,9 @@ fn now() -> Option<usize> {
 }
 
 impl State {
-    fn enter(&mut self, at: Instant) {
+    fn enter(&mut self, at: Instant, frame: u64) {
         if self.standing == 0 {
-            self.since = Some(at);
+            self.since = Some((at, frame));
         }
         self.standing += 1;
     }
@@ -109,9 +200,11 @@ impl State {
     fn leave(&mut self, stretch: usize, at: Instant) {
         self.standing = self.standing.saturating_sub(1);
         if self.standing == 0
-            && let Some(since) = self.since.take()
+            && let Some((since, frame)) = self.since.take()
         {
-            self.total[stretch].stood += at.saturating_duration_since(since);
+            let stood = at.saturating_duration_since(since);
+            self.total[stretch].stood += stood;
+            self.frames.entry(frame).or_default().1 += stood;
         }
     }
 
@@ -137,17 +230,34 @@ impl State {
         for key in self.created.drain(..) {
             self.created_on_list += u64::from(listed(&key));
         }
+        let frames = std::mem::take(&mut self.frames);
+        self.late_in_frame
+            .extend(frames.values().map(|f| f.0).filter(|&n| n > 0));
+        self.worst_frames.extend(
+            frames
+                .into_iter()
+                .map(|(frame, (n, stood))| (frame, n, stood)),
+        );
+        self.worst_frames.sort_by_key(|f| std::cmp::Reverse(f.2));
+        self.worst_frames.truncate(NAMED);
     }
+}
+
+/// What the first to ask for a pipeline asked for.
+struct Asked<'a> {
+    key: &'a str,
+    kind: Kind,
+    /// How it was made in the end, what that took, and whether an earlier run drew it.
+    made: Box<dyn Fn() -> (Built, Option<Took>, bool) + 'a>,
 }
 
 /// A thread that stands for a pipeline ([`wait`]), until it is dropped.
 pub(super) struct Standing<'a> {
     state: &'a Mutex<State>,
     stretch: usize,
+    frame: u64,
     began: Instant,
-    /// The pipeline, for the first to ask for it.
-    first: Option<&'a str>,
-    built: &'a dyn Fn() -> Built,
+    first: Option<Asked<'a>>,
     /// The shader cache's misses when it began.
     misses: u64,
 }
@@ -156,23 +266,43 @@ impl Drop for Standing<'_> {
     fn drop(&mut self) {
         let ended = Instant::now();
         let us = ended.duration_since(self.began).as_micros() as u64;
+        let first = self.first.take().map(|asked| {
+            let made = (asked.made)();
+            (asked, made)
+        });
         let mut state = self.state.lock().unwrap_or_else(|e| e.into_inner());
         state.leave(self.stretch, ended);
-        let Some(key) = self.first else { return };
-        let built = (self.built)();
+        let Some((asked, (built, took, drawn_before))) = first else {
+            return;
+        };
         let translated = crate::shader_cache::counts().1.saturating_sub(self.misses);
+        let compiled = u64::from(matches!(built, Built::Compiled | Built::Replaced));
         let total = &mut state.total[self.stretch];
         total.needed += 1;
         total.not_ready += 1;
-        total.compiled += u64::from(built == Built::Compiled);
+        total.compiled += compiled;
         total.translated += u64::from(translated > 0);
         total.waited_us += us;
         total.over_100ms += u64::from(us >= 100_000);
         total.over_1s += u64::from(us >= 1_000_000);
+        total.drawn_before += u64::from(drawn_before);
+        let kind = &mut total.kinds[asked.kind as usize];
+        for (sum, n) in kind.iter_mut().zip([1, 1, compiled, us]) {
+            *sum += n;
+        }
+        if let Some(took) = took {
+            match built {
+                Built::Unknown => {}
+                Built::Loaded => total.split[0].add(us, took),
+                Built::Compiled => total.split[1].add(us, took),
+                Built::Replaced => total.split[2].add(us, took),
+            }
+        }
+        state.frames.entry(self.frame).or_default().0 += 1;
         let waits = &mut state.waits[self.stretch];
         if waits.len() < KEPT {
             waits.push(Wait {
-                key: key.to_owned(),
+                key: asked.key.to_owned(),
                 us,
                 built,
                 translated,
@@ -182,34 +312,40 @@ impl Drop for Standing<'_> {
     }
 }
 
-/// The calling title thread asks for a pipeline that is not made, the `first` to
-/// do so: it stands until the answer is dropped. `None` before the world.
-pub(super) fn wait<'a>(
-    key: &'a str,
-    first: bool,
-    built: &'a dyn Fn() -> Built,
-) -> Option<Standing<'a>> {
+/// The calling title thread asks for `p`, which is not made, in `frame` and as
+/// the `first` to do so: it stands until the answer is dropped. `None` before the
+/// world.
+pub(super) fn wait(p: &Pending, frame: u64, first: bool) -> Option<Standing<'_>> {
     let stretch = now()?;
     let began = Instant::now();
-    STATE.lock().unwrap_or_else(|e| e.into_inner()).enter(began);
+    STATE
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .enter(began, frame);
     Some(Standing {
         state: &STATE,
         stretch,
+        frame,
         began,
-        first: first.then_some(key),
-        built,
+        first: first.then(|| Asked {
+            key: p.key(),
+            kind: p.kind(),
+            made: Box::new(|| (p.built(), p.took(), super::make::listed_as_drawn(p.key()))),
+        }),
         misses: crate::shader_cache::counts().1,
     })
 }
 
 /// The first draw or dispatch with a pipeline that is made already.
-pub(super) fn ready(key: &str) {
+pub(super) fn ready(p: &Pending) {
     let Some(stretch) = now() else { return };
     let mut state = STATE.lock().unwrap_or_else(|e| e.into_inner());
-    state.total[stretch].needed += 1;
+    let total = &mut state.total[stretch];
+    total.needed += 1;
+    total.kinds[p.kind() as usize][0] += 1;
     let ready = &mut state.ready[stretch];
     if ready.len() < KEPT {
-        ready.push(key.to_owned());
+        ready.push(p.key().to_owned());
     }
     NEW.store(true, Relaxed);
 }
@@ -240,6 +376,7 @@ fn waits(worst: &[Wait], listed: impl Fn(&str) -> bool) -> String {
                 Built::Unknown => "",
                 Built::Loaded => " loaded",
                 Built::Compiled => " compiled",
+                Built::Replaced => " compiled for a bad blob",
             },
             if wait.translated > 0 {
                 " translated"
@@ -254,6 +391,39 @@ fn waits(worst: &[Wait], listed: impl Fn(&str) -> bool) -> String {
         );
     }
     text
+}
+
+fn kinds(counts: &[[u64; 4]; KINDS.len()]) -> String {
+    let each: Vec<_> = KINDS
+        .iter()
+        .zip(counts)
+        .map(|(kind, [needed, not_ready, compiled, us])| {
+            format!(
+                "{kind} {needed} needed, {not_ready} not ready, {compiled} compiled, {} ms",
+                us / 1000
+            )
+        })
+        .collect();
+    each.join("; ")
+}
+
+fn frames(worst: &[(u64, u32, Duration)], late: &[u32]) -> String {
+    let mut each: Vec<_> = worst
+        .iter()
+        .map(|(frame, n, stood)| format!("{frame}: {n} in {} ms", stood.as_millis()))
+        .collect();
+    let mut late = late.to_vec();
+    late.sort_unstable();
+    if let Some(most) = late.last() {
+        let at = |part: usize| late[(late.len() * part).div_ceil(100) - 1];
+        each.push(format!(
+            "in all {} frames, late in one: median {}, p95 {}, most {most}",
+            late.len(),
+            at(50),
+            at(95)
+        ));
+    }
+    each.join(", ")
 }
 
 /// The line, on the thread that writes the cache: at most once a minute, and at
@@ -284,11 +454,20 @@ pub(super) fn say(last: bool) {
         on_list_not_ready = play.on_list[1],
         on_list_waits_ms = ms(play.on_list[2]),
         longest = %waits(&play.worst, listed),
+        kinds = %kinds(&play.kinds),
+        loaded = %play.split[0].text(),
+        no_blob = %play.split[1].text(),
+        bad_blob = %play.split[2].text(),
+        frames = %frames(&state.worst_frames, &state.late_in_frame),
+        drawn_before = play.drawn_before,
         at_entry_needed = entry.needed,
         at_entry_not_ready = entry.not_ready,
         at_entry_stood_ms = entry.stood.as_millis() as u64,
         at_entry_on_list_not_ready = entry.on_list[1],
         at_entry_longest = %waits(&entry.worst, listed),
+        at_entry_kinds = %kinds(&entry.kinds),
+        at_entry_loaded = %entry.split[0].text(),
+        at_entry_drawn_before = entry.drawn_before,
         created_in_world = state.created_total,
         created_on_list = state.created_on_list,
         list_made_ahead = super::known::enabled(),

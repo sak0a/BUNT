@@ -210,7 +210,7 @@ pub(super) fn make(p: &Arc<Pending>, why: Why) {
     drop(active);
     BUSY.fetch_sub(1, Ordering::Relaxed);
     let (built, driver) = (p.built(), blobs::take_driver());
-    if built == blobs::Built::Compiled {
+    if matches!(built, blobs::Built::Compiled | blobs::Built::Replaced) {
         COMPILED.fetch_add(1, Ordering::Relaxed);
     }
     match why {

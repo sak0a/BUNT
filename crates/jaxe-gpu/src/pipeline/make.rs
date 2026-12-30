@@ -171,6 +171,11 @@ fn drawn_before(key: &str) -> bool {
     }).contains(key)
 }
 
+/// Whether an earlier run drew it and this one was to have it ready.
+pub(super) fn listed_as_drawn(key: &str) -> bool {
+    keep_drawn_pipelines_enabled() && drawn_before(key)
+}
+
 fn keep_drawn_pipeline(key: &str) -> bool {
     keep_drawn_pipelines_enabled() && !DRAWN_COMMIT_LOW.load(Ordering::Relaxed) && drawn_before(key)
 }
@@ -392,6 +397,8 @@ pub(crate) struct Pending {
     created: AtomicBool,
     /// How the host made it last ([`Pending::built`]).
     built: AtomicU8,
+    /// What that took and in which phases, of one a draw or dispatch asked for.
+    took: OnceLock<Box<super::late::Took>>,
 }
 
 // SAFETY: D3D12 objects are free-threaded; the graphics state (whose input
@@ -454,6 +461,7 @@ impl Pending {
             refill: AtomicBool::new(false),
             created: AtomicBool::new(false),
             built: AtomicU8::new(0),
+            took: OnceLock::new(),
             quad: false,
         }
     }
@@ -497,6 +505,7 @@ impl Pending {
             refill: AtomicBool::new(false),
             created: AtomicBool::new(false),
             built: AtomicU8::new(0),
+            took: OnceLock::new(),
         }
     }
 
@@ -510,14 +519,32 @@ impl Pending {
         self.asked.load(Ordering::Relaxed) != u64::MAX || self.ahead.load(Ordering::Relaxed)
     }
 
+    /// For the line on what play needed (`super::late`).
+    pub(super) fn kind(&self) -> super::late::Kind {
+        use super::late::Kind;
+        if self.computes() {
+            Kind::Compute
+        } else if self.quad {
+            Kind::Quad
+        } else {
+            Kind::Graphics
+        }
+    }
+
+    pub(super) fn took(&self) -> Option<super::late::Took> {
+        self.took.get().map(|took| **took)
+    }
+
     /// Whether the driver had to compile it, or anything of it.
-    fn built(&self) -> super::blobs::Built {
+    pub(super) fn built(&self) -> super::blobs::Built {
         use super::blobs::Built;
         const LOADED: u8 = Built::Loaded as u8;
         const COMPILED: u8 = Built::Compiled as u8;
+        const REPLACED: u8 = Built::Replaced as u8;
         match self.built.load(Ordering::Relaxed) {
             LOADED => Built::Loaded,
             COMPILED => Built::Compiled,
+            REPLACED => Built::Replaced,
             _ => Built::Unknown,
         }
     }
@@ -636,8 +663,16 @@ impl Pending {
         let _job = super::compile::job(&self.asked);
         let host = || {
             super::blobs::take_built();
+            super::blobs::take_spent();
+            let began = Instant::now();
             let made = host(self);
             self.built.store(super::blobs::take_built() as u8, Ordering::Relaxed);
+            if self.wanted() {
+                let _ = self.took.set(Box::new(super::late::Took {
+                    us: u32::try_from(began.elapsed().as_micros()).unwrap_or(u32::MAX),
+                    phases: super::blobs::take_spent(),
+                }));
+            }
             made
         };
         if let Some(made) = self.made.get() {
@@ -975,8 +1010,7 @@ pub(crate) fn ready(p: &Arc<Pending>) -> Option<&HostPipeline> {
     }
     if p.made.get().is_none() {
         let _demand = Demand::begin();
-        let built = || p.built();
-        let _standing = super::late::wait(&p.key, first, &built);
+        let _standing = super::late::wait(p, frame, first);
         // ZonX 1.3.3: skipping even a pixel downsample can leave the next
         // indirect dispatch with stale depth. Wait through a compile budget.
         if crate::cullfirst::on() && p.shaders.iter().any(|s| s.cull) {
@@ -1006,7 +1040,7 @@ pub(crate) fn ready(p: &Arc<Pending>) -> Option<&HostPipeline> {
             }
         }
     } else if first {
-        super::late::ready(&p.key);
+        super::late::ready(p);
     }
     let pipeline = p.made.get()?.as_ref().or_else(|| again(p))?;
     if super::warm::recent_enabled() {

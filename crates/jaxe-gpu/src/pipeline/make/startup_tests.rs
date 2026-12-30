@@ -364,5 +364,8 @@ fn quad_variants_drawn_before_are_made_again_and_no_others() {
     assert!(keys.iter().all(|k| made(k) == Some(true)), "the control: what the list names");
     assert_eq!(made(&quad_key(&keys[0])), Some(true), "the variant a draw asked for");
     assert_eq!([&keys[1], &keys[2]].map(|k| made(&quad_key(k))), [None; 2]);
+    // What play finds ready: those an earlier run drew, and not the third.
+    let ready: Vec<_> = drawn.iter().chain([&keys[2]]).map(|k| listed_as_drawn(k)).collect();
+    assert_eq!(ready, [true, true, true, false]);
     fs::remove_dir_all(dir).unwrap();
 }

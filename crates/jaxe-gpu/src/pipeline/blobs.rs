@@ -382,6 +382,55 @@ fn label_now() -> String {
     LABEL.with(|l| l.borrow().clone())
 }
 
+/// The processor time this thread has had, as Windows counts it (in steps of
+/// some 16 ms).
+fn thread_cpu() -> Option<Duration> {
+    use windows_sys::Win32::Foundation::FILETIME;
+    use windows_sys::Win32::System::Threading::{GetCurrentThread, GetThreadTimes};
+    let mut times = [FILETIME {
+        dwLowDateTime: 0,
+        dwHighDateTime: 0,
+    }; 4];
+    let [began, ended, kernel, user] = &mut times;
+    // SAFETY: the calling thread and four structures of our own.
+    if unsafe { GetThreadTimes(GetCurrentThread(), began, ended, kernel, user) } == 0 {
+        return None;
+    }
+    let ticks = |t: FILETIME| (u64::from(t.dwHighDateTime) << 32) | u64::from(t.dwLowDateTime);
+    Some(Duration::from_nanos((ticks(times[2]) + ticks(times[3])) * 100))
+}
+
+/// From a blob a creation takes a few milliseconds.
+const SLOW_LOAD: Duration = Duration::from_millis(100);
+
+/// Says a creation from a blob that took as long as a compile, and on whom it
+/// fell. Processor time near `took`: the driver compiled here, as its own cache
+/// did not have what the blob refers to. Far less: this thread waited, for the
+/// driver's lock or its cache file, for another driver thread or for a processor.
+fn note_slow_load(kind: &str, blob: &[u8], took: Duration, cpu: Option<Duration>) {
+    static SAID: AtomicU64 = AtomicU64::new(0);
+    const MOST: u64 = 64;
+    if took < SLOW_LOAD || SAID.fetch_add(1, Relaxed) >= MOST {
+        return;
+    }
+    let cpu = cpu.and_then(|before| Some(thread_cpu()?.saturating_sub(before)));
+    let thread = std::thread::current();
+    tracing::info!(
+        ms = took.as_millis() as u64,
+        cpu_ms = cpu.map(|cpu| cpu.as_millis() as u64),
+        kind,
+        blob_bytes = blob.len(),
+        // Named by us, or a thread of the title.
+        thread = thread.name().unwrap_or("title"),
+        driver_calls_beside = CALLS.lock().unwrap_or_else(|e| e.into_inner()).len(),
+        menu_held = super::make::holding_input(),
+        frame = crate::frame::current(),
+        in_world = crate::capture::first_world_frame().is_some(),
+        shaders = %label_now(),
+        "pipeline blobs: the blob was there and the driver took as long as for a compile (the first {MOST})"
+    );
+}
+
 /// A creation of this thread, listed in [`CALLS`] until dropped.
 struct Call(u32, u64, #[allow(dead_code)] jaxe_tracy::Zone);
 
@@ -535,7 +584,11 @@ fn read(name: &str) -> Found {
     };
     let _zone = jaxe_tracy::zone!("pipeline blob: read");
     let began = Instant::now();
-    let bytes = std::fs::read(path_of(&dir, name));
+    let bytes = {
+        let _disk = at(Phase::Read);
+        std::fs::read(path_of(&dir, name))
+    };
+    let checking = at(Phase::Check);
     let found = match bytes {
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Found::Absent,
         Err(_) => Found::Damaged,
@@ -552,6 +605,7 @@ fn read(name: &str) -> Found {
             }
         }
     };
+    drop(checking);
     COUNTS.read.add(began.elapsed());
     found
 }
@@ -684,8 +738,10 @@ pub(super) enum Built {
     Unknown,
     /// By the driver from its blob.
     Loaded,
-    /// By the driver without one, or a part of it.
+    /// By the driver, as there was none for it or for a part of it.
     Compiled,
+    /// By the driver, as its blob was damaged or the host refused it.
+    Replaced,
 }
 
 thread_local! {
@@ -693,6 +749,55 @@ thread_local! {
     /// [`take_driver`] the driver's time for it.
     static BUILT: std::cell::Cell<Built> = const { std::cell::Cell::new(Built::Unknown) };
     static DRIVER: std::cell::Cell<Duration> = const { std::cell::Cell::new(Duration::ZERO) };
+}
+
+/// What the making of a pipeline is timed in ([`at`]). Not in there: root
+/// signatures' own text, names and the bindings' plans, which are ours.
+#[derive(Clone, Copy)]
+pub(super) enum Phase {
+    /// The shaders' translation, or their reading from the translation cache.
+    Translation,
+    /// Waiting for one of the driver's calls (`compile::driver`).
+    Gate,
+    /// The driver's root signature.
+    Root,
+    /// The blob from the disk, then the check of its hash.
+    Read,
+    Check,
+    /// The driver's pipeline.
+    Driver,
+}
+/// Microseconds by [`Phase`].
+pub(super) type Phases = [u32; 6];
+pub(super) const PHASES: [&str; 6] = ["translation", "gate", "root", "read", "check", "driver"];
+
+thread_local! {
+    static SPENT: std::cell::Cell<Phases> = const { std::cell::Cell::new([0; 6]) };
+}
+
+/// This thread is at `phase` until the answer is dropped, whatever comes of it.
+pub(super) fn at(phase: Phase) -> impl Drop {
+    struct At(Phase, Instant);
+    impl Drop for At {
+        fn drop(&mut self) {
+            let us = u32::try_from(self.1.elapsed().as_micros()).unwrap_or(u32::MAX);
+            let mut all = SPENT.get();
+            all[self.0 as usize] = all[self.0 as usize].saturating_add(us);
+            SPENT.set(all);
+        }
+    }
+    At(phase, Instant::now())
+}
+
+/// This thread's phases since the last call.
+pub(super) fn take_spent() -> Phases {
+    SPENT.replace([0; 6])
+}
+
+/// A turn at the driver, and the wait for it timed.
+pub(super) fn turn() -> super::compile::Permit<'static> {
+    let _waiting = at(Phase::Gate);
+    super::compile::driver()
 }
 
 pub(super) fn take_built() -> Built {
@@ -727,13 +832,16 @@ pub(crate) fn pipeline(
     let began = Instant::now();
     let (found, replace) = match read(name) {
         Found::Blob(blob) => {
-            let permit = super::compile::driver();
+            let permit = turn();
+            let cpu = thread_cpu();
             let created = Instant::now();
             let made = {
                 let _call = call("load", name);
+                let _driver = at(Phase::Driver);
                 guarded("load", || create(Some(&blob))).ok_or_else(compiler_fault)?
             };
             drop(permit);
+            note_slow_load(kind_name, &blob, created.elapsed(), cpu);
             match made {
                 Ok(pso) => {
                     let driver = created.elapsed();
@@ -787,10 +895,11 @@ pub(crate) fn pipeline(
             ("its blob damaged".to_owned(), true)
         }
     };
-    let permit = super::compile::driver();
+    let permit = turn();
     let created = Instant::now();
     let pso = {
         let _call = call("make", name);
+        let _driver = at(Phase::Driver);
         guarded("make", || create(None)).ok_or_else(compiler_fault)?.inspect_err(|e| {
             crate::oom::note(e.code());
             if fatal_error(e.code()) {
@@ -803,7 +912,7 @@ pub(crate) fn pipeline(
     COUNTS.without[kind].add(driver);
     DRIVER.set(DRIVER.get() + driver);
     MADE.fetch_add(1, Relaxed);
-    BUILT.set(Built::Compiled);
+    BUILT.set(if replace { Built::Replaced } else { Built::Compiled });
     crate::host::trail(|| {
         format!(
             "pipeline blobs: made {} in {:.1} ms ({found})",
@@ -1155,4 +1264,68 @@ pub(crate) fn say(at: &str) {
 #[cfg(feature = "diagnostics")]
 pub(crate) fn report() {
     say("the diagnostics report");
+}
+
+/// The parts of a load each in their place, for the line on what play waited for,
+/// with a driver that is slow and has no memory. The cache folder lives for the
+/// process, so this runs in one of its own.
+#[test]
+fn a_load_is_timed_by_its_parts_and_tells_whether_its_blob_was_there() {
+    const CHILD: &str = "JAXE_TEST_LOAD_PARTS";
+    if std::env::var_os(CHILD).is_none() {
+        let out = std::process::Command::new(std::env::current_exe().unwrap())
+            .args([
+                "--exact",
+                "pipeline::blobs::a_load_is_timed_by_its_parts_and_tells_whether_its_blob_was_there",
+            ])
+            .env(CHILD, "1")
+            .output()
+            .unwrap();
+        let log = String::from_utf8_lossy(&out.stdout);
+        assert!(out.status.success() && log.contains("1 passed"), "{log}");
+        return;
+    }
+    let dir = std::env::temp_dir().join(format!("jaxe-load-parts-{}", std::process::id()));
+    use_pipeline_cache(dir.clone());
+    let (there, blob) = ("ab".repeat(16), b"the driver's own".as_slice());
+    let path = path_of(&entries().unwrap(), &there);
+    std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+    std::fs::write(&path, [header(blob).as_slice(), blob].concat()).unwrap();
+    const SLOW: Duration = Duration::from_millis(60);
+    let make = |name: &str| {
+        let given = std::cell::RefCell::new(Vec::new());
+        take_spent();
+        let made = pipeline(name, "mesh", |blob| {
+            given.borrow_mut().push(blob.map(<[u8]>::to_vec));
+            std::thread::sleep(SLOW);
+            Err(windows::Win32::Foundation::E_OUTOFMEMORY.into())
+        });
+        assert!(made.is_err());
+        (given.into_inner(), take_spent())
+    };
+    let of = |phases: &Phases, phase: Phase| Duration::from_micros(phases[phase as usize].into());
+    let (given, phases) = make(&there);
+    assert_eq!(given, [Some(blob.to_vec())], "asked once, with the blob");
+    assert!(of(&phases, Phase::Driver) >= SLOW);
+    assert!(phases[Phase::Read as usize] > 0, "{phases:?}");
+    assert!(of(&phases, Phase::Read) < SLOW && of(&phases, Phase::Check) < SLOW, "{phases:?}");
+    let (given, phases) = make(&"cd".repeat(16));
+    assert_eq!(given, [None], "nothing was there");
+    assert!(of(&phases, Phase::Driver) >= SLOW);
+    assert_eq!(take_spent(), [0; 6], "taken once");
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn processor_time_tells_a_compile_here_from_a_wait() {
+    let start = thread_cpu().unwrap();
+    let (began, step) = (Instant::now(), Duration::from_millis(60));
+    let mut x = 0u64;
+    while thread_cpu().unwrap() - start < step {
+        x = std::hint::black_box(x.wrapping_add(1));
+        assert!(began.elapsed() < Duration::from_secs(30));
+    }
+    let worked = thread_cpu().unwrap();
+    std::thread::sleep(3 * step);
+    assert!(thread_cpu().unwrap() - worked < step);
 }

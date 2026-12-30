@@ -1052,8 +1052,11 @@ impl HostPipeline {
                 s.translated()
             }
         }
-        for &(s, _, quad) in &stages {
-            translation(s, quad)?;
+        {
+            let _translating = super::blobs::at(super::blobs::Phase::Translation);
+            for &(s, _, quad) in &stages {
+                translation(s, quad)?;
+            }
         }
         let host = host()?;
 
@@ -2464,7 +2467,8 @@ fn root_signature(
         let blob = blob.ok_or_else(windows::core::Error::empty)?;
         let bytes =
             std::slice::from_raw_parts(blob.GetBufferPointer().cast::<u8>(), blob.GetBufferSize());
-        let _permit = super::compile::driver();
+        let _permit = super::blobs::turn();
+        let _creating = super::blobs::at(super::blobs::Phase::Root);
         let root = device
             .CreateRootSignature(0, bytes)
             .inspect_err(|e| crate::oom::note(e.code()))?;
