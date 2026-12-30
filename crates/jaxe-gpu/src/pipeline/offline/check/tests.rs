@@ -383,11 +383,13 @@ fn a_process_the_driver_keeps_nothing_of_ends_early_and_another_does_it() {
 }
 
 /// The way of the real pass, from its first call to the end of its processes, with a
-/// stand-in for the driver and for the work: what each says at its end is in the log.
+/// stand-in for the driver and for the work: what each says at its end is in the log,
+/// and the one that waits holds nothing of the cache.
 #[test]
-fn what_is_said_at_the_end_is_in_the_log() {
-    const TEST: &str = "what_is_said_at_the_end_is_in_the_log";
+fn what_is_said_at_the_end_is_in_the_log_and_the_cache_is_free_meanwhile() {
+    const TEST: &str = "what_is_said_at_the_end_is_in_the_log_and_the_cache_is_free_meanwhile";
     const CACHE: &str = "JAXE_TEST_CHECK_CACHE";
+    let snapshot = |shaders: &Path| shaders.join("translations-v1.pack");
     if let Some(shaders) = std::env::var_os(CACHE).map(PathBuf::from) {
         jaxe_core::logging::init();
         // (Its thread runs, as after minutes of a pass.)
@@ -403,6 +405,15 @@ fn what_is_said_at_the_end_is_in_the_log() {
                 say_sample(SAMPLE as u64);
             }
             _ => {
+                // Said now: an error would take the lines before it along.
+                let _ = crate::host::host();
+                // As the one that builds it opens it (`shader_cache::packed`).
+                use std::os::windows::fs::OpenOptionsExt;
+                let mut options = fs::File::options();
+                options.create(true).append(true).share_mode(4);
+                let free = options.open(snapshot(&shaders)).is_ok();
+                tracing::info!(free, "the snapshot");
+                std::thread::sleep(Duration::from_millis(100));
                 crate::pipeline::logged(|| tracing::info!("the last line of the pass"));
                 std::process::exit(0);
             }
@@ -432,6 +443,7 @@ fn what_is_said_at_the_end_is_in_the_log() {
         "the last line of the pass",
         "a sample created from its blobs",
         "what the driver kept of the prepared pipelines",
+        "free=true",
     ] {
         if log.matches(line).count() != 1 {
             missing.push(line);

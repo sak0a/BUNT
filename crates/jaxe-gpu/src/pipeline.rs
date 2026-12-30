@@ -1208,10 +1208,12 @@ pub(crate) fn prepare_host() {
 /// (`offline::check`).
 pub fn precompile_in(shaders: std::path::PathBuf) -> Result<u64, String> {
     logged(|| {
+        // Before anything of the cache is open: what this one held, the others could
+        // not write.
+        offline::check::take_over();
         use_pipeline_cache(shaders.with_file_name("pipelines"));
         crate::shader_cache::use_shader_cache(shaders);
         crate::shader_replace::open()?;
-        offline::check::take_over();
         precompile()
     })
 }
