@@ -779,16 +779,29 @@ pub(crate) fn release_held(present: Option<This>, by: Releaser) {
     }
     let _zones = crate::submitzones::enter(crate::submitzones::Place::Release);
     let _one = releasing(by);
-    let stuck = present.map_or_else(Vec::new, stuck);
-    // Whether a queue is left standing at a memory value: the last pass
-    // over the queues says (it moves nothing).
-    let mut at_value;
+    let mut stuck = present.map_or_else(Vec::new, stuck);
+    // One wait at a time is passed unmet: what runs behind it may let another
+    // queue meet the next.
+    let at_value = loop {
+        let at_value = run_ready();
+        let own = present.map(|p| p as usize).filter(|p| lock(&WAITING).contains(p));
+        match stuck.pop().or(own) {
+            Some(q) => pass_wait(q),
+            None => break at_value,
+        }
+    };
+    stands_at_value(at_value);
+}
+
+/// Runs what waiting queues hold up to the first wait of each that is not
+/// met, until none goes on: whether one is left standing at a memory value.
+/// [`RELEASING`] is held.
+fn run_ready() -> bool {
     loop {
-        at_value = false;
+        let mut at_value = false;
         let queues = lock(&WAITING).clone();
         let mut moved = false;
         for q in queues {
-            let all = present.is_some_and(|p| p as usize == q) || stuck.contains(&q);
             // SAFETY: a live queue: one is freed and taken off the list
             // only with `RELEASING` held, which this pass holds
             // ([`release`]).
@@ -800,59 +813,21 @@ pub(crate) fn release_held(present: Option<This>, by: Releaser) {
                     Some(&Held::Wait(ref fence, value))
                         if crate::fence::value(fence.as_this()) < value =>
                     {
-                        if !all {
-                            break;
-                        }
-                        // Its signal may be behind flights in the air: the
-                        // card keeps the order the wait asks for, for what
-                        // the queue holds behind it.
-                        let after = crate::host::behind_signal(fence.as_this(), value)
-                            .filter(|_| held.iter().any(|h| matches!(h, Held::Run(..))));
-                        count(match after {
-                            Some(_) => Cut::FenceOrdered,
-                            None => Cut::FencePassed,
-                        });
-                        after
+                        break;
                     }
-                    Some(Held::Value(wait)) => match value_met(wait) {
-                        None if !all => {
+                    Some(Held::Value(wait)) => {
+                        let met = value_met(wait);
+                        if met.is_none() {
                             at_value = true;
                             break;
                         }
-                        met => met,
-                    },
+                        met
+                    }
                     Some(_) => None,
                 };
-                let next = held.remove(0);
-                // The part behind a wait goes behind the write or signal
-                // that meets it, on whichever host queue.
-                if matches!(next, Held::Wait(..) | Held::Value(_))
-                    && let Some(after) = met
-                    && let Some(Held::Run(_, _, behind)) =
-                        held.iter_mut().find(|h| matches!(h, Held::Run(..)))
-                {
-                    for (b, a) in behind.iter_mut().zip(after) {
-                        *b = (*b).max(a);
-                    }
-                }
-                match next {
+                match held.remove(0) {
                     Held::Wait(..) => {}
-                    Held::Value(wait) => {
-                        // Passed at a present without being met: what the
-                        // queue stood at.
-                        if all && met.is_none() {
-                            count(Cut::ValuePassed);
-                            static SEEN: AtomicU64 = AtomicU64::new(0);
-                            if SEEN.fetch_add(1, Ordering::Relaxed) < 16 {
-                                tracing::warn!(
-                                    queue = format_args!("{q:#x}"),
-                                    ?wait,
-                                    now = ?wait.now(),
-                                    "queues: a wait for a memory value was not met at a present; the queue runs on"
-                                );
-                            }
-                        }
-                    }
+                    Held::Value(_) => go_behind(&mut held, met),
                     Held::Run(lists, order, after) => {
                         #[cfg(test)]
                         entry_tests::ran(after);
@@ -862,10 +837,7 @@ pub(crate) fn release_held(present: Option<This>, by: Releaser) {
                         let _released = crate::heapfeed::Released::part();
                         #[cfg(feature = "diagnostics")]
                         crate::capture::op(q, || {
-                            format!(
-                                "RUN held submission of {} lists (forced {all})",
-                                order.len()
-                            )
+                            format!("RUN held submission of {} lists", order.len())
                         });
                         // Diagnostics: the part behind this one stands at
                         // waits that are met already, so the two could have
@@ -914,16 +886,6 @@ pub(crate) fn release_held(present: Option<This>, by: Releaser) {
                                 crate::list::recycle(lists, &order);
                             }
                         }
-                        if all {
-                            #[cfg(feature = "diagnostics")]
-                            crate::copystat::add(crate::copystat::C::Forced, 1);
-                            static ONCE: AtomicBool = AtomicBool::new(false);
-                            if !ONCE.swap(true, Ordering::Relaxed) {
-                                tracing::warn!(
-                                    "queues: a queue still held a submission at a present; its fence was not reached"
-                                );
-                            }
-                        }
                     }
                     // Behind what was sent to the card and not waited
                     // for, if anything was.
@@ -943,10 +905,65 @@ pub(crate) fn release_held(present: Option<This>, by: Releaser) {
             }
         }
         if !moved {
-            break;
+            return at_value;
         }
     }
-    stands_at_value(at_value);
+}
+
+/// What the queue holds next goes behind these fence values, per host queue: the
+/// write or signal that meets the wait before it.
+fn go_behind(held: &mut [Held], after: Option<[u64; 2]>) {
+    if let Some(after) = after
+        && let Some(Held::Run(_, _, behind)) = held.iter_mut().find(|h| matches!(h, Held::Run(..)))
+    {
+        for (b, a) in behind.iter_mut().zip(after) {
+            *b = (*b).max(a);
+        }
+    }
+}
+
+/// Takes the wait the queue `q` stands at off it, met or not. [`RELEASING`] is
+/// held, and [`run_ready`] has just left the queue there.
+fn pass_wait(q: usize) {
+    // SAFETY: a live queue, as in [`run_ready`].
+    let of = unsafe { &*(q as *const Queue) };
+    let mut held = lock(&of.held);
+    let after = match held.first() {
+        Some(&Held::Wait(ref fence, value)) if crate::fence::value(fence.as_this()) < value => {
+            // Its signal may be behind flights in the air: the card keeps the
+            // order the wait asks for, for what the queue holds behind it.
+            let after = crate::host::behind_signal(fence.as_this(), value)
+                .filter(|_| held.iter().any(|h| matches!(h, Held::Run(..))));
+            count(match after {
+                Some(_) => Cut::FenceOrdered,
+                None => Cut::FencePassed,
+            });
+            after
+        }
+        Some(Held::Value(wait)) => {
+            let met = value_met(wait);
+            if met.is_none() {
+                count(Cut::ValuePassed);
+                static SEEN: AtomicU64 = AtomicU64::new(0);
+                if SEEN.fetch_add(1, Ordering::Relaxed) < 16 {
+                    tracing::warn!(
+                        queue = format_args!("{q:#x}"),
+                        ?wait,
+                        now = ?wait.now(),
+                        "queues: a wait for a memory value was not met at a present; the queue runs on"
+                    );
+                }
+            }
+            met
+        }
+        // (Met meanwhile, or not a wait: [`run_ready`] goes on with it.)
+        _ => return,
+    };
+    #[cfg(feature = "diagnostics")]
+    crate::copystat::add(crate::copystat::C::Forced, 1);
+    held.remove(0);
+    go_behind(&mut held, after);
+    of.stood.store(0, Ordering::Relaxed);
 }
 
 /// `JAXE_PRESENT_WAIT_MS`: how long a present waits for what its queue stands
@@ -1574,8 +1591,8 @@ extern "system" fn present(
     // thread once the queue reaches it. The layer instead runs, at the
     // present, everything its queue still holds, the wait passed unmet. A
     // run's log shows when it happens: "a wait for a memory value was not
-    // met at a present" (each wait passed so, the first 16) and "a queue
-    // still held a submission at a present" (once).
+    // met at a present" (each wait passed so, the first 16) and the counts in
+    // "shortcuts since the start".
     if holds(this) {
         count(Cut::PresentHeld);
         wait_for_waits(this, present_wait());

@@ -407,3 +407,39 @@ fn a_present_may_wait_for_its_queues_waits() {
     assert!(began.elapsed() < Duration::from_millis(100));
     assert_eq!(release(graphics as This), 0);
 }
+
+/// Graphics stands at a value the processor stores. Behind it graphics and compute follow one
+/// another by their fences: only the value is passed.
+#[test]
+fn a_present_passes_one_wait_and_lets_what_ran_meet_the_next() {
+    if crate::host::test_card::apart() {
+        return;
+    }
+    let _one = alone();
+    static GATE: AtomicU64 = AtomicU64::new(0);
+    let (graphics, compute) = (new_queue(), new_queue());
+    let (drawn, computed, shown) = (new_fence(), new_fence(), new_fence());
+    let at = |fence: usize| crate::fence::value(fence as This);
+    let passed = || [Cut::ValuePassed, Cut::FencePassed, Cut::OtherLetOn].map(counted);
+    stand_at(graphics, &GATE);
+    signal(graphics as This, drawn as This, 1);
+    wait(compute as This, drawn as This, 1);
+    signal(compute as This, computed as This, 1);
+    wait(graphics as This, computed as This, 1);
+    signal(graphics as This, shown as This, 1);
+    show(graphics);
+    assert_eq!((at(computed), at(shown)), (1, 1));
+    assert_eq!(passed(), [1, 0, 0], "a wait was passed that what ran would have met");
+
+    // Control: what nothing meets is passed as well, each on its own.
+    wait(graphics as This, computed as This, 9);
+    signal(graphics as This, shown as This, 2);
+    stand_at(graphics, &GATE);
+    signal(graphics as This, shown as This, 3);
+    show(graphics);
+    assert_eq!(at(shown), 3);
+    assert_eq!(passed(), [2, 1, 0]);
+    for q in [graphics, compute] {
+        assert_eq!(release(q as This), 0);
+    }
+}
