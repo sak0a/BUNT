@@ -357,9 +357,9 @@ fn rolling_capture_keeps_the_trigger_and_surrounding_frames() {
             list.CopyTextureRegion(&sub(&tex, 0), 0, 0, 0, &placed(&upload, footprint), None);
             list.ResourceBarrier(&[transition(&tex, dest, src)]);
         }
-        let picture = crate::screenshot::record(true, &h.device, &list, &tex)
+        let picture = crate::screenshot::record(true, frame, &h.device, &list, &tex)
             .unwrap()
-            .rolling(frame);
+            .rolling();
         submit(h, &list);
         lease.closed();
         if frame == 3 {

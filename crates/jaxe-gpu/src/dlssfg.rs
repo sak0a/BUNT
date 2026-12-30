@@ -1241,6 +1241,8 @@ struct Presenting {
     sent: u64,
     lists: Vec<OwnList>,
     pictures: Option<Arc<Pictures>>,
+    /// Title present number of the kept picture, including while it waits.
+    kept_frame: u64,
     /// The pending real picture's input sample, never consumed by a generated present.
     turn: Option<crate::framewarp::Turn>,
     feature: Option<Arc<Feature>>,
@@ -1295,6 +1297,7 @@ impl Presenting {
             sent: 0,
             lists: Vec::new(),
             pictures: None,
+            kept_frame: 0,
             turn: None,
             feature: None,
             refused: None,
@@ -1411,6 +1414,7 @@ impl Presenting {
         // The layer's panel over the picture, if one shows: its buffer.
         let mut panel = None;
         let mut shot = None;
+        let kept_frame = self.kept_frame;
         let ran = self.run(host, |list| {
             let mut state = D3D12_RESOURCE_STATE_PRESENT;
             let to = |state: &mut D3D12_RESOURCE_STATES, next: D3D12_RESOURCE_STATES| {
@@ -1464,10 +1468,10 @@ impl Presenting {
                     to(&mut state, D3D12_RESOURCE_STATE_COPY_DEST);
                     panel = crate::overlay::record(host, list, &back, format, size[0], size[1]);
                 }
-                // Clipboard screenshot (Shift+2): taken on the real kept frame after the overlay copy.
-                if shown == Shown::Kept && let Some(file)=crate::screenshot::take() {
+                // Manual screenshots include the overlay on the real kept frame.
+                if shown == Shown::Kept && let Some(file) = crate::screenshot::take() {
                     to(&mut state, D3D12_RESOURCE_STATE_COPY_SOURCE);
-                    shot = crate::screenshot::record(file,&host.device, list, &back);
+                    shot = crate::screenshot::record(file, kept_frame, &host.device, list, &back);
                 }
                 to(&mut state, D3D12_RESOURCE_STATE_PRESENT);
             }
@@ -2017,6 +2021,7 @@ pub(crate) fn present(
     window: [u32; 2],
     format: DXGI_FORMAT,
     plain: bool,
+    frame: u64,
     hudless: Option<ID3D12Resource>,
 ) -> bool {
     let target = wanted();
@@ -2416,6 +2421,7 @@ pub(crate) fn present(
     if convert_failed {
         return aside(p, failed);
     }
+    p.kept_frame = frame;
     p.turn = turn;
     if feature.is_none() || failure.is_some() {
         failed.fetch_add(1, Relaxed);
