@@ -324,6 +324,52 @@ fn rest_reason(p: &Prefix, rest: &[Summary]) -> Option<usize> {
     None
 }
 
+/// Why `later`, the lists behind `first` on its queue, may not be prepared before `first` is sent as part of its
+/// submission (`crate::host::joins`).
+pub(super) enum Open {
+    /// Its steps, or what stands at `places` (from, to), need `first` sent, or change what that reads.
+    Steps,
+    /// It refreshes bytes of a copy that `first`'s shaders may write.
+    Refresh,
+}
+
+/// Whether the prefix `first` is closed against `later`, and writes none of `places` in a way not told by a list's
+/// bottom-of-pipe writes.
+///
+/// More than a cut between the two needs: a refresh leaves alone what shaders of its own submission write. Behind a
+/// flight the title's bytes there are put in beside the shaders' (`Shadow::merge_under_writes`), asked as `later` is
+/// prepared. In one submission nobody asks, and what the title wrote there since would not reach the card. (Darner,
+/// GPL-3.0-or-later, bbf56c9, crates/darner-gpu/src/host.rs, `joins`, says so of its joined parts, after victory-fork
+/// 39731795, and refreshes everything ahead of the first part.)
+pub(super) fn closed(
+    first: &[&super::HostList],
+    later: &[&super::HostList],
+    places: &[(usize, usize)],
+) -> Result<(), Open> {
+    let (written, by_copy) = {
+        let line = super::line();
+        (line.written.clone(), line.by_copy.clone())
+    };
+    let line = Some((&written[..], &by_copy[..]));
+    let mut prefix = Prefix::default();
+    prefix.take(&summary(first, line));
+    let later = summary(later, line);
+    if places.iter().any(|&(from, to)| super::touches(&prefix.written, from, to)) {
+        return Err(Open::Steps);
+    }
+    if later
+        .reads
+        .iter()
+        .any(|&(copy, from, to, _)| copy != 0 && super::touches(&prefix.written, from, to))
+    {
+        return Err(Open::Refresh);
+    }
+    match rest_reason(&prefix, &[later]) {
+        Some(_) => Err(Open::Steps),
+        None => Ok(()),
+    }
+}
+
 /// The groups of a call: title-list boundaries `[0, .., n]`, and per title
 /// list its host lists' count.
 struct Plan {

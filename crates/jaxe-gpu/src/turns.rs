@@ -110,6 +110,10 @@ pub(crate) enum Feature {
     /// in both states and the 64 KiB around them only while this is off ([`named`], `crate::heapfeed`). So writes of
     /// two turns keep apart by what both hold.
     FedHeapBytes,
+    /// `JAXE_JOIN_PARTS`: read as a submission begins and as each held part is sent (`crate::queue::join`). A part goes
+    /// with the one ahead of it in that very call or as a submission of its own, in the same order: nothing waits for
+    /// the next read.
+    JoinParts,
 }
 
 /// What the engine can tell of a feature in a frame.
@@ -133,7 +137,7 @@ const fn entry(feature: Feature, name: &'static str, tells: Tells) -> Entry {
 }
 
 /// By number, from [`Feature::Same`] on. The first five names are `JAXE_ROTATE`'s.
-const FEATURES: [Entry; 27] = [
+const FEATURES: [Entry; 28] = [
     entry(Feature::Same, "same", Tells::Nothing),
     entry(Feature::Overlay, "overlay", Tells::Acted),
     entry(Feature::Present, "present", Tells::Acted),
@@ -161,6 +165,7 @@ const FEATURES: [Entry; 27] = [
     entry(Feature::HeapsApart, "heaps-apart", Tells::Acted),
     entry(Feature::KeptAnswers, "kept-answers", Tells::Asked),
     entry(Feature::FedHeapBytes, "fed-heap-bytes", Tells::Asked),
+    entry(Feature::JoinParts, "join-parts", Tells::Acted),
 ];
 
 const FRAMES: u32 = 32;

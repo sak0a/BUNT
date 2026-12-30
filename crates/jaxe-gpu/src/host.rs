@@ -28,7 +28,9 @@ mod streaming;
 
 /// `JAXE_SEND_AS_PREPARED`: a submission's lists go to the queue in groups, each once
 /// prepared (`1`), or the gain is timed (`report`). Off by default.
+pub(crate) mod joins;
 pub(crate) mod sendprep;
+pub(crate) mod tally;
 
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Mutex, OnceLock};
@@ -3518,6 +3520,10 @@ pub(crate) mod test_card {
 
 fn host_result() -> Result<&'static Host, &'static str> {
     #[cfg(test)]
+    if let Some(played) = stand_in::installed() {
+        return Ok(played);
+    }
+    #[cfg(test)]
     if let Some(why) = test_card::missing() {
         return Err(why);
     }
@@ -6517,6 +6523,10 @@ struct Deferred {
     /// for (`crate::list`'s cut at such a write): its submission signals
     /// the host queue's fence right behind it ([`Host::submit`]).
     ends_at_write: bool,
+    /// What the submission runs behind the list waits for all work before
+    /// it, as for an earlier `ExecuteCommandLists` call
+    /// ([`HostList::wait_behind`]).
+    waits_behind: bool,
 }
 
 impl Deferred {
@@ -6552,6 +6562,7 @@ impl Deferred {
             && self.indirect_used == 0
             && self.open_uses.is_empty()
             && !self.ends_at_write
+            && !self.waits_behind
     }
 
     /// Holds `buffer` (`size` bytes of upload memory) until the list is
@@ -6602,6 +6613,7 @@ impl Deferred {
             #[cfg(feature = "diagnostics")]
             fed_reads,
             ends_at_write,
+            waits_behind,
         } = self;
         ALIVE[6].fetch_sub(uploads.len() as u64, Ordering::Relaxed);
         ALIVE[7].fetch_sub(*upload_bytes, Ordering::Relaxed);
@@ -6637,6 +6649,7 @@ impl Deferred {
         #[cfg(feature = "diagnostics")]
         fed_reads.reuse();
         *ends_at_write = false;
+        *waits_behind = false;
     }
 }
 
@@ -9131,59 +9144,80 @@ pub(crate) fn signal_coming(fence: crate::object::This, value: u64) -> bool {
 /// width), they are settled and memory is asked again. If it is met: per
 /// host queue (`crate::queues`) the fence value it waits behind (0: none).
 pub(crate) fn late_met(wait: &crate::list::ValueWait) -> Option<[u64; 2]> {
-    let (address, bytes) = wait.place();
-    {
-        let line = line();
-        if line.line.is_empty() && line.in_hand.is_empty() {
-            return None;
-        }
-        let mut unsure = touches(&line.written, address, address + bytes);
-        // (With the relay: first the writes of flights being landed, which
-        // the card has run.)
-        // A write of a flight in the air counts from its own mark: the value
-        // of the flight's host queue fence signalled behind the list that
-        // holds it, which is the flight's own fence unless that list ends
-        // at the write.
-        let mut flight = None;
-        let writes = line
-            .in_hand
-            .iter()
-            .map(|(at, what, n)| (None, at, what, n))
-            .chain(line.line.iter().filter_map(|item| match item {
-                Late::Run(f) => {
-                    flight = Some((f.queue, f.fence));
-                    None
-                }
-                Late::Write(at, what, n, mark) => {
-                    Some((flight.map(|(q, f)| (q, f, *mark)), at, what, n))
-                }
-                Late::Signal(..) => None,
-            }));
-        for (by, at, what, n) in writes {
-            if *at >= address + bytes || address >= *at + *n {
-                continue;
+    // (Bound first: the settle takes the line's lock.)
+    let known = in_the_air(&line(), wait);
+    match known {
+        InTheAir::Met(after, early) => {
+            LATE_STATS[13].fetch_add(1, Ordering::Relaxed);
+            if let Some(early) = early {
+                crate::queues::met_at(early);
             }
-            match what {
-                crate::queue::Written::Value(v) if *at == address && *n >= bytes => {
-                    if wait.holds_for(*v) {
-                        LATE_STATS[13].fetch_add(1, Ordering::Relaxed);
-                        let mut after = [0; 2];
-                        if let Some((queue, fence, mark)) = by {
-                            after[queue] = if mark == 0 { fence } else { mark.min(fence) };
-                            crate::queues::met_at(mark != 0 && mark < fence);
-                        }
-                        return Some(after);
-                    }
-                }
-                _ => unsure = true,
-            }
+            return Some(after);
         }
-        if !unsure {
-            return None;
-        }
+        InTheAir::No => return None,
+        InTheAir::Unsure => {}
     }
     settle_now(WHY_VALUE);
     wait.met().then_some([0; 2])
+}
+
+/// What the flights in the air say of a wait ([`in_the_air`]).
+enum InTheAir {
+    /// A write of theirs meets it: the fence values it is behind, per host
+    /// queue, and where a flight still has it, whether its mark is ahead of
+    /// that flight's end.
+    Met([u64; 2], Option<bool>),
+    /// They may write there in a way not known here.
+    Unsure,
+    /// None writes there.
+    No,
+}
+
+/// [`late_met`] without the settle: what `line` says of `wait`.
+fn in_the_air(line: &Line, wait: &crate::list::ValueWait) -> InTheAir {
+    let (address, bytes) = wait.place();
+    if line.line.is_empty() && line.in_hand.is_empty() {
+        return InTheAir::No;
+    }
+    let mut unsure = touches(&line.written, address, address + bytes);
+    // (With the relay: first the writes of flights being landed, which
+    // the card has run.)
+    // A write of a flight in the air counts from its own mark: the value
+    // of the flight's host queue fence signalled behind the list that
+    // holds it, which is the flight's own fence unless that list ends
+    // at the write.
+    let mut flight = None;
+    let writes = line
+        .in_hand
+        .iter()
+        .map(|(at, what, n)| (None, at, what, n))
+        .chain(line.line.iter().filter_map(|item| match item {
+            Late::Run(f) => {
+                flight = Some((f.queue, f.fence));
+                None
+            }
+            Late::Write(at, what, n, mark) => Some((flight.map(|(q, f)| (q, f, *mark)), at, what, n)),
+            Late::Signal(..) => None,
+        }));
+    for (by, at, what, n) in writes {
+        if *at >= address + bytes || address >= *at + *n {
+            continue;
+        }
+        match what {
+            crate::queue::Written::Value(v) if *at == address && *n >= bytes => {
+                if wait.holds_for(*v) {
+                    let mut after = [0; 2];
+                    let early = by.map(|(queue, fence, mark)| {
+                        after[queue] = if mark == 0 { fence } else { mark.min(fence) };
+                        mark != 0 && mark < fence
+                    });
+                    return InTheAir::Met(after, early);
+                }
+            }
+            _ => unsure = true,
+        }
+    }
+    if unsure { InTheAir::Unsure } else { InTheAir::No }
 }
 
 /// Settles the flights in the air, if any ([`Host::settle`]), for reason
@@ -9283,6 +9317,11 @@ fn late_helper() {
 /// Starts the threads of [`late`], once: the one that looks at what
 /// queues hold, the lander, and the one that lands flights.
 fn late_threads() {
+    // A test's flights stay in the air until it says that they have landed.
+    #[cfg(test)]
+    if stand_in::installed().is_some() {
+        return;
+    }
     static HELPER: std::sync::Once = std::sync::Once::new();
     HELPER.call_once(|| {
         if let Err(e) = std::thread::Builder::new().name("jaxe-late-wait".into()).spawn(late_helper) {
@@ -10446,13 +10485,9 @@ impl Host {
     /// until submission `number` has finished, so that no list is sent
     /// again while it may be on the card. `None` where no list could be
     /// had, the wait not be recorded or the list not be closed.
-    fn sync_list(&self, number: u64, kind: usize) -> Option<ID3D12CommandList> {
+    fn sync_list(&self, number: u64, kind: usize, name: &'static str) -> Option<ID3D12CommandList> {
         let (lease, list) = self.small_list_of(kind)?;
-        crate::cardzones::layer(
-            &list,
-            false,
-            "layer: title's waits for earlier work, recorded again",
-        );
+        crate::cardzones::layer(&list, false, name);
         let recorded = crate::barriers::sync_on(&list).is_ok();
         // (A list not sent is not closed for the card's times: they are
         // not read.)
@@ -10575,6 +10610,7 @@ impl Host {
             return;
         }
         HOST_ECL_CALLS.fetch_add(1, Ordering::Relaxed);
+        tally::execute(crate::queues::GRAPHICS, lists.len());
         crate::submitzones::host(|| {
             // SAFETY: closed lists of our own on the graphics queue.
             unsafe { crate::paging::execute(&self.queues[crate::queues::GRAPHICS], lists) };
@@ -11563,6 +11599,7 @@ impl Host {
             ));
         }
         COPY_WAITS[1].fetch_add(1, Ordering::Relaxed);
+        tally::wait(queue);
         crate::cardzones::behind(queue, crate::cardzones::WAIT_COPY);
     }
 
@@ -12350,6 +12387,7 @@ impl Host {
         state.sent[queue] += 1;
         // SAFETY: our queue and the clock's fence.
         let _ = unsafe { self.queues[queue].Signal(&clock.fences[queue], state.sent[queue]) };
+        tally::signal(queue);
         if state.idle[queue].take().is_some() {
             if let Some((since, worked_then)) = state.none.take() {
                 CARD_CLOCK_US[0].fetch_add(since.elapsed().as_micros() as u64, Ordering::Relaxed);
@@ -13332,6 +13370,8 @@ impl Host {
                 );
                 crate::paging::execute(graphics, &lists);
                 graphics.Signal(&fence, sent)?;
+                tally::execute(crate::queues::GRAPHICS, lists.len());
+                tally::signal(crate::queues::GRAPHICS);
                 {
                     let mut mark = RELAY_FETCH.lock().unwrap_or_else(|e| e.into_inner());
                     let told = mark.as_ref().map_or(0, |m| m.told);
@@ -13931,6 +13971,7 @@ impl Host {
             ));
         }
         waited[queue] = value;
+        tally::wait(queue);
         gates::note(&gates::WAIT_ISSUED);
         crate::queues::waited(queue, why);
         crate::cardzones::behind(
@@ -13971,6 +14012,7 @@ impl Host {
         let value = submitted[queue];
         // SAFETY: our queue and its fence.
         unsafe { self.queues[queue].Signal(&self.fences[queue], value) }?;
+        tally::signal(queue);
         self.signalled[queue].store(value, Ordering::Release);
         Ok(value)
     }
@@ -13989,6 +14031,7 @@ impl Host {
         // the signal is sent.)
         if !lists.is_empty() {
             HOST_ECL_CALLS.fetch_add(1, Ordering::Relaxed);
+            tally::execute(queue, lists.len());
             crate::cardzones::sending(self, queue);
             let _timed = crate::framewaits::host_execute(lists.len());
             // SAFETY: closed lists and our queue.
@@ -14043,6 +14086,7 @@ impl Host {
             debug_assert_eq!(queue, crate::queues::GRAPHICS);
             debug_assert!(start < lists.len() && ends.first().is_none_or(|&end| end >= start));
             HOST_ECL_CALLS.fetch_add(1, Ordering::Relaxed);
+            tally::execute(queue, start);
             crate::cardzones::sending(self, queue);
             let _timed = crate::framewaits::host_execute(start);
             // SAFETY: exactly the same closed graphics lists as a marked
@@ -14051,6 +14095,7 @@ impl Host {
         }
         for &end in ends {
             HOST_ECL_CALLS.fetch_add(1, Ordering::Relaxed);
+            tally::execute(queue, end - start);
             crate::cardzones::sending(self, queue);
             let _timed = crate::framewaits::host_execute(end - start);
             // SAFETY: closed lists and our queue.
@@ -14241,6 +14286,7 @@ impl Host {
                 "the tile mappings' fence could not be signalled on the graphics queue ({e})"
             ));
         }
+        tally::signal(crate::queues::GRAPHICS);
         self.tiles_sent.store(value, Ordering::Relaxed);
     }
 
@@ -14387,6 +14433,7 @@ impl Host {
                         "a host queue could not signal the pieces' fence ({e})"
                     ));
                 }
+                tally::signal(queue);
                 if let Err(e) = self.copy_queue.Wait(fence, value) {
                     fail(format_args!(
                         "the copy queue could not be told to wait for a host queue ({e})"
@@ -14566,6 +14613,7 @@ impl Host {
             ));
         }
         crate::queues::waited(crate::queues::COMPUTE, crate::queues::WHY_FETCH);
+        tally::wait(crate::queues::COMPUTE);
         crate::cardzones::behind(crate::queues::COMPUTE, crate::cardzones::WAIT_FETCH);
     }
 
@@ -15226,7 +15274,11 @@ impl Host {
                 list.finish_pending_close();
                 if repeat.again
                     && repeat.syncs
-                    && let Some(sync) = self.sync_list(this_submission, list.kind)
+                    && let Some(sync) = self.sync_list(
+                        this_submission,
+                        list.kind,
+                        "layer: title's waits for earlier work, recorded again",
+                    )
                 {
                     lists.push(Some(sync));
                 }
@@ -15259,6 +15311,21 @@ impl Host {
             groups_of.push(ends.len());
             if write_mark {
                 ends.push(lists.len());
+            }
+            // The next run is of a part joined to this one: behind all work so
+            // far, as it would be as the next submission. (No copies back stand
+            // here, `joins::Apart::Backs`.) With no list for the wait the
+            // submission is cut here, which orders the same.
+            if list.waits_behind() && i + 1 < runs.len() {
+                if fold_barriers {
+                    if !ends_in_full_wait(&prelude) {
+                        prelude.push(PreludeWork::Sync);
+                    }
+                } else if let Some(sync) = self.sync_list(this_submission, list.kind, "layer: the wait between joined parts") {
+                    lists.push(Some(sync));
+                } else if !write_mark {
+                    ends.push(lists.len());
+                }
             }
             if backs_behind == Some(i) {
                 backs_behind = None;
@@ -17693,6 +17760,19 @@ impl HostList {
     /// fence behind it, and the write counts from that signal.
     pub(crate) fn end_at_write(&self) {
         self.deferred().ends_at_write = true;
+    }
+
+    /// What a submission runs behind the list belongs to a part of the title's
+    /// that would have been the next submission (`crate::queue`'s `join`): the
+    /// submission records a wait for all work there, in place of the one the
+    /// end of an `ExecuteCommandLists` call is.
+    pub(crate) fn wait_behind(&self) {
+        self.deferred().waits_behind = true;
+    }
+
+    /// Whether [`HostList::wait_behind`] was said since the list's reset.
+    pub(crate) fn waits_behind(&self) -> bool {
+        self.deferred().waits_behind
     }
 
     /// Whether [`HostList::end_at_write`] was said since the list's reset.
@@ -20282,6 +20362,7 @@ impl Meter {
         }
         late_line(frames);
         crate::submitahead::line(frames);
+        tally::line();
         crate::list::noted::line(frames);
         crate::list::native::report();
         let paging = crate::paging::async_counts();

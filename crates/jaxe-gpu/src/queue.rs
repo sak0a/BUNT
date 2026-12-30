@@ -9,6 +9,7 @@ use crate::object::{self, E_INVALIDARG, HRESULT, Iid, Object, QUEUE, S_OK, Table
 use crate::resource::PAGEABLE_IIDS;
 use crate::shortcuts::{Cut, count, counted};
 
+pub(crate) mod join;
 mod pending;
 
 const QUEUE_IIDS: [Iid; 4] = [
@@ -561,11 +562,18 @@ impl Ahead {
         let Some(host) = crate::host::host() else {
             return;
         };
-        let immediate = lock(&queue(this).held).is_empty();
+        crate::host::tally::cut(self.to, self.head.len(), self.tail.len());
+        let groups = self.head.len();
+        let head = join::groups(host, self.to, self.head);
+        // (What was read of the groups is not told of them as one.)
+        let prepared = if head.len() == groups { prepared } else { Vec::new() };
+        // With parts to be joined the first goes through the queue's line too, where
+        // the next may go with it.
+        let immediate = lock(&queue(this).held).is_empty() && (self.tail.is_empty() || !join::on_queue(self.to));
         let (now, mut behind) = if immediate {
-            (self.head, Vec::new())
+            (head, Vec::new())
         } else {
-            (Vec::new(), self.head)
+            (Vec::new(), head)
         };
         let mut prepared = prepared.into_iter();
         for (taken, order) in now {
@@ -575,12 +583,14 @@ impl Ahead {
             let Ok(rest) = rx.recv() else {
                 crate::host::fail(format_args!("submission tail preparation aborted"));
             };
+            crate::host::tally::cut_further(self.to, rest.head.len());
+            let rest = join::groups(host, self.to, rest.head);
             if immediate {
-                for (taken, order) in rest.head {
+                for (taken, order) in rest {
                     host.execute_late(taken, order, self.to, [0; 2]);
                 }
             } else {
-                behind.extend(rest.head);
+                behind.extend(rest);
             }
         }
         let mut pushed = false;
@@ -1000,11 +1010,13 @@ fn run_ready() -> Stands {
                         {
                             // Not waited for: the host keeps the lists
                             // until they are settled.
-                            let kind = of.kind;
+                            let to = crate::queues::for_kind(of.kind);
                             // A held-back submission on this queue goes first:
                             // it was submitted before anything now held.
                             flush_pending(q as This);
-                            host.execute_late(lists, order, crate::queues::for_kind(kind), after);
+                            let (mut lists, mut after) = ((lists, order), after);
+                            join::parts(host, to, &mut held, &mut lists, &mut after);
+                            host.execute_late(lists.0, lists.1, to, after);
                         } else {
                             let _ = after;
                             let ran = {

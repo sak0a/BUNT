@@ -482,6 +482,11 @@ pub(crate) fn will_copy(runs: &[Vec<&HostList>]) -> bool {
             .any(|(resource, _)| kepts.by_resource.contains_key(resource))))
 }
 
+/// Whether a texture asked for since the last submission waits for its first copy.
+pub(super) fn first_waits() -> bool {
+    !kept().first.is_empty()
+}
+
 /// The buffers to copy behind a submission of `runs`: of each texture the
 /// runs' lists moved into a write state, and each asked for since the last
 /// submission with a host copy already made.

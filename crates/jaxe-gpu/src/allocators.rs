@@ -271,6 +271,14 @@ thread_local! {
     static TAKEN: RefCell<Taken> = const { RefCell::new(Taken { frame: 0, by_kind: [Vec::new(), Vec::new(), Vec::new()] }) };
 }
 
+/// Keeps `allocator`, a stand-in, for the lists of a test.
+#[cfg(test)]
+pub(crate) fn stock(kind: usize, allocator: ID3D12CommandAllocator) {
+    let state = Mutex::default();
+    FREE.lock().unwrap_or_else(|e| e.into_inner())[kind].push(Arc::new(Pooled { allocator, kind, state }));
+    FREE_LEN[kind].fetch_add(1, Relaxed);
+}
+
 /// Opens a list on an allocator of `kind` of this thread's (`with` resets a
 /// list onto it, or makes one on it): the lease it holds, and what `with`
 /// gave.

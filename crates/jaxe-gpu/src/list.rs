@@ -310,6 +310,11 @@ impl Detached {
     pub(crate) fn host(&self) -> &crate::host::HostList {
         &self.host
     }
+
+    #[cfg(test)]
+    pub(crate) fn of(host: crate::host::HostList) -> Self {
+        Self { host, _uploads: Vec::new(), _state: None }
+    }
 }
 
 #[test]

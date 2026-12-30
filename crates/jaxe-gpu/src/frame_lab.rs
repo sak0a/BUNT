@@ -129,6 +129,7 @@ pub(crate) fn fsr(render: u32, output: u32) {
 }
 pub(crate) fn frame(us: u32) {
     rotate(us);
+    crate::host::tally::frame();
     crate::turns::frame();
     static SET: OnceLock<Option<f64>> = OnceLock::new();
     let Some(&target) = SET

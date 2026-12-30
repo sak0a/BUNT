@@ -28,14 +28,14 @@ fn stop_next() -> (Receiver<()>, Sender<()>) {
 }
 
 /// The registry and the counters are the process's.
-fn alone() -> MutexGuard<'static, ()> {
+pub(super) fn alone() -> MutexGuard<'static, ()> {
     static ONE: Mutex<()> = Mutex::new(());
     let one = lock(&ONE);
     assert!(lock(&PENDING_QUEUES).is_empty());
     one
 }
 
-fn new_queue() -> usize {
+pub(super) fn new_queue() -> usize {
     let mut out: This = std::ptr::null();
     let desc = QueueDesc {
         kind: 0,
@@ -50,7 +50,7 @@ fn new_queue() -> usize {
     out as usize
 }
 
-fn new_fence() -> usize {
+pub(super) fn new_fence() -> usize {
     let mut out: This = std::ptr::null();
     assert_eq!(
         crate::fence::create(

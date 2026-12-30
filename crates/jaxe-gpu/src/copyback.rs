@@ -218,6 +218,11 @@ pub(crate) fn last_writer(runs: &[&HostList]) -> Option<usize> {
     runs.iter().rposition(|run| run.wrote_any(|resource| texture(resource)))
 }
 
+/// Whether [`behind`] would copy something after `runs` alone.
+pub(crate) fn any_behind(runs: &[&HostList]) -> bool {
+    last_writer(runs).is_some() || buffers::first_waits()
+}
+
 /// The list behind submission `number` of `runs` that copies each texture
 /// read through a readback buffer that their lists wrote (and each asked
 /// for since the last submission) into its buffer (`buffers`), and the

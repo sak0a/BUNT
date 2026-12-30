@@ -1,0 +1,151 @@
+//! Each reason for a part to stay apart, asked of lists with the steps that make it, beside one that is none.
+use std::sync::Arc;
+use std::sync::atomic::AtomicU64;
+
+use super::*;
+use crate::askwhy::{Ask, Who};
+use crate::list::ValueWait;
+use crate::shadow::Shadow;
+
+const AT: usize = 0x5_0000_0000;
+
+fn copy() -> Arc<Shadow> {
+    Arc::new(Shadow::pieces(crate::heaps::stand_in::buffer(), AT as u64, 0x1_0000))
+}
+
+fn list(host: &Host, record: impl FnOnce(&HostList)) -> HostList {
+    let list = host.new_list().unwrap();
+    record(&list);
+    list.close();
+    list
+}
+
+fn refresh(list: &HostList, of: &Arc<Shadow>, from: usize, len: usize) {
+    list.defer_refresh(of, AT + from, len, Ask::sized(Who::Fill, len as u64));
+}
+
+/// What stands between two parts, the first having two lists.
+fn asked(host: &Host, first: [&HostList; 2], waits: &[ValueWait], later: &HostList) -> Option<Apart> {
+    let part = |runs: Vec<_>| Part { runs, after: [0; 2] };
+    may_join(host, &part(first.to_vec()), waits, &part(vec![later])).err()
+}
+
+/// A host whose card has work, in a process of the test's own.
+fn busy_host() -> Option<&'static Host> {
+    if test_card::apart_with(&[("JAXE_CARD_TIMES", "0")]) {
+        return None;
+    }
+    let host = stand_in::install();
+    host.signalled[GRAPHICS].store(2, Ordering::Release);
+    Some(host)
+}
+
+#[test]
+fn steps_that_need_the_part_ahead_sent_keep_a_part_apart() {
+    let Some(host) = busy_host() else { return };
+    let (x, y) = (copy(), copy());
+    // It reads the first page of the title's and writes the third.
+    let nothing = list(host, |_| ());
+    let ahead = list(host, |l| {
+        refresh(l, &x, 0, 0x1000);
+        l.defer_gpu_write(&x, AT + 0x2000, 0x1000);
+    });
+    let ask = |record: &dyn Fn(&HostList)| asked(host, [&nothing, &ahead], &[], &list(host, record));
+    let at = |offset: usize| (AT + offset) as *mut u8;
+    let from = StepFrom::CopyRegion;
+    let mut elsewhere = [0u8; 16];
+    let other = elsewhere.as_mut_ptr();
+
+    // What the title wrote beside the shaders' bytes would not reach the card, by either copy of them.
+    assert_eq!(ask(&|l| refresh(l, &x, 0x2ff0, 0x20)), Some(Apart::Refresh));
+    assert_eq!(ask(&|l| refresh(l, &y, 0x2ff0, 0x20)), Some(Apart::Refresh));
+    // The bytes its shaders write are not there yet for the CPU.
+    assert_eq!(ask(&|l| l.defer_host_read(at(0x2ff0), 16, || ())), Some(Apart::Steps));
+    assert_eq!(ask(&|l| l.defer_copy(other, at(0x2ff0), 16, from)), Some(Apart::Steps));
+    // What it reads would be changed under it.
+    assert_eq!(ask(&|l| l.defer_copy(at(0xff0), other, 16, from)), Some(Apart::Steps));
+    assert_eq!(ask(&|l| l.defer(|| ())), Some(Apart::Steps));
+
+    // Controls: the same beside those bytes, and what the shaders of both do in the same place.
+    assert_eq!(ask(&|l| refresh(l, &x, 0x1000, 0x1000)), None);
+    assert_eq!(ask(&|l| refresh(l, &x, 0x3000, 0x1000)), None);
+    assert_eq!(ask(&|l| l.defer_host_read(at(0x3000), 16, || ())), None);
+    assert_eq!(ask(&|l| l.defer_copy(at(0x1000), other, 16, from)), None);
+    assert_eq!(ask(&|l| l.defer_gpu_write(&x, AT + 0x2000, 0x1000)), None);
+}
+
+#[test]
+fn what_the_lists_and_the_card_say_keeps_a_part_apart() {
+    let Some(host) = busy_host() else { return };
+    let plain = || list(host, |_| ());
+    let (a, b, later) = (plain(), plain(), plain());
+    let ask = |later: &HostList| asked(host, [&a, &b], &[], later);
+    assert_eq!(ask(&later), None);
+
+    // A setup list waits for the other queue's work too.
+    let setup = plain();
+    setup.mark(Repeat { syncs: true, ..Repeat::default() });
+    assert_eq!(ask(&setup), Some(Apart::Setup));
+
+    // Either list of the part ahead may be the one the other queue goes on from.
+    let marked = list(host, HostList::end_at_write);
+    assert_eq!(asked(host, [&marked, &b], &[], &later), Some(Apart::Marked));
+    assert_eq!(asked(host, [&a, &marked], &[], &later), Some(Apart::Marked));
+    assert_eq!(ask(&marked), None);
+
+    // What it writes into a readback object is copied behind it, and may be read by address behind that.
+    let copied = list(host, |l| l.note_readback(&copy(), AT, 16));
+    assert_eq!(asked(host, [&copied, &b], &[], &later), Some(Apart::Backs));
+    assert_eq!(asked(host, [&a, &copied], &[], &later), Some(Apart::Backs));
+    assert_eq!(ask(&copied), None);
+
+    let part = |n: usize| Part { runs: vec![&a; n], after: [0; 2] };
+    assert_eq!(may_join(host, &part(MOST_LISTS), &[], &part(1)), Err(Apart::Full));
+    assert!(may_join(host, &part(MOST_LISTS - 1), &[], &part(1)).is_ok());
+
+    // One submission left, which may end at any time.
+    stand_in::reach(GRAPHICS, 1);
+    assert_eq!(ask(&later), Some(Apart::Idle));
+}
+
+#[test]
+fn a_value_shaders_may_write_is_not_known() {
+    let Some(host) = busy_host() else { return };
+    static VALUE: AtomicU64 = AtomicU64::new(1);
+    let place = VALUE.as_ptr() as usize;
+    let nothing = list(host, |_| ());
+    let of = |at: usize| Arc::new(Shadow::pieces(crate::heaps::stand_in::buffer(), at as u64, 64));
+    let writes = |at: usize| list(host, |l| l.defer_gpu_write(&of(at), at, 8));
+    let wait = [ValueWait::for_qword(&VALUE, 1)];
+    // Memory has the value now. The part ahead may write another.
+    assert_eq!(asked(host, [&nothing, &writes(place)], &wait, &nothing), Some(Apart::Steps));
+    assert_eq!(asked(host, [&nothing, &writes(place + 8)], &wait, &nothing), None);
+    // Nor what a flight in the air may write there.
+    let unmet = [ValueWait::for_qword(&VALUE, 2)];
+    line().line.push(stand_in::flight(GRAPHICS, 2, &[]));
+    line().written = vec![(place, place + 8)];
+    assert_eq!(asked(host, [&nothing, &nothing], &unmet, &nothing), Some(Apart::Unmet));
+}
+
+#[test]
+fn work_shared_with_a_compute_flight_keeps_a_part_apart() {
+    let Some(host) = busy_host() else { return };
+    let x = copy();
+    let nothing = list(host, |_| ());
+    let reads = |from| list(host, |l| refresh(l, &x, from, 0x1000));
+    let mut computed = stand_in::flight(COMPUTE, 3, &[]);
+    let Late::Run(flight) = &mut computed else { unreachable!() };
+    let key = Arc::as_ptr(&x) as usize;
+    flight.touch = Some(Box::new(Touch {
+        writes: [(key, vec![(AT, AT + 0x1000)])].into_iter().collect(),
+        ..Touch::default()
+    }));
+    line().line.push(computed);
+    host.signalled[COMPUTE].store(3, Ordering::Release);
+    let ask = |from| asked(host, [&nothing, &nothing], &[], &reads(from));
+    assert_eq!(ask(0), Some(Apart::Shared));
+    assert_eq!(ask(0x1000), None);
+    // The graphics queue is behind it already.
+    host.waited.lock().unwrap()[GRAPHICS] = 3;
+    assert_eq!(ask(0), None);
+}

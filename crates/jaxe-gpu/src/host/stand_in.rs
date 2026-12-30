@@ -53,6 +53,7 @@ static QUEUE: std::sync::LazyLock<Table> = std::sync::LazyLock::new(|| {
         (*table).UpdateTileMappings = tiles;
         (*table).Signal = signal;
         (*table).Wait = wait;
+        (*table).ExecuteCommandLists = execute;
     }
     methods
 });
@@ -63,6 +64,17 @@ static FENCE: std::sync::LazyLock<Table> = std::sync::LazyLock::new(|| {
     methods
 });
 
+/// The lists of each `ExecuteCommandLists` call, with the place of the call in the log.
+static CALLS: Mutex<Vec<(usize, Vec<usize>)>> = Mutex::new(Vec::new());
+
+unsafe extern "system" fn execute(this: *mut c_void, n: u32, lists: *const *mut c_void) {
+    told(called(this).name, Told::Lists);
+    let place = LOG.lock().unwrap().len() - 1;
+    // SAFETY: the caller's array.
+    let lists = unsafe { std::slice::from_raw_parts(lists, n as usize) };
+    CALLS.lock().unwrap().push((place, lists.iter().map(|&l| l as usize).collect()));
+}
+
 fn counted() -> Table {
     let mut methods = Table([unexpected as unsafe extern "system" fn() as usize; METHODS]);
     let unknown = IUnknown_Vtbl { QueryInterface: query, AddRef: held, Release: held };
@@ -72,7 +84,8 @@ fn counted() -> Table {
 }
 
 unsafe extern "system" fn unexpected() {
-    eprintln!("a call the stand-in queues and fences do not have");
+    let from = std::backtrace::Backtrace::force_capture();
+    eprintln!("a call the stand-ins do not have\n{from}");
     std::process::abort();
 }
 
@@ -256,6 +269,194 @@ impl Played {
         let to = to.as_raw() as usize;
         self.host.order_uploads(CopyClass::Pieces, |t| t.held_written.contains(&to));
     }
+}
+
+/// A device of which command lists and allocators can be had. The lists keep their global barriers and nothing else
+/// may be recorded into them.
+#[repr(C)]
+struct List {
+    table: *const c_void,
+    globals: Mutex<Vec<crate::barriers::Global>>,
+}
+
+const LARGEST: usize = 256;
+struct Large([usize; LARGEST]);
+
+fn large() -> Large {
+    let mut methods = Large([unexpected as unsafe extern "system" fn() as usize; LARGEST]);
+    let unknown = IUnknown_Vtbl { QueryInterface: itself, AddRef: held, Release: held };
+    // SAFETY: every table begins so.
+    unsafe { methods.0.as_mut_ptr().cast::<IUnknown_Vtbl>().write(unknown) };
+    methods
+}
+
+unsafe extern "system" fn itself(this: *mut c_void, _: *const GUID, out: *mut *mut c_void) -> HRESULT {
+    // SAFETY: the caller's pointer.
+    unsafe { *out = this };
+    S_OK
+}
+
+static LIST: std::sync::LazyLock<Large> = std::sync::LazyLock::new(|| {
+    let mut methods = large();
+    let table = methods.0.as_mut_ptr().cast::<ID3D12GraphicsCommandList7_Vtbl>();
+    // SAFETY: room for a list's table; the entries have its types.
+    unsafe {
+        let base = &raw mut (*table).base__.base__.base__.base__.base__.base__.base__;
+        (*base).Close = list_close;
+        (*base).Reset = list_reset;
+        (*table).Barrier = list_barrier;
+    }
+    methods
+});
+static ALLOCATOR: std::sync::LazyLock<Large> = std::sync::LazyLock::new(|| {
+    let mut methods = large();
+    // SAFETY: as above.
+    unsafe { (*methods.0.as_mut_ptr().cast::<ID3D12CommandAllocator_Vtbl>()).Reset = allocator_reset };
+    methods
+});
+static DEVICE: std::sync::LazyLock<Large> = std::sync::LazyLock::new(|| {
+    let mut methods = large();
+    let table = methods.0.as_mut_ptr().cast::<ID3D12Device4_Vtbl>();
+    // SAFETY: as above.
+    unsafe {
+        (*table).base__.base__.base__.base__.CreateCommandList = create_list;
+        (*table).CreateCommandList1 = create_closed_list;
+    }
+    methods
+});
+
+unsafe extern "system" fn list_close(_: *mut c_void) -> HRESULT {
+    S_OK
+}
+
+unsafe extern "system" fn list_reset(this: *mut c_void, _: *mut c_void, _: *mut c_void) -> HRESULT {
+    // SAFETY: one of our lists, which live for ever.
+    unsafe { &*this.cast::<List>() }.globals.lock().unwrap().clear();
+    S_OK
+}
+
+unsafe extern "system" fn list_barrier(this: *mut c_void, n: u32, groups: *const D3D12_BARRIER_GROUP) {
+    // SAFETY: as above; `n` groups stand at `groups`, each of its own count and kind.
+    unsafe {
+        let mut kept = (*this.cast::<List>()).globals.lock().unwrap();
+        for g in std::slice::from_raw_parts(groups, n as usize) {
+            assert_eq!(g.Type, D3D12_BARRIER_TYPE_GLOBAL, "a barrier the test does not know");
+            let of = g.Anonymous.pGlobalBarriers.cast::<crate::barriers::Global>();
+            kept.extend_from_slice(std::slice::from_raw_parts(of, g.NumBarriers as usize));
+        }
+    }
+}
+
+unsafe extern "system" fn allocator_reset(_: *mut c_void) -> HRESULT {
+    S_OK
+}
+
+fn new_list(out: *mut *mut c_void) -> HRESULT {
+    let list = Box::leak(Box::new(List { table: LIST.0.as_ptr().cast(), globals: Mutex::default() }));
+    // SAFETY: the caller's pointer.
+    unsafe { *out = (&raw mut *list).cast() };
+    S_OK
+}
+
+unsafe extern "system" fn create_list(
+    _: *mut c_void,
+    _: u32,
+    _: D3D12_COMMAND_LIST_TYPE,
+    _: *mut c_void,
+    _: *mut c_void,
+    _: *const GUID,
+    out: *mut *mut c_void,
+) -> HRESULT {
+    new_list(out)
+}
+
+unsafe extern "system" fn create_closed_list(
+    _: *mut c_void,
+    _: u32,
+    _: D3D12_COMMAND_LIST_TYPE,
+    _: D3D12_COMMAND_LIST_FLAGS,
+    _: *const GUID,
+    out: *mut *mut c_void,
+) -> HRESULT {
+    new_list(out)
+}
+
+/// The host of this process, for a test of its own.
+static INSTALLED: OnceLock<Host> = OnceLock::new();
+
+pub(super) fn installed() -> Option<&'static Host> {
+    INSTALLED.get()
+}
+
+/// Makes [`host`] answer with stand-ins for the rest of the process: queues that write down what they are told, and a
+/// device that makes lists. What is sent stays in the air, as nothing lands it.
+pub(crate) fn install() -> &'static Host {
+    let plain = |table: &'static Large| -> *mut c_void {
+        Box::leak(Box::new([table.0.as_ptr() as usize])).as_mut_ptr().cast()
+    };
+    for kind in [crate::allocators::DIRECT, crate::allocators::COMPUTE] {
+        for _ in 0..8 {
+            // SAFETY: an object whose table is an allocator's.
+            crate::allocators::stock(kind, unsafe { test_card::stand_in(plain(&ALLOCATOR)) });
+        }
+    }
+    // SAFETY: an object whose table is a device's.
+    let played = Played::new(unsafe { test_card::stand_in(plain(&DEVICE)) }, false, || {});
+    CALLS.lock().unwrap().clear();
+    assert!(INSTALLED.set(played.host).is_ok(), "one host a process");
+    INSTALLED.get().unwrap()
+}
+
+/// [`install`], or the host that is there.
+pub(crate) fn install_once() -> &'static Host {
+    installed().unwrap_or_else(install)
+}
+
+/// The card has run what is signalled on `queue`'s fence up to `value`.
+pub(crate) fn reach(queue: usize, value: u64) {
+    object_at(installed().unwrap().fences[queue].as_raw()).reached.fetch_max(value, Ordering::AcqRel);
+}
+
+/// The card has run all it was sent, and it has landed: the values it was to write are in memory, the title's fences
+/// set and its lists gone.
+pub(crate) fn land() {
+    for (queue, value) in signalled().into_iter().enumerate() {
+        reach(queue, value);
+    }
+    let landed = std::mem::take(&mut *line());
+    for item in landed.line {
+        match item {
+            Late::Write(at, crate::queue::Written::Value(v), 8, _) => {
+                // SAFETY: a value of the test's, which lives for ever.
+                unsafe { &*(at as *const AtomicU64) }.store(v, Ordering::SeqCst);
+            }
+            Late::Write(..) => panic!("a write the test does not know"),
+            Late::Signal(fence, value) => crate::fence::set(fence.as_this(), value),
+            Late::Run(_) => {}
+        }
+    }
+}
+
+/// The values signalled last on the host queues' fences.
+pub(crate) fn signalled() -> [u64; 2] {
+    *installed().unwrap().submitted.lock().unwrap()
+}
+
+/// The value of the other queue's fence that the title's waits have put `queue` behind.
+pub(crate) fn ordered(queue: usize) -> u64 {
+    installed().unwrap().ordered[queue].load(Ordering::Acquire)
+}
+
+/// The calls made on `queue` so far, each its place in the log and its lists.
+pub(crate) fn calls(queue: usize) -> Vec<(usize, Vec<usize>)> {
+    let calls = CALLS.lock().unwrap().clone();
+    calls.into_iter().filter(|&(place, _)| queue_of(place) == queue).collect()
+}
+
+/// The global barriers list `list` was given since it was opened.
+pub(crate) fn globals(list: usize) -> Vec<crate::barriers::Global> {
+    // SAFETY: a list of ours, as every call's are.
+    unsafe { &*(list as *const List) }.globals.lock().unwrap().clone()
 }
 
 /// The places in the log of `buffer`'s tiles, mapped or taken out.

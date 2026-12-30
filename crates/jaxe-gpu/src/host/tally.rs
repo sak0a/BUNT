@@ -1,0 +1,135 @@
+//! What the graphics and the compute queue of the host are told in a frame: `ExecuteCommandLists` calls, their lists,
+//! waits and signals, whoever sends them, and what the title's submissions were made of. With a feature by turns
+//! (`JAXE_TURNS=join-parts`) each state has its own count, so one lap says how both go.
+//!
+//! Not in it: the copy queue and the queues the picture's own work has (`screen_light`, frame generation, the video).
+
+use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
+
+use super::joins::{Apart, REASONS};
+use crate::queues::{COMPUTE, GRAPHICS};
+
+const CALLS: usize = 0;
+const LISTS: usize = 1;
+const WAITS: usize = 2;
+const SIGNALS: usize = 3;
+
+/// What a submission of the title's is cut into: its lists up to the first wait, or the first group of them; a further
+/// group of those, sent once prepared ([`super::sendprep`]); what stands behind a wait.
+const FIRST: usize = 0;
+const GROUPS: usize = 1;
+const PARTS: usize = 2;
+
+struct State {
+    queues: [[AtomicU64; 4]; 2],
+    cut: [[AtomicU64; 3]; 2],
+    /// Parts looked at behind another, those joined, and why others were not.
+    looked: AtomicU64,
+    joined: AtomicU64,
+    apart: [AtomicU64; REASONS.len()],
+    frames: AtomicU64,
+}
+
+impl State {
+    const fn new() -> Self {
+        Self {
+            queues: [const { [const { AtomicU64::new(0) }; 4] }; 2],
+            cut: [const { [const { AtomicU64::new(0) }; 3] }; 2],
+            looked: AtomicU64::new(0),
+            joined: AtomicU64::new(0),
+            apart: [const { AtomicU64::new(0) }; REASONS.len()],
+            frames: AtomicU64::new(0),
+        }
+    }
+}
+
+/// While parts stay apart, and while they are joined.
+static STATES: [State; 2] = [const { State::new() }; 2];
+
+fn state() -> &'static State {
+    &STATES[usize::from(crate::queue::join::on())]
+}
+
+fn told(queue: usize, what: usize, n: usize) {
+    state().queues[queue][what].fetch_add(n as u64, Relaxed);
+}
+
+/// Host queue `queue` was given `lists` lists in one call.
+pub(super) fn execute(queue: usize, lists: usize) {
+    told(queue, CALLS, 1);
+    told(queue, LISTS, lists);
+}
+
+pub(super) fn wait(queue: usize) {
+    told(queue, WAITS, 1);
+}
+
+pub(super) fn signal(queue: usize) {
+    told(queue, SIGNALS, 1);
+}
+
+/// A submission of the title's to host queue `queue` is cut into `head` groups of lists ahead of its first wait and
+/// `parts` behind waits.
+pub(crate) fn cut(queue: usize, head: usize, parts: usize) {
+    let cut = &state().cut[queue];
+    cut[FIRST].fetch_add(head.min(1) as u64, Relaxed);
+    cut[GROUPS].fetch_add(head.saturating_sub(1) as u64, Relaxed);
+    cut[PARTS].fetch_add(parts as u64, Relaxed);
+}
+
+/// And into `groups` more, which came later.
+pub(crate) fn cut_further(queue: usize, groups: usize) {
+    state().cut[queue][GROUPS].fetch_add(groups as u64, Relaxed);
+}
+
+/// A part that stood behind another was looked at.
+pub(crate) fn looked(joined: Result<(), Apart>) {
+    let s = state();
+    s.looked.fetch_add(1, Relaxed);
+    match joined {
+        Ok(()) => &s.joined,
+        Err(why) => &s.apart[why as usize],
+    }
+    .fetch_add(1, Relaxed);
+}
+
+/// A frame ended.
+pub(crate) fn frame() {
+    state().frames.fetch_add(1, Relaxed);
+}
+
+/// Beside the frame line, for whoever asked about the parts or the card's times.
+pub(super) fn line() {
+    if !crate::queue::join::asked() && !crate::cardzones::times() {
+        return;
+    }
+    for (s, name) in STATES.iter().zip(["apart", "joined"]) {
+        let frames = s.frames.swap(0, Relaxed);
+        let take = |c: &AtomicU64| c.swap(0, Relaxed) as f64 / frames.max(1) as f64;
+        let [graphics, compute] = [GRAPHICS, COMPUTE].map(|q| {
+            let [calls, lists, waits, signals] = s.queues[q].each_ref().map(take);
+            let [first, groups, parts] = s.cut[q].each_ref().map(take);
+            format!(
+                "{calls:.1} ExecuteCommandLists with {lists:.1} lists, {waits:.1} waits, {signals:.1} signals (of the \
+                 title's {first:.1} first parts, {groups:.1} further groups of them, {parts:.1} parts behind waits)"
+            )
+        });
+        let (looked, joined) = (take(&s.looked), take(&s.joined));
+        let apart: Vec<String> = s
+            .apart
+            .iter()
+            .map(take)
+            .zip(REASONS)
+            .filter(|(n, _)| *n > 0.0)
+            .map(|(n, why)| format!("{n:.1} {why}"))
+            .collect();
+        if frames == 0 {
+            continue;
+        }
+        tracing::info!(
+            "host queues with parts {name} (JAXE_JOIN_PARTS), a frame over {frames} frames: graphics {graphics}; \
+             compute {compute}; {looked:.1} parts behind another looked at, {joined:.1} sent with it, the others: {}",
+            if apart.is_empty() { "none".into() } else { apart.join(", ") },
+        );
+    }
+}
