@@ -17848,6 +17848,18 @@ impl HostList {
         self.deferred().readback_backs.extend(backs);
     }
 
+    /// How many of the list's steps bring `shadow` up to date, and how many declare writes to it.
+    #[cfg(test)]
+    pub(crate) fn steps_on(&self, shadow: &std::sync::Arc<crate::shadow::Shadow>) -> [usize; 2] {
+        let deferred = self.deferred();
+        let of = |s: &Step| match s {
+            Step::Refresh(c, ..) if std::sync::Arc::ptr_eq(c, shadow) => [1, 0],
+            Step::GpuWrite(c, ..) if std::sync::Arc::ptr_eq(c, shadow) => [0, 1],
+            _ => [0, 0],
+        };
+        deferred.copies.iter().map(of).fold([0, 0], |[r, w], [x, y]| [r + x, w + y])
+    }
+
     #[cfg(test)]
     pub(crate) fn land_readbacks_for_test(&self) {
         read_backs(self);
@@ -18503,6 +18515,11 @@ impl HostList {
     /// about `key` (a texture to bring up to date).
     pub(crate) fn first_use(&self, key: usize) -> bool {
         self.deferred().textures.insert(key)
+    }
+
+    /// Whether [`HostList::first_use`] was asked `key` since the reset.
+    pub(crate) fn used_before(&self, key: usize) -> bool {
+        self.deferred().textures.contains(&key)
     }
 
     /// Runs `work` when the list is submitted, in order with its copies.
@@ -20479,6 +20496,7 @@ impl Meter {
         late_line(frames);
         crate::submitahead::line(frames);
         tally::line();
+        crate::memory::line(frames);
         crate::list::noted::line(frames);
         crate::list::native::report();
         let paging = crate::paging::async_counts();

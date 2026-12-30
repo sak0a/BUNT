@@ -80,6 +80,10 @@ struct Memory {
     free: Vec<CopyNumber>,
     /// Numbers handed out so far: each hand-out's id (`Numbered::id`).
     handed: u64,
+    /// How often a copy nothing had named for [`IDLE_FRAMES`] frames was named
+    /// again so far. With `handed`, what a list compares to know that it has
+    /// to look over the copies once more ([`ready`]).
+    woken: u64,
     /// Per host view heap (by address): the first slot of its run, the
     /// hand-out whose view each slot shows (0: the null view), and
     /// `handed` when the run was last brought up to date.
@@ -109,6 +113,11 @@ struct Numbered {
 }
 
 impl Numbered {
+    /// Whether nothing has named it for [`IDLE_FRAMES`] frames at frame `now`.
+    fn idle(&self, now: u64) -> bool {
+        self.used.get() + IDLE_FRAMES <= now
+    }
+
     /// The title memory the number stands for: the copy's, or its section's.
     fn span(&self) -> (u64, u64) {
         let (start, len) = self.shadow.span();
@@ -195,7 +204,7 @@ pub(crate) fn held() -> [u64; 6] {
             let (_, len) = c.span();
             out[0] += 1;
             out[1] += len;
-            if c.used.get() + IDLE_FRAMES <= now {
+            if c.idle(now) {
                 out[2] += 1;
                 out[3] += len;
             }
@@ -315,6 +324,7 @@ impl Memory {
             by_shadow: HashMap::new(),
             free: Vec::new(),
             handed: 0,
+            woken: 0,
             heaps: HashMap::new(),
             frame: u64::MAX,
             now: crate::frame::current(),
@@ -334,7 +344,7 @@ impl Memory {
         let n = self.copy_number(page);
         if n != 0 {
             if let Some(Some(c)) = self.copies.get(usize::from(n) - 1) {
-                c_used(c, self.now);
+                self.woken += u64::from(c_used(c, self.now));
             }
             return Ok(());
         }
@@ -406,7 +416,7 @@ impl Memory {
             }
         }
         if let Some(Some(c)) = self.copies.get(n) {
-            c_used(c, self.now);
+            self.woken += u64::from(c_used(c, self.now));
         }
         Ok(())
     }
@@ -502,7 +512,7 @@ impl Memory {
             .iter()
             .enumerate()
             .filter_map(|(n, c)| c.as_ref().map(|c| (n, c)))
-            .filter(|(_, c)| c.used.get() + IDLE_FRAMES <= self.now)
+            .filter(|(_, c)| c.idle(self.now))
             .min_by_key(|(_, c)| c.used.get())
             .map(|(n, _)| n)?;
         self.give_back(n);
@@ -609,9 +619,50 @@ impl Memory {
     }
 }
 
-/// Notes copy `c` named in frame `now`.
-fn c_used(c: &Numbered, now: u64) {
+/// Notes copy `c` named in frame `now`: whether it was idle until then.
+fn c_used(c: &Numbered, now: u64) -> bool {
+    let idle = c.idle(now);
     c.used.set(c.used.get().max(now));
+    idle
+}
+
+/// `JAXE_MEMORY_NAMED_LATE=0`: a copy that was idle as a list first looked over the copies, and that a later dispatch
+/// of the list names, is not brought up to date for that list, nor looked at for what its shaders store there if the
+/// first could store too (as from v2026.12.07.2 on). Those are counted either way ([`LATE`]).
+fn named_late() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    crate::perf_flags::env_bool(&ON, "JAXE_MEMORY_NAMED_LATE", "title memory by address: idle copies a list names late")
+}
+
+/// Since the last frame line, the copies [`named_late`] is about: refreshes of them and the bytes they span, and
+/// declared writes.
+static LATE: [std::sync::atomic::AtomicU64; 3] = [const { std::sync::atomic::AtomicU64::new(0) }; 3];
+
+/// Beside the frame line, where there were any.
+pub(crate) fn line(frames: f64) {
+    let [refreshes, bytes, writes] = LATE.each_ref().map(|c| c.swap(0, std::sync::atomic::Ordering::Relaxed));
+    if refreshes + writes == 0 {
+        return;
+    }
+    tracing::info!(
+        refreshes,
+        span_mb = bytes >> 20,
+        writes,
+        "title memory by address, over {frames:.0} frames: copies that no shader's arguments had named for \
+         {IDLE_FRAMES} frames or more, named by a list that had looked over the copies already: {} \
+         (JAXE_MEMORY_NAMED_LATE)",
+        if named_late() {
+            "brought up to date for it, and declared written where its shaders can store"
+        } else {
+            "NOT brought up to date for it, or not declared written"
+        },
+    );
+}
+
+/// [`LATE`], for tests.
+#[cfg(test)]
+fn late_so_far() -> [u64; 3] {
+    LATE.each_ref().map(|c| c.load(std::sync::atomic::Ordering::Relaxed))
 }
 
 /// Drops the run record of a title descriptor heap's host heap that goes
@@ -832,13 +883,21 @@ pub(crate) fn ready(
     // pointer it read (no root view, no constant, no fault: the page has its
     // copy) reads it as it stands; the copy is brought up to date again once
     // something names it.
+    //
+    // So a list looks again as well when an idle copy was named since, by a
+    // dispatch of its own or of another list ([`Memory::woken`]), and one it
+    // finds idle is not marked as done (kinds 2 and 3) but, at its first look
+    // of each sort (6), as passed over (4 and 5). Marked as done, it had neither refresh nor declared write in the
+    // rest of the list: the shaders the title named it for read old bytes, and
+    // what they stored never came back into title memory.
     let key = |kind: usize, value: u64| 3 << 62 | kind << 59 | (value as usize & ((1 << 59) - 1));
     let looks = [(0, 2, true), (1, 3, writes)];
     let now = m.now;
     for (epoch, each, wanted) in looks {
-        if !wanted || !list.first_use(key(epoch, m.handed)) {
+        if !wanted || !list.first_use(key(epoch, m.handed + m.woken)) {
             continue;
         }
+        let first_look = list.first_use(key(6, each as u64));
         let count = |w: usize, bytes: u64| {
             WHOLE[w].fetch_add(1, std::sync::atomic::Ordering::Relaxed);
             WHOLE[w + 1].fetch_add(bytes, std::sync::atomic::Ordering::Relaxed);
@@ -847,15 +906,30 @@ pub(crate) fn ready(
             WHOLE[W_LISTS].fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         }
         for c in m.copies.iter().flatten() {
+            if c.idle(now) {
+                if first_look && list.first_use(key(each + 2, c.id)) && each == 2 {
+                    count(W_IDLE, c.span().1);
+                }
+                continue;
+            }
             if !list.first_use(key(each, c.id)) {
                 continue;
             }
             let (start, len) = c.span();
-            if c.used.get() + IDLE_FRAMES <= now {
-                if each == 2 {
-                    count(W_IDLE, len);
+            if !first_look && list.used_before(key(each + 2, c.id)) {
+                // (Memory the card owns has no bytes to bring or to look for.)
+                if !c.shadow.only_held() {
+                    let add = |i: usize, n| LATE[i].fetch_add(n, std::sync::atomic::Ordering::Relaxed);
+                    if each == 2 {
+                        add(0, 1);
+                        add(1, len);
+                    } else {
+                        add(2, 1);
+                    }
                 }
-                continue;
+                if !named_late() {
+                    continue;
+                }
             }
             if each == 2 {
                 count(W_REFRESHED, len);
@@ -884,6 +958,9 @@ pub(crate) fn ready(
 }
 
 #[cfg(test)]
+mod idle_tests;
+
+#[cfg(test)]
 mod tests {
     use super::*;
 
@@ -906,6 +983,7 @@ mod tests {
             by_shadow: HashMap::new(),
             free: Vec::new(),
             handed: 0,
+            woken: 0,
             heaps: heaps
                 .iter()
                 .map(|heap| {
