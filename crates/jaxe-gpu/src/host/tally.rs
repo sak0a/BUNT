@@ -53,7 +53,7 @@ impl State {
 static STATES: [State; 2] = [const { State::new() }; 2];
 
 fn state() -> &'static State {
-    &STATES[usize::from(crate::queue::join::on())]
+    &STATES[usize::from(crate::queue::join::state())]
 }
 
 fn told(queue: usize, what: usize, n: usize) {

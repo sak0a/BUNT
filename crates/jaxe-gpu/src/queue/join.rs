@@ -47,6 +47,11 @@ pub(crate) fn on() -> bool {
     crate::turns::on(Feature::JoinParts, wanted())
 }
 
+/// [`on`] for what is counted by state.
+pub(crate) fn state() -> bool {
+    crate::turns::state(Feature::JoinParts, wanted())
+}
+
 /// Whether they are at any time of this run, for the log.
 pub(crate) fn asked() -> bool {
     wanted() || crate::turns::named(Feature::JoinParts)

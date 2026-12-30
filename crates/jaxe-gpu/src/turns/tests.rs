@@ -170,6 +170,8 @@ fn choices() -> Vec<(Feature, bool)> {
         (Feature::HeapsApart, crate::heaps::apart::on()),
         (Feature::KeptAnswers, crate::shadow::steady::on()),
         (Feature::FedHeapBytes, crate::heapfeed::by_bytes()),
+        (Feature::JoinParts, crate::queue::join::on()),
+        (Feature::BatchSignals, crate::host::batched_now()),
     ]
 }
 
@@ -269,6 +271,33 @@ fn only_the_named_choice_follows_its_turns_and_the_log_has_each_frame() {
         }
     }
     assert_eq!(n, count);
+}
+
+/// The engine's counts of what a feature did look at its state too. That is no asking: a lap in which the engine never
+/// came to the choice has to say so.
+#[test]
+fn counting_by_state_is_not_taken_for_asking() {
+    if !child() {
+        alone("turns::tests::counting_by_state_is_not_taken_for_asking", "join-parts,12,4,3", &[]);
+        return;
+    }
+    if !cfg!(feature = "bench") {
+        return;
+    }
+    // (Ahead of the first turn there is no state to ask for.)
+    while NOW.0.load(Relaxed) == 0 {
+        crate::frame_lab::frame(16_000);
+    }
+    RUN.lock().unwrap().noted.clear();
+    for asks in [false, true] {
+        if asks {
+            crate::queue::join::on();
+        }
+        crate::frame_lab::frame(16_000);
+        crate::frame_lab::frame(16_000);
+        let noted = std::mem::take(&mut RUN.lock().unwrap().noted);
+        assert_eq!(noted.iter().map(|n| n.asked).collect::<Vec<_>>(), [asks, false]);
+    }
 }
 
 /// Nothing goes by turns, and the log keeps its columns, without a log, beside `JAXE_ROTATE`, for a name that is none,

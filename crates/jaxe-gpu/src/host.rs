@@ -673,6 +673,11 @@ fn batch_signals() -> bool {
     })
 }
 
+/// [`batch_signals`], or as its turn has it.
+pub(crate) fn batched_now() -> bool {
+    crate::turns::on(crate::turns::Feature::BatchSignals, batch_signals())
+}
+
 /// `JAXE_COPY_ON_GRAPHICS=1`: host buffer/piece uploads go on the graphics queue
 /// rather than the separate SDMA `copy_queue`, eliminating cross-queue WDDM fence
 /// waits (`behind_copies`). Ported from a community build.
@@ -14161,7 +14166,7 @@ impl Host {
         work: &[usize],
         separate_prefix: usize,
     ) -> windows::core::Result<(Vec<u64>, u64)> {
-        let batch = crate::turns::on(crate::turns::Feature::BatchSignals, batch_signals());
+        let batch = batched_now();
         let mut sent = Vec::with_capacity(ends.len());
         let mut start = separate_prefix;
         if start != 0 {

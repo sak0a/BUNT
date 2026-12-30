@@ -122,6 +122,32 @@ fn a_list_that_is_still_open_takes_the_wait_itself() {
     assert_eq!([globals(a_), globals(b_)], [vec![FULL], vec![]]);
 }
 
+/// By turns the same line goes as one submission in the frames of one state and as two in the other's. (Without the
+/// `bench` feature nothing goes by turns.)
+#[test]
+fn what_is_sent_follows_the_turns() {
+    if test_card::apart_with(&[APART[0], APART[1], ("JAXE_TURNS", "join-parts,12,4,3"), ("JAXE_PERF_LOG", "1")]) {
+        return;
+    }
+    let q = new_queue(GRAPHICS);
+    keep_busy(q);
+    let mut frames = [0; 2];
+    for frame in 0..160 {
+        let on = super::on();
+        let n = calls(GRAPHICS).len();
+        give(q, [part(|_| ()).0, waits(value(), 0), part(|_| ()).0]);
+        assert_eq!(sent(n).len(), if on { 1 } else { 2 }, "frame {frame}");
+        frames[usize::from(on)] += 1;
+        crate::frame_lab::frame(16_000);
+        if frame % 40 == 39 {
+            stand_in::land();
+            keep_busy(q);
+        }
+    }
+    let least = if cfg!(feature = "bench") { 48 } else { 0 };
+    assert!(frames[1] >= least && frames[0] >= least, "{frames:?}");
+}
+
 /// Without the switch every part is a submission of its own, as before.
 #[test]
 fn parts_stay_apart_unless_asked() {

@@ -327,6 +327,17 @@ pub(crate) fn on(feature: Feature, usual: bool) -> bool {
     now & 1 != 0
 }
 
+/// [`on`] for a count kept for each state: the frame is not marked as one that asked. Read at every present and by
+/// whatever is counted, it would say so of all frames, and a lap in which the engine never came to the choice would
+/// pass for one that did.
+#[inline]
+pub(crate) fn state(feature: Feature, usual: bool) -> bool {
+    match NOW.0.load(Relaxed) {
+        now if cfg!(feature = "bench") && now >> 1 == feature as u32 => now & 1 != 0,
+        _ => usual,
+    }
+}
+
 /// [`on`] for one of `JAXE_ROTATE`'s names.
 #[inline]
 pub(crate) fn option(name: &str, usual: bool) -> bool {
