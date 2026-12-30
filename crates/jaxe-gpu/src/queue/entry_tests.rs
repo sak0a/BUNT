@@ -6,7 +6,6 @@ use super::*;
 use crate::shortcuts::counted;
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Mutex, MutexGuard, TryLockError};
-use std::time::{Duration, Instant};
 
 type Stop = (Sender<()>, Receiver<()>);
 static STOP: Mutex<Option<Stop>> = Mutex::new(None);
@@ -328,6 +327,62 @@ fn a_wait_nothing_meets_is_given_up_after_two_presents() {
     }
 }
 
+/// Waits are given up so many times sooner than after [`GIVES_UP`].
+pub(super) static HASTE: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(1);
+
+fn hasten() -> Duration {
+    HASTE.store(10, Ordering::Relaxed);
+    gives_up()
+}
+
+/// The longest freeze seen was 1.5 s. Graphics stands at the processor's gate meanwhile, and
+/// what it holds reads what the title's threads have yet to write.
+#[test]
+fn a_gate_stored_after_a_freeze_is_waited_for() {
+    if crate::host::test_card::apart() {
+        return;
+    }
+    let _one = alone();
+    static GATE: AtomicU64 = AtomicU64::new(0);
+    let (graphics, shown) = (new_queue(), new_fence());
+    let at = || crate::fence::value(shown as This);
+    stand_at(graphics, &GATE);
+    signal(graphics as This, shown as This, 1);
+    release_held(None, Releaser::Queue);
+    std::thread::sleep(Duration::from_secs(2));
+    assert_eq!(at(), 0, "the frame's work ran before its gate was stored");
+    GATE.store(1, Ordering::SeqCst);
+    // Control: with no present either, once it is there.
+    assert!(within(LONG, || at() == 1));
+    assert_eq!([Cut::WaitGivenUp, Cut::ValuePassed].map(counted), [0, 0]);
+    assert_eq!(release(graphics as This), 0);
+}
+
+/// Where the watcher stands still too, a paused or sleeping PC, no time passes for the waits.
+#[test]
+fn a_pause_of_everything_is_no_time_waited() {
+    if crate::host::test_card::apart() {
+        return;
+    }
+    let _one = alone();
+    let most = hasten();
+    static NEVER: AtomicU64 = AtomicU64::new(0);
+    let (graphics, shown) = (new_queue(), new_fence());
+    let at = || crate::fence::value(shown as This);
+    stand_at(graphics, &NEVER);
+    signal(graphics as This, shown as This, 1);
+    release_held(None, Releaser::Queue);
+    let paused = lock(&STANDS.0);
+    std::thread::sleep(3 * most);
+    drop(paused);
+    let began = Instant::now();
+    // Control: the time runs again from there.
+    assert!(within(LONG, || at() == 1));
+    let took = began.elapsed();
+    assert!(took >= most / 2, "the pause was counted: given up {took:?} after it");
+    assert_eq!(release(graphics as This), 0);
+}
+
 /// A title that waits for a queue does not present meanwhile.
 #[test]
 fn a_wait_nothing_meets_is_given_up_without_a_present() {
@@ -335,6 +390,7 @@ fn a_wait_nothing_meets_is_given_up_without_a_present() {
         return;
     }
     let _one = alone();
+    let most = hasten();
     static NEVER: AtomicU64 = AtomicU64::new(0);
     let (compute, other) = (new_queue(), new_queue());
     let (done, never, copied) = (new_fence(), new_fence(), new_fence());
@@ -345,19 +401,19 @@ fn a_wait_nothing_meets_is_given_up_without_a_present() {
     stand_at(compute, &NEVER);
     signal(compute as This, done as This, 1);
     release_held(None, Releaser::Queue);
-    std::thread::sleep(GIVES_UP + GIVES_UP / 2);
+    std::thread::sleep(most + most / 2);
     assert_eq!(at(done), 0);
     crate::pipeline::title_waits_for_test(false);
     let began = Instant::now();
     assert!(within(LONG, || at(done) == 1), "the game stands for good");
-    assert!(began.elapsed() >= GIVES_UP / 2);
+    assert!(began.elapsed() >= most / 2);
 
     // At a fence alone, which no thread of ours reads.
     wait(other as This, never as This, 1);
     signal(other as This, copied as This, 1);
     let began = Instant::now();
     assert!(within(LONG, || at(copied) == 1));
-    assert!(began.elapsed() >= GIVES_UP / 2);
+    assert!(began.elapsed() >= most / 2);
     assert_eq!([Cut::WaitGivenUp, Cut::ValuePassed, Cut::FencePassed].map(counted), [2, 1, 1]);
     for q in [compute, other] {
         assert_eq!(release(q as This), 0);
@@ -372,6 +428,7 @@ fn a_fence_in_the_air_is_waited_for() {
         return;
     }
     let _one = alone();
+    let most = hasten();
     let (graphics, compute, copy) = (new_queue(), new_queue(), new_queue());
     let (drawn, done, copied) = (new_fence(), new_fence(), new_fence());
     crate::host::stand_in::in_the_air(&[(crate::queues::GRAPHICS, 10)]);
@@ -383,7 +440,7 @@ fn a_fence_in_the_air_is_waited_for() {
     for _ in 0..3 * OUTLIVES {
         show(graphics);
     }
-    std::thread::sleep(GIVES_UP + GIVES_UP / 2);
+    std::thread::sleep(most + most / 2);
     let at = |fence: usize| crate::fence::value(fence as This);
     assert_eq!((at(done), at(copied)), (0, 0));
     assert_eq!(counted(Cut::WaitGivenUp), 0);

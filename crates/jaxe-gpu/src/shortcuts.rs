@@ -28,8 +28,8 @@ pub(crate) enum Cut {
     /// Another queue was let past its wait first, as it held what the presenting one
     /// waited for. (The wait is among those passed too.)
     WaitInTheWay,
-    /// A queue was let past a wait nothing had met for two presents, or half a
-    /// second with none: a value the layer failed to write.
+    /// A queue was let past a wait nothing had met for two presents, or five
+    /// seconds with none: a value the layer failed to write.
     WaitGivenUp,
     /// A mesh dispatch with groups in y or z ran those in x alone.
     MeshRows,

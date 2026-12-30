@@ -3,6 +3,7 @@
 #![allow(clippy::not_unsafe_ptr_arg_deref)]
 
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::time::{Duration, Instant};
 
 use crate::object::{self, E_INVALIDARG, HRESULT, Iid, Object, QUEUE, S_OK, Table, This, guid};
 use crate::resource::PAGEABLE_IIDS;
@@ -45,9 +46,9 @@ struct Queue {
     /// their order, the host queue they go to, when they were held, and how
     /// many title submissions were merged into it.
     pending: pending::Slot<Pending>,
-    /// When something it held last ran, or it began to hold something, or what
-    /// it waits for was last on its way ([`given_up`]), by [`clock`].
-    moved: AtomicU64,
+    /// The microseconds the watcher ([`watch_values`]) saw it stand since something
+    /// it held last ran, or what it waits for was last on its way ([`given_up`]).
+    stood: AtomicU64,
 }
 
 /// A submission held back for merging with the next on the same queue.
@@ -354,7 +355,7 @@ const FENCE_WATCH: std::time::Duration = std::time::Duration::from_millis(50);
 /// of the title's either.
 fn watch_values() {
     crate::host::frame_thread();
-    let mut looked = 0;
+    let (mut last, mut asked) = (Instant::now(), Instant::now());
     loop {
         let at_value = {
             let mut stands = lock(&STANDS.0);
@@ -372,6 +373,8 @@ fn watch_values() {
         if at_value {
             std::thread::sleep(VALUE_WATCH);
         }
+        let passed = std::mem::replace(&mut last, Instant::now()).elapsed().min(FENCE_WATCH);
+        let coming = crate::submitahead::busy() || crate::pipeline::title_waits();
         // Without a wait for a lock a looker holds: it looks itself.
         let (mut met, mut late) = (false, false);
         if let Ok(waiting) = WAITING.try_lock() {
@@ -380,13 +383,18 @@ fn watch_values() {
                 let of = unsafe { &*(q as *const Queue) };
                 let Ok(held) = of.held.try_lock() else { continue };
                 met |= matches!(held.first(), Some(Held::Value(wait, _)) if wait.met());
+                if coming {
+                    of.stood.store(0, Ordering::Relaxed);
+                } else {
+                    of.stood.fetch_add(passed.as_micros() as u64, Ordering::Relaxed);
+                }
                 late |= given_up(of, &held);
             }
         }
         // (Not at every look: what is late may wait for another queue still.)
-        if late && !met && clock() - looked > 5_000 {
+        if late && !met && asked.elapsed() > Duration::from_millis(5) {
             release_held(None, Releaser::Watcher);
-            looked = clock();
+            asked = Instant::now();
         }
         if met {
             static SEEN: AtomicU64 = AtomicU64::new(0);
@@ -599,7 +607,7 @@ fn waiting_add(addr: usize) {
     let mut waiting = lock(&WAITING);
     if !waiting.contains(&addr) {
         // SAFETY: the caller's queue, a live one.
-        unsafe { &*(addr as *const Queue) }.moved.store(clock(), Ordering::Relaxed);
+        unsafe { &*(addr as *const Queue) }.stood.store(0, Ordering::Relaxed);
         waiting.push(addr);
     }
     WAITING_NONEMPTY.store(true, Ordering::SeqCst);
@@ -798,35 +806,39 @@ fn hold(this: This, what: impl FnOnce() -> Held) -> bool {
 /// back three frames after they were freed (`crate::slotfree`).
 const OUTLIVES: u64 = 2;
 /// Or after so long with no present, for a title that waits for this queue and
-/// does not come to one: a fifth of the time it was seen to wait in such a frame.
-/// Only while nothing is on its way that could meet the wait ([`given_up`]), as
-/// the first frame of a world takes longer by far.
-const GIVES_UP: std::time::Duration = std::time::Duration::from_millis(500);
+/// never comes to one. The title's watchdog ends such a run after 30 s. A wait
+/// that is only late must not get here: a value its processor stores comes when
+/// its threads get to it, and what the queue holds reads what they write until
+/// then. Freezes of up to 1.5 s were seen in them, by the disk, page faults or a
+/// heap being made.
+///
+/// Only time in which the watcher itself ran counts, [`FENCE_WATCH`] a look at
+/// most, so not a debugger's pause, a PC asleep or one that stands still. It
+/// begins anew while calls of the title's wait to be sent (`crate::submitahead`)
+/// or one of its threads waits for a pipeline.
+const GIVES_UP: Duration = Duration::from_secs(5);
 
-/// Microseconds since the first look.
-fn clock() -> u64 {
-    static START: std::sync::OnceLock<std::time::Instant> = std::sync::OnceLock::new();
-    START.get_or_init(std::time::Instant::now).elapsed().as_micros() as u64
+/// [`GIVES_UP`]. A test in a process of its own may want it sooner.
+fn gives_up() -> Duration {
+    #[cfg(test)]
+    return GIVES_UP / entry_tests::HASTE.load(Ordering::Relaxed);
+    #[cfg(not(test))]
+    GIVES_UP
 }
 
 /// Whether the wait at the front of what `of` holds is given up ([`OUTLIVES`],
-/// [`GIVES_UP`]). The time does not run while calls of the title's wait to be
-/// sent (`crate::submitahead`) or one of its threads waits for a pipeline. A
-/// fence whose signal goes with work the card has is only waited for.
+/// [`GIVES_UP`]). A fence whose signal goes with work the card has is only waited
+/// for.
 fn given_up(of: &Queue, held: &[Held]) -> bool {
     let (given, fence) = match held.first() {
         Some(&Held::Wait(ref fence, value, given)) => (given, Some((fence, value))),
         Some(&Held::Value(_, given)) => (given, None),
         _ => return false,
     };
-    let now = clock();
-    if crate::submitahead::busy() || crate::pipeline::title_waits() {
-        of.moved.store(now, Ordering::Relaxed);
-    }
-    let stood = now.saturating_sub(of.moved.load(Ordering::Relaxed));
-    let late = presented().saturating_sub(given) >= OUTLIVES || u128::from(stood) >= GIVES_UP.as_micros();
+    let stood = Duration::from_micros(of.stood.load(Ordering::Relaxed));
+    let late = presented().saturating_sub(given) >= OUTLIVES || stood >= gives_up();
     if late && fence.is_some_and(|(fence, value)| crate::host::signal_coming(fence.as_this(), value)) {
-        of.moved.store(now, Ordering::Relaxed);
+        of.stood.store(0, Ordering::Relaxed);
         return false;
     }
     late
@@ -1021,7 +1033,7 @@ fn run_ready() -> Stands {
                     }
                 }
                 moved = true;
-                of.moved.store(clock(), Ordering::Relaxed);
+                of.stood.store(0, Ordering::Relaxed);
             }
             if held.is_empty() {
                 let mut waiting = lock(&WAITING);
@@ -1063,7 +1075,7 @@ fn pass_wait(q: usize, late: bool) {
             tracing::warn!(
                 times,
                 presents = presented().saturating_sub(given),
-                ms = clock().saturating_sub(of.moved.load(Ordering::Relaxed)) / 1000,
+                ms = of.stood.load(Ordering::Relaxed) / 1000,
                 "queues: a wait nothing met is given up, and what stood behind it runs up to the next: {}",
                 held_line(q, of, &held)
             );
@@ -1104,7 +1116,7 @@ fn pass_wait(q: usize, late: bool) {
     crate::copystat::add(crate::copystat::C::Forced, 1);
     held.remove(0);
     go_behind(&mut held, after);
-    of.moved.store(clock(), Ordering::Relaxed);
+    of.stood.store(0, Ordering::Relaxed);
 }
 
 /// `JAXE_PRESENT_WAIT_MS`: how long a present waits for what its queue stands
@@ -1246,7 +1258,7 @@ pub(crate) extern "system" fn create(
         desc,
         held: Default::default(),
         pending: Default::default(),
-        moved: Default::default(),
+        stood: Default::default(),
     });
     object::hand_out(QUEUE, queue, iid, &QUEUE_IIDS, out)
 }
