@@ -1,0 +1,306 @@
+//! A [`Host`] of stand-ins for tests: its queues run nothing and write down what they were
+//! told, so a test sees which work is ordered behind which with no device.
+
+use std::ffi::c_void;
+use std::sync::Mutex;
+use std::sync::atomic::{AtomicU64, Ordering};
+
+use windows::Win32::Foundation::{E_NOINTERFACE, S_OK};
+use windows::core::{GUID, HRESULT, IUnknown_Vtbl};
+
+use super::*;
+use crate::queues::{COMPUTE, GRAPHICS};
+
+/// The copy queue and its fence, beside `crate::queues`' two host queues and theirs.
+pub(crate) const COPY: usize = 2;
+/// The fence of [`Host::geometry_tiles_sent`].
+const TILES: usize = 3;
+
+/// What a queue was told.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum Told {
+    Lists,
+    /// A fence and its value.
+    Wait(usize, u64),
+    Signal(usize, u64),
+    /// A buffer and one of its tiles, mapped or taken out.
+    Tile(usize, u32, bool),
+}
+
+/// Everything the queues were told, in order, each with its queue.
+static LOG: Mutex<Vec<(usize, Told)>> = Mutex::new(Vec::new());
+/// Asked at every call of a queue or a fence.
+static EACH: Mutex<Option<fn()>> = Mutex::new(None);
+/// Calls with the line of flights locked.
+static LINE_LOCKED: AtomicU64 = AtomicU64::new(0);
+
+/// A queue or a fence, and the value the fence has reached.
+#[repr(C)]
+struct Object {
+    table: *const c_void,
+    name: usize,
+    reached: AtomicU64,
+}
+
+const METHODS: usize = size_of::<ID3D12CommandQueue_Vtbl>() / size_of::<usize>();
+struct Table([usize; METHODS]);
+
+static QUEUE: std::sync::LazyLock<Table> = std::sync::LazyLock::new(|| {
+    let mut methods = counted();
+    // SAFETY: room for a queue's table; the entries have its types.
+    unsafe {
+        let table = methods.0.as_mut_ptr().cast::<ID3D12CommandQueue_Vtbl>();
+        (*table).UpdateTileMappings = tiles;
+        (*table).Signal = signal;
+        (*table).Wait = wait;
+    }
+    methods
+});
+static FENCE: std::sync::LazyLock<Table> = std::sync::LazyLock::new(|| {
+    let mut methods = counted();
+    // SAFETY: as above, a fence's table being the shorter.
+    unsafe { (*methods.0.as_mut_ptr().cast::<ID3D12Fence_Vtbl>()).GetCompletedValue = reached };
+    methods
+});
+
+fn counted() -> Table {
+    let mut methods = Table([unexpected as unsafe extern "system" fn() as usize; METHODS]);
+    let unknown = IUnknown_Vtbl { QueryInterface: query, AddRef: held, Release: held };
+    // SAFETY: every table begins so.
+    unsafe { methods.0.as_mut_ptr().cast::<IUnknown_Vtbl>().write(unknown) };
+    methods
+}
+
+unsafe extern "system" fn unexpected() {
+    eprintln!("a call the stand-in queues and fences do not have");
+    std::process::abort();
+}
+
+unsafe extern "system" fn query(_: *mut c_void, _: *const GUID, out: *mut *mut c_void) -> HRESULT {
+    // SAFETY: the caller's pointer.
+    unsafe { *out = std::ptr::null_mut() };
+    E_NOINTERFACE
+}
+
+/// They are never let go of.
+unsafe extern "system" fn held(_: *mut c_void) -> u32 {
+    1
+}
+
+/// The object at `this`, called.
+fn called(this: *mut c_void) -> &'static Object {
+    if let Some(each) = *EACH.lock().unwrap() {
+        each();
+    }
+    if LINE.try_lock().is_err() {
+        LINE_LOCKED.fetch_add(1, Ordering::Relaxed);
+    }
+    object_at(this)
+}
+
+fn object_at(this: *mut c_void) -> &'static Object {
+    // SAFETY: one of ours, which live for ever.
+    unsafe { &*this.cast::<Object>() }
+}
+
+fn told(queue: usize, what: Told) {
+    LOG.lock().unwrap().push((queue, what));
+}
+
+unsafe extern "system" fn reached(this: *mut c_void) -> u64 {
+    object_at(this).reached.load(Ordering::Acquire)
+}
+
+unsafe extern "system" fn signal(this: *mut c_void, fence: *mut c_void, value: u64) -> HRESULT {
+    told(called(this).name, Told::Signal(object_at(fence).name, value));
+    S_OK
+}
+
+unsafe extern "system" fn wait(this: *mut c_void, fence: *mut c_void, value: u64) -> HRESULT {
+    told(called(this).name, Told::Wait(object_at(fence).name, value));
+    S_OK
+}
+
+#[allow(clippy::too_many_arguments)]
+unsafe extern "system" fn tiles(
+    this: *mut c_void,
+    resource: *mut c_void,
+    regions: u32,
+    starts: *const D3D12_TILED_RESOURCE_COORDINATE,
+    _: *const D3D12_TILE_REGION_SIZE,
+    heap: *mut c_void,
+    _: u32,
+    _: *const D3D12_TILE_RANGE_FLAGS,
+    _: *const u32,
+    _: *const u32,
+    _: D3D12_TILE_MAPPING_FLAGS,
+) {
+    let queue = called(this).name;
+    // SAFETY: the caller's array.
+    for start in unsafe { std::slice::from_raw_parts(starts, regions as usize) } {
+        told(queue, Told::Tile(resource as usize, start.X, !heap.is_null()));
+    }
+}
+
+fn object<T: Interface>(table: &'static Table, name: usize) -> T {
+    let table = table.0.as_ptr().cast();
+    let object = Box::leak(Box::new(Object { table, name, reached: AtomicU64::new(0) }));
+    // SAFETY: an object whose table is a `T`'s.
+    unsafe { test_card::stand_in((&raw mut *object).cast()) }
+}
+
+/// A flight of the line on `queue` whose lists write the buffers `written`.
+pub(super) fn flight(queue: usize, fence: u64, written: &[usize]) -> Late {
+    Late::Run(Flight {
+        number: fence,
+        queue,
+        fence,
+        lists: vec![],
+        order: vec![],
+        card: None,
+        back: vec![],
+        closed: vec![],
+        backs: vec![],
+        touch: Some(Box::new(Touch {
+            held_written: written.iter().copied().collect(),
+            ..Touch::default()
+        })),
+        layers: vec![],
+        sent_at: Default::default(),
+    })
+}
+
+/// The host, and what its lists of the title's would do.
+pub(crate) struct Played {
+    pub(crate) host: Host,
+}
+
+impl Played {
+    /// On `device`, with a copy queue of its own unless the uploads are `direct`. The log and
+    /// the line start empty; they are the process's, so the test runs apart.
+    pub(crate) fn new(device: ID3D12Device, direct: bool, each: fn()) -> Self {
+        assert!(test_card::is_apart(), "other tests would find its flights");
+        LOG.lock().unwrap().clear();
+        line().line.clear();
+        LINE_LOCKED.store(0, Ordering::Relaxed);
+        *EACH.lock().unwrap() = Some(each);
+        let queues = [GRAPHICS, COMPUTE].map(|name| object::<ID3D12CommandQueue>(&QUEUE, name));
+        let copy_queue = if direct { queues[GRAPHICS].clone() } else { object(&QUEUE, COPY) };
+        let host = Host {
+            dynamic_depth_bias: false,
+            immediate_writes: D3D12_COMMAND_LIST_SUPPORT_FLAG_NONE,
+            device,
+            queues,
+            fences: [GRAPHICS, COMPUTE].map(|name| object(&FENCE, name)),
+            submitted: Mutex::new([0; 2]),
+            signalled: Default::default(),
+            waited: Mutex::new([0; 2]),
+            ordered: Default::default(),
+            sends_made: Default::default(),
+            sends_at: Default::default(),
+            upload_pressure: UploadPressure::default(),
+            direct_uploads: direct,
+            copy_queue,
+            copy_fence: object(&FENCE, COPY),
+            copy_sent: Default::default(),
+            copy_waited: Mutex::new([0; 2]),
+            tiles_fence: object(&FENCE, TILES),
+            tiles_sent: Default::default(),
+            tiles_waited: Default::default(),
+            writer_waits: WriterWaits::default(),
+            event: HANDLE::default(),
+            rtv_size: 0,
+            messages: None,
+            first_validation_error: Mutex::default(),
+            presenter: Mutex::new(None),
+            adapter: None,
+        };
+        Self { host }
+    }
+
+    /// A submission to host queue `queue`, sent as [`Host::submit`] sends one, whose lists write
+    /// the buffers `written`: their place in the log.
+    pub(crate) fn run(&self, queue: usize, written: &[&ID3D12Resource]) -> usize {
+        let mut submitted = self.host.submitted.lock().unwrap();
+        self.host.behind_copies(queue);
+        told(queue, Told::Lists);
+        let place = LOG.lock().unwrap().len() - 1;
+        let fence = self.host.signal(&mut submitted, queue).unwrap();
+        let written: Vec<usize> = written.iter().map(|b| b.as_raw() as usize).collect();
+        line().line.push(flight(queue, fence, &written));
+        place
+    }
+
+    /// The card has run everything it was told so far; the relay has landed none of it.
+    pub(crate) fn finish(&self) {
+        for (_, what) in LOG.lock().unwrap().iter() {
+            if let Told::Signal(name, value) = *what {
+                let h = &self.host;
+                let fence = [&h.fences[0], &h.fences[1], &h.copy_fence, &h.tiles_fence][name];
+                object_at(fence.as_raw()).reached.fetch_max(value, Ordering::AcqRel);
+            }
+        }
+    }
+
+    /// What an upload into the piece's buffer `to` asks of its queue ahead of its list.
+    pub(crate) fn upload(&self, to: &ID3D12Resource) {
+        let to = to.as_raw() as usize;
+        self.host.order_uploads(CopyClass::Pieces, |t| t.held_written.contains(&to));
+    }
+}
+
+/// The places in the log of `buffer`'s tiles, mapped or taken out.
+pub(crate) fn tiles_of(buffer: &ID3D12Resource, mapped: bool) -> Vec<usize> {
+    let buffer = buffer.as_raw() as usize;
+    let log = LOG.lock().unwrap();
+    let wanted = |t: &Told| matches!(*t, Told::Tile(b, _, m) if b == buffer && m == mapped);
+    (0..log.len()).filter(|&i| wanted(&log[i].1)).collect()
+}
+
+/// The queue that was told what stands at `place`.
+pub(crate) fn queue_of(place: usize) -> usize {
+    LOG.lock().unwrap()[place].0
+}
+
+/// The waits `queue` was told, each a fence and its value. Every one names a signal that a
+/// queue had been told already, so none stands for ever.
+pub(crate) fn waits(queue: usize) -> Vec<(usize, u64)> {
+    let log = LOG.lock().unwrap();
+    let mut all = Vec::new();
+    for (i, &(on, what)) in log.iter().enumerate() {
+        let Told::Wait(fence, value) = what else { continue };
+        assert!(signal_of(&log[..i], fence, value).is_some(), "a wait for a signal to come");
+        if on == queue {
+            all.push((fence, value));
+        }
+    }
+    all
+}
+
+/// Calls of the queues with the line of flights locked.
+pub(crate) fn line_locked() -> u64 {
+    LINE_LOCKED.load(Ordering::Relaxed)
+}
+
+fn signal_of(log: &[(usize, Told)], fence: usize, value: u64) -> Option<usize> {
+    log.iter().position(|&(_, t)| matches!(t, Told::Signal(f, v) if f == fence && v >= value))
+}
+
+/// Whether the card starts what stands at `later` in the log only after what stands at
+/// `earlier`: that is ahead of it on its queue, or ahead of a signal that queue waits for.
+pub(crate) fn behind(later: usize, earlier: usize) -> bool {
+    let log = LOG.lock().unwrap();
+    let mut seen = vec![false; log.len()];
+    let mut open = vec![later];
+    while let Some(at) = open.pop() {
+        for i in (0..=at).filter(|&i| log[i].0 == log[at].0) {
+            if std::mem::replace(&mut seen[i], true) {
+                continue;
+            }
+            if let Told::Wait(fence, value) = log[i].1 {
+                open.extend(signal_of(&log, fence, value));
+            }
+        }
+    }
+    later != earlier && seen[earlier]
+}

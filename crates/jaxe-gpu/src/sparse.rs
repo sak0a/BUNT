@@ -40,7 +40,8 @@
 //!
 //! Geometry maps, unmaps and piece writes share one queue for the entire
 //! run (D3D12 #1047). Other uploads can still move off graphics at the first
-//! compute submission. Unmaps wait for prior graphics and compute work.
+//! compute submission. Unmaps wait for prior graphics and compute work,
+//! maps for the lists still running that write their buffer.
 //! A copy queued for a piece released since
 //! may run with its chunk unmapped, and is dropped there: such a buffer is reserved only from
 //! tier 2, where "writes to NULL mappings are discarded" and reads of them give zeros (a read
@@ -730,6 +731,8 @@ pub(super) fn send_at(host: &crate::host::Host, now: u64, room: impl FnOnce() ->
     let independent = host.geometry_on_copy();
     let mut copy_unmaps = Vec::new();
     let mut copy_map_ids: Vec<u64> = Vec::new();
+    // The pieces' buffers that get a chunk mapped, each once.
+    let mut mapped: Vec<usize> = Vec::new();
     let mut same_submission = false;
     let mut cross_remap_count = 0u64;
     let mut hit_idle_limit = false;
@@ -765,12 +768,16 @@ pub(super) fn send_at(host: &crate::host::Host, now: u64, room: impl FnOnce() ->
                 tiles,
                 heap: Some((k.tiles.heap().clone(), (k.tiles.at() / TILE) as u32)),
             };
+            // to_map is ordered by buffer id, then chunk.
+            let buffer = e.resource.as_raw() as usize;
+            if e.class == Class::Geometry && mapped.last() != Some(&buffer) {
+                mapped.push(buffer);
+            }
             let prefer_copy = use_copy_queue_for_class(copy_tiles, e.class);
             if prefer_copy && independent {
                 if std::mem::take(&mut e.awaiting_remap) {
                     cross_remap_count += 1;
                 }
-                // to_map is ordered by buffer id, then chunk.
                 if copy_map_ids.last() != Some(&id) {
                     copy_map_ids.push(id);
                 }
@@ -903,18 +910,20 @@ pub(super) fn send_at(host: &crate::host::Host, now: u64, room: impl FnOnce() ->
     if removing {
         // This establishes graphics ordering behind prior compute flights
         // even when every unmap itself belongs to the copy queue.
-        host.tiles_send(true, |queue| update(queue, &mut unmaps));
+        host.tiles_send(true, &[], |queue| update(queue, &mut unmaps));
     }
     if !gfx_maps.is_empty() {
         GFX_QUEUE_MAP_OPS.fetch_add(gfx_maps.len() as u64, Ordering::Relaxed);
-        host.tiles_send(false, |queue| update(queue, &mut gfx_maps));
+        // (Of the pieces' buffers only where the copy queue maps none.)
+        let mapped = if independent { &[] } else { &mapped[..] };
+        host.tiles_send(false, mapped, |queue| update(queue, &mut gfx_maps));
     }
     if !copy_unmaps.is_empty() {
         host.geometry_tiles_sent();
     }
     if !copy_maps.is_empty() || !copy_unmaps.is_empty() {
         let n = copy_maps.len() as u64;
-        let waited = host.copy_tiles_send(|queue| {
+        let waited = host.copy_tiles_send(&mapped, |queue| {
             update(queue, &mut copy_unmaps);
             update(queue, &mut copy_maps);
         });
@@ -1082,6 +1091,8 @@ pub(crate) fn totals(class: Class) -> ([u64; 6], u64) {
 
 #[cfg(test)]
 mod lock_tests;
+#[cfg(test)]
+mod queue_tests;
 
 #[cfg(test)]
 mod span_tests {

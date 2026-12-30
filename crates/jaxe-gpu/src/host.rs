@@ -15,6 +15,8 @@ pub(crate) mod screen_light;
 mod frame_schedule;
 #[cfg(test)]
 mod geometry_tests;
+#[cfg(test)]
+pub(crate) mod stand_in;
 mod present_csv;
 pub(crate) mod hitches;
 pub(crate) mod mip_tiles;
@@ -637,7 +639,7 @@ static COPIES_ON_GRAPHICS: std::sync::atomic::AtomicBool =
 /// copies of the copy queue it was not behind yet ([`Host::behind_copies`]),
 /// and of them those for which the copy queue had not reached them (a wait
 /// was put on the queue); waits put on the copy queue for a flight that writes
-/// a buffer of an upload ([`Host::copies_behind_writers`]).
+/// a buffer of an upload or a mapping ([`Host::copies_behind_writers`]).
 static COPY_WAITS: [std::sync::atomic::AtomicU64; 3] =
     [const { std::sync::atomic::AtomicU64::new(0) }; 3];
 
@@ -694,6 +696,12 @@ pub(crate) fn parse_copy_queue_tiles(raw: Option<&str>) -> bool {
 /// Whether `Class::Geometry` tile mappings run on the copy queue directly
 /// (`JAXE_COPY_QUEUE_TILES`, default on; `0` / `off` / `false` / `no` reverts
 /// to the graphics queue).
+///
+/// `0` is right but no arm of a comparison: the pieces' uploads then stay on
+/// the graphics queue for the whole run, behind all compute work in the air,
+/// and the next upload of another class waits for both queues
+/// ([`Host::copies_behind_queues`]). Builds that mapped on graphics did not
+/// upload there, so the copy queue would look better than it is. Compare builds.
 pub(crate) fn copy_queue_tiles() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
     *ON.get_or_init(|| {
@@ -3424,6 +3432,11 @@ pub(crate) mod test_card {
     /// views and textures): there another test's thread, which has the device,
     /// would take them for objects of it.
     pub(crate) fn apart() -> bool {
+        apart_with(&[])
+    }
+
+    /// [`apart`], the process started with the switches `set`.
+    pub(crate) fn apart_with(set: &[(&str, &str)]) -> bool {
         let thread = std::thread::current();
         let name = thread.name().expect("a test's thread has the test's name");
         if std::env::var(CHILD).is_ok_and(|child| child == name) {
@@ -3432,6 +3445,7 @@ pub(crate) mod test_card {
         }
         let out = std::process::Command::new(std::env::current_exe().unwrap())
             .args(["--exact", name, "--nocapture"])
+            .envs(set.iter().copied())
             .env(CHILD, name)
             .output()
             .unwrap();
@@ -7448,6 +7462,11 @@ impl Touch {
                     .any(|b| std::sync::Arc::ptr_eq(a, b))
         });
         shared_batch || self.held_keys().any(|k| other.names(k))
+    }
+
+    /// Whether its lists write one of the host buffers `buffers`.
+    fn writes_any(&self, buffers: &[usize]) -> bool {
+        !self.held_written.is_empty() && buffers.iter().any(|b| self.held_written.contains(b))
     }
 
     fn names(&self, shadow: usize) -> bool {
@@ -14104,15 +14123,30 @@ impl Host {
     /// the queue it is given. With `unmaps` (mappings taken out) the queue
     /// goes behind every compute flight in the air first
     /// ([`Host::graphics_send`]): a list that holds nothing of the tiles
-    /// may still run there. New mappings need no wait: nothing sent before
-    /// them reaches their tiles. Either way the send is marked, so that every
+    /// may still run there. Nothing sent before new mappings reaches their
+    /// tiles, but D3D12 takes one queue at a time that writes a buffer or edits
+    /// its tiles, whichever: they go behind the compute flights that write one
+    /// of the pieces' buffers `mapped`. Either way the send is marked, so that every
     /// compute submission from here on goes behind it ([`Host::sends_signal`]).
-    pub(crate) fn tiles_send(&self, unmaps: bool, send: impl FnOnce(&ID3D12CommandQueue)) {
+    pub(crate) fn tiles_send(
+        &self,
+        unmaps: bool,
+        mapped: &[usize],
+        send: impl FnOnce(&ID3D12CommandQueue),
+    ) {
         self.flush_layer_lists();
         if unmaps {
             self.graphics_send(crate::queues::SEND_TILES, |_| false);
         } else {
             self.sends_made.store(true, Ordering::Relaxed);
+            if !mapped.is_empty() {
+                let last = self.flights(crate::queues::COMPUTE, 0, |flights, waited| {
+                    newest_naming(flights, waited, |t| t.writes_any(mapped))
+                });
+                if let Some(Some(value)) = last {
+                    self.order(crate::queues::GRAPHICS, value, crate::queues::WHY_SEND);
+                }
+            }
         }
         crate::submitzones::host(|| send(&self.queues[crate::queues::GRAPHICS]));
     }
@@ -14170,7 +14204,7 @@ impl Host {
         true
     }
 
-    /// The uploads sent from here on go behind the last flight of each host
+    /// The uploads and mappings sent from here on go behind the last flight of each host
     /// queue that `writes` a buffer of theirs (D3D12 takes one queue writing a
     /// buffer at a time, whichever bytes: [`Host::copies_behind_queues`]).
     /// Nothing else asks for a wait: no upload writes bytes a list in the air
@@ -14210,9 +14244,19 @@ impl Host {
     }
 
     /// Keep a buffer's mappings and unmaps on one queue. For unmaps the
-    /// preceding graphics signal also covers in-flight compute work.
-    pub(crate) fn copy_tiles_send(&self, send: impl FnOnce(&ID3D12CommandQueue)) -> bool {
+    /// preceding graphics signal also covers in-flight compute work. New
+    /// mappings go behind the lists of either host queue that write one of
+    /// their buffers, `mapped`, as an upload does: the graphics queue had that
+    /// order for its own lists while it did the mapping. No wait where none does.
+    pub(crate) fn copy_tiles_send(
+        &self,
+        mapped: &[usize],
+        send: impl FnOnce(&ID3D12CommandQueue),
+    ) -> bool {
         debug_assert!(self.geometry_on_copy());
+        if !mapped.is_empty() {
+            self.copies_behind_writers(|t| t.writes_any(mapped));
+        }
         let waited = self.wait_copy_for_tiles(self.tiles_sent.load(Ordering::Relaxed));
         crate::submitzones::host(|| send(&self.copy_queue));
         COPIES_UNSIGNALLED.store(true, Ordering::Relaxed);

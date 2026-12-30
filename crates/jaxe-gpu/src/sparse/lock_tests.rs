@@ -39,7 +39,7 @@ fn bench() -> Bench {
 }
 
 /// A reserved buffer of so many chunks, in the registry.
-fn sparse(class: Class, chunks: u64, chunk: u64) -> Arc<Sparse> {
+pub(super) fn sparse(class: Class, chunks: u64, chunk: u64) -> Arc<Sparse> {
     let resource = stand_in::buffer();
     let mut r = registry();
     let id = r.next;
