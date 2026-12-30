@@ -4,7 +4,7 @@ use super::estimate::{Batch, Phase};
 use std::fmt::Write;
 use std::sync::{Mutex, OnceLock};
 use std::thread::JoinHandle;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 static WORKERS: OnceLock<Vec<Mutex<Worker>>> = OnceLock::new();
 
@@ -60,6 +60,20 @@ fn describe(workers: &[Mutex<Worker>]) -> String {
     format!("last completed={key}{text}")
 }
 
+/// No shader and no pipeline was finished for this long.
+const QUIET: Duration = Duration::from_secs(60);
+/// A driver call that has not come back by then does not count any more. The longest
+/// one seen took 68 s (RX 9070 XT).
+const HANGS: Duration = Duration::from_secs(600);
+
+/// Whether nothing more is to be expected after `quiet` without progress. `call`:
+/// how long the driver has had the creation that began last. While that one runs
+/// something can still be finished: the pass waits for it, up to [`HANGS`], and so
+/// a call that never comes back ends the pass too.
+pub(super) fn gives_up(quiet: Duration, call: Option<Duration>) -> bool {
+    quiet > QUIET && call.is_none_or(|runs| runs > HANGS)
+}
+
 pub(super) fn stalled(batch: Batch) -> String {
     let p = batch.active;
     let mut error = format!(
@@ -91,6 +105,23 @@ pub(super) fn stalled(batch: Batch) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// On an RX 9070 XT one pipeline took the driver 68 s. As the last one of a pass
+    /// it was the only thing going on for longer than the limit.
+    #[test]
+    fn a_driver_call_that_still_runs_is_no_stall() {
+        let s = Duration::from_secs;
+        assert!(!gives_up(s(68), Some(s(68))));
+        assert!(
+            !gives_up(s(300), Some(s(5))),
+            "another one has only just begun"
+        );
+        // The controls: nothing runs, or it runs for ever.
+        assert!(!gives_up(s(59), None));
+        assert!(gives_up(s(61), None));
+        assert!(!gives_up(s(599), Some(s(599))));
+        assert!(gives_up(s(601), Some(s(601))));
+    }
 
     #[test]
     fn stalled_last_pipeline_reports_the_outstanding_count() {

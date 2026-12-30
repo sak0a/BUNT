@@ -461,6 +461,28 @@ impl Drop for Call {
     }
 }
 
+/// How long the driver has had the creation that began last of those running now.
+pub(super) fn latest_call() -> Option<Duration> {
+    let calls = CALLS.lock().unwrap_or_else(|e| e.into_inner());
+    let began = calls.iter().map(|call| call.3).max()?;
+    Some(Duration::from_micros(crate::host::now_us().saturating_sub(began)))
+}
+
+#[test]
+fn the_latest_driver_call_is_the_one_that_began_last() {
+    // (Other tests have some of their own beside these.)
+    let first = call("make", "first");
+    std::thread::sleep(Duration::from_millis(80));
+    let second = std::thread::spawn(|| {
+        let _call = call("make", "second");
+        latest_call().unwrap()
+    });
+    assert!(second.join().unwrap() < Duration::from_millis(80));
+    assert!(CALLS.lock().unwrap().iter().any(|c| c.2.starts_with("first")));
+    drop(first);
+    assert!(!CALLS.lock().unwrap().iter().any(|c| c.2.starts_with("first")));
+}
+
 /// For the report when the host device is removed: the pipeline creations
 /// running at that moment.
 pub(crate) fn removal_note() -> String {

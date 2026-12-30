@@ -2466,7 +2466,9 @@ pub(crate) fn precompile() -> Result<u64, String> {
             }
             return Ok(p.done);
         }
-        if !strict_start() && moved.1.elapsed() > Duration::from_secs(60) {
+        if !strict_start()
+            && super::offline::gives_up(moved.1.elapsed(), super::blobs::latest_call())
+        {
             return Err(super::offline::stalled(batch));
         }
         let elapsed = began.elapsed();
