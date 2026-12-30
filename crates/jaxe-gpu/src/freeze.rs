@@ -52,6 +52,20 @@ const PROCESS_SHARE: u64 = 10;
 const STACKS_AT_US: [u64; 4] = [90_000, 200_000, 500_000, 1_000_000];
 /// Freezes whose stacks are written, a run.
 const STACKS_MOST: u32 = 60;
+
+/// How many freezes get stacks by `JAXE_FREEZE_STACKS`: none unless it is `1`. A stack is read
+/// with its thread suspended for that moment, which no player's game should meet unasked.
+fn stacks_asked(value: Option<&str>) -> u32 {
+    if value.is_some_and(|v| v.trim() == "1") { STACKS_MOST } else { 0 }
+}
+
+#[test]
+fn threads_are_suspended_for_their_stacks_only_when_asked() {
+    for value in [None, Some(""), Some("0"), Some("on")] {
+        assert_eq!(stacks_asked(value), 0, "{value:?}");
+    }
+    assert_eq!(stacks_asked(Some(" 1 ")), STACKS_MOST);
+}
 /// Work this short is not kept.
 const WORK_US: u64 = 2_000;
 /// A frame reset is told as the cause of long frames that begin this long
@@ -449,11 +463,7 @@ fn watch() {
         episode: Episode::default(),
         ledger: Ledger::new(),
         native: !crate::host::on_wine(),
-        stacks_left: if std::env::var("JAXE_FREEZE_STACKS").is_ok_and(|v| v.trim() == "0") {
-            0
-        } else {
-            STACKS_MOST
-        },
+        stacks_left: stacks_asked(std::env::var("JAXE_FREEZE_STACKS").ok().as_deref()),
     };
     let mut asked = 0;
     let mut slept_at = now_us();
