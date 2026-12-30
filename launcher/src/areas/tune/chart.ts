@@ -104,27 +104,35 @@ export const delta = (a: number, b: number): number => (Math.round(a * 10) - Mat
 
 /**
  * What two runs differ in besides their figures: `build`, `pc`, `driver`, then settings and switches by name. A switch
- * whose value is withheld differs when only one of the runs has it.
+ * whose value is withheld differs when only one of the runs has it, and is in `uncompared` when both do.
  */
 export function differences(a: Run, b: Run): string[] {
   const out: string[] = [];
   if (a.engine !== b.engine || a.release !== b.release) out.push("build");
   if (a.pc !== b.pc) out.push("pc");
   if (a.driver !== b.driver) out.push("driver");
+  const open = uncompared(a, b);
   for (const part of ["settings", "switches"] as const) {
     const keys = [...new Set([...Object.keys(a[part]), ...Object.keys(b[part])])].sort();
-    out.push(...keys.filter((key) => a[part][key] !== b[part][key]));
+    out.push(...keys.filter((key) => a[part][key] !== b[part][key] && !open.includes(key)));
   }
   if (a.withheld && b.withheld) {
     const [own, other] = [a.withheld, b.withheld];
     const single = [...own.filter((name) => !other.includes(name)), ...other.filter((name) => !own.includes(name))].sort();
-    out.push(...single.filter((name) => !out.includes(name)));
+    out.push(...single.filter((name) => !open.includes(name)));
   }
   return out;
 }
 
-/** The switches that both runs have and whose values no report tells, so nobody knows whether they are the same. */
-export const uncompared = (a: Run, b: Run): string[] => (a.withheld ?? []).filter((name) => b.withheld?.includes(name));
+/**
+ * The switches that both runs have and whose value a report does not tell, so nobody knows whether they are the same. One
+ * report alone can keep only the name: an older launcher withheld names that a newer one shows.
+ */
+export function uncompared(a: Run, b: Run): string[] {
+  const has = ({ switches, withheld }: Run, name: string) => Object.hasOwn(switches, name) || !!withheld?.includes(name);
+  const names = new Set([...(a.withheld ?? []), ...(b.withheld ?? [])]);
+  return [...names].filter((name) => has(a, name) && has(b, name)).sort();
+}
 
 /** Whether the reports of both runs say all that `differences` looks at. */
 export const isWhole = (a: Run, b: Run): boolean => [a, b].every(({ withheld, engine, pc, driver }) => withheld?.length === 0 && engine !== null && pc !== null && driver !== null);

@@ -205,7 +205,19 @@ test("a comparison says that two runs are the same only when their reports leave
   assert.match(beside(list, list), /Not compared, because a report keeps only the names of these switches: JAXE_CACHE_DIR, JAXE_LOG\./);
   // Only one of the two has it: that is a difference, once, whatever its value.
   assert.match(beside(list, all), /The two runs differ in: JAXE_CACHE_DIR, JAXE_LOG\./);
-  assert.deepEqual(differences({ ...good, withheld: ["JAXE_SHADER_WORKERS"], switches: {} }, { ...good, withheld: [], switches: { JAXE_SHADER_WORKERS: "6" } }), ["JAXE_SHADER_WORKERS"]);
+  assert.doesNotMatch(beside(list, all), /Not compared/);
+  // Both have it, and the older report keeps only its name: nobody knows whether they are the same.
+  const before = { withheld: ["JAXE_LOG", "JAXE_RDNA4"], switches: { JAXE_FAST: "1" } };
+  const after = { withheld: ["JAXE_LOG"], switches: { JAXE_FAST: "1", JAXE_RDNA4: "mode,cache" } };
+  for (const [own, other] of [[before, after], [after, before]]) {
+    assert.deepEqual(differences({ ...good, ...own }, { ...good, ...other }), []);
+    assert.deepEqual(uncompared({ ...good, ...own }, { ...good, ...other }), ["JAXE_LOG", "JAXE_RDNA4"]);
+    assert.match(beside(own, other), known);
+    assert.match(beside(own, other), /only the names of these switches: JAXE_LOG, JAXE_RDNA4\./);
+  }
+  // Two reports that show it say whether it differs, and one that knows nothing of it leaves a difference.
+  assert.deepEqual(differences({ ...good, ...after }, { ...good, ...after, switches: { ...after.switches, JAXE_RDNA4: "all" } }), ["JAXE_RDNA4"]);
+  assert.deepEqual(differences({ ...good, ...after }, { ...good, ...after, switches: { JAXE_FAST: "1" } }), ["JAXE_RDNA4"]);
   assert.deepEqual(uncompared({ ...good, ...list }, { ...good, withheld: ["JAXE_LOG"] }), ["JAXE_LOG"]);
   // What a report does not know is not the same either.
   for (const unknown of [{ withheld: null }, { ...all, driver: null }]) {
