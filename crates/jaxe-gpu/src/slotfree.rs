@@ -786,6 +786,31 @@ mod tests {
     use super::*;
 
     #[test]
+    fn a_contended_memory_return_restores_the_original_fence_and_order() {
+        if crate::host::test_card::apart_with(&[]) {
+            return;
+        }
+        let mut q = Queue::new();
+        for slot in 1..=3 {
+            q.push(slot, 1);
+        }
+        assert!(q.next_ready(3, 7, 7).is_none());
+        assert!(q.next_ready(4, 9, 8).is_none());
+        let first = q.next_ready(4, 10, 9).unwrap();
+        assert_eq!((first.slot, first.stamp), (1, 9));
+        // A normal drain and a fresh free can intervene while the view lock is busy.
+        assert_eq!(q.drain_ready(4, 9, false, 1).0, [2]);
+        q.push(4, 4);
+        q.put_back(first);
+        assert_eq!(q.stamped, 2);
+        assert_eq!(q.take_ready(7, 12, 9, false).0, [1, 3]);
+        assert!(q.next_ready(8, 15, 11).is_none());
+        assert_eq!(q.next_ready(8, 15, 12).unwrap().slot, 4);
+        assert_eq!(q.stamped, 0);
+        assert!(q.entries.is_empty());
+    }
+
+    #[test]
     fn sliced_returns_catch_up_after_a_frame_and_keep_inflight_stamps() {
         let mut q = Queue::new();
         for n in 0..600 {
