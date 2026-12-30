@@ -389,23 +389,40 @@ fn load(store: &Store, dir: &Path) -> std::io::Result<Files> {
             .share_mode(FILE_SHARE_READ)
             .open(dir.join(name))
     };
-    let (data, index) = (open("data.bin")?, open("index.bin")?);
+    load_files(store, dir, open("data.bin")?, open("index.bin")?)
+}
+
+fn load_files(
+    store: &Store,
+    dir: &Path,
+    data: std::fs::File,
+    index: std::fs::File,
+) -> std::io::Result<Files> {
     let mut header = [0u8; HEADER as usize];
     header[..16].copy_from_slice(MAGIC);
     header[16..].copy_from_slice(&identity());
-    let ours = |file: &std::fs::File| {
+    let data_len = data.metadata()?.len();
+    let index_len = index.metadata()?.len();
+    let ours = |file: &std::fs::File, len: u64| -> std::io::Result<bool> {
+        if len < HEADER {
+            return Ok(false);
+        }
         let mut found = [0u8; HEADER as usize];
-        read_all_at(file, &mut found, 0).is_ok() && found == header
+        read_all_at(file, &mut found, 0)?;
+        Ok(found == header)
     };
-    if !(ours(&data) && ours(&index)) {
-        let had = data.metadata()?.len();
+    // A failed read is not evidence that the store uses another format.
+    // Check both files before allowing either to be truncated.
+    let data_matches = ours(&data, data_len)?;
+    let index_matches = ours(&index, index_len)?;
+    if !data_matches || !index_matches {
         data.set_len(0)?;
         index.set_len(0)?;
         write_all_at(&data, &header, 0)?;
         write_all_at(&index, &header, 0)?;
         tracing::info!(
             dir = %dir.display(),
-            emptied_mb = had >> 20,
+            emptied_mb = data_len >> 20,
             "dstorage store: new (another decoder, format or none before)"
         );
         return Ok(Files {
@@ -416,8 +433,6 @@ fn load(store: &Store, dir: &Path) -> std::io::Result<Files> {
             space: DiskSpace::default(),
         });
     }
-    let data_len = data.metadata()?.len();
-    let index_len = index.metadata()?.len();
     let whole = (index_len - HEADER) as usize / INDEX_RECORD;
     let mut maps: [IndexMap; INDEX_SHARDS] = std::array::from_fn(|_| {
         IndexMap::with_capacity_and_hasher(whole / INDEX_SHARDS, Default::default())
@@ -1458,6 +1473,50 @@ mod tests {
         assert_eq!(parse_cap_bytes(Some(" 64 ")), 64 << 30);
         assert_eq!(parse_cap_bytes(Some("not-a-number")), DEFAULT_CAP_GB << 30);
         assert_eq!(parse_cap_bytes(Some("18446744073709551615")), u64::MAX);
+    }
+
+    #[test]
+    fn unreadable_headers_leave_both_cache_files_intact() {
+        let dir = TempDir::new("headers");
+        let store = Store::new(&dir.0, 1 << 20);
+        let mut files = load(&store, &dir.0).unwrap();
+        let file = fake_file("headers.rpf");
+        let entry = make_entry(&file, 1, vec![7; 32]);
+        assert!(matches!(
+            append_entry(&store, &mut files, &entry, &mut Vec::new()),
+            Ok(WriteOutcome::Stored)
+        ));
+        drop(files);
+        let data = dir.0.join("data.bin");
+        let index = dir.0.join("index.bin");
+        let contents = || {
+            [
+                std::fs::read(&data).unwrap(),
+                std::fs::read(&index).unwrap(),
+            ]
+        };
+        let original = contents();
+        for deny in [&data, &index] {
+            // A write-only handle makes the header read fail while still
+            // permitting truncation, just as a transient read error could.
+            let open = |path: &PathBuf| {
+                OpenOptions::new()
+                    .read(path != deny)
+                    .write(true)
+                    .open(path)
+                    .unwrap()
+            };
+            let failed = load_files(&store, &dir.0, open(&data), open(&index)).is_err();
+            assert_eq!(contents(), original);
+            assert!(failed);
+        }
+        let reopened = Store::new(&dir.0, 1 << 20);
+        let _files = load(&reopened, &dir.0).unwrap();
+        let wanted = Wanted {
+            key: entry.key,
+            file: &file,
+        };
+        assert_eq!(wanted.get_from(&reopened).unwrap().bytes(), &[7; 32]);
     }
 
     #[test]
