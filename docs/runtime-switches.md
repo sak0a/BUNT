@@ -847,6 +847,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_UPLOAD_ARENA_SHARED` | [perf_flags.rs](../crates/jaxe-gpu/src/perf_flags.rs) |
 | `JAXE_UPLOAD_BUDGET` | [stream_work.rs](../crates/jaxe-gpu/src/stream_work.rs) |
 | `JAXE_UPLOAD_JOURNAL` | [uploadjournal.rs](../crates/jaxe-gpu/src/uploadjournal.rs), [jaxe.ps1](../release/jaxe.ps1) |
+| `JAXE_UPLOAD_LIST_GUARD` | [uploads.rs](../crates/jaxe-loader/src/guards/uploads.rs) |
 | `JAXE_UPLOAD_RANGES` | [lasting.rs](../crates/jaxe-gpu/src/heapfeed/lasting.rs), [ranges.rs](../crates/jaxe-gpu/src/shadow/ranges.rs), [used.rs](../crates/jaxe-gpu/src/shadow/used.rs) |
 | `JAXE_UPLOAD_RESERVE_MB` | [host.rs](../crates/jaxe-gpu/src/host.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_UPLOAD_USED` | [lasting.rs](../crates/jaxe-gpu/src/heapfeed/lasting.rs), [ranges.rs](../crates/jaxe-gpu/src/shadow/ranges.rs), [used.rs](../crates/jaxe-gpu/src/shadow/used.rs) |

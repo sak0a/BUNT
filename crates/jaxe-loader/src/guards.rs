@@ -5,7 +5,8 @@
 //! was written for before anything is changed. With another build, or one
 //! byte that differs, the title stays as it is and one line of the log says
 //! so. A guard acts only where the title would otherwise go wrong, and each
-//! has a switch of its own: `0`, `off`, `false` or `no` leaves it out.
+//! has a switch of its own. `0`, `off`, `false` or `no` leaves it out.
+//! Trial guards require an explicit `1`, `on`, `true` or `yes`.
 
 mod ambient_entry;
 mod audio_lock;
@@ -23,6 +24,7 @@ mod script_list;
 mod stale_job;
 #[cfg(all(test, windows))]
 mod testing;
+mod uploads;
 
 use iced_x86::{Decoder, DecoderOptions, FlowControl, Instruction};
 use std::ops::Range;
@@ -193,6 +195,12 @@ const GUARDS: [Guard; 14] = [
     },
 ];
 
+const TRIALS: &[Guard] = &[Guard {
+    switch: uploads::SWITCH,
+    does: "an upload job stops when it removes the last queue from its list",
+    install: uploads::install,
+}];
+
 /// Whether a guard's switch asks for the title's own code.
 fn off(word: Option<&str>) -> bool {
     word.is_some_and(|word| {
@@ -200,6 +208,27 @@ fn off(word: Option<&str>) -> bool {
             .iter()
             .any(|off| word.trim().eq_ignore_ascii_case(off))
     })
+}
+
+fn selected(value: impl Fn(&str) -> Option<String>) -> impl Iterator<Item = &'static Guard> {
+    GUARDS
+        .iter()
+        .map(|g| (g, true))
+        .chain(TRIALS.iter().map(|g| (g, false)))
+        .filter_map(move |(guard, default_on)| {
+            let Guard { switch, does, .. } = guard;
+            let word = value(switch);
+            if off(word.as_deref()) {
+                tracing::info!("guard: left out ({switch}=0): {does}");
+                return None;
+            }
+            let asked = word.is_some_and(|word| {
+                ["1", "on", "true", "yes"]
+                    .iter()
+                    .any(|v| word.trim().eq_ignore_ascii_case(v))
+            });
+            (default_on || asked).then_some(guard)
+        })
 }
 
 /// Puts the guards in the image at `base`, whose original BLAKE3 is
@@ -213,12 +242,8 @@ pub unsafe fn install_guards(blake3_hex: &str, base: usize, size: usize) {
         tracing::info!("guard: none for this build of the title");
         return;
     }
-    for guard in &GUARDS {
+    for guard in selected(|name| std::env::var(name).ok()) {
         let Guard { switch, does, .. } = guard;
-        if off(std::env::var(switch).ok().as_deref()) {
-            tracing::info!("guard: left out ({switch}=0): {does}");
-            continue;
-        }
         // SAFETY: the build the guards are for, before it runs.
         match unsafe { (guard.install)(Image { base, size }) } {
             Ok(()) => tracing::info!("guard: {does} ({switch})"),
