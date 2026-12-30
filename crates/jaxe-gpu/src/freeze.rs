@@ -69,7 +69,8 @@ fn threads_are_suspended_for_their_stacks_only_when_asked() {
 /// Work this short is not kept.
 const WORK_US: u64 = 2_000;
 /// A frame reset is told as the cause of long frames that begin this long
-/// after its own frame, for what it threw away is made at first use.
+/// after its own frame and have no measured one, for what it threw away is
+/// made at first use.
 const AFTER_RESET_US: u64 = 500_000;
 
 fn on() -> bool {
@@ -426,14 +427,28 @@ struct Episode {
     first: Option<(u64, system::Process)>,
     last: Option<(u64, system::Process)>,
     memory: Option<system::Memory>,
-    /// What a question about the process cost.
-    cost_us: u64,
     stacks: Vec<(u64, usize, State, Vec<u64>)>,
     stacks_taken: usize,
 }
 
+/// The last question about the whole process, whichever freeze it was for,
+/// and what it cost. All of them together keep to one part in
+/// [`PROCESS_SHARE`] of the time, also where every frame is a freeze.
+#[derive(Default)]
+struct Asked {
+    at: u64,
+    cost_us: u64,
+}
+
+impl Asked {
+    fn may(&self, now: u64) -> bool {
+        now.saturating_sub(self.at) >= self.cost_us * PROCESS_SHARE
+    }
+}
+
 struct Watcher {
     asker: system::Asker,
+    asked: Asked,
     stacks: stacks::Stacks,
     episode: Episode,
     ledger: Ledger,
@@ -459,6 +474,7 @@ fn watch() {
     }
     let mut w = Watcher {
         asker: system::Asker::default(),
+        asked: Asked::default(),
         stacks: stacks::Stacks::new(),
         episode: Episode::default(),
         ledger: Ledger::new(),
@@ -507,9 +523,8 @@ impl Watcher {
         // Without an answer about one thread, the whole process each time.
         let e = &self.episode;
         let apart = e.last.as_ref().map_or(u64::MAX, |(at, _)| now.saturating_sub(*at));
-        let whole = self.native
-            && (apart >= PROCESS_US.max(e.cost_us * PROCESS_SHARE)
-                || frame.is_empty() && apart >= e.cost_us * PROCESS_SHARE);
+        let whole =
+            self.native && self.asked.may(now) && (apart >= PROCESS_US || frame.is_empty());
         if !self.native || !frame.is_empty() {
             self.look(now, age, &frame);
             if whole {
@@ -522,7 +537,7 @@ impl Watcher {
         } else {
             return LOOK_US;
         }
-        let cost = if whole { self.episode.cost_us } else { 0 };
+        let cost = if whole { self.asked.cost_us } else { 0 };
         let pace = match age {
             0..2_000_000 => LOOK_US,
             2_000_000..10_000_000 => 100_000,
@@ -548,7 +563,7 @@ impl Watcher {
             e.paging = e.paging.max(others.count() as u32);
             e.last = Some((now, process));
         }
-        e.cost_us = now_us().saturating_sub(began);
+        self.asked = Asked { at: now, cost_us: now_us().saturating_sub(began) };
     }
 
     /// One look: `threads` are the frame's as the system has them, and may be
@@ -601,10 +616,15 @@ impl Watcher {
     /// it any other that began and ended in this one sleep.
     fn finish(&mut self, mut e: Episode, late: u64) {
         let ended = std::mem::take(&mut *held(&ENDED));
-        // The figures to the end of a freeze that was looked at.
-        if e.first.is_some() && ended.iter().any(|f| f.since == e.begin) {
+        // The figures to the end of a freeze that was looked at, where the
+        // questions before it leave room for one.
+        let now = now_us();
+        if e.first.is_some()
+            && self.asked.may(now)
+            && ended.iter().any(|f| f.since == e.begin)
+        {
             std::mem::swap(&mut self.episode, &mut e);
-            self.ask(now_us());
+            self.ask(now);
             std::mem::swap(&mut self.episode, &mut e);
         }
         let unseen = Episode { late_us: late, ..Episode::default() };
@@ -623,11 +643,17 @@ impl Watcher {
             work_in(&all, &keys, begin, f.end)
         };
         let busiest = e.busiest();
-        let done = RESET_DONE.load(Relaxed);
-        let reset = done != 0 && done <= f.end && begin < done + AFTER_RESET_US;
+        let (at, done) = (RESET_AT.load(Relaxed), RESET_DONE.load(Relaxed));
+        let reset_us = (begin < at && at <= f.end).then(|| f.end - at);
+        let after_reset = reset_us.is_none()
+            && done != 0
+            && done <= f.end
+            && begin < done + AFTER_RESET_US;
+        let reset = reset_us.is_some() || after_reset;
         let facts = Facts {
             interval_us: f.interval_us,
-            reset,
+            reset_us,
+            after_reset,
             work_us,
             signal: f.signal.and_then(|(name, us)| Some((Cause::of_signal(name)?, us))),
             looks_us: e.looks_us,
@@ -920,6 +946,9 @@ pub(crate) fn finish() {
 mod tests {
     use super::*;
 
+    /// For the tests that take or give [`ENDED`].
+    static ENDS: Mutex<()> = Mutex::new(());
+
     fn done(what: Work, thread: u32, since: u64, until: u64) -> Done {
         Done { what, thread, since, until }
     }
@@ -1000,6 +1029,7 @@ mod tests {
     /// asked, a frame thread is stopped for its stack and goes on.
     #[test]
     fn a_long_frame_is_looked_at_with_the_system_and_the_stacks() {
+        let _ends = held(&ENDS);
         let turns = AtomicU64::new(0);
         let stop = AtomicBool::new(false);
         std::thread::scope(|s| {
@@ -1015,6 +1045,7 @@ mod tests {
             }
             let mut w = Watcher {
                 asker: system::Asker::default(),
+                asked: Asked::default(),
                 stacks: stacks::Stacks::new(),
                 episode: Episode::default(),
                 ledger: Ledger::new(),
@@ -1055,6 +1086,7 @@ mod tests {
         use system::Thread;
         let mut w = Watcher {
             asker: system::Asker::default(),
+            asked: Asked::default(),
             stacks: stacks::Stacks::new(),
             episode: Episode { begin: 1, ..Episode::default() },
             ledger: Ledger::new(),
@@ -1081,6 +1113,56 @@ mod tests {
         let facts = Facts { interval_us: 350_000, looks_us: e.looks_us, ..Facts::default() };
         assert_eq!(judge::judge(&facts), (Cause::Paging, 68));
         assert_eq!(tally(&e.states[0].map(u64::from), &STATE_NAMES), "page_in 80, run 20");
+    }
+
+    /// Every frame a freeze, at ten a second, and a question that takes 12 ms:
+    /// they still take no more than their tenth.
+    #[test]
+    fn questions_about_the_process_keep_to_their_share_over_all_freezes() {
+        let mut asked = Asked::default();
+        let (mut spent, mut now) = (0, 1_000_000);
+        let end = now + 10_000_000;
+        while now < end {
+            // One look in the middle of the frame and the end of it.
+            for _ in 0..2 {
+                now += 50_000;
+                if asked.may(now) {
+                    asked = Asked { at: now, cost_us: 12_000 };
+                    spent += asked.cost_us;
+                }
+            }
+        }
+        assert!((800_000..=1_000_000).contains(&spent), "{spent} us in ten seconds");
+    }
+
+    /// The end of a freeze asks only where its share allows it.
+    #[test]
+    fn the_end_of_a_freeze_does_not_ask_outside_the_share() {
+        let _ends = held(&ENDS);
+        let first = || Some((1, system::Process::default()));
+        for (cost_us, asks) in [(10_000_000, false), (0, true)] {
+            let mut w = Watcher {
+                asker: system::Asker::default(),
+                asked: Asked { at: now_us(), cost_us },
+                stacks: stacks::Stacks::new(),
+                episode: Episode::default(),
+                ledger: Ledger::new(),
+                native: true,
+                stacks_left: 0,
+            };
+            // Far from any present of another test.
+            let since = u64::MAX - cost_us;
+            held(&ENDED).push(Ended {
+                since,
+                interval_us: 100_000,
+                end: now_us(),
+                ..Ended::default()
+            });
+            let e = Episode { begin: since, looks: 1, first: first(), last: first(), ..Episode::default() };
+            let before = w.asked.at;
+            w.finish(e, 0);
+            assert_eq!(w.asked.at != before || w.asked.cost_us != cost_us, asks);
+        }
     }
 
     /// The error a title asks for after its file call is the call's.
@@ -1144,6 +1226,9 @@ mod tests {
             // What it threw away is made in the frames after it.
             frames(1);
             freeze(None, Some(("unexplained", 0)));
+            // But a save that stands there is the save.
+            frames(1);
+            freeze(Some(Work::Save), Some(("unexplained", 0)));
             frames(2);
             std::thread::sleep(ms(60));
             finish();
@@ -1178,14 +1263,16 @@ mod tests {
             .collect();
         assert_eq!(
             causes,
-            ["save", "file", "compilation", "frame_reset", "frame_reset"],
+            ["save", "file", "compilation", "frame_reset", "frame_reset", "save"],
             "{log}"
         );
         assert!(lines[0].contains("phase=start") && lines[0].contains("save 1"), "{}", lines[0]);
         assert!(lines[3].contains("reset_by=\"after a load\""), "{}", lines[3]);
         // While it lasted it was looked at.
         assert!(!lines[0].contains("looks=0 "), "{}", lines[0]);
-        for (cause, count) in [("save", 1), ("file", 1), ("compilation", 1), ("frame_reset", 2)] {
+        assert!(lines[4].contains("share_pct=0 "), "{}", lines[4]);
+        assert!(lines[5].contains("reset_by=\"after a load\""), "{}", lines[5]);
+        for (cause, count) in [("save", 2), ("file", 1), ("compilation", 1), ("frame_reset", 2)] {
             assert!(
                 log.lines().any(|l| {
                     l.contains(&format!("freeze totals cause={cause} count={count} total_ms="))

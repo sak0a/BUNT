@@ -42,14 +42,14 @@ A `freeze` line says each one, after a burst at most one every five seconds and 
 
 | Cause | What held for most of the freeze |
 |---|---|
-| `frame_reset` | The title made its renderer's resources again. `reset_by` says who asked: a choice of the upscaler's, the engine after a load, or the title for its own settings and the F10 options it restarts for. Long frames up to half a second later count too |
+| `frame_reset` | The title made its renderer's resources again. `reset_by` says who asked: a choice of the upscaler's, the engine after a load, or the title for its own settings and the F10 options it restarts for. `share_pct` is the part of the freeze after the reset began. Long frames up to half a second later count too where nothing else has the larger part, with a share of 0 |
 | `save`, `file` | A frame thread stood at a save, or in a file call of its own |
 | `upscaler`, `swap_chain` | A context of the upscaler or of frame generation, or the swap chain, was made or let go |
 | `title_memory`, `host_memory` | Title memory was mapped, committed or given back, or a heap or texture of the host's was made or a heap released |
 | `texture` | A texture's residency or bytes were waited for |
 | `compilation`, `submission`, `present` | As in the frame trace, or a thread was seen there |
 | `gpu` | A thread waited for the card, or the card had work nearly all the while |
-| `driver_sleep` | The driver's own sleep before a frame (Anti-Lag 2, Reflex) |
+| `driver_sleep` | The driver's own sleep before a frame (Anti-Lag 2, Reflex), where nothing else is seen: a late frame also holds the update thread there |
 | `paging` | A frame thread waited for a page from the disk or for a free page |
 | `kernel_lock`, `system_call` | A frame thread waited for a lock inside Windows, or in a call of the system's or the driver's |
 | `cpu_starved` | A frame thread could run and no processor took it |

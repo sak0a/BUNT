@@ -5,23 +5,29 @@
 //! allocation and no unwinding meanwhile, so nothing it holds can hold us.
 //! The copy is unwound afterwards. The way is LNX-xsp's (its `stallstacks`,
 //! 2b400ff, GPL-3.0-or-later).
+//!
+//! A thread can end at any moment, and its memory goes with it. So nothing
+//! of it is read before it is held (its registers were given: a thread that
+//! is ending gives none), and what is read is asked of the system
+//! ([`read`]), which refuses memory that is gone where a load would fault.
 
 use std::ffi::c_void;
 use windows_sys::Win32::Foundation::{CloseHandle, HANDLE};
 use windows_sys::Win32::System::Diagnostics::Debug::{
-    CONTEXT, CONTEXT_FULL_AMD64, GetThreadContext, RtlLookupFunctionEntry, RtlVirtualUnwind,
-    UNW_FLAG_NHANDLER,
+    CONTEXT, CONTEXT_FULL_AMD64, GetThreadContext, ReadProcessMemory, RtlLookupFunctionEntry,
+    RtlVirtualUnwind, UNW_FLAG_NHANDLER,
 };
 use windows_sys::Win32::System::Threading::{
-    OpenThread, ResumeThread, SuspendThread, THREAD_GET_CONTEXT, THREAD_QUERY_INFORMATION,
-    THREAD_SUSPEND_RESUME,
+    GetCurrentProcess, OpenThread, ResumeThread, SuspendThread, THREAD_GET_CONTEXT,
+    THREAD_QUERY_INFORMATION, THREAD_SUSPEND_RESUME,
 };
 
 /// Frames told, from the innermost.
 const FRAMES: usize = 16;
-/// The part of a stack that is copied, and zeroes after it for a frame whose
-/// saved registers lie past the copy. The copy keeps the stack's alignment.
-const COPY: usize = 64 << 10;
+/// The most of a stack that is copied, and zeroes after it. A stack in use
+/// for more is not unwound: cut off, a frame could lead past the copy. The
+/// copy keeps the stack's alignment.
+const COPY: usize = 256 << 10;
 const SLACK: usize = 16 << 10;
 
 /// `CONTEXT` is read and written with 16-byte aligned instructions.
@@ -41,6 +47,31 @@ unsafe extern "system" {
 
 pub(super) struct Stacks {
     copy: Vec<u128>,
+}
+
+/// `len` bytes at `from` of this process, of memory that `thread` may take
+/// with it when it ends: false, and nothing read, where they are not there.
+///
+/// # Safety
+/// `to` has room for `len` bytes.
+unsafe fn read(thread: HANDLE, from: u64, to: *mut u8, len: usize) -> bool {
+    #[cfg(test)]
+    tests::reads(thread);
+    #[cfg(not(test))]
+    let _ = thread;
+    // SAFETY: the caller's.
+    unsafe { copy_from(from, to, len) }
+}
+
+/// # Safety
+/// `to` has room for `len` bytes.
+unsafe fn copy_from(from: u64, to: *mut u8, len: usize) -> bool {
+    let mut done = 0;
+    // SAFETY: the caller's room; the system checks `from`.
+    let read = unsafe {
+        ReadProcessMemory(GetCurrentProcess(), from as *const c_void, to.cast(), len, &mut done)
+    };
+    read != 0 && done == len
 }
 
 /// Where in the buffer the copy of a stack from `rsp` begins.
@@ -80,7 +111,7 @@ impl Stacks {
     }
 
     fn capture(&mut self, thread: HANDLE) -> Vec<u64> {
-        // `THREAD_BASIC_INFORMATION`: its second word is the TEB.
+        // `THREAD_BASIC_INFORMATION`: its second word is where the TEB is.
         let mut info = [0usize; 6];
         // SAFETY: class 0 writes those 48 bytes.
         let status = unsafe {
@@ -95,38 +126,34 @@ impl Stacks {
         if status < 0 || info[1] == 0 {
             return Vec::new();
         }
-        // SAFETY: the TEB of a live thread of this process begins with its
-        // NT_TIB: the stack's base at +8 and its limit at +0x10.
-        let (high, low) = unsafe {
-            (
-                std::ptr::read_volatile((info[1] + 8) as *const u64),
-                std::ptr::read_volatile((info[1] + 0x10) as *const u64),
-            )
-        };
         // SAFETY: zeroed is a valid CONTEXT.
         let mut context = Aligned(unsafe { std::mem::zeroed() });
         context.0.ContextFlags = CONTEXT_FULL_AMD64;
         let mut copied = 0;
         // SAFETY: suspends, reads and resumes a thread that is not this one.
-        // From its stack pointer to the base its stack is committed.
-        let read = unsafe {
+        let given = unsafe {
             if SuspendThread(thread) == u32::MAX {
                 return Vec::new();
             }
-            let read = GetThreadContext(thread, &mut context.0) != 0;
-            let rsp = context.0.Rsp;
-            if read && rsp % 8 == 0 && rsp >= low && rsp < high {
-                copied = ((high - rsp) as usize).min(COPY);
-                std::ptr::copy_nonoverlapping(
-                    rsp as *const u8,
-                    self.copy.as_mut_ptr().cast::<u8>().add(offset(rsp)),
-                    copied,
-                );
+            let given = GetThreadContext(thread, &mut context.0) != 0;
+            // The TEB begins with the thread's NT_TIB: the stack's base at
+            // +8 and its limit at +0x10.
+            let mut stack = [0u64; 2];
+            if given && read(thread, info[1] as u64 + 8, stack.as_mut_ptr().cast(), 16) {
+                let (rsp, [high, low]) = (context.0.Rsp, stack);
+                let used = high.saturating_sub(rsp) as usize;
+                if rsp % 8 == 0
+                    && (low..high).contains(&rsp)
+                    && used <= COPY
+                    && read(thread, rsp, self.copy.as_mut_ptr().cast::<u8>().add(offset(rsp)), used)
+                {
+                    copied = used;
+                }
             }
             ResumeThread(thread);
-            read
+            given
         };
-        if !read {
+        if !given {
             return Vec::new();
         }
         let end = offset(context.0.Rsp) + copied;
@@ -227,9 +254,95 @@ pub(super) fn place(address: u64) -> String {
 mod tests {
     use super::*;
 
+    use std::sync::atomic::{AtomicU32, Ordering::SeqCst};
+
+    /// Reads of a thread's memory, and those made while it was not held.
+    static READS: AtomicU32 = AtomicU32::new(0);
+    static LOOSE: AtomicU32 = AtomicU32::new(0);
+
+    pub(super) fn reads(thread: HANDLE) {
+        // SAFETY: one more suspension, taken back at once. It says how many
+        // there were.
+        let before = unsafe {
+            let before = SuspendThread(thread);
+            if before != u32::MAX {
+                ResumeThread(thread);
+            }
+            before
+        };
+        READS.fetch_add(1, SeqCst);
+        if before == 0 || before == u32::MAX {
+            LOOSE.fetch_add(1, SeqCst);
+        }
+    }
+
+    /// Threads that end all the time, each looked at from its first moment to
+    /// after its last: the process lives, and no thread's memory was read
+    /// that was not held.
+    #[test]
+    fn threads_that_end_while_they_are_looked_at_do_no_harm() {
+        let at = AtomicU32::new(0);
+        let stop = std::sync::atomic::AtomicBool::new(false);
+        let (mut looks, mut found) = (0u32, 0u32);
+        std::thread::scope(|s| {
+            for _ in 0..3 {
+                s.spawn(|| {
+                    while !stop.load(SeqCst) {
+                        let _ = std::thread::Builder::new().spawn(|| ()).map(|t| {
+                            use std::os::windows::io::AsRawHandle;
+                            // SAFETY: a thread of ours, not yet joined.
+                            let id = unsafe {
+                                windows_sys::Win32::System::Threading::GetThreadId(t.as_raw_handle())
+                            };
+                            at.store(id, SeqCst);
+                            t.join()
+                        });
+                    }
+                });
+            }
+            let mut stacks = Stacks::new();
+            let until = std::time::Instant::now() + std::time::Duration::from_secs(4);
+            while std::time::Instant::now() < until {
+                looks += 1;
+                found += u32::from(!stacks.of(at.load(SeqCst)).is_empty());
+            }
+            stop.store(true, SeqCst);
+        });
+        println!("{looks} looks, {found} with frames, {} reads", READS.load(SeqCst));
+        assert!(looks > 100 && found > 0, "{looks} looks, {found} with frames");
+        assert_eq!(LOOSE.load(SeqCst), 0, "memory of a thread that ran on");
+    }
+
+    /// Memory that is gone does not end the process that asks for it, as a
+    /// load of it would. (Windows refuses it. Wine reads it through the
+    /// kernel and gives zeroes.)
+    #[test]
+    fn memory_that_went_with_its_thread_is_no_fault() {
+        use windows_sys::Win32::System::Memory::{
+            MEM_COMMIT, MEM_DECOMMIT, MEM_RESERVE, PAGE_READWRITE, VirtualAlloc, VirtualFree,
+        };
+        // SAFETY: a page of ours, read while it is there and after it.
+        unsafe {
+            let page = VirtualAlloc(
+                std::ptr::null(),
+                4096,
+                MEM_RESERVE | MEM_COMMIT,
+                PAGE_READWRITE,
+            );
+            page.cast::<u64>().write(7);
+            let mut word = 0u64;
+            let there = |to: &mut u64| {
+                copy_from(page as u64, (to as *mut u64).cast::<u8>(), 8)
+            };
+            assert!(there(&mut word) && word == 7);
+            // (Its addresses stay ours, so that no other test gets them.)
+            assert_ne!(VirtualFree(page, 4096, MEM_DECOMMIT), 0);
+            assert!(!there(&mut word) || word == 0, "{word}");
+        }
+    }
+
     #[inline(never)]
-    fn stands_here(at: &std::sync::atomic::AtomicU32, go: &std::sync::atomic::AtomicBool) {
-        use std::sync::atomic::Ordering::SeqCst;
+    fn stands_here(at: &AtomicU32, go: &std::sync::atomic::AtomicBool) {
         // SAFETY: a plain query.
         at.store(unsafe { windows_sys::Win32::System::Threading::GetCurrentThreadId() }, SeqCst);
         while !go.load(SeqCst) {
@@ -239,7 +352,7 @@ mod tests {
 
     #[test]
     fn a_waiting_thread_is_found_in_its_function_and_goes_on() {
-        use std::sync::atomic::{AtomicBool, AtomicU32, Ordering::SeqCst};
+        use std::sync::atomic::AtomicBool;
         let (at, go) = (AtomicU32::new(0), AtomicBool::new(false));
         std::thread::scope(|s| {
             let worker = s.spawn(|| stands_here(&at, &go));

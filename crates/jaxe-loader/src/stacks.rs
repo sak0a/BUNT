@@ -9,13 +9,14 @@ use windows_sys::Wdk::System::Threading::{
 };
 use windows_sys::Win32::Foundation::{CloseHandle, HANDLE, INVALID_HANDLE_VALUE, LocalFree};
 use windows_sys::Win32::System::Diagnostics::Debug::{
-    CONTEXT, CONTEXT_FULL_AMD64, GetThreadContext,
+    CONTEXT, CONTEXT_FULL_AMD64, GetThreadContext, ReadProcessMemory,
 };
 use windows_sys::Win32::System::Diagnostics::ToolHelp::{
     CreateToolhelp32Snapshot, TH32CS_SNAPTHREAD, THREADENTRY32, Thread32First, Thread32Next,
 };
 use windows_sys::Win32::System::Threading::{
-    GetCurrentProcessId, GetCurrentThreadId, GetThreadDescription, OpenThread, ResumeThread,
+    GetCurrentProcess, GetCurrentProcessId, GetCurrentThreadId, GetThreadDescription, OpenThread,
+    ResumeThread,
     SuspendThread, THREAD_GET_CONTEXT, THREAD_QUERY_INFORMATION, THREAD_SUSPEND_RESUME,
 };
 
@@ -138,9 +139,6 @@ fn frames_of(thread: HANDLE) -> (Vec<u64>, (i32, i32)) {
     if status != 0 || info.teb.is_null() {
         return (frames, (0, 0));
     }
-    // SAFETY: the TEB of a live thread of this process: its NT_TIB holds
-    // the stack base at +8 and the stack limit at +0x10.
-    let (high, low) = unsafe { (info.teb.add(1).read(), info.teb.add(2).read()) };
     // SAFETY: zeroed is a valid CONTEXT.
     let mut context = Aligned(unsafe { std::mem::zeroed() });
     context.0.ContextFlags = CONTEXT_FULL_AMD64;
@@ -151,7 +149,21 @@ fn frames_of(thread: HANDLE) -> (Vec<u64>, (i32, i32)) {
         if SuspendThread(thread) == u32::MAX {
             return (frames, (info.priority, info.base_priority));
         }
-        if GetThreadContext(thread, &mut context.0) != 0 {
+        // Its registers given, the thread is held and lives. Before that it
+        // could end and take its TEB with it, so the TEB is read here, and by
+        // the system, which refuses memory that is gone. Its NT_TIB holds the
+        // stack base at +8 and the stack limit at +0x10.
+        let mut stack = [0usize; 2];
+        if GetThreadContext(thread, &mut context.0) != 0
+            && ReadProcessMemory(
+                GetCurrentProcess(),
+                info.teb.add(1).cast(),
+                stack.as_mut_ptr().cast(),
+                size_of_val(&stack),
+                std::ptr::null_mut(),
+            ) != 0
+        {
+            let [high, low] = stack;
             unwind_into(context.0, low, high, &mut frames);
         }
         ResumeThread(thread);
@@ -186,4 +198,31 @@ fn name_of(thread: HANDLE) -> String {
         LocalFree(name.cast::<c_void>());
         text
     }
+}
+
+/// Threads that end all the time do no harm to the dump.
+#[cfg(test)]
+#[test]
+fn threads_that_end_while_they_are_dumped_do_no_harm() {
+    use std::os::windows::io::AsRawHandle as _;
+    let until = std::time::Instant::now() + std::time::Duration::from_secs(2);
+    let mut found = 0;
+    while std::time::Instant::now() < until {
+        let t = std::thread::spawn(|| ());
+        // SAFETY: a thread of this process; closed below.
+        let handle = unsafe {
+            OpenThread(
+                THREAD_SUSPEND_RESUME | THREAD_GET_CONTEXT | THREAD_QUERY_INFORMATION,
+                0,
+                windows_sys::Win32::System::Threading::GetThreadId(t.as_raw_handle()),
+            )
+        };
+        if !handle.is_null() {
+            found += usize::from(!frames_of(handle).0.is_empty());
+            // SAFETY: opened above.
+            unsafe { CloseHandle(handle) };
+        }
+        t.join().unwrap();
+    }
+    assert!(found > 0);
 }

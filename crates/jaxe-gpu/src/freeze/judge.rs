@@ -216,15 +216,17 @@ pub(crate) struct Look {
 /// another, so of all of them the one that does something names it; what a
 /// thread of ours noted goes before what the scheduler says.
 pub(crate) fn at_look(look: &Look) -> Cause {
+    // Of two notes the earlier in `wanted`, whichever thread made it.
     let noted = |wanted: &[Cause]| {
-        look.keys
+        wanted
             .iter()
-            .filter_map(|k| Cause::of(k.doing))
-            .find(|c| wanted.contains(c))
+            .copied()
+            .find(|&c| look.keys.iter().any(|k| Cause::of(k.doing) == Some(c)))
     };
-    // A wait for the card is what a submitting thread does in most frames:
-    // any other note of the same moment says more.
-    const DIRECT: [Cause; 9] = [
+    // A wait for the card is what a submitting thread does in most frames,
+    // and the driver's sleep holds the update thread because the frames
+    // before it are late: any other note of the same moment says more.
+    const DIRECT: [Cause; 8] = [
         Cause::Compilation,
         Cause::Save,
         Cause::File,
@@ -233,7 +235,6 @@ pub(crate) fn at_look(look: &Look) -> Cause {
         Cause::TitleMemory,
         Cause::HostMemory,
         Cause::Texture,
-        Cause::DriverSleep,
     ];
     if let Some(c) = noted(&DIRECT) {
         return c;
@@ -245,7 +246,7 @@ pub(crate) fn at_look(look: &Look) -> Cause {
     if any(State::KernelLock) {
         return Cause::KernelLock;
     }
-    if let Some(c) = noted(&[Cause::Gpu, Cause::Submission]) {
+    if let Some(c) = noted(&[Cause::Submission, Cause::Gpu]) {
         return c;
     }
     // In the submit path, by the stage's name; the wait for the next tick is
@@ -264,6 +265,9 @@ pub(crate) fn at_look(look: &Look) -> Cause {
     }
     if any(State::Ready) {
         return Cause::CpuStarved;
+    }
+    if let Some(c) = noted(&[Cause::DriverSleep]) {
+        return c;
     }
     if any(State::System) {
         return Cause::SystemCall;
@@ -287,8 +291,10 @@ pub(crate) fn at_look(look: &Look) -> Cause {
 #[derive(Default)]
 pub(crate) struct Facts {
     pub interval_us: u64,
-    /// The title's frame reset began in it.
-    pub reset: bool,
+    /// The title's frame reset began in it, so long before its end.
+    pub reset_us: Option<u64>,
+    /// It began shortly after the frame of a reset.
+    pub after_reset: bool,
     /// By [`Cause`]: the time the frame threads spent in timed work of it.
     pub work_us: [u64; CAUSES],
     /// The frame trace's majority signal and its time.
@@ -339,13 +345,31 @@ fn most(times: &[u64; CAUSES]) -> (Cause, u64) {
 }
 
 /// The cause, and what part of the freeze says so, in percent.
+///
+/// A reset that took the larger part of its own freeze names it: what else
+/// was measured ran inside it. Near a reset otherwise, what has a majority
+/// goes first, and the reset is named where nothing has one, with the part
+/// it was seen to take (0 in a frame after its own).
 pub(crate) fn judge(f: &Facts) -> (Cause, u32) {
+    let took = f.reset_us.unwrap_or(0).min(f.interval_us);
+    let reset = (Cause::FrameReset, (took * 100 / f.interval_us.max(1)) as u32);
+    if f.reset_us.is_some() && took >= f.interval_us.div_ceil(2) {
+        return reset;
+    }
+    match measured(f) {
+        (Cause::Unexplained, _) if f.reset_us.is_some() || f.after_reset => reset,
+        found => found,
+    }
+}
+
+fn measured(f: &Facts) -> (Cause, u32) {
     let half = f.interval_us.div_ceil(2);
     let part = |us: u64| (us.min(f.interval_us) * 100 / f.interval_us.max(1)) as u32;
-    if f.reset {
-        return (Cause::FrameReset, 100);
-    }
-    let (worked, us) = most(&f.work_us);
+    // The driver's sleep is as often what a freeze does to the update thread
+    // as what makes it: it names one only where nothing else does.
+    let mut work = f.work_us;
+    let slept = std::mem::take(&mut work[Cause::DriverSleep as usize]);
+    let (worked, us) = most(&work);
     if us >= half {
         return (worked, part(us));
     }
@@ -372,9 +396,10 @@ pub(crate) fn judge(f: &Facts) -> (Cause, u32) {
     let (seen, us) = most(&looks);
     if us * 2 > looked && looked * 10 >= f.interval_us * 3 && seen != Cause::Unexplained {
         return match (seen, card) {
-            (Cause::TitleIdle | Cause::TitleCpu | Cause::CpuStarved, Some(busy)) => {
-                (Cause::Gpu, part(busy))
-            }
+            (
+                Cause::TitleIdle | Cause::TitleCpu | Cause::CpuStarved | Cause::DriverSleep,
+                Some(busy),
+            ) => (Cause::Gpu, part(busy)),
             (Cause::TitleIdle, None) if f.worker_pct >= 50 => (Cause::TitleWorker, part(us)),
             (Cause::TitleIdle, None) if read * 3 >= us * 2 => (Cause::Storage, part(us)),
             _ => (seen, part(us)),
@@ -382,6 +407,7 @@ pub(crate) fn judge(f: &Facts) -> (Cause, u32) {
     }
     match card {
         Some(busy) => (Cause::Gpu, part(busy)),
+        None if slept >= half => (Cause::DriverSleep, part(slept)),
         None => (Cause::Unexplained, part(us)),
     }
 }
@@ -477,9 +503,56 @@ mod tests {
         assert_eq!(judge(&f).0, Cause::Unexplained);
         f.work_us[Cause::File as usize] = 500_000;
         assert_eq!(judge(&f), (Cause::File, 50));
-        // The reset holds whatever ran inside it.
-        f.reset = true;
-        assert_eq!(judge(&f).0, Cause::FrameReset);
+    }
+
+    #[test]
+    fn a_reset_names_its_own_freeze_and_not_what_was_measured_after_it() {
+        // It holds whatever ran inside it, with the part it took.
+        let mut f = facts(1_000_000);
+        f.work_us[Cause::File as usize] = 500_000;
+        f.reset_us = Some(900_000);
+        assert_eq!(judge(&f), (Cause::FrameReset, 90));
+        // It began at the very end of a save's freeze.
+        let mut f = facts(1_500_000);
+        f.work_us[Cause::Save as usize] = 1_450_000;
+        f.reset_us = Some(40_000);
+        assert_eq!(judge(&f), (Cause::Save, 96));
+        // A frame later: the save again, and the reset where nothing else is.
+        f.reset_us = None;
+        f.after_reset = true;
+        assert_eq!(judge(&f), (Cause::Save, 96));
+        f.work_us = [0; CAUSES];
+        assert_eq!(judge(&f), (Cause::FrameReset, 0));
+        f.after_reset = false;
+        assert_eq!(judge(&f), (Cause::Unexplained, 0));
+    }
+
+    #[test]
+    fn the_drivers_sleep_is_a_cause_only_where_nothing_else_is() {
+        let noted = |doing| Seen { state: State::Waiting, doing, place: None };
+        let (sleep, make) = (noted(Doing::DriverSleep), noted(Doing::PipelineMake));
+        let wait = seen(State::Waiting);
+        for keys in [[sleep, make, wait], [make, sleep, wait]] {
+            assert_eq!(at_look(&look(&keys)), Cause::Compilation);
+        }
+        // Of two notes the list decides, not the thread that comes first.
+        let (save, memory) = (noted(Doing::Save), noted(Doing::HostMemory));
+        assert_eq!(at_look(&look(&[save, memory])), Cause::Save);
+        assert_eq!(at_look(&look(&[memory, save])), Cause::Save);
+        assert_eq!(at_look(&look(&[sleep, noted(Doing::LineWait)])), Cause::Gpu);
+        assert_eq!(at_look(&look(&[sleep, seen(State::Running)])), Cause::TitleCpu);
+        assert_eq!(at_look(&look(&[sleep, wait, wait])), Cause::DriverSleep);
+
+        let mut f = facts(500_000);
+        f.work_us[Cause::DriverSleep as usize] = 300_000;
+        assert_eq!(judge(&f), (Cause::DriverSleep, 60));
+        f.signal = Some((Cause::Compilation, 480_000));
+        assert_eq!(judge(&f), (Cause::Compilation, 96));
+        f.signal = None;
+        f.looks_us[Cause::DriverSleep as usize] = 300_000;
+        assert_eq!(judge(&f), (Cause::DriverSleep, 60));
+        f.gpu_busy_us = Some(490_000);
+        assert_eq!(judge(&f), (Cause::Gpu, 98));
     }
 
     #[test]
