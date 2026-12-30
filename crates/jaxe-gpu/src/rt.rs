@@ -2604,6 +2604,14 @@ struct Shown {
     holds: Option<Arc<Holds>>,
 }
 
+/// A descriptor can be written again with the same title address while a
+/// check of its previous contents is in progress.
+#[derive(Clone, Copy, PartialEq, Eq)]
+struct Publication {
+    title: u64,
+    revision: u64,
+}
+
 /// The slots, by the title slot's handle: the title address of the top level its view names,
 /// and what it shows (`None`: a null view, made before [`Ready`]).
 #[derive(Default)]
@@ -2611,9 +2619,60 @@ struct Slots {
     // Suspended destinations must not be republished by a late retirement.
     suspended: std::collections::BTreeSet<u64>,
     pending: HashMap<u64, Arc<BuildEpoch>>,
-    by_handle: HashMap<u64, (u64, Option<Shown>)>,
+    revision: u64,
+    by_handle: HashMap<u64, (Publication, Option<Shown>)>,
     /// By title address, the newest top level whose build has finished: what a slot shows.
     built: HashMap<u64, Shown>,
+}
+
+impl Slots {
+    fn publish(&mut self, handle: u64, title: u64, shown: Option<Shown>) {
+        self.revision = self.revision.wrapping_add(1);
+        let entry = Publication {
+            title,
+            revision: self.revision,
+        };
+        // What it showed before goes once the submissions running now have finished.
+        if let Some((_, Some(old))) = self.by_handle.insert(handle, (entry, shown)) {
+            crate::host::retire(old);
+        }
+    }
+
+    fn remove_stale(&mut self, handle: u64, checked: Publication) {
+        // The descriptor was checked outside the slots lock. Retire only
+        // the publication that check was for, even after a handle is reused.
+        if !self
+            .by_handle
+            .get(&handle)
+            .is_some_and(|(now, _)| *now == checked)
+        {
+            return;
+        }
+        if let Some((_, Some(old))) = self.by_handle.remove(&handle) {
+            crate::host::retire(old);
+        }
+    }
+}
+
+#[test]
+fn checking_a_stale_structure_view_preserves_a_later_publication() {
+    let mut slots = Slots::default();
+    for title in [40, 41] {
+        slots.publish(7, 40, None);
+        let checked = slots.by_handle[&7].0;
+        // A non-structure descriptor made the first check fail. The title
+        // writes another structure before the checking thread takes the lock.
+        slots.publish(7, title, None);
+        slots.remove_stale(7, checked);
+        assert!(slots.by_handle.contains_key(&7));
+        let current = slots.by_handle[&7].0;
+        assert_eq!(current.title, title);
+        // A stale publication can still go, even with other writes beside it.
+        slots.publish(8, title, None);
+        slots.remove_stale(7, current);
+        assert!(!slots.by_handle.contains_key(&7));
+        assert!(slots.by_handle.contains_key(&8));
+    }
 }
 
 // SAFETY: D3D12 objects are free-threaded.
@@ -2657,7 +2716,7 @@ pub(crate) fn show(
     });
     let Some(shown) = shown else {
         H[H_UNREADY].fetch_add(1, Ordering::Relaxed);
-        s.by_handle.insert(handle, (title, None));
+        s.publish(handle, title, None);
         return None;
     };
     let desc = D3D12_SHADER_RESOURCE_VIEW_DESC {
@@ -2678,10 +2737,7 @@ pub(crate) fn show(
     };
     crate::shows::wrote(at, None, "as a structure's view");
     let resource = shown.resource.clone();
-    // What it showed before goes once the submissions running now have finished.
-    if let Some((_, Some(old))) = s.by_handle.insert(handle, (title, Some(shown))) {
-        crate::host::retire(old);
-    }
+    s.publish(handle, title, Some(shown));
     Some(resource)
 }
 
@@ -2710,7 +2766,7 @@ fn shown_built(
             let shown = s.built.get_mut(&dest).into_iter().chain(
                 s.by_handle
                     .values_mut()
-                    .filter(|(t, _)| *t == dest)
+                    .filter(|(entry, _)| entry.title == dest)
                     .filter_map(|(_, now)| now.as_mut()),
             );
             for now in shown.filter(|n| n.gpu == gpu) {
@@ -2754,7 +2810,7 @@ impl Drop for Remake {
             return;
         };
         H[H_RUN].fetch_add(1, Ordering::Relaxed);
-        let handles: Vec<u64> = {
+        let handles: Vec<_> = {
             let mut s = heap_slots();
             let s = s.get_or_insert_with(Slots::default);
             if let Some(ticket) = &self.ticket
@@ -2768,28 +2824,26 @@ impl Drop for Remake {
             }
             s.by_handle
                 .iter()
-                .filter(|(_, (title, now))| {
-                    *title == self.dest && now.as_ref().is_none_or(|n| n.gpu != gpu)
+                .filter(|(_, (entry, now))| {
+                    entry.title == self.dest && now.as_ref().is_none_or(|n| n.gpu != gpu)
                 })
-                .map(|(&h, _)| h)
+                .map(|(&h, (entry, _))| (h, *entry))
                 .collect()
         };
         // Only a slot that still holds a view of this top level: one the title wrote with
         // another view since leaves the registry.
-        let (now, stale): (Vec<u64>, Vec<u64>) = handles
+        let (now, stale): (Vec<_>, Vec<_>) = handles
             .into_iter()
-            .partition(|&h| crate::descriptor::structure_view_at(h) == Some(self.dest));
+            .partition(|&(h, _)| crate::descriptor::structure_view_at(h) == Some(self.dest));
         if !stale.is_empty() {
             let mut s = heap_slots();
             if let Some(s) = s.as_mut() {
-                for h in &stale {
-                    if let Some((_, Some(old))) = s.by_handle.remove(h) {
-                        crate::host::retire(old);
-                    }
+                for (handle, checked) in stale {
+                    s.remove_stale(handle, checked);
                 }
             }
         }
-        for handle in now {
+        for (handle, _) in now {
             crate::descriptor::remake(handle, crate::descriptor::host::By::Write);
         }
     }
@@ -2807,22 +2861,21 @@ pub(crate) fn heap_structures(list: &HostList, hash: &str) -> bool {
     }
     H[H_DISPATCHES].fetch_add(1, Ordering::Relaxed);
     // A slot the title wrote with another view since is let go of here.
-    let entries: Vec<(u64, u64)> = heap_slots()
+    let mut stale: Vec<_> = heap_slots()
         .as_ref()
-        .map(|s| s.by_handle.iter().map(|(&h, &(t, _))| (h, t)).collect())
+        .map(|s| {
+            s.by_handle
+                .iter()
+                .map(|(&h, (entry, _))| (h, *entry))
+                .collect()
+        })
         .unwrap_or_default();
-    let stale: Vec<u64> = entries
-        .iter()
-        .filter(|&&(h, t)| crate::descriptor::structure_view_at(h) != Some(t))
-        .map(|&(h, _)| h)
-        .collect();
+    stale.retain(|(h, entry)| crate::descriptor::structure_view_at(*h) != Some(entry.title));
     let unmade: Vec<u64> = {
         let mut s = heap_slots();
         let s = s.get_or_insert_with(Slots::default);
-        for h in &stale {
-            if let Some((_, Some(old))) = s.by_handle.remove(h) {
-                crate::host::retire(old);
-            }
+        for (handle, checked) in stale {
+            s.remove_stale(handle, checked);
         }
         s.by_handle
             .iter()
@@ -2836,7 +2889,8 @@ pub(crate) fn heap_structures(list: &HostList, hash: &str) -> bool {
     let mut titles: Vec<u64> = Vec::new();
     let mut shown = 0usize;
     if let Some(s) = heap_slots().as_ref() {
-        for (title, now) in s.by_handle.values() {
+        for (entry, now) in s.by_handle.values() {
+            let title = &entry.title;
             if s.suspended.contains(title) {
                 return false;
             }
