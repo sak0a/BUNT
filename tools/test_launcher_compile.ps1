@@ -143,6 +143,7 @@ try {
     Start-Compile
     if ($null -eq $script:besideCheck -or $message -notmatch 'Shaders compiled|Shader cache prepared') { throw "The check was taken for a game - $message" }
     function Get-Process { $script:processes }
+    $script:processes = $null
     # In the window it has an end too, and the bar says what for: a hanging driver can keep a check that was ended.
     Add-Type -AssemblyName WindowsBase
     function Set-CompileBar($on) { if ($on) { $uiCompileSub.Text = '...' } }
@@ -161,6 +162,7 @@ try {
     $script:barPid = $null
     $exitCode = 1
     Start-Compile
+    if ($message -notmatch $expected[1]) { throw "The failing compile for the report did not run - $message" }
     # A launcher update between Compile and Save Logs must not relabel an old failure.
     $Version = '2026.12.18.18'
     # Ordinary gameplay logs cannot push the failed compile out of the manual export.
