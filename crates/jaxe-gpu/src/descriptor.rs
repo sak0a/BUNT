@@ -273,6 +273,25 @@ pub(crate) fn test_view_heap_with_host() -> Box<Heap> {
     heap
 }
 
+/// Makes view heaps of `count` slots, one after another, whose records lie in
+/// the same place of the title's memory, which stays when a heap goes.
+#[cfg(test)]
+pub(crate) fn test_view_heaps_in_one_place(count: u32) -> impl Fn() -> Box<Heap> {
+    let first = test_view_heap_records(count);
+    let start = first.start;
+    let memory = Box::leak(first).memory.take();
+    std::mem::forget(memory);
+    shader_heaps_change(|heaps| heaps.retain(|&(from, _, _)| from != start));
+    move || {
+        let mut heap = test_view_heap();
+        heap.desc.count = count;
+        heap.start = start;
+        assert!(heap.host.set(Some(host::HostHeap::stand_in(count))).is_ok());
+        test_registered(&heap);
+        heap
+    }
+}
+
 /// The title releases `heap`, and the next one it makes is given its address.
 #[cfg(test)]
 pub(crate) fn test_next_heap_at(heap: &mut Heap) {

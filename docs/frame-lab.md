@@ -26,6 +26,8 @@ The default sampled GPU report now separates RT vertex unpack, instance translat
 
 Search for `hitch attribution` to see the dominant signal, the busiest submission phase and time spent in locks, blocking, texture submission, synchronization, queue and frame waits, residency, and estimated GPU busy time. The existing `streaming` signal uses time spent waiting for residency. The surrounding `frame trace` rows include storage worker time and bytes. Workers overlap, so adding every value exaggerates frame time. Ties and weak signals stay unexplained.
 
+A `slow submission begin` line says what the stage `begin` was made of, from 20 ms (5 ms in a bench build): `slots_us` and `returned` are view slots the title freed that went back to its pool, `descriptors_us` views that waited for a texture and `objects_us` uploads into textures.
+
 The order of `stages_us` is defined by [submitzones.rs](../crates/jaxe-gpu/src/submitzones.rs). Each reader keeps an independent baseline. These figures represent time charged to a stage during the interval and can span a frame boundary. The present's own time counts for the frame it ends. Setting `JAXE_FRAME_TRACE=1` writes every frame and can produce large logs. The default automatic mode retains context around detected events.
 
 ## Naming a freeze

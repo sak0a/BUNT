@@ -14831,17 +14831,14 @@ impl Host {
             crate::pipeline::save_lists_soon();
         }
         crate::submitzones::to(crate::submitzones::Place::Begin);
-        #[cfg(feature = "bench")]
         let begin = std::time::Instant::now();
         let behind = late && flying();
         // The slots that waited for a texture's host copy, before the
         // lists that may read them run.
         crate::descriptor::make_waiting();
-        #[cfg(feature = "bench")]
         let descriptors = std::time::Instant::now();
         // The title's freed view slots whose lists have finished go back to its pool.
-        crate::slotfree::send();
-        #[cfg(feature = "bench")]
+        let returned = crate::slotfree::send();
         let slots = std::time::Instant::now();
         let this_submission = STARTED.fetch_add(1, Ordering::AcqRel) + 1;
         if dred_on() {
@@ -14887,10 +14884,8 @@ impl Host {
         // Uploads into title texture objects at the title's events
         // (`crate::texevents`, the video planes): on the queue ahead of
         // every list of this submission.
-        #[cfg(feature = "bench")]
         let ordered = std::time::Instant::now();
         self.object_send(this_submission);
-        #[cfg(feature = "bench")]
         let objects = std::time::Instant::now();
         // The ranges shaders write are counted for it (with the relay).
         crate::shadow::preparing(this_submission);
@@ -14915,11 +14910,12 @@ impl Host {
         // wait for the card and the copy-back have their own places on the
         // frame line (one run showed them twice, "preparing" 250 ms for 135).
         let mut settled = std::time::Duration::ZERO;
-        // Split slow Begin intervals without per-submit logging in ordinary builds.
-        #[cfg(feature = "bench")]
+        // What a slow Begin was made of. A player's build says those that a
+        // player can see.
+        const SLOW_MS: u128 = if cfg!(feature = "bench") { 5 } else { 20 };
         {
             let ready = std::time::Instant::now();
-            if (ready - begin).as_millis() >= 5 {
+            if (ready - begin).as_millis() >= SLOW_MS {
                 tracing::info!(
                     submission = this_submission,
                     queue,
@@ -14930,6 +14926,7 @@ impl Host {
                     objects_us = (objects - ordered).as_micros() as u64,
                     shadow_us = (started - objects).as_micros() as u64,
                     scratch_us = (ready - started).as_micros() as u64,
+                    returned,
                     "slow submission begin"
                 );
             }

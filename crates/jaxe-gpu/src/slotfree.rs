@@ -50,6 +50,19 @@
 //! waiting is taken as a fault of this module's: the oldest are pushed
 //! early, their holds ended first all the same, counted and said once.
 //!
+//! **A burst goes back in parts.** A push ends the hold of a host slot
+//! first, which makes the slot null and can let the last hold of a texture
+//! go. The title frees thousands of slots at once when a street goes, and
+//! three frames later all of them were ready for one submission, whose
+//! thread stood for up to 73 ms (`slots_us` of the submission's line, a
+//! dozen builds on one PC). So a call gives back a part of the ready ones
+//! ([`Queue::allowed`]) and leaves the rest for the next. That only makes a
+//! slot wait longer: which are ready is judged as before, oldest first, and
+//! all go back. What it costs is bounded: no more than [`CARRY`] ready slots
+//! are kept from the pool, whatever is above goes back at once, and so do
+//! all while the card has little room, whose textures they hold.
+//! `JAXE_SLOT_SPREAD=0` gives all back at once.
+//!
 //! What the push calls is the title's function as it was, which is a
 //! compare-and-exchange loop on the pool's globals and may run on any
 //! thread.
@@ -60,6 +73,7 @@ use std::sync::atomic::{
     AtomicBool, AtomicU64, AtomicUsize,
     Ordering::{Acquire, Relaxed, Release},
 };
+use std::time::{Duration, Instant};
 
 /// Frames the submit thread must have begun since a free before its stamp
 /// is taken (module comment).
@@ -74,6 +88,45 @@ const LIMIT: usize = 65_536;
 const BATCH: usize = 256;
 const MAX_CARRY: usize = 3072;
 const MIN_ROOM: u64 = 512 << 20;
+
+/// The most ready slots kept from the title's pool for later frames: a
+/// fortieth of it, and no more than a driven run holds back for its three
+/// frames anyway.
+const CARRY: usize = 8192;
+/// A frame's submissions give back this part of the slots that were ready at
+/// its first one, so that a burst is over in about a second,
+const PART: usize = 16;
+/// but so many at least,
+const LEAST: usize = 64;
+/// and more of them while this has not been spent.
+const SPEND: Duration = Duration::from_millis(2);
+/// Slots given back between two looks at that time.
+const CHUNK: usize = 16;
+
+/// `JAXE_SLOT_SPREAD` (on by default, `0` or `off`: off): a burst of ready
+/// slots goes back in parts (module comment).
+fn spread() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    crate::perf_flags::env_bool(&ON, "JAXE_SLOT_SPREAD", "a burst of freed view slots goes back to the title's pool in parts")
+}
+
+/// Who gives slots back.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum By {
+    /// The title's thread that frees one ([`defer`]): one for one, so that
+    /// frees at any rate keep no more waiting than before them.
+    Free,
+    /// The submitting thread ([`send`]): a share of each frame.
+    Submit,
+}
+
+/// What the submissions of a frame may still give back.
+#[derive(Clone, Copy, Default)]
+struct Share {
+    frame: Option<u64>,
+    left: usize,
+    spent: Duration,
+}
 
 struct Waiting {
     slot: u64,
@@ -93,6 +146,7 @@ struct Queue {
     stamped: usize,
     /// The frame when a poll left ready slots in the stamped prefix.
     split_at: Option<u64>,
+    share: Share,
 }
 
 impl Queue {
@@ -101,6 +155,7 @@ impl Queue {
             entries: VecDeque::new(),
             stamped: 0,
             split_at: None,
+            share: Share { frame: None, left: 0, spent: Duration::ZERO },
         }
     }
 
@@ -124,6 +179,17 @@ impl Queue {
         if self.entries.is_empty() {
             return (Vec::new(), 0, 0);
         }
+        self.stamp(frame, started);
+        let budget =
+            if self.stamped > BATCH && !allow_early && crate::native_trials::options().slots {
+                self.return_limit(frame, crate::cardmem::room().1)
+            } else {
+                usize::MAX
+            };
+        self.drain_ready(frame, finished, allow_early, budget)
+    }
+
+    fn stamp(&mut self, frame: u64, started: u64) {
         // Oldest first, so the frames and the stamps rise along the queue.
         let stamp_value = started.max(1);
         while let Some(w) = self.entries.get_mut(self.stamped) {
@@ -133,13 +199,57 @@ impl Queue {
             w.stamp = stamp_value;
             self.stamped += 1;
         }
-        let budget =
-            if self.stamped > BATCH && !allow_early && crate::native_trials::options().slots {
-                self.return_limit(frame, crate::cardmem::room().1)
-            } else {
-                usize::MAX
-            };
-        self.drain_ready(frame, finished, allow_early, budget)
+    }
+
+    /// [`Queue::take_ready`] for a part of the ready slots
+    /// ([`Queue::allowed`]); `spent`: what giving back the last part took.
+    fn take_part(
+        &mut self,
+        by: By,
+        frame: u64,
+        started: u64,
+        finished: u64,
+        spent: Duration,
+    ) -> (Vec<u64>, u64, u64) {
+        self.stamp(frame, started);
+        let ready = self.ready(finished);
+        if ready == 0 {
+            return (Vec::new(), 0, 0);
+        }
+        let allowed = self.allowed(by, frame, ready, spent);
+        if allowed == 0 {
+            return (Vec::new(), 0, 0);
+        }
+        let taken = self.drain_ready(frame, finished, false, allowed);
+        if by == By::Submit {
+            self.share.left = self.share.left.saturating_sub(taken.0.len());
+        }
+        taken
+    }
+
+    /// The slots whose wait is over: the stamps rise along the queue.
+    fn ready(&self, finished: u64) -> usize {
+        self.entries.partition_point(|w| w.stamp != 0 && w.stamp <= finished)
+    }
+
+    /// How many of the `ready` slots may go back now. What is above
+    /// [`CARRY`] always does: the title's pool must not run dry.
+    fn allowed(&mut self, by: By, frame: u64, ready: usize, spent: Duration) -> usize {
+        let part = match by {
+            By::Free => 1,
+            By::Submit => {
+                self.share.spent += spent;
+                if self.share.frame != Some(frame) {
+                    self.share = Share {
+                        frame: Some(frame),
+                        left: ready.div_ceil(PART).max(LEAST),
+                        spent: Duration::ZERO,
+                    };
+                }
+                if self.share.left > 0 || self.share.spent < SPEND { CHUNK } else { 0 }
+            }
+        };
+        ready.saturating_sub(CARRY).max(part)
     }
 
     // Only spread a burst within this frame. Only already-eligible slots
@@ -268,13 +378,7 @@ pub fn defer(slot: u64) {
         q.push(slot, frame);
         MOST.fetch_max(q.entries.len() as u64, Relaxed);
         let out = if push != 0 {
-            let (started, finished) = (crate::host::started(), crate::host::finished());
-            q.take_ready(
-                frame,
-                started,
-                finished,
-                !jaxe_shader::emit::host_is_amd_vendor(),
-            )
+            take(&mut q, By::Free, Duration::ZERO).0
         } else {
             (Vec::new(), 0, 0)
         };
@@ -286,35 +390,59 @@ pub fn defer(slot: u64) {
     }
 }
 
-/// Pushes the slots whose wait is over (module comment), each after the
+/// The slots that go back now, off the queue, and whether they are all that
+/// may: a part of them ([`Queue::take_part`]), or every ready one where they
+/// hold what is short, with the switch off, or for the native trial's own way.
+fn take(q: &mut Queue, by: By, spent: Duration) -> ((Vec<u64>, u64, u64), bool) {
+    let frame = crate::frame::current();
+    let (started, finished) = (crate::host::started(), crate::host::finished());
+    let allow_early = !jaxe_shader::emit::host_is_amd_vendor();
+    let whole = !spread()
+        || crate::native_trials::options().slots
+        || allow_early && q.entries.len() > LIMIT
+        || crate::cardmem::room().1.is_none_or(|bytes| bytes < MIN_ROOM);
+    if whole {
+        (q.take_ready(frame, started, finished, allow_early), true)
+    } else {
+        (q.take_part(by, frame, started, finished, spent), false)
+    }
+}
+
+/// Pushes slots whose wait is over (module comment), each after the
 /// layer's hold on its host slot is ended; from [`defer`] and once a
 /// submission (`Host::submit`). The holds are ended outside the queue's
 /// lock: ending one takes the registry's lock and makes the host slot.
-pub(crate) fn send() {
+/// How many it pushed.
+pub(crate) fn send() -> usize {
     let push = PUSH.load(Relaxed);
     if push == 0 || !HAS_WAITING.load(Acquire) {
-        return;
+        return 0;
     }
-    let (ready, early, waited_frames) = {
-        let mut q = QUEUE.lock().unwrap_or_else(|e| e.into_inner());
-        if q.entries.is_empty() {
-            HAS_WAITING.store(false, Release);
-            return;
+    let (mut sent, mut spent) = (0, Duration::ZERO);
+    loop {
+        let ((ready, early, waited_frames), whole) = {
+            let mut q = QUEUE.lock().unwrap_or_else(|e| e.into_inner());
+            if q.entries.is_empty() {
+                HAS_WAITING.store(false, Release);
+                return sent;
+            }
+            let out = take(&mut q, By::Submit, spent);
+            if q.entries.is_empty() {
+                HAS_WAITING.store(false, Release);
+            }
+            out
+        };
+        if ready.is_empty() {
+            return sent;
         }
-        let frame = crate::frame::current();
-        let (started, finished) = (crate::host::started(), crate::host::finished());
-        let out = q.take_ready(
-            frame,
-            started,
-            finished,
-            !jaxe_shader::emit::host_is_amd_vendor(),
-        );
-        if q.entries.is_empty() {
-            HAS_WAITING.store(false, Release);
+        sent += ready.len();
+        let began = Instant::now();
+        finish_send(push, ready, early, waited_frames, &SUBMIT_RETURNS);
+        spent = began.elapsed();
+        if whole {
+            return sent;
         }
-        out
-    };
-    finish_send(push, ready, early, waited_frames, &SUBMIT_RETURNS);
+    }
 }
 
 struct Returns {
@@ -383,7 +511,7 @@ fn finish_send(push: usize, ready: Vec<u64>, early: u64, waited_frames: u64, sta
     }
     let n = ready.len() as u64;
     let started = (crate::native_trials::profile() || crate::native_trials::options().slots)
-        .then(std::time::Instant::now);
+        .then(Instant::now);
     FRAME[PUSHED].fetch_add(n, Relaxed);
     if let Some(w) = WAITING.lock().unwrap_or_else(|e| e.into_inner()).as_mut() {
         for &slot in &ready {
@@ -620,6 +748,149 @@ mod tests {
         (ready, early, waited_frames)
     }
 
+    /// The same frees given to the way before ([`Queue::take_ready`]) and to
+    /// the parts, step by step. `cost`: what giving one back takes.
+    struct Both {
+        cost: Duration,
+        old: Queue,
+        new: Queue,
+        frame: u64,
+        started: u64,
+        back: [Vec<u64>; 2],
+        /// The most that one call gave back before, and the most that all
+        /// submissions of a frame give back now.
+        most: [usize; 2],
+        /// The most that the parts kept beyond the way before.
+        kept: usize,
+    }
+
+    impl Both {
+        fn new(cost: Duration) -> Self {
+            let (old, new) = (Queue::new(), Queue::new());
+            Both { cost, old, new, frame: 0, started: 1, back: Default::default(), most: [0; 2], kept: 0 }
+        }
+
+        fn step(&mut self, old: Vec<u64>, new: Vec<u64>) {
+            self.most[0] = self.most[0].max(old.len());
+            let at = self.back[1].len();
+            self.back[0].extend(old);
+            self.back[1].extend(new);
+            let [old, new] = &self.back;
+            // None earlier than before, in the same order, none left out.
+            assert!(new.len() <= old.len() && old[at..new.len()] == new[at..]);
+            self.kept = self.kept.max(old.len() - new.len());
+            assert!(self.kept <= CARRY);
+        }
+
+        /// A frame in which the title frees `frees` slots, with four
+        /// submissions; the card is two frames behind.
+        fn frame(&mut self, frees: usize) {
+            self.frame += 1;
+            for _ in 0..frees {
+                let slot = self.new.entries.len() as u64 + self.back[1].len() as u64;
+                self.old.push(slot, self.frame);
+                self.new.push(slot, self.frame);
+                let finished = self.started.saturating_sub(8);
+                let old = self.old.take_ready(self.frame, self.started, finished, true).0;
+                let new = self.new.take_part(By::Free, self.frame, self.started, finished, Duration::ZERO).0;
+                self.step(old, new);
+            }
+            let mut sent = 0;
+            for _ in 0..4 {
+                let finished = self.started.saturating_sub(8);
+                let old = self.old.take_ready(self.frame, self.started, finished, true).0;
+                let (mut new, mut spent) = (Vec::new(), Duration::ZERO);
+                loop {
+                    let part = self.new.take_part(By::Submit, self.frame, self.started, finished, spent).0;
+                    if part.is_empty() {
+                        break;
+                    }
+                    spent = self.cost * part.len() as u32;
+                    new.extend(part);
+                }
+                sent += new.len();
+                self.step(old, new);
+                self.started += 1;
+            }
+            self.most[1] = self.most[1].max(sent);
+        }
+
+        fn frames(&mut self, n: usize, frees: usize) {
+            (0..n).for_each(|_| self.frame(frees));
+        }
+
+        fn same_at_the_end(&self) {
+            assert!(self.old.entries.is_empty() && self.new.entries.is_empty());
+            assert_eq!(self.back[0], self.back[1]);
+        }
+    }
+
+    #[test]
+    fn a_burst_goes_back_in_parts_in_order_and_whole() {
+        let mut b = Both::new(Duration::from_micros(9));
+        b.frames(10, 40);
+        assert_eq!(b.back[0].len(), b.back[1].len(), "an ordinary frame ends as before");
+        b.frame(7000);
+        b.frames(8, 40);
+        assert!(b.most[0] >= 6900, "{:?}", b.most);
+        // 63 ms before. Now a sixteenth, some 4 ms.
+        assert!(b.most[1] <= 500, "{:?}", b.most);
+        b.frames(80, 40);
+        assert_eq!(b.back[0].len(), b.back[1].len(), "over in a second and a half");
+        b.frames(8, 0);
+        b.same_at_the_end();
+    }
+
+    /// The pool holds 327,680 and nobody asks whether it is dry. The parts
+    /// keep no more than [`CARRY`] from it that were there before (checked
+    /// at each step above), also where the title makes its views again twice,
+    /// as at a frame reset, or frees as many as a driven run at every frame.
+    #[test]
+    fn no_burst_and_no_rate_keeps_more_than_the_carry_from_the_pool() {
+        let mut b = Both::new(Duration::from_micros(9));
+        for _ in 0..2 {
+            b.frame(28_000);
+            b.frames(120, 300);
+        }
+        assert!(b.kept > CARRY / 2, "{}", b.kept);
+        b.frames(300, 2800);
+        assert!(b.new.entries.len() < b.old.entries.len() + 100, "no backlog of a rate");
+        b.frames(200, 0);
+        b.same_at_the_end();
+        // And with any mix of them.
+        let mut b = Both::new(Duration::from_micros(40));
+        let mut x = 0x2545_F491_4F6C_DD1Du64;
+        for _ in 0..600 {
+            x ^= x << 13;
+            x ^= x >> 7;
+            x ^= x << 17;
+            b.frame(match x % 16 {
+                0 => (x >> 8) as usize % 12_000,
+                1..=6 => (x >> 8) as usize % 900,
+                _ => 0,
+            });
+        }
+        b.frames(300, 0);
+        b.same_at_the_end();
+    }
+
+    #[test]
+    fn what_is_above_the_carry_goes_at_once_with_the_frame_s_share_spent() {
+        let mut q = Queue::new();
+        let ms = Duration::from_millis;
+        assert_eq!(q.allowed(By::Submit, 1, 3200, Duration::ZERO), CHUNK);
+        (q.share.left, q.share.spent) = (0, ms(1));
+        // Quick ones go on, in the time of a frame.
+        assert_eq!(q.allowed(By::Submit, 1, 3000, Duration::ZERO), CHUNK);
+        assert_eq!(q.allowed(By::Submit, 1, 3000, ms(1)), 0);
+        assert_eq!(q.allowed(By::Submit, 1, CARRY + 5000, Duration::ZERO), 5000);
+        assert_eq!(q.allowed(By::Free, 1, CARRY + 5000, Duration::ZERO), 5000);
+        assert_eq!(q.allowed(By::Free, 1, 3000, Duration::ZERO), 1);
+        // The next frame has a share of its own.
+        assert_eq!(q.allowed(By::Submit, 2, 3200, ms(9)), CHUNK);
+        assert_eq!((q.share.left, q.share.spent), (200, Duration::ZERO));
+    }
+
     #[test]
     fn queue_stamp_cursor_matches_full_scan_and_limit_eviction() {
         let mut fast = Queue::new();
@@ -786,7 +1057,6 @@ mod tests {
 mod burst_tests {
     use super::*;
     use std::cell::RefCell;
-    use std::time::Instant;
 
     thread_local! {
         static RETURNED: RefCell<Vec<u64>> = const { RefCell::new(Vec::new()) };
@@ -798,10 +1068,11 @@ mod burst_tests {
     }
 
     #[test]
-    #[ignore = "isolated AMD D3D12 heap and slot pool"]
+    #[ignore = "isolated AMD D3D12 heap and slot pool, with JAXE_NATIVE_SLOTS=1 or JAXE_SLOT_SPREAD=0"]
     fn native_ready_burst_preserves_held_slots_and_fifo_order() {
         crate::native_trials::start();
         let split = std::env::var("JAXE_NATIVE_SLOTS").as_deref() == Ok("1");
+        assert!(split || !spread(), "for the trial and for the way without parts");
         const N: usize = 2800;
         let heap = crate::descriptor::test_view_heap_records(N as u32);
         let host = heap.host().unwrap();
@@ -903,5 +1174,128 @@ mod burst_tests {
         // SAFETY: the isolated test still owns the live device.
         unsafe { h.device.GetDeviceRemovedReason() }.unwrap();
         assert_eq!(h.log_messages(), None);
+    }
+}
+
+/// The way from the title's free to the title's pool, in a process of its own:
+/// a function that takes 9 us stands in for the push.
+#[cfg(test)]
+mod pool_tests {
+    use super::*;
+    use crate::host::test_card::{apart, apart_with};
+
+    static POOL: Mutex<Vec<u64>> = Mutex::new(Vec::new());
+
+    extern "system" fn returned(handle: u64) -> u64 {
+        let until = Instant::now() + Duration::from_micros(9);
+        while Instant::now() < until {
+            std::hint::spin_loop();
+        }
+        POOL.lock().unwrap().push(handle);
+        0
+    }
+
+    fn pool() -> Vec<u64> {
+        POOL.lock().unwrap().clone()
+    }
+
+    fn records(n: usize) -> Vec<u64> {
+        let at = Box::leak(vec![[0u64; 4]; n].into_boxed_slice()).as_ptr() as u64;
+        (0..n as u64).map(|i| at + i * 32).collect()
+    }
+
+    /// The title frees all of `slots`, and the lists that may name them run.
+    fn free(slots: &[u64]) {
+        placed(returned as *const () as usize);
+        for &slot in slots {
+            defer(slot);
+        }
+        crate::frame::pass_for_test(FRAMES);
+        let last = crate::host::test_started();
+        assert_eq!(send(), 0, "a list that may name them runs");
+        assert!(pool().is_empty());
+        crate::host::test_finished(last);
+    }
+
+    /// How many each frame gives back until all are.
+    fn frames(slots: &[u64]) -> Vec<usize> {
+        let mut each = Vec::new();
+        while pool().len() < slots.len() {
+            // (A second submission finds the frame's share given.)
+            each.push(send() + send());
+            crate::frame::pass_for_test(1);
+            assert!(each.len() < 1000, "{each:?}");
+        }
+        assert_eq!(pool(), slots, "each once, the oldest first");
+        assert!(QUEUE.lock().unwrap().entries.is_empty());
+        assert_eq!(send(), 0);
+        each
+    }
+
+    #[test]
+    fn a_street_s_slots_go_back_over_many_frames() {
+        if apart() {
+            return;
+        }
+        crate::cardmem::set_room(Some(4 << 30));
+        let slots = records(6000);
+        free(&slots);
+        let each = frames(&slots);
+        // 6,000 of 9 us are 54 ms. A sixteenth of them, or what 2 ms hold.
+        assert!(each[0] <= 6000 / PART + 2 * CHUNK, "{each:?}");
+        assert!(each.iter().max() == Some(&each[0]) && each.len() < 100, "{each:?}");
+    }
+
+    #[test]
+    fn with_the_switch_off_all_go_back_in_one_call() {
+        if apart_with(&[("JAXE_SLOT_SPREAD", "0")]) {
+            return;
+        }
+        crate::cardmem::set_room(Some(4 << 30));
+        let slots = records(6000);
+        free(&slots);
+        assert_eq!(frames(&slots), [6000]);
+    }
+
+    #[test]
+    fn textures_are_not_kept_for_it_where_the_card_is_short() {
+        if apart() {
+            return;
+        }
+        let slots = records(6000);
+        for room in [None, Some(MIN_ROOM - (1 << 20))] {
+            POOL.lock().unwrap().clear();
+            crate::cardmem::set_room(room);
+            free(&slots);
+            assert_eq!(frames(&slots), [6000]);
+        }
+    }
+
+    /// The slots of a heap that goes while they wait for their turn: each
+    /// goes back to the pool once, and the heap that lies there next keeps
+    /// what it shows.
+    #[test]
+    fn a_heap_released_between_two_parts_is_not_touched_again() {
+        if apart() {
+            return;
+        }
+        const N: u32 = 3000;
+        crate::cardmem::set_room(Some(4 << 30));
+        let heaps = crate::descriptor::test_view_heaps_in_one_place(N);
+        let heap = heaps();
+        let slots: Vec<_> = (0..N).map(|i| heap.handle(i).unwrap()).collect();
+        free(&slots);
+        let first = send();
+        assert!(first > 0 && first < N as usize, "{first}");
+        drop(heap);
+        crate::frame::pass_for_test(1);
+        // While there is none.
+        let second = first + send();
+        assert!(second > first && second < N as usize);
+        crate::frame::pass_for_test(1);
+        let next = heaps();
+        let host = next.host().unwrap();
+        frames(&slots);
+        assert!((0..N).all(|i| !host.keeps(i)));
     }
 }

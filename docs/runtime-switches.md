@@ -673,6 +673,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_SKIP_TITLE_CLWB` | [heap_events.rs](../apps/jaxe/src/heap_events.rs) |
 | `JAXE_SLEEP_CAP` | [waits.rs](../crates/jaxe-hle/src/modules/waits.rs) |
 | `JAXE_SLOT_FENCE` | [host.rs](../crates/jaxe-gpu/src/descriptor/host.rs) |
+| `JAXE_SLOT_SPREAD` | [slotfree.rs](../crates/jaxe-gpu/src/slotfree.rs) |
 | `JAXE_SMART_TRIM` | [mips.rs](../crates/jaxe-gpu/src/mips.rs) |
 | `JAXE_SMEM_VEC` | [mod.rs](../crates/jaxe-shader/src/emit/mod.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs) |
 | `JAXE_SMOKE_POLARIS` | [host.rs](../crates/jaxe-gpu/src/host.rs), [alias_tests.rs](../crates/jaxe-gpu/src/resource/alias_tests.rs), [rt.rs](../crates/jaxe-gpu/src/rt.rs) |

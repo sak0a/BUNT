@@ -113,9 +113,11 @@ On both recording paths the shared blend setter passes four ones to D3D12 for a 
 
 ### Returning view descriptors on AMD
 
+By default a burst of ready slots goes back in parts: each frame's submissions return a sixteenth of them, at least 64, and more within 2 ms. A free returns one. No more than 8,192 ready slots are kept from the title's pool, and none while the card has less than 512 MiB of room under the target. `JAXE_SLOT_SPREAD=0` returns all of them in one call. The trial below keeps its own rules and goes before this one.
+
 Set `JAXE_NATIVE_SLOTS=1` and restart to spread a large group of ready descriptors over multiple calls to submit or free a view. This uses the worker requirements above and stays off even with `JAXE_NATIVE_TRIALS=1`. Remove the override and restart for the original behavior.
 
-Each ordinary call returns up to 256 slots, with a larger batch if needed to leave at most 3,072 stamped slots behind. The next poll in a later frame drains all ready slots. So does a poll with at least 16,384 queued entries, unknown memory headroom or less than 512 MiB of headroom. The three-frame hold and completion checks still apply. Delayed slots can hold textures longer and shift work onto the thread freeing a view.
+With the trial each ordinary call returns up to 256 slots, with a larger batch if needed to leave at most 3,072 stamped slots behind. The next poll in a later frame drains all ready slots. So does a poll with at least 16,384 queued entries, unknown memory headroom or less than 512 MiB of headroom. The three-frame hold and completion checks still apply. Delayed slots can hold textures longer and shift work onto the thread freeing a view.
 
 Check `native descriptor slot batches requested` for selection and `view slot returns` for activity. Set `JAXE_NATIVE_GPU_PROFILE=1` in a bench build on both sides of a comparison to see the same counters. For each caller, `batches`, `returned` and `return_us` accumulate across nonempty batches. Time covers removing the waiting marks, releasing holds, clearing descriptors and returning slots to the pool. Queue locking and fence stamping are included only in the broader slow submission measurement `slots_us`. The largest batch and longest return since the previous report appear as `peak_slots` and `peak_us`. Both lines repeat the shared totals `splits` and `early`. Check for splits, zero early returns, frame times, memory pressure and correct textures in motion.
 
