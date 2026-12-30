@@ -117,6 +117,35 @@ class FreezeRows(unittest.TestCase):
             self.assertNotIn("private", text)
             self.assertNotIn("bad", text)
 
+    def test_a_short_freeze_has_its_card_and_the_calls_its_threads_stood_in(self):
+        what = "jaxe_gpu::freeze"
+        listed, text = rows(
+            info(T - 20, "jaxe_gpu::heaps::apart", "a heap was long to make kind=Upload mib=128 ms=59 apart=false"),
+            info(T, what, 'freeze frame=9 cause=title_idle interval_us=71000 share_pct=60 phase=play draws=2400 '
+                          'draws_before=2400'),
+            info(T, what, "freeze card frame=9 begun=0 landed=28 flying_before=28 flying_after=0 none_begun_ms=71 "
+                          "dry_ms=30 stuck_ms=10 window_ms=140 engine_ms=60 engine_ours_ms=55 engine_system_ms=12 "
+                          "card_mib=9100 card_change_mib=-128 budget_mib=15000 budget_change_mib=0 demoted_mib=0 "
+                          "demoted_change_mib=0 shared_mib=900 shared_change_mib=128 asking_us=300"),
+            info(T, what, 'freeze stack frame=9 at_ms=30 to_ms=50 thread="submit" state=system noted="execute" '
+                          'call="NtGdiDdDDISubmitCommand" took_us=40 stack="win32u.dll+0x1 < secret.exe+0x2"'),
+            info(T, what, 'freeze stack frame=9 at_ms=31 to_ms=31 thread="jaxe-upload-arenas" state=? '
+                          'noted="host_memory" call="NtGdiDdDDICreateAllocation" took_us=9 stack="win32u.dll+0x9"'),
+            info(T, what, 'freeze stack frame=9 at_ms=33 to_ms=33 thread="Secret Name" state=run took_us=9 stack="a+0x9"'),
+            least=45)
+        self.assertEqual([(f["ms"], dict(f["near"])) for f in listed], [(71, {"heap": 1})])
+        self.assertIn("card: begun=0 landed=28 flying=28 none_begun=71 dry=30 stuck=10 window=140 engine=60 ours=55 "
+                      "system=12 card_mib=-128 shared_mib=+128 demoted_mib=0", text)
+        self.assertIn("submit(execute) NtGdiDdDDISubmitCommand 30..50", text)
+        self.assertIn("jaxe-upload-arenas(host_memory) NtGdiDdDDICreateAllocation 31..31", text)
+        self.assertRegex(text, r"\n +other - 33\.\.33\n")
+        self.assertNotIn("ecret", text)
+
+    def test_a_log_without_those_lines_is_printed_as_before(self):
+        listed, text = rows(info(T, "jaxe_gpu::freeze", "freeze frame=9 cause=save interval_us=180000 phase=play"))
+        self.assertEqual((listed[0]["card"], listed[0]["stacks"]), (None, []))
+        self.assertNotRegex(text, "card:|Threads:")
+
     def test_zero_and_absent_measurements_are_distinct(self):
         freeze = "freeze frame=9 cause=gpu interval_us=180000 phase=play draws=3000"
         named = info(T + 20, "jaxe_gpu::freeze", freeze)
@@ -157,7 +186,7 @@ class FreezeRows(unittest.TestCase):
         crates = HERE.parent / "crates"
         source = "".join((crates / p).read_text(encoding="utf-8") for p in (
             "jaxe-hle/src/modules/xgamesave.rs", "jaxe-hle/src/settings/menu.rs", "jaxe-gpu/src/fsr.rs",
-            "jaxe-gpu/src/host.rs", "jaxe-gpu/src/perflog.rs", "jaxe-gpu/src/heaps/ahead.rs",
+            "jaxe-gpu/src/host.rs", "jaxe-gpu/src/perflog.rs", "jaxe-gpu/src/heaps/ahead.rs", "jaxe-gpu/src/heaps/apart.rs",
             "jaxe-hle/src/modules/dstorage/store.rs", "jaxe-gpu/src/overlay/threads.rs", "jaxe-hle/src/modules/gameinput/stats.rs"))
         for text in [words for _, words, _ in freeze_rows.MARKS] + ["heaps made while their taker waited",
                                                                    "hardware sample {line}", "input starvation candidates",
@@ -165,6 +194,11 @@ class FreezeRows(unittest.TestCase):
                                                                    '"poll scheduling"', '"dstorage store: read"',
                                                                    '"dstorage store: written"', "since_start_mib"]:
             self.assertIn(text, source)
+        freeze = (crates / "jaxe-gpu/src/freeze.rs").read_text(encoding="utf-8")
+        for key in [key for _, key in freeze_rows.CARD] + ["at_ms", "to_ms", "thread", "noted", "call"]:
+            self.assertIn(f" {key} = ", freeze)
+        for line in ('"freeze card"', '"freeze stack"'):
+            self.assertIn(line, freeze)
         capture = (crates / "jaxe-gpu/src/capture.rs").read_text(encoding="utf-8")
         self.assertIn(f"WORLD_DRAWS: u64 = {freeze_rows.WORLD_DRAWS};", capture)
 

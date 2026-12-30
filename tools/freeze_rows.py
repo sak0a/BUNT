@@ -26,6 +26,7 @@ MARKS = (("save", "game save: update written", "ms"),
          ("reset", "frame reset asked", None),
          ("reset", "the title's upscaler context made", "took_ms"),
          ("submission", "slow submission begin", None),
+         ("heap", "a heap was long to make", "ms"),
          ("mark", "perf log: mark", None))
 FIELD = re.compile(r'\b(\w+)=("[^"]*"|\[[^\]]*\]|[^\s"\[]+)')
 
@@ -60,9 +61,40 @@ def measurements(named):
     return " ".join(parts)
 
 
+# What a `freeze card` line has, as it is printed: the submissions, then Windows' count of the card.
+CARD = (("begun", "begun"), ("landed", "landed"), ("flying", "flying_before"), ("none_begun", "none_begun_ms"),
+        ("dry", "dry_ms"), ("stuck", "stuck_ms"), ("window", "window_ms"), ("engine", "engine_ms"),
+        ("ours", "engine_ours_ms"), ("system", "engine_system_ms"), ("card_mib", "card_change_mib"),
+        ("shared_mib", "shared_change_mib"), ("demoted_mib", "demoted_mib"))
+CHANGES = {"card_mib", "shared_mib"}
+# Threads of the engine's own and the frame's parts have fixed names. Any other is another's.
+THREAD = re.compile(r"update|render|submit|events|queues|worker|(jaxe|upload)[a-z0-9 -]{1,32}")
+CALL = re.compile(r"Nt[A-Za-z0-9]{2,60}")
+NOTED = re.compile(r"[a-z_]{2,20}")
+
+
+def carded(row):
+    """The line of the card, numbers alone."""
+    parts = []
+    for name, key in CARD:
+        value = row.get(key, "")
+        if re.fullmatch(r"-?[0-9]{1,12}", value):
+            parts.append(f"{name}={int(value):+d}" if name in CHANGES else f"{name}={int(value)}")
+    return " ".join(parts)
+
+
+def stood(row):
+    """Where one thread stood: who, what it noted, the call into Windows and from when to when."""
+    who, call, noted = (row.get(k, "") for k in ("thread", "call", "noted"))
+    who = who if THREAD.fullmatch(who) else "other"
+    noted = f"({noted})" if NOTED.fullmatch(noted) else ""
+    call = call if CALL.fullmatch(call) else "-"
+    return f"{who}{noted} {call} {whole(row, 'at_ms')}..{whole(row, 'to_ms') or whole(row, 'at_ms')}"
+
+
 def read(text):
     """Trace rows and freeze lines by frame, the marks beside them and the samples of the PC."""
-    log = dict(rows={}, named={}, marks=[], samples=[], gaps=[], waited=None, store=None, wrote=None, first=None)
+    log = dict(rows={}, named={}, card={}, stacks=defaultdict(list), marks=[], samples=[], gaps=[], waited=None, store=None, wrote=None, first=None)
     for line in text.splitlines():
         found = LINE.match(ANSI.sub("", line))
         if not found:
@@ -83,6 +115,12 @@ def read(text):
         elif message.startswith("freeze frame="):
             row = fields(message)
             log["named"][whole(row, "frame")] = dict(row, end=at)
+        elif message.startswith("freeze card frame="):
+            row = fields(message)
+            log["card"][whole(row, "frame")] = carded(row)
+        elif message.startswith("freeze stack frame="):
+            row = fields(message)
+            log["stacks"][whole(row, "frame")].append(stood(row))
         elif message.startswith("heaps made while their taker waited"):
             log["waited"] = fields(message)
         elif message.startswith("dstorage store: read "):
@@ -180,7 +218,7 @@ def freezes(log, least_us):
             stages=sorted(((us / 1000, name) for name, us in row["stages"].items() if us >= 5000), reverse=True)[:3],
             gpu_ms=gpu / 1000 if gpu is not None else None, compiled=row.get("compiled"),
             storage_mb=row["storage_bytes"] / 1e6 if "storage_bytes" in row else None,
-            near=near, free_mib=free, reads=sample.get("page_reads_per_s"), details=measurements(named)))
+            card=log["card"].get(frame), stacks=log["stacks"].get(frame, []), near=near, free_mib=free, reads=sample.get("page_reads_per_s"), details=measurements(named)))
     return listed
 
 
@@ -198,6 +236,14 @@ def report(listed, log, name):
                      f"{dash(f['draws_before'], 'd'):>6} {said:<19} {dash(f['gpu_ms'], '.0f'):>6} "
                      f"{dash(f['poll_ms'], '.0f'):>7} {dash(f['compiled'], 'd'):>4} {dash(f['storage_mb'], '.1f'):>7} {f['free_mib'] or '-':>8} {f['reads'] or '-':>7} "
                      f"{details}{' | ' + near if near else ''}".rstrip())
+        if f["card"]:
+            lines.append(f"          card: {f['card']}")
+        lines += [f"          {s}" for s in f["stacks"]]
+    if any(f["card"] for f in listed):
+        lines.append("card: ms and MiB. dry: it had none of ours, stuck: some and none landed. window: between "
+                     "Windows' two counts, in which its busiest engine ran for all, for ours and for the system.")
+    if any(f["stacks"] for f in listed):
+        lines.append("Threads: the call into Windows each stood in (- none), first..last ms of the frame it was seen there.")
     if any(f["poll_ms"] is not None for f in listed):
         lines.append("poll_ms shows a nearby report's interval peak. The log does not say when the gap occurred.")
     groups = defaultdict(list)
