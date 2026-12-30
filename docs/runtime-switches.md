@@ -14,6 +14,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_AIM_STREAMING` | [stage.rs](../crates/jaxe-gpu/src/descriptor/stage.rs), [perf_flags.rs](../crates/jaxe-gpu/src/perf_flags.rs) |
 | `JAXE_AL2_FG` | [antilag.rs](../crates/jaxe-gpu/src/antilag.rs) |
 | `JAXE_AL2_GUARD` | [antilag.rs](../crates/jaxe-gpu/src/antilag.rs) |
+| `JAXE_ALIAS_BUFFER_GUARD` | [poolheap.rs](../crates/jaxe-gpu/src/poolheap.rs) |
 | `JAXE_ALIAS_HEAP_MAX_MB` | [poolheap.rs](../crates/jaxe-gpu/src/poolheap.rs) |
 | `JAXE_ALIAS_OWN` | [poolheap.rs](../crates/jaxe-gpu/src/poolheap.rs) |
 | `JAXE_ALIAS_PACK_SEARCH` | [poolheap.rs](../crates/jaxe-gpu/src/poolheap.rs) |
@@ -381,6 +382,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_LEGACY_GPU` | [legacy_gpu.rs](../crates/jaxe-gpu/src/legacy_gpu.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_LEG_IK_GUARD` | [leg_ik.rs](../crates/jaxe-loader/src/guards/leg_ik.rs) |
 | `JAXE_LENS_GHOSTS` | [optics.rs](../crates/jaxe-shader/src/emit/optics.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs), [jaxe.ps1](../release/jaxe.ps1) |
+| `JAXE_LIGHTING_COLOR` | [color.rs](../crates/jaxe-gpu/src/flash/color.rs) |
 | `JAXE_LIGHTING_DEEP` | [lighting_probe.rs](../crates/jaxe-gpu/src/lighting_probe.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_LIGHTING_DXC` | [build.rs](../apps/jaxe/build.rs) |
 | `JAXE_LIGHTING_EDGES` | [edge.rs](../crates/jaxe-gpu/src/lighting_probe/edge.rs) |
