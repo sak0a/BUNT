@@ -825,6 +825,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_TEST_SPIKE_ATTRIBUTION` | [hitches.rs](../crates/jaxe-gpu/src/host/hitches.rs) |
 | `JAXE_TEST_SPLIT_DEFAULT` | [stream_work.rs](../crates/jaxe-gpu/src/stream_work.rs) |
 | `JAXE_TEST_STARTUP_CASE` | [startup_tests.rs](../crates/jaxe-gpu/src/pipeline/make/startup_tests.rs) |
+| `JAXE_TEST_STORE_FAILED_OPEN` | [store.rs](../crates/jaxe-hle/src/modules/dstorage/store.rs) |
 | `JAXE_TEST_STORE_WRITES` | [store.rs](../crates/jaxe-hle/src/modules/dstorage/store.rs) |
 | `JAXE_TEST_STORY_LABELS` | [labels.rs](../crates/jaxe-hle/src/settings/menu/labels.rs) |
 | `JAXE_TEST_STREAM_BURSTS` | [stage.rs](../crates/jaxe-gpu/src/descriptor/stage.rs) |

@@ -267,14 +267,25 @@ pub(crate) fn open(dir: PathBuf) {
                     write(store, files);
                 }
                 Err(error) => {
-                    STATE.store(FAILED, Release);
+                    failed_to_start();
                     tracing::warn!(dir = %dir.display(), %error, "dstorage store: cannot be opened; nothing is stored or served");
                 }
             }
         });
     if started.is_err() {
-        STATE.store(FAILED, Release);
+        failed_to_start();
     }
+}
+
+/// Workers may already have queued copies during LOADING. Close the
+/// writer before draining so even a producer between keep and put cannot
+/// leave a copy behind with no writer to take it.
+fn failed_to_start() {
+    WRITING.store(false, Release);
+    if let Some(store) = STORE.get() {
+        store.discard_pending();
+    }
+    STATE.store(FAILED, Release);
 }
 
 /// The store's identity: its format and the decoder (its source and
@@ -1122,6 +1133,51 @@ pub(crate) fn report() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn failed_open_releases_queued_and_late_copies() {
+        // The global store and producer counters must belong to this test.
+        const CHILD: &str = "JAXE_TEST_STORE_FAILED_OPEN";
+        if std::env::var_os(CHILD).is_none() {
+            let out = std::process::Command::new(std::env::current_exe().unwrap())
+                .args([
+                    "--exact",
+                    "--nocapture",
+                    "modules::dstorage::store::tests::failed_open_releases_queued_and_late_copies",
+                ])
+                .env(CHILD, "1")
+                .output()
+                .unwrap();
+            let stdout = String::from_utf8_lossy(&out.stdout);
+            let stderr = String::from_utf8_lossy(&out.stderr);
+            assert!(
+                out.status.success() && stdout.contains("1 passed"),
+                "{stdout}{stderr}"
+            );
+            return;
+        }
+
+        assert!(STORE.set(Store::new(Path::new("."), 1 << 20)).is_ok());
+        STATE.store(LOADING, Release);
+        let file = fake_file("opening.rpf");
+        let make = |at| wanted(&request(BCPACK, at, 4096), Some(&file)).unwrap();
+        let first = make(0);
+        let second = make(4096);
+        let queued = first.keep(&[1; 4096]).unwrap();
+        let later = second.keep(&[2; 4096]).unwrap();
+        first.put(queued);
+        let store = STORE.get().unwrap();
+        assert_eq!(store.queue.lock().unwrap().len(), 1);
+        assert_eq!(PENDING.load(Relaxed), 8192);
+
+        // A producer can finish delivery after the store has failed.
+        failed_to_start();
+        second.put(later);
+        assert_eq!(PENDING.load(Relaxed), 0);
+        assert!(store.queue.lock().unwrap().is_empty());
+        assert!(PENDING_KEYS.lock().unwrap().is_empty());
+        assert!(wanted(&request(BCPACK, 8192, 4096), Some(&file)).is_none());
+    }
 
     #[test]
     fn pending_write_is_unique_until_dropped() {
