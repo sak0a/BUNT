@@ -250,19 +250,52 @@ pub fn input(held: u32, anything: bool) -> bool {
 /// The pause menu's Store entry hands off to a dedicated confirmation.
 static ASK_QUIT: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
-/// Opens the menu on Quit to desktop at its next poll.
+/// Keep a second request out until the worker finishes. If the OS cannot
+/// start the worker, dropping its closure must release the request too.
+struct FrameReset<'a>(&'a std::sync::atomic::AtomicBool);
+
+impl<'a> FrameReset<'a> {
+    fn begin(running: &'a std::sync::atomic::AtomicBool) -> Option<Self> {
+        if running.swap(true, std::sync::atomic::Ordering::AcqRel) {
+            return None;
+        }
+        Some(Self(running))
+    }
+}
+
+impl Drop for FrameReset<'_> {
+    fn drop(&mut self) {
+        self.0.store(false, std::sync::atomic::Ordering::Release);
+    }
+}
+
+#[test]
+fn a_refused_worker_allows_a_later_frame_reset() {
+    let running = std::sync::atomic::AtomicBool::new(false);
+    let first = FrameReset::begin(&running).unwrap();
+    let worker = move || drop(first);
+    assert!(FrameReset::begin(&running).is_none());
+    // Thread creation failed. The worker closure never runs.
+    drop(worker);
+    let retry = FrameReset::begin(&running).unwrap();
+    assert!(FrameReset::begin(&running).is_none());
+    drop(retry);
+    assert!(FrameReset::begin(&running).is_some());
+}
+
 /// The title's frame reset (the renderer's resources made again), the way an F10 change of a restart-list option
 /// asks for it: "taa" toggled and put back 2 s later. Fixes the flickering shadows and lights some starts have after
 /// a loading screen (testers: any F10 change of that kind cured it). On its own thread; a second ask while one runs
 /// is dropped.
 pub fn reset_frame(why: &'static str) {
     static RUNNING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
-    if RUNNING.swap(true, std::sync::atomic::Ordering::AcqRel) {
+    let Some(reset) = FrameReset::begin(&RUNNING) else {
         return;
-    }
+    };
     let _ = std::thread::Builder::new()
         .name("jaxe frame reset".into())
         .spawn(move || {
+            let _reset = reset;
             for step in 0..2 {
                 {
                     jaxe_gpu::freeze::reset_asked();
@@ -290,7 +323,6 @@ pub fn reset_frame(why: &'static str) {
                 }
                 std::thread::sleep(Duration::from_secs(2));
             }
-            RUNNING.store(false, std::sync::atomic::Ordering::Release);
         });
 }
 /// The value of "taa" put back after [`reset_frame`].
@@ -331,6 +363,7 @@ pub fn reset_test_thread() {
         });
 }
 
+/// Opens the menu on Quit to desktop at its next poll.
 pub fn ask_quit() {
     ASK_QUIT.store(true, std::sync::atomic::Ordering::Relaxed);
 }
