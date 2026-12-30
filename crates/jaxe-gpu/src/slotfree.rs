@@ -69,7 +69,8 @@
 //! next ones do not add to them. Not all at once: a fast drive that frees
 //! 1,000 slots a frame has some 7,000 waiting, and a small card falls below
 //! that room again and again, each time with a stand of 70 ms on the title's
-//! thread that freed the next one.
+//! thread that freed the next one. Only a texture that found no memory has
+//! them all at once ([`send_for_memory`]).
 //!
 //! On since six laps on an RX 9070 XT, over the city at 60 m/s. Without it 8
 //! to 14 submissions a lap stood for 5 ms and more, up to 9.9, mostly for the
@@ -293,6 +294,24 @@ impl Queue {
         self.entries.partition_point(|w| w.stamp != 0 && w.stamp <= finished)
     }
 
+    /// The oldest slot, off the queue, if its wait is over.
+    fn next_ready(&mut self, frame: u64, started: u64, finished: u64) -> Option<Waiting> {
+        self.stamp(frame, started);
+        let first = self.entries.front()?;
+        if first.stamp == 0 || finished < first.stamp {
+            return None;
+        }
+        self.stamped -= 1;
+        self.entries.pop_front()
+    }
+
+    /// `waited` is the oldest again ([`Queue::next_ready`]).
+    fn put_back(&mut self, waited: Waiting) {
+        self.entries.push_front(waited);
+        self.stamped += 1;
+        HAS_WAITING.store(true, Release);
+    }
+
     /// How many of the `ready` slots may go back now. What is above
     /// [`CARRY`] always does: the title's pool must not run dry.
     fn allowed(&mut self, by: By, short: bool, frame: u64, ready: usize, spent: Duration) -> usize {
@@ -504,6 +523,51 @@ pub(crate) fn send() -> usize {
             return sent;
         }
     }
+}
+
+/// All slots whose wait is over go back now, for a texture that found no
+/// memory (`crate::oom`), which they hold: a texture is made once, and a long
+/// call is better than one that stays missing. The caller may hold locks of the
+/// layer's, as a rule that of a heap of views whose slot it makes. That lock
+/// is not waited for ([`crate::descriptor::view_slot_returning_now`]): the slot
+/// that needs it and those behind it go back their usual way. One caller at a
+/// time. How many went.
+pub(crate) fn send_for_memory() -> usize {
+    let push = PUSH.load(Relaxed);
+    if push == 0 || !HAS_WAITING.load(Acquire) {
+        return 0;
+    }
+    // SAFETY: as in [`finish_send`].
+    let push: extern "system" fn(u64) -> u64 = unsafe { std::mem::transmute(push) };
+    let (frame, started, finished) = (crate::frame::current(), crate::host::started(), crate::host::finished());
+    let queue = || QUEUE.lock().unwrap_or_else(|e| e.into_inner());
+    let mut sent = 0;
+    loop {
+        let Some(waited) = queue().next_ready(frame, started, finished) else {
+            break;
+        };
+        let slot = waited.slot;
+        let returning = || {
+            if let Some(w) = WAITING.lock().unwrap_or_else(|e| e.into_inner()).as_mut() {
+                w.remove(&slot);
+            }
+        };
+        if !crate::descriptor::view_slot_returning_now(slot, returning) {
+            queue().put_back(waited);
+            break;
+        }
+        FRAME[PUSHED].fetch_add(1, Relaxed);
+        FRAME[WAITED_FRAMES].fetch_add(frame.saturating_sub(waited.frame), Relaxed);
+        push(slot);
+        sent += 1;
+    }
+    sent
+}
+
+/// The slots that wait.
+#[cfg(test)]
+pub(crate) fn waiting_for_test() -> usize {
+    QUEUE.lock().unwrap().entries.len()
 }
 
 struct Returns {

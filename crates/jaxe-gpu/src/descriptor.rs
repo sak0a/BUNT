@@ -436,6 +436,21 @@ pub(crate) fn view_slot_returning(handle: u64) {
     }
 }
 
+/// [`view_slot_returning`] for a caller that may hold any lock of the
+/// layer's: `false`, and nothing was done, where that would mean to wait for
+/// the heap's ([`host::HostHeap::try_return`]). `returning` comes first if it
+/// is done.
+pub(crate) fn view_slot_returning_now(handle: u64, returning: impl FnOnce()) -> bool {
+    let Some((heap, index)) = shader_slot(handle) else {
+        // Its heap is gone.
+        returning();
+        crate::texevents::slot_returning_by(handle, || {});
+        return true;
+    };
+    let host = heap.host.get().and_then(Option::as_ref);
+    host.is_some_and(|host| host.try_return(index, handle, returning))
+}
+
 /// Makes the host slot for the record at `handle` again, whatever it was
 /// made from (`crate::rt`: a structure view whose top level was built
 /// since; a submission's drain: a slot that shows a loaded handle whose
@@ -2566,6 +2581,86 @@ mod tests {
             let walked = crate::texevents::WALKED.load(Relaxed);
             assert!(walked <= u64::from(N), "{walked} looks at {N} slots in {frames} frames");
         }
+    }
+
+    /// A texture as `crate::texheap` and `crate::resource` make one, on a card
+    /// that has room for it once none of `textures` is held any more.
+    fn made_for(textures: &[windows::Win32::Graphics::Direct3D12::ID3D12Resource]) -> (bool, usize) {
+        let mut tries = 0;
+        let answer = crate::oom::once_more(|| {
+            tries += 1;
+            if textures.iter().any(|t| crate::heaps::stand_in::holders(t) > 1) {
+                windows::Win32::Foundation::E_OUTOFMEMORY
+            } else {
+                windows::Win32::Foundation::S_OK
+            }
+        });
+        (answer.is_ok(), tries)
+    }
+
+    /// `N` slots that the title freed, whose lists have run, with the textures
+    /// they hold.
+    fn a_street_that_waits<const N: u32>() -> (
+        Box<super::Heap>,
+        Vec<windows::Win32::Graphics::Direct3D12::ID3D12Resource>,
+    ) {
+        crate::cardmem::set_room(Some(0));
+        crate::slotfree::placed(to_the_pool as *const () as usize);
+        let heap = super::test_view_heaps_in_one_place(N)();
+        let textures = a_street(&heap, N);
+        (0..N).for_each(|i| crate::texevents::released(street_at(i) as usize, 1 << 16));
+        crate::host::test_finished(crate::host::test_started());
+        submission();
+        (0..N).for_each(|i| free_slot(heap.handle(i).unwrap()));
+        crate::frame::pass_for_test(3);
+        crate::host::test_finished(crate::host::test_started());
+        (heap, textures)
+    }
+
+    /// The card is full of what freed slots hold, and still runs a submission
+    /// that may read it. The texture that found no room is made after all.
+    #[test]
+    fn a_texture_that_finds_no_memory_gets_that_of_the_freed_slots() {
+        if crate::host::test_card::apart() {
+            return;
+        }
+        let (heap, textures) = a_street_that_waits::<3000>();
+        // (The first ask stamps them.)
+        assert_eq!(crate::slotfree::waiting_for_test(), 3000);
+        crate::frame::pass_for_test(1);
+        submission();
+        let waiting = crate::slotfree::waiting_for_test();
+        assert!((1..3000).contains(&waiting), "{waiting}");
+        let running = crate::host::test_started();
+        let card = std::thread::spawn(move || {
+            std::thread::sleep(std::time::Duration::from_millis(20));
+            crate::host::test_finished(running);
+        });
+        assert_eq!(made_for(&textures), (true, 2));
+        card.join().unwrap();
+        assert_eq!(crate::slotfree::waiting_for_test(), 0);
+        let host = heap.host.get().unwrap().as_ref().unwrap();
+        assert!((0..3000).all(|i| host.shown_for_test(i) == (0, None)), "null, each of them");
+    }
+
+    /// The same as a slot of that heap is made, whose lock the thread has: it
+    /// waits for nobody, and the slots go back the usual way.
+    #[test]
+    fn a_texture_made_for_a_slot_does_not_wait_for_its_own_heap() {
+        if crate::host::test_card::apart() {
+            return;
+        }
+        let (heap, textures) = a_street_that_waits::<100>();
+        let host = heap.host.get().unwrap().as_ref().unwrap();
+        assert_eq!(host.while_making(|| made_for(&textures)), (false, 1));
+        assert_eq!(crate::slotfree::waiting_for_test(), 100);
+        assert!(textures.iter().all(|t| crate::heaps::stand_in::holders(t) > 1), "none is let go unmade");
+        for _ in 0..3 {
+            submission();
+            crate::frame::pass_for_test(1);
+        }
+        assert_eq!(crate::slotfree::waiting_for_test(), 0);
+        assert!(textures.iter().all(|t| crate::heaps::stand_in::holders(t) == 1));
     }
 
     /// What lingers in a freed slot is not lost where its hold ends before it

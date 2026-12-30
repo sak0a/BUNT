@@ -2226,11 +2226,11 @@ impl HostHeap {
             }
         }
         #[cfg(not(feature = "diagnostics"))]
-        let mut made = self.made.lock().unwrap_or_else(|e| e.into_inner());
+        let made = self.made.lock().unwrap_or_else(|e| e.into_inner());
         // For a draw, the wait is timed only when another thread holds
         // the lock.
         #[cfg(feature = "diagnostics")]
-        let mut made = {
+        let made = {
             let free = if for_draw {
                 drawstat::add(drawstat::LOOKED, 1);
                 self.made.try_lock().ok()
@@ -2243,6 +2243,56 @@ impl HostHeap {
                 self.made.lock().unwrap_or_else(|e| e.into_inner())
             })
         };
+        self.make_locked(made, index, handle, by, again)
+    }
+
+    /// The freed slot `index` of the record at `handle` is made null and lets
+    /// go of what it showed, as `crate::slotfree` gives it back to the title's
+    /// pool, for a caller that may hold any lock of the layer's: `false`, and
+    /// nothing was done, where the lock over `made` is taken. It is the
+    /// caller's own if a view it makes made the texture that found no memory,
+    /// and another thread that has it may wait for a lock of the caller's.
+    /// `returning` comes first under it.
+    pub(super) fn try_return(&self, index: u32, handle: u64, returning: impl FnOnce()) -> bool {
+        use std::sync::TryLockError;
+        let made = match self.made.try_lock() {
+            Ok(made) => made,
+            Err(TryLockError::Poisoned(e)) => e.into_inner(),
+            Err(TryLockError::WouldBlock) => return false,
+        };
+        returning();
+        let mut made = Some(made);
+        let mut null = || {
+            if let Some(made) = made.take() {
+                let _ = self.make_locked(made, index, handle, By::Drain, false);
+            }
+        };
+        if !crate::texevents::slot_returning_by(handle, &mut null)
+            && (jaxe_shader::emit::host_is_amd_vendor() || self.keeps(index))
+        {
+            null();
+        }
+        true
+    }
+
+    /// `run` with the lock over `made` held, as a making has it.
+    #[cfg(test)]
+    pub(crate) fn while_making<R>(&self, run: impl FnOnce() -> R) -> R {
+        let _made = self.made.lock().unwrap_or_else(|e| e.into_inner());
+        run()
+    }
+
+    /// [`HostHeap::make_from`] from where the lock over `made` is held.
+    #[inline]
+    fn make_locked(
+        &self,
+        mut made: std::sync::MutexGuard<'_, Vec<u64>>,
+        index: u32,
+        handle: u64,
+        by: By,
+        again: bool,
+    ) -> Option<View> {
+        let for_draw = matches!(by, By::Draw | By::HeapPass);
         let [tag, i, generation] = super::read_record::<3>(handle);
         // Generations start at 1, so a made slot's key is never 0.
         let key = u64::from(generation) << 32 | u64::from(i);

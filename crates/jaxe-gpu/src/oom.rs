@@ -19,12 +19,15 @@
 //! - A texture is made once more at once if there was memory to let go
 //!   ([`once_more`]), and its refusal stands. Later is too late for it: the
 //!   uploads and the title's layout changes of the time between are lost.
+//!   Freed view slots hold textures (`crate::slotfree`), so all that may go
+//!   back do first, and the card is waited for, which may still read them.
 //!
 //! `JAXE_OOM_RETRY=0`: a refusal for want of memory is kept like any other.
 
 use std::cell::Cell;
-use std::sync::OnceLock;
 use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering::Relaxed};
+use std::sync::{Mutex, OnceLock};
+use std::time::Duration;
 
 use windows::Win32::Foundation::{E_OUTOFMEMORY, ERROR_COMMITMENT_LIMIT, ERROR_NOT_ENOUGH_MEMORY};
 use windows::core::HRESULT;
@@ -248,16 +251,45 @@ impl<T> Again<T> {
 /// The least time between two passes of [`give_back`], ms.
 const PASS_EVERY: u64 = 250;
 
-/// Lets go of memory the layer keeps for speed alone, the empty heaps of
-/// placed buffers and of texture objects. Whether there was any.
+/// The longest wait for the card in a pass, three frames of 30 a second, and
+/// the least time between two of them, ms.
+const STAND: Duration = Duration::from_millis(100);
+const STAND_EVERY: u64 = 1_000;
+
+/// The passes of [`give_back`].
+struct Passes {
+    next: u64,
+    next_stand: u64,
+    /// When the last one ended, and whether there was memory to let go.
+    ended: u64,
+    gave: bool,
+}
+
+/// Held for the whole of a pass, by a thread that waits for no lock its
+/// callers may have.
+static PASSES: Mutex<Passes> = Mutex::new(Passes { next: 0, next_stand: 0, ended: 0, gave: false });
+
+/// Lets go of memory the layer keeps for speed alone: the textures that freed
+/// view slots hold, the empty heaps of placed buffers and of texture objects.
+/// Whether there was any. One refused while another thread does this waits for
+/// it, and what that found is its answer.
 fn give_back() -> bool {
-    static NEXT: AtomicU64 = AtomicU64::new(0);
-    let (now, next) = (now_ms(), NEXT.load(Relaxed));
-    now >= next
-        && NEXT
-            .compare_exchange(next, now + PASS_EVERY, Relaxed, Relaxed)
-            .is_ok()
-        && crate::heaps::trim_empty(now, Some(0), false).1 + crate::texslab::give_back() > 0
+    let refused = now_ms();
+    let mut passes = PASSES.lock().unwrap_or_else(|e| e.into_inner());
+    let now = now_ms();
+    if now < passes.next {
+        return passes.gave && passes.ended >= refused;
+    }
+    passes.next = now + PASS_EVERY;
+    let slots = crate::slotfree::send_for_memory();
+    if slots > 0 && now >= passes.next_stand {
+        passes.next_stand = now + STAND_EVERY;
+        crate::host::wait_for_memory(STAND);
+        tracing::info!(slots, ms = now_ms() - now, "a texture found no memory: freed view slots went back at once");
+    }
+    let bytes = crate::heaps::trim_empty(now, Some(0), false).1 + crate::texslab::give_back();
+    (passes.ended, passes.gave) = (now_ms(), slots > 0 || bytes > 0);
+    passes.gave
 }
 
 /// `make`, for what nobody can make later: a texture whose uploads and
@@ -467,6 +499,25 @@ mod tests {
         );
         assert_eq!(run(&[E_OUTOFMEMORY], false), (E_OUTOFMEMORY, 1, 1));
         assert_eq!(run(&[E_INVALIDARG], true), (E_INVALIDARG, 1, 0));
+    }
+
+    /// One refused while another thread lets go of memory waits for that and
+    /// then has it too. The next one gets no pass so soon.
+    #[test]
+    fn a_pass_serves_all_who_were_refused_until_it_ended() {
+        if crate::host::test_card::apart() {
+            return;
+        }
+        let mut passes = PASSES.lock().unwrap();
+        let other = std::thread::spawn(give_back);
+        std::thread::sleep(Duration::from_millis(30));
+        assert!(!other.is_finished());
+        let now = now_ms();
+        *passes = Passes { next: now + 60_000, next_stand: 0, ended: now, gave: true };
+        drop(passes);
+        assert!(other.join().unwrap());
+        std::thread::sleep(Duration::from_millis(20));
+        assert!(!give_back());
     }
 
     #[test]

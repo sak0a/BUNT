@@ -3828,6 +3828,11 @@ pub(crate) fn slot_freed(handle: u64) {
 /// any thread, whose making finds no hold and is made as from nothing.
 /// Returns true when this already refreshed the host slot.
 pub(crate) fn slot_returning(handle: u64) -> bool {
+    slot_returning_by(handle, || crate::descriptor::mirror_now(handle))
+}
+
+/// [`slot_returning`], the host slot made null by `null`.
+pub(crate) fn slot_returning_by(handle: u64, null: impl FnOnce()) -> bool {
     if FREED_COUNT.load(Relaxed) == 0 {
         return false;
     }
@@ -3845,7 +3850,7 @@ pub(crate) fn slot_returning(handle: u64) -> bool {
         FREED_MOST[0].fetch_max(subs, Relaxed);
         FREED_MOST[1].fetch_max(frames, Relaxed);
     }
-    crate::descriptor::mirror_now(handle);
+    null();
     hold_over(handle, f.lingers);
     true
 }

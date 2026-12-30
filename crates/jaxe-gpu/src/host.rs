@@ -2212,6 +2212,40 @@ pub(crate) fn retire_vec<T: 'static>(objects: Vec<T>) {
     }
 }
 
+thread_local! {
+    /// This thread builds the submission started last ([`Building`]).
+    static BUILDING: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// [`BUILDING`] until it goes.
+struct Building(());
+
+impl Building {
+    fn begin() -> Self {
+        BUILDING.set(true);
+        Self(())
+    }
+}
+
+impl Drop for Building {
+    fn drop(&mut self) {
+        BUILDING.set(false);
+    }
+}
+
+/// Waits until the submissions started so far have finished and what waited
+/// for them is gone, `most` long: a texture found no memory (`crate::oom`).
+/// For a caller with locks of the layer's: it asks for a count alone, and who
+/// drops what is over may wait for such a lock no longer than `most`. The
+/// submission this thread builds would never finish meanwhile.
+pub(crate) fn wait_for_memory(most: std::time::Duration) {
+    let last = started() - u64::from(BUILDING.get());
+    let since = std::time::Instant::now();
+    while BURIED.load(Ordering::Acquire) < last && since.elapsed() < most {
+        std::thread::sleep(std::time::Duration::from_millis(1));
+    }
+}
+
 /// For the tests: `run` with a submission counted as running until it calls
 /// what it is given. Run alone.
 #[cfg(test)]
@@ -2225,11 +2259,15 @@ pub(crate) fn with_a_submission_running(run: impl FnOnce(&dyn Fn())) {
     assert_eq!(started(), finished());
 }
 
+/// The last submission whose [`bury`] is over.
+static BURIED: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
 /// Drops what waited for submissions up to `finished`.
 fn bury(finished: u64) {
     let done: Vec<(u64, Retired)> = {
         let mut retired = RETIRED.lock().unwrap_or_else(|e| e.into_inner());
         if retired.is_empty() {
+            BURIED.fetch_max(finished, Ordering::Release);
             return;
         }
         let (done, keep) = std::mem::take(&mut *retired)
@@ -2241,29 +2279,33 @@ fn bury(finished: u64) {
     if !done.is_empty() && crate::frame_work::enabled() {
         // Only completed flights enter the FIFO. Full/disconnected queues fall
         // back to release on this thread without waiting for the worker.
-        type Batch = Vec<(u64, Retired)>;
+        type Batch = (u64, Vec<(u64, Retired)>);
         static TX: OnceLock<Option<std::sync::mpsc::SyncSender<Batch>>> = OnceLock::new();
         if let Some(tx) = TX.get_or_init(|| {
             let (tx, rx) = std::sync::mpsc::sync_channel::<Batch>(2);
             std::thread::Builder::new()
                 .name("gpu-release".into())
                 .spawn(move || {
-                    while let Ok(batch) = rx.recv() {
+                    while let Ok((finished, batch)) = rx.recv() {
                         drop(batch);
+                        BURIED.fetch_max(finished, Ordering::Release);
                     }
                 })
                 .ok()?;
             Some(tx)
         }) {
-            if tx.try_send(done).is_ok() {
-                crate::frame_work::note(crate::frame_work::Retired);
-            } else {
+            if let Err(back) = tx.try_send((finished, done)) {
+                drop(back);
+                BURIED.fetch_max(finished, Ordering::Release);
                 crate::frame_work::note(crate::frame_work::Synchronous);
+            } else {
+                crate::frame_work::note(crate::frame_work::Retired);
             }
             return;
         }
     }
     drop(done);
+    BURIED.fetch_max(finished, Ordering::Release);
 }
 
 /// A submission more starts, for a test in a process of its own: its number.
@@ -15049,6 +15091,7 @@ impl Host {
         let returned = crate::slotfree::send();
         let slots = std::time::Instant::now();
         let this_submission = STARTED.fetch_add(1, Ordering::AcqRel) + 1;
+        let _building = Building::begin();
         if dred_on() {
             for list in runs {
                 remember_markers(list, this_submission);
