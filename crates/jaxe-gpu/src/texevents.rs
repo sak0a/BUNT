@@ -503,6 +503,7 @@ pub(crate) struct Hosted {
     // level changes use a separate texture, even if a clear is still queued.
     paint_selected: AtomicBool,
     pub(crate) bound_at: AtomicU64,
+    pub(crate) sampled_at: Option<Arc<AtomicU64>>,
     /// The kind of event that made it (not [`AGAIN`]), or [`MIP_HANDLE`].
     kind: usize,
     /// It has had a drain: it is in the shader-read state.
@@ -603,6 +604,8 @@ impl Hosted {
             first_tiled: 0,
             paint_selected: AtomicBool::new(false),
             bound_at: AtomicU64::new(0),
+            sampled_at: (kind == MIP_HANDLE && crate::mip_samples::requested())
+                .then(|| Arc::new(AtomicU64::new(0))),
             kind,
             ready: AtomicBool::new(false),
             sent: AtomicU64::new(0),
@@ -668,6 +671,7 @@ impl Hosted {
             first_tiled: 0,
             paint_selected: AtomicBool::new(false),
             bound_at: AtomicU64::new(0),
+            sampled_at: self.sampled_at.as_ref().map(|_| Arc::new(AtomicU64::new(0))),
             kind: self.kind,
             ready: AtomicBool::new(false),
             sent: AtomicU64::new(0),
@@ -1555,7 +1559,10 @@ impl std::hash::Hash for ReadyKey {
     }
 }
 
+mod hot_pages;
+
 struct CachedRow {
+    hits: u8,
     data: Arc<Vec<u8>>,
     recent: bool,
     protected: bool,
@@ -1571,7 +1578,16 @@ struct ReadyRows {
 }
 
 impl ReadyRows {
-    fn lookup(&mut self, key: &ReadyKey, total: usize) -> Option<Arc<Vec<u8>>> {
+    fn shared_hit(cache: &Mutex<Self>, key: &ReadyKey, total: usize) -> Option<Arc<Vec<u8>>> {
+        let (bytes, hot) = cache.lock().unwrap_or_else(|e| e.into_inner()).lookup(key, total)?;
+        // Drop the cache guard before starting or notifying the page worker.
+        if hot {
+            hot_pages::hit(&bytes);
+        }
+        Some(bytes)
+    }
+
+    fn lookup(&mut self, key: &ReadyKey, total: usize) -> Option<(Arc<Vec<u8>>, bool)> {
         let row = self.entries.get_mut(key)?;
         if row.data.len() != total {
             return None;
@@ -1580,7 +1596,8 @@ impl ReadyRows {
             crate::gpu_cost::gates::note(&crate::gpu_cost::gates::ROW_PROTECTED_HITS);
         }
         row.recent = true;
-        Some(Arc::clone(&row.data))
+        row.hits = row.hits.wrapping_add(1);
+        Some((Arc::clone(&row.data), row.hits % 4 == 0))
     }
 
     fn insert(&mut self, key: ReadyKey, bytes: Arc<Vec<u8>>) {
@@ -1636,7 +1653,7 @@ impl ReadyRows {
         self.bytes += bytes.len();
         let key = Arc::new(key);
         self.clock.push_back(key.clone());
-        self.entries.insert(key, CachedRow { data: bytes, recent: false, protected: false });
+        self.entries.insert(key, CachedRow { data: bytes, recent: false, protected: false, hits: 0 });
     }
 }
 
@@ -1786,13 +1803,9 @@ fn cached_rows(
     mip: bool,
 ) -> bool {
     static CACHE: OnceLock<Mutex<ReadyRows>> = OnceLock::new();
-    let lock = || {
-        CACHE
-            .get_or_init(Default::default)
-            .lock()
-            .unwrap_or_else(|e| e.into_inner())
-    };
-    let mut hit = lock().lookup(&key, total as usize);
+    let cache = CACHE.get_or_init(Default::default);
+    let lock = || cache.lock().unwrap_or_else(|e| e.into_inner());
+    let mut hit = ReadyRows::shared_hit(cache, &key, total as usize);
     let disk = if hit.is_none() {
         disk_rows::cache(&key, total)
     } else {
@@ -7117,12 +7130,13 @@ mod tests {
             rows.admit(make(base), Arc::new(vec![base as u8; 4]), 8, 2);
         }
         assert!(rows.lookup(&make(0), 5).is_none());
-        let inflight = rows.lookup(&make(0), 4).unwrap();
+        let (inflight, hot) = rows.lookup(&make(0), 4).unwrap();
+        assert!(!hot);
         rows.admit(make(2), Arc::new(vec![2; 4]), 8, 2);
         assert!(rows.lookup(&make(1), 4).is_none());
-        assert_eq!(&**rows.lookup(&make(0), 4).unwrap(), &[0; 4]);
+        assert_eq!(&**rows.lookup(&make(0), 4).unwrap().0, &[0; 4]);
         rows.admit(make(2), Arc::new(vec![9; 4]), 8, 2);
-        assert_eq!(&**rows.lookup(&make(2), 4).unwrap(), &[2; 4]);
+        assert_eq!(&**rows.lookup(&make(2), 4).unwrap().0, &[2; 4]);
         rows.admit(make(3), Arc::new(vec![3; 8]), 8, 2);
         assert_eq!((rows.bytes, rows.entries.len(), rows.clock.len()), (8, 1, 1));
         assert_eq!(&**inflight, &[0; 4]);

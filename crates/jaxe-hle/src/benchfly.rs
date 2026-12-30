@@ -489,6 +489,18 @@ fn street_route_rejects_repeated_and_invalid_positions() {
     assert!(street_points("0 1 2\n0 1 2\n1 2 3").is_none());
 }
 
+pub(crate) fn queued_route(text: &str) -> Option<Vec<[f32; 3]>> {
+    match text.trim() {
+        "loop-forward" => Some(ROUTE.to_vec()),
+        "loop-reverse" => {
+            let mut points = ROUTE.to_vec();
+            points[1..].reverse();
+            Some(points)
+        }
+        _ => Some(scene(text)?.to_vec()),
+    }
+}
+
 fn drive(plan: &Plan, log: &TpLog) -> Result<String, String> {
     log.say("waiting for shaders before menu input, then for the world");
     wait_world(plan, log)?;
@@ -505,9 +517,9 @@ fn drive(plan: &Plan, log: &TpLog) -> Result<String, String> {
         let path = PathBuf::from(var("JAXE_HISTORY_DIR").ok_or("no history folder")?)
             .join("next-route.txt");
         let text = std::fs::read_to_string(&path).map_err(|e| e.to_string())?;
-        let points = scene(&text).ok_or("invalid bookmarked scene")?;
+        let points = queued_route(&text).ok_or("invalid bookmarked scene or route")?;
         std::fs::remove_file(path).map_err(|e| e.to_string())?;
-        points.to_vec()
+        points
     } else {
         ROUTE.to_vec()
     };
@@ -2340,6 +2352,30 @@ mod tests {
         pad_hold(&mut b, &mut y, 4);
         assert_eq!(y, 1.0);
         HELD.lock().unwrap().clear();
+    }
+}
+
+/// Only probe on a normal launcher Play. Repeat sparsely so the bounded
+/// launch history can still see confirmation in a long session's log tail.
+pub(crate) fn check_play_entry() {
+    use std::sync::OnceLock;
+    use std::time::{Duration, Instant};
+    static LAST: OnceLock<Option<std::sync::Mutex<(Instant, u8)>>> = OnceLock::new();
+    let Some(state) = LAST.get_or_init(|| {
+        (std::env::var("JAXE_PLAY_ENTRY").as_deref() == Ok("1") && !on())
+            .then(|| std::sync::Mutex::new((Instant::now(), 0)))
+    }) else { return };
+    let Ok(mut state) = state.try_lock() else { return };
+    let interval = if state.1 == 3 { 30 } else { 1 };
+    if state.0.elapsed() < Duration::from_secs(interval) { return; }
+    state.0 = Instant::now();
+    if position().is_some() {
+        state.1 = (state.1 + 1).min(3);
+        if state.1 == 3 {
+            tracing::info!("play world confirmed");
+        }
+    } else {
+        state.1 = 0;
     }
 }
 

@@ -70,7 +70,7 @@ Standby, pass pruning, contact lighting and VRR pacing start automatically when 
 - Set `JAXE_VRR_HZ=0` to disable pacing, or specify the upper rate manually. For example, `JAXE_VRR_HZ=144` requests 141 FPS. Leave it unset or use `auto` for detection. VSync, proxy swap chains, generated frames, drive benchmarks and timed A/B runs bypass this limiter, including a manual value.
 - The launchers send `JAXE_VRR_HZ=0` until a matched Windows A/B exists: a 60 Hz FreeSync screen would be held to 57 FPS, also with FreeSync off in the driver. Set `JAXE_VRR_HZ=auto` or a rate in Advanced variables.
 - Pausing rays automatically suspends eligible dynamic updates and top-level builds. Fresh inputs rebuild missing structures on resume. One-shot geometry, mixed batches, compaction and queries keep running. Set `JAXE_RT_STANDBY=0` to keep all builds running during a pause.
-- Starting with `JAXE_RT=off` selects Medium directional contact lighting (8 depth samples). Set `JAXE_NO_RT_LIGHTING` to `low`, `medium` or `high` for 4, 8 or 16 samples, or `0` for the previous fallback. Missing or incompatible variants fall back automatically. Reflections and indirect lighting keep their existing fallback. Look for `replacement lighting dispatches` to confirm actual use. Queue selection follows the existing scheduler.
+- Starting with `JAXE_RT=off` selects Medium directional contact lighting (8 depth samples). Set `JAXE_NO_RT_LIGHTING` to `low`, `medium` or `high` for 4, 8 or 16 samples, or `0` for the previous fallback. Missing or incompatible variants fall back automatically. Reflections and indirect lighting keep their existing fallback. Look for `replacement lighting dispatches` to confirm actual use. When `JAXE_LIGHTING_SCHEDULE=0` disables wait folding, Auto can still retain native compute lists for active contact lighting. Manual worker counts, queue restrictions and `JAXE_GPU_WORK_REDUCTION=0` take precedence.
 - Starting with `JAXE_RT=off` skips selected screen probe work and empty material loops. Water reflections keep their post-SSR passes, hit readback and ray binning so that sky and shoreline reflections survive with host RT off. The image and every signature must match before any work is skipped. A temporary RT pause alone leaves these passes intact. Set `JAXE_NO_RT_PRUNE=0` to keep the original passes.
 
 ## Camera stops and unattended runs
@@ -112,7 +112,10 @@ Close the game first. Use only your own trusted backups. Shader archives can con
 
 ## Optional runtime diagnostics
 
-- `JAXE_ROTATE=30,empty,barriers` rotates empty grid and draw skipping and grouped transitions independently. The mask and activation columns follow `overlay,present,wc,empty,barriers`. One full cycle takes four phases for this pair.
+- `JAXE_ROTATE=30,empty,barriers` rotates empty grid and draw skipping and grouped transitions independently. The mask and activation columns follow `overlay,present,wc,empty,barriers,worker,queue`. One full cycle takes four phases for this pair.
+- Auto lets the worker retain up to 8 MiB (`JAXE_HOT_RAM_MB=0` disables pinning) of frequently reused BC7 allocations (64 MiB maximum). Every fourth hit can queue an allocation. Lock only whole interior pages, starting with the prefix when the whole range does not fit. Count the full allocation against the retention budget even for a partial lock. Limit total locked pages to the smaller of this budget and half the current process working-set minimum. Leave the working-set quota and privileges unchanged.
+- The worker checks once per second and releases idle or evicted rows. It drops pins at 80% memory load, below 2 GiB free beyond its budget or when the working-set minimum cannot be read. A lock refusal pauses attempts until the next check. A quota error halves the next request down to one page and limits further probes for ten seconds.
+- With `JAXE_LOG=info,jaxe_gpu::texevents::hot_pages=debug`, inspect `hot CPU texture pages`. Compare current `bytes` with `retained_bytes`, `limit_bytes` and `ws_min_bytes`. The counters `acquired`, `partial` and `refused` are cumulative. Check `ws_error` for the working-set query and `last_error` plus `last_refused_bytes` for the latest lock refusal. Windows can still deny a request.
 - `JAXE_REVERB_BYPASS=1` silences the mono convolution return while preserving the dry mixer and completion tickets.
 - `JAXE_PAD_ROUTE=1` adds the controller effects bus while a supported four-channel USB session is active. The main effect mix is the fallback on disconnect. The existing speaker opt-out overrides it.
 - Unset these options and restart to restore normal behavior.
@@ -120,3 +123,15 @@ Close the game first. Use only your own trusted backups. Shader archives can con
 ### Write-watch contention
 
 ReVIctory 33f1823 parks a thread waiting for ownership of an individual block. In Jaxe, `watch::on_write` takes `guards()` before opening the block or accepting a write already handled by another thread. `locked` falls back from `try_lock` to a blocking mutex and records wait time and waits of at least 100 microseconds in `LOCK_WAITS`. There is no equivalent per-block spin loop to park. Check guard and journal wait totals separately under sustained streaming before considering a different lock design.
+
+## Presentation, routes and native replay
+
+- Set `JAXE_PRESENT_CSV` to a new file. Rows report call sequence, frame, base or generated, deferred status, microseconds since the log opened, call duration in microseconds and signed HRESULT. Writes are synchronous and can affect timing. This measures API returns, not scanout.
+- In F10 → Quick pick the full loop → or ←. Both start at the same point. The next benchmark consumes the file once. A street route takes priority. Bookmarks still select a short loop.
+- `JAXE_ROTATE=30,worker,queue` varies the late-read yield and eligibility for dedicated texture copies. Existing capability checks and fences still apply. Counters track yields and dedicated signals. No pools are resized.
+- Point `JAXE_CAPTURE_BC1` at a new private file. The first successful GPU BCPack BC1 dispatch records its inputs and an output digest. Keep captures local because they can contain texture data.
+- Run `jaxe replay-bc1 <file>` on a D3D12 host. The fixed decoder validates the size and both history chains, uploads the records, dispatches and compares the bytes read back. No executable code or handles come from the file. This covers one dispatch type only.
+- Set `JAXE_CAPTURE_PLANES_AT` to a frame number and `JAXE_CAPTURE_PLANES` to a new private file. The synchronous capture stores the inputs, constants and command order for the final presentation planes. It records a digest after each copy, draw, HDR composite or alpha blend, before the debug panel. It bypasses deferred presentation for that frame. Frame warp, unsupported formats, multisampling, more than eight planes and captures over 384 MiB are excluded.
+- Run `jaxe replay-frame <file> --pixel 12,8` to execute the recorded commands on D3D12 and see the raw bytes at that pixel after each command. Omit the pixel for digest comparison only. A mismatch stops the report at the first differing command. This replays final composition from captured textures. Earlier scene draws still require a RenderDoc capture.
+
+Unset the switches to stop recording and rotating. Existing files are never replaced.

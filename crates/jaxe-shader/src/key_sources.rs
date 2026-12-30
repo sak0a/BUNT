@@ -84,7 +84,7 @@ const KEPT: &[Kept] = &[
         // It keys the two words of by_hash/tile_balance.rs too, unless they are switched off.
         path: "emit/by_hash.rs",
         // rules_for tags WaveWide for both SSR prepasses at every quality.
-        ours: 0xb694e8c41fd27d5c,
+        ours: 0xca46bfa98a81dabf,
         upstream: include_str!("../key-sources/v2026.12.18.7/emit/by_hash.rs.txt"),
         upstream_fnv: 0xab75c522e3a21219,
     },
@@ -103,24 +103,7 @@ const KEPT: &[Kept] = &[
         upstream: include_str!("../key-sources/ea616ed/emit/host.rs.txt"),
         upstream_fnv: 0x234e6c087f14262f,
     },
-    // Only the private RET-B compute producer skips exact mesh counts. It is
-    // built in memory and never uses the normal shader translation cache.
-    // The packed triangle rejection test only runs in mesh emulation.
-    // Ray record places are followed only in the programs of by_hash/whole_places.rs,
-    // which rules_for keys by that file. No other program's code changes.
-    // The limit of by_hash/lifted_limits.rs is lifted in its one program, keyed the same way.
-    // Polaris uses the current sources directly, bypassing this alias.
-    // Cube array samples are only of the programs in CUBE_ARRAYS, which feed_lowering keys.
-    // A gather at a level reads the sampler's border: rules_for keys the programs that have
-    // one while the switch in native.rs is on.
-    // Lamp shadow fences are only in the programs of by_hash/lamp_shadow_fences.rs, which
-    // rules_for keys while the switch in native.rs is on.
-    Kept {
-        path: "emit/lower.rs",
-        ours: 0x551f26d8ca1e218d,
-        upstream: include_str!("../key-sources/v2026.12.22.3/emit/lower.rs.txt"),
-        upstream_fnv: 0x0a889a00ccaeb94f,
-    },
+    // Cube bypass changes both lower.rs and lib.rs. Use their current texts.
     // The test of JAXE_RAY_SOUND is only made with the switch on, and rules_for then
     // keys every program with a ray query site.
     Kept {
@@ -136,7 +119,6 @@ const KEPT: &[Kept] = &[
 // hide an edit to a file participating in the optimized program's identity.
 const WORK_FILES: &[&str] = &[
     "emit/bitcode/opt.rs",
-    "emit/lower.rs",
     "structure.rs",
 ];
 
@@ -227,6 +209,32 @@ mod tests {
             keyed("bvh.rs", crate::OWN_SOURCES[0].1),
             crate::OWN_SOURCES[0].1
         );
+    }
+
+    #[test]
+    fn native_and_polaris_keys_preserve_polaris_entries_and_update_lower_and_lib() {
+        let native = crate::compute_sources(false, false);
+        let polaris = crate::compute_sources(true, false);
+        assert_eq!(native.len(), crate::OWN_SOURCES.len());
+        assert_eq!(polaris.len(), crate::OWN_SOURCES.len() + 2);
+        assert_eq!(polaris[crate::OWN_SOURCES.len()], include_str!("emit/mesh_emu.rs"));
+        assert_eq!(*polaris.last().unwrap(), include_str!("emit/bary.rs"));
+
+        for path in ["emit/host.rs", "structure.rs"] {
+            let idx = crate::OWN_SOURCES.iter().position(|(p, _)| *p == path).unwrap();
+            let raw = crate::OWN_SOURCES[idx].1;
+            let k = KEPT.iter().find(|k| k.path == path).unwrap();
+            assert_eq!(native[idx], k.upstream, "native must keep pre-Polaris alias for {path}");
+            assert_eq!(polaris[idx], raw, "polaris must hash current source for {path}");
+        }
+
+        for path in ["emit/lower.rs", "lib.rs"] {
+            let idx = crate::OWN_SOURCES.iter().position(|(p, _)| *p == path).unwrap();
+            let raw = crate::OWN_SOURCES[idx].1;
+            assert!(KEPT.iter().all(|k| k.path != path), "{path} must not remain in KEPT");
+            assert_eq!(native[idx], raw, "native must key updated {path}");
+            assert_eq!(polaris[idx], raw, "polaris must key updated {path}");
+        }
     }
 
     /// With `JAXE_KEY_SOURCES_DUMP=<file>`: writes what the key hashes of

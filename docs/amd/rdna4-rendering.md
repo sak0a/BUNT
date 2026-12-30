@@ -12,7 +12,7 @@ Only native AMD D3D12 devices with PCI device ID 7550 or 7590 (hexadecimal) hono
 
 | Option | Scope | What to watch for |
 |---|---|---|
-| `tiles` | Accepted, no effect of its own in BUNT: the mapping fence for geometry unmaps is always published, on every card. `JAXE_TILES_AFTER_COPIES=0` turns it off. | Extra waits during streaming. Compare a staged upload under pressure with a roomy control. |
+| `tiles` | Accepted, no effect of its own in BUNT: geometry is mapped, unmapped and written on the copy queue, on every card. `JAXE_COPY_QUEUE_TILES=0` puts all three on the graphics queue. | Extra waits during streaming. Compare a staged upload under pressure with a roomy control. |
 | `dispatch` | Run the existing GPU argument clamp on unsplit indirect RT work. Preserve count buffers, stride and the separate split path. | Invalid layouts or missing scratch skip that dispatch. Limits can suppress lighting work. |
 | `probe` | Reject nonfinite vectors and all-zero directions at five screen probe trace sites. Axis-aligned rays are valid. | Missing or flickering indirect light. |
 | `limit` | Bound translated opaque traversal and the two selected replacement programs at 4,095 steps or candidates. Keep any smaller existing replacement cap. | A long legitimate ray can lose a hit. Watch reflections and moving shadows. |

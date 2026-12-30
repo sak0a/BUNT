@@ -183,6 +183,10 @@ def shader_list(sources):
             variant(f"{pack}{folder}/KEY", probe)
     for shader in ("2dc364df5d3278b8", "940c2635dc1312f4"):
         variant("radeon-lighting/finalgather-static", shader, "finalgather")
+        # Bounced light without ray tracing, beside each program it stands in for.
+        for pack in ("fast-cs", "radeon-lighting/finalgather-static"):
+            for folder in ("rt-off-indirect", "rt-off-world"):
+                variant(f"{pack}/{folder}/KEY", shader, "finalgather")
     for shader in (temporal, "f0c91b4d2578f5bf"):
         variant("radeon-lighting/lighting-history", shader, "lighting-history")
     variant("radeon-lighting/lighting-history/stability", temporal, "lighting-history")

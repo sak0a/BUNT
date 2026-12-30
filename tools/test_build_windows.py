@@ -14,14 +14,16 @@ from zipfile import ZipFile
 import build_windows as build
 import bunt_release as release
 
-# Every folder apps/jaxe/build.rs wrote on Linux with DXC 1.10 at upstream 6c2eb300 and the two of the ray
+# Every folder apps/jaxe/build.rs wrote on Linux with DXC 1.10 at upstream 4db77fe9 and the two of the ray
 # check (JAXE_RAY_SOUND), KEY as in shader_id().
 SHADER_FOLDERS = """
-. contact/high/KEY contact/low/KEY contact/medium/KEY fast-cs finalgather finalgather-static
+. contact/high/KEY contact/low/KEY contact/medium/KEY fast-cs fast-cs/rt-off-indirect/KEY
+fast-cs/rt-off-world/KEY finalgather finalgather-static
 finalgather/texture-reads/KEY finalgather-static/texture-reads/KEY gather-verify
 hybrid-denoise hybrid-denoise/fast hybrid-denoise/stability motion-denoise motion-denoise/fast
 motion-denoise/stability nvidia polaris/KEY probe-finite/KEY probe-finite-limit/KEY probe-limit/KEY radeon-lighting
-radeon-lighting/finalgather-static radeon-lighting/finalgather-static/texture-reads/KEY
+radeon-lighting/finalgather-static radeon-lighting/finalgather-static/rt-off-indirect/KEY
+radeon-lighting/finalgather-static/rt-off-world/KEY radeon-lighting/finalgather-static/texture-reads/KEY
 radeon-lighting/lighting-history radeon-lighting/lighting-history/stability
 radeon-lighting/lighting-history/texture-reads/KEY
 radeon-lighting/probe-finite/KEY radeon-lighting/probe-finite-limit/KEY radeon-lighting/probe-limit/KEY
@@ -30,7 +32,10 @@ shader-work soft-bloom spatial-denoise
 spatial-denoise/fast spatial-denoise/stability vignette vignette/soft-bloom volume-work/KEY
 """.split()
 # What the pinned runtime 2026.12.25.1 cannot have, because these folders are newer.
-NEW_FOLDERS = ("nvidia", "finalgather/texture-reads", "finalgather-static/texture-reads",
+NEW_FOLDERS = ("fast-cs/rt-off-indirect", "fast-cs/rt-off-world",
+               "radeon-lighting/finalgather-static/rt-off-indirect",
+               "radeon-lighting/finalgather-static/rt-off-world",
+               "nvidia", "finalgather/texture-reads", "finalgather-static/texture-reads",
                "radeon-lighting/finalgather-static/texture-reads",
                "radeon-lighting/lighting-history/texture-reads", "shader-work", "volume-work",
                "contact", "ray-limit", "ray-binning-limit", "probe-finite", "probe-limit",

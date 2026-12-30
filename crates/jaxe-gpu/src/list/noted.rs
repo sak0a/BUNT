@@ -97,6 +97,7 @@ pub(super) struct Stream {
     // Physical end and sync mask of the most recent eligible UAV ordering.
     // Any other recorded command changes the end, even if it is a packet.
     last_uav: std::cell::Cell<Option<(usize, u32)>>,
+    demand: std::sync::atomic::AtomicUsize,
     line: Mutex<Line>,
     ended: Condvar,
 }
@@ -119,6 +120,7 @@ static JOBS: Mutex<VecDeque<Job>> = Mutex::new(VecDeque::new());
 static GIVEN: Condvar = Condvar::new();
 
 mod admission;
+mod demand;
 /// Streams' memory, to be used again.
 static SPARE: Mutex<Vec<Vec<u64>>> = Mutex::new(Vec::new());
 
@@ -196,13 +198,28 @@ fn hand_over(this: This, s: &Arc<Stream>) {
 }
 
 /// Makes the list's calls handed over, unless a thread is at it.
-fn run_line(this: This, s: &Stream) -> bool {
+fn run_line(this: This, s: &Arc<Stream>) -> bool {
+    translate(this, s, false)
+}
+
+fn translate(this: This, s: &Arc<Stream>, background: bool) -> bool {
     let mut line = lock(&s.line);
     if line.running || line.chunks.is_empty() {
         return false;
     }
     line.running = true;
-    while let Some(mut words) = line.chunks.pop_front() {
+    while !line.chunks.is_empty() {
+        if background && demand::paused(s) {
+            // Release ownership before requeueing. A racing drain may
+            // finish the list first, just as with an initial handoff.
+            line.running = false;
+            s.ended.notify_all();
+            drop(line);
+            lock(&JOBS).push_back(Job(this as usize, s.clone()));
+            GIVEN.notify_one();
+            return false;
+        }
+        let mut words = line.chunks.pop_front().unwrap();
         drop(line);
         make(this, &mut words);
         words.clear();
@@ -285,7 +302,12 @@ pub(crate) fn submitted(lists: &[This]) {
         return;
     }
     let began = std::time::Instant::now();
-    admission::prefer(lists);
+    // Demand already excludes unrelated jobs across the whole queue.
+    // Keep the older bounded promotion available when demand is disabled.
+    let demand = demand::enter(lists);
+    if demand.is_none() {
+        admission::prefer(lists);
+    }
     let mut sample = profile::Submission::begin();
     for &this in lists.iter().rev().filter(|l| !l.is_null()) {
         COUNTS[1].fetch_add(u64::from(sample.run(|| run_line(this, stream(this)))), Relaxed);
@@ -319,7 +341,7 @@ fn worker(can_yield: bool) {
         let Job(this, s) = {
             let mut jobs = lock(&JOBS);
             loop {
-                match jobs.pop_front() {
+                match demand::next(&mut jobs) {
                     Some(job) => break job,
                     None => jobs = GIVEN.wait(jobs).unwrap_or_else(|e| e.into_inner()),
                 }
@@ -327,13 +349,14 @@ fn worker(can_yield: bool) {
         };
         // Yield at most once per job on one automatic worker. Neither
         // the submitter nor a worker holding a list lock ever waits here.
-        if can_yield && crate::work::serving_late_read() {
+        if can_yield && crate::work::serving_late_read() && crate::frame_lab::policy("worker", true) {
+            crate::frame_lab::activated("worker");
             crate::work::LIST_YIELDS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
             std::thread::yield_now();
         }
         // (A list drained and freed since has no chunk left: its address is
         // then never followed.)
-        let made = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| run_line(this as This, &s)));
+        let made = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| translate(this as This, &s, true)));
         if made.is_err() {
             tracing::error!("noted lists: a list call panicked on a thread of ours; aborting");
             std::process::abort();
@@ -1145,6 +1168,14 @@ mod tests {
         let draw = unsafe { std::mem::transmute::<*const (), Draw>(*(*list).table().add(slot)) };
         draw(list, 0, 1, 0, -7, 0);
         let s = stream(list);
+        let scope = demand::enter(&[list]);
+        let active = jaxe_core::config::frame_feature("JAXE_TRANSLATE_DEMAND")
+            || std::env::var("JAXE_TRANSLATE_DEMAND").is_ok_and(|v| v.trim().eq_ignore_ascii_case("auto"));
+        assert_eq!(scope.is_some(), active);
+        assert!(!demand::paused(s));
+        assert_eq!(demand::paused(&Stream::default()), active);
+        drop(scope);
+        assert!(!demand::paused(&Stream::default()));
         // SAFETY: this test is the sole recording thread.
         let len = || unsafe { (*s.open.get()).len() };
         let disabled = std::env::var("JAXE_COMPACT_INDEXED")

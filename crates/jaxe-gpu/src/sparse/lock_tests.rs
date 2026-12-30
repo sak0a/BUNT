@@ -45,7 +45,7 @@ fn sparse(class: Class, chunks: u64, chunk: u64) -> Arc<Sparse> {
     let id = r.next;
     r.next += 1;
     let width = chunks * chunk;
-    let entry = Entry { resource: resource.clone(), chunk, width, class, chunks: BTreeMap::new(), dead: false };
+    let entry = Entry { resource: resource.clone(), chunk, width, class, chunks: BTreeMap::new(), dead: false, awaiting_remap: false };
     r.buffers.insert(id, entry);
     BUFFERS[class as usize].fetch_add(1, Ordering::Relaxed);
     RESERVED[class as usize].fetch_add(width, Ordering::Relaxed);

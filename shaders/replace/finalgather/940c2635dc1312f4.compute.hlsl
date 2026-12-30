@@ -183,6 +183,13 @@ float3 eval_probe_sh(ByteAddressBuffer shBuf, uint shBase, int probeIdx, SHBasis
     return max(0.0f, acc);
 }
 
+#ifdef JAXE_RT_OFF_INDIRECT
+#include "../rt_off_indirect.hlsli"
+#ifdef JAXE_WORLD_LIGHTING
+#include "../rt_off_world.hlsli"
+#endif
+#endif
+
 [WaveSize(32)]
 [numthreads(8, 4, 1)]
 void main(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThreadID)
@@ -598,19 +605,34 @@ void main(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThreadID)
     float invBnW   = 1.0f / (1.0f + wR + wL + wD + wU);
     float3 bnAvg   = (bnC + wR * bnR + wL * bnL + wD * bnD + wU * bnU) * invBnW;
     float bnLenAvg = (length(bnC) + wR * length(bnR) + wL * length(bnL) + wD * length(bnD) + wU * length(bnU)) * invBnW;
+#ifdef JAXE_RT_OFF_INDIRECT
+    float  bentLen = saturate(bnLenAvg);
+    float3 bentVec = gather_direction(bnAvg, N) * bentLen;
+#else
     float3 bentVec = normalize_or_zero(bnAvg) * bnLenAvg;
     float  bentLen = length(bentVec);
+#endif
 
     float4 cbMain224 = asfloat(cbMain.Load4(min(cbMainBase + 224u, RAW_MAX_OFFSET)));
     float3 shDir   = N;
     float  aoFinal = bentLen;
+#ifdef JAXE_RT_OFF_INDIRECT
+    // lim(1 - aoBlend) = 0 for an open hemisphere. Starting at -1
+    // would zero the constant SH term and double the first-order band.
+    float  coneCos = 0.0f;
+#else
     float  coneCos = -1.0f;
+#endif
     if (bentLen < 1.0f)
     {
         float camScale = asfloat(cbCam.Load(min(cbCamBase + 84u, RAW_MAX_OFFSET))); // +80 .y
         float distT    = saturate(0.0500000007f * camScale * cam68.y * invLinearZ);
         float pExp     = lerp(cbMain224.x, select(isFoliage, cbMain224.y, bentPowDefault), distT);
+#ifdef JAXE_RT_OFF_INDIRECT
+        aoFinal = bentLen > 0.0f ? exp2(pExp * log2(bentLen)) : 0.0f;
+#else
         aoFinal        = pow_or_one(bentLen, pExp);
+#endif
 
         float aoWeight = asfloat(cbMain.Load(min(cbMainBase + 220u, RAW_MAX_OFFSET))); // +208 .w
         if (hasTrans)
@@ -622,8 +644,13 @@ void main(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThreadID)
         coneCos       = saturate(1.0f - aoBlend);
         if (aoBlend > 0.0f)
         {
+#ifdef JAXE_RT_OFF_INDIRECT
+            float3 bentUnit = bentVec / max(aoFinal, 1.0e-8f);
+            shDir = gather_direction(lerp(bentUnit, N, aoBlend), N);
+#else
             float3 bentUnit = select(aoFinal == 0.0f, bentVec, bentVec / aoFinal);
             shDir = normalize(lerp(bentUnit, N, aoBlend));
+#endif
         }
     }
 
@@ -749,6 +776,9 @@ void main(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThreadID)
     float3 ambientTint = asfloat(giBuf.Load3(raw_off(giBase, 2016u)));
     diffIrr = mad(ambientTint, distFade * foliageMask, diffIrr);
 
+#ifdef JAXE_WORLD_LIGHTING
+    WorldSky field = (WorldSky)0;
+#endif
     float skyWeight = asfloat(giBuf.Load(raw_off(giBase, 1860u)));
     if (skyWeight > 0.0f)
     {
@@ -787,7 +817,23 @@ void main(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThreadID)
             float t = saturate(mad(skyCircle.z, dist2D, -skyCircle.w) / (1.0f - skyCircle.w));
             radialFade = mad(t * t, mad(-2.0f, t, 3.0f), 9.99999975e-05f);
         }
+#ifdef JAXE_RT_OFF_INDIRECT
+        // A non-finite lookup would poison the native contribution even at
+        // zero distance weight. Preserve the diffuse already accumulated.
+        if (all((asuint(skyContrib) & 0x7fffffffu) < 0x7f800000u))
+            diffIrr = mad(skyContrib, radialFade, diffIrr);
+        // skyAdd and the probe contribution are already included in diffIrr.
+        diffIrr = repair_indirect(diffIrr, skySample * envSkyTint * skyWeight,
+            saturate(aoFinal) * saturate(min(hTerm, nzWeight)) * saturate(radialFade), distFade);
+#ifdef JAXE_WORLD_LIGHTING
+        field.transform = skyUVXform;
+        field.maxLod = skyLodMax;
+        field.tint = envSkyTint * skyWeight * saturate(aoFinal) * saturate(radialFade) * saturate(hTerm);
+        diffIrr += sky_volume(skyMapTex, s1, field, -camNegPos, posRel);
+#endif
+#else
         diffIrr = mad(skyContrib, radialFade, diffIrr);
+#endif
     }
 
     float3 diffFinal = (diffIrr * hfTint) * expCur.y;
@@ -840,10 +886,29 @@ void main(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThreadID)
     const bool isEvenPix = ((pixX | pixY) & 1u) == 0u;
 
     const bool hasSelProbe = selectedProbe >= 0;
+#ifdef JAXE_WORLD_LIGHTING
+    float3 missing1 = 0.0f, missing2 = 0.0f;
+    if (!hasSelProbe && (doSpec1 || doSpec2) && skyWeight > 0.0f)
+    {
+        Texture2D<float4> skyMapTex = ResourceDescriptorHeap[min(tab0_2944.x, NULL_VIEW_SLOT)];
+        if (doSpec1)
+        {
+            Texture2D<float4> specNormals = ResourceDescriptorHeap[min(tab1_320.x, NULL_VIEW_SLOT)];
+            float4 nr = specNormals.Load(int3(pix, 0));
+            missing1 = sky_reflection(skyMapTex, s1, field, worldPos, viewDir, decode_oct24(nr.xyz), nr.w * nr.w);
+        }
+        if (doSpec2)
+            missing2 = sky_reflection(skyMapTex, s1, field, worldPos, viewDir, N, roughSq);
+    }
+#endif
     RWTexture2D<float4> outSpec1Tex = ResourceDescriptorHeap[min(tab1_320.z, NULL_VIEW_SLOT)];
     if (!doSpec1 || !hasSelProbe)
     {
+#ifdef JAXE_WORLD_LIGHTING
+        outSpec1Tex[pix] = float4(missing1, 0.0f);
+#else
         outSpec1Tex[pix] = 0.0f;
+#endif
     }
 #ifdef JAXE_GI_CLEAR
     if (!doSpec2 || !hasSelProbe)
@@ -852,7 +917,11 @@ void main(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThreadID)
 #endif
     {
         RWTexture2D<float4> outSpec2Tex = ResourceDescriptorHeap[min(tab1_320.w, NULL_VIEW_SLOT)];
+#ifdef JAXE_WORLD_LIGHTING
+        outSpec2Tex[pix] = float4(missing2, 0.0f);
+#else
         outSpec2Tex[pix] = 0.0f;
+#endif
     }
 
     uint3 selProbeRaw = 0u;

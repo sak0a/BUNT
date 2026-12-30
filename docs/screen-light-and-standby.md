@@ -1,16 +1,25 @@
 # Experimental ray standby and screen lighting
 
 Leave all switches unset for the usual paths. Test one at a time with a restart.
+See [renderer trials](renderer-trials.md) for additional controls and native lighting replay.
 
 ## Pause ray tracing
 
-Use `JAXE_RT_START_PAUSED=1` with RT enabled to arm the device in standby. Use F10 → Quick to resume. To begin normally and test the same behavior on a manual pause, set `JAXE_RT_STANDBY_MIXED=1`. Leave standby enabled in both cases.
+Use `JAXE_RT_START_PAUSED=1` with RT enabled to arm the device in standby. Use F10 → Quick to resume. Manual pause uses mixed standby automatically. With a normal start, set `JAXE_RT_STANDBY_MIXED=0` to restore whole-batch decisions. Set `JAXE_STANDBY_CHAINS=0` to keep build and update chains live during mixed standby. These controls never pause RT themselves.
 
 Both options inspect the batch headers before preparing geometry. A fully rebuildable batch bypasses scratch lookup, placement, decode and the builds themselves. In a mixed batch, independent updates and top-level builds pause while retained jobs keep their original scratch boundaries. Repeated destinations and retained top-level dependencies keep mixed batches intact. A one-shot geometry build may have no further inputs, and compaction and queries have observable outputs. Those stay live. The next fresh update reconstructs a retired destination. A stale completion cannot publish a retired view. A transition requests a fresh history on the next FSR, DLSS or XeSS dispatch.
 
 ## Gather eligibility
 
-With `JAXE_RT=off`, set `JAXE_EMPTY_GATHER=1` to skip empty dispatches in the known lighting chain. This covers zero-dimensional direct grids and zero-maximum indirect calls. An indirect shader that still requires an unavailable host ray structure returns the same bind failure before preparing its arguments. The activity log separates empty and unbound work. Both gathers write diffuse lighting, metadata and specular results, including clears on early exits. Disabling rays alone does not remove these consumers. A positive maximum can still execute. Do not elide such work based on an unobserved GPU counter.
+With `JAXE_RT=off` the renderer automatically skips empty dispatches in the known lighting chain. Set `JAXE_EMPTY_GATHER=0` to disable this path or `JAXE_PRUNE_LIGHTING=0` to disable only the extended checks. Turning off RT pruning or GPU work reduction also disables this path. This covers zero-dimensional direct grids and zero-maximum indirect calls. An indirect shader that still requires an unavailable host ray structure returns the same bind failure before preparing its arguments. The activity log separates empty and unbound work. Both gathers write diffuse lighting, metadata and specular results, including clears on early exits. Disabling rays alone does not remove these consumers. A positive maximum can still execute. Do not elide such work based on an unobserved GPU counter.
+
+## Automatic RT-off indirect lighting
+
+When the effective RT mode is Off, Jaxe automatically repairs indirect lighting with Experimental lighting Off or with any screen lighting tier selected. It requires a Radeon GPU with the standard descriptor limits and both bundled fixed-parity gathers from the same fast compute or Radeon lighting pack. Older packs, incomplete pairs, incompatible overrides and legacy paths keep their usual shaders. This keeps your RT setting intact. Auto and On keep the ordinary gathers when they are the effective RT mode.
+
+The two passes handle fully open and fully occluded surfaces, skip invalid reflection probes and clear unused specular outputs. If the scene supplies sky lighting, they use its color and visibility to fill a limited amount of missing diffuse light before material tint and exposure. The fill fades into the existing distant lighting. It cannot reconstruct unseen reflections or light a scene with no sky contribution. It leaves lens effects and the water reflection setting alone.
+
+Look for `selected guarded RT-off indirect light for both final gathers` in the log. Set `JAXE_RT_OFF_INDIRECT=0` and restart to disable the repair. Remove the override or set it to `1` and restart to restore automatic selection. Compare the same camera at night with the same exposure, flare intensity and screen lighting tier. Check dark roads, interiors, reflective vehicles and camera motion. Gameplay quality and frame cost remain unverified.
 
 ## Depth-based screen lighting
 
@@ -20,7 +29,7 @@ Advanced switches take precedence. An explicit RT-on setting or `JAXE_SCREEN_LIG
 
 - **Low** interpolates the nearest four radiance probes on a grid spaced four pixels apart. Adjacent tiles share a border and weight incoming light by scene depth.
 - **Medium** reconstructs surface normals from depth and marches a reflected ray up to eight steps.
-- **High** uses 16 reflection steps and integrates eight scattering samples along the viewing ray.
+- **High** uses 16 reflection steps. It estimates scattered light from the eight neighboring pixels at similar depths and integrates the density along the viewing ray.
 
 Only visible screen data is available. These probes are local to the frame. Check for halos, missing offscreen reflections, edge shimmer and changes to embedded HUD elements. Validate sky, silhouettes, moving vehicles, resizing, camera changes and pause/resume during streaming.
 
