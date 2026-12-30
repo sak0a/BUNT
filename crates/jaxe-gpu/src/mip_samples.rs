@@ -12,19 +12,28 @@ use windows::Win32::Graphics::Direct3D12::ID3D12Resource;
 // Heap view, loop report, lighting report, then private mesh UAVs.
 pub(crate) const OFFSET: u32 = 3 + crate::mesh_report::PROBES.len() as u32;
 
-// Limit Auto to the validated 2D explicit-LOD pixel program. Never pick
-// the first shader in a user's cache, whose order varies across machines.
-const AUTO_SHADER: &str = "df939974040ca239";
+// Use a stable set of validated explicit-LOD pixel programs, independent of
+// cache order. Each still has to pass the translator's eligibility checks.
+const WIDE: &str = "df939974040ca239,618a9eb51df0501d,6cabb2ec53ed114d,61d47169dce53a3b";
 static ACTIVE: AtomicBool = AtomicBool::new(false);
+
+const MAX_PROGRAMS: usize = 8;
+fn valid_targets(value: &str) -> bool {
+    value.split(',').count() <= MAX_PROGRAMS && value.split(',').all(|hash| {
+        let hash = hash.trim();
+        hash.len() == 16 && hash.bytes().all(|c| c.is_ascii_hexdigit())
+    })
+}
 
 fn choose(value: Option<&str>, eligible: bool) -> Option<&str> {
     if !eligible {
         return None;
     }
     match value.map(str::trim) {
-        None => Some(AUTO_SHADER),
-        Some(s) if s.eq_ignore_ascii_case("auto") => Some(AUTO_SHADER),
-        Some(s) if s.len() == 16 && s.bytes().all(|c| c.is_ascii_hexdigit()) => Some(s),
+        None => Some(WIDE),
+        Some(s) if s.eq_ignore_ascii_case("auto") => Some(WIDE),
+        Some(s) if s.eq_ignore_ascii_case("wide") => Some(WIDE),
+        Some(s) if valid_targets(s) => Some(s),
         _ => None,
     }
 }
@@ -49,7 +58,7 @@ pub(crate) fn requested() -> bool {
     target().is_some()
 }
 pub(crate) fn selected(hash: &str) -> bool {
-    target().is_some_and(|s| s.eq_ignore_ascii_case(hash))
+    target().is_some_and(|s| s.split(',').any(|h| h.trim().eq_ignore_ascii_case(hash)))
         && jaxe_shader::emit::view_title_limit() != 0
 }
 
@@ -131,7 +140,11 @@ impl Counters {
                 .unwrap_or_else(|e| e.into_inner())
                 .remove(&index)
         {
-            old.observe(self.value(index), crate::frame::current());
+            let now = crate::frame::current();
+            if old.observe(self.value(index), now) {
+                static FIRST: std::sync::Once = std::sync::Once::new();
+                FIRST.call_once(|| tracing::info!(now, index, "first sampled fine mip on unbind"));
+            }
         }
     }
     #[cfg(test)]
@@ -170,14 +183,23 @@ pub(crate) fn poll() {
 }
 
 #[test]
-fn automatic_feedback_selects_one_shader_and_respects_rollback() {
-    assert_eq!(choose(None, true), Some(AUTO_SHADER));
-    assert_eq!(choose(Some(" Auto "), true), Some(AUTO_SHADER));
+fn automatic_feedback_selects_validated_set_and_respects_rollback() {
+    assert_eq!(choose(None, true), Some(WIDE));
+    assert_eq!(choose(Some(" Auto "), true), Some(WIDE));
     assert_eq!(choose(None, false), None);
-    assert_eq!(choose(Some(AUTO_SHADER), false), None);
+    assert_eq!(choose(Some("wide"), true), Some(WIDE));
+    assert_eq!(choose(Some("wide"), false), None);
+    assert!(valid_targets(WIDE));
+    let single = "df939974040ca239";
+    assert_eq!(choose(Some(single), false), None);
+    assert_eq!(choose(Some(single), true), Some(single));
     let custom = "0123456789ABCDEF";
     assert_eq!(choose(Some(custom), true), Some(custom));
-    for raw in ["0", "off", "", "1", "0123456789ABCDEG"] {
+    let pair = format!("{single}, {custom}");
+    assert_eq!(choose(Some(&pair), true), Some(pair.as_str()));
+    assert_eq!(choose(Some(&pair), false), None);
+    assert!(!valid_targets(&[custom; MAX_PROGRAMS + 1].join(",")));
+    for raw in ["0", "off", "", "1", "0123456789ABCDEG", "0123456789ABCDEF,", "0,0123456789ABCDEF"] {
         assert_eq!(choose(Some(raw), true), None);
     }
 }

@@ -332,10 +332,10 @@ fn indirect_gather(hash: &str) -> Option<&'static File> {
         {
             return None;
         }
-        if std::env::var("JAXE_WORLD_LIGHTING").as_deref() == Ok("1")
-            && contact_quality() == Some("high")
-            && crate::host::screen_light::enabled()
-        {
+        // The gather uses its own material and probe inputs. It does not need
+        // the optional screen-space pass, an upscaler, or its compute queue.
+        static WORLD: OnceLock<bool> = OnceLock::new();
+        if crate::perf_flags::automatic(&WORLD, "JAXE_WORLD_LIGHTING") {
             if let Some(pair) = indirect_pair(files(), "rt-off-world") {
                 tracing::info!("selected RT-off world sky and aerial scattering for both gathers");
                 return Some(pair);

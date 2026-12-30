@@ -84,7 +84,7 @@ const KEPT: &[Kept] = &[
         // It keys the two words of by_hash/tile_balance.rs too, unless they are switched off.
         path: "emit/by_hash.rs",
         // rules_for tags WaveWide for both SSR prepasses at every quality.
-        ours: 0xca46bfa98a81dabf,
+        ours: 0x702e76cf7a4e56dc,
         upstream: include_str!("../key-sources/v2026.12.18.7/emit/by_hash.rs.txt"),
         upstream_fnv: 0xab75c522e3a21219,
     },

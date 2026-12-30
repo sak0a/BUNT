@@ -77,7 +77,12 @@ enum Command {
     /// Replay one local BC1 dispatch capture on D3D12 and compare its output.
     ReplayBc1 { file: PathBuf },
     /// Replay one local screen lighting dispatch and compare the pre-HUD pixels.
-    ReplayLight { file: PathBuf },
+    ReplayLight {
+        file: PathBuf,
+        /// Run the native depth restoration draw before the lighting dispatch.
+        #[arg(long)]
+        restore_depth: bool,
+    },
     /// Rebuild the recorded frame composition on D3D12 and compare every output.
     ReplayFrame {
         file: PathBuf,
@@ -320,8 +325,12 @@ fn main() -> Result<()> {
             }
             Ok(())
         }
-        Command::ReplayLight { file } => {
-            let count = jaxe_gpu::replay_light(&file)?;
+        Command::ReplayLight { file, restore_depth } => {
+            let count = if restore_depth {
+                jaxe_gpu::replay_depth(&file)?
+            } else {
+                jaxe_gpu::replay_light(&file)?
+            };
             println!("Screen lighting matched {count} pixels");
             Ok(())
         }

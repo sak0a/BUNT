@@ -60,7 +60,7 @@ fn secret_parts(text: &str) -> Vec<Part> {
     });
     static SIMPLE: LazyLock<Regex> = pattern!(concat!(
         r"(?i-u)^[ \t]*(?:[-+]?[0-9]{1,10}(?:\.[0-9]{1,8})?|on|off|auto|true|false|yes|no|default|exact|native|low|medium",
-        r"|high|ultra|fsr|xess|dlss|title|card|info|debug|warn|error|trace",
+        r"|high|ultra|fsr|xess|dlss|title|card|protected|info|debug|warn|error|trace",
         // The list of `JAXE_RDNA4` has fixed words too.
         r"|(?:tiles|dispatch|probe|limit|mesh|mips|prebuild|place|dxc)",
         r"(?:,(?:tiles|dispatch|probe|limit|mesh|mips|prebuild|place|dxc)){0,8})[ \t]*(?:;|$)",

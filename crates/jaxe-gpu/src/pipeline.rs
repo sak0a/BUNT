@@ -266,6 +266,9 @@ impl Shader {
                             Err(error) => tracing::warn!(?error, "mip counters unavailable, using normal shader"),
                         }
                     }
+                    if !without && !t.replaced {
+                        road_sampler_binding(&self.hash, &mut t.host);
+                    }
                     t.packed_strands = crate::shader_replace::packed_solver(&self.hash, applied);
                     if without && applied.is_none() {
                         done = Err(
@@ -416,7 +419,8 @@ impl Shader {
             crate::minmax_watch::translated(&self.hash);
             drop(zone);
             match done {
-                Ok(t) => {
+                Ok(mut t) => {
+                    road_sampler_binding(&self.hash, &mut t.host);
                     let first = depth_first(&self.container);
                     let stores = t.stores || t.stores_images;
                     tracing::trace!(
@@ -585,6 +589,23 @@ fn translate(shader: &Shader, quad_masked: bool) -> Result<Translated, String> {
         crate::shader_cache::host_shader(container)?
     };
     Ok(native_half(host, programs))
+}
+
+fn road_sampler_binding(hash: &str, host: &mut jaxe_shader::emit::HostShader) {
+    // On both fresh and cached translations the fourth lane of b0 row 2
+    // is padding on this pixel program. Never enlarge the root signature.
+    if hash == "d4f7cbbbf181e452"
+        && crate::sampler::protect_road()
+        && host.user_data_dwords() >= 12
+        && !host.user_data.iter().any(|u| u.index == 11)
+    {
+        host.user_data.push(jaxe_shader::emit::UserData {
+            index: 11,
+            slot: 0,
+            root: jaxe_shader::RootType::Other(crate::sampler::ROAD_WORD),
+            dword: 0,
+        });
+    }
 }
 
 /// [`Translated`] of `host` and the console programs of its container.

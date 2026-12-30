@@ -1,4 +1,4 @@
-//! One native pass. Only packed active pixels cross the file boundary.
+//! Built-in depth reconstruction and screen lighting. Only packed active pixels cross the file boundary.
 //! No shader code, padding, GPU addresses, resource handles or filenames.
 use super::*;
 use anyhow::{Context, Result, ensure};
@@ -191,7 +191,87 @@ fn parse(mut input: impl Read) -> Result<(Frame, Vec<u8>)> {
 
 /// Re-run a captured built-in lighting dispatch locally on D3D12.
 pub fn replay_light(path: &Path) -> Result<usize> {
+    replay(path, false)
+}
+
+/// Feed the captured depth through the native plane restore draw before
+/// the lighting dispatch. Verify the restored plane as well as color.
+pub fn replay_depth(path: &Path) -> Result<usize> {
+    replay(path, true)
+}
+
+fn restore_depth(
+    h: &Host,
+    owner: &super::super::HostList,
+    frame: &Frame,
+    upload: &ID3D12Resource,
+    input: &ID3D12Resource,
+) -> Result<()> {
+    use super::super::{record_plane_pass, transition};
+    let [w, height, pitch, ..] = frame.params;
+    let size = u64::from(height) * u64::from(pitch);
+    let offset = frame.size() as u64 + HEADER;
+    // The packed offset can be only 256-byte aligned for odd heights.
+    // Use one reusable scratch footprint at offset zero in both directions.
+    let scratch = h.uav_buffer(Pool::Copies, size).context("depth staging failed")?;
+    let make = |format, flags, state| -> Result<_> {
+        let desc = D3D12_RESOURCE_DESC {
+            Dimension: D3D12_RESOURCE_DIMENSION_TEXTURE2D,
+            Width: w.into(),
+            Height: height,
+            DepthOrArraySize: 1,
+            MipLevels: 1,
+            Format: format,
+            SampleDesc: DXGI_SAMPLE_DESC { Count: 1, Quality: 0 },
+            Flags: flags,
+            ..Default::default()
+        };
+        let mut fp = depth_footprint(&h.device, &desc, frame.params).context("depth footprint")?;
+        fp.Offset = 0;
+        let mut location = Work::texture(&scratch);
+        location.Type = D3D12_TEXTURE_COPY_TYPE_PLACED_FOOTPRINT;
+        location.Anonymous = D3D12_TEXTURE_COPY_LOCATION_0 { PlacedFootprint: fp };
+        let texture = crate::dlssfg::texture(&desc, state).context("depth allocation failed")?;
+        Ok((texture, location))
+    };
+    let src = D3D12_RESOURCE_STATE_COPY_SOURCE;
+    let dst = D3D12_RESOURCE_STATE_COPY_DEST;
+    let write = D3D12_RESOURCE_STATE_DEPTH_WRITE;
+    let (plane, from) = make(DXGI_FORMAT_R32_FLOAT, D3D12_RESOURCE_FLAG_NONE, dst)?;
+    let (depth, to) = make(DXGI_FORMAT_D32_FLOAT, D3D12_RESOURCE_FLAG_ALLOW_DEPTH_STENCIL, write)?;
+    let list = &owner.list;
+    for resource in [&scratch, &depth, &plane] {
+        owner.keep(resource);
+    }
+    // SAFETY: single-sample full subresources and matching footprints.
+    // The validated frame fits both buffers. Keep all three resources
+    // through the synchronous execute and transition before each reuse.
+    unsafe {
+        list.CopyBufferRegion(&scratch, 0, upload, offset, size);
+        list.ResourceBarrier(&[transition(&scratch, dst, src)]);
+        list.CopyTextureRegion(&Work::texture(&plane), 0, 0, 0, &from, None);
+        list.ResourceBarrier(&[
+            transition(&plane, dst, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE),
+            transition(&scratch, src, dst),
+        ]);
+        ensure!(record_plane_pass(list, &depth, &plane), "depth pipeline unavailable");
+        list.ResourceBarrier(&[transition(&depth, write, src)]);
+        list.CopyTextureRegion(&to, 0, 0, 0, &Work::texture(&depth), None);
+        list.ResourceBarrier(&[transition(&scratch, dst, src)]);
+        list.CopyBufferRegion(input, offset, &scratch, 0, size);
+    }
+    Ok(())
+}
+
+fn replay(path: &Path, draw: bool) -> Result<usize> {
     let (frame, packed) = parse(std::fs::File::open(path)?)?;
+    if draw {
+        let start = (frame.dims[0] * frame.dims[1] * 4) as usize;
+        let len = (frame.params[0] * frame.params[1] * 4) as usize;
+        ensure!(packed[start..start + len].chunks_exact(4).all(|word| {
+            (0.0..=1.0).contains(&f32::from_le_bytes(word.try_into().unwrap()))
+        }), "invalid normalized depth");
+    }
     let h = super::super::host().context("D3D12 unavailable")?;
     let device = Arc::new(Device::new(h).context("lighting pipeline unavailable")?);
     let work = Work::new(h, device, FORMAT, frame.dims).context("lighting allocation failed")?;
@@ -216,9 +296,11 @@ pub fn replay_light(path: &Path) -> Result<usize> {
             pos += r.len();
         }
         buffer.Unmap(0, None);
-        before
-            .list
-            .CopyBufferRegion(&work.src, 0, &buffer, 0, bytes as u64);
+        let prefix = if draw { size + HEADER as usize } else { bytes };
+        before.list.CopyBufferRegion(&work.src, 0, &buffer, 0, prefix as u64);
+    }
+    if draw {
+        restore_depth(h, &before, &frame, &buffer, &work.src)?;
     }
     let result = snapshot(h, &work, &after.list).context("readback allocation failed")?;
     before.close();
@@ -290,10 +372,22 @@ fn replays_odd_rows_and_reports_the_first_changed_pixel() {
     file.write_all(&f.encode(&packed)).unwrap();
     drop(file);
     let matched = replay_light(&path);
+    for (i, z) in packed[9 * 7 * 4..last].chunks_exact_mut(4).enumerate() {
+        z.copy_from_slice(&((i + 1) as f32 / 64.0).to_le_bytes());
+    }
+    // Leave RGB black for the nonuniform depth case. The compare checks
+    // every restored depth word independently of the lighting result.
+    packed[..4].fill(0);
+    packed[last..last + 4].fill(0);
+    std::fs::write(&path, f.encode(&packed)).unwrap();
+    let drawn = replay_depth(&path);
     packed[last + 4] ^= 1;
     std::fs::write(&path, f.encode(&packed)).unwrap();
     let err = replay_light(&path).unwrap_err();
+    let draw_err = replay_depth(&path).unwrap_err();
     std::fs::remove_file(path).unwrap();
+    assert_eq!(drawn.unwrap(), 63);
+    assert!(draw_err.to_string().contains("(1, 0)"));
     assert_eq!(matched.unwrap(), 63);
     assert!(err.to_string().contains("(1, 0)"));
 }

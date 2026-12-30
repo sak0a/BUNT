@@ -55,8 +55,9 @@ function Open-NextLauncher([string]$Program, [int]$Seconds = 25) {
 # Features that wait for their measurement (Get-Launch). What the environment says about them is a choice, also for
 # BUNT.exe. After an update it has the switches of the older launcher's last game instead, which are nobody's choice.
 $HeldSwitches = 'JAXE_ADAPTIVE_FSR','JAXE_ALIAS_SHARE','JAXE_BC7_DISK','JAXE_COPY_SHARED_BUDGET','JAXE_DYNAMIC_ASYNC','JAXE_FOG_DEFAULT',
-    'JAXE_MIP_SAMPLE_SHADER','JAXE_MIP_TILES','JAXE_NATIVE_RENDER','JAXE_PREPARE_AHEAD','JAXE_RDNA4','JAXE_SPARSE_UNMAP_BATCH',
-    'JAXE_TRANSFER_LANES','JAXE_TRANSLATE_DEMAND','JAXE_VRR_HZ'
+    'JAXE_MIP_SAMPLE_SHADER','JAXE_MIP_TILES','JAXE_NATIVE_RENDER','JAXE_PREPARE_AHEAD','JAXE_RDNA4','JAXE_RELAY_COPY_QUEUE',
+    'JAXE_ROAD_GRADIENTS','JAXE_SPARSE_UNMAP_BATCH','JAXE_TRANSFER_LANES','JAXE_TRANSLATE_DEMAND','JAXE_UPSCALER_BIAS','JAXE_VRR_HZ',
+    'JAXE_WORLD_LIGHTING'
 if ($env:JAXE_LAUNCHER_READY) { Remove-Item -Path @($HeldSwitches | ForEach-Object { "Env:$_" }) -ErrorAction SilentlyContinue }
 if ($PSBoundParameters.Count -eq 0 -and [IO.File]::Exists("$PSScriptRoot\BUNT.exe") -and
     (Open-NextLauncher "$PSScriptRoot\BUNT.exe")) { [Environment]::Exit(0) }
@@ -2204,7 +2205,7 @@ function Get-Launch($hw, $s, [switch]$ForGame, $Menus) {
             # Held until a matched Windows A/B: buffer uploads use up the 32 MiB a frame that textures have on the copy queue.
             # The rest of the textures goes to the graphics queue.
             JAXE_COPY_SHARED_BUDGET = '0'
-            # Held until a matched Windows A/B: one pixel shader counts on the GPU at every sample, and is translated anew at
+            # Held until a matched Windows A/B: four pixel shaders count on the GPU at every sample, and are translated anew at
             # every start.
             JAXE_MIP_SAMPLE_SHADER = '0'
             # Held until a matched Windows A/B: at most 16 unmaps a submission, so while there are more every submission makes
@@ -2215,7 +2216,20 @@ function Get-Launch($hw, $s, [switch]$ForGame, $Menus) {
             # Sent on every card: the engine goes by the PCI id and reads it on an RX 9000 alone, while the name can be
             # missing here.
             JAXE_RDNA4 = 'tiles,probe,limit,mips,prebuild'
+            # Held until a matched Windows A/B: what shaders wrote is fetched by a copy queue of its own, and graphics waits
+            # for that queue each time.
+            JAXE_RELAY_COPY_QUEUE = '0'
+            # Held until it was compared in play: another light for both final gathers. Only with ray tracing off, on Radeon.
+            JAXE_WORLD_LIGHTING = '0'
+            # Held until a matched Windows A/B: materials are sampled one level finer at the native size and two at half of
+            # it. The game loads those levels anyway, but reading them costs the card time, and they can shimmer.
+            JAXE_UPSCALER_BIAS = '0'
         }
+        # Concrete is kept from that sharpening, which the engine has as one feature with it, on every card. Without it the
+        # road shader stays as it was: gradients of its own on Radeon alone.
+        $sharp = @($extra.JAXE_UPSCALER_BIAS, $OwnSwitches.JAXE_UPSCALER_BIAS) | Where-Object { ![string]::IsNullOrWhiteSpace($_) } |
+            Select-Object -First 1
+        $held.JAXE_ROAD_GRADIENTS = if ($sharp -eq '1') { 'protected' } else { 'auto' }
         foreach ($k in $held.Keys) {
             $e[$k] = if ($OwnSwitches.$k) { $OwnSwitches.$k } else { $held[$k] }
         }
@@ -7326,7 +7340,7 @@ function Protect-ReportSecrets([string]$text) {
     # simple diagnostic values, and never retain even a numeric credential.
     if (!$script:reportPrivateFields) {
         $sensitive = 'TOKEN|SECRET|PASS|PWD|CREDENTIAL|AUTH|COOKIE|KEY|WEBHOOK|URL|URI|SESSION|COOP_(?:PEER|BIND|NAME)'
-        $scalar = '[-+]?\d{1,10}(?:\.\d{1,8})?|on|off|auto|true|false|yes|no|default|exact|native|low|medium|high|ultra|fsr|xess|dlss|title|card|info|debug|warn|error|trace'
+        $scalar = '[-+]?\d{1,10}(?:\.\d{1,8})?|on|off|auto|true|false|yes|no|default|exact|native|low|medium|high|ultra|fsr|xess|dlss|title|card|protected|info|debug|warn|error|trace'
         # The list of JAXE_RDNA4 has fixed words too.
         $trial = 'tiles|dispatch|probe|limit|mesh|mips|prebuild|place|dxc'
         $scalar += "|(?:$trial)(?:,(?:$trial)){0,8}"
@@ -10474,8 +10488,12 @@ function Show-SwitchesGuide {
         ,@('JAXE_TRANSLATE_DEMAND', '1', 'Testing: while the graphics card waits for one list, the threads stop their work on later ones. Shortens this wait, but can lengthen the next. Off (0) until it is measured.')
         ,@('JAXE_TRANSFER_LANES', '1', 'Testing: a second thread helps with every copy of 4 MB or more. It is started anew each time. Off (0) until it is measured.')
         ,@('JAXE_COPY_SHARED_BUDGET', '1', 'Testing: buffer uploads count towards what the copy queue takes per frame, so more textures go to the graphics queue. Off (0) until it is measured.')
-        ,@('JAXE_MIP_SAMPLE_SHADER', 'auto', 'Testing: one pixel shader counts on the GPU which fine textures it reads, so they stay loaded longer. auto picks the shader, 16 hex digits name another. Off (0) until it is measured.')
+        ,@('JAXE_MIP_SAMPLE_SHADER', 'auto', 'Testing: some pixel shaders count on the GPU which fine textures they read, so those stay loaded longer. auto picks four shaders, 16 hex digits name another. Off (0) until it is measured.')
         ,@('JAXE_SPARSE_UNMAP_BATCH', '16', 'Testing: how many unused parts of geometry memory one submission gives back at most. Spreads the work, but graphics can wait for compute more often. The engine''s own choice is 16. No limit (0) until it is measured.')
+        ,@('JAXE_UPSCALER_BIAS', '1', 'Testing: textures as sharp as the game asks for under its upscaler: one level finer at full size, two at half size. Can shimmer in motion and costs the graphics card some time. Concrete is kept from it. Off (0) until it is measured.')
+        ,@('JAXE_ROAD_GRADIENTS', 'protected', 'Testing: how the road shader reads concrete. protected keeps the sharper textures of JAXE_UPSCALER_BIAS=1 away from it and comes with that switch. auto is the earlier way for Radeon cards, 0 is the game''s own.')
+        ,@('JAXE_RELAY_COPY_QUEUE', '1', 'Testing: what shaders wrote to the card''s memory comes back through a copy queue of its own, and graphics waits for it. Off (0) until it is measured.')
+        ,@('JAXE_WORLD_LIGHTING', '1', 'Testing: with ray tracing off on a Radeon card, sky and nearby light fill reflections that have no probe. Changes the picture. Off (0) until it is compared.')
         ,@('JAXE_ADAPTIVE_FSR', '1', 'Testing: lowers the FSR render scale in small steps from one start to the next when the last session missed its frame rate. A capped game never raises it again. Off until it is measured.')
         ,@('JAXE_GPU_UPLOAD', '1', 'Set to 0 to disable D3D12 GPU upload heaps for comparison.')
         ,@('JAXE_UPLOAD_RESERVE_MB', '0', 'Local budget headroom in MiB for new GPU upload allocations.')

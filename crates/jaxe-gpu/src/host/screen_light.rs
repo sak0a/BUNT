@@ -733,3 +733,72 @@ fn bright_line_does_not_repeat_down_a_dark_surface() {
         );
     }
 }
+
+#[test]
+#[ignore = "isolated D3D12 device"]
+fn world_probe_limits_scattering_and_rejects_bad_normals() {
+    // Execute the same HLSL helpers used by both gather variants. Load a
+    // real buffer so the compiler cannot fold the whole test to constants.
+    let shader = concat!(
+        include_str!("../../../../shaders/replace/rt_off_world.hlsli"),
+        r#"
+        ByteAddressBuffer src : register(t0);
+        RWByteAddressBuffer dst : register(u0);
+        [numthreads(1,1,1)]
+        void main() {
+            WorldSky field = (WorldSky)0;
+            float3 probe = asfloat(src.Load3(0));
+            float bad = asfloat(src.Load(12));
+            field.localLight = local_probe(probe);
+            field.tint = 1.0f;
+            float3 ray;
+            float3 n = float3(0,0,1);
+            field.enclosure = enclosure_mask(1,1);
+            dst.Store2(0, asuint(reflection_weights(field, -n, n, 1, ray)));
+            dst.Store(8, asuint(local_volume(field, 12).x));
+            field.enclosure = enclosure_mask(0,0);
+            dst.Store2(12, asuint(reflection_weights(field, -n, n, 0.5f, ray)));
+            dst.Store(20, asuint(local_volume(field, 12).x));
+            dst.Store(24, asuint(local_volume(field, 200).x));
+            dst.Store(28, asuint(local_volume(field, 0).x));
+            dst.Store2(32, asuint(reflection_weights(field, -n, float3(bad,0,1), 1, ray)));
+            dst.Store2(40, asuint(reflection_weights(field, -n, -n, 1, ray)));
+            dst.Store(48, asuint(local_probe(float3(bad,1,1)).y));
+            dst.Store(52, asuint(local_probe(probe).x));
+        }
+        "#
+    );
+    let h = super::host().unwrap();
+    let mut device = Device::new(h).unwrap();
+    device.pass = rt::pass(&h.device, "world lighting test", shader, &rt::DECODE_ROOT).unwrap();
+    let fmt = DXGI_FORMAT_R8G8B8A8_UNORM;
+    let dims = shape(fmt, 1, 1, "high").unwrap();
+    let work = Work::new(h, Arc::new(device), fmt, dims).unwrap();
+    let (upload, ptr) = h.upload_buffer(Pool::Upload, 16).unwrap();
+    let result = h.read_back_buffer(Pool::ReadBack, 56).unwrap();
+    let before = h.new_list().unwrap();
+    let after = h.new_list().unwrap();
+    // SAFETY: one compute group writes 14 words, within one padded row.
+    // Wait for the upload, dispatch and readback in that order.
+    let values = unsafe {
+        ptr.cast::<[f32; 4]>().write([1000.0, 0.1, 0.5, f32::NAN]);
+        upload.Unmap(0, None);
+        before.list.CopyBufferRegion(&work.src, 0, &upload, 0, 16);
+        before.close();
+        after.list.CopyBufferRegion(&result, 0, &work.dst, 0, 56);
+        after.close();
+        h.execute(&[&before]);
+        work.send(h).wait(h);
+        h.execute(&[&after]);
+        let mut mapped = std::ptr::null_mut();
+        result.Map(0, None, Some(&mut mapped)).unwrap();
+        let data = mapped.cast::<[f32; 14]>().read();
+        result.Unmap(0, Some(&D3D12_RANGE::default()));
+        data
+    };
+    assert_eq!(&values[..5], &[1.0, 0.0, 0.0, 0.0, 0.5]);
+    assert!(values[5] > 0.0 && values[5] < 0.004);
+    assert_eq!(values[5], values[6]);
+    assert_eq!(&values[7..13], &[0.0; 6]);
+    assert!((0.049..=0.05).contains(&values[13]));
+}

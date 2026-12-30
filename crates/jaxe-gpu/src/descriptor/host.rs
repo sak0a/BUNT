@@ -915,6 +915,14 @@ impl HostHeap {
         Ok(())
     }
 
+    /// Only changed descriptors reach this point, under the same lock as
+    /// the original slot. Keep copies, remakes and clears in sync.
+    fn road_copy(&self, index: u32) -> Option<u32> {
+        (index == crate::sampler::ROAD_SOURCE && self.sampler && crate::sampler::protect_road())
+            .then(|| crate::sampler::road_slot(self.count))
+            .flatten()
+    }
+
     /// A plain point sampler at slot `index`, for sampler slots without a
     /// view.
     fn null_sampler(&self, index: u32) {
@@ -1855,6 +1863,9 @@ impl HostHeap {
     ) -> Option<ID3D12Resource> {
         if self.sampler {
             self.null_sampler(index);
+            if let Some(copy) = self.road_copy(index) {
+                self.null_sampler(copy);
+            }
         } else if let Some(view) = old {
             write_null(view, self.cpu(index), |_| was_buffer);
         } else if was_buffer {
@@ -2603,7 +2614,19 @@ impl HostHeap {
                     (kept, 0)
                 })
             } else {
-                make(&view, self.cpu(index))
+                let result = make(&view, self.cpu(index));
+                if let Some(copy) = self.road_copy(index) {
+                    if let View::ConsoleSampler(words) = &view {
+                        let desc = crate::sampler::road_normals(words);
+                        // SAFETY: this is outside the title's range but inside the host heap.
+                        unsafe { host()?.device.CreateSampler(&desc, self.cpu(copy)) };
+                    } else if matches!(view, View::Sampler(_)) {
+                        let _ = make(&view, self.cpu(copy));
+                    } else {
+                        self.null_sampler(copy);
+                    }
+                }
+                result
             };
             if kept.is_none() && !self.sampler {
                 null_for(&view, self.cpu(index));

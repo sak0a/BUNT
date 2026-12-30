@@ -624,6 +624,12 @@ void main(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThreadID)
     {
         diffIrr = (fallbackSh * INV_PI) * expCur.x;
     }
+#ifdef JAXE_WORLD_LIGHTING
+    // Snapshot the SH term before adding ambient, transmission or sky.
+    WorldSky field = (WorldSky)0;
+    field.localLight = local_probe(diffIrr);
+    field.enclosure = enclosure_mask(aoFinal, 0.0f);
+#endif
 
     // 7. Distant ambient tint and sky fallback.
     float4 cbMain416  = asfloat(cbMain.Load4(min(cbMainBase + 416u, RAW_MAX_OFFSET)));
@@ -636,9 +642,6 @@ void main(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThreadID)
     float3 ambientTint = asfloat(giBuf.Load3(raw_off(giBase, 2016u)));
     diffIrr = mad(ambientTint, distFade * foliageMask, diffIrr);
 
-#ifdef JAXE_WORLD_LIGHTING
-    WorldSky field = (WorldSky)0;
-#endif
     float skyWeight = asfloat(giBuf.Load(raw_off(giBase, 1860u)));
     if (skyWeight > 0.0f)
     {
@@ -689,6 +692,7 @@ void main(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThreadID)
         field.transform = skyUVXform;
         field.maxLod = skyLodMax;
         field.tint = envSkyTint * skyWeight * saturate(aoFinal) * saturate(radialFade) * saturate(hTerm);
+        field.enclosure = enclosure_mask(aoFinal, saturate(hTerm) * saturate(radialFade));
         diffIrr += sky_volume(skyMapTex, s1, field, -camNegPos, posRel);
 #endif
 #else
@@ -696,6 +700,9 @@ void main(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThreadID)
 #endif
     }
 
+#ifdef JAXE_WORLD_LIGHTING
+    diffIrr += local_volume(field, length(posRel));
+#endif
     float3 diffFinal = (diffIrr * hfTint) * expCur.y;
     if (packFlag != 0u)
     {
@@ -748,9 +755,9 @@ void main(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThreadID)
     const bool hasSelProbe = selectedProbe >= 0;
 #ifdef JAXE_WORLD_LIGHTING
     float3 missing1 = 0.0f, missing2 = 0.0f;
-    if (!hasSelProbe && (doSpec1 || doSpec2) && skyWeight > 0.0f)
+    if (!hasSelProbe && (doSpec1 || doSpec2) && (skyWeight > 0.0f || any(field.localLight > 0.0f)))
     {
-        Texture2D<float4> skyMapTex = ResourceDescriptorHeap[min(table_word_at(t0Base, 2944u), NULL_VIEW_SLOT)];
+        Texture2D<float4> skyMapTex = ResourceDescriptorHeap[skyWeight > 0.0f ? min(table_word_at(t0Base, 2944u), NULL_VIEW_SLOT) : NULL_VIEW_SLOT];
         if (doSpec1)
         {
             Texture2D<float4> specNormals = ResourceDescriptorHeap[min(tab1_320.x, NULL_VIEW_SLOT)];

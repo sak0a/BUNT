@@ -44,6 +44,26 @@ Check frame times, memory pressure, texture arrival and motion artifacts.
 The [Vodka quality preset](https://git.gtahub.st/github/git.vodka.build--skuza--vodka/src/tag/v0.9.1/CHANGELOG.md)
 motivated this comparison. Its costs and image quality in Jaxe are unverified.
 
+## Headlights on concrete
+
+Upscaler texture bias and concrete protection are on by default in the engine. **The launchers send `JAXE_UPSCALER_BIAS=0` and `JAXE_ROAD_GRADIENTS=auto`**, the earlier rendering, until a matched Windows A/B exists. Set `JAXE_UPSCALER_BIAS=1` in the Advanced field to try both: the launchers send `JAXE_ROAD_GRADIENTS=protected` with it.
+
+The road shader calculates texture gradients before the material branches and skips extra sharpening on four concrete normal maps. It keeps the primary bias and leaves colour, masks and detail on their original sampler. A full heap falls back to the original sampler. A replacement pixel shader controls its own sampling.
+
+| Comparison | Advanced field |
+|---|---|
+| The engine's default | `JAXE_UPSCALER_BIAS=1` |
+| Sharpening with the earlier AMD gradient pass | `JAXE_UPSCALER_BIAS=1;JAXE_ROAD_GRADIENTS=auto` |
+| Earlier rendering, which the launchers send | Remove both overrides |
+
+Restart after each change. `JAXE_UPSCALER_BIAS=0` alone drops the secondary bias across materials. `JAXE_ROAD_GRADIENTS=0` disables the entire road pass. The legacy value `1` keeps the same AMD-only behaviour as `auto`.
+
+Compare on the same dry bridge at night. Park under a streetlamp, move slowly and stop again. Look for repeating curved bands, dark specks, softened markings and crawling reflections. Extra sharpening can increase shimmer or gloss on asphalt, wet surfaces and skin.
+
+For a separate shadow check, a nonzero constant depth bias is rescaled when 16-bit depth with stencil is hosted in 24 bits. That is on here. Native depth formats, slope and clamp stay unchanged. Compare contact shadows on several surfaces and check for visible gaps between objects and their shadows. `JAXE_D16_BIAS=0` and a restart bring back the unscaled bias.
+
+The road trial draws on the [Vodka bridge report](https://git.gtahub.st/github/skuza-oss--vodka/issues/4431) and [Prosecco's separate road sampler](https://git.gtahub.st/prosseco/Prosecco/releases/tag/v7.5.0). [LARP More Better](https://github.com/larp-more-better/larp-more-better/releases/tag/v0.8.1) credits Beer for the shadow correction.
+
 ## Offline route analysis
 
 Run `python -B tools/flyby_legs.py CAPTURE legs.csv` with Python 3.11 or later. Use a completed one-lap, constant-speed, detached six-waypoint route. The capture directory must contain `tp-log.txt`, `foreground.csv` with `unix,active` samples, `logs/engine.log` and exactly one `logs/perf-*.csv` with per-frame `present_us` intervals. The output path must be new.

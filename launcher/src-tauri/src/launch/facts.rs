@@ -320,6 +320,7 @@ mod tests {
         let held = "tiles,probe,limit,mips,prebuild";
         assert_eq!(new.active["JAXE_RDNA4"], held);
         assert_eq!(new.active["JAXE_FOG_DEFAULT"], "title");
+        assert_eq!(new.active["JAXE_ROAD_GRADIENTS"], "auto");
         for name in [
             "JAXE_NATIVE_RENDER",
             "JAXE_MIP_TILES",
@@ -332,6 +333,9 @@ mod tests {
             "JAXE_COPY_SHARED_BUDGET",
             "JAXE_MIP_SAMPLE_SHADER",
             "JAXE_SPARSE_UNMAP_BATCH",
+            "JAXE_RELAY_COPY_QUEUE",
+            "JAXE_WORLD_LIGHTING",
+            "JAXE_UPSCALER_BIAS",
         ] {
             assert_eq!(new.active[name], "0", "{name}");
         }

@@ -123,6 +123,7 @@ static GIVEN: Condvar = Condvar::new();
 
 mod admission;
 mod demand;
+pub(crate) use demand::stall_scope;
 /// Streams' memory, to be used again.
 static SPARE: Mutex<Vec<Vec<u64>>> = Mutex::new(Vec::new());
 

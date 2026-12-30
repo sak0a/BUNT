@@ -319,7 +319,7 @@ impl Notes {
         static PLAIN: LazyLock<Regex> = LazyLock::new(|| {
             Regex::new(concat!(
                 r"^(?i:[-+]?[0-9]{1,10}(?:\.[0-9]{1,8})?|on|off|auto|true|false|yes|no|default",
-                r"|exact|native|low|medium|high|ultra|fsr|xess|dlss|title|card",
+                r"|exact|native|low|medium|high|ultra|fsr|xess|dlss|title|card|protected",
                 r"|(?:tiles|dispatch|probe|limit|mesh|mips|prebuild|place|dxc)",
                 r"(?:,(?:tiles|dispatch|probe|limit|mesh|mips|prebuild|place|dxc)){0,8})$",
             ))
@@ -1000,6 +1000,11 @@ mod tests {
              JAXE_MIP_SAMPLE_SHADER=0\nJAXE_SPARSE_UNMAP_BATCH=16\n"
         ));
         assert_eq!((names.as_deref(), switches.len()), (Some(""), 6));
+        // A lap with the sharper textures has the word for the road as well.
+        let (names, switches) = withheld(&format!(
+            "{head}JAXE_UPSCALER_BIAS=1\nJAXE_ROAD_GRADIENTS=protected\nJAXE_RELAY_COPY_QUEUE=0\nJAXE_WORLD_LIGHTING=0\n"
+        ));
+        assert_eq!((names.as_deref(), switches.len()), (Some(""), 4));
         let (names, _) = withheld(&format!("{head}JAXE_MIP_SAMPLE_SHADER=df939974040ca239\n"));
         assert_eq!(names.as_deref(), Some("JAXE_MIP_SAMPLE_SHADER"));
         // The list for the RX 9000 has fixed words too. The launcher sends it to every card.

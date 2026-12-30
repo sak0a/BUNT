@@ -2444,6 +2444,26 @@
       "unset": ""
     },
     {
+      "name": "JAXE_UPSCALER_BIAS",
+      "example": "1",
+      "unset": ""
+    },
+    {
+      "name": "JAXE_ROAD_GRADIENTS",
+      "example": "protected",
+      "unset": ""
+    },
+    {
+      "name": "JAXE_RELAY_COPY_QUEUE",
+      "example": "1",
+      "unset": ""
+    },
+    {
+      "name": "JAXE_WORLD_LIGHTING",
+      "example": "1",
+      "unset": ""
+    },
+    {
       "name": "JAXE_ADAPTIVE_FSR",
       "example": "1",
       "unset": ""

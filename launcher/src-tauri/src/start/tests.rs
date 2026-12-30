@@ -270,12 +270,12 @@ fn trials_on(ids: &str, value: Option<&str>) -> u32 {
 }
 
 /// Held: `JAXE_ALIAS_SHARE` from 16 GB on, `JAXE_NATIVE_RENDER`, `JAXE_MIP_TILES`, `JAXE_VRR_HZ`,
-/// `JAXE_DYNAMIC_ASYNC`, `JAXE_BC7_DISK`, `JAXE_FOG_DEFAULT`, the six of Jaxe 4db77fe9, four parts of
-/// `JAXE_RDNA4` and the adaptive FSR scale. `tools/test_launch_holds.ps1` has the same for `jaxe.ps1`.
+/// `JAXE_DYNAMIC_ASYNC`, `JAXE_BC7_DISK`, `JAXE_FOG_DEFAULT`, the six of Jaxe 4db77fe9, the four of 6b96ab05, four parts
+/// of `JAXE_RDNA4` and the adaptive FSR scale. `tools/test_launch_holds.ps1` has the same for `jaxe.ps1`.
 #[test]
 fn features_without_a_measurement_stay_off_until_someone_turns_them_on() {
     const LIST: &str = "tiles,probe,limit,mips,prebuild";
-    const OFF: [&str; 11] = [
+    const OFF: [&str; 14] = [
         "JAXE_NATIVE_RENDER",
         "JAXE_MIP_TILES",
         "JAXE_VRR_HZ",
@@ -287,6 +287,9 @@ fn features_without_a_measurement_stay_off_until_someone_turns_them_on() {
         "JAXE_COPY_SHARED_BUDGET",
         "JAXE_MIP_SAMPLE_SHADER",
         "JAXE_SPARSE_UNMAP_BATCH",
+        "JAXE_RELAY_COPY_QUEUE",
+        "JAXE_WORLD_LIGHTING",
+        "JAXE_UPSCALER_BIAS",
     ];
     let new = card("AMD Radeon RX 9070 XT", Gen::Rdna4, 16);
     let asked = std::env::var("JAXE_ASKED").unwrap_or_default();
@@ -317,6 +320,13 @@ fn features_without_a_measurement_stay_off_until_someone_turns_them_on() {
         assert_eq!(got["JAXE_COPY_SHARED_BUDGET"], "1");
         assert_eq!(got["JAXE_MIP_SAMPLE_SHADER"], "df939974040ca239");
         assert_eq!(got["JAXE_SPARSE_UNMAP_BATCH"], "16");
+        assert_eq!(got["JAXE_RELAY_COPY_QUEUE"], "1");
+        assert_eq!(got["JAXE_WORLD_LIGHTING"], "1");
+        assert_eq!(got["JAXE_UPSCALER_BIAS"], "1");
+        // Concrete goes with it, unless the later choice takes it back.
+        assert_eq!(got["JAXE_ROAD_GRADIENTS"], "protected");
+        let soft = switches(&test, &new, "JAXE_UPSCALER_BIAS=0");
+        assert_eq!(soft["JAXE_ROAD_GRADIENTS"], "auto");
         // The steps of Auto Tune have them too.
         let step = plans::plan(&test.ctx, &new, &test.settings(), Run::Tune, None);
         assert_eq!(step.env.text("JAXE_SPARSE_UNMAP_BATCH"), "16");
@@ -347,7 +357,8 @@ fn features_without_a_measurement_stay_off_until_someone_turns_them_on() {
         let blank = "JAXE_RDNA4=;JAXE_NATIVE_RENDER= ;JAXE_MIP_TILES=;JAXE_VRR_HZ=;JAXE_ALIAS_SHARE=;\
                      JAXE_DYNAMIC_ASYNC=;JAXE_BC7_DISK= ;JAXE_FOG_DEFAULT=;JAXE_PREPARE_AHEAD=;\
                      JAXE_TRANSLATE_DEMAND= ;JAXE_TRANSFER_LANES=;JAXE_COPY_SHARED_BUDGET=;\
-                     JAXE_MIP_SAMPLE_SHADER=;JAXE_SPARSE_UNMAP_BATCH= ";
+                     JAXE_MIP_SAMPLE_SHADER=;JAXE_SPARSE_UNMAP_BATCH= ;JAXE_RELAY_COPY_QUEUE=;\
+                     JAXE_WORLD_LIGHTING= ;JAXE_UPSCALER_BIAS=;JAXE_ROAD_GRADIENTS= ";
         for extra in ["", blank] {
             let got = switches(&test, card, extra);
             assert_eq!(got["JAXE_ALIAS_SHARE"], shares, "{} {extra}", card.gpu);
@@ -355,6 +366,7 @@ fn features_without_a_measurement_stay_off_until_someone_turns_them_on() {
                 assert_eq!(got[name], "0", "{} {name} {extra}", card.gpu);
             }
             assert_eq!(got["JAXE_FOG_DEFAULT"], "title", "{} {extra}", card.gpu);
+            assert_eq!(got["JAXE_ROAD_GRADIENTS"], "auto", "{} {extra}", card.gpu);
             // Whatever Windows calls the card, the engine knows it, and without a list runs every trial on an RX 9000.
             let sent = got.get("JAXE_RDNA4").map(String::as_str);
             let told = format!("{} {extra}, sent {sent:?}", card.gpu);
@@ -386,6 +398,10 @@ fn features_without_a_measurement_stay_off_until_someone_turns_them_on() {
         "JAXE_COPY_SHARED_BUDGET=1",
         "JAXE_MIP_SAMPLE_SHADER=auto",
         "JAXE_SPARSE_UNMAP_BATCH=16",
+        "JAXE_RELAY_COPY_QUEUE=1",
+        "JAXE_WORLD_LIGHTING=1",
+        "JAXE_UPSCALER_BIAS=1",
+        "JAXE_ROAD_GRADIENTS=0",
     ] {
         let (name, value) = choice.split_once('=').unwrap();
         assert_eq!(switches(&test, &new, choice)[name], value);
@@ -393,6 +409,12 @@ fn features_without_a_measurement_stay_off_until_someone_turns_them_on() {
         let (settings, run) = bench::settings(&test.settings(), &own);
         let plan = plans::plan(&test.ctx, &new, &settings, run, None);
         assert_eq!(plan.env.text(name), value);
+    }
+    for (extra, road) in [
+        ("JAXE_UPSCALER_BIAS=1", "protected"),
+        ("JAXE_UPSCALER_BIAS=1;JAXE_ROAD_GRADIENTS=auto", "auto"),
+    ] {
+        assert_eq!(switches(&test, &new, extra)["JAXE_ROAD_GRADIENTS"], road);
     }
     let (settings, run) = bench::settings(&test.settings(), "");
     let lap = plans::plan(&test.ctx, &new, &settings, run, None);
@@ -435,6 +457,9 @@ fn features_without_a_measurement_stay_off_until_someone_turns_them_on() {
         ("JAXE_COPY_SHARED_BUDGET", "1"),
         ("JAXE_MIP_SAMPLE_SHADER", "df939974040ca239"),
         ("JAXE_SPARSE_UNMAP_BATCH", "16"),
+        ("JAXE_RELAY_COPY_QUEUE", "1"),
+        ("JAXE_WORLD_LIGHTING", "1"),
+        ("JAXE_UPSCALER_BIAS", "1"),
     ];
     let name = "start::tests::features_without_a_measurement_stay_off_until_someone_turns_them_on";
     // Opened by itself, and by `jaxe Launcher.cmd`, whose script always waits for the window.

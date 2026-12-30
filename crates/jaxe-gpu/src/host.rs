@@ -25,6 +25,7 @@ mod print_screen;
 pub(crate) mod refill;
 pub(crate) mod stream_copy;
 mod transfer_lanes;
+mod relay_copy;
 mod streaming;
 
 /// `JAXE_SEND_AS_PREPARED`: a submission's lists go to the queue in groups, each once
@@ -5323,9 +5324,9 @@ fn record_plane_pass(
     list: &ID3D12GraphicsCommandList,
     depth: &ID3D12Resource,
     plane: &ID3D12Resource,
-) {
+) -> bool {
     let (Some(host), Some(pass)) = (host(), plane_pass()) else {
-        return;
+        return false;
     };
     // SAFETY: live resources.
     let (of, twin) = unsafe { (depth.GetDesc(), plane.GetDesc()) };
@@ -5339,12 +5340,12 @@ fn record_plane_pass(
         typed => typed,
     });
     let Some((root, pipeline)) = pass.pipeline(steps, format) else {
-        return;
+        return false;
     };
     let slices = u32::from(of.DepthOrArraySize);
     let mips = u32::from(of.MipLevels);
     if slices == 0 || mips == 0 {
-        return;
+        return false;
     }
     // Bind invariant descriptor heap, root signature, PSO and topology once
     // before the (slice, mip) loop instead of re-binding on every subresource.
@@ -5422,6 +5423,7 @@ fn record_plane_pass(
             crate::resource::PLANES[0].fetch_add(1, Ordering::Relaxed);
         }
     }
+    true
 }
 
 /// The subresources of a depth plane of `mips` by `slices` that a twin
@@ -8616,12 +8618,72 @@ static RECHECK: [std::sync::atomic::AtomicU64; 9] =
 /// Only immutable metadata of detached lists may cross the preparation
 /// boundary. Step addresses are identity keys into the owned vectors.
 /// Flight, memory ownership and fence decisions stay on the ordered sender.
-pub(crate) struct CardInputs(Vec<PlanItem>, SubmissionWrites);
+pub(crate) struct CardInputs(Vec<PlanItem>, SubmissionWrites, Option<CopyConflicts>);
+
+// A compact list of candidate hazards per copy, in original step order.
+// Only immutable ranges are considered here. Preserve the linear scan on
+// very large or dense submissions and on the synchronous path.
+struct CopyConflicts {
+    offsets: Vec<usize>,
+    indices: Vec<usize>,
+}
+
+impl CopyConflicts {
+    fn build(items: &[PlanItem]) -> Option<Self> {
+        let copies = items.iter().filter(|t| t.kind == 0).count();
+        if copies == 0 || items.len() > 4096 || copies.saturating_mul(items.len()) > 1 << 20
+            || items.iter().any(|t| t.kind == 5)
+        {
+            return None;
+        }
+        let mut offsets = vec![0];
+        let mut indices = Vec::new();
+        for (n, t) in items.iter().enumerate() {
+            if t.kind == 0 {
+                for (m, u) in items.iter().enumerate() {
+                    let later_read = m > n && u.kind == 0 && u.src < t.to
+                        && t.from < u.src.saturating_add(u.to - u.from);
+                    if later_read || (m != n && u.from < t.to && t.from < u.to) {
+                        if indices.len() >= 65536 {
+                            return None;
+                        }
+                        indices.push(m);
+                    }
+                }
+            }
+            offsets.push(indices.len());
+        }
+        Some(Self { offsets, indices })
+    }
+
+    fn at(&self, n: usize) -> &[usize] {
+        &self.indices[self.offsets[n]..self.offsets[n + 1]]
+    }
+}
+
+#[test]
+fn prepared_conflicts_include_later_reads_and_overlaps_only() {
+    let copy = |from, src| PlanItem {
+        list: 0, at: 0, kind: 0, from, to: from + 8, src, shadow: None,
+    };
+    let items = [copy(40, 4), copy(48, 40), copy(39, 200), copy(88, 48)];
+    let conflicts = CopyConflicts::build(&items).unwrap();
+    assert_eq!(conflicts.at(0), &[1, 2]);
+    assert_eq!(conflicts.at(1), &[3]);
+    assert_eq!(conflicts.at(2), &[0]);
+    assert!(conflicts.at(3).is_empty());
+}
 
 #[cfg(test)]
 impl CardInputs {
     pub(crate) fn check_steps(&self, lists: &[crate::list::Detached], order: &[usize]) {
         assert_eq!(self.0.len(), order.len());
+        if jaxe_core::config::frame_feature("JAXE_PREPARE_CONFLICTS") && copy_late() {
+            let conflicts = self.2.as_ref().unwrap();
+            assert_eq!(conflicts.at(0), &[1, 2]);
+            assert_eq!(conflicts.at(1), &[0, 2]);
+            assert_eq!(conflicts.at(2), &[0, 1]);
+        }
         for (i, (&index, item)) in order.iter().zip(&self.0).enumerate() {
             let steps = lists[index].host().deferred();
             assert_eq!(item.list, i);
@@ -8633,8 +8695,12 @@ impl CardInputs {
 
 pub(crate) fn prepare_card_inputs(lists: &[crate::list::Detached], order: &[usize]) -> CardInputs {
     let runs: Vec<_> = order.iter().map(|&i| lists[i].host()).collect();
-    let mut inputs = CardInputs(Vec::new(), SubmissionWrites::default());
+    let mut inputs = CardInputs(Vec::new(), SubmissionWrites::default(), None);
     scan_card_inputs(&runs, &mut inputs.0, &mut inputs.1);
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    if crate::perf_flags::automatic(&ON, "JAXE_PREPARE_CONFLICTS") && copy_late() {
+        inputs.2 = CopyConflicts::build(&inputs.0);
+    }
     inputs
 }
 
@@ -8712,7 +8778,9 @@ fn plan_card_order(runs: &[&HostList], prepared: Option<CardInputs>, count: bool
             reads.clear();
             writes.clear();
             let any_written = |from: usize, to: usize| touches(written, from, to);
-            if let Some(CardInputs(prepared, index)) = prepared {
+            let mut conflicts = None;
+            if let Some(CardInputs(prepared, index, candidates)) = prepared {
+                conflicts = candidates;
                 *items = prepared;
                 *gpu_writes = index;
             } else {
@@ -8784,11 +8852,14 @@ fn plan_card_order(runs: &[&HostList], prepared: Option<CardInputs>, count: bool
                                     return Err("another copy's shaders write its source");
                                 }
                                 let mut extra: Vec<(Arc<crate::shadow::Shadow>, usize, usize)> = Vec::new();
-                                for (m, u) in items.iter().enumerate() {
+                                let hits = conflicts.as_ref().map(|c| c.at(n));
+                                for k in 0..hits.map_or(items.len(), |h| h.len()) {
+                                    let m = hits.map_or(k, |h| h[k]);
+                                    let u = &items[m];
                                     if m == n {
                                         continue;
                                     }
-                                    if m > n && u.kind == 0 && u.src < dst + len && dst < u.src + (u.to - u.from) {
+                                    if m > n && u.kind == 0 && u.src < dst + len && dst < u.src.saturating_add(u.to - u.from) {
                                         return Err("another title buffer copy after it reads its destination");
                                     }
                                     if !(u.from < dst + len && dst < u.to) {
@@ -9593,6 +9664,7 @@ fn relay_wait(why: usize, done: impl Fn(&Line) -> bool) {
 /// ([`late`]): a list, a fence and an event of its own (the host's are
 /// behind the submission lock), and the memory the pieces come down to.
 struct RelayFetch {
+    copy: Option<relay_copy::Lane>,
     list: Prelude,
     fence: ID3D12Fence,
     event: HANDLE,
@@ -10510,16 +10582,20 @@ impl Host {
     /// of their own, they keep their allocators.
     #[track_caller]
     fn own_pair(&self) -> Option<Prelude> {
+        self.own_pair_for(D3D12_COMMAND_LIST_TYPE_DIRECT)
+    }
+
+    fn own_pair_for(&self, kind: D3D12_COMMAND_LIST_TYPE) -> Option<Prelude> {
         crate::made::at("allocator and list", 0);
         // SAFETY: plain object creation.
         let made: windows::core::Result<Prelude> = unsafe {
             (|| {
                 let allocator: ID3D12CommandAllocator = self
                     .device
-                    .CreateCommandAllocator(D3D12_COMMAND_LIST_TYPE_DIRECT)?;
+                    .CreateCommandAllocator(kind)?;
                 let list: ID3D12GraphicsCommandList = self.device.CreateCommandList(
                     0,
-                    D3D12_COMMAND_LIST_TYPE_DIRECT,
+                    kind,
                     &allocator,
                     None,
                 )?;
@@ -13368,12 +13444,16 @@ impl Host {
 
     /// The relay's own list, fence, event for [`Host::relay_card_back`].
     fn make_relay_fetch(&self) -> Option<RelayFetch> {
-        let list = self.own_pair()?;
+        let (copy, list) = match relay_copy::Lane::new(self) {
+            Some((lane, list)) => (Some(lane), list),
+            None => (None, self.own_pair()?),
+        };
         // SAFETY: plain objects of our own.
         unsafe {
             let fence: ID3D12Fence = self.device.CreateFence(0, D3D12_FENCE_FLAG_NONE).ok()?;
             let event = CreateEventW(None, false, false, None).ok()?;
             Some(RelayFetch {
+                copy,
                 list,
                 fence,
                 event,
@@ -13626,9 +13706,14 @@ impl Host {
                     self.signalled[crate::queues::COMPUTE].load(Ordering::Acquire),
                     crate::queues::WHY_SEND,
                 );
-                crate::paging::execute(graphics, &lists);
-                graphics.Signal(&fence, sent)?;
-                tally::execute(crate::queues::GRAPHICS, lists.len());
+                if let Some(copy) = &f.copy {
+                    copy.execute(graphics, &lists, &fence, sent)?;
+                    tally::wait(crate::queues::GRAPHICS);
+                } else {
+                    crate::paging::execute(graphics, &lists);
+                    graphics.Signal(&fence, sent)?;
+                    tally::execute(crate::queues::GRAPHICS, lists.len());
+                }
                 tally::signal(crate::queues::GRAPHICS);
                 {
                     let mut mark = RELAY_FETCH.lock().unwrap_or_else(|e| e.into_inner());
@@ -15187,6 +15272,9 @@ impl Host {
         if !late {
             self.settle(&mut submitted, WHY_SYNC);
         } else if let Some(why) = late_blocked(runs) {
+            // Only already-submitted flights can unblock this dependency.
+            // Keep the pause local to the wait, including its error exits.
+            let _pause = crate::list::noted::stall_scope();
             sendprep::blocked();
             if why == WHY_READ {
                 #[cfg(feature = "diagnostics")]
@@ -15945,11 +16033,14 @@ impl Host {
             let signalled = crate::submitzones::host(|| {
                 // The compute queue's lists and the relay's fetch go to the
                 // queues one at a time ([`Host::behind_fetch`]).
-                let _order = (queue == crate::queues::COMPUTE).then(|| {
-                    let order = QUEUE_ORDER.lock().unwrap_or_else(|e| e.into_inner());
+                // Keep later writers out of the graphics -> COPY -> graphics
+                // handoff. Coalesced card sends already own QUEUE_ORDER.
+                let _order = (card_order.is_none()
+                    && (queue == crate::queues::COMPUTE || relay_copy::enabled()))
+                    .then(|| QUEUE_ORDER.lock().unwrap_or_else(|e| e.into_inner()));
+                if queue == crate::queues::COMPUTE {
                     self.behind_fetch();
-                    order
-                });
+                }
                 // A title group that would end with the submission's last
                 // list is the submission itself. Keep a coalesced layer end:
                 // its signal orders later compute work even with no title list.
@@ -19349,6 +19440,8 @@ impl Batch {
         } else {
             crate::vmcalls::Phase::RefreshSmall
         });
+        let _demand = (self.refreshes.len() >= WIDE_FROM)
+            .then(crate::list::noted::stall_scope);
         // One write-watch asking for the copies that lie close together,
         // not one per copy.
         let ahead = self.refreshes.len() > 1;

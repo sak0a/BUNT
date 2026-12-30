@@ -7,11 +7,23 @@ use std::sync::atomic::{
 };
 
 static ACTIVE: AtomicUsize = AtomicUsize::new(0);
-pub(super) struct Scope(Vec<Arc<Stream>>);
+pub(crate) struct Scope(Vec<Arc<Stream>>);
+
+fn enabled() -> bool {
+    static ON: OnceLock<bool> = OnceLock::new();
+    crate::perf_flags::automatic(&ON, "JAXE_TRANSLATE_DEMAND")
+}
+
+// No speculative translation during a blocked submission or wide refresh. Another
+// submitter can still demand and drain any stream, including a queued one.
+pub(crate) fn stall_scope() -> Option<Scope> {
+    static ON: OnceLock<bool> = OnceLock::new();
+    (crate::perf_flags::automatic(&ON, "JAXE_PAUSE_SPECULATION") && enabled() && on())
+        .then(|| activate(Vec::new()))
+}
 
 pub(super) fn enter(lists: &[This]) -> Option<Scope> {
-    static ON: OnceLock<bool> = OnceLock::new();
-    if !crate::perf_flags::automatic(&ON, "JAXE_TRANSLATE_DEMAND") {
+    if !enabled() {
         return None;
     }
     let streams: Vec<_> = lists
@@ -20,13 +32,10 @@ pub(super) fn enter(lists: &[This]) -> Option<Scope> {
         .filter(|l| !l.is_null())
         .map(|l| stream(l).clone())
         .collect();
-    activate(streams)
+    (!streams.is_empty()).then(|| activate(streams))
 }
 
-fn activate(streams: Vec<Arc<Stream>>) -> Option<Scope> {
-    if streams.is_empty() {
-        return None;
-    }
+fn activate(streams: Vec<Arc<Stream>>) -> Scope {
     // Serialize the condition with the workers' check and wait. Count
     // references rather than list addresses so reuse cannot inherit demand.
     let _jobs = lock(&JOBS);
@@ -35,7 +44,7 @@ fn activate(streams: Vec<Arc<Stream>>) -> Option<Scope> {
     }
     ACTIVE.fetch_add(1, Release);
     GIVEN.notify_all();
-    Some(Scope(streams))
+    Scope(streams)
 }
 
 impl Drop for Scope {
@@ -96,7 +105,12 @@ fn worker_executes_demand_first_and_wakes_on_release() {
     let (tx, rx) = channel::<u64>();
     REPORT.set(tx).unwrap();
     let jobs: Vec<Arc<Stream>> = vec![Arc::default(), Arc::default()];
-    let demand = activate(vec![jobs[1].clone()]).unwrap();
+    let pause = if jaxe_core::config::frame_feature("JAXE_PAUSE_SPECULATION") {
+        stall_scope().unwrap()
+    } else {
+        activate(Vec::new())
+    };
+    let demand = activate(vec![jobs[1].clone()]);
     {
         let mut queue = lock(&JOBS);
         for (i, s) in jobs.iter().enumerate() {
@@ -110,6 +124,11 @@ fn worker_executes_demand_first_and_wakes_on_release() {
     assert_eq!(rx.recv_timeout(Duration::from_secs(5)).unwrap(), 1);
     assert!(rx.try_recv().is_err());
     drop(demand);
+    assert!(matches!(
+        rx.recv_timeout(Duration::from_millis(50)),
+        Err(std::sync::mpsc::RecvTimeoutError::Timeout)
+    ));
+    drop(pause);
     assert_eq!(rx.recv_timeout(Duration::from_secs(5)).unwrap(), 0);
     for s in jobs {
         let mut line = lock(&s.line);

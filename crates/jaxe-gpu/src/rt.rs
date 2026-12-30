@@ -1837,6 +1837,7 @@ fn keep_span(list: &HostList, span: &Option<Arc<Span>>) {
 /// The record at `at` ends, as the title gives the memory there back (counted: a structure
 /// was there, or none was).
 fn end_at(at: u64) {
+    reconstruction::forget(at, at);
     let gone = map().as_mut().and_then(|m| gone(m, at));
     C[if gone.is_some() {
         C_FREED
@@ -1890,6 +1891,7 @@ pub(crate) fn released(at: usize, len: usize) {
         return;
     }
     let (from, to) = (at as u64, at as u64 + len as u64);
+    reconstruction::forget(from, to.saturating_sub(1));
     let ended_here: Vec<(u64, Structure)> = {
         let mut m = map();
         let Some(m) = m.as_mut() else { return };
@@ -3683,6 +3685,9 @@ fn job(dest: u64, inputs: u64) -> Option<Job> {
         #[cfg(feature = "diagnostics")]
         sources: Vec::new(),
     };
+    if top || count == 0 {
+        reconstruction::forget(dest, dest);
+    }
     if count == 0 {
         return Some(job);
     }
@@ -3715,8 +3720,13 @@ fn job(dest: u64, inputs: u64) -> Option<Job> {
         return Some(job);
     }
     let mut copies = Vec::new();
+    let mut recipe = reconstruction::begin(dest, flags, count);
     for i in 0..u64::from(count.min(MOST_GEOMETRIES)) {
-        match geometry(at + i * 56, &mut copies) {
+        let description = match &mut recipe {
+            Some(r) => triangle_inputs(at + i * 56).and_then(|input| r.describe(input)),
+            None => describe(at + i * 56, 0),
+        };
+        match description.and_then(|d| geometry(d, &mut copies)) {
             Ok((g, decode, positions, transform, seen)) => {
                 if let Some((source, triangles, swap)) = decode {
                     job.decodes
@@ -3739,6 +3749,9 @@ fn job(dest: u64, inputs: u64) -> Option<Job> {
             }
             Err(r) => return refuse(r),
         }
+    }
+    if let Some(r) = recipe {
+        r.finish(dest);
     }
     COPIES.with(|c| c.borrow_mut().extend(copies));
     Some(job)
@@ -3894,7 +3907,7 @@ struct BuildInputs {
 }
 
 #[repr(C)]
-#[derive(Clone, Copy, Default)]
+#[derive(Clone, Copy, Default, PartialEq, Eq)]
 struct TriangleInputs {
     kind: u32,
     flags: u32,
@@ -3960,6 +3973,7 @@ fn test_flags(flags: u32) -> u32 {
 
 /// A geometry description as the host builds it, from its 56 bytes alone ([`describe`]), and
 /// the title's side of it that the build reads buffers by.
+#[derive(Clone, Copy)]
 struct Described {
     desc: D3D12_RAYTRACING_GEOMETRY_DESC,
     /// The title's index and vertex formats, the description's transform field (an address, or
@@ -4009,9 +4023,11 @@ fn unindexed_triangles_keep_their_vertices_and_no_index_allocation() {
 /// field is not 0, an index buffer where there is an index format, a vertex buffer where there
 /// are vertices) is `stand_in` here, the others 0.
 fn describe(g: u64, stand_in: u64) -> Result<Described, Refusal> {
-    let Some(TriangleInputs {
-        kind, flags, transform, index_format, vertex_format, indices, vertices, ib, vb, stride_word,
-    }) = read(g) else {
+    describe_inputs(triangle_inputs(g)?, stand_in)
+}
+
+fn triangle_inputs(g: u64) -> Result<TriangleInputs, Refusal> {
+    let Some(input) = read(g) else {
         // A shorter procedural record may end at a page boundary. Its
         // readable kind still takes precedence over an unreadable tail.
         return Err(match read::<u32>(g) {
@@ -4019,6 +4035,13 @@ fn describe(g: u64, stand_in: u64) -> Result<Described, Refusal> {
             _ => Refusal::Unreadable,
         });
     };
+    Ok(input)
+}
+
+fn describe_inputs(input: TriangleInputs, stand_in: u64) -> Result<Described, Refusal> {
+    let TriangleInputs {
+        kind, flags, transform, index_format, vertex_format, indices, vertices, ib, vb, stride_word,
+    } = input;
     if kind != 0 {
         return Err(Refusal::Procedural);
     }
@@ -4190,7 +4213,7 @@ pub(crate) fn prebuild(inputs: u64, stream: u64) -> Option<[u64; 3]> {
 /// `Transform3x4` is set by [`place_transforms`]), and its title side.
 #[allow(clippy::type_complexity)]
 fn geometry(
-    g: u64,
+    description: Described,
     copies: &mut Vec<(Arc<crate::shadow::Shadow>, u64, u64)>,
 ) -> Result<
     (
@@ -4213,7 +4236,7 @@ fn geometry(
         vb,
         stride,
         swap,
-    } = describe(g, 0)?;
+    } = description;
     let comp = component(vertex_format).ok_or(Refusal::VertexFormat)?;
     let mut copy_of = |at: u64, len: u64| -> Result<u64, Refusal> {
         let c = crate::shadow::find(at, len).ok_or(Refusal::NoCopy)?;
@@ -4644,7 +4667,10 @@ fn pause_headers(descs: u64, count: u64, chains: bool) -> Vec<Option<(u64, bool)
     batch.into_iter().map(|(dest, top, skip)| skip.then_some((dest, top))).collect()
 }
 
+mod reconstruction;
+
 fn suspend_destination(dest: u64, top: bool) {
+    reconstruction::suspend(dest, top);
     // Drop the refit source before the next update sizes its destination.
     // The existing source-less path does a full build from fresh inputs.
     let old = map().as_mut().and_then(|m| gone(m, dest));

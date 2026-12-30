@@ -449,7 +449,7 @@ fn wait_world(plan: &Plan, log: &TpLog) -> Result<(), String> {
 
 // Absolute, user-recorded coordinates. Require distinct, in-world street
 // waypoints. The existing camera and movement validator runs on every route.
-fn street_points(text: &str) -> Option<Vec<[f32; 3]>> {
+pub(crate) fn street_points(text: &str) -> Option<Vec<[f32; 3]>> {
     if text.len() > 64 * 1024 {
         return None;
     }
@@ -497,6 +497,7 @@ pub(crate) fn queued_route(text: &str) -> Option<Vec<[f32; 3]>> {
             points[1..].reverse();
             Some(points)
         }
+        route if route.starts_with("street\n") => street_points(&route[7..]),
         _ => Some(scene(text)?.to_vec()),
     }
 }

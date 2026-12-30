@@ -250,7 +250,18 @@ pub(crate) fn test_view_heap_with_records() -> Box<Heap> {
 
 #[cfg(test)]
 pub(crate) fn test_view_heap_records(count: u32) -> Box<Heap> {
+    test_heap_records(count, VIEWS_KIND)
+}
+
+#[cfg(test)]
+pub(crate) fn test_sampler_heap(count: u32) -> Box<Heap> {
+    test_heap_records(count, SAMPLERS)
+}
+
+#[cfg(test)]
+fn test_heap_records(count: u32, kind: u32) -> Box<Heap> {
     let mut heap = test_view_heap();
+    heap.desc.kind = kind;
     heap.desc.count = count;
     let memory = Memory::zeroed(heap.end() - heap.start, 64).unwrap();
     heap.start = memory.address();

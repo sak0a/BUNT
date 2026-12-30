@@ -431,6 +431,48 @@ impl crate::host::Reuse for Views {
     }
 }
 
+#[test]
+#[ignore = "requires D3D12 and the default road sampling settings"]
+fn road_sampler_tracks_rebound_heaps_and_pending_writes() {
+    use crate::sampler::{ROAD_SLOT, ROAD_SOURCE, ROAD_WORD};
+    assert!(crate::sampler::protect_road());
+    let mut state = Box::<State>::default();
+    let selector = |state: &State| state.host_word(false, ROAD_WORD, 0, 0, None);
+    assert_eq!(selector(&state), 0);
+    for (count, expected) in [(128, ROAD_SLOT), (2048, 0), (75, 0), (76, ROAD_SLOT)] {
+        let heap = crate::descriptor::test_sampler_heap(count);
+        let mut words = [0u32; 27];
+        words[1..4].copy_from_slice(&[1, 1, 2]);
+        words[6..9].fill(1);
+        words[10] = 12.0f32.to_bits();
+        words[12] = (-1.5f32).to_bits();
+        words[13] = 1;
+        words[16] = 1;
+        let set = |h, w: &[u32; 27]| {
+            crate::descriptor::create_sampler_x(std::ptr::null(), w, h);
+        };
+        let handle = heap.handle(ROAD_SOURCE);
+        if let Some(h) = handle {
+            set(h, &words);
+        }
+        state.set_heaps(&[std::ptr::from_ref(heap.as_ref()).cast()]);
+        assert_eq!(selector(&state), expected);
+        if let Some(h) = handle {
+            let host = heap.host().unwrap();
+            assert!(matches!(host.mirror(ROAD_SOURCE, h, true),
+                Some(crate::descriptor::View::ConsoleSampler(w)) if w == words));
+            words[12] = 0;
+            set(h, &words);
+            host.mirror_sampler(ROAD_SOURCE, h);
+            assert!(matches!(host.mirror(ROAD_SOURCE, h, true),
+                Some(crate::descriptor::View::ConsoleSampler(w)) if w == words));
+            assert_eq!(selector(&state), expected);
+        }
+        state.set_heaps(&[]);
+        assert_eq!(selector(&state), 0);
+    }
+}
+
 #[cfg(test)]
 #[test]
 #[ignore = "requires D3D12; two real shader-visible heaps, no title"]
@@ -4403,6 +4445,13 @@ impl State {
         use jaxe_shader::emit::{
             USER_GROUP_BASE, USER_MEMORY_BASE, USER_QUAD_MASK, USER_VIEW_ADDRESS, USER_VIEW_BIAS,
         };
+        if kind == crate::sampler::ROAD_WORD {
+            return (self.heaps[1] != 0)
+                .then(|| crate::descriptor::heap(self.heaps[1] as This))
+                .and_then(|heap| heap.host())
+                .and_then(|h| crate::sampler::road_slot(h.count()))
+                .unwrap_or(0);
+        }
         // Set between the parts of a large dispatch (`group_base`).
         if kind == USER_GROUP_BASE {
             return 0;

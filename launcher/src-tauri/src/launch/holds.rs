@@ -6,7 +6,7 @@ use crate::pairs::Pairs;
 use super::plan::Draft;
 
 /// `$HeldSwitches`, which `own` reads. `JAXE_ADAPTIVE_FSR` is the launcher's, not the engine's.
-const NAMES: [&str; 15] = [
+const NAMES: [&str; 19] = [
     "JAXE_ADAPTIVE_FSR",
     "JAXE_ALIAS_SHARE",
     "JAXE_BC7_DISK",
@@ -18,10 +18,14 @@ const NAMES: [&str; 15] = [
     "JAXE_NATIVE_RENDER",
     "JAXE_PREPARE_AHEAD",
     "JAXE_RDNA4",
+    "JAXE_RELAY_COPY_QUEUE",
+    "JAXE_ROAD_GRADIENTS",
     "JAXE_SPARSE_UNMAP_BATCH",
     "JAXE_TRANSFER_LANES",
     "JAXE_TRANSLATE_DEMAND",
+    "JAXE_UPSCALER_BIAS",
     "JAXE_VRR_HZ",
+    "JAXE_WORLD_LIGHTING",
 ];
 
 /// `$OwnSwitches`: what this launcher's environment says about them. Play passes on no other `JAXE_*` from there.
@@ -66,7 +70,7 @@ impl Draft<'_> {
         // Held until a matched Windows A/B: buffer uploads use up the 32 MiB a frame that textures have on the copy queue.
         // The rest of the textures goes to the graphics queue.
         self.hold_at("JAXE_COPY_SHARED_BUDGET", "0");
-        // Held until a matched Windows A/B: one pixel shader counts on the GPU at every sample, and is translated anew at
+        // Held until a matched Windows A/B: four pixel shaders count on the GPU at every sample, and are translated anew at
         // every start.
         self.hold_at("JAXE_MIP_SAMPLE_SHADER", "0");
         // Held until a matched Windows A/B: at most 16 unmaps a submission, so while there are more every submission makes
@@ -77,6 +81,14 @@ impl Draft<'_> {
         // (`emit/rdna4.rs`). Sent on every card: the engine goes by the PCI id and reads it on an RX 9000 alone, while the
         // name can be missing here.
         self.hold_at("JAXE_RDNA4", "tiles,probe,limit,mips,prebuild");
+        // Held until a matched Windows A/B: what shaders wrote is fetched by a copy queue of its own, and graphics waits
+        // for that queue each time.
+        self.hold_at("JAXE_RELAY_COPY_QUEUE", "0");
+        // Held until it was compared in play: another light for both final gathers. Only with ray tracing off, on Radeon.
+        self.hold_at("JAXE_WORLD_LIGHTING", "0");
+        // Held until a matched Windows A/B: materials are sampled one level finer at the native size and two at half of it.
+        // The game loads those levels anyway, but reading them costs the card time, and they can shimmer.
+        self.hold_at("JAXE_UPSCALER_BIAS", "0");
         // A name without a value is no choice.
         for name in NAMES {
             if self
@@ -87,6 +99,12 @@ impl Draft<'_> {
                 self.extra.remove(name);
             }
         }
+        // Concrete is kept from that sharpening, which the engine has as one feature with it, on every card. Without it
+        // the road shader stays as it was: gradients of its own on Radeon alone.
+        let sharp = "JAXE_UPSCALER_BIAS";
+        let is_sharp = self.extra.get(sharp).unwrap_or(self.e.text(sharp)) == "1";
+        let road = if is_sharp { "protected" } else { "auto" };
+        self.hold_at("JAXE_ROAD_GRADIENTS", road);
     }
 
     /// The card's memory for what depends on the card and not on the profile. Classic's reading can be Windows' 4 GB for
