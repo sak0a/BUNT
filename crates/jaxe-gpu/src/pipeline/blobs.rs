@@ -639,6 +639,8 @@ fn packed(name: &str) -> Option<(&'static pack::Store, pack::Name)> {
         let spawned = std::thread::Builder::new()
             .name("jaxe-pipeline-pack".into())
             .spawn(|| {
+                #[cfg(test)]
+                held_shut();
                 let _ = PACK.set(read_pack());
                 early();
             });
@@ -1630,6 +1632,19 @@ fn processor_time_tells_a_compile_here_from_a_wait() {
     assert!(thread_cpu().unwrap() - worked < step);
 }
 
+/// The pack stays unread while this is set.
+#[cfg(test)]
+static SHUT: AtomicBool = AtomicBool::new(false);
+
+/// Ten seconds at most, so that an ask that waits for the pack is found out.
+#[cfg(test)]
+fn held_shut() {
+    let began = Instant::now();
+    while SHUT.load(Relaxed) && began.elapsed() < Duration::from_secs(10) {
+        std::thread::sleep(Duration::from_millis(1));
+    }
+}
+
 /// With `JAXE_PIPELINE_PACK=1` a blob comes from memory, whatever became of its
 /// small file since, and without it nothing is different. Each step is a run of
 /// its own, as the cache folder and the pack live for the process.
@@ -1687,6 +1702,16 @@ fn a_blob_comes_from_the_pack_and_from_its_file_when_that_is_no_good() {
     };
     let pack_file = pack::path_of(&entries().unwrap());
     let gives = |name: &str| packed(name).is_some_and(|(pack, name)| pack.get(&name).is_some());
+    // The first ask begins the reading. On a busy PC the pack was sometimes there
+    // before that ask looked for it, which is another case.
+    let opened = |first: &dyn Fn()| {
+        SHUT.store(true, Relaxed);
+        first();
+        assert!(PACK.get().is_none(), "the first ask does not wait for the pack");
+        SHUT.store(false, Relaxed);
+        // The thread that read it also takes what was asked for before.
+        until(&|| PACK.get().is_some() && EARLY.lock().unwrap().is_empty());
+    };
     match step.as_str() {
         "off" => {
             put(&one, b"first");
@@ -1696,19 +1721,23 @@ fn a_blob_comes_from_the_pack_and_from_its_file_when_that_is_no_good() {
         }
         "build" => {
             assert!(!pack_file.exists(), "off, nothing is written");
-            // The first ask of a run does not wait for the pack.
-            assert_eq!(ask(&one, memory), [Some(b"first".to_vec())]);
+            opened(&|| assert_eq!(ask(&one, memory), [Some(b"first".to_vec())]));
             // It is known then that this one was asked for, and is not in there.
             until(&|| the_pack().is_some_and(|pack| pack.missing() == 1));
             // Read for a pipeline, then passed over at the start: both are taken.
             assert_eq!(ask(&one, memory), [Some(b"first".to_vec())]);
             until(&|| gives(&one));
             assert!(!gives(&two) && on_disk(&two));
+            // Asked for while the pack came, just behind the look at such names.
+            let three = "ef".repeat(16);
+            put(&three, b"third");
+            EARLY.lock().unwrap().push(pack::name_of(&three).unwrap());
             complete_pack(true, || false);
-            assert!(gives(&two));
+            assert!(gives(&two) && gives(&three));
         }
         "late" => {
-            until(&|| gives(&one));
+            opened(&|| assert!(!gives(&one)));
+            assert!(gives(&one));
             // The small files are not opened: there are none any more.
             for name in [&one, &two] {
                 std::fs::remove_file(path_of(&entries().unwrap(), name)).unwrap();
@@ -1719,7 +1748,7 @@ fn a_blob_comes_from_the_pack_and_from_its_file_when_that_is_no_good() {
             put(&one, b"of a newer driver");
         }
         "short of memory" => {
-            until(&|| gives(&one));
+            opened(&|| assert!(!gives(&one)));
             let gib = 1u64 << 30;
             pack_for(None);
             pack_for(Some((8 * gib, 3 * gib)));
@@ -1735,7 +1764,7 @@ fn a_blob_comes_from_the_pack_and_from_its_file_when_that_is_no_good() {
             assert_eq!(std::fs::read(&pack_file).unwrap(), whole);
         }
         "newer file" => {
-            until(&|| gives(&one));
+            opened(&|| assert!(!gives(&one)));
             // The copy is refused, the file is newer: it is asked with, and only
             // when that is refused too the driver compiles.
             assert_eq!(
