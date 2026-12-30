@@ -2604,6 +2604,8 @@ mod tests {
         Box<super::Heap>,
         Vec<windows::Win32::Graphics::Direct3D12::ID3D12Resource>,
     ) {
+        // (In a process of its own. A fast one gives them all back in 4 ms.)
+        crate::slotfree::SHARES_ONLY.store(true, std::sync::atomic::Ordering::Relaxed);
         crate::cardmem::set_room(Some(0));
         crate::slotfree::placed(to_the_pool as *const () as usize);
         let heap = super::test_view_heaps_in_one_place(N)();
