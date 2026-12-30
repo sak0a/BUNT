@@ -15171,7 +15171,7 @@ impl Host {
         crate::submitzones::to(crate::submitzones::Place::AskOnce);
         crate::vmcalls::set(crate::vmcalls::Phase::AskOnce);
         // Whether a dispatch by address stands behind a copy of the title's.
-        let mut copied_between = false;
+        let mut copied = title_copies::Any::default();
         // One write-watch asking for everything the submission refreshes
         // (`crate::watch::ask_once`): per copy, the span of its refreshed
         // ranges.
@@ -15188,7 +15188,7 @@ impl Host {
                 };
             for list in runs {
                 let deferred = list.deferred();
-                copied_between |= deferred.title_copies.any();
+                copied.list(&deferred.title_copies);
                 for step in &deferred.copies {
                     if let Step::Refresh(shadow, address, len, _) = step
                         && !shadow.unwatched()
@@ -15265,7 +15265,7 @@ impl Host {
         if COUNTS_LOST {
             tally::lost(refreshes_lost(runs));
         }
-        if copied_between {
+        if copied.any {
             crate::memory::behind_copies(title_copies::found(runs));
         }
         let mut noted = PreludeNotes::default();

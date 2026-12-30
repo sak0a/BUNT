@@ -652,13 +652,13 @@ static LATE: [std::sync::atomic::AtomicU64; 3] = [const { std::sync::atomic::Ato
 /// Dispatches by address, and of them those behind a copy of the title's ([`crate::host::title_copies`]), by its `Kind`
 /// with the bytes copied, since the last frame line. Then the copies that were too many to look at.
 static BY_ADDRESS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
-static BEHIND: [[std::sync::atomic::AtomicU64; 2]; 3] = [const { [const { std::sync::atomic::AtomicU64::new(0) }; 2] }; 3];
+static BEHIND: [[std::sync::atomic::AtomicU64; 2]; 4] = [const { [const { std::sync::atomic::AtomicU64::new(0) }; 2] }; 4];
 static NOT_LOOKED_AT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 /// The first such dispatch's shader of the run, by `Kind`.
-static FIRST: Mutex<[Option<Arc<str>>; 3]> = Mutex::new([None, None, None]);
+static FIRST: Mutex<[Option<Arc<str>>; 4]> = Mutex::new([None, None, None, None]);
 
 /// Of a submission's lists.
-pub(crate) fn behind_copies((found, left_out): ([crate::host::title_copies::Found; 3], u64)) {
+pub(crate) fn behind_copies((found, left_out): ([crate::host::title_copies::Found; 4], u64)) {
     use std::sync::atomic::Ordering::Relaxed;
     NOT_LOOKED_AT.fetch_add(left_out, Relaxed);
     for (kind, found) in found.into_iter().enumerate() {
@@ -675,28 +675,29 @@ pub(crate) fn behind_copies((found, left_out): ([crate::host::title_copies::Foun
 }
 
 /// [`BEHIND`] beside the frame line. A line without any comes as well, at the first dispatches by address and then
-/// seldom: nothing found is an answer too.
+/// seldom, and so does one where there are no such dispatches at all: nothing found is an answer too.
 fn behind_line(frames: f64) {
     use std::sync::atomic::Ordering::Relaxed;
-    static QUIET: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    static QUIET: [std::sync::atomic::AtomicU64; 2] = [const { std::sync::atomic::AtomicU64::new(0) }; 2];
     static ALL: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
     const SELDOM: u64 = 60;
     let dispatches = BY_ADDRESS.swap(0, Relaxed);
     let so_far = ALL.fetch_add(dispatches, Relaxed) + dispatches;
     let counts = BEHIND.each_ref().map(|k| k.each_ref().map(|c| c.swap(0, Relaxed)));
     let not_looked_at = NOT_LOOKED_AT.swap(0, Relaxed);
-    if counts == [[0; 2]; 3] && not_looked_at == 0 {
-        if dispatches != 0 && QUIET.fetch_add(1, Relaxed).is_multiple_of(SELDOM) {
+    if counts == [[0; 2]; 4] && not_looked_at == 0 {
+        if QUIET[usize::from(dispatches != 0)].fetch_add(1, Relaxed).is_multiple_of(SELDOM) {
             tracing::info!(
                 so_far,
-                "title memory by address: no dispatch behind a copy of the title's into bytes it can reach in the last \
-                 {dispatches} (over {frames:.0} frames)"
+                "title memory by address: {dispatches} dispatches by address over {frames:.0} frames, none found behind a \
+                 copy of the title's into bytes it can reach, in its list or an earlier one of the submission. (One ahead \
+                 of such a copy can find the later bytes: that is not looked for)"
             );
         }
         return;
     }
     let first = FIRST.lock().unwrap_or_else(|e| e.into_inner()).clone();
-    let [no_store, in_list, earlier] = std::array::from_fn(|kind| {
+    let [no_store, in_list, earlier, list_before] = std::array::from_fn(|kind| {
         let [n, bytes] = counts[kind];
         format!("{n} dispatches, {bytes} bytes, first shader {}", first[kind].as_deref().unwrap_or("none"))
     });
@@ -705,9 +706,9 @@ fn behind_line(frames: f64) {
         so_far,
         not_looked_at,
         "title memory by address, over {frames:.0} frames: dispatches behind a copy of the title's, made on the CPU, into \
-         bytes they can reach in the same list. They are LEFT AS THEY ARE and find the bytes from before the copy. No store \
-         declared ahead: {no_store}; a store ahead in the list: {in_list}; a store in an earlier list of the submission: \
-         {earlier}"
+         bytes they can reach. They are LEFT AS THEY ARE and find the bytes from before the copy. The copy in the same list, \
+         no store declared ahead: {no_store}; a store ahead in the list: {in_list}; a store in an earlier list of the \
+         submission: {earlier}. The copy in an earlier list, behind a store: {list_before}"
     );
 }
 
@@ -1022,7 +1023,7 @@ pub(crate) fn ready(
         }
     }
     BY_ADDRESS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-    let copied = list.dispatched_by_address();
+    let copied = list.dispatched_by_address(shader);
     if !copied.is_empty() {
         let shader = std::sync::Arc::from(shader);
         for of in &copied {

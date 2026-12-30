@@ -185,8 +185,14 @@ fn a_copy_named_by_the_first_dispatch_is_brought_up_to_date_once() {
 }
 
 /// What the submissions since the last call had: dispatches behind a copy and bytes, with no store ahead, with one in the
-/// list, with one in an earlier list.
+/// list, with one in an earlier list. None has the copy in an earlier list ([`behind_lists`]).
 fn behind() -> [[u64; 2]; 3] {
+    let [no_store, in_list, earlier, list_before] = behind_lists();
+    assert_eq!(list_before, [0; 2]);
+    [no_store, in_list, earlier]
+}
+
+fn behind_lists() -> [[u64; 2]; 4] {
     BEHIND.each_ref().map(|k| k.each_ref().map(|c| c.swap(0, std::sync::atomic::Ordering::Relaxed)))
 }
 
@@ -253,7 +259,7 @@ fn dispatches_behind_a_copy_are_counted_by_what_is_declared_ahead() {
         }
     }
     let first = FIRST.lock().unwrap().clone();
-    assert_eq!(first.each_ref().map(|s| s.as_deref()), [Some("second"), Some("second"), None]);
+    assert_eq!(first.each_ref().map(|s| s.as_deref()), [Some("second"), Some("second"), None, None]);
 }
 
 /// The first list of the submission stores, the second copies: behind its own first dispatch or ahead of it.
@@ -350,4 +356,115 @@ fn small_copies_side_by_side_are_one_stretch() {
     let bytes = 100 * 0x40 + 0x20 + 255 * 0x40;
     assert_eq!(behind(), [[301, bytes], [0; 2], [0; 2]]);
     assert_eq!(NOT_LOOKED_AT.swap(0, std::sync::atomic::Ordering::Relaxed), 45);
+}
+
+/// A list of the submission stores and the title copies over it there or in the next one. The list that reads by address
+/// behind them looks over the copies for the first time, and finds the old bytes all the same.
+#[test]
+fn a_copy_in_an_earlier_list_behind_a_store_is_counted_where_a_later_one_reads() {
+    if test_card::apart_with(&[("JAXE_CARD_TIMES", "0")]) {
+        return;
+    }
+    let host = stand_in::install();
+    let half = LEN / 2;
+    let d = |dispatches: u64, bytes: usize| [[0; 2], [0; 2], [0; 2], [dispatches, bytes as u64]];
+    let nothing = [[0; 2]; 4];
+    #[derive(Clone, Copy, PartialEq, Debug)]
+    enum Do {
+        Store,
+        StoreByView,
+        Copy,
+        CopyElsewhere,
+        Read,
+        ReadByView,
+    }
+    use Do::*;
+    for copy in [by_buffers, by_addresses] {
+        for (lists, finds, expected) in [
+            (&[&[Store, Copy] as &[Do], &[Read]] as &[&[Do]], 3, d(1, half)),
+            (&[&[Store], &[Copy], &[Read, Read]], 3, d(2, half)),
+            (&[&[StoreByView, Copy], &[Read], &[Read]], 3, d(2, half)),
+            // Told apart from the read in the copy's own list.
+            (&[&[Store, Copy, Read], &[Read]], 3, [[0; 2], [1, half as u64], [0; 2], [1, half as u64]]),
+            // A view of the whole copy came first, and the look asks for nothing more.
+            (&[&[Store, Copy], &[ReadByView, Read]], 3, d(1, half)),
+            // Those that find what is right: no store, one behind the copy, a copy behind the read or somewhere else.
+            (&[&[Copy], &[Read]], 9, nothing),
+            (&[&[Copy, Store], &[Read]], 9, nothing),
+            (&[&[Store], &[Read], &[Copy]], 3, nothing),
+            (&[&[Store], &[Read], &[Copy], &[Read]], 3, d(1, half)),
+            (&[&[Store, CopyElsewhere], &[Read]], 3, nothing),
+            // And no dispatch by address.
+            (&[&[StoreByView, Copy], &[ReadByView]], 3, nothing),
+        ] {
+            let (a, from, heap) = copied_blocks();
+            let other = Block::new();
+            let start = a.title as u64;
+            let made = lists.iter().map(|all| {
+                let list = host.new_list().unwrap();
+                for &one in *all {
+                    match one {
+                        Store => named_by(&list, heap, &a, true, "stores"),
+                        StoreByView => {
+                            a.shadow.refresh(&list, start, 64, Ask::sized(Who::RootUav, 64));
+                            a.shadow.gpu_writes(&list, start, 64);
+                        }
+                        Copy => copy(&list, a.title, from.title, half),
+                        CopyElsewhere => copy(&list, other.title, from.title, half),
+                        Read => named_by(&list, heap, &a, false, "reads"),
+                        ReadByView => a.shadow.refresh(&list, start, LEN as u64, Ask::sized(Who::RootSrv, LEN as u64)),
+                    }
+                }
+                list
+            });
+            let made: Vec<_> = made.collect();
+            let steps = made.iter().map(|list| asks(list, &a)[0]).collect::<Vec<_>>();
+            let once = lists.iter().map(|all| usize::from(!matches!(all, [Copy])));
+            assert_eq!(steps, once.collect::<Vec<_>>(), "a refresh for each list with a shader, as ever: {lists:?}");
+            run(host, made);
+            // SAFETY: the copy's memory.
+            assert_eq!((unsafe { *a.copy }, behind_lists()), (finds, expected), "{lists:?}");
+        }
+    }
+    assert_eq!(FIRST.lock().unwrap()[3].as_deref(), Some("reads"));
+}
+
+/// What is looked at of a submission has an end, and what is left out is said.
+#[test]
+fn copies_in_earlier_lists_are_looked_at_up_to_a_number() {
+    if test_card::apart_with(&[("JAXE_CARD_TIMES", "0")]) {
+        return;
+    }
+    let host = stand_in::install();
+    let blocks: [Block; 40] = std::array::from_fn(|_| Block::new());
+    let heap: &'static HostHeap = Box::leak(Box::new(HostHeap::stand_in(4)));
+    numbered_long_ago(&blocks.each_ref(), heap);
+    let from = Block::new();
+    let [first, second] = [(); 2].map(|()| host.new_list().unwrap());
+    for block in &blocks {
+        named_by(&first, heap, block, true, "stores");
+    }
+    for block in &blocks {
+        for at in (0..LEN).step_by(0x2000) {
+            // SAFETY: inside the block.
+            by_buffers(&first, unsafe { block.title.add(at) }, from.title, 0x40);
+        }
+    }
+    for block in &blocks {
+        named_by(&second, heap, block, false, "reads");
+    }
+    run(host, vec![first, second]);
+    assert_eq!(behind_lists(), [[0; 2], [0; 2], [0; 2], [40, 256 * 0x40]]);
+    assert_eq!(NOT_LOOKED_AT.swap(0, std::sync::atomic::Ordering::Relaxed), 40 * 8 - 256);
+    // Those that no store stands ahead of are none of them.
+    let [first, second] = [(); 2].map(|()| host.new_list().unwrap());
+    for block in &blocks {
+        for at in (0..LEN).step_by(0x2000) {
+            // SAFETY: inside the block.
+            by_buffers(&first, unsafe { block.title.add(at) }, from.title, 0x40);
+        }
+        named_by(&second, heap, block, false, "reads");
+    }
+    run(host, vec![first, second]);
+    assert_eq!((behind_lists(), NOT_LOOKED_AT.load(std::sync::atomic::Ordering::Relaxed)), ([[0; 2]; 4], 0));
 }
