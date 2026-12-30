@@ -31,6 +31,20 @@ pub(super) fn name(id: usize) -> Option<&'static str> {
     GROUPS.get(id).copied()
 }
 
+/// What the engine keeps beside a part's folder and of nothing else: the pipelines' blobs once more in one file, and one
+/// that it was writing. Left behind, it would give out what the folder is cleared of.
+fn beside(group: &str, folder: &Path) -> Vec<PathBuf> {
+    let endings: &[&str] = if group == GROUPS[0] {
+        &["pack", "pack.new"]
+    } else {
+        &[]
+    };
+    let copies = endings.iter().map(|ending| folder.with_extension(ending));
+    copies
+        .filter(|path| path.symlink_metadata().is_ok())
+        .collect()
+}
+
 fn path(cache: &Path, group: &str) -> PathBuf {
     cache.join(group.split('\\').collect::<PathBuf>())
 }
@@ -63,6 +77,12 @@ fn count(id: usize, folder: &Path) -> io::Result<Group> {
         safe: true,
     };
     add(&mut group, folder, None)?;
+    for path in beside(name, folder) {
+        let meta = path.symlink_metadata()?;
+        group.safe &= meta.is_file() && !files::is_link(&path);
+        group.count += 1;
+        group.bytes += meta.len();
+    }
     let is_whole = name != "dstorage" || group.count == 2;
     group.safe &= is_whole && group.count > 0;
     Ok(group)
@@ -119,6 +139,10 @@ pub(super) fn recycle(ctx: &Ctx, ui: &dyn Ui, group: &'static str) -> Done {
     let folder = checked(&cache, group)?;
     if !super::idle() {
         return Err(text!("shaders.closeGame").into());
+    }
+    // The folder last: while it is there, the button is too.
+    for path in beside(group, &folder) {
+        to_recycle_bin(&path)?;
     }
     to_recycle_bin(&folder)
 }
@@ -261,5 +285,40 @@ mod tests {
         let folder = checked(&cache, "shaders").unwrap();
         to_recycle_bin(&folder).unwrap();
         assert!(!folder.exists() && cache.join("pipelines/blobs").is_dir());
+    }
+
+    /// All pipelines' blobs in one file beside their folder (`JAXE_PIPELINE_PACK` of the engine) are copies of what is in
+    /// it. With the folder alone gone, the engine would give them out again.
+    #[test]
+    fn the_copies_in_one_file_go_with_the_folder() {
+        let (t, cache) = cache("inventory-pack");
+        t.file("cache/pipelines/blobs.pack", vec![0; 1000]);
+        t.file("cache/pipelines/blobs.pack.new", vec![0; 10]);
+        let of = |name| {
+            let groups = groups(&cache).unwrap();
+            let group = groups.iter().find(|g| g.name == name).unwrap();
+            (group.bytes, group.count, group.safe)
+        };
+        assert_eq!(of(r"pipelines\blobs"), (1160, 4, true));
+        assert_eq!(of("shaders"), (7, 1, true), "the control");
+        super::super::tests::IDLE.set(Some(true));
+        t.ctx
+            .change(&[("CacheDir", cache.to_str().unwrap())])
+            .unwrap();
+        let recycled = |name: &str| {
+            let ui = crate::ui::Script::answering(&[Some(0)]);
+            recycle(&t, &ui, GROUPS.into_iter().find(|g| *g == name).unwrap())
+        };
+        recycled("shaders").unwrap();
+        assert!(cache.join("pipelines/blobs.pack").is_file(), "only its own");
+        recycled(r"pipelines\blobs").unwrap();
+        for gone in ["blobs", "blobs.pack", "blobs.pack.new"] {
+            assert!(!cache.join("pipelines").join(gone).exists(), "{gone}");
+        }
+        assert!(cache.join("pipelines/created-pipelines.bin").is_file());
+        // What is no file of the engine's keeps all of it.
+        t.file(&format!("cache/pipelines/blobs/0a/{}", "b".repeat(30)), "x");
+        t.file("cache/pipelines/blobs.pack/mine.txt", "mine");
+        assert!(!of(r"pipelines\blobs").2);
     }
 }

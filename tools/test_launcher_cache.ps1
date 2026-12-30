@@ -7,8 +7,12 @@ $ast = [Management.Automation.Language.Parser]::ParseFile(
 if ($errors) { throw $errors[0] }
 foreach ($node in $ast.FindAll({param($n)
     $n -is [Management.Automation.Language.FunctionDefinitionAst] -and
-    $n.Name -in 'Initialize-Cache','Merge-Tree','Test-CacheOverlap','Import-PipelineHistory','Reset-Shaders'
-}, $true)) { . ([scriptblock]::Create($node.Extent.Text)) }
+    $n.Name -in 'Initialize-Cache','Merge-Tree','Test-CacheOverlap','Import-PipelineHistory','Reset-Shaders',
+        'Get-CacheInventory','Clear-CacheGroup'
+}, $true)) {
+    # What a test deletes does not belong in anyone's Recycle Bin.
+    . ([scriptblock]::Create($node.Extent.Text.Replace("'SendToRecycleBin'", "'DeletePermanently'")))
+}
 
 $picker = $ast.Find({param($n)
     $n -is [Management.Automation.Language.CommandAst] -and $n.GetCommandName() -eq 'Add-Tool' -and
@@ -105,6 +109,30 @@ try {
     Initialize-Cache
     if ($asked.Count -ne 2) { throw 'Fix Shaders did not begin with nothing' }
     'PASS pipeline history taken once, from the last folder, and not after Fix Shaders'
+
+    # All pipelines' blobs in one file beside their folder are copies of what is in it, and go with it.
+    $Cache = "$Root\packed"
+    $shard = "$Cache\pipelines\blobs\0a"
+    [void][IO.Directory]::CreateDirectory($shard)
+    [void][IO.Directory]::CreateDirectory("$Cache\shaders\00")
+    [IO.File]::WriteAllText("$Cache\pipelines\created-pipelines.bin", 'list')
+    [IO.File]::WriteAllText("$Cache\shaders\00\" + '1' * 62, 'shader')
+    [IO.File]::WriteAllText("$shard\" + 'b' * 30, '12345')
+    [IO.File]::WriteAllText("$Cache\pipelines\blobs.pack", '1234567890')
+    [IO.File]::WriteAllText("$Cache\pipelines\blobs.pack.new", '123')
+    $groups = Get-CacheInventory $Cache ''
+    $record = $groups['pipelines\blobs']
+    if (!$record.Safe -or $record.Bytes -ne 18 -or $record.Count -ne 3) { throw "The copies are not counted - $($record.Bytes)" }
+    if ($groups['shaders'].Bytes -ne 6) { throw 'They are counted elsewhere' }
+    Clear-CacheGroup $Cache 'shaders'
+    if (![IO.File]::Exists("$Cache\pipelines\blobs.pack")) { throw 'They went with another group' }
+    Clear-CacheGroup $Cache 'pipelines\blobs'
+    if (@(Get-ChildItem -LiteralPath "$Cache\pipelines").Name -ne 'created-pipelines.bin') { throw 'The copies outlived their folder' }
+    [void][IO.Directory]::CreateDirectory($shard)
+    [IO.File]::WriteAllText("$shard\" + 'b' * 30, '12345')
+    [void][IO.Directory]::CreateDirectory("$Cache\pipelines\blobs.pack")
+    if ((Get-CacheInventory $Cache 'pipelines\blobs')['pipelines\blobs'].Safe) { throw 'A folder of that name was offered' }
+    'PASS the copies in one file are counted and go with their folder'
 } finally {
     $env:LOCALAPPDATA = $localBefore
     if ([IO.Path]::GetDirectoryName($Root) -eq $env:TEMP.TrimEnd('\') -and

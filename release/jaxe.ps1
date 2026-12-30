@@ -13035,7 +13035,21 @@ function Get-CacheInventory($dir, $only) {
             }
         }
         if ($group -eq 'dstorage' -and $count -ne 2) { $valid = $false }
-        $result[$group] = @{ Path = $target; Bytes = $bytes; Count = $count; Safe = $valid -and $count -gt 0 }
+        # The blobs once more in one file, and one the engine was writing. Left behind, it would give out what the
+        # folder is cleared of.
+        $files = @()
+        if ($group -eq 'pipelines\blobs') {
+            foreach ($path in "$target.pack","$target.pack.new") {
+                if ([IO.Directory]::Exists($path)) { $valid = $false }
+                $item = [IO.FileInfo]::new($path)
+                if (!$item.Exists) { continue }
+                if ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) { $valid = $false }
+                $files += $path
+                $count++
+                $bytes += $item.Length
+            }
+        }
+        $result[$group] = @{ Path = $target; Files = $files; Bytes = $bytes; Count = $count; Safe = $valid -and $count -gt 0 }
     }
     $result
 }
@@ -13046,6 +13060,10 @@ function Clear-CacheGroup($dir, $group) {
     if (!$record.Safe) { throw 'The folder contains unknown files, links or no disposable data.' }
     if (Get-Process jaxe,jaxe-rx6000,jaxe-rx6000-auto,jaxe-irradiance-limit -ErrorAction SilentlyContinue) { throw 'Close the game first.' }
     Add-Type -AssemblyName Microsoft.VisualBasic
+    # The folder last: while it is there, the button is too.
+    foreach ($file in $record.Files) {
+        [Microsoft.VisualBasic.FileIO.FileSystem]::DeleteFile($file,'OnlyErrorDialogs','SendToRecycleBin','ThrowException')
+    }
     [Microsoft.VisualBasic.FileIO.FileSystem]::DeleteDirectory($record.Path,'OnlyErrorDialogs','SendToRecycleBin','ThrowException')
 }
 
