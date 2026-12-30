@@ -1210,20 +1210,16 @@ pub(crate) fn prepare_host() {
     blobs::prepare_host();
 }
 
-/// Prepares the cache offline: the translations in `shaders` and the pipelines beside
-/// it, the queued entries saved.
-///
-/// With `JAXE_PRECOMPILE_CHECK=1` other processes do it and this one does not return
-/// (`offline::check`).
-pub fn precompile_in(shaders: std::path::PathBuf) -> Result<u64, String> {
+/// Offline preparation includes saving the queued pipeline cache entries.
+pub fn precompile() -> Result<u64, String> {
     logged(|| {
-        // Before anything of the cache is open: what this one held, the others could
-        // not write.
-        offline::check::take_over();
-        use_pipeline_cache(shaders.with_file_name("pipelines"));
-        crate::shader_cache::use_shader_cache(shaders);
-        crate::shader_replace::open()?;
-        precompile()
+        crate::host::host().ok_or("no D3D12 device")?;
+        let made = make::precompile();
+        let saved = blobs::finish_precompile();
+        blobs::save_created();
+        let count = made?;
+        saved?;
+        Ok(count)
     })
 }
 
@@ -1233,20 +1229,6 @@ fn logged<T>(work: impl FnOnce() -> T) -> T {
     let done = work();
     jaxe_core::logging::flush();
     done
-}
-
-fn precompile() -> Result<u64, String> {
-    let watch = offline::check::Watch::begin();
-    crate::host::host().ok_or("no D3D12 device")?;
-    let made = make::precompile(watch);
-    let saved = blobs::finish_precompile();
-    blobs::save_created();
-    let count = made?;
-    saved?;
-    if offline::check::role() == offline::check::Role::Sample {
-        offline::check::say_sample(count);
-    }
-    Ok(count)
 }
 
 /// At the end of a run: the queued blobs written and the creation lists saved.

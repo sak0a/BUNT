@@ -6,8 +6,6 @@ use std::sync::{Mutex, OnceLock};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
-pub(super) mod check;
-
 static WORKERS: OnceLock<Vec<Mutex<Worker>>> = OnceLock::new();
 
 pub(super) fn pool(count: usize) -> &'static [Mutex<Worker>] {
@@ -151,6 +149,30 @@ mod tests {
         // Not while others are finished, nor with nothing at the driver.
         assert_eq!(held_up(s(2), Some(s(68))), "");
         assert_eq!(held_up(s(45), None), "");
+    }
+
+    /// The process ends right behind the pass, and took its last lines along.
+    #[test]
+    fn what_the_pass_says_last_is_in_the_log() {
+        const TEST: &str = "pipeline::offline::tests::what_the_pass_says_last_is_in_the_log";
+        const CHILD: &str = "JAXE_TEST_LAST_LINE";
+        if std::env::var_os(CHILD).is_some() {
+            jaxe_core::logging::init();
+            // (The thread that writes them runs, as after minutes of a pass.)
+            tracing::info!("a line of the pass");
+            std::thread::sleep(Duration::from_millis(100));
+            super::super::logged(|| tracing::info!("the last line of the pass"));
+            std::process::exit(0);
+        }
+        let out = std::process::Command::new(std::env::current_exe().unwrap())
+            .args(["--exact", TEST, "--nocapture"])
+            .env(CHILD, "1")
+            .env("NO_COLOR", "1")
+            .env_remove("JAXE_LOG")
+            .output()
+            .unwrap();
+        let log = String::from_utf8_lossy(&out.stderr);
+        assert_eq!(log.matches("the last line of the pass").count(), 1, "{log}");
     }
 
     #[test]

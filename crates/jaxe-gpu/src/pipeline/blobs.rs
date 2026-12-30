@@ -570,23 +570,6 @@ pub(crate) fn passed_over() -> bool {
     WARMING.get().1
 }
 
-/// Whether a pipeline that is made only for its entry `name` is passed over. Not
-/// where the offline pass has the driver take what it did not keep
-/// (`super::offline::check`).
-fn passes_over(name: &str) -> bool {
-    use super::offline::check::{Role, role};
-    match role() {
-        Role::Sample | Role::Refill { .. } => false,
-        Role::Pass { again: Some(since), .. } => on_disk(name) && !written_since(name, since),
-        Role::Plain | Role::Pass { .. } => on_disk(name),
-    }
-}
-
-fn written_since(name: &str, since: std::time::SystemTime) -> bool {
-    let file = entries().map(|dir| std::fs::metadata(path_of(&dir, name)));
-    file.is_some_and(|file| file.and_then(|f| f.modified()).is_ok_and(|at| at >= since))
-}
-
 /// Whether the entry named `name` is queued for the writer or on disk at
 /// its full header's length (a damaged one is found when it is read).
 fn on_disk(name: &str) -> bool {
@@ -1066,7 +1049,7 @@ pub(crate) fn pipeline(
     create: impl Fn(Option<&[u8]>) -> windows::core::Result<ID3D12PipelineState>,
 ) -> windows::core::Result<ID3D12PipelineState> {
     // (`super::make` warms a compute pipeline only when the lazy preload left it out.)
-    if WARMING.get().0 && passes_over(name) {
+    if WARMING.get().0 && on_disk(name) {
         WARMING.set((true, true));
         PASSED_OVER.fetch_add(1, Relaxed);
         return Err(windows::core::Error::from(
@@ -1107,7 +1090,6 @@ pub(crate) fn pipeline(
                 let driver = created.elapsed();
                 COUNTS.with_blob[kind].add(driver);
                 note_driver_load(kind_name, driver);
-                super::offline::check::note(true, driver);
                 COUNTS.blob_bytes[kind].fetch_add(blob.len() as u64, Relaxed);
                 LOADED.fetch_add(1, Relaxed);
                 if from_pack {
@@ -1175,7 +1157,6 @@ pub(crate) fn pipeline(
     drop(permit);
     let driver = created.elapsed();
     COUNTS.without[kind].add(driver);
-    super::offline::check::note(false, driver);
     DRIVER.set(DRIVER.get() + driver);
     MADE.fetch_add(1, Relaxed);
     BUILT.set(if replace { Built::Replaced } else { Built::Compiled });
@@ -1773,59 +1754,4 @@ fn a_blob_comes_from_the_pack_and_from_its_file_when_that_is_no_good() {
             assert!(EARLY.lock().unwrap().is_empty());
         }
     }
-}
-
-/// What the driver kept nothing of is loaded once more: the entries written since the
-/// pass began, or all of them. Without the check, and before that time, one that is
-/// there is passed over.
-#[test]
-fn the_offline_check_passes_over_no_entry_the_driver_can_lack() {
-    const TEST: &str = "pipeline::blobs::the_offline_check_passes_over_no_entry_the_driver_can_lack";
-    const CHILD: &str = "JAXE_TEST_CHECK_DIR";
-    let [old, new] = ["ab".repeat(16), "cd".repeat(16)];
-    let Some(dir) = std::env::var_os(CHILD).map(PathBuf::from) else {
-        let dir = std::env::temp_dir().join(format!("jaxe-check-blobs-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&dir);
-        let began = std::time::SystemTime::now();
-        for (name, at) in [(&old, began - Duration::from_secs(5)), (&new, began + Duration::from_secs(5))] {
-            let path = path_of(&dir.join("blobs"), name);
-            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
-            let blob = b"a blob";
-            std::fs::write(&path, [header(blob).as_slice(), blob].concat()).unwrap();
-            std::fs::File::options().write(true).open(path).unwrap().set_modified(at).unwrap();
-        }
-        let since = began.duration_since(std::time::UNIX_EPOCH).unwrap().as_millis();
-        for (role, passed) in [
-            (String::new(), "true true"),
-            ("pass 0 1".into(), "true true"),
-            (format!("pass {since} 1"), "true false"),
-            ("sample".into(), "false false"),
-            ("refill 1".into(), "false false"),
-        ] {
-            let out = std::process::Command::new(std::env::current_exe().unwrap())
-                .args(["--exact", TEST, "--nocapture"])
-                .env(CHILD, &dir)
-                .env("JAXE_PRECOMPILE_ROLE", &role)
-                .output()
-                .unwrap();
-            let log = String::from_utf8_lossy(&out.stdout);
-            assert!(log.contains(&format!("passed over: {passed}.")), "{role}: {log}");
-        }
-        std::fs::remove_dir_all(dir).unwrap();
-        return;
-    };
-    use_pipeline_cache(dir);
-    let passed = [&old, &new].map(|name| {
-        let given = std::cell::Cell::new(false);
-        let (made, passed) = unless_on_disk(true, || {
-            pipeline(name, "graphics", |blob| {
-                given.set(blob == Some(b"a blob"));
-                Err(windows::Win32::Foundation::E_OUTOFMEMORY.into())
-            })
-        });
-        assert!(made.is_err());
-        assert_eq!(given.get(), !passed, "from its blob, or not at all");
-        passed
-    });
-    println!("passed over: {} {}.", passed[0], passed[1]);
 }

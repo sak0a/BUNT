@@ -75,18 +75,12 @@ struct Note {
     losses: u32,
 }
 
-/// Whether the driver is without them, by `slow` of `timed` creations of a `sample`.
-/// `None`: too few could be timed.
-pub(in crate::pipeline) fn without(sample: usize, timed: usize, slow: usize) -> Option<bool> {
-    (timed != 0 && timed * 2 >= sample).then_some(slow * SLOW_ONE_IN >= timed)
-}
-
 /// What follows from `slow` of `timed` creations, and the note from there on.
 fn judge(sample: usize, timed: usize, slow: usize, before: Note) -> (Verdict, Note) {
-    let Some(is_without) = without(sample, timed, slow) else {
+    if timed == 0 || timed * 2 < sample {
         return (Verdict::Unknown, before);
-    };
-    if !is_without {
+    }
+    if slow * SLOW_ONE_IN < timed {
         return (
             Verdict::Kept,
             Note {

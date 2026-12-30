@@ -359,7 +359,7 @@ fn quad_variants_drawn_before_are_made_again_and_no_others() {
     pipeline::use_pipeline_cache(dir.clone());
     if case == "offline" {
         // (Nothing here can be created, which is no failure of the driver.)
-        assert_eq!(precompile(None), Ok(4));
+        assert_eq!(precompile(), Ok(4));
     } else {
         let shader = pipeline::shader("compute", b"the title's first");
         let _ = shader.translated.set(None);
@@ -376,39 +376,5 @@ fn quad_variants_drawn_before_are_made_again_and_no_others() {
     // What play finds ready: those an earlier run drew, and not the third.
     let ready: Vec<_> = drawn.iter().chain([&keys[2]]).map(|k| listed_as_drawn(k)).collect();
     assert_eq!(ready, [true, true, true, false]);
-    fs::remove_dir_all(dir).unwrap();
-}
-
-/// The offline check's sample makes some of what the list names, from all over it.
-#[test]
-fn the_offline_checks_sample_is_a_part_of_the_list() {
-    const CHILD: &str = "JAXE_TEST_SAMPLE_START";
-    let Ok(case) = env::var(CHILD) else {
-        for (case, role) in [("whole", ""), ("sample", "sample")] {
-            let out = std::process::Command::new(env::current_exe().unwrap())
-                .args(["--exact", "pipeline::make::startup_tests::the_offline_checks_sample_is_a_part_of_the_list"])
-                .env(CHILD, case)
-                .env("JAXE_PRECOMPILE_ROLE", role)
-                .env("JAXE_PRELOAD_THREADS", "2")
-                .output()
-                .unwrap();
-            let log = String::from_utf8_lossy(&out.stdout);
-            assert!(out.status.success() && log.contains("1 passed"), "{case}: {log}");
-        }
-        return;
-    };
-    let dir = env::temp_dir().join(format!("jaxe-sample-{}", std::process::id()));
-    fs::create_dir_all(&dir).unwrap();
-    let names: Vec<String> = (0..400).map(|i| format!("pipeline {i}")).collect();
-    let all: Vec<_> = names.iter().map(|name| (name.as_str(), 6)).collect();
-    assert_eq!(earlier_run(&dir, &all).len(), 400);
-    pipeline::use_pipeline_cache(dir.clone());
-    let made = precompile(None).unwrap();
-    if case == "whole" {
-        assert_eq!(made, 400);
-    } else {
-        // One in four, by the keys.
-        assert!((60..=140).contains(&made), "{made}");
-    }
     fs::remove_dir_all(dir).unwrap();
 }
