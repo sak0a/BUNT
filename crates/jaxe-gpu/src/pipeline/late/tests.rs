@@ -1,19 +1,7 @@
 use super::*;
 
 fn state() -> State {
-    State {
-        ready: Default::default(),
-        waits: Default::default(),
-        standing: 0,
-        since: None,
-        frames: BTreeMap::new(),
-        worst_frames: Vec::new(),
-        late_in_frame: Vec::new(),
-        total: Default::default(),
-        created: Vec::new(),
-        created_on_list: 0,
-        created_total: 0,
-    }
+    State::new()
 }
 
 #[test]
@@ -185,4 +173,138 @@ fn the_median_and_the_tail_are_those_of_the_samples() {
     ] {
         assert!(text.contains(part), "{part}: {text}");
     }
+}
+
+/// Takes the line, and looks whether a first draw could count its pipeline then.
+struct Watcher(std::sync::Arc<Mutex<Vec<bool>>>);
+impl tracing::Subscriber for Watcher {
+    fn enabled(&self, _: &tracing::Metadata<'_>) -> bool {
+        true
+    }
+    fn new_span(&self, _: &tracing::span::Attributes<'_>) -> tracing::span::Id {
+        tracing::span::Id::from_u64(1)
+    }
+    fn record(&self, _: &tracing::span::Id, _: &tracing::span::Record<'_>) {}
+    fn record_follows_from(&self, _: &tracing::span::Id, _: &tracing::span::Id) {}
+    fn event(&self, event: &tracing::Event<'_>) {
+        if event.metadata().target().ends_with("pipeline::late") {
+            // (Another test can have it for a moment.)
+            let free = (0..200).any(|_| {
+                let free = STATE.try_lock().is_ok();
+                if !free {
+                    std::thread::sleep(Duration::from_millis(1));
+                }
+                free
+            });
+            self.0.lock().unwrap().push(free);
+        }
+    }
+    fn enter(&self, _: &tracing::span::Id) {}
+    fn exit(&self, _: &tracing::span::Id) {}
+}
+
+#[test]
+fn a_first_draw_does_not_wait_for_the_line_to_be_written() {
+    let seen = std::sync::Arc::new(Mutex::new(Vec::new()));
+    tracing::subscriber::with_default(Watcher(seen.clone()), || {
+        NEW.store(true, Relaxed);
+        say(true);
+    });
+    assert_eq!(*seen.lock().unwrap(), [true]);
+}
+
+/// Taken out at any point and put together again, the counts are those of one that
+/// nothing was taken from.
+#[test]
+fn counts_taken_in_parts_are_the_same_as_at_once() {
+    let start = Instant::now();
+    let at = |ms| start + Duration::from_millis(ms);
+    let run = |parts: bool| {
+        let (shared, mut said) = (Mutex::new(state()), state());
+        for i in 0..60u64 {
+            let stretch = usize::from(i >= 10);
+            let key: &'static str = ["on", "off", "other"][i as usize % 3];
+            {
+                let mut s = shared.lock().unwrap();
+                s.ready[stretch].push(key.to_owned());
+                s.total[stretch].needed += 1;
+                s.created.push(key.to_owned());
+                s.created_total += 1;
+                s.enter(at(100 * i), i);
+            }
+            if parts && i % 7 == 3 {
+                // While a thread stands: it stands on, from when it began.
+                let new = shared.lock().unwrap().take();
+                said.add(new);
+                said.settle(|key| key == "on");
+            }
+            let us = 1000 * (i + 1) as u32;
+            shared.lock().unwrap().enter(at(100 * i), i);
+            let mut s = shared.lock().unwrap();
+            s.leave(stretch, at(100 * i + i));
+            s.leave(stretch, at(100 * i + 2 * i));
+            s.frames.entry(i).or_default().0 += 1;
+            s.waits[stretch].push(Wait {
+                key: key.to_owned(),
+                us: u64::from(us),
+                built: Built::Loaded,
+                translated: 0,
+            });
+            let total = &mut s.total[stretch];
+            let sums = [
+                &mut total.not_ready,
+                &mut total.compiled,
+                &mut total.translated,
+                &mut total.waited_us,
+                &mut total.over_100ms,
+                &mut total.over_1s,
+                &mut total.drawn_before,
+            ];
+            for (n, sum) in sums.into_iter().enumerate() {
+                *sum += i * (n as u64 + 1);
+            }
+            total.kinds[i as usize % 3][i as usize % 4] += i;
+            let took = Took {
+                us,
+                phases: [i as u32; PHASES.len()],
+            };
+            total.split[i as usize % 3].add(u64::from(us), took);
+        }
+        said.add(shared.lock().unwrap().take());
+        said.settle(|key| key == "on");
+        let end = shared.into_inner().unwrap();
+        assert!(end.standing == 0 && end.since.is_none() && end.total[1].needed == 0);
+        let total = said.total.map(|t| {
+            let split = t.split.each_ref().map(Split::text);
+            let sums = [
+                t.needed,
+                t.not_ready,
+                t.compiled,
+                t.translated,
+                t.waited_us,
+                t.over_100ms,
+                t.over_1s,
+                t.drawn_before,
+                t.stood.as_micros() as u64,
+            ];
+            let on_list = t.on_list;
+            (
+                sums,
+                on_list,
+                waits(&t.worst, |_| false),
+                kinds(&t.kinds),
+                split,
+            )
+        });
+        said.late_in_frame.sort_unstable();
+        let created = [said.created_total, said.created_on_list];
+        (
+            total,
+            created,
+            frames(&said.worst_frames, &said.late_in_frame),
+        )
+    };
+    let whole = run(false);
+    assert_eq!(run(true), whole);
+    assert!(whole.0[1].0.iter().all(|&n| n > 0) && whole.1 == [60, 20]);
 }

@@ -165,19 +165,11 @@ const fn stretch() -> Stretch {
     }
 }
 
-static STATE: Mutex<State> = Mutex::new(State {
-    ready: [const { Vec::new() }; 2],
-    waits: [const { Vec::new() }; 2],
-    standing: 0,
-    since: None,
-    frames: BTreeMap::new(),
-    worst_frames: Vec::new(),
-    late_in_frame: Vec::new(),
-    total: [const { stretch() }; 2],
-    created: Vec::new(),
-    created_on_list: 0,
-    created_total: 0,
-});
+/// What title threads count since the last line. They take it at a pipeline's first
+/// draw, so nothing is worked out while it is held ([`State::take`]).
+static STATE: Mutex<State> = Mutex::new(State::new());
+/// What the lines before had, for [`say`] alone.
+static SAID: Mutex<State> = Mutex::new(State::new());
 /// Something was counted since the last line.
 static NEW: AtomicBool = AtomicBool::new(false);
 
@@ -189,7 +181,79 @@ fn now() -> Option<usize> {
     ))
 }
 
+impl Stretch {
+    /// Adds what was counted after it.
+    fn add(&mut self, new: Stretch) {
+        for (sum, n) in [
+            (&mut self.needed, new.needed),
+            (&mut self.not_ready, new.not_ready),
+            (&mut self.compiled, new.compiled),
+            (&mut self.translated, new.translated),
+            (&mut self.waited_us, new.waited_us),
+            (&mut self.over_100ms, new.over_100ms),
+            (&mut self.over_1s, new.over_1s),
+            (&mut self.drawn_before, new.drawn_before),
+        ] {
+            *sum += n;
+        }
+        self.stood += new.stood;
+        let sums = self.kinds.iter_mut().flatten();
+        sums.zip(new.kinds.iter().flatten())
+            .for_each(|(sum, n)| *sum += n);
+        for (all, new) in self.split.iter_mut().zip(new.split) {
+            all.0.extend(new.0);
+            all.0.truncate(2 * KEPT);
+        }
+    }
+}
+
 impl State {
+    const fn new() -> State {
+        State {
+            ready: [const { Vec::new() }; 2],
+            waits: [const { Vec::new() }; 2],
+            standing: 0,
+            since: None,
+            frames: BTreeMap::new(),
+            worst_frames: Vec::new(),
+            late_in_frame: Vec::new(),
+            total: [const { stretch() }; 2],
+            created: Vec::new(),
+            created_on_list: 0,
+            created_total: 0,
+        }
+    }
+
+    /// Everything counted since the last time, in one exchange. The threads that
+    /// stand go on standing.
+    fn take(&mut self) -> State {
+        let (standing, since) = (self.standing, self.since);
+        std::mem::replace(
+            self,
+            State {
+                standing,
+                since,
+                ..State::new()
+            },
+        )
+    }
+
+    /// Adds what [`State::take`] gave, for [`State::settle`] to work in.
+    fn add(&mut self, new: State) {
+        for (all, new) in self.ready.iter_mut().zip(new.ready) {
+            all.extend(new);
+        }
+        for (all, new) in self.waits.iter_mut().zip(new.waits) {
+            all.extend(new);
+        }
+        for (all, new) in self.total.iter_mut().zip(new.total) {
+            all.add(new);
+        }
+        self.frames.extend(new.frames);
+        self.created.extend(new.created);
+        self.created_total += new.created_total;
+    }
+
     fn enter(&mut self, at: Instant, frame: u64) {
         if self.standing == 0 {
             self.since = Some((at, frame));
@@ -429,15 +493,17 @@ fn frames(worst: &[(u64, u32, Duration)], late: &[u32]) -> String {
 /// The line, on the thread that writes the cache: at most once a minute, and at
 /// the end of the run (`last`), if there is anything new.
 pub(super) fn say(last: bool) {
-    static SAID: AtomicU64 = AtomicU64::new(0);
+    static AT: AtomicU64 = AtomicU64::new(0);
     let now = crate::host::now_ms();
-    if (!last && now < SAID.load(Relaxed) + 60_000) || !NEW.swap(false, Relaxed) {
+    if (!last && now < AT.load(Relaxed) + 60_000) || !NEW.swap(false, Relaxed) {
         return;
     }
-    SAID.store(now, Relaxed);
+    AT.store(now, Relaxed);
     let keys = super::known::keys();
     let listed = |key: &str| keys.contains(key);
-    let mut state = STATE.lock().unwrap_or_else(|e| e.into_inner());
+    let mut state = SAID.lock().unwrap_or_else(|e| e.into_inner());
+    let new = STATE.lock().unwrap_or_else(|e| e.into_inner()).take();
+    state.add(new);
     state.settle(listed);
     let [entry, play] = &state.total;
     let ms = |us: u64| us / 1000;
