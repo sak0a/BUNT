@@ -21847,13 +21847,11 @@ pub(crate) fn presented(result: windows::core::HRESULT, base: bool, at: std::tim
 
 fn completed_present(result: windows::core::HRESULT, base: bool, elapsed: std::time::Duration) {
     crate::overlay::perf::presented();
-    if base {
-        crate::frame_trace::present(elapsed, result.0);
-        if result.0 == 0 {
-            crate::dlssfg::drive_present();
-            crate::session::presented();
-            crate::rt::trim_retired();
-        }
+    crate::frame_trace::present(elapsed, result.0, base);
+    if base && result.0 == 0 {
+        crate::dlssfg::drive_present();
+        crate::session::presented();
+        crate::rt::trim_retired();
     }
     if result.0 == 0 {
         return;

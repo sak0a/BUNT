@@ -17,6 +17,9 @@ static MODE: OnceLock<Mode> = OnceLock::new();
 static PRESENT_US: AtomicU64 = AtomicU64::new(0);
 static PRESENT_CALLS: AtomicU64 = AtomicU64::new(0);
 static PRESENT_FAILURES: AtomicU64 = AtomicU64::new(0);
+/// Time in the Present calls of generated pictures. The first one of a frame
+/// runs on the title's own presenting thread, so a slow one holds the title.
+static GENERATED_PRESENT_US: AtomicU64 = AtomicU64::new(0);
 static STORAGE_US: AtomicU64 = AtomicU64::new(0);
 static STORAGE_BYTES: AtomicU64 = AtomicU64::new(0);
 // The HUD reads a consistent pair of wrapping counts at its usual refresh.
@@ -106,10 +109,16 @@ pub(crate) fn residency(elapsed: Duration) {
     RESIDENCY_US.fetch_add(elapsed.as_micros() as u64, Relaxed);
 }
 
-pub(crate) fn present(elapsed: Duration, result: i32) {
+/// A host Present returned: of the title's own picture (`base`) or of a
+/// generated one. Both are under frame generation's lock, one after another.
+pub(crate) fn present(elapsed: Duration, result: i32, base: bool) {
     if matches!(MODE.get(), Some(Mode::All | Mode::Auto)) {
         let end = Instant::now();
         span(end - elapsed, end);
+        if !base {
+            GENERATED_PRESENT_US.fetch_add(elapsed.as_micros() as u64, Relaxed);
+            return;
+        }
         PRESENT_US.fetch_add(elapsed.as_micros() as u64, Relaxed);
         PRESENT_CALLS.fetch_add(1, Relaxed);
         if result != 0 {
@@ -137,6 +146,8 @@ impl Counter {
     }
 }
 
+const COUNTERS: usize = 18;
+
 #[derive(Default)]
 struct Sample {
     stages: [u64; 26],
@@ -151,7 +162,7 @@ struct Sample {
     pipeline: u64,
     pending: u64,
     upload_pending: Option<u64>,
-    delta: [u64; 17],
+    delta: [u64; COUNTERS],
     skipped: u64,
 }
 
@@ -164,7 +175,7 @@ impl Sample {
             ("gpu_wait", self.gpu),
             ("compilation", self.pipeline),
             ("streaming", self.delta[8]),
-            ("present", self.delta[5]),
+            ("present", self.delta[5] + self.delta[17]),
         ];
         ranked.sort_unstable_by_key(|&(_, us)| std::cmp::Reverse(us));
         let (name, us) = ranked[0];
@@ -229,6 +240,7 @@ impl Sample {
             pacing_hold_us,
             window_waits,
             inline_textures,
+            generated_present_us,
         ] = self.delta;
         tracing::info!(
             frame = self.frame,
@@ -245,6 +257,7 @@ impl Sample {
             base_presents = calls,
             non_ok,
             present_us,
+            generated_present_us,
             storage_us,
             storage_bytes = bytes,
             residency_us,
@@ -338,7 +351,7 @@ pub(crate) struct Trace {
     last_idle: Option<u64>,
     preparing: Counter,
     stages: [u64; 26],
-    previous: [u64; 17],
+    previous: [u64; COUNTERS],
     skipped: u64,
 }
 
@@ -364,7 +377,7 @@ impl Trace {
             tx,
             preparing: Counter::default(),
             stages: crate::submitzones::totals(),
-            previous: [0; 17],
+            previous: [0; COUNTERS],
             skipped: 0,
             idle_taken: 0,
             last_idle: None,
@@ -377,7 +390,7 @@ impl Trace {
         self.writer.unwrap().join().unwrap();
     }
 
-    fn counters() -> [u64; 17] {
+    fn counters() -> [u64; COUNTERS] {
         [
             crate::draw::drawn(),
             crate::pipeline::host_counts()[0],
@@ -396,6 +409,7 @@ impl Trace {
             crate::work::HELD_US.load(Relaxed),
             crate::work::WINDOWS.load(Relaxed),
             crate::work::INLINE_TEXTURES.load(Relaxed),
+            GENERATED_PRESENT_US.load(Relaxed),
         ]
     }
 
@@ -537,6 +551,22 @@ mod tests {
         assert_eq!(frames, (50..=61).chain(193..=201).collect::<Vec<_>>());
     }
 
+    /// The first generated picture of a frame is shown on the title's own
+    /// presenting thread. Its Present was in no signal.
+    #[test]
+    fn a_slow_present_of_a_generated_picture_is_a_present() {
+        let mut sample = Sample { interval: 400_000, ..Sample::default() };
+        let _ = MODE.set(Mode::Auto);
+        let before = Trace::counters();
+        present(Duration::from_millis(350), 0, false);
+        let after = Trace::counters();
+        sample.delta = std::array::from_fn(|i| after[i] - before[i]);
+        assert_eq!(sample.attribution(), ("present", 350_000));
+        // The count of the title's own pictures stays what it says.
+        assert_eq!(sample.delta[3], 0);
+        assert_eq!(sample.delta[5], 0);
+    }
+
     #[test]
     fn sustained_hitches_are_rate_limited_and_rearm_after_five_seconds() {
         let mut window = Window::new(0);
@@ -563,7 +593,7 @@ mod tests {
             tx,
             writer: None,
             preparing: Counter::default(),
-            previous: [0; 17],
+            previous: [0; COUNTERS],
             skipped: 0,
             idle_taken: 0,
             last_idle: None,
