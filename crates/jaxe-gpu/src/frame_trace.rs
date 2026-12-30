@@ -346,6 +346,14 @@ impl Window {
     }
 }
 
+/// What a row says of a freeze ([`crate::freeze`]): the strongest signal,
+/// which is `unexplained` without a majority, and the card's estimated work.
+#[derive(Default)]
+pub(crate) struct Told {
+    pub(crate) signal: Option<(&'static str, u64)>,
+    pub(crate) gpu_busy_us: Option<u64>,
+}
+
 pub(crate) struct Trace {
     window: Option<Window>,
     tx: SyncSender<Sample>,
@@ -442,7 +450,7 @@ impl Trace {
         gpu: u64,
         pipeline: u64,
         spike: bool,
-    ) {
+    ) -> Told {
         let now = Self::counters();
         let delta = std::array::from_fn(|i| now[i].saturating_sub(self.previous[i]));
         self.previous = now;
@@ -473,6 +481,10 @@ impl Trace {
             delta,
             skipped: 0,
         };
+        let told = Told {
+            signal: (interval >= crate::freeze::FREEZE_US).then(|| sample.attribution()),
+            gpu_busy_us: sample.gpu_busy_est_us,
+        };
         // Always advance the baseline. A missed row must never inflate the next one.
         let mut send = |mut row: Sample| {
             row.skipped = self.skipped;
@@ -487,6 +499,7 @@ impl Trace {
         } else {
             send(sample);
         }
+        told
     }
 }
 

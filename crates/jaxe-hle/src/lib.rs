@@ -64,6 +64,7 @@ pub use jaxe_gpu::descriptor::view_slot_freeing;
 pub use jaxe_gpu::dlss;
 pub use jaxe_gpu::dlssfg;
 pub use jaxe_gpu::ffx;
+pub use jaxe_gpu::freeze;
 pub use jaxe_gpu::fsr;
 pub use jaxe_gpu::heapfeed;
 pub use jaxe_gpu::mips;

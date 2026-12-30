@@ -28,6 +28,39 @@ Search for `hitch attribution` to see the dominant signal, the busiest submissio
 
 The order of `stages_us` is defined by [submitzones.rs](../crates/jaxe-gpu/src/submitzones.rs). Each reader keeps an independent baseline. These figures represent time charged to a stage during the interval and can span a frame boundary. The present's own time counts for the frame it ends. Setting `JAXE_FRAME_TRACE=1` writes every frame and can produce large logs. The default automatic mode retains context around detected events.
 
+## Naming a freeze
+
+Every frame of 100 ms or more is counted under one cause, also within the cooldown of the frame trace. Search for `freeze totals`: one line per cause with `count`, `total_ms`, `longest_ms`, when the longest, the first and the last were in seconds since the start, and how much of it was in play. Loading screens, the start and time in the background are counted but are not `in_play`. The counts are written once a minute when they changed and at a normal exit. The last line of each cause holds.
+
+A `freeze` line says each one, after a burst at most one every five seconds and always from 500 ms. `cause` needs the larger part of the freeze (`share_pct`). It is what held the frame up most likely, not a proof. The other fields are what was read:
+
+- `looks` is how often a thread of the engine looked at the process while the frame was under way, `looked` what each look found, and `threads` how the frame's own threads stood, in percent. `update` runs the game's tick, `render` begins the frame, `submit` presents.
+- `work_ms` lists the timed calls inside the freeze. An asterisk marks a thread that is none of the frame's.
+- `worker_pct` names the busiest other thread. `hard_faults` counts the page faults of the process that read the disk and `page_faults` all of them, from the first look to the last. `commit_change_mib` is the change of the PC's committed memory over the same time.
+- `gpu_busy_us` is the estimate of the frame trace, empty when the card's clock is not sampled.
+- A `freeze stack` line gives the place of a frame thread after some 90, 200, 500 and 1000 ms as `module+offset`, for up to 60 freezes, and of the busiest other thread (`worker`) where it used half a processor or more. A thread is stopped only while its registers and stack are copied.
+
+| Cause | What held for most of the freeze |
+|---|---|
+| `frame_reset` | The title made its renderer's resources again. `reset_by` says who asked: a choice of the upscaler's, the engine after a load, or the title for its own settings and the F10 options it restarts for. Long frames up to half a second later count too |
+| `save`, `file` | A frame thread stood at a save, or in a file call of its own |
+| `upscaler`, `swap_chain` | A context of the upscaler or of frame generation, or the swap chain, was made or let go |
+| `title_memory`, `host_memory` | Title memory was mapped, committed or given back, or a heap or texture of the host's was made or a heap released |
+| `texture` | A texture's residency or bytes were waited for |
+| `compilation`, `submission`, `present` | As in the frame trace, or a thread was seen there |
+| `gpu` | A thread waited for the card, or the card had work nearly all the while |
+| `driver_sleep` | The driver's own sleep before a frame (Anti-Lag 2, Reflex) |
+| `paging` | A frame thread waited for a page from the disk or for a free page |
+| `kernel_lock`, `system_call` | A frame thread waited for a lock inside Windows, or in a call of the system's or the driver's |
+| `cpu_starved` | A frame thread could run and no processor took it |
+| `process_held` | The watching thread did not run either |
+| `title_cpu` | One of the frame's threads worked, with none of the above |
+| `title_worker` | They waited while another thread used half a processor or more |
+| `storage`, `title_idle` | They waited and no thread worked that long. `storage`: a storage read was under way most of the time |
+| `unexplained` | Nothing held for the larger part |
+
+An ordinary frame costs two atomic stores, and each of the calls above two readings of the clock. The watcher sleeps until the frame under way would be a long one, and asks Windows only then. Under Wine it knows the notes of the engine alone. `JAXE_FREEZE=0` turns all of it off, `JAXE_FREEZE_STACKS=0` the stacks.
+
 ## Debugging and recovery
 
 - Watchdog reports include the last recorded graphics operation, thread ID and counts of pipeline workers waiting, translating and creating pipelines. Several recording threads can update the last operation.

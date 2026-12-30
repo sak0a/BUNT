@@ -55,11 +55,29 @@ pub(crate) enum Doing {
     ReadbackWait,
     /// Checking the device before returning landed lists (first submission).
     RelayDeviceCheck,
+    /// Reading, writing or waiting for a save.
+    Save,
+    /// In a file call of the title's own.
+    File,
+    /// Making or destroying the upscaler's or frame generation's context.
+    Upscaler,
+    /// Making or resizing the swap chain.
+    SwapChain,
+    /// Mapping, committing or giving back title memory (argument: the address).
+    TitleMemory,
+    /// Making or releasing a heap or a buffer of the host's (argument: bytes).
+    HostMemory,
+    /// Waiting for a texture: its residency or its bytes.
+    TextureWait,
+    /// In the graphics driver's own sleep before a frame.
+    DriverSleep,
+    /// A storage worker in a read.
+    StorageRead,
 }
 
 impl Doing {
     fn from(n: u32) -> Doing {
-        const ALL: [Doing; 15] = [
+        const ALL: [Doing; 24] = [
             Doing::Nothing,
             Doing::Idle,
             Doing::GuardsLock,
@@ -75,13 +93,22 @@ impl Doing {
             Doing::RelayReadback,
             Doing::ReadbackWait,
             Doing::RelayDeviceCheck,
+            Doing::Save,
+            Doing::File,
+            Doing::Upscaler,
+            Doing::SwapChain,
+            Doing::TitleMemory,
+            Doing::HostMemory,
+            Doing::TextureWait,
+            Doing::DriverSleep,
+            Doing::StorageRead,
         ];
         ALL.get(n as usize).copied().unwrap_or(Doing::Nothing)
     }
 }
 
 /// Threads with a slot at most; later ones note nothing.
-const SLOTS: usize = 256;
+const SLOTS: usize = 512;
 
 /// A cache line of its own: only its thread writes it, and a slot shared
 /// a line with two others before (each store of one thread took the line
@@ -94,6 +121,9 @@ struct Slot {
     arg: AtomicU64,
     /// Milliseconds since the process's clock began, as [`COARSE`] had it.
     since: AtomicU64,
+    /// Its place in the submit path ([`crate::submitzones`]), counted from
+    /// one; 0: outside.
+    place: AtomicU32,
     /// Notes made ([`doing`]) and locks taken ([`took`]) by the thread
     /// (diagnostics; only the thread itself counts, with a plain store).
     #[cfg(feature = "diagnostics")]
@@ -106,6 +136,7 @@ static SLOT: [Slot; SLOTS] = [const {
         what: AtomicU32::new(0),
         arg: AtomicU64::new(0),
         since: AtomicU64::new(0),
+        place: AtomicU32::new(0),
         #[cfg(feature = "diagnostics")]
         counts: [const { AtomicU64::new(0) }; 2],
     }
@@ -160,7 +191,7 @@ fn slot() -> Option<&'static Slot> {
 }
 
 /// What [`doing`] returns: puts the slot back as it was when dropped.
-pub(crate) struct Noted {
+pub struct Noted {
     before: Option<(u32, u64, u64)>,
     /// The profiler's zone of it (`jaxe_tracy`).
     #[allow(dead_code)]
@@ -189,6 +220,15 @@ fn zone(what: Doing) -> jaxe_tracy::Zone {
         Doing::RelayReadback => at!("relay: submit readback"),
         Doing::ReadbackWait => at!("relay: wait for readback"),
         Doing::RelayDeviceCheck => at!("relay: GetDeviceRemovedReason"),
+        Doing::Save => at!("title: a save"),
+        Doing::File => at!("title: a file call"),
+        Doing::Upscaler => at!("upscaler: a context made or destroyed"),
+        Doing::SwapChain => at!("swap chain: made or resized"),
+        Doing::TitleMemory => at!("title memory: mapped, committed or given back"),
+        Doing::HostMemory => at!("host memory: made or released"),
+        Doing::TextureWait => at!("wait: a texture"),
+        Doing::DriverSleep => at!("the driver's sleep before a frame"),
+        Doing::StorageRead => at!("storage: a read"),
     })
 }
 
@@ -224,6 +264,40 @@ pub(crate) fn doing(what: Doing, arg: u64) -> Noted {
         before: Some(before),
         zone,
     }
+}
+
+/// This thread is at `place` of the submit path (`None`: outside), for
+/// [`noted_of`]: one store into its own cache line.
+pub(crate) fn at_place(place: Option<usize>) {
+    if let Some(s) = slot() {
+        s.place.store(place.map_or(0, |p| p as u32 + 1), Relaxed);
+    }
+}
+
+/// What `thread` has noted, and its place in the submit path.
+pub(crate) fn noted_of(thread: u32) -> (Doing, Option<usize>) {
+    let taken = (TAKEN.load(Relaxed) as usize).min(SLOTS);
+    // From the last: an ended thread keeps its slot, and Windows gives its
+    // number to a new one.
+    SLOT[..taken]
+        .iter()
+        .rev()
+        .find(|s| thread != 0 && s.thread.load(Relaxed) == thread)
+        .map_or((Doing::Nothing, None), |s| {
+            (
+                Doing::from(s.what.load(Relaxed)),
+                (s.place.load(Relaxed) as usize).checked_sub(1),
+            )
+        })
+}
+
+/// How many threads have noted `what`.
+pub(crate) fn count_of(what: Doing) -> u32 {
+    let taken = (TAKEN.load(Relaxed) as usize).min(SLOTS);
+    SLOT[..taken]
+        .iter()
+        .filter(|s| s.what.load(Relaxed) == what as u32)
+        .count() as u32
 }
 
 /// Diagnostics: notes made ([`doing`]) and locks taken ([`took`]) since
@@ -503,6 +577,28 @@ fn waits(now: u64) -> (Vec<String>, usize) {
         ));
     }
     (lines, idle)
+}
+
+#[test]
+fn a_note_is_read_back_as_it_was_made() {
+    let me = thread_id();
+    for what in [Doing::Save, Doing::HostMemory, Doing::DriverSleep, Doing::StorageRead] {
+        let note = doing(what, 0);
+        assert_eq!(noted_of(me).0, what);
+        drop(note);
+        assert_eq!(noted_of(me).0, Doing::Nothing);
+    }
+    use crate::submitzones::{Place, enter, place_idx, to};
+    let outer = enter(Place::Present);
+    {
+        let _inner = enter(Place::Lock);
+        to(Place::Execute);
+        assert_eq!(noted_of(me).1, Some(place_idx(Place::Execute)));
+    }
+    assert_eq!(noted_of(me).1, Some(place_idx(Place::Present)));
+    drop(outer);
+    assert_eq!(noted_of(me), (Doing::Nothing, None));
+    assert_eq!(noted_of(0), (Doing::Nothing, None));
 }
 
 #[test]

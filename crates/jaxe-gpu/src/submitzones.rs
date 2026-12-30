@@ -231,6 +231,7 @@ pub(crate) struct Opened {
 /// In `place` until the guard goes.
 pub(crate) fn enter(place: Place) -> Opened {
     let now = Instant::now();
+    crate::stall::at_place(Some(place_idx(place)));
     let prof_outer = PROF_ACTIVE.with(|p| p.replace(Some((place_idx(place), now))));
     if let Some((outer_idx, outer_start)) = prof_outer {
         PLACE_US[outer_idx].fetch_add(
@@ -257,6 +258,7 @@ pub(crate) fn enter(place: Place) -> Opened {
 /// `Host::submit` until the guard goes: its first stage is the lock.
 pub(crate) fn submission() -> Opened {
     let now = Instant::now();
+    crate::stall::at_place(Some(place_idx(Place::Lock)));
     let prof_outer = PROF_ACTIVE.with(|p| p.replace(Some((place_idx(Place::Lock), now))));
     if let Some((outer_idx, outer_start)) = prof_outer {
         PLACE_US[outer_idx].fetch_add(
@@ -290,7 +292,9 @@ impl Drop for Opened {
                 Ordering::Relaxed,
             );
         }
-        if let Some((outer_idx, _)) = self.prof_outer.take() {
+        let outer = self.prof_outer.take().map(|(outer_idx, _)| outer_idx);
+        crate::stall::at_place(outer);
+        if let Some(outer_idx) = outer {
             PROF_ACTIVE.with(|p| p.set(Some((outer_idx, now))));
         }
         if !jaxe_tracy::ON {
@@ -308,6 +312,7 @@ impl Drop for Opened {
 /// The next stage of a submission (or the next part of a place).
 pub(crate) fn to(place: Place) {
     let now = Instant::now();
+    crate::stall::at_place(Some(place_idx(place)));
     let prev = PROF_ACTIVE.with(|p| p.replace(Some((place_idx(place), now))));
     if let Some((idx, started)) = prev {
         PLACE_US[idx].fetch_add(

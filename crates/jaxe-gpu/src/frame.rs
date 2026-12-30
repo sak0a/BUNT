@@ -251,6 +251,12 @@ pub fn set_phase(paused: bool, loading: bool) {
     );
 }
 
+/// Whether the title plays, stands in its pause menu or loads, as the last
+/// input poll found it.
+pub(crate) fn phase() -> &'static str {
+    ["play", "paused", "loading"][PHASE.load(Ordering::Relaxed).min(2) as usize]
+}
+
 fn phase_gap(fps: u32, background: Option<Duration>) -> Option<Duration> {
     background.max((fps != 0).then(|| Duration::from_secs_f64(1.0 / f64::from(fps))))
 }
@@ -441,6 +447,7 @@ pub(crate) extern "system" fn wait(
     token: *mut u64,
 ) -> HRESULT {
     title_role!("title: waits for frame events");
+    crate::freeze::i_am(crate::freeze::Role::Events);
     let _zones = crate::submitzones::enter(crate::submitzones::Place::FrameWait);
     let origin = kind == ORIGIN;
     let (mut tick, mut wait) = next_tick(kind);

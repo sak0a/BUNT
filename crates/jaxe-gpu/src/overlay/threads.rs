@@ -446,6 +446,15 @@ fn label(id: u32, submitter: u32) -> String {
     }
 }
 
+/// [`label`] for a line of the log: one line, and not long.
+pub(crate) fn plain_label(id: u32) -> String {
+    label(id, SUBMITTER.load(Ordering::Relaxed))
+        .chars()
+        .map(|c| if c.is_control() || c == '"' { ' ' } else { c })
+        .take(40)
+        .collect()
+}
+
 /// The process's threads and each one's CPU time (kernel and user, 100 ns
 /// units).
 pub(crate) fn threads() -> Vec<(u32, u64)> {

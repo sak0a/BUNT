@@ -265,6 +265,7 @@ pub fn reset_frame(why: &'static str) {
         .spawn(move || {
             for step in 0..2 {
                 {
+                    jaxe_gpu::freeze::reset_asked();
                     let mut g = state();
                     let Some(s) = g.as_mut() else { break };
                     let Some(o) = s.opts.iter().position(|o| o.def.key == "taa") else {

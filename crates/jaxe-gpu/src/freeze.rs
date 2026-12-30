@@ -1,0 +1,1189 @@
+//! Names every freeze and counts it (`JAXE_FREEZE=0` turns it off).
+//!
+//! The frame trace ([`crate::frame_trace`]) sees the layer's own work: a
+//! submission, a pipeline, a residency wait, a Present. The title's own
+//! waits and work, the memory manager and the graphics driver are in none of
+//! its signals, and in the five seconds after an event it writes nothing.
+//!
+//! A frame of [`FREEZE_US`] and more is a freeze. While one is under way a
+//! thread of ours looks at the process every few milliseconds ([`Watcher`]):
+//! what each of the title's frame threads ([`Role`]) has noted
+//! ([`crate::stall::doing`]) and what the scheduler says it waits for
+//! ([`system`]), and, a few times, where it stands ([`stacks`]). At its end
+//! [`judge`] names the cause by what held for most of it. Every freeze is
+//! counted under one cause; a line says each one (a burst is cut, the counts
+//! are not), and one line per cause says count, total, longest and when.
+//!
+//! What it costs: an ordinary frame, two atomic stores and the notes of a
+//! few long calls. The watcher sleeps until the frame under way would be a
+//! long one, some 20 to 40 wakes a second that look at one number. Only in a
+//! freeze does it ask the system, at most some tenth of one processor.
+//!
+//! The lines carry numbers, fixed words, thread names and `module+offset`:
+//! no path, no window title, no address of anything else.
+
+mod judge;
+mod stacks;
+mod system;
+
+use judge::{CAUSES, Cause, Facts, KEYS, Look, NAMES, STATE_NAMES, STATES, Seen, State};
+use std::fmt::Write as _;
+use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering::Relaxed};
+use std::sync::{Mutex, MutexGuard, OnceLock};
+use std::time::Duration;
+
+use crate::host::now_us;
+use crate::stall::Doing;
+
+/// The least interval between two presents that is a freeze, as the line
+/// `hitch totals` counts them.
+pub(crate) const FREEZE_US: u32 = 100_000;
+/// A frame is looked at from here on, or from half more than the frames
+/// before it took, but in time for every freeze.
+const ARM_US: u64 = 50_000;
+const ARM_MOST_US: u64 = 85_000;
+/// Between two looks, at least.
+const LOOK_US: u64 = 15_000;
+/// Between two questions about the whole process, at least; and this many
+/// times what one costs.
+const PROCESS_US: u64 = 100_000;
+const PROCESS_SHARE: u64 = 10;
+/// Stacks are read at these ages of the freeze.
+const STACKS_AT_US: [u64; 4] = [90_000, 200_000, 500_000, 1_000_000];
+/// Freezes whose stacks are written, a run.
+const STACKS_MOST: u32 = 60;
+/// Work this short is not kept.
+const WORK_US: u64 = 2_000;
+/// A frame reset is told as the cause of long frames that begin this long
+/// after its own frame, for what it threw away is made at first use.
+const AFTER_RESET_US: u64 = 500_000;
+
+fn on() -> bool {
+    static ON: OnceLock<bool> = OnceLock::new();
+    *ON.get_or_init(|| {
+        std::env::var("JAXE_FREEZE").map_or(true, |v| v.trim() != "0")
+            && tracing::enabled!(tracing::Level::INFO)
+    })
+}
+
+fn held<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
+    m.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+// ------------------------------------------------------ the frame threads
+
+/// The threads the title's frame goes through, each waiting for the next.
+#[derive(Clone, Copy)]
+#[repr(usize)]
+pub enum Role {
+    /// Runs the game's tick.
+    Update = 0,
+    /// Begins the frame's rendering.
+    Render,
+    /// Presents, and runs what the render thread posts.
+    Submit,
+    /// Waits for the frame events: a thread of the title's of its own in
+    /// some builds.
+    Events,
+    /// Hands command lists to a queue, where that is another thread.
+    Queues,
+}
+
+/// The last is no part of the frame: the thread that worked most beside it.
+const ROLES: [&str; KEYS + 1] = ["update", "render", "submit", "events", "queues", "worker"];
+static THREADS: [AtomicU32; KEYS] = [const { AtomicU32::new(0) }; KEYS];
+
+/// The calling thread has this part in the frame.
+pub fn i_am(role: Role) {
+    // SAFETY: a plain query.
+    let me = unsafe { windows_sys::Win32::System::Threading::GetCurrentThreadId() };
+    let at = &THREADS[role as usize];
+    if at.load(Relaxed) != me {
+        at.store(me, Relaxed);
+    }
+}
+
+/// The frame threads, each once, under its first role.
+fn threads() -> [u32; KEYS] {
+    let mut ids = THREADS.each_ref().map(|t| t.load(Relaxed));
+    for i in 1..KEYS {
+        if ids[..i].contains(&ids[i]) {
+            ids[i] = 0;
+        }
+    }
+    ids
+}
+
+// --------------------------------------------------------- long own work
+
+/// A stretch of work that a title thread may have to stand through.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Work {
+    Save,
+    File,
+    Upscaler,
+    SwapChain,
+    TitleMemory,
+    HostMemory,
+    Texture,
+    DriverSleep,
+}
+
+const WORKS: [Work; 8] = [
+    Work::Save,
+    Work::File,
+    Work::Upscaler,
+    Work::SwapChain,
+    Work::TitleMemory,
+    Work::HostMemory,
+    Work::Texture,
+    Work::DriverSleep,
+];
+
+impl Work {
+    fn doing(self) -> Doing {
+        match self {
+            Work::Save => Doing::Save,
+            Work::File => Doing::File,
+            Work::Upscaler => Doing::Upscaler,
+            Work::SwapChain => Doing::SwapChain,
+            Work::TitleMemory => Doing::TitleMemory,
+            Work::HostMemory => Doing::HostMemory,
+            Work::Texture => Doing::TextureWait,
+            Work::DriverSleep => Doing::DriverSleep,
+        }
+    }
+}
+
+/// Work under way ([`work`]).
+#[must_use]
+pub struct Under {
+    what: Work,
+    since: u64,
+    noted: Option<crate::stall::Noted>,
+}
+
+/// This thread does `what` until what this returns is dropped: noted for the
+/// looks, and kept with its times where it took [`WORK_US`] or more. For
+/// calls into the system or the driver, not for a loop's body: two readings
+/// of the clock and a few stores.
+pub fn work(what: Work, argument: u64) -> Under {
+    Under {
+        what,
+        since: now_us(),
+        noted: Some(crate::stall::doing(what.doing(), argument)),
+    }
+}
+
+impl Drop for Under {
+    fn drop(&mut self) {
+        use windows_sys::Win32::Foundation::{GetLastError, SetLastError};
+        // The title may ask for the error of the call this stood around, and
+        // anything below, a look at thread-local memory too, can change it.
+        // SAFETY: a plain query of this thread's own state.
+        let error = unsafe { GetLastError() };
+        let until = now_us();
+        if until.saturating_sub(self.since) >= WORK_US {
+            // SAFETY: a plain query.
+            let thread = unsafe { windows_sys::Win32::System::Threading::GetCurrentThreadId() };
+            keep(Done { what: self.what, thread, since: self.since, until });
+        }
+        drop(self.noted.take());
+        // SAFETY: as above.
+        unsafe { SetLastError(error) };
+    }
+}
+
+/// What `thread` stands in now, as the watcher would see it.
+pub fn at_work(thread: u32) -> Option<Work> {
+    let doing = crate::stall::noted_of(thread).0;
+    WORKS.into_iter().find(|w| w.doing() == doing)
+}
+
+/// A storage worker is in a read until what this returns is dropped.
+#[must_use]
+pub struct Reading(#[allow(dead_code)] crate::stall::Noted);
+
+pub fn storage_read() -> Reading {
+    Reading(crate::stall::doing(Doing::StorageRead, 0))
+}
+
+/// Work already timed by its caller, which ends now.
+pub(crate) fn worked(what: Work, took: Duration) {
+    let us = took.as_micros() as u64;
+    if us >= WORK_US {
+        let until = now_us();
+        // SAFETY: a plain query.
+        let thread = unsafe { windows_sys::Win32::System::Threading::GetCurrentThreadId() };
+        keep(Done { what, thread, since: until.saturating_sub(us), until });
+    }
+}
+
+#[derive(Clone, Copy, Debug)]
+struct Done {
+    what: Work,
+    thread: u32,
+    since: u64,
+    until: u64,
+}
+
+const DONE: usize = 256;
+static WORKED: Mutex<std::collections::VecDeque<Done>> =
+    Mutex::new(std::collections::VecDeque::new());
+
+fn keep(done: Done) {
+    if !on() {
+        return;
+    }
+    let mut all = held(&WORKED);
+    if all.len() == DONE {
+        all.pop_front();
+    }
+    all.push_back(done);
+}
+
+/// The time in `[begin, end)` that `spans` cover, each moment once.
+fn covered(spans: &mut [(u64, u64)], begin: u64, end: u64) -> u64 {
+    spans.sort_unstable();
+    let (mut through, mut total) = (begin, 0);
+    for &(a, b) in spans.iter() {
+        let until = b.min(end);
+        total += until.saturating_sub(through.max(a));
+        through = through.max(until);
+    }
+    total
+}
+
+/// By cause, the time the frame threads (`keys`) spent in timed work within
+/// `[begin, end)`; and in words the work of every thread there, longest
+/// first, that of others marked `*`.
+fn work_in(all: &[Done], keys: &[u32; KEYS], begin: u64, end: u64) -> ([u64; CAUSES], String) {
+    let mut by = [0; CAUSES];
+    let mut said: Vec<(u64, String)> = Vec::new();
+    for what in WORKS {
+        let cause = Cause::of(what.doing()).expect("every work has a cause");
+        for ours in [true, false] {
+            let mut spans: Vec<_> = all
+                .iter()
+                .filter(|d| {
+                    d.what == what
+                        && d.until > begin
+                        && d.since < end
+                        && keys.contains(&d.thread) == ours
+                })
+                .map(|d| (d.since, d.until))
+                .collect();
+            let us = covered(&mut spans, begin, end);
+            if ours {
+                by[cause as usize] = us;
+            }
+            if us >= 1000 {
+                let other = if ours { "" } else { "*" };
+                said.push((us, format!("{}{other} {}", cause.name(), us / 1000)));
+            }
+        }
+    }
+    said.sort_by_key(|(us, _)| std::cmp::Reverse(*us));
+    let words: Vec<String> = said.into_iter().map(|(_, s)| s).collect();
+    (by, words.join(", "))
+}
+
+// ------------------------------------------------------- the frame reset
+
+/// When the title's last frame reset began (0: none), and who asked for it.
+static RESET_AT: AtomicU64 = AtomicU64::new(0);
+/// When the frame it was in was presented (0: none, or not yet).
+static RESET_DONE: AtomicU64 = AtomicU64::new(0);
+static RESET_BY: AtomicU32 = AtomicU32::new(0);
+/// The layer asked for a reset ([`reset_asked`]) at this time.
+static RESET_ASKED: AtomicU64 = AtomicU64::new(0);
+const RESET_WHO: [&str; 3] = ["the title", "the upscaler's settings", "after a load"];
+
+/// The layer asks the title for its frame reset after a load.
+pub fn reset_asked() {
+    RESET_ASKED.store(now_us().max(1), Relaxed);
+}
+
+/// The title's frame reset begins; `upscaler`: it takes up another choice of
+/// the upscaler's.
+pub(crate) fn reset_begins(upscaler: bool) {
+    let now = now_us().max(1);
+    let asked = RESET_ASKED.swap(0, Relaxed);
+    let who = if upscaler {
+        1
+    } else if asked != 0 && now.saturating_sub(asked) < 5_000_000 {
+        2
+    } else {
+        0
+    };
+    RESET_BY.store(who, Relaxed);
+    RESET_AT.store(now, Relaxed);
+}
+
+// ------------------------------------------------- the presenting thread
+
+/// When the title's last present ended (0: none yet).
+static PRESENT_AT: AtomicU64 = AtomicU64::new(0);
+/// What frames take of late, freezes left out.
+static TYPICAL_US: AtomicU64 = AtomicU64::new(0);
+
+/// A freeze as the presenting thread saw it.
+#[derive(Clone, Copy, Debug, Default)]
+struct Ended {
+    /// The present before it ([`PRESENT_AT`]), which names its episode.
+    since: u64,
+    interval_us: u64,
+    end: u64,
+    frame: u64,
+    signal: Option<(&'static str, u64)>,
+    gpu_busy_us: Option<u64>,
+}
+
+static ENDED: Mutex<Vec<Ended>> = Mutex::new(Vec::new());
+
+/// The title's present returned `interval` after the one before (`None`: the
+/// first), with what the frame trace says of it.
+pub(crate) fn presented(
+    interval: Option<u32>,
+    signal: Option<(&'static str, u64)>,
+    gpu_busy_us: Option<u64>,
+) {
+    if !on() {
+        return;
+    }
+    let end = now_us().max(1);
+    let since = PRESENT_AT.load(Relaxed);
+    if RESET_AT.load(Relaxed) > since {
+        RESET_DONE.store(end, Relaxed);
+    }
+    if let Some(us) = interval {
+        if us >= FREEZE_US {
+            let mut ended = held(&ENDED);
+            // (The watcher takes them at its next wake.)
+            if ended.len() < 64 {
+                ended.push(Ended {
+                    since,
+                    interval_us: us.into(),
+                    end,
+                    frame: crate::frame::current(),
+                    signal,
+                    gpu_busy_us,
+                });
+            } else {
+                MISSED.fetch_add(1, Relaxed);
+            }
+        } else {
+            let was = TYPICAL_US.load(Relaxed);
+            let now = if was == 0 { us.into() } else { (was * 15 + u64::from(us)) / 16 };
+            TYPICAL_US.store(now, Relaxed);
+        }
+    }
+    PRESENT_AT.store(end, Relaxed);
+    static WATCHER: std::sync::Once = std::sync::Once::new();
+    WATCHER.call_once(|| {
+        let _ = std::thread::Builder::new()
+            .name("jaxe-freeze".into())
+            .spawn(watch)
+            .map_err(|e| tracing::warn!(error = %e, "freeze: no watcher; freezes are not named"));
+    });
+}
+
+/// Freezes the watcher had no room for.
+static MISSED: AtomicU64 = AtomicU64::new(0);
+
+// ------------------------------------------------------------ the watcher
+
+/// What was gathered of the frame under way.
+#[derive(Default)]
+struct Episode {
+    begin: u64,
+    looks_us: [u64; CAUSES],
+    looks: u32,
+    /// Per frame thread, how often each state was seen.
+    states: [[u32; STATES]; KEYS],
+    /// The most other threads that waited for a page at one look.
+    paging: u32,
+    keys: [u32; KEYS],
+    late_us: u64,
+    last_look: u64,
+    /// The frame threads, open while it lasts.
+    kept: Vec<system::Kept>,
+    /// The process at the first look and at the last question, with the times.
+    first: Option<(u64, system::Process)>,
+    last: Option<(u64, system::Process)>,
+    memory: Option<system::Memory>,
+    /// What a question about the process cost.
+    cost_us: u64,
+    stacks: Vec<(u64, usize, State, Vec<u64>)>,
+    stacks_taken: usize,
+}
+
+struct Watcher {
+    asker: system::Asker,
+    stacks: stacks::Stacks,
+    episode: Episode,
+    ledger: Ledger,
+    /// The system is asked and stacks are read (not under Wine).
+    native: bool,
+    stacks_left: u32,
+}
+
+/// From what age a frame is looked at.
+fn arm_us(typical: u64) -> u64 {
+    (typical * 3 / 2).clamp(ARM_US, ARM_MOST_US)
+}
+
+fn watch() {
+    // Before the title's threads: with every processor taken it would see
+    // nothing of the freeze that comes of it. It works for a moment at a time.
+    // SAFETY: this thread's own priority.
+    unsafe {
+        use windows_sys::Win32::System::Threading::{
+            GetCurrentThread, SetThreadPriority, THREAD_PRIORITY_HIGHEST,
+        };
+        SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_HIGHEST);
+    }
+    let mut w = Watcher {
+        asker: system::Asker::default(),
+        stacks: stacks::Stacks::new(),
+        episode: Episode::default(),
+        ledger: Ledger::new(),
+        native: !crate::host::on_wine(),
+        stacks_left: if std::env::var("JAXE_FREEZE_STACKS").is_ok_and(|v| v.trim() == "0") {
+            0
+        } else {
+            STACKS_MOST
+        },
+    };
+    let mut asked = 0;
+    let mut slept_at = now_us();
+    loop {
+        let now = now_us();
+        let last = PRESENT_AT.load(Relaxed);
+        let late = now.saturating_sub(slept_at + asked);
+        asked = w.step(now, last, late).max(1_000);
+        slept_at = now_us();
+        std::thread::sleep(Duration::from_micros(asked));
+    }
+}
+
+impl Watcher {
+    /// One wake at `now`, `late` microseconds after the time asked for; the
+    /// time to sleep.
+    fn step(&mut self, now: u64, last: u64, late: u64) -> u64 {
+        // Overslept by more than a scheduler's tick or two.
+        let late = if late >= 30_000 { late } else { 0 };
+        self.episode.late_us += late;
+        if self.episode.begin != last {
+            let done = std::mem::take(&mut self.episode);
+            self.episode.begin = last;
+            self.finish(done, late);
+            self.ledger.report(now);
+        }
+        let age = now.saturating_sub(last);
+        let arm = arm_us(TYPICAL_US.load(Relaxed));
+        if age < arm {
+            // (A frame that ends meanwhile moves the goal.)
+            return (arm - age).max(5_000);
+        }
+        if self.episode.looks == 0 {
+            self.episode.keys = threads();
+            if self.native {
+                let keys = self.episode.keys;
+                self.episode.kept = keys.into_iter().filter_map(system::Kept::open).collect();
+            }
+        }
+        let frame: Vec<_> = self.episode.kept.iter().filter_map(system::Kept::now).collect();
+        // Without an answer about one thread, the whole process each time.
+        let e = &self.episode;
+        let apart = e.last.as_ref().map_or(u64::MAX, |(at, _)| now.saturating_sub(*at));
+        let whole = self.native
+            && (apart >= PROCESS_US.max(e.cost_us * PROCESS_SHARE)
+                || frame.is_empty() && apart >= e.cost_us * PROCESS_SHARE);
+        if !self.native || !frame.is_empty() {
+            self.look(now, age, &frame);
+            if whole {
+                self.ask(now);
+            }
+        } else if whole {
+            self.ask(now);
+            let all = self.episode.last.as_ref().map(|(_, process)| process.threads.clone());
+            self.look(now, age, &all.unwrap_or_default());
+        } else {
+            return LOOK_US;
+        }
+        let cost = if whole { self.episode.cost_us } else { 0 };
+        let pace = match age {
+            0..2_000_000 => LOOK_US,
+            2_000_000..10_000_000 => 100_000,
+            _ => 1_000_000,
+        };
+        pace.max(cost)
+    }
+
+    /// The whole process as it stands.
+    fn ask(&mut self, now: u64) {
+        let began = now_us();
+        let process = self.asker.process();
+        let e = &mut self.episode;
+        if let Some(process) = process {
+            if e.first.is_none() {
+                e.first = Some((now, process.clone()));
+                e.memory = system::memory();
+            }
+            let others = process
+                .threads
+                .iter()
+                .filter(|t| t.state == State::PageIn && !e.keys.contains(&t.id));
+            e.paging = e.paging.max(others.count() as u32);
+            e.last = Some((now, process));
+        }
+        e.cost_us = now_us().saturating_sub(began);
+    }
+
+    /// One look: `threads` are the frame's as the system has them, and may be
+    /// more; none where it was not asked.
+    fn look(&mut self, now: u64, age: u64, threads: &[system::Thread]) {
+        let e = &mut self.episode;
+        let mut look = Look {
+            storage: crate::stall::count_of(Doing::StorageRead),
+            ..Look::default()
+        };
+        for (key, &id) in look.keys.iter_mut().zip(&e.keys) {
+            let (doing, place) = crate::stall::noted_of(id);
+            *key = Seen { state: State::Unknown, doing, place };
+        }
+        for t in threads {
+            if let Some(i) = e.keys.iter().position(|&k| k == t.id) {
+                look.keys[i].state = t.state;
+                e.states[i][t.state as usize] += 1;
+            }
+        }
+        // A look stands for the time since the one before; the first for one
+        // pace, as what was before it is not known.
+        let since = if e.last_look == 0 { LOOK_US } else { now.saturating_sub(e.last_look) };
+        e.looks_us[judge::at_look(&look) as usize] += since;
+        e.last_look = now;
+        e.looks += 1;
+        if self.stacks_left > 0
+            && self.native
+            && e.stacks_taken < STACKS_AT_US.len()
+            && age >= STACKS_AT_US[e.stacks_taken]
+        {
+            e.stacks_taken += 1;
+            for (i, &id) in e.keys.iter().enumerate() {
+                let frames = self.stacks.of(id);
+                if !frames.is_empty() {
+                    e.stacks.push((age, i, look.keys[i].state, frames));
+                }
+            }
+            // What the title may wait for, where one thread stands out.
+            if let Some((id, 50..)) = e.busiest().worker {
+                let frames = self.stacks.of(id);
+                if !frames.is_empty() {
+                    e.stacks.push((age, KEYS, State::Unknown, frames));
+                }
+            }
+        }
+    }
+
+    /// The frame of `e` has ended: if it was a freeze it is named, and with
+    /// it any other that began and ended in this one sleep.
+    fn finish(&mut self, mut e: Episode, late: u64) {
+        let ended = std::mem::take(&mut *held(&ENDED));
+        // The figures to the end of a freeze that was looked at.
+        if e.first.is_some() && ended.iter().any(|f| f.since == e.begin) {
+            std::mem::swap(&mut self.episode, &mut e);
+            self.ask(now_us());
+            std::mem::swap(&mut self.episode, &mut e);
+        }
+        let unseen = Episode { late_us: late, ..Episode::default() };
+        for f in ended {
+            let own = e.begin == f.since;
+            self.name(&f, if own { &e } else { &unseen });
+        }
+    }
+
+    fn name(&mut self, f: &Ended, e: &Episode) {
+        let begin = f.end.saturating_sub(f.interval_us);
+        let keys = if e.looks == 0 { threads() } else { e.keys };
+        let (work_us, words) = {
+            let all = held(&WORKED);
+            let all: Vec<Done> = all.iter().copied().collect();
+            work_in(&all, &keys, begin, f.end)
+        };
+        let busiest = e.busiest();
+        let done = RESET_DONE.load(Relaxed);
+        let reset = done != 0 && done <= f.end && begin < done + AFTER_RESET_US;
+        let facts = Facts {
+            interval_us: f.interval_us,
+            reset,
+            work_us,
+            signal: f.signal.and_then(|(name, us)| Some((Cause::of_signal(name)?, us))),
+            looks_us: e.looks_us,
+            late_us: e.late_us,
+            gpu_busy_us: f.gpu_busy_us,
+            worker_pct: busiest.worker.map_or(0, |(_, pct)| pct),
+        };
+        let (cause, share) = judge::judge(&facts);
+        let phase = phase();
+        if self.ledger.count(cause, f, phase == "play") {
+            self.say(f, e, (cause, share), phase, &words, &busiest, reset);
+        }
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn say(
+        &mut self,
+        f: &Ended,
+        e: &Episode,
+        (cause, share): (Cause, u32),
+        phase: &str,
+        words: &str,
+        busiest: &Busiest,
+        reset: bool,
+    ) {
+        let looks = tally(&e.looks_us, &NAMES);
+        let threads = ROLES
+            .iter()
+            .zip(&e.states)
+            .filter(|(_, s)| s.iter().any(|&n| n > 0))
+            .map(|(role, s)| format!("{role}: {}", tally(&s.map(u64::from), &STATE_NAMES)))
+            .collect::<Vec<_>>()
+            .join("; ");
+        let faults = e.first.as_ref().zip(e.last.as_ref()).map(|((_, first), (_, last))| {
+            (
+                last.hard_faults.wrapping_sub(first.hard_faults),
+                last.faults.wrapping_sub(first.faults),
+            )
+        });
+        let worker = busiest.worker.map_or_else(String::new, |(id, pct)| {
+            format!("{} {pct}", crate::overlay::threads::plain_label(id))
+        });
+        let before = e.memory;
+        let after = before.and_then(|_| system::memory());
+        let vram = crate::cardmem::figures();
+        tracing::info!(
+            frame = f.frame,
+            cause = %cause.name(),
+            interval_us = f.interval_us,
+            share_pct = share,
+            at_s = at_s(f.end),
+            phase = %phase,
+            looks = e.looks,
+            looked = looks.as_str(),
+            threads = threads.as_str(),
+            work_ms = words,
+            worker_pct = worker.as_str(),
+            process_pct = busiest.process,
+            paging_threads = e.paging,
+            hard_faults = faults.map(|f| f.0),
+            page_faults = faults.map(|f| f.1),
+            commit_mib = after.map(|m| m.commit),
+            commit_change_mib = after.zip(before).map(|(a, b)| a.commit as i64 - b.commit as i64),
+            commit_limit_mib = after.map(|m| m.commit_limit),
+            available_mib = after.map(|m| m.available),
+            vram_mib = vram.map(|f| f.used >> 20),
+            vram_budget_mib = vram.map(|f| f.budget >> 20),
+            gpu_busy_us = f.gpu_busy_us,
+            watcher_late_us = e.late_us,
+            reset_by = reset.then(|| RESET_WHO[RESET_BY.load(Relaxed) as usize]),
+            "freeze"
+        );
+        if e.stacks.is_empty() {
+            return;
+        }
+        self.stacks_left = self.stacks_left.saturating_sub(1);
+        let mut told: Vec<(usize, &[u64])> = Vec::new();
+        for (age, role, state, frames) in &e.stacks {
+            // The same place again says nothing new.
+            if told.contains(&(*role, frames.as_slice())) {
+                continue;
+            }
+            told.push((*role, frames));
+            let mut stack = String::new();
+            for (i, pc) in frames.iter().enumerate() {
+                let _ = write!(stack, "{}{}", if i == 0 { "" } else { " < " }, stacks::place(*pc));
+            }
+            tracing::info!(
+                frame = f.frame,
+                at_ms = age / 1000,
+                thread = %ROLES[*role],
+                state = %STATE_NAMES[*state as usize],
+                stack = stack.as_str(),
+                "freeze stack"
+            );
+        }
+    }
+}
+
+/// Seconds since the engine started at `us` of [`now_us`]'s clock.
+fn at_s(us: u64) -> u64 {
+    let ago = Duration::from_micros(now_us().saturating_sub(us));
+    crate::session::elapsed().saturating_sub(ago).as_secs()
+}
+
+/// Where the title was: only `play` is what a player calls a freeze.
+fn phase() -> &'static str {
+    if crate::capture::first_world_frame().is_none() {
+        "start"
+    } else if !crate::frame::foreground() {
+        "background"
+    } else {
+        crate::frame::phase()
+    }
+}
+
+/// The three largest parts by name, in percent of all.
+fn tally<const N: usize>(parts: &[u64; N], names: &[&str; N]) -> String {
+    let all: u64 = parts.iter().sum();
+    let mut sorted: Vec<(u64, &str)> = parts.iter().copied().zip(names.iter().copied()).collect();
+    sorted.sort_by_key(|&(n, _)| std::cmp::Reverse(n));
+    sorted
+        .iter()
+        .take(3)
+        .filter(|(n, _)| *n > 0)
+        .map(|(n, name)| format!("{name} {}", n * 100 / all.max(1)))
+        .collect::<Vec<_>>()
+        .join(", ")
+}
+
+/// Processor time from the first look on, in percent of one processor.
+#[derive(Default, Debug, PartialEq, Eq)]
+struct Busiest {
+    /// The thread that is none of the frame's and used most.
+    worker: Option<(u32, u32)>,
+    process: Option<u32>,
+}
+
+impl Episode {
+    fn busiest(&self) -> Busiest {
+        let (Some((from, first)), Some((to, last))) = (&self.first, &self.last) else {
+            return Busiest::default();
+        };
+        let us = to.saturating_sub(*from);
+        // Windows counts it in ticks of up to 16 ms.
+        if us < 40_000 {
+            return Busiest::default();
+        }
+        let before: std::collections::HashMap<u32, u64> =
+            first.threads.iter().map(|t| (t.id, t.cpu)).collect();
+        // Times are in 100 ns.
+        let percent = |cpu: u64| (cpu * 10 / us) as u32;
+        let (mut all, mut most) = (0, None);
+        for t in &last.threads {
+            // One that began meanwhile used all it has.
+            let cpu = t.cpu.saturating_sub(before.get(&t.id).copied().unwrap_or(0));
+            all += cpu;
+            if !self.keys.contains(&t.id) && cpu > most.map_or(0, |(_, most)| most) {
+                most = Some((t.id, cpu));
+            }
+        }
+        Busiest {
+            worker: most.map(|(id, cpu)| (id, percent(cpu).min(100))),
+            process: Some(percent(all)),
+        }
+    }
+}
+
+// ------------------------------------------------------------- the counts
+
+#[derive(Clone, Copy, Default, Debug, PartialEq, Eq)]
+struct Row {
+    count: u64,
+    total_us: u64,
+    longest_us: u64,
+    longest_frame: u64,
+    longest_at_s: u64,
+    first_at_s: u64,
+    last_at_s: u64,
+    in_play: u64,
+    in_play_us: u64,
+}
+
+/// The run's freezes by cause, shared with [`finish`].
+static ROWS: Mutex<[Row; CAUSES]> = Mutex::new(
+    [Row {
+        count: 0,
+        total_us: 0,
+        longest_us: 0,
+        longest_frame: 0,
+        longest_at_s: 0,
+        first_at_s: 0,
+        last_at_s: 0,
+        in_play: 0,
+        in_play_us: 0,
+    }; CAUSES],
+);
+static CHANGED: AtomicBool = AtomicBool::new(false);
+
+/// How many lines of single freezes may still be written: a burst, then one
+/// every five seconds.
+struct Ledger {
+    lines: u64,
+    refilled: u64,
+    reported: u64,
+}
+
+const LINES: u64 = 20;
+const REFILL_US: u64 = 5_000_000;
+const REPORT_US: u64 = 60_000_000;
+
+impl Ledger {
+    fn new() -> Self {
+        Ledger { lines: LINES, refilled: 0, reported: 0 }
+    }
+
+    /// Counts a freeze; whether a line of its own may say it.
+    fn count(&mut self, cause: Cause, f: &Ended, play: bool) -> bool {
+        let interval = f.interval_us;
+        let at_s = at_s(f.end);
+        {
+            let row = &mut held(&ROWS)[cause as usize];
+            if row.count == 0 {
+                row.first_at_s = at_s;
+            }
+            row.count += 1;
+            row.total_us += interval;
+            row.last_at_s = at_s;
+            if interval > row.longest_us {
+                (row.longest_us, row.longest_frame, row.longest_at_s) = (interval, f.frame, at_s);
+            }
+            row.in_play += u64::from(play);
+            row.in_play_us += if play { interval } else { 0 };
+        }
+        CHANGED.store(true, Relaxed);
+        let more = f.end.saturating_sub(self.refilled) / REFILL_US;
+        if more > 0 {
+            self.lines = (self.lines + more).min(LINES);
+            self.refilled = f.end;
+        }
+        let may = self.lines > 0 || interval >= 500_000;
+        self.lines = self.lines.saturating_sub(1);
+        may
+    }
+
+    /// The counts, once a minute where they changed.
+    fn report(&mut self, now: u64) {
+        if now.saturating_sub(self.reported) >= REPORT_US && CHANGED.swap(false, Relaxed)
+        {
+            self.reported = now;
+            say_totals();
+        }
+    }
+}
+
+fn say_totals() {
+    let rows = *held(&ROWS);
+    let missed = MISSED.load(Relaxed);
+    if missed > 0 {
+        tracing::info!(count = missed, "freezes not named: too many at once");
+    }
+    let mut order: Vec<usize> = (0..CAUSES).filter(|&i| rows[i].count > 0).collect();
+    order.sort_by_key(|&i| std::cmp::Reverse(rows[i].total_us));
+    for i in order {
+        let r = &rows[i];
+        tracing::info!(
+            cause = %NAMES[i],
+            count = r.count,
+            total_ms = r.total_us / 1000,
+            longest_ms = r.longest_us / 1000,
+            longest_frame = r.longest_frame,
+            longest_at_s = r.longest_at_s,
+            first_at_s = r.first_at_s,
+            last_at_s = r.last_at_s,
+            in_play = r.in_play,
+            in_play_ms = r.in_play_us / 1000,
+            "freeze totals"
+        );
+    }
+}
+
+/// The session ends: the counts as they stand.
+pub(crate) fn finish() {
+    if on() && CHANGED.swap(false, Relaxed) {
+        say_totals();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn done(what: Work, thread: u32, since: u64, until: u64) -> Done {
+        Done { what, thread, since, until }
+    }
+
+    #[test]
+    fn work_is_counted_once_within_the_freeze_and_others_are_marked() {
+        let keys = [7, 8, 0, 0, 0];
+        let all = [
+            // Two frame threads at once, one from before the freeze.
+            done(Work::File, 7, 50_000, 150_000),
+            done(Work::File, 8, 120_000, 200_000),
+            // A worker writes the save behind their backs.
+            done(Work::Save, 99, 100_000, 600_000),
+            done(Work::HostMemory, 7, 700_000, 800_000),
+        ];
+        let (by, words) = work_in(&all, &keys, 100_000, 400_000);
+        assert_eq!(by[Cause::File as usize], 100_000);
+        assert_eq!(by[Cause::Save as usize], 0);
+        assert_eq!(by[Cause::HostMemory as usize], 0);
+        assert_eq!(words, "save* 300, file 100");
+    }
+
+    #[test]
+    fn a_frame_is_looked_at_in_time_for_every_freeze() {
+        assert_eq!(arm_us(0), 50_000);
+        assert_eq!(arm_us(21_000), 50_000);
+        // At 15 frames a second a usual frame is left alone.
+        assert!(arm_us(66_667) > 66_667);
+        assert!(arm_us(200_000) < u64::from(FREEZE_US));
+    }
+
+    #[test]
+    fn the_busiest_other_thread_is_told_with_its_share() {
+        use system::{Process, Thread};
+        let at = |cpu: [u64; 3]| Process {
+            threads: (0..3)
+                .map(|i| Thread { id: 10 + i, cpu: cpu[i as usize], state: State::Waiting })
+                .collect(),
+            ..Process::default()
+        };
+        // Of 200 ms, 160 of a frame thread, 100 and 20 of others.
+        let mut e = Episode {
+            keys: [10, 0, 0, 0, 0],
+            first: Some((60_000, at([5, 5, 5]))),
+            last: Some((260_000, at([1_600_005, 200_005, 1_000_005]))),
+            ..Episode::default()
+        };
+        assert_eq!(e.busiest(), Busiest { worker: Some((12, 50)), process: Some(140) });
+        // Two looks closer than some ticks of the system's say nothing.
+        e.last = Some((90_000, at([1_600_005, 200_005, 1_000_005])));
+        assert_eq!(e.busiest(), Busiest::default());
+    }
+
+    #[test]
+    fn a_burst_of_lines_is_cut_but_not_the_counts_nor_a_severe_one() {
+        let mut ledger = Ledger::new();
+        let at = |ms: u64, interval_us| Ended {
+            end: 10_000_000 + ms * 1000,
+            interval_us,
+            ..Ended::default()
+        };
+        let before = held(&ROWS)[Cause::TitleIdle as usize];
+        let mut said = 0;
+        for i in 0..100 {
+            said += u32::from(ledger.count(Cause::TitleIdle, &at(i * 100, 100_000), true));
+        }
+        assert!((20..=24).contains(&said), "{said}");
+        assert!(ledger.count(Cause::TitleIdle, &at(10_000, 700_000), false));
+        assert!(!ledger.count(Cause::TitleIdle, &at(10_100, 100_000), true));
+        assert!(ledger.count(Cause::TitleIdle, &at(16_000, 100_000), true));
+        let row = held(&ROWS)[Cause::TitleIdle as usize];
+        assert_eq!(row.count - before.count, 103);
+        assert_eq!(row.in_play - before.in_play, 102);
+        assert_eq!(row.longest_us, 700_000);
+    }
+
+    /// The watcher as it runs on Windows, on real threads: the system is
+    /// asked, a frame thread is stopped for its stack and goes on.
+    #[test]
+    fn a_long_frame_is_looked_at_with_the_system_and_the_stacks() {
+        let turns = AtomicU64::new(0);
+        let stop = AtomicBool::new(false);
+        std::thread::scope(|s| {
+            s.spawn(|| {
+                i_am(Role::Update);
+                while !stop.load(Relaxed) {
+                    turns.fetch_add(1, Relaxed);
+                    std::hint::spin_loop();
+                }
+            });
+            while turns.load(Relaxed) == 0 {
+                std::thread::yield_now();
+            }
+            let mut w = Watcher {
+                asker: system::Asker::default(),
+                stacks: stacks::Stacks::new(),
+                episode: Episode::default(),
+                ledger: Ledger::new(),
+                native: true,
+                stacks_left: STACKS_MOST,
+            };
+            let last = now_us().max(1);
+            // Not yet long: it sleeps until it would be.
+            let asked = w.step(last + 10_000, last, 0);
+            assert!((39_000..=80_000).contains(&asked), "{asked}");
+            assert_eq!(w.episode.looks, 0);
+            for age in [95_000, 1_900_000] {
+                assert!(w.step(last + age, last, 0) >= LOOK_US);
+            }
+            let e = &w.episode;
+            assert_eq!((e.looks, e.stacks_taken), (2, 2));
+            assert_eq!(e.states[Role::Update as usize].iter().sum::<u32>(), 2);
+            assert!(e.first.is_some() && e.last.is_some());
+            let update = e.stacks.iter().filter(|(_, role, ..)| *role == Role::Update as usize);
+            for (_, _, _, frames) in update.clone() {
+                assert!(!frames.is_empty());
+            }
+            assert_eq!(update.count(), 2, "its stack at both ages");
+            // The next present ends it, and it was no freeze.
+            w.step(last + 1_930_000, last + 1_920_000, 0);
+            assert_eq!(w.episode.looks, 0);
+            let went_on = turns.load(Relaxed);
+            std::thread::sleep(Duration::from_millis(20));
+            assert!(turns.load(Relaxed) > went_on, "the thread stands still");
+            stop.store(true, Relaxed);
+        });
+    }
+
+    /// What the system says of the frame threads names a freeze that no mark
+    /// and no signal of the trace's covers.
+    #[test]
+    fn looks_name_what_nothing_of_ours_was_in() {
+        use system::Thread;
+        let mut w = Watcher {
+            asker: system::Asker::default(),
+            stacks: stacks::Stacks::new(),
+            episode: Episode { begin: 1, ..Episode::default() },
+            ledger: Ledger::new(),
+            native: false,
+            stacks_left: 0,
+        };
+        w.episode.keys = [71, 72, 73, 0, 0];
+        w.episode.looks = 1;
+        for i in 1..=20u64 {
+            let paging = i > 4;
+            let t = |id, state| Thread { id, cpu: i * 100, state };
+            let threads = [
+                t(71, if paging { State::PageIn } else { State::Running }),
+                t(72, State::Waiting),
+                t(73, State::Waiting),
+                // None of the frame's: it runs all the while and names nothing.
+                t(500, State::Running),
+            ];
+            w.look(50_000 + i * 15_000, i * 15_000, &threads);
+        }
+        let e = &w.episode;
+        assert_eq!(e.looks_us[Cause::TitleCpu as usize], 60_000);
+        assert_eq!(e.looks_us[Cause::Paging as usize], 240_000);
+        let facts = Facts { interval_us: 350_000, looks_us: e.looks_us, ..Facts::default() };
+        assert_eq!(judge::judge(&facts), (Cause::Paging, 68));
+        assert_eq!(tally(&e.states[0].map(u64::from), &STATE_NAMES), "page_in 80, run 20");
+    }
+
+    /// The error a title asks for after its file call is the call's.
+    #[test]
+    fn long_work_leaves_the_error_code_alone() {
+        use windows_sys::Win32::Foundation::{GetLastError, SetLastError};
+        for ms in [0, 5] {
+            let at = work(Work::File, 0);
+            std::thread::sleep(Duration::from_millis(ms));
+            // SAFETY: plain calls on this thread's own state.
+            unsafe { SetLastError(1234) };
+            drop(at);
+            // SAFETY: as above.
+            assert_eq!(unsafe { GetLastError() }, 1234, "after {ms} ms");
+        }
+        // SAFETY: a plain query.
+        let me = unsafe { windows_sys::Win32::System::Threading::GetCurrentThreadId() };
+        if on() {
+            assert!(held(&WORKED).iter().any(|d| d.thread == me && d.what == Work::File));
+        }
+    }
+
+    /// The whole way: frames are presented, one takes long while a thread of
+    /// the title's stands in a known place, and the log names it.
+    #[test]
+    fn each_freeze_is_named_and_counted_also_in_the_cooldown_of_the_trace() {
+        const CHILD: &str = "JAXE_TEST_FREEZE";
+        let ms = Duration::from_millis;
+        if std::env::var_os(CHILD).is_some() {
+            jaxe_core::logging::init();
+            i_am(Role::Submit);
+            i_am(Role::Render);
+            let frames = |n: u32| {
+                for _ in 0..n {
+                    std::thread::sleep(ms(16));
+                    presented(Some(16_000), None, None);
+                }
+            };
+            presented(None, None, None);
+            frames(5);
+            let freeze = |what: Option<Work>, signal| {
+                let began = std::time::Instant::now();
+                match what {
+                    Some(what) => {
+                        let _at = work(what, 0);
+                        std::thread::sleep(ms(180));
+                    }
+                    None => std::thread::sleep(ms(180)),
+                }
+                presented(Some(began.elapsed().as_micros() as u32), signal, None);
+            };
+            freeze(Some(Work::Save), Some(("unexplained", 0)));
+            frames(2);
+            freeze(Some(Work::File), Some(("unexplained", 0)));
+            frames(2);
+            freeze(None, Some(("compilation", 170_000)));
+            frames(2);
+            reset_asked();
+            reset_begins(false);
+            freeze(None, Some(("unexplained", 0)));
+            // What it threw away is made in the frames after it.
+            frames(1);
+            freeze(None, Some(("unexplained", 0)));
+            frames(2);
+            std::thread::sleep(ms(60));
+            finish();
+            jaxe_core::logging::flush();
+            return;
+        }
+        let run = |setting: Option<&str>| {
+            let mut child = std::process::Command::new(std::env::current_exe().unwrap());
+            child
+                .args([
+                    "--exact",
+                    "--nocapture",
+                    "freeze::tests::each_freeze_is_named_and_counted_also_in_the_cooldown_of_the_trace",
+                ])
+                .env(CHILD, "1")
+                .env("JAXE_LOG", "info")
+                .env("NO_COLOR", "1")
+                .env_remove("JAXE_FREEZE");
+            if let Some(v) = setting {
+                child.env("JAXE_FREEZE", v);
+            }
+            let out = child.output().unwrap();
+            let log = String::from_utf8_lossy(&out.stderr).into_owned();
+            assert!(out.status.success(), "{log}");
+            log
+        };
+        let log = run(None);
+        let lines: Vec<_> = log.lines().filter(|l| l.contains("freeze: freeze frame=")).collect();
+        let causes: Vec<_> = lines
+            .iter()
+            .map(|l| l.split("cause=").nth(1).unwrap().split(' ').next().unwrap())
+            .collect();
+        assert_eq!(
+            causes,
+            ["save", "file", "compilation", "frame_reset", "frame_reset"],
+            "{log}"
+        );
+        assert!(lines[0].contains("phase=start") && lines[0].contains("save 1"), "{}", lines[0]);
+        assert!(lines[3].contains("reset_by=\"after a load\""), "{}", lines[3]);
+        // While it lasted it was looked at.
+        assert!(!lines[0].contains("looks=0 "), "{}", lines[0]);
+        for (cause, count) in [("save", 1), ("file", 1), ("compilation", 1), ("frame_reset", 2)] {
+            assert!(
+                log.lines().any(|l| {
+                    l.contains(&format!("freeze totals cause={cause} count={count} total_ms="))
+                        && l.contains("in_play=0")
+                }),
+                "{cause}: {log}"
+            );
+        }
+        assert!(!run(Some("0")).contains("freeze"));
+    }
+}

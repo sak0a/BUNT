@@ -269,6 +269,7 @@ fn taken() -> u64 {
 /// first test (module comment), and at every frame until the reset has
 /// taken it.
 pub fn render_frame_begins() {
+    crate::freeze::i_am(crate::freeze::Role::Render);
     let request = RESET_REQUEST.load(Relaxed);
     let taken = TAKEN.load(Relaxed);
     if request != 0 && taken != NOT_TAKEN && taken != asked_for() {
@@ -302,6 +303,7 @@ pub fn resetting() {
     crate::cardmem::frame_reset();
     let asked = asked_for();
     let was = TAKEN.swap(asked, Relaxed);
+    crate::freeze::reset_begins(was != asked && was != NOT_TAKEN);
     if was != asked {
         crate::nr::reset();
         tracing::info!(

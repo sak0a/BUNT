@@ -1089,6 +1089,7 @@ extern "system" fn execute(this: This, count: u32, lists: *const This) {
         // SAFETY: the title passes `count` lists.
         let lists = unsafe { std::slice::from_raw_parts(lists, count as usize) };
         title_role!("title: submits");
+        crate::freeze::i_am(crate::freeze::Role::Queues);
         crate::list::noted::submitted(lists);
         let _zones = crate::submitzones::enter(crate::submitzones::Place::Queue);
         #[cfg(feature = "diagnostics")]
@@ -1439,6 +1440,7 @@ extern "system" fn present(
 ) -> HRESULT {
     crate::submitahead::drain(crate::submitahead::Drain::Present);
     title_role!("title: presents");
+    crate::freeze::i_am(crate::freeze::Role::Submit);
     std::thread_local! {
         static PLACED: () = {
             if let Some(start) = crate::ON_TITLE_PRESENT.get() {

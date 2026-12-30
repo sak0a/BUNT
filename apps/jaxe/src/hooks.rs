@@ -2070,6 +2070,7 @@ extern "system" fn ingame_ticking(state: usize) -> usize {
     // SAFETY: the function as it was; its caller passes the state alone.
     let original: extern "system" fn(usize) -> usize =
         unsafe { std::mem::transmute(INGAME_TICK.load(Ordering::Acquire)) };
+    jaxe_hle::freeze::i_am(jaxe_hle::freeze::Role::Update);
     jaxe_hle::reflex::tick_begin();
     // AMD Anti-Lag 2 (JAXE_ANTILAG2=1): the driver's hold, before the frame's simulation reads input.
     jaxe_hle::antilag::frame_start();

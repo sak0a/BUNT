@@ -12,6 +12,11 @@ pub fn boot(stage: &'static str) {
     tracing::info!(stage = %stage, elapsed_ms, "boot");
 }
 
+/// Time since the engine started, as the `boot` lines count it.
+pub(crate) fn elapsed() -> std::time::Duration {
+    START.get_or_init(Instant::now).elapsed()
+}
+
 pub(crate) fn presented() {
     if PRESENTS.fetch_add(1, Relaxed) == 0 {
         boot("first_present");
@@ -28,4 +33,5 @@ pub fn finish() {
     crate::mips::report_rows();
     crate::resource::makes_line(true);
     crate::host::report_hitches();
+    crate::freeze::finish();
 }
