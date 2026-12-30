@@ -7230,6 +7230,44 @@ mod tests {
     }
 
     #[test]
+    fn compact_volume_depth_matches_each_source_mip() {
+        use windows::Win32::Graphics::Dxgi::Common::DXGI_FORMAT_BC7_UNORM;
+        let mut key = [0; 14];
+        key[0] = D3D12_RESOURCE_DIMENSION_TEXTURE3D.0 as u32;
+        key[4] = 128;
+        key[6] = 128;
+        key[8] = DXGI_FORMAT_BC7_UNORM.0 as u32;
+        key[9] = 1;
+        key[11] = 0x105;
+        for depth in [128, 19, 3] {
+            key[7] = depth | (8 << 16);
+            // A placed volume still reads its whole tiled backing.
+            let placed = make_shape(&key, 2, false).unwrap();
+            assert_eq!(placed.levels(), (0, 0));
+            let full = crate::resource::placed_host_desc(&placed.desc).unwrap();
+            assert_eq!(u32::from(full.DepthOrArraySize), depth);
+            for first in [0, 2] {
+                let shape = make_shape(&key, first, true).unwrap();
+                assert_eq!(shape.levels(), (first, first));
+                let host = crate::resource::placed_host_desc(&shape.desc).unwrap();
+                assert_eq!(host.Width, 128 >> first);
+                assert_eq!(host.Height, 128 >> first);
+                assert_eq!(u32::from(host.MipLevels), 8 - first);
+                for mip in 0..u32::from(host.MipLevels) {
+                    let source = &shape.layout.mips[(first + mip) as usize];
+                    assert_eq!((u32::from(host.DepthOrArraySize) >> mip).max(1), source.depth);
+                }
+            }
+        }
+        // The same field counts layers for arrays. Every level has all of them.
+        key[0] = D3D12_RESOURCE_DIMENSION_TEXTURE2D.0 as u32;
+        key[7] = 19 | (8 << 16);
+        let array = make_shape(&key, 2, true).unwrap();
+        let host = crate::resource::placed_host_desc(&array.desc).unwrap();
+        assert_eq!((host.Width, host.Height, host.DepthOrArraySize), (32, 32, 19));
+    }
+
+    #[test]
     fn bc5_cloud_upload_skips_smaller_mips_between_depth_slabs() {
         // Placed ResourceDesc for a 128Â³ BC5 texture with eight levels.
         let mut key = [0; 14];
