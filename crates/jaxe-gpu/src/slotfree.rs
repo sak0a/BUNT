@@ -62,7 +62,8 @@
 //! all go back. What it costs is bounded: no more than [`CARRY`] ready slots
 //! are kept from the pool, whatever is above goes back at once, and so do
 //! all while the card has little room, whose textures they hold.
-//! `JAXE_SLOT_SPREAD=0` gives all back at once.
+//! Off until drives have measured it: `JAXE_SLOT_SPREAD=1`. Without it all
+//! ready ones go back at once.
 //!
 //! What the push calls is the title's function as it was, which is a
 //! compare-and-exchange loop on the pool's globals and may run on any
@@ -104,13 +105,31 @@ const SPEND: Duration = Duration::from_millis(2);
 /// Slots given back between two looks at that time.
 const CHUNK: usize = 16;
 
-/// `JAXE_SLOT_SPREAD` (on by default, `0` or `off`: off): a burst of ready
-/// slots goes back in parts (module comment).
+/// `JAXE_SLOT_SPREAD=1` (off unless asked for): a burst of ready slots goes
+/// back in parts (module comment). The tests run it where they name nothing.
 pub(crate) fn spread() -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    const WHAT: &str = "a burst of freed view slots goes back to the title's pool in parts";
-    let usual = crate::perf_flags::env_bool(&ON, "JAXE_SLOT_SPREAD", WHAT);
+    let usual = *ON.get_or_init(|| {
+        let on = asked(std::env::var("JAXE_SLOT_SPREAD").ok().as_deref(), cfg!(test));
+        tracing::info!(on, "perf: a burst of freed view slots goes back to the title's pool in parts (JAXE_SLOT_SPREAD)");
+        on
+    });
     crate::turns::on(crate::turns::Feature::SlotSpread, usual)
+}
+
+fn asked(value: Option<&str>, unset: bool) -> bool {
+    match value.map(|v| v.trim().to_ascii_lowercase()).as_deref() {
+        None | Some("") => unset,
+        Some(v) => matches!(v, "1" | "on" | "true" | "yes"),
+    }
+}
+
+#[test]
+fn a_burst_goes_back_in_parts_only_when_asked() {
+    for value in [None, Some(""), Some("0"), Some("off"), Some("2")] {
+        assert!(!asked(value, false), "{value:?}");
+    }
+    assert!(asked(Some(" ON "), false) && asked(Some("1"), false) && !asked(Some("0"), true));
 }
 
 /// Who gives slots back.
