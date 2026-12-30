@@ -8266,15 +8266,18 @@ function Wait-GpuCheck([int]$limitS = 31) {
 }
 
 function Start-Compile {
-    # The launcher's own GPU check uses jaxe.exe too.
-    if (Get-Process jaxe, jaxe-rx6000 -ErrorAction SilentlyContinue |
-        Where-Object { $_.Id -ne $script:barPid }) {
-        Show-Msg 'Close the game first.' 'OK' 'Warning' | Out-Null
-        return
+    # The launcher's own GPU check uses jaxe.exe too, and has no number any more once it was given up.
+    $checkId = $script:barPid
+    # Asked again behind the wait: a game can have been started meanwhile.
+    foreach ($behindCheck in $false, $true) {
+        if ($behindCheck) { Wait-GpuCheck; if ($script:closing) { return } }
+        if (Get-Process jaxe, jaxe-rx6000 -ErrorAction SilentlyContinue |
+            Where-Object { $_.Id -notin $checkId, $script:barPid }) {
+            Show-Msg 'Close the game first.' 'OK' 'Warning' | Out-Null
+            return
+        }
+        if (!(Test-RadvFiles)) { return }
     }
-    if (!(Test-RadvFiles)) { return }
-    Wait-GpuCheck
-    if ($script:closing) { return }
     Use-Engine $hw $s
     if (-not (Test-Path -LiteralPath $Exe -PathType Leaf)) {
         Show-Msg "The engine is missing ($Exe). Extract the release zip again before compiling shaders." 'OK' 'Error' | Out-Null

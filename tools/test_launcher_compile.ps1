@@ -125,6 +125,24 @@ try {
     $clock = [Diagnostics.Stopwatch]::StartNew()
     Start-Compile
     if ($clock.Elapsed.TotalSeconds -gt 20) { throw 'Waited for a check that had ended' }
+    # A game that was started while it waited is found.
+    function Get-Process { if ($check.HasExited) { [pscustomobject]@{Id=999999} } else { $script:processes } }
+    $check = Microsoft.PowerShell.Management\Start-Process -FilePath $engine -PassThru -WindowStyle Hidden -ArgumentList '-NoProfile -Command Start-Sleep 3'
+    [void]$check.Handle
+    $script:barPid = $check.Id
+    $script:processes = [pscustomobject]@{Id=$check.Id}
+    $script:besideCheck = $null
+    $exitCode = 0
+    Start-Compile
+    if ($null -ne $script:besideCheck -or $message -notmatch 'Close the game') { throw 'The compiler began beside a game started meanwhile' }
+    # The check itself is no game, also if it is still there when the launcher has given it up.
+    $kept = Microsoft.PowerShell.Management\Start-Process -FilePath $engine -PassThru -WindowStyle Hidden -ArgumentList '-NoProfile -Command Start-Sleep 2'
+    [void]$kept.Handle
+    $script:barPid = $kept.Id
+    function Get-Process { if ($kept.HasExited) { $script:barPid = $null }; [pscustomobject]@{Id=$kept.Id} }
+    Start-Compile
+    if ($null -eq $script:besideCheck -or $message -notmatch 'Shaders compiled|Shader cache prepared') { throw "The check was taken for a game - $message" }
+    function Get-Process { $script:processes }
     # In the window it has an end too, and the bar says what for: a hanging driver can keep a check that was ended.
     Add-Type -AssemblyName WindowsBase
     function Set-CompileBar($on) { if ($on) { $uiCompileSub.Text = '...' } }
