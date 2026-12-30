@@ -60,8 +60,16 @@
 //! another, and leaves the rest for the next. That only makes a
 //! slot wait longer: which are ready is judged as before, oldest first, and
 //! all go back. What it costs is bounded: no more than [`CARRY`] ready slots
-//! are kept from the pool, whatever is above goes back at once, and so do
-//! all while the card has little room, whose textures they hold.
+//! are kept from the pool, and whatever is above goes back at once.
+//!
+//! The slots that wait hold textures. While the card has little room
+//! ([`MIN_ROOM`]) that memory is wanted, and more go back a frame: the
+//! submissions go on for [`SHORT`], which has 8,192 slots of 9 us back in 19
+//! frames, and each free returns one ([`SHORT_FREES`]), so that the title's
+//! next ones do not add to them. Not all at once: a fast drive that frees
+//! 1,000 slots a frame has some 7,000 waiting, and a small card falls below
+//! that room again and again, each time with a stand of 70 ms on the title's
+//! thread that freed the next one.
 //! Off until drives have measured it: `JAXE_SLOT_SPREAD=1`. Without it all
 //! ready ones go back at once.
 //!
@@ -102,17 +110,25 @@ const PART: usize = 16;
 const LEAST: usize = 64;
 /// the submissions more of them while this has not been spent.
 const SPEND: Duration = Duration::from_millis(2);
+/// The same while the card has less than [`MIN_ROOM`]. No frame gets longer
+/// by it than the first of a full burst, whose share takes 4.6 ms (512 slots
+/// of 9 us).
+const SHORT: Duration = Duration::from_millis(4);
+/// And its frees one each, up to so many: a drive that frees 1,000 a frame
+/// keeps none waiting then. The thread that frees them paid as much before,
+/// in one call.
+const SHORT_FREES: usize = CARRY / 8;
 /// Slots given back between two looks at that time.
 const CHUNK: usize = 16;
 
-/// [`SPEND`], or none in a test that counts frames, which must not hang on
-/// how fast the machine is.
-fn spend() -> Duration {
+/// [`SPEND`] or [`SHORT`], or none in a test that counts frames, which must not
+/// hang on how fast the machine is.
+fn spend(short: bool) -> Duration {
     #[cfg(test)]
     if SHARES_ONLY.load(Relaxed) {
         return Duration::ZERO;
     }
-    SPEND
+    if short { SHORT } else { SPEND }
 }
 #[cfg(test)]
 pub(crate) static SHARES_ONLY: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
@@ -237,10 +253,12 @@ impl Queue {
     }
 
     /// [`Queue::take_ready`] for a part of the ready slots
-    /// ([`Queue::allowed`]); `spent`: what giving back the last part took.
+    /// ([`Queue::allowed`]); `short`: the card has little room; `spent`: what
+    /// giving back the last part took.
     fn take_part(
         &mut self,
         by: By,
+        short: bool,
         frame: u64,
         started: u64,
         finished: u64,
@@ -251,7 +269,7 @@ impl Queue {
         if ready == 0 {
             return (Vec::new(), 0, 0);
         }
-        let allowed = self.allowed(by, frame, ready, spent);
+        let allowed = self.allowed(by, short, frame, ready, spent);
         if allowed == 0 {
             return (Vec::new(), 0, 0);
         }
@@ -271,15 +289,16 @@ impl Queue {
 
     /// How many of the `ready` slots may go back now. What is above
     /// [`CARRY`] always does: the title's pool must not run dry.
-    fn allowed(&mut self, by: By, frame: u64, ready: usize, spent: Duration) -> usize {
+    fn allowed(&mut self, by: By, short: bool, frame: u64, ready: usize, spent: Duration) -> usize {
         self.share.spent += spent;
         if self.share.frame != Some(frame) {
             let part = ready.div_ceil(PART).max(LEAST);
-            self.share = Share { frame: Some(frame), left: part, frees: part, spent: Duration::ZERO };
+            let frees = if short { SHORT_FREES } else { part };
+            self.share = Share { frame: Some(frame), left: part, frees, spent: Duration::ZERO };
         }
         let part = match by {
             By::Free => self.share.frees.min(1),
-            By::Submit if self.share.left > 0 || self.share.spent < spend() => CHUNK,
+            By::Submit if self.share.left > 0 || self.share.spent < spend(short) => CHUNK,
             By::Submit => 0,
         };
         ready.saturating_sub(CARRY).max(part)
@@ -424,25 +443,24 @@ pub fn defer(slot: u64) {
 }
 
 /// The slots that go back now, off the queue, and whether they are all that
-/// may: a part of them ([`Queue::take_part`]), or every ready one where they
-/// hold what is short, with the switch off, or for the native trial's own way.
+/// may: a part of them ([`Queue::take_part`]), or every ready one where the
+/// card's room is not known, with the switch off, or for the native trial's own
+/// way.
 fn take(q: &mut Queue, by: By, spent: Duration) -> ((Vec<u64>, u64, u64), bool) {
     let frame = crate::frame::current();
     let (started, finished) = (crate::host::started(), crate::host::finished());
     let allow_early = !jaxe_shader::emit::host_is_amd_vendor();
     let whole = !spread()
         || crate::native_trials::options().slots
-        || allow_early && q.entries.len() > LIMIT
-        || crate::cardmem::room().1.is_none_or(|bytes| bytes < MIN_ROOM);
-    if whole {
-        (q.take_ready(frame, started, finished, allow_early), true)
-    } else {
-        let taken = q.take_part(by, frame, started, finished, spent);
-        if cfg!(feature = "bench") && q.ready(finished) > 0 {
-            crate::turns::acted("slot-spread");
-        }
-        (taken, false)
+        || allow_early && q.entries.len() > LIMIT;
+    let Some(room) = crate::cardmem::room().1.filter(|_| !whole) else {
+        return (q.take_ready(frame, started, finished, allow_early), true);
+    };
+    let taken = q.take_part(by, room < MIN_ROOM, frame, started, finished, spent);
+    if cfg!(feature = "bench") && q.ready(finished) > 0 {
+        crate::turns::acted("slot-spread");
     }
+    (taken, false)
 }
 
 /// Pushes slots whose wait is over (module comment), each after the
@@ -791,6 +809,8 @@ mod tests {
         cost: Duration,
         /// Frames after which the parts and the way before take turns.
         turn: Option<u64>,
+        /// The frames in which the card has little room.
+        short: fn(u64) -> bool,
         old: Queue,
         new: Queue,
         frame: u64,
@@ -803,12 +823,14 @@ mod tests {
         kept: usize,
         /// The most that a frame's frees gave back, each way.
         freeing: [usize; 2],
+        /// The most that one free gives back now.
+        one: usize,
     }
 
     impl Both {
         fn new(cost: Duration) -> Self {
             let (old, new) = (Queue::new(), Queue::new());
-            Both { cost, turn: None, old, new, frame: 0, started: 1, back: Default::default(), most: [0; 2], kept: 0, freeing: [0; 2] }
+            Both { cost, turn: None, short: |_| false, old, new, frame: 0, started: 1, back: Default::default(), most: [0; 2], kept: 0, freeing: [0; 2], one: 0 }
         }
 
         fn step(&mut self, old: Vec<u64>, new: Vec<u64>) {
@@ -828,7 +850,7 @@ mod tests {
             if self.turn.is_some_and(|n| frame / n % 2 == 0) {
                 return self.new.take_ready(frame, started, finished, true).0;
             }
-            self.new.take_part(by, frame, started, finished, spent).0
+            self.new.take_part(by, (self.short)(frame), frame, started, finished, spent).0
         }
 
         /// A frame in which the title frees `frees` slots, with four
@@ -844,6 +866,7 @@ mod tests {
                 let old = self.old.take_ready(self.frame, self.started, finished, true).0;
                 let new = self.part(By::Free, finished, Duration::ZERO);
                 freeing = [freeing[0] + old.len(), freeing[1] + new.len()];
+                self.one = self.one.max(new.len());
                 self.step(old, new);
             }
             self.freeing = [0, 1].map(|i| self.freeing[i].max(freeing[i]));
@@ -958,24 +981,109 @@ mod tests {
         }
     }
 
+    /// The card's room falls below the least and comes back all along a fast
+    /// drive. When it falls the waiting slots, some 7,000 at 1,000 a frame, do
+    /// not go in one call: the submissions of a frame give back what 4 ms hold,
+    /// and each free one.
+    #[test]
+    fn a_small_card_s_room_comes_and_goes_without_a_stand() {
+        let ways: [fn(u64) -> bool; 3] = [|n| n / 30 % 2 == 1, |n| n / 120 % 2 == 1, |n| n / 600 % 2 == 1];
+        for short in ways {
+            for rate in [40, 100, 300, 600, 1000] {
+                let mut b = Both::new(Duration::from_micros(9));
+                b.short = short;
+                b.frames(1800, rate);
+                let (submissions, frees) = (b.most[1], b.freeing[1]);
+                assert!(submissions <= CARRY / PART + CHUNK, "{rate}: {submissions}");
+                assert!(frees <= rate, "{rate}: {frees}");
+                assert_eq!(b.one, 1, "{rate}: one free");
+                b.frames(200, 0);
+                b.same_at_the_end();
+            }
+        }
+        // And with a street of 7,000 every five seconds.
+        let mut b = Both::new(Duration::from_micros(9));
+        b.short = ways[1];
+        for _ in 0..12 {
+            b.frame(7000);
+            b.frames(299, 40);
+        }
+        assert!(b.most[1] <= CARRY / PART + CHUNK && b.freeing[1] <= 40, "{:?} {:?}", b.most, b.freeing);
+        b.frames(200, 0);
+        b.same_at_the_end();
+    }
+
+    /// As many as may wait are 74 ms at 9 us each.
+    #[test]
+    fn what_waits_is_back_in_19_frames_of_4_ms_where_the_card_is_short() {
+        let frames = |short, rate| {
+            let mut b = Both::new(Duration::from_micros(9));
+            b.short = short;
+            b.frame(CARRY);
+            // The card is two frames behind the three that they wait anyway.
+            b.frames(4, rate);
+            assert!(b.back[1].is_empty());
+            let mut n = 0;
+            while b.back[1].len() < CARRY {
+                b.frame(rate);
+                n += 1;
+            }
+            n
+        };
+        assert_eq!(frames(|_| true, 0), 19);
+        // Sooner while the title goes on, whose frees help.
+        assert!(frames(|_| true, 1000) < 10);
+        // Where there is room it may take its time.
+        assert!(frames(|_| false, 0) > 27);
+    }
+
+    /// Ordinary frees keep none waiting beyond a frame's worth there.
+    #[test]
+    fn a_rate_keeps_no_textures_where_the_card_is_short() {
+        for (rate, with_room) in [(300, 800), (600, 4000), (1000, 6500)] {
+            let mut b = Both::new(Duration::from_micros(9));
+            b.short = |n| n > 600;
+            b.frames(600, rate);
+            let kept = |b: &Both| b.new.entries.len() - b.old.entries.len();
+            assert!(kept(&b) > with_room, "{rate}: {}", kept(&b));
+            b.frames(30, rate);
+            assert!(kept(&b) <= rate, "{rate}: {}", kept(&b));
+        }
+    }
+
     #[test]
     fn what_is_above_the_carry_goes_at_once_with_the_frame_s_share_spent() {
         let mut q = Queue::new();
         let ms = Duration::from_millis;
-        assert_eq!(q.allowed(By::Submit, 1, 3200, Duration::ZERO), CHUNK);
+        assert_eq!(q.allowed(By::Submit, false, 1, 3200, Duration::ZERO), CHUNK);
         (q.share.left, q.share.spent) = (0, ms(1));
         // Quick ones go on, in the time of a frame.
-        assert_eq!(q.allowed(By::Submit, 1, 3000, Duration::ZERO), CHUNK);
-        assert_eq!(q.allowed(By::Submit, 1, 3000, ms(1)), 0);
-        assert_eq!(q.allowed(By::Submit, 1, CARRY + 5000, Duration::ZERO), 5000);
-        assert_eq!(q.allowed(By::Free, 1, CARRY + 5000, Duration::ZERO), 5000);
-        assert_eq!(q.allowed(By::Free, 1, 3000, Duration::ZERO), 1);
+        assert_eq!(q.allowed(By::Submit, false, 1, 3000, Duration::ZERO), CHUNK);
+        assert_eq!(q.allowed(By::Submit, false, 1, 3000, ms(1)), 0);
+        assert_eq!(q.allowed(By::Submit, false, 1, CARRY + 5000, Duration::ZERO), 5000);
+        assert_eq!(q.allowed(By::Free, false, 1, CARRY + 5000, Duration::ZERO), 5000);
+        assert_eq!(q.allowed(By::Free, false, 1, 3000, Duration::ZERO), 1);
         q.share.frees = 0;
-        assert_eq!(q.allowed(By::Free, 1, 3000, Duration::ZERO), 0);
-        assert_eq!(q.allowed(By::Free, 1, CARRY + 5000, Duration::ZERO), 5000);
+        assert_eq!(q.allowed(By::Free, false, 1, 3000, Duration::ZERO), 0);
+        assert_eq!(q.allowed(By::Free, false, 1, CARRY + 5000, Duration::ZERO), 5000);
         // The next frame has a share of its own.
-        assert_eq!(q.allowed(By::Submit, 2, 3200, ms(9)), CHUNK);
+        assert_eq!(q.allowed(By::Submit, false, 2, 3200, ms(9)), CHUNK);
         assert_eq!((q.share.left, q.share.frees, q.share.spent), (200, 200, Duration::ZERO));
+    }
+
+    #[test]
+    fn a_short_card_s_frame_has_more_time_and_more_frees() {
+        let mut q = Queue::new();
+        let ms = Duration::from_millis;
+        assert_eq!(q.allowed(By::Free, true, 1, 3200, Duration::ZERO), 1);
+        assert_eq!((q.share.left, q.share.frees), (200, 1024));
+        // The share is given, and 2 ms are over.
+        (q.share.left, q.share.frees, q.share.spent) = (0, 0, ms(2));
+        assert_eq!(q.allowed(By::Submit, false, 1, 3000, Duration::ZERO), 0);
+        assert_eq!(q.allowed(By::Submit, true, 1, 3000, Duration::ZERO), CHUNK);
+        assert_eq!(q.allowed(By::Submit, true, 1, 3000, ms(2)), 0);
+        assert_eq!(q.allowed(By::Free, true, 1, 3000, Duration::ZERO), 0);
+        assert_eq!(q.allowed(By::Free, true, 1, CARRY + 5000, Duration::ZERO), 5000);
     }
 
     #[test]
@@ -1345,17 +1453,68 @@ mod pool_tests {
     }
 
     #[test]
-    fn textures_are_not_kept_for_it_where_the_card_is_short() {
+    fn all_go_back_in_one_call_where_the_room_is_not_known() {
         if apart() {
             return;
         }
         let slots = records(6000);
-        for room in [None, Some(MIN_ROOM - (1 << 20))] {
-            POOL.lock().unwrap().clear();
-            crate::cardmem::set_room(room);
-            free(&slots);
-            assert_eq!(frames(&slots), [6000]);
+        crate::cardmem::set_room(None);
+        free(&slots);
+        assert_eq!(frames(&slots), [6000]);
+    }
+
+    /// A fast drive that frees 800 slots a frame, with four submissions each,
+    /// and the card two frames behind. The most that one free, all frees of a
+    /// frame and all submissions of a frame gave back.
+    fn drive(slots: &mut std::slice::Iter<u64>, frames: usize) -> [usize; 3] {
+        let count = || POOL.lock().unwrap().len();
+        let mut most = [0; 3];
+        for _ in 0..frames {
+            let began = count();
+            for &slot in slots.by_ref().take(800) {
+                let before = count();
+                defer(slot);
+                most[0] = most[0].max(count() - before);
+            }
+            let freed = count();
+            for _ in 0..4 {
+                send();
+                crate::host::test_finished(crate::host::test_started().saturating_sub(8));
+            }
+            most = [most[0], most[1].max(freed - began), most[2].max(count() - freed)];
+            crate::frame::pass_for_test(1);
         }
+        most
+    }
+
+    /// A small card's room falls below the least in a fast drive. The title's
+    /// thread that frees the next slot does not give all back that wait, over
+    /// 30 ms, and still they are gone a moment later.
+    #[test]
+    fn a_card_that_becomes_short_in_a_fast_drive_does_not_stand() {
+        if apart() {
+            return;
+        }
+        placed(returned as *const () as usize);
+        crate::cardmem::set_room(Some(4 << 30));
+        let slots = records(160 * 800);
+        let mut next = slots.iter();
+        drive(&mut next, 60);
+        let waiting = || QUEUE.lock().unwrap().entries.len();
+        // Five frames' frees wait for the card in any case.
+        let before = waiting();
+        assert!(before > 5 * 800 + 3000, "{before}");
+        crate::cardmem::set_room(Some(MIN_ROOM - (1 << 20)));
+        let [one, frees, submissions] = drive(&mut next, 100);
+        assert!(one <= 1, "one free gave back {one} of {before}");
+        assert!(frees <= 800 && submissions <= CARRY / PART + CHUNK, "{frees} {submissions}");
+        let after = waiting();
+        assert!(after <= 6 * 800, "{after}");
+        crate::host::test_finished(crate::host::test_started());
+        crate::frame::pass_for_test(FRAMES);
+        send();
+        crate::host::test_finished(crate::host::test_started());
+        frames(&slots);
     }
 
     /// The slots of a heap that goes while they wait for their turn: each
