@@ -549,16 +549,16 @@ fn lay_out(
             Alignment: alignment,
             Flags: flag,
         };
-        let mut heap: Option<ID3D12Heap> = None;
-        // SAFETY: plain creation.
-        let made = unsafe { host.device.CreateHeap(&desc, &mut heap) };
-        let Some(heap) = made.as_ref().ok().and(heap) else {
-            tracing::warn!(
-                error = ?made.err(),
-                bytes = desc.SizeInBytes,
-                "alias pool: no heap for its host copies: each gets memory of its own"
-            );
-            return Err(Why::NoHeap);
+        let heap = match crate::heaps::apart::make(&host.device, &desc, &crate::hostmem::Pool::AliasPool) {
+            Ok(heap) => heap,
+            Err(error) => {
+                tracing::warn!(
+                    ?error,
+                    bytes = desc.SizeInBytes,
+                    "alias pool: no heap for its host copies: each gets memory of its own"
+                );
+                return Err(Why::NoHeap);
+            }
         };
         crate::hostmem::heap(crate::hostmem::Pool::AliasPool, &heap);
         // The title's targets lie here: the system's eviction is to take

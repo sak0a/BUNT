@@ -622,15 +622,16 @@ fn make_heap(device: &ID3D12Device, bytes: u64) -> Option<ID3D12Heap> {
         Alignment: 0,
         Flags: D3D12_HEAP_FLAG_ALLOW_ONLY_NON_RT_DS_TEXTURES,
     };
-    let mut heap: Option<ID3D12Heap> = None;
-    // SAFETY: a plain creation on a live device.
-    let made = unsafe { device.CreateHeap(&desc, &mut heap) };
-    let Some(heap) = made.as_ref().ok().and(heap) else {
-        static SAID: std::sync::Once = std::sync::Once::new();
-        SAID.call_once(|| {
-            tracing::warn!(error = ?made.err(), bytes, "texture objects: a heap for them was refused: committed meanwhile (said once; counted)")
-        });
-        return None;
+    let made = crate::heaps::apart::make(device, &desc, &crate::hostmem::Pool::Textures);
+    let heap = match made {
+        Ok(heap) => heap,
+        Err(error) => {
+            static SAID: std::sync::Once = std::sync::Once::new();
+            SAID.call_once(|| {
+                tracing::warn!(?error, bytes, "texture objects: a heap for them was refused: committed meanwhile (said once; counted)")
+            });
+            return None;
+        }
     };
     crate::host::name(&heap, || "heap of texture objects".to_owned());
     crate::hostmem::heap(crate::hostmem::Pool::Textures, &heap);

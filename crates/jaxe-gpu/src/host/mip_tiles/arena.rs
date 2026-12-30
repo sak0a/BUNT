@@ -171,10 +171,7 @@ fn create(host: &Host, size: u32) -> Option<ID3D12Heap> {
         Flags: D3D12_HEAP_FLAG_ALLOW_ONLY_NON_RT_DS_TEXTURES,
         ..Default::default()
     };
-    let mut heap = None;
-    // SAFETY: a whole number of tiles on the host's live device.
-    unsafe { host.device.CreateHeap(&desc, &mut heap).ok()? };
-    heap
+    crate::heaps::apart::make(&host.device, &desc, &"MipTiles").ok()
 }
 
 // This is an admission hint, never a reservation. Probe a copy of the

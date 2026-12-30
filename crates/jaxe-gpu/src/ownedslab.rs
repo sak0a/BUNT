@@ -208,15 +208,15 @@ fn make() -> Option<ID3D12Heap> {
         Alignment: 0,
         Flags: D3D12_HEAP_FLAG_ALLOW_ONLY_BUFFERS,
     };
-    let mut heap: Option<ID3D12Heap> = None;
-    // SAFETY: plain creation.
-    let made = unsafe { host.device.CreateHeap(&desc, &mut heap) };
-    let Some(heap) = made.as_ref().ok().and(heap) else {
-        static SAID: std::sync::Once = std::sync::Once::new();
-        SAID.call_once(|| {
-            tracing::warn!(error = ?made.err(), "host copies: no heap to place them in: each is made on its own (said once)")
-        });
-        return None;
+    let heap = match crate::heaps::apart::make(&host.device, &desc, &crate::hostmem::Pool::Copies) {
+        Ok(heap) => heap,
+        Err(error) => {
+            static SAID: std::sync::Once = std::sync::Once::new();
+            SAID.call_once(|| {
+                tracing::warn!(?error, "host copies: no heap to place them in: each is made on its own (said once)")
+            });
+            return None;
+        }
     };
     crate::hostmem::heap(crate::hostmem::Pool::Copies, &heap);
     crate::host::name(&heap, || "host copies of memory the GPU owns".to_owned());

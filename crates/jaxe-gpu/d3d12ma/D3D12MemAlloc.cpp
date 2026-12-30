@@ -8420,6 +8420,9 @@ MemoryBlock::~MemoryBlock()
     }
 }
 
+// Jaxe: the maker of a heap (`src/texheap.rs`), which counts what heaps cost and may ask for their memory apart.
+extern "C" HRESULT jaxe_make_heap(ID3D12Device* device, const D3D12_HEAP_DESC* desc, ID3D12Heap** heap);
+
 HRESULT MemoryBlock::Init(ID3D12ProtectedResourceSession* pProtectedSession, bool denyMsaaTextures)
 {
     D3D12MA_ASSERT(m_Heap == NULL && m_Size > 0);
@@ -8431,18 +8434,16 @@ HRESULT MemoryBlock::Init(ID3D12ProtectedResourceSession* pProtectedSession, boo
     heapDesc.Flags = m_HeapFlags;
 
     HRESULT hr;
+    // Jaxe: with no session `CreateHeap1` is `CreateHeap`, which this calls.
+    if (pProtectedSession == NULL)
+        hr = jaxe_make_heap(m_Allocator->GetDevice(), &heapDesc, &m_Heap);
+    else
 #ifdef __ID3D12Device4_INTERFACE_DEFINED__
-    ID3D12Device4* const device4 = m_Allocator->GetDevice4();
-    if (device4)
-        hr = m_Allocator->GetDevice4()->CreateHeap1(&heapDesc, pProtectedSession, D3D12MA_IID_PPV_ARGS(&m_Heap));
+    if (ID3D12Device4* const device4 = m_Allocator->GetDevice4())
+        hr = device4->CreateHeap1(&heapDesc, pProtectedSession, D3D12MA_IID_PPV_ARGS(&m_Heap));
     else
 #endif
-    {
-        if (pProtectedSession == NULL)
-            hr = m_Allocator->GetDevice()->CreateHeap(&heapDesc, D3D12MA_IID_PPV_ARGS(&m_Heap));
-        else
-            hr = E_NOINTERFACE;
-    }
+        hr = E_NOINTERFACE;
 
     if (SUCCEEDED(hr))
     {

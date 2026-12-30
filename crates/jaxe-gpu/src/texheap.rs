@@ -47,7 +47,7 @@ use std::ffi::c_void;
 use std::sync::OnceLock;
 
 use windows::Win32::Graphics::Direct3D12::{
-    D3D12_RESOURCE_DESC, D3D12_RESOURCE_STATES, ID3D12Resource,
+    D3D12_HEAP_DESC, D3D12_RESOURCE_DESC, D3D12_RESOURCE_STATES, ID3D12Device, ID3D12Resource,
 };
 use windows::Win32::Graphics::Dxgi::{
     CreateDXGIFactory2, DXGI_CREATE_FACTORY_FLAGS, IDXGIAdapter, IDXGIFactory4,
@@ -77,6 +77,32 @@ unsafe extern "C" {
     ) -> HRESULT;
     fn jaxe_d3d12ma_bytes(heaps: *mut c_void, all: *mut u64, taken: *mut u64);
     fn jaxe_d3d12ma_blocks(heaps: *mut c_void, count: *mut u64, bytes: *mut u64);
+}
+
+/// A heap of a pool's, for the allocator (`MemoryBlock::Init` in `d3d12ma/D3D12MemAlloc.cpp`): as
+/// `ID3D12Device::CreateHeap`.
+///
+/// # Safety
+/// As that call's: a live device, a description and room for a heap.
+#[unsafe(no_mangle)]
+pub(crate) unsafe extern "C" fn jaxe_make_heap(
+    device: *mut c_void,
+    desc: *const D3D12_HEAP_DESC,
+    heap: *mut *mut c_void,
+) -> HRESULT {
+    // SAFETY: the caller's words.
+    let (device, desc) = unsafe { (ID3D12Device::from_raw_borrowed(&device), desc.as_ref()) };
+    let (Some(device), Some(desc)) = (device, desc) else {
+        return windows::Win32::Foundation::E_POINTER;
+    };
+    match crate::heaps::apart::make(device, desc, &"PlacedTextures") {
+        Ok(made) => {
+            // SAFETY: as above; the reference goes to the caller.
+            unsafe { heap.write(made.into_raw()) };
+            windows::Win32::Foundation::S_OK
+        }
+        Err(e) => e.code(),
+    }
 }
 
 /// Default heap size of the texture pools (when `JAXE_COMPACT_HEAPS` and

@@ -183,26 +183,6 @@ impl Waited {
     }
 }
 
-/// From here on a heap made in need is told by itself: its taker is late for the frame.
-const LONG_US: u64 = 16_000;
-/// So many of them at most; [`line`] counts them all.
-const LONG_SAID: u64 = 100;
-
-/// Tells a heap that took long: its kind and size, and whether one of the frame's threads
-/// waited for it.
-pub(super) fn long(kind: Kind, size: u64, us: u64) {
-    static SAID: AtomicU64 = AtomicU64::new(0);
-    if us > LONG_US && SAID.fetch_add(1, Ordering::Relaxed) < LONG_SAID {
-        tracing::info!(
-            ?kind,
-            mib = size >> 20,
-            ms = us / 1000,
-            frame_thread = crate::freeze::in_the_frame(),
-            "a heap was long to make while its taker waited"
-        );
-    }
-}
-
 /// Says what the heaps made in need cost, if any was made since the last call. In every build:
 /// it sizes what `JAXE_RT_TILE_AHEAD` can win before it is turned on.
 pub(crate) fn line() {
@@ -346,10 +326,13 @@ mod tests {
         {
             let told: Vec<_> =
                 log.lines().filter(|l| l.contains("a heap was long to make")).collect();
-            assert_eq!(told.len(), 2, "{log}");
+            assert_eq!(told.len(), 3, "{log}");
             assert!(told[0].contains("kind=Upload mib=128 ms="), "{log}");
             assert!(told[0].ends_with("frame_thread=true"), "{log}");
             assert!(told[1].ends_with("frame_thread=false"), "{log}");
+            // One nobody waits for.
+            assert!(told[2].contains("kind=Card mib=8 ms="), "{log}");
+            assert!(told[2].contains("thread=\"makes ahead\""), "{log}");
             return;
         }
         let bench = Bench::new();
@@ -372,6 +355,16 @@ mod tests {
                 slow();
                 assert!(tiles(&bench.device, KIND, RayTracing, CHUNK).is_some());
             });
+        });
+        std::thread::scope(|s| {
+            let ahead = std::thread::Builder::new().name("makes ahead".into());
+            ahead
+                .spawn_scoped(s, || {
+                    bench.no_heaps();
+                    slow();
+                    filled(&bench, 1, true);
+                })
+                .unwrap();
         });
         drop((first, rest));
         jaxe_core::logging::flush();

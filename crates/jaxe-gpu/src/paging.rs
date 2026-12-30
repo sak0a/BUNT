@@ -245,6 +245,11 @@ fn wait_for_residency(fence: &ID3D12Fence, value: u64) {
     if crate::cardmem::auto::enabled() && timed_wait(fence, value) {
         return;
     }
+    wait_as_long_as_it_takes(fence, value);
+}
+
+/// Until `fence` has `value` or the device is lost, and nobody is told that it took long.
+pub(crate) fn wait_as_long_as_it_takes(fence: &ID3D12Fence, value: u64) {
     // SAFETY: a null event waits synchronously. On failure, poll until
     // completion or device removal (GetCompletedValue returns u64::MAX).
     unsafe {

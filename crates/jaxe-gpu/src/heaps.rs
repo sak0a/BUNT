@@ -45,21 +45,22 @@
 //! submission may use it.
 //!
 //! **The lock.** `POOLS` protects the table of heaps and their free pieces.
-//! The driver call that makes a heap is made with no lock held; the heap is
-//! installed under the lock afterwards, its number looked for again there
-//! ([`take`]). A heap is released after the lock is let go ([`put_back`]).
+//! The driver call that makes a heap ([`apart::make`]) is made with no lock
+//! held; the heap is installed under the lock afterwards, its number looked
+//! for again there ([`take`]). A heap is released after the lock is let go ([`put_back`]).
 
 use std::collections::BTreeMap;
 use std::ffi::c_void;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicU32, AtomicU64, Ordering};
 
-use windows::Win32::Foundation::{E_FAIL, E_INVALIDARG};
+use windows::Win32::Foundation::E_INVALIDARG;
 use windows::Win32::Graphics::Direct3D12::*;
 use windows::Win32::Graphics::Dxgi::Common::DXGI_SAMPLE_DESC;
 use windows::core::{GUID, HRESULT, IUnknown, Interface};
 
 pub(crate) mod ahead;
+pub(crate) mod apart;
 pub(crate) mod copies;
 #[cfg(test)]
 pub(crate) mod stand_in;
@@ -436,21 +437,15 @@ fn create(device: &ID3D12Device, kind: Kind, size: u64) -> Result<ID3D12Heap, HR
         Alignment: 0,
         Flags: D3D12_HEAP_FLAG_ALLOW_ONLY_BUFFERS | unzeroed(kind),
     };
-    let mut heap: Option<ID3D12Heap> = None;
-    // SAFETY: plain creation.
-    let mut made = unsafe { device.CreateHeap(&desc, &mut heap) };
+    let mut made = apart::make(device, &desc, &kind);
     // (A system that does not know the flag.)
     if unzeroed(kind) != D3D12_HEAP_FLAG_NONE
         && made.as_ref().is_err_and(|e| e.code() == E_INVALIDARG)
     {
         desc.Flags = D3D12_HEAP_FLAG_ALLOW_ONLY_BUFFERS;
-        // SAFETY: plain creation.
-        made = unsafe { device.CreateHeap(&desc, &mut heap) };
+        made = apart::make(device, &desc, &kind);
     }
-    let heap = match made {
-        Ok(()) => heap.ok_or(E_FAIL)?,
-        Err(e) => return Err(e.code()),
-    };
+    let heap = made.map_err(|e| e.code())?;
     crate::made::at("heap of placed buffers", size);
     crate::hostmem::heap_of_pieces(kind.place(), size);
     crate::residency::set_heap(
@@ -507,7 +502,6 @@ fn take(
     };
     let us = began.elapsed().as_micros() as u64;
     waited.add(us);
-    ahead::long(kind, heap_bytes, us);
     let heap = match made {
         Ok(heap) => heap,
         Err(code) => {

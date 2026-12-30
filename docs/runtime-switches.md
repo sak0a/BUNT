@@ -327,6 +327,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_HDR_MAX_NITS` | [hdr.rs](../crates/jaxe-gpu/src/hdr.rs) |
 | `JAXE_HDR_PAPER_WHITE` | [hdr.rs](../crates/jaxe-gpu/src/hdr.rs), [jaxe.ps1](../release/jaxe.ps1), [lang-de.ps1](../release/launcher/lang-de.ps1), [lang-es.ps1](../release/launcher/lang-es.ps1), [lang-fr.ps1](../release/launcher/lang-fr.ps1), [lang-ja.ps1](../release/launcher/lang-ja.ps1), [lang-ko.ps1](../release/launcher/lang-ko.ps1), [lang-pt.ps1](../release/launcher/lang-pt.ps1), [lang-ru.ps1](../release/launcher/lang-ru.ps1), [lang-tr.ps1](../release/launcher/lang-tr.ps1) |
 | `JAXE_HEAPFEED_BATCH` | [heapfeed.rs](../crates/jaxe-gpu/src/heapfeed.rs) |
+| `JAXE_HEAPS_APART` | [apart.rs](../crates/jaxe-gpu/src/heaps/apart.rs), [tests.rs](../crates/jaxe-gpu/src/heaps/apart/tests.rs) |
 | `JAXE_HEAP_CHECK` | [heapfeed.rs](../crates/jaxe-gpu/src/heapfeed.rs) |
 | `JAXE_HEAP_FIRST_LANE` | [host.rs](../crates/jaxe-gpu/src/host.rs), [lower.rs](../crates/jaxe-shader/src/emit/lower.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs), [rx6000_gather.rs](../crates/jaxe-shader/tests/rx6000_gather.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_HEAP_NONUNIFORM` | [lower.rs](../crates/jaxe-shader/src/emit/lower.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs), [jaxe.ps1](../release/jaxe.ps1) |

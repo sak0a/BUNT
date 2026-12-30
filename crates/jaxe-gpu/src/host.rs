@@ -22457,11 +22457,8 @@ impl Host {
             Alignment: 0,
             Flags: D3D12_HEAP_FLAG_ALLOW_ONLY_BUFFERS,
         };
-        let mut heap: Option<ID3D12Heap> = None;
-        // SAFETY: plain creation.
-        let made = unsafe { self.device.CreateHeap(&desc, &mut heap) };
-        match made.as_ref().ok().and(heap) {
-            Some(heap) => {
+        match crate::heaps::apart::make(&self.device, &desc, &pool) {
+            Ok(heap) => {
                 crate::hostmem::heap(pool, &heap);
                 // As the shader-writable buffers placed in it would be, committed.
                 crate::residency::set_heap(
@@ -22471,8 +22468,8 @@ impl Host {
                 );
                 Some(heap)
             }
-            None => {
-                tracing::warn!(error = ?made.err(), bytes, "host buffers: no heap in the card's memory for buffers");
+            Err(error) => {
+                tracing::warn!(?error, bytes, "host buffers: no heap in the card's memory for buffers");
                 None
             }
         }
@@ -22498,11 +22495,8 @@ impl Host {
             Alignment: 0,
             Flags: D3D12_HEAP_FLAG_ALLOW_ONLY_BUFFERS,
         };
-        let mut heap: Option<ID3D12Heap> = None;
-        // SAFETY: plain creation.
-        let made = unsafe { self.device.CreateHeap(&desc, &mut heap) };
-        match made.as_ref().ok().and(heap) {
-            Some(heap) => {
+        match crate::heaps::apart::make(&self.device, &desc, &pool) {
+            Ok(heap) => {
                 crate::hostmem::heap(pool, &heap);
                 crate::residency::set_heap(
                     &self.device,
@@ -22511,8 +22505,8 @@ impl Host {
                 );
                 Some(heap)
             }
-            None => {
-                tracing::warn!(error = ?made.err(), bytes, "host buffers: no GPU_UPLOAD heap in the card's memory for buffers");
+            Err(error) => {
+                tracing::warn!(?error, bytes, "host buffers: no GPU_UPLOAD heap in the card's memory for buffers");
                 None
             }
         }
@@ -22639,12 +22633,9 @@ impl Host {
             Alignment: 0,
             Flags: D3D12_HEAP_FLAG_ALLOW_ONLY_BUFFERS,
         };
-        let mut heap: Option<ID3D12Heap> = None;
-        // SAFETY: plain creation.
-        let made = unsafe { self.device.CreateHeap(&desc, &mut heap) };
-        let heap = match made.ok().and(heap) {
-            Some(heap) => heap,
-            None => {
+        let heap = match crate::heaps::apart::make(&self.device, &desc, &pool) {
+            Ok(heap) => heap,
+            Err(_) => {
                 tracing::warn!(
                     size,
                     "host buffers: no heap in the card's memory for an unordered-access buffer"

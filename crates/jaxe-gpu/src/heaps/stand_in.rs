@@ -1,9 +1,10 @@
 //! A device that stands in for the host's in tests: it makes heaps that are a count of their
-//! holders and tells of every heap made and let go of.
+//! holders and tells of every heap made and let go of. With [`Bench::paging`] it also knows heaps
+//! without their memory, which it brings later.
 
 use std::ffi::c_void;
 use std::sync::Mutex;
-use std::sync::atomic::{AtomicU32, AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, AtomicUsize, Ordering};
 use std::time::{Duration, Instant};
 
 use windows::Win32::Foundation::{E_NOINTERFACE, S_OK};
@@ -23,6 +24,24 @@ static DRIVER: Mutex<Option<fn()>> = Mutex::new(None);
 type Step = Box<dyn FnOnce() -> HRESULT + Send>;
 static NEXT: Mutex<Option<Step>> = Mutex::new(None);
 
+/// The device answers to `ID3D12Device3`.
+static PAGING: AtomicBool = AtomicBool::new(false);
+/// How often the memory of a heap was asked for apart.
+pub(crate) static PAGED: AtomicUsize = AtomicUsize::new(0);
+/// What the next such ask does first and what it answers; what is done until its memory is there.
+static MEMORY: Mutex<Option<Step>> = Mutex::new(None);
+/// Every fence made, held for the run.
+static FENCES: Mutex<Vec<usize>> = Mutex::new(Vec::new());
+static COMES: Mutex<Option<Box<dyn FnOnce() + Send>>> = Mutex::new(None);
+
+pub(crate) fn next_memory(step: impl FnOnce() -> HRESULT + Send + 'static) {
+    *MEMORY.lock().unwrap() = Some(Box::new(step));
+}
+
+pub(crate) fn memory_comes_after(wait: impl FnOnce() + Send + 'static) {
+    *COMES.lock().unwrap() = Some(Box::new(wait));
+}
+
 /// One of these tests at a time: they share the heaps' pool and the counts.
 static ALONE: Mutex<()> = Mutex::new(());
 
@@ -37,22 +56,39 @@ fn driver() {
     }
 }
 
-/// A heap, a buffer or the device: a count of its holders.
+/// A heap, a buffer, a fence or the device: a count of its holders.
 #[repr(C)]
 struct Object {
     table: *const c_void,
     holders: AtomicU32,
     heap: bool,
+    /// Of a fence: how far it came. Of a heap: 1 with its memory.
+    at: AtomicU64,
 }
 
-const METHODS: usize = size_of::<ID3D12Device_Vtbl>() / size_of::<usize>();
+const METHODS: usize = size_of::<ID3D12Device3_Vtbl>() / size_of::<usize>();
 
 /// A table of methods, those of [`Object`] first: the device's and its heaps', and a buffer's.
 struct Table([usize; METHODS]);
 static DEVICE: std::sync::LazyLock<Table> = std::sync::LazyLock::new(|| {
     let mut methods = counted();
-    // SAFETY: room for a device's table; the entry has its type.
-    unsafe { (*methods.0.as_mut_ptr().cast::<ID3D12Device_Vtbl>()).CreateHeap = create_heap };
+    let table = methods.0.as_mut_ptr();
+    // SAFETY: room for a device's table; the entries have their types.
+    unsafe {
+        (*table.cast::<ID3D12Device_Vtbl>()).CreateHeap = create_heap;
+        (*table.cast::<ID3D12Device_Vtbl>()).CreateFence = create_fence;
+        (*table.cast::<ID3D12Device3_Vtbl>()).EnqueueMakeResident = make_resident;
+    }
+    methods
+});
+static FENCE: std::sync::LazyLock<Table> = std::sync::LazyLock::new(|| {
+    let mut methods = counted();
+    // SAFETY: as above, a fence's table being the shorter.
+    unsafe {
+        let table = &mut *methods.0.as_mut_ptr().cast::<ID3D12Fence_Vtbl>();
+        table.GetCompletedValue = completed;
+        table.SetEventOnCompletion = wait;
+    }
     methods
 });
 static BUFFER: std::sync::LazyLock<Table> = std::sync::LazyLock::new(|| {
@@ -79,10 +115,90 @@ unsafe extern "system" fn unexpected() {
     std::process::abort();
 }
 
-unsafe extern "system" fn query(_: *mut c_void, _: *const GUID, out: *mut *mut c_void) -> HRESULT {
-    // SAFETY: the caller's pointer.
-    unsafe { *out = std::ptr::null_mut() };
-    E_NOINTERFACE
+unsafe extern "system" fn query(this: *mut c_void, name: *const GUID, out: *mut *mut c_void) -> HRESULT {
+    // SAFETY: the caller's pointers, `this` a live `Object`.
+    let (object, name) = unsafe { (&*this.cast::<Object>(), *name) };
+    let device = std::ptr::eq(object.table, DEVICE.0.as_ptr().cast()) && !object.heap;
+    let known = PAGING.load(Ordering::Relaxed)
+        && (device && name == ID3D12Device3::IID || object.heap && name == ID3D12Pageable::IID);
+    if known {
+        object.holders.fetch_add(1, Ordering::Relaxed);
+    }
+    // SAFETY: as above.
+    unsafe { *out = if known { this } else { std::ptr::null_mut() } };
+    if known { S_OK } else { E_NOINTERFACE }
+}
+
+unsafe extern "system" fn create_fence(
+    _: *mut c_void,
+    from: u64,
+    _: D3D12_FENCE_FLAGS,
+    _: *const GUID,
+    out: *mut *mut c_void,
+) -> HRESULT {
+    let fence = object(&FENCE, false);
+    // SAFETY: a live `Object`, and the caller's pointer.
+    unsafe {
+        (*fence.cast::<Object>()).at.store(from, Ordering::Release);
+        add(fence);
+        *out = fence;
+    }
+    FENCES.lock().unwrap().push(fence as usize);
+    S_OK
+}
+
+unsafe extern "system" fn completed(this: *mut c_void) -> u64 {
+    // SAFETY: called on a live `Object`.
+    unsafe { &*this.cast::<Object>() }.at.load(Ordering::Acquire)
+}
+
+unsafe extern "system" fn wait(
+    this: *mut c_void,
+    value: u64,
+    event: windows::Win32::Foundation::HANDLE,
+) -> HRESULT {
+    assert!(event.is_invalid(), "only the wait with no event is played");
+    // SAFETY: as above.
+    while unsafe { completed(this) } < value {
+        std::thread::sleep(Duration::from_millis(1));
+    }
+    S_OK
+}
+
+unsafe extern "system" fn make_resident(
+    _: *mut c_void,
+    flags: D3D12_RESIDENCY_FLAGS,
+    count: u32,
+    heaps: *const *mut c_void,
+    fence: *mut c_void,
+    value: u64,
+) -> HRESULT {
+    assert_eq!((flags, count), (D3D12_RESIDENCY_FLAG_NONE, 1));
+    PAGED.fetch_add(1, Ordering::Relaxed);
+    let answer = MEMORY.lock().unwrap().take().map_or(S_OK, |step| step());
+    if answer != S_OK {
+        return answer;
+    }
+    // SAFETY: the caller's pointers to live objects. (Addresses, for the thread.)
+    let (heap, fence) = unsafe { (*heaps as usize, fence as usize) };
+    for held in [heap, fence] {
+        // SAFETY: as above; the runtime holds what it brings memory for.
+        unsafe { add(held as *mut c_void) };
+    }
+    let comes = COMES.lock().unwrap().take();
+    std::thread::spawn(move || {
+        if let Some(wait) = comes {
+            wait();
+        }
+        // SAFETY: held above.
+        unsafe {
+            (*(heap as *mut Object)).at.store(1, Ordering::Release);
+            let_go(heap as *mut c_void);
+            (*(fence as *mut Object)).at.fetch_max(value, Ordering::AcqRel);
+            let_go(fence as *mut c_void);
+        }
+    });
+    S_OK
 }
 
 unsafe extern "system" fn add(this: *mut c_void) -> u32 {
@@ -108,7 +224,28 @@ unsafe extern "system" fn let_go(this: *mut c_void) -> u32 {
 /// An object of its own; a `heap` is counted in [`GONE`] as it goes.
 fn object(table: &'static Table, heap: bool) -> *mut c_void {
     let table = table.0.as_ptr().cast();
-    Box::into_raw(Box::new(Object { table, holders: AtomicU32::new(1), heap })).cast()
+    let at = AtomicU64::new(0);
+    Box::into_raw(Box::new(Object { table, holders: AtomicU32::new(1), heap, at })).cast()
+}
+
+/// Whether `heap`, one of the device's, has its memory.
+pub(crate) fn has_memory(heap: &ID3D12Heap) -> bool {
+    // SAFETY: a live `Object`.
+    unsafe { &*heap.as_raw().cast::<Object>() }.at.load(Ordering::Acquire) == 1
+}
+
+/// How many hold `heap`, one of the device's.
+pub(crate) fn heap_holders(heap: &ID3D12Heap) -> u32 {
+    // SAFETY: a live `Object`.
+    unsafe { &*heap.as_raw().cast::<Object>() }.holders.load(Ordering::Acquire)
+}
+
+/// The device is lost: every fence is at its end.
+pub(crate) fn lose_device() {
+    for fence in FENCES.lock().unwrap().iter() {
+        // SAFETY: held by the list.
+        unsafe { &*(*fence as *const Object) }.at.store(u64::MAX, Ordering::Release);
+    }
 }
 
 /// A buffer or a texture nothing asks for more than its holders and its address.
@@ -143,8 +280,13 @@ unsafe extern "system" fn create_heap(
     let answer = step.map_or(S_OK, |step| step());
     if answer == S_OK {
         MADE.fetch_add(1, Ordering::Relaxed);
-        // SAFETY: the caller's pointer.
-        unsafe { *out = object(&DEVICE, true) };
+        let heap = object(&DEVICE, true);
+        let with_memory = (desc.Flags & D3D12_HEAP_FLAG_CREATE_NOT_RESIDENT).0 == 0;
+        // SAFETY: a live `Object`, and the caller's pointer.
+        unsafe {
+            (*heap.cast::<Object>()).at.store(u64::from(with_memory), Ordering::Release);
+            *out = heap;
+        }
     }
     answer
 }
@@ -185,6 +327,11 @@ impl Bench {
     /// Has `run` run at every making and end of a heap from here on.
     pub(crate) fn driver(&self, run: fn()) {
         *DRIVER.lock().unwrap() = Some(run);
+    }
+
+    /// The device knows `ID3D12Device3` from here on: heaps can be made without their memory.
+    pub(crate) fn paging(&self) {
+        PAGING.store(true, Ordering::Relaxed);
     }
 
     /// Lets the pools' empty heaps go.

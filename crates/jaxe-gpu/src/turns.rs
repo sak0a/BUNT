@@ -100,6 +100,9 @@ pub(crate) enum Feature {
     /// `JAXE_SLOT_SPREAD`: read once as ready view slots are taken off their queue, a part of them or all. The queue
     /// is the same in both states and judges alike which are ready: what B left, A gives back at its first ask.
     SlotSpread,
+    /// `JAXE_HEAPS_APART`: read once a heap made. Either way the maker has the heap with its memory when the call
+    /// returns, and nobody has it before, so nothing tells later which way it was made.
+    HeapsApart,
 }
 
 /// What the engine can tell of a feature in a frame.
@@ -123,7 +126,7 @@ const fn entry(feature: Feature, name: &'static str, tells: Tells) -> Entry {
 }
 
 /// By number, from [`Feature::Same`] on. The first five names are `JAXE_ROTATE`'s.
-const FEATURES: [Entry; 24] = [
+const FEATURES: [Entry; 25] = [
     entry(Feature::Same, "same", Tells::Nothing),
     entry(Feature::Overlay, "overlay", Tells::Acted),
     entry(Feature::Present, "present", Tells::Acted),
@@ -148,6 +151,7 @@ const FEATURES: [Entry; 24] = [
     entry(Feature::UploadRanges, "upload-ranges", Tells::Asked),
     entry(Feature::TableChanged, "table-changed", Tells::Asked),
     entry(Feature::SlotSpread, "slot-spread", Tells::Acted),
+    entry(Feature::HeapsApart, "heaps-apart", Tells::Acted),
 ];
 
 const FRAMES: u32 = 32;

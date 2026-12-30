@@ -67,6 +67,7 @@ pub(crate) fn log(frames: f64) {
         })
         .collect();
     crate::heaps::ahead::line();
+    crate::heaps::apart::line();
     let [placed, given, lost, heaps, released] = crate::heaps::counts();
     tracing::debug!(
         "host objects made a frame: {:.1} ({:.2} MB) at {} places: {}; buffers placed in heaps of ours since the start: \
