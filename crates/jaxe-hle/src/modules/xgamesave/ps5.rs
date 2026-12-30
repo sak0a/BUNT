@@ -1,8 +1,8 @@
 //! Readable story save conversion adapted from ReVIctory 97a29c8,
 //! victory-hle/src/ps5save.rs and ScarlettPort 762695873 (GPL-3.0-or-later).
 //! Only the mounted ASAV file is supported. Preserve payload bytes verbatim.
-use super::{Source, commit, container_dir, saves_lock, xuser};
-use std::io::Read;
+use super::{Source, commit, container_dir, retry_commit, saves_lock, xuser};
+use std::io::{self, Read};
 use std::path::Path;
 
 /// What a save file starts with.
@@ -279,6 +279,69 @@ fn available(root: &Path, name: &str) -> Result<bool, String> {
     Ok(true)
 }
 
+/// Publish the whole container in one step. Even an empty directory that
+/// appeared after the last check belongs to somebody else.
+fn publish(from: &Path, to: &Path) -> io::Result<()> {
+    use std::os::windows::ffi::OsStrExt;
+    use windows_sys::Win32::Storage::FileSystem::MoveFileW;
+    let wide = |p: &Path| p.as_os_str().encode_wide().chain([0]).collect::<Vec<_>>();
+    let (from, to) = (wide(from), wide(to));
+    // SAFETY: both paths are terminated and live through the call.
+    if unsafe { MoveFileW(from.as_ptr(), to.as_ptr()) } == 0 {
+        return Err(io::Error::last_os_error());
+    }
+    Ok(())
+}
+
+/// Whether `publish` moved it: not where the slot was taken meanwhile. A
+/// scanner that still has one of the new files open keeps the folder around
+/// them from being moved for a moment.
+fn moved(
+    publish: impl FnMut() -> io::Result<()>,
+    sleep: impl FnMut(std::time::Duration),
+) -> Result<bool, String> {
+    match retry_commit(publish, sleep) {
+        Ok(()) => Ok(true),
+        Err(e) if e.kind() == io::ErrorKind::AlreadyExists => Ok(false),
+        Err(e) => Err(e.to_string()),
+    }
+}
+
+/// Write away from the slot. A stopped import leaves a name that neither
+/// containers nor migration accepts (a dot, no tilde). Never reuse one.
+fn install(
+    root: &Path,
+    name: &str,
+    write: impl FnOnce(&Path) -> io::Result<()>,
+) -> Result<bool, String> {
+    use std::sync::atomic::{AtomicU64, Ordering};
+    static NEXT: AtomicU64 = AtomicU64::new(0);
+    // MoveFileW takes long paths only as canonicalize gives them. Some drives
+    // (a RAM disk, a network share) have no such form.
+    let root = &root.canonicalize().unwrap_or_else(|_| root.to_path_buf());
+    let stage = loop {
+        let n = NEXT.fetch_add(1, Ordering::Relaxed);
+        let path = root.join(format!(".ps5-import-{}-{n}", std::process::id()));
+        match std::fs::create_dir(&path) {
+            Ok(()) => break path,
+            Err(e) if e.kind() == io::ErrorKind::AlreadyExists => continue,
+            Err(e) => return Err(e.to_string()),
+        }
+    };
+    let result = (|| {
+        write(&stage).map_err(|e| e.to_string())?;
+        if !available(root, name)? {
+            return Ok(false);
+        }
+        let slot = container_dir(root, name);
+        moved(|| publish(&stage, &slot), std::thread::sleep)
+    })();
+    if !matches!(result, Ok(true)) {
+        let _ = std::fs::remove_dir_all(stage);
+    }
+    result
+}
+
 pub fn free_slots(saves: &Path) -> Result<Vec<(String, Vec<u32>)>, String> {
     let _guard = saves_lock();
     let mut slots = Vec::new();
@@ -324,28 +387,24 @@ pub fn import_into(
             continue;
         }
         let name = slot_name(n);
-        let dir = container_dir(root, &name);
         if !available(root, &name)? {
             continue;
         }
         let (data, header) = convert(&input, n)?;
-        match std::fs::create_dir(&dir) {
-            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
-            Err(e) => return Err(e.to_string()),
-            Ok(()) => {}
+        if install(root, &name, |stage| {
+            commit(
+                stage,
+                1,
+                &name,
+                &save.title,
+                &[
+                    (BLOBS[0], Source::Data(&data)),
+                    (BLOBS[1], Source::Data(&header)),
+                ],
+            )
+        })? {
+            return Ok(name);
         }
-        commit(
-            &dir,
-            1,
-            &name,
-            &save.title,
-            &[
-                (BLOBS[0], Source::Data(&data)),
-                (BLOBS[1], Source::Data(&header)),
-            ],
-        )
-        .map_err(|e| e.to_string())?;
-        return Ok(name);
     }
     Err("No free manual slot in the requested range".into())
 }
@@ -381,6 +440,61 @@ mod tests {
         let check = asav_check(&f[..FILE_HEADER]);
         f[0x160..0x164].copy_from_slice(&check.to_le_bytes());
         f
+    }
+
+    #[test]
+    fn interrupted_import_leaves_the_slot_free_and_other_directories_alone() {
+        use std::fs;
+        let root = std::env::temp_dir().join(format!("ps5-retry-{}", std::process::id()));
+        fs::create_dir(&root).unwrap();
+        let account = root.join(format!("{:016X}", xuser::XUID)).join("default");
+        fs::create_dir_all(&account).unwrap();
+        let name = slot_name(0);
+        let dir = container_dir(&account, &name);
+        // A stage left by a killed process, even with a recycled PID.
+        let orphan = account.join(format!(".ps5-import-{}-0", std::process::id()));
+        fs::create_dir(&orphan).unwrap();
+        fs::write(orphan.join("old"), b"keep").unwrap();
+        let failed = install(&account, &name, |stage| {
+            assert!(!dir.exists());
+            fs::create_dir(stage.join("v1.new"))?;
+            Err(io::ErrorKind::StorageFull.into())
+        });
+        assert!(failed.is_err());
+        assert!(super::super::containers(&account).is_empty());
+        assert!(super::super::slots::list(&root).unwrap().is_empty());
+        assert!(free_slots(&root).unwrap()[0].1.contains(&1));
+        let file = root.join("in");
+        fs::write(&file, save_file("Home", 15, 2048)).unwrap();
+        assert_eq!(import(&file, &root, Some(1)).unwrap(), name);
+        assert_eq!(fs::read(orphan.join("old")).unwrap(), b"keep");
+        assert_eq!(super::super::slots::list(&root).unwrap()[0].title, "Home");
+        // Even an empty destination created too late for available() must
+        // not be replaced. A pre-existing incomplete slot stays reserved.
+        let other = container_dir(&account, &slot_name(1));
+        fs::create_dir(&other).unwrap();
+        assert!(publish(&orphan, &other).is_err());
+        assert!(other.read_dir().unwrap().next().is_none());
+        fs::create_dir(other.join("v1.new")).unwrap();
+        assert!(import(&file, &root, Some(2)).is_err());
+        assert!(other.join("v1.new").exists());
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn a_finished_import_waits_for_a_scanner_and_not_for_a_taken_slot() {
+        let run = |codes: &[i32]| {
+            let (mut tries, mut waits) = (codes.iter(), 0);
+            let publish = || tries.next().map_or(Ok(()), |&code| Err(io::Error::from_raw_os_error(code)));
+            (moved(publish, |_| waits += 1), waits)
+        };
+        assert_eq!(run(&[]), (Ok(true), 0));
+        assert_eq!(run(&[5, 32]), (Ok(true), 2));
+        // ERROR_ALREADY_EXISTS: another program made the slot.
+        assert_eq!(run(&[183]), (Ok(false), 0));
+        // No room is no moment's matter, and a folder held for good is an error in the end.
+        assert!(matches!(run(&[112]), (Err(_), 0)));
+        assert!(matches!(run(&[5; 9]), (Err(_), 4)));
     }
 
     #[test]
