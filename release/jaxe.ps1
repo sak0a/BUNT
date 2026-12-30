@@ -8245,9 +8245,8 @@ function Wait-CompileInline($process, [string]$log, [int]$limitS, [string]$text)
     }
 }
 
-# The launcher's GPU check is a jaxe.exe too. AMD's driver keeps nothing of one that begins while another has the driver's
-# files open: the first start then compiled everything again. The check is ended after 30 s, but a driver that hangs can
-# keep it: it is not waited for any longer.
+# The launcher's GPU check is a jaxe.exe too. Compile Shaders waits for its end, as in the other launcher, so the two do not
+# share the card. The check is ended after 30 s, but a driver that hangs can keep it: it is not waited for any longer.
 function Wait-GpuCheck([int]$limitS = 31) {
     if (!$script:barPid) { return }
     # The check gives its own handle back as soon as it ends.
