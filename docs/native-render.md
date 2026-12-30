@@ -113,7 +113,7 @@ On both recording paths the shared blend setter passes four ones to D3D12 for a 
 
 ### Returning view descriptors on AMD
 
-By default a burst of ready slots goes back in parts: each frame's submissions return a sixteenth of them, at least 64, and more within 2 ms. A free returns one. No more than 8,192 ready slots are kept from the title's pool, and none while the card has less than 512 MiB of room under the target. `JAXE_SLOT_SPREAD=0` returns all of them in one call. The trial below keeps its own rules and goes before this one.
+By default a burst of ready slots goes back in parts: each frame's submissions return a sixteenth of them, at least 64, and more within 2 ms. A free returns one, all frees of a frame together no more than such a share. No more than 8,192 ready slots are kept from the title's pool, and none while the card has less than 512 MiB of room under the target. `JAXE_SLOT_SPREAD=0` returns all of them in one call. The trial below keeps its own rules and goes before this one.
 
 Set `JAXE_NATIVE_SLOTS=1` and restart to spread a large group of ready descriptors over multiple calls to submit or free a view. This uses the worker requirements above and stays off even with `JAXE_NATIVE_TRIALS=1`. Remove the override and restart for the original behavior.
 

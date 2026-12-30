@@ -55,8 +55,9 @@
 //! go. The title frees thousands of slots at once when a street goes, and
 //! three frames later all of them were ready for one submission, whose
 //! thread stood for up to 73 ms (`slots_us` of the submission's line, a
-//! dozen builds on one PC). So a call gives back a part of the ready ones
-//! ([`Queue::allowed`]) and leaves the rest for the next. That only makes a
+//! dozen builds on one PC). So a frame gives back a part of the ready ones
+//! ([`Queue::allowed`]), its submissions one share and the title's frees
+//! another, and leaves the rest for the next. That only makes a
 //! slot wait longer: which are ready is judged as before, oldest first, and
 //! all go back. What it costs is bounded: no more than [`CARRY`] ready slots
 //! are kept from the pool, whatever is above goes back at once, and so do
@@ -93,12 +94,12 @@ const MIN_ROOM: u64 = 512 << 20;
 /// fortieth of it, and no more than a driven run holds back for its three
 /// frames anyway.
 const CARRY: usize = 8192;
-/// A frame's submissions give back this part of the slots that were ready at
-/// its first one, so that a burst is over in about a second,
+/// A frame's submissions give back this part of the slots that were ready as
+/// it began, so that a burst is over in about a second, and its frees as many
 const PART: usize = 16;
-/// but so many at least,
+/// but so many at least;
 const LEAST: usize = 64;
-/// and more of them while this has not been spent.
+/// the submissions more of them while this has not been spent.
 const SPEND: Duration = Duration::from_millis(2);
 /// Slots given back between two looks at that time.
 const CHUNK: usize = 16;
@@ -115,18 +116,19 @@ pub(crate) fn spread() -> bool {
 /// Who gives slots back.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum By {
-    /// The title's thread that frees one ([`defer`]): one for one, so that
-    /// frees at any rate keep no more waiting than before them.
+    /// The title's thread that frees one ([`defer`]): one for one, up to a
+    /// share of each frame, or the next burst would pay for the last.
     Free,
     /// The submitting thread ([`send`]): a share of each frame.
     Submit,
 }
 
-/// What the submissions of a frame may still give back.
+/// What a frame may still give back: its submissions and its frees.
 #[derive(Clone, Copy, Default)]
 struct Share {
     frame: Option<u64>,
     left: usize,
+    frees: usize,
     spent: Duration,
 }
 
@@ -157,7 +159,7 @@ impl Queue {
             entries: VecDeque::new(),
             stamped: 0,
             split_at: None,
-            share: Share { frame: None, left: 0, spent: Duration::ZERO },
+            share: Share { frame: None, left: 0, frees: 0, spent: Duration::ZERO },
         }
     }
 
@@ -223,9 +225,11 @@ impl Queue {
             return (Vec::new(), 0, 0);
         }
         let taken = self.drain_ready(frame, finished, false, allowed);
-        if by == By::Submit {
-            self.share.left = self.share.left.saturating_sub(taken.0.len());
-        }
+        let left = match by {
+            By::Free => &mut self.share.frees,
+            By::Submit => &mut self.share.left,
+        };
+        *left = left.saturating_sub(taken.0.len());
         taken
     }
 
@@ -237,19 +241,15 @@ impl Queue {
     /// How many of the `ready` slots may go back now. What is above
     /// [`CARRY`] always does: the title's pool must not run dry.
     fn allowed(&mut self, by: By, frame: u64, ready: usize, spent: Duration) -> usize {
+        self.share.spent += spent;
+        if self.share.frame != Some(frame) {
+            let part = ready.div_ceil(PART).max(LEAST);
+            self.share = Share { frame: Some(frame), left: part, frees: part, spent: Duration::ZERO };
+        }
         let part = match by {
-            By::Free => 1,
-            By::Submit => {
-                self.share.spent += spent;
-                if self.share.frame != Some(frame) {
-                    self.share = Share {
-                        frame: Some(frame),
-                        left: ready.div_ceil(PART).max(LEAST),
-                        spent: Duration::ZERO,
-                    };
-                }
-                if self.share.left > 0 || self.share.spent < SPEND { CHUNK } else { 0 }
-            }
+            By::Free => self.share.frees.min(1),
+            By::Submit if self.share.left > 0 || self.share.spent < SPEND => CHUNK,
+            By::Submit => 0,
         };
         ready.saturating_sub(CARRY).max(part)
     }
@@ -770,12 +770,14 @@ mod tests {
         most: [usize; 2],
         /// The most that the parts kept beyond the way before.
         kept: usize,
+        /// The most that a frame's frees gave back, each way.
+        freeing: [usize; 2],
     }
 
     impl Both {
         fn new(cost: Duration) -> Self {
             let (old, new) = (Queue::new(), Queue::new());
-            Both { cost, turn: None, old, new, frame: 0, started: 1, back: Default::default(), most: [0; 2], kept: 0 }
+            Both { cost, turn: None, old, new, frame: 0, started: 1, back: Default::default(), most: [0; 2], kept: 0, freeing: [0; 2] }
         }
 
         fn step(&mut self, old: Vec<u64>, new: Vec<u64>) {
@@ -802,6 +804,7 @@ mod tests {
         /// submissions; the card is two frames behind.
         fn frame(&mut self, frees: usize) {
             self.frame += 1;
+            let mut freeing = [0; 2];
             for _ in 0..frees {
                 let slot = self.new.entries.len() as u64 + self.back[1].len() as u64;
                 self.old.push(slot, self.frame);
@@ -809,8 +812,10 @@ mod tests {
                 let finished = self.started.saturating_sub(8);
                 let old = self.old.take_ready(self.frame, self.started, finished, true).0;
                 let new = self.part(By::Free, finished, Duration::ZERO);
+                freeing = [freeing[0] + old.len(), freeing[1] + new.len()];
                 self.step(old, new);
             }
+            self.freeing = [0, 1].map(|i| self.freeing[i].max(freeing[i]));
             let mut sent = 0;
             for _ in 0..4 {
                 let finished = self.started.saturating_sub(8);
@@ -870,7 +875,7 @@ mod tests {
         }
         assert!(b.kept > CARRY / 2, "{}", b.kept);
         b.frames(300, 2800);
-        assert!(b.new.entries.len() < b.old.entries.len() + 100, "no backlog of a rate");
+        assert!(b.new.entries.len() <= b.old.entries.len() + CARRY, "no backlog of a rate");
         b.frames(200, 0);
         b.same_at_the_end();
         // And with any mix of them.
@@ -887,6 +892,22 @@ mod tests {
             });
         }
         b.frames(300, 0);
+        b.same_at_the_end();
+    }
+
+    /// A street that goes six frames after another: the title's thread that
+    /// frees the second does not pay for the first.
+    #[test]
+    fn a_second_burst_does_not_give_the_first_back_on_the_title_s_thread() {
+        let mut b = Both::new(Duration::from_micros(9));
+        b.frame(7000);
+        b.frames(5, 0);
+        b.freeing = [0; 2];
+        b.frame(7000);
+        // One for one it was all that was left of the first, some 5,500.
+        assert!(b.freeing[1] <= 7000 / PART, "{:?}", b.freeing);
+        b.frames(200, 100);
+        b.frames(20, 0);
         b.same_at_the_end();
     }
 
@@ -918,9 +939,12 @@ mod tests {
         assert_eq!(q.allowed(By::Submit, 1, CARRY + 5000, Duration::ZERO), 5000);
         assert_eq!(q.allowed(By::Free, 1, CARRY + 5000, Duration::ZERO), 5000);
         assert_eq!(q.allowed(By::Free, 1, 3000, Duration::ZERO), 1);
+        q.share.frees = 0;
+        assert_eq!(q.allowed(By::Free, 1, 3000, Duration::ZERO), 0);
+        assert_eq!(q.allowed(By::Free, 1, CARRY + 5000, Duration::ZERO), 5000);
         // The next frame has a share of its own.
         assert_eq!(q.allowed(By::Submit, 2, 3200, ms(9)), CHUNK);
-        assert_eq!((q.share.left, q.share.spent), (200, Duration::ZERO));
+        assert_eq!((q.share.left, q.share.frees, q.share.spent), (200, 200, Duration::ZERO));
     }
 
     #[test]
