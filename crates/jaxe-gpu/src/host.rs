@@ -20230,6 +20230,7 @@ static TITLE_WINDOW: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicU
 /// runs in front of. The picture is shown there: the map's and menus' mouse (the wheel's zoom, drags, hover,
 /// clicks) is handled by that procedure only, and a window of ours passes none of it on.
 pub fn note_title_window(hwnd: *mut std::ffi::c_void) {
+    crate::window_icon::apply(HWND(hwnd));
     TITLE_WINDOW.store(hwnd as usize, Ordering::Release);
 }
 
@@ -20274,6 +20275,9 @@ fn title_window() -> Option<HWND> {
     let mut found: Option<HWND> = None;
     // SAFETY: the callback only writes `found`, which outlives the call.
     let _ = unsafe { EnumWindows(Some(visit), LPARAM(&raw mut found as isize)) };
+    if let Some(hwnd) = found {
+        crate::window_icon::apply_to_existing(hwnd);
+    }
     found
 }
 
@@ -22127,6 +22131,7 @@ fn make_window(width: u32, height: u32) -> windows::core::Result<HWND> {
             Some(instance.into()),
             None,
         )?;
+        crate::window_icon::apply(hwnd);
         // Let Windows choose the monitor, then fit the frame before the first
         // show. Alt+Enter saves this placement when it goes borderless.
         fit_presentation_window(hwnd, width, height);
