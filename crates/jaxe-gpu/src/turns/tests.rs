@@ -169,6 +169,7 @@ fn choices() -> Vec<(Feature, bool)> {
         (Feature::SlotSpread, crate::slotfree::spread()),
         (Feature::HeapsApart, crate::heaps::apart::on()),
         (Feature::KeptAnswers, crate::shadow::steady::on()),
+        (Feature::FedHeapBytes, crate::heapfeed::by_bytes()),
     ]
 }
 
@@ -200,6 +201,9 @@ fn only_the_named_choice_follows_its_turns_and_the_log_has_each_frame() {
         // A buffer made in any state keeps what the compare needs.
         let kept = cfg!(feature = "bench") && plan.feature == Feature::UploadRanges;
         assert_eq!(crate::shadow::image_kept(), kept, "frame {n}, {place:?}");
+        // And a write into the graphics heap holds its bytes, or one of the next turn would miss it.
+        let held = cfg!(feature = "bench") && plan.feature == Feature::FedHeapBytes;
+        assert_eq!(crate::heapfeed::holds_bytes(), held, "frame {n}, {place:?}");
         if place.is_some_and(|p| p.on) {
             FEATURES
                 .iter()

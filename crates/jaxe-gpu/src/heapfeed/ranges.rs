@@ -1,6 +1,14 @@
 //! CPU-owned pieces of the graphics heap and synchronization for mapped writes.
 
-use std::sync::Mutex;
+use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
+use std::sync::{Mutex, MutexGuard};
+use std::time::Instant;
+
+use crate::turns::{Feature, named};
+
+mod units;
+#[cfg(test)]
+mod writers;
 
 /// `[from, to)` without the ranges in `skip` (sorted and apart), in order.
 /// The final empty exclusion emits any trailing piece. Direct writes can
@@ -23,7 +31,8 @@ pub(super) fn outside(
 }
 
 /// Striped locks over 64 KiB heap segments, acquired in ascending order so
-/// concurrent overlapping announcements never interleave.
+/// concurrent overlapping announcements never interleave. ([`units`] does
+/// that by the bytes.)
 const STRIPE_COUNT: usize = 256;
 const STRIPE_SHIFT: u32 = 16;
 static STRIPES: [Mutex<()>; STRIPE_COUNT] = [const { Mutex::new(()) }; STRIPE_COUNT];
@@ -66,28 +75,115 @@ pub(crate) fn store_fence() {
     std::sync::atomic::fence(std::sync::atomic::Ordering::SeqCst);
 }
 
+/// `JAXE_FED_HEAP_BYTES`: whether the next write keeps others off its bytes alone ([`units`]).
+pub(crate) fn by_bytes() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    let usual = crate::perf_flags::trial(&ON, "JAXE_FED_HEAP_BYTES");
+    crate::turns::on(Feature::FedHeapBytes, usual)
+}
+
+/// What a write holds from its first byte until its last is out.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum Keeps {
+    /// The stripes it touches.
+    Stripes,
+    /// The 128 bytes it touches ([`units`]).
+    Units,
+    /// Both, the stripes first. Where the feature goes by turns this is the turn without it: a write
+    /// of the turn before may still be under way, and only what both hold keeps them apart.
+    Both,
+}
+
+impl Keeps {
+    fn now() -> Keeps {
+        match (by_bytes(), named(Feature::FedHeapBytes)) {
+            (true, _) => Keeps::Units,
+            (false, true) => Keeps::Both,
+            (false, false) => Keeps::Stripes,
+        }
+    }
+}
+
+/// Whether the next write holds its bytes, for the test of the turns.
+#[cfg(test)]
+pub(crate) fn holds_bytes() -> bool {
+    Keeps::now() != Keeps::Stripes
+}
+
 pub(super) fn direct_write(base: usize, a: usize, b: usize, write: impl FnOnce(*mut u8)) {
-    let write = || {
-        write((base + a) as *mut u8);
-        store_fence();
+    write_holding(Keeps::now(), base, a, b, write);
+}
+
+fn write_holding(keeps: Keeps, base: usize, a: usize, b: usize, write: impl FnOnce(*mut u8)) {
+    // Set by the first wait for another writer.
+    let mut since = None;
+    let mut wait = || {
+        since.get_or_insert_with(Instant::now);
+    };
+    let _stripes = (keeps != Keeps::Units).then(|| hold_stripes(a, b, &mut wait));
+    let _units = (keeps != Keeps::Stripes).then(|| units::hold(a, b, &mut wait));
+    if let Some(since) = since {
+        waited(since);
+    }
+    write((base + a) as *mut u8);
+    store_fence();
+}
+
+/// (Held, no more.)
+#[allow(dead_code)]
+enum Stripes {
+    One(MutexGuard<'static, ()>),
+    More(Vec<MutexGuard<'static, ()>>),
+}
+
+fn hold_stripes(a: usize, b: usize, wait: &mut impl FnMut()) -> Stripes {
+    let mut lock = |i: usize| {
+        STRIPES[i].try_lock().unwrap_or_else(|e| match e {
+            std::sync::TryLockError::Poisoned(e) => e.into_inner(),
+            std::sync::TryLockError::WouldBlock => {
+                wait();
+                STRIPES[i].lock().unwrap_or_else(|e| e.into_inner())
+            }
+        })
     };
     // Small draw records usually fit one stripe. Compare segment numbers
     // before wrapping them, since a large range can wrap back to its start.
     let first = a >> STRIPE_SHIFT;
     if first == (b - 1) >> STRIPE_SHIFT {
-        let _guard = STRIPES[first % STRIPE_COUNT]
-            .lock()
-            .unwrap_or_else(|e| e.into_inner());
-        return write();
+        return Stripes::One(lock(first % STRIPE_COUNT));
     }
 
     let set = stripes(a, b);
     let mut guards = Vec::with_capacity(set.iter().map(|w| w.count_ones() as usize).sum());
-    for i in stripe_order(set) {
-        guards.push(STRIPES[i].lock().unwrap_or_else(|e| e.into_inner()));
+    guards.extend(stripe_order(set).map(lock));
+    Stripes::More(guards)
+}
+
+/// Writes that waited for another writer since the last line: how many, their time and the longest,
+/// nanoseconds.
+static WAITED: [AtomicU64; 3] = [const { AtomicU64::new(0) }; 3];
+
+#[cold]
+fn waited(since: Instant) {
+    let ns = since.elapsed().as_nanos() as u64;
+    WAITED[0].fetch_add(1, Relaxed);
+    WAITED[1].fetch_add(ns, Relaxed);
+    WAITED[2].fetch_max(ns, Relaxed);
+}
+
+/// What the writers' waits for each other cost per frame, all threads together. In every build and
+/// with the switch off: it is what the switch can win.
+pub(super) fn line(frames: f64) {
+    let [writes, ns, longest] = WAITED.each_ref().map(|n| n.swap(0, Relaxed) as f64);
+    if writes > 0.0 {
+        tracing::info!(
+            "writes into the title's graphics heap that waited for another writer (JAXE_FED_HEAP_BYTES), per frame: \
+             {:.1}, {:.3} ms over all threads; the longest {:.3} ms",
+            writes / frames,
+            ns / 1e6 / frames,
+            longest / 1e6
+        );
     }
-    write();
-    drop(guards);
 }
 
 #[cfg(test)]

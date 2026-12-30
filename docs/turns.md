@@ -125,6 +125,7 @@ Repeat a lap before believing a small gain.
 | `slot-spread` | `JAXE_SLOT_SPREAD` | all view slots the title freed go back to its pool as soon as they may | a burst goes back in parts. Its gain is in single long frames, see below |
 | `heaps-apart` | `JAXE_HEAPS_APART` | a heap gets its memory inside `CreateHeap` | it is asked for apart, and only the heap's maker waits. Rare: its gain is in single long frames, see below |
 | `kept-answers` | `JAXE_KEPT_ANSWERS` | a thread remembers the last 4 places of the graphics heap it asked about | and the last 16 of it and 16 other buffers |
+| `fed-heap-bytes` | `JAXE_FED_HEAP_BYTES` | a write into the graphics heap keeps others off the 64 KiB around it, and off its own 128 bytes as well | off its own 128 bytes |
 | `overlay`, `present`, `wc` | `JAXE_OVERLAP_OVERLAY`, `JAXE_SPLIT_PRESENT`, `JAXE_WC_AVX2` | the older path of [frame diagnostics](frame-lab.md) | the newer |
 
 `feed-changed` and `upload-used` close pages to writes and the first write to one faults. What was closed in a B turn still faults in the A turn after it, and `upload-ranges` keeps its images in both. So A costs a little more than the feature switched off for good, and the gain found here is a little too small. If one of them is found equal, compare whole laps before giving it up. On an RX 6000 the launcher's profile has the compare of `upload-ranges` on for copies that are not written in place: there A is not what is played.
@@ -134,6 +135,8 @@ Repeat a lap before believing a small gain.
 `heaps-apart` leaves nothing behind that makes the next turn wrong either: whoever gets a heap gets it with its memory in both states, and nothing tells later how it was made. But a heap made in B is not made again in A, and few frames have one at all, so a lap by turns can only say that the usual frame does not suffer. What it is for shows in the log of any build, with the switch or without: `a heap was long to make` names each heap over 16 ms with the submissions the card had when its making began (`flying`) and how many were seen finished by its end (`landed`), and `heaps made by any thread` counts them. `flying` above 0 with `landed=0` time and again, without the switch, is the card standing still. With no such lines there is nothing for the switch to win.
 
 `kept-answers` costs a little where a thread asks about more buffers in turn than it remembers. How many asks it answers is in the log of a diagnostics build, in the line `the fed heap's copy found by address per frame`.
+
+`fed-heap-bytes` acts only where the graphics heap is written in place (the log says `one buffer in a GPU upload heap`). In such a run every write takes its 128 bytes, in A too, or a write of the last turn and one of this could meet. So A costs a few nanoseconds a write more than the switch left off. What there is to win is in the log of any build with the switch off: `writes into the title's graphics heap that waited for another writer`, with their time a frame over all threads. Under a millisecond a frame it is not worth a lap.
 
 `overlay` and `present` need the performance panel on the screen, all others want it hidden. The feature's own switch does not count in such a run. Everything else keeps its switch.
 

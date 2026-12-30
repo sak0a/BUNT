@@ -236,6 +236,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_FAST_HEAP_TABLES` | [perf_flags.rs](../crates/jaxe-gpu/src/perf_flags.rs) |
 | `JAXE_FAST_SIM` | [fast_sim.rs](../apps/jaxe/src/fast_sim.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_FAST_SIM_TRACE` | [profile.rs](../apps/jaxe/src/fast_sim/profile.rs) |
+| `JAXE_FED_HEAP_BYTES` | [ranges.rs](../crates/jaxe-gpu/src/heapfeed/ranges.rs), [writers.rs](../crates/jaxe-gpu/src/heapfeed/ranges/writers.rs) |
 | `JAXE_FED_HEAP_HIGH` | [residency.rs](../crates/jaxe-gpu/src/residency.rs) |
 | `JAXE_FEED_CHANGED` | [lasting.rs](../crates/jaxe-gpu/src/heapfeed/lasting.rs) |
 | `JAXE_FEED_CHECK` | [lasting.rs](../crates/jaxe-gpu/src/heapfeed/lasting.rs) |

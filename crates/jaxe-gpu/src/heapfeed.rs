@@ -58,6 +58,8 @@ mod ranges;
 pub(crate) use lasting::{card_writes, changed_only};
 pub use lasting::written_lasting;
 
+#[cfg(test)]
+pub(crate) use ranges::{by_bytes, holds_bytes};
 pub(crate) use ranges::store_fence;
 use ranges::{direct_write, outside};
 
@@ -1830,6 +1832,7 @@ pub(crate) fn report(frames: f64) {
 /// `copy_line`.)
 pub(crate) fn line(frames: f64) {
     lasting::line(frames);
+    ranges::line(frames);
     let c: [u64; 2 * EVENTS + 6] = std::array::from_fn(|i| COUNTS[i].swap(0, Ordering::Relaxed));
     if !made() {
         return;

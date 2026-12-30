@@ -106,6 +106,10 @@ pub(crate) enum Feature {
     /// `JAXE_KEPT_ANSWERS`: read as a thread keeps an answer of the table of title buffers and as it looks for one.
     /// What B kept is right by the count of the table's changes whichever state asks; A only looks at fewer.
     KeptAnswers,
+    /// `JAXE_FED_HEAP_BYTES`: read once a write into the title's graphics heap, which holds the 128 bytes it touches
+    /// in both states and the 64 KiB around them only while this is off ([`named`], `crate::heapfeed`). So writes of
+    /// two turns keep apart by what both hold.
+    FedHeapBytes,
 }
 
 /// What the engine can tell of a feature in a frame.
@@ -129,7 +133,7 @@ const fn entry(feature: Feature, name: &'static str, tells: Tells) -> Entry {
 }
 
 /// By number, from [`Feature::Same`] on. The first five names are `JAXE_ROTATE`'s.
-const FEATURES: [Entry; 26] = [
+const FEATURES: [Entry; 27] = [
     entry(Feature::Same, "same", Tells::Nothing),
     entry(Feature::Overlay, "overlay", Tells::Acted),
     entry(Feature::Present, "present", Tells::Acted),
@@ -156,6 +160,7 @@ const FEATURES: [Entry; 26] = [
     entry(Feature::SlotSpread, "slot-spread", Tells::Acted),
     entry(Feature::HeapsApart, "heaps-apart", Tells::Acted),
     entry(Feature::KeptAnswers, "kept-answers", Tells::Asked),
+    entry(Feature::FedHeapBytes, "fed-heap-bytes", Tells::Asked),
 ];
 
 const FRAMES: u32 = 32;
