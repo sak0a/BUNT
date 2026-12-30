@@ -1,18 +1,17 @@
-//! `JAXE_GROUP_COUNTS`, in every build: the most groups in x that a dispatch
+//! `JAXE_GROUP_COUNTS=1`, in every build: the most groups in x that a dispatch
 //! asked for, by program, over the run, and how often one asked for more than
-//! the card allows.
+//! the card allows. Off unless asked for: it adds work of ours to the card,
+//! and what that costs is not measured.
 //!
 //! D3D12 leaves a dispatch of more than 65,535 groups in a dimension
 //! undefined, or of more than the driver says it runs with one group in y and
 //! z (`crate::cardcaps`). A record is executed as the title made it unless its
 //! program is known to pass that ([`super::bounded`]). This says which do.
+//! Cards were lost at one that can (docs/amd/ray-binning-hangs.md).
 //!
-//! - Unset: the programs that trace rays, where the title's own record is what
-//!   runs. Cards were lost at one of them (docs/amd/ray-binning-hangs.md). One
-//!   line after a minute, another when a dispatch passed the limit, one at the
-//!   end. Nothing where the driver allows more groups than any picture makes.
-//! - `1`: every program, and a line each minute that has a higher count.
-//! - `0`: none.
+//! A line each minute that has a higher count gives the highest ones. Another
+//! names the programs past the limit, or says none was: after a minute, when
+//! there are more, and at the end of the run.
 //!
 //! Ahead of each dispatch one group of ours reads the record and raises the
 //! program's words in a buffer the CPU has mapped. The words only grow, so
@@ -63,59 +62,13 @@ fn past([x, y, z]: [u32; 3], allowed: u32) -> bool {
     x > if y.max(z) > 1 { PART } else { allowed } || y.max(z) > PART
 }
 
-/// Which programs are looked at.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-enum Watch {
-    None,
-    /// Those that trace rays, executed as the title made them.
-    Rays,
-    All,
+fn asked(value: Option<&str>) -> bool {
+    value.is_some_and(|v| v.trim() == "1")
 }
 
-/// Groups in x that no picture the title makes comes near: its reflections'
-/// rays at 3840x2160 are 522,240 at the most ([`super::ray_groups`]).
-const ENOUGH: u32 = 1 << 20;
-
-impl Watch {
-    fn of(value: Option<&str>, allowed: u32) -> Self {
-        match value.map(str::trim) {
-            Some("1") => Watch::All,
-            Some("0") => Watch::None,
-            _ if allowed >= ENOUGH => Watch::None,
-            _ => Watch::Rays,
-        }
-    }
-
-    fn takes(self, rays: bool, as_made: bool) -> bool {
-        match self {
-            Watch::None => false,
-            Watch::Rays => rays && as_made,
-            Watch::All => true,
-        }
-    }
-}
-
-fn watch() -> Watch {
-    static WATCH: OnceLock<Watch> = OnceLock::new();
-    *WATCH.get_or_init(|| {
-        let asked = std::env::var("JAXE_GROUP_COUNTS").ok();
-        match Watch::of(asked.as_deref(), crate::cardcaps::most_groups()) {
-            // Without enhanced barriers a record would need a state for this
-            // read. No card that traces rays is without them.
-            Watch::Rays if crate::barriers::legacy::enabled() => Watch::None,
-            watch => watch,
-        }
-    })
-}
-
-/// Whether the dispatches of program `hash` are looked at. `structures`: it
-/// reads ray tracing structures. `as_made`: the title's own record runs, not a
-/// copy of ours in parts or cut to the limit.
-pub(crate) fn watched(hash: &str, structures: bool, as_made: bool) -> bool {
-    match watch() {
-        Watch::None => false,
-        watch => watch.takes(super::guard_rt(hash, structures), as_made),
-    }
+pub(crate) fn on() -> bool {
+    static ON: OnceLock<bool> = OnceLock::new();
+    *ON.get_or_init(|| asked(std::env::var("JAXE_GROUP_COUNTS").ok().as_deref()))
 }
 
 struct Words {
@@ -157,7 +110,6 @@ fn words() -> Option<&'static Words> {
                 buffer.GetGPUVirtualAddress()
             };
             tracing::info!(
-                watch = ?watch(),
                 allowed = crate::cardcaps::most_groups(),
                 "indirect: the most groups by program are counted (JAXE_GROUP_COUNTS)"
             );
@@ -174,7 +126,9 @@ fn words() -> Option<&'static Words> {
 /// The programs seen, in the order of their words, and the counts said last.
 #[derive(Default)]
 struct Seen {
-    programs: Vec<Box<str>>,
+    /// With whether the title's own record is what runs, not a copy of ours in
+    /// parts or cut to the limit.
+    programs: Vec<(Box<str>, bool)>,
     said: Vec<u32>,
     /// Of dispatches whose groups the title gave itself, those past the limit:
     /// the program, how many, and their most groups in x.
@@ -191,11 +145,11 @@ static SEEN: Mutex<Seen> = Mutex::new(Seen {
 });
 
 impl Seen {
-    fn word(&mut self, hash: &str) -> Option<u32> {
-        let at = match self.programs.iter().position(|p| &**p == hash) {
+    fn word(&mut self, hash: &str, as_made: bool) -> Option<u32> {
+        let at = match self.programs.iter().position(|(p, made)| &**p == hash && *made == as_made) {
             Some(at) => at,
             None if self.programs.len() < PROGRAMS => {
-                self.programs.push(hash.into());
+                self.programs.push((hash.into(), as_made));
                 self.programs.len() - 1
             }
             None => return None,
@@ -224,7 +178,7 @@ impl Seen {
         let named: Vec<_> = by_count
             .iter()
             .take(NAMED)
-            .map(|(n, p)| format!("{p} {n}"))
+            .map(|(n, (p, as_made))| format!("{p} {n}{}", if *as_made { "" } else { " in parts or cut" }))
             .collect();
         let line = format!(
             "indirect: most groups in x of one dispatch, since the start: {} ({} programs, {over} past the \
@@ -247,8 +201,9 @@ impl Seen {
 
     /// The dispatches past the `allowed` groups by program, or that there was
     /// none, `words` being what the card counted: [the most groups in x, the
-    /// dispatches past the limit]. Nothing if no program was looked at, or if
-    /// not `again` and no dispatch past it is new.
+    /// dispatches past the limit]. Those run in parts or cut to the limit do not
+    /// count. Nothing if no program was looked at, or if not `again` and no
+    /// dispatch past it is new.
     fn verdict(
         &mut self,
         words: impl Fn(usize) -> [u32; WORDS],
@@ -259,7 +214,8 @@ impl Seen {
             .programs
             .iter()
             .enumerate()
-            .map(|(at, program)| (&**program, words(at)))
+            .filter(|(_, (_, as_made))| *as_made)
+            .map(|(at, (program, _))| (&**program, words(at)))
             .filter(|(_, [most, _])| *most != 0)
             .collect();
         let mut over: Vec<_> = seen
@@ -305,7 +261,7 @@ impl Seen {
 pub(crate) fn direct(groups: [u32; 3], hash: impl FnOnce() -> Option<Box<str>>) {
     if groups.into_iter().all(|n| n <= PART)
         || !past(groups, crate::cardcaps::most_groups())
-        || watch() == Watch::None
+        || !on()
     {
         return;
     }
@@ -331,9 +287,15 @@ pub(crate) fn say_at_the_end() {
 }
 
 /// Records, in `list`, the look at the record at `src` of a dispatch of
-/// program `hash`. Leaves the list's compute root signature and pipeline
-/// ours: true if it did, for the caller to bind its own again.
-pub(crate) fn record(list: &HostList, (src, offset): (&ID3D12Resource, u64), hash: &str) -> bool {
+/// program `hash`. `as_made`: that record is what runs, not a copy of ours in
+/// parts or cut to the limit. Leaves the list's compute root signature and
+/// pipeline ours: true if it did, for the caller to bind its own again.
+pub(crate) fn record(
+    list: &HostList,
+    (src, offset): (&ID3D12Resource, u64),
+    hash: &str,
+    as_made: bool,
+) -> bool {
     let Some(words) = words() else { return false };
     if validate_layout((2, 12, 1), offset, None).is_none() {
         return false;
@@ -341,7 +303,7 @@ pub(crate) fn record(list: &HostList, (src, offset): (&ID3D12Resource, u64), has
     let program = {
         let mut seen = SEEN.lock().unwrap_or_else(|e| e.into_inner());
         look(&mut seen, words);
-        seen.word(hash)
+        seen.word(hash, as_made)
     };
     let Some(program) = program else { return false };
     // SAFETY: a live buffer.
@@ -376,11 +338,9 @@ fn look(seen: &mut Seen, words: &Words) {
         return;
     }
     NEXT.store(now + EACH_MS, Relaxed);
-    let line = match watch() {
-        Watch::All => seen.line(|at| words.read(at)[0]),
-        _ => seen.verdict(|at| words.read(at), crate::cardcaps::most_groups(), false),
-    };
-    if let Some(line) = line {
+    let highest = seen.line(|at| words.read(at)[0]);
+    let past = seen.verdict(|at| words.read(at), crate::cardcaps::most_groups(), false);
+    for line in highest.into_iter().chain(past) {
         tracing::info!("{line}");
     }
 }
@@ -400,7 +360,7 @@ mod tests {
             "a",
             "b",
         ]
-        .map(|hash| seen.word(hash).unwrap())
+        .map(|hash| seen.word(hash, true).unwrap())
         .into();
         assert_eq!(words, [0, 1, 0, 2, 3]);
         let mut most = [65_535, 65_536, 0, 5];
@@ -419,33 +379,34 @@ mod tests {
             "{line}"
         );
         // A program seen since then counts from nothing.
-        assert_eq!(seen.word("c"), Some(4));
+        assert_eq!(seen.word("c", true), Some(4));
         assert_eq!(seen.line(|at| most.get(at).copied().unwrap_or(0)), None);
         assert!(seen.line(|at| most.get(at).copied().unwrap_or(1)).is_some());
     }
 
     #[test]
-    fn unset_looks_at_the_ray_programs_that_run_as_made_and_at_nothing_else() {
-        let unset = Watch::of(None, PART);
-        // The program cards were lost at reads its structures through a
-        // replacement and is known by name.
-        assert!(super::super::guard_rt("6d7fe7745ab9c6d8", false));
-        assert!(unset.takes(true, true));
-        assert!(!unset.takes(false, true), "a program that traces nothing");
-        assert!(!unset.takes(true, false), "one executed in parts, or cut");
-        // Asked for by hand, as ever: every program, or none.
-        for (value, takes) in [("1", true), (" 1 ", true), ("0", false)] {
-            let by_hand = Watch::of(Some(value), PART);
-            assert_eq!(by_hand.takes(false, false), takes, "{value}");
-            assert_eq!(by_hand.takes(true, true), takes, "{value}");
+    fn nothing_is_counted_unless_asked_for() {
+        for value in [None, Some(""), Some("0"), Some("2"), Some("on")] {
+            assert!(!asked(value), "{value:?}");
         }
-        assert_eq!(Watch::of(Some(""), PART), unset);
-        // A driver that runs more groups than a picture makes has none past it.
-        let rays = super::super::ray_groups(((3840, 2160), true));
-        assert!(rays > PART && rays < ENOUGH, "{rays}");
-        assert_eq!(Watch::of(None, ENOUGH), Watch::None);
-        assert_eq!(Watch::of(None, rays), Watch::Rays);
-        assert_eq!(Watch::of(Some("1"), u32::MAX), Watch::All);
+        assert!(asked(Some("1")) && asked(Some(" 1 ")));
+        assert!(std::env::var_os("JAXE_GROUP_COUNTS").is_none());
+        assert!(!on(), "a dispatch gets one of ours ahead of it");
+    }
+
+    /// The reflections' filters ask for more by design and run in parts.
+    #[test]
+    fn a_dispatch_run_in_parts_is_none_past_the_limit() {
+        let mut seen = Seen::default();
+        assert_eq!([seen.word("a", false), seen.word("a", true)], [Some(0), Some(1)]);
+        let card = [[90_000, 12], [65_535, 0]];
+        let line = seen.verdict(|at| card[at], PART, false).unwrap();
+        assert!(line.contains("no dispatch past") && line.contains("were 65535, of a"), "{line}");
+        let line = seen.line(|at| card[at][0]).unwrap();
+        assert!(line.contains(": a 90000 in parts or cut, a 65535 (2 programs, 1 past"), "{line}");
+        // The same counts of a record that ran as made.
+        let line = seen.verdict(|at| card[1 - at], PART, false).unwrap();
+        assert!(line.contains(" 12 dispatches past ") && line.contains(": a 12 (most 90000)"), "{line}");
     }
 
     #[test]
@@ -465,7 +426,7 @@ mod tests {
         let mut seen = Seen::default();
         assert_eq!(seen.verdict(|_| [9, 9], PART, true), None, "nothing looked at");
         for hash in ["6d7fe7745ab9c6d8", "f22a76fcb967ee59", "a"] {
-            seen.word(hash).unwrap();
+            seen.word(hash, true).unwrap();
         }
         assert_eq!(seen.verdict(|_| [0; 2], PART, false), None, "nothing counted yet");
         let mut card = [[32_640, 0], [8_160, 0], [0, 0]];
@@ -504,8 +465,10 @@ mod tests {
             source.lines().filter(|l| !l.trim_start().starts_with("//")).collect::<Vec<_>>().join("\n")
         };
         let draw = code(include_str!("../draw.rs"));
-        assert_eq!(draw.matches("asked::watched(").count(), 1);
+        let (before, _) = draw.split_once("asked::record(").expect("no indirect one");
         assert_eq!(draw.matches("asked::record(").count(), 1);
+        // Only where asked for.
+        assert!(before.rfind("&& crate::indirect::asked::on()").is_some_and(|at| before.len() - at < 400));
         let (_, after) = draw.split_once("asked::direct([x, y, z]").expect("no direct one");
         assert!(after.find(".Dispatch(x, y, z)").is_some_and(|at| at < 300));
         let blobs = code(include_str!("../pipeline/blobs.rs"));
@@ -518,10 +481,10 @@ mod tests {
     fn a_program_past_the_last_word_is_left_out() {
         let mut seen = Seen::default();
         for i in 0..PROGRAMS {
-            assert_eq!(seen.word(&i.to_string()), Some(i as u32));
+            assert_eq!(seen.word(&i.to_string(), true), Some(i as u32));
         }
-        assert_eq!(seen.word("one more"), None);
-        assert_eq!(seen.word("0"), Some(0));
+        assert_eq!(seen.word("one more", true), None);
+        assert_eq!(seen.word("0", true), Some(0));
     }
 
     #[test]

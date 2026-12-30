@@ -10439,12 +10439,11 @@ impl State {
             let counted = kind == DISPATCH
                 && max == 1
                 && count.is_none()
+                && crate::indirect::asked::on()
                 && p.stages.first().is_some_and(|s| {
-                    use crate::indirect::asked;
-                    let structures = s.heap_structures || s.plan.structures;
                     let as_made = parts.is_none() && !rt_checked;
-                    asked::watched(&s.shader.hash, structures, as_made)
-                        && asked::record(list, (&args.buffer, offset), &s.shader.hash)
+                    let record = (&args.buffer, offset);
+                    crate::indirect::asked::record(list, record, &s.shader.hash, as_made)
                 });
             // (A clamp, a check or a count bound its own compute pipeline and root.)
             if parts.is_some() || mesh_check.is_some() || rt_checked || checked || counted {
