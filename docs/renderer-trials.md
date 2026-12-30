@@ -16,6 +16,17 @@ Use the [standby and lighting guide](screen-light-and-standby.md) to set up each
 
 Check the same camera at night and in daylight. Move across the shoreline, turn past headlights, enter an interior, then pause and resume RT during streaming. Compare exposure, reflections, movement and the first frame after resume separately.
 
+## Shader loops
+
+A translated loop whose end depends on data is left after 128 rounds in a pixel shader, 256 in a vertex or mesh shader and 4,096 in a compute shader or in a loop that works through the values of a wave, so that one that never ends does not hang the graphics card. The game's own longer loops are cut there too.
+
+| Trial | What changes |
+|---|---|
+| `JAXE_LOOP_REPORT=1` | The log names each loop that was stopped so, with its program and place, once. Search for `loop report`. A line with 0 loops after a session means that none was cut in it. Pixel shaders with such a loop may lose early depth tests, so do not measure with it. |
+| `JAXE_SHADER_LOOP_LIMIT=<rounds>` | One limit for every stage, for example `65536`. If a scene then loses the graphics card, a loop in it never ends. |
+
+Either one makes Jaxe translate every shader again under a key of its own. The ordinary translations stay. Prepare the shaders with the same switch set before you play.
+
 ## Scheduling and streaming
 
 | Trial | Prerequisite | What changes |

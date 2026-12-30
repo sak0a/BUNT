@@ -211,7 +211,7 @@ fn build(identity: Identity) -> &'static [u8; 32] {
         if limit != jaxe_shader::emit::DEFAULT_LOOP_LIMIT {
             tracing::info!(
                 limit,
-                "JAXE_SHADER_LOOP_LIMIT: translated loops stop sooner"
+                "JAXE_SHADER_LOOP_LIMIT: translated loops of every stage are left after so many rounds"
             );
         }
         let mut hash = blake3::Hasher::new();

@@ -255,32 +255,27 @@ pub use shader::{
 };
 pub use shader::{LOOP_REPORT_ENTRIES, loop_report_read, loop_report_slot};
 
-/// The loop limit without an override: 2^20.
+/// The loop limit without an override, 2^20: each stage has its own then, which
+/// is lower (`lower`'s `limit`).
 pub const DEFAULT_LOOP_LIMIT: u32 = lower::LOOP_LIMIT;
 
 /// The iteration count after which a translated loop is left, per lane and
 /// per entry into the loop: [`DEFAULT_LOOP_LIMIT`].
 ///
-/// With the `diagnostics` feature, `JAXE_SHADER_LOOP_LIMIT` (decimal or
-/// `0x` hex, at least 1) sets it instead. A loop that hits the limit in
-/// every lane of a full-screen pass still runs for seconds (2^20 times a
-/// 4K screen is about 10^13 iterations); a much lower limit shows whether
-/// such loops are what makes a frame slow. The value is part of the
+/// `JAXE_SHADER_LOOP_LIMIT` (decimal or `0x` hex, at least 1) sets one for
+/// every stage instead, below 2^20 in any case: a loop that hits the limit in
+/// every lane of a full-screen pass runs for seconds there (2^20 times a
+/// 4K screen is about 10^13 iterations). A higher one than the stages' runs
+/// the loops they cut short to their end, a much lower one shows whether
+/// loops that never end are what makes a frame slow. The value is part of the
 /// translation, so the shader cache must key on it (`jaxe-gpu`'s does).
 pub fn loop_limit() -> u32 {
     static LIMIT: std::sync::OnceLock<u32> = std::sync::OnceLock::new();
-    *LIMIT.get_or_init(|| {
-        if cfg!(feature = "diagnostics") {
-            parse_loop_limit(std::env::var("JAXE_SHADER_LOOP_LIMIT").ok().as_deref())
-        } else {
-            lower::LOOP_LIMIT
-        }
-    })
+    *LIMIT.get_or_init(|| parse_loop_limit(std::env::var("JAXE_SHADER_LOOP_LIMIT").ok().as_deref()))
 }
 
 /// Whether a lane stopped by the iteration limit ([`loop_limit`]) says so:
-/// with the `diagnostics` feature and `JAXE_LOOP_REPORT` set (not `0`),
-/// the back edge that stops it stores the program's hash and the loop
+/// with `JAXE_LOOP_REPORT` set (not `0`), the back edge that stops it stores the program's hash and the loop
 /// header's console offset into the host's report buffer
 /// ([`loop_report_slot`], `shader::Shader::report_loop`), and the host says
 /// each loop once (`jaxe-gpu`'s `loopreport`). So one run names every
@@ -292,10 +287,7 @@ pub fn loop_limit() -> u32 {
 /// card may run without early depth tests.
 pub fn loop_report() -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    *ON.get_or_init(|| {
-        cfg!(feature = "diagnostics")
-            && std::env::var_os("JAXE_LOOP_REPORT").is_some_and(|v| v != "0")
-    })
+    *ON.get_or_init(|| std::env::var_os("JAXE_LOOP_REPORT").is_some_and(|v| v != "0"))
 }
 
 /// Whether D3D12 here is vkd3d-proton, not Microsoft's runtime on the card maker's own Windows driver: always
@@ -1015,7 +1007,8 @@ fn parse_shader_opt(value: Option<&str>) -> u32 {
 }
 
 /// `JAXE_SHADER_LOOP_LIMIT`'s value; the default when it is unset,
-/// unreadable or 0.
+/// unreadable or 0. (The default itself stands for the stages' own limits, so
+/// what is asked for stays below it.)
 fn parse_loop_limit(value: Option<&str>) -> u32 {
     let parsed = value
         .map(str::trim)
@@ -1024,7 +1017,7 @@ fn parse_loop_limit(value: Option<&str>) -> u32 {
             None => v.parse().ok(),
         });
     match parsed {
-        Some(n) if n > 0 => n,
+        Some(n) if n > 0 => n.min(lower::LOOP_LIMIT - 1),
         _ => lower::LOOP_LIMIT,
     }
 }

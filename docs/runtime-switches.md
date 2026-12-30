@@ -394,7 +394,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_LOCAL_SHADOW_ISOLATION` | [local_shadow.rs](../crates/jaxe-gpu/src/local_shadow.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_LOG` | [logging.rs](../crates/jaxe-core/src/logging.rs), [freeze.rs](../crates/jaxe-gpu/src/freeze.rs), [ahead.rs](../crates/jaxe-gpu/src/heaps/ahead.rs), [hitches.rs](../crates/jaxe-gpu/src/host/hitches.rs), [threads.rs](../crates/jaxe-gpu/src/overlay/threads.rs), [tests.rs](../crates/jaxe-gpu/src/pipeline/offline/check/tests.rs), [store.rs](../crates/jaxe-hle/src/modules/dstorage/store.rs), [gameinput.rs](../crates/jaxe-hle/src/modules/gameinput.rs), [crash.rs](../crates/jaxe-loader/src/crash.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_LOOP_FOLD` | [mod.rs](../crates/jaxe-shader/src/emit/mod.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs), [probe.rs](../crates/jaxe-shader/tests/probe.rs) |
-| `JAXE_LOOP_REPORT` | [loopreport.rs](../crates/jaxe-gpu/src/loopreport.rs), [mod.rs](../crates/jaxe-shader/src/emit/mod.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs) |
+| `JAXE_LOOP_REPORT` | [loopreport.rs](../crates/jaxe-gpu/src/loopreport.rs), [lower.rs](../crates/jaxe-shader/src/emit/lower.rs), [mod.rs](../crates/jaxe-shader/src/emit/mod.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs) |
 | `JAXE_LOW_BANK` | [xmem.rs](../crates/jaxe-hle/src/modules/xmem.rs) |
 | `JAXE_MAP_DRAG_INVERT` | [native_mouse.rs](../crates/jaxe-hle/src/modules/gameinput/native_mouse.rs) |
 | `JAXE_MAP_DRAG_SENS` | [native_mouse.rs](../crates/jaxe-hle/src/modules/gameinput/native_mouse.rs) |
@@ -656,7 +656,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_SEND_AS_PREPARED` | [sendprep.rs](../crates/jaxe-gpu/src/host/sendprep.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_SEND_AS_PREPARED_PARTS` | [sendprep.rs](../crates/jaxe-gpu/src/host/sendprep.rs) |
 | `JAXE_SHADER_AUDIT` | [shader_cache.rs](../crates/jaxe-gpu/src/shader_cache.rs) |
-| `JAXE_SHADER_LOOP_LIMIT` | [shader_cache.rs](../crates/jaxe-gpu/src/shader_cache.rs), [mod.rs](../crates/jaxe-shader/src/emit/mod.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs) |
+| `JAXE_SHADER_LOOP_LIMIT` | [shader_cache.rs](../crates/jaxe-gpu/src/shader_cache.rs), [lower.rs](../crates/jaxe-shader/src/emit/lower.rs), [mod.rs](../crates/jaxe-shader/src/emit/mod.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs) |
 | `JAXE_SHADER_MIGRATE` | [shader_cache.rs](../crates/jaxe-gpu/src/shader_cache.rs) |
 | `JAXE_SHADER_NAMES` | [cardzones.rs](../crates/jaxe-gpu/src/cardzones.rs) |
 | `JAXE_SHADER_NONUNIFORM_HELPER` | [mod.rs](../crates/jaxe-shader/src/emit/mod.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs) |

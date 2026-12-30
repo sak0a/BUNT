@@ -118,6 +118,7 @@ pub(crate) fn report() {
         "dropped work totals"
     );
     crate::shortcuts::report();
+    crate::loopreport::report();
 }
 
 // Trace deltas belong to the interval in which the operation was recorded.

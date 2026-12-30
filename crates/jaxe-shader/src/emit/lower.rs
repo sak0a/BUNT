@@ -18926,6 +18926,54 @@ pub(super) mod int_image_load_tests {
         emit_image_load_cs(&body)
     }
 
+    /// A loop that runs as long as a root constant says is left after the rounds of its stage,
+    /// or after those asked for, and with the report the lanes it stops say where.
+    #[test]
+    fn a_loop_ends_at_the_limit_asked_for_and_says_so() {
+        const EXPECT: &str = "LOOP_TEST_EXPECTS";
+        let code = group_memory_cs(&[
+            s_mov_b32(12, 0x80),
+            0x800C_810C,             // s_add_u32 s12, s12, 1
+            0xBF0A_000C,             // s_cmp_lt_u32 s12, s0
+            0xBF85_0000 | 0xFFFD,    // s_cbranch_scc1 to the addition
+            vop1(0x001, 0, 12),      // v_mov_b32 v0, s12
+        ]);
+        if let Ok(expected) = std::env::var(EXPECT) {
+            let (limit, said) = expected.split_once(' ').unwrap();
+            let at = code.chunks(4).position(|w| w == 0x800C_810Cu32.to_le_bytes()).unwrap() as u32 * 4;
+            let ints: Vec<u64> = dxil_records(&emit_group_memory_cs(&code))
+                .into_iter()
+                .filter(|r| (r.0, r.1) == (11, 4))
+                .map(|r| r.2[0] >> 1)
+                .collect();
+            let has = |n: u32| ints.contains(&u64::from(n));
+            assert!(has(limit.parse().unwrap()), "{expected}: {ints:?}");
+            assert_eq!(has(1 << 12), limit == "4096");
+            let mark = super::super::shader::loop_report_entry(super::super::by_hash::current_hash(), at).1[3];
+            assert_eq!(has(mark), said == "said", "{expected}: {ints:?}");
+            return;
+        }
+        let name = std::thread::current().name().unwrap().to_owned();
+        for (limit, report, expected) in [
+            ("", "0", "4096 silent"),
+            ("70000", "0", "70000 silent"),
+            ("0x100000", "0", "1048575 silent"),
+            ("", "1", "4096 said"),
+            ("300", "1", "300 said"),
+        ] {
+            let run = std::process::Command::new(std::env::current_exe().unwrap())
+                .args(["--exact", &name, "--nocapture"])
+                .env("JAXE_SHADER_LOOP_LIMIT", limit)
+                .env("JAXE_LOOP_REPORT", report)
+                .env(EXPECT, expected)
+                .output()
+                .unwrap();
+            let told = String::from_utf8_lossy(&run.stderr);
+            assert!(run.status.success(), "{limit:?} {report}: {told}");
+            assert!(String::from_utf8_lossy(&run.stdout).contains("1 passed"));
+        }
+    }
+
     /// The program's v1 to v4 are its first four root constants; it stores v0.
     pub(in crate::emit) fn emit_image_load_cs(body: &[u32]) -> Vec<u8> {
         // s0..s3: root constants -> v1..v4 (v1,v2 = 2D coords, v3 = aux)

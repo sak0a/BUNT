@@ -1,4 +1,4 @@
-//! The loop report (diagnostics builds, `JAXE_LOOP_REPORT=1`): which
+//! The loop report (`JAXE_LOOP_REPORT=1`): which
 //! translated loops end at the translator's iteration limit and not by
 //! their own test (`jaxe_shader::emit::loop_report`).
 //!
@@ -6,7 +6,7 @@
 //! lane, its program's hash and the loop header's console offset into a
 //! buffer every view heap shows at one slot
 //! (`jaxe_shader::emit::loop_report_slot`, [`show`]). The buffer lies in
-//! memory the CPU maps: [`report`], with the diagnostics report, says each
+//! memory the CPU maps: [`report`], every five seconds, says each
 //! loop the first time its entry is found, and clears what it read, so an
 //! entry two loops share shows both in turn.
 
@@ -37,7 +37,7 @@ fn made() -> Option<&'static Made> {
     MADE.get_or_init(|| {
         let (buffer, data) = host()?.shared_buffer(Pool::Diagnostics, DWORDS as u64 * 4)?;
         crate::host::name(&buffer, || "loop report".into());
-        tracing::debug!(
+        tracing::info!(
             slot = jaxe_shader::emit::loop_report_slot(),
             "loop report: translated loops stopped by the iteration limit are named (JAXE_LOOP_REPORT)"
         );
@@ -111,12 +111,12 @@ pub(crate) fn report() {
         .map(|k| k.0)
         .collect::<std::collections::BTreeSet<_>>()
         .len();
-    tracing::debug!(
+    tracing::info!(
         loops = found.len(),
         programs,
         stopped_again = again,
         torn_entries = torn,
-        "  loop report: loops stopped by the iteration limit since the start, their programs, those found again \
+        "loop report: loops stopped by the iteration limit since the start, their programs, those found again \
          since the last report, entries read in the middle of a store"
     );
 }

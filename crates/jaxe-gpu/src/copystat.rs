@@ -1515,7 +1515,6 @@ pub(crate) fn log(frames: f64) {
     crate::sharpen::report(frames);
     crate::dlssfg::report(frames);
     crate::rt::report(frames);
-    crate::loopreport::report();
     crate::query::report(frames);
     crate::texevents::report(frames);
     crate::formatviews::report(frames);

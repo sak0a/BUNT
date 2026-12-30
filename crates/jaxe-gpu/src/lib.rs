@@ -152,7 +152,6 @@ mod local_shadow;
 mod lighting_probe;
 pub use lighting_probe::set_lighting_ui;
 pub mod list;
-#[cfg(feature = "diagnostics")]
 mod loopreport;
 mod mesh_emu;
 mod mesh_report;

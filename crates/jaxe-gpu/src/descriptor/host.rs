@@ -723,7 +723,7 @@ impl HostHeap {
         } else if !sampler && crate::lighting_probe::stats::requested() {
             // Reserve the heap view, loop report and private lighting counters.
             3
-        } else if cfg!(feature = "diagnostics") && jaxe_shader::emit::loop_report() {
+        } else if jaxe_shader::emit::loop_report() {
             2
         } else {
             1
@@ -806,7 +806,6 @@ impl HostHeap {
                 h.step,
                 [dynamic_base, dynamic_base + SINGLES, slots_end],
             );
-            #[cfg(feature = "diagnostics")]
             crate::loopreport::show(&h, dynamic_base);
             crate::lighting_probe::stats::show(&h, dynamic_base);
             crate::mesh_report::show(&h, dynamic_base);
