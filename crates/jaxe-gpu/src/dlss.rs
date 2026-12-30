@@ -263,16 +263,31 @@ fn taken() -> u64 {
     }
 }
 
+/// One frame reset is asked for with nothing changed ([`ask_reset`]).
+static RESET_ASKED: AtomicBool = AtomicBool::new(false);
+
+/// Asks for the title's frame reset, once, with every setting as it is: the
+/// request a change of the upscaler raises. False where the title's request
+/// or its render thread is not hooked.
+pub fn ask_reset() -> bool {
+    let can = live();
+    if can {
+        RESET_ASKED.store(true, Relaxed);
+    }
+    can
+}
+
 /// The title's render thread begins a frame: while what is asked is not
-/// what the title was answered with, its request for the frame reset is
-/// raised, here and on this thread so that the frame's end finds it at its
+/// what the title was answered with, or a reset is asked for by itself, its
+/// request for the frame reset is raised, here and on this thread so that the frame's end finds it at its
 /// first test (module comment), and at every frame until the reset has
 /// taken it.
 pub fn render_frame_begins() {
     crate::freeze::i_am(crate::freeze::Role::Render);
     let request = RESET_REQUEST.load(Relaxed);
     let taken = TAKEN.load(Relaxed);
-    if request != 0 && taken != NOT_TAKEN && taken != asked_for() {
+    let wanted = RESET_ASKED.load(Relaxed) || taken != asked_for();
+    if request != 0 && taken != NOT_TAKEN && wanted {
         // SAFETY: the title's global in its mapped image, a byte its own
         // code sets to 1 (`frame_reset_request`) and reads on its update
         // and render threads.
@@ -299,6 +314,7 @@ pub(crate) fn on() -> bool {
 /// The title's frame reset is about to set its output and render size, the
 /// first thing it makes again: what is asked is taken from here on.
 pub fn resetting() {
+    RESET_ASKED.store(false, Relaxed);
     crate::slotfree::frame_reset();
     crate::cardmem::frame_reset();
     let asked = asked_for();
@@ -1699,4 +1715,34 @@ pub(crate) fn report(frames: f64) {
         RELEASED.load(Relaxed),
         FORCED.load(Relaxed),
     );
+}
+
+/// `JAXE_LOAD_RESET=once`: the request is up from the ask until the reset has
+/// begun and not after it, so the title resets once.
+#[test]
+fn a_reset_asked_for_by_itself_is_raised_until_it_begins_and_once() {
+    use std::sync::atomic::AtomicU8;
+    static REQUEST: AtomicU8 = AtomicU8::new(0);
+    let frame = || {
+        render_frame_begins();
+        REQUEST.swap(0, Relaxed)
+    };
+    assert!(!ask_reset(), "nothing is hooked");
+    reset_hooked(REQUEST.as_ptr() as usize);
+    assert!(!ask_reset(), "the render thread is not");
+    render_thread_hooked();
+    TAKEN.store(asked_for(), Relaxed);
+    assert_eq!(frame(), 0, "nothing changed");
+    assert!(ask_reset());
+    assert_eq!([frame(), frame()], [1, 1]);
+    resetting();
+    assert_eq!([frame(), frame()], [0, 0]);
+    // A change of the upscaler's still asks as before.
+    TAKEN.store(asked_for() ^ 1, Relaxed);
+    assert_eq!(frame(), 1);
+    resetting();
+    assert_eq!(frame(), 0);
+    reset_hooked(0);
+    RENDER_THREAD.store(false, Relaxed);
+    TAKEN.store(NOT_TAKEN, Relaxed);
 }

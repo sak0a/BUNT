@@ -61,6 +61,8 @@ A `freeze` line says each one, after a burst at most one every five seconds and 
 
 An ordinary frame costs two atomic stores, and each of the calls above two readings of the clock. The watcher sleeps until the frame under way would be a long one, and asks Windows only then. Under Wine it knows the notes of the engine alone. `JAXE_FREEZE=0` turns all of it off, `JAXE_FREEZE_STACKS=0` the stacks.
 
+After a load the engine asks the title for its frame reset, since some starts have flickering shadows or lights that a reset cures. It changes a setting and puts it back 2 seconds later, which makes the title stand twice. `JAXE_LOAD_RESET=once` asks for a single reset with no setting changed. It stays opt-in until a flickering start is seen cured by it. `JAXE_LOAD_RESET=0` asks for none.
+
 ## Debugging and recovery
 
 - Watchdog reports include the last recorded graphics operation, thread ID and counts of pipeline workers waiting, translating and creating pipelines. Several recording threads can update the last operation.

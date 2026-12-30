@@ -2004,13 +2004,45 @@ extern "system" fn phases_created() -> u64 {
     result
 }
 
-/// After the title built its render phases (a loading screen's end): its frame reset once, 5 s later, at most once a
+/// What `JAXE_LOAD_RESET` asks for after a load ([`after_load_reset`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum LoadReset {
+    /// `0`.
+    Off,
+    /// By default: a setting changed and, 2 s later, put back. The title
+    /// makes its renderer's resources again for each, so it stands twice,
+    /// and draws the 2 s between without its temporal anti-aliasing.
+    Toggle,
+    /// `once`: the reset's own request raised once, with no setting changed
+    /// (`jaxe_gpu::dlss::ask_reset`). Off until a start that flickers has
+    /// been seen cured by it.
+    Once,
+}
+
+fn load_reset(value: Option<&str>) -> LoadReset {
+    match value.map(str::trim) {
+        Some("0") => LoadReset::Off,
+        Some(v) if v.eq_ignore_ascii_case("once") => LoadReset::Once,
+        _ => LoadReset::Toggle,
+    }
+}
+
+#[test]
+fn only_once_asks_for_a_single_reset_after_a_load() {
+    assert_eq!(load_reset(None), LoadReset::Toggle);
+    assert_eq!(load_reset(Some("1")), LoadReset::Toggle);
+    assert_eq!(load_reset(Some("0")), LoadReset::Off);
+    assert_eq!(load_reset(Some(" Once ")), LoadReset::Once);
+}
+
+/// After the title built its render phases (a loading screen's end): its frame reset, 5 s later, at most once a
 /// minute, as an F10 change of a restart-list option does. Some starts have flickering shadows or lights after a
 /// load that such a reset cures. `JAXE_LOAD_RESET=0` turns it off.
 fn after_load_reset() {
     use std::sync::atomic::AtomicU64;
     static LAST: AtomicU64 = AtomicU64::new(0);
-    if std::env::var_os("JAXE_LOAD_RESET").is_some_and(|v| v == "0") {
+    let how = load_reset(std::env::var("JAXE_LOAD_RESET").ok().as_deref());
+    if how == LoadReset::Off {
         return;
     }
     let now = std::time::SystemTime::now()
@@ -2022,8 +2054,15 @@ fn after_load_reset() {
     LAST.store(now, Ordering::Relaxed);
     let _ = std::thread::Builder::new()
         .name("jaxe load reset".into())
-        .spawn(|| {
+        .spawn(move || {
             std::thread::sleep(std::time::Duration::from_secs(5));
+            if how == LoadReset::Once {
+                jaxe_hle::freeze::reset_asked();
+                if jaxe_hle::dlss::ask_reset() {
+                    tracing::info!("settings: one frame reset asked after a load, no setting changed");
+                    return;
+                }
+            }
             jaxe_hle::settings::reset_frame("after a load");
         });
 }
