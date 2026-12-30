@@ -137,15 +137,30 @@ fn spend(short: bool) -> Duration {
 pub(crate) static SHARES_ONLY: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 /// Whether a burst of ready slots goes back in parts (module comment);
-/// `JAXE_SLOT_SPREAD=0` turns it off.
+/// `JAXE_SLOT_SPREAD=0` turns it off ([`told_off`]).
 pub(crate) fn spread() -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    let usual = crate::perf_flags::env_bool(
-        &ON,
-        "JAXE_SLOT_SPREAD",
-        "a burst of freed view slots goes back to the title's pool in parts",
-    );
+    let usual = *ON.get_or_init(|| {
+        let on = !told_off(std::env::var("JAXE_SLOT_SPREAD").ok().as_deref());
+        tracing::info!(on, "perf: a burst of freed view slots goes back to the title's pool in parts (JAXE_SLOT_SPREAD)");
+        on
+    });
     crate::turns::on(crate::turns::Feature::SlotSpread, usual)
+}
+
+/// `0`, `off`, `false` or `no`, as a player may write it.
+fn told_off(value: Option<&str>) -> bool {
+    value.is_some_and(|v| matches!(v.trim().to_ascii_lowercase().as_str(), "0" | "off" | "false" | "no"))
+}
+
+#[test]
+fn the_spread_is_on_unless_it_is_told_off_in_any_of_the_words() {
+    for word in ["0", "off", "OFF", "false", "No", " 0 ", "no\r"] {
+        assert!(told_off(Some(word)), "{word:?}");
+    }
+    for word in [None, Some(""), Some("1"), Some("on"), Some("true"), Some("yes")] {
+        assert!(!told_off(word), "{word:?}");
+    }
 }
 
 /// Who gives slots back.
