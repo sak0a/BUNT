@@ -152,6 +152,18 @@ fn the_last_overlapping_write_decides_a_wait_across_lists() {
     }
     assert_eq!(met_behind(&[&good, &next], &wait), Some([0; 2]));
     assert_eq!(met_behind(&[&bad, &next], &wait), None);
+
+    // The order inside one list matters too. Ask the actual join decision.
+    let plain = list(host, |_| ());
+    let pair = |first, second| {
+        list(host, |l| {
+            l.defer_write(at, Written::Value(first), 8);
+            l.defer_write(at, Written::Value(second), 8);
+        })
+    };
+    let waits = std::slice::from_ref(&wait);
+    assert_eq!(asked(host, [&plain, &pair(7, 6)], waits, &plain), Some(Apart::Unmet));
+    assert_eq!(asked(host, [&plain, &pair(6, 7)], waits, &plain), None);
 }
 
 #[test]
