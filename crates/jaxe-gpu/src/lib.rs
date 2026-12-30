@@ -132,6 +132,7 @@ mod host;
 pub mod rebar;
 pub(crate) mod hudless;
 pub use host::{note_title_window, set_cursor_wanted, set_on_close};
+pub use window_icon::load_title_icon;
 mod indirect;
 mod flash;
 mod lighting;
@@ -195,6 +196,7 @@ mod vmcalls;
 mod watch;
 pub mod wcdemand;
 pub mod wcheap;
+mod window_icon;
 pub mod gpu_decode;
 pub mod work;
 #[cfg(feature = "diagnostics")]
