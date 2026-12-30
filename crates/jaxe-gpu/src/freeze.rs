@@ -25,7 +25,10 @@
 
 mod judge;
 mod stacks;
+mod standing;
 mod system;
+
+use standing::{Stood, Who};
 
 use judge::{CAUSES, Cause, Facts, KEYS, Look, NAMES, STATE_NAMES, STATES, Seen, State};
 use std::fmt::Write as _;
@@ -581,7 +584,7 @@ struct Episode {
     first: Option<(u64, system::Process)>,
     last: Option<(u64, system::Process)>,
     memory: Option<system::Memory>,
-    stacks: Vec<(u64, usize, State, Vec<u64>)>,
+    stacks: Vec<Stood>,
     stacks_taken: usize,
 }
 
@@ -684,17 +687,25 @@ impl Watcher {
         // Without an answer about one thread, the whole process each time.
         let e = &self.episode;
         let apart = e.last.as_ref().map_or(u64::MAX, |(at, _)| now.saturating_sub(*at));
-        let whole =
-            self.native && self.asked.may(now) && (apart >= PROCESS_US || frame.is_empty());
+        let stacks = self.stacks_due(age);
+        let whole = self.native
+            && self.asked.may(now)
+            && (apart >= PROCESS_US || frame.is_empty() || stacks);
         if !self.native || !frame.is_empty() {
             self.look(now, age, &frame);
             if whole {
                 self.ask(now);
+                if stacks {
+                    self.stacks_in_the_kernel(age);
+                }
             }
         } else if whole {
             self.ask(now);
             let all = self.episode.last.as_ref().map(|(_, process)| process.threads.clone());
             self.look(now, age, &all.unwrap_or_default());
+            if stacks {
+                self.stacks_in_the_kernel(age);
+            }
         } else {
             return self.bounds.look_us;
         }
@@ -748,23 +759,68 @@ impl Watcher {
         e.looks_us[judge::at_look(&look) as usize] += since;
         e.last_look = now;
         e.looks += 1;
-        if self.stacks_left > 0
-            && self.native
-            && self.bounds.stacks_at_us.get(e.stacks_taken).is_some_and(|&at| age >= at)
-        {
-            e.stacks_taken += 1;
-            for (i, &id) in e.keys.iter().enumerate() {
-                let frames = self.stacks.of(id);
-                if !frames.is_empty() {
-                    e.stacks.push((age, i, look.keys[i].state, frames));
-                }
+        if !self.stacks_due(age) {
+            return;
+        }
+        let e = &mut self.episode;
+        e.stacks_taken += 1;
+        let (worker, began) = (e.busiest().worker, now_us());
+        let mut read = |id, who, state, noted| {
+            let from = now_us();
+            let frames = self.stacks.of(id);
+            let at_us = age + (from - began);
+            if !frames.is_empty() {
+                e.stacks.push(Stood { at_us, took_us: now_us() - from, who, state, noted, frames });
             }
-            // What the title may wait for, where one thread stands out.
-            if let Some((id, 50..)) = e.busiest().worker {
-                let frames = self.stacks.of(id);
-                if !frames.is_empty() {
-                    e.stacks.push((age, KEYS, State::Unknown, frames));
-                }
+        };
+        for (i, &id) in e.keys.iter().enumerate() {
+            let key = look.keys[i];
+            read(id, Who::Role(i), key.state, standing::noted(key.doing, key.place));
+        }
+        // What the title may wait for, where one thread stands out.
+        if let Some((id, 50..)) = worker {
+            read(id, Who::Role(KEYS), State::Unknown, None);
+        }
+        // And what holds everybody: a call for memory, on whichever thread.
+        for (id, noted) in standing::of_noted(crate::stall::busy(), &e.keys) {
+            if now_us() - began >= standing::MOST_US {
+                break;
+            }
+            read(id, Who::Thread(id), State::Unknown, Some(noted));
+        }
+    }
+
+    /// Whether stacks are read at the look at this `age`.
+    fn stacks_due(&self, age: u64) -> bool {
+        let next = self.bounds.stacks_at_us.get(self.episode.stacks_taken);
+        self.stacks_left > 0 && self.native && next.is_some_and(|&at| age >= at)
+    }
+
+    /// The stacks of the threads that the answer just given ([`Self::ask`]), to a question at
+    /// this `age`, has inside the kernel.
+    fn stacks_in_the_kernel(&mut self, age: u64) {
+        let age = age + self.asked.cost_us;
+        let e = &mut self.episode;
+        let Some((_, process)) = &e.last else { return };
+        // SAFETY: a plain query.
+        let me = unsafe { windows_sys::Win32::System::Threading::GetCurrentThreadId() };
+        let mut read = e.keys.to_vec();
+        read.push(me);
+        read.extend(e.stacks.iter().filter_map(|s| match s.who {
+            Who::Thread(id) => Some(id),
+            Who::Role(_) => None,
+        }));
+        let began = now_us();
+        for (id, state) in standing::in_the_kernel(process, &read) {
+            let from = now_us();
+            if from - began >= standing::MOST_US {
+                break;
+            }
+            let frames = self.stacks.of(id);
+            let call = frames.first().and_then(|&at| stacks::call(at));
+            if !frames.is_empty() && standing::tells(state, call) {
+                let (at_us, took_us) = (age + (from - began), now_us() - from);
+                e.stacks.push(Stood { at_us, took_us, who: Who::Thread(id), state, noted: None, frames });
             }
         }
     }
@@ -887,22 +943,24 @@ impl Watcher {
             return;
         }
         self.stacks_left = self.stacks_left.saturating_sub(1);
-        let mut told: Vec<(usize, &[u64])> = Vec::new();
-        for (age, role, state, frames) in &e.stacks {
-            // The same place again says nothing new.
-            if told.contains(&(*role, frames.as_slice())) {
-                continue;
-            }
-            told.push((*role, frames));
+        for (s, until) in standing::merged(&e.stacks) {
             let mut stack = String::new();
-            for (i, pc) in frames.iter().enumerate() {
+            for (i, pc) in s.frames.iter().enumerate() {
                 let _ = write!(stack, "{}{}", if i == 0 { "" } else { " < " }, stacks::place(*pc));
             }
+            let thread = match s.who {
+                Who::Role(role) => ROLES[role].to_owned(),
+                Who::Thread(id) => crate::overlay::threads::plain_label(id),
+            };
             tracing::info!(
                 frame = f.frame,
-                at_ms = age / 1000,
-                thread = %ROLES[*role],
-                state = %STATE_NAMES[*state as usize],
+                at_ms = s.at_us / 1000,
+                to_ms = until / 1000,
+                thread = thread.as_str(),
+                state = %STATE_NAMES[s.state as usize],
+                noted = s.noted,
+                call = s.frames.first().and_then(|&at| stacks::call(at)),
+                took_us = s.took_us,
                 stack = stack.as_str(),
                 "freeze stack"
             );
@@ -1350,9 +1408,9 @@ mod tests {
             assert_eq!((e.looks, e.stacks_taken), (2, 2));
             assert_eq!(e.states[Role::Update as usize].iter().sum::<u32>(), 2);
             assert!(e.first.is_some() && e.last.is_some());
-            let update = e.stacks.iter().filter(|(_, role, ..)| *role == Role::Update as usize);
-            for (_, _, _, frames) in update.clone() {
-                assert!(!frames.is_empty());
+            let update = e.stacks.iter().filter(|s| s.who == Who::Role(Role::Update as usize));
+            for s in update.clone() {
+                assert!(!s.frames.is_empty());
             }
             assert_eq!(update.count(), 2, "its stack at both ages");
             // The next present ends it, and it was no freeze.
@@ -1363,6 +1421,78 @@ mod tests {
             assert!(turns.load(Relaxed) > went_on, "the thread stands still");
             stop.store(true, Relaxed);
         });
+    }
+
+    /// A thread of nobody's frame stands in a call for memory: its stack is told with its name,
+    /// what it noted, the call into the kernel it stands in and how long it stood there. One that
+    /// noted nothing is not read.
+    #[test]
+    fn a_thread_in_a_call_for_memory_is_told_with_the_call() {
+        const HERE: &str = "freeze::tests::a_thread_in_a_call_for_memory_is_told_with_the_call";
+        if std::env::var_os("JAXE_TEST_KERNEL_CALL").is_none() {
+            let mut child = std::process::Command::new(std::env::current_exe().unwrap());
+            child
+                .args(["--exact", "--nocapture", HERE])
+                .envs([("JAXE_TEST_KERNEL_CALL", "1"), ("JAXE_LOG", "info"), ("NO_COLOR", "1")]);
+            let out = child.output().unwrap();
+            let log = String::from_utf8_lossy(&out.stderr).into_owned();
+            assert!(out.status.success(), "{log}");
+            let of = |thread: &str| -> Vec<&str> {
+                let thread = format!("thread=\"{thread}\"");
+                log.lines().filter(|l| l.contains("freeze stack") && l.contains(&thread)).collect()
+            };
+            let told = of("makes a heap");
+            assert_eq!(told.len(), 1, "{log}");
+            let ms = |key: &str| -> u64 {
+                told[0].split(key).nth(1).unwrap().split(' ').next().unwrap().parse().unwrap()
+            };
+            // Read at the first look, and there still at the one 20 ms later.
+            assert!(ms(" at_ms=") >= 30 && ms(" to_ms=") >= 50, "{log}");
+            assert!(told[0].contains("noted=\"host_memory\" call=\"Nt"), "{log}");
+            assert!(told[0].contains("stack=\"ntdll"), "{log}");
+            assert_eq!(of("update").len(), 1, "{log}");
+            assert!(of("waits by itself").is_empty(), "{log}");
+            return;
+        }
+        jaxe_core::logging::init();
+        let up = AtomicU32::new(0);
+        std::thread::scope(|s| {
+            let stands = |name: &str, begin: fn() -> Option<Under>| {
+                let up = &up;
+                let run = move || {
+                    let _at = begin();
+                    up.fetch_add(1, Relaxed);
+                    // (Not for good, should this test fail.)
+                    std::thread::park_timeout(Duration::from_secs(20));
+                };
+                std::thread::Builder::new().name(name.into()).spawn_scoped(s, run).unwrap()
+            };
+            let threads = [
+                stands("the title", || {
+                    i_am(Role::Update);
+                    None
+                }),
+                stands("makes a heap", || Some(work(Work::HostMemory, 128 << 20))),
+                stands("waits by itself", || None),
+            ];
+            while up.load(Relaxed) < 3 {
+                std::thread::yield_now();
+            }
+            std::thread::sleep(Duration::from_millis(100));
+            let bounds = Bounds::of(Some("45"));
+            let mut w = Watcher { native: true, stacks_left: 9, ..Watcher::new(bounds) };
+            let end = now_us();
+            let last = end - 70_000;
+            for age in [30_000, 40_000, 50_000, 60_000] {
+                w.step(last + age, last, 0);
+                // (Under Wine each look needs an answer about the whole process.)
+                w.asked = Asked::default();
+            }
+            held(&ENDED).push(Ended { since: last, interval_us: 70_000, end, ..Ended::default() });
+            w.step(end + 1_000, end, 0);
+            threads.iter().for_each(|t| t.thread().unpark());
+        });
+        jaxe_core::logging::flush();
     }
 
     /// What the system says of the frame threads names a freeze that no mark

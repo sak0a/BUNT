@@ -759,6 +759,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_TEST_HARDWARE_CHILD` | [threads.rs](../crates/jaxe-gpu/src/overlay/threads.rs) |
 | `JAXE_TEST_HOLD_LOOKUP` | [lookup_tests.rs](../crates/jaxe-gpu/src/texevents/lookup_tests.rs) |
 | `JAXE_TEST_INTERVALS` | [hitches.rs](../crates/jaxe-gpu/src/host/hitches.rs) |
+| `JAXE_TEST_KERNEL_CALL` | [freeze.rs](../crates/jaxe-gpu/src/freeze.rs) |
 | `JAXE_TEST_KEYS` | [tests.rs](../crates/jaxe-gpu/src/pipeline/known/tests.rs) |
 | `JAXE_TEST_KNOWN_ARM` | [tests.rs](../crates/jaxe-gpu/src/pipeline/make/extra/tests.rs) |
 | `JAXE_TEST_KNOWN_START` | [tests.rs](../crates/jaxe-gpu/src/pipeline/make/extra/tests.rs) |

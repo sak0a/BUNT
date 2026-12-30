@@ -123,7 +123,9 @@ impl Stacks {
                 std::ptr::null_mut(),
             )
         };
-        if status < 0 || info[1] == 0 {
+        // (Its fourth is the process's: the number of a thread that ended can be another
+        // program's by now, and that one is not ours to stop.)
+        if status < 0 || info[1] == 0 || info[2] != std::process::id() as usize {
             return Vec::new();
         }
         // SAFETY: zeroed is a valid CONTEXT.
@@ -229,6 +231,59 @@ impl Stacks {
             frames.push(c.Rip);
         }
         frames
+    }
+}
+
+/// The bytes of one call into the kernel in the libraries that are made of them.
+const STUB: u64 = 0x20;
+
+/// The call into the kernel that `address` is in, by the name the library gives it: that of
+/// `ntdll` or `win32u` whose few instructions hold it. A thread in the kernel stands there. The
+/// graphics kernel's are `NtGdiDdDDI...` with the name of the `D3DKMT` function.
+pub(super) fn call(address: u64) -> Option<&'static str> {
+    use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
+    [windows_sys::w!("win32u.dll"), windows_sys::w!("ntdll.dll")].into_iter().find_map(|library| {
+        // SAFETY: a NUL-terminated name. Both are Windows' own and stay loaded.
+        let base = unsafe { GetModuleHandleW(library) };
+        if base.is_null() || address < base as u64 {
+            return None;
+        }
+        // SAFETY: the start of a library that stays.
+        unsafe { exported(base.cast(), u32::try_from(address - base as u64).ok()?) }
+    })
+}
+
+/// The export of the library at `base` that begins at `at` or less than [`STUB`] before it.
+///
+/// # Safety
+/// `base` is where a 64-bit library is loaded that stays loaded.
+unsafe fn exported(base: *const u8, at: u32) -> Option<&'static str> {
+    // SAFETY: the caller's; what is read is the image's headers and its table of exports, as the
+    // loader reads them.
+    unsafe {
+        let word = |at: u32| base.add(at as usize).cast::<u32>().read_unaligned();
+        let optional = word(0x3c) + 0x18;
+        let (size, table) = (word(optional + 56), word(optional + 112));
+        if at >= size || table == 0 {
+            return None;
+        }
+        let [names, addresses, name_table, ordinals] = [0x18, 0x1c, 0x20, 0x24].map(|n| word(table + n));
+        let mut best: Option<(u32, &'static str)> = None;
+        for i in 0..names {
+            let ordinal = base.add(ordinals as usize).cast::<u16>().add(i as usize).read_unaligned();
+            let begins = word(addresses + u32::from(ordinal) * 4);
+            let far = at.wrapping_sub(begins);
+            if u64::from(far) >= STUB || best.is_some_and(|(b, _)| b < far) {
+                continue;
+            }
+            let name = base.add(word(name_table + i * 4) as usize);
+            let name = std::ffi::CStr::from_ptr(name.cast()).to_str().ok()?;
+            // (`ntdll` has each by two names, and only calls are asked for.)
+            if name.starts_with("Nt") {
+                best = Some((far, name));
+            }
+        }
+        best.map(|(_, name)| name)
     }
 }
 
@@ -393,6 +448,32 @@ mod tests {
         // SAFETY: a plain query.
         let me = unsafe { windows_sys::Win32::System::Threading::GetCurrentThreadId() };
         assert!(Stacks::new().of(me).is_empty());
+    }
+
+    #[test]
+    fn a_call_into_the_kernel_has_its_name() {
+        use windows_sys::Win32::System::LibraryLoader::{GetModuleHandleW, GetProcAddress};
+        let found = |library, name: &std::ffi::CStr| {
+            // SAFETY: plain lookups by NUL-terminated names.
+            unsafe { Some(GetProcAddress(GetModuleHandleW(library), name.as_ptr().cast())? as u64) }
+        };
+        let ntdll = windows_sys::w!("ntdll.dll");
+        for name in [c"NtClose", c"NtDelayExecution", c"NtAllocateVirtualMemory"] {
+            let at = found(ntdll, name).expect("a call of every Windows");
+            // Where the kernel gives back to: behind the instruction that enters it.
+            for inside in [at, at + 0x14] {
+                assert_eq!(call(inside), Some(name.to_str().unwrap()));
+            }
+            assert_ne!(call(at + STUB), Some(name.to_str().unwrap()));
+        }
+        // The graphics kernel's, where the library is loaded and has them.
+        if let Some(at) = found(windows_sys::w!("win32u.dll"), c"NtGdiDdDDIEscape") {
+            assert_eq!(call(at + 0x14), Some("NtGdiDdDDIEscape"));
+        }
+        // No other function of the library, and no other library.
+        let library = found(ntdll, c"RtlLookupFunctionEntry").unwrap();
+        assert_eq!(call(library), None);
+        assert_eq!((call(stands_here as *const () as u64), call(0x10), call(u64::MAX)), (None, None, None));
     }
 
     #[test]

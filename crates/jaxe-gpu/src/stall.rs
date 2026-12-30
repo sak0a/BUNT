@@ -291,6 +291,24 @@ pub(crate) fn noted_of(thread: u32) -> (Doing, Option<usize>) {
         })
 }
 
+/// The threads that have noted something or are in the submit path, each once, with what
+/// [`noted_of`] says of it.
+pub(crate) fn busy() -> Vec<(u32, Doing, Option<usize>)> {
+    let taken = (TAKEN.load(Relaxed) as usize).min(SLOTS);
+    let mut all: Vec<u32> = Vec::new();
+    for s in SLOT[..taken].iter().rev() {
+        let thread = s.thread.load(Relaxed);
+        if thread != 0 && !all.contains(&thread) {
+            all.push(thread);
+        }
+    }
+    all.into_iter()
+        .map(|id| (id, noted_of(id)))
+        .filter(|(_, noted)| *noted != (Doing::Nothing, None))
+        .map(|(id, (doing, place))| (id, doing, place))
+        .collect()
+}
+
 /// How many threads have noted `what`.
 pub(crate) fn count_of(what: Doing) -> u32 {
     let taken = (TAKEN.load(Relaxed) as usize).min(SLOTS);

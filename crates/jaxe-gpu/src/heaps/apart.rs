@@ -70,6 +70,7 @@ pub(crate) fn on() -> bool {
 
 /// A heap as `CreateHeap` makes it from `desc`, for `kind` (named in the log if it takes long).
 pub(crate) fn make(device: &ID3D12Device, desc: &D3D12_HEAP_DESC, kind: &dyn Debug) -> Result<ID3D12Heap> {
+    let _at = crate::freeze::work(crate::freeze::Work::HostMemory, desc.SizeInBytes);
     let landed = crate::host::finished();
     let flying = crate::host::started().saturating_sub(landed);
     let began = Instant::now();

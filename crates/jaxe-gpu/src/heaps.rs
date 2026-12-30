@@ -520,10 +520,7 @@ fn take(
         }
     };
     let began = std::time::Instant::now();
-    let made = {
-        let _at = crate::freeze::work(crate::freeze::Work::HostMemory, heap_bytes);
-        create(device, kind, heap_bytes)
-    };
+    let made = create(device, kind, heap_bytes);
     let us = began.elapsed().as_micros() as u64;
     waited.add(us);
     let heap = match made {
