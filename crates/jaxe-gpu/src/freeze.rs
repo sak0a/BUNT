@@ -61,6 +61,8 @@ struct Bounds {
     stacks_at_us: [u64; 4],
     /// Freezes whose stacks are written, a run.
     stacks_most: u32,
+    /// No thread beside the frame's is begun after so much of one look.
+    stacks_us: u64,
 }
 
 const USUAL: Bounds = Bounds {
@@ -71,6 +73,7 @@ const USUAL: Bounds = Bounds {
     wait_us: 5_000,
     stacks_at_us: [90_000, 200_000, 500_000, 1_000_000],
     stacks_most: STACKS_MOST,
+    stacks_us: standing::MOST_US,
 };
 
 /// Shorter ones cannot be asked for: a usual frame of a slow scene takes as
@@ -103,6 +106,7 @@ impl Bounds {
             stacks_at_us: [arm_us, arm_us + 20_000, 200_000, 500_000],
             // (More of them are freezes, those of a load too.)
             stacks_most: 200,
+            ..USUAL
         }
     }
 
@@ -577,8 +581,14 @@ pub(crate) fn presented(
     begun.store(flights[1].begun, Relaxed);
     landed.store(flights[1].landed, Relaxed);
     PRESENT_AT.store(end, Relaxed);
-    static WATCHER: std::sync::Once = std::sync::Once::new();
-    WATCHER.call_once(|| {
+    static BEGUN: std::sync::Once = std::sync::Once::new();
+    BEGUN.call_once(|| {
+        let stacks = std::env::var("JAXE_FREEZE_STACKS").ok();
+        *held(&WATCHER) = Some(Watcher {
+            native: !crate::host::on_wine(),
+            stacks_left: stacks_asked(stacks.as_deref(), bounds().stacks_most),
+            ..Watcher::new(*bounds())
+        });
         let _ = std::thread::Builder::new()
             .name("jaxe-freeze".into())
             .spawn(watch)
@@ -639,6 +649,10 @@ impl Asked {
     }
 }
 
+/// The watcher, held through each of its steps. [`finish`] takes its place at
+/// the session's end.
+static WATCHER: Mutex<Option<Watcher>> = Mutex::new(None);
+
 struct Watcher {
     bounds: Bounds,
     asker: system::Asker,
@@ -662,19 +676,14 @@ fn watch() {
         };
         SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_HIGHEST);
     }
-    let stacks = std::env::var("JAXE_FREEZE_STACKS").ok();
-    let mut w = Watcher {
-        native: !crate::host::on_wine(),
-        stacks_left: stacks_asked(stacks.as_deref(), bounds().stacks_most),
-        ..Watcher::new(*bounds())
-    };
     let mut asked = 0;
     let mut slept_at = now_us();
     loop {
         let now = now_us();
         let last = PRESENT_AT.load(Relaxed);
         let late = now.saturating_sub(slept_at + asked);
-        asked = w.step(now, last, late).max(1_000);
+        let step = held(&WATCHER).as_mut().map(|w| w.step(now, last, late));
+        asked = step.unwrap_or(1_000_000).max(1_000);
         slept_at = now_us();
         std::thread::sleep(Duration::from_micros(asked));
     }
@@ -702,10 +711,7 @@ impl Watcher {
         // Overslept by more than a scheduler's tick or two.
         let late = if late >= 30_000 { late } else { 0 };
         self.episode.late_us += late;
-        if self.episode.begin != last {
-            let done = std::mem::take(&mut self.episode);
-            self.episode.begin = last;
-            self.finish(done, late);
+        if self.ended(last, late) {
             self.ledger.report(now);
         }
         let age = now.saturating_sub(last);
@@ -760,6 +766,18 @@ impl Watcher {
             _ => 1_000_000,
         };
         pace.max(cost)
+    }
+
+    /// Names what ended with the present at `last`, if there was one since the
+    /// step before.
+    fn ended(&mut self, last: u64, late: u64) -> bool {
+        let other = self.episode.begin != last;
+        if other {
+            let done = std::mem::take(&mut self.episode);
+            self.episode.begin = last;
+            self.finish(done, late);
+        }
+        other
     }
 
     /// The whole process as it stands.
@@ -828,7 +846,7 @@ impl Watcher {
         }
         // And what holds everybody: a call for memory, on whichever thread.
         for (id, noted) in standing::of_noted(crate::stall::busy(), &e.keys) {
-            if now_us() - began >= standing::MOST_US {
+            if now_us() - began >= self.bounds.stacks_us {
                 break;
             }
             read(id, Who::Thread(id), State::Unknown, Some(noted));
@@ -858,7 +876,7 @@ impl Watcher {
         let began = now_us();
         for (id, state) in standing::in_the_kernel(process, &read) {
             let from = now_us();
-            if from - began >= standing::MOST_US {
+            if from - began >= self.bounds.stacks_us {
                 break;
             }
             let frames = self.stacks.of(id);
@@ -1278,9 +1296,32 @@ fn say_totals() {
     }
 }
 
-/// The session ends: the counts as they stand.
+/// The session ends: the freeze that ended last, then the counts as they stand.
+///
+/// After a long one the watcher sleeps for up to a second, and it may be in the
+/// middle of telling one: who leaves then would take it along. So it is told
+/// here, after the step under way, which is waited for no longer than
+/// [`LEAVE_MOST`].
 pub(crate) fn finish() {
-    if on() && CHANGED.swap(false, Relaxed) {
+    use std::sync::TryLockError;
+    const LEAVE_MOST: Duration = Duration::from_secs(1);
+    if !on() {
+        return;
+    }
+    let until = std::time::Instant::now() + LEAVE_MOST;
+    let mut watcher = loop {
+        match WATCHER.try_lock() {
+            Ok(w) => break Some(w),
+            Err(TryLockError::Poisoned(w)) => break Some(w.into_inner()),
+            Err(TryLockError::WouldBlock) if std::time::Instant::now() >= until => break None,
+            Err(TryLockError::WouldBlock) => std::thread::sleep(Duration::from_millis(1)),
+        }
+    };
+    if let Some(w) = watcher.as_deref_mut().and_then(Option::as_mut) {
+        w.ended(PRESENT_AT.load(Relaxed), 0);
+    }
+    drop(watcher);
+    if CHANGED.swap(false, Relaxed) {
         say_totals();
     }
 }
@@ -1472,6 +1513,21 @@ mod tests {
         assert_eq!(row.longest_us, 700_000);
     }
 
+    /// Holds the frame under way until the watcher, where there is one, has
+    /// looked at it, `least` at the shortest: how soon it wakes is the
+    /// machine's to say.
+    fn stand(least: Duration) {
+        std::thread::sleep(least);
+        if !on() {
+            return;
+        }
+        let until = std::time::Instant::now() + Duration::from_secs(20);
+        while held(&WATCHER).as_ref().is_none_or(|w| w.episode.looks == 0 || w.episode.begin != PRESENT_AT.load(Relaxed)) {
+            assert!(std::time::Instant::now() < until, "the watcher does not look");
+            std::thread::sleep(Duration::from_millis(5));
+        }
+    }
+
     /// The watcher as it runs on Windows, on real threads: the system is
     /// asked, a frame thread is stopped for its stack and goes on.
     #[test]
@@ -1511,9 +1567,11 @@ mod tests {
             // The next present ends it, and it was no freeze.
             w.step(last + 1_930_000, last + 1_920_000, 0);
             assert_eq!(w.episode.looks, 0);
-            let went_on = turns.load(Relaxed);
-            std::thread::sleep(Duration::from_millis(20));
-            assert!(turns.load(Relaxed) > went_on, "the thread stands still");
+            let (went_on, until) = (turns.load(Relaxed), std::time::Instant::now() + Duration::from_secs(20));
+            while turns.load(Relaxed) == went_on {
+                assert!(std::time::Instant::now() < until, "the thread stands still");
+                std::thread::yield_now();
+            }
             stop.store(true, Relaxed);
         });
     }
@@ -1550,31 +1608,41 @@ mod tests {
             return;
         }
         jaxe_core::logging::init();
-        let up = AtomicU32::new(0);
+        let up: [AtomicU32; 3] = [const { AtomicU32::new(0) }; 3];
         std::thread::scope(|s| {
-            let stands = |name: &str, begin: fn() -> Option<Under>| {
-                let up = &up;
+            let stands = |n: usize, name: &str, begin: fn() -> Option<Under>| {
+                let up = &up[n];
                 let run = move || {
                     let _at = begin();
-                    up.fetch_add(1, Relaxed);
+                    // SAFETY: a plain query.
+                    up.store(unsafe { windows_sys::Win32::System::Threading::GetCurrentThreadId() }, Relaxed);
                     // (Not for good, should this test fail.)
                     std::thread::park_timeout(Duration::from_secs(20));
                 };
                 std::thread::Builder::new().name(name.into()).spawn_scoped(s, run).unwrap()
             };
             let threads = [
-                stands("the title", || {
+                stands(0, "the title", || {
                     i_am(Role::Update);
                     None
                 }),
-                stands("makes a heap", || Some(work(Work::HostMemory, 128 << 20))),
-                stands("waits by itself", || None),
+                stands(1, "makes a heap", || Some(work(Work::HostMemory, 128 << 20))),
+                stands(2, "waits by itself", || None),
             ];
-            while up.load(Relaxed) < 3 {
+            // Until each has gone to sleep in the kernel, where it is read.
+            let mut stacks = stacks::Stacks::new();
+            for id in &up {
+                while !stacks.of(id.load(Relaxed)).first().is_some_and(|&at| {
+                    stacks::call(at).is_some_and(|call| call.starts_with("NtWait"))
+                }) {
+                    std::thread::sleep(Duration::from_millis(1));
+                }
+            }
+            while now_us() < 100_000 {
                 std::thread::yield_now();
             }
-            std::thread::sleep(Duration::from_millis(100));
-            let bounds = Bounds::of(Some("45"));
+            // (On a busy machine one thread alone can take longer than all are given.)
+            let bounds = Bounds { stacks_us: u64::MAX, ..Bounds::of(Some("45")) };
             let mut w = Watcher { native: true, stacks_left: 9, ..Watcher::new(bounds) };
             let end = now_us();
             let last = end - 70_000;
@@ -1687,7 +1755,8 @@ mod tests {
         }
     }
 
-    /// A save holds one frame for 70 ms: named with `JAXE_FREEZE_MS=45`, and no freeze without.
+    /// A save holds the last frame for 70 ms: named with `JAXE_FREEZE_MS=45`, though the session
+    /// ends before the watcher wakes, and no freeze without.
     #[test]
     fn a_short_freeze_is_named_where_it_is_asked_for() {
         const CHILD: &str = "JAXE_TEST_SHORT_FREEZE";
@@ -1696,15 +1765,25 @@ mod tests {
             jaxe_core::logging::init();
             i_am(Role::Update);
             presented(None, None, None, 0);
-            for frame in 1..=8 {
+            // (The freeze is the last frame: the session ends with it.)
+            for frame in 1..=6 {
                 let began = std::time::Instant::now();
-                let _at = (frame == 6).then(|| work(Work::Save, 0));
-                std::thread::sleep(ms(if frame == 6 { 70 } else { 16 }));
-                drop(_at);
-                let us = if frame == 6 { began.elapsed().as_micros() as u32 } else { 16_000 };
+                let mut us = 16_000;
+                if frame == 6 {
+                    let _at = work(Work::Save, 0);
+                    // (Told as 70 where it is to be no freeze: a busy machine makes it longer.)
+                    us = 70_000;
+                    if least_us() < us {
+                        stand(ms(70));
+                        us = began.elapsed().as_micros() as u32;
+                    } else {
+                        std::thread::sleep(ms(70));
+                    }
+                } else {
+                    std::thread::sleep(ms(16));
+                }
                 presented(Some(us), None, None, frame * 20);
             }
-            std::thread::sleep(ms(60));
             finish();
             jaxe_core::logging::flush();
             return;
@@ -1766,9 +1845,9 @@ mod tests {
                 match what {
                     Some(what) => {
                         let _at = work(what, 0);
-                        std::thread::sleep(ms(180));
+                        stand(ms(180));
                     }
-                    None => std::thread::sleep(ms(180)),
+                    None => stand(ms(180)),
                 }
                 let us = began.elapsed().as_micros() as u32;
                 presented(Some(us), signal, None, drawn.fetch_add(20, Relaxed));
@@ -1789,7 +1868,6 @@ mod tests {
             frames(1);
             freeze(Some(Work::Save), Some(("unexplained", 0)));
             frames(2);
-            std::thread::sleep(ms(60));
             finish();
             jaxe_core::logging::flush();
             return;

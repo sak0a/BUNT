@@ -97,6 +97,9 @@ pub(super) struct Kept {
     handle: HANDLE,
 }
 
+// SAFETY: a handle to a thread serves whichever thread has it.
+unsafe impl Send for Kept {}
+
 impl Kept {
     pub(super) fn open(id: u32) -> Option<Self> {
         use windows_sys::Win32::System::Threading::{OpenThread, THREAD_QUERY_INFORMATION};
