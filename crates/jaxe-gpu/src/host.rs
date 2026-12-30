@@ -6556,6 +6556,9 @@ struct Deferred {
     /// What the submission runs behind the list would have been a submission
     /// of its own ([`HostList::join_behind`]).
     joined_behind: bool,
+    /// Ranges shaders write (copy, address, bytes) with no refresh of them
+    /// ahead ([`refreshes_lost`]). Kept only where that is counted.
+    bare_writes: Vec<(usize, usize, usize)>,
 }
 
 impl Deferred {
@@ -6644,6 +6647,7 @@ impl Deferred {
             ends_at_write,
             waits_behind,
             joined_behind,
+            bare_writes,
         } = self;
         ALIVE[6].fetch_sub(uploads.len() as u64, Ordering::Relaxed);
         ALIVE[7].fetch_sub(*upload_bytes, Ordering::Relaxed);
@@ -6681,6 +6685,7 @@ impl Deferred {
         *ends_at_write = false;
         *waits_behind = false;
         *joined_behind = false;
+        bare_writes.reuse();
     }
 }
 
@@ -10022,6 +10027,45 @@ fn late_line(frames: f64) {
             bytes / (1 << 20) as f64
         );
     }
+}
+
+/// Whether [`refreshes_lost`] are counted.
+const COUNTS_LOST: bool = cfg!(any(test, feature = "bench", feature = "diagnostics"));
+
+/// How many refreshes of a submission are of bytes that shaders ahead of them in the same submission write, with no
+/// refresh of those bytes ahead of that write; and how many such writes there are.
+///
+/// A refresh leaves alone what shaders are writing. That loses nothing where the write has its own refresh in front,
+/// as every caller of `Shadow::gpu_writes` is to have: the title's bytes went into the copy then, and the title writes
+/// none that a list already submitted reads. Without that one, bytes the title wrote since the copy was last brought
+/// up to date do not reach the card until the submission has landed. (Behind a flight they do,
+/// [`stale_under_flights`].)
+fn refreshes_lost(runs: &[&HostList]) -> [u64; 2] {
+    let mut bare: Vec<(usize, usize, usize)> = Vec::new();
+    let mut counts = [0; 2];
+    for list in runs {
+        let deferred = list.deferred();
+        if bare.is_empty() && deferred.bare_writes.is_empty() {
+            continue;
+        }
+        for step in &deferred.copies {
+            match step {
+                Step::GpuWrite(copy, address, len) => {
+                    let write = (std::sync::Arc::as_ptr(copy) as usize, *address, *len);
+                    if deferred.bare_writes.contains(&write) {
+                        counts[1] += 1;
+                        bare.push(write);
+                    }
+                }
+                Step::Refresh(copy, address, len, _) | Step::Exact(copy, address, len, _) => {
+                    let of = std::sync::Arc::as_ptr(copy) as usize;
+                    counts[0] += u64::from(bare.iter().any(|&(c, a, n)| c == of && a < address + len && *address < a + n));
+                }
+                _ => {}
+            }
+        }
+    }
+    counts
 }
 
 /// The ranges the shaders of `runs` may write, per host copy, as declared.
@@ -15159,6 +15203,9 @@ impl Host {
             }
         });
         crate::vmcalls::set(crate::vmcalls::Phase::Refresh);
+        if COUNTS_LOST {
+            tally::lost(refreshes_lost(runs));
+        }
         let mut noted = PreludeNotes::default();
         // Where groups of `lists` end ([`Host::send_groups`]), and per run
         // the group its list is in.
@@ -17676,6 +17723,12 @@ impl HostList {
         len: usize,
     ) {
         let mut deferred = self.deferred();
+        if COUNTS_LOST {
+            let key = |len| (std::sync::Arc::as_ptr(shadow) as usize, address, len);
+            if !deferred.refreshed.contains(&key(len)) && !deferred.refreshed.contains(&key(len | 1 << 63)) {
+                deferred.bare_writes.push(key(len));
+            }
+        }
         let idx = deferred.copies.len();
         deferred
             .copies

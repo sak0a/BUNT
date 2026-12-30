@@ -210,3 +210,41 @@ fn a_part_compute_waits_for_is_not_made_longer() {
     assert_eq!(ask(&writes(&x, 0x4000), &nothing), None);
     assert_eq!(ask(&writes(&x, 0), &writes(&x, 0)), None);
 }
+
+/// One submission of two lists, as every call that is not split: the shaders of the first write a page, the second
+/// brings it up to date. With the refresh that every such write has ahead of it the title's bytes are in the copy;
+/// without it they are not, and that is counted.
+#[test]
+fn the_titles_bytes_under_shader_writes_are_there_if_the_write_has_its_refresh() {
+    let Some(host) = busy_host() else { return };
+    const PAGE: usize = 0x1000;
+    #[repr(align(65536))]
+    struct Memory([u8; 0x1_0000]);
+    let memory = || Box::leak(Box::new(Memory([0; 0x1_0000]))).0.as_mut_ptr();
+    for refreshed in [true, false] {
+        let (title, copy) = (memory(), memory());
+        let shadow = Arc::new(Shadow::of_memory(copy, title as u64, 0x1_0000));
+        let at = title as usize + 2 * PAGE;
+        let ask = || Ask::sized(Who::Fill, PAGE as u64);
+        let writes = list(host, |l| {
+            if refreshed {
+                shadow.refresh(l, at as u64, PAGE as u64, ask());
+            }
+            shadow.gpu_writes(l, at as u64, PAGE as u64);
+        });
+        // It asks for the page beside it too, which nobody writes.
+        let reads = list(host, |l| shadow.refresh(l, at as u64, 2 * PAGE as u64, ask()));
+        // SAFETY: the test's own memory, of 16 pages.
+        unsafe { title.write_bytes(7, 0x1_0000) };
+        let before = tally::lost_so_far();
+        let lists = vec![crate::list::Detached::of(writes), crate::list::Detached::of(reads)];
+        host.execute_late(lists, vec![0, 1], GRAPHICS, [0; 2]);
+        // SAFETY: as above.
+        let there = |page: usize| unsafe { *copy.add(page * PAGE + 100) };
+        assert_eq!([there(2), there(3)], [if refreshed { 7 } else { 0 }, 7]);
+        let [lost, bare] = tally::lost_so_far();
+        let one = u64::from(!refreshed);
+        assert_eq!([lost - before[0], bare - before[1]], [one, one]);
+        stand_in::land();
+    }
+}

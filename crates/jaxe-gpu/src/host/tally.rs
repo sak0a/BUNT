@@ -109,6 +109,22 @@ pub(crate) fn compute_waits_told() -> [u64; 2] {
     STATES[1].compute.each_ref().map(|c| c.load(Relaxed))
 }
 
+/// [`super::refreshes_lost`] since the last frame line.
+static LOST: [AtomicU64; 2] = [const { AtomicU64::new(0) }; 2];
+
+pub(super) fn lost(counts: [u64; 2]) {
+    for (sum, n) in LOST.iter().zip(counts) {
+        if n != 0 {
+            sum.fetch_add(n, Relaxed);
+        }
+    }
+}
+
+#[cfg(test)]
+pub(crate) fn lost_so_far() -> [u64; 2] {
+    LOST.each_ref().map(|c| c.load(Relaxed))
+}
+
 /// A frame ended.
 pub(crate) fn frame() {
     state().frames.fetch_add(1, Relaxed);
@@ -116,6 +132,15 @@ pub(crate) fn frame() {
 
 /// Beside the frame line, for whoever asked about the parts or the card's times.
 pub(super) fn line() {
+    let [refreshes, writes] = LOST.each_ref().map(|c| c.swap(0, Relaxed));
+    if writes != 0 {
+        tracing::info!(
+            refreshes,
+            writes,
+            "shader writes declared with no refresh ahead of them, and refreshes behind them in the same submission \
+             that leave those bytes alone: what the title wrote there may be a submission late (since the last frame line)"
+        );
+    }
     if !crate::queue::join::asked() && !crate::cardzones::times() {
         return;
     }

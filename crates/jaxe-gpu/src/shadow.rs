@@ -2531,6 +2531,14 @@ impl Shadow {
         Shadow::new(buffer, std::ptr::null_mut(), 0, start, len)
     }
 
+    /// A copy at `data` of the `len` bytes at `start`, all of them taken at every refresh.
+    #[cfg(test)]
+    pub(crate) fn of_memory(data: *mut u8, start: u64, len: u64) -> Shadow {
+        let mut shadow = Shadow::new(crate::heaps::stand_in::buffer(), data, 0, start, len);
+        *shadow.watched.get_mut() = NOT_WATCHED;
+        shadow
+    }
+
     fn new(buffer: ID3D12Resource, data: *mut u8, gpu: u64, start: u64, len: u64) -> Shadow {
         let pages = (start + len).div_ceil(PAGE as u64) - start / PAGE as u64;
         LIVE[0].fetch_add(1, Ordering::Relaxed);
