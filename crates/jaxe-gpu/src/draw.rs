@@ -4468,6 +4468,7 @@ impl State {
         list: &HostList,
         compute: bool,
         writes: bool,
+        shader: &str,
     ) -> Option<crate::memory::Ready> {
         let heap = match self.heaps[0] {
             0 => None,
@@ -4484,7 +4485,7 @@ impl State {
                 _ => {}
             }
         }
-        let ready = crate::memory::ready(list, heap, &addresses, &constants, writes);
+        let ready = crate::memory::ready(list, heap, &addresses, &constants, writes, shader);
         self.scratch.addresses = addresses;
         self.scratch.constants = constants;
         ready
@@ -4968,7 +4969,7 @@ impl State {
                 // by address written (every one was, each list: GBs a frame compared on the
                 // CPU).
                 let writes = writes && t.stores_by_address;
-                let Some(ready) = self.memory_ready(list, compute, writes) else {
+                let Some(ready) = self.memory_ready(list, compute, writes, &stage.shader.hash) else {
                     once!(
                         "draw: dropped, its shader reads title memory by address and no view heap holds its views"
                     );

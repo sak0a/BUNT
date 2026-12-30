@@ -464,6 +464,17 @@ impl Memory {
         self.copy_numbers[page as usize]
     }
 
+    /// The numbered copies whose pages the directory shows for title memory `[from, to)`, each once for a run of them:
+    /// what a shader reaches there by address.
+    fn shown(&self, from: u64, to: u64) -> impl Iterator<Item = &Numbered> {
+        let pages = from / PAGE..to.div_ceil(PAGE).min(self.copy_numbers.len() as u64);
+        let mut last = 0;
+        pages.filter_map(move |page| {
+            let n = self.copy_number(page);
+            (std::mem::replace(&mut last, n) != n && n != 0).then(|| self.copies.get(usize::from(n) - 1)?.as_ref())?
+        })
+    }
+
     /// Fills directory entry `page`: the offset first, then the number, so
     /// that a shader that sees the number sees the offset too (the fence
     /// keeps the order for a directory in the card's memory, whose mapping
@@ -638,8 +649,71 @@ fn named_late() -> bool {
 /// declared writes.
 static LATE: [std::sync::atomic::AtomicU64; 3] = [const { std::sync::atomic::AtomicU64::new(0) }; 3];
 
+/// Dispatches by address, and of them those behind a copy of the title's ([`crate::host::title_copies`]), by its `Kind`
+/// with the bytes copied, since the last frame line. Then the copies that were too many to look at.
+static BY_ADDRESS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+static BEHIND: [[std::sync::atomic::AtomicU64; 2]; 3] = [const { [const { std::sync::atomic::AtomicU64::new(0) }; 2] }; 3];
+static NOT_LOOKED_AT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+/// The first such dispatch's shader of the run, by `Kind`.
+static FIRST: Mutex<[Option<Arc<str>>; 3]> = Mutex::new([None, None, None]);
+
+/// Of a submission's lists.
+pub(crate) fn behind_copies((found, left_out): ([crate::host::title_copies::Found; 3], u64)) {
+    use std::sync::atomic::Ordering::Relaxed;
+    NOT_LOOKED_AT.fetch_add(left_out, Relaxed);
+    for (kind, found) in found.into_iter().enumerate() {
+        if found.dispatches == 0 {
+            continue;
+        }
+        BEHIND[kind][0].fetch_add(found.dispatches, Relaxed);
+        BEHIND[kind][1].fetch_add(found.bytes, Relaxed);
+        let mut first = FIRST.lock().unwrap_or_else(|e| e.into_inner());
+        if first[kind].is_none() {
+            first[kind] = found.shader;
+        }
+    }
+}
+
+/// [`BEHIND`] beside the frame line. A line without any comes as well, at the first dispatches by address and then
+/// seldom: nothing found is an answer too.
+fn behind_line(frames: f64) {
+    use std::sync::atomic::Ordering::Relaxed;
+    static QUIET: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    static ALL: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    const SELDOM: u64 = 60;
+    let dispatches = BY_ADDRESS.swap(0, Relaxed);
+    let so_far = ALL.fetch_add(dispatches, Relaxed) + dispatches;
+    let counts = BEHIND.each_ref().map(|k| k.each_ref().map(|c| c.swap(0, Relaxed)));
+    let not_looked_at = NOT_LOOKED_AT.swap(0, Relaxed);
+    if counts == [[0; 2]; 3] && not_looked_at == 0 {
+        if dispatches != 0 && QUIET.fetch_add(1, Relaxed).is_multiple_of(SELDOM) {
+            tracing::info!(
+                so_far,
+                "title memory by address: no dispatch behind a copy of the title's into bytes it can reach in the last \
+                 {dispatches} (over {frames:.0} frames)"
+            );
+        }
+        return;
+    }
+    let first = FIRST.lock().unwrap_or_else(|e| e.into_inner()).clone();
+    let [no_store, in_list, earlier] = std::array::from_fn(|kind| {
+        let [n, bytes] = counts[kind];
+        format!("{n} dispatches, {bytes} bytes, first shader {}", first[kind].as_deref().unwrap_or("none"))
+    });
+    tracing::info!(
+        dispatches,
+        so_far,
+        not_looked_at,
+        "title memory by address, over {frames:.0} frames: dispatches behind a copy of the title's, made on the CPU, into \
+         bytes they can reach in the same list. They are LEFT AS THEY ARE and find the bytes from before the copy. No store \
+         declared ahead: {no_store}; a store ahead in the list: {in_list}; a store in an earlier list of the submission: \
+         {earlier}"
+    );
+}
+
 /// Beside the frame line, where there were any.
 pub(crate) fn line(frames: f64) {
+    behind_line(frames);
     let [refreshes, bytes, writes] = LATE.each_ref().map(|c| c.swap(0, std::sync::atomic::Ordering::Relaxed));
     if refreshes + writes == 0 {
         return;
@@ -800,6 +874,7 @@ pub(crate) fn ready(
     addresses: &[u64],
     constants: &[u32],
     writes: bool,
+    shader: &str,
 ) -> Option<Ready> {
     // Declared before the table's guard: dropped after it.
     let mut let_go = LetGo(Vec::new());
@@ -943,6 +1018,22 @@ pub(crate) fn ready(
                 crate::bufobj::directory_declared();
             } else {
                 c.shadow.gpu_writes(list, start, len);
+            }
+        }
+    }
+    BY_ADDRESS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    let copied = list.dispatched_by_address();
+    if !copied.is_empty() {
+        let shader = std::sync::Arc::from(shader);
+        for of in &copied {
+            for c in m.shown(of.from as u64, of.to as u64) {
+                let (start, len) = c.span();
+                let (from, to) = (of.from.max(start as usize), of.to.min((start + len) as usize));
+                // (Not one the list has passed over as idle: its bytes are as old as they were. Nor one of the card's own
+                // memory, which no copy on the CPU goes into.)
+                if from < to && list.used_before(key(2, c.id)) && !c.shadow.only_held() {
+                    list.behind_title_copy(&c.shadow, [from, to], of, &shader);
+                }
             }
         }
     }

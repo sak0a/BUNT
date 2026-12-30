@@ -86,7 +86,7 @@ fn numbered_long_ago(blocks: &[&Block], heap: &HostHeap) {
 }
 
 fn dispatch(list: &HostList, heap: &HostHeap, names: &Block, writes: bool) {
-    assert!(ready(list, heap, &[names.title as u64], &[], writes).is_some());
+    assert!(ready(list, heap, &[names.title as u64], &[], writes, "0123abcd").is_some());
 }
 
 /// How often `list` brings `block` up to date and declares it written.
@@ -182,4 +182,172 @@ fn a_copy_named_by_the_first_dispatch_is_brought_up_to_date_once() {
     let next = host.new_list().unwrap();
     dispatch(&next, heap, &a, true);
     assert_eq!((asks(&next, &a), asks(&next, &b)), ([1, 1], [1, 1]));
+}
+
+/// What the submissions since the last call had: dispatches behind a copy and bytes, with no store ahead, with one in the
+/// list, with one in an earlier list.
+fn behind() -> [[u64; 2]; 3] {
+    BEHIND.each_ref().map(|k| k.each_ref().map(|c| c.swap(0, std::sync::atomic::Ordering::Relaxed)))
+}
+
+fn by_buffers(list: &HostList, to: *mut u8, from: *const u8, len: usize) {
+    list.defer_copy(to, from, len, crate::host::StepFrom::CopyRegion);
+}
+fn by_addresses(list: &HostList, to: *mut u8, from: *const u8, len: usize) {
+    let [to, from] = [to as usize, from as usize];
+    // SAFETY: blocks of the tests', which live for ever.
+    list.defer_title_copy(to, len, move || unsafe { std::ptr::copy(from as *const u8, to as *mut u8, len) });
+}
+
+fn run(host: &crate::host::Host, lists: Vec<HostList>) {
+    lists.iter().for_each(HostList::close);
+    let order = (0..lists.len()).collect();
+    host.execute_late(lists.into_iter().map(crate::list::Detached::of).collect(), order, GRAPHICS, [0; 2]);
+    stand_in::land();
+}
+
+/// `a` holds 3 and shaders reach it by address, `from` holds 9.
+fn copied_blocks() -> (Block, Block, &'static HostHeap) {
+    let (a, from) = (Block::new(), Block::new());
+    let heap: &'static HostHeap = Box::leak(Box::new(HostHeap::stand_in(4)));
+    numbered_long_ago(&[&a], heap);
+    a.write(3);
+    from.write(9);
+    (a, from, heap)
+}
+
+fn named_by(list: &HostList, heap: &HostHeap, names: &Block, writes: bool, shader: &str) {
+    assert!(ready(list, heap, &[names.title as u64], &[], writes, shader).is_some());
+}
+
+/// A dispatch, a copy of half of what it reached, three dispatches. They find what they always found.
+#[test]
+fn dispatches_behind_a_copy_are_counted_by_what_is_declared_ahead() {
+    if test_card::apart_with(&[("JAXE_CARD_TIMES", "0")]) {
+        return;
+    }
+    let host = stand_in::install();
+    let half = LEN / 2;
+    for copy in [by_buffers, by_addresses] {
+        for (stores, view, expected) in [
+            (false, false, [[3, half as u64], [0; 2], [0; 2]]),
+            (true, false, [[0; 2], [3, half as u64], [0; 2]]),
+            (false, true, [[0; 2], [3, half as u64], [0; 2]]),
+        ] {
+            let (a, from, heap) = copied_blocks();
+            let list = host.new_list().unwrap();
+            named_by(&list, heap, &a, stores, "first");
+            if view {
+                a.shadow.gpu_writes(&list, a.title as u64 + 64, 64);
+            }
+            copy(&list, a.title, from.title, half);
+            // One that can store behind the copy changes nothing: it is not ahead of it.
+            for (n, stores) in [false, true, false].into_iter().enumerate() {
+                named_by(&list, heap, &a, stores, ["second", "third", "fourth"][n]);
+            }
+            assert_eq!(asks(&list, &a)[0], 1, "refreshed once, as ever");
+            run(host, vec![list]);
+            // SAFETY: inside the copy.
+            assert_eq!(unsafe { [*a.copy, *a.copy.add(half)] }, [3, 3], "left as it is");
+            assert_eq!(behind(), expected, "stores {stores}, through a view {view}");
+        }
+    }
+    let first = FIRST.lock().unwrap().clone();
+    assert_eq!(first.each_ref().map(|s| s.as_deref()), [Some("second"), Some("second"), None]);
+}
+
+/// The first list of the submission stores, the second copies: behind its own first dispatch or ahead of it.
+#[test]
+fn a_store_in_an_earlier_list_is_counted_as_such() {
+    if test_card::apart_with(&[("JAXE_CARD_TIMES", "0")]) {
+        return;
+    }
+    let host = stand_in::install();
+    for (reads_ahead, stores_ahead, expected) in [
+        (false, false, [[0; 2], [0; 2], [1, LEN as u64]]),
+        (true, false, [[0; 2], [0; 2], [1, LEN as u64]]),
+        // One of its own as well.
+        (true, true, [[0; 2], [1, LEN as u64], [0; 2]]),
+    ] {
+        let (a, from, heap) = copied_blocks();
+        let lists = [(); 2].map(|()| host.new_list().unwrap());
+        named_by(&lists[0], heap, &a, true, "stores");
+        if reads_ahead {
+            named_by(&lists[1], heap, &a, stores_ahead, "ahead");
+        }
+        by_buffers(&lists[1], a.title, from.title, LEN);
+        named_by(&lists[1], heap, &a, false, "behind");
+        run(host, lists.into());
+        assert_eq!((a.copied(), behind()), (3, expected), "reads ahead {reads_ahead}, stores {stores_ahead}");
+    }
+    assert_eq!(FIRST.lock().unwrap()[2].as_deref(), Some("behind"));
+}
+
+/// Those that find the title's bytes, and copies no shader reaches by address.
+#[test]
+fn dispatches_that_find_the_copied_bytes_are_not_counted() {
+    if test_card::apart_with(&[("JAXE_CARD_TIMES", "0")]) {
+        return;
+    }
+    let host = stand_in::install();
+    let before = BY_ADDRESS.load(std::sync::atomic::Ordering::Relaxed);
+
+    // Ahead of the first dispatch.
+    let (a, from, heap) = copied_blocks();
+    let list = host.new_list().unwrap();
+    by_buffers(&list, a.title, from.title, LEN);
+    named_by(&list, heap, &a, true, "a");
+    run(host, vec![list]);
+    assert_eq!((a.copied(), behind()), (9, [[0; 2]; 3]));
+
+    // Asked for again by a view of the same bytes, of some of them alone, and behind a store that shuts it out.
+    for (from_, to, stores, expected) in [(0, LEN, false, 0), (0, LEN / 4, false, 1), (0, LEN, true, 1)] {
+        let (a, from, heap) = copied_blocks();
+        let list = host.new_list().unwrap();
+        named_by(&list, heap, &a, false, "b");
+        by_buffers(&list, a.title, from.title, LEN);
+        named_by(&list, heap, &a, stores, "b");
+        a.shadow.refresh(&list, a.title as u64 + from_ as u64, to as u64, Ask::sized(Who::RootUav, to as u64));
+        run(host, vec![list]);
+        assert_eq!((a.copied(), behind()[0][0]), (if expected == 0 { 9 } else { 3 }, expected), "{to:#x} {stores}");
+    }
+
+    // Into a block no shader reaches, and by a list without such a dispatch.
+    let (a, from, heap) = copied_blocks();
+    let other = Block::new();
+    let lists = [(); 2].map(|()| host.new_list().unwrap());
+    named_by(&lists[0], heap, &a, false, "c");
+    by_buffers(&lists[0], other.title, from.title, LEN);
+    named_by(&lists[0], heap, &a, false, "c");
+    by_buffers(&lists[1], a.title, from.title, LEN);
+    run(host, lists.into());
+    assert_eq!(behind(), [[0; 2]; 3]);
+    assert_eq!(BY_ADDRESS.load(std::sync::atomic::Ordering::Relaxed) - before, 9);
+}
+
+/// Many small copies are few stretches. Their own bytes are counted, and a list with too many says so.
+#[test]
+fn small_copies_side_by_side_are_one_stretch() {
+    if test_card::apart_with(&[("JAXE_CARD_TIMES", "0")]) {
+        return;
+    }
+    let host = stand_in::install();
+    let (a, from, heap) = copied_blocks();
+    let list = host.new_list().unwrap();
+    named_by(&list, heap, &a, false, "d");
+    // SAFETY: inside the blocks.
+    let at = |block: &Block, offset: usize| unsafe { block.title.add(offset) };
+    for n in 0..100 {
+        by_buffers(&list, at(&a, 0x80 * n), at(&from, 0x80 * n), 0x40);
+    }
+    by_buffers(&list, at(&a, 0x20), from.title, 0x40);
+    named_by(&list, heap, &a, false, "d");
+    for _ in 0..300 {
+        by_buffers(&list, a.title, from.title, 0x40);
+        named_by(&list, heap, &a, false, "d");
+    }
+    run(host, vec![list]);
+    let bytes = 100 * 0x40 + 0x20 + 255 * 0x40;
+    assert_eq!(behind(), [[301, bytes], [0; 2], [0; 2]]);
+    assert_eq!(NOT_LOOKED_AT.swap(0, std::sync::atomic::Ordering::Relaxed), 45);
 }

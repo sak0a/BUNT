@@ -31,6 +31,7 @@ mod streaming;
 pub(crate) mod joins;
 pub(crate) mod sendprep;
 pub(crate) mod tally;
+pub(crate) mod title_copies;
 
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Mutex, OnceLock};
@@ -6608,6 +6609,7 @@ struct Deferred {
     /// Ranges shaders write (copy, address, bytes) with no refresh of them
     /// ahead ([`refreshes_lost`]). Kept only where that is counted.
     bare_writes: Vec<(usize, usize, usize)>,
+    title_copies: title_copies::OnList,
 }
 
 impl Deferred {
@@ -6697,6 +6699,7 @@ impl Deferred {
             waits_behind,
             joined_behind,
             bare_writes,
+            title_copies,
         } = self;
         ALIVE[6].fetch_sub(uploads.len() as u64, Ordering::Relaxed);
         ALIVE[7].fetch_sub(*upload_bytes, Ordering::Relaxed);
@@ -6735,6 +6738,7 @@ impl Deferred {
         *waits_behind = false;
         *joined_behind = false;
         bare_writes.reuse();
+        title_copies.reuse();
     }
 }
 
@@ -15166,6 +15170,8 @@ impl Host {
         let ready = std::time::Instant::now();
         crate::submitzones::to(crate::submitzones::Place::AskOnce);
         crate::vmcalls::set(crate::vmcalls::Phase::AskOnce);
+        // Whether a dispatch by address stands behind a copy of the title's.
+        let mut copied_between = false;
         // One write-watch asking for everything the submission refreshes
         // (`crate::watch::ask_once`): per copy, the span of its refreshed
         // ranges.
@@ -15181,7 +15187,9 @@ impl Host {
                     *span = (span.0.min(a), span.1.max(b));
                 };
             for list in runs {
-                for step in &list.deferred().copies {
+                let deferred = list.deferred();
+                copied_between |= deferred.title_copies.any();
+                for step in &deferred.copies {
                     if let Step::Refresh(shadow, address, len, _) = step
                         && !shadow.unwatched()
                     {
@@ -15256,6 +15264,9 @@ impl Host {
         crate::vmcalls::set(crate::vmcalls::Phase::Refresh);
         if COUNTS_LOST {
             tally::lost(refreshes_lost(runs));
+        }
+        if copied_between {
+            crate::memory::behind_copies(title_copies::found(runs));
         }
         let mut noted = PreludeNotes::default();
         // Where groups of `lists` end ([`Host::send_groups`]), and per run
@@ -17495,6 +17506,8 @@ impl HostList {
         deferred
             .copies
             .push(Step::Copy(dst as usize, src as usize, len, from));
+        let steps = deferred.copies.len();
+        deferred.title_copies.wrote(dst as usize, len, steps);
         deferred.refreshed.clear();
         self.refresh_epoch.fetch_add(1, Ordering::Relaxed);
     }
@@ -18579,6 +18592,14 @@ impl HostList {
         deferred.copies.push(Step::Run(Box::new(work)));
         deferred.refreshed.clear();
         self.refresh_epoch.fetch_add(1, Ordering::Relaxed);
+    }
+
+    /// As [`HostList::defer`], for a copy of the title's into `[dst, dst + len)` ([`title_copies`]).
+    pub(crate) fn defer_title_copy(&self, dst: usize, len: usize, work: impl Fn() + Send + 'static) {
+        self.defer(work);
+        let mut deferred = self.deferred();
+        let steps = deferred.copies.len();
+        deferred.title_copies.wrote(dst, len, steps);
     }
 
     /// As [`HostList::defer`], for work that writes only host memory.
