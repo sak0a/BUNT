@@ -540,6 +540,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_PREPARE_AHEAD` | [submitahead.rs](../crates/jaxe-gpu/src/submitahead.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_PRESENT_CAP` | [host.rs](../crates/jaxe-gpu/src/host.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_PRESENT_CSV` | [present_csv.rs](../crates/jaxe-gpu/src/host/present_csv.rs) |
+| `JAXE_PRESENT_WAIT_MS` | [queue.rs](../crates/jaxe-gpu/src/queue.rs), [entry_tests.rs](../crates/jaxe-gpu/src/queue/entry_tests.rs), [shortcuts.rs](../crates/jaxe-gpu/src/shortcuts.rs) |
 | `JAXE_PREWARM_WAITS` | [make.rs](../crates/jaxe-gpu/src/pipeline/make.rs), [startup_tests.rs](../crates/jaxe-gpu/src/pipeline/make/startup_tests.rs), [wait_rank.rs](../crates/jaxe-gpu/src/pipeline/wait_rank.rs) |
 | `JAXE_PRIORITY_BOOST` | [placement.rs](../crates/jaxe-hle/src/modules/placement.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_PROBE_CHAIN` | [chain.rs](../crates/jaxe-gpu/src/lighting_probe/chain.rs), [jaxe.ps1](../release/jaxe.ps1) |

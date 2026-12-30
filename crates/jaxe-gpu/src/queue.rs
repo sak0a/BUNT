@@ -949,6 +949,36 @@ pub(crate) fn release_held(present: Option<This>, by: Releaser) {
     stands_at_value(at_value);
 }
 
+/// `JAXE_PRESENT_WAIT_MS`: how long a present waits for what its queue stands
+/// at before the queue runs past it (100 at most; unset or 0: not at all).
+fn present_wait() -> std::time::Duration {
+    static MOST: std::sync::OnceLock<std::time::Duration> = std::sync::OnceLock::new();
+    *MOST.get_or_init(|| {
+        let ms = std::env::var("JAXE_PRESENT_WAIT_MS").ok();
+        let ms = ms.and_then(|v| v.trim().parse::<u64>().ok()).unwrap_or(0).min(100);
+        if ms != 0 {
+            tracing::info!(ms, "queues: a present waits for the waits of its queue, this long at most (JAXE_PRESENT_WAIT_MS)");
+        }
+        std::time::Duration::from_millis(ms)
+    })
+}
+
+/// Lets `this` run what it holds as its waits are met, for `most` at the
+/// longest: as the console's present, which waits its turn in the queue. The
+/// title's thread waits, with no lock held, and what meets a wait may come
+/// from any other. (LarpRTX 863a10b, GPL-3.0-or-later, waits without an end.)
+fn wait_for_waits(this: This, most: std::time::Duration) {
+    if most.is_zero() {
+        return;
+    }
+    let began = std::time::Instant::now();
+    while holds(this) && began.elapsed() < most {
+        std::thread::sleep(VALUE_WATCH);
+        release_held(None, Releaser::Present);
+    }
+    crate::shortcuts::waited(!holds(this), began.elapsed());
+}
+
 /// At a present on `present`: the other queues that have stood where they
 /// stand through [`STANDS`] presents. [`RELEASING`] is held.
 fn stuck(present: This) -> Vec<usize> {
@@ -1548,6 +1578,7 @@ extern "system" fn present(
     // still held a submission at a present" (once).
     if holds(this) {
         count(Cut::PresentHeld);
+        wait_for_waits(this, present_wait());
     }
     release_held(Some(this), Releaser::Present);
     let frame = FRAMES.fetch_add(1, Ordering::Relaxed) + 1;

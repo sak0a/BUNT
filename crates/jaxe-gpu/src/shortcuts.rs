@@ -46,6 +46,17 @@ pub(crate) fn counted(what: Cut) -> u64 {
     COUNTS[what as usize].load(Relaxed)
 }
 
+/// With `JAXE_PRESENT_WAIT_MS`: presents whose queue got through its waits in
+/// time, those whose queue did not, and the microseconds of both and of the longest.
+static WAITED: [AtomicU64; 4] = [const { AtomicU64::new(0) }; 4];
+
+pub(crate) fn waited(met: bool, took: std::time::Duration) {
+    let us = took.as_micros() as u64;
+    WAITED[usize::from(!met)].fetch_add(1, Relaxed);
+    WAITED[2].fetch_add(us, Relaxed);
+    WAITED[3].fetch_max(us, Relaxed);
+}
+
 /// With [`crate::work::report`]'s lines.
 pub(crate) fn report() {
     use Cut::*;
@@ -63,6 +74,10 @@ pub(crate) fn report() {
         mesh_groups_cut = counted(MeshMost),
         "shortcuts since the start"
     );
+    let [met, unmet, us, most] = WAITED.each_ref().map(|n| n.load(Relaxed));
+    if met + unmet != 0 {
+        tracing::info!(met, unmet, us, most_us = most, "presents that waited for their queue (JAXE_PRESENT_WAIT_MS)");
+    }
 }
 
 #[cfg(test)]

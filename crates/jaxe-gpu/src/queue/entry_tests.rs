@@ -368,3 +368,42 @@ fn a_present_keeps_the_order_of_a_fence_signalled_in_the_air() {
         assert_eq!(release(q as This), 0);
     }
 }
+
+#[test]
+fn a_present_may_wait_for_its_queues_waits() {
+    if crate::host::test_card::apart_with(&[("JAXE_PRESENT_WAIT_MS", " 100 ")]) {
+        return;
+    }
+    let _one = alone();
+    static SOON_THERE: AtomicU64 = AtomicU64::new(0);
+    static NEVER: AtomicU64 = AtomicU64::new(0);
+    let (graphics, shown) = (new_queue(), new_fence());
+    let at = || crate::fence::value(shown as This);
+    stand_at(graphics, &SOON_THERE);
+    signal(graphics as This, shown as This, 5);
+    std::thread::scope(|s| {
+        s.spawn(|| {
+            std::thread::sleep(Duration::from_millis(5));
+            SOON_THERE.store(1, Ordering::SeqCst);
+        });
+        show(graphics);
+    });
+    assert_eq!(at(), 5);
+    assert_eq!([Cut::PresentHeld, Cut::ValuePassed].map(counted), [1, 0]);
+
+    // One that never comes costs the time asked for and no more.
+    stand_at(graphics, &NEVER);
+    signal(graphics as This, shown as This, 6);
+    let began = Instant::now();
+    show(graphics);
+    let took = began.elapsed();
+    assert!(took >= Duration::from_millis(100) && took < LONG, "{took:?}");
+    assert_eq!(at(), 6);
+    assert_eq!([Cut::PresentHeld, Cut::ValuePassed].map(counted), [2, 1]);
+
+    // Control: a present with nothing held does not wait.
+    let began = Instant::now();
+    show(graphics);
+    assert!(began.elapsed() < Duration::from_millis(100));
+    assert_eq!(release(graphics as This), 0);
+}
