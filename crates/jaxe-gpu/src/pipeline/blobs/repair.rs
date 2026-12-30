@@ -3,7 +3,7 @@
 use super::{HEADER, TAG};
 use std::fs;
 use std::io::{self, Read};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 #[derive(Default, Debug)]
 pub struct Repair {
@@ -11,6 +11,9 @@ pub struct Repair {
     pub damaged: usize,
     pub isolated: usize,
     pub skipped: usize,
+    /// Copies in one file (`super::pack`) that could not be deleted, and why. They
+    /// count as skipped too.
+    pub left: Vec<(PathBuf, io::Error)>,
 }
 
 fn regular(path: &Path, directory: bool) -> io::Result<bool> {
@@ -76,7 +79,8 @@ fn check(path: &Path, apply: bool, result: &mut Repair) -> io::Result<()> {
 }
 
 /// With `apply` the copies in one file (`super::pack`) go as well: the next start
-/// makes them again of what is good.
+/// makes them again of what is good. One that is in use stays, and the small files
+/// are checked all the same.
 pub fn repair_pipelines(dir: &Path, apply: bool) -> io::Result<Repair> {
     let mut result = Repair::default();
     if !regular(dir, true)? {
@@ -97,7 +101,7 @@ pub fn repair_pipelines(dir: &Path, apply: bool) -> io::Result<Repair> {
             continue;
         }
         if apply {
-            super::pack::throw_away(&entry.path())?;
+            result.left.extend(super::pack::throw_away(&entry.path()));
         }
         for shard in fs::read_dir(entry.path())? {
             let shard = shard?;
@@ -118,6 +122,7 @@ pub fn repair_pipelines(dir: &Path, apply: bool) -> io::Result<Repair> {
             }
         }
     }
+    result.skipped += result.left.len();
     Ok(result)
 }
 
@@ -163,5 +168,27 @@ fn quarantine_keeps_valid_neighbors_recipes_and_prior_backups() {
     assert_eq!(fs::read(torn.with_extension("damaged")).unwrap(), b"keep");
     assert_eq!(fs::read(good).unwrap(), bytes);
     assert_eq!(fs::read(recipe).unwrap(), b"recipe");
+    fs::remove_dir_all(dir).unwrap();
+}
+
+/// A pack in use, or one that is no file, stays. The small files are checked.
+#[test]
+fn a_pack_that_cannot_be_deleted_does_not_end_the_repair() {
+    let dir = std::env::temp_dir().join(format!("jaxe-repair-pack-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&dir);
+    let bad = dir.join("blobs/ab").join("1".repeat(30));
+    fs::create_dir_all(bad.parent().unwrap()).unwrap();
+    fs::write(&bad, "torn").unwrap();
+    // (No permission is needed to make a folder stay.)
+    fs::create_dir_all(dir.join("blobs.pack.new/mine")).unwrap();
+    fs::write(dir.join("blobs.pack"), "copies").unwrap();
+    let report = repair_pipelines(&dir, true).unwrap();
+    assert_eq!((report.checked, report.isolated, report.skipped), (1, 1, 1));
+    assert_eq!(report.left[0].0, dir.join("blobs.pack.new"));
+    assert!(!bad.exists() && dir.join("blobs.pack.new/mine").is_dir());
+    assert!(!dir.join("blobs.pack").exists(), "what can go is gone");
+    // The next one has nothing left to do, once that is away.
+    fs::remove_dir_all(dir.join("blobs.pack.new")).unwrap();
+    assert_eq!(repair_pipelines(&dir, true).unwrap().skipped, 0);
     fs::remove_dir_all(dir).unwrap();
 }

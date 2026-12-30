@@ -191,9 +191,9 @@ fn it_goes_with_the_small_files() {
     // Repair Pipelines: with what a kill left of a new one.
     three(&cache);
     fs::write(cache.0.join("blobs.pack.new"), "half").unwrap();
-    throw_away(&cache.blobs()).unwrap();
+    assert!(throw_away(&cache.blobs()).is_empty());
     assert_eq!(fs::read_dir(&cache.0).unwrap().count(), 0);
-    throw_away(&cache.blobs()).unwrap();
+    assert!(throw_away(&cache.blobs()).is_empty());
 }
 
 #[test]
@@ -245,16 +245,6 @@ fn it_holds_no_more_than_it_may_and_says_so() {
     let store = cache.open();
     assert!(!store.add(&name(9), b"") && !store.add(&name(9), &vec![1; MOST_BLOB + 1]));
     assert!(store.add(&name(9), &vec![1; MOST_BLOB]));
-    let gib = |n: u64| n << 30;
-    assert_eq!(
-        [8, 11, 16, 24, 32, 64].map(|n| budget(gib(n)) >> 20),
-        [0, 0, 128, 256, 256, 256]
-    );
-    assert_eq!(
-        budget(gib(32) - (700 << 20)) >> 20,
-        256,
-        "as Windows reports it"
-    );
 }
 
 #[test]
@@ -493,4 +483,102 @@ fn a_new_translation_gets_the_room_of_the_old_one() {
     let store = cache.open_as(1, room);
     assert_eq!(store.entries(), added + taken);
     assert!((1..=20).all(|n| give(&store, n).is_none()) && store.bytes() <= room);
+}
+
+/// The thread that draws asks while another one has the blobs of this run: what was
+/// read at the start comes all the same, and for the rest its small file is read.
+#[test]
+fn a_draw_does_not_wait_for_who_adds() {
+    let cache = Cache::new("busy");
+    three(&cache);
+    let store = cache.open();
+    assert!(store.add(&name(4), &blob(4)));
+    std::thread::scope(|scope| {
+        let (say, heard) = std::sync::mpsc::channel();
+        let held = lock(&store.fresh);
+        scope.spawn(|| {
+            let say = say;
+            for n in [1, 4] {
+                say.send(give(&store, n)).unwrap();
+            }
+            store.refuse(&name(4));
+            say.send(None).unwrap();
+        });
+        let long = std::time::Duration::from_secs(5);
+        let given: Vec<_> = (0..3)
+            .map_while(|_| heard.recv_timeout(long).ok())
+            .collect();
+        // (Before the check: a failed one waits for the other thread.)
+        drop(held);
+        assert_eq!(given, [Some(blob(1)), None, None]);
+    });
+    assert_eq!(give(&store, 4), Some(blob(4)), "and it is there after that");
+}
+
+#[test]
+fn a_pc_with_little_memory_is_asked_for_it_by_a_number() {
+    let gib = |n: u64| n << 30;
+    let mb = |text: &str, ram| budget(size(text).unwrap(), ram) >> 20;
+    assert_eq!([8, 16, 24, 32].map(|n| mb("1", gib(n))), [0, 0, 256, 256]);
+    assert_eq!(mb("1", gib(24) - (700 << 20)), 256, "as Windows reports it");
+    assert_eq!(
+        [mb(" 128 ", gib(16)), mb("1024", gib(8)), mb("16", gib(64))],
+        [128, 1024, 16]
+    );
+    for off in ["", "0", "2", "15", "1025", "-1", "on", "128MB"] {
+        assert_eq!(size(off), None, "{off}");
+    }
+}
+
+#[test]
+fn given_back_it_holds_nothing_and_the_next_start_has_all() {
+    let cache = Cache::new("gone");
+    three(&cache);
+    let store = cache.open();
+    assert!(store.add(&name(4), &blob(4)));
+    store.missed(name(5));
+    let held = store.bytes();
+    std::thread::scope(|scope| {
+        // Beside threads that ask: the right one or none.
+        for _ in 0..3 {
+            scope.spawn(|| {
+                for n in (1..=4).cycle().take(4000) {
+                    let given = give(&store, n);
+                    assert!(given.is_none() || given == Some(blob(n)));
+                }
+            });
+        }
+        assert_eq!(store.let_go(), held);
+    });
+    assert_eq!((store.bytes(), store.entries(), store.missing()), (0, 0, 0));
+    assert!(store.is_gone() && (1..=4).all(|n| give(&store, n).is_none() && !store.has(&name(n))));
+    assert!(!store.add(&name(6), &blob(6)) && store.bytes() == 0);
+    assert_eq!(store.tidy(|| false).unwrap(), 0);
+    let next = cache.open();
+    assert!((1..=4).all(|n| give(&next, n) == Some(blob(n))));
+    // The file was let go of as well.
+    assert!(next.add(&name(6), &blob(6)));
+}
+
+/// A later blob of a name is asked for first, and the one read at the start is not.
+#[test]
+fn a_replaced_blob_does_not_come_back_while_another_thread_adds() {
+    let cache = Cache::new("replaced");
+    three(&cache);
+    let store = cache.open();
+    assert!(store.add(&name(2), b"newer"));
+    let held = lock(&store.fresh);
+    assert_eq!(give(&store, 2), None, "its small file is the newer one too");
+    drop(held);
+    assert_eq!(give(&store, 2).unwrap(), b"newer");
+}
+
+#[cfg(windows)]
+#[test]
+fn the_priority_is_asked_for_at_a_place_of_eight_bytes() {
+    assert_eq!(align_of::<Hint>(), 8);
+    // Said and not assumed: another file system can have none.
+    let cache = Cache::new("priority");
+    three(&cache);
+    println!("{:?}", low_priority(&File::open(cache.file()).unwrap()));
 }

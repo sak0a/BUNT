@@ -526,6 +526,9 @@ fn main() -> Result<()> {
                 "Pipelines checked {}  damaged {}  isolated {}  skipped {}",
                 report.checked, report.damaged, report.isolated, report.skipped
             );
+            for (path, error) in &report.left {
+                println!("Not deleted {}  {error}", path.display());
+            }
             if report.skipped > 0 {
                 anyhow::bail!("Some entries were inaccessible or already had a backup");
             }

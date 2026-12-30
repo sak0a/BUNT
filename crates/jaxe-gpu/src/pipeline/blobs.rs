@@ -569,11 +569,12 @@ fn on_disk(name: &str) -> bool {
     there
 }
 
-/// Whether the blobs are kept in one file as well ([`pack`]).
-fn pack_on() -> bool {
-    static ON: OnceLock<bool> = OnceLock::new();
-    DIR.get().is_some()
-        && *ON.get_or_init(|| std::env::var("JAXE_PIPELINE_PACK").is_ok_and(|v| v.trim() == "1"))
+/// How much memory the blobs kept in one file as well ([`pack`]) may take. `None`:
+/// they are not.
+fn pack_size() -> Option<pack::Size> {
+    static SIZE: OnceLock<Option<pack::Size>> = OnceLock::new();
+    DIR.get()?;
+    *SIZE.get_or_init(|| pack::size(&std::env::var("JAXE_PIPELINE_PACK").ok()?))
 }
 
 /// The pack once it is read, or that there is none in this run.
@@ -582,15 +583,31 @@ static PACK: OnceLock<Option<pack::Store>> = OnceLock::new();
 static EARLY: Mutex<Vec<pack::Name>> = Mutex::new(Vec::new());
 
 fn the_pack() -> Option<&'static pack::Store> {
-    PACK.get()?.as_ref()
+    PACK.get()?.as_ref().filter(|pack| !pack.is_gone())
+}
+
+/// `available`: memory and what can still be reserved. The pack goes when the
+/// engine also lets go of the heaps it keeps to spare (`crate::heaps::release_idle`).
+fn pack_for(available: Option<(u64, u64)>) {
+    let least = available.map(|(ram, commit)| ram.min(commit));
+    if crate::host::ram_idle_ms(least, [0, 0, 1]) == 0 {
+        return;
+    }
+    if let Some(pack) = the_pack() {
+        // (Not in the line: that is not worked out when nobody listens.)
+        let given_back = pack.let_go();
+        tracing::info!(
+            available_mb = least.map(|bytes| bytes >> 20),
+            given_back_mb = given_back >> 20,
+            "pipeline pack: memory is short, it is given back and the small files are used"
+        );
+    }
 }
 
 /// The pack and the name as it has it. `None` while it is being read, which the
 /// first call begins, without one, and for a name that is none.
 fn packed(name: &str) -> Option<(&'static pack::Store, pack::Name)> {
-    if !pack_on() {
-        return None;
-    }
+    pack_size()?;
     let name = pack::name_of(name)?;
     static BEGUN: std::sync::Once = std::sync::Once::new();
     BEGUN.call_once(|| {
@@ -605,11 +622,11 @@ fn packed(name: &str) -> Option<(&'static pack::Store, pack::Name)> {
             let _ = PACK.set(None);
         }
     });
-    let Some(pack) = PACK.get() else {
+    if PACK.get().is_none() {
         EARLY.lock().unwrap_or_else(|e| e.into_inner()).push(name);
         return None;
-    };
-    Some((pack.as_ref()?, name))
+    }
+    Some((the_pack()?, name))
 }
 
 fn read_pack() -> Option<pack::Store> {
@@ -618,9 +635,11 @@ fn read_pack() -> Option<pack::Store> {
     if host.is_none() && !cfg!(test) {
         return None;
     }
-    let budget = pack::budget(super::make::system_total_ram());
+    let budget = pack::budget(pack_size()?, super::make::system_total_ram());
     if budget == 0 {
-        tracing::info!("pipeline pack: not used with less than 12 GB of memory");
+        tracing::info!(
+            "pipeline pack: not used with less than 24 GB of memory (JAXE_PIPELINE_PACK=128 allows it 128 MB all the same)"
+        );
         return None;
     }
     // The card, its driver, and the folder, which says how the blobs were made.
@@ -1266,6 +1285,7 @@ fn send(job: Job) -> bool {
                         let now = crate::host::now_ms();
                         let available = crate::host::memory_headroom();
                         crate::heaps::release_idle(now, available);
+                        pack_for(available);
                         TRIM_PENDING.store(false, Relaxed);
                     }
                 }
@@ -1337,7 +1357,7 @@ pub(crate) fn save_soon() {
     static WRITTEN: AtomicU64 = AtomicU64::new(0);
     let now = crate::host::now_ms();
     // Host sweeps once per second; coalesce so at most one trim job is queued.
-    if crate::heaps::may_have_spare()
+    if (crate::heaps::may_have_spare() || the_pack().is_some())
         && !TRIM_PENDING.swap(true, Relaxed)
         && !send(Job::TrimIdleHeaps)
     {
@@ -1469,7 +1489,7 @@ pub(crate) fn say(at: &str) {
     // that says what the driver's own compile of a pipeline costs (the count,
     // the total and the longest, by kind), which is the number that says
     // whether the queue or the driver is the bottleneck.
-    if let Some(pack) = the_pack() {
+    if let Some(Some(pack)) = PACK.get() {
         let count = |n: &AtomicU64| n.load(Relaxed);
         tracing::info!(
             at,
@@ -1480,6 +1500,7 @@ pub(crate) fn say(at: &str) {
             no_room = count(&pack.counts.over),
             blobs = pack.entries(),
             mb = format_args!("{:.1}", pack.bytes() as f64 / 1e6),
+            given_back = pack.is_gone(),
             "pipeline pack since the start: blobs it gave in place of a small file, and what became of it"
         );
     }
@@ -1590,7 +1611,7 @@ fn a_blob_comes_from_the_pack_and_from_its_file_when_that_is_no_good() {
     let Ok(step) = std::env::var(CHILD) else {
         let dir = dir_of(std::process::id());
         let _ = std::fs::remove_dir_all(&dir);
-        for (step, on) in [("off", ""), ("build", "1"), ("late", "1"), ("newer file", "1"), ("off again", "0")] {
+        for (step, on) in [("off", ""), ("build", "64"), ("late", "64"), ("short of memory", "64"), ("newer file", "64"), ("off again", "0")] {
             let mut child = std::process::Command::new(std::env::current_exe().unwrap());
             child
                 .args(["--exact", TEST])
@@ -1641,7 +1662,7 @@ fn a_blob_comes_from_the_pack_and_from_its_file_when_that_is_no_good() {
             put(&one, b"first");
             put(&two, b"second");
             assert_eq!(ask(&one, memory), [Some(b"first".to_vec())]);
-            assert!(on_disk(&one) && !pack_on());
+            assert!(on_disk(&one) && pack_size().is_none());
         }
         "build" => {
             assert!(!pack_file.exists(), "off, nothing is written");
@@ -1666,6 +1687,22 @@ fn a_blob_comes_from_the_pack_and_from_its_file_when_that_is_no_good() {
             assert_eq!(ask(&one, memory), [Some(b"first".to_vec())]);
             assert_eq!(ask(&two, memory), [Some(b"second".to_vec())]);
             put(&one, b"of a newer driver");
+        }
+        "short of memory" => {
+            until(&|| gives(&one));
+            let gib = 1u64 << 30;
+            pack_for(None);
+            pack_for(Some((8 * gib, 3 * gib)));
+            assert!(gives(&one), "enough of both");
+            pack_for(Some((8 * gib, gib)));
+            assert!(packed(&one).is_none() && the_pack().is_none());
+            assert_eq!(PACK.get().unwrap().as_ref().unwrap().bytes(), 0);
+            // From the file, which is newer than the copy, and nothing is written.
+            let whole = std::fs::read(&pack_file).unwrap();
+            assert_eq!(ask(&one, memory), [Some(b"of a newer driver".to_vec())]);
+            assert!(on_disk(&one) && EARLY.lock().unwrap().is_empty());
+            complete_pack(true, || false);
+            assert_eq!(std::fs::read(&pack_file).unwrap(), whole);
         }
         "newer file" => {
             until(&|| gives(&one));

@@ -24,17 +24,21 @@
 //! One program writes at a time, the first to ask for it. Another one beside it
 //! reads what is there and adds nothing.
 //!
-//! Reading and writing are never on a thread that draws. The reading has a thread
-//! of its own with a low priority at the disk, and a start does not wait for it:
-//! until it is done, blobs come from their files. New blobs go in behind their
-//! small file, on the thread that writes those (`super::send`).
+//! Reading and writing are never on a thread that draws, and such a thread waits
+//! for none that does ([`Store::get`]): it reads the small file then. The reading
+//! has a thread of its own with a low priority at the disk, and a start does not
+//! wait for it: until it is done, blobs come from their files. New blobs go in
+//! behind their small file, on the thread that writes those (`super::send`).
+//!
+//! What it holds is for the whole run, so it is off on a PC with little memory
+//! ([`budget`]), and it is given back when memory runs short ([`Store::let_go`]).
 
 use std::collections::{HashMap, HashSet};
 use std::fs::{self, File};
 use std::io::{self, Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering::Relaxed};
-use std::sync::{Arc, Mutex, MutexGuard};
+use std::sync::{Arc, Mutex, MutexGuard, RwLock, RwLockReadGuard};
 
 /// A pipeline's name (`super::name`), its 32 hex digits as bytes.
 pub(super) type Name = [u8; 16];
@@ -65,15 +69,33 @@ pub(super) fn name_of(hex: &str) -> Option<Name> {
         .map(u128::to_be_bytes)
 }
 
+/// What `JAXE_PIPELINE_PACK` asks for.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(super) enum Size {
+    /// `1`: as much as the PC's memory allows.
+    ByMemory,
+    /// A number of MB, whatever the PC has.
+    Mb(usize),
+}
+
+/// The setting's text. Anything else than `1` or 16 to 1024 is off.
+pub(super) fn size(text: &str) -> Option<Size> {
+    match text.trim().parse() {
+        Ok(1) => Some(Size::ByMemory),
+        Ok(mb) if (16..=1024).contains(&mb) => Some(Size::Mb(mb)),
+        _ => None,
+    }
+}
+
 /// How much memory the pack may hold on a PC with `ram` bytes, the file as well.
-/// 94,000 blobs of AMD's size take some 100 MB. None on a PC with less than 12 GB.
-pub(super) fn budget(ram: u64) -> usize {
-    const GIB: u64 = 1 << 30;
-    // (Windows reports a little less than what is built in.)
-    match ram {
-        r if r >= 23 * GIB => 256 << 20,
-        r if r >= 12 * GIB => 128 << 20,
-        _ => 0,
+/// 94,000 blobs of AMD's size take some 100 MB. None with less than 24 GB, unless a
+/// size was asked for: that is nothing to take from a game that fills the memory.
+pub(super) fn budget(size: Size, ram: u64) -> usize {
+    match size {
+        Size::Mb(mb) => mb << 20,
+        // (Windows reports a little less than what is built in.)
+        Size::ByMemory if ram >= 23 << 30 => 256 << 20,
+        Size::ByMemory => 0,
     }
 }
 
@@ -248,18 +270,39 @@ pub(super) struct Counts {
     pub(super) over: AtomicU64,
 }
 
+/// What was read at the start.
+#[derive(Default)]
+struct Loaded {
+    data: Vec<u8>,
+    index: HashMap<Name, Slot>,
+}
+
+impl Loaded {
+    fn bytes(&self) -> usize {
+        self.data.len() + self.index.len() * ENTRY
+    }
+
+    /// The record's check and its blob.
+    fn record(&self, slot: &Slot) -> (&[u8], &[u8]) {
+        let record = &self.data[slot.at..slot.at + FRAME + slot.len];
+        (&record[24..FRAME], &record[FRAME..])
+    }
+}
+
 pub(super) struct Store {
     path: PathBuf,
     identity: [u8; 32],
     budget: usize,
-    data: Vec<u8>,
-    index: HashMap<Name, Slot>,
+    /// Written once more only to be given back ([`Store::let_go`]).
+    loaded: RwLock<Loaded>,
     fresh: Mutex<Fresh>,
     /// Asked for, with a small file and not in here.
     missing: Mutex<HashSet<Name>>,
     writer: Mutex<WriterState>,
     /// The host refuses what is in here: another driver than the pack says.
     distrusted: AtomicBool,
+    /// Its memory was given back. It has nothing and takes nothing.
+    gone: AtomicBool,
     pub(super) counts: Counts,
 }
 
@@ -289,7 +332,12 @@ fn read_low(path: &Path, most: usize) -> io::Result<Vec<u8>> {
         options.share_mode(1 | 2 | 4);
     }
     let file = options.open(path)?;
-    low_priority(&file);
+    match low_priority(&file) {
+        Ok(()) => tracing::info!("pipeline pack: read with a low priority at the disk"),
+        Err(error) => {
+            tracing::info!(%error, "pipeline pack: read with the usual priority at the disk, the low one is refused");
+        }
+    }
     let len = file.metadata()?.len().min(most as u64);
     let mut data = Vec::new();
     // (No memory for it is no reason to end the start.)
@@ -298,29 +346,41 @@ fn read_low(path: &Path, most: usize) -> io::Result<Vec<u8>> {
     Ok(data)
 }
 
+/// The driver's structure behind it wants a place of eight bytes, which Windows'
+/// own header for this one does not say. At any other place it is refused.
 #[cfg(windows)]
-fn low_priority(file: &File) {
+#[repr(C, align(8))]
+struct Hint(windows_sys::Win32::Storage::FileSystem::FILE_IO_PRIORITY_HINT_INFO);
+
+#[cfg(windows)]
+fn low_priority(file: &File) -> io::Result<()> {
     use std::os::windows::io::AsRawHandle;
     use windows_sys::Win32::Storage::FileSystem::{
         FILE_IO_PRIORITY_HINT_INFO, FileIoPriorityHintInfo, IoPriorityHintLow,
         SetFileInformationByHandle,
     };
-    let hint = FILE_IO_PRIORITY_HINT_INFO {
+    let hint = Hint(FILE_IO_PRIORITY_HINT_INFO {
         PriorityHint: IoPriorityHintLow,
-    };
+    });
     // SAFETY: an open file and a structure of the size given. A refusal only leaves
     // the usual priority.
-    unsafe {
+    let set = unsafe {
         SetFileInformationByHandle(
             file.as_raw_handle(),
             FileIoPriorityHintInfo,
-            (&raw const hint).cast(),
-            size_of_val(&hint) as u32,
-        );
+            (&raw const hint.0).cast(),
+            size_of_val(&hint.0) as u32,
+        )
+    };
+    if set == 0 {
+        return Err(io::Error::last_os_error());
     }
+    Ok(())
 }
 #[cfg(not(windows))]
-fn low_priority(_: &File) {}
+fn low_priority(_: &File) -> io::Result<()> {
+    Err(io::ErrorKind::Unsupported.into())
+}
 
 /// Whether the folder of small files has any.
 fn has_small_files(blobs: &Path) -> bool {
@@ -369,65 +429,96 @@ impl Store {
             path,
             identity,
             budget,
-            data,
-            index: slots,
+            loaded: RwLock::new(Loaded { data, index: slots }),
             fresh: Mutex::default(),
             missing: Mutex::default(),
             writer: Mutex::new(writer),
             distrusted: AtomicBool::new(false),
+            gone: AtomicBool::new(false),
             counts: Counts::default(),
         }
     }
 
+    fn loaded(&self) -> RwLockReadGuard<'_, Loaded> {
+        self.loaded.read().unwrap_or_else(|e| e.into_inner())
+    }
+
     pub(super) fn entries(&self) -> usize {
-        self.index.len() + lock(&self.fresh).blobs.len()
+        self.loaded().index.len() + lock(&self.fresh).blobs.len()
     }
 
     /// The memory it holds.
     pub(super) fn bytes(&self) -> usize {
-        self.data.len() + self.index.len() * ENTRY + lock(&self.fresh).bytes
+        self.loaded().bytes() + lock(&self.fresh).bytes
     }
 
-    fn slot(&self, name: &Name) -> Option<&Slot> {
-        let slot = self.index.get(name)?;
+    fn slot<'a>(&self, loaded: &'a Loaded, name: &Name) -> Option<&'a Slot> {
+        let slot = loaded.index.get(name)?;
         slot.seen.store(true, Relaxed);
         (!slot.bad.load(Relaxed) && !self.distrusted.load(Relaxed)).then_some(slot)
     }
 
-    /// The blob of the pipeline `name`, its check looked at.
+    /// The blob of the pipeline `name`, its check looked at. On the thread that
+    /// draws, so it waits for nobody: a slow thread, or one of low priority, can
+    /// have the blobs of this run while it adds to them. The small file is read then.
     pub(super) fn get(&self, name: &Name) -> Option<Arc<[u8]>> {
-        if let Some(blob) = lock(&self.fresh).blobs.get(name) {
-            self.counts.given.fetch_add(1, Relaxed);
-            return Some(blob.clone());
-        }
-        let slot = self.slot(name)?;
-        let record = &self.data[slot.at..slot.at + FRAME + slot.len];
-        let blob = &record[FRAME..];
-        if record[24..FRAME] != check(name, blob) {
+        // (Held only by [`Store::let_go`].)
+        if let Ok(loaded) = self.loaded.try_read()
+            && let Some(slot) = self.slot(&loaded, name)
+        {
+            let (sum, blob) = loaded.record(slot);
+            if sum == check(name, blob) {
+                self.counts.given.fetch_add(1, Relaxed);
+                return Some(Arc::from(blob));
+            }
             slot.bad.store(true, Relaxed);
             self.counts.damaged.fetch_add(1, Relaxed);
-            return None;
         }
+        let blob = self.fresh.try_lock().ok()?.blobs.get(name)?.clone();
         self.counts.given.fetch_add(1, Relaxed);
-        Some(Arc::from(blob))
+        Some(blob)
     }
 
     /// Whether it has the blob of `name`. A damaged one is found by [`Store::get`].
+    /// Not on a thread that draws.
     pub(super) fn has(&self, name: &Name) -> bool {
-        lock(&self.fresh).blobs.contains_key(name) || self.slot(name).is_some()
+        self.slot(&self.loaded(), name).is_some() || lock(&self.fresh).blobs.contains_key(name)
     }
 
-    /// The host refused the blob of `name` from here.
+    /// The host refused the blob of `name` from here. On the thread that draws, as
+    /// [`Store::get`]: one of this run that it cannot take out now is refused again
+    /// if it is asked for again, and is replaced by what the driver makes.
     pub(super) fn refuse(&self, name: &Name) {
-        if let Some(slot) = self.index.get(name) {
+        self.counts.refused.fetch_add(1, Relaxed);
+        if let Ok(loaded) = self.loaded.try_read()
+            && let Some(slot) = loaded.index.get(name)
+        {
             slot.bad.store(true, Relaxed);
         }
-        let mut fresh = lock(&self.fresh);
-        if let Some(blob) = fresh.blobs.remove(name) {
+        if let Ok(mut fresh) = self.fresh.try_lock()
+            && let Some(blob) = fresh.blobs.remove(name)
+        {
             fresh.bytes -= blob.len() + ENTRY;
         }
-        drop(fresh);
-        self.counts.refused.fetch_add(1, Relaxed);
+    }
+
+    /// Gives its memory back, for the rest of the run: how much that was. The small
+    /// files serve again, and the next start has the pack as it is on disk. Not on a
+    /// thread that draws.
+    pub(super) fn let_go(&self) -> usize {
+        let held = self.bytes();
+        self.gone.store(true, Relaxed);
+        // Whoever adds or tidies is done with it then.
+        *lock(&self.writer) = WriterState::Off;
+        *lock(&self.fresh) = Fresh::default();
+        *lock(&self.missing) = HashSet::new();
+        let loaded = std::mem::take(&mut *self.loaded.write().unwrap_or_else(|e| e.into_inner()));
+        drop(loaded);
+        held
+    }
+
+    pub(super) fn is_gone(&self) -> bool {
+        self.gone.load(Relaxed)
     }
 
     /// The host took a blob from here, or refused one: many refused and none taken
@@ -487,6 +578,11 @@ impl Store {
             fresh.bytes -= old.len() + ENTRY;
         }
         fresh.bytes += blob.len() + ENTRY;
+        drop(fresh);
+        // An earlier one is looked at first, and is no longer the one.
+        if let Some(slot) = self.loaded().index.get(name) {
+            slot.bad.store(true, Relaxed);
+        }
         self.counts.added.fetch_add(1, Relaxed);
         true
     }
@@ -503,12 +599,13 @@ impl Store {
         if let Some(blob) = lock(&self.fresh).blobs.get(name) {
             return Some(blob.clone());
         }
-        let slot = self.index.get(name)?;
+        let loaded = self.loaded();
+        let slot = loaded.index.get(name)?;
         if slot.bad.load(Relaxed) || self.distrusted.load(Relaxed) {
             return None;
         }
-        let record = &self.data[slot.at..slot.at + FRAME + slot.len];
-        (record[24..FRAME] == check(name, &record[FRAME..])).then(|| Arc::from(&record[FRAME..]))
+        let (sum, blob) = loaded.record(slot);
+        (sum == check(name, blob)).then(|| Arc::from(blob))
     }
 
     /// Writes the pack anew with only what this run has asked for, if more than a
@@ -524,13 +621,23 @@ impl Store {
     /// `stop` ends it before the exchange, with the pack as it was.
     pub(super) fn tidy(&self, stop: impl Fn() -> bool) -> io::Result<u64> {
         let mut writer = lock(&self.writer);
-        let unasked = self
-            .index
-            .values()
-            .filter(|slot| !slot.seen.load(Relaxed))
-            .count();
-        let asked = self.index.len() - unasked + lock(&self.fresh).blobs.len() + self.missing();
-        if stop() || unasked > 2 * asked {
+        let mut kept: Vec<Name> = Vec::new();
+        let mut unasked = 0;
+        for (name, slot) in &self.loaded().index {
+            if slot.seen.load(Relaxed) {
+                kept.push(*name);
+            } else {
+                unasked += 1;
+            }
+        }
+        // Only taken out under the lock: a worker can wait for it.
+        let mut live: Vec<(Name, Arc<[u8]>)> = {
+            let fresh = lock(&self.fresh);
+            let blobs = fresh.blobs.iter();
+            blobs.map(|(name, blob)| (*name, blob.clone())).collect()
+        };
+        let asked = kept.len() + live.len() + self.missing();
+        if stop() || self.is_gone() || unasked > 2 * asked {
             return Ok(0);
         }
         if matches!(*writer, WriterState::Closed) && self.path.exists() {
@@ -539,23 +646,12 @@ impl Store {
         let WriterState::Open(open) = &*writer else {
             return Ok(0);
         };
-        let live: Vec<(Name, Arc<[u8]>)> = {
-            let fresh = lock(&self.fresh);
-            let fresh_ones = fresh.blobs.iter().map(|(name, blob)| (*name, blob.clone()));
-            let kept = self
-                .index
-                .iter()
-                .filter(|(name, slot)| slot.seen.load(Relaxed) && !fresh.blobs.contains_key(*name))
-                .map(|(name, _)| *name)
-                .collect::<Vec<_>>();
-            let mut live: Vec<_> = fresh_ones.collect();
-            drop(fresh);
-            live.extend(
-                kept.into_iter()
-                    .filter_map(|n| Some((n, self.get_quietly(&n)?))),
-            );
-            live
-        };
+        let new: HashSet<Name> = live.iter().map(|(name, _)| *name).collect();
+        kept.retain(|name| !new.contains(name));
+        live.extend(
+            kept.into_iter()
+                .filter_map(|n| Some((n, self.get_quietly(&n)?))),
+        );
         let size: u64 = live
             .iter()
             .map(|(_, blob)| (FRAME + blob.len()) as u64)
@@ -578,7 +674,7 @@ impl Store {
             let mut out = io::BufWriter::with_capacity(1 << 20, file);
             out.write_all(&head(&self.identity))?;
             for (name, blob) in &live {
-                if stop() {
+                if stop() || self.is_gone() {
                     return Err(io::ErrorKind::Interrupted.into());
                 }
                 out.write_all(&record(name, blob))?;
@@ -652,16 +748,17 @@ impl Store {
 }
 
 /// Deletes the pack of the small files in `blobs`, with what a kill can have left
-/// of a new one.
-pub(super) fn throw_away(blobs: &Path) -> io::Result<()> {
+/// of a new one. What cannot be deleted, and why.
+pub(super) fn throw_away(blobs: &Path) -> Vec<(PathBuf, io::Error)> {
     let path = path_of(blobs);
+    let mut left = Vec::new();
     for path in [path.with_extension("pack.new"), path] {
-        match fs::remove_file(path) {
-            Err(e) if e.kind() != io::ErrorKind::NotFound => return Err(e),
+        match fs::remove_file(&path) {
+            Err(e) if e.kind() != io::ErrorKind::NotFound => left.push((path, e)),
             _ => {}
         }
     }
-    Ok(())
+    left
 }
 
 #[cfg(test)]
