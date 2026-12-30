@@ -8,6 +8,7 @@ use serde_json::{Value, json};
 use super::*;
 use crate::files;
 use crate::launch::Plan;
+use crate::start::recovery::Proof;
 use crate::start::{history, recipe, recovery};
 use crate::ui::{Script, Stop};
 
@@ -55,7 +56,7 @@ fn a_failed_start_is_offered_the_same_settings_from_either_launchers_file() {
         let hw = ctx.machine.get();
         let found =
             recovery::look(&ctx, &Script::default(), &settings, &hw, &engine, &hash).unwrap();
-        found.complete(&drew(3), Some(0));
+        found.complete(Proof::default(), &drew(3), Some(0));
         let path = play_file(place).unwrap();
         let picks = read_json(&path).unwrap()["Good"].clone();
         fs::remove_file(path).unwrap();
@@ -116,7 +117,7 @@ fn a_failed_start_is_offered_the_same_settings_from_either_launchers_file() {
                 recovery::look(&ctx, ui, &settings, &hw, &engine, &hash).expect("an ordinary Play")
             };
             // The name of the file has all that it belongs to.
-            look(&Script::default()).complete(&drew(3), Some(0));
+            look(&Script::default()).complete(Proof::default(), &drew(3), Some(0));
             let path = play_file(&place).unwrap();
             let put = || match before {
                 Some(text) => fs::write(&path, text).unwrap(),
@@ -126,7 +127,7 @@ fn a_failed_start_is_offered_the_same_settings_from_either_launchers_file() {
             let ui = Script::answering(&[Some(0)]);
             let found = look(&ui);
             let retry = found.retry.as_ref().map(|s| pairs(s.iter()));
-            found.complete(log, *code);
+            found.complete(Proof::default(), log, *code);
             // As a launch after it, which PowerShell's case does too.
             look(&Script::answering(&[Some(0)]));
             ours.push((path.clone(), read_json(&path), retry, ui.told().len()));
@@ -325,4 +326,146 @@ fn the_history_of_starts_is_the_one_jaxe_ps1_writes() {
     let found = file(&ours);
     assert_eq!(found, file(&theirs));
     assert_eq!(found.lines().count(), 21, "{found}");
+}
+
+/// The lines of a second in the world: the frame rate, and what else the engine says at its default level.
+fn second(at: u32, draws: u32, rate: usize) -> String {
+    let time = |ms: u32| {
+        let (h, m, s) = (10 + at / 3600, at / 60 % 60, at % 60);
+        format!("2026-01-01T{h:02}:{m:02}:{s:02}.{ms:03}Z")
+    };
+    let mut text = format!(
+        "{}  INFO jaxe_gpu::host: 61.5 fps, 16.2 ms, x, {draws} draws/frame\n",
+        time(100)
+    );
+    let mut n = 0;
+    while text.len() < rate {
+        n += 1;
+        text += &format!(
+            "{}  INFO jaxe_gpu::host: queue {n} {}\n",
+            time(200 + n),
+            "x".repeat(180)
+        );
+    }
+    text
+}
+
+/// A run as the engine logs it with `JAXE_PLAY_ENTRY=1`: `(seconds, draws a frame, in the world)` one after the other.
+fn session(parts: &[(u32, u32, bool)], rate: usize) -> String {
+    let mut log = BOOT.to_owned();
+    let mut at = 0;
+    for (seconds, draws, world) in parts {
+        for n in 0..*seconds {
+            log += &second(at, *draws, rate);
+            if *world && n >= 2 && (n - 2) % 30 == 0 {
+                log += &WORLD.replace(
+                    "10:00:00.4",
+                    &format!("{:02}:{:02}:{:02}.9", 10 + at / 3600, at / 60 % 60, at % 60),
+                );
+            }
+            at += 1;
+        }
+    }
+    log
+}
+
+#[test]
+fn a_long_run_keeps_its_settings_wherever_its_log_says_that_they_worked() {
+    const MENU: (u32, u32, bool) = (240, 300, false);
+    let coloured = |log: String| {
+        let coloured = log.lines().map(|line| match line.split_once("  INFO ") {
+            Some((time, rest)) => {
+                format!("\u{1b}[2m{time}\u{1b}[0m \u{1b}[32m INFO\u{1b}[0m {rest}\n")
+            }
+            None => format!("{line}\n"),
+        });
+        coloured.collect::<String>()
+    };
+    let cases = [
+        // The engine says it every half a minute, and the last 64 KiB are 14 seconds here. The game ends or is killed.
+        ("played", session(&[MENU, (600, 2100, true)], 4600), 0, true),
+        ("killed", session(&[MENU, (621, 2100, true)], 4600), 1, true),
+        (
+            "coloured",
+            coloured(session(&[MENU, (600, 2100, true)], 4600)),
+            0,
+            true,
+        ),
+        // Back in the menu before the end.
+        (
+            "menu",
+            session(&[MENU, (120, 2100, true), MENU], 4600),
+            0,
+            true,
+        ),
+        // Never in the world, though something was drawn as much, or in the world without a full picture.
+        (
+            "loading",
+            session(&[MENU, (600, 2100, false)], 4600),
+            0,
+            false,
+        ),
+        ("dark", session(&[MENU, (600, 1200, true)], 4600), 0, false),
+        (
+            "quiet",
+            session(&[(5, 300, false), (60, 2100, true)], 0),
+            0,
+            true,
+        ),
+        (
+            "short",
+            session(&[(5, 300, false), (60, 2100, false)], 0),
+            0,
+            false,
+        ),
+    ];
+    let mut asked = vec![];
+    let mut ours = vec![];
+    for (name, log, code, _) in &cases {
+        let places = ["", "-ps"].map(|end| Place::new(&format!("start-ended-{name}{end}")));
+        for place in &places {
+            place.file("jaxe/logs/run-20260101-100000.log.err", log);
+        }
+        let [place, theirs] = &places;
+        let made = |place: &Place| {
+            let ctx = place.ctx(Options::default());
+            let hash = files::sha256(&ctx.install.engine()).unwrap();
+            (
+                ctx,
+                at_game(place, &[]),
+                hash,
+                place.at("jaxe/logs/run-20260101-100000.log.err"),
+            )
+        };
+        let (ctx, settings, hash, log) = made(theirs);
+        let more = json!({ "hash": hash, "log": log, "code": code });
+        asked.push(case(&ctx, "Ended", &settings, more));
+        let (ctx, settings, hash, log) = made(place);
+        history::began(&ctx.install, &log, "started", &Plan::default());
+        let (engine, hw) = (ctx.install.engine(), ctx.machine.get());
+        let found = recovery::look(&ctx, &Script::default(), &settings, &hw, &engine, &hash);
+        history::ended(&ctx.install, &log, Some(*code), found);
+        ours.push(places);
+    }
+    let kept = |place: &Place| {
+        play_file(place).is_some_and(|path| !read_json(&path).unwrap()["Good"].is_null())
+    };
+    let answers = ask(&asked);
+    let mut seen = vec![];
+    for ((name, _, _, works), (answer, [place, theirs])) in
+        cases.iter().zip(answers.iter().zip(&ours))
+    {
+        assert_eq!(answer["error"], Value::Null, "{name}");
+        seen.push((*name, *works, kept(place), kept(theirs)));
+        let row = |place: &Place| text(&place.at("jaxe/logs/launcher/play-history.csv")).unwrap();
+        assert_eq!(row(place), row(theirs), "{name}");
+    }
+    let wrong: Vec<_> = seen
+        .iter()
+        .filter(|(_, works, here, there)| (here, there) != (works, works))
+        .collect();
+    assert!(
+        wrong.is_empty(),
+        "name, works, BUNT.exe, jaxe.ps1: {wrong:?}"
+    );
 }

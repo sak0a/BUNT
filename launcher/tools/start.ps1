@@ -21,7 +21,7 @@ foreach ($ast in @($parts) + $main) {
 }
 foreach ($name in 'Remove-Star', 'Get-Profile', 'Set-ReflectionSettings', 'Set-GameSettings', 'Sync-FromGameNow', 'Set-FrameGenKey',
         'Test-WantOldEngine', 'Test-Rx6000Package', 'Test-OldEngine', 'Select-PlayEngine', 'Test-FlareEngine', 'Set-RadeonLighting',
-        'Set-IrradianceLimitProfile', 'Get-PlayRecovery', 'Save-PlayRecovery', 'Complete-PlayRecovery', 'Write-PlayHistory',
+        'Set-IrradianceLimitProfile', 'Get-PlayRecovery', 'Save-PlayRecovery', 'Complete-PlayRecovery', 'Add-PlayProof', 'Get-PlayProof', 'Write-PlayHistory',
         'Get-RecipeId', 'Get-RecipeKeys', 'Save-PlayRecipe', 'Restore-PlayRecipe', 'Write-ProfileRecord', 'Protect-ReportSecrets', 'Resolve-NativeFsrPath', 'Start-Game') {
     . (New-Piece (Get-Portable $functions[$name].Extent.Text))
 }
@@ -131,6 +131,13 @@ function Test-History {
         if ($step.state -eq 'exited') { Write-PlayHistory $step.log 'exited' $null $step.code }
         else { Write-PlayHistory $step.log $step.state @{ Env = (Get-Table $step.env); Game = (Get-Table $step.game) } }
     }
+}
+# A run from its start to its end, with the settings it was started with.
+function Test-Ended {
+    $choices = $allChoices
+    Write-PlayHistory $case.log 'started' @{ Env = @{}; Game = @{} }
+    $plan = Get-PlayRecovery $s $hw $case.hash
+    Write-PlayHistory $case.log 'exited' $null $case.code $plan
 }
 function Test-Irradiance {
     $l = @{ Env = (Get-Table $case.env); Game = (Get-Table $case.game); Summary = $case.summary }

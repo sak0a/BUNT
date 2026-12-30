@@ -23,7 +23,7 @@ use crate::ui::{Script, Stop};
 
 use super::command::Launch;
 use super::engine::fetch;
-use super::recovery;
+use super::recovery::{self, Proof};
 use super::run::{Basis, How, finish_update, free_stamp};
 
 const FILE: &str = "[a]\r\nfov_scale = 1.1\r\nunknown = 1\r\n";
@@ -823,15 +823,15 @@ fn settings_that_worked_are_offered_once_after_a_failure() {
     let test = place("start-recovery");
     let before = test.settings();
     let (worked, failed) = logs();
-    look(&test, &Script::default(), "FSR").complete(&worked, Some(0));
-    look(&test, &Script::default(), "Off").complete(failed, Some(1));
+    look(&test, &Script::default(), "FSR").complete(Proof::default(), &worked, Some(0));
+    look(&test, &Script::default(), "Off").complete(Proof::default(), failed, Some(1));
     let ui = Script::answering(&[None]);
     assert_eq!(look(&test, &ui, "Off").retry, None);
     assert_eq!(ui.told().len(), 1);
     // Used up, though the player said no.
     assert_eq!(look(&test, &Script::default(), "Off").retry, None);
 
-    look(&test, &Script::default(), "Off").complete(failed, Some(1));
+    look(&test, &Script::default(), "Off").complete(Proof::default(), failed, Some(1));
     let retry = look(&test, &Script::answering(&[Some(0)]), "Off")
         .retry
         .unwrap();
@@ -841,8 +841,8 @@ fn settings_that_worked_are_offered_once_after_a_failure() {
         .take(3)
         .map(|line| format!("{line}\n"))
         .collect();
-    look(&test, &Script::default(), "XeSS").complete(&loading, Some(0));
-    look(&test, &Script::default(), "Off").complete(failed, Some(1));
+    look(&test, &Script::default(), "XeSS").complete(Proof::default(), &loading, Some(0));
+    look(&test, &Script::default(), "Off").complete(Proof::default(), failed, Some(1));
     let after = look(&test, &Script::answering(&[Some(0)]), "Off")
         .retry
         .unwrap();
@@ -857,8 +857,8 @@ fn settings_are_not_offered_when_the_offer_cannot_be_used_up() {
     use std::os::unix::fs::PermissionsExt;
     let test = place("start-recovery-readonly");
     let (worked, failed) = logs();
-    look(&test, &Script::default(), "FSR").complete(&worked, Some(0));
-    look(&test, &Script::default(), "Off").complete(failed, Some(1));
+    look(&test, &Script::default(), "FSR").complete(Proof::default(), &worked, Some(0));
+    look(&test, &Script::default(), "Off").complete(Proof::default(), failed, Some(1));
     let dir = test.install.logs().join("launcher");
     let allow = |mode| fs::set_permissions(&dir, fs::Permissions::from_mode(mode)).unwrap();
     allow(0o555);

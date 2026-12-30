@@ -1,6 +1,7 @@
 //! `logs\launcher\play-history.csv`: the last 20 starts and how they ended, `Write-PlayHistory`. Never Advanced
 //! variables or paths.
 
+use std::borrow::Cow;
 use std::fs::{self, File};
 use std::io::{self, Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
@@ -15,7 +16,7 @@ use crate::launch::Plan;
 use crate::pairs::Pairs;
 
 use super::linked::one_of;
-use super::recovery::Recovery;
+use super::recovery::{Proof, Recovery};
 
 const COLUMNS: [&str; 11] = [
     "Run",
@@ -88,7 +89,8 @@ pub fn ended(install: &Install, log: &Path, code: Option<i32>, recovery: Option<
                 }
             }
             if let Some(recovery) = recovery {
-                recovery.complete(&text, code);
+                let proof = Proof::read(log).unwrap_or_default();
+                recovery.complete(proof, &text, code);
             }
         }
         write(&path(install), &rows)
@@ -126,10 +128,15 @@ fn row(stamp: &str, state: &str, plan: &Plan) -> Pairs {
     row
 }
 
-/// The start and the end of a log, without colours. `None` when there is none.
-fn read_log(log: &Path) -> io::Result<Option<String>> {
+/// The text of a log without colours.
+pub(super) fn plain(text: &str) -> Cow<'_, str> {
     static COLOURS: LazyLock<Regex> =
         LazyLock::new(|| Regex::new("\x1b\\[[0-9;]*m").expect("a valid pattern"));
+    COLOURS.replace_all(text, "")
+}
+
+/// The start and the end of a log, without colours. `None` when there is none.
+fn read_log(log: &Path) -> io::Result<Option<String>> {
     let mut file = match File::open(log) {
         Ok(file) => file,
         Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(None),
@@ -150,8 +157,7 @@ fn read_log(log: &Path) -> io::Result<Option<String>> {
     }
     head.push(b'\n');
     head.extend(tail);
-    let text = String::from_utf8_lossy(&head);
-    Ok(Some(COLOURS.replace_all(&text, "").into_owned()))
+    Ok(Some(plain(&String::from_utf8_lossy(&head)).into_owned()))
 }
 
 /// The last word of a log on how far the start came, how often it stuttered and how fast it was.

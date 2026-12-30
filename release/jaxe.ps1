@@ -5558,22 +5558,44 @@ function Save-PlayRecovery($plan, $failed) {
     } finally { if ([IO.File]::Exists($tmp)) { [IO.File]::Delete($tmp) } }
 }
 
-function Complete-PlayRecovery($plan, [string]$text, $code) {
-    if (!$plan -or $plan.Retry -or $null -eq $code) { return }
-    $world = $text -match '(?m)^[0-9T:.-]+Z +INFO jaxe_hle::benchfly: play world confirmed\r?$'
+# What a part of a log says about settings that worked: the player was in the world, and it was drawn at three times.
+function Add-PlayProof($proof, [string]$text) {
+    if ($text -match '(?m)^[0-9T:.-]+Z +INFO jaxe_hle::benchfly: play world confirmed\r?$') { $proof.World = $true }
     # Use the same rendering threshold as Tune. First Present and a single
     # loading frame are insufficient. Count each timestamp only once.
-    $frames = [regex]::Matches($text, '(?m)^([0-9T:.-]+Z) +INFO jaxe_gpu::host: [0-9.]+ fps, [^\r\n]{1,768}?, ([0-9]{1,10}) draws/frame')
-    $seen = @{}
-    foreach ($row in $frames) {
-        if ([long]$row.Groups[2].Value -ge 1500) { $seen[$row.Groups[1].Value] = 1 }
-        if ($world -and $seen.Count -ge 3) {
-            $plan.Good = $plan.Picks
-            Save-PlayRecovery $plan $null
-            return
-        }
+    foreach ($row in [regex]::Matches($text, '(?m)^([0-9T:.-]+Z) +INFO jaxe_gpu::host: [0-9.]+ fps, [^\r\n]{1,768}?, ([0-9]{1,10}) draws/frame')) {
+        if ($proof.Times.Count -ge 3) { break }
+        if ([long]$row.Groups[2].Value -ge 1500) { $proof.Times[$row.Groups[1].Value] = 1 }
     }
-    if ($plan.Good -and $code -ne 0 -and !$seen.Count -and $text.Contains('jaxe_gpu::session: boot stage=')) {
+}
+# Look for it in the whole log, not only in its start and its end: the engine repeats that the player is in the world every
+# half a minute, and a busy log has more than its end in that time. In a game that was played it comes early, and this
+# stops there. 256 MB at most.
+function Get-PlayProof([IO.Stream]$stream) {
+    $proof = @{ World=$false; Times=@{} }
+    [void]$stream.Seek(0, [IO.SeekOrigin]::Begin)
+    $reader = [IO.StreamReader]::new($stream, [Text.Encoding]::UTF8, $true, 65536, $true)
+    $buffer = [char[]]::new(1048576)
+    $rest = ''
+    for ($n = 0; $n -lt 256 -and !($proof.World -and $proof.Times.Count -ge 3); $n++) {
+        $count = $reader.ReadBlock($buffer, 0, $buffer.Length)
+        if (!$count) { break }
+        $text = $rest + [string]::new($buffer, 0, $count)
+        $end = $text.LastIndexOf([char]10) + 1
+        # A line that goes on in the next part. The longest of these have less than 1 KB.
+        $rest = if ($text.Length - $end -le 4096) { $text.Substring($end) } else { '' }
+        Add-PlayProof $proof ($text.Substring(0, $end) -replace '\x1b\[[0-9;]*m','')
+    }
+    $proof
+}
+
+function Complete-PlayRecovery($plan, [string]$text, $code, $proof = @{ World=$false; Times=@{} }) {
+    if (!$plan -or $plan.Retry -or $null -eq $code) { return }
+    Add-PlayProof $proof $text
+    if ($proof.World -and $proof.Times.Count -ge 3) {
+        $plan.Good = $plan.Picks
+        Save-PlayRecovery $plan $null
+    } elseif ($plan.Good -and $code -ne 0 -and !$proof.Times.Count -and $text.Contains('jaxe_gpu::session: boot stage=')) {
         Save-PlayRecovery $plan $plan.Picks
     }
 }
@@ -5630,7 +5652,7 @@ function Write-PlayHistory([string]$Log, [string]$State, $Launch, $ExitCode, $Re
                     $fps = [regex]::Match($text,'jaxe_gpu::host: ([0-9]+\.[0-9]+) fps,',$last)
                     if ($fps.Success) { $row.LastFps = $fps.Groups[1].Value }
                     if ($Recovery) {
-                        try { Complete-PlayRecovery $Recovery $text $ExitCode } catch { Write-Verbose $_ }
+                        try { Complete-PlayRecovery $Recovery $text $ExitCode (Get-PlayProof $reader.BaseStream) } catch { Write-Verbose $_ }
                     }
                 } finally { $reader.Dispose() }
             }

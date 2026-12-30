@@ -12,7 +12,7 @@ $functions = 'Invoke-Tune','Wait-TuneStep','Set-RadeonLighting','Test-RadeonLigh
     'Get-GameUltrawide','Get-GameQuality','Get-GameDisplay','Get-GameFsrVersion','Set-FrameGenKey',
     'Set-UploadPolicy','Set-StreamPolicy','Set-RadeonLighting','Write-LauncherSettings','Protect-ReportSecrets','Set-StoryQuicksave','Read-ViseMenuProfile'
 $functions += 'Get-FlickerPlan','Set-FlickerPlan','Get-ViseInfo','Get-ViseMenuKey','Get-Sha256','Write-PlayHistory'
-$functions += 'Get-PlayRecovery','Complete-PlayRecovery','Save-PlayRecovery'
+$functions += 'Get-PlayRecovery','Complete-PlayRecovery','Add-PlayProof','Get-PlayProof','Save-PlayRecovery'
 $functions += 'Get-CrashContext','Protect-ReportText','Resolve-NativeFsrPath'
 $functions += 'Get-RecipeId','Get-RecipeKeys','Save-PlayRecipe','Restore-PlayRecipe','Get-LaunchPreview',
     'Get-SaveIdentities','Get-ActiveIdentity','Set-SaveIdentity','Get-IdentityList','New-SaveIdentity','Copy-IdentityFolder','Write-ProfileRecord'

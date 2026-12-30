@@ -2,7 +2,8 @@
 //! with the same engine, game, GPU and save profile.
 
 use std::collections::BTreeSet;
-use std::fs;
+use std::fs::{self, File};
+use std::io::{self, BufRead, BufReader, Read};
 use std::path::{Path, PathBuf};
 use std::sync::LazyLock;
 
@@ -16,6 +17,7 @@ use crate::settings::Settings;
 use crate::ui::{Done, Ui};
 use crate::{ini, saves, text, title};
 
+use super::history;
 use super::identity::{digest, game_file, is_hash, is_offered};
 use super::linked::same;
 
@@ -161,20 +163,19 @@ impl Recovery {
         Ok(())
     }
 
-    /// `Complete-PlayRecovery`: what a run's log says about its settings.
-    pub fn complete(mut self, log: &str, code: Option<i32>) {
+    /// `Complete-PlayRecovery`: what a run's log says about its settings. `log` can be its start and its end, `proof` is
+    /// what the rest had.
+    pub fn complete(mut self, mut proof: Proof, log: &str, code: Option<i32>) {
         let Some(code) = code.filter(|_| self.retry.is_none()) else {
             return;
         };
-        // As Tune: the first picture or one frame of loading is not enough. Each time in the log counts once. Loading
-        // screens can draw as much as the world, so the engine has to have seen the player in it too.
-        let times = drawn(log);
-        if times >= 3 && WORLD.is_match(log) {
+        proof.add(log);
+        if proof.is_enough() {
             self.good = Some(self.picks.clone());
             let _ = self.save(None);
         } else if self.good.is_some()
             && code != 0
-            && times == 0
+            && proof.times.is_empty()
             && log.contains("jaxe_gpu::session: boot stage=")
         {
             let _ = self.save(Some(&self.picks));
@@ -182,29 +183,61 @@ impl Recovery {
     }
 }
 
-/// What the engine says with `JAXE_PLAY_ENTRY=1`, again every half a minute.
-static WORLD: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"(?m)^[0-9T:.-]+Z +INFO jaxe_hle::benchfly: play world confirmed\r?$")
-        .expect("a valid pattern")
-});
+/// What a log says about settings that worked. As Tune: the first picture or one frame of loading is not enough. Each
+/// time in the log counts once. Loading screens can draw as much as the world, so the engine has to have seen the player
+/// in it too.
+#[derive(Default)]
+pub struct Proof {
+    /// The player was in the world.
+    world: bool,
+    /// When a full picture was drawn, up to three of them.
+    times: BTreeSet<String>,
+}
 
-/// How many different times the log has with a full picture drawn, up to 3.
-fn drawn(log: &str) -> usize {
-    static FRAMES: LazyLock<Regex> = LazyLock::new(|| {
-        Regex::new(
-            r"(?m)^([0-9T:.-]+Z) +INFO jaxe_gpu::host: [0-9.]+ fps, ([^\r\n]+?), ([0-9]{1,10}) draws/frame",
-        )
-        .expect("a valid pattern")
-    });
-    let mut times = BTreeSet::new();
-    for frame in FRAMES.captures_iter(log) {
-        let draws = frame[3].parse().unwrap_or(0_u64);
-        if frame[2].chars().count() <= 768 && draws >= 1500 {
-            times.insert(frame.get(1).map(|m| m.as_str().to_owned()));
+impl Proof {
+    /// Looks for it in the whole log, not only in its start and its end: the engine repeats that the player is in the
+    /// world every half a minute, and a busy log has more than its end in that time. In a game that was played it comes
+    /// early, and this stops there.
+    pub fn read(log: &Path) -> io::Result<Self> {
+        const MOST: u64 = 256 << 20;
+        let mut log = BufReader::new(File::open(log)?).take(MOST);
+        let (mut proof, mut line) = (Self::default(), vec![]);
+        while !proof.is_enough() && log.read_until(b'\n', &mut line)? > 0 {
+            // Few lines are worth a look.
+            let has = |words: &[u8]| line.windows(words.len()).any(|part| part == words);
+            if has(b" draws/frame") || has(b"play world confirmed") {
+                proof.add(&history::plain(&String::from_utf8_lossy(&line)));
+            }
+            line.clear();
         }
-        if times.len() >= 3 {
-            break;
+        Ok(proof)
+    }
+
+    fn is_enough(&self) -> bool {
+        self.world && self.times.len() >= 3
+    }
+
+    fn add(&mut self, log: &str) {
+        // What the engine says with `JAXE_PLAY_ENTRY=1`.
+        static WORLD: LazyLock<Regex> = LazyLock::new(|| {
+            Regex::new(r"(?m)^[0-9T:.-]+Z +INFO jaxe_hle::benchfly: play world confirmed\r?$")
+                .expect("a valid pattern")
+        });
+        static FRAMES: LazyLock<Regex> = LazyLock::new(|| {
+            Regex::new(
+                r"(?m)^([0-9T:.-]+Z) +INFO jaxe_gpu::host: [0-9.]+ fps, ([^\r\n]+?), ([0-9]{1,10}) draws/frame",
+            )
+            .expect("a valid pattern")
+        });
+        self.world |= WORLD.is_match(log);
+        for frame in FRAMES.captures_iter(log) {
+            if self.times.len() >= 3 {
+                break;
+            }
+            let draws = frame[3].parse().unwrap_or(0_u64);
+            if frame[2].chars().count() <= 768 && draws >= 1500 {
+                self.times.insert(frame[1].to_owned());
+            }
         }
     }
-    times.len()
 }
