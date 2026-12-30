@@ -169,6 +169,7 @@ mod tests {
             .env(CHILD, "1")
             .env("NO_COLOR", "1")
             .env_remove("JAXE_LOG")
+            .env_remove("RUST_LOG")
             .output()
             .unwrap();
         let log = String::from_utf8_lossy(&out.stderr);
