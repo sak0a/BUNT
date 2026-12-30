@@ -129,6 +129,9 @@ pub(super) fn groups(host: &Host, queue: usize, heads: Vec<Lists>) -> Vec<Lists>
         }
         match (joined, out.last_mut()) {
             (Some(Ok(())), Some(ahead)) => {
+                if let Some(&last) = ahead.1.last() {
+                    ahead.0[last].host().join_behind();
+                }
                 append(ahead, group);
                 crate::turns::acted("join-parts");
             }

@@ -27,6 +27,8 @@ struct State {
     looked: AtomicU64,
     joined: AtomicU64,
     apart: [AtomicU64; REASONS.len()],
+    /// The compute queue's waits for the graphics queue, and those of them for a joined flight.
+    compute: [AtomicU64; 2],
     frames: AtomicU64,
 }
 
@@ -38,6 +40,7 @@ impl State {
             looked: AtomicU64::new(0),
             joined: AtomicU64::new(0),
             apart: [const { AtomicU64::new(0) }; REASONS.len()],
+            compute: [const { AtomicU64::new(0) }; 2],
             frames: AtomicU64::new(0),
         }
     }
@@ -93,6 +96,19 @@ pub(crate) fn looked(joined: Result<(), Apart>) {
     .fetch_add(1, Relaxed);
 }
 
+/// The compute queue was told to wait for the graphics queue, for a flight that is `joined` or not.
+pub(super) fn compute_waits(joined: bool) {
+    let [all, for_joined] = &state().compute;
+    all.fetch_add(1, Relaxed);
+    for_joined.fetch_add(u64::from(joined), Relaxed);
+}
+
+/// [`compute_waits`] so far, while parts are joined.
+#[cfg(test)]
+pub(crate) fn compute_waits_told() -> [u64; 2] {
+    STATES[1].compute.each_ref().map(|c| c.load(Relaxed))
+}
+
 /// A frame ended.
 pub(crate) fn frame() {
     state().frames.fetch_add(1, Relaxed);
@@ -115,6 +131,7 @@ pub(super) fn line() {
             )
         });
         let (looked, joined) = (take(&s.looked), take(&s.joined));
+        let [behind, behind_joined] = s.compute.each_ref().map(take);
         let apart: Vec<String> = s
             .apart
             .iter()
@@ -128,7 +145,8 @@ pub(super) fn line() {
         }
         tracing::info!(
             "host queues with parts {name} (JAXE_JOIN_PARTS), a frame over {frames} frames: graphics {graphics}; \
-             compute {compute}; {looked:.1} parts behind another looked at, {joined:.1} sent with it, the others: {}",
+             compute {compute}, {behind:.1} of its waits for graphics and {behind_joined:.1} of those for a joined \
+             submission; {looked:.1} parts behind another looked at, {joined:.1} sent with it, the others: {}",
             if apart.is_empty() { "none".into() } else { apart.join(", ") },
         );
     }

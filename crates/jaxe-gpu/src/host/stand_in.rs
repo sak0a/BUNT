@@ -442,6 +442,11 @@ pub(crate) fn signalled() -> [u64; 2] {
     *installed().unwrap().submitted.lock().unwrap()
 }
 
+/// The value of the other queue's fence that `queue` was told to wait for last.
+pub(crate) fn waited(queue: usize) -> u64 {
+    installed().unwrap().waited.lock().unwrap()[queue]
+}
+
 /// The value of the other queue's fence that the title's waits have put `queue` behind.
 pub(crate) fn ordered(queue: usize) -> u64 {
     installed().unwrap().ordered[queue].load(Ordering::Acquire)

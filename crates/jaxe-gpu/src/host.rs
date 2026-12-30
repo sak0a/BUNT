@@ -6553,6 +6553,9 @@ struct Deferred {
     /// it, as for an earlier `ExecuteCommandLists` call
     /// ([`HostList::wait_behind`]).
     waits_behind: bool,
+    /// What the submission runs behind the list would have been a submission
+    /// of its own ([`HostList::join_behind`]).
+    joined_behind: bool,
 }
 
 impl Deferred {
@@ -6640,6 +6643,7 @@ impl Deferred {
             fed_reads,
             ends_at_write,
             waits_behind,
+            joined_behind,
         } = self;
         ALIVE[6].fetch_sub(uploads.len() as u64, Ordering::Relaxed);
         ALIVE[7].fetch_sub(*upload_bytes, Ordering::Relaxed);
@@ -6676,6 +6680,7 @@ impl Deferred {
         fed_reads.reuse();
         *ends_at_write = false;
         *waits_behind = false;
+        *joined_behind = false;
     }
 }
 
@@ -7356,6 +7361,9 @@ struct Touch {
     /// [`Host::send_groups`]) and its fence are above it, and no other
     /// signal of that queue lies between them ([`bracketed`]).
     from: u64,
+    /// It is more than one submission would have been without
+    /// `JAXE_JOIN_PARTS` ([`joins`]).
+    joined: bool,
 }
 
 impl Touch {
@@ -7366,6 +7374,7 @@ impl Touch {
         use std::sync::Arc;
         let mut t = Touch {
             from,
+            joined: runs.split_last().is_some_and(|(_, ahead)| ahead.iter().any(|l| l.deferred().joined_behind)),
             ..Touch::default()
         };
         let add = |to: &mut FastMap<usize, Vec<(usize, usize)>>,
@@ -14593,7 +14602,9 @@ impl Host {
         );
         let mut found = [0; 2];
         if let Some((shared, untold)) = self.flights(GRAPHICS, floor, |flights, waited| {
-            across(COMPUTE, c, flights, waited, floor)
+            let found = across(COMPUTE, c, flights, waited, floor);
+            joins::waited_for(c, flights, found.0);
+            found
         }) {
             raise(shared, crate::queues::WHY_SHARED);
             if let Some((latest, textures)) = untold {
@@ -14603,6 +14614,9 @@ impl Host {
         }
         let (value, why) = need;
         let issued = self.order(COMPUTE, value, why);
+        if issued {
+            tally::compute_waits(joins::in_joined(&line(), value));
+        }
         if issued && why == crate::queues::WHY_SEND && dynamic_async() {
             crate::gpu_cost::UPLOAD_WAITS.fetch_add(1, Ordering::Relaxed);
             if self.upload_pressure.blocked(value) {
@@ -17807,7 +17821,15 @@ impl HostList {
     /// submission records a wait for all work there, in place of the one the
     /// end of an `ExecuteCommandLists` call is.
     pub(crate) fn wait_behind(&self) {
-        self.deferred().waits_behind = true;
+        let mut deferred = self.deferred();
+        deferred.waits_behind = true;
+        deferred.joined_behind = true;
+    }
+
+    /// As [`HostList::wait_behind`] with nothing to wait for there: the next
+    /// group of the same call's lists.
+    pub(crate) fn join_behind(&self) {
+        self.deferred().joined_behind = true;
     }
 
     /// Whether [`HostList::wait_behind`] was said since the list's reset.

@@ -32,7 +32,7 @@ fn asked(host: &Host, first: [&HostList; 2], waits: &[ValueWait], later: &HostLi
 
 /// A host whose card has work, in a process of the test's own.
 fn busy_host() -> Option<&'static Host> {
-    if test_card::apart_with(&[("JAXE_CARD_TIMES", "0")]) {
+    if test_card::apart_with(&[("JAXE_CARD_TIMES", "0"), ("JAXE_JOIN_PARTS", "1")]) {
         return None;
     }
     let host = stand_in::install();
@@ -169,4 +169,44 @@ fn work_shared_with_a_compute_flight_keeps_a_part_apart() {
     // The graphics queue is behind it already.
     host.waited.lock().unwrap()[GRAPHICS] = 3;
     assert_eq!(ask(0), None);
+}
+
+/// The compute queue goes behind a whole flight for what one part of it wrote.
+#[test]
+fn a_part_compute_waits_for_is_not_made_longer() {
+    let Some(host) = busy_host() else { return };
+    let (x, y) = (copy(), copy());
+    let key = |c: &Arc<Shadow>| Arc::as_ptr(c) as usize;
+    let nothing = list(host, |_| ());
+    let writes = |of: &Arc<Shadow>, from| list(host, |l| l.defer_gpu_write(of, AT + from, 0x1000));
+    let reads = |of: &Arc<Shadow>, from| list(host, |l| refresh(l, of, from, 0x1000));
+    let ask = |first: &HostList, later: &HostList| asked(host, [&nothing, first], &[], later);
+    // A graphics flight writes a page of X and reads one of Y. Nobody has waited for it yet.
+    let touch = |list: &HostList| Touch::of(&[list], None, &PreludeNotes::default(), 0);
+    let mut sent = stand_in::flight(GRAPHICS, 9, &[]);
+    let Late::Run(flight) = &mut sent else { unreachable!() };
+    flight.touch = Some(Box::new(Touch {
+        writes: [(key(&x), vec![(AT, AT + 0x1000)])].into_iter().collect(),
+        reads: [(key(&y), vec![(AT, AT + 0x1000)])].into_iter().collect(),
+        ..Touch::default()
+    }));
+    line().line.push(sent);
+    host.signalled[GRAPHICS].store(9, Ordering::Release);
+    assert_eq!(ask(&writes(&x, 0), &nothing), None);
+
+    // A compute submission that reads that page of X and writes that of Y waits for it. So will the next frame's.
+    let computed = list(host, |l| {
+        refresh(l, &x, 0, 0x1000);
+        l.defer_gpu_write(&y, AT, 0x1000);
+    });
+    host.compute_lists(&touch(&computed), 0, 0, false);
+    assert_eq!(host.waited.lock().unwrap()[COMPUTE], 9);
+    assert_eq!(ask(&writes(&x, 0), &nothing), Some(Apart::Wanted));
+    assert_eq!(ask(&reads(&y, 0), &nothing), Some(Apart::Wanted));
+
+    // Controls: what compute only reads may be read, other bytes are free, and what the later part has as well compute
+    // waits for in any case.
+    assert_eq!(ask(&reads(&x, 0), &nothing), None);
+    assert_eq!(ask(&writes(&x, 0x4000), &nothing), None);
+    assert_eq!(ask(&writes(&x, 0), &writes(&x, 0)), None);
 }

@@ -224,6 +224,41 @@ fn a_part_behind_the_other_queue_does_not_take_the_one_ahead_with_it() {
     assert_eq!(stand_in::ordered(GRAPHICS), computed);
 }
 
+/// The log says how often the compute queue is put behind a joined submission, for what one part of it wrote.
+#[test]
+fn compute_waits_for_joined_submissions_are_counted() {
+    if test_card::apart_with(JOINED) {
+        return;
+    }
+    let (q, other) = (new_queue(GRAPHICS), new_queue(COMPUTE));
+    keep_busy(q);
+    const AT: usize = 0x5_0000_0000;
+    let x = std::sync::Arc::new(crate::shadow::Shadow::pieces(crate::heaps::stand_in::buffer(), AT as u64, 0x1_0000));
+    let writes = || part(|l| l.defer_gpu_write(&x, AT, 0x1000));
+    let compute = || {
+        let ask = crate::askwhy::Ask::sized(crate::askwhy::Who::Fill, 0x20);
+        give(other, [part(|l| l.defer_refresh(&x, AT, 0x20, ask)).0]);
+        crate::host::tally::compute_waits_told()
+    };
+    // Alone, and with a part behind it (that writes elsewhere: nothing says yet that compute waits for the first).
+    give(q, [writes().0]);
+    let ((a, a_), (b, b_)) = (writes(), part(|_| ()));
+    give(q, [a, waits(value(), 0), b]);
+    let last = sent(3);
+    assert!(last[0].starts_with(&[a_]) && last[0].ends_with(&[b_]), "{last:x?}");
+    assert_eq!(compute(), [1, 1]);
+    assert_eq!(crate::host::stand_in::waited(COMPUTE), signalled()[GRAPHICS]);
+    give(q, [writes().0]);
+    assert_eq!(compute(), [2, 1]);
+
+    // Known now, so the next is not made longer.
+    let ((a, a_), (b, b_)) = (writes(), part(|_| ()));
+    let n = calls(GRAPHICS).len();
+    give(q, [a, waits(value(), 0), b]);
+    assert_eq!(sent(n), [[a_], [b_]]);
+    assert_eq!(compute(), [3, 1]);
+}
+
 /// A card with nothing else to do is given the first part at once.
 #[test]
 fn a_card_that_waits_gets_each_part_as_it_comes() {

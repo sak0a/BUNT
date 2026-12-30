@@ -14,9 +14,10 @@
 //! The end of a call has the card finish and flush, so a wait for all work stands there in its place
 //! ([`HostList::wait_behind`]).
 //!
-//! Three more keep it from costing what it is to give: the card has work of this queue to go on with while the second
-//! is prepared ([`busy`]), the second asks for no wait for the other queue that the first does without ([`alone`]), and
-//! preparing the two waits for no flight to land ([`waits_for_flights`]): the first would not be on the card meanwhile.
+//! Four more keep it from costing what it is to give: the card has work of this queue to go on with while the second
+//! is prepared ([`busy`]), the second asks for no wait for the other queue that the first does without ([`alone`]),
+//! preparing the two waits for no flight to land ([`waits_for_flights`]): the first would not be on the card meanwhile,
+//! and the compute queue is not likely to wait for the first alone ([`wanted`]).
 //!
 //! The groups a call's first lists are cut into ([`sendprep`]) are asked the same as parts are, for they are flights of
 //! their own too. Only the wait for all work between them is left out, as the call has none.
@@ -50,10 +51,12 @@ pub(crate) enum Apart {
     Shared,
     /// Its preparation waits until a flight in the air has landed.
     Flights,
+    /// The compute queue waits for what the part ahead touches, and would for both.
+    Wanted,
 }
 
 /// The names of [`Apart`]'s reasons, for the log.
-pub(crate) const REASONS: [&str; 11] = [
+pub(crate) const REASONS: [&str; 12] = [
     "enough in one already",
     "a write the other queue may wait for",
     "a wait for all earlier work",
@@ -65,6 +68,7 @@ pub(crate) const REASONS: [&str; 11] = [
     "a refresh of what the part ahead writes",
     "shared with the other queue",
     "steps that wait for a flight to land",
+    "work compute waits for in the part ahead",
 ];
 
 /// The most host lists of one joined flight. A flight lands whole, and its lists hold their slots until then
@@ -132,8 +136,13 @@ pub(crate) fn may_join(
         sendprep::Open::Steps => Apart::Steps,
         sendprep::Open::Refresh => Apart::Refresh,
     })?;
-    if !alone(host, &later.runs, after[COMPUTE]) {
+    let touch = |runs: &[&HostList]| Touch::of(runs, None, &PreludeNotes::default(), 0);
+    let theirs = touch(&later.runs);
+    if !alone(host, &theirs, after[COMPUTE]) {
         return Err(Apart::Shared);
+    }
+    if wanted(|| touch(&first.runs), &theirs) {
+        return Err(Apart::Wanted);
     }
     if waits_for_flights(&first.runs, &later.runs) {
         return Err(Apart::Flights);
@@ -180,21 +189,102 @@ fn passed(host: &Host, value: u64) -> bool {
         || unsafe { host.fences[COMPUTE].GetCompletedValue() } >= value
 }
 
-/// Whether the lists `runs` share nothing with a compute flight in the air above `behind`, the value the title's waits
+/// Whether what lists touch, `touch`, shares nothing with a compute flight in the air above `behind`, the value the title's waits
 /// put them behind. (The submission asks again, with all it does by then: this only saves the first part a wait.)
-fn alone(host: &Host, runs: &[&HostList], behind: u64) -> bool {
+fn alone(host: &Host, touch: &Touch, behind: u64) -> bool {
     if crate::queues::one() {
         return true;
     }
     let floor = host.ordered[GRAPHICS].load(Ordering::Acquire).max(behind);
-    let touch = Touch::of(runs, None, &PreludeNotes::default(), 0);
     host.flights(COMPUTE, floor, |flights, waited| {
         flights
             .iter()
             .filter(|(fence, _)| *fence > waited)
-            .all(|(_, other)| other.is_some_and(|o| !meet(&touch, o).order && bracketed(&touch, o, floor) == 0))
+            .all(|(_, other)| other.is_some_and(|o| !meet(touch, o).order && bracketed(touch, o, floor) == 0))
     })
     .unwrap_or(true)
+}
+
+/// A texture, or ranges of a host copy, that a compute flight and a graphics flight both touched so that the compute
+/// queue had to wait for the other.
+struct Wait {
+    /// None for a texture.
+    ranges: Vec<(usize, usize)>,
+    /// The compute flight writes it: it waits for reads as well.
+    written: bool,
+    /// The frame it did so last.
+    frame: u64,
+}
+
+/// What [`Wait`]s there were, by texture or host copy. The title's frames are made alike, so what the compute queue
+/// waited for in the last ones it is taken to wait for in this one. A wrong guess costs a cut or a longer wait, never
+/// an order.
+static WANTED: Mutex<Option<FastMap<usize, Wait>>> = Mutex::new(None);
+
+/// Frames a [`Wait`] is remembered for.
+const REMEMBERED: u64 = 3;
+
+/// A compute submission that touches `c` goes behind the graphics flight whose fence is at `behind` for what both touch
+/// ([`meet`]; 0: for none of `flights`): keeps what that is.
+pub(super) fn waited_for(c: &Touch, flights: &[(u64, Option<&Touch>)], behind: u64) {
+    if behind == 0 || !crate::queue::join::asked() {
+        return;
+    }
+    let Some(&(_, Some(g))) = flights.iter().find(|f| f.0 == behind) else {
+        return;
+    };
+    let frame = crate::frame::current();
+    let mut kept = WANTED.lock().unwrap_or_else(|e| e.into_inner());
+    let kept = kept.get_or_insert_with(Default::default);
+    kept.retain(|_, w| w.frame + REMEMBERED > frame);
+    for (&key, u) in &c.textures {
+        if g.textures.get(&key).is_some_and(|v| u.write || v.write) {
+            kept.insert(key, Wait { ranges: Vec::new(), written: u.write, frame });
+        }
+    }
+    for (uses, written) in [(&c.writes, true), (&c.reads, false), (&c.steps, false)] {
+        for (&key, ranges) in uses {
+            let met = [Some(&g.writes), written.then_some(&g.reads), written.then_some(&g.steps)]
+                .into_iter()
+                .flatten()
+                .any(|of| of.get(&key).is_some_and(|r| ranges_meet(r, ranges)));
+            if met && !kept.get(&key).is_some_and(|w| w.frame == frame && w.written) {
+                kept.insert(key, Wait { ranges: ranges.clone(), written, frame });
+            }
+        }
+    }
+}
+
+impl Wait {
+    /// Whether work that touches `t` has something this waits for, at `key`.
+    fn is_for(&self, key: usize, t: &Touch) -> bool {
+        if self.ranges.is_empty() {
+            return t.textures.get(&key).is_some_and(|u| u.write || self.written);
+        }
+        let uses = [Some(&t.writes), self.written.then_some(&t.reads), self.written.then_some(&t.steps)];
+        uses.into_iter().flatten().any(|of| of.get(&key).is_some_and(|r| ranges_meet(r, &self.ranges)))
+    }
+}
+
+/// Whether the compute queue is likely to wait for something that `first` has and `later` has not: as one flight it
+/// would wait for `later` too.
+fn wanted(first: impl FnOnce() -> Touch, later: &Touch) -> bool {
+    let kept = WANTED.lock().unwrap_or_else(|e| e.into_inner());
+    let Some(kept) = kept.as_ref().filter(|k| !k.is_empty()) else {
+        return false;
+    };
+    let (first, frame) = (first(), crate::frame::current());
+    kept.iter()
+        .any(|(&key, w)| w.frame + REMEMBERED > frame && w.is_for(key, &first) && !w.is_for(key, later))
+}
+
+/// Whether the flight of the graphics queue that signals `value`, or a mark of it, is a joined one.
+pub(super) fn in_joined(line: &Line, value: u64) -> bool {
+    let flights = line.line.iter().filter_map(|item| match item {
+        Late::Run(f) if f.queue == GRAPHICS && f.fence >= value => f.touch.as_ref(),
+        _ => None,
+    });
+    flights.take(1).any(|t| t.joined)
 }
 
 #[cfg(test)]
