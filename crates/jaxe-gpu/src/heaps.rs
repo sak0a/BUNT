@@ -786,7 +786,11 @@ pub(crate) fn idle_releases() -> u64 {
 pub(crate) fn may_have_spare() -> bool {
     POOLS
         .try_lock()
-        .map_or(true, |pools| pools.iter().any(|pool| pool.spare.is_some()))
+        .map_or(true, |pools| {
+            // (Those kept ready for ray tracing stay. Small ones for uploads go one by one, and
+            // the spare need not be the last.)
+            pools.iter().any(|pool| pool.spare.is_some()) || !pools[Kind::Upload as usize].ahead.is_empty()
+        })
 }
 
 const NORMAL_SPARE_MS: u64 = 60_000;
@@ -811,12 +815,19 @@ fn ram_spare_ms(headroom: Option<(u64, u64)>) -> u64 {
     crate::host::ram_idle_ms(available, timeouts)
 }
 
-/// Releases empty spare heaps whose idle age exceeds their timeout, one of each kind at a call.
+/// Releases empty spare heaps whose idle age exceeds their timeout, one of each kind at a call
+/// while there is enough memory.
 /// RAM-backed heaps (`Upload`, `ReadBack`, `Shared`) track RAM and commit headroom, and those for
 /// uploads the switch for them ([`upload`]); `Card` keeps the 60 s timeout. Called from the
 /// background pipeline-blobs worker thread.
 pub(crate) fn release_idle(now: u64, available: Option<(u64, u64)>) {
     let ram_ms = ram_spare_ms(available);
+    // Where memory is short all the small ones for uploads go at once, as one large heap would.
+    while release_oldest(now, ram_ms) && ram_ms < normal_spare_ms() {}
+}
+
+/// One of each kind; whether one for uploads was among them.
+fn release_oldest(now: u64, ram_ms: u64) -> bool {
     let released = {
         let mut pools = pools();
         std::array::from_fn::<_, KINDS, _>(|kind| {
@@ -844,12 +855,14 @@ pub(crate) fn release_idle(now: u64, available: Option<(u64, u64)>) {
             pool.heaps[index].take()
         })
     };
+    let upload = released[Kind::Upload as usize].is_some();
     for (kind, heap) in released.into_iter().enumerate() {
         if let Some(heap) = heap {
             release(kind, heap);
             IDLE_RELEASES.fetch_add(1, Ordering::Relaxed);
         }
     }
+    upload
 }
 
 /// The piece a placed buffer lies in, given back when the host destroys the

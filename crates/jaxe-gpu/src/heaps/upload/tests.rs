@@ -101,14 +101,21 @@ fn small_heaps_hold_as_much_and_are_not_made_again_at_each_swing() {
     for left in [3, 2, 1, 0, 0] {
         release_idle(now, PLENTY);
         assert_eq!(empties(), left);
+        // (By this the sweep asks for the next look.)
+        assert_eq!(may_have_spare(), left > 0);
     }
     assert_eq!(calls(), (6, 6));
+    // Where memory is short all go at one look, as one large heap does.
+    swing(&bench, 1);
+    assert_eq!((calls(), empties()), ((10, 6), 4));
+    release_idle(crate::host::now_ms(), Some((12 << 30, 100 << 20)));
+    assert_eq!((calls(), empties(), may_have_spare()), ((10, 10), 0, false));
     // A buffer that is smaller shares one, and one in use is not empty.
     let (_, number, at) = take(&bench.device, Kind::Upload, STEP, &ahead::OTHERS).unwrap();
     let (_, same, next) = take(&bench.device, Kind::Upload, STEP, &ahead::OTHERS).unwrap();
     assert_eq!((number, next), (same, at + STEP));
     put_back(KIND, number, at, STEP);
-    assert_eq!((calls(), empties()), ((7, 6), 0));
+    assert_eq!((calls(), empties()), ((11, 10), 0));
     put_back(KIND, same, next, STEP);
     assert_eq!(empties(), 1);
 }
