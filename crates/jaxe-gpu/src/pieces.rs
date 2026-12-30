@@ -522,6 +522,8 @@ struct State {
     /// Copies waiting for the next submission, and their bytes.
     copies: Vec<crate::host::CopyUp>,
     bytes: u64,
+    /// Reservations through the last take no longer count against this batch.
+    batch: u64,
     upload: Option<Upload>,
     next_id: u64,
     large_made: u64,
@@ -1209,7 +1211,7 @@ fn go_up(
             return ok;
         }
     }
-    wait_for_room(len as u64);
+    let batch = wait_for_room(len as u64);
     let upload = upload(len as u64);
     let Some((buffer, offset, data)) = upload else {
         add(NO_UPLOAD, 1);
@@ -1217,7 +1219,7 @@ fn go_up(
             &SAID_UPLOAD,
             "pieces: no upload memory; a piece's bytes did not go up (said once; counted)",
         );
-        release_room(len as u64);
+        release_room(batch, len as u64);
         return false;
     };
     // SAFETY: the upload memory cut for these `len` bytes.
@@ -1234,11 +1236,8 @@ fn go_up(
         .filter(|p| p.id == id)
         .and_then(|p| Some((s.buffers.get(&p.slot)?.resource.clone(), p.offset)))
     else {
-        if let Some(queue) = ready::queue() {
-            queue.cancel(len as u64);
-        } else {
-            s.bytes = s.bytes.saturating_sub(len as u64);
-        }
+        drop(g);
+        release_room(batch, len as u64);
         return false;
     };
     let (to, offset_in) = to;
@@ -1261,11 +1260,13 @@ fn go_up(
 }
 
 /// Waits, if upload bytes over the bound wait for a submission, until one
-/// took them (at most a second, counted); then counts `len` with them.
-fn wait_for_room(len: u64) {
+/// took them (at most a second, counted); then counts `len` with them. The
+/// batch it is counted in, for [`release_room`]; the queue has none and goes by
+/// what was drained.
+fn wait_for_room(len: u64) -> u64 {
     if let Some(queue) = ready::queue() {
         queue.reserve(len);
-        return;
+        return 0;
     }
     let mut g = state();
     let busy = |g: &Option<State>| {
@@ -1287,14 +1288,25 @@ fn wait_for_room(len: u64) {
                 .0;
         }
     }
-    g.get_or_insert_with(State::default).bytes += len;
+    let s = g.get_or_insert_with(State::default);
+    s.bytes += len;
+    s.batch
 }
 
-fn release_room(len: u64) {
+fn release_room(batch: u64, len: u64) {
     if let Some(queue) = ready::queue() {
         queue.cancel(len);
-    } else if let Some(s) = state().as_mut() {
+        return;
+    }
+    let mut g = state();
+    if let Some(s) = g.as_mut()
+        && s.batch == batch
+    {
         s.bytes = s.bytes.saturating_sub(len);
+        drop(g);
+        // A cancelled upload can be the last one. No submission would
+        // signal when it finds zero bytes waiting.
+        DRAINED.notify_all();
     }
 }
 
@@ -1605,6 +1617,7 @@ pub(crate) fn take() -> Vec<crate::host::CopyUp> {
             if queue.is_none() {
                 copies = std::mem::take(&mut s.copies);
                 had = std::mem::take(&mut s.bytes);
+                s.batch = s.batch.wrapping_add(1);
             }
         }
     }
@@ -2528,4 +2541,43 @@ mod system_copy_tests {
             println!("{len} bytes: in place {:.0} ns, by the kernel {:.0} ns", ns[0], ns[1]);
         }
     }
+}
+
+#[test]
+fn cancelling_a_drained_reservation_leaves_the_next_batch_alone() {
+    if crate::host::test_card::apart_with(&[("JAXE_PIECES_QUEUE", "0")]) {
+        return;
+    }
+    let old = wait_for_room(MOST);
+    assert!(take().is_empty());
+    let current = wait_for_room(36);
+    release_room(old, MOST);
+    assert_eq!(state().as_ref().unwrap().bytes, 36);
+    release_room(current, 36);
+    assert_eq!(state().as_ref().unwrap().bytes, 0);
+}
+
+#[test]
+fn cancelling_upload_space_wakes_a_waiting_loader() {
+    if crate::host::test_card::apart_with(&[("JAXE_PIECES_QUEUE", "0")]) {
+        return;
+    }
+    let room = wait_for_room(MOST);
+    let (ready, waiting) = std::sync::mpsc::channel();
+    let loader = std::thread::spawn(move || {
+        let mut g = state();
+        ready.send(()).unwrap();
+        while g.as_ref().unwrap().bytes != 0 {
+            // (Under the registry's lock from the word on: the cancel comes behind the wait.)
+            let (next, timeout) = DRAINED.wait_timeout(g, std::time::Duration::from_secs(20)).unwrap();
+            if timeout.timed_out() {
+                return false;
+            }
+            g = next;
+        }
+        true
+    });
+    waiting.recv().unwrap();
+    release_room(room, MOST);
+    assert!(loader.join().unwrap(), "nobody told the loader");
 }
