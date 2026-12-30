@@ -1004,6 +1004,11 @@ pub fn locate(address: usize) -> String {
 }
 
 fn module_of(address: usize) -> Option<String> {
+    // A null name can select the executable even with FROM_ADDRESS.
+    // Zero belongs to no module and cannot be made relative to its base.
+    if address == 0 {
+        return None;
+    }
     let mut module: HMODULE = std::ptr::null_mut();
     // SAFETY: looks up the module containing `address`; no reference taken.
     let found = unsafe {
@@ -1069,6 +1074,19 @@ fn memory_at(address: usize) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_null_instruction_pointer_is_reported_as_address_zero() {
+        assert_eq!(locate(0), "0x0");
+    }
+
+    #[test]
+    fn an_instruction_in_the_executable_is_reported_with_its_offset() {
+        let exe = std::env::current_exe().unwrap();
+        let name = exe.file_name().unwrap().to_string_lossy();
+        let location = locate(locate as *const () as usize);
+        assert!(location.starts_with(&format!("{name}+0x")), "{location}");
+    }
 
     /// Run by itself, with a stderr that refuses every write: `eprint!` there
     /// ends the test process, `say` does not.
