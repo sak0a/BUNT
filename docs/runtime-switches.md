@@ -392,7 +392,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_LOAD_RESET` | [hooks.rs](../apps/jaxe/src/hooks.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_LOAD_WORKERS` | [load_workers.rs](../apps/jaxe/src/load_workers.rs) |
 | `JAXE_LOCAL_SHADOW_ISOLATION` | [local_shadow.rs](../crates/jaxe-gpu/src/local_shadow.rs), [jaxe.ps1](../release/jaxe.ps1) |
-| `JAXE_LOG` | [logging.rs](../crates/jaxe-core/src/logging.rs), [freeze.rs](../crates/jaxe-gpu/src/freeze.rs), [hitches.rs](../crates/jaxe-gpu/src/host/hitches.rs), [threads.rs](../crates/jaxe-gpu/src/overlay/threads.rs), [gameinput.rs](../crates/jaxe-hle/src/modules/gameinput.rs), [jaxe.ps1](../release/jaxe.ps1) |
+| `JAXE_LOG` | [logging.rs](../crates/jaxe-core/src/logging.rs), [freeze.rs](../crates/jaxe-gpu/src/freeze.rs), [hitches.rs](../crates/jaxe-gpu/src/host/hitches.rs), [threads.rs](../crates/jaxe-gpu/src/overlay/threads.rs), [gameinput.rs](../crates/jaxe-hle/src/modules/gameinput.rs), [crash.rs](../crates/jaxe-loader/src/crash.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_LOOP_FOLD` | [mod.rs](../crates/jaxe-shader/src/emit/mod.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs), [probe.rs](../crates/jaxe-shader/tests/probe.rs) |
 | `JAXE_LOOP_REPORT` | [loopreport.rs](../crates/jaxe-gpu/src/loopreport.rs), [mod.rs](../crates/jaxe-shader/src/emit/mod.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs) |
 | `JAXE_LOW_BANK` | [xmem.rs](../crates/jaxe-hle/src/modules/xmem.rs) |
@@ -752,6 +752,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_TEST_KEYS` | [tests.rs](../crates/jaxe-gpu/src/pipeline/known/tests.rs) |
 | `JAXE_TEST_KNOWN_ARM` | [tests.rs](../crates/jaxe-gpu/src/pipeline/make/extra/tests.rs) |
 | `JAXE_TEST_KNOWN_START` | [tests.rs](../crates/jaxe-gpu/src/pipeline/make/extra/tests.rs) |
+| `JAXE_TEST_LAST_WARNING` | [crash.rs](../crates/jaxe-loader/src/crash.rs) |
 | `JAXE_TEST_LIMIT_PANEL` | [threads.rs](../crates/jaxe-gpu/src/overlay/threads.rs) |
 | `JAXE_TEST_LOAD_PARTS` | [blobs.rs](../crates/jaxe-gpu/src/pipeline/blobs.rs) |
 | `JAXE_TEST_LOD_CHILD` | [amd_lod.rs](../crates/jaxe-shader/tests/amd_lod.rs) |

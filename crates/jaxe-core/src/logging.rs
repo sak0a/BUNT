@@ -208,6 +208,34 @@ pub fn flush() {
     drop(WRITTEN.wait_timeout_while(waiting, limit, |w| w.written < last));
 }
 
+/// The longest a process that ends by a fault waits for the lines before it.
+const CRASH_WAITS: Duration = Duration::from_millis(500);
+
+/// [`flush`] for the crash path: the last warnings may still wait behind a
+/// slow file, and the process takes them with it. Half a second at most, and
+/// never blocked: the thread that faults can be the one that holds the
+/// lines, or the one that writes them, so nothing is waited for but time.
+pub fn flush_at_crash() {
+    let until = std::time::Instant::now() + CRASH_WAITS;
+    let mut last = None;
+    loop {
+        let waiting = match WAITING.try_lock() {
+            Ok(waiting) => Some(waiting),
+            Err(std::sync::TryLockError::Poisoned(e)) => Some(e.into_inner()),
+            Err(std::sync::TryLockError::WouldBlock) => None,
+        };
+        if let Some(w) = waiting
+            && w.written >= *last.get_or_insert(w.came)
+        {
+            return;
+        }
+        if std::time::Instant::now() >= until {
+            return;
+        }
+        std::thread::sleep(Duration::from_millis(1));
+    }
+}
+
 /// Hands `line` to the thread and waits a moment until it is written. Not
 /// again while the file still hangs at a line a warning gave up on.
 fn soon(line: &[u8]) {
@@ -278,6 +306,16 @@ mod tests {
         let last = lock().came;
         flush();
         assert!(lock().written >= last);
+    }
+
+    /// The thread that faults may hold the lines itself.
+    #[test]
+    fn a_crash_goes_on_where_its_own_thread_holds_the_lines() {
+        let _mine = lock();
+        let began = std::time::Instant::now();
+        flush_at_crash();
+        let took = began.elapsed();
+        assert!((CRASH_WAITS..CRASH_WAITS * 4).contains(&took), "{took:?}");
     }
 
     /// The log's reader hangs, as a slow disk does. A frame's thread that

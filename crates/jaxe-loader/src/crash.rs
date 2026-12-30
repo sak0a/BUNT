@@ -40,6 +40,7 @@ pub fn log_crashes_to(file: std::path::PathBuf) {
     if LOG.set(file).is_ok() {
         let print = std::panic::take_hook();
         std::panic::set_hook(Box::new(move |info| {
+            jaxe_core::logging::flush_at_crash();
             print(info);
             append_to_log(&format!(
                 "jaxe: panic on thread {:?}: {info}\n{}",
@@ -66,6 +67,9 @@ pub fn log_crash(text: &str) {
 {}",
         title_output()
     );
+    // What was logged before it comes before it, and is not lost with the
+    // process.
+    jaxe_core::logging::flush_at_crash();
     say(&text);
     append_to_log(&text);
 }
@@ -522,6 +526,7 @@ pub(crate) unsafe extern "system" fn handler(info: *mut EXCEPTION_POINTERS) -> i
 /// # Safety
 /// `info` comes from the system, for an exception being dispatched.
 pub unsafe fn report_unhandled(info: *const EXCEPTION_POINTERS) {
+    jaxe_core::logging::flush_at_crash();
     capture_dump("crash", info);
     // SAFETY: forwarded from the caller.
     unsafe { report("unhandled exception", info, true) };
@@ -1360,5 +1365,57 @@ mod handler_record_tests {
         pointers.ExceptionRecord = std::ptr::null_mut();
         pointers.ContextRecord = &mut context;
         assert_eq!(unsafe { handler(&mut pointers) }, EXCEPTION_CONTINUE_SEARCH);
+    }
+}
+
+#[cfg(test)]
+mod last_lines_tests {
+    use super::*;
+
+    /// The log's reader is slow, as a disk can be, and the process ends by a
+    /// fault right after a warning: the warning is in the log, before the
+    /// report of the fault.
+    #[test]
+    fn a_crash_does_not_take_the_last_warning_with_it() {
+        use std::io::Read;
+        const CHILD: &str = "JAXE_TEST_LAST_WARNING";
+        if std::env::var_os(CHILD).is_some() {
+            jaxe_core::logging::init();
+            for i in 0..900 {
+                tracing::info!(i, "a line of some eighty characters to fill what the pipe can hold of them");
+            }
+            tracing::warn!("the last warning");
+            // As the system's filter does, and then the process is gone.
+            // SAFETY: null pointers are reported as such.
+            unsafe { report_unhandled(null_mut()) };
+            // SAFETY: ends this child of the test.
+            unsafe {
+                windows_sys::Win32::System::Threading::TerminateProcess(
+                    windows_sys::Win32::System::Threading::GetCurrentProcess(),
+                    3,
+                )
+            };
+        }
+        let mut child = std::process::Command::new(std::env::current_exe().unwrap())
+            .args([
+                "--exact",
+                "--nocapture",
+                "crash::last_lines_tests::a_crash_does_not_take_the_last_warning_with_it",
+            ])
+            .env(CHILD, "1")
+            .env("JAXE_LOG", "info")
+            .env("NO_COLOR", "1")
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::piped())
+            .spawn()
+            .unwrap();
+        std::thread::sleep(std::time::Duration::from_millis(250));
+        let mut log = String::new();
+        child.stderr.take().unwrap().read_to_string(&mut log).unwrap();
+        assert_eq!(child.wait().unwrap().code(), Some(3));
+        let warning = log.find("the last warning").expect("the last warning is lost");
+        let report = log.find("unhandled exception").expect("the report");
+        assert!(warning < report);
+        assert_eq!(log.matches("eighty characters").count(), 900);
     }
 }
