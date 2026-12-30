@@ -409,7 +409,7 @@
   "sw.JAXE_MESH_COUNTS": "Corrección de cierres en AMD, parte 2: los programas de malla declaran los recuentos que realmente escriben.",
   "sw.JAXE_MESH_GUARD_LITE": "El perfil de RX 7900 XT/XTX comprueba registros individuales sin límite de carga. Usa 0 para recuperar el límite y los contadores de GPU.",
   "sw.JAXE_MNK": "0 desactiva el ratón y teclado nativos (solo mando).",
-  "sw.JAXE_NATIVE_RENDER": "Renderizado nativo. Usa 0 para desactivarlo en pruebas o workers-callbacks para el valor predeterminado.",
+  "sw.JAXE_NATIVE_RENDER": "Prueba: renderizado nativo. workers-callbacks es el valor propio del motor. Desactivado (0) hasta que se mida.",
   "sw.JAXE_NO_MODS": "1 no carga ningún mod de la carpeta mods.",
   "sw.JAXE_NO_TEARING": "Modo sin tearing usado con la corrección de No Signal: hace que Windows siga componiendo la pantalla.",
   "sw.JAXE_OWNED_ADDONS": "0 = edición Standard: sin contenido de la mejora Ultimate ni del paquete adicional.",

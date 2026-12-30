@@ -409,7 +409,7 @@
   "sw.JAXE_MESH_COUNTS": "AMD 崩潰修復，第 2 部分：網格程式宣告其實際寫入的數量。",
   "sw.JAXE_MESH_GUARD_LITE": "RX 7900 XT/XTX 設定檔會檢查單筆記錄，不限制總工作量。設為 0 可恢復工作量限制和 GPU 計數器。",
   "sw.JAXE_MNK": "0 關閉原生滑鼠鍵盤（僅控制器）。",
-  "sw.JAXE_NATIVE_RENDER": "原生算繪。測試時設為 0 可停用，預設值為 workers-callbacks。",
+  "sw.JAXE_NATIVE_RENDER": "測試：原生算繪。引擎本身的預設值為 workers-callbacks。在完成測量前關閉 (0)。",
   "sw.JAXE_NO_MODS": "1 不從 mods 資料夾載入任何模組。",
   "sw.JAXE_NO_TEARING": "與 No Signal 修復配合使用的無撕裂模式：讓 Windows 持續合成畫面。",
   "sw.JAXE_OWNED_ADDONS": "0 = 標準版：沒有 Ultimate 升級或附加包內容。",

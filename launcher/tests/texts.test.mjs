@@ -18,6 +18,18 @@ test("there is a file for every language of the launcher", () => {
   assert.deepEqual(Object.keys(locales).sort(), schema.languages.map(({ code }) => code).sort());
 });
 
+test("a switch the launcher holds off is off in every language", () => {
+  // The engine's own default is another one: jaxe.ps1 sends the held value, which the guide shows as the default.
+  const script = readFileSync(new URL("../../release/jaxe.ps1", import.meta.url), "utf8");
+  const [, held] = /\$held = \[ordered\]@\{([^]*?)\n {8}\}/.exec(script);
+  const off = [...held.matchAll(/^ +(JAXE_\w+) = '0'$/gm)].map(([, name]) => name);
+  assert.ok(off.length >= 5);
+  const all = [...Object.entries(locales), ...Object.entries(translations)];
+  const wrong = all.flatMap(([code, texts]) => off.filter((name) => `sw.${name}` in texts && !texts[`sw.${name}`].includes("(0)")).map((name) => `${code} ${name}`));
+  assert.deepEqual(wrong, []);
+  assert.deepEqual(off.filter((name) => !(`sw.${name}` in english)), []);
+});
+
 test("own texts do not hide texts of the PowerShell launcher", () => {
   const keys = lower(english);
   assert.deepEqual(Object.keys(strings).filter((key) => keys.has(key.toLowerCase())), []);

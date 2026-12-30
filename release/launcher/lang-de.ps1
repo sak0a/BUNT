@@ -404,7 +404,7 @@ sw.copied|Kopiert. Zum Wiederherstellen in die erweiterten Schalter einf\u00fcge
 sw.manual|Manuell gesetzter Extra-Schalter.
 sw.JAXE_LEGACY_AVX|Automatische AVX-Kompatibilit\u00e4t f\u00fcr \u00e4ltere CPUs. Bei 0 kann der Start fehlschlagen.
 sw.JAXE_LEGACY_BMI|Automatische BMI-Unterst\u00fctzung im AVX-Kompatibilit\u00e4tsmodus. Zum Testen mit 0 deaktivieren.
-sw.JAXE_NATIVE_RENDER|Natives Rendering. Zum Testen mit 0 deaktivieren. Standardwert workers-callbacks.
+sw.JAXE_NATIVE_RENDER|Test: Eigener Code statt der des Spiels zeichnet Draws und Compute auf. Die Wirkung auf die Geschwindigkeit ist unterschiedlich. workers-callbacks ist die Wahl der Engine. 1 ist ein anderer Modus ohne parallele Aufzeichnung. Aus (0), bis es gemessen ist.
 sw.title|Schalter - JAXE_-Referenz
 sw.note|Erweiterte Schalter sind KEY=value-Paare, getrennt durch ';' (nur JAXE_-Namen), zuletzt \u00fcber allem anderen angewendet. \u201eStandard\u201c ist, was der Launcher setzt, wenn jede Auswahl auf Standard steht; \u201eAktiv\u201c ist, was der n\u00e4chste Start mit deiner Auswahl setzt (ein abweichender Wert erscheint in der Akzentfarbe). W\u00e4hle eine Zeile, \u00e4ndere den Wert, dann Einf\u00fcgen.
 sw.colName|Name

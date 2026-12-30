@@ -409,7 +409,7 @@
   "sw.JAXE_MESH_COUNTS": "Correctif de plantages AMD, partie 2 : les programmes de mesh déclarent les nombres qu'ils écrivent réellement.",
   "sw.JAXE_MESH_GUARD_LITE": "Le profil RX 7900 XT/XTX vérifie les enregistrements individuels sans limite de charge. La valeur 0 rétablit la limite et les compteurs GPU.",
   "sw.JAXE_MNK": "0 désactive la souris et le clavier natifs (manette seule).",
-  "sw.JAXE_NATIVE_RENDER": "Rendu natif. Valeur 0 pour le désactiver pendant les tests. Valeur par défaut workers-callbacks.",
+  "sw.JAXE_NATIVE_RENDER": "Test : rendu natif. workers-callbacks est le choix du moteur. Désactivé (0) jusqu'à la mesure.",
   "sw.JAXE_NO_MODS": "1 ne charge aucun mod du dossier mods.",
   "sw.JAXE_NO_TEARING": "Mode sans tearing utilisé avec le correctif No Signal : Windows continue de composer l'écran.",
   "sw.JAXE_OWNED_ADDONS": "0 = édition Standard : sans le contenu de la mise à niveau Ultimate ni du pack additionnel.",

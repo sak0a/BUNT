@@ -409,7 +409,7 @@
   "sw.JAXE_MESH_COUNTS": "AMD クラッシュ修正 その2: メッシュプログラムが実際に書き込む数を宣言します。",
   "sw.JAXE_MESH_GUARD_LITE": "RX 7900 XT/XTX のプロファイルでは、単一レコードを負荷制限なしで検査します。0 で負荷制限と GPU カウンターを復元します。",
   "sw.JAXE_MNK": "0 はネイティブのマウスとキーボード対応をオフにします（コントローラー専用）。",
-  "sw.JAXE_NATIVE_RENDER": "ネイティブ描画です。テスト時は 0 で無効にできます。既定値は workers-callbacks です。",
+  "sw.JAXE_NATIVE_RENDER": "テスト用のネイティブ描画です。エンジン自体の既定は workers-callbacks です。測定が終わるまでオフ (0) です。",
   "sw.JAXE_NO_MODS": "1 は mods フォルダの Mod を何も読み込みません。",
   "sw.JAXE_NO_TEARING": "No Signal 対策と併用するティアリング防止モードで、Windows に画面の合成を続けさせます。",
   "sw.JAXE_OWNED_ADDONS": "0 = スタンダード版: アルティメットアップグレードと追加パックのコンテンツなし。",

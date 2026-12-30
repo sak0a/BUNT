@@ -883,7 +883,7 @@
   "sw.JAXE_MESH_COUNTS": "AMD çökme düzeltmesi, 2. kısım: mesh programları gerçekten yazdıkları sayıları bildirir.",
   "sw.JAXE_MESH_GUARD_LITE": "RX 7900 XT/XTX profili tek kayıtları yük sınırı olmadan denetler. 0, sınırı ve GPU sayaçlarını geri getirir.",
   "sw.JAXE_MNK": "0 yerel fare ve klavyeyi kapatır (yalnızca kumanda).",
-  "sw.JAXE_NATIVE_RENDER": "Yerel işleme. Test için 0 ile kapatın. Varsayılan değer workers-callbacks.",
+  "sw.JAXE_NATIVE_RENDER": "Test: yerel işleme. Motorun kendi seçimi workers-callbacks. Ölçülene kadar kapalı (0).",
   "sw.JAXE_NO_LIVE_QUADS": "Shader çevirisi: öldürülen şeritlerin dörtlüyle devam etmek yerine hemen çıktığı piksel programları (yeşillik kenarlarını bozar). 0 her yerde konsol biçimini korur.",
   "sw.JAXE_NO_MODS": "1 mods klasöründen hiç mod yüklemez.",
   "sw.JAXE_NO_TEARING": "No Signal düzeltmesiyle kullanılan yırtılmasız mod: Windows'un ekranı birleştirmesini sürdürür.",

@@ -409,7 +409,7 @@
   "sw.JAXE_MESH_COUNTS": "AMD-Absturzfix, Teil 2: Mesh-Programme geben die Anzahlen an, die sie wirklich schreiben.",
   "sw.JAXE_MESH_GUARD_LITE": "Das Profil für RX 7900 XT/XTX prüft einzelne Aufrufe ohne Lastlimit. 0 aktiviert das Limit und die GPU-Zähler wieder.",
   "sw.JAXE_MNK": "0 schaltet die native Maus und Tastatur aus (Controller only).",
-  "sw.JAXE_NATIVE_RENDER": "Natives Rendering. Zum Testen mit 0 deaktivieren. Standardwert workers-callbacks.",
+  "sw.JAXE_NATIVE_RENDER": "Test: Eigener Code statt der des Spiels zeichnet Draws und Compute auf. Die Wirkung auf die Geschwindigkeit ist unterschiedlich. workers-callbacks ist die Wahl der Engine. 1 ist ein anderer Modus ohne parallele Aufzeichnung. Aus (0), bis es gemessen ist.",
   "sw.JAXE_NO_MODS": "1 lädt keine Mods aus dem Ordner mods.",
   "sw.JAXE_NO_TEARING": "No-Tearing-Modus, genutzt mit dem No-Signal-Fix: Windows setzt das Bild weiter zusammen.",
   "sw.JAXE_OWNED_ADDONS": "0 = Standard Edition: keine Inhalte des Ultimate-Upgrades oder Zusatzpakets.",

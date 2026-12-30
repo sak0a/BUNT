@@ -409,7 +409,7 @@
   "sw.JAXE_MESH_COUNTS": "AMD 크래시 수정 2부: 메시 프로그램이 실제로 기록하는 개수를 선언합니다.",
   "sw.JAXE_MESH_GUARD_LITE": "RX 7900 XT/XTX 프로필은 부하 제한 없이 단일 레코드를 검사합니다. 0은 부하 제한과 GPU 카운터를 복원합니다.",
   "sw.JAXE_MNK": "0은 기본 마우스와 키보드 지원을 끕니다(컨트롤러 전용).",
-  "sw.JAXE_NATIVE_RENDER": "네이티브 렌더링입니다. 테스트할 때 0으로 끌 수 있습니다. 기본값은 workers-callbacks입니다.",
+  "sw.JAXE_NATIVE_RENDER": "테스트용 네이티브 렌더링입니다. 엔진 자체의 기본값은 workers-callbacks입니다. 측정할 때까지 꺼짐 (0)입니다.",
   "sw.JAXE_NO_MODS": "1은 mods 폴더의 모드를 하나도 로드하지 않습니다.",
   "sw.JAXE_NO_TEARING": "No Signal 해결책과 함께 쓰는 티어링 방지 모드로, Windows가 계속 화면을 합성하게 합니다.",
   "sw.JAXE_OWNED_ADDONS": "0 = 스탠더드 에디션: 얼티밋 업그레이드와 추가 팩 콘텐츠 없음.",
