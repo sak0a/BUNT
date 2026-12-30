@@ -1,8 +1,8 @@
 """Sort the frames that are only a little long by cause, each against the median of the frames beside it.
 
-Reads the engine log of a session or a run folder, read-only, and prints numbers and fixed words, no text
-of the log. The log needs JAXE_FRAME_TRACE=<ms> (or 1) and, to tell the card from the processor,
-JAXE_CARD_CLOCK=1. The figures of a frame overlap: they rule causes out, they do not add up. A perf CSV
+Reads the engine log of a session or a run folder, read-only, and prints numbers, fixed words and the names
+of threads, no other text of the log. The log needs JAXE_FRAME_TRACE=<ms> (or 1) and, to tell the card from
+the processor, JAXE_CARD_CLOCK=1. The figures of a frame overlap: they rule causes out, they do not add up. A perf CSV
 alone answers one question: whether the long frames are those after the meter's work once a second.
 """
 import argparse
@@ -34,7 +34,40 @@ AMOUNTS = (("texture_bytes", "textures", 2**20, "MiB", 1), ("buffer_bytes", "buf
            ("empty", "card found empty", 1, "", 1), ("slots", "slots given back", 1, "", 64),
            ("made", "textures made", 1, "", 8),
            ("storage_bytes", "read", 2**20, "MiB", 2))
+# A step of the way back from a present: who, what (ran, woke or a kind of wait), how long.
+STEP = re.compile(r"([\w.#+-]{1,40}) ([a-z_]{2,20}) (\d{1,6}\.\d)", re.ASCII)
+PLACES = re.compile(r"0x[0-9a-f]{1,8}(?: 0x[0-9a-f]{1,8}){0,5}")
 WORK = re.compile(r"[a-z_]{2,20}\*? [0-9]{1,9}(?:, [a-z_]{2,20}\*? [0-9]{1,9})*")
+
+
+def alike(name):
+    """The name for all threads of its kind: job_worker_3 and _4 do the same."""
+    return re.sub(r"\d+$", "*", name)
+
+
+def way_back(message):
+    """What was done on the way back from the present, by who and what in microseconds; None if unreadable."""
+    way = re.search(r'way="([^"]*)"', message)
+    steps = [STEP.fullmatch(step) for step in way[1].split(" < ")] if way and way[1] else []
+    if not way or not all(steps):
+        return None
+    path = defaultdict(int)
+    for who, what, ms in (step.groups() for step in steps):
+        path[alike(who), what] += round(float(ms) * 1000)
+    return dict(path)
+
+
+def one_wait(message):
+    """A long wait of one of the frame's threads; None if unreadable."""
+    has = dict(re.findall(r'\b(\w+)="([^"]*)"', message)) | dict(re.findall(r"\b(kind|ms)=([\w.]+)", message))
+    step = STEP.fullmatch(f"{has.get('thread')} {has.get('kind')} {has.get('ms')}")
+    if not step:
+        return None
+    named = lambda key: has[key] if PLACES.fullmatch(has.get(key, "")) else ""  # noqa: E731
+    by = STEP.fullmatch(f"{has.get('by', '')} ran {has.get('by_ran_ms', '0.0')}")
+    return dict(thread=step[1], kind=step[2], ms=float(step[3]), by=alike(by[1]) if by else None,
+                ran=float(by[3]) if by and "by_ran_ms" in has else None,
+                places=named("places"), by_places=named("by_places"))
 
 
 def read(text):
@@ -59,9 +92,23 @@ def read(text):
                 whole["busy"] = whole["gpu_busy_est_us"]
                 whole["idle"] = max(0, whole["interval_us"] - whole["busy"])
             rows.append(dict(whole, at_ms=at))
-        elif message.startswith("frame begin ") and rows and whole.get("frame") == rows[-1]["frame"]:
+        elif not rows or whole.get("frame") != rows[-1]["frame"]:
+            continue
+        elif message.startswith("frame begin "):
             rows[-1].update(whole)
-        elif message.startswith("frame tail ") and rows and whole.get("frame") == rows[-1]["frame"]:
+            for thread in THREADS:
+                ran, waited = (rows[-1].get(f"{thread}{part}_us") for part in ("", "_waited"))
+                if ran is not None and waited is not None:
+                    rows[-1][f"{thread}_rest_us"] = max(0, rows[-1]["interval_us"] - ran - waited)
+        elif message.startswith("frame path "):
+            path = way_back(message)
+            if path is not None:
+                rows[-1]["path"] = path
+        elif message.startswith("frame wait "):
+            wait = one_wait(message)
+            if wait:
+                rows[-1].setdefault("waits", []).append(wait)
+        elif message.startswith("frame tail "):
             work = re.search(r'work_ms="([^"]*)"', message)
             rows[-1].update(whole, tail=True)
             if "card_idle_us" in whole:
@@ -86,13 +133,44 @@ def beside(rows, at, least_us):
             and r.get("draws", WORLD_DRAWS) >= WORLD_DRAWS]
     if len(near) < FEWEST:
         return None
-    keys = set.intersection(*(set(r) for r in near)) - {"frame", "mark", "at_ms", "tail", "work"}
-    return {k: median(r[k] for r in near) for k in keys}
+    keys = set.intersection(*(set(r) for r in near)) - {"frame", "mark", "at_ms", "tail", "work", "path", "waits"}
+    usual = {k: median(r[k] for r in near) for k in keys}
+    if "path" in own and all("path" in r for r in near):
+        usual["path"] = {step: median(r["path"].get(step, 0) for r in near) for step in own["path"]}
+    return usual
+
+
+def longer(row, usual):
+    """What took longer on the way back from the present than in the usual frames: (us, who, what), most first."""
+    path = usual.get("path", {})
+    return sorted(((row["path"][step] - us, *step) for step, us in path.items()), reverse=True)
+
+
+def holder(row, usual, covers, half):
+    """Who held the frame up by the way back from the present, where one covers half of the time over."""
+    steps = longer(row, usual)
+    if not steps:
+        return None
+    more, who, what = steps[0]
+    if more >= half:
+        if what != "ran":
+            return f"{who} woke late" if what == "woke" else f"{who} waits, {what}"
+        # Of the frame's own threads the processor time is known.
+        if who in THREADS and f"{who}_us" in usual:
+            if covers(f"{who}_us"):
+                return f"{who} works"
+            return f"{who} neither works nor waits" if covers(f"{who}_rest_us") else f"{who} ran"
+        return f"{who} ran"
+    whole = defaultdict(int)
+    for more, who, _ in steps:
+        whole[who] += more
+    who = max(whole, key=whole.get)
+    return f"{who} ran and waited" if whole[who] >= half else None
 
 
 def judge(row, usual):
     """What covers half of the time the frame took longer than the usual one, most telling first."""
-    more = {k: row[k] - v for k, v in usual.items() if k in row}
+    more = {k: row[k] - v for k, v in usual.items() if k in row and k != "path"}
     half = more["interval_us"] / 2
     covers = lambda key: more.get(key, 0) >= half  # noqa: E731
     if covers("meter_us"):
@@ -103,6 +181,8 @@ def judge(row, usual):
                 if covers(key)), None)
     if not who and stage and covers(stage):
         who = stage[6:]
+    if not who:
+        who = holder(row, usual, covers, half)
     if not who:
         thread = max(THREADS, key=lambda t: more.get(f"{t}_us", 0))
         who = f"{thread} works" if covers(f"{thread}_us") else None
@@ -155,6 +235,7 @@ def words(row, usual):
         "sweep_pools_us": "sweep: pool views", "waiting_views_us": "begin: views that waited",
         "returned_us": "begin: slots given back", "order_us": "begin: order", "objects_us": "begin: uploads",
         "shadows_us": "begin: written copies", "lingers_us": "lingers", "making_us": "textures made"}
+    named |= {f"{t}_waited_us": f"{t} waits" for t in THREADS} | {f"{t}_rest_us": f"{t} neither works nor waits" for t in THREADS}
     grown = sorted(((row[k] - usual[k], name, usual[k]) for k, name in named.items() if k in row and k in usual),
                    reverse=True)
     out = [f"{name} {(d + u) / 1000:.1f} ({u / 1000:.1f})" for d, name, u in grown[:8] if d >= 700]
@@ -162,12 +243,53 @@ def words(row, usual):
         if key in row and key in usual and row[key] - usual[key] >= max(least * unit, usual[key] / 2):
             a, b = row[key] / unit, usual[key] / unit
             out.append(f"{name} {a:.1f} ({b:.1f}) {said}".rstrip() if unit > 1 else f"{name} {a:.0f} ({b:.0f})")
+    way = [f"{who} {what} {(more + usual['path'][who, what]) / 1000:.1f} ({usual['path'][who, what] / 1000:.1f})"
+           for more, who, what in longer(row, usual)[:4] if more >= 700]
+    if way:
+        out.append(f"on the way back: {', '.join(way)}")
     if "work" in row:
         out.append(f"work ms: {row['work']}")
     return "; ".join(out) or "-"
 
 
-def report(listed, rows, route=None):
+def waited(row):
+    """A line for each of the frame's threads: its longest waits, who ended them, and where in the title."""
+    lines = defaultdict(list)
+    for w in row.get("waits", ()):
+        said = f"{w['ms']:.1f} {w['kind']}"
+        if w["by"]:
+            said += f" ended by {w['by']}" + (f" that ran {w['ran']:.1f}" if w["ran"] is not None else "")
+        said += "".join(f" {word} {w[key].replace(' ', '<')}" for word, key in (("at", "places"), ("from", "by_places"))
+                        if w[key])
+        lines[w["thread"]].append(said)
+    return [f"{'':>9}{thread}: {'; '.join(said)}" for thread, said in lines.items()]
+
+
+def holders(listed):
+    """Over all long frames: what took longer on the way back, and whose waits were long at which place."""
+    over, waits = defaultdict(list), defaultdict(list)
+    for f in listed:
+        for more, who, what in longer(f["row"], f["usual"]) if f["usual"] else ():
+            if more >= 700:
+                over[who, what].append(more / 1000)
+        for w in f["row"].get("waits", ()):
+            first = lambda key: w[key].partition(" ")[0] or "-"  # noqa: E731
+            waits[w["thread"], w["kind"], first("places"), w["by"] or "-", first("by_places")].append(w["ms"])
+    out = []
+    if over:
+        out += ["On the way back from the present, what took 0.7 ms or more over the usual:",
+                f"{'who':<40} {'what':<16} {'frames':>6} {'ms over':>8} {'longest':>8}"]
+        out += [f"{who:<40} {what:<16} {len(some):6} {sum(some):8.1f} {max(some):8.1f}"
+                for (who, what), some in sorted(over.items(), key=lambda g: -sum(g[1]))[:12]]
+    if waits:
+        out += ["The longest waits of the frame's threads:",
+                f"{'who':<8} {'in':<16} {'at':<11} {'ended by':<40} {'from':<11} {'count':>5} {'median':>7} {'longest':>8}"]
+        out += [f"{who:<8} {kind:<16} {at:<11} {by:<40} {place:<11} {len(some):5} {median(some):7.1f} {max(some):8.1f}"
+                for (who, kind, at, by, place), some in sorted(waits.items(), key=lambda g: -sum(g[1]))[:16]]
+    return out
+
+
+def report(listed, rows, route=None, each=False):
     first = rows[0]["at_ms"] if rows else 0
     out = [f"{len(listed)} long frames, {len(rows)} rows, {sum('tail' in r for r in rows)} with a second line",
            "Times in ms, in brackets the median of the usual frames beside it. idle: the card had nothing of ours.",
@@ -185,6 +307,7 @@ def report(listed, rows, route=None):
         out.append(f"{(row['at_ms'] - first) / 1000:7.1f} {lap:>3} {place:>6} {row['interval_us'] / 1000:6.1f} "
                    f"{usual['interval_us'] / 1000 if usual else 0:6.1f} {pair(f, 'busy'):>12} {pair(f, 'idle'):>12}  "
                    f"{f['cause']} | {words(row, usual) if usual else '-'}")
+        out += waited(row) if each else []
     groups = defaultdict(list)
     for f in listed:
         groups[f["cause"]].append(f)
@@ -196,6 +319,7 @@ def report(listed, rows, route=None):
         out.append(f"{cause:<52} {len(some):5} {sum(map(over, some)):8.1f} "
                    f"{max(f['row']['interval_us'] for f in some) / 1000:8.1f}  "
                    f"{f'{heavy} of {len(known)}' if known else '-'}")
+    out += holders(listed)
     if any(f["cause"].startswith("undecided") for f in listed):
         out.append("undecided: the card was not idle, and the row does not say whether we waited for it"
                    + ("" if any("stood_us" in f["row"] for f in listed) else
@@ -246,6 +370,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("paths", nargs="+", type=Path, help="run folders, engine logs or perf CSVs")
     parser.add_argument("--least", type=float, default=22, metavar="MS", help="shortest frame listed (22)")
+    parser.add_argument("--waits", action="store_true", help="under each frame the longest waits of its threads")
     args = parser.parse_args()
     for path in args.paths:
         logs, tables, lap_log = gather(path)
@@ -259,7 +384,7 @@ def main():
             key = tuple((r["frame"], r["interval_us"]) for r in rows)
             if rows and key not in seen:  # a launcher log can lie there twice
                 seen.add(key)
-                print(report(long_frames(rows, args.least * 1000, laps), rows, route))
+                print(report(long_frames(rows, args.least * 1000, laps), rows, route, args.waits))
         if logs and not seen:
             print("no frame trace row in the log: JAXE_FRAME_TRACE=22 writes the long frames")
 

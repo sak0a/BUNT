@@ -63,13 +63,15 @@ Queues and threads overlap, so the figures do not add up. `python -B tools/long_
 | `processor, hidden by a frame ahead: ...` | The card had something all along, but nobody waited for it: we were late while it still had the frame before to do. What grew stands behind it, as below |
 | `undecided: ...` | The card had something all along, and we waited in the present, where a full card and the screen look the same, or the title waited for something the row does not name, or the row has one line alone, which does not say who waited |
 | `processor: <stage>`, `processor: <thread> works`, `processor: pipeline` or `residency` | The card had nothing of ours that much longer, and this grew with it: a stage of the submission, the processor time of a thread of the frame, or a wait |
+| `processor: <thread> ran`, `... waits, <kind>`, `... woke late`, `... ran and waited` | On the way back from the present this thread took that much longer than in the usual frames: it held the others up. A `*` stands for the number of one of several alike |
+| `processor: <thread> neither works nor waits` | It ran on the way back, but Windows counted no work for it and it was in no wait that is noted |
 | `processor: waits` | The card had nothing, and nothing measured covers it: the title waited for something that is not in the row |
 | `meter` | The meter's own work once a second |
 | `mixed: ...` | Both sides grew |
 
 From `JAXE_FRAME_TRACE=1` or an older build a row has one line. That decides a card that ran dry, and a card that was waited for where `gpu_wait_us` grew. The rest is undecided.
 
-It also lists the times that grew, and textures, buffers, lists and draws where there were a good deal more, each with the usual figure. In a run folder it adds the lap and the place on the route. From a perf CSV alone, also an old one, it says whether the long frames are the first after the meter's second. To see whether they come back at the same place in every lap, use `tools/frame_tails.py <run folders> --band 1%`.
+Under the table stand the steps of the way back that took longer than usual over all long frames, and the longest waits with who ended them and the places in the title. `--waits` lists those under each frame too. It also lists the times that grew, and textures, buffers, lists and draws where there were a good deal more, each with the usual figure. In a run folder it adds the lap and the place on the route. From a perf CSV alone, also an old one, it says whether the long frames are the first after the meter's second. To see whether they come back at the same place in every lap, use `tools/frame_tails.py <run folders> --band 1%`.
 
 A submission that finds nothing in the air is late already, and the card stands until its lists are there. `JAXE_SEND_FIRST=1` has it send them first and do the sweep and the returning of freed view slots behind them. It also does away with the landing of everything once in 60 seconds. It is off: no drive has measured it. To see what it can win, compare `sweep_views_us`, `sweep_rest_us` and `returned_us` of the long frames with `empty` above 0. With it on those times stay, but behind a submission.
 

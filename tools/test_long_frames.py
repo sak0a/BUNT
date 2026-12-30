@@ -20,23 +20,26 @@ BEGIN = dict(empty=0, sweep_views_us=0, sweep_rest_us=0, sweep_pools_us=0, waiti
              order_us=5, objects_us=40, shadows_us=20, slots=70, lingers_us=60, made=2, making_us=150)
 
 
-def lines(frame, us=14_000, work="", stages=None, trace=None, **more):
+def lines(frame, us=14_000, work="", stages=None, trace=None, way=None, waits=(), **more):
     at = T + frame * 14
     first = trace_line(at, frame, us, stages=dict({"frame_wait": 5000, "land": 900}, **(stages or {})),
                        **dict(dict(prepare_us=4000, gpu_wait_us=1000), **(trace or {})))
     parts = " ".join(f"{k}={more.pop(k, v)}" for k, v in BEGIN.items())
+    parts += "".join(f" {k}={more.pop(k)}" for k in list(more) if k.endswith("_waited_us"))
     tail = " ".join(f"{k}={v}" for k, v in dict(USUAL, **more).items() if v is not None)
     return [first, f'{stamp(at)}  INFO jaxe_gpu::frame_trace::tail: frame tail frame={frame} {tail} work_ms="{work}"',
-            f"{stamp(at)}  INFO jaxe_gpu::frame_trace::tail: frame begin frame={frame} {parts}"]
+            f"{stamp(at)}  INFO jaxe_gpu::frame_trace::tail: frame begin frame={frame} {parts}",
+            *(f"{stamp(at)}  INFO jaxe_gpu::titlewaits: frame wait frame={frame} {wait}" for wait in waits),
+            *([f'{stamp(at)}  INFO jaxe_gpu::titlewaits: frame path frame={frame} way="{way}"'] if way else [])]
 
 
-def session(*longs):
+def session(*longs, usual=None):
     """Usual frames with these (interval, what it had) at every twentieth."""
     out = []
     for i, (us, more) in enumerate(longs):
         base = 20 * i
         for frame in range(base, base + 12):
-            out += lines(frame, us, **more) if frame == base + 8 else lines(frame)
+            out += lines(frame, us, **more) if frame == base + 8 else lines(frame, **(usual or {}))
     return out
 
 
@@ -77,6 +80,55 @@ class LongFrames(unittest.TestCase):
         self.assertRegex(text, r"\ncard: busy longer +2 +24\.0 +26\.0  1 of 2")
         self.assertRegex(text, r"\nprocessor: land +1 +12\.0 +26\.0  0 of 1")
         self.assertRegex(text, r"26\.0 +14\.0 +24\.5 \(12\.5\) +1\.5 \(1\.5\)  card: busy longer")
+
+    def test_who_held_the_frame_up_is_read_from_the_way_back(self):
+        usual = {"way": "submit ran 6.0 < update ran 7.9 < update woke 0.1"}
+        ran = dict(update_us=9000, update_waited_us=4000)
+        cases = [
+            # The frame's threads waited for a worker, for one of many alike, or for a loop of sleeps.
+            ("processor: Job_Worker_* ran", "submit ran 6.0 < update ran 7.0 < Job_Worker_7 ran 8.0 < Job_Worker_2 ran 5.0", ran),
+            ("processor: update waits, sleep", "submit ran 6.0 < update ran 7.0 < update sleep 13.0", ran),
+            ("processor: render woke late", "submit ran 6.0 < render woke 12.0 < update ran 8.0", ran),
+            ("processor: other ran and waited", "submit ran 6.0 < update ran 8.0 < other ran 5.0 < other lock 4.0 < other woke 3.0", ran),
+            # One of its own that ran: it worked, or it stood without a wait, or neither covers it.
+            ("processor: update works", "submit ran 6.0 < update ran 20.0", dict(update_us=20_000, update_waited_us=4000)),
+            ("processor: update neither works nor waits", "submit ran 6.0 < update ran 20.0", dict(update_us=9000, update_waited_us=4000)),
+            ("processor: update ran", "submit ran 6.0 < update ran 20.0", dict(update_us=13_000, update_waited_us=6500)),
+            # As much as usual on every step, or steps that no single thread explains.
+            ("processor: waits", "submit ran 6.0 < update ran 8.0", ran),
+            ("processor: waits", "submit ran 10.0 < update ran 12.0 < other ran 4.0", ran),
+            # Not a line of the engine's: as without it.
+            ("processor: waits", "submit ran 6.0 < C:/Secret ran 20.0", ran),
+        ]
+        longs = [(26_000, dict(card_idle_us=12_000, way=way, **more)) for _, way, more in cases]
+        # (The last thread's time: what it did when neither it worked nor was in a wait that is noted.)
+        causes, text = judged(text="\n".join(session(*longs, usual=dict(usual, update_waited_us=4000))))
+        self.assertEqual(causes, [name for name, *_ in cases])
+        self.assertIn("on the way back: Job_Worker_* ran 13.0 (0.0)", text)
+        self.assertRegex(text, r"\nJob_Worker_\* +ran +1 +13\.0 +13\.0")
+        self.assertRegex(text, r"\nupdate +ran +4 +40\.4 +12\.1")
+        self.assertNotIn("Secret", text)
+        # A step that is grown is told too where a stage names the cause.
+        cause, text = judged(text="\n".join(session((26_000, dict(card_idle_us=12_000, stages={"land": 11_000},
+                             way="submit ran 18.0 < update ran 8.0")), usual=usual)))
+        self.assertEqual(cause, ["processor: land"])
+        self.assertIn("on the way back: submit ran 18.0 (6.0)", text)
+
+    def test_the_longest_waits_stand_with_who_ended_them_and_where(self):
+        waits = ['thread="update" kind=object ms=12.0 at_ms=0.5 by="Job_Worker_3" by_ran_ms="11.0" places="0x25a 0x9fe5bc0" '
+                 'by_places="0x11"', 'thread="update" kind=sleep ms=3.0 at_ms=13.0 places="0x77" by_places=""',
+                 'thread="submit" kind=condition ms=9.0 at_ms=1.0 timed_out=true by="C:/Secret" places="Secret" by_places=""',
+                 'thread="Secret name" kind=object ms=5.0 at_ms=1.0 places="" by_places=""']
+        more = dict(card_idle_us=12_000, waits=waits, way="submit ran 26.0")
+        rows = long_frames.read("\n".join(session((26_000, more), (26_000, more))))
+        listed = long_frames.long_frames(rows, 22_000)
+        text = long_frames.report(listed, rows, each=True)
+        self.assertIn("\n         update: 12.0 object ended by Job_Worker_* that ran 11.0 at 0x25a<0x9fe5bc0 from 0x11; "
+                      "3.0 sleep at 0x77\n         submit: 9.0 condition\n", text)
+        self.assertRegex(text, r"\nupdate +object +0x25a +Job_Worker_\* +0x11 +2 +12\.0 +12\.0\n")
+        self.assertNotIn("Secret", text)
+        # Without being asked only the table of all frames has them.
+        self.assertNotIn("ended by Job", long_frames.report(listed, rows))
 
     def test_a_long_frame_is_measured_against_usual_ones_of_its_own_place(self):
         # Two long ones beside each other are not each other's usual, and a later stretch is slower.
@@ -166,6 +218,11 @@ class LongFrames(unittest.TestCase):
             self.assertRegex(source, rf"\b{key}\b")
         self.assertIn('"frame tail"', source)
         self.assertIn('"frame begin"', source)
+        waits = (crates / "titlewaits.rs").read_text(encoding="utf-8")
+        for key in ("way", "thread", "kind", "ms", "by", "by_ran_ms", "places", "by_places", '"frame wait"', '"frame path"'):
+            self.assertRegex(waits, rf"[\s(]{key}\b" if key.isidentifier() else key)
+        for thread in long_frames.THREADS:
+            self.assertRegex(source, rf"\b{thread}_waited_us\b")
         capture = (crates / "capture.rs").read_text(encoding="utf-8")
         self.assertIn(f"WORLD_DRAWS: u64 = {long_frames.WORLD_DRAWS};", capture)
 
