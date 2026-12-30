@@ -357,7 +357,8 @@ pub(crate) fn judge(f: &Facts) -> (Cause, u32) {
         return reset;
     }
     match measured(f) {
-        (Cause::Unexplained, _) if f.reset_us.is_some() || f.after_reset => reset,
+        // (That all waited names nothing, a reset does.)
+        (Cause::Unexplained | Cause::TitleIdle, _) if f.reset_us.is_some() || f.after_reset => reset,
         found => found,
     }
 }
@@ -438,6 +439,22 @@ mod tests {
             assert!(Cause::of_signal(signal).is_some());
         }
         assert_eq!(Cause::of_signal("unexplained"), None);
+    }
+
+    /// Windows tells how the threads stand, and beside a reset all of them
+    /// wait. A thread at work is still named before the reset.
+    #[test]
+    fn a_reset_is_named_where_all_waited_but_not_where_one_worked() {
+        let after = |seen: Cause, after_reset| {
+            let mut f = Facts { interval_us: 180_000, after_reset, ..Facts::default() };
+            f.looks_us[seen as usize] = 150_000;
+            judge(&f).0
+        };
+        assert_eq!(after(Cause::TitleIdle, true), Cause::FrameReset);
+        assert_eq!(after(Cause::TitleIdle, false), Cause::TitleIdle);
+        for works in [Cause::Save, Cause::TitleCpu, Cause::Paging, Cause::KernelLock] {
+            assert_eq!(after(works, true), works);
+        }
     }
 
     #[test]
