@@ -1308,18 +1308,25 @@ mod tests {
         const CHILD: &str = "JAXE_TEST_STORE_WRITES";
         if std::env::var_os(CHILD).is_some() {
             jaxe_core::logging::init();
-            let dir = std::env::temp_dir().join(format!("jaxe-store-{}", std::process::id()));
-            std::fs::create_dir_all(&dir).unwrap();
-            let store: &'static Store = Box::leak(Box::new(Store::new(&dir, 1 << 30)));
-            let files = load(store, &dir).unwrap();
+            // Gone with the test: in a folder of an earlier process of the same
+            // number the entry is there already, and nothing is written.
+            let dir = TempDir::new("told");
+            let store: &'static Store = Box::leak(Box::new(Store::new(&dir.0, 1 << 30)));
+            let files = load(store, &dir.0).unwrap();
             let file = fake_file("told");
             store.queue.lock().unwrap().push_back(make_entry(&file, 0, vec![7; 1 << 20]));
-            std::thread::spawn(move || write(store, files));
+            let writer = std::thread::spawn(move || write(store, files));
             let until = std::time::Instant::now() + std::time::Duration::from_secs(20);
             while STORED.load(Relaxed) == 0 && std::time::Instant::now() < until {
                 std::thread::sleep(std::time::Duration::from_millis(5));
             }
-            std::thread::sleep(std::time::Duration::from_millis(100));
+            // It says so before it looks for more, and ends there. (Under the
+            // queue's lock, or it could miss the word on its way to sleep.)
+            let queue = store.queue.lock().unwrap();
+            WRITING.store(false, Release);
+            drop(queue);
+            store.wake.notify_one();
+            writer.join().unwrap();
             jaxe_core::logging::flush();
             return;
         }
