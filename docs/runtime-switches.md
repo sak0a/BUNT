@@ -529,6 +529,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_POLARIS_TIMES` | [cardzones.rs](../crates/jaxe-gpu/src/cardzones.rs) |
 | `JAXE_POLARIS_WHOLE_GEOMETRY` | [sparse.rs](../crates/jaxe-gpu/src/sparse.rs) |
 | `JAXE_POOL_REFILL` | [refill.rs](../crates/jaxe-gpu/src/host/refill.rs) |
+| `JAXE_PRECOMPILE_ALL` | [make.rs](../crates/jaxe-gpu/src/pipeline/make.rs), [startup_tests.rs](../crates/jaxe-gpu/src/pipeline/make/startup_tests.rs) |
 | `JAXE_PRELOAD` | [make.rs](../crates/jaxe-gpu/src/pipeline/make.rs), [tests.rs](../crates/jaxe-gpu/src/pipeline/make/extra/tests.rs), [startup_tests.rs](../crates/jaxe-gpu/src/pipeline/make/startup_tests.rs) |
 | `JAXE_PRELOAD_COLD` | [make.rs](../crates/jaxe-gpu/src/pipeline/make.rs) |
 | `JAXE_PRELOAD_CPU` | [make.rs](../crates/jaxe-gpu/src/pipeline/make.rs), [jaxe.ps1](../release/jaxe.ps1) |

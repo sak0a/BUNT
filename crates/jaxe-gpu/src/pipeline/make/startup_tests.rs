@@ -2,6 +2,7 @@
 use super::*;
 use crate::pipeline::{self, created};
 use std::{env, fs, path::PathBuf, ptr::null, thread};
+use windows::Win32::Graphics::Direct3D12::{ID3D12PipelineState, ID3D12PipelineState_Vtbl};
 
 #[test]
 fn menu_drain_overlaps_discovery_but_restarts_after_new_jobs() {
@@ -376,5 +377,95 @@ fn quad_variants_drawn_before_are_made_again_and_no_others() {
     // What play finds ready: those an earlier run drew, and not the third.
     let ready: Vec<_> = drawn.iter().chain([&keys[2]]).map(|k| listed_as_drawn(k)).collect();
     assert_eq!(ready, [true, true, true, false]);
+    fs::remove_dir_all(dir).unwrap();
+}
+
+/// A pipeline as a driver makes one, as far as its cached blob, which is `blob`.
+fn made_by_the_driver(blob: &'static [u8]) -> ID3D12PipelineState {
+    use std::ffi::c_void;
+    /// The pipeline and its blob in one: no method of either lies where one of the
+    /// other is called.
+    #[repr(C)]
+    struct Made(*const [usize; METHODS], &'static [u8]);
+    const METHODS: usize = size_of::<ID3D12PipelineState_Vtbl>() / size_of::<usize>();
+    extern "system" fn count(_: &Made) -> u32 {
+        1
+    }
+    extern "system" fn start(this: &Made) -> *const u8 {
+        this.1.as_ptr()
+    }
+    extern "system" fn size(this: &Made) -> usize {
+        this.1.len()
+    }
+    extern "system" fn cached(this: *mut c_void, blob: &mut *mut c_void) -> i32 {
+        *blob = this;
+        0
+    }
+    let mut methods = [0; METHODS];
+    methods[1] = count as *const () as usize;
+    methods[2] = methods[1];
+    methods[3] = start as *const () as usize;
+    methods[4] = size as *const () as usize;
+    methods[METHODS - 1] = cached as *const () as usize;
+    let made = Box::leak(Box::new(Made(Box::leak(Box::new(methods)), blob)));
+    // SAFETY: it has the methods that are called here, and lives for the process.
+    unsafe { crate::host::test_card::stand_in((made as *mut Made).cast()) }
+}
+
+/// A new driver refuses the blobs of the one before, and no file says so. The offline
+/// pass finds out only by creating the pipeline, and then the blob is replaced.
+#[test]
+fn the_offline_pass_replaces_a_blob_that_the_driver_refuses() {
+    const ALL: &str = "JAXE_PRECOMPILE_ALL";
+    const OLD: &[u8] = b"of the driver before";
+    const NEW: &[u8] = b"of this driver";
+    use crate::host::test_card::apart_with;
+    use windows::Win32::Foundation::D3D12_ERROR_DRIVER_VERSION_MISMATCH;
+    if apart_with(&[(ALL, "1")]) && apart_with(&[(ALL, "0")]) {
+        return;
+    }
+    let all = env::var(ALL).unwrap() == "1";
+    let dir = env::temp_dir().join(format!("jaxe-refused-{}", std::process::id()));
+    pipeline::use_pipeline_cache(dir.clone());
+    let [refused, good] = ["ab".repeat(16), "cd".repeat(16)];
+    let file = |name: &str| dir.join("blobs").join(&name[..2]).join(&name[2..]);
+    let entry = |blob: &[u8]| [&pipeline::blobs::header(blob)[..], blob].concat();
+    for (name, blob) in [(&refused, OLD), (&good, NEW)] {
+        fs::create_dir_all(file(name).parent().unwrap()).unwrap();
+        fs::write(file(name), entry(blob)).unwrap();
+    }
+    let written = fs::metadata(file(&good)).unwrap().modified().unwrap();
+    // What the driver is asked to create it with.
+    let asked = |name: &str, offline: bool| {
+        PREWARMING.store(offline, Ordering::Relaxed);
+        let given = std::cell::RefCell::new(Vec::new());
+        let vertex = pipeline::shader("vertex", b"of a blob");
+        Pending::with_key(vec![vertex], None, name.into()).make_by(None, || None, |_| {
+            let _ = pipeline::blobs::pipeline(name, "graphics", |blob| {
+                given.borrow_mut().push(blob.map(<[u8]>::to_vec));
+                if blob == Some(OLD) {
+                    return Err(D3D12_ERROR_DRIVER_VERSION_MISMATCH.into());
+                }
+                Ok(made_by_the_driver(NEW))
+            });
+            None
+        });
+        given.into_inner()
+    };
+    // The controls: a start of the game passes over both, with the switch too.
+    assert_eq!([asked(&refused, false), asked(&good, false)], [vec![], vec![]]);
+
+    let (first, second) = (asked(&refused, true), asked(&good, true));
+    pipeline::blobs::finish_precompile().unwrap();
+    let left = fs::read(file(&refused)).unwrap();
+    if all {
+        assert_eq!(first, [Some(OLD.to_vec()), None]);
+        assert!(left == entry(NEW), "replaced");
+        assert_eq!(second, [Some(NEW.to_vec())], "created from its blob, not compiled");
+    } else {
+        assert!(first.is_empty() && second.is_empty() && left == entry(OLD));
+    }
+    // And a good one is not written again.
+    assert_eq!(fs::metadata(file(&good)).unwrap().modified().unwrap(), written);
     fs::remove_dir_all(dir).unwrap();
 }

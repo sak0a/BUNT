@@ -729,8 +729,10 @@ impl Pending {
             && (self.refill.load(Ordering::Relaxed)
                 || warms_driver(computes, &self.key)
                 || (computes && defer_compute && warm_compute_enabled()));
-        let warming =
-            (!keep_resident && (defer_compute || !computes)) && !self.wanted() && !for_driver;
+        let warming = (!keep_resident && (defer_compute || !computes))
+            && !self.wanted()
+            && !for_driver
+            && !(prewarming && precompiles_all());
         // (Not of what this thread made before.)
         crate::oom::take();
         // As with a blob hit, finish only the speculative job. Recheck
@@ -1846,6 +1848,15 @@ fn polaris_resolve_symbols_cover_the_captured_compute_waits() {
     }
     assert!(!matches.contains("caf96a3229145fa6"));
     eprintln!("{} resolve permutations recognized", matches.len());
+}
+
+/// `JAXE_PRECOMPILE_ALL=1`: the offline pass creates every pipeline it lists, from its
+/// blob if that is still good. That the blob is on disk does not say so: a new driver
+/// refuses it, and on AMD it only refers to the driver's own cache, which can have been
+/// emptied, or be that of another user or PC.
+fn precompiles_all() -> bool {
+    static ON: OnceLock<bool> = OnceLock::new();
+    *ON.get_or_init(|| std::env::var("JAXE_PRECOMPILE_ALL").is_ok_and(|v| v.trim() == "1"))
 }
 
 /// `JAXE_COMPUTE_ALL=1`: every listed compute pipeline is made ahead, used or not.
