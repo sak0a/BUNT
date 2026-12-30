@@ -66,7 +66,7 @@ function Add-Tool([string]$group, [string]$glyph, [string]$caption, [string]$des
 $hw = @{ IsAMD = $true; Gen = 'RDNA4' }
 $s = @{ Language = 'English'; AmdNrQuickNr = 'Off' }
 $script:uiCtlW = 380
-$data = 'Defaults', 'Star', 'LinkedUw', 'LinkedFov', 'LinkedSharpening', 'FlareChoices', 'gainSteps', 'LangShow', 'i18n', 'help', 'uiThemes', 'FixList', 'FixListKeys', 'FluxerUrl', 'logMods'
+$data = 'Defaults', 'Star', 'LinkedUw', 'LinkedFov', 'LinkedSharpening', 'FlareChoices', 'gainSteps', 'LangShow', 'i18n', 'help', 'uiThemes', 'FixList', 'FixListKeys', 'IssuesUrl', 'logMods'
 $builders = 'New-UiPage', 'New-UiSection', 'New-UiRow'
 $adders = 'Add-Choice', 'Add-Slider', 'Add-Tool'
 . (New-Piece (Find-Function 'Get-NeuralChoices').Extent.Text)
@@ -239,7 +239,7 @@ $result = [ordered]@{
     switchLists = [string[]]$FixListKeys
     keybinds = [object[]]@($keybinds | ForEach-Object { [ordered]@{ title = $_.title; keyWidth = $_.keyWidth; keys = $_.keys } })
     switches = [object[]]@($switches)
-    community = $FluxerUrl
+    issues = $IssuesUrl
     locales = $locales
 }
 [IO.File]::WriteAllText($Out, ($result | ConvertTo-Json -Depth 12 -Compress), (New-Object Text.UTF8Encoding $false))

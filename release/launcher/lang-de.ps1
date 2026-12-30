@@ -208,6 +208,8 @@ msg.slotEmpty|Slot {0} ist leer. Stell alles nach Wunsch ein und klicke zuerst a
 msg.slotFail|Slot konnte nicht gespeichert werden: {0}
 msg.parameterError|PowerShell konnte einen Launcher-Befehl nicht ausf\u00fchren. Pr\u00fcfe, ob das Laufwerk verf\u00fcgbar ist. Entpacke die gesamte ZIP-Datei von BUNT in einen neuen Ordner mit Schreibzugriff und versuche es erneut. Wenn der Fehler erneut auftritt, melde ihn mit den folgenden Angaben.
 msg.quotaError|Windows hat ein Ressourcenlimit erreicht. Warte kurz und versuche es erneut. Wenn das Problem weiterhin auftritt, starte den Launcher neu und beschreibe im Fehlerbericht, was du gerade gemacht hast.
+ui.reportProblem|Problem melden
+ui.reportProblemTip|Ein Problem mit BUNT auf GitHub melden
 ui.close|Schlie\u00dfen
 ctl.title|Steuerung - Tastatur, Maus und Hotkeys
 ctl.open|bindings.ini \u00f6ffnen

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { registerHooks } from "node:module";
 import { afterEach, test } from "node:test";
 import { clean, giveUp, loginText, longest, problem, shortest } from "../src/areas/reports/rules.ts";
 import { allCards } from "../src/state/entries.ts";
@@ -199,4 +200,29 @@ test("the sidebar names who is logged in with Fluxer, and nobody otherwise", () 
   document.activeElement = undefined;
   assert.equal(shown({ loggedIn: false, earlier: false, name: null }), undefined);
   assert.equal(left, 1);
+});
+
+test("the sidebar's last button leads to BUNT's own list of problems in both launchers", async () => {
+  globalThis.ResizeObserver ??= class {
+    observe() {}
+  };
+  // The pages bring every area along, and one of them takes style sheets as text, which only Vite can load.
+  registerHooks({
+    resolve: (name, context, next) => (name.endsWith(".css?inline") ? { url: "data:text/javascript,export default ''", shortCircuit: true } : next(name, context)),
+  });
+  const { sidebar } = await import("../src/shell/sidebar.ts");
+  const script = readFileSync(new URL("../../release/jaxe.ps1", import.meta.url), "utf8");
+  for (const [language, text] of [["English", "Report a problem"], ["Deutsch", "Problem melden"], ["Türkçe", "Sorun bildir"]]) {
+    await setLanguage(language);
+    const opened = [];
+    const { element } = sidebar({ version: "2026.12.30.1", facts: { known: {} }, open: (item) => opened.push(item) });
+    const [button] = element.all((item) => item.tag === "button" && item.text === text);
+    assert.ok(button, language);
+    button.dispatchEvent(new Event("click"));
+    assert.deepEqual(opened, ["issues"]);
+  }
+  assert.equal(schema.issues, "https://github.com/sak0a/BUNT/issues");
+  assert.ok(script.includes("$uiIssuesBtn.Add_Click({ try { Start-Process -FilePath $IssuesUrl "));
+  // Jaxe's own server and lists are not for what BUNT does.
+  assert.doesNotMatch(script, /fluxer\.gg/);
 });

@@ -8,7 +8,7 @@
 <p align="center">
   <strong><a href="https://github.com/sak0a/BUNT/releases">BUNT for Windows</a></strong> ·
   <a href="https://github.com/JaxeMaster/Jaxe/tree/linux/linux#readme">Upstream Jaxe for Linux</a> ·
-  <a href="https://github.com/sak0a/BUNT/actions/workflows/windows-release.yml">Release workflow</a>
+  <a href="https://github.com/sak0a/BUNT/issues">Report a problem</a>
 </p>
 
 <p align="center">
@@ -601,7 +601,7 @@ To compare the same weapon and sight with the relay off, set `JAXE_ASTRA_RETICLE
 
 ### Report a bug
 
-1. Report BUNT problems to the fork maintainer. Include the version, CPU, RAM, GPU, VRAM, driver and steps to reproduce. Check the upstream build separately before reporting an upstream issue.
+1. Open **Report a problem** at the bottom left of the launcher, or [BUNT’s issues](https://github.com/sak0a/BUNT/issues). Include the version, CPU, RAM, GPU, VRAM, driver and steps to reproduce. Do not report BUNT problems to Jaxe unless Jaxe’s own build has them too.
 2. Use **Play → Copy Launch Info** for the profile, resolution, upscaler and switches. Mention active mods and frame generation. For stutters, attach a **Shift + 2** capture of the full F1 panel.
 3. **Support & Updates → Save Logs** saves a full ZIP to your desktop. For large logs, attach the smaller `jaxe-share-*.zip` if available. Review it for private information first. Enable **System → Crash data** or **Debug mode** only when collecting additional diagnostics.
 

@@ -544,6 +544,8 @@
   "ui.polarisAuto": "Automatische Polaris-Kompatibilität (experimentell).",
   "ui.profLowNote": "Weniger Details bei unter 10 GB VRAM, unter 15 GB RAM oder bestimmten mobilen GPUs.",
   "ui.profileReset": "Die Kartenauswahl setzt Profileinstellungen zurück. GPU-Korrekturen richten sich nach deiner Hardware.",
+  "ui.reportProblem": "Problem melden",
+  "ui.reportProblemTip": "Ein Problem mit BUNT auf GitHub melden",
   "ui.seriesSNoFg": "Series S ohne Frame Generation",
   "ui.smallCard": "Knapper Grafikspeicher. Series S kann den Verbrauch senken.",
   "ui.spatialOnly": "Nur räumlich",

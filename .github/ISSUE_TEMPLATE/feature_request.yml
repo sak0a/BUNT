@@ -1,5 +1,5 @@
 name: Feature request
-description: Suggest a new capability or improvement to Jaxe.
+description: Suggest a new capability or improvement to BUNT.
 labels: ["enhancement"]
 body:
   - type: textarea

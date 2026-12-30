@@ -33,7 +33,7 @@ body:
     attributes:
       label: Hardware and settings
       description: |
-        Include Windows version, GPU, VRAM, driver, CPU and RAM. Use **Tools → Copy Launch Info**
+        Include Windows version, GPU, VRAM, driver, CPU and RAM. Use **Play → Copy Launch Info**
         for the profile, resolution, upscaler and other settings. Mention mods and frame generation.
         Check for personal details before pasting.
   - type: textarea
@@ -41,7 +41,7 @@ body:
     attributes:
       label: Logs and screenshots
       description: |
-        Click **Tools → Save Logs** after reproducing the problem. Review the desktop ZIP and remove
+        Click **Support & Updates → Save Logs** after reproducing the problem. Review the desktop ZIP and remove
         private information before attaching it here or in a reply. Prefer `jaxe-share-*.zip` if available.
         Never upload saves, dumps or game files. If you cannot share logs, explain why.
-        For stutters, include a **Shift + 2** capture of the full F9 panel.
+        For stutters, include a **Shift + 2** capture of the full F1 panel.

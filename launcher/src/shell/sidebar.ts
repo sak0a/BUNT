@@ -88,8 +88,8 @@ export function sidebar(app: App) {
       login.element,
       version,
       button({ glyph: "E895", label: t("tool.Check Updates"), look: "ghost", class: "square update", click: () => app.tool("Check Updates") }),
-      button({ text: "Fluxer", label: t("tool.Join the Fluxer server"), glyph: "fluxer", look: "ghost", class: "community", click: () => app.open("community") }),
       picker,
+      button({ text: t("ui.reportProblem"), label: t("ui.reportProblemTip"), glyph: "ED15", look: "ghost", class: "issues", click: () => app.open("issues") }),
     ),
   );
 

@@ -12,8 +12,8 @@ use crate::schema::schema;
 #[derive(Clone, Copy, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Item {
-    /// The community server, in the player's browser.
-    Community,
+    /// The list of problems on GitHub, in the player's browser.
+    Issues,
     /// `bindings.ini`, in Notepad.
     Bindings,
 }
@@ -27,7 +27,7 @@ pub enum OpenError {
 
 pub fn open(item: Item, ctx: Option<&Ctx>) -> Result<(), OpenError> {
     match item {
-        Item::Community => browse(&schema().community),
+        Item::Issues => browse(&schema().issues),
         Item::Bindings => {
             let file = ctx.map(controls::bindings).filter(|f| f.is_file());
             edit(&file.ok_or(OpenError::Missing)?)

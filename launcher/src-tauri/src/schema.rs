@@ -19,8 +19,8 @@ pub struct Schema {
     pub themes: Vec<Theme>,
     pub languages: Vec<Language>,
     pages: Vec<Page>,
-    /// The community server's address.
-    pub community: String,
+    /// Where players report a problem.
+    pub issues: String,
     /// The engine's switches the guide lists.
     pub switches: Vec<Switch>,
 }
