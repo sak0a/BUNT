@@ -5964,11 +5964,11 @@ function Start-Game($s, $hw, [string]$TuneInput, [switch]$Review, [switch]$Repla
     Get-ChildItem env: | Where-Object Name -match '^JAXE_' | ForEach-Object { Remove-Item "env:$($_.Name)" -ErrorAction SilentlyContinue }
     $l = Get-Launch $hw $s -ForGame:(!$TuneInput -and !$s.Contains('_Bench')) -Menus @{ Vise = $viseDeployed; Kerosene = $keroInstalled }
     if ($plan -and !$TuneInput -and !$s.Contains('_Bench')) { $l.Env.JAXE_PLAY_ENTRY = '1' }
-    # Say it once. From then on DX12 is the saved choice too.
+    # Say it once. From then on DX12 is the saved choice too. A test run has settings of its own, which must not be saved.
     if ($s.GraphicsDriver -like 'RADV*' -and !$fixed -and !$Replay -and !$plan.Retry -and !$NoGui) {
         Show-Toast (TL 'msg.noRadv' 'RADV is not available in BUNT yet. The game uses DX12.') 'E946'
-        $s.GraphicsDriver = 'DX12 (Default)'
-        try { Save-Settings $s } catch { Write-Verbose $_ }
+        $savedSettings.GraphicsDriver = 'DX12 (Default)'
+        try { Save-Settings $savedSettings } catch { Write-Verbose $_ }
     }
     $l.Env.Remove('JAXE_SAVE_IDENTITIES')
     if ($script:IdentityHome -and !$TuneInput -and !$s.Contains('_Bench') -and !$l.Env.JAXE_DATA_DIR) {

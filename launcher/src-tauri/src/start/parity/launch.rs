@@ -11,6 +11,7 @@ use crate::files;
 use crate::launch::policy::LIGHTING;
 use crate::launch::{Menus, Plan};
 use crate::saves::tests::slot;
+use crate::settings::DX12;
 use crate::start::run::{Basis, How};
 use crate::start::{irradiance, recovery};
 use crate::title::Title;
@@ -505,4 +506,80 @@ fn the_engine_gets_the_environment_and_arguments_that_jaxe_ps1_gives_it() {
             "case {n}"
         );
     }
+}
+
+/// `-Rx6700Test` plays with a few settings of its own. What the notice about RADV saves are the player's.
+#[test]
+fn a_test_run_saves_dx12_for_a_radv_choice_and_none_of_its_own_settings() {
+    let kept = [
+        ("GraphicsDriver", "RADV (Experimental)"),
+        ("Engine", "Newest"),
+        ("Profile", "High end"),
+        ("ModMenu", "Off"),
+        ("StreamBudget", "9000 MB"),
+    ];
+    let place = Place::new("start-radv-test");
+    let options = Options {
+        rx6700_test: true,
+        ..Options::default()
+    };
+    let ctx = place.ctx(options);
+    ctx.change(&kept).unwrap();
+    let before = ctx.settings();
+    let engine = ctx.install.engine();
+    let more = json!({
+        "engine": engine, "env": [], "cmd": [], "game": [], "summary": "", "release": "", "policy": "auto",
+        "capture": false, "window": true, "bench": false, "input": null, "irradiance": false, "inherited": [],
+        "rx6700": true,
+    });
+    let theirs = &ask(&[case(&ctx, "Start", &before, more)])[0];
+    assert_eq!(theirs["error"], Value::Null);
+
+    // As `Basis::new` leaves them.
+    let mut settings = before.clone();
+    for (key, value) in [
+        ("Engine", "Auto"),
+        ("Profile", "RX 6000"),
+        ("ModMenu", "On"),
+        ("StreamBudget", "Auto"),
+    ] {
+        settings.set(key, value);
+    }
+    let basis = Basis {
+        dir: place.at("game"),
+        title: Title {
+            exe: "Game.exe".to_owned(),
+            id: "AB12".to_owned(),
+        },
+        settings,
+        hardware: Hardware::clone(&ctx.machine.get()),
+        addons: Prepared {
+            menus: Menus {
+                vise: false,
+                kerosene: false,
+            },
+            vise_wanted: false,
+            deployed_mods: vec![],
+        },
+        engine_hash: files::sha256(&engine).unwrap(),
+        engine,
+        recovery: None,
+        unsaved: vec![],
+    };
+    let ui = Script::default();
+    basis
+        .launch(&ctx, &ui, &How::new(Run::Play), Plan::default())
+        .unwrap()
+        .unwrap();
+
+    let mut expected = before.clone();
+    expected.set("GraphicsDriver", DX12);
+    assert_eq!(ctx.settings(), expected);
+    assert!(ui.told().iter().any(|text| text.contains("DX12")));
+    let saved = from(&theirs["answer"]["savedAs"]);
+    let changed: Vec<_> = expected
+        .iter()
+        .filter(|(key, value)| saved.text(key) != *value)
+        .collect();
+    assert_eq!(changed, [], "jaxe.ps1 saved other settings");
 }

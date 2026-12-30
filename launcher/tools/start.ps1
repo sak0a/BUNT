@@ -37,7 +37,7 @@ foreach ($row in $rows) { $allChoices[$row.key] = @($row.choices) }
 # What they reach outside themselves: the window, the PC and the other areas.
 $boxes = @{}
 $script:FlareEngines = @{}
-function Save-Settings { $script:saved = $true }
+function Save-Settings($settings) { $script:saved = $true; $script:savedAs = Get-Pairs $settings }
 function Read-Form { }
 # The cmdlet takes a tenth of a second each time outside Windows.
 function New-Item {
@@ -57,6 +57,7 @@ function Use-Engine { $script:Exe = $case.engine }
 function Test-Ready { $true }
 function Remove-OldMods { }
 function Set-Vise { $false }
+function Get-ViseInfo { 'vise: off' }
 function Set-Sixm { $false }
 function Set-Kerosene { $false }
 function Set-Addons { }
@@ -161,7 +162,7 @@ function Test-Start {
     foreach ($pair in $case.inherited) { Set-Item "env:$($pair[0])" $pair[1] }
     if ($case.input) { [void](Start-Game $s $hw -TuneInput $case.input) } else { [void](Start-Game $s $hw) }
     Get-ChildItem env: | Where-Object { $_.Name -match '^JAXE_' -or $_.Name -eq 'RUST_LOG' } | ForEach-Object { Remove-Item "env:$($_.Name)" }
-    @{ started = $script:begun; synced = $script:synced; settings = Get-Pairs $s; saved = $script:saved }
+    @{ started = $script:begun; synced = $script:synced; settings = Get-Pairs $s; saved = $script:saved; savedAs = $script:savedAs }
 }
 
 # The parentheses make Windows PowerShell take the list apart, which it otherwise passes on as one.
@@ -184,6 +185,8 @@ $answers = foreach ($case in ([IO.File]::ReadAllText($Cases) | ConvertFrom-Json)
     $script:standaloneLighting = $false
     $script:IrradianceLimit = [bool]$case.irradiance
     $script:saved = $false
+    $script:savedAs = $null
+    $script:Rx6700Test = [bool]$case.rx6700
     $script:told = @()
     $script:answer = 'Yes'
     $script:begun = $null
