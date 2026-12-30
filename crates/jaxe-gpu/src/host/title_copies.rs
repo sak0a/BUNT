@@ -43,370 +43,482 @@ pub(crate) struct Found {
     pub(crate) shader: Option<std::sync::Arc<str>>,
 }
 
-/// Stretches kept of one list. (A list with more is one to look at anyway; the others are counted as not looked at.)
-const MOST: usize = 256;
+/// One submission in so many is looked at, of those that have such a copy and a dispatch. The count is to say whether
+/// there are any and of what kind, and a frame has dozens of submissions: that must not show in its time.
+pub(crate) const ONE_IN: u64 = 16;
 
-/// What a list notes of it.
+/// The most copies and steps of a submission that is looked at. Without a limit 14,000 copies took 1.4 ms of the
+/// submitting thread, and the title made as many a frame in one run. With these it is less than 0.1 ms.
+pub(crate) const COPIES: usize = 500;
+pub(crate) const STEPS: usize = 5000;
+/// And the most stores and looks over the copies, and compares of these with those.
+const TOUCHED: usize = 1000;
+const COMPARES: usize = 4000;
+
+/// What a list notes of it: next to nothing, for any list can have thousands of copies and dispatches.
 #[derive(Default)]
 pub(super) struct OnList {
     /// Its dispatches by address so far.
     dispatches: u32,
-    /// The first one's shader. (Its memory stays for the next recording.)
-    first: String,
-    /// What copies of the title's wrote: address, end, and the list's steps up to the copy.
+    /// What copies of the title's wrote: address, end, and the list's steps up to the copy. One more than [`COPIES`] at
+    /// the most: the submission is not looked at then.
     written: Vec<(usize, usize, usize)>,
-    /// How many of them stand ahead of the last dispatch by address.
-    seen: usize,
-    behind: Vec<Behind>,
-    left_out: u32,
+    /// The first dispatch, and each that has copies between it and the one before.
+    marks: Vec<Mark>,
+    /// Their shaders, one behind the other.
+    shaders: String,
 }
 
-/// Bytes `[from, to)` of a host copy that the title's copies wrote ahead of a dispatch by address.
-struct Behind {
-    /// The host copy (its pointer; the list holds it).
-    copy: usize,
+struct Mark {
+    dispatch: u32,
+    /// How many copies stand ahead of it.
+    copies: usize,
+    /// Where its shader begins and ends.
+    shader: (usize, usize),
+}
+
+impl OnList {
+    pub(super) fn reuse(&mut self) {
+        self.dispatches = 0;
+        self.written.reuse();
+        self.marks.reuse();
+        self.shaders.clear();
+    }
+
+    pub(super) fn wrote(&mut self, to: usize, len: usize, steps: usize) {
+        if len != 0 && self.written.len() <= COPIES {
+            self.written.push((to, to.saturating_add(len), steps));
+        }
+    }
+
+    fn dispatched(&mut self, shader: &str) {
+        self.dispatches += 1;
+        let copies = self.written.len();
+        if self.marks.last().is_some_and(|m| m.copies == copies)
+            || copies > COPIES && self.dispatches != 1
+        {
+            return;
+        }
+        let at = self.shaders.len();
+        self.shaders.push_str(shader);
+        self.marks.push(Mark {
+            dispatch: self.dispatches,
+            copies,
+            shader: (at, self.shaders.len()),
+        });
+    }
+
+    fn shader(&self, mark: usize) -> std::sync::Arc<str> {
+        let (from, to) = self.marks[mark].shader;
+        self.shaders[from..to].into()
+    }
+}
+
+impl HostList {
+    /// A dispatch of `shader`, which reaches title memory by address, is recorded.
+    pub(crate) fn dispatched_by_address(&self, shader: &str) {
+        self.deferred().title_copies.dispatched(shader);
+    }
+}
+
+/// Whether a submission has anything to look at: told list by list, in order.
+#[derive(Default)]
+pub(super) struct Any {
+    copies: usize,
+    steps: usize,
+    any: bool,
+}
+
+/// What came of a submission that has.
+pub(crate) enum Look {
+    /// It was not its turn.
+    Passed,
+    /// It has more than [`COPIES`] or [`STEPS`].
+    TooLong,
+    /// By [`Kind`], and whether all of it was looked at ([`TOUCHED`], [`COMPARES`]).
+    Found([Found; 4], bool),
+}
+
+impl Any {
+    pub(super) fn list(&mut self, on: &OnList, steps: usize) {
+        self.any |= on.marks.last().is_some_and(|m| self.copies + m.copies != 0);
+        self.copies += on.written.len();
+        self.steps += steps;
+    }
+
+    /// Looks at the submission's `runs` if it is its turn, once it is planned what the card does in their order. `None`:
+    /// there is nothing to look at.
+    pub(super) fn look(&self, runs: &[&HostList]) -> Option<Look> {
+        if !self.any {
+            return None;
+        }
+        static SO_FAR: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+        if !turn(SO_FAR.fetch_add(1, Ordering::Relaxed)) {
+            return Some(Look::Passed);
+        }
+        if self.copies > COPIES || self.steps > STEPS {
+            return Some(Look::TooLong);
+        }
+        let (all, whole) = found(runs);
+        Some(Look::Found(all, whole))
+    }
+}
+
+/// Tests that look at every submission.
+#[cfg(test)]
+pub(crate) static EVERY: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Whether the `n`th is looked at: one of each [`ONE_IN`], and not always the same one, for the title's frames are made
+/// alike.
+fn turn(n: u64) -> bool {
+    #[cfg(test)]
+    if EVERY.load(Ordering::Relaxed) {
+        return true;
+    }
+    (n / ONE_IN).wrapping_mul(0x9e37_79b9_7f4a_7c15) >> 32 & (ONE_IN - 1) == n % ONE_IN
+}
+
+/// Copies this near to each other count as one: the title copies many small pieces side by side.
+const NEAR: usize = 4096;
+
+/// `[from, to)` that copies of one list wrote between two dispatches by address.
+struct Copied {
+    list: usize,
+    /// The first dispatch behind them, by its place in [`OnList::marks`], if there is one.
+    mark: Option<usize>,
     from: usize,
     to: usize,
     /// Those that were copied: there may be gaps.
     bytes: usize,
     /// The list's steps up to the last of the copies.
     steps: usize,
-    /// The first dispatch behind them, by its number in the list, and its shader.
-    dispatch: u32,
-    shader: std::sync::Arc<str>,
 }
 
-impl OnList {
-    pub(super) fn reuse(&mut self) {
-        self.dispatches = 0;
-        self.left_out = 0;
-        self.seen = 0;
-        self.written.reuse();
-        self.behind.reuse();
-    }
-
-    pub(super) fn wrote(&mut self, to: usize, len: usize, steps: usize) {
-        if len != 0 {
-            self.written.push((to, to.saturating_add(len), steps));
-        }
-    }
+/// A store or refresh of `[from, to)` of the host copy `copy`, the step `at` of `list`.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+struct Touched {
+    copy: usize,
+    list: usize,
+    at: usize,
+    from: usize,
+    to: usize,
 }
 
-/// Whether a submission has anything for [`found`] to look at: asked list by list, in order.
-#[derive(Default)]
-pub(super) struct Any {
-    copied: bool,
-    pub(super) any: bool,
-}
-
-impl Any {
-    pub(super) fn list(&mut self, on: &OnList) {
-        self.any |= !on.behind.is_empty() || self.copied && on.dispatches != 0;
-        self.copied |= !on.written.is_empty();
-    }
-}
-
-/// Copies this near to each other count as one stretch: the title copies many small pieces side by side.
-const NEAR: usize = 4096;
-
-/// `[from, to)` that copies wrote, how many bytes of it, and the steps up to the last of them.
-pub(crate) struct Stretch {
-    pub(crate) from: usize,
-    pub(crate) to: usize,
-    pub(crate) bytes: usize,
-    pub(crate) steps: usize,
-}
-
-fn stretches(mut written: Vec<(usize, usize, usize)>) -> Vec<Stretch> {
-    written.sort_unstable();
-    let mut out: Vec<Stretch> = Vec::new();
-    for (from, to, steps) in written {
-        match out.last_mut() {
-            Some(last) if from <= last.to.saturating_add(NEAR) => {
-                last.bytes += to.saturating_sub(from.max(last.to));
-                last.to = last.to.max(to);
-                last.steps = last.steps.max(steps);
-            }
-            _ => out.push(Stretch {
-                from,
-                to,
-                bytes: to - from,
-                steps,
-            }),
-        }
-    }
-    out
-}
-
-impl HostList {
-    /// A dispatch by address, of `shader`, is recorded: what copies of the title's in this list wrote since the last one.
-    pub(crate) fn dispatched_by_address(&self, shader: &str) -> Vec<Stretch> {
-        let mut deferred = self.deferred();
-        let on = &mut deferred.title_copies;
-        on.dispatches += 1;
-        if on.dispatches == 1 {
-            on.first.clear();
-            on.first.push_str(shader);
-        }
-        if on.seen == on.written.len() {
-            return Vec::new();
-        }
-        let since = on.written[on.seen..].to_vec();
-        on.seen = on.written.len();
-        stretches(since)
-    }
-
-    /// That dispatch, of `shader`, reaches `[from, to)` of `copy`, part of the stretch `of`.
-    pub(crate) fn behind_title_copy(
-        &self,
+impl Touched {
+    fn of(
         copy: &std::sync::Arc<crate::shadow::Shadow>,
-        [from, to]: [usize; 2],
-        of: &Stretch,
-        shader: &std::sync::Arc<str>,
-    ) {
-        let mut deferred = self.deferred();
-        let on = &mut deferred.title_copies;
-        if on.behind.len() >= MOST {
-            on.left_out += 1;
-            return;
-        }
-        on.behind.push(Behind {
+        list: usize,
+        at: usize,
+        from: usize,
+        len: usize,
+    ) -> Self {
+        Self {
             copy: std::sync::Arc::as_ptr(copy) as usize,
+            list,
+            at,
             from,
-            to,
-            bytes: of.bytes.min(to - from),
-            steps: of.steps,
-            dispatch: on.dispatches,
-            shader: shader.clone(),
-        });
-    }
-}
-
-/// What a step does to a host copy.
-#[derive(Clone, Copy, PartialEq)]
-enum Does {
-    Store,
-    Refresh,
-}
-
-/// The stores and refreshes of `list` on the host copies `keys`: the step's number, the copy, address and end.
-fn steps_on(list: &HostList, keys: &FastSet<usize>) -> Vec<(usize, usize, Does, usize, usize)> {
-    let deferred = list.deferred();
-    let of = |(n, step): (usize, &Step)| {
-        let (copy, at, len, does) = match step {
-            Step::GpuWrite(copy, at, len) => (copy, *at, *len, Does::Store),
-            Step::Refresh(copy, at, len, _) | Step::Exact(copy, at, len, _) => {
-                (copy, *at, *len, Does::Refresh)
-            }
-            _ => return None,
-        };
-        let key = std::sync::Arc::as_ptr(copy) as usize;
-        keys.contains(&key)
-            .then_some((n, key, does, at, at.saturating_add(len)))
-    };
-    deferred.copies.iter().enumerate().filter_map(of).collect()
-}
-
-/// Of a submission's `runs`, once it is planned what the card does in their order: what [`Found`] says, by [`Kind`], and
-/// how many stretches were not looked at.
-pub(super) fn found(runs: &[&HostList]) -> ([Found; 4], u64) {
-    let (mut all, left_out) = found_in_lists(runs);
-    let (before, more) = found_across(runs);
-    all[Kind::ListBefore as usize] = before;
-    (all, left_out + more)
-}
-
-/// The step a stretch of copies ends with is made on the card, ahead of the list, where flights store the source
-/// ([`copy_late`]).
-fn on_the_card(deferred: &Deferred, steps: usize) -> bool {
-    steps
-        .checked_sub(1)
-        .and_then(|n| deferred.copies.get(n))
-        .is_some_and(planned)
-}
-
-/// [`Kind::ListBefore`], and the stretches not looked at. From the few stretches the copies make to the steps over them,
-/// for a submission can have thousands of steps.
-fn found_across(runs: &[&HostList]) -> (Found, u64) {
-    let mut found = Found::default();
-    let dispatches = |list: &&HostList| list.deferred().title_copies.dispatches;
-    let Some(last) = runs.iter().rposition(|list| dispatches(list) != 0) else {
-        return (found, 0);
-    };
-    let mut copied: Vec<(usize, Stretch)> = Vec::new();
-    for (n, list) in runs[..last].iter().enumerate() {
-        let deferred = list.deferred();
-        for of in stretches(deferred.title_copies.written.clone()) {
-            if !on_the_card(&deferred, of.steps) {
-                copied.push((n, of));
-            }
+            to: from.saturating_add(len),
         }
     }
-    let mut over = Vec::new();
-    join_ranges(&mut over, copied.iter().map(|(_, of)| (of.from, of.to)));
-    // The host copy, address and end; then the list, and the step of a store.
-    let mut stores: Vec<(usize, usize, usize, usize, usize)> = Vec::new();
-    let mut reached: Vec<(usize, usize, usize, usize)> = Vec::new();
-    for (n, list) in runs[..=last].iter().enumerate() {
-        let deferred = list.deferred();
-        let reads = n != 0 && deferred.title_copies.dispatches != 0;
-        for (at, step) in deferred.copies.iter().enumerate() {
-            match step {
-                Step::GpuWrite(copy, from, len) if n != last => {
-                    let to = from.saturating_add(*len);
-                    if touches(&over, *from, to) {
-                        stores.push((std::sync::Arc::as_ptr(copy) as usize, *from, to, n, at));
-                    }
+
+    fn over(&self, from: usize, to: usize) -> bool {
+        self.from < to && self.to > from
+    }
+}
+
+/// Those of `sorted` on `copy`.
+fn on_copy(sorted: &[Touched], copy: usize) -> &[Touched] {
+    let from = sorted.partition_point(|t| t.copy < copy);
+    let of = &sorted[from..];
+    &of[..of.partition_point(|t| t.copy == copy)]
+}
+
+/// The title's copies of `runs`, in order, those near to each other as one.
+fn copied(runs: &[&HostList]) -> Vec<Copied> {
+    let on_the_card = PLANNED.with(|p| !p.borrow().is_empty());
+    let mut all: Vec<Copied> = Vec::with_capacity(COPIES);
+    for (list, run) in runs.iter().enumerate() {
+        let deferred = run.deferred();
+        let on = &deferred.title_copies;
+        let marks = on
+            .marks
+            .iter()
+            .enumerate()
+            .map(|(n, m)| (Some(n), m.copies));
+        let mut seen = 0;
+        for (mark, copies) in marks.chain([(None, on.written.len())]) {
+            let first = all.len();
+            for &(from, to, steps) in &on.written[seen..copies] {
+                // Made on the card, ahead of the list, where flights store the source ([`copy_late`]).
+                if on_the_card && deferred.copies.get(steps - 1).is_some_and(planned) {
+                    continue;
                 }
-                // The look at the list's first dispatch by address, or a view of the whole copy that came first: then the
-                // look asks nothing more.
+                let bytes = to - from;
+                all.push(Copied {
+                    list,
+                    mark,
+                    from,
+                    to,
+                    bytes,
+                    steps,
+                });
+            }
+            all[first..].sort_unstable_by_key(|c| c.from);
+            seen = copies;
+        }
+    }
+    // dedup_by passes the later one first.
+    all.dedup_by(|next, last| {
+        let one = (next.list, next.mark) == (last.list, last.mark)
+            && next.from <= last.to.saturating_add(NEAR);
+        if one {
+            last.bytes += next.to.saturating_sub(next.from.max(last.to));
+            last.to = last.to.max(next.to);
+            last.steps = last.steps.max(next.steps);
+        }
+        one
+    });
+    all
+}
+
+/// Of a submission's `runs`: what [`Found`] says, by [`Kind`], and whether that is of all their copies.
+fn found(runs: &[&HostList]) -> ([Found; 4], bool) {
+    let copied = copied(runs);
+    let mut over = Vec::new();
+    join_ranges(&mut over, copied.iter().map(|c| (c.from, c.to)));
+    // Over them: the stores, and what lists look over at their first dispatch by address. (Or a view of the whole host
+    // copy came first: then that look asks for nothing more.)
+    let (mut stores, mut looks) = (Vec::new(), Vec::new());
+    for (n, list) in runs.iter().enumerate() {
+        let deferred = list.deferred();
+        let reads = deferred.title_copies.dispatches != 0;
+        for (at, step) in deferred.copies.iter().enumerate() {
+            let (to, copy, from, len) = match step {
+                Step::GpuWrite(copy, from, len) => (&mut stores, copy, *from, *len),
                 Step::Refresh(copy, from, len, ask)
                     if reads
                         && (ask.who() == crate::askwhy::Who::RtWhole
                             || copy.span() == (*from as u64, *len as u64)) =>
                 {
-                    let to = from.saturating_add(*len);
-                    if touches(&over, *from, to) {
-                        reached.push((std::sync::Arc::as_ptr(copy) as usize, *from, to, n));
-                    }
+                    (&mut looks, copy, *from, *len)
                 }
-                _ => {}
+                _ => continue,
+            };
+            if touches(&over, from, from.saturating_add(len)) {
+                to.push(Touched::of(copy, n, at, from, len));
             }
         }
+        if stores.len() + looks.len() > TOUCHED {
+            return Default::default();
+        }
     }
-    // Of the stores of one range the first is enough: lists declare the same ones again and again.
     stores.sort_unstable();
-    stores.dedup_by_key(|s| (s.0, s.1, s.2));
-    reached.sort_unstable();
-    reached.dedup();
-    if stores.is_empty() || reached.is_empty() {
-        return (found, 0);
-    }
-    let mut stored = Vec::new();
-    join_ranges(&mut stored, stores.iter().map(|s| (s.1, s.2)));
-    copied.retain(|(_, of)| touches(&stored, of.from, of.to));
-    let left_out = copied.len().saturating_sub(MOST) as u64;
-    let mut finds = vec![false; runs.len()];
-    for (n, of) in copied.iter().take(MOST) {
-        let mut bytes = 0;
-        for &(key, from, to, list, step) in &stores {
-            let (from, to) = (from.max(of.from), to.min(of.to));
-            if from >= to || (list, step) >= (*n, of.steps) {
+    // By address, and one of each range in a list.
+    looks.sort_unstable_by_key(|l| (l.from, l.to, l.copy, l.list, l.at));
+    looks.dedup_by_key(|l| (l.from, l.to, l.copy, l.list));
+    // The furthest end of each and those ahead of it: where to stop looking back.
+    let mut end = 0;
+    let ends: Vec<usize> = looks
+        .iter()
+        .map(|l| {
+            end = end.max(l.to);
+            end
+        })
+        .collect();
+
+    let mut all: [Found; 4] = Default::default();
+    // By list the first mark of each kind, and whether it finds what an earlier list copied.
+    let mut marks: Vec<([Option<usize>; 3], bool)> = vec![Default::default(); runs.len()];
+    let mut open: Vec<Open> = Vec::new();
+    let (mut compares, mut whole) = (COMPARES, true);
+    'copies: for c in &copied {
+        let mut before = 0;
+        let ahead = looks.partition_point(|l| l.from < c.to);
+        let back = looks[..ahead].iter().zip(&ends[..ahead]).rev();
+        for (l, _) in back.take_while(|(_, end)| **end > c.from) {
+            let (from, to) = (l.from.max(c.from), l.to.min(c.to));
+            // (Nobody reads behind it in its own list.)
+            if from >= to || l.list < c.list || l.list == c.list && c.mark.is_none() {
                 continue;
             }
-            let of_copy = reached.partition_point(|r| r.0 < key);
-            for r in reached[of_copy..].iter().take_while(|r| r.0 == key) {
-                if r.3 > *n && r.1 < to && r.2 > from {
-                    finds[r.3] = true;
-                    bytes = bytes.max(of.bytes.min(r.2.min(of.to) - r.1.max(of.from)));
+            let stores = on_copy(&stores, l.copy);
+            let Some(left) = compares.checked_sub(1 + stores.len()) else {
+                whole = false;
+                break 'copies;
+            };
+            compares = left;
+            // The first store behind them in their list, from which on a refresh leaves the bytes alone.
+            let (mut earlier, mut in_list, mut until) = (false, false, usize::MAX);
+            for s in stores
+                .iter()
+                .filter(|s| s.list <= c.list && s.over(from, to))
+            {
+                if s.list < c.list {
+                    earlier = true;
+                } else if s.at < c.steps {
+                    in_list = true;
+                } else {
+                    until = until.min(s.at);
                 }
             }
+            if l.list > c.list {
+                if in_list || earlier {
+                    marks[l.list].1 = true;
+                    before = before.max(c.bytes.min(to - from));
+                }
+                continue;
+            }
+            let Some(mark) = c.mark else { continue };
+            let kind = match (in_list, earlier) {
+                (true, _) => Kind::InList,
+                (_, true) => Kind::Earlier,
+                // The look brings the bytes, if it is behind them.
+                _ if (c.steps..until).contains(&l.at) => continue,
+                _ => {
+                    let on = Touched { from, to, ..*l };
+                    open.push(Open {
+                        copied: c,
+                        mark,
+                        on,
+                        until,
+                    });
+                    continue;
+                }
+            };
+            all[kind as usize].bytes += c.bytes.min(to - from) as u64;
+            first(&mut marks[c.list].0[kind as usize], mark);
         }
-        found.bytes += bytes as u64;
+        all[Kind::ListBefore as usize].bytes += before as u64;
     }
-    for (list, _) in runs.iter().zip(finds).filter(|(_, finds)| *finds) {
+    whole &= no_store(runs, &open, compares, |o| {
+        all[Kind::NoStore as usize].bytes += o.copied.bytes.min(o.on.to - o.on.from) as u64;
+        first(&mut marks[o.on.list].0[Kind::NoStore as usize], o.mark);
+    });
+
+    for (list, (first, before)) in runs.iter().zip(marks) {
         let deferred = list.deferred();
         let on = &deferred.title_copies;
-        found.dispatches += u64::from(on.dispatches);
-        found.shader.get_or_insert_with(|| on.first.as_str().into());
+        // The first and every one behind it.
+        let first = first.into_iter().chain([before.then_some(0)]);
+        for (found, mark) in all.iter_mut().zip(first) {
+            if let Some(mark) = mark {
+                found.dispatches += u64::from(on.dispatches - on.marks[mark].dispatch + 1);
+                found.shader.get_or_insert_with(|| on.shader(mark));
+            }
+        }
     }
-    (found, left_out)
+    (all, whole)
 }
 
-/// The kinds of a copy and a dispatch in one list.
-fn found_in_lists(runs: &[&HostList]) -> ([Found; 4], u64) {
-    let mut keys = FastSet::default();
-    for list in runs {
-        keys.extend(list.deferred().title_copies.behind.iter().map(|b| b.copy));
-    }
-    let mut all: [Found; 4] = Default::default();
-    let mut left_out = 0;
-    if keys.is_empty() {
-        return (all, 0);
-    }
-    // What the lists so far store.
-    let mut earlier: FastMap<usize, Vec<(usize, usize)>> = FastMap::default();
-    for list in runs {
-        let steps = steps_on(list, &keys);
-        {
-            let deferred = list.deferred();
-            let on = &deferred.title_copies;
-            left_out += u64::from(on.left_out);
-            let mut first: [Option<&Behind>; 4] = [None; 4];
-            for b in &on.behind {
-                if on_the_card(&deferred, b.steps) {
-                    continue;
-                }
-                let Some(kind) =
-                    kind_of(b, &steps, earlier.get(&b.copy).map_or(&[], Vec::as_slice))
-                else {
-                    continue;
-                };
-                all[kind as usize].bytes += b.bytes as u64;
-                let first = &mut first[kind as usize];
-                if first.is_none_or(|f| b.dispatch < f.dispatch) {
-                    *first = Some(b);
-                }
-            }
-            for (found, first) in all.iter_mut().zip(first) {
-                if let Some(b) = first {
-                    // It and every one behind it.
-                    found.dispatches += u64::from(on.dispatches - b.dispatch + 1);
-                    found.shader.get_or_insert_with(|| b.shader.clone());
-                }
-            }
-        }
-        for (_, key, does, from, to) in steps {
-            if does == Does::Store {
-                earlier.entry(key).or_default().push((from, to));
-            }
-        }
-        for ranges in earlier.values_mut() {
-            join_ranges(ranges, []);
-        }
-    }
-    (all, left_out)
+fn first(of: &mut Option<usize>, mark: usize) {
+    *of = Some(of.map_or(mark, |m| m.min(mark)));
 }
 
-/// `None`: a refresh behind the copies has brought the bytes, as those of a root view or of a list's first dispatch by
-/// address do. None helps where something is declared to store there: it leaves the bytes alone.
-fn kind_of(
-    b: &Behind,
-    steps: &[(usize, usize, Does, usize, usize)],
-    earlier: &[(usize, usize)],
-) -> Option<Kind> {
-    let mine = || {
-        steps
-            .iter()
-            .filter(|s| s.1 == b.copy && s.3 < b.to && s.4 > b.from)
-    };
-    if mine().any(|s| s.2 == Does::Store && s.0 < b.steps) {
-        return Some(Kind::InList);
+/// Copies no store is ahead of, whose bytes their list's look has not brought: the look was ahead of them.
+struct Open<'a> {
+    copied: &'a Copied,
+    mark: usize,
+    /// What of them is in the host copy, and the look.
+    on: Touched,
+    /// The first store behind them.
+    until: usize,
+}
+
+/// Tells those of `open` to `note` that no refresh behind them brings, as that of a root view does. Whether all could be
+/// looked at with `compares`.
+fn no_store(
+    runs: &[&HostList],
+    open: &[Open],
+    mut compares: usize,
+    mut note: impl FnMut(&Open),
+) -> bool {
+    let mut on: Vec<(usize, usize)> = open.iter().map(|o| (o.on.list, o.on.copy)).collect();
+    on.sort_unstable();
+    on.dedup();
+    let mut refreshes = Vec::new();
+    for of in on.chunk_by(|a, b| a.0 == b.0) {
+        let list = of[0].0;
+        for (at, step) in runs[list].deferred().copies.iter().enumerate() {
+            if let Step::Refresh(copy, from, len, _) | Step::Exact(copy, from, len, _) = step
+                && of
+                    .binary_search(&(list, std::sync::Arc::as_ptr(copy) as usize))
+                    .is_ok()
+            {
+                refreshes.push(Touched::of(copy, list, at, *from, *len));
+            }
+        }
     }
-    if touches(earlier, b.from, b.to) {
-        return Some(Kind::Earlier);
+    refreshes.sort_unstable();
+    for o in open {
+        let of = on_copy(&refreshes, o.on.copy);
+        let Some(left) = compares.checked_sub(of.len()) else {
+            return false;
+        };
+        compares = left;
+        let behind = o.copied.steps..o.until;
+        let mut brought = Vec::new();
+        join_ranges(
+            &mut brought,
+            of.iter()
+                .filter(|r| {
+                    r.list == o.on.list && behind.contains(&r.at) && r.over(o.on.from, o.on.to)
+                })
+                .map(|r| (r.from, r.to)),
+        );
+        if !brought.iter().any(|r| r.0 <= o.on.from && o.on.to <= r.1) {
+            note(o);
+        }
     }
-    let behind = mine()
-        .filter(|s| s.0 >= b.steps)
-        .take_while(|s| s.2 == Does::Refresh);
-    let mut brought = Vec::new();
-    join_ranges(&mut brought, behind.map(|s| (s.3, s.4)));
-    (!brought.iter().any(|r| r.0 <= b.from && b.to <= r.1)).then_some(Kind::NoStore)
+    true
 }
 
 /// A recording that takes over what another one used has noted nothing.
 #[test]
 fn a_list_used_again_has_noted_nothing() {
-    let mut on = OnList {
-        dispatches: 3,
-        first: "x".into(),
-        left_out: 1,
-        seen: 2,
-        ..Default::default()
-    };
+    let mut on = OnList::default();
+    on.dispatched("x");
     on.wrote(0x1000, 0x40, 1);
-    on.wrote(0x2000, 0x40, 2);
+    on.dispatched("y");
+    assert_eq!((on.marks.len(), &*on.shader(1)), (2, "y"));
     on.reuse();
-    let counts = [on.dispatches as usize, on.left_out as usize, on.seen];
-    assert_eq!((counts, on.written.len(), on.behind.len()), ([0; 3], 0, 0));
+    assert_eq!(
+        (
+            on.dispatches,
+            on.written.len(),
+            on.marks.len(),
+            on.shaders.len()
+        ),
+        (0, 0, 0, 0)
+    );
+}
+
+/// However much a list records, what it notes has an end.
+#[test]
+fn a_list_notes_no_more_than_is_looked_at() {
+    let mut on = OnList::default();
+    for n in 1..=3 * COPIES {
+        on.wrote(0x1000 * n, 0x40, n);
+        on.dispatched("0123456789abcdef");
+    }
+    assert_eq!(
+        (on.dispatches as usize, on.written.len(), on.marks.len()),
+        (3 * COPIES, COPIES + 1, COPIES)
+    );
+}
+
+/// One of each sixteen, and each place among them comes up.
+#[test]
+fn one_submission_in_sixteen_is_looked_at() {
+    let looked: Vec<u64> = (0..ONE_IN * 1000).filter(|n| turn(*n)).collect();
+    assert!(
+        looked
+            .iter()
+            .enumerate()
+            .all(|(n, at)| at / ONE_IN == n as u64)
+            && looked.len() == 1000
+    );
+    for place in 0..ONE_IN {
+        let often = looked.iter().filter(|at| *at % ONE_IN == place).count();
+        assert!((30..100).contains(&often), "{place}: {often}");
+    }
 }

@@ -464,17 +464,6 @@ impl Memory {
         self.copy_numbers[page as usize]
     }
 
-    /// The numbered copies whose pages the directory shows for title memory `[from, to)`, each once for a run of them:
-    /// what a shader reaches there by address.
-    fn shown(&self, from: u64, to: u64) -> impl Iterator<Item = &Numbered> {
-        let pages = from / PAGE..to.div_ceil(PAGE).min(self.copy_numbers.len() as u64);
-        let mut last = 0;
-        pages.filter_map(move |page| {
-            let n = self.copy_number(page);
-            (std::mem::replace(&mut last, n) != n && n != 0).then(|| self.copies.get(usize::from(n) - 1)?.as_ref())?
-        })
-    }
-
     /// Fills directory entry `page`: the offset first, then the number, so
     /// that a shader that sees the number sees the offset too (the fence
     /// keeps the order for a directory in the card's memory, whose mapping
@@ -650,17 +639,26 @@ fn named_late() -> bool {
 static LATE: [std::sync::atomic::AtomicU64; 3] = [const { std::sync::atomic::AtomicU64::new(0) }; 3];
 
 /// Dispatches by address, and of them those behind a copy of the title's ([`crate::host::title_copies`]), by its `Kind`
-/// with the bytes copied, since the last frame line. Then the copies that were too many to look at.
+/// with the bytes copied, since the last frame line.
 static BY_ADDRESS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 static BEHIND: [[std::sync::atomic::AtomicU64; 2]; 4] = [const { [const { std::sync::atomic::AtomicU64::new(0) }; 2] }; 4];
-static NOT_LOOKED_AT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+/// Submissions of the run that have such a copy and a dispatch, those looked at to the end, and those that were too long
+/// for it.
+static SUBMISSIONS: [std::sync::atomic::AtomicU64; 3] = [const { std::sync::atomic::AtomicU64::new(0) }; 3];
 /// The first such dispatch's shader of the run, by `Kind`.
 static FIRST: Mutex<[Option<Arc<str>>; 4]> = Mutex::new([None, None, None, None]);
 
 /// Of a submission's lists.
-pub(crate) fn behind_copies((found, left_out): ([crate::host::title_copies::Found; 4], u64)) {
+pub(crate) fn behind_copies(look: crate::host::title_copies::Look) {
+    use crate::host::title_copies::Look;
     use std::sync::atomic::Ordering::Relaxed;
-    NOT_LOOKED_AT.fetch_add(left_out, Relaxed);
+    SUBMISSIONS[0].fetch_add(1, Relaxed);
+    let (found, whole) = match look {
+        Look::Passed => return,
+        Look::TooLong => (Default::default(), false),
+        Look::Found(found, whole) => (found, whole),
+    };
+    SUBMISSIONS[if whole { 1 } else { 2 }].fetch_add(1, Relaxed);
     for (kind, found) in found.into_iter().enumerate() {
         if found.dispatches == 0 {
             continue;
@@ -677,6 +675,7 @@ pub(crate) fn behind_copies((found, left_out): ([crate::host::title_copies::Foun
 /// [`BEHIND`] beside the frame line. A line without any comes as well, at the first dispatches by address and then
 /// seldom, and so does one where there are no such dispatches at all: nothing found is an answer too.
 fn behind_line(frames: f64) {
+    use crate::host::title_copies::{COPIES, ONE_IN, STEPS};
     use std::sync::atomic::Ordering::Relaxed;
     static QUIET: [std::sync::atomic::AtomicU64; 2] = [const { std::sync::atomic::AtomicU64::new(0) }; 2];
     static ALL: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
@@ -684,14 +683,19 @@ fn behind_line(frames: f64) {
     let dispatches = BY_ADDRESS.swap(0, Relaxed);
     let so_far = ALL.fetch_add(dispatches, Relaxed) + dispatches;
     let counts = BEHIND.each_ref().map(|k| k.each_ref().map(|c| c.swap(0, Relaxed)));
-    let not_looked_at = NOT_LOOKED_AT.swap(0, Relaxed);
-    if counts == [[0; 2]; 4] && not_looked_at == 0 {
+    let [submissions, looked_at, not_looked_at] = SUBMISSIONS.each_ref().map(|c| c.load(Relaxed));
+    let sampled = format!(
+        "One in {ONE_IN} of the submissions with such a copy and a dispatch is looked at, so far {looked_at} of \
+         {submissions}, and {not_looked_at} more were not or not to the end, as too long (over {COPIES} copies or {STEPS} \
+         steps)"
+    );
+    if counts == [[0; 2]; 4] {
         if QUIET[usize::from(dispatches != 0)].fetch_add(1, Relaxed).is_multiple_of(SELDOM) {
             tracing::info!(
                 so_far,
                 "title memory by address: {dispatches} dispatches by address over {frames:.0} frames, none found behind a \
                  copy of the title's into bytes it can reach, in its list or an earlier one of the submission. (One ahead \
-                 of such a copy can find the later bytes: that is not looked for)"
+                 of such a copy can find the later bytes: that is not looked for.) {sampled}"
             );
         }
         return;
@@ -704,11 +708,10 @@ fn behind_line(frames: f64) {
     tracing::info!(
         dispatches,
         so_far,
-        not_looked_at,
         "title memory by address, over {frames:.0} frames: dispatches behind a copy of the title's, made on the CPU, into \
          bytes they can reach. They are LEFT AS THEY ARE and find the bytes from before the copy. The copy in the same list, \
          no store declared ahead: {no_store}; a store ahead in the list: {in_list}; a store in an earlier list of the \
-         submission: {earlier}. The copy in an earlier list, behind a store: {list_before}"
+         submission: {earlier}. The copy in an earlier list, behind a store: {list_before}. {sampled}"
     );
 }
 
@@ -1023,21 +1026,7 @@ pub(crate) fn ready(
         }
     }
     BY_ADDRESS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-    let copied = list.dispatched_by_address(shader);
-    if !copied.is_empty() {
-        let shader = std::sync::Arc::from(shader);
-        for of in &copied {
-            for c in m.shown(of.from as u64, of.to as u64) {
-                let (start, len) = c.span();
-                let (from, to) = (of.from.max(start as usize), of.to.min((start + len) as usize));
-                // (Not one the list has passed over as idle: its bytes are as old as they were. Nor one of the card's own
-                // memory, which no copy on the CPU goes into.)
-                if from < to && list.used_before(key(2, c.id)) && !c.shadow.only_held() {
-                    list.behind_title_copy(&c.shadow, [from, to], of, &shader);
-                }
-            }
-        }
-    }
+    list.dispatched_by_address(shader);
     if first_read {
         list.keep(&m.directory.0);
         list.keep(&m.faults.0);

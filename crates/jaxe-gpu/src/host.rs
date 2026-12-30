@@ -15188,7 +15188,7 @@ impl Host {
                 };
             for list in runs {
                 let deferred = list.deferred();
-                copied.list(&deferred.title_copies);
+                copied.list(&deferred.title_copies, deferred.copies.len());
                 for step in &deferred.copies {
                     if let Step::Refresh(shadow, address, len, _) = step
                         && !shadow.unwatched()
@@ -15265,8 +15265,8 @@ impl Host {
         if COUNTS_LOST {
             tally::lost(refreshes_lost(runs));
         }
-        if copied.any {
-            crate::memory::behind_copies(title_copies::found(runs));
+        if let Some(look) = copied.look(runs) {
+            crate::memory::behind_copies(look);
         }
         let mut noted = PreludeNotes::default();
         // Where groups of `lists` end ([`Host::send_groups`]), and per run

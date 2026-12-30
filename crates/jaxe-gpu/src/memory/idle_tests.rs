@@ -205,7 +205,9 @@ fn by_addresses(list: &HostList, to: *mut u8, from: *const u8, len: usize) {
     list.defer_title_copy(to, len, move || unsafe { std::ptr::copy(from as *const u8, to as *mut u8, len) });
 }
 
+/// Submits `lists` as one, which is looked at.
 fn run(host: &crate::host::Host, lists: Vec<HostList>) {
+    crate::host::title_copies::EVERY.store(true, std::sync::atomic::Ordering::Relaxed);
     lists.iter().for_each(HostList::close);
     let order = (0..lists.len()).collect();
     host.execute_late(lists.into_iter().map(crate::list::Detached::of).collect(), order, GRAPHICS, [0; 2]);
@@ -331,7 +333,12 @@ fn dispatches_that_find_the_copied_bytes_are_not_counted() {
     assert_eq!(BY_ADDRESS.load(std::sync::atomic::Ordering::Relaxed) - before, 9);
 }
 
-/// Many small copies are few stretches. Their own bytes are counted, and a list with too many says so.
+/// What was submitted since the last call with a copy and a dispatch, of it looked at, and too long for that.
+fn submissions() -> [u64; 3] {
+    SUBMISSIONS.each_ref().map(|c| c.swap(0, std::sync::atomic::Ordering::Relaxed))
+}
+
+/// Many small copies are few stretches, and their own bytes are counted.
 #[test]
 fn small_copies_side_by_side_are_one_stretch() {
     if test_card::apart_with(&[("JAXE_CARD_TIMES", "0")]) {
@@ -353,9 +360,8 @@ fn small_copies_side_by_side_are_one_stretch() {
         named_by(&list, heap, &a, false, "d");
     }
     run(host, vec![list]);
-    let bytes = 100 * 0x40 + 0x20 + 255 * 0x40;
-    assert_eq!(behind(), [[301, bytes], [0; 2], [0; 2]]);
-    assert_eq!(NOT_LOOKED_AT.swap(0, std::sync::atomic::Ordering::Relaxed), 45);
+    let bytes = 100 * 0x40 + 0x20 + 300 * 0x40;
+    assert_eq!((behind(), submissions()), ([[301, bytes], [0; 2], [0; 2]], [1, 1, 0]));
 }
 
 /// A list of the submission stores and the title copies over it there or in the next one. The list that reads by address
@@ -429,9 +435,27 @@ fn a_copy_in_an_earlier_list_behind_a_store_is_counted_where_a_later_one_reads()
     assert_eq!(FIRST.lock().unwrap()[3].as_deref(), Some("reads"));
 }
 
-/// What is looked at of a submission has an end, and what is left out is said.
+/// A list stores and copies, a later one reads: `each` copies into each of 40 blocks, and `stores` through views.
+fn stores_copies_reads(blocks: &[Block; 40], heap: &HostHeap, from: &Block, [each, stores]: [usize; 2]) -> Vec<HostList> {
+    let host = crate::host::host().unwrap();
+    let [first, second] = [(); 2].map(|()| host.new_list().unwrap());
+    for block in blocks {
+        named_by(&first, heap, block, true, "stores");
+        (0..stores).for_each(|n| block.shadow.gpu_writes(&first, block.title as u64, 16 + n as u64));
+    }
+    for block in blocks {
+        for n in 0..each {
+            // SAFETY: inside the block.
+            by_buffers(&first, unsafe { block.title.add(n * 0x2000 % LEN + n / 8 * 0x40) }, from.title, 0x40);
+        }
+        named_by(&second, heap, block, false, "reads");
+    }
+    vec![first, second]
+}
+
+/// What is looked at of a submission has an end, and one that has more is counted as such.
 #[test]
-fn copies_in_earlier_lists_are_looked_at_up_to_a_number() {
+fn a_submission_with_too_much_to_look_at_is_told_and_left() {
     if test_card::apart_with(&[("JAXE_CARD_TIMES", "0")]) {
         return;
     }
@@ -440,31 +464,103 @@ fn copies_in_earlier_lists_are_looked_at_up_to_a_number() {
     let heap: &'static HostHeap = Box::leak(Box::new(HostHeap::stand_in(4)));
     numbered_long_ago(&blocks.each_ref(), heap);
     let from = Block::new();
-    let [first, second] = [(); 2].map(|()| host.new_list().unwrap());
-    for block in &blocks {
-        named_by(&first, heap, block, true, "stores");
+    let nothing = [[0; 2]; 4];
+    let d = |bytes| [[0; 2], [0; 2], [0; 2], [40, bytes]];
+    // 480 copies are looked at, 520 are not. Nor are more than 5,000 steps, or more than 1,000 stores over the copies.
+    for (each, stores, expected, looked) in [
+        (8, 0, d(40 * 8 * 0x40), [1, 1, 0]),
+        (12, 0, d(40 * 12 * 0x40), [1, 1, 0]),
+        (13, 0, nothing, [1, 0, 1]),
+        (1, 125, nothing, [1, 0, 1]),
+        (1, 25, nothing, [1, 0, 1]),
+    ] {
+        run(host, stores_copies_reads(&blocks, heap, &from, [each, stores]));
+        assert_eq!((behind_lists(), submissions()), (expected, looked), "{each} copies, {stores} stores");
     }
-    for block in &blocks {
-        for at in (0..LEN).step_by(0x2000) {
-            // SAFETY: inside the block.
-            by_buffers(&first, unsafe { block.title.add(at) }, from.title, 0x40);
+    // Between them, what is found up to the end of the compares counts.
+    run(host, stores_copies_reads(&blocks, heap, &from, [8, 20]));
+    let [.., [dispatches, bytes]] = behind_lists();
+    assert!(dispatches == 40 && bytes > 0 && bytes < 40 * 8 * 0x40, "{bytes}");
+    assert_eq!(submissions(), [1, 0, 1]);
+}
+
+/// Of the submissions that come one in 16 is looked at. All are counted.
+#[test]
+fn submissions_that_are_not_looked_at_are_counted() {
+    if test_card::apart_with(&[("JAXE_CARD_TIMES", "0")]) {
+        return;
+    }
+    let host = stand_in::install();
+    let (a, from, heap) = copied_blocks();
+    for _ in 0..64 {
+        let lists = [(); 2].map(|()| host.new_list().unwrap());
+        named_by(&lists[0], heap, &a, true, "stores");
+        by_buffers(&lists[0], a.title, from.title, LEN);
+        named_by(&lists[1], heap, &a, false, "reads");
+        lists.iter().for_each(HostList::close);
+        host.execute_late(lists.map(crate::list::Detached::of).into(), vec![0, 1], GRAPHICS, [0; 2]);
+        stand_in::land();
+    }
+    assert_eq!((submissions(), behind_lists()[3]), ([64, 4, 0], [4, 4 * LEN as u64]));
+    // Nor is one counted that has nothing to look at.
+    let list = host.new_list().unwrap();
+    by_buffers(&list, from.title, a.title, LEN);
+    run(host, vec![list]);
+    assert_eq!(submissions(), [0; 3]);
+}
+
+/// Submissions by lot: wherever the last dispatch by address finds other bytes than the title had put there by then, one
+/// is counted.
+#[test]
+fn whatever_finds_the_wrong_bytes_is_counted() {
+    if test_card::apart_with(&[("JAXE_CARD_TIMES", "0")]) {
+        return;
+    }
+    let host = stand_in::install();
+    let mut lot = 7u64;
+    let mut draw = |of: u64| {
+        lot = lot.wrapping_mul(0x5851_f42d_4c95_7f2d).wrapping_add(0x1405_7b7e_f767_814f);
+        (lot >> 33) % of
+    };
+    let sources: [Block; 12] = std::array::from_fn(|_| Block::new());
+    sources.iter().zip(20..).for_each(|(block, value)| block.write(value));
+    let mut seen = [[0; 2]; 2];
+    for _ in 0..300 {
+        let (a, _, heap) = copied_blocks();
+        let mut title = 3;
+        let mut copies = sources.iter().zip(20..);
+        let lists: Vec<HostList> = (0..1 + draw(3)).map(|_| host.new_list().unwrap()).collect();
+        let mut done = Vec::new();
+        for (n, list) in lists.iter().enumerate() {
+            let last = n + 1 == lists.len();
+            for step in 0..1 + draw(4) {
+                // (The last list ends with a dispatch, or a copy behind it would be found.)
+                let what = draw(5);
+                done.push((n, step, what));
+                match what {
+                    0 => named_by(list, heap, &a, true, "s"),
+                    1 => named_by(list, heap, &a, false, "r"),
+                    2 => {
+                        a.shadow.refresh(list, a.title as u64, LEN as u64, Ask::sized(Who::RootUav, LEN as u64));
+                        a.shadow.gpu_writes(list, a.title as u64, LEN as u64);
+                    }
+                    _ => {
+                        let (from, value) = copies.next().unwrap();
+                        by_buffers(list, a.title, from.title, LEN);
+                        title = value;
+                    }
+                }
+            }
+            if last {
+                named_by(list, heap, &a, false, "r");
+            }
         }
+        run(host, lists);
+        let wrong = a.copied() != title;
+        let counted = behind_lists().iter().any(|k| k[0] != 0);
+        assert!(!wrong || counted, "{done:?}: finds {}, not {title}", a.copied());
+        seen[usize::from(wrong)][usize::from(counted)] += 1;
     }
-    for block in &blocks {
-        named_by(&second, heap, block, false, "reads");
-    }
-    run(host, vec![first, second]);
-    assert_eq!(behind_lists(), [[0; 2], [0; 2], [0; 2], [40, 256 * 0x40]]);
-    assert_eq!(NOT_LOOKED_AT.swap(0, std::sync::atomic::Ordering::Relaxed), 40 * 8 - 256);
-    // Those that no store stands ahead of are none of them.
-    let [first, second] = [(); 2].map(|()| host.new_list().unwrap());
-    for block in &blocks {
-        for at in (0..LEN).step_by(0x2000) {
-            // SAFETY: inside the block.
-            by_buffers(&first, unsafe { block.title.add(at) }, from.title, 0x40);
-        }
-        named_by(&second, heap, block, false, "reads");
-    }
-    run(host, vec![first, second]);
-    assert_eq!((behind_lists(), NOT_LOOKED_AT.load(std::sync::atomic::Ordering::Relaxed)), ([[0; 2]; 4], 0));
+    // Both come up often. (One is counted too where a later list brings the bytes after all.)
+    assert!(seen[0][0] > 50 && seen[1][1] > 50 && seen[0][1] < 50, "{seen:?}");
 }
