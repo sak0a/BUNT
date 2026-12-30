@@ -244,6 +244,7 @@
   "msg.pickCache": "Escolha uma pasta para o cache do BUNT. A pasta atual é {0}.",
   "msg.playRecovery": "A última inicialização falhou. Usar as últimas configurações gráficas funcionais só desta vez? As configurações salvas serão mantidas.",
   "msg.quotaError": "O Windows atingiu um limite de recursos. Aguarde um momento e tente novamente. Se o problema persistir, reinicie o inicializador e informe o que estava fazendo ao relatar o erro.",
+  "msg.radvFiles": "Os arquivos do driver RADV na pasta bin substituem o DX12. Mova os sete arquivos do RADV para fora de bin e tente novamente.",
   "msg.repairBusy": "Feche o jogo e o compilador de shaders.",
   "msg.repairDone": "{0} pipelines verificados. {1} itens isolados para reconstrução. {2} ignorados.",
   "msg.repairError": "Não foi possível verificar o cache. Confira os arquivos do jogo e a pasta do cache.",

@@ -244,6 +244,7 @@
   "msg.pickCache": "Elige una carpeta para la caché de BUNT. La actual es {0}.",
   "msg.playRecovery": "Falló el último inicio. ¿Usar los últimos ajustes gráficos que funcionaron solo esta vez? Se conservarán tus ajustes.",
   "msg.quotaError": "Windows ha alcanzado un límite de recursos. Espera un momento y vuelve a intentarlo. Si se repite, reinicia el lanzador e indica qué estabas haciendo al informar del error.",
+  "msg.radvFiles": "Los archivos del controlador RADV en la carpeta bin sustituyen a DX12. Saca los siete archivos de RADV de bin e inténtalo de nuevo.",
   "msg.repairBusy": "Cierra el juego y el compilador de shaders.",
   "msg.repairDone": "Se revisaron {0} pipelines. Se aislaron {1} para reconstruirlos. Se omitieron {2}.",
   "msg.repairError": "No se pudo revisar la caché. Comprueba los archivos del juego y la carpeta de caché.",

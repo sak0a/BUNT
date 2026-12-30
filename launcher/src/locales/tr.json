@@ -467,6 +467,7 @@
   "msg.pickCache": "BUNT önbelleği için bir klasör seç. Geçerli klasör {0}.",
   "msg.playRecovery": "Son başlatma başarısız oldu. Son çalışan grafik ayarları yalnızca bu kez kullanılsın mı? Kayıtlı ayarlar değişmez.",
   "msg.quotaError": "Windows bir kaynak sınırına ulaştı. Biraz bekleyip yeniden deneyin. Sorun devam ederse başlatıcıyı yeniden başlatın ve hatayı bildirirken o sırada ne yaptığınızı belirtin.",
+  "msg.radvFiles": "bin klasöründeki RADV sürücü dosyaları DX12'nin yerini alıyor. Yedi RADV dosyasını bin dışına taşıyıp yeniden deneyin.",
   "msg.repairBusy": "Önce oyunu ve gölgelendirici derleyicisini kapatın.",
   "msg.repairDone": "{0} işlem hattı denetlendi. Yeniden oluşturmak için {1} öğe ayrıldı. {2} öğe atlandı.",
   "msg.repairError": "Önbellek denetlenemedi. Oyun dosyalarını ve önbellek klasörünü kontrol edin.",

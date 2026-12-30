@@ -244,6 +244,7 @@
   "msg.pickCache": "Choisissez un dossier pour le cache de BUNT. Le dossier actuel est {0}.",
   "msg.playRecovery": "Le dernier démarrage a échoué. Utiliser les derniers réglages graphiques fonctionnels pour cette session seulement ? Vos réglages seront conservés.",
   "msg.quotaError": "Windows a atteint une limite de ressources. Patientez un instant et réessayez. Si le problème persiste, redémarrez le lanceur et indiquez dans votre rapport ce que vous faisiez au moment de l’erreur.",
+  "msg.radvFiles": "Les fichiers du pilote RADV dans le dossier bin remplacent DX12. Déplacez les sept fichiers RADV hors de bin, puis réessayez.",
   "msg.repairBusy": "Fermez le jeu et le compilateur de shaders.",
   "msg.repairDone": "{0} pipelines vérifiés. {1} entrées isolées pour reconstruction. {2} ignorées.",
   "msg.repairError": "Vérification impossible. Vérifiez les fichiers du jeu et le dossier du cache.",

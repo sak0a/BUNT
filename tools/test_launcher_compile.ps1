@@ -6,7 +6,7 @@ $ast = [Management.Automation.Language.Parser]::ParseFile(
 if ($errors) { throw $errors[0] }
 foreach ($node in $ast.FindAll({param($n)
     $n -is [Management.Automation.Language.FunctionDefinitionAst] -and
-    $n.Name -in 'Start-Compile','Get-LaunchDiagnosis','Read-CrashRunTail','New-LogBundle','Protect-ReportSecrets','Protect-ReportText',
+    $n.Name -in 'Start-Compile','Test-RadvFiles','Get-LaunchDiagnosis','Read-CrashRunTail','New-LogBundle','Protect-ReportSecrets','Protect-ReportText',
         'Read-ReportTail','Copy-LocalReportLog','Add-ReportEvents','Optimize-ReportZip','Write-LauncherSettings'
 }, $true)) { . ([scriptblock]::Create($node.Extent.Text)) }
 
@@ -54,6 +54,15 @@ try {
     $Exe = Join-Path $Root 'missing.exe'
     Start-Compile
     if ($message -notmatch 'missing') { throw 'No message for missing executable' }
+    # A RADV pack beside the engine would take the place of DX12.
+    $Bin = Join-Path $Root 'bin'
+    [void][IO.Directory]::CreateDirectory($Bin)
+    foreach ($name in 'vulkan_radeon.dll','d3d12.dll') { [IO.File]::WriteAllText("$Bin\$name", 'x') }
+    Start-Compile
+    if ($message -notmatch 'RADV') { throw 'RADV files beside the engine must stop the compiler' }
+    [IO.File]::Delete("$Bin\vulkan_radeon.dll")
+    Start-Compile
+    if ($message -notmatch 'missing') { throw 'Another d3d12.dll alone must not stop the compiler' }
     $script:barPid = 21
     $script:processes = @([pscustomobject]@{Id=21},[pscustomobject]@{Id=22})
     Start-Compile

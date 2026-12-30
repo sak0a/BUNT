@@ -493,6 +493,7 @@
   "msg.noRadv": "RADV is not available in BUNT yet. The game uses DX12.",
   "msg.pickCache": "Choose a BUNT cache folder. The current folder is {0}.",
   "msg.playRecovery": "The last start failed. Use the last working graphics settings for this game only? Your saved settings stay unchanged.",
+  "msg.radvFiles": "RADV driver files in the bin folder replace DX12. Move the seven RADV files out of bin, then try again.",
   "msg.repairBusy": "Close the game and shader compiler first.",
   "msg.repairDone": "Checked {0} pipelines. Set aside {1} damaged entries for rebuilding. Skipped {2}.",
   "msg.repairError": "Could not check the pipeline cache. Check the game files and cache folder.",

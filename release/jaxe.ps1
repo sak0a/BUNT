@@ -116,6 +116,15 @@ function Test-OldEngine($hw, $s) {
         [IO.File]::ReadAllText($Rx6000Stamp).Trim() -eq $Rx6000Ver) { return $false }
     return $true
 }
+# Windows loads both from beside the engine, in place of its own: somebody put a RADV pack into bin itself. The game would
+# not run with DX12 then, and shaders would be prepared for the wrong driver.
+function Test-RadvFiles {
+    if (![IO.File]::Exists("$Bin\vulkan_radeon.dll") -or ![IO.File]::Exists("$Bin\d3d12.dll")) { return $true }
+    # The translations are not there yet without the window.
+    if ($NoGui) { throw 'RADV driver files in the bin folder replace DX12. Move the seven RADV files out of bin, then try again.' }
+    Show-Msg (TL 'msg.radvFiles' 'RADV driver files in the bin folder replace DX12. Move the seven RADV files out of bin, then try again.') 'OK' 'Error' | Out-Null
+    $false
+}
 function Use-Engine($hw, $s) {
     if ((Test-WantOldEngine $hw $s) -and (!(Test-Rx6000Package $hw $s) -or
         ![IO.File]::Exists($Rx6000Stamp) -or [IO.File]::ReadAllText($Rx6000Stamp).Trim() -ne $Rx6000Ver)) {
@@ -5885,6 +5894,7 @@ function Start-Game($s, $hw, [string]$TuneInput, [switch]$Review, [switch]$Repla
         $s.ModMenu = 'On'
         $s.StreamBudget = 'Auto'
     }
+    if (!(Test-RadvFiles)) { return }
     Use-Engine $hw $s
     if (($script:MeshGuardTest -or $script:MeshLaneTest -or $script:Rx6700Test) -and $Exe -ne $ExeMain) {
         throw 'Mesh diagnostics need the current engine. The launcher selected the legacy executable.'
@@ -8230,6 +8240,7 @@ function Start-Compile {
         Show-Msg 'Close the game first.' 'OK' 'Warning' | Out-Null
         return
     }
+    if (!(Test-RadvFiles)) { return }
     Use-Engine $hw $s
     if (-not (Test-Path -LiteralPath $Exe -PathType Leaf)) {
         Show-Msg "The engine is missing ($Exe). Extract the release zip again before compiling shaders." 'OK' 'Error' | Out-Null

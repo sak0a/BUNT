@@ -244,6 +244,7 @@
   "msg.pickCache": "Wähle einen Ordner für den Jaxe-Cache. Der aktuelle Ordner ist {0}.",
   "msg.playRecovery": "Der letzte Start ist fehlgeschlagen. Nur diesmal die letzten funktionierenden Grafikeinstellungen verwenden? Die gespeicherten Einstellungen bleiben erhalten.",
   "msg.quotaError": "Windows hat ein Ressourcenlimit erreicht. Warte kurz und versuche es erneut. Wenn das Problem weiterhin auftritt, starte den Launcher neu und beschreibe im Fehlerbericht, was du gerade gemacht hast.",
+  "msg.radvFiles": "RADV-Treiberdateien im Ordner bin ersetzen DX12. Verschiebe die sieben RADV-Dateien aus bin und versuche es erneut.",
   "msg.repairBusy": "Bitte zuerst Spiel und Shader-Compiler schließen.",
   "msg.repairDone": "{0} Pipelines geprüft. {1} Einträge zum Neuaufbau isoliert. {2} übersprungen.",
   "msg.repairError": "Prüfung fehlgeschlagen. Spieldateien und Cache-Ordner prüfen.",

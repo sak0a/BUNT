@@ -83,6 +83,14 @@ pub fn use_engine(
     run: Run,
 ) -> Done<PathBuf> {
     let install = &ctx.install;
+    // `Test-RadvFiles`. Windows loads both from beside the engine, in place of its own: somebody put a RADV pack into
+    // `bin` itself. The game would not run with DX12 then, and shaders would be prepared for the wrong driver.
+    if ["vulkan_radeon.dll", "d3d12.dll"]
+        .iter()
+        .all(|file| install.bin().join(file).is_file())
+    {
+        return Err(text!("msg.radvFiles").into());
+    }
     if wants_package(hardware, settings, run)
         && !(install.has_rx6000_package() && is_current(install))
     {

@@ -1,10 +1,11 @@
 //! The engine that runs, and the command line.
 
-use serde_json::json;
+use serde_json::{Value, json};
 
 use super::*;
 use crate::cli::{Line, PortableSave};
-use crate::start::engine::{select_engine, wants_package};
+use crate::start::engine::{select_engine, use_engine, wants_package};
+use crate::ui::{Script, Stop};
 
 #[test]
 fn the_same_engine_runs_and_the_command_line_means_the_same() {
@@ -151,6 +152,80 @@ fn the_same_engine_runs_and_the_command_line_means_the_same() {
                 }
             }
             Err(_) => assert!(theirs["error"].is_string(), "{line}: {theirs}"),
+        }
+    }
+}
+
+/// Windows loads both from beside the engine, in place of its own: the game would run with RADV and not with DX12.
+#[test]
+fn radv_files_beside_the_engine_stop_every_start_in_both_launchers() {
+    const BENCH: Run = Run::Bench { custom: false };
+    let both = ["vulkan_radeon.dll", "d3d12.dll"];
+    let mut asked = vec![];
+    let mut ours = vec![];
+    // Their folders go with them.
+    let mut places = vec![];
+    for (n, files) in [&both[..], &both[..1], &both[1..], &[]].iter().enumerate() {
+        for (m, (run, window)) in [
+            (Run::Play, true),
+            (Run::Play, false),
+            (BENCH, false),
+            (Run::Tune, true),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let place = Place::new(&format!("start-radv-{n}-{m}"));
+            for file in *files {
+                place.file(&format!("jaxe/bin/{file}"), "somebody's");
+            }
+            let options = Options {
+                no_gui: !window,
+                ..Options::default()
+            };
+            let ctx = place.ctx(options);
+            let settings = at_game(&place, &[]);
+            let engine = ctx.install.engine();
+            let input = (run == Run::Tune).then(|| place.at("jaxe/tune.txt"));
+            let more = json!({
+                "engine": engine, "env": [["JAXE_DATA_DIR", place.at("lap")]], "cmd": [], "game": [], "summary": "",
+                "release": "", "policy": "auto", "capture": false, "window": window, "bench": run.is_bench(),
+                "input": input, "irradiance": false, "inherited": [],
+            });
+            asked.push(case(&ctx, "Start", &settings, more));
+            let found = use_engine(&ctx, &Script::default(), &ctx.machine.get(), &settings, run);
+            ours.push((
+                files.len() == 2,
+                window,
+                found.map_err(|stop| match stop {
+                    Stop::Failed(lines) => lines[0].english(),
+                    Stop::Cancelled => panic!("nobody cancelled"),
+                }),
+                engine,
+            ));
+            places.push(place);
+        }
+    }
+    for (n, (theirs, (stops, window, found, engine))) in ask(&asked).iter().zip(&ours).enumerate() {
+        let message = found.as_ref().err();
+        assert_eq!(message.is_some(), *stops, "case {n}: {found:?}");
+        if let Some(message) = message {
+            assert!(
+                message.contains("bin") && message.contains("RADV"),
+                "{message}"
+            );
+            // Without the window it goes to the console as an error.
+            let said = if *window {
+                &theirs["told"][0]
+            } else {
+                &theirs["error"]
+            };
+            assert_eq!(said, message, "case {n}: {theirs}");
+            assert_eq!(theirs["answer"]["started"], Value::Null, "case {n}");
+        } else {
+            assert_eq!(found.as_ref().unwrap(), engine);
+            assert_eq!(theirs["error"], Value::Null, "case {n}");
+            assert!(!theirs["answer"]["started"].is_null(), "case {n}: {theirs}");
         }
     }
 }

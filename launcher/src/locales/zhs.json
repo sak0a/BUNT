@@ -244,6 +244,7 @@
   "msg.pickCache": "请选择 BUNT 缓存文件夹。当前文件夹为 {0}。",
   "msg.playRecovery": "上次启动失败。仅本次使用上次正常运行的图形设置吗？已保存的设置不会更改。",
   "msg.quotaError": "Windows 已达到资源限制。请稍候再试。如果问题反复出现，请重启启动器，并在报告问题时说明当时正在执行的操作。",
+  "msg.radvFiles": "bin 文件夹中的 RADV 驱动文件会取代 DX12。请将七个 RADV 文件移出 bin，然后重试。",
   "msg.repairBusy": "请先关闭游戏和着色器编译器。",
   "msg.repairDone": "已检查 {0} 条管线，隔离了 {1} 个损坏项以便重建，跳过了 {2} 个。",
   "msg.repairError": "无法检查管线缓存。请检查游戏文件和缓存文件夹。",

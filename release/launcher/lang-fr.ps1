@@ -5,6 +5,7 @@ help.NoExcuseMode|RX 6000/7000 uniquement. Choisissez le module OptiScaler dans 
 help.Fp8Exact|RX 9000 uniquement. N\u00e9cessite un module FP8 Exact approuv\u00e9 sur ce PC. Sinon, FSR 4 standard reste actif. Guide : docs/native-fsr-exact.md dans le d\u00e9p\u00f4t BUNT sur GitHub.
 msg.noExcuseUnavailable|NoExcuse-SR indisponible. V\u00e9rifiez le module et le cache des shaders.
 msg.noRadv|RADV n'est pas encore disponible dans BUNT. Le jeu utilise DX12.
+msg.radvFiles|Les fichiers du pilote RADV dans le dossier bin remplacent DX12. D\u00e9placez les sept fichiers RADV hors de bin, puis r\u00e9essayez.
 lbl.FastSimulation|Simulation rapide
 opt.Work batches|Lots de t\xe2ches
 opt.Background updates|Mises \xe0 jour en arri\xe8re-plan

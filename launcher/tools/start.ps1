@@ -22,7 +22,7 @@ foreach ($ast in @($parts) + $main) {
 foreach ($name in 'Remove-Star', 'Get-Profile', 'Set-ReflectionSettings', 'Set-GameSettings', 'Sync-FromGameNow', 'Set-FrameGenKey',
         'Test-WantOldEngine', 'Test-Rx6000Package', 'Test-OldEngine', 'Select-PlayEngine', 'Test-FlareEngine', 'Set-RadeonLighting',
         'Set-IrradianceLimitProfile', 'Get-PlayRecovery', 'Save-PlayRecovery', 'Complete-PlayRecovery', 'Add-PlayProof', 'Get-PlayProof', 'Write-PlayHistory',
-        'Get-RecipeId', 'Get-RecipeKeys', 'Save-PlayRecipe', 'Restore-PlayRecipe', 'Write-ProfileRecord', 'Protect-ReportSecrets', 'Resolve-NativeFsrPath', 'Start-Game') {
+        'Get-RecipeId', 'Get-RecipeKeys', 'Save-PlayRecipe', 'Restore-PlayRecipe', 'Write-ProfileRecord', 'Protect-ReportSecrets', 'Resolve-NativeFsrPath', 'Test-RadvFiles', 'Start-Game') {
     . (New-Piece (Get-Portable $functions[$name].Extent.Text))
 }
 $tables = 'LinkedQuality', 'LinkedFsr', 'LinkedFrameGen', 'LinkedRes', 'LinkedUw', 'LinkedDisplay', 'LinkedRate', 'LinkedFov', 'LinkedAntiLag',

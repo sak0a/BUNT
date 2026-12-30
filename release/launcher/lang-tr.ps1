@@ -5,6 +5,7 @@ help.NoExcuseMode|Yaln\u0131zca RX 6000/7000. Resm\u00ee y\u00fckleyicide OptiSc
 help.Fp8Exact|Yaln\u0131zca RX 9000. Bu bilgisayarda onaylanm\u0131\u015f bir FP8 Exact paketi gerekir. Yoksa standart FSR 4 kullan\u0131l\u0131r. K\u0131lavuz: GitHub \u00fczerindeki BUNT deposunda docs/native-fsr-exact.md
 msg.noExcuseUnavailable|NoExcuse-SR kullan\u0131lam\u0131yor. Eklentiyi ve g\u00f6lgelendirici \u00f6nbelle\u011fini kontrol edin.
 msg.noRadv|RADV hen\u00fcz BUNT'ta kullan\u0131lam\u0131yor. Oyun DX12 kullan\u0131yor.
+msg.radvFiles|bin klas\u00f6r\u00fcndeki RADV s\u00fcr\u00fcc\u00fc dosyalar\u0131 DX12'nin yerini al\u0131yor. Yedi RADV dosyas\u0131n\u0131 bin d\u0131\u015f\u0131na ta\u015f\u0131y\u0131p yeniden deneyin.
 lbl.FastSimulation|H\u0131zl\u0131 sim\xfclasyon
 opt.Work batches|G\xf6rev gruplar\u0131
 opt.Background updates|Arka plan g\xfcncellemeleri

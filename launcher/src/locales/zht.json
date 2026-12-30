@@ -244,6 +244,7 @@
   "msg.pickCache": "請選擇 BUNT 快取資料夾。目前的資料夾為 {0}。",
   "msg.playRecovery": "上次啟動失敗。僅本次使用上次正常運作的圖形設定嗎？已儲存的設定不會變更。",
   "msg.quotaError": "Windows 已達資源上限。請稍候再試。如果問題持續發生，請重新啟動啟動器，並在回報問題時說明當時正在執行的操作。",
+  "msg.radvFiles": "bin 資料夾中的 RADV 驅動程式檔案會取代 DX12。請將七個 RADV 檔案移出 bin，然後重試。",
   "msg.repairBusy": "請先關閉遊戲和著色器編譯器。",
   "msg.repairDone": "已檢查 {0} 條管線，隔離了 {1} 個損壞項目以便重建，略過了 {2} 個。",
   "msg.repairError": "無法檢查管線快取。請檢查遊戲檔案和快取資料夾。",

@@ -359,6 +359,7 @@ fn commit_part(path: &Path, tail: &str) -> String {
 mod tests {
     use super::*;
     use crate::testing;
+    use crate::ui::Script;
 
     #[test]
     fn progress_is_the_last_line_of_the_compiler() {
@@ -380,6 +381,31 @@ mod tests {
         assert_eq!(log(""), None);
         let long = format!("{}\nprecompile: 3 / 4\n", "é".repeat(9000));
         assert_eq!(log(&long).unwrap(), ("3 / 4".to_owned(), Some(0.75)));
+    }
+
+    #[test]
+    fn radv_files_beside_the_engine_stop_the_compiler_too() {
+        let t = testing::ctx("compile-radv");
+        t.file("jaxe/bin/jaxe.exe", "engine");
+        t.file("jaxe/bin/d3d12.dll", "somebody's");
+        let begins = |ui: &Script| {
+            let mut asked = false;
+            let result = compile_with(&t.ctx, ui, |_| {
+                asked = true;
+                Err(io::ErrorKind::Other.into())
+            });
+            (asked, result)
+        };
+        assert!(
+            begins(&Script::default()).0,
+            "one of them alone can be something else"
+        );
+        t.file("jaxe/bin/vulkan_radeon.dll", "somebody's");
+        let (asked, result) = begins(&Script::default());
+        assert!(
+            !asked && matches!(result, Err(Stop::Failed(_))),
+            "{result:?}"
+        );
     }
 
     #[test]
