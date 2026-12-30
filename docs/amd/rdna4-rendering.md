@@ -26,7 +26,7 @@ The probe and binning variants must match the installed base shader digest and b
 
 ## What the driver answers
 
-Each start asks the driver a few questions of the Agility SDK 1.621 and says the answers in one log line, `card answers`, with the card's vendor and device ID. Nothing uses them yet.
+Each start asks the driver a few questions of the Agility SDK 1.621 and says the answers in one log line, `card answers`, with the card's vendor and device ID. Nothing uses them yet but the group counts of [ray binning](ray-binning-hangs.md).
 
 | Answer | What it would allow |
 |---|---|

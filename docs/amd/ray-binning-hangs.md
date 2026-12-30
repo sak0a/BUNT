@@ -105,18 +105,25 @@ hash. Each archive matched its published SHA-256. The compiled shader is
    sites and the existing hit guards. Set `$env:JAXE_TEST_SHADER_PACK = (Resolve-Path target).Path`
    and run `cargo test --locked -p jaxe-gpu --lib -- shader_replace::ray_binning_variant_keeps_all_views_and_requires_matching_base_and_bindings --exact --ignored`
    to check the packaged files. Confirm the test actually ran.
-3. If the stop recurs, capture the indirect group counts. `JAXE_GROUP_COUNTS=1`
-   works in every build: once a minute, if a count has grown, one log line gives
-   the most groups in x each program asked for since the start and how many
-   programs passed 65,535, which D3D12 leaves undefined. Compare it with
-   successful runs of the same view before testing a clamp. A valid buffer
-   address alone tells us nothing about the values it contains.
+3. Read the group counts. Every run counts, for the programs that trace rays,
+   the dispatches that ask for more groups than the card allows. `card answers`
+   at the start of the log gives that number: 65,535, or what the driver says it
+   runs with one group in y and z. After a minute one line starting `indirect:`
+   says that none was past it, with the most groups and their program, or names
+   each program with its count. Another follows when there are more, and one at
+   the end, the loss of the card included. Dispatches taken in parts or cut to
+   the limit are not among them, nor those with a count buffer.
+   `JAXE_GROUP_COUNTS=1` counts every program and says the highest numbers once a
+   minute. `0` turns the counts off, for a comparison without the one group of
+   ours ahead of each such dispatch. Compare with successful runs of the same
+   view before testing a clamp. A valid buffer address alone tells us nothing
+   about the values it contains.
    By the picture's size this program can ask for 65,280 groups of full rays at
    1920x1080 with reflections on the full grid, and more by the last group of
    each bin, which need not be full. On the half-size grid it is at most
    32,640 there. If the line shows it past the limit, `JAXE_SPLIT_BINNED_RAYS=1`
    runs it and the four other binned ray programs in parts, with no group left
-   out. Both are off by default.
+   out. It is off by default.
 4. Reserve forced opacity for isolation. Check glass, fences, foliage and
    interior lighting against the same camera view. Record visual changes,
    frame-time tails and failures separately. A short clean run cannot establish

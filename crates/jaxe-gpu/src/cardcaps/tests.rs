@@ -1,5 +1,3 @@
-use std::sync::atomic::{AtomicU32, Ordering::Relaxed};
-
 use super::*;
 
 /// A driver's answers by question, and how many bytes each was asked for with.
@@ -56,6 +54,19 @@ fn the_line_says_every_answer_and_tells_a_no_from_none() {
     ] {
         assert!(line.contains(part), "{part} in {line}");
     }
+}
+
+#[test]
+fn the_most_groups_are_the_drivers_and_never_under_what_every_device_runs() {
+    let most = |said: Option<u32>| {
+        let options = said.map(|groups| [0, 1, groups, groups]);
+        answers(options.as_ref().map(|o| (65, &o[..])).as_slice()).0.most_groups()
+    };
+    assert_eq!(most(Some(16_777_215)), 16_777_215);
+    assert_eq!(most(Some(65_535)), 65_535);
+    // A driver that leaves the field at zero, and a runtime without it.
+    assert_eq!(most(Some(0)), 65_535);
+    assert_eq!(most(None), 65_535);
 }
 
 /// An object with `ID3D12DeviceStatistics`' table of methods.

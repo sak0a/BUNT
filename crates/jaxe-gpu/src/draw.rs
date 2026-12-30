@@ -6341,6 +6341,9 @@ impl State {
             }
             // SAFETY: an open list with everything set.
             _ => {
+                crate::indirect::asked::direct([x, y, z], || {
+                    p.stages.first().map(|s| s.shader.hash.as_str().into())
+                });
                 list.note_gpu_work();
                 unsafe { list.list.Dispatch(x, y, z) }
             }
@@ -10436,9 +10439,12 @@ impl State {
             let counted = kind == DISPATCH
                 && max == 1
                 && count.is_none()
-                && crate::indirect::asked::on()
                 && p.stages.first().is_some_and(|s| {
-                    crate::indirect::asked::record(list, (&args.buffer, offset), &s.shader.hash)
+                    use crate::indirect::asked;
+                    let structures = s.heap_structures || s.plan.structures;
+                    let as_made = parts.is_none() && !rt_checked;
+                    asked::watched(&s.shader.hash, structures, as_made)
+                        && asked::record(list, (&args.buffer, offset), &s.shader.hash)
                 });
             // (A clamp, a check or a count bound its own compute pipeline and root.)
             if parts.is_some() || mesh_check.is_some() || rt_checked || checked || counted {

@@ -13,6 +13,7 @@
 
 use std::ffi::c_void;
 use std::sync::OnceLock;
+use std::sync::atomic::{AtomicU32, Ordering::Relaxed};
 
 use windows::Win32::Graphics::Direct3D12::{D3D12_FEATURE, ID3D12Device};
 use windows::core::{GUID, HRESULT, IUnknown, Interface};
@@ -23,6 +24,10 @@ const OPTIONS22: D3D12_FEATURE = D3D12_FEATURE(65);
 const DUMP_FILE: D3D12_FEATURE = D3D12_FEATURE(71);
 const EXPLICIT_PSDBS: D3D12_FEATURE = D3D12_FEATURE(79);
 const UAV_OF_DEPTH_STENCIL: D3D12_FEATURE = D3D12_FEATURE(81);
+
+/// The groups in one dimension that every device runs
+/// (`D3D12_CS_DISPATCH_MAX_THREAD_GROUPS_PER_DIMENSION`).
+const EVERY_DEVICE: u32 = 65_535;
 
 /// The answers, each as its structure's words. `None`: refused.
 #[derive(Debug, Default, PartialEq, Eq)]
@@ -61,6 +66,13 @@ impl Answers {
             dumps: one(&mut check, DUMP_FILE),
             fences: one(&mut check, FENCE_BARRIERS),
         }
+    }
+
+    /// The most groups in x that one compute dispatch may have with one group
+    /// in y and z.
+    fn most_groups(&self) -> u32 {
+        self.options22
+            .map_or(EVERY_DEVICE, |[_, _, groups, _]| groups.max(EVERY_DEVICE))
     }
 
     fn text(&self) -> String {
@@ -123,6 +135,7 @@ unsafe impl Send for Device {}
 // SAFETY: as above.
 unsafe impl Sync for Device {}
 static DEVICE: OnceLock<Device> = OnceLock::new();
+static MOST_GROUPS: AtomicU32 = AtomicU32::new(EVERY_DEVICE);
 
 /// Asks `device` and says its answers. Once, where the host device is made.
 pub(crate) fn ask(device: &ID3D12Device, vendor: u32, device_id: u32) {
@@ -137,11 +150,18 @@ pub(crate) fn ask(device: &ID3D12Device, vendor: u32, device_id: u32) {
         }
         .is_ok()
     });
+    MOST_GROUPS.store(answers.most_groups(), Relaxed);
     tracing::info!(
         card = format_args!("{vendor:04x}:{device_id:04x}"),
         "card answers: {}",
         answers.text()
     );
+}
+
+/// The most groups in x that one compute dispatch may have with one group in y
+/// and z: what the driver said, or what every device runs.
+pub(crate) fn most_groups() -> u32 {
+    MOST_GROUPS.load(Relaxed)
 }
 
 /// `ID3D12DeviceStatistics`.
