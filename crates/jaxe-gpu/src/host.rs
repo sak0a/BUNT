@@ -9227,7 +9227,7 @@ fn late_helper() {
             line.poke = false;
         }
         let _zone = jaxe_tracy::zone!("queues looked at after a landing");
-        crate::queue::release_held(false, crate::queue::Releaser::Helper);
+        crate::queue::release_held(None, crate::queue::Releaser::Helper);
     }
 }
 

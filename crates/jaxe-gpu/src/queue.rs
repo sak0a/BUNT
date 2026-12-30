@@ -44,6 +44,9 @@ struct Queue {
     /// their order, the host queue they go to, when they were held, and how
     /// many title submissions were merged into it.
     pending: pending::Slot<Pending>,
+    /// The presents of another queue since something it held last ran, while
+    /// it holds something. Changed with [`RELEASING`] held.
+    stood: std::sync::atomic::AtomicU32,
 }
 
 /// A submission held back for merging with the next on the same queue.
@@ -365,7 +368,7 @@ fn watch_values() {
                     "queues: a memory value a queue stood at was stored with no call behind it; the queues are looked at"
                 );
             }
-            release_held(false, Releaser::Watcher);
+            release_held(None, Releaser::Watcher);
         }
     }
 }
@@ -415,7 +418,8 @@ fn lock<T>(mutex: &std::sync::Mutex<T>) -> std::sync::MutexGuard<'_, T> {
 // dispatches, wait, draws"), so two lists each waited for a write behind
 // the other's wait and only the present moved them, in the wrong order.
 //
-// A present runs what queues still hold: a wait is not kept across frames.
+// A present runs what its own queue still holds past an unmet wait. The
+// other queues keep their waits across frames, as on the console.
 
 /// `JAXE_SUBMIT_AHEAD` (`crate::submitahead`): detached title submission sent on the layer thread.
 /// Ported from LarpCity PR #5706 (GPL-3.0-or-later), adapted via larp-amd for ZonX.
@@ -557,7 +561,7 @@ impl Ahead {
         if pushed {
             waiting_add(this as usize);
         }
-        release_held(false, Releaser::Queue);
+        release_held(None, Releaser::Queue);
     }
 }
 
@@ -700,7 +704,7 @@ fn submit_cut(this: This, lists: &[This]) {
     }
     // An upscaler dispatch among them is the one the next present's frame
     // generation goes by, whether its list runs now or is held at a wait:
-    // the present runs what the queues still hold before it shows anything.
+    // the present runs what its queue still holds before it shows anything.
     crate::dlssfg::submitted(lists);
     if first < lists.len() {
         let parts = crate::list::detach_parts(&lists[first..]);
@@ -726,7 +730,7 @@ fn submit_cut(this: This, lists: &[This]) {
     }
     // What ran may be what another queue waits for, and what was just
     // given to the queue may be free to run already.
-    release_held(false, Releaser::Queue);
+    release_held(None, Releaser::Queue);
 }
 
 /// Adds `what()` to what the queue holds, if it holds anything (it waits
@@ -743,18 +747,31 @@ fn hold(this: This, what: impl FnOnce() -> Held) -> bool {
     true
 }
 
-/// Runs what waiting queues hold as far as their fences have been reached
-/// (`all`: all of it), each queue's in the order it was given. Called
+/// How many presents of another queue a queue may stand at one wait.
+const STANDS: u32 = 120;
+
+/// Runs what waiting queues hold as far as their fences have been reached,
+/// each queue's in the order it was given. Called
 /// where a fence may have moved: after a signal and after a submission (a
 /// list's bottom-of-pipe write may be into a fence), never from inside
 /// one. `by` says who calls, for the count of waits to take
 /// [`RELEASING`].
-pub(crate) fn release_held(all: bool, by: Releaser) {
+///
+/// `present`: the title presents on this queue, which runs all it holds, its
+/// waits met or not ([`present`]). The other queues stay at their waits: on
+/// the console a present waits behind the work of its own queue and moves no
+/// other. Passed too, a compute queue ran ahead of the graphics work it waits
+/// for and signalled its own consumers before anything was there for them.
+/// (After LarpCity c9d026b, GPL-3.0-or-later.) One that stood through
+/// [`STANDS`] presents with nothing met runs on as well: a value the layer
+/// failed to write must not end the run.
+pub(crate) fn release_held(present: Option<This>, by: Releaser) {
     if !WAITING_NONEMPTY.load(Ordering::SeqCst) {
         return;
     }
     let _zones = crate::submitzones::enter(crate::submitzones::Place::Release);
     let _one = releasing(by);
+    let stuck = present.map_or_else(Vec::new, stuck);
     // Whether a queue is left standing at a memory value: the last pass
     // over the queues says (it moves nothing).
     let mut at_value;
@@ -763,11 +780,12 @@ pub(crate) fn release_held(all: bool, by: Releaser) {
         let queues = lock(&WAITING).clone();
         let mut moved = false;
         for q in queues {
+            let all = present.is_some_and(|p| p as usize == q) || stuck.contains(&q);
             // SAFETY: a live queue: one is freed and taken off the list
             // only with `RELEASING` held, which this pass holds
             // ([`release`]).
-            let held = unsafe { &(*(q as *const Queue)).held };
-            let mut held = lock(held);
+            let of = unsafe { &*(q as *const Queue) };
+            let mut held = lock(&of.held);
             loop {
                 let met = match held.first() {
                     None => break,
@@ -847,8 +865,7 @@ pub(crate) fn release_held(all: bool, by: Releaser) {
                         {
                             // Not waited for: the host keeps the lists
                             // until they are settled.
-                            // SAFETY: a live queue, as above.
-                            let kind = unsafe { (*(q as *const Queue)).kind };
+                            let kind = of.kind;
                             // A held-back submission on this queue goes first:
                             // it was submitted before anything now held.
                             flush_pending(q as This);
@@ -891,6 +908,7 @@ pub(crate) fn release_held(all: bool, by: Releaser) {
                     }
                 }
                 moved = true;
+                of.stood.store(0, Ordering::Relaxed);
             }
             if held.is_empty() {
                 let mut waiting = lock(&WAITING);
@@ -903,6 +921,24 @@ pub(crate) fn release_held(all: bool, by: Releaser) {
         }
     }
     stands_at_value(at_value);
+}
+
+/// At a present on `present`: the other queues that have stood where they
+/// stand through [`STANDS`] presents. [`RELEASING`] is held.
+fn stuck(present: This) -> Vec<usize> {
+    let mut stuck = lock(&WAITING).clone();
+    stuck.retain(|&q| {
+        // SAFETY: a live queue, as in [`release_held`].
+        q != present as usize && unsafe { &*(q as *const Queue) }.stood.fetch_add(1, Ordering::Relaxed) >= STANDS
+    });
+    if !stuck.is_empty() {
+        tracing::warn!(
+            presents = STANDS,
+            "queues: one has stood at the same wait through these presents of another queue and runs on, the wait unmet: {}",
+            held_report().join("; ")
+        );
+    }
+    stuck
 }
 
 /// What each waiting queue holds, for the stall report (`crate::stall`):
@@ -1009,6 +1045,7 @@ pub(crate) extern "system" fn create(
         desc,
         held: Default::default(),
         pending: Default::default(),
+        stood: Default::default(),
     });
     object::hand_out(QUEUE, queue, iid, &QUEUE_IIDS, out)
 }
@@ -1137,7 +1174,7 @@ extern "system" fn execute(this: This, count: u32, lists: *const This) {
         crate::list::tables_done(lists);
         // What the lists wrote at the bottom of the pipe may be a fence
         // another queue waits for.
-        release_held(false, Releaser::Queue);
+        release_held(None, Releaser::Queue);
         return;
     }
     let _ = this;
@@ -1308,7 +1345,7 @@ fn wait_now(this: This, fence: This, value: u64) -> HRESULT {
         if behind {
             waiting_add(this as usize);
             // The fence may have got there meanwhile.
-            release_held(false, Releaser::Queue);
+            release_held(None, Releaser::Queue);
         }
     }
     let _ = (this, value);
@@ -1433,7 +1470,7 @@ pub(crate) fn presented() -> u64 {
 /// placement its parameters give; the sources expected in the common
 /// state.
 extern "system" fn present(
-    _: This,
+    this: This,
     planes: u32,
     plane_parameters: *const Plane,
     _parameters: *const u8,
@@ -1462,10 +1499,10 @@ extern "system" fn present(
     // release below must come after everything submitted before them.
     flush_all_pending();
     if crate::host::late() {
-        release_held(false, Releaser::Present);
+        release_held(None, Releaser::Present);
     }
-    // shortcut: what a queue still holds at a present runs now, whatever
-    // its fence or memory value: a wait is not kept across frames.
+    // shortcut: what this queue still holds runs now, whatever its fence or
+    // memory value. The title's other queues stay at their waits.
     //
     // On the console the queue that stands at a wait stays there, and the
     // present, posted behind it on the same queue, waits with it. The one
@@ -1478,11 +1515,11 @@ extern "system" fn present(
     // runs once the queue has passed the gate. Serving that faithfully
     // means a present held in the queue behind the wait and made by another
     // thread once the queue reaches it. The layer instead runs, at the
-    // present, everything a queue still holds, the wait passed unmet. A
+    // present, everything its queue still holds, the wait passed unmet. A
     // run's log shows when it happens: "a wait for a memory value was not
     // met at a present" (each wait passed so, the first 16) and "a queue
     // still held a submission at a present" (once).
-    release_held(true, Releaser::Present);
+    release_held(Some(this), Releaser::Present);
     let frame = FRAMES.fetch_add(1, Ordering::Relaxed) + 1;
     crate::lighting_probe::present(frame);
     if cfg!(feature = "diagnostics") && frame.is_power_of_two() {

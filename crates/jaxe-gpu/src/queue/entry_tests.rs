@@ -241,3 +241,84 @@ fn with_nothing_held_back_a_signal_and_a_present_pass_at_once() {
     assert_eq!(release(q as This), 0);
     assert_eq!(MERGE_FLUSHED.load(Ordering::SeqCst), sent);
 }
+
+/// `q` stands at a wait for the qword at `at` to be 1, as behind a list cut at one.
+fn stand_at(q: usize, at: &'static AtomicU64) {
+    lock(&queue(q as This).held).push(Held::Value(crate::list::ValueWait::for_qword(at, 1)));
+    waiting_add(q);
+}
+
+fn show(q: usize) {
+    present(q as This, 0, std::ptr::null(), std::ptr::null());
+}
+
+#[test]
+fn a_present_leaves_the_other_queues_at_their_waits() {
+    if crate::host::test_card::apart() {
+        return;
+    }
+    let _one = alone();
+    static OWN: AtomicU64 = AtomicU64::new(0);
+    static OTHERS: AtomicU64 = AtomicU64::new(0);
+    let (graphics, compute, copy) = (new_queue(), new_queue(), new_queue());
+    let (shown, done, copied, gate) = (new_fence(), new_fence(), new_fence(), new_fence());
+    let at = |fence: usize| crate::fence::value(fence as This);
+
+    stand_at(graphics, &OWN);
+    signal(graphics as This, shown as This, 5);
+    // One stands at a memory value, one at a fence.
+    stand_at(compute, &OTHERS);
+    signal(compute as This, done as This, 7);
+    wait(copy as This, gate as This, 1);
+    signal(copy as This, copied as This, 9);
+    for _ in 0..3 {
+        show(graphics);
+    }
+    // Control: the queue that presents runs on, as before.
+    assert_eq!(at(shown), 5);
+    assert_eq!(
+        (at(done), at(copied)),
+        (0, 0),
+        "a queue ran past a wait of its own for another queue's present"
+    );
+
+    // Each goes on once its wait is met: the memory value with no call behind it.
+    OTHERS.store(1, Ordering::SeqCst);
+    assert!(within(LONG, || at(done) == 7));
+    assert_eq!(at(copied), 0);
+    crate::fence::signal(gate as This, 1);
+    assert_eq!(at(copied), 9);
+    assert!(!WAITING_NONEMPTY.load(Ordering::SeqCst));
+    for q in [graphics, compute, copy] {
+        assert_eq!(release(q as This), 0);
+    }
+}
+
+#[test]
+fn a_queue_whose_value_never_comes_is_not_held_for_good() {
+    if crate::host::test_card::apart() {
+        return;
+    }
+    let _one = alone();
+    static NEVER: AtomicU64 = AtomicU64::new(0);
+    let (graphics, compute, done) = (new_queue(), new_queue(), new_fence());
+    let at = || crate::fence::value(done as This);
+    stand_at(compute, &NEVER);
+    signal(compute as This, done as This, 7);
+    for _ in 0..STANDS {
+        show(graphics);
+    }
+    assert_eq!(at(), 0);
+    show(graphics);
+    assert_eq!(at(), 7);
+    // The next wait has as long again.
+    stand_at(compute, &NEVER);
+    signal(compute as This, done as This, 8);
+    for _ in 0..STANDS {
+        show(graphics);
+    }
+    assert_eq!(at(), 7);
+    for q in [graphics, compute] {
+        assert_eq!(release(q as This), 0);
+    }
+}

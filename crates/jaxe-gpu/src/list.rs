@@ -3289,6 +3289,12 @@ pub(crate) struct ValueWait {
 }
 
 impl ValueWait {
+    /// A wait for the qword at `at` to be `value`.
+    #[cfg(test)]
+    pub(crate) fn for_qword(at: &'static std::sync::atomic::AtomicU64, value: u64) -> Self {
+        Self { address: at.as_ptr() as u64, comparison: 3, reference: value, wide: true }
+    }
+
     /// Whether the memory holds what is waited for now.
     /// shortcut: the comparison codes are taken to be the comparison
     /// functions' (1 never .. 8 always, value against reference); one not
