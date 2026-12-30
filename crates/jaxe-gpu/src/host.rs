@@ -33,6 +33,7 @@ pub(crate) mod joins;
 pub(crate) mod sendprep;
 pub(crate) mod tally;
 pub(crate) mod title_copies;
+mod beyond;
 
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Mutex, OnceLock};
@@ -2722,7 +2723,7 @@ struct ClockState {
     /// Per queue, the waits for the other queue put on it and not yet
     /// watched, oldest first: the signals sent on its fence before the
     /// wait, and the value of the other queue's host fence it waits for.
-    waits: [std::collections::VecDeque<(u64, u64)>; 2],
+    waits: [std::collections::VecDeque<beyond::Watched>; 2],
     /// Per queue, while it stands at a wait for the other queue (what was
     /// sent to it before the wait has run, the other has not reached the
     /// wait's value): since when.
@@ -2763,7 +2764,7 @@ fn card_clock_held(clock: &'static CardClock, queue: usize) {
     };
     let other = crate::queues::other(queue);
     loop {
-        let (before, value) = {
+        let wait = {
             let mut state = clock.state.lock().unwrap_or_else(|e| e.into_inner());
             let _noted = crate::stall::doing(crate::stall::Doing::Idle, 0);
             loop {
@@ -2775,9 +2776,9 @@ fn card_clock_held(clock: &'static CardClock, queue: usize) {
                     .unwrap_or_else(|e| e.into_inner());
             }
         };
-        reached(&clock.fences[queue], before);
+        reached(&clock.fences[queue], wait.before);
         // SAFETY: a plain query.
-        if unsafe { clock.host[other].GetCompletedValue() } >= value {
+        if unsafe { clock.host[other].GetCompletedValue() } >= wait.value {
             continue;
         }
         {
@@ -2785,7 +2786,7 @@ fn card_clock_held(clock: &'static CardClock, queue: usize) {
             state.held[queue] = Some(std::time::Instant::now());
             clock_both(&mut state);
         }
-        reached(&clock.host[other], value);
+        wait.stand(queue, |value| reached(&clock.host[other], value));
         let mut state = clock.state.lock().unwrap_or_else(|e| e.into_inner());
         if let Some(since) = state.held[queue].take() {
             CARD_CLOCK_US[4 + queue]
@@ -7819,6 +7820,8 @@ struct Shared {
     /// Both name a copy of memory the GPU owns or a buffer object (reads
     /// and writes not told apart).
     held: bool,
+    /// For the count alone: what `order` is for, bits ([`beyond`]).
+    why: u8,
 }
 
 /// Whether submission `a` must go behind flight `b` of the other host
@@ -7852,8 +7855,10 @@ fn meet(a: &Touch, b: &Touch) -> Shared {
         if u.write || v.write {
             s.order = true;
             s.textures = true;
+            s.why |= beyond::TEXTURE;
         } else if u.bracket || v.bracket {
             s.order = true;
+            s.why |= beyond::OWN;
         }
     }
     for (x, y) in [(a, b), (b, a)] {
@@ -7863,20 +7868,24 @@ fn meet(a: &Touch, b: &Touch) -> Shared {
             {
                 s.order = true;
                 s.ranges = true;
+                s.why |= beyond::RANGE;
             }
-            if y.steps.get(k).is_some_and(|r| ranges_meet(r, w))
-                || y.card.contains(k)
-                || y.fills.contains(k)
-            {
+            if y.card.contains(k) {
                 s.order = true;
+                s.why |= beyond::SAME_COMPARE;
+            } else if y.steps.get(k).is_some_and(|r| ranges_meet(r, w)) || y.fills.contains(k) {
+                s.order = true;
+                s.why |= beyond::OWN;
             }
         }
         if x.fills.iter().any(|k| y.card.contains(k)) {
             s.order = true;
+            s.why |= beyond::OWN;
         }
     }
     if !a.card.is_empty() && !b.card.is_empty() {
         s.order = true;
+        s.why |= beyond::ANY_COMPARE;
     }
     s.held = a.meets_held(b) || b.meets_held(a);
     s
@@ -7938,16 +7947,19 @@ fn across(
     flights: &[(u64, Option<&Touch>)],
     waited: u64,
     floor: u64,
-) -> (u64, Option<(u64, [u32; 2])>) {
+) -> (u64, Option<(u64, [u32; 2])>, Option<beyond::Beyond>) {
     let mut shared = 0;
+    let mut seen = beyond::Seen::default();
     let mut pairs = [0u64; 3];
     let (mut latest, mut found) = (0, [0u32; 2]);
     for &(fence, other) in flights {
         let Some(other) = other else {
             shared = fence;
+            seen.flight(fence, floor, beyond::OWN, fence > waited);
             continue;
         };
         let s = meet(t, other);
+        seen.flight(other.from, floor, s.why, fence > waited);
         if s.order {
             shared = fence;
         }
@@ -7972,7 +7984,7 @@ fn across(
             found[0] = n;
         }
     }
-    (shared, (latest > 0).then_some((latest, found)))
+    (shared, (latest > 0).then_some((latest, found)), seen.beyond())
 }
 
 // Combine only the case that could have issued two waits. Otherwise
@@ -14196,6 +14208,19 @@ impl Host {
     /// lock of [`Host::waited`], so that whatever any thread sends to the
     /// queue after it returns is behind the wait.
     fn order(&self, queue: usize, value: u64, why: usize) -> bool {
+        self.order_beyond(queue, value, why, 0, None)
+    }
+
+    /// [`Host::order`], with what [`beyond`] counts: the title's mark below `value` the queue goes behind by it as well,
+    /// and what the wait is for if not a reason of its own (`why`).
+    fn order_beyond(
+        &self,
+        queue: usize,
+        value: u64,
+        why: usize,
+        mark: u64,
+        beyond: Option<beyond::Beyond>,
+    ) -> bool {
         let mut waited = self.waited.lock().unwrap_or_else(|e| e.into_inner());
         use crate::gpu_cost::gates;
         if value <= waited[queue] {
@@ -14220,6 +14245,8 @@ impl Host {
         tally::wait(queue);
         gates::note(&gates::WAIT_ISSUED);
         crate::queues::waited(queue, why);
+        let beyond = (why != crate::queues::WHY_TITLE).then(|| beyond.unwrap_or(beyond::OTHER));
+        beyond::waited(queue, beyond);
         crate::cardzones::behind(
             queue,
             crate::cardzones::WAIT_OTHER | 1 << (crate::cardzones::WAIT_WHY + why),
@@ -14231,7 +14258,8 @@ impl Host {
         {
             let mut state = clock.state.lock().unwrap_or_else(|e| e.into_inner());
             let before = state.sent[queue];
-            state.waits[queue].push_back((before, value));
+            let mark = if beyond.is_some() { mark } else { 0 };
+            state.waits[queue].push_back(beyond::Watched { before, value, mark, beyond });
             drop(state);
             clock.waits[queue].notify_one();
         }
@@ -14734,7 +14762,7 @@ impl Host {
     /// the title's waits put them behind ([`Host::title_ordered`]).
     fn graphics_lists(&self, g: &Touch, floor: u64) {
         use crate::queues::{COMPUTE, GRAPHICS};
-        let Some((shared, untold)) = self.flights(COMPUTE, floor, |flights, waited| {
+        let Some((shared, untold, beyond)) = self.flights(COMPUTE, floor, |flights, waited| {
             across(GRAPHICS, g, flights, waited, floor)
         }) else {
             return;
@@ -14760,7 +14788,7 @@ impl Host {
             crate::gpu_cost::WAITS.fetch_add(1, Ordering::Relaxed);
             return;
         }
-        self.order(GRAPHICS, shared, crate::queues::WHY_SHARED);
+        self.order_beyond(GRAPHICS, shared, crate::queues::WHY_SHARED, floor, beyond);
         if let Some((latest, found)) = untold {
             let waited = self.order(GRAPHICS, latest, crate::queues::WHY_UNTOLD);
             crate::queues::untold_textures(GRAPHICS, found, waited);
@@ -14806,19 +14834,22 @@ impl Host {
             crate::queues::WHY_SEND,
         );
         let mut found = [0; 2];
-        if let Some((shared, untold)) = self.flights(GRAPHICS, floor, |flights, waited| {
+        let mut beyond = None;
+        if let Some((shared, untold, shares)) = self.flights(GRAPHICS, floor, |flights, waited| {
             let found = across(COMPUTE, c, flights, waited, floor);
             joins::waited_for(c, flights, found.0);
             found
         }) {
             raise(shared, crate::queues::WHY_SHARED);
+            beyond = shares;
             if let Some((latest, textures)) = untold {
                 raise(latest, crate::queues::WHY_UNTOLD);
                 found = textures;
             }
         }
         let (value, why) = need;
-        let issued = self.order(COMPUTE, value, why);
+        let beyond = beyond.filter(|_| why == crate::queues::WHY_SHARED);
+        let issued = self.order_beyond(COMPUTE, value, why, floor, beyond);
         if issued {
             tally::compute_waits(joins::in_joined(&line(), value));
         }
@@ -20704,6 +20735,7 @@ impl Meter {
         late_line(frames);
         crate::submitahead::line(frames);
         tally::line();
+        beyond::report(frames);
         crate::memory::line(frames);
         crate::list::noted::line(frames);
         crate::list::native::report();
