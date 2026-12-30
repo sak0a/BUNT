@@ -67,8 +67,7 @@ struct Opt {
     env: Option<(String, f64, bool)>,
 }
 
-// This default is selected after the settings file is read. Keep it out
-// of the saved choice so moving the profile to another GPU works.
+// `JAXE_FOG_DEFAULT` can ask for another default, or for the title's own.
 fn layer_default(target: Target) -> Option<&'static str> {
     if target == Target::FOG_RESOLUTION {
         jaxe_gpu::default_fog_percent().map(|p| if p == 100 { "100%" } else { "75%" })

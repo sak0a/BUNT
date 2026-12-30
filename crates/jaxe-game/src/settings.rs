@@ -120,6 +120,7 @@ impl Target {
     /// at default. Most fields inherit the title's value.
     pub const fn layer_default(self) -> Option<&'static str> {
         match self {
+            Self::FOG_RESOLUTION => Some("75%"),
             Target::Field { .. } | Target::OutputSize { .. } => None,
             Target::Upscaler => Some("DLSS where the card has it, else FSR"),
             Target::UpscalerScale => Some("performance"),

@@ -1340,7 +1340,7 @@
   "sw.JAXE_FINAL_GATHER_1": "Experimenteller AMD-FinalGather-Shader 940c2635dc1312f4.",
   "sw.JAXE_FINAL_GATHER_SYNC": "AMD-Test: GPU-Arbeit nur vor und nach den beiden FinalGather-Dispatches ordnen.",
   "sw.JAXE_FIXED_PARITY": "Test: feste Checkerboard-Parität in ausgewählten FinalGather-Ersetzungen. Das bildweise wechselnde Rauschen bleibt erhalten.",
-  "sw.JAXE_FOG_DEFAULT": "Test: Die Nebelauflösung, solange im Spiel keine gewählt ist. Wähle deine unter F10 > Picture > Detail > Fog resolution, die Wahl dort zählt immer. title behält den Nebel des Spiels, 75 und 100 sind Prozent der Rendergröße, alles andere richtet sich nach der Karte. title, bis es gemessen ist.",
+  "sw.JAXE_FOG_DEFAULT": "Test: Die Nebelauflösung, solange im Spiel keine gewählt ist. Wähle deine unter F10 > Picture > Detail > Fog resolution, die Wahl dort zählt immer. title behält den Nebel des Spiels, 75 und 100 sind Prozent der Rendergröße, alles andere ist 75. title, bis es gemessen ist.",
   "sw.JAXE_FOG_FIX": "Standardmäßig an. Verringert Lichtspuren im Nebel und hält die Nebel-Kachelkoordinaten auf AMD als ganze Zahlen. 0 schaltet es aus; history nur für die Spuren, coords nur für die AMD-Kachelkoordinaten.",
   "sw.JAXE_GPU_UPLOAD": "Auf 0 setzen, um die D3D12-GPU-Upload-Heaps zum Vergleich abzuschalten.",
   "sw.JAXE_HELPER_PRIORITY": "Helfer für Schattenaktualisierung und Übermittlung. Der i5-12400F nutzt above normal. auto nutzt die ursprüngliche Priorität.",

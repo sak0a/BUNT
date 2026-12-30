@@ -19,18 +19,13 @@ static LARGE: AtomicBool = AtomicBool::new(false);
 #[cfg(test)]
 mod tests;
 
-// Select once on the actual gameplay adapter. Settings are loaded before
-// device selection, so querying the menu must never create a D3D12 device.
-static FULL_DEFAULT: AtomicBool = AtomicBool::new(false);
-
 /// The fog resolution while the player has not chosen one, in percent; `None`:
 /// the title's own, 37.5 or 50 percent, which is left alone.
 /// `JAXE_FOG_DEFAULT` says which: `title`, `75` or `100`. Anything else, or
-/// nothing, goes by the card. A choice in the settings stands above it.
+/// nothing, is 75 on every card. A choice in the settings stands above it.
 pub fn default_fog_percent() -> Option<u32> {
-    static ASKED: OnceLock<Option<Option<u32>>> = OnceLock::new();
-    let asked = *ASKED.get_or_init(|| asked_default(std::env::var("JAXE_FOG_DEFAULT").ok().as_deref()));
-    asked.unwrap_or(Some(if FULL_DEFAULT.load(Relaxed) { 100 } else { 75 }))
+    static ASKED: OnceLock<Option<u32>> = OnceLock::new();
+    *ASKED.get_or_init(|| asked_default(std::env::var("JAXE_FOG_DEFAULT").ok().as_deref()).unwrap_or(Some(75)))
 }
 
 /// What a value of `JAXE_FOG_DEFAULT` asks for, if it does.
@@ -43,42 +38,10 @@ fn asked_default(value: Option<&str>) -> Option<Option<u32>> {
     }
 }
 
-pub(crate) fn select_default(gpu: &crate::host::Host) {
-    let full = gpu.adapter_ids().is_some_and(|(vendor, device)| {
-        prefer_full(vendor, device, &gpu.adapter_name(), gpu.adapter_memory())
-    });
-    FULL_DEFAULT.store(full, Relaxed);
+pub(crate) fn tell_default() {
     match default_fog_percent() {
         Some(percent) => tracing::info!(percent, "automatic fog resolution"),
         None => tracing::info!("automatic fog resolution: the title's own (JAXE_FOG_DEFAULT=title)"),
-    }
-}
-
-// Conservative starting points for unmeasured devices. Follow the launcher's
-// rounded 10 GiB cutoff, then require a known desktop model. Memory alone
-// cannot distinguish an RX 6800 from an RX 9070 or a 4060 Ti from a 4080.
-fn prefer_full(vendor: u32, device: u32, name: &str, bytes: u64) -> bool {
-    if bytes < (19 << 29) || device == 0 || crate::rt::navi2x(vendor, device) {
-        return false;
-    }
-    let marker = match vendor {
-        0x1002 => "RX",
-        0x10de => "RTX",
-        _ => return false,
-    };
-    let name = name.trim_end_matches('\0').to_ascii_uppercase();
-    let Some((prefix, model)) = name.split_once(marker) else { return false };
-    if prefix.ends_with(|c: char| c.is_ascii_alphanumeric()) {
-        return false;
-    }
-    let Some((number, suffix)) = model.trim_start().split_at_checked(4) else { return false };
-    let suffix = suffix.trim();
-    match vendor {
-        0x1002 => matches!(number, "7700" | "7800" | "7900" | "9070")
-            && matches!(suffix, "" | "XT" | "XTX" | "GRE"),
-        0x10de => matches!(number, "3080" | "3090" | "4070" | "4080" | "4090" | "5070" | "5080" | "5090")
-            && matches!(suffix, "" | "TI" | "SUPER" | "TI SUPER"),
-        _ => false,
     }
 }
 

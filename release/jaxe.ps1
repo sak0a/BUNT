@@ -2190,8 +2190,8 @@ function Get-Launch($hw, $s, [switch]$ForGame, $Menus) {
             JAXE_DYNAMIC_ASYNC = '0'
             # Held until a matched Windows A/B: it writes to the cache drive all session and serves 64 blocks at a start.
             JAXE_BC7_DISK = '0'
-            # Held until a matched Windows A/B: the engine picks the fog by the card, which is the full render size on an
-            # RX 9070 XT, 4 to 7 times the cells of the title's own grid. A pick in F10 always counts.
+            # Held until a matched Windows A/B: the engine picks 75 % of the render size on every card, 2 to 4 times
+            # the cells of the title's own grid. A pick in F10 always counts.
             JAXE_FOG_DEFAULT = 'title'
             # Held until a matched Windows A/B: one more thread between the title and the sender of its GPU work, which runs
             # at the highest priority and can wait for this one, which does not.
@@ -10469,7 +10469,7 @@ function Show-SwitchesGuide {
         ,@('JAXE_VRR_HZ', 'auto', 'Testing: keeps the frame rate 3 below the refresh rate of a FreeSync or G-SYNC screen, for even pacing without V-sync. auto reads the screen, a number sets the rate. Off (0) until it is measured.')
         ,@('JAXE_DYNAMIC_ASYNC', '1', 'Testing: uploads share the next signal of the graphics queue, and get their own again for a while after compute had to wait for a shared one. Off (0) until it is measured.')
         ,@('JAXE_BC7_DISK', '1', 'Testing: keeps up to 64 converted texture blocks on disk for the next start. Writes to the cache drive while you play. Off (0) until it is measured.')
-        ,@('JAXE_FOG_DEFAULT', '75', 'Testing: the fog resolution while none is picked in the game. Pick yours in F10 > Picture > Detail > Fog resolution, which always counts. title keeps the game''s own fog, 75 and 100 are percent of the render size, anything else goes by the card. title until it is measured.')
+        ,@('JAXE_FOG_DEFAULT', '75', 'Testing: the fog resolution while none is picked in the game. Pick yours in F10 > Picture > Detail > Fog resolution, which always counts. title keeps the game''s own fog, 75 and 100 are percent of the render size, anything else is 75. title until it is measured.')
         ,@('JAXE_PREPARE_AHEAD', '1', 'Testing: a second thread looks through the next batch of GPU work ahead of the thread that sends it. The sender can then wait for a slower thread. Off (0) until it is measured.')
         ,@('JAXE_TRANSLATE_DEMAND', '1', 'Testing: while the graphics card waits for one list, the threads stop their work on later ones. Shortens this wait, but can lengthen the next. Off (0) until it is measured.')
         ,@('JAXE_TRANSFER_LANES', '1', 'Testing: a second thread helps with every copy of 4 MB or more. It is started anew each time. Off (0) until it is measured.')

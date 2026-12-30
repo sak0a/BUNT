@@ -4092,8 +4092,7 @@ mod display_tests {
         for content in ["[picture]\n", "[picture]\nvolumetrics_raymarch_resolution_unclamped = default\n"] {
             std::fs::write(path, content).unwrap();
             load(path.to_path_buf());
-            // The test process has no selected adapter. Use the same safe
-            // fallback when a device is unknown and keep Auto on disk.
+            // Both missing and default entries use 75% without pinning a manual choice.
             assert_eq!(crate::settings::fine_fog_grid(), Some(75));
             {
                 let mut locked = state();

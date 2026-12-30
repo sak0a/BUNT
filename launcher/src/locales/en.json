@@ -778,7 +778,7 @@
   "sw.JAXE_FINAL_GATHER_SYNC": "AMD test: order GPU work before and after the two FinalGather dispatches only.",
   "sw.JAXE_FIRST_PERSON": "Starts in first-person view. Switch cameras with V or the F10 menu.",
   "sw.JAXE_FIXED_PARITY": "Test fixed checkerboard parity in selected FinalGather replacements. Keeps frame-varying noise.",
-  "sw.JAXE_FOG_DEFAULT": "Testing: the fog resolution while none is picked in the game. Pick yours in F10 > Picture > Detail > Fog resolution, which always counts. title keeps the game's own fog, 75 and 100 are percent of the render size, anything else goes by the card. title until it is measured.",
+  "sw.JAXE_FOG_DEFAULT": "Testing: the fog resolution while none is picked in the game. Pick yours in F10 > Picture > Detail > Fog resolution, which always counts. title keeps the game's own fog, 75 and 100 are percent of the render size, anything else is 75. title until it is measured.",
   "sw.JAXE_FOG_FIX": "On by default. Reduces light trails in fog and keeps fog tile coordinates as integers on AMD. Set 0 to disable, history for trails only or coords for AMD tile coordinates only.",
   "sw.JAXE_FRAME_GENERATION": "Frame generation multiplier, used with JAXE_FRAME_GENERATOR. Smoother motion, not faster game speed; use from about 40 real fps.",
   "sw.JAXE_FRAME_GENERATOR": "Which frame generator: fsr or dlss (Apex ANR FG goes through dlss).",
