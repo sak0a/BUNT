@@ -20051,9 +20051,10 @@ impl Meter {
             let told = self.trace.as_mut().map_or_else(Default::default, |trace| {
                 trace.record(us, now, SUBMISSION_US[0].load(Ordering::Relaxed), gpu, pipeline, spike)
             });
-            crate::freeze::presented(Some(us), told.signal, told.gpu_busy_us);
+            let drawn = crate::draw::drawn();
+            crate::freeze::presented(Some(us), told.signal, told.gpu_busy_us, drawn);
         } else {
-            crate::freeze::presented(None, None, None);
+            crate::freeze::presented(None, None, None, crate::draw::drawn());
             if let Some(trace) = &mut self.trace {
                 trace.baseline(SUBMISSION_US[0].load(Ordering::Relaxed));
                 self.hitches

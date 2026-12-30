@@ -225,7 +225,11 @@ fn world_on() -> bool {
     *ON.get_or_init(|| std::env::var_os("JAXE_CAPTURE_WORLD").is_some())
 }
 
-/// The first present that ran 500 draws or more.
+/// From so many draws on a frame shows the world: loading screens and menus
+/// have fewer.
+pub(crate) const WORLD_DRAWS: u64 = 500;
+
+/// The first present that ran [`WORLD_DRAWS`] or more.
 static WORLD: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(u64::MAX);
 
 /// First present with at least 500 draws, recorded even when capture is off.
@@ -239,7 +243,7 @@ pub(crate) fn frame_drew(frame: u64, drawn: u64) {
     use std::sync::atomic::Ordering::Relaxed;
     static LAST: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
     let before = LAST.swap(drawn, Relaxed);
-    if drawn.saturating_sub(before) >= 500
+    if drawn.saturating_sub(before) >= WORLD_DRAWS
         && WORLD
             .compare_exchange(u64::MAX, frame, Relaxed, Relaxed)
             .is_ok()

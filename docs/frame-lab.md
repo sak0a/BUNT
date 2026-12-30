@@ -30,10 +30,11 @@ The order of `stages_us` is defined by [submitzones.rs](../crates/jaxe-gpu/src/s
 
 ## Naming a freeze
 
-Every frame of 100 ms or more is counted under one cause, also within the cooldown of the frame trace. Search for `freeze totals`: one line per cause with `count`, `total_ms`, `longest_ms`, when the longest, the first and the last were in seconds since the start, and how much of it was in play. Loading screens, the start and time in the background are counted but are not `in_play`. The counts are written once a minute when they changed and at a normal exit. The last line of each cause holds.
+Every frame of 100 ms or more is counted under one cause, also within the cooldown of the frame trace. Search for `freeze totals`: one line per cause with `count`, `total_ms`, `longest_ms`, when the longest, the first and the last were in seconds since the start, how many were in play (`in_play`) and how many behind a loading screen or before the first picture of the world (`loading`). The rest was in the pause menu or in the background. The counts are written once a minute when they changed and at a normal exit. The last line of each cause holds.
 
 A `freeze` line says each one, after a burst at most one every five seconds and always from 500 ms. `cause` needs the larger part of the freeze (`share_pct`). It is what held the frame up most likely, not a proof. The other fields are what was read:
 
+- `phase` says what stood on the screen: `play`, `loading`, `start`, `paused` or `background`. `draws` are those of the frame that ended, `draws_before` the most of the two before it. Below 500 before the freeze there was no world to see, which counts as `loading`. `tick_ago_ms` is the time since the title's game last began a tick. Its loading screens do not tick.
 - `looks` is how often a thread of the engine looked at the process while the frame was under way, `looked` what each look found, and `threads` how the frame's own threads stood, in percent. `update` runs the game's tick, `render` begins the frame, `submit` presents.
 - `work_ms` lists the timed calls inside the freeze. An asterisk marks a thread that is none of the frame's.
 - `worker_pct` names the busiest other thread. `hard_faults` counts the page faults of the process that read the disk and `page_faults` all of them, from the first look to the last. `commit_change_mib` is the change of the PC's committed memory over the same time.

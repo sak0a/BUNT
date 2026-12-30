@@ -241,7 +241,7 @@ fn phase_caps() -> &'static [u32; 3] {
 }
 
 pub fn needs_phase() -> bool {
-    *phase_caps() != [0; 3]
+    *phase_caps() != [0; 3] || crate::freeze::on()
 }
 
 pub fn set_phase(paused: bool, loading: bool) {

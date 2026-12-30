@@ -73,7 +73,7 @@ const WORK_US: u64 = 2_000;
 /// made at first use.
 const AFTER_RESET_US: u64 = 500_000;
 
-fn on() -> bool {
+pub(crate) fn on() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
     *ON.get_or_init(|| {
         std::env::var("JAXE_FREEZE").map_or(true, |v| v.trim() != "0")
@@ -110,6 +110,9 @@ static THREADS: [AtomicU32; KEYS] = [const { AtomicU32::new(0) }; KEYS];
 
 /// The calling thread has this part in the frame.
 pub fn i_am(role: Role) {
+    if matches!(role, Role::Update) && on() {
+        TICK_AT.store(now_us().max(1), Relaxed);
+    }
     // SAFETY: a plain query.
     let me = unsafe { windows_sys::Win32::System::Threading::GetCurrentThreadId() };
     let at = &THREADS[role as usize];
@@ -117,6 +120,10 @@ pub fn i_am(role: Role) {
         at.store(me, Relaxed);
     }
 }
+
+/// When the title's in-game tick last began: its loading screens' frames have
+/// none (`crate::reflex`). 0: not yet.
+static TICK_AT: AtomicU64 = AtomicU64::new(0);
 
 /// The frame threads, each once, under its first role.
 fn threads() -> [u32; KEYS] {
@@ -352,21 +359,51 @@ struct Ended {
     frame: u64,
     signal: Option<(&'static str, u64)>,
     gpu_busy_us: Option<u64>,
+    drew: Drew,
+    /// The last in-game tick before the freeze's end.
+    tick: u64,
 }
+
+/// Draws of the frame that ended, and the most of the two before it: the
+/// picture that stood on the screen meanwhile, which says where the player
+/// was (one more, for a draw can count for the frame beside its own).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+struct Drew {
+    now: u64,
+    before: u64,
+}
+
+/// Draws counted at the last present, then those of the last two frames.
+#[derive(Default)]
+struct Draws([AtomicU64; 3]);
+
+impl Draws {
+    /// By the presenting thread alone.
+    fn frame(&self, drawn: u64) -> Drew {
+        let [all, last, older] = &self.0;
+        let now = drawn.saturating_sub(all.swap(drawn, Relaxed));
+        let was = last.swap(now, Relaxed);
+        Drew { now, before: was.max(older.swap(was, Relaxed)) }
+    }
+}
+
+static DRAWS: Draws = Draws([const { AtomicU64::new(0) }; 3]);
 
 static ENDED: Mutex<Vec<Ended>> = Mutex::new(Vec::new());
 
 /// The title's present returned `interval` after the one before (`None`: the
-/// first), with what the frame trace says of it.
+/// first), with what the frame trace says of it and the draws of the run so far.
 pub(crate) fn presented(
     interval: Option<u32>,
     signal: Option<(&'static str, u64)>,
     gpu_busy_us: Option<u64>,
+    drawn: u64,
 ) {
     if !on() {
         return;
     }
     let end = now_us().max(1);
+    let drew = DRAWS.frame(drawn);
     let since = PRESENT_AT.load(Relaxed);
     if RESET_AT.load(Relaxed) > since {
         RESET_DONE.store(end, Relaxed);
@@ -383,6 +420,8 @@ pub(crate) fn presented(
                     frame: crate::frame::current(),
                     signal,
                     gpu_busy_us,
+                    drew,
+                    tick: TICK_AT.load(Relaxed),
                 });
             } else {
                 MISSED.fetch_add(1, Relaxed);
@@ -662,8 +701,8 @@ impl Watcher {
             worker_pct: busiest.worker.map_or(0, |(_, pct)| pct),
         };
         let (cause, share) = judge::judge(&facts);
-        let phase = phase();
-        if self.ledger.count(cause, f, phase == "play") {
+        let phase = phase(f.drew.before);
+        if self.ledger.count(cause, f, phase) {
             self.say(f, e, (cause, share), phase, &words, &busiest, reset);
         }
     }
@@ -706,6 +745,9 @@ impl Watcher {
             share_pct = share,
             at_s = at_s(f.end),
             phase = %phase,
+            draws = f.drew.now,
+            draws_before = f.drew.before,
+            tick_ago_ms = (f.tick != 0).then(|| f.end.saturating_sub(f.tick) / 1000),
             looks = e.looks,
             looked = looks.as_str(),
             threads = threads.as_str(),
@@ -760,13 +802,24 @@ fn at_s(us: u64) -> u64 {
 }
 
 /// Where the title was: only `play` is what a player calls a freeze.
-fn phase() -> &'static str {
+fn phase(drew_before: u64) -> &'static str {
     if crate::capture::first_world_frame().is_none() {
         "start"
     } else if !crate::frame::foreground() {
         "background"
     } else {
-        crate::frame::phase()
+        behind(crate::frame::phase(), drew_before)
+    }
+}
+
+/// The input poll calls it loading while there is no player. He can be there
+/// long before the loading screen goes, so a picture without a world is one
+/// too, unless the title is paused.
+fn behind(polled: &'static str, drew_before: u64) -> &'static str {
+    if polled == "play" && drew_before < crate::capture::WORLD_DRAWS {
+        "loading"
+    } else {
+        polled
     }
 }
 
@@ -835,6 +888,9 @@ struct Row {
     last_at_s: u64,
     in_play: u64,
     in_play_us: u64,
+    /// Behind a loading screen, or before the first world.
+    loading: u64,
+    loading_us: u64,
 }
 
 /// The run's freezes by cause, shared with [`finish`].
@@ -849,6 +905,8 @@ static ROWS: Mutex<[Row; CAUSES]> = Mutex::new(
         last_at_s: 0,
         in_play: 0,
         in_play_us: 0,
+        loading: 0,
+        loading_us: 0,
     }; CAUSES],
 );
 static CHANGED: AtomicBool = AtomicBool::new(false);
@@ -871,7 +929,7 @@ impl Ledger {
     }
 
     /// Counts a freeze; whether a line of its own may say it.
-    fn count(&mut self, cause: Cause, f: &Ended, play: bool) -> bool {
+    fn count(&mut self, cause: Cause, f: &Ended, phase: &str) -> bool {
         let interval = f.interval_us;
         let at_s = at_s(f.end);
         {
@@ -885,8 +943,17 @@ impl Ledger {
             if interval > row.longest_us {
                 (row.longest_us, row.longest_frame, row.longest_at_s) = (interval, f.frame, at_s);
             }
-            row.in_play += u64::from(play);
-            row.in_play_us += if play { interval } else { 0 };
+            match phase {
+                "play" => {
+                    row.in_play += 1;
+                    row.in_play_us += interval;
+                }
+                "loading" | "start" => {
+                    row.loading += 1;
+                    row.loading_us += interval;
+                }
+                _ => {}
+            }
         }
         CHANGED.store(true, Relaxed);
         let more = f.end.saturating_sub(self.refilled) / REFILL_US;
@@ -930,6 +997,8 @@ fn say_totals() {
             last_at_s = r.last_at_s,
             in_play = r.in_play,
             in_play_ms = r.in_play_us / 1000,
+            loading = r.loading,
+            loading_ms = r.loading_us / 1000,
             "freeze totals"
         );
     }
@@ -1002,6 +1071,33 @@ mod tests {
         assert_eq!(e.busiest(), Busiest::default());
     }
 
+    /// A freeze while the loading screen stands is not one in play, whether or
+    /// not the player exists. The first pictures of the world are.
+    #[test]
+    fn a_freeze_is_told_by_the_picture_that_stood_meanwhile() {
+        let draws = Draws::default();
+        let mut all = 0;
+        let mut frame = |n: u64| {
+            all += n;
+            draws.frame(all)
+        };
+        frame(0);
+        frame(22);
+        assert_eq!(frame(10), Drew { now: 10, before: 22 });
+        assert_eq!(behind("play", 22), "loading");
+        // The freeze that ends with the first picture of the world.
+        assert_eq!(frame(2_400), Drew { now: 2_400, before: 22 });
+        assert_eq!(frame(2_500), Drew { now: 2_500, before: 2_400 });
+        assert_eq!(behind("play", 2_400), "play");
+        // A frame whose draws counted for the one before it.
+        frame(2_500);
+        assert_eq!(frame(0), Drew { now: 0, before: 2_500 });
+        assert_eq!(frame(5_000).before, 2_500);
+        // What the poll knows stays: a paused map draws little too.
+        assert_eq!(behind("paused", 22), "paused");
+        assert_eq!(behind("loading", 2_400), "loading");
+    }
+
     #[test]
     fn a_burst_of_lines_is_cut_but_not_the_counts_nor_a_severe_one() {
         let mut ledger = Ledger::new();
@@ -1013,15 +1109,19 @@ mod tests {
         let before = held(&ROWS)[Cause::TitleIdle as usize];
         let mut said = 0;
         for i in 0..100 {
-            said += u32::from(ledger.count(Cause::TitleIdle, &at(i * 100, 100_000), true));
+            said += u32::from(ledger.count(Cause::TitleIdle, &at(i * 100, 100_000), "play"));
         }
         assert!((20..=24).contains(&said), "{said}");
-        assert!(ledger.count(Cause::TitleIdle, &at(10_000, 700_000), false));
-        assert!(!ledger.count(Cause::TitleIdle, &at(10_100, 100_000), true));
-        assert!(ledger.count(Cause::TitleIdle, &at(16_000, 100_000), true));
+        assert!(ledger.count(Cause::TitleIdle, &at(10_000, 700_000), "loading"));
+        assert!(!ledger.count(Cause::TitleIdle, &at(10_100, 100_000), "play"));
+        assert!(ledger.count(Cause::TitleIdle, &at(16_000, 100_000), "play"));
+        ledger.count(Cause::TitleIdle, &at(16_100, 200_000), "start");
+        ledger.count(Cause::TitleIdle, &at(16_400, 300_000), "paused");
         let row = held(&ROWS)[Cause::TitleIdle as usize];
-        assert_eq!(row.count - before.count, 103);
+        assert_eq!(row.count - before.count, 105);
         assert_eq!(row.in_play - before.in_play, 102);
+        assert_eq!(row.loading - before.loading, 2);
+        assert_eq!(row.loading_us - before.loading_us, 900_000);
         assert_eq!(row.longest_us, 700_000);
     }
 
@@ -1195,13 +1295,15 @@ mod tests {
             jaxe_core::logging::init();
             i_am(Role::Submit);
             i_am(Role::Render);
+            i_am(Role::Update);
+            let drawn = AtomicU64::new(500);
             let frames = |n: u32| {
                 for _ in 0..n {
                     std::thread::sleep(ms(16));
-                    presented(Some(16_000), None, None);
+                    presented(Some(16_000), None, None, drawn.fetch_add(20, Relaxed));
                 }
             };
-            presented(None, None, None);
+            presented(None, None, None, drawn.fetch_add(20, Relaxed));
             frames(5);
             let freeze = |what: Option<Work>, signal| {
                 let began = std::time::Instant::now();
@@ -1212,7 +1314,8 @@ mod tests {
                     }
                     None => std::thread::sleep(ms(180)),
                 }
-                presented(Some(began.elapsed().as_micros() as u32), signal, None);
+                let us = began.elapsed().as_micros() as u32;
+                presented(Some(us), signal, None, drawn.fetch_add(20, Relaxed));
             };
             freeze(Some(Work::Save), Some(("unexplained", 0)));
             frames(2);
@@ -1268,6 +1371,7 @@ mod tests {
         );
         assert!(lines[0].contains("phase=start") && lines[0].contains("save 1"), "{}", lines[0]);
         assert!(lines[3].contains("reset_by=\"after a load\""), "{}", lines[3]);
+        assert!(lines[1].contains(" draws=20 draws_before=20 tick_ago_ms="), "{}", lines[1]);
         // While it lasted it was looked at.
         assert!(!lines[0].contains("looks=0 "), "{}", lines[0]);
         assert!(lines[4].contains("share_pct=0 "), "{}", lines[4]);
@@ -1276,7 +1380,7 @@ mod tests {
             assert!(
                 log.lines().any(|l| {
                     l.contains(&format!("freeze totals cause={cause} count={count} total_ms="))
-                        && l.contains("in_play=0")
+                        && l.contains(&format!("in_play=0 in_play_ms=0 loading={count} "))
                 }),
                 "{cause}: {log}"
             );
