@@ -6,10 +6,16 @@
 //! (`d3d12.h` of the Agility SDK 1.621, `D3D12_FEATURE`), each a call that
 //! reads what the driver said when the device was made. One that the runtime or
 //! the driver is too old for is refused, which is told from a no.
+//!
+//! [`driver_cache`] is the runtime's own count of the pipelines it found in no
+//! cache (`ID3D12DeviceStatistics`), beside [`crate::pipeline`]'s guess from
+//! how long the driver takes.
 
+use std::ffi::c_void;
 use std::sync::OnceLock;
 
 use windows::Win32::Graphics::Direct3D12::{D3D12_FEATURE, ID3D12Device};
+use windows::core::{GUID, HRESULT, IUnknown, Interface};
 
 const FENCE_BARRIERS: D3D12_FEATURE = D3D12_FEATURE(59);
 const ASYNC_COMMANDS: D3D12_FEATURE = D3D12_FEATURE(63);
@@ -110,10 +116,17 @@ impl Answers {
     }
 }
 
+/// The host device, for [`driver_cache`].
+struct Device(ID3D12Device);
+// SAFETY: a D3D12 device is free-threaded.
+unsafe impl Send for Device {}
+// SAFETY: as above.
+unsafe impl Sync for Device {}
+static DEVICE: OnceLock<Device> = OnceLock::new();
+
 /// Asks `device` and says its answers. Once, where the host device is made.
 pub(crate) fn ask(device: &ID3D12Device, vendor: u32, device_id: u32) {
-    static ASKED: OnceLock<()> = OnceLock::new();
-    if ASKED.set(()).is_err() {
+    if DEVICE.set(Device(device.clone())).is_err() {
         return;
     }
     let answers = Answers::of(|feature, words| {
@@ -129,6 +142,75 @@ pub(crate) fn ask(device: &ID3D12Device, vendor: u32, device_id: u32) {
         "card answers: {}",
         answers.text()
     );
+}
+
+/// `ID3D12DeviceStatistics`.
+const DEVICE_STATISTICS: GUID = GUID::from_u128(0x3d5ca1a8_a39e_4619_95e0_f9b0a40340f5);
+
+/// `D3D12_CREATE_STATE_OBJECT_STATISTICS`.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+struct Created {
+    created: u32,
+    in_no_database: u32,
+    in_no_cache: u32,
+    unknown: u32,
+}
+
+/// `D3D12_STATE_OBJECT_STATISTICS`.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+struct Statistics {
+    database: i32,
+    pipelines: Created,
+    state_objects: Created,
+}
+
+/// The counts of `device`, if its runtime keeps them.
+fn statistics(device: &IUnknown) -> Option<Statistics> {
+    type Get = unsafe extern "system" fn(*mut c_void, *mut Statistics) -> HRESULT;
+    let mut raw: *mut c_void = std::ptr::null_mut();
+    // SAFETY: a live object; `raw` takes a reference of its own.
+    unsafe { device.query(&DEVICE_STATISTICS, &mut raw) }.ok().ok()?;
+    if raw.is_null() {
+        return None;
+    }
+    // SAFETY: the reference `query` gave.
+    let object = unsafe { IUnknown::from_raw(raw) };
+    let mut counts = Statistics::default();
+    // SAFETY: a COM object's first word is its table of methods, which for this
+    // interface is `IUnknown`'s three and `GetStateObjectStatistics`; `counts`
+    // is written.
+    unsafe {
+        let get = *(*object.as_raw().cast::<*const Get>()).add(3);
+        get(object.as_raw(), &raw mut counts)
+    }
+    .is_ok()
+    .then_some(counts)
+}
+
+fn cache_line(at: &str, counts: Option<Statistics>) -> String {
+    let Some(Statistics { pipelines: p, .. }) = counts else {
+        return format!("driver cache, {at}: the runtime keeps no counts");
+    };
+    let known = p.created.saturating_sub(p.unknown);
+    format!(
+        "driver cache, {at}: {} pipelines created, {} found in a cache, {} in none, {} the driver \
+         did not ask the runtime about",
+        p.created,
+        known.saturating_sub(p.in_no_cache),
+        p.in_no_cache,
+        p.unknown,
+    )
+}
+
+/// Says how many of the pipelines created so far the runtime saw found in a
+/// cache, and in none. A driver may keep a cache the runtime does not see, and
+/// then does not ask: those are the last number.
+pub(crate) fn driver_cache(at: &str) {
+    let Some(device) = DEVICE.get() else { return };
+    let line = cache_line(at, device.0.cast().ok().as_ref().and_then(statistics));
+    tracing::info!("{line}");
 }
 
 #[cfg(test)]

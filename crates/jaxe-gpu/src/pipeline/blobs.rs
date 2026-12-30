@@ -918,6 +918,9 @@ fn note_driver_load(kind: &str, driver: Duration) {
         cold,
         "pipeline blobs: the driver's own pipeline cache judged from the first compute pipelines created from their blobs"
     );
+    drop(samples);
+    // What the runtime itself saw, beside that guess.
+    crate::cardcaps::driver_cache("as it is judged");
 }
 
 struct Counts {
@@ -1494,6 +1497,7 @@ fn drain_writer(offline: bool) -> u64 {
         "pipeline blobs: finished waiting for the writer"
     );
     say("the end");
+    crate::cardcaps::driver_cache("the end");
     left
 }
 

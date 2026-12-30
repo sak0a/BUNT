@@ -40,6 +40,8 @@ Each start asks the driver a few questions of the Agility SDK 1.621 and says the
 
 `not answered` means that `bin\D3D12` or the driver is older than the question.
 
+`driver cache` lines give the runtime's own count of pipelines found in no cache, once when the driver's cache is judged and once at the end. Pipelines `the driver did not ask the runtime about` can still come from a cache of the driver's own.
+
 ## Verification before merging
 
 Run the offline unit suites, then the isolated device tests in separate processes with the matching shader pack and validator. Check both lighting packs and the prior automatic binning guard. Confirm the selected paths in the logs. Validate the compiled shaders with `python -B tools/test_ray_query_guards.py target/shader-replace`.
