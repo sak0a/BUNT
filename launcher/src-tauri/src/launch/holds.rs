@@ -38,7 +38,7 @@ impl Draft<'_> {
     pub(super) fn hold(&mut self) {
         // Held until a matched Windows A/B: sharing tints water and grass, and its fix JAXE_ALIAS_ZERO_DISCARD is off.
         // Cards below 16 GB keep sharing for the memory it saves.
-        let share = if self.hw.vram_gb >= 16 { "0" } else { "1" };
+        let share = if self.card_gb() >= 16 { "0" } else { "1" };
         self.hold_at("JAXE_ALIAS_SHARE", share);
         // Held until a matched Windows A/B: the only known pair has the worse p99. `workers-callbacks` turns it on.
         self.hold_at("JAXE_NATIVE_RENDER", "0");
@@ -86,6 +86,15 @@ impl Draft<'_> {
             {
                 self.extra.remove(name);
             }
+        }
+    }
+
+    /// The card's memory for what depends on the card and not on the profile. Classic's reading can be Windows' 4 GB for
+    /// any larger card. The engine's own counts where there is one.
+    pub(super) fn card_gb(&self) -> u32 {
+        match self.adapter.vram_gb {
+            0 => self.hw.vram_gb,
+            corrected => corrected,
         }
     }
 

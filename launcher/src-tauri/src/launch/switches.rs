@@ -159,8 +159,8 @@ impl Draft<'_> {
         }
         if !self.old {
             self.hold();
-        } else if self.hw.vram_gb >= 16 {
-            e.set("JAXE_ALIAS_SHARE", 0);
+        } else if self.card_gb() >= 16 {
+            self.e.set("JAXE_ALIAS_SHARE", 0);
         }
         let e = &mut self.e;
         if rdna {

@@ -448,6 +448,53 @@ fn features_without_a_measurement_stay_off_until_someone_turns_them_on() {
     }
 }
 
+/// Classic can take a card of 16 GB for one of 4, the most a 32-bit reading of Windows says. The engine's own reading
+/// decides about shared memory where there is one.
+#[test]
+fn shared_memory_goes_by_the_corrected_size_of_the_card() {
+    let test = place("start-share");
+    test.file("jaxe/bin/jaxe-rx6000.exe", "MZ");
+    test.file("jaxe/bin/shader-replace-rx6000/test.dxil", "shader");
+    for (gpu, generation) in [
+        ("AMD Radeon RX 9070 XT", Gen::Rdna4),
+        ("AMD Radeon RX 6800", Gen::Rdna2),
+        ("NVIDIA GeForce RTX 4080", Gen::Other),
+    ] {
+        // Classic GB, corrected GB (0 before the engine was asked), the engine that runs, what is sent.
+        for (classic, corrected, engine, wants) in [
+            (4, 16, "Newest", "0"),
+            (4, 12, "Newest", "1"),
+            (4, 0, "Newest", "1"),
+            (16, 0, "Newest", "0"),
+            (16, 8, "Newest", "1"),
+            (24, 24, "Newest", "0"),
+            (4, 16, "RX 6000 build", "0"),
+            (4, 0, "RX 6000 build", ""),
+            (16, 8, "RX 6000 build", ""),
+        ] {
+            test.machine.set(card(gpu, generation, corrected));
+            let mut settings = test.settings();
+            settings.set("Engine", engine);
+            let share = |rules: &str, seen: u32| {
+                let mut settings = settings.clone();
+                settings.set("ProfileRules", rules);
+                let hardware = card(gpu, generation, seen);
+                let plan = plans::plan(&test.ctx, &hardware, &settings, Run::Play, None);
+                plan.env.text("JAXE_ALIAS_SHARE").to_owned()
+            };
+            let told = format!("{gpu}, Classic {classic} GB, corrected {corrected} GB, {engine}");
+            assert_eq!(share("Classic", classic), wants, "{told}");
+            // The Updated rules have the corrected one alone.
+            let updated = match (corrected, engine) {
+                (16.., _) => "0",
+                (_, "Newest") => "1",
+                _ => "",
+            };
+            assert_eq!(share("Updated", corrected), updated, "{told}");
+        }
+    }
+}
+
 #[test]
 fn a_folder_with_spaces_and_quotes_stays_one_argument() {
     let test = place("start-words");

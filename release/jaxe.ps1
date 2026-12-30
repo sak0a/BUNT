@@ -2168,13 +2168,15 @@ function Get-Launch($hw, $s, [switch]$ForGame, $Menus) {
     if ($rdna) {
         foreach ($k in 'SMART_TRIM', 'COMPACT_HEAPS', 'VIEW_RESIDENCY', 'OBJECT_DIRECT', 'FAST_COMPUTE_SHADERS', 'COPY_ON_GRAPHICS') { $e["JAXE_$k"] = 1 }
     }
+    # Classic's reading of the memory can be Windows' 4 GB for any larger card. The engine's own counts where there is one.
+    $cardGB = if ($rxAdapter.VramGB -gt 0) { $rxAdapter.VramGB } else { $hw.VramGB }
     # New engine features that wait for their measurement. A benchmark uses them too, so it measures what is played.
     # An Advanced switch or the environment always wins.
     if (!$oldEngine) {
         $held = [ordered]@{
             # Held until a matched Windows A/B: sharing tints water and grass, and its fix JAXE_ALIAS_ZERO_DISCARD is off.
             # Cards below 16 GB keep sharing for the memory it saves.
-            JAXE_ALIAS_SHARE = $(if ($hw.VramGB -ge 16) { '0' } else { '1' })
+            JAXE_ALIAS_SHARE = $(if ($cardGB -ge 16) { '0' } else { '1' })
             # Held until a matched Windows A/B: the only known pair has the worse p99. workers-callbacks turns it on.
             JAXE_NATIVE_RENDER = '0'
             # Held until a matched Windows A/B: a texture grown in place does not wait for async compute that may read it.
@@ -2220,7 +2222,7 @@ function Get-Launch($hw, $s, [switch]$ForGame, $Menus) {
         foreach ($k in @($held.Keys) + 'JAXE_ADAPTIVE_FSR') {
             if ($extra.Contains($k) -and [string]::IsNullOrWhiteSpace($extra[$k])) { $extra.Remove($k) }
         }
-    } elseif ($hw.VramGB -ge 16) {
+    } elseif ($cardGB -ge 16) {
         $e.JAXE_ALIAS_SHARE = 0
     }
     # Allow native compute submissions, including lighting. Preserve the

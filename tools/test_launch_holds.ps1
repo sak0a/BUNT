@@ -163,6 +163,24 @@ try {
     foreach ($name in $list -split ',') { if ($trials -cnotcontains $name) { throw "The engine has no RDNA 4 trial '$name'" } }
     if (@($trials | Where-Object { ($list -split ',') -cnotcontains $_ }) -join ',' -cne 'dispatch,mesh,place,dxc') { throw 'Wrong RDNA 4 trials held' }
 
+    # Classic can take a card of 16 GB for one of 4, the most a 32-bit reading of Windows says. The engine's own reading
+    # decides about shared memory where there is one: classic GB, corrected GB, the engine that runs, what is sent.
+    foreach ($case in @(4,16,'Newest','0'),@(4,12,'Newest','1'),@(4,0,'Newest','1'),@(16,0,'Newest','0'),@(16,8,'Newest','1'),@(24,24,'Newest','0'),
+            @(4,16,'RX 6000 build','0'),@(4,0,'RX 6000 build',$null),@(16,8,'RX 6000 build',$null)) {
+        foreach ($gpu in @('AMD Radeon RX 9070 XT','RDNA4',$true),@('AMD Radeon RX 6800','RDNA2',$true),@('NVIDIA GeForce RTX 4080','Other',$false)) {
+            $card = @{ Gpu=$gpu[0]; Gen=$gpu[1]; IsAMD=$gpu[2]; RamGB=32; Threads=16 }
+            $script:classicHardware = $card + @{ VramGB=$case[0]; ClassicVramGB=$(if ($case[0] -eq 4) { 4 }) }
+            $script:updatedHardware = $card + @{ VramGB=$case[1] }
+            $Defaults.Engine = $case[2]
+            Assert-Switch "$($gpu[0]), Classic $($case[0]) GB, corrected $($case[1]) GB, $($case[2])" (Get-Launch $script:classicHardware $Defaults).Env 'JAXE_ALIAS_SHARE' $case[3]
+            # The Updated rules have the corrected one alone.
+            $wants = if ($case[1] -ge 16) { '0' } elseif ($case[2] -eq 'Newest') { '1' }
+            Assert-Switch "$($gpu[0]), Updated $($case[1]) GB, $($case[2])" (Get-Launch $script:updatedHardware $Defaults).Env 'JAXE_ALIAS_SHARE' $wants
+        }
+    }
+    $Defaults.Engine = 'Auto'
+    $script:updatedHardware = $script:classicHardware = $null
+
     # Another card described by Classic: the engine reads the real adapter, so its hold must be sent.
     $script:classicHardware = @{ Gpu='AMD Radeon RX 6700 XT'; Gen='RDNA2'; IsAMD=$true; VramGB=12; RamGB=32; Threads=16 }
     $script:updatedHardware = @{ Gpu='AMD Radeon RX 9070 XT'; Gen='RDNA4'; IsAMD=$true; VramGB=16; RamGB=32; Threads=16 }
