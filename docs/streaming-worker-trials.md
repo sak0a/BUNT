@@ -2,7 +2,7 @@
 
 BC7 persistence, bounded row pinning, [submission and transfer scheduling](renderer-trials.md) and shared copy accounting are automatic on eligible paths. Restart after changing an override. The shader request report below remains manual.
 
-**The launchers send `JAXE_BC7_DISK=0`** until a matched Windows A/B exists. Set `JAXE_BC7_DISK=1` in Advanced variables to try it.
+**The launchers send `JAXE_BC7_DISK=0`** until a matched Windows A/B exists. Set `JAXE_BC7_DISK=1` in Advanced variables to try it. The same holds for `JAXE_TRANSLATE_DEMAND`, `JAXE_COPY_SHARED_BUDGET` and [four more](renderer-trials.md).
 
 - **BC7** — A background worker loads up to 64 entries of at most 1 MiB each from `bc7-rows-v1` in the local cache. Set `JAXE_BC7_DISK=0` and restart to disable disk reads and writes while keeping the RAM cache. Unset the switch or set it to `1` to enable persistence again. Existing row eligibility still applies. Bad checksums, busy slots and early misses fall back to ordinary detiling. A worker hit shares its bytes with the capped RAM cache. In the runtime activity log, `bc7_restart_hits` counts the subset of `bc7_hits` served by entries loaded at startup. Keep the cache private. Delete only that folder with Jaxe closed to reset it.
 - **Priority** — Auto gives the submitted lists priority until the drain ends. To compare the older bounded policy, set `JAXE_TRANSLATE_DEMAND=0` and `JAXE_SUBMITTED_FIRST=1`. That policy checks the first 32 submitted lists against the first 32 queued jobs. Matches move to the front in queue order. A busy queue keeps its order. Workers stay free to translate other lists. `submitted_promotions` counts jobs moved.

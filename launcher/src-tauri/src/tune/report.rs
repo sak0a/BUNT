@@ -992,6 +992,14 @@ mod tests {
             withheld(&format!("{head}JAXE_FOG_DEFAULT=title\nJAXE_FAST=card\n"));
         assert_eq!(names.as_deref(), Some(""));
         assert_eq!(switches, ["JAXE_FAST", "JAXE_FOG_DEFAULT"]);
+        // What the launcher holds back, with the value of either side. The name of a shader stays out, not that it is one.
+        let (names, switches) = withheld(&format!(
+            "{head}JAXE_PREPARE_AHEAD=0\nJAXE_TRANSLATE_DEMAND=auto\nJAXE_TRANSFER_LANES=1\nJAXE_COPY_SHARED_BUDGET=0\n\
+             JAXE_MIP_SAMPLE_SHADER=0\nJAXE_SPARSE_UNMAP_BATCH=16\n"
+        ));
+        assert_eq!((names.as_deref(), switches.len()), (Some(""), 6));
+        let (names, _) = withheld(&format!("{head}JAXE_MIP_SAMPLE_SHADER=df939974040ca239\n"));
+        assert_eq!(names.as_deref(), Some("JAXE_MIP_SAMPLE_SHADER"));
         // One under a name that is not for a report counts, without the name.
         let (names, switches) = withheld(&format!(
             "{head}JAXE_COOP_PASS=hunter2\nJAXE_X_TOKEN=12\nJAXE_MARA=a b\n"

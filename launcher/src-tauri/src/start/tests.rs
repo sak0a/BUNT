@@ -258,17 +258,23 @@ fn trials(value: &str) -> u32 {
 }
 
 /// Held: `JAXE_ALIAS_SHARE` from 16 GB on, `JAXE_NATIVE_RENDER`, `JAXE_MIP_TILES`, `JAXE_VRR_HZ`,
-/// `JAXE_DYNAMIC_ASYNC`, `JAXE_BC7_DISK`, `JAXE_FOG_DEFAULT`, four parts of
+/// `JAXE_DYNAMIC_ASYNC`, `JAXE_BC7_DISK`, `JAXE_FOG_DEFAULT`, the six of Jaxe 4db77fe9, four parts of
 /// `JAXE_RDNA4` and the adaptive FSR scale. `tools/test_launch_holds.ps1` has the same for `jaxe.ps1`.
 #[test]
 fn features_without_a_measurement_stay_off_until_someone_turns_them_on() {
     const LIST: &str = "tiles,probe,limit,mips,prebuild";
-    const OFF: [&str; 5] = [
+    const OFF: [&str; 11] = [
         "JAXE_NATIVE_RENDER",
         "JAXE_MIP_TILES",
         "JAXE_VRR_HZ",
         "JAXE_DYNAMIC_ASYNC",
         "JAXE_BC7_DISK",
+        "JAXE_PREPARE_AHEAD",
+        "JAXE_TRANSLATE_DEMAND",
+        "JAXE_TRANSFER_LANES",
+        "JAXE_COPY_SHARED_BUDGET",
+        "JAXE_MIP_SAMPLE_SHADER",
+        "JAXE_SPARSE_UNMAP_BATCH",
     ];
     let new = card("AMD Radeon RX 9070 XT", Gen::Rdna4, 16);
     let asked = std::env::var("JAXE_ASKED").unwrap_or_default();
@@ -287,6 +293,15 @@ fn features_without_a_measurement_stay_off_until_someone_turns_them_on() {
         assert_eq!(got["JAXE_DYNAMIC_ASYNC"], "1");
         assert_eq!(got["JAXE_BC7_DISK"], "1");
         assert_eq!(got["JAXE_FOG_DEFAULT"], "75");
+        assert_eq!(got["JAXE_PREPARE_AHEAD"], "1");
+        assert_eq!(got["JAXE_TRANSLATE_DEMAND"], "auto");
+        assert_eq!(got["JAXE_TRANSFER_LANES"], "1");
+        assert_eq!(got["JAXE_COPY_SHARED_BUDGET"], "1");
+        assert_eq!(got["JAXE_MIP_SAMPLE_SHADER"], "df939974040ca239");
+        assert_eq!(got["JAXE_SPARSE_UNMAP_BATCH"], "16");
+        // The steps of Auto Tune have them too.
+        let step = plans::plan(&test.ctx, &new, &test.settings(), Run::Tune, None);
+        assert_eq!(step.env.text("JAXE_SPARSE_UNMAP_BATCH"), "16");
         // The lap has them too, and is no standard one.
         let (settings, run) = bench::settings(&test.settings(), "");
         assert_eq!(run, Run::Bench { custom: true });
@@ -309,7 +324,9 @@ fn features_without_a_measurement_stay_off_until_someone_turns_them_on() {
         let list = (card.generation == Gen::Rdna4).then_some(LIST);
         // Nothing chosen, and names without a value, which the engine would read as everything.
         let blank = "JAXE_RDNA4=;JAXE_NATIVE_RENDER= ;JAXE_MIP_TILES=;JAXE_VRR_HZ=;JAXE_ALIAS_SHARE=;\
-                     JAXE_DYNAMIC_ASYNC=;JAXE_BC7_DISK= ;JAXE_FOG_DEFAULT=";
+                     JAXE_DYNAMIC_ASYNC=;JAXE_BC7_DISK= ;JAXE_FOG_DEFAULT=;JAXE_PREPARE_AHEAD=;\
+                     JAXE_TRANSLATE_DEMAND= ;JAXE_TRANSFER_LANES=;JAXE_COPY_SHARED_BUDGET=;\
+                     JAXE_MIP_SAMPLE_SHADER=;JAXE_SPARSE_UNMAP_BATCH= ";
         for extra in ["", blank] {
             let got = switches(&test, card, extra);
             assert_eq!(got["JAXE_ALIAS_SHARE"], shares, "{} {extra}", card.gpu);
@@ -340,6 +357,12 @@ fn features_without_a_measurement_stay_off_until_someone_turns_them_on() {
         "JAXE_FOG_DEFAULT=card",
         "JAXE_RDNA4=all",
         "JAXE_RDNA4=0",
+        "JAXE_PREPARE_AHEAD=1",
+        "JAXE_TRANSLATE_DEMAND=auto",
+        "JAXE_TRANSFER_LANES=1",
+        "JAXE_COPY_SHARED_BUDGET=1",
+        "JAXE_MIP_SAMPLE_SHADER=auto",
+        "JAXE_SPARSE_UNMAP_BATCH=16",
     ] {
         let (name, value) = choice.split_once('=').unwrap();
         assert_eq!(switches(&test, &new, choice)[name], value);
@@ -352,6 +375,11 @@ fn features_without_a_measurement_stay_off_until_someone_turns_them_on() {
     let lap = plans::plan(&test.ctx, &new, &settings, run, None);
     assert_eq!(lap.env.text("JAXE_RDNA4"), LIST);
     assert_eq!(lap.env.text("JAXE_ALIAS_SHARE"), "0");
+    let step = plans::plan(&test.ctx, &new, &test.settings(), Run::Tune, None);
+    for name in OFF {
+        assert_eq!(lap.env.text(name), "0", "{name} in a lap");
+        assert_eq!(step.env.text(name), "0", "{name} in a step of Auto Tune");
+    }
 
     // The engine reads the list as exactly these. An empty value and `all` are every trial, a wrong name is none.
     use rdna4::*;
@@ -368,6 +396,12 @@ fn features_without_a_measurement_stay_off_until_someone_turns_them_on() {
         ("JAXE_DYNAMIC_ASYNC", "1"),
         ("JAXE_BC7_DISK", "1"),
         ("JAXE_FOG_DEFAULT", "75"),
+        ("JAXE_PREPARE_AHEAD", "1"),
+        ("JAXE_TRANSLATE_DEMAND", "auto"),
+        ("JAXE_TRANSFER_LANES", "1"),
+        ("JAXE_COPY_SHARED_BUDGET", "1"),
+        ("JAXE_MIP_SAMPLE_SHADER", "df939974040ca239"),
+        ("JAXE_SPARSE_UNMAP_BATCH", "16"),
     ];
     let name = "start::tests::features_without_a_measurement_stay_off_until_someone_turns_them_on";
     // Opened by itself, and by `jaxe Launcher.cmd`, whose script always waits for the window.

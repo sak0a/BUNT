@@ -2,6 +2,8 @@
 
 Performance paths below start on Auto. Compare one row at a time by setting its switch to `0` and restarting, then remove the override to restore Auto. The world lighting experiment and captures still require explicit selection. Keep the same prerequisites in both runs. No gameplay speedup has been established.
 
+**The launchers send `0` for `JAXE_PREPARE_AHEAD`, `JAXE_TRANSLATE_DEMAND`, `JAXE_TRANSFER_LANES`, `JAXE_COPY_SHARED_BUDGET`, `JAXE_MIP_SAMPLE_SHADER` and `JAXE_SPARSE_UNMAP_BATCH`** until a matched Windows A/B exists. To try one, set it in Advanced variables: `auto` for the shader, `16` for the unmap batch, `1` for the others. Removing the override there brings back `0`, not Auto.
+
 ## Lighting and ray tracing
 
 Use the [standby and lighting guide](screen-light-and-standby.md) to set up each control run.
@@ -22,6 +24,7 @@ Check the same camera at night and in daylight. Move across the shoreline, turn 
 | `JAXE_PREPARE_AHEAD=1` | Submit ahead active | A helper indexes copies and writes for the next detached batch. The ordered worker still checks dependencies, waits and submits. Held lists and late tails use ordinary planning. |
 | `JAXE_TRANSFER_LANES=1` | Large host copies | CPU staging can use one helper per direction at 4 MiB or more. Both halves finish before the original operation returns. GPU queue selection and mandatory copy budgets stay unchanged. |
 | `JAXE_MIP_SAMPLE_SHADER=<16 hex digits>` | An eligible translated pixel shader and view residency | Auto targets one validated program. Set a hash for a local override or `0` to disable. Disabling sampler feedback or view residency, or keeping all mip bands, disables the counters. Look for `counting explicit-LOD pixel samples`. Executed unguarded 2D reads requesting LOD below 1 increment a private per-heap counter. A recent hit grants three base grace windows for a fine texture, compared with two for a recent descriptor alone. The usual cap and pressure trim apply. |
+| `JAXE_SPARSE_UNMAP_BATCH=16` | Streamed geometry or ray tracing structures no longer used | At most this many unmaps go into one submission, and the rest waits for the next. `0` is no limit. Memory pressure lifts the limit. |
 
 Counters report requests before sampler filtering. They cannot establish the exact physical mip fetched. Missing observations never force eviction. The counters cost four bytes per title slot per view heap plus CPU tracking and may introduce atomic contention. Check frame times and memory pressure with the same route and prepared caches.
 

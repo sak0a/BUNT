@@ -326,6 +326,12 @@ mod tests {
             "JAXE_VRR_HZ",
             "JAXE_DYNAMIC_ASYNC",
             "JAXE_BC7_DISK",
+            "JAXE_PREPARE_AHEAD",
+            "JAXE_TRANSLATE_DEMAND",
+            "JAXE_TRANSFER_LANES",
+            "JAXE_COPY_SHARED_BUDGET",
+            "JAXE_MIP_SAMPLE_SHADER",
+            "JAXE_SPARSE_UNMAP_BATCH",
         ] {
             assert_eq!(new.active[name], "0", "{name}");
         }

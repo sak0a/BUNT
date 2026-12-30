@@ -2413,6 +2413,36 @@
       "unset": ""
     },
     {
+      "name": "JAXE_PREPARE_AHEAD",
+      "example": "1",
+      "unset": ""
+    },
+    {
+      "name": "JAXE_TRANSLATE_DEMAND",
+      "example": "1",
+      "unset": ""
+    },
+    {
+      "name": "JAXE_TRANSFER_LANES",
+      "example": "1",
+      "unset": ""
+    },
+    {
+      "name": "JAXE_COPY_SHARED_BUDGET",
+      "example": "1",
+      "unset": ""
+    },
+    {
+      "name": "JAXE_MIP_SAMPLE_SHADER",
+      "example": "auto",
+      "unset": ""
+    },
+    {
+      "name": "JAXE_SPARSE_UNMAP_BATCH",
+      "example": "16",
+      "unset": ""
+    },
+    {
       "name": "JAXE_ADAPTIVE_FSR",
       "example": "1",
       "unset": ""

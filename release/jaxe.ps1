@@ -54,7 +54,9 @@ function Open-NextLauncher([string]$Program, [int]$Seconds = 25) {
 }
 # Features that wait for their measurement (Get-Launch). What the environment says about them is a choice, also for
 # BUNT.exe. After an update it has the switches of the older launcher's last game instead, which are nobody's choice.
-$HeldSwitches = 'JAXE_ADAPTIVE_FSR','JAXE_ALIAS_SHARE','JAXE_BC7_DISK','JAXE_DYNAMIC_ASYNC','JAXE_FOG_DEFAULT','JAXE_MIP_TILES','JAXE_NATIVE_RENDER','JAXE_RDNA4','JAXE_VRR_HZ'
+$HeldSwitches = 'JAXE_ADAPTIVE_FSR','JAXE_ALIAS_SHARE','JAXE_BC7_DISK','JAXE_COPY_SHARED_BUDGET','JAXE_DYNAMIC_ASYNC','JAXE_FOG_DEFAULT',
+    'JAXE_MIP_SAMPLE_SHADER','JAXE_MIP_TILES','JAXE_NATIVE_RENDER','JAXE_PREPARE_AHEAD','JAXE_RDNA4','JAXE_SPARSE_UNMAP_BATCH',
+    'JAXE_TRANSFER_LANES','JAXE_TRANSLATE_DEMAND','JAXE_VRR_HZ'
 if ($env:JAXE_LAUNCHER_READY) { Remove-Item -Path @($HeldSwitches | ForEach-Object { "Env:$_" }) -ErrorAction SilentlyContinue }
 if ($PSBoundParameters.Count -eq 0 -and [IO.File]::Exists("$PSScriptRoot\BUNT.exe") -and
     (Open-NextLauncher "$PSScriptRoot\BUNT.exe")) { [Environment]::Exit(0) }
@@ -2148,6 +2150,23 @@ function Get-Launch($hw, $s, [switch]$ForGame, $Menus) {
             # Held until a matched Windows A/B: the engine picks the fog by the card, which is the full render size on an
             # RX 9070 XT, 4 to 7 times the cells of the title's own grid. A pick in F10 always counts.
             JAXE_FOG_DEFAULT = 'title'
+            # Held until a matched Windows A/B: one more thread between the title and the sender of its GPU work, which runs
+            # at the highest priority and can wait for this one, which does not.
+            JAXE_PREPARE_AHEAD = '0'
+            # Held until a matched Windows A/B: work on later lists stops while one list is sent. That shortens this wait and
+            # can lengthen the next.
+            JAXE_TRANSLATE_DEMAND = '0'
+            # Held until a matched Windows A/B: it starts a new thread for every copy of 4 MiB or more.
+            JAXE_TRANSFER_LANES = '0'
+            # Held until a matched Windows A/B: buffer uploads use up the 32 MiB a frame that textures have on the copy queue.
+            # The rest of the textures goes to the graphics queue.
+            JAXE_COPY_SHARED_BUDGET = '0'
+            # Held until a matched Windows A/B: one pixel shader counts on the GPU at every sample, and is translated anew at
+            # every start.
+            JAXE_MIP_SAMPLE_SHADER = '0'
+            # Held until a matched Windows A/B: at most 16 unmaps a submission, so while there are more every submission makes
+            # graphics wait for compute again. 0 is no limit, as before.
+            JAXE_SPARSE_UNMAP_BATCH = '0'
         }
         if ($hw.Gen -eq 'RDNA4' -or $rxAdapter.Gen -eq 'RDNA4') {
             # Held until a matched Windows A/B: dispatch, mesh, place and dxc. all turns on every trial. The engine
@@ -10339,6 +10358,12 @@ function Show-SwitchesGuide {
         ,@('JAXE_DYNAMIC_ASYNC', '1', 'Testing: uploads share the next signal of the graphics queue, and get their own again for a while after compute had to wait for a shared one. Off (0) until it is measured.')
         ,@('JAXE_BC7_DISK', '1', 'Testing: keeps up to 64 converted texture blocks on disk for the next start. Writes to the cache drive while you play. Off (0) until it is measured.')
         ,@('JAXE_FOG_DEFAULT', '75', 'Testing: the fog resolution while none is picked in the game. Pick yours in F10 > Picture > Detail > Fog resolution, which always counts. title keeps the game''s own fog, 75 and 100 are percent of the render size, anything else goes by the card. title until it is measured.')
+        ,@('JAXE_PREPARE_AHEAD', '1', 'Testing: a second thread looks through the next batch of GPU work ahead of the thread that sends it. The sender can then wait for a slower thread. Off (0) until it is measured.')
+        ,@('JAXE_TRANSLATE_DEMAND', '1', 'Testing: while the graphics card waits for one list, the threads stop their work on later ones. Shortens this wait, but can lengthen the next. Off (0) until it is measured.')
+        ,@('JAXE_TRANSFER_LANES', '1', 'Testing: a second thread helps with every copy of 4 MB or more. It is started anew each time. Off (0) until it is measured.')
+        ,@('JAXE_COPY_SHARED_BUDGET', '1', 'Testing: buffer uploads count towards what the copy queue takes per frame, so more textures go to the graphics queue. Off (0) until it is measured.')
+        ,@('JAXE_MIP_SAMPLE_SHADER', 'auto', 'Testing: one pixel shader counts on the GPU which fine textures it reads, so they stay loaded longer. auto picks the shader, 16 hex digits name another. Off (0) until it is measured.')
+        ,@('JAXE_SPARSE_UNMAP_BATCH', '16', 'Testing: how many unused parts of geometry memory one submission gives back at most. Spreads the work, but graphics can wait for compute more often. The engine''s own choice is 16. No limit (0) until it is measured.')
         ,@('JAXE_ADAPTIVE_FSR', '1', 'Testing: lowers the FSR render scale in small steps from one start to the next when the last session missed its frame rate. A capped game never raises it again. Off until it is measured.')
         ,@('JAXE_GPU_UPLOAD', '1', 'Set to 0 to disable D3D12 GPU upload heaps for comparison.')
         ,@('JAXE_UPLOAD_RESERVE_MB', '0', 'Local budget headroom in MiB for new GPU upload allocations.')

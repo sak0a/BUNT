@@ -7,15 +7,21 @@ use crate::pairs::Pairs;
 use super::plan::Draft;
 
 /// `$HeldSwitches`, which `own` reads. `JAXE_ADAPTIVE_FSR` is the launcher's, not the engine's.
-const NAMES: [&str; 9] = [
+const NAMES: [&str; 15] = [
     "JAXE_ADAPTIVE_FSR",
     "JAXE_ALIAS_SHARE",
     "JAXE_BC7_DISK",
+    "JAXE_COPY_SHARED_BUDGET",
     "JAXE_DYNAMIC_ASYNC",
     "JAXE_FOG_DEFAULT",
+    "JAXE_MIP_SAMPLE_SHADER",
     "JAXE_MIP_TILES",
     "JAXE_NATIVE_RENDER",
+    "JAXE_PREPARE_AHEAD",
     "JAXE_RDNA4",
+    "JAXE_SPARSE_UNMAP_BATCH",
+    "JAXE_TRANSFER_LANES",
+    "JAXE_TRANSLATE_DEMAND",
     "JAXE_VRR_HZ",
 ];
 
@@ -50,6 +56,23 @@ impl Draft<'_> {
         // Held until a matched Windows A/B: the engine picks the fog by the card, which is the full render size on an
         // RX 9070 XT, 4 to 7 times the cells of the title's own grid. A pick in F10 always counts.
         self.hold_at("JAXE_FOG_DEFAULT", "title");
+        // Held until a matched Windows A/B: one more thread between the title and the sender of its GPU work, which runs at
+        // the highest priority and can wait for this one, which does not.
+        self.hold_at("JAXE_PREPARE_AHEAD", "0");
+        // Held until a matched Windows A/B: work on later lists stops while one list is sent. That shortens this wait and
+        // can lengthen the next.
+        self.hold_at("JAXE_TRANSLATE_DEMAND", "0");
+        // Held until a matched Windows A/B: it starts a new thread for every copy of 4 MiB or more.
+        self.hold_at("JAXE_TRANSFER_LANES", "0");
+        // Held until a matched Windows A/B: buffer uploads use up the 32 MiB a frame that textures have on the copy queue.
+        // The rest of the textures goes to the graphics queue.
+        self.hold_at("JAXE_COPY_SHARED_BUDGET", "0");
+        // Held until a matched Windows A/B: one pixel shader counts on the GPU at every sample, and is translated anew at
+        // every start.
+        self.hold_at("JAXE_MIP_SAMPLE_SHADER", "0");
+        // Held until a matched Windows A/B: at most 16 unmaps a submission, so while there are more every submission makes
+        // graphics wait for compute again. 0 is no limit, as before.
+        self.hold_at("JAXE_SPARSE_UNMAP_BATCH", "0");
         let named = self.around.adapter.as_ref().unwrap_or(self.hw);
         if self.hw.generation == Gen::Rdna4 || named.generation == Gen::Rdna4 {
             // Held until a matched Windows A/B: `dispatch`, `mesh`, `place` and `dxc`. `all` turns on every trial. The
