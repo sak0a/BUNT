@@ -65,6 +65,8 @@ foreach ($cache in Get-ChildItem -LiteralPath (Join-Path $Cases 'inventory') -Di
 # move\<case>: an install and %LOCALAPPDATA%\jaxe, as at the start of a game.
 . (Import-Function 'Test-CacheOverlap' @{ "'\'" = "'/'" })
 foreach ($name in 'Merge-Tree', 'Initialize-Cache') { . (Import-Function $name) }
+# The lists of drawn pipelines are no part of the move, and the real one would look at this PC's own cache.
+function Import-PipelineHistory { }
 $Version = '1.2.3'
 foreach ($case in Get-ChildItem -LiteralPath (Join-Path $Cases 'move') -Directory) {
     $Root = Join-Path $case.FullName 'jaxe'
