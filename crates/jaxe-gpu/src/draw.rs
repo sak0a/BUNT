@@ -6997,6 +6997,12 @@ impl State {
         (notes, views)
     }
 
+    /// What the pipeline bound last runs, for the log. Only while the title has the list's pipelines, as at the
+    /// submission of it.
+    pub(crate) fn last_program(&self) -> String {
+        crate::pipeline::programs(self.pipeline as This)
+    }
+
     /// What a draw or dispatch runs, for the device-removed report of a
     /// build without diagnostics (`HostList::note_program`): its kind and
     /// the pipeline, whose name is its programs'.

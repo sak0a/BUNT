@@ -34,6 +34,7 @@ use crate::mesh_emu::pairs;
 
 mod mesh_pair;
 mod profile;
+mod waits;
 pub(super) mod packet;
 pub(super) use packet::record_bound;
 
@@ -98,6 +99,7 @@ pub(super) struct Stream {
     // Any other recorded command changes the end, even if it is a packet.
     last_uav: std::cell::Cell<Option<(usize, u32)>>,
     demand: std::sync::atomic::AtomicUsize,
+    times: waits::Times,
     line: Mutex<Line>,
     ended: Condvar,
 }
@@ -190,6 +192,9 @@ fn hand_over(this: This, s: &Arc<Stream>) {
     line.chunks.push_back(words);
     // (One at the list sees the chunk before it leaves.)
     let give = !line.running && line.chunks.len() == 1;
+    if give {
+        s.times.given();
+    }
     drop(line);
     if give {
         lock(&JOBS).push_back(Job(this as usize, s.clone()));
@@ -208,11 +213,14 @@ fn translate(this: This, s: &Arc<Stream>, background: bool) -> bool {
         return false;
     }
     line.running = true;
+    let began = s.times.taken();
     while !line.chunks.is_empty() {
         if background && demand::paused(s) {
             // Release ownership before requeueing. A racing drain may
             // finish the list first, just as with an initial handoff.
             line.running = false;
+            s.times.made(began);
+            s.times.given();
             s.ended.notify_all();
             drop(line);
             lock(&JOBS).push_back(Job(this as usize, s.clone()));
@@ -231,6 +239,7 @@ fn translate(this: This, s: &Arc<Stream>, background: bool) -> bool {
         line = lock(&s.line);
     }
     line.running = false;
+    s.times.made(began);
     // (Told under the lock: a drained list may be freed right after.)
     s.ended.notify_all();
     true
@@ -301,7 +310,7 @@ pub(crate) fn submitted(lists: &[This]) {
     if !on() {
         return;
     }
-    let began = std::time::Instant::now();
+    let (began, from) = (std::time::Instant::now(), crate::host::now_us());
     // Demand already excludes unrelated jobs across the whole queue.
     // Keep the older bounded promotion available when demand is disabled.
     let demand = demand::enter(lists);
@@ -316,6 +325,7 @@ pub(crate) fn submitted(lists: &[This]) {
         drain_list(this, &mut sample);
     }
     let elapsed = began.elapsed();
+    waits::submission(from, lists);
     sample.finish(elapsed);
     COUNTS[2].fetch_add(elapsed.as_micros() as u64, Relaxed);
 }
@@ -328,6 +338,7 @@ pub(crate) fn line(frames: f64) {
         }
         let [calls, own, us] = std::array::from_fn(|i| COUNTS[i].swap(0, Relaxed) as f64 / frames);
         profile::report(frames);
+        waits::line(frames);
         tracing::info!(
             "noted lists (JAXE_NOTED_LISTS), a frame: {calls:.0} calls written down and made, {own:.1} streams made by the submitting thread, {:.2} ms in submissions until all were made",
             us / 1000.0
@@ -965,16 +976,19 @@ extern "system" fn closed(this: This) -> HRESULT {
     }
     if !this.is_null() {
         note(this, run, |_| ());
+        stream(this).times.closed();
         hand_over(this, stream(this));
     }
     S_OK
 }
 extern "system" fn begun(this: This, allocator: This, pipeline: This) -> HRESULT {
     drain(this);
+    waits::begun(this);
     reset(this, allocator, pipeline)
 }
 extern "system" fn begun_x(this: This, allocator: This, pipeline: This, flags: u32) -> HRESULT {
     drain(this);
+    waits::begun(this);
     reset_x(this, allocator, pipeline, flags)
 }
 extern "system" fn released(this: This) -> u32 {

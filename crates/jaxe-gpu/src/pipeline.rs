@@ -706,6 +706,14 @@ pub(crate) fn host_pipeline<'a>(this: This) -> Option<&'a host::HostPipeline> {
     make::ready(&pipeline(this).host)
 }
 
+/// The hashes of its shaders, for the log.
+pub(crate) fn programs(this: This) -> String {
+    if this.is_null() {
+        return "none".into();
+    }
+    pipeline(this).shaders.iter().map(|s| s.hash.as_str()).collect::<Vec<_>>().join("+")
+}
+
 /// Inspect without queuing a build, waiting or changing the first-use record.
 pub(crate) fn published_host<'a>(this: This) -> Option<&'a host::HostPipeline> {
     if this.is_null() {
