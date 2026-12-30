@@ -268,9 +268,12 @@ translation has them; the replacement uses
 
 ```hlsl
 RaytracingAccelerationStructure scene : register(t248, space1);
-RayQuery<RAY_FLAG_NONE> q; q.TraceRayInline(scene, flags, mask, ray); ...
+RayQuery<RAY_FLAG_SKIP_PROCEDURAL_PRIMITIVES> q; q.TraceRayInline(scene, flags, mask, ray); ...
 ```
 
+- Every query is declared with `RAY_FLAG_SKIP_PROCEDURAL_PRIMITIVES`, beside the flags its walk needs, as the
+  translation's own are (`emit/rayquery.rs`). The host's structures hold triangles alone, so it leaves no hit
+  out, and the driver need not make code for boxes. `crates/jaxe-shader/tests/ray_flags.rs` checks both.
 - A declaration of a view the translation already declares must name the same place; a different one is refused.
 - A declaration that does not parse, or with no container beside it, is refused; the container beside a refused
   declaration is not used.
