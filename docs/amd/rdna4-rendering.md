@@ -24,6 +24,22 @@ Only native AMD D3D12 devices with PCI device ID 7550 or 7590 (hexadecimal) hono
 
 The probe and binning variants must match the installed base shader digest and bindings. An older pack falls back to its existing policy, including the original binning guard. The separate Radeon lighting option and existing probe optimizer retain their own settings. Changes to translator sources can cause a one-time cache refresh. Trial-specific translation keys include the resolved shader rules and, for DXC, a fingerprint of the tools and pass implementation.
 
+## What the driver answers
+
+Each start asks the driver a few questions of the Agility SDK 1.621 and says the answers in one log line, `card answers`, with the card's vendor and device ID. Nothing uses them yet.
+
+| Answer | What it would allow |
+|---|---|
+| `groups in x of one dispatch` | More than 65,535 without parts, with one group in y and z |
+| `rays sorted by the card` | Shader execution reordering that really reorders |
+| `shader databases of our own` | Pipelines compiled ahead by AMD's offline compiler |
+| `shaders write depth` | Depth textures without a colour twin |
+| `copies in one call` | Copies that may run at the same time |
+| `dump files` | A dump of the running shaders when the card hangs |
+| `fences inside a list` | Waits without another submission |
+
+`not answered` means that `bin\D3D12` or the driver is older than the question.
+
 ## Verification before merging
 
 Run the offline unit suites, then the isolated device tests in separate processes with the matching shader pack and validator. Check both lighting packs and the prior automatic binning guard. Confirm the selected paths in the logs. Validate the compiled shaders with `python -B tools/test_ray_query_guards.py target/shader-replace`.

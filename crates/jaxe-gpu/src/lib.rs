@@ -55,6 +55,7 @@ mod bufobj;
 pub mod bvh;
 mod byteviews;
 pub mod capture;
+mod cardcaps;
 pub mod cardmem;
 #[cfg(feature = "city-screen")]
 pub mod city_screen;
