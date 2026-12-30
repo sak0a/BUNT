@@ -132,6 +132,29 @@ fn a_part_that_waits_for_a_flight_does_not_hold_back_the_one_ahead() {
 }
 
 #[test]
+fn the_last_overlapping_write_decides_a_wait_across_lists() {
+    use crate::queue::Written;
+    let Some(host) = busy_host() else { return };
+    static VALUE: [AtomicU64; 2] = [AtomicU64::new(0), AtomicU64::new(0)];
+    let wait = ValueWait::for_qword(&VALUE[0], 7);
+    let at = VALUE[0].as_ptr().cast::<u8>();
+    let write = |offset, what, bytes| {
+        list(host, |l| l.defer_write(at.wrapping_add(offset), what, bytes))
+    };
+    let good = write(0, Written::Value(7), 8);
+    let bad = write(0, Written::Value(6), 8);
+    let next = write(8, Written::Value(6), 8);
+    let partial = write(4, Written::Value(0), 4);
+    let unknown = write(0, Written::GpuTimestamp, 8);
+    for last in [&bad, &partial, &unknown] {
+        assert_eq!(met_behind(&[&good, last], &wait), None);
+        assert_eq!(met_behind(&[last, &good], &wait), Some([0; 2]));
+    }
+    assert_eq!(met_behind(&[&good, &next], &wait), Some([0; 2]));
+    assert_eq!(met_behind(&[&bad, &next], &wait), None);
+}
+
+#[test]
 fn a_value_shaders_may_write_is_not_known() {
     let Some(host) = busy_host() else { return };
     static VALUE: AtomicU64 = AtomicU64::new(1);
