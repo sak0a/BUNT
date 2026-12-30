@@ -269,17 +269,27 @@ fn a_refusal_stops_the_asking_for_a_while_but_not_what_fits() {
             let title = [vec![1u8; BYTES], vec![2u8; BYTES]];
             REFUSE.store(true, Relaxed);
             let (_, first) = placed(&title[0]);
+            let start = crate::host::now_ms();
             drain(1);
             assert_eq!(first.sent.load(Relaxed), 0);
             assert!(asked() > 0);
+            // Check the real refusal first. Keep a finite future deadline
+            // for the early drains even when this process is descheduled.
+            let future = start + 86_400_000;
+            let until = SHORT_UNTIL.swap(future, Relaxed);
+            assert_ne!(SHORT_MS, 0);
+            assert!((start + SHORT_MS..=crate::host::now_ms() + SHORT_MS).contains(&until));
             drain(2);
             drain(3);
             assert_eq!(asked(), 0, "not at each submission");
+            assert_eq!(SHORT_UNTIL.load(Relaxed), future);
             // Room there is needs no asking: an arena another upload brought.
             memory_is_back();
             REFUSE.store(true, Relaxed);
-            SHORT_UNTIL.store(u64::MAX, Relaxed);
             assert_eq!(drain(4), [COPY]);
+            // The first real copy can also ask for the buffer of zeros.
+            // Only count requests from the next drain.
+            let _ = asked();
             with_queue(|q| q.arena = None);
             SHORT_UNTIL.store(0, Relaxed);
             placed(&title[1]);
