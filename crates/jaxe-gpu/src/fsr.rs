@@ -233,6 +233,9 @@ impl Drop for Runtime {
         // The runtime is gone for good: the cache was cleared, or it was
         // replaced by another one. The runtime's context goes with it.
         let Some(api) = ffx::api() else { return };
+        // On the thread that let go of the last share: the title's where it
+        // makes a context of another kind, else a list's reset.
+        let _at = crate::freeze::work(crate::freeze::Work::Upscaler, 0);
         let context = self.context.get_mut().unwrap_or_else(|e| e.into_inner());
         // SAFETY: a context the runtime made, used by nothing still to run.
         let result = unsafe { api.call(|exports| (exports.destroy)(context, std::ptr::null())) };
@@ -422,11 +425,13 @@ pub(crate) fn create(desc: *const u8) -> (Context, u32) {
         }
     };
     memory("right before the FSR context is made");
+    let began = std::time::Instant::now();
     // SAFETY: the runtime's call with a chain of our descriptions, alive
     // for the call.
     let result = unsafe {
         api.call(|exports| (exports.create)(&mut context, &mut create.header, std::ptr::null()))
     };
+    let took = began.elapsed();
     memory("right after the FSR context is made");
     if result != ffx::OK || context.is_null() {
         return refused("the runtime refused it", result);
@@ -444,6 +449,7 @@ pub(crate) fn create(desc: *const u8) -> (Context, u32) {
             v & 0xFFF
         )),
         runs = running.as_deref().unwrap_or("?"),
+        took_ms = took.as_millis() as u64,
         "FSR: the title's upscaler context made"
     );
     let highlights = highlights::Pass::for_provider(running.as_deref(), title.flags);

@@ -1421,7 +1421,9 @@ impl State {
         let done = unsafe { VirtualAlloc(at as *const _, len, MEM_COMMIT, PAGE_READWRITE) };
         // Preserve the OS error before timing or tracing can call Windows again.
         let failure = done.is_null().then(std::io::Error::last_os_error);
-        add(SYSTEM_NS, started.elapsed().as_nanos() as u64);
+        let took = started.elapsed();
+        add(SYSTEM_NS, took.as_nanos() as u64);
+        crate::freeze::worked(crate::freeze::Work::TitleMemory, took);
         if let Some(error) = failure {
             let commit = system_commit_bytes();
             tracing::error!(
@@ -1453,7 +1455,9 @@ impl State {
         // SAFETY: pages of the arena's reservation that nothing is handed
         // out in and no storage read writes (`give`, `settle`).
         let done = unsafe { VirtualFree(at as *mut _, len, MEM_DECOMMIT) } != 0;
-        add(SYSTEM_NS, started.elapsed().as_nanos() as u64);
+        let took = started.elapsed();
+        add(SYSTEM_NS, took.as_nanos() as u64);
+        crate::freeze::worked(crate::freeze::Work::TitleMemory, took);
         if !done {
             tracing::error!(
                 at = format_args!("{at:#x}"),

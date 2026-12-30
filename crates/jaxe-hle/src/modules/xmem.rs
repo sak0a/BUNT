@@ -81,6 +81,7 @@ pub extern "system" fn XMemVirtualAlloc(
     flags: u64,
     protect: u32,
 ) -> *mut c_void {
+    let _at = title_memory(base as usize);
     let (asked_kind, asked_protect) = (kind, protect);
     let (lowest, highest) = address_range(flags);
     let mut requirements = MEM_ADDRESS_REQUIREMENTS {
@@ -674,6 +675,12 @@ static PHYSICAL: LazyLock<Mutex<Physical>> = LazyLock::new(|| {
     })
 });
 
+/// The title changes its memory on this thread until what this returns is
+/// dropped, the wait for the table included, for the freeze report.
+fn title_memory(at: usize) -> jaxe_gpu::freeze::Under {
+    jaxe_gpu::freeze::work(jaxe_gpu::freeze::Work::TitleMemory, at as u64)
+}
+
 fn physical() -> MutexGuard<'static, Physical> {
     PHYSICAL.lock().unwrap_or_else(|e| e.into_inner())
 }
@@ -687,6 +694,7 @@ pub extern "system" fn XMemAllocatePhysicalPages(
     if count.is_null() || pages.is_null() {
         return 0;
     }
+    let _at = title_memory(0);
     // SAFETY: checked non-null.
     let n = unsafe { *count };
     let Some(size) = n.checked_mul(PAGE).filter(|&s| s > 0) else {
@@ -772,6 +780,7 @@ pub extern "system" fn XMemFreePhysicalPages(n: usize, pages: *const usize) -> B
     if pages.is_null() {
         return 0;
     }
+    let _at = title_memory(0);
     let mut physical = physical();
     for i in 0..n {
         // SAFETY: the title passes `n` page numbers.
@@ -787,6 +796,7 @@ pub extern "system" fn XMemMapPhysicalPages(
     n: usize,
     pages: *const usize,
 ) -> *mut c_void {
+    let _at = title_memory(address as usize);
     map_pages(&mut physical(), address, n, pages)
 }
 
@@ -980,6 +990,7 @@ pub extern "system" fn XMemMapPhysicalPagesScatter(
     if addresses.is_null() {
         return 0;
     }
+    let _at = title_memory(0);
     // Addresses that follow one another and are all mapped or all cleared
     // go to `XMemMapPhysicalPages` as one run: one view for the pages that
     // also follow one another in their section, one call to take a run

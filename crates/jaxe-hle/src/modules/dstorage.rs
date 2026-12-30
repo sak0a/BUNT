@@ -1035,7 +1035,9 @@ fn work(scheduler: &'static Scheduler, reader: usize) {
             set_priority(active);
         }
         let started = frame_trace.then(std::time::Instant::now);
+        let reading = jaxe_gpu::freeze::storage_read();
         let result = execute(&job.request, job.into.as_ref());
+        drop(reading);
         drop(pressure);
         if active != base {
             set_priority(base);

@@ -136,9 +136,12 @@ pub fn written() {
 }
 
 /// Acquires [`saves_lock`] once every previously queued update is on disk.
-fn settled() -> std::sync::MutexGuard<'static, ()> {
+/// The caller, often a title thread, stands through that wait and through
+/// its own look at the folder: both are a save's to the freeze report.
+fn settled() -> (std::sync::MutexGuard<'static, ()>, jaxe_gpu::freeze::Under) {
+    let at = jaxe_gpu::freeze::work(jaxe_gpu::freeze::Work::Save, 0);
     written();
-    saves_lock()
+    (saves_lock(), at)
 }
 
 /// `name` as a file name: letters, digits, `-` and `_` stay, every other
@@ -1247,6 +1250,7 @@ extern "system" fn submit_async(_: This, update: *const Update, block: *mut Asyn
 }
 
 fn write(update: &Update) -> HRESULT {
+    let _at = jaxe_gpu::freeze::work(jaxe_gpu::freeze::Work::Save, 0);
     let started = std::time::Instant::now();
     let hr = update.submit();
     tracing::info!(
@@ -1370,6 +1374,33 @@ mod recovery_tests {
             changes: vec![("extra".into(), Some(b"new".to_vec()))],
         }
         .submit()
+    }
+
+    /// A title thread that asks for its saves while an update is still being
+    /// written waits for it: the freeze watcher sees it stand at a save.
+    #[cfg(windows)]
+    #[test]
+    fn a_wait_for_an_unfinished_save_is_seen_by_the_freeze_watcher() {
+        use jaxe_gpu::freeze::{Work, at_work};
+        use std::sync::atomic::{AtomicU32, Ordering::SeqCst};
+        let asks = AtomicU32::new(0);
+        let unfinished = Turn::take();
+        std::thread::scope(|s| {
+            let asking = s.spawn(|| {
+                // SAFETY: a plain query.
+                let me = unsafe { windows_sys::Win32::System::Threading::GetCurrentThreadId() };
+                asks.store(me, SeqCst);
+                drop(settled());
+                assert_eq!(at_work(me), None);
+            });
+            let until = std::time::Instant::now() + std::time::Duration::from_secs(5);
+            while at_work(asks.load(SeqCst)) != Some(Work::Save) {
+                assert!(std::time::Instant::now() < until, "the wait is not seen");
+                std::thread::sleep(std::time::Duration::from_millis(1));
+            }
+            assert!(!asking.is_finished());
+            drop(unfinished);
+        });
     }
 
     #[cfg(windows)]

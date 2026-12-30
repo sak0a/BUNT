@@ -147,6 +147,7 @@ fn counted<R>(with: impl FnOnce(&mut [Stretch; 2]) -> R) -> R {
 /// A texture of `shape`, which the card writes or does not, was made in `took`
 /// for `by`.
 pub(super) fn made(by: By, shape: Shape, card_writes: bool, took: Duration) {
+    crate::freeze::worked(crate::freeze::Work::HostMemory, took);
     counted(|stretches| {
         for s in stretches {
             s.made(by, shape, card_writes, took);

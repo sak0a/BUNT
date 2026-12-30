@@ -20814,6 +20814,7 @@ impl Host {
         }
         let mut presenter = self.presenter.lock().unwrap_or_else(|e| e.into_inner());
         if presenter.is_none() {
+            let _at = crate::freeze::work(crate::freeze::Work::SwapChain, 0);
             *presenter = match self.presenter(width, height, format) {
                 Ok(p) => Some(p),
                 Err(e) => {
@@ -20825,6 +20826,7 @@ impl Host {
         let p = presenter.as_mut()?;
         p.schedule.begin();
         if (p.width, p.height, p.format) != (width, height, format) {
+            let _at = crate::freeze::work(crate::freeze::Work::SwapChain, 0);
             // Presents sent ahead hold back buffers until they have run.
             settle_now(WHY_SYNC);
             if !crate::fsrfg::proxy_off() {

@@ -390,6 +390,7 @@ pub fn tick_begin() {
     if !jaxe_shader::native::nvidia_4gb() || sleep_on() {
         let _zone = jaxe_tracy::zone!("Reflex: the driver's sleep before the game tick");
         let before = Instant::now();
+        let _at = crate::freeze::work(crate::freeze::Work::DriverSleep, 0);
         // SAFETY: the host device.
         if unsafe { (api.sleep)(api.device as *mut c_void) } != 0 {
             REFUSED.fetch_add(1, Relaxed);

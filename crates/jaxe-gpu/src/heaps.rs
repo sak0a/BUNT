@@ -501,7 +501,10 @@ fn take(
         }
     };
     let began = std::time::Instant::now();
-    let made = create(device, kind, heap_bytes);
+    let made = {
+        let _at = crate::freeze::work(crate::freeze::Work::HostMemory, heap_bytes);
+        create(device, kind, heap_bytes)
+    };
     waited.add(began.elapsed().as_micros() as u64);
     let heap = match made {
         Ok(heap) => heap,
@@ -736,6 +739,7 @@ fn release(kind: usize, heap: Heap) {
     };
     crate::hostmem::heap_of_pieces_gone(place, heap.size);
     COUNT[3].fetch_add(1, Ordering::Relaxed);
+    let _at = crate::freeze::work(crate::freeze::Work::HostMemory, heap.size);
     drop(heap);
 }
 

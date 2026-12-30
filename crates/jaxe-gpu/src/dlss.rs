@@ -1010,6 +1010,7 @@ pub extern "system" fn create_context(
     _alloc: *const c_void,
 ) -> u32 {
     let _zone = jaxe_tracy::zone!("upscaler: create context");
+    let _at = crate::freeze::work(crate::freeze::Work::Upscaler, 0);
     if context.is_null() || desc.is_null() {
         return FFX_PARAMETER;
     }

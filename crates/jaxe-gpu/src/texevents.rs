@@ -1288,6 +1288,7 @@ fn read_late(late: &Late, by_drain: bool) {
     {
         let mut state = late.state();
         if by_drain && matches!(*state, Bytes::Reading(_)) {
+            let _at = crate::freeze::work(crate::freeze::Work::Texture, 0);
             let (waiting, timeout) = late.settled.wait_timeout_while(
                 state, std::time::Duration::from_secs(2), |s| matches!(s, Bytes::Reading(_)),
             ).unwrap_or_else(|e| e.into_inner());
@@ -2011,6 +2012,7 @@ fn make_upload(want: Want) -> Option<Made> {
         return None;
     }
     let host = crate::host::host()?;
+    let _at = crate::freeze::work(crate::freeze::Work::HostMemory, 0);
     Some(match want {
         Want::Own(len) => {
             let (buffer, data) = host.upload_buffer(crate::hostmem::Pool::Upload, len)?;
@@ -2177,6 +2179,7 @@ fn upload_then<R>(len: u64, may: impl Fn(&Queue) -> bool, then: impl FnOnce(&mut
                     gone.extend(q.arena.replace(spare));
                 }
                 Short::Wait => {
+                    let _at = crate::freeze::work(crate::freeze::Work::HostMemory, len);
                     g = ARENA_MADE
                         .wait_timeout(g, std::time::Duration::from_millis(100))
                         .unwrap_or_else(|e| e.into_inner())

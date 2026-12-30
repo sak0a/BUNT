@@ -234,6 +234,7 @@ pub(crate) fn settle(resource: &ID3D12Resource) {
 // its submission time says nothing about the time it took to page a texture.
 fn wait_for(fence: &ID3D12Fence, value: u64) {
     let start = crate::frame_trace::enabled().then(std::time::Instant::now);
+    let _at = crate::freeze::work(crate::freeze::Work::Texture, 0);
     wait_for_residency(fence, value);
     if let Some(start) = start {
         crate::frame_trace::residency(start.elapsed());

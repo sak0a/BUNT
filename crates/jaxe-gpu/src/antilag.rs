@@ -329,7 +329,10 @@ pub fn frame_start() {
             let _ = api.update((&raw mut data).cast());
         }
         let began = guard_on().then(std::time::Instant::now);
-        let result = api.update(std::ptr::null_mut());
+        let result = {
+            let _at = crate::freeze::work(crate::freeze::Work::DriverSleep, 0);
+            api.update(std::ptr::null_mut())
+        };
         let elapsed = began.map(|start| start.elapsed());
         if result.is_ok() {
             UPDATES.fetch_add(1, Relaxed);

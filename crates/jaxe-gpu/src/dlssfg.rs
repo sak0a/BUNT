@@ -1613,6 +1613,8 @@ impl Presenting {
 /// Makes the feature `made` names (NGX's on `list`).
 fn make_feature(list: &ID3D12GraphicsCommandList, made: Made) -> Option<Feature> {
     let _zone = jaxe_tracy::zone!("frame generation: make the feature");
+    let _at = crate::freeze::work(crate::freeze::Work::Upscaler, 0);
+    let began = Instant::now();
     let (picture, render) = (made.picture, made.render);
     // (What the feature takes of the card is in no pool of the account:
     // the system's figures around its making say it.)
@@ -1662,6 +1664,7 @@ fn make_feature(list: &ID3D12GraphicsCommandList, made: Made) -> Option<Feature>
                 hdr10 = made.hdr10,
                 version = %context.provider,
                 card_memory_mb = context.memory / (1 << 20),
+                took_ms = began.elapsed().as_millis() as u64,
                 "FSR frame generation: context made"
             );
         }

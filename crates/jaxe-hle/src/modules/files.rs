@@ -251,6 +251,12 @@ fn widen(mode: *const c_char) -> Vec<u16> {
 type Handle = *mut c_void;
 type File = *mut c_void;
 
+/// The calling title thread stands in a file call until what this returns is
+/// dropped, for the freeze report. (Its error code is left as it is.)
+fn in_a_file_call() -> jaxe_gpu::freeze::Under {
+    jaxe_gpu::freeze::work(jaxe_gpu::freeze::Work::File, 0)
+}
+
 // kernel32 and its file API sets.
 
 pub extern "system" fn CreateFileW(
@@ -262,6 +268,7 @@ pub extern "system" fn CreateFileW(
     flags: u32,
     template: Handle,
 ) -> Handle {
+    let _at = in_a_file_call();
     let p = wide(path);
     host!("kernel32.dll", "CreateFileW": extern "system" fn(*const u16, u32, u32, *const c_void, u32, u32, Handle) -> Handle)(
         p.ptr(),
@@ -283,6 +290,7 @@ pub extern "system" fn CreateFileA(
     flags: u32,
     template: Handle,
 ) -> Handle {
+    let _at = in_a_file_call();
     match narrow(path) {
         Some(p) => {
             host!("kernel32.dll", "CreateFileW": extern "system" fn(*const u16, u32, u32, *const c_void, u32, u32, Handle) -> Handle)(
@@ -317,6 +325,7 @@ pub extern "system" fn CreateFile2(
     disposition: u32,
     params: *const c_void,
 ) -> Handle {
+    let _at = in_a_file_call();
     let p = wide(path);
     host!("kernel32.dll", "CreateFile2": extern "system" fn(*const u16, u32, u32, u32, *const c_void) -> Handle)(
         p.ptr(),
@@ -328,6 +337,7 @@ pub extern "system" fn CreateFile2(
 }
 
 pub extern "system" fn DeleteFileA(path: *const c_char) -> i32 {
+    let _at = in_a_file_call();
     match narrow(path) {
         Some(p) => {
             host!("kernel32.dll", "DeleteFileW": extern "system" fn(*const u16) -> i32)(p.as_ptr())
@@ -339,11 +349,13 @@ pub extern "system" fn DeleteFileA(path: *const c_char) -> i32 {
 }
 
 pub extern "system" fn DeleteFileW(path: *const u16) -> i32 {
+    let _at = in_a_file_call();
     let p = wide(path);
     host!("kernel32.dll", "DeleteFileW": extern "system" fn(*const u16) -> i32)(p.ptr())
 }
 
 pub extern "system" fn RemoveDirectoryW(path: *const u16) -> i32 {
+    let _at = in_a_file_call();
     let p = wide(path);
     host!("kernel32.dll", "RemoveDirectoryW": extern "system" fn(*const u16) -> i32)(p.ptr())
 }
@@ -357,6 +369,7 @@ pub extern "system" fn SetFileAttributesW(path: *const u16, attributes: u32) -> 
 }
 
 pub extern "system" fn GetFileAttributesA(path: *const c_char) -> u32 {
+    let _at = in_a_file_call();
     match narrow(path) {
         Some(p) => {
             host!("kernel32.dll", "GetFileAttributesW": extern "system" fn(*const u16) -> u32)(
@@ -372,6 +385,7 @@ pub extern "system" fn GetFileAttributesA(path: *const c_char) -> u32 {
 }
 
 pub extern "system" fn CreateDirectoryW(path: *const u16, security: *const c_void) -> i32 {
+    let _at = in_a_file_call();
     let p = wide(path);
     host!("kernel32.dll", "CreateDirectoryW": extern "system" fn(*const u16, *const c_void) -> i32)(
         p.ptr(),
@@ -384,6 +398,7 @@ pub extern "system" fn GetFileAttributesExW(
     level: i32,
     info: *mut c_void,
 ) -> i32 {
+    let _at = in_a_file_call();
     let p = wide(path);
     host!("kernel32.dll", "GetFileAttributesExW": extern "system" fn(*const u16, i32, *mut c_void) -> i32)(
         p.ptr(),
@@ -393,6 +408,7 @@ pub extern "system" fn GetFileAttributesExW(
 }
 
 pub extern "system" fn GetFileAttributesW(path: *const u16) -> u32 {
+    let _at = in_a_file_call();
     let p = wide(path);
     host!("kernel32.dll", "GetFileAttributesW": extern "system" fn(*const u16) -> u32)(p.ptr())
 }
@@ -403,6 +419,7 @@ pub extern "system" fn GetDiskFreeSpaceExW(
     total: *mut u64,
     free: *mut u64,
 ) -> i32 {
+    let _at = in_a_file_call();
     let p = wide(path);
     host!("kernel32.dll", "GetDiskFreeSpaceExW": extern "system" fn(*const u16, *mut u64, *mut u64, *mut u64) -> i32)(
         p.ptr(),
@@ -421,6 +438,7 @@ pub extern "system" fn GetDiskFreeSpaceW(
     free_clusters: *mut u32,
     clusters: *mut u32,
 ) -> i32 {
+    let _at = in_a_file_call();
     let mut p = wide(root);
     if let Some(host) = &mut p.1
         && let [letter, colon, sep, ..] = host[..]
@@ -439,6 +457,7 @@ pub extern "system" fn GetDiskFreeSpaceW(
 }
 
 pub extern "system" fn FindFirstFileW(path: *const u16, data: *mut c_void) -> Handle {
+    let _at = in_a_file_call();
     let p = wide(path);
     host!("kernel32.dll", "FindFirstFileW": extern "system" fn(*const u16, *mut c_void) -> Handle)(
         p.ptr(),
@@ -454,6 +473,7 @@ pub extern "system" fn FindFirstFileExW(
     filter: *mut c_void,
     flags: u32,
 ) -> Handle {
+    let _at = in_a_file_call();
     let p = wide(path);
     host!("kernel32.dll", "FindFirstFileExW": extern "system" fn(*const u16, i32, *mut c_void, i32, *mut c_void, u32) -> Handle)(
         p.ptr(),
@@ -466,6 +486,7 @@ pub extern "system" fn FindFirstFileExW(
 }
 
 pub extern "system" fn MoveFileExW(from: *const u16, to: *const u16, flags: u32) -> i32 {
+    let _at = in_a_file_call();
     let (from, to) = (wide(from), wide(to));
     host!("kernel32.dll", "MoveFileExW": extern "system" fn(*const u16, *const u16, u32) -> i32)(
         from.ptr(),
@@ -506,6 +527,7 @@ pub extern "C" fn _wfopen_s(out: *mut File, path: *const u16, mode: *const u16) 
 }
 
 pub extern "C" fn _wfsopen(path: *const u16, mode: *const u16, share: i32) -> File {
+    let _at = in_a_file_call();
     let p = wide(path);
     host!("ucrtbase.dll", "_wfsopen": extern "C" fn(*const u16, *const u16, i32) -> File)(
         p.ptr(),
@@ -531,6 +553,7 @@ pub extern "system" fn ReadFile(
     read: *mut u32,
     overlapped: *mut c_void,
 ) -> i32 {
+    let _at = in_a_file_call();
     use windows_sys::Win32::Foundation::{ERROR_IO_PENDING, GetLastError, SetLastError};
     // Opened before the read; the consumers of the bytes are told once they
     // are in, whether the read succeeded or failed (part may be written).
@@ -579,6 +602,7 @@ pub extern "system" fn ReadFile(
 /// own writes. Returns the items read, as the CRT does; the bytes of a
 /// partial last item are copied too, as the CRT leaves them.
 pub extern "C" fn fread(buffer: *mut u8, size: usize, count: usize, stream: File) -> usize {
+    let _at = in_a_file_call();
     let read = host!("ucrtbase.dll", "fread": extern "C" fn(*mut u8, usize, usize, File) -> usize);
     let total = size.saturating_mul(count);
     if buffer.is_null() || total == 0 {
@@ -794,4 +818,36 @@ pub(crate) fn module() -> HleModule {
             },
         ],
     }
+}
+
+/// A title thread that stands in one of its file calls is seen there while it
+/// lasts, and not after it.
+#[cfg(all(test, windows))]
+#[test]
+fn a_file_call_that_lasts_is_seen_by_the_freeze_watcher() {
+    use jaxe_gpu::freeze::{Work, at_work};
+    use std::io::Write as _;
+    use std::os::windows::io::AsRawHandle as _;
+    use std::sync::atomic::{AtomicU32, Ordering::SeqCst};
+    let (from, mut to) = std::io::pipe().unwrap();
+    let reader = AtomicU32::new(0);
+    std::thread::scope(|s| {
+        let reads = s.spawn(|| {
+            let (mut byte, mut read) = (0u8, 0u32);
+            // SAFETY: a plain query.
+            let me = unsafe { windows_sys::Win32::System::Threading::GetCurrentThreadId() };
+            reader.store(me, SeqCst);
+            let done = ReadFile(from.as_raw_handle(), &mut byte, 1, &mut read, std::ptr::null_mut());
+            assert_eq!((done, byte, read), (1, 7, 1));
+            assert_eq!(at_work(me), None);
+        });
+        let until = std::time::Instant::now() + std::time::Duration::from_secs(5);
+        let seen = || at_work(reader.load(SeqCst)) == Some(Work::File);
+        while !seen() && std::time::Instant::now() < until {
+            std::thread::sleep(std::time::Duration::from_millis(1));
+        }
+        let (seen, under_way) = (seen(), !reads.is_finished());
+        to.write_all(&[7]).unwrap();
+        assert!(seen && under_way, "seen {seen}, under way {under_way}");
+    });
 }
