@@ -328,8 +328,8 @@ mod tests {
                 log.lines().filter(|l| l.contains("a heap was long to make")).collect();
             assert_eq!(told.len(), 3, "{log}");
             assert!(told[0].contains("kind=Upload mib=128 ms="), "{log}");
-            assert!(told[0].ends_with("frame_thread=true"), "{log}");
-            assert!(told[1].ends_with("frame_thread=false"), "{log}");
+            assert!(told[0].contains(" frame_thread=true "), "{log}");
+            assert!(told[1].contains(" frame_thread=false "), "{log}");
             // One nobody waits for.
             assert!(told[2].contains("kind=Card mib=8 ms="), "{log}");
             assert!(told[2].contains("thread=\"makes ahead\""), "{log}");

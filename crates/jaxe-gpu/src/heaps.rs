@@ -64,6 +64,7 @@ pub(crate) mod apart;
 pub(crate) mod copies;
 #[cfg(test)]
 pub(crate) mod stand_in;
+mod upload;
 
 /// A heap's size, and the largest buffer cut from one (larger ones are
 /// committed, as before).
@@ -167,8 +168,14 @@ fn heap_size_of(kind: Kind, len: u64) -> u64 {
         Kind::OwnedCopy | Kind::UploadedCopy | Kind::TightOwned | Kind::TightUploaded => copies::capacity(),
         Kind::Card => configured_card_heap().size_for(len),
         Kind::Shared if quick_shared() => SHARED_HEAP,
-        Kind::Upload | Kind::ReadBack | Kind::Shared => HEAP,
+        Kind::Upload => upload::heap(),
+        Kind::ReadBack | Kind::Shared => HEAP,
     }
+}
+
+/// How many empty heaps of `kind` stay beside each other, the spare among them.
+fn kept_empty(kind: usize) -> usize {
+    if kind == Kind::Upload as usize { upload::spares() } else { ahead::wanted_of(kind) }
 }
 
 /// `JAXE_PC_HEAPS_QUICK` (on by default, `0` or `off` turns it off): a heap
@@ -262,6 +269,18 @@ pub(crate) enum Kind {
 const KINDS: usize = 9;
 
 impl Kind {
+    const ALL: [Kind; KINDS] = [
+        Kind::Card,
+        Kind::Upload,
+        Kind::ReadBack,
+        Kind::Shared,
+        Kind::CardTilesFixed,
+        Kind::OwnedCopy,
+        Kind::UploadedCopy,
+        Kind::TightOwned,
+        Kind::TightUploaded,
+    ];
+
     fn tight(self) -> bool {
         matches!(self, Kind::TightOwned | Kind::TightUploaded)
     }
@@ -314,8 +333,8 @@ struct Pool {
     refused: crate::oom::Pause,
     /// The one empty spare heap and the timestamp (`now_ms`) when its final piece was returned.
     spare: Option<(usize, u64)>,
-    /// Empty heaps beside the spare that are kept ready for ray tracing's chunks ([`ahead`]),
-    /// each with the time it was made or emptied at.
+    /// Empty heaps beside the spare that are kept ready for ray tracing's chunks ([`ahead`]) or,
+    /// where they are small, for uploads ([`upload`]), each with the time it was made or emptied at.
     ahead: Vec<(usize, u64)>,
 }
 // SAFETY: D3D12 heaps are free-threaded.
@@ -379,6 +398,11 @@ impl Pool {
     fn empty_since(&self, i: usize) -> Option<u64> {
         let mut kept = self.spare.iter().chain(&self.ahead);
         kept.find(|(slot, _)| *slot == i).map(|&(_, since)| since)
+    }
+
+    /// The one of them that has been empty longest.
+    fn oldest_empty(&self) -> Option<(usize, u64)> {
+        self.spare.iter().chain(&self.ahead).min_by_key(|(_, since)| *since).copied()
     }
 
     /// Heap `i` is not one kept empty any more.
@@ -588,7 +612,7 @@ fn put_back(kind: usize, heap: usize, mut at: u64, mut len: u64) {
         if pool.spare.is_none() {
             pool.spare = Some((heap, now));
             None
-        } else if pool.empties() < ahead::wanted_of(kind) {
+        } else if pool.empties() < kept_empty(kind) {
             pool.ahead.push((heap, now));
             None
         } else {
@@ -699,6 +723,9 @@ pub(crate) fn trim_empty(now: u64, regular_idle_ms: Option<u64>, urgent: bool) -
             let min_idle_ms = if urgent && is_card_kind(kind) {
                 0
             } else if let Some(idle) = regular_idle_ms {
+                if kind == Kind::Upload as usize && !upload::gives_way(idle) {
+                    continue;
+                }
                 idle
             } else {
                 continue;
@@ -735,6 +762,7 @@ fn release(kind: usize, heap: Heap) {
     };
     crate::hostmem::heap_of_pieces_gone(place, heap.size);
     COUNT[3].fetch_add(1, Ordering::Relaxed);
+    apart::gone(&Kind::ALL[kind]);
     let _at = crate::freeze::work(crate::freeze::Work::HostMemory, heap.size);
     drop(heap);
 }
@@ -763,6 +791,11 @@ pub(crate) fn may_have_spare() -> bool {
 
 const NORMAL_SPARE_MS: u64 = 60_000;
 
+/// How long the empty heaps of the PC's memory stay with enough of it.
+fn normal_spare_ms() -> u64 {
+    ram_spare_ms(None)
+}
+
 fn ram_spare_ms(headroom: Option<(u64, u64)>) -> u64 {
     // Physical pages can still be plentiful when Windows refuses another
     // commit (1455). Use the same emergency threshold as cardmem::auto.
@@ -778,29 +811,36 @@ fn ram_spare_ms(headroom: Option<(u64, u64)>) -> u64 {
     crate::host::ram_idle_ms(available, timeouts)
 }
 
-/// Releases empty spare heaps whose idle age exceeds their timeout.
-/// RAM-backed heaps (`Upload`, `ReadBack`, `Shared`) track RAM and commit headroom;
-/// `Card` keeps the 60 s timeout. Called from the background pipeline-blobs worker thread.
+/// Releases empty spare heaps whose idle age exceeds their timeout, one of each kind at a call.
+/// RAM-backed heaps (`Upload`, `ReadBack`, `Shared`) track RAM and commit headroom, and those for
+/// uploads the switch for them ([`upload`]); `Card` keeps the 60 s timeout. Called from the
+/// background pipeline-blobs worker thread.
 pub(crate) fn release_idle(now: u64, available: Option<(u64, u64)>) {
     let ram_ms = ram_spare_ms(available);
     let released = {
         let mut pools = pools();
         std::array::from_fn::<_, KINDS, _>(|kind| {
             let pool = &mut pools[kind];
-            let (index, since) = pool.spare?;
             // (Kept ready for ray tracing: the thread would make it again.)
             if pool.empties() <= ahead::wanted_of(kind) {
                 return None;
             }
+            let (index, since) = if kind == Kind::Upload as usize {
+                pool.oldest_empty()?
+            } else {
+                pool.spare?
+            };
             let timeout = if is_card_kind(kind) {
                 NORMAL_SPARE_MS
+            } else if kind == Kind::Upload as usize {
+                upload::idle_ms(ram_ms, normal_spare_ms())?
             } else {
                 ram_ms
             };
             if now.saturating_sub(since) < timeout {
                 return None;
             }
-            pool.spare = None;
+            pool.no_spare(index);
             pool.heaps[index].take()
         })
     };

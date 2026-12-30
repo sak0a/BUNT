@@ -88,6 +88,9 @@ pub(crate) fn make(device: &ID3D12Device, desc: &D3D12_HEAP_DESC, kind: &dyn Deb
         landed: crate::host::finished().saturating_sub(landed),
     };
     ALL.add(&took);
+    if desc.Properties.Type == D3D12_HEAP_TYPE_UPLOAD {
+        UPLOADS.fetch_add(1, Relaxed);
+    }
     took.tell(kind, desc.SizeInBytes);
     made
 }
@@ -181,6 +184,33 @@ const LONG_US: u64 = 16_000;
 /// So many of them at most; [`line`] counts them all.
 const LONG_SAID: u64 = 100;
 
+/// By kind of heap as the log names it: when the last one was let go of (host ms), by which thread,
+/// and how many were.
+static LET_GO: Mutex<Vec<(String, u64, String, u64)>> = Mutex::new(Vec::new());
+
+fn thread() -> String {
+    std::thread::current().name().unwrap_or("of the title's").to_owned()
+}
+
+/// A heap of `kind` is about to be let go of. Told with the next one that is long to make: made
+/// again soon after, it need not have gone.
+pub(super) fn gone(kind: &dyn Debug) {
+    let (kind, now) = (format!("{kind:?}"), crate::host::now_ms());
+    let mut all = LET_GO.lock().unwrap_or_else(|e| e.into_inner());
+    match all.iter_mut().find(|g| g.0 == kind) {
+        Some(g) => (g.1, g.2, g.3) = (now, thread(), g.3 + 1),
+        None => all.push((kind, now, thread(), 1)),
+    }
+}
+
+/// How long ago the last of `kind` went (ms), by which thread, and how many went so far.
+fn last_gone(kind: &dyn Debug) -> Option<(u64, String, u64)> {
+    let kind = format!("{kind:?}");
+    let all = LET_GO.lock().unwrap_or_else(|e| e.into_inner());
+    let (_, at, by, count) = all.iter().find(|g| g.0 == kind)?;
+    Some((crate::host::now_ms().saturating_sub(*at), by.clone(), *count))
+}
+
 /// What one heap's making took, and what the card did meanwhile.
 struct Took {
     us: u64,
@@ -204,6 +234,7 @@ impl Took {
     fn tell(&self, kind: &dyn Debug, bytes: u64) {
         static SAID: AtomicU64 = AtomicU64::new(0);
         if self.us > LONG_US && SAID.fetch_add(1, Relaxed) < LONG_SAID {
+            let gone = last_gone(kind);
             tracing::info!(
                 ?kind,
                 mib = bytes >> 20,
@@ -213,6 +244,9 @@ impl Took {
                 landed = self.landed,
                 thread = std::thread::current().name().unwrap_or("of the title's"),
                 frame_thread = crate::freeze::in_the_frame(),
+                last_released_ms_ago = gone.as_ref().map(|g| g.0),
+                released_by = gone.as_ref().map(|g| g.1.as_str()),
+                released = gone.as_ref().map_or(0, |g| g.2),
                 "a heap was long to make"
             );
         }
@@ -228,6 +262,9 @@ struct All([AtomicU64; 10]);
 const REFUSED: usize = 9;
 
 static ALL: All = All([const { AtomicU64::new(0) }; 10]);
+
+/// Heaps of upload memory among them.
+static UPLOADS: AtomicU64 = AtomicU64::new(0);
 
 impl All {
     fn add(&self, took: &Took) {
@@ -276,6 +313,8 @@ pub(crate) fn line() {
         apart_over_16_ms = apart_over,
         apart_card_stood = apart_stood,
         apart_refused = refused,
+        upload_made = UPLOADS.load(Relaxed),
+        upload_released = last_gone(&super::Kind::Upload).map_or(0, |g| g.2),
         "heaps made by any thread, since the start (JAXE_HEAPS_APART)"
     );
 }

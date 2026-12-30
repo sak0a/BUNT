@@ -28,7 +28,9 @@ Search for `hitch attribution` to see the dominant signal, the busiest submissio
 
 A `slow submission begin` line says what the stage `begin` was made of, from 20 ms (5 ms in a bench build): `slots_us` and `returned` are view slots the title freed that went back to its pool, `lingers_us` the slots of released textures that wait for the lists that may read them (their time lies in the stage `texture_send`, and `total_us` has it too), `descriptors_us` views that waited for a texture and `objects_us` uploads into textures.
 
-A heap that a thread had to make in need and that took more than 16 ms is told as `a heap was long to make`, with its kind, its size and whether one of the frame's threads waited (`frame_thread`). `heaps made while their taker waited` counts all of them.
+A heap that a thread had to make in need and that took more than 16 ms is told as `a heap was long to make`, with its kind, its size and whether one of the frame's threads waited (`frame_thread`). `last_released_ms_ago` and `released_by` say when the last heap of that kind was let go of and by which thread: made again soon after, it need not have gone. `heaps made while their taker waited` counts all of them.
+
+A new heap of upload memory can hold up everything else, also on a thread nobody waits for. `JAXE_UPLOAD_HEAP_MB=32` (or 64, instead of 128) makes them smaller and keeps as much empty memory as before. `JAXE_UPLOAD_SPARE_S` is the time after which an empty one goes back, 0 for never (60 s otherwise, 20 on a PC with 24 GB or less). Both give way where memory is short. The line `heaps made by any thread` counts them in `upload_made` and `upload_released`.
 
 The order of `stages_us` is defined by [submitzones.rs](../crates/jaxe-gpu/src/submitzones.rs). Each reader keeps an independent baseline. These figures represent time charged to a stage during the interval and can span a frame boundary. The present's own time counts for the frame it ends. Setting `JAXE_FRAME_TRACE=1` writes every frame and can produce large logs. The default automatic mode retains context around detected events.
 
