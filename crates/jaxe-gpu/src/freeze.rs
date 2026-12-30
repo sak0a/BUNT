@@ -125,6 +125,13 @@ pub fn i_am(role: Role) {
 /// none (`crate::reflex`). 0: not yet.
 static TICK_AT: AtomicU64 = AtomicU64::new(0);
 
+/// Whether the calling thread has a part in the frame ([`i_am`]).
+pub(crate) fn in_the_frame() -> bool {
+    // SAFETY: a plain query.
+    let me = unsafe { windows_sys::Win32::System::Threading::GetCurrentThreadId() };
+    THREADS.iter().any(|t| t.load(Relaxed) == me)
+}
+
 /// The frame threads, each once, under its first role.
 fn threads() -> [u32; KEYS] {
     let mut ids = THREADS.each_ref().map(|t| t.load(Relaxed));

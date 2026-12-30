@@ -183,6 +183,26 @@ impl Waited {
     }
 }
 
+/// From here on a heap made in need is told by itself: its taker is late for the frame.
+const LONG_US: u64 = 16_000;
+/// So many of them at most; [`line`] counts them all.
+const LONG_SAID: u64 = 100;
+
+/// Tells a heap that took long: its kind and size, and whether one of the frame's threads
+/// waited for it.
+pub(super) fn long(kind: Kind, size: u64, us: u64) {
+    static SAID: AtomicU64 = AtomicU64::new(0);
+    if us > LONG_US && SAID.fetch_add(1, Ordering::Relaxed) < LONG_SAID {
+        tracing::info!(
+            ?kind,
+            mib = size >> 20,
+            ms = us / 1000,
+            frame_thread = crate::freeze::in_the_frame(),
+            "a heap was long to make while its taker waited"
+        );
+    }
+}
+
 /// Says what the heaps made in need cost, if any was made since the last call. In every build:
 /// it sizes what `JAXE_RT_TILE_AHEAD` can win before it is turned on.
 pub(crate) fn line() {
@@ -315,6 +335,46 @@ mod tests {
         filled(&bench, 2, true);
         assert_eq!(trim_empty(now + 60_000, Some(1_000), false).0, 2);
         assert_eq!((calls(), empties()), ((4, 4), 0));
+    }
+
+    /// A heap that takes long is told with its kind and with who waited, and
+    /// a quick one is not.
+    #[test]
+    fn a_heap_that_holds_a_frame_s_thread_is_named() {
+        if let Some(log) =
+            crate::host::test_card::apart_log(&[("JAXE_LOG", "info"), ("NO_COLOR", "1")])
+        {
+            let told: Vec<_> =
+                log.lines().filter(|l| l.contains("a heap was long to make")).collect();
+            assert_eq!(told.len(), 2, "{log}");
+            assert!(told[0].contains("kind=Upload mib=128 ms="), "{log}");
+            assert!(told[0].ends_with("frame_thread=true"), "{log}");
+            assert!(told[1].ends_with("frame_thread=false"), "{log}");
+            return;
+        }
+        let bench = Bench::new();
+        jaxe_core::logging::init();
+        let slow = || {
+            next(|| {
+                std::thread::sleep(std::time::Duration::from_millis(30));
+                windows::Win32::Foundation::S_OK
+            });
+        };
+        let upload = || take(&bench.device, Kind::Upload, MOST, &OTHERS).unwrap();
+        crate::freeze::i_am(crate::freeze::Role::Submit);
+        slow();
+        let first = upload();
+        // Room for three more in that one, then one that is quick to make.
+        let rest: Vec<_> = (0..4).map(|_| upload()).collect();
+        assert_eq!(calls().0, 2);
+        std::thread::scope(|s| {
+            s.spawn(|| {
+                slow();
+                assert!(tiles(&bench.device, KIND, RayTracing, CHUNK).is_some());
+            });
+        });
+        drop((first, rest));
+        jaxe_core::logging::flush();
     }
 
     #[test]

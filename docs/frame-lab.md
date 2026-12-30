@@ -28,6 +28,8 @@ Search for `hitch attribution` to see the dominant signal, the busiest submissio
 
 A `slow submission begin` line says what the stage `begin` was made of, from 20 ms (5 ms in a bench build): `slots_us` and `returned` are view slots the title freed that went back to its pool, `descriptors_us` views that waited for a texture and `objects_us` uploads into textures.
 
+A heap that a thread had to make in need and that took more than 16 ms is told as `a heap was long to make`, with its kind, its size and whether one of the frame's threads waited (`frame_thread`). `heaps made while their taker waited` counts all of them.
+
 The order of `stages_us` is defined by [submitzones.rs](../crates/jaxe-gpu/src/submitzones.rs). Each reader keeps an independent baseline. These figures represent time charged to a stage during the interval and can span a frame boundary. The present's own time counts for the frame it ends. Setting `JAXE_FRAME_TRACE=1` writes every frame and can produce large logs. The default automatic mode retains context around detected events.
 
 ## Naming a freeze

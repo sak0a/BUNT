@@ -505,7 +505,9 @@ fn take(
         let _at = crate::freeze::work(crate::freeze::Work::HostMemory, heap_bytes);
         create(device, kind, heap_bytes)
     };
-    waited.add(began.elapsed().as_micros() as u64);
+    let us = began.elapsed().as_micros() as u64;
+    waited.add(us);
+    ahead::long(kind, heap_bytes, us);
     let heap = match made {
         Ok(heap) => heap,
         Err(code) => {

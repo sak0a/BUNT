@@ -3437,11 +3437,16 @@ pub(crate) mod test_card {
 
     /// [`apart`], the process started with the switches `set`.
     pub(crate) fn apart_with(set: &[(&str, &str)]) -> bool {
+        apart_log(set).is_some()
+    }
+
+    /// [`apart_with`], with what the other process wrote to its log.
+    pub(crate) fn apart_log(set: &[(&str, &str)]) -> Option<String> {
         let thread = std::thread::current();
         let name = thread.name().expect("a test's thread has the test's name");
         if std::env::var(CHILD).is_ok_and(|child| child == name) {
             none();
-            return false;
+            return None;
         }
         let out = std::process::Command::new(std::env::current_exe().unwrap())
             .args(["--exact", name, "--nocapture"])
@@ -3449,13 +3454,13 @@ pub(crate) mod test_card {
             .env(CHILD, name)
             .output()
             .unwrap();
-        let log = String::from_utf8_lossy(&out.stdout);
+        let told = String::from_utf8_lossy(&out.stdout);
+        let log = String::from_utf8_lossy(&out.stderr).into_owned();
         assert!(
-            out.status.success() && log.contains("test result: ok. 1 passed"),
-            "{log}\n{}",
-            String::from_utf8_lossy(&out.stderr)
+            out.status.success() && told.contains("test result: ok. 1 passed"),
+            "{told}\n{log}"
         );
-        true
+        Some(log)
     }
 
     /// The object at `object`, which stands in for one of the host's, as the
