@@ -48,7 +48,9 @@ use windows::Win32::Graphics::Direct3D12::*;
 use windows::Win32::Graphics::Dxgi::Common::DXGI_FORMAT;
 use windows::core::PCSTR;
 
+mod handover;
 mod usage;
+pub use handover::{Taken, take_lists};
 
 use super::Shader;
 use super::host::GraphicsState;

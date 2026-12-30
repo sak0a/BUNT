@@ -1141,6 +1141,7 @@ pub(crate) fn missing_cause(this: This) -> crate::work::Miss {
 }
 mod offline;
 pub use blobs::repair::{Repair, repair_pipelines};
+pub use created::{Taken, take_lists};
 pub(crate) use make::take_longest_wait;
 mod opening;
 mod samplers;

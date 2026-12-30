@@ -17,7 +17,7 @@ use std::path::Path;
 use std::sync::{Mutex, OnceLock};
 
 const DIRECTORY: &str = "opening-compute-v1";
-const SLOW_FILE: &str = "slow-compute-keys.txt";
+pub(super) const SLOW_FILE: &str = "slow-compute-keys.txt";
 
 pub(super) fn enabled() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
@@ -105,7 +105,7 @@ pub(super) fn previous() -> Option<&'static HashSet<String>> {
     Some(keys)
 }
 
-fn write(dir: &Path, mut keys: Vec<String>) -> io::Result<()> {
+pub(super) fn write(dir: &Path, mut keys: Vec<String>) -> io::Result<()> {
     fs::create_dir_all(dir)?;
     keys.sort_unstable();
     keys.dedup();
@@ -114,6 +114,21 @@ fn write(dir: &Path, mut keys: Vec<String>) -> io::Result<()> {
     let tmp = dir.join(format!("{digest}.{}.tmp", std::process::id()));
     fs::write(&tmp, body)?;
     fs::rename(tmp, dir.join(format!("{digest}.keys")))
+}
+
+/// Adds the opening scenes recorded in `from` to those in `to`, as far as `known`
+/// has their pipelines (`super::created::take_lists`). How many `to` had not.
+pub(super) fn take_over(from: &Path, to: &Path, known: &HashSet<String>) -> io::Result<usize> {
+    let own = read(&to.join(DIRECTORY));
+    let new: Vec<_> = read(&from.join(DIRECTORY))
+        .into_iter()
+        .filter(|key| known.contains(key) && !own.contains(key))
+        .collect();
+    let count = new.len();
+    if count > 0 {
+        write(&to.join(DIRECTORY), new)?;
+    }
+    Ok(count)
 }
 
 pub(super) fn record(keys: Vec<String>) {

@@ -325,7 +325,7 @@ fn earlier_run(dir: &std::path::Path, records: &[(&str, u32)]) -> Vec<String> {
 fn quad_variants_drawn_before_are_made_again_and_no_others() {
     const CHILD: &str = "JAXE_TEST_QUAD_START";
     let Ok(case) = env::var(CHILD) else {
-        for case in ["play", "offline"] {
+        for case in ["play", "offline", "new folder"] {
             let out = std::process::Command::new(env::current_exe().unwrap())
                 .args([
                     "--exact",
@@ -347,6 +347,15 @@ fn quad_variants_drawn_before_are_made_again_and_no_others() {
     fs::write(dir.join("quad-pipelines.txt"), format!("{}\n", keys[0])).unwrap();
     let drawn = [keys[0].clone(), quad_key(&keys[0]), keys[1].clone()];
     fs::write(dir.join("drawn-pipelines.txt"), drawn.join("\n") + "\n").unwrap();
+    let dir = if case == "new folder" {
+        // The same history, taken over: the start is that of the old folder.
+        let new = dir.join("new cache/pipelines");
+        let taken = pipeline::take_lists(&dir, new.parent().unwrap()).unwrap();
+        assert_eq!((taken.created, taken.quads, taken.drawn), (3, 1, 3));
+        new
+    } else {
+        dir
+    };
     pipeline::use_pipeline_cache(dir.clone());
     if case == "offline" {
         // (Nothing here can be created, which is no failure of the driver.)

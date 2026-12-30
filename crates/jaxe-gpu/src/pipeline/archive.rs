@@ -77,7 +77,7 @@ fn valid(name: &str, data: &[u8]) -> bool {
     })
 }
 
-fn local(path: &Path) -> Result<()> {
+pub(super) fn local(path: &Path) -> Result<()> {
     let meta = fs::symlink_metadata(path)?;
     ensure!(!meta.is_symlink(), "linked cache entry");
     #[cfg(windows)]

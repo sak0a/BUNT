@@ -233,6 +233,14 @@ enum Command {
         #[arg(long)]
         restore: bool,
     },
+    /// Give a new cache folder the lists of what the title drew before, from
+    /// another one. Never compiled code. Close the game first.
+    TakePipelineLists {
+        /// The cache folder to take them from.
+        from: PathBuf,
+        /// The one that gets them. It keeps every list it has.
+        to: PathBuf,
+    },
     /// Check cached driver pipelines offline. Close the game first.
     RepairPipelines {
         /// Rename damaged entries to .damaged for rebuilding on next use.
@@ -493,6 +501,22 @@ fn main() -> Result<()> {
         } => {
             let count = jaxe_gpu::pipeline::archive::transfer(&root, &file, &identity, restore)?;
             println!("{count}");
+            Ok(())
+        }
+        Command::TakePipelineLists { from, to } => {
+            let taken = jaxe_gpu::pipeline::take_lists(&from, &to)?;
+            println!(
+                "Pipelines taken  created {}  drawn {}  used {}  first drawn {}  quad masks {}  \
+                 opening compute {}  slow compute {}  not known here {}",
+                taken.created,
+                taken.drawn,
+                taken.used,
+                taken.hot,
+                taken.quads,
+                taken.opening,
+                taken.slow,
+                taken.unknown
+            );
             Ok(())
         }
         Command::RepairPipelines { apply } => {
