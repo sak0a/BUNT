@@ -166,6 +166,7 @@ fn choices() -> Vec<(Feature, bool)> {
         (Feature::UploadUsed, crate::shadow::close_ways()[0]),
         (Feature::UploadRanges, crate::shadow::close_ways()[1]),
         (Feature::TableChanged, table_changed(false)),
+        (Feature::SlotSpread, crate::slotfree::spread()),
     ]
 }
 

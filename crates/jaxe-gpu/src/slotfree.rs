@@ -105,9 +105,11 @@ const CHUNK: usize = 16;
 
 /// `JAXE_SLOT_SPREAD` (on by default, `0` or `off`: off): a burst of ready
 /// slots goes back in parts (module comment).
-fn spread() -> bool {
+pub(crate) fn spread() -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    crate::perf_flags::env_bool(&ON, "JAXE_SLOT_SPREAD", "a burst of freed view slots goes back to the title's pool in parts")
+    const WHAT: &str = "a burst of freed view slots goes back to the title's pool in parts";
+    let usual = crate::perf_flags::env_bool(&ON, "JAXE_SLOT_SPREAD", WHAT);
+    crate::turns::on(crate::turns::Feature::SlotSpread, usual)
 }
 
 /// Who gives slots back.
@@ -404,7 +406,11 @@ fn take(q: &mut Queue, by: By, spent: Duration) -> ((Vec<u64>, u64, u64), bool) 
     if whole {
         (q.take_ready(frame, started, finished, allow_early), true)
     } else {
-        (q.take_part(by, frame, started, finished, spent), false)
+        let taken = q.take_part(by, frame, started, finished, spent);
+        if cfg!(feature = "bench") && q.ready(finished) > 0 {
+            crate::turns::acted("slot-spread");
+        }
+        (taken, false)
     }
 }
 
@@ -752,6 +758,8 @@ mod tests {
     /// the parts, step by step. `cost`: what giving one back takes.
     struct Both {
         cost: Duration,
+        /// Frames after which the parts and the way before take turns.
+        turn: Option<u64>,
         old: Queue,
         new: Queue,
         frame: u64,
@@ -767,7 +775,7 @@ mod tests {
     impl Both {
         fn new(cost: Duration) -> Self {
             let (old, new) = (Queue::new(), Queue::new());
-            Both { cost, old, new, frame: 0, started: 1, back: Default::default(), most: [0; 2], kept: 0 }
+            Both { cost, turn: None, old, new, frame: 0, started: 1, back: Default::default(), most: [0; 2], kept: 0 }
         }
 
         fn step(&mut self, old: Vec<u64>, new: Vec<u64>) {
@@ -782,6 +790,14 @@ mod tests {
             assert!(self.kept <= CARRY);
         }
 
+        fn part(&mut self, by: By, finished: u64, spent: Duration) -> Vec<u64> {
+            let (frame, started) = (self.frame, self.started);
+            if self.turn.is_some_and(|n| frame / n % 2 == 0) {
+                return self.new.take_ready(frame, started, finished, true).0;
+            }
+            self.new.take_part(by, frame, started, finished, spent).0
+        }
+
         /// A frame in which the title frees `frees` slots, with four
         /// submissions; the card is two frames behind.
         fn frame(&mut self, frees: usize) {
@@ -792,7 +808,7 @@ mod tests {
                 self.new.push(slot, self.frame);
                 let finished = self.started.saturating_sub(8);
                 let old = self.old.take_ready(self.frame, self.started, finished, true).0;
-                let new = self.new.take_part(By::Free, self.frame, self.started, finished, Duration::ZERO).0;
+                let new = self.part(By::Free, finished, Duration::ZERO);
                 self.step(old, new);
             }
             let mut sent = 0;
@@ -801,7 +817,7 @@ mod tests {
                 let old = self.old.take_ready(self.frame, self.started, finished, true).0;
                 let (mut new, mut spent) = (Vec::new(), Duration::ZERO);
                 loop {
-                    let part = self.new.take_part(By::Submit, self.frame, self.started, finished, spent).0;
+                    let part = self.part(By::Submit, finished, spent);
                     if part.is_empty() {
                         break;
                     }
@@ -872,6 +888,22 @@ mod tests {
         }
         b.frames(300, 0);
         b.same_at_the_end();
+    }
+
+    /// As in a lap by turns (`crate::turns`), a change in the middle of a
+    /// burst both ways.
+    #[test]
+    fn the_two_ways_can_change_at_any_frame() {
+        for turn in [1, 7, 32] {
+            let mut b = Both::new(Duration::from_micros(9));
+            b.turn = Some(turn);
+            for n in 0..40 {
+                b.frame(if n % 3 == 0 { 9000 } else { 0 });
+                b.frames(12, 150);
+            }
+            b.frames(100, 0);
+            b.same_at_the_end();
+        }
     }
 
     #[test]

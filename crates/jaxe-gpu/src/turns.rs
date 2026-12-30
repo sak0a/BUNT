@@ -97,6 +97,9 @@ pub(crate) enum Feature {
     /// `JAXE_TABLE_CHANGED`: read once a copy of the title's table. The hooks are in and its writers are noted in
     /// both states ([`table_by_turns`]).
     TableChanged,
+    /// `JAXE_SLOT_SPREAD`: read once as ready view slots are taken off their queue, a part of them or all. The queue
+    /// is the same in both states and judges alike which are ready: what B left, A gives back at its first ask.
+    SlotSpread,
 }
 
 /// What the engine can tell of a feature in a frame.
@@ -120,7 +123,7 @@ const fn entry(feature: Feature, name: &'static str, tells: Tells) -> Entry {
 }
 
 /// By number, from [`Feature::Same`] on. The first five names are `JAXE_ROTATE`'s.
-const FEATURES: [Entry; 23] = [
+const FEATURES: [Entry; 24] = [
     entry(Feature::Same, "same", Tells::Nothing),
     entry(Feature::Overlay, "overlay", Tells::Acted),
     entry(Feature::Present, "present", Tells::Acted),
@@ -144,6 +147,7 @@ const FEATURES: [Entry; 23] = [
     entry(Feature::UploadUsed, "upload-used", Tells::Asked),
     entry(Feature::UploadRanges, "upload-ranges", Tells::Asked),
     entry(Feature::TableChanged, "table-changed", Tells::Asked),
+    entry(Feature::SlotSpread, "slot-spread", Tells::Acted),
 ];
 
 const FRAMES: u32 = 32;
