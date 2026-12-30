@@ -173,6 +173,8 @@ try {
         '2026-12-19T15:00:29.000Z  INFO jaxe_gpu::host: hitch totals ge100_ms=1 ge500_ms=0'
         '2026-12-19T15:00:29.100Z  INFO jaxe_gpu::frame_trace: hitch attribution frame=705 interval_us=96539 signal=cpu_prepare strongest_us=70000'
         '2026-12-19T15:00:29.200Z  INFO jaxe_gpu::frame_trace: hitch attribution frame=900 interval_us=96539 signal=Private strongest_us=70000'
+        '2026-12-19T15:00:29.300Z  INFO jaxe_gpu::frame_trace: hitch attribution frame=706 interval_us=96539 signal=cpu_prepare strongest_us=70000 accounted_us=71000 unexplained_us=25539 phase="blocked" phase_us=61234 submission_lock_us=12 blocked_us=61234 texture_submit_us=0 sync_us=0 queue_wait_us=0 frame_wait_us=0 residency_us=88 upload_pending_bytes=33554432 gpu_busy_est_us=15200'
+        '2026-12-19T15:00:29.400Z  INFO jaxe_gpu::frame_trace: hitch attribution frame=900 interval_us=96539 signal=present strongest_us=88 phase="Private" phase_us=1'
         '2026-12-19T15:00:30.000Z  INFO jaxe_gpu::host: hitch totals ge100_ms=4 ge500_ms=2'
         '2026-12-19T15:00:31.000Z  INFO jaxe_gpu::perflog: perf log: mark mark=3 frame=45 category=Private'
     ) -join "`n"
@@ -204,6 +206,7 @@ try {
             }
             if ($timeline -notlike '*>=100 ms 4*>=500 ms 2*category=audio*stall frame=701*no successful Present for 20 s*' -or
                 $timeline -notlike '*hitch frame=705  96539 us  signal=cpu_prepare  strongest=70000 us*' -or
+                $timeline -notlike '*hitch frame=706  96539 us  signal=cpu_prepare  strongest=70000 us  phase=blocked 61234 us*' -or
                 $timeline.Contains('boot mapped  +909 ms') -eq $tailOnly -or
                 $timeline -match 'Private|900|ExampleTester|192\.0\.2|synthetic-secret' -or
                 $timeline.Contains('mark #1') -eq $tailOnly -or $timeline.Contains('excerpt') -ne $tailOnly) {

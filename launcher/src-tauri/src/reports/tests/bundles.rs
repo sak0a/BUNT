@@ -44,6 +44,10 @@ fn full_install(name: &str, lines: usize) -> Test {
         2026-12-17T20:55:01Z  INFO jaxe_gpu::perflog: perf log: mark mark=3 frame=120 errors=0 category=stutter\r\n\
         2026-12-17T20:55:02.5Z  WARN jaxe_gpu::stall: stall: no frame begun for 12 s (frame 77); ExampleTester waits\r\n\
         2026-12-17T20:55:03Z  INFO jaxe_gpu::frame_trace: hitch attribution frame=90 interval_us=120000 signal=gpu_wait strongest_us=90000\r\n\
+        2026-12-17T20:55:03.1Z  INFO jaxe_gpu::frame_trace: hitch attribution frame=91 interval_us=96539 signal=cpu_prepare strongest_us=70000 accounted_us=71000 unexplained_us=25539 phase=\"blocked\" phase_us=61234 submission_lock_us=12 blocked_us=61234 texture_submit_us=0 sync_us=0 queue_wait_us=0 frame_wait_us=0 residency_us=0\r\n\
+        2026-12-17T20:55:03.2Z  INFO jaxe_gpu::frame_trace: hitch attribution frame=92 interval_us=96539 signal=unexplained strongest_us=88 accounted_us=71000 unexplained_us=25539 phase=\"none\" phase_us=0 submission_lock_us=0 blocked_us=0 texture_submit_us=0 sync_us=0 queue_wait_us=0 frame_wait_us=0 residency_us=88 upload_pending_bytes=33554432 gpu_busy_est_us=15200\r\n\
+        2026-12-17T20:55:03.3Z  INFO jaxe_gpu::frame_trace: hitch attribution frame=93 interval_us=96539 signal=present strongest_us=88 phase=\"ExampleTester\" phase_us=1\r\n\
+        2026-12-17T20:55:03.4Z  INFO jaxe_gpu::frame_trace: hitch attribution frame=94 interval_us=96539 signal=present strongest_us=88 sync_us=0 thread=ExampleTester\r\n\
         2026-12-17T20:55:04Z  INFO jaxe_gpu::host: hitch totals ge100_ms=4 ge500_ms=2\r\n";
     let spikes: String = (0..40)
         .map(|i| {

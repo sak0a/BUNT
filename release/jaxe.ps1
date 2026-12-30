@@ -7417,6 +7417,7 @@ function Add-ReportEvents($timeline, [string]$text) {
         !$text.Contains('stall: no ') -and !$text.Contains('jaxe: ') -and
         !$text.Contains('hitch totals') -and !$text.Contains('boot stage=') -and !$text.Contains('hitch attribution')) { return }
     $text = $text -creplace '\x1b\[[0-9;]*m', ''
+    # Behind a hitch newer engines add numbers and the name of a phase of their own. Nothing else may follow.
     $pattern = '(?m)^(?:(?<at>[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\.[0-9]{1,9})?Z) +' +
         '(?:INFO jaxe_gpu::perflog: perf log: mark mark=(?<mark>[0-9]{1,10})' +
         '(?<fields>(?: (?:frame|pipelines_pending|dropped_since_reset|shader_misses|errors|warnings)=[0-9]{1,20}){0,6}' +
@@ -7424,7 +7425,9 @@ function Add-ReportEvents($timeline, [string]$text) {
         '|INFO jaxe_gpu::session: boot stage=(?<boot>start|prepared|mapped|device|title|first_present|first_scene) elapsed_ms=(?<ms>[0-9]{1,20})(?=\r?$)' +
         '|INFO jaxe_gpu::host: hitch totals ge100_ms=(?<hitches>[0-9]{1,10}) ge500_ms=(?<freezes>[0-9]{1,10})(?=\r?$)' +
         '|INFO jaxe_gpu::frame_trace: hitch attribution frame=(?<frame>[0-9]{1,20}) interval_us=(?<interval>[0-9]{1,10}) ' +
-        'signal=(?<signal>cpu_prepare|gpu_wait|compilation|streaming|present|unexplained) strongest_us=(?<strongest>[0-9]{1,20})(?=\r?$)' +
+        'signal=(?<signal>cpu_prepare|gpu_wait|compilation|streaming|present|unexplained) strongest_us=(?<strongest>[0-9]{1,20})' +
+        '(?: (?:accounted_us|unexplained_us|submission_lock_us|blocked_us|texture_submit_us|sync_us|queue_wait_us|frame_wait_us|residency_us|upload_pending_bytes|gpu_busy_est_us)=[0-9]{1,20}' +
+        '| phase_us=(?<busy>[0-9]{1,20})| phase="(?:none|(?<phase>lock|plan|blocked|sweep|begin|ask_once|steps|preludes|flush|snapshots|pieces_send|texture_send|small_send|card_before|execute|after|sync|queue|join|most|land|release|present|signal|wait|frame_wait))"){0,13}(?=\r?$)' +
         '|INFO jaxe_gpu::overlay::threads: frame spike (?<spike>[0-9]{1,10}\.[0-9]) ms \(recent median (?<median>[0-9]{1,10}\.[0-9]) ms\), ' +
         'GPU waits (?<gpu>[0-9]{1,20}\.[0-9]) ms, longest pipeline wait (?<pipeline>[0-9]{1,20}\.[0-9]) ms\. ' +
         'Nearby sample[^\r\n]{0,2048} frame=(?<frame>[0-9]{1,20})(?=\r?$)' +
@@ -7439,6 +7442,7 @@ function Add-ReportEvents($timeline, [string]$text) {
         } elseif ($g['signal'].Success) {
             $kind = 'attribution'
             $line = "$($g['at'].Value)  hitch frame=$($g['frame'].Value)  $($g['interval'].Value) us  signal=$($g['signal'].Value)  strongest=$($g['strongest'].Value) us"
+            if ($g['phase'].Success -and $g['busy'].Success) { $line += "  phase=$($g['phase'].Value) $($g['busy'].Value) us" }
         } elseif ($g['boot'].Success) {
             $kind = 'boot'
             $line = "$($g['at'].Value)  boot $($g['boot'].Value)  +$($g['ms'].Value) ms"
