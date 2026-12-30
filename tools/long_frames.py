@@ -119,6 +119,9 @@ def judge(row, usual):
     # looks the same while the card still has the frame before to do.
     if waited:
         return "card: graphics behind compute" if covers("graphics_held_us") else "card: busy longer"
+    # A full card is also waited for in the present, and so is the screen.
+    if covers("present_us") or covers("stage present"):
+        return "undecided: waited at the present"
     title_waits = any(covers(f"stage {name}") for name in WAITS)
     if "stood_us" not in more or (title_waits and not who):
         return f"undecided: {f'{who} grew' if who else 'the title waited' if title_waits else 'open'}"

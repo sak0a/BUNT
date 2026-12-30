@@ -56,6 +56,10 @@ class LongFrames(unittest.TestCase):
             ("processor, hidden by a frame ahead: render works", dict(card_idle_us=1500, render_us=19_000)),
             ("processor, hidden by a frame ahead: land", dict(card_idle_us=1500, stages={"land": 11_000})),
             ("processor, hidden by a frame ahead: waits", dict(card_idle_us=1500)),
+            # A late card can be waited for in the present, but so is the screen.
+            ("undecided: waited at the present", dict(card_idle_us=1500, stages={"present": 11_000})),
+            ("undecided: waited at the present", dict(card_idle_us=1500, trace=dict(present_us=11_000))),
+            ("processor: present", dict(card_idle_us=12_000, stages={"present": 11_000})),
             # The title waited, and for what it does not say.
             ("undecided: the title waited", dict(card_idle_us=1500, stages={"frame_wait": 16_000})),
             ("processor: land", dict(card_idle_us=12_000, stages={"land": 11_000})),
