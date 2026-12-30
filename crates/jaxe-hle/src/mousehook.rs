@@ -3740,3 +3740,23 @@ mod tests {
         assert!((oob.0[1] - 0.5).abs() < 1e-6 && (oob.1[1] - 0.5).abs() < 1e-6);
     }
 }
+
+#[cfg(test)]
+pub(crate) fn probe_camera_turn() -> [f32; 2] {
+    static DATA: std::sync::OnceLock<Vec<u8>> = std::sync::OnceLock::new();
+    let mem = DATA.get_or_init(|| vec![0u8; 0x0ac0_0000]);
+    assert!(mem.len() >= ENGINE_TIME_MS + 4);
+    let mut look = [0.0_f32; 40];
+    let last = BASE.swap(mem.as_ptr() as usize, Ordering::AcqRel);
+    // The test arena includes the timer. The stack block covers the returned look data.
+    unsafe {
+        let mut regs: Regs = std::mem::zeroed();
+        regs.rcx = look.as_mut_ptr() as u64;
+        regs.ret = 1;
+        look_entered(&mut regs);
+        look_returned(0, &mut regs.ret);
+        assert_eq!(regs.ret, 1);
+    }
+    BASE.store(last, Ordering::Release);
+    [look[0], look[1]]
+}

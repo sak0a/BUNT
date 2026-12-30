@@ -7811,17 +7811,18 @@ impl State {
             return;
         }
         let ready = self.prepare_for(list, false, Some(crate::barriers::MeshCall::Direct));
+        let ordered = matches!(ready, Ok(true));
         let ran = ready.is_ok()
             && if crate::host::draw_fast() {
                 list.note_draw(|| crate::pipeline::published_host(self.pipeline as This));
-                self.record_mesh(list, x, || {
+                self.record_mesh(list, x, ordered, || {
                     // SAFETY: an open `ID3D12GraphicsCommandList7` (inherits List6) with everything set.
                     unsafe { list.list7.DispatchMesh(x, 1, 1) };
                 });
                 true
             } else if let Ok(l6) = list.list.cast::<ID3D12GraphicsCommandList6>() {
                 list.note_draw(|| crate::pipeline::published_host(self.pipeline as This));
-                self.record_mesh(list, x, || {
+                self.record_mesh(list, x, ordered, || {
                     // SAFETY: an open list with everything set.
                     unsafe { l6.DispatchMesh(x, 1, 1) };
                 });
@@ -7841,11 +7842,21 @@ impl State {
 
     /// Records diagnostics hooks and counters around a mesh dispatch call.
     #[cfg_attr(not(feature = "diagnostics"), allow(unused_variables))]
-    fn record_mesh(&mut self, list: &HostList, x: u32, emit: impl FnOnce()) {
+    fn record_mesh(&mut self, list: &HostList, x: u32, ordered: bool, emit: impl FnOnce()) {
+        let marker = || {
+            #[cfg(feature = "diagnostics")]
+            let mut text = self.op_text(format!("mesh {x}"), false);
+            #[cfg(not(feature = "diagnostics"))]
+            let mut text = self.program_text("mesh");
+            if ordered {
+                text.push_str(" mesh_barrier=1");
+            }
+            text
+        };
         #[cfg(feature = "diagnostics")]
-        list.note_op(|| self.op_text(format!("mesh {x}"), false));
+        list.note_op(marker);
         #[cfg(not(feature = "diagnostics"))]
-        list.note_program(|| self.program_text("mesh"));
+        list.note_program(marker);
         #[cfg(feature = "diagnostics")]
         self.draw_bytes(list, None);
         #[cfg(feature = "diagnostics")]

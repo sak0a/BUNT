@@ -192,12 +192,6 @@ fn host_blend(blend: &D3D12_BLEND_DESC, targets: &D3D12_RT_FORMAT_ARRAY) -> D3D1
     host
 }
 
-// The selected device matters here. GRE shares a PCI id with XT and XTX.
-fn affected_adapter(name: &str) -> bool {
-    let model = name.split_ascii_whitespace().collect::<String>().to_ascii_uppercase();
-    model.ends_with("RX7900XT") || model.ends_with("RX7900XTX")
-}
-
 fn rdna4_pair(mesh: &str, pixel: &str, replaced: bool, legacy: bool) -> bool {
     !legacy && !replaced && mesh == "7036663534e997a7" && pixel == "e0a6962789823b4c"
 }
@@ -212,27 +206,50 @@ fn rdna4_orders_only_the_unmodified_reported_direct_pair() {
     assert!(!rdna4_pair("other", pixel, false, false));
 }
 
+// The host and the environment are fixed for the lifetime of the pipeline cache.
+static MESH_TRIALS: std::sync::OnceLock<MeshTrials> = std::sync::OnceLock::new();
+
 struct MeshTrials {
     cables: MeshOrder,
     reported: bool,
+    shop: bool,
 }
 
 impl MeshTrials {
-    fn new(cables: &str, indirect: &str, supported: impl FnOnce() -> bool) -> Self {
+    fn for_adapter(ids: Option<(u32, u32)>, name: &str, legacy: bool, vkd3d: bool) -> Self {
+        let native = match ids {
+            Some((0x1002, device)) if !legacy && !vkd3d => Some((device, name)),
+            _ => None,
+        };
+        Self::new(
+            &std::env::var("JAXE_CABLE_BARRIER").unwrap_or_default(),
+            &std::env::var("JAXE_MESH_BARRIER").unwrap_or_default(),
+            &std::env::var("JAXE_RDNA3_SHOP_BARRIER").unwrap_or_default(),
+            native,
+        )
+    }
+
+    fn new(cables: &str, indirect: &str, shop: &str, native: Option<(u32, &str)>) -> Self {
+        // The GRE shares a PCI id with the XT and XTX, but only the latter
+        // two support the launcher's indirect and full cable profile.
+        let (device, name) = native.unwrap_or_default();
+        let model = name.split_ascii_whitespace().collect::<String>().to_ascii_uppercase();
+        let profile = model.ends_with("RX7900XT") || model.ends_with("RX7900XTX");
         let cables = match cables {
             "1" => MeshOrder::Cable,
-            _ if cables.trim() == "full" => MeshOrder::Full,
-            _ if cables.trim() == "full8" => MeshOrder::Full8,
+            _ if profile && cables.trim() == "full" => MeshOrder::Full,
+            _ if profile && cables.trim() == "full8" => MeshOrder::Full8,
             _ => MeshOrder::Off,
         };
-        let reported = indirect.trim() == "reported";
-        if (reported || matches!(cables, MeshOrder::Full | MeshOrder::Full8)) && !supported() {
-            return Self {
-                cables: if cables == MeshOrder::Cable { cables } else { MeshOrder::Off },
-                reported: false,
+        let reported = profile && indirect.trim() == "reported";
+        // The direct draw suspected in #258 has a separate hardware scope.
+        let shop = matches!(shop.trim().to_ascii_lowercase().as_str(), "" | "auto" | "1")
+            && match device {
+                0x744c => profile || model.ends_with("RX7900GRE"),
+                0x7480 => model.ends_with("RX7600") || model.ends_with("RX7600XT"),
+                _ => false,
             };
-        }
-        Self { cables, reported }
+        Self { cables, reported, shop }
     }
 
     // Decide the raster state and ordering together before naming the PSO.
@@ -257,12 +274,70 @@ impl MeshTrials {
             if self.cables == MeshOrder::Cable {
                 return MeshOrder::Cable;
             }
+        } else if self.shop && !replaced
+            && mesh == "04b9be3756e8f41c" && pixel == "1af4a50c7fb40c97"
+        {
+            // The same wrapped pixel shader name also occurs on b37565055f2f7d3b.
+            return MeshOrder::ShopDirect;
         } else if self.reported && !replaced
             && let Some(pair) = crate::indirect::ReportedPair::find(mesh, pixel)
         {
             return MeshOrder::Reported(pair);
         }
         MeshOrder::Off
+    }
+}
+
+#[test]
+fn gre_orders_the_reported_shop_pair_without_the_xt_profile() {
+    let mut raster = GraphicsState::default().rasterizer;
+    let gre = Some((0x744c, "AMD Radeon RX 7900 GRE"));
+    let trials = MeshTrials::new("", "", "", gre);
+    let order = trials.apply(&mut raster, "04b9be3756e8f41c", "1af4a50c7fb40c97", false, false);
+    assert_eq!(order, MeshOrder::ShopDirect);
+    let trials = MeshTrials::new("full8", "reported", "auto", gre);
+    assert!(trials.shop && !trials.reported);
+    assert_eq!(trials.cables, MeshOrder::Off);
+}
+
+#[test]
+fn shop_barrier_requires_original_pair_and_selected_native_adapter() {
+    let (mesh, pixel) = ("04b9be3756e8f41c", "1af4a50c7fb40c97");
+    for (device, name) in [
+        (0x744c, "RX 7900 XT"),
+        (0x744c, "AMD Radeon RX7900XTX"),
+        (0x744c, "radeon rx 7900 gre"),
+        (0x7480, "AMD Radeon RX 7600"),
+        (0x7480, "Radeon RX7600 XT"),
+    ] {
+        let native = Some((device, name));
+        let mut raster = GraphicsState::default().rasterizer;
+        for setting in ["", " auto ", "1"] {
+            let trials = MeshTrials::new("full8", "reported", setting, native);
+            assert_eq!(trials.apply(&mut raster, mesh, pixel, false, true), MeshOrder::ShopDirect);
+            for (ms, ps, replaced) in [
+                (mesh, pixel, true),
+                (mesh, "b37565055f2f7d3b", false),
+                ("ba8d52f4ea1a1bac", pixel, false),
+            ] {
+                assert_eq!(trials.apply(&mut raster, ms, ps, replaced, true), MeshOrder::Off);
+            }
+        }
+        for setting in ["0", "off", "false", "unknown"] {
+            let trials = MeshTrials::new("", "", setting, native);
+            assert_eq!(trials.apply(&mut raster, mesh, pixel, false, false), MeshOrder::Off);
+        }
+    }
+    let gre = "RX 7900 GRE";
+    for adapter in [
+        None, Some((0x7550, gre)), Some((0x744c, "Radeon PRO W7900")),
+        Some((0x7480, "RX 7600M XT")), Some((0x7480, "RX 7600 XT OC")),
+        Some((0x73bf, "RX 6800 XT")), Some((0x7550, "RX 9070 XT")),
+    ] {
+        assert!(!MeshTrials::new("", "", "1", adapter).shop);
+    }
+    for (vendor, legacy, vkd3d) in [(0x10de, false, false), (0x1002, true, false), (0x1002, false, true)] {
+        assert!(!MeshTrials::for_adapter(Some((vendor, 0x744c)), gre, legacy, vkd3d).shop);
     }
 }
 
@@ -275,7 +350,7 @@ fn full_cables_keep_the_original_conservative_raster() {
     let (mesh, pixel) = ("38ad582f523fd7cf", "d42a2d8a9d2c954a");
     for name in ["AMD Radeon RX 7900 XT", "Radeon RX7900XTX"] {
         for (setting, expected) in [("full", MeshOrder::Full), ("full8", MeshOrder::Full8)] {
-            let trials = MeshTrials::new(setting, "reported", || affected_adapter(name));
+            let trials = MeshTrials::new(setting, "reported", "", Some((0x744c, name)));
             assert_eq!(trials.apply(&mut raster, mesh, pixel, false, true), expected);
             assert_eq!(trials.apply(&mut raster, mesh, pixel, false, false), MeshOrder::Off);
             assert_eq!(trials.apply(&mut raster, mesh, pixel, true, true), MeshOrder::Off);
@@ -283,10 +358,12 @@ fn full_cables_keep_the_original_conservative_raster() {
         }
     }
     for name in ["RX 7900 GRE", "RX 7900 XTXM", "RX 7800 XT", "RX 9070 XT", ""] {
-        assert!(!affected_adapter(name));
+        let trials = MeshTrials::new("full8", "reported", "", Some((0x744c, name)));
+        assert_eq!(trials.cables, MeshOrder::Off);
+        assert!(!trials.reported);
     }
     for setting in ["", "0", "1", "full", "full8", "full9"] {
-        let trials = MeshTrials::new(setting, "reported", || false);
+        let trials = MeshTrials::new(setting, "reported", "", None);
         assert!(!trials.reported);
         let expected = if setting == "1" { MeshOrder::Cable } else { MeshOrder::Off };
         assert_eq!(trials.apply(&mut raster, mesh, pixel, false, true), expected);
@@ -300,7 +377,7 @@ fn reported_mesh_ordering_is_independent_of_cables_and_lod() {
     raster.ConservativeRaster = D3D12_CONSERVATIVE_RASTERIZATION_MODE_ON;
     let (mesh, pixel) = ("4e12d1e7c112dfc2", "a5650efaef2741c6");
     for cables in ["", "1", "full", "full8"] {
-        let trials = MeshTrials::new(cables, "reported", || true);
+        let trials = MeshTrials::new(cables, "reported", "", Some((0x744c, "RX 7900 XT")));
         for lod in [false, true] {
             let expected = MeshOrder::Reported(crate::indirect::ReportedPair::Waxman);
             assert_eq!(trials.apply(&mut raster, mesh, pixel, false, lod), expected);
@@ -310,7 +387,7 @@ fn reported_mesh_ordering_is_independent_of_cables_and_lod() {
         }
     }
     for setting in ["", "0", "1", "all"] {
-        let trials = MeshTrials::new("full8", setting, || true);
+        let trials = MeshTrials::new("full8", setting, "", Some((0x744c, "RX 7900 XT")));
         assert_eq!(trials.apply(&mut raster, mesh, pixel, false, true), MeshOrder::Off);
     }
     assert_eq!(raster.ConservativeRaster, D3D12_CONSERVATIVE_RASTERIZATION_MODE_ON);
@@ -323,7 +400,7 @@ fn cable_raster_preserves_other_materials_and_replacements() {
     raster.ConservativeRaster = D3D12_CONSERVATIVE_RASTERIZATION_MODE_ON;
     let original = g.describe_raster(raster);
     let (mesh, pixel) = ("38ad582f523fd7cf", "d42a2d8a9d2c954a");
-    let trials = MeshTrials::new("", "", || unreachable!());
+    let trials = MeshTrials::new("", "", "", None);
     trials.apply(&mut raster, mesh, "other", false, true);
     trials.apply(&mut raster, "other", pixel, false, true);
     trials.apply(&mut raster, mesh, pixel, true, true);
@@ -1781,17 +1858,12 @@ impl HostPipeline {
             && let Some(ps) = find("pixel")
             && bound.len() == 2
         {
-            static TRIALS: std::sync::OnceLock<MeshTrials> = std::sync::OnceLock::new();
-            let trials = TRIALS.get_or_init(|| {
-                MeshTrials::new(
-                    &std::env::var("JAXE_CABLE_BARRIER").unwrap_or_default(),
-                    &std::env::var("JAXE_MESH_BARRIER").unwrap_or_default(),
-                    || {
-                        !crate::barriers::legacy::enabled()
-                            && !jaxe_shader::emit::on_vkd3d()
-                            && host.is_amd()
-                            && affected_adapter(&host.adapter_name())
-                    },
+            let trials = MESH_TRIALS.get_or_init(|| {
+                MeshTrials::for_adapter(
+                    host.adapter_ids(),
+                    &host.adapter_name(),
+                    crate::barriers::legacy::enabled(),
+                    jaxe_shader::emit::on_vkd3d(),
                 )
             });
             use jaxe_shader::emit::rdna4;
@@ -2507,6 +2579,92 @@ fn rx5000_legacy_barriers_keep_low_memory_serial_mesh() {
     crate::mesh_emu::set_rdna1(4096, true);
     assert_eq!(crate::mesh_emu::pairs::mode(), crate::mesh_emu::pairs::Mode::Off);
     check_compat_pipelines();
+}
+
+#[test]
+#[ignore = "isolated D3D12 process with JAXE_TEST_SHADER_CACHE and matching pipeline catalog"]
+fn shop_mesh_replays_with_simulated_gre() {
+    crate::shader_replace::open().unwrap();
+    host().unwrap();
+    let name = "AMD Radeon RX 7900 GRE";
+    jaxe_shader::emit::set_host_rdna3(0x744c, name);
+    let trials = MeshTrials::for_adapter(Some((0x1002, 0x744c)), name, false, false);
+    assert!(MESH_TRIALS.set(trials).is_ok());
+    let enabled = match std::env::var("JAXE_RDNA3_SHOP_BARRIER").as_deref() {
+        Err(_) | Ok("auto" | "1") => true,
+        Ok("0") => false,
+        _ => panic!("run with the default, auto, 1 or 0"),
+    };
+    check_shop_mesh(enabled);
+}
+
+#[test]
+#[ignore = "isolated RX 9070 XT process with JAXE_TEST_SHADER_CACHE and matching pipeline catalog"]
+fn shop_mesh_replays_on_native_rdna4_without_ordering() {
+    crate::shader_replace::open().unwrap();
+    assert_eq!(host().unwrap().adapter_ids(), Some((0x1002, 0x7550)));
+    check_shop_mesh(false);
+}
+
+#[cfg(test)]
+fn check_shop_mesh(enabled: bool) {
+    use super::{blobs, created};
+    use crate::barriers::MeshCall;
+    use std::sync::atomic::Ordering::Relaxed;
+    jaxe_core::logging::init();
+    let host = host().unwrap();
+    // Point successive isolated runs at the same disposable folder to test
+    // toggling the barrier with exactly the same driver blobs.
+    if let Some(cache) = std::env::var_os("JAXE_TEST_SHOP_CACHE") {
+        blobs::use_pipeline_cache(cache.into());
+    }
+    let path = std::path::PathBuf::from(std::env::var_os("JAXE_TEST_SHADER_CACHE").unwrap());
+    let data = std::fs::read(&path).unwrap();
+    let mut shaders = created::ListedShaders::new(&data);
+    let catalog = std::fs::read(path.with_file_name("created-pipelines.bin")).unwrap();
+    let (records, _) = created::parse(&catalog);
+    let list = host.new_list().unwrap();
+    for (mesh, pixel, target) in [
+        ("04b9be3756e8f41c", "1af4a50c7fb40c97", true),
+        ("a03ded4df6fa7f8e", "1af4a50c7fb40c97", false),
+        ("ba8d52f4ea1a1bac", "b37565055f2f7d3b", false),
+    ] {
+        let pair = [
+            shaders.resolve("mesh", mesh).unwrap(),
+            shaders.resolve("pixel", pixel).unwrap(),
+        ];
+        let mut checked = 0;
+        let loaded = blobs::LOADED.load(Relaxed);
+        for recipe in records.iter().filter(|r| {
+            r.shaders.len() == 2 && pair.iter().all(|s| {
+                r.shaders.iter().any(|(stage, hash)| *stage == s.stage && *hash == s.hash)
+            })
+        }) {
+            let g = recipe.graphics().unwrap();
+            for quad in [false, true] {
+                let p = HostPipeline::new(&pair, Some(&g), quad).unwrap();
+                assert!(p.mesh && p.mesh_emu.is_none());
+                let expected = enabled && target;
+                let order = if expected { MeshOrder::ShopDirect } else { MeshOrder::Off };
+                assert_eq!(p.mesh_order, order, "{}", p.name);
+                for _ in 0..2 {
+                    assert_eq!(p.mesh_order.record(&list, MeshCall::Direct, &p.name), expected);
+                }
+                assert!(!p.mesh_order.record(&list, MeshCall::indirect(12, 1, false), &p.name));
+                checked += 1;
+            }
+        }
+        assert!(checked > 0, "missing recipes for {mesh} / {pixel}");
+        let hits = blobs::LOADED.load(Relaxed) - loaded;
+        eprintln!("{mesh} / {pixel} checked {checked} pipelines, {hits} cached, ordered={}", enabled && target);
+    }
+    // The catalog has no live descriptor heaps. Submit only the barriers.
+    list.close();
+    host.execute(&[&list]);
+    assert_eq!(host.log_messages(), None);
+    // SAFETY: the device is live and the submission has finished.
+    unsafe { host.device.GetDeviceRemovedReason() }.unwrap();
+    blobs::finish_precompile().unwrap();
 }
 
 #[test]

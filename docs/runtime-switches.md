@@ -109,7 +109,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_CONSOLE_PATCH` | [console_insn.rs](../crates/jaxe-loader/src/console_insn.rs) |
 | `JAXE_CONSOLE_SHOWN` | [main.rs](../apps/jaxe/src/main.rs), [perf.rs](../crates/jaxe-gpu/src/overlay/perf.rs), [threads.rs](../crates/jaxe-gpu/src/overlay/threads.rs) |
 | `JAXE_CONTACT_TIER` | [build.rs](../apps/jaxe/build.rs) |
-| `JAXE_CONTROLS` | [mouse.rs](../crates/jaxe-hle/src/modules/gameinput/mouse.rs), [jaxe.ps1](../release/jaxe.ps1) |
+| `JAXE_CONTROLS` | [gameinput.rs](../crates/jaxe-hle/src/modules/gameinput.rs), [mouse.rs](../crates/jaxe-hle/src/modules/gameinput/mouse.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_CONTROLS_INI` | [mouse.rs](../crates/jaxe-hle/src/modules/gameinput/mouse.rs) |
 | `JAXE_COOP` | [live_cycles.rs](../crates/jaxe-coop-shell/examples/live_cycles.rs), [lib.rs](../crates/jaxe-coop/src/lib.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_COOP_ADOPT` | [config.rs](../crates/jaxe-coop/src/config.rs) |
@@ -432,7 +432,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_MIP_TRACE` | [mip_trace.rs](../crates/jaxe-gpu/src/mip_trace.rs), [waits.rs](../crates/jaxe-hle/src/modules/waits.rs) |
 | `JAXE_MIRROR_REFRESH` | [shadow.rs](../crates/jaxe-gpu/src/shadow.rs) |
 | `JAXE_MISSING_PART_GUARD` | [missing_parts.rs](../crates/jaxe-loader/src/guards/missing_parts.rs) |
-| `JAXE_MNK` | [mnk.rs](../crates/jaxe-hle/src/modules/gameinput/mnk.rs), [lifecycle.rs](../crates/jaxe-hle/src/modules/lifecycle.rs), [mousehook.rs](../crates/jaxe-hle/src/mousehook.rs), [jaxe.ps1](../release/jaxe.ps1) |
+| `JAXE_MNK` | [gameinput.rs](../crates/jaxe-hle/src/modules/gameinput.rs), [mnk.rs](../crates/jaxe-hle/src/modules/gameinput/mnk.rs), [lifecycle.rs](../crates/jaxe-hle/src/modules/lifecycle.rs), [mousehook.rs](../crates/jaxe-hle/src/mousehook.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_MNK_BINDINGS` | [mnk.rs](../crates/jaxe-hle/src/modules/gameinput/mnk.rs), [lifecycle.rs](../crates/jaxe-hle/src/modules/lifecycle.rs), [mousehook.rs](../crates/jaxe-hle/src/mousehook.rs), [menu.rs](../crates/jaxe-hle/src/settings/menu.rs), [labels.rs](../crates/jaxe-hle/src/settings/menu/labels.rs), [native_labels.rs](../crates/jaxe-hle/src/settings/menu/native_labels.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_MOTION_DENOISE` | [build.rs](../apps/jaxe/build.rs), [host.rs](../crates/jaxe-gpu/src/pipeline/host.rs), [shader_replace.rs](../crates/jaxe-gpu/src/shader_replace.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_MOUSE_INVERT_Y` | [mnk.rs](../crates/jaxe-hle/src/modules/gameinput/mnk.rs), [mouse.rs](../crates/jaxe-hle/src/modules/gameinput/mouse.rs) |
@@ -579,6 +579,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_RDNA1_TIMES` | [cardzones.rs](../crates/jaxe-gpu/src/cardzones.rs), [mesh_emu.rs](../crates/jaxe-gpu/src/mesh_emu.rs) |
 | `JAXE_RDNA1_WIDE_MESH` | [mesh_emu.rs](../crates/jaxe-gpu/src/mesh_emu.rs) |
 | `JAXE_RDNA2_RT_GUARD` | [rt.rs](../crates/jaxe-gpu/src/rt.rs) |
+| `JAXE_RDNA3_SHOP_BARRIER` | [host.rs](../crates/jaxe-gpu/src/pipeline/host.rs) |
 | `JAXE_RDNA3_WAXMAN` | [host.rs](../crates/jaxe-gpu/src/pipeline/host.rs), [waxman.rs](../crates/jaxe-gpu/src/pipeline/host/waxman.rs), [by_hash.rs](../crates/jaxe-shader/src/emit/by_hash.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs), [amd_lod.rs](../crates/jaxe-shader/tests/amd_lod.rs), [mesh_compute.rs](../crates/jaxe-shader/tests/mesh_compute.rs) |
 | `JAXE_RDNA4` | [host.rs](../crates/jaxe-gpu/src/host.rs), [prebuild_cache.rs](../crates/jaxe-gpu/src/rt/prebuild_cache.rs), [rdna4.rs](../crates/jaxe-shader/src/emit/rdna4.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_RDNA_FLOAT` | [host.rs](../crates/jaxe-gpu/src/host.rs), [mod.rs](../crates/jaxe-shader/src/emit/mod.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs), [jaxe.ps1](../release/jaxe.ps1) |
@@ -806,6 +807,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_TEST_SHADER_LIST` | [tests.rs](../crates/jaxe-gpu/src/pipeline/make/extra/tests.rs), [startup_tests.rs](../crates/jaxe-gpu/src/pipeline/make/startup_tests.rs) |
 | `JAXE_TEST_SHADER_PACK` | [shader_replace.rs](../crates/jaxe-gpu/src/shader_replace.rs) |
 | `JAXE_TEST_SHADER_WORK_CHILD` | [shader_work.rs](../crates/jaxe-shader/tests/shader_work.rs) |
+| `JAXE_TEST_SHOP_CACHE` | [host.rs](../crates/jaxe-gpu/src/pipeline/host.rs) |
 | `JAXE_TEST_SHORT_FREEZE` | [freeze.rs](../crates/jaxe-gpu/src/freeze.rs) |
 | `JAXE_TEST_SHORT_MIP` | [dstorage.rs](../crates/jaxe-hle/src/modules/dstorage.rs) |
 | `JAXE_TEST_SHORT_UPLOAD` | [short_tests.rs](../crates/jaxe-gpu/src/texevents/short_tests.rs) |

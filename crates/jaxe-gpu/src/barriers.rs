@@ -2989,6 +2989,7 @@ pub(crate) enum MeshOrder {
     Cable,
     Full,
     Full8,
+    ShopDirect,
     Rdna4Direct,
     Reported(crate::indirect::ReportedPair),
 }
@@ -3014,7 +3015,7 @@ impl MeshOrder {
             Self::Cable | Self::Full => true,
             Self::Full8 => batch.needs_barrier(call),
             Self::Reported(_) => matches!(call, MeshCall::Indirect { single: true }),
-            Self::Rdna4Direct => matches!(call, MeshCall::Direct),
+            Self::ShopDirect | Self::Rdna4Direct => matches!(call, MeshCall::Direct),
         }
     }
 
@@ -3035,6 +3036,10 @@ impl MeshOrder {
         use crate::indirect::ReportedPair;
         use std::sync::Once;
         match self {
+            Self::ShopDirect => {
+                static SHOP: Once = Once::new();
+                SHOP.call_once(|| tracing::info!(pair = name, "RDNA3: ordered direct shop mesh draw"));
+            }
             Self::Rdna4Direct => {
                 static DIRECT: Once = Once::new();
                 DIRECT.call_once(|| tracing::info!(pair = name, "RDNA4: ordered direct mesh draw"));
@@ -5540,6 +5545,19 @@ pub(crate) fn srv_to_uav_around(texture: &ID3D12Resource) -> [Texture; 2] {
             flags: 0,
         },
     ]
+}
+
+#[test]
+fn shop_draws_always_order_directly_without_advancing_cable_batches() {
+    let batch = CableBatch::default();
+    assert!(MeshOrder::Full8.needed(&batch, MeshCall::Direct));
+    for _ in 0..7 {
+        assert!(MeshOrder::ShopDirect.needed(&batch, MeshCall::Direct));
+    }
+    for call in [MeshCall::indirect(12, 1, false), MeshCall::indirect(12, 2, true)] {
+        assert!(!MeshOrder::ShopDirect.needed(&batch, call));
+    }
+    assert!(!MeshOrder::Full8.needed(&batch, MeshCall::Direct));
 }
 
 #[test]

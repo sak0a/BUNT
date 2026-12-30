@@ -128,6 +128,7 @@ struct WheelStepCtx {
 #[derive(Clone, Copy, Debug, Default)]
 struct RightStickMouseState {
     active: bool,
+    automatic: bool,
     cx: f32,
     cy: f32,
     motion_until_us: u64,
@@ -135,6 +136,7 @@ struct RightStickMouseState {
 
 static RIGHT_STICK_STATE: Mutex<RightStickMouseState> = Mutex::new(RightStickMouseState {
     active: false,
+    automatic: false,
     cx: 0.0,
     cy: 0.0,
     motion_until_us: 0,
@@ -142,6 +144,7 @@ static RIGHT_STICK_STATE: Mutex<RightStickMouseState> = Mutex::new(RightStickMou
 /// The mouse's left stick while the door snap gun's step runs ([`crate::snapgun`]).
 static SNAP_GUN_STICK: Mutex<RightStickMouseState> = Mutex::new(RightStickMouseState {
     active: false,
+    automatic: false,
     cx: 0.0,
     cy: 0.0,
     motion_until_us: 0,
@@ -1613,10 +1616,10 @@ fn take_mouse_delta_at(block_addr: usize, now_us: u64) -> (i32, i32) {
     if cached_radial_wheel_active() || right_stick_mouse_active() {
         return (0, 0);
     }
-    LAST_LOOK_PULL_US.store(now_us, Ordering::Relaxed);
     {
         let mut ws = lock(&WHEEL_STATE);
         if ws.active {
+            LAST_LOOK_PULL_US.store(now_us, Ordering::Relaxed);
             *ws = WheelState::default();
             RAW_DX.store(0, Ordering::Relaxed);
             RAW_DY.store(0, Ordering::Relaxed);
@@ -1624,13 +1627,21 @@ fn take_mouse_delta_at(block_addr: usize, now_us: u64) -> (i32, i32) {
             return (0, 0);
         }
     }
-    {
-        let mut rs = lock(&RIGHT_STICK_STATE);
-        if rs.active {
-            *rs = RightStickMouseState::default();
+    // The polling thread decides whether to take the counts under the same lock.
+    let mut rs = lock(&RIGHT_STICK_STATE);
+    if right_stick_mouse_active() || !mouse_captured() || cached_radial_wheel_active() {
+        return (0, 0);
+    }
+    LAST_LOOK_PULL_US.store(now_us, Ordering::Relaxed);
+    if rs.active {
+        let automatic = rs.automatic;
+        *rs = RightStickMouseState::default();
+        *lock(&BLEND_LATCH) = (0, 0, 0, 0);
+        // An automatic poll already took its counts. Motion since that poll
+        // belongs to the returning camera. Explicit stick modes still reset.
+        if !automatic {
             RAW_DX.store(0, Ordering::Relaxed);
             RAW_DY.store(0, Ordering::Relaxed);
-            *lock(&BLEND_LATCH) = (0, 0, 0, 0);
             return (0, 0);
         }
     }
@@ -2708,9 +2719,6 @@ pub(super) fn sample_overlay(pads: &[Option<PadState>; PADS], keys: &[KeyState])
                 b = Arc::new(drone_bindings(&b));
             }
             let now_us = now();
-            let last_look = LAST_LOOK_PULL_US.load(Ordering::Relaxed);
-            let auto_rs =
-                last_look != 0 && now_us.saturating_sub(last_look) >= AUTO_RIGHT_STICK_IDLE_US;
             let script_look = !wheel_active
                 && seat == VehicleSeat::None
                 && crate::mousehook::is_script_camera_active();
@@ -2816,6 +2824,10 @@ pub(super) fn sample_overlay(pads: &[Option<PadState>; PADS], keys: &[KeyState])
                     });
                 // The drone turns on the right stick, so its mouse drives that stick as a scripted camera's does.
                 let stick_look = script_look || drone;
+                let mut rs = lock(&RIGHT_STICK_STATE);
+                let last_look = LAST_LOOK_PULL_US.load(Ordering::Relaxed);
+                let auto_rs =
+                    last_look != 0 && now_us.saturating_sub(last_look) >= AUTO_RIGHT_STICK_IDLE_US;
                 RIGHT_STICK_MOUSE_HELD.store(manual_rs || stick_look, Ordering::Relaxed);
                 if manual_rs || stick_look {
                     // Refresh so releasing the modifier returns cleanly to camera aiming
@@ -2823,8 +2835,8 @@ pub(super) fn sample_overlay(pads: &[Option<PadState>; PADS], keys: &[KeyState])
                     LAST_LOOK_PULL_US.store(now_us, Ordering::Relaxed);
                 }
                 let active_rs = !snap_gun && (manual_rs || stick_look || auto_rs);
-                let mut rs = lock(&RIGHT_STICK_STATE);
                 if active_rs {
+                    rs.automatic = auto_rs && !manual_rs && !stick_look;
                     let dx = RAW_DX.swap(0, Ordering::AcqRel);
                     let dy = RAW_DY.swap(0, Ordering::AcqRel);
                     *lock(&BLEND_LATCH) = (0, 0, 0, 0);
@@ -4027,4 +4039,18 @@ mod tests {
             d5.as_nanos() as f64 / n3 as f64
         );
     }
+}
+
+#[cfg(test)]
+pub(super) fn probe_input(x: i32, y: i32) {
+    TEST_FOCUS.store(true, Ordering::Relaxed);
+    if x != 0 || y != 0 {
+        assert!(mouse_captured());
+        queue_motion(x, y, true);
+    }
+}
+#[cfg(test)]
+pub(super) fn probe_elapsed(us: u64) {
+    assert!(now() > us);
+    LAST_LOOK_PULL_US.store(now() - us, Ordering::Relaxed);
 }

@@ -38,6 +38,14 @@ For an indirect compute stop at `6d7fe7745ab9c6d8`, see [Radeon GPU hangs at ray
 | RX 7000 / RDNA 3 | mesh counts, float max/min, precompile, removed-device report |
 | RX 9000 / RDNA 4 | wave32 mesh, ray tracing, precompile, removed-device report |
 
+## Direct mesh ordering for Pay ’n’ Spray reports
+
+On native Windows with enhanced barriers, Jaxe checks the selected Radeon adapter's name and PCI ID. RX 7600, 7600 XT, 7900 GRE, 7900 XT and 7900 XTX automatically order mesh and pixel work before each direct draw with mesh `04b9be3756e8f41c` and pixel `1af4a50c7fb40c97`. This applies wherever that pair runs. It keeps both original shaders and the draw. Replacements, compute emulation, indirect calls and other shader pairs keep their existing behavior.
+
+The [RX 7900 GRE reports](https://github.com/JaxeMaster/Jaxe/issues/258#issuecomment-8231354839) lack draw breadcrumbs. [An RX 7900 XT trace](https://github.com/JaxeMaster/Jaxe/issues/3#issuecomment-7885605852) names this pair. Crash prevention and the frame cost of ordering these draws remain unverified.
+
+Look for `ordered direct shop mesh draw` once per process. With DRED enabled, ordered direct draws include `mesh_barrier=1`. To compare, set `JAXE_RDNA3_SHOP_BARRIER=0` in Advanced and restart. Remove the override or use `auto` to restore automatic selection. Even `1` requires a matching adapter. No cache reset is needed. The indirect guard and cable profile below are independent.
+
 ## RX 7900 XT and XTX profile
 
 On the current Windows engine, the launcher selects the following settings when **Indirect mesh dispatch guard** is set to **Profile** on an RX 7900 XT or XTX. Preparation and Play use the same settings. Other models keep their existing defaults. Saved Off, Auto and On choices and individual Advanced overrides take precedence.
