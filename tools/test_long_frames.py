@@ -1,0 +1,138 @@
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import long_frames  # noqa: E402
+from test_frame_tails import coloured, stamp, trace_line  # noqa: E402
+
+T = 1_800_000_000_000
+# What a usual frame of 14 ms has, and a card that is busy all but 1.5 of it.
+USUAL = dict(card_idle_us=1500, behind_us=200, stood_us=1000, both_us=2000, graphics_held_us=300, compute_held_us=9000,
+             graphics_idle_us=1700, compute_idle_us=2000, submissions=60, landed=60, graphics_calls=80,
+             graphics_lists=240, graphics_waits=8, compute_calls=20, compute_lists=30, compute_waits=9, textures=3,
+             texture_bytes=2 << 20, mip_copies=4, buffer_bytes=1 << 20, update_us=9000, render_us=8000,
+             submit_us=7000, tick_ago_us=20000, meter_us=0, read_us=9)
+
+
+def lines(frame, us=14_000, work="", stages=None, trace=None, **more):
+    at = T + frame * 14
+    first = trace_line(at, frame, us, stages=dict({"frame_wait": 5000, "land": 900}, **(stages or {})),
+                       **dict(dict(prepare_us=4000, gpu_wait_us=1000), **(trace or {})))
+    tail = " ".join(f"{k}={v}" for k, v in dict(USUAL, **more).items() if v is not None)
+    return [first, f'{stamp(at)}  INFO jaxe_gpu::frame_trace::tail: frame tail frame={frame} {tail} work_ms="{work}"']
+
+
+def session(*longs):
+    """Usual frames with these (interval, what it had) at every twentieth."""
+    out = []
+    for i, (us, more) in enumerate(longs):
+        base = 20 * i
+        for frame in range(base, base + 12):
+            out += lines(frame, us, **more) if frame == base + 8 else lines(frame)
+    return out
+
+
+def judged(*longs, text=None):
+    rows = long_frames.read(text or "\n".join(session(*longs)))
+    listed = long_frames.long_frames(rows, 22_000)
+    return [f["cause"] for f in listed], long_frames.report(listed, rows)
+
+
+class LongFrames(unittest.TestCase):
+    def test_a_late_card_and_a_late_processor_are_told_apart(self):
+        cases = [
+            ("card: more work", dict(card_idle_us=1500, texture_bytes=40 << 20)),
+            ("card: graphics behind compute", dict(card_idle_us=1500, graphics_held_us=9000)),
+            ("processor: land", dict(card_idle_us=12_000, stages={"land": 11_000})),
+            ("processor: pipeline", dict(card_idle_us=12_000, trace=dict(pipeline_max_us=9000))),
+            ("processor: update works", dict(card_idle_us=12_000, update_us=20_000)),
+            # The others waited for one that is none of the frame's: a stage that waits names nothing.
+            ("processor: waits", dict(card_idle_us=12_000, stages={"frame_wait": 17_000}, tick_ago_us=32_000)),
+            ("meter", dict(card_idle_us=12_000, meter_us=8_000)),
+            ("mixed", dict(card_idle_us=7_500)),
+        ]
+        causes, text = judged(*((26_000, more) for _, more in cases))
+        self.assertEqual(causes, [name for name, _ in cases])
+        self.assertIn("textures 40.0 (2.0) MiB", text)
+        self.assertRegex(text, r"card: more work +1 +12\.0 +26\.0  1 of 1")
+        self.assertRegex(text, r"processor: land +1 +12\.0 +26\.0  0 of 1")
+        self.assertRegex(text, r"26\.0 +14\.0 +24\.5 \(12\.5\) +1\.5 \(1\.5\)  card: more work")
+
+    def test_a_long_frame_is_measured_against_usual_ones_of_its_own_place(self):
+        # Two long ones beside each other are not each other's usual, and a later stretch is slower.
+        log = session((26_000, dict(card_idle_us=1500)))
+        log[18:20] = lines(9, 30_000, card_idle_us=1500)
+        for frame in range(300, 312):
+            log += lines(frame, 24_000 if frame == 308 else 19_000, card_idle_us=1500)
+        rows = long_frames.read("\n".join(log))
+        listed = long_frames.long_frames(rows, 22_000)
+        self.assertEqual([(f["row"]["frame"], f["usual"]["interval_us"]) for f in listed],
+                         [(8, 14_000), (9, 14_000), (308, 19_000)])
+        # With nothing usual beside it there is no judgement.
+        alone, _ = judged(text="\n".join(lines(1, 30_000) + lines(2)))
+        self.assertEqual(alone, ["nothing beside it"])
+
+    def test_a_log_of_an_older_build_is_judged_by_its_one_line(self):
+        first = [line for line in session((26_000, dict(stages={"land": 11_000}, trace=dict(gpu_busy_est_us=13_000))))
+                 if "frame trace" in line]
+        causes, text = judged(text="\n".join(map(coloured, first)))
+        self.assertEqual(causes, ["processor: land"])
+        blind = [line.replace("gpu_busy_est_us", "x") for line in first]
+        causes, text = judged(text="\n".join(blind))
+        self.assertEqual(causes, ["clock off: land"])
+        self.assertIn("The card's clock did not run", text)
+
+    def test_nothing_of_the_log_s_text_is_printed(self):
+        log = session((26_000, dict(card_idle_us=12_000, work="file* 9, save 3")),
+                      (26_000, dict(card_idle_us=12_000, work="C:\\Users\\Secret 9")))
+        _, text = judged(text="\n".join(log + [f"{stamp(T)}  WARN jaxe_gpu::host: Secret words"]))
+        self.assertIn("work ms: file* 9, save 3", text)
+        self.assertNotIn("Secret", text)
+
+    def test_the_frame_after_the_meter_s_second_is_found_in_the_csv_alone(self):
+        def table(first):
+            rows = [f"{T + 1000 * i},{' '.join(map(str, [first] + [14_000] * 69))}" for i in range(1, 62)]
+            return "unix_ms,present_us\n" + "\n".join(rows)
+        self.assertIn("60 of 4200 frames are long. 60 of them are the first of the 60 seconds, by chance 0.9",
+                      long_frames.seconds(table(26_000), 22_000))
+        self.assertIn("takes +12.00 ms more", long_frames.seconds(table(26_000), 22_000))
+        self.assertIn("0 of 4200 frames are long", long_frames.seconds(table(14_100), 22_000))
+        # Laps leave out what is not scored.
+        lap = [(1, T + 10_000, T + 30_000)]
+        self.assertIn("of the 15 seconds", long_frames.seconds(table(26_000), 22_000, lap))
+        with self.assertRaises(ValueError):
+            long_frames.seconds("a,b\n1,2", 22_000)
+
+    def test_a_run_folder_is_read_whole_with_the_place_on_the_route(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "logs").mkdir()
+            shift = 10 * 1000
+            route = (f"route: 6 points, 1000.0 m a lap, 1 laps, speed=20, up 6 m\n"
+                     f"lap 1 start unix={(T - shift) / 1000:.3f} utc=x\nlap 1 end unix={(T + shift) / 1000:.3f} utc=x (finished)\n")
+            (root / "tp-log.txt").write_text(route)
+            log = "\n".join(session((26_000, dict(card_idle_us=1500))))
+            (root / "stderr.log").write_text(log)
+            (root / "logs/run-1.log.err").write_text(log)
+            (root / "logs/perf-1.csv").write_text("unix_ms,present_us\n")
+            out = subprocess.run([sys.executable, "-B", str(HERE / "long_frames.py"), folder],
+                                 capture_output=True, text=True, check=True).stdout
+        self.assertEqual(out.count("1 long frames"), 1, out)
+        self.assertRegex(out, r"\n +0\.1 +1 +506 +26\.0 +14\.0 ")
+
+    def test_the_fields_it_reads_are_the_engines(self):
+        crates = HERE.parent / "crates/jaxe-gpu/src"
+        source = "".join((crates / p).read_text(encoding="utf-8") for p in ("frame_trace.rs", "frame_trace/tail.rs"))
+        for key in list(USUAL) + ["work_ms", "inline_copy_bytes", "enhanced_barriers", "gpu_busy_est_us", "stages_us"]:
+            self.assertRegex(source, rf"\b{key}\b")
+        self.assertIn('"frame tail"', source)
+        capture = (crates / "capture.rs").read_text(encoding="utf-8")
+        self.assertIn(f"WORLD_DRAWS: u64 = {long_frames.WORLD_DRAWS};", capture)
+
+
+if __name__ == "__main__":
+    unittest.main()

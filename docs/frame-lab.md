@@ -44,7 +44,17 @@ A lap can be free of hitches and still have some frames of 25 to 45 ms among tho
 - `meter_us`: once a second the frame meter asks Windows for the memory in use and writes its lines, in the title's present. The frame after that has the time.
 - `read_us`: what reading all this took at the frame before. `work_ms`: timed calls in a long frame, as in the [`freeze` line](#naming-a-freeze).
 
-Queues and threads overlap, so the figures do not add up. Compare a long frame with those beside it, which `tools/long_frames.py` does.
+Queues and threads overlap, so the figures do not add up. `python -B tools/long_frames.py <run folder or log>` compares each long frame with the median of the usual ones beside it and sorts them by cause:
+
+| Cause | What covers half of the time over the usual frame, for the side six tenths |
+|---|---|
+| `card: more work`, `card: graphics behind compute` | The card was busy that much longer. In the second the graphics queue stood at the compute queue's work |
+| `processor: <stage>`, `processor: <thread> works`, `processor: pipeline` or `residency` | The card had nothing of ours that much longer, and this grew with it: a stage of the submission, the processor time of a thread of the frame, or a wait |
+| `processor: waits` | The card had nothing, and nothing measured covers it: the title waited for something that is not in the row |
+| `meter` | The meter's own work once a second |
+| `mixed` | Both sides grew |
+
+It also lists the times that grew, and textures, buffers, lists and draws where there were a good deal more, each with the usual figure. In a run folder it adds the lap and the place on the route. From a perf CSV alone, also an old one, it says whether the long frames are the first after the meter's second. To see whether they come back at the same place in every lap, use `tools/frame_tails.py <run folders> --band 1%`.
 
 ## Heaps of upload memory
 
