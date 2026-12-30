@@ -505,6 +505,24 @@ pub(crate) fn touches_owned(at: usize, len: usize) -> bool {
     })
 }
 
+/// A diagnostic preview must be wholly outside GPU ownership. Keep the
+/// read lock through the copy, even when the map starts out empty. The
+/// callback must not look up ownership again.
+#[cfg(feature = "diagnostics")]
+pub(super) fn preview_if_unowned(at: usize, len: usize, read: impl FnOnce() -> bool) -> bool {
+    let Some(end) = at.checked_add(len) else {
+        return false;
+    };
+    if at == 0 || len == 0 {
+        return false;
+    }
+    let owned = owned_map();
+    if meeting(&owned, at, end).next().is_some() {
+        return false;
+    }
+    read()
+}
+
 /// Whether any of `[at, at + len)` lies in a taken buffer
 /// (`crate::wcheap`): a read of title memory there reads bytes the GPU no
 /// longer keeps in it. One atomic load while no buffer is taken.

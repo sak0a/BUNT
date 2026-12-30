@@ -11634,12 +11634,10 @@ fn describe(view: Option<&View>) -> String {
             u64::from(d[10]) | u64::from(d[11]) << 32
         ),
         // The first four values, as a colour rectangle's constants are.
-        Some(View::Constant(address, size))
-            if *size >= 16 && crate::texture::committed(*address as *const u8, 16) =>
-        {
-            // Read through the kernel, not in place.
-            let mut bytes = [0u8; 16];
-            crate::host::read_into(*address as *const u8, &mut bytes);
+        Some(View::Constant(address, size)) if *size >= 16 => {
+            let Some(bytes) = crate::host::constant_preview(*address as usize) else {
+                return format!("Constant({address:#x}, {size}) [unavailable]");
+            };
             let v: [f32; 4] = std::array::from_fn(|i| {
                 f32::from_le_bytes(bytes[4 * i..4 * i + 4].try_into().unwrap_or_default())
             });
@@ -11647,6 +11645,26 @@ fn describe(view: Option<&View>) -> String {
         }
         Some(v) => format!("{v:?}").chars().take(60).collect(),
     }
+}
+
+#[cfg(all(test, feature = "diagnostics"))]
+#[test]
+fn constant_preview_skips_even_a_partial_gpu_overlap() {
+    let values = [1.0f32, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0];
+    let start = std::hint::black_box(&values).as_ptr() as usize;
+    let preview = |at: usize| describe(Some(&View::Constant(at as u64, 16)));
+    assert!(crate::regions::take(start + 16, 16));
+    let adjacent = preview(start);
+    let partial = preview(start + 4);
+    let full = preview(start + 16);
+    assert!(crate::regions::untake(start + 16));
+    assert!(adjacent.ends_with("[1.0, 2.0, 3.0, 4.0]"));
+    assert!(partial.ends_with("[unavailable]"));
+    assert!(full.ends_with("[unavailable]"));
+    assert!(preview(start + 16).ends_with("[5.0, 6.0, 7.0, 8.0]"));
+    assert!(preview(0).ends_with("[unavailable]"));
+    assert!(preview(usize::MAX - 7).ends_with("[unavailable]"));
+    std::hint::black_box(&values);
 }
 
 /// The console's own primitive topologies.

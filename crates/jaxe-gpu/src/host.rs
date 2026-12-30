@@ -20005,6 +20005,21 @@ pub(crate) fn read_into(src: *const u8, dst: &mut [u8]) -> bool {
     read_title(src, dst)
 }
 
+/// Read just the requested constants through the kernel. A separate
+/// committed-page probe could itself read outside the preview or reenter
+/// the ownership lock. Count a successful copy after releasing it.
+#[cfg(feature = "diagnostics")]
+pub(super) fn constant_preview(at: usize) -> Option<[u8; 16]> {
+    let mut bytes = [0; 16];
+    if !crate::regions::preview_if_unowned(at, bytes.len(), || {
+        read_via_kernel(at as *const u8, bytes.as_mut_ptr(), bytes.len())
+    }) {
+        return None;
+    }
+    crate::regions::read_any(at, bytes.len());
+    Some(bytes)
+}
+
 /// [`read_into`] with no count of reads inside buffers the GPU owns: for
 /// the one reader that is meant to read them, the upload of a taken
 /// buffer's bytes to its copy on the card (`crate::shadow`).
