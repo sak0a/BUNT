@@ -976,6 +976,23 @@ fn waited(address: u64, bytes: usize, queue: usize) -> bool {
 }
 
 #[test]
+fn mesh_dispatches_run_in_part_or_not_at_all_are_counted() {
+    use crate::shortcuts::{Cut, counted};
+    if crate::host::test_card::apart() {
+        return;
+    }
+    let cut = || [Cut::MeshRows, Cut::MeshIndirect].map(counted);
+    let list: This = std::ptr::null();
+    // Control: what the title's own calls look like.
+    state::dispatch_mesh(list, 4, 1, 1);
+    state::dispatch_mesh_x(list, 4, 0, 0, 0);
+    assert_eq!(cut(), [0, 0]);
+    state::dispatch_mesh(list, 4, 2, 1);
+    state::dispatch_mesh_x(list, 0, 0, 0x1000, 0);
+    assert_eq!(cut(), [1, 1]);
+}
+
+#[test]
 fn only_the_other_queues_waits_cut_a_list_at_a_write() {
     use crate::queues::{COMPUTE, GRAPHICS};
     let wait = |address| ValueWait { address, comparison: 3, reference: 1, wide: false };
@@ -3121,6 +3138,7 @@ mod state {
         let _zone = jaxe_tracy::zone_fine!("list: mesh dispatch");
         super::count_draw();
         if y * z != 1 {
+            crate::shortcuts::count(crate::shortcuts::Cut::MeshRows);
             static ONCE: std::sync::Once = std::sync::Once::new();
             ONCE.call_once(|| {
                 tracing::warn!(
@@ -3147,6 +3165,7 @@ mod state {
         let _zone = jaxe_tracy::zone_fine!("list: mesh dispatch");
         super::count_draw();
         if indirect != 0 {
+            crate::shortcuts::count(crate::shortcuts::Cut::MeshIndirect);
             static ONCE: std::sync::Once = std::sync::Once::new();
             ONCE.call_once(|| {
                 tracing::warn!("mesh dispatches: an indirect one dropped (said once)")

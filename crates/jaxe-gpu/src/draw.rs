@@ -3925,6 +3925,9 @@ impl State {
                 v
             }
             _ => {
+                if crate::pipeline::quad_pending(self.pipeline as This) {
+                    crate::shortcuts::count(crate::shortcuts::Cut::QuadWhole);
+                }
                 #[cfg(feature = "diagnostics")]
                 quad_count(QuadN::Whole, 1);
                 p
@@ -7738,6 +7741,7 @@ impl State {
         // More than 65,535 groups in a dimension is undefined on the host
         // (D3D12's limit); cut to that, said once.
         let x = if x > 65_535 {
+            crate::shortcuts::count(crate::shortcuts::Cut::MeshMost);
             static SAID: std::sync::Once = std::sync::Once::new();
             SAID.call_once(|| {
                 tracing::warn!(

@@ -3,6 +3,7 @@
 //! packet is handed over: what is observed is the fence, the present's return
 //! and the count of handoffs.
 use super::*;
+use crate::shortcuts::counted;
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Mutex, MutexGuard, TryLockError};
 use std::time::{Duration, Instant};
@@ -276,6 +277,7 @@ fn a_present_leaves_the_other_queues_at_their_waits() {
     }
     // Control: the queue that presents runs on, as before.
     assert_eq!(at(shown), 5);
+    assert_eq!([Cut::PresentHeld, Cut::ValuePassed, Cut::OtherLetOn].map(counted), [1, 1, 0]);
     assert_eq!(
         (at(done), at(copied)),
         (0, 0),
@@ -311,6 +313,7 @@ fn a_queue_whose_value_never_comes_is_not_held_for_good() {
     assert_eq!(at(), 0);
     show(graphics);
     assert_eq!(at(), 7);
+    assert_eq!([Cut::PresentHeld, Cut::ValuePassed, Cut::OtherLetOn].map(counted), [0, 1, 1]);
     // The next wait has as long again.
     stand_at(compute, &NEVER);
     signal(compute as This, done as This, 8);
@@ -348,11 +351,17 @@ fn a_present_keeps_the_order_of_a_fence_signalled_in_the_air() {
     signal(compute as This, computed as This, 3);
     // Control: nobody has signalled 4, so there is nothing to go behind.
     assert_eq!(submit(4), [[0; 2]]);
+    assert_eq!([Cut::FencePassed, Cut::FenceOrdered].map(counted), [1, 0]);
     assert_eq!(
         submit(3),
         [[10, 5]],
         "the card may run it ahead of the compute work it waits for"
     );
+    assert_eq!([Cut::FencePassed, Cut::FenceOrdered].map(counted), [1, 1]);
+    // With nothing behind the wait there is no order to keep: counted as passed.
+    wait(graphics as This, computed as This, 3);
+    show(graphics);
+    assert_eq!([Cut::FencePassed, Cut::FenceOrdered].map(counted), [2, 1]);
     assert_eq!(crate::fence::value(computed as This), 0, "it has not landed");
     crate::host::stand_in::in_the_air(&[]);
     for q in [graphics, compute] {

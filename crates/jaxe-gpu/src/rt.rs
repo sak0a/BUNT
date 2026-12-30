@@ -2057,8 +2057,13 @@ pub(crate) fn structure(
     if drop_unbuilt()
         && let Some(at) = title.filter(|&at| at != 0 && in_structure_memory(at))
     {
+        crate::shortcuts::count(crate::shortcuts::Cut::RaysUnbuilt);
         dropped_unbuilt(hash, at, Some(view), "no built top level in structure memory");
         return None;
+    }
+    // (A view of address 0 is the title's own: its rays find nothing.)
+    if title.is_some_and(|at| at != 0) {
+        crate::shortcuts::count(crate::shortcuts::Cut::RaysEmpty);
     }
     list.keep(&ready.empty);
     crate::lighting_probe::ray_status(hash, Some(view), "empty_fallback");

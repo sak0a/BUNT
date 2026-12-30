@@ -743,6 +743,15 @@ pub(crate) fn quad_pipeline<'a>(this: This) -> Option<&'a host::HostPipeline> {
     )
 }
 
+/// Whether the variant [`quad_pipeline`] did not give is still to come.
+pub(crate) fn quad_pending(this: This) -> bool {
+    !this.is_null()
+        && pipeline(this)
+            .quad
+            .get()
+            .is_some_and(|v| v.missing_cause() == crate::work::Miss::Pending)
+}
+
 /// Host pipelines queued and not made yet.
 pub(crate) fn making() -> u64 {
     make::waiting()

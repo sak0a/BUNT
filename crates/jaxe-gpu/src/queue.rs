@@ -6,6 +6,7 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 
 use crate::object::{self, E_INVALIDARG, HRESULT, Iid, Object, QUEUE, S_OK, Table, This, guid};
 use crate::resource::PAGEABLE_IIDS;
+use crate::shortcuts::{Cut, count};
 
 mod pending;
 
@@ -733,6 +734,13 @@ fn submit_cut(this: This, lists: &[This]) {
     release_held(None, Releaser::Queue);
 }
 
+/// Whether the queue holds something back.
+fn holds(this: This) -> bool {
+    WAITING_NONEMPTY.load(Ordering::SeqCst)
+        && !this.is_null()
+        && !lock(&queue(this).held).is_empty()
+}
+
 /// Adds `what()` to what the queue holds, if it holds anything (it waits
 /// for a fence): whether it was added.
 fn hold(this: This, what: impl FnOnce() -> Held) -> bool {
@@ -796,8 +804,15 @@ pub(crate) fn release_held(present: Option<This>, by: Releaser) {
                             break;
                         }
                         // Its signal may be behind flights in the air: the
-                        // card keeps the order the wait asks for.
-                        crate::host::behind_signal(fence.as_this(), value)
+                        // card keeps the order the wait asks for, for what
+                        // the queue holds behind it.
+                        let after = crate::host::behind_signal(fence.as_this(), value)
+                            .filter(|_| held.iter().any(|h| matches!(h, Held::Run(..))));
+                        count(match after {
+                            Some(_) => Cut::FenceOrdered,
+                            None => Cut::FencePassed,
+                        });
+                        after
                     }
                     Some(Held::Value(wait)) => match value_met(wait) {
                         None if !all => {
@@ -826,11 +841,13 @@ pub(crate) fn release_held(present: Option<This>, by: Releaser) {
                         // Passed at a present without being met: what the
                         // queue stood at.
                         if all && met.is_none() {
+                            count(Cut::ValuePassed);
                             static SEEN: AtomicU64 = AtomicU64::new(0);
                             if SEEN.fetch_add(1, Ordering::Relaxed) < 16 {
                                 tracing::warn!(
                                     queue = format_args!("{q:#x}"),
                                     ?wait,
+                                    now = ?wait.now(),
                                     "queues: a wait for a memory value was not met at a present; the queue runs on"
                                 );
                             }
@@ -941,6 +958,7 @@ fn stuck(present: This) -> Vec<usize> {
         q != present as usize && unsafe { &*(q as *const Queue) }.stood.fetch_add(1, Ordering::Relaxed) >= STANDS
     });
     if !stuck.is_empty() {
+        stuck.iter().for_each(|_| count(Cut::OtherLetOn));
         tracing::warn!(
             presents = STANDS,
             "queues: one has stood at the same wait through these presents of another queue and runs on, the wait unmet: {}",
@@ -1528,6 +1546,9 @@ extern "system" fn present(
     // run's log shows when it happens: "a wait for a memory value was not
     // met at a present" (each wait passed so, the first 16) and "a queue
     // still held a submission at a present" (once).
+    if holds(this) {
+        count(Cut::PresentHeld);
+    }
     release_held(Some(this), Releaser::Present);
     let frame = FRAMES.fetch_add(1, Ordering::Relaxed) + 1;
     crate::lighting_probe::present(frame);

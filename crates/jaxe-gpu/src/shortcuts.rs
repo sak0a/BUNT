@@ -1,0 +1,108 @@
+//! Where the layer does otherwise than the console because the console's way
+//! would have to wait, or has nothing to give yet. Counted since the start, and
+//! said in one line beside "dropped work totals" (whose `pending` is the draws
+//! left out while their pipeline was made), zeros too: a run whose line stays
+//! at 0 needs none of them mended.
+//!
+//! Each count is one addition on a path a frame seldom takes.
+
+use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Cut {
+    /// A draw with a quad sample mask ran without it: its variant was being made.
+    QuadWhole,
+    /// A dispatch that traces rays was left out: its top level had no build yet.
+    RaysUnbuilt,
+    /// One got the empty top level for an address that is none of the title's.
+    RaysEmpty,
+    /// A present found its queue at a wait that was not met (`crate::queue`).
+    PresentHeld,
+    /// The queue ran past a memory value nothing had stored or was to store.
+    ValuePassed,
+    /// It ran past a fence nothing had signalled, or with nothing given to the queue
+    /// behind the wait yet that could keep the order.
+    FencePassed,
+    /// It ran past a fence behind the flights its signal is behind.
+    FenceOrdered,
+    /// Another queue was let past its wait after a hundred presents and more.
+    OtherLetOn,
+    /// A mesh dispatch with groups in y or z ran those in x alone.
+    MeshRows,
+    /// A mesh dispatch whose count is in the card's memory was left out.
+    MeshIndirect,
+    /// A mesh dispatch past 65,535 groups was cut there.
+    MeshMost,
+}
+
+const N: usize = Cut::MeshMost as usize + 1;
+static COUNTS: [AtomicU64; N] = [const { AtomicU64::new(0) }; N];
+
+pub(crate) fn count(what: Cut) {
+    COUNTS[what as usize].fetch_add(1, Relaxed);
+}
+
+pub(crate) fn counted(what: Cut) -> u64 {
+    COUNTS[what as usize].load(Relaxed)
+}
+
+/// With [`crate::work::report`]'s lines.
+pub(crate) fn report() {
+    use Cut::*;
+    tracing::info!(
+        quad_masks_left_out = counted(QuadWhole),
+        rays_left_out_before_a_build = counted(RaysUnbuilt),
+        rays_given_nothing = counted(RaysEmpty),
+        presents_at_a_wait = counted(PresentHeld),
+        values_passed = counted(ValuePassed),
+        fences_passed = counted(FencePassed),
+        fences_kept_in_order = counted(FenceOrdered),
+        other_queues_let_on = counted(OtherLetOn),
+        mesh_rows_left_out = counted(MeshRows),
+        mesh_indirect_left_out = counted(MeshIndirect),
+        mesh_groups_cut = counted(MeshMost),
+        "shortcuts since the start"
+    );
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::sync::{Arc, Mutex};
+
+    struct Line(Arc<Mutex<Vec<u64>>>);
+    impl tracing::field::Visit for Line {
+        fn record_debug(&mut self, _: &tracing::field::Field, _: &dyn std::fmt::Debug) {}
+        fn record_u64(&mut self, _: &tracing::field::Field, value: u64) {
+            self.0.lock().unwrap().push(value);
+        }
+    }
+    impl tracing::Subscriber for Line {
+        fn enabled(&self, _: &tracing::Metadata<'_>) -> bool {
+            true
+        }
+        fn new_span(&self, _: &tracing::span::Attributes<'_>) -> tracing::span::Id {
+            tracing::span::Id::from_u64(1)
+        }
+        fn record(&self, _: &tracing::span::Id, _: &tracing::span::Record<'_>) {}
+        fn record_follows_from(&self, _: &tracing::span::Id, _: &tracing::span::Id) {}
+        fn event(&self, event: &tracing::Event<'_>) {
+            event.record(&mut Line(self.0.clone()));
+        }
+        fn enter(&self, _: &tracing::span::Id) {}
+        fn exit(&self, _: &tracing::span::Id) {}
+    }
+
+    #[test]
+    fn the_line_has_every_count_in_order() {
+        if crate::host::test_card::apart() {
+            return;
+        }
+        for (i, count) in COUNTS.iter().enumerate() {
+            count.store(10 + i as u64, Relaxed);
+        }
+        let said = Arc::new(Mutex::new(Vec::new()));
+        tracing::subscriber::with_default(Line(said.clone()), report);
+        assert_eq!(*said.lock().unwrap(), (10..10 + N as u64).collect::<Vec<_>>());
+    }
+}

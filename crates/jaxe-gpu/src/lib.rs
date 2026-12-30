@@ -196,6 +196,7 @@ pub mod shader_cache;
 pub mod shader_replace;
 mod shadow;
 pub mod sharpen;
+mod shortcuts;
 pub mod signature;
 #[cfg(feature = "diagnostics")]
 mod skinstat;
