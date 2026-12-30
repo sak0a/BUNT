@@ -482,7 +482,7 @@ impl Trace {
             skipped: 0,
         };
         let told = Told {
-            signal: (interval >= crate::freeze::FREEZE_US).then(|| sample.attribution()),
+            signal: (interval >= crate::freeze::least_us()).then(|| sample.attribution()),
             gpu_busy_us: sample.gpu_busy_est_us,
         };
         // Always advance the baseline. A missed row must never inflate the next one.

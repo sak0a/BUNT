@@ -285,6 +285,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_FRAME_WARP_WITH_FG` | [framewarp.rs](../crates/jaxe-gpu/src/framewarp.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_FRAME_WORK` | [recorded_lists.rs](../crates/jaxe-gpu/src/descriptor/recorded_lists.rs), [frame_work.rs](../crates/jaxe-gpu/src/frame_work.rs) |
 | `JAXE_FREEZE` | [freeze.rs](../crates/jaxe-gpu/src/freeze.rs) |
+| `JAXE_FREEZE_MS` | [freeze.rs](../crates/jaxe-gpu/src/freeze.rs) |
 | `JAXE_FREEZE_STACKS` | [freeze.rs](../crates/jaxe-gpu/src/freeze.rs) |
 | `JAXE_FSR_BATCH_BARRIERS` | [fsr.rs](../crates/jaxe-gpu/src/fsr.rs) |
 | `JAXE_FSR_FG_PROXY_HUDLESS` | [hudless.rs](../crates/jaxe-gpu/src/fsrfg/hudless.rs) |
@@ -800,6 +801,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_TEST_SHADER_LIST` | [tests.rs](../crates/jaxe-gpu/src/pipeline/make/extra/tests.rs), [startup_tests.rs](../crates/jaxe-gpu/src/pipeline/make/startup_tests.rs) |
 | `JAXE_TEST_SHADER_PACK` | [shader_replace.rs](../crates/jaxe-gpu/src/shader_replace.rs) |
 | `JAXE_TEST_SHADER_WORK_CHILD` | [shader_work.rs](../crates/jaxe-shader/tests/shader_work.rs) |
+| `JAXE_TEST_SHORT_FREEZE` | [freeze.rs](../crates/jaxe-gpu/src/freeze.rs) |
 | `JAXE_TEST_SHORT_MIP` | [dstorage.rs](../crates/jaxe-hle/src/modules/dstorage.rs) |
 | `JAXE_TEST_SHORT_UPLOAD` | [short_tests.rs](../crates/jaxe-gpu/src/texevents/short_tests.rs) |
 | `JAXE_TEST_SPIKE_ATTRIBUTION` | [hitches.rs](../crates/jaxe-gpu/src/host/hitches.rs) |

@@ -67,7 +67,9 @@ A `freeze` line says each one, after a burst at most one every five seconds and 
 | `storage`, `title_idle` | They waited and no thread worked that long. `storage`: a storage read was under way most of the time |
 | `unexplained` | Nothing held for the larger part |
 
-`python -B tools/freeze_rows.py <run-*.log.err>` lists long frames from a session log, even on builds without `freeze` lines. It shows the phase, what in the `frame trace` row covers half the interval, and nearby frame resets, saves and warnings. For `outside` frames, the measured stages add up to a quarter of the interval or less. The cause remains open.
+`python -B tools/freeze_rows.py <run-*.log.err>` lists long frames from a session log, even on builds without `freeze` lines. It shows the phase, what in the `frame trace` row covers half the interval, and nearby frame resets, saves and warnings. For `outside` frames, the measured stages add up to a quarter of the interval or less. The cause remains open. `--least 45` lists shorter ones.
+
+`JAXE_FREEZE_MS=45` names and counts frames from 45 ms on, any number from 35 to 99. It is for a frame that one moment holds: the thread that looks begins at two thirds of that time and comes back every 10 ms, so a frame of 70 ms is looked at four times and not twice. Frames of 30 to 45 ms are looked at as well, but get no line. With `JAXE_FREEZE_STACKS=1` the stacks are read at 30 and 50 ms, for at most 200 freezes. It is for a session of measurements, not for play.
 
 `poll_ms` shows the longest controller polling gap flagged for scheduling in the next report within 5.5 seconds. A dash means no such measurement is available. The log gives the time of the report only. Several frames can share this value, and the gap could have occurred outside any of them.
 

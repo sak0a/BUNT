@@ -5,7 +5,8 @@
 //! waits and work, the memory manager and the graphics driver are in none of
 //! its signals, and in the five seconds after an event it writes nothing.
 //!
-//! A frame of [`FREEZE_US`] and more is a freeze. While one is under way a
+//! A frame of [`FREEZE_US`] and more is a freeze, or of as many milliseconds
+//! as `JAXE_FREEZE_MS` says ([`Bounds`]). While one is under way a
 //! thread of ours looks at the process every few milliseconds ([`Watcher`]):
 //! what each of the title's frame threads ([`Role`]) has noted
 //! ([`crate::stall::doing`]) and what the scheduler says it waits for
@@ -37,34 +38,108 @@ use crate::stall::Doing;
 
 /// The least interval between two presents that is a freeze, as the line
 /// `hitch totals` counts them.
-pub(crate) const FREEZE_US: u32 = 100_000;
-/// A frame is looked at from here on, or from half more than the frames
-/// before it took, but in time for every freeze.
-const ARM_US: u64 = 50_000;
-const ARM_MOST_US: u64 = 85_000;
-/// Between two looks, at least.
-const LOOK_US: u64 = 15_000;
+const FREEZE_US: u32 = 100_000;
+
+/// What is a freeze, and when a frame under way is looked at.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+struct Bounds {
+    freeze_us: u32,
+    /// A frame is looked at from here on, or from half more than the frames
+    /// before it took, but in time for every freeze.
+    arm_us: u64,
+    arm_most_us: u64,
+    /// Between two looks, and to the first one, at least.
+    look_us: u64,
+    wait_us: u64,
+    /// Stacks are read at these ages of the freeze.
+    stacks_at_us: [u64; 4],
+    /// Freezes whose stacks are written, a run.
+    stacks_most: u32,
+}
+
+const USUAL: Bounds = Bounds {
+    freeze_us: FREEZE_US,
+    arm_us: 50_000,
+    arm_most_us: 85_000,
+    look_us: 15_000,
+    wait_us: 5_000,
+    stacks_at_us: [90_000, 200_000, 500_000, 1_000_000],
+    stacks_most: STACKS_MOST,
+};
+
+/// Shorter ones cannot be asked for: a usual frame of a slow scene takes as
+/// long, and the looks would be at every one.
+const LEAST_MS: u32 = 35;
+
+impl Bounds {
+    /// `JAXE_FREEZE_MS`: from 35 to 99, else as usual. For frames that are
+    /// held for one moment only: the looks begin at two thirds of it, while
+    /// what holds the frame still stands, and come every 10 ms.
+    fn of(value: Option<&str>) -> Self {
+        let Some(ms) = value.and_then(|v| v.trim().parse::<u32>().ok()) else { return USUAL };
+        let freeze_us = ms.max(LEAST_MS).saturating_mul(1000);
+        if freeze_us >= FREEZE_US {
+            return USUAL;
+        }
+        let arm_us = u64::from(freeze_us) * 2 / 3;
+        Self {
+            freeze_us,
+            arm_us,
+            arm_most_us: u64::from(freeze_us) * 9 / 10,
+            look_us: 10_000,
+            wait_us: 2_000,
+            // Where it stands, and whether it stands there still.
+            stacks_at_us: [arm_us, arm_us + 20_000, 200_000, 500_000],
+            // (More of them are freezes, those of a load too.)
+            stacks_most: 200,
+        }
+    }
+
+    /// From what age a frame is looked at.
+    fn arm(&self, typical: u64) -> u64 {
+        (typical * 3 / 2).clamp(self.arm_us, self.arm_most_us)
+    }
+}
+
+fn bounds() -> &'static Bounds {
+    static BOUNDS: OnceLock<Bounds> = OnceLock::new();
+    BOUNDS.get_or_init(|| {
+        let bounds = Bounds::of(std::env::var("JAXE_FREEZE_MS").ok().as_deref());
+        if bounds != USUAL && on() {
+            tracing::info!(
+                from_ms = bounds.freeze_us / 1000,
+                looked_at_from_ms = bounds.arm_us / 1000,
+                "freezes: shorter ones are named too (JAXE_FREEZE_MS)"
+            );
+        }
+        bounds
+    })
+}
+
+/// The least interval between two presents that is named and counted.
+pub(crate) fn least_us() -> u32 {
+    bounds().freeze_us
+}
+
 /// Between two questions about the whole process, at least; and this many
 /// times what one costs.
 const PROCESS_US: u64 = 100_000;
 const PROCESS_SHARE: u64 = 10;
-/// Stacks are read at these ages of the freeze.
-const STACKS_AT_US: [u64; 4] = [90_000, 200_000, 500_000, 1_000_000];
 /// Freezes whose stacks are written, a run.
 const STACKS_MOST: u32 = 60;
 
 /// How many freezes get stacks by `JAXE_FREEZE_STACKS`: none unless it is `1`. A stack is read
 /// with its thread suspended for that moment, which no player's game should meet unasked.
-fn stacks_asked(value: Option<&str>) -> u32 {
-    if value.is_some_and(|v| v.trim() == "1") { STACKS_MOST } else { 0 }
+fn stacks_asked(value: Option<&str>, most: u32) -> u32 {
+    if value.is_some_and(|v| v.trim() == "1") { most } else { 0 }
 }
 
 #[test]
 fn threads_are_suspended_for_their_stacks_only_when_asked() {
     for value in [None, Some(""), Some("0"), Some("on")] {
-        assert_eq!(stacks_asked(value), 0, "{value:?}");
+        assert_eq!(stacks_asked(value, STACKS_MOST), 0, "{value:?}");
     }
-    assert_eq!(stacks_asked(Some(" 1 ")), STACKS_MOST);
+    assert_eq!(stacks_asked(Some(" 1 "), STACKS_MOST), STACKS_MOST);
 }
 /// Work this short is not kept.
 const WORK_US: u64 = 2_000;
@@ -446,7 +521,7 @@ pub(crate) fn presented(
         RESET_DONE.store(end, Relaxed);
     }
     if let Some(us) = interval {
-        if us >= FREEZE_US {
+        if us >= least_us() {
             let mut ended = held(&ENDED);
             // (The watcher takes them at its next wake.)
             if ended.len() < 64 {
@@ -526,6 +601,7 @@ impl Asked {
 }
 
 struct Watcher {
+    bounds: Bounds,
     asker: system::Asker,
     asked: Asked,
     stacks: stacks::Stacks,
@@ -534,11 +610,6 @@ struct Watcher {
     /// The system is asked and stacks are read (not under Wine).
     native: bool,
     stacks_left: u32,
-}
-
-/// From what age a frame is looked at.
-fn arm_us(typical: u64) -> u64 {
-    (typical * 3 / 2).clamp(ARM_US, ARM_MOST_US)
 }
 
 fn watch() {
@@ -551,14 +622,11 @@ fn watch() {
         };
         SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_HIGHEST);
     }
+    let stacks = std::env::var("JAXE_FREEZE_STACKS").ok();
     let mut w = Watcher {
-        asker: system::Asker::default(),
-        asked: Asked::default(),
-        stacks: stacks::Stacks::new(),
-        episode: Episode::default(),
-        ledger: Ledger::new(),
         native: !crate::host::on_wine(),
-        stacks_left: stacks_asked(std::env::var("JAXE_FREEZE_STACKS").ok().as_deref()),
+        stacks_left: stacks_asked(stacks.as_deref(), bounds().stacks_most),
+        ..Watcher::new(*bounds())
     };
     let mut asked = 0;
     let mut slept_at = now_us();
@@ -573,6 +641,20 @@ fn watch() {
 }
 
 impl Watcher {
+    /// One that asks the system nothing and reads no stack.
+    fn new(bounds: Bounds) -> Self {
+        Self {
+            bounds,
+            asker: system::Asker::default(),
+            asked: Asked::default(),
+            stacks: stacks::Stacks::new(),
+            episode: Episode::default(),
+            ledger: Ledger::new(),
+            native: false,
+            stacks_left: 0,
+        }
+    }
+
     /// One wake at `now`, `late` microseconds after the time asked for; the
     /// time to sleep.
     fn step(&mut self, now: u64, last: u64, late: u64) -> u64 {
@@ -586,10 +668,10 @@ impl Watcher {
             self.ledger.report(now);
         }
         let age = now.saturating_sub(last);
-        let arm = arm_us(TYPICAL_US.load(Relaxed));
+        let arm = self.bounds.arm(TYPICAL_US.load(Relaxed));
         if age < arm {
             // (A frame that ends meanwhile moves the goal.)
-            return (arm - age).max(5_000);
+            return (arm - age).max(self.bounds.wait_us);
         }
         if self.episode.looks == 0 {
             self.episode.keys = threads();
@@ -614,11 +696,11 @@ impl Watcher {
             let all = self.episode.last.as_ref().map(|(_, process)| process.threads.clone());
             self.look(now, age, &all.unwrap_or_default());
         } else {
-            return LOOK_US;
+            return self.bounds.look_us;
         }
         let cost = if whole { self.asked.cost_us } else { 0 };
         let pace = match age {
-            0..2_000_000 => LOOK_US,
+            0..2_000_000 => self.bounds.look_us,
             2_000_000..10_000_000 => 100_000,
             _ => 1_000_000,
         };
@@ -662,14 +744,13 @@ impl Watcher {
         }
         // A look stands for the time since the one before; the first for one
         // pace, as what was before it is not known.
-        let since = if e.last_look == 0 { LOOK_US } else { now.saturating_sub(e.last_look) };
+        let since = if e.last_look == 0 { self.bounds.look_us } else { now.saturating_sub(e.last_look) };
         e.looks_us[judge::at_look(&look) as usize] += since;
         e.last_look = now;
         e.looks += 1;
         if self.stacks_left > 0
             && self.native
-            && e.stacks_taken < STACKS_AT_US.len()
-            && age >= STACKS_AT_US[e.stacks_taken]
+            && self.bounds.stacks_at_us.get(e.stacks_taken).is_some_and(|&at| age >= at)
         {
             e.stacks_taken += 1;
             for (i, &id) in e.keys.iter().enumerate() {
@@ -1084,11 +1165,51 @@ mod tests {
 
     #[test]
     fn a_frame_is_looked_at_in_time_for_every_freeze() {
-        assert_eq!(arm_us(0), 50_000);
-        assert_eq!(arm_us(21_000), 50_000);
+        assert_eq!(USUAL.arm(0), 50_000);
+        assert_eq!(USUAL.arm(21_000), 50_000);
         // At 15 frames a second a usual frame is left alone.
-        assert!(arm_us(66_667) > 66_667);
-        assert!(arm_us(200_000) < u64::from(FREEZE_US));
+        assert!(USUAL.arm(66_667) > 66_667);
+        assert!(USUAL.arm(200_000) < u64::from(FREEZE_US));
+    }
+
+    #[test]
+    fn shorter_freezes_are_told_only_when_asked_and_looked_at_in_their_middle() {
+        for usual in [None, Some(""), Some("x"), Some("-45"), Some("100"), Some("5000"), Some("4294967295")] {
+            assert_eq!(Bounds::of(usual), USUAL, "{usual:?}");
+        }
+        let from = |ms| Bounds::of(Some(ms));
+        assert_eq!((from(" 45 ").freeze_us, from("0").freeze_us, from("99").freeze_us), (45_000, 35_000, 99_000));
+        let b = from("45");
+        // Frames of 14 ms, with one in a thousand over 30.
+        assert_eq!((b.arm(14_000), b.stacks_at_us[..2].to_vec()), (30_000, vec![30_000, 50_000]));
+        // Any freeze is looked at before its end, however slow the scene.
+        for ms in ["0", "35", "45", "60", "99"] {
+            let b = from(ms);
+            assert!(b.arm(1_000_000) + b.wait_us < u64::from(b.freeze_us), "{b:?}");
+            assert!(b.stacks_at_us.is_sorted() && b.arm_us <= b.arm_most_us, "{b:?}");
+        }
+    }
+
+    /// A frame of 70 ms among those of 14 is over before it is much looked at, unless asked for.
+    #[test]
+    fn a_frame_of_seventy_milliseconds_is_looked_at_from_its_middle() {
+        let _ends = held(&ENDS);
+        let looks = |bounds: Bounds| {
+            let mut w = Watcher::new(bounds);
+            let last = 1_000_000;
+            let (mut now, mut at) = (last + 1_000, Vec::new());
+            while now < last + 70_000 {
+                let before = w.episode.looks;
+                let sleep = w.step(now, last, 0);
+                if w.episode.looks > before {
+                    at.push((now - last) / 1000);
+                }
+                now += sleep;
+            }
+            at
+        };
+        assert_eq!(looks(USUAL), [50, 65]);
+        assert_eq!(looks(Bounds::of(Some("45"))), [30, 40, 50, 60]);
     }
 
     #[test]
@@ -1216,22 +1337,14 @@ mod tests {
             while turns.load(Relaxed) == 0 {
                 std::thread::yield_now();
             }
-            let mut w = Watcher {
-                asker: system::Asker::default(),
-                asked: Asked::default(),
-                stacks: stacks::Stacks::new(),
-                episode: Episode::default(),
-                ledger: Ledger::new(),
-                native: true,
-                stacks_left: STACKS_MOST,
-            };
+            let mut w = Watcher { native: true, stacks_left: STACKS_MOST, ..Watcher::new(USUAL) };
             let last = now_us().max(1);
             // Not yet long: it sleeps until it would be.
             let asked = w.step(last + 10_000, last, 0);
             assert!((39_000..=80_000).contains(&asked), "{asked}");
             assert_eq!(w.episode.looks, 0);
             for age in [95_000, 1_900_000] {
-                assert!(w.step(last + age, last, 0) >= LOOK_US);
+                assert!(w.step(last + age, last, 0) >= USUAL.look_us);
             }
             let e = &w.episode;
             assert_eq!((e.looks, e.stacks_taken), (2, 2));
@@ -1258,13 +1371,8 @@ mod tests {
     fn looks_name_what_nothing_of_ours_was_in() {
         use system::Thread;
         let mut w = Watcher {
-            asker: system::Asker::default(),
-            asked: Asked::default(),
-            stacks: stacks::Stacks::new(),
             episode: Episode { begin: 1, ..Episode::default() },
-            ledger: Ledger::new(),
-            native: false,
-            stacks_left: 0,
+            ..Watcher::new(USUAL)
         };
         w.episode.keys = [71, 72, 73, 0, 0];
         w.episode.looks = 1;
@@ -1315,13 +1423,9 @@ mod tests {
         let first = || Some((1, system::Process::default()));
         for (cost_us, asks) in [(10_000_000, false), (0, true)] {
             let mut w = Watcher {
-                asker: system::Asker::default(),
                 asked: Asked { at: now_us(), cost_us },
-                stacks: stacks::Stacks::new(),
-                episode: Episode::default(),
-                ledger: Ledger::new(),
                 native: true,
-                stacks_left: 0,
+                ..Watcher::new(USUAL)
             };
             // Far from any present of another test.
             let since = u64::MAX - cost_us;
@@ -1355,6 +1459,53 @@ mod tests {
         let me = unsafe { windows_sys::Win32::System::Threading::GetCurrentThreadId() };
         if on() {
             assert!(held(&WORKED).iter().any(|d| d.thread == me && d.what == Work::File));
+        }
+    }
+
+    /// A save holds one frame for 70 ms: named with `JAXE_FREEZE_MS=45`, and no freeze without.
+    #[test]
+    fn a_short_freeze_is_named_where_it_is_asked_for() {
+        const CHILD: &str = "JAXE_TEST_SHORT_FREEZE";
+        let ms = Duration::from_millis;
+        if std::env::var_os(CHILD).is_some() {
+            jaxe_core::logging::init();
+            i_am(Role::Update);
+            presented(None, None, None, 0);
+            for frame in 1..=8 {
+                let began = std::time::Instant::now();
+                let _at = (frame == 6).then(|| work(Work::Save, 0));
+                std::thread::sleep(ms(if frame == 6 { 70 } else { 16 }));
+                drop(_at);
+                let us = if frame == 6 { began.elapsed().as_micros() as u32 } else { 16_000 };
+                presented(Some(us), None, None, frame * 20);
+            }
+            std::thread::sleep(ms(60));
+            finish();
+            jaxe_core::logging::flush();
+            return;
+        }
+        let run = |ms: Option<&str>| {
+            let mut child = std::process::Command::new(std::env::current_exe().unwrap());
+            child
+                .args(["--exact", "--nocapture", "freeze::tests::a_short_freeze_is_named_where_it_is_asked_for"])
+                .envs([(CHILD, "1"), ("JAXE_LOG", "info"), ("NO_COLOR", "1")])
+                .env_remove("JAXE_FREEZE");
+            match ms {
+                Some(ms) => child.env("JAXE_FREEZE_MS", ms),
+                None => child.env_remove("JAXE_FREEZE_MS"),
+            };
+            let out = child.output().unwrap();
+            let log = String::from_utf8_lossy(&out.stderr).into_owned();
+            assert!(out.status.success(), "{log}");
+            log
+        };
+        let log = run(Some("45"));
+        let named: Vec<_> = log.lines().filter(|l| l.contains("freeze: freeze frame=")).collect();
+        assert_eq!(named.len(), 1, "{log}");
+        assert!(named[0].contains("cause=save") && !named[0].contains("looks=0 "), "{log}");
+        assert!(log.contains("freeze totals cause=save count=1 ") && log.contains("from_ms=45"), "{log}");
+        for usual in [None, Some("100")] {
+            assert!(!run(usual).contains("freeze"), "{usual:?}");
         }
     }
 
