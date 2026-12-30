@@ -1976,6 +1976,16 @@
   ],
   "switches": [
     {
+      "name": "JAXE_LEGACY_AVX",
+      "example": "auto",
+      "unset": "auto"
+    },
+    {
+      "name": "JAXE_LEGACY_BMI",
+      "example": "auto",
+      "unset": "auto"
+    },
+    {
       "name": "JAXE_POLARIS_AUTO",
       "example": "0",
       "unset": "",
@@ -2370,7 +2380,7 @@
     {
       "name": "JAXE_NATIVE_RENDER",
       "example": "workers-callbacks",
-      "unset": ""
+      "unset": "workers-callbacks"
     },
     {
       "name": "JAXE_MIP_TILES",

@@ -1354,7 +1354,6 @@
   "sw.JAXE_LOCAL_SHADOW_ISOLATION": "AMD-Test: passende Hilfs-Schreibvorgänge der lokalen Schatten-Tiefe isolieren. observe nutzen, um nur Treffer zu protokollieren.",
   "sw.JAXE_MIP_TILES": "Test: Große Texturen, die schrittweise laden, belegen nur für die vorhandenen Stufen Grafikspeicher. Achte auf falsche Texturen. Aus (0), bis es gemessen ist.",
   "sw.JAXE_MOTION_DENOISE": "Standardmäßig Off (Speckle-Filter in den Einstellungen). Filtert Punkte in Bewegung und im Schatten. 1 für beides, motion für den bisherigen Filter, spatial nur für den Schatten.",
-  "sw.JAXE_NATIVE_RENDER": "Test: Eigener Code statt der des Spiels zeichnet Draws und Compute auf. Die Wirkung auf die Geschwindigkeit ist unterschiedlich. workers-callbacks ist die Wahl der Engine. 1 ist ein anderer Modus ohne parallele Aufzeichnung. Aus (0), bis es gemessen ist.",
   "sw.JAXE_NO_LIVE_QUADS": "Shader-Übersetzung: die Pixel-Programme, deren getötete Lanes beim Kill ausscheiden, statt mit ihrem Quad weiterzulaufen (bricht Laubkanten). Ungesetzt: auf einer AMD-Karte unter Windows für die Programme, die JAXE_KILLS_GO_ON nicht erfasst (standardmäßig keine). 0 behält überall die Konsolenform bei.",
   "sw.JAXE_OBJECT_DIRECT": "Direkte Uploads für geeignete Buffer-Objekte anfordern.",
   "sw.JAXE_OPT_FENCE_WAIT": "Das Fence-Warten des Titels liest den Wert des Fence direkt aus dem Speicher, den die Karte sieht: Ein bereits erreichter Fence kostet einen Lesezugriff statt eines Kernel-Wartens. 0 schaltet den Umweg aus (nutze das, wenn das Spiel sich falsch verhält).",

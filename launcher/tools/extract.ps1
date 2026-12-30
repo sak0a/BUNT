@@ -143,7 +143,8 @@ foreach ($c in $guide.FindAll({ param($n) $n -is [Management.Automation.Language
 $guide = Find-Function 'Show-SwitchesGuide'
 $pieces = @{}
 foreach ($a in $guide.FindAll({ param($n) $n -is [Management.Automation.Language.AssignmentStatementAst] }, $true)) {
-    if ((Get-Target $a) -in 'swFallback', 'swRows') { $pieces[(Get-Target $a)] = New-Piece $a.Extent.Text }
+    # The switches the player set by hand come later, with +=. They are no part of the reference.
+    if ($a.Operator -eq 'Equals' -and (Get-Target $a) -in 'swFallback', 'swRows') { $pieces[(Get-Target $a)] = New-Piece $a.Extent.Text }
 }
 . $pieces.swFallback
 # Some rows are only there for some graphics cards: the list as each kind of card has it, then all rows together.

@@ -24,7 +24,7 @@ test("a switch whose default depends on the card shows as not set", () => {
   assert.deepEqual(switchValues(scale, launch({}, { JAXE_UPSCALER_SCALE: "0.5" })), { stock: undefined, active: "0.5", changed: true });
 });
 
-test("the guide lists the switches of one series only for its cards, a Polaris switch first", () => {
+test("the guide lists the switches of one series only for its cards, at their place in jaxe.ps1", () => {
   const names = (generation) => switchesFor(generation).map(({ name }) => name);
   const own = { Polaris: ["JAXE_POLARIS_AUTO"], RDNA1: ["AUTO", "PIXEL_GUARD", "BARY", "FAST_MESH", "PAIRS"].map((name) => `JAXE_RDNA1_${name}`), RDNA4: ["JAXE_RDNA4"] };
   const all = Object.values(own).flat();
@@ -34,7 +34,8 @@ test("the guide lists the switches of one series only for its cards, a Polaris s
     assert.deepEqual(names(card).filter((name) => all.includes(name)).sort(), (own[card] ?? []).sort(), card);
     assert.deepEqual(names(card).filter((name) => !all.includes(name)), common, card);
   }
-  assert.equal(names("Polaris")[0], "JAXE_POLARIS_AUTO");
+  // After the two for older processors, which every PC has.
+  assert.deepEqual(names("Polaris").slice(0, 3), ["JAXE_LEGACY_AVX", "JAXE_LEGACY_BMI", "JAXE_POLARIS_AUTO"]);
 });
 
 test("another case of the same value is no change", () => {
