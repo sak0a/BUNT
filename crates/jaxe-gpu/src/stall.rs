@@ -196,6 +196,9 @@ pub struct Noted {
     /// The profiler's zone of it (`jaxe_tracy`).
     #[allow(dead_code)]
     zone: jaxe_tracy::Zone,
+    /// The same for a long frame's waits.
+    #[allow(dead_code)]
+    wait: crate::titlewaits::Waiting,
 }
 
 /// The profiler's zone of `what`.
@@ -247,8 +250,9 @@ impl Drop for Noted {
 /// line, the time from [`COARSE`].
 pub(crate) fn doing(what: Doing, arg: u64) -> Noted {
     let zone = zone(what);
+    let wait = crate::titlewaits::noted(what);
     let Some(s) = slot() else {
-        return Noted { before: None, zone };
+        return Noted { before: None, zone, wait };
     };
     #[cfg(feature = "diagnostics")]
     s.counts[0].store(s.counts[0].load(Relaxed) + 1, Relaxed);
@@ -263,6 +267,7 @@ pub(crate) fn doing(what: Doing, arg: u64) -> Noted {
     Noted {
         before: Some(before),
         zone,
+        wait,
     }
 }
 

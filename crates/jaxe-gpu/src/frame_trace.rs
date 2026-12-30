@@ -36,6 +36,12 @@ impl Mode {
     }
 }
 
+/// Whether `value` of the switch asks for long frames by a number ([`Mode::From`]), in a run
+/// that writes its log.
+pub(crate) fn from_asked(value: Option<&str>) -> bool {
+    matches!(Mode::of(value), Mode::From(_)) && tracing::enabled!(tracing::Level::INFO)
+}
+
 static MODE: OnceLock<Mode> = OnceLock::new();
 static PRESENT_US: AtomicU64 = AtomicU64::new(0);
 static PRESENT_CALLS: AtomicU64 = AtomicU64::new(0);

@@ -129,6 +129,7 @@ pub unsafe fn wait_on_address(
 }
 
 fn set_event(event: usize) {
+    crate::titlewaits::releasing(event);
     // SAFETY: the title passed an event handle.
     unsafe { windows_sys::Win32::System::Threading::SetEvent(event as *mut c_void) };
 }
@@ -189,6 +190,7 @@ impl Fence {
             return S_OK;
         }
         settle();
+        let _noted = crate::titlewaits::waits(crate::titlewaits::Kind::Fence, &raw const self.value as usize);
         let waiters = self.waiters.lock().unwrap_or_else(|e| e.into_inner());
         let _waiters = self
             .changed
@@ -226,6 +228,7 @@ extern "system" fn set_event_on_completion(this: This, value: u64, event: *mut c
 pub(crate) fn set(this: This, value: u64) {
     let fence = fence(this);
     let mut waiters = fence.waiters.lock().unwrap_or_else(|e| e.into_inner());
+    crate::titlewaits::releasing(&raw const fence.value as usize);
     fence.value.store(value, Ordering::Release);
     // The threads waiting on the address (the title's fence wait detour) are
     // woken: the value they read changed.
@@ -456,6 +459,59 @@ mod tests {
         unsafe {
             CloseHandle(ev_already);
             CloseHandle(ev_later);
+        }
+    }
+
+    /// In a process where a long frame's waits are noted: whoever moves the fence is named, for the
+    /// title's wait at its memory, at an event of its own and in the call without one.
+    #[test]
+    fn who_moves_a_fence_is_named_to_those_that_waited() {
+        use crate::titlewaits::{Kind, long_ones, waits};
+        use windows_sys::Win32::System::Threading::{CreateEventW, GetCurrentThreadId, WaitForSingleObject};
+        if crate::host::test_card::apart_with(&[("JAXE_FRAME_TRACE", "22"), ("JAXE_LOG", "info")]) {
+            return;
+        }
+        jaxe_core::logging::init();
+        assert!(crate::titlewaits::wanted());
+        // SAFETY: a plain query.
+        let me = || unsafe { GetCurrentThreadId() };
+        // SAFETY: an event of this test's own.
+        let event = unsafe { CreateEventW(std::ptr::null(), 0, 0, std::ptr::null()) as usize };
+        let f = TestFence::new(0);
+        let stands = AtomicBool::new(false);
+        type Way<'a> = &'a (dyn Fn(u64) + Sync);
+        let ways: [(Kind, Way); 3] = [
+            (Kind::Fence, &|value| {
+                let at = &fence(f.ptr()).value;
+                let _noted = waits(Kind::Fence, &raw const *at as usize);
+                while at.load(Ordering::Acquire) < value {
+                    std::thread::yield_now();
+                }
+            }),
+            (Kind::Object, &|value| {
+                assert_eq!(set_event_on_completion(f.ptr(), value, event as *mut c_void), S_OK);
+                let _noted = waits(Kind::Object, event);
+                // SAFETY: a live event.
+                unsafe { WaitForSingleObject(event as *mut c_void, 20_000) };
+            }),
+            (Kind::Fence, &|value| {
+                assert_eq!(set_event_on_completion(f.ptr(), value, std::ptr::null_mut()), S_OK);
+            }),
+        ];
+        for (value, (kind, way)) in (1..).zip(ways) {
+            std::thread::scope(|s| {
+                let waiter = s.spawn(|| {
+                    stands.store(true, Ordering::Release);
+                    way(value);
+                    me()
+                });
+                while !stands.swap(false, Ordering::AcqRel) {
+                    std::thread::yield_now();
+                }
+                std::thread::sleep(Duration::from_millis(100));
+                set(f.ptr(), value);
+                assert_eq!(long_ones(waiter.join().unwrap()), [(kind, me())], "way {value}");
+            });
         }
     }
 }

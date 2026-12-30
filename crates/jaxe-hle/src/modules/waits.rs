@@ -20,6 +20,8 @@ use windows_sys::Win32::System::Threading::{
 
 use crate::{HleModule, hle_export, runtime};
 
+mod noted;
+
 /// `Sleep(ms)`: the return address is the place, and it is on the stack
 /// only here, before any frame of ours.
 #[unsafe(naked)]
@@ -41,9 +43,11 @@ extern "system" fn sleep_from(ms: u32, caller: usize) {
     if ms <= 2 {
         pacer();
     }
-    // SAFETY: plain wait.
-    jaxe_gpu::framewaits::title_sleep(place, ms, || unsafe {
-        windows_sys::Win32::System::Threading::Sleep(ms)
+    jaxe_gpu::titlewaits::sleeps(place, || {
+        // SAFETY: plain wait.
+        jaxe_gpu::framewaits::title_sleep(place, ms, || unsafe {
+            windows_sys::Win32::System::Threading::Sleep(ms)
+        });
     });
 }
 
@@ -496,6 +500,10 @@ fn thread_cpu() -> u64 {
 
 pub(crate) fn module() -> HleModule {
     let mut exports = vec![hle_export!(Sleep)];
+    // (First: they pass through those below.)
+    if jaxe_gpu::titlewaits::wanted() {
+        exports.extend(noted::exports());
+    }
     // Export wait hooks only when explicitly enabled so the default path
     // adds zero per-wait overhead.
     #[cfg(feature = "diagnostics")]

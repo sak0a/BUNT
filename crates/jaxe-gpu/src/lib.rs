@@ -80,6 +80,7 @@ pub mod frame_work;
 mod gpu_cost;
 pub use gpu_cost::prefer_native_compute;
 pub mod framewaits;
+pub mod titlewaits;
 pub mod fsr;
 mod fsrfg;
 pub mod heapfeed;

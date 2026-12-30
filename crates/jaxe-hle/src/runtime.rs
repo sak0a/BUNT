@@ -26,6 +26,9 @@ static IMAGE_SIZES: Mutex<Vec<(usize, usize)>> = Mutex::new(Vec::new());
 
 /// Records the mapped virtual size (`SizeOfImage`) of a title image.
 pub fn set_image_size(base: usize, size: usize) {
+    if main_image() == Some(base) {
+        jaxe_gpu::titlewaits::title_at(base, size);
+    }
     let mut sizes = IMAGE_SIZES.lock().unwrap_or_else(|e| e.into_inner());
     sizes.retain(|(b, _)| *b != base);
     sizes.push((base, size));

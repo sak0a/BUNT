@@ -15244,7 +15244,9 @@ impl Host {
         let _phase = crate::vmcalls::enter(crate::vmcalls::Phase::Begin);
         // One submission at a time from preparation to copy-back: snapshots
         // and the ranges shaders write are per host copy, not per submission.
+        let noted = crate::titlewaits::waits(crate::titlewaits::Kind::Lock, 0);
         let mut submitted = self.submitted.lock().unwrap_or_else(|e| e.into_inner());
+        drop(noted);
         #[cfg(feature = "diagnostics")]
         let locked = std::time::Instant::now();
         crate::submitzones::to(crate::submitzones::Place::Plan);
@@ -19876,6 +19878,7 @@ fn unfinished_flights() {
 /// A failed OS wait must never authorize reading GPU-owned memory.
 fn card_event_ready(event: HANDLE, timeout_ms: u32, what: &str) -> bool {
     use windows::Win32::Foundation::{WAIT_OBJECT_0, WAIT_TIMEOUT};
+    let _noted = crate::titlewaits::waits(crate::titlewaits::Kind::Card, 0);
     // SAFETY: the caller keeps the event alive for the entire wait.
     match unsafe { WaitForSingleObject(event, timeout_ms) } {
         WAIT_OBJECT_0 => true,
@@ -21550,6 +21553,7 @@ impl Host {
         // Proxies and generated presents own their own pacing. Do not retain
         // a failed wait across a display transition or an occluded window.
         if let Some(event) = p.latency.as_ref() {
+            let _noted = crate::titlewaits::waits(crate::titlewaits::Kind::Present, 0);
             // SAFETY: the presenter owns the event through this wait.
             if unsafe { WaitForSingleObject(event.0, 50) }
                 == windows::Win32::Foundation::WAIT_OBJECT_0
@@ -22462,6 +22466,7 @@ pub(crate) fn shown_dpi() -> Option<(u32, u32)> {
 /// why only there.
 pub(crate) fn presented(result: windows::core::HRESULT, base: bool, at: std::time::Instant) {
     let elapsed = at.elapsed();
+    crate::titlewaits::took(crate::titlewaits::Kind::Present, elapsed);
     present_csv::record(crate::frame::current(), base, false, elapsed, result.0);
     completed_present(result, base, elapsed);
 }

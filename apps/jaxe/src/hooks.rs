@@ -119,6 +119,7 @@ extern "system" fn fence_wait_detour(
             return;
         }
     }
+    let _waits = jaxe_gpu::titlewaits::waits(jaxe_gpu::titlewaits::Kind::Fence, addr as usize);
     loop {
         // SAFETY: `addr` is an aligned live fence qword and `observed` is a local u64.
         let woken = unsafe {

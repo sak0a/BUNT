@@ -193,6 +193,9 @@ struct Counts {
     counted: [u64; WHATS],
     /// By thread, with its number: another one's cycles are not a frame's.
     cycles: [Option<(u32, u64)>; KEYS],
+    /// The threads, and how long they have waited ([`crate::titlewaits`]).
+    ids: [u32; KEYS],
+    waited: [u64; KEYS],
 }
 
 /// What one frame had of each.
@@ -212,6 +215,10 @@ pub(crate) struct Tail {
     read_us: u64,
     /// Timed calls within it, of a long one alone.
     work: String,
+    /// The time its threads waited, by the same parts. None where nobody notes it.
+    waited: [Option<u64>; KEYS],
+    /// The long waits in it, and whether each is told: of a long one alone.
+    waits: Option<(crate::titlewaits::Taken, bool)>,
 }
 
 impl Counts {
@@ -228,6 +235,9 @@ impl Counts {
                 let ((id, now), (was, then)) = self.cycles[i].zip(before.cycles[i])?;
                 let worked = u128::from(less(now, then)) * u128::from(us) / u128::from(ticks);
                 (id == was).then_some(worked as u64)
+            }),
+            waited: std::array::from_fn(|i| {
+                (self.ids[i] != 0 && self.ids[i] == before.ids[i]).then(|| less(self.waited[i], before.waited[i]))
             }),
             ..Tail::default()
         }
@@ -260,9 +270,14 @@ impl Reader {
             let mut tail = Box::new(now.since(&before));
             tail.read_us = self.read_us;
             tail.held = crate::host::clock_has_held_times();
+            if !crate::titlewaits::on() {
+                tail.waited = [None; KEYS];
+            }
             tail.tick_ago_us = crate::freeze::tick_ago_us(now.at_us);
+            let begin = now.at_us.saturating_sub(interval.into());
+            tail.waits = crate::titlewaits::on().then(|| (crate::titlewaits::taken(begin, now.at_us), long));
             if long {
-                tail.work = crate::freeze::worked_in(now.at_us.saturating_sub(interval.into()), now.at_us);
+                tail.work = crate::freeze::worked_in(begin, now.at_us);
             }
             tail
         });
@@ -287,6 +302,8 @@ impl Reader {
             submissions: [crate::host::started(), landed],
             counted: COUNTED.each_ref().map(|n| n.load(Relaxed)),
             cycles: self.threads.each_ref().map(|k| k.as_ref().and_then(|k| Some((k.id, k.cycles()?)))),
+            ids,
+            waited: crate::titlewaits::waited(at_us),
         }
     }
 }
@@ -345,8 +362,16 @@ impl Tail {
             lingers_us = n(What::Lingers),
             made = n(What::Made),
             making_us = n(What::MakingUs),
+            update_waited_us = self.waited[0],
+            render_waited_us = self.waited[1],
+            submit_waited_us = self.waited[2],
+            events_waited_us = self.waited[3],
+            queues_waited_us = self.waited[4],
             "frame begin"
         );
+        if let Some((waits, each)) = &self.waits {
+            waits.log(frame, *each);
+        }
     }
 }
 

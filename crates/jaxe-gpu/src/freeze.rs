@@ -195,7 +195,7 @@ pub enum Role {
 }
 
 /// The last is no part of the frame: the thread that worked most beside it.
-const ROLES: [&str; KEYS + 1] = ["update", "render", "submit", "events", "queues", "worker"];
+pub(crate) const ROLES: [&str; KEYS + 1] = ["update", "render", "submit", "events", "queues", "worker"];
 static THREADS: [AtomicU32; KEYS] = [const { AtomicU32::new(0) }; KEYS];
 
 /// The calling thread has this part in the frame.
@@ -226,6 +226,12 @@ pub(crate) fn in_the_frame() -> bool {
     // SAFETY: a plain query.
     let me = unsafe { windows_sys::Win32::System::Threading::GetCurrentThreadId() };
     THREADS.iter().any(|t| t.load(Relaxed) == me)
+}
+
+/// The part `thread` has in the frame, its first.
+#[inline]
+pub(crate) fn role_of(thread: u32) -> Option<usize> {
+    THREADS.iter().position(|t| t.load(Relaxed) == thread)
 }
 
 /// The frame threads, each once, under its first role.

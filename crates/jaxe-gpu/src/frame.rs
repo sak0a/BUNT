@@ -449,6 +449,7 @@ pub(crate) extern "system" fn wait(
     title_role!("title: waits for frame events");
     crate::freeze::i_am(crate::freeze::Role::Events);
     let _zones = crate::submitzones::enter(crate::submitzones::Place::FrameWait);
+    let _waits = crate::titlewaits::waits(crate::titlewaits::Kind::FrameEvent, 0);
     let origin = kind == ORIGIN;
     let (mut tick, mut wait) = next_tick(kind);
     let limit = Duration::from_millis(u64::from(timeout_ms));

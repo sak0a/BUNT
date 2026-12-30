@@ -1,5 +1,6 @@
 //! Native swap chains only. The presenter lock serializes access across resize and present.
 use super::*;
+use crate::titlewaits::{Kind, waits};
 use std::sync::mpsc::{Receiver, SyncSender, sync_channel};
 use std::time::Instant;
 
@@ -109,6 +110,7 @@ impl Schedule {
         if let Some(last) = self.last {
             let remaining = interval.saturating_sub(last.elapsed());
             if !remaining.is_zero() {
+                let _noted = waits(Kind::Pacing, 0);
                 std::thread::sleep(remaining);
             }
         }
@@ -192,9 +194,11 @@ impl Schedule {
 
     pub(super) fn begin(&mut self) {
         if let Some(pending) = self.pending.take() {
+            let noted = waits(Kind::Present, 0);
             let Ok((hr, at, finished)) = pending.result.recv() else {
                 fail(format_args!("presentation worker stopped"))
             };
+            drop(noted);
             completed_present(hr, true, finished.saturating_duration_since(at));
             present_ahead(
                 pending.flown,
@@ -209,6 +213,7 @@ impl Schedule {
             return;
         };
         let value = target(self.submitted, self.depth);
+        let _noted = waits(Kind::Card, 0);
         // SAFETY: only one outstanding wait, and only for an already signalled value.
         unsafe {
             if fence.GetCompletedValue() < value
@@ -321,6 +326,7 @@ fn wait_for_admission(gate: &Admission, timeout_ms: u32) -> bool {
             return true;
         }
         READY.with_borrow_mut(|ready| {
+            let _noted = waits(Kind::Card, 0);
             let Some(event) = ready
                 .take()
                 .or_else(|| CreateEventW(None, false, false, None).ok().map(Latency))
@@ -392,4 +398,40 @@ fn admission_waits_for_a_native_fence_only_once() {
     unsafe { gate.fence.Signal(2).unwrap() };
     assert!(wait_for_admission(&gate, 0));
     READY.with_borrow(|event| assert!(event.is_none()));
+}
+
+/// In a process where a long frame's waits are noted: the hold before a present, the end of the
+/// one before and a wait for the card.
+#[test]
+fn the_presenter_s_own_waits_are_noted() {
+    use crate::titlewaits::long_ones;
+    if test_card::apart_with(&[("JAXE_FRAME_TRACE", "22"), ("JAXE_LOG", "info")]) {
+        return;
+    }
+    jaxe_core::logging::init();
+    assert!(crate::titlewaits::wanted());
+    let ms = std::time::Duration::from_millis;
+    let (done, result) = sync_channel(1);
+    let mut schedule = Schedule {
+        fence: None,
+        depth: 2,
+        submitted: 0,
+        sender: None,
+        pending: Some(Pending { result, flown: 0, air: 0, called: Instant::now() }),
+        auto_vrr: false,
+        vrr: Some(ms(30)),
+        last: Some(Instant::now()),
+    };
+    schedule.pace(false);
+    let t = std::thread::spawn(move || {
+        std::thread::sleep(ms(50));
+        done.send((windows::core::HRESULT(0), Instant::now(), Instant::now())).unwrap();
+    });
+    schedule.begin();
+    t.join().unwrap();
+    // SAFETY: an event of this test's own.
+    let event = unsafe { CreateEventW(None, false, false, None) }.unwrap();
+    assert!(!card_event_ready(event, 20, "test"));
+    let kinds: Vec<_> = long_ones(crate::host::thread_id()).into_iter().map(|w| w.0).collect();
+    assert_eq!(kinds, [Kind::Pacing, Kind::Present, Kind::Card]);
 }

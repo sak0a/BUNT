@@ -131,6 +131,18 @@ thread_local! {
     static WORKER: Cell<bool> = const { Cell::new(false) };
 }
 
+/// The names of [`RAN`] and [`GIVEN`] for `crate::titlewaits`.
+fn ran_key() -> usize {
+    &raw const RAN as usize
+}
+fn given_key() -> usize {
+    &raw const GIVEN as usize
+}
+/// And of what [`preparer`]'s thread hands to the worker.
+fn handed_key() -> usize {
+    given_key() + 4
+}
+
 fn lock() -> std::sync::MutexGuard<'static, Line> {
     LINE.lock().unwrap_or_else(|e| e.into_inner())
 }
@@ -197,6 +209,7 @@ fn push(work: Work) {
     let mut line = lock();
     if line.queue.len() >= MOST_QUEUED {
         let began = Instant::now();
+        let _waits = crate::titlewaits::waits(crate::titlewaits::Kind::Submissions, ran_key());
         line.room += 1;
         while line.queue.len() >= MOST_QUEUED {
             line = RAN.wait(line).unwrap_or_else(|e| e.into_inner());
@@ -215,6 +228,7 @@ fn push(work: Work) {
     line.queue.push_back((work, Instant::now()));
     line.pushed += 1;
     PUSHED.store(line.pushed, SeqCst);
+    crate::titlewaits::releasing(given_key());
     STATS[QUEUED_MOST].fetch_max(line.queue.len() as u64, Relaxed);
     drop(line);
     if signal { GIVEN.notify_one(); }
@@ -254,11 +268,13 @@ fn wait_all(why: Drain) {
     // Always track a waiting target, even during startup before trial selection.
     line.drain_target(target);
     BLOCKED.fetch_add(1, Relaxed);
+    let waits = crate::titlewaits::waits(crate::titlewaits::Kind::Submissions, ran_key());
     while line.done < target {
         line = RAN.wait(line).unwrap_or_else(|e| e.into_inner());
     }
     BLOCKED.fetch_sub(1, Relaxed);
     drop(line);
+    drop(waits);
     add(DRAINS + 2 * why as usize, 1);
     add(
         DRAINS + 2 * why as usize + 1,
@@ -279,6 +295,7 @@ fn dequeue() -> (Work, Instant) {
         if let Some(entry) = line.queue.pop_front() {
             return entry;
         }
+        let _waits = crate::titlewaits::waits(crate::titlewaits::Kind::Given, given_key());
         line = GIVEN.wait(line).unwrap_or_else(|e| e.into_inner());
     }
 }
@@ -304,7 +321,14 @@ fn preparer() -> Option<std::sync::mpsc::Receiver<Prepared>> {
     std::thread::Builder::new().name("jaxe-prepare".into()).spawn(move || {
         WORKER.set(true);
         crate::host::frame_thread();
-        while tx.send(prepare_one(dequeue())).is_ok() {}
+        loop {
+            let prepared = prepare_one(dequeue());
+            crate::titlewaits::releasing(handed_key());
+            let _waits = crate::titlewaits::waits(crate::titlewaits::Kind::Idle, 0);
+            if tx.send(prepared).is_err() {
+                break;
+            }
+        }
     }).map_err(|e| tracing::warn!(%e, "using single submission worker")).ok()?;
     Some(rx)
 }
@@ -317,6 +341,7 @@ fn worker() {
     let prepared = preparer();
     loop {
         let (work, at, inputs) = if let Some(rx) = &prepared {
+            let _waits = crate::titlewaits::waits(crate::titlewaits::Kind::Given, handed_key());
             rx.recv().unwrap_or_else(|_| crate::host::fail(format_args!("preparation worker stopped")))
         } else {
             let (work, at) = dequeue();
@@ -373,6 +398,7 @@ fn worker() {
             }
         }
         add(RUN_US, began.elapsed().as_micros() as u64);
+        crate::titlewaits::releasing(ran_key());
         let wake = {
             let mut line = lock();
             line.done += 1;
@@ -519,5 +545,36 @@ mod tests {
         }
         wait_all(Drain::Other);
         assert_eq!(*seen.lock().unwrap(), (0..200).collect::<Vec<_>>());
+    }
+
+    /// In a process where a long frame's waits are noted: a drain is ended by the worker, and the
+    /// worker's own wait with nothing to do by who gives it something.
+    #[test]
+    fn a_drain_and_the_worker_s_own_wait_are_noted_with_who_ended_them() {
+        use crate::titlewaits::{Kind, long_ones};
+        if crate::host::test_card::apart_with(&[("JAXE_FRAME_TRACE", "22"), ("JAXE_LOG", "info")]) {
+            return;
+        }
+        jaxe_core::logging::init();
+        assert!(crate::titlewaits::wanted());
+        // SAFETY: a plain query.
+        let me = || unsafe { windows_sys::Win32::System::Threading::GetCurrentThreadId() };
+        let nap = || std::thread::sleep(std::time::Duration::from_millis(100));
+        push(Work::Call(Box::new(|| {})));
+        wait_all(Drain::Other);
+        // (It stands with nothing to do by now.)
+        nap();
+        let (tell, told) = std::sync::mpsc::channel();
+        push(Work::Call(Box::new(move || {
+            nap();
+            tell.send(me()).unwrap();
+        })));
+        wait_all(Drain::Present);
+        let worker = told.recv().unwrap();
+        assert_eq!(long_ones(me()).last(), Some(&(Kind::Submissions, worker)));
+        let given = |thread| long_ones(thread).into_iter().rfind(|w| w.0 == Kind::Given).expect("it waited").1;
+        // (By way of the thread that prepares, where there is one.)
+        let by = given(worker);
+        assert!(by == me() || given(by) == me());
     }
 }
