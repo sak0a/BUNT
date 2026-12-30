@@ -10,10 +10,16 @@
 //!
 //! What is taken, from one folder's `pipelines` into another's:
 //! - [`FILE`] with [`SHADERS_FILE`], what the title created and its shaders, only
-//!   where the other folder has neither. Two are never mixed.
+//!   where the other folder has no list. Two are never mixed. Shaders without a
+//!   list are what a copy or a save ended between the two leaves. No list names
+//!   them, and they are replaced.
 //! - The keys of [`QUADS_FILE`], [`USED_FILE`], [`DRAWN_FILE`], [`HOT_FILE`] and
 //!   the opening's and slow compute pipelines (`super::super::opening`), behind
 //!   those already there.
+//!
+//! It can be ended at any point, and is then done again as a whole: each file is
+//! written whole or only added to, and [`DRAWN_FILE`] comes last. The launchers take
+//! that one for the sign of a folder that was played with, and ask no more.
 //!
 //! Only a key counts that a creation in the new folder's own list has, by this
 //! build's rule for keys. That keeps out a line that is damaged, another title's
@@ -74,8 +80,45 @@ fn plain(path: &Path, most: u64) -> Result<Vec<u8>> {
     Ok(fs::read(path)?)
 }
 
-/// Writes `bytes` as `to`, which is not there yet, whole or not at all.
+#[cfg(test)]
+thread_local! {
+    /// How many writes a test lets happen before the copy ends as with a kill.
+    static WRITES: std::cell::Cell<usize> = const { std::cell::Cell::new(usize::MAX) };
+}
+
+/// Before each file that is written.
+fn next_write() -> Result<()> {
+    #[cfg(test)]
+    WRITES.set(WRITES.get().checked_sub(1).context("ended here")?);
+    Ok(())
+}
+
+/// Removes what an ended copy was writing ([`place`]).
+fn clear(dir: &Path) -> Result<()> {
+    for entry in fs::read_dir(dir)? {
+        let entry = entry?;
+        let name = entry.file_name();
+        let ours = name
+            .to_str()
+            .and_then(|name| name.strip_suffix(".tmp"))
+            .is_some_and(|name| {
+                name.rsplit_once('.').is_some_and(|(stem, id)| {
+                    id.parse::<u32>().is_ok()
+                        && [FILE, SHADERS_FILE, DRAWN_FILE]
+                            .iter()
+                            .any(|file| Path::new(file).file_stem().is_some_and(|own| own == stem))
+                })
+            });
+        if ours {
+            fs::remove_file(entry.path())?;
+        }
+    }
+    Ok(())
+}
+
+/// Writes `bytes` as `to`, whole or not at all.
 fn place(bytes: &[u8], to: &Path) -> Result<()> {
+    next_write()?;
     let temp = to.with_extension(format!("{}.tmp", std::process::id()));
     let written = fs::write(&temp, bytes).and_then(|()| fs::rename(&temp, to));
     if written.is_err() {
@@ -86,7 +129,8 @@ fn place(bytes: &[u8], to: &Path) -> Result<()> {
 
 /// Takes the lists in `from` over into `to`, both a cache folder or its
 /// `pipelines`. The lists already in `to` keep every key, and a second time adds
-/// nothing. Not while the title runs with either.
+/// nothing, or what a first one that was ended had not. Not while the title runs
+/// with either.
 pub fn take_lists(from: &Path, to: &Path) -> Result<Taken> {
     let from = folder(from);
     ensure!(from.is_dir(), "{} is no folder", from.display());
@@ -105,7 +149,8 @@ pub fn take_lists(from: &Path, to: &Path) -> Result<Taken> {
     );
     let mut taken = Taken::default();
     let [list, shaders] = [FILE, SHADERS_FILE].map(|name| to.join(name));
-    if !list.try_exists()? && !shaders.try_exists()? {
+    clear(&to)?;
+    if !list.try_exists()? {
         let bytes = plain(&from.join(FILE), MOST)?;
         let (records, whole) = parse(&bytes);
         if !records.is_empty() {
@@ -155,7 +200,6 @@ pub fn take_lists(from: &Path, to: &Path) -> Result<Taken> {
     for (file, known, count) in [
         (QUADS_FILE, &creations, &mut taken.quads),
         (USED_FILE, &drawable, &mut taken.used),
-        (DRAWN_FILE, &drawable, &mut taken.drawn),
         (HOT_FILE, &drawable, &mut taken.hot),
         (
             super::super::opening::SLOW_FILE,
@@ -168,9 +212,24 @@ pub fn take_lists(from: &Path, to: &Path) -> Result<Taken> {
         let own: HashSet<&str> = own.lines().map(str::trim).collect();
         found.retain(|key| !own.contains(key.as_str()));
         *count = found.len();
+        next_write()?;
         usage::Usage::default().append(&to.join(file), &mut found)?;
     }
+    next_write()?;
     taken.opening = super::super::opening::take_over(&from, &to, &creations)?;
+    // The mark of a folder with a history, so the last, and whole when it is new.
+    let mut drawn = keys(DRAWN_FILE, &drawable)?;
+    let to = to.join(DRAWN_FILE);
+    let own = usage::read(&to);
+    let own: HashSet<&str> = own.lines().map(str::trim).collect();
+    drawn.retain(|key| !own.contains(key.as_str()));
+    taken.drawn = drawn.len();
+    if to.try_exists()? {
+        next_write()?;
+        usage::Usage::default().append(&to, &mut drawn)?;
+    } else if !drawn.is_empty() {
+        place((drawn.join("\n") + "\n").as_bytes(), &to)?;
+    }
     Ok(taken)
 }
 

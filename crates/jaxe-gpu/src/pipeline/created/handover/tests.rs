@@ -222,10 +222,51 @@ fn a_folder_that_has_nothing_to_give_is_refused_and_changes_nothing() {
         "itself"
     );
     assert!(take_lists(&old.0.join("missing"), &new.0).is_err());
-    // The other half of a catalog is left as it is: two are never mixed.
-    fs::write(new.at(SHADERS_FILE), b"VICPSHD1").unwrap();
-    assert!(take_lists(&old.0, &new.0).is_err());
-    assert!(!new.at(FILE).exists());
+    // A list whose shaders are gone is a list, and stays as it is.
+    let own = new.create(&["own"]);
+    fs::remove_file(new.at(SHADERS_FILE)).unwrap();
+    let before = fs::read(new.at(FILE)).unwrap();
+    assert_eq!(take_lists(&old.0, &new.0).unwrap().created, 0);
+    assert_eq!(fs::read(new.at(FILE)).unwrap(), before);
+    assert!(!new.at(SHADERS_FILE).exists() && own.len() == 1);
+}
+
+/// A folder with a history in each of the lists.
+fn full(name: &str) -> (Dir, Vec<String>) {
+    let old = Dir::new(name);
+    let keys = old.create(&["a", "b", "c"]);
+    for file in [QUADS_FILE, USED_FILE, DRAWN_FILE, HOT_FILE] {
+        fs::write(old.at(file), keys.join("\n") + "\n").unwrap();
+    }
+    fs::write(
+        old.at(super::super::super::opening::SLOW_FILE),
+        format!("{}\n", keys[2]),
+    )
+    .unwrap();
+    let opening = old.at("opening-compute-v1");
+    super::super::super::opening::write(&opening, keys.clone()).unwrap();
+    (old, keys)
+}
+
+#[test]
+fn a_copy_ended_between_the_shaders_and_the_list_is_done_again() {
+    let (old, keys) = full("half-old");
+    let shaders = fs::read(old.at(SHADERS_FILE)).unwrap();
+    // What it leaves: the shaders with no list, and what it was writing.
+    let new = Dir::new("half-new");
+    fs::write(new.at(SHADERS_FILE), &shaders).unwrap();
+    fs::write(new.at("created-pipelines.4711.tmp"), "half").unwrap();
+    let taken = take_lists(&old.0, &new.0).unwrap();
+    assert_eq!((taken.created, taken.drawn, taken.hot), (3, 3, 3));
+    assert_eq!(new.lines(DRAWN_FILE), keys);
+    assert!(!new.at("created-pipelines.4711.tmp").exists());
+    // The title's own save, ended there as well: its shaders are of no list, and
+    // the title gives them again.
+    let own = Dir::new("half-own");
+    own.create(&["of its own"]);
+    fs::remove_file(own.at(FILE)).unwrap();
+    assert_eq!(take_lists(&old.0, &own.0).unwrap().created, 3);
+    assert_eq!(fs::read(own.at(SHADERS_FILE)).unwrap(), shaders);
 }
 
 /// What the cache of a session says without playing again: whether the lists were
@@ -330,4 +371,47 @@ fn the_lists_waits_and_blobs_of_an_install() {
             );
         }
     }
+}
+
+/// Ended before any of its writes, a folder either still looks new to the launchers
+/// and gets everything from the next copy, or has everything already.
+#[test]
+fn a_copy_ended_anywhere_is_done_again_as_a_whole() {
+    let (old, _) = full("ended-old");
+    let content = |dir: &Dir| {
+        let (mut files, mut dirs) = (Vec::new(), vec![dir.0.join("pipelines")]);
+        while let Some(at) = dirs.pop() {
+            for entry in fs::read_dir(at).unwrap() {
+                let path = entry.unwrap().path();
+                if path.is_dir() {
+                    dirs.push(path);
+                } else {
+                    let name = path.strip_prefix(&dir.0).unwrap().to_owned();
+                    files.push((name, fs::read(&path).unwrap()));
+                }
+            }
+        }
+        files.sort();
+        files
+    };
+    let whole = Dir::new("ended-whole");
+    take_lists(&old.0, &whole.0).unwrap();
+    let whole = content(&whole);
+    assert_eq!(whole.len(), 8);
+    let mut ended = 0;
+    loop {
+        let new = Dir::new("ended-new");
+        WRITES.set(ended);
+        let first = take_lists(&old.0, &new.0);
+        WRITES.set(usize::MAX);
+        if first.is_ok() {
+            break;
+        }
+        // The launchers ask again only while this is not there.
+        assert!(!new.at(DRAWN_FILE).exists(), "ended before write {ended}");
+        take_lists(&old.0, &new.0).unwrap();
+        assert!(content(&new) == whole, "ended before write {ended}");
+        ended += 1;
+    }
+    assert_eq!(ended, 8, "each file is a write of its own");
 }
