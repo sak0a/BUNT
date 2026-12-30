@@ -89,10 +89,25 @@ pub(crate) struct Part<'a> {
     pub(crate) after: [u64; 2],
 }
 
+/// What is known of a flight that grows, so that a part is asked against those ahead without going over them again.
+/// For one flight, from its first part on.
+#[derive(Default)]
+pub(crate) struct Ahead {
+    /// The first so many lists were asked for marked writes and copies back.
+    asked: usize,
+    /// And the steps and `wants` of so many are taken in.
+    known: usize,
+    steps: sendprep::Ahead,
+    /// What the compute queue is likely to wait for in them ([`WANTED`]).
+    wants: Vec<usize>,
+}
+
 /// Whether `later`, which stands at `waits`, may be sent in one flight with `first`, the part ahead of it: the fence
-/// values the flight goes behind.
+/// values the flight goes behind. `ahead` is of the lists of `first`, and of both once they are joined, which the
+/// caller then does.
 pub(crate) fn may_join(
     host: &Host,
+    ahead: &mut Ahead,
     first: &Part,
     waits: &[crate::list::ValueWait],
     later: &Part,
@@ -100,15 +115,17 @@ pub(crate) fn may_join(
     if first.runs.len() + later.runs.len() > MOST_LISTS {
         return Err(Apart::Full);
     }
-    if first.runs.iter().any(|l| l.ends_at_write()) {
+    let unasked = &first.runs[ahead.asked..];
+    if unasked.iter().any(|l| l.ends_at_write()) {
         return Err(Apart::Marked);
     }
     if later.runs.iter().any(|l| l.repeat().syncs) {
         return Err(Apart::Setup);
     }
-    if crate::copyback::any_behind(&first.runs) {
+    if crate::copyback::any_behind(unasked) {
         return Err(Apart::Backs);
     }
+    ahead.asked = first.runs.len();
     if !busy(host) {
         return Err(Apart::Idle);
     }
@@ -132,29 +149,51 @@ pub(crate) fn may_join(
             (at, at + bytes)
         })
         .collect();
-    sendprep::closed(&first.runs, &later.runs, &places).map_err(|open| match open {
+    let touch = |runs: &[&HostList]| Touch::of(runs, None, &PreludeNotes::default(), 0);
+    let new = &first.runs[ahead.known..];
+    if !new.is_empty() {
+        ahead.steps.take(&sendprep::steps(new));
+        if any_wanted() {
+            ahead.wants.extend(wanted(&touch(new)));
+        }
+        ahead.known = first.runs.len();
+    }
+    let steps = sendprep::steps(&later.runs);
+    ahead.steps.closed(&steps, &places).map_err(|open| match open {
         sendprep::Open::Steps => Apart::Steps,
         sendprep::Open::Refresh => Apart::Refresh,
     })?;
-    let touch = |runs: &[&HostList]| Touch::of(runs, None, &PreludeNotes::default(), 0);
     let theirs = touch(&later.runs);
     if !alone(host, &theirs, after[COMPUTE]) {
         return Err(Apart::Shared);
     }
-    if wanted(|| touch(&first.runs), &theirs) {
+    // For what the later part has as well the compute queue would wait for that one in any case.
+    let wants = wanted(&theirs);
+    if ahead.wants.iter().any(|key| !wants.contains(key)) {
         return Err(Apart::Wanted);
     }
     if waits_for_flights(&first.runs, &later.runs) {
         return Err(Apart::Flights);
     }
+    ahead.steps.take(&steps);
+    ahead.wants.extend(wants);
+    ahead.known += later.runs.len();
     Ok(after)
 }
 
-/// Whether preparing the two as one would wait until flights in the air have landed, asked as the submission asks it:
-/// with what the card can do in their order left out. Of both together, for what the card can do for each may meet.
-/// (If the first waits by itself it does so alone, as it would without the switch.)
+/// Whether preparing the two as one would wait for `later` until flights in the air have landed, asked as the
+/// submission asks it: with what the card can do in their order left out. Of both together, for what the card can do
+/// for each may meet.
+///
+/// Most parts touch nothing that a flight writes. Those are told by their own steps, and only another has the plan made
+/// for the whole flight. (If the first waits by itself, `later` came behind that wait before, too.)
 fn waits_for_flights(first: &[&HostList], later: &[&HostList]) -> bool {
     if line().written.is_empty() {
+        return false;
+    }
+    // (The plan is the last submission's, whose steps may be gone.)
+    PLANNED.with(|p| p.borrow_mut().clear());
+    if late_blocked_by(later, false).is_none() {
         return false;
     }
     let both = [first, later].concat();
@@ -266,16 +305,18 @@ impl Wait {
     }
 }
 
-/// Whether the compute queue is likely to wait for something that `first` has and `later` has not: as one flight it
-/// would wait for `later` too.
-fn wanted(first: impl FnOnce() -> Touch, later: &Touch) -> bool {
+/// Whether the compute queue waited for anything lately.
+fn any_wanted() -> bool {
+    WANTED.lock().unwrap_or_else(|e| e.into_inner()).as_ref().is_some_and(|k| !k.is_empty())
+}
+
+/// Of what the compute queue is likely to wait for, that which `t` has. Joined with a part that has not all of it, the
+/// compute queue would wait for that part too.
+fn wanted(t: &Touch) -> Vec<usize> {
     let kept = WANTED.lock().unwrap_or_else(|e| e.into_inner());
-    let Some(kept) = kept.as_ref().filter(|k| !k.is_empty()) else {
-        return false;
-    };
-    let (first, frame) = (first(), crate::frame::current());
-    kept.iter()
-        .any(|(&key, w)| w.frame + REMEMBERED > frame && w.is_for(key, &first) && !w.is_for(key, later))
+    let frame = crate::frame::current();
+    let of = kept.iter().flatten().filter(|(key, w)| w.frame + REMEMBERED > frame && w.is_for(**key, t));
+    of.map(|(&key, _)| key).collect()
 }
 
 /// Whether the flight of the graphics queue that signals `value`, or a mark of it, is a joined one.

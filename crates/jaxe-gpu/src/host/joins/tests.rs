@@ -27,7 +27,7 @@ fn refresh(list: &HostList, of: &Arc<Shadow>, from: usize, len: usize) {
 /// What stands between two parts, the first having two lists.
 fn asked(host: &Host, first: [&HostList; 2], waits: &[ValueWait], later: &HostList) -> Option<Apart> {
     let part = |runs: Vec<_>| Part { runs, after: [0; 2] };
-    may_join(host, &part(first.to_vec()), waits, &part(vec![later])).err()
+    may_join(host, &mut Ahead::default(), &part(first.to_vec()), waits, &part(vec![later])).err()
 }
 
 /// A host whose card has work, in a process of the test's own.
@@ -100,8 +100,10 @@ fn what_the_lists_and_the_card_say_keeps_a_part_apart() {
     assert_eq!(ask(&copied), None);
 
     let part = |n: usize| Part { runs: vec![&a; n], after: [0; 2] };
-    assert_eq!(may_join(host, &part(MOST_LISTS), &[], &part(1)), Err(Apart::Full));
-    assert!(may_join(host, &part(MOST_LISTS - 1), &[], &part(1)).is_ok());
+    let ask = |first: &Part| may_join(host, &mut Ahead::default(), first, &[], &part(1));
+    assert_eq!(ask(&part(MOST_LISTS)), Err(Apart::Full));
+    assert!(ask(&part(MOST_LISTS - 1)).is_ok());
+    let ask = |later: &HostList| asked(host, [&a, &b], &[], later);
 
     // One submission left, which may end at any time.
     stand_in::reach(GRAPHICS, 1);
@@ -220,7 +222,7 @@ fn compute_waits_for_textures_by_who_writes_them() {
         ..Touch::default()
     };
     let nothing = Touch::default();
-    let ask = |first: &[(usize, bool)], later: &Touch| wanted(|| uses(first), later);
+    let ask = |first: &[(usize, bool)], later: &Touch| wanted(&uses(first)).iter().any(|key| !wanted(later).contains(key));
     // Texture 1 was written by graphics and read by compute, 2 the other way round, 3 read by both.
     let sent = uses(&[(1, true), (2, false), (3, false)]);
     let computed = uses(&[(1, false), (2, true), (3, false)]);
@@ -271,4 +273,85 @@ fn the_titles_bytes_under_shader_writes_are_there_if_the_write_has_its_refresh()
         assert_eq!([lost - before[0], bare - before[1]], [one, one]);
         stand_in::land();
     }
+}
+
+/// Flights that grow by lists drawn by lot: what is kept of the parts ahead gives the answers that going over all of
+/// them gives, and the steps' answers are those of the rules a call is cut by.
+#[test]
+fn what_is_kept_of_a_flight_answers_as_all_of_it_would() {
+    let Some(host) = busy_host() else { return };
+    let copies: Vec<_> = (0..4).map(|_| copy()).collect();
+    let mut seed = 0x2545_f491_4f6c_dd1du64;
+    let mut lot = move |n: u64| {
+        seed ^= seed << 13;
+        seed ^= seed >> 7;
+        seed ^= seed << 17;
+        ((seed >> 11) % n) as usize
+    };
+    let mut elsewhere = [0u8; 64];
+    let other = elsewhere.as_mut_ptr();
+    let mut answers = std::collections::BTreeMap::new();
+    let mut longest = 0;
+    for round in 0..400 {
+        // Something in the air at times, and something compute waited for.
+        let written = if round % 3 == 0 { vec![(AT + 0xc000, AT + 0xd000)] } else { Vec::new() };
+        line().by_copy = written.iter().map(|&(a, b)| (1, a, b)).collect();
+        line().written = written;
+        let key = Arc::as_ptr(&copies[lot(4)]) as usize;
+        let at = AT + 0x1000 * lot(16);
+        let wait = Wait { ranges: vec![(at, at + 0x1000)], written: lot(2) == 0, frame: crate::frame::current() };
+        *WANTED.lock().unwrap() = (round % 2 == 0).then(|| [(key, wait)].into_iter().collect());
+        let lists: Vec<HostList> = (0..10)
+            .map(|_| {
+                list(host, |l| {
+                    for _ in 0..lot(7) {
+                        let (of, at) = (&copies[lot(4)], 0x800 * lot(32));
+                        match lot(24) {
+                            0..=13 => refresh(l, of, at, 0x400),
+                            14..=20 => l.defer_gpu_write(of, AT + at, 0x400),
+                            21 => l.defer_copy((AT + at) as *mut u8, other, 64, StepFrom::CopyRegion),
+                            22 => l.defer_host_read((AT + at) as *const u8, 64, || ()),
+                            _ if lot(6) == 0 => l.defer(|| ()),
+                            _ => {}
+                        }
+                    }
+                    match lot(24) {
+                        0 => l.end_at_write(),
+                        1 => l.note_readback(&copies[0], AT, 16),
+                        _ => {}
+                    }
+                })
+            })
+            .collect();
+        let mut known = Ahead::default();
+        let mut from = 0;
+        for n in 1..lists.len() {
+            let part = |runs: std::ops::Range<usize>| Part { runs: lists[runs].iter().collect(), after: [0; 2] };
+            let (first, later) = (part(from..n), part(n..n + 1));
+            let kept = may_join(host, &mut known, &first, &[], &later);
+            assert_eq!(kept, may_join(host, &mut Ahead::default(), &first, &[], &later), "round {round}, list {n}");
+            let steps = sendprep::closed_anew(&first.runs, &later.runs, &[]);
+            match kept {
+                Err(Apart::Steps) => assert_eq!(steps, Err(sendprep::Open::Steps)),
+                Err(Apart::Refresh) => assert_eq!(steps, Err(sendprep::Open::Refresh)),
+                // Asked ahead of the steps.
+                Err(Apart::Marked) => assert!(first.runs.iter().any(|l| l.ends_at_write())),
+                Err(Apart::Backs) => assert!(crate::copyback::any_behind(&first.runs)),
+                _ => assert_eq!(steps, Ok(()), "round {round}, list {n}: {kept:?}"),
+            }
+            // A part that goes along waits for no flight that the first did not wait for.
+            if kept.is_ok() {
+                let both = [&first.runs[..], &later.runs].concat();
+                assert!(late_blocked_by(&both, false).is_none() || late_blocked_by(&first.runs, false).is_some());
+                longest = longest.max(both.len());
+            } else {
+                (from, known) = (n, Ahead::default());
+            }
+            *answers.entry(format!("{:?}", kept.err())).or_insert(0) += 1;
+        }
+    }
+    for kind in ["None", "Some(Marked)", "Some(Backs)", "Some(Steps)", "Some(Refresh)", "Some(Wanted)", "Some(Flights)"] {
+        assert!(answers.get(kind).is_some_and(|&n| n >= 20), "too few of {kind}: {answers:?}");
+    }
+    assert!(longest >= 6, "{longest}");
 }

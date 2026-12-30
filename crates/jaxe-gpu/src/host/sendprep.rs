@@ -326,6 +326,7 @@ fn rest_reason(p: &Prefix, rest: &[Summary]) -> Option<usize> {
 
 /// Why `later`, the lists behind `first` on its queue, may not be prepared before `first` is sent as part of its
 /// submission (`crate::host::joins`).
+#[derive(Debug, PartialEq)]
 pub(super) enum Open {
     /// Its steps, or what stands at `places` (from, to), need `first` sent, or change what that reads.
     Steps,
@@ -333,41 +334,87 @@ pub(super) enum Open {
     Refresh,
 }
 
-/// Whether the prefix `first` is closed against `later`, and writes none of `places` in a way not told by a list's
-/// bottom-of-pipe writes.
-///
-/// More than a cut between the two needs: a refresh leaves alone what shaders of its own submission write. Behind a
-/// flight the title's bytes there are put in beside the shaders' (`Shadow::merge_under_writes`), asked as `later` is
-/// prepared. In one submission nobody asks, and what the title wrote there since would not reach the card. (Darner,
-/// GPL-3.0-or-later, bbf56c9, crates/darner-gpu/src/host.rs, `joins`, says so of its joined parts, after victory-fork
-/// 39731795, and refreshes everything ahead of the first part.)
-pub(super) fn closed(
-    first: &[&super::HostList],
-    later: &[&super::HostList],
-    places: &[(usize, usize)],
-) -> Result<(), Open> {
+/// What the parts joined into one flight so far read and write, kept while the flight grows: each question goes over
+/// the new part's steps alone. (Gathered anew each time the questions of a flight of twelve lists took ten times those
+/// of the first.)
+#[derive(Default)]
+pub(super) struct Ahead {
+    /// Joined, as [`Prefix`]'s.
+    written: Vec<(usize, usize)>,
+    read: Vec<(usize, usize)>,
+    /// Not in `read` yet: asked for only by a title buffer copy, which few parts have.
+    unread: Vec<(usize, usize)>,
+}
+
+/// What a part's steps read and write, for [`Ahead`].
+pub(super) struct Steps(Summary);
+
+pub(super) fn steps(runs: &[&super::HostList]) -> Steps {
     let (written, by_copy) = {
         let line = super::line();
         (line.written.clone(), line.by_copy.clone())
     };
-    let line = Some((&written[..], &by_copy[..]));
+    Steps(summary(runs, Some((&written, &by_copy))))
+}
+
+impl Ahead {
+    /// The part `steps` is of goes with those ahead.
+    pub(super) fn take(&mut self, steps: &Steps) {
+        let s = &steps.0;
+        if !s.writes.is_empty() {
+            super::join_ranges(&mut self.written, s.writes.iter().map(|&(_, a, b)| (a, b)));
+        }
+        self.unread.extend(s.reads.iter().map(|&(_, a, b, _)| (a, b)));
+    }
+
+    /// Whether what is ahead is closed against `later`, and writes none of `places` in a way not told by a list's
+    /// bottom-of-pipe writes.
+    ///
+    /// More than a cut between the two needs: a refresh leaves alone what shaders of its own submission write. Behind
+    /// a flight the title's bytes there are put in beside the shaders' (`Shadow::merge_under_writes`), asked as `later`
+    /// is prepared. In one submission nobody asks, and what the title wrote there since would not reach the card.
+    /// (Darner, GPL-3.0-or-later, bbf56c9, crates/darner-gpu/src/host.rs, `joins`, says so of its joined parts, after
+    /// victory-fork 39731795, and refreshes everything ahead of the first part.)
+    ///
+    /// The rules are [`rest_reason`]'s; only a refresh of the same copy is one more.
+    pub(super) fn closed(&mut self, later: &Steps, places: &[(usize, usize)]) -> Result<(), Open> {
+        let later = &later.0;
+        if places.iter().any(|&(from, to)| super::touches(&self.written, from, to)) {
+            return Err(Open::Steps);
+        }
+        let mut open = later.run;
+        if !self.written.is_empty() {
+            for &(copy, from, to, _) in &later.reads {
+                if super::touches(&self.written, from, to) {
+                    if copy != 0 {
+                        return Err(Open::Refresh);
+                    }
+                    open = true;
+                }
+            }
+        }
+        if !open && !later.title_writes.is_empty() {
+            super::join_ranges(&mut self.read, self.unread.drain(..));
+            open = later.title_writes.iter().any(|&(a, b)| super::touches(&self.read, a, b));
+        }
+        if open { Err(Open::Steps) } else { Ok(()) }
+    }
+}
+
+/// [`Ahead::closed`] by [`rest_reason`], with everything gathered anew.
+#[cfg(test)]
+pub(super) fn closed_anew(first: &[&super::HostList], later: &[&super::HostList], places: &[(usize, usize)]) -> Result<(), Open> {
+    let (first, later) = (steps(first).0, steps(later).0);
     let mut prefix = Prefix::default();
-    prefix.take(&summary(first, line));
-    let later = summary(later, line);
-    if places.iter().any(|&(from, to)| super::touches(&prefix.written, from, to)) {
+    prefix.take(&first);
+    let written = |from, to| super::touches(&prefix.written, from, to);
+    if places.iter().any(|&(from, to)| written(from, to)) {
         return Err(Open::Steps);
     }
-    if later
-        .reads
-        .iter()
-        .any(|&(copy, from, to, _)| copy != 0 && super::touches(&prefix.written, from, to))
-    {
+    if later.reads.iter().any(|&(copy, from, to, _)| copy != 0 && written(from, to)) {
         return Err(Open::Refresh);
     }
-    match rest_reason(&prefix, &[later]) {
-        Some(_) => Err(Open::Steps),
-        None => Ok(()),
-    }
+    rest_reason(&prefix, &[later]).map_or(Ok(()), |_| Err(Open::Steps))
 }
 
 /// The groups of a call: title-list boundaries `[0, .., n]`, and per title

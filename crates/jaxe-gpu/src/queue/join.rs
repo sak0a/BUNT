@@ -76,6 +76,7 @@ pub(super) fn parts(host: &Host, queue: usize, held: &mut Vec<Held>, first: &mut
     if !on_queue(queue) || first.1.is_empty() {
         return;
     }
+    let mut known = joins::Ahead::default();
     for _ in 1..MOST_PARTS {
         // Up to the next submission there may be waits for values and nothing else.
         let waits: Vec<ValueWait> = held
@@ -100,7 +101,7 @@ pub(super) fn parts(host: &Host, queue: usize, held: &mut Vec<Held>, first: &mut
             runs: runs(first),
             after: *after,
         };
-        let joined = joins::may_join(host, &ahead, &waits, &later);
+        let joined = joins::may_join(host, &mut known, &ahead, &waits, &later);
         tally::looked(joined.map(|_| ()));
         let Ok(behind) = joined else { return };
         let Some(Held::Run(lists, order, _)) = held.drain(..=waits.len()).next_back() else {
@@ -119,10 +120,11 @@ pub(super) fn groups(host: &Host, queue: usize, heads: Vec<Lists>) -> Vec<Lists>
         return heads;
     }
     let mut out: Vec<Lists> = Vec::with_capacity(heads.len());
+    let mut known = joins::Ahead::default();
     for group in heads {
         let joined = out.last().map(|ahead| {
             let part = |lists| Part { runs: runs(lists), after: [0; 2] };
-            joins::may_join(host, &part(ahead), &[], &part(&group)).map(|_| ())
+            joins::may_join(host, &mut known, &part(ahead), &[], &part(&group)).map(|_| ())
         });
         if let Some(joined) = joined {
             tally::looked(joined);
@@ -135,7 +137,10 @@ pub(super) fn groups(host: &Host, queue: usize, heads: Vec<Lists>) -> Vec<Lists>
                 append(ahead, group);
                 crate::turns::acted("join-parts");
             }
-            _ => out.push(group),
+            _ => {
+                out.push(group);
+                known = joins::Ahead::default();
+            }
         }
     }
     out

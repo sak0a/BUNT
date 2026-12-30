@@ -356,6 +356,16 @@ fn groups_stay_apart_where_parts_would() {
     // Control: bytes beside them.
     let [a, b, c] = submit(0x3000);
     assert_eq!(sent(4), [[a, b, c]]);
+    // A group that stays apart is the one the next is asked against.
+    let (a, a_) = take(part(|l| l.defer_gpu_write(&x, AT + 0x2000, 0x1000)));
+    let (b, b_) = take(part(|l| {
+        refresh(l, 0x2000);
+        l.defer_gpu_write(&x, AT + 0x5000, 0x1000);
+    }));
+    let (c, c_) = take(part(|l| refresh(l, 0x5000)));
+    let head = vec![a, b, c];
+    Ahead { queue: q, to: GRAPHICS, head, tail: Vec::new(), remaining: None, lists: 3 }.run(Vec::new());
+    assert_eq!(sent(5), [[a_], [b_], [c_]]);
 }
 
 #[test]
