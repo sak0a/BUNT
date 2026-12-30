@@ -122,9 +122,6 @@ const SHORT: Duration = Duration::from_millis(4);
 /// keeps none waiting then. The thread that frees them paid as much before,
 /// in one call.
 const SHORT_FREES: usize = CARRY / 8;
-/// However many are left of the share, a frame's submissions stop once this
-/// has been spent: 512 slots of 25 us are 13 ms.
-const ENOUGH: Duration = Duration::from_millis(5);
 /// Slots given back between two looks at that time.
 const CHUNK: usize = 16;
 
@@ -323,7 +320,7 @@ impl Queue {
         }
         let part = match by {
             By::Free => self.share.frees.min(1),
-            By::Submit if self.share.left > 0 && self.share.spent < ENOUGH || self.share.spent < spend(short) => CHUNK,
+            By::Submit if self.share.left > 0 || self.share.spent < spend(short) => CHUNK,
             By::Submit => 0,
         };
         ready.saturating_sub(CARRY).max(part)
@@ -1105,26 +1102,6 @@ mod tests {
         assert!(frames(|_| true, 1000) < 10);
         // Where there is room it may take its time.
         assert!(frames(|_| false, 0) > 27);
-    }
-
-    /// A sixteenth of 8,192 slots is 13 ms where one takes 25 us.
-    #[test]
-    fn no_frame_s_submissions_go_past_5_ms_however_long_a_slot_takes() {
-        for (us, short) in [(9, false), (25, false), (25, true), (50, false), (50, true)] {
-            let mut b = Both::new(Duration::from_micros(us));
-            b.short = if short { |_| true } else { |_| false };
-            b.frame(CARRY);
-            b.frames(4, 0);
-            let mut n = 0;
-            while !b.new.entries.is_empty() {
-                b.frame(0);
-                n += 1;
-            }
-            let most = 5000 / us as usize + CHUNK;
-            assert!(b.most[1] <= most, "{us} us: {} slots", b.most[1]);
-            assert!(n <= CARRY / (5000 / us as usize) + 40, "{us} us: {n} frames");
-            b.same_at_the_end();
-        }
     }
 
     /// Ordinary frees keep none waiting beyond a frame's worth there.
