@@ -7324,6 +7324,9 @@ function Protect-ReportSecrets([string]$text) {
     if (!$script:reportPrivateFields) {
         $sensitive = 'TOKEN|SECRET|PASS|PWD|CREDENTIAL|AUTH|COOKIE|KEY|WEBHOOK|URL|URI|SESSION|COOP_(?:PEER|BIND|NAME)'
         $scalar = '[-+]?\d{1,10}(?:\.\d{1,8})?|on|off|auto|true|false|yes|no|default|exact|native|low|medium|high|ultra|fsr|xess|dlss|title|card|info|debug|warn|error|trace'
+        # The list of JAXE_RDNA4 has fixed words too.
+        $trial = 'tiles|dispatch|probe|limit|mesh|mips|prebuild|place|dxc'
+        $scalar += "|(?:$trial)(?:,(?:$trial)){0,8}"
         $fields = 'shaderDirectory|TesterKey|X-Jaxe-Tester|Authorization|(?:api|access|private)[_-]?key|(?:access[_-]?|refresh[_-]?)?token|password|client[_-]?secret'
         $private = "(?:JAXE_\w*(?:$sensitive)\w*|$fields)[\x22']?[ \t]*[=:]"
         $custom = "JAXE_\w+[\x22']?[ \t]*=(?![ \t]*(?:$scalar)[ \t]*(?:[;\r\n]|$))"

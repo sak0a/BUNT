@@ -319,7 +319,9 @@ impl Notes {
         static PLAIN: LazyLock<Regex> = LazyLock::new(|| {
             Regex::new(concat!(
                 r"^(?i:[-+]?[0-9]{1,10}(?:\.[0-9]{1,8})?|on|off|auto|true|false|yes|no|default",
-                r"|exact|native|low|medium|high|ultra|fsr|xess|dlss|title|card)$",
+                r"|exact|native|low|medium|high|ultra|fsr|xess|dlss|title|card",
+                r"|(?:tiles|dispatch|probe|limit|mesh|mips|prebuild|place|dxc)",
+                r"(?:,(?:tiles|dispatch|probe|limit|mesh|mips|prebuild|place|dxc)){0,8})$",
             ))
             .expect("a valid pattern")
         });
@@ -1000,6 +1002,17 @@ mod tests {
         assert_eq!((names.as_deref(), switches.len()), (Some(""), 6));
         let (names, _) = withheld(&format!("{head}JAXE_MIP_SAMPLE_SHADER=df939974040ca239\n"));
         assert_eq!(names.as_deref(), Some("JAXE_MIP_SAMPLE_SHADER"));
+        // The list for the RX 9000 has fixed words too. The launcher sends it to every card.
+        let list = crate::reports::protect_secrets("JAXE_RDNA4=tiles,probe,limit,mips,prebuild\n");
+        let (names, switches) = withheld(&format!("{head}{list}"));
+        assert_eq!(
+            (names.as_deref(), &*switches),
+            (Some(""), &["JAXE_RDNA4".to_owned()][..])
+        );
+        for other in ["tiles,Mara", "tiles, mips", "dxc,,mips", "mips,"] {
+            let (names, _) = withheld(&format!("{head}JAXE_RDNA4={other}\n"));
+            assert_eq!(names.as_deref(), Some("JAXE_RDNA4"), "{other}");
+        }
         // One under a name that is not for a report counts, without the name.
         let (names, switches) = withheld(&format!(
             "{head}JAXE_COOP_PASS=hunter2\nJAXE_X_TOKEN=12\nJAXE_MARA=a b\n"
