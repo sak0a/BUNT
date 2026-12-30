@@ -21994,6 +21994,15 @@ impl Host {
             .map(|d| (d.VendorId, d.DeviceId))
     }
 
+    /// The version of the adapter's driver, as its files have it.
+    pub(crate) fn driver_version(&self) -> Option<i64> {
+        let device = windows::Win32::Graphics::Dxgi::IDXGIDevice::IID;
+        // SAFETY: a query of the adapter for the one interface it answers it for.
+        self.adapter
+            .as_ref()
+            .and_then(|a| unsafe { a.CheckInterfaceSupport(&device) }.ok())
+    }
+
     /// Whether the host GPU adapter is an NVIDIA GPU (`VendorId == 0x10de`).
     pub(crate) fn is_nvidia(&self) -> bool {
         self.adapter_ids().is_some_and(|(vendor, _)| vendor == 0x10de)

@@ -75,6 +75,8 @@ fn check(path: &Path, apply: bool, result: &mut Repair) -> io::Result<()> {
     Ok(())
 }
 
+/// With `apply` the copies in one file (`super::pack`) go as well: the next start
+/// makes them again of what is good.
 pub fn repair_pipelines(dir: &Path, apply: bool) -> io::Result<Repair> {
     let mut result = Repair::default();
     if !regular(dir, true)? {
@@ -93,6 +95,9 @@ pub fn repair_pipelines(dir: &Path, apply: bool) -> io::Result<Repair> {
         if !regular(&entry.path(), true)? {
             result.skipped += 1;
             continue;
+        }
+        if apply {
+            super::pack::throw_away(&entry.path())?;
         }
         for shard in fs::read_dir(entry.path())? {
             let shard = shard?;
@@ -132,7 +137,13 @@ fn quarantine_keeps_valid_neighbors_recipes_and_prior_backups() {
     fs::write(&bad, [super::header(b"no").as_slice(), b"ok"].concat()).unwrap();
     fs::write(&torn, b"").unwrap();
     fs::write(torn.with_extension("damaged"), b"keep").unwrap();
+    // The copies in one file go with a repair, and not with a look.
+    let packs = ["blobs.pack", "blobs.pack.new"].map(|name| dir.join(name));
+    packs
+        .iter()
+        .for_each(|path| fs::write(path, "copies").unwrap());
     let preview = repair_pipelines(&dir, false).unwrap();
+    assert!(packs.iter().all(|path| path.exists()));
     assert_eq!(
         (preview.checked, preview.damaged, preview.isolated),
         (3, 2, 0)
@@ -147,6 +158,7 @@ fn quarantine_keeps_valid_neighbors_recipes_and_prior_backups() {
         ),
         (3, 2, 1, 1)
     );
+    assert!(packs.iter().all(|path| !path.exists()));
     assert!(!bad.exists() && bad.with_extension("damaged").is_file() && torn.is_file());
     assert_eq!(fs::read(torn.with_extension("damaged")).unwrap(), b"keep");
     assert_eq!(fs::read(good).unwrap(), bytes);

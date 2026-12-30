@@ -386,7 +386,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_LIGHTING_SYNC` | [lighting.rs](../crates/jaxe-gpu/src/lighting.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_LIGHTING_TAA` | [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_LINK` | [xgamesave.rs](../crates/jaxe-hle/src/modules/xgamesave.rs) |
-| `JAXE_LIST_BENCH_DIR` | [created.rs](../crates/jaxe-gpu/src/pipeline/created.rs), [tests.rs](../crates/jaxe-gpu/src/pipeline/created/handover/tests.rs), [tests.rs](../crates/jaxe-gpu/src/pipeline/known/tests.rs) |
+| `JAXE_LIST_BENCH_DIR` | [tests.rs](../crates/jaxe-gpu/src/pipeline/blobs/pack/tests.rs), [created.rs](../crates/jaxe-gpu/src/pipeline/created.rs), [tests.rs](../crates/jaxe-gpu/src/pipeline/created/handover/tests.rs), [tests.rs](../crates/jaxe-gpu/src/pipeline/known/tests.rs) |
 | `JAXE_LIST_TIGHT` | [copies.rs](../crates/jaxe-gpu/src/heaps/copies.rs) |
 | `JAXE_LOADING_FPS` | [frame.rs](../crates/jaxe-gpu/src/frame.rs), [threads.rs](../crates/jaxe-gpu/src/overlay/threads.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_LOAD_RESET` | [hooks.rs](../apps/jaxe/src/hooks.rs), [jaxe.ps1](../release/jaxe.ps1) |
@@ -515,6 +515,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_PIPELINE_DROP_MS` | [make.rs](../crates/jaxe-gpu/src/pipeline/make.rs) |
 | `JAXE_PIPELINE_GATE_DEMAND` | [compile.rs](../crates/jaxe-gpu/src/pipeline/compile.rs) |
 | `JAXE_PIPELINE_INHERIT` | [inherit.rs](../crates/jaxe-gpu/src/pipeline/inherit.rs) |
+| `JAXE_PIPELINE_PACK` | [blobs.rs](../crates/jaxe-gpu/src/pipeline/blobs.rs) |
 | `JAXE_PIPELINE_SMOOTH` | [make.rs](../crates/jaxe-gpu/src/pipeline/make.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_PIPELINE_WAIT_MS` | [make.rs](../crates/jaxe-gpu/src/pipeline/make.rs) |
 | `JAXE_PIX` | [pix.rs](../crates/jaxe-gpu/src/pix.rs) |
@@ -762,6 +763,8 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_TEST_MIP_TRACE` | [waits.rs](../crates/jaxe-hle/src/modules/waits.rs) |
 | `JAXE_TEST_NATIVE_SLOT` | [native_labels.rs](../crates/jaxe-hle/src/settings/menu/native_labels.rs) |
 | `JAXE_TEST_NR_DIR` | [nr.rs](../crates/jaxe-gpu/src/nr.rs) |
+| `JAXE_TEST_PACK_DIR` | [blobs.rs](../crates/jaxe-gpu/src/pipeline/blobs.rs) |
+| `JAXE_TEST_PACK_RUN` | [blobs.rs](../crates/jaxe-gpu/src/pipeline/blobs.rs) |
 | `JAXE_TEST_PAUSE_STORE` | [mousehook.rs](../crates/jaxe-hle/src/mousehook.rs) |
 | `JAXE_TEST_PED_SKINNING_PROFILE` | [ped_skinning.rs](../crates/jaxe-shader/tests/ped_skinning.rs) |
 | `JAXE_TEST_PROBE_CHILD` | [probe.rs](../crates/jaxe-shader/tests/probe.rs) |

@@ -12,7 +12,7 @@
 //! is made ahead in this run or not.
 //!
 //! `kinds` tells graphics pipelines, their quad mask variants and compute ones
-//! apart. `loaded`, `no_blob` and `bad_blob` say whether the blob was there, and
+//! apart. `loaded`, `from_pack`, `no_blob` and `bad_blob` say where the blob was, and
 //! where the time went ([`Took`]) in all, at the median and at the 95th
 //! percentile. `frames` has the frames that stood longest for all their pipelines
 //! together, as a hundred quick loads in one frame are a hitch too. `drawn_before` are those not
@@ -122,9 +122,9 @@ struct Stretch {
     stood: Duration,
     /// By [`Kind`]: needed, not ready, compiled, and the waits' microseconds.
     kinds: [[u64; 4]; KINDS.len()],
-    /// Loaded from a blob, compiled with none, and compiled with one that the
-    /// host refused or that was damaged.
-    split: [Split; 3],
+    /// Loaded from a blob in its file, loaded from one in the pack, compiled with
+    /// none, and compiled with one that the host refused or that was damaged.
+    split: [Split; 4],
     /// Not ready though an earlier run drew it.
     drawn_before: u64,
 }
@@ -160,7 +160,7 @@ const fn stretch() -> Stretch {
         worst: Vec::new(),
         stood: Duration::ZERO,
         kinds: [[0; 4]; KINDS.len()],
-        split: [const { Split(Vec::new()) }; 3],
+        split: [const { Split(Vec::new()) }; 4],
         drawn_before: 0,
     }
 }
@@ -358,8 +358,9 @@ impl Drop for Standing<'_> {
             match built {
                 Built::Unknown => {}
                 Built::Loaded => total.split[0].add(us, took),
-                Built::Compiled => total.split[1].add(us, took),
-                Built::Replaced => total.split[2].add(us, took),
+                Built::Packed => total.split[1].add(us, took),
+                Built::Compiled => total.split[2].add(us, took),
+                Built::Replaced => total.split[3].add(us, took),
             }
         }
         state.frames.entry(self.frame).or_default().0 += 1;
@@ -439,6 +440,7 @@ fn waits(worst: &[Wait], listed: impl Fn(&str) -> bool) -> String {
             match wait.built {
                 Built::Unknown => "",
                 Built::Loaded => " loaded",
+                Built::Packed => " loaded from the pack",
                 Built::Compiled => " compiled",
                 Built::Replaced => " compiled for a bad blob",
             },
@@ -522,8 +524,9 @@ pub(super) fn say(last: bool) {
         longest = %waits(&play.worst, listed),
         kinds = %kinds(&play.kinds),
         loaded = %play.split[0].text(),
-        no_blob = %play.split[1].text(),
-        bad_blob = %play.split[2].text(),
+        from_pack = %play.split[1].text(),
+        no_blob = %play.split[2].text(),
+        bad_blob = %play.split[3].text(),
         frames = %frames(&state.worst_frames, &state.late_in_frame),
         drawn_before = play.drawn_before,
         at_entry_needed = entry.needed,
@@ -533,6 +536,7 @@ pub(super) fn say(last: bool) {
         at_entry_longest = %waits(&entry.worst, listed),
         at_entry_kinds = %kinds(&entry.kinds),
         at_entry_loaded = %entry.split[0].text(),
+        at_entry_from_pack = %entry.split[1].text(),
         at_entry_drawn_before = entry.drawn_before,
         created_in_world = state.created_total,
         created_on_list = state.created_on_list,

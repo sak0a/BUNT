@@ -407,7 +407,7 @@ const SLOW_LOAD: Duration = Duration::from_millis(100);
 /// fell. Processor time near `took`: the driver compiled here, as its own cache
 /// did not have what the blob refers to. Far less: this thread waited, for the
 /// driver's lock or its cache file, for another driver thread or for a processor.
-fn note_slow_load(kind: &str, blob: &[u8], took: Duration, cpu: Option<Duration>) {
+fn note_slow_load(kind: &str, blob: &[u8], packed: bool, took: Duration, cpu: Option<Duration>) {
     static SAID: AtomicU64 = AtomicU64::new(0);
     const MOST: u64 = 64;
     if took < SLOW_LOAD || SAID.fetch_add(1, Relaxed) >= MOST {
@@ -420,6 +420,7 @@ fn note_slow_load(kind: &str, blob: &[u8], took: Duration, cpu: Option<Duration>
         cpu_ms = cpu.map(|cpu| cpu.as_millis() as u64),
         kind,
         blob_bytes = blob.len(),
+        from_pack = packed,
         // Named by us, or a thread of the title.
         thread = thread.name().unwrap_or("title"),
         driver_calls_beside = CALLS.lock().unwrap_or_else(|e| e.into_inner()).len(),
@@ -506,6 +507,7 @@ fn path_of(dir: &Path, name: &str) -> PathBuf {
 /// An entry's header: [`TAG`], the blob's length (u64, little-endian) and
 /// the first 16 bytes of its blake3 hash; the blob follows.
 const TAG: &[u8; 8] = b"VICBLOB1";
+mod pack;
 pub(super) mod repair;
 const HEADER: usize = 8 + 8 + 16;
 
@@ -554,9 +556,167 @@ fn on_disk(name: &str) -> bool {
     {
         return true;
     }
-    entries().is_some_and(|dir| {
+    let pack = packed(name);
+    if pack.is_some_and(|(pack, name)| pack.has(&name)) {
+        return true;
+    }
+    let there = entries().is_some_and(|dir| {
         std::fs::metadata(path_of(&dir, name)).is_ok_and(|m| m.len() > HEADER as u64)
-    })
+    });
+    if there && let Some((pack, name)) = pack {
+        pack.missed(name);
+    }
+    there
+}
+
+/// Whether the blobs are kept in one file as well ([`pack`]).
+fn pack_on() -> bool {
+    static ON: OnceLock<bool> = OnceLock::new();
+    DIR.get().is_some()
+        && *ON.get_or_init(|| std::env::var("JAXE_PIPELINE_PACK").is_ok_and(|v| v.trim() == "1"))
+}
+
+/// The pack once it is read, or that there is none in this run.
+static PACK: OnceLock<Option<pack::Store>> = OnceLock::new();
+/// Asked for before the pack was read ([`packed`]).
+static EARLY: Mutex<Vec<pack::Name>> = Mutex::new(Vec::new());
+
+fn the_pack() -> Option<&'static pack::Store> {
+    PACK.get()?.as_ref()
+}
+
+/// The pack and the name as it has it. `None` while it is being read, which the
+/// first call begins, without one, and for a name that is none.
+fn packed(name: &str) -> Option<(&'static pack::Store, pack::Name)> {
+    if !pack_on() {
+        return None;
+    }
+    let name = pack::name_of(name)?;
+    static BEGUN: std::sync::Once = std::sync::Once::new();
+    BEGUN.call_once(|| {
+        let spawned = std::thread::Builder::new()
+            .name("jaxe-pipeline-pack".into())
+            .spawn(|| {
+                let _ = PACK.set(read_pack());
+                early();
+            });
+        if let Err(error) = spawned {
+            tracing::warn!(%error, "pipeline pack: no thread to read it, the small files are used");
+            let _ = PACK.set(None);
+        }
+    });
+    let Some(pack) = PACK.get() else {
+        EARLY.lock().unwrap_or_else(|e| e.into_inner()).push(name);
+        return None;
+    };
+    Some((pack.as_ref()?, name))
+}
+
+fn read_pack() -> Option<pack::Store> {
+    let blobs = entries()?;
+    let host = crate::host::host();
+    if host.is_none() && !cfg!(test) {
+        return None;
+    }
+    let budget = pack::budget(super::make::system_total_ram());
+    if budget == 0 {
+        tracing::info!("pipeline pack: not used with less than 12 GB of memory");
+        return None;
+    }
+    // The card, its driver, and the folder, which says how the blobs were made.
+    let mut identity = blake3::Hasher::new();
+    identity.update(b"jaxe pipeline pack 1\0");
+    identity.update(blobs.file_name().unwrap_or_default().as_encoded_bytes());
+    let card = host.map(|h| (h.adapter_ids(), h.driver_version()));
+    identity.update(format!("\0{card:?}").as_bytes());
+    let began = Instant::now();
+    let store = pack::Store::open(&blobs, *identity.finalize().as_bytes(), budget);
+    tracing::info!(
+        blobs = store.entries(),
+        mb = format_args!("{:.1}", store.bytes() as f64 / 1e6),
+        most_mb = budget >> 20,
+        ms = began.elapsed().as_millis() as u64,
+        "pipeline pack: read into memory, a late pipeline opens no file for its blob (JAXE_PIPELINE_PACK)"
+    );
+    Some(store)
+}
+
+/// Marks what was asked for before the pack was there.
+fn early() {
+    let names = std::mem::take(&mut *EARLY.lock().unwrap_or_else(|e| e.into_inner()));
+    let Some(store) = the_pack() else { return };
+    for name in names {
+        if !store.has(&name) {
+            store.missed(name);
+        }
+    }
+}
+
+/// Leaves out of the pack what no pipeline asked for, and copies the small files
+/// that it lacks, until `stop`: `offline` with eight threads and into the room that
+/// was made, else with this one, behind everything else. For when the listed
+/// pipelines were asked for.
+fn complete_pack(offline: bool, stop: impl Fn() -> bool + Sync) {
+    let Some(store) = the_pack() else { return };
+    early();
+    let began = Instant::now();
+    let missing = store.missing();
+    let left_out = store.tidy(&stop);
+    // (In play that would be twice the memory. The next start has the room.)
+    let again = (offline && left_out.as_ref().is_ok_and(|&bytes| bytes > 0))
+        .then(|| Some(store.again(&entries()?)))
+        .flatten();
+    let store = again.as_ref().unwrap_or(store);
+    if !offline {
+        // SAFETY: a plain call on our own thread, which ends in this mode.
+        unsafe {
+            use windows::Win32::System::Threading::*;
+            let _ = SetThreadPriority(GetCurrentThread(), THREAD_MODE_BACKGROUND_BEGIN);
+        }
+    }
+    let taken = store.collect(
+        if offline { 8 } else { 1 },
+        |name| match read_file(&blake3::Hash::from_bytes(double(name)).to_hex()[..32]) {
+            Found::Blob(blob) => Some(blob),
+            Found::Absent | Found::Damaged => None,
+        },
+        stop,
+    );
+    tracing::info!(
+        missing,
+        taken,
+        left_out_mb = ?left_out.as_ref().map(|bytes| bytes >> 20),
+        blobs = store.entries(),
+        mb = format_args!("{:.1}", store.bytes() as f64 / 1e6),
+        no_room = store.counts.over.load(Relaxed),
+        ms = began.elapsed().as_millis() as u64,
+        "pipeline pack: small files copied into it"
+    );
+}
+
+/// `name` in the first half of a hash, for its hex digits.
+fn double(name: &pack::Name) -> [u8; 32] {
+    let mut both = [0; 32];
+    both[..16].copy_from_slice(name);
+    both
+}
+
+/// Called while the title has its input and nothing is queued: completes the pack
+/// once, on a thread of its own, unless and until the world is there.
+pub(super) fn pack_idle() {
+    static ONCE: std::sync::Once = std::sync::Once::new();
+    if the_pack().is_none() {
+        return;
+    }
+    ONCE.call_once(|| {
+        let _ = std::thread::Builder::new()
+            .name("jaxe-pipeline-pack".into())
+            .spawn(|| {
+                complete_pack(false, || {
+                    ENDING.load(Relaxed) || crate::capture::first_world_frame().is_some()
+                });
+            });
+    });
 }
 
 /// What [`read`] found for a pipeline.
@@ -569,16 +729,36 @@ enum Found {
     Damaged,
 }
 
-/// The entry named `name`: still in the writer's queue, or on disk.
-fn read(name: &str) -> Found {
+/// The entry named `name`: still in the writer's queue, in the pack, or on disk;
+/// and whether it is from the pack, which the host may have to be asked twice for.
+fn read(name: &str) -> (Found, bool) {
     if let Some(blob) = QUEUED
         .lock()
         .unwrap_or_else(|e| e.into_inner())
         .as_ref()
         .and_then(|q| q.get(name))
     {
-        return Found::Blob(blob.clone());
+        return (Found::Blob(blob.clone()), false);
     }
+    let pack = packed(name);
+    if let Some((store, key)) = pack {
+        let _check = at(Phase::Check);
+        if let Some(blob) = store.get(&key) {
+            return (Found::Blob(blob), true);
+        }
+    }
+    let found = read_file(name);
+    if let Found::Blob(blob) = &found
+        && let Some((_, key)) = pack
+        && pack::takes(blob)
+    {
+        send(Job::Pack(key, blob.clone()));
+    }
+    (found, false)
+}
+
+/// The entry named `name` on disk, its check looked at.
+fn read_file(name: &str) -> Found {
     let Some(dir) = entries() else {
         return Found::Absent;
     };
@@ -724,6 +904,9 @@ static COUNTS: Counts = Counts {
 /// Blobs the host refused at creation, by result code.
 static REFUSED: Mutex<BTreeMap<i32, u64>> = Mutex::new(BTreeMap::new());
 
+/// Blobs of the pack that the host took.
+static TAKEN_FROM_PACK: AtomicU64 = AtomicU64::new(0);
+
 /// Pipelines not created because their entry was there ([`unless_on_disk`]).
 pub(crate) static PASSED_OVER: AtomicU64 = AtomicU64::new(0);
 
@@ -738,6 +921,8 @@ pub(super) enum Built {
     Unknown,
     /// By the driver from its blob.
     Loaded,
+    /// By the driver from its blob, which the pack had ([`pack`]).
+    Packed,
     /// By the driver, as there was none for it or for a part of it.
     Compiled,
     /// By the driver, as its blob was damaged or the host refused it.
@@ -830,69 +1015,84 @@ pub(crate) fn pipeline(
         .position(|&k| k == kind)
         .unwrap_or(KINDS.len() - 1);
     let began = Instant::now();
-    let (found, replace) = match read(name) {
-        Found::Blob(blob) => {
-            let permit = turn();
-            let cpu = thread_cpu();
-            let created = Instant::now();
-            let made = {
-                let _call = call("load", name);
-                let _driver = at(Phase::Driver);
-                guarded("load", || create(Some(&blob))).ok_or_else(compiler_fault)?
-            };
-            drop(permit);
-            note_slow_load(kind_name, &blob, created.elapsed(), cpu);
-            match made {
-                Ok(pso) => {
-                    let driver = created.elapsed();
-                    COUNTS.with_blob[kind].add(driver);
-                    note_driver_load(kind_name, driver);
-                    COUNTS.blob_bytes[kind].fetch_add(blob.len() as u64, Relaxed);
-                    LOADED.fetch_add(1, Relaxed);
-                    if BUILT.get() == Built::Unknown {
-                        BUILT.set(Built::Loaded);
-                    }
-                    DRIVER.set(DRIVER.get() + driver);
-                    crate::host::trail(|| {
-                        format!(
-                            "pipeline blobs: created {} from its blob in {:.1} ms",
-                            label_now(),
-                            began.elapsed().as_secs_f64() * 1e3
-                        )
-                    });
-                    return Ok(pso);
-                }
-                Err(e) if fatal_error(e.code()) => {
-                    crate::oom::note(e.code());
-                    COMPILER_FAILURES.fetch_add(1, Relaxed);
-                    return Err(e);
-                }
-                Err(e) => {
-                    let first = {
-                        let mut refused = REFUSED.lock().unwrap_or_else(|e| e.into_inner());
-                        let first = refused.is_empty();
-                        *refused.entry(e.code().0).or_default() += 1;
-                        first
-                    };
-                    if first {
-                        tracing::debug!(
-                            error = %e,
-                            "pipeline blobs: the host refused a cached blob (another driver, adapter or vkd3d-proton \
-                             build, or a damaged blob), the pipeline is made without it and its entry replaced; the \
-                             counts line has them by code"
-                        );
-                    }
-                    (format!("its blob refused: {e}"), true)
-                }
+    let mut source = read(name);
+    let (found, replace) = loop {
+        let (blob, from_pack) = match source {
+            (Found::Blob(blob), from_pack) => (blob, from_pack),
+            (Found::Absent, _) => {
+                COUNTS.absent.fetch_add(1, Relaxed);
+                break ("no blob".to_owned(), false);
             }
-        }
-        Found::Absent => {
-            COUNTS.absent.fetch_add(1, Relaxed);
-            ("no blob".to_owned(), false)
-        }
-        Found::Damaged => {
-            COUNTS.damaged.fetch_add(1, Relaxed);
-            ("its blob damaged".to_owned(), true)
+            (Found::Damaged, _) => {
+                COUNTS.damaged.fetch_add(1, Relaxed);
+                break ("its blob damaged".to_owned(), true);
+            }
+        };
+        let permit = turn();
+        let cpu = thread_cpu();
+        let created = Instant::now();
+        let made = {
+            let _call = call("load", name);
+            let _driver = at(Phase::Driver);
+            guarded("load", || create(Some(&blob))).ok_or_else(compiler_fault)?
+        };
+        drop(permit);
+        note_slow_load(kind_name, &blob, from_pack, created.elapsed(), cpu);
+        match made {
+            Ok(pso) => {
+                let driver = created.elapsed();
+                COUNTS.with_blob[kind].add(driver);
+                note_driver_load(kind_name, driver);
+                COUNTS.blob_bytes[kind].fetch_add(blob.len() as u64, Relaxed);
+                LOADED.fetch_add(1, Relaxed);
+                if from_pack {
+                    TAKEN_FROM_PACK.fetch_add(1, Relaxed);
+                }
+                if BUILT.get() == Built::Unknown {
+                    BUILT.set(if from_pack { Built::Packed } else { Built::Loaded });
+                }
+                DRIVER.set(DRIVER.get() + driver);
+                crate::host::trail(|| {
+                    format!(
+                        "pipeline blobs: created {} from its blob in {:.1} ms",
+                        label_now(),
+                        began.elapsed().as_secs_f64() * 1e3
+                    )
+                });
+                return Ok(pso);
+            }
+            Err(e) if fatal_error(e.code()) => {
+                crate::oom::note(e.code());
+                COMPILER_FAILURES.fetch_add(1, Relaxed);
+                return Err(e);
+            }
+            Err(e) => {
+                if from_pack && let Some((pack, key)) = packed(name) {
+                    // The small file can be newer than the copy.
+                    pack.refuse(&key);
+                    pack.judge(TAKEN_FROM_PACK.load(Relaxed));
+                    let file = read_file(name);
+                    if matches!(&file, Found::Blob(own) if **own != *blob) {
+                        source = (file, false);
+                        continue;
+                    }
+                }
+                let first = {
+                    let mut refused = REFUSED.lock().unwrap_or_else(|e| e.into_inner());
+                    let first = refused.is_empty();
+                    *refused.entry(e.code().0).or_default() += 1;
+                    first
+                };
+                if first {
+                    tracing::debug!(
+                        error = %e,
+                        "pipeline blobs: the host refused a cached blob (another driver, adapter or vkd3d-proton \
+                         build, or a damaged blob), the pipeline is made without it and its entry replaced; the \
+                         counts line has them by code"
+                    );
+                }
+                break (format!("its blob refused: {e}"), true);
+            }
         }
     };
     let permit = turn();
@@ -966,6 +1166,8 @@ enum Job {
     Waits,
     /// Release empty spare D3D12 buffer heaps that exceeded their idle timeout.
     TrimIdleHeaps,
+    /// A small file's blob, read because the pack has it not.
+    Pack(pack::Name, Arc<[u8]>),
 }
 
 static WAITS_PENDING: AtomicBool = AtomicBool::new(false);
@@ -1014,7 +1216,7 @@ fn forget(name: &str) {
 /// Sends `job` to the writer, started on first use; whether it went.
 fn send(job: Job) -> bool {
     // Ending: no new entries ([`end`]); their pipelines are made again by the next run.
-    if ENDING.load(Relaxed) && matches!(job, Job::Entry { .. }) {
+    if ENDING.load(Relaxed) && matches!(job, Job::Entry { .. } | Job::Pack(..)) {
         return false;
     }
     static WRITER: OnceLock<Option<Mutex<Sender<Job>>>> = OnceLock::new();
@@ -1036,8 +1238,19 @@ fn send(job: Job) -> bool {
                 }
                 match job {
                     Job::Entry { name, blob, replace } => {
-                        write(&name, &blob, replace);
+                        // The pack is a copy, so the small file is first. Only then
+                        // is the entry no longer in the queue.
+                        if write(&name, &blob, replace)
+                            && let Some((pack, name)) = packed(&name)
+                        {
+                            pack.add(&name, &blob);
+                        }
                         forget(&name);
+                    }
+                    Job::Pack(name, blob) => {
+                        if let Some(pack) = the_pack() {
+                            pack.add(&name, &blob);
+                        }
                     }
                     Job::Created => {
                         save_created();
@@ -1076,13 +1289,13 @@ fn send(job: Job) -> bool {
 }
 
 /// Writes the entry named `name` (the writer's thread): to a temporary
-/// name beside it, renamed over it when whole.
-fn write(name: &str, blob: &[u8], replace: bool) {
-    let Some(dir) = entries() else { return };
+/// name beside it, renamed over it when whole. Whether it is there then.
+fn write(name: &str, blob: &[u8], replace: bool) -> bool {
+    let Some(dir) = entries() else { return false };
     let _zone = jaxe_tracy::zone!("pipeline blob: write");
     let path = path_of(&dir, name);
     if !replace && path.is_file() {
-        return;
+        return true;
     }
     let began = Instant::now();
     let tmp = path.with_extension("tmp");
@@ -1103,12 +1316,14 @@ fn write(name: &str, blob: &[u8], replace: bool) {
             COUNTS
                 .written_bytes
                 .fetch_add((HEADER + blob.len()) as u64, Relaxed);
+            true
         }
         Err(e) => {
             let _ = std::fs::remove_file(&tmp);
             if COUNTS.write_failed.fetch_add(1, Relaxed) == 0 {
                 tracing::warn!(error = %e, path = %path.display(), "pipeline blobs: an entry was not written");
             }
+            false
         }
     }
 }
@@ -1162,7 +1377,27 @@ pub(super) fn finish_precompile() -> Result<(), String> {
     if left != 0 || failed != 0 {
         return Err(format!("pipeline cache incomplete ({left} pending, {failed} failed writes)"));
     }
+    pack_offline();
     Ok(())
+}
+
+/// Completes the pack at the end of an offline preparation. The small files are
+/// complete by then, so nothing here makes the preparation a failure.
+fn pack_offline() {
+    if the_pack().is_none() {
+        return;
+    }
+    std::thread::scope(|scope| {
+        let work = scope.spawn(|| complete_pack(true, || false));
+        let mut said = Instant::now();
+        while !work.is_finished() {
+            std::thread::sleep(Duration::from_millis(20));
+            if said.elapsed() >= Duration::from_secs(1) {
+                said = Instant::now();
+                println!("precompile: packing the pipeline cache");
+            }
+        }
+    });
 }
 
 fn drain_writer(offline: bool) -> u64 {
@@ -1234,6 +1469,20 @@ pub(crate) fn say(at: &str) {
     // that says what the driver's own compile of a pipeline costs (the count,
     // the total and the longest, by kind), which is the number that says
     // whether the queue or the driver is the bottleneck.
+    if let Some(pack) = the_pack() {
+        let count = |n: &AtomicU64| n.load(Relaxed);
+        tracing::info!(
+            at,
+            given = count(&pack.counts.given),
+            damaged = count(&pack.counts.damaged),
+            refused = count(&pack.counts.refused),
+            added = count(&pack.counts.added),
+            no_room = count(&pack.counts.over),
+            blobs = pack.entries(),
+            mb = format_args!("{:.1}", pack.bytes() as f64 / 1e6),
+            "pipeline pack since the start: blobs it gave in place of a small file, and what became of it"
+        );
+    }
     tracing::info!(
         at,
         loaded_with_blob = loaded,
@@ -1328,4 +1577,114 @@ fn processor_time_tells_a_compile_here_from_a_wait() {
     let worked = thread_cpu().unwrap();
     std::thread::sleep(3 * step);
     assert!(thread_cpu().unwrap() - worked < step);
+}
+
+/// With `JAXE_PIPELINE_PACK=1` a blob comes from memory, whatever became of its
+/// small file since, and without it nothing is different. Each step is a run of
+/// its own, as the cache folder and the pack live for the process.
+#[test]
+fn a_blob_comes_from_the_pack_and_from_its_file_when_that_is_no_good() {
+    const CHILD: &str = "JAXE_TEST_PACK_RUN";
+    const TEST: &str = "pipeline::blobs::a_blob_comes_from_the_pack_and_from_its_file_when_that_is_no_good";
+    let dir_of = |id: u32| std::env::temp_dir().join(format!("jaxe-pack-run-{id}"));
+    let Ok(step) = std::env::var(CHILD) else {
+        let dir = dir_of(std::process::id());
+        let _ = std::fs::remove_dir_all(&dir);
+        for (step, on) in [("off", ""), ("build", "1"), ("late", "1"), ("newer file", "1"), ("off again", "0")] {
+            let mut child = std::process::Command::new(std::env::current_exe().unwrap());
+            child
+                .args(["--exact", TEST])
+                .env(CHILD, step)
+                .env("JAXE_TEST_PACK_DIR", std::process::id().to_string())
+                .env_remove("JAXE_PIPELINE_PACK");
+            if !on.is_empty() {
+                child.env("JAXE_PIPELINE_PACK", on);
+            }
+            let out = child.output().unwrap();
+            let log = String::from_utf8_lossy(&out.stdout);
+            assert!(out.status.success() && log.contains("1 passed"), "{step}: {log}");
+        }
+        std::fs::remove_dir_all(dir).unwrap();
+        return;
+    };
+    let dir = dir_of(std::env::var("JAXE_TEST_PACK_DIR").unwrap().parse().unwrap());
+    use_pipeline_cache(dir.clone());
+    let [one, two] = ["ab".repeat(16), "cd".repeat(16)];
+    let put = |name: &str, blob: &[u8]| {
+        let path = path_of(&entries().unwrap(), name);
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(path, [header(blob).as_slice(), blob].concat()).unwrap();
+    };
+    // What the driver was given, by a driver that has no device to make one with.
+    let ask = |name: &str, answer: windows::core::HRESULT| {
+        let given = std::cell::RefCell::new(Vec::new());
+        let made = pipeline(name, "mesh", |blob| {
+            given.borrow_mut().push(blob.map(<[u8]>::to_vec));
+            Err(answer.into())
+        });
+        assert!(made.is_err());
+        given.into_inner()
+    };
+    let memory = windows::Win32::Foundation::E_OUTOFMEMORY;
+    let refused = windows::Win32::Foundation::E_INVALIDARG;
+    let until = |ready: &dyn Fn() -> bool| {
+        let start = Instant::now();
+        while !ready() {
+            assert!(start.elapsed() < Duration::from_secs(20));
+            std::thread::sleep(Duration::from_millis(5));
+        }
+    };
+    let pack_file = pack::path_of(&entries().unwrap());
+    let gives = |name: &str| packed(name).is_some_and(|(pack, name)| pack.get(&name).is_some());
+    match step.as_str() {
+        "off" => {
+            put(&one, b"first");
+            put(&two, b"second");
+            assert_eq!(ask(&one, memory), [Some(b"first".to_vec())]);
+            assert!(on_disk(&one) && !pack_on());
+        }
+        "build" => {
+            assert!(!pack_file.exists(), "off, nothing is written");
+            // The first ask of a run does not wait for the pack.
+            assert_eq!(ask(&one, memory), [Some(b"first".to_vec())]);
+            // It is known then that this one was asked for, and is not in there.
+            until(&|| the_pack().is_some_and(|pack| pack.missing() == 1));
+            // Read for a pipeline, then passed over at the start: both are taken.
+            assert_eq!(ask(&one, memory), [Some(b"first".to_vec())]);
+            until(&|| gives(&one));
+            assert!(!gives(&two) && on_disk(&two));
+            complete_pack(true, || false);
+            assert!(gives(&two));
+        }
+        "late" => {
+            until(&|| gives(&one));
+            // The small files are not opened: there are none any more.
+            for name in [&one, &two] {
+                std::fs::remove_file(path_of(&entries().unwrap(), name)).unwrap();
+                assert!(on_disk(name));
+            }
+            assert_eq!(ask(&one, memory), [Some(b"first".to_vec())]);
+            assert_eq!(ask(&two, memory), [Some(b"second".to_vec())]);
+            put(&one, b"of a newer driver");
+        }
+        "newer file" => {
+            until(&|| gives(&one));
+            // The copy is refused, the file is newer: it is asked with, and only
+            // when that is refused too the driver compiles.
+            assert_eq!(
+                ask(&one, refused),
+                [Some(b"first".to_vec()), Some(b"of a newer driver".to_vec()), None]
+            );
+            assert!(!gives(&one), "and it is not given again");
+            // The control: the same in both is asked with once.
+            put(&two, b"second");
+            assert_eq!(ask(&two, refused), [Some(b"second".to_vec()), None]);
+        }
+        _ => {
+            assert!(pack_file.exists());
+            assert_eq!(ask(&one, memory), [Some(b"of a newer driver".to_vec())]);
+            assert!(packed(&one).is_none() && PACK.get().is_none());
+            assert!(EARLY.lock().unwrap().is_empty());
+        }
+    }
 }

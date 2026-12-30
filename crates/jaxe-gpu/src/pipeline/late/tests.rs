@@ -93,7 +93,8 @@ fn only_the_first_to_ask_counts_the_pipeline_and_the_line_names_the_longest() {
         [[2, 2, 0], [1, 1, 1], [0; 3]]
     );
     assert!((1500..1600).contains(&(total.kinds[1][3] / 1000)));
-    let [loaded, none, bad] = &total.split;
+    let [loaded, pack, none, bad] = &total.split;
+    assert!(pack.text().starts_with("0 waits 0 "), "{}", pack.text());
     assert!(loaded.text().starts_with("1 waits 12"), "{}", loaded.text());
     assert!(
         loaded.text().ends_with(
@@ -307,4 +308,44 @@ fn counts_taken_in_parts_are_the_same_as_at_once() {
     let whole = run(false);
     assert_eq!(run(true), whole);
     assert!(whole.0[1].0.iter().all(|&n| n > 0) && whole.1 == [60, 20]);
+}
+
+#[test]
+fn a_late_pipeline_of_the_pack_is_told_from_one_that_opened_a_file() {
+    let shared = Mutex::new(state());
+    for (key, built, ms, read) in [
+        ("a", Built::Loaded, 4, 3_000),
+        ("b", Built::Packed, 1, 0),
+        ("c", Built::Packed, 1, 0),
+    ] {
+        let began = Instant::now() - Duration::from_millis(ms);
+        shared.lock().unwrap().enter(began, 1);
+        let took = Took {
+            us: ms as u32 * 1000,
+            phases: [0, 0, 0, read, 0, 500],
+        };
+        drop(Standing {
+            state: &shared,
+            stretch: 1,
+            frame: 1,
+            began,
+            first: Some(Asked {
+                key,
+                kind: Kind::Graphics,
+                made: Box::new(move || (built, Some(took), false)),
+            }),
+            misses: 0,
+        });
+    }
+    let state = shared.into_inner().unwrap();
+    let [file, pack, ..] = &state.total[1].split;
+    assert!(file.text().starts_with("1 waits "), "{}", file.text());
+    assert!(file.text().contains("read 3 (3.0/3.0)"), "{}", file.text());
+    assert!(pack.text().starts_with("2 waits "), "{}", pack.text());
+    assert!(
+        pack.text().contains("read 0 (0.0/0.0)") && pack.text().contains("driver 1 (0.5/0.5)"),
+        "{}",
+        pack.text()
+    );
+    assert_eq!(state.total[1].compiled, 0);
 }

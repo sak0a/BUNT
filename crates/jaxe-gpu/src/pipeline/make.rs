@@ -77,7 +77,7 @@ fn memory_status() -> Option<MemoryStatusEx> {
     (unsafe { GlobalMemoryStatusEx(&mut mem) } != 0).then_some(mem)
 }
 
-fn system_total_ram() -> u64 {
+pub(super) fn system_total_ram() -> u64 {
     memory_status().map_or(0, |m| m.ull_total_phys)
 }
 
@@ -539,10 +539,12 @@ impl Pending {
     pub(super) fn built(&self) -> super::blobs::Built {
         use super::blobs::Built;
         const LOADED: u8 = Built::Loaded as u8;
+        const PACKED: u8 = Built::Packed as u8;
         const COMPILED: u8 = Built::Compiled as u8;
         const REPLACED: u8 = Built::Replaced as u8;
         match self.built.load(Ordering::Relaxed) {
             LOADED => Built::Loaded,
+            PACKED => Built::Packed,
             COMPILED => Built::Compiled,
             REPLACED => Built::Replaced,
             _ => Built::Unknown,
@@ -2562,6 +2564,7 @@ fn progress() {
             }
             if p.complete() && !holding_input() {
                 refill::tick();
+                super::blobs::pack_idle();
             }
             if holding_input() {
                 let progress = preload_progress();
