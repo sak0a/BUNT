@@ -65,6 +65,12 @@ def read(text):
                 rows[-1]["busy"] = max(0, rows[-1]["interval_us"] - whole["card_idle_us"])
             if work and WORK.fullmatch(work[1]):
                 rows[-1]["work"] = work[1]
+    # With the panel open and no JAXE_CARD_CLOCK=1 nobody measures these, and the rows have 0.
+    held = ("graphics_held_us", "compute_held_us")
+    if not any(row.get(key) for row in rows for key in held):
+        for row in rows:
+            for key in (*held, "both_us"):
+                row.pop(key, None)
     return rows
 
 
@@ -96,15 +102,23 @@ def judge(row, usual):
     if not who:
         thread = max(THREADS, key=lambda t: more.get(f"{t}_us", 0))
         who = f"{thread} works" if covers(f"{thread}_us") else None
+    waited = covers("stood_us") or covers("gpu_wait_us")
     if "busy" not in more:
-        return f"clock off: {who or ('waits for the card' if covers('gpu_wait_us') else 'open')}"
+        return f"clock off: {who or ('waits for the card' if waited else 'open')}"
     # The two add up to the interval, so half would always name one of them.
     most = SIDE * more["interval_us"]
     if more["idle"] >= most:
         return f"processor: {who or 'waits'}"
-    if more["busy"] >= most:
-        return "card: graphics behind compute" if covers("graphics_held_us") else "card: more work"
-    return "mixed"
+    if more["busy"] < most:
+        return f"mixed: {who or 'open'}"
+    # The card had something of ours all along. That is a late card only where we waited for it: a late processor
+    # looks the same while the card still has the frame before to do.
+    if waited:
+        return "card: graphics behind compute" if covers("graphics_held_us") else "card: busy longer"
+    title_waits = any(covers(f"stage {name}") for name in WAITS)
+    if "stood_us" not in more or (title_waits and not who):
+        return f"undecided: {f'{who} grew' if who else 'the title waited' if title_waits else 'open'}"
+    return f"processor, hidden by a frame ahead: {who or 'waits'}"
 
 
 def long_frames(rows, least_us, laps=None):
@@ -145,7 +159,7 @@ def words(row, usual):
 def report(listed, rows, route=None):
     first = rows[0]["at_ms"] if rows else 0
     out = [f"{len(listed)} long frames, {len(rows)} rows, {sum('tail' in r for r in rows)} with a second line",
-           "Times in ms, in brackets the median of the usual frames beside it. idle: the card had nothing.",
+           "Times in ms, in brackets the median of the usual frames beside it. idle: the card had nothing of ours.",
            f"{'at s':>7} {'lap':>3} {'at m':>6} {'ms':>6} {'usual':>6} {'busy':>12} {'idle':>12}  cause | what it had more of"]
     pair = lambda f, key: (f"{f['row'][key] / 1000:.1f} ({f['usual'][key] / 1000:.1f})"  # noqa: E731
                            if f["usual"] and key in f["row"] and key in f["usual"] else "-")
@@ -164,13 +178,17 @@ def report(listed, rows, route=None):
     for f in listed:
         groups[f["cause"]].append(f)
     over = lambda f: (f["row"]["interval_us"] - f["usual"]["interval_us"]) / 1000 if f["usual"] else 0  # noqa: E731
-    out.append(f"{'cause':<32} {'count':>5} {'ms over':>8} {'longest':>8}  with twice the usual bytes of textures")
+    out.append(f"{'cause':<52} {'count':>5} {'ms over':>8} {'longest':>8}  with twice the usual bytes of textures")
     for cause, some in sorted(groups.items(), key=lambda g: -sum(map(over, g[1]))):
         known = [f for f in some if f["usual"] and "texture_bytes" in f["row"] and "texture_bytes" in f["usual"]]
         heavy = sum(f["row"]["texture_bytes"] >= max(2**20, 2 * f["usual"]["texture_bytes"]) for f in known)
-        out.append(f"{cause:<32} {len(some):5} {sum(map(over, some)):8.1f} "
+        out.append(f"{cause:<52} {len(some):5} {sum(map(over, some)):8.1f} "
                    f"{max(f['row']['interval_us'] for f in some) / 1000:8.1f}  "
                    f"{f'{heavy} of {len(known)}' if known else '-'}")
+    if any(f["cause"].startswith("undecided") for f in listed):
+        out.append("undecided: the card was not idle, and the row does not say whether we waited for it"
+                   + ("" if any("stood_us" in f["row"] for f in listed) else
+                      " (it has one line: JAXE_FRAME_TRACE=22 writes more)") + ".")
     if listed and not any("busy" in f["row"] for f in listed):
         out.append("The card's clock did not run (JAXE_CARD_CLOCK=1), so nothing says whether the card was late.")
     return "\n".join(out)

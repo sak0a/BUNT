@@ -45,22 +45,30 @@ def judged(*longs, text=None):
 class LongFrames(unittest.TestCase):
     def test_a_late_card_and_a_late_processor_are_told_apart(self):
         cases = [
-            ("card: more work", dict(card_idle_us=1500, texture_bytes=40 << 20)),
-            ("card: graphics behind compute", dict(card_idle_us=1500, graphics_held_us=9000)),
+            ("card: busy longer", dict(card_idle_us=1500, stood_us=12_000, texture_bytes=40 << 20)),
+            ("card: busy longer", dict(card_idle_us=1500, trace=dict(gpu_wait_us=12_000))),
+            ("card: graphics behind compute", dict(card_idle_us=1500, stood_us=12_000, graphics_held_us=9000)),
+            # Nobody waited for the card: it had the frame before to do while we were late.
+            ("processor, hidden by a frame ahead: render works", dict(card_idle_us=1500, render_us=19_000)),
+            ("processor, hidden by a frame ahead: land", dict(card_idle_us=1500, stages={"land": 11_000})),
+            ("processor, hidden by a frame ahead: waits", dict(card_idle_us=1500)),
+            # The title waited, and for what it does not say.
+            ("undecided: the title waited", dict(card_idle_us=1500, stages={"frame_wait": 16_000})),
             ("processor: land", dict(card_idle_us=12_000, stages={"land": 11_000})),
             ("processor: pipeline", dict(card_idle_us=12_000, trace=dict(pipeline_max_us=9000))),
             ("processor: update works", dict(card_idle_us=12_000, update_us=20_000)),
             # The others waited for one that is none of the frame's: a stage that waits names nothing.
             ("processor: waits", dict(card_idle_us=12_000, stages={"frame_wait": 17_000}, tick_ago_us=32_000)),
             ("meter", dict(card_idle_us=12_000, meter_us=8_000)),
-            ("mixed", dict(card_idle_us=7_500)),
+            ("mixed: open", dict(card_idle_us=7_500)),
+            ("mixed: render works", dict(card_idle_us=7_500, render_us=19_000)),
         ]
         causes, text = judged(*((26_000, more) for _, more in cases))
         self.assertEqual(causes, [name for name, _ in cases])
         self.assertIn("textures 40.0 (2.0) MiB", text)
-        self.assertRegex(text, r"card: more work +1 +12\.0 +26\.0  1 of 1")
-        self.assertRegex(text, r"processor: land +1 +12\.0 +26\.0  0 of 1")
-        self.assertRegex(text, r"26\.0 +14\.0 +24\.5 \(12\.5\) +1\.5 \(1\.5\)  card: more work")
+        self.assertRegex(text, r"\ncard: busy longer +2 +24\.0 +26\.0  1 of 2")
+        self.assertRegex(text, r"\nprocessor: land +1 +12\.0 +26\.0  0 of 1")
+        self.assertRegex(text, r"26\.0 +14\.0 +24\.5 \(12\.5\) +1\.5 \(1\.5\)  card: busy longer")
 
     def test_a_long_frame_is_measured_against_usual_ones_of_its_own_place(self):
         # Two long ones beside each other are not each other's usual, and a later stretch is slower.
@@ -76,15 +84,27 @@ class LongFrames(unittest.TestCase):
         alone, _ = judged(text="\n".join(lines(1, 30_000) + lines(2)))
         self.assertEqual(alone, ["nothing beside it"])
 
-    def test_a_log_of_an_older_build_is_judged_by_its_one_line(self):
-        first = [line for line in session((26_000, dict(stages={"land": 11_000}, trace=dict(gpu_busy_est_us=13_000))))
-                 if "frame trace" in line]
+    def test_one_line_decides_an_idle_card_and_a_wait_and_no_more(self):
+        first = [line for line in session(
+            (26_000, dict(stages={"land": 11_000}, trace=dict(gpu_busy_est_us=13_000))),
+            (26_000, dict(trace=dict(gpu_busy_est_us=26_000, gpu_wait_us=12_000))),
+            (26_000, dict(stages={"land": 11_000}, trace=dict(gpu_busy_est_us=26_000))),
+            (26_000, dict(trace=dict(gpu_busy_est_us=26_000)))) if "frame trace" in line]
         causes, text = judged(text="\n".join(map(coloured, first)))
-        self.assertEqual(causes, ["processor: land"])
+        self.assertEqual(causes, ["processor: land", "card: busy longer", "undecided: land grew", "undecided: open"])
+        self.assertIn("(it has one line: JAXE_FRAME_TRACE=22 writes more)", text)
+        first = first[:12]
         blind = [line.replace("gpu_busy_est_us", "x") for line in first]
         causes, text = judged(text="\n".join(blind))
         self.assertEqual(causes, ["clock off: land"])
         self.assertIn("The card's clock did not run", text)
+
+    def test_times_that_nobody_measured_are_missing_and_not_zero(self):
+        log = "\n".join(session((26_000, {}))).replace("graphics_held_us=300", "graphics_held_us=0")
+        rows = long_frames.read(log.replace("compute_held_us=9000", "compute_held_us=0"))
+        self.assertFalse(any({"graphics_held_us", "compute_held_us", "both_us"} & set(r) for r in rows))
+        # One that was measured keeps its zeros.
+        self.assertIn("graphics_held_us", long_frames.read(log)[0])
 
     def test_nothing_of_the_log_s_text_is_printed(self):
         log = session((26_000, dict(card_idle_us=12_000, work="file* 9, save 3")),

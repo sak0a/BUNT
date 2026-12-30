@@ -36,10 +36,10 @@ The order of `stages_us` is defined by [submitzones.rs](../crates/jaxe-gpu/src/s
 
 A lap can be free of hitches and still have some frames of 25 to 45 ms among those of 14. `JAXE_FRAME_TRACE=22`, any number from 10 to 99, writes each frame of that many milliseconds or more, with the eight before it and the three after, however soon the next one comes. Beside each `frame trace` row stands a `frame tail` row with the same `frame`. Set `JAXE_CARD_CLOCK=1` too, as `tools/gameplay_runs.py` does, or the card's times are missing. Times are in microseconds within the frame:
 
-- `card_idle_us`: the card had nothing of ours. `behind_us` is the part of it in which the submitting thread worked, the rest is the title's. `graphics_idle_us` and `compute_idle_us` say the same of one queue. `graphics_held_us` and `compute_held_us` are how long it stood at a wait for the other queue, `both_us` how long both ran, `stood_us` how long the submitting thread waited for the card. What the graphics queue was busy is the interval less its idle and its held time.
+- `card_idle_us`: the card had nothing of ours. `behind_us` is the part of it in which the submitting thread worked, the rest is the title's. `graphics_idle_us` and `compute_idle_us` say the same of one queue. `graphics_held_us` and `compute_held_us` are how long it stood at a wait for the other queue, `both_us` how long both ran, `stood_us` how long the submitting thread waited for the card. What the graphics queue was busy is the interval less its idle and its held time. The idle times read too small when every processor is taken, for the thread that notes them wakes late. With the panel open and no `JAXE_CARD_CLOCK=1` the two held times are 0 and `both_us` is too large: nobody measures them then.
 - `submissions` and `landed`, and `graphics_calls`, `graphics_lists`, `graphics_waits` with the same for compute: what was sent.
 - `textures` and `texture_bytes`: uploads into textures. `mip_copies`: levels copied between textures on the card. `buffer_bytes`: uploads into buffers.
-- `update_us`, `render_us`, `submit_us`, `events_us` and `queues_us`: the processor time of the frame's threads, by the cycles Windows counts. A part that another one's thread has is left out. No thread is stopped for it.
+- `update_us`, `render_us`, `submit_us`, `events_us` and `queues_us`: the processor time of the frame's threads, by the cycles Windows counts. A part that another one's thread has is left out. No thread is stopped for it. Windows adds a thread's cycles up as it stops, so some of the time of one that runs through the present can stand in the next row.
 - `tick_ago_us`: how long ago the title's game began its last tick.
 - `meter_us`: once a second the frame meter asks Windows for the memory in use and writes its lines, in the title's present. The frame after that has the time.
 - `read_us`: what reading all this took at the frame before. `work_ms`: timed calls in a long frame, as in the [`freeze` line](#naming-a-freeze).
@@ -48,11 +48,15 @@ Queues and threads overlap, so the figures do not add up. `python -B tools/long_
 
 | Cause | What covers half of the time over the usual frame, for the side six tenths |
 |---|---|
-| `card: more work`, `card: graphics behind compute` | The card was busy that much longer. In the second the graphics queue stood at the compute queue's work |
+| `card: busy longer`, `card: graphics behind compute` | The card had something of ours that much longer, and we waited for it (`stood_us` or `gpu_wait_us`). More work, another program and a lower clock look the same. In the second the graphics queue stood at the compute queue's work |
+| `processor, hidden by a frame ahead: ...` | The card had something all along, but nobody waited for it: we were late while it still had the frame before to do. What grew stands behind it, as below |
+| `undecided: ...` | The card had something all along, and either the title waited for something the row does not name, or the row has one line alone, which does not say who waited |
 | `processor: <stage>`, `processor: <thread> works`, `processor: pipeline` or `residency` | The card had nothing of ours that much longer, and this grew with it: a stage of the submission, the processor time of a thread of the frame, or a wait |
 | `processor: waits` | The card had nothing, and nothing measured covers it: the title waited for something that is not in the row |
 | `meter` | The meter's own work once a second |
-| `mixed` | Both sides grew |
+| `mixed: ...` | Both sides grew |
+
+From `JAXE_FRAME_TRACE=1` or an older build a row has one line. That decides a card that ran dry, and a card that was waited for where `gpu_wait_us` grew. The rest is undecided.
 
 It also lists the times that grew, and textures, buffers, lists and draws where there were a good deal more, each with the usual figure. In a run folder it adds the lap and the place on the route. From a perf CSV alone, also an old one, it says whether the long frames are the first after the meter's second. To see whether they come back at the same place in every lap, use `tools/frame_tails.py <run folders> --band 1%`.
 
