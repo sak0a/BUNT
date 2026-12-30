@@ -94,8 +94,13 @@ impl OnList {
     fn dispatched(&mut self, shader: &str) {
         self.dispatches += 1;
         let copies = self.written.len();
-        if self.marks.last().is_some_and(|m| m.copies == copies)
-            || copies > COPIES && self.dispatches != 1
+        // Even over the limit, keep the first mark behind a copy. Without
+        // it Any::list could miss a whole submission instead of reporting
+        // it as too long when its first dispatch preceded all the copies.
+        if self
+            .marks
+            .last()
+            .is_some_and(|m| m.copies == copies || copies > COPIES && m.copies != 0)
         {
             return;
         }

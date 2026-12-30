@@ -453,6 +453,30 @@ fn stores_copies_reads(blocks: &[Block; 40], heap: &HostHeap, from: &Block, [eac
     vec![first, second]
 }
 
+/// Keep the submission in the sampling totals even if the first
+/// dispatch behind any copy arrives only after the copy limit.
+#[test]
+fn a_dispatch_after_too_many_copies_still_counts_as_too_long() {
+    if test_card::apart_with(&[("JAXE_CARD_TIMES", "0")]) {
+        return;
+    }
+    let host = stand_in::install();
+    for after in [false, true] {
+        let (a, from, heap) = copied_blocks();
+        let list = host.new_list().unwrap();
+        named_by(&list, heap, &a, false, "before");
+        for _ in 0..=crate::host::title_copies::COPIES {
+            by_buffers(&list, a.title, from.title, 1);
+        }
+        if after {
+            named_by(&list, heap, &a, false, "after");
+        }
+        run(host, vec![list]);
+        assert_eq!(submissions(), if after { [1, 0, 1] } else { [0; 3] });
+        assert_eq!(behind_lists(), [[0; 2]; 4]);
+    }
+}
+
 /// What is looked at of a submission has an end, and one that has more is counted as such.
 #[test]
 fn a_submission_with_too_much_to_look_at_is_told_and_left() {
