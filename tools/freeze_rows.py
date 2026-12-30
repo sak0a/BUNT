@@ -28,7 +28,7 @@ MARKS = (("save", "game save: update written", "ms"),
          ("submission", "slow submission begin", None),
          ("heap", "a heap was long to make", "ms"),
          ("mark", "perf log: mark", None))
-FIELD = re.compile(r'\b(\w+)=("[^"]*"|\[[^\]]*\]|[^\s"\[]+)')
+FIELD = re.compile(r'\b(\w+)=("[^"]*"|\[[^\]]*\](?=\s|$)|[^\s"\[]+)')
 
 
 def fields(text):
@@ -105,6 +105,22 @@ def stood(row):
     return f"{who}{noted} {call} {whole(row, 'at_ms')}..{whole(row, 'to_ms') or whole(row, 'at_ms')}"
 
 
+def stage_times(raw):
+    """Parse the entire array of u64 durations. Dropping one moves all later labels."""
+    if not (raw.startswith("[") and raw.endswith("]")):
+        return {}
+    items = raw[1:-1].split(",", len(STAGES))
+    if len(items) != len(STAGES):
+        return {}
+    stages = {}
+    for name, item in zip(STAGES, items):
+        item = item.strip()
+        if not re.fullmatch(r"[0-9]{1,20}", item) or int(item) >= 1 << 64:
+            return {}
+        stages[name] = int(item)
+    return stages
+
+
 def read(text):
     """Trace rows and freeze lines by frame, the marks beside them and the samples of the PC."""
     log = dict(rows={}, named={}, card={}, stacks=defaultdict(list), marks=[], samples=[], gaps=[], waited=None, store=None, wrote=None, first=None)
@@ -120,10 +136,9 @@ def read(text):
         level, message = found[2], found[3].partition(": ")[2]
         if message.startswith("frame trace "):
             row = fields(message)
-            stages = [int(x) for x in re.findall(r"\b[0-9]{1,20}\b", row.get("stages_us", ""))]
             number = {k: int(v) for k, v in row.items() if re.fullmatch(r"[0-9]{1,20}", v)}
             if "interval_us" in number and "frame" in number:
-                number["stages"] = dict(zip(STAGES, stages)) if len(stages) == len(STAGES) else {}
+                number["stages"] = stage_times(row.get("stages_us", ""))
                 log["rows"][number["frame"]] = dict(number, end=at)
         elif message.startswith("freeze frame="):
             row = fields(message)

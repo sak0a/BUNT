@@ -154,6 +154,21 @@ class FreezeRows(unittest.TestCase):
         self.assertIn("rt=3 rt_longest_ms=12.25", text)
         self.assertIn("mb=- zlib_mb=25", text)
 
+    def test_malformed_stage_vectors_cannot_shift_or_invent_a_stage(self):
+        line = trace_line(T, 9, 180_000, stages={"land": 150_000})
+        for valid in (line, line.replace(", ", ",")):
+            (f,), _ = rows(valid)
+            self.assertEqual(f["fits"], "stage:land")
+        for damaged in (line.replace("150000", "-150000"),
+                        line.replace("150000", str(1 << 64)),
+                        line.replace("stages_us=[", "stages_us=[" + "9" * 5000 + ", "),
+                        line.replace(", ", " -> "), line[:-1], line + "x", line + "]", line + "[1]"):
+            with self.subTest(length=len(damaged)):
+                (f,), _ = rows(damaged)
+                self.assertEqual(f["frame"], 9)
+                self.assertEqual(f["fits"], "no stages")
+                self.assertEqual(f["stages"], [])
+
     def test_a_cut_off_duration_cannot_hide_earlier_freezes(self):
         freeze = info(T, "jaxe_gpu::freeze", "freeze frame=4 cause=save interval_us=180000 phase=play")
         for ms in ("9e", "inf", "NaN", "-1", "450.5"):
