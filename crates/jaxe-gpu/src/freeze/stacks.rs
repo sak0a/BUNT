@@ -154,12 +154,12 @@ impl Stacks {
             // same, and its stack may be another's by now. It takes no second
             // one, and once it is on that way it stays there: what was read
             // while it was not held is never used.
-            let held = SuspendThread(thread) != u32::MAX;
-            if held {
+            let before = SuspendThread(thread);
+            if before != u32::MAX {
                 ResumeThread(thread);
             }
             ResumeThread(thread);
-            given && held
+            given && before != u32::MAX && before != 0
         };
         if !given {
             return Vec::new();
