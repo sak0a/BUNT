@@ -76,6 +76,18 @@ pub(super) fn gives_up(quiet: Duration, call: Option<Duration>) -> bool {
     quiet > QUIET && call.is_none_or(|runs| runs > HANGS)
 }
 
+/// Behind the progress line, once the count stands still. `call`: how long the driver
+/// has had the oldest creation that runs. A large one can take it over a minute.
+pub(super) fn held_up(quiet: Duration, call: Option<Duration>) -> String {
+    match call {
+        Some(runs) if quiet >= Duration::from_secs(10) => {
+            let seconds = runs.as_secs();
+            format!(", the driver is still at one pipeline, {seconds} s so far")
+        }
+        _ => String::new(),
+    }
+}
+
 pub(super) fn stalled(batch: Batch) -> String {
     let p = batch.active;
     let mut error = format!(
@@ -123,6 +135,22 @@ mod tests {
         assert!(gives_up(s(61), None));
         assert!(!gives_up(s(599), Some(s(599))));
         assert!(gives_up(s(601), Some(s(601))));
+    }
+
+    /// The count can stand still for minutes, and the line says why.
+    #[test]
+    fn the_progress_line_says_that_the_driver_is_at_one_pipeline() {
+        let s = Duration::from_secs;
+        let line = held_up(s(45), Some(s(68)));
+        assert!(
+            line.contains("one pipeline") && line.contains("68 s"),
+            "{line:?}"
+        );
+        // The launchers read the count from the line, so there is no second one.
+        assert!(!line.contains('/') && !line.contains('|') && !line.contains('%'));
+        // Not while others are finished, nor with nothing at the driver.
+        assert_eq!(held_up(s(2), Some(s(68))), "");
+        assert_eq!(held_up(s(45), None), "");
     }
 
     #[test]

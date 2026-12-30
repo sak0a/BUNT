@@ -461,23 +461,26 @@ impl Drop for Call {
     }
 }
 
-/// How long the driver has had the creation that began last of those running now.
-pub(super) fn latest_call() -> Option<Duration> {
+/// How long the driver has had the creations that run now: the one that began first
+/// and the one that began last.
+pub(super) fn calls() -> Option<[Duration; 2]> {
     let calls = CALLS.lock().unwrap_or_else(|e| e.into_inner());
-    let began = calls.iter().map(|call| call.3).max()?;
-    Some(Duration::from_micros(crate::host::now_us().saturating_sub(began)))
+    let since = |began: u64| Duration::from_micros(crate::host::now_us().saturating_sub(began));
+    let (first, last) = (calls.iter().map(|c| c.3).min()?, calls.iter().map(|c| c.3).max()?);
+    Some([since(first), since(last)])
 }
 
 #[test]
-fn the_latest_driver_call_is_the_one_that_began_last() {
+fn the_oldest_and_the_latest_driver_call_are_told_apart() {
     // (Other tests have some of their own beside these.)
     let first = call("make", "first");
     std::thread::sleep(Duration::from_millis(80));
     let second = std::thread::spawn(|| {
         let _call = call("make", "second");
-        latest_call().unwrap()
+        calls().unwrap()
     });
-    assert!(second.join().unwrap() < Duration::from_millis(80));
+    let [oldest, latest] = second.join().unwrap();
+    assert!(oldest >= Duration::from_millis(80) && latest < Duration::from_millis(80));
     assert!(CALLS.lock().unwrap().iter().any(|c| c.2.starts_with("first")));
     drop(first);
     assert!(!CALLS.lock().unwrap().iter().any(|c| c.2.starts_with("first")));

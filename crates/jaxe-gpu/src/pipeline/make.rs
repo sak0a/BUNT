@@ -2481,7 +2481,7 @@ pub(crate) fn precompile(
         }
         super::offline::check::Watch::look(&mut watch);
         if !strict_start()
-            && super::offline::gives_up(moved.1.elapsed(), super::blobs::latest_call())
+            && super::offline::gives_up(moved.1.elapsed(), super::blobs::calls().map(|c| c[1]))
         {
             return Err(super::offline::stalled(batch));
         }
@@ -2490,8 +2490,10 @@ pub(crate) fn precompile(
         if batch.should_print(printed, elapsed) {
             let workers = WORKERS.load(Ordering::Relaxed);
             let activity = super::compile::driver_activity();
+            let held_up =
+                super::offline::held_up(moved.1.elapsed(), super::blobs::calls().map(|c| c[0]));
             println!(
-                "precompile: {} | {workers} workers, {activity}",
+                "precompile: {} | {workers} workers, {activity}{held_up}",
                 batch.console(remaining.as_deref())
             );
             printed = Some((batch, elapsed));
