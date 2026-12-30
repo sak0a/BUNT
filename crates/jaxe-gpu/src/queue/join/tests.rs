@@ -276,6 +276,39 @@ fn a_whole_submission_goes_as_one_while_the_card_has_work() {
     assert_eq!(sent(3), [[a], [b], [c]]);
 }
 
+/// What keeps parts apart keeps the groups of a call apart too: here a refresh of bytes the first group's shaders write.
+/// The groups on either side of such a cut still go together.
+#[test]
+fn groups_stay_apart_where_parts_would() {
+    if test_card::apart_with(JOINED) {
+        return;
+    }
+    let q = new_queue(GRAPHICS);
+    keep_busy(q);
+    const AT: usize = 0x5_0000_0000;
+    let x = std::sync::Arc::new(crate::shadow::Shadow::pieces(crate::heaps::stand_in::buffer(), AT as u64, 0x1_0000));
+    let refresh = |l: &HostList, from: usize| {
+        l.defer_refresh(&x, AT + from, 0x20, crate::askwhy::Ask::sized(crate::askwhy::Who::Fill, 0x20));
+    };
+    let take = |(held, name)| match held {
+        Held::Run(lists, order, _) => ((lists, order), name),
+        _ => unreachable!(),
+    };
+    let submit = |from: usize| {
+        let (a, a_) = take(part(|l| l.defer_gpu_write(&x, AT + 0x2000, 0x1000)));
+        let (b, b_) = take(part(|l| refresh(l, from)));
+        let (c, c_) = take(part(|_| ()));
+        let head = vec![a, b, c];
+        Ahead { queue: q, to: GRAPHICS, head, tail: Vec::new(), remaining: None, lists: 3 }.run(Vec::new());
+        [a_, b_, c_]
+    };
+    let [a, b, c] = submit(0x2ff0);
+    assert_eq!(sent(2), [vec![a], vec![b, c]]);
+    // Control: bytes beside them.
+    let [a, b, c] = submit(0x3000);
+    assert_eq!(sent(4), [[a, b, c]]);
+}
+
 #[test]
 fn a_whole_submission_stays_in_pieces_unless_asked() {
     if test_card::apart_with(APART) {

@@ -21,7 +21,7 @@
 use std::sync::OnceLock;
 
 use super::Held;
-use crate::host::joins::{self, Apart, Part};
+use crate::host::joins::{self, Part};
 use crate::host::{Host, tally};
 use crate::list::{Detached, ValueWait};
 use crate::queues::GRAPHICS;
@@ -113,23 +113,29 @@ pub(super) fn parts(host: &Host, queue: usize, held: &mut Vec<Held>, first: &mut
     }
 }
 
-/// The groups `heads` of one call's lists, as one if the card has work to go on with.
+/// The groups `heads` of one call's lists, each with the one ahead of it if parts might go so ([`joins::may_join`]).
 pub(super) fn groups(host: &Host, queue: usize, heads: Vec<Lists>) -> Vec<Lists> {
     if heads.len() < 2 || !on_queue(queue) {
         return heads;
     }
-    let busy = joins::busy(host);
-    for _ in 1..heads.len() {
-        tally::looked(if busy { Ok(()) } else { Err(Apart::Idle) });
+    let mut out: Vec<Lists> = Vec::with_capacity(heads.len());
+    for group in heads {
+        let joined = out.last().map(|ahead| {
+            let part = |lists| Part { runs: runs(lists), after: [0; 2] };
+            joins::may_join(host, &part(ahead), &[], &part(&group)).map(|_| ())
+        });
+        if let Some(joined) = joined {
+            tally::looked(joined);
+        }
+        match (joined, out.last_mut()) {
+            (Some(Ok(())), Some(ahead)) => {
+                append(ahead, group);
+                crate::turns::acted("join-parts");
+            }
+            _ => out.push(group),
+        }
     }
-    if !busy {
-        return heads;
-    }
-    crate::turns::acted("join-parts");
-    let mut heads = heads.into_iter();
-    let mut all = heads.next().unwrap_or_default();
-    heads.for_each(|group| append(&mut all, group));
-    vec![all]
+    out
 }
 
 #[cfg(test)]

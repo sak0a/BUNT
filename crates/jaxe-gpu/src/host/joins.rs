@@ -16,6 +16,9 @@
 //!
 //! Two more keep it from costing what it is to give: the card has work of this queue to go on with while the second is
 //! prepared ([`busy`]), and the second asks for no wait for the other queue that the first does without ([`alone`]).
+//!
+//! The groups a call's first lists are cut into ([`sendprep`]) are asked the same as parts are, for they are flights of
+//! their own too. Only the wait for all work between them is left out, as the call has none.
 
 use super::*;
 use crate::queues::{COMPUTE, GRAPHICS};
