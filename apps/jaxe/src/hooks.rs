@@ -3210,7 +3210,9 @@ fn settings_fixture(name: &str, pro_detail: bool, test: impl FnOnce(&std::path::
     if std::env::var("JAXE_PRO_DETAIL").is_ok_and(|v| v == "1") != pro_detail {
         return;
     }
-    let dir = std::env::temp_dir().join(format!("jaxe-settings-fixture-{}", std::process::id()));
+    // (A failed run leaves its folder, and process numbers come again.)
+    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos();
+    let dir = std::env::temp_dir().join(format!("jaxe-settings-fixture-{}-{now}", std::process::id()));
     std::fs::create_dir(&dir).unwrap();
     let file = dir.join("settings.ini");
     test(&file);
