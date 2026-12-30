@@ -9,9 +9,11 @@
 //! view's own). This record does not rest on those references: every
 //! write of a view descriptor tells it the object written ([`wrote`]), and
 //! the host tells it each such object's end (`crate::host::watch_shown`).
-//! A descriptor that shows the object then is one the references missed:
-//! it is said with the place that wrote it ([`gone`]), counted until it is
-//! written again, and said again when a stage's list of slots names it
+//! A staged slot given back to the pool still contains its last write.
+//! Check for a late bind of that slot too, but only report destruction
+//! against slots that have not been returned ([`returned`]).
+//! A missed reference is said with the place that wrote it ([`gone`]),
+//! counted until rewritten, and said again when a list names it
 //! ([`listed`]): that stage's program reads the destroyed object.
 //!
 //! In a build without diagnostics the functions are empty.
@@ -19,7 +21,7 @@
 use windows::Win32::Graphics::Direct3D12::{D3D12_CPU_DESCRIPTOR_HANDLE, ID3D12Resource};
 
 #[cfg(feature = "diagnostics")]
-pub(crate) use on::{WHAT, gone, heap, line, listed, stale_any};
+pub(crate) use on::{WHAT, gone, heap, line, listed, returned, stale_any};
 
 /// The descriptor at `at` was written by `by`: a view of `object`, or one
 /// of no host object (a null view, a constant view, a structure's).
@@ -54,6 +56,7 @@ mod on {
         object: usize,
         by: &'static str,
         frame: u64,
+        returned: bool,
     }
 
     /// A descriptor that shows a destroyed object.
@@ -64,6 +67,8 @@ mod on {
         frames: [u64; 2],
         /// Whether a list that names it was said.
         said: bool,
+        /// This slot was still live when its object was destroyed.
+        counted: bool,
     }
 
     /// A host view heap's slots, for a descriptor's place: its first
@@ -90,9 +95,8 @@ mod on {
     static RECORD: Mutex<Option<Record>> = Mutex::new(None);
     /// The stale descriptors now ([`Record::stale`]'s length).
     static STALE: AtomicUsize = AtomicUsize::new(0);
-    /// Since the start: objects destroyed while a descriptor showed them,
-    /// those descriptors, the ones written again since, and binds whose
-    /// list named one.
+    /// Destructions with unreturned slots, those slots, the ones written
+    /// again since, and stale binds (including returned staging slots).
     static N: [AtomicU64; 4] = [const { AtomicU64::new(0) }; 4];
     const N_OBJECTS: usize = 0;
     const N_SLOTS: usize = 1;
@@ -162,9 +166,11 @@ mod on {
         let first = {
             let mut guard = record();
             let r = guard.get_or_insert_with(Default::default);
-            if r.stale.remove(&at).is_some() {
+            if let Some(old) = r.stale.remove(&at) {
                 STALE.store(r.stale.len(), Relaxed);
-                N[N_REWRITTEN].fetch_add(1, Relaxed);
+                if old.counted {
+                    N[N_REWRITTEN].fetch_add(1, Relaxed);
+                }
             }
             let old = if raw == 0 {
                 r.shown.remove(&at)
@@ -172,6 +178,7 @@ mod on {
                 r.shown.insert(
                     at,
                     Shown {
+                        returned: false,
                         object: raw,
                         by,
                         frame,
@@ -219,50 +226,98 @@ mod on {
         }
     }
 
-    /// The host destroyed `object` (`shape`: what it was). Called from the
-    /// host's destruction of the object, on whatever thread let go of its
-    /// last reference: nothing of the layer's is locked here but the record.
-    pub(crate) fn gone(object: usize, shape: &str) {
-        let frame = crate::frame::current();
-        let mut said = Vec::new();
-        {
-            let mut guard = record();
-            let Some(r) = guard.as_mut() else { return };
-            if r.objects.remove(&object).is_none_or(|n| n == 0) {
-                return;
+    /// Mark the last writes before these staged slots become available.
+    /// No slot can be reused until its owner publishes it to the free pool.
+    pub(crate) fn returned(slots: impl IntoIterator<Item = usize>) {
+        if let Some(r) = record().as_mut() {
+            for at in slots {
+                r.mark_returned(at);
             }
-            let at: Vec<(usize, Shown)> = r
+        }
+    }
+
+    impl Record {
+        fn mark_returned(&mut self, at: usize) {
+            if let Some(s) = self.shown.get_mut(&at) {
+                s.returned = true;
+            }
+        }
+
+        fn destroyed(&mut self, object: usize, shape: &str, frame: u64) -> Vec<String> {
+            let at: Vec<(usize, Shown)> = self
                 .shown
                 .iter()
                 .filter(|(_, s)| s.object == object)
                 .map(|(&at, &s)| (at, s))
                 .collect();
-            if at.is_empty() {
-                return;
-            }
-            N[N_OBJECTS].fetch_add(1, Relaxed);
-            N[N_SLOTS].fetch_add(at.len() as u64, Relaxed);
             let shape: std::sync::Arc<str> = shape.into();
+            let mut said = Vec::new();
             for (at, s) in at {
-                r.shown.remove(&at);
-                said.push(format!(
-                    "{}, written {} in frame {}",
-                    place(&r.heaps, at),
-                    s.by,
-                    s.frame
-                ));
-                r.stale.insert(
+                self.shown.remove(&at);
+                if !s.returned {
+                    said.push(format!(
+                        "{}, written {} in frame {}",
+                        place(&self.heaps, at),
+                        s.by,
+                        s.frame
+                    ));
+                }
+                // A late list still must not read the destroyed object.
+                self.stale.insert(
                     at,
                     Stale {
                         shape: shape.clone(),
                         by: s.by,
                         frames: [s.frame, frame],
                         said: false,
+                        counted: !s.returned,
                     },
                 );
             }
-            STALE.store(r.stale.len(), Relaxed);
+            said
         }
+    }
+
+    #[test]
+    fn returned_staging_slots_still_catch_late_binds() {
+        let mut r = Record::default();
+        let write = Shown {
+            object: 7,
+            by: "staged",
+            frame: 1,
+            returned: false,
+        };
+        r.shown.insert(32, write);
+        r.shown.insert(64, write);
+        r.mark_returned(32);
+        let said = r.destroyed(7, "buffer", 2);
+        assert_eq!(said.len(), 1);
+        assert!(said[0].contains("0x40"));
+        assert!(!r.stale[&32].counted);
+        assert!(r.stale[&64].counted);
+        assert!(r.shown.is_empty());
+    }
+
+    /// The host destroyed `object` (`shape`: what it was). Called from the
+    /// host's destruction of the object, on whatever thread let go of its
+    /// last reference: nothing of the layer's is locked here but the record.
+    pub(crate) fn gone(object: usize, shape: &str) {
+        let frame = crate::frame::current();
+        let mut said = {
+            let mut guard = record();
+            let Some(r) = guard.as_mut() else { return };
+            if r.objects.remove(&object).is_none_or(|n| n == 0) {
+                return;
+            }
+            let said = r.destroyed(object, shape, frame);
+            STALE.store(r.stale.len(), Relaxed);
+            if said.is_empty() {
+                return;
+            }
+            N[N_OBJECTS].fetch_add(1, Relaxed);
+            N[N_SLOTS].fetch_add(said.len() as u64, Relaxed);
+            said
+        };
         static SAID: AtomicU64 = AtomicU64::new(0);
         if SAID.fetch_add(1, Relaxed) < SAID_MOST {
             let n = said.len();
@@ -309,8 +364,9 @@ mod on {
                 if !s.said {
                     s.said = true;
                     said.push(format!(
-                        "entry {k}: {} shows {}, written {} in frame {}, destroyed in frame {}",
+                        "entry {k}: {}{} shows {}, written {} in frame {}, destroyed in frame {}",
                         place(&r.heaps, at),
+                        if s.counted { "" } else { " (returned)" },
                         s.shape,
                         s.by,
                         s.frames[0],
@@ -338,7 +394,7 @@ mod on {
     /// descriptors now, by where they are and what wrote them.
     pub(crate) fn line() {
         let n: [u64; 4] = std::array::from_fn(|i| N[i].load(Relaxed));
-        if n[N_OBJECTS] == 0 {
+        if n[N_OBJECTS] == 0 && n[N_LISTED] == 0 {
             return;
         }
         let (now, kinds) = {
@@ -346,7 +402,12 @@ mod on {
             let Some(r) = guard.as_ref() else { return };
             let mut kinds: std::collections::BTreeMap<(String, &'static str), u32> =
                 std::collections::BTreeMap::new();
+            let mut now = 0;
             for (&at, s) in &r.stale {
+                if !s.counted {
+                    continue;
+                }
+                now += 1;
                 let place = place(&r.heaps, at);
                 let region = place
                     .split_once('(')
@@ -354,7 +415,7 @@ mod on {
                     .to_owned();
                 *kinds.entry((region, s.by)).or_default() += 1;
             }
-            (r.stale.len(), kinds)
+            (now, kinds)
         };
         let kinds: Vec<String> = kinds
             .into_iter()
@@ -362,7 +423,7 @@ mod on {
             .collect();
         tracing::debug!(
             "  descriptors of destroyed objects (must be 0): since the start {} objects destroyed while {} descriptors showed \
-             them, {} of those written again since, {} binds whose list of slots named one; now {now}: {}",
+             them, {} of those written again since, {} stale binds including returned slots; now {now}: {}",
             n[N_OBJECTS],
             n[N_SLOTS],
             n[N_REWRITTEN],

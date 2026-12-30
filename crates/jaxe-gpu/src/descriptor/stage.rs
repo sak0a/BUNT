@@ -286,6 +286,8 @@ unsafe impl Sync for Staged {}
 impl Drop for Staged {
     fn drop(&mut self) {
         if let Some(heap) = heap() {
+            #[cfg(feature = "diagnostics")]
+            crate::shows::returned([cpu(heap, self.slot).ptr]);
             heap.free
                 .lock()
                 .unwrap_or_else(|e| e.into_inner())
@@ -499,6 +501,8 @@ impl Drop for Ended {
             for &slot in &slots {
                 heap.framed[slot as usize].store(std::ptr::null_mut(), Relaxed);
             }
+            #[cfg(feature = "diagnostics")]
+            crate::shows::returned(slots.iter().map(|&slot| cpu(heap, slot).ptr));
             heap.free
                 .lock()
                 .unwrap_or_else(|e| e.into_inner())
