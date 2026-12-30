@@ -1276,6 +1276,17 @@ fn feeds_always() -> bool {
 /// Title threads waiting in [`wait_for`] now.
 static IN_WAIT: AtomicU64 = AtomicU64::new(0);
 
+/// Whether a title thread waits for a pipeline now, or makes it.
+pub(crate) fn title_waits() -> bool {
+    IN_WAIT.load(Ordering::Relaxed) != 0
+}
+
+/// As if one more did (`true`), or one fewer.
+#[cfg(test)]
+pub(crate) fn title_waits_for_test(one: bool) {
+    IN_WAIT.fetch_add(if one { 1 } else { u64::MAX }, Ordering::Relaxed);
+}
+
 /// A stretch of time in which title threads waited for pipelines
 /// ([`wait_for`]), from the first wait to the last one's end with less
 /// than a second between waits.

@@ -245,7 +245,7 @@ fn with_nothing_held_back_a_signal_and_a_present_pass_at_once() {
 
 /// `q` stands at a wait for the qword at `at` to be 1, as behind a list cut at one.
 fn stand_at(q: usize, at: &'static AtomicU64) {
-    lock(&queue(q as This).held).push(Held::Value(crate::list::ValueWait::for_qword(at, 1)));
+    lock(&queue(q as This).held).push(Held::Value(crate::list::ValueWait::for_qword(at, 1), presented()));
     waiting_add(q);
 }
 
@@ -272,12 +272,10 @@ fn a_present_leaves_the_other_queues_at_their_waits() {
     signal(compute as This, done as This, 7);
     wait(copy as This, gate as This, 1);
     signal(copy as This, copied as This, 9);
-    for _ in 0..3 {
-        show(graphics);
-    }
+    show(graphics);
     // Control: the queue that presents runs on, as before.
     assert_eq!(at(shown), 5);
-    assert_eq!([Cut::PresentHeld, Cut::ValuePassed, Cut::OtherLetOn].map(counted), [1, 1, 0]);
+    assert_eq!([Cut::PresentHeld, Cut::ValuePassed, Cut::WaitGivenUp].map(counted), [1, 1, 0]);
     assert_eq!(
         (at(done), at(copied)),
         (0, 0),
@@ -296,8 +294,16 @@ fn a_present_leaves_the_other_queues_at_their_waits() {
     }
 }
 
+/// Submissions the queue holds.
+fn held_back(q: usize) -> usize {
+    let held = lock(&queue(q as This).held);
+    held.iter().filter(|h| matches!(h, Held::Run(..))).count()
+}
+
+/// A value that never comes, waited for in every frame: each frame's work is two frames late
+/// and no more, and no pile of them runs at once.
 #[test]
-fn a_queue_whose_value_never_comes_is_not_held_for_good() {
+fn a_wait_nothing_meets_is_given_up_after_two_presents() {
     if crate::host::test_card::apart() {
         return;
     }
@@ -305,22 +311,81 @@ fn a_queue_whose_value_never_comes_is_not_held_for_good() {
     static NEVER: AtomicU64 = AtomicU64::new(0);
     let (graphics, compute, done) = (new_queue(), new_queue(), new_fence());
     let at = || crate::fence::value(done as This);
+    let mut most = 0;
+    for frame in 1..=20 {
+        stand_at(compute, &NEVER);
+        lock(&queue(compute as This).held).push(Held::Run(Vec::new(), Vec::new(), [0; 2]));
+        signal(compute as This, done as This, frame);
+        most = most.max(held_back(compute));
+        show(graphics);
+        assert!(at() < frame, "given up at the first present: frame {frame}");
+        assert!(within(LONG, || at() >= frame - 1), "frame {frame} is presented, that before it stands");
+    }
+    assert_eq!(most, 2);
+    assert_eq!(counted(Cut::WaitGivenUp), 19);
+    for q in [graphics, compute] {
+        assert_eq!(release(q as This), 0);
+    }
+}
+
+/// A title that waits for a queue does not present meanwhile.
+#[test]
+fn a_wait_nothing_meets_is_given_up_without_a_present() {
+    if crate::host::test_card::apart() {
+        return;
+    }
+    let _one = alone();
+    static NEVER: AtomicU64 = AtomicU64::new(0);
+    let (compute, other) = (new_queue(), new_queue());
+    let (done, never, copied) = (new_fence(), new_fence(), new_fence());
+    let at = |fence: usize| crate::fence::value(fence as This);
+
+    // A pipeline is being made for the frame that would meet the wait: nobody gives it up.
+    crate::pipeline::title_waits_for_test(true);
     stand_at(compute, &NEVER);
-    signal(compute as This, done as This, 7);
-    for _ in 0..STANDS {
+    signal(compute as This, done as This, 1);
+    release_held(None, Releaser::Queue);
+    std::thread::sleep(GIVES_UP + GIVES_UP / 2);
+    assert_eq!(at(done), 0);
+    crate::pipeline::title_waits_for_test(false);
+    let began = Instant::now();
+    assert!(within(LONG, || at(done) == 1), "the game stands for good");
+    assert!(began.elapsed() >= GIVES_UP / 2);
+
+    // At a fence alone, which no thread of ours reads.
+    wait(other as This, never as This, 1);
+    signal(other as This, copied as This, 1);
+    let began = Instant::now();
+    assert!(within(LONG, || at(copied) == 1));
+    assert!(began.elapsed() >= GIVES_UP / 2);
+    assert_eq!([Cut::WaitGivenUp, Cut::ValuePassed, Cut::FencePassed].map(counted), [2, 1, 1]);
+    for q in [compute, other] {
+        assert_eq!(release(q as This), 0);
+    }
+}
+
+/// The card can be frames behind. A fence that waits for it alone is not given up.
+#[test]
+fn a_fence_in_the_air_is_waited_for() {
+    if crate::host::test_card::apart() {
+        return;
+    }
+    let _one = alone();
+    let (graphics, compute) = (new_queue(), new_queue());
+    let (drawn, done) = (new_fence(), new_fence());
+    crate::host::stand_in::in_the_air(&[(crate::queues::GRAPHICS, 10)]);
+    signal(graphics as This, drawn as This, 1);
+    wait(compute as This, drawn as This, 1);
+    signal(compute as This, done as This, 1);
+    for _ in 0..3 * OUTLIVES {
         show(graphics);
     }
-    assert_eq!(at(), 0);
-    show(graphics);
-    assert_eq!(at(), 7);
-    assert_eq!([Cut::PresentHeld, Cut::ValuePassed, Cut::OtherLetOn].map(counted), [0, 1, 1]);
-    // The next wait has as long again.
-    stand_at(compute, &NEVER);
-    signal(compute as This, done as This, 8);
-    for _ in 0..STANDS {
-        show(graphics);
-    }
-    assert_eq!(at(), 7);
+    std::thread::sleep(GIVES_UP + GIVES_UP / 2);
+    assert_eq!(crate::fence::value(done as This), 0);
+    assert_eq!(counted(Cut::WaitGivenUp), 0);
+    crate::host::stand_in::in_the_air(&[]);
+    crate::fence::signal(drawn as This, 1);
+    assert_eq!(crate::fence::value(done as This), 1);
     for q in [graphics, compute] {
         assert_eq!(release(q as This), 0);
     }
@@ -420,7 +485,7 @@ fn a_present_passes_one_wait_and_lets_what_ran_meet_the_next() {
     let (graphics, compute) = (new_queue(), new_queue());
     let (drawn, computed, shown) = (new_fence(), new_fence(), new_fence());
     let at = |fence: usize| crate::fence::value(fence as This);
-    let passed = || [Cut::ValuePassed, Cut::FencePassed, Cut::OtherLetOn].map(counted);
+    let passed = || [Cut::ValuePassed, Cut::FencePassed, Cut::WaitGivenUp].map(counted);
     stand_at(graphics, &GATE);
     signal(graphics as This, drawn as This, 1);
     wait(compute as This, drawn as This, 1);

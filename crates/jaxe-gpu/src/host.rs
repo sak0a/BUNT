@@ -9086,6 +9086,12 @@ pub(crate) fn behind_signal(fence: crate::object::This, value: u64) -> Option<[u
     })
 }
 
+/// Whether `fence` gets to `value` by a signal behind flights in the air, or may
+/// by one of those being landed now.
+pub(crate) fn signal_coming(fence: crate::object::This, value: u64) -> bool {
+    behind_signal(fence, value).is_some() || line().settling
+}
+
 /// A queue stands at `wait`, which memory does not meet now ([`late`]):
 /// whether it is met once the flights in the air have run. A flight's
 /// bottom-of-pipe write of a value that meets it says yes without a wait
