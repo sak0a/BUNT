@@ -1,6 +1,8 @@
 //! A copy nothing named for a while, named again by a later dispatch of a list that has looked over the copies already:
 //! what the list does for it, and what bytes its copy has when the list goes to the card.
-use windows::Win32::System::Memory::{MEM_COMMIT, MEM_RESERVE, PAGE_READWRITE, VirtualAlloc};
+use windows::Win32::System::Memory::{
+    MEM_COMMIT, MEM_FREE, MEM_RESERVE, MEMORY_BASIC_INFORMATION, PAGE_READWRITE, VirtualAlloc, VirtualQuery,
+};
 
 use super::*;
 use crate::host::{stand_in, test_card};
@@ -8,7 +10,28 @@ use crate::queues::GRAPHICS;
 
 const LEN: usize = 0x1_0000;
 
-/// Memory of the title's at `at` (the directory knows 40 bits of an address), and a copy of it.
+/// Memory for the title. The directory knows 40 bits of an address, the test's one the first 32 GiB. Naming a page asks
+/// for the 4 MiB behind it as well, where nothing may be.
+fn title_memory() -> *mut u8 {
+    static NEXT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0x5_0000_0000);
+    for _ in 0..256 {
+        let at = NEXT.fetch_add(4 * CELL as usize, std::sync::atomic::Ordering::Relaxed) as *mut u8;
+        let mut there = MEMORY_BASIC_INFORMATION::default();
+        // SAFETY: a question, then new memory, let go with the test's process.
+        unsafe {
+            VirtualQuery(Some(at.cast()), &mut there, size_of_val(&there));
+            if there.State == MEM_FREE
+                && there.RegionSize >= 2 * CELL as usize
+                && VirtualAlloc(Some(at.cast()), LEN, MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE).cast() == at
+            {
+                return at;
+            }
+        }
+    }
+    panic!("no room for the title's memory");
+}
+
+/// Memory of the title's, and a copy of it.
 struct Block {
     title: *mut u8,
     copy: *mut u8,
@@ -16,12 +39,10 @@ struct Block {
 }
 
 impl Block {
-    fn new(at: usize) -> Self {
-        // SAFETY: new memory, let go with the test's process.
-        let title = unsafe { VirtualAlloc(Some(at as *const _), LEN, MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE) }.cast::<u8>();
-        assert_eq!(title as usize, at, "the test's address is taken");
+    fn new() -> Self {
+        let title = title_memory();
         let copy = Box::leak(vec![0u8; LEN].into_boxed_slice()).as_mut_ptr();
-        Self { title, copy, shadow: Arc::new(Shadow::of_memory(copy, at as u64, LEN as u64)) }
+        Self { title, copy, shadow: Arc::new(Shadow::of_memory(copy, title as u64, LEN as u64)) }
     }
 
     fn write(&self, value: u8) {
@@ -107,8 +128,7 @@ fn named_by_the_second_dispatch(mended: bool) {
         let expected = if mended { right } else { before };
         let bytes = if mended { 7 } else { 0 };
         let counted = late_so_far();
-        let block = |k: usize| Block::new(0x5_0000_0000 + (2 * n + k) * 0x100_0000);
-        let (a, b) = (block(0), block(1));
+        let (a, b) = (Block::new(), Block::new());
         let heap: &'static HostHeap = Box::leak(Box::new(HostHeap::stand_in(4)));
         numbered_long_ago(&[&a, &b], heap);
         let list = host.new_list().unwrap();
@@ -145,7 +165,7 @@ fn a_copy_named_by_the_first_dispatch_is_brought_up_to_date_once() {
         return;
     }
     let host = stand_in::install();
-    let (a, b) = (Block::new(0x5_0000_0000), Block::new(0x5_0100_0000));
+    let (a, b) = (Block::new(), Block::new());
     let heap: &'static HostHeap = Box::leak(Box::new(HostHeap::stand_in(4)));
     numbered_long_ago(&[&a, &b], heap);
     let list = host.new_list().unwrap();

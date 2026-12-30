@@ -241,9 +241,10 @@ fn compute_waits_for_textures_by_who_writes_them() {
 fn the_titles_bytes_under_shader_writes_are_there_if_the_write_has_its_refresh() {
     let Some(host) = busy_host() else { return };
     const PAGE: usize = 0x1000;
-    #[repr(align(65536))]
-    struct Memory([u8; 0x1_0000]);
-    let memory = || Box::leak(Box::new(Memory([0; 0x1_0000]))).0.as_mut_ptr();
+    // (Not a value of that alignment in a box: it is made on the stack first, and with MSVC past its guard page.)
+    let layout = std::alloc::Layout::from_size_align(0x1_0000, 0x1_0000).unwrap();
+    // SAFETY: a layout with a size.
+    let memory = || unsafe { std::alloc::alloc_zeroed(layout) };
     for refreshed in [true, false] {
         let (title, copy) = (memory(), memory());
         let shadow = Arc::new(Shadow::of_memory(copy, title as u64, 0x1_0000));
