@@ -251,12 +251,26 @@ fn compute_waits_for_joined_submissions_are_counted() {
     give(q, [writes().0]);
     assert_eq!(compute(), [2, 1]);
 
+    // The groups of a call are joined too.
+    let y = std::sync::Arc::new(crate::shadow::Shadow::pieces(crate::heaps::stand_in::buffer(), 2 * AT as u64, 0x1_0000));
+    let take = |(held, _): (Held, usize)| match held {
+        Held::Run(lists, order, _) => (lists, order),
+        _ => unreachable!(),
+    };
+    let head = vec![take(part(|l| l.defer_gpu_write(&y, 2 * AT, 0x1000))), take(part(|_| ()))];
+    let n = calls(GRAPHICS).len();
+    Ahead { queue: q, to: GRAPHICS, head, tail: Vec::new(), remaining: None, lists: 2 }.run(Vec::new());
+    assert_eq!(calls(GRAPHICS).len(), n + 1);
+    let ask = crate::askwhy::Ask::sized(crate::askwhy::Who::Fill, 0x20);
+    give(other, [part(|l| l.defer_refresh(&y, 2 * AT, 0x20, ask)).0]);
+    assert_eq!(crate::host::tally::compute_waits_told(), [3, 2]);
+
     // Known now, so the next is not made longer.
     let ((a, a_), (b, b_)) = (writes(), part(|_| ()));
     let n = calls(GRAPHICS).len();
     give(q, [a, waits(value(), 0), b]);
     assert_eq!(sent(n), [[a_], [b_]]);
-    assert_eq!(compute(), [3, 1]);
+    assert_eq!(compute(), [4, 2]);
 }
 
 /// A card with nothing else to do is given the first part at once.

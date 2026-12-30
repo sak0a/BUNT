@@ -211,6 +211,29 @@ fn a_part_compute_waits_for_is_not_made_longer() {
     assert_eq!(ask(&writes(&x, 0), &writes(&x, 0)), None);
 }
 
+/// Of a texture compute only reads the write counts, of one it writes every use.
+#[test]
+fn compute_waits_for_textures_by_who_writes_them() {
+    let Some(_) = busy_host() else { return };
+    let uses = |of: &[(usize, bool)]| Touch {
+        textures: of.iter().map(|&(key, write)| (key, TexUse { write, bracket: false })).collect(),
+        ..Touch::default()
+    };
+    let nothing = Touch::default();
+    let ask = |first: &[(usize, bool)], later: &Touch| wanted(|| uses(first), later);
+    // Texture 1 was written by graphics and read by compute, 2 the other way round, 3 read by both.
+    let sent = uses(&[(1, true), (2, false), (3, false)]);
+    let computed = uses(&[(1, false), (2, true), (3, false)]);
+    waited_for(&computed, &[(5, Some(&sent))], 0);
+    assert!(!ask(&[(1, true)], &nothing), "it waited for nothing");
+    waited_for(&computed, &[(5, Some(&sent))], 5);
+    assert!(ask(&[(1, true)], &nothing) && ask(&[(2, false)], &nothing));
+    assert!(!ask(&[(1, false)], &nothing) && !ask(&[(3, false)], &nothing) && !ask(&[(4, true)], &nothing));
+    assert!(!ask(&[(1, true)], &uses(&[(1, true)])));
+    // Reading it, the later part is not what compute waits for.
+    assert!(ask(&[(1, true)], &uses(&[(1, false)])));
+}
+
 /// One submission of two lists, as every call that is not split: the shaders of the first write a page, the second
 /// brings it up to date. With the refresh that every such write has ahead of it the title's bytes are in the copy;
 /// without it they are not, and that is counted.
