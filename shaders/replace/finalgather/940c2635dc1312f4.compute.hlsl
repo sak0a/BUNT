@@ -628,11 +628,7 @@ void main(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThreadID)
         float camScale = asfloat(cbCam.Load(min(cbCamBase + 84u, RAW_MAX_OFFSET))); // +80 .y
         float distT    = saturate(0.0500000007f * camScale * cam68.y * invLinearZ);
         float pExp     = lerp(cbMain224.x, select(isFoliage, cbMain224.y, bentPowDefault), distT);
-#ifdef JAXE_RT_OFF_INDIRECT
-        aoFinal = bentLen > 0.0f ? exp2(pExp * log2(bentLen)) : 0.0f;
-#else
         aoFinal        = pow_or_one(bentLen, pExp);
-#endif
 
         float aoWeight = asfloat(cbMain.Load(min(cbMainBase + 220u, RAW_MAX_OFFSET))); // +208 .w
         if (hasTrans)

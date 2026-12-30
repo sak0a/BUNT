@@ -302,6 +302,42 @@ fn source(name: &str) -> String {
     std::fs::read_to_string(dir.join(format!("{name}.compute.hlsl"))).unwrap()
 }
 
+/// The lines of `src` that are compiled with the names in `defined`.
+fn variant(src: &str, defined: &[&str]) -> String {
+    // Of each condition around a line: whether it holds.
+    let (mut around, mut out) = (Vec::new(), String::new());
+    for line in src.lines() {
+        let mut words = line.trim().trim_start_matches('#').split_whitespace();
+        let is = |word: Option<&str>| word.is_some_and(|w| defined.contains(&w));
+        match (line.trim().starts_with('#'), words.next()) {
+            (true, Some("ifdef")) => around.push(is(words.next())),
+            (true, Some("ifndef")) => around.push(!is(words.next())),
+            // (What no test here asks for is taken as not compiled.)
+            (true, Some("if")) => around.push(false),
+            (true, Some("else")) => {
+                let last = around.last_mut().unwrap();
+                *last = !*last;
+            }
+            (true, Some("endif")) => _ = around.pop().unwrap(),
+            _ if around.iter().all(|&holds| holds) => {
+                out.push_str(line);
+                out.push('\n');
+            }
+            _ => {}
+        }
+    }
+    assert!(around.is_empty());
+    out
+}
+
+#[test]
+fn a_variant_has_the_lines_of_its_names_only() {
+    let src = "a\n#ifdef X\nb\n  #ifndef Y\nc\n  #else\nd\n  #endif\n#else\ne\n#endif\nf";
+    for (names, want) in [(&[][..], "a e f"), (&["X"], "a b c f"), (&["X", "Y"], "a b d f"), (&["Y"], "a e f")] {
+        assert_eq!(variant(src, names).lines().collect::<Vec<_>>().join(" "), want, "{names:?}");
+    }
+}
+
 #[test]
 fn the_evaluator_follows_hlsl() {
     let env = Env { lane: 7, ..Env::default() }.with("v.xy", Val::F(0.5)).with("n", Val::U(9));
@@ -450,14 +486,18 @@ fn zero_to_the_power_of_zero_is_one_and_a_zero_vector_stays_zero() {
     let power = |x: f32, p: f32| times(p, x.log2()).exp2();
     let gather = [("aoFinal", "bentLen", "pExp"), ("hTerm", "worldPos.z", "skyExp"), ("aoScale", "bentDotN", "aoExp")];
     let mut failures = Vec::new();
-    for (name, powers, vectors) in [
-        ("finalgather/2dc364df5d3278b8", &gather[..], &["bentVec", "bentUnit"][..]),
-        ("fast-cs/2dc364df5d3278b8", &gather, &["bentVec", "bentUnit"]),
-        ("finalgather/940c2635dc1312f4", &gather, &["bentVec", "bentUnit"]),
-        ("fast-cs/940c2635dc1312f4", &gather, &["bentVec", "bentUnit"]),
-        ("fast-cs/f0c91b4d2578f5bf", &[("rPow", "dir2", "cb80.z")], &["eyeT", "eyeB"]),
+    let rt_off = &["JAXE_RT_OFF_INDIRECT"][..];
+    for (name, names, powers, vectors) in [
+        ("finalgather/2dc364df5d3278b8", &[][..], &gather[..], &["bentVec", "bentUnit"][..]),
+        ("fast-cs/2dc364df5d3278b8", &[], &gather, &["bentVec", "bentUnit"]),
+        ("finalgather/940c2635dc1312f4", &[], &gather, &["bentVec", "bentUnit"]),
+        ("fast-cs/940c2635dc1312f4", &[], &gather, &["bentVec", "bentUnit"]),
+        ("fast-cs/f0c91b4d2578f5bf", &[], &[("rPow", "dir2", "cb80.z")], &["eyeT", "eyeB"]),
+        // (With ray tracing off the directions come from its own functions.)
+        ("finalgather/2dc364df5d3278b8", rt_off, &gather, &[]),
+        ("finalgather/940c2635dc1312f4", rt_off, &gather, &[]),
     ] {
-        let src = source(name);
+        let src = variant(&source(name), names);
         let line = |of: &str| {
             let of_it = |e: &&str| e.contains("log2") || e.contains("pow_") || e.contains("normalize") || of == "bentUnit";
             let made = src.lines().filter_map(hlsl::assignment).filter(|a| a.0 == of).map(|a| a.1).filter(of_it);
