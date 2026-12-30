@@ -602,6 +602,36 @@ function Initialize-Cache {
         if (Merge-Tree $pack $Cache $false) { Set-Content -LiteralPath $stamp (Get-Date -Format s) }
         if ($f) { $f.Show() }
     }
+    Import-PipelineHistory
+}
+# Which pipelines the title drew before, for a cache folder that does not know it. The lists are the player's and belong
+# to no version, card or driver. Without them a new folder meets everything for the first time again in play, prepared
+# shaders or not. The engine copies them, never compiled code. last-cache.txt names the folder last played with, and is
+# empty after Fix Shaders, which means to begin with nothing. JAXE_TAKE_LISTS=0 in the advanced switches turns it off.
+function Import-PipelineHistory {
+    $last = Join-Path $env:LOCALAPPDATA 'jaxe\last-cache.txt'
+    $drawn = { param($dir) Get-Item -LiteralPath (Join-Path $dir 'pipelines\drawn-pipelines.txt') -ErrorAction SilentlyContinue }
+    $named = if ([IO.File]::Exists($last)) { [IO.File]::ReadAllText($last).Trim() } else { $null }
+    if (& $drawn $Cache) {
+        if ($named -cne $Cache) {
+            try { [IO.File]::WriteAllText($last, "$Cache`r`n") } catch { Write-Verbose "$_" }
+        }
+        return
+    }
+    $stamp = Join-Path $Cache 'lists-taken.txt'
+    if ($named -ceq '' -or [IO.File]::Exists($stamp) -or "$($s.Extra)" -match '(^|;)\s*JAXE_TAKE_LISTS=0\s*(;|$)') { return }
+    $from = @($named, (Join-Path $env:LOCALAPPDATA 'jaxe\cache'), (Join-Path $Root 'cache')) |
+        Where-Object { $_ -and [IO.Path]::IsPathRooted($_) -and !(Test-CacheOverlap $_ $Cache) -and (& $drawn $_) } |
+        Sort-Object { (& $drawn $_).LastWriteTimeUtc } -Descending | Select-Object -First 1
+    if (!$from) { return }
+    # The game also starts without them.
+    try {
+        $p = Start-Process -FilePath $ExeMain -WorkingDirectory $Root -WindowStyle Hidden -PassThru `
+            -ArgumentList ('take-pipeline-lists "{0}" "{1}"' -f $from.TrimEnd('\'), $Cache.TrimEnd('\'))
+        [void]$p.Handle
+        if (!$p.WaitForExit(120000)) { $p.Kill() }
+        elseif ($p.ExitCode -eq 0) { [IO.File]::WriteAllText($stamp, "$from`r`n") }
+    } catch { Write-Verbose "$_" }
 }
 function Get-UserSwitches([string]$value) {
     (@(($value -split ';') | Where-Object { $_ -and $_ -notmatch '^\s*JAXE_INPUT_SCRIPT=' }) -join ';')
@@ -6247,6 +6277,11 @@ function Reset-Shaders {
     $parent = Split-Path $Cache
     $old = Join-Path $parent "cache-old-$(Get-Date -Format 'yyyyMMdd-HHmmss')"
     Move-Item -LiteralPath $Cache $old
+    # The next cache begins with nothing, also where another folder has lists.
+    $last = Join-Path $env:LOCALAPPDATA 'jaxe\last-cache.txt'
+    if ([IO.File]::Exists($last) -or [IO.File]::Exists((Join-Path $env:LOCALAPPDATA 'jaxe\cache\pipelines\drawn-pipelines.txt'))) {
+        [IO.File]::WriteAllText($last, '')
+    }
     Get-ChildItem -LiteralPath $parent -Directory -Filter 'cache-old-*' | Sort-Object Name -Descending | Select-Object -Skip 1 | Remove-Item -Recurse -Force
     Show-Msg ((TL 'msg.shaderReset' 'Backed up the entire cache to {0}. The game will rebuild it as needed. The next launch may take longer.') -f $old) | Out-Null
 }

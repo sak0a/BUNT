@@ -7,7 +7,7 @@ $ast = [Management.Automation.Language.Parser]::ParseFile(
 if ($errors) { throw $errors[0] }
 foreach ($node in $ast.FindAll({param($n)
     $n -is [Management.Automation.Language.FunctionDefinitionAst] -and
-    $n.Name -in 'Initialize-Cache','Merge-Tree','Test-CacheOverlap'
+    $n.Name -in 'Initialize-Cache','Merge-Tree','Test-CacheOverlap','Import-PipelineHistory','Reset-Shaders'
 }, $true)) { . ([scriptblock]::Create($node.Extent.Text)) }
 
 $picker = $ast.Find({param($n)
@@ -27,6 +27,7 @@ $old = Join-Path $Root 'cache'
 $Cache = Join-Path $old 'jaxe-cache'
 $s = @{ CacheDir = $Cache }
 $saved = 0
+$localBefore = $env:LOCALAPPDATA
 try {
     [void][IO.Directory]::CreateDirectory($Cache)
     [IO.File]::WriteAllText("$old\old.txt", 'old')
@@ -72,7 +73,40 @@ try {
     if ($saved -ne 1 -or $Cache -ne "$pick\jaxe-cache" -or $Cache -ne $s.CacheDir -or
         [IO.File]::ReadAllText("$Cache\old.txt") -ne 'keep') { throw 'Separate cache move failed' }
     'PASS equal path, parent, similar sibling, destination wins and separate move'
+
+    # The history of the folder last played with goes into a new one, once.
+    $env:LOCALAPPDATA = "$Root\local"
+    $ExeMain = 'engine'
+    $asked = @()
+    function Start-Process($FilePath,$WorkingDirectory,$WindowStyle,$ArgumentList,[switch]$PassThru) {
+        $script:asked += "$ArgumentList"
+        if ($ArgumentList -match '^take-pipeline-lists "(.+)" "(.+)"$') {
+            [void][IO.Directory]::CreateDirectory("$($Matches[2])\pipelines")
+            [IO.File]::Copy("$($Matches[1])\pipelines\drawn-pipelines.txt", "$($Matches[2])\pipelines\drawn-pipelines.txt")
+        }
+        $p = [pscustomobject]@{ Handle = 1; ExitCode = 0 }
+        $p | Add-Member -MemberType ScriptMethod -Name WaitForExit -Value { $true } -PassThru
+    }
+    [void][IO.Directory]::CreateDirectory("$env:LOCALAPPDATA\jaxe\cache\pipelines")
+    [IO.File]::WriteAllText("$env:LOCALAPPDATA\jaxe\cache\pipelines\drawn-pipelines.txt", 'key')
+    $s = @{ Extra = 'JAXE_A=1; JAXE_TAKE_LISTS=0' }
+    $Cache = "$Root\new"
+    Initialize-Cache
+    if ($asked.Count) { throw 'Took the lists against the switch' }
+    $s.Extra = 'JAXE_A=1'
+    Initialize-Cache
+    Initialize-Cache
+    if ($asked.Count -ne 1 -or [IO.File]::ReadAllText("$Cache\pipelines\drawn-pipelines.txt") -ne 'key') { throw "Lists were not taken once - $asked" }
+    if ([IO.File]::ReadAllText("$env:LOCALAPPDATA\jaxe\last-cache.txt").Trim() -ne $Cache) { throw 'The folder played with is not noted' }
+    $Cache = "$Root\newest"
+    Initialize-Cache
+    if ($asked.Count -ne 2 -or $asked[1] -notmatch [regex]::Escape("$Root\new`"")) { throw "Took them from another folder - $asked" }
+    Reset-Shaders
+    Initialize-Cache
+    if ($asked.Count -ne 2) { throw 'Fix Shaders did not begin with nothing' }
+    'PASS pipeline history taken once, from the last folder, and not after Fix Shaders'
 } finally {
+    $env:LOCALAPPDATA = $localBefore
     if ([IO.Path]::GetDirectoryName($Root) -eq $env:TEMP.TrimEnd('\') -and
         [IO.Path]::GetFileName($Root) -match '^jaxe-migration-[a-f0-9]{32}$' -and [IO.Directory]::Exists($Root)) {
         [IO.Directory]::Delete($Root,$true)

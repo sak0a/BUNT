@@ -4,6 +4,7 @@ mod archive;
 mod cache;
 mod compile;
 mod folder;
+mod history;
 mod inventory;
 mod merge;
 mod packs;

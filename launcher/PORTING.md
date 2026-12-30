@@ -210,6 +210,7 @@ Up to the sync `68845d04`, checked against `jaxe.ps1` by the parity tests on Lin
 | `bench-watch.ps1` wants the game's own process | `tune/bench.rs` passes `-GameId`, `-GameStartTicks` and `-GamePath`, `tune/score.rs` checks the run and the focus |
 | Shader archives by the engine (`Invoke-ShaderArchive`) | `shaders/archive.rs` runs `jaxe.exe shader-archive`. Archives of the old kind can still be read |
 | A cache inside the install or the other way round | `shaders/folder.rs` |
+| The history of drawn pipelines for a new cache folder (`Import-PipelineHistory`) | `shaders/history.rs` runs `jaxe.exe take-pipeline-lists`. Both launchers share `%LOCALAPPDATA%\jaxe\last-cache.txt` |
 | Details of a crash, names of cards in a report | `reports/{look,crash,headline,logs}.rs` |
 | Theme *Windows* | `window.rs` reads the light or dark setting, `src/theme/theme.ts` follows it |
 

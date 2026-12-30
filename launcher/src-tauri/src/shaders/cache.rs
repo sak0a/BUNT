@@ -8,6 +8,7 @@ use std::io::{self, ErrorKind};
 use std::path::{Path, PathBuf};
 
 use super::folder;
+use super::history;
 use super::merge::{absorb, copy_newer, is_inside, overlap, real, same_drive};
 use crate::ctx::Ctx;
 use crate::files;
@@ -37,7 +38,8 @@ pub fn initialize_cache(ctx: &Ctx, ui: &dyn Ui) -> Done {
             ignore_errors(absorb(&old, &cache, &|| ui.check()))?;
         }
     }
-    add_pack(ctx, &cache, ui)
+    add_pack(ctx, &cache, ui)?;
+    history::take_over(ctx, &cache, ui)
 }
 
 /// What to do with the `cache` folder of an install from before the shared one.
@@ -131,6 +133,7 @@ pub(super) fn reset(ctx: &Ctx, ui: &dyn Ui) -> Done {
     let old = set_aside(ctx, ui)?;
     // What a move has left somewhere must not come back into the new cache.
     folder::forget(ctx)?;
+    history::forget(ctx);
     ui.say(Kind::Info, vec![text!("msg.shaderReset", &old.display())]);
     Ok(())
 }

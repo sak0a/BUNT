@@ -309,7 +309,7 @@ Both use **System → [Shader build threads](docs/shader-workers.md)**. Leave it
 
 **You can keep the cache when updating.** Jaxe rebuilds affected shaders as needed. On **Play → This PC**, the cache total includes more than shaders. Hover over the size to see shaders, pipelines, decoded game data (`dstorage`) and other files.
 
-To free up space on the current drive, close the game and use **Shaders → Shader Cache Folder** to move the whole cache to another drive without recompiling. **Fix Shaders** keeps a backup of the entire cache, so rebuilding can use more space.
+To free up space on the current drive, close the game and use **Shaders → Shader Cache Folder** to move the whole cache to another drive without recompiling. A cache folder that was never played with, such as one of a new installation, gets the lists of the pipelines you drew before from the folder last played with, so they are ready before play again. No compiled code is copied. `JAXE_TAKE_LISTS=0` in the advanced switches leaves it empty, and `jaxe.exe take-pipeline-lists <from> <to>` adds them to a folder that is in use. **Fix Shaders** keeps a backup of the entire cache, so rebuilding can use more space.
 
 ### Manage or repair the cache
 
