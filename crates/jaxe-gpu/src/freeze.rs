@@ -341,6 +341,23 @@ static RESET_BY: AtomicU32 = AtomicU32::new(0);
 static RESET_ASKED: AtomicU64 = AtomicU64::new(0);
 const RESET_WHO: [&str; 3] = ["the title", "the upscaler's settings", "after a load"];
 
+/// Whether the reset that began `at` (0: none) belongs to the frame after the
+/// present that ended at `since`. One that follows it at once can begin in the
+/// same microsecond.
+fn in_frame(at: u64, since: u64) -> bool {
+    at != 0 && at >= since
+}
+
+/// How long before `end` the reset began, if it did in the frame from `begin`
+/// to `end`, or else whether that frame came soon after the one it was in,
+/// which was `done` then (0: none).
+fn beside_reset(at: u64, done: u64, begin: u64, end: u64) -> (Option<u64>, bool) {
+    if in_frame(at, begin) && at <= end {
+        return (Some(end - at), false);
+    }
+    (None, done != 0 && done <= end && begin < done + AFTER_RESET_US)
+}
+
 /// The layer asks the title for its frame reset after a load.
 pub fn reset_asked() {
     RESET_ASKED.store(now_us().max(1), Relaxed);
@@ -425,7 +442,7 @@ pub(crate) fn presented(
     let end = now_us().max(1);
     let drew = DRAWS.frame(drawn);
     let since = PRESENT_AT.load(Relaxed);
-    if RESET_AT.load(Relaxed) > since {
+    if in_frame(RESET_AT.load(Relaxed), since) {
         RESET_DONE.store(end, Relaxed);
     }
     if let Some(us) = interval {
@@ -703,11 +720,7 @@ impl Watcher {
         };
         let busiest = e.busiest();
         let (at, done) = (RESET_AT.load(Relaxed), RESET_DONE.load(Relaxed));
-        let reset_us = (begin < at && at <= f.end).then(|| f.end - at);
-        let after_reset = reset_us.is_none()
-            && done != 0
-            && done <= f.end
-            && begin < done + AFTER_RESET_US;
+        let (reset_us, after_reset) = beside_reset(at, done, begin, f.end);
         let reset = reset_us.is_some() || after_reset;
         let facts = Facts {
             interval_us: f.interval_us,
@@ -1140,6 +1153,22 @@ mod tests {
         // What the poll knows stays: a paused map draws little too.
         assert_eq!(behind("paused", 22), "paused");
         assert_eq!(behind("loading", 2_400), "loading");
+    }
+
+    /// A fast processor begins the reset in the microsecond in which the
+    /// present before it ended.
+    #[test]
+    fn a_reset_belongs_to_the_frame_it_began_in_to_the_microsecond() {
+        assert!(in_frame(500, 500) && in_frame(501, 500) && !in_frame(499, 500));
+        assert!(!in_frame(0, 0), "no reset yet, and no present");
+        assert_eq!(beside_reset(500, 0, 500, 900), (Some(400), false));
+        assert_eq!(beside_reset(901, 0, 500, 900), (None, false));
+        assert_eq!(beside_reset(0, 0, 0, 900), (None, false));
+        // It began just before the interval that the present tells of.
+        assert_eq!(beside_reset(499, 900, 500, 900), (None, true));
+        let late = 900 + AFTER_RESET_US;
+        assert_eq!(beside_reset(499, 900, late - 1, late + 9), (None, true));
+        assert_eq!(beside_reset(499, 900, late, late + 9), (None, false));
     }
 
     #[test]
