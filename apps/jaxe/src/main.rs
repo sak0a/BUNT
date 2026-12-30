@@ -559,9 +559,8 @@ fn main() -> Result<()> {
         Command::Precompile => {
             let began = std::time::Instant::now();
             let cfg = jaxe_core::Config::load()?;
-            jaxe_hle::modules::d3d12x::use_shader_cache(cfg.cache_subdir("shaders")?);
-            jaxe_hle::modules::d3d12x::shader_replace::open().map_err(anyhow::Error::msg)?;
-            let n = jaxe_hle::modules::d3d12x::precompile().map_err(anyhow::Error::msg)?;
+            let n = jaxe_hle::modules::d3d12x::precompile_in(cfg.cache_subdir("shaders")?)
+                .map_err(anyhow::Error::msg)?;
             jaxe_gpu::shader_cache::audit_result()?;
             // The cache builds its first snapshot as shaders are read. Only
             // `pack-shaders` should walk every past translation and rebuild it.

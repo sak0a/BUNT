@@ -33,7 +33,7 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 /// Says to a process of ours what it is to do. Only [`supervise`] sets it.
 const ROLE: &str = "JAXE_PRECOMPILE_ROLE";
 const RESTARTS: u32 = 2;
-const OTHERS: Duration = Duration::from_secs(30);
+const OTHERS: Duration = Duration::from_secs(if cfg!(test) { 1 } else { 30 });
 
 /// What a process of the pass does.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -239,6 +239,12 @@ impl Watch {
     }
 }
 
+/// Ends this process behind what it said last (`super::super::logged`).
+fn leave(code: i32) -> ! {
+    jaxe_core::logging::flush();
+    std::process::exit(code)
+}
+
 /// Ends this process at once: there is nothing of the driver's to lose, and calls
 /// into it still run.
 fn ended(code: i32) -> ! {
@@ -270,7 +276,7 @@ pub(in crate::pipeline) fn say_sample(created: u64) -> ! {
         slow,
         "precompile check: a sample created from its blobs"
     );
-    std::process::exit(verdict(created as usize, timed, slow))
+    leave(verdict(created as usize, timed, slow))
 }
 
 fn verdict(created: usize, timed: usize, slow: usize) -> i32 {
@@ -474,7 +480,10 @@ pub(in crate::pipeline) fn take_over() {
     if !asked() {
         return;
     }
-    if crate::host::on_wine() || !amd_card() {
+    let fits = !crate::host::on_wine() && amd_card();
+    #[cfg(test)]
+    let fits = fits || std::env::var_os("JAXE_TEST_CHECK_CARD").is_some();
+    if !fits {
         tracing::info!("precompile check: not for this card (JAXE_PRECOMPILE_CHECK)");
         return;
     }
@@ -502,7 +511,7 @@ pub(in crate::pipeline) fn take_over() {
         })
     };
     if let Some(code) = have_it_done(&files, others, |role| family.run(&mut command(role))) {
-        std::process::exit(code);
+        leave(code);
     }
 }
 

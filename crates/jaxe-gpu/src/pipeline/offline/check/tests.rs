@@ -381,3 +381,61 @@ fn a_process_the_driver_keeps_nothing_of_ends_early_and_another_does_it() {
         (77, before.modified().unwrap())
     );
 }
+
+/// The way of the real pass, from its first call to the end of its processes, with a
+/// stand-in for the driver and for the work: what each says at its end is in the log.
+#[test]
+fn what_is_said_at_the_end_is_in_the_log() {
+    const TEST: &str = "what_is_said_at_the_end_is_in_the_log";
+    const CACHE: &str = "JAXE_TEST_CHECK_CACHE";
+    if let Some(shaders) = std::env::var_os(CACHE).map(PathBuf::from) {
+        jaxe_core::logging::init();
+        // (Its thread runs, as after minutes of a pass.)
+        tracing::info!(role = role().text(), "a process of the pass");
+        std::thread::sleep(Duration::from_millis(100));
+        match role() {
+            Role::Plain => {
+                let done = crate::pipeline::precompile_in(shaders);
+                panic!("others do it, and this one ends behind them: {done:?}");
+            }
+            Role::Sample => {
+                (0..SAMPLE).for_each(|_| note(true, Duration::ZERO));
+                say_sample(SAMPLE as u64);
+            }
+            _ => {
+                crate::pipeline::logged(|| tracing::info!("the last line of the pass"));
+                std::process::exit(0);
+            }
+        }
+    }
+    let folder = Folder::new("way");
+    let (shaders, own) = (folder.0.join("cache/shaders"), folder.0.join("own"));
+    fs::create_dir_all(&shaders).unwrap();
+    fs::create_dir_all(&own).unwrap();
+    let log = folder.0.join("log");
+    let status = again(TEST)
+        .env(CACHE, &shaders)
+        .env("JAXE_PRECOMPILE_CHECK", "1")
+        .env("JAXE_TEST_CHECK_CARD", "1")
+        .env("JAXE_SHADER_REPLACE", &own)
+        .env("LOCALAPPDATA", &folder.0)
+        .env("NO_COLOR", "1")
+        .env_remove("JAXE_LOG")
+        .stdout(std::process::Stdio::null())
+        .stderr(fs::File::create(&log).unwrap())
+        .status()
+        .unwrap();
+    let log = fs::read_to_string(log).unwrap();
+    assert_eq!(status.code(), Some(0), "{log}");
+    let mut missing = Vec::new();
+    for line in [
+        "the last line of the pass",
+        "a sample created from its blobs",
+        "what the driver kept of the prepared pipelines",
+    ] {
+        if log.matches(line).count() != 1 {
+            missing.push(line);
+        }
+    }
+    assert!(missing.is_empty(), "{missing:?}: {log}");
+}
