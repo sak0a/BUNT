@@ -122,19 +122,55 @@ pub fn init() {
         .try_init();
 }
 
-/// Lines not yet written, and whether [`Lines`]' thread is at one.
-static WAITING: Mutex<(VecDeque<Vec<u8>>, bool)> = Mutex::new((VecDeque::new(), false));
-/// A line came; the last one is written.
+/// The lines not yet written, and how far [`Lines`]' thread is.
+#[derive(Default)]
+struct Waiting {
+    lines: VecDeque<Vec<u8>>,
+    /// Lines handed in and lines written, since the start.
+    came: u64,
+    written: u64,
+    /// The last line a warning stopped waiting for ([`WARNING_WAITS`]).
+    given_up: u64,
+}
+
+impl Waiting {
+    fn add(&mut self, line: &[u8]) -> u64 {
+        self.lines.push_back(line.to_vec());
+        self.came += 1;
+        self.came
+    }
+}
+
+static WAITING: Mutex<Waiting> =
+    Mutex::new(Waiting { lines: VecDeque::new(), came: 0, written: 0, given_up: 0 });
+/// A line came; one is written.
 static CAME: Condvar = Condvar::new();
 static WRITTEN: Condvar = Condvar::new();
 
+/// How long a warning waits for the file. A write takes microseconds, but
+/// now and then a tenth of a second and more, and most warnings are said on
+/// a frame's thread, which stood that long, for two seconds and longer
+/// behind a file that hangs.
+const WARNING_WAITS: Duration = Duration::from_millis(20);
+
 /// Writes the log on a thread of its own: a write to the log's file now and
 /// then takes a tenth of a second, and the threads that log are a frame's.
-/// A warning or error is on the file when its call returns, with all before
-/// it, for the case that nothing runs after it.
+/// An error is on the file when its call returns, with all before it, for
+/// the case that nothing runs after it. So is a warning, unless the file
+/// takes longer than [`WARNING_WAITS`]: the thread then writes it behind it.
 struct Lines;
 struct Line {
-    at_once: bool,
+    when: When,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum When {
+    /// By the thread, in its turn.
+    Later,
+    /// As that, and waited for a moment.
+    Soon,
+    /// By the caller, behind all lines before it.
+    Now,
 }
 
 /// Whether the thread runs (else every line is written by its caller).
@@ -144,54 +180,82 @@ fn thread() -> bool {
         let write = || {
             let mut waiting = lock();
             loop {
-                let Some(line) = waiting.0.pop_front() else {
-                    waiting.1 = false;
-                    WRITTEN.notify_all();
+                let Some(line) = waiting.lines.pop_front() else {
                     waiting = CAME.wait(waiting).unwrap_or_else(|e| e.into_inner());
                     continue;
                 };
-                waiting.1 = true;
                 drop(waiting);
                 let _ = std::io::stderr().write_all(&line);
                 waiting = lock();
+                waiting.written += 1;
+                WRITTEN.notify_all();
             }
         };
         std::thread::Builder::new().name("jaxe-log".into()).spawn(write).is_ok()
     })
 }
 
-fn lock() -> std::sync::MutexGuard<'static, (VecDeque<Vec<u8>>, bool)> {
+fn lock() -> std::sync::MutexGuard<'static, Waiting> {
     WAITING.lock().unwrap_or_else(|e| e.into_inner())
 }
 
 /// Waits until the lines logged so far are written, two seconds at most.
 /// Call before the process ends.
 pub fn flush() {
-    let busy = |w: &mut (VecDeque<Vec<u8>>, bool)| !w.0.is_empty() || w.1;
-    drop(WRITTEN.wait_timeout_while(lock(), Duration::from_secs(2), busy));
+    let waiting = lock();
+    let last = waiting.came;
+    let limit = Duration::from_secs(2);
+    drop(WRITTEN.wait_timeout_while(waiting, limit, |w| w.written < last));
+}
+
+/// Hands `line` to the thread and waits a moment until it is written. Not
+/// again while the file still hangs at a line a warning gave up on.
+fn soon(line: &[u8]) {
+    let mut waiting = lock();
+    let mine = waiting.add(line);
+    CAME.notify_one();
+    if waiting.written < waiting.given_up {
+        return;
+    }
+    let (mut waiting, _) = WRITTEN
+        .wait_timeout_while(waiting, WARNING_WAITS, |w| w.written < mine)
+        .unwrap_or_else(|e| e.into_inner());
+    if waiting.written < mine {
+        waiting.given_up = mine;
+    }
 }
 
 impl<'a> tracing_subscriber::fmt::MakeWriter<'a> for Lines {
     type Writer = Line;
 
     fn make_writer(&'a self) -> Line {
-        Line { at_once: true }
+        Line { when: When::Now }
     }
 
     fn make_writer_for(&'a self, meta: &tracing::Metadata<'_>) -> Line {
-        Line { at_once: *meta.level() <= tracing::Level::WARN || !thread() }
+        let when = match *meta.level() {
+            tracing::Level::ERROR => When::Now,
+            _ if !thread() => When::Now,
+            tracing::Level::WARN => When::Soon,
+            _ => When::Later,
+        };
+        Line { when }
     }
 }
 
 impl Write for Line {
     fn write(&mut self, line: &[u8]) -> std::io::Result<usize> {
-        if self.at_once {
-            flush();
-            // An error here would make the subscriber print it, and panic.
-            let _ = std::io::stderr().write_all(line);
-        } else {
-            lock().0.push_back(line.to_vec());
-            CAME.notify_one();
+        match self.when {
+            When::Now => {
+                flush();
+                // An error here would make the subscriber print it, and panic.
+                let _ = std::io::stderr().write_all(line);
+            }
+            When::Soon => soon(line),
+            When::Later => {
+                lock().add(line);
+                CAME.notify_one();
+            }
         }
         Ok(line.len())
     }
@@ -209,10 +273,81 @@ mod tests {
     fn a_flush_waits_for_every_line() {
         assert!(thread());
         for _ in 0..100 {
-            Line { at_once: false }.write_all(b"").unwrap();
+            Line { when: When::Later }.write_all(b"").unwrap();
         }
+        let last = lock().came;
         flush();
-        let waiting = lock();
-        assert!(waiting.0.is_empty() && !waiting.1);
+        assert!(lock().written >= last);
+    }
+
+    /// The log's reader hangs, as a slow disk does. A frame's thread that
+    /// warns goes on, and nothing is lost or out of order once it reads.
+    #[test]
+    fn a_warning_does_not_wait_for_a_file_that_hangs() {
+        use std::io::{BufRead, Read};
+        const CHILD: &str = "JAXE_TEST_LOG_HANGS";
+        if std::env::var_os(CHILD).is_some() {
+            init();
+            let warned = |n: u32| {
+                let began = std::time::Instant::now();
+                tracing::warn!(n, "a warning");
+                began.elapsed().as_millis()
+            };
+            println!("free {}", warned(0));
+            // More than a pipe holds.
+            for i in 0..3000 {
+                tracing::info!(i, "a line of some eighty characters to fill what the pipe can hold of them");
+            }
+            println!("first {}", warned(1));
+            println!("burst {}", (2..50).map(warned).sum::<u128>());
+            let mut go = String::new();
+            std::io::stdin().read_line(&mut go).unwrap();
+            tracing::error!("the end");
+            return;
+        }
+        let mut child = std::process::Command::new(std::env::current_exe().unwrap())
+            .args(["--exact", "--nocapture", "logging::tests::a_warning_does_not_wait_for_a_file_that_hangs"])
+            .env(CHILD, "1")
+            .env("JAXE_LOG", "info")
+            .env("NO_COLOR", "1")
+            .stdin(std::process::Stdio::piped())
+            .stdout(std::process::Stdio::piped())
+            .stderr(std::process::Stdio::piped())
+            .spawn()
+            .unwrap();
+        let out = std::io::BufReader::new(child.stdout.take().unwrap());
+        let (tx, rx) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            for line in out.lines().map_while(Result::ok) {
+                if let Some((name, ms)) = line.split_once(' ')
+                    && let Ok(ms) = ms.parse::<u64>()
+                {
+                    let _ = tx.send((name.to_owned(), ms));
+                }
+            }
+        });
+        let took = |name: &str| {
+            let (said, ms) = rx.recv_timeout(Duration::from_secs(8)).unwrap_or_else(|_| panic!("{name}: held"));
+            assert_eq!(said, name);
+            ms
+        };
+        took("free");
+        let (first, burst) = (took("first"), took("burst"));
+        // Now it is read.
+        let mut err = child.stderr.take().unwrap();
+        let log = std::thread::spawn(move || {
+            let mut all = String::new();
+            err.read_to_string(&mut all).unwrap();
+            all
+        });
+        child.stdin.take().unwrap().write_all(b"go\n").unwrap();
+        assert!(child.wait().unwrap().success());
+        let log = log.join().unwrap();
+        assert!(first < 1000 && burst < 1000, "first {first} ms, the burst after it {burst} ms");
+        let warnings: Vec<_> = log.lines().filter(|l| l.contains("a warning n=")).collect();
+        assert_eq!(warnings.len(), 50);
+        assert!(warnings[49].ends_with("n=49"));
+        assert_eq!(log.lines().filter(|l| l.contains("eighty characters")).count(), 3000);
+        assert!(log.lines().last().unwrap().contains("the end"));
     }
 }
