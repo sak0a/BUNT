@@ -142,6 +142,25 @@ fn a_long_frame_has_a_line_of_what_was_sent_and_worked_in_it() {
     jaxe_core::logging::flush();
 }
 
+/// With the panel open and no `JAXE_CARD_CLOCK=1` nobody notes when a queue stands at the other's
+/// work: those times are left out, and are not a measured zero.
+#[test]
+fn times_that_nobody_measures_are_left_out() {
+    if let Some(log) = crate::host::test_card::apart_log(&[("JAXE_LOG", "info"), ("NO_COLOR", "1")]) {
+        let rows: Vec<_> = log.lines().filter(|l| l.contains("frame tail frame=")).collect();
+        assert_eq!(rows.len(), 2, "{log}");
+        assert!(rows[0].contains("card_idle_us=10 behind_us=20 stood_us=30 graphics_idle_us=70 "), "{log}");
+        assert!(rows[1].contains(" both_us=40 graphics_held_us=0 compute_held_us=60 graphics_idle_us=70 "), "{log}");
+        return;
+    }
+    jaxe_core::logging::init();
+    for held in [false, true] {
+        let clock = Some([10, 20, 30, 40, 0, 60, 70, 80]);
+        Tail { clock, held, ..Tail::default() }.log(1);
+    }
+    jaxe_core::logging::flush();
+}
+
 /// The cycles of a thread that works are most of the time it had, and none of one that waits.
 /// (Wine does not count them. There a frame has no time of its threads.)
 #[test]

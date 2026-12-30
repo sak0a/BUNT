@@ -2582,6 +2582,13 @@ pub(crate) fn trace_clock() -> Option<[u64; 8]> {
     Some(clock_so_far(counted, &state, std::time::Instant::now(), worked()))
 }
 
+/// Whether the clock also notes how long a queue stands at a wait for the
+/// other. Without that the times of [`trace_clock`] from the fourth to the
+/// sixth are no times: the panel alone does not ask for them.
+pub(crate) fn clock_has_held_times() -> bool {
+    Host::card_clock_held_enabled()
+}
+
 /// `counted` with the stretches of `state` that are open at `now`.
 fn clock_so_far(counted: [u64; 8], state: &ClockState, now: std::time::Instant, worked: u64) -> [u64; 8] {
     let [mut idle, mut behind, stood, mut both, mut graphics, mut compute, mut no_graphics, mut no_compute] = counted;

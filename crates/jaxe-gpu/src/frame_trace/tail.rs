@@ -200,6 +200,8 @@ struct Counts {
 pub(crate) struct Tail {
     /// As `crate::host::trace_clock` has them.
     clock: Option<[u64; 8]>,
+    /// Its fourth to sixth were measured ([`crate::host::clock_has_held_times`]).
+    held: bool,
     submissions: [u64; 2],
     counted: [u64; WHATS],
     /// Processor time (us), by [`crate::freeze::Role`]. None where the part is another's too, or
@@ -257,6 +259,7 @@ impl Reader {
         let tail = self.before.replace(now).map(|before| {
             let mut tail = Box::new(now.since(&before));
             tail.read_us = self.read_us;
+            tail.held = crate::host::clock_has_held_times();
             tail.tick_ago_us = crate::freeze::tick_ago_us(now.at_us);
             if long {
                 tail.work = crate::freeze::worked_in(now.at_us.saturating_sub(interval.into()), now.at_us);
@@ -291,6 +294,7 @@ impl Reader {
 impl Tail {
     pub(super) fn log(&self, frame: u64) {
         let clock = |i: usize| self.clock.map(|c| c[i]);
+        let held = |i: usize| clock(i).filter(|_| self.held);
         let n = |what: What| self.counted[what as usize];
         let [update, render, submit, events, queues] = self.threads;
         tracing::info!(
@@ -298,9 +302,9 @@ impl Tail {
             card_idle_us = clock(0),
             behind_us = clock(1),
             stood_us = clock(2),
-            both_us = clock(3),
-            graphics_held_us = clock(4),
-            compute_held_us = clock(5),
+            both_us = held(3),
+            graphics_held_us = held(4),
+            compute_held_us = held(5),
             graphics_idle_us = clock(6),
             compute_idle_us = clock(7),
             submissions = self.submissions[0],
