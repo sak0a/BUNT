@@ -2898,6 +2898,33 @@ pub(crate) fn line(frames: f64) {
 mod burst_tests {
     use super::*;
 
+    #[test]
+    fn ended_views_wait_for_every_possible_owner_in_any_finish_order() {
+        // Use local queues and empty sets. A set's drop still updates global counters.
+        if crate::host::test_card::apart_with(&[]) {
+            return;
+        }
+        for mask in 0..1_u32 << 6 {
+            let mut order = Order {
+                serial: 6,
+                live: (1..=6).filter(|i| mask & (1 << (i - 1)) != 0).collect(),
+                ended: (0..=6)
+                    .map(|stamp| (stamp, Ended::Set(SetInner::default())))
+                    .collect(),
+            };
+            for finish in [0, 3, 5, 1, 4, 2, 6] {
+                order.live.remove(&finish);
+                let before = order.ended.len();
+                let released = order.ready();
+                let expected: Vec<_> = (0..=6)
+                    .filter(|s| order.live.iter().any(|owner| owner <= s))
+                    .collect();
+                assert_eq!(before, released.len() + expected.len(), "mask {mask}");
+                assert!(order.ended.iter().map(|(s, _)| *s).eq(expected));
+            }
+        }
+    }
+
     // Own the process. Renderer tests share the change log and the runtime flag is read once.
     #[test]
     fn streaming_burst_preserves_heap_history_and_bounds_individual_lookups() {
