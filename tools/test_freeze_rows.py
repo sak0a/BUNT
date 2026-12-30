@@ -52,20 +52,43 @@ class FreezeRows(unittest.TestCase):
         self.assertNotIn("Secret", text)
         self.assertRegex(text, r"play +stage:frame_wait +1 +200 +200 +0 +1 +1")
 
-    def test_the_controller_thread_tells_a_held_process_from_held_frame_threads(self):
+    def test_a_poll_peak_is_interval_context_for_every_frame_beside_it(self):
+        slow = trace_line(T, 9, 200_000, stages={"execute": 900})
+        later = trace_line(T + 1000, 40, 500_000, stages={"execute": 900})
+        covered = trace_line(T + 2000, 90, 200_000, stages={"land": 120_000})
+        peak = info(T + 3000, "jaxe_hle::modules::gameinput::stats",
+                    'input starvation candidates gap_us=190000 suspect="poll scheduling" extra="private text"')
+        listed, text = rows(slow, later, covered, peak)
+        self.assertEqual([(f["fits"], f["poll_ms"]) for f in listed],
+                         [("outside", 190), ("outside", 190), ("stage:land", 190)])
+        self.assertRegex(text, r"play +outside +2 +700 +500")
+        self.assertIn("interval peak", text)
+        self.assertNotIn("private text", text)
+
+    def test_no_poll_sample_leaves_the_gap_unknown(self):
         def poll(ms, gap, suspect="poll scheduling"):
             return info(ms, "jaxe_hle::modules::gameinput::stats",
                         f'input starvation candidates gap_us={gap} suspect="{suspect}" phase_peak_us=[120, 9, 1, 3, 0]')
         freeze = trace_line(T, 9, 200_000, stages={"execute": 900})
-        for lines, wanted in (((poll(T + 3000, 190_000),), "process held"),
-                              ((poll(T + 3000, 30_000),), "process ran"),
-                              # Of another five seconds, and one whose own work took the time.
-                              ((poll(T - 100, 190_000),), "process ran"),
-                              ((poll(T + 9000, 190_000),), "process ran"),
-                              ((poll(T + 3000, 190_000, "device sampling"),), "outside"),
-                              ((), "outside")):
-            listed, _ = rows(*sorted((freeze, *lines)))
-            self.assertEqual([f["fits"] for f in listed], [wanted], lines)
+        for sample in (None, poll(T - 100, 190_000), poll(T + 9000, 190_000),
+                       poll(T + 3000, 190_000, "device sampling"), poll(T + 3000, "missing")):
+            with self.subTest(sample=sample):
+                listed, text = rows(*sorted([freeze, sample] if sample else [freeze]))
+                self.assertIsNone(listed[0]["poll_ms"])
+                self.assertEqual(listed[0]["fits"], "outside")
+                self.assertRegex(text, r"outside +150 +- +0 ")
+
+    def test_a_quiet_report_ends_the_interval_before_a_later_peak(self):
+        target = "jaxe_hle::modules::gameinput::stats"
+        report = "controller: peak reading age and poll gap (not display latency) reads=7 age_us=123 gap_us={}"
+        lines = (trace_line(T, 9, 200_000, stages={"execute": 900}),
+                 info(T + 100, target, report.format(900)),
+                 trace_line(T + 1000, 40, 200_000, stages={"execute": 900}),
+                 info(T + 5050, target, 'input starvation candidates gap_us=200000 suspect="poll scheduling"'),
+                 info(T + 5050, target, report.format(200_000)))
+        for form in (str, coloured):
+            listed, _ = rows(*map(form, lines))
+            self.assertEqual([(f["fits"], f["poll_ms"]) for f in listed], [("outside", None), ("outside", 200)])
 
     def test_a_named_freeze_goes_before_what_the_row_fits(self):
         named = ("freeze frame={} cause=title_cpu interval_us={} share_pct=80 at_s=9 phase=paused draws=7 "
@@ -107,6 +130,7 @@ class FreezeRows(unittest.TestCase):
             "jaxe-hle/src/modules/dstorage/store.rs", "jaxe-gpu/src/overlay/threads.rs", "jaxe-hle/src/modules/gameinput/stats.rs"))
         for text in [words for _, words, _ in freeze_rows.MARKS] + ["heaps made while their taker waited",
                                                                    "hardware sample {line}", "input starvation candidates",
+                                                                   "controller: peak reading age and poll gap",
                                                                    '"poll scheduling"', '"dstorage store: read"',
                                                                    '"dstorage store: written"', "since_start_mib"]:
             self.assertIn(text, source)

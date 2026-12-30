@@ -18,8 +18,8 @@ WORLD_DRAWS = 500  # as capture::WORLD_DRAWS: fewer show a loading screen, a men
 RESET_MS = 3000  # what a frame reset threw away is made again in the seconds after it
 NEAR_MS = 300  # a line is written a moment after what it tells
 SAMPLE_MS = 6000  # the PC is sampled every five seconds
-# The thread that polls the controllers has no part in a frame. Every five seconds it tells its longest gap,
-# if that is over 16 ms: one as long as a freeze says that the process, or the PC, stood as a whole.
+# The controller reports its longest poll gap roughly every five seconds when it exceeds 16 ms.
+# Its timestamp belongs to the report. Several frames may share the same peak.
 POLL_MS = 5500
 # Lines that stand beside freezes: a word for each, its text and the field that gives its length.
 MARKS = (("save", "game save: update written", "ms"),
@@ -73,6 +73,10 @@ def read(text):
         elif message.startswith("input starvation candidates"):
             row = fields(message)
             log["gaps"].append((at, whole(row, "gap_us") / 1000 if row.get("suspect") == "poll scheduling" else None))
+        elif message.startswith("controller: peak reading age and poll gap"):
+            # stats::report writes any candidate first. This also ends a quiet
+            # interval, so a later report's peak cannot fill in for it.
+            log["gaps"].append((at, None))
         if level in ("WARN", "ERROR"):
             log["marks"].append((at, at, "warning"))
         for word, words, length in MARKS:
@@ -104,9 +108,12 @@ def explain(row, after):
 
 
 def polled(log, end):
-    """The controller thread's longest gap around a freeze: 0 without a line, None where it cannot tell."""
-    after = next((gap for at, gap in log["gaps"] if end <= at <= end + POLL_MS), 0)
-    return after if log["gaps"] else None
+    """The first nearby report's poll scheduling peak, if available."""
+    for at, gap in log["gaps"]:
+        if end <= at <= end + POLL_MS:
+            # A scheduling candidate always exceeds 16 ms. Zero means a missing or invalid field.
+            return gap or None
+    return None
 
 
 def freezes(log, least_us):
@@ -137,8 +144,6 @@ def freezes(log, least_us):
             phase = "background"
         fits = explain(row, after) if row["stages"] or "prepare_us" in row else "not traced"
         gap = polled(log, end)
-        if fits == "outside" and gap is not None:
-            fits = "process held" if gap * 2 >= end - begin else "process ran"
         listed.append(dict(
             at_s=(begin - log["first"]) / 1000, frame=frame, ms=row["interval_us"] / 1000, phase=phase,
             draws=row.get("draws", 0), draws_before=max(before) if before else None,
@@ -163,6 +168,8 @@ def report(listed, log, name):
                      f"{dash(f['draws_before'], 'd'):>6} {said:<19} {dash(f['gpu_ms'], '.0f'):>6} "
                      f"{dash(f['poll_ms'], '.0f'):>7} {f['compiled']:4} {f['storage_mb']:7.1f} {f['free_mib'] or '-':>8} {f['reads'] or '-':>7} "
                      f"{stages}{' | ' + near if near else ''}".rstrip())
+    if any(f["poll_ms"] is not None for f in listed):
+        lines.append("poll_ms shows a nearby report's interval peak. The log does not say when the gap occurred.")
     groups = defaultdict(list)
     for f in listed:
         groups[f["phase"], f["cause"] or f["fits"]].append(f)
