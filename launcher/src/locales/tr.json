@@ -836,7 +836,7 @@
   "sw.JAXE_APU_WORKERS": "Ses: Opus çözme işlemi oyunun iş parçacığı yerine kendi zaman-kritik iş parçacığımızda çalışır (0-4 iş parçacığı, 0 = kapalı). Ses cızırtısı için.",
   "sw.JAXE_ASTRA_RETICLE_RELAY": "Nişangâh aktarımı (Guru#3934). Auto, 1 ve extended, Windows'ta Wave64 ile RX 6000, 7000 ve 9000 üzerinde bilinen iki nişangâhı da dener. Kapatmak için 0, RX 9000'in ilk çifti için standard kullanın. JAXE_AMD_LEAVE_OUT ayarını boş bırakın.",
   "sw.JAXE_BARRIER_RANGE_DEDUP": "Aynı doku parçaları için tekrarlanan GPU bariyerlerinin atlanmasını kapatır (varsayılan olarak açık; JAXE_BARRIER_DEDUP=0 ile de kapanır).",
-  "sw.JAXE_BATCH_SIGNALS": "Test: GPU işi karta daha az, daha büyük yığınlar halinde gönderilir (daha az eşitleme noktası). Ölçüm süresince varsayılan kapalı.",
+  "sw.JAXE_BATCH_SIGNALS": "Test: GPU işi karta daha az, daha büyük yığınlar halinde gönderilir (daha az eşitleme noktası). Ölçülene kadar kapalı (0).",
   "sw.JAXE_BORDERLESS": "1 oyunun kendi ayarı yerine borderless'ı zorlar; Windowed için 0. Alt+Enter oyunda yine de geçiş yapar.",
   "sw.JAXE_BORDERLESS_SHORT": "Pencere 1 px kısa (240Hz+ DSC monitörler için No Signal düzeltmesi). Biraz daha az akıcı; görev çubuğu görünebilir.",
   "sw.JAXE_CABLE_BARRIER": "RX 7900 XT/XTX profili, kabloları tam kalınlıkta çizmek için full8 ile her sekiz doğrudan çağrıda bir bariyer uygular. full her çağrıda bariyer uygular, 1 yalnızca eşitler, 0 kapatır. FPS düşebilir.",

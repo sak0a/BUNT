@@ -2116,12 +2116,62 @@
     {
       "name": "JAXE_BATCH_SIGNALS",
       "example": "1",
-      "unset": ""
+      "unset": "1"
     },
     {
       "name": "JAXE_PIECES_DIRECT",
       "example": "1",
       "unset": ""
+    },
+    {
+      "name": "JAXE_PIECES_QUEUE",
+      "example": "0",
+      "unset": "1"
+    },
+    {
+      "name": "JAXE_NATIVE_TRIALS",
+      "example": "0",
+      "unset": "1"
+    },
+    {
+      "name": "JAXE_NATIVE_BINDINGS",
+      "example": "0",
+      "unset": "1"
+    },
+    {
+      "name": "JAXE_NATIVE_SLOTS",
+      "example": "0",
+      "unset": "1"
+    },
+    {
+      "name": "JAXE_NATIVE_DYNAMIC",
+      "example": "0",
+      "unset": "1"
+    },
+    {
+      "name": "JAXE_NATIVE_FIXED",
+      "example": "0",
+      "unset": "1"
+    },
+    {
+      "name": "JAXE_FED_HEAP_HIGH",
+      "example": "1",
+      "unset": "1"
+    },
+    {
+      "name": "JAXE_SMEM_VEC",
+      "example": "1",
+      "unset": "1"
+    },
+    {
+      "name": "JAXE_GROUP_BARRIER_LISTS",
+      "example": "1",
+      "unset": "1"
+    },
+    {
+      "name": "JAXE_RECENT_PIPELINES",
+      "example": "1",
+      "unset": "1"
     },
     {
       "name": "JAXE_PRIORITY_BOOST",
@@ -2455,6 +2505,11 @@
     },
     {
       "name": "JAXE_RELAY_COPY_QUEUE",
+      "example": "1",
+      "unset": ""
+    },
+    {
+      "name": "JAXE_RETAIN_GEOMETRY",
       "example": "1",
       "unset": ""
     },

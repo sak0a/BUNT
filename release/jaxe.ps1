@@ -54,9 +54,10 @@ function Open-NextLauncher([string]$Program, [int]$Seconds = 25) {
 }
 # Features that wait for their measurement (Get-Launch). What the environment says about them is a choice, also for
 # BUNT.exe. After an update it has the switches of the older launcher's last game instead, which are nobody's choice.
-$HeldSwitches = 'JAXE_ADAPTIVE_FSR','JAXE_ALIAS_SHARE','JAXE_BC7_DISK','JAXE_COPY_SHARED_BUDGET','JAXE_DYNAMIC_ASYNC','JAXE_FOG_DEFAULT',
-    'JAXE_MIP_SAMPLE_SHADER','JAXE_MIP_TILES','JAXE_NATIVE_RENDER','JAXE_PREPARE_AHEAD','JAXE_RDNA4','JAXE_RELAY_COPY_QUEUE',
-    'JAXE_ROAD_GRADIENTS','JAXE_SPARSE_UNMAP_BATCH','JAXE_TRANSFER_LANES','JAXE_TRANSLATE_DEMAND','JAXE_UPSCALER_BIAS','JAXE_VRR_HZ',
+$HeldSwitches = 'JAXE_ADAPTIVE_FSR','JAXE_ALIAS_SHARE','JAXE_BATCH_SIGNALS','JAXE_BC7_DISK','JAXE_COPY_SHARED_BUDGET','JAXE_DYNAMIC_ASYNC',
+    'JAXE_FED_HEAP_HIGH','JAXE_FOG_DEFAULT','JAXE_GROUP_BARRIER_LISTS','JAXE_MIP_SAMPLE_SHADER','JAXE_MIP_TILES','JAXE_NATIVE_RENDER',
+    'JAXE_PREPARE_AHEAD','JAXE_RDNA4','JAXE_RECENT_PIPELINES','JAXE_RELAY_COPY_QUEUE','JAXE_RETAIN_GEOMETRY','JAXE_ROAD_GRADIENTS',
+    'JAXE_SMEM_VEC','JAXE_SPARSE_UNMAP_BATCH','JAXE_TRANSFER_LANES','JAXE_TRANSLATE_DEMAND','JAXE_UPSCALER_BIAS','JAXE_VRR_HZ',
     'JAXE_WORLD_LIGHTING'
 if ($env:JAXE_LAUNCHER_READY) { Remove-Item -Path @($HeldSwitches | ForEach-Object { "Env:$_" }) -ErrorAction SilentlyContinue }
 if ($PSBoundParameters.Count -eq 0 -and [IO.File]::Exists("$PSScriptRoot\BUNT.exe") -and
@@ -1181,7 +1182,8 @@ function Set-UploadPolicy($settings, $envMap) {
     if ($settings.UploadMode -eq 'Off') { $envMap.JAXE_GPU_UPLOAD = 0 }
     if ($settings.DirectObjects -eq 'On') { $envMap.JAXE_OBJECT_DIRECT = 1 }
     if ($settings.DirectObjects -eq 'Off') { $envMap.JAXE_OBJECT_DIRECT = 0 }
-    if ($settings.DirectPieces -eq 'On') { $envMap.JAXE_PIECES_DIRECT = 1 }
+    # Without a word the engine has it on.
+    $envMap.JAXE_PIECES_DIRECT = [int]($settings.DirectPieces -eq 'On')
     if ($settings.UploadReserve -match '^(512|1024|2048) MB$') {
         $envMap.JAXE_UPLOAD_RESERVE_MB = $Matches[1]
     }
@@ -1842,6 +1844,8 @@ function Get-Launch($hw, $s, [switch]$ForGame, $Menus) {
         'Work batches'       { $e.JAXE_FAST_SIM = 'jobs' }
         'Background updates' { $e.JAXE_FAST_SIM = 'background' }
         'Combined'           { $e.JAXE_FAST_SIM = '1' }
+        # Without a word the engine takes the work batches.
+        default              { $e.JAXE_FAST_SIM = '0' }
     }
     $pick = { param($v, $hi, $lo) if ($v -eq 'Profile') { if ($low) { $lo } else { $hi } } else { $v } }
     # Keep Classic's detail settings. For GPU defaults use the probed adapter
@@ -2224,6 +2228,19 @@ function Get-Launch($hw, $s, [switch]$ForGame, $Menus) {
             # Held until a matched Windows A/B: materials are sampled one level finer at the native size and two at half of
             # it. The game loads those levels anyway, but reading them costs the card time, and they can shimmer.
             JAXE_UPSCALER_BIAS = '0'
+            # Held until a matched Windows A/B: compute waits longer, for one signal behind all the parts of a submission.
+            JAXE_BATCH_SIGNALS = '0'
+            # Held until a matched Windows A/B: its author saw longer frames with a higher priority in some runs.
+            JAXE_FED_HEAP_HIGH = '0'
+            # Held until a matched Windows A/B: its author found nothing to group on the test route.
+            JAXE_GROUP_BARRIER_LISTS = '0'
+            # Held until a matched Windows A/B: its author saw longer frames in some runs. It only orders the start.
+            JAXE_RECENT_PIPELINES = '0'
+            # Held until a matched Windows A/B: with 1 every shader is translated and prepared again. With 0 none is.
+            JAXE_SMEM_VEC = '0'
+            # Held until a matched Windows A/B: work for each ray tracing structure that can move, in every frame, for a gain
+            # only right after ray tracing was turned back on in F10.
+            JAXE_RETAIN_GEOMETRY = '0'
         }
         # Concrete is kept from that sharpening, which the engine has as one feature with it, on every card. Without it the
         # road shader stays as it was: gradients of its own on Radeon alone.
@@ -2233,8 +2250,8 @@ function Get-Launch($hw, $s, [switch]$ForGame, $Menus) {
         foreach ($k in $held.Keys) {
             $e[$k] = if ($OwnSwitches.$k) { $OwnSwitches.$k } else { $held[$k] }
         }
-        # A name without a value is no choice.
-        foreach ($k in @($held.Keys) + 'JAXE_ADAPTIVE_FSR') {
+        # A name without a value is no choice. The last two are settings, which the engine has on without a word.
+        foreach ($k in @($held.Keys) + 'JAXE_ADAPTIVE_FSR' + 'JAXE_FAST_SIM' + 'JAXE_PIECES_DIRECT') {
             if ($extra.Contains($k) -and [string]::IsNullOrWhiteSpace($extra[$k])) { $extra.Remove($k) }
         }
     } elseif ($cardGB -ge 16) {
@@ -2570,7 +2587,8 @@ function Get-Launch($hw, $s, [switch]$ForGame, $Menus) {
     if ($e.JAXE_LIGHTING_TAA -eq '1') { $game['taa'] = '1' }
     $e.Remove('JAXE_COOP')
     # Apply exclusions after Advanced overrides. Keep the standard benchmark comparable.
-    if ($oldEngine -or $s.Multiplayer -eq 'On' -or $s._Bench -eq '1') { $e.Remove('JAXE_FAST_SIM') }
+    if ($oldEngine) { $e.Remove('JAXE_FAST_SIM') }
+    elseif ($s.Multiplayer -eq 'On' -or $s._Bench -eq '1') { $e.JAXE_FAST_SIM = '0' }
     $cmd = @('--console', $(if ($pro) { 'ps5-pro' } elseif ($console -eq 'Series S') { 'series-s' } else { 'series-x' }))
     # Explicit sizes override automatic pool management.
     $budget = 0
@@ -10301,7 +10319,13 @@ function Show-ControlsGuide {
 
 # ---- Switches: every JAXE_ switch the launcher knows, its stock default and the value the next launch sets ----
 function Get-SwitchEnv($swSettings) {
-    try { (Get-Launch $hw $swSettings).Env } catch { [ordered]@{} }
+    try {
+        $map = (Get-Launch $hw $swSettings).Env
+        if (!$map.Contains('JAXE_NATIVE_BINDINGS') -and $map.Contains('JAXE_NATIVE_TRIALS')) {
+            $map.JAXE_NATIVE_BINDINGS = $map.JAXE_NATIVE_TRIALS
+        }
+        $map
+    } catch { [ordered]@{} }
 }
 function Update-SwitchActive {
     Read-Form
@@ -10371,6 +10395,10 @@ function Show-SwitchesGuide {
     # Switches whose default depends on the card or the game's settings stay '(not set)'.
     $script:swFallback = @{
         JAXE_LEGACY_AVX = 'auto'; JAXE_LEGACY_BMI = 'auto'; JAXE_NATIVE_RENDER = 'workers-callbacks'
+        JAXE_NATIVE_TRIALS = '1'; JAXE_NATIVE_BINDINGS = '1'; JAXE_NATIVE_SLOTS = '1'
+        JAXE_NATIVE_DYNAMIC = '1'; JAXE_NATIVE_FIXED = '1'; JAXE_PIECES_QUEUE = '1'
+        JAXE_BATCH_SIGNALS = '1'; JAXE_FED_HEAP_HIGH = '1'; JAXE_SMEM_VEC = '1'
+        JAXE_GROUP_BARRIER_LISTS = '1'; JAXE_RECENT_PIPELINES = '1'
         JAXE_DSTORAGE_PRIORITY = 'auto'; JAXE_DSTORAGE_PARALLEL_READS = '1'; JAXE_DSTORAGE_STORE_ZLIB = '1'
         JAXE_DSTORAGE_ZLIB_CAP_MB = '8192'; JAXE_DSTORAGE_CACHE_GB = '256'; JAXE_KEEP_MIN_FREE_MB = '4096'
         JAXE_ANTILAG2 = '0'; JAXE_EVEN_PACING = '0'; JAXE_BORDERLESS_SHORT = '0'; JAXE_NO_TEARING = '0'; JAXE_VSYNC = '0'; JAXE_MNK = '1'
@@ -10424,8 +10452,18 @@ function Show-SwitchesGuide {
         ,@('JAXE_BORDERLESS_SHORT', '1', 'Window 1 px short (the No Signal fix for 240Hz+ DSC monitors). A little less smooth; the taskbar can show.')
         ,@('JAXE_NO_TEARING', '1', 'No-tearing mode used with the No Signal fix: keeps Windows composing the screen.')
         ,@('JAXE_PRESENT_CAP', '1', 'The swap chain no bigger than the monitor. Without it the console''s 4K interface plane is presented on every PC and Windows scales it down every frame. On since 2026.12.14.1 for RX 9000 and for RX 6000 / 7000 under 10 GB (memory); 0 keeps the console size (4K) and the scale-down.')
-        ,@('JAXE_BATCH_SIGNALS', '1', 'Testing: GPU work handed to the card in fewer, bigger batches (fewer sync points). Off by default while measured.')
+        ,@('JAXE_BATCH_SIGNALS', '1', 'Testing: GPU work handed to the card in fewer, bigger batches (fewer sync points). Compute can wait longer. Off (0) until it is measured.')
         ,@('JAXE_PIECES_DIRECT', '1', 'Testing: uploads written straight into card memory with Resizable BAR / Smart Access Memory instead of a staging copy. Off by default while measured.')
+        ,@('JAXE_PIECES_QUEUE', '0', 'On by default: GPU work is sent without waiting for a thread that is making room for geometry. 0 turns it off.')
+        ,@('JAXE_NATIVE_TRIALS', '0', 'Six changes to how our own code records the game''s draws. On, but they do nothing without JAXE_NATIVE_RENDER.')
+        ,@('JAXE_NATIVE_BINDINGS', '0', 'One of the six of JAXE_NATIVE_TRIALS: bindings. It does nothing without JAXE_NATIVE_RENDER.')
+        ,@('JAXE_NATIVE_SLOTS', '0', 'Gives back large groups of descriptors in parts. It does nothing without JAXE_NATIVE_RENDER.')
+        ,@('JAXE_NATIVE_DYNAMIC', '0', 'Builds moving ray tracing structures faster. It does nothing without JAXE_NATIVE_RENDER.')
+        ,@('JAXE_NATIVE_FIXED', '0', 'Keeps fast builds for ray tracing structures that never move. It does nothing without JAXE_NATIVE_RENDER.')
+        ,@('JAXE_FED_HEAP_HIGH', '1', 'Testing: Windows keeps the buffer that feeds the graphics card in video memory more firmly. Off (0) until it is measured.')
+        ,@('JAXE_SMEM_VEC', '1', 'Testing: shaders read up to four neighbouring values at once. All shaders have to be prepared again. Off (0) until it is measured.')
+        ,@('JAXE_GROUP_BARRIER_LISTS', '1', 'Testing: lists that only hold barriers share one start. Off (0) until it is measured.')
+        ,@('JAXE_RECENT_PIPELINES', '1', 'Testing: the start prepares first what the last game drew last. Off (0) until it is measured.')
         ,@('JAXE_PRIORITY_BOOST', 'keep', 'Testing: keeps Windows'' thread priority boost on (the game turns it off at start). Aimed at fewer short hitches.')
         ,@('JAXE_D3D12_BACKGROUND', '0', 'Testing: stops the driver re-optimizing shaders in the background during play. Aimed at fewer hitches; shaders may run a little less optimized.')
         ,@('JAXE_COLD_SKIP', '0', 'Turns off skipping memory checks for data that has not changed (on by default; off is slower). Only to test a problem.')
@@ -10493,6 +10531,7 @@ function Show-SwitchesGuide {
         ,@('JAXE_UPSCALER_BIAS', '1', 'Testing: textures as sharp as the game asks for under its upscaler: one level finer at full size, two at half size. Can shimmer in motion and costs the graphics card some time. Concrete is kept from it. Off (0) until it is measured.')
         ,@('JAXE_ROAD_GRADIENTS', 'protected', 'Testing: how the road shader reads concrete. protected keeps the sharper textures of JAXE_UPSCALER_BIAS=1 away from it and comes with that switch. auto is the earlier way for Radeon cards, 0 is the game''s own.')
         ,@('JAXE_RELAY_COPY_QUEUE', '1', 'Testing: what shaders wrote to the card''s memory comes back through a copy queue of its own, and graphics waits for it. Off (0) until it is measured.')
+        ,@('JAXE_RETAIN_GEOMETRY', '1', 'Testing: remembers the layout of moving ray tracing structures, for a shorter hitch when you turn ray tracing back on in F10. A little work in every frame. Off (0) until it is measured.')
         ,@('JAXE_WORLD_LIGHTING', '1', 'Testing: with ray tracing off on a Radeon card, sky and nearby light fill reflections that have no probe. Changes the picture. Off (0) until it is compared.')
         ,@('JAXE_ADAPTIVE_FSR', '1', 'Testing: lowers the FSR render scale in small steps from one start to the next when the last session missed its frame rate. A capped game never raises it again. Off until it is measured.')
         ,@('JAXE_GPU_UPLOAD', '1', 'Set to 0 to disable D3D12 GPU upload heaps for comparison.')

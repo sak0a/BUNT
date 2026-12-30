@@ -146,7 +146,8 @@ impl Draft<'_> {
             "work batches" => "jobs",
             "background updates" => "background",
             "combined" => "1",
-            _ => return,
+            // Without a word the engine takes the work batches.
+            _ => "0",
         };
         self.e.set("JAXE_FAST_SIM", simulation);
     }

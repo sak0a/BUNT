@@ -32,7 +32,7 @@ Under Graphics, open Memory and stability. Restart the game between runs. Keep t
 
 | GPU uploads | Direct objects | Direct geometry | What changes |
 | --- | --- | --- | --- |
-| Auto | Off | Off | Launcher and CLI default. Request direct feed on supported hardware. |
+| Auto | Off | Off | Launcher default. Request direct feed on supported hardware. |
 | Staged | Off | Off | Queue graphics feed copies. Scratch can still use GPU uploads. |
 | Off | Off | Off | Disable D3D12 GPU upload heaps across the current engine. |
 | Auto | On | Off | Also try eligible buffer objects. |
@@ -40,11 +40,17 @@ Under Graphics, open Memory and stability. Restart the game between runs. Keep t
 
 The two experimental switches can be combined. Off under GPU uploads takes precedence. GPU upload headroom optionally checks the current DXGI local budget before new allocations. The check is a snapshot and cannot reserve memory against concurrent allocations. If the check or allocation fails, the existing fallback applies. Leave headroom off for the original allocation policy.
 
-Without the launcher, leaving `JAXE_FEED_DIRECT` unset or setting it to `auto` requests direct feeding on supported devices. Set it to `0` to opt out. The launcher sets `JAXE_FEED_DIRECT=1` in Auto. Staged sets it to 0. Off also sets `JAXE_GPU_UPLOAD=0`. The optional settings use `JAXE_OBJECT_DIRECT=1`, `JAXE_PIECES_DIRECT=1` and `JAXE_UPLOAD_RESERVE_MB` in MiB. Older standalone engines may ignore new switches.
+Without the launcher, leaving `JAXE_FEED_DIRECT` unset or setting it to `auto` requests direct feeding on supported devices. Set it to `0` to opt out. The launcher sets `JAXE_FEED_DIRECT=1` in Auto. Staged sets it to 0. Off also sets `JAXE_GPU_UPLOAD=0`. Direct geometry is off with the launchers, which send `JAXE_PIECES_DIRECT=0`. The engine started without them has it on. Optional settings include `JAXE_OBJECT_DIRECT=1` and `JAXE_UPLOAD_RESERVE_MB` in MiB. Older standalone engines may ignore new switches.
 
 On supported discrete RX 6000 and RX 7000 cards with matching profiles, the launcher enables `JAXE_STAGED_UPLOAD_BATCH=1`. Auto still prefers direct feeding. When the staged path runs, ordered, disjoint heap writes can share a dedicated copy queue submission with independent buffer uploads. Readbacks, aliases, unresolved overlaps and graphics queue routing stay separate. Upload mode Off skips the default. One cold staged run showed two additional long frames. To restore separate submissions, set `JAXE_STAGED_UPLOAD_BATCH=0` in Advanced Switches and restart. See [RX 6000 defaults](scene-diagnostics.md#rx-6000-defaults) and [RX 7000 defaults](scene-diagnostics.md#rx-7000-defaults).
 
 On Linux, keeping the buffers that nearly every draw reads in video memory saved about 1.0 ms a frame. See [Findings from the Linux build](linux-findings.md) for which buffers can move and which can't.
+
+## Geometry upload queue
+
+Play enables `JAXE_PIECES_QUEUE` by default so the renderer can collect completed geometry uploads while a loader holds the geometry registry. This applies to staged uploads and refills even with direct writes enabled. The renderer can defer reclaiming memory until the next submission or allocation. Reuse still requires a completed fence. Restart with `JAXE_PIECES_QUEUE=0` to collect uploads under the registry lock again.
+
+Bench builds report peak registry acquisition, cleanup, and copy collection times in microseconds per reporting interval. The default path collects its pending copies during cleanup. The separate queue reports cumulative publication and deferral counts and the current outstanding bytes. A deferral means the registry was busy. It does not measure time saved.
 
 ## Checks
 

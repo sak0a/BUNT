@@ -119,6 +119,10 @@ use windows::core::Interface;
 
 use crate::shadow::Shadow;
 
+mod ready;
+#[cfg(feature = "bench")]
+pub(crate) use ready::report as report_queue;
+
 /// A large buffer's bytes, and a slot of the address range.
 pub(crate) const LARGE: u64 = 256 << 20;
 /// The bytes at the end of every buffer no piece takes.
@@ -1230,24 +1234,39 @@ fn go_up(
         .filter(|p| p.id == id)
         .and_then(|p| Some((s.buffers.get(&p.slot)?.resource.clone(), p.offset)))
     else {
-        s.bytes = s.bytes.saturating_sub(len as u64);
+        if let Some(queue) = ready::queue() {
+            queue.cancel(len as u64);
+        } else {
+            s.bytes = s.bytes.saturating_sub(len as u64);
+        }
         return false;
     };
     let (to, offset_in) = to;
-    s.copies.push(crate::host::CopyUp {
+    let copy = crate::host::CopyUp {
         class: crate::host::CopyClass::Pieces,
         to,
         from: buffer,
         offset,
         at: offset_in + at,
         len: len as u64,
-    });
+    };
+    // Keep the registry guard through publication: release and reuse must
+    // not slip between the live ID check and the copy becoming visible.
+    if let Some(queue) = ready::queue() {
+        queue.publish(copy, len as u64);
+    } else {
+        s.copies.push(copy);
+    }
     ok
 }
 
 /// Waits, if upload bytes over the bound wait for a submission, until one
 /// took them (at most a second, counted); then counts `len` with them.
 fn wait_for_room(len: u64) {
+    if let Some(queue) = ready::queue() {
+        queue.reserve(len);
+        return;
+    }
     let mut g = state();
     let busy = |g: &Option<State>| {
         g.as_ref()
@@ -1272,7 +1291,9 @@ fn wait_for_room(len: u64) {
 }
 
 fn release_room(len: u64) {
-    if let Some(s) = state().as_mut() {
+    if let Some(queue) = ready::queue() {
+        queue.cancel(len);
+    } else if let Some(s) = state().as_mut() {
         s.bytes = s.bytes.saturating_sub(len);
     }
 }
@@ -1479,22 +1500,130 @@ mod merge_tests {
     }
 }
 
+#[test]
+#[ignore = "isolated piece registry, JAXE_PIECES_QUEUE=1"]
+fn submission_takes_ready_work_while_the_piece_registry_is_busy() {
+    use std::sync::mpsc::sync_channel;
+    use std::time::Duration;
+
+    // Hold the same guard as a loader growing the geometry heap. Always
+    // release it and join the submitter, even if the old path blocks.
+    let held = state();
+    let (started, ready) = sync_channel(0);
+    let (done, finished) = sync_channel(1);
+    let submitter = std::thread::spawn(move || {
+        started.send(()).unwrap();
+        done.send(take().len()).unwrap();
+    });
+    ready.recv().unwrap();
+    let result = finished.recv_timeout(Duration::from_secs(1));
+    drop(held);
+    submitter.join().unwrap();
+    assert_eq!(result, Ok(0), "submission waited for the geometry registry");
+}
+
+#[test]
+#[ignore = "isolated D3D12 device and piece registry, JAXE_PIECES_QUEUE=1"]
+fn busy_registry_preserves_ready_refills_and_rejects_stale_piece() {
+    use std::sync::mpsc::sync_channel;
+    use std::time::Duration;
+
+    let queue = ready::queue().expect("enable JAXE_PIECES_QUEUE");
+    let resource = crate::host::host()
+        .expect("D3D12")
+        .uav_buffer(crate::hostmem::Pool::Geometry, UNIT)
+        .expect("piece buffer");
+    let address = 0x20000;
+    test_static_piece(address, 7, None);
+    state().as_mut().unwrap().buffers.insert(
+        0,
+        Buffer {
+            resource: resource.clone(),
+            slots: 1,
+            free: None,
+            sparse: None,
+            mapped: None,
+        },
+    );
+    // Overlap so the merge pass must preserve the order of the two writers.
+    assert!(go_up(address, 7, 0, 8, 4, false, Some(&[1; 8])));
+    assert!(!go_up(address, 6, 0, 4, 4, false, Some(&[2; 4])));
+    assert!(go_up(address, 7, 0, 8, 0, false, Some(&[3; 8])));
+    assert_eq!(queue.waiting(), 16);
+
+    let mut held = state();
+    let pending = &mut held.as_mut().unwrap().resting;
+    pending.push_back((0, Rest::Units(1, 0, 1, None)));
+    pending.push_back((u64::MAX, Rest::Units(1, 1, 1, None)));
+    let (done, finished) = sync_channel(1);
+    let submitter = std::thread::spawn(move || done.send(take()).unwrap());
+    let result = finished.recv_timeout(Duration::from_secs(1));
+    drop(held);
+    submitter.join().unwrap();
+    let copies = result.expect("submission waited for the geometry registry");
+    assert_eq!(copies.len(), 2);
+    assert!(copies.iter().all(|c| c.to == resource && c.len == 8));
+    assert_eq!((copies[0].at, copies[1].at), (4, 0));
+    assert_eq!(queue.waiting(), 0);
+    // Both retirements were deferred. Once idle, reclaim only the one
+    // whose fence completed, even when there are no further uploads.
+    assert_eq!(state().as_ref().unwrap().resting.len(), 2);
+    assert!(take().is_empty());
+    let guard = state();
+    let pending = &guard.as_ref().unwrap().resting;
+    assert_eq!(pending.len(), 1);
+    assert_eq!(pending.front().unwrap().0, u64::MAX);
+}
+
 /// The copies waiting for the submission about to start (`Host::pieces_send`,
 /// ahead of its lists).
 pub(crate) fn take() -> Vec<crate::host::CopyUp> {
-    let mut g = state();
-    let Some(s) = g.as_mut() else {
-        return Vec::new();
+    let queue = ready::queue();
+    #[cfg(feature = "bench")]
+    let start = std::time::Instant::now();
+    let registry = if queue.is_some() {
+        match STATE.try_lock() {
+            Ok(guard) => Some(guard),
+            Err(std::sync::TryLockError::Poisoned(err)) => Some(err.into_inner()),
+            Err(std::sync::TryLockError::WouldBlock) => None,
+        }
+    } else {
+        Some(state())
     };
-    s.settle();
-    let copies = std::mem::take(&mut s.copies);
-    let had = s.bytes;
-    s.bytes = 0;
-    drop(g);
-    if had != 0 {
+    #[cfg(feature = "bench")]
+    let acquired = std::time::Instant::now();
+    #[cfg(feature = "bench")]
+    let deferred = registry.is_none();
+    // Reclamation is optional here. Allocation always settles first and
+    // no space becomes reusable before its submission completes. Never
+    // skip the actual copy drain, even when a loader is busy.
+    let mut copies = Vec::new();
+    let mut had = 0;
+    if let Some(mut guard) = registry {
+        if let Some(s) = guard.as_mut() {
+            s.settle();
+            if queue.is_none() {
+                copies = std::mem::take(&mut s.copies);
+                had = std::mem::take(&mut s.bytes);
+            }
+        }
+    }
+    #[cfg(feature = "bench")]
+    let settled = std::time::Instant::now();
+    if let Some(queue) = queue {
+        copies = queue.drain();
+    } else if had != 0 {
         DRAINED.notify_all();
     }
-    merge_uploads(copies)
+    let copies = merge_uploads(copies);
+    #[cfg(feature = "bench")]
+    ready::sample(
+        acquired - start,
+        settled - acquired,
+        settled.elapsed(),
+        deferred,
+    );
+    copies
 }
 
 /// The title finished writing a vertex copy whose vertex buffer uses `len`
@@ -2056,7 +2185,7 @@ pub(crate) fn report(frames: f64) {
                 s.buffers.values().filter(|b| b.free.is_some()).count(),
                 s.buffers.values().filter(|b| b.free.is_none()).count(),
                 s.resting.len(),
-                s.bytes,
+                ready::queue().map_or(s.bytes, |queue| queue.waiting()),
             )
         });
     tracing::debug!(

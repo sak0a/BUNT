@@ -247,7 +247,7 @@ if ($Wpf) {
             Save-Settings $s
             $saved = Load-Settings
             $launch = Get-Launch $hw $saved -ForGame
-            $expected = @{'Work batches'='jobs';'Background updates'='background';Combined='1'}[$mode]
+            $expected = @{'Work batches'='jobs';'Background updates'='background';Combined='1';Off='0'}[$mode]
             if ($saved.FastSimulation -ne $mode -or $launch.Env.JAXE_FAST_SIM -ne $expected) {
                 throw "Fast simulation lost $mode on restart"
             }
@@ -567,12 +567,13 @@ function Assert-Pick($ok,$label) {
 try {
     $hw = @{Gpu='AMD Radeon RX 9070 XT'; Gen='RDNA4'; VramGB=16; RamGB=32; Threads=24; IsAMD=$true}
     $script:screen = @{Width=2560;Height=1440}
-    foreach ($line in 'SmoothOnce=6','FastSimulation=bad') {
+    foreach ($line in 'SmoothOnce=6','FastSimulation=bad','FastSimulation=Off') {
         [IO.File]::WriteAllText($Ini, $line)
         $s = Load-Settings
-        if ($s.FastSimulation -ne 'Off' -or (Get-Launch $hw $s -ForGame).Env.Contains('JAXE_FAST_SIM')) {
-            throw 'Missing or invalid mode must keep Fast simulation off'
-        }
+        $envMap = (Get-Launch $hw $s -ForGame).Env
+        # The engine has both on without a word from the launcher.
+        if ($s.FastSimulation -ne 'Off' -or $envMap.JAXE_FAST_SIM -ne '0') { throw 'Missing, invalid or Off must keep Fast simulation off' }
+        if ($envMap.JAXE_PIECES_DIRECT -ne 0) { throw 'Direct geometry is off by default' }
     }
     $s.FastSimulation = 'Combined'
     if ((Get-Launch $hw $s -ForGame).Env.JAXE_FAST_SIM -ne '1') { throw 'Combined simulation missing' }
@@ -584,10 +585,10 @@ try {
     $s._Bench = '1'
     $bench = Get-Launch $hw $s -ForGame
     [IO.Directory]::Delete($bench.Env.JAXE_DRIVE_DIR)
-    if ($bench.Env.Contains('JAXE_FAST_SIM')) { throw 'Standard benchmark received simulation hooks' }
+    if ($bench.Env.JAXE_FAST_SIM -ne '0') { throw 'Standard benchmark received simulation hooks' }
     $s.Remove('_Bench')
     $s.Multiplayer = 'On'
-    if ((Get-Launch $hw $s -ForGame).Env.Contains('JAXE_FAST_SIM')) { throw 'Multiplayer received simulation hooks' }
+    if ((Get-Launch $hw $s -ForGame).Env.JAXE_FAST_SIM -ne '0') { throw 'Multiplayer received simulation hooks' }
     'PASS Fast simulation migration, overrides and exclusions'
     foreach ($case in @(@('5300M',3,'1280x720',1200),@('5500 XT',4,'1280x720',1200),@('5600M',6,'1664x936',1800),@('5700 XT',8,'1920x1080',2400))) {
         $model,$vram,$resolution,$budget = $case

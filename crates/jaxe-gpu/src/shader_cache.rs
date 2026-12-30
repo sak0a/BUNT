@@ -164,11 +164,33 @@ fn hash_switch_values(
         }
         hash.update(name.as_bytes());
         hash.update(b"=");
-        if let Some(value) = get(name) {
+        // Play and the preparation turn this one on where nobody says anything
+        // (`launch_defaults`). Off in so many words is what no word was until
+        // then, so the shaders made before stay good for whoever has it off.
+        let off = |value: &std::ffi::OsString| {
+            *name == "JAXE_SMEM_VEC" && value.to_string_lossy().trim() != "1"
+        };
+        if let Some(value) = get(name).filter(|value| !off(value)) {
             hash.update(value.as_encoded_bytes());
         }
         hash.update(&[0]);
     }
+}
+
+#[test]
+fn vector_loads_turned_off_keep_the_shaders_made_without_the_switch() {
+    let key = |set: &str, value: Option<&str>| {
+        let mut h = blake3::Hasher::new();
+        hash_switch_values(false, &mut h, |name| (name == set).then_some(value).flatten().map(Into::into));
+        *h.finalize().as_bytes()
+    };
+    let unset = key("JAXE_SMEM_VEC", None);
+    for off in ["0", " 0 ", "off", ""] {
+        assert_eq!(key("JAXE_SMEM_VEC", Some(off)), unset, "{off:?}");
+    }
+    assert_ne!(key("JAXE_SMEM_VEC", Some("1")), unset);
+    // Every other switch still has a key for what it says.
+    assert_ne!(key("JAXE_FAST_FP", Some("0")), unset);
 }
 
 #[test]

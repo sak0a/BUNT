@@ -1,11 +1,11 @@
 # Fast simulation
 
-**Experimental, off by default.** Choose **Detail → Textures and world → Fast simulation** and restart the game. Try **Work batches** first if frame times rise on busy streets. Compare **Background updates** on its own before trying **Combined**. A gain in gameplay has yet to be verified.
+**Off by default with the launchers.** They send `0`. The engine started without them takes **Work batches**. Choose **Detail → Textures and world → Fast simulation** and restart the game. Try **Work batches** first if frame times rise on busy streets. Compare **Background updates** on its own before trying **Combined**. A gain in gameplay has yet to be verified.
 
 | Launcher choice | `JAXE_FAST_SIM` | What changes |
 |---|---|---|
-| Off | Unset or `0` | Original scheduling. |
-| Work batches | `jobs` | Each worker can claim two to eight updates from a busy queue and invoke their original callbacks directly. The original worker handles the short tail and any remaining entries it needs to process. |
+| Off | `0` | Original scheduling. |
+| Work batches | Unset or `jobs` | Each worker can claim two to eight updates from a busy queue and invoke their original callbacks directly. The original worker handles the short tail and any remaining entries it needs to process. |
 | Background updates | `background` | Distant, off-screen entries on the checked list may move to the next slower update interval. Other lists stay unchanged. Vehicle scheduling on this path is unverified. |
 | Combined | `1` | Both changes. |
 

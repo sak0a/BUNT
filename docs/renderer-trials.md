@@ -2,7 +2,7 @@
 
 The lighting and scheduling features below run automatically when their prerequisites are met. Leave the switches unset for Auto. To compare one feature, set its switch to `0` and restart, then remove the override and restart for Auto. Keep the hardware and other settings identical. Screen lighting, capture and replay remain manual. No gameplay speedup has been established.
 
-**The launchers send `0` for `JAXE_PREPARE_AHEAD`, `JAXE_TRANSLATE_DEMAND`, `JAXE_TRANSFER_LANES`, `JAXE_COPY_SHARED_BUDGET`, `JAXE_MIP_SAMPLE_SHADER`, `JAXE_SPARSE_UNMAP_BATCH`, `JAXE_RELAY_COPY_QUEUE` and `JAXE_WORLD_LIGHTING`** until a matched Windows A/B exists. To try one, set it in Advanced variables: `auto` for the shader, `16` for the unmap batch, `1` for the others. Removing the override there brings back `0`, not Auto. `JAXE_PREPARE_CONFLICTS` and `JAXE_PAUSE_SPECULATION` do nothing without `JAXE_PREPARE_AHEAD` and `JAXE_TRANSLATE_DEMAND`, so they come and go with them.
+**The launchers send `0` for `JAXE_PREPARE_AHEAD`, `JAXE_TRANSLATE_DEMAND`, `JAXE_TRANSFER_LANES`, `JAXE_COPY_SHARED_BUDGET`, `JAXE_MIP_SAMPLE_SHADER`, `JAXE_SPARSE_UNMAP_BATCH`, `JAXE_RELAY_COPY_QUEUE`, `JAXE_RETAIN_GEOMETRY` and `JAXE_WORLD_LIGHTING`** until a matched Windows A/B exists. To try one, set it in Advanced variables: `auto` for the shader, `16` for the unmap batch, `1` for the others. Removing the override there brings back `0`, not Auto. `JAXE_PREPARE_CONFLICTS` and `JAXE_PAUSE_SPECULATION` do nothing without `JAXE_PREPARE_AHEAD` and `JAXE_TRANSLATE_DEMAND`, so they come and go with them.
 
 ## Lighting and ray tracing
 

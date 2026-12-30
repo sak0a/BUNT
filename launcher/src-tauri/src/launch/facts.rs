@@ -336,6 +336,13 @@ mod tests {
             "JAXE_RELAY_COPY_QUEUE",
             "JAXE_WORLD_LIGHTING",
             "JAXE_UPSCALER_BIAS",
+            "JAXE_BATCH_SIGNALS",
+            "JAXE_FED_HEAP_HIGH",
+            "JAXE_GROUP_BARRIER_LISTS",
+            "JAXE_RECENT_PIPELINES",
+            "JAXE_SMEM_VEC",
+            "JAXE_RETAIN_GEOMETRY",
+            "JAXE_PIECES_DIRECT",
         ] {
             assert_eq!(new.active[name], "0", "{name}");
         }

@@ -489,8 +489,10 @@ impl Draft<'_> {
         }
         self.e.remove("JAXE_COOP");
         let standard = matches!(self.run, Run::Bench { custom: false });
-        if self.old || self.s.on("Multiplayer") || standard {
+        if self.old {
             self.e.remove("JAXE_FAST_SIM");
+        } else if self.s.on("Multiplayer") || standard {
+            self.e.set("JAXE_FAST_SIM", 0);
         }
         let series_s = self.console.eq_ignore_ascii_case("Series S");
         let console = match (self.pro, series_s) {

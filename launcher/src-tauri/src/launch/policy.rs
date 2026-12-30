@@ -144,9 +144,8 @@ pub fn set_upload(s: &Settings, e: &mut Pairs) {
     if s.is("DirectObjects", "Off") {
         e.set("JAXE_OBJECT_DIRECT", 0);
     }
-    if s.on("DirectPieces") {
-        e.set("JAXE_PIECES_DIRECT", 1);
-    }
+    // Without a word the engine has it on.
+    e.set("JAXE_PIECES_DIRECT", i32::from(s.on("DirectPieces")));
     let reserve = s.get("UploadReserve");
     if let Some(size) = ["512", "1024", "2048"]
         .iter()

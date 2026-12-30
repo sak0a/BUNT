@@ -462,12 +462,13 @@ in place of the engine. The rest needs the real game, a mouse, or another PC. Us
   packages ask first.
 - Only the switches the launcher sets reach the engine. `JAXE_*` variables of the launcher's own environment are
   removed, as `Start-Game` does; the summary and the preview ignore them too. Only `JAXE_ADAPTIVE_FSR`,
-  `JAXE_ALIAS_SHARE`, `JAXE_BC7_DISK`, `JAXE_COPY_SHARED_BUDGET`, `JAXE_DYNAMIC_ASYNC`, `JAXE_FOG_DEFAULT`,
-  `JAXE_MIP_SAMPLE_SHADER`, `JAXE_MIP_TILES`, `JAXE_NATIVE_RENDER`, `JAXE_PREPARE_AHEAD`, `JAXE_RDNA4`,
-  `JAXE_RELAY_COPY_QUEUE`, `JAXE_ROAD_GRADIENTS`, `JAXE_SPARSE_UNMAP_BATCH`, `JAXE_TRANSFER_LANES`,
-  `JAXE_TRANSLATE_DEMAND`, `JAXE_UPSCALER_BIAS`, `JAXE_VRR_HZ` and `JAXE_WORLD_LIGHTING` are taken over from there, also through `jaxe Launcher.cmd`. A benchmark with one of them
-  is no standard run. After an update from `jaxe.ps1` they count again from the next start on, because until then they
-  may be those of its last game.
+  `JAXE_ALIAS_SHARE`, `JAXE_BATCH_SIGNALS`, `JAXE_BC7_DISK`, `JAXE_COPY_SHARED_BUDGET`, `JAXE_DYNAMIC_ASYNC`,
+  `JAXE_FED_HEAP_HIGH`, `JAXE_FOG_DEFAULT`, `JAXE_GROUP_BARRIER_LISTS`, `JAXE_MIP_SAMPLE_SHADER`, `JAXE_MIP_TILES`,
+  `JAXE_NATIVE_RENDER`, `JAXE_PREPARE_AHEAD`, `JAXE_RDNA4`, `JAXE_RECENT_PIPELINES`, `JAXE_RELAY_COPY_QUEUE`,
+  `JAXE_RETAIN_GEOMETRY`, `JAXE_ROAD_GRADIENTS`, `JAXE_SMEM_VEC`, `JAXE_SPARSE_UNMAP_BATCH`, `JAXE_TRANSFER_LANES`, `JAXE_TRANSLATE_DEMAND`,
+  `JAXE_UPSCALER_BIAS`, `JAXE_VRR_HZ` and `JAXE_WORLD_LIGHTING` are taken over from there, also through
+  `jaxe Launcher.cmd`. A benchmark with one of them is no standard run. After an update from `jaxe.ps1` they count
+  again from the next start on, because until then they may be those of its last game.
 
 ### Different on purpose
 

@@ -291,6 +291,43 @@ impl Console {
     }
 }
 
+// Set process defaults before the first shader key or renderer option is
+// read. The shader cache must see exactly the value the translator sees.
+// Keep explicit settings (including "0") and all device eligibility checks.
+fn launch_defaults(command: &Command) {
+    let play = matches!(command, Command::Run { execute: true, .. });
+    if !play && !matches!(command, Command::Precompile | Command::Translate { .. }) {
+        return;
+    }
+    let default = |name: &str, value: &str| {
+        if std::env::var_os(name).is_none() {
+            // SAFETY: Windows supports updating this process's environment.
+            // No title, renderer or shader workers have started yet.
+            unsafe { std::env::set_var(name, value) };
+        }
+    };
+    default("JAXE_SMEM_VEC", "1");
+    if play {
+        // JAXE_NATIVE_BINDINGS inherits the native group. An explicit
+        // group opt-out must also turn off bindings unless overridden.
+        for key in [
+            "JAXE_NATIVE_TRIALS",
+            "JAXE_NATIVE_SLOTS",
+            "JAXE_NATIVE_DYNAMIC",
+            "JAXE_NATIVE_FIXED",
+            "JAXE_PIECES_DIRECT",
+            "JAXE_PIECES_QUEUE",
+            "JAXE_FED_HEAP_HIGH",
+            "JAXE_BATCH_SIGNALS",
+            "JAXE_GROUP_BARRIER_LISTS",
+            "JAXE_RECENT_PIPELINES",
+        ] {
+            default(key, "1");
+        }
+        default("JAXE_FAST_SIM", "jobs");
+    }
+}
+
 fn main() -> Result<()> {
     allocator::hold_defaults();
     jaxe_core::logging::init();
@@ -300,6 +337,7 @@ fn main() -> Result<()> {
     jaxe_tracy::thread_name("jaxe-main");
     jaxe_tracy::wait_for_profiler();
     let cli = Cli::parse();
+    launch_defaults(&cli.command);
     jaxe_core::i18n::initialize(cli.lang.as_deref());
     // Offline commands have no mapped title. Play uses the result of the actual
     // reflection setup instead, including F10 changes made since launcher preview.

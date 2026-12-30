@@ -6,20 +6,26 @@ use crate::pairs::Pairs;
 use super::plan::Draft;
 
 /// `$HeldSwitches`, which `own` reads. `JAXE_ADAPTIVE_FSR` is the launcher's, not the engine's.
-const NAMES: [&str; 19] = [
+const NAMES: [&str; 25] = [
     "JAXE_ADAPTIVE_FSR",
     "JAXE_ALIAS_SHARE",
+    "JAXE_BATCH_SIGNALS",
     "JAXE_BC7_DISK",
     "JAXE_COPY_SHARED_BUDGET",
     "JAXE_DYNAMIC_ASYNC",
+    "JAXE_FED_HEAP_HIGH",
     "JAXE_FOG_DEFAULT",
+    "JAXE_GROUP_BARRIER_LISTS",
     "JAXE_MIP_SAMPLE_SHADER",
     "JAXE_MIP_TILES",
     "JAXE_NATIVE_RENDER",
     "JAXE_PREPARE_AHEAD",
     "JAXE_RDNA4",
+    "JAXE_RECENT_PIPELINES",
     "JAXE_RELAY_COPY_QUEUE",
+    "JAXE_RETAIN_GEOMETRY",
     "JAXE_ROAD_GRADIENTS",
+    "JAXE_SMEM_VEC",
     "JAXE_SPARSE_UNMAP_BATCH",
     "JAXE_TRANSFER_LANES",
     "JAXE_TRANSLATE_DEMAND",
@@ -89,8 +95,24 @@ impl Draft<'_> {
         // Held until a matched Windows A/B: materials are sampled one level finer at the native size and two at half of it.
         // The game loads those levels anyway, but reading them costs the card time, and they can shimmer.
         self.hold_at("JAXE_UPSCALER_BIAS", "0");
-        // A name without a value is no choice.
-        for name in NAMES {
+        // Held until a matched Windows A/B: compute waits longer, for one signal behind all the parts of a submission.
+        self.hold_at("JAXE_BATCH_SIGNALS", "0");
+        // Held until a matched Windows A/B: its author saw longer frames with a higher priority in some runs.
+        self.hold_at("JAXE_FED_HEAP_HIGH", "0");
+        // Held until a matched Windows A/B: its author found nothing to group on the test route.
+        self.hold_at("JAXE_GROUP_BARRIER_LISTS", "0");
+        // Held until a matched Windows A/B: its author saw longer frames in some runs. It only orders the start.
+        self.hold_at("JAXE_RECENT_PIPELINES", "0");
+        // Held until a matched Windows A/B: with `1` every shader is translated and prepared again. With `0` none is.
+        self.hold_at("JAXE_SMEM_VEC", "0");
+        // Held until a matched Windows A/B: work for each ray tracing structure that can move, in every frame, for a gain
+        // only right after ray tracing was turned back on in F10.
+        self.hold_at("JAXE_RETAIN_GEOMETRY", "0");
+        // A name without a value is no choice. The last two are settings, which the engine has on without a word.
+        for name in NAMES
+            .into_iter()
+            .chain(["JAXE_FAST_SIM", "JAXE_PIECES_DIRECT"])
+        {
             if self
                 .extra
                 .get(name)

@@ -270,12 +270,12 @@ fn trials_on(ids: &str, value: Option<&str>) -> u32 {
 }
 
 /// Held: `JAXE_ALIAS_SHARE` from 16 GB on, `JAXE_NATIVE_RENDER`, `JAXE_MIP_TILES`, `JAXE_VRR_HZ`,
-/// `JAXE_DYNAMIC_ASYNC`, `JAXE_BC7_DISK`, `JAXE_FOG_DEFAULT`, the six of Jaxe 4db77fe9, the four of 6b96ab05, four parts
-/// of `JAXE_RDNA4` and the adaptive FSR scale. `tools/test_launch_holds.ps1` has the same for `jaxe.ps1`.
+/// `JAXE_DYNAMIC_ASYNC`, `JAXE_BC7_DISK`, `JAXE_FOG_DEFAULT`, the six of Jaxe 4db77fe9, the five of 6b96ab05, the seven
+/// of 680cd344, four parts of `JAXE_RDNA4` and the adaptive FSR scale. `tools/test_launch_holds.ps1` has the same for `jaxe.ps1`.
 #[test]
 fn features_without_a_measurement_stay_off_until_someone_turns_them_on() {
     const LIST: &str = "tiles,probe,limit,mips,prebuild";
-    const OFF: [&str; 14] = [
+    const OFF: [&str; 22] = [
         "JAXE_NATIVE_RENDER",
         "JAXE_MIP_TILES",
         "JAXE_VRR_HZ",
@@ -290,6 +290,14 @@ fn features_without_a_measurement_stay_off_until_someone_turns_them_on() {
         "JAXE_RELAY_COPY_QUEUE",
         "JAXE_WORLD_LIGHTING",
         "JAXE_UPSCALER_BIAS",
+        "JAXE_BATCH_SIGNALS",
+        "JAXE_FED_HEAP_HIGH",
+        "JAXE_GROUP_BARRIER_LISTS",
+        "JAXE_RECENT_PIPELINES",
+        "JAXE_SMEM_VEC",
+        "JAXE_RETAIN_GEOMETRY",
+        "JAXE_FAST_SIM",
+        "JAXE_PIECES_DIRECT",
     ];
     let new = card("AMD Radeon RX 9070 XT", Gen::Rdna4, 16);
     let asked = std::env::var("JAXE_ASKED").unwrap_or_default();
@@ -323,6 +331,12 @@ fn features_without_a_measurement_stay_off_until_someone_turns_them_on() {
         assert_eq!(got["JAXE_RELAY_COPY_QUEUE"], "1");
         assert_eq!(got["JAXE_WORLD_LIGHTING"], "1");
         assert_eq!(got["JAXE_UPSCALER_BIAS"], "1");
+        assert_eq!(got["JAXE_BATCH_SIGNALS"], "1");
+        assert_eq!(got["JAXE_FED_HEAP_HIGH"], "1");
+        assert_eq!(got["JAXE_GROUP_BARRIER_LISTS"], "1");
+        assert_eq!(got["JAXE_RECENT_PIPELINES"], "1");
+        assert_eq!(got["JAXE_SMEM_VEC"], "1");
+        assert_eq!(got["JAXE_RETAIN_GEOMETRY"], "1");
         // Concrete goes with it, unless the later choice takes it back.
         assert_eq!(got["JAXE_ROAD_GRADIENTS"], "protected");
         let soft = switches(&test, &new, "JAXE_UPSCALER_BIAS=0");
@@ -358,7 +372,10 @@ fn features_without_a_measurement_stay_off_until_someone_turns_them_on() {
                      JAXE_DYNAMIC_ASYNC=;JAXE_BC7_DISK= ;JAXE_FOG_DEFAULT=;JAXE_PREPARE_AHEAD=;\
                      JAXE_TRANSLATE_DEMAND= ;JAXE_TRANSFER_LANES=;JAXE_COPY_SHARED_BUDGET=;\
                      JAXE_MIP_SAMPLE_SHADER=;JAXE_SPARSE_UNMAP_BATCH= ;JAXE_RELAY_COPY_QUEUE=;\
-                     JAXE_WORLD_LIGHTING= ;JAXE_UPSCALER_BIAS=;JAXE_ROAD_GRADIENTS= ";
+                     JAXE_WORLD_LIGHTING= ;JAXE_UPSCALER_BIAS=;JAXE_ROAD_GRADIENTS= ;\
+                     JAXE_BATCH_SIGNALS=;JAXE_FED_HEAP_HIGH= ;JAXE_GROUP_BARRIER_LISTS=;\
+                     JAXE_RECENT_PIPELINES=;JAXE_SMEM_VEC= ;JAXE_RETAIN_GEOMETRY=;\
+                     JAXE_FAST_SIM=;JAXE_PIECES_DIRECT= ";
         for extra in ["", blank] {
             let got = switches(&test, card, extra);
             assert_eq!(got["JAXE_ALIAS_SHARE"], shares, "{} {extra}", card.gpu);
@@ -377,6 +394,7 @@ fn features_without_a_measurement_stay_off_until_someone_turns_them_on() {
             }
             // A default beside them stays.
             assert_eq!(got["JAXE_SUBMIT_AHEAD"], "1");
+            assert_eq!(got.get("JAXE_PIECES_QUEUE"), None);
         }
     }
     // Either side of a comparison, in play and in the benchmark.
@@ -402,6 +420,13 @@ fn features_without_a_measurement_stay_off_until_someone_turns_them_on() {
         "JAXE_WORLD_LIGHTING=1",
         "JAXE_UPSCALER_BIAS=1",
         "JAXE_ROAD_GRADIENTS=0",
+        "JAXE_BATCH_SIGNALS=1",
+        "JAXE_FED_HEAP_HIGH=1",
+        "JAXE_GROUP_BARRIER_LISTS=1",
+        "JAXE_RECENT_PIPELINES=1",
+        "JAXE_SMEM_VEC=1",
+        "JAXE_RETAIN_GEOMETRY=1",
+        "JAXE_PIECES_DIRECT=1",
     ] {
         let (name, value) = choice.split_once('=').unwrap();
         assert_eq!(switches(&test, &new, choice)[name], value);
@@ -460,6 +485,12 @@ fn features_without_a_measurement_stay_off_until_someone_turns_them_on() {
         ("JAXE_RELAY_COPY_QUEUE", "1"),
         ("JAXE_WORLD_LIGHTING", "1"),
         ("JAXE_UPSCALER_BIAS", "1"),
+        ("JAXE_BATCH_SIGNALS", "1"),
+        ("JAXE_FED_HEAP_HIGH", "1"),
+        ("JAXE_GROUP_BARRIER_LISTS", "1"),
+        ("JAXE_RECENT_PIPELINES", "1"),
+        ("JAXE_SMEM_VEC", "1"),
+        ("JAXE_RETAIN_GEOMETRY", "1"),
     ];
     let name = "start::tests::features_without_a_measurement_stay_off_until_someone_turns_them_on";
     // Opened by itself, and by `jaxe Launcher.cmd`, whose script always waits for the window.
