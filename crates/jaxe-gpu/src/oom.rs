@@ -108,9 +108,17 @@ impl Gate {
         }
     }
 
-    fn enter(&self, now: u64) -> bool {
+    /// The retry carries its admission through the worker queue. Only the
+    /// one admitted alone may release that place when it finishes.
+    fn enter(&self, now: u64) -> Option<u64> {
         let next = self.next.load(Relaxed);
-        next == 0 || (now >= next && !self.trying.swap(true, Relaxed))
+        if next == 0 {
+            Some(TRYING_OPEN)
+        } else if now >= next && !self.trying.swap(true, Relaxed) {
+            Some(TRYING)
+        } else {
+            None
+        }
     }
 
     /// Something was refused for want of memory. (A refusal of an object's
@@ -120,9 +128,12 @@ impl Gate {
             .store((now + self.wait.load(Relaxed)).max(1), Relaxed);
     }
 
-    fn leave(&self, now: u64, end: End) {
+    fn leave(&self, now: u64, end: End, admission: u64) {
+        // A new shortage may have begun while a job was queued. An
+        // earlier admission cannot release its exclusive retry or reopen
+        // the gate. A further shortage still extends the backoff.
         match end {
-            End::Made => {
+            End::Made if admission == TRYING => {
                 self.wait.store(GATE_FIRST, Relaxed);
                 self.next.store(0, Relaxed);
             }
@@ -131,14 +142,16 @@ impl Gate {
                 self.wait.store((wait * 2).min(GATE_LONGEST), Relaxed);
                 self.next.store((now + wait).max(1), Relaxed);
             }
-            // Says nothing about memory.
-            End::Refused => {}
+            End::Refused | End::Made => {}
         }
-        self.trying.store(false, Relaxed);
+        if admission == TRYING {
+            self.trying.store(false, Relaxed);
+        }
     }
 }
 
 /// [`Retry::due`] while it is tried, and once its refusal stands.
+const TRYING_OPEN: u64 = u64::MAX - 2;
 const TRYING: u64 = u64::MAX - 1;
 const OVER: u64 = u64::MAX;
 
@@ -160,14 +173,17 @@ impl Retry {
     /// load where it is not due.
     fn begin(&self, gate: &Gate, now: u64) -> bool {
         let due = self.due.load(Relaxed);
-        if now < due || !gate.enter(now) {
+        if now < due || due >= TRYING_OPEN {
             return false;
         }
+        let Some(admission) = gate.enter(now) else {
+            return false;
+        };
         let mine = self
             .due
-            .compare_exchange(due, TRYING, Relaxed, Relaxed)
+            .compare_exchange(due, admission, Relaxed, Relaxed)
             .is_ok();
-        if !mine {
+        if !mine && admission == TRYING {
             gate.trying.store(false, Relaxed);
         }
         mine
@@ -180,8 +196,8 @@ impl Retry {
         } else {
             OVER
         };
-        self.due.store(due, Relaxed);
-        gate.leave(now, end);
+        let admission = self.due.swap(due, Relaxed);
+        gate.leave(now, end, admission);
     }
 }
 
@@ -219,7 +235,7 @@ impl<T> Again<T> {
     /// Tries it once more with `make`, which notes what the host answers
     /// ([`note`]), for the caller that found it due. Whether it was made.
     pub(crate) fn run(&self, make: impl FnOnce() -> Option<T>) -> bool {
-        if self.retry.due.load(Relaxed) != TRYING {
+        if !matches!(self.retry.due.load(Relaxed), TRYING | TRYING_OPEN) {
             return false;
         }
         take();
@@ -432,6 +448,26 @@ mod tests {
         // 45 s at 0.25, 0.5, 1, 2 and then 4 s apart.
         assert!((10..=16).contains(&tries), "{tries} tries in 45 s");
         assert_eq!(made, 3227);
+    }
+
+    #[test]
+    fn an_older_retry_does_not_release_the_only_try_during_a_new_shortage() {
+        for result in [End::Refused, End::Short, End::Made] {
+            let gate = Gate::new();
+            let [old, current, other] = std::array::from_fn(|_| Retry::new(0));
+            assert!(old.begin(&gate, FIRST));
+            // A fresh refusal closes the gate while an earlier job is still in the queue.
+            gate.close(FIRST);
+            let now = FIRST + GATE_FIRST;
+            assert!(current.begin(&gate, now));
+            assert!(!other.begin(&gate, now));
+            old.end(&gate, now, result);
+            // Even after the backoff, only the running job can let another in.
+            let later = now + GATE_LONGEST;
+            assert!(!other.begin(&gate, later), "{result:?} let a second one in");
+            current.end(&gate, later, End::Refused);
+            assert!(other.begin(&gate, later));
+        }
     }
 
     #[test]
