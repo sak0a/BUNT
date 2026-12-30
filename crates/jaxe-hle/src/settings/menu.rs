@@ -283,6 +283,26 @@ fn a_refused_worker_allows_a_later_frame_reset() {
     assert!(FrameReset::begin(&running).is_some());
 }
 
+/// The title consumes queued values in settings::asking. Leave the file
+/// and wanted pick alone so a stop or a menu save during the two seconds
+/// cannot make a temporary change permanent.
+fn queue_reset_taa(s: &mut State, restore: bool) -> bool {
+    let Some(taa) = s.opts.iter_mut().find(|o| o.def.key == "taa") else {
+        return false;
+    };
+    if !matches!(taa.when(s.live), When::Reset) {
+        return false;
+    }
+    let pick = if restore {
+        taa.wanted
+    } else {
+        Some(taa.wanted.map_or(0, |i| (i + 1) % taa.def.choices.len()))
+    };
+    taa.queued = Some(pick);
+    QUEUED.store(true, std::sync::atomic::Ordering::Release);
+    true
+}
+
 /// The title's frame reset (the renderer's resources made again), the way an F10 change of a restart-list option
 /// asks for it: "taa" toggled and put back 2 s later. Fixes the flickering shadows and lights some starts have after
 /// a loading screen (testers: any F10 change of that kind cured it). On its own thread; a second ask while one runs
@@ -301,32 +321,20 @@ pub fn reset_frame(why: &'static str) {
                     jaxe_gpu::freeze::reset_asked();
                     let mut g = state();
                     let Some(s) = g.as_mut() else { break };
-                    let Some(o) = s.opts.iter().position(|o| o.def.key == "taa") else {
+                    if !queue_reset_taa(s, step == 1) {
                         break;
-                    };
-                    let n = s.opts[o].def.choices.len();
+                    }
                     if step == 0 {
-                        let now = s.opts[o].wanted;
-                        REST.store(
-                            now.map_or(usize::MAX, |i| i),
-                            std::sync::atomic::Ordering::Relaxed,
-                        );
                         tracing::info!(
                             why,
                             "settings: frame reset asked (taa toggled and put back)"
                         );
-                        change(s, o, Some(now.map_or(0, |i| (i + 1) % n)));
-                    } else {
-                        let back = REST.load(std::sync::atomic::Ordering::Relaxed);
-                        change(s, o, if back == usize::MAX { None } else { Some(back) });
                     }
                 }
                 std::thread::sleep(Duration::from_secs(2));
             }
         });
 }
-/// The value of "taa" put back after [`reset_frame`].
-static REST: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(usize::MAX);
 
 /// Test switch `JAXE_RESET_AT_S=<s>`: that many seconds after the start, the title's frame reset an F10 change of
 /// a restart-list option asks for (the renderer's resources made again), by toggling "taa" and back 2 s later.
@@ -345,18 +353,10 @@ pub fn reset_test_thread() {
                 {
                     let mut g = state();
                     let Some(s) = g.as_mut() else { return };
-                    let Some(o) = s.opts.iter().position(|o| o.def.key == "taa") else {
+                    if !queue_reset_taa(s, step == 1) {
                         return;
-                    };
-                    let now = s.opts[o].wanted;
-                    let n = s.opts[o].def.choices.len();
-                    let to = if step == 0 {
-                        Some(now.map_or(0, |i| (i + 1) % n))
-                    } else {
-                        None
-                    };
+                    }
                     tracing::info!(step, "settings: reset test toggles taa (JAXE_RESET_AT_S)");
-                    change(s, o, to);
                 }
                 std::thread::sleep(Duration::from_secs(2));
             }
@@ -4364,6 +4364,41 @@ mod layout_tests {
             applied_lod: None,
             ultrawide_output: None,
         }
+    }
+
+    #[test]
+    fn resetting_a_frame_never_saves_the_temporary_taa_value() {
+        let mut s = every_setting("reset-taa");
+        let o = s.opts.iter().position(|o| o.def.key == "taa").unwrap();
+        let other = s.opts.iter().position(|o| o.def.key == "motion_blur").unwrap();
+        assert!(!queue_reset_taa(&mut s, false), "no live settings hook");
+        assert!(s.opts[o].queued.is_none());
+        s.live = true;
+        for (wanted, first, text) in [
+            (None, 0, "default"),
+            (Some(0), 1, "0"),
+            (Some(1), 2, "1"),
+            (Some(2), 0, "2"),
+        ] {
+            let original = format!("[picture]\ntaa = {text}\n");
+            s.file = file::File::parse(&original);
+            save(&s.path, &original).unwrap();
+            s.opts[o].wanted = wanted;
+            s.opts[other].wanted = None;
+            assert!(queue_reset_taa(&mut s, false));
+            assert_eq!(s.opts[o].queued.take(), Some(Some(first)));
+            assert_eq!(s.opts[o].wanted, wanted);
+            assert_eq!(std::fs::read_to_string(&s.path).unwrap(), original);
+            // A real menu edit between the two requests saves the whole file.
+            change(&mut s, other, Some(0));
+            let saved = std::fs::read_to_string(&s.path).unwrap();
+            assert!(saved.starts_with(&original));
+            assert!(saved.contains("motion_blur = off"));
+            assert!(queue_reset_taa(&mut s, true));
+            assert_eq!(s.opts[o].queued.take(), Some(wanted));
+            assert_eq!(std::fs::read_to_string(&s.path).unwrap(), saved);
+        }
+        std::fs::remove_file(s.path).unwrap();
     }
 
     #[test]
