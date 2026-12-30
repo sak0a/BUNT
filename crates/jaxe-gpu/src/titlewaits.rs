@@ -353,7 +353,8 @@ impl Drop for Waiting {
         if b.keyed {
             let place = place_of(b.key);
             let mut held = held(&place.held);
-            if held.by_at >= b.at {
+            // (Of several that wait a release may have woken another one: this one's time ran out.)
+            if held.by_at >= b.at && !b.timed_out {
                 (by, by_at, by_places) = (held.by, held.by_at, held.by_places);
             }
             held.waiting -= 1;
@@ -558,7 +559,8 @@ pub(crate) enum Then {
     Ran,
     /// It waited, and who ended that is not known.
     Waited(Kind),
-    /// Its wait was ended, and it went on so much later.
+    /// Its wait was ended, and it went on so much later. At a condition it also waited for the
+    /// lock to be free again, which who woke it may have held on to.
     Woke,
 }
 

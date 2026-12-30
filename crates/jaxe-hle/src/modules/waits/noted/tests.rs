@@ -223,6 +223,25 @@ fn each_wait_of_the_titles_is_noted_with_who_ended_it() {
             assert_eq!(kept, [(*kind, if *named { me() } else { 0 })], "case {i}");
         });
     }
+    // Two wait and one release wakes one of them. The other's time runs out later, and nobody
+    // ended that.
+    std::thread::scope(|s| {
+        let both = [(); 2].map(|()| {
+            let waiter = s.spawn(|| {
+                there.store(true, std::sync::atomic::Ordering::Release);
+                (WaitForSingleObject(semaphore as HANDLE, 1000), me())
+            });
+            stands();
+            waiter
+        });
+        assert_ne!(ReleaseSemaphore(semaphore as HANDLE, 1, std::ptr::null_mut()), 0);
+        let mut ended = both.map(|w| {
+            let (result, thread) = w.join().unwrap();
+            (result, jaxe_gpu::titlewaits::long_ones(thread))
+        });
+        ended.sort_by_key(|e| e.0);
+        assert_eq!(ended, [(WAIT_OBJECT_0, vec![(Kind::Object, me())]), (WAIT_TIMEOUT, vec![(Kind::Object, 0)])]);
+    });
     // Locks that are taken: how long, not whose.
     for (kind, take, take_there, give) in [
         (
