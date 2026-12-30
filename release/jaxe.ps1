@@ -8208,14 +8208,15 @@ function Set-CompileBar([bool]$on) {
         $uiCompileBar.Visibility = 'Collapsed'
     }
 }
-# Runs the window normally until the compiler ends or the launcher closes.
-function Wait-CompileInline($process, [string]$log) {
-    $script:compileWait = @{ Process = $process; Log = $log; Frame = (New-Object Windows.Threading.DispatcherFrame) }
+# Runs the window normally until the program ends, the time is up (0: never) or the launcher closes.
+function Wait-CompileInline($process, [string]$log, [int]$limitS, [string]$text) {
+    $script:compileWait = @{ Process = $process; Log = $log; Limit = $limitS; Clock = [Diagnostics.Stopwatch]::StartNew(); Frame = (New-Object Windows.Threading.DispatcherFrame) }
     $timer = New-Object Windows.Threading.DispatcherTimer
     $timer.Interval = [TimeSpan]::FromMilliseconds(250)
     $timer.Add_Tick({
         $w = $script:compileWait
-        if ($script:closing -or $w.Process.HasExited) { $w.Frame.Continue = $false; return }
+        if ($script:closing -or $w.Process.HasExited -or
+            ($w.Limit -and $w.Clock.Elapsed.TotalSeconds -ge $w.Limit)) { $w.Frame.Continue = $false; return }
         if (!$w.Log) { return }  # Progress is in the console when the log directory is unavailable.
         $line = Get-Content -LiteralPath $w.Log -Tail 1 -ErrorAction SilentlyContinue
         # A warm run can print the final count and the cache summary between polls.
@@ -8234,6 +8235,7 @@ function Wait-CompileInline($process, [string]$log) {
     })
     try {
         Set-CompileBar $true
+        if ($text) { $uiCompileSub.Text = $text }
         $timer.Start()
         [Windows.Threading.Dispatcher]::PushFrame($script:compileWait.Frame)
     } finally {
@@ -8244,15 +8246,19 @@ function Wait-CompileInline($process, [string]$log) {
 }
 
 # The launcher's GPU check is a jaxe.exe too. AMD's driver keeps nothing of one that begins while another has the driver's
-# files open: the first start then compiled everything again. The check ends by itself after 30 s at most.
-function Wait-GpuCheck {
+# files open: the first start then compiled everything again. The check is ended after 30 s, but a driver that hangs can
+# keep it: it is not waited for any longer.
+function Wait-GpuCheck([int]$limitS = 31) {
     if (!$script:barPid) { return }
     # The check gives its own handle back as soon as it ends.
     try { $check = [Diagnostics.Process]::GetProcessById($script:barPid) } catch { return }
     try {
-        if ($script:uiCompileBar) { Wait-CompileInline $check; return }
+        if ($script:uiCompileBar) {
+            Wait-CompileInline $check '' $limitS (TL 'msg.waitGpuCheck' 'Waiting for the GPU check...')
+            return
+        }
         $clock = [Diagnostics.Stopwatch]::StartNew()
-        while (!$check.HasExited -and !$script:closing -and $clock.Elapsed.TotalSeconds -lt 31) {
+        while (!$check.HasExited -and !$script:closing -and $clock.Elapsed.TotalSeconds -lt $limitS) {
             [Windows.Forms.Application]::DoEvents()
             Start-Sleep -Milliseconds 50
         }

@@ -6,7 +6,7 @@ $ast = [Management.Automation.Language.Parser]::ParseFile(
 if ($errors) { throw $errors[0] }
 foreach ($node in $ast.FindAll({param($n)
     $n -is [Management.Automation.Language.FunctionDefinitionAst] -and
-    $n.Name -in 'Start-Compile','Wait-GpuCheck','Test-RadvFiles','Get-LaunchDiagnosis','Read-CrashRunTail','New-LogBundle','Protect-ReportSecrets','Protect-ReportText',
+    $n.Name -in 'Start-Compile','Wait-GpuCheck','Wait-CompileInline','Test-RadvFiles','Get-LaunchDiagnosis','Read-CrashRunTail','New-LogBundle','Protect-ReportSecrets','Protect-ReportText',
         'Read-ReportTail','Copy-LocalReportLog','Add-ReportEvents','Optimize-ReportZip','Write-LauncherSettings'
 }, $true)) { . ([scriptblock]::Create($node.Extent.Text)) }
 
@@ -125,6 +125,21 @@ try {
     $clock = [Diagnostics.Stopwatch]::StartNew()
     Start-Compile
     if ($clock.Elapsed.TotalSeconds -gt 20) { throw 'Waited for a check that had ended' }
+    # In the window it has an end too, and the bar says what for: a hanging driver can keep a check that was ended.
+    Add-Type -AssemblyName WindowsBase
+    function Set-CompileBar($on) { if ($on) { $uiCompileSub.Text = '...' } }
+    $uiCompileSub = @{ Text = '' }
+    $stuck = Microsoft.PowerShell.Management\Start-Process -FilePath $engine -PassThru -WindowStyle Hidden -ArgumentList '-NoProfile -Command Start-Sleep 40'
+    [void]$stuck.Handle
+    $script:barPid = $stuck.Id
+    $script:uiCompileBar = $true
+    $clock.Restart()
+    Wait-GpuCheck 2
+    $script:uiCompileBar = $null
+    if ($clock.Elapsed.TotalSeconds -gt 20) { throw 'The wait in the window has no end of its own' }
+    if ($stuck.HasExited) { throw 'The check of this test ended too early' }
+    $stuck.Kill()
+    if ($uiCompileSub.Text -notmatch 'GPU check') { throw "The bar does not say what it waits for - $($uiCompileSub.Text)" }
     $script:barPid = $null
     $exitCode = 1
     Start-Compile
