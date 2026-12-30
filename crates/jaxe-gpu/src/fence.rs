@@ -447,10 +447,14 @@ mod tests {
         assert_eq!(set_event_on_completion(f.ptr(), 1, ev_already), S_OK);
         assert_eq!(unsafe { WaitForSingleObject(ev_already, 0) }, WAIT_OBJECT_0);
 
-        assert_eq!(set_event_on_completion(f.ptr(), 4, ev_later), S_OK);
+        let target = (1_u64 << 32) + 4;
+        assert_eq!(set_event_on_completion(f.ptr(), target, ev_later), S_OK);
         assert_eq!(unsafe { WaitForSingleObject(ev_later, 0) }, WAIT_TIMEOUT);
 
+        // Matching the low word alone cannot wake a 64-bit waiter.
         set(f.ptr(), 4);
+        assert_eq!(unsafe { WaitForSingleObject(ev_later, 0) }, WAIT_TIMEOUT);
+        set(f.ptr(), target);
         assert_eq!(
             unsafe { WaitForSingleObject(ev_later, 1000) },
             WAIT_OBJECT_0
