@@ -105,6 +105,18 @@ const SPEND: Duration = Duration::from_millis(2);
 /// Slots given back between two looks at that time.
 const CHUNK: usize = 16;
 
+/// [`SPEND`], or none in a test that counts frames, which must not hang on
+/// how fast the machine is.
+fn spend() -> Duration {
+    #[cfg(test)]
+    if SHARES_ONLY.load(Relaxed) {
+        return Duration::ZERO;
+    }
+    SPEND
+}
+#[cfg(test)]
+pub(crate) static SHARES_ONLY: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
 /// `JAXE_SLOT_SPREAD=1` (off unless asked for): a burst of ready slots goes
 /// back in parts (module comment). The tests run it where they name nothing.
 pub(crate) fn spread() -> bool {
@@ -267,7 +279,7 @@ impl Queue {
         }
         let part = match by {
             By::Free => self.share.frees.min(1),
-            By::Submit if self.share.left > 0 || self.share.spent < SPEND => CHUNK,
+            By::Submit if self.share.left > 0 || self.share.spent < spend() => CHUNK,
             By::Submit => 0,
         };
         ready.saturating_sub(CARRY).max(part)

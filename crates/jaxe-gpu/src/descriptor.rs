@@ -2526,6 +2526,8 @@ mod tests {
         }
         const N: u32 = 3000;
         const SUBMISSIONS: usize = 10;
+        // (In a process of its own.)
+        crate::slotfree::SHARES_ONLY.store(true, Relaxed);
         crate::cardmem::set_room(Some(4 << 30));
         crate::slotfree::placed(to_the_pool as *const () as usize);
         let heap = super::test_view_heaps_in_one_place(N)();
