@@ -1889,8 +1889,9 @@ pub(crate) fn created(p: Pending) -> Arc<Pending> {
 /// second batch included, which the title itself creates only when its
 /// world loads.
 ///
-/// With each listed pipeline the quad mask variant ([`Pending::quad_of`])
-/// if it draws to a target set a variant was drawn with. The title sets a
+/// With each listed pipeline the quad mask variant ([`Pending::quad_of`]) a
+/// draw of an earlier run asked for, and with [`quad_prewarm`] every one that
+/// draws to a target set a variant was drawn with. The title sets a
 /// quad sample mask for the fading draws of its G-buffer draw lists, LOD
 /// cross-fades and entity alpha, and one title pipeline serves its masked
 /// and unmasked draws:
@@ -1927,7 +1928,9 @@ fn preload() -> bool {
 /// them out too: its quad prewarm is off by default, and a draw that
 /// asks for a variant waits for it then.
 ///
-/// `JAXE_QUAD_PREWARM=1` makes them all ahead of time as before.
+/// The ones a draw of an earlier run asked for are made with their pipelines in
+/// any case. `JAXE_QUAD_PREWARM=1` adds all that draw to the same targets as one of
+/// those, as before.
 fn quad_prewarm() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
     *ON.get_or_init(|| {
@@ -1983,8 +1986,8 @@ fn listed() {
                     "pipelines: previously used pipelines prioritized"
                 );
             }
+            let with_variant = super::created::quads();
             let target_sets: HashSet<String> = if quad_prewarm() {
-                let with_variant = super::created::quads();
                 list.iter()
                     .filter(|p| with_variant.contains(&p.key))
                     .filter_map(|p| Some(p.graphics.as_ref()?.target_set()))
@@ -2009,11 +2012,12 @@ fn listed() {
                     without_shader += 1;
                     continue;
                 };
-                let variant = !target_sets.is_empty()
-                    && listed
-                        .graphics
-                        .as_ref()
-                        .is_some_and(|g| target_sets.contains(&g.target_set()));
+                let variant = with_variant.contains(&listed.key)
+                    || !target_sets.is_empty()
+                        && listed
+                            .graphics
+                            .as_ref()
+                            .is_some_and(|g| target_sets.contains(&g.target_set()));
                 let p = shared(Pending::from_listed(shaders, listed));
                 if !p.computes() && hot_keys.contains(p.key()) {
                     p.preload_resident.store(true, Ordering::Relaxed);
@@ -2047,14 +2051,11 @@ fn listed() {
                 {
                     candidates.push(p.clone());
                 }
-                // The quad mask variant of a listed pipeline is not made ahead of
-                // time unless it is asked for ([`quad_prewarm`]): the host driver
-                // compiles each variant as its own pipeline (its own pixel
-                // program), so making all of them ahead of time is a compile of
-                // every one of them that a run may never draw. The reference
-                // leaves them out too (its quad prewarm is off by
-                // default), and a draw that asks for one waits for it then
-                // ([`ready`]), with the frame's budget when it is asked for.
+                // Its quad mask variant, if a draw of an earlier run asked for that
+                // one, or if every one that could be asked for is wanted
+                // ([`quad_prewarm`]). The driver compiles each as a pipeline of
+                // its own with a pixel program of its own, so the others are left
+                // to the draw that asks for them ([`ready`]).
                 if variant {
                     let q = shared(Pending::quad_of(&p));
                     if hot_keys.contains(q.key()) {

@@ -545,7 +545,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_PRO_DETAIL` | [hooks.rs](../apps/jaxe/src/hooks.rs), [settings.rs](../crates/jaxe-hle/src/settings.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_PRUNE_LIGHTING` | [lighting.rs](../crates/jaxe-gpu/src/lighting.rs) |
 | `JAXE_PT_SHOWN` | [perf.rs](../crates/jaxe-gpu/src/overlay/perf.rs) |
-| `JAXE_QUAD_PREWARM` | [make.rs](../crates/jaxe-gpu/src/pipeline/make.rs) |
+| `JAXE_QUAD_PREWARM` | [make.rs](../crates/jaxe-gpu/src/pipeline/make.rs), [startup_tests.rs](../crates/jaxe-gpu/src/pipeline/make/startup_tests.rs) |
 | `JAXE_QUICKSAVE` | [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_QUICK_CHORD` | [gameinput.rs](../crates/jaxe-hle/src/modules/gameinput.rs) |
 | `JAXE_QUIT_LABEL` | [mousehook.rs](../crates/jaxe-hle/src/mousehook.rs) |
@@ -759,6 +759,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_TEST_PED_SKINNING_PROFILE` | [ped_skinning.rs](../crates/jaxe-shader/tests/ped_skinning.rs) |
 | `JAXE_TEST_PROBE_CHILD` | [probe.rs](../crates/jaxe-shader/tests/probe.rs) |
 | `JAXE_TEST_PRUNE_DEFAULT` | [lighting.rs](../crates/jaxe-gpu/src/lighting.rs) |
+| `JAXE_TEST_QUAD_START` | [startup_tests.rs](../crates/jaxe-gpu/src/pipeline/make/startup_tests.rs) |
 | `JAXE_TEST_QUICK_FX` | [menu.rs](../crates/jaxe-hle/src/settings/menu.rs) |
 | `JAXE_TEST_RANKED_QUEUE` | [make.rs](../crates/jaxe-gpu/src/pipeline/make.rs) |
 | `JAXE_TEST_RAYMARCH_CHILD` | [menu.rs](../crates/jaxe-hle/src/settings/menu.rs) |

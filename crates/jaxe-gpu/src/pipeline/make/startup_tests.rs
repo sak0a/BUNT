@@ -275,3 +275,94 @@ fn menu_preparation_and_first_dispatch() {
     pipeline::blobs::end();
     fs::remove_dir_all(dir).unwrap();
 }
+
+/// What a run before left in the cache folder: `records` as the title created
+/// them, each a pixel program drawing to `targets` colour targets, and the usage
+/// lists. Their containers hold no programs, so nothing here needs a device.
+fn earlier_run(dir: &std::path::Path, records: &[(&str, u32)]) -> Vec<String> {
+    let framed = |tag: &[u8], bodies: &[Vec<u8>]| {
+        let mut file = tag.to_vec();
+        for body in bodies {
+            file.extend((body.len() as u32).to_le_bytes());
+            file.extend(body);
+        }
+        file
+    };
+    let container = |name: &str| {
+        let mut bytes = [&b"DXBC"[..], &[0; 28], name.as_bytes()].concat();
+        let len = bytes.len() as u32;
+        bytes[24..28].copy_from_slice(&len.to_le_bytes());
+        bytes
+    };
+    let mut bodies = Vec::new();
+    for (name, targets) in records {
+        let shader = pipeline::shader("pixel", &container(name));
+        let _ = shader.translated.set(None);
+        let _ = shader.quad.set(None);
+        let hash = u64::from_str_radix(&shader.hash, 16).unwrap();
+        // One shader, a stream, and in it the target formats.
+        let mut body = vec![1, 1];
+        body.extend(hash.to_le_bytes());
+        body.push(1);
+        body.extend([15u32, 36].map(u32::to_le_bytes).concat());
+        for i in 0..8 {
+            body.extend(if i < *targets { 28u32 } else { 0 }.to_le_bytes());
+        }
+        body.extend(targets.to_le_bytes());
+        bodies.push(body);
+    }
+    let list = framed(b"VICPSOS1", &bodies);
+    fs::write(dir.join("created-pipelines.bin"), &list).unwrap();
+    let containers: Vec<_> = records.iter().map(|(name, _)| container(name)).collect();
+    fs::write(dir.join("created-shaders.bin"), framed(b"VICPSHD1", &containers)).unwrap();
+    created::parse(&list).0.iter().map(created::Listed::key).collect()
+}
+
+/// A quad mask variant is a pipeline and a pixel program of its own. A draw that
+/// asked for one is written down with it, but nothing made it again: not the next
+/// start, and not the offline preparation after an update.
+#[test]
+fn quad_variants_drawn_before_are_made_again_and_no_others() {
+    const CHILD: &str = "JAXE_TEST_QUAD_START";
+    let Ok(case) = env::var(CHILD) else {
+        for case in ["play", "offline"] {
+            let out = std::process::Command::new(env::current_exe().unwrap())
+                .args([
+                    "--exact",
+                    "pipeline::make::startup_tests::quad_variants_drawn_before_are_made_again_and_no_others",
+                ])
+                .env(CHILD, case)
+                .env("JAXE_PRELOAD_THREADS", "2")
+                .env_remove("JAXE_QUAD_PREWARM")
+                .output()
+                .unwrap();
+            let log = String::from_utf8_lossy(&out.stdout);
+            assert!(out.status.success() && log.contains("1 passed"), "{case}: {log}");
+        }
+        return;
+    };
+    let dir = env::temp_dir().join(format!("jaxe-quads-{}", std::process::id()));
+    fs::create_dir_all(&dir).unwrap();
+    let keys = earlier_run(&dir, &[("faded", 6), ("same targets", 6), ("other", 1)]);
+    fs::write(dir.join("quad-pipelines.txt"), format!("{}\n", keys[0])).unwrap();
+    let drawn = [keys[0].clone(), quad_key(&keys[0]), keys[1].clone()];
+    fs::write(dir.join("drawn-pipelines.txt"), drawn.join("\n") + "\n").unwrap();
+    pipeline::use_pipeline_cache(dir.clone());
+    if case == "offline" {
+        // (Nothing here can be created, which is no failure of the driver.)
+        assert_eq!(precompile(), Ok(4));
+    } else {
+        let shader = pipeline::shader("compute", b"the title's first");
+        let _ = shader.translated.set(None);
+        super::created(Pending::new(vec![shader], None));
+        until(|| LISTED_QUEUED.load(Ordering::Acquire) && waiting() == 0);
+    }
+    let made = |key: &str| {
+        let shared = SHARED.lock().unwrap();
+        shared.as_ref().unwrap().get(key).map(|p| p.made.get().is_some())
+    };
+    assert!(keys.iter().all(|k| made(k) == Some(true)), "the control: what the list names");
+    assert_eq!(made(&quad_key(&keys[0])), Some(true), "the variant a draw asked for");
+    assert_eq!([&keys[1], &keys[2]].map(|k| made(&quad_key(k))), [None; 2]);
+    fs::remove_dir_all(dir).unwrap();
+}
