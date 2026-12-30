@@ -202,6 +202,8 @@ fn card(gpu: &str, generation: Gen, vram_gb: u32) -> Hardware {
 fn switches(test: &Test, card: &Hardware, extra: &str) -> BTreeMap<String, String> {
     let mut settings = test.settings();
     settings.set("Extra", extra);
+    // The default rules are Classic's, which also look at what the launcher knows of this PC.
+    test.machine.set(card.clone());
     let plan = plans::plan(&test.ctx, card, &settings, Run::Play, None);
     let mut basis = basis(test, settings);
     basis.hardware = card.clone();
@@ -448,8 +450,8 @@ fn features_without_a_measurement_stay_off_until_someone_turns_them_on() {
     }
 }
 
-/// Classic can take a card of 16 GB for one of 4, the most a 32-bit reading of Windows says. The engine's own reading
-/// decides about shared memory where there is one, about the reset after a load, which is off below 12 GB, and with Radeon
+/// Classic can take a card of 16 GB for one of 4, the most a 32-bit reading of Windows says. What the launcher knows of
+/// the card itself decides about shared memory, about the reset after a load, which is off below 12 GB, and with Radeon
 /// lighting about direct uploads of objects, which are on from 16 GB.
 #[test]
 fn what_depends_on_the_memory_of_the_card_goes_by_its_corrected_size() {
@@ -461,16 +463,18 @@ fn what_depends_on_the_memory_of_the_card_goes_by_its_corrected_size() {
         ("AMD Radeon RX 6800", Gen::Rdna2),
         ("NVIDIA GeForce RTX 4080", Gen::Other),
     ] {
-        // Classic GB, corrected GB (0 before the engine was asked), the engine that runs, what is sent.
+        // Classic GB, corrected GB (0 when the engine was not asked yet, or runs on a chip without memory of its own),
+        // the engine that runs, what is sent.
         for (classic, corrected, engine, wants) in [
             (4, 16, "Newest", "0"),
             (4, 12, "Newest", "1"),
             (4, 0, "Newest", "1"),
-            (16, 0, "Newest", "0"),
+            (16, 0, "Newest", "1"),
             (16, 8, "Newest", "1"),
             (24, 24, "Newest", "0"),
             (4, 16, "RX 6000 build", "0"),
             (4, 0, "RX 6000 build", ""),
+            (16, 0, "RX 6000 build", ""),
             (16, 8, "RX 6000 build", ""),
         ] {
             test.machine.set(card(gpu, generation, corrected));
@@ -495,16 +499,13 @@ fn what_depends_on_the_memory_of_the_card_goes_by_its_corrected_size() {
             };
             assert_eq!(share("Updated", corrected), updated, "{told}");
 
-            let there = if corrected > 0 { corrected } else { classic };
-            let mut rules = vec![("Classic", classic)];
-            rules.extend((corrected > 0).then_some(("Updated", corrected)));
-            for (rules, seen) in rules {
-                let reset = if there < 12 { "0" } else { "" };
+            for (rules, seen) in [("Classic", classic), ("Updated", corrected)] {
+                let reset = if corrected < 12 { "0" } else { "" };
                 let told = format!("{told}, {rules}");
                 assert_eq!(sent(rules, seen, "JAXE_LOAD_RESET", ""), reset, "{told}");
                 if generation == Gen::Rdna4 && engine == "Newest" {
                     let lit = |name| sent(rules, seen, name, "JAXE_RADEON_LIGHTING=1");
-                    let direct = if there >= 16 { "1" } else { "" };
+                    let direct = if corrected >= 16 { "1" } else { "" };
                     assert_eq!(lit("JAXE_RADEON_LIGHTING"), "1", "{told}");
                     assert_eq!(lit("JAXE_OBJECT_DIRECT"), direct, "{told}");
                 }

@@ -90,12 +90,10 @@ impl Draft<'_> {
     }
 
     /// The card's memory for what depends on the card and not on the profile. Classic's reading can be Windows' 4 GB for
-    /// any larger card. The engine's own counts where there is one.
+    /// any larger card, or that of a card the engine does not use. 0 is a chip without memory of its own, or that 4 GB
+    /// before the engine was asked: a small card in both cases.
     pub(super) fn card_gb(&self) -> u32 {
-        match self.adapter.vram_gb {
-            0 => self.hw.vram_gb,
-            corrected => corrected,
-        }
+        self.adapter.vram_gb
     }
 
     fn hold_at(&mut self, name: &str, value: &str) {

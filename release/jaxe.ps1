@@ -2168,8 +2168,9 @@ function Get-Launch($hw, $s, [switch]$ForGame, $Menus) {
     if ($rdna) {
         foreach ($k in 'SMART_TRIM', 'COMPACT_HEAPS', 'VIEW_RESIDENCY', 'OBJECT_DIRECT', 'FAST_COMPUTE_SHADERS', 'COPY_ON_GRAPHICS') { $e["JAXE_$k"] = 1 }
     }
-    # Classic's reading of the memory can be Windows' 4 GB for any larger card. The engine's own counts where there is one.
-    $cardGB = if ($rxAdapter.VramGB -gt 0) { $rxAdapter.VramGB } else { $hw.VramGB }
+    # Classic's reading of the memory can be Windows' 4 GB for any larger card, or that of a card the engine does not use.
+    # 0 is a chip without memory of its own, or that 4 GB before the engine was asked: a small card in both cases.
+    $cardGB = $rxAdapter.VramGB
     # New engine features that wait for their measurement. A benchmark uses them too, so it measures what is played.
     # An Advanced switch or the environment always wins.
     if (!$oldEngine) {

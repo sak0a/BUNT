@@ -8,7 +8,7 @@ if ($errors) { throw $errors[0] }
 # Get-Launch with everything it calls and reads. Never run the launcher itself.
 $functions = @{}
 foreach ($node in $ast.FindAll({ param($n) $n -is [Management.Automation.Language.FunctionDefinitionAst] }, $true)) { $functions[$node.Name] = $node }
-$wanted = [Collections.Generic.Queue[string]]::new([string[]]@('Get-Launch'))
+$wanted = [Collections.Generic.Queue[string]]::new([string[]]@('Get-Launch', 'Initialize-ProfileHardware', 'Update-ProfileAdapter'))
 $loaded = @{}
 while ($wanted.Count) {
     $name = $wanted.Dequeue()
@@ -163,12 +163,13 @@ try {
     foreach ($name in $list -split ',') { if ($trials -cnotcontains $name) { throw "The engine has no RDNA 4 trial '$name'" } }
     if (@($trials | Where-Object { ($list -split ',') -cnotcontains $_ }) -join ',' -cne 'dispatch,mesh,place,dxc') { throw 'Wrong RDNA 4 trials held' }
 
-    # Classic can take a card of 16 GB for one of 4, the most a 32-bit reading of Windows says. The engine's own reading
-    # decides about shared memory where there is one: classic GB, corrected GB, the engine that runs, what is sent. The
-    # reset after a load is off below 12 GB, and with Radeon lighting objects are uploaded directly from 16 GB on.
+    # Classic can take a card of 16 GB for one of 4, the most a 32-bit reading of Windows says. What the launcher knows of
+    # the card itself decides about shared memory: classic GB, corrected GB (0 when the engine was not asked yet, or runs
+    # on a chip without memory of its own), the engine that runs, what is sent. The reset after a load is off below
+    # 12 GB, and with Radeon lighting objects are uploaded directly from 16 GB on.
     function Test-RadeonLightingFiles { $true }
-    foreach ($case in @(4,16,'Newest','0'),@(4,12,'Newest','1'),@(4,0,'Newest','1'),@(16,0,'Newest','0'),@(16,8,'Newest','1'),@(24,24,'Newest','0'),
-            @(4,16,'RX 6000 build','0'),@(4,0,'RX 6000 build',$null),@(16,8,'RX 6000 build',$null)) {
+    foreach ($case in @(4,16,'Newest','0'),@(4,12,'Newest','1'),@(4,0,'Newest','1'),@(16,0,'Newest','1'),@(16,8,'Newest','1'),@(24,24,'Newest','0'),
+            @(4,16,'RX 6000 build','0'),@(4,0,'RX 6000 build',$null),@(16,0,'RX 6000 build',$null),@(16,8,'RX 6000 build',$null)) {
         foreach ($gpu in @('AMD Radeon RX 9070 XT','RDNA4',$true),@('AMD Radeon RX 6800','RDNA2',$true),@('NVIDIA GeForce RTX 4080','Other',$false)) {
             $card = @{ Gpu=$gpu[0]; Gen=$gpu[1]; IsAMD=$gpu[2]; RamGB=32; Threads=16 }
             $script:classicHardware = $card + @{ VramGB=$case[0]; ClassicVramGB=$(if ($case[0] -eq 4) { 4 }) }
@@ -178,9 +179,8 @@ try {
             # The Updated rules have the corrected one alone.
             $wants = if ($case[1] -ge 16) { '0' } elseif ($case[2] -eq 'Newest') { '1' }
             Assert-Switch "$($gpu[0]), Updated $($case[1]) GB, $($case[2])" (Get-Launch $script:updatedHardware $Defaults).Env 'JAXE_ALIAS_SHARE' $wants
-            $gb = if ($case[1]) { $case[1] } else { $case[0] }
-            foreach ($seen in $script:classicHardware, $(if ($case[1]) { $script:updatedHardware })) {
-                if (!$seen) { continue }
+            $gb = $case[1]
+            foreach ($seen in $script:classicHardware, $script:updatedHardware) {
                 $what = "$($gpu[0]), $($seen.VramGB) GB seen, $gb GB there, $($case[2])"
                 Assert-Switch $what (Get-Launch $seen $Defaults).Env 'JAXE_LOAD_RESET' $(if ($gb -lt 12) { '0' })
                 if ($gpu[1] -ne 'RDNA4' -or $case[2] -ne 'Newest') { continue }
@@ -193,6 +193,20 @@ try {
         }
     }
     $Defaults.Engine = 'Auto'
+    # From Windows' reading and the engine's to the launch: Windows' GB, or 0 for its 4 GB, and the kind of chip.
+    $s = @{ ProfileRules='Classic' }
+    foreach ($case in @(24,'uma','1','0'),@(24,$null,'0',$null),@(24,'discrete','0',$null),@(0,'uma','1','0'),@(0,$null,'1','0'),@(0,'discrete','0',$null)) {
+        $hw = [pscustomobject]@{ Gpu='AMD Radeon RX 7900 XTX'; Gen='RDNA3'; IsAMD=$true; DriverVersion=''; VideoControllers=@()
+            VramGB=$case[0]; ClassicVramGB=$(if (!$case[0]) { 4 }); RamGB=32; Threads=16 }
+        Initialize-ProfileHardware
+        $probe = @{ Gpu=$(if ($case[1] -eq 'uma') { 'AMD Radeon 780M Graphics' } else { $hw.Gpu }); Kind=$case[1]; State='shared'; DedicatedMB=512; Pci='1002:15BF' }
+        if ($case[1] -eq 'discrete') { $probe.State = 'full'; $probe.DedicatedMB = 24560 }
+        if ($case[1]) { [void](Update-ProfileAdapter $script:updatedHardware $probe) }
+        $what = "Windows' $($case[0]) GB, then $(if ($case[1]) { $case[1] } else { 'nothing' }) from the engine"
+        $sent = (Get-Launch $script:classicHardware $Defaults).Env
+        Assert-Switch $what $sent 'JAXE_ALIAS_SHARE' $case[2]
+        Assert-Switch $what $sent 'JAXE_LOAD_RESET' $case[3]
+    }
     $script:updatedHardware = $script:classicHardware = $null
 
     # Another card described by Classic: the engine reads the real adapter, so its hold must be sent.

@@ -298,6 +298,19 @@ mod tests {
         assert_eq!(machine.get().vram_gb, 12);
         assert_eq!(machine.for_rules(&rules("Updated")).vram_gb, 12);
         assert_eq!(machine.for_rules(&rules("Classic")).vram_gb, 4);
+
+        // Windows names a large card and the engine runs on the chip beside it, which has no memory of its own.
+        let large = Hardware {
+            vram_gb: 24,
+            classic_vram_gb: None,
+            ..capped()
+        };
+        machine.set(large);
+        assert_eq!(machine.get().vram_gb, 24, "before the engine was asked");
+        let chip = "JAXE_DXGI\tuma\t1002:15BF\t512\tyes\tAMD Radeon 780M Graphics\n";
+        assert!(machine.correct(&rebar::parse(chip, &text!("app.ok")).unwrap()));
+        assert_eq!(machine.get().vram_gb, 0);
+        assert_eq!(machine.for_rules(&rules("Classic")).vram_gb, 24);
     }
 
     #[test]
