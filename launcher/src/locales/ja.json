@@ -269,6 +269,7 @@
   "msg.viseMinimum": "VISE {0} 以降が必要です。ツールからVISEを更新してください。",
   "msg.viseMultiplayer": "マルチプレイ用の互換ファイルがないため VISE をスキップしました。メニューを使うには、マルチプレイを無効にするか、Jaxe の完全な配布パッケージを復元してください。",
   "msg.visePatchMismatch": "このバージョンのVISEに対応するマルチプレイ用パッチがありません。メニューを使うにはマルチプレイをオフにしてください。",
+  "msg.waitGpuCheck": "GPU の確認を待っています...",
   "msg.waitGpuUpdate": "GPU の確認が終わったら、もう一度試してエンジンを更新してください。",
   "nav.Changelog": "更新履歴",
   "nav.Detail": "詳細",

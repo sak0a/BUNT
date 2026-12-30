@@ -269,6 +269,7 @@
   "msg.viseMinimum": "Se requiere VISE {0} o posterior. Actualiza VISE en Herramientas.",
   "msg.viseMultiplayer": "Se omitió VISE porque falta el archivo de compatibilidad multijugador. Desactiva el multijugador o restaura la versión completa de BUNT para usar el menú.",
   "msg.visePatchMismatch": "Esta versión de VISE no tiene un parche multijugador compatible. Desactiva el multijugador para usar el menú.",
+  "msg.waitGpuCheck": "Esperando la comprobación de la GPU...",
   "msg.waitGpuUpdate": "Espera a que termine la comprobación de la GPU y vuelve a intentarlo para actualizar el motor.",
   "nav.Changelog": "Novedades",
   "nav.Detail": "Detalle",

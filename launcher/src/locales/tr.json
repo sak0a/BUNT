@@ -504,6 +504,7 @@
   "msg.viseMinimum": "VISE {0} veya üzeri gerekiyor. Araçlar bölümünden VISE sürümünü güncelleyin.",
   "msg.viseMultiplayer": "Çok oyunculu mod için uyumluluk dosyası eksik olduğundan VISE atlandı. Menüyü kullanmak için çok oyunculu modu kapatın veya tam BUNT paketini geri yükleyin.",
   "msg.visePatchMismatch": "Bu VISE sürümü için uyumlu çok oyunculu yaması yok. Menüyü kullanmak için çok oyunculu modu kapatın.",
+  "msg.waitGpuCheck": "GPU denetimi bekleniyor...",
   "msg.waitGpuUpdate": "GPU denetiminin bitmesini bekleyin ve motoru güncellemek için yeniden deneyin.",
   "nav.Changelog": "Değişiklikler",
   "nav.Controls": "Kontroller",

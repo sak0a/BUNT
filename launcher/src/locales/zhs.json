@@ -269,6 +269,7 @@
   "msg.viseMinimum": "需要 VISE {0} 或更高版本。请在工具中更新 VISE。",
   "msg.viseMultiplayer": "缺少多人游戏兼容文件，已跳过 VISE。请关闭多人游戏或恢复完整的 BUNT 发行包以使用菜单。",
   "msg.visePatchMismatch": "此版本的 VISE 没有匹配的多人游戏补丁。请关闭多人游戏以使用菜单。",
+  "msg.waitGpuCheck": "正在等待 GPU 检查...",
   "msg.waitGpuUpdate": "请等待 GPU 检查完成，然后重试以更新引擎。",
   "nav.Changelog": "更新日志",
   "nav.Detail": "细节",

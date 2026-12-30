@@ -269,6 +269,7 @@
   "msg.viseMinimum": "VISE {0} oder neuer erforderlich. Aktualisiere VISE unter Werkzeuge.",
   "msg.viseMultiplayer": "VISE wurde übersprungen, weil die Datei für die Mehrspielerkompatibilität fehlt. Deaktiviere den Mehrspielermodus oder stelle das vollständige BUNT-Paket wieder her, um das Menü zu nutzen.",
   "msg.visePatchMismatch": "Für diese VISE-Version gibt es keinen passenden Mehrspieler-Patch. Deaktiviere den Mehrspielermodus, um das Menü zu nutzen.",
+  "msg.waitGpuCheck": "Warte auf die GPU-Prüfung...",
   "msg.waitGpuUpdate": "Warte, bis die GPU-Prüfung abgeschlossen ist, und versuche es erneut, um die Engine zu aktualisieren.",
   "nav.Changelog": "Änderungen",
   "nav.Detail": "Details",

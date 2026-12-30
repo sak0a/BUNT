@@ -269,6 +269,7 @@
   "msg.viseMinimum": "VISE {0} 이상이 필요합니다. 도구에서 VISE를 업데이트하세요.",
   "msg.viseMultiplayer": "멀티플레이 호환 파일이 없어 VISE를 건너뛰었습니다. 메뉴를 사용하려면 멀티플레이를 끄거나 BUNT 전체 패키지를 복원하세요.",
   "msg.visePatchMismatch": "이 VISE 버전과 호환되는 멀티플레이 패치가 없습니다. 메뉴를 사용하려면 멀티플레이를 끄세요.",
+  "msg.waitGpuCheck": "GPU 확인을 기다리는 중...",
   "msg.waitGpuUpdate": "GPU 확인이 완료될 때까지 기다린 후 다시 시도하여 엔진을 업데이트하세요.",
   "nav.Changelog": "변경 내역",
   "nav.Detail": "디테일",

@@ -523,6 +523,7 @@
   "msg.softwareAdapter": "Windows selected a software renderer. Check that your hardware GPU is enabled and its display driver is installed, then restart BUNT.",
   "msg.unsupportedBuild": "Unsupported game build. Select a supported game folder or update BUNT.",
   "msg.viseMultiplayer": "VISE was skipped because the multiplayer compatibility file is missing. Turn off Multiplayer or restore the complete BUNT release to use the menu.",
+  "msg.waitGpuCheck": "Waiting for the GPU check...",
   "msg.waitGpuUpdate": "Wait for the GPU check to finish, then retry so the engine can update.",
   "nav.Changelog": "Changelog",
   "nav.Controls": "Controls",
