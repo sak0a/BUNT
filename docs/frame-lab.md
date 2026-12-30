@@ -60,6 +60,8 @@ A `freeze` line says each one, after a burst at most one every five seconds and 
 | `storage`, `title_idle` | They waited and no thread worked that long. `storage`: a storage read was under way most of the time |
 | `unexplained` | Nothing held for the larger part |
 
+`python -B tools/freeze_rows.py <run-*.log.err>` lists every long frame of a played session from its log alone, also of an engine without `freeze` lines: where the player was, what in its `frame trace` row covers half of it, and the frame resets, saves and warnings beside it. `outside` means that no thread was in the submit path for a quarter of the time: the title's own threads or Windows held the frame, not a stage of a submission. It prints numbers and fixed words, none of the log's text.
+
 An ordinary frame costs two atomic stores, and each of the calls above two readings of the clock. The watcher sleeps until the frame under way would be a long one, and asks Windows only then. Under Wine it knows the notes of the engine alone. `JAXE_FREEZE=0` turns all of it off. `JAXE_FREEZE_STACKS=1` adds where the frame's threads stood, for at most 60 freezes. It suspends each of them for a moment, so it is off unless asked for.
 
 After a load the engine asks the title for its frame reset, since some starts have flickering shadows or lights that a reset cures. It changes a setting and puts it back 2 seconds later, which makes the title stand twice. `JAXE_LOAD_RESET=once` asks for a single reset with no setting changed. It stays opt-in until a flickering start is seen cured by it. `JAXE_LOAD_RESET=0` asks for none.

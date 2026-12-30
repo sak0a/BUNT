@@ -1,0 +1,91 @@
+import sys
+import unittest
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import freeze_rows  # noqa: E402
+from test_frame_tails import coloured, stamp, trace_line  # noqa: E402
+
+T = 1_800_000_000_000
+
+
+def rows(*lines, least=100):
+    log = freeze_rows.read("\n".join(lines))
+    listed = freeze_rows.freezes(log, least * 1000)
+    return listed, freeze_rows.report(listed, log, "run.log")
+
+
+def info(ms, target, text, level="INFO"):
+    return f"{stamp(ms)}  {level} {target}: {text}"
+
+
+class FreezeRows(unittest.TestCase):
+    def test_a_row_says_what_covered_half_of_it(self):
+        quiet = {"execute": 900}
+        cases = {
+            "outside": (dict(gpu_busy_est_us=1000), {}, quiet),
+            "gpu": (dict(gpu_busy_est_us=195_000), {}, quiet),
+            "cpu_prepare": (dict(prepare_us=150_000), {}, quiet),
+            "stage:land": ({}, {}, {"land": 120_000}),
+            "mixed": ({}, {}, {"land": 40_000, "queue": 40_000}),
+            # An engine before 2120bc17 put it into the row after.
+            "present": ({}, {"present": 190_000}, quiet),
+        }
+        for wanted, (own, after, stages) in cases.items():
+            with self.subTest(wanted):
+                listed, _ = rows(trace_line(T, 9, 16_000), trace_line(T + 200, 10, 200_000, stages=stages, **own),
+                                 trace_line(T + 217, 11, 17_000, stages=after))
+                self.assertEqual([(f["frame"], f["fits"], f["phase"]) for f in listed], [(10, wanted, "play")])
+
+    def test_loading_is_told_by_the_picture_before_and_marks_by_their_time(self):
+        listed, text = rows(
+            info(T - 9000, "jaxe_hle::settings::menu", 'settings: frame reset asked (taa toggled and put back) why="after a load"'),
+            trace_line(T - 7550, 4, 16_000, draws=22),
+            trace_line(T - 6000, 5, 1_488_000, draws=11),
+            trace_line(T, 8, 16_000, draws=22), trace_line(T + 300, 9, 300_000, draws=2400),
+            trace_line(T + 60_000, 90, 16_000), trace_line(T + 60_200, 91, 200_000, draws=0),
+            info(T + 60_190, "jaxe_hle::modules::xgamesave", 'game save: update written blobs=2 ms=150 result=0x0'),
+            info(T + 60_150, "jaxe_hle::modules::kernel", r'refused dll="C:\Users\Secret Name\x.dll"', "WARN"))
+        self.assertEqual([(f["phase"], dict(f["near"])) for f in listed],
+                         [("loading", {"reset": 1}), ("loading", {}), ("play", {"save": 1, "warning": 1})])
+        self.assertNotIn("Secret", text)
+        self.assertRegex(text, r"play +stage:frame_wait +1 +200 +200 +0 +1 +1")
+
+    def test_a_named_freeze_goes_before_what_the_row_fits(self):
+        named = ("freeze frame={} cause=title_cpu interval_us={} share_pct=80 at_s=9 phase=paused draws=7 "
+                 'draws_before=2500 looks=9 looked="title_cpu 80"')
+        listed, text = rows(trace_line(T, 9, 200_000), info(T + 15, "jaxe_gpu::freeze", named.format(9, 200_000)),
+                            # In the cooldown of the trace: known by its line alone.
+                            info(T + 900, "jaxe_gpu::freeze", named.format(40, 180_000)),
+                            info(T + 950, "jaxe_gpu::freeze", named.format(44, 90_000)))
+        self.assertEqual([(f["frame"], f["cause"], f["phase"], f["draws_before"]) for f in listed],
+                         [(9, "title_cpu", "paused", 2500), (40, "title_cpu", "paused", 2500)])
+        self.assertRegex(text, r"paused +title_cpu +2 +380 +200")
+
+    def test_the_sample_nearest_in_time_is_beside_a_freeze(self):
+        sample = "hardware sample process_cpu_pct=42 available_mib={} total_mib=32000 page_reads_per_s={} foreground={}"
+        lines = (info(T, "jaxe_gpu::overlay::threads", sample.format(700, 900.5, "true")),
+                 trace_line(T + 1000, 9, 200_000),
+                 info(T + 60_000, "jaxe_gpu::overlay::threads", sample.format(9000, 0.0, "false")),
+                 trace_line(T + 61_000, 900, 200_000), trace_line(T + 90_000, 1900, 200_000))
+        for form in (str, coloured):
+            listed, _ = rows(*map(form, lines))
+            self.assertEqual([(f["free_mib"], f["reads"], f["phase"]) for f in listed],
+                             [("700", "900.5", "play"), ("9000", "0.0", "background"), (None, None, "play")])
+
+    def test_the_texts_it_joins_on_are_the_engines(self):
+        crates = HERE.parent / "crates"
+        source = "".join((crates / p).read_text(encoding="utf-8") for p in (
+            "jaxe-hle/src/modules/xgamesave.rs", "jaxe-hle/src/settings/menu.rs", "jaxe-gpu/src/fsr.rs",
+            "jaxe-gpu/src/host.rs", "jaxe-gpu/src/perflog.rs", "jaxe-gpu/src/heaps/ahead.rs",
+            "jaxe-gpu/src/overlay/threads.rs"))
+        for text in [words for _, words, _ in freeze_rows.MARKS] + ["heaps made while their taker waited",
+                                                                   "hardware sample {line}"]:
+            self.assertIn(text, source)
+        capture = (crates / "jaxe-gpu/src/capture.rs").read_text(encoding="utf-8")
+        self.assertIn(f"WORLD_DRAWS: u64 = {freeze_rows.WORLD_DRAWS};", capture)
+
+
+if __name__ == "__main__":
+    unittest.main()
