@@ -52,6 +52,21 @@ class FreezeRows(unittest.TestCase):
         self.assertNotIn("Secret", text)
         self.assertRegex(text, r"play +stage:frame_wait +1 +200 +200 +0 +1 +1")
 
+    def test_the_controller_thread_tells_a_held_process_from_held_frame_threads(self):
+        def poll(ms, gap, suspect="poll scheduling"):
+            return info(ms, "jaxe_hle::modules::gameinput::stats",
+                        f'input starvation candidates gap_us={gap} suspect="{suspect}" phase_peak_us=[120, 9, 1, 3, 0]')
+        freeze = trace_line(T, 9, 200_000, stages={"execute": 900})
+        for lines, wanted in (((poll(T + 3000, 190_000),), "process held"),
+                              ((poll(T + 3000, 30_000),), "process ran"),
+                              # Of another five seconds, and one whose own work took the time.
+                              ((poll(T - 100, 190_000),), "process ran"),
+                              ((poll(T + 9000, 190_000),), "process ran"),
+                              ((poll(T + 3000, 190_000, "device sampling"),), "outside"),
+                              ((), "outside")):
+            listed, _ = rows(*sorted((freeze, *lines)))
+            self.assertEqual([f["fits"] for f in listed], [wanted], lines)
+
     def test_a_named_freeze_goes_before_what_the_row_fits(self):
         named = ("freeze frame={} cause=title_cpu interval_us={} share_pct=80 at_s=9 phase=paused draws=7 "
                  'draws_before=2500 looks=9 looked="title_cpu 80"')
@@ -79,9 +94,10 @@ class FreezeRows(unittest.TestCase):
         source = "".join((crates / p).read_text(encoding="utf-8") for p in (
             "jaxe-hle/src/modules/xgamesave.rs", "jaxe-hle/src/settings/menu.rs", "jaxe-gpu/src/fsr.rs",
             "jaxe-gpu/src/host.rs", "jaxe-gpu/src/perflog.rs", "jaxe-gpu/src/heaps/ahead.rs",
-            "jaxe-gpu/src/overlay/threads.rs"))
+            "jaxe-gpu/src/overlay/threads.rs", "jaxe-hle/src/modules/gameinput/stats.rs"))
         for text in [words for _, words, _ in freeze_rows.MARKS] + ["heaps made while their taker waited",
-                                                                   "hardware sample {line}"]:
+                                                                   "hardware sample {line}", "input starvation candidates",
+                                                                   '"poll scheduling"']:
             self.assertIn(text, source)
         capture = (crates / "jaxe-gpu/src/capture.rs").read_text(encoding="utf-8")
         self.assertIn(f"WORLD_DRAWS: u64 = {freeze_rows.WORLD_DRAWS};", capture)

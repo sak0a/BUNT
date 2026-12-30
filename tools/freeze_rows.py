@@ -18,6 +18,9 @@ WORLD_DRAWS = 500  # as capture::WORLD_DRAWS: fewer show a loading screen, a men
 RESET_MS = 3000  # what a frame reset threw away is made again in the seconds after it
 NEAR_MS = 300  # a line is written a moment after what it tells
 SAMPLE_MS = 6000  # the PC is sampled every five seconds
+# The thread that polls the controllers has no part in a frame. Every five seconds it tells its longest gap,
+# if that is over 16 ms: one as long as a freeze says that the process, or the PC, stood as a whole.
+POLL_MS = 5500
 # Lines that stand beside freezes: a word for each, its text and the field that gives its length.
 MARKS = (("save", "game save: update written", "ms"),
          ("reset", "frame reset asked", None),
@@ -38,7 +41,7 @@ def whole(row, key):
 
 def read(text):
     """Trace rows and freeze lines by frame, the marks beside them and the samples of the PC."""
-    log = dict(rows={}, named={}, marks=[], samples=[], waited=None, first=None)
+    log = dict(rows={}, named={}, marks=[], samples=[], gaps=[], waited=None, first=None)
     for line in text.splitlines():
         found = LINE.match(ANSI.sub("", line))
         if not found:
@@ -63,6 +66,9 @@ def read(text):
             log["waited"] = fields(message)
         elif message.startswith("hardware sample "):
             log["samples"].append((at, fields(message)))
+        elif message.startswith("input starvation candidates"):
+            row = fields(message)
+            log["gaps"].append((at, whole(row, "gap_us") / 1000 if row.get("suspect") == "poll scheduling" else None))
         if level in ("WARN", "ERROR"):
             log["marks"].append((at, at, "warning"))
         for word, words, length in MARKS:
@@ -93,6 +99,12 @@ def explain(row, after):
     return "mixed"
 
 
+def polled(log, end):
+    """The controller thread's longest gap around a freeze: 0 without a line, None where it cannot tell."""
+    after = next((gap for at, gap in log["gaps"] if end <= at <= end + POLL_MS), 0)
+    return after if log["gaps"] else None
+
+
 def freezes(log, least_us):
     rows, out = log["rows"], []
     for frame, row in sorted(rows.items()):
@@ -119,10 +131,14 @@ def freezes(log, least_us):
         sample = sample[1] if abs(sample[0] - end) <= SAMPLE_MS else {}
         if phase == "play" and not named and sample.get("foreground") == "false":
             phase = "background"
+        fits = explain(row, after) if row["stages"] or "prepare_us" in row else "not traced"
+        gap = polled(log, end)
+        if fits == "outside" and gap is not None:
+            fits = "process held" if gap * 2 >= end - begin else "process ran"
         listed.append(dict(
             at_s=(begin - log["first"]) / 1000, frame=frame, ms=row["interval_us"] / 1000, phase=phase,
             draws=row.get("draws", 0), draws_before=max(before) if before else None,
-            cause=named.get("cause"), fits=explain(row, after) if row["stages"] or "prepare_us" in row else "not traced",
+            cause=named.get("cause"), fits=fits, poll_ms=gap,
             stages=sorted(((us / 1000, name) for name, us in row["stages"].items() if us >= 5000), reverse=True)[:3],
             gpu_ms=row["gpu_busy_est_us"] / 1000 if "gpu_busy_est_us" in row else None,
             compiled=row.get("compiled", 0), storage_mb=row.get("storage_bytes", 0) / 1e6,
@@ -132,7 +148,7 @@ def freezes(log, least_us):
 
 def report(listed, log, name):
     lines = [f"{name}: {len(listed)} long frames",
-             "   at_s     ms phase    draws before fits/cause          gpu_ms made read_MB free_MiB reads/s "
+             "   at_s     ms phase    draws before fits/cause          gpu_ms poll_ms made read_MB free_MiB reads/s "
              "largest stages, lines beside it"]
     dash = lambda value, form: "-" if value is None else format(value, form)  # noqa: E731
     for f in listed:
@@ -141,7 +157,7 @@ def report(listed, log, name):
         near = " ".join(f"{w}x{n}" if n > 1 else w for w, n in sorted(f["near"].items()))
         lines.append(f"{f['at_s']:7.0f} {f['ms']:6.0f} {f['phase']:<8} {f['draws']:5} "
                      f"{dash(f['draws_before'], 'd'):>6} {said:<19} {dash(f['gpu_ms'], '.0f'):>6} "
-                     f"{f['compiled']:4} {f['storage_mb']:7.1f} {f['free_mib'] or '-':>8} {f['reads'] or '-':>7} "
+                     f"{dash(f['poll_ms'], '.0f'):>7} {f['compiled']:4} {f['storage_mb']:7.1f} {f['free_mib'] or '-':>8} {f['reads'] or '-':>7} "
                      f"{stages}{' | ' + near if near else ''}".rstrip())
     groups = defaultdict(list)
     for f in listed:
