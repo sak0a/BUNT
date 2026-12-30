@@ -559,6 +559,7 @@ fn append_entry(
     let own = zlib_rs::crc32::crc32(0, &record[..INDEX_RECORD - 4]);
     record[INDEX_RECORD - 4..].copy_from_slice(&own.to_le_bytes());
 
+    let _at = jaxe_gpu::freeze::work(jaxe_gpu::freeze::Work::Store, loc.record_len());
     if merge {
         write_all_at(&files.data, write_buf, loc.offset)?;
     } else {
@@ -584,12 +585,46 @@ fn append_entry(
     Ok(WriteOutcome::Stored)
 }
 
+/// When the writer last told how much it wrote.
+#[derive(Default)]
+struct Told {
+    at: Option<std::time::Instant>,
+    bytes: u64,
+}
+
+impl Told {
+    /// With the first entry, then once a minute where there was more: what
+    /// was written since the last time and since the start.
+    fn due(&mut self, now: std::time::Instant, written: u64) -> Option<(u64, u64)> {
+        const EVERY: std::time::Duration = std::time::Duration::from_secs(60);
+        if written == self.bytes || self.at.is_some_and(|at| now.duration_since(at) < EVERY) {
+            return None;
+        }
+        let more = written - self.bytes;
+        (self.at, self.bytes) = (Some(now), written);
+        Some((more, written))
+    }
+}
+
 /// The writer: appends each queued entry not already stored, data record
 /// first, then its index record, then makes it visible. Stops cleanly after
 /// any write error so late-enqueued entries do not overwrite or spam logs.
 fn write(store: &Store, mut files: Files) {
     let mut write_buf = Vec::new();
+    let mut told = Told::default();
+    let start = files.data_end;
     loop {
+        // It writes while the title streams, up to the caps: a session with
+        // freezes is to say whether it did.
+        if let Some((more, all)) = told.due(std::time::Instant::now(), files.data_end - start) {
+            tracing::info!(
+                kib = more >> 10,
+                since_start_mib = all >> 20,
+                zlib_mib = store.zlib.used.load(Relaxed) >> 20,
+                zlib_cap_mib = store.zlib.cap >> 20,
+                "dstorage store: written"
+            );
+        }
         let entry = {
             let mut queue = store.queue.lock().unwrap_or_else(|e| e.into_inner());
             loop {
@@ -1180,6 +1215,57 @@ mod tests {
             bytes: Kept(payload),
             _pending: None,
         }
+    }
+
+    #[test]
+    fn writes_are_told_at_the_first_and_once_a_minute() {
+        let now = std::time::Instant::now();
+        let at = |s| now + std::time::Duration::from_secs(s);
+        let mut told = Told::default();
+        assert_eq!(told.due(at(0), 0), None);
+        assert_eq!(told.due(at(5), 4096), Some((4096, 4096)));
+        assert_eq!(told.due(at(64), 9000), None);
+        assert_eq!(told.due(at(65), 10_000), Some((5904, 10_000)));
+        // Nothing more: nothing to say, however long.
+        assert_eq!(told.due(at(900), 10_000), None);
+    }
+
+    /// The writer as it runs, in a program of its own: what it stored is in
+    /// a release's log.
+    #[test]
+    fn the_writer_says_that_it_wrote() {
+        const CHILD: &str = "JAXE_TEST_STORE_WRITES";
+        if std::env::var_os(CHILD).is_some() {
+            jaxe_core::logging::init();
+            let dir = std::env::temp_dir().join(format!("jaxe-store-{}", std::process::id()));
+            std::fs::create_dir_all(&dir).unwrap();
+            let store: &'static Store = Box::leak(Box::new(Store::new(&dir, 1 << 30)));
+            let files = load(store, &dir).unwrap();
+            let file = fake_file("told");
+            store.queue.lock().unwrap().push_back(make_entry(&file, 0, vec![7; 1 << 20]));
+            std::thread::spawn(move || write(store, files));
+            let until = std::time::Instant::now() + std::time::Duration::from_secs(20);
+            while STORED.load(Relaxed) == 0 && std::time::Instant::now() < until {
+                std::thread::sleep(std::time::Duration::from_millis(5));
+            }
+            std::thread::sleep(std::time::Duration::from_millis(100));
+            jaxe_core::logging::flush();
+            return;
+        }
+        let out = std::process::Command::new(std::env::current_exe().unwrap())
+            .args([
+                "--exact",
+                "--nocapture",
+                "modules::dstorage::store::tests::the_writer_says_that_it_wrote",
+            ])
+            .env(CHILD, "1")
+            .env("JAXE_LOG", "info")
+            .env("NO_COLOR", "1")
+            .output()
+            .unwrap();
+        let log = String::from_utf8_lossy(&out.stderr);
+        assert!(out.status.success(), "{log}");
+        assert_eq!(log.matches("dstorage store: written kib=1024 since_start_mib=1 ").count(), 1, "{log}");
     }
 
     #[test]

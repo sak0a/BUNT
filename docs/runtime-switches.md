@@ -392,7 +392,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_LOAD_RESET` | [hooks.rs](../apps/jaxe/src/hooks.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_LOAD_WORKERS` | [load_workers.rs](../apps/jaxe/src/load_workers.rs) |
 | `JAXE_LOCAL_SHADOW_ISOLATION` | [local_shadow.rs](../crates/jaxe-gpu/src/local_shadow.rs), [jaxe.ps1](../release/jaxe.ps1) |
-| `JAXE_LOG` | [logging.rs](../crates/jaxe-core/src/logging.rs), [freeze.rs](../crates/jaxe-gpu/src/freeze.rs), [hitches.rs](../crates/jaxe-gpu/src/host/hitches.rs), [threads.rs](../crates/jaxe-gpu/src/overlay/threads.rs), [gameinput.rs](../crates/jaxe-hle/src/modules/gameinput.rs), [crash.rs](../crates/jaxe-loader/src/crash.rs), [jaxe.ps1](../release/jaxe.ps1) |
+| `JAXE_LOG` | [logging.rs](../crates/jaxe-core/src/logging.rs), [freeze.rs](../crates/jaxe-gpu/src/freeze.rs), [hitches.rs](../crates/jaxe-gpu/src/host/hitches.rs), [threads.rs](../crates/jaxe-gpu/src/overlay/threads.rs), [store.rs](../crates/jaxe-hle/src/modules/dstorage/store.rs), [gameinput.rs](../crates/jaxe-hle/src/modules/gameinput.rs), [crash.rs](../crates/jaxe-loader/src/crash.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_LOOP_FOLD` | [mod.rs](../crates/jaxe-shader/src/emit/mod.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs), [probe.rs](../crates/jaxe-shader/tests/probe.rs) |
 | `JAXE_LOOP_REPORT` | [loopreport.rs](../crates/jaxe-gpu/src/loopreport.rs), [mod.rs](../crates/jaxe-shader/src/emit/mod.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs) |
 | `JAXE_LOW_BANK` | [xmem.rs](../crates/jaxe-hle/src/modules/xmem.rs) |
@@ -796,6 +796,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_TEST_SPIKE_ATTRIBUTION` | [hitches.rs](../crates/jaxe-gpu/src/host/hitches.rs) |
 | `JAXE_TEST_SPLIT_DEFAULT` | [stream_work.rs](../crates/jaxe-gpu/src/stream_work.rs) |
 | `JAXE_TEST_STARTUP_CASE` | [startup_tests.rs](../crates/jaxe-gpu/src/pipeline/make/startup_tests.rs) |
+| `JAXE_TEST_STORE_WRITES` | [store.rs](../crates/jaxe-hle/src/modules/dstorage/store.rs) |
 | `JAXE_TEST_STORY_LABELS` | [labels.rs](../crates/jaxe-hle/src/settings/menu/labels.rs) |
 | `JAXE_TEST_STREAM_BURSTS` | [stage.rs](../crates/jaxe-gpu/src/descriptor/stage.rs) |
 | `JAXE_TEST_STREAM_PAIR` | [dsp.rs](../crates/jaxe-hle/src/modules/dsp.rs) |

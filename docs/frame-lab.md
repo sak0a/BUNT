@@ -36,7 +36,7 @@ A `freeze` line says each one, after a burst at most one every five seconds and 
 
 - `phase` says what stood on the screen: `play`, `loading`, `start`, `paused` or `background`. `draws` are those of the frame that ended, `draws_before` the most of the two before it. Below 500 before the freeze there was no world to see, which counts as `loading`. `tick_ago_ms` is the time since the title's game last began a tick. Its loading screens do not tick.
 - `looks` is how often a thread of the engine looked at the process while the frame was under way, `looked` what each look found, and `threads` how the frame's own threads stood, in percent. `update` runs the game's tick, `render` begins the frame, `submit` presents.
-- `work_ms` lists the timed calls inside the freeze. An asterisk marks a thread that is none of the frame's.
+- `work_ms` lists the timed calls inside the freeze. An asterisk marks a thread that is none of the frame's. `store*` is the store of decoded streaming data writing to the cache's drive.
 - `ready_threads` is the most other threads that could run at one look and had no processor. With many of them a frame thread can wait for something that one of them holds. `paging_threads` counts those that waited for a page from the disk in the same way.
 - `worker_pct` names the busiest other thread. `hard_faults` counts the page faults of the process that read the disk and `page_faults` all of them, from the first look to the last. `commit_change_mib` is the change of the PC's committed memory over the same time.
 - `gpu_busy_us` is the estimate of the frame trace, empty when the card's clock is not sampled.

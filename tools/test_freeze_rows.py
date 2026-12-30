@@ -89,15 +89,26 @@ class FreezeRows(unittest.TestCase):
             self.assertEqual([(f["free_mib"], f["reads"], f["phase"]) for f in listed],
                              [("700", "900.5", "play"), ("9000", "0.0", "background"), (None, None, "play")])
 
+    def test_the_store_of_streamed_data_is_told_with_its_growth(self):
+        _, text = rows(info(T, "jaxe_hle::modules::dstorage::store",
+                            "dstorage store: read entries=41000 mb=21000 cap_gb=256 zlib_mb=5200 zlib_cap_mb=8192 "
+                            "bad_records=0 torn_index_bytes=0 unindexed_data_bytes=0"),
+                       *(info(T + s, "jaxe_hle::modules::dstorage::store",
+                              f"dstorage store: written kib=900000 since_start_mib={mib} zlib_mib=5400 zlib_cap_mib=8192")
+                         for s, mib in ((60_000, 878), (120_000, 1756))))
+        self.assertIn("at the start: mb=21000 zlib_mb=5200 zlib_cap_mb=8192", text)
+        self.assertIn("in this session: 1756 MiB", text)
+
     def test_the_texts_it_joins_on_are_the_engines(self):
         crates = HERE.parent / "crates"
         source = "".join((crates / p).read_text(encoding="utf-8") for p in (
             "jaxe-hle/src/modules/xgamesave.rs", "jaxe-hle/src/settings/menu.rs", "jaxe-gpu/src/fsr.rs",
             "jaxe-gpu/src/host.rs", "jaxe-gpu/src/perflog.rs", "jaxe-gpu/src/heaps/ahead.rs",
-            "jaxe-gpu/src/overlay/threads.rs", "jaxe-hle/src/modules/gameinput/stats.rs"))
+            "jaxe-hle/src/modules/dstorage/store.rs", "jaxe-gpu/src/overlay/threads.rs", "jaxe-hle/src/modules/gameinput/stats.rs"))
         for text in [words for _, words, _ in freeze_rows.MARKS] + ["heaps made while their taker waited",
                                                                    "hardware sample {line}", "input starvation candidates",
-                                                                   '"poll scheduling"']:
+                                                                   '"poll scheduling"', '"dstorage store: read"',
+                                                                   '"dstorage store: written"', "since_start_mib"]:
             self.assertIn(text, source)
         capture = (crates / "jaxe-gpu/src/capture.rs").read_text(encoding="utf-8")
         self.assertIn(f"WORLD_DRAWS: u64 = {freeze_rows.WORLD_DRAWS};", capture)

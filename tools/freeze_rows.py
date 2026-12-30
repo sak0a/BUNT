@@ -41,7 +41,7 @@ def whole(row, key):
 
 def read(text):
     """Trace rows and freeze lines by frame, the marks beside them and the samples of the PC."""
-    log = dict(rows={}, named={}, marks=[], samples=[], gaps=[], waited=None, first=None)
+    log = dict(rows={}, named={}, marks=[], samples=[], gaps=[], waited=None, store=None, wrote=None, first=None)
     for line in text.splitlines():
         found = LINE.match(ANSI.sub("", line))
         if not found:
@@ -64,6 +64,10 @@ def read(text):
             log["named"][whole(row, "frame")] = dict(row, end=at)
         elif message.startswith("heaps made while their taker waited"):
             log["waited"] = fields(message)
+        elif message.startswith("dstorage store: read "):
+            log["store"] = fields(message)
+        elif message.startswith("dstorage store: written "):
+            log["wrote"] = fields(message)
         elif message.startswith("hardware sample "):
             log["samples"].append((at, fields(message)))
         elif message.startswith("input starvation candidates"):
@@ -170,6 +174,12 @@ def report(listed, log, name):
     if log["waited"]:
         keys = ("rt", "rt_longest_ms", "rt_over_16_ms", "others", "others_longest_ms", "others_over_16_ms")
         lines.append("heaps a thread waited for: " + " ".join(f"{k}={log['waited'].get(k, '-')}" for k in keys))
+    if log["store"]:
+        # The next session's figures less these are what this one wrote to the drive while it streamed.
+        keys = ("mb", "zlib_mb", "zlib_cap_mb")
+        lines.append("store of streamed data at the start: " + " ".join(f"{k}={log['store'].get(k, '-')}" for k in keys))
+    if log["wrote"]:
+        lines.append(f"written to it in this session: {log['wrote'].get('since_start_mib', '-')} MiB")
     return "\n".join(lines)
 
 

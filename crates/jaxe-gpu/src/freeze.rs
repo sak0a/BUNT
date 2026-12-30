@@ -143,6 +143,9 @@ fn threads() -> [u32; KEYS] {
 pub enum Work {
     Save,
     File,
+    /// The store of decoded streaming data writes, on a thread of its own.
+    /// What it leaves Windows to write can hold everybody's reads.
+    Store,
     Upscaler,
     SwapChain,
     TitleMemory,
@@ -151,9 +154,10 @@ pub enum Work {
     DriverSleep,
 }
 
-const WORKS: [Work; 8] = [
+const WORKS: [Work; 9] = [
     Work::Save,
     Work::File,
+    Work::Store,
     Work::Upscaler,
     Work::SwapChain,
     Work::TitleMemory,
@@ -166,13 +170,22 @@ impl Work {
     fn doing(self) -> Doing {
         match self {
             Work::Save => Doing::Save,
-            Work::File => Doing::File,
+            Work::File | Work::Store => Doing::File,
             Work::Upscaler => Doing::Upscaler,
             Work::SwapChain => Doing::SwapChain,
             Work::TitleMemory => Doing::TitleMemory,
             Work::HostMemory => Doing::HostMemory,
             Work::Texture => Doing::TextureWait,
             Work::DriverSleep => Doing::DriverSleep,
+        }
+    }
+}
+
+impl Work {
+    fn name(self) -> &'static str {
+        match self {
+            Work::Store => "store",
+            _ => Cause::of(self.doing()).expect("every work has a cause").name(),
         }
     }
 }
@@ -297,11 +310,11 @@ fn work_in(all: &[Done], keys: &[u32; KEYS], begin: u64, end: u64) -> ([u64; CAU
                 .collect();
             let us = covered(&mut spans, begin, end);
             if ours {
-                by[cause as usize] = us;
+                by[cause as usize] += us;
             }
             if us >= 1000 {
                 let other = if ours { "" } else { "*" };
-                said.push((us, format!("{}{other} {}", cause.name(), us / 1000)));
+                said.push((us, format!("{}{other} {}", what.name(), us / 1000)));
             }
         }
     }
@@ -1038,13 +1051,15 @@ mod tests {
             done(Work::File, 8, 120_000, 200_000),
             // A worker writes the save behind their backs.
             done(Work::Save, 99, 100_000, 600_000),
+            // The store of streamed data in the middle of it.
+            done(Work::Store, 98, 150_000, 200_000),
             done(Work::HostMemory, 7, 700_000, 800_000),
         ];
         let (by, words) = work_in(&all, &keys, 100_000, 400_000);
         assert_eq!(by[Cause::File as usize], 100_000);
         assert_eq!(by[Cause::Save as usize], 0);
         assert_eq!(by[Cause::HostMemory as usize], 0);
-        assert_eq!(words, "save* 300, file 100");
+        assert_eq!(words, "save* 300, file 100, store* 50");
     }
 
     #[test]
