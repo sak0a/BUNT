@@ -690,6 +690,11 @@ impl Store {
             }
             out.into_inner()?.sync_data()
         })();
+        // The world or shutdown may have arrived during the final write.
+        if written.is_ok() && (stop() || self.is_gone()) {
+            let _ = fs::remove_file(&new);
+            return Ok(0);
+        }
         // The old one is let go of only for the moment of the exchange.
         *writer = WriterState::Closed;
         let exchanged = written.and_then(|()| fs::rename(&new, &self.path));

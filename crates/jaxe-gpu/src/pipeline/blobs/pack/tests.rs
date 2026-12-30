@@ -280,6 +280,32 @@ fn a_full_disk_ends_the_writing_and_no_more() {
 }
 
 #[test]
+fn a_stop_at_the_end_of_the_write_leaves_the_old_pack_in_place() {
+    let cache = Cache::new("tidy-flush");
+    let before = three(&cache);
+    let store = cache.open();
+    assert!(store.has(&name(2)));
+
+    // The world arrives as the last blob goes to disk. Only the finished
+    // file has the whole record and can be read on Windows.
+    let new = cache.file().with_extension("pack.new");
+    let ready = [&head(&[1; 32])[..], &record(&name(2), &blob(2))].concat();
+    let stop = || fs::read(&new).is_ok_and(|bytes| bytes == ready);
+    assert_eq!(store.tidy(stop).unwrap(), 0);
+    assert_eq!(fs::read(cache.file()).unwrap(), before);
+    assert!(!new.exists());
+
+    // The writer can still append, and an uninterrupted retry works.
+    assert!(store.add(&name(4), &blob(4)));
+    assert!(store.tidy(|| false).unwrap() > 0);
+    drop(store);
+    let store = cache.open();
+    assert_eq!(store.entries(), 2);
+    assert_eq!(give(&store, 2), Some(blob(2)));
+    assert_eq!(give(&store, 4), Some(blob(4)));
+}
+
+#[test]
 fn tidying_keeps_what_was_asked_for_in_its_latest_form() {
     let cache = Cache::new("tidy");
     three(&cache);
