@@ -14,14 +14,17 @@ use crate::ui::{Script, Stop};
 const BOOT: &str =
     "2026-01-01T10:00:00.1Z  INFO jaxe_gpu::session: boot stage=device elapsed_ms=1200\n";
 
-/// A log with a full picture drawn at so many different times.
+/// The engine saw the player in the world.
+const WORLD: &str = "2026-01-01T10:00:00.4Z  INFO jaxe_hle::benchfly: play world confirmed\n";
+
+/// A log of a player in the world, with a full picture drawn at so many different times.
 fn drew(times: usize) -> String {
     let line = |n| {
         format!(
             "2026-01-01T10:00:0{n}.5Z  INFO jaxe_gpu::host: 61.5 fps, 16.2 ms, x, 2100 draws/frame\n"
         )
     };
-    BOOT.to_owned() + &(0..times).map(line).collect::<String>()
+    BOOT.to_owned() + WORLD + &(0..times).map(line).collect::<String>()
 }
 
 fn read_json(path: &Path) -> Option<Value> {
@@ -88,6 +91,13 @@ fn a_failed_start_is_offered_the_same_settings_from_either_launchers_file() {
         ("nothing".to_owned(), Some(1)),
         (drew(1).repeat(4), Some(1)),
         (drew(4).replace("2100", "1499"), Some(1)),
+        // A loading screen draws as much as the world.
+        (drew(3).replace(WORLD, ""), Some(0)),
+        (drew(3).replace(WORLD, ""), Some(1)),
+        (drew(3).replace("confirmed\n", "confirmed\r\n"), Some(0)),
+        (drew(3).replace("confirmed", "confirmed soon"), Some(0)),
+        (drew(3).replace("jaxe_hle::benchfly", "jaxe_hle"), Some(0)),
+        (BOOT.to_owned() + WORLD, Some(1)),
     ];
     let mut cases = vec![];
     let mut ours = vec![];

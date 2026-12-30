@@ -166,9 +166,10 @@ impl Recovery {
         let Some(code) = code.filter(|_| self.retry.is_none()) else {
             return;
         };
-        // As Tune: the first picture or one frame of loading is not enough. Each time in the log counts once.
+        // As Tune: the first picture or one frame of loading is not enough. Each time in the log counts once. Loading
+        // screens can draw as much as the world, so the engine has to have seen the player in it too.
         let times = drawn(log);
-        if times >= 3 {
+        if times >= 3 && WORLD.is_match(log) {
             self.good = Some(self.picks.clone());
             let _ = self.save(None);
         } else if self.good.is_some()
@@ -180,6 +181,12 @@ impl Recovery {
         }
     }
 }
+
+/// What the engine says with `JAXE_PLAY_ENTRY=1`, again every half a minute.
+static WORLD: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"(?m)^[0-9T:.-]+Z +INFO jaxe_hle::benchfly: play world confirmed\r?$")
+        .expect("a valid pattern")
+});
 
 /// How many different times the log has with a full picture drawn, up to 3.
 fn drawn(log: &str) -> usize {

@@ -11,8 +11,8 @@ use crate::files;
 use crate::launch::policy::LIGHTING;
 use crate::launch::{Menus, Plan};
 use crate::saves::tests::slot;
-use crate::start::irradiance;
 use crate::start::run::{Basis, How};
+use crate::start::{irradiance, recovery};
 use crate::title::Title;
 use crate::ui::Script;
 
@@ -311,6 +311,20 @@ fn the_engine_gets_the_environment_and_arguments_that_jaxe_ps1_gives_it() {
                 "bench",
             );
         }
+        let hash = files::sha256(&engine).unwrap();
+        // As `Basis::new`: an ordinary Play from the window remembers what worked.
+        let recovery = (start.run == Run::Play && !options.no_gui && !start.old)
+            .then(|| {
+                recovery::look(
+                    &ctx,
+                    &Script::default(),
+                    &settings,
+                    &ctx.machine.get(),
+                    &engine,
+                    &hash,
+                )
+            })
+            .flatten();
         let basis = Basis {
             dir: place.at("game"),
             title: Title {
@@ -327,9 +341,9 @@ fn the_engine_gets_the_environment_and_arguments_that_jaxe_ps1_gives_it() {
                 vise_wanted: false,
                 deployed_mods: vec![],
             },
-            engine_hash: files::sha256(&engine).unwrap(),
+            engine_hash: hash,
             engine,
-            recovery: None,
+            recovery,
             unsaved: vec![],
         };
         let how = How {

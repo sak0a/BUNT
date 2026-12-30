@@ -811,8 +811,9 @@ fn look(test: &Test, ui: &Script, upscaler: &str) -> recovery::Recovery {
 fn logs() -> (String, &'static str) {
     let frame =
         |n| format!("2026-01-01T10:00:0{n}Z  INFO jaxe_gpu::host: 60.0 fps, x, 2000 draws/frame\n");
+    let world = "2026-01-01T10:00:09Z  INFO jaxe_hle::benchfly: play world confirmed\n";
     (
-        (0..3).map(frame).collect(),
+        (0..3).map(frame).collect::<String>() + world,
         "jaxe_gpu::session: boot stage=device elapsed_ms=9\n",
     )
 }
@@ -834,6 +835,18 @@ fn settings_that_worked_are_offered_once_after_a_failure() {
     let retry = look(&test, &Script::answering(&[Some(0)]), "Off")
         .retry
         .unwrap();
+    // A loading screen draws as much: what never came into the world is not kept as settings that worked.
+    let loading: String = worked
+        .lines()
+        .take(3)
+        .map(|line| format!("{line}\n"))
+        .collect();
+    look(&test, &Script::default(), "XeSS").complete(&loading, Some(0));
+    look(&test, &Script::default(), "Off").complete(failed, Some(1));
+    let after = look(&test, &Script::answering(&[Some(0)]), "Off")
+        .retry
+        .unwrap();
+    assert_eq!(after.get("Upscaler"), "FSR");
     assert_eq!(retry.get("Upscaler"), "FSR");
     assert_eq!(test.settings().get("Upscaler"), before.get("Upscaler"));
 }

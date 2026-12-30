@@ -211,6 +211,10 @@ impl Basis {
         if let Some(input) = &how.input {
             plan.env.set("JAXE_INPUT_SCRIPT", input.display());
         }
+        if self.recovery.is_some() {
+            // The log has to say that the player came into the world: `Recovery::complete`.
+            plan.env.set("JAXE_PLAY_ENTRY", 1);
+        }
         addons::set_story_quicksave(
             ctx,
             &mut plan.env,
