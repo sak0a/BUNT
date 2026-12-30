@@ -27,6 +27,8 @@ pub const NOEXCUSE: &str = "NoExcuse-SR";
 pub const INT8: &str = "FSR 4 INT8 Exact (RX 6000/7000)";
 pub const FP8: &str = "FSR 4 FP8 Exact (RX 9000)";
 pub const STAND_INS: [&str; 5] = [LITE, DITTO, NOEXCUSE, INT8, FP8];
+/// The graphics driver, which has no row: there is no other. Jaxe also saves RADV, see `wants_radv`.
+pub const DX12: &str = "DX12 (Default)";
 
 impl Settings {
     /// What the file means: defaults for missing keys, and the values older versions wrote brought up to date.
@@ -135,6 +137,15 @@ impl Settings {
     /// Whether a setting that is On or Off is on, whatever its case, as PowerShell compares.
     pub fn on(&self, key: &str) -> bool {
         self.is(key, "On")
+    }
+
+    /// Jaxe can save RADV, AMD's open driver, as the player's choice. This build does not have it, so it runs with DX12
+    /// and says so.
+    pub fn wants_radv(&self) -> bool {
+        let driver = self.get("GraphicsDriver").as_bytes();
+        driver
+            .get(..4)
+            .is_some_and(|start| start.eq_ignore_ascii_case(b"RADV"))
     }
 
     /// `$s.Key -eq 'value'`: without regard to case.

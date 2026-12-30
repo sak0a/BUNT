@@ -239,6 +239,7 @@
   "msg.launchInfoCopied": "실행 정보가 클립보드에 복사되었습니다!",
   "msg.noExcuseUnavailable": "NoExcuse-SR을 사용할 수 없습니다. 플러그인과 셰이더 캐시를 확인하세요.",
   "msg.noModFiles": "DLL 또는 ASI 모드가 없습니다.",
+  "msg.noRadv": "RADV는 아직 BUNT에서 사용할 수 없습니다. 게임은 DX12를 사용합니다.",
   "msg.parameterError": "PowerShell에서 런처 명령을 실행할 수 없습니다. 드라이브를 사용할 수 있는지 확인하세요. 쓰기 권한이 있는 새 폴더에 BUNT ZIP 파일 전체를 압축 해제한 후 다시 시도하세요. 문제가 반복되면 아래 정보를 첨부해 신고해 주세요.",
   "msg.pickCache": "BUNT 캐시 폴더를 선택하세요. 현재 폴더는 {0}입니다.",
   "msg.playRecovery": "지난 실행에 실패했습니다. 이번에만 마지막으로 정상 작동한 그래픽 설정을 사용할까요? 저장된 설정은 그대로 유지됩니다.",

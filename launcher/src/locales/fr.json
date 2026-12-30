@@ -239,6 +239,7 @@
   "msg.launchInfoCopied": "Infos de lancement copiées dans le presse-papiers !",
   "msg.noExcuseUnavailable": "NoExcuse-SR indisponible. Vérifiez le module et le cache des shaders.",
   "msg.noModFiles": "Aucun mod DLL ou ASI trouvé.",
+  "msg.noRadv": "RADV n'est pas encore disponible dans BUNT. Le jeu utilise DX12.",
   "msg.parameterError": "PowerShell n’a pas pu exécuter une commande du lanceur. Vérifiez que le lecteur est accessible. Extrayez tout le ZIP de BUNT dans un nouveau dossier accessible en écriture et réessayez. Si le problème persiste, joignez les détails ci-dessous à votre rapport.",
   "msg.pickCache": "Choisissez un dossier pour le cache de BUNT. Le dossier actuel est {0}.",
   "msg.playRecovery": "Le dernier démarrage a échoué. Utiliser les derniers réglages graphiques fonctionnels pour cette session seulement ? Vos réglages seront conservés.",

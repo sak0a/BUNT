@@ -490,6 +490,7 @@
   "msg.launchInfoCopied": "Launch info copied to clipboard!",
   "msg.noExcuseUnavailable": "NoExcuse-SR unavailable. Check the plugin and shader cache.",
   "msg.noModFiles": "No DLL or ASI mods found.",
+  "msg.noRadv": "RADV is not available in BUNT yet. The game uses DX12.",
   "msg.pickCache": "Choose a BUNT cache folder. The current folder is {0}.",
   "msg.playRecovery": "The last start failed. Use the last working graphics settings for this game only? Your saved settings stay unchanged.",
   "msg.repairBusy": "Close the game and shader compiler first.",

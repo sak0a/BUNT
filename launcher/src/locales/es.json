@@ -239,6 +239,7 @@
   "msg.launchInfoCopied": "¡Información de inicio copiada al portapapeles!",
   "msg.noExcuseUnavailable": "NoExcuse-SR no está disponible. Comprueba el complemento y la caché de sombreadores.",
   "msg.noModFiles": "No hay mods DLL ni ASI.",
+  "msg.noRadv": "RADV aún no está disponible en BUNT. El juego usa DX12.",
   "msg.parameterError": "PowerShell no pudo ejecutar un comando del lanzador. Comprueba que la unidad esté disponible. Extrae el ZIP completo de BUNT en una carpeta nueva con permiso de escritura y vuelve a intentarlo. Si se repite, incluye estos datos en tu informe.",
   "msg.pickCache": "Elige una carpeta para la caché de BUNT. La actual es {0}.",
   "msg.playRecovery": "Falló el último inicio. ¿Usar los últimos ajustes gráficos que funcionaron solo esta vez? Se conservarán tus ajustes.",

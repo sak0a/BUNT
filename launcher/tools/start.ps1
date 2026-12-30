@@ -48,6 +48,7 @@ function Set-Val { }
 function Show-Tier { }
 function TL($key, $english) { $english }
 function Show-Msg($text) { $script:told += , "$text"; $script:answer }
+function Show-Toast($text) { $script:told += , "$text" }
 function Get-SaveAccount { $case.account }
 function Set-SaveIdentity { }
 function Get-ActiveIdentity { 'default' }

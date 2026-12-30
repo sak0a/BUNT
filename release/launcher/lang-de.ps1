@@ -4,6 +4,7 @@ btn.getNoExcuse|NoExcuse-SR holen
 help.NoExcuseMode|Nur RX 6000/7000. Im offiziellen Installer das OptiScaler-Plugin w\u00e4hlen. Pos1 \u00f6ffnet die Einstellungen.
 help.Fp8Exact|Nur RX 9000. Braucht ein FP8-Exact-Paket, das auf diesem PC freigegeben wurde. Sonst l\u00e4uft normales FSR 4. Anleitung: docs/native-fsr-exact.md im BUNT-Repository auf GitHub.
 msg.noExcuseUnavailable|NoExcuse-SR fehlt. Plugin und Shader-Cache pr\u00fcfen.
+msg.noRadv|RADV ist in BUNT noch nicht verf\u00fcgbar. Das Spiel verwendet DX12.
 lbl.FastSimulation|Schnelle Simulation
 opt.Work batches|Arbeitspakete
 opt.Background updates|Hintergrundaktualisierung

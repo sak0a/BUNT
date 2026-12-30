@@ -239,6 +239,7 @@
   "msg.launchInfoCopied": "Informações de início copiadas para a área de transferência!",
   "msg.noExcuseUnavailable": "NoExcuse-SR indisponível. Verifique o plugin e o cache de shaders.",
   "msg.noModFiles": "Nenhum mod DLL ou ASI encontrado.",
+  "msg.noRadv": "O RADV ainda não está disponível no BUNT. O jogo usa DX12.",
   "msg.parameterError": "O PowerShell não conseguiu executar um comando do inicializador. Verifique se a unidade está disponível. Extraia todo o ZIP do BUNT em uma nova pasta com permissão de gravação e tente novamente. Se o erro persistir, inclua os dados abaixo no relatório.",
   "msg.pickCache": "Escolha uma pasta para o cache do BUNT. A pasta atual é {0}.",
   "msg.playRecovery": "A última inicialização falhou. Usar as últimas configurações gráficas funcionais só desta vez? As configurações salvas serão mantidas.",

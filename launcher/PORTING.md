@@ -512,6 +512,9 @@ What the player can notice, or what matters when both launchers work on one inst
   a drive path waits too. Cancelling stops Play and keeps the last saved value. Other settings save first.
 - **During a start** the settings are locked, as in `jaxe.ps1`. What the other launcher saves meanwhile counts for the
   next start.
+- **Graphics driver**: Jaxe can run the game with RADV from `bin\radv`. Neither launcher here offers it or starts anything
+  from there. A RADV that Jaxe saved in `jaxe.ini` is DX12: the summary says so, and the next Play from the window tells
+  the player once and saves DX12.
 - **Benchmark** is part of the launcher, not of a hidden script, so *Cancel* ends it. `-NoGui -Benchmark` returns when
   the lap has ended, not when it has started. It does not take over F10 changes, and a
   lap plays without them, as in `jaxe.ps1`. That includes the fog resolution and Rain Fix, which no launcher writes: a

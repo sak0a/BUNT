@@ -239,6 +239,7 @@
   "msg.launchInfoCopied": "起動情報をクリップボードにコピーしました！",
   "msg.noExcuseUnavailable": "NoExcuse-SR を使用できません。プラグインとシェーダーキャッシュを確認してください。",
   "msg.noModFiles": "DLL または ASI の MOD はありません。",
+  "msg.noRadv": "RADV は BUNT ではまだ利用できません。ゲームは DX12 を使用します。",
   "msg.parameterError": "PowerShell でランチャーのコマンドを実行できませんでした。ドライブが利用可能か確認してください。書き込み可能な新しいフォルダーに BUNT の ZIP ファイルをすべて展開し、再試行してください。再発する場合は、以下の情報を添えて報告してください。",
   "msg.pickCache": "BUNT のキャッシュフォルダーを選択してください。現在のフォルダーは {0} です。",
   "msg.playRecovery": "前回の起動に失敗しました。今回だけ前に動作したグラフィック設定を使いますか？保存した設定は変更されません。",

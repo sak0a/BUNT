@@ -516,6 +516,7 @@ function Get-Hardware {
 
 $Defaults = [ordered]@{
     NativeFsrExact = 'Off' # Legacy key. Only the Upscaler dropdown selects a provider now.
+    GraphicsDriver = 'DX12 (Default)' # No row. Jaxe also saves RADV here, which this build does not have: Start-Game says so.
     NoExcuseMode = 'Quality'
     KeroseneChannel = 'Jaxe managed'
     ShaderOptimizer = 'Auto'
@@ -2676,6 +2677,7 @@ function Get-Launch($hw, $s, [switch]$ForGame, $Menus) {
         }
         $sum += ', BENCHMARK RUN'
     }
+    if ($s.GraphicsDriver -like 'RADV*') { $sum += ', RADV not available (DX12)' }
     $l = [pscustomobject]@{ Env = $e; Cmd = $cmd; Game = $game; Summary = $sum; GpuProfile = $gpuProfile; Nvidia4GB = $nv4; AutoDlss = ($up -eq 'DLSS'); Opti = $opti; AmdNr = $amdnr; Release = $release
         FirstDred = $firstDred; CaptureOnce = $captureOnce; CpuPolicy = $cpuPolicy
         FlickerEngine = $flickerEngine; NvidiaMeshAvailable = $nvidiaMeshAvailable
@@ -5900,6 +5902,12 @@ function Start-Game($s, $hw, [string]$TuneInput, [switch]$Review, [switch]$Repla
     Get-ChildItem env: | Where-Object Name -match '^JAXE_' | ForEach-Object { Remove-Item "env:$($_.Name)" -ErrorAction SilentlyContinue }
     $l = Get-Launch $hw $s -ForGame:(!$TuneInput -and !$s.Contains('_Bench')) -Menus @{ Vise = $viseDeployed; Kerosene = $keroInstalled }
     if ($plan -and !$TuneInput -and !$s.Contains('_Bench')) { $l.Env.JAXE_PLAY_ENTRY = '1' }
+    # Say it once. From then on DX12 is the saved choice too.
+    if ($s.GraphicsDriver -like 'RADV*' -and !$fixed -and !$Replay -and !$plan.Retry -and !$NoGui) {
+        Show-Toast (TL 'msg.noRadv' 'RADV is not available in BUNT yet. The game uses DX12.') 'E946'
+        $s.GraphicsDriver = 'DX12 (Default)'
+        try { Save-Settings $s } catch { Write-Verbose $_ }
+    }
     $l.Env.Remove('JAXE_SAVE_IDENTITIES')
     if ($script:IdentityHome -and !$TuneInput -and !$s.Contains('_Bench') -and !$l.Env.JAXE_DATA_DIR) {
         $l.Env.JAXE_SAVE_IDENTITIES = Get-IdentityList

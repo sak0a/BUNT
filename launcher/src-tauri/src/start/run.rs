@@ -17,7 +17,7 @@ use crate::hardware::engine::{FLARE, knows};
 use crate::launch::policy::has_radeon_lighting;
 use crate::launch::{self, Plan, Run};
 use crate::schema::schema;
-use crate::settings::Settings;
+use crate::settings::{DX12, Settings};
 use crate::text;
 use crate::title::Title;
 use crate::ui::{Done, Kind, Stop, Ui};
@@ -204,6 +204,12 @@ impl Basis {
     ) -> Done<Option<Launch>> {
         let (install, options) = (&ctx.install, &ctx.options);
         let (settings, hardware) = (self.settings, self.hardware);
+        let is_retry = self.recovery.as_ref().is_some_and(|r| r.retry.is_some());
+        if settings.wants_radv() && how.is_play() && !how.replay && !is_retry && !ui.is_console() {
+            // Said once. From then on DX12 is the saved choice too.
+            ui.toast("E946", text!("msg.noRadv"));
+            let _ = ctx.change(&[("GraphicsDriver", DX12)]);
+        }
         let skip_intro = settings.is("Intro", "Skip");
         if !prepare_saves(ctx, &mut plan, how, skip_intro)? {
             return Err(text!("msg.benchSave").into());

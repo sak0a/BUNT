@@ -220,6 +220,7 @@ fn hidden_values(key: &str) -> &'static [&'static str] {
         "CacheDir" => &["/somewhere/else"],
         "RayTracing" => &["Profile", "Off", "High"],
         "NativeFsrExact" => &["Auto", "Off", "On"],
+        "GraphicsDriver" => &["DX12 (Default)", "RADV (Experimental)"],
         "FlickerProtection" => &["Auto", "Off", "Aggressive"],
         "AmdNrRayRegen" => &["Off", "FSR-RR (Native)"],
         "AmdNrOtterRR" | "AmdNrQuickRr" | "AmdNrQuickPt" => &["On", "Off"],

@@ -169,6 +169,9 @@ pub fn plan(
         plan.bench = Some(d.bench(ctx, custom, cpu_trial));
         plan.summary += ", BENCHMARK RUN";
     }
+    if settings.wants_radv() {
+        plan.summary += ", RADV not available (DX12)";
+    }
     Plan {
         env: d.e,
         game: d.game,

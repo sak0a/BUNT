@@ -1,6 +1,7 @@
 {
   "defaults": [
     ["NativeFsrExact", "Off"],
+    ["GraphicsDriver", "DX12 (Default)"],
     ["NoExcuseMode", "Quality"],
     ["KeroseneChannel", "Jaxe managed"],
     ["ShaderOptimizer", "Auto"],

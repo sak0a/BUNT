@@ -239,6 +239,7 @@
   "msg.launchInfoCopied": "Startinfos in die Zwischenablage kopiert!",
   "msg.noExcuseUnavailable": "NoExcuse-SR fehlt. Plugin und Shader-Cache prüfen.",
   "msg.noModFiles": "Keine DLL- oder ASI-Mods gefunden.",
+  "msg.noRadv": "RADV ist in BUNT noch nicht verfügbar. Das Spiel verwendet DX12.",
   "msg.parameterError": "PowerShell konnte einen Launcher-Befehl nicht ausführen. Prüfe, ob das Laufwerk verfügbar ist. Entpacke die gesamte ZIP-Datei von BUNT in einen neuen Ordner mit Schreibzugriff und versuche es erneut. Wenn der Fehler erneut auftritt, melde ihn mit den folgenden Angaben.",
   "msg.pickCache": "Wähle einen Ordner für den Jaxe-Cache. Der aktuelle Ordner ist {0}.",
   "msg.playRecovery": "Der letzte Start ist fehlgeschlagen. Nur diesmal die letzten funktionierenden Grafikeinstellungen verwenden? Die gespeicherten Einstellungen bleiben erhalten.",

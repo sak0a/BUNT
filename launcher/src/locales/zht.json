@@ -239,6 +239,7 @@
   "msg.launchInfoCopied": "啟動資訊已複製到剪貼簿！",
   "msg.noExcuseUnavailable": "無法使用 NoExcuse-SR。請檢查外掛程式與著色器快取。",
   "msg.noModFiles": "找不到 DLL 或 ASI 模組。",
+  "msg.noRadv": "RADV 目前在 BUNT 中無法使用。遊戲使用 DX12。",
   "msg.parameterError": "PowerShell 無法執行啟動器命令。請確認磁碟機可用。將 BUNT ZIP 壓縮檔完整解壓縮到新的可寫入資料夾後再試一次。如果問題再次發生，請在回報時附上下列資訊。",
   "msg.pickCache": "請選擇 BUNT 快取資料夾。目前的資料夾為 {0}。",
   "msg.playRecovery": "上次啟動失敗。僅本次使用上次正常運作的圖形設定嗎？已儲存的設定不會變更。",

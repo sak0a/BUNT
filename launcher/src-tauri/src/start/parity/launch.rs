@@ -14,7 +14,7 @@ use crate::saves::tests::slot;
 use crate::start::run::{Basis, How};
 use crate::start::{irradiance, recovery};
 use crate::title::Title;
-use crate::ui::Script;
+use crate::ui::{Console, Script, Ui};
 
 #[test]
 fn the_irradiance_test_starts_with_the_switches_of_jaxe_ps1() {
@@ -92,6 +92,7 @@ impl Default for Given {
 }
 
 const BENCH: Run = Run::Bench { custom: false };
+const RADV: &[(&str, &str)] = &[("GraphicsDriver", "RADV (Experimental)")];
 
 fn starts() -> Vec<Given> {
     let play = Given::default;
@@ -157,6 +158,25 @@ fn starts() -> Vec<Given> {
         Given {
             run: BENCH,
             settings: &[("Intro", "Skip")],
+            env: &[
+                ("JAXE_DATA_DIR", "{at}/bench/data"),
+                ("JAXE_DRIVE_DIR", "{at}/bench"),
+            ],
+            ..play()
+        },
+        // Another launcher can save a driver that is not offered here.
+        Given {
+            settings: RADV,
+            ..play()
+        },
+        Given {
+            settings: RADV,
+            options: without_window,
+            ..play()
+        },
+        Given {
+            settings: RADV,
+            run: BENCH,
             env: &[
                 ("JAXE_DATA_DIR", "{at}/bench/data"),
                 ("JAXE_DRIVE_DIR", "{at}/bench"),
@@ -245,6 +265,15 @@ fn the_engine_gets_the_environment_and_arguments_that_jaxe_ps1_gives_it() {
                 place.file("local/jaxe/data/AB12/launcher-wrote.ini", WROTE);
             }
             place.file("own/AB12/settings.ini", "before");
+            place.file("jaxe/bin/radv/jaxe.exe", "with another driver");
+            let ini = start
+                .settings
+                .iter()
+                .filter(|(key, _)| *key == "GraphicsDriver");
+            let ini: String = ini
+                .map(|(key, value)| format!("{key}={value}\r\n"))
+                .collect();
+            place.file("jaxe/jaxe.ini", &ini);
             // `Test-RadeonLightingFiles` is not part of this comparison.
             for name in LIGHTING {
                 place.file(&format!("jaxe/bin/shader-replace/{name}.compute.dxil"), "");
@@ -350,16 +379,37 @@ fn the_engine_gets_the_environment_and_arguments_that_jaxe_ps1_gives_it() {
             input: start.input.then(|| place.at("jaxe/tune.txt")),
             ..How::new(start.run)
         };
-        let launch = basis
-            .launch(&ctx, &Script::default(), &how, plan)
-            .unwrap()
-            .unwrap();
-        ours.push((places, options, launch, start.run, start.f10));
+        let ui = Script::default();
+        let shown: &dyn Ui = if options.no_gui { &Console } else { &ui };
+        let launch = basis.launch(&ctx, shown, &how, plan).unwrap().unwrap();
+        let driver = ctx.settings().get("GraphicsDriver").to_owned();
+        ours.push((places, options, launch, start, ui.told(), driver));
     }
-    for (n, (theirs, ([place, twin], options, launch, run, f10))) in
+    for (n, (theirs, ([place, twin], options, launch, start, told, driver))) in
         ask(&cases).iter().zip(ours).enumerate()
     {
+        let (run, f10) = (start.run, start.f10);
         assert_eq!(theirs["error"], Value::Null, "case {n}");
+        // The engine is never the one in `bin/radv`, see "file" below. The player hears once that it runs with DX12.
+        assert_eq!(theirs["told"], json!(told), "case {n}");
+        let is_radv = start.settings == RADV;
+        let hears = is_radv && run == Run::Play && !options.no_gui;
+        assert_eq!(
+            told.iter().filter(|text| text.contains("DX12")).count(),
+            usize::from(hears),
+            "case {n}: {told:?}"
+        );
+        let saved = |value: &str| value.starts_with("DX12");
+        assert_eq!(saved(&driver), hears || !is_radv, "case {n}: {driver}");
+        let after = from(&theirs["answer"]["settings"]);
+        assert_eq!(
+            saved(after.text("GraphicsDriver")),
+            saved(&driver),
+            "case {n}"
+        );
+        if is_radv {
+            assert_eq!(theirs["answer"]["saved"], json!(hears), "case {n}");
+        }
         let begun = &theirs["answer"]["started"];
         let env = |list: Pairs, place: &Place| -> BTreeMap<_, _> {
             // An empty variable is one that is not set.

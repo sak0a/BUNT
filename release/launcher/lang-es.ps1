@@ -4,6 +4,7 @@ btn.getNoExcuse|Obtener NoExcuse-SR
 help.NoExcuseMode|Solo RX 6000/7000. Elige el complemento de OptiScaler en el instalador oficial. Pulsa Inicio para configurarlo.
 help.Fp8Exact|Solo RX 9000. Requiere un paquete FP8 Exact aprobado en este PC. Si no lo hay, se usa FSR 4 est\u00e1ndar. Gu\u00eda: docs/native-fsr-exact.md en el repositorio de BUNT en GitHub.
 msg.noExcuseUnavailable|NoExcuse-SR no est\u00e1 disponible. Comprueba el complemento y la cach\u00e9 de sombreadores.
+msg.noRadv|RADV a\u00fan no est\u00e1 disponible en BUNT. El juego usa DX12.
 lbl.FastSimulation|Simulaci\xf3n r\xe1pida
 opt.Work batches|Trabajo en lotes
 opt.Background updates|Actualizaci\xf3n en segundo plano

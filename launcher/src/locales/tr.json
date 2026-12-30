@@ -462,6 +462,7 @@
   "msg.launchInfoCopied": "Başlatma bilgisi panoya kopyalandı!",
   "msg.noExcuseUnavailable": "NoExcuse-SR kullanılamıyor. Eklentiyi ve gölgelendirici önbelleğini kontrol edin.",
   "msg.noModFiles": "DLL veya ASI modu bulunamadı.",
+  "msg.noRadv": "RADV henüz BUNT'ta kullanılamıyor. Oyun DX12 kullanıyor.",
   "msg.parameterError": "PowerShell bir başlatıcı komutunu çalıştıramadı. Sürücünün erişilebilir olduğunu kontrol edin. BUNT ZIP dosyasının tamamını yazma izniniz olan yeni bir klasöre çıkarıp yeniden deneyin. Sorun tekrarlanırsa raporunuza aşağıdaki bilgileri ekleyin.",
   "msg.pickCache": "BUNT önbelleği için bir klasör seç. Geçerli klasör {0}.",
   "msg.playRecovery": "Son başlatma başarısız oldu. Son çalışan grafik ayarları yalnızca bu kez kullanılsın mı? Kayıtlı ayarlar değişmez.",
