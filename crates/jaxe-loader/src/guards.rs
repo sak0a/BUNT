@@ -19,6 +19,7 @@ mod leg_ik;
 mod missing_parts;
 mod object_list;
 mod phase_ring;
+mod queue_turns;
 mod record_set;
 mod script_list;
 mod stale_job;
@@ -195,11 +196,18 @@ const GUARDS: [Guard; 14] = [
     },
 ];
 
-const TRIALS: &[Guard] = &[Guard {
-    switch: uploads::SWITCH,
-    does: "an upload job stops when it removes the last queue from its list",
-    install: uploads::install,
-}];
+const TRIALS: &[Guard] = &[
+    Guard {
+        switch: uploads::SWITCH,
+        does: "an upload job stops when it removes the last queue from its list",
+        install: uploads::install,
+    },
+    Guard {
+        switch: queue_turns::SWITCH,
+        does: "a producer waiting to publish a queue entry yields to earlier producers",
+        install: queue_turns::install,
+    },
+];
 
 /// Whether a guard's switch asks for the title's own code.
 fn off(word: Option<&str>) -> bool {
