@@ -9418,6 +9418,7 @@ fn relay_wait(why: usize, done: impl Fn(&Line) -> bool) {
     let us = waiting.elapsed().as_micros() as u64;
     LATE_STATS[12].fetch_add(us, Ordering::Relaxed);
     LATE_WAITED[why.min(WHY_RESULTS)].fetch_add(us, Ordering::Relaxed);
+    tally::settled(us);
     SUBMISSION_US[1].fetch_add(us, Ordering::Relaxed);
 }
 

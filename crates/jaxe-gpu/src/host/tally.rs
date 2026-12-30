@@ -29,6 +29,8 @@ struct State {
     apart: [AtomicU64; REASONS.len()],
     /// The compute queue's waits for the graphics queue, and those of them for a joined flight.
     compute: [AtomicU64; 2],
+    /// Waits of the CPU for flights to land, and their microseconds.
+    settles: [AtomicU64; 2],
     frames: AtomicU64,
 }
 
@@ -41,6 +43,7 @@ impl State {
             joined: AtomicU64::new(0),
             apart: [const { AtomicU64::new(0) }; REASONS.len()],
             compute: [const { AtomicU64::new(0) }; 2],
+            settles: [const { AtomicU64::new(0) }; 2],
             frames: AtomicU64::new(0),
         }
     }
@@ -103,6 +106,13 @@ pub(super) fn compute_waits(joined: bool) {
     for_joined.fetch_add(u64::from(joined), Relaxed);
 }
 
+/// The CPU waited `us` for flights to land.
+pub(super) fn settled(us: u64) {
+    let [n, sum] = &state().settles;
+    n.fetch_add(1, Relaxed);
+    sum.fetch_add(us, Relaxed);
+}
+
 /// [`compute_waits`] so far, while parts are joined.
 #[cfg(test)]
 pub(crate) fn compute_waits_told() -> [u64; 2] {
@@ -157,6 +167,7 @@ pub(super) fn line() {
         });
         let (looked, joined) = (take(&s.looked), take(&s.joined));
         let [behind, behind_joined] = s.compute.each_ref().map(take);
+        let [settles, settled_us] = s.settles.each_ref().map(take);
         let apart: Vec<String> = s
             .apart
             .iter()
@@ -171,7 +182,8 @@ pub(super) fn line() {
         tracing::info!(
             "host queues with parts {name} (JAXE_JOIN_PARTS), a frame over {frames} frames: graphics {graphics}; \
              compute {compute}, {behind:.1} of its waits for graphics and {behind_joined:.1} of those for a joined \
-             submission; {looked:.1} parts behind another looked at, {joined:.1} sent with it, the others: {}",
+             submission; {settles:.1} settles of {:.2} ms in all; {looked:.1} parts behind another looked at, {joined:.1} sent with it, the others: {}",
+            settled_us / 1e3,
             if apart.is_empty() { "none".into() } else { apart.join(", ") },
         );
     }

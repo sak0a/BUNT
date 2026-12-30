@@ -140,7 +140,21 @@ Repeat a lap before believing a small gain.
 
 `fed-heap-bytes` acts only where the graphics heap is written in place (the log says `one buffer in a GPU upload heap`). In such a run every write takes its 128 bytes, in A too, or a write of the last turn and one of this could meet. So A costs a few nanoseconds a write more than the switch left off. What there is to win is in the log of any build with the switch off: `writes into the title's graphics heap that waited for another writer`, with their time a frame over all threads. Under a millisecond a frame it is not worth a lap.
 
-`join-parts` writes a line for each state beside the frame rate, `host queues with parts apart` and `... joined`: `ExecuteCommandLists` calls, lists, waits and signals of the graphics and the compute queue a frame, how many parts were sent with the one ahead of them, and why the others were not. With few joined there is nothing for it to win. The same line without the feature comes with `JAXE_CARD_TIMES=1`. On a card without D3D12 enhanced barriers it does nothing. A joined submission lands whole, so look at the longest frames too, and compare whole laps before it becomes a default.
+`join-parts` writes a line for each state beside the frame rate, `host queues with parts apart` and `... joined`: calls, lists, waits and signals of the graphics and the compute queue a frame, how many of compute's waits were for graphics and for a joined submission, settles, how many parts were sent with the one ahead of them, and why the others were not. `JAXE_CARD_TIMES=1` writes it without the feature too, but do not have that on in the lap. Other lines on settles and submissions mix both states. On a card without D3D12 enhanced barriers the feature does nothing.
+
+What the first lap has to show, `joined` against `apart`:
+
+- At least 5 parts a frame sent with the one ahead of them, and about as many graphics calls and signals fewer. If most stay apart for `the card nearly done`, `copies back behind the part ahead` or `a refresh of what the part ahead writes`, there is no room for it here.
+- No more waits on either queue, no more of compute's waits for graphics, and no more settles or time in them. More of these means that work now waits for the parts put behind it.
+- Less frame time, and p99, p99.9 and the longest frame no worse. Larger submissions land later and all at once, which shows there first.
+- No refused tables and no new `slow submission begin` lines.
+- The same picture in both states at one place: shadows, water, particles and fire, reflections, hair, and the exposure when leaving a tunnel.
+
+Then a lap with the D3D12 debug layer. A message that comes in the joined state alone counts, above all 527 and 538 (resource states), 1331 to 1337 (barriers) and 1350 or 1351 (old and new barriers mixed). A default needs whole laps besides.
+
+Stop, leave the switch off and keep the log if the card is lost or reset, if the picture stands for over a second, if anything flickers, turns black or old or jumps in brightness with the state, if tables are refused that were not, or if the longest frame is clearly longer with `joined` in two laps. After a lost card do not try it again by turns.
+
+One thing changes that no picture shows: a time stamp that the title asks of the GPU is taken as its submission lands. Two parts sent as one get the same time, and the first gets it later. Nothing found so far steers by the time between two of them.
 
 `overlay` and `present` need the performance panel on the screen, all others want it hidden. The feature's own switch does not count in such a run. Everything else keeps its switch.
 
