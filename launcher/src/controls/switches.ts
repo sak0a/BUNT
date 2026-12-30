@@ -17,8 +17,8 @@ function unfinished(saved: string, typed: string): boolean {
   });
 }
 
-/** The box for Advanced switches, with the button that opens their reference. */
-export function switchesBox({ labelledBy, describedBy, pick }: ControlOptions, openGuide: () => void): Control {
+/** The box for Advanced switches, with the buttons that open their reference and copy what is in it. */
+export function switchesBox({ labelledBy, describedBy, pick }: ControlOptions, openGuide: () => void, copy: (list: string) => void): Control {
   // Files and folders are saved once they are complete: Rust asks about them, and not at every letter.
   let waiting = false;
   const commit = () => {
@@ -43,7 +43,13 @@ export function switchesBox({ labelledBy, describedBy, pick }: ControlOptions, o
     onkeydown: ({ key }) => ["Enter", "F5"].includes(key) && commit(),
   });
   return {
-    element: h("div", { class: "switches-row" }, input, button({ glyph: "E8FD", label: t("btn.switches"), class: "square", click: openGuide })),
+    element: h(
+      "div",
+      { class: "switches-row" },
+      input,
+      button({ glyph: "E8FD", label: t("btn.switches"), class: "square", click: openGuide }),
+      button({ glyph: "E8C8", label: t("sw.copy"), class: "square", click: () => copy(input.value) }),
+    ),
     // What is being typed stays as it is, also where a save writes it differently: a `;` or a space at the end, an
     // entry that is still empty. Only another value replaces it.
     show: (value) => {

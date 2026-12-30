@@ -6,6 +6,7 @@ import { combo } from "../controls/combo.ts";
 import { ask } from "../controls/dialog.ts";
 import { segmented, swatches } from "../controls/radio.ts";
 import { slider } from "../controls/slider.ts";
+import { copySwitches } from "../areas/launch/switches.ts";
 import { switchesBox } from "../controls/switches.ts";
 import { toggle } from "../controls/toggle.ts";
 import { setTip } from "../controls/tooltip.ts";
@@ -54,7 +55,7 @@ function control(app: App, row: Row, options: ControlOptions): Control {
     case "combo":
       return offering(app, row, combo(options));
     case "text":
-      return switchesBox(options, () => openSwitchesGuide(app));
+      return switchesBox(options, () => openSwitchesGuide(app), (list) => void copySwitches(list).then((said) => app.toast(said, "E8C8")));
   }
 }
 

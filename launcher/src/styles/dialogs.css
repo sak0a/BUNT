@@ -183,6 +183,30 @@
   overflow: auto;
 }
 
+.switch-find {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s10);
+  margin-bottom: var(--s12);
+}
+
+.switch-find label,
+.switch-count {
+  color: var(--muted);
+  font-size: var(--f13);
+}
+
+.switch-find label {
+  font-weight: var(--strong);
+}
+
+.switch-find .text {
+  min-width: 160px;
+  flex: 1;
+}
+
 /* In a low window the whole body scrolls, not only the table. */
 .switch-table {
   flex: 1 0 170px;

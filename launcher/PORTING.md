@@ -47,7 +47,7 @@ macOS and on Windows 11. What still needs the real game, a mouse or another PC i
 | Gamepad | 13151–13205 | `src/areas/play/gamepad.ts` | – | **Done** |
 | Dialogs, toast | 8844–8952, 9767 | `src/controls`, `src/shell/jobs.ts` | – | **Done** |
 | Key bindings guide | `Show-ControlsGuide` 9156 | `src/pages/guides.ts` | – | **Done**. It lists the standard keys and says so when the player has others |
-| Switches guide | `Show-SwitchesGuide` 9236 | `src/pages/guides.ts`, `launch/facts.rs` | – | **Done** |
+| Switches guide | `Show-SwitchesGuide` 10258, `Update-SwitchFilter`, `Copy-ExtraSwitches` | `src/pages/guides.ts`, `launch/facts.rs` | `guides` | **Done** |
 | ReBAR details | 8969–9155, `Get-RebarDetails` 1097 | `hardware/rebar.rs` | `pcsetup` | **Done** |
 | Discord presence | `Initialize-DiscordPresence` 13207, `launcher/discord.ps1` | `play/discord.rs`, `play/presence.rs` | – | **Done** |
 | Crash questions after a run | 13279–13544 | `reports/crash.rs` | `reports` | **Done** |

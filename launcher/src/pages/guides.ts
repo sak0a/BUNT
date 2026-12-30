@@ -1,6 +1,6 @@
 // The two references: the game's keys, and every JAXE_ switch.
 import type { App } from "../app.ts";
-import { switchesFor, switchValues } from "../areas/launch/switches.ts";
+import { copySwitches, manualSwitches, switchesFor, switchValues } from "../areas/launch/switches.ts";
 import { defaults, isChanged } from "../areas/controls/rules.ts";
 import { button } from "../controls/button.ts";
 import { openDialog } from "../controls/dialog.ts";
@@ -49,21 +49,37 @@ function hardwareLine({ facts: { known } }: App): string {
 
 /** Show-SwitchesGuide. `at` names the switch whose row it opens at, for the search. */
 export function openSwitchesGuide(app: App, at?: string): void {
-  let picked: (typeof schema.switches)[number] | undefined;
+  interface Entry {
+    name: string;
+    example: string;
+    unset: string;
+    about: string;
+    /** Set by the player and not in the reference. */
+    manual?: boolean;
+  }
+  const reference: Entry[] = switchesFor(app.facts.known.hardware?.generation).map((entry) => ({ ...entry, about: t(`sw.${entry.name}`) }));
+  const known = new Set(reference.map(({ name }) => name));
+  const byHand = () => manualSwitches(app.settings.values.Extra ?? "", known);
+  const entries = [...reference, ...byHand().map(({ name, value }) => ({ name, example: value, unset: "", about: t("sw.manual"), manual: true }))];
+  let picked: Entry | undefined;
 
   const name = h("h3", { class: "mono" });
-  const text = h("p", {}, t("sw.pick"));
-  const status = h("p", { class: "switch-status", attrs: { role: "status" } }, t("sw.status"));
+  const text = h("p");
+  const status = h("p", { class: "switch-status", attrs: { role: "status" } });
+  text.textContent = t("sw.pick");
+  status.textContent = t("sw.status");
   const label = newId("value");
   const input = h("input", { class: "text mono", attrs: { type: "text", spellcheck: "false", autocomplete: "off", id: label }, onkeydown: (event) => event.key === "Enter" && insert() });
   const insertButton = button({ text: t("sw.insert"), glyph: "E710", look: "accent", click: () => insert() });
 
   const card = h("p", { class: "switch-card", attrs: { id: newId("card") } });
   const table = h("tbody");
-  const lines = switchesFor(app.facts.known.hardware?.generation).map((entry) => {
+  const titles = ["sw.colName", "sw.colStock", "sw.colActive", "sw.colDesc"].map((key) => h("th", { attrs: { scope: "col" } }, t(key)));
+  const board = h("div", { class: "card switch-table" }, h("table", { attrs: { role: "grid" } }, h("thead", {}, h("tr", {}, ...titles)), table));
+  const lines = entries.map((entry) => {
     const [stock, active] = [h("td", { class: "mono" }), h("td", { class: "mono" })];
     const mark = h("span", { class: "switch-mark" }, icon("E950", 14));
-    const about = h("td", { class: "switch-text" }, t(`sw.${entry.name}`));
+    const about = h("td", { class: "switch-text" }, entry.about);
     const line = h(
       "tr",
       {
@@ -77,16 +93,21 @@ export function openSwitchesGuide(app: App, at?: string): void {
       active,
       about,
     );
-    setTip(about, t(`sw.${entry.name}`));
+    setTip(about, entry.about);
     table.append(line);
     return { entry, line, mark, stock, active };
   });
-  lines[0]!.line.tabIndex = 0;
 
+  const valuesOf = (entry: Entry) => {
+    const { launch } = app.facts.known;
+    // The backend tells the values of the reference alone. Of the others the window knows what the player wrote.
+    const own = entry.manual ? byHand().find((other) => other.name === entry.name)?.value || undefined : undefined;
+    return entry.manual ? { stock: undefined, active: own, changed: own !== undefined } : launch && switchValues(entry, launch);
+  };
   const showValues = () => {
     const { launch } = app.facts.known;
     for (const { entry, line, mark, stock, active } of lines) {
-      const values = launch && switchValues(entry, launch);
+      const values = valuesOf(entry);
       const text = (value: string | undefined) => (launch ? (value ?? t("launch.notSet")) : "–");
       stock.textContent = text(values?.stock);
       active.textContent = text(values?.active);
@@ -101,18 +122,39 @@ export function openSwitchesGuide(app: App, at?: string): void {
     card.textContent = hardwareLine(app);
     card.hidden = !card.textContent;
   };
-  const pick = (entry: (typeof schema.switches)[number]) => {
+  const pick = (entry: Entry) => {
     if (picked === entry) return;
     picked = entry;
-    for (const other of lines) {
-      const on = other.entry === entry;
-      other.line.setAttribute("aria-selected", String(on));
-      other.line.tabIndex = on ? 0 : -1;
-    }
+    showPicked();
     name.textContent = entry.name;
-    text.textContent = t(`sw.${entry.name}`);
-    const { launch } = app.facts.known;
-    input.value = (launch && switchValues(entry, launch).active) ?? entry.example;
+    text.textContent = entry.about;
+    input.value = valuesOf(entry)?.active ?? entry.example;
+  };
+  /** Shows which row is picked. Without one, Tab goes to the first that is there. */
+  const showPicked = () => {
+    const first = lines.find(({ line }) => !line.hidden);
+    for (const { entry, line } of lines) {
+      line.setAttribute("aria-selected", String(entry === picked));
+      line.tabIndex = (picked ? entry === picked : line === first?.line) ? 0 : -1;
+    }
+  };
+
+  // Update-SwitchFilter.
+  const findLabel = newId("find");
+  const find = h("input", { class: "text", attrs: { type: "search", spellcheck: "false", autocomplete: "off", id: findLabel }, oninput: () => filter() });
+  const count = h("p", { class: "switch-count", attrs: { role: "status" } });
+  const filter = () => {
+    const wanted = find.value.trim().toLowerCase();
+    for (const { entry, line } of lines) line.hidden = ![entry.name, entry.about].some((own) => own.toLowerCase().includes(wanted));
+    count.textContent = `${lines.filter(({ line }) => !line.hidden).length} / ${lines.length}`;
+    // Insert must not mean a switch that is out of sight.
+    if (lines.some(({ entry, line }) => entry === picked && line.hidden)) {
+      picked = undefined;
+      input.value = name.textContent = status.textContent = "";
+      text.textContent = t("sw.pick");
+    }
+    showPicked();
+    board.scrollTop = 0;
   };
   const insert = () => {
     if (!picked) return void (status.textContent = t("sw.pickFirst"));
@@ -122,15 +164,17 @@ export function openSwitchesGuide(app: App, at?: string): void {
     status.textContent = t("sw.added", picked.name, value);
   };
   table.addEventListener("keydown", (event) => {
-    const at = lines.findIndex(({ entry }) => entry === picked);
-    const steps: Record<string, number> = { ArrowUp: -1, ArrowDown: 1, PageUp: -10, PageDown: 10, Home: -lines.length, End: lines.length };
+    const there = lines.filter(({ line }) => !line.hidden);
+    const at = there.findIndex(({ entry }) => entry === picked);
+    const steps: Record<string, number> = { ArrowUp: -1, ArrowDown: 1, PageUp: -10, PageDown: 10, Home: -there.length, End: there.length };
     if (event.key === "Enter") insert();
-    else if (event.key in steps) lines[Math.max(0, Math.min(lines.length - 1, at + steps[event.key]!))]!.line.focus();
+    else if (event.key in steps) there[Math.max(0, Math.min(there.length - 1, at + steps[event.key]!))]?.line.focus();
     else return;
     event.preventDefault();
   });
 
   showValues();
+  filter();
   insertButton.disabled = input.disabled = !app.settings.editable;
   const stop = app.facts.subscribe((name) => (name === "launch" || name === "hardware") && showValues());
   const body = h(
@@ -139,9 +183,13 @@ export function openSwitchesGuide(app: App, at?: string): void {
     h("p", { class: "guide-note" }, t("sw.note")),
     h(
       "div",
-      { class: "card switch-table" },
-      h("table", { attrs: { role: "grid" } }, h("thead", {}, h("tr", {}, ...["sw.colName", "sw.colStock", "sw.colActive", "sw.colDesc"].map((key) => h("th", { attrs: { scope: "col" } }, t(key))))), table),
+      { class: "switch-find" },
+      h("label", { attrs: { for: findLabel } }, t("sw.find")),
+      find,
+      count,
+      button({ text: t("sw.copy"), glyph: "E8C8", click: () => void copySwitches(app.settings.values.Extra ?? "").then((said) => (status.textContent = said)) }),
     ),
+    board,
     h("div", { class: "card switch-about" }, name, text),
     h("div", { class: "switch-insert" }, h("label", { attrs: { for: label } }, t("sw.value")), input, insertButton, status),
     card,
