@@ -8243,6 +8243,22 @@ function Wait-CompileInline($process, [string]$log) {
     }
 }
 
+# The launcher's GPU check is a jaxe.exe too. AMD's driver keeps nothing of one that begins while another has the driver's
+# files open: the first start then compiled everything again. The check ends by itself after 30 s at most.
+function Wait-GpuCheck {
+    if (!$script:barPid) { return }
+    # The check gives its own handle back as soon as it ends.
+    try { $check = [Diagnostics.Process]::GetProcessById($script:barPid) } catch { return }
+    try {
+        if ($script:uiCompileBar) { Wait-CompileInline $check; return }
+        $clock = [Diagnostics.Stopwatch]::StartNew()
+        while (!$check.HasExited -and !$script:closing -and $clock.Elapsed.TotalSeconds -lt 31) {
+            [Windows.Forms.Application]::DoEvents()
+            Start-Sleep -Milliseconds 50
+        }
+    } catch { Write-Verbose $_ } finally { $check.Dispose() }
+}
+
 function Start-Compile {
     # The launcher's own GPU check uses jaxe.exe too.
     if (Get-Process jaxe, jaxe-rx6000 -ErrorAction SilentlyContinue |
@@ -8251,6 +8267,8 @@ function Start-Compile {
         return
     }
     if (!(Test-RadvFiles)) { return }
+    Wait-GpuCheck
+    if ($script:closing) { return }
     Use-Engine $hw $s
     if (-not (Test-Path -LiteralPath $Exe -PathType Leaf)) {
         Show-Msg "The engine is missing ($Exe). Extract the release zip again before compiling shaders." 'OK' 'Error' | Out-Null

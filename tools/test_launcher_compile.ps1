@@ -6,7 +6,7 @@ $ast = [Management.Automation.Language.Parser]::ParseFile(
 if ($errors) { throw $errors[0] }
 foreach ($node in $ast.FindAll({param($n)
     $n -is [Management.Automation.Language.FunctionDefinitionAst] -and
-    $n.Name -in 'Start-Compile','Test-RadvFiles','Get-LaunchDiagnosis','Read-CrashRunTail','New-LogBundle','Protect-ReportSecrets','Protect-ReportText',
+    $n.Name -in 'Start-Compile','Wait-GpuCheck','Test-RadvFiles','Get-LaunchDiagnosis','Read-CrashRunTail','New-LogBundle','Protect-ReportSecrets','Protect-ReportText',
         'Read-ReportTail','Copy-LocalReportLog','Add-ReportEvents','Optimize-ReportZip','Write-LauncherSettings'
 }, $true)) { . ([scriptblock]::Create($node.Extent.Text)) }
 
@@ -25,6 +25,7 @@ function Start-Process($FilePath,$WorkingDirectory,$ArgumentList,$WindowStyle,
         throw [ComponentModel.Win32Exception]::new($script:startError)
     }
     if ($ArgumentList -ne 'precompile' -or !$PassThru) { throw 'Unexpected command' }
+    $script:besideCheck = $check -and !$check.HasExited
     $redirect = @{}
     if ($RedirectStandardOutput) { $redirect.RedirectStandardOutput = $RedirectStandardOutput }
     if ($RedirectStandardError) { $redirect.RedirectStandardError = $RedirectStandardError }
@@ -113,6 +114,20 @@ try {
         if ($script:message -notmatch $expected[$exitCode]) { throw "Wrong outcome for $exitCode - $message" }
     }
     if ($message -notmatch 'shader-replace') { throw 'Missing setup diagnosis for compiler' }
+    # The launcher's own GPU check is a jaxe.exe with the driver's files open. The compiler begins behind it.
+    $check = Microsoft.PowerShell.Management\Start-Process -FilePath $engine -PassThru -WindowStyle Hidden -ArgumentList '-NoProfile -Command Start-Sleep 3'
+    [void]$check.Handle
+    $script:barPid = $check.Id
+    $exitCode = 0
+    Start-Compile
+    if ($script:besideCheck -ne $false -or $message -notmatch 'Shaders compiled|Shader cache prepared') { throw 'The compiler began beside the GPU check' }
+    # The number of one that is gone is nothing to wait for.
+    $clock = [Diagnostics.Stopwatch]::StartNew()
+    Start-Compile
+    if ($clock.Elapsed.TotalSeconds -gt 20) { throw 'Waited for a check that had ended' }
+    $script:barPid = $null
+    $exitCode = 1
+    Start-Compile
     # A launcher update between Compile and Save Logs must not relabel an old failure.
     $Version = '2026.12.18.18'
     # Ordinary gameplay logs cannot push the failed compile out of the manual export.
@@ -155,7 +170,7 @@ try {
     $status = [IO.File]::ReadAllText($result.FullName)
     if (!$status.Contains('exit_code=0') -or !$status.Contains('engine_sha256=unknown') -or
         !$status.Contains('launcher_version=unknown') -or $status.Contains($Version)) { throw 'Invalid metadata fallback' }
-    'PASS missing engine, precompile success, empty list, failure, local exports, build identity and game report isolation'
+    'PASS missing engine, compiler behind the GPU check, precompile success, empty list, failure, local exports, build identity and game report isolation'
 } finally {
     $env:TEMP = $oldTemp
     Remove-Item Env:JAXE_* -ErrorAction SilentlyContinue
