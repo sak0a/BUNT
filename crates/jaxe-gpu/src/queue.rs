@@ -790,9 +790,14 @@ pub(crate) fn release_held(present: Option<This>, by: Releaser) {
                 let met = match held.first() {
                     None => break,
                     Some(&Held::Wait(ref fence, value))
-                        if !all && crate::fence::value(fence.as_this()) < value =>
+                        if crate::fence::value(fence.as_this()) < value =>
                     {
-                        break;
+                        if !all {
+                            break;
+                        }
+                        // Its signal may be behind flights in the air: the
+                        // card keeps the order the wait asks for.
+                        crate::host::behind_signal(fence.as_this(), value)
                     }
                     Some(Held::Value(wait)) => match value_met(wait) {
                         None if !all => {
@@ -803,19 +808,21 @@ pub(crate) fn release_held(present: Option<This>, by: Releaser) {
                     },
                     Some(_) => None,
                 };
-                match held.remove(0) {
+                let next = held.remove(0);
+                // The part behind a wait goes behind the write or signal
+                // that meets it, on whichever host queue.
+                if matches!(next, Held::Wait(..) | Held::Value(_))
+                    && let Some(after) = met
+                    && let Some(Held::Run(_, _, behind)) =
+                        held.iter_mut().find(|h| matches!(h, Held::Run(..)))
+                {
+                    for (b, a) in behind.iter_mut().zip(after) {
+                        *b = (*b).max(a);
+                    }
+                }
+                match next {
                     Held::Wait(..) => {}
                     Held::Value(wait) => {
-                        // The part behind the wait goes behind the write
-                        // that meets it, on whichever host queue.
-                        if let Some(after) = met
-                            && let Some(Held::Run(_, _, behind)) =
-                                held.iter_mut().find(|h| matches!(h, Held::Run(..)))
-                        {
-                            for (b, a) in behind.iter_mut().zip(after) {
-                                *b = (*b).max(a);
-                            }
-                        }
                         // Passed at a present without being met: what the
                         // queue stood at.
                         if all && met.is_none() {
@@ -830,6 +837,8 @@ pub(crate) fn release_held(present: Option<This>, by: Releaser) {
                         }
                     }
                     Held::Run(lists, order, after) => {
+                        #[cfg(test)]
+                        entry_tests::ran(after);
                         // Diagnostics: the fed heap's check names the
                         // lists a released part (`crate::heapfeed::Released`).
                         #[cfg(feature = "diagnostics")]

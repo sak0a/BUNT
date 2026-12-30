@@ -9070,6 +9070,22 @@ pub(crate) fn late_signal(fence: crate::object::This, value: u64) -> bool {
     true
 }
 
+/// Per host queue, the last of the flights in the air that a signal taking
+/// `fence` to `value` is behind (0: none), or `None` if none is ([`late_signal`]).
+/// What goes behind them on the card goes behind what the signal tells of. A
+/// signal whose flights are being landed is not found: the card has run them.
+pub(crate) fn behind_signal(fence: crate::object::This, value: u64) -> Option<[u64; 2]> {
+    let mut after = [0; 2];
+    line().line.iter().find_map(|item| match item {
+        Late::Run(flight) => {
+            after[flight.queue] = flight.fence;
+            None
+        }
+        Late::Signal(of, to) if of.as_this() == fence && *to >= value => Some(after),
+        Late::Signal(..) | Late::Write(..) => None,
+    })
+}
+
 /// A queue stands at `wait`, which memory does not meet now ([`late`]):
 /// whether it is met once the flights in the air have run. A flight's
 /// bottom-of-pipe write of a value that meets it says yes without a wait

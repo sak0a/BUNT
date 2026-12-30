@@ -322,3 +322,40 @@ fn a_queue_whose_value_never_comes_is_not_held_for_good() {
         assert_eq!(release(q as This), 0);
     }
 }
+
+static RAN: Mutex<Vec<[u64; 2]>> = Mutex::new(Vec::new());
+
+/// From `release_held`: a held submission is sent behind these fence values.
+pub(super) fn ran(after: [u64; 2]) {
+    lock(&RAN).push(after);
+}
+
+#[test]
+fn a_present_keeps_the_order_of_a_fence_signalled_in_the_air() {
+    use crate::queues::{COMPUTE, GRAPHICS};
+    if crate::host::test_card::apart() {
+        return;
+    }
+    let _one = alone();
+    let (graphics, compute, computed) = (new_queue(), new_queue(), new_fence());
+    let submit = |waits: u64| {
+        wait(graphics as This, computed as This, waits);
+        lock(&queue(graphics as This).held).push(Held::Run(Vec::new(), Vec::new(), [0; 2]));
+        show(graphics);
+        std::mem::take(&mut *lock(&RAN))
+    };
+    crate::host::stand_in::in_the_air(&[(GRAPHICS, 10), (COMPUTE, 5)]);
+    signal(compute as This, computed as This, 3);
+    // Control: nobody has signalled 4, so there is nothing to go behind.
+    assert_eq!(submit(4), [[0; 2]]);
+    assert_eq!(
+        submit(3),
+        [[10, 5]],
+        "the card may run it ahead of the compute work it waits for"
+    );
+    assert_eq!(crate::fence::value(computed as This), 0, "it has not landed");
+    crate::host::stand_in::in_the_air(&[]);
+    for q in [graphics, compute] {
+        assert_eq!(release(q as This), 0);
+    }
+}

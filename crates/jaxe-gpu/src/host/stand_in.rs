@@ -170,6 +170,15 @@ pub(super) fn flight(queue: usize, fence: u64, written: &[usize]) -> Late {
     })
 }
 
+/// The line of flights is these, each a queue and its fence value, in a
+/// process of the test's own: nothing lands them.
+pub(crate) fn in_the_air(flights: &[(usize, u64)]) {
+    assert!(test_card::is_apart(), "other tests would find its flights");
+    let mut line = line();
+    line.line.clear();
+    line.line.extend(flights.iter().map(|&(queue, fence)| flight(queue, fence, &[])));
+}
+
 /// The host, and what its lists of the title's would do.
 pub(crate) struct Played {
     pub(crate) host: Host,
