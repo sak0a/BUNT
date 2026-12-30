@@ -28,11 +28,11 @@ MARKS = (("save", "game save: update written", "ms"),
          ("submission", "slow submission begin", None),
          ("heap", "a heap was long to make", "ms"),
          ("mark", "perf log: mark", None))
-FIELD = re.compile(r'\b(\w+)=("[^"]*"|\[[^\]]*\](?=\s|$)|[^\s"\[]+)')
+FIELD = re.compile(r'(?<!\S)(\w+)=("[^"]*"|\[[^\]]*\]|[^\s"\[]*)(?=\s|$)')
 
 
 def fields(text):
-    return {k: v.strip('"') for k, v in FIELD.findall(text)}
+    return {k: v.strip('"') for k, v in FIELD.findall(text) if v}
 
 
 # Only values the engine can report, including logs cut off during a write.
@@ -48,9 +48,30 @@ def measured(row, key):
     return value if re.fullmatch(r"[0-9]{1,20}(?:[.][0-9]{1,20})?", value) else None
 
 
+def unsigned(value):
+    if re.fullmatch(r"[0-9]{1,20}", value) and (n := int(value)) < 1 << 64:
+        return n
+    return None
+
+
 def whole(row, key):
-    value = row.get(key, "")
-    return int(value) if re.fullmatch(r"[0-9]{1,20}", value) else 0
+    return unsigned(row.get(key, "")) or 0
+
+
+def frame_fields(message):
+    """A missing or damaged identifier must never become frame zero."""
+    header = re.match(r"(?:frame trace|freeze(?: card| stack)?) frame=([0-9]{1,20})(?=\s|$)", message)
+    if not header:
+        return None, {}
+    row = {}
+    for key, value in FIELD.findall(message):
+        if key in row:
+            if key in ("frame", "interval_us"):
+                return None, {}
+            if key == "stages_us":
+                value = ""
+        row[key] = value.strip('"')
+    return unsigned(header[1]), row
 
 
 # Only the fixed labels from freeze::work_in, never arbitrary text from a log.
@@ -115,9 +136,9 @@ def stage_times(raw):
     stages = {}
     for name, item in zip(STAGES, items):
         item = item.strip()
-        if not re.fullmatch(r"[0-9]{1,20}", item) or int(item) >= 1 << 64:
+        if (value := unsigned(item)) is None:
             return {}
-        stages[name] = int(item)
+        stages[name] = value
     return stages
 
 
@@ -135,20 +156,23 @@ def read(text):
         log["first"] = at if log["first"] is None else log["first"]
         level, message = found[2], found[3].partition(": ")[2]
         if message.startswith("frame trace "):
-            row = fields(message)
-            number = {k: int(v) for k, v in row.items() if re.fullmatch(r"[0-9]{1,20}", v)}
-            if "interval_us" in number and "frame" in number:
+            frame, row = frame_fields(message)
+            number = {k: n for k, v in row.items() if (n := unsigned(v)) is not None}
+            if frame is not None and "interval_us" in number:
                 number["stages"] = stage_times(row.get("stages_us", ""))
-                log["rows"][number["frame"]] = dict(number, end=at)
+                log["rows"][frame] = dict(number, end=at)
         elif message.startswith("freeze frame="):
-            row = fields(message)
-            log["named"][whole(row, "frame")] = dict(row, end=at)
+            frame, row = frame_fields(message)
+            if frame is not None and unsigned(row.get("interval_us", "")) is not None:
+                log["named"][frame] = dict(row, end=at)
         elif message.startswith("freeze card frame="):
-            row = fields(message)
-            log["card"][whole(row, "frame")] = carded(row)
+            frame, row = frame_fields(message)
+            if frame is not None and (card := carded(row)):
+                log["card"][frame] = card
         elif message.startswith("freeze stack frame="):
-            row = fields(message)
-            log["stacks"][whole(row, "frame")].append(stood(row))
+            frame, row = frame_fields(message)
+            if frame is not None and unsigned(row.get("at_ms", "")) is not None:
+                log["stacks"][frame].append(stood(row))
         elif message.startswith("heaps made while their taker waited"):
             log["waited"] = fields(message)
         elif message.startswith("dstorage store: read "):
@@ -217,10 +241,14 @@ def freezes(log, least_us):
     listed = []
     for frame, row, after in sorted(out, key=lambda f: f[1]["end"]):
         named = log["named"].get(frame, {})
+        # Meter::frame sends the same interval to the trace and the watcher.
+        conflict = bool(named) and whole(named, "interval_us") != row["interval_us"]
+        if conflict:
+            named = {}
         begin, end = row["end"] - row["interval_us"] / 1000, row["end"]
         before = [rows[n]["draws"] for n in (frame - 1, frame - 2) if n in rows and "draws" in rows[n]]
-        if "draws_before" in named:
-            before = [whole(named, "draws_before")]
+        if (seen := unsigned(named.get("draws_before", ""))) is not None:
+            before = [seen]
         draws = max(before) if before else row.get("draws", 0)
         phase = named.get("phase") or ("play" if draws >= WORLD_DRAWS else "loading")
         if phase not in PHASES:
@@ -236,8 +264,8 @@ def freezes(log, least_us):
         # A freeze can arrive during the trace cooldown. Only the trace
         # carries compilation counts and bytes read. Missing is not zero.
         gpu = row.get("gpu_busy_est_us")
-        if gpu is None and re.fullmatch(r"[0-9]{1,20}", named.get("gpu_busy_us", "")):
-            gpu = int(named["gpu_busy_us"])
+        if gpu is None:
+            gpu = unsigned(named.get("gpu_busy_us", ""))
         free = named.get("available_mib", "")
         if not re.fullmatch(r"[0-9]{1,20}", free):
             free = measured(sample, "available_mib")
@@ -249,7 +277,8 @@ def freezes(log, least_us):
             stages=sorted(((us / 1000, name) for name, us in row["stages"].items() if us >= 5000), reverse=True)[:3],
             gpu_ms=gpu / 1000 if gpu is not None else None, compiled=row.get("compiled"),
             storage_mb=row["storage_bytes"] / 1e6 if "storage_bytes" in row else None,
-            card=log["card"].get(frame), stacks=log["stacks"].get(frame, []), near=near, free_mib=free, reads=measured(sample, "page_reads_per_s"), details=measurements(named)))
+            card=None if conflict else log["card"].get(frame), stacks=[] if conflict else log["stacks"].get(frame, []),
+            near=near, free_mib=free, reads=measured(sample, "page_reads_per_s"), details=measurements(named)))
     return listed
 
 

@@ -169,6 +169,55 @@ class FreezeRows(unittest.TestCase):
                 self.assertEqual(f["fits"], "no stages")
                 self.assertEqual(f["stages"], [])
 
+    def test_damaged_identifiers_cannot_borrow_frame_zero(self):
+        def lines(frame):
+            return (trace_line(T, frame, 180_000),
+                    info(T, "freeze", f"freeze frame={frame} cause=save interval_us=180000"),
+                    info(T, "freeze", f"freeze card frame={frame} begun=7"),
+                    info(T, "freeze", f'freeze stack frame={frame} at_ms=0 to_ms=5 thread="submit"'))
+
+        for frame in (0, (1 << 64) - 1):
+            (f,), _ = rows(*map(coloured, lines(frame)))
+            self.assertEqual((f["frame"], f["cause"], f["card"], f["stacks"]),
+                             (frame, "save", "begun=7", ["submit - 0..5"]))
+        for bad in ("", "?", "-1", '0"', '"0"x', "0 frame=1", 1 << 64, "9" * 5000):
+            with self.subTest(bad=str(bad)[:24]):
+                trace, named, card, stack = lines(bad)
+                self.assertEqual(rows(trace, named)[0], [])
+                (f,), _ = rows(lines(0)[0], named, card, stack)
+                self.assertEqual((f["cause"], f["card"], f["stacks"]), (None, None, []))
+
+    def test_a_partial_freeze_cannot_replace_a_complete_one(self):
+        good = info(T, "freeze", "freeze frame=9 cause=save interval_us=180000")
+        for tail in ("freeze frame=9", "freeze frame=9 cause=gpu interval_us=bad",
+                     "freeze frame=9 cause=gpu interval_us=180000 frame="):
+            (f,), _ = rows(good, info(T, "freeze", tail))
+            self.assertEqual(f["cause"], "save")
+        (f,), _ = rows(trace_line(T, 9, 230_000), good,
+                       info(T, "freeze", "freeze card frame=9 begun=7"),
+                       info(T, "freeze", 'freeze stack frame=9 at_ms=2 thread="submit"'))
+        self.assertEqual((f["ms"], f["cause"], f["card"], f["stacks"]), (230, None, None, []))
+
+    def test_a_duplicate_stage_field_cannot_choose_the_cause(self):
+        trace = trace_line(T, 9, 180_000, stages={"land": 150_000})
+        quoted = trace.replace("stages_us=[", 'stages_us="[') + '"'
+        for line in (trace + " stages_us=[]", trace + " stages_us=" + trace.split("stages_us=")[1],
+                     quoted + "x"):
+            (f,), _ = rows(line)
+            self.assertEqual((f["frame"], f["fits"]), (9, "no stages"))
+
+    def test_missing_draw_count_and_overflow_do_not_replace_trace_evidence(self):
+        previous = trace_line(T - 10, 8, 10_000, draws=1234)
+        freeze = info(T, "freeze", f"freeze frame=9 interval_us=180000 draws_before=? gpu_busy_us={1 << 64}")
+        (f,), _ = rows(previous, freeze)
+        self.assertEqual((f["draws_before"], f["phase"], f["gpu_ms"]), (1234, "play", None))
+
+    def test_only_top_level_fields_identify_a_frame(self):
+        named = info(T, "freeze", 'freeze frame=9 cause=save interval_us=180000 threads="worker frame=2"')
+        stack = info(T, "freeze", 'freeze stack frame=9 at_ms=7 to_ms=12 thread="submit" stack="place frame=7"')
+        (f,), _ = rows(named + " x.interval_us=1", stack)
+        self.assertEqual((f["ms"], f["cause"], f["stacks"]), (180, "save", ["submit - 7..12"]))
+
     def test_a_cut_off_duration_cannot_hide_earlier_freezes(self):
         freeze = info(T, "jaxe_gpu::freeze", "freeze frame=4 cause=save interval_us=180000 phase=play")
         for ms in ("9e", "inf", "NaN", "-1", "450.5"):
