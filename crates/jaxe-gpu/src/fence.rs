@@ -441,18 +441,22 @@ mod tests {
         let f = TestFence::new(1);
         // SAFETY: creating an unnamed manual-reset Win32 event.
         let ev_already = unsafe { CreateEventW(std::ptr::null(), 1, 0, std::ptr::null()) };
+        let ev_low = unsafe { CreateEventW(std::ptr::null(), 1, 0, std::ptr::null()) };
         let ev_later = unsafe { CreateEventW(std::ptr::null(), 1, 0, std::ptr::null()) };
-        assert!(!ev_already.is_null() && !ev_later.is_null());
+        assert!(!ev_already.is_null() && !ev_low.is_null() && !ev_later.is_null());
 
         assert_eq!(set_event_on_completion(f.ptr(), 1, ev_already), S_OK);
         assert_eq!(unsafe { WaitForSingleObject(ev_already, 0) }, WAIT_OBJECT_0);
 
         let target = (1_u64 << 32) + 4;
         assert_eq!(set_event_on_completion(f.ptr(), target, ev_later), S_OK);
+        assert_eq!(set_event_on_completion(f.ptr(), 4, ev_low), S_OK);
+        assert_eq!(unsafe { WaitForSingleObject(ev_low, 0) }, WAIT_TIMEOUT);
         assert_eq!(unsafe { WaitForSingleObject(ev_later, 0) }, WAIT_TIMEOUT);
 
-        // Matching the low word alone cannot wake a 64-bit waiter.
+        // Only the waiter for the smaller of the two targets wakes.
         set(f.ptr(), 4);
+        assert_eq!(unsafe { WaitForSingleObject(ev_low, 0) }, WAIT_OBJECT_0);
         assert_eq!(unsafe { WaitForSingleObject(ev_later, 0) }, WAIT_TIMEOUT);
         set(f.ptr(), target);
         assert_eq!(
@@ -462,6 +466,7 @@ mod tests {
 
         unsafe {
             CloseHandle(ev_already);
+            CloseHandle(ev_low);
             CloseHandle(ev_later);
         }
     }
