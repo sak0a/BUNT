@@ -164,7 +164,9 @@ try {
     if (@($trials | Where-Object { ($list -split ',') -cnotcontains $_ }) -join ',' -cne 'dispatch,mesh,place,dxc') { throw 'Wrong RDNA 4 trials held' }
 
     # Classic can take a card of 16 GB for one of 4, the most a 32-bit reading of Windows says. The engine's own reading
-    # decides about shared memory where there is one: classic GB, corrected GB, the engine that runs, what is sent.
+    # decides about shared memory where there is one: classic GB, corrected GB, the engine that runs, what is sent. The
+    # reset after a load is off below 12 GB, and with Radeon lighting objects are uploaded directly from 16 GB on.
+    function Test-RadeonLightingFiles { $true }
     foreach ($case in @(4,16,'Newest','0'),@(4,12,'Newest','1'),@(4,0,'Newest','1'),@(16,0,'Newest','0'),@(16,8,'Newest','1'),@(24,24,'Newest','0'),
             @(4,16,'RX 6000 build','0'),@(4,0,'RX 6000 build',$null),@(16,8,'RX 6000 build',$null)) {
         foreach ($gpu in @('AMD Radeon RX 9070 XT','RDNA4',$true),@('AMD Radeon RX 6800','RDNA2',$true),@('NVIDIA GeForce RTX 4080','Other',$false)) {
@@ -176,6 +178,18 @@ try {
             # The Updated rules have the corrected one alone.
             $wants = if ($case[1] -ge 16) { '0' } elseif ($case[2] -eq 'Newest') { '1' }
             Assert-Switch "$($gpu[0]), Updated $($case[1]) GB, $($case[2])" (Get-Launch $script:updatedHardware $Defaults).Env 'JAXE_ALIAS_SHARE' $wants
+            $gb = if ($case[1]) { $case[1] } else { $case[0] }
+            foreach ($seen in $script:classicHardware, $(if ($case[1]) { $script:updatedHardware })) {
+                if (!$seen) { continue }
+                $what = "$($gpu[0]), $($seen.VramGB) GB seen, $gb GB there, $($case[2])"
+                Assert-Switch $what (Get-Launch $seen $Defaults).Env 'JAXE_LOAD_RESET' $(if ($gb -lt 12) { '0' })
+                if ($gpu[1] -ne 'RDNA4' -or $case[2] -ne 'Newest') { continue }
+                $Defaults.Extra = 'JAXE_RADEON_LIGHTING=1'
+                $lit = (Get-Launch $seen $Defaults).Env
+                $Defaults.Extra = ''
+                Assert-Switch "$what, Radeon lighting" $lit 'JAXE_RADEON_LIGHTING' '1'
+                Assert-Switch "$what, Radeon lighting" $lit 'JAXE_OBJECT_DIRECT' $(if ($gb -ge 16) { '1' })
+            }
         }
     }
     $Defaults.Engine = 'Auto'

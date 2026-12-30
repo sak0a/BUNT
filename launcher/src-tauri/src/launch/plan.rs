@@ -385,7 +385,7 @@ impl Draft<'_> {
             // Direct uploads do not select lighting shaders. Smaller cards stay on their existing path. Copies stay on
             // the copy queue: forcing them onto the graphics queue tripled the jitter between frames on an RX 9070 XT.
             if matches!(self.hw.generation, Gen::Rdna3 | Gen::Rdna4)
-                && self.hw.vram_gb >= 16
+                && self.card_gb() >= 16
                 && !self.s.is("DirectObjects", "Off")
                 && !self.s.is("UploadMode", "Off")
             {

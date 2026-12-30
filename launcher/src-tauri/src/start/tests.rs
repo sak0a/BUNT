@@ -449,9 +449,10 @@ fn features_without_a_measurement_stay_off_until_someone_turns_them_on() {
 }
 
 /// Classic can take a card of 16 GB for one of 4, the most a 32-bit reading of Windows says. The engine's own reading
-/// decides about shared memory where there is one.
+/// decides about shared memory where there is one, about the reset after a load, which is off below 12 GB, and with Radeon
+/// lighting about direct uploads of objects, which are on from 16 GB.
 #[test]
-fn shared_memory_goes_by_the_corrected_size_of_the_card() {
+fn what_depends_on_the_memory_of_the_card_goes_by_its_corrected_size() {
     let test = place("start-share");
     test.file("jaxe/bin/jaxe-rx6000.exe", "MZ");
     test.file("jaxe/bin/shader-replace-rx6000/test.dxil", "shader");
@@ -475,13 +476,15 @@ fn shared_memory_goes_by_the_corrected_size_of_the_card() {
             test.machine.set(card(gpu, generation, corrected));
             let mut settings = test.settings();
             settings.set("Engine", engine);
-            let share = |rules: &str, seen: u32| {
+            let sent = |rules: &str, seen: u32, name: &str, extra: &str| {
                 let mut settings = settings.clone();
                 settings.set("ProfileRules", rules);
+                settings.set("Extra", extra);
                 let hardware = card(gpu, generation, seen);
                 let plan = plans::plan(&test.ctx, &hardware, &settings, Run::Play, None);
-                plan.env.text("JAXE_ALIAS_SHARE").to_owned()
+                plan.env.text(name).to_owned()
             };
+            let share = |rules, seen| sent(rules, seen, "JAXE_ALIAS_SHARE", "");
             let told = format!("{gpu}, Classic {classic} GB, corrected {corrected} GB, {engine}");
             assert_eq!(share("Classic", classic), wants, "{told}");
             // The Updated rules have the corrected one alone.
@@ -491,6 +494,21 @@ fn shared_memory_goes_by_the_corrected_size_of_the_card() {
                 _ => "",
             };
             assert_eq!(share("Updated", corrected), updated, "{told}");
+
+            let there = if corrected > 0 { corrected } else { classic };
+            let mut rules = vec![("Classic", classic)];
+            rules.extend((corrected > 0).then_some(("Updated", corrected)));
+            for (rules, seen) in rules {
+                let reset = if there < 12 { "0" } else { "" };
+                let told = format!("{told}, {rules}");
+                assert_eq!(sent(rules, seen, "JAXE_LOAD_RESET", ""), reset, "{told}");
+                if generation == Gen::Rdna4 && engine == "Newest" {
+                    let lit = |name| sent(rules, seen, name, "JAXE_RADEON_LIGHTING=1");
+                    let direct = if there >= 16 { "1" } else { "" };
+                    assert_eq!(lit("JAXE_RADEON_LIGHTING"), "1", "{told}");
+                    assert_eq!(lit("JAXE_OBJECT_DIRECT"), direct, "{told}");
+                }
+            }
         }
     }
 }

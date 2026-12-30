@@ -304,9 +304,10 @@ impl Draft<'_> {
     /// Uploads, add-ons, the overlay's colours, the looks and shader preparation. Returns the package version.
     pub fn content_and_looks(&mut self) -> String {
         set_upload(&self.s, &mut self.e);
+        let card_gb = self.card_gb();
         let (s, e) = (&self.s, &mut self.e);
         // The frame reset after loads makes the renderer's resources again. Afterwards the frame rate fell on 8 GB cards.
-        if self.hw.vram_gb < 12 {
+        if card_gb < 12 {
             e.set("JAXE_LOAD_RESET", 0);
         }
         if s.on("FirstPerson") {

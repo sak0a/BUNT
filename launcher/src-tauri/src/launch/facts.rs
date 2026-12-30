@@ -204,7 +204,7 @@ fn about(hw: &Hardware, stock: &Pairs) -> Vec<&'static str> {
         ("JAXE_OWNED_SLAB", hw.generation == Gen::Rdna3),
         ("JAXE_HEAP_FIRST_LANE", radeon),
         ("JAXE_MESH_COUNTS", radeon),
-        ("JAXE_LOAD_RESET", hw.vram_gb < 12),
+        ("JAXE_LOAD_RESET", stock.get("JAXE_LOAD_RESET") == Some("0")),
     ]
     .into_iter()
     .filter_map(|(name, applies)| applies.then_some(name))
@@ -565,13 +565,15 @@ mod tests {
 
     #[test]
     fn the_switches_about_a_card_are_marked() {
-        let card = |generation, vram_gb| {
+        let card = |generation, vram_gb: u32| {
             let hw = Hardware {
                 generation,
                 vram_gb,
                 ..Hardware::default()
             };
-            about(&hw, &Pairs::default())
+            // What the launcher sends such a card.
+            let stock = (vram_gb < 12).then_some(("JAXE_LOAD_RESET", "0"));
+            about(&hw, &stock.into_iter().collect())
         };
         assert_eq!(card(Gen::Other, 24), Vec::<&str>::new());
         assert_eq!(
@@ -580,5 +582,11 @@ mod tests {
         );
         assert!(card(Gen::Rdna3, 8).contains(&"JAXE_OWNED_SLAB"));
         assert!(card(Gen::Rdna3, 8).contains(&"JAXE_LOAD_RESET"));
+        // Classic has it as a card of 4 GB, and the launcher knows that it has 16.
+        let small = Hardware {
+            vram_gb: 4,
+            ..Hardware::default()
+        };
+        assert_eq!(about(&small, &Pairs::default()), Vec::<&str>::new());
     }
 }

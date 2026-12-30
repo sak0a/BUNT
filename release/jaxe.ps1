@@ -2318,7 +2318,7 @@ function Get-Launch($hw, $s, [switch]$ForGame, $Menus) {
     Set-UploadPolicy $s $e
     # The automatic frame reset after loads (flicker cure) only with 12 GB+: it makes the renderer's resources again,
     # and on 8 GB cards testers saw the frame rate fall after such a change.
-    if ($hw.VramGB -lt 12) { $e.JAXE_LOAD_RESET = '0' }
+    if ($cardGB -lt 12) { $e.JAXE_LOAD_RESET = '0' }
     if ($s.FirstPerson -eq 'On') { $e.JAXE_FIRST_PERSON = 'on' }
     # The Ultimate edition's upgrade and its add-on pack: owned unless the toggle is Off (saves made with their items need them).
     if ($s.Ultimate -eq 'Off') { $e.JAXE_OWNED_ADDONS = '0' }
@@ -2478,7 +2478,7 @@ function Get-Launch($hw, $s, [switch]$ForGame, $Menus) {
         # Keep the smaller cards and RX 6000 on their existing lighting path.
         # 2026-12-18: copies stay on the copy queue (17.2's lighting path): forcing them onto the graphics queue in
         # 17.3 tripled frame-to-frame jitter on a player's RX 9070 XT and logged held submissions at presents.
-        if ($hw.Gen -in 'RDNA3','RDNA4' -and $hw.VramGB -ge 16) {
+        if ($hw.Gen -in 'RDNA3','RDNA4' -and $cardGB -ge 16) {
             if ($s.DirectObjects -ne 'Off' -and $s.UploadMode -ne 'Off') { $e.JAXE_OBJECT_DIRECT = 1 }
         }
         # Keep every copy. Suppress the four verbose records per frame unless
@@ -10347,7 +10347,7 @@ function Show-SwitchesGuide {
     }
     if ($hw.Gen -eq 'RDNA3') { $swHwSet['JAXE_OWNED_SLAB'] = $true }
     if ($hw.Gen -in 'RDNA2', 'RDNA3', 'RDNA4') { $swHwSet['JAXE_HEAP_FIRST_LANE'] = $true; $swHwSet['JAXE_MESH_COUNTS'] = $true }
-    if ($hw.VramGB -lt 12) { $swHwSet['JAXE_LOAD_RESET'] = $true }
+    if ($swStockEnv.JAXE_LOAD_RESET -eq '0') { $swHwSet['JAXE_LOAD_RESET'] = $true }
     # Name, an example value, what it does (the values and effects are the ones the launcher itself sets).
     $swRows = @(
         ,@('JAXE_LEGACY_AVX', 'auto', 'Automatic AVX compatibility on older CPUs. Set 0 to disable. Disabling it may prevent startup.')
