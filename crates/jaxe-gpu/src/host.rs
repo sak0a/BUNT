@@ -8485,8 +8485,9 @@ fn scan_card_inputs(runs: &[&HostList], items: &mut Vec<PlanItem>, gpu_writes: &
 /// Before a submission sent ahead is checked against the flights: which of
 /// its steps the card can do in queue order instead ([`copy_late`],
 /// [`refresh_late`]); and, with [`fill_late`], counts its fills that meet
-/// a flight's writes now.
-fn plan_card_order(runs: &[&HostList], prepared: Option<CardInputs>) {
+/// a flight's writes now. `count` is whether it is for a submission, or
+/// only asked ahead of one ([`joins`]).
+fn plan_card_order(runs: &[&HostList], prepared: Option<CardInputs>, count: bool) {
     let _zone = jaxe_tracy::zone!("plan_card_order");
     use std::sync::Arc;
     PLANNED.with(|p| p.borrow_mut().clear());
@@ -8540,7 +8541,7 @@ fn plan_card_order(runs: &[&HostList], prepared: Option<CardInputs>) {
                 items.clear();
                 return;
             }
-            if fill_late() {
+            if fill_late() && count {
                 let met = items.iter().filter(|t| t.kind == 1 && any_written(t.from, t.to)).count();
                 FILL_LATE[3].fetch_add(met as u64, Ordering::Relaxed);
             }
@@ -8653,7 +8654,7 @@ fn plan_card_order(runs: &[&HostList], prepared: Option<CardInputs>) {
                                     plan.insert(t.at, p);
                                 }
                                 Err(_) => {
-                                    CARD_ORDER[2].fetch_add(1, Ordering::Relaxed);
+                                    CARD_ORDER[2].fetch_add(u64::from(count), Ordering::Relaxed);
                                 }
                             }
                         }
@@ -8697,7 +8698,7 @@ fn plan_card_order(runs: &[&HostList], prepared: Option<CardInputs>) {
                                     plan.insert(t.at, p);
                                 }
                                 Err(_) => {
-                                    CARD_ORDER[5].fetch_add(1, Ordering::Relaxed);
+                                    CARD_ORDER[5].fetch_add(u64::from(count), Ordering::Relaxed);
                                 }
                             }
                         }
@@ -8921,6 +8922,11 @@ fn flying() -> bool {
 /// another host copy over the same bytes) and runs steps of ours that may
 /// read or write it anywhere; what the flights write is not there yet.
 fn late_blocked(runs: &[&HostList]) -> Option<usize> {
+    late_blocked_by(runs, true)
+}
+
+/// [`late_blocked`]; `count` as [`blocked_by`]'s.
+fn late_blocked_by(runs: &[&HostList], count: bool) -> Option<usize> {
     let _zone = jaxe_tracy::zone!("late_blocked");
     LINE_SNAP.with(|snap| {
         let mut snap = snap.borrow_mut();
@@ -8935,7 +8941,7 @@ fn late_blocked(runs: &[&HostList]) -> Option<usize> {
             written.extend_from_slice(&line.written);
             by_copy.extend_from_slice(&line.by_copy);
         }
-        blocked_by(written, by_copy, runs, true)
+        blocked_by(written, by_copy, runs, count)
     })
 }
 
@@ -14916,7 +14922,7 @@ impl Host {
         // settles them first, one sent ahead only if preparing it reads
         // what they write.
         if late {
-            plan_card_order(runs, inputs);
+            plan_card_order(runs, inputs, true);
         } else {
             PLANNED.with(|p| p.borrow_mut().clear());
         }

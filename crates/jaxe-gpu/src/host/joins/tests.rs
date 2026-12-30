@@ -108,6 +108,27 @@ fn what_the_lists_and_the_card_say_keeps_a_part_apart() {
     assert_eq!(ask(&later), Some(Apart::Idle));
 }
 
+/// Its preparation waits until a flight has landed: as one, the part ahead would not be on the card meanwhile.
+#[test]
+fn a_part_that_waits_for_a_flight_does_not_hold_back_the_one_ahead() {
+    let Some(host) = busy_host() else { return };
+    let nothing = list(host, |_| ());
+    let x = copy();
+    let at = |offset: usize| (AT + offset) as *const u8;
+    line().line.push(stand_in::flight(GRAPHICS, 2, &[]));
+    line().written = vec![(AT, AT + 0x1000)];
+    line().by_copy = vec![(1, AT, AT + 0x1000)];
+    let ask = |record: &dyn Fn(&HostList)| asked(host, [&nothing, &nothing], &[], &list(host, record));
+    assert_eq!(ask(&|l| l.defer_host_read(at(0xff0), 16, || ())), Some(Apart::Flights));
+    assert_eq!(ask(&|l| refresh(l, &x, 0xff0, 0x20)), Some(Apart::Flights));
+    // Controls: beside those bytes, and with that flight landed.
+    assert_eq!(ask(&|l| l.defer_host_read(at(0x1000), 16, || ())), None);
+    assert_eq!(ask(&|l| refresh(l, &x, 0x1000, 0x20)), None);
+    line().written.clear();
+    line().by_copy.clear();
+    assert_eq!(ask(&|l| l.defer_host_read(at(0xff0), 16, || ())), None);
+}
+
 #[test]
 fn a_value_shaders_may_write_is_not_known() {
     let Some(host) = busy_host() else { return };

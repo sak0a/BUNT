@@ -14,8 +14,9 @@
 //! The end of a call has the card finish and flush, so a wait for all work stands there in its place
 //! ([`HostList::wait_behind`]).
 //!
-//! Two more keep it from costing what it is to give: the card has work of this queue to go on with while the second is
-//! prepared ([`busy`]), and the second asks for no wait for the other queue that the first does without ([`alone`]).
+//! Three more keep it from costing what it is to give: the card has work of this queue to go on with while the second
+//! is prepared ([`busy`]), the second asks for no wait for the other queue that the first does without ([`alone`]), and
+//! preparing the two waits for no flight to land ([`waits_for_flights`]): the first would not be on the card meanwhile.
 //!
 //! The groups a call's first lists are cut into ([`sendprep`]) are asked the same as parts are, for they are flights of
 //! their own too. Only the wait for all work between them is left out, as the call has none.
@@ -47,10 +48,12 @@ pub(crate) enum Apart {
     Refresh,
     /// It touches what flights of the other queue touch.
     Shared,
+    /// Its preparation waits until a flight in the air has landed.
+    Flights,
 }
 
 /// The names of [`Apart`]'s reasons, for the log.
-pub(crate) const REASONS: [&str; 10] = [
+pub(crate) const REASONS: [&str; 11] = [
     "enough in one already",
     "a write the other queue may wait for",
     "a wait for all earlier work",
@@ -61,6 +64,7 @@ pub(crate) const REASONS: [&str; 10] = [
     "steps that need the part ahead sent",
     "a refresh of what the part ahead writes",
     "shared with the other queue",
+    "steps that wait for a flight to land",
 ];
 
 /// The most host lists of one joined flight. A flight lands whole, and its lists hold their slots until then
@@ -131,7 +135,22 @@ pub(crate) fn may_join(
     if !alone(host, &later.runs, after[COMPUTE]) {
         return Err(Apart::Shared);
     }
+    if waits_for_flights(&first.runs, &later.runs) {
+        return Err(Apart::Flights);
+    }
     Ok(after)
+}
+
+/// Whether preparing the two as one would wait until flights in the air have landed, asked as the submission asks it:
+/// with what the card can do in their order left out. Of both together, for what the card can do for each may meet.
+/// (If the first waits by itself it does so alone, as it would without the switch.)
+fn waits_for_flights(first: &[&HostList], later: &[&HostList]) -> bool {
+    if line().written.is_empty() {
+        return false;
+    }
+    let both = [first, later].concat();
+    plan_card_order(&both, None, false);
+    late_blocked_by(&both, false).is_some()
 }
 
 /// Whether `wait` is met behind `first`, lists about to be sent on its own queue: per host queue the fence values it is
