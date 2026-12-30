@@ -134,6 +134,16 @@ Repeat a lap before believing a small gain.
 
 `slot-spread` leaves nothing behind that makes the next turn wrong: both states use one queue and judge alike which slots are ready. But a burst that B has begun to spread is finished by the first frame of the A turn after it, which does not count, so the lap flatters B. Ask for long turns, `JAXE_TURNS=slot-spread,256,64`: after 64 frames less than 2 % of a burst is left. Such a lap can only say what the spreading costs the usual frame. What it is for comes too rarely: in 2.3 hours of one session three traced frames of 100 ms and more had their time there. Six in one state against none in the other are the least that is no chance (two-sided, 3 %), and that would be some 70 drives of 4 minutes for each state. So compare whole laps by the lines `slow submission begin` whose `slots_us` and `lingers_us` together are the larger part. Both belong to it: a slot that waits longer also lingers longer. A bench build writes them from 5 ms on. Two builds had 14 and 18 in their warm-ups on that PC. Count those of the first A lap: the same rule of six says how many blocks of A B B A it takes, and with six and more in a lap one block is enough. It shows that the stand is gone. Whether p99.9 and the frames over 50 ms moved is reported beside it, and is no proof with so few of them.
 
+Whole laps made it the default, so B leaves the switch unset now and A is `JAXE_SLOT_SPREAD=0`. An RX 9070 XT over the city at 60 m/s, six laps of two such blocks:
+
+| | on, three laps | off, three laps |
+| --- | --- | --- |
+| Submissions of 5 ms and more, mostly for the slots | 0, 0, 0 | 8, 12, 14, the longest 9.9 ms |
+| Frames over 25 ms | 28, 29, 36 | 43, 39, 55 |
+| Frame rate | equal | equal |
+
+The first line passes the rule of six. The second points the same way, but is weak alone: three laps against three fall apart like that once in ten times by chance. Not measured are other cards and one that is short of memory, where the slots go back faster than here ([slotfree.rs](../crates/jaxe-gpu/src/slotfree.rs)).
+
 `heaps-apart` leaves nothing behind that makes the next turn wrong either: whoever gets a heap gets it with its memory in both states, and nothing tells later how it was made. But a heap made in B is not made again in A, and few frames have one at all, so a lap by turns can only say that the usual frame does not suffer. What it is for shows in the log of any build, with the switch or without: `a heap was long to make` names each heap over 16 ms with the submissions the card had when its making began (`flying`) and how many were seen finished by its end (`landed`), and `heaps made by any thread` counts them. `flying` above 0 with `landed=0` time and again, without the switch, is the card standing still. With no such lines there is nothing for the switch to win.
 
 `kept-answers` costs a little where a thread asks about more buffers in turn than it remembers. How many asks it answers is in the log of a diagnostics build, in the line `the fed heap's copy found by address per frame`.

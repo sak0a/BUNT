@@ -70,8 +70,11 @@
 //! 1,000 slots a frame has some 7,000 waiting, and a small card falls below
 //! that room again and again, each time with a stand of 70 ms on the title's
 //! thread that freed the next one.
-//! Off until drives have measured it: `JAXE_SLOT_SPREAD=1`. Without it all
-//! ready ones go back at once.
+//!
+//! On since six laps on an RX 9070 XT, over the city at 60 m/s. Without it 8
+//! to 14 submissions a lap stood for 5 ms and more, up to 9.9, mostly for the
+//! slots, with it none, at the same frame rate (`docs/turns.md`).
+//! `JAXE_SLOT_SPREAD=0` gives all ready ones back at once.
 //!
 //! What the push calls is the title's function as it was, which is a
 //! compare-and-exchange loop on the pool's globals and may run on any
@@ -133,31 +136,16 @@ fn spend(short: bool) -> Duration {
 #[cfg(test)]
 pub(crate) static SHARES_ONLY: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
-/// `JAXE_SLOT_SPREAD=1` (off unless asked for): a burst of ready slots goes
-/// back in parts (module comment). The tests run it where they name nothing.
+/// Whether a burst of ready slots goes back in parts (module comment);
+/// `JAXE_SLOT_SPREAD=0` turns it off.
 pub(crate) fn spread() -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    let usual = *ON.get_or_init(|| {
-        let on = asked(std::env::var("JAXE_SLOT_SPREAD").ok().as_deref(), cfg!(test));
-        tracing::info!(on, "perf: a burst of freed view slots goes back to the title's pool in parts (JAXE_SLOT_SPREAD)");
-        on
-    });
+    let usual = crate::perf_flags::env_bool(
+        &ON,
+        "JAXE_SLOT_SPREAD",
+        "a burst of freed view slots goes back to the title's pool in parts",
+    );
     crate::turns::on(crate::turns::Feature::SlotSpread, usual)
-}
-
-fn asked(value: Option<&str>, unset: bool) -> bool {
-    match value.map(|v| v.trim().to_ascii_lowercase()).as_deref() {
-        None | Some("") => unset,
-        Some(v) => matches!(v, "1" | "on" | "true" | "yes"),
-    }
-}
-
-#[test]
-fn a_burst_goes_back_in_parts_only_when_asked() {
-    for value in [None, Some(""), Some("0"), Some("off"), Some("2")] {
-        assert!(!asked(value, false), "{value:?}");
-    }
-    assert!(asked(Some(" ON "), false) && asked(Some("1"), false) && !asked(Some("0"), true));
 }
 
 /// Who gives slots back.
@@ -1441,11 +1429,13 @@ mod pool_tests {
         assert!(each.iter().max() == Some(&each[0]) && each.len() < 100, "{each:?}");
     }
 
+    /// The way back from the default.
     #[test]
     fn with_the_switch_off_all_go_back_in_one_call() {
         if apart_with(&[("JAXE_SLOT_SPREAD", "0")]) {
             return;
         }
+        assert!(!spread());
         crate::cardmem::set_room(Some(4 << 30));
         let slots = records(6000);
         free(&slots);
