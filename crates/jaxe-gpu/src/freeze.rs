@@ -455,8 +455,11 @@ struct Episode {
     looks: u32,
     /// Per frame thread, how often each state was seen.
     states: [[u32; STATES]; KEYS],
-    /// The most other threads that waited for a page at one look.
+    /// The most other threads that waited for a page at one look, and the
+    /// most that could run and had no processor: one of them can hold what a
+    /// frame's thread waits for.
     paging: u32,
+    ready: u32,
     keys: [u32; KEYS],
     late_us: u64,
     last_look: u64,
@@ -595,11 +598,8 @@ impl Watcher {
                 e.first = Some((now, process.clone()));
                 e.memory = system::memory();
             }
-            let others = process
-                .threads
-                .iter()
-                .filter(|t| t.state == State::PageIn && !e.keys.contains(&t.id));
-            e.paging = e.paging.max(others.count() as u32);
+            e.paging = e.paging.max(others(&process, &e.keys, State::PageIn));
+            e.ready = e.ready.max(others(&process, &e.keys, State::Ready));
             e.last = Some((now, process));
         }
         self.asked = Asked { at: now, cost_us: now_us().saturating_sub(began) };
@@ -755,6 +755,7 @@ impl Watcher {
             worker_pct = worker.as_str(),
             process_pct = busiest.process,
             paging_threads = e.paging,
+            ready_threads = e.ready,
             hard_faults = faults.map(|f| f.0),
             page_faults = faults.map(|f| f.1),
             commit_mib = after.map(|m| m.commit),
@@ -835,6 +836,12 @@ fn tally<const N: usize>(parts: &[u64; N], names: &[&str; N]) -> String {
         .map(|(n, name)| format!("{name} {}", n * 100 / all.max(1)))
         .collect::<Vec<_>>()
         .join(", ")
+}
+
+/// How many threads that are none of the frame's stand so.
+fn others(process: &system::Process, keys: &[u32; KEYS], state: State) -> u32 {
+    let of = |t: &&system::Thread| t.state == state && !keys.contains(&t.id);
+    process.threads.iter().filter(of).count() as u32
 }
 
 /// Processor time from the first look on, in percent of one processor.
@@ -1047,6 +1054,21 @@ mod tests {
         // At 15 frames a second a usual frame is left alone.
         assert!(arm_us(66_667) > 66_667);
         assert!(arm_us(200_000) < u64::from(FREEZE_US));
+    }
+
+    #[test]
+    fn other_threads_are_counted_by_how_they_stand() {
+        use system::{Process, Thread};
+        let states = [State::Ready, State::Ready, State::Ready, State::PageIn, State::Running];
+        let process = Process {
+            threads: (0..).zip(states).map(|(i, state)| Thread { id: 10 + i, cpu: 0, state }).collect(),
+            ..Process::default()
+        };
+        // The first is the frame's.
+        let keys = [10, 0, 0, 0, 0];
+        assert_eq!(others(&process, &keys, State::Ready), 2);
+        assert_eq!(others(&process, &keys, State::PageIn), 1);
+        assert_eq!(others(&process, &keys, State::KernelLock), 0);
     }
 
     #[test]
