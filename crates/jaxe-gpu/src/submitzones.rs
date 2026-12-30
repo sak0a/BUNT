@@ -95,6 +95,22 @@ pub(crate) fn totals() -> [u64; 26] {
     std::array::from_fn(|i| PLACE_US[i].load(Ordering::Relaxed))
 }
 
+/// Charges the calling thread's open place with its time so far and goes on
+/// from now. A place counts when it ends, so a reader inside one would give
+/// all of it to the reading after its own.
+pub(crate) fn charge_open() {
+    PROF_ACTIVE.with(|p| {
+        if let Some((idx, since)) = p.get() {
+            let now = Instant::now();
+            PLACE_US[idx].fetch_add(
+                now.saturating_duration_since(since).as_micros() as u64,
+                Ordering::Relaxed,
+            );
+            p.set(Some((idx, now)));
+        }
+    });
+}
+
 /// A place or stage that has a zone.
 #[derive(Clone, Copy)]
 pub(crate) enum Place {

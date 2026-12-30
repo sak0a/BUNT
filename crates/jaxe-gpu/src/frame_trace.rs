@@ -442,6 +442,9 @@ impl Trace {
         let now = Self::counters();
         let delta = std::array::from_fn(|i| now[i].saturating_sub(self.previous[i]));
         self.previous = now;
+        // This runs inside the title's present. What that took so far belongs
+        // to this interval, not to the next one.
+        crate::submitzones::charge_open();
         let stages = crate::submitzones::totals();
         let elapsed = std::array::from_fn(|i| stages[i].saturating_sub(self.stages[i]));
         self.stages = stages;
@@ -565,6 +568,34 @@ mod tests {
         // The count of the title's own pictures stays what it says.
         assert_eq!(sample.delta[3], 0);
         assert_eq!(sample.delta[5], 0);
+    }
+
+    /// The meter runs inside the title's present, whose place is still open.
+    #[test]
+    fn time_in_the_present_belongs_to_its_own_interval() {
+        use crate::submitzones::{Place, enter, place_idx};
+        let at = place_idx(Place::Present);
+        let (tx, rx) = sync_channel(4);
+        let mut trace = Trace {
+            stages: [0; 26],
+            window: None,
+            tx,
+            writer: None,
+            preparing: Counter::default(),
+            previous: [0; COUNTERS],
+            skipped: 0,
+            idle_taken: 0,
+            last_idle: None,
+        };
+        trace.baseline(0);
+        let present = enter(Place::Present);
+        std::thread::sleep(Duration::from_millis(30));
+        trace.record(200_000, Instant::now(), 0, 0, 0, false);
+        drop(present);
+        trace.record(16_000, Instant::now(), 0, 0, 0, false);
+        let [freeze, next] = [rx.recv().unwrap(), rx.recv().unwrap()];
+        assert!(freeze.stages[at] >= 30_000, "{:?}", freeze.stages);
+        assert!(next.stages[at] < 30_000, "{:?}", next.stages);
     }
 
     #[test]
