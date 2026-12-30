@@ -150,8 +150,16 @@ impl Stacks {
                     copied = used;
                 }
             }
+            // A thread on its way out takes the suspension and ends all the
+            // same, and its stack may be another's by now. It takes no second
+            // one, and once it is on that way it stays there: what was read
+            // while it was not held is never used.
+            let held = SuspendThread(thread) != u32::MAX;
+            if held {
+                ResumeThread(thread);
+            }
             ResumeThread(thread);
-            given
+            given && held
         };
         if !given {
             return Vec::new();
@@ -256,9 +264,12 @@ mod tests {
 
     use std::sync::atomic::{AtomicU32, Ordering::SeqCst};
 
-    /// Reads of a thread's memory, and those made while it was not held.
-    static READS: AtomicU32 = AtomicU32::new(0);
-    static LOOSE: AtomicU32 = AtomicU32::new(0);
+    thread_local! {
+        /// Reads of other threads' memory by this one, and those made while
+        /// the other was not held.
+        static READS: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
+        static LOOSE: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
+    }
 
     pub(super) fn reads(thread: HANDLE) {
         // SAFETY: one more suspension, taken back at once. It says how many
@@ -270,20 +281,20 @@ mod tests {
             }
             before
         };
-        READS.fetch_add(1, SeqCst);
+        READS.set(READS.get() + 1);
         if before == 0 || before == u32::MAX {
-            LOOSE.fetch_add(1, SeqCst);
+            LOOSE.set(LOOSE.get() + 1);
         }
     }
 
     /// Threads that end all the time, each looked at from its first moment to
-    /// after its last: the process lives, and no thread's memory was read
-    /// that was not held.
+    /// after its last: the process lives, and nothing is told of memory that
+    /// was read of a thread that was not held.
     #[test]
     fn threads_that_end_while_they_are_looked_at_do_no_harm() {
         let at = AtomicU32::new(0);
         let stop = std::sync::atomic::AtomicBool::new(false);
-        let (mut looks, mut found) = (0u32, 0u32);
+        let (mut looks, mut found, mut told) = (0u32, 0u32, 0u32);
         std::thread::scope(|s| {
             for _ in 0..3 {
                 s.spawn(|| {
@@ -304,13 +315,21 @@ mod tests {
             let until = std::time::Instant::now() + std::time::Duration::from_secs(4);
             while std::time::Instant::now() < until {
                 looks += 1;
-                found += u32::from(!stacks.of(at.load(SeqCst)).is_empty());
+                let loose = LOOSE.get();
+                if !stacks.of(at.load(SeqCst)).is_empty() {
+                    found += 1;
+                    told += LOOSE.get() - loose;
+                }
             }
             stop.store(true, SeqCst);
         });
-        println!("{looks} looks, {found} with frames, {} reads", READS.load(SeqCst));
+        println!(
+            "{looks} looks, {found} with frames, {} reads, {} loose, {told} of them told",
+            READS.get(),
+            LOOSE.get()
+        );
         assert!(looks > 100 && found > 0, "{looks} looks, {found} with frames");
-        assert_eq!(LOOSE.load(SeqCst), 0, "memory of a thread that ran on");
+        assert_eq!(told, 0, "memory of a thread that ran on");
     }
 
     /// Memory that is gone does not end the process that asks for it, as a
