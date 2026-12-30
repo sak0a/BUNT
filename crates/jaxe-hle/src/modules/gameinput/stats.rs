@@ -776,6 +776,26 @@ mod tests {
     }
 
     #[test]
+    fn a_long_poll_gap_is_reported_once_without_a_controller_read() {
+        let _serial = serial();
+        let lines = Arc::new(Mutex::new(Vec::new()));
+        tracing::subscriber::with_default(Lines(lines.clone(), tracing::Level::INFO), || {
+            assert_eq!(READS.load(Ordering::Relaxed), 0);
+            PEAK_GAP_US.store(16_000, Ordering::Relaxed);
+            report();
+            assert!(lines.lock().unwrap_or_else(PoisonError::into_inner).is_empty());
+            PEAK_GAP_US.store(16_001, Ordering::Relaxed);
+            report();
+            report();
+        });
+        let messages = lines.lock().unwrap_or_else(PoisonError::into_inner);
+        assert_eq!(messages.len(), 2, "{messages:#?}");
+        assert_eq!(messages[0], "input starvation candidates");
+        assert!(messages[1].starts_with("controller: peak reading age and poll gap"));
+        assert_eq!(PEAK_GAP_US.load(Ordering::Relaxed), 0);
+    }
+
+    #[test]
     fn info_level_reports_only_controller_peaks_without_debug_collection() {
         let _serial = serial();
         let before = Snapshot::capture();
@@ -802,6 +822,9 @@ mod tests {
             changed(0, 900, 100, &active_pad);
             pad_reading(0, 900, 50, 900, true);
             presented();
+            // The previous test's last poll and time spent descheduled
+            // must not turn a controller read into a starvation report.
+            PEAK_GAP_US.store(16_000, Ordering::Relaxed);
             report();
         });
 
@@ -843,6 +866,8 @@ mod tests {
             pad_reading(0, 1, change_at, 1, true);
             presented();
             presented();
+            // Use the same quiet interval as the INFO control.
+            PEAK_GAP_US.store(16_000, Ordering::Relaxed);
             report();
         });
 
