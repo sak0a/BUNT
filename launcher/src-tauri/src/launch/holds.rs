@@ -1,7 +1,6 @@
 //! Features of the current engine that wait for their measurement. A benchmark uses them too, so it measures what is
 //! played. A switch in Advanced or in the launcher's own environment always wins.
 
-use crate::hardware::Gen;
 use crate::pairs::Pairs;
 
 use super::plan::Draft;
@@ -73,12 +72,11 @@ impl Draft<'_> {
         // Held until a matched Windows A/B: at most 16 unmaps a submission, so while there are more every submission makes
         // graphics wait for compute again. 0 is no limit, as before.
         self.hold_at("JAXE_SPARSE_UNMAP_BATCH", "0");
-        let named = self.around.adapter.as_ref().unwrap_or(self.hw);
-        if self.hw.generation == Gen::Rdna4 || named.generation == Gen::Rdna4 {
-            // Held until a matched Windows A/B: `dispatch`, `mesh`, `place` and `dxc`. `all` turns on every trial. The
-            // engine reads an empty value as all, and an unknown name turns every trial off (`emit/rdna4.rs`).
-            self.hold_at("JAXE_RDNA4", "tiles,probe,limit,mips,prebuild");
-        }
+        // Held until a matched Windows A/B: `dispatch`, `mesh`, `place` and `dxc`. `dxc` lost an RX 9070 XT. `all` turns on
+        // every trial. The engine reads an empty value as all, and an unknown name turns every trial off
+        // (`emit/rdna4.rs`). Sent on every card: the engine goes by the PCI id and reads it on an RX 9000 alone, while the
+        // name can be missing here.
+        self.hold_at("JAXE_RDNA4", "tiles,probe,limit,mips,prebuild");
         // A name without a value is no choice.
         for name in NAMES {
             if self

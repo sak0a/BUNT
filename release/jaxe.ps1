@@ -2207,17 +2207,17 @@ function Get-Launch($hw, $s, [switch]$ForGame, $Menus) {
             # Held until a matched Windows A/B: at most 16 unmaps a submission, so while there are more every submission makes
             # graphics wait for compute again. 0 is no limit, as before.
             JAXE_SPARSE_UNMAP_BATCH = '0'
-        }
-        if ($hw.Gen -eq 'RDNA4' -or $rxAdapter.Gen -eq 'RDNA4') {
-            # Held until a matched Windows A/B: dispatch, mesh, place and dxc. all turns on every trial. The engine
-            # reads an empty value as all, and an unknown name turns every trial off (emit/rdna4.rs).
-            $held.JAXE_RDNA4 = 'tiles,probe,limit,mips,prebuild'
+            # Held until a matched Windows A/B: dispatch, mesh, place and dxc. dxc lost an RX 9070 XT. all turns on every
+            # trial. The engine reads an empty value as all, and an unknown name turns every trial off (emit/rdna4.rs).
+            # Sent on every card: the engine goes by the PCI id and reads it on an RX 9000 alone, while the name can be
+            # missing here.
+            JAXE_RDNA4 = 'tiles,probe,limit,mips,prebuild'
         }
         foreach ($k in $held.Keys) {
             $e[$k] = if ($OwnSwitches.$k) { $OwnSwitches.$k } else { $held[$k] }
         }
         # A name without a value is no choice.
-        foreach ($k in @($held.Keys) + 'JAXE_RDNA4','JAXE_ADAPTIVE_FSR') {
+        foreach ($k in @($held.Keys) + 'JAXE_ADAPTIVE_FSR') {
             if ($extra.Contains($k) -and [string]::IsNullOrWhiteSpace($extra[$k])) { $extra.Remove($k) }
         }
     } elseif ($hw.VramGB -ge 16) {

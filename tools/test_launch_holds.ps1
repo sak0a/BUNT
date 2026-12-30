@@ -80,6 +80,10 @@ function Assert-Switch($what, $got, $key, $want) {
 }
 $cards = @(
     @{ Gpu='AMD Radeon RX 9070 XT'; Gen='RDNA4'; IsAMD=$true; VramGB=16 }
+    # What Windows can call an RX 9070 XT: nothing at all, its fallback driver, and a name without the model.
+    @{ Gpu=''; Gen='Other'; IsAMD=$false; VramGB=0 }
+    @{ Gpu='Microsoft Basic Display Adapter'; Gen='Other'; IsAMD=$false; VramGB=0 }
+    @{ Gpu='AMD Radeon Graphics'; Gen='Other'; IsAMD=$true; VramGB=16 }
     @{ Gpu='AMD Radeon RX 9060 XT'; Gen='RDNA4'; IsAMD=$true; VramGB=8 }
     @{ Gpu='AMD Radeon RX 7900 XTX'; Gen='RDNA3'; IsAMD=$true; VramGB=24 }
     @{ Gpu='AMD Radeon RX 7600'; Gen='RDNA3'; IsAMD=$true; VramGB=8 }
@@ -97,7 +101,6 @@ try {
     Clear-Switches
     foreach ($card in $cards) {
         $hw = $card + @{ RamGB=32; Threads=16; DriverVersion='1' }
-        $rdna4 = $card.Gen -eq 'RDNA4'
         # Recommended in the last session for exactly this launch.
         $Defaults.Upscaler = 'FSR'; $Defaults.Extra = 'JAXE_ADAPTIVE_FSR=1'
         $asked = (Get-Launch $hw $Defaults).Env
@@ -115,8 +118,9 @@ try {
             Assert-Switch $card.Gpu $got 'JAXE_ALIAS_SHARE' $(if ($card.VramGB -ge 16) { '0' } else { '1' })
             foreach ($k in $off) { Assert-Switch $card.Gpu $got $k '0' }
             Assert-Switch $card.Gpu $got 'JAXE_FOG_DEFAULT' 'title'
-            # In the key of the shader cache: only for the cards that read it.
-            Assert-Switch $card.Gpu $got 'JAXE_RDNA4' $(if ($rdna4) { $list })
+            # The engine goes by the card itself, and without this list turns on every trial on an RX 9000. No other
+            # card reads it.
+            Assert-Switch $card.Gpu $got 'JAXE_RDNA4' $list
             foreach ($k in 'JAXE_UPSCALER_SCALE','JAXE_FSR_LEARN_PROFILE','JAXE_FSR_TARGET_FPS') { Assert-Switch $card.Gpu $got $k $null }
             # A default next to them stays.
             Assert-Switch $card.Gpu $got 'JAXE_SUBMIT_AHEAD' '1'
@@ -132,7 +136,7 @@ try {
             Assert-Switch "$($card.Gpu), $pair, benchmark" (Get-Launch $hw $bench).Env $k $v
             $Defaults.Extra = ''
             Set-OwnEnvironment @{ $k = $v }
-            if ($rdna4 -or $k -ne 'JAXE_RDNA4') { Assert-Switch "$($card.Gpu), environment $pair" (Get-Launch $hw $Defaults).Env $k $v }
+            Assert-Switch "$($card.Gpu), environment $pair" (Get-Launch $hw $Defaults).Env $k $v
         }
         Set-OwnEnvironment @{ JAXE_ADAPTIVE_FSR = '1' }
         Assert-Switch "$($card.Gpu), adaptive by environment" (Get-Launch $hw $Defaults).Env 'JAXE_UPSCALER_SCALE' '0.62'
@@ -150,7 +154,7 @@ try {
         $Defaults.Extra = 'JAXE_RDNA4=;JAXE_NATIVE_RENDER= ;JAXE_MIP_TILES=;JAXE_VRR_HZ=;JAXE_ALIAS_SHARE=;JAXE_DYNAMIC_ASYNC=;JAXE_BC7_DISK= ;JAXE_FOG_DEFAULT= ;' +
             'JAXE_PREPARE_AHEAD=;JAXE_TRANSLATE_DEMAND= ;JAXE_TRANSFER_LANES=;JAXE_COPY_SHARED_BUDGET=;JAXE_MIP_SAMPLE_SHADER=;JAXE_SPARSE_UNMAP_BATCH= '
         $blank = Get-ChildSwitches (Get-Launch $hw $Defaults)
-        Assert-Switch "$($card.Gpu), blank" $blank 'JAXE_RDNA4' $(if ($rdna4) { $list })
+        Assert-Switch "$($card.Gpu), blank" $blank 'JAXE_RDNA4' $list
         Assert-Switch "$($card.Gpu), blank" $blank 'JAXE_ALIAS_SHARE' $(if ($card.VramGB -ge 16) { '0' } else { '1' })
         foreach ($k in $off) { Assert-Switch "$($card.Gpu), blank" $blank $k '0' }
         Assert-Switch "$($card.Gpu), blank" $blank 'JAXE_FOG_DEFAULT' 'title'

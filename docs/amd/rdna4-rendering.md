@@ -6,7 +6,7 @@ If neither ordinary nor packed indices exist, the geometry hook now emits an uni
 
 **All nine trials are on by default on supported native RDNA 4 cards.** No launcher override is needed. Keep the matching shader pack with the executable and let shader preparation finish. To disable the trials, set `JAXE_RDNA4=0` in Advanced variables and restart. Remove that entry and restart to restore all nine. No cache deletion is needed.
 
-**The launchers start fewer of them.** Until a matched Windows A/B exists they send `JAXE_RDNA4=tiles,probe,limit,mips,prebuild`, without `dispatch`, `mesh`, `place` and `dxc`. Set `JAXE_RDNA4=all` in Advanced variables for all nine. Changing the list prepares the shaders again.
+**The launchers start fewer of them.** Until a matched Windows A/B exists they send `JAXE_RDNA4=tiles,probe,limit,mips,prebuild`, without `dispatch`, `mesh`, `place` and `dxc`. Set `JAXE_RDNA4=all` in Advanced variables for all nine. Changing the list prepares the shaders again. They send it on every card, because Windows does not always name an RX 9000 right. No other card reads it, and it appears in logs and reports as set by the launcher.
 
 Only native AMD D3D12 devices with PCI device ID 7550 or 7590 (hexadecimal) honor the setting. The actual adapter controls eligibility. An unknown option disables the whole list. Pick one name or combine names with commas, for example `JAXE_RDNA4=tiles,mips`. An empty value, `auto`, `1` and `all` select all trials.
 

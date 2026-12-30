@@ -244,12 +244,22 @@ fn a_benchmark_keeps_its_speed_behind_another_window() {
     assert_eq!(sent(&lap, run), "30");
 }
 
+/// The PCI ids of a card, which is all the engine goes by.
+const RX_9070_XT: &str = "1002:7550";
+
 /// `JAXE_RDNA4` as the engine reads it on an RX 9070 XT, in a process of its own.
 fn trials(value: &str) -> u32 {
+    trials_on(RX_9070_XT, Some(value))
+}
+
+/// The trials that a card runs, by its PCI ids, with this value sent or none.
+fn trials_on(ids: &str, value: Option<&str>) -> u32 {
     let name = "start::tests::features_without_a_measurement_stay_off_until_someone_turns_them_on";
     let output = std::process::Command::new(std::env::current_exe().unwrap())
         .args(["--exact", name, "--nocapture"])
-        .envs([("JAXE_ASKED", "engine"), ("JAXE_RDNA4", value)])
+        .envs([("JAXE_ASKED", "engine"), ("JAXE_ASKED_CARD", ids)])
+        .env_remove("JAXE_RDNA4")
+        .envs(value.map(|value| ("JAXE_RDNA4", value)))
         .output()
         .unwrap();
     let said = String::from_utf8_lossy(&output.stdout);
@@ -279,7 +289,13 @@ fn features_without_a_measurement_stay_off_until_someone_turns_them_on() {
     let new = card("AMD Radeon RX 9070 XT", Gen::Rdna4, 16);
     let asked = std::env::var("JAXE_ASKED").unwrap_or_default();
     if asked == "engine" {
-        println!("trials {}", rdna4::configure(0x1002, 0x7550, false));
+        let ids = std::env::var("JAXE_ASKED_CARD").unwrap();
+        let (vendor, device) = ids.split_once(':').unwrap();
+        let number = |id| u32::from_str_radix(id, 16).unwrap();
+        println!(
+            "trials {}",
+            rdna4::configure(number(vendor), number(device), false)
+        );
         return;
     }
     if !asked.is_empty() {
@@ -315,13 +331,16 @@ fn features_without_a_measurement_stay_off_until_someone_turns_them_on() {
     recorder(&test, 0);
     for (card, shares) in [
         (&new, "0"),
+        // What Windows can call an RX 9070 XT: nothing at all, its fallback driver, and a name without the model.
+        (&card("", Gen::Other, 0), "1"),
+        (&card("Microsoft Basic Display Adapter", Gen::Other, 0), "1"),
+        (&card("AMD Radeon Graphics", Gen::Other, 16), "0"),
         (&card("AMD Radeon RX 9060 XT", Gen::Rdna4, 8), "1"),
         (&card("AMD Radeon RX 7900 XTX", Gen::Rdna3, 24), "0"),
         (&card("AMD Radeon RX 7600", Gen::Rdna3, 8), "1"),
         (&card("NVIDIA GeForce RTX 4080", Gen::Other, 16), "0"),
         (&card("NVIDIA GeForce RTX 3060", Gen::Other, 12), "1"),
     ] {
-        let list = (card.generation == Gen::Rdna4).then_some(LIST);
         // Nothing chosen, and names without a value, which the engine would read as everything.
         let blank = "JAXE_RDNA4=;JAXE_NATIVE_RENDER= ;JAXE_MIP_TILES=;JAXE_VRR_HZ=;JAXE_ALIAS_SHARE=;\
                      JAXE_DYNAMIC_ASYNC=;JAXE_BC7_DISK= ;JAXE_FOG_DEFAULT=;JAXE_PREPARE_AHEAD=;\
@@ -334,9 +353,11 @@ fn features_without_a_measurement_stay_off_until_someone_turns_them_on() {
                 assert_eq!(got[name], "0", "{} {name} {extra}", card.gpu);
             }
             assert_eq!(got["JAXE_FOG_DEFAULT"], "title", "{} {extra}", card.gpu);
-            // In the key of the shader cache: only for the cards that read it.
+            // Whatever Windows calls the card, the engine knows it, and without a list runs every trial on an RX 9000.
             let sent = got.get("JAXE_RDNA4").map(String::as_str);
-            assert_eq!(sent, list, "{} {extra}", card.gpu);
+            let told = format!("{} {extra}, sent {sent:?}", card.gpu);
+            assert_eq!(trials_on(RX_9070_XT, sent), trials(LIST), "{told}");
+            assert_eq!(sent, Some(LIST), "{told}");
             for name in ["JAXE_UPSCALER_SCALE", "JAXE_FSR_LEARN_PROFILE"] {
                 assert_eq!(got.get(name), None, "{} {name}", card.gpu);
             }
@@ -388,6 +409,16 @@ fn features_without_a_measurement_stay_off_until_someone_turns_them_on() {
     assert_eq!(trials(""), trials(LIST) | held);
     assert_eq!(trials("all"), trials(LIST) | held);
     assert_eq!(trials(&format!("{LIST},")), 0);
+    // No other card reads it: an RX 9060 XT does, an RX 7900 XTX, an RX 6700 XT and an RTX 4080 do not.
+    for (ids, runs) in [
+        ("1002:7590", trials(LIST)),
+        ("1002:744c", 0),
+        ("1002:73df", 0),
+        ("10de:2704", 0),
+    ] {
+        assert_eq!(trials_on(ids, Some(LIST)), runs, "{ids}");
+        assert_eq!(trials_on(ids, None) != 0, runs != 0, "{ids}");
+    }
 
     let own = [
         ("JAXE_ALIAS_SHARE", "1"),
