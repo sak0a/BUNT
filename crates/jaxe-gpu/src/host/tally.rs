@@ -64,10 +64,12 @@ fn told(queue: usize, what: usize, n: usize) {
 pub(super) fn execute(queue: usize, lists: usize) {
     told(queue, CALLS, 1);
     told(queue, LISTS, lists);
+    crate::frame_trace::tail::sent(queue, lists);
 }
 
 pub(super) fn wait(queue: usize) {
     told(queue, WAITS, 1);
+    crate::frame_trace::tail::waits(queue);
 }
 
 pub(super) fn signal(queue: usize) {

@@ -1,5 +1,7 @@
 //! Per-meter-interval diagnostics. Workers may overlap or finish work
 //! begun in an earlier interval. A GPU fence wait is not GPU execution time.
+pub(crate) mod tail;
+
 use std::collections::VecDeque;
 use std::sync::OnceLock;
 use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
@@ -10,7 +12,28 @@ use std::time::Duration;
 enum Mode {
     Off,
     Auto,
+    /// As automatic, but every interval of so many microseconds or more is
+    /// written, with the frames beside it and a second line each ([`tail`]).
+    From(u32),
     All,
+}
+
+/// The milliseconds [`Mode::From`] may be asked for: shorter ones are usual
+/// frames, longer ones are written anyway.
+const FROM_MS: std::ops::RangeInclusive<u32> = 10..=99;
+
+impl Mode {
+    /// `JAXE_FRAME_TRACE`; none: not set.
+    fn of(value: Option<&str>) -> Mode {
+        match value {
+            None | Some("auto") => Mode::Auto,
+            Some("1" | "on") => Mode::All,
+            Some(value) => match value.trim().parse() {
+                Ok(ms) if FROM_MS.contains(&ms) => Mode::From(ms * 1000),
+                _ => Mode::Off,
+            },
+        }
+    }
 }
 
 static MODE: OnceLock<Mode> = OnceLock::new();
@@ -41,10 +64,10 @@ fn mode() -> Mode {
         if !tracing::enabled!(tracing::Level::INFO) {
             return Mode::Off;
         }
-        match std::env::var("JAXE_FRAME_TRACE").as_deref() {
-            Ok("1" | "on") => Mode::All,
-            Ok("auto") | Err(std::env::VarError::NotPresent) => Mode::Auto,
-            _ => Mode::Off,
+        match std::env::var("JAXE_FRAME_TRACE") {
+            Ok(value) => Mode::of(Some(&value)),
+            Err(std::env::VarError::NotPresent) => Mode::of(None),
+            Err(_) => Mode::Off,
         }
     })
 }
@@ -66,7 +89,7 @@ use std::time::Instant;
 static SPANS: std::sync::Mutex<Vec<(Instant, Instant)>> = std::sync::Mutex::new(Vec::new());
 
 pub(crate) fn span(start: Instant, end: Instant) {
-    if matches!(MODE.get(), Some(Mode::All | Mode::Auto))
+    if matches!(MODE.get(), Some(Mode::All | Mode::Auto | Mode::From(_)))
         && end.saturating_duration_since(start).as_micros() >= 50
         && let Ok(mut spans) = SPANS.try_lock()
         && spans.len() < 512
@@ -112,7 +135,7 @@ pub(crate) fn residency(elapsed: Duration) {
 /// A host Present returned: of the title's own picture (`base`) or of a
 /// generated one. Both are under frame generation's lock, one after another.
 pub(crate) fn present(elapsed: Duration, result: i32, base: bool) {
-    if matches!(MODE.get(), Some(Mode::All | Mode::Auto)) {
+    if matches!(MODE.get(), Some(Mode::All | Mode::Auto | Mode::From(_))) {
         let end = Instant::now();
         span(end - elapsed, end);
         if !base {
@@ -164,6 +187,7 @@ struct Sample {
     upload_pending: Option<u64>,
     delta: [u64; COUNTERS],
     skipped: u64,
+    tail: Option<Box<tail::Tail>>,
 }
 
 impl Sample {
@@ -274,6 +298,9 @@ impl Sample {
             stages_us = ?self.stages,
             "frame trace"
         );
+        if let Some(tail) = &self.tail {
+            tail.log(self.frame);
+        }
     }
 }
 
@@ -285,6 +312,7 @@ const BEFORE: usize = 8;
 const SEVERE_US: u32 = 500_000;
 
 struct Window {
+    severe_us: u32,
     recent: VecDeque<Sample>,
     mark: u32,
     cooldown_us: u32,
@@ -295,6 +323,7 @@ struct Window {
 impl Window {
     fn new(mark: u32) -> Self {
         Self {
+            severe_us: SEVERE_US,
             recent: VecDeque::with_capacity(BEFORE),
             mark,
             cooldown_us: 0,
@@ -309,7 +338,7 @@ impl Window {
         self.mark = sample.mark;
         let non_ok = sample.delta[4];
         let event = marked
-            || sample.interval >= SEVERE_US
+            || sample.interval >= self.severe_us
             || (self.cooldown_us == 0
                 && (sample.spike || sample.interval >= 100_000 || non_ok != 0));
 
@@ -356,6 +385,7 @@ pub(crate) struct Told {
 
 pub(crate) struct Trace {
     window: Option<Window>,
+    tail: Option<tail::Reader>,
     tx: SyncSender<Sample>,
     #[cfg(test)]
     writer: Option<std::thread::JoinHandle<()>>,
@@ -382,8 +412,18 @@ impl Trace {
             })
             .map_err(|e| tracing::warn!(error = %e, "frame trace: worker unavailable"))
             .ok()?;
+        let marks = crate::perflog::marks();
+        let (window, tail) = match mode() {
+            Mode::Auto => (Some(Window::new(marks)), None),
+            Mode::From(least) => {
+                tracing::info!(from_ms = least / 1000, "frame trace: every frame from there on, with those beside it");
+                (Some(Window { severe_us: least, ..Window::new(marks) }), Some(tail::Reader::default()))
+            }
+            Mode::All | Mode::Off => (None, None),
+        };
         Some(Box::new(Self {
-            window: (mode() == Mode::Auto).then(|| Window::new(crate::perflog::marks())),
+            window,
+            tail,
             #[cfg(test)]
             writer: Some(_writer),
             tx,
@@ -465,7 +505,9 @@ impl Trace {
         let covered = SPANS
             .try_lock()
             .map_or(0, |mut spans| coverage(&mut spans, begin, end));
+        let long = matches!(&self.window, Some(w) if interval >= w.severe_us);
         let sample = Sample {
+            tail: self.tail.as_mut().and_then(|t| t.frame(interval, long)),
             covered,
             stages: elapsed,
             spike,
@@ -613,6 +655,7 @@ mod tests {
         let mut trace = Trace {
             stages: [0; 26],
             window: None,
+            tail: None,
             tx,
             writer: None,
             preparing: Counter::default(),
@@ -655,6 +698,7 @@ mod tests {
         let mut trace = Trace {
             stages: [0; 26],
             window: None,
+            tail: None,
             tx,
             writer: None,
             preparing: Counter::default(),

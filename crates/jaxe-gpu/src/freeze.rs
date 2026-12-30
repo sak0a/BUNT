@@ -32,7 +32,8 @@ mod system;
 use card::{Flights, Still};
 use standing::{Stood, Who};
 
-use judge::{CAUSES, Cause, Facts, KEYS, Look, NAMES, STATE_NAMES, STATES, Seen, State};
+pub(crate) use judge::KEYS;
+use judge::{CAUSES, Cause, Facts, Look, NAMES, STATE_NAMES, STATES, Seen, State};
 use std::fmt::Write as _;
 use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering::Relaxed};
 use std::sync::{Mutex, MutexGuard, OnceLock};
@@ -210,6 +211,12 @@ pub fn i_am(role: Role) {
 /// none (`crate::reflex`). 0: not yet.
 static TICK_AT: AtomicU64 = AtomicU64::new(0);
 
+/// How long before `now` it began; none: not yet.
+pub(crate) fn tick_ago_us(now: u64) -> Option<u64> {
+    let at = TICK_AT.load(Relaxed);
+    (at != 0).then(|| now.saturating_sub(at))
+}
+
 /// Whether the calling thread has a part in the frame ([`i_am`]).
 pub(crate) fn in_the_frame() -> bool {
     // SAFETY: a plain query.
@@ -218,7 +225,7 @@ pub(crate) fn in_the_frame() -> bool {
 }
 
 /// The frame threads, each once, under its first role.
-fn threads() -> [u32; KEYS] {
+pub(crate) fn threads() -> [u32; KEYS] {
     let mut ids = THREADS.each_ref().map(|t| t.load(Relaxed));
     for i in 1..KEYS {
         if ids[..i].contains(&ids[i]) {
@@ -413,6 +420,12 @@ fn work_in(all: &[Done], keys: &[u32; KEYS], begin: u64, end: u64) -> ([u64; CAU
     said.sort_by_key(|(us, _)| std::cmp::Reverse(*us));
     let words: Vec<String> = said.into_iter().map(|(_, s)| s).collect();
     (by, words.join(", "))
+}
+
+/// The timed work of every thread in `[begin, end)`, as [`work_in`] words it.
+pub(crate) fn worked_in(begin: u64, end: u64) -> String {
+    let all: Vec<Done> = held(&WORKED).iter().copied().collect();
+    work_in(&all, &threads(), begin, end).1
 }
 
 // ------------------------------------------------------- the frame reset

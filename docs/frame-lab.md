@@ -32,6 +32,20 @@ A heap that a thread had to make in need and that took more than 16 ms is told a
 
 The order of `stages_us` is defined by [submitzones.rs](../crates/jaxe-gpu/src/submitzones.rs). Each reader keeps an independent baseline. These figures represent time charged to a stage during the interval and can span a frame boundary. The present's own time counts for the frame it ends. Setting `JAXE_FRAME_TRACE=1` writes every frame and can produce large logs. The default automatic mode retains context around detected events.
 
+## Frames that are only a little long
+
+A lap can be free of hitches and still have some frames of 25 to 45 ms among those of 14. `JAXE_FRAME_TRACE=22`, any number from 10 to 99, writes each frame of that many milliseconds or more, with the eight before it and the three after, however soon the next one comes. Beside each `frame trace` row stands a `frame tail` row with the same `frame`. Set `JAXE_CARD_CLOCK=1` too, as `tools/gameplay_runs.py` does, or the card's times are missing. Times are in microseconds within the frame:
+
+- `card_idle_us`: the card had nothing of ours. `behind_us` is the part of it in which the submitting thread worked, the rest is the title's. `graphics_idle_us` and `compute_idle_us` say the same of one queue. `graphics_held_us` and `compute_held_us` are how long it stood at a wait for the other queue, `both_us` how long both ran, `stood_us` how long the submitting thread waited for the card. What the graphics queue was busy is the interval less its idle and its held time.
+- `submissions` and `landed`, and `graphics_calls`, `graphics_lists`, `graphics_waits` with the same for compute: what was sent.
+- `textures` and `texture_bytes`: uploads into textures. `mip_copies`: levels copied between textures on the card. `buffer_bytes`: uploads into buffers.
+- `update_us`, `render_us`, `submit_us`, `events_us` and `queues_us`: the processor time of the frame's threads, by the cycles Windows counts. A part that another one's thread has is left out. No thread is stopped for it.
+- `tick_ago_us`: how long ago the title's game began its last tick.
+- `meter_us`: once a second the frame meter asks Windows for the memory in use and writes its lines, in the title's present. The frame after that has the time.
+- `read_us`: what reading all this took at the frame before. `work_ms`: timed calls in a long frame, as in the [`freeze` line](#naming-a-freeze).
+
+Queues and threads overlap, so the figures do not add up. Compare a long frame with those beside it, which `tools/long_frames.py` does.
+
 ## Heaps of upload memory
 
 A new heap of upload memory can hold up the whole frame, also when a thread nobody waits for makes it. They are 32 MiB each, up to four empty ones stay beside each other, and they stay for the run. Before that they were 128 MiB, and an empty one went back after a minute, so the next street made it again. The largest buffer placed in one is 32 MiB in both cases. No buffer is placed or copied differently.

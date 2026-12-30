@@ -594,6 +594,7 @@ static MIPS_STATS: [std::sync::atomic::AtomicU64; 7] =
 // be fully overwritten before recording, even within a single batch.
 fn record_upload_bytes(bytes: u64) {
     COPY_STATS[8].fetch_add(bytes, Ordering::Relaxed);
+    crate::frame_trace::tail::add(crate::frame_trace::tail::What::BufferBytes, bytes);
     stream_copy::account(|| bytes);
 }
 
@@ -2550,6 +2551,86 @@ pub(crate) fn trace_idle_us() -> Option<u64> {
     Some(CARD_CLOCK_US[0].load(Ordering::Relaxed) + open)
 }
 
+/// [`CARD_CLOCK_US`] since the start, then how long the graphics and the
+/// compute queue each had nothing of ours, all with what is open now. `None`
+/// where the clock does not run, or its lock is not to be had at once: a
+/// thread that sends can hold it in a call of the driver's.
+pub(crate) fn trace_clock() -> Option<[u64; 8]> {
+    if CLOCK_WATCHERS.load(Ordering::Relaxed) != 2
+        || !(crate::overlay::shown() || Host::card_clock_held_enabled())
+    {
+        return None;
+    }
+    let clock = CARD_CLOCK.get()?.as_ref()?;
+    let state = (0..64).find_map(|_| {
+        let state = clock.state.try_lock().ok();
+        if state.is_none() {
+            std::hint::spin_loop();
+        }
+        state
+    })?;
+    let counted = std::array::from_fn(|i| match i {
+        0..6 => CARD_CLOCK_US[i].load(Ordering::Relaxed) + CARD_CLOCK_TAKEN[i].load(Ordering::Relaxed),
+        _ => QUEUE_IDLE_US[i - 6].load(Ordering::Relaxed),
+    });
+    Some(clock_so_far(counted, &state, std::time::Instant::now(), worked()))
+}
+
+/// `counted` with the stretches of `state` that are open at `now`.
+fn clock_so_far(counted: [u64; 8], state: &ClockState, now: std::time::Instant, worked: u64) -> [u64; 8] {
+    let [mut idle, mut behind, stood, mut both, mut graphics, mut compute, mut no_graphics, mut no_compute] = counted;
+    let open = |since: Option<std::time::Instant>| {
+        since.map_or(0, |at| now.saturating_duration_since(at).as_micros() as u64)
+    };
+    if let Some((at, worked_then)) = state.none {
+        idle += open(Some(at));
+        behind += worked.saturating_sub(worked_then);
+    }
+    both += open(state.both);
+    graphics += open(state.held[crate::queues::GRAPHICS]);
+    compute += open(state.held[crate::queues::COMPUTE]);
+    no_graphics += open(state.idle[crate::queues::GRAPHICS]);
+    no_compute += open(state.idle[crate::queues::COMPUTE]);
+    [idle, behind, stood, both, graphics, compute, no_graphics, no_compute]
+}
+
+#[test]
+fn an_open_stretch_of_the_clock_counts_up_to_now() {
+    use crate::queues::{COMPUTE, GRAPHICS};
+    let start = std::time::Instant::now();
+    let at = |ms| start + std::time::Duration::from_millis(ms);
+    let mut state = ClockState {
+        sent: [0; 2],
+        idle: [None; 2],
+        none: None,
+        waits: Default::default(),
+        held: [None; 2],
+        both: None,
+    };
+    let counted = [1, 2, 3, 4, 5, 6, 7, 8];
+    assert_eq!(clock_so_far(counted, &state, at(9), 500), counted);
+    // Both ran, then the graphics queue stood at the compute queue's, which had nothing.
+    state.both = Some(at(1));
+    assert_eq!(clock_so_far(counted, &state, at(3), 500)[3], 2_004);
+    state.both = None;
+    state.held[GRAPHICS] = Some(at(3));
+    state.idle[COMPUTE] = Some(at(2));
+    assert_eq!(clock_so_far(counted, &state, at(9), 500), [1, 2, 3, 4, 6_005, 6, 7, 7_008]);
+    // The card has nothing: 4 ms, for 300 us of which the submitting thread worked.
+    state.held = [None; 2];
+    state.idle[GRAPHICS] = Some(at(5));
+    state.none = Some((at(5), 200));
+    assert_eq!(clock_so_far(counted, &state, at(9), 500), [4_001, 302, 3, 4, 5, 6, 4_007, 7_008]);
+}
+
+/// What the frame lines took of [`CARD_CLOCK_US`] so far.
+static CARD_CLOCK_TAKEN: [std::sync::atomic::AtomicU64; 6] =
+    [const { std::sync::atomic::AtomicU64::new(0) }; 6];
+
+/// Per queue, the microseconds it had nothing of ours sent and not run.
+static QUEUE_IDLE_US: [std::sync::atomic::AtomicU64; 2] =
+    [const { std::sync::atomic::AtomicU64::new(0) }; 2];
+
 /// The card's clock, for the frame line of every run, in microseconds since
 /// the last one: how long the card had nothing of ours queued on either
 /// host queue; how much of that while the thread that holds the submission
@@ -2838,6 +2919,9 @@ fn card_clock_line(frames: f64, ms: f64, previous: &mut bool) -> (f64, u64) {
     let raw = CARD_CLOCK_US
         .each_ref()
         .map(|c| c.swap(0, Ordering::Relaxed));
+    for (all, taken) in CARD_CLOCK_TAKEN.iter().zip(raw) {
+        all.fetch_add(taken, Ordering::Relaxed);
+    }
     let waits = Host::card_clock_held_enabled();
     let sampled = CLOCK_WATCHERS.load(Ordering::Relaxed) == 2 && (crate::overlay::shown() || waits);
     // Ignore the partial interval when the panel reopens. A zero idle
@@ -11835,6 +11919,10 @@ impl Host {
             let has_mips = !sc.ops.is_empty();
             let mut parked = false;
             let has_drain_uploads = drained.as_ref().is_some_and(|d| !d.uploads.is_empty());
+            if crate::frame_trace::tail::on() {
+                let uploads = drained.iter().flat_map(|d| &d.uploads);
+                crate::frame_trace::tail::textures(&sc.ops, uploads.map(|u| u.footprint_bytes()));
+            }
 
             let batch = (has_mips || has_drain_uploads) && crate::perf_flags::aim_streaming();
             if has_mips || has_drain_uploads {
@@ -12527,7 +12615,8 @@ impl Host {
         // SAFETY: our queue and the clock's fence.
         let _ = unsafe { self.queues[queue].Signal(&clock.fences[queue], state.sent[queue]) };
         tally::signal(queue);
-        if state.idle[queue].take().is_some() {
+        if let Some(since) = state.idle[queue].take() {
+            QUEUE_IDLE_US[queue].fetch_add(since.elapsed().as_micros() as u64, Ordering::Relaxed);
             if let Some((since, worked_then)) = state.none.take() {
                 CARD_CLOCK_US[0].fetch_add(since.elapsed().as_micros() as u64, Ordering::Relaxed);
                 CARD_CLOCK_US[1].fetch_add(worked().saturating_sub(worked_then), Ordering::Relaxed);
@@ -20430,6 +20519,8 @@ impl Meter {
         if elapsed < std::time::Duration::from_secs(1) {
             return;
         }
+        // (In the title's present: the frame after this one has it.)
+        let _meter = crate::frame_trace::tail::meter();
         // The individual events are sampled. Report exact cumulative counts
         // on the existing maintenance tick, including non-power-of-two totals.
         static GUARD_TICKS: AtomicU32 = AtomicU32::new(0);
