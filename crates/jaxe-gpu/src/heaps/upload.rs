@@ -15,10 +15,11 @@
 //!   memory saver is on ([`crate::memory_saver`]: by itself up to 24 GiB) gives it back as before.
 //!   `JAXE_UPLOAD_SPARE_S=60` gives it back after so many seconds on any.
 //!
-//! They give way where memory is short, as before: the times for a PC with less than 4 GiB free or
-//! little commit left hold ([`super::ram_spare_ms`]), and what is empty goes when the card is past
-//! its budget or a creation was refused. A card that is only near its budget does not take them,
-//! as they are none of its memory.
+//! They give way where the PC's memory is short, as before: the times for less than 4 GiB free or
+//! little commit left hold ([`super::ram_spare_ms`]), and what is empty goes when a creation was
+//! refused. A card with memory of its own that runs short does not take them
+//! ([`stay_beside_a_card`]): they are none of its memory. One of 8 GB can stay at its target for
+//! long, and took every empty one each 2 s.
 //!
 //! Coroq (GPL-3.0-or-later, `engine/crates/coroq-gpu/src/memory`, 49ac3bca, 325da95e and b1b49fa2)
 //! named the making of such a heap in its longest frames first, and makes smaller ones in play.
@@ -89,14 +90,14 @@ fn idle_for(stay: Option<u64>, ram_ms: u64, normal_ms: u64) -> Option<u64> {
     }
 }
 
-/// Whether the sweep of a card that runs short, which lets go what has been empty for `idle_ms`,
-/// takes them too. Those that stay for the run go only where nothing is to be spared.
-pub(super) fn gives_way(idle_ms: u64) -> bool {
-    gives_way_for(stay_ms(), idle_ms)
+/// Whether they stay where a card with memory of its own runs short. Not where the switches ask
+/// for the heaps as they were, of 128 MiB and given back after a time: its sweep took those too.
+pub(super) fn stay_beside_a_card() -> bool {
+    stay_beside_a_card_of(heap(), stay_ms())
 }
 
-fn gives_way_for(stay: Option<u64>, idle_ms: u64) -> bool {
-    stay != Some(0) || idle_ms == 0
+fn stay_beside_a_card_of(size: u64, stay: Option<u64>) -> bool {
+    size != HEAP || stay == Some(0)
 }
 
 #[cfg(test)]

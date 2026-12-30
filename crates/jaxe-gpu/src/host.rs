@@ -1804,8 +1804,10 @@ pub(crate) fn trim_empty_heaps_over_budget(now: u64) {
     if regular {
         LAST.store(now, Ordering::Relaxed);
     }
-    let idle = if f.used > f.budget || level >= 3 { 0 } else { 1000 };
-    let (heaps, bytes) = crate::heaps::trim_empty(now, regular.then_some(idle), urgent);
+    let idle = crate::cardmem::auto::empties_idle_ms(f.used > f.budget, level);
+    static DISCRETE: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    let discrete = *DISCRETE.get_or_init(|| host().is_some_and(|h| discrete_device(&h.device)));
+    let (heaps, bytes) = crate::heaps::trim_for_card(now, regular.then_some(idle), urgent, discrete);
     crate::cardmem::auto::released(bytes);
     if urgent || heaps > 0 {
         tracing::info!(

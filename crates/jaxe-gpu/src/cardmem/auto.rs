@@ -115,6 +115,23 @@ pub(crate) fn trim_ms() -> u64 {
     }
 }
 
+/// How long a pool's heap has been empty before the regular sweep lets it go.
+pub(crate) fn empties_idle_ms(over_budget: bool, level: u8) -> u64 {
+    if over_budget || level >= 3 { 0 } else { 1000 }
+}
+
+/// The level at each second of a card of 8 GB that textures fill up to its target and no further.
+#[cfg(test)]
+pub(crate) fn levels_at_the_target() -> impl Iterator<Item = u8> {
+    let (budget, target) = (7168 * MIB, 6300 * MIB);
+    let at = Signals { used: target, target, budget, ..Signals::default() };
+    let mut control = Control::default();
+    std::iter::repeat_with(move || {
+        control.sample(8, Some(at));
+        control.level
+    })
+}
+
 #[derive(Default, Debug, Clone, Copy)]
 struct Signals {
     used: u64,

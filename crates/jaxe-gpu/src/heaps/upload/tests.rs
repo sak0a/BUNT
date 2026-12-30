@@ -62,9 +62,17 @@ fn an_empty_heap_stays_as_asked_only_with_enough_memory() {
         assert_eq!(idle_for(Some(0), ram_ms, normal_ms), if enough { None } else { Some(ram_ms) });
         assert_eq!(idle_for(Some(600_000), ram_ms, normal_ms), Some(if enough { 600_000 } else { ram_ms }));
     }
-    assert!(gives_way_for(Some(0), 0) && !gives_way_for(Some(0), 1000));
-    for as_before in [None, Some(60_000)] {
-        assert!(gives_way_for(as_before, 1000) && gives_way_for(as_before, 0));
+    // A card that runs short takes only those that are asked for as they were.
+    for (mib, stay, stays) in [
+        (32, Some(0), true),
+        (32, None, true),
+        (32, Some(60_000), true),
+        (64, None, true),
+        (128, Some(0), true),
+        (128, Some(60_000), false),
+        (128, None, false),
+    ] {
+        assert_eq!(stay_beside_a_card_of(mib * MIB, stay), stays, "{mib} {stay:?}");
     }
 }
 
@@ -85,7 +93,7 @@ fn the_ways_back_give_one_large_heap_that_goes_after_a_minute() {
     assert_eq!((calls(), empties()), ((1, 1), 0));
     // The sweep of a card that runs short takes one that was empty for a second.
     swing(&bench, 1);
-    assert_eq!(trim_empty(crate::host::now_ms() + 1_001, Some(1_000), false).0, 1);
+    assert_eq!(trim_for_card(crate::host::now_ms() + 1_001, Some(1_000), false, true).0, 1);
 }
 
 /// With little memory in the PC they go as soon as before, one at a look.
@@ -153,22 +161,81 @@ fn empty_heaps_stay_for_the_run_and_give_way_where_memory_is_short() {
         return;
     }
     let bench = Bench::new();
-    let short: [(&str, fn(u64)); 3] = [
+    let short: [(&str, fn(u64)); 4] = [
         ("the PC's memory", |now| release_idle(now, Some((1 << 30, 12 << 30)))),
         ("the commit", |now| release_idle(now, Some((12 << 30, 100 << 20)))),
-        // (Past the card's budget, or a creation refused.)
-        ("the card's", |now| assert_eq!(trim_empty(now, Some(0), false).0, 4)),
+        ("what a creation was refused", |now| assert_eq!(trim_empty(now, Some(0), false).0, 4)),
+        // (One without memory of its own.)
+        ("the card's", |now| assert_eq!(trim_for_card(now, Some(0), true, false).0, 4)),
     ];
     for (n, (what, short)) in short.into_iter().enumerate() {
         swing(&bench, 2);
         let later = crate::host::now_ms() + 10 * 3_600_000;
         release_idle(later, PLENTY);
-        trim_empty(later, Some(1_000), false);
-        trim_empty(later, None, true);
+        for (idle, urgent) in [(Some(1_000), false), (Some(0), false), (Some(0), true), (None, true)] {
+            assert_eq!(trim_for_card(later, idle, urgent, true).0, 0, "a card with its own memory");
+        }
         assert_eq!((calls(), empties()), ((4 * n + 4, 4 * n), 4), "{what}: not made again, however long");
         short(later);
         assert_eq!((calls(), empties()), ((4 * n + 4, 4 * n + 4), 0), "{what} is short");
     }
+}
+
+/// An hour of streets, four arenas each 20 s, on a card of 8 GB that stays at its target.
+fn hour_at_the_target(bench: &Bench) -> usize {
+    let from = crate::host::now_ms();
+    let levels = crate::cardmem::auto::levels_at_the_target();
+    for (second, level) in (0..3_600u64).zip(levels) {
+        let now = from + second * 1000;
+        if second % 20 == 0 {
+            swing(bench, 1);
+        }
+        // (Emptied by this clock, not the test's.)
+        let mut all = pools();
+        let pool = &mut all[KIND];
+        for (_, since) in pool.spare.iter_mut().chain(&mut pool.ahead) {
+            *since = (*since).max(now - second % 20 * 1000);
+        }
+        drop(all);
+        release_idle(now, PLENTY);
+        // (Every 2 s, as `cardmem::auto::trim_ms` has it at level 3.)
+        if level != 0 && second % 2 == 0 {
+            let idle = crate::cardmem::auto::empties_idle_ms(false, level);
+            trim_for_card(now, Some(idle), false, true);
+        }
+    }
+    calls().0
+}
+
+#[test]
+fn a_card_at_its_target_for_an_hour_makes_no_heap_again() {
+    if apart_with(&[("JAXE_MEMORY_SAVER", "0")]) {
+        return;
+    }
+    assert_eq!(crate::cardmem::auto::levels_at_the_target().nth(10), Some(3));
+    let bench = Bench::new();
+    assert_eq!(hour_at_the_target(&bench), 4);
+    // A refused allocation still gets them.
+    assert_eq!(trim_empty(u64::MAX, Some(0), false).0, 4);
+}
+
+#[test]
+fn a_pc_that_saves_memory_makes_none_again_for_a_card_at_its_target() {
+    if apart_with(&[("JAXE_MEMORY_SAVER", "1")]) {
+        return;
+    }
+    // (Each street comes before the 20 s are over in which its own time would take them.)
+    assert_eq!(hour_at_the_target(&Bench::new()), 4);
+}
+
+/// The control: the heaps as they were are made anew at every street there.
+#[test]
+fn the_way_back_makes_them_again_at_every_street_on_a_card_at_its_target() {
+    if apart_with(&[("JAXE_UPLOAD_HEAP_MB", "128"), ("JAXE_UPLOAD_SPARE_S", "60")]) {
+        return;
+    }
+    let made = hour_at_the_target(&Bench::new());
+    assert!((170..=180).contains(&made), "{made}");
 }
 
 /// A heap that is long to make is told with the last one of its kind that went.

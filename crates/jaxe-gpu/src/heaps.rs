@@ -714,16 +714,31 @@ fn retire(kind: usize, heap: Heap) {
 /// request can also release empty card heaps between sweeps or before that interval.
 /// Ported from a fork of this layer, GPL-3.0-or-later.
 pub(crate) fn trim_empty(now: u64, regular_idle_ms: Option<u64>, urgent: bool) -> (usize, u64) {
+    trim(now, regular_idle_ms, urgent, false)
+}
+
+/// [`trim_empty`] for a card that runs short. One with memory of its own (`discrete`) wins nothing
+/// by the empty heaps for uploads, which lie in the PC's: they stay, for the next street would
+/// make them again, and a card that stays at its target took them every 2 s.
+pub(crate) fn trim_for_card(
+    now: u64,
+    regular_idle_ms: Option<u64>,
+    urgent: bool,
+    discrete: bool,
+) -> (usize, u64) {
+    trim(now, regular_idle_ms, urgent, discrete && upload::stay_beside_a_card())
+}
+
+fn trim(now: u64, regular_idle_ms: Option<u64>, urgent: bool, uploads_stay: bool) -> (usize, u64) {
     let mut released = Vec::new();
     {
         let mut pools = pools();
         for (kind, pool) in pools.iter_mut().enumerate() {
             let min_idle_ms = if urgent && is_card_kind(kind) {
                 0
+            } else if kind == Kind::Upload as usize && uploads_stay {
+                continue;
             } else if let Some(idle) = regular_idle_ms {
-                if kind == Kind::Upload as usize && !upload::gives_way(idle) {
-                    continue;
-                }
                 idle
             } else {
                 continue;

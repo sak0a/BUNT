@@ -309,7 +309,7 @@ fn timed_wait(fence: &ID3D12Fence, value: u64) -> bool {
 /// Hold a real fence open through the timeout. A test budget simulates
 /// pressure without exhausting physical VRAM. Run in its own process.
 #[test]
-#[ignore = "D3D12, JAXE_TEST_VRAM_GB=8 and automatic memory management"]
+#[ignore = "D3D12 on a card with its own memory, JAXE_TEST_VRAM_GB=8 and automatic memory management"]
 fn pending_fence_trims_only_empty_card_heaps_and_still_waits() {
     use crate::{cardmem, heaps, host, hostmem::Pool};
     use std::time::{Duration, Instant};
@@ -359,13 +359,12 @@ fn pending_fence_trims_only_empty_card_heaps_and_still_waits() {
 
     // Another paging signal at the regular sweep must not keep the unused
     // readback heap alive indefinitely. The live resource must survive both,
-    // and so does the empty upload heap unless this PC saves memory.
+    // and so does the empty upload heap, which is none of the card's memory.
     cardmem::auto::paging_stall();
     cardmem::auto::tick(1);
     let due = cardmem::auto::trim_ms().max(host::now_ms() + 1000);
     host::trim_empty_heaps_over_budget(due);
-    let released = if crate::memory_saver::enabled() { 3 } else { 2 };
-    assert_eq!(heaps::counts()[3], before[3] - released, "regular sweep must still release what is idle");
+    assert_eq!(heaps::counts()[3], before[3] - 2, "regular sweep must still release idle readbacks");
     assert!(!cardmem::auto::take_urgent_trim());
     settle(&live);
     assert_eq!(PENDING.load(Ordering::Acquire), 0);

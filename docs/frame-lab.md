@@ -36,9 +36,9 @@ The order of `stages_us` is defined by [submitzones.rs](../crates/jaxe-gpu/src/s
 
 A new heap of upload memory can hold up the whole frame, also when a thread nobody waits for makes it. They are 32 MiB each, up to four empty ones stay beside each other, and they stay for the run. Before that they were 128 MiB, and an empty one went back after a minute, so the next street made it again. The largest buffer placed in one is 32 MiB in both cases. No buffer is placed or copied differently.
 
-`JAXE_UPLOAD_HEAP_MB=128` and `JAXE_UPLOAD_SPARE_S=60` together are the way back. 64 MiB and any other number of seconds work too, and 0 seconds means for the run.
+`JAXE_UPLOAD_HEAP_MB=128` and `JAXE_UPLOAD_SPARE_S=60` together are the way back. With the memory saver on, `JAXE_UPLOAD_HEAP_MB=128` alone is: adding 60 keeps an empty heap for 60 seconds instead of the 20 it had. 64 MiB and any other number of seconds work too, and 0 seconds means for the run.
 
-Empty ones still go where memory is short: after 10 seconds with less than 4 GiB of the PC's memory or its commit free, after 2 with less than 2 GiB, at once with less than 512 MiB of commit left, past the card's budget or after a refused allocation. A PC with 24 GiB or less, or with `JAXE_MEMORY_SAVER=1`, gives an empty one back after 20 seconds, as before. It gets the smaller heaps alone.
+Empty ones still go where memory is short: after 10 seconds with less than 4 GiB of the PC's memory or its commit free, after 2 with less than 2 GiB, and at once with less than 512 MiB of commit left or after a refused allocation. A card with memory of its own that runs short does not take them, as they lie in the PC's. An 8 GB card can stay at its target for long, and every two seconds it took what was empty: in a test of one hour with a street every 20 seconds the heaps were made again at every street, and now the first four serve. The way back takes them as before, and so does an integrated chip past its budget. A PC with 24 GiB or less, or with `JAXE_MEMORY_SAVER=1`, gives an empty one back after 20 seconds, as before. It gets the smaller heaps alone.
 
 An RX 9070 XT, the city drive at 20 m/s, laps on the route:
 
