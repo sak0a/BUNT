@@ -184,7 +184,7 @@ static SHELL_VTABLE: Methods<6> = Methods([
     close_deferral as *const (),   // 0x28
 ]);
 
-static CAPTURE_VTABLE: Methods<14> = Methods([
+static CAPTURE_VTABLE: Methods<18> = Methods([
     missing::<0> as *const (),
     add_ref as *const (),
     add_ref as *const (),
@@ -200,6 +200,10 @@ static CAPTURE_VTABLE: Methods<14> = Methods([
     missing::<11> as *const (),
     missing::<12> as *const (),
     missing::<13> as *const (),
+    missing::<14> as *const (),
+    missing::<15> as *const (),
+    missing::<16> as *const (),
+    missing::<17> as *const (),
 ]);
 
 #[test]
