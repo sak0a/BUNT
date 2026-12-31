@@ -17,7 +17,7 @@ on:
         type: string
         default: latest
       rounds:
-        description: Rounds to run, from 1 to 7
+        description: Rounds to run, from 1 to 7. Only 0 looks in a few minutes whether the window can be reached
         type: string
         default: 1,2,3,4,5,6,7
 
@@ -65,7 +65,20 @@ jobs:
             Start-Process $setup -ArgumentList '/silent /install' -Wait
           }
           "WebView2 $((Get-ItemProperty $key).pv)"
+      - name: Get the released package
+        env:
+          PUBLIC: ${{ inputs.public }}
+        run: |
+          $packages = "$env:RUNNER_TEMP\packages"
+          python -B tools/update_trial_package.py --public "$env:PUBLIC" --folder $packages
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Expand-Archive -LiteralPath "$packages\BUNT-v$(Get-Content "$packages\public.txt").zip" -DestinationPath "$packages\old"
+      # Before the build, which takes ten minutes.
+      - name: Look whether the released launcher's window can be reached
+        id: window
+        run: ./tools/update_trial.ps1 -Packages "$env:RUNNER_TEMP\packages" -Checkout branch -Rounds 0
       - name: Build only the launchers of the branch
+        if: inputs.rounds != '0'
         working-directory: branch/launcher
         run: |
           npm install --global pnpm@10.33.0
@@ -79,25 +92,32 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
       # The last thing from the network. From here on nothing but this machine answers the launcher.
       - name: Make the packages from the released one
-        env:
-          PUBLIC: ${{ inputs.public }}
+        if: inputs.rounds != '0'
         run: |
           $packages = "$env:RUNNER_TEMP\packages"
-          python -B tools/update_trial_package.py --public "$env:PUBLIC" --checkout branch --folder $packages `
+          python -B tools/update_trial_package.py --public (Get-Content "$packages\public.txt") --checkout branch --folder $packages `
             --program branch\launcher\src-tauri\target\release\BUNT.exe --script "$env:RUNNER_TEMP\jaxe.ps1" --broken "$env:SystemRoot\System32\where.exe"
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          $old = Get-Content "$packages\public.txt"
-          Expand-Archive -LiteralPath "$packages\BUNT-v$old.zip" -DestinationPath "$packages\old"
           Expand-Archive -Path "$packages\BUNT-v*.999.zip" -DestinationPath "$packages\new"
       - name: Update, copy, move and break it off
+        if: inputs.rounds != '0'
         env:
           ROUNDS: ${{ inputs.rounds }}
         run: ./tools/update_trial.ps1 -Packages "$env:RUNNER_TEMP\packages" -Checkout branch -Rounds ([int[]]($env:ROUNDS -split ','))
       - name: Take out the certificate, the drive and the made-up folders
         if: always()
         run: ./tools/update_trial.ps1 -CleanUp
+      # Only made-up data is on that screen.
+      - name: Keep the pictures of rounds that failed
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pictures
+          path: ${{ runner.temp }}/pictures
+          if-no-files-found: ignore
+          retention-days: 3
       - name: Tests of the branch that need Windows
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && inputs.rounds != '0' && steps.window.outcome == 'success' }}
         working-directory: branch
         run: |
           $failed = @()

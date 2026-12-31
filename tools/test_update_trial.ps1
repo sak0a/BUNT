@@ -56,16 +56,31 @@ foreach ($count in 0..3) {
 # Each part of the clean-up is tried, and what is left is named.
 $serve = { param([switch]$Machine, [switch]$CleanUp) $script:tried += 'serve'; if ('serve' -in $script:fails) { throw 'no key store' } }
 function Dismount-Drive { $script:tried += 'drive'; if ('drive' -in $script:fails) { throw 'in use' } }
+function Remove-Policies { $script:tried += 'policies'; if ('policies' -in $script:fails) { throw 'no key' } }
 function Remove-Folders { $script:tried += 'folders'; if ('folders' -in $script:fails) { throw 'denied' } }
 function Get-Rest { $script:tried = @(); @(Remove-Rest -Folders) -join '; ' }
 Assert-Text '' (Get-Rest) 'nothing is left'
-Assert-Text 'serve serve drive folders' ($tried -join ' ') 'all parts'
+Assert-Text 'serve serve drive policies folders' ($tried -join ' ') 'all parts'
 $certificates = @([pscustomobject]@{ Subject = 'CN=BUNT update test' }, [pscustomobject]@{ Subject = 'CN=Somebody' })
 Assert-Text "the certificate: Windows still trusts it.; the certificate's key: Windows still trusts it." (Get-Rest) 'a certificate is left'
 $certificates = @([pscustomobject]@{ Subject = 'CN=Somebody' })
-$fails = 'serve', 'drive', 'folders'
-Assert-Text "the certificate: no key store; the certificate's key: no key store; the made-up drive: in use; the made-up folders: denied" (Get-Rest) 'nothing works'
-Assert-Text 'serve serve drive folders' ($tried -join ' ') 'all parts, whatever fails'
+$fails = 'serve', 'drive', 'policies', 'folders'
+Assert-Text "the certificate: no key store; the certificate's key: no key store; the made-up drive: in use; the policies of the web view: no key; the made-up folders: denied" (Get-Rest) 'nothing works'
+Assert-Text 'serve serve drive policies folders' ($tried -join ' ') 'all parts, whatever fails'
+
+# The port for the web view: a runner has the rights of an administrator, and there only policies of the machine count.
+if ($IsWindows -and $env:GITHUB_ACTIONS -eq 'true' -and $env:RUNNER_ENVIRONMENT -eq 'github-hosted') {
+    foreach ($node in $ast.FindAll({ param($n)
+        ($n -is [Management.Automation.Language.AssignmentStatementAst] -and $n.Left.Extent.Text -in '$policies', '$policyNames') -or
+        ($n -is [Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -in 'Set-Policies', 'Remove-Policies')
+    }, $false)) { . ([scriptblock]::Create($node.Extent.Text)) }
+    function Get-Policies { foreach ($key in $policyNames.Keys) { foreach ($name in $policyNames[$key]) { "$([Microsoft.Win32.Registry]::GetValue("HKEY_LOCAL_MACHINE\$policies\$key", $name, ''))" } } }
+    Set-Policies 'C:\bt\webview'
+    Assert-Text "--remote-debugging-port=$port --remote-debugging-port=$port C:\bt\webview" ((Get-Policies) -join ' ') 'the policies'
+    Remove-Policies
+    Assert-Text '' ((Get-Policies) -join '') 'no policy is left'
+    Remove-Policies
+}
 
 # The comparison of two lists.
 foreach ($case in @(@('a', 'b'), @('a', 'b'), $true), @(@('a', 'b'), @('a', 'b', 'c'), $false), @(@('a', 'b'), @('a'), $false), @(@('a', 'b'), @(), $false), @(@(), @(), $true), @(@(), @('a'), $false)) {

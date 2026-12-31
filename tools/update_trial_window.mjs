@@ -1,6 +1,7 @@
 // Presses the buttons of the launcher's window for tools/update_trial.ps1, as a player would, through the debugging port
-// of its web view. The launcher knows nothing of this: WebView2 opens the port when an environment variable says so.
+// of its web view. The launcher knows nothing of this: WebView2 opens the port when a policy of the machine says so.
 //
+//   node update_trial_window.mjs <port> find "Check Updates" 60       looks for a card of a tool, wherever its page is
 //   node update_trial_window.mjs <port> tool "Check Updates"          presses a card of a tool, wherever its page is
 //   node update_trial_window.mjs <port> answer "<text>" "<button>" 60  waits for a question with this text and answers it
 //   node update_trial_window.mjs <port> quiet 15                      no question may come in this time, and the window has to be there
@@ -72,15 +73,16 @@ async function until(seconds, look, failure) {
   }
 }
 
-const commands = {
-  async tool(name, seconds = 60) {
-    const press = async (wanted) => {
+/** Looks for a tool in every page of the launcher, and presses it if asked to. */
+async function card(name, seconds, presses) {
+    const look = async (wanted, presses) => {
       const card = () => [...document.querySelectorAll(".card.tool")].find((card) => card.querySelector(".tool-name")?.innerText.trim() === wanted);
       for (const item of [null, ...document.querySelectorAll(".nav-item[data-page]")]) {
         item?.click();
         await new Promise((resolve) => setTimeout(resolve, 300));
         const found = card();
         // Another job can still be running.
+        if (found && !presses) return true;
         if (found) return found.getAttribute("aria-disabled") !== "true" && (found.click(), true);
       }
       return false;
@@ -88,11 +90,15 @@ const commands = {
     await until(
       Number(seconds),
       async () => {
-        for (const page of await windows()) if (await run(page, press, name).catch(() => false)) return true;
+        for (const page of await windows()) if (await run(page, look, name, presses).catch(() => false)) return true;
       },
       async () => `there is no ${name} to press; ${said(await open())}`,
     );
-  },
+}
+
+const commands = {
+  find: (name, seconds = 60) => card(name, seconds, false),
+  tool: (name, seconds = 60) => card(name, seconds, true),
 
   async answer(text, button, seconds = 60) {
     let other = 0;
@@ -145,9 +151,20 @@ const commands = {
   },
 
   async state() {
+    const version = await fetch(`http://127.0.0.1:${port}/json/version`)
+      .then((answer) => answer.json())
+      .then((about) => about.Browser)
+      .catch((error) => `nobody answers at port ${port} (${error.cause?.code ?? error.message})`);
     const all = await windows();
-    console.log(`${all.length} windows; ${said(await open())}`);
-    for (const page of all) console.log(plain(await run(page, () => document.body.innerText).catch((error) => error.message)).slice(0, 1500));
+    console.log(`${version}; ${all.length} windows; ${said(await open())}`);
+    const about = () => {
+      const pages = [...document.querySelectorAll(".nav-item[data-page]")].map((item) => item.dataset.page + (item.getAttribute("aria-current") ? "*" : ""));
+      return [`${location.href} ${innerWidth}x${innerHeight} ${navigator.language}, ${document.readyState}`, `pages: ${pages.join(" ") || "none"}`, `text: ${document.body.innerText}`];
+    };
+    for (const page of all) {
+      const lines = await run(page, about).catch((error) => [page.url, error.message]);
+      for (const line of lines) console.log(`  ${plain(line).slice(0, 1500)}`);
+    }
   },
 };
 

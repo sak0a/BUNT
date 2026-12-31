@@ -36,10 +36,11 @@ def public(version, folder):
     release = f"https://github.com/{REPO}/releases/download/v{version}"
     sums = fetch(f"{release}/SHA256SUMS.txt", 1 << 20).decode("ascii")
     wanted = [line.split()[0].lower() for line in sums.splitlines() if line.split()[1:] in ([name], ["*" + name])]
-    data = fetch(f"{release}/{name}", 1 << 30)
+    path = folder / name
+    # An earlier step may have it already.
+    data = path.read_bytes() if path.exists() else fetch(f"{release}/{name}", 1 << 30)
     if wanted != [hashlib.sha256(data).hexdigest()]:
         raise ValueError(f"{name} failed SHA-256 verification")
-    path = folder / name
     path.write_bytes(data)
     return path
 
@@ -64,12 +65,14 @@ def changed(old, new, root, program, script, version):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--public", metavar="VERSION", required=True, help="the released version to update from, or latest")
-    parser.add_argument("--checkout", type=Path, required=True, help="the checkout with the new launchers")
-    parser.add_argument("--program", type=Path, required=True, help="its BUNT.exe")
-    parser.add_argument("--script", type=Path, required=True, help="its jaxe.ps1 as Export-Launcher.ps1 makes it")
-    parser.add_argument("--broken", type=Path, required=True, help="a program that ends at once, for the round without a window")
+    parser.add_argument("--checkout", type=Path, help="the checkout with the new launchers. Without it only the public package")
+    parser.add_argument("--program", type=Path, help="its BUNT.exe")
+    parser.add_argument("--script", type=Path, help="its jaxe.ps1 as Export-Launcher.ps1 makes it")
+    parser.add_argument("--broken", type=Path, help="a program that ends at once, for the round without a window")
     parser.add_argument("--folder", type=Path, required=True)
     args = parser.parse_args()
+    if args.checkout and not (args.program and args.script and args.broken):
+        parser.error("--checkout also needs --program, --script and --broken")
     version = latest() if args.public == "latest" else args.public
     if not VERSION.fullmatch(version):
         parser.error("name the version as YYYY.MM.DD.N")
@@ -77,6 +80,8 @@ def main():
     old = public(version, args.folder)
     (args.folder / "public.txt").write_text(version, encoding="ascii")
     print(f"From the released {version}")
+    if not args.checkout:
+        return
     # Later than every release of that day. Only the launcher on this machine ever hears of it.
     day = version.rpartition(".")[0]
     for number, program in ((998, args.broken), (999, args.program)):

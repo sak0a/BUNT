@@ -11,7 +11,10 @@ param(
     [string]$Checkout,
     # Short: some paths of the saves are long.
     [string]$Work = "$env:SystemDrive\bt",
-    [ValidateRange(1, 7)][int[]]$Rounds = 1..7,
+    # Round 0 only looks whether the window can be reached. It needs no package but the released one.
+    [ValidateRange(0, 7)][int[]]$Rounds = 1..7,
+    # Pictures of the screen after a round that failed.
+    [string]$Pictures = "$env:RUNNER_TEMP\pictures",
     # Only takes away what a run left, also one that was killed.
     [switch]$CleanUp)
 $ErrorActionPreference = 'Stop'
@@ -71,6 +74,22 @@ function Stop-Own {
     # The web view's own programs end after the launcher.
     Wait-For { !(Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction Ignore) } 60 'The web view does not end.'
 }
+# WebView2 takes its port and its folder from the environment only in a program without the rights of an administrator,
+# since version 150, and a runner has those. There it goes by policies for the whole machine:
+# https://learn.microsoft.com/microsoft-edge/webview2/concepts/security
+$policies = 'SOFTWARE\Policies\Microsoft\Edge\WebView2'
+$policyNames = [ordered]@{ AdditionalBrowserArguments = 'BUNT.exe', '*'; UserDataFolder = , 'BUNT.exe' }
+function Set-Policies([string]$folder) {
+    foreach ($name in $policyNames.AdditionalBrowserArguments) { [Microsoft.Win32.Registry]::SetValue("HKEY_LOCAL_MACHINE\$policies\AdditionalBrowserArguments", $name, "--remote-debugging-port=$port") }
+    foreach ($name in $policyNames.UserDataFolder) { [Microsoft.Win32.Registry]::SetValue("HKEY_LOCAL_MACHINE\$policies\UserDataFolder", $name, $folder) }
+}
+function Remove-Policies {
+    foreach ($key in $policyNames.Keys) {
+        $place = [Microsoft.Win32.Registry]::LocalMachine.OpenSubKey("$policies\$key", $true)
+        if (!$place) { continue }
+        try { foreach ($name in $policyNames[$key]) { $place.DeleteValue($name, $false) } } finally { $place.Dispose() }
+    }
+}
 function Get-Certificates { Get-ChildItem Cert:\LocalMachine\Root, Cert:\CurrentUser\Root | Where-Object Subject -EQ 'CN=BUNT update test' }
 function Remove-Certificate {
     & $serve -Machine -CleanUp
@@ -86,7 +105,8 @@ function Remove-Folders {
 function Remove-Rest([switch]$Folders) {
     $parts = @('the certificate', { Remove-Certificate }), @('programs of the trial', { Stop-Own }),
         # Its key can be in use until the program that answers has ended.
-        @("the certificate's key", { Remove-Certificate }), @('the made-up drive', { Dismount-Drive })
+        @("the certificate's key", { Remove-Certificate }), @('the made-up drive', { Dismount-Drive }),
+        @('the policies of the web view', { Remove-Policies })
     if ($Folders) { $parts += , @('the made-up folders', { Remove-Folders }) }
     foreach ($part in $parts) {
         try { & $part[1] | Out-Host } catch { "$($part[0]): $($_.Exception.Message)" }
@@ -95,7 +115,7 @@ function Remove-Rest([switch]$Folders) {
 if ($CleanUp) {
     $left = @(Remove-Rest -Folders)
     if ($left.Count) { throw "Not everything could be taken away.`n  $($left -join "`n  ")" }
-    'The certificate and its key, the programs, the drive and the folders of the trial are gone.'
+    'The certificate and its key, the programs, the drive, the policies and the folders of the trial are gone.'
     return
 }
 
@@ -193,8 +213,7 @@ function Start-Program($pc, [string]$file, [string[]]$words) {
     foreach ($word in $words) { $info.ArgumentList.Add($word) }
     $info.WorkingDirectory = $pc.Install
     $info.Environment['LOCALAPPDATA'] = $pc.Local
-    $info.Environment['WEBVIEW2_USER_DATA_FOLDER'] = "$($pc.Root)\webview"
-    $info.Environment['WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS'] = "--remote-debugging-port=$port"
+    Set-Policies "$($pc.Root)\webview"
     # Nothing but this PC, which counts as offline.
     $info.Environment['HTTPS_PROXY'] = 'http://127.0.0.1:9'
     [Diagnostics.Process]::Start($info)
@@ -203,6 +222,28 @@ function Start-Launcher($pc) {
     $process = Start-Program $pc "$($pc.Install)\BUNT.exe" @()
     Wait-For { $process.Refresh(); $process.HasExited -or $process.MainWindowHandle -ne 0 } 90 'BUNT.exe shows no window.'
     Assert-True (!$process.HasExited) 'BUNT.exe stays open'
+}
+# What can be said of a round that failed: the programs, the port and what the window shows.
+function Show-State([string]$name) {
+    $programs = Get-CimInstance Win32_Process | Where-Object { $_.Name -eq 'BUNT.exe' -or ($_.Name -eq 'msedgewebview2.exe' -and $_.CommandLine -notlike '*--type=*') }
+    foreach ($program in @($programs)) {
+        $title = (Get-Process -Id $program.ProcessId -ErrorAction Ignore | Select-Object -ExpandProperty MainWindowTitle -ErrorAction Ignore)
+        Write-Host "  $($program.Name) $($program.ProcessId) [$title]: $($program.CommandLine)"
+    }
+    $listeners = Get-NetTCPConnection -LocalPort $port -ErrorAction Ignore | ForEach-Object { "$($_.LocalAddress) $($_.State) by $($_.OwningProcess)" }
+    Write-Host "  port ${port}: $(if ($listeners) { $listeners -join ', ' } else { 'closed' })"
+    & node $node $port state 2>&1 | ForEach-Object { Write-Host "  $_" }
+    try {
+        Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+        $screen = [Windows.Forms.SystemInformation]::VirtualScreen
+        $picture = [Drawing.Bitmap]::new($screen.Width, $screen.Height)
+        $drawing = [Drawing.Graphics]::FromImage($picture)
+        try {
+            $drawing.CopyFromScreen($screen.Location, [Drawing.Point]::Empty, $screen.Size)
+            [void][IO.Directory]::CreateDirectory($Pictures)
+            $picture.Save("$Pictures\$name.png")
+        } finally { $drawing.Dispose(); $picture.Dispose() }
+    } catch { Write-Host "  no picture: $_" }
 }
 function Close-Launcher {
     foreach ($own in @(Get-Own 'BUNT.exe')) {
@@ -253,10 +294,20 @@ function Move-Cache([string]$to) {
 }
 
 $old = "$Packages\old"
-$new = Get-Item "$Packages\new"
-$newZip = (Get-Item "$Packages\BUNT-v*.999.zip").FullName
-$brokenZip = (Get-Item "$Packages\BUNT-v*.998.zip").FullName
+$new = Get-Item "$Packages\new" -ErrorAction Ignore
+if ("$Rounds" -ne '0') {
+    $newZip = (Get-Item "$Packages\BUNT-v*.999.zip").FullName
+    $brokenZip = (Get-Item "$Packages\BUNT-v*.998.zip").FullName
+}
 $all = [ordered]@{
+    '0' = @('the window of the released launcher answers', {
+        $pc = New-Pc 'r0' $old
+        Start-Launcher $pc
+        Invoke-Window quiet 5
+        Invoke-Window find 'Check Updates' 60
+        & node $node $port state | ForEach-Object { Write-Host "  $_" }
+        Close-Launcher
+    })
     '1' = @('the update by the launcher itself', {
         $pc = New-Pc 'r1' $old
         $before = Get-List $pc.Jaxe; $cache = Get-List $pc.Jaxe 'cache'; $mine = Get-Mine $pc
@@ -400,12 +451,14 @@ foreach ($number in $Rounds) {
         $failed += $number
         Write-Host "::error::Round ${number}, ${what}: $($_.Exception.Message)"
         Write-Host $_.ScriptStackTrace
-        & node $node $port state 2>&1 | Write-Host
+        Show-State "round-$number"
         foreach ($left in @(Remove-Rest)) { Write-Host "::warning::Still there, $left" }
     }
     Write-Host '::endgroup::'
+    # The others would wait for minutes each and say the same.
+    if ($failed -contains 0) { throw 'The window cannot be reached, so no other round was tried.' }
 }
 if ($failed.Count) { throw "Rounds that failed: $($failed -join ', ')" }
-"PASS round $($Rounds -join ', ') of 1 to 7"
+"PASS round $($Rounds -join ', ') of 0 to 7"
 # A runner goes by the number of the last program, which may have been one that has to fail.
 exit 0
