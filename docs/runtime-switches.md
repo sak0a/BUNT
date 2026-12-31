@@ -305,7 +305,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_GATHER_BORDER` | [host.rs](../crates/jaxe-gpu/src/host.rs) |
 | `JAXE_GEOMETRY_CHUNK_MB` | [pieces.rs](../crates/jaxe-gpu/src/pieces.rs) |
 | `JAXE_GI_CLEAR` | [build.rs](../apps/jaxe/build.rs) |
-| `JAXE_GI_HALF_CLEAR` | [build.rs](../apps/jaxe/build.rs) |
+| `JAXE_GI_HALF_CLEAR` | [build.rs](../apps/jaxe/build.rs), [view_forms.rs](../crates/jaxe-gpu/src/pipeline/host/view_forms.rs) |
 | `JAXE_GI_HISTORY` | [shader_replace.rs](../crates/jaxe-gpu/src/shader_replace.rs) |
 | `JAXE_GI_NORMALS` | [shader_replace.rs](../crates/jaxe-gpu/src/shader_replace.rs) |
 | `JAXE_GI_REFLECT_FIX` | [by_hash.rs](../crates/jaxe-shader/src/emit/by_hash.rs), [reflection_tests.rs](../crates/jaxe-shader/src/emit/by_hash/reflection_tests.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs) |
@@ -839,6 +839,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_TEST_TURNS_CHILD` | [tests.rs](../crates/jaxe-gpu/src/turns/tests.rs) |
 | `JAXE_TEST_USAGE_RETRY` | [created.rs](../crates/jaxe-gpu/src/pipeline/created.rs) |
 | `JAXE_TEST_VENDOR` | [fog_reconstruction.rs](../crates/jaxe-shader/tests/fog_reconstruction.rs) |
+| `JAXE_TEST_VIEW_SIZE` | [view_forms.rs](../crates/jaxe-gpu/src/pipeline/host/view_forms.rs) |
 | `JAXE_TEST_VRAM_GB` | [cardmem.rs](../crates/jaxe-gpu/src/cardmem.rs), [auto.rs](../crates/jaxe-gpu/src/cardmem/auto.rs), [pager.rs](../crates/jaxe-gpu/src/pager.rs), [paging.rs](../crates/jaxe-gpu/src/paging.rs), [texheap.rs](../crates/jaxe-gpu/src/texheap.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_TEST_WAITS` | [tests.rs](../crates/jaxe-gpu/src/titlewaits/tests.rs) |
 | `JAXE_TEST_WC_CHILD` | [hooks.rs](../apps/jaxe/src/hooks.rs) |

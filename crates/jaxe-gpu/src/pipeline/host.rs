@@ -17,6 +17,8 @@ mod hit_records;
 mod rdna1_tests;
 #[cfg(test)]
 mod road_tests;
+#[cfg(test)]
+mod view_forms;
 
 use std::collections::HashMap;
 use std::ffi::{CStr, CString};

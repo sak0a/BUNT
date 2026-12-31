@@ -75,7 +75,11 @@ struct Bench {
     texture_bytes: u64,
 }
 
-fn buffer(device: &ID3D12Device, heap: D3D12_HEAP_TYPE, bytes: usize) -> Result<ID3D12Resource> {
+pub(crate) fn buffer(
+    device: &ID3D12Device,
+    heap: D3D12_HEAP_TYPE,
+    bytes: usize,
+) -> Result<ID3D12Resource> {
     let state = match heap {
         D3D12_HEAP_TYPE_UPLOAD => D3D12_RESOURCE_STATE_GENERIC_READ,
         D3D12_HEAP_TYPE_READBACK => D3D12_RESOURCE_STATE_COPY_DEST,
@@ -97,7 +101,7 @@ fn buffer(device: &ID3D12Device, heap: D3D12_HEAP_TYPE, bytes: usize) -> Result<
     made(device, heap, &desc, state)
 }
 
-fn made(
+pub(crate) fn made(
     device: &ID3D12Device,
     heap: D3D12_HEAP_TYPE,
     desc: &D3D12_RESOURCE_DESC,
@@ -155,7 +159,7 @@ fn levels(device: &ID3D12Device) -> (Vec<Level>, u64) {
     (levels, total.next_multiple_of(super::PLACEMENT))
 }
 
-fn moved(
+pub(crate) fn moved(
     what: &ID3D12Resource,
     from: D3D12_RESOURCE_STATES,
     to: D3D12_RESOURCE_STATES,
@@ -681,7 +685,7 @@ fn measure(device: &ID3D12Device) -> Result<()> {
     Ok(())
 }
 
-fn wait(fence: &ID3D12Fence, value: u64) -> Result<()> {
+pub(crate) fn wait(fence: &ID3D12Fence, value: u64) -> Result<()> {
     // SAFETY: an event of its own.
     unsafe {
         let event = CreateEventW(None, false, false, None)?;
@@ -697,7 +701,7 @@ fn wait(fence: &ID3D12Fence, value: u64) -> Result<()> {
 }
 
 /// The card and its driver's version.
-fn adapter_name(device: &ID3D12Device) -> String {
+pub(crate) fn adapter_name(device: &ID3D12Device) -> String {
     use windows::Win32::Graphics::Dxgi::*;
     // SAFETY: plain questions.
     let told = unsafe {
