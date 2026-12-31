@@ -140,10 +140,11 @@ pub(crate) fn residency(elapsed: Duration) {
 
 /// A host Present returned: of the title's own picture (`base`) or of a
 /// generated one. Both are under frame generation's lock, one after another.
-pub(crate) fn present(elapsed: Duration, result: i32, base: bool) {
+/// A deferred one is collected long after it returned, so its times are given.
+pub(crate) fn present(start: Instant, end: Instant, result: i32, base: bool) {
     if matches!(MODE.get(), Some(Mode::All | Mode::Auto | Mode::From(_))) {
-        let end = Instant::now();
-        span(end - elapsed, end);
+        span(start, end);
+        let elapsed = end.saturating_duration_since(start);
         if !base {
             GENERATED_PRESENT_US.fetch_add(elapsed.as_micros() as u64, Relaxed);
             return;
@@ -643,7 +644,8 @@ mod tests {
         let mut sample = Sample { interval: 400_000, ..Sample::default() };
         let _ = MODE.set(Mode::Auto);
         let before = Trace::counters();
-        present(Duration::from_millis(350), 0, false);
+        let end = Instant::now();
+        present(end - Duration::from_millis(350), end, 0, false);
         let after = Trace::counters();
         sample.delta = std::array::from_fn(|i| after[i] - before[i]);
         assert_eq!(sample.attribution(), ("present", 350_000));

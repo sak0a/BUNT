@@ -199,7 +199,7 @@ impl Schedule {
                 fail(format_args!("presentation worker stopped"))
             };
             drop(noted);
-            completed_present(hr, true, finished.saturating_duration_since(at));
+            completed_present(hr, true, at, finished);
             present_ahead(
                 pending.flown,
                 pending.air,

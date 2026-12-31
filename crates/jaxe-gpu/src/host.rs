@@ -16144,6 +16144,7 @@ impl Host {
                 sent_at,
                 upkeep: upkeep_behind,
             };
+            crate::frame_trace::span(started, std::time::Instant::now());
             working(was_working);
             return Some((submitted, sent));
         }
@@ -22563,15 +22564,21 @@ pub(crate) fn shown_dpi() -> Option<(u32, u32)> {
 /// said once for each result, since a swap chain that shows nothing says
 /// why only there.
 pub(crate) fn presented(result: windows::core::HRESULT, base: bool, at: std::time::Instant) {
-    let elapsed = at.elapsed();
+    let finished = std::time::Instant::now();
+    let elapsed = finished.saturating_duration_since(at);
     crate::titlewaits::took(crate::titlewaits::Kind::Present, elapsed);
     present_csv::record(crate::frame::current(), base, false, elapsed, result.0);
-    completed_present(result, base, elapsed);
+    completed_present(result, base, at, finished);
 }
 
-fn completed_present(result: windows::core::HRESULT, base: bool, elapsed: std::time::Duration) {
+fn completed_present(
+    result: windows::core::HRESULT,
+    base: bool,
+    at: std::time::Instant,
+    finished: std::time::Instant,
+) {
     crate::overlay::perf::presented();
-    crate::frame_trace::present(elapsed, result.0, base);
+    crate::frame_trace::present(at, finished, result.0, base);
     if base && result.0 == 0 {
         crate::dlssfg::drive_present();
         crate::session::presented();

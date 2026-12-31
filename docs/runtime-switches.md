@@ -785,6 +785,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_TEST_KNOWN_START` | [tests.rs](../crates/jaxe-gpu/src/pipeline/make/extra/tests.rs) |
 | `JAXE_TEST_LAST_LINE` | [offline.rs](../crates/jaxe-gpu/src/pipeline/offline.rs) |
 | `JAXE_TEST_LAST_WARNING` | [crash.rs](../crates/jaxe-loader/src/crash.rs) |
+| `JAXE_TEST_LATE_PRESENT` | [hitches.rs](../crates/jaxe-gpu/src/host/hitches.rs) |
 | `JAXE_TEST_LIMIT_PANEL` | [threads.rs](../crates/jaxe-gpu/src/overlay/threads.rs) |
 | `JAXE_TEST_LOAD_PARTS` | [blobs.rs](../crates/jaxe-gpu/src/pipeline/blobs.rs) |
 | `JAXE_TEST_LOD_CHILD` | [amd_lod.rs](../crates/jaxe-shader/tests/amd_lod.rs) |

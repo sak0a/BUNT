@@ -196,6 +196,45 @@ mod tests {
     }
 
     #[test]
+    fn a_present_collected_late_counts_where_it_ran() {
+        use super::super::{Meter, completed_present};
+        const CHILD: &str = "JAXE_TEST_LATE_PRESENT";
+        if std::env::var_os(CHILD).is_some() {
+            jaxe_core::logging::init();
+            let mut meter = Meter::new();
+            let hwnd = windows::Win32::Foundation::HWND::default();
+            meter.frame(hwnd);
+            let now = Instant::now();
+            let ago = |ms| now - Duration::from_millis(ms);
+            meter.presented = Some(ago(200));
+            // 40 ms of a submission and 20 ms of a Present, 10 ms of them shared.
+            crate::frame_trace::span(ago(150), ago(110));
+            completed_present(windows::core::HRESULT(1), true, ago(120), ago(100));
+            meter.frame(hwnd);
+            meter.trace.take().unwrap().drain();
+            jaxe_core::logging::flush();
+            return;
+        }
+        let output = std::process::Command::new(std::env::current_exe().unwrap())
+            .args([
+                "--exact",
+                "--nocapture",
+                "host::hitches::tests::a_present_collected_late_counts_where_it_ran",
+            ])
+            .env(CHILD, "1")
+            .env("JAXE_LOG", "info,jaxe_gpu::overlay=warn")
+            .env("JAXE_FRAME_TRACE", "1")
+            .env("JAXE_PERF_LOG", "0")
+            .env("NO_COLOR", "1")
+            .output()
+            .unwrap();
+        let log = String::from_utf8_lossy(&output.stderr);
+        assert!(output.status.success(), "{log}");
+        assert!(log.contains("accounted_us=50000 "), "{log}");
+        assert!(log.contains("present_us=20000 "), "{log}");
+    }
+
+    #[test]
     fn relative_spike_captures_the_96ms_interval_with_attribution() {
         use super::super::{Meter, SUBMISSION_US};
         const CHILD: &str = "JAXE_TEST_SPIKE_ATTRIBUTION";
