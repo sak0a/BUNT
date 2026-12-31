@@ -346,16 +346,16 @@ impl File {
             .get_or_init(|| (1..workers()).map(|_| OnceLock::new()).collect());
         readers
             .get(slot - 1)
-            .and_then(|cell| cell.get_or_init(|| self.reopen()).as_ref())
+            .and_then(|cell| cell.get_or_init(|| self.reopen(0)).as_ref())
             .unwrap_or(&self.file)
     }
 
-    fn reopen(&self) -> Option<std::fs::File> {
+    fn reopen(&self, flags: u32) -> Option<std::fs::File> {
         use windows_sys::Win32::Foundation::{GENERIC_READ, INVALID_HANDLE_VALUE};
         use windows_sys::Win32::Storage::FileSystem::{FILE_SHARE_READ, ReOpenFile};
         // SAFETY: the retained archive owns the original handle for this call.
         let handle =
-            unsafe { ReOpenFile(self.file.as_raw_handle(), GENERIC_READ, FILE_SHARE_READ, 0) };
+            unsafe { ReOpenFile(self.file.as_raw_handle(), GENERIC_READ, FILE_SHARE_READ, flags) };
         if handle == INVALID_HANDLE_VALUE || handle.is_null() {
             tracing::debug!(error = %std::io::Error::last_os_error(), "dstorage: sharing archive handle");
             return None;
@@ -1977,7 +1977,7 @@ fn unpacked_source(request: &Request, bc: u8) -> Result<SourceBuf, HRESULT> {
     let source = read_source(request).map_err(|hr| fail(request, hr, "reading the source"))?;
     if bc != 0 && request.options & ZLIB != 0 {
         let mut packed = ScratchBuf::take(&SCRATCH_B, request.intermediate_size as usize)?;
-        let n = inflate(&source, &mut packed).map_err(|hr| fail(request, hr, "zlib"))?;
+        let n = inflate_source(request, &source, &mut packed)?;
         packed.truncate(n);
         return Ok(SourceBuf::Scratch(packed));
     }
@@ -2003,8 +2003,65 @@ fn unpack(
         })
             .map(|()| out.len())
             .map_err(|e| fail(request, INVALID_DATA, &e.to_string())),
-        None => inflate(source, out).map_err(|hr| fail(request, hr, "zlib")),
+        None => inflate_source(request, source, out),
     }
+}
+
+/// [`inflate`] of what was read for `request`. A stream that does not inflate
+/// is read once more from the drive: Windows' file cache can hold a damaged
+/// copy of a good file and give it to every read. The title stops at a failed
+/// request. Adapted from larp #803 (gamingwithhomie, mihalij), after
+/// recompdev/tequila #8 (faisalkindi); GPL-3.0-or-later.
+fn inflate_source(request: &Request, source: &[u8], out: &mut [u8]) -> Result<usize, HRESULT> {
+    let hr = match inflate(source, out) {
+        Ok(n) => return Ok(n),
+        Err(hr) => hr,
+    };
+    let why = match read_uncached(request, source.len()) {
+        // A shorter result would leave bytes of the first try behind it.
+        Some(again) if inflate(&again, out) == Ok(out.len()) => {
+            tracing::warn!(
+                offset = request.offset,
+                source_size = request.source_size,
+                bytes_changed = again != source,
+                "dstorage: a compressed read that failed was good at the second try; if this repeats, check the \
+                 PC's memory and drive"
+            );
+            return Ok(out.len());
+        }
+        Some(again) if again == source => "zlib, and the drive holds the same bytes",
+        _ => "zlib",
+    };
+    Err(fail(request, hr, why))
+}
+
+/// The `size` source bytes of a request, read past Windows' file cache; none
+/// for a source in memory and where that read fails.
+#[cold]
+fn read_uncached(request: &Request, size: usize) -> Option<Vec<u8>> {
+    use windows_sys::Win32::Storage::FileSystem::FILE_FLAG_NO_BUFFERING;
+    // Such a read starts, ends and lands on whole sectors, of 4 KiB at most.
+    const SECTOR: usize = 4096;
+    if request.options & MEMORY_SOURCE != 0 {
+        return None;
+    }
+    // SAFETY: as in `read_from`.
+    let archive = &unsafe { &*request.source.cast::<Instance<File>>() }.state;
+    let file = archive.reopen(FILE_FLAG_NO_BUFFERING)?;
+    let skip = (request.offset % SECTOR as u64) as usize;
+    let span = (skip + size).next_multiple_of(SECTOR);
+    let mut bytes = Vec::new();
+    bytes.try_reserve_exact(span + SECTOR).ok()?;
+    bytes.resize(span + SECTOR, 0);
+    let pad = bytes.as_ptr().align_offset(SECTOR);
+    let read = file.seek_read(&mut bytes[pad..pad + span], request.offset - skip as u64);
+    // The file may end inside the last sector, but not inside the source.
+    if read.ok()? < skip + size {
+        return None;
+    }
+    bytes.truncate(pad + skip + size);
+    bytes.drain(..pad + skip);
+    Some(bytes)
 }
 
 /// Inflates a zlib stream into `out`, returning the bytes written. A stream
@@ -2572,6 +2629,55 @@ mod queue_tests {
         mips::landed(a, true);
         assert!(!mips::reads_pending(handle));
         mips::release(handle);
+    }
+
+    /// One bit wrong in what a read brought, as from a damaged page of Windows' file cache: the
+    /// request gets what the drive holds. The stream crosses a sector's end and ends the file.
+    #[test]
+    fn a_stream_damaged_on_its_way_in_is_read_from_the_drive_again() {
+        const OFFSET: usize = 3 * 4096 - 7;
+        let plain = b"hello world ".repeat(20);
+        let mut room = [0; 300];
+        let (good, _) = zlib_rs::compress_slice(&mut room, &plain, Default::default());
+        let mut damaged = good.to_vec();
+        damaged[9] ^= 0x10;
+        let path = std::env::temp_dir().join(format!("jaxe-reread-{}", std::process::id()));
+        // A request of `len` bytes whose read brought `damaged`, with `drive` in the file.
+        let serve = |drive: &[u8], options, len: usize| {
+            std::fs::write(&path, [&[0xEE; OFFSET], drive].concat()).unwrap();
+            let file = Instance::create(
+                Object::new("dstorage file", &FILE_VTABLE),
+                File {
+                    file: std::fs::File::open(&path).unwrap(),
+                    id: None,
+                    readers: OnceLock::new(),
+                },
+            );
+            let mut out = vec![0xAA; len];
+            let r = Request {
+                options,
+                destination: out.as_mut_ptr().cast(),
+                _page_offset: 0,
+                destination_size: len as u32,
+                source: file,
+                offset: OFFSET as u64,
+                source_size: damaged.len() as u32,
+                intermediate_size: 0,
+                tag: 0,
+                name: std::ptr::null(),
+            };
+            let result = unpack(&r, 0, None, &damaged, &mut out);
+            release::<File>(file.cast());
+            result.map(|n| out[..n].to_vec())
+        };
+        assert_eq!(serve(good, ZLIB, plain.len()), Ok(plain.clone()));
+        // Fails as before: the same damage in the file, a file that ends early, a result too
+        // short to cover what the first try wrote, and a source in memory.
+        assert_eq!(serve(&damaged, ZLIB, plain.len()), Err(INVALID_DATA));
+        assert_eq!(serve(&good[1..], ZLIB, plain.len()), Err(INVALID_DATA));
+        assert_eq!(serve(good, ZLIB, plain.len() + 1), Err(INVALID_DATA));
+        assert_eq!(serve(good, ZLIB | MEMORY_SOURCE, plain.len()), Err(INVALID_DATA));
+        let _ = std::fs::remove_file(path);
     }
 
     #[test]
