@@ -29,6 +29,15 @@
 //!
 //! Containers that differ only around the code share either of the first two keys, so such a
 //! rule holds for each of them; a rule of the third kind is for the one container.
+//!
+//! The marks of NVIDIA cards. A mend of [`crate::native::nvidia`] that changes the lowering puts a
+//! mark into the key of the programs it changes: `nvidia-user-zero-v1`, `nvidia-split-loops-v1`,
+//! `nvidia-split-fma-v1` and `nvidia-road-zero-v1` ([`rules_for`]). The text of the translator does
+//! not tell a changed mend from the one of before, as an older text stands in for it
+//! (`crate::key_sources`). So **once a tester or a player has had a build with a mend, each change
+//! to what it makes raises its mark**, `-v1` to `-v2`. Without that they keep the shaders of before
+//! and nobody sees why the change does nothing. The digests in `by_hash/made_up_tests.rs` say when.
+//! (Replaced code and the forms chosen by hash are in the key by what they are and need no mark.)
 
 use crate::dxbc::{Container, FourCC};
 use crate::ir::Reg;

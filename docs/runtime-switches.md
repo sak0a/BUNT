@@ -356,7 +356,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_IRRADIANCE_LIMIT_TRACE` | [budget.rs](../crates/jaxe-gpu/src/lighting_probe/budget.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_JOB_POOLS` | [job_pools.rs](../apps/jaxe/src/job_pools.rs) |
 | `JAXE_JOB_WAKE_FIX` | [job_wakes.rs](../apps/jaxe/src/job_wakes.rs) |
-| `JAXE_JOIN_EDGES` | [mod.rs](../crates/jaxe-shader/src/emit/mod.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs) |
+| `JAXE_JOIN_EDGES` | [made_up_tests.rs](../crates/jaxe-shader/src/emit/by_hash/made_up_tests.rs), [mod.rs](../crates/jaxe-shader/src/emit/mod.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs) |
 | `JAXE_JOIN_PARTS` | [tests.rs](../crates/jaxe-gpu/src/host/joins/tests.rs), [tally.rs](../crates/jaxe-gpu/src/host/tally.rs), [join.rs](../crates/jaxe-gpu/src/queue/join.rs), [tests.rs](../crates/jaxe-gpu/src/queue/join/tests.rs) |
 | `JAXE_JOIN_WAKE` | [joinwake.rs](../crates/jaxe-hle/src/joinwake.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_KEEP_DRAWN_PIPELINES` | [make.rs](../crates/jaxe-gpu/src/pipeline/make.rs) |
@@ -878,7 +878,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_ULTRAWIDE` | [settings.rs](../crates/jaxe-hle/src/settings.rs), [menu.rs](../crates/jaxe-hle/src/settings/menu.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_ULTRAWIDE_DLL` | [run.rs](../apps/jaxe/src/run.rs), [settings.rs](../crates/jaxe-hle/src/settings.rs) |
 | `JAXE_ULTRAWIDE_OPTIONS` | [run.rs](../apps/jaxe/src/run.rs), [jaxe.ps1](../release/jaxe.ps1) |
-| `JAXE_UNIFORM_LOADS` | [radeon.rs](../crates/jaxe-gpu/src/cardmem/radeon.rs), [mod.rs](../crates/jaxe-shader/src/emit/mod.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs), [jaxe.ps1](../release/jaxe.ps1) |
+| `JAXE_UNIFORM_LOADS` | [radeon.rs](../crates/jaxe-gpu/src/cardmem/radeon.rs), [made_up_tests.rs](../crates/jaxe-shader/src/emit/by_hash/made_up_tests.rs), [mod.rs](../crates/jaxe-shader/src/emit/mod.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_UNMASKED_GLARE` | [optics.rs](../crates/jaxe-shader/src/emit/optics.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs) |
 | `JAXE_UPLOAD_AHEAD` | [perf_flags.rs](../crates/jaxe-gpu/src/perf_flags.rs) |
 | `JAXE_UPLOAD_ARENA_AHEAD` | [perf_flags.rs](../crates/jaxe-gpu/src/perf_flags.rs) |

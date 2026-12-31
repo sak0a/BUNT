@@ -19742,6 +19742,10 @@ fn plain_branches_are_on_unless_turned_off() {
 }
 
 #[cfg(test)]
+#[path = "by_hash/made_up_tests.rs"]
+mod made_up_tests;
+
+#[cfg(test)]
 mod loop_body_tests {
     use super::loop_body;
     use crate::ir::{Block, Exit};

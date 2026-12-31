@@ -26,8 +26,12 @@
 //!
 //! The texts under `v2026.12.31.5` stand in for changes that only touch the
 //! programs `emit::rules_for` keys apart, all of them on NVIDIA cards.
-//! That was read in each change and tested on small programs. The title's
-//! own were not at hand to translate.
+//! That was read in each change and tested on small programs
+//! (`emit/by_hash/made_up_tests.rs` has the digests of some hundred). The
+//! title's own were not at hand to translate.
+//!
+//! A new number for a file here says somebody checked that no translation
+//! changed. It is not the way to turn a failing test green.
 
 /// A file's upstream text, kept for the key while the file is `ours`.
 struct Kept {
@@ -42,11 +46,11 @@ struct Kept {
 // The texts checked, for the files both tables name.
 const LIB: u64 = 0xc1d6_4edb_4617_76ed;
 const NATIVE: u64 = 0x5c4d_bd50_910e_93ec;
-const LOWER: u64 = 0x49fd_dd65_49dc_0845;
+const LOWER: u64 = 0x2ef5_25dd_6127_0789;
 const MOD: u64 = 0xa406_31f9_8b6d_e359;
 const ROAD: u64 = 0x1d6e_f6b8_a5bc_ee5f;
 const OPT: u64 = 0x0283_602e_c721_7a1d;
-const BY_HASH: u64 = 0xda3a_b9e7_0509_d108;
+const BY_HASH: u64 = 0x989a_dff8_3539_2988;
 // And of their texts in v2026.12.31.5.
 const LIB_31_5: u64 = 0xdafa_47f0_acad_a5c1;
 const NATIVE_31_5: u64 = 0x338e_e8da_13e3_03e3;
