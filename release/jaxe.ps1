@@ -819,6 +819,8 @@ function Test-CacheThere {
             return $false
         }
     }
+    # With this in the advanced switches the game never fills the launcher's own folder, and does not miss it.
+    if ("$($s.Extra)" -match '(?:^|;)\s*(?:JAXE|BUNT)_CACHE_DIR=\s*[^\s;]') { return $true }
     $last = Join-Path (Get-DataHome) 'last-cache.txt'
     $last = if ([IO.File]::Exists($last)) { [IO.File]::ReadAllText($last).Trim() }
     if (!$last -or ([IO.Directory]::Exists($Cache) -and @(Get-ChildItem -LiteralPath $Cache -Force | Select-Object -First 1).Count)) { return $true }

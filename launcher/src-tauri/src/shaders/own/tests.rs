@@ -489,6 +489,32 @@ fn a_cache_whose_drive_is_away_or_another_one_is_not_replaced_in_silence() {
     cache::initialize_cache(&test, &Console).unwrap();
 }
 
+/// With `JAXE_CACHE_DIR` in Advanced switches the game never fills the launcher's own folder. So that one stays empty once
+/// the player has deleted it, and the question came at every Play.
+#[test]
+fn a_cache_that_the_game_does_not_use_is_not_missed() {
+    let (test, to) = moved_there("own-gone-switch");
+    let elsewhere = test.dir().join("elsewhere").display().to_string();
+    fs::remove_dir_all(&to).unwrap();
+    for switch in ["JAXE_CACHE_DIR", "bunt_cache_dir"] {
+        let extra = format!("JAXE_VSYNC=0; {switch}={elsewhere}");
+        test.ctx.change(&[("Extra", &extra)]).unwrap();
+        for _ in 0..3 {
+            let ui = Script::default();
+            cache::initialize_cache(&test, &ui).unwrap();
+            assert_eq!(ui.told().len(), 0, "{extra}");
+        }
+    }
+    // Neither of these sends the game to another folder.
+    for extra in ["", "JAXE_CACHE_DIR= ; JAXE_VSYNC=0", "MY_JAXE_CACHE_DIR=x"] {
+        test.ctx.change(&[("Extra", extra)]).unwrap();
+        let ui = Script::answering(&[Some(0)]);
+        cache::initialize_cache(&test, &ui).unwrap();
+        assert_eq!(ui.told(), [gone(&to)], "{extra}");
+    }
+    OTHER_DRIVE.set(None);
+}
+
 #[test]
 fn a_moved_cache_is_found_again_without_its_file() {
     let wide = |text: &str| -> Vec<u8> {

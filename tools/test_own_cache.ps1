@@ -193,6 +193,21 @@ try {
     $NoGui = $false; [IO.Directory]::Delete($there)
     $script:reply = 'OK'
     Assert-Same '|True' "$(Initialize-Cache)|$([IO.Directory]::Exists($there))" 'the player goes on'
+    # With this switch the game never fills it. So it stays empty once the player has deleted it, and is not missed.
+    New-Moved
+    [IO.Directory]::Delete($there, $true)
+    $extra = $s.Extra
+    foreach ($switch in 'JAXE_CACHE_DIR=E:\x', 'JAXE_VSYNC=0; bunt_cache_dir=E:\x') {
+        $s.Extra = "$extra; $switch"
+        foreach ($time in 1..3) { $script:said = ''; Assert-Same '|' "$(Initialize-Cache)|$($script:said)" "Play $time with $switch" }
+    }
+    $script:reply = 'OK'
+    foreach ($switch in 'JAXE_CACHE_DIR= ; JAXE_VSYNC=0', 'MY_JAXE_CACHE_DIR=x') {
+        $s.Extra = "$extra; $switch"; $script:said = ''
+        [void](Initialize-Cache)
+        if ($script:said -notlike "The shader cache in $there is gone.*") { throw "with ${switch}: $($script:said)" }
+    }
+    $s.Extra = $extra
     # After Fix Shaders it is meant to be new.
     New-Moved
     Reset-Shaders; $script:said = ''

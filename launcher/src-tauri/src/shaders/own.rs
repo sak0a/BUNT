@@ -83,8 +83,11 @@ pub(super) fn mend(ctx: &Ctx) {
 
 /// Before a new cache is begun where the player had one: another drive can have its letter, or its file and folder can
 /// both be gone. Only the player knows, and a new one makes this start long. In the launchers' own folders somebody
-/// deleted it, and after *Fix Shaders* it is meant to be new.
+/// deleted it, and after *Fix Shaders* it is meant to be new. A cache that the game does not use is not missed either.
 pub(super) fn check_there(ctx: &Ctx, cache: &Path, ui: &dyn Ui) -> Done {
+    if is_in_switches(ctx) {
+        return Ok(());
+    }
     let is_empty = fs::read_dir(cache).map_or(true, |mut entries| entries.next().is_none());
     let Some(last) = history::last(ctx).filter(|_| is_empty) else {
         return Ok(());
@@ -128,16 +131,21 @@ fn target(install: &Install) -> io::Result<PathBuf> {
     Ok(around.join(free.ok_or(io::ErrorKind::AlreadyExists)?))
 }
 
-/// Whether the player keeps the cache in a folder of their choice: in the settings, in Advanced switches or in the
-/// environment. `BUNT_CACHE_DIR` is `JAXE_CACHE_DIR` here, and the game before an update leaves the standard one there.
-fn is_chosen(ctx: &Ctx, jaxes: &Path) -> bool {
+/// Whether Advanced switches name a folder for the cache. Those come last, so the game uses that one and never fills the
+/// launcher's own.
+fn is_in_switches(ctx: &Ctx) -> bool {
     static FOLDER: LazyLock<Regex> = LazyLock::new(|| {
         Regex::new(r"(?i)(?:^|;)\s*(?:JAXE|BUNT)_CACHE_DIR=\s*[^\s;]").expect("a valid pattern")
     });
-    let settings = ctx.settings();
+    FOLDER.is_match(ctx.settings().get("Extra"))
+}
+
+/// Whether the player keeps the cache in a folder of their choice: in the settings, in Advanced switches or in the
+/// environment. `BUNT_CACHE_DIR` is `JAXE_CACHE_DIR` here, and the game before an update leaves the standard one there.
+fn is_chosen(ctx: &Ctx, jaxes: &Path) -> bool {
     let named = std::env::var_os("JAXE_CACHE_DIR").map(PathBuf::from);
-    !settings.get("CacheDir").is_empty()
-        || FOLDER.is_match(settings.get("Extra"))
+    !ctx.settings().get("CacheDir").is_empty()
+        || is_in_switches(ctx)
         || named.is_some_and(|named| !named.as_os_str().is_empty() && named != jaxes)
 }
 
