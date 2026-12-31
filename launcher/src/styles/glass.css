@@ -240,25 +240,33 @@
     position: relative;
   }
 
-  :is(.sidebar, .dock, .search, .window-buttons, .card, .value-box, .banner-box, .inspector, .nav-pill, .layout-pick, .page-actions .button.normal, .play, .dialog, .backdrop-quick, .toast-box)::before {
-    --light: inherit;
-    --light-x: inherit;
-    --light-y: inherit;
-    --light-near: inherit;
-    position: absolute;
-    z-index: 1;
-    width: auto;
-    height: auto;
-    border: calc(var(--line-width) * 1.5) solid var(--edge-light);
-    border-radius: inherit;
-    background: none;
-    box-shadow: var(--bevel);
-    content: "";
-    opacity: var(--light);
-    pointer-events: none;
-    mask-image:
-      radial-gradient(circle at var(--light-x) var(--light-y), #000 calc(var(--light-near) + 24px), rgb(0 0 0 / 55%) calc(var(--light-near) + 90px), transparent calc(var(--light-near) + 260px)),
-      radial-gradient(circle at calc(100% - var(--light-x)) calc(100% - var(--light-y)), rgb(0 0 0 / 60%) var(--light-near), transparent calc(var(--light-near) + 170px));
+  :is(.sidebar, .dock, .search, .window-buttons, .card, .value-box, .banner-box, .inspector, .nav-pill, .layout-pick, .page-actions .button.normal, .play, .dialog, .backdrop-quick, .toast-box) {
+    /* Let ::before inherit the pane's light normally. WebKit can show stale values with explicit
+       inherit on non-inheriting properties. Stop the light at the pane's children. */
+    &,
+    & > * {
+      --light: 0;
+      --light-x: 50%;
+      --light-y: 0%;
+      --light-near: 0px;
+    }
+
+    &::before {
+      position: absolute;
+      z-index: 1;
+      width: auto;
+      height: auto;
+      border: calc(var(--line-width) * 1.5) solid var(--edge-light);
+      border-radius: inherit;
+      background: none;
+      box-shadow: var(--bevel);
+      content: "";
+      opacity: var(--light);
+      pointer-events: none;
+      mask-image:
+        radial-gradient(circle at var(--light-x) var(--light-y), #000 calc(var(--light-near) + 24px), rgb(0 0 0 / 55%) calc(var(--light-near) + 90px), transparent calc(var(--light-near) + 260px)),
+        radial-gradient(circle at calc(100% - var(--light-x)) calc(100% - var(--light-y)), rgb(0 0 0 / 60%) var(--light-near), transparent calc(var(--light-near) + 170px));
+    }
   }
 
   /* On the pane's own border, or inside where there is none or the pane cuts off what lies on it. */

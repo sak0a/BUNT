@@ -71,32 +71,6 @@
   --speed: 1;
 }
 
-/* The light on the edge of a pane of Glass, set by theme/light.ts. Not inherited, so that a pane's contents stay as they
-   are while it moves. */
-@property --light {
-  syntax: "<number>";
-  inherits: false;
-  initial-value: 0;
-}
-
-@property --light-x {
-  syntax: "<percentage>";
-  inherits: false;
-  initial-value: 50%;
-}
-
-@property --light-y {
-  syntax: "<percentage>";
-  inherits: false;
-  initial-value: 0%;
-}
-
-@property --light-near {
-  syntax: "<length>";
-  inherits: false;
-  initial-value: 0px;
-}
-
 :root {
   --accent-faint: color-mix(in srgb, var(--accent) calc(18 / 255 * 100%), transparent);
   --accent-grad: linear-gradient(90deg, var(--accent2), var(--accent));
