@@ -7031,7 +7031,10 @@ function Show-ReleaseSelector {
         if ($script:closing) { return }
         if (!$result -or $result.Error) {
             $why = if ($result) { $result.Error } else { (TL 'release.timeout' 'Request timed out.') }
-            Show-Msg ((TL 'release.failed' 'Could not load GitHub releases. {0}') -f $why) 'OK' 'Warning' | Out-Null
+            $text = ((TL 'release.failed' 'Could not load GitHub releases. {0}') -f $why) + "`n`n" +
+                (TL 'release.byHand' 'Try again later. You can also download another version from the releases page.')
+            $labels = @{ Yes = (TL 'release.page' 'Open releases page'); No = (TL 'ui.close' 'Close') }
+            if ((Show-Msg $text 'YesNo' 'Warning' $labels) -eq 'Yes') { Start-Process -FilePath "https://github.com/$MirrorRepo/releases" }
             return
         }
         $items = @(Get-LauncherReleases $result.Rows | Sort-Object Build -Descending)

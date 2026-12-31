@@ -249,6 +249,11 @@ pub fn get_text(url: &str, limit: Duration) -> io::Result<String> {
     body.read_to_string().map_err(failed)
 }
 
+/// The page with all releases.
+pub fn all() -> String {
+    format!("{GITHUB}releases")
+}
+
 /// Why a server did not answer.
 pub fn why(error: &io::Error) -> Arg {
     match error.kind() {

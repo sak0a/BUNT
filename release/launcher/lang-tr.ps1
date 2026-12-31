@@ -1126,6 +1126,8 @@ save.restoreConfirm|{0} konumundaki yedek geri y\u00fcklensin mi? Mevcut t\u00fc
 save.importConfirm|{0} konumundaki kay\u0131tlar i\u00e7e aktar\u0131ls\u0131n m\u0131? Mevcut t\u00fcm kay\u0131t yuvalar\u0131 yedeklenip de\u011fi\u015ftirilecek. Devam etmeden \u00f6nce iki oyunu da kapat.
 release.timeout|\u0130stek zaman a\u015f\u0131m\u0131na u\u011frad\u0131.
 release.failed|GitHub s\u00fcr\u00fcmleri y\u00fcklenemedi. {0}
+release.byHand|Daha sonra tekrar dene. Ba\u015fka bir s\u00fcr\u00fcm\u00fc s\u00fcr\u00fcmler sayfas\u0131ndan da indirebilirsin.
+release.page|S\u00fcr\u00fcmler sayfas\u0131n\u0131 a\u00e7
 release.title|BUNT s\u00fcr\u00fcm\u00fcn\u00fc de\u011fi\u015ftir
 release.info|Y\u00fckl\u00fc s\u00fcr\u00fcm   {0}     /     GitHub'daki kararl\u0131 s\u00fcr\u00fcmler
 release.empty|Bu sayfada uyumlu s\u00fcr\u00fcm yok.

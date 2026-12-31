@@ -31,19 +31,21 @@ export async function openVersions(app: App): Promise<void> {
   const state = h("div", { class: "updates-state", attrs: { role: "status" } });
   const entries = h("div", { class: "updates-list", attrs: { tabindex: -1 } });
   const older = button({ text: t("release.older"), click: () => void app.run("updates.releases", "older") });
+  const page = button({ text: t("release.page"), glyph: "E71B", look: "ghost", click: () => void app.run("updates.open") });
   const again = button({ text: t("app.retry"), click: () => void app.run("updates.releases", "new") });
-  const scroll = h("div", { class: "updates-scroll" }, entries, h("div", { class: "updates-more" }, older, again));
+  const scroll = h("div", { class: "updates-scroll" }, entries, h("div", { class: "updates-more" }, older, again, page));
   const body = h("div", { class: "updates-versions" }, h("p", { class: "guide-note" }, t("release.info", app.version || "–")), state, scroll);
   let drawn = "";
 
   const draw = () => {
     const { list = [], more = false, loading = true, error } = app.facts.known.releases ?? {};
-    if (error) state.replaceChildren(note(say(error), "warn"));
+    // GitHub refuses the list for a while after many questions from one address.
+    if (error) state.replaceChildren(note(say(error), "warn"), note(t("release.byHand")));
     else if (loading) state.replaceChildren(note(t("updates.loading")));
     else state.replaceChildren(...(list.length ? [] : [note(t("release.empty"))]));
     older.hidden = !more;
     older.disabled = again.disabled = loading;
-    again.hidden = !error;
+    again.hidden = page.hidden = !error;
     const next = JSON.stringify(list);
     if (next === drawn) return;
     drawn = next;
