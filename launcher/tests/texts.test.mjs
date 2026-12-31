@@ -152,7 +152,8 @@ test("the player reads BUNT, and Jaxe only where Jaxe is meant", async () => {
   // Names of files, folders and switches stay as they are on disk.
   const names = /\bJAXE_[A-Z0-9_*]*|\bjaxe\.(?:exe|ini|ps1)\b|\\jaxe\\|\bJaxe-Irradiance-Limit\.cmd\b/g;
   // The page about what this launcher has on top of Jaxe's, and what is or was in Jaxe's folder.
-  const meant = ["log.mods", "page.Changelog.sub", "saves.homeCopied", "saves.homeFailed", "saves.homeMore", "saves.homeOffer", "saves.newer", "tooldesc.Shader Cache Folder"];
+  const meant = ["log.mods", "page.Changelog.sub", "saves.homeCopied", "saves.homeFailed", "saves.homeMore", "saves.homeOffer", "saves.newer",
+    "shaders.ownAsk", "shaders.ownAskBeside", "shaders.ownAskMore", "shaders.ownBusy", "shaders.ownLeave", "tooldesc.Shader Cache Folder"];
   const naming = (texts) => Object.keys(texts).filter((key) => /jaxe/i.test(texts[key].replace(names, "")) && !meant.includes(key));
   assert.deepEqual(naming({ ...english, ...strings }), []);
   assert.deepEqual(naming({ ...others.de, ...translations.de }), []);

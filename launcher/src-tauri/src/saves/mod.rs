@@ -15,7 +15,7 @@ mod slots;
 mod sources;
 mod swap;
 mod tools;
-mod tree;
+pub(crate) mod tree;
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;

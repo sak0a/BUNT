@@ -271,11 +271,48 @@ function Test-DeadLink([string]$path) {
     try { if (!([IO.File]::GetAttributes($path) -band [IO.FileAttributes]::ReparsePoint)) { return $false } } catch { return $false }
     try { foreach ($entry in [IO.Directory]::EnumerateFileSystemEntries($path)) { break }; $false } catch { $true }
 }
-# A cache is not copied: it can have many gigabytes, and Jaxe goes on with it too. Without one of Jaxe it is BUNT's.
+# A cache can have many gigabytes, and is not copied. BUNT goes on with the one of Jaxe, where there is one, until the
+# player has said whether it moves to a folder of BUNT (Initialize-OwnCache). own-cache.txt says that they have, also for
+# the time when the folder is gone, and names it when it is on another drive. cache-move.txt names it while it moves.
+# crates/jaxe-core/src/home.rs is the same rule.
 function Get-DefaultCache {
     $shared = Join-Path $env:LOCALAPPDATA 'jaxe\cache'
-    $own = Join-Path (Get-DataHome) 'cache'
-    if (![IO.Directory]::Exists($own) -and [IO.Directory]::Exists($shared)) { $shared } else { $own }
+    $folder = Get-DataHome
+    $own = Join-Path $folder 'cache'
+    # Windows says of a link to a drive that is away that it exists.
+    $there = { param($path) [IO.Directory]::Exists($path) -and !(Test-DeadLink $path) }
+    # Any other name is a slip in an editor, and must not make a cache of the folder with the games.
+    $named = { param($file) @([IO.File]::ReadAllLines($file) | ForEach-Object { $_.Trim() } | Where-Object { $_ -and [IO.Path]::IsPathRooted($_) -and $_ -cmatch '[\\/]BUNT-cache(-[0-9]+)?$' })[0] }
+    $note = Join-Path $folder 'own-cache.txt'
+    if ([IO.File]::Exists($note)) {
+        $path = & $named $note
+        if ($path) { return $path }
+        return $own
+    }
+    if (& $there $own) { return $own }
+    $note = Join-Path $folder 'cache-move.txt'
+    if ([IO.File]::Exists($note)) {
+        $path = & $named $note
+        if ($path -and (& $there $path)) { return $path }
+    }
+    if (& $there $shared) { $shared } else { $own }
+}
+# Writes down that BUNT has a cache of its own, and where, when it is not beside the file.
+function Set-OwnCache([string]$moved) {
+    $text = "BUNT keeps its prepared shaders and unpacked game data in its own folder, not in Jaxe's.`r`n"
+    if ($moved) { $text += "$moved`r`n" }
+    [IO.File]::WriteAllText((Join-Path $env:LOCALAPPDATA 'BUNT\own-cache.txt'), $text)
+}
+# Finds a cache on another drive again when own-cache.txt is gone or spoiled: last-cache.txt names it too. Without that
+# BUNT would begin a new one, and nobody would know of the gigabytes over there. $true when it did.
+function Restore-OwnCache {
+    $folder = Get-DataHome
+    $last = Join-Path $folder 'last-cache.txt'
+    if ($folder -cne (Join-Path $env:LOCALAPPDATA 'BUNT') -or ![IO.File]::Exists($last)) { return $false }
+    $isMoved = '[\\/]BUNT-cache(-[0-9]+)?$'
+    $last = [IO.File]::ReadAllText($last).Trim()
+    if ((Get-DefaultCache) -cmatch $isMoved -or $last -cnotmatch $isMoved -or ![IO.File]::Exists((Join-Path $last 'pipelines\drawn-pipelines.txt'))) { return $false }
+    try { Set-OwnCache $last; $true } catch { Write-Verbose "$_"; $false }
 }
 # Why nothing can be played now, when the folder that counts cannot be reached. A game would find no saves in it.
 function Get-DataHomeProblem {
@@ -287,10 +324,10 @@ function Get-DataHomeProblem {
         return $text -f $path
     }
 }
-# What BUNT.exe says about the folder, and whether it made it. It gives a sign of life every few seconds. One that does
-# not start, crashes or hangs is an error here.
-function Invoke-OwnFolder([string]$program, [int]$silence = 60000) {
-    $info = New-Object Diagnostics.ProcessStartInfo $program, '-OwnFolder'
+# What BUNT.exe says about the folder or the cache, and the number it ends with, 1 when it did not work. It gives a sign
+# of life every few seconds. One that does not start, crashes or hangs is an error here.
+function Invoke-OwnFolder([string]$program, [int]$silence = 60000, [string]$words = '-OwnFolder') {
+    $info = New-Object Diagnostics.ProcessStartInfo $program, $words
     $info.UseShellExecute = $false; $info.CreateNoWindow = $true; $info.RedirectStandardOutput = $true
     $info.StandardOutputEncoding = New-Object Text.UTF8Encoding $false
     $process = [Diagnostics.Process]::Start($info)
@@ -303,7 +340,7 @@ function Invoke-OwnFolder([string]$program, [int]$silence = 60000) {
         } while ($null -ne $line.Result)
         if (!$process.WaitForExit($silence)) { throw 'It does not answer.' }
         if ($process.ExitCode -and !$said) { throw "It ended with the code $($process.ExitCode)." }
-        [pscustomobject]@{ Text = $said -join "`n"; Failed = $process.ExitCode -ne 0 }
+        [pscustomobject]@{ Text = $said -join "`n"; Failed = $process.ExitCode -notin 0, 2; Asks = $process.ExitCode -eq 2 }
     } finally {
         # Nothing it does is lost or half done when it ends here: the folder comes at the end, in one step.
         if (!$process.HasExited) { try { $process.Kill() } catch { Write-Verbose "$_" } }
@@ -333,6 +370,26 @@ function Initialize-DataHome {
     } while ("$answer" -eq 'Retry')
 }
 Initialize-DataHome
+# Asks once whether the cache moves from Jaxe's folder to BUNT's. BUNT.exe knows whether there is something to ask, and
+# does it: launcher/src-tauri/src/shaders/own.rs. Without a window or an answer the cache is used where it is.
+function Initialize-OwnCache {
+    $program = Join-Path $Root 'BUNT.exe'
+    if ($NoGui -or $Tune -or $PreviewLaunch -or $script:startupEvent -or $script:dataHomeTrouble -or !(Test-Path -LiteralPath $program -PathType Leaf)) { return }
+    $shared = Join-Path $env:LOCALAPPDATA 'jaxe\cache'
+    if ((Get-DataHome) -cne (Join-Path $env:LOCALAPPDATA 'BUNT') -or (Get-DefaultCache) -cne $shared) { return }
+    try {
+        $found = Invoke-OwnFolder $program -words '-OwnCache'
+        if (!$found.Asks) { return }
+        $question = "$($found.Text)`n`nYes: move them to BUNT (recommended).`nNo: leave them with Jaxe.`nCancel: ask again at the next start."
+        $answer = "$([Windows.Forms.MessageBox]::Show($question, 'BUNT', 'YesNoCancel', 'Question'))"
+        $words = switch ($answer) { 'Yes' { '-OwnCache Move' } 'No' { '-OwnCache Leave' } }
+        while ($words) {
+            $done = Invoke-OwnFolder $program -words $words
+            if (!$done.Failed -or "$([Windows.Forms.MessageBox]::Show($done.Text, 'BUNT', 'RetryCancel', 'Warning'))" -ne 'Retry') { return }
+        }
+    } catch { Write-Verbose "$_" }
+}
+Initialize-OwnCache
 $DataHome = Get-DataHome
 # Jaxe's, also once BUNT has its own. Saves are only read there.
 $JaxeHome = Join-Path $env:LOCALAPPDATA 'jaxe'
@@ -343,12 +400,13 @@ $script:DefaultBackups = $BackupRoot
 $script:IdentityHome = Join-Path $DataHome 'save-identities'
 # BUNT.exe can have made the folder while this window was open. A game started with the old one would leave its saves there.
 function Update-DataHome {
+    # The cache too can be in another place now.
+    if (!$s.CacheDir) { $script:Cache = Get-DefaultCache }
     if ((Get-DataHome) -ceq $script:DataHome) { return }
     $script:DataHome = Get-DataHome
     $script:DefaultData = Join-Path $script:DataHome 'data'
     $script:DefaultBackups = Join-Path $script:DataHome 'backups'
     $script:IdentityHome = Join-Path $script:DataHome 'save-identities'
-    if (!$s.CacheDir) { $script:Cache = Get-DefaultCache }
     Set-SaveIdentity (Get-ActiveIdentity)
 }
 # The story of the active profile in Jaxe's folder, if there is one: when its last save was made, and where it is.
@@ -743,12 +801,44 @@ function Merge-Tree($from, $to, $move) {
     $p = Start-Process robocopy -ArgumentList "`"$from`"", "`"$to`"", '/E', $flags, '/MT:8', '/R:1', '/W:1', '/NFL', '/NDL' -PassThru -Wait
     $p.ExitCode -lt 8
 }
+# Whether the game can go on with the cache. Its drive can be away. Or another one can have its letter, or its folder is
+# gone: then only the player knows what happened, and a new cache makes this start long. In the launchers' own folders
+# somebody deleted it, and after Fix Shaders it is meant to be new. launcher/src-tauri/src/shaders/own.rs does the same.
+function Test-CacheThere {
+    if (!$s.CacheDir -and (Restore-OwnCache)) { $script:Cache = $Cache = Get-DefaultCache }
+    $above = [IO.Path]::GetFullPath($Cache)
+    while ($above -and ![IO.Directory]::Exists($above) -and ![IO.File]::Exists($above)) { $above = [IO.Path]::GetDirectoryName($above) }
+    if (!$above -or [IO.File]::Exists($above) -or (Test-DeadLink $above)) {
+        try {
+            [void][IO.Directory]::CreateDirectory($Cache)
+            foreach ($entry in [IO.Directory]::EnumerateFileSystemEntries($Cache)) { break }
+        } catch {
+            $text = 'The shader cache is in {0}, which cannot be used now. Connect its drive, or choose another folder with Shader Cache Folder. {1}'
+            if ($script:i18n) { $text = TL 'shaders.away' $text }
+            Show-Msg ($text -f $Cache, $_.Exception.GetBaseException().Message) 'OK' 'Warning' | Out-Null
+            return $false
+        }
+    }
+    $last = Join-Path (Get-DataHome) 'last-cache.txt'
+    $last = if ([IO.File]::Exists($last)) { [IO.File]::ReadAllText($last).Trim() }
+    if (!$last -or ([IO.Directory]::Exists($Cache) -and @(Get-ChildItem -LiteralPath $Cache -Force | Select-Object -First 1).Count)) { return $true }
+    $had = if ($s.CacheDir) { $Cache | Where-Object { $_ -eq $last } } else { $Cache, $last | Where-Object { $_ -cmatch '[\\/]BUNT-cache(-[0-9]+)?$' } | Select-Object -First 1 }
+    if (!$had) { return $true }
+    $text = 'The shader cache in {0} is gone. If it is on another drive, connect that one and press Play again. Otherwise BUNT begins a new one, and this start takes long.'
+    if ($script:i18n) { $text = TL 'shaders.gone' $text }
+    if ($NoGui) { Write-Warning ($text -f $had); return $true }
+    "$(Show-Msg ($text -f $had) 'OKCancel' 'Warning')" -eq 'OK'
+}
+# $false when the game cannot go on with the cache, and the player knows why.
 function Initialize-Cache {
+    if (!(Test-CacheThere)) { return $false }
     New-Item -ItemType Directory -Force $Cache | Out-Null
     $old = Join-Path $Root 'cache'
     # Keep using the selected cache. Moving nested trees can move a folder into
     # itself or delete the destination during cleanup of the old cache.
     $overlap = Test-CacheOverlap $old $Cache
+    # The one of an install in %LOCALAPPDATA%\jaxe is Jaxe's, which only moves when the player says so.
+    if ([IO.Path]::GetFullPath($old).TrimEnd('\') -ieq (Join-Path $JaxeHome 'cache')) { $overlap = $true }
     # On another drive: used where it is (made the cache folder) instead of copying gigabytes across drives, which
     # sat at 0% for minutes and, left unfinished, started again at every start.
     $otherDrive = ([IO.Path]::GetPathRoot($old)) -ne ([IO.Path]::GetPathRoot($Cache))
@@ -1056,7 +1146,7 @@ function Invoke-Tune($target) {
     if (Get-Process jaxe, jaxe-rx6000 -ErrorAction SilentlyContinue) { Show-Msg 'Close the game first.' 'OK' 'Warning' | Out-Null; return }
     if (-not $script:Tune -and (Show-Msg "BENCHMARK: this runs the game as a test, not to play.`n`nThe game starts and closes by itself once per step (about 3-4 minutes each, up to 6 steps). Each time it presses through the menus, loads your save and turns the camera around the busiest view, to measure median game FPS against your $target fps target. Tune applies 1080p, FSR and default TAA on success. Frame generation is off during testing. RX 7000 on Auto also tries FSR 3.1 before reducing detail.`n`nDon't touch the mouse, keyboard or controller until the result shows. Start?" 'YesNo' 'Warning') -ne 'Yes') { return }
     # Cache migration can save settings. Do it and sync the form once, before applying test values.
-    Initialize-Cache
+    if ((Initialize-Cache) -eq $false) { return }
     [void](Sync-FromGame)
     $tuneInput = Join-Path $env:TEMP ("jaxe-tune-{0}.txt" -f [guid]::NewGuid())
     $results = @(); $chosen = $null; $best = $null; $bestFps = 0
@@ -6145,7 +6235,7 @@ function Start-Game($s, $hw, [string]$TuneInput, [switch]$Review, [switch]$Repla
     if (-not $keroOn) { [void](Set-Kerosene $false) }
     if ((Set-Addons $s $viseDeployed) -eq $false -or $script:closing) { return }
     if (-not (Get-Agility)) { Show-Msg "bin\D3D12 is not the DirectX 12 Agility SDK $AgilityVer this build runs with. The game may not start. Check your connection and folder permissions, then retry Tools > Update DirectX." 'OK' 'Warning' | Out-Null }
-    if (-not $TuneInput) { Initialize-Cache }
+    if (-not $TuneInput -and (Initialize-Cache) -eq $false) { return }
     # Sync-FromGame reads the window, which would replace the current Tune step or the benchmark's preset with the
     # player's picks.
     $fixed = [bool]$TuneInput -or $s.Contains('_Bench')
@@ -6525,11 +6615,11 @@ function Test-ShaderCache([string]$folder) {
     }
     $true
 }
-# Whether the launchers give a cache this place: in their own folders, or jaxe-cache in one that the player picked. What
-# a link shows can be anything.
+# Whether the launchers give a cache this place: in their own folders, jaxe-cache in one that the player picked, or
+# BUNT-cache beside Jaxe's folder on another drive. What a link shows can be anything.
 function Test-OwnCachePlace([string]$place) {
     if ([IO.File]::GetAttributes($place) -band [IO.FileAttributes]::ReparsePoint) { return $false }
-    (Split-Path $place -Leaf) -eq 'jaxe-cache' -or $place -in (Join-Path $Root 'cache'), (Join-Path $JaxeHome 'cache'), (Join-Path (Get-DataHome) 'cache')
+    (Split-Path $place -Leaf) -match '^(jaxe-cache|BUNT-cache(-[0-9]+)?)$' -or $place -in (Join-Path $Root 'cache'), (Join-Path $JaxeHome 'cache'), (Join-Path (Get-DataHome) 'cache')
 }
 # Whether the cache folder may be set aside or moved. CacheDir can be typed by hand, and could name a drive, the game or
 # the saves. So it has to be a place that the launchers give, or hold a shader cache and nothing else.
@@ -6543,7 +6633,7 @@ function Test-CacheMovable {
         $ok = [IO.Path]::GetPathRoot($Cache) -match '^([a-z]:[\\/]|\\\\.*|/)$' -and [bool](Split-Path $place)
         # None that has a folder of the launchers in it, and in those only the ones for a cache.
         $homes = $Root, $JaxeHome, (Get-DataHome)
-        $isForCache = (Split-Path $place -Leaf) -eq 'jaxe-cache' -or $place -in @($homes | ForEach-Object { Join-Path $_ 'cache' })
+        $isForCache = (Split-Path $place -Leaf) -match '^(jaxe-cache|BUNT-cache(-[0-9]+)?)$' -or $place -in @($homes | ForEach-Object { Join-Path $_ 'cache' })
         foreach ($own in $homes) {
             $holdsIt = ([IO.Path]::GetFullPath($own).TrimEnd('\') + '\').StartsWith($place + '\', [StringComparison]::OrdinalIgnoreCase)
             if ($holdsIt -or (!$isForCache -and (Test-CacheOverlap $own $place))) { $ok = $false }
@@ -6568,6 +6658,11 @@ function Reset-Shaders {
     }
     $isPlaceOurs = Test-OwnCachePlace ([IO.Path]::GetFullPath($Cache).TrimEnd('\'))
     $parent = Split-Path $Cache
+    # While there is none, the one of Jaxe must not take its place.
+    if (!$s.CacheDir -and ![IO.File]::Exists((Join-Path $env:LOCALAPPDATA 'BUNT\own-cache.txt'))) {
+        if ($Cache -ceq (Join-Path $env:LOCALAPPDATA 'BUNT\cache')) { Set-OwnCache }
+        elseif ($Cache -cmatch '[\\/]BUNT-cache(-[0-9]+)?$') { Set-OwnCache $Cache }
+    }
     $old = Join-Path $parent "cache-old-$(Get-Date -Format 'yyyyMMdd-HHmmss')"
     Move-Item -LiteralPath $Cache $old
     # Something of the player's can also be in a folder called jaxe-cache. Without the mark this one stays.
@@ -8575,7 +8670,7 @@ function Start-Compile {
         }
         Move-Item -LiteralPath "$Exe.new" $Exe -Force
     }
-    Initialize-Cache
+    if ((Initialize-Cache) -eq $false) { return }
     # The game's own switches (the AMD crash fix's change the translated shaders): compiled without them, every
     # pipeline was made again at the next game start on RX 6000 cards (Auto turns the fix on there).
     Get-ChildItem env: | Where-Object Name -match '^JAXE_' | ForEach-Object { Remove-Item "env:$($_.Name)" -ErrorAction SilentlyContinue }
@@ -8849,7 +8944,7 @@ if ($firstEver -and -not $NoGui -and $hw.Gpu -and $hw.RamGB) {
         Save-Settings $s
     } catch { Write-LauncherDiagnostic 'FirstRunProfile' $_ }
 }
-if ($s.CacheDir) { $Cache = $s.CacheDir }
+if ($s.CacheDir) { $Cache = $s.CacheDir } elseif (Restore-OwnCache) { $Cache = Get-DefaultCache }
 if (-not (Get-Process jaxe, jaxe-rx6000 -ErrorAction SilentlyContinue)) { Remove-OldMods }
 # -Tune <fps>: the tuner without the window (and without its question).
 if ($Tune) {
@@ -13654,7 +13749,7 @@ Add-Tool 'Mods and add-ons' 'E74D' 'Delete Mod' 'Move one DLL or ASI file to the
 Add-Tool 'Mods and add-ons' 'E8FD' 'Mod Order' 'Check mods to load. Enter prerequisite filenames separated by commas. Use the arrows to change order.' { Show-ModOrder }
 Add-Tool 'Shaders' 'E73E' 'Repair Pipelines' "Check driver cache entries and set aside only damaged files. Keep translated shaders and pipeline lists." { Repair-Pipelines }
 Add-Tool 'Shaders' 'E90F' 'Fix Shaders' "For graphics glitches or crashes on load. Moves the entire cache to a backup. Rebuilding it can use more disk space." { Reset-Shaders; Update-Status $true }
-Add-Tool 'Shaders' 'E8B7' 'Shader Cache Folder' "Move the entire cache, including shaders and decoded game data, to another drive without recompiling. The default folder is %LOCALAPPDATA%\BUNT\cache, or the one of Jaxe if there is one." {
+Add-Tool 'Shaders' 'E8B7' 'Shader Cache Folder' "Move the entire cache, including shaders and decoded game data, to another drive without recompiling. The default folder is %LOCALAPPDATA%\BUNT\cache, or the one of Jaxe until you move that to BUNT." {
     Read-Form
     if (Get-Process jaxe, jaxe-rx6000 -ErrorAction SilentlyContinue) { Show-Msg 'Close the game first.' 'OK' 'Warning' | Out-Null; return }
     $picked = Select-Folder ((TL 'msg.pickCache' 'Choose a BUNT cache folder. The current folder is {0}.') -f $Cache)

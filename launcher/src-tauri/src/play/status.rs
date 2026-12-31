@@ -116,6 +116,11 @@ pub fn look(ctx: &Arc<Ctx>, again: bool) {
     ctx.touch();
 }
 
+/// Whether the files of the cache are being counted now, for which its folders are open.
+pub fn is_counting(ctx: &Ctx) -> bool {
+    ctx.play.status.lock().working
+}
+
 /// Forgets the old sizes, which are of another folder or of files that are gone.
 fn measure(ctx: &Arc<Ctx>, cache: PathBuf) {
     ctx.play.status.lock().done = None;

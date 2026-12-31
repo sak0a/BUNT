@@ -27,9 +27,16 @@ const OFF: &str = "JAXE_TAKE_LISTS=0";
 const LIMIT: Duration = Duration::from_secs(120);
 
 /// When the cache was last played with: its list of what was drawn is written then.
-fn played(cache: &Path) -> Option<SystemTime> {
+pub(super) fn played(cache: &Path) -> Option<SystemTime> {
     let drawn = cache.join("pipelines").join("drawn-pipelines.txt");
     fs::metadata(drawn).ok()?.modified().ok()
+}
+
+/// The folder last played with. None after *Fix Shaders*.
+pub(super) fn last(ctx: &Ctx) -> Option<PathBuf> {
+    let text = fs::read_to_string(ctx.install.shared().join(LAST)).ok()?;
+    let folder = PathBuf::from(text.trim());
+    folder.is_absolute().then_some(folder)
 }
 
 /// Gives `cache` the lists of the cache played with before it, if it has none, or notes it as the last one if it has.

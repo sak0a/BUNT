@@ -453,6 +453,14 @@ in place of the engine. The rest needs the real game, a mouse, or another PC. Us
   says when somebody saved there since the copy or since the player's last answer (`home::newer`, `Get-NewerSaves`).
   `data\jaxe-saves.txt` has that time for each profile and title. BUNT's own saves are no measure: after one autosave of
   the old story they are the newer ones. Saves are only taken after a question that names both profiles.
+- The cache is Jaxe's until the player has answered the one question about it (`shaders/own.rs`, `Initialize-OwnCache` with
+  `BUNT.exe -OwnCache [Move|Leave]`). A move is one rename, so there is one whole cache at any moment. If Jaxe's folder is
+  on another drive, the cache moves beside it to `BUNT-cache`. `BUNT\cache` or `BUNT\own-cache.txt` says that it is
+  decided, and the file names that folder, so that every install, BUNT Classic and the engine alone find it; `CacheDir`
+  is a choice of one install. Any other name than `BUNT-cache` or `BUNT-cache-<number>` in it does not count, and
+  `last-cache.txt` finds the folder again when the file is gone. `BUNT\cache-move.txt` names it while it moves. From then on nothing writes into Jaxe's
+  folder: tests watch the actions of this window and the functions of `jaxe.ps1`, and list who knows that folder at all.
+  New code that needs it belongs there.
 - `jaxe.ini` is shared. Same keys, defaults, spellings and aliases; lines this launcher does not know stay as they are.
 - `Load-Settings` also tidies old values in memory and `Save-Settings` writes all of them back. This launcher reads old
   values the same way but writes only what changed, so opening it changes nothing in an existing file. Without a file it

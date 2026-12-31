@@ -8,7 +8,7 @@ if ($errors) { throw $errors[0] }
 foreach ($node in $ast.FindAll({param($n)
     $n -is [Management.Automation.Language.FunctionDefinitionAst] -and
     $n.Name -in 'Initialize-Cache','Merge-Tree','Test-CacheOverlap','Import-PipelineHistory','Reset-Shaders','Get-DataHome','Test-DeadLink',
-        'Get-CacheInventory','Clear-CacheGroup','Test-ShaderCache','Test-OwnCachePlace','Test-CacheMovable'
+        'Get-DefaultCache','Set-OwnCache','Restore-OwnCache','Test-CacheThere','Get-CacheInventory','Clear-CacheGroup','Test-ShaderCache','Test-OwnCachePlace','Test-CacheMovable'
 }, $true)) {
     # What a test deletes does not belong in anyone's Recycle Bin.
     . ([scriptblock]::Create($node.Extent.Text.Replace("'SendToRecycleBin'", "'DeletePermanently'")))
@@ -29,6 +29,7 @@ function Update-Status {}
 $Root = Join-Path $env:TEMP ('jaxe-migration-' + [guid]::NewGuid().ToString('N'))
 $old = Join-Path $Root 'cache'
 $Cache = Join-Path $old 'jaxe-cache'
+$JaxeHome = Join-Path $Root 'jaxe'
 $s = @{ CacheDir = $Cache }
 $saved = 0
 $localBefore = $env:LOCALAPPDATA

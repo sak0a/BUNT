@@ -7,8 +7,7 @@
 //! - What was there is looked at once more after the last file: a save made meanwhile starts it over.
 //! - The other parts go in place first. A note says which, so that the next start can take them away again.
 //!
-//! The cache stays where it is (`home::cache`): it can have more than a hundred gigabytes, belongs to no version and no
-//! program, and Jaxe would be without it.
+//! The cache is not copied, as it can have more than a hundred gigabytes. `shaders/own.rs` asks whether it moves.
 
 use std::fs::{self, File, FileTimes};
 use std::io::{self, ErrorKind};
@@ -24,6 +23,7 @@ use crate::ctx::Ctx;
 use crate::files::is_link;
 use crate::install::Install;
 use crate::job;
+use crate::shaders::own;
 use crate::text;
 use crate::text::Text;
 use crate::ui::{Done, Kind, Question, Stop, Ui};
@@ -190,8 +190,13 @@ pub fn reachable(install: &Install) -> Done {
     }
 }
 
-/// The lock on the folder. Another launcher that is at it now is waited for: to go on with the old folder meanwhile
-/// would leave what is played from here on behind.
+/// The lock on the folder, for whoever puts something in place there.
+pub(crate) fn lock(install: &Install, ui: &dyn Ui) -> Done<Lock> {
+    wait(&install.own_home(), ui)
+}
+
+/// Another launcher that is at it now is waited for: to go on with the old folder meanwhile would leave what is played
+/// from here on behind.
 fn wait(own: &Path, ui: &dyn Ui) -> Done<Lock> {
     let since = Instant::now();
     loop {
@@ -333,11 +338,12 @@ fn date(from: &Path, to: &Path) -> io::Result<()> {
 /// Once the window is up. Until it is done nothing else of any length can start, the game included.
 pub fn begin(ctx: &Arc<Ctx>) {
     let is_quiet = ctx.install.has_own_home() && reachable(&ctx.install).is_ok();
-    if is_quiet && !begins_anew(ctx) {
+    if is_quiet && !begins_anew(ctx) && own::look(ctx) == own::Now::Settled {
         return;
     }
     let _ = job::start(ctx, "saves.home", |ctx, ui| {
         first_start(ctx, ui)?;
+        own::ask(ctx, ui)?;
         Ok(None)
     });
 }
@@ -555,4 +561,4 @@ pub fn quietly(ctx: &Ctx, ui: &dyn Ui) {
 }
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;

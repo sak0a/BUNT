@@ -89,6 +89,38 @@ pub fn own_folder() -> u8 {
     code
 }
 
+/// `-OwnCache` and an answer, for `jaxe.ps1`, which leaves the cache to this program too. Without an answer it prints the
+/// question, if there is one, and ends with 2. With one it does that, and ends with 1 when it did not work.
+pub fn own_cache(answer: Option<&str>) -> u8 {
+    attach_console();
+    let Ok(ctx) = context(&Line::default()) else {
+        return 1;
+    };
+    let (said, code) = answer_own_cache(&ctx, answer);
+    said.iter().for_each(|line| print(&line.english()));
+    code
+}
+
+fn answer_own_cache(ctx: &Ctx, answer: Option<&str>) -> (Vec<Text>, u8) {
+    use crate::shaders::own::{self, Now};
+    let ui = &crate::ui::Console;
+    let done = match answer {
+        None => {
+            return match own::look(ctx) {
+                Now::Settled => (vec![], 0),
+                Now::Open => (own::question(ctx), 2),
+            };
+        }
+        Some(answer) if answer.eq_ignore_ascii_case("Move") => own::bring(ctx, ui),
+        Some(answer) if answer.eq_ignore_ascii_case("Leave") => own::leave(ctx, ui),
+        Some(_) => Err(Stop::Failed(vec![])),
+    };
+    match done {
+        Ok(()) | Err(Stop::Cancelled) => (vec![], 0),
+        Err(Stop::Failed(why)) => ([own::stays_there(ctx)].into_iter().chain(why).collect(), 1),
+    }
+}
+
 fn work(ui: &dyn Ui, line: &Line) -> Done {
     let ctx = &context(line)?;
     // Before anything else reads the install.
@@ -395,6 +427,27 @@ mod tests {
         for path in files {
             marker::check(&path);
         }
+    }
+
+    /// What `Initialize-OwnCache` in `jaxe.ps1` goes by.
+    #[test]
+    fn the_cache_is_asked_about_and_moved_for_the_powershell_launcher_too() {
+        use crate::shaders::own::{question, stays_there};
+        let test = testing::ctx("own-cache-cli");
+        test.file("local/BUNT/data/x", "");
+        let theirs = test.file("local/jaxe/cache/x", "theirs");
+        let answer = |answer| answer_own_cache(&test.ctx, answer);
+        assert_eq!(answer(None), (question(&test.ctx), 2));
+        crate::shaders::tests::IDLE.set(Some(false));
+        let busy = vec![stays_there(&test.ctx), text!("shaders.ownBusy")];
+        assert_eq!(answer(Some("Move")), (busy.clone(), 1));
+        assert_eq!(answer(Some("leave")), (busy, 1));
+        assert!(theirs.is_file());
+        crate::shaders::tests::IDLE.set(Some(true));
+        assert_eq!(answer(Some("x")).1, 1);
+        assert_eq!(answer(Some("Move")), (vec![], 0));
+        assert!(!theirs.exists() && test.dir().join("local/BUNT/cache/x").is_file());
+        assert_eq!(answer(None), (vec![], 0));
     }
 
     #[test]

@@ -71,6 +71,10 @@ pub(super) fn is_same(a: &Path, b: &Path) -> io::Result<bool> {
 
 /// `GetPathRoot` of both, where their links lead.
 pub(super) fn same_drive(a: &Path, b: &Path) -> io::Result<bool> {
+    #[cfg(test)]
+    if tests::is_other_drive(a) != tests::is_other_drive(b) {
+        return Ok(false);
+    }
     let root = |path: &Path| {
         io::Result::Ok(match real(path)?.components().next() {
             Some(Component::Prefix(prefix)) => Some(prefix.as_os_str().to_ascii_uppercase()),

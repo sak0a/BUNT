@@ -10,9 +10,9 @@ $windowsPc = [IO.Path]::DirectorySeparatorChar -eq '\'
 # .NET takes a backslash for a part of a name where the separator is another one. Patterns keep theirs.
 function Get-Portable([string]$text) {
     if ($windowsPc) { return $text }
-    $text.Replace("'\'", "'/'").Replace('jaxe\', 'jaxe/').Replace('cache\', 'cache/').Replace('pipelines\', 'pipelines/')
+    $text.Replace("'\'", "'/'").Replace('jaxe\', 'jaxe/').Replace('BUNT\', 'BUNT/').Replace('cache\', 'cache/').Replace('pipelines\', 'pipelines/')
 }
-foreach ($name in 'Get-DataHome', 'Test-DeadLink', 'Test-ShaderCache', 'Test-OwnCachePlace', 'Test-CacheMovable', 'Reset-Shaders', 'Merge-Tree', 'Test-CacheOverlap') {
+foreach ($name in 'Get-DataHome', 'Test-DeadLink', 'Set-OwnCache', 'Test-ShaderCache', 'Test-OwnCachePlace', 'Test-CacheMovable', 'Reset-Shaders', 'Merge-Tree', 'Test-CacheOverlap') {
     $node = $ast.Find({ param($n) $n -is [Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq $name }, $true)
     if (!$node) { throw "$name is not there" }
     . ([scriptblock]::Create((Get-Portable $node.Extent.Text)))

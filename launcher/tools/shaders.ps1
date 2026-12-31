@@ -67,10 +67,12 @@ foreach ($cache in Get-ChildItem -LiteralPath (Join-Path $Cases 'inventory') -Di
 foreach ($name in 'Merge-Tree', 'Initialize-Cache') { . (Import-Function $name) }
 # The lists of drawn pipelines are no part of the move, and the real one would look at this PC's own cache.
 function Import-PipelineHistory { }
+function Test-CacheThere { $true }
 $Version = '1.2.3'
 foreach ($case in Get-ChildItem -LiteralPath (Join-Path $Cases 'move') -Directory) {
     $Root = Join-Path $case.FullName 'jaxe'
-    $Cache = [IO.Path]::GetFullPath((Join-Path $case.FullName 'local/jaxe/cache'))
+    $JaxeHome = [IO.Path]::GetFullPath((Join-Path $case.FullName 'local/jaxe'))
+    $Cache = Join-Path $JaxeHome 'cache'
     $s = @{ CacheDir = '' }
     Initialize-Cache
 }

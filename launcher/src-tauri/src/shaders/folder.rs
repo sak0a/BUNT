@@ -51,7 +51,7 @@ fn check_idle() -> Done {
     }
 }
 
-fn move_to(ctx: &Ctx, ui: &dyn Ui, cache: &Path, new: &Path) -> Done {
+pub(super) fn move_to(ctx: &Ctx, ui: &dyn Ui, cache: &Path, new: &Path) -> Done {
     for folder in [cache, new] {
         if fs::symlink_metadata(folder).is_ok_and(|m| !m.is_dir()) {
             return Err(text!("shaders.linked", &folder.display()).into());
@@ -60,7 +60,7 @@ fn move_to(ctx: &Ctx, ui: &dyn Ui, cache: &Path, new: &Path) -> Done {
     if overlap(cache, new)? {
         return Err(text!("shaders.insideCache").into());
     }
-    check_place(&ctx.install, new)?;
+    check_place(&ctx.install, new, false)?;
     if !cache.is_dir() {
         let is_there = new.exists();
         fs::create_dir_all(new)?;
@@ -136,6 +136,11 @@ pub(super) fn settle(ctx: &Ctx, ui: &dyn Ui) -> Done<bool> {
 /// The file that says what is being done, for as long as something of it is left.
 fn record(ctx: &Ctx) -> PathBuf {
     ctx.install.root.join("cache-move.json")
+}
+
+/// Whether a move has not come to its end.
+pub(super) fn is_pending(ctx: &Ctx) -> bool {
+    record(ctx).exists()
 }
 
 /// Opens the record for this launcher alone: a second one must neither take back a move that goes on nor start the game.

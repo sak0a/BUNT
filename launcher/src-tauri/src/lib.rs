@@ -101,6 +101,11 @@ pub fn run() -> ExitCode {
     {
         return start::windowless::own_folder().into();
     }
+    if let [flag, answer @ ..] = words.as_slice()
+        && flag.eq_ignore_ascii_case("-OwnCache")
+    {
+        return start::windowless::own_cache(answer.first().map(String::as_str)).into();
+    }
     if let Some(level) = cli::mcp(&words) {
         return mcp::serve::run(level).into();
     }

@@ -17,7 +17,7 @@ use crate::ui::{Console, Pick, Script};
 const SECOND: &str = "0123456789abcdef0123456789abcdef";
 
 /// A PC on which Jaxe or an older BUNT was used: something of every kind, and a cache.
-fn used(name: &str) -> Test {
+pub(crate) fn used(name: &str) -> Test {
     let test = install(name);
     let old = test.dir().join("local/jaxe");
     let title = old.join("data").join(TITLE);
@@ -70,7 +70,7 @@ fn used(name: &str) -> Test {
 }
 
 /// Every file of the old folder with its content and time.
-fn old(test: &Test) -> Vec<(String, Vec<u8>, std::time::SystemTime)> {
+pub(crate) fn old(test: &Test) -> Vec<(String, Vec<u8>, std::time::SystemTime)> {
     let root = test.dir().join("local/jaxe");
     let files = content(&root).into_iter();
     files
@@ -939,6 +939,12 @@ fn both_launchers_and_the_engine_agree_on_the_folder() {
         &["jaxe/data", "jaxe/cache", "BUNT/data"],
         &["jaxe/data", "jaxe/cache", "BUNT/data", "BUNT/cache"],
         &["BUNT/data"],
+        &["jaxe/cache", "BUNT/data", "BUNT/own-cache.txt"],
+        // The cache moved to a folder on another drive, is on its way there, or did not go yet.
+        &["jaxe/cache", "BUNT/data", "moved BUNT/own-cache.txt"],
+        &["jaxe/cache", "BUNT/data", "gone BUNT/own-cache.txt"],
+        &["jaxe/cache", "BUNT/data", "moved BUNT/cache-move.txt"],
+        &["jaxe/cache", "BUNT/data", "gone BUNT/cache-move.txt"],
         // On a drive that is away, or closed to the player.
         &["jaxe/data", "jaxe/cache", "away BUNT"],
         &["jaxe/data", "BUNT/themes", "away BUNT/data"],
@@ -954,10 +960,19 @@ fn both_launchers_and_the_engine_agree_on_the_folder() {
                 Some(("away", name)) => {
                     testing::link(&test.dir().join("drive"), &local.join(name));
                 }
+                Some((to @ ("moved" | "gone"), name)) => {
+                    let folder = test.dir().join(to);
+                    if to == "moved" {
+                        fs::create_dir_all(&folder).unwrap();
+                    }
+                    let text = format!("Some words, the player's.\r\n{}\r\n", folder.display());
+                    put(local.join(name), &text);
+                }
                 Some((_, name)) if cfg!(unix) => {
                     held.push(testing::unreadable(&local.join(name)));
                 }
                 Some(_) => {}
+                None if entry.ends_with(".txt") => put(local.join(entry), ""),
                 None => fs::create_dir_all(local.join(entry)).unwrap(),
             }
         }

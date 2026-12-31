@@ -76,7 +76,7 @@ If the game closes by itself or never shows a picture, look at [Troubleshooting]
 
 ### The cache grows while you play
 
-Shaders, pipelines and decoded game data are kept in `%LOCALAPPDATA%\BUNT\cache` so that later visits load faster. If Jaxe has a cache in `%LOCALAPPDATA%\jaxe\cache`, BUNT uses that one. The decoded data had 9 GB on one PC after long play and may take up to 264 GiB. It stops growing while the drive has less than 4 GiB free. The **Shaders** page shows the size. To keep it small:
+Shaders, pipelines and decoded game data are kept in `%LOCALAPPDATA%\BUNT\cache` so that later visits load faster. If Jaxe has a cache, BUNT asks once whether [it moves there](#the-cache-from-jaxe). The decoded data had 9 GB on one PC after long play and may take up to 264 GiB. It stops growing while the drive has less than 4 GiB free. The **Shaders** page shows the size. To keep it small:
 
 - Move the whole cache to another drive with **Shaders → Shader Cache Folder**, with the game closed.
 - Or set a limit in **System → Diagnostics → Advanced switches**, for example `JAXE_DSTORAGE_CACHE_GB=20` for 20 GiB. Up to 8 GiB of other data come on top. A lower limit does not remove what is already there. **Shaders → Cache Storage** moves it to the Recycle Bin.
@@ -570,11 +570,19 @@ Select the same game on both PCs. Keep a copy of the originals until you’ve ch
 
 **Importing a readable PS5 story save?** Close the game and run `.\bin\jaxe.exe import-ps5-save --list-slots` from the launcher folder in PowerShell. Then run the import again with the ASAV file path in place of `--list-slots`. Use `--profile` for the destination and `--slot` for a free manual slot. Jaxe protects occupied slots.
 
-All installations of BUNT under one Windows account share saves and in-game settings in `%LOCALAPPDATA%\BUNT`. The first start copies them there from `%LOCALAPPDATA%\jaxe`, the folder of Jaxe, which earlier versions of BUNT used too. The saves in Jaxe’s folder are only read. If the copy does not work, BUNT says why, uses the saves where they are and tries again at the next start. The copy needs room on the drive with `%LOCALAPPDATA%`, also when you had moved Jaxe’s folder to another one. Only the cache is not copied: BUNT goes on using and filling the one in `%LOCALAPPDATA%\jaxe\cache`, and **Fix Shaders**, **Shader Cache Folder** and **Cache Storage** act on it.
+All installations of BUNT under one Windows account share saves and in-game settings in `%LOCALAPPDATA%\BUNT`. The first start copies them there from `%LOCALAPPDATA%\jaxe`, the folder of Jaxe, which earlier versions of BUNT used too. The saves in Jaxe’s folder are only read. If the copy does not work, BUNT says why, uses the saves where they are and tries again at the next start. The copy needs room on the drive with `%LOCALAPPDATA%`, also when you had moved Jaxe’s folder to another one.
 
 From then on, BUNT and Jaxe have saves of their own. If you play in Jaxe or in an older version of BUNT later, the Play page says that Jaxe’s folder has saves that BUNT does not have, until you take them over or say no. Without the window, `-NoGui` says it in the console. **Saves → Import Saves from Other Launchers** lists all of Jaxe’s save profiles at any time. BUNT asks first, names both profiles and backs up its own saves.
 
 If one of the two folders is a link to a drive that is not connected, BUNT says so and starts no game. Connect the drive and try again. Do not remove the link: BUNT would take the old saves from the other folder, or begin without any.
+
+<a id="the-cache-from-jaxe"></a>
+**The cache** with the prepared shaders and decoded game data can have many gigabytes and is not copied. BUNT asks once whether it moves from `%LOCALAPPDATA%\jaxe\cache` to `%LOCALAPPDATA%\BUNT\cache`. That takes seconds and no room, and you keep everything that is prepared. Jaxe and versions of BUNT from before this then prepare their own again, which makes their next start long once. If you leave the cache with Jaxe, BUNT prepares its own instead.
+
+- Until you answer, BUNT uses and fills the cache where it is, and **Fix Shaders**, **Shader Cache Folder** and **Cache Storage** act on it there. After that BUNT changes nothing in Jaxe’s folder any more, unless you chose a cache folder in it yourself.
+- If Jaxe’s folder is on another drive, the cache stays on that drive and moves beside Jaxe’s folder, to `BUNT-cache`. The question names the place, and `%LOCALAPPDATA%\BUNT\own-cache.txt` keeps it. While that drive is not connected, BUNT says so and starts no game. If another drive has its letter or the folder is gone, BUNT asks before it begins a new cache.
+- It only moves while the game, the shader compiler, Jaxe and other BUNT windows are closed. Otherwise BUNT says why and goes on with the old place.
+- With a cache folder of your own choice nothing changes, and there is no question.
 
 > [!WARNING]
 > Close the game in both installations before switching saves. **Import Saves from Other Launchers replaces all current slots.** Jaxe copies the source saves. Later changes stay separate.
@@ -592,7 +600,7 @@ Windows save updates retry access and sharing errors up to four times per operat
 | --- | --- |
 | `%LOCALAPPDATA%\BUNT\data\<title ID>\` | Shared saves, storage and in-game settings |
 | `%LOCALAPPDATA%\BUNT\backups\` | Save snapshots, independent of the shader cache |
-| `%LOCALAPPDATA%\BUNT\cache\` | Default shared cache for shaders, pipelines, decoded game data and other files. `%LOCALAPPDATA%\jaxe\cache\` instead if Jaxe has one |
+| `%LOCALAPPDATA%\BUNT\cache\` | Default shared cache for shaders, pipelines, decoded game data and other files. `%LOCALAPPDATA%\jaxe\cache\` instead until you have said whether that one moves, or `BUNT-cache` beside Jaxe’s folder if that is on another drive |
 | `jaxe.ini` and `profiles.json` | Launcher preferences and saved setups in each installation |
 | `logs\` | Session logs and benchmark results in each installation |
 
@@ -606,7 +614,7 @@ If you edit `Extra=` in `jaxe.ini` while the launcher is open, the next save or 
 | **Rendering packages** | Play checks XeSS, ANR FG, AMD-NR Suite, Mochi and AMD-NR Launcher as needed. Your BUNT build sets the approved versions. Windows BITS downloads updates while you play. A later launch verifies hashes and applies the updates before the game starts. |
 | **Mods** | VISE checks for updates at most once every six hours during normal launches. **Mods → Add-ons** has separate update actions for VISE, Kerosene and FasterMP. |
 
-**Switch versions or roll back** by closing the game and selecting the sidebar version number or **Support & Updates → Switch Version**. Confirm a [release](https://github.com/sak0a/BUNT/releases). BUNT checks the ZIP size and SHA-256, installs in place and restarts, preserving settings, saves and bindings. A version from before BUNT had its own folder uses the saves in `%LOCALAPPDATA%\jaxe` again, without what you played since.
+**Switch versions or roll back** by closing the game and selecting the sidebar version number or **Support & Updates → Switch Version**. Confirm a [release](https://github.com/sak0a/BUNT/releases). BUNT checks the ZIP size and SHA-256, installs in place and restarts, preserving settings, saves and bindings. A version from before BUNT had its own folder uses the saves in `%LOCALAPPDATA%\jaxe` again, without what you played since. If the cache has moved to BUNT’s folder, that version prepares one of its own.
 
 ### Going back to Jaxe
 
