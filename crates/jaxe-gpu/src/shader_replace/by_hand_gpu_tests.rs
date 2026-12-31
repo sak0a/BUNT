@@ -8,6 +8,11 @@ use windows::Win32::Graphics::Direct3D12::*;
 use windows::Win32::Graphics::Dxgi::Common::*;
 use windows::core::Interface;
 
+#[path = "by_hand_room_tests.rs"]
+mod room;
+#[path = "by_hand_scene.rs"]
+mod scene;
+
 /// Descriptors in the heap: the title's slots end where the heap is seen as a whole.
 const HEAP: u32 = 1_000_000;
 const HEAP_VIEW: usize = 606_783;
@@ -955,9 +960,7 @@ fn pack() -> PathBuf {
 }
 
 fn ours() -> File {
-    load(&pack().join(FOLDER).join(format!("{PROBES}.compute.dxil")))
-        .unwrap()
-        .1
+    room::built(PROBES)
 }
 
 fn settle() {
@@ -1008,19 +1011,21 @@ fn the_built_file_is_valid_with_its_marks_moved_and_nothing_else_changed() {
     let mut validator =
         emit::validator::Validator::load(emit::validator::Validator::default_path().as_deref())
             .unwrap();
-    let built = ours().bytes;
-    let (free, marks) = precise::without_marks(&built).unwrap();
-    println!("{marks} marks moved, {} bytes", built.len());
-    assert!(marks > 500 && free.len() == built.len());
-    for (name, bytes) in [("as built", &built), ("marks moved", &free)] {
-        let mut signed = bytes.clone();
-        validator
-            .validate(&mut signed)
-            .unwrap_or_else(|e| panic!("{name}: {e}"));
-        assert!(
-            signed == *bytes,
-            "{name}: the digest is the validator's own"
-        );
+    for hash in [PROBES, scene::lamps::HASH] {
+        let built = room::built(hash).bytes;
+        let (free, marks) = precise::without_marks(&built).unwrap();
+        println!("{hash}: {marks} marks moved, {} bytes", built.len());
+        assert!(marks > 500 && free.len() == built.len());
+        for (name, bytes) in [("as built", &built), ("marks moved", &free)] {
+            let mut signed = bytes.clone();
+            validator
+                .validate(&mut signed)
+                .unwrap_or_else(|e| panic!("{hash}, {name}: {e}"));
+            assert!(
+                signed == *bytes,
+                "{hash}, {name}: the digest is the validator's own"
+            );
+        }
     }
 }
 

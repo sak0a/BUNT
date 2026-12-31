@@ -38,6 +38,9 @@ impl Stream {
         for record in records {
             inner.record(3, ATTACHMENT, record);
         }
+        self.block(inner)
+    }
+    fn block(&mut self, mut inner: Stream) -> &mut Self {
         inner.put(3, END_BLOCK).align();
         self.put(4, SUBBLOCK).vbr(8, ATTACHMENTS).vbr(4, 3).align();
         self.put(32, (inner.0.len() / 32) as u32);
@@ -63,14 +66,24 @@ fn letters(kind: u32, name: &str) -> Vec<u32> {
 }
 
 const PRECISE: u32 = 17;
+/// The kind of `tbaa`.
+const OTHER: u32 = 1;
 
 /// A module's stream: the names of two kinds, then a function's attachments.
 fn module(records: &[[u32; 3]]) -> Stream {
+    let mut inner = Stream::default();
+    for record in records {
+        inner.record(3, ATTACHMENT, record);
+    }
+    module_of(inner)
+}
+
+fn module_of(attachments: Stream) -> Stream {
     let mut s = Stream::default();
     s.put(32, 0xDEC0_4342).put(5, 0);
     s.record(3, 6, &letters(16, "dx.controlflow"));
     s.record(3, 6, &letters(PRECISE, "dx.precise"));
-    s.put(7, 0).attachments(records).put(4, 0).align();
+    s.put(7, 0).block(attachments).put(4, 0).align();
     s
 }
 
@@ -112,20 +125,20 @@ fn every_mark_goes_to_the_first_instruction_and_nothing_else_changes() {
     // One, two and three groups of an instruction's number, and a read of group memory between.
     let records = [
         [7, PRECISE, 19],
-        [40, TBAA, 3],
+        [40, OTHER, 3],
         [900, PRECISE, 19],
         [3426, PRECISE, 41],
     ];
     let strict = container(&module(&records).bytes());
     assert_eq!(
         said(&strict),
-        [(7, PRECISE), (40, TBAA), (900, PRECISE), (3426, PRECISE)]
+        [(7, PRECISE), (40, OTHER), (900, PRECISE), (3426, PRECISE)]
     );
     let (free, marks) = without_marks(&strict).unwrap();
     assert_eq!(marks, 3);
     assert_eq!(
         said(&free),
-        [(0, PRECISE), (40, TBAA), (0, PRECISE), (0, PRECISE)]
+        [(0, PRECISE), (40, OTHER), (0, PRECISE), (0, PRECISE)]
     );
     // The same length, and besides the digest only the bits of three numbers.
     assert_eq!(free.len(), strict.len());
@@ -145,11 +158,20 @@ fn every_mark_goes_to_the_first_instruction_and_nothing_else_changes() {
 fn a_container_written_otherwise_is_left_alone() {
     let made = |s: &Stream| without_marks(&container(&s.bytes()));
     assert!(made(&module(&[[7, PRECISE, 19]])).is_some(), "the control");
-    assert!(made(&module(&[[7, TBAA, 3]])).is_none(), "no marks");
+    assert!(made(&module(&[[7, OTHER, 3]])).is_none(), "no marks");
     assert!(
-        made(&module(&[[7, PRECISE, 19], [8, 5, 3]])).is_none(),
-        "a kind we do not know"
+        made(&module(&[[7, PRECISE, 19], [8, KINDS, 3]])).is_none(),
+        "a kind that is none"
     );
+    // (With another thing on the same instruction the mark cannot go alone.)
+    let more = |kinds: [u32; 2]| {
+        let mut inner = Stream::default();
+        inner.record(3, ATTACHMENT, &[7, kinds[0], 19, kinds[1], 3]);
+        inner.record(3, ATTACHMENT, &[9, PRECISE, 19]);
+        made(&module_of(inner))
+    };
+    assert!(more([OTHER, 16]).is_some_and(|(_, marks)| marks == 1));
+    assert!(more([OTHER, PRECISE]).is_none(), "two on one instruction");
     let mut two = module(&[[7, PRECISE, 19]]);
     two.attachments(&[[9, PRECISE, 19]]);
     assert!(made(&two).is_none(), "two functions");

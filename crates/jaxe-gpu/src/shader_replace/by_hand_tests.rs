@@ -131,6 +131,51 @@ fn a_shader_written_by_hand_comes_only_when_asked_and_only_the_one_asked() {
     std::fs::remove_dir_all(dir).unwrap();
 }
 
+/// Each file only where the title's program hands over its own words and samplers, on a card that
+/// has its lanes. In a process of its own, as the heap's layout and the card are the process's.
+#[test]
+fn each_program_fits_its_own_interface_and_lanes_alone() {
+    const CASE: &str = "JAXE_TEST_BY_HAND_FITS";
+    const LAMPS: &str = "5cf00dc39042edaf";
+    if std::env::var_os(CASE).is_none() {
+        let run = std::process::Command::new(std::env::current_exe().unwrap())
+            .args([
+                "--exact",
+                "shader_replace::by_hand::tests::each_program_fits_its_own_interface_and_lanes_alone",
+            ])
+            .env(CASE, "1")
+            .output()
+            .unwrap();
+        let said = String::from_utf8_lossy(&run.stdout);
+        assert!(run.status.success() && said.contains("1 passed"), "{said}");
+        return;
+    }
+    jaxe_shader::emit::set_view_heap_limit(999_999);
+    jaxe_shader::emit::set_view_title_limit(606_782);
+    let probes = translation(Vec::new());
+    let mut lamps = translation(Vec::new());
+    lamps.user_data.truncate(2);
+    lamps.static_samplers = vec![lamps.static_samplers[0]; 4];
+    for (lanes, both) in [(64, true), (32, false)] {
+        jaxe_shader::emit::set_host_max_wave(lanes);
+        assert_eq!(fits(PROBES, &probes), both, "it asks for 64 lanes");
+        assert!(fits(LAMPS, &lamps), "it asks for 32");
+        assert!(
+            !fits(LAMPS, &probes) && !fits(PROBES, &lamps),
+            "each other's"
+        );
+        assert!(!fits("0123456789abcdef", &lamps), "no file of ours");
+    }
+    let mut less = lamps.clone();
+    less.static_samplers.pop();
+    assert!(!fits(LAMPS, &less), "a sampler less");
+    let mut moved = lamps.clone();
+    moved.user_data[1].index = 6;
+    assert!(!fits(LAMPS, &moved), "a table elsewhere");
+    jaxe_shader::emit::set_view_title_limit(511_000);
+    assert!(!fits(LAMPS, &lamps), "a smaller heap");
+}
+
 /// Through the switch, the folder and [`apply`], as a start of the engine takes it. In a process of
 /// its own for each case, as the folder and the switch are read once.
 #[test]

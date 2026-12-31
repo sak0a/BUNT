@@ -68,11 +68,11 @@ const SUBBLOCK: u32 = 1;
 /// A record written out, each number in groups of six bits.
 const UNABBREVIATED: u32 = 3;
 const RECORD: usize = 6;
-/// The block of a function's attachments, its record, and a kind dxc hangs on reads and writes of
-/// group memory beside the marks (`tbaa`).
+/// The block of a function's attachments and its record. Beside the marks dxc hangs others on reads
+/// and writes of group memory, on branches and on views, all of the first few kinds.
 const ATTACHMENTS: u32 = 16;
 const ATTACHMENT: u32 = 11;
-const TBAA: u32 = 1;
+const KINDS: u32 = 32;
 
 /// Where `name` stands among the names of kinds, and its number: the one before its letters.
 fn kind(bits: &Bits, name: &[u8]) -> Option<u32> {
@@ -93,7 +93,7 @@ fn kind(bits: &Bits, name: &[u8]) -> Option<u32> {
         return None;
     }
     let (number, _) = bits.read(at - RECORD, RECORD)?;
-    (number < 32).then_some(number)
+    (number < KINDS).then_some(number)
 }
 
 /// The places of the instruction numbers of `kind`'s records in the block of attachments that is
@@ -122,18 +122,22 @@ fn marks(bits: &Bits, at: usize, kind: u32) -> Option<Vec<usize>> {
         }
         let (code, next) = bits.vbr(next, RECORD)?;
         let (count, next) = bits.vbr(next, RECORD)?;
-        // The instruction, a kind and its node: one attachment, the only form the marks have.
-        if (code, count) != (ATTACHMENT, 3) {
+        // The instruction, then a kind and its node for each thing that hangs on it. (An even
+        // count is of the function itself.)
+        if code != ATTACHMENT || count < 3 || count % 2 == 0 {
             return None;
         }
-        let (_, after) = bits.vbr(next, RECORD)?;
-        let (this, node) = bits.vbr(after, RECORD)?;
-        match this {
-            k if k == kind => marks.push(next),
-            TBAA => {}
-            _ => return None,
+        (_, at) = bits.vbr(next, RECORD)?;
+        for _ in 0..count / 2 {
+            let (this, node) = bits.vbr(at, RECORD)?;
+            (_, at) = bits.vbr(node, RECORD)?;
+            if this >= KINDS || this == kind && count > 3 {
+                return None;
+            }
+            if this == kind {
+                marks.push(next);
+            }
         }
-        (_, at) = bits.vbr(node, RECORD)?;
     }
 }
 
