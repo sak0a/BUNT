@@ -12,6 +12,8 @@
 //   are read as raw bytes.
 // - It asks for the console's 64 lanes, one wave a group, where Coroq leaves the width to the driver. Nothing
 //   counts on it (ANY_WAVE leaves it out, for tests on a device of other widths).
+// - A probe with no lit neighbour keeps its past light, as with the title's program (`shone`). Found on an
+//   RX 9070 XT: 14,649 of 13.3 million values differed before, none after.
 //
 // Interface (the translation's): b0 space0, 8 dwords: 4 table 0 (root parameter 0), 5 table 1 (root parameter
 // 1), 6 the first group of this part of the dispatch (Other(260)). t252, t253 space1. s0 space0.
@@ -561,7 +563,10 @@ void main(uint3 group : SV_GroupID, uint index : SV_GroupIndex)
         float less = log2(1.0 - moved);
         float amount = exp2(or(Rule(8).x == 0.0, less == 0.0) ? 0.0 : Rule(8).x * less);
         amount = amount == 0.0 ? 0.0 : amount * part;
-        result = mad(amount, Between(oldGlow, mad(glow, each, -spread), mad(glow, each, spread)) - result, result);
+        // (Where no lit neighbour counts the title divides by zero, and its clamp to a range that is no number
+        // lets the past light through. Coroq's text has a range of zero there, which gave black.)
+        float3 held = 0.0 < shone ? Between(oldGlow, mad(glow, each, -spread), mad(glow, each, spread)) : oldGlow;
+        result = mad(amount, held - result, result);
         result = Times(1.0 / mad(-Luma(result), tone, 1.0), result);
     }
     noteOut[min(probe, LAST_TEXEL)] = uint4(old.x, uint(15.0 * changed) << 4 | uint(15.0 * moved), old.zw);
