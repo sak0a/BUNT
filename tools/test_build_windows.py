@@ -449,7 +449,7 @@ class WindowsPackage(unittest.TestCase):
             self.assertNotIn("--latest=false", create)
             self.assertEqual(create[create.index("--title") + 1], f"BUNT {version}")
             notes = create[create.index("--notes") + 1]
-            self.assertRegex(notes.split("\n\n")[0], "first public version.*one PC only.*RX 9070 XT")
+            self.assertRegex(notes.split("\n\n")[0], "one PC only.*RX 9070 XT.*Expect bugs")
             for word in (f"BUNT-Setup-v{version}.exe", "SHA256SUMS.txt", "SmartScreen", f"/tree/{head})",
                          "https://github.com/sak0a/BUNT/issues"):
                 self.assertIn(word, notes)
