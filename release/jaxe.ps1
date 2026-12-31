@@ -6227,7 +6227,8 @@ function Start-Game($s, $hw, [string]$TuneInput, [switch]$Review, [switch]$Repla
         if (!(Confirm-LaunchPreview $lines)) { return }
     }
     Set-GameSettings $l.Game -TuneStep:$fixed -SettingsRoot $settingsRoot -Recovery:($Replay -or [bool]$plan.Retry)
-    if (!$s.Contains('_Bench') -and $l.Env.JAXE_DATA_DIR -and $TitleId) {
+    # Only where the game was before, as BUNT.exe does: Windows PowerShell stops the start for a missing folder.
+    if (!$s.Contains('_Bench') -and $l.Env.JAXE_DATA_DIR -and $TitleId -and (Test-Path -LiteralPath (Join-Path $l.Env.JAXE_DATA_DIR $TitleId) -PathType Container)) {
         Copy-Item -LiteralPath (Join-Path $DataRoot "$TitleId\settings.ini") -Destination (Join-Path $l.Env.JAXE_DATA_DIR "$TitleId\settings.ini") -Force -ErrorAction SilentlyContinue
     }
     $shaderPath = if ($s.Extra -match '(?:^|;)\s*JAXE_SHADER_REPLACE=') { '<custom>' }
