@@ -546,7 +546,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_PRELOAD_HOT_MAX` | [make.rs](../crates/jaxe-gpu/src/pipeline/make.rs) |
 | `JAXE_PRELOAD_RESIDENT` | [make.rs](../crates/jaxe-gpu/src/pipeline/make.rs) |
 | `JAXE_PRELOAD_THREADS` | [host.rs](../crates/jaxe-gpu/src/pipeline/host.rs), [make.rs](../crates/jaxe-gpu/src/pipeline/make.rs), [tests.rs](../crates/jaxe-gpu/src/pipeline/make/extra/tests.rs), [tests.rs](../crates/jaxe-gpu/src/pipeline/make/held/tests.rs), [startup_tests.rs](../crates/jaxe-gpu/src/pipeline/make/startup_tests.rs), [jaxe.ps1](../release/jaxe.ps1) |
-| `JAXE_PRELOAD_THREADS_HELD` | [held.rs](../crates/jaxe-gpu/src/pipeline/make/held.rs), [tests.rs](../crates/jaxe-gpu/src/pipeline/make/held/tests.rs) |
+| `JAXE_PRELOAD_THREADS_HELD` | [held.rs](../crates/jaxe-gpu/src/pipeline/make/held.rs), [tests.rs](../crates/jaxe-gpu/src/pipeline/make/held/tests.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_PREPARE_AHEAD` | [submitahead.rs](../crates/jaxe-gpu/src/submitahead.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_PREPARE_CONFLICTS` | [host.rs](../crates/jaxe-gpu/src/host.rs) |
 | `JAXE_PRESENT_CAP` | [host.rs](../crates/jaxe-gpu/src/host.rs), [jaxe.ps1](../release/jaxe.ps1) |
