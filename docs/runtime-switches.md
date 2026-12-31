@@ -197,6 +197,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_DRIVE_STEP` | [benchfly.rs](../crates/jaxe-hle/src/benchfly.rs) |
 | `JAXE_DRIVE_TAPS` | [benchfly.rs](../crates/jaxe-hle/src/benchfly.rs) |
 | `JAXE_DRIVE_UP` | [benchfly.rs](../crates/jaxe-hle/src/benchfly.rs) |
+| `JAXE_DRIVING_TRIALS` | [config.rs](../crates/jaxe-core/src/config.rs), [make.rs](../crates/jaxe-gpu/src/pipeline/make.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_DROP_UNBUILT_RT` | [rt.rs](../crates/jaxe-gpu/src/rt.rs) |
 | `JAXE_DSP_FMA` | [dsp.rs](../crates/jaxe-hle/src/modules/dsp.rs) |
 | `JAXE_DSP_PREP` | [dsp.rs](../crates/jaxe-hle/src/modules/dsp.rs) |

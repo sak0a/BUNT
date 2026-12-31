@@ -2031,7 +2031,7 @@ fn listed() {
             if !PREWARMING.load(Ordering::Relaxed) {
                 super::warm::prioritize_recent(&mut list, &ranked, &hot_keys, &used);
             }
-            super::wait_rank::prioritize(&mut list);
+            super::wait_rank::prioritize(&mut list, &used);
             let known = if super::known::enabled() {
                 super::known::listed(&list, &mut stored)
             } else {
@@ -4039,6 +4039,7 @@ mod tests {
                 child
                     .args(["--exact", "pipeline::make::tests::foreground_wait_changes_the_next_worker_pick_only_when_enabled"])
                     .env(CHILD, if value == Some("0") { "0" } else { "1" })
+                    .env("JAXE_DRIVING_TRIALS", if value == Some("1") { "predict" } else { "0" })
                     .env_remove("JAXE_PREWARM_WAITS");
                 if let Some(value) = value {
                     child.env("JAXE_PREWARM_WAITS", value);
@@ -4065,7 +4066,7 @@ mod tests {
         let pending = Pending::new(vec![shaders[1].clone()], None);
         note_wait(&pending, Duration::from_millis(72));
         super::super::blobs::save_created();
-        super::super::wait_rank::prioritize(&mut list);
+        super::super::wait_rank::prioritize(&mut list, &Default::default());
         let mut queue = Queue::new();
         for item in list {
             let shader = shaders
@@ -4078,8 +4079,43 @@ mod tests {
         let Some(Work::Pipeline(first)) = queue.pop(0) else {
             panic!("no pipeline work")
         };
-        std::fs::remove_dir_all(&dir).unwrap();
         assert_eq!(first.key(), expected);
+
+        // A used topology variant should move ahead of unrelated work,
+        // without displacing the pipeline whose first draw actually waited.
+        let vertex = super::super::shader("vertex", b"variant vertex");
+        let entry = |pixel: usize, topology| {
+            let mut graphics = Box::<GraphicsState>::default();
+            graphics.topology.0 = topology;
+            let stages = vec![("vertex", vertex.hash.clone()), ("pixel", shaders[pixel].hash.clone())];
+            let key = key_of(stages.iter().map(|(s, h)| (*s, h.as_str())), Some(&graphics));
+            super::super::created::Prepared { key, shaders: stages, graphics: Some(graphics) }
+        };
+        let mut variants = [entry(0, 3), entry(1, 3), entry(1, 2)];
+        let [other, slow, peer] = variants.each_ref().map(|p| p.key.clone());
+        assert_ne!(slow, peer);
+        super::super::wait_rank::note(&slow, 32_000);
+        super::super::blobs::save_created();
+        let used = [peer.clone()].into_iter().collect();
+        super::super::wait_rank::prioritize(&mut variants, &used);
+        let mut queue = Queue::new();
+        for item in variants {
+            let pixel = shaders.iter().find(|s| s.hash == item.shaders[1].1).unwrap();
+            let p = Pending::from_listed(vec![vertex.clone(), pixel.clone()], item);
+            assert_eq!(queue.push(&Arc::new(p), QUEUED), Some(true));
+        }
+        let order = if !enabled {
+            [other, slow, peer]
+        } else if jaxe_core::config::driving().predict {
+            [slow, peer, other]
+        } else {
+            [slow, other, peer]
+        };
+        for key in order {
+            let Some(Work::Pipeline(p)) = queue.pop(0) else { panic!("missing variant") };
+            assert_eq!(p.key(), key);
+        }
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]

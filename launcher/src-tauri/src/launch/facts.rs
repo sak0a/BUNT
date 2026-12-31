@@ -342,6 +342,7 @@ mod tests {
             "JAXE_RECENT_PIPELINES",
             "JAXE_SMEM_VEC",
             "JAXE_RETAIN_GEOMETRY",
+            "JAXE_DRIVING_TRIALS",
             "JAXE_PIECES_DIRECT",
         ] {
             assert_eq!(new.active[name], "0", "{name}");

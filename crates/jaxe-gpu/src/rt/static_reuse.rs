@@ -242,6 +242,7 @@ fn retire_inner(s: Structure, explicit: bool) -> Option<Structure> {
         return Some(s);
     };
     let submitted = built.submitted.load(Ordering::Acquire);
+    let room = crate::cardmem::room().1;
     if !recover_enabled()
         || !built.recipe.placed
         || s.top
@@ -249,13 +250,12 @@ fn retire_inner(s: Structure, explicit: bool) -> Option<Structure> {
         || s.compacted.is_some()
         || s.updated.is_some()
         || lease.len > SLAB_OWN
-        || range.len > 32 << 10
+        || !pool::eligible(range.len, jaxe_core::config::driving().blas, room)
         || submitted == 0
         || submitted > crate::host::finished()
     {
         return Some(s);
     }
-    let room = crate::cardmem::room().1;
     let mut pending = false;
     if explicit {
         if s.holds.is_some() || s.ranges.is_some() || s.span.is_some() || range.array || range.len == 0 {
@@ -718,8 +718,15 @@ fn explicit_free_requires_a_completed_unshared_record_for_recovery() {
     check_completed_blas(ReleaseCase::Explicit);
 }
 
+#[test]
+#[ignore = "isolated D3D12 ray tracing device, run with and without the blas trial"]
+fn large_mesh_recovers_only_when_enabled_after_completion() {
+    check_completed_blas(ReleaseCase::Large);
+}
+
 #[cfg(test)]
 enum ReleaseCase {
+    Large,
     Explicit,
     Ordinary,
     FreeInput,
@@ -733,20 +740,28 @@ fn check_completed_blas(case: ReleaseCase) {
     let release_input = matches!(case, ReleaseCase::FreeInput);
     let interleave = matches!(case, ReleaseCase::Interleave);
     let burst = matches!(case, ReleaseCase::Burst);
+    let large = matches!(case, ReleaseCase::Large);
+    let count = if large { 1024u32 } else { 1 };
+    let bytes = u64::from(count) * 36;
+    let capacity = bytes.max(256);
     let host = host().unwrap();
     let ready = READY.get_or_init(make_ready).as_ref().unwrap();
     let (vertices, data) = host
-        .upload_buffer(crate::hostmem::Pool::RayTracing, 256)
+        .upload_buffer(crate::hostmem::Pool::RayTracing, capacity)
         .unwrap();
     let triangle = [0f32, 0., 0., 1., 0., 0., 0., 1., 0.];
     let va = unsafe {
-        std::ptr::copy_nonoverlapping(triangle.as_ptr(), data.cast(), triangle.len());
+        // SAFETY: capacity covers all count copies of the triangle.
+        for i in 0..count as usize {
+            std::ptr::copy_nonoverlapping(triangle.as_ptr(), data.cast::<f32>().add(i * 9), 9);
+        }
         vertices.GetGPUVirtualAddress()
     };
     let address = 0x10000;
-    let source = Arc::new(crate::shadow::Shadow::pieces(vertices, address, 256));
-    crate::pieces::test_static_piece(address, 7, None);
-    assert_eq!(crate::pieces::static_input(address, 37, || false), Err(SourceMiss::PieceRange));
+    let source = Arc::new(crate::shadow::Shadow::pieces(vertices, address, capacity));
+    let contents = vec![0u8; bytes as usize];
+    crate::pieces::test_static_piece(address, 7, Some(&contents));
+    assert_eq!(crate::pieces::static_input(address, bytes + 1, || false), Err(SourceMiss::PieceRange));
     let make = |opaque: bool| {
         let mut job = static_job();
         if explicit {
@@ -756,11 +771,11 @@ fn check_completed_blas(case: ReleaseCase) {
             job.geometries[0].Flags = D3D12_RAYTRACING_GEOMETRY_FLAG_OPAQUE;
         }
         let t = unsafe { &mut job.geometries[0].Anonymous.Triangles };
-        t.VertexCount = 3;
+        t.VertexCount = count * 3;
         t.VertexFormat = windows::Win32::Graphics::Dxgi::Common::DXGI_FORMAT_R32G32B32_FLOAT;
         t.VertexBuffer.StartAddress = va;
         t.VertexBuffer.StrideInBytes = 12;
-        COPIES.with_borrow_mut(|copies| copies.push((source.clone(), address, 36)));
+        COPIES.with_borrow_mut(|copies| copies.push((source.clone(), address, bytes)));
         let hit = reuse_or_track(&mut job, 0, epoch().unwrap());
         COPIES.with_borrow_mut(|copies| {
             assert_eq!(copies.len(), usize::from(!hit));
@@ -813,6 +828,7 @@ fn check_completed_blas(case: ReleaseCase) {
     let (gpu, held) = {
         let m = map();
         let live = &m.as_ref().unwrap()[&dest];
+        assert_eq!(live.range.as_ref().unwrap().len > 32 << 10, large);
         (live.gpu, live.lease.clone().unwrap())
     };
     crate::cardmem::set_room(Some(2 << 30));
@@ -868,7 +884,8 @@ fn check_completed_blas(case: ReleaseCase) {
     drop(held);
     assert!(!attempt().0, "pending compaction still names this allocation");
     drop(pending);
-    let restore = jaxe_core::config::frame_feature("JAXE_STATIC_BLAS_RECOVER");
+    let restore = jaxe_core::config::frame_feature("JAXE_STATIC_BLAS_RECOVER")
+        && (!large || jaxe_core::config::driving().blas);
     assert_eq!(attempt().0, restore);
     if restore {
         assert_eq!(map().as_ref().unwrap()[&dest].gpu, gpu);
@@ -898,7 +915,7 @@ fn check_completed_blas(case: ReleaseCase) {
         }
         // A new allocation at exactly the old address must force a build.
     }
-    crate::pieces::test_static_piece(address, 8, None);
+    crate::pieces::test_static_piece(address, 8, Some(&contents));
     assert!(!attempt().0);
     crate::pieces::gpu_written(address, 36);
     let (hit, next) = attempt();
@@ -909,7 +926,7 @@ fn check_completed_blas(case: ReleaseCase) {
         super::append_build_profile(&mut line);
         assert!(line.contains(" rt_src_piece_written=1 "), "{line}");
         assert!(line.contains(" rt_late_reject=0 "), "{line}");
-        let builds = if burst { 81 } else if interleave { 2 } else { 1 };
+        let builds = if !restore { 0 } else if burst { 81 } else if interleave { 2 } else { 1 };
         assert!(line.contains(&format!(" rt_blas_rehydrate={builds} ")), "{line}");
         assert!(line.contains(" rt_blas_refit=0 "), "{line}");
         assert_eq!(REJECTED.iter().map(|n| n.load(Ordering::Relaxed)).sum::<u64>(), 1);

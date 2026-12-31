@@ -5,6 +5,7 @@
     "help.AddLeonida",
     "help.AddProne",
     "sw.JAXE_ASTRA_RETICLE_RELAY",
+    "sw.JAXE_DRIVING_TRIALS",
     "sw.JAXE_MOTION_DENOISE",
     "tooldesc.Get Custom Radio"
   ],
