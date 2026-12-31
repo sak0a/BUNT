@@ -306,8 +306,11 @@ impl Draft<'_> {
             target.as_deref().unwrap_or_default(),
         ]
         .join("|");
-        let advice = fs::read_to_string(self.install.root.join("fsr-recommendation.txt"));
-        let scale = advice.ok().and_then(|text| recommended(&text, &profile));
+        // Native means the full output size: its advice is never applied for the player.
+        let advice = (!self.quality.eq_ignore_ascii_case("Native"))
+            .then(|| fs::read_to_string(self.install.root.join("fsr-recommendation.txt")).ok())
+            .flatten();
+        let scale = advice.and_then(|text| recommended(&text, &profile));
         self.e.set("JAXE_FSR_LEARN_PROFILE", profile);
         if let Some(scale) = scale {
             self.e.set("JAXE_UPSCALER_SCALE", format!("{scale:.2}"));

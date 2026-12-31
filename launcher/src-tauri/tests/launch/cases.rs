@@ -20,6 +20,8 @@ pub const BALANCED: std::ops::Range<usize> = 4..11;
 pub const ADVISED: usize = 11;
 /// With NVIDIA's own file for DLSS.
 pub const DLSS: usize = 12;
+/// Advice for a session at full size.
+pub const ADVISED_NATIVE: usize = 13;
 
 pub const SCREEN: Screen = Screen {
     width: 2560,
@@ -665,15 +667,17 @@ fn own_details(cases: &mut Vec<Case>, count: usize) {
         &[("Extra", on), ("GenericProfile", "On")],
         &[("Extra", "JAXE_ADAPTIVE_FSR=2")],
         &[],
+        &[("Extra", on), ("UpscaleQuality", "Native")],
     ]
     .into_iter()
     .enumerate()
     {
         for run in [Run::Play, Run::Bench { custom: false }] {
             for pc in [0, 1] {
+                let native = pick.contains(&("UpscaleQuality", "Native"));
                 let case = Case {
                     name: format!("advised/{n}/{pc}"),
-                    room: ADVISED,
+                    room: if native { ADVISED_NATIVE } else { ADVISED },
                     pc,
                     run,
                     ..Case::default()

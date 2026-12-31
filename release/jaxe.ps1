@@ -1739,7 +1739,8 @@ function Set-LearnedFsrScale($e, $s, $hw, $res, $uq, $rate, $oldEngine, $Root) {
         $profile = @($hw.Gpu,$hw.DriverVersion,$selection,$s.Console,$res,$uq,$rate,$s.FsrVersion,$target) -join '|'
         $e.JAXE_FSR_LEARN_PROFILE = $profile
         $advice = Join-Path $Root 'fsr-recommendation.txt'
-        if ([IO.File]::Exists($advice)) {
+        # Native means the full output size: its advice is never applied for the player.
+        if ($uq -ne 'Native' -and [IO.File]::Exists($advice)) {
             try {
                 $lines = [IO.File]::ReadAllLines($advice)
                 if ($lines.Count -eq 2 -and $lines[1] -ceq $profile -and
