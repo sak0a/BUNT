@@ -43,6 +43,7 @@ use windows::core::s;
 use crate::host::{HostList, host};
 
 pub(crate) mod asked;
+pub(crate) mod fit;
 
 // Written for both compilers `D3DCompile` may be: Microsoft's and, under
 // Wine, vkd3d-shader's, which lacks `ByteAddressBuffer`/`RWByteAddressBuffer`
@@ -961,12 +962,13 @@ pub fn set_reflection_grid(full: bool) {
     }
 }
 
-/// The output size, and whether the reflections' grid is a full-size one.
+/// The output size (with `JAXE_SPLIT_FIT=1` the rendered picture's, [`fit`]), and whether the
+/// reflections' grid is a full-size one.
 type Grid = ((u32, u32), bool);
 
 fn grid() -> Grid {
     let half = HALF_GRID.load(std::sync::atomic::Ordering::Relaxed);
-    (crate::dxgi::display_size(), !half)
+    (fit::picture().unwrap_or_else(crate::dxgi::display_size), !half)
 }
 
 /// The most groups one of [`REFLECTION_FILTERS`] runs on `grid`, each side
@@ -981,9 +983,12 @@ fn filter_groups(((width, height), full): Grid) -> u32 {
 /// How many of the [`SPLIT`] parts of a dispatch of program `hash` are
 /// executed: for [`REFLECTION_FILTERS`] and, where [`split_binned_rays`],
 /// [`BINNED_RAYS`] those its most groups fill, and one to spare; for the
-/// others all.
+/// others all. [`fit`] says it of [`OVER`] where it is asked for.
 pub(crate) fn parts(hash: &str) -> u32 {
-    parts_at(hash, grid(), split_binned_rays)
+    match fit::picture() {
+        Some(picture) if OVER.binary_search(&hash).is_ok() => fit::parts(hash, picture),
+        _ => parts_at(hash, grid(), split_binned_rays),
+    }
 }
 
 /// [`parts`], with the grid and whether binned rays are split given.
@@ -1008,7 +1013,8 @@ pub(crate) fn bounded(hash: &str) -> Option<Bound> {
     if crate::fog::large_grid() && matches!(hash, crate::fog::FULL | crate::fog::LAST) {
         return None;
     }
-    bounded_at(hash, grid(), big_render, split_binned_rays)
+    let big = || fit::picture().map_or_else(big_render, |(w, h)| u64::from(w) * u64::from(h) > BIG_RENDER);
+    bounded_at(hash, grid(), big, split_binned_rays)
 }
 
 /// [`bounded`], with the grid, whether the render size is a big one and
