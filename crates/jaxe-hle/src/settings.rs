@@ -106,6 +106,14 @@ impl Opt {
         {
             return When::Start("reflection settings are applied at startup");
         }
+        // Down from ultra the title keeps parts of its lighting at ultra's size until it starts again:
+        // squares on shiny surfaces, dark shade (LarpCity #1146 holds the same step back).
+        if self.def.key == "global_illumination_quality" {
+            let ultra = self.def.choices.iter().find(|c| c.text == "ultra").map(|c| c.value);
+            if ultra.is_some() && self.written().or(self.title) == ultra {
+                return When::Start("the title does not leave ultra lighting cleanly while it runs");
+            }
+        }
         if (self.def.target.is_lens() || self.def.target == Target::VehicleHeight)
             && !crate::fov::available()
         {

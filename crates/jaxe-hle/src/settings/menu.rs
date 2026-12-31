@@ -3597,6 +3597,30 @@ mod reflection_tests {
     }
 
     #[test]
+    fn global_illumination_leaves_ultra_at_the_next_start_only() {
+        let mut s = reflection_state();
+        s.path = std::env::temp_dir().join(format!("jaxe-gi-ultra-{}.ini", std::process::id()));
+        s.live = true;
+        let gi = s.opts.iter().position(|o| o.def.key == "global_illumination_quality").unwrap();
+        let [medium, high, ultra] = ["medium", "high", "ultra"].map(|v| parse(s.opts[gi].def, v).unwrap());
+        s.opts[gi].running = high;
+        for to in [medium, ultra] {
+            change(&mut s, gi, to);
+            assert_eq!(s.opts[gi].queued.take(), Some(to)); // Every other step is given at once.
+            s.opts[gi].running = to;
+        }
+        for to in [high, None, medium] {
+            change(&mut s, gi, to);
+            assert_eq!((s.opts[gi].wanted, s.opts[gi].queued, s.opts[gi].written()), (to, None, Some(3.0)));
+        }
+        assert!(std::fs::read_to_string(&s.path).unwrap().contains("global_illumination_quality = medium"));
+        // Ultra as the title's own value counts too.
+        (s.opts[gi].running, s.opts[gi].title) = (None, Some(3.0));
+        assert!(matches!(s.opts[gi].when(true), When::Start(_)));
+        std::fs::remove_file(s.path).unwrap();
+    }
+
+    #[test]
     fn picture_saves_each_reflection_layer_for_the_next_start() {
         let path =
             std::env::temp_dir().join(format!("jaxe-reflections-{}.ini", std::process::id()));
