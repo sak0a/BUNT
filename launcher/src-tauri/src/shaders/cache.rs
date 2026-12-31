@@ -112,8 +112,11 @@ pub(super) fn movable(ctx: &Ctx) -> Done<PathBuf> {
 /// The folders of the engine right in the cache (`cache_subdir`).
 const PARTS: [&str; 5] = ["bc7-rows-v1", "dstorage", "images", "pipelines", "shaders"];
 
-/// Whether a folder has nothing in it but what the engine and the launchers put into a cache. The names of the parts are
-/// common ones, so two of them are looked into.
+/// What the engine and the launchers put right into a cache beside those.
+const NOTES: [&str; 3] = ["lists-taken.txt", "minmax-equal-programs.txt", MARK];
+
+/// Whether a folder has nothing in it but a shader cache. The names of the parts are common ones, so what is right in them
+/// has to look like the engine's too.
 fn is_cache(folder: &Path) -> io::Result<bool> {
     for entry in fs::read_dir(folder)? {
         let entry = entry?;
@@ -122,7 +125,7 @@ fn is_cache(folder: &Path) -> io::Result<bool> {
             PARTS.contains(&&*name) && has_only_ours(&name, &path)?
         } else {
             let is_stamp = name.starts_with("pack-merged-") && name.ends_with(".txt");
-            is_stamp || name == "lists-taken.txt"
+            is_stamp || NOTES.contains(&&*name) || is_rest(&name)
         };
         if !is_known {
             return Ok(false);
@@ -135,14 +138,26 @@ fn has_only_ours(part: &str, folder: &Path) -> io::Result<bool> {
     let is_ours: fn(&str) -> bool = match part {
         "shaders" => |name| name.len() == 2 && name.bytes().all(|b| b.is_ascii_hexdigit()),
         "images" => |name| name.starts_with("jaxe-image-"),
-        _ => return Ok(true),
+        "dstorage" => |name| matches!(name, "data.bin" | "index.bin"),
+        "bc7-rows-v1" => |name| name.ends_with(".bc7"),
+        _ => |name| {
+            let is_folder = name.starts_with("blobs") || name.starts_with("opening-");
+            is_folder || name.ends_with(".txt") || name.ends_with(".bin")
+        },
     };
     for entry in fs::read_dir(folder)? {
-        if !is_ours(&name_of(&entry?)) {
+        let name = name_of(&entry?);
+        if !is_ours(&name) && !is_rest(&name) {
             return Ok(false);
         }
     }
     Ok(true)
+}
+
+/// What an interrupted write leaves, and what Windows puts into any folder.
+fn is_rest(name: &str) -> bool {
+    let endings = [".jaxe-part", ".tmp", ".new", ".partial", ".damaged"];
+    matches!(name, "desktop.ini" | "thumbs.db") || endings.iter().any(|end| name.ends_with(end))
 }
 
 fn name_of(entry: &fs::DirEntry) -> String {
@@ -198,6 +213,22 @@ pub(super) fn reset(ctx: &Ctx, ui: &dyn Ui) -> Done {
 }
 
 const BACKUP: &str = "cache-old-";
+/// In a backup that the next *Fix Shaders* may delete. Without it one stays, whatever its name and what is in it: it can
+/// be from a folder that a slip in `CacheDir` named.
+const MARK: &str = "fix-shaders.txt";
+
+/// With the name, so that it says nothing once somebody has renamed the folder or uses it as a cache again.
+/// `Reset-Shaders` writes the same.
+fn mark(backup: &Path) -> String {
+    let name = backup.file_name().unwrap_or_default().to_string_lossy();
+    format!(
+        "Fix Shaders set this shader cache aside as {name}. The next one deletes this folder.\r\n"
+    )
+}
+
+fn is_marked(backup: &Path) -> bool {
+    fs::read_to_string(backup.join(MARK)).is_ok_and(|text| text == mark(backup))
+}
 
 fn set_aside(ctx: &Ctx, ui: &dyn Ui) -> Done<PathBuf> {
     let cache = movable(ctx)?;
@@ -206,6 +237,7 @@ fn set_aside(ctx: &Ctx, ui: &dyn Ui) -> Done<PathBuf> {
     }
     // Renaming a link would leave the cache where it is.
     let is_linked = files::is_link(&cache);
+    let is_place_ours = !is_linked && is_ours(&ctx.install, &real(&cache)?)?;
     let cache = if is_linked { real(&cache)? } else { cache };
     let parent = cache.parent().unwrap_or(&cache);
     let old = parent.join(format!("{BACKUP}{}", files::stamp()));
@@ -218,10 +250,14 @@ fn set_aside(ctx: &Ctx, ui: &dyn Ui) -> Done<PathBuf> {
         // The link still leads to it.
         fs::create_dir(&cache)?;
     }
+    // Something of the player's can also be in a folder called `jaxe-cache`.
+    if is_place_ours && is_cache(&old).unwrap_or(false) {
+        // Without it this one stays.
+        let _ = files::write_whole(&old.join(MARK), mark(&old).as_bytes());
+    }
     for backup in backups(parent) {
-        // The backup just made is the only one that counts; one that cannot go now goes the next time. An earlier version
-        // set aside whatever `CacheDir` named, so the name alone does not say that nobody misses it.
-        if backup != old && is_cache(&backup).unwrap_or(false) {
+        // The backup just made is the only one that counts; one that cannot go now goes the next time.
+        if backup != old && is_marked(&backup) {
             let _ = fs::remove_dir_all(backup);
         }
     }
@@ -430,10 +466,7 @@ mod tests {
     fn a_reset_keeps_one_backup_and_nothing_of_the_players_own_goes() {
         let t = testing::ctx("cache-reset");
         t.file("local/jaxe/cache/shaders/0a/one", "now");
-        t.file(
-            "local/jaxe/cache-old-20250101-120000/shaders/0a/x",
-            "before",
-        );
+        marked(&t, "local/jaxe/cache-old-20250101-120000");
         t.file("local/jaxe/cache-old-mine/x", "mine");
         t.file("local/jaxe/data/save", "mine");
         let old = set_aside(&t, &Script::default()).unwrap();
@@ -516,31 +549,32 @@ mod tests {
         assert!(files::is_link(&link));
     }
 
-    /// Also those that an earlier version set aside by mistake: its next *Fix Shaders* would have deleted them.
+    /// A backup as *Fix Shaders* leaves it.
+    fn marked(t: &Test, folder: &str) {
+        t.file(&format!("{folder}/shaders/0a/one"), "before");
+        let mark = mark(Path::new(folder));
+        t.file(&format!("{folder}/{MARK}"), &mark);
+    }
+
     #[test]
-    fn only_a_backup_of_a_shader_cache_goes() {
+    fn only_a_backup_with_our_mark_goes() {
         let t = testing::ctx("cache-backups");
-        for (file, text) in [
-            ("drive/jaxe-cache/shaders/0a/one", "now"),
-            ("drive/cache-old-20250101-120000/shaders/0a/one", "before"),
-            (
-                "drive/cache-old-20250101-120000/pack-merged-1.txt",
-                "before",
-            ),
-            // Saves, somebody's games, and a name that only looks like ours.
-            ("drive/cache-old-20250102-120000/7952987A/saves/x", "mine"),
-            ("drive/cache-old-20250103-120000/shaders/0a/one", "made"),
-            ("drive/cache-old-20250103-120000/game.exe", "mine"),
-            ("drive/cache-old-mine/shaders/0a/one", "mine"),
-        ] {
-            t.file(file, text);
-        }
         let drive = t.dir().join("drive");
+        marked(&t, "drive/cache-old-20250101-120000");
+        // An earlier version set it aside, and it can be from any folder.
+        t.file("drive/cache-old-20250102-120000/shaders/0a/one", "x");
+        // Somebody copied or renamed one, and has something in it now.
+        for name in ["cache-old-20250103-120000", "cache-old-mine"] {
+            marked(&t, "drive/cache-old-20250109-120000");
+            fs::rename(drive.join("cache-old-20250109-120000"), drive.join(name)).unwrap();
+        }
+        t.file("drive/jaxe-cache/shaders/0a/one", "now");
         let cache = drive.join("jaxe-cache");
         t.ctx
             .change(&[("CacheDir", cache.to_str().unwrap())])
             .unwrap();
         let old = set_aside(&t, &Script::default()).unwrap();
+        assert!(is_marked(&old));
         let entries = fs::read_dir(&drive).unwrap();
         let mut left: Vec<_> = entries.map(|entry| entry.unwrap().path()).collect();
         left.sort();
@@ -554,6 +588,83 @@ mod tests {
         assert_eq!(left, kept);
     }
 
+    /// Fix Shaders three times, with a game played in between. The engine writes `minmax-equal-programs.txt` for every
+    /// card but a Radeon.
+    #[test]
+    fn at_the_launchers_own_places_it_always_works_and_only_there_a_backup_goes() {
+        const REAL: [&str; 5] = [
+            LIST,
+            "shaders/0a/one",
+            "dstorage/data.bin",
+            "images/jaxe-image-0123456789abcdef.dll",
+            "minmax-equal-programs.txt",
+        ];
+        // The place, what else is in it each time, whether it can be set aside, and how many whole backups there are then.
+        let cases = [
+            ("local/jaxe/cache", "", true, 1),
+            ("jaxe/cache", "desktop.ini", true, 1),
+            ("drive/jaxe-cache", "pack-merged-1.txt.jaxe-part", true, 1),
+            // Nothing is refused there. But what is not ours is not deleted.
+            ("local/jaxe/cache", "run.log", true, 3),
+            ("drive/jaxe-cache", "thesis.doc", true, 3),
+            ("drive/jaxe-cache", "pipelines/save.zip", true, 3),
+            // A folder by hand, or behind a link.
+            ("drive/My Shaders", "Thumbs.db", true, 3),
+            ("link", "", true, 3),
+            ("drive/Work", "pipelines/deploy.yml", false, 0),
+            ("drive/Backup", "dstorage/photos.zip", false, 0),
+            ("drive/Rows", "bc7-rows-v1/table.csv", false, 0),
+            ("link", "game.exe", false, 0),
+            // Its names are the engine's.
+            ("drive/Art", "shaders/fa/mine.hlsl", true, 3),
+        ];
+        let tests = cases.map(|(place, more, ..)| {
+            let name = format!("cache-thrice {place} {more}").replace('/', "-");
+            let t = testing::ctx(&name);
+            let at = if place == "link" {
+                "drive/target"
+            } else {
+                place
+            };
+            let cache = t.dir().join(at);
+            if place == "link" {
+                fs::create_dir_all(&cache).unwrap();
+                fs::create_dir_all(t.dir().join("local/jaxe")).unwrap();
+                testing::link(&cache, &t.dir().join("local/jaxe/cache"));
+            } else if place != "local/jaxe/cache" {
+                t.ctx
+                    .change(&[("CacheDir", cache.to_str().unwrap())])
+                    .unwrap();
+            }
+            let files = REAL
+                .into_iter()
+                .chain([more])
+                .filter(|file| !file.is_empty());
+            let files: Vec<_> = files.map(|file| format!("{at}/{file}")).collect();
+            (t, cache, files)
+        });
+        for round in 1..=3 {
+            for ((place, more, works, _), (t, _, files)) in cases.iter().zip(&tests) {
+                for file in files {
+                    t.file(file, "x");
+                }
+                let end = set_aside(t, &Script::default());
+                assert_eq!(end.is_ok(), *works, "{place} {more} {round}: {end:?}");
+            }
+            // Two of one second would have one name.
+            std::thread::sleep(Duration::from_millis(1100));
+        }
+        for ((place, more, works, kept), (_, cache, files)) in cases.iter().zip(&tests) {
+            let whole = |folder: &Path| all(folder).iter().filter(|(_, text)| text == "x").count();
+            let backups = backups(cache.parent().unwrap());
+            let whole: Vec<_> = backups.iter().map(|folder| whole(folder)).collect();
+            assert_eq!(whole, vec![files.len(); *kept], "{place} {more}");
+            let is_marked = backups.iter().filter(|folder| is_marked(folder)).count();
+            assert_eq!(is_marked, usize::from(*kept == 1), "{place} {more}");
+            assert_eq!(all(cache).is_empty(), *works, "{place} {more}");
+        }
+    }
+
     #[test]
     fn a_shader_cache_with_any_name_can_be_set_aside() {
         let t = testing::ctx("cache-any-name");
@@ -562,7 +673,12 @@ mod tests {
             "images/jaxe-image-0123456789abcdef.dll",
             "pack-merged-2026.12.31.4.txt",
             "lists-taken.txt",
+            "minmax-equal-programs.txt",
+            "Thumbs.db",
             "pipelines/drawn-pipelines.txt",
+            "pipelines/blobs.pack",
+            "pipelines/blobs-pix/0a/one",
+            "pipelines/opening-compute-v1/one.keys",
             "dstorage/data.bin",
             "bc7-rows-v1/1.bc7",
         ];
@@ -582,13 +698,17 @@ mod tests {
         }
     }
 
-    /// Whatever the engine keeps right in the cache is known here, or its caches and backups would be refused.
+    /// Whatever the engine keeps right in the cache is known here, or a cache would be refused and its backups never go.
     #[test]
     fn every_part_that_the_engine_makes_is_known() {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-        let mut folders = vec![root.join("crates"), root.join("apps/jaxe/src")];
-        let pattern = regex::Regex::new(r#"cache_subdir\("([^"]+)"\)"#).unwrap();
-        let mut found = std::collections::BTreeSet::new();
+        let mut folders = vec![root.join("crates"), root.join("apps")];
+        // By the settings of the engine, or by the variable alone.
+        let part = regex::Regex::new(r#"cache_subdir\("([^"]+)"\)"#).unwrap();
+        let note = r#"(?:JAXE_CACHE_DIR"|cache_dir\b)[^;]*?\.join\("([^"]+)"\)"#;
+        let note = regex::Regex::new(note).unwrap();
+        let mut found = [&part, &note].map(|_| std::collections::BTreeSet::new());
+        let mut users = std::collections::BTreeSet::new();
         while let Some(folder) = folders.pop() {
             for entry in fs::read_dir(folder).unwrap() {
                 let path = entry.unwrap().path();
@@ -596,13 +716,31 @@ mod tests {
                     folders.push(path);
                 } else if path.extension().is_some_and(|ending| ending == "rs") {
                     let text = fs::read_to_string(&path).unwrap_or_default();
-                    found.extend(pattern.captures_iter(&text).map(|name| name[1].to_owned()));
+                    for (names, pattern) in found.iter_mut().zip([&part, &note]) {
+                        names.extend(pattern.captures_iter(&text).map(|name| name[1].to_owned()));
+                    }
+                    if text.contains("\"JAXE_CACHE_DIR\"") {
+                        users.insert(path.file_name().unwrap().to_string_lossy().into_owned());
+                    }
                 }
             }
         }
-        assert!(found.contains("pipelines"));
-        let known: std::collections::BTreeSet<_> = PARTS.map(str::to_owned).into();
-        assert_eq!(found, known);
+        let [parts, notes] = found;
+        assert_eq!(parts, PARTS.map(str::to_owned).into());
+        let known = |name: &String| NOTES.contains(&&**name) || PARTS.contains(&&**name);
+        assert!(
+            notes.contains("minmax-equal-programs.txt") && notes.iter().all(known),
+            "{notes:?}"
+        );
+        // Whoever else asks for the folder can put something into it that no pattern finds. Look, then add it here.
+        let users: Vec<_> = users.iter().map(String::as_str).collect();
+        let known = [
+            "config.rs",
+            "disk_rows.rs",
+            "minmax_watch.rs",
+            "subrender.rs",
+        ];
+        assert_eq!(users, known);
     }
 
     #[test]

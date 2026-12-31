@@ -8,7 +8,7 @@ if ($errors) { throw $errors[0] }
 foreach ($node in $ast.FindAll({param($n)
     $n -is [Management.Automation.Language.FunctionDefinitionAst] -and
     $n.Name -in 'Initialize-Cache','Merge-Tree','Test-CacheOverlap','Import-PipelineHistory','Reset-Shaders',
-        'Get-CacheInventory','Clear-CacheGroup','Test-ShaderCache','Test-CacheMovable'
+        'Get-CacheInventory','Clear-CacheGroup','Test-ShaderCache','Test-OwnCachePlace','Test-CacheMovable'
 }, $true)) {
     # What a test deletes does not belong in anyone's Recycle Bin.
     . ([scriptblock]::Create($node.Extent.Text.Replace("'SendToRecycleBin'", "'DeletePermanently'")))
@@ -73,9 +73,8 @@ try {
     if ((Test-Path -LiteralPath $old) -or [IO.File]::ReadAllText("$Cache\old.txt") -ne 'keep' -or
         [IO.File]::ReadAllText("$Cache\jaxe-cache\current.txt") -ne 'current') { throw 'Sibling merge failed' }
     # The picker only moves a shader cache, which these made-up files are not, or a place that a launcher gave.
-    [void][IO.Directory]::CreateDirectory("$Root\picked")
-    [IO.Directory]::Move($Cache, "$Root\picked\jaxe-cache")
-    $Cache = "$Root\picked\jaxe-cache"
+    [IO.Directory]::Move($Cache, "$Root\jaxe-cache")
+    $Cache = "$Root\jaxe-cache"
     $pick = "$Root\separate"
     & $picker
     if ($saved -ne 1 -or $Cache -ne "$pick\jaxe-cache" -or $Cache -ne $s.CacheDir -or
@@ -90,7 +89,8 @@ try {
         $script:asked += "$ArgumentList"
         if ($ArgumentList -match '^take-pipeline-lists "(.+)" "(.+)"$') {
             [void][IO.Directory]::CreateDirectory("$($Matches[2])\pipelines")
-            [IO.File]::Copy("$($Matches[1])\pipelines\drawn-pipelines.txt", "$($Matches[2])\pipelines\drawn-pipelines.txt")
+            # With a time of its own, as the engine writes it: of two alike either can be the last one.
+            [IO.File]::WriteAllText("$($Matches[2])\pipelines\drawn-pipelines.txt", [IO.File]::ReadAllText("$($Matches[1])\pipelines\drawn-pipelines.txt"))
         }
         $p = [pscustomobject]@{ Handle = 1; ExitCode = 0 }
         $p | Add-Member -MemberType ScriptMethod -Name WaitForExit -Value { $true } -PassThru
@@ -106,12 +106,12 @@ try {
     Initialize-Cache
     if ($asked.Count -ne 1 -or [IO.File]::ReadAllText("$Cache\pipelines\drawn-pipelines.txt") -ne 'key') { throw "Lists were not taken once - $asked" }
     if ([IO.File]::ReadAllText("$env:LOCALAPPDATA\jaxe\last-cache.txt").Trim() -ne $Cache) { throw 'The folder played with is not noted' }
-    $Cache = "$Root\newest"
+    $Cache = "$Root\jaxe-cache"
     Initialize-Cache
     if ($asked.Count -ne 2 -or $asked[1] -notmatch [regex]::Escape("$Root\new`"")) { throw "Took them from another folder - $asked" }
     Reset-Shaders
     Initialize-Cache
-    if ($asked.Count -ne 2) { throw 'Fix Shaders did not begin with nothing' }
+    if ($asked.Count -ne 2 -or @(Get-ChildItem -LiteralPath $Root -Directory -Filter 'cache-old-*').Count -ne 1) { throw 'Fix Shaders did not begin with nothing' }
     'PASS pipeline history taken once, from the last folder, and not after Fix Shaders'
 
     # All pipelines' blobs in one file beside their folder are copies of what is in it, and go with it.
