@@ -234,8 +234,8 @@
     --card-fill-hover: var(--sheen), color-mix(in srgb, var(--surface2) calc(var(--card-opacity) * 100%), transparent);
   }
 
-  /* The light of theme/light.ts: a bright edge with a soft bevel inside it, seen where the light falls and, weaker, on
-     the opposite side. The same panes as there. */
+  /* The light of theme/light.ts: a bright edge with a soft bevel inside it, seen where the light falls. The same
+     panes as there. */
   :where(.sidebar, .dock, .search, .window-buttons, .card, .value-box, .banner-box, .layout-pick, .page-actions .button.normal, .play, .toast-box) {
     position: relative;
   }
@@ -263,9 +263,7 @@
       content: "";
       opacity: var(--light);
       pointer-events: none;
-      mask-image:
-        radial-gradient(circle at var(--light-x) var(--light-y), #000 calc(var(--light-near) + 24px), rgb(0 0 0 / 55%) calc(var(--light-near) + 90px), transparent calc(var(--light-near) + 260px)),
-        radial-gradient(circle at calc(100% - var(--light-x)) calc(100% - var(--light-y)), rgb(0 0 0 / 60%) var(--light-near), transparent calc(var(--light-near) + 170px));
+      mask-image: radial-gradient(circle at var(--light-x) var(--light-y), #000 calc(var(--light-near) + 24px), rgb(0 0 0 / 55%) calc(var(--light-near) + 90px), transparent calc(var(--light-near) + 260px));
     }
   }
 

@@ -23,6 +23,8 @@ test("Glass draws the light on each pane's edge and keeps it out of the contents
   assert.ok(rule, "the selector covers the same panes as startLight");
   assert.match(rule, /& > \* \{\s+--light: 0;/);
   assert.match(rule, /&::before \{[^}]*opacity: var\(--light\);/);
+  assert.equal(rule.match(/radial-gradient\(/g).length, 1, "only where the pointer is, with no reflection on the other side");
+  assert.match(rule, /mask-image: radial-gradient\(circle at var\(--light-x\) var\(--light-y\),/);
 });
 
 /** A window with one pane, and one in each dialog or popup that opens. Frames come when the test says so. */
