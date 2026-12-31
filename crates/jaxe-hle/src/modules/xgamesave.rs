@@ -136,6 +136,19 @@ pub fn written() {
     wait_before(next);
 }
 
+/// [`written`] for a process that ends at once, a lost card's: for `limit` at most, as a
+/// save can be stuck. False if one is still being written then.
+pub fn written_within(limit: std::time::Duration) -> bool {
+    let t = turns();
+    let next = t.next;
+    let (_t, wait) = TURN_ENDED
+        .wait_timeout_while(t, limit, |t| {
+            t.waiting.first().is_some_and(|&first| first < next)
+        })
+        .unwrap_or_else(|e| e.into_inner());
+    !wait.timed_out()
+}
+
 /// Acquires [`saves_lock`] once every previously queued update is on disk.
 /// The caller, often a title thread, stands through that wait and through
 /// its own look at the folder: both are a save's to the freeze report.
@@ -2023,6 +2036,63 @@ mod async_save_tests {
     use super::*;
     use std::sync::Arc;
     use std::time::Duration;
+
+    /// The save the title handed over before the card was lost is there afterwards.
+    #[test]
+    fn a_lost_card_ends_the_process_after_the_save_being_written() {
+        const ROOT: &str = "JAXE_TEST_LOST_CARD";
+        let slot = |root: &Path| Container {
+            name: "slot".into(),
+            dir: container_dir(root, "slot"),
+            startup: StartupProfile::default(),
+        };
+        if let Some(root) = std::env::var_os(ROOT) {
+            let Container { name, dir, startup } = slot(Path::new(&root));
+            let update = Update {
+                name,
+                dir,
+                startup,
+                display: None,
+                changes: vec![("blob".into(), Some(b"last".to_vec()))],
+            };
+            let turn = Turn::take();
+            // What `submit_async` leaves to its worker, on a slow disk.
+            std::thread::spawn(move || {
+                turn.wait();
+                std::thread::sleep(Duration::from_millis(300));
+                write(&update);
+                drop(turn);
+            });
+            crate::modules::d3d12x::host_gpu_failed("test");
+        }
+        let root = std::env::temp_dir().join(format!("jaxe-lost-card-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(&root).unwrap();
+        let test = "modules::xgamesave::async_save_tests::\
+                    a_lost_card_ends_the_process_after_the_save_being_written";
+        let child = std::process::Command::new(std::env::current_exe().unwrap())
+            .args(["--exact", test])
+            .env(ROOT, &root)
+            .output()
+            .unwrap();
+        let blobs = read(&slot(&root), None);
+        let _ = std::fs::remove_dir_all(&root);
+        assert_eq!(
+            child.status.code(),
+            Some(0x887A_0005_u32 as i32),
+            "{child:?}"
+        );
+        assert_eq!(blobs, Ok(vec![("blob".to_string(), b"last".to_vec())]));
+    }
+
+    /// A save that never ends does not hold the process.
+    #[test]
+    fn a_stuck_save_is_waited_for_no_longer_than_asked() {
+        let stuck = Turn::take();
+        assert!(!written_within(Duration::from_millis(20)));
+        drop(stuck);
+        assert!(written_within(Duration::from_secs(60)));
+    }
 
     #[test]
     fn updates_are_written_in_order_and_seen_by_what_follows() {
