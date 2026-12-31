@@ -8297,6 +8297,10 @@ function Wait-GpuCheck([int]$limitS = 31) {
     } catch { Write-Verbose $_ } finally { $check.Dispose() }
 }
 
+# Whether the player chose how many threads build shaders, with the setting or an Advanced switch.
+function Test-OwnCompilers($s) {
+    $s.CompileThreads -in 'Max','Fewer','Few' -or "$($s.Extra)" -match '(^|;)\s*JAXE_PRELOAD_(THREADS|CPU|THREADS_HELD)='
+}
 function Start-Compile {
     # The launcher's own GPU check uses jaxe.exe too, and has no number any more once it was given up.
     $checkId = $script:barPid
@@ -8330,6 +8334,9 @@ function Start-Compile {
     foreach ($k in $l.Env.Keys) { Set-Item "env:$k" ([string]$l.Env[$k]) }
     $env:JAXE_LAUNCHER_DIR = $Root
     $env:JAXE_CACHE_DIR = $Cache; $env:JAXE_DATA_DIR = $DataRoot; $env:JAXE_GAME_DIR = $s.GameDir
+    # Nobody plays meanwhile, so the few threads that the processor's profile leaves for play are no limit here. How many
+    # the player chose is.
+    if (!(Test-OwnCompilers $s)) { $env:JAXE_PRELOAD_THREADS_HELD = 'auto' }
     $redirect = @{}
     try {
         $dir = [IO.Directory]::CreateDirectory((Join-Path $Root 'logs\compile'))
