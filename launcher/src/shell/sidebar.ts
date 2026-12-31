@@ -8,6 +8,8 @@ import { languageCode, t } from "../state/i18n.ts";
 import { schema } from "../state/schema.ts";
 import { account } from "./account.ts";
 
+const wordmark = new URL("../assets/bunt-wordmark.svg", import.meta.url).href;
+
 /** Counts of changed settings by page. */
 export type Counts = ReadonlyMap<string, number>;
 
@@ -68,7 +70,10 @@ export function sidebar(app: App) {
   const element = h(
     "aside",
     { class: "sidebar" },
-    h("div", { class: "logo", attrs: { "data-tauri-drag-region": "deep" } }, h("span", { class: "logo-box" }, "B"), h("span", { class: "logo-name" }, "BUNT")),
+    h("div", { class: "logo", attrs: { "data-tauri-drag-region": "deep" } },
+      h("span", { class: "logo-box", attrs: { "aria-hidden": true } }),
+      h("img", { class: "logo-name", attrs: { src: wordmark, alt: "BUNT" } }),
+    ),
     nav,
     h(
       "footer",

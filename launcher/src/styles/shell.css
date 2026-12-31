@@ -45,23 +45,32 @@
   display: grid;
   width: 32px;
   height: 32px;
+  flex: none;
   place-items: center;
-  border: 1.5px solid transparent;
-  border-radius: calc(var(--r2) * 9 / 8);
-  background:
-    linear-gradient(var(--accent-faint), var(--accent-faint)) padding-box,
-    linear-gradient(var(--side), var(--side)) padding-box,
-    var(--accent-grad) border-box;
-  color: var(--accent);
-  font-size: 20px;
-  font-weight: 700;
-  line-height: 1;
+  border: 1px solid var(--logo-line);
+  border-radius: var(--r2);
+  background: var(--logo-tile);
+  forced-color-adjust: none;
+}
+
+.logo-box::before {
+  width: 26px;
+  height: 26px;
+  background: url("../../src-tauri/icons/bunt.svg") center / contain no-repeat;
+  content: "";
+}
+
+:root[data-light] .logo-box::before,
+:root[data-light] .logo-name {
+  filter: brightness(0.7);
 }
 
 .logo-name {
+  display: block;
+  width: 90px;
+  height: 26px;
   margin-left: var(--s12);
-  font-size: 22px;
-  font-weight: 600;
+  object-fit: contain;
 }
 
 .nav {
