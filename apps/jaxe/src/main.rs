@@ -370,6 +370,8 @@ mod held_tests {
     fn launcher() -> Vec<(&'static str, String)> {
         let source = include_str!("../../../launcher/src-tauri/src/launch/holds.rs");
         let body = source.split("fn hold(").nth(1).unwrap().split("fn card_gb").next().unwrap();
+        // (The list for the RX 9000 is a constant there.)
+        let rdna4 = source.split("const RDNA4: &str = \"").nth(1).unwrap().split('"').next().unwrap();
         let mut held = Vec::new();
         for call in body.split("self.hold_at(").skip(1) {
             let mut words = call.split(')').next().unwrap().split(',').map(str::trim);
@@ -380,7 +382,10 @@ mod held_tests {
                 "JAXE_ALIAS_SHARE" => assert_eq!(value, "share"),
                 "JAXE_ROAD_GRADIENTS" => assert_eq!(value, "road"),
                 "JAXE_SMEM_VEC" => assert_eq!(value, "\"0\""),
-                "JAXE_RDNA4" => held.push((name, format!("{},place", value.trim_matches('"')))),
+                "JAXE_RDNA4" => {
+                    assert_eq!(value, "RDNA4");
+                    held.push((name, format!("{rdna4},place")));
+                }
                 _ => held.push((name, value.trim_matches('"').to_owned())),
             }
         }
