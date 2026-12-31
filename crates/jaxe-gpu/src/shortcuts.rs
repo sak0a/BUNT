@@ -22,6 +22,9 @@ pub(crate) enum Cut {
     /// Of those, one submitted before any build of it was: its rays find an empty top level, as
     /// they would on the console.
     RaysFirst,
+    /// A call for ray tracing structures had a count that went on past the memory
+    /// its descriptions lie in, or one no call can have: none of that one is built.
+    StructuresUnread,
     /// A present found its queue at a wait that was not met (`crate::queue`).
     PresentHeld,
     /// The queue ran past a memory value nothing had stored or was to store.
@@ -78,6 +81,7 @@ pub(crate) fn report() {
         rays_given_nothing = counted(RaysEmpty),
         rays_ahead_of_a_build = counted(RaysAhead),
         rays_before_any_build = counted(RaysFirst),
+        structures_not_described = counted(StructuresUnread),
         presents_at_a_wait = counted(PresentHeld),
         values_passed = counted(ValuePassed),
         fences_passed = counted(FencePassed),
