@@ -99,18 +99,21 @@ try {
     $pe32 = 'Error: unsupported image: expected PE32+, found Pe32'
     $write = 'Error: writing C:\Users\Private User\cache\jaxe-image-1234abcdef567890.tmp'
     $full = "$write`r`n`r`nCaused by:`r`n    Speicherplatz fehlt. (os error 112)"
+    $noPage = "Error: no page near the image`r`n`r`nCaused by:`r`n    Auslagerungsdatei zu klein."
     foreach ($other in 'Error: unsupported image: expected PE32+, found Elf64',
                        'Error: writing C:\data\save.tmp (os error 112)',
                        "Error: creating D:\data\storage`n`nCaused by:`n    Disk full (os error 112)",
                        "Error: writing D:\data\save.tmp`n`nCaused by:`n    Disk full (os error 112)",
                        "Error: reading a file`nwarning: write failed (os error 112)",
                        "$write`n`nCaused by:`n    Access denied (os error 5)`nwarning: (os error 112)",
-                       "$write (os error 1455)", "warning: $write (os error 112)") {
+                       "$write (os error 1455)", "warning: $write (os error 112)",
+                       'Error: no free page near the image', "$noPage (os error 87)`nwarning: (os error 1455)") {
         if (Get-LaunchDiagnosis $other) { throw "Unrelated launch error misclassified: $other" }
     }
     foreach ($case in @(
         @{ Log=$pe32; Match='64-bit.*game' },
         @{ Log=$full; Match='cache.*112' },
+        @{ Log="$noPage (os error 1455)"; Match='commit limit.*1455' },
         @{ Log='Error: unknown'; Match='0x00000001' }
     )) {
         $known = $case.Log -ne 'Error: unknown'

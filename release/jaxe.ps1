@@ -8348,6 +8348,9 @@ function Get-LaunchDiagnosis([string]$tail, [string]$commitPrefix = '', [ref]$re
     } elseif ($tail -match '(?im)^Error: writing (?:[^\r\n]*[\\/])?jaxe-image-[0-9a-f]{16}\.tmp(?:[ \t]*\r?\n(?:[ \t]*\r?\n)?Caused by:\r?\n[ \t]+|: )[^\r\n]*\(os error 112\)[ \t]*\r?$') {
         $diagnosis = TL 'msg.cacheFull' 'The cache drive is full (Windows error 112). Free space on the drive containing the Jaxe cache and try again.'
         if ($reportSummary) { $reportSummary.Value = 'Game image cache drive full (Windows error 112)' }
+    } elseif ($tail -match '(?im)^Error: no page near the image[ \t]*\r?\n(?:[ \t]*\r?\n)?Caused by:\r?\n[ \t]+[^\r\n]*\(os error 1455\)[ \t]*\r?$') {
+        $diagnosis = TL 'msg.commitLimit' 'Windows reached its memory commit limit (error 1455). Close other applications and check available disk space and paging file settings before retrying.'
+        if ($reportSummary) { $reportSummary.Value = 'Windows memory commit limit reached at startup (Windows error 1455)' }
     } elseif ($tail -match '(?im)^Error: Jaxe requires D3D12 enhanced barriers \(0x887A0004\)\.\s*$') {
         $diagnosis = TL 'msg.enhancedBarriers' 'BUNT requires Direct3D 12 enhanced barriers. Update your graphics driver or select a compatible GPU, then restart BUNT.'
     } elseif ($tail -match 'no compatible hardware adapter selected; D3D12 returned a software adapter') {

@@ -81,6 +81,10 @@ pub fn diagnosis(tail: &str, commit: &str) -> Vec<Text> {
         r"(?:[ \t]*\r?\n(?:[ \t]*\r?\n)?Caused by:\r?\n[ \t]+|: )",
         r"[^\r\n]*\(os error 112\)[ \t]*\r?$",
     ));
+    static NO_PAGE: LazyLock<Regex> = pattern!(concat!(
+        r"(?im)^Error: no page near the image[ \t]*\r?\n(?:[ \t]*\r?\n)?Caused by:\r?\n[ \t]+",
+        r"[^\r\n]*\(os error 1455\)[ \t]*\r?$",
+    ));
     static STALLED: LazyLock<Regex> =
         pattern!(r"(?im)^Error: precompile stalled during [^\r\n]* after 60s without progress\b");
     static RUNTIME: LazyLock<Regex> =
@@ -105,7 +109,9 @@ pub fn diagnosis(tail: &str, commit: &str) -> Vec<Text> {
     if DISK_FULL.is_match(tail) {
         return vec![text!("reports.diskFull")];
     }
-    let simple = if BARRIERS.is_match(tail) {
+    let simple = if NO_PAGE.is_match(tail) {
+        text!("msg.commitLimit")
+    } else if BARRIERS.is_match(tail) {
         text!("msg.enhancedBarriers")
     } else if SOFTWARE.is_match(tail) {
         text!("msg.softwareAdapter")

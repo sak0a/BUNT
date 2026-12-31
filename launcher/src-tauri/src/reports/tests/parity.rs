@@ -107,6 +107,8 @@ fn lines(count: usize, folder: &str) -> Vec<String> {
 const STATES: &[&str] = &[
     "Error: no table of the pieces' functions for this build (pieces): streamed buffers cannot be bound",
     "Error: no table of the pieces' functions for this build (pieces): streamed buffers cannot be bound (build 0123456789ABCDEF)",
+    "Error: no page near the image\r\n\r\nCaused by:\r\n    no memory (os error 1455)",
+    "Error: no page near the image\r\n\r\nCaused by:\r\n    not that (os error 87)",
     "Error: Jaxe requires D3D12 enhanced barriers (0x887A0004).",
     "Error: Jaxe requires D3D12 enhanced barriers (0x887A0005).",
     "Error: Jaxe could not initialize Direct3D 12 (0x887A0004).",
@@ -150,7 +152,8 @@ fn texts_are_made_safe_as_in_the_powershell_launcher() {
         for b in STATES {
             states.push((format!("{a}\r\n{b}"), String::new()));
             states.push(((*a).to_owned(), format!("{b}\n")));
-            states.push((format!("{a}\n{a}\nx {b}\n{}", STATES[17]), String::new()));
+            let failed = " memory allocation of 3998691 bytes failed";
+            states.push((format!("{a}\n{a}\nx {b}\n{failed}"), String::new()));
         }
     }
     cases["diagnoses"] = states

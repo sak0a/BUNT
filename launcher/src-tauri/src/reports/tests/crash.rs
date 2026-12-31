@@ -432,6 +432,8 @@ fn only_loader_errors_get_fixed_image_and_cache_summaries() {
     for tail in [
         "Error: unsupported image: expected PE32+, found Pe32Plus",
         "Error: writing other.tmp: full (os error 112)",
+        "Error: no free page near the image",
+        "Error: no page near the image\r\n\r\nCaused by:\r\n    not that (os error 87)\nwarning: (os error 1455)",
         "Error: writing jaxe-image-0123456789abcdef.tmp\nWarning: unrelated (os error 112)",
         "Error: creating C:\\data\\0123ABCD\\storage: denied (os error 5)",
         "Error: creating C:\\cache\\images: not there (os error 3)",
@@ -439,6 +441,10 @@ fn only_loader_errors_get_fixed_image_and_cache_summaries() {
     ] {
         assert!(crate::reports::diagnosis(tail, "", None).is_empty());
     }
+    let refused =
+        "Error: no page near the image\r\n\r\nCaused by:\r\n    no memory (os error 1455)\r\n";
+    let told = crate::reports::diagnosis(refused, "", None);
+    assert!(told[0].english().contains("commit limit (error 1455)"));
 }
 
 /// Smart App Control refuses a file: the engine never runs, and its log stays empty or is not there.
