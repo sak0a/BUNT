@@ -45,6 +45,14 @@ Either one makes Jaxe translate every shader again under a key of its own. The o
 
 Counters report requests before sampler filtering. They cannot establish the exact physical mip fetched. Missing observations never force eviction. The counters cost four bytes per title slot per view heap plus CPU tracking and may introduce atomic contention. Check frame times and memory pressure with the same route and prepared caches.
 
+## Card memory
+
+These save memory of the card and change nothing in the picture. They are off. Every 10 seconds the log says what each pool holds and what no pool names. Where the automatic memory management is off, set `JAXE_VRAM_TRACE=1` for that.
+
+| Trial | Prerequisite | What changes |
+|---|---|---|
+| `JAXE_LIST_TIGHT=1` | None | Every command list keeps a buffer of 256 bytes for its indirect work, which the card gives 64 KiB or, on a Radeon, 256 KiB. With the switch they lie together, on 4 KiB pages where the card has them. Search for `lists' indirect budgets` and `list_budgets`. |
+
 ## Replay one screen lighting pass
 
 With a supported SDR screen lighting tier active, set `JAXE_CAPTURE_LIGHT_AT` to a presentation frame number and `JAXE_CAPTURE_LIGHT` to a new local file. The file is created only if the lighting pass runs on that frame. Existing files are never replaced. Wait for `screen lighting capture saved`, then run `jaxe replay-light <file>`.

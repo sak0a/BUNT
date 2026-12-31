@@ -17814,6 +17814,7 @@ impl HostList {
         if c.is_none() {
             let buffer = host.uav_buffer(Pool::Bind, SIZE)?;
             name(&buffer, || "list constants on the card".into());
+            crate::heaps::copies::LIST_CONSTANTS.fetch_add(1, Ordering::Relaxed);
             *c = Some((buffer, 0, false));
         }
         let (buffer, used, readable) = c.as_mut()?;
@@ -18345,7 +18346,7 @@ impl HostList {
             .budget
             .get_or_init(|| {
                 let host = host()?;
-                if !crate::heaps::copies::lists_packed(host) {
+                if crate::heaps::copies::lists(host) == crate::heaps::copies::Lists::Apart {
                     let (b, d) = host.shared_buffer(Pool::Bind, 256)?;
                     return Some((b, d as usize));
                 }
@@ -18437,6 +18438,7 @@ impl HostList {
         let buffer = crate::heaps::copies::list_buffer(host, 256)
             .or_else(|| host.uav_buffer(Pool::Bind, 256))?;
         name(&buffer, || "indirect budget".to_owned());
+        crate::heaps::copies::LIST_BUDGETS.fetch_add(1, Ordering::Relaxed);
         Some(buffer)
     }
 
@@ -18539,7 +18541,8 @@ impl HostList {
         }
         let prev = slot.as_ref().map_or(0, |(_, cap)| *cap);
         let host = host()?;
-        let alloc = arguments_room(prev, size, crate::heaps::copies::lists_packed(host))?;
+        let pages = crate::heaps::copies::lists(host) == crate::heaps::copies::Lists::Pages;
+        let alloc = arguments_room(prev, size, pages)?;
         // A piece of a heap of ours (`crate::heaps`): a clamp writes a place
         // of it before the execution it is for fetches there.
         let buffer = crate::heaps::copies::list_buffer(host, alloc)
@@ -25161,7 +25164,7 @@ fn rdna4_idle_geometry_unmap_orders_the_next_copy() {
 
 /// The bytes of a list's next argument buffer ([`HostList::indirect_scratch`]):
 /// room for `size`, at least twice the last one's (`prev`). In 4 KiB pages
-/// where lists are `packed` and it stays under 64 KiB, else in steps of that.
+/// where lists are `packed` on them and it stays under 64 KiB, else in steps of that.
 fn arguments_room(prev: u64, size: u64, packed: bool) -> Option<u64> {
     const STEP: u64 = 64 << 10;
     let room = prev.saturating_mul(2).max(size).max(1);
