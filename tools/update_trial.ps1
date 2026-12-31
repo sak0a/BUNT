@@ -198,6 +198,8 @@ function Get-List([string]$folder, [string[]]$parts = @('data', 'save-identities
     @($lines | Sort-Object)
 }
 function Assert-Same($expected, $real, [string]$what) {
+    # An empty list from a function is nothing at all, and that is no line either.
+    $expected, $real = $expected, $real | ForEach-Object { , @($_ | Where-Object { $null -ne $_ }) }
     $different = @(Compare-Object @($expected) @($real) | Select-Object -First 6 | ForEach-Object { "$($_.SideIndicator) $($_.InputObject)" })
     if ($different.Count) { throw "$what is not the same:`n  $($different -join "`n  ")" }
 }
@@ -230,7 +232,7 @@ function Show-State([string]$name) {
         $title = (Get-Process -Id $program.ProcessId -ErrorAction Ignore | Select-Object -ExpandProperty MainWindowTitle -ErrorAction Ignore)
         Write-Host "  $($program.Name) $($program.ProcessId) [$title]: $($program.CommandLine)"
     }
-    $listeners = Get-NetTCPConnection -LocalPort $port -ErrorAction Ignore | ForEach-Object { "$($_.LocalAddress) $($_.State) by $($_.OwningProcess)" }
+    $listeners = Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction Ignore | ForEach-Object { "$($_.LocalAddress) $($_.State) by $($_.OwningProcess)" }
     Write-Host "  port ${port}: $(if ($listeners) { $listeners -join ', ' } else { 'closed' })"
     & node $node $port state 2>&1 | ForEach-Object { Write-Host "  $_" }
     try {
@@ -245,10 +247,13 @@ function Show-State([string]$name) {
         } finally { $drawing.Dispose(); $picture.Dispose() }
     } catch { Write-Host "  no picture: $_" }
 }
-function Close-Launcher {
+# With -Working while a question is open: then the launcher asks whether to stop, and a player says yes.
+function Close-Launcher([switch]$Working) {
     foreach ($own in @(Get-Own 'BUNT.exe')) {
         $process = Get-Process -Id $own.ProcessId -ErrorAction Ignore
-        if ($process -and $process.CloseMainWindow()) { [void]$process.WaitForExit(20000) }
+        if (!$process -or !$process.CloseMainWindow()) { continue }
+        if ($Working) { Invoke-Window answer (Get-Text 'app.closeWorking') (Get-Text 'ui.btn.Yes') 20 }
+        [void]$process.WaitForExit(20000)
     }
     if (@(Get-Own 'BUNT.exe').Count) { throw 'BUNT.exe does not close.' }
     # What the web view and the launcher's checks still have open.
@@ -288,9 +293,18 @@ function Assert-NotCopied($pc, $before) {
 }
 $copied = 'saves.homeCopied'
 $ok = Get-Text 'app.ok'
-function Move-Cache([string]$to) {
-    if ($to) { Invoke-Window sees $to 60 }
-    Invoke-Window answer (Get-Text 'shaders.ownAskMore') (Get-Text 'shaders.ownMove') 60
+# The question about the cache, which comes right after the message about the saves. Either answer is written down.
+function Answer-Cache($pc, [string]$button) {
+    Invoke-Window answer (Get-Text 'shaders.ownAskMore') (Get-Text $button) 60
+    Wait-For { [IO.File]::Exists("$($pc.Bunt)\own-cache.txt") } 60 'The answer about the cache was not taken.'
+}
+function Assert-Moved($pc, $cache) {
+    Assert-True (![IO.Directory]::Exists("$($pc.Jaxe)\cache")) "Jaxe's cache has moved"
+    Assert-Same $cache (Get-List $pc.Bunt 'cache') 'the cache'
+}
+function Assert-Stayed($pc, $cache) {
+    Assert-Same $cache (Get-List $pc.Jaxe 'cache') "Jaxe's cache"
+    Assert-Same @() (Get-List $pc.Bunt 'cache') "BUNT's cache"
 }
 
 $old = "$Packages\old"
@@ -314,7 +328,7 @@ $all = [ordered]@{
         $server = Start-Update $pc $newZip
         try {
             Invoke-Window answer (Get-Text $copied) $ok 300
-            Move-Cache
+            Answer-Cache $pc 'shaders.ownMove'
             Invoke-Window quiet 10
         } finally { Stop-Update $pc $server }
         Assert-Same (Get-Install ([pscustomobject]@{ Install = $new.FullName })) (Get-Install $pc) 'the installed version'
@@ -322,8 +336,7 @@ $all = [ordered]@{
         Assert-True (![IO.Directory]::Exists("$($pc.Install)\.jaxe-update")) 'nothing of the update is left'
         Assert-Same $mine (Get-Mine $pc) "what is the player's in the install"
         Assert-Copied $pc $before
-        Assert-True (![IO.Directory]::Exists("$($pc.Jaxe)\cache")) "Jaxe's cache has moved"
-        Assert-Same $cache (Get-List $pc.Bunt 'cache') 'the cache'
+        Assert-Moved $pc $cache
         Close-Launcher
         # The next start says nothing and changes nothing.
         $after = Get-List $pc.Bunt
@@ -333,9 +346,9 @@ $all = [ordered]@{
         Assert-Same $before (Get-List $pc.Jaxe) "Jaxe's folder after the second start"
         Assert-Same $after (Get-List $pc.Bunt) "BUNT's folder after the second start"
     })
-    '2' = @('a game that runs, and one that ended two seconds before', {
+    '2' = @('a game that runs, one that ended two seconds before, and a cache that stays with Jaxe', {
         $pc = New-Pc 'r2' $new
-        $before = Get-List $pc.Jaxe
+        $before = Get-List $pc.Jaxe; $cache = Get-List $pc.Jaxe 'cache'
         $game = "$($pc.Root)\game\jaxe.exe"
         Copy-Item "$env:SystemRoot\System32\PING.EXE" $game
         [void](Start-Program $pc $game @('-n', '600', '127.0.0.1'))
@@ -348,12 +361,18 @@ $all = [ordered]@{
         Start-Sleep -Seconds 2
         Start-Launcher $pc
         Invoke-Window answer (Get-Text $copied) $ok 180
-        Assert-Copied $pc $before
+        Answer-Cache $pc 'shaders.ownLeave'
+        Invoke-Window quiet 5
         Close-Launcher
+        Start-Launcher $pc
+        Invoke-Window quiet 10
+        Close-Launcher
+        Assert-Copied $pc $before
+        Assert-Stayed $pc $cache
     })
-    '3' = @('BUNT.exe is killed during the copy', {
+    '3' = @('BUNT.exe is killed during the copy, and closed with the question about the cache open', {
         $pc = New-Pc 'r3' $new
-        $before = Get-List $pc.Jaxe
+        $before = Get-List $pc.Jaxe; $cache = Get-List $pc.Jaxe 'cache'
         [void](Start-Program $pc "$($pc.Install)\BUNT.exe" @())
         Wait-For {
             $begun = Get-ChildItem -LiteralPath $pc.Bunt -Force -Filter '.from-jaxe-*' -ErrorAction Ignore | Get-ChildItem -Recurse -File -Force -ErrorAction Ignore
@@ -363,12 +382,23 @@ $all = [ordered]@{
         Assert-NotCopied $pc $before
         Start-Launcher $pc
         Invoke-Window answer (Get-Text $copied) $ok 180
+        Invoke-Window sees (Get-Text 'shaders.ownAskMore') 60
+        Close-Launcher -Working
+        # Nothing is decided and nothing half done.
         Assert-Copied $pc $before
+        Assert-Stayed $pc $cache
+        Assert-Same @() @(Get-ChildItem -LiteralPath $pc.Bunt -Force -Filter '*cache*' | ForEach-Object Name) 'what is written down about the cache'
+        # The next start asks that again, and nothing else.
+        Start-Launcher $pc
+        Answer-Cache $pc 'shaders.ownMove'
+        Invoke-Window quiet 5
         Close-Launcher
+        Assert-Copied $pc $before
+        Assert-Moved $pc $cache
     })
     '4' = @('another program has a save open', {
         $pc = New-Pc 'r4' $new
-        $before = Get-List $pc.Jaxe
+        $before = Get-List $pc.Jaxe; $cache = Get-List $pc.Jaxe 'cache'
         $held = [IO.File]::Open("$($pc.Jaxe)\data\$title\saves\$account\SARC0001~f3a9b5e1a0576e49\v6\0", 'Open', 'Read', 'None')
         try {
             Start-Launcher $pc
@@ -377,8 +407,10 @@ $all = [ordered]@{
         } finally { $held.Dispose() }
         Invoke-Window answer (Get-Text 'saves.homeFailed') (Get-Text 'app.retry') 10
         Invoke-Window answer (Get-Text $copied) $ok 180
-        Assert-Copied $pc $before
+        Answer-Cache $pc 'shaders.ownMove'
         Close-Launcher
+        Assert-Copied $pc $before
+        Assert-Moved $pc $cache
     })
     '5' = @("Jaxe's folder on another drive, there and away", {
         New-Drive
@@ -391,8 +423,8 @@ $all = [ordered]@{
         Mount-Drive
         Invoke-Window answer (Get-Text 'saves.homeAway') (Get-Text 'app.retry') 10
         Invoke-Window answer (Get-Text $copied) $ok 180
-        Move-Cache "${letter}:\BUNT-cache"
-        Wait-For { [IO.File]::Exists("$($pc.Bunt)\own-cache.txt") } 60 'The cache did not move.'
+        Invoke-Window sees "${letter}:\BUNT-cache" 60
+        Answer-Cache $pc 'shaders.ownMove'
         Assert-Copied $pc $before
         Assert-True ([IO.File]::ReadAllText("$($pc.Bunt)\own-cache.txt").Contains("${letter}:\BUNT-cache")) 'own-cache.txt names the folder'
         Assert-True (![IO.Directory]::Exists("${letter}:\jaxe\cache")) "Jaxe's cache has moved"
@@ -407,18 +439,25 @@ $all = [ordered]@{
         $server = Start-Update $pc $brokenZip
         try { Invoke-Window answer (Get-Text 'updates.exited') $ok 300 } finally { Stop-Update $pc $server }
         Assert-Same $install (Get-Install $pc) 'the version that was put back'
-        Assert-True (![IO.Directory]::Exists("$($pc.Install)\.jaxe-update")) 'nothing of the update is left'
         Assert-NotCopied $pc $before
+        # Windows lets nobody delete a program that runs. The old launcher was moved into this folder when the new one took
+        # its place, and still runs from there. So the rest of the update goes with its next start.
+        $rest = "$($pc.Install)\.jaxe-update"
+        Assert-True (![IO.File]::Exists("$rest\journal.json")) 'the update is taken back to the end'
+        $files = @(Get-ChildItem -LiteralPath $rest -Recurse -File -Force -ErrorAction Ignore)
+        Write-Host "  left until the next start: $($files.Count) files, $([int](($files | Measure-Object Length -Sum).Sum / 1MB)) MB"
         Close-Launcher
         Start-Launcher $pc
+        Wait-For { ![IO.Directory]::Exists($rest) } 30 'The next start does not take away the rest of the update.'
         Invoke-Window quiet 10
         Close-Launcher
+        Assert-Same $install (Get-Install $pc) 'the version after the next start'
     })
     '7' = @('the old version once more in between', {
         $pc = New-Pc 'r7' $new
         Start-Launcher $pc
         Invoke-Window answer (Get-Text $copied) $ok 180
-        Move-Cache
+        Answer-Cache $pc 'shaders.ownMove'
         Invoke-Window quiet 5
         Close-Launcher
         Copy-Version $old $pc
@@ -436,7 +475,7 @@ $all = [ordered]@{
         Assert-Same $ours (Get-List $pc.Bunt) "BUNT's folder"
     })
 }
-foreach ($key in $copied, 'saves.homeFailed', 'saves.homeAway', 'saves.newer', 'shaders.ownAskMore', 'shaders.ownMove', 'updates.exited', 'updates.stays') { [void](Get-Text $key) }
+foreach ($key in $copied, 'saves.homeFailed', 'saves.homeAway', 'saves.newer', 'shaders.ownAskMore', 'shaders.ownMove', 'shaders.ownLeave', 'app.closeWorking', 'updates.exited', 'updates.stays') { [void](Get-Text $key) }
 if ((Get-Process jaxe, jaxe-rx6000, BUNT -ErrorAction Ignore)) { throw 'A launcher or a game runs already.' }
 [void][IO.Directory]::CreateDirectory($Work)
 $failed = @()

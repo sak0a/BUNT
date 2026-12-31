@@ -87,6 +87,10 @@ foreach ($case in @(@('a', 'b'), @('a', 'b'), $true), @(@('a', 'b'), @('a', 'b',
     $end = Get-End { Assert-Same $case[0] $case[1] 'the list' }
     if (($end -eq 'fine') -ne $case[2]) { throw "[$($case[0])] and [$($case[1])]: $end" }
 }
+function Get-Nothing { @() }
+Assert-Text 'fine' (Get-End { Assert-Same @() (Get-Nothing) 'nothing' }) 'a function that gives back an empty list'
+Assert-Text 'fine' (Get-End { Assert-Same (Get-Nothing) (Get-Nothing) 'nothing' }) 'two of them'
+if ((Get-End { Assert-Same @('a') (Get-Nothing) 'one' }) -eq 'fine') { throw 'one line and nothing count as the same' }
 
 # A window that never answers is not a quiet one.
 $node = "$PSScriptRoot/update_trial_window.mjs"

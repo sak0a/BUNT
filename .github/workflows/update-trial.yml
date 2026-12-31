@@ -132,7 +132,7 @@ jobs:
           # Windows PowerShell takes no path of more than 260 characters, and those of the saves are long.
           $env:TEMP = $env:TMP = (New-Item -ItemType Directory -Force "$env:SystemDrive\t").FullName
           Set-Location launcher\src-tauri
-          foreach ($what in @('--lib', '--', 'saves::', 'shaders::', 'start::windowless'), @('--test', 'command_line')) {
+          foreach ($what in @('--lib', '--', 'saves::', 'shaders::', 'start::windowless', 'updates::swap::tests::the_running'), @('--test', 'command_line')) {
             cargo test --locked @what | Tee-Object -Variable said
             # A filter that finds nothing ends well too.
             if ($LASTEXITCODE -or !($said -match '^test result: ok\. [1-9]')) { $failed += "cargo test $what" }
