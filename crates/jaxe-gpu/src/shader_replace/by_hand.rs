@@ -78,6 +78,11 @@ pub(super) fn fits(hash: &str, host: &HostShader) -> bool {
             64,
         ),
         "5cf00dc39042edaf" => (&[(4, 0, table, 0), (5, 1, table, 0)], 4, 32),
+        "71883e40620a567a" => (
+            &[(4, 0, table, 0), (5, 1, table, 0), (10, 0, base, 0)],
+            0,
+            64,
+        ),
         _ => return false,
     };
     let mut have: Vec<_> = host

@@ -3,7 +3,10 @@
 // t252 and the bytes a raw view begins early in t253. For programs with these two tables alone.
 #include "../view_heap_layout.hlsli"
 
-cbuffer UserData : register(b0, space0) { uint4 ud[2]; };
+#ifndef USER_ROWS
+#define USER_ROWS 2 // Of four dwords each.
+#endif
+cbuffer UserData : register(b0, space0) { uint4 ud[USER_ROWS]; };
 ByteAddressBuffer tableLists : register(t252, space1);
 ByteAddressBuffer viewShifts : register(t253, space1);
 
