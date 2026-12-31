@@ -16,7 +16,8 @@
 //! takes a resource into use by a barrier from the undefined layout, with
 //! the discard flag or a clear behind it for a texture, and at that barrier
 //! puts every resource that shares a page with it back to undefined
-//! (`crate::barriers` passes them unchanged), which is what D3D12 asks of
+//! (`crate::barriers` passes them unchanged, but for the discard a texture's
+//! first use may lack, `crate::barriers::first_use`), which is what D3D12 asks of
 //! resources that share memory. Two resources the title does not have
 //! share get no such barriers between them, however far apart their passes
 //! are, so they never overlap here. The title's pages cannot be followed
@@ -633,7 +634,8 @@ fn lay_out(
     LAST[0].store(ones.len() as u64, Relaxed);
     LAST[1].store(own, Relaxed);
     LAST[2].store(held, Relaxed);
-    tracing::debug!(
+    // (In every log: with sharing on it says what sharing saves, once a placement of the pool.)
+    tracing::info!(
         "alias pool: {:#x}+{:#x} laid out on the host: {} members of {} with pages under them, {} MB with memory of its \
          own each, {} MB in {} heap(s), members overlapping only where the title has them share a page",
         range.0,

@@ -17299,6 +17299,17 @@ impl HostList {
         }
     }
 
+    /// Whether a barrier of the title's earlier in this list has taken flattened `subresource` of
+    /// `copy` into use.
+    pub(crate) fn took_into_use(&self, copy: &std::sync::Arc<crate::resource::HostTexture>, subresource: u32) -> bool {
+        let entries = self.entries.lock().unwrap_or_else(|e| e.into_inner());
+        entries.iter().any(|(held, sub, layout)| {
+            *layout != crate::barriers::LAYOUT_UNDEFINED
+                && std::sync::Arc::ptr_eq(held, copy)
+                && crate::barriers::subresource_in_range(copy.shape(), *sub, subresource)
+        })
+    }
+
     /// The host layout `copy` is in at this point of the list's recording:
     /// the layouts the lists submitted so far left it in
     /// ([`crate::resource::HostTexture::layouts`]) with this list's own

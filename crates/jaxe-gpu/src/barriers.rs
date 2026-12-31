@@ -59,7 +59,9 @@
 //!   the twin to the depth texture ([`Read::twins`]). The entry's sync
 //!   and access are also passed as a global barrier, which orders the
 //!   twin's writes and reads: the texture barrier does not name the twin.
-//! - Everything else, the subresource range and the flags, is the title's.
+//! - Everything else, the subresource range and the flags, is the title's. Only the first barrier
+//!   that takes a texture of the alias pool's shared heap into use is given the discard where the
+//!   title leaves it out ([`first_use`]).
 //!
 //! What the layer records of its own on a title texture outside these: at
 //! a submission, ahead of or behind its lists (uploads, the copy back of
@@ -87,6 +89,7 @@ use windows::Win32::Graphics::Direct3D12::{
 };
 use windows::core::Interface;
 
+pub(crate) mod first_use;
 pub(crate) mod legacy;
 mod native_ranges;
 #[cfg(test)]
@@ -2584,6 +2587,10 @@ fn record_groups(
         if !order_fix {
             cross_dedup_textures(list, read);
             range_dedup_textures(read);
+        }
+        // Ahead of the zeros, which go by the flag it gives.
+        if !read.textures.is_empty() && first_use::on() {
+            first_use::discard(list, read);
         }
         if alias_zero_discard() && list.kind == crate::allocators::DIRECT {
             for (idx, (tex, say)) in read

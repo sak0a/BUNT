@@ -60,7 +60,11 @@ static QUEUE: std::sync::LazyLock<Table> = std::sync::LazyLock::new(|| {
 static FENCE: std::sync::LazyLock<Table> = std::sync::LazyLock::new(|| {
     let mut methods = counted();
     // SAFETY: as above, a fence's table being the shorter.
-    unsafe { (*methods.0.as_mut_ptr().cast::<ID3D12Fence_Vtbl>()).GetCompletedValue = reached };
+    unsafe {
+        let table = methods.0.as_mut_ptr().cast::<ID3D12Fence_Vtbl>();
+        (*table).GetCompletedValue = reached;
+        (*table).SetEventOnCompletion = awaited;
+    }
     methods
 });
 
@@ -122,6 +126,16 @@ fn told(queue: usize, what: Told) {
 
 unsafe extern "system" fn reached(this: *mut c_void) -> u64 {
     object_at(this).reached.load(Ordering::Acquire)
+}
+
+/// Somebody waits for a value: the card has run what it is behind.
+unsafe extern "system" fn awaited(this: *mut c_void, value: u64, event: windows::Win32::Foundation::HANDLE) -> HRESULT {
+    object_at(this).reached.fetch_max(value, Ordering::AcqRel);
+    if !event.is_invalid() {
+        // SAFETY: the waiter's event.
+        unsafe { windows::Win32::System::Threading::SetEvent(event) }.unwrap();
+    }
+    S_OK
 }
 
 unsafe extern "system" fn signal(this: *mut c_void, fence: *mut c_void, value: u64) -> HRESULT {
@@ -271,12 +285,16 @@ impl Played {
     }
 }
 
-/// A device of which command lists and allocators can be had. The lists keep their global barriers and nothing else
-/// may be recorded into them.
+/// A texture barrier: the resource, its layouts before and after, and its flags.
+pub(crate) type Layouts = (usize, [u32; 2], u32);
+
+/// A device of which command lists and allocators can be had. The lists keep their barriers and nothing else may be
+/// recorded into them.
 #[repr(C)]
 struct List {
     table: *const c_void,
     globals: Mutex<Vec<crate::barriers::Global>>,
+    textures: Mutex<Vec<Layouts>>,
 }
 
 const LARGEST: usize = 256;
@@ -320,6 +338,7 @@ static DEVICE: std::sync::LazyLock<Large> = std::sync::LazyLock::new(|| {
     // SAFETY: as above.
     unsafe {
         (*table).base__.base__.base__.base__.CreateCommandList = create_list;
+        (*table).base__.base__.base__.base__.GetDeviceRemovedReason = there;
         (*table).CreateCommandList1 = create_closed_list;
     }
     methods
@@ -331,20 +350,35 @@ unsafe extern "system" fn list_close(_: *mut c_void) -> HRESULT {
 
 unsafe extern "system" fn list_reset(this: *mut c_void, _: *mut c_void, _: *mut c_void) -> HRESULT {
     // SAFETY: one of our lists, which live for ever.
-    unsafe { &*this.cast::<List>() }.globals.lock().unwrap().clear();
+    let list = unsafe { &*this.cast::<List>() };
+    list.globals.lock().unwrap().clear();
+    list.textures.lock().unwrap().clear();
     S_OK
 }
 
 unsafe extern "system" fn list_barrier(this: *mut c_void, n: u32, groups: *const D3D12_BARRIER_GROUP) {
     // SAFETY: as above; `n` groups stand at `groups`, each of its own count and kind.
     unsafe {
-        let mut kept = (*this.cast::<List>()).globals.lock().unwrap();
+        let list = &*this.cast::<List>();
         for g in std::slice::from_raw_parts(groups, n as usize) {
+            let count = g.NumBarriers as usize;
+            if g.Type == D3D12_BARRIER_TYPE_TEXTURE {
+                let of = std::slice::from_raw_parts(g.Anonymous.pTextureBarriers, count);
+                list.textures.lock().unwrap().extend(of.iter().map(|t| {
+                    let resource = t.pResource.as_ref().map_or(0, |r| r.as_raw() as usize);
+                    (resource, [t.LayoutBefore.0 as u32, t.LayoutAfter.0 as u32], t.Flags.0 as u32)
+                }));
+                continue;
+            }
             assert_eq!(g.Type, D3D12_BARRIER_TYPE_GLOBAL, "a barrier the test does not know");
             let of = g.Anonymous.pGlobalBarriers.cast::<crate::barriers::Global>();
-            kept.extend_from_slice(std::slice::from_raw_parts(of, g.NumBarriers as usize));
+            list.globals.lock().unwrap().extend_from_slice(std::slice::from_raw_parts(of, count));
         }
     }
+}
+
+unsafe extern "system" fn there(_: *mut c_void) -> HRESULT {
+    S_OK
 }
 
 unsafe extern "system" fn allocator_reset(_: *mut c_void) -> HRESULT {
@@ -352,7 +386,7 @@ unsafe extern "system" fn allocator_reset(_: *mut c_void) -> HRESULT {
 }
 
 fn new_list(out: *mut *mut c_void) -> HRESULT {
-    let list = Box::leak(Box::new(List { table: LIST.0.as_ptr().cast(), globals: Mutex::default() }));
+    let list = Box::leak(Box::new(List { table: LIST.0.as_ptr().cast(), globals: Mutex::default(), textures: Mutex::default() }));
     // SAFETY: the caller's pointer.
     unsafe { *out = (&raw mut *list).cast() };
     S_OK
@@ -462,6 +496,12 @@ pub(crate) fn calls(queue: usize) -> Vec<(usize, Vec<usize>)> {
 pub(crate) fn globals(list: usize) -> Vec<crate::barriers::Global> {
     // SAFETY: a list of ours, as every call's are.
     unsafe { &*(list as *const List) }.globals.lock().unwrap().clone()
+}
+
+/// The texture barriers list `list` was given since it was opened.
+pub(crate) fn textures(list: usize) -> Vec<Layouts> {
+    // SAFETY: as above.
+    unsafe { &*(list as *const List) }.textures.lock().unwrap().clone()
 }
 
 /// The places in the log of `buffer`'s tiles, mapped or taken out.

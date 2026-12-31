@@ -1197,6 +1197,8 @@ pub(crate) struct HostTexture {
     /// Placed in the alias pool's shared heap (`crate::poolheap`), so its
     /// backing memory may hold another member's last writes after discard.
     pooled: bool,
+    /// What of one placed so no submitted list has taken into use yet.
+    first_use: crate::barriers::first_use::FirstUse,
     /// For a texture of the layer's own, which no barrier of the title's
     /// is passed to: the legacy state it is in whenever no command of a
     /// list is using it otherwise. A list that needs another state for a
@@ -1848,7 +1850,9 @@ impl Side {
             debug_assert_eq!(layout, crate::barriers::LAYOUT_COMMON);
             host.rest = Some(0);
         }
-        host.pooled = m.pooled;
+        if m.pooled {
+            host.share_memory();
+        }
         if !m.casts.is_empty() {
             use crate::formatviews::{N, add};
             add(N::Made, 1);
@@ -2278,6 +2282,7 @@ impl HostTexture {
             casts: Box::default(),
             cast_viewed: std::sync::atomic::AtomicBool::new(false),
             pooled: false,
+            first_use: crate::barriers::first_use::FirstUse::over(),
             rest: None,
         }
     }
@@ -2285,6 +2290,17 @@ impl HostTexture {
     /// Whether this texture shares memory in the alias pool (`crate::poolheap`).
     pub(crate) fn pooled(&self) -> bool {
         self.pooled
+    }
+
+    /// It was placed in the alias pool's shared heap just now, seen by nobody yet.
+    fn share_memory(&mut self) {
+        self.pooled = true;
+        self.first_use = crate::barriers::first_use::FirstUse::to_come(self.shape);
+    }
+
+    /// [`HostTexture::first_use`].
+    pub(crate) fn first_use(&self) -> &crate::barriers::first_use::FirstUse {
+        &self.first_use
     }
 
     /// A texture of the layer's own that rests in legacy state `rest`
@@ -2355,6 +2371,7 @@ impl HostTexture {
     /// A barrier of the title's in a list now submitted leaves the
     /// subresources `sub` (a barrier's range) in host layout `layout`.
     pub(crate) fn stated(&self, sub: [u32; 6], layout: u32) {
+        self.first_use.stated(self.shape, sub, layout);
         let [mips, slices, planes] = self.shape;
         let mut layouts = self.layouts.lock().unwrap_or_else(|e| e.into_inner());
         if sub[1] == 0 && sub[0] == u32::MAX {
@@ -4315,6 +4332,67 @@ fn unmap_retires_unique_copy_and_pins_live_descriptor_and_borrow() {
 }
 
 mod makes;
+
+/// For the tests: a target of `levels` levels that the title made at `address` in no layout, and
+/// its host copy, `texture`, just made: in the alias pool's shared heap if `pooled`.
+#[cfg(test)]
+pub(crate) fn target_for_test(
+    address: u64,
+    texture: windows::Win32::Graphics::Direct3D12::ID3D12Resource,
+    levels: u16,
+    pooled: bool,
+) -> (This, std::sync::Arc<HostTexture>) {
+    let desc = ResourceDesc {
+        dimension: 3,
+        alignment: 0,
+        width: 256,
+        height: 256,
+        depth_or_array_size: 1,
+        mip_levels: levels,
+        format: 28,
+        sample_count: 1,
+        sample_quality: 0,
+        layout: 0,
+        flags: 1,
+    };
+    let layout = crate::barriers::LAYOUT_UNDEFINED;
+    let mut out = std::ptr::null();
+    let made = create_at_address(
+        std::ptr::null(),
+        address,
+        &desc,
+        layout,
+        std::ptr::null(),
+        &RESOURCE_IIDS[0],
+        &mut out,
+    );
+    assert_eq!(made, S_OK);
+    let mut host = HostTexture {
+        layouts: std::sync::Mutex::new(Layouts {
+            all: crate::barriers::made_in(layout, false),
+            each: Vec::new(),
+        }),
+        shape: [u32::from(levels), 1, 1],
+        texture,
+        bytes: 0,
+        flags: desc.flags,
+        filled: false,
+        fed: std::sync::atomic::AtomicBool::new(false),
+        #[cfg(feature = "diagnostics")]
+        list_wrote: std::sync::atomic::AtomicBool::new(false),
+        casts: Box::default(),
+        cast_viewed: std::sync::atomic::AtomicBool::new(false),
+        pooled: false,
+        first_use: crate::barriers::first_use::FirstUse::over(),
+        rest: None,
+    };
+    if pooled {
+        host.share_memory();
+    }
+    let host = std::sync::Arc::new(host);
+    *resource(out).host.made.lock().unwrap() = Some((host.clone(), None));
+    (out, host)
+}
 
 #[cfg(test)]
 mod alias_tests;
