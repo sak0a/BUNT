@@ -28,10 +28,19 @@ fn through(ways: [Keeps; 2], first: (usize, usize), (a, b): (usize, usize), awai
     through
 }
 
+/// (In a process of its own: it goes by [`WAITED`], which other tests of the crate count up and take back to 0.)
 #[test]
 fn writers_of_other_bytes_go_side_by_side_and_of_the_same_unit_in_turn() {
     use Keeps::*;
-    let _alone = ALONE.lock().unwrap_or_else(|e| e.into_inner());
+    const CHILD: &str = "JAXE_TEST_WRITERS_CHILD";
+    if std::env::var_os(CHILD).is_none() {
+        let test = std::thread::current();
+        let mut child = std::process::Command::new(std::env::current_exe().unwrap());
+        let out = child.args(["--exact", test.name().unwrap()]).env(CHILD, "1").output().unwrap();
+        let told = String::from_utf8_lossy(&out.stdout);
+        assert!(out.status.success() && told.contains("1 passed"), "{told}{}", String::from_utf8_lossy(&out.stderr));
+        return;
+    }
     const PAGE: usize = 1 << STRIPE_SHIFT;
     const REPEATS: usize = ALL * UNIT;
     // Two writes, whether they share 128 bytes, and whether they share a stripe.
