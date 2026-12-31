@@ -1,0 +1,93 @@
+"""The packages for tools/update_trial.ps1: the public one, and the same with the launchers of another checkout in it."""
+
+import argparse
+import hashlib
+from pathlib import Path
+import re
+import sys
+from urllib.request import urlopen
+from zipfile import ZIP_DEFLATED, ZipFile
+
+from build_windows import REPO, from_source
+
+VERSION = re.compile(r"[0-9]{4}\.[0-9]{1,2}\.[0-9]{1,2}\.[0-9]{1,3}")
+
+
+def fetch(url, limit):
+    with urlopen(url, timeout=300) as source:
+        data = source.read(limit + 1)
+    if len(data) > limit:
+        raise ValueError(f"{url} has more than {limit} bytes")
+    return data
+
+
+def latest():
+    """The version that every launcher is offered now: where GitHub leads for the latest release."""
+    with urlopen(f"https://github.com/{REPO}/releases/latest", timeout=60) as page:
+        version = page.geturl().rpartition("/tag/v")[2]
+    if not VERSION.fullmatch(version):
+        raise ValueError(f"the latest release is no version: {version}")
+    return version
+
+
+def public(version, folder):
+    """The released package, compared with the release's own list of checksums."""
+    name = f"BUNT-v{version}.zip"
+    release = f"https://github.com/{REPO}/releases/download/v{version}"
+    sums = fetch(f"{release}/SHA256SUMS.txt", 1 << 20).decode("ascii")
+    wanted = [line.split()[0].lower() for line in sums.splitlines() if line.split()[1:] in ([name], ["*" + name])]
+    data = fetch(f"{release}/{name}", 1 << 30)
+    if wanted != [hashlib.sha256(data).hexdigest()]:
+        raise ValueError(f"{name} failed SHA-256 verification")
+    path = folder / name
+    path.write_bytes(data)
+    return path
+
+
+def changed(old, new, root, program, script, version):
+    """`old` with the launchers of the checkout `root`. The engine and everything else stays."""
+    replace = {"BUNT.exe": program, "jaxe.ps1": script, **from_source(root)}
+    for name in ("BUNT Classic.cmd", "jaxe Launcher.cmd", "jaxe.ico"):
+        replace[name] = root / "release" / name
+    with ZipFile(old) as base, ZipFile(new, "w", ZIP_DEFLATED, compresslevel=1) as out:
+        names = set(base.namelist())
+        if missing := {"BUNT.exe", "jaxe.ps1", "version.txt"} - names:
+            raise ValueError(f"{old} is no package of BUNT, it lacks {', '.join(sorted(missing))}")
+        for entry in base.infolist():
+            if entry.filename not in replace and entry.filename != "version.txt":
+                out.writestr(entry, base.read(entry))
+        for name, path in replace.items():
+            out.write(path, name)
+        out.writestr("version.txt", version)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--public", metavar="VERSION", required=True, help="the released version to update from, or latest")
+    parser.add_argument("--checkout", type=Path, required=True, help="the checkout with the new launchers")
+    parser.add_argument("--program", type=Path, required=True, help="its BUNT.exe")
+    parser.add_argument("--script", type=Path, required=True, help="its jaxe.ps1 as Export-Launcher.ps1 makes it")
+    parser.add_argument("--broken", type=Path, required=True, help="a program that ends at once, for the round without a window")
+    parser.add_argument("--folder", type=Path, required=True)
+    args = parser.parse_args()
+    version = latest() if args.public == "latest" else args.public
+    if not VERSION.fullmatch(version):
+        parser.error("name the version as YYYY.MM.DD.N")
+    args.folder.mkdir(parents=True, exist_ok=True)
+    old = public(version, args.folder)
+    (args.folder / "public.txt").write_text(version, encoding="ascii")
+    print(f"From the released {version}")
+    # Later than every release of that day. Only the launcher on this machine ever hears of it.
+    day = version.rpartition(".")[0]
+    for number, program in ((998, args.broken), (999, args.program)):
+        later = f"{day}.{number}"
+        new = args.folder / f"BUNT-v{later}.zip"
+        changed(old, new, args.checkout, program, args.script, later)
+        print(f"{new.name}: {new.stat().st_size} bytes")
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (OSError, ValueError) as error:
+        sys.exit(f"No packages: {error}")
