@@ -34,7 +34,7 @@ pub(crate) enum Cut {
     /// A mesh dispatch with groups in y or z ran those in x alone: a card whose
     /// mesh programs run as compute (`crate::mesh_emu`).
     MeshRows,
-    /// A mesh dispatch whose count is in the card's memory was left out.
+    /// A mesh dispatch whose count is in memory could not be run (the log says why once).
     MeshIndirect,
     /// A mesh dispatch past D3D12's limits (65,535 groups in a dimension, 2^22 in
     /// all) was cut to them.

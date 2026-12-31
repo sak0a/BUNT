@@ -2472,6 +2472,8 @@ pub(crate) mod mesh_tests {
     thread_local! {
         /// The groups of each mesh dispatch, as this thread gave them to the host.
         pub(crate) static RAN: std::cell::RefCell<Vec<[u32; 3]>> = const { std::cell::RefCell::new(Vec::new()) };
+        /// Where the counts of those lie that have them in memory.
+        pub(crate) static COUNTED: std::cell::RefCell<Vec<u64>> = const { std::cell::RefCell::new(Vec::new()) };
     }
 
     #[test]
@@ -7922,6 +7924,66 @@ impl State {
             #[cfg(feature = "diagnostics")]
             dropped(self.pipeline);
         }
+    }
+
+    /// Runs a mesh dispatch of as many groups in x as the dword at title address
+    /// `at` says when the card gets there, by 1 by 1 (the console's
+    /// `DispatchMeshX` with indirect arguments): from a record the card makes of
+    /// that dword (`crate::indirect::mesh_record`). Why it was left out, if so.
+    // (Cold: the title has not been seen to make one.)
+    #[cold]
+    #[inline(never)]
+    pub(crate) fn dispatch_mesh_indirect(&mut self, list: &HostList, at: u64) -> Result<(), &'static str> {
+        // (Done: nothing of it exists.)
+        if self.masked_out() {
+            return Ok(());
+        }
+        #[cfg(test)]
+        mesh_tests::COUNTED.with_borrow_mut(|asked| asked.push(at));
+        let ran = self.run_mesh_indirect(list, at);
+        self.queried(list, ran.is_ok());
+        if ran.is_err() {
+            lost_draw(self.pipeline, Miss::Indirect);
+            #[cfg(feature = "diagnostics")]
+            dropped(self.pipeline);
+        }
+        ran
+    }
+
+    fn run_mesh_indirect(&mut self, list: &HostList, at: u64) -> Result<(), &'static str> {
+        const ARGUMENTS: &str = "its count is outside the title's buffers";
+        use crate::indirect::{MESH, PART_BYTES};
+        self.reflection = None;
+        if crate::pipeline::is_skipped(self.pipeline as This) {
+            return Err("skipped shader");
+        }
+        let p = crate::pipeline::host_pipeline(self.pipeline as This).ok_or("no host pipeline")?;
+        if p.compute || !p.mesh {
+            return Err("the pipeline has no mesh stage");
+        }
+        if p.mesh_emu.is_some() {
+            // The emulation reads the groups in x of a record and nothing else.
+            return self.execute_indirect(list, (MESH, PART_BYTES as u32, 1), at, None);
+        }
+        let signature = host_signature(MESH, PART_BYTES as u32).ok_or("no host signature")?;
+        let count = self.memo.lend(at, 4, Asker::Indirect).ok_or(ARGUMENTS)?;
+        count.refresh(list, at, 4, Ask::sized(Who::Indirect, 4));
+        let record = crate::indirect::mesh_record(list, (&count.buffer, count.offset(at)));
+        // (The pass that makes it bound its own compute pipeline and root.)
+        self.host_pipeline = 0;
+        self.host_depth_bias = None;
+        self.host_roots[1] = 0;
+        let (record, offset) = record.ok_or("its count cannot be read by the card")?;
+        let call = crate::barriers::MeshCall::indirect(PART_BYTES as u32, 1, false);
+        let ordered = self.prepare_for(list, false, Some(call)).map_err(|_| "its inputs are not there")?;
+        list.note_draw(|| crate::pipeline::published_host(self.pipeline as This));
+        self.record_mesh(list, [0, 1, 1], ordered, || {
+            // SAFETY: an open list with everything set, which keeps its scratch
+            // buffer, where the one record is, until it has run.
+            unsafe { list.list.ExecuteIndirect(signature, 1, &record, offset, None, 0) };
+        });
+        self.memo.lent = Some(count);
+        Ok(())
     }
 
     /// Records diagnostics hooks and counters around a mesh dispatch call.
