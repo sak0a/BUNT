@@ -1031,6 +1031,11 @@ pub mod nvidia {
     /// file is in the key of every translation.)
     pub const ZERO_WORD: u32 = 0x10b;
 
+    /// The user-data dword the road program d4f7cbbbf181e452 does not use. The host puts there
+    /// which sampler its concrete is read with (`emit/bitcode/opt/road.rs`), so [`ZERO_WORD`]
+    /// passes it by.
+    pub const ROAD_DWORD: u32 = 11;
+
     static ON: AtomicU32 = AtomicU32::new(0);
 
     /// Sets the mends of this process: 0 on every card but NVIDIA's.

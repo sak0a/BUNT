@@ -200,6 +200,31 @@ mod tests {
         assert!(ask(16).is_none());
     }
 
+    /// With the sharper textures the road's concrete has a sampler of its own, named in the
+    /// program's last free dword, on NVIDIA too: the zero lies behind it
+    /// (`nvidia::ROAD_DWORD`).
+    #[test]
+    fn the_road_has_its_own_sampler_beside_the_zero_word() {
+        use crate::sampler::ROAD_WORD;
+        use jaxe_shader::native::nvidia::ROAD_DWORD;
+        if crate::host::test_card::apart_with(&[("JAXE_UPSCALER_BIAS", "1")]) {
+            return;
+        }
+        let (zero, title) = (RootType::Other(ZERO_WORD), RootType::Constants);
+        let bound = |hash, words: &[_]| {
+            let mut host = host(words);
+            super::super::road_sampler_binding(hash, &mut host);
+            host.user_data.iter().find(|u| u.root == RootType::Other(ROAD_WORD)).map(|u| u.index)
+        };
+        const ROAD: &str = "d4f7cbbbf181e452";
+        assert_eq!(bound(ROAD, &[(8, title), (10, title)]), Some(ROAD_DWORD));
+        assert_eq!(bound(ROAD, &[(8, title), (10, title), (12, zero)]), Some(ROAD_DWORD));
+        assert_eq!(bound(ROAD, &[(8, title), (9, title), (10, zero)]), Some(ROAD_DWORD));
+        // Control: where the zero took that place the road went without, and no other program has one.
+        assert_eq!(bound(ROAD, &[(8, title), (10, title), (11, zero)]), None);
+        assert_eq!(bound("a09dcf112c9345a7", &[(8, title), (10, title), (12, zero)]), None);
+    }
+
     /// A word behind others in a row that is begun costs nothing, and none is no reason to try.
     #[test]
     fn only_a_word_that_takes_a_row_of_its_own_can_be_saved() {

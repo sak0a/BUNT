@@ -1244,7 +1244,11 @@ pub fn rules_for(container: &[u8]) -> [u8; 32] {
             f.0.update(b"road-protected-sampler-v1");
         }
         f.0.update(b"road-normal-gradients-v1");
-        f.0.update(include_bytes!("bitcode/opt/road.rs"));
+        let road = include_str!("bitcode/opt/road.rs");
+        f.0.update(crate::key_sources::of_programs("emit/bitcode/opt/road.rs", road).as_bytes());
+        if super::lower::user_zero_wanted(crate::native::HwStage::Ps) {
+            f.0.update(b"nvidia-road-zero-v1");
+        }
         any = true;
     }
     any |= fog_fix::feed(h, &mut f);

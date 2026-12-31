@@ -41,16 +41,18 @@ struct Kept {
 
 // The texts checked, for the files both tables name.
 const LIB: u64 = 0xc1d6_4edb_4617_76ed;
-const NATIVE: u64 = 0xd97f_f067_3851_a702;
-const LOWER: u64 = 0xb04b_345b_90af_8cd0;
+const NATIVE: u64 = 0x5eaf_e708_469a_96a1;
+const LOWER: u64 = 0x49fd_dd65_49dc_0845;
 const MOD: u64 = 0xa406_31f9_8b6d_e359;
+const ROAD: u64 = 0x1d6e_f6b8_a5bc_ee5f;
 const OPT: u64 = 0x0283_602e_c721_7a1d;
-const BY_HASH: u64 = 0xde71_f4cd_03cf_69bf;
+const BY_HASH: u64 = 0x829f_f6aa_bd62_757c;
 // And of their texts in v2026.12.31.5.
 const LIB_31_5: u64 = 0xdafa_47f0_acad_a5c1;
 const NATIVE_31_5: u64 = 0x338e_e8da_13e3_03e3;
 const LOWER_31_5: u64 = 0x7b91_ebff_bf08_b726;
 const MOD_31_5: u64 = 0xf209_1972_7212_e2bb;
+const ROAD_31_5: u64 = 0x69a2_506e_b276_1387;
 const OPT_31_5: u64 = 0xf05c_75ad_3efd_9df8;
 const BY_HASH_31_5: u64 = 0x702e_76cf_7a4e_56dc;
 
@@ -213,6 +215,23 @@ const WORK_KEPT: &[Kept] = &[Kept {
     upstream_fnv: OPT_31_5,
 }];
 
+/// The same for files that are not among the sources, whose text is in the keys of the programs
+/// they are for (`emit::rules_for`).
+const PROGRAM_KEPT: &[Kept] = &[
+    // The row it looks for has a zero added on NVIDIA, where the program has a mark of its own.
+    Kept {
+        path: "emit/bitcode/opt/road.rs",
+        ours: ROAD,
+        upstream: include_str!("../key-sources/v2026.12.31.5/emit/bitcode/opt/road.rs.txt"),
+        upstream_fnv: ROAD_31_5,
+    },
+];
+
+/// The text a program's key takes for such a file at `path`, whose text is `text`.
+pub(crate) fn of_programs(path: &str, text: &'static str) -> &'static str {
+    kept(PROGRAM_KEPT, path, text)
+}
+
 /// The text the compatibility backend's key takes for the file at `path`, whose text is `text`.
 pub(crate) fn for_compatibility(path: &str, text: &'static str) -> &'static str {
     kept(COMPAT_KEPT, path, text)
@@ -281,6 +300,11 @@ mod tests {
         for k in COMPAT_KEPT {
             assert_eq!(for_compatibility(k.path, source(k.path)), k.upstream);
         }
+        let road = include_str!("emit/bitcode/opt/road.rs");
+        let [k] = PROGRAM_KEPT else { panic!("the road's alone") };
+        assert_eq!((k.path, fnv(road)), ("emit/bitcode/opt/road.rs", k.ours));
+        assert_eq!(of_programs(k.path, road), k.upstream);
+        assert_eq!(of_programs(k.path, "future edit"), "future edit");
     }
 
     /// The text of the file at `path` as it is.
@@ -304,7 +328,7 @@ mod tests {
     /// The kept texts are whole (a damaged copy would change the key).
     #[test]
     fn upstream_texts_are_whole() {
-        for k in KEPT.iter().chain(COMPAT_KEPT).chain(WORK_KEPT) {
+        for k in KEPT.iter().chain(COMPAT_KEPT).chain(WORK_KEPT).chain(PROGRAM_KEPT) {
             assert_eq!(fnv(k.upstream), k.upstream_fnv, "{}", k.path);
             assert!(!k.upstream.contains('\r'), "{}: line ends changed", k.path);
         }

@@ -610,10 +610,10 @@ fn road_sampler_binding(hash: &str, host: &mut jaxe_shader::emit::HostShader) {
     if hash == "d4f7cbbbf181e452"
         && crate::sampler::protect_road()
         && host.user_data_dwords() >= 12
-        && !host.user_data.iter().any(|u| u.index == 11)
+        && !host.user_data.iter().any(|u| u.index == nvidia::ROAD_DWORD)
     {
         host.user_data.push(jaxe_shader::emit::UserData {
-            index: 11,
+            index: nvidia::ROAD_DWORD,
             slot: 0,
             root: jaxe_shader::RootType::Other(crate::sampler::ROAD_WORD),
             dword: 0,

@@ -5668,7 +5668,11 @@ impl<'a> Lower<'a> {
                     .max()
                     .unwrap_or(0)
                     .saturating_sub(first);
-                while self.user_reads.contains_key(&index) {
+                // The road program's free dword is the host's, for its own sampler
+                // (`bitcode/opt/road.rs`, `jaxe-gpu` `road_sampler_binding`).
+                let road = root == RootType::Other(ZERO_WORD)
+                    && super::by_hash::road_gradients(super::by_hash::current_hash());
+                while self.user_reads.contains_key(&index) || road && index == nvidia::ROAD_DWORD {
                     index += 1;
                 }
                 self.user_reads.insert(
@@ -18922,7 +18926,8 @@ pub(super) mod int_image_load_tests {
     }
 
     /// A pixel program that writes user data 3 to 6 (root constants, on two rows) to its target.
-    fn lower_user_data_ps() -> super::Lowered {
+    /// `dwords`: how many the title's root constants have.
+    fn lower_user_data_ps(dwords: u32) -> super::Lowered {
         let mut words: Vec<u32> = (0..4).map(|i| vop1(0x001, 4 + i, 3 + u16::from(i))).collect();
         words.extend_from_slice(&[0xF800_180F, 0x0706_0504, S_ENDPGM]); // exp mrt0 v4..v7
         let native = NativeProgram {
@@ -18932,7 +18937,7 @@ pub(super) mod int_image_load_tests {
             layout: vec![RootParam {
                 root: RootType::Constants,
                 table_offset_dwords: 0,
-                sgprs: 8,
+                sgprs: dwords,
                 base_register: 0,
                 user_data: 0,
                 slot: 0,
@@ -19004,16 +19009,34 @@ pub(super) mod int_image_load_tests {
             let root = RootType::Other(nvidia::ZERO_WORD);
             l.user_data.iter().filter(|u| u.root == root).map(|u| u.index).collect::<Vec<_>>()
         };
-        let on = nvidia::with(nvidia::USER_ZERO, lower_user_data_ps);
+        let on = nvidia::with(nvidia::USER_ZERO, || lower_user_data_ps(8));
         assert_eq!(zeros(&on), [8], "one zero, after the title's own");
         let &[(2, None), (0, Some(z)), ref rest @ ..] = &on.user_rows[..] else {
             panic!("{:?}", on.user_rows)
         };
         assert_eq!(rest, [(1, Some(z)); 3]);
-        for off in [lower_user_data_ps(), nvidia::with(!nvidia::USER_ZERO, lower_user_data_ps)] {
+        let off = || lower_user_data_ps(8);
+        for off in [off(), nvidia::with(!nvidia::USER_ZERO, off)] {
             assert_eq!(zeros(&off), [0; 0]);
             assert_eq!(off.user_rows, [(0, None), (1, None), (1, None), (1, None)]);
         }
+    }
+
+    /// The road program's last free dword is the host's, for the sampler its concrete is read
+    /// with: the zero goes behind it, and in any other program as before.
+    #[test]
+    fn the_hosts_zero_leaves_the_road_its_free_dword() {
+        use super::super::by_hash::enter_hash;
+        use crate::native::nvidia;
+        let zero_at = |hash, dwords| {
+            let _program = enter_hash(hash);
+            let l = nvidia::with(nvidia::USER_ZERO, || lower_user_data_ps(dwords));
+            let zero = RootType::Other(nvidia::ZERO_WORD);
+            l.user_data.iter().find(|u| u.root == zero).unwrap().index
+        };
+        const ROAD: u64 = 0xd4f7_cbbb_f181_e452;
+        assert_eq!([zero_at(ROAD, 10), zero_at(ROAD, 11), zero_at(ROAD, 12)], [10, 12, 12]);
+        assert_eq!([zero_at(1, 10), zero_at(1, 11), zero_at(1, 12)], [10, 11, 12]);
     }
 
     #[test]
