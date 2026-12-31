@@ -8,7 +8,7 @@ import type { Availability } from "../../state/values.ts";
 const is = (value: string | undefined, other: string) => (value ?? "").toLowerCase() === other.toLowerCase();
 
 const custom = new Set(["StarburstStrength", "GhostStrength", "LensBloom", "LensPrecision", "LensExposure"]);
-const overrides = /(^|;)\s*JAXE_(STARBURST|LENS_GHOSTS|SOFT_BLOOM|MASKED_GLARE|UNMASKED_GLARE|GLARE_PRECISION|BLOOM_PRECISION|EXPOSURE_WAIT|UPSCALER_AUTO_EXPOSURE)=/i;
+const overrides = /(^|;)\s*JAXE_(FOCUSED_FLARES|STARBURST|LENS_GHOSTS|SOFT_BLOOM|MASKED_GLARE|UNMASKED_GLARE|GLARE_PRECISION|BLOOM_PRECISION|EXPOSURE_WAIT|UPSCALER_AUTO_EXPOSURE)=/i;
 
 /** The parts of *Hardware support*. */
 const parts = new Set(["PackStorage", "PackTextures", "PackRam", "PackApu", "PackDsp"]);
@@ -43,6 +43,7 @@ function lensHint(world: World): string | undefined {
   if (overrides.test(world.values.Extra ?? "")) return "lens.override";
   if (is(world.values.LensEffects, "Soft")) return "lens.soft";
   if (is(world.values.LensEffects, "Custom")) return "lens.custom";
+  if (is(world.values.LensEffects, "Focused")) return "lens.focused";
   return;
 }
 

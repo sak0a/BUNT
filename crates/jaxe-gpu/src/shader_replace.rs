@@ -932,9 +932,9 @@ const FINAL_PICTURE: &str = "7c649c422f6208e4.pixel.dxil";
 
 /// Prefer the selected pack. RX 6000 package 3 predates soft bloom, but ships
 /// the same final pass as the main pack for both vignette choices. Only borrow
-/// its soft variant when the selected native programs are byte-identical.
-fn soft_bloom_variant(dir: &Path, native: &Path) -> Option<PathBuf> {
-    let variant = native.with_file_name("soft-bloom").join(FINAL_PICTURE);
+/// a bloom variant when the selected native programs are byte-identical.
+fn bloom_variant(dir: &Path, native: &Path, folder: &str) -> Option<PathBuf> {
+    let variant = native.with_file_name(folder).join(FINAL_PICTURE);
     if variant.is_file() {
         return Some(variant);
     }
@@ -942,8 +942,8 @@ fn soft_bloom_variant(dir: &Path, native: &Path) -> Option<PathBuf> {
         return None;
     }
     let main = dir.with_file_name("shader-replace").join(native.strip_prefix(dir).ok()?);
-    let soft = main.with_file_name("soft-bloom").join(FINAL_PICTURE);
-    (soft.is_file() && std::fs::read(native).ok()? == std::fs::read(main).ok()?).then_some(soft)
+    let other = main.with_file_name(folder).join(FINAL_PICTURE);
+    (other.is_file() && std::fs::read(native).ok()? == std::fs::read(main).ok()?).then_some(other)
 }
 
 #[test]
@@ -961,13 +961,13 @@ fn rx6000_soft_bloom_requires_matching_native_variant() {
         std::fs::write(&soft, b"soft").unwrap();
         std::fs::write(&native, b"native").unwrap();
         std::fs::write(main.join(FINAL_PICTURE), b"different").unwrap();
-        assert_eq!(soft_bloom_variant(&rx, &native), None);
+        assert_eq!(bloom_variant(&rx, &native, "soft-bloom"), None);
         std::fs::write(main.join(FINAL_PICTURE), b"native").unwrap();
-        assert_eq!(soft_bloom_variant(&rx, &native), Some(soft));
+        assert_eq!(bloom_variant(&rx, &native, "soft-bloom"), Some(soft));
         let local = base.join("soft-bloom").join(FINAL_PICTURE);
         std::fs::create_dir_all(local.parent().unwrap()).unwrap();
         std::fs::write(&local, b"local").unwrap();
-        assert_eq!(soft_bloom_variant(&rx, &native), Some(local));
+        assert_eq!(bloom_variant(&rx, &native, "soft-bloom"), Some(local));
     }
     std::fs::remove_dir_all(root).unwrap();
 }
@@ -1501,11 +1501,13 @@ fn read_with_filter(dir: &Path, filter: Option<&str>) -> Result<(Files, bool), S
         // variant, in which case retain the base pass for the selected vignette.
         let mut path = path;
         if path.file_name().and_then(|n| n.to_str()) == Some(FINAL_PICTURE) {
-            if soft_bloom {
-                if let Some(variant) = soft_bloom_variant(dir, &path) {
+            let focused = jaxe_shader::emit::optics::focused();
+            if focused || soft_bloom {
+                let folder = if focused { "focused" } else { "soft-bloom" };
+                if let Some(variant) = bloom_variant(dir, &path, folder) {
                     path = variant;
                 } else {
-                    tracing::warn!("soft bloom unavailable in this shader set, keeping native bloom");
+                    tracing::warn!(folder, "bloom variant unavailable, keeping native bloom");
                 }
             }
             tracing::info!(file = %path.display(), "selected final picture shader");
@@ -2322,6 +2324,16 @@ pub fn apply(hash: &str, stage: &str, host: &mut HostShader) -> Option<&'static 
             interface(&with)
         );
         return None;
+    }
+    if stage == "pixel" && file.path.ends_with(Path::new("focused").join(FINAL_PICTURE))
+    {
+        // The two table indices occupy xy of the last uint4. Never alias a
+        // live root word or enlarge a different replacement's constants.
+        if !crate::corona::bind_focus(&mut with.user_data) {
+            tracing::warn!(hash, "incompatible focused bloom constants");
+            REFUSED.fetch_add(1, Relaxed);
+            return None;
+        }
     }
     *host = with;
     host.dxil = file.bytes.clone();

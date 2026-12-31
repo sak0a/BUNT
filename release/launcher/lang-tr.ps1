@@ -1,4 +1,6 @@
 @'
+opt.Focused|Odakl\u0131
+lens.focused|Merkezden uzaktaki \u0131\u015f\u0131nlar\u0131 azalt\u0131r, renkli yans\u0131malar\u0131 kald\u0131r\u0131r ve parlamay\u0131 s\u0131n\u0131rlar. Uygulamak i\u00e7in yeniden ba\u015flat.
 lbl.NoExcuseMode|NoExcuse-SR modu
 btn.getNoExcuse|NoExcuse-SR edin
 help.NoExcuseMode|Yaln\u0131zca RX 6000/7000. Resm\u00ee y\u00fckleyicide OptiScaler eklentisini se\u00e7in. Ayarlar i\u00e7in Home tu\u015funa bas\u0131n.

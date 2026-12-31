@@ -108,10 +108,11 @@ impl Draft<'_> {
         // Held until a matched Windows A/B: work for each ray tracing structure that can move, in every frame, for a gain
         // only right after ray tracing was turned back on in F10.
         self.hold_at("JAXE_RETAIN_GEOMETRY", "0");
-        // A name without a value is no choice. The last two are settings, which the engine has on without a word.
-        for name in NAMES
-            .into_iter()
-            .chain(["JAXE_FAST_SIM", "JAXE_PIECES_DIRECT"])
+        // A name without a value is no choice. The last three are settings, which it must not take back.
+        for name in
+            NAMES
+                .into_iter()
+                .chain(["JAXE_FAST_SIM", "JAXE_PIECES_DIRECT", "JAXE_FOCUSED_FLARES"])
         {
             if self
                 .extra

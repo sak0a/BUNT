@@ -206,6 +206,7 @@ mod switches_tests {
         "JAXE_AMD_LOD_FIX",
         "JAXE_BLOOM_PRECISION",
         "JAXE_CUBE_ARRAYS",
+        "JAXE_FOCUSED_FLARES",
         "JAXE_FOG_FIX",
         "JAXE_FOG_TILE_BOUNDS",
         "JAXE_GI_REFLECT_FIX",

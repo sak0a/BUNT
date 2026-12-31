@@ -83,10 +83,32 @@ const KEPT: &[Kept] = &[
         // feed_code keys both sun tile edits when JAXE_SUN_TILE_PACK is active.
         // It keys the two words of by_hash/tile_balance.rs too, unless they are switched off.
         path: "emit/by_hash.rs",
-        // rules_for tags WaveWide for both SSR prepasses at every quality.
-        ours: 0x702e76cf7a4e56dc,
+        // rules_for tags WaveWide for both SSR prepasses at every quality, and the optional
+        // per-sample glare filter.
+        ours: 0x07a1e3b19d09607b,
         upstream: include_str!("../key-sources/v2026.12.18.7/emit/by_hash.rs.txt"),
         upstream_fnv: 0xab75c522e3a21219,
+    },
+    // 2026-12-31: a streak's samples can be weighted (`JAXE_FOCUSED_FLARES=1`). lower.rs asks the
+    // program's own rule for it, which rules_for keys, and with the look off no program is another.
+    Kept {
+        path: "emit/lower.rs",
+        ours: 0xf60b190cce8c370c,
+        upstream: include_str!("../key-sources/e8b3d2c/emit/lower.rs.txt"),
+        upstream_fnv: 0x7b91ebffbf08b726,
+    },
+    Kept {
+        path: "emit/optics.rs",
+        ours: 0xc01ecf62b759328a,
+        upstream: include_str!("../key-sources/e8b3d2c/emit/optics.rs.txt"),
+        upstream_fnv: 0x3992ae7a202f121c,
+    },
+    Kept {
+        // Only its test's lists of switches.
+        path: "lib.rs",
+        ours: 0xaf664b0eae8cd0b7,
+        upstream: include_str!("../key-sources/e8b3d2c/lib.rs.txt"),
+        upstream_fnv: 0xdafa47f0acada5c1,
     },
     // Keep the original key for unchanged translations after DexterZoo's jump fix.
     Kept {
@@ -193,11 +215,14 @@ mod tests {
 
     #[test]
     fn compatibility_mode_selection_always_keys_current_sources() {
-        for path in ["lib.rs", "emit/mod.rs"] {
-            let &(_, text) = crate::OWN_SOURCES.iter().find(|&&(p, _)| p == path).unwrap();
-            for work in [false, true] {
-                assert!(std::ptr::eq(for_shader_work(path, text, work), text));
-            }
+        let source = |path| crate::OWN_SOURCES.iter().find(|(p, _)| *p == path).unwrap().1;
+        for work in [false, true] {
+            let text = source("emit/mod.rs");
+            assert!(std::ptr::eq(for_shader_work("emit/mod.rs", text, work), text));
+            // An entry for lib.rs may stand for other tests, never for another selection.
+            let made = |text: &'static str| text.split_once("mod switches_tests").unwrap().0;
+            let text = source("lib.rs");
+            assert_eq!(made(for_shader_work("lib.rs", text, work)), made(text));
         }
     }
 
@@ -212,7 +237,7 @@ mod tests {
     }
 
     #[test]
-    fn native_and_polaris_keys_preserve_polaris_entries_and_update_lower_and_lib() {
+    fn native_keys_keep_the_checked_texts_and_polaris_keys_take_the_current_ones() {
         let native = crate::compute_sources(false, false);
         let polaris = crate::compute_sources(true, false);
         assert_eq!(native.len(), crate::OWN_SOURCES.len());
@@ -220,21 +245,20 @@ mod tests {
         assert_eq!(polaris[crate::OWN_SOURCES.len()], include_str!("emit/mesh_emu.rs"));
         assert_eq!(*polaris.last().unwrap(), include_str!("emit/bary.rs"));
 
-        for path in ["emit/host.rs", "structure.rs"] {
+        for path in ["emit/host.rs", "structure.rs", "emit/lower.rs", "emit/optics.rs", "lib.rs"] {
             let idx = crate::OWN_SOURCES.iter().position(|(p, _)| *p == path).unwrap();
             let raw = crate::OWN_SOURCES[idx].1;
             let k = KEPT.iter().find(|k| k.path == path).unwrap();
-            assert_eq!(native[idx], k.upstream, "native must keep pre-Polaris alias for {path}");
+            assert_eq!(native[idx], k.upstream, "native must keep the alias for {path}");
             assert_eq!(polaris[idx], raw, "polaris must hash current source for {path}");
         }
 
-        for path in ["emit/lower.rs", "lib.rs"] {
-            let idx = crate::OWN_SOURCES.iter().position(|(p, _)| *p == path).unwrap();
-            let raw = crate::OWN_SOURCES[idx].1;
-            assert!(KEPT.iter().all(|k| k.path != path), "{path} must not remain in KEPT");
-            assert_eq!(native[idx], raw, "native must key updated {path}");
-            assert_eq!(polaris[idx], raw, "polaris must key updated {path}");
-        }
+        let path = "emit/mod.rs";
+        let idx = crate::OWN_SOURCES.iter().position(|(p, _)| *p == path).unwrap();
+        let raw = crate::OWN_SOURCES[idx].1;
+        assert!(KEPT.iter().all(|k| k.path != path), "{path} must not remain in KEPT");
+        assert_eq!(native[idx], raw, "native must key updated {path}");
+        assert_eq!(polaris[idx], raw, "polaris must key updated {path}");
     }
 
     /// With `JAXE_KEY_SOURCES_DUMP=<file>`: writes what the key hashes of

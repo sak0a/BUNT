@@ -1,4 +1,6 @@
 @'
+opt.Focused|Fokussiert
+lens.focused|Blendet Strahlen am Bildrand aus, entfernt farbige Geisterbilder und begrenzt den Lichtschein. Neustart erforderlich.
 lbl.NoExcuseMode|NoExcuse-SR-Modus
 btn.getNoExcuse|NoExcuse-SR holen
 help.NoExcuseMode|Nur RX 6000/7000. Im offiziellen Installer das OptiScaler-Plugin w\u00e4hlen. Pos1 \u00f6ffnet die Einstellungen.
