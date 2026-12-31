@@ -1758,7 +1758,9 @@ impl Hub {
         // a wheel or a remapper's virtual pad no longer leaves the real one unseen).
         let pads = joined(pads);
         // Frame warp turns the shown picture by the right stick too (a controller turn a frame sooner).
-        jaxe_gpu::framewarp::set_pad_right(pads[0].map(|p| (p.right_x, p.right_y)));
+        if jaxe_gpu::framewarp::on() {
+            jaxe_gpu::framewarp::set_pad_right(native_mouse::warp_stick(pads[0]));
+        }
         let mut overlay = native_mouse::sample_overlay(&pads, &keys);
         if auto_prompts() {
             jaxe_game::prompts::driving_keys(overlay.seat == crate::mousehook::VehicleSeat::Driver);
