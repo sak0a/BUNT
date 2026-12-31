@@ -142,7 +142,7 @@ def shader_list(sources):
     # replacements_in()
     for out, folder in {"": "", "finalgather": "finalgather", "finalgather-static": "finalgather",
                         "vignette": "vignette", "shader-work": "shader-work", "nvidia": "nvidia",
-                        "fast-cs": "fast-cs"}.items():
+                        "fast-cs": "fast-cs", "by-hand": "by-hand"}.items():
         found = [p for p in (sources / folder).iterdir() if p.suffix in (".hlsl", ".views", ".interface")]
         if not found:
             raise ValueError(f"no replacement shaders in {sources / folder}")

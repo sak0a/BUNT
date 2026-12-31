@@ -13,6 +13,12 @@ names another. The mechanism, the folder's lookup and what it checks: `crates/ja
   `main`).
 - Nothing derived from the title's files goes in this folder beyond what the HLSL itself states.
 
+The files in `by-hand` are off unless `JAXE_BY_HAND_SHADERS` asks for them: `1` for all, or their hashes with
+commas between. They are programs of the title written anew by others, built with `-Gis` so that sums and
+products are worked out as written. On a Radeon the layer takes the marks this leaves off the instructions
+(`crates/jaxe-gpu/src/shader_replace/precise.rs`). Each needs its line in `by_hand.rs`, `fits`: what the
+translation hands over. `by_hand_gpu_tests.rs` compares one with the title's own on a card.
+
 ## Dots under vehicles and in shade
 
 The filter is off by default. Turn on Speckle filter in the launcher's settings, or set

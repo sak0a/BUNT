@@ -189,6 +189,10 @@ fn compile(
     if to.parent().and_then(Path::file_name) == Some(std::ffi::OsStr::new("finalgather-static")) {
         command.arg("-DJAXE_FIXED_PARITY=1");
     }
+    // Programs of the title written anew: sums and products worked out as written, as its own are.
+    if to.parent().and_then(Path::file_name) == Some(std::ffi::OsStr::new("by-hand")) {
+        command.arg("-Gis");
+    }
     let run = command
         .args([
             "-nologo",
@@ -280,6 +284,11 @@ fn replacements() {
     replacements_in(
         &repo.join("shaders").join("replace").join("fast-cs"),
         &repo.join("target").join("shader-replace").join("fast-cs"),
+    );
+    // Programs of the title written anew by others, off unless asked (`JAXE_BY_HAND_SHADERS`).
+    replacements_in(
+        &repo.join("shaders").join("replace").join("by-hand"),
+        &repo.join("target").join("shader-replace").join("by-hand"),
     );
     lighting_variants(
         &repo.join("shaders").join("replace"),

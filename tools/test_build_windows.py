@@ -16,10 +16,10 @@ import bunt_release as release
 import third_party_licenses as licenses
 from check_release_zip import LICENSED
 
-# Every folder apps/jaxe/build.rs wrote on Linux with DXC 1.10 at upstream 4db77fe9 and the two of the ray
-# check (JAXE_RAY_SOUND), KEY as in shader_id().
+# Every folder apps/jaxe/build.rs wrote on Linux with DXC 1.10 at upstream 4db77fe9, the two of the ray
+# check (JAXE_RAY_SOUND) and by-hand (JAXE_BY_HAND_SHADERS), KEY as in shader_id().
 SHADER_FOLDERS = """
-. contact/high/KEY contact/low/KEY contact/medium/KEY fast-cs fast-cs/rt-off-indirect/KEY
+. by-hand contact/high/KEY contact/low/KEY contact/medium/KEY fast-cs fast-cs/rt-off-indirect/KEY
 fast-cs/rt-off-world/KEY finalgather finalgather-static
 finalgather/texture-reads/KEY finalgather-static/texture-reads/KEY gather-verify
 hybrid-denoise hybrid-denoise/fast hybrid-denoise/stability motion-denoise motion-denoise/fast
@@ -34,7 +34,7 @@ shader-work soft-bloom spatial-denoise
 spatial-denoise/fast spatial-denoise/stability vignette vignette/soft-bloom volume-work/KEY
 """.split()
 # What the pinned runtime 2026.12.30.1 cannot have, because these folders are newer.
-NEW_FOLDERS = ("ray-sound", "radeon-lighting/ray-sound")
+NEW_FOLDERS = ("ray-sound", "radeon-lighting/ray-sound", "by-hand")
 SOURCES = build.ROOT / "shaders/replace"
 SHADER_LIST = build.shader_list
 
