@@ -248,6 +248,11 @@ class WindowsPackage(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "missing or empty build output bench-watch.ps1"):
             self.package()
 
+    def test_setup_the_shortcut_and_classic_have_the_icon_of_bunt(self):
+        # Setup, its uninstaller, the desktop shortcut and BUNT Classic take this file, BUNT.exe the other.
+        self.assertEqual((build.ROOT / "release/jaxe.ico").read_bytes(),
+                         (build.ROOT / "launcher/src-tauri/icons/icon.ico").read_bytes())
+
     def test_optiscaler_and_the_licences_are_exactly_those_of_this_checkout(self):
         files = build.from_source(build.ROOT)
         tracked = build.subprocess.run(["git", "ls-files", "-z", "release/optiscaler", "release/licenses"], cwd=build.ROOT,
