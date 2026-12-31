@@ -331,7 +331,7 @@ try {
     function Show-Msg($text) { $script:message = $text }
     function Start-Process($file, $argument) { $script:opened = $argument }
     Save-Logs $desktop
-    if ($busy -or $script:bgBusy -or $opened -notlike '*jaxe-share-*.zip*' -or $message -notlike '*jaxe-share-*jaxe-logs-*') {
+    if ($busy -or $script:bgBusy -or $opened -notlike '*BUNT-share-*.zip*' -or $message -notlike '*BUNT-share-*BUNT-logs-*') {
         throw "Export worker or desktop selection failed: $message"
     }
     Assert-Timeline ($opened -replace '^/select,"|"$','') $true

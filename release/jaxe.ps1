@@ -6775,7 +6775,7 @@ function Show-PortableSave($action) {
     $picker = if ($export) { New-Object Windows.Forms.SaveFileDialog } else { New-Object Windows.Forms.OpenFileDialog }
     try {
         $picker.Filter = 'BUNT save (*.zip)|*.zip'
-        if ($export) { $picker.FileName = "jaxe-save-$(Get-Date -Format yyyyMMdd-HHmmss).zip" }
+        if ($export) { $picker.FileName = "BUNT-save-$(Get-Date -Format yyyyMMdd-HHmmss).zip" }
         if ($picker.ShowDialog() -ne 'OK') { return }
         if ($export) {
             Export-PortableSave $picker.FileName
@@ -7831,7 +7831,7 @@ function New-LogBundle([int]$TailChars = 0, [switch]$Compact, $Session) {
     Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
     $nativeMax = [Enum]::GetNames([IO.Compression.CompressionLevel]) -contains 'SmallestSize'
     $level = if ($nativeMax) { [IO.Compression.CompressionLevel]::SmallestSize } else { [IO.Compression.CompressionLevel]::Optimal }
-    $zip = Join-Path $env:TEMP "jaxe-logs-$(Get-Date -Format 'yyyyMMdd-HHmmss')-$(Get-Random).zip"
+    $zip = Join-Path $env:TEMP "BUNT-logs-$(Get-Date -Format 'yyyyMMdd-HHmmss')-$(Get-Random).zip"
     $archive = [IO.Compression.ZipFile]::Open($zip, 'Create')
     $complete = $false
     try {
@@ -7907,7 +7907,7 @@ function Export-LogFiles([string]$Desktop, $Session) {
     }
     $result = @{ Full=$dest; FullBytes=(Get-Item -LiteralPath $dest).Length }
     if ($result.FullBytes -gt 8MB) {
-        $share = Join-Path $Desktop ((Split-Path $dest -Leaf) -replace '^jaxe-logs-', 'jaxe-share-')
+        $share = Join-Path $Desktop ((Split-Path $dest -Leaf) -replace '^BUNT-logs-', 'BUNT-share-')
         foreach ($cap in 1MB, 120000) {
             $small = $null
             try {

@@ -706,7 +706,7 @@ To compare the same weapon and sight with the relay off, set `JAXE_ASTRA_RETICLE
 
 1. Open [BUNT’s issues](https://github.com/sak0a/BUNT/issues). BUNT Classic has **Report a problem** at its bottom left. Include the version, CPU, RAM, GPU, VRAM, driver and steps to reproduce. Do not report BUNT problems to Jaxe unless Jaxe’s own build has them too.
 2. Use **Play → Copy Launch Info** for the profile, resolution, upscaler and switches. Mention active mods and frame generation. For stutters, attach a **Shift + 2** capture of the full F1 panel.
-3. **Support & Updates → Save Logs** saves a full ZIP to your desktop. For large logs, attach the smaller `jaxe-share-*.zip` if available. Review it for private information first. Enable **System → Crash data** or **Debug mode** only when collecting additional diagnostics.
+3. **Support & Updates → Save Logs** saves a full ZIP to your desktop. For large logs, attach the smaller `BUNT-share-*.zip` if available. Review it for private information first. Enable **System → Crash data** or **Debug mode** only when collecting additional diagnostics.
 
 BUNT keeps logs local by default. It has no built-in reporting service or tester login. An explicit HTTPS `JAXE_REPORT_URL` enables ordinary reporting to your own service. Local log export works without a service.
 

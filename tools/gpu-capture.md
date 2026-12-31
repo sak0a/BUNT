@@ -8,7 +8,7 @@ The first normal AMD launch can enable DRED alone. The launcher records that lau
 
 - With the probes enabled, the engine requests driver breadcrumbs on D3D12 device removal and saves a bounded journal of recent uploads, descriptor writes and command-list submissions under `logs`.
 - For the indirect `BatchCullMeshlets` compute shader (`3b471c122be79b3e`), search the run log for `cull record`. Each entry includes a trace ID, frame, command list, argument-buffer ownership and shader bindings. A `GPU passed BatchCullMeshlets` entry confirms that a sampled dispatch reached its GPU completion marker. Samples are bounded and reported periodically.
-- After device removal, choose **Tools → Save Logs**. Keep the **full** `jaxe-logs-*.zip` with the matching `.log.err`, `cull-*.bin`, `.inputs` and `journal-*.bin` files. The smaller `jaxe-share-*.zip` and online reports omit binary captures. A clean run records sampled completions in the text log. The binary snapshots are written on device removal.
+- After device removal, choose **Tools → Save Logs**. Keep the **full** `BUNT-logs-*.zip` with the matching `.log.err`, `cull-*.bin`, `.inputs` and `journal-*.bin` files. The smaller `BUNT-share-*.zip` and online reports omit binary captures. A clean run records sampled completions in the text log. The binary snapshots are written on device removal.
 
 From the repository, use Python 3 to inspect an extracted capture. Substitute the run timestamp, trace ID and guest address from your report.
 
