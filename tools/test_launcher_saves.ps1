@@ -5,7 +5,8 @@ $ast = [Management.Automation.Language.Parser]::ParseFile((Resolve-Path "$PSScri
 if ($errors) { throw $errors[0] }
 foreach ($node in $ast.FindAll({param($n)
     $n -is [Management.Automation.Language.FunctionDefinitionAst] -and
-    $n.Name -in 'Get-SaveDirectories','Test-HasSaves','Initialize-TitleData','Get-SaveAccount','Get-SaveSlots','Get-LauncherRoots','Get-SaveSources','Install-SaveSet','Export-PortableSave','Import-SaveFrom','Backup-LaunchSave'
+    $n.Name -in 'Get-SaveDirectories','Test-HasSaves','Initialize-TitleData','Get-SaveAccount','Get-SaveSlots','Get-LauncherRoots','Get-SaveSources','Install-SaveSet','Export-PortableSave','Import-SaveFrom','Backup-LaunchSave',
+        'Get-SaveIdentities','Get-DataHome','Test-DeadLink','Get-DataHomeProblem','Get-JaxeSaves','Set-SavesSeen','Write-ProfileRecord'
 }, $true)) { . ([scriptblock]::Create($node.Extent.Text)) }
 
 function Get-Process { if ($script:gameRunning) { [pscustomobject]@{Id=42} } }
@@ -38,7 +39,8 @@ $original = $env:LOCALAPPDATA
 $roaming = $env:APPDATA
 $larp = $env:LARP_DATA_DIR
 $darner = $env:DARNER_HOME
-$tempRoot = Join-Path $env:TEMP ('jaxe-save-test-' + [guid]::NewGuid())
+# Short: Windows PowerShell takes no path of more than 260 characters, and those of the backups are long.
+$tempRoot = Join-Path $env:TEMP ('jst-' + [guid]::NewGuid().ToString('N').Substring(0, 8))
 $Root = "$tempRoot\builds\old"
 $TitleId = '7952987A'
 $account = Get-SaveAccount
@@ -49,8 +51,10 @@ try {
     $env:APPDATA = "$tempRoot\roaming"
     $env:LARP_DATA_DIR = $null
     $env:DARNER_HOME = $null
-    $DataRoot = "$env:LOCALAPPDATA\jaxe\data"
-    $BackupRoot = "$env:LOCALAPPDATA\jaxe\backups"
+    # The folder from before BUNT had its own, which is the one in use while there is no other.
+    $JaxeHome = "$env:LOCALAPPDATA\jaxe"
+    $DataRoot = "$JaxeHome\data"
+    $BackupRoot = "$JaxeHome\backups"
     $here = "$DataRoot\$TitleId"
     $old = "$Root\data\$TitleId"
     Write-Story $old 'old'
@@ -165,7 +169,7 @@ try {
     if (Compare-Object $before $after) { throw 'An invalid launch snapshot displaced a good backup' }
     Write-Story $here 'old'
     Import-SaveFrom "$here\saves\$account" $false
-    if ($message -notlike '*active Jaxe save*') { throw 'Nested self import accepted' }
+    if ($message -notlike '*active BUNT save*') { throw 'Nested self import accepted' }
     Import-SaveFrom "$source\storage" $false
     if ($message -notlike 'Import failed*') { throw 'Invalid source accepted' }
     Assert-File "$here\$slot" 'old'
@@ -192,7 +196,7 @@ try {
     Assert-File "$here\settings.ini" 'keep'
     Assert-File "$here\$slot" 'portable'
     Import-SaveFrom "$here\saves" $false
-    if ($message -notlike '*active Jaxe save*') { throw 'Self import accepted' }
+    if ($message -notlike '*active BUNT save*') { throw 'Self import accepted' }
     Import-SaveFrom $source $false
     Assert-File "$here\storage\state" 'imported'
     $prior = @(Get-SaveSources -Restore)

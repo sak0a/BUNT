@@ -635,6 +635,23 @@ fn a_folder_with_spaces_and_quotes_stays_one_argument() {
     assert_eq!(args.lines().nth(1), dir.join("Game.exe").to_str());
 }
 
+/// Another launcher ends its copy between the plan of a start and the start. The game would save to the old folder.
+#[test]
+fn a_start_with_the_folder_from_before_does_not_go_on() {
+    let test = place("start-moved");
+    recorder(&test, 0);
+    let ui = Script::default();
+    let begin = || launch(&test, &ui, &How::new(Run::Play)).unwrap().unwrap();
+    let before = begin();
+    fs::create_dir_all(test.dir().join("local/BUNT/data")).unwrap();
+    let moved = crate::text!("saves.homeMoved").into();
+    assert_eq!(before.go(&test.ctx, &ui).err(), Some(moved));
+    let ran = test.dir().join("game/env.txt");
+    assert!(!ran.exists(), "no game ran");
+    let mut started = begin().go(&test.ctx, &ui).unwrap();
+    assert!(started.child.wait().unwrap().success() && ran.exists());
+}
+
 #[test]
 fn an_engine_that_cannot_start_is_told_and_noted() {
     let test = place("start-broken");

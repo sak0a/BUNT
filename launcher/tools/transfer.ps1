@@ -12,12 +12,12 @@ Set-StrictMode -Off
 # .NET takes a backslash for a part of the name outside Windows.
 function Import-Function([string]$name) {
     $text = (Find-Function $name).Extent.Text
-    foreach ($path in '\mods\order.ini', 'jaxe\bindings.ini', 'profile-backups\') { $text = $text.Replace($path, $path.Replace('\', '/')) }
+    foreach ($path in '\mods\order.ini', 'BUNT\data', 'profile-backups\') { $text = $text.Replace($path, $path.Replace('\', '/')) }
     New-Piece $text
 }
 foreach ($name in 'Get-ExposureChoice', 'Get-ExactChoice', 'Load-Settings', 'Save-Settings', 'Get-UserSwitches', 'Remove-Star', 'Write-LauncherSettings',
     'Import-LauncherSettings', 'Write-ProfileRecord', 'Get-PortablePaths', 'Get-PortableSlots', 'Get-ProfileSlots',
-    'Export-PortableProfile', 'Import-PortableProfile', 'Set-Val') { . (Import-Function $name) }
+    'Export-PortableProfile', 'Import-PortableProfile', 'Set-Val', 'Get-DataHome', 'Test-DeadLink') { . (Import-Function $name) }
 foreach ($name in 'Defaults', 'LinkedUw', 'SeriesProfiles') {
     $piece = $main.Find({ param($n) $n -is [Management.Automation.Language.AssignmentStatementAst] -and (Get-Target $n) -eq $name -and -not (Test-Nested $n $main) }, $true)
     . (New-Piece $piece.Extent.Text)

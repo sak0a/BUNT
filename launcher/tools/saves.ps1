@@ -39,7 +39,8 @@ function Get-Portable($function) {
 }
 $names = 'Get-SaveDirectories', 'Test-HasSaves', 'Initialize-TitleData', 'Initialize-BenchmarkSave', 'Install-BundledSave', 'Backup-LaunchSave',
     'Write-ProfileRecord', 'Get-ActiveIdentity', 'Get-SaveIdentities', 'Set-SaveIdentity', 'Copy-IdentityFolder', 'New-SaveIdentity', 'Get-IdentityList',
-    'Get-SaveAccount', 'Get-SaveSlots', 'Get-LauncherRoots', 'Get-SaveSources', 'Install-SaveSet', 'Export-PortableSave', 'Import-SaveFrom', 'Reset-GameSettings'
+    'Get-SaveAccount', 'Get-SaveSlots', 'Get-LauncherRoots', 'Get-SaveSources', 'Install-SaveSet', 'Export-PortableSave', 'Import-SaveFrom', 'Reset-GameSettings',
+    'Get-DataHome', 'Test-DeadLink', 'Get-DataHomeProblem', 'Get-JaxeSaves', 'Get-NewerSaves', 'Set-SavesSeen'
 # All of them are at the top. Find-Function looks at every part of the script, which takes seconds for each.
 $found = @($main.EndBlock.Statements | Where-Object { $_ -is [Management.Automation.Language.FunctionDefinitionAst] -and $_.Name -in $names })
 if ($found.Count -ne $names.Count) { throw "The launcher has only these of the functions: $($found.Name)" }
@@ -91,6 +92,11 @@ function Invoke-Step([string]$step) {
             'list' { $script:said = Get-IdentityList }
             'names' { $script:said = @(Get-SaveIdentities | ForEach-Object { "$($_.Id)=$($_.Name)" }) -join '|' }
             'account' { $script:said = Get-SaveAccount }
+            'seen' { Set-SavesSeen (Get-JaxeSaves) }
+            'newer' {
+                $newer = Get-NewerSaves
+                if ($newer) { $script:said = "$($newer.Profile); $($newer.Path); $($newer.Date.ToString('yyyy-MM-dd HH:mm:ss'))" }
+            }
             { $_ -in 'sources', 'backups' } {
                 $found = @(Get-SaveSources -Restore:($word -eq 'backups') | Sort-Object Path)
                 # The date a backup's folder was made cannot be set, so only those of saves are compared.
@@ -110,9 +116,11 @@ $all = [object[]]@(foreach ($case in ([IO.File]::ReadAllText($Cases) | ConvertFr
     $s = @{ GameDir = $case.dir }
     $TitleId = '7952987A'
     $script:runs = $false
-    $script:DefaultData = $DataRoot = "$env:LOCALAPPDATA${slash}jaxe${slash}data"
-    $script:DefaultBackups = $BackupRoot = "$env:LOCALAPPDATA${slash}jaxe${slash}backups"
-    $script:IdentityHome = "$env:LOCALAPPDATA${slash}jaxe${slash}save-identities"
+    $JaxeHome = "$env:LOCALAPPDATA${slash}jaxe"
+    $folder = Get-DataHome
+    $script:DefaultData = $DataRoot = "$folder${slash}data"
+    $script:DefaultBackups = $BackupRoot = "$folder${slash}backups"
+    $script:IdentityHome = "$folder${slash}save-identities"
     $script:ActiveIdentity = 'default'
     , [string[]]@(foreach ($step in $case.steps) { Invoke-Step $step })
 })

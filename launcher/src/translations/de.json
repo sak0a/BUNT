@@ -1157,7 +1157,6 @@
   "save.browse": "Durchsuchen...",
   "save.folder": "Wähle einen Installations-, Daten- oder Save-Ordner",
   "save.import": "Save importieren",
-  "save.importConfirm": "Von {0} importieren? Alle aktuellen Slots werden gesichert und ersetzt. Schließe beide Spiele, bevor du fortfährst.",
   "save.noBackup": "Noch keine passenden Backups gefunden.",
   "save.noSaves": "Keine passenden Saves gefunden. Suche einen Ordner mit deinen Saves.",
   "save.pickGame": "Wähle zuerst den Spielordner.",

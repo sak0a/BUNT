@@ -16,7 +16,7 @@ use crate::files;
 use crate::process;
 use crate::ui::{Done, Ui};
 
-/// In `%LOCALAPPDATA%\jaxe`, which every installation sees: the cache folder last played with. Empty after *Fix
+/// In the folder that every installation sees: the cache folder last played with. Empty after *Fix
 /// Shaders*, which means to begin with nothing.
 const LAST: &str = "last-cache.txt";
 /// In a cache folder: where its lists came from, so that they are asked for once.
@@ -70,6 +70,7 @@ fn source(ctx: &Ctx, cache: &Path, named: Option<&str>) -> Option<PathBuf> {
     let named = named.map(PathBuf::from).filter(|path| path.is_absolute());
     let known = [
         ctx.install.shared().join("cache"),
+        ctx.install.jaxe_home().join("cache"),
         ctx.install.root.join("cache"),
     ];
     named
@@ -112,7 +113,8 @@ fn copy(ctx: &Ctx, from: &Path, to: &Path, ui: &dyn Ui) -> Done<bool> {
 /// *Fix Shaders*: the next cache begins with nothing, also where another folder has lists.
 pub(super) fn forget(ctx: &Ctx) {
     let last = ctx.install.shared().join(LAST);
-    if last.exists() || played(&ctx.install.shared().join("cache")).is_some() {
+    let caches = [ctx.install.shared(), ctx.install.jaxe_home()].map(|home| home.join("cache"));
+    if last.exists() || caches.iter().any(|cache| played(cache).is_some()) {
         let _ = files::write_whole(&last, b"");
     }
 }

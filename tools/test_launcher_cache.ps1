@@ -7,7 +7,7 @@ $ast = [Management.Automation.Language.Parser]::ParseFile(
 if ($errors) { throw $errors[0] }
 foreach ($node in $ast.FindAll({param($n)
     $n -is [Management.Automation.Language.FunctionDefinitionAst] -and
-    $n.Name -in 'Initialize-Cache','Merge-Tree','Test-CacheOverlap','Import-PipelineHistory','Reset-Shaders',
+    $n.Name -in 'Initialize-Cache','Merge-Tree','Test-CacheOverlap','Import-PipelineHistory','Reset-Shaders','Get-DataHome','Test-DeadLink',
         'Get-CacheInventory','Clear-CacheGroup','Test-ShaderCache','Test-OwnCachePlace','Test-CacheMovable'
 }, $true)) {
     # What a test deletes does not belong in anyone's Recycle Bin.

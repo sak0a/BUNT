@@ -219,7 +219,8 @@ test("the group leads to the pages of its settings", () => {
 test("the Play page mounts the compact everyday selection and keeps full controls available", async () => {
   const { playHome } = await import("../src/areas/play/home.ts");
   const { app, state } = open();
-  const page = playHome({ ...app, jobs: { subscribe: () => () => {}, running: undefined }, run: async () => undefined, job: async () => false, preview: true },
+  const jobs = [];
+  const page = playHome({ ...app, jobs: { subscribe: () => () => {}, running: undefined }, run: async () => undefined, job: async (name) => (jobs.push(name), false), preview: true },
     () => ({element: document.createElement("div"), sync() {}}));
   const [group] = page.element.all((element) => element.className === "section play-everyday");
   assert.ok(group);
@@ -252,6 +253,15 @@ test("the Play page mounts the compact everyday selection and keeps full control
   page.sync();
   assert.equal(lines()[0], line);
   delete app.facts.known.unheardSwitches;
+  // Newer saves in Jaxe's folder: a line, and nothing before its button is pressed.
+  app.facts.known.newerSaves = { key: "saves.newer", args: ["Second", "2026-12-24 19:31"] };
+  page.sync();
+  assert.equal(lines().length, 1);
+  assert.ok(lines()[0].text.startsWith(t("saves.newer", "Second", "2026-12-24 19:31")));
+  assert.deepEqual(jobs, []);
+  lines()[0].all((element) => element.tag === "button")[0].dispatchEvent(new Event("click"));
+  assert.deepEqual(jobs, ["saves.takeNewer"]);
+  delete app.facts.known.newerSaves;
   page.sync();
   assert.equal(lines().length, 0);
   assert.deepEqual(state.edits, []);

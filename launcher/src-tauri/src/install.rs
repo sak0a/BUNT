@@ -3,6 +3,7 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
+use crate::home;
 use crate::settings::Settings;
 
 /// Points a launcher outside an install at one, for development.
@@ -91,9 +92,24 @@ impl Install {
             })
     }
 
-    /// `%LOCALAPPDATA%\jaxe`, shared by every install: `cache`, `data`, `backups`, `save-identities`.
+    /// The folder shared by every install of BUNT: `data`, `backups`, `save-identities`. Asked anew each time, as it is
+    /// another one once `saves/home.rs` has made BUNT's own.
     pub fn shared(&self) -> PathBuf {
-        self.local.join("jaxe")
+        home::home(&self.local)
+    }
+
+    /// `%LOCALAPPDATA%\BUNT`, whether it counts yet or not.
+    pub fn own_home(&self) -> PathBuf {
+        self.local.join(home::OWN)
+    }
+
+    pub fn has_own_home(&self) -> bool {
+        home::is_own(&self.local)
+    }
+
+    /// `%LOCALAPPDATA%\jaxe`: Jaxe's folder, which BUNT used before it had one of its own.
+    pub fn jaxe_home(&self) -> PathBuf {
+        self.local.join(home::SHARED)
     }
 
     /// `%LOCALAPPDATA%`, for the folders of other programs.
@@ -104,7 +120,7 @@ impl Install {
     /// `$Cache`: the shared shader and pipeline cache, or the folder the player keeps it in.
     pub fn cache(&self, settings: &Settings) -> PathBuf {
         match settings.get("CacheDir") {
-            "" => self.shared().join("cache"),
+            "" => home::cache(&self.local),
             own => PathBuf::from(own),
         }
     }

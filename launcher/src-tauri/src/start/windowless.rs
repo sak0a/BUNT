@@ -3,6 +3,7 @@
 use std::io::{Write, stderr, stdout};
 use std::path::PathBuf;
 use std::sync::Arc;
+use std::time::Duration;
 
 use crate::cli::{Line, PortableSave};
 use crate::ctx::{Ctx, NoWindow};
@@ -68,10 +69,34 @@ fn context(line: &Line) -> Done<Arc<Ctx>> {
     Ok(Ctx::new(install, line.options.clone(), Box::new(NoWindow)))
 }
 
+/// `-OwnFolder`, for `jaxe.ps1`, which leaves it to this program to make BUNT's own folder. Prints what the player should
+/// know, and ends with 1 when it did not work.
+pub fn own_folder() -> u8 {
+    attach_console();
+    let Some(install) = Install::find() else {
+        return 1;
+    };
+    // The copy can take a while. The script waits without a window of its own, and takes a program that says nothing for
+    // a whole minute for one that hangs.
+    std::thread::spawn(|| {
+        loop {
+            std::thread::sleep(Duration::from_secs(5));
+            print("");
+        }
+    });
+    let (said, code) = saves::home::told(&install, &crate::ui::Console);
+    said.iter().for_each(|line| print(&line.english()));
+    code
+}
+
 fn work(ui: &dyn Ui, line: &Line) -> Done {
     let ctx = &context(line)?;
     // Before anything else reads the install.
     updates::recover(&ctx.install.root)?;
+    // A preview changes nothing.
+    if !line.preview_launch {
+        saves::home::quietly(ctx, ui);
+    }
     act(ctx, ui, line)
 }
 

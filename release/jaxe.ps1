@@ -254,11 +254,150 @@ function Read-TitleInfo($dir) {
     [pscustomobject]@{ Exe = $exe; TitleId = $id.ToUpper() }
 }
 $GameExeName = ''
-$DataRoot = Join-Path $env:LOCALAPPDATA 'jaxe\data'
-$BackupRoot = Join-Path $env:LOCALAPPDATA 'jaxe\backups'
+# Saves, in-game settings, mods and the like are in %LOCALAPPDATA%\BUNT as soon as that has `data`, and in Jaxe's folder
+# until then. crates/jaxe-core/src/home.rs is the same rule for the engine and BUNT.exe, and says why.
+function Get-DataHome {
+    $own = Join-Path $env:LOCALAPPDATA 'BUNT'
+    # This also finds a link to a drive that is not connected, and fails otherwise for what nobody may look at. The old
+    # saves in place of those would be wrong.
+    try { [void][IO.File]::GetAttributes((Join-Path $own 'data')); return $own }
+    catch [IO.FileNotFoundException], [IO.DirectoryNotFoundException] { if (Test-DeadLink $own) { return $own } }
+    catch { return $own }
+    Join-Path $env:LOCALAPPDATA 'jaxe'
+}
+# A link or junction to a folder that is not there now, such as one on a drive that is not connected. Windows says for
+# the link itself that it exists.
+function Test-DeadLink([string]$path) {
+    try { if (!([IO.File]::GetAttributes($path) -band [IO.FileAttributes]::ReparsePoint)) { return $false } } catch { return $false }
+    try { foreach ($entry in [IO.Directory]::EnumerateFileSystemEntries($path)) { break }; $false } catch { $true }
+}
+# A cache is not copied: it can have many gigabytes, and Jaxe goes on with it too. Without one of Jaxe it is BUNT's.
+function Get-DefaultCache {
+    $shared = Join-Path $env:LOCALAPPDATA 'jaxe\cache'
+    $own = Join-Path (Get-DataHome) 'cache'
+    if (![IO.Directory]::Exists($own) -and [IO.Directory]::Exists($shared)) { $shared } else { $own }
+}
+# Why nothing can be played now, when the folder that counts cannot be reached. A game would find no saves in it.
+function Get-DataHomeProblem {
+    $folder = Get-DataHome
+    foreach ($path in $folder, (Join-Path $folder 'data')) {
+        if (!(Test-DeadLink $path)) { continue }
+        $text = 'The link {0} leads to a folder that cannot be reached, and your saves can be there. Connect its drive, then try again.'
+        if ($script:i18n) { $text = TL 'saves.homeDrive' $text }
+        return $text -f $path
+    }
+}
+# What BUNT.exe says about the folder, and whether it made it. It gives a sign of life every few seconds. One that does
+# not start, crashes or hangs is an error here.
+function Invoke-OwnFolder([string]$program, [int]$silence = 60000) {
+    $info = New-Object Diagnostics.ProcessStartInfo $program, '-OwnFolder'
+    $info.UseShellExecute = $false; $info.CreateNoWindow = $true; $info.RedirectStandardOutput = $true
+    $info.StandardOutputEncoding = New-Object Text.UTF8Encoding $false
+    $process = [Diagnostics.Process]::Start($info)
+    try {
+        $said = @()
+        do {
+            $line = $process.StandardOutput.ReadLineAsync()
+            if (!$line.Wait($silence)) { throw 'It does not answer.' }
+            if ($line.Result) { $said += $line.Result }
+        } while ($null -ne $line.Result)
+        if (!$process.WaitForExit($silence)) { throw 'It does not answer.' }
+        if ($process.ExitCode -and !$said) { throw "It ended with the code $($process.ExitCode)." }
+        [pscustomobject]@{ Text = $said -join "`n"; Failed = $process.ExitCode -ne 0 }
+    } finally {
+        # Nothing it does is lost or half done when it ends here: the folder comes at the end, in one step.
+        if (!$process.HasExited) { try { $process.Kill() } catch { Write-Verbose "$_" } }
+        $process.Dispose()
+    }
+}
+# BUNT.exe makes the folder: launcher/src-tauri/src/saves/home.rs. If that does not work, the old one goes on. This
+# window is there for PCs on which BUNT.exe is blocked or damaged, so none of that keeps it closed.
+function Initialize-DataHome {
+    $program = Join-Path $Root 'BUNT.exe'
+    # An updater that waits for this window gives up after a while. The next start has time.
+    if ($script:startupEvent -or $PreviewLaunch) { return }
+    if ((Get-DataHome) -ceq (Join-Path $env:LOCALAPPDATA 'BUNT') -and !(Get-DataHomeProblem)) { return }
+    do {
+        if (!(Test-Path -LiteralPath $program -PathType Leaf)) { return }
+        try { $done = Invoke-OwnFolder $program }
+        catch {
+            # The Play page says it too.
+            $script:dataHomeTrouble = $_.Exception.GetBaseException().Message
+            if ($NoGui) { Write-Warning "BUNT.exe could not give BUNT a folder of its own for the saves. $($script:dataHomeTrouble)" }
+            return
+        }
+        if (!$done.Text) { return }
+        if ($NoGui) { Write-Warning $done.Text; return }
+        $answer = if ($done.Failed) { [Windows.Forms.MessageBox]::Show($done.Text, 'BUNT', 'RetryCancel', 'Warning') }
+            else { [Windows.Forms.MessageBox]::Show($done.Text, 'BUNT', 'OK', 'Information') }
+    } while ("$answer" -eq 'Retry')
+}
+Initialize-DataHome
+$DataHome = Get-DataHome
+# Jaxe's, also once BUNT has its own. Saves are only read there.
+$JaxeHome = Join-Path $env:LOCALAPPDATA 'jaxe'
+$DataRoot = Join-Path $DataHome 'data'
+$BackupRoot = Join-Path $DataHome 'backups'
 $script:DefaultData = $DataRoot
 $script:DefaultBackups = $BackupRoot
-$script:IdentityHome = Join-Path $env:LOCALAPPDATA 'jaxe\save-identities'
+$script:IdentityHome = Join-Path $DataHome 'save-identities'
+# BUNT.exe can have made the folder while this window was open. A game started with the old one would leave its saves there.
+function Update-DataHome {
+    if ((Get-DataHome) -ceq $script:DataHome) { return }
+    $script:DataHome = Get-DataHome
+    $script:DefaultData = Join-Path $script:DataHome 'data'
+    $script:DefaultBackups = Join-Path $script:DataHome 'backups'
+    $script:IdentityHome = Join-Path $script:DataHome 'save-identities'
+    if (!$s.CacheDir) { $script:Cache = Get-DefaultCache }
+    Set-SaveIdentity (Get-ActiveIdentity)
+}
+# The story of the active profile in Jaxe's folder, if there is one: when its last save was made, and where it is.
+function Get-JaxeSaves {
+    if (!$TitleId -or (Get-DataHome) -ceq $JaxeHome -or (Get-DataHomeProblem) -or (Get-Process jaxe, jaxe-rx6000 -ErrorAction SilentlyContinue)) { return }
+    # What cannot be read is no reason to ask.
+    try {
+        # A player can have made one folder of the two with a link.
+        if (@((Get-Item -LiteralPath (Get-DataHome) -Force).Target) -contains $JaxeHome) { return }
+        $there = Get-SaveIdentities $JaxeHome | Where-Object Id -CEQ $script:ActiveIdentity | Select-Object -First 1
+        if (!$there) { return }
+        $path = Join-Path $there.Data "$TitleId\saves"
+        $folder = Join-Path $path (Get-SaveAccount)
+        if (!(Test-Path -LiteralPath $folder)) { return }
+        $date = (Get-SaveSlots $folder | Where-Object Name -like 'SARC*' | Sort-Object Date -Descending | Select-Object -First 1).Date
+    } catch { Write-Verbose "$_"; return }
+    if ($date) { [pscustomobject]@{ Profile = $there.Name; Path = $path; Date = $date; Line = "$($there.Id) $TitleId "; Time = ([DateTimeOffset]$date).ToUnixTimeMilliseconds() } }
+}
+# The same, if BUNT does not have it: somebody played in Jaxe or in an older version of BUNT since the copy, or since the
+# player last answered. BUNT.exe writes down what was there at the copy (launcher/src-tauri/src/saves/home.rs). BUNT's own
+# saves say nothing: after one autosave of the old story they are the newer ones.
+function Get-NewerSaves {
+    $theirs = Get-JaxeSaves
+    if (!$theirs) { return }
+    $file = Join-Path (Get-DataHome) 'data\jaxe-saves.txt'
+    $seen = [long]0
+    if ([IO.File]::Exists($file)) {
+        $line = @([IO.File]::ReadAllLines($file) | Where-Object { $_.StartsWith($theirs.Line, [StringComparison]::Ordinal) })
+        if ($line) { [void][long]::TryParse($line[0].Substring($theirs.Line.Length).Trim(), [ref]$seen) }
+    }
+    # Some drives keep the time of a file only to two seconds.
+    if ($theirs.Time -gt $seen + 2000) { $theirs }
+}
+function Get-NewerSavesText($newer) {
+    $text = 'Jaxe''s folder has saves for the profile {0} that BUNT does not have. The last one is from {1}.'
+    if ($script:i18n) { $text = TL 'saves.newer' $text }
+    $text -f $script:IdentityName, $newer.Date.ToString('yyyy-MM-dd HH:mm')
+}
+function Get-KeptSavesText {
+    $text = 'Import Saves from Other Launchers has those saves whenever you want them.'
+    if ($script:i18n) { $text = TL 'saves.newerKept' $text }
+    $text
+}
+# The player has them now, or does not want them. Nothing is said until something else is saved there.
+function Set-SavesSeen($theirs) {
+    $file = Join-Path (Get-DataHome) 'data\jaxe-saves.txt'
+    $lines = @(if ([IO.File]::Exists($file)) { [IO.File]::ReadAllLines($file) | Where-Object { !$_.StartsWith($theirs.Line, [StringComparison]::Ordinal) } })
+    try { Write-ProfileRecord $file ((@($lines) + "$($theirs.Line)$($theirs.Time)") -join "`r`n") } catch { Write-Verbose "$_" }
+}
 
 # Enumerate save directories manually so Windows PowerShell 5.1 also follows junctions
 # and directory symlinks. Bound traversal depth and deduplicate normalized paths so
@@ -574,11 +713,11 @@ $Defaults = [ordered]@{
     DiscordPresence = 'Off' # Discord shows Jaxe's application, so only who wants it has it. A saved On stays.
 }
 
-# Shader and pipeline cache: one shared folder for every jaxe install and version (%LOCALAPPDATA%\jaxe\cache, where
+# Shader and pipeline cache: one shared folder for every jaxe install and version (Get-DefaultCache says which, where
 # most Windows programs keep caches). Entries are named by a hash of the translator that made them, so versions
 # share what did not change and never read another's. An install's old cache\ moves there once; a shipped
 # cache-pack\ (the release's precompiled shaders and pipeline lists) is merged in once per version.
-$Cache = Join-Path $env:LOCALAPPDATA 'jaxe\cache'
+$Cache = Get-DefaultCache
 # Compare whole Windows directory names. A sibling like cache-old is safe.
 function Test-CacheOverlap($from, $to) {
     $a = [IO.Path]::GetFullPath($from).TrimEnd('\') + '\'
@@ -637,7 +776,7 @@ function Initialize-Cache {
 # shaders or not. The engine copies them, never compiled code. last-cache.txt names the folder last played with, and is
 # empty after Fix Shaders, which means to begin with nothing. JAXE_TAKE_LISTS=0 in the advanced switches turns it off.
 function Import-PipelineHistory {
-    $last = Join-Path $env:LOCALAPPDATA 'jaxe\last-cache.txt'
+    $last = Join-Path (Get-DataHome) 'last-cache.txt'
     $drawn = { param($dir) Get-Item -LiteralPath (Join-Path $dir 'pipelines\drawn-pipelines.txt') -ErrorAction SilentlyContinue }
     $named = if ([IO.File]::Exists($last)) { [IO.File]::ReadAllText($last).Trim() } else { $null }
     if (& $drawn $Cache) {
@@ -648,7 +787,7 @@ function Import-PipelineHistory {
     }
     $stamp = Join-Path $Cache 'lists-taken.txt'
     if ($named -ceq '' -or [IO.File]::Exists($stamp) -or "$($s.Extra)" -match '(^|;)\s*JAXE_TAKE_LISTS=0\s*(;|$)') { return }
-    $from = @($named, (Join-Path $env:LOCALAPPDATA 'jaxe\cache'), (Join-Path $Root 'cache')) |
+    $from = @($named, (Join-Path (Get-DataHome) 'cache'), (Join-Path $env:LOCALAPPDATA 'jaxe\cache'), (Join-Path $Root 'cache')) |
         Where-Object { $_ -and [IO.Path]::IsPathRooted($_) -and !(Test-CacheOverlap $_ $Cache) -and (& $drawn $_) } |
         Sort-Object { (& $drawn $_).LastWriteTimeUtc } -Descending | Select-Object -First 1
     if (!$from) { return }
@@ -5927,6 +6066,10 @@ function Resolve-NativeFsrPath($settings, $hardware, $launch) {
 function Start-Game($s, $hw, [string]$TuneInput, [switch]$Review, [switch]$Replay) {
     # A second Play (a key, another button) while the window waits for a download of this one's would start it twice.
     if ($script:bgBusy -or $script:closing -or ($script:tuning -and !$TuneInput)) { return }
+    # BUNT.exe can have made BUNT's own folder since this window last looked.
+    Update-DataHome
+    $away = Get-DataHomeProblem
+    if ($away) { Show-Msg $away 'OK' 'Warning' | Out-Null; return }
     $savedSettings = $s
     if ($script:IdentityHome -and !$s.Contains('_Bench') -and !$TuneInput) {
         Set-SaveIdentity (Get-ActiveIdentity)
@@ -6284,6 +6427,13 @@ function Start-Game($s, $hw, [string]$TuneInput, [switch]$Review, [switch]$Repla
     }
     if (!$l.Env.JAXE_DATA_DIR) {
         try { Backup-LaunchSave } catch { Write-Warning "Save backup failed: $_" }
+        # The same as at the beginning. What is played from here on would stay in the old folder.
+        if ((Get-DataHome) -cne $script:DataHome) {
+            $moved = 'Your saves have just got a folder of their own. Press Play again.'
+            if ($script:i18n) { $moved = TL 'saves.homeMoved' $moved }
+            Show-Msg $moved 'OK' 'Warning' | Out-Null
+            return
+        }
     }
     # The log is the engine's output (stdout and stderr), as the reference launcher kept it.
     $record = !$s.Contains('_Bench') -and !$TuneInput
@@ -6379,7 +6529,7 @@ function Test-ShaderCache([string]$folder) {
 # a link shows can be anything.
 function Test-OwnCachePlace([string]$place) {
     if ([IO.File]::GetAttributes($place) -band [IO.FileAttributes]::ReparsePoint) { return $false }
-    (Split-Path $place -Leaf) -eq 'jaxe-cache' -or $place -in (Join-Path $Root 'cache'), (Join-Path $env:LOCALAPPDATA 'jaxe\cache')
+    (Split-Path $place -Leaf) -eq 'jaxe-cache' -or $place -in (Join-Path $Root 'cache'), (Join-Path $JaxeHome 'cache'), (Join-Path (Get-DataHome) 'cache')
 }
 # Whether the cache folder may be set aside or moved. CacheDir can be typed by hand, and could name a drive, the game or
 # the saves. So it has to be a place that the launchers give, or hold a shader cache and nothing else.
@@ -6392,9 +6542,10 @@ function Test-CacheMovable {
         # A whole path: D:Games and \Games go by the folder that Windows is in.
         $ok = [IO.Path]::GetPathRoot($Cache) -match '^([a-z]:[\\/]|\\\\.*|/)$' -and [bool](Split-Path $place)
         # None that has a folder of the launchers in it, and in those only the ones for a cache.
-        foreach ($own in $Root, (Join-Path $env:LOCALAPPDATA 'jaxe')) {
+        $homes = $Root, $JaxeHome, (Get-DataHome)
+        $isForCache = (Split-Path $place -Leaf) -eq 'jaxe-cache' -or $place -in @($homes | ForEach-Object { Join-Path $_ 'cache' })
+        foreach ($own in $homes) {
             $holdsIt = ([IO.Path]::GetFullPath($own).TrimEnd('\') + '\').StartsWith($place + '\', [StringComparison]::OrdinalIgnoreCase)
-            $isForCache = $place -eq (Join-Path $own 'cache') -or (Split-Path $place -Leaf) -eq 'jaxe-cache'
             if ($holdsIt -or (!$isForCache -and (Test-CacheOverlap $own $place))) { $ok = $false }
         }
         if ($ok -and [IO.Directory]::Exists($place)) { $ok = (Test-OwnCachePlace $place) -or (Test-ShaderCache $place) }
@@ -6422,8 +6573,9 @@ function Reset-Shaders {
     # Something of the player's can also be in a folder called jaxe-cache. Without the mark this one stays.
     try { if ($isPlaceOurs -and (Test-ShaderCache $old)) { [IO.File]::WriteAllText((Join-Path $old 'fix-shaders.txt'), (Get-BackupMark $old)) } } catch { Write-Verbose "$_" }
     # The next cache begins with nothing, also where another folder has lists.
-    $last = Join-Path $env:LOCALAPPDATA 'jaxe\last-cache.txt'
-    if ([IO.File]::Exists($last) -or [IO.File]::Exists((Join-Path $env:LOCALAPPDATA 'jaxe\cache\pipelines\drawn-pipelines.txt'))) {
+    $last = Join-Path (Get-DataHome) 'last-cache.txt'
+    if ([IO.File]::Exists($last) -or [IO.File]::Exists((Join-Path (Get-DataHome) 'cache\pipelines\drawn-pipelines.txt')) -or
+        [IO.File]::Exists((Join-Path $env:LOCALAPPDATA 'jaxe\cache\pipelines\drawn-pipelines.txt'))) {
         [IO.File]::WriteAllText($last, '')
     }
     # The backup just made is the only one that counts.
@@ -6512,10 +6664,13 @@ function Get-ActiveIdentity {
     'default'
 }
 
-function Get-SaveIdentities {
-    [pscustomobject]@{ Id='default'; Name='Default'; Data=$script:DefaultData; Backups=$script:DefaultBackups }
-    if (![IO.Directory]::Exists($script:IdentityHome)) { return }
-    foreach ($dir in Get-ChildItem -LiteralPath $script:IdentityHome -Directory | Sort-Object Name) {
+# Of the folder in use, or of $folder, which is Jaxe's.
+function Get-SaveIdentities([string]$folder) {
+    $data = $script:DefaultData; $backups = $script:DefaultBackups; $custom = $script:IdentityHome
+    if ($folder) { $data = Join-Path $folder 'data'; $backups = Join-Path $folder 'backups'; $custom = Join-Path $folder 'save-identities' }
+    [pscustomobject]@{ Id='default'; Name='Default'; Data=$data; Backups=$backups }
+    if (![IO.Directory]::Exists($custom)) { return }
+    foreach ($dir in Get-ChildItem -LiteralPath $custom -Directory | Sort-Object Name) {
         if ($dir.Name -cnotmatch '^[a-f0-9]{32}$' -or ($dir.Attributes -band [IO.FileAttributes]::ReparsePoint)) { continue }
         $file = Join-Path $dir.FullName 'name.txt'
         if (![IO.File]::Exists($file)) { continue }
@@ -6680,6 +6835,11 @@ function Get-SaveSources([switch]$Restore) {
         $account = Get-SaveAccount
         foreach ($dir in Get-LauncherRoots) {
             if ($dir -like '*blyatware*') { continue }
+            # Jaxe has save profiles of its own, and each one can have gone on there.
+            foreach ($profile in $(if ($dir -eq $JaxeHome) { Get-SaveIdentities $JaxeHome })) {
+                $path = [IO.Path]::GetFullPath("$($profile.Data)\$TitleId\saves")
+                if ([IO.Directory]::Exists("$path\$account") -and $path -ne "$DataRoot\$TitleId\saves") { $candidates[$path] = "Jaxe: $($profile.Name)" }
+            }
             foreach ($path in @("$dir\data\$TitleId\saves", "$dir\$TitleId\saves", "$dir\saves")) {
                 if (![IO.Directory]::Exists("$path\$account")) { continue }
                 $path = [IO.Path]::GetFullPath($path)
@@ -6687,6 +6847,7 @@ function Get-SaveSources([switch]$Restore) {
                 $label = Split-Path $dir -Leaf
                 if ($label -in 'data','saved',$TitleId) { $label = Split-Path (Split-Path $dir) -Leaf }
                 if ($label -eq 'app.skuza.vodka') { $label = 'VODKA' }
+                if ($label -eq 'jaxe') { $label = 'Jaxe' }
                 if ($label -eq 'larp') { $label = 'LarpCity' }
                 if ($label -eq 'revictory') { $label = 'ReVIctory' }
                 $candidates[$path] = $label
@@ -6867,7 +7028,9 @@ function Import-SaveFrom($file, $quiet, [switch]$Restore) {
         }
         # Older rolling backups only contained saves. Preserve storage for those.
         $clearStorage = $Restore -and (Test-Path -LiteralPath "$(Split-Path $src)\no-storage")
+        $theirs = if (!$Restore) { Get-JaxeSaves }
         $backup = Install-SaveSet $stage -ClearStorage:$clearStorage
+        if ($theirs -and "$($src.TrimEnd('\'))\".StartsWith("$($theirs.Path)\", [StringComparison]::OrdinalIgnoreCase)) { Set-SavesSeen $theirs }
         if (!$quiet) {
             $message = if ($Restore) { 'Save restored.' } else { 'Save imported.' }
             foreach ($slot in $slots) {
@@ -6925,16 +7088,20 @@ function Show-SavePicker([switch]$Restore) {
     [void](Add-DialogButton $dlg (TL 'fb.cancel' 'Cancel') 'Btn' { [Windows.Window]::GetWindow($this).Close() })
     [void]$dlg.Win.ShowDialog()
     $picked = $dlg.Win.Tag
+    $name = @($items | Where-Object Path -CEQ $picked)[0].Name
     if ($picked -eq 'browse') { $picked = Select-Folder (TL 'save.folder' 'Pick an installation, data or saves folder') }
     if (!$picked) { return }
     $confirm = if ($Restore) {
-        TL 'save.restoreConfirm' 'Restore from {0}? All current slots will be backed up and replaced. Close both games before continuing.'
-    } else {
-        TL 'save.importConfirm' 'Import from {0}? All current slots will be backed up and replaced. Close both games before continuing.'
-    }
-    if ((Show-Msg ($confirm -f $picked) 'YesNo' 'Question') -eq 'Yes') {
+        (TL 'save.restoreConfirm' 'Restore from {0}? All current slots will be backed up and replaced. Close both games before continuing.') -f $picked
+    } else { Get-ImportQuestion $picked $name }
+    if ((Show-Msg $confirm 'YesNo' 'Question') -eq 'Yes') {
         Import-SaveFrom $picked $false -Restore:$Restore
     }
+}
+# With several save profiles, here and in Jaxe, nobody can tell from a path alone what comes from where and what goes.
+function Get-ImportQuestion([string]$path, [string]$name) {
+    $from = if ($name) { "$name ($path)" } else { $path }
+    (TL 'save.importInto' 'Replace the saves of the profile "{0}" with those from {1}? All current slots will be backed up first. Close both games before continuing.') -f $script:IdentityName, $from
 }
 
 function ConvertTo-Version($tag) { if ("$tag" -match '^v?(\d+(\.\d+){1,3})') { [version]$Matches[1] } }
@@ -8697,6 +8864,12 @@ if ($NoGui) {
         try { Show-PortableSave $PortableSave }
         catch { Show-Msg $_.Exception.Message 'OK' 'Error' | Out-Null }
     }
+    if (!$Benchmark) {
+        # Without the window this is where the player can see it.
+        if (!$TitleId) { [void](Set-Title $s.GameDir) }
+        $newer = Get-NewerSaves
+        if ($newer) { Write-Warning "$(Get-NewerSavesText $newer) $(Get-KeptSavesText)" }
+    }
     if ($Benchmark) { Start-Benchmark $s $hw | Out-Null } else { Start-Game $s $hw | Out-Null }
     exit
 }
@@ -9070,8 +9243,8 @@ CUSTOM LAUNCHER EDITION (VS. STOCK JAXE)
 6. Play Tab Upgrades, Custom Profile Slots & Auto-Backups
    - Expanded {STAR} Ultra - Maxed PC, High End - Series X and Low End - Series S preset cards, live shader cache size (GB) & active mod counter on the hardware card, and quick-open buttons for Game Folder and Saves/Data.
    - Two persistent custom profile slots (Slot 1 & Slot 2 saved in profiles.json) for 1-click full-setup switching.
-   - Shared saves and in-game settings in %LOCALAPPDATA%\jaxe\data. Tools > Saves can import from another launcher or restore a backup.
-   - Backups in %LOCALAPPDATA%\jaxe\backups include the three most recent launches and separate copies made before imports and restores.
+   - Shared saves and in-game settings in %LOCALAPPDATA%\BUNT\data. Tools > Saves can import from another launcher or restore a backup.
+   - Backups in %LOCALAPPDATA%\BUNT\backups include the three most recent launches and separate copies made before imports and restores.
 
 7. Keyboard Shortcuts, ? Controls & Switches References
    - PLAY - F5 launch button; 1-6 (or NumPad 1-6) jump to tabs; Ctrl+Tab cycles tabs; F5 or Ctrl+Enter launches; Esc leaves text boxes or clears search.
@@ -11480,6 +11653,36 @@ if ($UnheardSwitches) {
     Reg-T $unheardNotice.TextTb 'msg.switchTwice' 'Set under both names: {0}. The value of the JAXE_ name counts. Remove one of the two.' '' 'Text' { param($v) $v -f ($UnheardSwitches -join ', ') }
     $unheardNotice.Visibility = 'Visible'
 }
+if ($script:dataHomeTrouble) {
+    $homeNotice = New-PlayNotice
+    Reg-T $homeNotice.TextTb 'msg.homeTrouble' 'BUNT.exe could not give BUNT a folder of its own for the saves. Nothing is lost, and this window goes on with the old folder. {0}' '' 'Text' { param($v) $v -f $script:dataHomeTrouble }
+    $homeNotice.Visibility = 'Visible'
+}
+$takeNewerBtn = New-Btn 'Take them over' 'Btn'
+Reg-T $takeNewerBtn.Label 'ui.takeNewer' 'Take them over'
+$takeNewerBtn.Add_Click({
+    if (Get-Process jaxe, jaxe-rx6000 -ErrorAction SilentlyContinue) { Show-Msg 'Close the game first.' 'OK' 'Warning' | Out-Null; return }
+    # The player may have played on since the line was made.
+    $newer = Get-NewerSaves
+    if ($newer) {
+        if ((Show-Msg (Get-ImportQuestion $newer.Path "Jaxe: $($newer.Profile)") 'YesNo' 'Question') -eq 'Yes') { Import-SaveFrom $newer.Path $false }
+        else {
+            # A No is an answer too.
+            Set-SavesSeen $newer
+            Show-Toast (Get-KeptSavesText) 'E946'
+        }
+    }
+    Update-NewerSaves
+})
+$newerNotice = New-PlayNotice $takeNewerBtn
+function Update-NewerSaves {
+    if (!$TitleId) { [void](Set-Title $s.GameDir) }
+    $newer = Get-NewerSaves
+    if ($newer) {
+        $newerNotice.TextTb.Text = Get-NewerSavesText $newer
+    }
+    $newerNotice.Visibility = if ($newer) { 'Visible' } else { 'Collapsed' }
+}
 
 # Derive this display from the resolved launch, including explicit overrides.
 # A saved choice or a hardware threshold alone cannot activate the badge.
@@ -13044,7 +13247,7 @@ function Get-PortablePaths {
     if (!$TitleId -or $TitleId -notmatch '^[0-9a-f]{1,16}$') { throw 'Select the game first.' }
     $dir = Join-Path $DataRoot $TitleId
     $binding = Join-Path $Bin 'bindings.ini'
-    if (![IO.File]::Exists($binding)) { $binding = Join-Path $env:LOCALAPPDATA 'jaxe\bindings.ini' }
+    if (![IO.File]::Exists($binding)) { $binding = Join-Path (Get-DataHome) 'bindings.ini' }
     $paths = [ordered]@{ 'bindings.ini' = $binding; 'order.ini' = "$Root\mods\order.ini" }
     foreach ($name in 'settings.ini','hud.ini','profiles.ini','pad.ini','launcher-wrote.ini') {
         $paths[$name] = Join-Path $dir $name
@@ -13326,7 +13529,7 @@ function Get-ModRules($path, $dirs) {
 function Show-DeleteMod {
     $list = New-Object Windows.Controls.ListBox
     $list.Height = 270
-    foreach ($dir in "$Root\mods","$Bin\mods","$env:LOCALAPPDATA\jaxe\mods") {
+    foreach ($dir in "$Root\mods","$Bin\mods","$(Get-DataHome)\mods") {
         if (![IO.Directory]::Exists($dir)) { continue }
         foreach ($file in (Get-ChildItem -LiteralPath $dir -File | Sort-Object Name)) {
             if ($file.Extension -notin '.dll','.asi' -or ($file.Attributes -band [IO.FileAttributes]::ReparsePoint)) { continue }
@@ -13357,7 +13560,7 @@ function Show-DeleteMod {
 
 function Show-ModOrder {
     $path = "$Root\mods\order.ini"
-    try { $rules = Get-ModRules $path @("$Root\mods","$Bin\mods","$env:LOCALAPPDATA\jaxe\mods") }
+    try { $rules = Get-ModRules $path @("$Root\mods","$Bin\mods","$(Get-DataHome)\mods") }
     catch { Show-Msg $_.Exception.Message 'OK' 'Warning' | Out-Null; return }
     if (!$rules.Count) { Show-Msg 'No directly loaded DLL or ASI mods found.' | Out-Null; return }
     $dlg = New-UiDialog (TL 'tool.Mod Order' 'Mod Order') 640
@@ -13451,7 +13654,7 @@ Add-Tool 'Mods and add-ons' 'E74D' 'Delete Mod' 'Move one DLL or ASI file to the
 Add-Tool 'Mods and add-ons' 'E8FD' 'Mod Order' 'Check mods to load. Enter prerequisite filenames separated by commas. Use the arrows to change order.' { Show-ModOrder }
 Add-Tool 'Shaders' 'E73E' 'Repair Pipelines' "Check driver cache entries and set aside only damaged files. Keep translated shaders and pipeline lists." { Repair-Pipelines }
 Add-Tool 'Shaders' 'E90F' 'Fix Shaders' "For graphics glitches or crashes on load. Moves the entire cache to a backup. Rebuilding it can use more disk space." { Reset-Shaders; Update-Status $true }
-Add-Tool 'Shaders' 'E8B7' 'Shader Cache Folder' "Move the entire cache, including shaders and decoded game data, to another drive without recompiling. The default folder is %LOCALAPPDATA%\jaxe\cache." {
+Add-Tool 'Shaders' 'E8B7' 'Shader Cache Folder' "Move the entire cache, including shaders and decoded game data, to another drive without recompiling. The default folder is %LOCALAPPDATA%\BUNT\cache, or the one of Jaxe if there is one." {
     Read-Form
     if (Get-Process jaxe, jaxe-rx6000 -ErrorAction SilentlyContinue) { Show-Msg 'Close the game first.' 'OK' 'Warning' | Out-Null; return }
     $picked = Select-Folder ((TL 'msg.pickCache' 'Choose a BUNT cache folder. The current folder is {0}.') -f $Cache)
@@ -15275,6 +15478,7 @@ $script:uiWin.Add_Closed({ try { $script:padTimer.Stop() } catch { }; $script:ui
 $script:uiWin.Add_Activated({
     Update-WindowsTheme
     if ($script:tuning) { return }
+    try { Update-DataHome; Update-NewerSaves } catch { Write-LauncherDiagnostic 'DataHome' $_ }
     try { [void](Sync-FromGame) } catch { Write-LauncherDiagnostic 'SyncFromGame' $_ }
     try { Update-Status } catch { Write-LauncherDiagnostic 'Status' $_ }
     try { Update-GameRunning } catch { Write-LauncherDiagnostic 'GameRunning' $_ }

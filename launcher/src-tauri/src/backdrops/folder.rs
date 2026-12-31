@@ -1,4 +1,4 @@
-//! `%LOCALAPPDATA%\jaxe\backgrounds`: the pictures, and what the player chose. Every install shares it.
+//! `%LOCALAPPDATA%\BUNT\backgrounds`: the pictures, and what the player chose. Every install shares it.
 
 use std::fs;
 use std::io::{self, ErrorKind, Read};

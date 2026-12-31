@@ -39,6 +39,9 @@ function Set-Kerosene($on) { $on -and $script:keroseneAvailable }
 function Get-Agility { $true }
 function Initialize-Cache { $script:cacheRates += @($s.FrameRate) }
 function Install-BundledSave {}
+function Update-DataHome {}
+function Get-DataHomeProblem {}
+function Get-DataHome { $script:DataHome }
 function Test-OldEngine { $false }
 function Test-Rx6000Package { $false }
 function Backup-LaunchSave { }

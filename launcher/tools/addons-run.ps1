@@ -26,7 +26,7 @@ function Convert-Paths($ast) {
     $text.Replace('[Net.WebRequest]::Create(', 'New-WebPage(').Replace('New-Object Net.WebClient', 'New-WebClient').
         Replace('[Microsoft.VisualBasic.FileIO.FileSystem]::DeleteDirectory(', 'Move-ToBin(').Replace('[Microsoft.VisualBasic.FileIO.FileSystem]::DeleteFile(', 'Move-ToBin(').
         Replace('New-Object Windows.Controls.ListBox', 'New-ListBox').Replace('[Windows.Window]::GetWindow($this).Close()', '$script:closed = $true').
-        Replace("`$env:LOCALAPPDATA${slash}jaxe", "`$Root${slash}shared").Replace('[Diagnostics.FileVersionInfo]::GetVersionInfo($path)', '(Read-VersionInfo $path)')
+        Replace('$(Get-DataHome)', "`$Root${slash}shared").Replace('[Diagnostics.FileVersionInfo]::GetVersionInfo($path)', '(Read-VersionInfo $path)')
 }
 function Find-Paths($ast) {
     $ast.FindAll({ param($n)

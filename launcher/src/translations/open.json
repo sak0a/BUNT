@@ -5,16 +5,40 @@
     "help.AddLeonida",
     "help.AddProne",
     "help.Extra",
+    "msg.homeTrouble",
     "msg.switchTwice",
+    "save.importInto",
+    "saves.circular",
+    "saves.homeAway",
+    "saves.homeCopied",
+    "saves.homeDrive",
+    "saves.homeFailed",
+    "saves.homeInstall",
+    "saves.homeLater",
+    "saves.homeMore",
+    "saves.homeMoved",
+    "saves.homeNotNow",
+    "saves.homeOffer",
+    "saves.homeTaken",
+    "saves.homeUnread",
+    "saves.homeWaiting",
+    "saves.newer",
+    "saves.newerKept",
     "sw.JAXE_ASTRA_RETICLE_RELAY",
     "sw.JAXE_MOTION_DENOISE",
     "sw.note",
-    "tooldesc.Get Custom Radio"
+    "tooldesc.Get Custom Radio",
+    "tooldesc.Shader Cache Folder",
+    "ui.takeNewer"
   ],
   "tr": [
     "help.Extra",
+    "msg.homeTrouble",
     "msg.switchTwice",
     "opt.Jaxe",
-    "sw.note"
+    "save.importInto",
+    "sw.note",
+    "tooldesc.Shader Cache Folder",
+    "ui.takeNewer"
   ]
 }

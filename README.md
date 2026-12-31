@@ -76,7 +76,7 @@ If the game closes by itself or never shows a picture, look at [Troubleshooting]
 
 ### The cache grows while you play
 
-Shaders, pipelines and decoded game data are kept in `%LOCALAPPDATA%\jaxe\cache` so that later visits load faster. The decoded data had 9 GB on one PC after long play and may take up to 264 GiB. It stops growing while the drive has less than 4 GiB free. The **Shaders** page shows the size. To keep it small:
+Shaders, pipelines and decoded game data are kept in `%LOCALAPPDATA%\BUNT\cache` so that later visits load faster. If Jaxe has a cache in `%LOCALAPPDATA%\jaxe\cache`, BUNT uses that one. The decoded data had 9 GB on one PC after long play and may take up to 264 GiB. It stops growing while the drive has less than 4 GiB free. The **Shaders** page shows the size. To keep it small:
 
 - Move the whole cache to another drive with **Shaders → Shader Cache Folder**, with the game closed.
 - Or set a limit in **System → Diagnostics → Advanced switches**, for example `JAXE_DSTORAGE_CACHE_GB=20` for 20 GiB. Up to 8 GiB of other data come on top. A lower limit does not remove what is already there. **Shaders → Cache Storage** moves it to the Recycle Bin.
@@ -237,7 +237,7 @@ Jaxe keeps up to eight short keyboard presses for 100 ms so a tap between input 
 
 In **F10 → Controls**, highlight an action to see which other actions share its keys. The hints skip intentional default overlaps and separate driving and aircraft contexts. Press **Home** before entering rebind mode to restore just the highlighted action.
 
-Use **Controls → Export Bindings** to create a portable `.ini` file. With the game closed, **Import Bindings** checks the file and backs up the active controls beside the original before replacing them. The same operations are available from the launcher folder with `.\bin\jaxe.exe bindings controls.ini` and `.\bin\jaxe.exe bindings --import controls.ini`. The active file follows `JAXE_MNK_BINDINGS`, then an existing `bindings.ini` beside the engine, then `%LOCALAPPDATA%\jaxe\bindings.ini`.
+Use **Controls → Export Bindings** to create a portable `.ini` file. With the game closed, **Import Bindings** checks the file and backs up the active controls beside the original before replacing them. The same operations are available from the launcher folder with `.\bin\jaxe.exe bindings controls.ini` and `.\bin\jaxe.exe bindings --import controls.ini`. The active file follows `JAXE_MNK_BINDINGS`, then an existing `bindings.ini` beside the engine, then `%LOCALAPPDATA%\BUNT\bindings.ini`.
 
 ## Launcher settings
 
@@ -554,7 +554,7 @@ Keep the launcher open during Play. Three distinct log samples with at least 1,5
 
 Use **Saves → Profiles** with the game closed. **New** starts empty. **Copy active** copies the current title's saves into a separate profile. **Rename** changes a custom profile's display name. **Select** changes the active profile. Each profile has its own game data and backups. The default profile keeps the original folders.
 
-Save first, then use **F10 → Controls → Save profile** to switch by restarting the game. The choice persists across launches. A named profile uses `%LOCALAPPDATA%\jaxe\save-identities` and requires the launcher to manage `JAXE_DATA_DIR`. If a selected folder goes missing, run `.\jaxe.ps1 -SaveIdentity default` with the game closed to return to the original saves.
+Save first, then use **F10 → Controls → Save profile** to switch by restarting the game. The choice persists across launches. A named profile uses `%LOCALAPPDATA%\BUNT\save-identities` and requires the launcher to manage `JAXE_DATA_DIR`. If a selected folder goes missing, run `.\jaxe.ps1 -SaveIdentity default` with the game closed to return to the original saves.
 
 ### Move to another PC
 
@@ -570,7 +570,11 @@ Select the same game on both PCs. Keep a copy of the originals until you’ve ch
 
 **Importing a readable PS5 story save?** Close the game and run `.\bin\jaxe.exe import-ps5-save --list-slots` from the launcher folder in PowerShell. Then run the import again with the ASAV file path in place of `--list-slots`. Use `--profile` for the destination and `--slot` for a free manual slot. Jaxe protects occupied slots.
 
-Jaxe installations under the same Windows account share saves and in-game settings. On first use, Jaxe copies local progress and keeps the originals. If shared saves already exist, choose the source manually.
+All installations of BUNT under one Windows account share saves and in-game settings in `%LOCALAPPDATA%\BUNT`. The first start copies them there from `%LOCALAPPDATA%\jaxe`, the folder of Jaxe, which earlier versions of BUNT used too. The saves in Jaxe’s folder are only read. If the copy does not work, BUNT says why, uses the saves where they are and tries again at the next start. The copy needs room on the drive with `%LOCALAPPDATA%`, also when you had moved Jaxe’s folder to another one. Only the cache is not copied: BUNT goes on using and filling the one in `%LOCALAPPDATA%\jaxe\cache`, and **Fix Shaders**, **Shader Cache Folder** and **Cache Storage** act on it.
+
+From then on, BUNT and Jaxe have saves of their own. If you play in Jaxe or in an older version of BUNT later, the Play page says that Jaxe’s folder has saves that BUNT does not have, until you take them over or say no. Without the window, `-NoGui` says it in the console. **Saves → Import Saves from Other Launchers** lists all of Jaxe’s save profiles at any time. BUNT asks first, names both profiles and backs up its own saves.
+
+If one of the two folders is a link to a drive that is not connected, BUNT says so and starts no game. Connect the drive and try again. Do not remove the link: BUNT would take the old saves from the other folder, or begin without any.
 
 > [!WARNING]
 > Close the game in both installations before switching saves. **Import Saves from Other Launchers replaces all current slots.** Jaxe copies the source saves. Later changes stay separate.
@@ -586,9 +590,9 @@ Windows save updates retry access and sharing errors up to four times per operat
 
 | Location | Contents |
 | --- | --- |
-| `%LOCALAPPDATA%\jaxe\data\<title ID>\` | Shared saves, storage and in-game settings |
-| `%LOCALAPPDATA%\jaxe\backups\` | Save snapshots, independent of the shader cache |
-| `%LOCALAPPDATA%\jaxe\cache\` | Default shared cache for shaders, pipelines, decoded game data and other files |
+| `%LOCALAPPDATA%\BUNT\data\<title ID>\` | Shared saves, storage and in-game settings |
+| `%LOCALAPPDATA%\BUNT\backups\` | Save snapshots, independent of the shader cache |
+| `%LOCALAPPDATA%\BUNT\cache\` | Default shared cache for shaders, pipelines, decoded game data and other files. `%LOCALAPPDATA%\jaxe\cache\` instead if Jaxe has one |
 | `jaxe.ini` and `profiles.json` | Launcher preferences and saved setups in each installation |
 | `logs\` | Session logs and benchmark results in each installation |
 
@@ -602,11 +606,11 @@ If you edit `Extra=` in `jaxe.ini` while the launcher is open, the next save or 
 | **Rendering packages** | Play checks XeSS, ANR FG, AMD-NR Suite, Mochi and AMD-NR Launcher as needed. Your BUNT build sets the approved versions. Windows BITS downloads updates while you play. A later launch verifies hashes and applies the updates before the game starts. |
 | **Mods** | VISE checks for updates at most once every six hours during normal launches. **Mods → Add-ons** has separate update actions for VISE, Kerosene and FasterMP. |
 
-**Switch versions or roll back** by closing the game and selecting the sidebar version number or **Support & Updates → Switch Version**. Confirm a [release](https://github.com/sak0a/BUNT/releases). BUNT checks the ZIP size and SHA-256, installs in place and restarts, preserving settings, saves and bindings.
+**Switch versions or roll back** by closing the game and selecting the sidebar version number or **Support & Updates → Switch Version**. Confirm a [release](https://github.com/sak0a/BUNT/releases). BUNT checks the ZIP size and SHA-256, installs in place and restarts, preserving settings, saves and bindings. A version from before BUNT had its own folder uses the saves in `%LOCALAPPDATA%\jaxe` again, without what you played since.
 
 ### Going back to Jaxe
 
-Install BUNT into a folder of its own, never over Jaxe. To go back, close BUNT and start Jaxe from its folder. Both use the same saves and in-game settings, so copy `%LOCALAPPDATA%\jaxe\data` to a safe place first. Launcher settings stay in each folder. **System → Export Settings** and **Import Settings** carry them over. The other version may prepare shaders again.
+Install BUNT into a folder of its own, never over Jaxe. To go back, close BUNT and start Jaxe from its folder. Jaxe goes on with the saves in its own folder, as they were when BUNT copied them. To take newer progress along, use **F10 → Controls → Portable save → Export ZIP** in BUNT and import the ZIP in Jaxe. Launcher settings stay in each folder. **System → Export Settings** and **Import Settings** carry them over. The other version may prepare shaders again.
 
 ## Troubleshooting
 

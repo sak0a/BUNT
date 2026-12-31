@@ -1,4 +1,4 @@
-//! The shader and pipeline cache: one shared folder for every jaxe install and version, `%LOCALAPPDATA%\jaxe\cache`.
+//! The shader and pipeline cache: one shared folder for every install and version, where `home::cache` says.
 //! Entries are named by a hash of the translator that made them, so versions share what did not change and never read
 //! another's. An install's old `cache` moves there once; the `cache-pack` a release brings (precompiled shaders and
 //! pipeline lists) is merged in once per version.
@@ -169,7 +169,11 @@ fn is_ours(install: &Install, place: &Path) -> io::Result<bool> {
     let same = |a: &Path, b: &Path| {
         a.to_string_lossy().to_lowercase() == b.to_string_lossy().to_lowercase()
     };
-    let own = [real(&install.root)?, real(&install.shared())?];
+    let own = [
+        real(&install.root)?,
+        real(&install.shared())?,
+        real(&install.jaxe_home())?,
+    ];
     let is_picked = place
         .file_name()
         .is_some_and(|name| name.eq_ignore_ascii_case("jaxe-cache"));
@@ -180,7 +184,11 @@ fn is_ours(install: &Install, place: &Path) -> io::Result<bool> {
 /// saves. In jaxe's own folders it has to be one of those that the launcher makes for a cache.
 pub(super) fn check_place(install: &Install, cache: &Path) -> Done {
     let place = real(cache)?;
-    let own = [real(&install.root)?, real(&install.shared())?];
+    let own = [
+        real(&install.root)?,
+        real(&install.shared())?,
+        real(&install.jaxe_home())?,
+    ];
     let same = |a: &Path, b: &Path| {
         a.to_string_lossy().to_lowercase() == b.to_string_lossy().to_lowercase()
     };
@@ -738,6 +746,7 @@ mod tests {
         let known = [
             "config.rs",
             "disk_rows.rs",
+            "home.rs",
             "minmax_watch.rs",
             "own_names.rs",
             "subrender.rs",

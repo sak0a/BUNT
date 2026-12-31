@@ -1,6 +1,7 @@
 """Verify the exact installer with no desktop, Start menu or registry changes."""
 import argparse
 import hashlib
+import os
 from pathlib import Path
 import subprocess
 from tempfile import TemporaryDirectory
@@ -72,6 +73,10 @@ def verify(setup, archive):
         (root / "jaxe.ini").write_bytes(b"player")
         if run(setup, args) == 0:
             raise ValueError("overwrote a nonempty directory")
+        # BUNT keeps the saves there. A folder of its own in it, so that a mistake here touches nobody's.
+        inside = Path(os.environ["LOCALAPPDATA"]) / "BUNT" / f"setup-test-{os.getpid()}"
+        if run(setup, f"/S /LOCAL /D={inside}") == 0 or inside.exists():
+            raise ValueError("installed into the folder of the saves")
         repair(setup, root, files)
         uninstaller = root / "Uninstall BUNT.exe"
         if run(uninstaller, "/S"):

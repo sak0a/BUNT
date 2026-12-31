@@ -12,7 +12,7 @@ function Get-Portable([string]$text) {
     if ($windowsPc) { return $text }
     $text.Replace("'\'", "'/'").Replace('jaxe\', 'jaxe/').Replace('cache\', 'cache/').Replace('pipelines\', 'pipelines/')
 }
-foreach ($name in 'Test-ShaderCache', 'Test-OwnCachePlace', 'Test-CacheMovable', 'Reset-Shaders', 'Merge-Tree', 'Test-CacheOverlap') {
+foreach ($name in 'Get-DataHome', 'Test-DeadLink', 'Test-ShaderCache', 'Test-OwnCachePlace', 'Test-CacheMovable', 'Reset-Shaders', 'Merge-Tree', 'Test-CacheOverlap') {
     $node = $ast.Find({ param($n) $n -is [Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq $name }, $true)
     if (!$node) { throw "$name is not there" }
     . ([scriptblock]::Create((Get-Portable $node.Extent.Text)))
@@ -57,7 +57,7 @@ $local = $env:LOCALAPPDATA
 $top = [IO.Path]::GetFullPath((Join-Path ([IO.Path]::GetTempPath()) ('bunt-place-' + [guid]::NewGuid().ToString('N'))))
 $f = $null
 try {
-    $env:LOCALAPPDATA = "$top/local"; $Root = "$top/install"
+    $env:LOCALAPPDATA = "$top/local"; $JaxeHome = "$top/local/jaxe"; $Root = "$top/install"
     $made = 'pipelines/created-pipelines.bin', 'shaders/0a/one', 'dstorage/data.bin'
     New-Files 'drive/Games/a/game.exe', 'drive/GTA/GTA.exe', 'drive/Project/shaders/water.hlsl', 'drive/Photos/images/beach.jpg', 'drive/thesis.doc',
         'drive/Work/pipelines/deploy.yml', 'drive/Backup/dstorage/photos.zip', 'drive/Rows/bc7-rows-v1/table.csv',
@@ -114,6 +114,7 @@ try {
     $real = $made + 'images/jaxe-image-0123456789abcdef.dll', 'minmax-equal-programs.txt'
     foreach ($case in @(
         @('local/jaxe/cache', '', $true, 1), @('install/cache', 'desktop.ini', $true, 1), @('drive/jaxe-cache', 'pack-merged-1.txt.jaxe-part', $true, 1), @('install/picked/jaxe-cache', '', $true, 1),
+        @('local/BUNT/cache', '', $true, 1), @('local/BUNT/mods', '', $false, 0),
         # Nothing is refused there. But what is not ours is not deleted.
         @('local/jaxe/cache', 'run.log', $true, 3), @('drive/jaxe-cache', 'thesis.doc', $true, 3), @('drive/jaxe-cache', 'pipelines/save.zip', $true, 3),
         # A folder by hand.
@@ -123,6 +124,7 @@ try {
         $place, $more, $works, $kept = $case
         foreach ($folder in 'drive', 'local') { Remove-Tree "$top/$folder" }
         $Cache = "$top/$place"
+        if ($place -like 'local/BUNT*') { New-Files 'local/BUNT/data/x' }
         $files = @($real + $more | Where-Object { $_ } | ForEach-Object { "$place/$_" })
         foreach ($time in 1..3) {
             New-Files $files
