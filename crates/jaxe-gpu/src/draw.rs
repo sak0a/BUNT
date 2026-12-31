@@ -10,6 +10,8 @@
 
 pub(crate) mod cull_trace;
 mod mesh_pair;
+#[cfg(test)]
+mod focused_bloom;
 pub(crate) mod native_roots;
 mod ret_b;
 pub(crate) mod vrs;
@@ -4445,6 +4447,9 @@ impl State {
         use jaxe_shader::emit::{
             USER_GROUP_BASE, USER_MEMORY_BASE, USER_QUAD_MASK, USER_VIEW_ADDRESS, USER_VIEW_BIAS,
         };
+        if kind == crate::corona::FOCUS_WORD {
+            return crate::corona::bloom_reduction();
+        }
         if kind == crate::sampler::ROAD_WORD {
             return (self.heaps[1] != 0)
                 .then(|| crate::descriptor::heap(self.heaps[1] as This))

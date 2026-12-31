@@ -9,8 +9,19 @@ Open **Detail > Lighting & effects > Lens effects** in the launcher. Choose a lo
 | Native | Default. Use the original halos, starbursts, ghosts and bloom. |
 | Soft | Use 65% light halo strength, 65% strength per starburst pass, 50% lens ghost strength and softer bloom. |
 | Custom | Show separate controls for starbursts, lens ghosts, bloom and the two experimental precision and exposure options. The launcher remembers these values when switching presets. |
+| Focused | Keep softer starbursts near the center, suppress colored ghosts and limit the glow around bright lights. |
 
 Use **F10 > Picture > Lens flare intensity** to fine-tune the master level during play. It stays independent of the selected look. For the original flare intensity, choose **Native** and set the intensity to **100%**. If the launcher says the RX 6000 engine lacks support, select **Graphics > Memory and stability > Engine > Newest** before selecting a look. The fog guard and invalid pre-exposure correction are automatic.
+
+### Focused
+
+The look is another picture than the game's, so it is a choice: **Detail > Lighting & effects > Lens effects > Focused**, then restart. Without that it is off, also when the engine is started without a launcher. Jaxe has it on. Saved settings stay as they are. Current cards keep their prepared shaders: only the streak, ghost and final picture programs are made for the look. RX 400, RX 500, RX 5000, Vega 56/64 and GTX 10 cards, and GTX 16 with **Older graphics cards > Experimental**, prepare all shaders once more after this update.
+
+Pan past a lamp at night. The long streaks fade as the lamp moves away from the center. A visible light can still illuminate the road. Use **F10 > Picture > Lens flare intensity** to fine-tune glare during play. Focused also applies this slider to the final glow, including the glow around signs.
+
+Focused weights each bright sample before the streak spreads. Both blur families use 65% strength near the center, with a smooth fade from 4.5% to 18% of the source image height. The radius uses the source texture's aspect ratio. This controls camera aim. A centered lamp still relies on the existing light and visibility calculations for its physical facing. The effect cannot identify a freezer or distinguish a centered headlight seen from the side by itself.
+
+The preset uses 65% additive halo intensity, disables lens ghosts and applies a color-preserving rolloff to the separate bloom addition. Local darkening reduces that addition further. The maximum added channel before tone mapping is 0.14 at full intensity and normal exposure. This does not cap the underlying scene or adjust exposure. Use the matching engine and shader pack. A missing Focused shader produces a warning and leaves final bloom unchanged.
 
 ## Player behavior
 
@@ -136,6 +147,7 @@ For diagnostics only, use the existing Advanced switches field (`Extra` in `jaxe
 | --- | --- |
 | `JAXE_OPTICS_TRACE=1000..1120` | Log matching CPU draw and dispatch events for frames 1000 through 1119, upscaler settings, fallback occlusion answers and small floating-point readback completions. A diagnostics build also traces judged reads. `1` logs the whole session and can be expensive. |
 | `JAXE_FOG_TILE_BOUNDS=0` | Disable the classifier correction for comparison. |
+| `JAXE_FOCUSED_FLARES=1` | Select Focused at startup. Anything else leaves it off, and the launchers say `0` for every other look. Explicit starburst and ghost percentages override its gains. Family overrides still take priority. |
 | `JAXE_MASKED_GLARE=0` | Zero RGB in only the eight masked blur programs. |
 | `JAXE_UNMASKED_GLARE=0` | Zero RGB in only the eight unmasked programs. |
 | `JAXE_STARBURST=65` | Give both families 65% per-pass RGB gain. Individual family values override this common value. |

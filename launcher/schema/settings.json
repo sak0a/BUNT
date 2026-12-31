@@ -801,7 +801,7 @@
               "key": "LensEffects",
               "kind": "seg",
               "base": "Native",
-              "choices": ["Native", "Soft", "Custom"]
+              "choices": ["Native", "Soft", "Custom", "Focused"]
             },
             {
               "key": "D_lens_flare_intensity",

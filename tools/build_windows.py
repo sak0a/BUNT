@@ -151,9 +151,8 @@ def shader_list(sources):
                 names.add("/".join(filter(None, (out, path.name))))
                 continue
             add(out, path)
-            extra = {"b58eb3ca6ee46427.compute": "gather-verify", "3592426e3e9142d8.compute": "gather-verify",
-                     "7c649c422f6208e4.pixel": "soft-bloom"}.get(path.stem)
-            if extra:
+            for extra in {"b58eb3ca6ee46427.compute": ("gather-verify",), "3592426e3e9142d8.compute": ("gather-verify",),
+                          "7c649c422f6208e4.pixel": ("soft-bloom", "focused")}.get(path.stem, ()):
                 add("/".join(filter(None, (out, extra))), path)
 
     # lighting_variants()

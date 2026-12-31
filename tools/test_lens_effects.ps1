@@ -104,7 +104,7 @@ function Assert-Settings($expected, $rows) {
     $visible = @($script:lensSection.Items | Where-Object { $_.Border.Visibility -eq 'Visible' })
     if ($visible.Count -ne $rows) { throw "Expected $rows visible rows. Got $($visible.Key -join ', ')" }
     $launch = Get-Launch $hw $s
-    $keys = @($launch.Env.Keys | Where-Object { $_ -match '^JAXE_(STARBURST|LENS_GHOSTS|SOFT_BLOOM|GLARE_PRECISION|BLOOM_PRECISION|EXPOSURE_WAIT|UPSCALER_AUTO_EXPOSURE)$' })
+    $keys = @($launch.Env.Keys | Where-Object { $_ -match '^JAXE_(FOCUSED_FLARES|STARBURST|LENS_GHOSTS|SOFT_BLOOM|GLARE_PRECISION|BLOOM_PRECISION|EXPOSURE_WAIT|UPSCALER_AUTO_EXPOSURE)$' })
     if ($keys.Count -ne $expected.Count) { throw "Unexpected controls for $($s.LensEffects) $keys" }
     foreach ($k in $expected.Keys) {
         if ($launch.Env[$k] -cne $expected[$k]) { throw "Incorrect $k for $($s.LensEffects)" }
@@ -113,11 +113,21 @@ function Assert-Settings($expected, $rows) {
 }
 
 if (!$boxes.LensEffects.IsEnabled) { throw $script:uiRows.LensEffects.Hint.Text }
-Assert-Settings @{} 2
+# Native is the game's own picture, and the engine is told so each time.
+if ($s.LensEffects -ne 'Native' -or $boxes.LensEffects.SelectedIndex) { throw 'Expected Native by default' }
+Assert-Settings @{JAXE_FOCUSED_FLARES='0'} 2
+if ((Get-Launch $hw $s -ForGame).Env.JAXE_FOCUSED_FLARES -ne '0') { throw 'Play lost the default' }
+$boxes.LensEffects.SelectedIndex = 3
+Assert-Settings @{JAXE_FOCUSED_FLARES='1'} 2
+if ($script:uiRows.LensEffects.Hint.Text -notmatch '^Fades') { throw 'Focused has no hint' }
+if ((Get-Launch $hw $s -ForGame).Env.JAXE_FOCUSED_FLARES -ne '1') { throw 'Play lost Focused' }
+$s.Extra = 'JAXE_FOCUSED_FLARES=0'
+Assert-Settings @{JAXE_FOCUSED_FLARES='0'} 2
+$s.Extra = ''
 $boxes.LensEffects.SelectedIndex = 1
-Assert-Settings @{JAXE_STARBURST='65';JAXE_LENS_GHOSTS='50';JAXE_SOFT_BLOOM='1'} 2
+Assert-Settings @{JAXE_FOCUSED_FLARES='0';JAXE_STARBURST='65';JAXE_LENS_GHOSTS='50';JAXE_SOFT_BLOOM='1'} 2
 $boxes.LensEffects.SelectedIndex = 2
-Assert-Settings @{} 7
+Assert-Settings @{JAXE_FOCUSED_FLARES='0'} 7
 if ($script:uiRows.StarburstStrength.ProfBtn.Visibility -ne 'Collapsed') { throw 'Unexpected profile button' }
 foreach ($index in 0..20) {
     $boxes.StarburstStrength.Value = $index
@@ -133,12 +143,16 @@ $boxes.GhostStrength.Value = 0
 $boxes.LensBloom.SelectedIndex = 1
 $boxes.LensPrecision.SelectedIndex = 3
 $boxes.LensExposure.SelectedIndex = 1
-$custom = @{JAXE_STARBURST='25';JAXE_LENS_GHOSTS='0';JAXE_SOFT_BLOOM='1';JAXE_GLARE_PRECISION='1'
+$custom = @{JAXE_FOCUSED_FLARES='0';JAXE_STARBURST='25';JAXE_LENS_GHOSTS='0';JAXE_SOFT_BLOOM='1';JAXE_GLARE_PRECISION='1'
     JAXE_BLOOM_PRECISION='1';JAXE_UPSCALER_AUTO_EXPOSURE='1'}
 Assert-Settings $custom 7
 $Ini = [IO.Path]::GetTempFileName()
 try {
     $s.GameDir = $Root
+    foreach ($look in 'Native','Focused') {
+        @("GameDir=$Root","LensEffects=$look") | Set-Content -LiteralPath $Ini -Encoding UTF8
+        if ((Load-Settings).LensEffects -ne $look) { throw "An update changed the saved $look" }
+    }
     Save-Settings $s
     $loaded = Load-Settings
     foreach ($key in $script:lensSection.Items.Key) {
@@ -156,7 +170,7 @@ try {
     $s.LensExposure = $kept
 } finally { Remove-Item -LiteralPath $Ini }
 $boxes.LensEffects.SelectedIndex = 0
-Assert-Settings @{} 2
+Assert-Settings @{JAXE_FOCUSED_FLARES='0'} 2
 $boxes.LensEffects.SelectedIndex = 2
 Assert-Settings $custom 7
 $s.Extra = 'JAXE_LENS_GHOSTS=20'
@@ -181,6 +195,8 @@ try {
     $hw.Gen = 'RDNA2'
     $s.Engine = 'Auto'
     [IO.File]::WriteAllText($Rx6000Stamp, $Rx6000Ver)
+    $boxes.LensEffects.SelectedIndex = 3
+    Assert-Settings @{JAXE_FOCUSED_FLARES='1'} 2
     $boxes.LensEffects.SelectedIndex = 1
     $boxes.D_lens_flare_intensity.Value = 10
     Show-Tier
@@ -198,7 +214,7 @@ try {
     [IO.File]::WriteAllText($Rx6000Stamp, '2')
     Show-Tier
     if ($script:flareVisible -or $boxes.LensEffects.IsEnabled -or
-        (Get-Launch $hw $s).Env.JAXE_STARBURST) { throw 'Legacy engine received lens controls' }
+        (Get-Launch $hw $s).Env.Contains('JAXE_FOCUSED_FLARES') -or (Get-Launch $hw $s).Env.JAXE_STARBURST) { throw 'Legacy engine received lens controls' }
     $hw.Gen = 'RDNA4'
     $s.Engine = 'RX 6000 build'
     $boxes.D_reflection_quality.SelectedIndex = 4

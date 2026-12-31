@@ -20,7 +20,7 @@ from check_release_zip import LICENSED
 # check (JAXE_RAY_SOUND), KEY as in shader_id().
 SHADER_FOLDERS = """
 . contact/high/KEY contact/low/KEY contact/medium/KEY fast-cs fast-cs/rt-off-indirect/KEY
-fast-cs/rt-off-world/KEY finalgather finalgather-static
+fast-cs/rt-off-world/KEY finalgather finalgather-static focused
 finalgather/texture-reads/KEY finalgather-static/texture-reads/KEY gather-verify
 hybrid-denoise hybrid-denoise/fast hybrid-denoise/stability motion-denoise motion-denoise/fast
 motion-denoise/stability nvidia polaris/KEY probe-finite/KEY probe-finite-limit/KEY probe-limit/KEY radeon-lighting
@@ -31,10 +31,11 @@ radeon-lighting/lighting-history/texture-reads/KEY
 radeon-lighting/probe-finite/KEY radeon-lighting/probe-finite-limit/KEY radeon-lighting/probe-limit/KEY
 radeon-lighting/ray-sound/KEY ray-binning-guard/KEY ray-binning-limit/KEY ray-limit/KEY ray-sound/KEY
 shader-work soft-bloom spatial-denoise
-spatial-denoise/fast spatial-denoise/stability vignette vignette/soft-bloom volume-work/KEY
+spatial-denoise/fast spatial-denoise/stability vignette vignette/focused
+vignette/soft-bloom volume-work/KEY
 """.split()
 # What the pinned runtime 2026.12.30.1 cannot have, because these folders are newer.
-NEW_FOLDERS = ("ray-sound", "radeon-lighting/ray-sound")
+NEW_FOLDERS = ("focused", "vignette/focused", "ray-sound", "radeon-lighting/ray-sound")
 SOURCES = build.ROOT / "shaders/replace"
 SHADER_LIST = build.shader_list
 

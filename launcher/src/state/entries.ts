@@ -207,7 +207,7 @@ export const switchesOf: Record<string, string> = {
   DepthOfField: "JAXE_DOF",
   SpeckleFilter: "JAXE_MOTION_DENOISE",
   HeatHaze: "JAXE_HEAT_HAZE",
-  LensEffects: "JAXE_STARBURST JAXE_LENS_GHOSTS JAXE_SOFT_BLOOM",
+  LensEffects: "JAXE_FOCUSED_FLARES JAXE_STARBURST JAXE_LENS_GHOSTS JAXE_SOFT_BLOOM",
   StarburstStrength: "JAXE_STARBURST",
   GhostStrength: "JAXE_LENS_GHOSTS",
   LensBloom: "JAXE_SOFT_BLOOM",
