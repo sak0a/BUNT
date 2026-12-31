@@ -4,6 +4,8 @@
 //! the keys of the programs its mend is for: those are made anew, the others stay.
 //!
 //! The project has no NVIDIA card at hand. Where a mend says "seen", somebody else saw it.
+use std::sync::atomic::{AtomicBool, Ordering};
+
 use jaxe_shader::native::nvidia;
 
 pub(crate) const VENDOR: u32 = 0x10de;
@@ -30,8 +32,11 @@ const MENDS: &[Mend] = &[
     Mend { bit: nvidia::SHADOW_TILES, switch: "JAXE_NVIDIA_SHADOW_PAIRS" },
 ];
 
+/// The switch that turns [`tiles`] off.
+const TILES: &str = "JAXE_NVIDIA_SHADERS";
+
 /// Whether `value`, a switch's, says off.
-pub(crate) fn says_off(value: Option<&str>) -> bool {
+fn says_off(value: Option<&str>) -> bool {
     value.is_some_and(|v| matches!(v.trim().to_ascii_lowercase().as_str(), "0" | "off" | "false"))
 }
 
@@ -44,14 +49,33 @@ fn chosen(vendor: u32, switch: impl Fn(&str) -> Option<String>) -> u32 {
     MENDS.iter().filter(|m| !off(m.switch)).fold(0, |on, m| on | m.bit)
 }
 
+/// Whether a card of `vendor` takes the files of the shader folder's `nvidia` folder.
+fn takes_tiles(vendor: u32, switch: impl Fn(&str) -> Option<String>) -> bool {
+    vendor == VENDOR && [ALL, TILES].iter().all(|name| !says_off(switch(name).as_deref()))
+}
+
+static TAKES_TILES: AtomicBool = AtomicBool::new(false);
+
+/// Whether the lists of the screen's 16 x 16 tiles, for the traced and the sun's shadows, are
+/// made by the programs written for waves of 32 lanes (`shader_replace`). As translated two of
+/// the five ask for waves of 64, the driver refuses them (0x80070057, seen on an RTX 3050 Laptop,
+/// driver 621.01) and their lists are never written.
+pub(crate) fn tiles() -> bool {
+    TAKES_TILES.load(Ordering::Acquire)
+}
+
 /// Chooses the mends for the host's card.
 pub(crate) fn init(vendor: u32) {
-    let on = chosen(vendor, |name| std::env::var(name).ok());
+    let switch = |name: &str| std::env::var(name).ok();
+    let on = chosen(vendor, switch);
     nvidia::set(on);
+    let tiles = takes_tiles(vendor, switch);
+    TAKES_TILES.store(tiles, Ordering::Release);
     if vendor == VENDOR {
-        let off: Vec<_> = MENDS.iter().filter(|m| on & m.bit == 0).map(|m| m.switch).collect();
+        let mut off: Vec<_> = MENDS.iter().filter(|m| on & m.bit == 0).map(|m| m.switch).collect();
+        off.extend((!tiles).then_some(TILES));
         tracing::info!(
-            on = MENDS.len() - off.len(),
+            on = MENDS.len() + 1 - off.len(),
             ?off,
             "NVIDIA: the picture's mends for this card ({ALL}=0 turns all off)"
         );
@@ -67,10 +91,13 @@ mod tests {
     #[test]
     fn only_an_nvidia_card_gets_the_mends() {
         assert_eq!(chosen(VENDOR, |_| None), ON_ALL);
+        assert!(takes_tiles(VENDOR, |_| None));
         // AMD, Intel, Qualcomm, the software adapter: whatever anybody sets.
         for vendor in [0x1002, 0x8086, 0x5143, 0x1414, 0] {
             for value in [None, Some("1"), Some("0")] {
-                assert_eq!(chosen(vendor, |_| value.map(str::to_owned)), 0, "{vendor:#x} {value:?}");
+                let switch = |_: &str| value.map(str::to_owned);
+                assert_eq!(chosen(vendor, switch), 0, "{vendor:#x} {value:?}");
+                assert!(!takes_tiles(vendor, switch), "{vendor:#x} {value:?}");
             }
         }
     }
@@ -86,6 +113,11 @@ mod tests {
                 assert_eq!(with(m.switch, off), ON_ALL & !m.bit, "{}={off}", m.switch);
             }
             assert_eq!(with(m.switch, "1"), ON_ALL);
+        }
+        assert_eq!(with(TILES, "0"), ON_ALL);
+        for (name, value, takes) in [(TILES, "0", false), (TILES, "1", true), (ALL, "0", false)] {
+            let switch = |asked: &str| (asked == name).then(|| value.to_owned());
+            assert_eq!(takes_tiles(VENDOR, switch), takes, "{name}={value}");
         }
         assert_eq!(with(ALL, "0"), 0);
         assert_eq!(with(ALL, ""), ON_ALL);
