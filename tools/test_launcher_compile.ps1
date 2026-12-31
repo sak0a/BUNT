@@ -6,7 +6,7 @@ $ast = [Management.Automation.Language.Parser]::ParseFile(
 if ($errors) { throw $errors[0] }
 foreach ($node in $ast.FindAll({param($n)
     $n -is [Management.Automation.Language.FunctionDefinitionAst] -and
-    $n.Name -in 'Start-Compile','Wait-GpuCheck','Wait-CompileInline','Test-RadvFiles','Get-LaunchDiagnosis','Read-CrashRunTail','New-LogBundle','Protect-ReportSecrets','Protect-ReportText',
+    $n.Name -in 'Start-Compile','Test-OwnCompilers','Wait-GpuCheck','Wait-CompileInline','Test-RadvFiles','Get-LaunchDiagnosis','Read-CrashRunTail','New-LogBundle','Protect-ReportSecrets','Protect-ReportText',
         'Read-ReportTail','Copy-LocalReportLog','Add-ReportEvents','Optimize-ReportZip','Write-LauncherSettings'
 }, $true)) { . ([scriptblock]::Create($node.Extent.Text)) }
 
@@ -26,6 +26,7 @@ function Start-Process($FilePath,$WorkingDirectory,$ArgumentList,$WindowStyle,
     }
     if ($ArgumentList -ne 'precompile' -or !$PassThru) { throw 'Unexpected command' }
     $script:besideCheck = $check -and !$check.HasExited
+    $script:held = $env:JAXE_PRELOAD_THREADS_HELD
     $redirect = @{}
     if ($RedirectStandardOutput) { $redirect.RedirectStandardOutput = $RedirectStandardOutput }
     if ($RedirectStandardError) { $redirect.RedirectStandardError = $RedirectStandardError }
@@ -98,6 +99,16 @@ try {
     $exitCode = 0
     Start-Compile
     if ($message -notmatch 'Shaders compiled|Shader cache prepared') { throw "Probe blocked compilation - $message" }
+    # The few threads for play are no limit here, how many the player chose is.
+    foreach ($own in @{}, @{CompileThreads='Auto'; Extra='JAXE_LOG=info'}, @{CompileThreads='Few'}, @{CompileThreads='Max'},
+                     @{Extra='jaxe_preload_threads=4'}, @{Extra='JAXE_LOG=info; JAXE_PRELOAD_CPU=6'}) {
+        $s = $own
+        $script:held = 'not started'
+        Start-Compile
+        $expect = if ($own.CompileThreads -in 'Few','Max' -or $own.Extra -match 'preload') { '' } else { 'auto' }
+        if ("$held" -ne $expect) { throw "Compile Shaders with '$($own.CompileThreads)' and '$($own.Extra)' asked for '$held' more threads" }
+    }
+    $s = @{}
     $script:barPid = $null
     $script:processes = $null
     $exitCode = 2

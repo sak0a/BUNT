@@ -10,6 +10,14 @@ The translation and driver stages separately check available physical memory and
 
 A rejected cache entry can still be rebuilt. A trapped native compiler fault, a lost device or an out-of-memory error stops an immediate retry. A device error alone cannot identify its cause. Driver-internal threads and unrelated GPU operations are outside the scope of this limit.
 
+## More workers while nobody plays
+
+`JAXE_PRELOAD_THREADS` is one number for everything. The launcher's processor profile keeps it small so that play has its processors: 5 workers on a Ryzen with 16 threads, 4 with 12 and 2 with 8. `JAXE_PRELOAD_THREADS_HELD` adds workers for the time in which nobody plays: the whole of **Compile Shaders**, the menu until it takes input, and the loading screen while it waits for pipelines. After that the additional ones finish what they have begun and rest.
+
+- `auto` leaves two logical processors free. That is 14, 10 and 6 workers on the three PCs above. It stops at 16, with 24 GB of memory at 12, with 16 GB at 8 and with 12 GB at 4. A number asks for that many. There are never fewer than in play. Unset, nothing changes.
+- The limits on driver calls stay: eight at once on an AMD card, and by the free memory on every card. With `auto` a Radeon PC with 16 threads therefore goes from 5 to 8 pipelines at once. The other workers translate and fill each turn that comes free.
+- The launchers send `auto` for **Compile Shaders** as long as **Shader build threads** is on **Auto** and no Advanced switch names a number of workers. Play sends nothing yet. To try it there, set `JAXE_PRELOAD_THREADS_HELD=auto` in Advanced switches.
+
 ## Reading progress
 
 The console and overlay show the list discovery phase, then separate counts for shader translation and pipeline creation. These stages can overlap. A row counts completed jobs, including intentional skips. It can advance quickly when many jobs are cache hits.
