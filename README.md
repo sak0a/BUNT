@@ -723,7 +723,7 @@ Open [BUNT Windows release](https://github.com/sak0a/BUNT/actions/workflows/wind
 
 Players only need `BUNT-Setup-vYYYY.MM.DD.N.exe`. The update service uses `BUNT-vYYYY.MM.DD.N.zip`, `BUNT-shaders-vYYYY.MM.DD.N.zip` and `SHA256SUMS.txt`. The full package includes the RX 6000 files and FasterMP pair with the source patch under `licenses/FasterMP`. Multiplayer only activates when enabled.
 
-Keep the runtime draft separate. Before publishing a stable Windows release, review redistribution rights, [scan evidence](docs/release-scans.md), the ZIP on Windows and Linux, and update and rollback on a disposable install. Mark the stable release as latest so both launchers can find it.
+Keep the runtime draft separate. Before publishing a stable Windows release, review redistribution rights, [scan evidence](docs/release-scans.md), the ZIP on Windows and Linux, and update and rollback on a disposable install. Mark the release as latest so both launchers can find it. Do the same for a test version, whose title and notes say what it is: the launchers skip pre-releases, so testers would never get the next one.
 
 ### Engine development
 

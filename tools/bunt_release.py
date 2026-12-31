@@ -69,13 +69,18 @@ def gh(*args):
 
 
 def notes(version, commit):
-    return (f"**Windows x64** — Download only **BUNT-Setup-v{version}.exe**. "
+    page = f"https://github.com/{REPO}"
+    return (f"**This is a test version of BUNT for Windows x64.** Expect bugs, and [report them here]({page}/issues).\n\n"
+            f"Download only **BUNT-Setup-v{version}.exe**. "
             "Choose a new writable folder and open BUNT from the desktop or Start menu. "
-            "Select your game folder in the launcher.\n\n"
+            "Select your game folder in the launcher. "
+            f"Read [what you need]({page}#what-you-need) and [how the first start goes]({page}#first-start).\n\n"
+            "- BUNT is not signed, so Windows SmartScreen can warn about it. "
+            "Compare the file with SHA256SUMS.txt before you open it, and leave your protection on.\n"
+            "- If a file goes missing later, run the same Setup again to repair BUNT.\n\n"
             "The installer includes the engine, shaders, RX 6000 files and optional multiplayer. "
-            "The ZIPs are for portable installs and automatic updates. "
-            "Use SHA256SUMS.txt to check downloads.\n\n"
-            f"Built from {commit}. Review distribution rights and scan evidence before publication.")
+            "The ZIPs are for portable installs and automatic updates.\n\n"
+            f"Built from {commit}.")
 
 
 def draft(root, version, commit):
@@ -97,11 +102,12 @@ def draft(root, version, commit):
     if subprocess.check_output(["git", "ls-remote", f"https://github.com/{REPO}.git", "refs/tags/" + tag]):
         raise ValueError("tag already exists")
     assets = sorted(folder.iterdir())
-    url = gh("create", tag, "--draft", "--target", commit, "--title", f"BUNT Windows {version}",
+    # A normal release, marked as the latest when it is published: both launchers skip pre-releases.
+    url = gh("create", tag, "--draft", "--target", commit, "--title", f"BUNT test version {version}",
              "--notes", notes(version, commit),
              *map(str, assets))
-    release = json.loads(gh("view", tag, "--json", "tagName,isDraft,targetCommitish,assets"))
-    if (release["isDraft"] is not True or release["targetCommitish"] != commit
+    release = json.loads(gh("view", tag, "--json", "tagName,isDraft,isPrerelease,targetCommitish,assets"))
+    if (release["isDraft"] is not True or release["isPrerelease"] or release["targetCommitish"] != commit
             or release["tagName"] != tag or len(release["assets"]) != len(assets)):
         raise ValueError("check the draft target and files")
     for path in assets:

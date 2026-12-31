@@ -70,6 +70,27 @@ fn release_at(server: &str, tag: &str, number: &str) -> Value {
     })
 }
 
+/// A test version as `tools/bunt_release.py` drafts it: its title, its four files, and no pre-release.
+fn test_version(number: &str) -> Value {
+    let tag = format!("v{number}");
+    let files = [
+        format!("BUNT-Setup-v{number}.exe"),
+        format!("BUNT-shaders-v{number}.zip"),
+        format!("BUNT-v{number}.zip"),
+        "SHA256SUMS.txt".to_owned(),
+    ];
+    let assets = files.map(|name| asset(&name, &format!("{GITHUB}/{tag}/{name}")));
+    json!({
+        "tag_name": tag,
+        "name": format!("BUNT test version {number}"),
+        "body": "**This is a test version of BUNT for Windows x64.**\n",
+        "published_at": "2026-12-31T11:00:00Z",
+        "draft": false,
+        "prerelease": false,
+        "assets": assets,
+    })
+}
+
 /// Releases as the servers have them, and with one thing wrong each.
 fn releases() -> Vec<Value> {
     let good = || release_at(GITHUB, "v2026.12.24.1", "2026.12.24.1");
@@ -130,8 +151,17 @@ fn releases() -> Vec<Value> {
         package("digest", json!("sha512:00")),
         package("digest", json!(format!("{HASH}0"))),
         package("digest", json!(HASH.to_uppercase())),
+        test_version("2026.12.31.1"),
+        {
+            let mut release = test_version("2026.12.31.2");
+            release["prerelease"] = json!(true);
+            release
+        },
     ]
 }
+
+/// The index of the test version in `releases()`. The one after it was published as a pre-release.
+const TEST_VERSION: usize = 28;
 
 struct CheckCase {
     version: &'static str,
@@ -154,6 +184,10 @@ fn checks() -> Vec<CheckCase> {
         ("2026.12.24.1", Ok(6)),
         ("2026.12.24.1", Ok(14)),
         ("2026.12.24.1", Err("No such host is known.")),
+        // One test version after the other.
+        ("2026.12.30.4", Ok(TEST_VERSION)),
+        ("2026.12.31.1", Ok(TEST_VERSION)),
+        ("2026.12.30.4", Ok(TEST_VERSION + 1)),
     ] {
         for play in [false, true] {
             for press in ["Yes", "No", "Cancel"] {
@@ -409,7 +443,8 @@ fn the_same_releases_have_a_package_and_are_listed() {
         .map(|l| [l.number, l.day, l.release.page()])
         .collect();
     assert_eq!(list, real.listed);
-    assert_eq!(list.len(), 4);
+    assert_eq!(list.len(), 5);
+    assert_eq!(list[0][0], "2026.12.31.1");
 }
 
 #[test]
@@ -441,6 +476,42 @@ fn a_check_asks_and_does_the_same() {
             assert_eq!(play, Ok(real.play), "{what}");
         }
     }
+}
+
+/// `a_check_asks_and_does_the_same` has BUNT.exe on the same cases.
+#[test]
+fn one_test_version_leads_to_the_next() {
+    let releases = parsed();
+    assert_eq!(
+        releases[TEST_VERSION].name,
+        "BUNT test version 2026.12.31.1"
+    );
+    let package = releases[TEST_VERSION].package(true).unwrap();
+    assert_eq!(package.asset.name, "BUNT-v2026.12.31.1.zip");
+    assert!(releases[TEST_VERSION].sums(package).is_some());
+    let mut seen = 0;
+    for (case, real) in checks().iter().zip(&real().answers.checks) {
+        let Ok(release @ TEST_VERSION..) = case.release else {
+            continue;
+        };
+        seen += 1;
+        let asks = "New version 2026.12.31.1 (you have 2026.12.30.4)";
+        match (case.version, release) {
+            ("2026.12.30.4", TEST_VERSION) => {
+                assert!(real.told[0].starts_with(asks), "{:?}", real.told);
+                assert_eq!(real.installed, case.press == "Yes");
+            }
+            // The one that is there, silent before Play.
+            (_, TEST_VERSION) => {
+                let latest = "You have the latest version (2026.12.31.1).".to_owned();
+                assert_eq!(real.told, if case.play { vec![] } else { vec![latest] });
+                assert!(!real.installed);
+            }
+            // Nobody gets a pre-release, which is why a test version is none.
+            _ => assert!(!real.installed && !real.told[0].starts_with("New version")),
+        }
+    }
+    assert_eq!(seen, 18);
 }
 
 #[test]

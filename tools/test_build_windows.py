@@ -343,6 +343,9 @@ class WindowsPackage(unittest.TestCase):
         for line in sums:
             sha, name = line.split("  ")
             self.assertEqual(build.digest(folder / name), sha)
+        # Both launchers look for these names. launcher/src-tauri/src/updates/parity.rs has the same four.
+        self.assertEqual(sorted(f.name for f in folder.iterdir()), [
+            f"BUNT-Setup-v{version}.exe", f"BUNT-shaders-v{version}.zip", f"BUNT-v{version}.zip", "SHA256SUMS.txt"])
 
     def test_release_refuses_bad_versions_and_stale_checksums(self):
         for version in ["v2026.12.26.1", "2026.02.29.1", "2026.12.26.0", "2026.12.26.1/..", build.BASE_VERSION]:
@@ -360,7 +363,7 @@ class WindowsPackage(unittest.TestCase):
         folder.mkdir()
         asset = folder / "SHA256SUMS.txt"
         asset.write_bytes(b"fixture")
-        remote = {"tagName": folder.name, "isDraft": True, "targetCommitish": head, "assets": [{
+        remote = {"tagName": folder.name, "isDraft": True, "isPrerelease": False, "targetCommitish": head, "assets": [{
             "name": asset.name, "size": asset.stat().st_size, "digest": "sha256:" + build.digest(asset),
             "state": "uploaded",
         }]}
@@ -370,14 +373,24 @@ class WindowsPackage(unittest.TestCase):
             release.draft(self.root, version, head)
             create = cli.call_args_list[1].args
             self.assertEqual(create[:5], ("create", folder.name, "--draft", "--target", head))
+            # Both launchers skip a pre-release and ask for the latest release, so a test version says so in words.
+            self.assertNotIn("--prerelease", create)
+            self.assertNotIn("--latest=false", create)
+            self.assertEqual(create[create.index("--title") + 1], f"BUNT test version {version}")
+            notes = create[create.index("--notes") + 1]
+            for word in ("test version", f"BUNT-Setup-v{version}.exe", "SHA256SUMS.txt", "SmartScreen",
+                         "https://github.com/sak0a/BUNT/issues", head):
+                self.assertIn(word, notes)
+            # What the maintainer has to do is not for players.
+            self.assertNotRegex(notes, "(?i)distribution rights|scan evidence|before publication|draft")
             self.assertEqual(cli.call_args_list[2].args[:2], ("view", folder.name))
 
-        remote["isDraft"] = False
-        with patch.object(release, "stage", return_value=folder), \
-                patch.object(release.subprocess, "check_output", side_effect=[head, b""]), \
-                patch.object(release, "gh", side_effect=["[]", "draft", json.dumps(remote)]):
-            with self.assertRaisesRegex(ValueError, "draft target"):
-                release.draft(self.root, version, head)
+        for wrong in ({"isDraft": False}, {"isPrerelease": True}):
+            with self.subTest(wrong), patch.object(release, "stage", return_value=folder), \
+                    patch.object(release.subprocess, "check_output", side_effect=[head, b""]), \
+                    patch.object(release, "gh", side_effect=["[]", "draft", json.dumps({**remote, **wrong})]):
+                with self.assertRaisesRegex(ValueError, "draft target"):
+                    release.draft(self.root, version, head)
 
     def test_draft_refuses_an_existing_release_before_upload(self):
         head = "b" * 40
