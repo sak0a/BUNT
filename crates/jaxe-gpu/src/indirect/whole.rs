@@ -38,7 +38,7 @@ fn asked(value: Option<&str>) -> bool {
 }
 
 /// Whether a driver that takes `most` groups in x runs in one dispatch what the parts hold.
-fn takes_all(most: u32) -> bool {
+pub(super) fn takes_all(most: u32) -> bool {
     most >= SPLIT * PART
 }
 
@@ -96,6 +96,25 @@ mod tests {
                     assert_eq!(bounded(hash), Some(*bound), "{hash}");
                 }
             });
+        }
+    }
+
+    /// An output of 3840x2160, whatever is drawn of it: in parts only where the driver may need them.
+    #[test]
+    fn a_large_output_is_split_only_where_the_driver_takes_less() {
+        const FULL: u64 = 3840 * 2160;
+        const DRAWN: u64 = 2560 * 1440;
+        for most in [SPLIT * PART, u32::MAX] {
+            assert!(!super::super::splits_unread(None, FULL, most), "{most}");
+        }
+        for most in [PART, SPLIT * PART - 1] {
+            assert!(super::super::splits_unread(None, FULL, most), "{most}");
+            assert!(!super::super::splits_unread(None, DRAWN, most), "{most}");
+        }
+        // What is asked for goes ahead of both.
+        for most in [PART, u32::MAX] {
+            assert!(super::super::splits_unread(Some(true), DRAWN, most));
+            assert!(!super::super::splits_unread(Some(false), FULL, most));
         }
     }
 
