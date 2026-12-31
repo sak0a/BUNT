@@ -23,7 +23,9 @@
 4. Open **BUNT** from the desktop or Start menu. Click **Choose game folder** and pick the one with `MicrosoftGame.Config` and the game’s `.exe`.
 5. Keep the profile marked **Detected**, run **Shaders → Compile Shaders** and let it finish. Then press **Play**. The [first start](#first-start) is long.
 
-![The Play page of BUNT.exe with sample data](docs/bunt-play-glass.png)
+![Arranging the Play page of BUNT.exe](docs/bunt-play.png)
+
+<p align="center"><sub>Preview with sample data, not a measurement.</sub></p>
 
 <p align="center">
   <a href="#bunt-and-jaxe">BUNT and Jaxe</a> ·
