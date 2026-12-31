@@ -43,6 +43,7 @@ use windows::core::s;
 use crate::host::{HostList, host};
 
 pub(crate) mod asked;
+mod whole;
 
 // Written for both compilers `D3DCompile` may be: Microsoft's and, under
 // Wine, vkd3d-shader's, which lacks `ByteAddressBuffer`/`RWByteAddressBuffer`
@@ -828,6 +829,8 @@ pub(crate) enum Bound {
     /// [`BIG_RENDER`]; a diagnostics build checks every such record
     /// ([`record_check`]).
     Unread = 3,
+    /// The driver runs any that the parts could hold in one ([`whole`]).
+    Whole = 4,
 }
 
 /// The programs whose indirect dispatches are executed in parts
@@ -1039,6 +1042,9 @@ fn parts_at(hash: &str, grid: Grid, split_rays: impl FnOnce() -> bool) -> u32 {
 /// [`REFLECTION_FILTERS`] and, where asked for, [`BINNED_RAYS`] on a grid
 /// where they can pass [`PART`].
 pub(crate) fn bounded(hash: &str) -> Option<Bound> {
+    if whole::runs() {
+        return Some(Bound::Whole);
+    }
     // At 75% of 4K an 8x8 reconstruction list can reach 72,900
     // groups. Route both lists through the existing group-base split.
     if crate::fog::large_grid() && matches!(hash, crate::fog::FULL | crate::fog::LAST) {
