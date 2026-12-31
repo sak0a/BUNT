@@ -12,7 +12,7 @@ $functions = 'Invoke-Tune','Wait-TuneStep','Set-RadeonLighting','Test-RadeonLigh
     'Get-GameUltrawide','Get-GameQuality','Get-GameDisplay','Get-GameFsrVersion','Set-FrameGenKey',
     'Set-UploadPolicy','Set-StreamPolicy','Set-RadeonLighting','Write-LauncherSettings','Protect-ReportSecrets','Set-StoryQuicksave','Read-ViseMenuProfile'
 $functions += 'Get-FlickerPlan','Set-FlickerPlan','Get-ViseInfo','Get-ViseMenuKey','Get-Sha256','Write-PlayHistory'
-$functions += 'Test-RadvFiles','Get-PlayRecovery','Complete-PlayRecovery','Add-PlayProof','Get-PlayProof','Save-PlayRecovery'
+$functions += 'Test-RadvFiles','Get-CalmSettings','Get-PlayRecovery','Complete-PlayRecovery','Add-PlayProof','Get-PlayProof','Save-PlayRecovery'
 $functions += 'Get-CrashContext','Protect-ReportText','Resolve-NativeFsrPath'
 $functions += 'Get-RecipeId','Get-RecipeKeys','Save-PlayRecipe','Restore-PlayRecipe','Get-LaunchPreview',
     'Get-SaveIdentities','Get-ActiveIdentity','Set-SaveIdentity','Get-IdentityList','New-SaveIdentity','Copy-IdentityFolder','Write-ProfileRecord'
@@ -22,7 +22,7 @@ foreach ($fn in $ast.FindAll({param($n) $n -is [Management.Automation.Language.F
 }
 foreach ($node in $ast.EndBlock.Statements) {
     if ($node -is [Management.Automation.Language.AssignmentStatementAst] -and
-        $node.Left.Extent.Text -match '^\$(Defaults|Linked\w+|GameKeys|HighGame|LowGame|UltraGame|SeriesProfiles|NativeFsrHashes|TuneSteps|BenchPreset)$') {
+        $node.Left.Extent.Text -match '^\$(Defaults|Linked\w+|GameKeys|HighGame|LowGame|UltraGame|SeriesProfiles|NativeFsrHashes|TuneSteps|BenchPreset|HeldSwitches)$') {
         . ([scriptblock]::Create($node.Extent.Text))
     }
 }
@@ -559,6 +559,43 @@ try {
     $normal = Start-Game $s $hw
     if ($env:JAXE_RECOVERY_SESSION -or 'game: frame_rate = 60' -notin $runs[-1]) { throw 'Recovery loop' }
     'PASS Play recovery stays isolated across failure, build and profile changes'
+    # A session that hung after it was played, with generated frames and a trial of the player's own.
+    $savedExtra = $s.Extra
+    $savedFG = $s.FrameGen
+    $s.Extra += ';JAXE_NATIVE_RENDER=workers-callbacks;JAXE_RDNA4=0'
+    $xt.Text = $s.Extra
+    $choices.FrameGen = @('Off','FSR 2x')
+    $s.FrameGen = 'FSR 2x'
+    $hung = Start-Game $s $hw
+    if ($env:JAXE_NATIVE_RENDER -ne 'workers-callbacks') { throw 'The trial of the test did not start' }
+    $hang = '2026-12-19T15:00:10.000Z ERROR jaxe_gpu::host: queue failed; device removed: GPU hung (0x887A0006); descriptor guard: sweep_overlaps=0'
+    [IO.File]::WriteAllLines($hung.JaxeRunLog, [string[]](@($boot,$world) + $frames + @($hang)))
+    Write-PlayHistory $hung.JaxeRunLog 'exited' $null 1 $hung.JaxeRecovery
+    $badLog = [IO.File]::ReadAllText($hung.JaxeRunLog)
+    $calm = Start-Game $s $hw
+    if (!$calm.JaxeRecovery.Retry -or $env:JAXE_RECOVERY_SESSION -ne '1' -or $env:JAXE_NATIVE_RENDER -ne '0' -or
+        $env:JAXE_RDNA4 -ne '0' -or $env:JAXE_DS_TRIGGERS -ne '0' -or $env:JAXE_FRAME_GENERATION -or 'game: frame_rate = 30' -notin $runs[-1] -or
+        $s.FrameRate -ne '60' -or $s.FrameGen -ne 'FSR 2x') { throw 'The start after a hang is not calm, or not alone' }
+    Complete-PlayRecovery $calm.JaxeRecovery $badLog 1
+    $normal = Start-Game $s $hw
+    if ($normal.JaxeRecovery.Retry -or $env:JAXE_NATIVE_RENDER -ne 'workers-callbacks' -or
+        'game: frame_rate = 60' -notin $runs[-1]) { throw 'A second question after a hang' }
+    $plan = $normal.JaxeRecovery
+    foreach ($case in @(@($badLog,0),@(($badLog -replace '887A0006','887A0005'),1),@('GPU hung (0x887A0006)',1))) {
+        Complete-PlayRecovery $plan $case[0] $case[1]
+        if ((Get-PlayRecovery $s $hw $hash).Retry) { throw 'Asked without a hang' }
+    }
+    Save-PlayRecovery $plan $plan.Picks ([DateTimeOffset]::UtcNow.AddDays(-2).ToUnixTimeSeconds())
+    if ((Get-PlayRecovery $s $hw $hash).Retry) { throw 'Asked two days after a hang' }
+    Complete-PlayRecovery $plan $badLog 1
+    $s.FrameRate = '30'
+    if ((Get-PlayRecovery $s $hw $hash).Retry) { throw 'Asked with other settings than those that hung' }
+    $s.FrameRate = '60'
+    $xt.Text = $s.Extra = $savedExtra
+    $s.FrameGen = $savedFG
+    $choices.Remove('FrameGen')
+    'PASS One calm start after a hang, without the trials, and only then'
+
     $script:DefaultData = $DataRoot
     $script:DefaultBackups = $BackupRoot
     $script:IdentityHome = "$Root\identities"

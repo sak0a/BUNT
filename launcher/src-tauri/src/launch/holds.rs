@@ -45,6 +45,44 @@ pub fn own() -> Pairs {
         .collect()
 }
 
+/// The parts of `JAXE_RDNA4` that are sent, and those that wait for their measurement.
+const RDNA4: &str = "tiles,probe,limit,mips,prebuild";
+const RDNA4_HELD: [&str; 4] = ["dispatch", "mesh", "place", "dxc"];
+
+/// Whether a switch is a feature that waits for its measurement.
+pub fn is_held(name: &str) -> bool {
+    NAMES.iter().any(|own| own.eq_ignore_ascii_case(name))
+}
+
+/// A list for the RX 9000 without the parts that wait for their measurement, or nothing where the launcher's own list is
+/// the calmer one. It gets no part that it does not have. A list that has none of them comes back as it is, as one with a
+/// name that the engine does not know: that turns every part off.
+pub fn calm_rdna4(list: &str) -> Option<String> {
+    let is = |part: &str, names: &[&str]| names.iter().any(|own| own.eq_ignore_ascii_case(part));
+    let everything = |part: &&str| is(part, &["all", "1", "auto"]);
+    let held = |part: &&str| is(part, &RDNA4_HELD);
+    let parts: Vec<&str> = list.split(',').map(str::trim).collect();
+    let sent: Vec<&str> = RDNA4.split(',').collect();
+    if !parts
+        .iter()
+        .all(|part| is(part, &sent) || held(part) || everything(part))
+    {
+        return Some(list.to_owned());
+    }
+    if parts.iter().any(everything) {
+        return None;
+    }
+    if !parts.iter().any(held) {
+        return Some(list.to_owned());
+    }
+    let calm: Vec<&str> = parts.into_iter().filter(|part| !held(part)).collect();
+    Some(if calm.is_empty() {
+        "0".to_owned()
+    } else {
+        calm.join(",")
+    })
+}
+
 impl Draft<'_> {
     pub(super) fn hold(&mut self) {
         // Held until a matched Windows A/B: sharing tints water and grass, and its fix JAXE_ALIAS_ZERO_DISCARD is off.
@@ -87,7 +125,7 @@ impl Draft<'_> {
         // every trial. The engine reads an empty value as all, and an unknown name turns every trial off
         // (`emit/rdna4.rs`). Sent on every card: the engine goes by the PCI id and reads it on an RX 9000 alone, while the
         // name can be missing here.
-        self.hold_at("JAXE_RDNA4", "tiles,probe,limit,mips,prebuild");
+        self.hold_at("JAXE_RDNA4", RDNA4);
         // Held until a matched Windows A/B: what shaders wrote is fetched by a copy queue of its own, and graphics waits
         // for that queue each time.
         self.hold_at("JAXE_RELAY_COPY_QUEUE", "0");

@@ -2509,6 +2509,11 @@
       "unset": ""
     },
     {
+      "name": "JAXE_GPU_RECOVERY",
+      "example": "0",
+      "unset": ""
+    },
+    {
       "name": "JAXE_DRIVING_TRIALS",
       "example": "barriers,reads",
       "unset": ""

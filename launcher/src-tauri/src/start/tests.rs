@@ -1010,6 +1010,130 @@ fn settings_that_worked_are_offered_once_after_a_failure() {
     assert_eq!(test.settings().get("Upscaler"), before.get("Upscaler"));
 }
 
+/// The last words of a session on a card that hung, after it was played.
+fn hung() -> String {
+    logs().0
+        + "2026-01-01T10:00:10Z ERROR jaxe_gpu::host: queue failed; device removed: GPU hung (0x887A0006); guard: 0\n"
+}
+
+#[test]
+fn a_hang_offers_one_calm_start_without_the_trials() {
+    let test = place("start-recovery-hang");
+    let set = |extra: &str| {
+        let picks = [
+            ("FrameRate", "60"),
+            ("FrameGen", "FSR 2x"),
+            ("AmdNrFgMode", "FSR 2x"),
+            ("Extra", extra),
+        ];
+        test.ctx.change(&picks).unwrap();
+    };
+    let hang = |log: &str, code| {
+        look(&test, &Script::default(), "FSR").complete(Proof::default(), log, Some(code));
+    };
+    let next = || {
+        let ui = Script::answering(&[Some(0)]);
+        (look(&test, &ui, "FSR").retry, ui.told().len())
+    };
+    set("JAXE_DS_TRIGGERS=0; jaxe_rdna4 = all;JAXE_NATIVE_RENDER=workers-callbacks;JAXE_LOG=debug");
+    hang(&hung(), 1);
+    let (calm, asked) = next();
+    let calm = calm.unwrap();
+    let said =
+        ["FrameRate", "FrameGen", "AmdNrFgMode", "Extra", "Upscaler"].map(|key| calm.get(key));
+    assert_eq!(
+        said,
+        [
+            "30",
+            "Off",
+            "Off",
+            "JAXE_DS_TRIGGERS=0;JAXE_LOG=debug",
+            "FSR"
+        ]
+    );
+    assert_eq!((asked, test.settings().get("FrameRate")), (1, "60"));
+    // Used up.
+    assert_eq!(next(), (None, 0));
+
+    // What the process says of a hang without the log's own line counts too.
+    hang(
+        "jaxe: host GPU failure: a fence; device removed: 0x887A0006\r\n",
+        1,
+    );
+    assert!(next().0.is_some());
+    // No hang of the card, or no failure.
+    for (log, code) in [
+        (hung(), 0),
+        (hung().replace("0x887A0006", "0x887A0005"), 1),
+        (
+            "a mod: device removed: GPU hung (0x887A0006)\n".to_owned(),
+            1,
+        ),
+    ] {
+        hang(&log, code);
+        assert_eq!(next(), (None, 0), "{log}");
+    }
+    for extra in [
+        "JAXE_GPU_RECOVERY=0",
+        "JAXE_FRAME_RATE=90",
+        "JAXE_XESS_FG=2",
+    ] {
+        set(extra);
+        hang(&hung(), 1);
+        assert_eq!(next(), (None, 0), "{extra}");
+    }
+    // Nothing is left to calm, but for a trial.
+    let slow = [
+        ("FrameRate", "30"),
+        ("FrameGen", "Off"),
+        ("AmdNrFgMode", "Off"),
+    ];
+    for (extra, asks) in [("", 0), ("JAXE_RDNA4=0", 0), ("JAXE_RDNA4=all", 1)] {
+        set(extra);
+        test.ctx.change(&slow).unwrap();
+        hang(&hung(), 1);
+        assert_eq!(next().1, asks, "{extra}");
+    }
+}
+
+/// Somebody may have turned it off because of a hang.
+#[test]
+fn a_calm_start_keeps_off_what_the_player_turned_off() {
+    let test = place("start-recovery-off");
+    recorder(&test, 0);
+    let small = card("AMD Radeon RX 9060 XT", Gen::Rdna4, 8);
+    for (extra, name, value) in [
+        ("JAXE_RDNA4=0", "JAXE_RDNA4", "0"),
+        ("JAXE_RDNA4=Off", "JAXE_RDNA4", "Off"),
+        ("JAXE_RDNA4=tiles", "JAXE_RDNA4", "tiles"),
+        ("JAXE_RDNA4=tiles, dxc,mips", "JAXE_RDNA4", "tiles,mips"),
+        ("JAXE_RDNA4=dxc", "JAXE_RDNA4", "0"),
+        // The engine turns every part off for a name it does not know.
+        ("JAXE_RDNA4=tiles,none", "JAXE_RDNA4", "tiles,none"),
+        ("JAXE_RDNA4=tiles,,dxc", "JAXE_RDNA4", "tiles,,dxc"),
+        (
+            "JAXE_RDNA4=all",
+            "JAXE_RDNA4",
+            "tiles,probe,limit,mips,prebuild",
+        ),
+        (
+            "JAXE_RDNA4=tiles,all",
+            "JAXE_RDNA4",
+            "tiles,probe,limit,mips,prebuild",
+        ),
+        ("JAXE_ALIAS_SHARE=0", "JAXE_ALIAS_SHARE", "0"),
+        ("JAXE_NATIVE_RENDER=1", "JAXE_NATIVE_RENDER", "0"),
+        ("JAXE_FOG_DEFAULT=100", "JAXE_FOG_DEFAULT", "title"),
+    ] {
+        let changes = [("FrameRate", "60"), ("Extra", extra)];
+        test.ctx.change(&changes).unwrap();
+        look(&test, &Script::default(), "FSR").complete(Proof::default(), &hung(), Some(1));
+        let calm = look(&test, &Script::answering(&[Some(0)]), "FSR").retry;
+        let sent = switches(&test, &small, calm.unwrap().get("Extra"));
+        assert_eq!(sent[name], value, "{extra}");
+    }
+}
+
 #[test]
 #[cfg(unix)]
 fn settings_are_not_offered_when_the_offer_cannot_be_used_up() {
