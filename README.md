@@ -820,7 +820,7 @@ Review every detection and disclose the results. A documented false positive doe
 Include the VirusTotal report link, dated results, SHA-256 and a PNG summary when available.
 Leave the repository README and engineering guides out of the playable ZIP. Keep third-party notices, licenses and the required Quicksave source and build instructions.
 
-[CPU and storage](docs/cpu.md) · [RDNA 4 rendering](docs/rdna4-rendering.md) · [Findings from Linux](docs/linux-findings.md) · [Replacement shaders](shaders/replace/README.md) · [GPU captures](tools/gpu-capture.md) · [Tauri launcher](launcher/README.md)
+[CPU and storage](docs/cpu.md) · [RDNA 4 rendering](docs/rdna4-rendering.md) · [Findings from Linux](docs/linux-findings.md) · [Trying BUNT on a GeForce RTX card](docs/nvidia-test.md) · [Replacement shaders](shaders/replace/README.md) · [GPU captures](tools/gpu-capture.md) · [Tauri launcher](launcher/README.md)
 
 ## Reviewing pull requests
 
