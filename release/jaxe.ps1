@@ -8975,7 +8975,7 @@ $help = @{
     D_rt_directional_shadows = "Ray-traced sun shadows (Series X or PS5 Pro)."
     D_rt_dynamic_shadows = "Ray-traced shadows of moving objects (Series X or PS5 Pro). Off is faster."
     D_motion_blur = "The game's motion blur. Off by default on every PC (Profile = off); on brings it back."
-    Vignette = "The game's darkened screen edges, on by default as on the console. Off leaves them out."
+    Vignette = "The game's darkened screen edges and its light gradient from top to bottom, on by default as on the console. Off leaves both out, which changes the whole picture."
     D_upscaler_sharpening = "Applies to FSR and DLSS. XeSS and the game's own upscaler ignore this setting. Adjust in 10% steps from 0% (off) to 100%."
     RayTracing     = "The game's ray-traced lighting, reflections and shadows. Not a launcher choice: with it off the lighting turns black.`nOn: the game's own. Off: runs the Series S profile, the game's own mode without ray tracing (fastest, a little less detail).`nProfile: On with High end (Series X), Off with Low end (Series S)."
     DebugMode      = "For reporting a new problem (crash or not): the game writes everything it can into its log (what each part of the frame cost on the card, pipelines, memory, dropped draws, crash data, every thread's state at 2, 10 and 30 minutes). Slower and big logs: turn it on, play until the problem shows, close the game and send the logs (Tools > Save Logs). Turn it off for normal play."
@@ -10696,7 +10696,7 @@ function Show-SwitchesGuide {
         ,@('JAXE_PERF_OVERLAY', '1', 'F1 performance panel on at start.')
         ,@('JAXE_NO_MODS', '1', '1 loads no mods from the mods folder.')
         ,@('JAXE_OWNED_ADDONS', '0', '0 = Standard edition: no Ultimate upgrade or add-on pack content.')
-        ,@('JAXE_VIGNETTE', 'off', 'Leaves out the game''s darkened screen edges (on by default).')
+        ,@('JAXE_VIGNETTE', 'off', 'Leaves out the game''s darkened screen edges and its light gradient from top to bottom (on by default).')
         ,@('JAXE_DOF', 'on', 'Keeps the title''s depth of field (off by default); a few programs translate again once.')
         ,@('JAXE_WEATHER_FIX', '0', 'Dynamic weather and season cycle fix (on by default). 0 turns it off.')
         ,@('JAXE_RAIN_FIX', '0', 'Restores missing rain in free roam on build 1.0.2.1 while keeping mission and cutscene weather (on by default; also live in F10 > Picture). 0 turns it off.')
