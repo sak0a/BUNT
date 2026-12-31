@@ -20579,9 +20579,9 @@ fn game_window_keeps_jaxe_name_when_frame_stats_refresh() {
         }
         let updated = read();
         DestroyWindow(hwnd).unwrap();
-        assert_eq!(initial, "Jaxe", "after refresh: {updated}");
+        assert_eq!(initial, "BUNT", "after refresh: {updated}");
         assert!(
-            updated.starts_with("Jaxe | ") && updated.ends_with(" draws/frame"),
+            updated.starts_with("BUNT | ") && updated.ends_with(" draws/frame"),
             "{updated}"
         );
     }
@@ -21252,7 +21252,7 @@ impl Meter {
                 }
             }
         }
-        let text = format!("Jaxe | {fps:.0} fps {ms:.1} ms/frame {draws:.0} draws/frame");
+        let text = format!("BUNT | {fps:.0} fps {ms:.1} ms/frame {draws:.0} draws/frame");
         let mut text: Vec<u16> = text.encode_utf16().collect();
         text.push(0);
         // Setting the text waits for the window's thread (a title thread,
@@ -22279,7 +22279,7 @@ pub fn note_title_window(hwnd: *mut std::ffi::c_void) {
     // Set the caption on the creating thread before the presenter can show the window.
     // SAFETY: the window hook just created this window on this thread.
     unsafe {
-        let _ = SetWindowTextW(HWND(hwnd), w!("Jaxe"));
+        let _ = SetWindowTextW(HWND(hwnd), w!("BUNT"));
     }
     crate::window_icon::apply(HWND(hwnd));
     TITLE_WINDOW.store(hwnd as usize, Ordering::Release);
@@ -24376,7 +24376,7 @@ fn make_window(width: u32, height: u32) -> windows::core::Result<HWND> {
         let hwnd = CreateWindowExW(
             WINDOW_EX_STYLE(0),
             CLASS,
-            w!("Jaxe"),
+            w!("BUNT"),
             WS_OVERLAPPEDWINDOW,
             CW_USEDEFAULT,
             CW_USEDEFAULT,

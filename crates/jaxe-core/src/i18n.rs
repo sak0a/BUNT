@@ -300,6 +300,28 @@ mod tests {
     }
 
     #[test]
+    fn every_language_names_bunt_and_keeps_the_names_of_files() {
+        let raw = include_str!("../../../locales/de.json");
+        assert!(
+            raw.contains("jaxe  Einstellungen"),
+            "the file is as Jaxe has it"
+        );
+        let of = |tag: &str, key| lookup_in(&CATALOGS[find_index(tag).unwrap()], key).unwrap();
+        assert_eq!(of("en", "menu.title"), "BUNT  Settings");
+        assert_eq!(of("de", "menu.title"), "BUNT  Einstellungen");
+        assert_eq!(of("de", "menu.hud.item.version.label"), "BUNT-Version");
+        assert_eq!(of("zh-CN", "menu.hud.item.version.label"), "BUNT 版本");
+        for locale in CATALOGS {
+            for &(key, text) in locale.messages {
+                let others = text.to_lowercase().replace("jaxe.exe", "");
+                assert!(!others.contains("jaxe"), "{} {key}: {text}", locale.tag);
+            }
+            // The command to type has the program's real name.
+            assert!(of(locale.tag, "advisor.nv_heap_fix").contains("jaxe.exe nv-profile"));
+        }
+    }
+
+    #[test]
     fn display_width_counts_cjk_double_and_latin_single() {
         assert_eq!(display_width("Settings"), 8);
         assert_eq!(display_width("Français / Türkçe / Łódź"), 24);

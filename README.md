@@ -470,8 +470,8 @@ The strip shows readings such as `60 FPS  16.7 ms  CPU  32%  GPU  97%`. **CPU** 
 | **Graph and lows** | Spikes in frame time and falling 1% or 0.1% lows can reveal pauses even when average FPS is high. |
 | **CPU and GPU** | Check the busiest CPU threads, clock speeds and GPU load. CPU clock is an estimate. GPU busy time per game frame comes from queue activity and excludes generated frames. |
 | **Likely CPU or GPU limit** | This estimate uses GPU queue activity and the busiest Jaxe thread. The panel omits it near the base frame cap, with VSync on, or when readings are missing or inconclusive. A busy worker alone cannot prove what limits FPS. |
-| **RAM** | Full F1 shows physical RAM in use, total capacity and available space. The bar splits usage into **Jaxe** (private RAM) and **OS + other** (Windows, drivers, shared pages and other apps). The unfilled part is available. Compact F1 keeps Jaxe and available RAM on one line. |
-| **Commit** | The full RAM display also shows system commit, its current limit and how much is left. Windows can run low on commit even with physical RAM available. If Windows cannot report Jaxe’s private working set, F1 omits the split. Toggle these readings under **F10 → HUD → RAM**. |
+| **RAM** | Full F1 shows physical RAM in use, total capacity and available space. The bar splits usage into **BUNT** (private RAM) and **OS + other** (Windows, drivers, shared pages and other apps). The unfilled part is available. Compact F1 keeps BUNT and available RAM on one line. |
+| **Commit** | The full RAM display also shows system commit, its current limit and how much is left. Windows can run low on commit even with physical RAM available. If Windows cannot report BUNT’s private working set, F1 omits the split. Toggle these readings under **F10 → HUD → RAM**. |
 | **VRAM** | Compare usage with the budget. The full panel breaks down VRAM by pool. |
 
 **Missing CPU temperature?** Check **F10 → HUD → CPU temperature**. Both F1 views show °C on the **CPU** row when one of these sources provides a reading, in order of preference.
