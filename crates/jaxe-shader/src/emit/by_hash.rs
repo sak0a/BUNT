@@ -522,10 +522,12 @@ fn feed_code(f: &mut Feed, len: usize, fnv: u64) -> bool {
         any = true;
     }
     // Its two makers are not among the native translator's keyed sources as they are now
-    // ([`crate::key_sources`]): this program alone keys their text.
+    // ([`crate::key_sources`]): this program alone keys their text, the lowering's as the key
+    // takes it, so that a change which leaves this program as it was keeps it.
     if mesh_compute_program(len, fnv) && mesh_compute_enabled() {
         f.u64(22);
-        for text in [include_str!("lower.rs"), include_str!("mesh_emu.rs")] {
+        let lower = crate::key_sources::keyed("emit/lower.rs", include_str!("lower.rs"));
+        for text in [lower, include_str!("mesh_emu.rs")] {
             f.usize(text.len());
             f.0.update(text.as_bytes());
         }
