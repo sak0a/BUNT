@@ -292,7 +292,7 @@ fn every_draw_call_site_is_marked_or_known_to_be_ours() {
     assert_eq!(
         found,
         [
-            ("draw.rs", 8),
+            ("draw.rs", 9),
             ("draw/ret_b.rs", 1),     // the reticle a refused mesh draw left out
             ("host.rs", 1),           // our clear
             ("indirect.rs", 2),       // split dispatches, a test
@@ -303,7 +303,8 @@ fn every_draw_call_site_is_marked_or_known_to_be_ours() {
         ]
     );
     // In draw.rs: two in the emulated mesh path, and the title's (a mesh dispatch has two forms and
-    // a split compute dispatch one), each in a function that notes its marker through `op_text`.
+    // one with its count in memory, and a split compute dispatch one), each in a function that
+    // notes its marker through `op_text`.
     let text = include_str!("../draw.rs");
     let body = |name: &str| {
         let from = text.find(&format!("fn {name}(")).unwrap();
@@ -312,16 +313,16 @@ fn every_draw_call_site_is_marked_or_known_to_be_ours() {
     };
     assert_eq!(calls(body("emulated_mesh")), 2);
     let mut title = 0;
-    for name in ["dispatch_mesh", "draw", "draw_indexed", "execute_indirect"] {
+    for name in ["dispatch_mesh", "run_mesh_indirect", "draw", "draw_indexed", "execute_indirect"] {
         title += calls(body(name));
-        let marks = if name == "dispatch_mesh" {
+        let marks = if name.contains("mesh") {
             body("record_mesh")
         } else {
             body(name)
         };
         assert_eq!(marks.matches("self.op_text(").count(), 1, "{name}");
     }
-    assert_eq!(title, 6);
+    assert_eq!(title, 7);
     // The marker is written after the draw's pipeline is bound, and a dispatch gets no word.
     let text = body("op_text");
     assert!(text.contains("if !compute {\n            text.push_str(&self.city_mark(p));"));

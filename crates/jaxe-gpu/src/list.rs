@@ -1009,16 +1009,19 @@ fn a_mesh_dispatch_runs_all_the_groups_it_asks_for() {
 }
 
 #[test]
-fn a_mesh_dispatch_left_out_is_counted() {
+fn a_mesh_dispatch_with_its_count_in_memory_is_run_or_counted() {
     use crate::shortcuts::{Cut, counted};
     if crate::host::test_card::apart() {
         return;
     }
-    let list: This = std::ptr::null();
+    let asked = || crate::draw::mesh_tests::COUNTED.with_borrow_mut(std::mem::take);
+    let list = a_list_of_stand_ins();
+    // Control: one with its count in the call.
     state::dispatch_mesh_x(list, 4, 0, 0, 0);
-    assert_eq!(counted(Cut::MeshIndirect), 0);
-    state::dispatch_mesh_x(list, 0, 0, 0x1000, 0);
-    assert_eq!(counted(Cut::MeshIndirect), 1);
+    assert_eq!((asked(), counted(Cut::MeshIndirect)), (vec![], 0));
+    // Whatever `x` says beside it. (The list has no pipeline, so it is not run.)
+    state::dispatch_mesh_x(list, 4, 0, 0x1000, 0);
+    assert_eq!((asked(), counted(Cut::MeshIndirect)), (vec![0x1000], 1));
 }
 
 #[test]
@@ -3169,27 +3172,29 @@ mod state {
         let direct = y == 1 && z == 1 && ret_b_direct(this);
         with_state(this, |list, s| s.dispatch_mesh(list, [x, y, z], direct));
     }
-    /// `DispatchMeshX(x, flags, indirect arguments, payload)`.
-    /// shortcut: dispatches whose group count is in GPU memory (indirect)
-    /// are dropped; make them ExecuteIndirect when the title uses them.
+    /// `DispatchMeshX(x, flags, indirect arguments, payload)`: `x` groups, or as
+    /// many as the dword at the arguments says when the card gets there.
     pub(super) extern "system" fn dispatch_mesh_x(
         this: This,
         x: u32,
-        _flags: u64,
+        flags: u64,
         indirect: u64,
-        _payload: u64,
+        payload: u64,
     ) {
         let _zone = jaxe_tracy::zone_fine!("list: mesh dispatch");
         super::count_draw();
         if indirect != 0 {
-            crate::shortcuts::count(crate::shortcuts::Cut::MeshIndirect);
-            static ONCE: std::sync::Once = std::sync::Once::new();
-            ONCE.call_once(|| {
-                tracing::warn!("mesh dispatches: an indirect one dropped (said once)")
+            with_state(this, |list, s| {
+                let Err(why) = s.dispatch_mesh_indirect(list, indirect) else { return };
+                crate::shortcuts::count(crate::shortcuts::Cut::MeshIndirect);
+                static ONCE: std::sync::Once = std::sync::Once::new();
+                ONCE.call_once(|| {
+                    tracing::warn!(why, at = format_args!("{indirect:#x}"), "mesh dispatches: one with its count in memory left out (said once)")
+                });
             });
             return;
         }
-        let direct = _flags == 0 && _payload == 0 && ret_b_direct(this);
+        let direct = flags == 0 && payload == 0 && ret_b_direct(this);
         with_state(this, |list, s| s.dispatch_mesh(list, [x, 1, 1], direct));
     }
     pub(super) extern "system" fn draw_indexed(

@@ -536,6 +536,42 @@ void main() {
 }
 "#;
 
+/// Makes the record of a mesh dispatch of which title memory holds one dword
+/// alone, its groups in x: `DispatchMeshX` with indirect arguments. A mesh
+/// dispatch of the console has that one dimension
+/// (`jaxe_shader::emit::by_hash`, CalcChunkOffsets), so what stands behind the
+/// dword is not read. A count over the most the host runs in a dimension is
+/// one nothing wrote (all ones): no group, as in [`MESH_LITE`].
+/// (After Bedrock 420813b, GPL-3.0-or-later.)
+const MESH_COUNT: &str = r#"
+StructuredBuffer<uint> groups : register(t0);
+RWStructuredBuffer<uint> record : register(u0);
+[numthreads(1, 1, 1)]
+void main() {
+    uint x = groups[0];
+    record[0] = x <= 65535u ? x : 0u;
+    record[1] = 1u;
+    record[2] = 1u;
+}
+"#;
+
+/// Records, in `list`, the making of the host's record of such a dispatch from
+/// the dword at `src`, in a place of its scratch of its own: the record's
+/// buffer and offset. Replaces the list's compute root signature and pipeline.
+// (Made where the title first asks: no run so far did.)
+pub(crate) fn mesh_record(list: &HostList, src: (&ID3D12Resource, u64)) -> Option<(ID3D12Resource, u64)> {
+    static PASS: std::sync::OnceLock<Option<Clamp>> = std::sync::OnceLock::new();
+    let pass = PASS.get_or_init(|| {
+        make_from(&host()?.device, MESH_COUNT)
+            .map_err(|e| tracing::warn!(%e, "no pass for the counts of indirect mesh dispatches: they are left out"))
+            .ok()
+    });
+    let pass = pass.as_ref()?;
+    let (dst, at) = list.indirect_slot(PART_BYTES)?;
+    // (Its two parameters and its one dispatch are the light check's.)
+    ordered_clamp(list, &dst, || record_mesh_lite(pass, &list.list, (&dst, at), src)).then_some((dst, at))
+}
+
 fn mesh_lite() -> Option<&'static Clamp> {
     static LITE: std::sync::OnceLock<Option<Clamp>> = std::sync::OnceLock::new();
     LITE.get_or_init(|| {
