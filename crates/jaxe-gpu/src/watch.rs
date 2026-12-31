@@ -852,7 +852,9 @@ fn protect(g: &mut Guards, from: usize, to: usize) {
     let set = |from: usize, to: usize| {
         let mut old = 0;
         // SAFETY: title view memory; only its protection changes.
-        crate::vmcalls::timed(
+        crate::vmcalls::changing(
+            crate::keepmem::Call::Protect,
+            (to - from) * BLOCK,
             || unsafe {
                 VirtualProtect(
                     (from * BLOCK) as *const _,
@@ -1171,7 +1173,9 @@ fn set_blocks(from: usize, to: usize, protection: u32) -> bool {
     let set = || {
         let mut old = 0;
         // SAFETY: title view memory; only its protection changes.
-        crate::vmcalls::timed(
+        crate::vmcalls::changing(
+            crate::keepmem::Call::Protect,
+            len,
             || unsafe { VirtualProtect(at as *const _, len, protection, &mut old) },
             |_| crate::vmcalls::Vm::Protect,
         ) != 0

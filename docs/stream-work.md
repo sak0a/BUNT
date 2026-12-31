@@ -20,16 +20,18 @@ To disable the group, set `JAXE_STREAM_WORK=0` and restart. A specific switch ov
 
 ## Memory that stays for the next street
 
-`JAXE_KEEP_MEMORY` is **off by default** and stands apart from the group above. Every call that commits memory or gives it back takes one lock of Windows over the whole process, and so does the first touch of a page. While streets load the game's own thread makes those calls. The switch takes them away from it. Restart after changing it.
+`JAXE_KEEP_MEMORY` is **off by default** and stands apart from the group above. Every call that commits memory or gives it back takes a lock of Windows over the whole process, and the first touch of a page on any thread probably waits for it too. While streets load the game's own thread makes those calls. The switch takes them away from it. Restart after changing it.
 
 | Value | What stays | Bound with more than 20 GiB installed | With 16 GiB |
 |---|---|---|---|
 | `arena` | Streamed memory the game gave back, for the next chunk | 512 MiB while 8 GiB are free, 256 MiB while 4 GiB are | 256 MiB while 4 GiB are free |
 | `pages` | Pages of loaded textures that nothing reads any more | 512 MiB while 8 GiB are free | None, they go back at once, but not on the game's thread |
-| `1` | Both | | |
+| `reads` | Idle [read buffers](mip-read-buffers.md), rounded up by an eighth at most so that more reads find one | 256 MiB while 8 GiB are free, else 64 MiB | 64 MiB |
+| `heap` | Freed pages of the write-combined heap, committed outside its lock where they are missing | 64 MiB while 8 GiB are free, else 32 MiB | 32 MiB |
+| `1` | All four | | |
 | `0` | Nothing, but the calls are counted | | |
 
-Free means the smaller of free memory and free commit, with what is kept here counted as free. Under 4 GiB nothing stays. `arena=1024` keeps that many MiB whatever is free, for trials. What is over a bound goes back in pieces of at most 256 KiB on the thread `jaxe-give-back`, which rests as long as each call took. If Windows refuses to commit memory, everything goes back at once and it is asked again.
+Free means the smaller of free memory and free commit, with what is kept here counted as free. Under 4 GiB nothing stays but the read buffers of before. `arena=1024` keeps that many MiB whatever is free, for trials. What is over a bound, and every read buffer let go of, goes back in pieces of at most 256 KiB on the thread `jaxe-give-back`, which rests as long as each call took. If Windows refuses to commit memory, everything goes back at once and it is asked again.
 
 With the switch set to anything, or with `JAXE_FRAME_TRACE` set to a number, the log has a line `memory calls` every ten seconds: how many calls, how many bytes and how long, for each kind of call and for the game's threads, the engine's and the one that gives back, with the longest call and its thread. `streamed_not_there_mib` against `streamed_handed_out_mib` tells how much still had to be committed.
 

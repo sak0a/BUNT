@@ -239,7 +239,7 @@ pub fn mapping_call<T>(unmap: bool, f: impl FnOnce() -> T) -> T {
     } else {
         jaxe_tracy::zone!("title memory: map a view")
     };
-    vmcalls::timed(f, |_| {
+    vmcalls::changing(keepmem::Call::View, 0, f, |_| {
         if unmap {
             vmcalls::Vm::Unmap
         } else {
@@ -266,7 +266,7 @@ pub fn mapping_call_of<T>(
     let _zone = match kind {
         MappingCall::Split => jaxe_tracy::zone!("title memory: split a placeholder"),
     };
-    vmcalls::timed(f, |r| match kind {
+    vmcalls::changing(keepmem::Call::View, 0, f, |r| match kind {
         MappingCall::Split if ok(r) => vmcalls::Vm::Split,
         MappingCall::Split => vmcalls::Vm::SplitFailed,
     })

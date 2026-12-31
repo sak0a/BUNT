@@ -42,15 +42,18 @@ fn committed(at: usize) -> bool {
 
 #[test]
 fn the_switch_names_parts_and_says_what_it_does_not_know() {
-    let none = [None; PARTS.len()];
+    let (none, all) = ([None; PARTS.len()], ARENA | PAGES | READS | HEAP);
+    let most = |i: usize, mib: u64| std::array::from_fn(|at| (at == i).then_some(mib * MIB));
     for (value, parts, most, unknown) in [
-        ("1", ARENA | PAGES, none, vec![]),
-        (" on ", ARENA | PAGES, none, vec![]),
+        ("1", all, none, vec![]),
+        (" on ", all, none, vec![]),
         ("0", 0, none, vec![]),
         ("arena", ARENA, none, vec![]),
         ("Pages, arena", ARENA | PAGES, none, vec![]),
-        ("pages=300,arena", ARENA | PAGES, [None, Some(300 * MIB)], vec![]),
-        ("arena = 0", ARENA, [Some(0), None], vec![]),
+        ("reads,heap", READS | HEAP, none, vec![]),
+        ("pages=300,arena", ARENA | PAGES, most(1, 300), vec![]),
+        ("arena = 0", ARENA, most(0, 0), vec![]),
+        ("1,heap=5", all, most(3, 5), vec![]),
         ("arena=much,pages,all", PAGES, none, vec!["arena=much", "all"]),
     ] {
         assert_eq!(parse(value), (Asked { parts, most }, unknown), "{value}");
@@ -61,19 +64,19 @@ fn the_switch_names_parts_and_says_what_it_does_not_know() {
 fn how_much_stays_goes_by_what_is_free_and_little_does_on_a_small_pc() {
     // Windows tells a little less than is built in.
     let (small, large) = (Some(15_900 * MIB), Some(31_900 * MIB));
-    for (installed, spare, streamed, textures) in [
-        (large, 20 * GIB, 512, 512),
-        (large, 8 * GIB, 512, 512),
-        (large, 8 * GIB - 1, 256, 0),
-        (large, 4 * GIB - 1, 0, 0),
-        (small, 12 * GIB, 256, 0),
-        (small, 4 * GIB, 256, 0),
-        (small, 4 * GIB - 1, 0, 0),
-        (None, 20 * GIB, 256, 0),
+    for (installed, spare, stays) in [
+        (large, 20 * GIB, [512, 512, 256, 64]),
+        (large, 8 * GIB, [512, 512, 256, 64]),
+        (large, 8 * GIB - 1, [256, 0, 64, 32]),
+        (large, 4 * GIB - 1, [0; 4]),
+        (small, 12 * GIB, [256, 0, 64, 32]),
+        (small, 4 * GIB, [256, 0, 64, 32]),
+        (small, 4 * GIB - 1, [0; 4]),
+        (None, 20 * GIB, [256, 0, 64, 32]),
     ] {
-        assert_eq!(bounds(installed, Some(spare)), [streamed, textures].map(|m| m * MIB), "{installed:?} {spare}");
+        assert_eq!(bounds(installed, Some(spare)), stays.map(|m| m * MIB), "{installed:?} {spare}");
     }
-    assert_eq!(bounds(large, None), [0, 0]);
+    assert_eq!(bounds(large, None), [0; 4]);
 }
 
 /// Against a list of pages kept by hand: 40,000 random hand-outs, returns and pieces given back.
@@ -303,6 +306,113 @@ fn the_thread_brings_what_stays_down_to_the_bound() {
     }
     assert!(committed(room.0 + LEN - PAGE) && !committed(room.0 + LEN - 2 * PAGE));
     std::mem::forget(room);
+}
+
+/// A read buffer let go of is freed by the thread, a piece at a time from its end, and no more than 64 MiB of them wait.
+#[test]
+fn a_read_buffer_is_freed_in_pieces_by_the_thread() {
+    if crate::host::test_card::apart_with(&[("JAXE_KEEP_MEMORY", "reads")]) {
+        return;
+    }
+    let (first, second) = (Room::new(10 * PAGE), Room::new(4 * PAGE));
+    commit(first.0, 10 * PAGE).unwrap();
+    commit(second.0, 4 * PAGE).unwrap();
+    assert!(!free_later(first.0, (64 << 20) + 1));
+    assert!(free_later(first.0, 10 * PAGE) && free_later(second.0, 4 * PAGE));
+    let there = |at: usize| (0..10).filter(|p| committed(at + p * PAGE)).count();
+    assert!(free_piece().is_some());
+    assert_eq!((there(second.0).min(4), there(first.0)), (0, 10), "one piece is all of the second");
+    for left in [6, 2, 0] {
+        assert!(free_piece().is_some());
+        assert_eq!(there(first.0), left);
+    }
+    assert!(free_piece().is_none());
+    // Both reservations are gone.
+    std::mem::forget((first, second));
+}
+
+/// Two allocations of the write-combined heap share a page: with one freed the other's bytes stay, whatever the thread
+/// gives back, and what stays is found again.
+#[test]
+fn a_freed_part_of_the_heap_stays_and_its_neighbours_pages_are_never_given_back() {
+    if crate::host::test_card::apart_with(&[("JAXE_KEEP_MEMORY", "heap")]) {
+        return;
+    }
+    use crate::wcdemand::{allocated, arm, freeing, reserved};
+    const HEAP: usize = 0x77;
+    let room = Room::new(16 * PAGE);
+    arm(HEAP);
+    reserved(room.0, 16 * PAGE, PAGE_READWRITE);
+    // Pages 0 to 2.5, and 2.5 to 4.
+    let (first, second) = (room.0, room.0 + 2 * 4096 + 2048);
+    assert!(allocated(HEAP, first, 2 * 4096 + 2048) && allocated(HEAP, second, 4096 + 2048));
+    // SAFETY: allocated above.
+    unsafe {
+        (first as *mut u8).write_bytes(1, 2 * 4096 + 2048);
+        (second as *mut u8).write_bytes(2, 4096 + 2048);
+    }
+    freeing(HEAP, first);
+    assert_eq!(WC_HEAP.held(), 2 * 4096);
+    assert!(allocated(HEAP, first, 4096));
+    // SAFETY: allocated again, and still so.
+    assert_eq!(unsafe { (first as *const u8).read() }, 1, "found as it was");
+    while WC_HEAP.step(0).is_some() {}
+    let there: Vec<bool> = (0..5).map(|p| committed(room.0 + p * 4096)).collect();
+    assert_eq!(there, [true, false, true, true, false]);
+    // SAFETY: as above.
+    assert!((0..4096 + 2048).all(|i| unsafe { ((second + i) as *const u8).read() } == 2));
+    // What cannot be committed is no allocation, and leaves nothing behind but what is there.
+    let end = room.0 + 16 * PAGE - 4096;
+    assert!(!allocated(HEAP, end, 2 * 4096));
+    assert_eq!(WC_HEAP.held(), 0);
+    assert!(allocated(HEAP, end + 2048, 1024));
+    freeing(HEAP, end + 2048);
+    assert_eq!(WC_HEAP.held(), 4096);
+    freeing(HEAP, second);
+    freeing(HEAP, first);
+    assert_eq!(WC_HEAP.held(), 4 * 4096);
+}
+
+/// Neighbours of two and a half pages each, allocated, written, read and freed by six threads while two others give back
+/// all that stays: a shared page never goes while either lives.
+#[test]
+fn allocations_that_share_pages_keep_their_bytes() {
+    if crate::host::test_card::apart_with(&[("JAXE_KEEP_MEMORY", "heap")]) {
+        return;
+    }
+    use crate::wcdemand::{allocated, arm, freeing, reserved};
+    const HEAP: usize = 0x77;
+    const LEN: usize = 2 * 4096 + 2048;
+    let room = Room::new(PAGE);
+    arm(HEAP);
+    reserved(room.0, PAGE, PAGE_READWRITE);
+    let done = &std::sync::atomic::AtomicBool::new(false);
+    let base = room.0;
+    std::thread::scope(|scope| {
+        for _ in 0..2 {
+            scope.spawn(move || while !done.load(Acquire) { WC_HEAP.step(0); });
+        }
+        let owners: Vec<_> = (0..6usize)
+            .map(|i| scope.spawn(move || {
+                let at = base + i * LEN;
+                for round in 0..6000usize {
+                    let byte = (round % 251 + 1) as u8;
+                    assert!(allocated(HEAP, at, LEN));
+                    // SAFETY: this thread's from the hand-out to its return.
+                    unsafe { (at as *mut u8).write_bytes(byte, LEN) };
+                    std::thread::yield_now();
+                    for k in (0..LEN).step_by(512).chain([LEN - 1]) {
+                        // SAFETY: as above.
+                        assert_eq!(unsafe { ((at + k) as *const u8).read_volatile() }, byte, "{i} {round} {k}");
+                    }
+                    freeing(HEAP, at);
+                }
+            }))
+            .collect();
+        let ended: Vec<_> = owners.into_iter().map(|o| o.join()).collect();
+        done.store(true, Release);
+        assert!(ended.iter().all(Result::is_ok));
+    });
 }
 
 #[test]

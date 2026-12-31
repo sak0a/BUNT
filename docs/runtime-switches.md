@@ -362,7 +362,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_JOIN_PARTS` | [tests.rs](../crates/jaxe-gpu/src/host/joins/tests.rs), [tally.rs](../crates/jaxe-gpu/src/host/tally.rs), [join.rs](../crates/jaxe-gpu/src/queue/join.rs), [tests.rs](../crates/jaxe-gpu/src/queue/join/tests.rs) |
 | `JAXE_JOIN_WAKE` | [joinwake.rs](../crates/jaxe-hle/src/joinwake.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_KEEP_DRAWN_PIPELINES` | [make.rs](../crates/jaxe-gpu/src/pipeline/make.rs) |
-| `JAXE_KEEP_MEMORY` | [keepmem.rs](../crates/jaxe-gpu/src/keepmem.rs), [tests.rs](../crates/jaxe-gpu/src/keepmem/tests.rs), [pager.rs](../crates/jaxe-gpu/src/pager.rs) |
+| `JAXE_KEEP_MEMORY` | [keepmem.rs](../crates/jaxe-gpu/src/keepmem.rs), [tests.rs](../crates/jaxe-gpu/src/keepmem/tests.rs), [read_buffers.rs](../crates/jaxe-gpu/src/mips/read_buffers.rs), [pager.rs](../crates/jaxe-gpu/src/pager.rs) |
 | `JAXE_KEEP_MIN_FREE_MB` | [store.rs](../crates/jaxe-hle/src/modules/dstorage/store.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_KEEP_READBACK` | [lighting.rs](../crates/jaxe-gpu/src/lighting.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_KEPT_ANSWERS` | [shadow.rs](../crates/jaxe-gpu/src/shadow.rs), [steady.rs](../crates/jaxe-gpu/src/shadow/steady.rs), [tests.rs](../crates/jaxe-gpu/src/shadow/steady/tests.rs) |

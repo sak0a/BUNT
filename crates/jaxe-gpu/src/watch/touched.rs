@@ -205,7 +205,9 @@ fn protect(from: usize, to: usize, writable: bool) -> bool {
     // SAFETY: committed read-write memory of the title's; a write to a closed
     // page comes to `opens`.
     from >= to
-        || crate::vmcalls::timed(
+        || crate::vmcalls::changing(
+            crate::keepmem::Call::Protect,
+            to - from,
             || unsafe { VirtualProtect(from as *const _, to - from, new, &mut old) },
             |_| crate::vmcalls::Vm::Protect,
         ) != 0

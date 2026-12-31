@@ -14,7 +14,8 @@
 //! `XMemVirtualAlloc`), at a size no quality option reaches, and the two
 //! entries are detoured: an allocation's pages are committed when the
 //! allocator hands it out ([`allocated`]), and when it is freed the pages
-//! no neighbour shares are given back ([`freeing`]). The process then
+//! no neighbour shares are given back ([`freeing`]; some of them later, with
+//! `JAXE_KEEP_MEMORY`: `crate::keepmem`). The process then
 //! holds what the title has allocated, not the console's worst case.
 //!
 //! The pages are given back before the allocator hears of the free: until
@@ -75,6 +76,9 @@ pub fn on_demand(kind: u32, flags: u64, protect: u32) -> bool {
 /// committed with the host protection `protect`.
 pub fn reserved(base: usize, len: usize, protect: u32) {
     PROTECT.store(protect as usize, Relaxed);
+    if crate::keepmem::on(crate::keepmem::HEAP) {
+        crate::keepmem::WC_HEAP.open(base, len);
+    }
     RANGE[1].store(base + len, Relaxed);
     RANGE[0].store(base, Relaxed);
     install();
@@ -89,9 +93,47 @@ fn live() -> std::sync::MutexGuard<'static, BTreeMap<usize, usize>> {
     LIVE.lock().unwrap_or_else(|e| e.into_inner())
 }
 
+/// Commits `[at, at + len)`, whole pages of the heap; committing a committed page leaves it as it is.
+fn system_commit(at: usize, len: usize) -> std::io::Result<()> {
+    let started = std::time::Instant::now();
+    // SAFETY: pages of the heap's reservation.
+    let done = unsafe { VirtualAlloc(at as *const _, len, MEM_COMMIT, PROTECT.load(Relaxed) as u32) };
+    let failure = done.is_null().then(std::io::Error::last_os_error);
+    let took = started.elapsed();
+    COUNTS[COMMIT_NS].fetch_add(took.as_nanos() as u64, Relaxed);
+    COUNTS[COMMITS].fetch_add(1, Relaxed);
+    crate::keepmem::count(crate::keepmem::Call::HeapCommit, len, took);
+    failure.map_or(Ok(()), Err)
+}
+
+/// Gives `[at, at + len)` back, whole pages of the heap that no live allocation reaches.
+pub(crate) fn system_decommit(at: usize, len: usize) {
+    let started = std::time::Instant::now();
+    // SAFETY: as said; the allocator has not freed the range yet or it stayed committed (`crate::keepmem`), so none is
+    // handed it meanwhile.
+    unsafe { VirtualFree(at as *mut _, len, MEM_DECOMMIT) };
+    let took = started.elapsed();
+    COUNTS[DECOMMIT_NS].fetch_add(took.as_nanos() as u64, Relaxed);
+    COUNTS[DECOMMITS].fetch_add(1, Relaxed);
+    crate::keepmem::count(crate::keepmem::Call::HeapDecommit, len, took);
+}
+
+/// The whole pages of `[at, at + len)` that no allocation in `live` reaches, first and end.
+fn alone(live: &BTreeMap<usize, usize>, at: usize, len: usize) -> (usize, usize) {
+    let below = live.range(..at).next_back().map_or(0, |(&a, &n)| a + n);
+    let above = live.range(at..).next().map_or(usize::MAX, |(&a, _)| a);
+    let from = (at & !(PAGE - 1)).max(below.next_multiple_of(PAGE));
+    let to = (at + len).next_multiple_of(PAGE).min(above & !(PAGE - 1));
+    (from, to.max(from))
+}
+
 /// The allocator object `allocator` handed out `[at, at + len)`: its pages
 /// are committed before the caller has the address. On failure the hook
 /// must return the range to the title's allocator and report no room.
+///
+/// With `JAXE_KEEP_MEMORY=heap` the allocation is live first, so that a
+/// neighbour freed meanwhile leaves the pages both share, and what is not
+/// there is committed outside the lock.
 #[must_use]
 pub fn allocated(allocator: usize, at: usize, len: usize) -> bool {
     if at == 0 || allocator != ALLOCATOR.load(Relaxed) || !in_range(at) {
@@ -100,23 +142,27 @@ pub fn allocated(allocator: usize, at: usize, len: usize) -> bool {
     let len = len.max(1);
     let (from, to) = (at & !(PAGE - 1), (at + len).next_multiple_of(PAGE));
     let mut live = live();
-    let started = std::time::Instant::now();
-    // SAFETY: pages of the heap's reservation; committing a committed page
-    // leaves it as it is.
-    let done = unsafe {
-        VirtualAlloc(
-            from as *const _,
-            to - from,
-            MEM_COMMIT,
-            PROTECT.load(Relaxed) as u32,
-        )
-    };
-    let failure = done.is_null().then(std::io::Error::last_os_error);
-    COUNTS[COMMIT_NS].fetch_add(started.elapsed().as_nanos() as u64, Relaxed);
-    COUNTS[COMMITS].fetch_add(1, Relaxed);
-    if let Some(error) = failure {
-        COUNTS[3].fetch_add(1, Relaxed);
+    let done = if crate::keepmem::on(crate::keepmem::HEAP) {
+        live.insert(at, len);
         drop(live);
+        let done = crate::keepmem::WC_HEAP.take(from, to - from, system_commit);
+        if done.is_err() {
+            let mut live = self::live();
+            live.remove(&at);
+            let (from, to) = alone(&live, at, len);
+            crate::keepmem::WC_HEAP.keep(from, to - from);
+        }
+        done
+    } else {
+        let done = system_commit(from, to - from);
+        if done.is_ok() {
+            live.insert(at, len);
+        }
+        drop(live);
+        done
+    };
+    if let Err(error) = done {
+        COUNTS[3].fetch_add(1, Relaxed);
         tracing::error!(
             at = format_args!("{at:#x}"),
             len,
@@ -126,14 +172,14 @@ pub fn allocated(allocator: usize, at: usize, len: usize) -> bool {
         );
         return false;
     }
-    live.insert(at, len);
     let now = COUNTS[0].fetch_add((to - from) as u64, Relaxed) + (to - from) as u64;
     COUNTS[1].fetch_max(now, Relaxed);
     true
 }
 
 /// The allocator object `allocator` is about to free the allocation at
-/// `at`: the pages no live neighbour shares are given back.
+/// `at`: the pages no live neighbour shares are given back, or stay for the
+/// next one (`crate::keepmem`).
 pub fn freeing(allocator: usize, at: usize) {
     if at == 0 || allocator != ALLOCATOR.load(Relaxed) || !in_range(at) {
         return;
@@ -142,10 +188,7 @@ pub fn freeing(allocator: usize, at: usize) {
     let Some(len) = live.remove(&at) else {
         return;
     };
-    let below = live.range(..at).next_back().map_or(0, |(&a, &n)| a + n);
-    let above = live.range(at..).next().map_or(usize::MAX, |(&a, _)| a);
-    let from = (at & !(PAGE - 1)).max(below.next_multiple_of(PAGE));
-    let to = (at + len).next_multiple_of(PAGE).min(above & !(PAGE - 1));
+    let (from, to) = alone(&live, at, len);
     // What the commit counted and this does not give back stays counted
     // with the neighbours that share it: the figure is pages, not bytes
     // asked for, and a page two allocations share was counted by each.
@@ -153,14 +196,11 @@ pub fn freeing(allocator: usize, at: usize) {
         ((at + len).next_multiple_of(PAGE) - (at & !(PAGE - 1))) as u64,
         Relaxed,
     );
-    if from < to {
-        let started = std::time::Instant::now();
-        // SAFETY: whole pages of the heap's reservation that no live
-        // allocation reaches; the allocator has not freed the range yet,
-        // so none is handed it meanwhile.
-        unsafe { VirtualFree(from as *mut _, to - from, MEM_DECOMMIT) };
-        COUNTS[DECOMMIT_NS].fetch_add(started.elapsed().as_nanos() as u64, Relaxed);
-        COUNTS[DECOMMITS].fetch_add(1, Relaxed);
+    if crate::keepmem::on(crate::keepmem::HEAP) {
+        // Under the lock: an allocation that shares one of the pages is not live yet, and takes it over behind this.
+        crate::keepmem::WC_HEAP.keep(from, to - from);
+    } else if from < to {
+        system_decommit(from, to - from);
     }
 }
 

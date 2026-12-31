@@ -1,11 +1,14 @@
 //! Memory nobody uses any more stays ours for a while, and goes back to Windows in small pieces on a thread of ours.
 //!
-//! Committing, giving back and discarding pages each take Windows' one lock over a process's address space, which every
-//! first touch of a page needs as well. While streets load, the title's streaming thread made hundreds of such calls a
-//! second under its pager's lock and ours. `JAXE_KEEP_MEMORY` (read once; off) takes them away from it, by parts:
+//! Committing, giving back and discarding pages each take a lock of Windows' over the whole process, and as far as can be
+//! told from outside the first touch of a page on any thread waits for it too. While streets load, the title's streaming
+//! thread makes such a call for every chunk, under its pager's lock and ours. `JAXE_KEEP_MEMORY` (read once; off) takes them away from it, by parts:
 //! - `arena`: streamed memory given back (`crate::pager`) stays committed for the next hand-out, up to a bound.
 //! - `pages`: pages of loaded textures, which nothing reads once they are on the card (`crate::streamed::placed`), stay
 //!   as they are up to a bound of their own.
+//! - `reads`: read buffers of 256 KiB and more (`crate::mips::read_buffers`) are found again more often, and those that
+//!   are too many are freed by the thread.
+//! - `heap`: the write-combined heap's freed pages (`crate::wcdemand`) stay committed, and are committed outside its lock.
 //!
 //! `1` is all of them, `0` none; `arena=1024` keeps that many MiB in place of the bound. Set to anything, the calls are
 //! counted and said every ten seconds.
@@ -30,7 +33,9 @@ use std::time::{Duration, Instant};
 
 pub(crate) const ARENA: u8 = 1;
 pub(crate) const PAGES: u8 = 2;
-const PARTS: [&str; 2] = ["arena", "pages"];
+pub(crate) const READS: u8 = 4;
+pub(crate) const HEAP: u8 = 8;
+const PARTS: [&str; 4] = ["arena", "pages", "reads", "heap"];
 /// The most one call of the thread gives back.
 const PIECE: usize = 256 << 10;
 const MIB: u64 = 1 << 20;
@@ -168,6 +173,8 @@ pub(crate) struct Area {
 pub(crate) static STREAMED: Area = Area::new(crate::pager::PAGE, crate::pager::system_decommit);
 /// Pages of streamed memory that hold nothing but loaded textures' bytes: a chunk's still, but read by nobody.
 pub(crate) static TEXTURES: Area = Area::new(4096, crate::streamed::give_back);
+/// The write-combined heap (`crate::wcdemand`).
+pub(crate) static WC_HEAP: Area = Area::new(4096, crate::wcdemand::system_decommit);
 
 /// Committed memory of a chunk of its own that nothing reads stays until the thread finds it too much, or until
 /// [`released`].
@@ -203,7 +210,7 @@ impl Area {
     /// Whole pages of `[at, at + len)` that nobody holds any more stay as they are.
     pub(crate) fn keep(&self, at: usize, len: usize) {
         if let Some(s) = lock(&self.set).as_mut() {
-            s.keep((at - s.base).div_ceil(self.page), (at + len - s.base) / self.page);
+            s.keep((at - s.base).div_ceil(self.page), ((at + len - s.base) / self.page).min(s.there.len() * 64));
         }
     }
 
@@ -215,6 +222,10 @@ impl Area {
             let mut set = lock(&self.set);
             let Some(s) = set.as_mut() else { return commit(at, len) };
             let (a, b) = ((at - s.base) / self.page, (at + len - s.base).div_ceil(self.page));
+            // Past the reservation, which Windows refuses.
+            if b > s.there.len() * 64 {
+                return commit(at, len);
+            }
             self.taken[0].fetch_add((b - a) as u64, Relaxed);
             (s.base, s.take(a, b), if s.leaving.0 < b && a < s.leaving.1 { s.left } else { 0 })
         };
@@ -264,19 +275,64 @@ impl Area {
 
 /// Everything that counts against the PC's commit limit goes back at once: Windows refused to commit more.
 fn give_all() {
-    while STREAMED.step(0).is_some() {}
+    while STREAMED.step(0).is_some() || WC_HEAP.step(0).is_some() {}
 }
 
-/// How many bytes of [`STREAMED`] and of [`TEXTURES`] stay for the PC's `installed` memory, with `spare` of both its memory
+/// By part, how many bytes stay for the PC's `installed` memory, with `spare` of both its memory
 /// and its commit limit free or kept here. A PC of 16 GiB (Windows tells a little less) gives most of it back as before.
 /// (Coroq f6b88554 kept 2 GiB, then saw reads queue up and fewer objects drawn on a fast road, and none of it at 512 MiB.)
-fn bounds(installed: Option<u64>, spare: Option<u64>) -> [u64; 2] {
+fn bounds(installed: Option<u64>, spare: Option<u64>) -> [u64; PARTS.len()] {
     let roomy = installed.is_some_and(|b| b > 20 * GIB);
     match spare.unwrap_or(0) {
-        s if s < 4 * GIB => [0, 0],
-        s if roomy && s >= 8 * GIB => [512 * MIB, 512 * MIB],
-        _ => [256 * MIB, 0],
+        s if s < 4 * GIB => [0; 4],
+        s if roomy && s >= 8 * GIB => [512 * MIB, 512 * MIB, 256 * MIB, 64 * MIB],
+        _ => [256 * MIB, 0, 64 * MIB, 32 * MIB],
     }
+}
+
+/// What [`bounds`] goes by, of `free` memory and commit: what is kept here goes back as soon as it is wanted.
+fn spare(free: Option<(u64, u64)>) -> Option<u64> {
+    free.map(|(ram, commit)| ram.min(commit) + STREAMED.held() + TEXTURES.held() + WC_HEAP.held())
+}
+
+/// The bytes of read buffers that may lie idle, with `free` memory and commit and `idle` bytes now: none where `reads` is
+/// not asked for.
+pub(crate) fn idle_reads(free: Option<(u64, u64)>, idle: u64) -> Option<usize> {
+    let of = || bounds(crate::host::physical_ram(), spare(free).map(|b| b + idle))[2];
+    on(READS).then(|| asked().and_then(|a| a.most[2]).unwrap_or_else(of) as usize)
+}
+
+/// Read buffers nobody uses, each a reservation of its own, for the thread to free: address and length.
+static BUFFERS: Mutex<Vec<(usize, usize)>> = Mutex::new(Vec::new());
+
+/// The thread frees the committed reservation `[at, at + len)`; false where it has enough to do, or there is none.
+pub(crate) fn free_later(at: usize, len: usize) -> bool {
+    let mut buffers = lock(&BUFFERS);
+    let waits = on(READS) && buffers.iter().map(|b| b.1).sum::<usize>() + len <= 64 << 20;
+    if waits {
+        buffers.push((at, len));
+        #[cfg(not(test))]
+        start();
+    }
+    waits
+}
+
+/// Gives a piece of the last buffer back, the buffer with its first piece; how long that took.
+fn free_piece() -> Option<Duration> {
+    use windows_sys::Win32::System::Memory::{MEM_DECOMMIT, MEM_RELEASE, VirtualFree};
+    let (at, len) = lock(&BUFFERS).pop()?;
+    let began = Instant::now();
+    if len > PIECE {
+        // SAFETY: a buffer nobody uses, handed over by its last owner. Only this thread takes any out.
+        unsafe { VirtualFree((at + len - PIECE) as *mut _, PIECE, MEM_DECOMMIT) };
+        lock(&BUFFERS).push((at, len - PIECE));
+    } else {
+        // SAFETY: as above, the whole reservation.
+        unsafe { VirtualFree(at as *mut _, 0, MEM_RELEASE) };
+    }
+    let took = began.elapsed();
+    count(Call::ReadFree, len.min(PIECE), took);
+    Some(took)
 }
 
 /// The calls counted; [`CALLS`] says under which lock. The thread's own are under none.
@@ -285,16 +341,28 @@ pub(crate) enum Call {
     Commit,
     Decommit,
     Texture,
+    Read,
+    ReadFree,
+    HeapCommit,
+    HeapDecommit,
+    Protect,
+    View,
 }
-const CALLS: [(&str, &str); 3] = [
+const CALLS: [(&str, &str); 9] = [
     ("streamed memory committed", "under the pager's two locks"),
     ("streamed memory given back", "under the pager's two locks"),
     ("loaded textures' pages given back", "under none"),
+    ("read buffers made", "under none"),
+    ("read buffers freed", "under none"),
+    ("write-combined heap committed", "under its lock"),
+    ("write-combined heap given back", "under its lock"),
+    ("title memory opened and closed for writes", "under the write watch's"),
+    ("views of title memory mapped and taken away", "under the runtime's"),
 ];
 const WHO: [&str; 3] = ["the title's threads", "ours", "the thread for it"];
 /// By call and by thread: how many, bytes, nanoseconds, the longest's microseconds and thread (the low 32 bits).
 static COUNTS: [[[AtomicU64; 4]; WHO.len()]; CALLS.len()] = [const { [const { [const { AtomicU64::new(0) }; 4] }; 3] }; CALLS.len()];
-static BOUND: [AtomicU64; 2] = [const { AtomicU64::new(0) }; 2];
+static BOUND: [AtomicU64; PARTS.len()] = [const { AtomicU64::new(0) }; PARTS.len()];
 
 thread_local! {
     /// Which of [`WHO`] this thread is, where that is known.
@@ -302,7 +370,7 @@ thread_local! {
 }
 
 /// The switch is set, or long frames are traced.
-fn counting() -> bool {
+pub(crate) fn counting() -> bool {
     asked().is_some() || crate::frame_trace::tail::on()
 }
 
@@ -327,7 +395,8 @@ fn said() -> String {
     let mut lines = Vec::new();
     for ((call, under), by) in CALLS.iter().zip(&COUNTS) {
         for (i, (who, counts)) in WHO.iter().zip(by).enumerate() {
-            let under = if i == 2 { "under none" } else { under };
+            let outside = i == 2 || on(HEAP) && *call == CALLS[Call::HeapCommit as usize].0;
+            let under = if outside { "under none" } else { under };
             let [n, bytes, ns, longest] = counts.each_ref().map(|c| c.swap(0, Relaxed));
             if n != 0 {
                 let (ms, longest_ms) = (ns as f64 / 1e6, (longest >> 32) as f64 / 1e3);
@@ -365,6 +434,8 @@ pub(crate) fn report() {
         streamed_not_there_mib = missing,
         textures_kept_mib = TEXTURES.held() / MIB,
         textures_bound_mib = BOUND[1].load(Relaxed) / MIB,
+        heap_kept_mib = WC_HEAP.held() / MIB,
+        heap_bound_mib = BOUND[3].load(Relaxed) / MIB,
         "memory calls"
     );
 }
@@ -390,20 +461,18 @@ fn run() {
     priority(THREAD_PRIORITY_BELOW_NORMAL);
     WHO_AM_I.set(Some(2));
     let installed = crate::host::physical_ram();
-    let most = asked().map_or([None; 2], |a| a.most);
+    let most = asked().map_or([None; PARTS.len()], |a| a.most);
     loop {
-        let areas = [&STREAMED, &TEXTURES];
-        let kept: u64 = areas.iter().map(|a| a.held()).sum();
-        let free = crate::host::memory_headroom().map(|(ram, commit)| ram.min(commit) + kept);
-        let of = bounds(installed, free);
-        let bound: [u64; 2] = std::array::from_fn(|i| most[i].unwrap_or(of[i]));
+        let areas = [(&STREAMED, 0), (&TEXTURES, 1), (&WC_HEAP, 3)];
+        let of = bounds(installed, spare(crate::host::memory_headroom()));
+        let bound: [u64; PARTS.len()] = std::array::from_fn(|i| most[i].unwrap_or(of[i]));
         BOUND.iter().zip(bound).for_each(|(at, bytes)| at.store(bytes, Relaxed));
         let looked = Instant::now();
         while looked.elapsed() < Duration::from_secs(1) {
             let mut idle = true;
-            for (area, bound) in areas.into_iter().zip(bound) {
+            for i in 0..=areas.len() {
                 priority(THREAD_PRIORITY_NORMAL);
-                let took = area.step(bound);
+                let took = areas.get(i).map_or_else(free_piece, |(area, part)| area.step(bound[*part]));
                 priority(THREAD_PRIORITY_BELOW_NORMAL);
                 if let Some(took) = took {
                     idle = false;
