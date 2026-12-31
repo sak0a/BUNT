@@ -476,6 +476,7 @@ fn containers(root: &Path) -> Vec<(String, PathBuf)> {
                 out.push((v.name, path));
             }
         } else if let Some(name) = decode(&file)
+            && !made_by_hand(root, &name, &path)
             && let Some(dir) = migrate(root, &name, &path)
         {
             out.push((name, dir));
@@ -483,6 +484,31 @@ fn containers(root: &Path) -> Vec<(String, PathBuf)> {
     }
     out.sort();
     out
+}
+
+/// Whether a folder is the player's own, not a container of the old layout:
+/// it has no `.display` file, and it is empty, holds something that layout
+/// never had (a folder, another kind of name, a version's manifest), or is
+/// named like a save there is. Moving it would delete it.
+fn made_by_hand(root: &Path, name: &str, folder: &Path) -> bool {
+    if folder.join(".display").is_file() {
+        return false;
+    }
+    let taken = !matches!(current_named(&container_dir(root, name), name), Ok(None));
+    let own = taken
+        || std::fs::read_dir(folder).is_ok_and(|entries| {
+            let mut empty = true;
+            let foreign = entries.flatten().any(|e| {
+                empty = false;
+                let file = e.file_name();
+                e.path().is_dir() || file == MANIFEST || file.to_str().and_then(decode).is_none()
+            });
+            empty || foreign
+        });
+    if own {
+        tracing::warn!(folder = %folder.display(), "game save: not a save's folder, left alone");
+    }
+    own
 }
 
 /// Moves a container of the old layout (blob files named by encoded name,
@@ -532,7 +558,18 @@ fn migrate(root: &Path, name: &str, old: &Path) -> Option<PathBuf> {
             .collect();
         commit(&dir, 1, name, &display, &sources).ok()?;
     }
-    std::fs::remove_dir_all(old).ok()?;
+    // What was moved goes, and the folder if nothing else is in it: a folder
+    // or another kind of file there was not moved.
+    for entry in std::fs::read_dir(old).ok()?.flatten() {
+        let file = entry.file_name();
+        let ours = file == ".display" || file.to_str().and_then(decode).is_some();
+        if ours && !entry.path().is_dir() {
+            std::fs::remove_file(entry.path()).ok()?;
+        }
+    }
+    if let Err(e) = std::fs::remove_dir(old) {
+        tracing::warn!(folder = %old.display(), %e, "game save: moved, but its old folder has more in it and stays");
+    }
     tracing::debug!(container = name, "game save: moved to the versioned layout");
     Some(dir)
 }
@@ -1634,6 +1671,64 @@ mod recovery_tests {
             assert_eq!(update(slot), NO_ACCESS);
             assert_eq!(read(slot, None).unwrap()[0].1, b"latest");
             assert!(!dir.join("v0").exists());
+        });
+    }
+
+    #[test]
+    fn a_folder_made_by_hand_among_the_saves_is_left_alone() {
+        with_slot(|slot| {
+            let root = slot.dir.parent().unwrap();
+            let backup = root.join("Backup");
+            fs::create_dir_all(backup.join("SARC0001/v6")).unwrap();
+            fs::write(backup.join("SARC0001/v6/0"), b"copy").unwrap();
+            fs::write(backup.join("notes.txt"), b"mine").unwrap();
+            fs::write(backup.join("notes"), b"mine").unwrap();
+            assert_eq!(containers(root), [(slot.name.clone(), slot.dir.clone())]);
+            assert_eq!(fs::read(backup.join("SARC0001/v6/0")).unwrap(), b"copy");
+            assert!(backup.join("notes.txt").is_file() && backup.join("notes").is_file());
+
+            // Nor a copied version, an empty folder, or one named like a save.
+            for (folder, files) in [
+                ("v6", &["0", "manifest"][..]),
+                ("New", &[]),
+                (slot.name.as_str(), &["story"]),
+            ] {
+                let own = root.join(folder);
+                fs::create_dir(&own).unwrap();
+                for file in files {
+                    fs::write(own.join(file), b"mine").unwrap();
+                }
+                assert_eq!(containers(root), [(slot.name.clone(), slot.dir.clone())]);
+                assert!(own.is_dir() && files.iter().all(|f| own.join(f).is_file()));
+            }
+
+            // A save of the old layout is still taken, with `.display` or without.
+            for (name, display) in [("OLD0001", true), ("OLD0002", false)] {
+                let old = root.join(name);
+                fs::create_dir(&old).unwrap();
+                fs::write(old.join("story"), b"old").unwrap();
+                if display {
+                    fs::write(old.join(".display"), b"Slot").unwrap();
+                }
+                assert!(containers(root).iter().any(|(n, _)| n == name));
+                let moved = current(&container_dir(root, name)).unwrap().unwrap();
+                assert_eq!(fs::read(moved.blob(0)).unwrap(), b"old");
+                assert!(!old.exists());
+            }
+
+            // What a save of the old layout has beside it is not moved, and stays.
+            let old = root.join("OLD0003");
+            fs::create_dir_all(old.join("mine")).unwrap();
+            for (file, bytes) in [(".display", b"Slot"), ("story", b"old!"), ("mine/copy", b"copy")] {
+                fs::write(old.join(file), bytes).unwrap();
+            }
+            for _ in 0..2 {
+                assert!(containers(root).iter().any(|(n, _)| n == "OLD0003"));
+                let moved = current(&container_dir(root, "OLD0003")).unwrap().unwrap();
+                assert_eq!(fs::read(moved.blob(0)).unwrap(), b"old!");
+                assert_eq!(fs::read(old.join("mine/copy")).unwrap(), b"copy");
+                assert!(!old.join("story").exists());
+            }
         });
     }
 
