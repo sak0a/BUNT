@@ -29,13 +29,15 @@ To disable the group, set `JAXE_STREAM_WORK=0` and restart. A specific switch ov
 | `reads` | Idle [read buffers](mip-read-buffers.md), rounded up by an eighth at most so that more reads find one | 256 MiB while 8 GiB are free, else 64 MiB | 64 MiB |
 | `heap` | Freed pages of the write-combined heap, committed outside its lock where they are missing | 64 MiB while 8 GiB are free, else 32 MiB | 32 MiB |
 | `1` | All four | | |
-| `0` | Nothing, but the calls are counted | | |
+| `auto` | `arena` and `pages` | as above | Nothing at all |
+| `0` | Nothing | | |
+| `count` | Nothing by itself. Beside other words or alone it counts the calls | | |
 
-Free means the smaller of free memory and free commit, with what is kept here counted as free. Under 4 GiB nothing stays but the read buffers of before. `arena=1024` keeps that many MiB whatever is free, for trials. What is over a bound, and every read buffer let go of, goes back in pieces of at most 256 KiB on the thread `jaxe-give-back`, which rests as long as each call took. If Windows refuses to commit memory, everything goes back at once and it is asked again.
+Free means the smaller of free memory and free commit, with what is kept here counted as free (textures' pages only as memory, their commit stays). Under 4 GiB nothing stays but the read buffers of before. To keep more again takes 512 MiB over a step, so that another program that moves about it does not make all of it come and go. `arena=1024` keeps that many MiB whatever is free, for trials. What is over a bound, and every read buffer let go of, goes back in pieces of at most 256 KiB on the thread `jaxe-give-back`, which rests for as long as it was in calls, each time that comes to a millisecond. What would come to more than 128 MiB over a bound goes back where the game lets go of it, as without the switch, so nothing piles up when the thread cannot follow or does not run. If Windows refuses to commit memory, everything goes back at once and it is asked again.
 
-With the switch set to anything, or with `JAXE_FRAME_TRACE` set to a number, the log has a line `memory calls` every ten seconds: how many calls, how many bytes and how long, for each kind of call and for the game's threads, the engine's and the one that gives back, with the longest call and its thread. `streamed_not_there_mib` against `streamed_handed_out_mib` tells how much still had to be committed.
+With `count` among the words, or with `JAXE_FRAME_TRACE` set to a number, the log has a line `memory calls` every ten seconds: how many calls, how many bytes and how long, for each kind of call and for the game's threads, its main thread, the engine's and the one that gives back, with the longest call and its thread. `streamed_not_there_mib` against `streamed_handed_out_mib` tells how much still had to be committed.
 
-For a decision compare `0` with `1` on the same route: frames of 25 ms and more, the time of these calls on the game's threads, objects drawn, and memory and commit after an hour. Coroq kept 2 GiB for a time and saw reads queue up and fewer objects drawn on a fast road. At 512 MiB it did not.
+For a decision compare `count` with `arena,pages,count` on the same route: frames of 25 ms and more, the time of these calls on the game's threads, objects drawn, and memory and commit after an hour. Coroq kept 2 GiB for a time and saw reads queue up and fewer objects drawn on a fast road. At 512 MiB it did not.
 
 ## Validation before merging
 

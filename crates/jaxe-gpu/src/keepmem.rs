@@ -10,14 +10,17 @@
 //!   are too many are freed by the thread.
 //! - `heap`: the write-combined heap's freed pages (`crate::wcdemand`) stay committed, and are committed outside its lock.
 //!
-//! `1` is all of them, `0` none; `arena=1024` keeps that many MiB in place of the bound. Set to anything, the calls are
-//! counted and said every ten seconds.
+//! `1` is all of them, `0` none, `auto` the first two on a PC with more than 20 GiB. `arena=1024` keeps that many MiB in
+//! place of the bound. With `count` among the words, or with long frames traced, the calls are counted and said every ten
+//! seconds.
 //!
 //! **What stays** is a set of pages by address ([`Set`]): committed, and nobody's. Whoever takes a range over takes its
 //! pages out of the set first and commits only what is missing ([`Area::take`]). The thread takes the highest pages out
 //! (the pager hands out the lowest free address first), at most [`PIECE`] at once, and calls Windows with no lock of ours
-//! held; a hand-out that wants those very pages waits for that one call. After each call it rests as long as the call
-//! took. **How much stays** goes by the PC's memory ([`bounds`]), looked at every second.
+//! held; a hand-out that wants those very pages waits for that one call. After some calls it rests for as long as they
+//! took ([`Pace`]). **How much stays** goes by the PC's memory ([`look`]), looked at every second. What would come to more
+//! than [`SLACK`] over that goes back where it is let go of, as without the switch, so nothing piles up however fast
+//! streets go by, nor where the thread does not run.
 //!
 //! **No hand-out promises zeros.** What stayed holds what its last owner wrote. A small page's slots have always come back
 //! so here, and the ports named below hand whole blocks out so by default.
@@ -38,6 +41,10 @@ pub(crate) const HEAP: u8 = 8;
 const PARTS: [&str; 4] = ["arena", "pages", "reads", "heap"];
 /// The most one call of the thread gives back.
 const PIECE: usize = 256 << 10;
+/// What may wait for the thread, over the bound, before whoever lets go of memory gives it back itself.
+const SLACK: u64 = 128 << 20;
+/// Installed memory above which a PC has some to spare.
+const ROOMY: u64 = 20 << 30;
 const MIB: u64 = 1 << 20;
 const GIB: u64 = 1 << 30;
 
@@ -45,16 +52,17 @@ fn lock<T>(of: &Mutex<T>) -> MutexGuard<'_, T> {
     of.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
-/// What the switch asks for: parts, and by part how many bytes stay in place of the bound.
-#[derive(Clone, Copy, Debug, PartialEq)]
+/// What the switch asks for: parts, by part how many bytes stay in place of the bound, and the line of calls.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
 struct Asked {
     parts: u8,
     most: [Option<u64>; PARTS.len()],
+    count: bool,
 }
 
-/// What `value` asks for, and the words of it that say nothing.
-fn parse(value: &str) -> (Asked, Vec<&str>) {
-    let mut asked = Asked { parts: 0, most: [None; PARTS.len()] };
+/// What `value` asks for on a PC with `installed` memory, and the words of it that say nothing.
+fn parse(value: &str, installed: Option<u64>) -> (Asked, Vec<&str>) {
+    let mut asked = Asked::default();
     let mut unknown = Vec::new();
     for word in value.split(',').map(str::trim).filter(|w| !w.is_empty()) {
         let (name, most) = word.split_once('=').map_or((word, None), |(name, mib)| (name.trim(), Some(mib.trim().parse::<u32>())));
@@ -66,6 +74,10 @@ fn parse(value: &str) -> (Asked, Vec<&str>) {
             }
             (None, None) if matches!(word, "1" | "on") => asked.parts = u8::MAX >> (8 - PARTS.len()),
             (None, None) if matches!(word, "0" | "off") => {}
+            (None, None) if word.eq_ignore_ascii_case("count") => asked.count = true,
+            (None, None) if word.eq_ignore_ascii_case("auto") => {
+                asked.parts |= if installed.is_some_and(|b| b > ROOMY) { ARENA | PAGES } else { 0 };
+            }
             _ => unknown.push(word),
         }
     }
@@ -77,8 +89,8 @@ fn asked() -> Option<Asked> {
     static ASKED: OnceLock<Option<Asked>> = OnceLock::new();
     *ASKED.get_or_init(|| {
         let value = std::env::var("JAXE_KEEP_MEMORY").ok()?;
-        let (asked, unknown) = parse(&value);
-        tracing::info!(?asked, ?unknown, "memory nobody uses stays ours for a while (JAXE_KEEP_MEMORY: {})", PARTS.join(", "));
+        let (asked, unknown) = parse(&value, crate::host::physical_ram());
+        tracing::info!(?asked, ?unknown, "memory nobody uses stays ours for a while (JAXE_KEEP_MEMORY: {}, auto, count)", PARTS.join(", "));
         Some(asked)
     })
 }
@@ -109,23 +121,30 @@ fn words(a: usize, b: usize) -> impl Iterator<Item = (usize, u64)> {
 }
 
 impl Set {
-    /// Pages `a..b` are somebody's now; the runs of them that are not committed.
-    fn take(&mut self, a: usize, b: usize) -> Vec<(usize, usize)> {
-        let mut missing: Vec<(usize, usize)> = Vec::new();
+    /// The runs of pages `a..b` that are committed, or that are not.
+    fn runs(&self, a: usize, b: usize, committed: bool) -> Vec<(usize, usize)> {
+        let mut runs: Vec<(usize, usize)> = Vec::new();
         for (w, bits) in words(a, b) {
-            self.held -= (self.kept[w] & bits).count_ones() as usize;
-            self.kept[w] &= !bits;
-            let mut gone = bits & !self.there[w];
-            while gone != 0 {
-                let page = w * 64 + gone.trailing_zeros() as usize;
-                gone &= gone - 1;
-                match missing.last_mut() {
+            let mut left = bits & if committed { self.there[w] } else { !self.there[w] };
+            while left != 0 {
+                let page = w * 64 + left.trailing_zeros() as usize;
+                left &= left - 1;
+                match runs.last_mut() {
                     Some(run) if run.1 == page => run.1 += 1,
-                    _ => missing.push((page, page + 1)),
+                    _ => runs.push((page, page + 1)),
                 }
             }
         }
-        missing
+        runs
+    }
+
+    /// Pages `a..b` are somebody's now; the runs of them that are not committed.
+    fn take(&mut self, a: usize, b: usize) -> Vec<(usize, usize)> {
+        for (w, bits) in words(a, b) {
+            self.held -= (self.kept[w] & bits).count_ones() as usize;
+            self.kept[w] &= !bits;
+        }
+        self.runs(a, b, false)
     }
 
     /// Those of pages `a..b` that are committed are nobody's now.
@@ -165,6 +184,10 @@ pub(crate) struct Area {
     /// How many runs are gone since the start ([`Set::left`]).
     gone: AtomicU64,
     give: fn(usize, usize),
+    /// Bytes that are nobody's ([`Set::held`]), to be looked at without the lock.
+    held: AtomicU64,
+    /// The most of them there may be, 0 until the thread runs: past it they go back where they are let go of.
+    most: AtomicU64,
     /// Pages taken over since the last line, and those of them that had to be committed.
     taken: [AtomicU64; 2],
 }
@@ -192,8 +215,9 @@ pub(crate) fn released(at: usize, len: usize) {
 
 impl Area {
     const fn new(page: usize, give: fn(usize, usize)) -> Area {
+        let [gone, held, most] = [const { AtomicU64::new(0) }; 3];
         let taken = [const { AtomicU64::new(0) }; 2];
-        Area { page, set: Mutex::new(None), stepping: Mutex::new(()), gone: AtomicU64::new(0), give, taken }
+        Area { page, set: Mutex::new(None), stepping: Mutex::new(()), gone, give, held, most, taken }
     }
 
     /// The reservation is `[base, base + len)`, none of it committed.
@@ -202,15 +226,30 @@ impl Area {
         let n = (len / self.page).div_ceil(64).max(1);
         let (there, kept) = (vec![0; n], vec![0; n]);
         *lock(&self.set) = Some(Set { base, there, kept, held: 0, top: 0, leaving: (0, 0), left: self.gone.load(Relaxed) });
+        self.held.store(0, Relaxed);
         // (Tests take the pieces themselves.)
         #[cfg(not(test))]
         start();
     }
 
-    /// Whole pages of `[at, at + len)` that nobody holds any more stay as they are.
+    /// Whole pages of `[at, at + len)` that nobody else holds stay as they are when the caller lets go of them. Where that
+    /// would be too much ([`Area::most`]), they go back here and now: until this returns they are the caller's.
     pub(crate) fn keep(&self, at: usize, len: usize) {
-        if let Some(s) = lock(&self.set).as_mut() {
-            s.keep((at - s.base).div_ceil(self.page), ((at + len - s.base) / self.page).min(s.there.len() * 64));
+        let mut set = lock(&self.set);
+        let Some(s) = set.as_mut() else { return };
+        let (a, b) = ((at - s.base).div_ceil(self.page), ((at + len - s.base) / self.page).min(s.there.len() * 64));
+        let runs = s.runs(a, b, true);
+        let bytes = runs.iter().map(|(a, b)| b - a).sum::<usize>() * self.page;
+        if self.held.load(Relaxed) + bytes as u64 <= self.most.load(Relaxed) {
+            s.keep(a, b);
+            self.held.store((s.held * self.page) as u64, Relaxed);
+            return;
+        }
+        words(a, b).for_each(|(w, bits)| s.there[w] &= !bits);
+        let base = s.base;
+        drop(set);
+        for (a, b) in runs {
+            (self.give)(base + a * self.page, (b - a) * self.page);
         }
     }
 
@@ -227,7 +266,9 @@ impl Area {
                 return commit(at, len);
             }
             self.taken[0].fetch_add((b - a) as u64, Relaxed);
-            (s.base, s.take(a, b), if s.leaving.0 < b && a < s.leaving.1 { s.left } else { 0 })
+            let missing = s.take(a, b);
+            self.held.store((s.held * self.page) as u64, Relaxed);
+            (s.base, missing, if s.leaving.0 < b && a < s.leaving.1 { s.left } else { 0 })
         };
         // Those very pages are in the thread's hands: only behind its call.
         let mut looks = 0;
@@ -249,19 +290,29 @@ impl Area {
         Ok(())
     }
 
+    /// (Without the thread.) As much stays as there is.
+    #[cfg(test)]
+    pub(crate) fn allow_all(&self) {
+        self.most.store(u64::MAX, Relaxed);
+    }
+
     /// Bytes that are nobody's.
     pub(crate) fn held(&self) -> u64 {
-        lock(&self.set).as_ref().map_or(0, |s| (s.held * self.page) as u64)
+        self.held.load(Relaxed)
     }
 
     /// Gives one piece back where more than `bound` bytes stay; how long that took.
     pub(crate) fn step(&self, bound: u64) -> Option<Duration> {
+        if self.held() <= bound {
+            return None;
+        }
         let _one = lock(&self.stepping);
         let (at, len) = {
             let mut set = lock(&self.set);
             let s = set.as_mut()?;
             let over = s.held.saturating_sub((bound / self.page as u64) as usize);
             let (a, b) = if over == 0 { None } else { s.highest(over.min(PIECE / self.page)) }?;
+            self.held.store((s.held * self.page) as u64, Relaxed);
             s.leaving = (a, b);
             s.left += 1;
             (s.base + a * self.page, (b - a) * self.page)
@@ -276,45 +327,77 @@ impl Area {
 /// Everything that counts against the PC's commit limit goes back at once: Windows refused to commit more.
 fn give_all() {
     while STREAMED.step(0).is_some() || WC_HEAP.step(0).is_some() {}
+    crate::mips::let_go_of_idle_reads();
+    while free_piece().is_some() {}
 }
 
-/// By part, how many bytes stay for the PC's `installed` memory, with `spare` of both its memory
-/// and its commit limit free or kept here. A PC of 16 GiB (Windows tells a little less) gives most of it back as before.
-/// (Coroq f6b88554 kept 2 GiB, then saw reads queue up and fewer objects drawn on a fast road, and none of it at 512 MiB.)
-fn bounds(installed: Option<u64>, spare: Option<u64>) -> [u64; PARTS.len()] {
-    let roomy = installed.is_some_and(|b| b > 20 * GIB);
-    match spare.unwrap_or(0) {
-        s if s < 4 * GIB => [0; 4],
-        s if roomy && s >= 8 * GIB => [512 * MIB, 512 * MIB, 256 * MIB, 64 * MIB],
-        _ => [256 * MIB, 0, 64 * MIB, 32 * MIB],
+/// How much free memory a PC has: 2 for 8 GiB and [`ROOMY`], 1 for 4 GiB, else 0. From less to more (`was`) only with half
+/// a GiB on top, so that another program that moves about such a step does not make all that stays come and go.
+fn level(installed: Option<u64>, spare: Option<u64>, was: usize) -> usize {
+    let has = |gib: u64, level| spare.unwrap_or(0) >= gib * GIB + if was < level { GIB / 2 } else { 0 };
+    match installed.is_some_and(|b| b > ROOMY) {
+        true if has(8, 2) => 2,
+        _ => usize::from(has(4, 1)),
     }
 }
 
-/// What [`bounds`] goes by, of `free` memory and commit: what is kept here goes back as soon as it is wanted.
+/// By [`level`] and part, how many MiB stay. A PC of 16 GiB (Windows tells a little less) gives most of it back as before.
+/// (Coroq f6b88554 kept 2 GiB, then saw reads queue up and fewer objects drawn on a fast road, and none of it at 512 MiB.)
+const BOUNDS: [[u64; PARTS.len()]; 3] = [[0; 4], [256, 0, 64, 32], [512, 512, 256, 64]];
+
+/// What [`level`] goes by, of `free` memory and commit: the smaller, with what is kept here, which goes back as soon as it
+/// is wanted. A texture's pages are memory, but their commit stays whatever becomes of them.
 fn spare(free: Option<(u64, u64)>) -> Option<u64> {
-    free.map(|(ram, commit)| ram.min(commit) + STREAMED.held() + TEXTURES.held() + WC_HEAP.held())
+    let kept = STREAMED.held() + WC_HEAP.held() + IDLE_READS.load(Relaxed);
+    free.map(|(ram, commit)| (ram + TEXTURES.held()).min(commit) + kept)
 }
 
-/// The bytes of read buffers that may lie idle, with `free` memory and commit and `idle` bytes now: none where `reads` is
-/// not asked for.
-pub(crate) fn idle_reads(free: Option<(u64, u64)>, idle: u64) -> Option<usize> {
-    let of = || bounds(crate::host::physical_ram(), spare(free).map(|b| b + idle))[2];
-    on(READS).then(|| asked().and_then(|a| a.most[2]).unwrap_or_else(of) as usize)
+/// The thread's look at the PC's memory, every second: the bounds for this `level`, and what may wait over them.
+fn look(level: usize) -> [u64; PARTS.len()] {
+    let most = asked().unwrap_or_default().most;
+    let bounds: [u64; PARTS.len()] = std::array::from_fn(|i| most[i].unwrap_or(BOUNDS[level][i] * MIB));
+    BOUND.iter().zip(bounds).for_each(|(at, bytes)| at.store(bytes, Relaxed));
+    for (area, part) in AREAS {
+        area.most.store(bounds[part].saturating_add(SLACK), Relaxed);
+    }
+    bounds
+}
+
+/// Bytes of read buffers that lie idle in their pool.
+static IDLE_READS: AtomicU64 = AtomicU64::new(0);
+
+/// How many bytes of read buffers may lie idle by `reads`, of which `idle` do now; none before the thread runs.
+pub(crate) fn idle_reads(idle: usize) -> usize {
+    if !on(READS) {
+        return 0;
+    }
+    IDLE_READS.store(idle as u64, Relaxed);
+    #[cfg(not(test))]
+    start();
+    BOUND[2].load(Relaxed) as usize
 }
 
 /// Read buffers nobody uses, each a reservation of its own, for the thread to free: address and length.
 static BUFFERS: Mutex<Vec<(usize, usize)>> = Mutex::new(Vec::new());
 
-/// The thread frees the committed reservation `[at, at + len)`; false where it has enough to do, or there is none.
+/// Whether `reads` is on and the thread runs, which frees them.
+pub(crate) fn frees_reads() -> bool {
+    on(READS) && RUNS.load(Relaxed)
+}
+
+/// How many bytes of them the thread takes now.
+pub(crate) fn takes_buffers() -> usize {
+    let most = if frees_reads() { 64 << 20 } else { 0 };
+    lock(&BUFFERS).iter().fold(most, |left: usize, (_, len)| left.saturating_sub(*len))
+}
+
+/// The thread frees the committed reservation `[at, at + len)`; false where it has enough to do, or does not run.
 pub(crate) fn free_later(at: usize, len: usize) -> bool {
-    let mut buffers = lock(&BUFFERS);
-    let waits = on(READS) && buffers.iter().map(|b| b.1).sum::<usize>() + len <= 64 << 20;
-    if waits {
-        buffers.push((at, len));
-        #[cfg(not(test))]
-        start();
+    let takes = len <= takes_buffers();
+    if takes {
+        lock(&BUFFERS).push((at, len));
     }
-    waits
+    takes
 }
 
 /// Gives a piece of the last buffer back, the buffer with its first piece; how long that took.
@@ -324,7 +407,7 @@ fn free_piece() -> Option<Duration> {
     let began = Instant::now();
     let _call = crate::memcalls::call(crate::memcalls::Call::Release, len.min(PIECE));
     if len > PIECE {
-        // SAFETY: a buffer nobody uses, handed over by its last owner. Only this thread takes any out.
+        // SAFETY: a buffer nobody uses, handed over by its last owner, and out of the list meanwhile.
         unsafe { VirtualFree((at + len - PIECE) as *mut _, PIECE, MEM_DECOMMIT) };
         lock(&BUFFERS).push((at, len - PIECE));
     } else {
@@ -360,9 +443,10 @@ const CALLS: [(&str, &str); 9] = [
     ("title memory opened and closed for writes", "under the write watch's"),
     ("views of title memory mapped and taken away", "under the runtime's"),
 ];
-const WHO: [&str; 3] = ["the title's threads", "ours", "the thread for it"];
+const WHO: [&str; 4] = ["the title's threads", "its main thread", "ours", "the thread for it"];
+const THREAD: usize = 3;
 /// By call and by thread: how many, bytes, nanoseconds, the longest's microseconds and thread (the low 32 bits).
-static COUNTS: [[[AtomicU64; 4]; WHO.len()]; CALLS.len()] = [const { [const { [const { AtomicU64::new(0) }; 4] }; 3] }; CALLS.len()];
+static COUNTS: [[[AtomicU64; 4]; WHO.len()]; CALLS.len()] = [const { [const { [const { AtomicU64::new(0) }; 4] }; WHO.len()] }; CALLS.len()];
 static BOUND: [AtomicU64; PARTS.len()] = [const { AtomicU64::new(0) }; PARTS.len()];
 
 thread_local! {
@@ -370,9 +454,19 @@ thread_local! {
     static WHO_AM_I: std::cell::Cell<Option<usize>> = const { std::cell::Cell::new(None) };
 }
 
-/// The switch is set, or long frames are traced.
+/// The switch says `count`, or long frames are traced.
 pub(crate) fn counting() -> bool {
-    asked().is_some() || crate::frame_trace::tail::on()
+    asked().is_some_and(|a| a.count) || crate::frame_trace::tail::on()
+}
+
+/// Which of [`WHO`] this thread is: threads of ours have a name in Rust, of the title's only the one it starts with, which
+/// `jaxe-loader` makes.
+fn who() -> usize {
+    match std::thread::current().name() {
+        None => 0,
+        Some("title-main") => 1,
+        Some(_) => 2,
+    }
 }
 
 /// A call into Windows over `bytes` bytes took `took`.
@@ -380,8 +474,7 @@ pub(crate) fn count(call: Call, bytes: usize, took: Duration) {
     if !counting() {
         return;
     }
-    // Threads of ours have a name in Rust, the title's have none there.
-    let who = WHO_AM_I.with(|w| w.get().unwrap_or_else(|| usize::from(std::thread::current().name().is_some())));
+    let who = WHO_AM_I.with(|w| w.get().unwrap_or_else(who));
     let [n, all, ns, longest] = &COUNTS[call as usize][who];
     n.fetch_add(1, Relaxed);
     all.fetch_add(bytes as u64, Relaxed);
@@ -396,7 +489,7 @@ fn said() -> String {
     let mut lines = Vec::new();
     for ((call, under), by) in CALLS.iter().zip(&COUNTS) {
         for (i, (who, counts)) in WHO.iter().zip(by).enumerate() {
-            let outside = i == 2 || on(HEAP) && *call == CALLS[Call::HeapCommit as usize].0;
+            let outside = i == THREAD || on(HEAP) && *call == CALLS[Call::HeapCommit as usize].0;
             let under = if outside { "under none" } else { under };
             let [n, bytes, ns, longest] = counts.each_ref().map(|c| c.swap(0, Relaxed));
             if n != 0 {
@@ -441,16 +534,31 @@ pub(crate) fn report() {
     );
 }
 
-#[cfg_attr(test, allow(dead_code))]
-fn start() {
+pub(crate) fn start() {
     static STARTED: Once = Once::new();
     STARTED.call_once(|| {
-        // Without it what stays has no bound, so that is said.
         if let Err(error) = std::thread::Builder::new().name("jaxe-give-back".into()).spawn(run) {
-            tracing::error!(%error, "no thread to give memory back on: what is kept stays");
+            tracing::error!(%error, "no thread to give memory back on: nothing stays (JAXE_KEEP_MEMORY)");
         }
     });
 }
+
+/// The thread rests for as long as it was in calls, but only once that comes to a millisecond: no sleep is much shorter,
+/// and one behind every call held it to some 2,000 pieces a second, however small they were.
+#[derive(Default)]
+struct Pace(Duration);
+
+impl Pace {
+    /// After calls that took `took`: how long to rest now, if at all.
+    fn rest(&mut self, took: Duration) -> Option<Duration> {
+        self.0 += took;
+        (self.0 >= Duration::from_millis(1)).then(|| std::mem::take(&mut self.0))
+    }
+}
+
+/// What the thread looks after, by part.
+static AREAS: [(&Area, usize); 3] = [(&STREAMED, 0), (&TEXTURES, 1), (&WC_HEAP, 3)];
+static RUNS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 /// The thread: at a low priority, but not in the call, where a thread that has no processor would keep Windows' lock.
 fn run() {
@@ -460,28 +568,22 @@ fn run() {
     // SAFETY: this thread's own priority.
     let priority = |p| unsafe { SetThreadPriority(GetCurrentThread(), p) };
     priority(THREAD_PRIORITY_BELOW_NORMAL);
-    WHO_AM_I.set(Some(2));
+    WHO_AM_I.set(Some(THREAD));
     let installed = crate::host::physical_ram();
-    let most = asked().map_or([None; PARTS.len()], |a| a.most);
+    let mut pace = Pace::default();
+    let mut has = BOUNDS.len();
     loop {
-        let areas = [(&STREAMED, 0), (&TEXTURES, 1), (&WC_HEAP, 3)];
-        let of = bounds(installed, spare(crate::host::memory_headroom()));
-        let bound: [u64; PARTS.len()] = std::array::from_fn(|i| most[i].unwrap_or(of[i]));
-        BOUND.iter().zip(bound).for_each(|(at, bytes)| at.store(bytes, Relaxed));
+        has = level(installed, spare(crate::host::memory_headroom()), has);
+        let bounds = look(has);
+        RUNS.store(true, Relaxed);
         let looked = Instant::now();
         while looked.elapsed() < Duration::from_secs(1) {
-            let mut idle = true;
-            for i in 0..=areas.len() {
-                priority(THREAD_PRIORITY_NORMAL);
-                let took = areas.get(i).map_or_else(free_piece, |(area, part)| area.step(bound[*part]));
-                priority(THREAD_PRIORITY_BELOW_NORMAL);
-                if let Some(took) = took {
-                    idle = false;
-                    std::thread::sleep(took);
-                }
-            }
-            if idle {
-                std::thread::sleep(Duration::from_millis(50));
+            priority(THREAD_PRIORITY_NORMAL);
+            let calls = AREAS.iter().map(|(area, part)| area.step(bounds[*part])).chain([free_piece()]);
+            let took = calls.flatten().reduce(|a, b| a + b);
+            priority(THREAD_PRIORITY_BELOW_NORMAL);
+            if let Some(rest) = took.map_or(Some(Duration::from_millis(20)), |took| pace.rest(took)) {
+                std::thread::sleep(rest);
             }
         }
     }

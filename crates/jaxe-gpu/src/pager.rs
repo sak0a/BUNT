@@ -2777,6 +2777,7 @@ mod tests {
         // [`open`] without the title's budgets.
         if crate::keepmem::on(crate::keepmem::ARENA) {
             crate::keepmem::STREAMED.open(base, N);
+            crate::keepmem::STREAMED.allow_all();
         }
         *state() = Some(State::new(base, 128));
         let count = || [COMMITS, DECOMMITS].map(|i| FRAME[i].load(Relaxed));
@@ -2836,6 +2837,8 @@ mod tests {
         let base = unsafe { VirtualAlloc(std::ptr::null(), N, MEM_RESERVE, PAGE_READWRITE) } as usize;
         crate::keepmem::STREAMED.open(base, 2 * N);
         crate::keepmem::TEXTURES.open(base, 2 * N);
+        crate::keepmem::STREAMED.allow_all();
+        crate::keepmem::TEXTURES.allow_all();
         *state() = Some(State::new(base, 64));
         for size in [2 * PAGE as u64, 3 * SLOT as u64] {
             // (Its neighbour keeps the small page.)

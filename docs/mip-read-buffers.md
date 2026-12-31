@@ -11,7 +11,7 @@ Windows uses both buffer reuse and demand-zero allocation by default. These affe
 
 On [native RDNA 4](amd/rdna4-rendering.md), setting `JAXE_RDNA4=0` or selecting a list without `mips` also disables demand-zero allocation. Buffer reuse still follows `JAXE_MIP_READ_POOL`.
 
-`JAXE_KEEP_MEMORY=reads` (off) lets more idle buffers stay and rounds their sizes, so that more reads find one: see [Memory that stays](stream-work.md#memory-that-stays-for-the-next-street).
+`JAXE_KEEP_MEMORY=reads` (off) lets more idle buffers stay, rounds their sizes, so that more reads find one, and has them freed a portion at a time by a thread of its own: see [Memory that stays](stream-work.md#memory-that-stays-for-the-next-street).
 
 A failed Windows reservation falls back to the ordinary heap. Windows accounts for committed memory immediately. The first access can move page-fault cost to storage workers. The session-end log reports actual reuse, successful demand-zero allocations and heap allocations when either feature is enabled.
 

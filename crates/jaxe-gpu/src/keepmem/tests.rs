@@ -42,41 +42,77 @@ fn committed(at: usize) -> bool {
 
 #[test]
 fn the_switch_names_parts_and_says_what_it_does_not_know() {
-    let (none, all) = ([None; PARTS.len()], ARENA | PAGES | READS | HEAP);
+    let all = ARENA | PAGES | READS | HEAP;
     let most = |i: usize, mib: u64| std::array::from_fn(|at| (at == i).then_some(mib * MIB));
-    for (value, parts, most, unknown) in [
-        ("1", all, none, vec![]),
-        (" on ", all, none, vec![]),
-        ("0", 0, none, vec![]),
-        ("arena", ARENA, none, vec![]),
-        ("Pages, arena", ARENA | PAGES, none, vec![]),
-        ("reads,heap", READS | HEAP, none, vec![]),
-        ("pages=300,arena", ARENA | PAGES, most(1, 300), vec![]),
-        ("arena = 0", ARENA, most(0, 0), vec![]),
-        ("1,heap=5", all, most(3, 5), vec![]),
-        ("arena=much,pages,all", PAGES, none, vec!["arena=much", "all"]),
+    let parts = |parts| Asked { parts, ..Asked::default() };
+    let counted = |parts| Asked { parts, count: true, ..Asked::default() };
+    // Windows tells a little less than is built in.
+    let (small, large) = (Some(15_900 * MIB), Some(31_900 * MIB));
+    for (value, installed, asked, unknown) in [
+        ("1", small, parts(all), vec![]),
+        (" on ", small, parts(all), vec![]),
+        ("0", large, parts(0), vec![]),
+        ("arena", small, parts(ARENA), vec![]),
+        ("Pages, arena", small, parts(ARENA | PAGES), vec![]),
+        ("reads,heap", small, parts(READS | HEAP), vec![]),
+        ("pages=300,arena", small, Asked { most: most(1, 300), ..parts(ARENA | PAGES) }, vec![]),
+        ("arena = 0", small, Asked { most: most(0, 0), ..parts(ARENA) }, vec![]),
+        ("1,heap=5", small, Asked { most: most(3, 5), ..parts(all) }, vec![]),
+        ("arena=much,pages,all", small, parts(PAGES), vec!["arena=much", "all"]),
+        // Only `count` counts, alone too.
+        ("count", small, counted(0), vec![]),
+        ("arena,count", small, counted(ARENA), vec![]),
+        // What may be the default: only where there is memory to spare, and without a line.
+        ("auto", large, parts(ARENA | PAGES), vec![]),
+        ("auto", small, parts(0), vec![]),
+        ("auto", None, parts(0), vec![]),
+        ("auto,heap,count", large, counted(ARENA | PAGES | HEAP), vec![]),
     ] {
-        assert_eq!(parse(value), (Asked { parts, most }, unknown), "{value}");
+        assert_eq!(parse(value, installed), (asked, unknown), "{value} {installed:?}");
     }
 }
 
 #[test]
-fn how_much_stays_goes_by_what_is_free_and_little_does_on_a_small_pc() {
-    // Windows tells a little less than is built in.
+fn how_much_stays_goes_by_what_is_free_and_does_not_swing_at_a_step() {
     let (small, large) = (Some(15_900 * MIB), Some(31_900 * MIB));
-    for (installed, spare, stays) in [
-        (large, 20 * GIB, [512, 512, 256, 64]),
-        (large, 8 * GIB, [512, 512, 256, 64]),
-        (large, 8 * GIB - 1, [256, 0, 64, 32]),
-        (large, 4 * GIB - 1, [0; 4]),
-        (small, 12 * GIB, [256, 0, 64, 32]),
-        (small, 4 * GIB, [256, 0, 64, 32]),
-        (small, 4 * GIB - 1, [0; 4]),
-        (None, 20 * GIB, [256, 0, 64, 32]),
+    let half = GIB / 2;
+    for (installed, spare, by_level) in [
+        // The level from below, from between, from above and at the start.
+        (large, 20 * GIB, [2, 2, 2, 2]),
+        (large, 8 * GIB + half, [2, 2, 2, 2]),
+        (large, 8 * GIB + half - 1, [1, 1, 2, 2]),
+        (large, 8 * GIB, [1, 1, 2, 2]),
+        (large, 8 * GIB - 1, [1, 1, 1, 1]),
+        (large, 4 * GIB + half - 1, [0, 1, 1, 1]),
+        (large, 4 * GIB, [0, 1, 1, 1]),
+        (large, 4 * GIB - 1, [0, 0, 0, 0]),
+        (small, 12 * GIB, [1, 1, 1, 1]),
+        (small, 4 * GIB - 1, [0, 0, 0, 0]),
+        (None, 20 * GIB, [1, 1, 1, 1]),
     ] {
-        assert_eq!(bounds(installed, Some(spare)), stays.map(|m| m * MIB), "{installed:?} {spare}");
+        let found = std::array::from_fn(|was| level(installed, Some(spare), was));
+        assert_eq!(found, by_level, "{installed:?} {spare}");
     }
-    assert_eq!(bounds(large, None), [0; 4]);
+    assert_eq!(level(large, None, 2), 0);
+    assert_eq!(BOUNDS[0], [0; 4]);
+    assert_eq!(BOUNDS[1][1], 0, "no textures' pages on a small PC");
+}
+
+/// What is kept counts as free, but a texture's pages only as memory: giving them back frees no commit.
+#[test]
+fn textures_pages_are_no_free_commit() {
+    if crate::host::test_card::apart() {
+        return;
+    }
+    let of = |streamed, textures, reads| {
+        STREAMED.held.store(streamed, Relaxed);
+        TEXTURES.held.store(textures, Relaxed);
+        IDLE_READS.store(reads, Relaxed);
+    };
+    of(100, 50, 7);
+    assert_eq!(spare(Some((1000, 2000))), Some(1157));
+    assert_eq!(spare(Some((2000, 1000))), Some(1107));
+    assert_eq!(spare(None), None);
 }
 
 /// Against a list of pages kept by hand: 40,000 random hand-outs, returns and pieces given back.
@@ -133,6 +169,7 @@ fn what_stays_is_handed_out_as_it_is_and_only_the_excess_goes_back() {
     let area = Area::new(PAGE, decommit);
     let room = Room::new(64 * PAGE);
     area.open(room.0, 64 * PAGE);
+    area.allow_all();
     area.take(room.0, 40 * PAGE, commit).unwrap();
     // SAFETY: committed above.
     unsafe { (room.0 as *mut u8).write_bytes(7, 40 * PAGE) };
@@ -160,6 +197,99 @@ fn what_stays_is_handed_out_as_it_is_and_only_the_excess_goes_back() {
     assert!(area.step(10 * PAGE as u64).is_none());
 }
 
+/// What would come to more than may wait goes back where it is let go of, all of that range and nothing else, as it does
+/// before the thread runs or without it.
+#[test]
+fn what_is_too_much_goes_back_at_once() {
+    let area = Area::new(PAGE, decommit);
+    let room = Room::new(64 * PAGE);
+    area.open(room.0, 64 * PAGE);
+    let there = || (0..64).filter(|p| committed(room.0 + p * PAGE)).count();
+    area.take(room.0, 40 * PAGE, commit).unwrap();
+    area.keep(room.0, 4 * PAGE);
+    assert_eq!((area.held(), there()), (0, 36), "nobody has said that anything may stay");
+    area.most.store(10 * PAGE as u64, Relaxed);
+    area.keep(room.0 + 4 * PAGE, 10 * PAGE);
+    assert_eq!((area.held(), there()), (10 * PAGE as u64, 36));
+    area.keep(room.0 + 20 * PAGE, 3 * PAGE);
+    assert_eq!((area.held(), there()), (10 * PAGE as u64, 33));
+    assert!(!committed(room.0 + 20 * PAGE) && committed(room.0 + 19 * PAGE) && committed(room.0 + 23 * PAGE));
+    // Taken over again, all of it is there.
+    area.take(room.0 + 18 * PAGE, 6 * PAGE, commit).unwrap();
+    assert_eq!(there(), 36);
+}
+
+#[test]
+fn the_thread_rests_for_as_long_as_it_worked_but_not_behind_every_call() {
+    let (mut pace, mut rests, mut rested) = (Pace::default(), 0, Duration::ZERO);
+    let piece = Duration::from_micros(60);
+    for _ in 0..1000 {
+        if let Some(rest) = pace.rest(piece) {
+            assert!(rest >= Duration::from_millis(1), "no sleep is as short as {rest:?}");
+            rests += 1;
+            rested += rest;
+        }
+    }
+    assert_eq!(rests, 1000 / 17);
+    assert!(piece * 1000 - rested < Duration::from_millis(1));
+    // A long call has its rest at once.
+    assert!(pace.rest(Duration::from_millis(5)).is_some_and(|rest| rest >= Duration::from_millis(5)));
+}
+
+/// Textures' pages let go of as fast as streets go by at 220 km/h (600 MiB a second is assumed, in runs of 16 to 256 KiB),
+/// then as fast as a thread can: with nothing to stay, never more than [`SLACK`] waits, and it is gone soon after.
+#[test]
+fn a_burst_never_piles_up_past_what_may_wait() {
+    if crate::host::test_card::apart_with(&[("JAXE_KEEP_MEMORY", "pages=0,count")]) {
+        return;
+    }
+    const LEN: usize = 512 << 20;
+    let room = Room::new(LEN);
+    commit(room.0, LEN).unwrap();
+    TEXTURES.open(room.0, LEN);
+    start();
+    while !RUNS.load(Relaxed) {
+        std::thread::yield_now();
+    }
+    // The calls of the thread and of the one that lets go.
+    let calls = || [THREAD, 2].map(|who| COUNTS[Call::Texture as usize][who][0].load(Relaxed));
+    let mut at = 0;
+    let mut burst = |bytes: usize, a_second: Option<f64>| {
+        let (began, before) = (Instant::now(), calls());
+        let (mut done, mut most) = (0, 0);
+        for i in 0.. {
+            if done >= bytes {
+                break;
+            }
+            let run = (16 << 10) << (i % 5);
+            at = if at + run > LEN { 0 } else { at };
+            // SAFETY: the test's memory, which nobody reads.
+            unsafe { ((room.0 + at) as *mut u8).write_bytes(1, run) };
+            hold(room.0 + at, run);
+            at += run;
+            done += run;
+            most = most.max(TEXTURES.held());
+            while a_second.is_some_and(|rate| (done as f64 / rate) > began.elapsed().as_secs_f64()) {
+                std::thread::yield_now();
+            }
+        }
+        let after = calls();
+        println!("{} MiB in {:?}: {} MiB waited at most, calls of the thread and here {:?}", done >> 20, began.elapsed(), most / MIB, [0, 1].map(|i| after[i] - before[i]));
+        assert!(most <= SLACK, "{} MiB", most / MIB);
+        after[1] - before[1]
+    };
+    burst(900 << 20, Some(600.0 * MIB as f64));
+    let at_once = burst(2 << 30, None);
+    assert!(at_once > 0, "the thread cannot have kept up with that");
+    let began = Instant::now();
+    while TEXTURES.held() > 0 {
+        assert!(began.elapsed() < Duration::from_secs(20), "{} MiB still wait", TEXTURES.held() / MIB);
+        std::thread::sleep(Duration::from_millis(1));
+    }
+    println!("the rest gone after {:?}", began.elapsed());
+    std::mem::forget(room);
+}
+
 /// Windows refuses more: what stays elsewhere goes back, then it is asked once more.
 #[test]
 fn a_refused_commit_gives_back_what_stays_and_is_tried_again() {
@@ -170,15 +300,24 @@ fn a_refused_commit_gives_back_what_stays_and_is_tried_again() {
     let (room, streamed) = (Room::new(8 * PAGE), Room::new(8 * PAGE));
     area.open(room.0, 8 * PAGE);
     STREAMED.open(streamed.0, 8 * PAGE);
+    STREAMED.allow_all();
+    area.allow_all();
     STREAMED.take(streamed.0, 8 * PAGE, commit).unwrap();
     STREAMED.keep(streamed.0, 8 * PAGE);
     let full = |at, len| if committed(streamed.0) { Err(()) } else { commit(at, len) };
     assert_eq!(area.take(room.0, 2 * PAGE, full), Ok(()));
     assert!(!committed(streamed.0) && committed(room.0));
+    // So do read buffers that wait to be freed.
+    let buffer = Room::new(8 * PAGE);
+    commit(buffer.0, 8 * PAGE).unwrap();
+    lock(&BUFFERS).push((buffer.0, 8 * PAGE));
+    let full = |at, len| if committed(buffer.0) { Err(()) } else { commit(at, len) };
+    assert_eq!(area.take(room.0 + 2 * PAGE, PAGE, full), Ok(()));
+    std::mem::forget(buffer);
     // Refused for good: said so, and only what is committed can stay.
     assert_eq!(area.take(room.0, 4 * PAGE, |_, _| Err(())), Err(()));
     area.keep(room.0, 4 * PAGE);
-    assert_eq!(area.held(), 2 * PAGE as u64);
+    assert_eq!(area.held(), 3 * PAGE as u64);
 }
 
 /// A loaded texture's pages stay while nothing takes them over; behind that they are never touched again.
@@ -190,6 +329,7 @@ fn a_loaded_textures_pages_go_back_unless_their_chunk_does_first() {
     let room = Room::new(16 * PAGE);
     commit(room.0, 16 * PAGE).unwrap();
     TEXTURES.open(room.0, 16 * PAGE);
+    TEXTURES.allow_all();
     let byte = |page: usize| (room.0 + page * 4096) as *mut u8;
     // SAFETY: the test's memory, committed.
     unsafe { byte(0).write_bytes(9, 16 * PAGE) };
@@ -222,6 +362,7 @@ fn pages_wait_only_where_their_release_is_heard() {
     let room = Room::new(4 * PAGE);
     commit(room.0, 4 * PAGE).unwrap();
     TEXTURES.open(room.0, 4 * PAGE);
+    TEXTURES.allow_all();
     let at = |page: usize| room.0 + page * 4096;
     for (pages, chunks, waits) in [
         ((1, 3), vec![(at(1), 2 * 4096)], 2),
@@ -252,6 +393,8 @@ fn a_page_somebody_holds_never_goes_back() {
     let area = &Area::new(PAGE, slowly);
     let room = Room::new(64 * BLOCK);
     area.open(room.0, 64 * BLOCK);
+    // Every other release or so is over it, and gives back itself.
+    area.most.store(8 * PAGE as u64, Relaxed);
     let owned = &Mutex::new((0..64usize).collect::<Vec<_>>());
     let done = &std::sync::atomic::AtomicBool::new(false);
     std::thread::scope(|scope| {
@@ -297,8 +440,11 @@ fn the_thread_brings_what_stays_down_to_the_bound() {
     let room = Room::new(LEN);
     STREAMED.open(room.0, LEN);
     STREAMED.take(room.0, LEN, commit).unwrap();
-    STREAMED.keep(room.0, LEN - PAGE);
     start();
+    while !RUNS.load(Relaxed) {
+        std::thread::yield_now();
+    }
+    STREAMED.keep(room.0, LEN - PAGE);
     let began = Instant::now();
     while STREAMED.held() > 300 * MIB {
         assert!(began.elapsed() < Duration::from_secs(60), "{} MiB still there", STREAMED.held() / MIB);
@@ -315,6 +461,8 @@ fn a_read_buffer_is_freed_in_pieces_by_the_thread() {
         return;
     }
     let (first, second) = (Room::new(10 * PAGE), Room::new(4 * PAGE));
+    assert!(!free_later(first.0, 10 * PAGE), "nobody would free it");
+    RUNS.store(true, Relaxed);
     commit(first.0, 10 * PAGE).unwrap();
     commit(second.0, 4 * PAGE).unwrap();
     assert!(!free_later(first.0, (64 << 20) + 1));
@@ -343,6 +491,7 @@ fn a_freed_part_of_the_heap_stays_and_its_neighbours_pages_are_never_given_back(
     let room = Room::new(16 * PAGE);
     arm(HEAP);
     reserved(room.0, 16 * PAGE, PAGE_READWRITE);
+    WC_HEAP.allow_all();
     // Pages 0 to 2.5, and 2.5 to 4.
     let (first, second) = (room.0, room.0 + 2 * 4096 + 2048);
     assert!(allocated(HEAP, first, 2 * 4096 + 2048) && allocated(HEAP, second, 4096 + 2048));
@@ -386,6 +535,7 @@ fn allocations_that_share_pages_keep_their_bytes() {
     let room = Room::new(PAGE);
     arm(HEAP);
     reserved(room.0, PAGE, PAGE_READWRITE);
+    WC_HEAP.most.store(5 * 4096, Relaxed);
     let done = &std::sync::atomic::AtomicBool::new(false);
     let base = room.0;
     std::thread::scope(|scope| {
@@ -415,14 +565,44 @@ fn allocations_that_share_pages_keep_their_bytes() {
     });
 }
 
+/// The title's threads by themselves, the one it starts with in a row of its own, though it has a name in Rust.
+#[test]
+fn threads_are_told_apart() {
+    use windows_sys::Win32::System::Threading::{CreateThread, GetExitCodeThread, INFINITE, WaitForSingleObject};
+    unsafe extern "system" fn of_the_title(_: *mut std::ffi::c_void) -> u32 {
+        who() as u32
+    }
+    // SAFETY: a thread as the title makes them, waited for here.
+    let titles = unsafe {
+        let thread = CreateThread(std::ptr::null(), 0, Some(of_the_title), std::ptr::null(), 0, std::ptr::null_mut());
+        WaitForSingleObject(thread, INFINITE);
+        let mut code = 9;
+        GetExitCodeThread(thread, &mut code);
+        code as usize
+    };
+    let named = |name: &str| std::thread::Builder::new().name(name.into()).spawn(who).unwrap().join().unwrap();
+    let found = [titles, named("title-main"), named("dstorage 0")].map(|i| WHO[i]);
+    assert_eq!(found, ["the title's threads", "its main thread", "ours"]);
+}
+
+/// Asked for by its own word; the parts alone bring no line.
+#[test]
+fn nothing_is_counted_with_the_parts_alone() {
+    if crate::host::test_card::apart_with(&[("JAXE_KEEP_MEMORY", "1")]) {
+        return;
+    }
+    count(Call::Commit, 4096, Duration::from_micros(10));
+    assert_eq!((counting(), said()), (false, String::new()));
+}
+
 #[test]
 fn the_line_tells_calls_by_thread_and_starts_anew() {
-    if crate::host::test_card::apart_with(&[("JAXE_KEEP_MEMORY", "0")]) {
+    if crate::host::test_card::apart_with(&[("JAXE_KEEP_MEMORY", "count")]) {
         return;
     }
     count(Call::Commit, 3 << 20, Duration::from_micros(2500));
     count(Call::Commit, 1 << 20, Duration::from_micros(500));
-    WHO_AM_I.set(Some(2));
+    WHO_AM_I.set(Some(THREAD));
     count(Call::Decommit, 1 << 18, Duration::from_micros(40));
     // SAFETY: a plain query.
     let me = unsafe { windows_sys::Win32::System::Threading::GetCurrentThreadId() };

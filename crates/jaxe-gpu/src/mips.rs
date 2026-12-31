@@ -446,7 +446,7 @@ mod placed_rows;
 pub(crate) use placed_rows::served_now;
 mod read_buffers;
 use read_buffers::Memory;
-pub(crate) use read_buffers::{maintain as maintain_read_buffers, pooling, report_allocations};
+pub(crate) use read_buffers::{let_go_of_idle_reads, maintain as maintain_read_buffers, pooling, report_allocations};
 
 /// What a storage request whose destination lies in a transient buffer
 /// holds, from its enqueue ([`destination`]) to its end ([`landed`], or the
