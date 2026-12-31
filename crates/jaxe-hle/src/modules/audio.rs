@@ -594,6 +594,25 @@ impl Context {
             });
     }
 
+    /// Gives the used-up input `current` back to the title, which may fill it again at once,
+    /// long before the next frame is decoded. So the decoder moves on first: an input that
+    /// waits is read before the one filled after it.
+    fn hand_back(self, current: u32) {
+        let other = 1 - current;
+        let (used, waiting) = (1 << (20 + current), 1 << (20 + other));
+        self.set_field(2, 0, 26, 0);
+        // In one step, as the title may fill the other input meanwhile.
+        let alone = self
+            .word(0)
+            .fetch_update(Ordering::AcqRel, Ordering::Acquire, |now| {
+                (now & waiting == 0).then_some(now & !used)
+            });
+        if alone.is_err() {
+            self.set_field(4, 31, 1, other);
+            self.set_field(0, 20 + current, 1, 0);
+        }
+    }
+
     fn channels(self) -> usize {
         1 + self.field(1, 29, 1) as usize
     }
@@ -910,7 +929,7 @@ fn decode(context: Context, voice: &mut Voice) -> bool {
         _ => (context.get(6), context.field(1, 0, 12)),
     };
     let Some(data) = heap_bytes(address & !0x7ff, packets as usize * xma::PACKET_BYTES) else {
-        context.set_field(0, 20 + current, 1, 0);
+        context.hand_back(current);
         return true;
     };
     let mut at = context.field(2, 0, 26) as usize;
@@ -919,7 +938,7 @@ fn decode(context: Context, voice: &mut Voice) -> bool {
     }
     let Some(frame) = xma::read_frame(data, at) else {
         // This input is used up.
-        context.set_field(0, 20 + current, 1, 0);
+        context.hand_back(current);
         return true;
     };
     let decoder = voice.decoder.get_or_insert_with(|| {
@@ -964,9 +983,10 @@ fn decode(context: Context, voice: &mut Voice) -> bool {
         voice.skip = skip;
     }
     if next == 0 {
-        context.set_field(0, 20 + current, 1, 0);
+        context.hand_back(current);
+    } else {
+        context.set_field(2, 0, 26, next as u32);
     }
-    context.set_field(2, 0, 26, next as u32);
     true
 }
 
@@ -1565,6 +1585,81 @@ mod shared_word_tests {
             lost, 0,
             "of {TURNS} changes of the title's bit, so many were undone"
         );
+    }
+}
+
+#[cfg(test)]
+mod input_order_tests {
+    use super::*;
+
+    /// A packet of padding with a silent mono frame of 31 bits at each bit of `starts`.
+    fn packet(starts: &[usize]) -> Vec<u8> {
+        let mut data = vec![0xffu8; xma::PACKET_BYTES];
+        data[..4].copy_from_slice(&((starts.len() as u32) << 26).to_be_bytes());
+        for &at in starts {
+            // Its length in 15 bits, one subframe of 512 samples, no gain, nothing coded.
+            let frame = 31u32 << 16 | 0b10 << 14;
+            for i in 0..31 {
+                let (byte, bit) = ((at + i) / 8, 0x80u8 >> ((at + i) % 8));
+                data[byte] = data[byte] & !bit | if frame >> (30 - i) & 1 != 0 { bit } else { 0 };
+            }
+        }
+        data
+    }
+
+    /// The title fills a used-up input again before the next frame is decoded (the ring was
+    /// full): the piece that already waits in the other input is played first. After larp
+    /// #1683 by gamingwithhomie (GPL-3.0-or-later).
+    #[test]
+    fn an_input_filled_again_waits_behind_the_one_already_there() {
+        let (mut ptr, mut apu) = (std::ptr::null_mut(), 0);
+        let size = 2 * xma::PACKET_BYTES as u32;
+        assert_eq!(ApuAlloc(&mut ptr, &mut apu, size, 2048, 0), S_OK);
+        // The first input holds three frames, the other one: the read position after a
+        // frame tells which of the two was read.
+        let input = heap_bytes(apu, size as usize).unwrap();
+        input[..xma::PACKET_BYTES].copy_from_slice(&packet(&[32, 63, 94]));
+        input[xma::PACKET_BYTES..].copy_from_slice(&packet(&[32]));
+        for first in [0, 1] {
+            let second = 1 - first;
+            let mut words = [0u32; 16];
+            let context = Context(words.as_mut_ptr());
+            context.set_field(0, 0, 12, 1);
+            context.set_field(1, 0, 12, 1);
+            context.set_field(0, 20, 2, 0b11);
+            context.set_field(1, 27, 2, 3);
+            context.set_field(4, 31, 1, first);
+            context.set_field(5 + first as usize, 0, 31, apu);
+            context.set_field(5 + second as usize, 0, 31, apu + xma::PACKET_BYTES as u32);
+            let mut voice = Voice {
+                decoder: None,
+                pcm: VecDeque::new(),
+                skip: 0,
+                ended: false,
+                trace: Trace {
+                    since: Instant::now(),
+                    produced: 0,
+                    frames: 0,
+                    bad_frames: 0,
+                    peak: 0,
+                    ended_ms: None,
+                    stall_said: false,
+                },
+            };
+            for at in [63, 94, 0] {
+                assert!(decode(context, &mut voice));
+                assert_eq!(context.field(2, 0, 26), at);
+            }
+            assert_eq!(context.field(0, 20, 2), 1 << second);
+
+            context.set_field(0, 20 + first, 1, 1);
+            assert!(decode(context, &mut voice));
+            assert_eq!(context.field(0, 20, 2), 1 << first, "the waiting input is read first");
+            assert!(decode(context, &mut voice));
+            assert_eq!(context.field(2, 0, 26), 63, "then the one filled after it");
+            assert_eq!((voice.trace.frames, voice.trace.bad_frames), (5, 0));
+        }
+        ApuFree(ptr);
     }
 }
 
