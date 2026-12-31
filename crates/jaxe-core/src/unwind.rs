@@ -192,10 +192,11 @@ unsafe fn undo(
         _ => None,
     };
     // Where the frame begins that saved registers are counted from: the
-    // frame register tells, once the prolog has set it.
+    // frame register tells, once the prolog has set it. A part of a function
+    // has it set from its begin on.
     let mut frame = r.of[RSP];
     if let Some((register, ahead)) = record.frame {
-        let (mut set, mut i) = (done >= record.prolog, 0);
+        let (mut set, mut i) = (done >= record.prolog || record.flags & CHAINED != 0, 0);
         while !set && let Some(at) = code(i) {
             set = at[1] & 15 == 3 && ran(i);
             i += slots(at)?;
@@ -279,8 +280,11 @@ unsafe fn in_epilog(
             after.of[RSP] = after.of[RSP].wrapping_add(far(pc + 3));
             pc += 7;
         }
-        // lea rsp, [frame register + n]
-        [rex @ (0x48 | 0x49), 0x8D, to] if to >> 3 & 7 == 4 && matches!(to >> 6, 1 | 2) => {
+        // lea rsp, [frame register + n]. (r12 takes another byte there. It is
+        // left to the record then: nothing is given back yet.)
+        [rex @ (0x48 | 0x49), 0x8D, to]
+            if to >> 3 & 7 == 4 && to & 7 != 4 && matches!(to >> 6, 1 | 2) =>
+        {
             let from = usize::from(rex & 1) << 3 | usize::from(to & 7);
             if record.frame.is_none_or(|(register, _)| register != from) {
                 return Some(false);
@@ -312,10 +316,12 @@ unsafe fn in_epilog(
             // To its own begin it calls itself, unless it begins elsewhere.
             return to == begin && record.flags & CHAINED == 0;
         }
-        // A jump to another part of the same function is none out of it.
+        // A jump to another part of the same function is none out of it, but
+        // to its very begin it calls itself.
         // SAFETY: the caller's.
         entry(to).is_none_or(|(other, part)| unsafe {
-            other != image || whole(image, part) != whole(image, function)
+            let all = whole(image, function);
+            other != image || whole(image, part) != all || to == image + u64::from(all.begin)
         })
     };
     let ends = match [byte(pc), byte(pc + 1), byte(pc + 2)] {
