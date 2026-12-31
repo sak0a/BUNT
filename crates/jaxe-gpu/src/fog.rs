@@ -21,27 +21,25 @@ mod tests;
 
 /// The fog resolution while the player has not chosen one, in percent; `None`:
 /// the title's own, 37.5 or 50 percent, which is left alone.
-/// `JAXE_FOG_DEFAULT` says which: `title`, `75` or `100`. Anything else, or
-/// nothing, is 75 on every card. A choice in the settings stands above it.
+/// `JAXE_FOG_DEFAULT` says which: `title`, as without a word, `75` or `100`.
+/// Any other word is 75. A choice in the settings stands above it.
 pub fn default_fog_percent() -> Option<u32> {
     static ASKED: OnceLock<Option<u32>> = OnceLock::new();
-    *ASKED.get_or_init(|| asked_default(std::env::var("JAXE_FOG_DEFAULT").ok().as_deref()).unwrap_or(Some(75)))
+    *ASKED.get_or_init(|| asked_default(std::env::var("JAXE_FOG_DEFAULT").ok().as_deref()))
 }
 
-/// What a value of `JAXE_FOG_DEFAULT` asks for, if it does.
-fn asked_default(value: Option<&str>) -> Option<Option<u32>> {
+fn asked_default(value: Option<&str>) -> Option<u32> {
     match value?.trim().trim_end_matches('%') {
-        v if v.eq_ignore_ascii_case("title") => Some(None),
-        "75" => Some(Some(75)),
-        "100" => Some(Some(100)),
-        _ => None,
+        v if v.is_empty() || v.eq_ignore_ascii_case("title") => None,
+        "100" => Some(100),
+        _ => Some(75),
     }
 }
 
 pub(crate) fn tell_default() {
     match default_fog_percent() {
         Some(percent) => tracing::info!(percent, "automatic fog resolution"),
-        None => tracing::info!("automatic fog resolution: the title's own (JAXE_FOG_DEFAULT=title)"),
+        None => tracing::info!("automatic fog resolution: the title's own (JAXE_FOG_DEFAULT=75 for finer fog)"),
     }
 }
 

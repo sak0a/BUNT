@@ -3953,7 +3953,8 @@ mod display_tests {
                     cmd.env_remove(key);
                 }
             }
-            cmd.args(["--exact", NAME]).env(CHILD, "1");
+            // The end looks at a default that is not the title's own.
+            cmd.args(["--exact", NAME]).env(CHILD, "1").env("JAXE_FOG_DEFAULT", "75");
             let output = cmd.output().unwrap();
             let stdout = String::from_utf8_lossy(&output.stdout);
             assert!(
@@ -4025,9 +4026,9 @@ mod display_tests {
         std::fs::remove_dir_all(dir).unwrap();
     }
 
-    /// `JAXE_FOG_DEFAULT=title`, which is read once: in a process of its own.
+    /// Without `JAXE_FOG_DEFAULT`, which is read once: in a process of its own.
     #[test]
-    fn fog_keeps_the_titles_value_until_it_is_chosen_where_asked() {
+    fn fog_keeps_the_titles_value_until_it_is_chosen() {
         const CHILD: &str = "JAXE_TEST_FOG_TITLE";
         const GRID: &str = "volumetrics_raymarch_resolution_unclamped";
         if std::env::var_os(CHILD).is_none() {
@@ -4035,7 +4036,7 @@ mod display_tests {
             let out = std::process::Command::new(std::env::current_exe().unwrap())
                 .args(["--exact", thread.name().unwrap(), "--nocapture"])
                 .env(CHILD, "1")
-                .env("JAXE_FOG_DEFAULT", "title")
+                .env_remove("JAXE_FOG_DEFAULT")
                 .output()
                 .unwrap();
             let log = String::from_utf8_lossy(&out.stdout);

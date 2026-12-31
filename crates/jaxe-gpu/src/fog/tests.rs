@@ -2,21 +2,15 @@ use super::*;
 use crate::{host::transition, hostmem::Pool};
 
 #[test]
-fn default_fog_uses_three_quarters_without_adapter_selection() {
-    assert_eq!(default_fog_percent(), Some(75));
-}
-
-#[test]
-fn only_a_known_word_takes_the_default_from_the_card() {
+fn the_fog_is_the_titles_own_unless_another_is_asked_for() {
+    assert_eq!(default_fog_percent(), None);
     for (value, wanted) in [
-        ("title", Some(None)),
-        (" Title ", Some(None)),
-        ("75", Some(Some(75))),
-        ("100%", Some(Some(100))),
+        ("title", None),
+        (" Title ", None),
         ("", None),
-        ("0", None),
-        ("50", None),
-        ("auto", None),
+        ("75", Some(75)),
+        ("100%", Some(100)),
+        ("auto", Some(75)),
     ] {
         assert_eq!(asked_default(Some(value)), wanted, "{value:?}");
     }
