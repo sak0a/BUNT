@@ -138,6 +138,13 @@ pub fn make(pc: &Hardware) -> Rooms {
         &[version, engine, ("fsr-recommendation.txt", &advice)],
     );
     rooms.add(false, &[version, engine, ("bin/dlss/nvngx_dlss.dll", "")]);
+    // The same after a session at full size, which it would lower at every start.
+    let native = advice.replace("0.55 (current 0.60", "0.95 (current 1.00");
+    let native = native.replace("|Monitor|", "|Native|");
+    rooms.add(
+        false,
+        &[version, engine, ("fsr-recommendation.txt", &native)],
+    );
     rooms
 }
 

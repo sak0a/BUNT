@@ -6,7 +6,7 @@ $ast = [Management.Automation.Language.Parser]::ParseFile((Resolve-Path $Launche
 if ($errors) { throw $errors[0] }
 foreach ($node in $ast.FindAll({param($n)
     $n -is [Management.Automation.Language.FunctionDefinitionAst] -and
-    $n.Name -in 'Get-LauncherPackage','Get-LauncherReleases','Get-LauncherReleasePage','Install-LauncherFiles','Install-Update','Assert-LauncherIdle','Check-Update','ConvertTo-Version'
+    $n.Name -in 'Get-LauncherPackage','Get-LauncherReleases','Get-LauncherReleasePage','Install-LauncherFiles','Install-Update','Assert-LauncherIdle','Check-Update','ConvertTo-Version','Show-ReleaseSelector'
 }, $true)) { . ([scriptblock]::Create($node.Extent.Text)) }
 
 $MirrorRepo = 'sak0a/BUNT'
@@ -131,6 +131,25 @@ ${function:Check-Update} = [scriptblock]::Create(${function:Check-Update}.ToStri
         [void]$running.AsyncWaitHandle.WaitOne(5000)
         $server.Dispose()
     }
+}
+
+# GitHub refuses the list of versions, then sends it.
+& {
+    $Version = '2026.12.17.10'
+    $state = @{ opened = @(); installs = 0 }
+    function Show-Msg($text) { $state.last = $text; $reply }
+    function Start-Process($FilePath) { $state.opened += $FilePath }
+    function Install-Update { $state.installs++ }
+    function New-UiDialog { $state.offered = $items.Number -join ','; throw 'List shown' }
+    function Invoke-RestMethod { if ($refused) { throw '(403) Forbidden.' }; New-Release '2026.12.17.2' }
+    $refused = $true
+    foreach ($reply in 'No','Yes') { Show-ReleaseSelector }
+    if ($state.last -notlike '*(403) Forbidden.*releases page*') { throw "A refused list explains no way on. $($state.last)" }
+    if (($state.opened -join ' ') -cne "https://github.com/$MirrorRepo/releases") { throw "Opened '$($state.opened)'" }
+    if ($state.installs -or $state.offered) { throw 'A refused list went on' }
+    $refused = $false
+    try { Show-ReleaseSelector } catch { if ("$_" -ne 'List shown') { throw } }
+    if ($state.offered -ne '2026.12.17.2') { throw 'The next try offered no older version' }
 }
 
 function Invoke-RestMethod($url, $Headers, $TimeoutSec) {

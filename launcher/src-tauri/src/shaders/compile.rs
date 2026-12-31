@@ -86,7 +86,7 @@ fn compile_with(
         }
         Some(code) => {
             let mut lines = vec![text!("shaders.stopped", &code)];
-            lines.extend(why(logs.as_ref()));
+            lines.extend(why(logs.as_ref(), code));
             Err(Stop::Failed(lines))
         }
     }
@@ -315,16 +315,20 @@ fn is_version(text: &str) -> bool {
     (2..=4).contains(&parts.len()) && parts.iter().all(is_number)
 }
 
-/// What the log says about an error, or what to do when it says nothing.
-fn why(logs: Option<&Logs>) -> Vec<Text> {
-    let found = logs.and_then(|logs| {
+/// What the exit code or the log says about an error, or what to do when they say nothing.
+fn why(logs: Option<&Logs>, code: i32) -> Vec<Text> {
+    let read = |logs: &Logs| {
         let path = logs.path("err");
         let tail = read_end(&path, TAIL).ok()?;
-        Some(reports::diagnosis(&tail, &commit_part(&path, &tail)))
-    });
+        let commit = commit_part(&path, &tail);
+        Some((tail, commit))
+    };
+    let (tail, commit) = logs.and_then(read).unwrap_or_default();
+    let found = reports::diagnosis(&tail, &commit, Some(code));
+    if found.is_empty() {
+        return vec![text!("shaders.saveLogs")];
+    }
     found
-        .filter(|lines| !lines.is_empty())
-        .unwrap_or_else(|| vec![text!("shaders.saveLogs")])
 }
 
 /// `Read-CrashRunTail`'s `$commitPrefix`: the start of a long log that ends in a failed memory allocation, up to its

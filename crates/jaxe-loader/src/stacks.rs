@@ -144,7 +144,7 @@ fn frames_of(thread: HANDLE) -> (Vec<u64>, (i32, i32)) {
     context.0.ContextFlags = CONTEXT_FULL_AMD64;
     // SAFETY: suspends, reads and resumes a thread that is not this one;
     // nothing between suspend and resume allocates or takes a lock the
-    // thread could hold besides the unwinder's own.
+    // thread could hold besides that of the lookup of unwind data.
     unsafe {
         if SuspendThread(thread) == u32::MAX {
             return (frames, (info.priority, info.base_priority));
@@ -164,7 +164,7 @@ fn frames_of(thread: HANDLE) -> (Vec<u64>, (i32, i32)) {
             ) != 0
         {
             let [high, low] = stack;
-            unwind_into(context.0, low, high, &mut frames);
+            unwind_into(&context.0, low, high, &mut frames);
         }
         ResumeThread(thread);
     }

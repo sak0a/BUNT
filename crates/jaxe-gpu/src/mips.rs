@@ -3554,8 +3554,8 @@ pub fn level_image(handle: u64, level: u32) -> Option<CpuImage> {
 /// placed them (fewer where the texture is smaller), for title code that
 /// reads a texture's memory itself, with no layout object (`apps/jaxe`
 /// `mips.rs` `rows_from_memory`): those kept at its hand-out
-/// ([`placed_rows`]) where nothing can rebuild them, or for any texture with
-/// `JAXE_PLACED_ROWS=1`; else rebuilt. None, with the premise said, where
+/// ([`placed_rows`]), unless `JAXE_PLACED_ROWS=0` leaves that to those that
+/// nothing can rebuild; else rebuilt. None, with the premise said, where
 /// they were not kept and cannot be rebuilt ([`rebuild_start`]).
 pub fn memory_start(handle: u64, len: usize) -> Option<Arc<[u8]>> {
     start_of(handle, len, placed_rows::serving())

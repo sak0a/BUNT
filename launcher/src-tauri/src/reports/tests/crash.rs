@@ -429,7 +429,37 @@ fn only_loader_errors_get_fixed_image_and_cache_summaries() {
         "Error: writing other.tmp: full (os error 112)",
         "Error: writing jaxe-image-0123456789abcdef.tmp\nWarning: unrelated (os error 112)",
     ] {
-        assert!(crate::reports::diagnosis(tail, "").is_empty());
+        assert!(crate::reports::diagnosis(tail, "", None).is_empty());
+    }
+}
+
+/// Smart App Control refuses a file: the engine never runs, and its log stays empty or is not there.
+#[test]
+fn a_start_that_windows_blocked_says_so_with_and_without_a_log() {
+    for (name, with_log) in [("blocked-log", true), ("blocked-alone", false)] {
+        let (test, server, log) = crashed_install(name, "CrashReports=Always\r\n", sent());
+        put(&test, "jaxe/logs/run-20261217-205432.log.err", "", at(100));
+        after_run(
+            &test.ctx,
+            Ended {
+                log: with_log.then_some(log),
+                code: Some(-1_058_471_934),
+                started: Some(at(if with_log { 90 } else { 5000 })),
+                process: 44,
+            },
+        );
+        // (Windows names no file here, so there is one line.)
+        let message = press(&test, 1, "OK");
+        assert_eq!(message, [text!("msg.fileBlocked").english()], "{name}");
+        until("report", || server.asked().len() == 1);
+        idle(&test);
+        let sent = server.texts().remove(0);
+        assert!(
+            sent.contains("Windows Application Control blocked a program file (0xC0E90002)"),
+            "{name}: {sent}"
+        );
+        assert!(!sent.contains("Game exited unexpectedly"), "{name}");
+        assert_eq!(sent.contains("name=\"logs\""), with_log, "{name}");
     }
 }
 

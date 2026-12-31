@@ -15,15 +15,15 @@
 //! object lets the title's lists do that: the rows go for good when one is
 //! made at the handle ([`Kept::forget`]), and with the handle.
 //!
-//! **`JAXE_PLACED_ROWS`** (read once; off). For any other texture the bytes
-//! are read back from the card, on the title's worker, behind everything
-//! sent to the graphics queue. LNX-xsp 3a76dd5c found that worker holding
-//! the title's lock for such tables meanwhile (title+0x582DD), 15 to 80 ms
-//! at a time, with the other workers at the lock and the main thread behind
-//! them: all 31 long waits for the scene graph in one drive. `1` keeps the
-//! rows of every loaded texture and gives them with no read-back. `check`
-//! keeps them too, reads back as before, gives what was read and counts
-//! where the two differ. The rows of textures that have an image are held to
+//! **`JAXE_PLACED_ROWS`** (read once; on). With `0` the bytes of any other
+//! texture are read back from the card, on the title's worker, behind
+//! everything sent to the graphics queue. LNX-xsp 3a76dd5c found that worker
+//! holding the title's lock for such tables meanwhile (title+0x582DD), 15 to
+//! 80 ms at a time, with the other workers at the lock and the main thread
+//! behind them: all 31 long waits for the scene graph in one drive. So the
+//! rows of every loaded texture are kept and given with no read-back. `check`
+//! keeps them too, reads back, gives what was read and counts where the two
+//! differ. The rows of textures that have an image are held to
 //! [`LIMIT`] bytes, those placed first let go first: a read of them is a
 //! read-back again.
 //!
@@ -54,9 +54,9 @@ pub(super) enum Mode {
 
 fn parse(asked: Option<&str>) -> Mode {
     match asked.map(str::trim) {
-        Some(v) if v == "1" || v.eq_ignore_ascii_case("on") => Mode::First,
+        Some(v) if v == "0" || v.eq_ignore_ascii_case("off") => Mode::Unmade,
         Some(v) if v.eq_ignore_ascii_case("check") => Mode::Check,
-        _ => Mode::Unmade,
+        _ => Mode::First,
     }
 }
 

@@ -5,7 +5,10 @@
     "help.AddLeonida",
     "help.AddProne",
     "help.Vignette",
+    "msg.fileBlocked",
     "msg.gpuRetry",
+    "release.byHand",
+    "release.page",
     "sw.JAXE_ASTRA_RETICLE_RELAY",
     "sw.JAXE_GPU_RECOVERY",
     "sw.JAXE_MOTION_DENOISE",
@@ -14,6 +17,7 @@
   ],
   "tr": [
     "help.Vignette",
+    "msg.fileBlocked",
     "sw.JAXE_VIGNETTE"
   ]
 }

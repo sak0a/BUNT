@@ -1739,7 +1739,8 @@ function Set-LearnedFsrScale($e, $s, $hw, $res, $uq, $rate, $oldEngine, $Root) {
         $profile = @($hw.Gpu,$hw.DriverVersion,$selection,$s.Console,$res,$uq,$rate,$s.FsrVersion,$target) -join '|'
         $e.JAXE_FSR_LEARN_PROFILE = $profile
         $advice = Join-Path $Root 'fsr-recommendation.txt'
-        if ([IO.File]::Exists($advice)) {
+        # Native means the full output size: its advice is never applied for the player.
+        if ($uq -ne 'Native' -and [IO.File]::Exists($advice)) {
             try {
                 $lines = [IO.File]::ReadAllLines($advice)
                 if ($lines.Count -eq 2 -and $lines[1] -ceq $profile -and
@@ -7031,7 +7032,10 @@ function Show-ReleaseSelector {
         if ($script:closing) { return }
         if (!$result -or $result.Error) {
             $why = if ($result) { $result.Error } else { (TL 'release.timeout' 'Request timed out.') }
-            Show-Msg ((TL 'release.failed' 'Could not load GitHub releases. {0}') -f $why) 'OK' 'Warning' | Out-Null
+            $text = ((TL 'release.failed' 'Could not load GitHub releases. {0}') -f $why) + "`n`n" +
+                (TL 'release.byHand' 'Try again later. You can also download another version from the releases page.')
+            $labels = @{ Yes = (TL 'release.page' 'Open releases page'); No = (TL 'ui.close' 'Close') }
+            if ((Show-Msg $text 'YesNo' 'Warning' $labels) -eq 'Yes') { Start-Process -FilePath "https://github.com/$MirrorRepo/releases" }
             return
         }
         $items = @(Get-LauncherReleases $result.Rows | Sort-Object Build -Descending)
@@ -8283,11 +8287,32 @@ function Get-ReportResultText($r) {
     }
 }
 
+# Windows can refuse a file under an Application Control policy such as Smart App Control. The engine
+# never runs then and its logs stay empty. Only the Code Integrity log names the file.
+function Get-BlockedFile {
+    try {
+        $blocks = Get-WinEvent -FilterHashtable @{
+            LogName = 'Microsoft-Windows-CodeIntegrity/Operational'; Id = 3077; StartTime = (Get-Date).AddMinutes(-10)
+        } -MaxEvents 50 -ErrorAction Stop
+        # Newest first. The second value is the file, the fourth the process that asked for it.
+        foreach ($block in $blocks) {
+            if ([string]$block.Properties[3].Value -like '*\jaxe.exe') {
+                return [IO.Path]::GetFileName([string]$block.Properties[1].Value)
+            }
+        }
+    } catch { Write-Verbose $_ }
+}
+
 # Use only fixed messages and validated build identifiers in the dialog.
-function Get-LaunchDiagnosis([string]$tail, [string]$commitPrefix = '', [ref]$reportSummary) {
+function Get-LaunchDiagnosis([string]$tail, [string]$commitPrefix = '', [ref]$reportSummary, [string]$code = '') {
     if ($reportSummary) { $reportSummary.Value = '' }
     $diagnosis = ''
-    if ($tail -match '(?im)no table of the pieces'' functions for this build \(pieces\): streamed buffers cannot be bound(?: \(build ([a-f0-9]{16})\))?') {
+    if ($code -eq '0xC0E90002') {
+        $diagnosis = TL 'msg.fileBlocked' 'Windows blocked a file that BUNT needs to start. Smart App Control or another Application Control policy refused it. See Windows Security > App & browser control.'
+        $file = Get-BlockedFile
+        if ($file) { $diagnosis += " ($file)" }
+        if ($reportSummary) { $reportSummary.Value = "Windows Application Control blocked a program file ($code) $file".TrimEnd() }
+    } elseif ($tail -match '(?im)no table of the pieces'' functions for this build \(pieces\): streamed buffers cannot be bound(?: \(build ([a-f0-9]{16})\))?') {
         $build = $Matches[1]
         $diagnosis = TL 'msg.unsupportedBuild' 'Unsupported game build. Select a supported game folder or update BUNT.'
         if ($build) { $diagnosis += " ($build)" }
@@ -8536,7 +8561,7 @@ function Start-Compile {
             $errFile = Get-Item -LiteralPath "$prefix.err" -ErrorAction SilentlyContinue
             $commitPrefix = ''
             $tail = Read-CrashRunTail $errFile ([ref]$commitPrefix)
-            Get-LaunchDiagnosis $tail $commitPrefix
+            Get-LaunchDiagnosis $tail $commitPrefix -code ('0x{0:X8}' -f [int]$exit)
         }
         if (!$detail) { $detail = 'Use Tools > Save Logs and include the ZIP in your bug report.' }
         Show-Msg "Compiling stopped with an error (code $exit).`n`n$detail" 'OK' 'Warning' | Out-Null
@@ -13544,7 +13569,7 @@ Add-Tool 'Settings' 'E8C8' 'Copy Launch Info' "Copies your detected GPU/VRAM, ac
     } catch { Show-Msg ('Could not copy launch info: ' + $_.Exception.Message) 'OK' 'Warning' | Out-Null }
 }
 Add-Tool 'Mods and add-ons' 'E8B7' 'Open Mods Folder' "Mods: put a mod's .dll or .asi here; it loads the next time the game starts (Mods > Mods turns them all off). Share mods as these files." { New-Item -ItemType Directory -Force "$Root\mods" | Out-Null; Start-Process "$Root\mods" }
-Add-Tool 'Mods and add-ons' 'E943' 'Open VISE Scripts Folder' "VISE Luau mods (.luau): put them here; they load with the mod menu on (System > Mod menu)." { New-Item -ItemType Directory -Force (Join-Path $Bin 'scripts') | Out-Null; Start-Process (Join-Path $Bin 'scripts') }
+Add-Tool 'Mods and add-ons' 'E943' 'Open VISE Scripts Folder' "VISE Luau mods (.luau): put them here; they load with the mod menu on (Mods > Mod menu)." { New-Item -ItemType Directory -Force (Join-Path $Bin 'scripts') | Out-Null; Start-Process (Join-Path $Bin 'scripts') }
 Add-Tool 'Mods and add-ons' 'E896' 'Get XeSS' "Download and set up Intel XeSS (upscaler and frame generation) from Intel's own release, about 60 MB. Also happens by itself the first time XeSS is picked." { if (Get-Xess $true) { Update-AmdNrStatusCard; Show-Msg "Intel XeSS is set up in bin\xess. Pick XeSS under Graphics > Upscaler or Frame generation." | Out-Null } else { Show-Msg "XeSS could not be downloaded (offline?). Try again later." 'OK' 'Warning' | Out-Null } }
 Add-Tool 'Mods and add-ons' 'E896' 'Get AMD-NR Suite' "Download and install AMD-NR Suite ($AmdNrVer, 430 MB, credit: 3zwr1/AMD-NR---OptiScaler) into amdnr\ for 6x XeFG FrameGen, Ray Regeneration, Neural Rendering and FSR 4 Fast." { [void](Invoke-AmdNrPackageDownload 'suite') }
 Add-Tool 'Mods and add-ons' 'E896' 'Get AMD-NR Mochi' "Download and install the Mochi $AmdNrMochiVer Direct D3D12 ACO neural rendering runtime (121 MB) into amdnr\ for RDNA 2, 3 and 4." { [void](Invoke-AmdNrPackageDownload 'mochi') }
@@ -13553,7 +13578,7 @@ Add-Tool 'Mods and add-ons' 'E8B7' 'Open AMD-NR Folder' "Open the amdnr\ folder 
 Add-Tool 'Mods and add-ons' 'E896' 'Get ANR FG' "Download and set up Apex Neural Rendering FG (V.B20) from its GitHub release into bin\OptiScaler\custom. Also happens by itself the first time ANR is picked." { if (Get-Anr) { Show-Msg "Apex ANR FG (V.B20) is set up in bin\OptiScaler\custom. Pick ANR 2x/3x/4x (OptiScaler) under Graphics > Frame generation." | Out-Null } else { Show-Msg "Apex ANR FG could not be downloaded (offline?). Try again later." 'OK' 'Warning' | Out-Null } }
 Add-Tool 'Mods and add-ons' 'EC05' 'Get Custom Radio' "Install or update Custom Radio v2.0.4 by kunaiss. Enable Mods > Mod menu (VISE) for single-player. Play local files, Spotify or YouTube links. The plugin downloads extra tools for YouTube. Your music and settings stay." { if (Get-Radio) { Show-Msg "Custom Radio Station is installed.`n`nEnable Mods > Mod menu (VISE) and start single-player. Add music in the folder that opens now, or choose a source under Pause > Custom Radio Settings > Sources." | Out-Null; Start-Process (Join-Path $script:radioDir 'music') } else { Show-Msg 'Custom Radio Station could not be downloaded (offline, or the download changed). Try again later.' 'OK' 'Warning' | Out-Null } }
 Add-Tool 'Mods and add-ons' 'E716' 'Update Multiplayer' "Get the newest FasterMP (online multiplayer, Mods > Multiplayer). It also updates by itself at every launch." { Update-Sixm }
-Add-Tool 'Mods and add-ons' 'E777' 'Update VISE' "Check for the newest VISE mod menu now (System > Mod menu) and repair it. It also checks by itself every 6 hours; a release known to break something is skipped." { Update-ViseNow }
+Add-Tool 'Mods and add-ons' 'E777' 'Update VISE' "Check for the newest VISE mod menu now (Mods > Mod menu) and repair it. It also checks by itself every 6 hours; a release known to break something is skipped." { Update-ViseNow }
 Add-Tool 'Mods and add-ons' 'E777' 'Update Kerosene' "Compare installed and available versions and reinstall the selected channel." { Update-Kerosene }
 Add-Tool 'Mods and add-ons' 'E777' 'Restore managed Kerosene' "Return to the version bundled with BUNT and stop upstream updates. Keeps your settings." { Update-Kerosene -Rollback }
 Add-Tool 'Mods and add-ons' 'E7F8' 'Update DirectX' "Check and repair the DirectX 12 Agility SDK in bin\D3D12 (it is also checked at every start)." { Update-Agility }
@@ -15110,7 +15135,7 @@ function Invoke-CrashCheck($check) {
     $fatal = $tail -match '(?im)^(?:jaxe: (?:host GPU failure:|unhandled exception\b|panic on thread\b)|host abort \(the process exits with code 3\)|thread .+ panicked at )' -or
         $tail -match '(?im)(?:copies back: |mips: the title''s branch )[^\r\n]*; stopping\s*$|title: (?:aborts|calls terminate|passed an invalid parameter)\b|host GPU device removed (?:after|while)\b'
     $reportSummary = ''
-    $diagnosis = Get-LaunchDiagnosis $tail $commitPrefix ([ref]$reportSummary)
+    $diagnosis = Get-LaunchDiagnosis $tail $commitPrefix ([ref]$reportSummary) $code
     if ($reportSummary) { $script:crashExitSummary = $reportSummary }
     if ($diagnosis) { $fatal = $true }
     $clean = $tail -match 'title: suspending \((window closed|quit)'
@@ -15141,8 +15166,8 @@ function Invoke-CrashCheck($check) {
     if ($check.Startup -and !$seen -and $ticks -lt [DateTime]::UtcNow.AddDays(-1).Ticks) {
         Write-CrashDecision 'skip: old crash on first start'; return
     }
-    if ($abnormal -and !$fatal -and !$last) {
-        $script:crashExitSummary = "Game exited unexpectedly ($code)"
+    if ($abnormal -and !$last) {
+        if (!$fatal) { $script:crashExitSummary = "Game exited unexpectedly ($code)" }
         $script:crashWithoutLogs = !$run -or $null -eq $tail
     }
     $script:crashSession = [pscustomobject]@{

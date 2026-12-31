@@ -334,6 +334,18 @@ fn deliver(ctx: &Ctx, ui: &dyn Ui, crash: &Crash, mut automatic: bool) -> Done {
         ui.step(text!("ui.sending"), None);
         // The loader message can include a local path. Use only a fixed report summary.
         let exit = match crash.diagnosis.first().map(|message| message.key.as_str()) {
+            Some("msg.fileBlocked") => {
+                // The second line is the file's name, when Windows told it.
+                let file = crash
+                    .diagnosis
+                    .get(1)
+                    .map(|name| format!(" {}", name.english()));
+                let code = crash.code.as_deref().unwrap_or_default();
+                Some(format!(
+                    "Windows Application Control blocked a program file ({code}){}",
+                    file.unwrap_or_default()
+                ))
+            }
             Some("reports.notPe64") => {
                 Some("Expected a 64-bit game image (PE32+), found PE32".to_owned())
             }

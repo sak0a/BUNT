@@ -192,7 +192,10 @@ fn texts_are_made_safe_as_in_the_powershell_launcher() {
         assert_eq!(shield.text(line), safe, "{line:?}");
     }
     for ((tail, commit), text) in states.iter().zip(texts(&theirs["diagnoses"])) {
-        let ours: Vec<_> = diagnosis(tail, commit).iter().map(Text::english).collect();
+        let ours: Vec<_> = diagnosis(tail, commit, None)
+            .iter()
+            .map(Text::english)
+            .collect();
         assert_eq!(ours.join("\n"), text, "{tail:?} after {commit:?}");
     }
     for ((text, session, made), theirs) in histories

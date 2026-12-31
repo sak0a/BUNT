@@ -115,7 +115,7 @@ Repeat a lap before believing a small gain.
 | `upload-ahead` | `JAXE_UPLOAD_AHEAD` | texture uploads go in one batch | a finished part goes first |
 | `pieces-in-place` | `JAXE_PIECES_IN_PLACE` | streamed pieces are read by the kernel | where they are |
 | `relay-each` | `JAXE_RELAY_EACH` | a landing takes all the card has run | it ends at the first fence signal |
-| `placed-rows` | `JAXE_PLACED_ROWS` | the rows are read back from the card | given from what was kept. Rare: its gain is in single long frames, so compare laps |
+| `placed-rows` | `JAXE_PLACED_ROWS` | the rows are read back from the card | given from what was kept, as without `JAXE_TURNS`. Rare: its gain is in single long frames, so compare laps |
 | `empty` | `JAXE_EMPTY_GRIDS` | empty draws and dispatches are recorded | left out |
 | `skip-clwb` | `JAXE_SKIP_TITLE_CLWB` | the title's loop that writes cache lines back runs | left out for memory we feed |
 | `feed-changed` | `JAXE_FEED_CHANGED` | the title's lasting data goes to the card whole each frame | the pieces somebody wrote |

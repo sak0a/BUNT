@@ -10,12 +10,18 @@
 //! of it is read before it is held (its registers were given: a thread that
 //! is ending gives none), and what is read is asked of the system
 //! ([`read`]), which refuses memory that is gone where a load would fault.
+//!
+//! What the registers and the stack hold may lead anywhere: a frame register
+//! of 0 ended the title in three drives of three. So the walk
+//! ([`jaxe_core::unwind`]) is given the words of the copy and no others, and
+//! ends where it leads out of it.
 
 use std::ffi::c_void;
+
+use jaxe_core::unwind::{Registers, entry, up};
 use windows_sys::Win32::Foundation::{CloseHandle, HANDLE};
 use windows_sys::Win32::System::Diagnostics::Debug::{
-    CONTEXT, CONTEXT_FULL_AMD64, GetThreadContext, ReadProcessMemory, RtlLookupFunctionEntry,
-    RtlVirtualUnwind, UNW_FLAG_NHANDLER,
+    CONTEXT, CONTEXT_FULL_AMD64, GetThreadContext, ReadProcessMemory,
 };
 use windows_sys::Win32::System::Threading::{
     GetCurrentProcess, OpenThread, ResumeThread, SuspendThread, THREAD_GET_CONTEXT,
@@ -24,11 +30,9 @@ use windows_sys::Win32::System::Threading::{
 
 /// Frames told, from the innermost.
 const FRAMES: usize = 16;
-/// The most of a stack that is copied, and zeroes after it. A stack in use
-/// for more is not unwound: cut off, a frame could lead past the copy. The
-/// copy keeps the stack's alignment.
+/// The most of a stack that is copied. A stack in use for more is not
+/// unwound. The copy keeps the stack's alignment.
 const COPY: usize = 256 << 10;
-const SLACK: usize = 16 << 10;
 
 /// `CONTEXT` is read and written with 16-byte aligned instructions.
 #[repr(C, align(16))]
@@ -89,7 +93,7 @@ impl Stacks {
     /// One that tells `most` frames.
     pub(super) fn deep(most: usize) -> Self {
         Self {
-            copy: vec![0; (COPY + SLACK) / 16 + 1],
+            copy: vec![0; COPY / 16 + 1],
             most,
         }
     }
@@ -174,69 +178,31 @@ impl Stacks {
         if !given {
             return Vec::new();
         }
-        let end = offset(context.0.Rsp) + copied;
-        // SAFETY: inside our own buffer, which is `COPY + SLACK + 16` long.
-        unsafe {
-            std::ptr::write_bytes(self.copy.as_mut_ptr().cast::<u8>().add(end), 0, SLACK);
-        }
-        self.unwind(context, copied)
+        self.unwind(&context.0, copied)
     }
 
-    /// Unwinds the copy as if it were the stack: a register that points into
-    /// the stack is made to point into the copy.
-    fn unwind(&self, mut context: Aligned, copied: usize) -> Vec<u64> {
-        let c = &mut context.0;
-        let (from, to) = (c.Rsp, self.copy.as_ptr() as u64 + offset(c.Rsp) as u64);
-        let end = to + copied as u64;
-        let mut frames = vec![c.Rip];
-        if copied == 0 {
-            return frames;
-        }
-        let relocate = |c: &mut CONTEXT| {
-            for r in [
-                &mut c.Rsp, &mut c.Rbp, &mut c.Rbx, &mut c.Rsi, &mut c.Rdi, &mut c.R12,
-                &mut c.R13, &mut c.R14, &mut c.R15,
-            ] {
-                if *r >= from && *r < from + copied as u64 {
-                    *r = *r - from + to;
-                }
-            }
+    /// Unwinds the thread by the `copied` bytes of its stack, whose words are
+    /// asked for by where they were.
+    fn unwind(&self, c: &CONTEXT, copied: usize) -> Vec<u64> {
+        let from = c.Rsp;
+        let copy = self.copy.as_ptr().cast::<u8>().wrapping_add(offset(from));
+        let word = |at: u64| {
+            let into = usize::try_from(at.checked_sub(from)?).ok()?;
+            // SAFETY: the eight bytes are inside the copy.
+            (into <= copied.checked_sub(8)?)
+                .then(|| unsafe { copy.add(into).cast::<u64>().read_unaligned() })
         };
-        relocate(c);
-        while frames.len() < self.most {
-            if c.Rsp < to || c.Rsp + 8 > end {
-                break;
-            }
-            let mut image = 0;
-            // SAFETY: looks up the entry that covers `Rip`, if there is one.
-            let entry = unsafe { RtlLookupFunctionEntry(c.Rip, &mut image, std::ptr::null_mut()) };
-            if entry.is_null() {
-                // A leaf: its return address is on top.
-                // SAFETY: `Rsp` is inside the copy.
-                c.Rip = unsafe { (c.Rsp as *const u64).read_unaligned() };
-                c.Rsp += 8;
-            } else {
-                let (mut data, mut frame) = (std::ptr::null_mut(), 0);
-                // SAFETY: `entry` belongs to `image`. The context is ours,
-                // and what it reads of the stack is in the copy.
-                unsafe {
-                    RtlVirtualUnwind(
-                        UNW_FLAG_NHANDLER,
-                        image,
-                        c.Rip,
-                        entry,
-                        &mut *c,
-                        &mut data,
-                        &mut frame,
-                        std::ptr::null_mut(),
-                    )
-                };
-            }
-            relocate(c);
-            if c.Rip == 0 {
-                break;
-            }
-            frames.push(c.Rip);
+        let mut at = Registers {
+            rip: c.Rip,
+            of: [
+                c.Rax, c.Rcx, c.Rdx, c.Rbx, c.Rsp, c.Rbp, c.Rsi, c.Rdi, c.R8, c.R9, c.R10, c.R11,
+                c.R12, c.R13, c.R14, c.R15,
+            ],
+        };
+        let mut frames = vec![at.rip];
+        // SAFETY: the entries are Windows' own answers.
+        while frames.len() < self.most && unsafe { up(&mut at, entry, word) } && at.rip != 0 {
+            frames.push(at.rip);
         }
         frames
     }
@@ -456,6 +422,130 @@ mod tests {
         // SAFETY: a plain query.
         let me = unsafe { windows_sys::Win32::System::Threading::GetCurrentThreadId() };
         assert!(Stacks::new().of(me).is_empty());
+    }
+
+    /// A function whose record says that it sets up `rbp` as its frame
+    /// register, by the three bytes of code `frame`. It waits until what its
+    /// first parameter points to is not zero.
+    fn planted(frame: [u8; 3]) -> u64 {
+        use windows_sys::Win32::System::Diagnostics::Debug::RtlAddFunctionTable;
+        use windows_sys::Win32::System::Memory::{
+            MEM_COMMIT, MEM_RESERVE, PAGE_EXECUTE_READWRITE, VirtualAlloc,
+        };
+        // SAFETY: a page of ours that stays, and an entry in it for its code.
+        unsafe {
+            let new = MEM_RESERVE | MEM_COMMIT;
+            let page = VirtualAlloc(std::ptr::null(), 4096, new, PAGE_EXECUTE_READWRITE);
+            let page = page.cast::<u8>();
+            let put = |at: usize, bytes: &[u8]| page.add(at).copy_from(bytes.as_ptr(), bytes.len());
+            // RUNTIME_FUNCTION, then the record: the frame register is set by
+            // byte 4, `rbp` pushed by byte 1.
+            for (i, word) in [PLANTED as u32, PLANTED as u32 + 14, 0x20].into_iter().enumerate() {
+                put(i * 4, &word.to_le_bytes());
+            }
+            put(0x20, &[1, 4, 2, 5, 4, 0x03, 1, 0x50]);
+            put(PLANTED as usize, &[0x55]);
+            put(PLANTED as usize + 1, &frame);
+            // again: mov eax, [rcx]; test eax, eax; jz again; pop rbp; ret
+            put(PLANTED as usize + 4, &[0x8B, 0x01, 0x85, 0xC0, 0x74, 0xFA, 0x5D, 0xC3]);
+            assert!(RtlAddFunctionTable(page.cast(), 1, page as u64));
+            page as u64
+        }
+    }
+
+    /// Where the function begins in its page.
+    const PLANTED: u64 = 0x100;
+    /// mov rbp, rsp: as its record says.
+    const HONEST: [u8; 3] = [0x48, 0x89, 0xE5];
+    /// mov rbp, rdx: the second parameter.
+    const GIVEN: [u8; 3] = [0x48, 0x89, 0xD5];
+
+    /// A thread that stands in a function whose frame register leads nowhere
+    /// is told by where it is, and goes on. So does who looks.
+    #[test]
+    fn a_thread_whose_frame_register_leads_nowhere_is_looked_at_and_goes_on() {
+        if crate::host::test_card::apart() {
+            return;
+        }
+        // The end of the thread's own stack, for a register just past it.
+        let end = || {
+            let end: u64;
+            // SAFETY: the base of the stack in this thread's NT_TIB.
+            unsafe { std::arch::asm!("mov {}, gs:[8]", out(reg) end, options(nostack, readonly)) };
+            end
+        };
+        type Planted = unsafe extern "system" fn(*const AtomicU32, u64) -> u32;
+        let cases: [([u8; 3], fn(u64) -> u64); 7] = [
+            (HONEST, |_| 0),
+            (GIVEN, |_| 0),
+            (GIVEN, |end| end),
+            (GIVEN, |end| end - 4),
+            (GIVEN, |end| end - 8),
+            (GIVEN, |_| u64::MAX - 7),
+            (GIVEN, |_| 1 << 62),
+        ];
+        let mut stacks = Stacks::new();
+        for (code, rbp) in cases {
+            let page = planted(code);
+            let (at, go) = (AtomicU32::new(0), AtomicU32::new(0));
+            std::thread::scope(|s| {
+                let title = s.spawn(|| {
+                    // SAFETY: a plain query, then the code above, which keeps
+                    // to the calling convention.
+                    unsafe {
+                        at.store(windows_sys::Win32::System::Threading::GetCurrentThreadId(), SeqCst);
+                        let f = std::mem::transmute::<u64, Planted>(page + PLANTED);
+                        f(&go, rbp(end()))
+                    }
+                });
+                let inside = |frames: &[u64]| {
+                    frames.first().is_some_and(|pc| (page + PLANTED + 4..page + PLANTED + 10).contains(pc))
+                };
+                let mut frames = Vec::new();
+                while !inside(&frames) {
+                    frames = stacks.of(at.load(SeqCst));
+                }
+                go.store(9, SeqCst);
+                assert_eq!(title.join().unwrap(), 9);
+                if code == HONEST {
+                    assert!(frames.len() > 2, "{frames:x?}");
+                } else {
+                    assert_eq!(frames.len(), 1, "{frames:x?}");
+                }
+            });
+        }
+    }
+
+    /// A stack that is nowhere now but in its copy, with a return address
+    /// behind the copy that is not the stack's.
+    #[test]
+    fn the_copy_is_read_to_its_last_word_and_no_further() {
+        if crate::host::test_card::apart() {
+            return;
+        }
+        let inside = planted(HONEST) + PLANTED + 6;
+        for from in [0x10_0000u64, 0x10_0008] {
+            const COPIED: usize = 256;
+            let mut stacks = Stacks::new();
+            // SAFETY: words of the buffer.
+            unsafe {
+                let copy = stacks.copy.as_mut_ptr().cast::<u8>().add(offset(from)).cast::<u64>();
+                // The last two are a saved `rbp` and the return address.
+                copy.add(COPIED / 8 - 1).write(inside);
+                copy.add(COPIED / 8).write(inside);
+            }
+            let of = |rbp: u64| {
+                // SAFETY: zeroed is a valid CONTEXT.
+                let mut context = Aligned(unsafe { std::mem::zeroed() });
+                (context.0.Rip, context.0.Rsp, context.0.Rbp) = (inside, from, rbp);
+                stacks.unwind(&context.0, COPIED).len()
+            };
+            let end = from + COPIED as u64;
+            assert_eq!(of(end - 16), 2);
+            for rbp in [end - 12, end - 8, end - 4, end, end + 8, from - 8, from - 16, 0, u64::MAX - 7] {
+                assert_eq!(of(rbp), 1, "rbp {rbp:#x} of {from:#x} to {end:#x}");
+            }
+        }
     }
 
     #[test]

@@ -44,6 +44,8 @@ Without the launcher, leaving `JAXE_FEED_DIRECT` unset or setting it to `auto` r
 
 On supported discrete RX 6000 and RX 7000 cards with matching profiles, the launcher enables `JAXE_STAGED_UPLOAD_BATCH=1`. Auto still prefers direct feeding. When the staged path runs, ordered, disjoint heap writes can share a dedicated copy queue submission with independent buffer uploads. Readbacks, aliases, unresolved overlaps and graphics queue routing stay separate. Upload mode Off skips the default. One cold staged run showed two additional long frames. To restore separate submissions, set `JAXE_STAGED_UPLOAD_BATCH=0` in Advanced Switches and restart. See [RX 6000 defaults](scene-diagnostics.md#rx-6000-defaults) and [RX 7000 defaults](scene-diagnostics.md#rx-7000-defaults).
 
+On RDNA 4, direct geometry prepares up to four 256 MiB buffers during loading. This can add startup time. The pool is limited to one twelfth of the effective memory target and leaves at least 2 GiB under that target at allocation time. The upload reserve still applies. Under memory pressure Jaxe can discard unused buffers. If preparation fails or the pool fills, new buffers use ordinary copies. Oversized pieces with their own buffers also use copies. Set `JAXE_PIECES_DIRECT=0` and restart to skip preparation without changing other upload paths.
+
 On Linux, keeping the buffers that nearly every draw reads in video memory saved about 1.0 ms a frame. See [Findings from the Linux build](linux-findings.md) for which buffers can move and which can't.
 
 ## Geometry upload queue

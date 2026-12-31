@@ -1814,6 +1814,7 @@ pub(crate) fn trim_empty_heaps_over_budget(now: u64) {
     if regular {
         LAST.store(now, Ordering::Relaxed);
     }
+    crate::pieces::trim_unused_mappings();
     let idle = crate::cardmem::auto::empties_idle_ms(f.used > f.budget, level);
     static DISCRETE: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     let discrete = *DISCRETE.get_or_init(|| host().is_some_and(|h| discrete_device(&h.device)));
@@ -13530,10 +13531,8 @@ impl Host {
                 crate::paging::execute(graphics, &[Some(list.cast::<ID3D12CommandList>()?)]);
                 graphics.Signal(fence, sent)?;
                 self.card_sent(crate::queues::GRAPHICS);
-                fence.SetEventOnCompletion(sent, event)?;
                 let _waiting = jaxe_tracy::zone!("wait: the card (a level read back)");
-                WaitForSingleObject(event, INFINITE);
-                Ok(())
+                wait_for_own(fence, sent, event, "a texture's level read back")
             })()
         };
         if let Err(e) = ran {
@@ -19967,6 +19966,41 @@ fn check_wait_device(host: &Host, what: &str) {
 /// line then shows whether the card is what it waits for (a shader that
 /// does not end, a fence nothing signals) or not; a removed device found
 /// after that ends the run ([`wait_long`]).
+/// The calling thread stands until the card has reached `value` of `fence`,
+/// which is not among the submissions'. As every wait for the card it is noted
+/// (`crate::titlewaits`) and ends with a device that is gone.
+///
+/// # Safety
+/// `event` is the caller's own and nobody else waits for it.
+unsafe fn wait_for_own(fence: &ID3D12Fence, value: u64, event: HANDLE, what: &'static str) -> windows::core::Result<()> {
+    // SAFETY: a live fence and the caller's event.
+    unsafe { fence.SetEventOnCompletion(value, event)? };
+    wait_card(event, what);
+    Ok(())
+}
+
+/// In a process of its own: a thread of the title's that waits for a texture's level is noted to
+/// wait for the card, and so is not taken for one that works.
+#[test]
+fn a_wait_for_a_fence_of_ones_own_is_noted_as_one_for_the_card() {
+    use crate::titlewaits::{Kind, long_ones, wanted};
+    if test_card::apart_with(&[("JAXE_FRAME_TRACE", "22"), ("JAXE_LOG", "info")]) {
+        return;
+    }
+    jaxe_core::logging::init();
+    assert!(wanted());
+    // SAFETY: a plain query, and an event of the test's own.
+    let (me, event) = unsafe {
+        (windows::Win32::System::Threading::GetCurrentThreadId(), CreateEventW(None, false, false, None).unwrap())
+    };
+    let fence = stand_in::slow_fence();
+    // SAFETY: as above.
+    unsafe { wait_for_own(&fence, 7, event, "a test") }.unwrap();
+    // SAFETY: a plain query.
+    assert_eq!(unsafe { fence.GetCompletedValue() }, 7, "it stood until the card was there");
+    assert_eq!(long_ones(me), [(Kind::Card, 0)]);
+}
+
 fn wait_card(event: HANDLE, what: &'static str) {
     // Includes relay and synchronous submission waits. A slow GPU alone
     // cannot identify paging. The controller also requires memory pressure.
@@ -20792,7 +20826,8 @@ impl Meter {
             [0, 1].map(|i| COPY_BACK[i].swap(0, Ordering::Relaxed) as f64 / [1e3, 1e6][i] / frames);
         crate::lighting::report();
         crate::flash::report();
-        let dropped = crate::draw::take_dropped() as f64 / frames;
+        let lost = crate::draw::take_dropped();
+        let dropped = lost.iter().sum::<u64>() as f64 / frames;
         self.plots.taken(&TAKEN_EACH_SECOND);
         let indirect = crate::list::take_indirect() as f64 / frames;
         let mesh_largest = MESH_GROUPS[0].swap(0, Ordering::Relaxed);
@@ -21137,7 +21172,8 @@ impl Meter {
             tracing::info!(
                 "{fps:.1} fps, {ms:.1} ms/frame ({cpu:.1} ms preparing: copies {copy_ms:.1} ms {copy_mb:.1} MB; {gpu:.1} ms \
                  waiting for the GPU; {back_ms:.1} ms copying back {back_mb:.1} MB), {draws:.0} draws/frame; dropped per frame: \
-                 {dropped:.0} without a host pipeline ({making} being made), {indirect:.0} indirect executions",
+                 {dropped:.1} (since the last line: {why}), {indirect:.0} indirect executions; {making} pipelines being made",
+                why = crate::work::by_reason(&lost),
                 making = crate::pipeline::making(),
             );
             {
@@ -21283,7 +21319,7 @@ impl Meter {
                 self.plots.taken(&TAKEN_BY_LINES);
                 for (why, n) in drops.iter().take(40) {
                     tracing::debug!(
-                        "draws dropped without a host pipeline: {:.1} a frame, {why}",
+                        "draws and dispatches dropped: {:.1} a frame, {why}",
                         *n as f64 / frames
                     );
                 }

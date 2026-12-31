@@ -7,8 +7,53 @@ use regex::Regex;
 
 use super::logs::without_colours;
 use super::pattern;
+use crate::process::{hidden, system32};
 use crate::text;
 use crate::text::Text;
+use crate::transfer::plain;
+
+/// How a program ends that an Application Control policy, such as Smart App Control, refused a file of.
+const BLOCKED: u32 = 0xC0E9_0002;
+
+/// Windows let the engine not start, so its log is empty: what refused it, and which file when Windows tells.
+pub fn blocked(code: Option<i32>) -> Option<Vec<Text>> {
+    (code? == BLOCKED.cast_signed()).then(|| {
+        let mut lines = vec![text!("msg.fileBlocked")];
+        lines.extend(blocked_file().map(|name| plain(name.as_bytes())));
+        lines
+    })
+}
+
+/// `Get-BlockedFile`: the newest of the last ten minutes in Windows' Code Integrity log. Not every account may read it.
+fn blocked_file() -> Option<String> {
+    let query = "*[System[(EventID=3077) and TimeCreated[timediff(@SystemTime) <= 600000]]]";
+    let found = hidden(&system32("wevtutil.exe"))
+        .args(["qe", "Microsoft-Windows-CodeIntegrity/Operational"])
+        .args([&format!("/q:{query}"), "/rd:true", "/c:50", "/f:xml"])
+        .output()
+        .ok()?;
+    file_of_engine(&String::from_utf8_lossy(&found.stdout))
+}
+
+/// The second value of an event is the file, the fourth the process that asked for it. Only the file's own name counts:
+/// the folder can name the player.
+fn file_of_engine(events: &str) -> Option<String> {
+    static VALUE: LazyLock<Regex> = pattern!(r"<Data(?: [^>]*)?>([^<]*)</Data>");
+    static NAME: LazyLock<Regex> = pattern!(r"^[\w .()+-]{1,100}$");
+    let last = |path: &str| path.rsplit('\\').next().unwrap_or_default().to_owned();
+    events.split("</Event>").find_map(|event| {
+        let values: Vec<_> = VALUE
+            .captures_iter(event)
+            .map(|c| c[1].to_owned())
+            .collect();
+        let engine = values.get(3).map(|process| last(process))?;
+        let ours = crate::process::ENGINES
+            .iter()
+            .any(|name| name.eq_ignore_ascii_case(&engine));
+        let file = last(&values[1]);
+        (ours && NAME.is_match(&file)).then_some(file)
+    })
+}
 
 pub fn diagnosis(tail: &str, commit: &str) -> Vec<Text> {
     static UNSUPPORTED: LazyLock<Regex> = pattern!(concat!(
@@ -116,4 +161,44 @@ fn commit_limit(tail: &str, commit: &str) -> Option<Vec<Text>> {
         ));
     }
     Some(lines)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn event(file: &str, process: &str) -> String {
+        let folder = r"\Device\HarddiskVolume3\Private User";
+        format!(
+            "<Event xmlns='x'><System><EventID>3077</EventID></System><EventData>\
+             <Data Name='FileNameLength'>9</Data><Data Name='File Name'>{folder}\\{file}</Data>\
+             <Data Name='ProcessNameLength'>9</Data><Data Name='Process Name'>{folder}\\{process}</Data>\
+             <Data Name='Requested Signing Level'>2</Data></EventData></Event>\r\n"
+        )
+    }
+
+    #[test]
+    fn a_start_that_windows_blocked_is_told_with_the_file_alone() {
+        assert_eq!(blocked(None), None);
+        assert_eq!(blocked(Some(-1_073_741_819)), None);
+        let lines = blocked(Some(-1_058_471_934)).expect("the code of a blocked file");
+        assert!(lines[0].english().starts_with("Windows blocked a file"));
+
+        // The newest comes first, and other programs have theirs in the same log.
+        let log = [
+            event("other.dll", "other.exe"),
+            event("dxgi.dll", "JAXE.exe"),
+            event("older.dll", "jaxe.exe"),
+        ]
+        .concat();
+        assert_eq!(file_of_engine(&log).as_deref(), Some("dxgi.dll"));
+        for nothing in [
+            "",
+            "Access is denied.",
+            &event("a.dll", "other.exe"),
+            &event("a&lt;b.dll", "jaxe.exe"),
+        ] {
+            assert_eq!(file_of_engine(nothing), None, "{nothing}");
+        }
+    }
 }

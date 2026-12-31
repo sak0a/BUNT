@@ -207,6 +207,14 @@ impl Catalog {
         found.ok_or(Refusal::Unknown)
     }
 
+    /// Where a release's own page is, or the one with all of them.
+    fn page(&self, number: Option<&str>) -> Result<String, Refusal> {
+        match number {
+            Some(number) => Ok(self.find(number)?.release.page()),
+            None => Ok(releases::all()),
+        }
+    }
+
     fn publish(&self, ctx: &Ctx) {
         #[derive(Serialize)]
         struct Fact<'a> {
@@ -294,8 +302,9 @@ pub fn action(ctx: &Arc<Ctx>, name: &str, value: Value) -> Reply {
             }
         }
         "open" => {
-            let id: String = input(value)?;
-            let page = catalog().find(&id)?.release.page();
+            // Without a name the page with all: also when GitHub refused the list, and none is known.
+            let id: Option<String> = input(value)?;
+            let page = catalog().page(id.as_deref())?;
             browse(&page).map_err(|_| Refusal::Failed {
                 lines: vec![text!("app.openFailed")],
             })?;
@@ -387,7 +396,14 @@ mod tests {
         assert!(catalog.find("1.2").is_ok());
         for name in ["", "v1.2", "1.3", "../1.2", "https://example.com/"] {
             assert_eq!(catalog.find(name).unwrap_err(), Refusal::Unknown);
+            assert_eq!(catalog.page(Some(name)).unwrap_err(), Refusal::Unknown);
         }
+        let project = "https://github.com/sak0a/BUNT/releases";
+        assert_eq!(
+            catalog.page(Some("1.2")).unwrap(),
+            format!("{project}/tag/v1.2")
+        );
+        assert_eq!(Catalog::default().page(None).unwrap(), project);
         let test = testing::ctx("updates-actions");
         for (name, value) in [
             ("open", json!("https://example.com/")),
