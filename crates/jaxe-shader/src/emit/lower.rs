@@ -6873,6 +6873,44 @@ impl<'a> Lower<'a> {
         self.s.m.select(c, exact, zero, r)
     }
 
+    /// Weight the bright texel at the origin of a streak. Using the output
+    /// pixel instead would let an off-axis source shine through the center.
+    /// Radius is in image heights, including on ultrawide render targets.
+    fn streak_weight(&mut self, texture: V, u: V, v: V) -> V {
+        let c = self.cur;
+        let dims = self.s.m.named_struct("dx.types.Dimensions", vec![self.s.t.i32; 4]);
+        let level = self.s.m.i32(0);
+        let size = self.s.op(c, "getDimensions", Attr::ReadOnly, dims, 72, &[texture, level]);
+        let [w, h] = [0, 1].map(|i| {
+            let n = self.s.m.extract(c, size, i);
+            self.s.m.cast(c, Cast::UiToFp, n, self.s.t.f32)
+        });
+        let one = self.s.m.f32(1.0f32.to_bits());
+        let h = self.binary(35, h, one);
+        let aspect = self.s.m.bin(c, Bin::SDiv, w, h);
+        let half = self.s.m.f32(0.5f32.to_bits());
+        let x = self.s.m.bin(c, Bin::Sub, u, half);
+        let x = self.s.m.bin(c, Bin::Mul, x, aspect);
+        let y = self.s.m.bin(c, Bin::Sub, v, half);
+        let yy = self.s.m.bin(c, Bin::Mul, y, y);
+        let r2 = self.fmad(x, x, yy);
+
+        // Inverse smoothstep in squared radius. Keep a small central plateau
+        // and fade to exactly zero without a hard edge or a square root.
+        const INNER: f32 = 0.045 * 0.045;
+        const OUTER: f32 = 0.18 * 0.18;
+        let outer = self.s.m.f32(OUTER.to_bits());
+        let scale = self.s.m.f32((1.0 / (OUTER - INNER)).to_bits());
+        let t = self.s.m.bin(c, Bin::Sub, outer, r2);
+        let t = self.s.m.bin(c, Bin::Mul, t, scale);
+        let t = self.unary(7, t);
+        let tt = self.s.m.bin(c, Bin::Mul, t, t);
+        let minus_two = self.s.m.f32((-2.0f32).to_bits());
+        let three = self.s.m.f32(3.0f32.to_bits());
+        let slope = self.fmad(minus_two, t, three);
+        self.s.m.bin(c, Bin::Mul, tt, slope)
+    }
+
     /// The three unmasked glare jitter sites identified by Delphinium 4076722e.
     /// Fold turns before multiplication by tau so near-zero values do not
     /// lose precision subtracting a rounded pi. A single odd polynomial over
@@ -15657,6 +15695,7 @@ impl<'a> Lower<'a> {
         // between, with the number of the chosen one (`chosen_samplers`).
         let mut chosen = None;
         let mut feedback=None;
+        let mut streak_weight = None;
         let rs = if sample {
             let ss = self
                 .descriptors
@@ -16151,6 +16190,13 @@ impl<'a> Lower<'a> {
                             &args,
                         ));
                     }
+                    // A mask is an integer texture load. Only the streak
+                    // programs' 2D color samples carry source radiance.
+                    if kind == 2 && matches!(opcode, 60..=63)
+                        && super::by_hash::current_lowering().optics.focus
+                    {
+                        streak_weight = Some(self.streak_weight(h, cs[0], cs[1]));
+                    }
                     if opcode==62 && self.s.pixel && kind==2 && !uav && guard.is_none()
                         && !offset_word && chosen.is_none() && op==62
                         && let Some(&(_,index))=self.s.feedback_indices.as_ref()
@@ -16228,6 +16274,10 @@ impl<'a> Lower<'a> {
                     }
                     x
                 }
+            };
+            let x = match streak_weight {
+                Some(weight) if ch < 3 => self.s.m.bin(c, Bin::Mul, x, weight),
+                _ => x,
             };
             xs.push(if *d16 {
                 // shortcut: d16 results are taken as floats, rounded to nearest even by

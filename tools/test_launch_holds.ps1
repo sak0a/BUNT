@@ -126,7 +126,7 @@ try {
             Assert-Switch $card.Gpu $got 'JAXE_RDNA4' $list
             foreach ($k in 'JAXE_UPSCALER_SCALE','JAXE_FSR_LEARN_PROFILE','JAXE_FSR_TARGET_FPS') { Assert-Switch $card.Gpu $got $k $null }
             # The engine turns these on by itself, and no pick of the player's has.
-            foreach ($k in 'JAXE_FAST_SIM','JAXE_PIECES_DIRECT') { Assert-Switch $card.Gpu $got $k '0' }
+            foreach ($k in 'JAXE_FAST_SIM','JAXE_PIECES_DIRECT','JAXE_FOCUSED_FLARES') { Assert-Switch $card.Gpu $got $k '0' }
             # A default next to them stays.
             Assert-Switch $card.Gpu $got 'JAXE_SUBMIT_AHEAD' '1'
             Assert-Switch $card.Gpu $got 'JAXE_PIECES_QUEUE' $null
@@ -170,14 +170,14 @@ try {
         $Defaults.Extra = 'JAXE_RDNA4=;JAXE_NATIVE_RENDER= ;JAXE_MIP_TILES=;JAXE_VRR_HZ=;JAXE_ALIAS_SHARE=;JAXE_DYNAMIC_ASYNC=;JAXE_BC7_DISK= ;JAXE_FOG_DEFAULT= ;' +
             'JAXE_PREPARE_AHEAD=;JAXE_TRANSLATE_DEMAND= ;JAXE_TRANSFER_LANES=;JAXE_COPY_SHARED_BUDGET=;JAXE_MIP_SAMPLE_SHADER=;JAXE_SPARSE_UNMAP_BATCH= ;' +
             'JAXE_RELAY_COPY_QUEUE=;JAXE_WORLD_LIGHTING= ;JAXE_UPSCALER_BIAS=;JAXE_ROAD_GRADIENTS= ;' +
-            'JAXE_BATCH_SIGNALS=;JAXE_FED_HEAP_HIGH= ;JAXE_GROUP_BARRIER_LISTS=;JAXE_RECENT_PIPELINES=;JAXE_SMEM_VEC= ;JAXE_RETAIN_GEOMETRY=;JAXE_FAST_SIM=;JAXE_PIECES_DIRECT= '
+            'JAXE_BATCH_SIGNALS=;JAXE_FED_HEAP_HIGH= ;JAXE_GROUP_BARRIER_LISTS=;JAXE_RECENT_PIPELINES=;JAXE_SMEM_VEC= ;JAXE_RETAIN_GEOMETRY=;JAXE_FAST_SIM=;JAXE_PIECES_DIRECT= ;JAXE_FOCUSED_FLARES='
         $blank = Get-ChildSwitches (Get-Launch $hw $Defaults)
         Assert-Switch "$($card.Gpu), blank" $blank 'JAXE_RDNA4' $list
         Assert-Switch "$($card.Gpu), blank" $blank 'JAXE_ALIAS_SHARE' $(if ($card.VramGB -ge 16) { '0' } else { '1' })
         foreach ($k in $off) { Assert-Switch "$($card.Gpu), blank" $blank $k '0' }
         Assert-Switch "$($card.Gpu), blank" $blank 'JAXE_FOG_DEFAULT' 'title'
         Assert-Switch "$($card.Gpu), blank" $blank 'JAXE_ROAD_GRADIENTS' 'auto'
-        foreach ($k in 'JAXE_FAST_SIM','JAXE_PIECES_DIRECT') { Assert-Switch "$($card.Gpu), blank" $blank $k '0' }
+        foreach ($k in 'JAXE_FAST_SIM','JAXE_PIECES_DIRECT','JAXE_FOCUSED_FLARES') { Assert-Switch "$($card.Gpu), blank" $blank $k '0' }
         $Defaults.Extra = ''
     }
     foreach ($name in $list -split ',') { if ($trials -cnotcontains $name) { throw "The engine has no RDNA 4 trial '$name'" } }
@@ -253,7 +253,7 @@ try {
     # The separate RX 6000 engine knows none of these.
     $Defaults.Engine = 'RX 6000 build'
     $old = (Get-Launch (@{ Gpu='AMD Radeon RX 6700 XT'; Gen='RDNA2'; IsAMD=$true; VramGB=12; RamGB=32; Threads=16 }) $Defaults).Env
-    foreach ($k in @('JAXE_ALIAS_SHARE','JAXE_RDNA4','JAXE_FOG_DEFAULT','JAXE_ROAD_GRADIENTS') + $off) { Assert-Switch 'RX 6000 engine' $old $k $null }
+    foreach ($k in @('JAXE_ALIAS_SHARE','JAXE_RDNA4','JAXE_FOG_DEFAULT','JAXE_ROAD_GRADIENTS','JAXE_FOCUSED_FLARES') + $off) { Assert-Switch 'RX 6000 engine' $old $k $null }
     "Launch holds passed: $script:checks values on $($cards.Count) cards"
 } finally {
     Clear-Switches

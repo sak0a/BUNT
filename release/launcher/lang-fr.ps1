@@ -1,4 +1,6 @@
 @'
+opt.Focused|Centr\u00e9
+lens.focused|Att\u00e9nue les rayons loin du centre, supprime les reflets color\u00e9s et limite le halo. Red\u00e9marre pour appliquer.
 lbl.NoExcuseMode|Mode NoExcuse-SR
 btn.getNoExcuse|Obtenir NoExcuse-SR
 help.NoExcuseMode|RX 6000/7000 uniquement. Choisissez le module OptiScaler dans l\u2019installateur officiel. Accueil ouvre ses r\u00e9glages.

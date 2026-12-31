@@ -280,7 +280,10 @@ fn every_pc(cases: &mut Vec<Case>, pcs: &[Hardware]) {
                         run: Run::Play,
                         ..case.clone()
                     };
-                    cases.push(case.with(&[("Engine", engine), ("LensEffects", "Soft")]));
+                    for look in ["Soft", "Focused"] {
+                        let look = [("Engine", engine), ("LensEffects", look)];
+                        cases.push(case.clone().with(&look));
+                    }
                 }
             }
             for custom in [false, true] {
@@ -417,7 +420,8 @@ const EXTRAS: &[&str] = &[
     "JAXE_UPSCALER_BIAS=1;JAXE_RELAY_COPY_QUEUE=1;JAXE_WORLD_LIGHTING=",
     "JAXE_UPSCALER_BIAS=1;JAXE_ROAD_GRADIENTS=auto",
     "JAXE_SMEM_VEC=1;JAXE_BATCH_SIGNALS=1;JAXE_FED_HEAP_HIGH= ;JAXE_PIECES_DIRECT=1",
-    "JAXE_FAST_SIM=;JAXE_PIECES_DIRECT= ",
+    "JAXE_FAST_SIM=;JAXE_PIECES_DIRECT= ;JAXE_FOCUSED_FLARES=",
+    "JAXE_FOCUSED_FLARES=1",
     "JAXE_FAST_SIM=jobs;JAXE_GROUP_BARRIER_LISTS=1;JAXE_RECENT_PIPELINES=1",
 ];
 

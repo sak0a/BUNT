@@ -192,9 +192,13 @@ pub fn set_missing(e: &mut Pairs, name: &str, value: i32) {
     }
 }
 
-/// `Set-LensEffects`, for an engine that has them. Native leaves all of them out. The multiplier in F10 and the last
-/// custom values stay when the preset changes.
+/// `Set-LensEffects`, for an engine that has them. Native leaves all of them out, and the plan says that it is not
+/// Focused. The multiplier in F10 and the last custom values stay when the preset changes.
 pub fn set_lens_effects(s: &Settings, e: &mut Pairs) {
+    if s.is("LensEffects", "Focused") {
+        e.set("JAXE_FOCUSED_FLARES", 1);
+        return;
+    }
     if s.is("LensEffects", "Soft") {
         e.set("JAXE_STARBURST", 65);
         e.set("JAXE_LENS_GHOSTS", 50);

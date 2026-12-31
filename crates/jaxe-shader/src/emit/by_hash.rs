@@ -68,6 +68,8 @@ const FOG_CODE: &[Code] = include!("by_hash/fog.rs");
 mod fog_fix;
 #[cfg(test)]
 mod gather_border_tests;
+#[cfg(test)]
+mod focused_streak_tests;
 pub(super) mod gather_opt;
 pub(super) mod glass_opt;
 pub(super) mod lamp_shadow_fences;
@@ -1295,6 +1297,9 @@ fn feed_lowering(f: &mut Feed, l: Lowering) -> bool {
         f.u8(optics.gain.unwrap_or(100));
         f.bool(optics.jitter);
         f.bool(optics.bloom);
+        if optics.focus {
+            f.0.update(b"focused-streak-samples-v1");
+        }
     }
     true
 }

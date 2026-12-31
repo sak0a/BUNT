@@ -134,7 +134,7 @@ if ($Reference) {
     foreach ($file in Get-ChildItem -LiteralPath $referenceDir -File -Recurse) {
         $name = $file.FullName.Substring($referenceDir.Length + 1)
         # The optical variants are checked against the build above. The capture predates them.
-        if ($name -in 'soft-bloom\7c649c422f6208e4.pixel.dxil','vignette\soft-bloom\7c649c422f6208e4.pixel.dxil') { continue }
+        if ($name -match '^(vignette\\)?(soft-bloom|focused)\\7c649c422f6208e4\.pixel\.dxil$') { continue }
         if ($name.StartsWith('finalgather\') -or $name.Contains('\counters\')) { continue }
         $candidate = Join-Path $dir "radeon-lighting\$name"
         if (!(Test-Path -LiteralPath $candidate)) { $candidate = Join-Path $dir $name }
@@ -168,12 +168,19 @@ foreach ($vendor in 'NVIDIA','Intel') {
 }
 $Defaults.Extra = 'JAXE_RADEON_LIGHTING=0'
 $native = Get-Launch $hw $Defaults
-if ($native.Env.JAXE_RADEON_LIGHTING -or $native.Env.JAXE_STARBURST -or $native.Env.JAXE_SOFT_BLOOM) {
+if ($native.Env.JAXE_RADEON_LIGHTING -or $native.Env.JAXE_STARBURST -or $native.Env.JAXE_SOFT_BLOOM -or
+    $native.Env.JAXE_FOCUSED_FLARES -ne '0') {
     throw 'Lighting presets must be opt-in'
+}
+$Defaults.LensEffects = 'Focused'
+$focused = Get-Launch $hw $Defaults
+if ($focused.Env.JAXE_FOCUSED_FLARES -ne '1' -or $focused.Env.JAXE_RADEON_LIGHTING -or
+    $focused.Env.JAXE_STARBURST -or $focused.Env.JAXE_SOFT_BLOOM) {
+    throw 'Focused must work independently of the Radeon lighting pack'
 }
 $Defaults.LensEffects = 'Soft'
 $soft = Get-Launch $hw $Defaults
-if ($soft.Env.JAXE_STARBURST -ne '65' -or $soft.Env.JAXE_LENS_GHOSTS -ne '50' -or
+if ($soft.Env.JAXE_FOCUSED_FLARES -ne '0' -or $soft.Env.JAXE_STARBURST -ne '65' -or $soft.Env.JAXE_LENS_GHOSTS -ne '50' -or
     $soft.Env.JAXE_SOFT_BLOOM -ne '1' -or $soft.Env.JAXE_RADEON_LIGHTING) {
     throw 'Soft effects must work independently of the Radeon lighting pack'
 }
@@ -182,6 +189,7 @@ $Defaults.Extra = ''
 $Defaults.FrameRate = '60'
 $Defaults.CompileThreads = 'Few'
 $defaultLaunch = Get-Launch $hw $Defaults
+if ($defaultLaunch.Env.JAXE_FOCUSED_FLARES -ne '0') { throw 'Native must opt out of Focused' }
 if ($defaultLaunch.Env.Contains('JAXE_FOG_FIX')) { throw 'Launcher must inherit the engine fog default' }
 foreach ($mode in '0','1','history','coords') {
     $Defaults.Extra = "JAXE_FOG_FIX=$mode"

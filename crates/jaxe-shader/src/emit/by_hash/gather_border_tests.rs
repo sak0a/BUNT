@@ -15,7 +15,7 @@ const BORDER: u32 = 6;
 fn texel(mip: u32, x: u32, y: u32) -> f32 {
     (1 + x + 100 * y + 10_000 * mip) as f32
 }
-const TEXTURE: Texture = Texture { side: SIDE, levels: LEVELS, texel };
+const TEXTURE: Texture = Texture { side: SIDE, wide: 1, levels: LEVELS, texel };
 
 #[derive(Clone, Copy, Debug)]
 struct Sampler {

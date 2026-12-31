@@ -102,10 +102,11 @@ enum Val {
 }
 use Val::{Float, Int, Row, Size, Texel, Unknown};
 
-/// A square texture: its side, its levels and what a texel (level, x, y) holds.
+/// A texture: its height, how many times as wide it is, its levels and what a texel (level, x, y) holds.
 #[derive(Clone, Copy)]
 pub(in crate::emit) struct Texture {
     pub side: u32,
+    pub wide: u32,
     pub levels: u32,
     pub texel: fn(u32, u32, u32) -> f32,
 }
@@ -159,6 +160,7 @@ pub(in crate::emit) fn run_with(dxil: &[u8], input: [u32; 4], texture: Option<Te
                 (0, Float(a), Float(b)) => Float(a + b),
                 (1, Float(a), Float(b)) => Float(a - b),
                 (2, Float(a), Float(b)) => Float(a * b),
+                (4, Float(a), Float(b)) => Float(a / b),
                 (1, Int(a), Int(b)) => Int(a.wrapping_sub(b)),
                 (0, Int(a), Int(b)) => Int(a.wrapping_add(b)),
                 (2, Int(a), Int(b)) => Int(a.wrapping_mul(b)),
@@ -219,7 +221,8 @@ pub(in crate::emit) fn run_with(dxil: &[u8], input: [u32; 4], texture: Option<Te
                         (40, Int(a), Int(b)) => Int(a.min(b)), // UMin
                         _ => Unknown,
                     },
-                    Int(op @ (26 | 27)) => match val(5) {
+                    Int(op @ (7 | 26 | 27)) => match val(5) {
+                        Float(a) if op == 7 => Float(a.clamp(0.0, 1.0)), // Saturate
                         Float(a) if op == 26 => Float(a.round_ties_even()),
                         Float(a) => Float(a.floor()),
                         _ => Unknown,
@@ -230,14 +233,21 @@ pub(in crate::emit) fn run_with(dxil: &[u8], input: [u32; 4], texture: Option<Te
                     Int(72) => match (texture, val(6)) {
                         (Some(t), Int(mip)) => {
                             let side = if mip < t.levels { (t.side >> mip).max(1) } else { 0 };
-                            Size([side, side, 0, t.levels])
+                            Size([side * t.wide, side, 0, t.levels])
                         }
                         _ => Unknown,
                     },
                     Int(66) => match (texture, val(6), val(7), val(8)) {
                         (Some(t), Int(mip), Int(x), Int(y)) => {
                             let side = if mip < t.levels { (t.side >> mip).max(1) } else { 0 };
-                            Texel(if x < side && y < side { (t.texel)(mip, x, y) } else { 0.0 })
+                            Texel(if x < side * t.wide && y < side { (t.texel)(mip, x, y) } else { 0.0 })
+                        }
+                        _ => Unknown,
+                    },
+                    // SampleLevel, of the nearest texel.
+                    Int(62) => match (texture, val(7), val(8)) {
+                        (Some(t), Float(u), Float(v)) => {
+                            Texel((t.texel)(0, (u * (t.side * t.wide) as f32) as u32, (v * t.side as f32) as u32))
                         }
                         _ => Unknown,
                     },

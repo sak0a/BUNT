@@ -132,7 +132,12 @@ pub fn plan(
     d.shader_translation();
     let release = d.content_and_looks();
     d.engine_tests();
-    if is_one_of(d.s.get("LensEffects"), &["Soft", "Custom"])
+    // Focused is another picture than the game's, and Jaxe's engine has it on by itself. Said each time, so that Native
+    // stays the game's own whatever an engine does without a word, also in the benchmark.
+    if !d.old {
+        d.e.set("JAXE_FOCUSED_FLARES", 0);
+    }
+    if is_one_of(d.s.get("LensEffects"), &["Soft", "Custom", "Focused"])
         && !run.is_bench()
         && engine::can_use_lens_effects(install, hw, &d.s, run)
     {

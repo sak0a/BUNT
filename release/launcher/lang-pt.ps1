@@ -1,4 +1,6 @@
 @'
+opt.Focused|Focado
+lens.focused|Atenua os raios longe do centro, remove os reflexos coloridos e limita o brilho. Reinicie para aplicar.
 lbl.NoExcuseMode|Modo NoExcuse-SR
 btn.getNoExcuse|Obter NoExcuse-SR
 help.NoExcuseMode|Apenas RX 6000/7000. Escolha o plugin OptiScaler no instalador oficial. Use Home para configurar.

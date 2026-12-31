@@ -1,4 +1,6 @@
 @'
+opt.Focused|Enfocado
+lens.focused|Aten\u00faa los destellos fuera del centro, elimina los reflejos de color y limita el resplandor. Reinicia para aplicar.
 lbl.NoExcuseMode|Modo de NoExcuse-SR
 btn.getNoExcuse|Obtener NoExcuse-SR
 help.NoExcuseMode|Solo RX 6000/7000. Elige el complemento de OptiScaler en el instalador oficial. Pulsa Inicio para configurarlo.
