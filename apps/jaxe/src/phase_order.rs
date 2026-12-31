@@ -4,10 +4,14 @@
 //! increase thread priority. At most one displaced task can be running.
 //! Always give the original head the next turn, even if the moved task
 //! finishes before another worker wakes up.
+//!
+//! `JAXE_SUBRENDER_ORDER=1` gives that one place to any job of 3 ms. The
+//! longest comes into the queue some milliseconds after the first ones and
+//! then waits behind such a job. `longest` keeps the place for it.
 
 use jaxe_game::hooks::{CallSite, PhaseQueue};
 use std::sync::OnceLock;
-use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicU32, AtomicU64, AtomicUsize, Ordering};
 use std::time::Instant;
 
 const RING: usize = 128;
@@ -16,6 +20,8 @@ const LOOKAHEAD: usize = 24;
 static QUEUE: OnceLock<(PhaseQueue, usize, usize)> = OnceLock::new();
 static ORDER: Order = Order::new();
 static COST: [AtomicU64; 512] = [const { AtomicU64::new(0) }; 512];
+/// With `longest`.
+static LONGEST: OnceLock<Longest> = OnceLock::new();
 
 struct Order {
     active: AtomicUsize,
@@ -93,7 +99,7 @@ impl Phase {
         }
     }
 
-    fn remember(self, slot: &AtomicU64, us: u32) {
+    fn remember(self, slot: &AtomicU64, us: u32) -> u32 {
         let old = self.cost(slot);
         let sample = us.min(50_000);
         let average = if old == 0 {
@@ -102,10 +108,36 @@ impl Phase {
             (7 * old + sample) / 8
         };
         slot.store(self.0 << 16 | u64::from(average), Ordering::Relaxed);
+        average
     }
 
     fn slot(self) -> &'static AtomicU64 {
         &COST[(self.0 as usize ^ (self.0 >> 20) as usize) % COST.len()]
+    }
+}
+
+/// The longest phase of the last frames, as [`Phase`] writes it, and how many others ran since it did.
+#[derive(Default)]
+struct Longest(AtomicU64, AtomicU32);
+
+impl Longest {
+    /// More jobs than some ten frames have: it is not recorded any more.
+    const GONE: u32 = 512;
+
+    fn ran(&self, phase: Phase, average: u32) {
+        let known = self.0.load(Ordering::Relaxed);
+        if known >> 16 == phase.0
+            || average > u32::from(known as u16)
+            || self.1.fetch_add(1, Ordering::Relaxed) >= Self::GONE
+        {
+            self.0.store(phase.0 << 16 | u64::from(average), Ordering::Relaxed);
+            self.1.store(0, Ordering::Relaxed);
+        }
+    }
+
+    /// `us` of a job that may go ahead, 0 of one that would only take the place. (Two may be about as long.)
+    fn cost(&self, us: u32) -> u32 {
+        if us * 8 >= u32::from(self.0.load(Ordering::Relaxed) as u16) * 7 { us } else { 0 }
     }
 }
 
@@ -152,7 +184,8 @@ extern "system" fn pop(lock: usize) -> usize {
         if valid_ring(read, write, count) {
             let ring = &mut *((base + q.ring) as *mut [usize; RING]);
             ORDER.choose(ring, read, count, |task| {
-                ready(task, base, id_offset).map_or(0, |p| p.cost(p.slot()))
+                let us = ready(task, base, id_offset).map_or(0, |p| p.cost(p.slot()));
+                LONGEST.get().map_or(us, |longest| longest.cost(us))
             });
         }
     }
@@ -172,16 +205,24 @@ extern "system" fn run(task: usize, context: usize, async_context: usize) -> u64
         original(task, context, async_context)
     };
     if let Some(p) = phase {
-        p.remember(p.slot(), start.elapsed().as_micros().min(50_000) as u32);
+        let average = p.remember(p.slot(), start.elapsed().as_micros().min(50_000) as u32);
+        if let Some(longest) = LONGEST.get() {
+            longest.ran(p, average);
+        }
     }
     ORDER.complete(task);
     result
 }
 
 pub fn install(hash: &str, base: usize) {
-    let order = std::env::var("JAXE_SUBRENDER_ORDER").as_deref() == Ok("1");
+    let asked = std::env::var("JAXE_SUBRENDER_ORDER");
+    let longest = asked.as_deref() == Ok("longest");
+    let order = longest || asked.as_deref() == Ok("1");
     if !order && !crate::recording::wanted() {
         return;
+    }
+    if longest {
+        LONGEST.get_or_init(Longest::default);
     }
     let Some(phases) = jaxe_game::hooks::hooks(hash).and_then(|h| h.render_phases) else {
         return;
@@ -213,7 +254,7 @@ pub fn install(hash: &str, base: usize) {
             return;
         }
     }
-    tracing::info!("recording workers prefer long ready phases with one promotion at a time");
+    tracing::info!(longest, "recording workers prefer long ready phases with one promotion at a time");
 }
 
 #[cfg(test)]
@@ -243,6 +284,39 @@ mod tests {
             order.choose(&mut ring, at(1), 4, weight);
             assert_eq!(ring[at(2)], 4);
         }
+    }
+
+    /// A frame as the title queues it: a job of 4 ms is there before the longest, of 9.
+    #[test]
+    fn the_longest_does_not_wait_for_a_shorter_one_that_went_ahead() {
+        let weight = |t| [0, 500, 500, 4_000, 9_000, 8_500][t];
+        let first = |longest: Option<&Longest>| {
+            let cost = |t| longest.map_or(weight(t), |l| l.cost(weight(t)));
+            let (order, mut ring) = (Order::new(), [0; RING]);
+            ring[1..4].copy_from_slice(&[1, 2, 3]);
+            order.choose(&mut ring, 0, 3, cost);
+            let ahead = ring[1];
+            // The title's order has its turn, and the longest comes.
+            order.choose(&mut ring, 1, 2, cost);
+            ring[4..6].copy_from_slice(&[2, 4]);
+            order.choose(&mut ring, 3, 2, cost);
+            (ahead, ring[4])
+        };
+        let longest = Longest::default();
+        for t in 1..5 {
+            longest.ran(Phase(t as u64), weight(t));
+        }
+        // As it is with 1: the shorter one has the place.
+        assert_eq!(first(None), (3, 2));
+        assert_eq!(first(Some(&longest)), (1, 4));
+        // One about as long may go too. The longest is shorter in another street, or is not there any more.
+        assert_eq!((longest.cost(weight(5)), longest.cost(weight(3))), (8_500, 0));
+        longest.ran(Phase(4), 4_100);
+        assert_eq!(longest.cost(weight(3)), 4_000);
+        for _ in 0..=Longest::GONE {
+            longest.ran(Phase(1), 500);
+        }
+        assert_eq!(longest.cost(500), 500);
     }
 
     #[test]
@@ -320,7 +394,7 @@ mod tests {
         };
         const CHILD: &str = "JAXE_TEST_PHASE_ORDER_CHILD";
         let Ok(child) = std::env::var(CHILD) else {
-            for (order, times, placed) in [("0", "0", "false false"), ("0", "1", "true false"), ("1", "0", "true true")] {
+            for (order, times, placed) in [("0", "0", "false false"), ("0", "1", "true false"), ("1", "0", "true true"), ("longest", "0", "true true")] {
                 let output = std::process::Command::new(std::env::current_exe().unwrap())
                     .args(["--exact", "phase_order::tests::the_order_is_changed_only_where_asked_and_a_job_is_timed_without"])
                     .envs([(CHILD, placed), ("JAXE_SUBRENDER_ORDER", order), ("JAXE_RECORD_TIMES", times)])
@@ -358,6 +432,7 @@ mod tests {
                 (at as *const [u8; 5], site.bytes)
             });
             install(hash, base);
+            assert_eq!(LONGEST.get().is_some(), std::env::var("JAXE_SUBRENDER_ORDER").as_deref() == Ok("longest"));
             if QUEUE.get().is_some() {
                 assert_eq!(run(0, 1, 2), 1);
                 assert_eq!(crate::recording::told(), None);

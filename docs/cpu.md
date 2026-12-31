@@ -171,6 +171,8 @@ submission order and affinity unchanged. The upstream result used a CPU
 affinity restriction. Jaxe makes no such restriction. These are candidate
 settings for local comparison, with no guaranteed frame-rate gain.
 
+`JAXE_SUBRENDER_ORDER=longest` keeps the one place ahead for the frame's longest job and those of at least seven eighths of its time. The longest, usually the lighting, comes into the queue some milliseconds after the first jobs. With `1` it can find a job of 3 ms in that place and wait behind it. Everything else is as with `1`: one job ahead at a time, and the next one by the title's order. No launcher sets it, and it is not measured yet. `JAXE_RECORD_TIMES=1` tells when each phase begins and which ends last ([frame lab](frame-lab.md)).
+
 To keep the previous behavior for one addition, use `auto` for helper
 priority, `highest` for submit priority, `1` for the title limit or `0`
 for recording order. An explicit recording priority overrides automatic
