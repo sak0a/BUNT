@@ -44,7 +44,7 @@ use windows_sys::Win32::System::Threading::{
     GetCurrentThread, GetCurrentThreadId, TLS_OUT_OF_INDEXES, TlsAlloc, TlsGetValue, TlsSetValue,
 };
 
-use crate::crash::{Aligned16, locate};
+use crate::crash::locate;
 
 /// The watched words' offsets in the title's thread-local block.
 const WORDS: [usize; 3] = [0x188, 0x198, 0x1a8];
@@ -188,6 +188,10 @@ fn title_block() -> Option<usize> {
     let block = unsafe { ((array + index as usize * 8) as *const usize).read() };
     (block != 0).then_some(block)
 }
+
+/// A `CONTEXT` at the 16-byte alignment `GetThreadContext` needs.
+#[repr(C, align(16))]
+struct Aligned16(CONTEXT);
 
 /// Reads the calling thread's debug registers; `None` if that fails.
 fn debug_registers() -> Option<Aligned16> {

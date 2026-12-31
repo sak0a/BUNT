@@ -844,6 +844,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_TEST_TITLE` | [patches.rs](../crates/jaxe-ultrawide/src/patches.rs) |
 | `JAXE_TEST_TOP_MB` | [texheap.rs](../crates/jaxe-gpu/src/texheap.rs) |
 | `JAXE_TEST_TURNS_CHILD` | [tests.rs](../crates/jaxe-gpu/src/turns/tests.rs) |
+| `JAXE_TEST_UNWIND_APART` | [unwind_tests.rs](../crates/jaxe-loader/src/crash/unwind_tests.rs) |
 | `JAXE_TEST_USAGE_RETRY` | [created.rs](../crates/jaxe-gpu/src/pipeline/created.rs) |
 | `JAXE_TEST_VENDOR` | [fog_reconstruction.rs](../crates/jaxe-shader/tests/fog_reconstruction.rs) |
 | `JAXE_TEST_VIGNETTE` | [screenfx.rs](../crates/jaxe-hle/src/screenfx.rs) |
