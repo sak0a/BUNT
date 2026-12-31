@@ -91,6 +91,8 @@ fn variant(shader: &Shader, trial: Waxman) -> Option<Arc<Shader>> {
         ray_miss: false,
         translated: OnceLock::from(Some(translation)),
         quad: OnceLock::new(),
+        no_zero: false,
+        plain: OnceLock::new(),
     }))
 }
 

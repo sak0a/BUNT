@@ -1042,9 +1042,27 @@ pub mod nvidia {
     pub fn on(mend: u32) -> bool {
         #[cfg(test)]
         if let Some(mends) = TEST.get() {
-            return mends & mend != 0;
+            return mends & !OFF_HERE.get() & mend != 0;
         }
-        ON.load(Ordering::Acquire) & mend != 0
+        ON.load(Ordering::Acquire) & mend != 0 && OFF_HERE.get() & mend == 0
+    }
+
+    thread_local! {
+        static OFF_HERE: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
+    }
+
+    /// Until this is dropped `mend` is off on its thread.
+    pub struct Without(u32);
+
+    /// For the translation of one program, and its key, without `mend`.
+    pub fn without(mend: u32) -> Without {
+        Without(OFF_HERE.replace(OFF_HERE.get() | mend))
+    }
+
+    impl Drop for Without {
+        fn drop(&mut self) {
+            OFF_HERE.set(self.0);
+        }
     }
 
     #[cfg(test)]

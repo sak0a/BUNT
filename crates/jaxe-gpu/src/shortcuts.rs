@@ -37,9 +37,12 @@ pub(crate) enum Cut {
     MeshIndirect,
     /// A mesh dispatch past 65,535 groups was cut there.
     MeshMost,
+    /// An NVIDIA pipeline had no room for the zero word: one or both of its programs may read
+    /// an older draw's values (`crate::pipeline::zero_word`).
+    ZeroWord,
 }
 
-const N: usize = Cut::MeshMost as usize + 1;
+const N: usize = Cut::ZeroWord as usize + 1;
 static COUNTS: [AtomicU64; N] = [const { AtomicU64::new(0) }; N];
 
 pub(crate) fn count(what: Cut) {
@@ -77,6 +80,7 @@ pub(crate) fn report() {
         mesh_rows_left_out = counted(MeshRows),
         mesh_indirect_left_out = counted(MeshIndirect),
         mesh_groups_cut = counted(MeshMost),
+        zero_words_left_out = counted(ZeroWord),
         "shortcuts since the start"
     );
     let [met, unmet, us, most] = WAITED.each_ref().map(|n| n.load(Relaxed));

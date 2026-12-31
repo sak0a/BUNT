@@ -1366,6 +1366,14 @@ fn an_nvidia_cards_mends_key_the_programs_they_change_and_no_other_cards() {
     // s_branch to itself, s_cbranch_scc1 back over an s_nop; s_branch over an s_nop.
     let (loops, line) = ([[0xbf82_ffff, END, END], [S_NOP, 0xbf85_fffe, END]], [0xbf82_0001, S_NOP, END]);
     let every = nvidia::USER_ZERO | nvidia::SPLIT_LOOPS;
+    // A program made without the zero word, as where a pipeline has no room for it, has the key
+    // of one that never had it, and only while it is made.
+    let zero = || key(nvidia::USER_ZERO, HwStage::Ps, false, &line);
+    let had = zero();
+    let plain = nvidia::without(nvidia::USER_ZERO);
+    assert_eq!((zero(), key(every, HwStage::Cs, true, &loops[0]).is_some()), (None, true));
+    drop(plain);
+    assert!(had.is_some() && zero() == had);
     for stage in [HwStage::Vs, HwStage::Ps, HwStage::Ms, HwStage::Cs] {
         let graphics = stage != HwStage::Cs;
         for wave64 in [false, true] {

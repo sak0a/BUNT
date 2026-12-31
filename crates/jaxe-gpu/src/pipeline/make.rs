@@ -591,6 +591,8 @@ impl Pending {
                     ray_miss: s.ray_miss,
                     translated: OnceLock::new(),
                     quad: OnceLock::new(),
+                    no_zero: false,
+                    plain: OnceLock::new(),
                 })
             }).collect();
             if left_out(&shaders).is_some() || super::skipped_shader(&shaders).is_some() {

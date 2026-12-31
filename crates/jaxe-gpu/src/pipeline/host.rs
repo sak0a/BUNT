@@ -1712,6 +1712,15 @@ impl HostPipeline {
             stage.prepare_reads();
             bound.push(stage);
         }
+        if compute.is_none() {
+            let programs: Vec<_> = stages
+                .iter()
+                .map(|&(s, _, quad)| Some((s, translation(s, quad)?)))
+                .collect::<Option<_>>()?;
+            if let Some(shaders) = super::zero_word::instead(shaders, &programs, &params) {
+                return Self::build(&shaders, g, quad, dynamic);
+            }
+        }
         let (root, root_blob) =
             match root_signature(&host.device, &params, &samplers, compute.is_some()) {
                 Ok(root) => root,
