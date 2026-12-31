@@ -2872,6 +2872,102 @@ mod tests {
         *state() = None;
     }
 
+    /// The pager as the title drives it, with every part of `JAXE_KEEP_MEMORY` on, the real thread and two more that give
+    /// everything back: what a chunk was written with is there at its release, but for pages told no longer needed.
+    #[test]
+    fn the_whole_pager_loses_no_page_that_is_in_use() {
+        use windows_sys::Win32::System::Memory::{MEM_RESERVE, PAGE_READWRITE, VirtualAlloc};
+        if crate::host::test_card::apart_with(&[("JAXE_KEEP_MEMORY", "1")]) {
+            return;
+        }
+        struct Done<'a>(&'a std::sync::atomic::AtomicBool);
+        impl Drop for Done<'_> {
+            fn drop(&mut self) {
+                self.0.store(true, Relaxed);
+            }
+        }
+        let _serial = title_of_statics(0, 3900 * MIB);
+        const PAGES: usize = 1024;
+        // SAFETY: a new reservation, watched as the arena is (`MEM_WRITE_WATCH`), which goes with the process.
+        let base = unsafe { VirtualAlloc(std::ptr::null(), PAGES * PAGE, MEM_RESERVE | 0x20_0000, PAGE_READWRITE) } as usize;
+        assert_ne!(base, 0);
+        crate::keepmem::STREAMED.open(base, PAGES * PAGE);
+        crate::keepmem::TEXTURES.open(base, PAGES * PAGE);
+        *state() = Some(State::new(base, PAGES as u32));
+        crate::keepmem::start();
+        let done = &std::sync::atomic::AtomicBool::new(false);
+        let mut seed = 11u64;
+        let mut next = |below: usize| {
+            seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+            (seed >> 33) as usize % below
+        };
+        // The offsets looked at in a chunk of `len` bytes: every page, and the last byte.
+        let offsets = |len: usize| (0..len).step_by(4096).chain([len - 1]);
+        let mut made = 0;
+        std::thread::scope(|scope| {
+            for bound in [0, 8 * MIB] {
+                scope.spawn(move || {
+                    while !done.load(Relaxed) {
+                        crate::keepmem::STREAMED.step(bound);
+                        crate::keepmem::TEXTURES.step(bound);
+                    }
+                });
+            }
+            let _done = Done(done);
+            // Maps handed out: their chunks (address, bytes, the pages told no longer needed) and what was written there.
+            let mut live: Vec<(Vec<u8>, Vec<(usize, usize, std::ops::Range<usize>)>, u8)> = Vec::new();
+            for round in 0..25_000 {
+                if live.len() > 40 || (!live.is_empty() && next(2) == 0) {
+                    let (mut map, chunks, byte) = live.swap_remove(next(live.len()));
+                    for (at, len, dead) in chunks {
+                        for off in offsets(len).filter(|off| !dead.contains(&(off / 4096))) {
+                            // SAFETY: the chunk's memory, still handed out.
+                            let found = unsafe { ((at + off) as *const u8).read_volatile() };
+                            assert_eq!(found, byte, "round {round}: {off:#x} of {len:#x} bytes");
+                        }
+                    }
+                    // SAFETY: a map that was handed out.
+                    unsafe { free_map(map.as_mut_ptr()) };
+                    continue;
+                }
+                let sizes: Vec<u64> = (0..1 + next(3))
+                    .map(|_| match next(3) {
+                        0 => 4096 * (1 + next(15) as u64),
+                        1 => BIG + next(200_000) as u64,
+                        _ => BIG + next(3 << 20) as u64,
+                    })
+                    .collect();
+                let mut map = map_of(&sizes);
+                // SAFETY: a map of the title's shape. (Refused where the arena is full.)
+                if !unsafe { alloc_map(map.as_mut_ptr()) } {
+                    continue;
+                }
+                made += 1;
+                let byte = (round % 251 + 1) as u8;
+                let mut chunks = Vec::new();
+                for (i, &size) in sizes.iter().enumerate() {
+                    let at = usize::from_le_bytes(map[24 + 24 * i..32 + 24 * i].try_into().unwrap());
+                    let len = size as usize;
+                    // SAFETY: the memory handed out.
+                    offsets(len).for_each(|off| unsafe { ((at + off) as *mut u8).write_volatile(byte) });
+                    let pages = len / 4096;
+                    let dead = if next(2) == 0 {
+                        let a = next(pages);
+                        let b = a + 1 + next(pages - a);
+                        crate::streamed::give_up(&[(at + a * 4096, at + b * 4096)], &[(at, len)]);
+                        a..b
+                    } else {
+                        0..0
+                    };
+                    chunks.push((at, len, dead));
+                }
+                live.push((map, chunks, byte));
+            }
+        });
+        assert!(made > 5_000, "{made}");
+        *state() = None;
+    }
+
     /// A slot given back while a storage read still writes it is not handed
     /// out again before the read is done, though a neighbour keeps its page;
     /// one that no read writes is, at once.
