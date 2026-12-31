@@ -16,6 +16,12 @@ pub(crate) enum Cut {
     RaysUnbuilt,
     /// One got the empty top level for an address that is none of the title's.
     RaysEmpty,
+    /// One was recorded ahead of the first build of the top level it traces and runs behind
+    /// it on the card, as on the console (`crate::rt::fresh`). No loss.
+    RaysAhead,
+    /// Of those, one submitted before any build of it was: its rays find an empty top level, as
+    /// they would on the console.
+    RaysFirst,
     /// A present found its queue at a wait that was not met (`crate::queue`).
     PresentHeld,
     /// The queue ran past a memory value nothing had stored or was to store.
@@ -70,6 +76,8 @@ pub(crate) fn report() {
         quad_masks_left_out = counted(QuadWhole),
         rays_left_out_before_a_build = counted(RaysUnbuilt),
         rays_given_nothing = counted(RaysEmpty),
+        rays_ahead_of_a_build = counted(RaysAhead),
+        rays_before_any_build = counted(RaysFirst),
         presents_at_a_wait = counted(PresentHeld),
         values_passed = counted(ValuePassed),
         fences_passed = counted(FencePassed),

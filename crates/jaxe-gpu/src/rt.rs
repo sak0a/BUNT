@@ -98,6 +98,7 @@
 //! instance array).
 
 pub(crate) mod current;
+pub(crate) mod fresh;
 mod static_reuse;
 mod prebuild_cache;
 mod shrink;
@@ -186,6 +187,9 @@ struct Ready {
     positions: Pass,
     /// The empty top level (built and run before anything could bind it).
     empty: ID3D12Resource,
+    /// Its bytes, and the scratch it took: for those at the start of the title's blocks ([`fresh`]).
+    empty_len: u64,
+    empty_scratch: ID3D12Resource,
     /// The sites' counters (`jaxe_shader::emit::sites::RT_COUNTS` dwords), then the
     /// instance misses: written by shaders, read here.
     counts: ID3D12Resource,
@@ -331,12 +335,14 @@ fn make_ready() -> Option<Ready> {
     crate::host::name(&counts, || "host ray tracing counts".into());
     // SAFETY: the mapping of a buffer of that many bytes.
     unsafe { std::ptr::write_bytes(data, 0, dwords as usize * 4) };
-    let empty = make_empty(host, &device)?;
+    let (empty, empty_len, empty_scratch) = make_empty(host, &device)?;
     Some(Ready {
         device,
         decode,
         positions,
         empty,
+        empty_len,
+        empty_scratch,
         counts,
         counts_data: data as usize,
         copies,
@@ -986,13 +992,12 @@ const X_WITHOUT: usize = 8;
 const X_ARRAYS_MOVED: usize = 9;
 static POS: [AtomicU64; 10] = [const { AtomicU64::new(0) }; 10];
 
-/// The empty top level, built on a list of ours and run now.
-fn make_empty(host: &'static crate::host::Host, device: &ID3D12Device5) -> Option<ID3D12Resource> {
-    let inputs = D3D12_BUILD_RAYTRACING_ACCELERATION_STRUCTURE_INPUTS {
-        Type: D3D12_RAYTRACING_ACCELERATION_STRUCTURE_TYPE_TOP_LEVEL,
-        DescsLayout: D3D12_ELEMENTS_LAYOUT_ARRAY,
-        ..Default::default()
-    };
+/// The empty top level, built on a list of ours and run now, its bytes and its scratch.
+fn make_empty(
+    host: &'static crate::host::Host,
+    device: &ID3D12Device5,
+) -> Option<(ID3D12Resource, u64, ID3D12Resource)> {
+    let inputs = fresh::inputs();
     let mut info = D3D12_RAYTRACING_ACCELERATION_STRUCTURE_PREBUILD_INFO::default();
     // SAFETY: plain inputs, no descriptions.
     unsafe { device.GetRaytracingAccelerationStructurePrebuildInfo(&inputs, &mut info) };
@@ -1025,7 +1030,7 @@ fn make_empty(host: &'static crate::host::Host, device: &ID3D12Device5) -> Optio
     list.keep(&scratch);
     list.close();
     host.execute(&[&list]);
-    Some(structure)
+    Some((structure, info.ResultDataMaxSizeInBytes, scratch))
 }
 
 /// A device-local buffer that shaders may write, starting in `state`; `what` it is for, as
@@ -1410,6 +1415,9 @@ static MAP: Mutex<Option<Structures>> = Mutex::new(None);
 struct Structures {
     by_name: BTreeMap<u64, Structure>,
     changed: BTreeSet<u64>,
+    /// The names a top level was recorded at since their block was made: what is there is no
+    /// longer the empty one it began with ([`fresh`]), also once the record has ended.
+    begun: BTreeSet<u64>,
 }
 
 impl std::ops::Deref for Structures {
@@ -1490,6 +1498,9 @@ fn put(m: &mut Structures, at: u64, s: Structure) {
     let new = bottom(&s);
     #[cfg(feature = "diagnostics")]
     with(&ENDED, |e| e.remove(&at));
+    if s.top && !m.begun.contains(&at) {
+        m.begun.insert(at);
+    }
     let old = m.by_name.insert(at, s);
     let old = old.as_ref().and_then(bottom);
     // (Also where the instance pass reads the same of both, which calls for no new table: the
@@ -1987,7 +1998,8 @@ fn unbuilt_rt_guard_defaults_and_ranges() {
 }
 
 /// The host GPU address of the top level a structure view names, for a translated query
-/// (`draw.rs`): the host structure mapped at `title`, else our empty one unless the guard drops it. Kept alive with
+/// (`draw.rs`): the host structure mapped at `title`, or the address all the same where its first build is still to be
+/// recorded ([`ahead_of_its_build`]), else our empty one unless the guard drops it. Kept alive with
 /// what it holds until `list` is reset. `None` before [`Ready`] is made: the dispatch is
 /// dropped. Counted for the program `hash` (as logs name it), whose structure view `view`
 /// (its slot: `sites::view_slot` for a program of the table, the `k` a replacement's
@@ -2033,28 +2045,14 @@ pub(crate) fn structure(
         // SAFETY: the empty TLAS stays live through the recording.
         return Some((unsafe { ready.empty.GetGPUVirtualAddress() }, pool));
     }
-    if let Some(title) = title
-        && let Some(s) = map().as_ref().and_then(|m| m.get(&title)).filter(|s| s.top)
-    {
-        list.keep(&s.resource);
-        keep_span(list, &s.span);
-        if let Some(holds) = &s.holds {
-            keep_holds(list, holds);
+    if let Some(title) = title.filter(|&at| at != 0) {
+        // (Looked for once more: another thread may record its first build in between.)
+        let found = recorded_top(list, title, hash, view, pool)
+            .or_else(|| ahead_of_its_build(list, title, hash, view, pool))
+            .or_else(|| recorded_top(list, title, hash, view, pool));
+        if found.is_some() {
+            return found;
         }
-        if let Some(r) = &s.ranges {
-            list.hold(Box::new(r.clone()));
-        }
-        let array = match &s.range {
-            Some(r) => {
-                list.hold(Box::new(r.clone()));
-                pool + r.at
-            }
-            None => pool,
-        };
-        current::bind(list, s, hash, view);
-        crate::lighting_probe::ray_status(hash, Some(view), "built");
-        count(hash, P_BOUND_HOST);
-        return Some((s.gpu, array));
     }
     if drop_unbuilt()
         && let Some(at) = title.filter(|&at| at != 0 && in_structure_memory(at))
@@ -2072,6 +2070,93 @@ pub(crate) fn structure(
     count(hash, P_BOUND_EMPTY);
     // SAFETY: a live buffer.
     Some((unsafe { ready.empty.GetGPUVirtualAddress() }, pool))
+}
+
+/// [`structure`]'s answer for the top level recorded at `title`, if there is one.
+fn recorded_top(list: &HostList, title: u64, hash: &str, view: u32, pool: u64) -> Option<(u64, u64)> {
+    let m = map();
+    let s = m.as_ref()?.get(&title).filter(|s| s.top)?;
+    list.keep(&s.resource);
+    keep_span(list, &s.span);
+    if let Some(holds) = &s.holds {
+        keep_holds(list, holds);
+    }
+    if let Some(r) = &s.ranges {
+        list.hold(Box::new(r.clone()));
+    }
+    let array = match &s.range {
+        Some(r) => {
+            list.hold(Box::new(r.clone()));
+            pool + r.at
+        }
+        None => pool,
+    };
+    current::bind(list, s, hash, view);
+    crate::lighting_probe::ray_status(hash, Some(view), "built");
+    count(hash, P_BOUND_HOST);
+    Some((s.gpu, array))
+}
+
+/// [`structure`]'s answer for the top level `title` while no build there was ever recorded: the
+/// address itself, and the place of its instance array, which every build there writes
+/// ([`array_at`]). The card's order says what the rays find: the build the title submitted ahead
+/// of them, though its list is recorded after this one, or the empty top level the block began
+/// with ([`fresh`]), as on the console, where the title's programs do not walk an empty root.
+fn ahead_of_its_build(list: &HostList, title: u64, hash: &str, view: u32, pool: u64) -> Option<(u64, u64)> {
+    let claim = AWAITED.claim(title);
+    let (fresh, bytes) = begins_with(title)?;
+    // For every count the title can build there, as its first build takes it.
+    if most_instances(bytes) == 0 {
+        return None;
+    }
+    let array = array_in(title, 16, || bytes)?;
+    let at = pool + array.at;
+    fresh.keep(list);
+    list.hold(Box::new(array));
+    pin_at_submission(list, claim);
+    crate::shortcuts::count(crate::shortcuts::Cut::RaysAhead);
+    crate::lighting_probe::ray_status(hash, Some(view), "ahead_of_its_build");
+    count(hash, P_BOUND_HOST);
+    Some((title, at))
+}
+
+/// The empty top level of ours that stands at `title`, a block's own address where no build was
+/// recorded yet, and the bytes of the block.
+fn begins_with(title: u64) -> Option<(Arc<fresh::Fresh>, u64)> {
+    let begins = blocks()
+        .by_gpu
+        .get(&title)
+        .filter(|b| !b.arena)
+        .and_then(|b| Some((b.fresh.clone()?, b.len)))?;
+    let begun = map().as_ref().is_some_and(|m| m.begun.contains(&title));
+    (!begun).then_some(begins)
+}
+
+/// What the card needs to trace a top level: its buffer, the span of its bytes, the bottom levels
+/// it holds, their copies, and its instance array.
+type Needs =
+    (ID3D12Resource, Option<Arc<Span>>, Option<Arc<Holds>>, Option<Arc<Ranges>>, Option<Arc<Range>>);
+
+static AWAITED: fresh::Awaited<Needs> = fresh::Awaited::new();
+
+/// As `list` is submitted, what the build at `title` that was submitted last by then needs is kept
+/// until the submission has finished: `list` was recorded before it and could not keep it. With
+/// none submitted the rays go to the empty top level, counted.
+fn pin_at_submission(list: &HostList, claim: fresh::Claim<Needs>) {
+    list.defer_host(move || match claim.now() {
+        Some(needs) => crate::host::retire(needs),
+        None => crate::shortcuts::count(crate::shortcuts::Cut::RaysFirst),
+    });
+}
+
+/// The top level at `dest` was recorded on `l`, and its record is in place: lists recorded ahead of
+/// its first build find what it needs from `l`'s submission on. (A list that claims `dest` after
+/// this has looked for the record behind its claim, [`begins_with`].)
+fn tell_awaiting(l: &HostList, dest: u64, needs: impl FnOnce() -> Needs) {
+    if AWAITED.awaits(dest) {
+        let needs = needs();
+        l.defer_host(move || AWAITED.submitted(dest, &needs));
+    }
 }
 
 // ---- the prebuilt structures' buffers ----
@@ -2270,8 +2355,9 @@ struct Block {
     /// buffer's chunk).
     width: u64,
     /// The title's arena lies over it (seen when a build or copy was given a range of it).
-    #[cfg_attr(not(feature = "diagnostics"), allow(dead_code))]
     arena: bool,
+    /// The empty top level it begins with.
+    fresh: Option<Arc<fresh::Fresh>>,
 }
 
 /// The blocks alive by card address, and the addresses of blocks the title's own function made
@@ -2358,10 +2444,13 @@ fn structure_buffer(
 /// ([`ready`]), and where no buffer could be made: rather than a null the title breaks on,
 /// title memory, in which every build is then refused as in no block of ours (counted, said
 /// once), and whose free is the title's.
+///
+/// The block begins with an empty top level, which is in the queue before the title has the
+/// address ([`fresh`]).
 pub(crate) fn block(size: u64, title: impl FnOnce(u64) -> u64) -> u64 {
-    if ready().is_none() {
+    let Some(ready) = ready() else {
         return title(size);
-    }
+    };
     let Some((resource, sparse)) = structure_buffer(size, "ray tracing structure memory", true)
     else {
         C[C_BLOCKS_TITLE].fetch_add(1, Ordering::Relaxed);
@@ -2384,6 +2473,7 @@ pub(crate) fn block(size: u64, title: impl FnOnce(u64) -> u64) -> u64 {
     });
     // SAFETY: a live buffer.
     let (gpu, width) = unsafe { (resource.GetGPUVirtualAddress(), resource.GetDesc().Width) };
+    let fresh = fresh::begin(ready.empty_len, &resource, sparse.as_ref(), gpu, width);
     blocks().by_gpu.insert(
         gpu,
         Block {
@@ -2392,6 +2482,7 @@ pub(crate) fn block(size: u64, title: impl FnOnce(u64) -> u64) -> u64 {
             len: size,
             width,
             arena: false,
+            fresh,
         },
     );
     C[C_BLOCKS_MADE].fetch_add(1, Ordering::Relaxed);
@@ -2441,6 +2532,8 @@ pub(crate) fn freed(at: u64) -> bool {
         let ended_here: Vec<(u64, Structure)> = {
             let mut m = map();
             m.as_mut().map_or_else(Vec::new, |m| {
+                // (The next block may have the address.)
+                m.begun.remove(&at);
                 let names: Vec<u64> = m.range(at..at + block.len).map(|(&a, _)| a).collect();
                 names
                     .into_iter()
@@ -2589,10 +2682,11 @@ fn block_counts() -> (u64, u64, u64, u64) {
 // Title view-heap slots that hold a structure view show, at the same host index, the host top
 // level at that view's address: for programs that pick their structure from the heap by an
 // index they read from memory. A top level's name is its card address and never changes, so
-// a slot shows our empty top level until the first build there has run ([`Remake`], once per
-// top level), and that address from then on; a build afterwards is in place and changes only
-// what the slot keeps ([`shown_built`]). (Before the first build the address holds no
-// structure D3D12 may trace; the title's window test leaves the view's address as it is.)
+// a slot shows that address from the start: until the first build there has run ([`Remake`], once
+// per top level) the empty one the block began with stands there ([`fresh`]), or, where it has
+// none, the slot shows our own empty one so long. A build afterwards is in place and changes only
+// what the slot keeps ([`shown_built`]). (The title's window test leaves the view's address as it
+// is.)
 
 /// A top level, as a heap slot shows it and keeps it: its buffer, the span of its bytes in a
 /// reserved block, and the bottom levels it holds.
@@ -2695,23 +2789,28 @@ const H_NONE_SHOWN: usize = 4;
 static H: [AtomicU64; 5] = [const { AtomicU64::new(0) }; 5];
 
 /// Makes the host slot at `at` for the title slot `handle`, which holds a structure view of the
-/// top level at `title`: a structure view of the newest top level built there, else of our empty
-/// one. What the slot keeps; `None` before [`Ready`] is made (the slot is made null, and made
+/// top level at `title`: a structure view of the newest top level built there, else of the address
+/// where its first build will lie ([`fresh`]), else of our empty one. What the slot keeps; `None` before [`Ready`] is made (the slot is made null, and made
 /// again at the first bind of a program that reads it).
 pub(crate) fn show(
     handle: u64,
     title: u64,
     at: D3D12_CPU_DESCRIPTOR_HANDLE,
 ) -> Option<ID3D12Resource> {
+    // (The blocks' and the record's locks are let go of before the slots' is taken.)
+    let begins = begins_with(title);
     let mut s = heap_slots();
     let s = s.get_or_insert_with(Slots::default);
     let shown = s.built.get(&title).cloned().or_else(|| {
-        made().map(|r| Shown {
+        made().map(|r| match begins {
+            Some((f, _)) => Shown { resource: f.resource.clone(), gpu: title, span: f.span.clone(), holds: None },
+            None => Shown {
             resource: r.empty.clone(),
             // SAFETY: a live buffer.
             gpu: unsafe { r.empty.GetGPUVirtualAddress() },
             span: None,
             holds: None,
+            },
         })
     });
     let Some(shown) = shown else {
@@ -2743,8 +2842,8 @@ pub(crate) fn show(
 
 /// The top level at `dest` was built on `l` into `gpu` (its name), its bytes' span `span`: if
 /// the slots of `dest` do not show it yet (its first build), they show it once `l`'s
-/// submission has finished ([`Remake`]), the empty top level until then; else they keep what
-/// it holds now.
+/// submission has finished ([`Remake`]), or keep what it holds from then on where they show
+/// the address already; else they keep what it holds now.
 fn shown_built(
     l: &HostList,
     dest: u64,
@@ -2819,6 +2918,13 @@ impl Drop for Remake {
                 return;
             }
             let gpu = shown.gpu;
+            // The slots that show the address already, for what stood there before the first
+            // build ([`fresh`]), keep what the build holds from here on.
+            for (_, now) in s.by_handle.values_mut().filter(|(entry, _)| entry.title == self.dest) {
+                if let Some(now) = now.as_mut().filter(|n| n.gpu == gpu) {
+                    crate::host::retire(std::mem::replace(now, shown.clone()));
+                }
+            }
             if let Some(old) = s.built.insert(self.dest, shown) {
                 crate::host::retire(old);
             }
@@ -2908,14 +3014,21 @@ pub(crate) fn heap_structures(list: &HostList, hash: &str) -> bool {
         }
     }
     if let Some(m) = map().as_ref() {
-        for title in &titles {
-            if let Some(s) = m.get(title).filter(|s| s.top) {
-                list.keep(&s.resource);
-                keep_span(list, &s.span);
-                if let Some(holds) = &s.holds {
-                    keep_holds(list, holds);
-                }
+        titles.retain(|title| {
+            let Some(s) = m.get(title).filter(|s| s.top) else { return true };
+            list.keep(&s.resource);
+            keep_span(list, &s.span);
+            if let Some(holds) = &s.holds {
+                keep_holds(list, holds);
             }
+            false
+        });
+    }
+    // Those with no build recorded yet, but that may have one by the time this list runs.
+    for title in titles {
+        let claim = AWAITED.claim(title);
+        if begins_with(title).is_some() {
+            pin_at_submission(list, claim);
         }
     }
     if shown == 0 {
@@ -3649,6 +3762,9 @@ pub(crate) fn copied(list: usize, dest: u64, source: u64, mode: u32) {
         if top {
             current::build(l, gpu, range.as_ref(), &holds, &ranges, from_range.as_ref().map(|r| (from_gpu, r)));
         }
+        let needs: Option<Needs> = top.then(|| {
+            (resource.clone(), span.clone(), holds.clone(), ranges.clone(), range.clone())
+        });
         put(
             m,
             dest,
@@ -3669,6 +3785,9 @@ pub(crate) fn copied(list: usize, dest: u64, source: u64, mode: u32) {
                 updated,
             },
         );
+        if let Some(needs) = needs {
+            tell_awaiting(l, dest, || needs);
+        }
         C[C_COPIES].fetch_add(1, Ordering::Relaxed);
         #[cfg(feature = "diagnostics")]
         if top {
@@ -5709,6 +5828,10 @@ fn record_jobs(ready: &Ready, l: &HostList, mut jobs: Vec<Job>, rehydrate: bool)
     for (dest, resource, gpu, span, holds, index, ranges) in &tops {
         current::build(l, *gpu, jobs[*index].array.as_ref(), holds, ranges, None);
         shown_built(l, *dest, resource, *gpu, span, holds);
+        let array = &jobs[*index].array;
+        tell_awaiting(l, *dest, || {
+            (resource.clone(), span.clone(), holds.clone(), ranges.clone(), array.clone())
+        });
     }
     if let (Some((card, bytes)), Some(mapped)) = (&local, &post) {
         // SAFETY: every build is complete before the copy. Both resources
@@ -6103,17 +6226,21 @@ fn instance_array(job: &Job) -> Option<Arc<Range>> {
 }
 
 fn array_at(dest: u64, len: u64) -> Option<Arc<Range>> {
+    // (the title's arena entries take a lock of its own: with none of ours held)
+    array_in(dest, len, || range_at(dest).map_or(0, |r| r.1))
+}
+
+/// The most instances the title can build in a range of `given` bytes ([`TOP_ASKS`]).
+fn most_instances(given: u64) -> u32 {
+    top_asks().range(..=given).map(|(_, &count)| count).max().unwrap_or(0)
+}
+
+/// [`array_at`] for a top level whose range has `given` bytes.
+fn array_in(dest: u64, len: u64, given: impl FnOnce() -> u64) -> Option<Arc<Range>> {
     if let Some(r) = arrays().get(&dest).filter(|r| r.len >= len) {
         return Some(r.clone());
     }
-    // (the title's arena entries take a lock of its own: with none of ours held)
-    let given = range_at(dest).map_or(0, |r| r.1);
-    let most = top_asks()
-        .range(..=given)
-        .map(|(_, &count)| count)
-        .max()
-        .unwrap_or(0);
-    let capacity = (u64::from(most) * 4).max(len);
+    let capacity = (u64::from(most_instances(given())) * 4).max(len);
     if current::enabled() {
         // The size query above must run without our locks. Recheck under
         // the publication lock so parallel first builds share one array.

@@ -14562,6 +14562,36 @@ impl Host {
         self.sends_at.store(value, Ordering::Release);
     }
 
+    /// An empty top level at the start of each of the title's new structure
+    /// blocks (`crate::rt::fresh`), ahead of the lists of submission `number`,
+    /// the first that can build or trace there, and of every later one's: on
+    /// the graphics queue, which the compute queue's go behind from here on
+    /// ([`Host::sends_signal`]). No flight in the air names a block this new.
+    #[cold]
+    fn fresh_levels_send(&self, number: u64, fresh: Vec<std::sync::Arc<crate::rt::fresh::Fresh>>) {
+        let _zone = jaxe_tracy::zone!("empty top levels of new blocks");
+        self.sends_made.store(true, Ordering::Relaxed);
+        let Some((lease, list)) = self.small_list() else {
+            fail(format_args!("no host list for the empty top levels of new structure blocks"));
+        };
+        crate::cardzones::layer(&list, true, "layer: empty top levels of new structure blocks");
+        let sent = crate::rt::fresh::record(&list, &fresh).and_then(|()| {
+            crate::cardzones::layer_close(&list);
+            crate::submitzones::host(|| -> windows::core::Result<()> {
+                // SAFETY: an open list of ours; what it names is held until this submission
+                // has finished.
+                unsafe { list.Close()? };
+                self.layer_execute(&[Some(list.cast()?)]);
+                Ok(())
+            })
+        });
+        if let Err(e) = sent {
+            fail(format_args!("the empty top levels of new structure blocks could not be sent ({e})"));
+        }
+        keep_small(number, (lease, list), Vec::new());
+        retire(fresh);
+    }
+
     /// After a submission's sends to the graphics queue (if it made any):
     /// the graphics queue's fence is signalled behind them, and the value is
     /// what every compute queue submission from here on goes behind
@@ -15926,7 +15956,13 @@ impl Host {
         // Map reserved buffers before the lists that can use them. Geometry
         // mapped on an independent copy queue is covered by behind_copies.
         let ts2 = std::time::Instant::now();
+        // (The title's structure blocks made since the last submission are
+        // taken ahead of the mapping of their memory.)
+        let fresh = crate::rt::fresh::take();
         crate::sparse::send(self);
+        if !fresh.is_empty() {
+            self.fresh_levels_send(this_submission, fresh);
+        }
         SMALL_PARTS[2].fetch_add(ts2.elapsed().as_micros() as u64, Ordering::Relaxed);
         crate::submitzones::to(crate::submitzones::Place::CardBefore);
         let (card, card_order) = self.card_before(runs, flown);
