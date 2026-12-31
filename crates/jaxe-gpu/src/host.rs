@@ -3927,11 +3927,10 @@ fn create() -> windows::core::Result<Host> {
             .ok();
         // AMD (VendorId 0x1002): the AMD-only translation workarounds (BVH builder
         // atomic UAV fences, `jaxe_shader::emit::bvh_fences_enabled`); NVIDIA unaffected.
-        let is_amd = adapter
-            .as_ref()
-            .and_then(|a| a.GetDesc1().ok())
-            .is_some_and(|d| d.VendorId == 0x1002);
+        let vendor = adapter.as_ref().and_then(|a| a.GetDesc1().ok()).map_or(0, |d| d.VendorId);
+        let is_amd = vendor == 0x1002;
         jaxe_shader::emit::set_host_amd(is_amd);
+        crate::nvidia::init(vendor);
         let sun_tile_pack = is_amd
             && !matches!(
                 std::env::var("JAXE_SUN_TILE_PACK").as_deref(),

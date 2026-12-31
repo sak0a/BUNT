@@ -29,6 +29,15 @@
 //!
 //! Containers that differ only around the code share either of the first two keys, so such a
 //! rule holds for each of them; a rule of the third kind is for the one container.
+//!
+//! The marks of NVIDIA cards. A mend of [`crate::native::nvidia`] that changes the lowering puts a
+//! mark into the key of the programs it changes: `nvidia-user-zero-v1`, `nvidia-split-loops-v1`,
+//! `nvidia-split-fma-v1` and `nvidia-road-zero-v1` ([`rules_for`]). The text of the translator does
+//! not tell a changed mend from the one of before, as an older text stands in for it
+//! (`crate::key_sources`). So **once a tester or a player has had a build with a mend, each change
+//! to what it makes raises its mark**, `-v1` to `-v2`. Without that they keep the shaders of before
+//! and nobody sees why the change does nothing. The digests in `by_hash/made_up_tests.rs` say when.
+//! (Replaced code and the forms chosen by hash are in the key by what they are and need no mark.)
 
 use crate::dxbc::{Container, FourCC};
 use crate::ir::Reg;
@@ -64,6 +73,8 @@ pub(crate) fn code_rules(code: &[u8]) -> impl Iterator<Item = &'static Code> {
     code_rules_for(code.len(), code_key(code))
 }
 
+/// Rules that leave out the contact shadows of lamps ([`crate::native::nvidia::LAMP_CONTACT`]).
+const LAMP_CONTACT: &[Code] = include!("by_hash/lamp_contact.rs");
 const FOG_CODE: &[Code] = include!("by_hash/fog.rs");
 mod fog_fix;
 #[cfg(test)]
@@ -361,6 +372,11 @@ pub fn mesh_compute_enabled() -> bool {
         && !super::emulate_mesh()
 }
 
+/// What makes the mesh program of [`MESH_COMPUTE`], as its key takes it.
+pub(crate) fn mesh_compute_texts() -> [&'static str; 2] {
+    [crate::key_sources::keyed("emit/lower.rs", include_str!("lower.rs")), include_str!("mesh_emu.rs")]
+}
+
 fn mesh_compute_program(len: usize, fnv: u64) -> bool {
     MESH_COMPUTE.iter().any(|&(_, l, f)| (l, f) == (len, fnv))
 }
@@ -455,7 +471,8 @@ fn code_rules_for(len: usize, fnv: u64) -> impl Iterator<Item = &'static Code> {
         .chain(LOW_LIGHT_HISTORY)
         .chain(lod_fades().map(|(_, code)| code))
         .chain(solid_cables())
-        .chain(if crate::native::nvidia_4gb() { NVIDIA_TILES } else { &[] })
+        .chain(if nvidia_shadow_tiles() { NVIDIA_TILES } else { &[] })
+        .chain(if lamp_contact_left_out() { LAMP_CONTACT } else { &[] })
         .chain(if fog_enabled() { FOG_CODE } else { &[] })
         .chain(fog_fix::history(len, fnv))
         .chain(sun_tiles::rules(len, fnv))
@@ -522,10 +539,11 @@ fn feed_code(f: &mut Feed, len: usize, fnv: u64) -> bool {
         any = true;
     }
     // Its two makers are not among the native translator's keyed sources as they are now
-    // ([`crate::key_sources`]): this program alone keys their text.
+    // ([`crate::key_sources`]): this program alone keys their text, the lowering's as the key
+    // takes it, so that a change which leaves this program as it was keeps it.
     if mesh_compute_program(len, fnv) && mesh_compute_enabled() {
         f.u64(22);
-        for text in [include_str!("lower.rs"), include_str!("mesh_emu.rs")] {
+        for text in mesh_compute_texts() {
             f.usize(text.len());
             f.0.update(text.as_bytes());
         }
@@ -944,6 +962,10 @@ fn cube_arrays_on() -> bool {
     *ON.get_or_init(|| std::env::var("JAXE_CUBE_ARRAYS").as_deref() != Ok("0"))
 }
 
+/// Programs whose fused multiply-adds are a multiply and an add on an NVIDIA host
+/// ([`crate::native::nvidia::SPLIT_FMA`]).
+const NVIDIA_SPLIT_FMA: &[u64] = include!("by_hash/nvidia_split_fma.rs");
+
 /// The lowering details switched on for one program. The default switches nothing on.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub(super) struct Lowering {
@@ -969,6 +991,8 @@ pub(super) struct Lowering {
     /// [`CUBE_ARRAYS`]: the byte offset of the sample.
     pub cube_array: Option<usize>,
     pub shared_texture_sizes: bool,
+    /// [`NVIDIA_SPLIT_FMA`].
+    pub split_fma: bool,
     /// Table view containing a scalar unsigned UAV: user-data index and table dword.
     pub uint_buffer: Option<(u8, u32)>,
 }
@@ -995,6 +1019,10 @@ fn lowering_of(h: u64) -> Lowering {
             .find(|e| e.0 == h && cube_arrays_on())
             .map(|e| e.1),
         shared_texture_sizes: SHARED_TEXTURE_SIZES.contains(&h),
+        split_fma: {
+            use crate::native::nvidia;
+            nvidia::on(nvidia::SPLIT_FMA) && NVIDIA_SPLIT_FMA.contains(&h)
+        },
         // The shadow and raster classifiers access packed tile flags through R32_UINT.
         uint_buffer: matches!(
             h,
@@ -1020,6 +1048,7 @@ thread_local! {
             bounded_scalar_reads: false,
             cube_array: None,
             shared_texture_sizes: false,
+            split_fma: false,
             uint_buffer: None,
         }) };
 }
@@ -1062,7 +1091,7 @@ pub(super) fn stripped_gone(c: &Container) -> bool {
 }
 
 fn stripped_gone_of(h: u64) -> bool {
-    STRIPPED_GONE.contains(&h) || (crate::native::nvidia_4gb() && NVIDIA_SHADOW_HALVES.contains(&h))
+    STRIPPED_GONE.contains(&h) || (nvidia_shadow_tiles() && NVIDIA_SHADOW_HALVES.contains(&h))
 }
 
 /// The hash `c` is known by, as a number (its 16 hex digits).
@@ -1085,8 +1114,21 @@ pub(super) fn rule(c: &Container) -> Option<Rule> {
 const NVIDIA_SHADOW_PAIRS: &[u64] = include!("by_hash/nvidia_shadow_pairs.rs");
 const NVIDIA_SHADOW_HALVES: &[u64] = include!("by_hash/nvidia_shadow_halves.rs");
 
+/// Whether the tiled shadow programs take the forms made for NVIDIA cards
+/// ([`crate::native::nvidia::SHADOW_TILES`]): their keys hold the form each one takes.
+fn nvidia_shadow_tiles() -> bool {
+    use crate::native::nvidia;
+    nvidia::on(nvidia::SHADOW_TILES)
+}
+
+/// Whether [`LAMP_CONTACT`] applies: `feed_code` keys the programs it changes.
+fn lamp_contact_left_out() -> bool {
+    use crate::native::nvidia;
+    nvidia::on(nvidia::LAMP_CONTACT)
+}
+
 fn rule_of(h: u64) -> Option<Rule> {
-    if crate::native::nvidia_4gb() {
+    if nvidia_shadow_tiles() {
         if NVIDIA_SHADOW_PAIRS.contains(&h) {
             return Some(Rule::LanePairs);
         }
@@ -1133,6 +1175,7 @@ pub fn rules_for(container: &[u8]) -> [u8; 32] {
             f.u32(word);
             any = true;
         }
+        any |= feed_nvidia(&mut f, &program);
     }
     // [`TABLE`], by the code's key
     let r = rules(&c);
@@ -1214,7 +1257,10 @@ pub fn rules_for(container: &[u8]) -> [u8; 32] {
             f.0.update(b"road-protected-sampler-v1");
         }
         f.0.update(b"road-normal-gradients-v1");
-        f.0.update(include_bytes!("bitcode/opt/road.rs"));
+        f.0.update(road_text().as_bytes());
+        if super::lower::user_zero_wanted(crate::native::HwStage::Ps) {
+            f.0.update(b"nvidia-road-zero-v1");
+        }
         any = true;
     }
     any |= fog_fix::feed(h, &mut f);
@@ -1240,6 +1286,129 @@ pub fn rules_for(container: &[u8]) -> [u8; 32] {
     }
 }
 
+/// What makes the road program's normals, as its key takes it.
+pub(crate) fn road_text() -> &'static str {
+    crate::key_sources::of_programs("emit/bitcode/opt/road.rs", include_str!("bitcode/opt/road.rs"))
+}
+
+/// Of [`rules_for`]: what an NVIDIA card's mends ([`crate::native::nvidia`]) change in a program
+/// (its code as stored). Nothing on any other card.
+fn feed_nvidia(f: &mut Feed, program: &crate::NativeProgram) -> bool {
+    use crate::native::nvidia;
+    let mut any = false;
+    // A change to what the lowering or the clean-up makes of these takes the next number.
+    if super::lower::user_zero_wanted(program.stage) {
+        f.0.update(b"nvidia-user-zero-v1");
+        any = true;
+    }
+    // (Of the programs with a loop only those change whose halves meet: 176 of 1,151 with 64
+    // lanes, Jaxe 9327d52c.)
+    if nvidia::on(nvidia::SPLIT_LOOPS)
+        && program.stage == crate::native::HwStage::Cs
+        && program.wave64
+        && jumps_back(&program.code)
+    {
+        f.0.update(b"nvidia-split-loops-v1");
+        any = true;
+    }
+    any
+}
+
+/// Whether `code` may have a loop: a branch (`s_branch` or an `s_cbranch_*`) to a place before it,
+/// in the title's code or in the words a rule puts there. A constant that looks like one only
+/// gives a program a key of its own.
+fn jumps_back(code: &[u8]) -> bool {
+    let back = |w: u32| matches!(w >> 16, 0xbf82 | 0xbf84..=0xbf89 | 0xbf97..=0xbf9a) && w & 0x8000 != 0;
+    code.chunks_exact(4).any(|w| back(u32::from_le_bytes(w.try_into().expect("4 bytes"))))
+        || code_rules(code).any(|r| r.words.iter().copied().any(back))
+}
+
+/// Each rule makes one branch unconditional, forward and inside its program, and none is there
+/// for a card whose picture does not ask for it.
+#[test]
+fn the_lamps_contact_shadows_are_skipped_only_where_asked() {
+    use crate::native::nvidia;
+    let keyed = |r: &Code| feed_code(&mut Feed(blake3::Hasher::new()), r.len, r.fnv);
+    for rule in LAMP_CONTACT {
+        let &[word] = rule.words else { panic!("one word") };
+        let ahead = (word & 0xffff) as usize;
+        assert_eq!((word >> 16, rule.to), (0xbf82, rule.from + 4)); // s_branch
+        assert!((1..0x8000).contains(&ahead) && rule.to + 4 * ahead < rule.len);
+        assert!(!keyed(rule) && nvidia::with(nvidia::LAMP_CONTACT, || keyed(rule)));
+        // No other rule touches the program there.
+        nvidia::with(!0, || {
+            let all: Vec<_> = code_rules_for(rule.len, rule.fnv).collect();
+            assert_eq!(all.iter().filter(|r| r.from < rule.to && rule.from < r.to).count(), 1);
+        });
+    }
+    assert_eq!(LAMP_CONTACT.len(), 6);
+}
+
+#[test]
+fn fused_multiply_adds_are_split_in_the_measured_program_on_nvidia_alone() {
+    use crate::native::nvidia;
+    assert_eq!(NVIDIA_SPLIT_FMA, [0xab54_55fc_6abb_804f]);
+    let key = |h, mends| {
+        nvidia::with(mends, || {
+            let mut f = Feed(blake3::Hasher::new());
+            feed_lowering(&mut f, lowering_of(h));
+            *f.0.finalize().as_bytes()
+        })
+    };
+    // (the second is its sibling without the alpha test, which our own shader replaces)
+    for (h, splits) in [(NVIDIA_SPLIT_FMA[0], true), (0x191e_caed_66ee_a3b1, false)] {
+        assert!(!lowering_of(h).split_fma);
+        assert_eq!(nvidia::with(nvidia::SPLIT_FMA, || lowering_of(h)).split_fma, splits);
+        assert_eq!(key(h, 0) != key(h, nvidia::SPLIT_FMA), splits);
+        assert_eq!(key(h, 0), key(h, !nvidia::SPLIT_FMA));
+    }
+}
+
+/// Nobody's key changes but an NVIDIA card's, and there each mend has a key of its own.
+#[test]
+fn an_nvidia_cards_mends_key_the_programs_they_change_and_no_other_cards() {
+    use crate::native::{HwStage, nvidia};
+    let key = |mends, stage, wave64, code: &[u32]| {
+        let program = crate::NativeProgram {
+            stage,
+            wave64,
+            vgprs: 8,
+            layout: Vec::new(),
+            used: Vec::new(),
+            io: crate::native::StageIo::None,
+            code: code.iter().flat_map(|w| w.to_le_bytes()).collect(),
+        };
+        nvidia::with(mends, || {
+            let mut f = Feed(blake3::Hasher::new());
+            feed_nvidia(&mut f, &program).then(|| *f.0.finalize().as_bytes())
+        })
+    };
+    const END: u32 = 0xbf81_0000;
+    // s_branch to itself, s_cbranch_scc1 back over an s_nop; s_branch over an s_nop.
+    let (loops, line) = ([[0xbf82_ffff, END, END], [S_NOP, 0xbf85_fffe, END]], [0xbf82_0001, S_NOP, END]);
+    let every = nvidia::USER_ZERO | nvidia::SPLIT_LOOPS;
+    // A program made without the zero word, as where a pipeline has no room for it, has the key
+    // of one that never had it, and only while it is made.
+    let zero = || key(nvidia::USER_ZERO, HwStage::Ps, false, &line);
+    let had = zero();
+    let plain = nvidia::without(nvidia::USER_ZERO);
+    assert_eq!((zero(), key(every, HwStage::Cs, true, &loops[0]).is_some()), (None, true));
+    drop(plain);
+    assert!(had.is_some() && zero() == had);
+    for stage in [HwStage::Vs, HwStage::Ps, HwStage::Ms, HwStage::Cs] {
+        let graphics = stage != HwStage::Cs;
+        for wave64 in [false, true] {
+            assert_eq!(key(0, stage, wave64, &loops[0]), None);
+            assert_eq!(key(nvidia::USER_ZERO, stage, wave64, &line).is_some(), graphics);
+            assert_eq!(key(every, stage, wave64, &line).is_some(), graphics);
+            for code in &loops {
+                let split = key(nvidia::SPLIT_LOOPS, stage, wave64, code).is_some();
+                assert_eq!(split, !graphics && wave64);
+            }
+        }
+    }
+}
+
 /// Of [`rules_for`]: the lowering lists' details `l`, if any is on.
 fn feed_lowering(f: &mut Feed, l: Lowering) -> bool {
     if l == Lowering::default() {
@@ -1257,6 +1426,7 @@ fn feed_lowering(f: &mut Feed, l: Lowering) -> bool {
         bounded_scalar_reads,
         cube_array,
         shared_texture_sizes,
+        split_fma,
         uint_buffer,
         optics,
     } = l;
@@ -1282,6 +1452,9 @@ fn feed_lowering(f: &mut Feed, l: Lowering) -> bool {
     // as it was.
     if shared_texture_sizes {
         f.u64(19);
+    }
+    if split_fma {
+        f.0.update(b"nvidia-split-fma-v1");
     }
     if bounded_scalar_reads {
         f.u64(9);
@@ -1522,7 +1695,7 @@ pub(super) fn road_gradients(hash: u64) -> bool {
 }
 
 #[test]
-fn nvidia_4gb_changes_only_named_shadow_and_cable_programs() {
+fn nvidia_changes_only_named_shadow_programs_and_its_4gb_trial_only_cables() {
     // Translation settings are process-wide. Keep other tests on the default host.
     if std::env::var_os("TEST_NV4_CHILD").is_none() {
         let status = std::process::Command::new(std::env::current_exe().unwrap())
@@ -1535,8 +1708,10 @@ fn nvidia_4gb_changes_only_named_shadow_and_cable_programs() {
     }
     let keyed = |len, fnv| feed_code(&mut Feed(blake3::Hasher::new()), len, fnv);
     super::set_host_max_wave(32);
-    for active in [false, true, false] {
-        crate::native::set_nvidia_4gb(active);
+    for (active, trial) in [(false, false), (true, false), (true, true), (false, true)] {
+        use crate::native::nvidia;
+        nvidia::set(if active { nvidia::SHADOW_TILES } else { !nvidia::SHADOW_TILES });
+        crate::native::set_nvidia_4gb(trial);
         for &hash in NVIDIA_SHADOW_PAIRS {
             assert_eq!(rule_of(hash), active.then_some(Rule::LanePairs));
         }
@@ -1544,10 +1719,11 @@ fn nvidia_4gb_changes_only_named_shadow_and_cable_programs() {
             assert_eq!(rule_of(hash), (!active).then_some(Rule::LanePairs));
             assert_eq!(stripped_gone_of(hash), active);
         }
-        for rule in NVIDIA_TILES.iter().chain(SOLID_CABLES) {
+        let shadows = NVIDIA_TILES.iter().map(|r| (r, active));
+        for (rule, on) in shadows.chain(SOLID_CABLES.iter().map(|r| (r, trial))) {
             assert_eq!(rule.to - rule.from, rule.words.len() * 4);
             assert!(rule.to <= rule.len);
-            assert_eq!(keyed(rule.len, rule.fnv), active);
+            assert_eq!(keyed(rule.len, rule.fnv), on);
             assert!(!keyed(rule.len + 4, rule.fnv));
         }
     }

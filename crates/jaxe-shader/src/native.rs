@@ -983,6 +983,111 @@ pub mod heathaze {
     }
 }
 
+/// What the translations for an NVIDIA card do otherwise than for any other card, one bit a mend.
+/// They are set once, with the host's device, before the first translation or look-up of one
+/// (`jaxe-gpu` `nvidia.rs`, which has the switches back). Each mend keys the programs it changes
+/// on their own (`emit::rules_for`), and no bit is ever set for another vendor's card: a Radeon
+/// keeps its keys and its translations.
+pub mod nvidia {
+    use std::sync::atomic::{AtomicU32, Ordering};
+
+    /// Graphics programs read their user data at a row the driver cannot know ([`ZERO_WORD`]).
+    pub const USER_ZERO: u32 = 1;
+
+    /// A loop of a program of 64 lanes, which runs as two waves of 32 that meet at barriers, has no
+    /// second way out to the program's end at its limit. With one ahead of a meeting NVIDIA's
+    /// compiler did not keep the lanes of a half together, and the halves read words from before
+    /// they met (CS_DepthProcessingHBO 2f03a2df10503cef: wrong tile flags, flickering dark boxes
+    /// of 16 x 16 pixels in the sun). (Jaxe 9327d52c.)
+    pub const SPLIT_LOOPS: u32 = 2;
+
+    /// The tiled sun and lamp shadow programs that pass values between the lanes of a console wave
+    /// run in other forms: eleven with two console lanes to a host thread, not in halves (those
+    /// left stair steps of 16 x 16 pixels where tiles meet), and five in halves, as in pairs they
+    /// need more registers than the card has and left whole tiles dark
+    /// (`emit/by_hash/nvidia_shadow_pairs.rs`, `nvidia_shadow_halves.rs`, `nvidia_tiles.rs`).
+    pub const SHADOW_TILES: u32 = 4;
+
+    /// The lamps' shadows leave out what they add from the screen's depth close to a surface. That
+    /// part is moved at random in each pixel and frame, and only the title's own upscaler averages
+    /// the grain away: with another one lit ground under a lamp flickers with black dots
+    /// (`emit/by_hash/lamp_contact.rs`).
+    pub const LAMP_CONTACT: u32 = 8;
+
+    /// The fused multiply-adds of a tiled shadow program are a multiply and an add. A surface's
+    /// normal is rebuilt there from differences of nearly equal products, and the driver decides
+    /// itself which `FMad` it fuses: sunlit surfaces shadowed themselves in squares of 16 x 16
+    /// pixels (`emit/by_hash/nvidia_split_fma.rs`).
+    pub const SPLIT_FMA: u32 = 16;
+
+    /// `RootType::Other` code of a user-data dword the host sets to 0. With [`USER_ZERO`] every
+    /// other user-data read of a graphics program adds it to its row, so that the driver cannot
+    /// know the row when it compiles the program. NVIDIA's drivers (seen on generations 20 to 50,
+    /// 566 to 621) return an older draw's words for some reads of root constants at a row the code
+    /// names, in pixel programs of mesh shader pipelines: objects drawn black, grey or flashing.
+    /// The same rows read at an unknown row are always right. After LARP 038c34ec (cafeoh, #433
+    /// and #2811) and Jaxe 9327d52c, GPL-3.0-or-later. Both use 0x10a, which is `jaxe-gpu`'s
+    /// `sampler::ROAD_WORD` here. (Not in `emit/shader.rs` with the other codes: the text of that
+    /// file is in the key of every translation.)
+    pub const ZERO_WORD: u32 = 0x10b;
+
+    /// The user-data dword the road program d4f7cbbbf181e452 does not use. The host puts there
+    /// which sampler its concrete is read with (`emit/bitcode/opt/road.rs`), so [`ZERO_WORD`]
+    /// passes it by.
+    pub const ROAD_DWORD: u32 = 11;
+
+    static ON: AtomicU32 = AtomicU32::new(0);
+
+    /// Sets the mends of this process: 0 on every card but NVIDIA's.
+    pub fn set(mends: u32) {
+        ON.store(mends, Ordering::Release);
+    }
+
+    /// Whether `mend` is on.
+    pub fn on(mend: u32) -> bool {
+        #[cfg(test)]
+        if let Some(mends) = TEST.get() {
+            return mends & !OFF_HERE.get() & mend != 0;
+        }
+        ON.load(Ordering::Acquire) & mend != 0 && OFF_HERE.get() & mend == 0
+    }
+
+    thread_local! {
+        static OFF_HERE: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
+    }
+
+    /// Until this is dropped `mend` is off on its thread.
+    pub struct Without(u32);
+
+    /// For the translation of one program, and its key, without `mend`.
+    pub fn without(mend: u32) -> Without {
+        Without(OFF_HERE.replace(OFF_HERE.get() | mend))
+    }
+
+    impl Drop for Without {
+        fn drop(&mut self) {
+            OFF_HERE.set(self.0);
+        }
+    }
+
+    #[cfg(test)]
+    thread_local! {
+        static TEST: std::cell::Cell<Option<u32>> = const { std::cell::Cell::new(None) };
+    }
+
+    /// For tests: `f` with these mends on this thread.
+    #[cfg(test)]
+    pub(crate) fn with<T>(mends: u32, f: impl FnOnce() -> T) -> T {
+        struct Back(Option<u32>);
+        impl Drop for Back {
+            fn drop(&mut self) {
+                TEST.set(self.0);
+            }
+        }
+        let _back = Back(TEST.replace(Some(mends)));
+        f()
+    }
+}
 
 /// Configured from the active adapter before translation. Offline and Auto
 /// translations retain the shared rules even with a stale launcher setting.

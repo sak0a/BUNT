@@ -356,7 +356,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_IRRADIANCE_LIMIT_TRACE` | [budget.rs](../crates/jaxe-gpu/src/lighting_probe/budget.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_JOB_POOLS` | [job_pools.rs](../apps/jaxe/src/job_pools.rs) |
 | `JAXE_JOB_WAKE_FIX` | [job_wakes.rs](../apps/jaxe/src/job_wakes.rs) |
-| `JAXE_JOIN_EDGES` | [mod.rs](../crates/jaxe-shader/src/emit/mod.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs) |
+| `JAXE_JOIN_EDGES` | [made_up_tests.rs](../crates/jaxe-shader/src/emit/by_hash/made_up_tests.rs), [mod.rs](../crates/jaxe-shader/src/emit/mod.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs) |
 | `JAXE_JOIN_PARTS` | [tests.rs](../crates/jaxe-gpu/src/host/joins/tests.rs), [tally.rs](../crates/jaxe-gpu/src/host/tally.rs), [join.rs](../crates/jaxe-gpu/src/queue/join.rs), [tests.rs](../crates/jaxe-gpu/src/queue/join/tests.rs) |
 | `JAXE_JOIN_WAKE` | [joinwake.rs](../crates/jaxe-hle/src/joinwake.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_KEEP_DRAWN_PIPELINES` | [make.rs](../crates/jaxe-gpu/src/pipeline/make.rs) |
@@ -479,9 +479,15 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_NO_TEARING` | [host.rs](../crates/jaxe-gpu/src/host.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_NR_PROXY` | [perf.rs](../crates/jaxe-gpu/src/overlay/perf.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_NR_SHOWN` | [perf.rs](../crates/jaxe-gpu/src/overlay/perf.rs), [jaxe.ps1](../release/jaxe.ps1) |
-| `JAXE_NVIDIA_4GB` | [host.rs](../crates/jaxe-gpu/src/host.rs), [shader_replace.rs](../crates/jaxe-gpu/src/shader_replace.rs), [jaxe.ps1](../release/jaxe.ps1) |
+| `JAXE_NVIDIA_4GB` | [host.rs](../crates/jaxe-gpu/src/host.rs), [jaxe.ps1](../release/jaxe.ps1) |
+| `JAXE_NVIDIA_LAMP_DOTS` | [nvidia.rs](../crates/jaxe-gpu/src/nvidia.rs) |
 | `JAXE_NVIDIA_MESH_GUARD` | [make.rs](../crates/jaxe-gpu/src/pipeline/make.rs), [jaxe.ps1](../release/jaxe.ps1) |
-| `JAXE_NVIDIA_SHADERS` | [shader_replace.rs](../crates/jaxe-gpu/src/shader_replace.rs) |
+| `JAXE_NVIDIA_PICTURE` | [nvidia.rs](../crates/jaxe-gpu/src/nvidia.rs) |
+| `JAXE_NVIDIA_SHADERS` | [nvidia.rs](../crates/jaxe-gpu/src/nvidia.rs) |
+| `JAXE_NVIDIA_SHADOW_PAIRS` | [nvidia.rs](../crates/jaxe-gpu/src/nvidia.rs) |
+| `JAXE_NVIDIA_SPLIT_FMA` | [nvidia.rs](../crates/jaxe-gpu/src/nvidia.rs) |
+| `JAXE_NVIDIA_SPLIT_LOOPS` | [nvidia.rs](../crates/jaxe-gpu/src/nvidia.rs) |
+| `JAXE_NVIDIA_USER_ZERO` | [nvidia.rs](../crates/jaxe-gpu/src/nvidia.rs), [zero_word.rs](../crates/jaxe-gpu/src/pipeline/zero_word.rs) |
 | `JAXE_OBJECT_DIRECT` | [bufobj.rs](../crates/jaxe-gpu/src/bufobj.rs), [copyheaps.rs](../crates/jaxe-gpu/src/copyheaps.rs), [objdirect.rs](../crates/jaxe-gpu/src/shadow/objdirect.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_OBJECT_LIST_GUARD` | [object_list.rs](../crates/jaxe-loader/src/guards/object_list.rs) |
 | `JAXE_OBJECT_LIST_ROOM` | [object_list.rs](../crates/jaxe-loader/src/guards/object_list.rs) |
@@ -872,7 +878,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_ULTRAWIDE` | [settings.rs](../crates/jaxe-hle/src/settings.rs), [menu.rs](../crates/jaxe-hle/src/settings/menu.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_ULTRAWIDE_DLL` | [run.rs](../apps/jaxe/src/run.rs), [settings.rs](../crates/jaxe-hle/src/settings.rs) |
 | `JAXE_ULTRAWIDE_OPTIONS` | [run.rs](../apps/jaxe/src/run.rs), [jaxe.ps1](../release/jaxe.ps1) |
-| `JAXE_UNIFORM_LOADS` | [radeon.rs](../crates/jaxe-gpu/src/cardmem/radeon.rs), [mod.rs](../crates/jaxe-shader/src/emit/mod.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs), [jaxe.ps1](../release/jaxe.ps1) |
+| `JAXE_UNIFORM_LOADS` | [radeon.rs](../crates/jaxe-gpu/src/cardmem/radeon.rs), [made_up_tests.rs](../crates/jaxe-shader/src/emit/by_hash/made_up_tests.rs), [mod.rs](../crates/jaxe-shader/src/emit/mod.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_UNMASKED_GLARE` | [optics.rs](../crates/jaxe-shader/src/emit/optics.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs) |
 | `JAXE_UPLOAD_AHEAD` | [perf_flags.rs](../crates/jaxe-gpu/src/perf_flags.rs) |
 | `JAXE_UPLOAD_ARENA_AHEAD` | [perf_flags.rs](../crates/jaxe-gpu/src/perf_flags.rs) |
@@ -887,7 +893,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_UPLOAD_USED` | [lasting.rs](../crates/jaxe-gpu/src/heapfeed/lasting.rs), [ranges.rs](../crates/jaxe-gpu/src/shadow/ranges.rs), [used.rs](../crates/jaxe-gpu/src/shadow/used.rs) |
 | `JAXE_UPSCALER` | [hooks.rs](../apps/jaxe/src/hooks.rs), [run.rs](../apps/jaxe/src/run.rs), [settings.rs](../crates/jaxe-game/src/settings.rs), [dlss.rs](../crates/jaxe-gpu/src/dlss.rs), [indirect.rs](../crates/jaxe-gpu/src/indirect.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_UPSCALER_AUTO_EXPOSURE` | [ffx.rs](../crates/jaxe-gpu/src/ffx.rs), [jaxe.ps1](../release/jaxe.ps1) |
-| `JAXE_UPSCALER_BIAS` | [sampler.rs](../crates/jaxe-gpu/src/sampler.rs), [jaxe.ps1](../release/jaxe.ps1) |
+| `JAXE_UPSCALER_BIAS` | [zero_word.rs](../crates/jaxe-gpu/src/pipeline/zero_word.rs), [sampler.rs](../crates/jaxe-gpu/src/sampler.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_UPSCALER_MODULE` | [perf.rs](../crates/jaxe-gpu/src/overlay/perf.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_UPSCALER_SCALE` | [settings.rs](../crates/jaxe-game/src/settings.rs), [indirect.rs](../crates/jaxe-gpu/src/indirect.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_UPSCALER_VARIANT` | [perf.rs](../crates/jaxe-gpu/src/overlay/perf.rs), [jaxe.ps1](../release/jaxe.ps1) |

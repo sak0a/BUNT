@@ -22,6 +22,7 @@ use std::sync::{Arc, Mutex, OnceLock};
 
 use crate::object::{self, E_INVALIDARG, HRESULT, Iid, Object, PIPELINE, Table, This, guid};
 use crate::resource::PAGEABLE_IIDS;
+use jaxe_shader::native::nvidia;
 
 const PIPELINE_IIDS: [Iid; 4] = [
     guid(
@@ -72,6 +73,11 @@ pub(crate) struct Shader {
     translated: OnceLock<Option<Translated>>,
     /// A pixel program's quad mask variant ([`Shader::quad_translated`]).
     quad: OnceLock<Option<Translated>>,
+    /// It is translated without the zero word of NVIDIA cards, for a pipeline with no room for
+    /// one ([`zero_word`]).
+    no_zero: bool,
+    /// This program so.
+    plain: OnceLock<Arc<Shader>>,
 }
 
 // Titles often keep a debug entry name in the original container. Limit
@@ -151,6 +157,8 @@ fn shader_hashed(stage: &'static str, bytes: &[u8], full: blake3::Hash) -> Arc<S
                 ray_miss: stage == "compute" && is_ray_miss(bytes),
                 translated: OnceLock::new(),
                 quad: OnceLock::new(),
+                no_zero: false,
+                plain: OnceLock::new(),
             })
         })
         .clone()
@@ -207,6 +215,8 @@ impl Shader {
     /// translate is logged once.
     pub(crate) fn translated(&self) -> Option<&Translated> {
         timed(&self.translated, || {
+            // (the key follows: it is the one of a program that never had the word)
+            let _plain = self.no_zero.then(|| nvidia::without(nvidia::USER_ZERO));
             let zone = jaxe_tracy::zone!("shader translation", "{} {}", self.stage, self.hash);
             crate::minmax_watch::before_translation();
             let mut done = translate(self, false);
@@ -413,6 +423,7 @@ impl Shader {
                 }
                 return None;
             }
+            let _plain = self.no_zero.then(|| nvidia::without(nvidia::USER_ZERO));
             let zone = jaxe_tracy::zone!("shader translation (quad mask variant)", "{}", self.hash);
             crate::minmax_watch::before_translation();
             let done = translate(self, true);
@@ -529,6 +540,8 @@ pub(crate) fn quad_mask_stage(first: &Shader) -> Option<Arc<Shader>> {
         ray_miss: false,
         translated,
         quad: OnceLock::new(),
+        no_zero: false,
+        plain: OnceLock::new(),
     }))
 }
 
@@ -597,10 +610,10 @@ fn road_sampler_binding(hash: &str, host: &mut jaxe_shader::emit::HostShader) {
     if hash == "d4f7cbbbf181e452"
         && crate::sampler::protect_road()
         && host.user_data_dwords() >= 12
-        && !host.user_data.iter().any(|u| u.index == 11)
+        && !host.user_data.iter().any(|u| u.index == nvidia::ROAD_DWORD)
     {
         host.user_data.push(jaxe_shader::emit::UserData {
-            index: 11,
+            index: nvidia::ROAD_DWORD,
             slot: 0,
             root: jaxe_shader::RootType::Other(crate::sampler::ROAD_WORD),
             dword: 0,
@@ -1187,6 +1200,7 @@ mod opening;
 mod samplers;
 mod stores;
 mod wait_rank;
+mod zero_word;
 
 /// Has the blobs' writer append to the lists of the title's creations
 /// (`blobs::save_soon`); called by the host's sweep.

@@ -16,6 +16,7 @@ use crate::ShaderError;
 use crate::gfx10::{Dpp, Fields, NULL, Operand};
 use crate::io::{Barycentric, Export, Input, Interp, Io, Target};
 use crate::ir::{EXEC, Exit, Inst, Program, Reg, Value};
+use crate::native::nvidia::{self, ZERO_WORD};
 use crate::native::{HwStage, NativeProgram, ResourceType, RootType, StageIo, Usage, UsedResource};
 use crate::resource::{Address, CODE, MEMORY, Resources, Role, Site, Source};
 use crate::structure::{Atom, Bool, LaneExit, Reordered, Structured};
@@ -79,6 +80,9 @@ pub(crate) struct Lowered {
     pub(super) cube_directions_emitted: u32,
     pub user_data: Vec<UserData>,
     pub samplers: Vec<[u32; 4]>,
+    /// For tests: the user-data loads before the clean-up (`Module::cbuffer_rows`).
+    #[cfg(test)]
+    pub user_rows: Vec<(i64, Option<V>)>,
     /// The wave size the shader requires of the host, if any.
     pub wave_size: Option<u32>,
     /// Populated when a mesh shader was lowered to `cs_6_6` emulation.
@@ -984,6 +988,8 @@ struct Lower<'a> {
     /// The queries of the sites with a candidate body, by site ordinal
     /// ([`rayquery::OpenQuery`]).
     ray_queries: HashMap<u32, rayquery::OpenQuery>,
+    /// The [`ZERO_WORD`] dword once loaded ([`Self::user_at`]).
+    user_zero: Option<V>,
     /// Results of unguarded, unmodified `v_cube{id,sc,tc,ma}_f32` instructions
     /// mapped to their source direction `(x, y, z)`.
     cube_origins: HashMap<V, CubeOrigin>,
@@ -2856,6 +2862,12 @@ pub fn set_host_amd(on: bool) {
     HOST_IS_AMD.store(on, std::sync::atomic::Ordering::Relaxed);
 }
 
+/// Whether a program of `stage` adds [`ZERO_WORD`] to its user-data rows: a graphics program on
+/// NVIDIA, where the host has mesh shaders (the fault is one of their pipelines alone).
+pub(super) fn user_zero_wanted(stage: HwStage) -> bool {
+    stage != HwStage::Cs && !super::emulate_mesh() && nvidia::on(nvidia::USER_ZERO)
+}
+
 #[cfg(test)]
 thread_local! {
     /// Tests: the host's vendor for [`host_is_amd`] on this thread (`None`: as set).
@@ -4291,6 +4303,7 @@ impl<'a> Lower<'a> {
             mode16: Some(0),
             mesh_emu,
             ray_queries: HashMap::new(),
+            user_zero: None,
             cube_origins: HashMap::new(),
             #[cfg(test)]
             direct_cube_coords_used: 0,
@@ -5134,11 +5147,15 @@ impl<'a> Lower<'a> {
                 prim_outputs: to_outputs(m.prim_sigs, m.prim_offsets),
             }
         });
+        #[cfg(test)]
+        let user_rows = self.user_data.map_or_else(Vec::new, |h| self.s.m.cbuffer_rows(h));
         let dxil = {
             let _zone = jaxe_tracy::zone!("shader: write DXIL");
             self.s.try_finish().ok_or_else(|| unsupported(0, "unsafe optimized discard mask"))?
         };
         Ok(Lowered {
+            #[cfg(test)]
+            user_rows,
             mesh_emu,
             wave_size,
             cmp_samplers,
@@ -5651,7 +5668,11 @@ impl<'a> Lower<'a> {
                     .max()
                     .unwrap_or(0)
                     .saturating_sub(first);
-                while self.user_reads.contains_key(&index) {
+                // The road program's free dword is the host's, for its own sampler
+                // (`bitcode/opt/road.rs`, `jaxe-gpu` `road_sampler_binding`).
+                let road = root == RootType::Other(ZERO_WORD)
+                    && super::by_hash::road_gradients(super::by_hash::current_hash());
+                while self.user_reads.contains_key(&index) || road && index == nvidia::ROAD_DWORD {
                     index += 1;
                 }
                 self.user_reads.insert(
@@ -5669,7 +5690,8 @@ impl<'a> Lower<'a> {
         self.user_at(index)
     }
 
-    /// User-data dword `index`, loaded in the entry block.
+    /// User-data dword `index`, loaded in the entry block; on NVIDIA at a row the driver cannot
+    /// know ([`ZERO_WORD`]).
     fn user_at(&mut self, index: u32) -> V {
         self.s.user_data = self.s.user_data.max(index + 1);
         let h = match self.user_data {
@@ -5681,7 +5703,16 @@ impl<'a> Lower<'a> {
             }
         };
         let entry = self.s.entry;
-        let row = self.s.m.i32(index / 4);
+        let mut row = self.s.m.i32(index / 4);
+        let zero = RootType::Other(ZERO_WORD);
+        if user_zero_wanted(self.x.native.stage) && self.user_reads[&index].root != zero {
+            let z = match self.user_zero {
+                Some(z) => z,
+                None => self.host_word(zero, 0, 0),
+            };
+            self.user_zero = Some(z);
+            row = self.s.m.bin(entry, Bin::Add, row, z);
+        }
         let r = self.s.op(
             entry,
             "cbufferLoadLegacy.i32",
@@ -6504,6 +6535,16 @@ impl<'a> Lower<'a> {
             46,
             &[a, b, c],
         )
+    }
+
+    /// The console's fused multiply-add of 32 bits; a multiply and an add in the programs
+    /// `by_hash::NVIDIA_SPLIT_FMA` names, on NVIDIA.
+    fn fused(&mut self, a: V, b: V, c: V) -> V {
+        if !super::by_hash::current_lowering().split_fma {
+            return self.fmad(a, b, c);
+        }
+        let m = self.s.m.bin(self.cur, Bin::Mul, a, b);
+        self.s.m.bin(self.cur, Bin::Add, m, c)
     }
 
     /// Tells [`Self::places`] that instruction `name` made `r` of `xs`.
@@ -12792,7 +12833,7 @@ impl<'a> Lower<'a> {
             "v_fma_f32" | "v_fmaak_f32" | "v_fmamk_f32" => {
                 // shortcut: DXIL has no fused f32 multiply-add; FMad lets the driver fuse.
                 let (a, bb, cc) = (f(self, 0)?, f(self, 1)?, f(self, 2)?);
-                let r = self.fmad(a, bb, cc);
+                let r = self.fused(a, bb, cc);
                 self.follow_place(name, r, &[a, bb, cc]);
                 float(self, r)
             }
@@ -12959,7 +13000,7 @@ impl<'a> Lower<'a> {
                     }
                 };
                 let r = match name {
-                    "v_fmac_f32" => self.fmad(a, bb, acc),
+                    "v_fmac_f32" => self.fused(a, bb, acc),
                     "v_mac_f32" => {
                         let m = self.s.m.bin(c, Bin::Mul, a, bb);
                         self.s.m.bin(c, Bin::Add, m, acc)
@@ -17968,12 +18009,15 @@ impl<'a> Lower<'a> {
         let (p, st) = (self.x.p, self.x.st);
         // A group program with an `s_barrier` folds its loops too ([`super::loop_fold_barriers`]):
         // a lane that left the program at the jump's limit never reached the barrier after the
-        // loop, and the group's other lanes waited there for it.
+        // loop, and the group's other lanes waited there for it. On NVIDIA so does a program whose
+        // console waves are two host waves that meet at barriers of this translation
+        // ([`nvidia::SPLIT_LOOPS`]).
         let barrier = || {
             !self.s.pixel
-                && p.blocks
-                    .iter()
-                    .any(|blk| blk.insts.iter().any(|i| i.name() == "s_barrier"))
+                && (nvidia::on(nvidia::SPLIT_LOOPS) && (self.split_lds || self.exchange.is_some())
+                    || p.blocks
+                        .iter()
+                        .any(|blk| blk.insts.iter().any(|i| i.name() == "s_barrier")))
         };
         if !super::loop_fold() && !(super::loop_fold_barriers() && barrier()) {
             return;
@@ -18881,6 +18925,128 @@ pub(super) mod int_image_load_tests {
         );
     }
 
+    /// A pixel program that writes user data 3 to 6 (root constants, on two rows) to its target.
+    /// `dwords`: how many the title's root constants have.
+    fn lower_user_data_ps(dwords: u32) -> super::Lowered {
+        let mut words: Vec<u32> = (0..4).map(|i| vop1(0x001, 4 + i, 3 + u16::from(i))).collect();
+        words.extend_from_slice(&[0xF800_180F, 0x0706_0504, S_ENDPGM]); // exp mrt0 v4..v7
+        let native = NativeProgram {
+            stage: HwStage::Ps,
+            wave64: false,
+            vgprs: 8,
+            layout: vec![RootParam {
+                root: RootType::Constants,
+                table_offset_dwords: 0,
+                sgprs: dwords,
+                base_register: 0,
+                user_data: 0,
+                slot: 0,
+            }],
+            used: Vec::new(),
+            io: StageIo::Ps {
+                inputs: Vec::new(),
+                input_addr: 0,
+                db_shader_control: 0,
+                cb_shader_mask: 0xf,
+                patches: Vec::new(),
+            },
+            code: words.iter().flat_map(|w| w.to_le_bytes()).collect(),
+        };
+        let p = ir::build(&native.code, native.wave64, native.vgprs).expect("ir::build");
+        let st = structure::structure(&p).expect("structure");
+        let res =
+            resource::track(&p, &native.layout, native.stage, Some(&st)).expect("resource::track");
+        let stage_io = io::raise(&p, &native).expect("io::raise");
+        let target = super::SigElement {
+            name: "SV_Target".into(),
+            index: 0,
+            kind: 16,
+            comp: 9,
+            interp: 0,
+            row: Some(0),
+            col: 0,
+            cols: 4,
+            usage: 15,
+            half: false,
+        };
+        super::lower(&super::Parts {
+            native: &native,
+            p: &p,
+            st: &st,
+            io: &stage_io,
+            res: &res,
+            inputs: Vec::new(),
+            outputs: vec![target],
+            prims: Vec::new(),
+            mesh_stride: 0,
+            unused_texcoords: &[],
+        })
+        .expect("lower")
+    }
+
+    /// The driver decides whether an `FMad` is fused. A program that asks has none.
+    #[test]
+    fn fused_multiply_adds_are_split_only_in_the_programs_that_ask() {
+        use super::super::by_hash::{Lowering, enter_lowering};
+        let fmad = |split_fma, code: &[u32]| {
+            let _scope = enter_lowering(Lowering { split_fma, ..Default::default() });
+            let names = dxil_names(&emit_image_load_cs(code));
+            names.iter().any(|n| n == "dx.op.tertiary.f32")
+        };
+        // v_fma_f32 v0, v5, v3, v4 and v_fmac_f32 v0, v5, v3
+        for code in [&vop3(0x14b, 0, 256 + 5, 256 + 3, 256 + 4)[..], &[vop2(0x2b, 0, 3, 256 + 5)]] {
+            assert!(fmad(false, code));
+            assert!(!fmad(true, code));
+        }
+    }
+
+    /// On NVIDIA the driver can know no row a graphics program reads its user data at, but the
+    /// zero's own; on another card it is told each, as before.
+    #[test]
+    fn an_nvidia_pixel_program_adds_the_hosts_zero_to_each_user_data_row() {
+        use crate::native::nvidia;
+        let zeros = |l: &super::Lowered| {
+            let root = RootType::Other(nvidia::ZERO_WORD);
+            l.user_data.iter().filter(|u| u.root == root).map(|u| u.index).collect::<Vec<_>>()
+        };
+        let on = nvidia::with(nvidia::USER_ZERO, || lower_user_data_ps(8));
+        assert_eq!(zeros(&on), [8], "one zero, after the title's own");
+        let &[(2, None), (0, Some(z)), ref rest @ ..] = &on.user_rows[..] else {
+            panic!("{:?}", on.user_rows)
+        };
+        assert_eq!(rest, [(1, Some(z)); 3]);
+        let off = || lower_user_data_ps(8);
+        for off in [off(), nvidia::with(!nvidia::USER_ZERO, off)] {
+            assert_eq!(zeros(&off), [0; 0]);
+            assert_eq!(off.user_rows, [(0, None), (1, None), (1, None), (1, None)]);
+        }
+    }
+
+    /// The road program's last free dword is the host's, for the sampler its concrete is read
+    /// with: the zero goes behind it, and in any other program as before.
+    #[test]
+    fn the_hosts_zero_leaves_the_road_its_free_dword() {
+        use super::super::by_hash::enter_hash;
+        use crate::native::nvidia;
+        let zero_at = |hash, dwords| {
+            let _program = enter_hash(hash);
+            let l = nvidia::with(nvidia::USER_ZERO, || lower_user_data_ps(dwords));
+            let zero = RootType::Other(nvidia::ZERO_WORD);
+            l.user_data.iter().find(|u| u.root == zero).unwrap().index
+        };
+        const ROAD: u64 = 0xd4f7_cbbb_f181_e452;
+        assert_eq!([zero_at(ROAD, 10), zero_at(ROAD, 11), zero_at(ROAD, 12)], [10, 12, 12]);
+        assert_eq!([zero_at(1, 10), zero_at(1, 11), zero_at(1, 12)], [10, 11, 12]);
+    }
+
+    #[test]
+    fn the_hosts_zero_leaves_a_compute_program_as_it_was() {
+        use crate::native::nvidia;
+        let code = [vop1(0x006, 0, 256 + 5)];
+        let on = nvidia::with(nvidia::USER_ZERO, || emit_image_load_cs(&code));
+        assert!(on == emit_image_load_cs(&code));
+    }
+
     const fn vop1(op: u16, vdst: u8, src0: u16) -> u32 {
         0x7E00_0000 | (vdst as u32) << 17 | (op as u32) << 9 | (src0 as u32 & 0x1FF)
     }
@@ -18924,6 +19090,35 @@ pub(super) mod int_image_load_tests {
             ..Default::default()
         });
         emit_image_load_cs(&body)
+    }
+
+    /// A loop closed by a jump has a second way out to the program's end, at its limit, but for a
+    /// program of 64 lanes on an NVIDIA card: its halves meet, and all lanes have to come there.
+    #[test]
+    fn no_lane_of_a_split_program_leaves_it_at_a_loops_limit() {
+        let code = group_memory_cs(&[
+            s_mov_b32(12, 0x80),
+            0x800C_810C,             // s_add_u32 s12, s12, 1
+            0xBF09_000C,             // s_cmp_ge_u32 s12, s0
+            0xBF85_0001,             // s_cbranch_scc1 past the jump
+            0xBF82_0000 | 0xFFFC,    // s_branch to the addition
+            vop1(0x001, 0, 12),      // v_mov_b32 v0, s12
+        ]);
+        use crate::native::nvidia;
+        let ways_out = |mends, wave64, host32| {
+            let was = super::TEST_HOST_WAVE32.replace(Some(host32));
+            let dxil = nvidia::with(mends, || {
+                emit_cs_of(wave64, &code, 16, 1 << 15 | 7 << 1, [8, 8, 1])
+            });
+            super::TEST_HOST_WAVE32.set(was);
+            dxil_records(&dxil).iter().filter(|r| (r.0, r.1) == (12, 10)).count()
+        };
+        let on = nvidia::SPLIT_LOOPS;
+        assert_eq!(ways_out(on, true, true), 1, "a lane can leave ahead of a meeting");
+        // Whole waves need no meeting: as before.
+        assert_eq!((ways_out(on, true, false), ways_out(on, false, true)), (2, 2));
+        // And so are the few programs a Radeon tries a second time at 32 lanes.
+        assert_eq!(ways_out(0, true, true), 2);
     }
 
     /// A loop that runs as long as a root constant says is left after the rounds of its stage,
@@ -19014,9 +19209,13 @@ pub(super) mod int_image_load_tests {
     }
 
     fn emit_cs(code: &[u8], vgprs: u16, rsrc2: u32, threads: [u32; 3]) -> Vec<u8> {
+        emit_cs_of(false, code, vgprs, rsrc2, threads)
+    }
+
+    fn emit_cs_of(wave64: bool, code: &[u8], vgprs: u16, rsrc2: u32, threads: [u32; 3]) -> Vec<u8> {
         let native = NativeProgram {
             stage: HwStage::Cs,
-            wave64: false,
+            wave64,
             vgprs,
             layout: vec![
                 RootParam {
@@ -19092,7 +19291,7 @@ pub(super) mod int_image_load_tests {
 
     /// The records of a DXIL bitcode stream produced by `emit::bitcode::Module` (unabbreviated
     /// LLVM 3.7 records), in order: each one's block, code and operands.
-    fn dxil_records(dxil: &[u8]) -> Vec<(u64, u64, Vec<u64>)> {
+    pub(in crate::emit) fn dxil_records(dxil: &[u8]) -> Vec<(u64, u64, Vec<u64>)> {
         // Bitcode begins at the `BC\xc0\xde` magic inside the DXIL part.
         let start = dxil
             .windows(4)
@@ -19541,6 +19740,10 @@ fn plain_branches_are_on_unless_turned_off() {
         assert!(!plain_branches_on(Some(OsStr::new(off))), "{off:?}");
     }
 }
+
+#[cfg(test)]
+#[path = "by_hash/made_up_tests.rs"]
+mod made_up_tests;
 
 #[cfg(test)]
 mod loop_body_tests {

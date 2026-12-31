@@ -47,14 +47,25 @@ impl Module {
                 return None;
             }
         }
-        let row = self.blocks[0].body.iter().find_map(|&id| {
-            let v = V::Inst(id);
-            let [_, cb, row] = self.call_args(v, "dx.op.cbufferLoadLegacy.i32")? else {
-                return None;
-            };
-            (self.int_k(*row) == Some((32, 2)) && self.singleton_binding(*cb) == Some((0, 0, 2)))
-                .then_some(v)
-        })?;
+        // Row 2 of the user data. An NVIDIA host adds a zero to each row it reads, and the zero's
+        // own load, at a row the driver knows, may give an older draw's words
+        // (`native::nvidia::USER_ZERO`): the row with the zero goes first there.
+        let read = |plus_zero: bool| {
+            self.blocks[0].body.iter().find_map(|&id| {
+                let v = V::Inst(id);
+                let [_, cb, row] = self.call_args(v, "dx.op.cbufferLoadLegacy.i32")? else {
+                    return None;
+                };
+                let row = match self.op_of(*row) {
+                    Some(&Op::Bin(Bin::Add, a, b)) if plus_zero => self.int_k(a).or(self.int_k(b)),
+                    _ if plus_zero => None,
+                    _ => self.int_k(*row),
+                };
+                (row == Some((32, 2)) && self.singleton_binding(*cb) == Some((0, 0, 2))).then_some(v)
+            })
+        };
+        let zero = crate::native::nvidia::on(crate::native::nvidia::USER_ZERO);
+        let row = zero.then(|| read(true)).flatten().or_else(|| read(false))?;
         let props = properties?;
         let Op::Call(_, args) = &self.insts[layers[0].read as usize].op else {
             return None;
@@ -203,6 +214,63 @@ impl Module {
 mod tests {
     use super::super::super::Term;
     use super::*;
+    use crate::native::nvidia;
+
+    /// The road's sampler taken from the host's word in row 2, dword 11, where the row is a
+    /// constant and where an NVIDIA host adds its zero to it. The zero's own load is a read of
+    /// row 2 too where the zero lies there, and is not the one taken.
+    #[test]
+    fn the_road_keeps_its_own_sampler_where_a_zero_is_added_to_the_row() {
+        for (mends, zero_row) in [(0, None), (nvidia::USER_ZERO, Some(3)), (nvidia::USER_ZERO, Some(2))] {
+            let mut s = crate::emit::shader::Shader::new(true);
+            let (entry, t) = (s.entry, s.t.cbuf_ret);
+            let user = s.user_data_handle();
+            let load = |s: &mut crate::emit::shader::Shader, row| {
+                s.op(entry, "cbufferLoadLegacy.i32", Attr::ReadOnly, t, 59, &[user, row])
+            };
+            let mut row = s.m.i32(2);
+            if let Some(at) = zero_row {
+                let at = s.m.i32(at);
+                let own = load(&mut s, at);
+                let zero = s.m.extract(entry, own, 0);
+                row = s.m.bin(entry, Bin::Add, row, zero);
+            }
+            let words = load(&mut s, row);
+            let shared = s.m.i32(75);
+            let sampler = s.heap_handle(entry, shared, true, false, (0x0e, 0));
+            // The road's own four reads, each of one of two places.
+            let [join, arm, end] = [(); 3].map(|()| s.m.new_block());
+            let (x, float) = (s.m.f32(0), s.m.float());
+            let texture = s.m.extract(entry, words, 0);
+            let texture = s.heap_handle(entry, texture, false, false, (0x02, 0x409));
+            s.m.terminate(entry, Term::Br(join));
+            let coords = [0; 4].map(|_| {
+                let v = s.m.phi(join, float);
+                s.m.set_phi(v, vec![(x, entry)]);
+                v
+            });
+            let yes = s.m.bool(true);
+            s.m.terminate(join, Term::CondBr(yes, arm, end));
+            let u = s.m.select(arm, yes, coords[0], coords[2]);
+            let v = s.m.select(arm, yes, coords[1], coords[3]);
+            let result = s.m.named_struct("dx.types.ResRet.f32", vec![float; 4]);
+            for _ in 0..4 {
+                let args = [texture, sampler, u, v, x, x, x, x, x, x];
+                let sample = s.m.emit_dx_op(arm, "sample.f32", Attr::ReadOnly, result, 60, &args);
+                s.m.extract(arm, sample, 0);
+                s.m.extract(arm, sample, 1);
+            }
+            s.m.terminate(arm, Term::Br(end));
+            s.m.terminate(end, Term::Ret);
+            assert!(nvidia::with(mends, || s.m.explicit_road_normals()));
+            let from: Vec<_> = s.m.blocks[join].body.iter().filter_map(|&id| match s.m.insts[id as usize].op {
+                Op::Extract(row, lane) => Some((row, lane)),
+                _ => None,
+            }).collect();
+            assert_eq!(from, [(words, 3)], "zero in row {zero_row:?}: the road's own sampler is off");
+        }
+    }
+
     #[test]
     fn only_a_complete_set_of_four_road_normals_changes() {
         for layers in [3, 4, 5] {

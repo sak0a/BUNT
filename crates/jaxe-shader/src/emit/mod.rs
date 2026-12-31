@@ -1205,28 +1205,37 @@ pub fn quad_mask_ps(first: &[u8]) -> Result<HostShader, ShaderError> {
     s.inputs = vec![position];
     let b = s.entry;
     let h = s.user_data_handle();
-    s.user_data = 1;
-    let row = s.m.i32(0);
-    let r = s.op(
-        b,
-        "cbufferLoadLegacy.i32",
-        bitcode::Attr::ReadOnly,
-        s.t.cbuf_ret,
-        59,
-        &[h, row],
-    );
+    let load = |s: &mut shader::Shader, row| {
+        let t = s.t.cbuf_ret;
+        s.op(b, "cbufferLoadLegacy.i32", bitcode::Attr::ReadOnly, t, 59, &[h, row])
+    };
+    let mut user_data = vec![UserData {
+        index: 0,
+        slot: 0,
+        root: RootType::Other(USER_QUAD_MASK),
+        dword: 0,
+    }];
+    let first_row = s.m.i32(0);
+    let mut r = load(&mut s, first_row);
+    if lower::user_zero_wanted(HwStage::Ps) {
+        // On NVIDIA at a row the driver cannot know, as `lower::Lower::user_at` reads.
+        user_data.push(UserData {
+            index: 1,
+            slot: 0,
+            root: RootType::Other(crate::native::nvidia::ZERO_WORD),
+            dword: 0,
+        });
+        let zero = s.m.extract(b, r, 1);
+        r = load(&mut s, zero);
+    }
+    s.user_data = user_data.len() as u32;
     let mask = s.m.extract(b, r, 0);
     s.kill_by_quad_mask(b, 0, mask);
     s.m.terminate(b, bitcode::Term::Ret);
     Ok(HostShader {
         stage: HwStage::Ps,
         dxil: s.finish(),
-        user_data: vec![UserData {
-            index: 0,
-            slot: 0,
-            root: RootType::Other(USER_QUAD_MASK),
-            dword: 0,
-        }],
+        user_data,
         samplers: Vec::new(),
         static_samplers: Vec::new(),
         root_cbvs: Vec::new(),
@@ -2559,6 +2568,55 @@ pub fn translate_reticle_b(container: &[u8]) -> Result<(HostShader, Vec<u8>), Sh
         let vs = relay::consumer(link).map_err(refuse)?;
         Ok((host, vs))
     })
+}
+
+#[cfg(test)]
+mod nvidia_tests {
+    use super::*;
+    use crate::native::nvidia;
+
+    /// On NVIDIA the quad mask is read at a row the driver cannot know, as every other user data
+    /// of a pixel program; on another card as before.
+    #[test]
+    fn the_quad_masks_own_pixel_stage_adds_the_hosts_zero_on_nvidia() {
+        // A container whose one part, `OSG1`, writes SV_Position (float4) at row 0. (Bedrock's.)
+        let mut part: Vec<u8> =
+            [1u32, 8, 0, 40, 0, 1, 3, 0, 0xf, 0].iter().flat_map(|v| v.to_le_bytes()).collect();
+        part.extend(b"SV_Position\0");
+        let mut first = b"DXBC".to_vec();
+        first.extend([0; 16]);
+        for v in [1, 44 + part.len() as u32, 1, 36] {
+            first.extend(v.to_le_bytes());
+        }
+        first.extend(b"OSG1");
+        first.extend((part.len() as u32).to_le_bytes());
+        first.extend(part);
+        let made = |mends| {
+            let shader = nvidia::with(mends, || quad_mask_ps(&first).unwrap());
+            let words: Vec<_> = shader.user_data.iter().map(|u| (u.index, u.root)).collect();
+            // (function blocks' calls)
+            let calls = lower::int_image_load_tests::dxil_records(&shader.dxil)
+                .iter()
+                .filter(|r| (r.0, r.1) == (12, 34))
+                .count();
+            (words, calls)
+        };
+        let mask = (0, RootType::Other(USER_QUAD_MASK));
+        let (words, calls) = made(0);
+        assert_eq!(words, [mask]);
+        let with = made(nvidia::USER_ZERO);
+        assert_eq!(with, (vec![mask, (1, RootType::Other(nvidia::ZERO_WORD))], calls + 1));
+    }
+
+    /// Only an NVIDIA card's graphics programs get a key of their own for it.
+    #[test]
+    fn the_hosts_zero_keys_only_graphics_programs_on_nvidia() {
+        for stage in [HwStage::Vs, HwStage::Ps, HwStage::Ms, HwStage::Cs] {
+            assert!(!lower::user_zero_wanted(stage));
+            let wanted = nvidia::with(nvidia::USER_ZERO, || lower::user_zero_wanted(stage));
+            assert_eq!(wanted, stage != HwStage::Cs, "{stage:?}");
+        }
+    }
 }
 
 #[cfg(test)]

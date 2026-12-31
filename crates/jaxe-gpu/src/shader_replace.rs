@@ -275,10 +275,11 @@ fn miss_at(base: &File, folder: &Path) -> Option<File> {
     Some(variant)
 }
 
-/// The usable file for program `hash` of `stage`.
+// The tiles of the traced and of the sun's shadows, for cards of 32 lanes: NVIDIA's driver refuses
+// two of the five as translated, which ask for waves of 64.
 // The count, prefix and write passes share packed R32_UINT lists. Never mix
 // a partial installation with the ordinary variants. open() may precede DXGI
-// selection, so retain the originals until file() knows the active adapter.
+// selection, so nvidia_file() reads them once file() knows the active adapter.
 const NV_TILES: [&str; 5] = [
     "1b665832ef2a0ca6", "4e9b58cc637d9272", "67353810417f6c19",
     "b8f3f7979d6bbc50", "eae3498e6553afa8",
@@ -289,18 +290,45 @@ fn nvidia_tiles(dir: &Path) -> Result<Files, String> {
     for hash in NV_TILES {
         let path = dir.join("nvidia").join(format!("{hash}.compute.dxil"));
         let ((name, _), file) = load(&path).map_err(|why| format!("{hash}: {why}"))?;
-        tiles.insert((name, "nv-compute"), file);
+        tiles.insert((name, "compute"), file);
     }
     Ok(tiles)
 }
 
-fn selected_file<'a>(pack: &'a Files, hash: &str, stage: &'static str, nv4: bool) -> Option<&'a File> {
-    if nv4 && stage == "compute" && NV_TILES.contains(&hash)
-        && let Some(file) = pack.get(&(hash.to_owned(), "nv-compute"))
+/// An NVIDIA card's own file for `hash`, if it has one and the shaders index a view heap of the
+/// layout these are written for ([`crate::nvidia::tiles`]).
+fn nvidia_file(hash: &str, stage: &str) -> Option<&'static File> {
+    use jaxe_shader::emit::{view_heap_limit, view_title_limit};
+    if stage != "compute" || !NV_TILES.contains(&hash) || !crate::nvidia::tiles()
+        || view_heap_limit() != 999_999 || view_title_limit() != 606_782
     {
-        return Some(file);
+        return None;
     }
-    pack.get(&(hash.to_owned(), stage))
+    static TILES: OnceLock<Files> = OnceLock::new();
+    let tiles = TILES.get_or_init(|| match nvidia_folder(files()).map(|dir| nvidia_tiles(&dir)) {
+        Some(Ok(tiles)) => {
+            tracing::info!(programs = tiles.len(), "NVIDIA: shadow tiles by the programs for 32 lanes");
+            tiles
+        }
+        Some(Err(why)) => {
+            tracing::warn!(%why, "incomplete NVIDIA tile set, keeping shared shaders");
+            Files::new()
+        }
+        None => {
+            tracing::warn!("no NVIDIA tile programs in the shader folder, keeping shared shaders");
+            Files::new()
+        }
+    });
+    tiles.get(&(hash.to_owned(), "compute"))
+}
+
+/// The folder `pack` was read from, if it holds the one [`nvidia_tiles`] reads. (Some files of a
+/// pack can be from other folders inside it.)
+fn nvidia_folder(pack: &Files) -> Option<PathBuf> {
+    pack.values()
+        .filter_map(|file| file.path.parent())
+        .find(|dir| dir.join("nvidia").is_dir())
+        .map(Path::to_path_buf)
 }
 
 const INDIRECT_GATHERS: [&str; 2] = ["2dc364df5d3278b8", "940c2635dc1312f4"];
@@ -355,10 +383,7 @@ fn indirect_gather(hash: &str) -> Option<&'static File> {
 
 fn file(hash: &str, stage: &str) -> Option<&'static File> {
     let stage = STAGES.iter().find(|s| s.0 == stage)?.0;
-    let nv4 = jaxe_shader::native::nvidia_4gb()
-        && jaxe_shader::emit::view_heap_limit() == 999_999
-        && jaxe_shader::emit::view_title_limit() == 606_782;
-    let file = selected_file(files(), hash, stage, nv4)?;
+    let file = nvidia_file(hash, stage).or_else(|| files().get(&(hash.to_owned(), stage)))?;
     // The Polaris translations already emulate mesh output and ray misses.
     // Gate both apply() and without_translation() before adding any bindings.
     let legacy = crate::barriers::legacy::enabled();
@@ -1747,14 +1772,6 @@ fn read_with_filter(dir: &Path, filter: Option<&str>) -> Result<(Files, bool), S
             }
         }
     }
-    if !files.is_empty() && std::env::var("JAXE_NVIDIA_4GB").as_deref() == Ok("1")
-        && std::env::var("JAXE_NVIDIA_SHADERS").as_deref() != Ok("0")
-    {
-        match nvidia_tiles(dir) {
-            Ok(tiles) => files.extend(tiles),
-            Err(why) => tracing::warn!(%why, "incomplete NVIDIA tile set, keeping shared shaders"),
-        }
-    }
     REFUSED.fetch_add(refused, Relaxed);
     tracing::info!(
         folder = %dir.display(),
@@ -2797,34 +2814,34 @@ fn contact_defaults_reach_the_bundled_shader_loader() {
 #[ignore = "requires JAXE_TEST_SHADER_PACK pointing to the built target directory"]
 fn nvidia_tile_pack_is_complete_and_preserves_the_standard_variants() {
     let dir = PathBuf::from(std::env::var_os("JAXE_TEST_SHADER_PACK").unwrap()).join("shader-replace");
-    let (mut pack, _) = read(&dir).unwrap();
-    let raster = "b8f3f7979d6bbc50";
-    let original = selected_file(&pack, raster, "compute", false).unwrap().path.clone();
+    let (pack, _) = read(&dir).unwrap();
+    // The shared pack holds none of them, not even with the 4 GB trial on.
+    assert!(pack.values().all(|file| file.path.parent().unwrap() != dir.join("nvidia")));
+    assert_eq!(nvidia_folder(&pack).as_ref(), Some(&dir));
     assert!(nvidia_tiles(&dir.join("nvidia")).is_err());
-    pack.extend(nvidia_tiles(&dir).unwrap());
+    let tiles = nvidia_tiles(&dir).unwrap();
+    assert_eq!(tiles.len(), NV_TILES.len());
     for hash in NV_TILES {
-        let chosen = selected_file(&pack, hash, "compute", true).unwrap();
+        let chosen = &tiles[&(hash.to_owned(), "compute")];
         assert_eq!(chosen.path.parent().unwrap(), dir.join("nvidia"));
         assert!(!chosen.bytes.is_empty());
     }
-    assert_eq!(selected_file(&pack, raster, "compute", false).unwrap().path, original);
-    assert!(selected_file(&pack, raster, "pixel", true).is_none());
 }
 
 /// Replay only cached container metadata and create pipelines, without starting the game.
 #[test]
 #[ignore = "isolated D3D12 test with the built shader pack, DXV and a private shader cache"]
-fn nvidia_4gb_cached_programs_reach_the_driver() {
+fn nvidia_cached_programs_reach_the_driver() {
     use crate::ambient::{self, Role};
     use jaxe_shader::emit::{self, host::Host, validator::Validator};
     use jaxe_shader::{Container, FourCC, HwStage, ResourceType, RootType};
 
-    assert_eq!(std::env::var("JAXE_NVIDIA_4GB").as_deref(), Ok("1"));
     let device = Host::new().unwrap();
     let mut validator = Validator::load(Validator::default_path().as_deref()).unwrap();
     open().unwrap();
     emit::set_host_max_wave(32);
     jaxe_shader::native::set_nvidia_4gb(true);
+    crate::nvidia::init(crate::nvidia::VENDOR);
     // Without a verified descriptor layout the shared shader must remain selected.
     assert!(!file("b8f3f7979d6bbc50", "compute").unwrap().path.parent().unwrap().ends_with("nvidia"));
     crate::descriptor::translate_as_host(999_999);

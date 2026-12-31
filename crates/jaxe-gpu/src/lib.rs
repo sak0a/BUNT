@@ -164,6 +164,7 @@ mod nodof;
 mod nr;
 #[cfg(feature = "diagnostics")]
 mod nullviews;
+mod nvidia;
 pub mod object;
 mod oom;
 pub mod overlay;

@@ -55,7 +55,7 @@ pub(crate) fn compute_sources(polaris: bool, work: bool) -> Vec<&'static str> {
     if polaris {
         OWN_SOURCES
             .iter()
-            .map(|&(_, text)| text)
+            .map(|&(path, text)| key_sources::for_compatibility(path, text))
             .chain([include_str!("emit/mesh_emu.rs"), include_str!("emit/bary.rs")])
             .collect()
     } else {
@@ -80,8 +80,9 @@ pub(crate) fn compute_sources(polaris: bool, work: bool) -> Vec<&'static str> {
 /// cache made by that release stays good.
 pub fn sources() -> &'static [&'static str] {
     let work = emit::shader_work();
-    // The compatibility backend has its own identity, including every
-    // translator source without the native backend's compatibility aliases.
+    // The compatibility backend has its own identity: every translator source
+    // as it was in the release its players have shaders from, without the
+    // native backend's older texts.
     if emit::compatibility() != 0 {
         static POLARIS_SOURCES: std::sync::OnceLock<Vec<&'static str>> = std::sync::OnceLock::new();
         return POLARIS_SOURCES.get_or_init(|| compute_sources(true, work));
