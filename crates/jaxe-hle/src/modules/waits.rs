@@ -123,7 +123,8 @@ fn wait_with_spin(timeout_ms: u32, spin_us: u32, mut wait: impl FnMut(u32) -> u3
     if timeout_ms == 0 || spin_us == 0 {
         return wait(timeout_ms);
     }
-    let deadline = Instant::now() + Duration::from_micros(u64::from(spin_us));
+    let began = Instant::now();
+    let deadline = began + Duration::from_micros(u64::from(spin_us));
     let mut first_poll = true;
     loop {
         if !first_poll && Instant::now() >= deadline {
@@ -132,6 +133,7 @@ fn wait_with_spin(timeout_ms: u32, spin_us: u32, mut wait: impl FnMut(u32) -> u3
         first_poll = false;
         let result = wait(0);
         if result != WAIT_TIMEOUT {
+            jaxe_gpu::titlewaits::polled(began);
             return result;
         }
         let now = Instant::now();
@@ -146,6 +148,7 @@ fn wait_with_spin(timeout_ms: u32, spin_us: u32, mut wait: impl FnMut(u32) -> u3
             spin_loop();
         }
     }
+    jaxe_gpu::titlewaits::polled(began);
     wait(timeout_ms)
 }
 

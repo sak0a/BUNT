@@ -297,6 +297,10 @@ pub unsafe fn install(blake3_hex: &str, base: usize) {
         tracing::warn!("join wake: the join's end not hooked ({e}); join lengths not counted");
     }
     MODE.store(m as u32, Relaxed);
+    jaxe_gpu::titlewaits::workers_by(|| {
+        let ((_, awake, jobs), (_, more_awake, more_jobs)) = (pool(0)?, pool(1)?);
+        Some([awake + more_awake, jobs + more_jobs])
+    });
     tracing::info!(
         mode = match m {
             Mode::Report => "report",

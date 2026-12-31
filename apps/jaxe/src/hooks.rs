@@ -1917,14 +1917,20 @@ static PHASE_NAMES: std::sync::OnceLock<Vec<(&'static str, &'static str)>> =
     std::sync::OnceLock::new();
 
 /// In place of the title's call of a render phase: the same call, with the
-/// phase named to the layer for as long as it records
-/// (`jaxe_hle::cardzones::title_records`), and a zone on this thread.
+/// phase named to the layer for as long as it records: to the trace of
+/// long frames (`jaxe_gpu::titlewaits::records`), and in a profiler's
+/// client to the card's zones (`jaxe_hle::cardzones::title_records`), with
+/// a zone on this thread.
 extern "system" fn phase_invoke(phase: usize) -> u64 {
     // SAFETY: the address the detour stored, of the function's moved start.
     let original: extern "system" fn(usize) -> u64 =
         unsafe { std::mem::transmute(PHASE_INVOKE.load(Ordering::Acquire)) };
     // SAFETY: the title's record of the phase, which it is about to read.
     let id = unsafe { ((phase + PHASE_ID.load(Ordering::Relaxed)) as *const u32).read_unaligned() };
+    let _records = jaxe_gpu::titlewaits::records(id);
+    if !jaxe_tracy::ON {
+        return original(phase);
+    }
     let names = PHASE_NAMES
         .get()
         .and_then(|names| names.get(id as usize))
@@ -1936,15 +1942,17 @@ extern "system" fn phase_invoke(phase: usize) -> u64 {
     result
 }
 
-/// In a build that is a profiler's client: detours the title's call of a
-/// render phase in the image at `base`, if it is a build we have it for,
+/// In a build that is a profiler's client, or where long frames are traced
+/// with their waits (`JAXE_FRAME_TRACE=<ms>`): detours the title's call of
+/// a render phase in the image at `base`, if it is a build we have it for,
 /// so the zones of the card's time are grouped by the phase whose work
-/// they are. Call before the title runs.
+/// they are, and a thread that held a frame up is told with what it
+/// recorded. Call before the title runs.
 pub fn render_phases(blake3_hex: &str, base: usize) {
-    if !jaxe_tracy::ON {
+    if !jaxe_tracy::ON && !jaxe_gpu::titlewaits::wanted() {
         return;
     }
-    const WITHOUT: &str = "the zones of the card's time are not grouped by the title's phases";
+    const WITHOUT: &str = "neither the card's time nor a long frame is told by the title's phases";
     let Some(phases) = jaxe_game::hooks::hooks(blake3_hex).and_then(|h| h.render_phases) else {
         tracing::warn!("hook: none for this build (render phases): {WITHOUT}");
         return;
@@ -1986,6 +1994,66 @@ pub fn render_phases(blake3_hex: &str, base: usize) {
             f.rva
         ),
     }
+}
+
+/// The title's call at its place in a stand-in image, and a phase that says what the trace is told
+/// while it records. With no trace of waits the code stays.
+#[cfg(all(test, not(feature = "tracy")))]
+#[test]
+fn a_phase_is_told_to_the_trace_for_as_long_as_it_records() {
+    use windows_sys::Win32::System::Memory::{
+        MEM_COMMIT, MEM_RESERVE, PAGE_EXECUTE_READWRITE, PAGE_NOACCESS, VirtualAlloc,
+    };
+    const CHILD: &str = "JAXE_TEST_PHASE_CHILD";
+    if std::env::var_os(CHILD).is_none() {
+        for trace in ["22", "0"] {
+            let output = std::process::Command::new(std::env::current_exe().unwrap())
+                .args(["--exact", "hooks::a_phase_is_told_to_the_trace_for_as_long_as_it_records"])
+                .envs([(CHILD, "1"), ("JAXE_LOG", "info"), ("JAXE_FRAME_TRACE", trace)])
+                .output()
+                .unwrap();
+            let out = String::from_utf8_lossy(&output.stdout);
+            assert!(
+                output.status.success() && out.contains("1 passed"),
+                "{trace}: {out}{}",
+                String::from_utf8_lossy(&output.stderr)
+            );
+        }
+        return;
+    }
+    static TOLD: std::sync::Mutex<Vec<Option<u32>>> = std::sync::Mutex::new(Vec::new());
+    extern "system" fn record(phase: usize, number: u32) -> u64 {
+        TOLD.lock().unwrap().push(jaxe_gpu::titlewaits::phase());
+        phase as u64 + u64::from(number)
+    }
+    jaxe_core::logging::init();
+    let traced = std::env::var("JAXE_FRAME_TRACE").as_deref() == Ok("22");
+    let hash = jaxe_game::KNOWN_BUILDS[0].blake3;
+    let phases = jaxe_game::hooks::hooks(hash).and_then(|h| h.render_phases).unwrap();
+    // `mov edx, [rcx+18h]`, `mov rax, [rcx+8]` and here `jmp rax`.
+    let code = [phases.invoke.entry, &[0xFF, 0xE0]].concat();
+    let mut phase = [0u32; 16];
+    phase[phases.id / 4] = 78;
+    phase[0x18 / 4] = 5;
+    // SAFETY: address space of the test's own with the code above in it, and a phase with what
+    // that code reads.
+    unsafe {
+        phase.as_mut_ptr().byte_add(8).cast::<usize>().write_unaligned(record as *const () as usize);
+        let at = phases.invoke.rva;
+        let base = VirtualAlloc(std::ptr::null(), at + 0x1000, MEM_RESERVE, PAGE_NOACCESS) as usize;
+        assert_ne!(base, 0);
+        let page = VirtualAlloc((base + at) as *const _, code.len(), MEM_COMMIT, PAGE_EXECUTE_READWRITE);
+        assert!(!page.is_null());
+        let place = std::slice::from_raw_parts_mut((base + at) as *mut u8, code.len());
+        place.copy_from_slice(&code);
+        render_phases(hash, base);
+        assert_eq!(*place != *code, traced);
+        let invoke: extern "system" fn(usize) -> u64 = std::mem::transmute(base + at);
+        let phase = phase.as_ptr() as usize;
+        assert_eq!(invoke(phase), phase as u64 + 5);
+    }
+    assert_eq!(*TOLD.lock().unwrap(), [traced.then_some(78)]);
+    assert_eq!(jaxe_gpu::titlewaits::phase(), None);
 }
 
 /// `frame_render_phases_create` as it was.

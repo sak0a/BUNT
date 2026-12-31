@@ -40,12 +40,28 @@ PLACES = re.compile(r"0x[0-9a-f]{1,8}(?: 0x[0-9a-f]{1,8}){0,5}")
 WORK = re.compile(r"[a-z_]{2,20}\*? [0-9]{1,9}(?:, [a-z_]{2,20}\*? [0-9]{1,9})*")
 
 
-def alike(name):
+# The title does not name its threads. What some of them do is known by the place where they end a wait: behind a
+# recording job of the render thread's, and where the last task of a graph the update waits for is done.
+KNOWN = {"0x43c431d": "recorder", "0x4e53ab1": "job_worker"}
+ENDED = re.compile(r'\bby="(thread_\d+)".* by_places="(0x[0-9a-f]+)')
+RAN = re.compile(r"\b(\w+)=(-?\d+(?:\.\d{1,2})?)(?=\s|$)", re.ASCII)
+
+
+def alike(name, known=None):
     """The name for all threads of its kind: job_worker_3 and _4 do the same."""
-    return re.sub(r"\d+$", "*", name)
+    return (known or {}).get(name) or re.sub(r"\d+$", "*", name)
 
 
-def way_back(message):
+def one_run(message, known):
+    """What a thread on the way back had done since its last long wait; None if unreadable."""
+    who = re.search(r'\bthread="([\w.#+-]{1,40})"', message, re.ASCII)
+    has = {k: float(v) for k, v in RAN.findall(message)}
+    if not who or not {"ms", "waited_ms", "polled_ms", "commands", "phases"} <= has.keys():
+        return None
+    return dict(has, who=alike(who[1], known) + (f" phase {has['phase']:.0f}" if "phase" in has else ""))
+
+
+def way_back(message, known=None):
     """What was done on the way back from the present, by who and what in microseconds; None if unreadable."""
     way = re.search(r'way="([^"]*)"', message)
     steps = [STEP.fullmatch(step) for step in way[1].split(" < ")] if way and way[1] else []
@@ -53,11 +69,11 @@ def way_back(message):
         return None
     path = defaultdict(int)
     for who, what, ms in (step.groups() for step in steps):
-        path[alike(who), what] += round(float(ms) * 1000)
+        path[alike(who, known), what] += round(float(ms) * 1000)
     return dict(path)
 
 
-def one_wait(message):
+def one_wait(message, known=None):
     """A long wait of one of the frame's threads; None if unreadable."""
     has = dict(re.findall(r'\b(\w+)="([^"]*)"', message)) | dict(re.findall(r"\b(kind|ms)=([\w.]+)", message))
     step = STEP.fullmatch(f"{has.get('thread')} {has.get('kind')} {has.get('ms')}")
@@ -65,7 +81,7 @@ def one_wait(message):
         return None
     named = lambda key: has[key] if PLACES.fullmatch(has.get(key, "")) else ""  # noqa: E731
     by = STEP.fullmatch(f"{has.get('by', '')} ran {has.get('by_ran_ms', '0.0')}")
-    return dict(thread=step[1], kind=step[2], ms=float(step[3]), by=alike(by[1]) if by else None,
+    return dict(thread=step[1], kind=step[2], ms=float(step[3]), by=alike(by[1], known) if by else None,
                 ran=float(by[3]) if by and "by_ran_ms" in has else None,
                 places=named("places"), by_places=named("by_places"))
 
@@ -73,8 +89,10 @@ def one_wait(message):
 def read(text):
     """The rows of the trace in their order, each with the lines that belong to it."""
     rows = []
+    text = ANSI.sub("", text)
+    known = {who: KNOWN[place] for who, place in ENDED.findall(text) if place in KNOWN}
     for line in text.splitlines():
-        found = LINE.match(ANSI.sub("", line))
+        found = LINE.match(line)
         if not found or found[2] != "INFO":
             continue
         message = found[3].partition(": ")[2]
@@ -101,13 +119,17 @@ def read(text):
                 if ran is not None and waited is not None:
                     rows[-1][f"{thread}_rest_us"] = max(0, rows[-1]["interval_us"] - ran - waited)
         elif message.startswith("frame path "):
-            path = way_back(message)
+            path = way_back(message, known)
             if path is not None:
                 rows[-1]["path"] = path
         elif message.startswith("frame wait "):
-            wait = one_wait(message)
+            wait = one_wait(message, known)
             if wait:
                 rows[-1].setdefault("waits", []).append(wait)
+        elif message.startswith("frame ran "):
+            run = one_run(message, known)
+            if run:
+                rows[-1].setdefault("ran", []).append(run)
         elif message.startswith("frame tail "):
             work = re.search(r'work_ms="([^"]*)"', message)
             rows[-1].update(whole, tail=True)
@@ -133,7 +155,7 @@ def beside(rows, at, least_us):
             and r.get("draws", WORLD_DRAWS) >= WORLD_DRAWS]
     if len(near) < FEWEST:
         return None
-    keys = set.intersection(*(set(r) for r in near)) - {"frame", "mark", "at_ms", "tail", "work", "path", "waits"}
+    keys = set.intersection(*(set(r) for r in near)) - {"frame", "mark", "at_ms", "tail", "work", "path", "waits", "ran"}
     usual = {k: median(r[k] for r in near) for k in keys}
     if "path" in own and all("path" in r for r in near):
         usual["path"] = {step: median(r["path"].get(step, 0) for r in near) for step in own["path"]}
@@ -289,7 +311,57 @@ def holders(listed):
     return out
 
 
-def report(listed, rows, route=None, each=False):
+def parts(run, usual):
+    """What a run took longer than the usual ones of its kind, by why: asleep in short waits, polling ahead of them,
+    with no processor for it, for more draws and dispatches than usual, and slower ones. None of what is not known."""
+    slept = lambda r: r["waited_ms"] - r["polled_ms"]  # noqa: E731
+    off = lambda r: max(0, r["ms"] - r["on_ms"] - slept(r))  # noqa: E731
+    over = {"over": run["ms"] - usual["ms"], "short waits": slept(run) - slept(usual),
+            "polling": run["polled_ms"] - usual["polled_ms"]}
+    if "on_ms" in run and "on_ms" in usual:
+        over["no processor"] = off(run) - off(usual)
+        if usual["commands"]:
+            work, usually = (r["on_ms"] - r["polled_ms"] for r in (run, usual))
+            more = usually * (run["commands"] / usual["commands"] - 1)
+            over["more to do"], over["slower"] = more, work - usually - more
+    return over
+
+
+def runs(listed, rows, least_us):
+    """What those who ran on the way back did, in the long frames and in the usual ones of the whole log."""
+    columns = (("ms", "ms", 1), ("on_ms", "on", 1), ("waited_ms", "waits", 1), ("polled_ms", "polled", 2), ("straight_ms", "straight", 1),
+               ("commands", "draws", 0), ("phase_ms", "phase", 1), ("phase_commands", "p draws", 0), ("idle", "idle", 1),
+               ("reads", "reads", 1), ("recording", "record", 1), ("polling", "polling", 1), ("awake", "awake", 0), ("queued", "queued", 0),
+               ("priority", "prio", 0))
+    by = [defaultdict(list), defaultdict(list)]
+    for row in rows:
+        if row["interval_us"] < least_us and row.get("draws", WORLD_DRAWS) >= WORLD_DRAWS:
+            for run in row.get("ran", ()):
+                by[0][run["who"]].append(run)
+    for f in listed:
+        for run in f["row"].get("ran", ()):
+            by[1][run["who"]].append(run)
+    middle = lambda some: {k: median(r[k] for r in some) for k in set.intersection(*map(set, some)) - {"who"}}  # noqa: E731
+    figures = lambda m: " ".join(f"{m[k]:8.{n}f}" if k in m else f"{'-':>8}" for k, _, n in columns)  # noqa: E731
+    out, sums = [], []
+    for who, some in sorted(by[1].items(), key=lambda g: -sum(r["ms"] for r in g[1]))[:12]:
+        usual = middle(by[0][who]) if len(by[0][who]) >= FEWEST else None
+        out.append(f"{who:<28} {len(some):5}  long {figures(middle(some))}")
+        if usual:
+            out.append(f"{'':<28} {len(by[0][who]):5} usual {figures(usual)}")
+            over = [parts(r, usual) for r in some if r["ms"] - usual["ms"] >= 0.7]
+            if over:
+                keys = [k for k in ("over", "short waits", "polling", "no processor", "more to do", "slower") if all(k in o for o in over)]
+                sums.append(f"{who:<28} {len(over):5}  " + ", ".join(f"{k} {round(sum(o[k] for o in over), 1) + 0.0:.1f}" for k in keys))
+    if out:
+        out[:0] = ["What those on the way back had done since their last long wait, medians:",
+                   f"{'who':<28} {'runs':>5}       " + " ".join(f"{name:>8}" for _, name, _ in columns)]
+    if sums:
+        out += ["The runs that took 0.7 ms or more over the usual, all together, and why (ms):", *sums]
+    return out
+
+
+def report(listed, rows, route=None, each=False, least_us=22_000):
     first = rows[0]["at_ms"] if rows else 0
     out = [f"{len(listed)} long frames, {len(rows)} rows, {sum('tail' in r for r in rows)} with a second line",
            "Times in ms, in brackets the median of the usual frames beside it. idle: the card had nothing of ours.",
@@ -320,6 +392,7 @@ def report(listed, rows, route=None, each=False):
                    f"{max(f['row']['interval_us'] for f in some) / 1000:8.1f}  "
                    f"{f'{heavy} of {len(known)}' if known else '-'}")
     out += holders(listed)
+    out += runs(listed, rows, least_us)
     if any(f["cause"].startswith("undecided") for f in listed):
         out.append("undecided: the card was not idle, and the row does not say whether we waited for it"
                    + ("" if any("stood_us" in f["row"] for f in listed) else
@@ -384,7 +457,7 @@ def main():
             key = tuple((r["frame"], r["interval_us"]) for r in rows)
             if rows and key not in seen:  # a launcher log can lie there twice
                 seen.add(key)
-                print(report(long_frames(rows, args.least * 1000, laps), rows, route, args.waits))
+                print(report(long_frames(rows, args.least * 1000, laps), rows, route, args.waits, args.least * 1000))
         if logs and not seen:
             print("no frame trace row in the log: JAXE_FRAME_TRACE=22 writes the long frames")
 
