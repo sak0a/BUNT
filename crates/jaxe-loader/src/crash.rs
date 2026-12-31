@@ -24,7 +24,7 @@ use windows_sys::Win32::System::Diagnostics::Debug::{
 };
 use windows_sys::Win32::System::LibraryLoader::{
     GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS, GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
-    GetModuleFileNameW, GetModuleHandleExW,
+    GetModuleFileNameW, GetModuleHandleExW, GetModuleHandleW,
 };
 use windows_sys::Win32::System::Threading::GetCurrentThreadStackLimits;
 
@@ -527,10 +527,40 @@ pub(crate) unsafe extern "system" fn handler(info: *mut EXCEPTION_POINTERS) -> i
 /// # Safety
 /// `info` comes from the system, for an exception being dispatched.
 pub unsafe fn report_unhandled(info: *const EXCEPTION_POINTERS) {
+    // SAFETY: forwarded from the caller.
+    unsafe { say_first(info) };
     jaxe_core::logging::flush_at_crash();
     capture_dump("crash", info);
     // SAFETY: forwarded from the caller.
     unsafe { report("unhandled exception", info, true) };
+}
+
+/// Says where the process ends before anything else, without the heap: when
+/// that is damaged, the dump and the report below fault themselves, and the
+/// first fault was never said. The launcher looks for the report's own words,
+/// so this line has others.
+///
+/// # Safety
+/// See [`report_unhandled`].
+unsafe fn say_first(info: *const EXCEPTION_POINTERS) {
+    use std::io::Write;
+    // SAFETY: null or valid, from the system.
+    let Some(record) = (unsafe { info.as_ref().and_then(|i| i.ExceptionRecord.as_ref()) }) else {
+        return;
+    };
+    // SAFETY: asks for the program's own base.
+    let base = unsafe { GetModuleHandleW(std::ptr::null()) } as usize;
+    let mut line = [0u8; 160];
+    let mut rest = &mut line[..];
+    let _ = writeln!(
+        rest,
+        "jaxe: ending on {:#010x} at address {:#x}, data {:#x}, jaxe.exe at {base:#x}",
+        record.ExceptionCode as u32,
+        record.ExceptionAddress as usize,
+        record.ExceptionInformation[1],
+    );
+    let left = rest.len();
+    let _ = std::io::stderr().write_all(&line[..line.len() - left]);
 }
 
 /// Called by the watchdog once on entry to a sustained stall.
