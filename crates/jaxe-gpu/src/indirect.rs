@@ -43,6 +43,8 @@ use windows::core::s;
 use crate::host::{HostList, host};
 
 pub(crate) mod asked;
+#[cfg(test)]
+mod prices;
 mod whole;
 
 // Written for both compilers `D3DCompile` may be: Microsoft's and, under
