@@ -172,6 +172,7 @@ fn choices() -> Vec<(Feature, bool)> {
         (Feature::FedHeapBytes, crate::heapfeed::by_bytes()),
         (Feature::JoinParts, crate::queue::join::on()),
         (Feature::BatchSignals, crate::host::batched_now()),
+        (Feature::WorkerEachJob, worker_each_job(true)),
     ]
 }
 
@@ -373,16 +374,20 @@ fn every_feature_is_asked_for_in_the_engine() {
             _ => all.push_str(&std::fs::read_to_string(&e).unwrap()),
         }
     }
-    // Those that live in the app ask through a function of their own.
+    // Those that live in the app ask through a function of their own, and one that acts there says so by another.
     sources(&src.join("../../../apps/jaxe/src"), &mut all);
     let in_the_app = [
-        (Feature::SkipClwb, "jaxe_gpu::skip_clwb("),
-        (Feature::TableChanged, "jaxe_gpu::table_changed("),
+        (Feature::SkipClwb, "jaxe_gpu::skip_clwb(", None),
+        (Feature::TableChanged, "jaxe_gpu::table_changed(", None),
+        (Feature::WorkerEachJob, "jaxe_gpu::worker_each_job(", Some("jaxe_gpu::worker_each_job_woke(")),
     ];
     for e in &FEATURES[1..] {
         let by_app = in_the_app
             .iter()
-            .any(|(feature, call)| *feature == e.feature && all.contains(call));
+            .any(|(feature, call, _)| *feature == e.feature && all.contains(call));
+        let acts_in_app = in_the_app
+            .iter()
+            .any(|(feature, _, acts)| *feature == e.feature && acts.is_some_and(|call| all.contains(call)));
         let by_name = all.contains(&format!("frame_lab::policy(\"{}\"", e.name));
         assert!(
             by_name
@@ -394,7 +399,8 @@ fn every_feature_is_asked_for_in_the_engine() {
         );
         assert_eq!(
             all.contains(&format!("::activated(\"{}\")", e.name))
-                || all.contains(&format!("turns::acted(\"{}\")", e.name)),
+                || all.contains(&format!("turns::acted(\"{}\")", e.name))
+                || acts_in_app,
             e.tells == Tells::Acted,
             "{}",
             e.name

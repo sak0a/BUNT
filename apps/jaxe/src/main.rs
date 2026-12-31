@@ -32,6 +32,7 @@ mod subrender;
 mod texture_api;
 mod translate;
 mod weather;
+mod worker_each_job;
 mod ziplogs;
 
 use std::path::PathBuf;

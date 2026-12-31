@@ -149,6 +149,12 @@ uses the matching profile even after a negative comparison. It cannot
 bypass CPU checks. The launch summary and log show the selected policy.
 Direct engine launches keep their own defaults.
 
+### A worker for each job of the game
+
+The game cuts the update of a frame into thousands of small jobs for thirteen workers. Each job says how much of a worker it is worth, and as many workers are woken as the waiting jobs are worth together. Most say five sixteenths, so three jobs that could run side by side get one worker while the others sleep, and the thread that waits for the last of them waits longer. `JAXE_WORKER_EACH_JOB=1` has a worker woken for each job that waits. It is off: no drive has measured it here.
+
+More workers awake need processors that the frame's other threads want too. So `1` wakes nobody beyond the logical processors less eight: eight workers on 16, four on 12, and on 8 or fewer it does nothing and says so. The game's own rule may still wake more. `all` leaves that limit out. The log counts the calls that woke more than the game would have, `the title's workers: ... calls woke more of them than its sum asks for`. `JAXE_TURNS=worker-each-job` compares both within [one lap](turns.md).
+
 ### Model-specific scheduling
 
 These additions are automatic on the current Windows launcher with the full
