@@ -26,21 +26,21 @@ BUNT is a Windows build of [Jaxe](https://github.com/JaxeMaster/Jaxe) for AMD Ra
 
 ## Measured against Jaxe
 
-One PC: Radeon RX 9070 XT, Ryzen 7 9800X3D, 1920 × 1080 without upscaling or frame generation, ray tracing on. The same drive through the city at noon, two laps each, shaders prepared, fog at 75 % in both. Jaxe is its release v2026.12.30.1 as it comes, BUNT a build of 30 December, not this one.
+With [VIrage](https://github.com/VIrage-bench/VIrage) v1.1.1, a benchmark that is neither ours nor Jaxe's: a fixed route of seven passes in ten minutes, by day and by night. Two runs each on 31 December 2026, all 28 passes valid. BUNT 2026.12.31.3, whose engine is built from the same source as this one, against Jaxe v2026.12.30.1.
 
-| Average of two laps | BUNT | Jaxe |
+One PC: Radeon RX 9070 XT, Ryzen 7 9800X3D, 1920 × 1080 at native scale, ray tracing on, no frame generation, the same settings and fog at 75 % in both.
+
+| Whole route, average of two runs | BUNT | Jaxe |
 |---|---:|---:|
-| Frames per second | **67.8** | 65.6 |
-| Slowest 1 % of the frames | **41.6 FPS** | 33.2 FPS |
-| Frames over 25 ms in a lap | **42** | 322 |
-| Longest frame of each lap | **36 and 37 ms** | 47 and 75 ms |
-| Video memory at the peak | 9.4 GiB | **8.8 GiB** |
+| Frames per second | **66.8** | 64.0 |
+| Frames over 25 ms in a run | **76** | 353 |
+| 99 % of the frames are faster than | **17.7 ms** | 19.3 ms |
 
-**One PC, one route and four laps: a hint, no proof and no promise for your card.** One shader was not ready in one lap of Jaxe. Other cards were not measured, and both programs have changed since.
+**One PC and four runs are no promise for yours.** Other cards were not measured. [Each pass and the exact conditions](https://github.com/sak0a/BUNT#measured-against-jaxe-on-one-pc) are in the guide.
 
 ## Known problems
 
-- **Short hitches remain.** A lap of almost four minutes has some 25 to 42 frames over 25 ms, mostly at the same places.
+- **Short hitches remain.** On that route BUNT has some 76 frames over 25 ms in ten minutes, four out of five of them at 150 and 220 km/h.
 - **More video memory than Jaxe,** 0.6 to 0.8 GiB on that PC. Nobody has tried a card with 8 GB yet.
 - **It needs disk space.** Decoded game data stays on the drive with your user folder: 9 GB on that PC. It can grow to 264 GiB and stops when 4 GiB are free. The guide says how to move or limit it.
 - **RX 400, RX 500, RX 5000 and older** prepare all shaders again after most updates. Newer cards mostly keep theirs.
