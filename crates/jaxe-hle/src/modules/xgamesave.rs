@@ -185,6 +185,13 @@ fn container_dir(root: &Path, name: &str) -> PathBuf {
     root.join(format!("{readable}~{hash:016x}"))
 }
 
+/// Whether a folder's name ends as those of [`container_dir`] do. No save is
+/// ever read or written in another.
+fn named_as_container(file: &str) -> bool {
+    file.rsplit_once('~')
+        .is_some_and(|(_, hash)| hash.len() == 16 && hash.bytes().all(|b| b.is_ascii_hexdigit()))
+}
+
 /// Documented: the path part (up to the last `/`) letters, digits, `_` and
 /// `/`; the file part letters, digits, `_`, `.` and `-`, not empty, not
 /// ending in `.`, no `..`; 256 characters at most.
@@ -516,7 +523,17 @@ fn containers(root: &Path) -> Vec<(String, PathBuf)> {
         if file.ends_with(".gone") {
             let _ = std::fs::remove_dir_all(&path);
         } else if file.contains('~') {
-            if let Ok(Some(v)) = current(&path) {
+            // (A copy made by hand, which has another ending, is not looked at.)
+            if !named_as_container(&file) {
+                continue;
+            }
+            // A copy that was renamed has the manifest of the save it was
+            // made from, which is only ever read under its own folder name.
+            if let Ok(Some(v)) = current(&path)
+                && container_dir(root, &v.name)
+                    .as_os_str()
+                    .eq_ignore_ascii_case(path.as_os_str())
+            {
                 out.push((v.name, path));
             }
         } else if let Some(name) = decode(&file)
@@ -1944,6 +1961,32 @@ mod recovery_tests {
             drop(held);
             assert_eq!(current(dir).unwrap().unwrap().dir, dir.join("v8"));
             assert!(!dir.join("v6").exists() && !dir.join("v5.new").exists());
+        });
+    }
+
+    #[test]
+    fn a_copied_save_folder_is_not_a_second_save() {
+        with_slot(|slot| {
+            let root = slot.dir.parent().unwrap();
+            let folder = slot.dir.file_name().unwrap().to_str().unwrap();
+            let copy = root.join(format!("{folder} - Copy"));
+            fs::create_dir_all(copy.join("v6")).unwrap();
+            // Renamed to another slot's folder it is no save either.
+            let renamed = container_dir(root, "SARC0002");
+            fs::create_dir_all(renamed.join("v6")).unwrap();
+            fs::create_dir(copy.join("v9.new")).unwrap();
+            for file in [MANIFEST, "0"] {
+                let from = slot.dir.join("v6").join(file);
+                fs::copy(&from, copy.join("v6").join(file)).unwrap();
+                fs::copy(&from, renamed.join("v6").join(file)).unwrap();
+            }
+            assert_eq!(containers(root), [(slot.name.clone(), slot.dir.clone())]);
+            assert_eq!(used_bytes(root), 3);
+            for own in [&copy, &renamed] {
+                assert!(own.join("v6/0").is_file() && own.join("v6").join(MANIFEST).is_file());
+            }
+            // Nothing is tidied up in a copy.
+            assert!(copy.join("v9.new").is_dir());
         });
     }
 
