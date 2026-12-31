@@ -2454,6 +2454,38 @@ fn mesh_pair_applies_transient_bindings_once_even_when_the_second_draw_retries()
     }
 }
 
+/// The groups of a mesh dispatch the host runs of those asked for: all of
+/// them, but for what D3D12 does not define, over 65,535 in a dimension or
+/// 2^22 in all. The title's own programs have groups in x alone, up to a few
+/// hundred.
+fn mesh_groups(asked: [u32; 3]) -> [u32; 3] {
+    const MOST: u32 = 1 << 22;
+    let [x, y, z] = asked.map(|n| n.min(65_535));
+    let y = y.min(MOST / x.max(1));
+    [x, y, z.min(MOST / (x * y).max(1))]
+}
+
+#[cfg(test)]
+pub(crate) mod mesh_tests {
+    use super::mesh_groups;
+
+    thread_local! {
+        /// The groups of each mesh dispatch, as this thread gave them to the host.
+        pub(crate) static RAN: std::cell::RefCell<Vec<[u32; 3]>> = const { std::cell::RefCell::new(Vec::new()) };
+    }
+
+    #[test]
+    fn every_group_d3d12_can_run_is_run() {
+        for groups in [[1, 1, 1], [300, 1, 1], [4, 2, 3], [0, 5, 1], [7, 0, 0], [65_535, 64, 1], [1, 65_535, 64], [2, 2, 1 << 15]] {
+            assert_eq!(mesh_groups(groups), groups);
+        }
+        // Past a limit the most that is inside both.
+        assert_eq!(mesh_groups([70_000, 1, 1]), [65_535, 1, 1]);
+        assert_eq!(mesh_groups([2048, 2048, 2]), [2048, 2048, 1]);
+        assert_eq!(mesh_groups([u32::MAX; 3]), [65_535, 64, 1]);
+    }
+}
+
 #[test]
 fn emulated_mesh_counts_one_draw_per_recorded_call() {
     let draws = crate::readers::Tally::new();
@@ -7787,28 +7819,26 @@ impl State {
                 .is_some_and(|p| p.mesh_emu.is_some())
     }
 
-    pub(crate) fn dispatch_mesh(&mut self, list: &HostList, x: u32, ret_b_direct: bool) {
-        if x == 0 && self.empty_draw(list) {
+    /// Runs a mesh dispatch of `asked` groups (x, y and z), all of them: only
+    /// what D3D12 itself does not define is cut ([`mesh_groups`]).
+    pub(crate) fn dispatch_mesh(&mut self, list: &HostList, asked: [u32; 3], ret_b_direct: bool) {
+        if asked.contains(&0) && self.empty_draw(list) {
             return;
         }
         if self.masked_out() {
             return;
         }
-        // More than 65,535 groups in a dimension is undefined on the host
-        // (D3D12's limit); cut to that, said once.
-        let x = if x > 65_535 {
+        let groups = mesh_groups(asked);
+        if groups != asked {
             crate::shortcuts::count(crate::shortcuts::Cut::MeshMost);
             static SAID: std::sync::Once = std::sync::Once::new();
             SAID.call_once(|| {
-                tracing::warn!(
-                    groups = x,
-                    "a mesh dispatch over 65,535 groups is cut to 65,535"
-                )
+                tracing::warn!(?asked, ?groups, "a mesh dispatch over D3D12's limits is cut to them")
             });
-            65_535
-        } else {
-            x
-        };
+        }
+        #[cfg(test)]
+        mesh_tests::RAN.with_borrow_mut(|ran| ran.push(groups));
+        let [x, y, z] = groups;
         #[cfg(feature = "diagnostics")]
         self.trace("mesh", x, 0);
         // The targeted trial mixes native and compute pipelines on one device.
@@ -7844,6 +7874,11 @@ impl State {
                 || crate::pipeline::missing_cause(pipeline),
                 |p| {
                     let p = self.quad_pipeline(p);
+                    // The emulation has one dimension, as the console's mesh programs do.
+                    if y != 1 || z != 1 {
+                        crate::shortcuts::count(crate::shortcuts::Cut::MeshRows);
+                    }
+                    let x = if y == 0 || z == 0 { 0 } else { x };
                     self.emulated_mesh(list, p, x, None, &mut Default::default()).is_ok()
                 },
             );
@@ -7864,16 +7899,16 @@ impl State {
         let ran = ready.is_ok()
             && if crate::host::draw_fast() {
                 list.note_draw(|| crate::pipeline::published_host(self.pipeline as This));
-                self.record_mesh(list, x, ordered, || {
+                self.record_mesh(list, groups, ordered, || {
                     // SAFETY: an open `ID3D12GraphicsCommandList7` (inherits List6) with everything set.
-                    unsafe { list.list7.DispatchMesh(x, 1, 1) };
+                    unsafe { list.list7.DispatchMesh(x, y, z) };
                 });
                 true
             } else if let Ok(l6) = list.list.cast::<ID3D12GraphicsCommandList6>() {
                 list.note_draw(|| crate::pipeline::published_host(self.pipeline as This));
-                self.record_mesh(list, x, ordered, || {
+                self.record_mesh(list, groups, ordered, || {
                     // SAFETY: an open list with everything set.
-                    unsafe { l6.DispatchMesh(x, 1, 1) };
+                    unsafe { l6.DispatchMesh(x, y, z) };
                 });
                 true
             } else {
@@ -7891,10 +7926,10 @@ impl State {
 
     /// Records diagnostics hooks and counters around a mesh dispatch call.
     #[cfg_attr(not(feature = "diagnostics"), allow(unused_variables))]
-    fn record_mesh(&mut self, list: &HostList, x: u32, ordered: bool, emit: impl FnOnce()) {
+    fn record_mesh(&mut self, list: &HostList, [x, y, z]: [u32; 3], ordered: bool, emit: impl FnOnce()) {
         let marker = || {
             #[cfg(feature = "diagnostics")]
-            let mut text = self.op_text(format!("mesh {x}"), false);
+            let mut text = self.op_text(format!("mesh {x} {y} {z}"), false);
             #[cfg(not(feature = "diagnostics"))]
             let mut text = self.program_text("mesh");
             if ordered {
@@ -7911,7 +7946,7 @@ impl State {
         #[cfg(feature = "diagnostics")]
         let cells = self.cells_before(list);
         #[cfg(feature = "diagnostics")]
-        let recorded = self.record_before(list, false, || format!("mesh {x}"));
+        let recorded = self.record_before(list, false, || format!("mesh {x} {y} {z}"));
         emit();
         #[cfg(feature = "diagnostics")]
         crate::passrec::after(list, recorded);

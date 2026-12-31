@@ -31,11 +31,13 @@ pub(crate) enum Cut {
     /// A queue was let past a wait nothing had met for two presents, or five
     /// seconds with none: a value the layer failed to write.
     WaitGivenUp,
-    /// A mesh dispatch with groups in y or z ran those in x alone.
+    /// A mesh dispatch with groups in y or z ran those in x alone: a card whose
+    /// mesh programs run as compute (`crate::mesh_emu`).
     MeshRows,
     /// A mesh dispatch whose count is in the card's memory was left out.
     MeshIndirect,
-    /// A mesh dispatch past 65,535 groups was cut there.
+    /// A mesh dispatch past D3D12's limits (65,535 groups in a dimension, 2^22 in
+    /// all) was cut to them.
     MeshMost,
 }
 

@@ -24888,7 +24888,7 @@ mod fold_barrier_tests {
         }
         state.draw(&list, 3, 0, 0, 0);
         state.draw_indexed(&list, 0, 1, 0, 0, 0);
-        state.dispatch_mesh(&list, 0, true);
+        state.dispatch_mesh(&list, [0, 1, 1], true);
         list.close_title();
         assert_eq!(crate::gpu_cost::GRIDS.load(Ordering::Relaxed), 6);
         assert_eq!(crate::gpu_cost::DRAWS.load(Ordering::Relaxed), 3);
