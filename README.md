@@ -552,6 +552,13 @@ If you edit `Extra=` in `jaxe.ini` while the launcher is open, the next save or 
 
 ## Troubleshooting
 
+**A file of BUNT is missing**, for example `bin\jaxe.exe`? An antivirus may have moved it to quarantine. Leave the protection on and look at its history. Then put the file back:
+
+- **You used Setup.** Run `BUNT-Setup-v*.exe` of the same version again and choose **Yes**. It puts missing files back and leaves everything else as it is, with your settings, saves, profiles and caches. The version is at the bottom left of the launcher. Setup of another version does not repair.
+- **You used the ZIP.** Copy the missing file from `BUNT-v*.zip` of the same version. If you extract all of it over the folder, keep a copy of `bin\bindings.ini` first.
+
+If it is taken again, [report the detection](https://github.com/sak0a/BUNT/issues). After uninstalling, your settings stay in the old folder. Setup only starts in an empty one, so choose a new folder and copy `jaxe.ini`, `profiles.json` and `bin\bindings.ini` into it.
+
 **Check the installation** if the game or Compile Shaders exits immediately. Keep
 `BUNT.exe`, `jaxe Launcher.cmd` and `jaxe.ps1` beside the `bin` directory. Extract the full ZIP to
 a new folder so `bin/jaxe.exe`, `bin/D3D12` and `bin/shader-replace` come from the same
@@ -694,7 +701,7 @@ From the repository root, run one command in PowerShell.
 
 Setup requires NSIS 3 on PATH, in its standard location or cached by Tauri. You can also set `MAKENSIS` to the compiler path.
 
-Run `target\package\BUNT-Setup.exe`. Setup installs for the current Windows user. It creates Start menu and desktop links to `BUNT.exe` and registers BUNT in Installed apps. Existing shortcuts are left alone. Choose an empty folder with write access because updates and settings live there. Use Support & Updates → Check Updates to upgrade. Close BUNT and the game before uninstalling. Setup removes packaged files and leaves player settings and other new files behind.
+Run `target\package\BUNT-Setup.exe`. Setup installs for the current Windows user. It creates Start menu and desktop links to `BUNT.exe` and registers BUNT in Installed apps. Existing shortcuts are left alone. Choose an empty folder with write access because updates and settings live there. Use Support & Updates → Check Updates to upgrade. Running Setup of the installed version again puts missing files back and changes nothing else. Close BUNT and the game before uninstalling. Setup removes packaged files and leaves player settings and other new files behind.
 
 For a portable copy, extract `target\package\BUNT-Windows.zip` into a fresh folder. **System → Create Desktop Shortcut** points to `BUNT.exe`. Open `BUNT Classic.cmd` for the classic window. Keep `jaxe Launcher.cmd` for updater fallback and `bin/jaxe.exe` for mod and graphics profile compatibility.
 

@@ -4,6 +4,7 @@ ManifestDPIAware true
 !include MUI2.nsh
 !include FileFunc.nsh
 !include LogicLib.nsh
+!include TextFunc.nsh
 !include Win\COM.nsh
 !define KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\BUNT"
 !define MUI_ICON "payload\jaxe.ico"
@@ -20,8 +21,10 @@ VIAddVersionKey "FileVersion" "${VERSION}"
 VIAddVersionKey "LegalCopyright" "See included licenses"
 
 !define MUI_WELCOMEPAGE_TEXT "Install BUNT for your Windows account. Choose a new, writable folder. BUNT stores its settings and updates there.$\r$\n$\r$\nThe game is not included. Choose your game folder when you open BUNT."
+!define MUI_PAGE_CUSTOMFUNCTION_PRE SkipForRepair
 !insertmacro MUI_PAGE_WELCOME
-!define MUI_DIRECTORYPAGE_TEXT_TOP "Choose an empty folder you can write to. Keep it separate from your game files. For an existing installation, use Tools > Check Updates in BUNT."
+!define MUI_DIRECTORYPAGE_TEXT_TOP "Choose an empty folder you can write to. Keep it separate from your game files and outside OneDrive. For an existing installation, use Check Updates in BUNT."
+!define MUI_PAGE_CUSTOMFUNCTION_PRE SkipForRepair
 !define MUI_PAGE_CUSTOMFUNCTION_LEAVE CheckDestination
 !insertmacro MUI_PAGE_DIRECTORY
 !insertmacro MUI_PAGE_INSTFILES
@@ -31,20 +34,64 @@ VIAddVersionKey "LegalCopyright" "See included licenses"
 !insertmacro MUI_LANGUAGE "English"
 
 Var LocalOnly
+Var Repair
 
+; An antivirus can take any of the programs, so version.txt tells an installation too. Setup only puts back what is
+; missing and leaves all that is there. Of another version it would mix two.
 Function .onInit
   ${GetParameters} $0
+  ClearErrors
+  ${GetOptions} $0 "/REPAIR" $1
+  ${IfNot} ${Errors}
+    StrCpy $Repair "yes"
+  ${EndIf}
   ClearErrors
   ${GetOptions} $0 "/LOCAL" $1
   ${IfNot} ${Errors}
     StrCpy $LocalOnly "yes"
-  ${Else}
-    ReadRegStr $0 HKCU "${KEY}" "InstallLocation"
-    ${If} ${FileExists} "$0\BUNT.exe"
-    ${AndIf} $0 != ""
-      MessageBox MB_OK|MB_ICONSTOP "BUNT is already installed. Use Tools > Check Updates or uninstall BUNT first." /SD IDOK
-      Abort
+    ${If} $Repair == ""
+      Return
     ${EndIf}
+  ${Else}
+    ReadRegStr $1 HKCU "${KEY}" "InstallLocation"
+    StrCpy $2 ""
+    ${If} $1 != ""
+      ${If} ${FileExists} "$1\BUNT.exe"
+      ${OrIf} ${FileExists} "$1\version.txt"
+        StrCpy $2 "found"
+        StrCpy $INSTDIR $1
+      ${EndIf}
+    ${EndIf}
+    ${If} $2 == ""
+      ${If} $Repair != ""
+        Abort
+      ${EndIf}
+      Return
+    ${EndIf}
+  ${EndIf}
+  StrCpy $2 ""
+  ClearErrors
+  FileOpen $3 "$INSTDIR\version.txt" r
+  ${IfNot} ${Errors}
+    FileRead $3 $2
+    FileClose $3
+    ${TrimNewLines} $2 $2
+  ${EndIf}
+  ${If} $2 != "${VERSION}"
+    MessageBox MB_OK|MB_ICONSTOP "BUNT $2 is already installed in $INSTDIR, and this is Setup for ${VERSION}.$\r$\n$\r$\nTo update, use Check Updates in BUNT. To put missing files back, run the Setup of the installed version." /SD IDOK
+    Abort
+  ${EndIf}
+  ${If} $Repair == ""
+    MessageBox MB_YESNO|MB_ICONQUESTION "BUNT ${VERSION} is already installed in $INSTDIR.$\r$\n$\r$\nPut missing program files back? Files that are there stay as they are, and so do your settings, saves and caches." /SD IDNO IDYES repair
+    Abort
+    repair:
+    StrCpy $Repair "yes"
+  ${EndIf}
+FunctionEnd
+
+Function SkipForRepair
+  ${If} $Repair != ""
+    Abort
   ${EndIf}
 FunctionEnd
 
@@ -78,18 +125,28 @@ Function CheckDestination
 FunctionEnd
 
 Section "BUNT"
-  Call CheckDestination
+  ${If} $Repair == ""
+    Call CheckDestination
+  ${EndIf}
   SetOverwrite off
   !include "install.nsh"
   SetOutPath "$INSTDIR"
   WriteUninstaller "$INSTDIR\Uninstall BUNT.exe"
-  ${If} $LocalOnly == "yes"
+  ${IfNot} ${FileExists} "$INSTDIR\BUNT.exe"
+  ${OrIfNot} ${FileExists} "$INSTDIR\bin\jaxe.exe"
+    MessageBox MB_OK|MB_ICONEXCLAMATION "A program file is gone right after it was written. An antivirus may have moved it to quarantine. Leave the protection on, look at its history and report the detection at https://github.com/sak0a/BUNT/issues." /SD IDOK
+  ${EndIf}
+  ${If} $Repair != ""
+    ; A link that is gone may have been removed on purpose.
+  ${ElseIf} $LocalOnly == "yes"
     CreateShortcut "$INSTDIR\BUNT.lnk" "$INSTDIR\BUNT.exe" "" "$INSTDIR\BUNT.exe" 0 SW_SHOWNORMAL "" "BUNT launcher"
   ${Else}
     IfFileExists "$DESKTOP\BUNT.lnk" +2
     CreateShortcut "$DESKTOP\BUNT.lnk" "$INSTDIR\BUNT.exe" "" "$INSTDIR\BUNT.exe" 0 SW_SHOWNORMAL "" "BUNT launcher"
     IfFileExists "$SMPROGRAMS\BUNT.lnk" +2
     CreateShortcut "$SMPROGRAMS\BUNT.lnk" "$INSTDIR\BUNT.exe" "" "$INSTDIR\BUNT.exe" 0 SW_SHOWNORMAL "" "BUNT launcher"
+  ${EndIf}
+  ${If} $LocalOnly == ""
     WriteRegStr HKCU "${KEY}" "DisplayName" "BUNT"
     WriteRegStr HKCU "${KEY}" "DisplayVersion" "${VERSION}"
     WriteRegStr HKCU "${KEY}" "DisplayIcon" "$INSTDIR\BUNT.exe"

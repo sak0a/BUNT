@@ -12,6 +12,40 @@ def run(program, args):
     return subprocess.run(f'"{program}" {args}', timeout=180, creationflags=subprocess.CREATE_NO_WINDOW).returncode
 
 
+def repair(setup, root, files):
+    """What an antivirus took comes back from the Setup of the same version. All that is there stays."""
+    args = f'/S /LOCAL /REPAIR /D={root}'
+    lost = [root / name for name in ("bin/jaxe.exe", "BUNT.exe", "Uninstall BUNT.exe")]
+    lost.append(max((root / entry.filename for entry in files), key=lambda path: len(path.parts)))
+    kept = {root / name: b"player" for name in ("jaxe.ini", "profiles.json", "mods/own.txt", "logs/run.log", "jaxe.ps1")}
+    kept[root / "bin/bindings.ini"] = b"edited"
+    before = {path: path.read_bytes() for path in lost}
+    original = (root / "jaxe.ps1").read_bytes()
+    for path, content in kept.items():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(content)
+    for path in lost:
+        path.unlink()
+    stamp = root / "version.txt"
+    version = stamp.read_bytes()
+    # Another version would be mixed with this one.
+    for other in (version + b"0", b"2020.01.01.1", b""):
+        stamp.write_bytes(other)
+        if run(setup, args) == 0 or any(path.exists() for path in lost):
+            raise ValueError(f"repaired version {other!r}")
+    stamp.write_bytes(version + b"\r\n")
+    if run(setup, args):
+        raise ValueError("repair failed")
+    for path in lost:
+        if path.read_bytes() != before[path]:
+            raise ValueError(f"wrong repaired file {path.name}")
+    for path, content in kept.items():
+        if path.read_bytes() != content:
+            raise ValueError(f"repair changed {path.name}")
+    (root / "jaxe.ps1").write_bytes(original)
+    stamp.write_bytes(version)
+
+
 def verify(setup, archive):
     with TemporaryDirectory() as tmp:
         root = Path(tmp) / "BUNT test"
@@ -32,6 +66,7 @@ def verify(setup, archive):
         (root / "jaxe.ini").write_bytes(b"player")
         if run(setup, args) == 0:
             raise ValueError("overwrote a nonempty directory")
+        repair(setup, root, files)
         uninstaller = root / "Uninstall BUNT.exe"
         if run(uninstaller, "/S"):
             raise ValueError("uninstall failed")
@@ -43,7 +78,7 @@ def verify(setup, archive):
             raise ValueError("incomplete uninstall")
         if (root / "bin/bindings.ini").read_bytes() != b"edited" or (root / "jaxe.ini").read_bytes() != b"player":
             raise ValueError("player settings changed")
-        print(f"PASS {len(files)} installed files, direct shortcut, nonempty folder, uninstall and settings")
+        print(f"PASS {len(files)} installed files, direct shortcut, nonempty folder, repair, uninstall and settings")
 
 
 if __name__ == "__main__":
