@@ -11,6 +11,7 @@ use crate::install::Install;
 use crate::pairs::Pairs;
 use crate::settings::Settings;
 
+use super::plan::read_switches;
 use super::{CpuTrial, Run, intel};
 
 /// The camera of the benchmark that a saved first run was measured with.
@@ -195,6 +196,17 @@ fn intel_core(hw: &Hardware, c: &CpuLayout) -> Option<(&'static str, Pairs)> {
         flags.set("JAXE_PRELOAD_THREADS", compile);
     }
     Some((profile, flags))
+}
+
+/// `Test-OwnCompilers`: whether the player chose how many threads build shaders, with the setting or an Advanced switch.
+pub fn has_own_compilers(s: &Settings) -> bool {
+    let extra = read_switches(s.get("Extra"));
+    let names = [
+        "JAXE_PRELOAD_THREADS",
+        "JAXE_PRELOAD_CPU",
+        "JAXE_PRELOAD_THREADS_HELD",
+    ];
+    !s.is("CompileThreads", "Auto") || names.iter().any(|name| extra.contains(name))
 }
 
 /// `Get-CpuBalance`: whether to balance, and what a benchmark run compares. Balancing is on at once; two ordinary

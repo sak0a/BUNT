@@ -144,6 +144,11 @@ fn command(ctx: &Ctx, hardware: &Hardware, settings: &Settings, engine: &Path) -
         .env("JAXE_CACHE_DIR", ctx.install.cache(&ctx.settings()))
         .env("JAXE_DATA_DIR", saves::data_root(ctx))
         .env("JAXE_GAME_DIR", game);
+    // Nobody plays meanwhile, so the few threads that the processor's profile leaves for play are no limit here. How many
+    // the player chose is.
+    if !launch::has_own_compilers(settings) {
+        command.env("JAXE_PRELOAD_THREADS_HELD", "auto");
+    }
     command
 }
 
@@ -521,6 +526,7 @@ mod tests {
         use std::time::Instant;
 
         use super::*;
+        use crate::hardware::CpuLayout;
         use crate::testing::Test;
         use crate::ui::Script;
 
@@ -625,6 +631,65 @@ mod tests {
                 "{record}"
             );
             assert_eq!(compiling(), None);
+        }
+
+        /// On a Ryzen of 8 cores and 16 threads Play asks for 5 compilers, and Compile Shaders did too.
+        #[test]
+        fn the_few_compilers_of_play_are_no_limit_unless_the_player_chose_them() {
+            let t = install("compile-threads", "", "");
+            t.ctx.machine.set(Hardware {
+                cpu: "AMD Ryzen 7 9800X3D 8-Core Processor".to_owned(),
+                cpu_vendor: "AuthenticAMD".to_owned(),
+                threads: 16,
+                cpu_layout: Some(CpuLayout {
+                    cores: 8,
+                    threads: 16,
+                    fast: 8,
+                    fast_threads: 16,
+                    classes: 1,
+                    middle: 0,
+                }),
+                ..Hardware::default()
+            });
+            for (threads, extra, expected) in [
+                (
+                    "Auto",
+                    "",
+                    &["JAXE_PRELOAD_THREADS=5", "JAXE_PRELOAD_THREADS_HELD=auto"][..],
+                ),
+                ("Few", "", &["JAXE_PRELOAD_THREADS=low"]),
+                ("Max", "", &["JAXE_PRELOAD_THREADS=max"]),
+                (
+                    "Auto",
+                    "JAXE_PRELOAD_THREADS=3",
+                    &["JAXE_PRELOAD_THREADS=3"],
+                ),
+                (
+                    "Auto",
+                    "JAXE_PRELOAD_THREADS_HELD=0",
+                    &["JAXE_PRELOAD_THREADS=5", "JAXE_PRELOAD_THREADS_HELD=0"],
+                ),
+            ] {
+                t.ctx
+                    .change(&[("CompileThreads", threads), ("Extra", extra)])
+                    .unwrap();
+                compile(&t.ctx, &Script::default()).unwrap();
+                let env = fs::read_to_string(t.dir().join("jaxe/bin/jaxe.exe.env")).unwrap();
+                let told: Vec<_> = env
+                    .lines()
+                    .filter(|l| l.contains("PRELOAD_THREADS"))
+                    .collect();
+                assert_eq!(told, expected, "{threads} {extra}");
+            }
+            // Play itself is as it was.
+            t.ctx
+                .change(&[("CompileThreads", "Auto"), ("Extra", "")])
+                .unwrap();
+            let settings = t.ctx.settings();
+            let hardware = t.ctx.machine.for_rules(&settings);
+            let plan = launch::plan(&t.ctx, &hardware, &settings, Run::Play, None);
+            assert_eq!(plan.env.text("JAXE_PRELOAD_THREADS"), "5");
+            assert!(!plan.env.contains("JAXE_PRELOAD_THREADS_HELD"));
         }
 
         #[test]

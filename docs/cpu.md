@@ -143,6 +143,9 @@ four with up to 16 GB of RAM or six with up to 24 GB. For example, a 6P+8E+2LP
 laptop with 22 threads and 16 GB gets four storage workers. On the rollback
 engine the original eight-worker request above 12 threads still applies.
 
+The compiler count is for play. **Compile Shaders** has no game beside it and
+[uses more of the processor](shader-workers.md#more-workers-while-nobody-plays).
+
 Explicit shader build settings and individual Advanced switches take
 precedence. `JAXE_CPU_BALANCED=0` disables the profile. A value of `1`
 uses the matching profile even after a negative comparison. It cannot

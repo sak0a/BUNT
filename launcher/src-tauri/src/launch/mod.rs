@@ -30,6 +30,7 @@ use crate::hardware::{Hardware, Screen};
 use crate::pairs::Pairs;
 use crate::settings::Settings;
 
+pub use cpu::has_own_compilers;
 pub use facts::support_of;
 pub use links::set_frame_gen_key;
 pub use preview::{dry_run_in, dry_run_lines, preview_lines};

@@ -8555,6 +8555,11 @@ function Get-ShaderOffer([string]$opt, [string]$store) {
     if ($text) { @{ Text = $text; All = $gone } }
 }
 
+# Whether the player chose how many threads build shaders, with the setting or an Advanced switch.
+function Test-OwnCompilers($s) {
+    $s.CompileThreads -in 'Max','Fewer','Few' -or "$($s.Extra)" -match '(^|;)\s*JAXE_PRELOAD_(THREADS|CPU|THREADS_HELD)='
+}
+
 # -All: also those whose pipeline is on disk already, which a new driver refuses. (With AMD's driver the engine does so
 # by itself.)
 function Start-Compile([switch]$All) {
@@ -8591,6 +8596,9 @@ function Start-Compile([switch]$All) {
     if ($All -and !$env:JAXE_PRECOMPILE_ALL) { $env:JAXE_PRECOMPILE_ALL = '1' }
     $env:JAXE_LAUNCHER_DIR = $Root
     $env:JAXE_CACHE_DIR = $Cache; $env:JAXE_DATA_DIR = $DataRoot; $env:JAXE_GAME_DIR = $s.GameDir
+    # Nobody plays meanwhile, so the few threads that the processor's profile leaves for play are no limit here. How many
+    # the player chose is.
+    if (!(Test-OwnCompilers $s)) { $env:JAXE_PRELOAD_THREADS_HELD = 'auto' }
     $redirect = @{}
     try {
         $dir = [IO.Directory]::CreateDirectory((Join-Path $Root 'logs\compile'))
