@@ -48,7 +48,8 @@ def repair(setup, root, files):
 
 def verify(setup, archive):
     with TemporaryDirectory() as tmp:
-        root = Path(tmp) / "BUNT test"
+        # The long name: GitHub's runner has a short one in TEMP (RUNNER~1), and a shortcut answers with the long one.
+        root = Path(tmp).resolve() / "BUNT test"
         args = f'/S /LOCAL /D={root}'
         if run(setup, args):
             raise ValueError("setup failed")
@@ -57,11 +58,16 @@ def verify(setup, archive):
             for entry in files:
                 if hashlib.sha256(z.read(entry)).digest() != hashlib.sha256((root / entry.filename).read_bytes()).digest():
                     raise ValueError(f"wrong installed file {entry.filename}")
-        subprocess.run(["powershell.exe", "-NoProfile", "-NonInteractive", "-Command",
-                        "$dir = (Get-Location).Path; $link = (New-Object -ComObject WScript.Shell).CreateShortcut("
-                        "(Join-Path $dir 'BUNT.lnk')); "
-                        "if ($link.TargetPath -ne (Join-Path $dir 'BUNT.exe') -or $link.WorkingDirectory -ne $dir "
-                        "-or $link.Arguments) { exit 1 }"], cwd=root, check=True, creationflags=subprocess.CREATE_NO_WINDOW)
+        shortcut = subprocess.run(
+            ["powershell.exe", "-NoProfile", "-NonInteractive", "-Command",
+             "$dir = (Get-Location).Path; $link = (New-Object -ComObject WScript.Shell).CreateShortcut("
+             "(Join-Path $dir 'BUNT.lnk')); "
+             "\"$($link.TargetPath)|$($link.WorkingDirectory)|$($link.Arguments), expected in $dir\"; "
+             "if ($link.TargetPath -ne (Join-Path $dir 'BUNT.exe') -or $link.WorkingDirectory -ne $dir "
+             "-or $link.Arguments) { exit 1 }"],
+            cwd=root, capture_output=True, text=True, creationflags=subprocess.CREATE_NO_WINDOW)
+        if shortcut.returncode:
+            raise ValueError(f"wrong shortcut {shortcut.stdout.strip()} {shortcut.stderr.strip()}")
         (root / "bin/bindings.ini").write_bytes(b"edited")
         (root / "jaxe.ini").write_bytes(b"player")
         if run(setup, args) == 0:
