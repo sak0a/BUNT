@@ -160,6 +160,7 @@ mod loopreport;
 mod mesh_emu;
 mod mesh_report;
 mod mip_samples;
+mod memcalls;
 mod memory;
 pub mod memory_saver;
 mod nodof;
@@ -239,6 +240,7 @@ pub fn mapping_call<T>(unmap: bool, f: impl FnOnce() -> T) -> T {
     } else {
         jaxe_tracy::zone!("title memory: map a view")
     };
+    let _call = memcalls::call(if unmap { memcalls::Call::Unmap } else { memcalls::Call::Map }, 0);
     vmcalls::changing(keepmem::Call::View, 0, f, |_| {
         if unmap {
             vmcalls::Vm::Unmap
@@ -266,6 +268,7 @@ pub fn mapping_call_of<T>(
     let _zone = match kind {
         MappingCall::Split => jaxe_tracy::zone!("title memory: split a placeholder"),
     };
+    let _call = memcalls::call(memcalls::Call::Split, 0);
     vmcalls::changing(keepmem::Call::View, 0, f, |r| match kind {
         MappingCall::Split if ok(r) => vmcalls::Vm::Split,
         MappingCall::Split => vmcalls::Vm::SplitFailed,

@@ -37,12 +37,20 @@ AMOUNTS = (("texture_bytes", "textures", 2**20, "MiB", 1), ("buffer_bytes", "buf
 # A step of the way back from a present: who, what (ran, woke or a kind of wait), how long.
 STEP = re.compile(r"([\w.#+-]{1,40}) ([a-z_]{2,20}) (\d{1,6}\.\d)", re.ASCII)
 PLACES = re.compile(r"0x[0-9a-f]{1,8}(?: 0x[0-9a-f]{1,8}){0,5}")
+# What Windows says of a thread and where it stood, and a thread's calls for memory of one kind: how many, their
+# milliseconds and MiB, and the longest.
+STOOD = re.compile(r"([\w.-]{1,40}\+)?0x[0-9a-f]{1,16}", re.ASCII)
+MEMORY = re.compile(r"([a-z_]{2,12}) (\d{1,9}) (\d{1,7}\.\d\d) (\d{1,9}\.\d) (\d{1,7}\.\d\d)")
+UNDER = re.compile(r"([a-z_]{2,12}) (\d{1,7}\.\d) (\d{1,9}\.\d) ([\w.#+-]{1,40})", re.ASCII)
+WINDOWS = ("ntdll", "kernelbase", "kernel32", "win32u")
 WORK = re.compile(r"[a-z_]{2,20}\*? [0-9]{1,9}(?:, [a-z_]{2,20}\*? [0-9]{1,9})*")
 
 
 # The title does not name its threads. What some of them do is known by the place where they end a wait: behind a
 # recording job of the render thread's, and where the last task of a graph the update waits for is done.
 KNOWN = {"0x43c431d": "recorder", "0x4e53ab1": "job_worker"}
+# Behind these calls of the title's stands what a worker does: a task of a graph, or a job of another kind.
+CALLS_JOB = ("0x63e78", "0x221c29c")
 ENDED = re.compile(r'\bby="(thread_\d+)".* by_places="(0x[0-9a-f]+)')
 RAN = re.compile(r"\b(\w+)=(-?\d+(?:\.\d{1,2})?)(?=\s|$)", re.ASCII)
 
@@ -84,6 +92,41 @@ def one_wait(message, known=None):
     return dict(thread=step[1], kind=step[2], ms=float(step[3]), by=alike(by[1], known) if by else None,
                 ran=float(by[3]) if by and "by_ran_ms" in has else None,
                 places=named("places"), by_places=named("by_places"))
+
+
+def one_stand(message, known=None):
+    """Where a job worker stood that got nowhere; None if unreadable."""
+    has = dict(re.findall(r'\b(\w+)="([^"]*)"', message)) | dict(re.findall(r'\b(\w+)=([\w.?-]+)', message))
+    word = lambda key: has[key] if re.fullmatch(r"\w{1,48}", has.get(key, ""), re.ASCII) else ""  # noqa: E731
+    try:
+        ms, looks = float(has["ms"]), int(has["looks"])
+        beside, locked = (int(has.get(key, 0)) for key in ("memory_looks", "lock_looks"))
+    except (KeyError, ValueError):
+        return None
+    if not re.fullmatch(r"\w{1,20}|\?", has.get("state", "")):
+        return None
+    places = has.get("title", "").replace(" .. ", " ").split()
+    stack = has.get("stack", "").split(" < ")
+    if not all(map(STOOD.fullmatch, [*places, *filter(None, stack)])):
+        return None
+    job = next((places[at - 1] for call in CALLS_JOB if call in places for at in [places.index(call)] if at), "")
+    at = next((p for p in stack if p and not p.lower().startswith(WINDOWS)), "")
+    under, lock = UNDER.fullmatch(has.get("memory", "")), has.get("lock", "").split(" ")
+    return dict(ms=ms, looks=looks, state=has["state"], reason=word("reason"), inside=word("inside"), noted=word("noted"),
+                worker=has.get("worker", ""), at=at, job=job, beside=beside, locked=locked,
+                memory=f"{under[1]} by {alike(under[4], known)}" if under else "",
+                lock=lock[0] if re.fullmatch(r"[a-z_]{2,20}", lock[0]) else "")
+
+
+def one_thread(message, known=None):
+    """What a thread's calls for memory came to in a frame: {(who, what): (how many, ms, MiB, longest)}; None if unreadable."""
+    who, calls = (re.search(rf'\b{key}="([^"]*)"', message) for key in ("thread", "calls"))
+    if not who or not calls or not re.fullmatch(r"[\w.#+-]{1,40}", who[1], re.ASCII):
+        return None
+    found = [MEMORY.fullmatch(call) for call in calls[1].split(", ")]
+    if not all(found):
+        return None
+    return {(alike(who[1], known), f[1]): (int(f[2]), float(f[3]), float(f[4]), float(f[5])) for f in found}
 
 
 def read(text):
@@ -130,6 +173,15 @@ def read(text):
             run = one_run(message, known)
             if run:
                 rows[-1].setdefault("ran", []).append(run)
+        elif message.startswith("frame stuck "):
+            stand = one_stand(message, known)
+            if stand:
+                rows[-1].setdefault("stuck", []).append(stand)
+        elif message.startswith("frame memory "):
+            for key, (n, ms, mib, longest) in (one_thread(message, known) or {}).items():
+                memory = rows[-1].setdefault("memory", {})
+                was = memory.get(key, (0, 0, 0, 0))
+                memory[key] = (was[0] + n, was[1] + ms, was[2] + mib, max(was[3], longest))
         elif message.startswith("frame tail "):
             work = re.search(r'work_ms="([^"]*)"', message)
             rows[-1].update(whole, tail=True)
@@ -138,6 +190,13 @@ def read(text):
                 rows[-1]["busy"] = max(0, rows[-1]["interval_us"] - whole["card_idle_us"])
             if work and WORK.fullmatch(work[1]):
                 rows[-1]["work"] = work[1]
+    # A frame with none of them has no line. (Of the workers the one that lost most time says what it cost.)
+    for lines, key, most in (("memory", "memory_us", lambda m: sum(ms for _, ms, _, _ in m.values())),
+                             ("stuck", "stuck_us", lambda all_: max(lost(all_).values(), default=0))):
+        if any(lines in row for row in rows):
+            for row in rows:
+                if "path" in row:
+                    row[key] = round(1000 * most(row[lines])) if lines in row else 0
     # With the panel open and no JAXE_CARD_CLOCK=1 nobody measures these, and the rows have 0.
     held = ("graphics_held_us", "compute_held_us")
     if not any(row.get(key) for row in rows for key in held):
@@ -145,6 +204,14 @@ def read(text):
             for key in (*held, "both_us"):
                 row.pop(key, None)
     return rows
+
+
+def lost(stands):
+    """The milliseconds each worker stood without running."""
+    of = defaultdict(float)
+    for s in stands:
+        of[s["worker"]] += s["ms"] if s["state"] != "run" else 0
+    return of
 
 
 def beside(rows, at, least_us):
@@ -155,7 +222,7 @@ def beside(rows, at, least_us):
             and r.get("draws", WORLD_DRAWS) >= WORLD_DRAWS]
     if len(near) < FEWEST:
         return None
-    keys = set.intersection(*(set(r) for r in near)) - {"frame", "mark", "at_ms", "tail", "work", "path", "waits", "ran"}
+    keys = set.intersection(*(set(r) for r in near)) - {"frame", "mark", "at_ms", "tail", "work", "path", "waits", "ran", "stuck", "memory"}
     usual = {k: median(r[k] for r in near) for k in keys}
     if "path" in own and all("path" in r for r in near):
         usual["path"] = {step: median(r["path"].get(step, 0) for r in near) for step in own["path"]}
@@ -256,7 +323,8 @@ def words(row, usual):
         "sweep_views_us": "sweep: views let go", "sweep_rest_us": "sweep: once a second",
         "sweep_pools_us": "sweep: pool views", "waiting_views_us": "begin: views that waited",
         "returned_us": "begin: slots given back", "order_us": "begin: order", "objects_us": "begin: uploads",
-        "shadows_us": "begin: written copies", "lingers_us": "lingers", "making_us": "textures made"}
+        "shadows_us": "begin: written copies", "lingers_us": "lingers", "making_us": "textures made",
+        "memory_us": "calls for memory", "stuck_us": "a worker got nowhere"}
     named |= {f"{t}_waited_us": f"{t} waits" for t in THREADS} | {f"{t}_rest_us": f"{t} neither works nor waits" for t in THREADS}
     grown = sorted(((row[k] - usual[k], name, usual[k]) for k, name in named.items() if k in row and k in usual),
                    reverse=True)
@@ -361,6 +429,48 @@ def runs(listed, rows, least_us):
     return out
 
 
+def stood(listed):
+    """Over all long frames: where job workers stood that were awake and in no wait that is noted."""
+    by = defaultdict(list)
+    for f in listed:
+        for s in f["row"].get("stuck", ()):
+            what = "runs" if s["state"] == "run" else " ".join(filter(None, (s["state"], s["reason"], s["inside"], s["noted"] and f"({s['noted']})")))
+            by[what, "" if s["state"] == "run" else s["at"], s["job"]].append((f["row"]["frame"], s))
+    if not by:
+        return []
+    often = lambda some, key, looks: max((sum(s[looks] for _, s in some if s[key] == word), word)  # noqa: E731
+                                         for word in {s[key] for _, s in some})
+    out = ["Where job workers stood that were awake for long and in no wait that is noted (ms; of the looks: a call for memory",
+           "of another thread's was under way, a lock of the engine's was taken):",
+           f"{'what it did':<52} {'at':<26} {'in the job':<11} {'frames':>6} {'ms':>8} {'longest':>8}  beside it"]
+    for (what, at, job), some in sorted(by.items(), key=lambda g: (g[0][0] == "runs", -sum(s["ms"] for _, s in g[1])))[:24]:
+        looks = sum(s["looks"] for _, s in some)
+        said = [f"{sum(s[n] for _, s in some) * 100 / looks:.0f} % {often(some, key, n)[1]}"
+                for key, n in (("memory", "beside"), ("lock", "locked")) if looks and any(s[n] for _, s in some)]
+        out.append(f"{what:<52} {at or '-':<26} {job or '-':<11} {len({frame for frame, _ in some}):6} "
+                   f"{sum(s['ms'] for _, s in some):8.1f} {max(s['ms'] for _, s in some):8.1f}  {', '.join(said) or '-'}")
+    return out
+
+
+def called(listed, rows, least_us):
+    """What the engine's calls for memory took in a long frame and in a usual one of the whole log, by thread and call."""
+    long = [f["row"]["memory"] for f in listed if "memory" in f["row"]]
+    told = [r for r in rows if "memory_us" in r]
+    if not told:
+        return []
+    usual = [r.get("memory", {}) for r in told if r["interval_us"] < least_us and r.get("draws", WORLD_DRAWS) >= WORLD_DRAWS]
+    many = sum("memory_us" in f["row"] for f in listed)
+    mean = lambda some, count, key, i: sum(m[key][i] for m in some if key in m) / count if count else 0  # noqa: E731
+    keys = sorted({key for m in long + usual for key in m}, key=lambda k: -mean(long, many, k, 1))
+    out = [f"The engine's calls for memory, a frame on average: {many} long ones and {len(usual)} usual ones",
+           f"{'who':<28} {'what':<12} {'ms long':>8} {'usual':>8} {'calls':>8} {'usual':>8} {'MiB':>8} {'usual':>8} {'longest':>8}"]
+    for key in keys[:16]:
+        figures = " ".join(f"{mean(some, count, key, i):8.{n}f}" for i, n in ((1, 2), (0, 1), (2, 1))
+                           for some, count in ((long, many), (usual, len(usual))))
+        out.append(f"{key[0]:<28} {key[1]:<12} {figures} {max((m[key][3] for m in long if key in m), default=0):8.2f}")
+    return out
+
+
 def report(listed, rows, route=None, each=False, least_us=22_000):
     first = rows[0]["at_ms"] if rows else 0
     out = [f"{len(listed)} long frames, {len(rows)} rows, {sum('tail' in r for r in rows)} with a second line",
@@ -393,6 +503,8 @@ def report(listed, rows, route=None, each=False, least_us=22_000):
                    f"{f'{heavy} of {len(known)}' if known else '-'}")
     out += holders(listed)
     out += runs(listed, rows, least_us)
+    out += stood(listed)
+    out += called(listed, rows, least_us)
     if any(f["cause"].startswith("undecided") for f in listed):
         out.append("undecided: the card was not idle, and the row does not say whether we waited for it"
                    + ("" if any("stood_us" in f["row"] for f in listed) else

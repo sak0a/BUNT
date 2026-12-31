@@ -47,6 +47,8 @@ unsafe extern "system" {
 
 pub(super) struct Stacks {
     copy: Vec<u128>,
+    /// Frames read at the most.
+    most: usize,
 }
 
 /// `len` bytes at `from` of this process, of memory that `thread` may take
@@ -81,8 +83,14 @@ fn offset(rsp: u64) -> usize {
 
 impl Stacks {
     pub(super) fn new() -> Self {
+        Self::deep(FRAMES)
+    }
+
+    /// One that tells `most` frames.
+    pub(super) fn deep(most: usize) -> Self {
         Self {
             copy: vec![0; (COPY + SLACK) / 16 + 1],
+            most,
         }
     }
 
@@ -195,7 +203,7 @@ impl Stacks {
             }
         };
         relocate(c);
-        while frames.len() < FRAMES {
+        while frames.len() < self.most {
             if c.Rsp < to || c.Rsp + 8 > end {
                 break;
             }

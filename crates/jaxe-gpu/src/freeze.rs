@@ -27,6 +27,7 @@ mod card;
 mod judge;
 mod stacks;
 mod standing;
+pub(crate) mod stuck;
 mod system;
 
 use card::{Flights, Still};
@@ -305,6 +306,8 @@ pub struct Under {
     what: Work,
     since: u64,
     noted: Option<crate::stall::Noted>,
+    /// Counted among the calls for memory where it is one.
+    call: Option<crate::memcalls::Calling>,
 }
 
 /// This thread does `what` until what this returns is dropped: noted for the
@@ -316,6 +319,7 @@ pub fn work(what: Work, argument: u64) -> Under {
         what,
         since: now_us(),
         noted: Some(crate::stall::doing(what.doing(), argument)),
+        call: (what == Work::HostMemory).then(|| crate::memcalls::call(crate::memcalls::Call::Heap, argument as usize)),
     }
 }
 
@@ -332,7 +336,7 @@ impl Drop for Under {
             let thread = unsafe { windows_sys::Win32::System::Threading::GetCurrentThreadId() };
             keep(Done { what: self.what, thread, since: self.since, until });
         }
-        drop(self.noted.take());
+        drop((self.call.take(), self.noted.take()));
         // SAFETY: as above.
         unsafe { SetLastError(error) };
     }
@@ -1417,7 +1421,7 @@ mod tests {
         use system::{Process, Thread};
         let states = [State::Ready, State::Ready, State::Ready, State::PageIn, State::Running];
         let process = Process {
-            threads: (0..).zip(states).map(|(i, state)| Thread { id: 10 + i, cpu: 0, state }).collect(),
+            threads: (0..).zip(states).map(|(i, state)| Thread { id: 10 + i, state, ..Thread::default() }).collect(),
             ..Process::default()
         };
         // The first is the frame's.
@@ -1432,7 +1436,7 @@ mod tests {
         use system::{Process, Thread};
         let at = |cpu: [u64; 3]| Process {
             threads: (0..3)
-                .map(|i| Thread { id: 10 + i, cpu: cpu[i as usize], state: State::Waiting })
+                .map(|i| Thread { id: 10 + i, cpu: cpu[i as usize], state: State::Waiting, ..Thread::default() })
                 .collect(),
             ..Process::default()
         };
@@ -1677,7 +1681,7 @@ mod tests {
         w.episode.looks = 1;
         for i in 1..=20u64 {
             let paging = i > 4;
-            let t = |id, state| Thread { id, cpu: i * 100, state };
+            let t = |id, state| Thread { id, cpu: i * 100, state, ..Thread::default() };
             let threads = [
                 t(71, if paging { State::PageIn } else { State::Running }),
                 t(72, State::Waiting),

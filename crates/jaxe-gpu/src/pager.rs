@@ -1329,6 +1329,7 @@ fn system_commit(at: usize, len: usize) -> std::io::Result<()> {
     use windows_sys::Win32::System::Memory::{MEM_COMMIT, PAGE_READWRITE, VirtualAlloc};
     let _zone = jaxe_tracy::zone_fine!("streamed: arena pages committed");
     let started = std::time::Instant::now();
+    let _call = crate::memcalls::call(crate::memcalls::Call::Commit, len);
     // SAFETY: inside the arena's reservation, which is ours.
     let done = unsafe { VirtualAlloc(at as *const _, len, MEM_COMMIT, PAGE_READWRITE) };
     // Preserve the OS error before timing or tracing can call Windows again.
@@ -1353,6 +1354,7 @@ pub(crate) fn system_decommit(at: usize, len: usize) {
     use windows_sys::Win32::System::Memory::{MEM_DECOMMIT, VirtualFree};
     let _zone = jaxe_tracy::zone_fine!("streamed: arena pages decommitted");
     let started = std::time::Instant::now();
+    let _call = crate::memcalls::call(crate::memcalls::Call::Decommit, len);
     // SAFETY: pages of the arena's reservation that nothing is handed out in
     // and no storage read writes ([`State::give`], [`State::settle`]).
     let done = unsafe { VirtualFree(at as *mut _, len, MEM_DECOMMIT) } != 0;

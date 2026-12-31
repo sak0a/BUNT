@@ -301,6 +301,7 @@ fn ask_kernel(j: &mut Journal, first: usize, last: usize) -> bool {
     // SAFETY: the answer buffer holds `count` entries.
     let failed = crate::vmcalls::timed(
         || unsafe {
+            let _call = crate::memcalls::call(crate::memcalls::Call::WriteWatch, (last - first) * PAGE);
             GetWriteWatch(
                 WRITE_WATCH_FLAG_RESET,
                 (first * PAGE) as *const _,
@@ -488,6 +489,7 @@ pub(crate) fn writes_with_chunks(
     let failed = view
         || crate::vmcalls::timed(
             || unsafe {
+                let _call = crate::memcalls::call(crate::memcalls::Call::WriteWatch, (last - first) * PAGE);
                 GetWriteWatch(
                     WRITE_WATCH_FLAG_RESET,
                     (first * PAGE) as *const _,
@@ -668,15 +670,15 @@ pub(crate) static LOCK_WAITS: [std::sync::atomic::AtomicU64; 4] =
 /// `lock`'s guard, the wait counted in [`LOCK_WAITS`] (`which`: 0 the
 /// guards, 1 the journal) when it is not free at once.
 fn locked<T>(lock: &'static Mutex<T>, which: usize) -> Held<T> {
-    let g = match titlewaits::try_lock(lock) {
+    let (what, kind) = if which == 0 {
+        (crate::stall::Doing::GuardsLock, titlewaits::Kind::GuardsLock)
+    } else {
+        (crate::stall::Doing::JournalLock, titlewaits::Kind::JournalLock)
+    };
+    let g = match titlewaits::try_lock(kind, lock) {
         Some(g) => g,
         None => {
             let started = std::time::Instant::now();
-            let (what, kind) = if which == 0 {
-                (crate::stall::Doing::GuardsLock, titlewaits::Kind::GuardsLock)
-            } else {
-                (crate::stall::Doing::JournalLock, titlewaits::Kind::JournalLock)
-            };
             let _noted = crate::stall::only_noted(what, 0);
             let g = titlewaits::wait_for(kind, lock);
             let us = started.elapsed().as_micros() as u64;
@@ -819,6 +821,7 @@ fn is_view(start: usize, end: usize) -> bool {
     loop {
         // SAFETY: plain data filled in by the query.
         let mut info: MEMORY_BASIC_INFORMATION = unsafe { std::mem::zeroed() };
+        let _call = crate::memcalls::call(crate::memcalls::Call::Query, 0);
         // SAFETY: a valid out pointer of the right size.
         let n = crate::vmcalls::timed(
             || unsafe { VirtualQuery(at as *const _, &mut info, size_of_val(&info)) },
@@ -851,6 +854,7 @@ fn protect(g: &mut Guards, from: usize, to: usize) {
     use windows_sys::Win32::System::Memory::{PAGE_READONLY, VirtualProtect};
     let set = |from: usize, to: usize| {
         let mut old = 0;
+        let _call = crate::memcalls::call(crate::memcalls::Call::Protect, (to - from) * BLOCK);
         // SAFETY: title view memory; only its protection changes.
         crate::vmcalls::changing(
             crate::keepmem::Call::Protect,
@@ -1052,6 +1056,7 @@ fn uncommitted_end(block: usize) -> usize {
     };
     // SAFETY: plain data filled in by the query.
     let mut info: MEMORY_BASIC_INFORMATION = unsafe { std::mem::zeroed() };
+    let _call = crate::memcalls::call(crate::memcalls::Call::Query, 0);
     // SAFETY: a valid out pointer of the right size.
     let n = crate::vmcalls::timed(
         || unsafe { VirtualQuery((block * BLOCK) as *const _, &mut info, size_of_val(&info)) },
@@ -1172,6 +1177,7 @@ fn set_blocks(from: usize, to: usize, protection: u32) -> bool {
     let (at, len) = (from * BLOCK, (to - from) * BLOCK);
     let set = || {
         let mut old = 0;
+        let _call = crate::memcalls::call(crate::memcalls::Call::Protect, len);
         // SAFETY: title view memory; only its protection changes.
         crate::vmcalls::changing(
             crate::keepmem::Call::Protect,
@@ -1903,6 +1909,7 @@ fn accessible(at: usize, write: bool) -> bool {
     };
     // SAFETY: plain data filled in by the query.
     let mut info: MEMORY_BASIC_INFORMATION = unsafe { std::mem::zeroed() };
+    let _call = crate::memcalls::call(crate::memcalls::Call::Query, 0);
     // SAFETY: a valid out pointer of the right size.
     let n = unsafe { VirtualQuery(at as *const _, &mut info, size_of_val(&info)) };
     let can = match info.Protect {
@@ -1920,6 +1927,7 @@ fn writable(at: usize) -> bool {
     };
     // SAFETY: plain data filled in by the query.
     let mut info: MEMORY_BASIC_INFORMATION = unsafe { std::mem::zeroed() };
+    let _call = crate::memcalls::call(crate::memcalls::Call::Query, 0);
     // SAFETY: a valid out pointer of the right size.
     let n = unsafe { VirtualQuery(at as *const _, &mut info, size_of_val(&info)) };
     n != 0 && info.State == MEM_COMMIT && info.Protect == PAGE_READWRITE

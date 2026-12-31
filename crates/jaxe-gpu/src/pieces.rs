@@ -1600,7 +1600,7 @@ pub(crate) fn take() -> Vec<crate::host::CopyUp> {
     #[cfg(feature = "bench")]
     let start = std::time::Instant::now();
     let registry = if queue.is_some() {
-        crate::titlewaits::try_lock(&STATE)
+        crate::titlewaits::try_lock(crate::titlewaits::Kind::GeometryTable, &STATE)
     } else {
         Some(state())
     };

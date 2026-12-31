@@ -123,7 +123,7 @@ mod tests {
     #[test]
     fn threads_at_a_lock_of_the_kernels_are_read_first_and_the_rest_only_told_in_its_calls() {
         let states = [State::System, State::Running, State::Waiting, State::KernelLock, State::PageIn, State::KernelLock];
-        let threads = (0..).zip(states).map(|(id, state)| Thread { id, cpu: 0, state }).collect();
+        let threads = (0..).zip(states).map(|(id, state)| Thread { id, state, ..Thread::default() }).collect();
         let process = Process { threads, ..Process::default() };
         let found = in_the_kernel(&process, &[5]);
         assert_eq!(found, [(3, State::KernelLock), (4, State::PageIn), (1, State::Running), (0, State::System)]);

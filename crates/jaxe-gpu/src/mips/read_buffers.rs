@@ -73,6 +73,7 @@ impl Block {
     }
 
     fn try_virtual(capacity: usize) -> Option<Self> {
+        let _call = crate::memcalls::call(crate::memcalls::Call::Allocate, capacity);
         // SAFETY: request a fresh private, writable reservation. Windows
         // supplies initialized zero pages on first access.
         let started = Instant::now();
@@ -122,6 +123,7 @@ impl Drop for Block {
         // the block across reuses. Only the final owner frees it.
         unsafe {
             if self.virtual_pages {
+                let _call = crate::memcalls::call(crate::memcalls::Call::Release, self.capacity);
                 VirtualFree(self.at.cast(), 0, MEM_RELEASE);
                 crate::keepmem::count(crate::keepmem::Call::ReadFree, self.charge(), started.elapsed());
             } else {

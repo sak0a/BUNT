@@ -198,6 +198,7 @@ pub(crate) fn give_back(at: usize, len: usize) {
         DiscardVirtualMemory, MEM_RESET, PAGE_NOACCESS, VirtualAlloc, VirtualUnlock,
     };
     let started = std::time::Instant::now();
+    let _call = crate::memcalls::call(crate::memcalls::Call::Discard, len);
     // SAFETY: committed pages of a chunk the title placed that
     // hold only loaded textures' bytes, which are on the card now and
     // which nothing reads here again ([`placed`]). The protection is ignored

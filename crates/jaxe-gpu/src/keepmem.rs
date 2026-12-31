@@ -322,6 +322,7 @@ fn free_piece() -> Option<Duration> {
     use windows_sys::Win32::System::Memory::{MEM_DECOMMIT, MEM_RELEASE, VirtualFree};
     let (at, len) = lock(&BUFFERS).pop()?;
     let began = Instant::now();
+    let _call = crate::memcalls::call(crate::memcalls::Call::Release, len.min(PIECE));
     if len > PIECE {
         // SAFETY: a buffer nobody uses, handed over by its last owner. Only this thread takes any out.
         unsafe { VirtualFree((at + len - PIECE) as *mut _, PIECE, MEM_DECOMMIT) };

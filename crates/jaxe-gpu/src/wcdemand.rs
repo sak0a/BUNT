@@ -96,6 +96,7 @@ fn live() -> std::sync::MutexGuard<'static, BTreeMap<usize, usize>> {
 /// Commits `[at, at + len)`, whole pages of the heap; committing a committed page leaves it as it is.
 fn system_commit(at: usize, len: usize) -> std::io::Result<()> {
     let started = std::time::Instant::now();
+    let _call = crate::memcalls::call(crate::memcalls::Call::Commit, len);
     // SAFETY: pages of the heap's reservation.
     let done = unsafe { VirtualAlloc(at as *const _, len, MEM_COMMIT, PROTECT.load(Relaxed) as u32) };
     let failure = done.is_null().then(std::io::Error::last_os_error);
@@ -109,6 +110,7 @@ fn system_commit(at: usize, len: usize) -> std::io::Result<()> {
 /// Gives `[at, at + len)` back, whole pages of the heap that no live allocation reaches.
 pub(crate) fn system_decommit(at: usize, len: usize) {
     let started = std::time::Instant::now();
+    let _call = crate::memcalls::call(crate::memcalls::Call::Decommit, len);
     // SAFETY: as said; the allocator has not freed the range yet or it stayed committed (`crate::keepmem`), so none is
     // handed it meanwhile.
     unsafe { VirtualFree(at as *mut _, len, MEM_DECOMMIT) };

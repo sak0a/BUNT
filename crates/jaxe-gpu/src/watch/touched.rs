@@ -202,6 +202,7 @@ fn protect(from: usize, to: usize, writable: bool) -> bool {
     } else {
         PAGE_READONLY
     };
+    let _call = (from < to).then(|| crate::memcalls::call(crate::memcalls::Call::Protect, to - from));
     // SAFETY: committed read-write memory of the title's; a write to a closed
     // page comes to `opens`.
     from >= to

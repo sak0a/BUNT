@@ -179,8 +179,10 @@ thread_local! {
 pub(super) fn waited(us: u64, long: bool) {
     let run = if long {
         let begin = Reading::now();
+        super::workers::ended(true, || begin.at);
         Run { begin, straight_from: begin.at, ..Run::default() }
     } else {
+        super::workers::ended(false, || 0);
         let Some(run) = RUN.get() else { return };
         Run { waited: run.waited + us, straight_from: now_us(), ..run }
     };
