@@ -375,6 +375,7 @@ pub fn run(
     #[cfg(feature = "diagnostics")]
     crate::hooks::speech(&hash, image.base());
     crate::hooks::entry_types::install(&hash, image.base());
+    crate::hooks::workers::install(&hash, image.base());
     crate::hooks::video_planes(&hash, image.base());
     crate::heap_events::heap_events(&hash, image.base());
     crate::sent_table::sent_table(&hash, image.base());

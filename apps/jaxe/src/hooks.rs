@@ -4,6 +4,7 @@
 
 pub(crate) mod entry_types;
 pub(crate) mod loading_stream;
+pub(crate) mod workers;
 
 use std::ffi::c_void;
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
