@@ -286,3 +286,50 @@ fn a_wait_inside_another_is_part_of_it_and_a_loop_of_sleeps_is_one() {
     releasing(0x4000);
     assert_eq!(held(&place.held).by, me());
 }
+
+/// In a process of its own: a thread that finds the table of geometry or of streamed memory taken
+/// is noted with the one that had it, and one that finds it free is not.
+#[test]
+fn a_wait_for_a_table_names_who_had_it() {
+    if crate::host::test_card::apart_with(&[("JAXE_FRAME_TRACE", "22"), ("JAXE_LOG", "info")]) {
+        return;
+    }
+    jaxe_core::logging::init();
+    assert!(wanted());
+    static TABLE: Mutex<u32> = Mutex::new(0);
+    crate::pieces::unmade(1);
+    crate::pager::with_table(&|| {});
+    drop(lock(Kind::Lock, &TABLE));
+    assert!(long_ones(me()).is_empty());
+    let there = AtomicU32::new(0);
+    crate::watch::with_lock(0, &|| {});
+    crate::watch::with_lock(1, &|| {});
+    let looks: [(Kind, &(dyn Fn() + Sync), &dyn Fn(&dyn Fn())); 5] = [
+        (Kind::GuardsLock, &|| crate::watch::with_lock(0, &|| {}), &|while_held| crate::watch::with_lock(0, while_held)),
+        (Kind::JournalLock, &|| crate::watch::with_lock(1, &|| {}), &|while_held| crate::watch::with_lock(1, while_held)),
+        (Kind::GeometryTable, &|| crate::pieces::unmade(1), &|while_held| crate::pieces::with_table(while_held)),
+        (Kind::StreamedMemory, &|| crate::pager::with_table(&|| {}), &|while_held| crate::pager::with_table(while_held)),
+        (Kind::Lock, &|| *lock(Kind::Lock, &TABLE) += 1, &|while_held| {
+            let _table = lock(Kind::Lock, &TABLE);
+            while_held();
+        }),
+    ];
+    for (kind, look, hold) in looks {
+        std::thread::scope(|s| {
+            let waiter = std::cell::Cell::new(None);
+            hold(&|| {
+                waiter.set(Some(s.spawn(|| {
+                    there.store(1, Relaxed);
+                    look();
+                    me()
+                })));
+                while there.swap(0, Relaxed) == 0 {
+                    std::thread::yield_now();
+                }
+                std::thread::sleep(Duration::from_millis(100));
+            });
+            assert_eq!(long_ones(waiter.take().unwrap().join().unwrap()), [(kind, me())]);
+        });
+    }
+    assert_eq!(*lock(Kind::Lock, &TABLE), 1);
+}
