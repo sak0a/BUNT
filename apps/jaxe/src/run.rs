@@ -326,6 +326,7 @@ pub fn run(
     unsafe {
         crate::job_pools::install(&hash, image.base());
         crate::job_wakes::install(&hash, image.base());
+        crate::even_step::install(&hash, image.base());
         crate::load_workers::install(&hash, image.base());
     }
     crate::hooks::wcheap_final(&hash, image.base());
