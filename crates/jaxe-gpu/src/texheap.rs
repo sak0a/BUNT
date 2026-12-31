@@ -259,7 +259,12 @@ pub(crate) fn texture(
     let allocator = allocator(host)?;
     let mut texture = std::ptr::null_mut();
     let (mut bytes, mut how, mut saved) = (0u64, 0u32, 0u64);
-    let grow = crate::cardmem::may_grow(allocator.block);
+    let (grow, reservation) = if jaxe_core::config::driving().memory {
+        let reservation = crate::cardmem::reserve_texture(allocator.block);
+        (reservation.is_some(), reservation)
+    } else {
+        (crate::cardmem::may_grow(allocator.block), None)
+    };
     let since = std::time::Instant::now();
     // SAFETY: the allocator and the device are live; `desc` is a whole
     // description the caller holds; the out pointers are ours.
@@ -276,6 +281,7 @@ pub(crate) fn texture(
             &mut saved,
         )
     });
+    drop(reservation);
     // SAFETY: as above.
     crate::resource::placed_made(unsafe { &*desc }, bytes, since.elapsed());
     if made.is_err() || texture.is_null() {

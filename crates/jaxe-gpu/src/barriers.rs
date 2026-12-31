@@ -2424,7 +2424,9 @@ impl Stages {
         let trace = crate::frame_work::enabled();
         if trace || history == 3 || (compute_queue && history == 2) {
             for g in globals.iter_mut() {
-                let reason = producer_scope(g, history, compute_queue, trace);
+                let reason = producer_scope(
+                    g, history, compute_queue, trace, jaxe_core::config::driving().barriers,
+                );
                 if trace {
                     crate::frame_work::note(reason);
                 }
@@ -2443,13 +2445,21 @@ fn producer_scope(
     history: u8,
     compute_queue: bool,
     graphics: bool,
+    narrow_reads: bool,
 ) -> crate::frame_work::Event {
     use crate::frame_work::*;
     if g.orders_indirect() {
         return Indirect;
     }
+    // A pixel/vertex-only reader carries exactly the same dependency
+    // on a proven compute producer. Keep the consumer mask, access and
+    // ordering intact. Never infer the producer from the reader alone.
+    const GRAPHICS_SHADERS: u32 = 0x8 | 0x10;
+    let graphics_read = narrow_reads && !compute_queue && history == 3
+        && g.access[1] == ACCESS_SHADER_RESOURCE
+        && g.sync[1] != 0 && g.sync[1] & !GRAPHICS_SHADERS == 0;
     if g.sync[0] != SYNC_ALL_SHADING
-        || g.sync[1] & (SYNC_ALL_SHADING | SYNC_COMPUTE_SHADING) == 0
+        || (!graphics_read && g.sync[1] & (SYNC_ALL_SHADING | SYNC_COMPUTE_SHADING) == 0)
         || g.access[0] != ACCESS_UNORDERED_ACCESS
         || !matches!(
             g.access[1],
@@ -2475,6 +2485,49 @@ fn producer_scope(
 }
 
 #[test]
+fn narrow_compute_to_graphics_reads_only_with_known_producers() {
+    for (bits, reader, enabled, expected) in [
+        (3, 0x10, true, SYNC_COMPUTE_SHADING),
+        (3, 0x18, true, SYNC_COMPUTE_SHADING),
+        (3, 0x10, false, SYNC_ALL_SHADING),
+        (2, 0x10, true, SYNC_ALL_SHADING),
+        (7, 0x10, true, SYNC_ALL_SHADING),
+        (3, SYNC_EXECUTE_INDIRECT | 0x10, true, SYNC_ALL_SHADING),
+    ] {
+        let access = [ACCESS_UNORDERED_ACCESS, ACCESS_SHADER_RESOURCE];
+        let mut g = Global { sync: [SYNC_ALL_SHADING, reader], access };
+        producer_scope(&mut g, bits, false, true, enabled);
+        assert_eq!(g.sync, [expected, reader]);
+        assert_eq!(g.access, access);
+    }
+}
+
+#[test]
+#[ignore = "isolated D3D12 process with enhanced barriers"]
+fn driving_barrier_uses_the_recorded_producer_and_preserves_a_mixed_interval() {
+    use std::sync::atomic::Ordering::Relaxed;
+    let host = crate::host::host().unwrap();
+    let list = host.new_list().unwrap();
+    let before = crate::work::STAGE_NARROWED.load(Relaxed);
+    let read = Global {
+        sync: [SYNC_ALL_SHADING, 0x10],
+        access: [ACCESS_UNORDERED_ACCESS, ACCESS_SHADER_RESOURCE],
+    };
+    title_buffers(&list, &[FULL]);
+    list.stages.shader(true);
+    title_buffers(&list, &[read]);
+    list.stages.shader(false);
+    title_buffers(&list, &[read]);
+    list.close();
+    host.execute(&[&list]);
+    assert_eq!(host.log_messages(), None);
+    // SAFETY: the live device completed the submission.
+    unsafe { host.device.GetDeviceRemovedReason() }.unwrap();
+    let narrowed = crate::work::STAGE_NARROWED.load(Relaxed) - before;
+    assert_eq!(narrowed, u64::from(jaxe_core::config::driving().barriers));
+}
+
+#[test]
 fn draw_barrier_requires_known_graphics_only_producers() {
     for (bits, on, narrow) in [
         (0, true, false),
@@ -2487,10 +2540,10 @@ fn draw_barrier_requires_known_graphics_only_producers() {
             sync: [SYNC_ALL_SHADING; 2],
             access: [ACCESS_UNORDERED_ACCESS; 2],
         };
-        producer_scope(&mut g, bits, false, on);
+        producer_scope(&mut g, bits, false, on, false);
         assert_eq!(g.sync[0] != SYNC_ALL_SHADING, narrow);
         g.sync = [SYNC_ALL_SHADING, SYNC_EXECUTE_INDIRECT];
-        producer_scope(&mut g, bits, false, on);
+        producer_scope(&mut g, bits, false, on, false);
         assert_eq!(g.sync[0], SYNC_ALL_SHADING);
     }
 }

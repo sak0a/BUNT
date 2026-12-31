@@ -1433,6 +1433,8 @@ pub extern "system" fn dispatch(context: *mut *mut c_void, desc: *const u8) -> u
     // FSR and XeSS consume the same request in their own dispatch paths.
     let reset = (read::<u8>(desc, 0x198) != 0)
         | (ctx.fsr.is_none() && ctx.xess.is_none() && crate::frame_work::take_ray_reset());
+    let reset = reset | (ctx.fsr.is_none() && ctx.xess.is_none()
+        && crate::dlssfg::travel::update(frame_ms, reset));
     let dispatch_flags: u32 = read(desc, 0x1AC);
     if dispatch_flags != 0 && ctx.fsr.is_none() && ctx.xess.is_none() {
         static SAID: AtomicBool = AtomicBool::new(false);

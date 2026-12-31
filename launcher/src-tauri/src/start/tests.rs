@@ -275,7 +275,7 @@ fn trials_on(ids: &str, value: Option<&str>) -> u32 {
 #[test]
 fn features_without_a_measurement_stay_off_until_someone_turns_them_on() {
     const LIST: &str = "tiles,probe,limit,mips,prebuild";
-    const OFF: [&str; 22] = [
+    const OFF: [&str; 23] = [
         "JAXE_NATIVE_RENDER",
         "JAXE_MIP_TILES",
         "JAXE_VRR_HZ",
@@ -296,6 +296,7 @@ fn features_without_a_measurement_stay_off_until_someone_turns_them_on() {
         "JAXE_RECENT_PIPELINES",
         "JAXE_SMEM_VEC",
         "JAXE_RETAIN_GEOMETRY",
+        "JAXE_DRIVING_TRIALS",
         "JAXE_FAST_SIM",
         "JAXE_PIECES_DIRECT",
     ];
@@ -337,6 +338,7 @@ fn features_without_a_measurement_stay_off_until_someone_turns_them_on() {
         assert_eq!(got["JAXE_RECENT_PIPELINES"], "1");
         assert_eq!(got["JAXE_SMEM_VEC"], "1");
         assert_eq!(got["JAXE_RETAIN_GEOMETRY"], "1");
+        assert_eq!(got["JAXE_DRIVING_TRIALS"], "detail");
         // Concrete goes with it, unless the later choice takes it back.
         assert_eq!(got["JAXE_ROAD_GRADIENTS"], "protected");
         let soft = switches(&test, &new, "JAXE_UPSCALER_BIAS=0");
@@ -375,7 +377,7 @@ fn features_without_a_measurement_stay_off_until_someone_turns_them_on() {
                      JAXE_WORLD_LIGHTING= ;JAXE_UPSCALER_BIAS=;JAXE_ROAD_GRADIENTS= ;\
                      JAXE_BATCH_SIGNALS=;JAXE_FED_HEAP_HIGH= ;JAXE_GROUP_BARRIER_LISTS=;\
                      JAXE_RECENT_PIPELINES=;JAXE_SMEM_VEC= ;JAXE_RETAIN_GEOMETRY=;\
-                     JAXE_FAST_SIM=;JAXE_PIECES_DIRECT= ";
+                     JAXE_DRIVING_TRIALS=;JAXE_FAST_SIM=;JAXE_PIECES_DIRECT= ";
         for extra in ["", blank] {
             let got = switches(&test, card, extra);
             assert_eq!(got["JAXE_ALIAS_SHARE"], shares, "{} {extra}", card.gpu);
@@ -426,6 +428,7 @@ fn features_without_a_measurement_stay_off_until_someone_turns_them_on() {
         "JAXE_RECENT_PIPELINES=1",
         "JAXE_SMEM_VEC=1",
         "JAXE_RETAIN_GEOMETRY=1",
+        "JAXE_DRIVING_TRIALS=barriers,reads",
         "JAXE_PIECES_DIRECT=1",
     ] {
         let (name, value) = choice.split_once('=').unwrap();
@@ -491,6 +494,7 @@ fn features_without_a_measurement_stay_off_until_someone_turns_them_on() {
         ("JAXE_RECENT_PIPELINES", "1"),
         ("JAXE_SMEM_VEC", "1"),
         ("JAXE_RETAIN_GEOMETRY", "1"),
+        ("JAXE_DRIVING_TRIALS", "detail"),
     ];
     let name = "start::tests::features_without_a_measurement_stay_off_until_someone_turns_them_on";
     // Opened by itself, and by `jaxe Launcher.cmd`, whose script always waits for the window.

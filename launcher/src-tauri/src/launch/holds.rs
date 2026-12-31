@@ -6,12 +6,13 @@ use crate::pairs::Pairs;
 use super::plan::Draft;
 
 /// `$HeldSwitches`, which `own` reads. `JAXE_ADAPTIVE_FSR` is the launcher's, not the engine's.
-const NAMES: [&str; 25] = [
+const NAMES: [&str; 26] = [
     "JAXE_ADAPTIVE_FSR",
     "JAXE_ALIAS_SHARE",
     "JAXE_BATCH_SIGNALS",
     "JAXE_BC7_DISK",
     "JAXE_COPY_SHARED_BUDGET",
+    "JAXE_DRIVING_TRIALS",
     "JAXE_DYNAMIC_ASYNC",
     "JAXE_FED_HEAP_HIGH",
     "JAXE_FOG_DEFAULT",
@@ -108,6 +109,9 @@ impl Draft<'_> {
         // Held until a matched Windows A/B: work for each ray tracing structure that can move, in every frame, for a gain
         // only right after ray tracing was turned back on in F10.
         self.hold_at("JAXE_RETAIN_GEOMETRY", "0");
+        // Held until each part has a matched Windows A/B: more texture detail above 100 km/h is more to load in the same time,
+        // and the other six change what the card and the storage threads do first or wait for.
+        self.hold_at("JAXE_DRIVING_TRIALS", "0");
         // A name without a value is no choice. The last two are settings, which the engine has on without a word.
         for name in NAMES
             .into_iter()

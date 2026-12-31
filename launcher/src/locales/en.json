@@ -763,6 +763,7 @@
   "sw.JAXE_D3D12_DRED": "Crash data: records GPU crash details. Costs frame rate (about 13 % measured elsewhere); use only to catch a crash.",
   "sw.JAXE_DISPLAY_MODE": "Window mode: borderless, fullscreen or windowed.",
   "sw.JAXE_DOF": "Keeps the title's depth of field (off by default); a few programs translate again once.",
+  "sw.JAXE_DRIVING_TRIALS": "Testing: parts for driving fast, by name with commas between: detail, barriers, blas, history, reads, predict, memory. all turns every one on. docs/driving-trials.md says what each does. Off (0) until they are measured.",
   "sw.JAXE_DSP_THREAD": "Sound: reverb computed on our own sound thread instead of the game's mixer thread. For crackling sound.",
   "sw.JAXE_DSTORAGE_CACHE_GB": "BCPack cache limit in GiB. Lowering it leaves existing entries intact.",
   "sw.JAXE_DSTORAGE_PARALLEL_READS": "Use separate archive handles for parallel reads. Set 0 to share one handle per archive.",

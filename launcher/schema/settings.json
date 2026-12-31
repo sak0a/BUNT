@@ -2509,6 +2509,11 @@
       "unset": ""
     },
     {
+      "name": "JAXE_DRIVING_TRIALS",
+      "example": "barriers,reads",
+      "unset": ""
+    },
+    {
       "name": "JAXE_RETAIN_GEOMETRY",
       "example": "1",
       "unset": ""
