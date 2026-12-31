@@ -4340,6 +4340,7 @@ pub(crate) fn target_for_test(
     address: u64,
     texture: windows::Win32::Graphics::Direct3D12::ID3D12Resource,
     levels: u16,
+    flags: u32,
     pooled: bool,
 ) -> (This, std::sync::Arc<HostTexture>) {
     let desc = ResourceDesc {
@@ -4349,11 +4350,12 @@ pub(crate) fn target_for_test(
         height: 256,
         depth_or_array_size: 1,
         mip_levels: levels,
-        format: 28,
+        // R8G8B8A8, or D32 for a depth texture.
+        format: if flags & 2 == 0 { 28 } else { 40 },
         sample_count: 1,
         sample_quality: 0,
         layout: 0,
-        flags: 1,
+        flags,
     };
     let layout = crate::barriers::LAYOUT_UNDEFINED;
     let mut out = std::ptr::null();

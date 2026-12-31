@@ -26,7 +26,7 @@
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 
-use super::{LAYOUT_UNDEFINED, Read, subresource_in_range};
+use super::{LAYOUT_UNDEFINED, Read, SYNC_ALL, SYNC_NONE, subresource_in_range};
 use crate::host::HostList;
 
 /// `D3D12_TEXTURE_BARRIER_FLAG_DISCARD`.
@@ -108,6 +108,11 @@ pub(super) fn discard(list: &HostList, read: &mut Read) {
         let copy = &read.copies[says.0];
         if copy.first_use().at(copy.shape(), t.sub, |i| list.took_into_use(copy, i)) && !copy.fed() {
             t.flags |= DISCARD;
+            // It writes what the card keeps beside the texels, so it waits for whoever had the memory before.
+            // (`Read::texture` leaves the title's NONE to a depth texture with unordered access.)
+            if t.sync[0] == SYNC_NONE {
+                t.sync[0] = SYNC_ALL;
+            }
             // It writes the texture, for the order between the host queues.
             says.3 = true;
             given += 1;

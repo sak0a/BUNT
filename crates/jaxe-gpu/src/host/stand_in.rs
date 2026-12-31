@@ -285,8 +285,8 @@ impl Played {
     }
 }
 
-/// A texture barrier: the resource, its layouts before and after, and its flags.
-pub(crate) type Layouts = (usize, [u32; 2], u32);
+/// A texture barrier: the resource, its layouts before and after, its flags, and what it waits for.
+pub(crate) type Layouts = (usize, [u32; 2], u32, u32);
 
 /// A device of which command lists and allocators can be had. The lists keep their barriers and nothing else may be
 /// recorded into them.
@@ -366,7 +366,7 @@ unsafe extern "system" fn list_barrier(this: *mut c_void, n: u32, groups: *const
                 let of = std::slice::from_raw_parts(g.Anonymous.pTextureBarriers, count);
                 list.textures.lock().unwrap().extend(of.iter().map(|t| {
                     let resource = t.pResource.as_ref().map_or(0, |r| r.as_raw() as usize);
-                    (resource, [t.LayoutBefore.0 as u32, t.LayoutAfter.0 as u32], t.Flags.0 as u32)
+                    (resource, [t.LayoutBefore.0 as u32, t.LayoutAfter.0 as u32], t.Flags.0 as u32, t.SyncBefore.0 as u32)
                 }));
                 continue;
             }
