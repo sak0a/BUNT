@@ -1089,8 +1089,13 @@ fn bounded_at(
 const BIG_RENDER: u64 = 4_000_000;
 
 /// Whether the render size (the reported display mode times the upscaler's
-/// scale, 1 without one) passes [`BIG_RENDER`]; `JAXE_SPLIT_UNREAD=1`/`0`
-/// forces it. Read once.
+/// scale, 1 without one) passes [`BIG_RENDER`] and the driver may not run the
+/// groups in one dispatch; `JAXE_SPLIT_UNREAD=1`/`0` forces it. Read once.
+///
+/// The launchers write the scale into the title's settings file and not into
+/// the environment, so an output of 3840x2160 drawn at 2560x1440 counts as a
+/// full one here. On an RX 9070 XT the parts took 1.5 ms of a frame there
+/// (54.1 against 50.2 FPS), and its driver takes any number of groups.
 fn big_render() -> bool {
     static BIG: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     *BIG.get_or_init(|| {
@@ -1102,10 +1107,16 @@ fn big_render() -> bool {
             std::env::var("JAXE_UPSCALER_SCALE").ok().and_then(|v| v.trim().parse::<f64>().ok()).unwrap_or(1.0).clamp(0.1, 1.0)
         };
         let pixels = (f64::from(w) * scale) as u64 * (f64::from(h) * scale) as u64;
-        let big = forced.unwrap_or(pixels > BIG_RENDER);
-        tracing::info!(pixels, big, "indirect: dispatches nothing bounds executed in parts at this render size (JAXE_SPLIT_UNREAD)");
+        let most = crate::cardcaps::most_groups();
+        let big = splits_unread(forced, pixels, most);
+        tracing::info!(pixels, most, big, "indirect: dispatches nothing bounds executed in parts at this render size (JAXE_SPLIT_UNREAD)");
         big
     })
+}
+
+/// [`big_render`] of a render of `pixels` on a driver that takes `most` groups.
+fn splits_unread(forced: Option<bool>, pixels: u64, most: u32) -> bool {
+    forced.unwrap_or(pixels > BIG_RENDER && !whole::takes_all(most))
 }
 
 /// Diagnostics: in `list`, before the execution of the record at `src` of a
