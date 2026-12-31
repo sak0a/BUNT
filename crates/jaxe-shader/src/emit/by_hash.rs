@@ -372,6 +372,11 @@ pub fn mesh_compute_enabled() -> bool {
         && !super::emulate_mesh()
 }
 
+/// What makes the mesh program of [`MESH_COMPUTE`], as its key takes it.
+pub(crate) fn mesh_compute_texts() -> [&'static str; 2] {
+    [crate::key_sources::keyed("emit/lower.rs", include_str!("lower.rs")), include_str!("mesh_emu.rs")]
+}
+
 fn mesh_compute_program(len: usize, fnv: u64) -> bool {
     MESH_COMPUTE.iter().any(|&(_, l, f)| (l, f) == (len, fnv))
 }
@@ -538,8 +543,7 @@ fn feed_code(f: &mut Feed, len: usize, fnv: u64) -> bool {
     // takes it, so that a change which leaves this program as it was keeps it.
     if mesh_compute_program(len, fnv) && mesh_compute_enabled() {
         f.u64(22);
-        let lower = crate::key_sources::keyed("emit/lower.rs", include_str!("lower.rs"));
-        for text in [lower, include_str!("mesh_emu.rs")] {
+        for text in mesh_compute_texts() {
             f.usize(text.len());
             f.0.update(text.as_bytes());
         }
@@ -1253,8 +1257,7 @@ pub fn rules_for(container: &[u8]) -> [u8; 32] {
             f.0.update(b"road-protected-sampler-v1");
         }
         f.0.update(b"road-normal-gradients-v1");
-        let road = include_str!("bitcode/opt/road.rs");
-        f.0.update(crate::key_sources::of_programs("emit/bitcode/opt/road.rs", road).as_bytes());
+        f.0.update(road_text().as_bytes());
         if super::lower::user_zero_wanted(crate::native::HwStage::Ps) {
             f.0.update(b"nvidia-road-zero-v1");
         }
@@ -1281,6 +1284,11 @@ pub fn rules_for(container: &[u8]) -> [u8; 32] {
     } else {
         NO_RULES
     }
+}
+
+/// What makes the road program's normals, as its key takes it.
+pub(crate) fn road_text() -> &'static str {
+    crate::key_sources::of_programs("emit/bitcode/opt/road.rs", include_str!("bitcode/opt/road.rs"))
 }
 
 /// Of [`rules_for`]: what an NVIDIA card's mends ([`crate::native::nvidia`]) change in a program

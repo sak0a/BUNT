@@ -50,7 +50,7 @@ const LOWER: u64 = 0x2ef5_25dd_6127_0789;
 const MOD: u64 = 0xa406_31f9_8b6d_e359;
 const ROAD: u64 = 0x1d6e_f6b8_a5bc_ee5f;
 const OPT: u64 = 0x0283_602e_c721_7a1d;
-const BY_HASH: u64 = 0x989a_dff8_3539_2988;
+const BY_HASH: u64 = 0x7ec6_bbee_42f4_f06e;
 // And of their texts in v2026.12.31.5.
 const LIB_31_5: u64 = 0xdafa_47f0_acad_a5c1;
 const NATIVE_31_5: u64 = 0x338e_e8da_13e3_03e3;
@@ -404,6 +404,22 @@ mod tests {
         let now = [(false, false), (false, true), (true, false), (true, true)].map(|(p, w)| digest(p, w));
         let (native, work, compat) = ("f95b3bcc8cfe5336", "0ba6bd0732e2ae58", "4c2221b291b7b9d4");
         assert_eq!(now, [native, work, compat, compat]);
+        // And the texts in the keys of single programs: the mesh program an RX 7000 runs as compute,
+        // the road, the skinned people, the head gathers, the glass, its edges and the probes.
+        use crate::emit::by_hash::{mesh_compute_texts, road_text};
+        let mut h = blake3::Hasher::new();
+        let own = [
+            road_text(),
+            include_str!("emit/bitcode/opt/ped_search.rs"),
+            include_str!("emit/by_hash/gather_opt.rs"),
+            include_str!("emit/by_hash/glass_opt.rs"),
+            include_str!("emit/by_hash/quad_edges.rs"),
+        ];
+        for text in mesh_compute_texts().into_iter().chain(own).chain(crate::PROBE_SOURCES.iter().map(|p| p.1)) {
+            h.update(&(text.len() as u64).to_le_bytes());
+            h.update(text.as_bytes());
+        }
+        assert_eq!(&h.finalize().to_hex()[..16], "1f8a6fbee6324355");
     }
 
     /// With `JAXE_KEY_SOURCES_DUMP=<file>`: writes what the key hashes of
