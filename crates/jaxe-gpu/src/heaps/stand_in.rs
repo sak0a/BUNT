@@ -77,6 +77,8 @@ static DEVICE: std::sync::LazyLock<Table> = std::sync::LazyLock::new(|| {
     unsafe {
         (*table.cast::<ID3D12Device_Vtbl>()).CreateHeap = create_heap;
         (*table.cast::<ID3D12Device_Vtbl>()).CreateFence = create_fence;
+        (*table.cast::<ID3D12Device_Vtbl>()).CreateReservedResource = create_reserved;
+        (*table.cast::<ID3D12Device_Vtbl>()).CreateCommittedResource = no_committed;
         (*table.cast::<ID3D12Device3_Vtbl>()).EnqueueMakeResident = make_resident;
     }
     methods
@@ -145,6 +147,40 @@ unsafe extern "system" fn create_fence(
     }
     FENCES.lock().unwrap().push(fence as usize);
     S_OK
+}
+
+/// The reserved buffers made.
+pub(crate) static RESERVED: AtomicUsize = AtomicUsize::new(0);
+
+unsafe extern "system" fn create_reserved(
+    _: *mut c_void,
+    _: *const D3D12_RESOURCE_DESC,
+    _: D3D12_RESOURCE_STATES,
+    _: *const D3D12_CLEAR_VALUE,
+    _: *const GUID,
+    out: *mut *mut c_void,
+) -> HRESULT {
+    driver();
+    RESERVED.fetch_add(1, Ordering::Relaxed);
+    // SAFETY: the caller's pointer.
+    unsafe { *out = object(&BUFFER, false) };
+    S_OK
+}
+
+/// It has no memory for a resource of its own.
+#[allow(clippy::too_many_arguments)]
+unsafe extern "system" fn no_committed(
+    _: *mut c_void,
+    _: *const D3D12_HEAP_PROPERTIES,
+    _: D3D12_HEAP_FLAGS,
+    _: *const D3D12_RESOURCE_DESC,
+    _: D3D12_RESOURCE_STATES,
+    _: *const D3D12_CLEAR_VALUE,
+    _: *const GUID,
+    _: *mut *mut c_void,
+) -> HRESULT {
+    driver();
+    windows::Win32::Foundation::E_OUTOFMEMORY
 }
 
 unsafe extern "system" fn completed(this: *mut c_void) -> u64 {

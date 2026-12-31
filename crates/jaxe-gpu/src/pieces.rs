@@ -55,7 +55,8 @@
 //!   ([`MOST`]): a making past the bound waits for a submission to take
 //!   them, at most a second. The table's lock protects the table: upload
 //!   memory is made with no lock held and installed under the lock
-//!   afterwards ([`upload`]).
+//!   afterwards ([`upload`]). The pieces' own memory is made under it, or,
+//!   with `JAXE_PIECES_APART=1`, beside it ([`apart`]).
 //! - **A piece lives as long as its buffer object.** It is made where the
 //!   title makes the object's resource (`gbuf_create_resource`) and
 //!   released where the title ends it: `gbuf_release`, which every buffer
@@ -254,6 +255,8 @@ fn kind_of(vtable: usize) -> Kind {
 }
 
 mod packed;
+#[cfg(test)]
+mod apart_tests;
 
 struct Piece {
     /// Which making this is (a copy queued for an older one is dropped).
@@ -499,6 +502,13 @@ enum Rest {
     Own(u32),
 }
 
+/// Memory nothing in the table names any more ([`State::settle`]). Dropped, it
+/// goes back to the heaps, and an emptied heap to the driver.
+enum Gone {
+    Chunks(#[allow(dead_code)] crate::sparse::Span),
+    Buffer(#[allow(dead_code)] Buffer),
+}
+
 struct Upload {
     buffer: ID3D12Resource,
     data: *mut u8,
@@ -550,6 +560,44 @@ pub(crate) fn with_table(inside: &dyn Fn()) {
     inside();
 }
 
+/// `JAXE_PIECES_APART=1` (off: no drive has measured it): the driver makes and
+/// lets go of the pieces' memory with the table's lock let go.
+///
+/// A making that finds no room has a heap or a buffer made. Under the lock
+/// that holds up everybody who asks the table: threads that record, the
+/// title's other loaders, and those that free streamed memory, which hold the
+/// pager's lock meanwhile and with it all who take some. So the lock is let go
+/// around each of the driver's calls ([`by_the_driver`]).
+///
+/// Nobody sees more of a making for it. Its place is out of the free lists
+/// before the lock is let go, the piece comes into the table once it has its
+/// memory, and its bytes are queued behind that, as without the switch. A
+/// release or a fill of the same memory that comes while the driver works
+/// finds no piece, as one just ahead of the making does: the bytes that go up
+/// are read behind it.
+fn apart() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    crate::perf_flags::trial(&ON, "JAXE_PIECES_APART")
+}
+
+/// With [`apart`]: held by a making until its piece is in the table, so that
+/// one goes behind the other as under the table's lock, and two do not each
+/// have a heap made that holds both. Taken ahead of [`STATE`], never under it.
+static MAKING: Mutex<()> = Mutex::new(());
+
+/// Runs `call`, which has the driver make memory or let some go: with the
+/// table free for others meanwhile if `apart`.
+fn by_the_driver<T>(g: Held, apart: bool, call: impl FnOnce() -> T) -> (Held, T) {
+    let kept = if apart {
+        drop(g);
+        None
+    } else {
+        Some(g)
+    };
+    let done = call();
+    (kept.unwrap_or_else(state), done)
+}
+
 /// The host copy object of each slot (an own buffer's in each of its
 /// slots), read at every bind without the state's lock.
 static SHADOWS: crate::readers::Table<Vec<Option<Arc<Shadow>>>> =
@@ -591,8 +639,11 @@ impl State {
         found
     }
 
-    /// What waited for submissions that have now finished is free again.
-    fn settle(&mut self) {
+    /// What waited for submissions that have now finished is free again. The
+    /// memory it held, for the caller to let go of.
+    #[must_use]
+    fn settle(&mut self) -> Vec<Gone> {
+        let mut gone = Vec::new();
         let finished = crate::host::submissions().1;
         while self.resting.front().is_some_and(|r| r.0 <= finished) {
             let Some((_, rest)) = self.resting.pop_front() else {
@@ -604,7 +655,7 @@ impl State {
                     if let Some(free) = self.buffers.get_mut(&slot).and_then(|b| b.free.as_mut()) {
                         give(free, first, n);
                     }
-                    drop(span);
+                    gone.extend(span.map(Gone::Chunks));
                 }
                 Rest::Own(slot) => {
                     if let Some(b) = self.buffers.remove(&slot) {
@@ -623,11 +674,12 @@ impl State {
                         );
                         // Lists not yet run that still hold the host copy
                         // keep the buffer.
-                        drop(b);
+                        gone.push(Gone::Buffer(b));
                     }
                 }
             }
         }
+        gone
     }
 
     /// The first run of `n` free slots.
@@ -642,71 +694,34 @@ impl State {
         None
     }
 
-    /// A buffer of `slots` slots, `size` bytes, its host copy over its
-    /// slots' addresses; `large` with all its units free.
-    fn new_buffer(&mut self, slots: u32, size: u64, large: bool) -> Option<u32> {
+    /// The first `slots` free slots, taken.
+    fn take_slots(&mut self, slots: u32) -> Option<u32> {
         if self.taken.is_empty() {
             self.taken = vec![false; (RANGE[1].load(Relaxed) / LARGE) as usize];
         }
-        let Some(slot) = self.free_slots(slots) else {
-            add(NO_SLOT, 1);
-            said_once(
-                &SAID_SLOTS,
-                "pieces: their address range is full; buffers made from now on are served from title memory (said once; counted)",
-            );
-            return None;
-        };
-        let host = crate::host::host()?;
-        // A large buffer is a reserved one where the host can (module
-        // comment): in the common state, as a committed one is.
-        // `JAXE_PIECES_DIRECT`: a buffer the CPU writes in the card's memory.
-        let mapped = if direct() {
-            host.card_mapped_buffer_as(crate::hostmem::Pool::Geometry, size, true)
-        } else {
-            None
-        };
-        let sparse = if large && mapped.is_none() {
-            let sparse = crate::sparse::Sparse::new(
-                size,
-                chunk(),
-                windows::Win32::Graphics::Direct3D12::D3D12_RESOURCE_STATE_COMMON,
-                crate::sparse::Class::Geometry,
-            );
-            if sparse.is_none() {
-                crate::sparse::whole(crate::sparse::Class::Geometry);
-            }
-            sparse
-        } else {
-            None
-        };
-        let resource = match (&sparse, &mapped) {
-            (_, Some((r, _))) => {
-                crate::host::note_buffer(
-                    "streamed geometry's pieces, in a GPU upload heap",
-                    r,
-                    size,
+        let slot = self.free_slots(slots);
+        match slot {
+            Some(slot) => self.mark(slot, slots, true),
+            None => {
+                add(NO_SLOT, 1);
+                said_once(
+                    &SAID_SLOTS,
+                    "pieces: their address range is full; buffers made from now on are served from title memory (said once; counted)",
                 );
-                Some(r.clone())
             }
-            (Some(s), None) => {
-                crate::host::note_buffer(
-                    "streamed geometry's pieces, reserved",
-                    s.resource(),
-                    size,
-                );
-                Some(s.resource().clone())
-            }
-            (None, None) => host.uav_buffer(crate::hostmem::Pool::Geometry, size),
-        };
-        let mapped = mapped.map(|(_, p)| p);
-        let Some(resource) = resource else {
-            add(NO_BUFFER, 1);
-            said_once(
-                &SAID_BUFFER,
-                "pieces: no buffer on the card for more pieces; buffers made from now on are served from title memory (said once; counted)",
-            );
-            return None;
-        };
+        }
+        slot
+    }
+
+    fn mark(&mut self, slot: u32, slots: u32, taken: bool) {
+        self.taken[slot as usize..(slot + slots) as usize].fill(taken);
+    }
+
+    /// The buffer `made` of `size` bytes stands in its `slots` slots from
+    /// `slot` on, its host copy over their addresses; `large` with all its
+    /// units free.
+    fn install(&mut self, slot: u32, slots: u32, size: u64, large: bool, made: MadeBuffer) {
+        let MadeBuffer { resource, sparse, mapped } = made;
         let start = slot_address(slot);
         crate::host::name(&resource, || {
             format!(
@@ -718,7 +733,6 @@ impl State {
         {
             let mut shadows = SHADOWS.write();
             for s in slot..slot + slots {
-                self.taken[s as usize] = true;
                 if let Some(e) = shadows.get_mut(s as usize) {
                     *e = Some(shadow.clone());
                 }
@@ -743,53 +757,18 @@ impl State {
             self.own_made += 1;
             add(OWN_MADE, 1);
         }
-        Some(slot)
     }
 
-    /// Room for a piece of `len` bytes: its slot and offset, and the chunks
-    /// it holds of a reserved buffer. `None` too (counted with no buffer)
-    /// where the card has no memory for a chunk it needs.
-    fn room(&mut self, len: u64) -> Option<(u32, u64, Option<crate::sparse::Span>)> {
-        if len > OWN {
-            let size = (len + TAIL).next_multiple_of(1 << 16);
-            let slot = self.new_buffer(size.div_ceil(LARGE) as u32, size, false)?;
-            return Some((slot, 0, None));
+    /// The first free `n` units of a large buffer, taken.
+    fn find(&mut self, n: u32) -> Option<(u32, u32)> {
+        self.buffers.iter_mut().find_map(|(&slot, b)| Some((slot, take_units(b.free.as_mut()?, n)?)))
+    }
+
+    /// Units [`State::find`] took are free again.
+    fn give_back(&mut self, slot: u32, first: u32, n: u32) {
+        if let Some(free) = self.buffers.get_mut(&slot).and_then(|b| b.free.as_mut()) {
+            give(free, first, n);
         }
-        let n = (len / UNIT) as u32;
-        let mut found = None;
-        for (&slot, b) in &mut self.buffers {
-            let Some(free) = b.free.as_mut() else {
-                continue;
-            };
-            if let Some(first) = take_units(free, n) {
-                found = Some((slot, first));
-                break;
-            }
-        }
-        let (slot, first) = match found {
-            Some(found) => found,
-            None => {
-                let slot = self.new_buffer(1, LARGE, true)?;
-                let free = self.buffers.get_mut(&slot)?.free.as_mut()?;
-                (slot, take_units(free, n)?)
-            }
-        };
-        let offset = u64::from(first) * UNIT;
-        let b = self.buffers.get_mut(&slot)?;
-        let span = match &b.sparse {
-            Some(sparse) => match sparse.span(offset, len) {
-                Some(span) => Some(span),
-                None => {
-                    if let Some(free) = b.free.as_mut() {
-                        give(free, first, n);
-                    }
-                    add(NO_BUFFER, 1);
-                    return None;
-                }
-            },
-            None => None,
-        };
-        Some((slot, offset, span))
     }
 
     /// The piece at `address` is released: its space rests until the
@@ -860,6 +839,121 @@ impl State {
     }
 }
 
+/// A buffer of pieces before it is in the table.
+struct MadeBuffer {
+    resource: ID3D12Resource,
+    sparse: Option<Arc<crate::sparse::Sparse>>,
+    mapped: Option<*mut u8>,
+}
+
+/// A buffer of `size` bytes for pieces; `large`, for many of them.
+fn make_buffer(size: u64, large: bool) -> Option<MadeBuffer> {
+    let host = crate::host::host()?;
+    // A large buffer is a reserved one where the host can (module
+    // comment): in the common state, as a committed one is.
+    // `JAXE_PIECES_DIRECT`: a buffer the CPU writes in the card's memory.
+    let mapped = if direct() {
+        host.card_mapped_buffer_as(crate::hostmem::Pool::Geometry, size, true)
+    } else {
+        None
+    };
+    let sparse = if large && mapped.is_none() {
+        let sparse = crate::sparse::Sparse::new(
+            size,
+            chunk(),
+            windows::Win32::Graphics::Direct3D12::D3D12_RESOURCE_STATE_COMMON,
+            crate::sparse::Class::Geometry,
+        );
+        if sparse.is_none() {
+            crate::sparse::whole(crate::sparse::Class::Geometry);
+        }
+        sparse
+    } else {
+        None
+    };
+    let resource = match (&sparse, &mapped) {
+        (_, Some((r, _))) => {
+            crate::host::note_buffer(
+                "streamed geometry's pieces, in a GPU upload heap",
+                r,
+                size,
+            );
+            Some(r.clone())
+        }
+        (Some(s), None) => {
+            crate::host::note_buffer(
+                "streamed geometry's pieces, reserved",
+                s.resource(),
+                size,
+            );
+            Some(s.resource().clone())
+        }
+        (None, None) => host.uav_buffer(crate::hostmem::Pool::Geometry, size),
+    };
+    let mapped = mapped.map(|(_, p)| p);
+    let Some(resource) = resource else {
+        add(NO_BUFFER, 1);
+        said_once(
+            &SAID_BUFFER,
+            "pieces: no buffer on the card for more pieces; buffers made from now on are served from title memory (said once; counted)",
+        );
+        return None;
+    };
+    Some(MadeBuffer { resource, sparse, mapped })
+}
+
+/// Room for a piece of `len` bytes: its slot and offset, and the chunks it
+/// holds of a reserved buffer. `None` too (counted with no buffer) where the
+/// card has no memory for a chunk it needs. The table comes and goes held;
+/// what is found is out of its free lists before the driver is asked
+/// ([`by_the_driver`]).
+fn room(mut g: Held, apart: bool, len: u64) -> (Held, Option<(u32, u64, Option<crate::sparse::Span>)>) {
+    fn table(g: &mut Held) -> &mut State {
+        g.get_or_insert_with(State::default)
+    }
+    let (own, n) = (len > OWN, (len / UNIT) as u32);
+    let found = if own { None } else { table(&mut g).find(n) };
+    let (slot, first) = match found {
+        Some(found) => found,
+        None => {
+            let size = if own { (len + TAIL).next_multiple_of(1 << 16) } else { LARGE };
+            let slots = size.div_ceil(LARGE) as u32;
+            let Some(slot) = table(&mut g).take_slots(slots) else {
+                return (g, None);
+            };
+            let made;
+            (g, made) = by_the_driver(g, apart, || make_buffer(size, !own));
+            let s = table(&mut g);
+            let Some(made) = made else {
+                s.mark(slot, slots, false);
+                return (g, None);
+            };
+            s.install(slot, slots, size, !own, made);
+            if own {
+                return (g, Some((slot, 0, None)));
+            }
+            let free = s.buffers.get_mut(&slot).and_then(|b| b.free.as_mut());
+            let Some(first) = free.and_then(|free| take_units(free, n)) else {
+                return (g, None);
+            };
+            (slot, first)
+        }
+    };
+    let offset = u64::from(first) * UNIT;
+    let sparse = table(&mut g).buffers.get(&slot).and_then(|b| b.sparse.clone());
+    let Some(sparse) = sparse else {
+        return (g, Some((slot, offset, None)));
+    };
+    let span;
+    (g, span) = by_the_driver(g, apart, || sparse.span(offset, len));
+    if span.is_none() {
+        table(&mut g).give_back(slot, first, n);
+        add(NO_BUFFER, 1);
+        return (g, None);
+    }
+    (g, Some((slot, offset, span)))
+}
+
 /// Upload memory a cut lacks ([`State::cut`]): a buffer of its own of that
 /// many bytes, or a new upload buffer.
 enum Want {
@@ -880,6 +974,10 @@ type Cut = (ID3D12Resource, u64, *mut u8);
 /// The upload memory `want` asks for. Called with no lock held: a creation
 /// is a driver call.
 fn make_upload(want: Want) -> Option<Made> {
+    #[cfg(test)]
+    if let Some(made) = apart_tests::upload_memory(&want) {
+        return Some(made);
+    }
     let host = crate::host::host()?;
     Some(match want {
         Want::Own(len) => {
@@ -1009,9 +1107,15 @@ pub fn make(object: usize, vtable: usize, system: usize, len: usize, bind: u16) 
     let kind = kind_of(vtable);
     let plen = (len as u64).max(1).next_multiple_of(UNIT);
     let (address, id) = {
+        let apart = apart();
+        // (Let go of last: [`MAKING`].)
+        let _making = apart.then(|| crate::titlewaits::lock(crate::titlewaits::Kind::GeometryTable, &MAKING));
         let mut g = state();
+        let gone = g.get_or_insert_with(State::default).settle();
+        if !gone.is_empty() {
+            (g, ()) = by_the_driver(g, apart, || drop(gone));
+        }
         let s = g.get_or_insert_with(State::default);
-        s.settle();
         // The same object made again with no end between: its piece is
         // not the title's any more.
         if let Some(&old) = s.by_object.get(&object) {
@@ -1040,10 +1144,13 @@ pub fn make(object: usize, vtable: usize, system: usize, len: usize, bind: u16) 
                 }
             }
         }
-        let Some((slot, offset, span)) = s.room(plen) else {
+        let found;
+        (g, found) = room(g, apart, plen);
+        let Some((slot, offset, span)) = found else {
             add(REFUSED, 1);
             return None;
         };
+        let s = g.get_or_insert_with(State::default);
         let address = slot_address(slot) + offset;
         s.next_id += 1;
         let id = s.next_id;
@@ -1614,14 +1721,18 @@ pub(crate) fn take() -> Vec<crate::host::CopyUp> {
     let mut copies = Vec::new();
     let mut had = 0;
     if let Some(mut guard) = registry {
+        let mut gone = Vec::new();
         if let Some(s) = guard.as_mut() {
-            s.settle();
+            gone = s.settle();
             if queue.is_none() {
                 copies = std::mem::take(&mut s.copies);
                 had = std::mem::take(&mut s.bytes);
                 s.batch = s.batch.wrapping_add(1);
             }
         }
+        let kept = (!apart()).then_some(guard);
+        drop(gone);
+        drop(kept);
     }
     #[cfg(feature = "bench")]
     let settled = std::time::Instant::now();

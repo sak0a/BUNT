@@ -401,7 +401,12 @@ pub(crate) fn install() -> &'static Host {
         }
     }
     // SAFETY: an object whose table is a device's.
-    let played = Played::new(unsafe { test_card::stand_in(plain(&DEVICE)) }, false, || {});
+    install_on(unsafe { test_card::stand_in(plain(&DEVICE)) })
+}
+
+/// [`install`] with `device` as its device.
+pub(crate) fn install_on(device: ID3D12Device) -> &'static Host {
+    let played = Played::new(device, false, || {});
     CALLS.lock().unwrap().clear();
     assert!(INSTALLED.set(played.host).is_ok(), "one host a process");
     INSTALLED.get().unwrap()
@@ -470,6 +475,17 @@ pub(crate) fn tiles_of(buffer: &ID3D12Resource, mapped: bool) -> Vec<usize> {
     let log = LOG.lock().unwrap();
     let wanted = |t: &Told| matches!(*t, Told::Tile(b, _, m) if b == buffer && m == mapped);
     (0..log.len()).filter(|&i| wanted(&log[i].1)).collect()
+}
+
+/// The tiles mapped or taken out since `place` of the log, each its buffer, its number and which,
+/// and the end of the log.
+pub(crate) fn tiles_since(place: usize) -> (Vec<(usize, u32, bool)>, usize) {
+    let log = LOG.lock().unwrap();
+    let tiles = log[place..].iter().filter_map(|&(_, t)| match t {
+        Told::Tile(buffer, tile, mapped) => Some((buffer, tile, mapped)),
+        _ => None,
+    });
+    (tiles.collect(), log.len())
 }
 
 /// The queue that was told what stands at `place`.
