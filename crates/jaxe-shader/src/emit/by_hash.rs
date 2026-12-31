@@ -1135,6 +1135,7 @@ pub fn rules_for(container: &[u8]) -> [u8; 32] {
             f.u32(word);
             any = true;
         }
+        any |= feed_nvidia(&mut f, program.stage);
     }
     // [`TABLE`], by the code's key
     let r = rules(&c);
@@ -1239,6 +1240,34 @@ pub fn rules_for(container: &[u8]) -> [u8; 32] {
         *f.0.finalize().as_bytes()
     } else {
         NO_RULES
+    }
+}
+
+/// Of [`rules_for`]: what an NVIDIA card's mends ([`crate::native::nvidia`]) change in a program
+/// of `stage`. Nothing on any other card.
+fn feed_nvidia(f: &mut Feed, stage: crate::native::HwStage) -> bool {
+    let mut any = false;
+    // A change to what the lowering or the clean-up makes of these takes the next number.
+    if super::lower::user_zero_wanted(stage) {
+        f.0.update(b"nvidia-user-zero-v1");
+        any = true;
+    }
+    any
+}
+
+/// Nobody's key changes but an NVIDIA card's, and there each mend has a key of its own.
+#[test]
+fn an_nvidia_cards_mends_key_the_programs_they_change_and_no_other_cards() {
+    use crate::native::{HwStage, nvidia};
+    let key = |mends, stage| {
+        nvidia::with(mends, || {
+            let mut f = Feed(blake3::Hasher::new());
+            feed_nvidia(&mut f, stage).then(|| *f.0.finalize().as_bytes())
+        })
+    };
+    for stage in [HwStage::Vs, HwStage::Ps, HwStage::Ms, HwStage::Cs] {
+        assert_eq!(key(0, stage), None);
+        assert_eq!(key(nvidia::USER_ZERO, stage).is_some(), stage != HwStage::Cs);
     }
 }
 

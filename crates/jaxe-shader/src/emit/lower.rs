@@ -16,6 +16,7 @@ use crate::ShaderError;
 use crate::gfx10::{Dpp, Fields, NULL, Operand};
 use crate::io::{Barycentric, Export, Input, Interp, Io, Target};
 use crate::ir::{EXEC, Exit, Inst, Program, Reg, Value};
+use crate::native::nvidia::{self, ZERO_WORD};
 use crate::native::{HwStage, NativeProgram, ResourceType, RootType, StageIo, Usage, UsedResource};
 use crate::resource::{Address, CODE, MEMORY, Resources, Role, Site, Source};
 use crate::structure::{Atom, Bool, LaneExit, Reordered, Structured};
@@ -79,6 +80,9 @@ pub(crate) struct Lowered {
     pub(super) cube_directions_emitted: u32,
     pub user_data: Vec<UserData>,
     pub samplers: Vec<[u32; 4]>,
+    /// For tests: the user-data loads before the clean-up (`Module::cbuffer_rows`).
+    #[cfg(test)]
+    pub user_rows: Vec<(i64, Option<V>)>,
     /// The wave size the shader requires of the host, if any.
     pub wave_size: Option<u32>,
     /// Populated when a mesh shader was lowered to `cs_6_6` emulation.
@@ -984,6 +988,8 @@ struct Lower<'a> {
     /// The queries of the sites with a candidate body, by site ordinal
     /// ([`rayquery::OpenQuery`]).
     ray_queries: HashMap<u32, rayquery::OpenQuery>,
+    /// The [`ZERO_WORD`] dword once loaded ([`Self::user_at`]).
+    user_zero: Option<V>,
     /// Results of unguarded, unmodified `v_cube{id,sc,tc,ma}_f32` instructions
     /// mapped to their source direction `(x, y, z)`.
     cube_origins: HashMap<V, CubeOrigin>,
@@ -2856,6 +2862,12 @@ pub fn set_host_amd(on: bool) {
     HOST_IS_AMD.store(on, std::sync::atomic::Ordering::Relaxed);
 }
 
+/// Whether a program of `stage` adds [`ZERO_WORD`] to its user-data rows: a graphics program on
+/// NVIDIA, where the host has mesh shaders (the fault is one of their pipelines alone).
+pub(super) fn user_zero_wanted(stage: HwStage) -> bool {
+    stage != HwStage::Cs && !super::emulate_mesh() && nvidia::on(nvidia::USER_ZERO)
+}
+
 #[cfg(test)]
 thread_local! {
     /// Tests: the host's vendor for [`host_is_amd`] on this thread (`None`: as set).
@@ -4291,6 +4303,7 @@ impl<'a> Lower<'a> {
             mode16: Some(0),
             mesh_emu,
             ray_queries: HashMap::new(),
+            user_zero: None,
             cube_origins: HashMap::new(),
             #[cfg(test)]
             direct_cube_coords_used: 0,
@@ -5134,11 +5147,15 @@ impl<'a> Lower<'a> {
                 prim_outputs: to_outputs(m.prim_sigs, m.prim_offsets),
             }
         });
+        #[cfg(test)]
+        let user_rows = self.user_data.map_or_else(Vec::new, |h| self.s.m.cbuffer_rows(h));
         let dxil = {
             let _zone = jaxe_tracy::zone!("shader: write DXIL");
             self.s.try_finish().ok_or_else(|| unsupported(0, "unsafe optimized discard mask"))?
         };
         Ok(Lowered {
+            #[cfg(test)]
+            user_rows,
             mesh_emu,
             wave_size,
             cmp_samplers,
@@ -5669,7 +5686,8 @@ impl<'a> Lower<'a> {
         self.user_at(index)
     }
 
-    /// User-data dword `index`, loaded in the entry block.
+    /// User-data dword `index`, loaded in the entry block; on NVIDIA at a row the driver cannot
+    /// know ([`ZERO_WORD`]).
     fn user_at(&mut self, index: u32) -> V {
         self.s.user_data = self.s.user_data.max(index + 1);
         let h = match self.user_data {
@@ -5681,7 +5699,16 @@ impl<'a> Lower<'a> {
             }
         };
         let entry = self.s.entry;
-        let row = self.s.m.i32(index / 4);
+        let mut row = self.s.m.i32(index / 4);
+        let zero = RootType::Other(ZERO_WORD);
+        if user_zero_wanted(self.x.native.stage) && self.user_reads[&index].root != zero {
+            let z = match self.user_zero {
+                Some(z) => z,
+                None => self.host_word(zero, 0, 0),
+            };
+            self.user_zero = Some(z);
+            row = self.s.m.bin(entry, Bin::Add, row, z);
+        }
         let r = self.s.op(
             entry,
             "cbufferLoadLegacy.i32",
@@ -18881,6 +18908,93 @@ pub(super) mod int_image_load_tests {
         );
     }
 
+    /// A pixel program that writes user data 3 to 6 (root constants, on two rows) to its target.
+    fn lower_user_data_ps() -> super::Lowered {
+        let mut words: Vec<u32> = (0..4).map(|i| vop1(0x001, 4 + i, 3 + u16::from(i))).collect();
+        words.extend_from_slice(&[0xF800_180F, 0x0706_0504, S_ENDPGM]); // exp mrt0 v4..v7
+        let native = NativeProgram {
+            stage: HwStage::Ps,
+            wave64: false,
+            vgprs: 8,
+            layout: vec![RootParam {
+                root: RootType::Constants,
+                table_offset_dwords: 0,
+                sgprs: 8,
+                base_register: 0,
+                user_data: 0,
+                slot: 0,
+            }],
+            used: Vec::new(),
+            io: StageIo::Ps {
+                inputs: Vec::new(),
+                input_addr: 0,
+                db_shader_control: 0,
+                cb_shader_mask: 0xf,
+                patches: Vec::new(),
+            },
+            code: words.iter().flat_map(|w| w.to_le_bytes()).collect(),
+        };
+        let p = ir::build(&native.code, native.wave64, native.vgprs).expect("ir::build");
+        let st = structure::structure(&p).expect("structure");
+        let res =
+            resource::track(&p, &native.layout, native.stage, Some(&st)).expect("resource::track");
+        let stage_io = io::raise(&p, &native).expect("io::raise");
+        let target = super::SigElement {
+            name: "SV_Target".into(),
+            index: 0,
+            kind: 16,
+            comp: 9,
+            interp: 0,
+            row: Some(0),
+            col: 0,
+            cols: 4,
+            usage: 15,
+            half: false,
+        };
+        super::lower(&super::Parts {
+            native: &native,
+            p: &p,
+            st: &st,
+            io: &stage_io,
+            res: &res,
+            inputs: Vec::new(),
+            outputs: vec![target],
+            prims: Vec::new(),
+            mesh_stride: 0,
+            unused_texcoords: &[],
+        })
+        .expect("lower")
+    }
+
+    /// On NVIDIA the driver can know no row a graphics program reads its user data at, but the
+    /// zero's own; on another card it is told each, as before.
+    #[test]
+    fn an_nvidia_pixel_program_adds_the_hosts_zero_to_each_user_data_row() {
+        use crate::native::nvidia;
+        let zeros = |l: &super::Lowered| {
+            let root = RootType::Other(nvidia::ZERO_WORD);
+            l.user_data.iter().filter(|u| u.root == root).map(|u| u.index).collect::<Vec<_>>()
+        };
+        let on = nvidia::with(nvidia::USER_ZERO, lower_user_data_ps);
+        assert_eq!(zeros(&on), [8], "one zero, after the title's own");
+        let &[(2, None), (0, Some(z)), ref rest @ ..] = &on.user_rows[..] else {
+            panic!("{:?}", on.user_rows)
+        };
+        assert_eq!(rest, [(1, Some(z)); 3]);
+        for off in [lower_user_data_ps(), nvidia::with(!nvidia::USER_ZERO, lower_user_data_ps)] {
+            assert_eq!(zeros(&off), [0; 0]);
+            assert_eq!(off.user_rows, [(0, None), (1, None), (1, None), (1, None)]);
+        }
+    }
+
+    #[test]
+    fn the_hosts_zero_leaves_a_compute_program_as_it_was() {
+        use crate::native::nvidia;
+        let code = [vop1(0x006, 0, 256 + 5)];
+        let on = nvidia::with(nvidia::USER_ZERO, || emit_image_load_cs(&code));
+        assert!(on == emit_image_load_cs(&code));
+    }
+
     const fn vop1(op: u16, vdst: u8, src0: u16) -> u32 {
         0x7E00_0000 | (vdst as u32) << 17 | (op as u32) << 9 | (src0 as u32 & 0x1FF)
     }
@@ -19092,7 +19206,7 @@ pub(super) mod int_image_load_tests {
 
     /// The records of a DXIL bitcode stream produced by `emit::bitcode::Module` (unabbreviated
     /// LLVM 3.7 records), in order: each one's block, code and operands.
-    fn dxil_records(dxil: &[u8]) -> Vec<(u64, u64, Vec<u64>)> {
+    pub(in crate::emit) fn dxil_records(dxil: &[u8]) -> Vec<(u64, u64, Vec<u64>)> {
         // Bitcode begins at the `BC\xc0\xde` magic inside the DXIL part.
         let start = dxil
             .windows(4)

@@ -41,9 +41,17 @@ struct Kept {
 
 // The texts checked, for the files both tables name.
 const LIB: u64 = 0xc1d6_4edb_4617_76ed;
-const BY_HASH: u64 = 0x2f51_9d44_0c64_55ea;
+const NATIVE: u64 = 0x7843_a060_f994_5b91;
+const LOWER: u64 = 0xb1cc_a14a_b6ab_7b3f;
+const MOD: u64 = 0xa406_31f9_8b6d_e359;
+const OPT: u64 = 0x0283_602e_c721_7a1d;
+const BY_HASH: u64 = 0x250a_e740_19d0_3abd;
 // And of their texts in v2026.12.31.5.
 const LIB_31_5: u64 = 0xdafa_47f0_acad_a5c1;
+const NATIVE_31_5: u64 = 0x338e_e8da_13e3_03e3;
+const LOWER_31_5: u64 = 0x7b91_ebff_bf08_b726;
+const MOD_31_5: u64 = 0xf209_1972_7212_e2bb;
+const OPT_31_5: u64 = 0xf05c_75ad_3efd_9df8;
 const BY_HASH_31_5: u64 = 0x702e_76cf_7a4e_56dc;
 
 const KEPT: &[Kept] = &[
@@ -65,7 +73,8 @@ const KEPT: &[Kept] = &[
     // rules_for. Ordinary translations retain the v2026.12.20.1 fingerprint.
     Kept {
         path: "emit/bitcode/opt.rs",
-        ours: 0xf05c75ad3efd9df8,
+        // Rows of user data plus the zero of an NVIDIA host: only with that mend on (native.rs).
+        ours: OPT,
         upstream: include_str!("../key-sources/v2026.12.20.1/emit/bitcode/opt.rs.txt"),
         upstream_fnv: 0x04338ce8b84ce098,
     },
@@ -91,7 +100,9 @@ const KEPT: &[Kept] = &[
     // Tag 20 includes those offsets when enabled. The original RX pack keeps its old keys.
     Kept {
         path: "native.rs",
-        ours: 0x338ee8da13e303e3,
+        // The mends of NVIDIA cards (`native::nvidia`) are off on every other card and key the
+        // programs they change through rules_for.
+        ours: NATIVE,
         upstream: include_str!("../key-sources/v2026.12.18.7/native.rs.txt"),
         upstream_fnv: 0xb95622a16e5d0c34,
     },
@@ -124,7 +135,20 @@ const KEPT: &[Kept] = &[
         upstream: include_str!("../key-sources/ea616ed/emit/host.rs.txt"),
         upstream_fnv: 0x234e6c087f14262f,
     },
-    // Cube bypass changes both lower.rs and lib.rs. Use their current texts.
+    // The mends of NVIDIA cards, each behind its bit of `native::nvidia` and keyed by rules_for:
+    // the zero added to user-data rows (emit/lower.rs `user_at`, emit/mod.rs `quad_mask_ps`).
+    Kept {
+        path: "emit/lower.rs",
+        ours: LOWER,
+        upstream: include_str!("../key-sources/v2026.12.31.5/emit/lower.rs.txt"),
+        upstream_fnv: LOWER_31_5,
+    },
+    Kept {
+        path: "emit/mod.rs",
+        ours: MOD,
+        upstream: include_str!("../key-sources/v2026.12.31.5/emit/mod.rs.txt"),
+        upstream_fnv: MOD_31_5,
+    },
     // The test of JAXE_RAY_SOUND is only made with the switch on, and rules_for then
     // keys every program with a ray query site.
     Kept {
@@ -153,7 +177,40 @@ const COMPAT_KEPT: &[Kept] = &[
         upstream: include_str!("../key-sources/v2026.12.31.5/emit/by_hash.rs.txt"),
         upstream_fnv: BY_HASH_31_5,
     },
+    Kept {
+        path: "native.rs",
+        ours: NATIVE,
+        upstream: include_str!("../key-sources/v2026.12.31.5/native.rs.txt"),
+        upstream_fnv: NATIVE_31_5,
+    },
+    Kept {
+        path: "emit/lower.rs",
+        ours: LOWER,
+        upstream: include_str!("../key-sources/v2026.12.31.5/emit/lower.rs.txt"),
+        upstream_fnv: LOWER_31_5,
+    },
+    Kept {
+        path: "emit/mod.rs",
+        ours: MOD,
+        upstream: include_str!("../key-sources/v2026.12.31.5/emit/mod.rs.txt"),
+        upstream_fnv: MOD_31_5,
+    },
+    Kept {
+        path: "emit/bitcode/opt.rs",
+        ours: OPT,
+        upstream: include_str!("../key-sources/v2026.12.31.5/emit/bitcode/opt.rs.txt"),
+        upstream_fnv: OPT_31_5,
+    },
 ];
+
+/// The same for the optimized compute kernels (`JAXE_SHADER_WORK`), of the files they key as
+/// they are ([`WORK_FILES`]).
+const WORK_KEPT: &[Kept] = &[Kept {
+    path: "emit/bitcode/opt.rs",
+    ours: OPT,
+    upstream: include_str!("../key-sources/v2026.12.31.5/emit/bitcode/opt.rs.txt"),
+    upstream_fnv: OPT_31_5,
+}];
 
 /// The text the compatibility backend's key takes for the file at `path`, whose text is `text`.
 pub(crate) fn for_compatibility(path: &str, text: &'static str) -> &'static str {
@@ -161,8 +218,9 @@ pub(crate) fn for_compatibility(path: &str, text: &'static str) -> &'static str 
 }
 
 // These remaining native translator changes are guarded by shader_work().
-// Keep the existing, byte-checked aliases only for the original path. Never
-// hide an edit to a file participating in the optimized program's identity.
+// Keep the older, byte-checked aliases only for the original path. Never
+// hide an edit to a file participating in the optimized program's identity
+// but one that WORK_KEPT names, which leaves those kernels as they were.
 const WORK_FILES: &[&str] = &[
     "emit/bitcode/opt.rs",
     "structure.rs",
@@ -170,7 +228,7 @@ const WORK_FILES: &[&str] = &[
 
 pub(crate) fn for_shader_work(path: &str, text: &'static str, work: bool) -> &'static str {
     if work && WORK_FILES.contains(&path) {
-        text
+        kept(WORK_KEPT, path, text)
     } else {
         keyed(path, text)
     }
@@ -203,7 +261,7 @@ mod tests {
     /// Each entry's file is one of the key's, and is the version checked.
     #[test]
     fn entries_match_their_files() {
-        for k in KEPT.iter().chain(COMPAT_KEPT) {
+        for k in KEPT.iter().chain(COMPAT_KEPT).chain(WORK_KEPT) {
             let text = crate::OWN_SOURCES
                 .iter()
                 .find(|(path, _)| *path == k.path)
@@ -235,7 +293,8 @@ mod tests {
             let item = KEPT.iter().find(|k| k.path == path).unwrap();
             let &(_, text) = crate::OWN_SOURCES.iter().find(|&&(p, _)| p == path).unwrap();
             assert_eq!(for_shader_work(path, text, false), item.upstream);
-            assert_eq!(for_shader_work(path, text, true), text);
+            let release = WORK_KEPT.iter().find(|k| k.path == path).map_or(text, |k| k.upstream);
+            assert_eq!(for_shader_work(path, text, true), release);
             assert_eq!(for_shader_work(path, "future edit", false), "future edit");
             assert_eq!(for_shader_work(path, "future edit", true), "future edit");
         }
@@ -244,11 +303,9 @@ mod tests {
     /// The kept texts are whole (a damaged copy would change the key).
     #[test]
     fn upstream_texts_are_whole() {
-        for k in KEPT.iter().chain(COMPAT_KEPT) {
+        for k in KEPT.iter().chain(COMPAT_KEPT).chain(WORK_KEPT) {
             assert_eq!(fnv(k.upstream), k.upstream_fnv, "{}", k.path);
-            if k.path != "emit/lower.rs" {
-                assert!(!k.upstream.contains('\r'), "{}: line ends changed", k.path);
-            }
+            assert!(!k.upstream.contains('\r'), "{}: line ends changed", k.path);
         }
     }
 

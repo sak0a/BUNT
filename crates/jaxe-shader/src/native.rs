@@ -983,6 +983,62 @@ pub mod heathaze {
     }
 }
 
+/// What the translations for an NVIDIA card do otherwise than for any other card, one bit a mend.
+/// They are set once, with the host's device, before the first translation or look-up of one
+/// (`jaxe-gpu` `nvidia.rs`, which has the switches back). Each mend keys the programs it changes
+/// on their own (`emit::rules_for`), and no bit is ever set for another vendor's card: a Radeon
+/// keeps its keys and its translations.
+pub mod nvidia {
+    use std::sync::atomic::{AtomicU32, Ordering};
+
+    /// Graphics programs read their user data at a row the driver cannot know ([`ZERO_WORD`]).
+    pub const USER_ZERO: u32 = 1;
+
+    /// `RootType::Other` code of a user-data dword the host sets to 0. With [`USER_ZERO`] every
+    /// other user-data read of a graphics program adds it to its row, so that the driver cannot
+    /// know the row when it compiles the program. NVIDIA's drivers (seen on generations 20 to 50,
+    /// 566 to 621) return an older draw's words for some reads of root constants at a row the code
+    /// names, in pixel programs of mesh shader pipelines: objects drawn black, grey or flashing.
+    /// The same rows read at an unknown row are always right. After LARP 038c34ec (cafeoh, #433
+    /// and #2811) and Jaxe 9327d52c, GPL-3.0-or-later. Both use 0x10a, which is `jaxe-gpu`'s
+    /// `sampler::ROAD_WORD` here. (Not in `emit/shader.rs` with the other codes: the text of that
+    /// file is in the key of every translation.)
+    pub const ZERO_WORD: u32 = 0x10b;
+
+    static ON: AtomicU32 = AtomicU32::new(0);
+
+    /// Sets the mends of this process: 0 on every card but NVIDIA's.
+    pub fn set(mends: u32) {
+        ON.store(mends, Ordering::Release);
+    }
+
+    /// Whether `mend` is on.
+    pub fn on(mend: u32) -> bool {
+        #[cfg(test)]
+        if let Some(mends) = TEST.get() {
+            return mends & mend != 0;
+        }
+        ON.load(Ordering::Acquire) & mend != 0
+    }
+
+    #[cfg(test)]
+    thread_local! {
+        static TEST: std::cell::Cell<Option<u32>> = const { std::cell::Cell::new(None) };
+    }
+
+    /// For tests: `f` with these mends on this thread.
+    #[cfg(test)]
+    pub(crate) fn with<T>(mends: u32, f: impl FnOnce() -> T) -> T {
+        struct Back(Option<u32>);
+        impl Drop for Back {
+            fn drop(&mut self) {
+                TEST.set(self.0);
+            }
+        }
+        let _back = Back(TEST.replace(Some(mends)));
+        f()
+    }
+}
 
 /// Configured from the active adapter before translation. Offline and Auto
 /// translations retain the shared rules even with a stale launcher setting.

@@ -4452,8 +4452,9 @@ impl State {
                 .and_then(|h| crate::sampler::road_slot(h.count()))
                 .unwrap_or(0);
         }
-        // Set between the parts of a large dispatch (`group_base`).
-        if kind == USER_GROUP_BASE {
+        // Set between the parts of a large dispatch (`group_base`); added to the row of every
+        // other user-data read of an NVIDIA card's graphics programs (`ZERO_WORD`).
+        if kind == USER_GROUP_BASE || kind == jaxe_shader::native::nvidia::ZERO_WORD {
             return 0;
         }
         // The pixels of the quad the draw enables ([`State::quad_pipeline`]).
