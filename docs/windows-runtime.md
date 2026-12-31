@@ -34,7 +34,7 @@ Use the upstream release at or just below the synced commit. For the sync of `81
 
    The last command must print the same SHA-256. If it names a file, that package cannot be used.
 2. List its entries and compare them with the old runtime. Review each new DLL, mod, license and source file. The builder leaves out `jaxe-launcher.exe` and `Jaxe-Classic-Launcher.cmd`.
-3. In `tools/build_windows.py` set `BASE_VERSION` to the version and `BASE_SHA256` to the printed hash. Update the runtime name in `README.md`, this file and `NEW_FOLDERS` in `tools/test_build_windows.py`.
+3. In `tools/build_windows.py` set `BASE_VERSION` to the version and `BASE_SHA256` to the printed hash. Update the runtime name in `README.md` and take out its note that the package cannot be built. Update this file and `NEW_FOLDERS` in `tools/test_build_windows.py`.
 4. Put the archive and the four files of `EXTRAS` in `target/package-cache/`. Then run the check and one full local build. The version has to be newer than the runtime.
 
    ```powershell

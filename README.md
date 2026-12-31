@@ -1,75 +1,53 @@
 <h1 align="center">BUNT</h1>
 
 <p align="center">
-  Independent Windows build of Jaxe, an Xbox Series compatibility layer for <strong>Windows x64</strong><br>
-  Tuned for AMD Radeon RX 6000, RX 7000 and RX 9000 graphics cards
+  A Windows build of <a href="https://github.com/JaxeMaster/Jaxe">Jaxe</a>, an Xbox Series compatibility layer, tuned for AMD Radeon graphics cards.<br>
+  <strong>This is a test version. You need your own copy of the game.</strong>
 </p>
 
 <p align="center">
-  <strong><a href="https://github.com/sak0a/BUNT/releases">BUNT for Windows</a></strong> ·
-  <a href="https://github.com/JaxeMaster/Jaxe/tree/linux/linux#readme">Upstream Jaxe for Linux</a> ·
+  <strong><a href="https://github.com/sak0a/BUNT/releases">Download</a></strong> ·
+  <a href="#first-start">First start</a> ·
+  <a href="#known-limits">Known limits</a> ·
+  <a href="#troubleshooting">Help</a> ·
   <a href="https://github.com/sak0a/BUNT/issues">Report a problem</a>
 </p>
 
+## Play in five steps
+
+1. Check [what you need](#what-you-need).
+2. Download **`BUNT-Setup-v*.exe`** from [BUNT’s releases](https://github.com/sak0a/BUNT/releases). It has everything: launcher, engine, shaders and the optional multiplayer files.
+3. Run it and pick a new, empty folder. The suggested one, `%LOCALAPPDATA%\Programs\BUNT`, is fine. [Windows may warn](#if-windows-warns-about-setup), because BUNT is not signed.
+4. Open **BUNT** from the desktop or Start menu. Click **Choose game folder** and pick the one with `MicrosoftGame.Config` and the game’s `.exe`.
+5. Keep the profile marked **Detected** and press **Play**. The [first start](#first-start) is long. Let it finish.
+
+![The Play page of BUNT.exe with sample data](docs/bunt-play-glass.png)
+
 <p align="center">
-  <a href="#what-you-need">What you need</a> ·
-  <a href="#quick-start">Quick start</a> ·
-  <a href="#first-start">First start</a> ·
+  <a href="#bunt-and-jaxe">BUNT and Jaxe</a> ·
   <a href="#controls">Controls</a> ·
   <a href="#launcher-settings">Settings</a> ·
-  <a href="#neural-rendering">Neural</a> ·
   <a href="#benchmark-a-favorite-spot">Benchmarks</a> ·
+  <a href="#neural-rendering">Neural</a> ·
   <a href="#shaders">Shaders</a> ·
   <a href="#mods-and-multiplayer">Mods</a> ·
   <a href="#performance-and-stutters">Performance</a> ·
   <a href="#saves-and-backups">Saves</a> ·
   <a href="#updates">Updates</a> ·
-  <a href="#troubleshooting">Help</a>
+  <a href="#building-from-source">Building</a>
 </p>
-
-> [!NOTE]
-> **On Linux?** BUNT packages Windows builds. See [upstream Jaxe for Linux](https://github.com/JaxeMaster/Jaxe/tree/linux/linux) for the Vulkan version.
-
-BUNT detects your hardware and recommends a starting profile. Tune the picture from the couch, take a second playthrough in a different direction, or turn the busiest street in your game into a repeatable benchmark.
-
-## What you can do with BUNT
-
-| Try this | Where to start |
-| --- | --- |
-| **Tune the game for your PC** | Start with a Series X, Series S or PS5 Pro graphics preset. Adjust [field of view, ultrawide output, HDR and ray-traced shadows](#launcher-settings). |
-| **Choose how frames are rendered** | Use FSR or XeSS upscaling, combine frame generation with frame warp or try [neural rendering](#neural-rendering) on supported hardware. |
-| **Switch from driving to screenshots** | Name up to three [picture presets](#in-game-settings), load one with your controller and press **Ctrl+Shift+2** for a full-resolution PNG. |
-| **Benchmark a road you know** | [Bookmark a scene](#benchmark-a-favorite-spot) and send the next automated run through that area. Keep a local history of routes, results, playtime and unlocks. |
-| **Start another playthrough** | [Create an empty save profile or copy your progress](#saves-and-backups) before a big decision. Each profile has its own backups. |
-| **Bring your setup to another PC** | [Transfer your presets, HUD layout, controls and mod order](#move-to-another-pc). Export story progress separately. |
-| **Play with mods or friends** | Set [mod load order and dependencies](#mods-and-multiplayer), add a custom radio station or join a FasterMP server. |
-| **Track down a hitch** | Arrange the [performance overlay](#performance-and-stutters), watch VRAM and streaming history, and mark the moment a hitch happens for the log. |
 
 ## What you need
 
 | | |
 | --- | --- |
-| **Game** | Your own copy, in a folder with `MicrosoftGame.Config` and the game’s `.exe`. BUNT does not include it. |
-| **Windows** | Windows 10 or 11, 64-bit, with current updates. Direct uploads to the graphics card need Windows 11 24H2 or newer. |
+| **Game** | Your own copy. BUNT does not include it. Some fixes only work with game version 1.0.2.1. |
+| **Windows** | Windows 10 or 11, 64-bit, with current updates. Direct uploads to the graphics card need Windows 11 24H2 or newer. For Linux see [Jaxe for Linux](https://github.com/JaxeMaster/Jaxe/tree/linux/linux#readme). |
 | **Graphics card** | A DirectX 12 card with 8 GB of video memory or more and a current driver. BUNT is made for Radeon RX 6000, RX 7000 and RX 9000. See [older cards](docs/legacy-gpu.md) for what else can work. |
-| **Memory** | 16 GB or more. Below 15 GB of RAM or 10 GB of video memory the automatic profile lowers the detail. |
+| **Memory** | 16 GB or more. |
 | **WebView2** | The launcher’s window needs Microsoft Edge WebView2. Windows 11 has it. If BUNT only shows a message on Windows 10, install the [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) from Microsoft or open `BUNT Classic.cmd` in the BUNT folder. |
-| **Disk space** | An SSD for the game, and at least 20 GB free on the drive with `%LOCALAPPDATA%`, which is usually C:. See below. |
-| **Folder** | A new folder you can write to, outside OneDrive and outside the game folder. Windows often keeps Desktop and Documents in OneDrive, which would upload settings, logs and updates all the time. The folder that Setup suggests is fine. |
-
-**The cache grows while you play.** Shaders, pipelines and decoded game data are kept in `%LOCALAPPDATA%\jaxe\cache` so that later visits load faster. The decoded data had 9 GB on one PC after long play and may take up to 264 GB. It stops growing while the drive has less than 4 GB free. To see the size, hover over the cache on **Play → This PC**. To keep it small:
-
-- Move the whole cache to another drive with **Shaders → Shader Cache Folder**, with the game closed.
-- Or set a limit in **System → Diagnostics → Advanced switches**, for example `JAXE_DSTORAGE_CACHE_GB=20` for 20 GB. Up to 8 GB of other data come on top. A lower limit does not remove what is already there. **Shaders → Cache Storage** moves it to the Recycle Bin.
-
-## Quick start
-
-BUNT includes the launcher and engine. **You’ll need your own copy of a compatible game.**
-
-1. Download **`BUNT-Setup-v*.exe`** from [BUNT releases](https://github.com/sak0a/BUNT/releases) or [build it locally](#bunt-windows-build). This one file includes the launcher, engines, shaders and optional multiplayer files.
-2. Run Setup. Choose a new writable folder, separate from your game. The default is `%LOCALAPPDATA%\Programs\BUNT`. Open **BUNT** from Start or the desktop.
-3. Use **Choose game folder** to select the folder with `MicrosoftGame.Config` and the game’s `.exe`.
-4. Start with the profile marked **Your card**. Check **Launch with** at the bottom, then press **Play**.
+| **Disk space** | At least 20 GB free on the drive with `%LOCALAPPDATA%`, usually C:. See [the cache](#the-cache-grows-while-you-play). |
+| **Folder** | One you can write to, outside OneDrive and outside the game folder. Windows often keeps Desktop and Documents in OneDrive, which would upload settings, logs and updates all the time. |
 
 ### If Windows warns about Setup
 
@@ -81,25 +59,78 @@ BUNT is not signed yet. Windows SmartScreen can show a blue window, **Windows pr
 
 Never switch your antivirus, SmartScreen or Smart App Control off for BUNT. With **Smart App Control** on, Windows 11 can block unsigned programs without a way around. BUNT does not run on such a PC for now.
 
-If an older update or desktop shortcut still opens `jaxe Launcher.exe`, start `BUNT.exe` from a fresh release folder.
-
-![BUNT Play page showing the layout editor with a sample run, an FPS chart and benchmarks](docs/bunt-play.png)
-
-*Widget Lab with sample data. Open Play → Edit layout to try presets, resize cards or add a widget. Use Customization to share layouts. The optional [layout assistant](launcher/MCP.md#play-layouts) can propose a draft for your review.*
-
-> [!NOTE]
-> These menu paths apply to BUNT.exe. BUNT Classic keeps its Tools menu. This guide follows the [development version](https://github.com/sak0a/BUNT). Check the version in the sidebar and the [release notes](https://github.com/sak0a/BUNT/releases) if a feature is missing.
-
 ## First start
 
-**The first start takes much longer than later ones.** The engine translates the game’s shaders for your card and the driver builds its own files from them. A graphics driver update repeats a part of it.
+**The first start takes much longer than later ones**, also if you had Jaxe before. BUNT prepares the game’s shaders for your card once. On a Ryzen 7 9800X3D with an RX 9070 XT that took about 14 minutes. Updates of BUNT or of the graphics driver can repeat a part of it.
 
-1. With the game folder chosen, run **Shaders → Compile Shaders** and let it finish. You can skip it, but then more of the work happens while you play.
-2. Press **Play**. A progress display shows the preparation. The menu takes your input after two minutes at the latest, and the rest is prepared in the background.
+1. Run **Shaders → Compile Shaders** and let it finish. You can skip it, but then more of the work happens while you play.
+2. Press **Play**. A display shows how far the preparation is.
 3. Expect hitches and objects that appear late whenever you reach something new. They get fewer on later visits.
-4. Leave the settings on the profile for your card until the game runs. Then change one thing at a time.
+4. Leave the settings on the profile for your card until the game runs. Then change one thing at a time. **F10** opens the settings in the game, **F1** shows the frame rate.
 
-If the game closes by itself or never shows a picture, save the logs with **Support & Updates → Save Logs** and [report the problem](#report-a-bug).
+If the game closes by itself or never shows a picture, look at [Troubleshooting](#troubleshooting) or [report it](#report-a-bug).
+
+### The cache grows while you play
+
+Shaders, pipelines and decoded game data are kept in `%LOCALAPPDATA%\jaxe\cache` so that later visits load faster. The decoded data had 9 GB on one PC after long play and may take up to 264 GiB. It stops growing while the drive has less than 4 GiB free. The **Shaders** page shows the size. To keep it small:
+
+- Move the whole cache to another drive with **Shaders → Shader Cache Folder**, with the game closed.
+- Or set a limit in **System → Diagnostics → Advanced switches**, for example `JAXE_DSTORAGE_CACHE_GB=20` for 20 GiB. Up to 8 GiB of other data come on top. A lower limit does not remove what is already there. **Shaders → Cache Storage** moves it to the Recycle Bin.
+
+## BUNT and Jaxe
+
+BUNT has the engine of [Jaxe](https://github.com/JaxeMaster/Jaxe) with nearly everything from its `main` branch up to 30 December 2026 (`a8eddbc2`), and changes of its own. That is why many files, folders and messages still say Jaxe.
+
+| In BUNT | What it does |
+| --- | --- |
+| **Fewer stalls** | Two causes of stalls while driving are gone: textures that go out of use are freed in parts, and small upload memory is kept. |
+| **Fixes** | Guards for 14 places where the game itself can crash or hang, and corrections of shadows, light and flicker near the camera. The game fixes only work with game version 1.0.2.1. |
+| **Careful defaults** | What Jaxe turned on without a measurement for these cards stays off until it is measured. You can turn it on in **Advanced switches** ([list](docs/runtime-switches.md)). |
+| **Record of freezes** | The log notes each freeze, with its cause where it is known. |
+| **BUNT.exe** | A new launcher window with themes, a Glass look with 12 photo backgrounds, layouts for the Play page and a history of your benchmarks. `BUNT Classic.cmd` opens the earlier window. |
+| **Own updates and reports** | Updates come from BUNT’s releases. Problems go to [BUNT’s issues](https://github.com/sak0a/BUNT/issues), not to Jaxe. BUNT sends no reports by itself. |
+
+Not taken from Jaxe: its experimental Vulkan driver (RADV), switching the save profile while playing, and three newer third-party files whose origin was not checked here.
+
+### Measured once, on one PC
+
+Radeon RX 9070 XT, Ryzen 7 9800X3D, 1920 × 1080 without upscaling or frame generation, ray tracing on. The same drive through the city at noon, two laps each, shaders prepared, fog at 75 % in both. Jaxe is its release v2026.12.30.1 as it comes, BUNT a build of 30 December.
+
+| Average of two laps | BUNT | Jaxe |
+| --- | ---: | ---: |
+| Frames per second | **67.8** | 65.6 |
+| Slowest 1 % of the frames | **41.6 FPS** | 33.2 FPS |
+| Frames over 25 ms in a lap | **42** | 322 |
+| Longest frame of each lap | **36 and 37 ms** | 47 and 75 ms |
+| Video memory at the peak | 9.4 GiB | **8.8 GiB** |
+
+**This is a hint, no proof and no promise for your PC.** One shader was not ready in one lap of Jaxe. Other cards were not measured, and both programs have changed since.
+
+## Known limits
+
+- **Short hitches remain.** A lap of almost four minutes on the PC above has some 25 to 42 frames over 25 ms, mostly at the same places.
+- **BUNT uses more video memory than Jaxe,** 0.6 to 0.8 GiB on that PC. Nobody has tried it on a card with 8 GB yet.
+- **RX 400, RX 500, RX 5000 and older cards prepare all shaders again** after most updates. Newer cards mostly keep theirs.
+- **Native 4K** can run out of video memory. Start at 1080p or 1440p.
+- **Native Mochi**, a way to run neural rendering, is not in BUNT.exe. GitHub blocks its download.
+- **The programs are not signed,** so Windows warns about them.
+- **Fixes for the game** compare its code first and do nothing on another game version.
+
+## What you can do with it
+
+| Try this | Where to start |
+| --- | --- |
+| **Tune the game for your PC** | Start with a Series X, Series S or PS5 Pro graphics preset. Adjust [field of view, ultrawide output, HDR and ray-traced shadows](#launcher-settings). |
+| **Choose how frames are rendered** | Use FSR or XeSS upscaling, combine frame generation with frame warp or try [neural rendering](#neural-rendering) on supported hardware. |
+| **Switch from driving to screenshots** | Name up to three [picture presets](#in-game-settings), load one with your controller and press **Print Screen** for a full-resolution PNG. |
+| **Benchmark a road you know** | [Bookmark a scene](#benchmark-a-favorite-spot) and send the next automated run through that area. Keep a local history of routes, results, playtime and unlocks. |
+| **Start another playthrough** | [Create an empty save profile or copy your progress](#saves-and-backups) before a big decision. Each profile has its own backups. |
+| **Bring your setup to another PC** | [Transfer your presets, HUD layout, controls and mod order](#move-to-another-pc). Export story progress separately. |
+| **Play with mods or friends** | Set [mod load order and dependencies](#mods-and-multiplayer), add a custom radio station or join a FasterMP server. |
+| **Track down a hitch** | Arrange the [performance overlay](#performance-and-stutters), watch VRAM and streaming history, and mark the moment a hitch happens for the log. |
+
+> [!NOTE]
+> The menu paths in this guide are those of BUNT.exe. BUNT Classic keeps its own Tools menu.
 
 ## Controls
 
@@ -190,19 +221,19 @@ Use **Controls → Export Bindings** to create a portable `.ini` file. With the 
 | **Graphics** | Choose a Series X, Series S or PS5 Pro profile. Set resolution, camera FOV, ultrawide output, HDR, V-Sync, frame caps, upscaling, native TAA and memory options. |
 | **Detail** | Adjust traffic, crowds, draw distance, textures, ray-traced shadows, weather and [lens effects](docs/lighting/lens-effects.md). Try [Fast simulation](docs/fast-simulation.md) in single player. |
 | **Frame generation** | FSR 2×, XeSS 2×–4×, ANR via OptiScaler and AMD-NR up to 6×, depending on hardware. Adjust pacing, target FPS and AMD Anti-Lag 2. |
-| **Neural Rendering** | Choose [Native Mochi or AMD-NR](#neural-rendering) and manage optional components. |
+| **Neural Rendering** | Turn on [AMD-NR](#neural-rendering) and manage its optional components. |
 | **Frame warp** | Update camera turns just before display while keeping the HUD still. Enable **With frame generation** to combine the two. |
 | **Controls** | Mix keyboard, mouse and controller input, switch button icons or enable Steam Controller Support. |
 | **Mods** | Configure VISE, Kerosene, the mods folder and [FasterMP](#mods-and-multiplayer). |
 | **Saves** | Switch save profiles, import saves and manage backups. |
 | **Shaders** | Compile shaders, repair pipelines and manage caches. |
-| **Customization** | Choose a language, theme and UI scale. Save, import or export [Play layouts](launcher/README.md#customize-play). |
+| **Customization** | Choose a look, theme, background photo, language and UI scale. Save, import or export [Play layouts](launcher/README.md#customize-play). |
 | **System** | [Move your setup](#move-to-another-pc), configure startup and [automatic hardware support](docs/hardware-support.md), manage dependencies and reset settings. |
 | **Support & Updates** | Collect logs, check for updates or switch versions. |
 | **Fixes** | Try [Radeon flicker protection](#testing-radeon-lighting-and-shadow-flicker) for one game before saving a change. |
 | **Changelog** | Read about launcher changes. |
 
-**Play → Quick setup** can detect a profile, tune settings toward a target frame rate or run a [benchmark](#benchmark-a-favorite-spot). **Detect now** asks before resetting overrides. Save your current setup first if you want to compare.
+**Play → Game setup** has the game folder, this PC’s hardware, the profile for your card and **Quick setup**, which can detect a profile or tune settings toward a target frame rate. **Play → Start Benchmark Preset** runs a [benchmark](#benchmark-a-favorite-spot). **Detect now** asks before resetting overrides. Save your current setup first if you want to compare.
 
 **Play → Saved setups** stores up to five launcher configurations. Use them to switch several options together before launch. The three **F10** presets cover the **Picture** page and can be loaded while playing.
 
@@ -210,8 +241,8 @@ To name a saved setup, double-click its label under **Play → Saved setups** or
 
 ### Display and lighting
 
-- **Match the desktop.** Choose **System → Theme → Windows** to follow your Windows light or dark setting. In-game overlays stay dark.
-- **Leave room for variable refresh.** On supported displays Jaxe targets 3 FPS below the refresh rate, so a 144 Hz display gets a 141 FPS ceiling. V-Sync, frame generation and drive benchmarks bypass it. To disable it, set `JAXE_VRR_HZ=0` in **System → Diagnostics → Advanced switches** and restart.
+- **Match the desktop.** Choose **Customization → Theme → Windows** to follow your Windows light or dark setting. In-game overlays stay dark.
+- **Leave room for variable refresh.** This is off in BUNT. Set `JAXE_VRR_HZ=auto` in **System → Diagnostics → Advanced switches** and restart to stay 3 FPS below the refresh rate of a FreeSync or G-SYNC display. A 144 Hz display then gets a 141 FPS ceiling, a 60 Hz display 57. V-Sync, frame generation and drive benchmarks bypass it.
 - **Try contact lighting.** Starting with ray tracing off selects Medium contact lighting. Set `JAXE_NO_RT_LIGHTING` to `low`, `high` or `0` for the previous lighting and restart.
 
 Under **System → Window**, **Fullscreen** and **Borderless** both cover the monitor without changing its display mode. Choose **Windowed** for a framed window. Press **Alt+Enter** to switch back and forth.
@@ -226,9 +257,9 @@ Where supported, open **Detail → Lighting and shadows**. Set **Shadow distance
 
 **Graphics → Automatic profiles** starts on **Classic**. Existing setups keep their saved choice. Choose **Updated** to try hardware-based resolution, detail and frame cap rules. You can switch back at any time. Both modes keep manual settings.
 
-**Profile** lets Jaxe choose a value for each setting. Point at a setting in **Graphics** or **Detail** to see its value under **Now** in the sidebar, or in the tooltip if you hide the sidebar. For example, Shadows can show **Medium** while Texture streaming shows **Low**. **Game default** means the game chooses that value.
+**Profile** lets Jaxe choose a value for each setting. Point at a setting in **Graphics** or **Detail** to see its value under **Now** in the help panel, or in the tooltip if the panel is hidden. For example, Shadows can show **Medium** while Texture streaming shows **Low**. **Game default** means the game chooses that value.
 
-Saved setups and exported settings remember this choice. Older saved setups and complete exports load with **Classic**. Picking a card under **Play** resets settings that offer **Profile**. Hardware fixes still follow the detected GPU. Keep a copy under **Play → Saved setups** or use **System → Export Settings** and **Import Settings**.
+Saved setups and exported settings remember this choice. Older saved setups and complete exports load with **Classic**. Picking a card under **Play → Game setup** resets settings that offer **Profile**. Hardware fixes still follow the detected GPU. Keep a copy under **Play → Saved setups** or use **System → Export Settings** and **Import Settings**.
 
 - **Play → Preview Launch** shows the resolved command, game hash, save profile, settings and engine switches. Review which advanced values were applied or overridden. Setup, including package checks, happens before this preview. Cancel to leave the game settings file unchanged and skip launch. For an estimate before device and package checks, run `.\jaxe.ps1 -NoGui -PreviewLaunch`.
 - **Play → Resume Previous Launch** previews the last regular Play choices for one run with a separate in-game settings file. It keeps your current choices and checks the game, engine, GPU, cache, save profile and advanced overrides. If those changed, use Play again. This restores settings only. Your progress comes from the active save.
@@ -241,11 +272,11 @@ With the current engine, **Skip** reads missing `Player` and `SettingsProfileSet
 <details>
 <summary><strong>Detect, tune or benchmark?</strong></summary>
 
-| Under Play → Quick setup | What happens |
+| Choice | What happens |
 | --- | --- |
-| **Detect now** | Asks for confirmation before applying **Updated** and resetting graphics and detail overrides, including the frame cap, TAA, upscaling and frame generation. Cancel to leave your setup alone. |
-| **Run tune** | Loads your save at 1080p with FSR and frame generation off. Tune starts at your selected render scale and compares median gameplay FPS with the target. It skips duplicate settings and keeps the first result that reaches the target, or the fastest one if none do. Your frame generation choice is restored. Leave the controls alone until the result appears. If a step has too few gameplay readings, Tune stops and keeps your launcher settings. Load your save once in normal Play before retrying. The result names the report in `logs/tune-*.txt` and the game log for each step. |
-| **Run benchmark** | Runs one lap along the standard route or through a [bookmarked scene](#benchmark-a-favorite-spot) with fixed settings, closes the game and writes `logs\bench-<timestamp>\result.txt`. Your normal settings stay in place. |
+| **Play → Game setup → Detect now** | Asks for confirmation before applying **Updated** and resetting graphics and detail overrides, including the frame cap, TAA, upscaling and frame generation. Cancel to leave your setup alone. |
+| **Play → Game setup → Run tune** | Loads your save at 1080p with FSR and frame generation off. Tune starts at your selected render scale and compares median gameplay FPS with the target. It skips duplicate settings and keeps the first result that reaches the target, or the fastest one if none do. Your frame generation choice is restored. Leave the controls alone until the result appears. If a step has too few gameplay readings, Tune stops and keeps your launcher settings. Load your save once in normal Play before retrying. The result names the report in `logs/tune-*.txt` and the game log for each step. |
+| **Play → Start Benchmark Preset** | Runs one lap along the standard route or through a [bookmarked scene](#benchmark-a-favorite-spot) with fixed settings, closes the game and writes `logs\bench-<timestamp>\result.txt`. Your normal settings stay in place. |
 
 **How does Updated choose?** It uses lighter detail below 10 GB of video memory or 15 GB of system RAM, on selected mobile GPUs, and when memory is unknown. Output is normally 1080p. It drops to 936p or 720p on smaller screens and goes up to 1440p with at least 16 GB of VRAM on the higher detail tier. The frame cap is 40 FPS below 12 logical processors and 60 otherwise.
 
@@ -266,7 +297,7 @@ For offline play, Jaxe can request [Vancete’s DittoSR 0.7.1](https://github.co
 2. Select **Graphics → Upscaling → Upscaler → DittoSR (Experimental)** and choose **Upscale quality**. Start with frame generation off. Press **Play**, then **Home** to check the selected provider. You can enable the DittoSR indicator in its **F7** menu.
 3. To switch back, choose **FSR** and restart the game. Jaxe remembers your FSR version and leaves the separately installed DLL in place.
 
-Jaxe checks the DLL against the 0.7.1 release. A missing, different or extra DLL in that folder falls back to regular FSR 3.1. Manual OptiScaler installations, OptiScaler frame generation, AMD-NR and Native Mochi take priority. The launcher skips DittoSR in multiplayer and benchmarks.
+Jaxe checks the DLL against the 0.7.1 release. A missing, different or extra DLL in that folder falls back to regular FSR 3.1. Manual OptiScaler installations, OptiScaler frame generation and AMD-NR take priority. The launcher skips DittoSR in multiplayer and benchmarks.
 
 </details>
 
@@ -274,22 +305,22 @@ Jaxe checks the DLL against the 0.7.1 release. A missing, different or extra DLL
 <summary><strong>VRAM, Radeon profiles and lighting</strong></summary>
 
 - The current engine starts GPU buffer heaps at **8 MiB** on all profiles. Larger requests can use 16 or 32 MiB. If you see more stutter or higher VRAM use, enter `JAXE_CARD_HEAP_MB=0` in **Advanced switches** and restart the game to restore the previous sizing. Remove the entry and restart to return to automatic sizing. The separate legacy RX 6000 executable keeps its own allocator.
-- Leave **Graphics → Memory and stability → Memory management** on **Auto** to manage texture streaming against the Windows GPU budget on discrete GPUs. Auto uses the reported VRAM capacity to choose a starting pool and adjusts detail under pressure. The expanded policy is experimental. Below 8 GB, **Play → Series S without frame generation** offers a lower-memory option. Profile keeps Series X until you choose otherwise.
+- Leave **Graphics → Memory and stability → Memory management** on **Auto** to manage texture streaming against the Windows GPU budget on discrete GPUs. Auto uses the reported VRAM capacity to choose a starting pool and adjusts detail under pressure. The expanded policy is experimental. Below 8 GB, **Play → Game setup → Series S without frame generation** offers a lower-memory option. Profile keeps Series X until you choose otherwise.
 - Choosing **FSR**, **FSR Lite**, **DittoSR** or **XeSS** switches incompatible **Native TAA** or **TAA Off** back to **Default**. With frame generation off, choosing either native mode last turns upscaling off.
 - With **Series S** and **Upscaler → Game**, choose **1080p** to use the game's built-in FSR4. At other explicit resolutions Jaxe keeps the selected output size and uses the game's temporal upscaler. Jaxe's own FSR and XeSS options remain available.
 - For **PS5 Pro**, choose **Graphics → Console profile → PS5 Pro** and restart, or use `--console ps5-pro` with `jaxe run`. Jaxe loads the game's built-in Pro graphics preset, including ray-traced sun, local and distant light shadows, while keeping the Series X hardware model. The older RX 6000 executable falls back to Series X and keeps your choice for the newest engine.
 - When you select **PS5 Pro** in the launcher, compatible desktops also get [enhanced reflections, textures and volumetrics](docs/graphics-trials.md#ps5-pro-detail-defaults) automatically. Leave the console on **Profile** to keep automatic console selection. To keep PS5 Pro with standard detail, set `JAXE_PRO_DETAIL=0` in Advanced variables and restart.
 - Leave **Detail** choices on **Profile** to use the Pro settings. Explicit overrides still apply. The lighter tier keeps its texture and hair memory limits. Resolution, upscaling and frame generation stay independent. Start at 1080p or 1440p because native 4K can run out of graphics memory. To switch back, choose **Profile** and restart.
 - On **NVIDIA**, Play enables **Fixes → Low memory during shader setup (NVIDIA)** automatically on the current Windows engine. Below 512 MiB of remaining Windows commit, Jaxe delays optional mesh pipeline builds until first use. If you see stutter or pop-in, choose **Turn off** and restart the game. **Reset** restores automatic behavior. Requested draws, offline precompilation and strict benchmarks keep their usual behavior. If you see mesh pipeline errors (`0x8007000E`), close memory-heavy apps before restarting.
-- On **GTX 10 series and Vega 56/64**, [Play → Older graphics cards](docs/legacy-gpu.md) defaults to **Auto** for experimental mesh emulation on compatible hardware. **Experimental** also tries GTX 16 lighting, Polaris interpolation and memory or transfer tuning on eligible cards. **Off** restores the earlier behavior. Restart after switching.
+- On **GTX 10 series and Vega 56/64**, [Play → Game setup → Older graphics cards](docs/legacy-gpu.md) defaults to **Auto** for experimental mesh emulation on compatible hardware. **Experimental** also tries GTX 16 lighting, Polaris interpolation and memory or transfer tuning on eligible cards. **Off** restores the earlier behavior. Restart after switching.
 - On **RX 5000**, Auto selects the experimental [RDNA 1 profile](docs/amd/rdna1.md) with Series S, FSR Performance and a streaming budget based on video memory. The current engine checks the selected adapter before enabling mesh emulation.
 - The **RX 6000** profile, including Auto, requests extra tuning on a matching discrete RX 6000 under native Windows. It adjusts compute shader translation with the normal pixel guards active and skips unchanged ends of eligible staged buffer uploads. With automatic memory management, 4–8 GB cards use smaller texture blocks, 4–12 GB cards can compact static ray-tracing structures, and 16 GB cards can reserve whole ray-tracing buffers when the starting budget has enough room. The first launch can rebuild shaders. To compare the previous behavior, set `JAXE_RX6000_TUNING=0` in **Advanced switches** and restart. Remove it and restart to restore Auto. The separate older engine is unchanged.
-- On **RX 6000**, leave **Engine**, **Streaming memory** and **AMD crash fix** on **Auto** for the current engine, crash guards and texture edge protection and matching replacement shaders when available. **Detect best settings for this PC → Detect now** restores Auto and clears the listed shader overrides on confirmation. **RX 6000 build** selects the older engine.
+- On **RX 6000**, leave **Engine**, **Streaming memory** and **AMD crash fix** on **Auto** for the current engine, crash guards and texture edge protection and matching replacement shaders when available. **Play → Game setup → Detect now** restores Auto and clears the listed shader overrides on confirmation. **RX 6000 build** selects the older engine.
 - Where supported, go to **Detail → Lighting and shadows**. Set **Reflections** to **Ultra** for full-resolution car paint. Enable **Full-size glass reflections** and **Full-size water reflections** independently if desired. Both default to off. Restart after changing these settings. The launcher and F10 show **High** global illumination while Ultra controls it. To change it, leave Ultra and restart. Your saved GI choice returns automatically. Full size follows the internal render resolution. Glass can still lose reflected shadows. Full-size reflections may lower FPS.
 - Where supported, **Detail → Effects → Dynamic Weather Fix** checks the season during loading. If a mission or cutscene controls the sky, Jaxe waits at least 15 seconds after it ends. For a late season correction, Jaxe asks the game to blend toward its forecast over 45 seconds. Turn the fix off and restart to use the original weather cycle.
 - **Detail → Effects → Rain Fix** handles free-roam rain separately. It adjusts rainfall to the current weather blend and clears conflicting sunny skies on wet weather types. Use **F10 → Picture → Rain Fix override** to change it while playing. **Default** follows the launcher.
 - Under **F10 → Untested → Volumetric raymarch quality**, choose **Low**, **Medium**, **High** or **Ultra** to adjust sampling for fog, haze and clouds. Choose **title** (for example, **title (medium)**) to restore the game's default. Lighting quality and full resolution stay independent.
-- Use **Detail → Camera and picture → Sharpening** or **F10 → Picture → Upscaler sharpening**. F10 changes carry over to the next launch unless you change the launcher slider. F10's default turns sharpening off. **Profile** restores your launcher's profile value. This control applies to FSR and DLSS. XeSS and the game's own upscaler ignore it.
+- Use **Graphics → Upscaling → Sharpening** or **F10 → Picture → Upscaler sharpening**. F10 changes carry over to the next launch unless you change the launcher slider. F10's default turns sharpening off. **Profile** restores your launcher's profile value. This control applies to FSR and DLSS. XeSS and the game's own upscaler ignore it.
 - Under **Detail → Lighting & effects → Lens effects**, choose **Native**, **Soft** or **Custom** and restart the game. Adjust **F10 → Picture → Lens flare intensity** while playing. **Native** and **100%** restore the original look.
 - Fog now uses less light from previous frames to reduce trails behind moving lights. On AMD, Jaxe also keeps fog tile coordinates as integers to reduce gaps in low fog. Both changes are on by default where supported. To disable them, set `JAXE_FOG_FIX=0` in **System → Diagnostics → Advanced switches** and restart. Remove the entry and restart to restore the default. See [fog comparisons](docs/lighting/lens-effects.md#fog-comparisons) to try each change separately.
 
@@ -309,8 +340,8 @@ If the game slows down at the same intersection every time, send the benchmark t
 
 1. Open **F10 → Quick** or press **LB + RB + View**. Choose **Bookmark this scene**. Jaxe saves your position and marks the run log.
 2. Select the location under **Replay on next bench**. You can keep up to 16 bookmarks. Selecting another location replaces the choice for the next run.
-3. Exit the game and choose **Play → Quick setup → Run benchmark**. Once the world loads, Jaxe uses the selection for one short loop through the area. Select the bookmark again to repeat it.
-4. Check `logs\bench-<timestamp>\result.txt` or reopen **Quick** in the game. A star marks a custom route. History keeps the last 32 runs that finished without a death.
+3. Exit the game and choose **Play → Start Benchmark Preset**. Once the world loads, Jaxe uses the selection for one short loop through the area. Select the bookmark again to repeat it.
+4. Open **Play → Benchmark History**, check `logs\bench-<timestamp>\result.txt` or reopen **Quick** in the game. A star marks a custom route. History keeps the last 32 runs that finished without a death.
 
 With no location selected, the benchmark runs the standard lap. Both routes use the newest engine, the launcher’s benchmark preset (Series X, 1080p, frame generation off) and a fresh copy of the bundled **SARC0015** save. Your Play settings and story saves stay separate. A bookmark stores coordinates. Traffic, missions and lighting can differ between runs.
 
@@ -322,18 +353,15 @@ If the benchmark cannot prepare SARC0015, extract the complete ZIP including `be
 
 ## Neural rendering
 
-Open **Neural Rendering → Quick setup** and choose a renderer and preset. **Off** is the default. Frame generation has its own setting.
+Open **Neural Rendering → Quick setup** and choose **AMD-NR** and a preset. **Off** is the default. Frame generation has its own setting.
 
-- **Native Mochi (experimental)** runs directly in Jaxe on RX 7000 and RX 9000 with the newest engine and FSR or XeSS. **Balanced** processes the render image before upscaling. **Quality** processes the full output after upscaling. **Low latency** processes every frame at 75% of render resolution. To reuse the result for one more frame, choose **Custom** and turn on **Model Interleave**. Reuse can increase memory use and leave trails in motion.
-- **AMD-NR** keeps the existing OptiScaler integration, presets and advanced controls. For **lmxxf** or **Daniel NeuralHub**, use the AMD-NR Launcher. Existing AMD-NR profiles still work. To update an older installation, use **Reinstall AMD-NR Suite** and **Reinstall Mochi Runtime** on this page.
+AMD-NR runs through OptiScaler with FSR or XeSS. For **lmxxf** or **Daniel NeuralHub**, use the AMD-NR Launcher. Existing AMD-NR profiles still work. To update an older installation, use **Reinstall AMD-NR Suite** and **Reinstall Mochi Runtime** on this page.
 
-Press **Play** to finish setup. Native Mochi downloads its runtime (119 MB) on request and reuses a compatible local Mochi model. If needed, choose your own `nvngx_dlssnr.dll` (310.9.16 or 310.8.0) so Jaxe can prepare the model locally. Jaxe supplies no model. Skipping setup keeps ordinary upscaling. A manual OptiScaler configuration takes priority.
+Press **Play** to finish setup. Play looks for a compatible model on this PC. If needed, choose your own `nvngx_dlssnr.dll` (310.9.16 or 310.8.0) so BUNT can prepare the model locally with the Mochi package (121 MB). BUNT supplies no model. Skipping setup keeps ordinary upscaling. A manual OptiScaler configuration takes priority.
 
-Use **Mods → Add-ons** for manual downloads. [Approved updates](#updates) download in the background.
+[Approved updates](#updates) download in the background. Neural rendering costs GPU time and can reduce FPS. Select **Off** to disable it on the next launch. If an older profile already says **Off** and still uses the advanced **Neural runtime**, set that to **Off** too.
 
-The detailed **F1** panel shows the native renderer's status, average network GPU time and allocated memory. The time excludes Jaxe's input copy. Neural rendering costs GPU time and can reduce FPS. Select **Off** to disable it on the next launch. If an older profile already says **Off** and still uses the advanced **Neural runtime**, set that to **Off** too.
-
-Native Mochi uses the [vodka-rdna D3D12 wrapper](https://github.com/VGLALALA/vodka-rdna/tree/v1.4.2/native/nr) by VGLALALA and [DLSSNR-AMD](https://gitlab.com/mochizuki0323/DLSSNR-AMD) by mochizuki0323. This community implementation of neural rendering on Radeon works alongside the selected upscaler.
+**Native Mochi** is not in BUNT.exe. GitHub has blocked the download of its runtime since 22 December 2026. BUNT Classic still lists it, but a new download fails and the game starts without it.
 
 ## Shaders
 
@@ -345,7 +373,7 @@ Native Mochi uses the [vodka-rdna D3D12 wrapper](https://github.com/VGLALALA/vod
 
 Both use **System → [Shader build threads](docs/shader-workers.md)**. Leave it on **Auto**, or try **Few** if builds crash.
 
-**You can keep the cache when updating.** Jaxe rebuilds affected shaders as needed. On **Play → This PC**, the cache total includes more than shaders. Hover over the size to see shaders, pipelines, decoded game data (`dstorage`) and other files.
+**You can keep the cache when updating.** Jaxe rebuilds affected shaders as needed. The top of the **Shaders** page shows its size with the parts for shaders, pipelines and decoded game data (DirectStorage).
 
 To free up space on the current drive, close the game and use **Shaders → Shader Cache Folder** to move the whole cache to another drive without recompiling. A cache folder that was never played with, such as one of a new installation, gets the lists of the pipelines you drew before from the folder last played with, so they are ready before play again. No compiled code is copied. `JAXE_TAKE_LISTS=0` in the advanced switches leaves it empty, and `jaxe.exe take-pipeline-lists <from> <to>` adds them to a folder that is in use. **Fix Shaders** keeps a backup of the entire cache, so rebuilding can use more space.
 
@@ -389,7 +417,7 @@ Close the game and compiler. **Shaders → Repair Pipelines** checks the lengths
 - **Mods → Kerosene menu** is off by default. Choose a channel under **Kerosene updates**.
   - **Jaxe managed** (default) pins [Kerosene v0.15.0-alpha](https://github.com/ACDevkit/Kerosene/releases/tag/v0.15.0-alpha). The full package uses F12 by default and supports controller navigation once open. Launcher-only installs without a matching patch use the original menu and its shortcuts.
   - **Latest upstream** lets Play automatically download and run third-party releases. Shortcuts and compatibility can change. When the menu is enabled and eligible, Play checks at most once every six hours after installation. It verifies the matching archive against the SHA-256 published by GitHub. If a check fails, Play can reuse a complete cached copy from the selected channel.
-  - With the game closed, **Tools → Update Kerosene** shows the installed, managed and latest available versions. Confirm to download again, even if the version is unchanged. **Tools → Restore managed Kerosene** returns to the Jaxe pin, stops upstream updates and keeps your settings. Restoring offline requires a cached copy of the managed version.
+  - With the game closed, **Mods → Add-ons → Update Kerosene** shows the installed, managed and latest available versions. Confirm to download again, even if the version is unchanged. **Restore managed Kerosene** beside it returns to the Jaxe pin, stops upstream updates and keeps your settings. Restoring offline requires a cached copy of the managed version.
 
 To join a server, enable both **Mods → Mods (mods folder)** and **Mods → Multiplayer**, enter free roam and press <kbd>F7</kbd>. Press <kbd>R</kbd> to refresh and <kbd>Enter</kbd> to join.
 
@@ -397,7 +425,7 @@ To join a server, enable both **Mods → Mods (mods folder)** and **Mods → Mul
 
 **During play**, press **F1** for the full panel. Enable **F10 → HUD → VRAM and streaming history** to see a minute of memory use and pending storage work. Press **Ctrl+F1** at the moment you notice a hitch, even with the panel hidden. After playing, open **Support & Updates → Save Logs** and find the mark in the timeline.
 
-After a normal run, **Play → Last session** shows frame rate and the number of frame intervals **≥100 ms / ≥500 ms**. Both totals cover the whole session, including menus and loading. A 600 ms interval adds one to each total. Older engines show the previous estimate of freezes from five-second windows.
+After a normal run, **Play → Last session** shows the time played and the frame rate, also in busy areas. With **Hitches** in the layout it also counts the frame intervals of 100 ms or more over the whole session, including menus and loading. BUNT Classic adds those of 500 ms or more.
 
 ### Read the performance overlay
 
@@ -544,11 +572,15 @@ If you edit `Extra=` in `jaxe.ini` while the launcher is open, the next save or 
 
 | Component | How it updates |
 | --- | --- |
-| **BUNT** | Both launchers use stable BUNT releases only. Use **Support & Updates → Check Updates** or enable **Check for updates** beside **Play** (off by default). You can install, skip or cancel. If the check fails, BUNT asks before continuing offline. |
+| **BUNT** | Both launchers only take releases of BUNT, never of Jaxe, and skip pre-releases. Use **Support & Updates → Check Updates** or enable **Check for updates** beside **Play** (off by default). You can install, skip or cancel. If the check fails, BUNT asks before continuing offline. |
 | **Rendering packages** | Play checks XeSS, ANR FG, AMD-NR Suite, Mochi and AMD-NR Launcher as needed. Your BUNT build sets the approved versions. Windows BITS downloads updates while you play. A later launch verifies hashes and applies the updates before the game starts. |
 | **Mods** | VISE checks for updates at most once every six hours during normal launches. **Mods → Add-ons** has separate update actions for VISE, Kerosene and FasterMP. |
 
-**Switch versions or roll back** by closing the game and selecting the sidebar version number or **Support & Updates → Switch Version**. Confirm a stable [release](https://github.com/sak0a/BUNT/releases). Jaxe checks the ZIP size and SHA-256, installs in place and restarts, preserving settings, saves and bindings. Older launchers can use **Check Updates** to get the version picker.
+**Switch versions or roll back** by closing the game and selecting the sidebar version number or **Support & Updates → Switch Version**. Confirm a [release](https://github.com/sak0a/BUNT/releases). BUNT checks the ZIP size and SHA-256, installs in place and restarts, preserving settings, saves and bindings.
+
+### Going back to Jaxe
+
+Install BUNT into a folder of its own, never over Jaxe. To go back, close BUNT and start Jaxe from its folder. Both use the same saves and in-game settings, so copy `%LOCALAPPDATA%\jaxe\data` to a safe place first. Launcher settings stay in each folder. **System → Export Settings** and **Import Settings** carry them over. The other version may prepare shaders again.
 
 ## Troubleshooting
 
@@ -667,7 +699,7 @@ The full **F1** panel can plot VRAM use against its budget and the fraction of s
 
 On Windows, **F10 → HUD → Drive load** controls the active-time bars in full **F1**. **Game disk** and **Cache disk** show the physical drives holding the game and decoded cache. **Shared disk** means both use the same device. The percentage includes reads and writes by all programs. A dash means the reading is unavailable.
 
-Press **Ctrl+F1** when something loads late, then use **Tools → Save Logs**. Around the mark, check `game_disk_busy_pct` and `cache_disk_busy_pct` in **hardware sample** and **drive sample** lines. Jaxe samples about once per second while frames arrive, even with F1 hidden. `disk_interval_ms` shows how long the sample covers, including gaps between frames. On a shared drive the two fields describe the same activity.
+Press **Ctrl+F1** when something loads late, then use **Support & Updates → Save Logs**. Around the mark, check `game_disk_busy_pct` and `cache_disk_busy_pct` in **hardware sample** and **drive sample** lines. Jaxe samples about once per second while frames arrive, even with F1 hidden. `disk_interval_ms` shows how long the sample covers, including gaps between frames. On a shared drive the two fields describe the same activity.
 
 Look for sustained high activity together with rising `disk_ms_per_read` and `disk_read_queue` for the affected drive. Compare those times with file reads or cache work in **slow storage request**. If reads stay quick while queue or decode time grows, investigate those stages first. A busy drive alone cannot identify the cause, and a quiet sample can miss a short stall.
 
@@ -675,7 +707,7 @@ The **storage demand** line gives peak submit lock wait and hold times in micros
 
 The game log records the processor, memory speeds reported by firmware, and the drives holding the game and decoded cache. On Windows, `storage device` includes the model, bus, a media hint based on seek penalty, and the current NVMe PCIe link and startup temperature when available. A shared drive is identified once. Some controllers and virtual or spanned drives hide those details.
 
-On Windows, look for `host GPU` in **Tools → Save Logs**. For example, `pcie_current=Gen3x8 pcie_max=Gen5x16` means the rendering adapter reported PCIe 3.0 with eight lanes at startup and a maximum of PCIe 5.0 with sixteen lanes. Power saving can change the active link speed. An unavailable speed or lane count leaves that reading `unknown`.
+On Windows, look for `host GPU` in **Support & Updates → Save Logs**. For example, `pcie_current=Gen3x8 pcie_max=Gen5x16` means the rendering adapter reported PCIe 3.0 with eight lanes at startup and a maximum of PCIe 5.0 with sixteen lanes. Power saving can change the active link speed. An unavailable speed or lane count leaves that reading `unknown`.
 
 - **hardware sample** appears about every five seconds during play and near reported frame spikes. Compare Jaxe's CPU share and private memory with system load, available RAM, commit use and limit, and page reads. Private memory uses the private working set where available and falls back to private bytes. Look for changes in CPU performance limits, clocks, temperatures, foreground state and disk read latency or queue length. Each disk includes traffic from all programs on it.
 - **slow storage request** shows one slow worker request of at least 100 ms per reporting interval when available. Compare queue, source read, decode, cache and remaining worker time. Check the source first. A memory copy can also have a read time. File reads include OS and scheduling delays.
@@ -691,7 +723,12 @@ The additional diagnostics omit app lists, drive serial numbers and paths. The c
 
 On Windows x64, install Rust through rustup, the MSVC C++ build tools and the Windows SDK with the DirectX Shader Compiler (`dxc`). [rust-toolchain.toml](rust-toolchain.toml) pins the Rust toolchain. The full build also needs Python 3.11+, Node.js 24+, pnpm 10 and Windows PowerShell. Install WebView2 to run the new launcher.
 
+The engine and the launcher each build on their own, see [Engine development](#engine-development) and [launcher/README.md](launcher/README.md). The full package with Setup needs more, as follows.
+
 ### BUNT Windows build
+
+> [!IMPORTANT]
+> **The full package cannot be built from this source right now.** It takes DLLs, bundled mods, licenses and matching source from a pinned archive, the runtime. The pinned one, `runtime-2026.12.25.1`, is older than the launcher: it lacks the Kerosene v0.15.0-alpha menu for Jaxe and its two notices. The build stops before compiling and names them. [How to make a new runtime](docs/windows-runtime.md).
 
 From the repository root, run one command in PowerShell.
 
@@ -703,17 +740,17 @@ Setup requires NSIS 3 on PATH, in its standard location or cached by Tauri. You 
 
 Run `target\package\BUNT-Setup.exe`. Setup installs for the current Windows user. It creates Start menu and desktop links to `BUNT.exe` and registers BUNT in Installed apps. Existing shortcuts are left alone. Choose an empty folder with write access because updates and settings live there. Use Support & Updates → Check Updates to upgrade. Running Setup of the installed version again puts missing files back and changes nothing else. Close BUNT and the game before uninstalling. Setup removes packaged files and leaves player settings and other new files behind.
 
-For a portable copy, extract `target\package\BUNT-Windows.zip` into a fresh folder. **System → Create Desktop Shortcut** points to `BUNT.exe`. Open `BUNT Classic.cmd` for the classic window. Keep `jaxe Launcher.cmd` for updater fallback and `bin/jaxe.exe` for mod and graphics profile compatibility.
+For a portable copy, extract `target\package\BUNT-Windows.zip` into a fresh folder. **System → Create Desktop Shortcut** points to `BUNT.exe`. Open `BUNT Classic.cmd` for the classic window. Keep `jaxe Launcher.cmd`, which the updater starts, and `bin/jaxe.exe` for mod and graphics profile compatibility.
 
 [The build script](tools/build_windows.py) installs the locked frontend dependencies, checks the generated launcher data, builds the engine, shaders and Tauri app from this checkout, then exports the PowerShell script. It checks the ZIP by extracting it before replacing the previous output and writes a `.sha256` file beside it.
 
-- The first build gets five pinned assets from the BUNT `runtime-2026.12.25.1` release. While it stays in draft, use GitHub CLI with maintainer access or place all five assets in `target\package-cache\`. The builder checks the SHA-256 every time. The runtime supplies DLLs, bundled mods, sample saves, matching source and licenses.
+- The first build gets five pinned assets from the BUNT `runtime-2026.12.25.1` release. It is a private draft, so use GitHub CLI with maintainer access or place all five assets in `target\package-cache\`. The builder checks the SHA-256 every time.
 - Local packages use the base version in `version.txt`. Update, Switch Version, release notes, shaders, the optional RX 6000 engine and multiplayer files use BUNT. Independent third-party mods and graphics libraries retain their own distributors.
 - Review the runtime, shader inventory, licenses and source when changing the base. Keep the matching source and license for [Quicksave](tools/quicksave/README.md).
 
 ### Windows release workflow
 
-Open [BUNT Windows release](https://github.com/sak0a/BUNT/actions/workflows/windows-release.yml), select **Run workflow** on **main**, and enter a new version such as `2026.12.26.1`. Use a calendar date and a positive build number. The workflow never publishes.
+Open [BUNT Windows release](https://github.com/sak0a/BUNT/actions/workflows/windows-release.yml), select **Run workflow** on **main**, and enter a new version such as `2026.12.31.1`. Use a calendar date and a positive build number. The workflow never publishes.
 
 | Mode | Result |
 | --- | --- |
@@ -741,8 +778,8 @@ For [Tauri development](launcher/README.md) use the separate frontend workspace.
 For a tagged build, supply the numeric version. The script writes the version into the ZIP and validates the package locally. It does not publish anything.
 
 ```powershell
-.\build.cmd --version 2026.12.26.1
-python -B tools/check_release_zip.py target/package/BUNT-v2026.12.26.1.zip --tag v2026.12.26.1
+.\build.cmd --version 2026.12.31.1
+python -B tools/check_release_zip.py target/package/BUNT-v2026.12.31.1.zip --tag v2026.12.31.1
 ```
 
 Keep `BUNT.exe` beside `jaxe.ps1` and both CMD starters. Omit the retired `jaxe Launcher.exe` ([upstream issue 536](https://github.com/JaxeMaster/Jaxe/issues/536)).
@@ -765,9 +802,11 @@ Open the source checkout in Codex and say `process prs`. The [PR review skill](.
 
 ## Credits and licensing
 
+BUNT is a modified version of [Jaxe](https://github.com/JaxeMaster/Jaxe) by JaxeMaster and contributors and is distributed under the [GNU GPL v3.0 or later](LICENSE). Credits of Jaxe are kept. Code and findings from other projects are named at the file or in the commit that brought them. The launcher window takes its structure and parts of its backend from [vicity](https://github.com/saka-at/vicity) (GPL-3.0-or-later). Its icons and background photos are listed in the [launcher’s README](launcher/README.md).
+
 [SavageCore's Quicksave](https://github.com/SavageCore/larp-quicksave/tree/060db202b3c075bfaa29736169e29849717a7f9a) and the Jaxe adaptation use GPL-3.0-or-later. Packages with the mod include its license, source and build instructions under `licenses/quicksave`.
 
-Jaxe is a modified version of GPL-3.0 code distributed under the [GNU GPL v3.0 or later](LICENSE). Third-party components retain their own licences, including Intel XeSS, AMD FidelityFX, OptiScaler and the mod menus.
+Third-party components retain their own licences, including Intel XeSS, AMD FidelityFX, OptiScaler and the mod menus.
 
 - **NVIDIA mesh shader warmup** draws on [VODKA](https://git.vodka.build/skuza/vodka/releases/tag/v0.9.0). `skuza-oss` added [memory checks before preloading](https://git.vodka.build/skuza/vodka/commit/7240810e0fadaf8247d2bd959f243448bcc8fce9) and `skuzadev` [delayed optional work while keeping requested jobs eligible](https://git.vodka.build/skuza/vodka/commit/0585b4086b34ce767e0e2e16274ddab240ceba9a). Jaxe uses its own [512 MiB per compile estimate](crates/jaxe-gpu/src/pipeline/compile.rs) to decide when to wait for the first draw.
 - **Texture streaming** uses Sergey Aksenov’s [fast-bcpack](https://github.com/SergeAx/fast-bcpack), based on Ahmet Dedeler’s [bcpack-rs](https://github.com/Ahmet-Dedeler/bcpack-rs). See the [decoder notices](release/fast-bcpack-notices.md).
@@ -800,4 +839,4 @@ Neither project is responsible for the other or for what players run with either
 
 Neither project is affiliated with or endorsed by AMD, NVIDIA or Intel. AMD, Radeon, FSR and other names are trademarks of their respective owners and identify the hardware and features discussed here.
 
-[Back to quick start](#quick-start)
+[Back to the start](#play-in-five-steps)
