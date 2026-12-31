@@ -5,7 +5,7 @@ BUNT is a Windows build of [Jaxe](https://github.com/JaxeMaster/Jaxe) for AMD Ra
 ## Install
 
 1. Download **BUNT-Setup-v{version}.exe**. It has everything. The ZIPs are for portable installs and automatic updates.
-2. BUNT is not signed, so Windows SmartScreen can warn about it. Compare the file with `SHA256SUMS.txt` before you open it, and leave your protection on.
+2. BUNT is not signed, so Windows SmartScreen can warn about it. Compare the file with `SHA256SUMS.txt` before you open it, and leave your protection on. You can also check it on [VirusTotal](https://www.virustotal.com/gui/home/upload).
 3. Choose a new, empty folder, never the one of Jaxe. Open **BUNT** and pick your game folder.
 4. Press **Play**. The first start prepares all shaders, also if you had Jaxe before. That took about 14 minutes on the PC below. Let it finish.
 
