@@ -31,7 +31,7 @@
 
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::sync::atomic::{AtomicBool, AtomicU8, AtomicU64, AtomicUsize, Ordering};
-use std::sync::{Arc, Condvar, Mutex, OnceLock};
+use std::sync::{Arc, Condvar, Mutex, MutexGuard, OnceLock};
 use std::time::{Duration, Instant};
 
 use super::Shader;
@@ -44,6 +44,7 @@ use crate::oom::Again;
 mod startup_tests;
 mod extra;
 mod refill;
+mod held;
 pub(super) use extra::compiled as extra_compiled;
 
 /// Previously drawn graphics PSOs stay live on the next startup.
@@ -2005,7 +2006,7 @@ fn quad_prewarm() -> bool {
 }
 
 fn listed() {
-    HOLD.store(true, Ordering::Relaxed);
+    held::begin(&HOLD);
     let spawned = std::thread::Builder::new()
         .name("jaxe-pipelines-listed".into())
         .spawn(|| {
@@ -2394,7 +2395,7 @@ pub fn wait_until_all_made() {
     let began = Instant::now();
     let waiting = WAITING.load(Ordering::Relaxed);
     feeder();
-    AT_PHASES.store(true, Ordering::Relaxed);
+    held::begin(&AT_PHASES);
     // After 60 s without a pipeline or translation finishing, the title goes on: the remaining pipelines are made
     // when drawn.
     let mut moved = (preload_progress(), Instant::now());
@@ -3058,9 +3059,13 @@ fn overlapping_late_reads_reserve_only_one_background_worker() {
 fn next(worker: usize) -> Work {
     let mut queue = the_queue().lock().unwrap_or_else(|e| e.into_inner());
     loop {
+        if !held::works_now(worker) {
+            queue = held::rest(queue, worker);
+            continue;
+        }
         // Leave capacity for the next draw to request work. Never defer a
         // requested job or park the last worker. Bound a missed wake to 1 ms.
-        let workers = WORKERS.load(Ordering::Relaxed) as usize;
+        let workers = held::working();
         let storage = reserve_for_read(workers, worker);
         if queue.requested.is_empty()
             && (reserve_worker(workers, worker, DEMAND.load(Ordering::Relaxed)) || storage)
@@ -3187,7 +3192,8 @@ fn workers() -> bool {
     *RUNNING.get_or_init(|| {
         let mut running = false;
         let logical = crate::work::visible_processors().unwrap_or(4);
-        let workers = worker_count(logical);
+        let in_play = worker_count(logical);
+        let workers = held::workers(logical, in_play);
         let offline = PREWARMING
             .load(Ordering::Relaxed)
             .then(|| super::offline::pool(workers));
@@ -3280,7 +3286,7 @@ fn workers() -> bool {
         }
         let started = WORKERS.load(Ordering::Relaxed);
         tracing::info!(
-            workers = started, requested = workers, logical, amd = amd_host(),
+            workers = started, requested = workers, in_play, logical, amd = amd_host(),
             "host pipeline workers: started"
         );
         running

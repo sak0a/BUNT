@@ -65,7 +65,7 @@ fn room(workers: usize, in_world: bool, demand: bool, memory: Option<u64>) -> us
 }
 
 fn may_take(worker: usize) -> bool {
-    let workers = WORKERS.load(Ordering::Relaxed) as usize;
+    let workers = held::working();
     let in_world = crate::capture::first_world_frame().is_some();
     let demand = DEMAND.load(Ordering::Relaxed) != 0 || crate::work::serving_late_read();
     // Windows is asked for its memory only for a worker that has room otherwise.
