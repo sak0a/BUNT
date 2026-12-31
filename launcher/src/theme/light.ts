@@ -41,7 +41,7 @@ const SETTLE = 700;
 export function startLight(signal: AbortSignal): void {
   const root = document.documentElement;
   const still = matchMedia("(prefers-reduced-motion: reduce), (prefers-reduced-transparency: reduce), (forced-colors: active)");
-  const shows = () => root.dataset.look === "glass" && root.dataset.animations !== "off" && !still.matches;
+  const shows = () => root.dataset.animations !== "off" && !still.matches;
   let target: { x: number; y: number } | undefined;
   let [x, y, there] = [0, 0, 0];
   let [frame, last, until] = [0, 0, 0];

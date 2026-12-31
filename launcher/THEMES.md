@@ -4,9 +4,8 @@ A theme changes how the launcher looks: colours, background, corners, fonts, lay
 else. It is one JSON file that you can keep, change and give to others. The seven built-in themes stay as they are; your
 theme starts from one of them and says only what is different.
 
-Choose **Glass**, **Redline** or **Legacy** under *Customization* → *Theme* → *Look*. The built-in themes start in
-Glass. A theme of your own uses the look in `shape.look` and falls back to Legacy if that field is missing.
-*New theme* starts with the look you picked.
+Every theme is shown in Glass: frosted panels over a photo. A theme with dark text on a light page has solid panels and no
+photo, so that it can be read. Older files may have a `shape.look`. It no longer does anything, and the file still works.
 
 ## Make one
 
@@ -47,8 +46,8 @@ picture is too lively, lower `imageOpacity` or raise `imageBlur`.
 - **Image**: the picture itself as a `data:` URL (PNG, JPEG, WebP or GIF, up to 8 MB). Choosing one in the launcher does
   this for you. An address or a path does not work, so a theme is always complete and loads nothing.
 
-"Follows other colours" means that the value fits itself to the rest until you set it. The tables have what counts in the
-Legacy look; what Glass and Redline have instead is in [`schema/looks.json`](schema/looks.json). The last column has the CSS
+"Follows other colours" means that the value fits itself to the rest until you set it. The tables have the
+plain values; what Glass sets instead is in [`schema/looks.json`](schema/looks.json). The last column has the CSS
 variable or the attribute of `<html>` for use in `css`, and for the image what draws it.
 
 <!-- made by tools/themes.mjs: begin -->
@@ -113,7 +112,6 @@ variable or the attribute of `<html>` for use in `css`, and for the image what d
 
 | Name | What | Values | Without it | In `css` |
 |---|---|---|---|---|
-| `look` | Look | `legacy`, `redline`, `glass` | `legacy` | `data-look` |
 | `smallRadius` | Corners of small parts | 0 to 12 px | 5 px | `--r1` |
 | `controlRadius` | Corners of buttons and lists | 0 to 24 px | 8 px | `--r2` |
 | `cardRadius` | Corners of cards and dialogs | 0 to 40 px | 12 px | `--r3` |
@@ -193,11 +191,7 @@ These names are meant for you and stay:
 | Play bar | `.dock`, `.dock-icon`, `.dock-title`, `.dock-summary`, `.tweak-chip`, `.play`, `.job-bar` |
 | Dialogs | `.dialog`, `.dialog-head`, `.dialog-body`, `.dialog-foot` |
 
-With `"look": "redline"`, `body` draws the hatching, `.titlebar::before` and `.titlebar::after` the scale under the title
-bar, and the corners of `.play`, `.button.accent`, `.dock-icon`, `.item-icon`, `.logo-box` and `.nav-pill` are cut with
-`clip-path`, which `clip-path: none` takes back.
-
-With `"shape": { "look": "glass" }`, the launcher shows the photo picked under *Customization > Background*. It dims the
+Behind a dark theme the launcher shows the photo picked under *Customization > Background*. It dims the
 picture when you scroll down or open settings. A theme keeps its own colours over the photo. In `background`, set
 `imageOpacity` to `0` to hide the photo. A `gradient` or `image` of your own replaces it and uses your lighting throughout.
 

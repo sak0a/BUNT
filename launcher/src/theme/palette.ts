@@ -54,7 +54,7 @@ export function colorOf(l: number, c: number, h: number): string {
   return hexOf(rgbFrom(l, low, h).map((v) => encoded(Math.max(0, v))) as unknown as Rgb);
 }
 
-const luminance = (rgb: Rgb) => { const [r, g, b] = rgb.map(linear) as unknown as Rgb; return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+export const luminance = (rgb: Rgb) => { const [r, g, b] = rgb.map(linear) as unknown as Rgb; return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
 
 /** From 1, the same, to 21, black on white. Text needs 4.5. */
 export function contrast(one: Rgb, other: Rgb): number {

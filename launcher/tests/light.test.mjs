@@ -28,8 +28,8 @@ test("Glass draws the light on each pane's edge and keeps it out of the contents
 });
 
 /** A window with one pane, and one in each dialog or popup that opens. Frames come when the test says so. */
-function open(t, { look = "glass", still = false } = {}) {
-  const root = Object.assign(new EventTarget(), { dataset: { look } });
+function open(t, { still = false } = {}) {
+  const root = Object.assign(new EventTarget(), { dataset: {} });
   let sets = 0;
   const makePane = () => {
     const values = new Map();
@@ -139,9 +139,8 @@ test("the light follows what moves under a resting pointer", (t) => {
   assert.ok(rest() > 40, "a page or a dialog may be opening");
 });
 
-test("no light in another look, with animations off, with reduced motion or from a finger", (t) => {
+test("no light with animations off, with reduced motion or from a finger", (t) => {
   for (const [what, prepare] of Object.entries({
-    look: () => open(t, { look: "redline" }),
     motion: () => open(t, { still: true }),
     animations: () => {
       const page = open(t);
@@ -159,15 +158,15 @@ test("no light in another look, with animations off, with reduced motion or from
   assert.equal(page.rest(), 0);
 });
 
-test("the light goes out when the look changes, and stops with the window's contents", (t) => {
+test("the light goes out with the animations, and stops with the window's contents", (t) => {
   const { root, end, move, rest, light } = open(t);
   move(150, 90);
   rest();
-  root.dataset.look = "legacy";
+  root.dataset.animations = "off";
   move(160, 90);
   rest();
   assert.equal(light(), 0);
-  root.dataset.look = "glass";
+  delete root.dataset.animations;
   end.abort();
   move(150, 90);
   assert.equal(rest(), 0);

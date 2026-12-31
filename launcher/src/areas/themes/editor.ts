@@ -91,15 +91,13 @@ export function freeName(name: string, taken: readonly string[]): string {
 
 const names = (app: App) => app.facts.known.themes?.list.map(({ name }) => name) ?? [];
 
-/** Opens a theme, or a new one that begins with the built-in theme and the look that are set. */
+/** Opens a theme, or a new one that begins with the built-in theme that is set. */
 export async function openEditor(app: App, id: string | null): Promise<void> {
   if (session && id !== null && session.id === id) return panel?.focus();
   if (!(await leaveEditor())) return;
   if (id === null) {
     const { name: base } = themeOf(app.settings.values.Theme ?? "");
-    const theme: CustomTheme = { name: freeName(t("themes.newName"), names(app)), base };
-    const look = app.facts.known.themes?.look;
-    return begin(app, { id, notes: [], comments: false }, look && look !== "legacy" ? { ...theme, shape: { look } } : theme);
+    return begin(app, { id, notes: [], comments: false }, { name: freeName(t("themes.newName"), names(app)), base });
   }
   const read = await app.run<Read>("themes.read", { id });
   if (read) begin(app, { id, notes: read.notes, comments: read.comments }, read.theme);
