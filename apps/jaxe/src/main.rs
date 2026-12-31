@@ -306,6 +306,11 @@ fn launch_defaults(command: &Command) {
             unsafe { std::env::set_var(name, value) };
         }
     };
+    for (name, value) in HELD {
+        default(name, value);
+    }
+    // The launchers send 0 here. Every shader made by a start without them has the 1 in its key,
+    // and would be prepared again.
     default("JAXE_SMEM_VEC", "1");
     if play {
         // JAXE_NATIVE_BINDINGS inherits the native group. An explicit
@@ -315,16 +320,103 @@ fn launch_defaults(command: &Command) {
             "JAXE_NATIVE_SLOTS",
             "JAXE_NATIVE_DYNAMIC",
             "JAXE_NATIVE_FIXED",
-            "JAXE_PIECES_DIRECT",
             "JAXE_PIECES_QUEUE",
-            "JAXE_FED_HEAP_HIGH",
-            "JAXE_BATCH_SIGNALS",
-            "JAXE_GROUP_BARRIER_LISTS",
-            "JAXE_RECENT_PIPELINES",
         ] {
             default(key, "1");
         }
-        default("JAXE_FAST_SIM", "jobs");
+        // Settings the launchers have off.
+        default("JAXE_PIECES_DIRECT", "0");
+        default("JAXE_FAST_SIM", "0");
+    }
+}
+
+/// Features that wait for their measurement, as the launchers hold them back (`launch/holds.rs`
+/// of the launcher and `$held` of `jaxe.ps1` say why, one by one). Without these a start of the
+/// engine alone had all of them on, a combination nobody plays: one part of `JAXE_RDNA4` lost an
+/// RX 9070 XT. `JAXE_ALIAS_SHARE` is not here, as it goes by the card's memory. Nor is what would
+/// have shaders prepared again that such starts have made: `JAXE_SMEM_VEC` (all of them),
+/// `JAXE_ROAD_GRADIENTS` (the road's) and the part `place` of `JAXE_RDNA4`, which the launchers
+/// hold too, stay as they were.
+const HELD: [(&str, &str); 21] = [
+    ("JAXE_NATIVE_RENDER", "0"),
+    ("JAXE_MIP_TILES", "0"),
+    ("JAXE_VRR_HZ", "0"),
+    ("JAXE_DYNAMIC_ASYNC", "0"),
+    ("JAXE_BC7_DISK", "0"),
+    ("JAXE_FOG_DEFAULT", "title"),
+    ("JAXE_PREPARE_AHEAD", "0"),
+    ("JAXE_TRANSLATE_DEMAND", "0"),
+    ("JAXE_TRANSFER_LANES", "0"),
+    ("JAXE_COPY_SHARED_BUDGET", "0"),
+    ("JAXE_MIP_SAMPLE_SHADER", "0"),
+    ("JAXE_SPARSE_UNMAP_BATCH", "0"),
+    ("JAXE_RDNA4", "tiles,probe,limit,mips,prebuild,place"),
+    ("JAXE_RELAY_COPY_QUEUE", "0"),
+    ("JAXE_WORLD_LIGHTING", "0"),
+    ("JAXE_UPSCALER_BIAS", "0"),
+    ("JAXE_BATCH_SIGNALS", "0"),
+    ("JAXE_FED_HEAP_HIGH", "0"),
+    ("JAXE_GROUP_BARRIER_LISTS", "0"),
+    ("JAXE_RECENT_PIPELINES", "0"),
+    ("JAXE_RETAIN_GEOMETRY", "0"),
+];
+
+#[cfg(test)]
+mod held_tests {
+    use super::*;
+
+    /// What the launcher sends for each feature it holds, read from its source, but for those that
+    /// go by something else and those that key shaders ([`HELD`]).
+    fn launcher() -> Vec<(&'static str, String)> {
+        let source = include_str!("../../../launcher/src-tauri/src/launch/holds.rs");
+        let body = source.split("fn hold(").nth(1).unwrap().split("fn card_gb").next().unwrap();
+        let mut held = Vec::new();
+        for call in body.split("self.hold_at(").skip(1) {
+            let mut words = call.split(')').next().unwrap().split(',').map(str::trim);
+            let mut text = || words.next().unwrap();
+            let (name, value) = (text().trim_matches('"'), call.split_once(',').unwrap().1);
+            let value = value.split(");").next().unwrap().trim();
+            match name {
+                "JAXE_ALIAS_SHARE" => assert_eq!(value, "share"),
+                "JAXE_ROAD_GRADIENTS" => assert_eq!(value, "road"),
+                "JAXE_SMEM_VEC" => assert_eq!(value, "\"0\""),
+                "JAXE_RDNA4" => held.push((name, format!("{},place", value.trim_matches('"')))),
+                _ => held.push((name, value.trim_matches('"').to_owned())),
+            }
+        }
+        held
+    }
+
+    #[test]
+    fn a_start_without_the_launcher_holds_what_the_launcher_holds() {
+        const CHILD: &str = "JAXE_TEST_HELD";
+        let held = launcher();
+        assert_eq!(held.len(), HELD.len());
+        // Nothing held here is in the key of every shader.
+        assert!(HELD.iter().all(|(name, _)| !jaxe_shader::SWITCHES.contains(name)));
+        if std::env::var_os(CHILD).is_some() {
+            // SAFETY: this test is the only one of its process.
+            unsafe { std::env::set_var("JAXE_MIP_TILES", "1") };
+            launch_defaults(&Command::Precompile);
+            for (name, value) in held {
+                // (What is asked for stays.)
+                let value = if name == "JAXE_MIP_TILES" { "1" } else { &value };
+                assert_eq!(std::env::var(name).as_deref(), Ok(value), "{name}");
+            }
+            // The keys of the shaders such starts have made.
+            assert_eq!(std::env::var("JAXE_SMEM_VEC").as_deref(), Ok("1"));
+            assert!(std::env::var_os("JAXE_ROAD_GRADIENTS").is_none());
+            return;
+        }
+        let test = std::thread::current();
+        let mut child = std::process::Command::new(std::env::current_exe().unwrap());
+        child.args(["--exact", test.name().unwrap()]).env(CHILD, "1");
+        for name in held.iter().map(|h| h.0).chain(["JAXE_SMEM_VEC", "JAXE_ROAD_GRADIENTS"]) {
+            child.env_remove(name);
+        }
+        let out = child.output().unwrap();
+        let told = String::from_utf8_lossy(&out.stdout);
+        assert!(out.status.success() && told.contains("1 passed"), "{told}{}", String::from_utf8_lossy(&out.stderr));
     }
 }
 
