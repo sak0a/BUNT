@@ -30,6 +30,9 @@ const MENDS: &[Mend] = &[
     // on RTX 40 and 50. Whole dark tiles: ghostx #432. On the RTX 3050 the picture stayed right
     // with these forms, but nobody compared it with and without.
     Mend { bit: nvidia::SHADOW_TILES, switch: "JAXE_NVIDIA_SHADOW_PAIRS" },
+    // Black dots on lit ground under a lamp, with DLSS or FSR: LARP #716. Not seen on the RTX 3050.
+    // The lamps lose their finest shadows for it, so it is only there with such an upscaler.
+    Mend { bit: nvidia::LAMP_CONTACT, switch: "JAXE_NVIDIA_LAMP_DOTS" },
 ];
 
 /// The switch that turns [`tiles`] off.
@@ -40,13 +43,15 @@ fn says_off(value: Option<&str>) -> bool {
     value.is_some_and(|v| matches!(v.trim().to_ascii_lowercase().as_str(), "0" | "off" | "false"))
 }
 
-/// The mends for a card of `vendor`: none but on NVIDIA's.
-fn chosen(vendor: u32, switch: impl Fn(&str) -> Option<String>) -> u32 {
+/// The mends for a card of `vendor`: none but on NVIDIA's. `upscaler`: another than the title's
+/// own may answer it.
+fn chosen(vendor: u32, upscaler: bool, switch: impl Fn(&str) -> Option<String>) -> u32 {
     let off = |name| says_off(switch(name).as_deref());
     if vendor != VENDOR || off(ALL) {
         return 0;
     }
-    MENDS.iter().filter(|m| !off(m.switch)).fold(0, |on, m| on | m.bit)
+    let mends = MENDS.iter().filter(|m| upscaler || m.bit != nvidia::LAMP_CONTACT);
+    mends.filter(|m| !off(m.switch)).fold(0, |on, m| on | m.bit)
 }
 
 /// Whether a card of `vendor` takes the files of the shader folder's `nvidia` folder.
@@ -67,7 +72,7 @@ pub(crate) fn tiles() -> bool {
 /// Chooses the mends for the host's card.
 pub(crate) fn init(vendor: u32) {
     let switch = |name: &str| std::env::var(name).ok();
-    let on = chosen(vendor, switch);
+    let on = chosen(vendor, crate::dlss::wanted(), switch);
     nvidia::set(on);
     let tiles = takes_tiles(vendor, switch);
     TAKES_TILES.store(tiles, Ordering::Release);
@@ -86,17 +91,20 @@ pub(crate) fn init(vendor: u32) {
 mod tests {
     use super::*;
 
-    const ON_ALL: u32 = nvidia::USER_ZERO | nvidia::SPLIT_LOOPS | nvidia::SHADOW_TILES;
+    const ON_ALL: u32 =
+        nvidia::USER_ZERO | nvidia::SPLIT_LOOPS | nvidia::SHADOW_TILES | nvidia::LAMP_CONTACT;
 
     #[test]
     fn only_an_nvidia_card_gets_the_mends() {
-        assert_eq!(chosen(VENDOR, |_| None), ON_ALL);
+        assert_eq!(chosen(VENDOR, true, |_| None), ON_ALL);
+        // With the title's own upscaler the lamps keep their finest shadows.
+        assert_eq!(chosen(VENDOR, false, |_| None), ON_ALL & !nvidia::LAMP_CONTACT);
         assert!(takes_tiles(VENDOR, |_| None));
         // AMD, Intel, Qualcomm, the software adapter: whatever anybody sets.
         for vendor in [0x1002, 0x8086, 0x5143, 0x1414, 0] {
             for value in [None, Some("1"), Some("0")] {
                 let switch = |_: &str| value.map(str::to_owned);
-                assert_eq!(chosen(vendor, switch), 0, "{vendor:#x} {value:?}");
+                assert_eq!(chosen(vendor, true, switch), 0, "{vendor:#x} {value:?}");
                 assert!(!takes_tiles(vendor, switch), "{vendor:#x} {value:?}");
             }
         }
@@ -105,7 +113,7 @@ mod tests {
     #[test]
     fn each_switch_turns_its_own_mend_off_and_one_turns_off_all() {
         let with = |name: &'static str, value: &'static str| {
-            chosen(VENDOR, move |asked| (asked == name).then(|| value.to_owned()))
+            chosen(VENDOR, true, move |asked| (asked == name).then(|| value.to_owned()))
         };
         for m in MENDS {
             assert_eq!(m.bit.count_ones(), 1);

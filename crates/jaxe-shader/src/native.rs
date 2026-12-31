@@ -1008,6 +1008,12 @@ pub mod nvidia {
     /// (`emit/by_hash/nvidia_shadow_pairs.rs`, `nvidia_shadow_halves.rs`, `nvidia_tiles.rs`).
     pub const SHADOW_TILES: u32 = 4;
 
+    /// The lamps' shadows leave out what they add from the screen's depth close to a surface. That
+    /// part is moved at random in each pixel and frame, and only the title's own upscaler averages
+    /// the grain away: with another one lit ground under a lamp flickers with black dots
+    /// (`emit/by_hash/lamp_contact.rs`).
+    pub const LAMP_CONTACT: u32 = 8;
+
     /// `RootType::Other` code of a user-data dword the host sets to 0. With [`USER_ZERO`] every
     /// other user-data read of a graphics program adds it to its row, so that the driver cannot
     /// know the row when it compiles the program. NVIDIA's drivers (seen on generations 20 to 50,

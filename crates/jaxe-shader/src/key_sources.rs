@@ -41,11 +41,11 @@ struct Kept {
 
 // The texts checked, for the files both tables name.
 const LIB: u64 = 0xc1d6_4edb_4617_76ed;
-const NATIVE: u64 = 0x73a0_044d_637c_e303;
+const NATIVE: u64 = 0xaa3f_e228_b41a_bbd1;
 const LOWER: u64 = 0x8320_257c_2374_2e0f;
 const MOD: u64 = 0xa406_31f9_8b6d_e359;
 const OPT: u64 = 0x0283_602e_c721_7a1d;
-const BY_HASH: u64 = 0x1949_2cad_7fde_6d3c;
+const BY_HASH: u64 = 0xac38_f67e_ea79_5d0f;
 // And of their texts in v2026.12.31.5.
 const LIB_31_5: u64 = 0xdafa_47f0_acad_a5c1;
 const NATIVE_31_5: u64 = 0x338e_e8da_13e3_03e3;

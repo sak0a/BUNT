@@ -480,6 +480,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_NR_PROXY` | [perf.rs](../crates/jaxe-gpu/src/overlay/perf.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_NR_SHOWN` | [perf.rs](../crates/jaxe-gpu/src/overlay/perf.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_NVIDIA_4GB` | [host.rs](../crates/jaxe-gpu/src/host.rs), [jaxe.ps1](../release/jaxe.ps1) |
+| `JAXE_NVIDIA_LAMP_DOTS` | [nvidia.rs](../crates/jaxe-gpu/src/nvidia.rs) |
 | `JAXE_NVIDIA_MESH_GUARD` | [make.rs](../crates/jaxe-gpu/src/pipeline/make.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_NVIDIA_PICTURE` | [nvidia.rs](../crates/jaxe-gpu/src/nvidia.rs) |
 | `JAXE_NVIDIA_SHADERS` | [nvidia.rs](../crates/jaxe-gpu/src/nvidia.rs) |

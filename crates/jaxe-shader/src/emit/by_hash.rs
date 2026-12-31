@@ -64,6 +64,8 @@ pub(crate) fn code_rules(code: &[u8]) -> impl Iterator<Item = &'static Code> {
     code_rules_for(code.len(), code_key(code))
 }
 
+/// Rules that leave out the contact shadows of lamps ([`crate::native::nvidia::LAMP_CONTACT`]).
+const LAMP_CONTACT: &[Code] = include!("by_hash/lamp_contact.rs");
 const FOG_CODE: &[Code] = include!("by_hash/fog.rs");
 mod fog_fix;
 #[cfg(test)]
@@ -456,6 +458,7 @@ fn code_rules_for(len: usize, fnv: u64) -> impl Iterator<Item = &'static Code> {
         .chain(lod_fades().map(|(_, code)| code))
         .chain(solid_cables())
         .chain(if nvidia_shadow_tiles() { NVIDIA_TILES } else { &[] })
+        .chain(if lamp_contact_left_out() { LAMP_CONTACT } else { &[] })
         .chain(if fog_enabled() { FOG_CODE } else { &[] })
         .chain(fog_fix::history(len, fnv))
         .chain(sun_tiles::rules(len, fnv))
@@ -1094,6 +1097,12 @@ fn nvidia_shadow_tiles() -> bool {
     nvidia::on(nvidia::SHADOW_TILES)
 }
 
+/// Whether [`LAMP_CONTACT`] applies: `feed_code` keys the programs it changes.
+fn lamp_contact_left_out() -> bool {
+    use crate::native::nvidia;
+    nvidia::on(nvidia::LAMP_CONTACT)
+}
+
 fn rule_of(h: u64) -> Option<Rule> {
     if nvidia_shadow_tiles() {
         if NVIDIA_SHADOW_PAIRS.contains(&h) {
@@ -1280,6 +1289,27 @@ fn jumps_back(code: &[u8]) -> bool {
     let back = |w: u32| matches!(w >> 16, 0xbf82 | 0xbf84..=0xbf89 | 0xbf97..=0xbf9a) && w & 0x8000 != 0;
     code.chunks_exact(4).any(|w| back(u32::from_le_bytes(w.try_into().expect("4 bytes"))))
         || code_rules(code).any(|r| r.words.iter().copied().any(back))
+}
+
+/// Each rule makes one branch unconditional, forward and inside its program, and none is there
+/// for a card whose picture does not ask for it.
+#[test]
+fn the_lamps_contact_shadows_are_skipped_only_where_asked() {
+    use crate::native::nvidia;
+    let keyed = |r: &Code| feed_code(&mut Feed(blake3::Hasher::new()), r.len, r.fnv);
+    for rule in LAMP_CONTACT {
+        let &[word] = rule.words else { panic!("one word") };
+        let ahead = (word & 0xffff) as usize;
+        assert_eq!((word >> 16, rule.to), (0xbf82, rule.from + 4)); // s_branch
+        assert!((1..0x8000).contains(&ahead) && rule.to + 4 * ahead < rule.len);
+        assert!(!keyed(rule) && nvidia::with(nvidia::LAMP_CONTACT, || keyed(rule)));
+        // No other rule touches the program there.
+        nvidia::with(!0, || {
+            let all: Vec<_> = code_rules_for(rule.len, rule.fnv).collect();
+            assert_eq!(all.iter().filter(|r| r.from < rule.to && rule.from < r.to).count(), 1);
+        });
+    }
+    assert_eq!(LAMP_CONTACT.len(), 6);
 }
 
 /// Nobody's key changes but an NVIDIA card's, and there each mend has a key of its own.
