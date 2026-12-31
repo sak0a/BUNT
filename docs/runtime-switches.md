@@ -37,6 +37,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_ASK_WHY` | [askwhy.rs](../crates/jaxe-gpu/src/askwhy.rs) |
 | `JAXE_ASTRA_RETICLE_RELAY` | [make.rs](../crates/jaxe-gpu/src/pipeline/make.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_ASYNC_COMPUTE` | [subrender.rs](../apps/jaxe/src/subrender.rs), [host.rs](../crates/jaxe-gpu/src/host.rs), [guard.rs](../crates/jaxe-gpu/src/lighting_probe/guard.rs), [queues.rs](../crates/jaxe-gpu/src/queues.rs), [jaxe.ps1](../release/jaxe.ps1) |
+| `JAXE_ASYNC_PASSES` | [async_passes.rs](../apps/jaxe/src/async_passes.rs), [tally.rs](../crates/jaxe-gpu/src/host/tally.rs) |
 | `JAXE_ASYNC_RESIDENT` | [paging.rs](../crates/jaxe-gpu/src/paging.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_ASYNC_SAVES` | [xgamesave.rs](../crates/jaxe-hle/src/modules/xgamesave.rs) |
 | `JAXE_AUDIO_CAPTURE` | [capture_audio.rs](../crates/jaxe-hle/src/capture_audio.rs) |
@@ -357,7 +358,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_JOB_POOLS` | [job_pools.rs](../apps/jaxe/src/job_pools.rs) |
 | `JAXE_JOB_WAKE_FIX` | [job_wakes.rs](../apps/jaxe/src/job_wakes.rs) |
 | `JAXE_JOIN_EDGES` | [mod.rs](../crates/jaxe-shader/src/emit/mod.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs) |
-| `JAXE_JOIN_PARTS` | [tests.rs](../crates/jaxe-gpu/src/host/joins/tests.rs), [tally.rs](../crates/jaxe-gpu/src/host/tally.rs), [join.rs](../crates/jaxe-gpu/src/queue/join.rs), [tests.rs](../crates/jaxe-gpu/src/queue/join/tests.rs) |
+| `JAXE_JOIN_PARTS` | [tests.rs](../crates/jaxe-gpu/src/host/joins/tests.rs), [tally.rs](../crates/jaxe-gpu/src/host/tally.rs), [join.rs](../crates/jaxe-gpu/src/queue/join.rs), [tests.rs](../crates/jaxe-gpu/src/queue/join/tests.rs), [tests.rs](../crates/jaxe-gpu/src/turns/tests.rs) |
 | `JAXE_JOIN_WAKE` | [joinwake.rs](../crates/jaxe-hle/src/joinwake.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_KEEP_DRAWN_PIPELINES` | [make.rs](../crates/jaxe-gpu/src/pipeline/make.rs) |
 | `JAXE_KEEP_MIN_FREE_MB` | [store.rs](../crates/jaxe-hle/src/modules/dstorage/store.rs), [jaxe.ps1](../release/jaxe.ps1) |
@@ -742,7 +743,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_SUBMIT_AHEAD_PRIORITY` | [perf_flags.rs](../crates/jaxe-gpu/src/perf_flags.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_SUBMIT_STATS` | [queue.rs](../crates/jaxe-gpu/src/queue.rs) |
 | `JAXE_SUBRENDER_ORDER` | [phase_order.rs](../apps/jaxe/src/phase_order.rs), [jaxe.ps1](../release/jaxe.ps1) |
-| `JAXE_SUBRENDER_WORKERS` | [subrender.rs](../apps/jaxe/src/subrender.rs), [jaxe.ps1](../release/jaxe.ps1) |
+| `JAXE_SUBRENDER_WORKERS` | [async_passes.rs](../apps/jaxe/src/async_passes.rs), [subrender.rs](../apps/jaxe/src/subrender.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_SUN_TILE_PACK` | [host.rs](../crates/jaxe-gpu/src/host.rs) |
 | `JAXE_SUPPORT_PACK` | [support.rs](../crates/jaxe-core/src/support.rs), [streaming.rs](../crates/jaxe-hle/src/modules/dstorage/streaming.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_TABLE_CHANGED` | [sent_table.rs](../apps/jaxe/src/sent_table.rs), [lasting.rs](../crates/jaxe-gpu/src/heapfeed/lasting.rs) |
@@ -752,6 +753,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_TEST_ACTIVITY_CHILD` | [activity.rs](../crates/jaxe-hle/src/settings/activity.rs) |
 | `JAXE_TEST_ANTILAG_CHILD` | [antilag.rs](../crates/jaxe-gpu/src/antilag.rs) |
 | `JAXE_TEST_APART` | [host.rs](../crates/jaxe-gpu/src/host.rs) |
+| `JAXE_TEST_ASYNC_PASSES` | [tests.rs](../apps/jaxe/src/async_passes/tests.rs) |
 | `JAXE_TEST_BINDINGS_CHILD` | [mnk.rs](../crates/jaxe-hle/src/modules/gameinput/mnk.rs) |
 | `JAXE_TEST_CAMERA_CHILD` | [menu.rs](../crates/jaxe-hle/src/settings/menu.rs) |
 | `JAXE_TEST_CARD` | [host.rs](../crates/jaxe-gpu/src/host.rs) |
@@ -867,7 +869,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_TRANSFER_LANES` | [transfer_lanes.rs](../crates/jaxe-gpu/src/host/transfer_lanes.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_TRANSLATE_DEMAND` | [noted.rs](../crates/jaxe-gpu/src/list/noted.rs), [demand.rs](../crates/jaxe-gpu/src/list/noted/demand.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_TRIGGER_RUMBLE` | [gameinput.rs](../crates/jaxe-hle/src/modules/gameinput.rs) |
-| `JAXE_TURNS` | [tests.rs](../crates/jaxe-gpu/src/queue/join/tests.rs), [turns.rs](../crates/jaxe-gpu/src/turns.rs), [tests.rs](../crates/jaxe-gpu/src/turns/tests.rs) |
+| `JAXE_TURNS` | [tests.rs](../apps/jaxe/src/async_passes/tests.rs), [tests.rs](../crates/jaxe-gpu/src/queue/join/tests.rs), [turns.rs](../crates/jaxe-gpu/src/turns.rs), [tests.rs](../crates/jaxe-gpu/src/turns/tests.rs) |
 | `JAXE_TURN_LIMIT` | [hooks.rs](../apps/jaxe/src/hooks.rs) |
 | `JAXE_UAV_OS_PRIORITY` | [residency.rs](../crates/jaxe-gpu/src/residency.rs) |
 | `JAXE_ULTRAWIDE` | [settings.rs](../crates/jaxe-hle/src/settings.rs), [menu.rs](../crates/jaxe-hle/src/settings/menu.rs), [jaxe.ps1](../release/jaxe.ps1) |

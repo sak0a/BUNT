@@ -152,6 +152,23 @@ pub struct Particles {
     pub uses: &'static [(usize, usize)],
 }
 
+/// Which of the title's passes may go to its compute queues and run beside the drawing: a word with a bit for each.
+/// The threads that prepare a frame look into it, those that record one into a copy, which the title makes as it hands
+/// a frame over. Behind that call nobody asks for the old word any more, nor yet for the next, so a word written there
+/// holds for a whole frame. After Tequila (recompdev/tequila, `native/docs/PC_RENDER.md`) and Shiraz
+/// (`shiraz-fixes/src/beside.rs`, 6789119), both GPL-3.0-or-later.
+#[derive(Debug, Clone, Copy)]
+pub struct AsyncPasses {
+    /// The word; the copy lies right behind it.
+    pub word: usize,
+    /// The passes the title has a path of its own for on those queues.
+    pub paths: u32,
+    /// The call of `copy`, once a frame.
+    pub handed: crate::mips::CallSite,
+    /// The whole function: `copy = async compute is on ? word : 0`.
+    pub copy: Site,
+}
+
 #[derive(Debug, Clone, Copy)]
 pub struct Subrender {
     pub tables: &'static [Table],
@@ -183,6 +200,7 @@ pub struct Subrender {
     pub rank_bounds: [Site; 3],
     /// `mov byte [g_rdev_async_compute_enabled_q], 1`.
     pub async_compute: Site,
+    pub async_passes: AsyncPasses,
     pub async_queue: AsyncQueue,
     /// `mov byte [mask], 0x1F`: a bit for each recording thread's context,
     /// which takes its "queue slot" (`ctx+0x12300`) from this mask when it
@@ -265,6 +283,22 @@ pub(crate) const SUBRENDER: Subrender = Subrender {
     async_compute: Site {
         rva: 0x19F_4F78,
         old: &[0xC6, 0x05, 0xDA, 0xE9, 0xF4, 0x08, 0x01],
+    },
+    async_passes: AsyncPasses {
+        word: 0x76B_8FE0,
+        // All but 0x10. The title starts with 0xDE4F, so 0x20, 0x80, 0x100 and 0x2000 are the ones it leaves out.
+        paths: 0xFFEF,
+        handed: CallSite {
+            rva: 0x3D9_5E49,
+            bytes: [0xE8, 0xE2, 0x36, 0x89, 0xFE],
+        },
+        copy: Site {
+            rva: 0x262_9530,
+            old: &[
+                0x31, 0xC0, 0x80, 0x3D, 0x20, 0xA4, 0x31, 0x08, 0x00, 0x74, 0x06, 0x8B, 0x05, 0x9F, 0xFA, 0x08, 0x05,
+                0x89, 0x05, 0x9D, 0xFA, 0x08, 0x05, 0xC3,
+            ],
+        },
     },
     context_slots: Site {
         rva: 0x247_0CE4,
@@ -629,3 +663,20 @@ pub(crate) const SUBRENDER: Subrender = Subrender {
     // apart would share an element.
     added: &[21, 22, 23, 24, 25],
 };
+
+/// The call, the function it names and the switch above are three places read apart: they have to agree on one word.
+#[test]
+fn the_copy_of_the_async_passes_is_the_one_called_and_reads_the_word_and_the_switch() {
+    let s = SUBRENDER;
+    let p = s.async_passes;
+    let to = |rva: usize, code: &[u8], at: usize, end: usize| {
+        let by = i32::from_le_bytes(code[at..at + 4].try_into().unwrap());
+        (rva + end).wrapping_add_signed(by as isize)
+    };
+    assert_eq!(to(p.handed.rva, &p.handed.bytes, 1, 5), p.copy.rva);
+    // cmp byte [switch], 0; mov eax, [word]; mov [copy], eax
+    let switch = to(s.async_compute.rva, s.async_compute.old, 2, 7);
+    assert_eq!(to(p.copy.rva, p.copy.old, 4, 9), switch);
+    assert_eq!(to(p.copy.rva, p.copy.old, 13, 17), p.word);
+    assert_eq!(to(p.copy.rva, p.copy.old, 19, 23), p.word + 4);
+}
