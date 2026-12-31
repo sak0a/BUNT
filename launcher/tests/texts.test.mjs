@@ -11,6 +11,20 @@ const locales = Object.fromEntries(readdirSync(folder).map((name) => [name.repla
 const { en: english, ...others } = locales;
 const translations = { de: JSON.parse(readFileSync(new URL("../src/translations/de.json", import.meta.url), "utf8")) };
 const lower = (texts) => new Set(Object.keys(texts).map((key) => key.toLowerCase()));
+/** The keys whose English is newer than their translation or has none yet, by language. The launchers show the English. */
+const open = JSON.parse(readFileSync(new URL("../src/translations/open.json", import.meta.url), "utf8"));
+
+/** What is wrong with a language's list of open texts. `translated` has the keys of its translations in lower case. */
+function wrongWithOpen(all, translated, list) {
+  const listed = new Set(list.map((key) => key.toLowerCase()));
+  const faults = {
+    "neither translated nor in open.json": Object.keys(all).filter((key) => !translated.has(key.toLowerCase()) && !listed.has(key.toLowerCase())),
+    "in open.json and still translated": list.filter((key) => translated.has(key.toLowerCase())),
+    "in open.json and not in English": list.filter((key) => !Object.hasOwn(all, key)),
+    "twice in open.json or not in order": list.filter((key, i) => i > 0 && key <= list[i - 1]),
+  };
+  return Object.entries(faults).flatMap(([fault, keys]) => keys.map((key) => `${fault}: ${key}`));
+}
 
 afterEach(() => setLanguage("English"));
 
@@ -73,10 +87,29 @@ test("translations keep the placeholders of the English text", () => {
   assert.deepEqual(wrong, []);
 });
 
-test("German is complete, and its own file has only what jaxe.ps1 has not translated, line for line", () => {
+test("a text that waits for a translation is in open.json, and only then", () => {
+  const all = { "a.one": "One", "a.Two": "Two", "a.three": "Three" };
+  const faults = (translated, list) => wrongWithOpen(all, new Set(translated), list);
+  assert.deepEqual(faults(["a.one", "a.two", "a.three"], []), []);
+  assert.deepEqual(faults(["a.one"], ["a.Two", "a.three"]), []);
+  // New in English, or translated after it was listed, or gone from English, or listed by two people.
+  assert.deepEqual(faults(["a.one", "a.two"], []), ["neither translated nor in open.json: a.three"]);
+  assert.deepEqual(faults(["a.one", "a.two", "a.three"], ["a.Two"]), ["in open.json and still translated: a.Two"]);
+  assert.deepEqual(faults(["a.one", "a.two", "a.three"], ["a.four"]), ["in open.json and not in English: a.four"]);
+  assert.deepEqual(faults(["a.one"], ["a.three", "a.Two", "a.Two"]), ["a.Two", "a.Two"].map((key) => `twice in open.json or not in order: ${key}`));
+});
+
+test("German is complete but for open.json, and its own file has only what jaxe.ps1 has not translated, line for line", (context) => {
   const all = { ...english, ...strings };
   const [theirs, own] = [lower(others.de), lower(translations.de)];
-  assert.deepEqual(Object.keys(all).filter((key) => !theirs.has(key.toLowerCase()) && !own.has(key.toLowerCase())), [], "without German");
+  assert.deepEqual(wrongWithOpen(all, new Set([...theirs, ...own]), open.de), []);
+  // The other languages may lack texts. What they list has to be open too. tools/test_launcher_turkish.ps1 looks for what Turkish lacks.
+  for (const [code, list] of Object.entries(open)) {
+    context.diagnostic(`${code}: ${list.length} texts wait for a translation${list.length > 0 ? `: ${list.join(", ")}` : ""}`);
+    if (code === "de") continue;
+    assert.ok(others[code], `${code} is no language of the launcher`);
+    assert.deepEqual(wrongWithOpen(Object.fromEntries(list.filter((key) => key in english).map((key) => [key, ""])), lower(others[code]), list), [], code);
+  }
   assert.deepEqual(Object.keys(translations.de).filter((key) => !(key in all)), [], "without English");
   assert.deepEqual(Object.keys(translations.de).filter((key) => theirs.has(key.toLowerCase())), [], "now in lang-de.ps1: remove them here");
   const lines = (text) => text.split("\n").length;

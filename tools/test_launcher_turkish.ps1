@@ -52,15 +52,28 @@ try {
     }
     Assert-Ui (!$script:uiRows['AddSpotify'] -and $script:uiRows['AddProne']) 'Unexpected community mod rows'
     $dict = $script:i18n[$LangTr]
+    # Texts that wait for a translator are in open.json by language, and the launcher shows their English.
+    $data = "$PSScriptRoot\..\launcher"
+    $open = Get-Content -LiteralPath "$data\src\translations\open.json" -Raw -Encoding UTF8 | ConvertFrom-Json
+    $codes = @{}
+    foreach ($l in (Get-Content -LiteralPath "$data\schema\settings.json" -Raw -Encoding UTF8 | ConvertFrom-Json).languages) { $codes[$l.name] = $l.code }
+    function Test-Open($lang, $key) { $key -in $open.($codes[$lang]) }
+    $still = @($open.($codes[$LangTr]) | Where-Object { $_ -and $dict[$_] })
+    Assert-Ui (!$still.Count) "In open.json and still translated ($($still.Count)) $($still -join ', ')"
+    function Add-Open { foreach ($key in $open.($codes[$LangTr])) { if ($script:i18n.English[$key]) { $dict[$key] = $script:i18n.English[$key] } } }
+    Add-Open
     Assert-Ui ($dict['help.AddLeonida'] -match 'Community License 1.0' -and $dict['help.AddLeonida'] -match 'Geovannisz/leonida-exchange') 'Outdated Leonida credits'
     Assert-Ui (($dict['msg.restoreBundledMod'] -f 'AddProne').Contains('preinstalled\AddProne.zip')) 'Missing offline recovery path'
     foreach ($page in $pFx,$pNr,$pTo) {
         Select-Page $page.Index
         $expected = $dict["nav.$($page.Key)"]
-        Assert-Ui ($expected -and $page.NavText.Text -eq $expected -and $expected -ne $page.Key) "Missing navigation for $($page.Key)"
+        $named = $expected -ne $page.Key -or (Test-Open $LangTr "nav.$($page.Key)")
+        Assert-Ui ($expected -and $page.NavText.Text -eq $expected -and $named) "Missing navigation for $($page.Key)"
     }
-    $missing = @($script:i18n.English.Keys | Where-Object { !$dict[$_] })
-    Assert-Ui (!$missing.Count) "Missing translations ($($missing.Count)) $($missing -join ', ')"
+    # The pages bring more English texts.
+    Add-Open
+    $missing = @($script:i18n.English.Keys | Where-Object { !$dict[$_] -and !(Test-Open $LangTr $_) })
+    Assert-Ui (!$missing.Count) "Neither translated nor in open.json ($($missing.Count)) $($missing -join ', ')"
     function Test-FlareEngine { $true }
     $s.Engine = 'Newest'
     $s.LensEffects = 'Native'
@@ -204,7 +217,7 @@ try {
             $text = @(Get-GuideText $script:capturedDialog.Body)
             $script:capturedDialog.Win.Close()
             $heading = TL "g.$title" $title
-            Assert-Ui ($lang -eq 'English' -or $heading -ne $title) "Untranslated light trigger heading in $lang"
+            Assert-Ui ($lang -eq 'English' -or $heading -ne $title -or (Test-Open $lang "g.$title")) "Untranslated light trigger heading in $lang"
             $start = [array]::IndexOf($text, $heading)
             Assert-Ui ($start -ge 0) "Missing light trigger guide in $lang"
             for ($i = 0; $i -lt $keys.Count; $i++) {
@@ -220,7 +233,7 @@ try {
                         Assert-Ui ($action -match 'half throttle while driving' -and $action -match '50% RT on foot') 'Missing seated or on-foot Light RT instructions'
                     }
                 }
-                else { Assert-Ui ($action -ne $english[$key]) "Untranslated trigger action for $key in $lang" }
+                else { Assert-Ui ($action -ne $english[$key] -or (Test-Open $lang "g.$($english[$key])")) "Untranslated trigger action for $key in $lang" }
             }
         }
     }

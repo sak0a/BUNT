@@ -123,8 +123,14 @@ This writes `schema/settings.json` (defaults, pages, rows, choices, themes, tool
 comes from the engine's `gameinput/mnk.rs` and `padcfg.rs`, so run it after a change to those too. Do not edit those files by hand. English is the fallback for every text a language does not
 have. Texts only this launcher has are in `src/strings/`, one file for each area.
 
-`src/translations/de.json` is written by hand: German for those texts and for what `lang-de.ps1` lacks. A new text needs
-its German there, and one that `lang-de.ps1` got meanwhile has to go; `pnpm test` names both.
+`src/translations/de.json` is written by hand: German for those texts and for what `lang-de.ps1` lacks. One that
+`lang-de.ps1` got meanwhile has to go; `pnpm test` names it.
+
+**An English text is new or says something else?** You do not have to translate it. Put its key into `de` of
+`src/translations/open.json`, in order, and delete the German it had, so that the launchers show the English. A text that
+`lang-tr.ps1` has goes into `tr` the same way. `pnpm test` prints the list and fails for a key that is neither translated
+nor listed, that is both, or that English does not have. It cannot see a changed text that nobody listed.
+[How a translator works it off](PORTING.md#the-window).
 
 New defaults, rows, choices and texts come along by themselves. A change to what a function does has to be made here too;
 the tests above fail until it is.

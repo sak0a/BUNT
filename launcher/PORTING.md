@@ -36,7 +36,7 @@ macOS and on Windows 11. What still needs the real game, a mouse or another PC i
 |---|---|---|---|---|
 | Window, title bar, sidebar | 9506–9670, `launcher/styles.ps1`, `launcher/navigation.ps1`; `winpos.json`, 13542–13599 | `window.rs`, `src/shell` | `winfit` | **Done** |
 | Themes, UI scale | `Set-UiTheme` 8705, `Get-UiScaleWanted` 12743 | `src/theme` | – | **Done**, all eight: *Windows* follows the light or dark apps of Windows. New: two more looks, Glass, which is the default, and Redline, and [themes of your own](THEMES.md) in `themes` |
-| Languages | 7515–7692, `launcher/lang-*.ps1` | `src/locales`, `src/strings`, `src/translations` | `i18n`, `i18n.ts` | **Done**, all eleven, generated. German is complete, with a file of its own for new texts and for what `lang-de.ps1` lacks. The others show those in English |
+| Languages | 7515–7692, `launcher/lang-*.ps1` | `src/locales`, `src/strings`, `src/translations` | `i18n`, `i18n.ts` | **Done**, all eleven, generated. German has a file of its own for new texts and for what `lang-de.ps1` lacks. The others show those in English. What waits for a translator is in `open.json`, see below |
 | Rows, help hints | 9792–10017, `launcher/settings-rows.ps1` | `src/pages`, `src/controls` | – | **Done** |
 | Search | 12375–12618 | `src/state/search.ts` | `search.ts` | **Done** |
 | Help panel | 12620–12739 | `src/shell/inspector.ts` | – | **Done** |
@@ -51,6 +51,9 @@ macOS and on Windows 11. What still needs the real game, a mouse or another PC i
 | ReBAR details | 8969–9155, `Get-RebarDetails` 1097 | `hardware/rebar.rs` | `pcsetup` | **Done** |
 | Discord presence | `Initialize-DiscordPresence` 13207, `launcher/discord.ps1` | `play/discord.rs`, `play/presence.rs` | – | **Done** |
 | Crash questions after a run | 13279–13544 | `reports/crash.rs` | `reports` | **Done** |
+
+**Translating what is open.** `src/translations/open.json` names the texts by language. Take a key, translate its present English (`src/strings`, or `src/locales/en.json`) into `src/translations/de.json` or `release/launcher/lang-*.ps1`, and take it out of the list.
+Then run `pnpm sync` and `pnpm test`, which prints what is left and fails while a key is in both places or in neither.
 
 ## Behind the window
 
