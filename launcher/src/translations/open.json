@@ -4,7 +4,9 @@
     "help.AddAutoUpdate",
     "help.AddLeonida",
     "help.AddProne",
+    "msg.gpuRetry",
     "sw.JAXE_ASTRA_RETICLE_RELAY",
+    "sw.JAXE_GPU_RECOVERY",
     "sw.JAXE_MOTION_DENOISE",
     "tooldesc.Get Custom Radio"
   ],

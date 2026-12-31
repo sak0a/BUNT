@@ -526,7 +526,9 @@ All of these run automatically. To disable one, add its switch below in **System
 
 ### Launch recovery
 
-Keep the launcher open during Play. Three distinct log samples with at least 1,500 draws per frame qualify a local graphics snapshot, even if the game crashes later. This is a rendering heuristic. A failed launch with boot records and no qualifying sample can offer those choices once on the next Play. The launcher checks the engine, title, save profile, GPU and Advanced switches. Tune, benchmarks and multiplayer are excluded. Only the startup and trailing log samples are checked. Recovery uses `settings-recovery.ini` for F10 and the same saves. The next normal Play uses your own settings.
+Keep the launcher open during Play. Three distinct log samples with at least 1,500 draws per frame qualify a local graphics snapshot, even if the game crashes later, but not if the graphics card stopped responding. This is a rendering heuristic. A failed launch with boot records and no qualifying sample can offer those choices once on the next Play. The launcher checks the engine, title, save profile, GPU and Advanced switches. Tune, benchmarks and multiplayer are excluded. The whole log is searched for these samples. Recovery uses `settings-recovery.ini` for F10 and the same saves. The next normal Play uses your own settings.
+
+**After the graphics card stopped responding,** the next Play with the same settings asks once, within 24 hours, whether to start with 30 FPS, no generated frames and none of the trials you turned on in Advanced switches. What you turned off there stays off. A no is remembered as well. It says nothing if you play that way already, or if Advanced sets a frame rate or a generator. It cannot bring back progress you had not saved. `JAXE_GPU_RECOVERY=0` in Advanced switches turns the question off.
 
 ## Saves and backups
 

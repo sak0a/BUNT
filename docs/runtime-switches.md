@@ -314,6 +314,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_GPU_BCPACK` | [gpu_decode.rs](../crates/jaxe-gpu/src/gpu_decode.rs) |
 | `JAXE_GPU_ERROR` | [rebar.rs](../crates/jaxe-gpu/src/rebar.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_GPU_PROFILE_SHOWN` | [perf.rs](../crates/jaxe-gpu/src/overlay/perf.rs), [threads.rs](../crates/jaxe-gpu/src/overlay/threads.rs), [jaxe.ps1](../release/jaxe.ps1) |
+| `JAXE_GPU_RECOVERY` | [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_GPU_TIMING` | [city_screen.rs](../crates/jaxe-gpu/src/city_screen.rs), [host.rs](../crates/jaxe-gpu/src/host.rs), [submitahead.rs](../crates/jaxe-gpu/src/submitahead.rs) |
 | `JAXE_GPU_UPLOAD` | [radeon.rs](../crates/jaxe-gpu/src/cardmem/radeon.rs), [host.rs](../crates/jaxe-gpu/src/host.rs), [legacy_gpu.rs](../crates/jaxe-gpu/src/legacy_gpu.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_GPU_WORK_REDUCTION` | [subrender.rs](../apps/jaxe/src/subrender.rs), [gpu_cost.rs](../crates/jaxe-gpu/src/gpu_cost.rs), [host.rs](../crates/jaxe-gpu/src/host.rs), [lighting.rs](../crates/jaxe-gpu/src/lighting.rs) |
