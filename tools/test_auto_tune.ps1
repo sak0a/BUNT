@@ -106,9 +106,10 @@ try {
     [IO.File]::WriteAllText("$Root\version.txt", '2026.12.22.1')
     Read-Form
     $s.SmoothOnce = '6'
+    # Earlier launchers recorded GPU commands on the first AMD Play and left this file.
     $marker = Join-Path $Root 'logs\dred-once'
-    1..3 | ForEach-Object {
-        if ((Get-Launch $hw $s).Env.JAXE_D3D12_DRED -or (Test-Path -LiteralPath $marker)) { throw 'Preview spent first AMD run' }
+    foreach ($forGame in $false,$true) {
+        if ((Get-Launch $hw $s -ForGame:$forGame).Env.JAXE_D3D12_DRED) { throw 'GPU commands recorded without a request' }
     }
     # A previous Play enables settings sync. F10 also changed a detail value.
     Set-Content -LiteralPath "$dir\settings.ini" -Value @('frame_rate = 30','lod_scale = 0.5')
@@ -122,7 +123,7 @@ try {
     $readings = [Collections.Queue]::new(@(45,65))
     Invoke-Tune 60 | Out-Null
     if ($runs.Count -ne 2) { throw 'Expected two Tune launches' }
-    if ((Test-Path -LiteralPath $marker) -or $env:JAXE_D3D12_DRED) { throw 'Tune used the first AMD capture' }
+    if ($env:JAXE_D3D12_DRED) { throw 'Tune recorded GPU commands' }
     foreach ($run in $runs) {
         if (!($run -match '^release=2026\.12\.22\.1 mode=tune startedUtc=\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$')) {
             throw 'Tune did not record its launch release, mode and UTC time'
@@ -188,7 +189,6 @@ try {
     try { Start-Game $s $hw | Out-Null; throw 'Expected launch failure' }
     catch { if ($_.Exception.Message -ne 'Simulated launch failure') { throw } }
     finally { $script:failStart = $false }
-    if (Test-Path -LiteralPath $marker) { throw 'Failed launch spent first AMD run' }
     $history = "$Root\logs\launcher\play-history.csv"
     $failed = @(Import-Csv -LiteralPath $history)
     if ($failed.Count -ne 1 -or $failed[0].State -ne 'failed') { throw 'Lost failed launch or recorded a Tune step' }
@@ -203,7 +203,7 @@ try {
     }
     $xt.Text = $xt.Text.Replace(';JAXE_RELEASE=2026.01.01.1','')
     'PASS Play report survives a package update and ignores Advanced release overrides'
-    if ((Test-Path Env:JAXE_D3D12_DRED) -or (Test-Path -LiteralPath $marker)) { throw 'Advanced DRED opt-out ignored' }
+    if (Test-Path Env:JAXE_D3D12_DRED) { throw 'Advanced DRED opt-out ignored' }
     if ($env:JAXE_FRAME_TRACE -ne '1') { throw 'Advanced trace switch did not reach Play' }
     $xt.Text = $xt.Text.Replace(';JAXE_FRAME_TRACE=1',';JAXE_FRAME_TRACE=0')
     Read-Form
@@ -212,8 +212,9 @@ try {
     $xt.Text = $xt.Text.Replace(';JAXE_D3D12_DRED=0;JAXE_FRAME_TRACE=0','')
     Read-Form
     Start-Game $s $hw | Out-Null
-    if ('JAXE_D3D12_DRED=1' -notin $runs[-1] -or !(Test-Path -LiteralPath $marker) -or
-        $env:JAXE_CULL_TRACE -or $env:JAXE_UPLOAD_JOURNAL) { throw 'First AMD game must use DRED alone' }
+    if ((Test-Path Env:JAXE_D3D12_DRED) -or ($runs[-1] -match '^JAXE_D3D12_DRED=') -or (Test-Path -LiteralPath $marker) -or
+        $env:JAXE_CULL_TRACE -or $env:JAXE_UPLOAD_JOURNAL) { throw 'First AMD Play recorded GPU data without a request' }
+    'PASS first Play on a Radeon records no GPU data'
     if ($env:JAXE_QUICKSAVE -ne '1') { throw 'Normal Play did not enable story hotkeys' }
     if (Test-Path Env:JAXE_FRAME_TRACE) { throw 'Play did not restore automatic capture after removing the override' }
     $played = @(Import-Csv -LiteralPath $history)
@@ -236,7 +237,7 @@ try {
     $s.StreamBudget = "Game's own (6236 MB)"
     foreach ($attempt in 1..3) {
         Start-Game $s $hw | Out-Null
-        if ($env:JAXE_D3D12_DRED) { throw 'Repeated automatic DRED' }
+        if ($env:JAXE_D3D12_DRED) { throw 'Automatic DRED' }
         if ('JAXE_MEMORY_AUTO=0' -notin $runs[-1] -or 'JAXE_STREAM_AUTO=0' -notin $runs[-1]) {
             throw "Lost manual memory settings on Play $attempt"
         }
@@ -387,6 +388,13 @@ try {
         if (!$env:JAXE_D3D12_DRED -or !$env:JAXE_CULL_TRACE -or !$env:JAXE_UPLOAD_JOURNAL -or $s[$mode] -ne 'On') {
             throw "Changed persistent $mode"
         }
+        # The engine takes any value for on, so a zero must not reach it.
+        $own = $xt.Text
+        $xt.Text += ';JAXE_D3D12_DRED=0'
+        Read-Form
+        Start-Game $s $hw | Out-Null
+        if (Test-Path Env:JAXE_D3D12_DRED) { throw "Advanced DRED opt-out ignored with $mode" }
+        $xt.Text = $own
         $boxes[$mode] = 'Off'
         Read-Form
     }

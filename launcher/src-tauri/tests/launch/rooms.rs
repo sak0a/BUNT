@@ -85,7 +85,6 @@ pub fn make(pc: &Hardware) -> Rooms {
         ("bin/shader-replace-rx6000/test.dxil", "shader"),
         ("bin/jaxe-rx6000.ver", " 3\r\n"),
         ("vise-patched/vise_core.dll", ""),
-        ("logs/dred-once", ""),
         ("bench/card-times", ""),
     ];
     rooms.add(false, &rooms_own);

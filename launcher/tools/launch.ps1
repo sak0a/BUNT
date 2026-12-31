@@ -118,7 +118,7 @@ foreach ($line in ($json | Select-Object -Skip 1)) {
         # In quotes: an if without a result is left out of a list.
         $lines.Add((@(
             'plan', $neural, $engine, $lens, (Join-Table $l.Env $l.Env.Keys), ($l.Cmd -join $part),
-            (Join-Table $l.Game ($l.Game.Keys | Sort-Object)), $l.Summary, "$opti", "$suite", $l.Release, $l.FirstDred, $l.CaptureOnce,
+            (Join-Table $l.Game ($l.Game.Keys | Sort-Object)), $l.Summary, "$opti", "$suite", $l.Release, $l.CaptureOnce,
             $l.CpuPolicy, "$($l.FlickerEngine)", $l.NvidiaMeshAvailable, $l.LightingAvailable, $l.LightingDefault,
             ($l.LightingConflicts -join $part), [bool]$l.Nvidia4GB, $l.AutoDlss, "$($s['_Bench'])", "$first", "$preview", "$dry") -join $field))
     } catch { $lines.Add(('error', $neural, "$_" -join $field)) }

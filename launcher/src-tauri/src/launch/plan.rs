@@ -127,7 +127,7 @@ pub fn plan(
     d.frame_warp();
     d.radeon_defaults();
     d.memory_and_threads();
-    let (first_dred, capture_once) = d.diagnostics();
+    let capture_once = d.diagnostics();
     d.frame_rates();
     d.shader_translation();
     let release = d.content_and_looks();
@@ -152,7 +152,6 @@ pub fn plan(
         summary: d.summary(&lighting, &cpu_policy, menus) + &d.support(),
         cmd,
         release,
-        first_dred,
         capture_once,
         cpu_policy,
         flicker_engine: lighting.engine.to_owned(),

@@ -17,7 +17,6 @@
   "msg.benchSave": "Benchmark stopped. Could not prepare save SARC0015. Extract the full release including bench\\save to a writable folder and check the game folder.",
   "start.noBackup": "Save backup failed: {0}",
   "start.noCopy": "Could not save launcher settings: {0}",
-  "start.noDredMark": "Could not record the first DRED launch: {0}",
   "start.captureStays": "Could not reset one-game diagnostics: {0}",
   "start.lines": "{0}",
   "start.launcherError": "The launcher hit an error:\n\n{0}",

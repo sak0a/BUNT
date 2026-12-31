@@ -212,13 +212,6 @@ impl Launch {
         if self.repeatable {
             let _ = recipe::save(ctx, &self.settings, &self.hardware, &self.engine_hash);
         }
-        if self.plan.first_dred && has(&self.env, "JAXE_D3D12_DRED") {
-            let mark = install.logs().join("dred-once");
-            let marked = files::write_whole(&mark, self.stamp.as_bytes());
-            warn(ui, marked.map_err(Stop::from), |why| {
-                text!("start.noDredMark", &why)
-            });
-        }
         if self.plan.capture_once {
             warn(ui, super::save(ctx, &[("CrashData", "Off")]), |why| {
                 text!("start.captureStays", &why)

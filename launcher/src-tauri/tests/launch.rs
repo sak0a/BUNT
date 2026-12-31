@@ -33,7 +33,7 @@ use rooms::{Room, Rooms};
 /// Between the parts of a result, and inside a part.
 const FIELD: char = '\u{1e}';
 const PART: char = '\u{1f}';
-const FIELDS: [&str; 23] = [
+const FIELDS: [&str; 22] = [
     "engine",
     "lens effects",
     "env",
@@ -43,7 +43,6 @@ const FIELDS: [&str; 23] = [
     "opti",
     "amdnr",
     "release",
-    "first dred",
     "capture once",
     "cpu policy",
     "flicker engine",
@@ -107,6 +106,10 @@ const WITHOUT_EFFECT: &[(&str, &[&str])] = &[
     (
         "hidden: Get-Launch takes both as Off",
         &["AmdNrOtterRR", "AmdNrRayRegen"],
+    ),
+    (
+        "the step of the saved settings, which only reading them looks at",
+        &["SmoothOnce"],
     ),
     (
         "without a use in jaxe.ps1",
@@ -246,7 +249,6 @@ fn here(ctx: &Ctx, pcs: &[Hardware], case: &Case) -> Fields {
         opti,
         amdnr,
         release,
-        first_dred,
         capture_once,
         cpu_policy,
         flicker_engine,
@@ -290,7 +292,6 @@ fn here(ctx: &Ctx, pcs: &[Hardware], case: &Case) -> Fields {
         opti.unwrap_or_default(),
         amdnr.as_ref().map(table).unwrap_or_default(),
         release,
-        boolean(first_dred),
         boolean(capture_once),
         cpu_policy,
         flicker_engine,

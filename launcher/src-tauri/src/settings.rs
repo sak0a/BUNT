@@ -120,6 +120,7 @@ impl Settings {
             s.set("Profile", "Auto");
         }
         s.set("ShowUltraPill", "Off");
+        // Only a marker by now. An older launcher replaces saved settings where it finds a lower one.
         let step = s.get("SmoothOnce");
         if !step.bytes().all(|b| b.is_ascii_digit()) || !step.parse::<u32>().is_ok_and(|n| n >= 6) {
             s.set("SmoothOnce", "6");

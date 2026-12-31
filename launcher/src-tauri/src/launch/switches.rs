@@ -191,17 +191,13 @@ impl Draft<'_> {
         }
     }
 
-    /// Crash data and debug mode. Returns whether a request that holds for one start is due: summaries and shader
-    /// preparation make a plan too, but only Play can spend it, once the game runs.
-    pub fn diagnostics(&mut self) -> (bool, bool) {
+    /// Crash data and debug mode. Returns whether crash data is asked for one game: summaries and shader preparation make
+    /// a plan too, but only Play can spend that, once the game runs. Nothing else records what the card does, not even the
+    /// first Play: it costs frames, and that game can last for hours. After a GPU crash the question about it offers this.
+    pub fn diagnostics(&mut self) -> bool {
         let (s, e) = (&self.s, &mut self.e);
-        let play = self.run == Run::Play;
-        let first = play
-            && self.hw.is_amd
-            && s.is("SmoothOnce", "6")
-            && !self.install.logs().join("dred-once").exists();
-        let once = play && s.is("CrashData", "Next game");
-        if first || once || s.on("CrashData") {
+        let once = self.run == Run::Play && s.is("CrashData", "Next game");
+        if once || s.on("CrashData") {
             e.set("JAXE_D3D12_DRED", 1);
         }
         if s.on("DebugMode") {
@@ -219,7 +215,7 @@ impl Draft<'_> {
         if let "top right" | "bottom left" | "bottom right" = corner.as_str() {
             e.set("JAXE_PERF_CORNER", corner.replace(' ', "-"));
         }
-        (first, once)
+        once
     }
 
     /// Texture filtering, V-Sync, and the frame rates outside play.

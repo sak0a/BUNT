@@ -714,7 +714,7 @@ function Load-Settings {
     $s.ShowUltraPill = 'Off'
     # Earlier migrations replaced saved graphics settings. Defaults already fill
     # missing keys. Keep valid choices even if an old file lacks the step marker.
-    # Step 6 still requests DRED on the first AMD launch.
+    # Step 6 is only the marker now. An older launcher replaces saved settings where it finds a lower one.
     if ($s.SmoothOnce -notmatch '^\d+$' -or [int]$s.SmoothOnce -lt 6) {
         $s.SmoothOnce = '6'
         if ($NoGui -and (Test-Path -LiteralPath $script:Ini)) { Save-Settings $s }
@@ -2284,10 +2284,9 @@ function Get-Launch($hw, $s, [switch]$ForGame, $Menus) {
     if ($hw.RamGB -ge 23) { $e.JAXE_LAZY_COMPUTE = 0 }
     # Summaries, settings sync and shader compilation call Get-Launch too.
     # Only Start-Game can spend a one-shot request, after process creation.
-    $firstDred = $ForGame -and $hw.IsAMD -and $s.SmoothOnce -eq '6' -and
-        !(Test-Path -LiteralPath (Join-Path $Root 'logs\dred-once'))
     $captureOnce = $ForGame -and $s.CrashData -eq 'Next game'
-    if ($firstDred -or $captureOnce -or $s.CrashData -eq 'On') { $e.JAXE_D3D12_DRED = 1 }
+    # Only on request: it costs frames, and the first Play can last for hours. After a GPU crash the crash dialog offers it.
+    if ($captureOnce -or $s.CrashData -eq 'On') { $e.JAXE_D3D12_DRED = 1 }
     # Debug mode (heavy, for reporting a new problem, crash or not): every diagnostic a release exe has. Debug-level log
     # (pipelines, blobs, drops by reason, memory), crash data, what each pass took on the card, the performance log, and
     # every thread's stack at 2, 10 and 30 minutes. Costs frames; the player's Extra still wins.
@@ -2753,7 +2752,7 @@ function Get-Launch($hw, $s, [switch]$ForGame, $Menus) {
     }
     if ($s.GraphicsDriver -like 'RADV*') { $sum += ', RADV not available (DX12)' }
     $l = [pscustomobject]@{ Env = $e; Cmd = $cmd; Game = $game; Summary = $sum; GpuProfile = $gpuProfile; Nvidia4GB = $nv4; AutoDlss = ($up -eq 'DLSS'); Opti = $opti; AmdNr = $amdnr; Release = $release
-        FirstDred = $firstDred; CaptureOnce = $captureOnce; CpuPolicy = $cpuPolicy
+        CaptureOnce = $captureOnce; CpuPolicy = $cpuPolicy
         FlickerEngine = $flickerEngine; NvidiaMeshAvailable = $nvidiaMeshAvailable
         LightingAvailable = $lightingAvailable; LightingDefault = $lightingDefault; LightingConflicts = $lightingConflicts }
     Set-FrameGenKey $l
@@ -6350,11 +6349,7 @@ function Start-Game($s, $hw, [string]$TuneInput, [switch]$Review, [switch]$Repla
         $Exe -eq $ExeMain -and !$l.Env.JAXE_DATA_DIR -and !$script:Rx6700Test -and !$script:MeshGuardTest -and !$script:MeshLaneTest) {
         try { Save-PlayRecipe $s $hw $engineHash } catch { Write-Verbose $_ }
     }
-    # Keep tracking the child even if writing a marker or updating the UI fails.
-    if ($l.FirstDred -and $env:JAXE_D3D12_DRED) {
-        try { [IO.File]::WriteAllText((Join-Path $Root 'logs\dred-once'), $stamp) }
-        catch { Write-Warning "Could not record the first DRED launch: $_" }
-    }
+    # Keep tracking the child even if updating the UI or the settings fails.
     if ($l.CaptureOnce) {
         $s.CrashData = 'Off'
         $savedSettings.CrashData = 'Off'
@@ -9005,7 +9000,7 @@ $help = @{
     RayTracing     = "The game's ray-traced lighting, reflections and shadows. Not a launcher choice: with it off the lighting turns black.`nOn: the game's own. Off: runs the Series S profile, the game's own mode without ray tracing (fastest, a little less detail).`nProfile: On with High end (Series X), Off with Low end (Series S)."
     DebugMode      = "For reporting a new problem (crash or not): the game writes everything it can into its log (what each part of the frame cost on the card, pipelines, memory, dropped draws, crash data, every thread's state at 2, 10 and 30 minutes). Slower and big logs: turn it on, play until the problem shows, close the game and send the logs (Tools > Save Logs). Turn it off for normal play."
     CrashReports   = "After a crash, the launcher can send a crash report to the developers of this BUNT build: the newest logs and settings (what you were doing, why it crashed, this PC's graphics card, processor and memory), with your user name, the PC's name and network addresses taken out.`nAsk prompts when the game crashes, or the next time you open the launcher if it was closed. Always sends without asking. Never only offers to save the logs to your desktop."
-    CrashData      = "Record GPU commands and capture extra data for a driver crash. This can lower FPS and create large files. Next game resets to Off as soon as the game starts. On keeps recording each time. The first AMD launch may record commands alone.`nTools > Save Logs keeps GPU captures in the full desktop ZIP."
+    CrashData      = "Record GPU commands and capture extra data for a driver crash. This can lower FPS and create large files. Next game resets to Off as soon as the game starts. On keeps recording each time.`nTools > Save Logs keeps GPU captures in the full desktop ZIP."
     HdrPaperWhite  = "With HDR on: how bright menus, the HUD and white paper-like surfaces are, in nits. Raise it if the picture looks dim next to Windows; lower it in a dark room."
     PauseFps = "Maximum frame rate while paused or in the map and settings. Off keeps the game limit."
     LoadingFps = "Maximum frame rate during preload or while waiting for the local player. Off keeps the game limit."

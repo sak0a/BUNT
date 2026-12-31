@@ -78,7 +78,7 @@ function Backup-LaunchSave { }
 # The plan of a start and the game's settings of a preview come with the case.
 function Get-Launch {
     $l = @{ Env = (Get-Table $case.env); Cmd = @($case.cmd); Game = (Get-Table $case.game); Summary = $case.summary; Release = $case.release
-        CpuPolicy = $case.policy; CaptureOnce = $case.capture; FirstDred = $false; Opti = $null; AmdNr = $null }
+        CpuPolicy = $case.policy; CaptureOnce = $case.capture; Opti = $null; AmdNr = $null }
     [pscustomobject]$l
 }
 function Start-Process {

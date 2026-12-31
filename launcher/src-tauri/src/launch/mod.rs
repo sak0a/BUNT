@@ -128,7 +128,6 @@ pub struct Plan {
     /// `$true` is `True`, a `$null` is missing.
     pub amdnr: Option<Pairs>,
     pub release: String,
-    pub first_dred: bool,
     pub capture_once: bool,
     pub cpu_policy: String,
     pub flicker_engine: String,

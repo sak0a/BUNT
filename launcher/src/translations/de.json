@@ -1300,7 +1300,6 @@
   "start.lines": "{0}",
   "start.noBackup": "Sicherung des Saves fehlgeschlagen: {0}",
   "start.noCopy": "Launcher-Einstellungen konnten nicht gespeichert werden: {0}",
-  "start.noDredMark": "Der erste DRED-Start konnte nicht vermerkt werden: {0}",
   "start.noEngine": "bin\\jaxe.exe fehlt in {0}.\nEin Virenschutz hat sie vielleicht in Quarantäne verschoben. Lass den Schutz an und sieh in seinem Verlauf nach.\n\nFühre das Setup dieser Version erneut aus, um die Datei zurückzuholen. Wenn du die ZIP verwendest, kopiere bin\\jaxe.exe aus der ZIP dieser Version.",
   "start.noGame": "Wähle zuerst den Spielordner (den mit MicrosoftGame.Config und der .exe des Spiels).",
   "start.noLighting": "Die Shader für die Radeon-Beleuchtung fehlen. Entpacke das vollständige Release einschließlich bin\\shader-replace\\radeon-lighting, oder setze JAXE_RADEON_LIGHTING=0 unter „Erweiterte Schalter“, um ohne den Fix zu spielen.",

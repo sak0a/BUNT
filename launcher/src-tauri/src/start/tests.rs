@@ -221,6 +221,56 @@ fn switches(test: &Test, card: &Hardware, extra: &str) -> BTreeMap<String, Strin
         .collect()
 }
 
+/// The first game after an installation can last for hours, and to record what the card does costs frames. So only a
+/// request turns that on, for one game or for all.
+#[test]
+fn a_first_play_records_no_crash_data_and_next_game_records_it_once() {
+    const NAMES: [&str; 3] = ["JAXE_D3D12_DRED", "JAXE_CULL_TRACE", "JAXE_UPLOAD_JOURNAL"];
+    for (gpu, generation, gb) in [
+        ("AMD Radeon RX 9070 XT", Gen::Rdna4, 16),
+        ("AMD Radeon RX 6600", Gen::Rdna2, 8),
+        ("NVIDIA GeForce RTX 4070", Gen::Other, 12),
+    ] {
+        let test = place(&format!("start-crash-data-{generation:?}"));
+        recorder(&test, 0);
+        let card = card(gpu, generation, gb);
+        let play = |extra| {
+            let sent = switches(&test, &card, extra);
+            NAMES.map(|name| sent.get(name).is_some_and(|value| !value.is_empty()))
+        };
+        // As a new installation has them.
+        assert!(test.settings().is("SmoothOnce", "6") && test.settings().is("CrashData", "Off"));
+        assert_eq!(play(""), [false; 3], "{gpu}: the first Play");
+        assert_eq!(play(""), [false; 3], "{gpu}");
+        assert!(!test.install.logs().join("dred-once").exists(), "{gpu}");
+
+        test.change(&[("CrashData", "Next game")]).unwrap();
+        // What only shows or prepares, a step of Tune and a lap do not spend it.
+        for run in [Run::Preview, Run::Tune, Run::Bench { custom: false }] {
+            let plan = plans::plan(&test.ctx, &card, &test.settings(), run, None);
+            assert!(
+                plan.env.text(NAMES[0]).is_empty() && !plan.capture_once,
+                "{gpu}: {run:?}"
+            );
+        }
+        assert_eq!(play(""), [true; 3], "{gpu}: Next game");
+        assert!(test.settings().is("CrashData", "Off"), "{gpu}");
+        assert_eq!(play(""), [false; 3], "{gpu}: the game after it");
+
+        for key in ["CrashData", "DebugMode"] {
+            test.change(&[(key, "On")]).unwrap();
+            assert_eq!(play(""), [true; 3], "{gpu}: {key}");
+            assert_eq!(play(""), [true; 3], "{gpu}: {key} stays");
+            // The engine takes any value for on, so this one must not be sent.
+            assert!(
+                !play("JAXE_D3D12_DRED=0")[0],
+                "{gpu}: {key}, turned off by hand"
+            );
+            test.change(&[(key, "Off")]).unwrap();
+        }
+    }
+}
+
 /// A window in front of the game would hold a lap at the player's 15 FPS.
 #[test]
 fn a_benchmark_keeps_its_speed_behind_another_window() {
