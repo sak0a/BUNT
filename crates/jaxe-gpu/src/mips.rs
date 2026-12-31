@@ -1032,18 +1032,35 @@ pub fn not_read(len: u64) {
 /// the value of the memory field) on. The title's read is issued with this
 /// address. It is a write-only destination until completion. A reused
 /// block can contain earlier bytes, so each successful storage request
-/// must replace its entire held range, zeroing any short tail. Never null: for a
+/// must replace its entire held range, zeroing any short tail. For a
 /// handle not known, or with no open change, the bytes are dropped when they
-/// have landed (counted, said once).
-pub fn read_into(handle: u64, offset: u64, len: u64) -> *mut u8 {
+/// have landed (counted, said once). None where there is no memory left: the
+/// caller makes no read, and the change goes on without its levels, as after
+/// a failed one.
+pub fn read_into(handle: u64, offset: u64, len: u64) -> Option<*mut u8> {
     if len == 0 {
-        return std::ptr::NonNull::<u8>::dangling().as_ptr();
+        return Some(std::ptr::NonNull::<u8>::dangling().as_ptr());
     }
-    add(READS, 1);
-    add(READ_BYTES, len);
     // Keep allocation outside the registry. Storage owns the writes and
     // completes the whole held range before a successful read can be used.
-    let memory = Memory::for_read(len as usize);
+    let Some(memory) = Memory::for_read(len as usize) else {
+        premise(UNLANDED, || {
+            format!(
+                "no memory for a read of {len:#x} bytes into handle {handle:#x}: its levels are not uploaded"
+            )
+        });
+        // As a read that failed: such a growth is made again after a pause.
+        with_mips(|m| {
+            if let Ok(r) = mip_record(m, handle)
+                && let Some(c) = r.changes.back_mut().filter(|c| !c.issued && !c.found)
+            {
+                (c.read, c.short) = (true, true);
+            }
+        });
+        return None;
+    };
+    add(READS, 1);
+    add(READ_BYTES, len);
     with_mips(|m| {
         let mut check = None;
         let change = match mip_record(m, handle) {
@@ -1121,7 +1138,7 @@ pub fn read_into(handle: u64, offset: u64, len: u64) -> *mut u8 {
             },
         );
         BUFFERS.fetch_add(1, Relaxed);
-        at
+        Some(at)
     })
 }
 
@@ -1139,9 +1156,11 @@ fn a_mip_read_stays_registered_until_both_parts_land() {
         shifted: false,
         content: None,
     });
-    assert!(!read_into(handle, 0, 0).is_null());
+    assert!(read_into(handle, 0, 0).is_some());
     assert!(!reads_pending(handle));
-    let at = read_into(handle, 0, 64) as usize;
+    let at = read_into(handle, 0, 64).unwrap() as usize;
+    // One without memory is left out: the change waits for the other alone.
+    assert!(read_into(handle, 0, isize::MAX as u64).is_none());
     issued(handle);
     let first = destination(at, 32);
     let last = destination(at + 32, 32);
@@ -4826,7 +4845,7 @@ mod incomplete_growth_tests {
             c.hosted = Some(hosted);
             r.range.size
         });
-        let at = read_into(handle, 0, size) as usize;
+        let at = read_into(handle, 0, size).unwrap() as usize;
         issued(handle);
         landed(destination(at, size as usize), ok);
     }
@@ -4882,6 +4901,32 @@ mod incomplete_growth_tests {
             assert_eq!(lacking_at(before + pause - 1), None, "again at once, not after {pause} ms");
             let again = Lacking { handle, texinfo: 0, first: 1 };
             assert_eq!(lacking_at(after + pause), Some(again), "not again after {pause} ms");
+        }
+        release(handle);
+    }
+
+    /// Windows had no memory for the bytes of one read, so the title makes none.
+    #[test]
+    fn a_growth_without_memory_for_a_read_is_made_again_after_a_pause() {
+        if crate::host::test_card::apart() {
+            return;
+        }
+        let handle = handed_out(9, 2);
+        end(handle, all(2..LEVELS));
+        for pause in [100, 200] {
+            let before = crate::host::now_ms();
+            set_levels(handle, 1);
+            with_mips(|m| {
+                let r = record_in(&mut m.slots, handle).unwrap();
+                let c = r.changes.back_mut().unwrap();
+                c.hosted = Some(crate::texevents::test_loaded(c.shape.as_ref().unwrap(), None));
+            });
+            assert!(read_into(handle, 0, isize::MAX as u64).is_none());
+            issued(handle);
+            assert!(at_rest(handle), "waits for a read that nobody made");
+            assert_eq!((shown(handle).0, shown(handle).1), (2, true), "swapped for one with a hole");
+            assert_eq!(lacking_at(before + pause - 1), None);
+            assert_eq!(lacking_at(u64::MAX).map(|l| l.first), Some(1), "given up");
         }
         release(handle);
     }

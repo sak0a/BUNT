@@ -3,6 +3,7 @@
 //! Reused bytes are initialized but private until storage replaces every
 //! successful range (including the zero tail of a short read).
 
+use std::alloc::{Layout, alloc_zeroed};
 use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
 use std::sync::{Arc, Mutex, OnceLock};
@@ -68,7 +69,8 @@ impl Block {
         }
     }
 
-    fn new(capacity: usize, demand_zero: bool) -> Self {
+    /// None where there is no memory left for it.
+    fn new(capacity: usize, demand_zero: bool) -> Option<Self> {
         Self::allocate(capacity, demand_zero, Self::try_virtual)
     }
 
@@ -94,19 +96,22 @@ impl Block {
         capacity: usize,
         demand_zero: bool,
         reserve: impl FnOnce(usize) -> Option<Self>,
-    ) -> Self {
+    ) -> Option<Self> {
         if demand_zero
             && capacity >= LARGE
             && let Some(pages) = reserve(capacity)
         {
-            return pages;
+            return Some(pages);
         }
-        let at = Box::into_raw(vec![0u8; capacity].into_boxed_slice()).cast::<u8>();
-        Self {
+        let layout = Layout::array::<u8>(capacity).ok()?;
+        assert_ne!(capacity, 0);
+        // SAFETY: the layout, a boxed slice's as `drop` takes it, is not empty.
+        let at = unsafe { alloc_zeroed(layout) };
+        (!at.is_null()).then(|| Self {
             at,
             capacity,
             virtual_pages: false,
-        }
+        })
     }
 }
 
@@ -285,7 +290,8 @@ pub(super) struct Memory {
 }
 
 impl Memory {
-    pub(super) fn for_read(len: usize) -> Arc<Self> {
+    /// None where there is no memory left for it.
+    pub(super) fn for_read(len: usize) -> Option<Arc<Self>> {
         #[cfg(feature = "diagnostics")]
         let mut timing = crate::mip_trace::span(crate::mip_trace::Kind::Heap, len as u64);
         let opts = options();
@@ -295,10 +301,10 @@ impl Memory {
             .filter(|_| (MIN..=MAX).contains(&len))
             .and_then(|lock| lock.try_lock().ok()?.take(len));
         let reused = spare.is_some();
-        let block = spare.unwrap_or_else(|| {
+        let block = spare.or_else(|| {
             let demand_zero = opts.demand_zero && jaxe_shader::emit::rdna4::allow_mip_demand_zero();
             Block::new(len, demand_zero)
-        });
+        })?;
         if opts.pool.is_some() || opts.demand_zero {
             let counter = if reused {
                 &REUSES
@@ -320,11 +326,11 @@ impl Memory {
                 Kind::Heap
             });
         }
-        Arc::new(Self {
+        Some(Arc::new(Self {
             block: Some(block),
             len,
             reused,
-        })
+        }))
     }
 
     pub(super) fn at(&self) -> *mut u8 {
@@ -368,7 +374,8 @@ mod tests {
         ] {
             let block = Block::allocate(len, enabled, |n| {
                 if fail { None } else { Block::try_virtual(n) }
-            });
+            })
+            .unwrap();
             assert_eq!(block.virtual_pages, expect_virtual);
             if expect_virtual {
                 assert_eq!(block.at as usize % 4096, 0);
@@ -384,7 +391,7 @@ mod tests {
     fn large_mip_reads_are_zeroed_and_live_through_the_last_hold() {
         let len = LARGE + 1;
         let read = Arc::new(Memory {
-            block: Some(Block::new(len, true)),
+            block: Block::new(len, true),
             len,
             reused: false,
         });
@@ -402,7 +409,7 @@ mod tests {
     fn reuse_selects_smallest_fit_and_accounts_for_real_capacity() {
         let mut pool = Pool::new(ROOM);
         for len in [LARGE, LARGE + 128] {
-            assert!(pool.put(Block::new(len, true)).is_ok());
+            assert!(pool.put(Block::new(len, true).unwrap()).is_ok());
         }
         assert!(pool.take(LARGE / 2).is_none());
         assert!(pool.take(LARGE + 129).is_none());
@@ -416,7 +423,7 @@ mod tests {
         assert!(pool.put(active).is_err());
         assert!(pool.take(LARGE).is_none());
         assert!(pool.trim(ROOM, Instant::now()).is_empty());
-        assert!(pool.put(Block::new(MIN, false)).is_ok());
+        assert!(pool.put(Block::new(MIN, false).unwrap()).is_ok());
         drop(pool.trim(ROOM, pool.last_use + IDLE));
         assert_eq!(pool.bytes, 0);
     }
@@ -431,9 +438,9 @@ mod tests {
         }
         let mut pool = Pool::with_policy(ROOM, true);
         let now = pool.last_use;
-        assert!(pool.put(Block::new(MIN, false)).is_ok());
+        assert!(pool.put(Block::new(MIN, false).unwrap()).is_ok());
         let held = pool.take(MIN).unwrap();
-        assert!(pool.put(Block::new(MIN, false)).is_ok());
+        assert!(pool.put(Block::new(MIN, false).unwrap()).is_ok());
         let low = Some((8 << 30, 2500 << 20));
         assert!(pool.trim(low, now).is_empty());
         assert_eq!(pool.bytes, MIN);
@@ -460,8 +467,8 @@ mod tests {
         let mut pool = Pool::new(ROOM);
         assert_eq!(pool.limit, LIMIT);
         pool.limit = MIN;
-        assert!(pool.put(Block::new(MIN, false)).is_ok());
-        assert!(pool.put(Block::new(MIN, false)).is_err());
+        assert!(pool.put(Block::new(MIN, false).unwrap()).is_ok());
+        assert!(pool.put(Block::new(MIN, false).unwrap()).is_err());
         assert_eq!(pool.bytes, MIN);
         assert_eq!(limit(Some((3 << 30, 8 << 30))), LIMIT / 4);
         assert_eq!(limit(Some((8 << 30, 3 << 30))), LIMIT / 4);
