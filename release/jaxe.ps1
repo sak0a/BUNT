@@ -5540,6 +5540,41 @@ function Set-FlickerPlan($hw, $s, $launch) {
 # game starts before the launcher observes the exit. Never store Extra or paths.
 # Only ordinary Play on a matching engine, game, GPU and save profile.
 # Keep paths, user switches and personal information out of the snapshot.
+# What a start after a hang of the graphics card goes with: 30 FPS, no generated frames, and none of the trials that the
+# player turned on in Advanced. What is turned off there stays off, and a list for the RX 9000 gets no part it does not
+# have. Nothing where that is what is played already, where a frame rate or a generator in Advanced would win over it, or
+# with JAXE_GPU_RECOVERY=0 there.
+function Get-CalmSettings($settings) {
+    if ('30' -notin $choices.FrameRate -or 'Off' -notin $choices.FrameGen) { return }
+    $kept = @()
+    $trial = $false
+    foreach ($kv in ([string]$settings.Extra -split ';')) {
+        $name, $value = $kv.Split([char[]]'=', 2) | ForEach-Object { $_.Trim() }
+        if ($name -eq 'JAXE_GPU_RECOVERY' -and $value -in '0','off','false','no') { return }
+        if ($name -in 'JAXE_FRAME_RATE','JAXE_FRAME_GENERATION','JAXE_FRAME_GENERATOR','JAXE_XESS_FG') { return }
+        if ($name -notin $HeldSwitches -or [string]$value -in '','0','off') { $kept += $kv; continue }
+        if ($name -eq 'JAXE_RDNA4') {
+            # The engine turns every part off for a name it does not know.
+            $parts = @($value -split ',' | ForEach-Object { $_.Trim() })
+            $held = 'dispatch','mesh','place','dxc'
+            $everything = @($parts | Where-Object { $_ -in 'all','1','auto' }).Count
+            $calm = @($parts | Where-Object { $_ -notin $held })
+            $known = @($parts | Where-Object { $_ -in @('tiles','probe','limit','mips','prebuild','all','1','auto') + $held }).Count
+            if ($known -ne $parts.Count -or (!$everything -and $calm.Count -eq $parts.Count)) { $kept += $kv; continue }
+            if (!$calm.Count) { $calm = @('0') }
+            if (!$everything) { $kept += "$name=$($calm -join ',')" }
+        }
+        $trial = $true
+    }
+    if (!$trial -and $settings.FrameRate -eq '30' -and $settings.FrameGen -eq 'Off' -and [string]$settings.AmdNrFgMode -in '','Off') { return }
+    $copy = @{}
+    foreach ($k in $settings.Keys) { $copy[$k] = $settings[$k] }
+    $copy.FrameRate = '30'
+    $copy.FrameGen = $copy.AmdNrFgMode = 'Off'
+    $copy.Extra = $kept -join ';'
+    $copy
+}
+
 function Get-PlayRecovery($settings, $hw, $engineHash) {
     if (!$choices -or !$TitleId -or $engineHash -notmatch '^[a-f0-9]{64}$' -or
         $settings.Extra -match '(?i)JAXE_(DATA_DIR|RECOVERY_SESSION)\s*=' -or $settings.Multiplayer -eq 'On') { return }
@@ -5563,6 +5598,23 @@ function Get-PlayRecovery($settings, $hw, $engineHash) {
         $plan = @{ Path=$path; Picks=$picks; Retry=$null; Good=$null }
         if (![IO.File]::Exists($path) -or [IO.FileInfo]::new($path).Length -gt 16384) { return $plan }
         $prior = [IO.File]::ReadAllText($path) | ConvertFrom-Json -ErrorAction Stop
+        if ($null -ne $prior.HangUtc) {
+            # The card hung with the same settings, engine, game and card. Consume the offer before it is made, also for a no.
+            $good = [ordered]@{}
+            foreach ($k in $picks.Keys) {
+                if ($prior.Good.$k -is [string] -and $prior.Good.$k -in $choices[$k]) { $good[$k] = $prior.Good.$k }
+            }
+            if ($good.Count -eq $picks.Count) { $plan.Good = $good }
+            Save-PlayRecovery $plan $null
+            foreach ($k in $picks.Keys) { if ($picks[$k] -ne $prior.Failed.$k) { return $plan } }
+            $age = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds() - [long]$prior.HangUtc
+            $calm = if ($age -ge 0 -and $age -le 86400) { Get-CalmSettings $settings }
+            if ($calm) {
+                $message = TL 'msg.gpuRetry' 'The graphics card stopped responding in the last game. Start once with 30 FPS, no generated frames and none of the trials in Advanced switches? Your saved settings stay unchanged.'
+                if ((Show-Msg $message 'YesNo' 'Question') -eq 'Yes') { $plan.Retry = $calm }
+            }
+            return $plan
+        }
         $good = [ordered]@{}
         $changed = $false
         $sameFailure = $true
@@ -5590,13 +5642,14 @@ function Get-PlayRecovery($settings, $hw, $engineHash) {
     } catch { Write-Verbose $_; return $plan }
 }
 
-function Save-PlayRecovery($plan, $failed) {
+function Save-PlayRecovery($plan, $failed, $hangUtc = $null) {
     $path = $plan.Path
     [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($path))
     $tmp = "$path.$([guid]::NewGuid().ToString('N')).tmp"
     try {
-        $text = @{Good=$plan.Good; Failed=$failed} | ConvertTo-Json -Depth 3 -Compress
-        [IO.File]::WriteAllText($tmp,$text)
+        $snapshot = @{Good=$plan.Good; Failed=$failed}
+        if ($null -ne $hangUtc) { $snapshot.HangUtc = $hangUtc }
+        [IO.File]::WriteAllText($tmp, ($snapshot | ConvertTo-Json -Depth 3 -Compress))
         if ([IO.File]::Exists($path)) { [IO.File]::Replace($tmp,$path,[NullString]::Value) }
         else { [IO.File]::Move($tmp,$path) }
     } finally { if ([IO.File]::Exists($tmp)) { [IO.File]::Delete($tmp) } }
@@ -5635,6 +5688,12 @@ function Get-PlayProof([IO.Stream]$stream) {
 
 function Complete-PlayRecovery($plan, [string]$text, $code, $proof = @{ World=$false; Times=@{} }) {
     if (!$plan -or $plan.Retry -or $null -eq $code) { return }
+    # The engine's own last words, with DXGI_ERROR_DEVICE_HUNG as the reason. First, because a session that hung is no
+    # proof of its settings, however long it was played.
+    if ($code -ne 0 -and $text -match '(?m)^(?:jaxe: host GPU failure:|[0-9T:.-]+Z +ERROR jaxe_gpu::host:) [^\r\n]*?device removed: [^\r\n;]*?\b0x887A0006\b') {
+        Save-PlayRecovery $plan $plan.Picks ([DateTimeOffset]::UtcNow.ToUnixTimeSeconds())
+        return
+    }
     Add-PlayProof $proof $text
     if ($proof.World -and $proof.Times.Count -ge 3) {
         $plan.Good = $plan.Picks
@@ -10598,6 +10657,7 @@ function Show-SwitchesGuide {
         ,@('JAXE_UPSCALER_BIAS', '1', 'Testing: textures as sharp as the game asks for under its upscaler: one level finer at full size, two at half size. Can shimmer in motion and costs the graphics card some time. Concrete is kept from it. Off (0) until it is measured.')
         ,@('JAXE_ROAD_GRADIENTS', 'protected', 'Testing: how the road shader reads concrete. protected keeps the sharper textures of JAXE_UPSCALER_BIAS=1 away from it and comes with that switch. auto is the earlier way for Radeon cards, 0 is the game''s own.')
         ,@('JAXE_RELAY_COPY_QUEUE', '1', 'Testing: what shaders wrote to the card''s memory comes back through a copy queue of its own, and graphics waits for it. Off (0) until it is measured.')
+        ,@('JAXE_GPU_RECOVERY', '0', 'After the graphics card stopped responding, the next Play asks once whether to start with 30 FPS, no generated frames and none of the trials here. 0 turns the question off.')
         ,@('JAXE_RETAIN_GEOMETRY', '1', 'Testing: remembers the layout of moving ray tracing structures, for a shorter hitch when you turn ray tracing back on in F10. A little work in every frame. Off (0) until it is measured.')
         ,@('JAXE_WORLD_LIGHTING', '1', 'Testing: with ray tracing off on a Radeon card, sky and nearby light fill reflections that have no probe. Changes the picture. Off (0) until it is compared.')
         ,@('JAXE_ADAPTIVE_FSR', '1', 'Testing: lowers the FSR render scale in small steps from one start to the next when the last session missed its frame rate. A capped game never raises it again. Off until it is measured.')

@@ -18,6 +18,9 @@ const BOOT: &str =
 /// The engine saw the player in the world.
 const WORLD: &str = "2026-01-01T10:00:00.4Z  INFO jaxe_hle::benchfly: play world confirmed\n";
 
+/// What the engine says at its end when the card hung.
+const HANG: &str = "2026-01-01T10:00:09Z ERROR jaxe_gpu::host: queue failed; device removed: GPU hung (0x887A0006); guard: 0\n";
+
 /// A log of a player in the world, with a full picture drawn at so many different times.
 fn drew(times: usize) -> String {
     let line = |n| {
@@ -69,6 +72,15 @@ fn a_failed_start_is_offered_the_same_settings_from_either_launchers_file() {
     let mut short = works.clone();
     short.as_object_mut().unwrap().remove("Window");
     let long = "x".repeat(17_000);
+    // The card hung so many seconds ago.
+    let hang = |good: &Value, failed: &Value, ago: i64| {
+        let now = std::time::UNIX_EPOCH
+            .elapsed()
+            .unwrap()
+            .as_secs()
+            .cast_signed();
+        Some(json!({ "Good": good, "Failed": failed, "HangUtc": now - ago }).to_string())
+    };
     let befores = [
         None,
         Some(json!({ "Good": works, "Failed": null }).to_string()),
@@ -81,6 +93,12 @@ fn a_failed_start_is_offered_the_same_settings_from_either_launchers_file() {
         Some(json!({ "Good": works, "Failed": fails, "x": long }).to_string()),
         Some("{ \"Good\": {".to_owned()),
         Some(String::new()),
+        hang(&works, &fails, 100),
+        hang(&works, &works, 100),
+        hang(&foreign, &fails, 100),
+        hang(&works, &fails, 90_000),
+        hang(&works, &fails, -900),
+        Some(json!({ "Good": works, "Failed": fails, "HangUtc": "today" }).to_string()),
     ];
     let runs = [
         (drew(3), Some(0)),
@@ -99,6 +117,8 @@ fn a_failed_start_is_offered_the_same_settings_from_either_launchers_file() {
         (drew(3).replace("confirmed", "confirmed soon"), Some(0)),
         (drew(3).replace("jaxe_hle::benchfly", "jaxe_hle"), Some(0)),
         (BOOT.to_owned() + WORLD, Some(1)),
+        (drew(3) + HANG, Some(1)),
+        (drew(3) + HANG, Some(0)),
     ];
     let mut cases = vec![];
     let mut ours = vec![];
@@ -157,7 +177,60 @@ fn a_failed_start_is_offered_the_same_settings_from_either_launchers_file() {
         assert_eq!(read_json(&path), left, "{name}");
         offered += asked;
     }
-    assert_eq!(offered, runs.len());
+    // After a failed start, and four times each after a hang with the same settings.
+    assert_eq!(offered, runs.len() + 2 * 4);
+}
+
+#[test]
+fn a_calm_start_takes_the_same_out_of_advanced_in_both_launchers() {
+    let extras = [
+        "",
+        "JAXE_LOG=debug; JAXE_RDNA4 = 0 ;JAXE_NATIVE_RENDER=1",
+        "JAXE_RDNA4=off;JAXE_ALIAS_SHARE=0;JAXE_BC7_DISK=1",
+        "jaxe_rdna4=Tiles, DXC,mips",
+        "JAXE_RDNA4=dxc,mesh",
+        "JAXE_RDNA4=tiles,none",
+        "JAXE_RDNA4=tiles,,dxc",
+        "JAXE_RDNA4=tiles,1",
+        "JAXE_RDNA4=all;JAXE_RDNA4=0",
+        "JAXE_RDNA4=;JAXE_VRR_HZ= ;;JAXE_RDNA4",
+        "JAXE_RDNA4=auto;JAXE_GPU_RECOVERY=1",
+        "JAXE_NATIVE_RENDER=1;JAXE_GPU_RECOVERY=Off",
+        "JAXE_FRAME_RATE=90",
+    ];
+    let mut cases = vec![];
+    let mut ours = vec![];
+    for (n, extra) in extras.iter().enumerate() {
+        let place = Place::new(&format!("start-recovery-calm-{n}"));
+        let ctx = place.ctx(Options::default());
+        let settings = at_game(&place, &[("Extra", extra)]);
+        let (engine, hw) = (ctx.install.engine(), ctx.machine.get());
+        let hash = files::sha256(&engine).unwrap();
+        let look = |ui: &Script| {
+            recovery::look(&ctx, ui, &settings, &hw, &engine, &hash).expect("an ordinary Play")
+        };
+        look(&Script::default()).complete(Proof::default(), &(drew(3) + HANG), Some(1));
+        let path = play_file(&place).unwrap();
+        let left = fs::read(&path).unwrap();
+        let retry = look(&Script::answering(&[Some(0)])).retry;
+        ours.push(retry.map(|s| pairs(s.iter())));
+        fs::write(&path, left).unwrap();
+        let more = json!({ "hash": hash, "runs": [] });
+        cases.push((place, case(&ctx, "Recovery", &settings, more)));
+    }
+    let list: Vec<_> = cases.iter().map(|(_, case)| case.clone()).collect();
+    for ((theirs, ours), extra) in ask(&list).iter().zip(&ours).zip(extras) {
+        assert_eq!(theirs["error"], Value::Null, "{extra}");
+        let same = |value: &Value| -> BTreeMap<String, String> {
+            let list = from(value);
+            list.iter()
+                .map(|(k, v)| (k.to_owned(), v.to_owned()))
+                .collect()
+        };
+        let retry = Some(&theirs["answer"]["retry"]).filter(|r| !r.is_null());
+        assert_eq!(retry.map(same), ours.as_ref().map(same), "{extra}");
+    }
+    assert_eq!(ours.iter().filter(|retry| retry.is_some()).count(), 11);
 }
 
 #[test]

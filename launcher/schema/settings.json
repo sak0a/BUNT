@@ -2509,6 +2509,11 @@
       "unset": ""
     },
     {
+      "name": "JAXE_GPU_RECOVERY",
+      "example": "0",
+      "unset": ""
+    },
+    {
       "name": "JAXE_RETAIN_GEOMETRY",
       "example": "1",
       "unset": ""
