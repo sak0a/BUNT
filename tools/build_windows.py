@@ -20,18 +20,18 @@ from build_setup import make_setup
 ROOT = Path(__file__).resolve().parents[1]
 # Redistributables, optional components, licenses and their matching source.
 # Pin the same release as the upstream engine base. Never package a player install.
-BASE_VERSION = "2026.12.25.1"
+BASE_VERSION = "2026.12.30.1"
 BASE_NAME = f"jaxe-v{BASE_VERSION}.zip"
 REPO = "sak0a/BUNT"
 RUNTIME_TAG = f"runtime-{BASE_VERSION}"
-BASE_SHA256 = "c927a39f3f7ccc87e7b894b91e12e6b50ec22fc6fa316dea65dcd2c42e51c627"
+BASE_SHA256 = "25c19b5a849bf4439d78abb90de2f21edc6f0738008ea15b977027fd7ab4b19b"
 
 
 # Package files that change with this checkout. A runtime of an older release has older ones: its benchmark
 # watcher does not know the arguments of the new launcher.
 FROM_SOURCE = ("bench-watch.ps1", "kerosene-patched/kerosene.patch", "CREDITS.md")
-# Folders of release/ that go into the package whole. A runtime can have another build of OptiScaler that
-# nobody checked for BUNT, so assemble() takes nothing of that folder from it.
+# Folders of release/ that go into the package whole. The runtime has a newer nightly build of OptiScaler that nobody
+# checked for BUNT, so assemble() takes nothing of that folder from it.
 SOURCE_FOLDERS = ("optiscaler", "licenses")
 # Licence texts that this checkout has elsewhere, by their path in the package.
 LICENSES = {

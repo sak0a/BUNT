@@ -32,16 +32,8 @@ radeon-lighting/ray-sound/KEY ray-binning-guard/KEY ray-binning-limit/KEY ray-li
 shader-work soft-bloom spatial-denoise
 spatial-denoise/fast spatial-denoise/stability vignette vignette/soft-bloom volume-work/KEY
 """.split()
-# What the pinned runtime 2026.12.25.1 cannot have, because these folders are newer.
-NEW_FOLDERS = ("fast-cs/rt-off-indirect", "fast-cs/rt-off-world",
-               "radeon-lighting/finalgather-static/rt-off-indirect",
-               "radeon-lighting/finalgather-static/rt-off-world",
-               "nvidia", "finalgather/texture-reads", "finalgather-static/texture-reads",
-               "radeon-lighting/finalgather-static/texture-reads",
-               "radeon-lighting/lighting-history/texture-reads", "shader-work", "volume-work",
-               "contact", "ray-limit", "ray-binning-limit", "probe-finite", "probe-limit",
-               "probe-finite-limit", "ray-sound", "radeon-lighting/probe-finite",
-               "radeon-lighting/probe-limit", "radeon-lighting/probe-finite-limit", "radeon-lighting/ray-sound")
+# What the pinned runtime 2026.12.30.1 cannot have, because these folders are newer.
+NEW_FOLDERS = ("ray-sound", "radeon-lighting/ray-sound")
 SOURCES = build.ROOT / "shaders/replace"
 SHADER_LIST = build.shader_list
 
@@ -149,13 +141,13 @@ class WindowsPackage(unittest.TestCase):
         self.assertEqual(stamp, f"{hashlib.sha256(archive.read_bytes()).hexdigest()}  {archive.name}\n")
 
     def test_versioned_package_and_failed_rebuild(self):
-        path = self.package("2026.12.26.1")
+        path = self.package("2026.12.31.1")
         with ZipFile(path) as z:
-            self.assertEqual(z.read("version.txt"), b"2026.12.26.1")
+            self.assertEqual(z.read("version.txt"), b"2026.12.31.1")
         original = path.read_bytes()
         self.ui.write_bytes(b"broken")
         with self.assertRaisesRegex(ValueError, "BUNT.exe"):
-            self.package("2026.12.26.1")
+            self.package("2026.12.31.1")
         self.assertEqual(path.read_bytes(), original)
 
     def test_missing_shader_cannot_fall_back_to_old_package(self):
@@ -363,7 +355,7 @@ class WindowsPackage(unittest.TestCase):
         self.assertFalse((self.cache / build.BASE_NAME).exists())
 
     def test_stage_builds_the_shader_pack_and_manifest_and_never_replaces_a_draft(self):
-        version = "2026.12.26.1"
+        version = "2026.12.31.1"
         self.package(version)
         setup = self.root / "target/package" / f"BUNT-Setup-v{version}.exe"
         self.assertTrue(setup.is_file())
@@ -385,16 +377,16 @@ class WindowsPackage(unittest.TestCase):
             f"BUNT-Setup-v{version}.exe", f"BUNT-shaders-v{version}.zip", f"BUNT-v{version}.zip", "SHA256SUMS.txt"])
 
     def test_release_refuses_bad_versions_and_stale_checksums(self):
-        for version in ["v2026.12.26.1", "2026.02.29.1", "2026.12.26.0", "2026.12.26.1/..", build.BASE_VERSION]:
+        for version in ["v2026.12.31.1", "2026.02.29.1", "2026.12.26.0", "2026.12.31.1/..", build.BASE_VERSION]:
             with self.assertRaises(ValueError):
                 release.stage(self.root, version)
-        package = self.package("2026.12.26.1")
+        package = self.package("2026.12.31.1")
         package.with_suffix(".zip.sha256").write_text("wrong")
         with self.assertRaisesRegex(ValueError, "checksum"):
-            release.stage(self.root, "2026.12.26.1")
+            release.stage(self.root, "2026.12.31.1")
 
     def test_draft_is_pinned_unpublished_and_read_back_before_success(self):
-        version = "2026.12.26.1"
+        version = "2026.12.31.1"
         head = "b" * 40
         folder = self.root / ("v" + version)
         folder.mkdir()
@@ -431,12 +423,12 @@ class WindowsPackage(unittest.TestCase):
 
     def test_draft_refuses_an_existing_release_before_upload(self):
         head = "b" * 40
-        folder = self.root / "v2026.12.26.1"
+        folder = self.root / "v2026.12.31.1"
         with patch.object(release, "stage", return_value=folder), \
                 patch.object(release.subprocess, "check_output", return_value=head), \
                 patch.object(release, "gh", return_value=json.dumps([{"tagName": folder.name}])) as cli:
             with self.assertRaisesRegex(ValueError, "already exists"):
-                release.draft(self.root, "2026.12.26.1", head)
+                release.draft(self.root, "2026.12.31.1", head)
             cli.assert_called_once()
 
     def test_damaged_multiplayer_input_stops_packaging(self):

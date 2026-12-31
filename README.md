@@ -733,8 +733,7 @@ The engine and the launcher each build on their own, see [Engine development](#e
 
 ### BUNT Windows build
 
-> [!IMPORTANT]
-> **The full package cannot be built from this source right now.** It takes DLLs, bundled mods, licenses and matching source from a pinned archive, the runtime. The pinned one, `runtime-2026.12.25.1`, is older than the launcher: it lacks the Kerosene v0.15.0-alpha menu for Jaxe and its two notices. The build stops before compiling and names them. [How to make a new runtime](docs/windows-runtime.md).
+The package takes DLLs, bundled mods, saves and matching source from a pinned archive, the [runtime](docs/windows-runtime.md), and everything else from this checkout.
 
 From the repository root, run one command in PowerShell.
 
@@ -750,7 +749,7 @@ For a portable copy, extract `target\package\BUNT-Windows.zip` into a fresh fold
 
 [The build script](tools/build_windows.py) installs the locked frontend dependencies, checks the generated launcher data, builds the engine, shaders and Tauri app from this checkout, then exports the PowerShell script. It checks the ZIP by extracting it before replacing the previous output and writes a `.sha256` file beside it.
 
-- The first build gets five pinned assets from the BUNT `runtime-2026.12.25.1` release. It is a private draft, so use GitHub CLI with maintainer access or place all five assets in `target\package-cache\`. The builder checks the SHA-256 every time.
+- The first build gets five pinned assets from the BUNT `runtime-2026.12.30.1` release. It is a private draft, so use GitHub CLI with maintainer access or place all five assets in `target\package-cache\`. The builder checks the SHA-256 every time.
 - Local packages use the base version in `version.txt`. Update, Switch Version, release notes, shaders, the optional RX 6000 engine and multiplayer files use BUNT. Independent third-party mods and graphics libraries retain their own distributors.
 - Review the runtime, shader inventory, licenses and source when changing the base. Keep the matching source and license for [Quicksave](tools/quicksave/README.md).
 
