@@ -65,13 +65,19 @@ pub(super) fn made(path: &Path) -> bool {
 }
 
 /// Whether the translation of program `hash` hands over what its file here was written against, the
-/// view heap is laid out as it says, and the card has the 64 lanes it asks for. What the file binds
+/// view heap is laid out as it says, and the card has the lanes it asks for. What the file binds
 /// is checked by [`super::apply`]; this is what the numbers in it stand for.
 pub(super) fn fits(hash: &str, host: &HostShader) -> bool {
     let table = RootType::Table;
     let base = RootType::Other(USER_GROUP_BASE);
-    let (words, samplers): (&[(u32, u8, RootType, u32)], usize) = match hash {
-        "8cb27ccf2d50c606" => (&[(4, 0, table, 0), (5, 1, table, 0), (6, 0, base, 0)], 1),
+    type Words = [(u32, u8, RootType, u32)];
+    let (words, samplers, lanes): (&Words, usize, u32) = match hash {
+        "8cb27ccf2d50c606" => (
+            &[(4, 0, table, 0), (5, 1, table, 0), (6, 0, base, 0)],
+            1,
+            64,
+        ),
+        "5cf00dc39042edaf" => (&[(4, 0, table, 0), (5, 1, table, 0)], 4, 32),
         _ => return false,
     };
     let mut have: Vec<_> = host
@@ -85,7 +91,7 @@ pub(super) fn fits(hash: &str, host: &HostShader) -> bool {
         && host.static_samplers.len() == samplers
         && jaxe_shader::emit::view_heap_limit() == 999_999
         && jaxe_shader::emit::view_title_limit() == 606_782
-        && !jaxe_shader::emit::host_uses_wave32()
+        && (lanes == 32 || !jaxe_shader::emit::host_uses_wave32())
 }
 
 /// The code a card gets: as built, or without the marks on a Radeon.

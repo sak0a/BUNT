@@ -17,7 +17,9 @@ The files in `by-hand` are off unless `JAXE_BY_HAND_SHADERS` asks for them: `1` 
 commas between. They are programs of the title written anew by others, built with `-Gis` so that sums and
 products are worked out as written. On a Radeon the layer takes the marks this leaves off the instructions
 (`crates/jaxe-gpu/src/shader_replace/precise.rs`). Each needs its line in `by_hand.rs`, `fits`: what the
-translation hands over. `by_hand_gpu_tests.rs` compares one with the title's own on a card.
+translation hands over. `by-hand/views.hlsli` takes the views of a program with a table 0 and a table 1.
+`by_hand_gpu_tests.rs` and `by_hand_room_tests.rs` compare each with the title's own on a card, on scenes from
+`by_hand_scene`.
 
 ## Dots under vehicles and in shade
 
