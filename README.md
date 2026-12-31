@@ -21,7 +21,7 @@
 2. Download **`BUNT-Setup-v*.exe`** from [BUNT’s releases](https://github.com/sak0a/BUNT/releases). It has everything: launcher, engine, shaders and the optional multiplayer files.
 3. Run it and pick a new, empty folder. The suggested one, `%LOCALAPPDATA%\Programs\BUNT`, is fine. [Windows may warn](#if-windows-warns-about-setup), because BUNT is not signed.
 4. Open **BUNT** from the desktop or Start menu. Click **Choose game folder** and pick the one with `MicrosoftGame.Config` and the game’s `.exe`.
-5. Keep the profile marked **Detected**, run **Shaders → Compile Shaders** and let it finish. Then press **Play**. The [first start](#first-start) is long.
+5. Keep the profile marked **Detected** and press **Play**. The [first start](#first-start) is long. Let it finish.
 
 ![Arranging the Play page of BUNT.exe](docs/bunt-play.png)
 
@@ -67,8 +67,8 @@ Never switch your antivirus, SmartScreen or Smart App Control off for BUNT. With
 
 **The first start takes much longer than later ones**, also if you had Jaxe before. BUNT prepares the game’s shaders for your card once. On a Ryzen 7 9800X3D with an RX 9070 XT that took about 14 minutes. Updates of BUNT or of the graphics driver can repeat a part of it.
 
-1. Run **Shaders → Compile Shaders** and let it finish. You can skip it, but then more of the work happens while you play.
-2. Press **Play**. A display shows how far the preparation is.
+1. Press **Play**. A display shows how far the preparation is. Let it finish.
+2. **Shaders → Compile Shaders** does the same work without the game, for example after an update. It needs a start of the game before: until then it says that there is nothing to prepare yet.
 3. Expect hitches and objects that appear late whenever you reach something new. They get fewer on later visits.
 4. Leave the settings on the profile for your card until the game runs. Then change one thing at a time. **F10** opens the settings in the game, **F1** shows the frame rate.
 
