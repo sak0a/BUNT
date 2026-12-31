@@ -17,7 +17,7 @@ use std::sync::{Mutex, OnceLock};
 use windows::Win32::Graphics::Direct3D::ID3DDestructionNotifier;
 use windows::Win32::Graphics::Direct3D12::{
     D3D12_FEATURE, D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS, D3D12_RESOURCE_FLAGS,
-    ID3D12GraphicsCommandList, ID3D12Resource,
+    D3D12_RESOURCE_STATE_COMMON, ID3D12GraphicsCommandList, ID3D12Resource,
 };
 use windows::core::Interface;
 
@@ -120,6 +120,10 @@ static SAVED: AtomicU64 = AtomicU64::new(0);
 static TIGHT_RETRIES: AtomicU64 = AtomicU64::new(0);
 static PADDED_ROOTS: AtomicU64 = AtomicU64::new(0);
 static WAITING: AtomicBool = AtomicBool::new(false);
+/// Lists that were given a budget on the card, and a buffer of 1 MiB for constants, both kept for
+/// the run ([`lists`], `HostList::card_constants`).
+pub(crate) static LIST_BUDGETS: AtomicU64 = AtomicU64::new(0);
+pub(crate) static LIST_CONSTANTS: AtomicU64 = AtomicU64::new(0);
 static DIRTY: Mutex<Vec<Tiles>> = Mutex::new(Vec::new());
 
 /// Keep a page beyond the title range for view rounding. Never grow a
@@ -168,36 +172,84 @@ pub(crate) fn buffer(kind: Kind, len: u64) -> Option<ID3D12Resource> {
     result
 }
 
-/// Whether what each list keeps for its indirect work (the budget, the
-/// clamped arguments) is packed: only on the NVIDIA 4 GB trial, `JAXE_LIST_TIGHT=1`
-/// or `0` selects it there. Some 770 lists hold them for the whole run, and a
-/// committed or ordinary placed buffer takes 64 KiB for a budget of 256
-/// bytes. Placing the budget is koolaid's small-buffers-placed (by way of
-/// Nerr/larp-nerr #1, GPL-3.0-or-later: making each one committed held
-/// frames up), its 4 KiB page is ours.
-pub(crate) fn lists_packed(host: &Host) -> bool {
-    static ON: OnceLock<bool> = OnceLock::new();
-    *ON.get_or_init(|| {
-        let on = jaxe_shader::native::nvidia_4gb()
-            && reuse_enabled(std::env::var("JAXE_LIST_TIGHT").ok().as_deref())
-            && enabled() && tight(host);
-        tracing::info!(on, "lists' indirect budgets and arguments on 4 KiB pages (JAXE_LIST_TIGHT)");
-        on
+/// How what each list keeps for its indirect work (the budget, the clamped arguments) is placed.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Lists {
+    /// The budget is a committed buffer, the arguments are pieces of 64 KiB.
+    Apart,
+    /// Both are pieces of 64 KiB of the heaps the arguments lie in already.
+    Pieces,
+    /// Both lie on 4 KiB pages.
+    Pages,
+}
+
+/// `JAXE_LIST_TIGHT`: `1` packs them on every card, on pages where the card places buffers on
+/// 4 KiB and else in pieces; `0` on none; unset on the NVIDIA 4 GB trial alone, there on pages or
+/// not at all.
+///
+/// Some 770 lists hold them for the whole run. A budget is 256 bytes, and a committed buffer takes
+/// 64 KiB for it, on a Radeon 256 KiB (`crate::copyheaps`: the driver's own step, which no pool of
+/// `crate::hostmem` sees): some 190 MB of the card's memory there for 200 KB of budgets, and as
+/// many buffers of the PC's memory beside them. Making one also held up the list that asked, once
+/// for 26 ms (recompdev's tequila, 5118fb65, GPL-3.0-or-later). Placing the budget is koolaid's
+/// small-buffers-placed (by way of Nerr/larp-nerr #1, GPL-3.0-or-later), its 4 KiB page is ours.
+pub(crate) fn lists(host: &Host) -> Lists {
+    static AS: OnceLock<Lists> = OnceLock::new();
+    *AS.get_or_init(|| {
+        let asked = list_choice(std::env::var("JAXE_LIST_TIGHT").ok().as_deref());
+        let trial = jaxe_shader::native::nvidia_4gb();
+        let wanted = asked.unwrap_or(trial);
+        let how = lists_as(asked, trial, || wanted && enabled() && tight(host));
+        tracing::info!(?how, "lists' indirect budgets and arguments (JAXE_LIST_TIGHT)");
+        how
     })
 }
 
-/// A buffer of `len` bytes that shaders write and one list keeps
-/// ([`lists_packed`]); `None`: not packed or not under 64 KiB, the caller
-/// makes it as before.
+fn list_choice(value: Option<&str>) -> Option<bool> {
+    match value?.trim().to_ascii_lowercase().as_str() {
+        "1" | "on" | "true" | "yes" => Some(true),
+        "0" | "off" | "false" | "no" => Some(false),
+        _ => None,
+    }
+}
+
+/// [`lists`], where the launch `asked` for it, on the 4 GB `trial` or not, with `pages` to be had.
+fn lists_as(asked: Option<bool>, trial: bool, pages: impl FnOnce() -> bool) -> Lists {
+    if !asked.unwrap_or(trial) {
+        Lists::Apart
+    } else if pages() {
+        Lists::Pages
+    } else if asked == Some(true) {
+        Lists::Pieces
+    } else {
+        Lists::Apart
+    }
+}
+
+/// A buffer of `len` bytes that shaders write and one list keeps ([`lists`]), not zeroed; `None`:
+/// not packed or not under 64 KiB, the caller makes it as before.
 pub(crate) fn list_buffer(host: &Host, len: u64) -> Option<ID3D12Resource> {
     let bytes = len.max(1).checked_next_multiple_of(PAGE)?;
-    if bytes >= STEP || !lists_packed(host) {
+    if bytes >= STEP {
         return None;
     }
-    // What a piece given back is cleared from ([`record`]).
-    ZERO.get_or_init(|| host.uav_buffer(Pool::Copies, LARGEST))
-        .as_ref()?;
-    place(host, Kind::TightUploaded, Pool::Bind, bytes, STEP - bytes)
+    match lists(host) {
+        Lists::Apart => None,
+        Lists::Pieces => super::buffer(
+            &host.device,
+            Kind::Card,
+            Pool::Bind,
+            bytes,
+            D3D12_RESOURCE_STATE_COMMON,
+            D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS,
+        ),
+        Lists::Pages => {
+            // What a piece given back is cleared from ([`record`]).
+            ZERO.get_or_init(|| host.uav_buffer(Pool::Copies, LARGEST))
+                .as_ref()?;
+            place(host, Kind::TightUploaded, Pool::Bind, bytes, STEP - bytes)
+        }
+    }
 }
 
 /// Keep the old 64 KiB zero extension for unbounded root CBVs/SRVs.
@@ -469,6 +521,8 @@ pub(crate) fn log(copies: u64) {
         clears = CLEARED.load(Ordering::Relaxed),
         clear_retries = RETRIED.load(Ordering::Relaxed),
         fallback = FALLBACK.load(Ordering::Relaxed),
+        list_budgets = LIST_BUDGETS.load(Ordering::Relaxed),
+        list_constants = LIST_CONSTANTS.load(Ordering::Relaxed),
         "copy slabs"
     );
 }
@@ -711,7 +765,7 @@ mod tests {
         jaxe_shader::native::set_nvidia_4gb(true);
         assert!(list_buffer(host, STEP).is_none());
         assert!(list_buffer(host, u64::MAX).is_none());
-        let packed = lists_packed(host);
+        let packed = lists(host) != Lists::Apart;
         for (request, width) in [(256, PAGE), (PAGE + 1, 2 * PAGE)] {
             let buffer = list_buffer(host, request);
             assert_eq!(buffer.is_some(), packed);
@@ -720,7 +774,49 @@ mod tests {
                 assert_eq!(unsafe { buffer.GetDesc() }.Width, width);
             }
         }
-        eprintln!("4 KiB list buffer placement active: {packed}");
+        eprintln!("list buffer placement: {:?}", lists(host));
+    }
+
+    #[test]
+    fn lists_are_packed_where_asked_and_on_the_trial_alone_without_a_word() {
+        use Lists::{Apart, Pages, Pieces};
+        let how = |value, trial, pages| lists_as(list_choice(value), trial, || pages);
+        for pages in [false, true] {
+            assert_eq!(how(None, false, pages), Apart);
+            assert_eq!(how(Some("2"), false, pages), Apart, "no choice");
+            for trial in [false, true] {
+                assert_eq!(how(Some(" off "), trial, pages), Apart);
+                assert_eq!(how(Some("1"), trial, pages), if pages { Pages } else { Pieces });
+            }
+        }
+        // The trial as it was: on pages or not at all.
+        assert_eq!([how(None, true, true), how(None, true, false)], [Pages, Apart]);
+    }
+
+    /// What the budgets of 512 lists take of the card's memory by the system's count, committed as
+    /// they are and as `JAXE_LIST_TIGHT=1` has them. No game: a few seconds.
+    #[test]
+    #[ignore = "a measurement: isolated D3D12 host with JAXE_LIST_TIGHT=1, --nocapture"]
+    fn what_the_budgets_of_the_lists_take_on_this_card() {
+        const LISTS: u64 = 512;
+        let host = crate::host::host().expect("D3D12");
+        assert_ne!(lists(host), Lists::Apart, "run it with JAXE_LIST_TIGHT=1");
+        let used = || host.video_memory().expect("the system's figures").map(|b| b / 1024);
+        let taken = |what: &str, make: &dyn Fn() -> Option<ID3D12Resource>| {
+            // (The first ones may make a heap the others share.)
+            let first = make().expect("a buffer");
+            let before = used();
+            let all: Vec<_> = (0..LISTS).map(|_| make().expect("a buffer")).collect();
+            let after = used();
+            let each = |i: usize| (after[i] as i64 - before[i] as i64) / LISTS as i64;
+            println!("{what}: {} KiB of the card's memory a list, {} KiB of the PC's", each(1), each(3));
+            drop((first, all));
+            each(1)
+        };
+        let committed = taken("committed", &|| host.uav_buffer(Pool::Bind, 256));
+        let packed = taken(&format!("{:?}", lists(host)), &|| list_buffer(host, 256));
+        println!("770 lists: {} MiB less", (committed - packed) * 770 / 1024);
+        assert!(packed < committed);
     }
 
     #[test]
