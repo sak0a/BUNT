@@ -42,6 +42,15 @@ $local = $env:LOCALAPPDATA
 $Root = Join-Path ([IO.Path]::GetTempPath()) ('bunt-cache-' + [guid]::NewGuid().ToString('N'))
 $program = Join-Path $Root 'BUNT.exe'
 # It writes down what it is asked. code-<answer> has the number it ends with, or for Move and Leave whether it does it.
+# A virus scanner can hold a program for a moment after it was written or has run.
+function Write-Program([byte[]]$bytes) {
+    $clock = [Diagnostics.Stopwatch]::StartNew()
+    while ($true) {
+        try { [IO.File]::WriteAllBytes($program, $bytes); return }
+        catch [IO.IOException] { if ($clock.Elapsed.TotalSeconds -gt 15) { throw } }
+        Start-Sleep -Milliseconds 100
+    }
+}
 function New-StandIn {
     if ($windowsPc) {
         Add-Type -OutputAssembly $program -OutputType WindowsApplication -TypeDefinition @'
@@ -133,10 +142,10 @@ try {
     Assert-Same "$before|$theirs" "$(Get-Theirs)|$(Get-DefaultCache)" 'a move that is refused'
     # A damaged BUNT.exe is no reason not to open.
     $good = [IO.File]::ReadAllBytes($program)
-    [IO.File]::WriteAllBytes($program, [byte[]](77, 90, 0, 0, 1, 2, 3))
+    Write-Program (77, 90, 0, 0, 1, 2, 3)
     Initialize-OwnCache
     Assert-Same $theirs (Get-DefaultCache) 'a damaged BUNT.exe'
-    [IO.File]::WriteAllBytes($program, $good)
+    Write-Program $good
 
     # An open window hears about the move with the next look, also when only the cache moved.
     Reset-Case 2 0 0 @()

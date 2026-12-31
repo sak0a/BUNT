@@ -22,6 +22,15 @@ $local = $env:LOCALAPPDATA
 $Root = Join-Path ([IO.Path]::GetTempPath()) ('bunt-home-' + [guid]::NewGuid().ToString('N'))
 $program = Join-Path $Root 'BUNT.exe'
 # It counts its starts, says a line and ends with a number, both from files, and makes the folder when that is 0.
+# A virus scanner can hold a program for a moment after it was written or has run.
+function Write-Program([byte[]]$bytes) {
+    $clock = [Diagnostics.Stopwatch]::StartNew()
+    while ($true) {
+        try { [IO.File]::WriteAllBytes($program, $bytes); return }
+        catch [IO.IOException] { if ($clock.Elapsed.TotalSeconds -gt 15) { throw } }
+        Start-Sleep -Milliseconds 100
+    }
+}
 function New-StandIn {
     if ($windowsPc) {
         Add-Type -OutputAssembly $program -OutputType WindowsApplication -TypeDefinition @'
@@ -40,7 +49,7 @@ static class StandIn {
 }
 '@
     } else {
-        [IO.File]::WriteAllText($program, "#!/bin/sh`ncd `"`$(dirname `"`$0`")`"`necho `"`$*`" >> starts`nc=`$(cat code)`n[ `$c = 0 ] && mkdir -p `"`$LOCALAPPDATA/BUNT/data`"`ncat said`n[ -f slow ] && sleep 1 && echo && sleep 1 && echo && echo Later.`n[ -f hangs ] && exec sleep 20`nexit `$c`n")
+        [IO.File]::WriteAllText($program, "#!/bin/sh`ncd `"`$(dirname `"`$0`")`"`necho `"`$*`" >> starts`nc=`$(cat code)`n[ `$c = 0 ] && mkdir -p `"`$LOCALAPPDATA/BUNT/data`"`ncat said`n[ -f slow ] && sleep 1 && echo && sleep 1 && echo && echo Later.`n[ -f hangs ] && exec sleep 20.25`nexit `$c`n")
         & chmod +x $program
     }
 }
@@ -98,7 +107,7 @@ try {
     foreach ($case in 'damaged', 'blocked', 'crash', 'hangs') {
         Reset-Case $(if ($case -eq 'crash') { 139 } else { 1 }) '' @()
         if ($case -in 'damaged', 'blocked') {
-            [IO.File]::WriteAllBytes($program, [byte[]](77, 90, 0, 0, 1, 2, 3))
+            Write-Program (77, 90, 0, 0, 1, 2, 3)
             if (!$windowsPc) { & chmod $(if ($case -eq 'damaged') { '+x' } else { '-x' }) $program }
         }
         if ($case -eq 'hangs') { [IO.File]::WriteAllText((Join-Path $Root 'hangs'), '') }
@@ -108,6 +117,9 @@ try {
                 $clock = [Diagnostics.Stopwatch]::StartNew()
                 $failed = try { Invoke-OwnFolder $program 1500; $false } catch { "$_" }
                 if (!$failed -or $clock.Elapsed.TotalSeconds -gt 15) { throw "a BUNT.exe that hangs: [$failed] after $($clock.Elapsed)" }
+                # It is gone and not only told to go, or a retry or an update would find it in use.
+                $left = @(Get-Process | Where-Object { try { $_.Path -eq $program -or $_.CommandLine -like '*sleep 20.25*' } catch { $false } })
+                if ($left.Count) { throw "a BUNT.exe that hangs still runs: $($left.Id)" }
                 continue
             }
             $said = Initialize-DataHome 3>&1
@@ -116,7 +128,7 @@ try {
             Assert-Same 0 $script:shown.Count "$case needs no answer"
             Assert-Same $old (Get-DataHome) "after BUNT.exe was $case"
         }
-        [IO.File]::WriteAllBytes($program, $good)
+        Write-Program $good
         if (!$windowsPc) { & chmod +x $program }
     }
     $NoGui = $false

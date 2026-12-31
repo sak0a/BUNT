@@ -343,7 +343,9 @@ function Invoke-OwnFolder([string]$program, [int]$silence = 60000, [string]$word
         [pscustomobject]@{ Text = $said -join "`n"; Failed = $process.ExitCode -notin 0, 2; Asks = $process.ExitCode -eq 2 }
     } finally {
         # Nothing it does is lost or half done when it ends here: the folder comes at the end, in one step.
-        if (!$process.HasExited) { try { $process.Kill() } catch { Write-Verbose "$_" } }
+        # Windows ends it a moment later. Until then it holds its own file and its lock on the folder, and a retry or an
+        # update would find both in use.
+        if (!$process.HasExited) { try { $process.Kill(); [void]$process.WaitForExit(5000) } catch { Write-Verbose "$_" } }
         $process.Dispose()
     }
 }
