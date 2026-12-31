@@ -537,8 +537,17 @@ static STATE: Mutex<Option<State>> = Mutex::new(None);
 /// Signalled when a submission took what waited.
 static DRAINED: Condvar = Condvar::new();
 
-fn state() -> std::sync::MutexGuard<'static, Option<State>> {
-    STATE.lock().unwrap_or_else(|e| e.into_inner())
+type Held = crate::titlewaits::Held<Option<State>>;
+
+fn state() -> Held {
+    crate::titlewaits::lock(crate::titlewaits::Kind::GeometryTable, &STATE)
+}
+
+/// Runs `inside` with the table's lock held.
+#[cfg(test)]
+pub(crate) fn with_table(inside: &dyn Fn()) {
+    let _held = state();
+    inside();
 }
 
 /// The host copy object of each slot (an own buffer's in each of its
@@ -1282,10 +1291,7 @@ fn wait_for_room(len: u64) -> u64 {
                 add(WAIT_TIMEOUTS, 1);
                 break;
             }
-            g = DRAINED
-                .wait_timeout(g, left)
-                .unwrap_or_else(|e| e.into_inner())
-                .0;
+            g = g.wait_timeout(&DRAINED, left).0;
         }
     }
     let s = g.get_or_insert_with(State::default);
@@ -1594,11 +1600,7 @@ pub(crate) fn take() -> Vec<crate::host::CopyUp> {
     #[cfg(feature = "bench")]
     let start = std::time::Instant::now();
     let registry = if queue.is_some() {
-        match STATE.try_lock() {
-            Ok(guard) => Some(guard),
-            Err(std::sync::TryLockError::Poisoned(err)) => Some(err.into_inner()),
-            Err(std::sync::TryLockError::WouldBlock) => None,
-        }
+        crate::titlewaits::try_lock(&STATE)
     } else {
         Some(state())
     };
@@ -2569,8 +2571,8 @@ fn cancelling_upload_space_wakes_a_waiting_loader() {
         ready.send(()).unwrap();
         while g.as_ref().unwrap().bytes != 0 {
             // (Under the registry's lock from the word on: the cancel comes behind the wait.)
-            let (next, timeout) = DRAINED.wait_timeout(g, std::time::Duration::from_secs(20)).unwrap();
-            if timeout.timed_out() {
+            let (next, up) = g.wait_timeout(&DRAINED, std::time::Duration::from_secs(20));
+            if up {
                 return false;
             }
             g = next;

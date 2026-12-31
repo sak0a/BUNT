@@ -19,6 +19,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Mutex;
 
+use crate::titlewaits::{self, Held};
+
 /// The unit tracked and copied: 64 KiB, the console's page (the kernel's
 /// 4 KiB pages fold into it). Finer units made the checks of the world's
 /// big buffers cost more than the copies they saved.
@@ -636,12 +638,24 @@ fn known_view(g: &Guards, block: usize) -> bool {
     g.views.contains(&block) || g.protected.contains(&block) || g.absent.contains(&block)
 }
 
-fn guards() -> std::sync::MutexGuard<'static, Guards> {
+/// Runs `inside` with the guards' lock held (`which` 0) or the journal's.
+#[cfg(test)]
+pub(crate) fn with_lock(which: usize, inside: &dyn Fn()) {
+    if which == 0 {
+        let _g = guards();
+        inside();
+    } else {
+        let _j = journal();
+        inside();
+    }
+}
+
+fn guards() -> Held<Guards> {
     locked(&GUARDS, 0)
 }
 
 /// The write-watch journal, its lock taken.
-fn journal() -> std::sync::MutexGuard<'static, Journal> {
+fn journal() -> Held<Journal> {
     locked(&JOURNAL, 1)
 }
 
@@ -653,19 +667,18 @@ pub(crate) static LOCK_WAITS: [std::sync::atomic::AtomicU64; 4] =
 
 /// `lock`'s guard, the wait counted in [`LOCK_WAITS`] (`which`: 0 the
 /// guards, 1 the journal) when it is not free at once.
-fn locked<T>(lock: &'static Mutex<T>, which: usize) -> std::sync::MutexGuard<'static, T> {
-    let g = match lock.try_lock() {
-        Ok(g) => g,
-        Err(std::sync::TryLockError::Poisoned(e)) => e.into_inner(),
-        Err(std::sync::TryLockError::WouldBlock) => {
+fn locked<T>(lock: &'static Mutex<T>, which: usize) -> Held<T> {
+    let g = match titlewaits::try_lock(lock) {
+        Some(g) => g,
+        None => {
             let started = std::time::Instant::now();
-            let what = if which == 0 {
-                crate::stall::Doing::GuardsLock
+            let (what, kind) = if which == 0 {
+                (crate::stall::Doing::GuardsLock, titlewaits::Kind::GuardsLock)
             } else {
-                crate::stall::Doing::JournalLock
+                (crate::stall::Doing::JournalLock, titlewaits::Kind::JournalLock)
             };
-            let _noted = crate::stall::doing(what, 0);
-            let g = lock.lock().unwrap_or_else(|e| e.into_inner());
+            let _noted = crate::stall::only_noted(what, 0);
+            let g = titlewaits::wait_for(kind, lock);
             let us = started.elapsed().as_micros() as u64;
             LOCK_WAITS[which].fetch_add(us, std::sync::atomic::Ordering::Relaxed);
             if us >= 100 {

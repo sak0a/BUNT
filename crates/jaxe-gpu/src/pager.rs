@@ -1305,8 +1305,15 @@ struct State {
 
 static STATE: Mutex<Option<State>> = Mutex::new(None);
 
-fn state() -> std::sync::MutexGuard<'static, Option<State>> {
-    STATE.lock().unwrap_or_else(|e| e.into_inner())
+fn state() -> crate::titlewaits::Held<Option<State>> {
+    crate::titlewaits::lock(crate::titlewaits::Kind::StreamedMemory, &STATE)
+}
+
+/// Runs `inside` with the table's lock held.
+#[cfg(test)]
+pub(crate) fn with_table(inside: &dyn Fn()) {
+    let _held = state();
+    inside();
 }
 
 impl State {
