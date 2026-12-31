@@ -41,11 +41,11 @@ struct Kept {
 
 // The texts checked, for the files both tables name.
 const LIB: u64 = 0xc1d6_4edb_4617_76ed;
-const NATIVE: u64 = 0xaa3f_e228_b41a_bbd1;
-const LOWER: u64 = 0x8320_257c_2374_2e0f;
+const NATIVE: u64 = 0x147a_8e45_dd41_fa3e;
+const LOWER: u64 = 0xb04b_345b_90af_8cd0;
 const MOD: u64 = 0xa406_31f9_8b6d_e359;
 const OPT: u64 = 0x0283_602e_c721_7a1d;
-const BY_HASH: u64 = 0xac38_f67e_ea79_5d0f;
+const BY_HASH: u64 = 0x69de_6a13_1cd2_524f;
 // And of their texts in v2026.12.31.5.
 const LIB_31_5: u64 = 0xdafa_47f0_acad_a5c1;
 const NATIVE_31_5: u64 = 0x338e_e8da_13e3_03e3;
@@ -137,7 +137,7 @@ const KEPT: &[Kept] = &[
     },
     // The mends of NVIDIA cards, each behind its bit of `native::nvidia` and keyed by rules_for:
     // the zero added to user-data rows (emit/lower.rs `user_at`, emit/mod.rs `quad_mask_ps`), the
-    // loops of split programs (`fold_limits`).
+    // loops of split programs (`fold_limits`), the multiply-adds of 18 (`fused`, by a tag of theirs).
     Kept {
         path: "emit/lower.rs",
         ours: LOWER,

@@ -6533,6 +6533,16 @@ impl<'a> Lower<'a> {
         )
     }
 
+    /// The console's fused multiply-add of 32 bits; a multiply and an add in the programs
+    /// `by_hash::NVIDIA_SPLIT_FMA` names, on NVIDIA.
+    fn fused(&mut self, a: V, b: V, c: V) -> V {
+        if !super::by_hash::current_lowering().split_fma {
+            return self.fmad(a, b, c);
+        }
+        let m = self.s.m.bin(self.cur, Bin::Mul, a, b);
+        self.s.m.bin(self.cur, Bin::Add, m, c)
+    }
+
     /// Tells [`Self::places`] that instruction `name` made `r` of `xs`.
     fn follow_place(&mut self, name: &str, r: V, xs: &[V]) {
         if let Some(places) = &mut self.places {
@@ -12819,7 +12829,7 @@ impl<'a> Lower<'a> {
             "v_fma_f32" | "v_fmaak_f32" | "v_fmamk_f32" => {
                 // shortcut: DXIL has no fused f32 multiply-add; FMad lets the driver fuse.
                 let (a, bb, cc) = (f(self, 0)?, f(self, 1)?, f(self, 2)?);
-                let r = self.fmad(a, bb, cc);
+                let r = self.fused(a, bb, cc);
                 self.follow_place(name, r, &[a, bb, cc]);
                 float(self, r)
             }
@@ -12986,7 +12996,7 @@ impl<'a> Lower<'a> {
                     }
                 };
                 let r = match name {
-                    "v_fmac_f32" => self.fmad(a, bb, acc),
+                    "v_fmac_f32" => self.fused(a, bb, acc),
                     "v_mac_f32" => {
                         let m = self.s.m.bin(c, Bin::Mul, a, bb);
                         self.s.m.bin(c, Bin::Add, m, acc)
@@ -18967,6 +18977,22 @@ pub(super) mod int_image_load_tests {
             unused_texcoords: &[],
         })
         .expect("lower")
+    }
+
+    /// The driver decides whether an `FMad` is fused. A program that asks has none.
+    #[test]
+    fn fused_multiply_adds_are_split_only_in_the_programs_that_ask() {
+        use super::super::by_hash::{Lowering, enter_lowering};
+        let fmad = |split_fma, code: &[u32]| {
+            let _scope = enter_lowering(Lowering { split_fma, ..Default::default() });
+            let names = dxil_names(&emit_image_load_cs(code));
+            names.iter().any(|n| n == "dx.op.tertiary.f32")
+        };
+        // v_fma_f32 v0, v5, v3, v4 and v_fmac_f32 v0, v5, v3
+        for code in [&vop3(0x14b, 0, 256 + 5, 256 + 3, 256 + 4)[..], &[vop2(0x2b, 0, 3, 256 + 5)]] {
+            assert!(fmad(false, code));
+            assert!(!fmad(true, code));
+        }
     }
 
     /// On NVIDIA the driver can know no row a graphics program reads its user data at, but the

@@ -949,6 +949,10 @@ fn cube_arrays_on() -> bool {
     *ON.get_or_init(|| std::env::var("JAXE_CUBE_ARRAYS").as_deref() != Ok("0"))
 }
 
+/// Programs whose fused multiply-adds are a multiply and an add on an NVIDIA host
+/// ([`crate::native::nvidia::SPLIT_FMA`]).
+const NVIDIA_SPLIT_FMA: &[u64] = include!("by_hash/nvidia_split_fma.rs");
+
 /// The lowering details switched on for one program. The default switches nothing on.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub(super) struct Lowering {
@@ -974,6 +978,8 @@ pub(super) struct Lowering {
     /// [`CUBE_ARRAYS`]: the byte offset of the sample.
     pub cube_array: Option<usize>,
     pub shared_texture_sizes: bool,
+    /// [`NVIDIA_SPLIT_FMA`].
+    pub split_fma: bool,
     /// Table view containing a scalar unsigned UAV: user-data index and table dword.
     pub uint_buffer: Option<(u8, u32)>,
 }
@@ -1000,6 +1006,10 @@ fn lowering_of(h: u64) -> Lowering {
             .find(|e| e.0 == h && cube_arrays_on())
             .map(|e| e.1),
         shared_texture_sizes: SHARED_TEXTURE_SIZES.contains(&h),
+        split_fma: {
+            use crate::native::nvidia;
+            nvidia::on(nvidia::SPLIT_FMA) && NVIDIA_SPLIT_FMA.contains(&h)
+        },
         // The shadow and raster classifiers access packed tile flags through R32_UINT.
         uint_buffer: matches!(
             h,
@@ -1025,6 +1035,7 @@ thread_local! {
             bounded_scalar_reads: false,
             cube_array: None,
             shared_texture_sizes: false,
+            split_fma: false,
             uint_buffer: None,
         }) };
 }
@@ -1312,6 +1323,26 @@ fn the_lamps_contact_shadows_are_skipped_only_where_asked() {
     assert_eq!(LAMP_CONTACT.len(), 6);
 }
 
+#[test]
+fn fused_multiply_adds_are_split_in_18_programs_on_nvidia_alone() {
+    use crate::native::nvidia;
+    assert_eq!(NVIDIA_SPLIT_FMA.len(), 18);
+    let key = |h, mends| {
+        nvidia::with(mends, || {
+            let mut f = Feed(blake3::Hasher::new());
+            feed_lowering(&mut f, lowering_of(h));
+            *f.0.finalize().as_bytes()
+        })
+    };
+    // (the last one is no shadow program)
+    for (&h, splits) in NVIDIA_SPLIT_FMA.iter().map(|h| (h, true)).chain([(&0x2f03_a2df_1050_3cef, false)]) {
+        assert!(!lowering_of(h).split_fma);
+        assert_eq!(nvidia::with(nvidia::SPLIT_FMA, || lowering_of(h)).split_fma, splits);
+        assert_eq!(key(h, 0) != key(h, nvidia::SPLIT_FMA), splits);
+        assert_eq!(key(h, 0), key(h, !nvidia::SPLIT_FMA));
+    }
+}
+
 /// Nobody's key changes but an NVIDIA card's, and there each mend has a key of its own.
 #[test]
 fn an_nvidia_cards_mends_key_the_programs_they_change_and_no_other_cards() {
@@ -1366,6 +1397,7 @@ fn feed_lowering(f: &mut Feed, l: Lowering) -> bool {
         bounded_scalar_reads,
         cube_array,
         shared_texture_sizes,
+        split_fma,
         uint_buffer,
         optics,
     } = l;
@@ -1391,6 +1423,9 @@ fn feed_lowering(f: &mut Feed, l: Lowering) -> bool {
     // as it was.
     if shared_texture_sizes {
         f.u64(19);
+    }
+    if split_fma {
+        f.0.update(b"nvidia-split-fma-v1");
     }
     if bounded_scalar_reads {
         f.u64(9);

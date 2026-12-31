@@ -1014,6 +1014,12 @@ pub mod nvidia {
     /// (`emit/by_hash/lamp_contact.rs`).
     pub const LAMP_CONTACT: u32 = 8;
 
+    /// The fused multiply-adds of the tiled shadow programs are a multiply and an add. A surface's
+    /// normal is rebuilt there from differences of nearly equal products, and the driver decides
+    /// itself which `FMad` it fuses: sunlit surfaces shadowed themselves in squares of 16 x 16
+    /// pixels (`emit/by_hash/nvidia_split_fma.rs`).
+    pub const SPLIT_FMA: u32 = 16;
+
     /// `RootType::Other` code of a user-data dword the host sets to 0. With [`USER_ZERO`] every
     /// other user-data read of a graphics program adds it to its row, so that the driver cannot
     /// know the row when it compiles the program. NVIDIA's drivers (seen on generations 20 to 50,

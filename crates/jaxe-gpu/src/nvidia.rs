@@ -30,6 +30,9 @@ const MENDS: &[Mend] = &[
     // on RTX 40 and 50. Whole dark tiles: ghostx #432. On the RTX 3050 the picture stayed right
     // with these forms, but nobody compared it with and without.
     Mend { bit: nvidia::SHADOW_TILES, switch: "JAXE_NVIDIA_SHADOW_PAIRS" },
+    // Sunlit surfaces that shadow themselves in squares of 16 x 16 pixels: measured by
+    // DropItLikeItsHot for one of the 18 programs, ab5455fc6abb804f. The others are its variants.
+    Mend { bit: nvidia::SPLIT_FMA, switch: "JAXE_NVIDIA_SPLIT_FMA" },
     // Black dots on lit ground under a lamp, with DLSS or FSR: LARP #716. Not seen on the RTX 3050.
     // The lamps lose their finest shadows for it, so it is only there with such an upscaler.
     Mend { bit: nvidia::LAMP_CONTACT, switch: "JAXE_NVIDIA_LAMP_DOTS" },
@@ -91,8 +94,11 @@ pub(crate) fn init(vendor: u32) {
 mod tests {
     use super::*;
 
-    const ON_ALL: u32 =
-        nvidia::USER_ZERO | nvidia::SPLIT_LOOPS | nvidia::SHADOW_TILES | nvidia::LAMP_CONTACT;
+    const ON_ALL: u32 = nvidia::USER_ZERO
+        | nvidia::SPLIT_LOOPS
+        | nvidia::SHADOW_TILES
+        | nvidia::LAMP_CONTACT
+        | nvidia::SPLIT_FMA;
 
     #[test]
     fn only_an_nvidia_card_gets_the_mends() {

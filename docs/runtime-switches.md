@@ -485,6 +485,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_NVIDIA_PICTURE` | [nvidia.rs](../crates/jaxe-gpu/src/nvidia.rs) |
 | `JAXE_NVIDIA_SHADERS` | [nvidia.rs](../crates/jaxe-gpu/src/nvidia.rs) |
 | `JAXE_NVIDIA_SHADOW_PAIRS` | [nvidia.rs](../crates/jaxe-gpu/src/nvidia.rs) |
+| `JAXE_NVIDIA_SPLIT_FMA` | [nvidia.rs](../crates/jaxe-gpu/src/nvidia.rs) |
 | `JAXE_NVIDIA_SPLIT_LOOPS` | [nvidia.rs](../crates/jaxe-gpu/src/nvidia.rs) |
 | `JAXE_NVIDIA_USER_ZERO` | [nvidia.rs](../crates/jaxe-gpu/src/nvidia.rs) |
 | `JAXE_OBJECT_DIRECT` | [bufobj.rs](../crates/jaxe-gpu/src/bufobj.rs), [copyheaps.rs](../crates/jaxe-gpu/src/copyheaps.rs), [objdirect.rs](../crates/jaxe-gpu/src/shadow/objdirect.rs), [jaxe.ps1](../release/jaxe.ps1) |

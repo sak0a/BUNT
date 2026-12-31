@@ -295,14 +295,25 @@ fn nvidia_tiles(dir: &Path) -> Result<Files, String> {
     Ok(tiles)
 }
 
+/// CS_ShadowRenderTiledCascades, the one replaced program whose fused multiply-adds are split on
+/// NVIDIA ([`jaxe_shader::native::nvidia::SPLIT_FMA`]). It stands alone: without its file the
+/// shared one draws.
+const NV_SPLIT_FMA: &str = "191ecaed66eea3b1";
+
 /// An NVIDIA card's own file for `hash`, if it has one and the shaders index a view heap of the
 /// layout these are written for ([`crate::nvidia::tiles`]).
 fn nvidia_file(hash: &str, stage: &str) -> Option<&'static File> {
     use jaxe_shader::emit::{view_heap_limit, view_title_limit};
-    if stage != "compute" || !NV_TILES.contains(&hash) || !crate::nvidia::tiles()
+    use jaxe_shader::native::nvidia;
+    let split = hash == NV_SPLIT_FMA && nvidia::on(nvidia::SPLIT_FMA);
+    if stage != "compute" || !(split || NV_TILES.contains(&hash)) || !crate::nvidia::tiles()
         || view_heap_limit() != 999_999 || view_title_limit() != 606_782
     {
         return None;
+    }
+    if split {
+        static FILE: OnceLock<Option<File>> = OnceLock::new();
+        return FILE.get_or_init(|| nvidia_split_fma(&nvidia_folder(files())?)).as_ref();
     }
     static TILES: OnceLock<Files> = OnceLock::new();
     let tiles = TILES.get_or_init(|| match nvidia_folder(files()).map(|dir| nvidia_tiles(&dir)) {
@@ -320,6 +331,16 @@ fn nvidia_file(hash: &str, stage: &str) -> Option<&'static File> {
         }
     });
     tiles.get(&(hash.to_owned(), "compute"))
+}
+
+fn nvidia_split_fma(dir: &Path) -> Option<File> {
+    match load(&dir.join("nvidia").join(format!("{NV_SPLIT_FMA}.compute.dxil"))) {
+        Ok((_, file)) => Some(file),
+        Err(why) => {
+            tracing::warn!(%why, "no NVIDIA form of {NV_SPLIT_FMA}, keeping the shared shader");
+            None
+        }
+    }
 }
 
 /// The folder `pack` was read from, if it holds the one [`nvidia_tiles`] reads. (Some files of a
@@ -2825,6 +2846,10 @@ fn nvidia_tile_pack_is_complete_and_preserves_the_standard_variants() {
         let chosen = &tiles[&(hash.to_owned(), "compute")];
         assert_eq!(chosen.path.parent().unwrap(), dir.join("nvidia"));
         assert!(!chosen.bytes.is_empty());
+    }
+    // (a pack made before this one was written has the shared program alone)
+    if let Some(file) = nvidia_split_fma(&dir) {
+        assert_ne!(file.bytes, pack[&(NV_SPLIT_FMA.to_owned(), "compute")].bytes);
     }
 }
 
