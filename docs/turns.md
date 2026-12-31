@@ -128,6 +128,7 @@ Repeat a lap before believing a small gain.
 | `fed-heap-bytes` | `JAXE_FED_HEAP_BYTES` | a write into the graphics heap keeps others off the 64 KiB around it, and off its own 128 bytes as well | off its own 128 bytes |
 | `join-parts` | `JAXE_JOIN_PARTS` | each part of a list behind a wait for a value is a submission of its own, and a call's first lists go in up to three | those whose waits are met go with the part ahead of them, while the card has other work |
 | `batch-signals` | `JAXE_BATCH_SIGNALS` | a submission is cut behind each write another queue may wait for | one call and one signal, for which that queue waits longer |
+| `worker-each-job` | `JAXE_WORKER_EACH_JOB` | the title wakes a worker for each sixteen of what its jobs say they are worth, most of them five | one for each job that waits, as far as processors are left. Best seen where the processor sets the pace |
 | `overlay`, `present`, `wc` | `JAXE_OVERLAP_OVERLAY`, `JAXE_SPLIT_PRESENT`, `JAXE_WC_AVX2` | the older path of [frame diagnostics](frame-lab.md) | the newer |
 
 `feed-changed` and `upload-used` close pages to writes and the first write to one faults. What was closed in a B turn still faults in the A turn after it, and `upload-ranges` keeps its images in both. So A costs a little more than the feature switched off for good, and the gain found here is a little too small. If one of them is found equal, compare whole laps before giving it up. On an RX 6000 the launcher's profile has the compare of `upload-ranges` on for copies that are not written in place: there A is not what is played.
@@ -165,6 +166,8 @@ Then a lap with the D3D12 debug layer. A message that comes in the joined state 
 Stop, leave the switch off and keep the log if the card is lost or reset, if the picture stands for over a second, if anything flickers, turns black or old or jumps in brightness with the state, if tables are refused that were not, or if the longest frame is clearly longer with `joined` in two laps. After a lost card do not try it again by turns.
 
 One thing changes that no picture shows: a time stamp that the title asks of the GPU is taken as its submission lands. Two parts sent as one get the same time, and the first gets it later. Nothing found so far steers by the time between two of them.
+
+`worker-each-job` needs no other switch: `1` is taken for B unless `JAXE_WORKER_EACH_JOB=all` is set as well. At a size where the card sets the pace a lap by turns will not resolve it, as a frame then waits for the card. Have the lap at 1280x720, and judge its long frames by whole laps. A call that wakes nobody more than the title's own sum counts as not acted.
 
 `overlay` and `present` need the performance panel on the screen, all others want it hidden. The feature's own switch does not count in such a run. Everything else keeps its switch.
 

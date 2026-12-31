@@ -211,7 +211,9 @@ mod texlevels;
 mod texture;
 mod titleviews;
 mod turns;
-pub use turns::{skip_clwb, table_by_turns, table_changed};
+pub use turns::{
+    skip_clwb, table_by_turns, table_changed, worker_each_job, worker_each_job_by_turns, worker_each_job_woke,
+};
 mod vmcalls;
 mod watch;
 pub mod wcdemand;
