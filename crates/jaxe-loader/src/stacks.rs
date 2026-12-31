@@ -7,7 +7,9 @@ use std::ffi::c_void;
 use windows_sys::Wdk::System::Threading::{
     NtQueryInformationThread, ThreadBasicInformation, ThreadQuerySetWin32StartAddress,
 };
-use windows_sys::Win32::Foundation::{CloseHandle, HANDLE, INVALID_HANDLE_VALUE, LocalFree};
+use windows_sys::Win32::Foundation::{
+    CloseHandle, HANDLE, INVALID_HANDLE_VALUE, LocalFree, WAIT_ABANDONED, WAIT_OBJECT_0,
+};
 use windows_sys::Win32::System::Diagnostics::Debug::{
     CONTEXT, CONTEXT_FULL_AMD64, GetThreadContext, ReadProcessMemory,
 };
@@ -15,9 +17,9 @@ use windows_sys::Win32::System::Diagnostics::ToolHelp::{
     CreateToolhelp32Snapshot, TH32CS_SNAPTHREAD, THREADENTRY32, Thread32First, Thread32Next,
 };
 use windows_sys::Win32::System::Threading::{
-    GetCurrentProcess, GetCurrentProcessId, GetCurrentThreadId, GetThreadDescription, OpenThread,
-    ResumeThread,
-    SuspendThread, THREAD_GET_CONTEXT, THREAD_QUERY_INFORMATION, THREAD_SUSPEND_RESUME,
+    CreateMutexW, GetCurrentProcess, GetCurrentProcessId, GetCurrentThreadId, GetThreadDescription,
+    OpenThread, ReleaseMutex, ResumeThread, SuspendThread, THREAD_GET_CONTEXT,
+    THREAD_QUERY_INFORMATION, THREAD_SUSPEND_RESUME, WaitForSingleObject,
 };
 
 use crate::crash::{MAX_FRAMES, locate, unwind_into};
@@ -58,6 +60,36 @@ struct BasicInfo {
 #[repr(C, align(16))]
 struct Aligned(CONTEXT);
 
+/// The mutex VISE's hook patches hold while they keep every other thread
+/// suspended (its `thread_suspend.cpp`). Null when it can't be made.
+fn hook_patch_lock(process: u32) -> HANDLE {
+    let name: Vec<u16> = format!("Local\\VISE.HookPatch.{process:08X}\0")
+        .encode_utf16()
+        .collect();
+    // SAFETY: a terminated name; the caller closes the handle.
+    unsafe { CreateMutexW(std::ptr::null(), 0, name.as_ptr()) }
+}
+
+/// Runs `f` while no hook patch has threads suspended; `None` when one still
+/// has after `wait_ms`. Suspending the patching thread itself would leave
+/// every thread suspended for good.
+fn between_patches<R>(lock: HANDLE, wait_ms: u32, f: impl FnOnce() -> R) -> Option<R> {
+    if lock.is_null() {
+        return Some(f());
+    }
+    // SAFETY: an open mutex, released below by the thread that took it.
+    if !matches!(
+        unsafe { WaitForSingleObject(lock, wait_ms) },
+        WAIT_OBJECT_0 | WAIT_ABANDONED
+    ) {
+        return None;
+    }
+    let result = f();
+    // SAFETY: as above.
+    unsafe { ReleaseMutex(lock) };
+    Some(result)
+}
+
 /// Prints every other thread's stack to stderr. Each thread is suspended
 /// only while its context is read and unwound into a buffer allocated
 /// beforehand (it may hold the heap lock).
@@ -89,6 +121,7 @@ pub fn dump_stacks() {
     // SAFETY: we opened it.
     unsafe { CloseHandle(snapshot) };
     eprintln!("jaxe: stacks of {} threads", ids.len());
+    let lock = hook_patch_lock(process);
     for id in ids {
         // SAFETY: opens a thread of our own process.
         let thread = unsafe {
@@ -101,7 +134,13 @@ pub fn dump_stacks() {
         if thread.is_null() {
             continue;
         }
-        let (frames, (priority, base)) = frames_of(thread);
+        let Some((frames, (priority, base))) = between_patches(lock, 2000, || frames_of(thread))
+        else {
+            eprintln!("  a hook patch keeps the threads suspended; no more stacks");
+            // SAFETY: we opened it.
+            unsafe { CloseHandle(thread) };
+            break;
+        };
         eprintln!(
             "  thread {id} \"{}\" start {} priority {priority} (base {base})",
             name_of(thread),
@@ -112,6 +151,10 @@ pub fn dump_stacks() {
         }
         // SAFETY: we opened it.
         unsafe { CloseHandle(thread) };
+    }
+    if !lock.is_null() {
+        // SAFETY: we made it.
+        unsafe { CloseHandle(lock) };
     }
 }
 
@@ -225,4 +268,27 @@ fn threads_that_end_while_they_are_dumped_do_no_harm() {
         t.join().unwrap();
     }
     assert!(found > 0);
+}
+
+#[test]
+fn a_stack_is_read_only_between_hook_patches() {
+    // Not this process's own name: a dump in another test may hold that one.
+    let lock = hook_patch_lock(u32::MAX);
+    assert!(!lock.is_null());
+    let shared = lock as usize;
+    let (held, holding) = std::sync::mpsc::channel();
+    let (done, end) = std::sync::mpsc::channel::<()>();
+    let patch = std::thread::spawn(move || {
+        between_patches(shared as HANDLE, 2000, || {
+            held.send(()).unwrap();
+            let _ = end.recv();
+        })
+    });
+    holding.recv().unwrap();
+    assert_eq!(between_patches(lock, 50, || ()), None);
+    done.send(()).unwrap();
+    assert_eq!(patch.join().unwrap(), Some(()));
+    assert_eq!(between_patches(lock, 2000, || ()), Some(()));
+    // SAFETY: we made it.
+    unsafe { CloseHandle(lock) };
 }
