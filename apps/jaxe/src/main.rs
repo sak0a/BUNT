@@ -9,6 +9,7 @@ mod allocator;
 mod async_passes;
 mod census;
 mod copyback;
+mod even_step;
 mod fast_sim;
 mod fog;
 mod heap_events;
