@@ -10498,7 +10498,7 @@ impl State {
             // Diagnostics: whether a record executed as made by its count's
             // bound asks more than the host runs.
             #[cfg(feature = "diagnostics")]
-            let checked = !rt_checked && exempt.is_some() && {
+            let checked = !rt_checked && exempt.is_some_and(|b| b != crate::indirect::Bound::Whole) && {
                 let tag = p
                     .stages
                     .first()
@@ -10944,7 +10944,7 @@ fn groups_of(p: &HostPipeline, threads: [u32; 3]) -> [u32; 3] {
 /// Diagnostics: indirect dispatches of programs with a group base executed
 /// as made, by [`crate::indirect::Bound`], and those split, by program.
 #[cfg(feature = "diagnostics")]
-static BASED: [AtomicU64; 4] = [const { AtomicU64::new(0) }; 4];
+static BASED: [AtomicU64; 5] = [const { AtomicU64::new(0) }; 5];
 #[cfg(feature = "diagnostics")]
 static SPLIT_BY: std::sync::Mutex<Option<std::collections::HashMap<String, u64>>> =
     std::sync::Mutex::new(None);
@@ -10978,8 +10978,8 @@ fn note_based(
 /// executed as made, per frame.
 #[cfg(feature = "diagnostics")]
 fn split_report(frames: f64) {
-    let [cpu, writer, screen, unread] =
-        [0, 1, 2, 3].map(|i| BASED[i].swap(0, Ordering::Relaxed) as f64 / frames);
+    let [cpu, writer, screen, unread, whole] =
+        [0, 1, 2, 3, 4].map(|i| BASED[i].swap(0, Ordering::Relaxed) as f64 / frames);
     let mut by: Vec<(String, u64)> = SPLIT_BY
         .lock()
         .unwrap_or_else(|e| e.into_inner())
@@ -10997,9 +10997,10 @@ fn split_report(frames: f64) {
     tracing::debug!(
         "  indirect dispatches of programs that take their first group's number, per frame: {:.1} executed as the \
          title made them ({cpu:.1} bounded by the CPU's caps, {writer:.1} by their writer's groups, {screen:.1} by \
-         the screen's tiles, {unread:.1} with no bound read and nothing read that passes the limit); {split:.1} \
+         the screen's tiles, {unread:.1} with no bound read and nothing read that passes the limit, {whole:.1} \
+         on a driver that takes any); {split:.1} \
          executed in two parts through our clamp pass ({} programs), by program, most first: {}",
-        cpu + writer + screen + unread,
+        cpu + writer + screen + unread + whole,
         by.len(),
         most.join(", "),
     );
