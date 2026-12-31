@@ -812,7 +812,7 @@ BUNT is a modified version of [Jaxe](https://github.com/JaxeMaster/Jaxe) by Jaxe
 
 [SavageCore's Quicksave](https://github.com/SavageCore/larp-quicksave/tree/060db202b3c075bfaa29736169e29849717a7f9a) and the Jaxe adaptation use GPL-3.0-or-later. Packages with the mod include its license, source and build instructions under `licenses/quicksave`.
 
-Third-party components retain their own licences, including Intel XeSS, AMD FidelityFX, OptiScaler and the mod menus.
+Third-party components retain their own licences, including Intel XeSS, AMD FidelityFX, OptiScaler and the mod menus. [CREDITS.md](release/CREDITS.md) lists what BUNT added to Jaxe and whose work that is. The package has it too, with the licence texts in `licenses`.
 
 - **NVIDIA mesh shader warmup** draws on [VODKA](https://git.vodka.build/skuza/vodka/releases/tag/v0.9.0). `skuza-oss` added [memory checks before preloading](https://git.vodka.build/skuza/vodka/commit/7240810e0fadaf8247d2bd959f243448bcc8fce9) and `skuzadev` [delayed optional work while keeping requested jobs eligible](https://git.vodka.build/skuza/vodka/commit/0585b4086b34ce767e0e2e16274ddab240ceba9a). Jaxe uses its own [512 MiB per compile estimate](crates/jaxe-gpu/src/pipeline/compile.rs) to decide when to wait for the first draw.
 - **Texture streaming** uses Sergey Aksenov’s [fast-bcpack](https://github.com/SergeAx/fast-bcpack), based on Ahmet Dedeler’s [bcpack-rs](https://github.com/Ahmet-Dedeler/bcpack-rs). See the [decoder notices](release/fast-bcpack-notices.md).

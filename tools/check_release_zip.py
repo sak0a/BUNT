@@ -18,6 +18,22 @@ QUICKSAVE_FILES = (
 )
 
 
+# Other makers' files in a BUNT package, and the licence text each has to come with.
+LICENSED = {
+    "bin/D3D12/D3D12Core.dll": "licenses/d3d12-agility-sdk/LICENSE.txt",
+    "bin/SDL3.dll": "licenses/sdl3/LICENSE.txt",
+    "bin/vcruntime140.dll": "licenses/visual-cpp-runtime/LICENSE.txt",
+    "bin/fsr/amd_fidelityfx_loader_dx12.dll": "licenses/amd-fidelityfx/LICENSE.md",
+}
+
+
+# What a BUNT package brings for playing: Steam Input, a save for a player who has none, the presets and the benchmark's save.
+BROUGHT = (
+    r"bin/steam_api64\.dll", r"bin/steam-controller-support/steam-controller-support\.vdf", r"saves/[^/]+\.zip",
+    r"saves/presets/[^/]+\.zip", r"bench/save/[0-9A-F]{16}/[^/]+/SARC0015~[0-9a-f]{16}/v[0-9]+/manifest",
+)
+
+
 def bundle_problems(launcher, read):
     """Every bundled file this launcher needs that `read` cannot supply. It takes a package path and returns
     the bytes, or None for a missing file. Never load or run them."""
@@ -122,6 +138,13 @@ def check_release(path, *, tag=None):
                 required = "licenses/quicksave/" + file
                 if required not in names or not (root / required).is_file() or not (root / required).stat().st_size:
                     raise ValueError(f"missing or empty quicksave package file {required}")
+        if path.name.startswith("BUNT"):
+            for pattern in BROUGHT:
+                if not any(re.fullmatch(pattern, name) for name in names):
+                    raise ValueError(f"nothing in the package fits {pattern}")
+            for file, text in LICENSED.items():
+                if file in names and not ((root / text).is_file() and (root / text).stat().st_size):
+                    raise ValueError(f"{file} needs its licence text {text}")
         if asset:
             stamp = root / "version.txt"
             if "version.txt" not in names or not stamp.is_file():

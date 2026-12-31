@@ -1,0 +1,61 @@
+# Credits and licences
+
+BUNT is a modified version of [Jaxe](https://github.com/JaxeMaster/Jaxe) by JaxeMaster and contributors, and is distributed under the [GNU GPL v3.0 or later](https://www.gnu.org/licenses/gpl-3.0.html). What Jaxe took from others is credited in its README and in its code, and those credits are kept.
+
+This list has what BUNT added on top of Jaxe. Every project in the first two tables is GPL-3.0-or-later. **Taken**: places in the game, values, instructions or code, adapted here. **Idea**: written anew after their finding.
+
+## Projects whose work is in the engine
+
+| Project | By | Taken | Idea |
+|---|---|---|---|
+| LarpCity | gamingwithhomie, DanteP, r3d, ZakME, Jadezor, PandaChanMan, saurabhbhoir456, vanya890 | Shader corrections (lamp shadows, far lamp profiles, light history at Low), last texture level, ray hit records, pool count of the streamed levels, start of the allocator, several game guards | Order of copies and barriers, held copies, reading geometry in place, live ray tracing pages, log of ended views, 16-bit depth bias |
+| Clancy | ka1qux | List of pipelines that appear only in play (used unchanged), near detail, waits for frame pools and recording jobs, room in the object list, rules for ray tracing geometry without a place | Pipelines asked for at bind, creation of textures outside the lock |
+| Mandy | OreoFR | Samples past an edge, rays without a direction, skin light tile, view heaps kept for running work | Switching a feature by turns, two faults of the memory watch |
+| Tequila | recompdev | Whole numbers for ray records, sizes of texture heaps (off) | Order of far windows, small shared heaps, heaps made outside a lock |
+| Darner | TrustNo1, trustno1-coder | Light grid edges, power of zero, tile balance, end of an upload job (off), script lists | Joined submissions (off) |
+| Coroq | InternalEXE and contributors | Glass under water (off), reflections | Upload heaps that stay, locks of 128 bytes (off) |
+| hustler-amd-steady | kratos78230 | Changed entries of the card's table (off), used part of buffers (off) | Ray tracing heaps made ahead (off) |
+| LNX-xsp | its authors | How a stack is read in a freeze, two game guards | Placed rows without waiting |
+| GimzzyLarp | gimzzy, Ibn-batutta, crsN | Wait for the window culling pipeline, game guards | |
+| larp-more-better | its authors, LMB | Tile balance, two game guards | |
+| Suspect | DKSuspect | Every page of constants, object list | |
+| Vodka Continued | switchboy, BigBungus1234 | Wait for a job context | |
+| VODKA | skuza, man4red, faisalkindi, 0-afk620, sanleesam, grosterr | Reflections after full size, new copies in every view heap, object list | Cache write-back left out (off) |
+| vodka-rdna, vodka-rdna4 | VGLALALA, ren | Complete texture after a missed piece, fence of a slot | |
+| Palmline | DismalWraps | Object list, stale jobs | |
+| NEAT | clemthohere | Three reflection programs | |
+| kaixabank | kaix777 | Five more ray programs without boxes | |
+| PengVIn | its authors | Detail points, missing parts, by way of LarpCity, Mandy and Jaxe's Linux tree | |
+| VIvidia, LarpRTX, Bedrock | their authors | | Remembered buffers (off), wait at a present (off), records for measuring |
+
+Single faults were found by CoinTosser, Edynu, manupa14, Pipodi and others named in the code. Some things came by way of a second project of this list. The commit of each change names the project, its revision and the file.
+
+## The launcher
+
+| What | By | Licence |
+|---|---|---|
+| Structure, search, benchmark history and parts of the backend | [vicity](https://github.com/saka-at/vicity) | GPL-3.0-or-later |
+| Icons | Fluent UI System Icons, Microsoft | MIT |
+| Logo of Fluxer | Fluxer Platform AB | CC BY-SA 4.0 |
+| 12 background photographs | named in the launcher and in `launcher/schema/backgrounds.json` | Unsplash License |
+
+## Components
+
+| What | Licence |
+|---|---|
+| mimalloc 3.7.3 (memory allocator, new version) | MIT |
+| D3D12 Memory Allocator, NVIDIA Image Scaling, VI-Ultrawide, fast-bcpack and what it is built from | MIT |
+| Quicksave by SavageCore, changed here | GPL-3.0-or-later, source in the package |
+| Kerosene by ACDevkit, changed here | MIT |
+| FasterMP | GPL-3.0, our patch is in the package |
+| OptiScaler, MFG Unlocker | GPL-3.0, MIT, texts in `optiscaler` |
+| FSR libraries by AMD | AMD's own terms |
+| DirectX 12 Agility SDK 1.621.0 and Visual C++ runtime 14.50 by Microsoft | Microsoft's own terms |
+| SDL 3.4.20 by Sam Lantinga and contributors | zlib |
+| `steam_api64.dll`, © Valve Corporation | No licence text comes with it. Valve's terms are the [Steamworks SDK Access Agreement](https://partner.steamgames.com/documentation/sdk_access_agreement). |
+| The saves in `saves` and `bench/save` | from Jaxe's package, unchanged |
+| Intel XeSS and optional mods | their own licences, with the download |
+
+The package has the texts in `licenses`, or beside the files.
+
+BUNT is not affiliated with or endorsed by AMD, NVIDIA, Intel or any project named here.

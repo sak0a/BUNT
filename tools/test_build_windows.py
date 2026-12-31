@@ -13,6 +13,7 @@ from zipfile import ZipFile
 
 import build_windows as build
 import bunt_release as release
+from check_release_zip import LICENSED
 
 # Every folder apps/jaxe/build.rs wrote on Linux with DXC 1.10 at upstream 4db77fe9 and the two of the ray
 # check (JAXE_RAY_SOUND), KEY as in shader_id().
@@ -72,7 +73,10 @@ class WindowsPackage(unittest.TestCase):
         self.runtime = self.root / build.BASE_NAME
         with ZipFile(self.runtime, "w") as base:
             for name in ("bin/jaxe.exe", "jaxe.ps1", "jaxe Launcher.cmd", "bin/bindings.ini",
-                         "bin/D3D12/D3D12Core.dll", "version.txt", "LICENSE",
+                         "bin/D3D12/D3D12Core.dll", "bin/SDL3.dll", "version.txt", "LICENSE",
+                         "optiscaler/OptiScaler.dll", "optiscaler/Licenses/LatencyFleX2.txt",
+                         "licenses/quicksave/README.md", "saves/jaxe-saves.zip", "saves/presets/progress-70.zip",
+                         "bench/save/0009000000000001/config/SARC0015~f3ad35e1a05a7da0/v1/manifest",
                          "bin/shader-replace/" + self.shader,
                          "bin/shader-replace/polaris/aaaaaaaaaaaaaaaa/" + self.shader):
                 base.writestr(name, b"old")
@@ -89,6 +93,12 @@ class WindowsPackage(unittest.TestCase):
         for name in ("jaxe Launcher.cmd", "BUNT Classic.cmd", *build.FROM_SOURCE):
             (self.root / "release" / name).parent.mkdir(exist_ok=True)
             (self.root / "release" / name).write_bytes((build.ROOT / "release" / name).read_bytes())
+        # Small ones in place of the large files that this checkout has in its folders.
+        for path in build.from_source(build.ROOT).values():
+            copy = self.root / path.relative_to(build.ROOT)
+            if not copy.exists():
+                copy.parent.mkdir(parents=True, exist_ok=True)
+                copy.write_bytes(b"checkout " + path.name.encode())
 
     @staticmethod
     def export(args, **kwargs):
@@ -243,6 +253,33 @@ class WindowsPackage(unittest.TestCase):
             self.assertFalse({"jaxe-launcher.exe", "Jaxe-Classic-Launcher.cmd"} & set(z.namelist()))
         (self.root / "release/bench-watch.ps1").unlink()
         with self.assertRaisesRegex(ValueError, "missing or empty build output bench-watch.ps1"):
+            self.package()
+
+    def test_optiscaler_and_the_licences_are_exactly_those_of_this_checkout(self):
+        files = build.from_source(build.ROOT)
+        tracked = build.subprocess.run(["git", "ls-files", "-z", "release/optiscaler", "release/licenses"], cwd=build.ROOT,
+                                       capture_output=True, text=True, check=True).stdout.split("\0")
+        self.assertEqual({name.removeprefix("release/") for name in tracked if name}, {
+            name for name in files if name.startswith(("optiscaler/", "licenses/")) and name not in build.LICENSES})
+        # The build that this repository has checked, and not a newer one of a runtime.
+        self.assertEqual(build.digest(files["optiscaler/OptiScaler.dll"]),
+                         "30cff75ae4a2c0631592b740af31f3e1a86ec4a5ec1d32cd70094bb1b3335748")
+        self.assertIn(b"nightly-20261206", files["optiscaler/version.txt"].read_bytes())
+        for text in LICENSED.values():
+            self.assertGreater(files[text].stat().st_size, 500, text)
+        with ZipFile(self.package()) as z:
+            packed = set(z.namelist())
+            for name, path in build.from_source(self.root).items():
+                self.assertEqual(z.read(name), path.read_bytes(), name)
+        self.assertEqual({name for name in packed if name.startswith("optiscaler/")},
+                         {name for name in files if name.startswith("optiscaler/")})
+        self.assertIn("licenses/quicksave/README.md", packed)
+        for name in ("bin/steam_api64.dll", "bin/steam-controller-support/steam-controller-support.vdf",
+                     "saves/jaxe-saves.zip", "saves/presets/progress-70.zip",
+                     "bench/save/0009000000000001/config/SARC0015~f3ad35e1a05a7da0/v1/manifest"):
+            self.assertIn(name, packed)
+        (self.root / "release/licenses/sdl3/LICENSE.txt").unlink()
+        with self.assertRaisesRegex(ValueError, "bin/SDL3.dll needs its licence text"):
             self.package()
 
     def test_runtime_problems_are_all_named_before_the_build_starts(self):

@@ -13,3 +13,5 @@ release/vise-patched/vise-menu.patch text eol=lf
 tools/quicksave/quicksave.patch text eol=lf
 # Records of the pipeline list, read byte for byte.
 crates/jaxe-gpu/src/pipeline/known-variants.bin -text
+# Licence texts of others, byte for byte as their makers have them.
+release/licenses/** -text

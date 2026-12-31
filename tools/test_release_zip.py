@@ -6,7 +6,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from zipfile import ZipFile, ZipInfo
 
-from check_release_zip import QUICKSAVE_FILES, check_release
+from check_release_zip import LICENSED, QUICKSAVE_FILES, check_release
 
 
 SCRIPT = rb'if (Open-NextLauncher "$PSScriptRoot\BUNT.exe") { exit }'
@@ -15,6 +15,14 @@ STARTERS = {
     "BUNT Classic.cmd": b'powershell -File "%~dp0jaxe.ps1" -Classic',
     "BUNT.exe": b"MZfixture",
 }
+
+
+# What a BUNT package has beside the layout of every package.
+BUNT = (
+    LICENSED["bin/D3D12/D3D12Core.dll"], "bin/steam_api64.dll", "bin/steam-controller-support/steam-controller-support.vdf",
+    "saves/start.zip", "saves/presets/one.zip",
+    "bench/save/0009000000000001/config/SARC0015~f3ad35e1a05a7da0/v29/manifest",
+)
 
 
 class ReleaseZip(unittest.TestCase):
@@ -56,9 +64,24 @@ class ReleaseZip(unittest.TestCase):
 
     def test_bunt_update_name_matches_only_its_version(self):
         name = "BUNT-v2026.12.26.4.zip"
-        self.assertEqual(self.check_layout(name=name, version="2026.12.26.4", tag="v2026.12.26.4"), 8)
+        self.assertEqual(self.check_layout("bin/jaxe.exe", *BUNT, name=name, version="2026.12.26.4",
+                                           tag="v2026.12.26.4"), 14)
         with self.assertRaisesRegex(ValueError, "version.txt"):
-            self.check_layout(name=name, version="2026.12.26.3", tag="v2026.12.26.4")
+            self.check_layout("bin/jaxe.exe", *BUNT, name=name, version="2026.12.26.3", tag="v2026.12.26.4")
+
+    def test_a_bunt_package_brings_steam_input_the_saves_and_the_benchmark_save(self):
+        for name in BUNT[1:]:
+            with self.subTest(name), self.assertRaisesRegex(ValueError, "nothing in the package fits"):
+                self.check_layout("bin/jaxe.exe", *(n for n in BUNT if n != name), name="BUNT-Windows.zip")
+
+    def test_files_of_other_makers_come_with_their_licence(self):
+        others = [file for file in LICENSED if file != "bin/D3D12/D3D12Core.dll"]
+        for file in others:
+            with self.subTest(file), self.assertRaisesRegex(ValueError, file + " needs its licence text"):
+                self.check_layout("bin/jaxe.exe", *BUNT, file, name="BUNT-Windows.zip")
+            self.check_layout("bin/jaxe.exe", *BUNT, file, LICENSED[file], name="BUNT-Windows.zip")
+        with self.assertRaisesRegex(ValueError, "needs its licence text"):
+            self.check_layout("bin/jaxe.exe", *BUNT, name="BUNT-Windows.zip", files={BUNT[0]: b""})
 
     def test_tag_matches_asset_and_utf8_version(self):
         name = "jaxe-v2026.12.11.2.zip"

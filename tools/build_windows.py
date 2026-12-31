@@ -29,7 +29,20 @@ BASE_SHA256 = "c927a39f3f7ccc87e7b894b91e12e6b50ec22fc6fa316dea65dcd2c42e51c627"
 
 # Package files that change with this checkout. A runtime of an older release has older ones: its benchmark
 # watcher does not know the arguments of the new launcher.
-FROM_SOURCE = ("bench-watch.ps1", "kerosene-patched/kerosene.patch")
+FROM_SOURCE = ("bench-watch.ps1", "kerosene-patched/kerosene.patch", "CREDITS.md")
+# Folders of release/ that go into the package whole. A runtime can have another build of OptiScaler that
+# nobody checked for BUNT, so assemble() takes nothing of that folder from it.
+SOURCE_FOLDERS = ("optiscaler", "licenses")
+# Licence texts that this checkout has elsewhere, by their path in the package.
+LICENSES = {
+    "licenses/amd-fidelityfx/LICENSE.md": "release/optiscaler/Licenses/FidelityFX_v2_LICENSE.md",
+    "licenses/d3d12-memory-allocator/LICENSE.txt": "crates/jaxe-gpu/d3d12ma/LICENSE.txt",
+    "licenses/d3d12-memory-allocator/NOTICES.txt": "crates/jaxe-gpu/d3d12ma/NOTICES.txt",
+    "licenses/nvidia-image-scaling/LICENSE.txt": "crates/jaxe-gpu/src/nis/LICENSE.txt",
+    "licenses/vi-ultrawide/LICENSE.txt": "crates/jaxe-ultrawide/LICENSE-VI-Ultrawide",
+    "licenses/fluent-icons/LICENSE.txt": "launcher/src/icons/LICENSE.txt",
+    "licenses/fluxer-logo/LICENSE.txt": "launcher/src/icons/FLUXER.txt",
+}
 # Starters of an upstream package. BUNT.exe and BUNT Classic.cmd replace them.
 UPSTREAM_ONLY = {"jaxe-launcher.exe", "jaxe-classic-launcher.cmd"}
 
@@ -229,6 +242,19 @@ def shaders(folder, expected, inventory):
     return files
 
 
+def from_source(root):
+    """What the package takes from this checkout as it is, by the path in the package."""
+    release = root / "release"
+    files = {name: release / name for name in FROM_SOURCE}
+    for folder in SOURCE_FOLDERS:
+        found = [path for path in sorted((release / folder).rglob("*")) if path.is_file()]
+        if not found:
+            raise ValueError(f"nothing in {release / folder}")
+        files.update({path.relative_to(release).as_posix(): path for path in found})
+    files.update({name: root / path for name, path in LICENSES.items()})
+    return files
+
+
 def launcher_source(root):
     """The launcher before Export-Launcher.ps1 joins it. The pins in it decide which bundles it accepts."""
     release = root / "release"
@@ -269,7 +295,7 @@ def assemble(root, runtime, engine, launcher, script, archive, version):
         "bin/steam_api64.dll": engine / "steam_api64.dll",
         "bin/steam-controller-support/steam-controller-support.vdf":
             engine / "steam-controller-support/steam-controller-support.vdf",
-        **{name: release / name for name in FROM_SOURCE},
+        **from_source(root),
     }
     cache = root / "target/package-cache"
     inputs = {name: cached_input(cache, name, sha) for name, sha in EXTRAS.items()}
@@ -285,7 +311,7 @@ def assemble(root, runtime, engine, launcher, script, archive, version):
                                base.namelist()))
         for name in base.namelist():
             if (name in replace or name == "version.txt" or name.startswith("bin/shader-replace/")
-                    or name.lower() in UPSTREAM_ONLY):
+                    or name.lower() in UPSTREAM_ONLY or name.startswith("optiscaler/")):
                 continue
             out.writestr(name, base.read(name))
         for name, path in replace.items():
