@@ -119,7 +119,7 @@ export function allCards(): Card[] {
 /** Words a player may type that are in no name or help text, from the PowerShell launcher's search. */
 const extra: Record<string, string> = {
   Controls: "keybinds bindings rebind remap keys buttons",
-  Theme: "look glass redline legacy",
+  Theme: "look glass",
   LensEffects: "starburst streaks ghosts bloom flare glare precision exposure",
   AmdNrQuickNr: "dlss 5 dlss5 mochi amd-nr",
 };

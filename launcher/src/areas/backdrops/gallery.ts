@@ -200,7 +200,7 @@ export function backgroundGallery(app: App): View {
     click: () =>
       void ownOff(app, () => {
         if (isLight(theme())) app.edit({ Theme: DARK });
-        return app.run("themes.look", { look: "glass" });
+        return app.run("themes.reset");
       }),
   });
   const hidden = note(h("div", { class: "backdrop-hidden" }, why, use));
@@ -228,7 +228,6 @@ export function backgroundGallery(app: App): View {
     credit.hidden = !shown;
     credit.querySelector("span")!.textContent = shown ? t("backdrops.photo", shown.by) : "";
     hidden.hidden = showsPicture();
-    // There Glass alone changes nothing.
     const light = isLight(theme());
     why.textContent = t(light ? "themes.lightOnly" : "backdrops.hidden");
     use.querySelector("span")!.replaceChildren(light ? t("backdrops.showDark", DARK) : t("backdrops.show"));

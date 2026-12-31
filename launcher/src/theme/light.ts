@@ -1,6 +1,5 @@
 // The light on the edges of the glass. It follows the pointer a little behind, and every pane shows it where its edge is
-// nearest, with a weaker reflection on the other side. styles/glass.css draws it from what is set here; nothing runs
-// while the pointer rests.
+// nearest. styles/glass.css draws it from what is set here; nothing runs while the pointer rests.
 
 /** The panes that catch the light. styles/glass.css has the same list. */
 export const PANES =
@@ -19,7 +18,7 @@ export interface Light {
   strength: number;
 }
 
-/** Keep the moving reflection faint, even when the pointer touches an edge. */
+/** Keep the moving light faint, even when the pointer touches an edge. */
 const MAX_OPACITY = 0.35;
 /** How far the light reaches from the pointer, in pixels. */
 const REACH = 180;
@@ -42,7 +41,7 @@ const SETTLE = 700;
 export function startLight(signal: AbortSignal): void {
   const root = document.documentElement;
   const still = matchMedia("(prefers-reduced-motion: reduce), (prefers-reduced-transparency: reduce), (forced-colors: active)");
-  const shows = () => root.dataset.look === "glass" && root.dataset.animations !== "off" && !still.matches;
+  const shows = () => root.dataset.animations !== "off" && !still.matches;
   let target: { x: number; y: number } | undefined;
   let [x, y, there] = [0, 0, 0];
   let [frame, last, until] = [0, 0, 0];

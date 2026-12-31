@@ -440,50 +440,13 @@ test("the number keys open the pages on every keyboard, but not the keypad's oth
   }
 });
 
-test("the editor shows what a theme's look brings, and the colours it has set itself", () => {
-  const theme = { name: "Mine", base: "Red", shape: { look: "redline" } };
-  assert.deepEqual([startOf(theme).get("cardRadius"), startOf(theme).get("solid"), startOf({ ...theme, shape: {} }).get("cardRadius")], [3, "#cf333a", undefined]);
-  assert.deepEqual(hardToRead({ ...theme, colors: { solid: "#ffe0e0" } }).map(({ text, back }) => [text, back]), [["solidText", "solid"]]);
-  assert.deepEqual(hardToRead({ ...theme, colors: { solid: "#8a1016" } }), []);
-  const glass = { ...theme, shape: { look: "glass" } };
-  assert.deepEqual([startOf(glass).get("cardRadius"), startOf(glass).get("cardOpacity"), startOf(glass).get("accent")], [16, 0.3, "#ffbaba"]);
-});
-
-test("picking a look in the preview goes back to the built-in themes", () => {
-  const told = [];
-  const world = { values: { Theme: "Red" }, change: () => {}, fact: (name, value) => told.push([name, value.look, value.active]) };
-  preview.actions.use({ id: "Paper Lantern" }, world);
-  preview.actions.look({ look: "legacy" }, world);
-  preview.actions.look({ look: "redline" }, world);
-  preview.actions.look({ look: "glass" }, world);
-  assert.deepEqual(told, [["themes", "glass", "Paper Lantern"], ["themes", "legacy", null], ["themes", "redline", null], ["themes", "glass", null]]);
-});
-
-test("the line about the looks says when Windows keeps its theme light", () => {
-  const media = globalThis.matchMedia;
-  let light = false;
-  const heard = [];
-  globalThis.matchMedia = (query) => ({ matches: light && query === "(prefers-color-scheme: light)", addEventListener: (_, run) => heard.push(run) });
-  try {
-    const app = appWith();
-    app.settings.values = { Theme: "Windows" };
-    startLook(app.facts, () => app.settings.values.Theme);
-    const view = ownThemes(app);
-    view.element.closest = () => null;
-    view.sync();
-    const hint = view.element.all(({ className }) => className === "themes-hint")[0];
-    assert.equal(hint.text, t("themes.lookAbout"));
-    // The page stays open while the player changes it in Windows.
-    light = true;
-    heard.forEach((run) => run());
-    assert.equal(hint.text, t("themes.lightOnly"));
-    app.settings.values.Theme = "Gold";
-    view.sync();
-    assert.equal(hint.text, t("themes.lookAbout"));
-    view.close();
-  } finally {
-    globalThis.matchMedia = media;
-  }
+test("the editor shows what Glass brings, and the colours a theme has set itself", () => {
+  const theme = { name: "Mine", base: "Red" };
+  assert.deepEqual([startOf(theme).get("cardRadius"), startOf(theme).get("cardOpacity"), startOf(theme).get("accent")], [16, 0.3, "#ffbaba"]);
+  const light = { ...theme, colors: { bg: "#ffffff", text: "#101010" } };
+  assert.deepEqual([startOf(light).get("cardRadius"), startOf(light).get("cardOpacity"), startOf(light).get("cardLine")], [16, undefined, undefined]);
+  assert.deepEqual(hardToRead({ ...theme, colors: { solid: "#8a1016" } }).map(({ text, back }) => [text, back]), [["solidText", "solid"]]);
+  assert.deepEqual(hardToRead({ ...theme, colors: { solid: "#ffe0e0" } }), []);
 });
 
 test("where no photo shows the gallery says why, and its button makes one show", async (context) => {
@@ -497,23 +460,23 @@ test("where no photo shows the gallery says why, and its button makes one show",
   };
   Object.assign(Element.prototype, added);
   try {
-    // The theme Windows is light with light apps in Windows, whatever look was picked. Any other one only needs Glass.
-    for (const [theme, look, light, why, button, after] of [
-      ["Gold", "legacy", false, "backdrops.hidden", t("backdrops.show"), "Gold"],
-      ["Gold", "legacy", true, "backdrops.hidden", t("backdrops.show"), "Gold"],
-      ["Windows", "legacy", false, "backdrops.hidden", t("backdrops.show"), "Windows"],
-      ["Windows", "glass", true, "themes.lightOnly", t("backdrops.showDark", "Red"), "Red"],
-      ["windows", "legacy", true, "themes.lightOnly", t("backdrops.showDark", "Red"), "Red"],
+    // Only light themes, and those with a picture of their own, show no photo.
+    const own = { name: "Mine", base: "Gold", background: { gradient: "linear-gradient(#111, #222)" } };
+    for (const [theme, mine, light, why, button, after] of [
+      ["Gold", own, false, "backdrops.hidden", t("backdrops.show"), "Gold"],
+      ["Gold", own, true, "backdrops.hidden", t("backdrops.show"), "Gold"],
+      ["Gold", { ...own, background: {}, colors: { bg: "#ffffff", text: "#101010" } }, false, "backdrops.hidden", t("backdrops.show"), "Gold"],
+      ["windows", null, true, "themes.lightOnly", t("backdrops.showDark", "Red"), "Red"],
     ]) {
       globalThis.matchMedia = (query) => ({ matches: light && query === "(prefers-color-scheme: light)", addEventListener() {} });
-      const where = `${theme} in ${look} with ${light ? "light" : "dark"} apps`;
+      const where = `${mine ? "a theme on " : ""}${theme} with ${light ? "light" : "dark"} apps`;
       const app = appWith();
       app.settings.values = { Theme: theme };
       app.edit = (changes) => void Object.assign(app.settings.values, changes);
-      // The backend keeps the look and says so.
+      // The backend turns the own theme off and says so.
       const { run } = app;
-      app.run = (name, input) => (app.facts.receive("themes", facts(null, input)), run.call(app, name, input));
-      app.facts.receive("themes", facts(null, { look }));
+      app.run = (name, input) => (app.facts.receive("themes", facts(null)), run.call(app, name, input));
+      app.facts.receive("themes", facts(mine, { active: mine && "Mine" }));
       startLook(app.facts, () => app.settings.values.Theme);
       const view = backgroundGallery(app);
       view.sync();
@@ -524,7 +487,7 @@ test("where no photo shows the gallery says why, and its button makes one show",
       use.dispatchEvent(new Event("click"));
       await Promise.resolve();
       context.mock.timers.tick(100);
-      assert.deepEqual([app.settings.values.Theme, app.calls], [after, [["themes.look", { look: "glass" }]]], where);
+      assert.deepEqual([app.settings.values.Theme, app.calls], [after, [["themes.reset", undefined]]], where);
       assert.equal(showsPicture(), true, `${where}: a photo shows`);
       view.close();
     }

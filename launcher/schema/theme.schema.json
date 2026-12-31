@@ -357,15 +357,6 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "look": {
-          "description": "Look",
-          "enum": [
-            "legacy",
-            "redline",
-            "glass"
-          ],
-          "default": "legacy"
-        },
         "smallRadius": {
           "description": "Corners of small parts",
           "type": "number",
