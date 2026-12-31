@@ -501,7 +501,8 @@ fn view_of(shape: Shape, format: DXGI_FORMAT, size: [u32; 3]) -> D3D12_SHADER_RE
     }
 }
 
-/// The translation of the title's program `hash`, from the file of the programs it created.
+/// The translation of the title's program `hash`, from the file of the programs it created. Says
+/// which of its steps make halves: `v_cvt_pkrtz_f16_f32` cuts off, the others round to the nearest.
 fn titles(hash: &str) -> HostShader {
     let cache = std::fs::read(std::env::var_os("JAXE_TEST_SHADER_CACHE").unwrap()).unwrap();
     let mut records = cache
@@ -513,10 +514,27 @@ fn titles(hash: &str) -> HostShader {
             .expect("the program is not in JAXE_TEST_SHADER_CACHE");
         let (input, next) = rest.split_at(u32::from_le_bytes(*size) as usize);
         if &blake3::hash(input).to_hex()[..16] == hash {
+            println!("the title's steps on halves: {:?}", halves(input));
             break emit::translate(input).unwrap();
         }
         records = next;
     }
+}
+
+/// How often each step that takes or makes halves stands in the console's code of `input`.
+fn halves(input: &[u8]) -> std::collections::BTreeMap<&'static str, u32> {
+    let container = Container::parse(input).unwrap();
+    let part = container.part(FourCC::DXIL).unwrap().data;
+    let mut steps = std::collections::BTreeMap::new();
+    // (Only told, so what cannot be read here is left out.)
+    for program in jaxe_shader::native_programs(part).unwrap_or_default() {
+        for step in jaxe_shader::gfx10::decode(&program.code).unwrap_or_default() {
+            if let Some(name) = step.name().filter(|name| name.contains("f16")) {
+                *steps.entry(name).or_default() += 1;
+            }
+        }
+    }
+    steps
 }
 
 /// The file of `hash` in the pack that JAXE_SHADER_REPLACE names.
@@ -643,6 +661,11 @@ fn the_lamps_program_gives_what_the_titles_gives() {
 /// With the card's plain multiply for the console's (see above) a point without any neighbour is not
 /// a number for the title's program and black for ours, as on the console. So those scenes are only
 /// told then.
+///
+/// As played, with that multiply, an RX 9070 XT gave 57 other values of light of 1,680,840 and none by
+/// more than a step: about as many as one last bit in its reciprocals and roots would make. With halves
+/// cut off in place of rounded it was 698,977, by up to 1,092 steps. The pictures of more than 2,048
+/// points to a side came after that run and are counted by themselves, by the limits set before it.
 #[test]
 #[ignore = "requires JAXE_TEST_SHADER_CACHE, JAXE_SHADER_REPLACE and a D3D12 device"]
 fn the_reflections_program_gives_what_the_titles_gives() {
@@ -656,7 +679,7 @@ fn the_reflections_program_gives_what_the_titles_gives() {
         "the title's multiply: {}",
         if plain { "the card's" } else { "the console's" }
     );
-    let mut total = [Apart::default(), Apart::default(), Apart::default()];
+    let mut total = [0; 4].map(|_| Apart::default());
     for seed in 0..10 {
         for kin in reflections::KINS {
             let of = reflections::scene(seed, kin);
@@ -681,7 +704,12 @@ fn the_reflections_program_gives_what_the_titles_gives() {
                     assert_eq!(apart.differ, 0, "{name}");
                     continue;
                 }
-                total[if odd { 2 } else { usize::from(n > 0) }].join(&apart);
+                let to = match kin {
+                    Kin::Long => 3,
+                    _ if odd => 2,
+                    _ => usize::from(n > 0),
+                };
+                total[to].join(&apart);
             }
             let room = Room::new(&card, &of.scene, Shown::InTheHeap);
             for (name, of) in of.apart(&ours, &room.written(&card, &guests[1])) {
@@ -690,11 +718,14 @@ fn the_reflections_program_gives_what_the_titles_gives() {
         }
     }
     println!(
-        "light: {:?}\nnotes and lists: {:?}\ntold only: {:?}",
-        total[0], total[1], total[2]
+        "light: {:?}\nnotes and lists: {:?}\ntold only: {:?}\nof the long pictures: {:?}",
+        total[0], total[1], total[2], total[3]
     );
     let large =
         [21, 22].map(|seed| Room::new(&card, &reflections::large(seed).scene, Shown::AtSlots));
     race(&card, &large, &guests, 50);
-    assert!(within(&total[0]) && within(&total[1]), "{total:?}");
+    let as_played = |of: &Apart| of.further == 0 && of.differ * 10_000 <= of.values;
+    let holds = if plain { as_played } else { within };
+    assert!(holds(&total[0]) && holds(&total[1]), "{total:?}");
+    assert!(within(&total[3]), "{total:?}");
 }

@@ -180,6 +180,87 @@ fn each_program_fits_its_own_interface_and_lanes_alone() {
     assert!(!fits(LAMPS, &lamps), "a smaller heap");
 }
 
+/// The console rounds a half to the nearest, of two as near to the even one. A card's own conversion
+/// may cut off, and AMD's does: no text by hand leaves a rounding to it, and what one does in its place
+/// gives the nearest half, for every half, every middle between two and one last bit to its sides.
+#[test]
+fn no_program_written_by_hand_leaves_the_rounding_of_a_half_to_the_card() {
+    let texts = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../shaders/replace/by-hand");
+    let mut rounding = String::new();
+    for file in std::fs::read_dir(texts).unwrap() {
+        let path = file.unwrap().path();
+        let text = std::fs::read_to_string(&path).unwrap();
+        let code: Vec<&str> = text
+            .lines()
+            .map(|line| line.split("//").next().unwrap())
+            .collect();
+        for call in code.join("\n").split("f32tof16(").skip(1) {
+            assert!(
+                call.starts_with("F16(") || call.starts_with("F16Small("),
+                "{}: f32tof16({}",
+                path.display(),
+                call.lines().next().unwrap()
+            );
+        }
+        if path.ends_with("71883e40620a567a.compute.hlsl") {
+            rounding = code.join("\n");
+        }
+    }
+    // The two of the text, as they stand there and here.
+    for line in [
+        "return asfloat((bits + 0xfff + ((bits >> 13) & 1)) & 0xffffe000);",
+        "return x < asfloat(0x38800000) ? round(x * 16777216.0) * asfloat(0x33800000) : F16(x);",
+        "F16Small(r1 * r2);",
+        "F16Small(saturate(",
+        "F16Small(Odd(c1 * F16(1.0 - conf), conf))",
+    ] {
+        assert!(rounding.contains(line), "{line}");
+    }
+    let f16 = |x: f32| {
+        let bits = x.to_bits();
+        f32::from_bits((bits + 0xfff + (bits >> 13 & 1)) & 0xffff_e000)
+    };
+    let least = f32::from_bits(0x3880_0000);
+    let f16_small = |x: f32| {
+        if x < least {
+            (x * 16_777_216.0).round_ties_even() * f32::from_bits(0x3380_0000)
+        } else {
+            f16(x)
+        }
+    };
+    let nearest = |x: f32| {
+        let power = ((x.to_bits() >> 23) as i32 - 127).max(-14);
+        let step = 2f64.powi(power - 10);
+        ((f64::from(x) / step).round_ties_even() * step) as f32
+    };
+    let value = |half: u32| {
+        let (power, digits) = ((half >> 10) as i32, f64::from(half & 0x3ff));
+        match power {
+            0 => digits * 2f64.powi(-24),
+            _ => (1024.0 + digits) * 2f64.powi(power - 25),
+        }
+    };
+    let mut cut = 0;
+    for half in 0..0x7bff {
+        let (one, next) = (value(half), value(half + 1));
+        let middle = ((one + next) / 2.0) as f32;
+        let below = f32::from_bits(middle.to_bits() - 1);
+        let above = f32::from_bits(middle.to_bits() + 1);
+        for x in [one as f32, below, middle, above] {
+            assert_eq!(f16_small(x), nearest(x), "{x:e}");
+            assert!(x != 0.0 && x < least || f16(x) == nearest(x), "{x:e}");
+            cut += u32::from(nearest(x) != one as f32);
+        }
+        assert_eq!(
+            [nearest(below), nearest(above)],
+            [one as f32, next as f32],
+            "{half:#x}"
+        );
+    }
+    // (So many a card that cuts off gets wrong.)
+    assert_eq!(cut, 0x7bff + 0x7bff / 2);
+}
+
 /// Through the switch, the folder and [`apply`], as a start of the engine takes it. In a process of
 /// its own for each case, as the folder and the switch are read once.
 #[test]

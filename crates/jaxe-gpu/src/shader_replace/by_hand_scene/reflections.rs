@@ -20,9 +20,11 @@ pub enum Kin {
     Wild,
     /// A picture whose last groups are cut off.
     Cut,
+    /// A picture of more than 2,048 points to one side, where a half holds every second number only.
+    Long,
 }
 
-pub const KINS: [Kin; 7] = [
+pub const KINS: [Kin; 8] = [
     Kin::Half,
     Kin::Full,
     Kin::Dark,
@@ -30,6 +32,7 @@ pub const KINS: [Kin; 7] = [
     Kin::Single,
     Kin::Wild,
     Kin::Cut,
+    Kin::Long,
 ];
 
 pub struct Mirrored {
@@ -40,15 +43,13 @@ pub struct Mirrored {
 }
 
 pub fn scene(seed: u64, kin: Kin) -> Mirrored {
-    sized(
-        seed,
-        kin,
-        if kin == Kin::Cut {
-            [124, 90]
-        } else {
-            [128, 96]
-        },
-    )
+    let size = match kin {
+        Kin::Cut => [124, 90],
+        Kin::Long if seed / 2 % 2 == 0 => [2304, 32],
+        Kin::Long => [32, 2304],
+        _ => [128, 96],
+    };
+    sized(seed, kin, size)
 }
 
 /// A picture as large as one of a frame, to take times with.

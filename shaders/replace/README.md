@@ -18,6 +18,8 @@ commas between. They are programs of the title written anew by others, built wit
 products are worked out as written. On a Radeon the layer takes the marks this leaves off the instructions
 (`crates/jaxe-gpu/src/shader_replace/precise.rs`). Each needs its line in `by_hand.rs`, `fits`: what the
 translation hands over. `by-hand/views.hlsli` takes the views of a program with a table 0 and a table 1.
+A value the console rounds to a half goes through `F16` or `F16Small`, as in `71883e40620a567a.compute.hlsl`:
+`f32tof16` cuts off on a Radeon.
 `by_hand_gpu_tests.rs` and `by_hand_room_tests.rs` compare each with the title's own on a card, on scenes from
 `by_hand_scene`.
 
