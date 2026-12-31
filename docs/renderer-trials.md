@@ -18,6 +18,16 @@ Use the [standby and lighting guide](screen-light-and-standby.md) to set up each
 
 Check the same camera at night and in daylight. Move across the shoreline, turn past headlights, enter an interior, then pause and resume RT during streaming. Compare exposure, reflections, movement and the first frame after resume separately.
 
+## Render targets that share memory
+
+The game gives its render targets the same memory where their passes do not overlap. With `JAXE_ALIAS_SHARE=1` their copies on the card share it too, which saves some 0.65 GB at 1080p and more at 1440p. The launchers send it for cards under 16 GB. Larger cards get `0`, for players saw coloured dots at the water's edge and on wet grass, and blocks while aiming.
+
+| Trial, beside `JAXE_ALIAS_SHARE=1` | What changes |
+|---|---|
+| `JAXE_ALIAS_OWN=known` | The few kinds of targets that the game reads where it wrote nothing get memory of their own: R11G11B10 (`26`), R8G8 with one level (`49x1`, the water's edges) and 16-bit float RGBA with four levels (`10x4`, light on skin). Without it only the first does. Your own list is a DXGI format number for each kind, with `x` and the levels if they matter. `0` is the buffers. |
+
+Look at the water's edge and at wet grass at noon and at night, aim in and out, look at a face close by, and change the render size, before you compare frame times. The log says once a placement what the targets take apart and shared (`laid out on the host`) and which kinds there are (`by format x levels`).
+
 ## Shader loops
 
 A translated loop whose end depends on data is left after 128 rounds in a pixel shader, 256 in a vertex or mesh shader and 4,096 in a compute shader or in a loop that works through the values of a wave, so that one that never ends does not hang the graphics card. The game's own longer loops are cut there too.
