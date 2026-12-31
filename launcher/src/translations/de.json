@@ -261,6 +261,7 @@
   "app.bootFailed": "Der Launcher konnte deine Einstellungen nicht laden. Schließe ihn und öffne ihn erneut.",
   "app.busy": "Der Launcher arbeitet noch an etwas anderem. Warte, bis er fertig ist, oder brich das andere ab.",
   "app.clearSearch": "Suche leeren",
+  "app.community": "Dem Fluxer-Server beitreten",
   "app.closeUnsaved": "Deine letzte Änderung konnte nicht in jaxe.ini gespeichert werden. Trotzdem schließen?",
   "app.closeWorking": "Der Launcher arbeitet noch. Abbrechen und schließen?",
   "app.credit": "Hauptsächlich entwickelt von sak0a (saka.at)",

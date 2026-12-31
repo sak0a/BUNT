@@ -194,10 +194,8 @@
   font-weight: var(--weight);
 }
 
-/* Beside it the updates, and the language below them. */
 .sidebar-foot .version {
   align-items: flex-start;
-  grid-row: span 2;
   flex-direction: column;
   justify-content: center;
   gap: 1px;
@@ -277,9 +275,8 @@
   padding: 0;
 }
 
-.sidebar-foot .issues {
+.sidebar-foot .community {
   justify-content: flex-start;
-  grid-column: 1 / -1;
   gap: var(--s8);
   font-size: var(--f12-5);
 }
@@ -779,10 +776,10 @@
   opacity: 0.16;
 }
 
-.sidebar-foot .issues {
+.sidebar-foot .community {
   min-width: 0;
 }
-.sidebar-foot .issues span {
+.sidebar-foot .community span {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
