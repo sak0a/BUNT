@@ -265,6 +265,25 @@ try {
     }
     'PASS Series X and S preserve deferred F10 picks across Play and respect reset'
 
+    # F10 writes graphics rows into the file that have no launcher setting. Play must leave a pick alone,
+    # and a row at its default.
+    $picks = [ordered]@{ambient_lighting_quality='high'; anisotropic_filtering='16x'; hair_quality='high'; terrain_quality='ultra'
+        terrain_shadow_quality='low'; water_reflection_quality='high'; water_refraction_quality='medium'; particle_lighting_quality='high'
+        scattering_volume_quality='low'; sharpen_enabled='off'; fsr_sharpen='0.4'; fsr_quality='4'}
+    foreach ($picked in $false,$true) {
+        $own = @($picks.Keys | ForEach-Object { "$_ = $(if ($picked) { $picks[$_] } else { 'default' })" })
+        $other = [IO.File]::ReadAllLines($file) | Where-Object { ($_ -split ' = ')[0] -notin $picks.Keys }
+        [IO.File]::WriteAllLines($file, [string[]](@($other) + $own))
+        foreach ($play in 1,2) {
+            [void](Sync-FromGameNow)
+            Set-GameSettings (Get-Launch $hw $s).Game
+            $lines = [IO.File]::ReadAllLines($file)
+            $lost = @($own | Where-Object { $_ -notin $lines })
+            if ($lost.Count) { throw "Play $play discarded $($lost.Count) of $($own.Count) F10 rows: $($lost -join ', ')" }
+        }
+    }
+    'PASS F10 rows without a launcher setting survive Play'
+
     $s = [ordered]@{}
     foreach ($key in $Defaults.Keys) { $s[$key] = $Defaults[$key] }
     $s.GameDir = $Root

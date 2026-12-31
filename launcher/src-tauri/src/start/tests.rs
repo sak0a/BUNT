@@ -271,6 +271,48 @@ fn a_first_play_records_no_crash_data_and_next_game_records_it_once() {
     }
 }
 
+/// F10 writes graphics rows into the game's file that the launchers have no setting for.
+#[test]
+fn a_pick_in_f10_without_a_setting_of_the_launcher_survives_every_play() {
+    const PICKS: [&str; 12] = [
+        "ambient_lighting_quality = high",
+        "anisotropic_filtering = 16x",
+        "hair_quality = high",
+        "terrain_quality = ultra",
+        "terrain_shadow_quality = low",
+        "water_reflection_quality = high",
+        "water_refraction_quality = medium",
+        "particle_lighting_quality = high",
+        "scattering_volume_quality = low",
+        "sharpen_enabled = off",
+        "fsr_sharpen = 0.4",
+        "fsr_quality = 4",
+    ];
+    let test = place("start-f10-rows");
+    recorder(&test, 0);
+    let new = card("AMD Radeon RX 9070 XT", Gen::Rdna4, 16);
+    switches(&test, &new, "");
+    let file = test.dir().join(SETTINGS);
+    let text = fs::read_to_string(&file).unwrap();
+    // One that nobody picked is the title's business: no line is needed for it.
+    for pick in PICKS {
+        let key = pick.split(' ').next().unwrap();
+        assert!(!text.lines().any(|line| line.starts_with(key)), "{key}");
+    }
+    fs::write(&file, format!("{text}{}\r\n", PICKS.join("\r\n"))).unwrap();
+    for play in 1..=2 {
+        switches(&test, &new, "");
+        let text = fs::read_to_string(&file).unwrap();
+        let lost: Vec<_> = PICKS
+            .iter()
+            .filter(|pick| !text.lines().any(|line| line == **pick))
+            .collect();
+        assert!(lost.is_empty(), "Play {play} discarded {lost:?}");
+        // What the launcher has a setting for is still its own.
+        assert!(text.contains("reflection_quality = medium"), "{text}");
+    }
+}
+
 /// A window in front of the game would hold a lap at the player's 15 FPS.
 #[test]
 fn a_benchmark_keeps_its_speed_behind_another_window() {

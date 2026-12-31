@@ -9,9 +9,9 @@ use super::policy::{LOW_GLOBAL_ILLUMINATION, is_one_of, set_reflections};
 use super::profile::{display, generation};
 use super::{Opti, Suited, links};
 
-/// `$GameKeys`: the settings of the game the launcher writes. The second half are F10's Untested ones, always the
-/// stock value the title sets for the console picked.
-pub(super) const GAME_KEYS: [&str; 34] = [
+/// `$GameKeys`: the settings of the game the launcher writes. F10's other graphics rows are not among them: a key written
+/// at every start would undo a pick made there.
+pub(super) const GAME_KEYS: [&str; 22] = [
     "texture_detail",
     "lod_scale",
     "grass_lod",
@@ -34,18 +34,6 @@ pub(super) const GAME_KEYS: [&str; 34] = [
     "taa",
     "local_shadow_quality",
     "tex_lod_scale_global",
-    "ambient_lighting_quality",
-    "anisotropic_filtering",
-    "hair_quality",
-    "terrain_quality",
-    "terrain_shadow_quality",
-    "water_reflection_quality",
-    "water_refraction_quality",
-    "particle_lighting_quality",
-    "scattering_volume_quality",
-    "sharpen_enabled",
-    "fsr_sharpen",
-    "fsr_quality",
 ];
 
 /// `$HighGame`: the console's detail with draw distance; sun shadows, local shadows and reflections at medium, and
