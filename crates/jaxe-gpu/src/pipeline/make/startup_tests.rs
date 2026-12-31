@@ -280,7 +280,7 @@ fn menu_preparation_and_first_dispatch() {
 /// What a run before left in the cache folder: `records` as the title created
 /// them, each a pixel program drawing to `targets` colour targets, and the usage
 /// lists. Their containers hold no programs, so nothing here needs a device.
-fn earlier_run(dir: &std::path::Path, records: &[(&str, u32)]) -> Vec<String> {
+pub(super) fn earlier_run(dir: &std::path::Path, records: &[(&str, u32)]) -> Vec<String> {
     let framed = |tag: &[u8], bodies: &[Vec<u8>]| {
         let mut file = tag.to_vec();
         for body in bodies {
