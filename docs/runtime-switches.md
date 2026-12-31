@@ -229,6 +229,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_EMPTY_GATHER` | [lighting.rs](../crates/jaxe-gpu/src/lighting.rs) |
 | `JAXE_EMPTY_GRIDS` | [gpu_cost.rs](../crates/jaxe-gpu/src/gpu_cost.rs), [host.rs](../crates/jaxe-gpu/src/host.rs) |
 | `JAXE_EVEN_PACING` | [frame.rs](../crates/jaxe-gpu/src/frame.rs), [jaxe.ps1](../release/jaxe.ps1) |
+| `JAXE_EVEN_STEP` | [evenstep.rs](../crates/jaxe-gpu/src/evenstep.rs) |
 | `JAXE_EXPOSURE` | [settings.rs](../crates/jaxe-game/src/settings.rs) |
 | `JAXE_EXPOSURE_WAIT` | [lighting.rs](../crates/jaxe-gpu/src/lighting.rs) |
 | `JAXE_EXP_NO_GLOBAL` | [barriers.rs](../crates/jaxe-gpu/src/barriers.rs) |

@@ -133,6 +133,7 @@ mod perf_flags;
 pub use perf_flags::opt_fence_wait;
 pub mod cardzones;
 pub mod dxgi;
+pub mod evenstep;
 pub mod fence;
 mod fillclose;
 mod finals;
