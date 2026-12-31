@@ -302,7 +302,8 @@ fn latest(dir: &Path, prune: bool) -> std::io::Result<Option<Version>> {
         let file = entry.file_name();
         let file = file.to_string_lossy();
         if prune && file.ends_with(".new") {
-            std::fs::remove_dir_all(entry.path())?;
+            // Another program may hold a file of it: that hides no save.
+            let _ = std::fs::remove_dir_all(entry.path());
         } else if let Some(n) = file.strip_prefix('v').and_then(|n| n.parse::<u64>().ok())
             && n > 0
             && file == format!("v{n}")
@@ -364,7 +365,8 @@ fn latest(dir: &Path, prune: bool) -> std::io::Result<Option<Version>> {
                 });
             } else if !linked {
                 for (old, _) in committed {
-                    std::fs::remove_dir_all(dir.join(format!("v{old}")))?;
+                    // As above; what is left goes at a later look.
+                    let _ = std::fs::remove_dir_all(dir.join(format!("v{old}")));
                 }
             }
             return Ok(Some(version));
@@ -1916,6 +1918,32 @@ mod recovery_tests {
                 assert_eq!(fs::read(old.join("mine/copy")).unwrap(), b"copy");
                 assert!(!old.join("story").exists());
             }
+        });
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn leftovers_held_by_another_program_do_not_hide_the_save() {
+        use std::os::windows::fs::OpenOptionsExt as _;
+        with_slot(|slot| {
+            let dir = &slot.dir;
+            let story = [("story", Source::Data(b"latest"))];
+            commit(dir, 7, &slot.name, "latest", &story).unwrap();
+            fs::create_dir(dir.join("v5.new")).unwrap();
+            fs::write(dir.join("v5.new/0"), b"partial").unwrap();
+            let held = ["v6/0", "v5.new/0"].map(|file| {
+                fs::OpenOptions::new()
+                    .read(true)
+                    .share_mode(0)
+                    .open(dir.join(file))
+                    .unwrap()
+            });
+            assert_eq!(containers(dir.parent().unwrap()).len(), 1);
+            assert_eq!(read(slot, None).unwrap()[0].1, b"latest");
+            assert_eq!(update(slot), S_OK);
+            drop(held);
+            assert_eq!(current(dir).unwrap().unwrap().dir, dir.join("v8"));
+            assert!(!dir.join("v6").exists() && !dir.join("v5.new").exists());
         });
     }
 
