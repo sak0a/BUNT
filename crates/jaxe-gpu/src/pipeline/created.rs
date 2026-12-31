@@ -684,8 +684,13 @@ impl Listed {
 /// Do it once per record, outside the sort, and reuse both when queueing it.
 pub(super) fn prepare_list(list: Vec<Listed>, used: &HashSet<String>) -> Vec<Prepared> {
     let mut prepared: Vec<_> = list.into_iter().map(Listed::prepare).collect();
-    if !used.is_empty() {
-        prepared.sort_by_key(|p| !used.contains(&p.key));
+    let known = super::known::drawn::on();
+    if !used.is_empty() || known {
+        prepared.sort_by_key(|p| match &p.key {
+            key if used.contains(key) => 0,
+            key if known && super::known::drawn::listed(key) => 1,
+            _ => 2,
+        });
     }
     prepared
 }

@@ -106,7 +106,7 @@ fn shader(stage: &'static str, name: &str) -> Arc<Shader> {
 }
 
 /// A record of pixel shaders with no graphics state, through the parser.
-fn recipe<'a>(hashes: impl IntoIterator<Item = &'a str>) -> Listed {
+pub(super) fn recipe<'a>(hashes: impl IntoIterator<Item = &'a str>) -> Listed {
     let mut body = vec![0];
     for hash in hashes {
         body[0] += 1;
