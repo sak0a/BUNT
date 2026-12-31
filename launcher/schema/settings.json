@@ -101,7 +101,7 @@
     ["UiScale", "Auto"],
     ["CrashSeen", ""],
     ["StreamBudget", "Auto"],
-    ["Vignette", "Off"],
+    ["Vignette", "On"],
     ["CompileThreads", "Auto"],
     ["WaveWidth", "Auto"],
     ["Multiplayer", "Off"],
@@ -759,7 +759,7 @@
             {
               "key": "Vignette",
               "kind": "toggle",
-              "base": "Off",
+              "base": "On",
               "choices": ["Off", "On"]
             },
             {
@@ -2710,8 +2710,8 @@
     },
     {
       "name": "JAXE_VIGNETTE",
-      "example": "on",
-      "unset": "off"
+      "example": "off",
+      "unset": "on"
     },
     {
       "name": "JAXE_DOF",

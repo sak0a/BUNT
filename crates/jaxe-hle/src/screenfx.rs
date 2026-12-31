@@ -451,26 +451,50 @@ mod tests {
     }
 
     #[test]
-    fn the_film_grain_stays_unless_turned_off() {
-        assert!(!grain_is_off(None));
-        assert!(!grain_is_off(Some("on")) && !grain_is_off(Some("1")));
-        assert!(grain_is_off(Some("off")) && grain_is_off(Some("0")));
+    fn the_titles_effects_stay_unless_turned_off() {
+        assert!(!leaves_out(None));
+        assert!(!leaves_out(Some("on")) && !leaves_out(Some("1")));
+        assert!(leaves_out(Some("off")) && leaves_out(Some("0")));
+    }
+
+    /// The variable is read as the process starts: in one of its own.
+    #[test]
+    fn the_vignette_is_the_titles_until_it_is_turned_off() {
+        const CHILD: &str = "JAXE_TEST_VIGNETTE";
+        if let Some(off) = std::env::var_os(CHILD) {
+            from_env();
+            assert_eq!(is_off(Effect::Vignette), off == "off");
+            assert!(!is_off(Effect::FilmGrain));
+            return;
+        }
+        let test = std::thread::current();
+        for (said, kept) in [(None, "on"), (Some("on"), "on"), (Some("off"), "off"), (Some("0"), "off")] {
+            let mut child = std::process::Command::new(std::env::current_exe().unwrap());
+            child.args(["--exact", test.name().unwrap()]).env(CHILD, kept);
+            child.env_remove("JAXE_VIGNETTE").envs(said.map(|word| ("JAXE_VIGNETTE", word)));
+            let out = child.output().unwrap();
+            let told = String::from_utf8_lossy(&out.stdout);
+            assert!(out.status.success() && told.contains("1 passed"), "{said:?}: {told}");
+        }
     }
 }
 
-/// The options from the environment: the vignette is left out unless `JAXE_VIGNETTE` is `on` or `1`;
-/// the film grain stays unless `JAXE_FILM_GRAIN` is `off` or `0`. `JAXE_FILM_GRAIN` by DexterZoo.
+/// The options from the environment: the vignette and the film grain stay as the title has them
+/// unless `JAXE_VIGNETTE` or `JAXE_FILM_GRAIN` is `off` or `0`. `JAXE_FILM_GRAIN` by DexterZoo.
 pub fn from_env() {
     reset_vignette();
-    let grain = crate::switch::word("JAXE_FILM_GRAIN", &["on", "1", "off", "0"]);
-    set(Effect::FilmGrain, grain_is_off(grain));
+    set(Effect::FilmGrain, asked_out("JAXE_FILM_GRAIN"));
 }
 
 pub(crate) fn reset_vignette() {
-    set(Effect::Vignette, !crate::switch::on("JAXE_VIGNETTE"));
+    set(Effect::Vignette, asked_out("JAXE_VIGNETTE"));
 }
 
-/// Whether the word read of `JAXE_FILM_GRAIN` leaves the film grain out: only `off` and `0` do.
-fn grain_is_off(word: Option<&str>) -> bool {
+fn asked_out(name: &str) -> bool {
+    leaves_out(crate::switch::word(name, &["on", "1", "off", "0"]))
+}
+
+/// Whether the word read of an effect's variable leaves the effect out: only `off` and `0` do.
+fn leaves_out(word: Option<&str>) -> bool {
     matches!(word, Some("off" | "0"))
 }

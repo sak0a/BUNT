@@ -258,8 +258,8 @@ fn replacements() {
         &repo.join("shaders").join("replace").join("finalgather"),
         &repo.join("target").join("shader-replace").join("finalgather-static"),
     );
-    // Variants read in place of a replacement by a launch switch (the final pass with the title's vignette:
-    // JAXE_VIGNETTE=on).
+    // Variants read in place of a replacement by a launch switch (the final pass with the title's vignette,
+    // unless JAXE_VIGNETTE=off).
     replacements_in(
         &repo.join("shaders").join("replace").join("vignette"),
         &repo.join("target").join("shader-replace").join("vignette"),
