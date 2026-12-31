@@ -9,7 +9,9 @@ fn frame(frames: &mut Frames, from: u64, run: u64, jobs: &[(u32, u64, u64)]) {
             frame,
             phase: Some(phase),
             taken,
+            from: None,
             begin: from + begin,
+            done: from + end,
             end: from + end,
             beside: None,
             sent: 0,
@@ -34,7 +36,17 @@ fn a_frame_is_from_one_call_for_all_phases_to_the_next() {
     assert_eq!((s.period, s.run, s.busy, s.waited, s.own), (10_000, 7_000, 9_000, 30, 1_000));
     // One without jobs is none, and a job that ends in the frame after its own is told.
     frames.begins(30_100);
-    frames.recorded(Job { frame: 3, phase: None, taken: None, begin: 0, end: 1, beside: None, sent: 0 });
+    frames.recorded(Job {
+        frame: 3,
+        phase: None,
+        taken: None,
+        from: None,
+        begin: 0,
+        done: 1,
+        end: 1,
+        beside: None,
+        sent: 0,
+    });
     frames.begins(30_200);
     assert_eq!((frames.number, frames.sums.len(), frames.jobs.len(), frames.late), (5, 3, 0, 1));
     let lines = frames.report(EACH, None, |p| format!("p{p}"));
@@ -80,7 +92,9 @@ fn the_share_that_needs_no_second_context_is_told_with_what_does_not_fit() {
         frame: 1,
         phase: Some(phase),
         taken: Some(begin),
+        from: None,
         begin,
+        done: end,
         end,
         beside,
         sent,
@@ -157,7 +171,7 @@ fn a_delay_is_a_phase_the_run_or_a_part_of_all() {
 fn a_job_is_told_with_its_phase_and_its_wait() {
     const CHILD: &str = "JAXE_TEST_RECORDING_CHILD";
     if std::env::var_os(CHILD).is_none() {
-        for (times, delay) in [("1", "0"), ("0", "7:3000"), ("0", "0")] {
+        for (times, delay) in [("1", "0"), ("0", "7:20000"), ("0", "0")] {
             let output = std::process::Command::new(std::env::current_exe().unwrap())
                 .args(["--exact", "recording::tests::a_job_is_told_with_its_phase_and_its_wait"])
                 .envs([(CHILD, "1"), ("JAXE_RECORD_TIMES", times), ("JAXE_RECORD_DELAY", delay)])
@@ -183,9 +197,12 @@ fn a_job_is_told_with_its_phase_and_its_wait() {
                     threads.spawn(move || {
                         let _task = task();
                         spin(2_000);
-                        let _phase = phase(number);
+                        let whole = phase(number);
                         // (Part of the other.)
                         drop(phase(99));
+                        drop(whole);
+                        // (The title closes the list.)
+                        spin(500);
                     });
                 }
             });
@@ -205,8 +222,109 @@ fn a_job_is_told_with_its_phase_and_its_wait() {
         let queued: Vec<_> =
             f.jobs.iter().filter_map(|j| Some((j.phase?, j.begin - j.taken?, j.end - j.begin))).collect();
         assert_eq!(queued.len(), 2);
+        assert!(f.jobs.iter().filter(|j| j.taken.is_some()).all(|j| j.begin <= j.done && j.done + 500 <= j.end));
         for (number, waited, took) in queued {
-            assert!(waited >= 2_000 && (took >= 3_000) == (slow && number == 7), "{number}: {waited}, {took}");
+            assert!(waited >= 2_000 && (took >= 20_000) == (slow && number == 7), "{number}: {waited}, {took}");
         }
     });
+}
+
+/// Two threads in two batches. Phase 3 takes until 2,000 and phase 78 waits for it. The render thread's own phase 9 is
+/// over at 5,000. In the second batch the lighting is queued 1,000 after the first job.
+#[test]
+fn a_late_job_was_queued_late_or_taken_late_or_stood() {
+    let mut frames = Frames::default();
+    let job = |phase, [queued, asked, at, taken, end]: [u64; 5], stands, batch, came, empty| Job {
+        frame: 1,
+        phase: Some(phase),
+        taken: Some(taken),
+        from: Some(queue::Taken { asked, at, queued, stands, batch, came, empty }),
+        begin: taken + 10,
+        done: end - 50,
+        end,
+        beside: None,
+        sent: 0,
+    };
+    frames.begins(1_000);
+    frames.batches = vec![
+        queue::Batch { first: 1_100, queued: 1_300, threads: 2 },
+        queue::Batch { first: 5_000, queued: 6_100, threads: 2 },
+    ];
+    frames.wakes = vec![1_100, 1_200, 5_000, 6_000];
+    frames.left = vec![
+        queue::Left { batch: 1, at: 2_600, came: None, empty: 0 },
+        queue::Left { batch: 1, at: 3_010, came: None, empty: 0 },
+        queue::Left { batch: 2, at: 6_300, came: Some(6_100), empty: 200 },
+        queue::Left { batch: 2, at: 8_000, came: None, empty: 0 },
+    ];
+    for one in [
+        job(3, [1_090, 1_150, 1_160, 1_160, 2_000], false, 1, Some(1_150), 0),
+        job(78, [1_190, 1_250, 1_250, 2_010, 3_000], true, 1, Some(1_250), 0),
+        job(4, [1_250, 2_000, 2_000, 2_000, 2_600], false, 1, None, 0),
+        Job {
+            phase: Some(9),
+            taken: None,
+            from: None,
+            begin: 3_500,
+            done: 4_900,
+            end: 4_900,
+            ..job(9, [1; 5].map(|n| n * 100), false, 0, None, 0)
+        },
+        job(5, [4_990, 5_050, 5_050, 5_050, 5_300], false, 2, Some(5_050), 0),
+        job(1, [6_000, 6_000, 6_000, 6_000, 8_000], false, 2, None, 700),
+    ] {
+        frames.recorded(one);
+    }
+    // (It is asked for at the begin of the frame after it.)
+    frames.run = 7_500;
+    frames.begins(10_000);
+    let Threads { does, rest, .. } = frames.sums[0].threads;
+    assert_eq!(does, [840 + 990 + 600 + 250 + 2_000, 760, 700 + 200, 50 + 50 + 50 + 100, 10, 400 + 1_700, 6_300]);
+    assert_eq!((does.iter().sum::<u64>(), rest), (2 * 7_500, 7_500 - 1_300 - 1_400));
+    assert_eq!((frames.sums[0].waited, frames.sums[0].busy), (10 * 5 + 760, 4_630));
+    let lines = frames.report(EACH, None, |p| format!("p{p}"));
+    let line =
+        |start: &str| lines.iter().find(|l| l.starts_with(start)).unwrap_or_else(|| panic!("{start}: {lines:?}"));
+    assert!(
+        line("what 2 recording threads did").contains(": 4.68 at their jobs, 0.76 at a job that had to wait"),
+        "{lines:?}"
+    );
+    assert!(
+        line("the render thread queued").ends_with(
+            "in 2 batches a frame: the first wake 0.10 ms after the frame's begin, all queued after 5.10. It spent 1.30 ms \
+             queueing them, 0.00 waiting for jobs, 1.40 on phases of its own and 4.80 on the rest, such as handing lists on. \
+             0.00 of that is our own part of it, and 0.00 of the first the queue's lock"
+        ),
+        "{lines:?}"
+    );
+    let came = line("how the longest came");
+    assert!(came.contains(": p1 2.0, 5.00, 5.00, 5.01; p78 1.0, 0.19, 0.25, 1.02, stood 0.76 in 100 % until p3 was over (100 %); p3 1.0"), "{came}");
+    assert!(!came.contains("p9"), "{came}");
+}
+
+/// A phase that is over by chance in some frames is not what a job waited for.
+#[test]
+fn a_job_that_no_phase_let_go_on_is_told_so() {
+    let mut frames = Frames::default();
+    for n in 0..5u64 {
+        let begin = 1_000 + n * 10_000;
+        let frame = frames.begins(begin);
+        let job = |phase, taken: u64, end: u64, stands| Job {
+            frame,
+            phase: Some(phase),
+            taken: Some(begin + taken),
+            from: Some(queue::Taken { asked: begin, at: begin, stands, batch: 1, ..Default::default() }),
+            begin: begin + taken,
+            done: begin + end,
+            end: begin + end,
+            beside: None,
+            sent: 0,
+        };
+        frames.recorded(job(3, 0, if n < 2 { 1_950 } else { 1_600 }, false));
+        frames.recorded(job(78, 2_000, 3_000, true));
+    }
+    frames.begins(60_000);
+    let lines = frames.report(EACH + 60_000, None, |p| format!("p{p}"));
+    let came = lines.last().unwrap();
+    assert!(came.contains("p78 1.0, 0.00, 0.00, 2.00, stood 2.00 in 100 % for no phase"), "{came}");
 }

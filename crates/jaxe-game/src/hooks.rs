@@ -885,6 +885,20 @@ pub struct PhaseQueue {
     pub exec: usize,
     pub pop_lock: CallSite,
     pub exec_call: CallSite,
+    /// The render thread's lock before it puts in a job, and before a null
+    /// that ends a batch, its `SetEvent` that wakes a recording thread at
+    /// one of a batch's first jobs, and its wait for a job (`fn(event)`),
+    /// in the order they were put in. The two in the middle from
+    /// clancy-larp 43b986fd, the last from Coroq (`phases/wake.rs`,
+    /// GPL-3.0-or-later). The first stands ahead of the count's read that
+    /// the guard of a full ring knows (`jaxe-loader`,
+    /// `guards/phase_ring.rs`).
+    pub push_lock: CallSite,
+    pub end_lock: CallSite,
+    pub wake: CallSite,
+    pub done_wait: CallSite,
+    pub set_event: usize,
+    pub wait: usize,
 }
 
 /// The render phases of a frame: the stretches the title's render thread
@@ -1758,6 +1772,12 @@ const HOOKS: &[Hooks] = &[Hooks {
             exec: 0x43C_4370,
             pop_lock: CallSite { rva: 0x43C_42AC, bytes: [0xE8, 0x8F, 0x73, 0xAD, 0x00] },
             exec_call: CallSite { rva: 0x43C_430F, bytes: [0xE8, 0x5C, 0x00, 0x00, 0x00] },
+            push_lock: CallSite { rva: 0x43C_3C77, bytes: [0xE8, 0xC4, 0x79, 0xAD, 0x00] },
+            end_lock: CallSite { rva: 0x43C_3B41, bytes: [0xE8, 0xFA, 0x7A, 0xAD, 0x00] },
+            wake: CallSite { rva: 0x43C_407A, bytes: [0xE8, 0xB1, 0x18, 0xC4, 0xFB] },
+            done_wait: CallSite { rva: 0x43C_3D58, bytes: [0xE8, 0x73, 0x47, 0xDB, 0xFB] },
+            set_event: 0x5930,
+            wait: 0x17_84D0,
         }),
         // Two loads from the record (`mov edx, [rcx+18h]`, `mov rax,
         // [rcx+8]`); a third and a jump follow.

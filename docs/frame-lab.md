@@ -104,6 +104,9 @@ Where the card is not waited for, a frame is as long as the title takes to recor
 - How long the same queued jobs would take on 5, 6, 7 and 8 threads if none had to wait: in the title's order, with the longest first, and with the longest in two halves. It takes a job to be as long beside more threads, which is too good where the processor has none to spare.
 - How much of the queued jobs needs no second context, and how long they all take if a sixth thread records only those. The title has twelve places for contexts: one for its render thread, one for each recording thread, and one more for each that records for its compute queues. Six threads with five second contexts fill them. Which phases need one is read from the title's code (`Beside` in [hooks.rs](../crates/jaxe-game/src/hooks.rs), after tequila). The line also names phases that are not in that table, and any that noted dispatches for a compute queue though the table says it never does: then the table does not fit. This counts where lists are noted, which `JAXE_NOTED_LISTS=0` turns off, and with the title's five threads. With more, its async compute is off.
 - The phases by their time, each with its jobs a frame, when it began after the frame did and how often it was the last to end.
+- Where the recording threads' time went that they did not record in, over the time of all phases. The title's render thread queues the jobs in batches: it wakes a thread at each of the first jobs of one, ends it with a null for each thread, waits for the jobs in their order and records phases of its own before the next. A thread takes the first entry. If its phase waits for something of the frame that is not there yet, the thread stands with the job until it is. (Up to this version that time was missing in the waits of the first line, which began behind it.)
+- In how many batches the jobs were queued, when the first thread was woken, and when all were in the queue. Then what the render thread spent its time on: queueing (and the queue's lock in that), waiting for jobs, phases of its own, and the rest, most of which hands the jobs' lists on. Our own part of that is the copy of the title's heap pages those lists let go of.
+- How the longest phases came: their batch, and when each was queued, taken and begun after the frame's begin. For one that stood also how long and in what part of the frames, and the phase that was over right then in more than half of them. `for no phase` means that something else of the title's let it go on, such as a job of its workers.
 
 | What the lines say | What it means |
 | --- | --- |
@@ -111,6 +114,12 @@ Where the card is not waited for, a frame is as long as the title takes to recor
 | It is near that figure, and the one with the longest first is lower | The order costs time: `JAXE_SUBRENDER_ORDER`, see [recording order](cpu.md) |
 | The figure for 5 threads is well over the one for 8 | The sum decides: more threads, or cheaper calls |
 | 6 to 8 threads are alike, and the halves are lower | One long job decides |
+| Much time `at a job that had to wait`, and a long phase is taken early and begins late | It waits for what is named behind it. No order brings it forward, but a thread that stands is missing for the jobs behind it |
+| A long phase is queued early, taken late and hardly stands | The order: `JAXE_SUBRENDER_ORDER` |
+| A long phase is queued late, in a later batch, and much time is `with no batch there` or `done while others of the batch recorded` | The batch before it, and what the render thread does between the two |
+| `our own part of it` is a good part of the rest | The copy of the title's heap pages holds up the end of a batch, and with it the next one |
+| Queued late within its batch, much time `at an empty queue` | The render thread is slow to queue. Look at its time `at the queue's lock` |
+| Much time `on the way from a wake` | Windows is slow to run a woken thread: priorities, `JAXE_WAIT_SPIN_US` |
 
 A long phase need not be what the frame waits for. `JAXE_RECORD_DELAY` asks that by making it longer, in 64 frames of every 128 and with the first four of each 64 left out, and writes what a frame takes more, as the mean over pairs of neighbouring turns with twice its standard error:
 

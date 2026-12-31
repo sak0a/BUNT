@@ -9,13 +9,16 @@
 //! - `JAXE_RECORD_TIMES=1`: every ten seconds the log has the usual frame's stretches, its jobs, and how long the
 //!   same jobs take on five to eight threads if none has to wait: in their order, with the longest first, and with
 //!   the longest in two halves. (That a job takes no longer beside more threads is assumed.) And how much of them
-//!   a sixth thread could take while the title keeps its compute queues ([`six`]).
+//!   a sixth thread could take while the title keeps its compute queues ([`six`]). Then where the threads' time
+//!   went that they did not record in, and of the longest phases when each was queued, taken and begun ([`queue`]).
 //! - `JAXE_RECORD_DELAY=<phase>:<us>`, `run:<us>` or `all:<percent>` slows that phase, the render thread ahead of
 //!   the phases, or every phase by a part of its own time, for 64 frames of 128, and says how much of it shows in
 //!   the frame: near all of it, and time taken off there is won. Near none, and it is not, however long the job is.
 //!   (After Mandy, `LEONIDA_PHASE_DELAY`, GPL-3.0-or-later. No code was taken.)
 //!
 //! Without them the title's code is not touched for this. With them a job costs one short lock.
+
+pub(crate) mod queue;
 
 use std::cell::Cell;
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
@@ -91,15 +94,50 @@ fn spin(us: u64) {
 struct Job {
     frame: u64,
     phase: Option<u32>,
-    /// When a recording thread took it from the title's queue. None: the render thread's own.
+    /// When a recording thread ran what it took from the title's queue. None: the render thread's own.
     taken: Option<u64>,
-    /// When its phase was called: until then it waited for another job.
+    /// How it came to it. The title has a thread wait between that and `taken`, if what the phase needs is not there.
+    from: Option<queue::Taken>,
+    /// When its phase was called and gave back.
     begin: u64,
+    done: u64,
     end: u64,
     /// Whether it needs the thread's second context, for the title's compute queues ([`needs`]), and whether it
     /// noted dispatches for one of them. As a count until it ends.
     beside: Option<bool>,
     sent: u32,
+}
+
+impl Job {
+    /// When a thread had it.
+    fn had(&self) -> Option<u64> {
+        self.from.map(|f| f.at).or(self.taken)
+    }
+
+    /// How long that thread stood because what the phase waits for was not there.
+    fn stood(&self) -> u64 {
+        self.from.zip(self.taken).filter(|(f, _)| f.stands).map_or(0, |(f, taken)| taken.saturating_sub(f.at))
+    }
+}
+
+/// What the recording threads do in the time of all phases: they record, stand at a job that has to wait, find the
+/// queue empty, are on their way from a wake, wait for the queue's lock, are done while others of their batch still
+/// record, or have no batch.
+const DOES: usize = 7;
+
+/// What [`queue`] saw of a frame.
+#[derive(Clone, Copy, Default, PartialEq, Debug)]
+struct Threads {
+    threads: u64,
+    does: [u64; DOES],
+    batches: u64,
+    /// After the frame's begin: the first wake, and when all was queued. Then the time from each batch's first wake
+    /// to its end in the queue, what the render thread spent, and what of its time is none of that or a phase.
+    first: u64,
+    last: u64,
+    queueing: u64,
+    spent: queue::Spent,
+    rest: u64,
 }
 
 /// The stretches of one frame.
@@ -119,6 +157,7 @@ struct Sum {
     six: [u64; 2],
     /// All that noted dispatches for a compute queue.
     sent: u64,
+    threads: Threads,
 }
 
 const THREADS: [usize; 4] = [5, 6, 7, 8];
@@ -134,7 +173,26 @@ struct Phase {
     /// Its function is not in the table, or it is and does what it never should.
     unknown: bool,
     wrong: bool,
+    came: Came,
 }
+
+/// How the jobs of one phase came to their threads, over those of which that is known.
+#[derive(Default)]
+struct Came {
+    jobs: u64,
+    batch: u64,
+    /// After the frame's begin.
+    queued: u64,
+    had: u64,
+    begun: u64,
+    /// Jobs that stood, how long, and how often each phase was over right then.
+    stood: u64,
+    stood_us: u64,
+    behind: Vec<(Option<u32>, u64)>,
+}
+
+/// A job that waits for a phase goes on within so many microseconds of that one's end, by when Windows runs it again.
+const BEHIND: u64 = 300;
 
 #[derive(Default)]
 struct Frames {
@@ -143,6 +201,11 @@ struct Frames {
     begin: u64,
     run: u64,
     jobs: Vec<Job>,
+    /// The render thread's batches and wakes, the threads that took a null, and what it spent.
+    batches: Vec<queue::Batch>,
+    wakes: Vec<u64>,
+    left: Vec<queue::Left>,
+    spent: queue::Spent,
     /// Jobs that ended when their frame was over.
     late: u64,
     sums: Vec<Sum>,
@@ -192,10 +255,12 @@ fn slowed(number: u64) -> bool {
 impl Frames {
     /// The title calls for all phases of the next frame.
     fn begins(&mut self, at: u64) -> u64 {
+        self.spent = queue::begins();
         if !self.jobs.is_empty() {
             self.close(at);
         }
         self.jobs.clear();
+        (self.batches, self.wakes, self.left) = Default::default();
         self.number += 1;
         (self.begin, self.run) = (at, 0);
         self.number
@@ -209,9 +274,48 @@ impl Frames {
         }
     }
 
+    /// What the threads did in this frame's phases.
+    fn threads(&self) -> Threads {
+        let threads = self.batches.iter().map(|b| u64::from(b.threads)).max().unwrap_or(0);
+        let taken = || self.jobs.iter().filter_map(|j| Some((j, j.from?, j.taken?)));
+        let sum = |of: &dyn Fn(&(&Job, queue::Taken, u64)) -> u64| taken().map(|t| of(&t)).sum::<u64>();
+        // (Whoever was woken first need not come first, but together they were on their way as long.)
+        let mut came: Vec<u64> =
+            taken().filter_map(|t| t.1.came).chain(self.left.iter().filter_map(|l| l.came)).collect();
+        came.sort_unstable();
+        let tail = |left: &queue::Left| {
+            let end = taken().filter(|t| t.1.batch == left.batch).map(|t| t.0.end).max();
+            end.unwrap_or(0).saturating_sub(left.at)
+        };
+        let mut does = [
+            sum(&|t| t.0.end - t.2),
+            sum(&|t| t.2.saturating_sub(t.1.at)),
+            sum(&|t| t.1.empty) + self.left.iter().map(|l| l.empty).sum::<u64>(),
+            came.iter().zip(&self.wakes).map(|(came, woken)| came.saturating_sub(*woken)).sum(),
+            sum(&|t| t.1.at - t.1.asked),
+            self.left.iter().map(tail).sum(),
+            0,
+        ];
+        does[DOES - 1] = (threads * self.run).saturating_sub(does.iter().sum());
+        let after = |at: Option<u64>| at.unwrap_or(0).saturating_sub(self.begin);
+        let queueing = self.batches.iter().map(|b| b.queued.saturating_sub(b.first)).sum();
+        let own: u64 = self.jobs.iter().filter(|j| j.taken.is_none()).map(|j| j.end - j.begin).sum();
+        Threads {
+            threads,
+            does,
+            batches: self.batches.len() as u64,
+            first: after(self.batches.first().map(|b| b.first)),
+            last: after(self.batches.last().map(|b| b.queued)),
+            queueing,
+            spent: self.spent,
+            rest: self.run.saturating_sub(queueing + self.spent.waited + own),
+        }
+    }
+
     fn close(&mut self, next: u64) {
         let begin = self.begin;
-        self.jobs.sort_unstable_by_key(|j| j.taken.unwrap_or(j.begin));
+        let threads = self.threads();
+        self.jobs.sort_unstable_by_key(|j| j.had().unwrap_or(j.begin));
         let last = self.jobs.iter().enumerate().max_by_key(|(_, j)| j.end).map(|(i, _)| i);
         for (i, job) in self.jobs.iter().enumerate() {
             let at = self.phases.iter().position(|p| p.phase == job.phase).unwrap_or_else(|| {
@@ -223,6 +327,7 @@ impl Frames {
                     last: 0,
                     unknown: false,
                     wrong: false,
+                    came: Came::default(),
                 });
                 self.phases.len() - 1
             });
@@ -233,8 +338,31 @@ impl Frames {
             p.last += u64::from(Some(i) == last);
             p.unknown |= job.beside.is_none();
             p.wrong |= job.beside == Some(false) && job.sent > 0;
+            if let Some((from, taken)) = job.from.zip(job.taken) {
+                p.came.jobs += 1;
+                p.came.batch += u64::from(from.batch);
+                for (sum, at) in
+                    [(&mut p.came.queued, from.queued), (&mut p.came.had, from.at), (&mut p.came.begun, job.begin)]
+                {
+                    *sum += at.saturating_sub(begin);
+                }
+                if from.stands {
+                    p.came.stood += 1;
+                    p.came.stood_us += job.stood();
+                    let over = |j: &&Job| j.done <= taken && taken <= j.end + BEHIND;
+                    let mut over: Vec<_> = self.jobs.iter().filter(over).map(|j| j.phase).collect();
+                    over.sort_unstable();
+                    over.dedup();
+                    for phase in over {
+                        match p.came.behind.iter_mut().find(|b| b.0 == phase) {
+                            Some(behind) => behind.1 += 1,
+                            None => p.came.behind.push((phase, 1)),
+                        }
+                    }
+                }
+            }
         }
-        let queued = || self.jobs.iter().filter_map(|j| Some((j, j.taken?)));
+        let queued = || self.jobs.iter().filter_map(|j| Some((j, j.had().filter(|_| j.taken.is_some())?)));
         let mut lengths: Vec<u64> = queued().map(|(j, _)| j.end - j.begin).collect();
         let (busy, waited) = (lengths.iter().sum(), queued().map(|(j, taken)| j.begin - taken).sum());
         let own = self.jobs.iter().filter(|j| j.taken.is_none()).map(|j| j.end - j.begin).sum();
@@ -254,7 +382,7 @@ impl Frames {
             pools[2] = THREADS.map(|n| pool(&lengths, n));
         }
         let period = next - begin;
-        self.sums.push(Sum { period, run: self.run, busy, waited, own, pools, apart, six, sent });
+        self.sums.push(Sum { period, run: self.run, busy, waited, own, pools, apart, six, sent, threads });
         if self.number % TURN >= SETTLE {
             self.turn.push(period);
         }
@@ -325,6 +453,7 @@ impl Frames {
                 .collect::<Vec<_>>()
                 .join("; "),
         ));
+        out.extend(came(&sums, &phases, &name));
         if let (Some(what), [without, with]) = (what, &self.turns)
             && !with.is_empty()
         {
@@ -340,6 +469,77 @@ impl Frames {
         }
         out
     }
+}
+
+/// Why jobs begin late, if [`queue`] saw them come: what the threads did, how the render thread queued, and the
+/// longest `phases`' own times.
+fn came(sums: &[Sum], phases: &[Phase], name: impl Fn(u32) -> String) -> Vec<String> {
+    if phases.iter().all(|p| p.came.jobs == 0) {
+        return Vec::new();
+    }
+    let named = |phase: Option<u32>| phase.map_or("no phase".into(), &name);
+    let ms = |of: &dyn Fn(&Threads) -> u64| median(sums.iter().map(|s| of(&s.threads))) as f64 / 1e3;
+    let does = |i: usize| ms(&|t| t.does[i]);
+    let mut out = Vec::new();
+    if sums.iter().any(|s| s.threads.batches > 0) {
+        out.push(format!(
+            "what {} recording threads did in the time of all phases, ms together: {:.2} at their jobs, {:.2} at a job that had \
+             to wait for something of the frame, {:.2} at an empty queue, {:.2} on the way from a wake, {:.2} at the queue's \
+             lock, {:.2} done while others of the batch recorded, {:.2} with no batch there",
+            median(sums.iter().map(|s| s.threads.threads)),
+            does(0), does(1), does(2), does(3), does(4), does(5), does(6),
+        ));
+        out.push(format!(
+            "the render thread queued the jobs in {} batches a frame: the first wake {:.2} ms after the frame's begin, all \
+             queued after {:.2}. It spent {:.2} ms queueing them, {:.2} waiting for jobs, {:.2} on phases of its own and {:.2} \
+             on the rest, such as handing lists on. {:.2} of that is our own part of it, and {:.2} of the first the queue's lock",
+            median(sums.iter().map(|s| s.threads.batches)),
+            ms(&|t| t.first),
+            ms(&|t| t.last),
+            ms(&|t| t.queueing),
+            ms(&|t| t.spent.waited),
+            median(sums.iter().map(|s| s.own)) as f64 / 1e3,
+            ms(&|t| t.rest),
+            ms(&|t| t.spent.handed),
+            ms(&|t| t.spent.locked),
+        ));
+    }
+    let came = phases.iter().filter(|p| p.came.jobs > 0).take(NAMED).map(|p| {
+        let c = &p.came;
+        let after = |sum: u64| sum as f64 / 1e3 / c.jobs as f64;
+        let mut line = format!(
+            "{} {:.1}, {:.2}, {:.2}, {:.2}",
+            named(p.phase),
+            c.batch as f64 / c.jobs as f64,
+            after(c.queued),
+            after(c.had),
+            after(c.begun),
+        );
+        if c.stood > 0 {
+            line += &format!(
+                ", stood {:.2} in {:.0} %",
+                c.stood_us as f64 / 1e3 / c.stood as f64,
+                c.stood as f64 * 100.0 / c.jobs as f64,
+            );
+            // (Others are over just then by chance.)
+            match c.behind.iter().max_by_key(|b| b.1).filter(|b| b.1 * 2 > c.stood) {
+                Some(behind) => {
+                    line += &format!(
+                        " until {} was over ({:.0} %)",
+                        named(behind.0),
+                        behind.1 as f64 * 100.0 / c.stood as f64
+                    )
+                }
+                None => line += " for no phase",
+            }
+        }
+        line
+    });
+    out.push(format!(
+        "how the longest came (batch, then queued, taken and begun after ms): {}",
+        came.collect::<Vec<_>>().join("; ")
+    ));
+    out
 }
 
 static FRAMES: Mutex<Option<Frames>> = Mutex::new(None);
@@ -364,7 +564,7 @@ pub(crate) fn run(original: impl FnOnce() -> u64) -> u64 {
     if let Some(What::Run(us)) = asked().delay.filter(|_| slowed(number)) {
         spin(us);
     }
-    let result = original();
+    let result = queue::runs(original);
     frames(|f| f.run = now() - begin);
     result
 }
@@ -394,7 +594,9 @@ fn job(taken: Option<u64>) {
         frame: FRAME.load(Ordering::Relaxed),
         phase: None,
         taken,
+        from: queue::taken().filter(|_| taken.is_some()),
         begin: 0,
+        done: 0,
         end: 0,
         beside: None,
         sent,
@@ -462,13 +664,17 @@ impl Drop for At {
         {
             spin(longer(asked().delay, phase, now() - begin));
         }
+        if self.phase.is_some() {
+            JOB.set(JOB.get().map(|j| Job { done: now(), ..j }));
+        }
         if self.job
             && let Some(job) = JOB.take()
         {
             let end = now();
-            let begin = if job.phase.is_some() { job.begin } else { job.taken.unwrap_or(end) };
+            let (begin, done) =
+                if job.phase.is_some() { (job.begin, job.done) } else { (job.taken.unwrap_or(end), end) };
             let sent = jaxe_gpu::titlewaits::beside_so_far().wrapping_sub(job.sent);
-            frames(|f| f.recorded(Job { begin, end, sent, ..job }));
+            frames(|f| f.recorded(Job { begin, done, end, sent, ..job }));
         }
     }
 }

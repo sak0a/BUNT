@@ -815,7 +815,7 @@ extern "system" fn enqueueing_lists(batch: usize, b: usize, c: usize) -> u64 {
             kept_at_enqueue(t, *image, keeping)
         });
         // SAFETY: the batch the title passed, alive for this call.
-        unsafe { enqueue_pages(t, *image, batch, held) };
+        crate::recording::queue::hands_on(|| unsafe { enqueue_pages(t, *image, batch, held) });
     }
     original(batch, b, c)
 }
