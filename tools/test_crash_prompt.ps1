@@ -6,7 +6,7 @@ $errors = $null
 $ast = [Management.Automation.Language.Parser]::ParseFile($source, [ref]$null, [ref]$errors)
 if ($errors) { throw $errors[0] }
 $names = 'Ask-CrashUpload','Invoke-CrashCheck','Get-LaunchDiagnosis','Write-CrashDecision','Read-CrashRunTail','Send-CrashReport','Get-ReportResultText','Update-GameRunning','Save-Settings'
-$names += 'Write-PlayHistory','Select-CrashHistory'
+$names += 'Write-PlayHistory','Select-CrashHistory','Get-BlockedFile'
 foreach ($node in $ast.FindAll({param($n)
     $n -is [Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -in $names
 }, $true)) { . ([scriptblock]::Create($node.Extent.Text)) }
@@ -440,6 +440,37 @@ try {
         if (!$lastText.Contains([IO.Path]::GetFileName($log)) -or !$lastText.Contains(('0x{0:X8}' -f $case.Code)) -or
             ($case.Site -and !$lastText.Contains($case.Site)) -or (!$case.Site -and $lastText.Contains('+0x')) -or
             $lastText.Contains($Root) -or $lastText -match 'Private|0xdead') { throw "Wrong exception details: $lastText" }
+    }
+
+    # Windows refused a file before the engine could write a line (#1016).
+    function Get-WinEvent {
+        $script:eventReads++
+        if ($case.NoEvent) { throw 'No events were found that match the specified selection criteria.' }
+        foreach ($block in @(@('other.dll','other.exe'), @('dxgi.dll','jaxe.exe'), @('older.dll','jaxe.exe'))) {
+            $values = 1, "\Device\HarddiskVolume3\Private User\$($block[0])", 1, "\Device\HarddiskVolume3\Private User\$($block[1])"
+            [pscustomobject]@{ Properties = @($values | ForEach-Object { [pscustomobject]@{ Value = $_ } }) }
+        }
+    }
+    foreach ($case in @(
+        @{ Code=-1058471934; Text='^Windows blocked a file.*\(dxgi\.dll\)$'; Summary='Application Control.*\(0xC0E90002\) dxgi\.dll$' },
+        @{ Code=-1058471934; NoEvent=$true; Text='^Windows blocked a file.*browser control\.$'; Summary='Application Control.*\(0xC0E90002\)$' },
+        @{ Code=-1058471934; NoLog=$true; Text='^Windows blocked a file.*\(dxgi\.dll\)$'; Summary='Application Control.*\(0xC0E90002\) dxgi\.dll$' },
+        @{ Code=-1073741502; Summary='^Game exited unexpectedly \(0xC0000142\)$' }
+    )) {
+        if ($case.Text) { Reset-Case @('OK') @('') } else { Reset-Case @() @('') }
+        $s.CrashReports = 'Always'
+        $script:eventReads = 0
+        $script:lastText = ''
+        [IO.File]::WriteAllText($log, '')
+        $path = if ($case.NoLog) { "$log.missing" } else { $log }
+        $script:playProcess = [pscustomobject]@{HasExited=$true;ExitCode=$case.Code;JaxeRunLog=$path;StartTime=(Get-Date).AddSeconds(-1)}
+        1..5 | ForEach-Object { Update-GameRunning }
+        if ($case.Text) { Check-Case 'OK' 1 0 } else { Check-Case '' 1 0 }
+        if (($case.Text -and $lastText -notmatch $case.Text) -or $exitSummary -notmatch $case.Summary -or
+            "$lastText $exitSummary" -match 'Private|Harddisk|other\.|older' -or $withoutLogs -ne [bool]$case.NoLog -or
+            $eventReads -ne [int][bool]$case.Text) {
+            throw "Blocked start explained wrongly: '$lastText' / '$exitSummary' / without logs $withoutLogs / $eventReads reads"
+        }
     }
 
     # Keep a process handle alive the way the launcher must on Windows PowerShell.

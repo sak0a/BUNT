@@ -93,10 +93,10 @@ pub fn protect_secrets(line: &str) -> String {
     private::secrets(line)
 }
 
-/// `Get-LaunchDiagnosis`: what the end of a run's log says about why it failed, in lines. `commit` is the start of the
-/// same log.
-pub fn diagnosis(tail: &str, commit: &str) -> Vec<Text> {
-    diagnosis::diagnosis(tail, commit)
+/// `Get-LaunchDiagnosis`: what the exit code, or else the end of a run's log says about why it failed, in lines. `commit`
+/// is the start of the same log.
+pub fn diagnosis(tail: &str, commit: &str, code: Option<i32>) -> Vec<Text> {
+    diagnosis::blocked(code).unwrap_or_else(|| diagnosis::diagnosis(tail, commit))
 }
 
 /// A run that ended, for `Ask-CrashUpload`.

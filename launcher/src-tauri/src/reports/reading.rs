@@ -40,7 +40,7 @@ impl Reading {
             name: run.name,
             changed: run.changed,
             text: without_colours(&text),
-            diagnosis: diagnosis(&end.tail.unwrap_or_default(), &end.start),
+            diagnosis: diagnosis(&end.tail.unwrap_or_default(), &end.start, None),
         }))
     }
 }

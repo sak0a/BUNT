@@ -8283,11 +8283,32 @@ function Get-ReportResultText($r) {
     }
 }
 
+# Windows can refuse a file under an Application Control policy such as Smart App Control. The engine
+# never runs then and its logs stay empty. Only the Code Integrity log names the file.
+function Get-BlockedFile {
+    try {
+        $blocks = Get-WinEvent -FilterHashtable @{
+            LogName = 'Microsoft-Windows-CodeIntegrity/Operational'; Id = 3077; StartTime = (Get-Date).AddMinutes(-10)
+        } -MaxEvents 50 -ErrorAction Stop
+        # Newest first. The second value is the file, the fourth the process that asked for it.
+        foreach ($block in $blocks) {
+            if ([string]$block.Properties[3].Value -like '*\jaxe.exe') {
+                return [IO.Path]::GetFileName([string]$block.Properties[1].Value)
+            }
+        }
+    } catch { Write-Verbose $_ }
+}
+
 # Use only fixed messages and validated build identifiers in the dialog.
-function Get-LaunchDiagnosis([string]$tail, [string]$commitPrefix = '', [ref]$reportSummary) {
+function Get-LaunchDiagnosis([string]$tail, [string]$commitPrefix = '', [ref]$reportSummary, [string]$code = '') {
     if ($reportSummary) { $reportSummary.Value = '' }
     $diagnosis = ''
-    if ($tail -match '(?im)no table of the pieces'' functions for this build \(pieces\): streamed buffers cannot be bound(?: \(build ([a-f0-9]{16})\))?') {
+    if ($code -eq '0xC0E90002') {
+        $diagnosis = TL 'msg.fileBlocked' 'Windows blocked a file that BUNT needs to start. Smart App Control or another Application Control policy refused it. See Windows Security > App & browser control.'
+        $file = Get-BlockedFile
+        if ($file) { $diagnosis += " ($file)" }
+        if ($reportSummary) { $reportSummary.Value = "Windows Application Control blocked a program file ($code) $file".TrimEnd() }
+    } elseif ($tail -match '(?im)no table of the pieces'' functions for this build \(pieces\): streamed buffers cannot be bound(?: \(build ([a-f0-9]{16})\))?') {
         $build = $Matches[1]
         $diagnosis = TL 'msg.unsupportedBuild' 'Unsupported game build. Select a supported game folder or update BUNT.'
         if ($build) { $diagnosis += " ($build)" }
@@ -8536,7 +8557,7 @@ function Start-Compile {
             $errFile = Get-Item -LiteralPath "$prefix.err" -ErrorAction SilentlyContinue
             $commitPrefix = ''
             $tail = Read-CrashRunTail $errFile ([ref]$commitPrefix)
-            Get-LaunchDiagnosis $tail $commitPrefix
+            Get-LaunchDiagnosis $tail $commitPrefix -code ('0x{0:X8}' -f [int]$exit)
         }
         if (!$detail) { $detail = 'Use Tools > Save Logs and include the ZIP in your bug report.' }
         Show-Msg "Compiling stopped with an error (code $exit).`n`n$detail" 'OK' 'Warning' | Out-Null
@@ -15110,7 +15131,7 @@ function Invoke-CrashCheck($check) {
     $fatal = $tail -match '(?im)^(?:jaxe: (?:host GPU failure:|unhandled exception\b|panic on thread\b)|host abort \(the process exits with code 3\)|thread .+ panicked at )' -or
         $tail -match '(?im)(?:copies back: |mips: the title''s branch )[^\r\n]*; stopping\s*$|title: (?:aborts|calls terminate|passed an invalid parameter)\b|host GPU device removed (?:after|while)\b'
     $reportSummary = ''
-    $diagnosis = Get-LaunchDiagnosis $tail $commitPrefix ([ref]$reportSummary)
+    $diagnosis = Get-LaunchDiagnosis $tail $commitPrefix ([ref]$reportSummary) $code
     if ($reportSummary) { $script:crashExitSummary = $reportSummary }
     if ($diagnosis) { $fatal = $true }
     $clean = $tail -match 'title: suspending \((window closed|quit)'
@@ -15141,8 +15162,8 @@ function Invoke-CrashCheck($check) {
     if ($check.Startup -and !$seen -and $ticks -lt [DateTime]::UtcNow.AddDays(-1).Ticks) {
         Write-CrashDecision 'skip: old crash on first start'; return
     }
-    if ($abnormal -and !$fatal -and !$last) {
-        $script:crashExitSummary = "Game exited unexpectedly ($code)"
+    if ($abnormal -and !$last) {
+        if (!$fatal) { $script:crashExitSummary = "Game exited unexpectedly ($code)" }
         $script:crashWithoutLogs = !$run -or $null -eq $tail
     }
     $script:crashSession = [pscustomobject]@{

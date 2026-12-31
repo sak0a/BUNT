@@ -485,6 +485,7 @@
   "msg.deleteMod": "Move this file to the Recycle Bin? Managed mods may return on Play.",
   "msg.dittoUnavailable": "DittoSR unavailable. Check the 0.7.1 DLL and any manual OptiScaler setup.",
   "msg.enhancedBarriers": "BUNT requires Direct3D 12 enhanced barriers. Update your graphics driver or select a compatible GPU, then restart BUNT.",
+  "msg.fileBlocked": "Windows blocked a file that BUNT needs to start. Smart App Control or another Application Control policy refused it. See Windows Security > App & browser control.",
   "msg.gpuCrashTip": "GPU crash detected. For extra diagnostics, choose System > Crash data > Next game.",
   "msg.gpuRetry": "The graphics card stopped responding in the last game. Start once with 30 FPS, no generated frames and none of the trials in Advanced switches? Your saved settings stay unchanged.",
   "msg.image32": "Jaxe requires a supported 64-bit game image. Check the selected game folder. The file is 32-bit.",

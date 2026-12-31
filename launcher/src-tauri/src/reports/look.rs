@@ -203,7 +203,7 @@ pub fn look(ctx: &Ctx, check: &Check) -> Look {
     let (tail, start) = end.map(|end| (end.tail, end.start)).unwrap_or_default();
     let tail = tail.unwrap_or_default();
     // Only messages about the end count. First-chance exceptions, stalls and the driver's ordinary diagnostics do not.
-    let diagnosis = diagnosis(&tail, &start);
+    let diagnosis = diagnosis(&tail, &start, check.code);
     let fatal = FATAL.is_match(&tail) || !diagnosis.is_empty();
     let fresh = last.as_ref().is_some_and(|last| {
         is_title_crash(&last.name)
@@ -264,13 +264,18 @@ pub fn look(ctx: &Ctx, check: &Check) -> Look {
     let of_this = session.path.is_some() || session.started.is_some() || (check.startup && fatal);
     let run_name = run.as_ref().filter(|_| of_this).map(|run| &*run.name);
     let detail = exit_detail(&tail, abnormal.then_some(&*code), run_name);
+    // The engine never ran, so its log says nothing of this end either.
+    let blocked = diagnosis
+        .first()
+        .is_some_and(|line| line.key == "msg.fileBlocked");
     Look::Crash(Box::new(Crash {
         detail,
         reason: format!(
             "detected: {reason}, exit {code}, attempt {}",
             check.attempts
         ),
-        exit: (abnormal && !fatal && last.is_none()).then_some(run.is_some() && !unreadable),
+        exit: (abnormal && (!fatal || blocked) && last.is_none())
+            .then_some(run.is_some() && !unreadable),
         // Ordinary diagnostics about the device are also in logs of other crashes and of normal ends.
         gpu: GPU.is_match(&tail)
             || matches!(
