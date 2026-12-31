@@ -346,10 +346,10 @@ pub fn at_work(thread: u32) -> Option<Work> {
 
 /// A storage worker is in a read until what this returns is dropped.
 #[must_use]
-pub struct Reading(#[allow(dead_code)] crate::stall::Noted);
+pub struct Reading(#[allow(dead_code)] (crate::stall::Noted, crate::titlewaits::Counts));
 
 pub fn storage_read() -> Reading {
-    Reading(crate::stall::doing(Doing::StorageRead, 0))
+    Reading((crate::stall::doing(Doing::StorageRead, 0), crate::titlewaits::reads()))
 }
 
 /// Work already timed by its caller, which ends now.

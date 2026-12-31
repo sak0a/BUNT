@@ -19,7 +19,7 @@
 //! writer tells the longest of each of the frame's threads, and the way back from the present: the
 //! presenting thread ran until its last wait ended, the thread that ended it ran until its own
 //! last wait ended, and so on to the frame's beginning ([`path`]). What stands there as run may
-//! hold waits shorter than [`LONG_US`].
+//! hold waits shorter than [`LONG_US`]. What it had done by then is told of each ([`runs`]).
 //!
 //! No wait is changed, begun sooner or ended later but by the noting itself: two readings of the
 //! clock and two short locks a wait, one more lock a release that somebody waits for, some hundred
@@ -34,6 +34,10 @@ use std::sync::{Mutex, MutexGuard};
 use crate::freeze::KEYS;
 use crate::host::now_us;
 use crate::stall::Doing;
+
+mod runs;
+pub(crate) use runs::{Counts, Ran, command, reads};
+pub use runs::{Records, phase, polled, polls_ns, records, workers_by};
 
 /// What a thread waits in.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -220,6 +224,8 @@ pub(crate) struct Wait {
     pub(crate) places: [u32; PLACES],
     pub(crate) by_places: [u32; PLACES],
     pub(crate) timed_out: bool,
+    /// What the thread that ended it had done since its own last one.
+    pub(crate) by_ran: Option<Ran>,
 }
 
 static WAITS: Mutex<VecDeque<Wait>> = Mutex::new(VecDeque::new());
@@ -239,6 +245,7 @@ struct Awaited {
     by: u32,
     by_at: u64,
     by_places: [u32; PLACES],
+    by_ran: Option<Ran>,
 }
 
 /// By key, one each: a second key in the same place has no name for who ends its waits.
@@ -251,7 +258,7 @@ const KEYS_MOST: usize = 2048;
 static KEYED: [Place; KEYS_MOST] = [const {
     Place {
         key: AtomicUsize::new(0),
-        held: Mutex::new(Awaited { waiting: 0, frame: false, since: 0, by: 0, by_at: 0, by_places: [0; PLACES] }),
+        held: Mutex::new(Awaited { waiting: 0, frame: false, since: 0, by: 0, by_at: 0, by_places: [0; PLACES], by_ran: None }),
     }
 }; KEYS_MOST];
 
@@ -360,13 +367,13 @@ impl Drop for Waiting {
         // SAFETY: a plain query of this thread's own state.
         let error = unsafe { GetLastError() };
         let end = now_us();
-        let (mut by, mut by_at, mut by_places) = (0, 0, [0; PLACES]);
+        let (mut by, mut by_at, mut by_places, mut by_ran) = (0, 0, [0; PLACES], None);
         if b.keyed {
             let place = place_of(b.key);
             let mut held = held(&place.held);
             // (Of several that wait a release may have woken another one: this one's time ran out.)
             if held.by_at >= b.at && !b.timed_out {
-                (by, by_at, by_places) = (held.by, held.by_at, held.by_places);
+                (by, by_at, by_places, by_ran) = (held.by, held.by_at, held.by_places, held.by_ran);
             }
             held.waiting -= 1;
             if held.waiting == 0 {
@@ -390,8 +397,10 @@ impl Drop for Waiting {
                 places,
                 by_places,
                 timed_out: b.timed_out,
+                by_ran,
             });
         }
+        runs::waited(us, us >= LONG_US);
         let _ = INSIDE.try_with(|i| i.set(false));
         // SAFETY: as above.
         unsafe { SetLastError(error) };
@@ -426,15 +435,16 @@ pub fn releasing(key: usize) {
 fn ends(key: usize) {
     let place = place_of(key);
     let at = now_us();
-    let look = {
+    let (long, frame) = {
         let held = held(&place.held);
-        held.frame && at.saturating_sub(held.since) >= LONG_US
+        (at.saturating_sub(held.since) >= LONG_US, held.frame)
     };
-    // (Walked with nothing locked.)
-    let places = if look { places() } else { [0; PLACES] };
+    // (Walked and read with nothing locked.)
+    let places = if long && frame { places() } else { [0; PLACES] };
+    let ran = if long { runs::so_far() } else { None };
     let mut held = held(&place.held);
     if place.key.load(Relaxed) == key {
-        (held.by, held.by_at, held.by_places) = (me(), at, places);
+        (held.by, held.by_at, held.by_places, held.by_ran) = (me(), at, places, ran);
     }
 }
 
@@ -528,8 +538,10 @@ pub fn sleeps(place: usize, sleep: impl FnOnce()) {
             places,
             by_places: [0; PLACES],
             timed_out: false,
+            by_ran: None,
         });
     }
+    runs::waited(end.saturating_sub(at), long);
     LOOP.set((place, if long { end } else { since }, end));
 }
 
@@ -547,8 +559,9 @@ pub(crate) fn took(kind: Kind, for_: std::time::Duration) {
         let none = [0; PLACES];
         let places = if role.is_some() { places() } else { none };
         let begin = end.saturating_sub(us);
-        keep(Wait { thread: me(), kind, begin, end, by: 0, by_at: 0, places, by_places: none, timed_out: false });
+        keep(Wait { thread: me(), kind, begin, end, by: 0, by_at: 0, places, by_places: none, timed_out: false, by_ran: None });
     }
+    runs::waited(us, us >= LONG_US);
 }
 
 /// What the layer notes of a thread, as a wait. For [`crate::stall::doing`].
@@ -579,6 +592,8 @@ pub(crate) struct Taken {
     threads: [u32; KEYS],
     /// In the order they ended.
     waits: Vec<Wait>,
+    /// What the thread that ends the frame has done since its last one.
+    ran: Option<Ran>,
 }
 
 /// The waits that end or stand in `[begin, end)`, for the thread that calls.
@@ -610,10 +625,10 @@ pub(crate) fn taken(begin: u64, end: u64) -> Taken {
         if thread != 0 && at != 0 && end.saturating_sub(at) >= LONG_US {
             let kind = Kind::ALL[kind as usize];
             let none = [0; PLACES];
-            out.push(Wait { thread, kind, begin: at, end, by: 0, by_at: 0, places: none, by_places: none, timed_out: false });
+            out.push(Wait { thread, kind, begin: at, end, by: 0, by_at: 0, places: none, by_places: none, timed_out: false, by_ran: None });
         }
     }
-    Taken { begin, end, from: me(), threads, waits: out }
+    Taken { begin, end, from: me(), threads, waits: out, ran: runs::so_far() }
 }
 
 /// A step on the way back from a frame's end.
@@ -622,6 +637,9 @@ pub(crate) struct Step {
     pub(crate) thread: u32,
     pub(crate) what: Then,
     pub(crate) us: u64,
+    /// Of [`Then::Ran`]: what it had done by the end of the step, since its last long wait. (That
+    /// may lie before the frame.)
+    pub(crate) ran: Option<Ran>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -639,27 +657,27 @@ pub(crate) enum Then {
 /// wait ended, then what the thread did that ended that wait, and so on.
 pub(crate) fn path(t: &Taken) -> Vec<Step> {
     const STEPS: usize = 40;
-    let (mut who, mut at, mut steps) = (t.from, t.end, Vec::new());
-    let mut step = |thread, what, us: u64| {
+    let (mut who, mut at, mut ran, mut steps) = (t.from, t.end, t.ran, Vec::new());
+    let mut step = |thread, what, us: u64, ran| {
         if us > 0 {
-            steps.push(Step { thread, what, us });
+            steps.push(Step { thread, what, us, ran });
         }
     };
     for _ in 0..STEPS {
         // Its last wait that had ended by then. (One it stood in then is not one it ran out of.)
         let last = t.waits.iter().filter(|w| w.thread == who && w.end <= at && w.end > t.begin).max_by_key(|w| w.end);
         let Some(w) = last else {
-            step(who, Then::Ran, at - t.begin);
+            step(who, Then::Ran, at - t.begin, ran);
             break;
         };
-        step(who, Then::Ran, at - w.end);
+        step(who, Then::Ran, at - w.end, ran);
         let since = w.begin.max(t.begin);
         if w.by != 0 && w.by != who && (since..=w.end).contains(&w.by_at) {
-            step(who, Then::Woke, w.end - w.by_at);
-            (who, at) = (w.by, w.by_at);
+            step(who, Then::Woke, w.end - w.by_at, None);
+            (who, at, ran) = (w.by, w.by_at, w.by_ran);
         } else {
-            step(who, Then::Waited(w.kind), w.end - since);
-            at = since;
+            step(who, Then::Waited(w.kind), w.end - since, None);
+            (at, ran) = (since, None);
         }
         if at <= t.begin {
             break;
@@ -727,6 +745,9 @@ impl Taken {
         let mut way = String::new();
         for s in path(self).into_iter().filter(|s| s.us >= TOLD_US) {
             let name = names.entry(s.thread).or_insert_with(|| self.name(s.thread));
+            if let Some(ran) = s.ran.filter(|_| s.us >= LONG_US) {
+                ran.log(frame, name);
+            }
             let what = match s.what {
                 Then::Ran => "ran",
                 Then::Waited(kind) => kind.name(),

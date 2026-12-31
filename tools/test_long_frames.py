@@ -20,7 +20,7 @@ BEGIN = dict(empty=0, sweep_views_us=0, sweep_rest_us=0, sweep_pools_us=0, waiti
              order_us=5, objects_us=40, shadows_us=20, slots=70, lingers_us=60, made=2, making_us=150)
 
 
-def lines(frame, us=14_000, work="", stages=None, trace=None, way=None, waits=(), **more):
+def lines(frame, us=14_000, work="", stages=None, trace=None, way=None, waits=(), ran=(), **more):
     at = T + frame * 14
     first = trace_line(at, frame, us, stages=dict({"frame_wait": 5000, "land": 900}, **(stages or {})),
                        **dict(dict(prepare_us=4000, gpu_wait_us=1000), **(trace or {})))
@@ -30,6 +30,7 @@ def lines(frame, us=14_000, work="", stages=None, trace=None, way=None, waits=()
     return [first, f'{stamp(at)}  INFO jaxe_gpu::frame_trace::tail: frame tail frame={frame} {tail} work_ms="{work}"',
             f"{stamp(at)}  INFO jaxe_gpu::frame_trace::tail: frame begin frame={frame} {parts}",
             *(f"{stamp(at)}  INFO jaxe_gpu::titlewaits: frame wait frame={frame} {wait}" for wait in waits),
+            *(f"{stamp(at)}  INFO jaxe_gpu::titlewaits::runs: frame ran frame={frame} {run}" for run in ran),
             *([f'{stamp(at)}  INFO jaxe_gpu::titlewaits: frame path frame={frame} way="{way}"'] if way else [])]
 
 
@@ -130,6 +131,54 @@ class LongFrames(unittest.TestCase):
         # Without being asked only the table of all frames has them.
         self.assertNotIn("ended by Job", long_frames.report(listed, rows))
 
+    def test_the_title_s_threads_are_named_by_what_they_end(self):
+        # The place is told in one frame, and the names hold in all of them, also in a log without the later lines.
+        waits = ['thread="render" kind=object ms=9.0 at_ms=0.5 by="thread_41" by_ran_ms="8.0" places="0x43c3d5d" by_places="0x43c431d 0x1"',
+                 'thread="update" kind=object ms=8.0 at_ms=0.5 by="thread_42" places="0x509898d" by_places="0x4e53ab1"',
+                 'thread="submit" kind=object ms=7.0 at_ms=0.5 by="thread_43" places="0x56a0d" by_places="0x6380"']
+        usual = dict(way="submit ran 6.0 < thread_41 ran 5.0 < thread_42 ran 3.0")
+        long = dict(card_idle_us=12_000, way="submit ran 6.0 < thread_41 ran 15.0 < thread_42 ran 4.0 < thread_43 ran 1.0")
+        _, text = judged(text="\n".join(session((26_000, dict(long, waits=waits)), (26_000, long), usual=usual)))
+        self.assertRegex(text, r"\nrecorder +ran +2 +20\.0 +10\.0\n")
+        self.assertRegex(text, r"\njob_worker +ran +2 +2\.0 +1\.0\n")
+        self.assertRegex(text, r"\nthread_\* +ran +2 +2\.0 +1\.0\n")
+        self.assertIn("ended by recorder that ran 8.0", long_frames.waited(
+            long_frames.read("\n".join(lines(1, 26_000, waits=waits)))[0])[0])
+
+    def test_a_longer_run_had_more_to_do_or_was_slower_or_had_no_processor(self):
+        def run(who="thread_41", **more):
+            has = dict(dict(ms=5.0, on_ms=4.8, waited_ms=0.1, polled_ms=0.05, straight_ms=3.0, **{"from": 3, "to": 3}, idle=6.0, reads=0.2,
+                            recording=2.0, polling=0.4, commands=480, phases=2, phase=1, phase_ms=4.0, phase_commands=400, awake=3,
+                            queued=0, priority=-1), **more)
+            return f'thread="{who}" ' + " ".join(f"{k}={v}" for k, v in has.items() if v is not None)
+        waits = ['thread="render" kind=object ms=9.0 at_ms=0.5 by="thread_41" places="0x43c3d5d" by_places="0x43c431d"']
+        cases = [
+            (dict(ms=15.0, on_ms=14.3, commands=1440), "over 10.0, short waits 0.0, polling 0.0, no processor 0.5, more to do 9.5, slower 0.0"),
+            (dict(ms=15.0, on_ms=14.8), "over 10.0, short waits 0.0, polling 0.0, no processor 0.0, more to do 0.0, slower 10.0"),
+            (dict(ms=15.0), "over 10.0, short waits 0.0, polling 0.0, no processor 10.0, more to do 0.0, slower 0.0"),
+            (dict(ms=15.0, waited_ms=10.1), "over 10.0, short waits 10.0, polling 0.0, no processor 0.0, more to do 0.0, slower 0.0"),
+            # Nothing recorded, or no word from the system: what is not known is not said.
+            (dict(ms=15.0, on_ms=14.8, commands=0, phases=0, phase=None, phase_ms=None, phase_commands=None),
+             "over 10.0, short waits 0.0, polling 0.0, no processor 0.0"),
+            (dict(ms=15.0, on_ms=None), "over 10.0, short waits 0.0, polling 0.0"),
+            # Polling is on the processor and in a wait at once: it counts once, and as no work.
+            (dict(ms=15.0, on_ms=9.8, waited_ms=10.1, polled_ms=5.05),
+             "over 10.0, short waits 5.0, polling 5.0, no processor 0.0, more to do 0.0, slower 0.0"),
+        ]
+        for more, why in cases:
+            none = {k: v for k, v in more.items() if k not in ("ms", "waited_ms", "polled_ms") and v in (None, 0)}
+            log = session((26_000, dict(card_idle_us=12_000, ran=[run(**more)], waits=waits)), usual=dict(ran=[run(**none)]))
+            _, text = judged(text="\n".join(log))
+            who = "recorder" if "phase" in none else "recorder phase 1"
+            self.assertRegex(text, rf"\n{who} +1  {why}(?:\n|$)".replace(".", r"\."))
+        self.assertRegex(text, r"\nrecorder phase 1 +1  long +15\.0 +9\.8 +10\.1 +5\.05 +3\.0 +480 +4\.0 +400 +6\.0 +0\.2 +2\.0 +0\.4 +3 +0 +-1\n")
+        # One of a kind that is not among the usual frames, and a line that is not the engine's.
+        log = session((26_000, dict(card_idle_us=12_000, ran=[run("other"), run("C:/Secret")])))
+        _, text = judged(text="\n".join(log))
+        self.assertRegex(text, r"\nother phase 1 +1  long ")
+        self.assertNotIn("all together", text)
+        self.assertNotIn("Secret", text)
+
     def test_a_long_frame_is_measured_against_usual_ones_of_its_own_place(self):
         # Two long ones beside each other are not each other's usual, and a later stretch is slower.
         log = session((26_000, dict(card_idle_us=1500)))
@@ -221,6 +270,11 @@ class LongFrames(unittest.TestCase):
         waits = (crates / "titlewaits.rs").read_text(encoding="utf-8")
         for key in ("way", "thread", "kind", "ms", "by", "by_ran_ms", "places", "by_places", '"frame wait"', '"frame path"'):
             self.assertRegex(waits, rf"[\s(]{key}\b" if key.isidentifier() else key)
+        runs = (crates / "titlewaits/runs.rs").read_text(encoding="utf-8")
+        for key in ("ms", "on_ms", "waited_ms", "polled_ms", "straight_ms", "commands", "phases", "phase", "phase_ms", "phase_commands", "idle",
+                    "reads", "recording", "polling", "awake", "queued", "priority"):
+            self.assertRegex(runs, rf"\n            {key}\b,? ")
+        self.assertIn('"frame ran"', runs)
         for thread in long_frames.THREADS:
             self.assertRegex(source, rf"\b{thread}_waited_us\b")
         capture = (crates / "capture.rs").read_text(encoding="utf-8")

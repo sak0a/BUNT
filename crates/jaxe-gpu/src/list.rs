@@ -3204,6 +3204,7 @@ fn count_draw() {
         DRAWS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     }
     crate::framewaits::happened(crate::framewaits::Then::Draw);
+    crate::titlewaits::command();
 }
 
 /// `ExecuteIndirect(signature, max count, arguments, offset, count buffer,
@@ -3291,6 +3292,7 @@ fn count_dispatch() {
     if cfg!(feature = "diagnostics") {
         DISPATCHES.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     }
+    crate::titlewaits::command();
 }
 static DRAWS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 static DISPATCHES: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);

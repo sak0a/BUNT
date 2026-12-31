@@ -244,7 +244,7 @@ impl Counts {
     }
 }
 
-fn ticks() -> u64 {
+pub(crate) fn ticks() -> u64 {
     #[cfg(target_arch = "x86_64")]
     // SAFETY: reads the time stamp counter, which every x86-64 has.
     unsafe {

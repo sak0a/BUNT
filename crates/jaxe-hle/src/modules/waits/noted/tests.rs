@@ -106,6 +106,43 @@ fn the_title_gets_what_windows_gives() {
     }
 }
 
+/// The time a thread polls ahead of a wait (`JAXE_WAIT_SPIN_US`) is on its processor, and told
+/// apart from the wait.
+#[test]
+fn polls_ahead_of_a_wait_are_counted_for_the_thread_that_waits() {
+    const HERE: &str = "modules::waits::noted::tests::polls_ahead_of_a_wait_are_counted_for_the_thread_that_waits";
+    if std::env::var_os("JAXE_TEST_NOTED").is_none() {
+        for (trace, polls, told) in [("22", "200", "1"), ("22", "0", "0"), ("1", "200", "0")] {
+            let out = std::process::Command::new(std::env::current_exe().unwrap())
+                .args(["--exact", "--nocapture", HERE])
+                .envs([("JAXE_TEST_NOTED", told), ("JAXE_LOG", "info"), ("JAXE_FRAME_TRACE", trace), ("JAXE_WAIT_SPIN_US", polls)])
+                .output()
+                .unwrap();
+            assert!(out.status.success(), "{trace} {polls}: {}", String::from_utf8_lossy(&out.stderr));
+            assert!(String::from_utf8_lossy(&out.stdout).contains("1 passed"));
+        }
+        return;
+    }
+    jaxe_core::logging::init();
+    jaxe_gpu::titlewaits::wanted();
+    let told = std::env::var("JAXE_TEST_NOTED").unwrap() == "1";
+    // SAFETY: an event of this test's own.
+    unsafe {
+        let event = host::CreateEventW(std::ptr::null(), 0, 0, std::ptr::null());
+        // One that only asks does not poll.
+        assert_eq!(WaitForSingleObject(event, 0), WAIT_TIMEOUT);
+        assert_eq!(jaxe_gpu::titlewaits::polls_ns(), 0);
+        assert_eq!(WaitForSingleObject(event, 30), WAIT_TIMEOUT);
+        let ns = jaxe_gpu::titlewaits::polls_ns();
+        assert!(if told { (200_000..20_000_000).contains(&ns) } else { ns == 0 }, "{ns}");
+        // One that is over at once is hardly any.
+        assert_ne!(SetEvent(event), 0);
+        assert_eq!(WaitForSingleObject(event, 30), WAIT_OBJECT_0);
+        assert!(jaxe_gpu::titlewaits::polls_ns() - ns < 20_000_000);
+        CloseHandle(event);
+    }
+}
+
 /// Each call of the title's that waits is noted as its kind, with the thread that ended it by the
 /// title's call for that. In a process where waits are noted.
 #[test]
