@@ -113,6 +113,40 @@ fn recorder(test: &Test, code: i32) {
     );
 }
 
+/// The engine only gets the name that counts and cannot say it, so the launcher does: in the window, and in the console.
+#[test]
+fn a_switch_that_does_not_count_is_said() {
+    const TWICE: &str = "JAXE_TEST_TWICE";
+    if std::env::var_os(TWICE).is_none() {
+        // The environment and what is remembered of it belong to a whole process.
+        let own = std::env::current_exe().unwrap();
+        let name = "start::tests::a_switch_that_does_not_count_is_said";
+        let output = std::process::Command::new(own)
+            .args(["--exact", name])
+            .envs([
+                (TWICE, "1"),
+                ("BUNT_TEST_TWICE", "2"),
+                ("BUNT_TEST_ONCE", "3"),
+            ])
+            .output()
+            .unwrap();
+        let said = String::from_utf8_lossy(&output.stdout);
+        assert!(
+            output.status.success() && said.contains("1 passed"),
+            "{said}"
+        );
+        return;
+    }
+    super::keep_unheard(crate::own_names::adopt());
+    assert_eq!(std::env::var(TWICE).unwrap(), "1");
+    let test = testing::ctx("start-twice");
+    super::begin(&test.ctx);
+    let said = &test.facts()["unheardSwitches"];
+    assert_eq!(said["key"], "msg.switchTwice");
+    assert_eq!(said["args"], serde_json::json!(["BUNT_TEST_TWICE"]));
+    assert_eq!(super::unheard_text(&[]), None);
+}
+
 #[test]
 fn the_engine_gets_its_own_switches_and_none_that_are_left_over() {
     if std::env::var_os("JAXE_STALE").is_none() {

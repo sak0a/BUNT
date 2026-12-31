@@ -240,6 +240,20 @@ test("the Play page mounts the compact everyday selection and keeps full control
   assert.equal(part(page.element, "play-folder"), undefined);
   assert.equal(banner().classList.contains("needs-folder"), false);
   assert.equal(banner().children[0].text, "Game");
+  // A switch that does not count is said above the tiles, for as long as that is so.
+  const lines = () => part(page.element, "play-notices").children;
+  assert.equal(lines().length, 0);
+  app.facts.known.unheardSwitches = { key: "msg.switchTwice", args: ["BUNT_VSYNC, BUNT_FPS"] };
+  page.sync();
+  const [line, ...more] = lines();
+  assert.equal(more.length, 0);
+  assert.equal(line.text, t("msg.switchTwice", "BUNT_VSYNC, BUNT_FPS"));
+  assert.ok(line.text.includes("BUNT_VSYNC, BUNT_FPS"));
+  page.sync();
+  assert.equal(lines()[0], line);
+  delete app.facts.known.unheardSwitches;
+  page.sync();
+  assert.equal(lines().length, 0);
   assert.deepEqual(state.edits, []);
   page.close();
 });

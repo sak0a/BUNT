@@ -27,6 +27,22 @@ test("plain switches are saved as they are typed", () => {
   assert.deepEqual(picks, ["JAXE_VSYNC=0", "JAXE_VSYNC=1"]);
 });
 
+test("a switch with BUNT_ in front becomes the engine's under the player's hands", () => {
+  const { input, picks, type } = box("JAXE_DOF=on");
+  // Nothing changes until it is a name with a value, and nothing is saved.
+  type("BUNT_VSYNC;JAXE_DOF=on");
+  assert.deepEqual([input.value, picks], ["BUNT_VSYNC;JAXE_DOF=on", []]);
+  input.selectionStart = 12;
+  type("bunt_vsync=0;JAXE_DOF=on");
+  assert.deepEqual([input.value, input.selectionStart], ["JAXE_VSYNC=0;JAXE_DOF=on", 12]);
+  assert.deepEqual(picks, ["JAXE_VSYNC=0;JAXE_DOF=on"]);
+  // A file is asked about as under the other name, and waits until it is complete.
+  type("BUNT_CAPTURE=near");
+  assert.equal(picks.length, 1);
+  input.dispatchEvent(Object.assign(new Event("keydown"), { key: "Enter" }));
+  assert.equal(picks[1], "JAXE_CAPTURE=near");
+});
+
 test("an empty value waits for confirmation and clearing the box still saves", () => {
   const { picks, type, press } = box("JAXE_VSYNC=1");
   type("JAXE_VSYNC=");
@@ -180,6 +196,9 @@ test("switches are cleaned as accept_switches in schema.rs does", () => {
   assert.equal(savedSwitches(" JAXE_A=1;;jaxe_input_script=a;JAXE_B=2 "), "JAXE_A=1;JAXE_B=2");
   assert.equal(savedSwitches("JAXE_A=1; ;  JAXE_INPUT_SCRIPT=;x"), "JAXE_A=1; ;x");
   assert.equal(savedSwitches(";"), "");
+  assert.equal(savedSwitches("BUNT_A=1; bunt_b= x y ;JAXE_C=3"), "JAXE_A=1; JAXE_B= x y ;JAXE_C=3");
+  assert.equal(savedSwitches("BUNT_INPUT_SCRIPT=a;BUNT_A=1"), "JAXE_A=1");
+  for (const same of ["BUNT_A", "BUNT_=1", "BUNT_A =1", "BUNT_é=1", "X=BUNT_A=1", "JAXE_A=BUNT_B"]) assert.equal(savedSwitches(same), same);
   for (const typed of ["JAXE_A=1; ", " ;JAXE_A=1", "JAXE_A=1 ; ;", " ; ; "]) assert.equal(savedSwitches(typed), rust(rust(typed)), typed);
   for (const typed of ["JAXE_A=1; ", " ;JAXE_A=1; ;", "a; ;b ; "]) assert.equal(savedSwitches(savedSwitches(typed)), savedSwitches(typed), typed);
 });

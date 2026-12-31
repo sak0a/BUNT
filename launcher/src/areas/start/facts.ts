@@ -1,4 +1,5 @@
 // The Rust side is src-tauri/src/start.
+import type { Text } from "../../state/i18n.ts";
 
 export interface Game {
   /** Whether the game folder is chosen and has the game. */
@@ -11,5 +12,7 @@ export interface Game {
 declare module "../../state/facts.ts" {
   interface Facts {
     game: Game;
+    /** The switches set under both of their names, of which one does not count. */
+    unheardSwitches: Text;
   }
 }

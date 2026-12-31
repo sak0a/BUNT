@@ -279,7 +279,6 @@ help.Ultimate|On: Das Spiel bekommt die Inhalte der Ultimate Edition (das Ultima
 help.StreamBudget|Wie viel Kartenspeicher das Spiel zum Streamen von Texturen und Geb\u00e4uden nutzt. Auto: auf Karten ab 10 GB w\u00e4hrend des Spielens verwaltet, mit 2 GB Reserve zur schnellen Gr\u00f6\u00dfe (3600 MB Series X, 2000 MB Series S); auf Karten unter 10 GB (z. B. 8 GB) ein fester Pool (2000 MB Series S / Low end, oder bis zu einem Drittel der Karte bei Series X). W\u00e4hle einen 100-MB-Schritt (1600\u20136000 MB) zum Feinabstimmen. Unscharfer oder sp\u00e4ter Boden/W\u00e4nde: gr\u00f6\u00dfer w\u00e4hlen. Bildrate halbiert sich nach Minuten: kleiner w\u00e4hlen.
 help.Mods|On: Jede .dll- und .asi-Mod im Ordner mods (Tools > Mods-Ordner \u00f6ffnen) wird beim Spielstart geladen, sodass Mods ohne eigenen Build geteilt werden k\u00f6nnen. Off: keine wird geladen (um zu testen, ob eine Mod ein Problem verursacht).\nIm Einzelspielermodus mit Schnellspeicher-Mod speichert F5 und F6 l\u00e4dt den aktuellen Spielstand. Lass nach der R\u00fcckkehr ins Spiel beide Tasten 1 s lang los. Nutzt VISE eine der Tasten, sind beide K\u00fcrzel deaktiviert.
 help.D_exposure|Helligkeit des fertigen Bildes in Stufen (EV): unter 0 dunkler, \u00fcber 0 heller. Zieh den Regler in 0.25-EV-Schritten (-1.00 bis +1.00). \u201eProfile\u201c beh\u00e4lt die Belichtung aus dem Spiel bei (F10 > Picture).
-help.Extra|Zum Testen: KEY=value-Paare, getrennt durch ';' (nur JAXE_-Namen), zuletzt \u00fcber allem oben angewendet. Leer lassen, au\u00dfer dir wurde gesagt, was hier stehen soll. Tippst du einen JAXE_-Namen, schl\u00e4gt es Schalter vor; der Button Schalter listet alle auf.
 tool.Compile Shaders|Shader kompilieren
 tooldesc.Compile Shaders|Bereitet bekannte Shader vor, um Ruckler zu verringern. Das Spiel l\u00e4dt beim Start weiterhin den Cache und kann beim Spielen neue Shader kompilieren.
 tool.Save Logs|Logs speichern
@@ -411,7 +410,6 @@ sw.JAXE_LEGACY_AVX|Automatische AVX-Kompatibilit\u00e4t f\u00fcr \u00e4ltere CPU
 sw.JAXE_LEGACY_BMI|Automatische BMI-Unterst\u00fctzung im AVX-Kompatibilit\u00e4tsmodus. Zum Testen mit 0 deaktivieren.
 sw.JAXE_NATIVE_RENDER|Test: Eigener Code statt der des Spiels zeichnet Draws und Compute auf. Die Wirkung auf die Geschwindigkeit ist unterschiedlich. workers-callbacks ist die Wahl der Engine. 1 ist ein anderer Modus ohne parallele Aufzeichnung. Aus (0), bis es gemessen ist.
 sw.title|Schalter - JAXE_-Referenz
-sw.note|Erweiterte Schalter sind KEY=value-Paare, getrennt durch ';' (nur JAXE_-Namen), zuletzt \u00fcber allem anderen angewendet. \u201eStandard\u201c ist, was der Launcher setzt, wenn jede Auswahl auf Standard steht; \u201eAktiv\u201c ist, was der n\u00e4chste Start mit deiner Auswahl setzt (ein abweichender Wert erscheint in der Akzentfarbe). W\u00e4hle eine Zeile, \u00e4ndere den Wert, dann Einf\u00fcgen.
 sw.colName|Name
 sw.colStock|Standard
 sw.colActive|Aktiv

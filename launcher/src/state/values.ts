@@ -128,10 +128,14 @@ export function availability(row: Row, values: Values): Availability {
   return { enabled: true };
 }
 
+/** Switches given as `BUNT_X=1` under the engine's name, `JAXE_X=1`: `switch_names` in schema.rs. Of the same length. */
+export const switchNames = (list: string): string =>
+  list.replace(/(^|;)(\s*)[Bb][Uu][Nn][Tt]_([A-Za-z0-9_]+)=/g, (_, before: string, space: string, name: string) => `${before}${space}JAXE_${name.toUpperCase()}=`);
+
 /** `is_place` in schema.rs. */
 function isPlace(entry: string): boolean {
   const at = entry.indexOf("=");
-  const name = entry.slice(0, Math.max(at, 0)).trim().toUpperCase();
+  const name = switchNames(`${entry.slice(0, Math.max(at, 0)).trim()}=`).slice(0, -1).toUpperCase();
   const value = entry.slice(at + 1).trim();
   return (
     places.endings.some((end) => name.endsWith(end)) || places.names.includes(name) || /[\\/:]|\.dll$|^\.+$/i.test(value)
@@ -146,13 +150,13 @@ export function newPlaces(before: string, now: string): string[] {
 }
 
 /**
- * Advanced switches as the file has them after a save: without empty entries and without the scripted input of a Tune
+ * Advanced switches as the file has them after a save: with the engine's names, without empty entries and without the scripted input of a Tune
  * run. `accept_switches` in schema.rs cleans them once for the file and `Settings::read` once more when it is read, and
  * the second time finds what the first left: the `;` of `A=1; `, whose last entry was a space.
  */
 export function savedSwitches(typed: string): string {
   const once = (list: string) => list.split(";").filter((entry) => entry && !/^\s*JAXE_INPUT_SCRIPT=/i.test(entry)).join(";").trim();
-  let now = typed;
+  let now = switchNames(typed);
   for (let next = once(now); next !== now; next = once(now)) now = next;
   return now;
 }

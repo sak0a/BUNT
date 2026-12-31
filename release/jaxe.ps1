@@ -60,8 +60,25 @@ $HeldSwitches = 'JAXE_ADAPTIVE_FSR','JAXE_ALIAS_SHARE','JAXE_BATCH_SIGNALS','JAX
     'JAXE_SMEM_VEC','JAXE_SPARSE_UNMAP_BATCH','JAXE_TRANSFER_LANES','JAXE_TRANSLATE_DEMAND','JAXE_UPSCALER_BIAS','JAXE_VRR_HZ',
     'JAXE_WORLD_LIGHTING'
 if ($env:JAXE_LAUNCHER_READY) { Remove-Item -Path @($HeldSwitches | ForEach-Object { "Env:$_" }) -ErrorAction SilentlyContinue }
+# Every switch JAXE_X can also be given as BUNT_X, in the environment and in Advanced switches. The names are made one
+# here at the door, and everything behind it, the game and the logs only know JAXE_X. A JAXE_X that is there wins: each
+# program that starts another says with it what that start should do. Returns the names that were not heard for that.
+# crates/jaxe-core/src/own_names.rs is the same. BUNT.exe does it itself, and tells the player.
+function Use-OwnNames {
+    foreach ($own in @(Get-ChildItem Env:BUNT_*)) {
+        if ($own.Name -cnotmatch '^(?i:BUNT)_([A-Za-z0-9_]+)$') { continue }
+        $name = 'JAXE_' + $Matches[1].ToUpperInvariant()
+        $given = [Environment]::GetEnvironmentVariable($name)
+        if ($own.Value -and !$given) { Set-Item "Env:$name" $own.Value }
+        elseif ($own.Value -and $own.Value -cne $given) { $own.Name }
+        Remove-Item "Env:$($own.Name)"
+    }
+}
 if ($PSBoundParameters.Count -eq 0 -and [IO.File]::Exists("$PSScriptRoot\BUNT.exe") -and
     (Open-NextLauncher "$PSScriptRoot\BUNT.exe")) { [Environment]::Exit(0) }
+$UnheardSwitches = @(Use-OwnNames)
+# With a window it is said on the Play page.
+if ($UnheardSwitches -and ($NoGui -or $Tune)) { Write-Warning "Set under both names: $($UnheardSwitches -join ', '). The value of the JAXE_ name counts. Remove one of the two." }
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 
 $Root = $PSScriptRoot
@@ -644,7 +661,10 @@ function Import-PipelineHistory {
         elseif ($p.ExitCode -eq 0) { [IO.File]::WriteAllText($stamp, "$from`r`n") }
     } catch { Write-Verbose "$_" }
 }
-function Get-UserSwitches([string]$value) {
+function Get-UserSwitches([string]$value, [switch]$Typing) {
+    # A switch given as BUNT_X becomes JAXE_X, as in Use-OwnNames. What is being typed keeps its other entries as they are.
+    $value = [regex]::Replace($value, '(?<=(?:^|;)\s*)(?i:BUNT)_([A-Za-z0-9_]+)=', { param($m) 'JAXE_' + $m.Groups[1].Value.ToUpperInvariant() + '=' })
+    if ($Typing) { return $value }
     (@(($value -split ';') | Where-Object { $_ -and $_ -notmatch '^\s*JAXE_INPUT_SCRIPT=' }) -join ';')
 }
 # Setup dialogs can run a settings callback under a caller with its own $ini.
@@ -701,7 +721,7 @@ function Load-Settings {
     # ultra goes to high.
     # Scripted pad presses are the Tune benchmark's alone: one left in the switches (a Tune ended early) would press
     # A by itself in play.
-    if (-not $NoGui) { $s.Extra = Get-UserSwitches $s.Extra }
+    $s.Extra = Get-UserSwitches $s.Extra -Typing:$NoGui
     # Reflections offers Ultra again. Keep migrating the other retired Ultra choices.
     foreach ($k in @($s.Keys)) {
         if ($k -like 'D_*' -and [string]$s[$k] -match '^\W*ultra$') {
@@ -7430,8 +7450,8 @@ function Protect-ReportSecrets([string]$text) {
         $trial = 'tiles|dispatch|probe|limit|mesh|mips|prebuild|place|dxc'
         $scalar += "|(?:$trial)(?:,(?:$trial)){0,8}"
         $fields = 'shaderDirectory|TesterKey|X-Jaxe-Tester|Authorization|(?:api|access|private)[_-]?key|(?:access[_-]?|refresh[_-]?)?token|password|client[_-]?secret'
-        $private = "(?:JAXE_\w*(?:$sensitive)\w*|$fields)[\x22']?[ \t]*[=:]"
-        $custom = "JAXE_\w+[\x22']?[ \t]*=(?![ \t]*(?:$scalar)[ \t]*(?:[;\r\n]|$))"
+        $private = "(?:(?:JAXE|BUNT)_\w*(?:$sensitive)\w*|$fields)[\x22']?[ \t]*[=:]"
+        $custom = "(?:JAXE|BUNT)_\w+[\x22']?[ \t]*=(?![ \t]*(?:$scalar)[ \t]*(?:[;\r\n]|$))"
         $script:reportPrivateFields = [regex]::new("(\b(?:$private|$custom))[^\r\n]*", 'IgnoreCase, CultureInvariant, Compiled')
     }
     $script:reportPrivateFields.Replace($text, '$1<redacted>')
@@ -8962,7 +8982,7 @@ $help = @{
     PackDsp        = "Use one reverb worker on CPUs with up to four fast cores. Explicit audio switches take priority."
     LegacyGpu      = "Auto adds experimental GTX 10 and Vega 56/64 support. Experimental also tries memory and upload tuning, GTX 16 lighting and Polaris shader changes. On supported 4 GB NVIDIA cards it uses lower detail, 30 FPS, RT off and estimated indirect light. RTX can use installed DLSS. Off restores the previous behavior. Restart after changing."
     GenericProfile = "Use the generic GPU profile on this PC. Switch it off to restore your previous selection. Hardware safety checks still apply."
-    Extra          = "For testing: KEY=value pairs separated by ';' (only JAXE_ names), applied last over everything above. Leave empty unless told what to put here. Typing a JAXE_ name suggests switches; the Switches button lists them all."
+    Extra          = "For testing: KEY=value pairs separated by ';' (only JAXE_ names; BUNT_ in front means the same), applied last over everything above. Leave empty unless told what to put here. Typing a JAXE_ name suggests switches; the Switches button lists them all."
     AmdNrEnabled      = "Loads AMD-NR (3zwr1/AMD-NR---OptiScaler Alpha0.3.5.8.32) alongside the game for XeSS frame generation from 2x up to 6x, Mochi / lmxxf / Daniel NeuralHub neural rendering, FSR 4 Fast, RTGI, GI and AMD Look.`nOffline single-player only. Disabled automatically during benchmarks. Requires downloading the AMD-NR Suite once."
     AmdNrProxy        = "Which proxy DLL name AMD-NR uses in bin\. winmm.dll is the safest default (avoids ReShade dxgi.dll and VISE xinput1_4.dll conflicts). Switch only if another mod already uses that slot."
     AmdNrMenuKey      = "Opens the AMD-NR / OptiScaler overlay in game. The default is Home. Pick a different key from the one you use for VISE."
@@ -10662,7 +10682,7 @@ function Show-SwitchesGuide {
     $dlg = New-UiDialog (TL 'sw.title' 'Switches - JAXE_ reference') 1120 800 -Resizable
     $dlg.Win.MinWidth = 900; $dlg.Win.MinHeight = 600
     $outer = New-Grid @('*') @('Auto', '*', 'Auto')
-    $note = New-Tb (TL 'sw.note' "Advanced switches are KEY=value pairs separated by ';' (JAXE_ names only), applied last over everything else. Stock = what the launcher sets with every choice at its default; Active = what the next launch sets with your choices (a different value shows in the accent colour). Pick a row, edit the value, then Insert Switch.") 13 'MutedBrush' -Wrap
+    $note = New-Tb (TL 'sw.note' "Advanced switches are KEY=value pairs separated by ';' (JAXE_ names only; BUNT_ in front means the same), applied last over everything else. Stock = what the launcher sets with every choice at its default; Active = what the next launch sets with your choices (a different value shows in the accent colour). Pick a row, edit the value, then Insert Switch.") 13 'MutedBrush' -Wrap
     $top = New-Stack
     $bar = New-Grid @('Auto', '*', 'Auto', 'Auto')
     $bar.Margin = '0,10,0,12'
@@ -11441,6 +11461,25 @@ $heroR.Child = $hwS
 [void]$heroG.Children.Add($heroIn)
 $uiHero.Child = $heroG
 [void]$pPlBody.Children.Add($uiHero)
+# What the player has to know before Play: a line under the card at the top, with a button if there is something to do.
+function New-PlayNotice($button) {
+    $card = New-Object Windows.Controls.Border; $card.CornerRadius = 7; $card.Padding = '14,10'; $card.Margin = '0,8,0,0'; $card.Visibility = 'Collapsed'
+    Res $card 'Background' 'WarnSoftBrush'
+    $row = New-Grid @('Auto', '*', 'Auto')
+    $mark = New-Glyph 'E946' 13 'WarnBrush'; $mark.Margin = '0,0,10,0'
+    $text = New-Tb '' 13 'TextBrush' -Wrap; $text.VerticalAlignment = 'Center'
+    [void](Add-Kids $row @($mark, (Set-Cell $text 1)))
+    if ($button) { $button.Margin = '10,0,0,0'; [void]$row.Children.Add((Set-Cell $button 2)) }
+    $card.Child = $row
+    $card | Add-Member -NotePropertyName TextTb -NotePropertyValue $text
+    [void]$pPlBody.Children.Add($card)
+    $card
+}
+if ($UnheardSwitches) {
+    $unheardNotice = New-PlayNotice
+    Reg-T $unheardNotice.TextTb 'msg.switchTwice' 'Set under both names: {0}. The value of the JAXE_ name counts. Remove one of the two.' '' 'Text' { param($v) $v -f ($UnheardSwitches -join ', ') }
+    $unheardNotice.Visibility = 'Visible'
+}
 
 # Derive this display from the resolved launch, including explicit overrides.
 # A saved choice or a hardware threshold alone cannot activate the badge.
@@ -12732,7 +12771,12 @@ $xtCopy.Add_Click({ Show-Toast (Copy-ExtraSwitches) 'E8C8' })
 [void](Add-Kids $exP @($xt, $xtBtn, $xtCopy))
 Add-RowControl $exRec $exP
 $exRec.Ctl = $xt
-$xt.Add_TextChanged({ Invoke-RowChanged 'Extra' })
+$xt.Add_TextChanged({
+    # Both names have the same length: what is being typed stays where it is.
+    $named = Get-UserSwitches $xt.Text -Typing
+    if ($named -cne $xt.Text) { $at = $xt.SelectionStart; $xt.Text = $named; $xt.SelectionStart = $at; return }
+    Invoke-RowChanged 'Extra'
+})
 
 # Reset tab (Graphics, Detail, System), and on System the Controls and Switches references.
 function Reset-Tab($pg) {

@@ -103,8 +103,9 @@ def read_run(folder, laps, training=False, soak=False):
 
 
 def environment(settings, folder, route, game, laps, soak_seconds):
+    # The engine also takes a switch as BUNT_X. One that is left in the environment would count and be in no record.
     env = {k: v for k, v in os.environ.items()
-           if not k.upper().startswith(("JAXE_", "LLVM_PROFILE_"))}
+           if not k.upper().startswith(("JAXE_", "BUNT_", "LLVM_PROFILE_"))}
     for key, value in settings.items():
         if not re.fullmatch("JAXE_[A-Z0-9_]+", key):
             raise ValueError("Use a launcher environment JSON with JAXE_* keys only")

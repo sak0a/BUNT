@@ -233,6 +233,23 @@ fn a_private_switch_is_never_shown_and_never_lost() {
 }
 
 #[test]
+fn a_switch_under_our_name_is_subject_to_the_same_rules() {
+    let test = install("mcp-own-name", "Extra=JAXE_HDR=1\r\n");
+    let answer = change(&test, &[("Extra", "JAXE_HDR=1;BUNT_VSYNC=0")]).unwrap();
+    assert_eq!(answer["changed"][0]["new"], "JAXE_HDR=1;JAXE_VSYNC=0");
+    assert_eq!(test.settings().get("Extra"), "JAXE_HDR=1;JAXE_VSYNC=0");
+    for refused in [
+        "BUNT_CAPTURE=near",
+        "bunt_shader_replace=near",
+        "BUNT_COOP_PEER=example",
+        r"BUNT_LOG=D:\log",
+    ] {
+        change(&test, &[("Extra", &format!("JAXE_HDR=1;{refused}"))]).expect_err(refused);
+    }
+    assert_eq!(test.settings().get("Extra"), "JAXE_HDR=1;JAXE_VSYNC=0");
+}
+
+#[test]
 fn named_settings_go_back_to_their_defaults_and_others_stay() {
     let test = install(
         "mcp-reset",

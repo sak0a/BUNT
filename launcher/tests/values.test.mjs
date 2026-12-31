@@ -93,6 +93,9 @@ test("switches that name a file, a folder or an address are found, as in schema.
     "jaxe_shader_replace=near", "JAXE_SHADER_SAVE=near", "JAXE_SCREENSHOTS=near", "JAXE_CAPTURE=near", "JAXE_EMIT_DUMP=near", "JAXE_UPLOAD_JOURNAL=near.bin"]) {
     assert.deepEqual(newPlaces(before, `JAXE_VSYNC=1; ${place} ;JAXE_DATA_DIR=D:\\jaxe`), [place.trim()], place);
   }
+  // Under BUNT's name as well.
+  for (const place of ["BUNT_CAPTURE=near", "bunt_coop_peer=example", "BUNT_X=D:\\y"]) assert.deepEqual(newPlaces("", place), [place]);
+  assert.deepEqual(newPlaces("", "BUNT_VSYNC=1"), []);
 });
 
 test("the engine reads each switch that is listed as one for a file", () => {

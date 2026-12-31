@@ -184,6 +184,8 @@ In the launcher, <kbd>Ctrl</kbd> + <kbd>F</kbd> searches all settings and <kbd>F
 
 In **System → Diagnostics → Advanced switches**, open the switch list and type part of a name or description to filter it. **Copy Extra** copies your full set of manual overrides even when the list is filtered. Paste it back into the field to restore it. Keep this text private if it contains local paths or other sensitive values. Automatic settings and the internal input script are excluded.
 
+Every switch `JAXE_…` can also be given as `BUNT_…`, there and as a Windows environment variable. The launcher saves it under the older name, which logs, guides and Jaxe use. If both are set in Windows, `JAXE_…` counts.
+
 | Default key | In the game |
 | --- | --- |
 | <kbd>F10</kbd> | Open the in-game settings, including Quick, Picture, HUD and Controls. |

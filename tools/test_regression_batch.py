@@ -1,12 +1,14 @@
 import json
+import os
 from pathlib import Path
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from gpu_replay import difference
 from shader_corpus import compare
-from regression_batch import run
+from regression_batch import fingerprint, run
 
 
 class Regression(unittest.TestCase):
@@ -39,6 +41,16 @@ class Regression(unittest.TestCase):
             steps = json.loads((directory / "results.json").read_text())["steps"]
             self.assertEqual(len(steps["first"]), 1)
             self.assertEqual([a["status"] for a in steps["slow"]], ["timeout", "passed"])
+
+    def test_a_switch_under_either_name_is_part_of_the_record(self):
+        # The state of the checkout and the compiler are the same all the time.
+        with patch("regression_batch.subprocess.check_output", return_value=b""):
+            plain = fingerprint()
+            for name in "JAXE_TEST_RECORD", "BUNT_TEST_RECORD":
+                with patch.dict(os.environ, {name: "1"}):
+                    self.assertNotEqual(fingerprint(), plain, name)
+            with patch.dict(os.environ, {"OTHER_TEST_RECORD": "1"}):
+                self.assertEqual(fingerprint(), plain)
 
     def test_shader_report_rejects_empty_changed_and_missing_outputs(self):
         with tempfile.TemporaryDirectory() as root:

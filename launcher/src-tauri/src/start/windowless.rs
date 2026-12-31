@@ -19,6 +19,9 @@ use super::{How, start};
 /// Does what the command line asks for and returns the exit code of `jaxe.ps1`.
 pub fn run(line: &Line) -> u8 {
     let ui = Direct::new();
+    if let Some(text) = super::unheard_text(super::unheard()) {
+        ui.toast("E7BA", text);
+    }
     end(&ui, work(&ui, line))
 }
 

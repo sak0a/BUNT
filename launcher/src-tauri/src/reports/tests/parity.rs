@@ -246,6 +246,8 @@ const SECRETS: &[&str] = &[
     "JAXE_OWN=C:\\private10",
     "JAXE_A=1;",
     "JAXE_B = on",
+    "BUNT_API_KEY=value11",
+    "BUNT_OWN=C:\\private12",
     "=",
     "192.168.1.20",
     "10.0.0.113",
