@@ -1382,7 +1382,7 @@ function Start-RebarProbe {
     # Driver initialization is isolated. Never delay Play or change settings from a probe.
     if ($script:closing -or $script:barPid) { return }
     if (!(Test-Path -LiteralPath $ExeMain -PathType Leaf)) {
-        Set-RebarStatus $null -Failure 'The main jaxe.exe is missing. Restore the engine files and restart the launcher.'
+        Set-RebarStatus $null -Failure 'The main jaxe.exe is missing. Run the Setup of this version again, or copy bin\jaxe.exe from its ZIP. Then restart the launcher.'
         return
     }
     $info = New-Object Diagnostics.ProcessStartInfo
@@ -3080,7 +3080,7 @@ function Set-GameSettings($game, [switch]$TuneStep, $SettingsRoot = $DataRoot, [
 }
 
 function Test-Ready($s) {
-    if (-not (Test-Path -LiteralPath $Exe)) { Show-Msg "bin\jaxe.exe is missing from $Root.`nExtract the release zip again (some antivirus tools quarantine it)." 'OK' 'Error' | Out-Null; return $false }
+    if (-not (Test-Path -LiteralPath $Exe)) { Show-Msg "bin\jaxe.exe is missing from $Root.`nAn antivirus may have moved it to quarantine. Leave the protection on and look at its history.`n`nTo put the file back, run the Setup of this version again. If you use the ZIP, copy bin\jaxe.exe from the ZIP of this version." 'OK' 'Error' | Out-Null; return $false }
     if (-not $s.GameDir -or -not (Set-Title $s.GameDir) -or -not [IO.File]::Exists([IO.Path]::Combine($s.GameDir, $GameExeName))) { Show-Msg "Pick the game folder first (the one with MicrosoftGame.Config and the game's .exe)." 'OK' 'Warning' | Out-Null; return $false }
     # The short-lived hardware probe uses the same executable as the game.
     $running = @(Get-Process jaxe, jaxe-rx6000 -ErrorAction SilentlyContinue |
@@ -8311,7 +8311,7 @@ function Start-Compile {
     }
     Use-Engine $hw $s
     if (-not (Test-Path -LiteralPath $Exe -PathType Leaf)) {
-        Show-Msg "The engine is missing ($Exe). Extract the release zip again before compiling shaders." 'OK' 'Error' | Out-Null
+        Show-Msg "The engine is missing ($Exe). Run the Setup of this version again, or copy the file from its ZIP, before compiling shaders." 'OK' 'Error' | Out-Null
         return
     }
     if (Test-Path -LiteralPath "$Exe.new") {

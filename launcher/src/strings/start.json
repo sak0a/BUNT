@@ -5,7 +5,7 @@
   "start.previousUnsupported": "The previous configuration contains an unsupported setting.",
   "start.previousEngine": "This configuration needs a different engine.",
   "start.playFirst": "Use ordinary Play first.",
-  "start.noEngine": "bin\\jaxe.exe is missing from {0}.\nExtract the release zip again (some antivirus tools quarantine it).",
+  "start.noEngine": "bin\\jaxe.exe is missing from {0}.\nAn antivirus may have moved it to quarantine. Leave the protection on and look at its history.\n\nTo put the file back, run the Setup of this version again. If you use the ZIP, copy bin\\jaxe.exe from the ZIP of this version.",
   "start.noGame": "Pick the game folder first (the one with MicrosoftGame.Config and the game's .exe).",
   "start.isRunning": "The game is already running (it may still be starting, or be stuck with no window).\n\nEnd it and start again?",
   "start.failed": "Something went wrong:\n\n{0}",

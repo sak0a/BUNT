@@ -74,7 +74,7 @@
   "hardware.actionAdapter": "DirectX 12 reports no upload support on this adapter. BUNT can use regular copies.",
   "hardware.actionRebar": "Windows meets the build requirement. Direct uploads on a dedicated graphics card also need ReBAR. Verify it first, then check the graphics driver.",
   "hardware.actionGpu": "Windows meets the build requirement. DirectX 12 reports no support on this GPU without giving a specific reason. Check for a driver update, then restart BUNT.",
-  "hardware.engineMissing": "The main jaxe.exe is missing. Restore the engine files and restart the launcher.",
+  "hardware.engineMissing": "The main jaxe.exe is missing. Run the Setup of this version again, or copy bin\\jaxe.exe from its ZIP. Then restart the launcher.",
   "hardware.checkNotStarted": "Could not start the GPU check. {0}",
   "hardware.checkIncomplete": "The GPU report is incomplete. Check that the launcher and jaxe.exe are from the same release.",
   "hardware.checkTimeout": "The GPU check timed out after 30 seconds.",

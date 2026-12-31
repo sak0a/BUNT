@@ -3,7 +3,7 @@
   "shaders.closeBeforeReset": "Close the game first, then use Fix Shaders.",
   "shaders.closeBeforeSwitch": "Close the game first, then switch versions.",
   "shaders.pendingEngine": "Start the game once to finish the pending engine update first.",
-  "shaders.noEngine": "The engine is missing ({0}). Extract the release zip again before compiling shaders.",
+  "shaders.noEngine": "The engine is missing ({0}). Run the Setup of this version again, or copy the file from its ZIP, before compiling shaders.",
   "shaders.noLog": "Unable to save the compiler log. Progress will appear in a separate window.",
   "shaders.notStarted": "Could not start the shader compiler. Check access to the engine and logs\\compile folder. {0}",
   "shaders.stopped": "Compiling stopped with an error (code {0}).",

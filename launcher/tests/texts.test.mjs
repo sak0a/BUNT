@@ -133,3 +133,19 @@ test("a hint does not end inside brackets, in any language", async () => {
   assert.equal(hint("AmdNrMfgTargetFps"), "Ziel-Bildrate des Monitors für Dynamisches MFG (z. B. 120, 144, 165 oder 240 Hz).");
   assert.equal(hint("Console"), "„Profile“ wählt je nach PC Series X oder Series S.");
 });
+
+test("a missing engine can be put back by who used Setup and by who used the ZIP, in both launchers", async () => {
+  const script = readFileSync(new URL("../../release/jaxe.ps1", import.meta.url), "utf8");
+  // As PowerShell writes the values and the lines of its message.
+  const inScript = (text, name) => text.replaceAll("{0}", name).replaceAll("\n", "`n");
+  for (const [key, name] of [["start.noEngine", "$Root"], ["shaders.noEngine", "$Exe"], ["hardware.engineMissing", ""]]) {
+    assert.ok(script.includes(inScript(strings[key], name)), key);
+    for (const language of ["English", "Deutsch"]) {
+      await setLanguage(language);
+      const text = t(key, "X");
+      assert.match(text, /Setup/, `${language} ${key}`);
+      assert.match(text, /ZIP/, `${language} ${key}`);
+      assert.doesNotMatch(text, /extract the release|entpacke das release/i);
+    }
+  }
+});

@@ -25,7 +25,7 @@
   "manage.import": "Import",
   "manage.presets": "Presets",
   "manage.loading": "Loading…",
-  "app.fileBlocked": "Windows blocked a file. {0}",
+  "app.fileBlocked": "Windows blocked a file. {0}\nLeave the protection on and look at its history. If a file of BUNT is gone after that, run the Setup of this version again or copy the file from its ZIP.",
   "ui.btn.Yes": "Yes",
   "ui.btn.No": "No",
   "app.preview": "Preview",
