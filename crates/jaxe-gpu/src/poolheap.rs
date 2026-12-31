@@ -415,20 +415,12 @@ fn lay_out(
     }
     .is_ok()
         && options.ResourceHeapTier.0 >= D3D12_RESOURCE_HEAP_TIER_2.0;
+    let kept_apart = own_kinds();
     let mut ones: Vec<One> = Vec::new();
     let mut by_page: HashMap<[usize; 2], Vec<usize>> = HashMap::new();
     for (&address, m) in members.range(range.0..range.1) {
         // One the title gave no pages has no memory of the pool's.
-        let mut any = false;
-        // A format kept apart shares no page here: memory of its own in the pack.
-        let apart = own_format(m.desc.Format.0);
-        for page in under(address, m.end) {
-            if !apart {
-                by_page.entry(page).or_default().push(ones.len());
-            }
-            any = true;
-        }
-        if !any {
+        if !note_pages(&mut by_page, ones.len(), &m.desc, kept_apart, under(address, m.end)) {
             continue;
         }
         let (size, alignment) = if m.desc.Dimension == D3D12_RESOURCE_DIMENSION_BUFFER {
@@ -461,21 +453,18 @@ fn lay_out(
             heap: if one_heap { 0 } else { kind(&m.desc) },
         });
     }
-    let mut shares: Vec<Vec<bool>> = vec![vec![false; ones.len()]; ones.len()];
+    let mut shares = pairs(&by_page, ones.len());
     let guard_float_alias = crate::barriers::alias_zero_discard();
     let mut common_pages: Vec<Vec<u64>> = if guard_float_alias {
         vec![vec![0; ones.len()]; ones.len()]
     } else {
         Vec::new()
     };
-    for there in by_page.values() {
-        for &i in there {
-            for &j in there {
+    if guard_float_alias {
+        for there in by_page.values() {
+            for (&i, &j) in there.iter().flat_map(|i| there.iter().map(move |j| (i, j))) {
                 if i != j {
-                    shares[i][j] = true;
-                    if guard_float_alias {
-                        common_pages[i][j] += 1;
-                    }
+                    common_pages[i][j] += 1;
                 }
             }
         }
@@ -646,6 +635,7 @@ fn lay_out(
         held >> 20,
         heaps.len(),
     );
+    tracing::info!("alias pool: {}", by_kind(ones.iter().map(|o| (&o.desc, o.size)), kept_apart));
     let places = ones
         .iter()
         .enumerate()
@@ -732,29 +722,137 @@ pub(crate) fn report() {
     );
 }
 
-/// Formats whose members get memory of their own in the pack, whatever pages the title has them share
-/// (`JAXE_ALIAS_OWN`: DXGI format numbers, comma or space separated; empty keeps none apart). By default
-/// R11G11B10_FLOAT: the scene colour the water reads from the previous frame, which an overlap could clobber
-/// (coloured dots along waterlines). From larp 1.3.2-rc.4 (clancy-larp adae0edb via VODKA 0.7.1).
-fn own_format(format: i32) -> bool {
-    static OWN: std::sync::OnceLock<Vec<i32>> = std::sync::OnceLock::new();
-    OWN.get_or_init(|| own_formats(std::env::var("JAXE_ALIAS_OWN").ok().as_deref())).contains(&format)
+/// A mark of textures that get memory of their own in the pack, whatever pages the title has them
+/// share: the DXGI format, and the number of levels where that is part of it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct Own {
+    format: i32,
+    levels: Option<u16>,
 }
 
-fn own_formats(asked: Option<&str>) -> Vec<i32> {
-    match asked {
-        None => vec![windows::Win32::Graphics::Dxgi::Common::DXGI_FORMAT_R11G11B10_FLOAT.0],
-        Some(text) => text.split(|c: char| c == ',' || c.is_whitespace()).filter_map(|v| v.trim().parse().ok()).collect(),
+impl Own {
+    fn parse(text: &str) -> Option<Own> {
+        let text = text.to_ascii_lowercase();
+        let (format, levels) = match text.split_once('x') {
+            Some((format, levels)) => (format, Some(levels.parse().ok()?)),
+            None => (text.as_str(), None),
+        };
+        Some(Own {
+            format: format.parse().ok()?,
+            levels,
+        })
+    }
+
+    fn is(self, desc: &D3D12_RESOURCE_DESC) -> bool {
+        self.format == desc.Format.0 && self.levels.is_none_or(|n| n == desc.MipLevels)
     }
 }
 
-#[cfg(test)]
-#[test]
-fn the_scene_colour_format_is_kept_apart_unless_asked_otherwise() {
-    assert_eq!(own_formats(None), vec![26]);
-    assert_eq!(own_formats(Some("")), Vec::<i32>::new());
-    assert_eq!(own_formats(Some("26, 10 x")), vec![26, 10]);
+/// The kinds of textures the title is known to discard and then read where nothing was written
+/// (`JAXE_ALIAS_OWN=known`). On the console a discarded texture reads zeros there. Here it shows
+/// what its memory holds: in a place shared with others another texture's texels, in one of its
+/// own its last contents, as with sharing off.
+///
+/// - R11G11B10_FLOAT (26): light in reflections at half the render size, what the lens flare is
+///   made from at a quarter of the output's, and the last frame's colours, which the water reads.
+/// - R8G8_UNORM (49) of one level: the water's edges at the render size, a target the title draws
+///   in part and reads whole. Most likely the coloured dots: the water looks up the last frame's
+///   colours behind a gather of its mask (read by Clancy, 08/12), and what was not drawn of the mask
+///   sends it to a wrong place. `JAXE_ALIAS_ZERO_DISCARD` leaves this one as it is, for the title
+///   takes it into use to draw.
+/// - R16G16B16A16_FLOAT (10) of four levels: light at half the render size with its smaller levels,
+///   for skin (coloured glitter, bands).
+///
+/// Which they are PengVIn found (`crates/pengvin-vk/src/d3d12x/discard_classes.txt`, 93ca95a9,
+/// 79c91aa8 and later, GPL-3.0-or-later): five of 290 by format, size and use. One showed when each
+/// kind of discarded texture was filled with a loud colour, the others in play, so one may still be
+/// missing. The water's edges are in LNX (Linox IDK, 104269f, GPL-3.0-or-later) too. A format and
+/// its levels are mark enough here, as the others that have it are few and small.
+const KNOWN: &str = "26,49x1,10x4";
+
+/// `JAXE_ALIAS_OWN`: the marks, comma or space separated, each a DXGI format number (`26`) or one
+/// with its levels (`10x4`), or `known` ([`KNOWN`]). Empty keeps none apart, 0 is the buffers. By
+/// default R11G11B10_FLOAT alone: the scene colour the water reads from the previous frame, which
+/// an overlap could clobber (coloured dots along waterlines). From larp 1.3.2-rc.4 (clancy-larp
+/// adae0edb via VODKA 0.7.1).
+fn own_kinds() -> &'static [Own] {
+    static OWN: std::sync::OnceLock<Vec<Own>> = std::sync::OnceLock::new();
+    OWN.get_or_init(|| own_marks(std::env::var("JAXE_ALIAS_OWN").ok().as_deref()))
 }
+
+fn own_marks(asked: Option<&str>) -> Vec<Own> {
+    let marks = |text: &str| -> Vec<Own> {
+        text.split(|c: char| c == ',' || c.is_whitespace()).filter_map(Own::parse).collect()
+    };
+    match asked.map(str::trim) {
+        None => marks("26"),
+        Some(word) if word.eq_ignore_ascii_case("known") => marks(KNOWN),
+        Some(text) => marks(text),
+    }
+}
+
+/// Notes the physical pages `pages` under member `index`, of host description `desc`: whether it has
+/// any. One of the kinds `own` shares none here, and so gets memory of its own in the pack.
+fn note_pages(
+    by_page: &mut HashMap<[usize; 2], Vec<usize>>,
+    index: usize,
+    desc: &D3D12_RESOURCE_DESC,
+    own: &[Own],
+    pages: impl Iterator<Item = [usize; 2]>,
+) -> bool {
+    let apart = own.iter().any(|mark| mark.is(desc));
+    let mut any = false;
+    for page in pages {
+        if !apart {
+            by_page.entry(page).or_default().push(index);
+        }
+        any = true;
+    }
+    any
+}
+
+/// Which of `n` members may overlap in the heap: those with a page in common in `by_page`.
+fn pairs(by_page: &HashMap<[usize; 2], Vec<usize>>, n: usize) -> Vec<Vec<bool>> {
+    let mut shares = vec![vec![false; n]; n];
+    for there in by_page.values() {
+        for &i in there {
+            for &j in there {
+                shares[i][j] |= i != j;
+            }
+        }
+    }
+    shares
+}
+
+/// What `members` (their host descriptions and bytes) are, by format and levels, the largest kinds
+/// first, and what of them is kept apart: what a choice of `JAXE_ALIAS_OWN` costs at the most.
+fn by_kind<'a>(members: impl Iterator<Item = (&'a D3D12_RESOURCE_DESC, u64)>, own: &[Own]) -> String {
+    const KINDS: usize = 40;
+    let mut kinds: BTreeMap<(i32, u16), (usize, u64)> = BTreeMap::new();
+    let (mut apart, mut bytes_apart) = (0, 0);
+    for (desc, bytes) in members {
+        let (n, of) = kinds.entry((desc.Format.0, desc.MipLevels)).or_default();
+        (*n, *of) = (*n + 1, *of + bytes);
+        if own.iter().any(|mark| mark.is(desc)) {
+            (apart, bytes_apart) = (apart + 1, bytes_apart + bytes);
+        }
+    }
+    let mut kinds: Vec<_> = kinds.into_iter().collect();
+    kinds.sort_by_key(|&(_, (_, bytes))| std::cmp::Reverse(bytes));
+    let list: Vec<String> = kinds
+        .iter()
+        .take(KINDS)
+        .map(|((format, levels), (n, bytes))| format!("{format}x{levels} {n} {}", bytes >> 20))
+        .collect();
+    format!(
+        "{apart} members of {} MB overlap no other (JAXE_ALIAS_OWN); by format x levels (0x1: buffers), members, MB: {}",
+        bytes_apart >> 20,
+        list.join(", ")
+    )
+}
+
+#[cfg(test)]
+mod own_tests;
 
 fn buffer_pair(a: &D3D12_RESOURCE_DESC, b: &D3D12_RESOURCE_DESC) -> bool {
     a.Dimension == D3D12_RESOURCE_DIMENSION_BUFFER || b.Dimension == D3D12_RESOURCE_DIMENSION_BUFFER
