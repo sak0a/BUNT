@@ -26,6 +26,7 @@ mod nvprofile;
 mod phase_order;
 mod pieces;
 mod rain;
+mod recording;
 mod run;
 mod shader;
 mod subrender;

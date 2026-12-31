@@ -78,6 +78,29 @@ Under the table stand the steps of the way back that took longer than usual over
 
 A submission that finds nothing in the air is late already, and the card stands until its lists are there. `JAXE_SEND_FIRST=1` has it send them first and do the sweep and the returning of freed view slots behind them. It also does away with the landing of everything once in 60 seconds. It is off: no drive has measured it. To see what it can win, compare `sweep_views_us`, `sweep_rest_us` and `returned_us` of the long frames with `empty` above 0. With it on those times stay, but behind a submission.
 
+## What a usual frame is recorded in
+
+Where the card is not waited for, a frame is as long as the title takes to record it: some fifty jobs, its render phases, on five threads of its own. `JAXE_RECORD_TIMES=1` writes every ten seconds, as `recording: ...`:
+
+- The usual frame: from one call for all phases to the next (`frame_run_render_phases`), that call's own time and the time outside it, all queued jobs together, their waits for one another, and what the render thread records itself.
+- How long the same queued jobs would take on 5, 6, 7 and 8 threads if none had to wait: in the title's order, with the longest first, and with the longest in two halves. It takes a job to be as long beside more threads, which is too good where the processor has none to spare.
+- The phases by their time, each with its jobs a frame, when it began after the frame did and how often it was the last to end.
+
+| What the lines say | What it means |
+| --- | --- |
+| The time for all phases is well over the 5 threads' figure in the title's order | Jobs wait for one another or the threads are held up. More threads do not help |
+| It is near that figure, and the one with the longest first is lower | The order costs time: `JAXE_SUBRENDER_ORDER`, see [recording order](cpu.md) |
+| The figure for 5 threads is well over the one for 8 | The sum decides: more threads, or cheaper calls |
+| 6 to 8 threads are alike, and the halves are lower | One long job decides |
+
+A long phase need not be what the frame waits for. `JAXE_RECORD_DELAY` asks that by making it longer, in 64 frames of every 128 and with the first four of each 64 left out, and writes what a frame takes more, as the mean over pairs of neighbouring turns with twice its standard error:
+
+- `JAXE_RECORD_DELAY=1:1000` adds 1,000 microseconds to phase 1, the lighting. Near 1 ms: the frame waits for it, and what is taken off it is won. Near 0: it is not.
+- `JAXE_RECORD_DELAY=all:10` makes every phase a tenth longer. What the frame loses is about what it wins if recording costs a tenth less.
+- `JAXE_RECORD_DELAY=run:1000` does so on the render thread, ahead of the phases.
+
+It includes `JAXE_RECORD_TIMES`. Both are for measuring: use them without a frame rate limit, at 1280x720 or wherever the card is not waited for, and not in a lap whose frame rate counts. The idea of the delay is Mandy's.
+
 ## Heaps of upload memory
 
 A new heap of upload memory can hold up the whole frame, also when a thread nobody waits for makes it. They are 32 MiB each, up to four empty ones stay beside each other, and they stay for the run. Before that they were 128 MiB, and an empty one went back after a minute, so the next street made it again. The largest buffer placed in one is 32 MiB in both cases. No buffer is placed or copied differently.

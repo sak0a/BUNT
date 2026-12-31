@@ -167,7 +167,10 @@ extern "system" fn run(task: usize, context: usize, async_context: usize) -> u64
     // SAFETY: sample only before the runner, which may free the phase.
     let phase = unsafe { ready(task, base, id_offset) };
     let start = Instant::now();
-    let result = original(task, context, async_context);
+    let result = {
+        let _job = crate::recording::task();
+        original(task, context, async_context)
+    };
     if let Some(p) = phase {
         p.remember(p.slot(), start.elapsed().as_micros().min(50_000) as u32);
     }
@@ -176,7 +179,8 @@ extern "system" fn run(task: usize, context: usize, async_context: usize) -> u64
 }
 
 pub fn install(hash: &str, base: usize) {
-    if std::env::var("JAXE_SUBRENDER_ORDER").as_deref() != Ok("1") {
+    let order = std::env::var("JAXE_SUBRENDER_ORDER").as_deref() == Ok("1");
+    if !order && !crate::recording::wanted() {
         return;
     }
     let Some(phases) = jaxe_game::hooks::hooks(hash).and_then(|h| h.render_phases) else {
@@ -200,6 +204,9 @@ pub fn install(hash: &str, base: usize) {
         (q.exec_call, run as *const () as usize),
         (q.pop_lock, pop as *const () as usize),
     ] {
+        if func == pop as *const () as usize && !order {
+            return;
+        }
         // SAFETY: same ABI as each checked site, installed before the title runs.
         if let Err(e) = unsafe { jaxe_loader::call_site(base + site.rva, &site.bytes, func) } {
             tracing::warn!(%e, "render phase ordering unavailable");
@@ -303,5 +310,60 @@ mod tests {
             let delta = i32::from_le_bytes(site.bytes[1..].try_into().unwrap());
             assert_eq!((site.rva + 5).wrapping_add_signed(delta as isize), target);
         }
+    }
+
+    /// The title's two calls at their places in a stand-in image.
+    #[test]
+    fn the_order_is_changed_only_where_asked_and_a_job_is_timed_without() {
+        use windows_sys::Win32::System::Memory::{
+            MEM_COMMIT, MEM_RESERVE, PAGE_EXECUTE_READWRITE, PAGE_NOACCESS, VirtualAlloc,
+        };
+        const CHILD: &str = "JAXE_TEST_PHASE_ORDER_CHILD";
+        let Ok(child) = std::env::var(CHILD) else {
+            for (order, times, placed) in [("0", "0", "false false"), ("0", "1", "true false"), ("1", "0", "true true")] {
+                let output = std::process::Command::new(std::env::current_exe().unwrap())
+                    .args(["--exact", "phase_order::tests::the_order_is_changed_only_where_asked_and_a_job_is_timed_without"])
+                    .envs([(CHILD, placed), ("JAXE_SUBRENDER_ORDER", order), ("JAXE_RECORD_TIMES", times)])
+                    .output()
+                    .unwrap();
+                let out = String::from_utf8_lossy(&output.stdout);
+                assert!(
+                    output.status.success() && out.contains("1 passed"),
+                    "{order} {times}: {out}{}",
+                    String::from_utf8_lossy(&output.stderr)
+                );
+            }
+            return;
+        };
+        let hash = jaxe_game::KNOWN_BUILDS[0].blake3;
+        let q = jaxe_game::hooks::hooks(hash).and_then(|h| h.render_phases).and_then(|p| p.queue).unwrap();
+        extern "system" fn exec(task: usize, _: usize, _: usize) -> u64 {
+            assert_eq!(crate::recording::told(), crate::recording::wanted().then_some(None));
+            task as u64 + 1
+        }
+        // SAFETY: address space of the test's own, with the two calls in it that nothing runs, and the title's
+        // function for a job, which goes on in ours.
+        let placed = unsafe {
+            let base = VirtualAlloc(std::ptr::null(), q.exec_call.rva.max(q.pop_lock.rva).max(q.exec) + 0x1000, MEM_RESERVE, PAGE_NOACCESS) as usize;
+            assert_ne!(base, 0);
+            let runs = base + q.exec;
+            assert!(!VirtualAlloc(runs as *const _, 12, MEM_COMMIT, PAGE_EXECUTE_READWRITE).is_null());
+            // `mov rax, exec`, `jmp rax`
+            std::slice::from_raw_parts_mut(runs as *mut u8, 12).copy_from_slice(
+                &[&[0x48, 0xB8][..], &(exec as *const () as usize).to_le_bytes(), &[0xFF, 0xE0]].concat());
+            let sites = [q.exec_call, q.pop_lock].map(|site| {
+                let at = base + site.rva;
+                assert!(!VirtualAlloc(at as *const _, 5, MEM_COMMIT, PAGE_EXECUTE_READWRITE).is_null());
+                (at as *mut [u8; 5]).write_unaligned(site.bytes);
+                (at as *const [u8; 5], site.bytes)
+            });
+            install(hash, base);
+            if QUEUE.get().is_some() {
+                assert_eq!(run(0, 1, 2), 1);
+                assert_eq!(crate::recording::told(), None);
+            }
+            sites.map(|(at, was)| at.read_unaligned() != was)
+        };
+        assert_eq!(format!("{} {}", placed[0], placed[1]), child);
     }
 }

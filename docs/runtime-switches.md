@@ -599,6 +599,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_RECORD_CONSTANTS` | [passrec.rs](../crates/jaxe-gpu/src/passrec.rs) |
 | `JAXE_RECORD_COPIES` | [passrec.rs](../crates/jaxe-gpu/src/passrec.rs) |
 | `JAXE_RECORD_CROP` | [passrec.rs](../crates/jaxe-gpu/src/passrec.rs) |
+| `JAXE_RECORD_DELAY` | [recording.rs](../apps/jaxe/src/recording.rs), [tests.rs](../apps/jaxe/src/recording/tests.rs) |
 | `JAXE_RECORD_DEPTH` | [passrec.rs](../crates/jaxe-gpu/src/passrec.rs) |
 | `JAXE_RECORD_FIRST` | [passrec.rs](../crates/jaxe-gpu/src/passrec.rs) |
 | `JAXE_RECORD_FLASH` | [passrec.rs](../crates/jaxe-gpu/src/passrec.rs) |
@@ -607,6 +608,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_RECORD_PRIORITY` | [placement.rs](../crates/jaxe-hle/src/modules/placement.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_RECORD_RING_MB` | [passrec.rs](../crates/jaxe-gpu/src/passrec.rs) |
 | `JAXE_RECORD_SET_GUARD` | [record_set.rs](../crates/jaxe-loader/src/guards/record_set.rs) |
+| `JAXE_RECORD_TIMES` | [hooks.rs](../apps/jaxe/src/hooks.rs), [phase_order.rs](../apps/jaxe/src/phase_order.rs), [recording.rs](../apps/jaxe/src/recording.rs), [tests.rs](../apps/jaxe/src/recording/tests.rs) |
 | `JAXE_RECORD_TOGGLE_GB` | [passrec.rs](../crates/jaxe-gpu/src/passrec.rs) |
 | `JAXE_RECOVERY_SESSION` | [runtime.rs](../crates/jaxe-hle/src/runtime.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_RECYCLE_PRIORITY` | [perf_flags.rs](../crates/jaxe-gpu/src/perf_flags.rs) |
@@ -798,6 +800,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_TEST_PAUSE_STORE` | [mousehook.rs](../crates/jaxe-hle/src/mousehook.rs) |
 | `JAXE_TEST_PED_SKINNING_PROFILE` | [ped_skinning.rs](../crates/jaxe-shader/tests/ped_skinning.rs) |
 | `JAXE_TEST_PHASE_CHILD` | [hooks.rs](../apps/jaxe/src/hooks.rs) |
+| `JAXE_TEST_PHASE_ORDER_CHILD` | [phase_order.rs](../apps/jaxe/src/phase_order.rs) |
 | `JAXE_TEST_PROBE_CHILD` | [probe.rs](../crates/jaxe-shader/tests/probe.rs) |
 | `JAXE_TEST_PRUNE_DEFAULT` | [lighting.rs](../crates/jaxe-gpu/src/lighting.rs) |
 | `JAXE_TEST_QUAD_START` | [startup_tests.rs](../crates/jaxe-gpu/src/pipeline/make/startup_tests.rs) |
@@ -806,6 +809,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_TEST_RANKED_QUEUE` | [make.rs](../crates/jaxe-gpu/src/pipeline/make.rs) |
 | `JAXE_TEST_RAYMARCH_CHILD` | [menu.rs](../crates/jaxe-hle/src/settings/menu.rs) |
 | `JAXE_TEST_RECORDED_LISTS` | [recorded_lists.rs](../crates/jaxe-gpu/src/descriptor/recorded_lists.rs) |
+| `JAXE_TEST_RECORDING_CHILD` | [tests.rs](../apps/jaxe/src/recording/tests.rs) |
 | `JAXE_TEST_RECOVERY` | [runtime.rs](../crates/jaxe-hle/src/runtime.rs) |
 | `JAXE_TEST_REFUSED_STDERR` | [crash.rs](../crates/jaxe-loader/src/crash.rs) |
 | `JAXE_TEST_RETICLE_CACHE` | [make.rs](../crates/jaxe-gpu/src/pipeline/make.rs) |
