@@ -6,6 +6,7 @@
 mod advisor;
 mod agility;
 mod allocator;
+mod async_passes;
 mod census;
 mod copyback;
 mod fast_sim;

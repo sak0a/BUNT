@@ -116,6 +116,9 @@ pub(crate) enum Feature {
     JoinParts,
     /// `JAXE_BATCH_SIGNALS`: read once a submission as it is sent. Each flight keeps the marks it was sent with.
     BatchSignals,
+    /// `JAXE_ASYNC_PASSES`: read once a frame, right behind the title's call that hands one over. The title keeps the
+    /// answer for the whole frame it prepares next, and those before it have a copy of theirs.
+    AsyncPasses,
 }
 
 /// What the engine can tell of a feature in a frame.
@@ -139,7 +142,7 @@ const fn entry(feature: Feature, name: &'static str, tells: Tells) -> Entry {
 }
 
 /// By number, from [`Feature::Same`] on. The first five names are `JAXE_ROTATE`'s.
-const FEATURES: [Entry; 29] = [
+const FEATURES: [Entry; 30] = [
     entry(Feature::Same, "same", Tells::Nothing),
     entry(Feature::Overlay, "overlay", Tells::Acted),
     entry(Feature::Present, "present", Tells::Acted),
@@ -169,6 +172,7 @@ const FEATURES: [Entry; 29] = [
     entry(Feature::FedHeapBytes, "fed-heap-bytes", Tells::Asked),
     entry(Feature::JoinParts, "join-parts", Tells::Acted),
     entry(Feature::BatchSignals, "batch-signals", Tells::Acted),
+    entry(Feature::AsyncPasses, "async-passes", Tells::Acted),
 ];
 
 const FRAMES: u32 = 32;
@@ -379,6 +383,11 @@ pub fn table_changed(usual: bool) -> bool {
 /// [`named`] for it: its hooks have to be placed.
 pub fn table_by_turns() -> bool {
     named(Feature::TableChanged)
+}
+
+/// [`on`] for `JAXE_ASYNC_PASSES`, which lives in the app.
+pub fn async_passes(usual: bool) -> bool {
+    on(Feature::AsyncPasses, usual)
 }
 
 /// Whether anything does.
