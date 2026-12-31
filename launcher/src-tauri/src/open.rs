@@ -7,13 +7,15 @@ use serde::{Deserialize, Serialize};
 
 use crate::controls;
 use crate::ctx::Ctx;
-use crate::schema::schema;
+
+/// BUNT's Fluxer server.
+const COMMUNITY: &str = "https://fluxer.gg/qpFuqTIG";
 
 #[derive(Clone, Copy, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Item {
-    /// The list of problems on GitHub, in the player's browser.
-    Issues,
+    /// The Fluxer server, in the player's browser.
+    Community,
     /// `bindings.ini`, in Notepad.
     Bindings,
 }
@@ -27,7 +29,7 @@ pub enum OpenError {
 
 pub fn open(item: Item, ctx: Option<&Ctx>) -> Result<(), OpenError> {
     match item {
-        Item::Issues => browse(&schema().issues),
+        Item::Community => browse(COMMUNITY),
         Item::Bindings => {
             let file = ctx.map(controls::bindings).filter(|f| f.is_file());
             edit(&file.ok_or(OpenError::Missing)?)

@@ -202,7 +202,7 @@ test("the sidebar names who is logged in with Fluxer, and nobody otherwise", () 
   assert.equal(left, 1);
 });
 
-test("the sidebar's last button leads to BUNT's own list of problems in both launchers", async () => {
+test("the sidebar leads to BUNT's Fluxer server, and BUNT Classic to BUNT's list of problems", async () => {
   globalThis.ResizeObserver ??= class {
     observe() {}
   };
@@ -212,17 +212,17 @@ test("the sidebar's last button leads to BUNT's own list of problems in both lau
   });
   const { sidebar } = await import("../src/shell/sidebar.ts");
   const script = readFileSync(new URL("../../release/jaxe.ps1", import.meta.url), "utf8");
-  for (const [language, text] of [["English", "Report a problem"], ["Deutsch", "Problem melden"], ["Türkçe", "Sorun bildir"]]) {
-    await setLanguage(language);
-    const opened = [];
-    const { element } = sidebar({ version: "2026.12.30.1", facts: { known: {} }, open: (item) => opened.push(item) });
-    const [button] = element.all((item) => item.tag === "button" && item.text === text);
-    assert.ok(button, language);
-    button.dispatchEvent(new Event("click"));
-    assert.deepEqual(opened, ["issues"]);
-  }
   assert.equal(schema.issues, "https://github.com/sak0a/BUNT/issues");
   assert.ok(script.includes("$uiIssuesBtn.Add_Click({ try { Start-Process -FilePath $IssuesUrl "));
   // Jaxe's own server and lists are not for what BUNT does.
   assert.doesNotMatch(script, /fluxer\.gg/);
+
+  const opened = [];
+  const { element } = sidebar({ version: "2026.12.30.1", facts: { known: {} }, open: (item) => opened.push(item) });
+  const [community] = element.all((item) => item.tag === "button" && item.text === "Fluxer");
+  community.dispatchEvent(new Event("click"));
+  assert.deepEqual(opened, ["community"]);
+  const opener = readFileSync(new URL("../src-tauri/src/open.rs", import.meta.url), "utf8");
+  assert.ok(opener.includes('const COMMUNITY: &str = "https://fluxer.gg/qpFuqTIG";'));
+  assert.ok(opener.includes("Item::Community => browse(COMMUNITY),"));
 });

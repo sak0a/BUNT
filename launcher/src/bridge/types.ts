@@ -12,7 +12,7 @@ export interface Boot {
 }
 
 /** What Rust opens for the window: it only gets these names. */
-export type Item = "issues" | "bindings";
+export type Item = "community" | "bindings";
 
 export interface Question {
   /** A listing has a title and one text of many lines, to read and agree to. */
