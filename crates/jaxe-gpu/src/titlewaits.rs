@@ -67,6 +67,8 @@ pub enum Kind {
     GuardsLock,
     JournalLock,
     Reading,
+    /// A thread that touched title memory while its mapping changed, until that was over.
+    MappingGap,
     Change,
     Card,
     Line,
@@ -89,10 +91,10 @@ pub enum Kind {
 
 impl Kind {
     /// In their order.
-    const ALL: [Kind; 33] = [
+    const ALL: [Kind; 34] = [
         Kind::Object, Kind::Objects, Kind::Sleep, Kind::Condition, Kind::CriticalSection, Kind::Lock,
         Kind::Address, Kind::Fence, Kind::FrameEvent, Kind::Present, Kind::Pacing, Kind::Submissions,
-        Kind::Given, Kind::Idle, Kind::GuardsLock, Kind::JournalLock, Kind::Reading, Kind::Change,
+        Kind::Given, Kind::Idle, Kind::GuardsLock, Kind::JournalLock, Kind::Reading, Kind::MappingGap, Kind::Change,
         Kind::Card, Kind::Line, Kind::Refresh, Kind::Pipeline, Kind::Readback, Kind::Save,
         Kind::File, Kind::Upscaler, Kind::SwapChain, Kind::TitleMemory, Kind::HostMemory,
         Kind::Texture, Kind::DriverSleep, Kind::GeometryTable, Kind::StreamedMemory,
@@ -117,6 +119,7 @@ impl Kind {
             Kind::GuardsLock => "guards_lock",
             Kind::JournalLock => "journal_lock",
             Kind::Reading => "reading_in_place",
+            Kind::MappingGap => "mapping_gap",
             Kind::Change => "mapping_change",
             Kind::Card => "card",
             Kind::Line => "flights",
@@ -145,6 +148,7 @@ impl Kind {
             Doing::GuardsLock => Kind::GuardsLock,
             Doing::JournalLock => Kind::JournalLock,
             Doing::ReadingWait => Kind::Reading,
+            Doing::GapWait => Kind::MappingGap,
             Doing::ChangeWait => Kind::Change,
             Doing::CardWait => Kind::Card,
             Doing::LineWait => Kind::Line,

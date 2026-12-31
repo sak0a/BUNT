@@ -1547,7 +1547,7 @@ fn install_gap() {
             match s.gap(at, thread) {
                 Gap::Wait => {
                     waited = true;
-                    s = spans_wait(s, crate::stall::Doing::Handler, at);
+                    s = spans_wait(s, crate::stall::Doing::GapWait, at);
                 }
                 gap => break gap,
             }
@@ -2166,6 +2166,36 @@ fn a_reader_that_faults_does_not_wait_for_a_change_that_waits_for_it() {
     );
     go.send(()).unwrap();
     reader.join().unwrap();
+}
+
+/// In a process of its own, where waits are noted: a thread that touches title memory while its
+/// mapping changes stands until that is over, in our handler, and that is a wait and no work. One
+/// that finds nothing there with no change under way has none.
+#[cfg(target_arch = "x86_64")]
+#[test]
+fn who_stands_through_a_change_of_mapping_is_noted_to_wait() {
+    use crate::titlewaits::{Kind, long_ones, wanted};
+    if crate::host::test_card::apart_with(&[("JAXE_FRAME_TRACE", "22"), ("JAXE_LOG", "info")]) {
+        return;
+    }
+    jaxe_core::logging::init();
+    assert!(wanted());
+    let memory = Reserved::new(PAGE);
+    let base = memory.0;
+    let read = move || {
+        let mut into = [7u8; 64];
+        let found = crate::safecopy::copy_known(base as *const u8, into.as_mut_ptr(), into.len());
+        (found, long_ones(this_thread()))
+    };
+    assert_eq!(read(), (false, vec![]));
+    let change = title_memory_remapping(base, PAGE);
+    let reader = std::thread::spawn(read);
+    while spans().waiting == 0 {
+        std::thread::yield_now();
+    }
+    std::thread::sleep(std::time::Duration::from_millis(20));
+    drop(change);
+    assert_eq!(reader.join().unwrap(), (false, vec![(Kind::MappingGap, 0)]));
 }
 
 #[test]
