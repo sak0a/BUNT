@@ -3207,11 +3207,11 @@ mod response_diagnostic {
         if mnk::alone("modules::gameinput::response_diagnostic::response_probe_fresh_counts_reach_resumed_camera",None,&[]).is_none(){return;}
         let (hub, source, _, _) = probe();
         let _ = turn();
-        std::thread::sleep(Duration::from_millis(225));
+        std::thread::sleep(Duration::from_millis(400));
         let sense = native_mouse::mouse_sensitivity();
         let expected = [-12.0 * sense, 4.0 * sense];
         let mut observed = Vec::new();
-        for us in [25_000, 75_000, 85_000, 195_000] {
+        for us in [25_000, 75_000, 255_000, 365_000] {
             elapsed(us);
             hub.poll();
             assert_eq!(observe(hub).right_x, 0.0);
@@ -3231,18 +3231,51 @@ mod response_diagnostic {
             observed.push(out);
         }
         lock(&source).right_x = 0.625;
-        elapsed(195_000);
+        elapsed(365_000);
         hub.poll();
         assert_eq!(observe(hub).right_x, 0.625);
         assert_eq!(turn(), [0.0; 2]);
         assert_eq!(observed, vec![expected; 4]);
+    }
+    /// The mouse moves while one frame takes this long. The input poll that
+    /// runs in the meantime leaves the movement to the camera.
+    #[test]
+    fn response_probe_slow_frame_keeps_its_mouse_turn() {
+        if mnk::alone("modules::gameinput::response_diagnostic::response_probe_slow_frame_keeps_its_mouse_turn",None,&[]).is_none(){return;}
+        let (hub, _, _, _) = probe();
+        let _ = turn();
+        std::thread::sleep(Duration::from_millis(400));
+        let sense = native_mouse::mouse_sensitivity();
+        let mut observed = Vec::new();
+        for us in [20_000, 70_000, 90_000, 150_000, 240_000, 300_000] {
+            elapsed(us);
+            motion(12, -4);
+            hub.poll();
+            let pad = observe(hub);
+            observed.push((us, pad.right_x != 0.0, turn()));
+            hub.poll();
+        }
+        eprintln!("frame time us, moved the stick, camera turn: {observed:?}");
+        let camera = [-12.0 * sense, 4.0 * sense];
+        assert_eq!(
+            observed,
+            [
+                (20_000, false, camera),
+                (70_000, false, camera),
+                (90_000, false, camera),
+                (150_000, false, camera),
+                (240_000, false, camera),
+                // A camera that has not asked for this long is locked.
+                (300_000, true, [0.0; 2]),
+            ]
+        );
     }
     #[test]
     fn response_probe_stick_fallback_does_not_repeat_motion() {
         if mnk::alone("modules::gameinput::response_diagnostic::response_probe_stick_fallback_does_not_repeat_motion",None,&[]).is_none(){return;}
         let (hub, _, _, _) = probe();
         let _ = turn();
-        std::thread::sleep(Duration::from_millis(100));
+        std::thread::sleep(Duration::from_millis(270));
         motion(18, 0);
         hub.poll();
         let pad = observe(hub);
@@ -3286,7 +3319,7 @@ mod response_diagnostic {
         if mnk::alone("modules::gameinput::response_diagnostic::response_probe_real_pause_delivers_only_new_motion",None,&[]).is_none(){return;}
         let (hub, _, _, _) = probe();
         let _ = turn();
-        std::thread::sleep(Duration::from_millis(100));
+        std::thread::sleep(Duration::from_millis(270));
         motion(18, 0);
         hub.poll();
         assert!(observe(hub).right_x > 0.0);

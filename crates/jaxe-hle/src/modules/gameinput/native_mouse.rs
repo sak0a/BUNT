@@ -20,8 +20,9 @@ const MIN_WHEEL_SENS: f32 = 0.0005;
 const MAX_WHEEL_SENS: f32 = 0.1;
 /// If `look_pull` has not fired for this long during captured gameplay, the
 /// camera is locked (e.g., carjacking / fishing / lockpicking minigame) and
-/// mouse deltas automatically feed the virtual Right Stick.
-const AUTO_RIGHT_STICK_IDLE_US: u64 = 80_000;
+/// mouse deltas automatically feed the virtual Right Stick. Longer than a slow
+/// frame: its camera asks late, and the movement made meanwhile is its turn.
+const AUTO_RIGHT_STICK_IDLE_US: u64 = 250_000;
 const DEFAULT_MAP_DRAG_SENS: f32 = 2.5;
 const MIN_MAP_DRAG_SENS: f32 = 0.05;
 const MAX_MAP_DRAG_SENS: f32 = 50.0;
