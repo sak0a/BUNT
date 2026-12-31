@@ -20,6 +20,12 @@ test("a new installation tells nobody what the player does", () => {
   assert.deepEqual([defaults.DiscordPresence, rows.get("DiscordPresence").row.base], ["Off", "Off"]);
 });
 
+test("Windows shows who made BUNT.exe", () => {
+  // Without a publisher Tauri takes the second part of the identifier, "github".
+  const { bundle } = JSON.parse(readFileSync(new URL("../src-tauri/tauri.conf.json", import.meta.url), "utf8"));
+  assert.equal(schema.issues, `https://github.com/${bundle.publisher}/BUNT/issues`);
+});
+
 test("every row can show its base value", () => {
   for (const { row } of rows.values()) {
     if (row.kind === "text") continue;
