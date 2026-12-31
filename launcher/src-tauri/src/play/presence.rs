@@ -99,7 +99,7 @@ fn seconds(time: SystemTime) -> i64 {
 }
 
 pub fn sync(ctx: &Ctx) {
-    // It is on by default: a file that cannot be read must not show what the player had switched off.
+    // A file that cannot be read must not show what the player had switched off.
     let Ok(settings) = super::settings(ctx) else {
         return;
     };
@@ -253,11 +253,15 @@ mod tests {
             let activity = test.play.presence.wanted();
             activity.map(|activity| activity["details"].as_str().unwrap().to_owned())
         };
-        assert!(test.settings().on("DiscordPresence"));
+        // A new installation has not asked the player yet.
+        assert!(!test.settings().on("DiscordPresence"));
+        assert_eq!(wanted(), None);
+        // The choice of an earlier version stays.
+        test.change(&[("DiscordPresence", "On")]).unwrap();
         assert_eq!(wanted().as_deref(), Some("In the launcher"));
         test.change(&[("DiscordPresence", "Off")]).unwrap();
         assert_eq!(wanted(), None);
-        // Not even while the file cannot be read, though the default is On.
+        // Not even while the file cannot be read.
         let unreadable = testing::unreadable(&test.install.ini());
         assert_eq!(wanted(), None);
         drop(unreadable);

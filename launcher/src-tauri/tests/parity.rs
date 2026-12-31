@@ -249,7 +249,7 @@ fn a_save_writes_the_bytes_save_settings_writes() {
     ours.save("UiScale", "125%");
     let written = ours.bytes();
     assert_eq!(written, as_windows_powershell(&theirs.bytes()));
-    assert!(written.starts_with(b"\xef\xbb\xbf") && written.ends_with(b"DiscordPresence=On\r\n"));
+    assert!(written.starts_with(b"\xef\xbb\xbf") && written.ends_with(b"DiscordPresence=Off\r\n"));
     assert!(
         String::from_utf8(written)
             .unwrap()

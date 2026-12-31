@@ -174,7 +174,7 @@
     ["AmdNrQuickRr", "Off"],
     ["AmdNrQuickPt", "Off"],
     ["AmdNrQuickPreset", "Balanced"],
-    ["DiscordPresence", "On"]
+    ["DiscordPresence", "Off"]
   ],
   "ultrawide": ["Off", "Auto (this monitor)", "2560x1080 (21:9)", "3440x1440 (21:9)", "3840x1600 (21:9)", "5120x2160 (21:9)", "3840x1080 (32:9)", "5120x1440 (32:9)"],
   "themes": [
@@ -1345,7 +1345,7 @@
             {
               "key": "DiscordPresence",
               "kind": "toggle",
-              "base": "On",
+              "base": "Off",
               "choices": ["Off", "On"]
             }
           ]

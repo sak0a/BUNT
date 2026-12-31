@@ -15,6 +15,11 @@ test("every row is a setting jaxe.ini has, on one page only", () => {
   assert.equal(rows.size, keys.length);
 });
 
+test("a new installation tells nobody what the player does", () => {
+  // Discord would show the application of Jaxe, not of BUNT.
+  assert.deepEqual([defaults.DiscordPresence, rows.get("DiscordPresence").row.base], ["Off", "Off"]);
+});
+
 test("every row can show its base value", () => {
   for (const { row } of rows.values()) {
     if (row.kind === "text") continue;

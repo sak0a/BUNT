@@ -554,7 +554,7 @@ $Defaults = [ordered]@{
     AmdNrOtterRR = 'Off'
     FwOn = 'Off'; FwWithFg = 'Off'; FwStrength = '100%'; FwMaxDeg = '6'; FwFov = '70'; FwEdge = 'Inpaint'; FwOverscan = '4%'; FwSmooth = '35%'; FwPad = '200'
     AmdNrQuickNr = 'Off'; AmdNrQuickRr = 'Off'; AmdNrQuickPt = 'Off'; AmdNrQuickPreset = 'Balanced'
-    DiscordPresence = 'On'
+    DiscordPresence = 'Off' # Discord shows Jaxe's application, so only who wants it has it. A saved On stays.
 }
 
 # Shader and pipeline cache: one shared folder for every jaxe install and version (%LOCALAPPDATA%\jaxe\cache, where
