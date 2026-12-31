@@ -382,6 +382,7 @@ in place of the engine. The rest needs the real game, a mouse, or another PC. Us
 - [ ] Move the pointer over Play, a long settings page and a dialog in Glass: the bright part of the edges follows a little
       behind, also at 150 % and 200 %, and goes out when the pointer leaves the window. Watch the CPU and GPU use while it
       moves on a slower PC with a large window; at rest there is none. With *Animation effects* off the edges stay still.
+      While a dialog or the *Background* popup on Play is open, only its own edges light up, also when the pointer rests.
 - [ ] The window buttons work up to the window's top right corner, with the sidebar on either side.
 - [ ] *Background* on Play: pick a photo that has to be downloaded. A small copy shows at once, then the sharp one, and
       the colours follow. Start again: it is there from the first moment, also offline. Offline, another one says that it

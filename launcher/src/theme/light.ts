@@ -6,6 +6,9 @@
 export const PANES =
   ".sidebar, .dock, .search, .window-buttons, .card, .value-box, .banner-box, .inspector, .nav-pill, .layout-pick, .page-actions .button.normal, .play, .dialog, .backdrop-quick, .toast-box";
 
+/** What opens over the page. A dialog comes after the popup in the document, and the topmost dialog last. */
+export const FRONT = ".backdrop-quick:popover-open, .dialog[open]";
+
 export interface Light {
   /** Where on the pane it is, in percent of its size. */
   x: number;
@@ -16,8 +19,10 @@ export interface Light {
   strength: number;
 }
 
-/** As far as the light reaches, in pixels. Panes beyond it are not drawn again. */
-const REACH = 520;
+/** Keep the moving reflection faint, even when the pointer touches an edge. */
+const MAX_OPACITY = 0.35;
+/** How far the light reaches from the pointer, in pixels. */
+const REACH = 180;
 
 /** What a pane gets from a light at x and y. */
 export function lightOn({ left, top, width, height }: Pick<DOMRect, "left" | "top" | "width" | "height">, x: number, y: number): Light {
@@ -56,6 +61,8 @@ export function startLight(signal: AbortSignal): void {
     const settled = Math.abs(there - (on ? 1 : 0)) < 0.01;
     if (settled) there = on ? 1 : 0;
 
+    // Under a dialog or a popup the page stays dark.
+    const front = [...document.querySelectorAll<HTMLElement>(FRONT)].at(-1);
     // All sizes are read before anything is set, so that the window is laid out once.
     const seen = [...document.querySelectorAll<HTMLElement>(PANES)].flatMap((pane) => {
       const box = pane.getBoundingClientRect();
@@ -63,7 +70,7 @@ export function startLight(signal: AbortSignal): void {
       return visible ? [{ pane, light: lightOn(box, x, y), scale: box.width / pane.offsetWidth }] : [];
     });
     for (const { pane, light, scale } of seen) {
-      const strength = (light.strength * there).toFixed(2);
+      const strength = (front && !front.contains(pane) ? 0 : MAX_OPACITY * light.strength * there).toFixed(2);
       if (strength === "0.00" && (pane.style.getPropertyValue("--light") || "0.00") === strength) continue;
       pane.style.setProperty("--light", strength);
       pane.style.setProperty("--light-x", `${light.x.toFixed(2)}%`);
@@ -91,6 +98,10 @@ export function startLight(signal: AbortSignal): void {
   addEventListener("resize", () => wake(), passive);
   addEventListener("click", () => wake(SETTLE), { ...passive, capture: true });
   addEventListener("keyup", () => wake(SETTLE), passive);
+  // A press beside a popup removes it, with any button, and only the first one sends a click.
+  addEventListener("pointerdown", () => wake(), { ...passive, capture: true });
+  // Something can also open or close over the page by itself. These two events do not bubble.
+  for (const name of ["toggle", "close"]) addEventListener(name, () => wake(), { ...passive, capture: true });
   still.addEventListener("change", () => wake(), { signal });
   signal.addEventListener("abort", () => cancelAnimationFrame(frame));
 }
