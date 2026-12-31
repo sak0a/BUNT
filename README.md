@@ -12,7 +12,9 @@
 </p>
 
 <p align="center">
+  <a href="#what-you-need">What you need</a> ·
   <a href="#quick-start">Quick start</a> ·
+  <a href="#first-start">First start</a> ·
   <a href="#controls">Controls</a> ·
   <a href="#launcher-settings">Settings</a> ·
   <a href="#neural-rendering">Neural</a> ·
@@ -43,6 +45,23 @@ BUNT detects your hardware and recommends a starting profile. Tune the picture f
 | **Play with mods or friends** | Set [mod load order and dependencies](#mods-and-multiplayer), add a custom radio station or join a FasterMP server. |
 | **Track down a hitch** | Arrange the [performance overlay](#performance-and-stutters), watch VRAM and streaming history, and mark the moment a hitch happens for the log. |
 
+## What you need
+
+| | |
+| --- | --- |
+| **Game** | Your own copy, in a folder with `MicrosoftGame.Config` and the game’s `.exe`. BUNT does not include it. |
+| **Windows** | Windows 10 or 11, 64-bit, with current updates. Direct uploads to the graphics card need Windows 11 24H2 or newer. |
+| **Graphics card** | A DirectX 12 card with 8 GB of video memory or more and a current driver. BUNT is made for Radeon RX 6000, RX 7000 and RX 9000. See [older cards](docs/legacy-gpu.md) for what else can work. |
+| **Memory** | 16 GB or more. Below 15 GB of RAM or 10 GB of video memory the automatic profile lowers the detail. |
+| **WebView2** | The launcher’s window needs Microsoft Edge WebView2. Windows 11 has it. If BUNT only shows a message on Windows 10, install the [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) from Microsoft or open `BUNT Classic.cmd` in the BUNT folder. |
+| **Disk space** | An SSD for the game, and at least 20 GB free on the drive with `%LOCALAPPDATA%`, which is usually C:. See below. |
+| **Folder** | A new folder you can write to, outside OneDrive and outside the game folder. Windows often keeps Desktop and Documents in OneDrive, which would upload settings, logs and updates all the time. The folder that Setup suggests is fine. |
+
+**The cache grows while you play.** Shaders, pipelines and decoded game data are kept in `%LOCALAPPDATA%\jaxe\cache` so that later visits load faster. The decoded data had 9 GB on one PC after long play and may take up to 264 GB. It stops growing while the drive has less than 4 GB free. To see the size, hover over the cache on **Play → This PC**. To keep it small:
+
+- Move the whole cache to another drive with **Shaders → Shader Cache Folder**, with the game closed.
+- Or set a limit in **System → Diagnostics → Advanced switches**, for example `JAXE_DSTORAGE_CACHE_GB=20` for 20 GB. Up to 8 GB of other data come on top. A lower limit does not remove what is already there. **Shaders → Cache Storage** moves it to the Recycle Bin.
+
 ## Quick start
 
 BUNT includes the launcher and engine. **You’ll need your own copy of a compatible game.**
@@ -52,9 +71,17 @@ BUNT includes the launcher and engine. **You’ll need your own copy of a compat
 3. Use **Choose game folder** to select the folder with `MicrosoftGame.Config` and the game’s `.exe`.
 4. Start with the profile marked **Your card**. Check **Launch with** at the bottom, then press **Play**.
 
-To verify your installer, compare `Get-FileHash .\BUNT-Setup-v*.exe` with its row in `SHA256SUMS.txt`. Check the release notes for scan results.
+### If Windows warns about Setup
 
-If an older update or desktop shortcut still opens `jaxe Launcher.exe`, start `BUNT.exe` from a fresh release folder. Keep blocked files quarantined. For a BUNT launcher report, include the version, exact detection name and affected filename without personal paths. If Windows blocked an optional mod, include its name and version too.
+BUNT is not signed yet. Windows SmartScreen can show a blue window, **Windows protected your PC**, for Setup or for `BUNT.exe`.
+
+1. Compare the checksum first. Open PowerShell in your download folder and run `Get-FileHash .\BUNT-Setup-v*.exe`. The result must be the same as the row for that file in the release’s `SHA256SUMS.txt`. Upper and lower case do not matter.
+2. Only if both are the same, choose **More info → Run anyway**.
+3. If they differ, or Windows or your antivirus names a threat, do not open the file. Leave it blocked and [report it](https://github.com/sak0a/BUNT/issues) with the version, the exact detection name and the filename, without personal paths. If Windows blocked an optional mod, include its name and version too.
+
+Never switch your antivirus, SmartScreen or Smart App Control off for BUNT. With **Smart App Control** on, Windows 11 can block unsigned programs without a way around. BUNT does not run on such a PC for now.
+
+If an older update or desktop shortcut still opens `jaxe Launcher.exe`, start `BUNT.exe` from a fresh release folder.
 
 ![BUNT Play page showing the layout editor with a sample run, an FPS chart and benchmarks](docs/bunt-play.png)
 
@@ -62,6 +89,17 @@ If an older update or desktop shortcut still opens `jaxe Launcher.exe`, start `B
 
 > [!NOTE]
 > These menu paths apply to BUNT.exe. BUNT Classic keeps its Tools menu. This guide follows the [development version](https://github.com/sak0a/BUNT). Check the version in the sidebar and the [release notes](https://github.com/sak0a/BUNT/releases) if a feature is missing.
+
+## First start
+
+**The first start takes much longer than later ones.** The engine translates the game’s shaders for your card and the driver builds its own files from them. A graphics driver update repeats a part of it.
+
+1. With the game folder chosen, run **Shaders → Compile Shaders** and let it finish. You can skip it, but then more of the work happens while you play.
+2. Press **Play**. A progress display shows the preparation. The menu takes your input after two minutes at the latest, and the rest is prepared in the background.
+3. Expect hitches and objects that appear late whenever you reach something new. They get fewer on later visits.
+4. Leave the settings on the profile for your card until the game runs. Then change one thing at a time.
+
+If the game closes by itself or never shows a picture, save the logs with **Support & Updates → Save Logs** and [report the problem](#report-a-bug).
 
 ## Controls
 
