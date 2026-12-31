@@ -21,6 +21,9 @@ const MENDS: &[Mend] = &[
     // Objects black, grey or flashing: LARP #433, #1938 and #2811, on RTX cards of the 20 to 50
     // series. Gone there with it.
     Mend { bit: nvidia::USER_ZERO, switch: "JAXE_NVIDIA_USER_ZERO" },
+    // Dark flickering boxes of 16 x 16 pixels in the sun: seen on an RTX 3050 Laptop, driver
+    // 621.01, and gone in the game with it (Jaxe 9327d52c).
+    Mend { bit: nvidia::SPLIT_LOOPS, switch: "JAXE_NVIDIA_SPLIT_LOOPS" },
 ];
 
 /// Whether `value`, a switch's, says off.
@@ -55,7 +58,7 @@ pub(crate) fn init(vendor: u32) {
 mod tests {
     use super::*;
 
-    const ON_ALL: u32 = nvidia::USER_ZERO;
+    const ON_ALL: u32 = nvidia::USER_ZERO | nvidia::SPLIT_LOOPS;
 
     #[test]
     fn only_an_nvidia_card_gets_the_mends() {

@@ -1135,7 +1135,7 @@ pub fn rules_for(container: &[u8]) -> [u8; 32] {
             f.u32(word);
             any = true;
         }
-        any |= feed_nvidia(&mut f, program.stage);
+        any |= feed_nvidia(&mut f, &program);
     }
     // [`TABLE`], by the code's key
     let r = rules(&c);
@@ -1244,30 +1244,71 @@ pub fn rules_for(container: &[u8]) -> [u8; 32] {
 }
 
 /// Of [`rules_for`]: what an NVIDIA card's mends ([`crate::native::nvidia`]) change in a program
-/// of `stage`. Nothing on any other card.
-fn feed_nvidia(f: &mut Feed, stage: crate::native::HwStage) -> bool {
+/// (its code as stored). Nothing on any other card.
+fn feed_nvidia(f: &mut Feed, program: &crate::NativeProgram) -> bool {
+    use crate::native::nvidia;
     let mut any = false;
     // A change to what the lowering or the clean-up makes of these takes the next number.
-    if super::lower::user_zero_wanted(stage) {
+    if super::lower::user_zero_wanted(program.stage) {
         f.0.update(b"nvidia-user-zero-v1");
         any = true;
     }
+    // (Of the programs with a loop only those change whose halves meet: 176 of 1,151 with 64
+    // lanes, Jaxe 9327d52c.)
+    if nvidia::on(nvidia::SPLIT_LOOPS)
+        && program.stage == crate::native::HwStage::Cs
+        && program.wave64
+        && jumps_back(&program.code)
+    {
+        f.0.update(b"nvidia-split-loops-v1");
+        any = true;
+    }
     any
+}
+
+/// Whether `code` may have a loop: a branch (`s_branch` or an `s_cbranch_*`) to a place before it,
+/// in the title's code or in the words a rule puts there. A constant that looks like one only
+/// gives a program a key of its own.
+fn jumps_back(code: &[u8]) -> bool {
+    let back = |w: u32| matches!(w >> 16, 0xbf82 | 0xbf84..=0xbf89 | 0xbf97..=0xbf9a) && w & 0x8000 != 0;
+    code.chunks_exact(4).any(|w| back(u32::from_le_bytes(w.try_into().expect("4 bytes"))))
+        || code_rules(code).any(|r| r.words.iter().copied().any(back))
 }
 
 /// Nobody's key changes but an NVIDIA card's, and there each mend has a key of its own.
 #[test]
 fn an_nvidia_cards_mends_key_the_programs_they_change_and_no_other_cards() {
     use crate::native::{HwStage, nvidia};
-    let key = |mends, stage| {
+    let key = |mends, stage, wave64, code: &[u32]| {
+        let program = crate::NativeProgram {
+            stage,
+            wave64,
+            vgprs: 8,
+            layout: Vec::new(),
+            used: Vec::new(),
+            io: crate::native::StageIo::None,
+            code: code.iter().flat_map(|w| w.to_le_bytes()).collect(),
+        };
         nvidia::with(mends, || {
             let mut f = Feed(blake3::Hasher::new());
-            feed_nvidia(&mut f, stage).then(|| *f.0.finalize().as_bytes())
+            feed_nvidia(&mut f, &program).then(|| *f.0.finalize().as_bytes())
         })
     };
+    const END: u32 = 0xbf81_0000;
+    // s_branch to itself, s_cbranch_scc1 back over an s_nop; s_branch over an s_nop.
+    let (loops, line) = ([[0xbf82_ffff, END, END], [S_NOP, 0xbf85_fffe, END]], [0xbf82_0001, S_NOP, END]);
+    let every = nvidia::USER_ZERO | nvidia::SPLIT_LOOPS;
     for stage in [HwStage::Vs, HwStage::Ps, HwStage::Ms, HwStage::Cs] {
-        assert_eq!(key(0, stage), None);
-        assert_eq!(key(nvidia::USER_ZERO, stage).is_some(), stage != HwStage::Cs);
+        let graphics = stage != HwStage::Cs;
+        for wave64 in [false, true] {
+            assert_eq!(key(0, stage, wave64, &loops[0]), None);
+            assert_eq!(key(nvidia::USER_ZERO, stage, wave64, &line).is_some(), graphics);
+            assert_eq!(key(every, stage, wave64, &line).is_some(), graphics);
+            for code in &loops {
+                let split = key(nvidia::SPLIT_LOOPS, stage, wave64, code).is_some();
+                assert_eq!(split, !graphics && wave64);
+            }
+        }
     }
 }
 

@@ -17995,12 +17995,15 @@ impl<'a> Lower<'a> {
         let (p, st) = (self.x.p, self.x.st);
         // A group program with an `s_barrier` folds its loops too ([`super::loop_fold_barriers`]):
         // a lane that left the program at the jump's limit never reached the barrier after the
-        // loop, and the group's other lanes waited there for it.
+        // loop, and the group's other lanes waited there for it. On NVIDIA so does a program whose
+        // console waves are two host waves that meet at barriers of this translation
+        // ([`nvidia::SPLIT_LOOPS`]).
         let barrier = || {
             !self.s.pixel
-                && p.blocks
-                    .iter()
-                    .any(|blk| blk.insts.iter().any(|i| i.name() == "s_barrier"))
+                && (nvidia::on(nvidia::SPLIT_LOOPS) && (self.split_lds || self.exchange.is_some())
+                    || p.blocks
+                        .iter()
+                        .any(|blk| blk.insts.iter().any(|i| i.name() == "s_barrier")))
         };
         if !super::loop_fold() && !(super::loop_fold_barriers() && barrier()) {
             return;
@@ -19040,6 +19043,35 @@ pub(super) mod int_image_load_tests {
         emit_image_load_cs(&body)
     }
 
+    /// A loop closed by a jump has a second way out to the program's end, at its limit, but for a
+    /// program of 64 lanes on an NVIDIA card: its halves meet, and all lanes have to come there.
+    #[test]
+    fn no_lane_of_a_split_program_leaves_it_at_a_loops_limit() {
+        let code = group_memory_cs(&[
+            s_mov_b32(12, 0x80),
+            0x800C_810C,             // s_add_u32 s12, s12, 1
+            0xBF09_000C,             // s_cmp_ge_u32 s12, s0
+            0xBF85_0001,             // s_cbranch_scc1 past the jump
+            0xBF82_0000 | 0xFFFC,    // s_branch to the addition
+            vop1(0x001, 0, 12),      // v_mov_b32 v0, s12
+        ]);
+        use crate::native::nvidia;
+        let ways_out = |mends, wave64, host32| {
+            let was = super::TEST_HOST_WAVE32.replace(Some(host32));
+            let dxil = nvidia::with(mends, || {
+                emit_cs_of(wave64, &code, 16, 1 << 15 | 7 << 1, [8, 8, 1])
+            });
+            super::TEST_HOST_WAVE32.set(was);
+            dxil_records(&dxil).iter().filter(|r| (r.0, r.1) == (12, 10)).count()
+        };
+        let on = nvidia::SPLIT_LOOPS;
+        assert_eq!(ways_out(on, true, true), 1, "a lane can leave ahead of a meeting");
+        // Whole waves need no meeting: as before.
+        assert_eq!((ways_out(on, true, false), ways_out(on, false, true)), (2, 2));
+        // And so are the few programs a Radeon tries a second time at 32 lanes.
+        assert_eq!(ways_out(0, true, true), 2);
+    }
+
     /// A loop that runs as long as a root constant says is left after the rounds of its stage,
     /// or after those asked for, and with the report the lanes it stops say where.
     #[test]
@@ -19128,9 +19160,13 @@ pub(super) mod int_image_load_tests {
     }
 
     fn emit_cs(code: &[u8], vgprs: u16, rsrc2: u32, threads: [u32; 3]) -> Vec<u8> {
+        emit_cs_of(false, code, vgprs, rsrc2, threads)
+    }
+
+    fn emit_cs_of(wave64: bool, code: &[u8], vgprs: u16, rsrc2: u32, threads: [u32; 3]) -> Vec<u8> {
         let native = NativeProgram {
             stage: HwStage::Cs,
-            wave64: false,
+            wave64,
             vgprs,
             layout: vec![
                 RootParam {

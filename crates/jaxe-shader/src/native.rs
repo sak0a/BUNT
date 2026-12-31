@@ -994,6 +994,13 @@ pub mod nvidia {
     /// Graphics programs read their user data at a row the driver cannot know ([`ZERO_WORD`]).
     pub const USER_ZERO: u32 = 1;
 
+    /// A loop of a program of 64 lanes, which runs as two waves of 32 that meet at barriers, has no
+    /// second way out to the program's end at its limit. With one ahead of a meeting NVIDIA's
+    /// compiler did not keep the lanes of a half together, and the halves read words from before
+    /// they met (CS_DepthProcessingHBO 2f03a2df10503cef: wrong tile flags, flickering dark boxes
+    /// of 16 x 16 pixels in the sun). (Jaxe 9327d52c.)
+    pub const SPLIT_LOOPS: u32 = 2;
+
     /// `RootType::Other` code of a user-data dword the host sets to 0. With [`USER_ZERO`] every
     /// other user-data read of a graphics program adds it to its row, so that the driver cannot
     /// know the row when it compiles the program. NVIDIA's drivers (seen on generations 20 to 50,
