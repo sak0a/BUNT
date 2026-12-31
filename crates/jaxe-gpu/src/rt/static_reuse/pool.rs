@@ -9,6 +9,14 @@ const MAX_SLABS: usize = 16;
 // Keep the old 64 x 32 KiB ceiling even when small copies share a chunk.
 const POSITION_BYTES: u64 = 2 << 20;
 const POSITION_CHUNKS: usize = 64;
+const LARGE_RANGE: u64 = 128 << 10;
+
+// Let a larger static mesh compete for the same byte and chunk budget
+// only with headroom. Unknown pressure keeps the original admission limit.
+pub(super) fn eligible(len: u64, large: bool, room: Option<u64>) -> bool {
+    let limit = if large && budget(room) >= 8 { LARGE_RANGE } else { 32 << 10 };
+    (1..=limit).contains(&len)
+}
 
 #[derive(Clone, Copy)]
 pub(super) struct Positions {
@@ -148,7 +156,7 @@ impl<T> Pool<T> {
         out: &mut Removed<T>,
     ) -> usize {
         debug_assert!((1..=MAX_SLABS).contains(&limit));
-        debug_assert!((1..=32 << 10).contains(&positions.len));
+        debug_assert!((1..=LARGE_RANGE).contains(&positions.len));
         self.admissions = self.admissions.wrapping_add(1);
         if let Some(i) = self.slabs.iter().position(|s| s.slab == slab) {
             let group = self.slabs.remove(i).unwrap();
@@ -289,4 +297,25 @@ fn spare_a_dense_slab_until_it_ages_out() {
     }
     assert_eq!(pool.slabs(), 16);
     assert!(!pool.keys.contains_key(&(0, 0, 1)));
+}
+
+#[test]
+fn larger_completed_meshes_share_the_existing_position_budget() {
+    let room = Some(512 << 20);
+    assert!(!eligible(LARGE_RANGE, false, room));
+    assert!(!eligible(LARGE_RANGE, true, None));
+    assert!(!eligible(LARGE_RANGE, true, Some(127 << 20)));
+    assert!(!eligible(LARGE_RANGE + 1, true, room));
+    assert!(eligible(LARGE_RANGE, true, room));
+    let mut pool = Pool::new();
+    let mut gone = Removed::new();
+    for i in 0..24 {
+        let p = Positions { at: i * LARGE_RANGE, len: LARGE_RANGE };
+        pool.insert((i, 1, 2), 1, p, i, budget(room), &mut gone);
+        assert!(pool.position_bytes <= POSITION_BYTES && pool.chunks.len() <= POSITION_CHUNKS);
+    }
+    assert!(pool.take((0, 1, 2), |_| true).is_none());
+    assert_eq!(pool.take((23, 1, 2), |_| true), Some(23));
+    pool.trim(0, &mut gone);
+    assert_eq!(gone.len(), 23);
 }

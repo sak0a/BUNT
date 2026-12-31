@@ -54,8 +54,8 @@ function Open-NextLauncher([string]$Program, [int]$Seconds = 25) {
 }
 # Features that wait for their measurement (Get-Launch). What the environment says about them is a choice, also for
 # BUNT.exe. After an update it has the switches of the older launcher's last game instead, which are nobody's choice.
-$HeldSwitches = 'JAXE_ADAPTIVE_FSR','JAXE_ALIAS_SHARE','JAXE_BATCH_SIGNALS','JAXE_BC7_DISK','JAXE_COPY_SHARED_BUDGET','JAXE_DYNAMIC_ASYNC',
-    'JAXE_FED_HEAP_HIGH','JAXE_FOG_DEFAULT','JAXE_GROUP_BARRIER_LISTS','JAXE_MIP_SAMPLE_SHADER','JAXE_MIP_TILES','JAXE_NATIVE_RENDER',
+$HeldSwitches = 'JAXE_ADAPTIVE_FSR','JAXE_ALIAS_SHARE','JAXE_BATCH_SIGNALS','JAXE_BC7_DISK','JAXE_COPY_SHARED_BUDGET','JAXE_DRIVING_TRIALS',
+    'JAXE_DYNAMIC_ASYNC','JAXE_FED_HEAP_HIGH','JAXE_FOG_DEFAULT','JAXE_GROUP_BARRIER_LISTS','JAXE_MIP_SAMPLE_SHADER','JAXE_MIP_TILES','JAXE_NATIVE_RENDER',
     'JAXE_PREPARE_AHEAD','JAXE_RDNA4','JAXE_RECENT_PIPELINES','JAXE_RELAY_COPY_QUEUE','JAXE_RETAIN_GEOMETRY','JAXE_ROAD_GRADIENTS',
     'JAXE_SMEM_VEC','JAXE_SPARSE_UNMAP_BATCH','JAXE_TRANSFER_LANES','JAXE_TRANSLATE_DEMAND','JAXE_UPSCALER_BIAS','JAXE_VRR_HZ',
     'JAXE_WORLD_LIGHTING'
@@ -2243,6 +2243,9 @@ function Get-Launch($hw, $s, [switch]$ForGame, $Menus) {
             # Held until a matched Windows A/B: work for each ray tracing structure that can move, in every frame, for a gain
             # only right after ray tracing was turned back on in F10.
             JAXE_RETAIN_GEOMETRY = '0'
+            # Held until each part has a matched Windows A/B: more texture detail above 100 km/h is more to load in the same
+            # time, and the other six change what the card and the storage threads do first or wait for.
+            JAXE_DRIVING_TRIALS = '0'
         }
         # Concrete is kept from that sharpening, which the engine has as one feature with it, on every card. Without it the
         # road shader stays as it was: gradients of its own on Radeon alone.
@@ -10544,6 +10547,7 @@ function Show-SwitchesGuide {
         ,@('JAXE_UPSCALER_BIAS', '1', 'Testing: textures as sharp as the game asks for under its upscaler: one level finer at full size, two at half size. Can shimmer in motion and costs the graphics card some time. Concrete is kept from it. Off (0) until it is measured.')
         ,@('JAXE_ROAD_GRADIENTS', 'protected', 'Testing: how the road shader reads concrete. protected keeps the sharper textures of JAXE_UPSCALER_BIAS=1 away from it and comes with that switch. auto is the earlier way for Radeon cards, 0 is the game''s own.')
         ,@('JAXE_RELAY_COPY_QUEUE', '1', 'Testing: what shaders wrote to the card''s memory comes back through a copy queue of its own, and graphics waits for it. Off (0) until it is measured.')
+        ,@('JAXE_DRIVING_TRIALS', 'barriers,reads', 'Testing: parts for driving fast, by name with commas between: detail, barriers, blas, history, reads, predict, memory. all turns every one on. docs/driving-trials.md says what each does. Off (0) until they are measured.')
         ,@('JAXE_RETAIN_GEOMETRY', '1', 'Testing: remembers the layout of moving ray tracing structures, for a shorter hitch when you turn ray tracing back on in F10. A little work in every frame. Off (0) until it is measured.')
         ,@('JAXE_WORLD_LIGHTING', '1', 'Testing: with ray tracing off on a Radeon card, sky and nearby light fill reflections that have no probe. Changes the picture. Off (0) until it is compared.')
         ,@('JAXE_ADAPTIVE_FSR', '1', 'Testing: lowers the FSR render scale in small steps from one start to the next when the last session missed its frame rate. A capped game never raises it again. Off until it is measured.')

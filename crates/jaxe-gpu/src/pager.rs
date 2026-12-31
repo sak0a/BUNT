@@ -556,6 +556,10 @@ impl SmallPool {
     /// Whether a budget refusal can wait for growth. Arena misses and
     /// failures at the native total always remain visible to the controller.
     fn adjust(&mut self, spare: Option<u64>, room: u64, budget: u64, fg: u64) -> bool {
+        self.adjust_pending(spare, room, budget, fg, crate::cardmem::pending_textures())
+    }
+
+    fn adjust_pending(&mut self, spare: Option<u64>, room: u64, budget: u64, fg: u64, pending: u64) -> bool {
         let Some(spare) = spare else {
             self.full = 0;
             self.tight = 0;
@@ -567,7 +571,8 @@ impl SmallPool {
         // the world categories a larger share of that same total.
         let can_grow = room == 0 && (budget == 0 || !keep_total());
         let growing = can_grow && now < self.ceiling && self.cooldown == 0
-            && spare >= Self::RESERVE + Self::STEP + fg
+            // Pending texture blocks can delay growth, never force a shrink.
+            && spare.saturating_sub(pending) >= Self::RESERVE + Self::STEP + fg
             && (budget != 0 || auto::pool_used().saturating_add(Self::STEP) >= now);
         self.cooldown = self.cooldown.saturating_sub(1);
         self.full = if growing { self.full + 1 } else { 0 };
@@ -759,7 +764,14 @@ mod auto {
                     pressure = Pressure::default();
                     next(now, ceiling, floor, pool_used(), f.used, target)
                 };
-                let growing = candidate > now && !in_pause() && !crate::cardmem::auto::block_pool_growth();
+                // A transient reservation can postpone growth. Never shrink
+                // the pool or raise the pressure tier on unconfirmed use.
+                let growing = candidate > now && !in_pause()
+                    && !crate::cardmem::auto::block_pool_growth()
+                    && match crate::cardmem::pending_textures() {
+                        0 => true,
+                        bytes => f.used.saturating_add(bytes).saturating_add(HEADROOM) < target,
+                    };
                 GROWING.store(growing, Relaxed);
                 let to = if candidate < now {
                     full_ticks = 0;
@@ -2509,6 +2521,7 @@ mod tests {
         let hot = Some(0);
         for _ in 0..6 {
             assert!(!pool.adjust(safe, 0, 0, 256 * MIB)); // FG reserve
+            assert!(!pool.adjust_pending(safe, 0, 0, 0, 256 * MIB));
             assert!(!pool.adjust(safe, 1, 0, 0)); // arena exhausted
             assert!(!pool.adjust(hot, 0, 0, 0));
         }
@@ -2526,6 +2539,12 @@ mod tests {
         assert_eq!(T_CATEGORIES[5].load(Relaxed), 16 * MIB);
         Locked::take().settle();
         assert_eq!(T_BUDGET.load(Relaxed), raised);
+        assert!(!pool.adjust(hot, 0, 0, 0));
+        assert_eq!(LOWERED.load(Relaxed), raised);
+        for _ in 0..3 {
+            assert!(!pool.adjust_pending(safe, 0, 0, 0, 1024 * MIB));
+        }
+        // Confirmed pressure still needs two consecutive samples.
         assert!(!pool.adjust(hot, 0, 0, 0));
         assert_eq!(LOWERED.load(Relaxed), raised);
         assert!(!pool.adjust(hot, 0, 0, 0));

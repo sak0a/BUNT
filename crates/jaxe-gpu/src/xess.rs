@@ -379,6 +379,7 @@ pub(crate) fn dispatch(ctx: &Context, desc: *const u8, title_list: This) -> u32 
     let upscale = [u32_at(0x180), u32_at(0x184)];
     // SAFETY: a byte of the title's description.
     let reset = (unsafe { desc.add(0x198).read() } != 0) | crate::frame_work::take_ray_reset();
+    let reset = reset | crate::dlssfg::travel::update(f32_at(0x190), reset);
     let output = Size {
         x: upscale[0],
         y: upscale[1],

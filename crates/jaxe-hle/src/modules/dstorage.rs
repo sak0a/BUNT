@@ -512,6 +512,8 @@ const STAGING: u64 = 32 << 20;
 struct Lanes {
     realtime_fifo: bool,
     poll_skips: u8,
+    urgent_textures: bool,
+    urgent_passes: u8,
     decoding: usize,
     decode_limit: usize,
     lanes: HashMap<u64, Lane>,
@@ -652,6 +654,8 @@ fn scheduler() -> Option<&'static Scheduler> {
                 sequence: sequence.clone(),
                 lanes: Mutex::new(Lanes {
                     realtime_fifo: streaming.fifo,
+                    urgent_textures: jaxe_core::config::driving().reads,
+                    urgent_passes: 0,
                     poll_skips: 0,
                     lanes: HashMap::new(),
                     destinations: Default::default(),
@@ -1113,6 +1117,7 @@ impl Lanes {
         let mut deferred = false;
         let mut oldest = None;
         let mut polled = None;
+        let mut urgent = None;
         let selected = self
             .lanes
             .iter()
@@ -1129,6 +1134,23 @@ impl Lanes {
                 {
                     deferred = true;
                     return None;
+                }
+                // A poll of the status following a texture read is an
+                // observable consumer, unlike distance or queue priority.
+                // Keep realtime FIFO's own ordering and never jump a fence.
+                if self.urgent_textures
+                    && self.urgent_passes < 2
+                    && !l.realtime
+                    && l.class == 2
+                    && r.options & BCPACK != 0
+                    && l.statuses.front().is_some_and(|(end, status)| {
+                        *end > seq && status.entry().demand.load(Ordering::Acquire) == 0
+                    })
+                {
+                    let key = (seq, id);
+                    if urgent.is_none_or(|first| key < first) {
+                        urgent = Some(key);
+                    }
                 }
                 if self.realtime_fifo && l.realtime {
                     let key = (seq, id);
@@ -1163,6 +1185,17 @@ impl Lanes {
             (self.clock[lane.class], lane.class, lane.clock, seq, id)
         });
         let (_, class, _, _, mut id) = selected.into_iter().chain(realtime).min()?;
+        // Preserve the byte-weighted class choice. Only spend a pass if
+        // the preferred head fits now. After two, service the normal turn.
+        let normal = id;
+        if class == 2 && !self.lanes[&id].realtime
+            && let Some((_, preferred)) = urgent
+        {
+            let bytes = staging_bytes(&self.lanes[&preferred].reads.front()?.1);
+            if self.staged == 0 || self.staged + bytes <= self.staging {
+                id = preferred;
+            }
+        }
         let mut staging = staging_bytes(&self.lanes.get(&id)?.reads.front()?.1);
         if self.staged > 0 && self.staged + staging > self.staging {
             self.starved = true;
@@ -1189,6 +1222,13 @@ impl Lanes {
         }
         let lane = self.lanes.get_mut(&id)?;
         let (seq, request, queued, into) = lane.reads.pop_front()?;
+        if class == 2 {
+            self.urgent_passes = if id != normal && urgent == Some((seq, id)) {
+                self.urgent_passes + 1
+            } else {
+                0
+            };
+        }
         if self.realtime_fifo && lane.realtime {
             REALTIME_STARTS.fetch_add(1, Ordering::Relaxed);
             if oldest == Some((seq, id)) {
@@ -2633,6 +2673,8 @@ mod queue_tests {
     fn test_scheduler() -> Lanes {
         Lanes {
             realtime_fifo: false,
+            urgent_textures: false,
+            urgent_passes: 0,
             poll_skips: 0,
             lanes: HashMap::new(),
             destinations: Default::default(),
@@ -2746,6 +2788,38 @@ mod queue_tests {
         release(array);
         lanes.finish(&first, Ok(()));
         assert!(lanes.start().is_none());
+    }
+
+    #[test]
+    fn polled_high_texture_heads_get_two_passes_without_starving_other_reads() {
+        for (enabled, options, expected) in [
+            (true, 2, [2, 2, 1, 2]),
+            (false, 2, [1, 2, 2, 2]),
+            (true, 0, [1, 2, 2, 2]),
+        ] {
+            let mut lanes = test_scheduler();
+            lanes.urgent_textures = enabled;
+            lanes.staged = 0;
+            add_reads(&mut lanes, 1, 1, vec![0]);
+            add_reads(&mut lanes, 2, 1, vec![options; 3]);
+            let array = Instance::create(
+                Object::new("test status", &STATUS_VTABLE),
+                StatusArray { entries: vec![StatusEntry::new()].into_boxed_slice() },
+            ).cast();
+            let status = Status { array, index: 0, submitted: Stamp::now() };
+            status.entry().enqueue(2);
+            lanes.lanes.get_mut(&2).unwrap().unsubmitted.push(Command::Status(status));
+            lanes.submit(2);
+            add_ref_instance(array);
+            assert!(!is_complete(array, 0));
+            for id in expected {
+                let job = lanes.start().unwrap();
+                assert_eq!(job.lane, id);
+                lanes.finish(&job, Ok(()));
+            }
+            assert_eq!(status_result(array, 0), S_OK);
+            release(array);
+        }
     }
 
     #[test]

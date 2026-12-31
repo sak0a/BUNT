@@ -1,5 +1,7 @@
 # Graphics performance experiments
 
+See [Driving trials](driving-trials.md) for `JAXE_DRIVING_TRIALS`.
+
 Play enables `JAXE_FED_HEAP_HIGH`, `JAXE_GROUP_BARRIER_LISTS` and `JAXE_RECENT_PIPELINES` in the engine. **The launchers send `0` for these three, `JAXE_BATCH_SIGNALS` and `JAXE_SMEM_VEC`** until a matched Windows A/B exists. Set one to `1` in Advanced variables to try it. The other switches in the table are off everywhere. Set one to `1` before launch, then restart without it to restore the usual path. The group setting in [streaming and submission experiments](stream-work.md) remains independent. A gameplay benefit has yet to be verified.
 
 Play also enables `JAXE_BATCH_SIGNALS`, which batches signals and disables adaptive signaling. Set it to `0` to allow adaptive signaling where supported. `JAXE_SMEM_VEC` combines eligible shader memory reads in Play, precompilation and translation. Set it to `0` consistently across commands to disable it. With `1` every shader is translated and prepared again. With `0` the shaders made before the switch had a default stay good.

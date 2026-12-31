@@ -899,6 +899,9 @@ pub(crate) fn dispatch(ctx: &Context, ctx_flags: u32, desc: *const u8, title_lis
             if runtime.reset_next.swap(false, Relaxed) | crate::frame_work::take_ray_reset() {
                 d.reset = 1;
             }
+            if crate::dlssfg::travel::update(d.frame_ms, d.reset != 0) {
+                d.reset = 1;
+            }
             for (i, resource) in d.resources.iter_mut().enumerate() {
                 let stated = plan.states[i];
                 *resource = match host[i] {

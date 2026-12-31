@@ -392,6 +392,8 @@ pub struct Camera {
     pub aspect: f32,
 }
 
+pub(crate) mod travel;
+
 static CAMERA_SOURCE: OnceLock<fn() -> Option<Camera>> = OnceLock::new();
 
 // Sample the render thread's viewport even with frame generation off.
