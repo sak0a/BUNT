@@ -148,6 +148,13 @@
   --pace: calc(160ms / var(--speed));
   --slow: calc(240ms / var(--speed));
   color-scheme: dark;
+  --logo-tile: #000;
+  --logo-line: #ffffff33;
+}
+
+:root[data-light] {
+  --logo-tile: #fff;
+  --logo-line: #00000026;
 }
 
 :root[data-density="compact"] {

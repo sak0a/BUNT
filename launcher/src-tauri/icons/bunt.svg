@@ -1,11 +1,43 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="1024" height="1024">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="225 210 834 834">
   <title>BUNT</title>
   <defs>
-    <linearGradient id="red" x1="0%" y1="0%" x2="95%" y2="100%">
-      <stop stop-color="#ff504d"/>
-      <stop offset="1" stop-color="#b5162a"/>
+    <path id="b" fill-rule="evenodd" d="
+      M379 467
+      C362 455 362 431 382 412
+      C433 364 556 321 669 305
+      C774 290 853 325 870 401
+      C895 500 794 560 676 604
+      C825 616 917 666 917 742
+      C919 845 788 911 620 941
+      C535 956 450 961 414 952
+      C373 942 361 918 373 860
+      C391 760 459 566 548 394
+      C492 414 448 436 424 458
+      C410 472 392 475 379 467 Z
+      M601 378
+      C613 393 603 413 592 439
+      L525 610
+      C617 575 755 528 791 457
+      C818 406 789 368 739 361
+      C695 354 642 367 601 378 Z
+      M500 678
+      C577 646 691 642 769 667
+      C826 686 852 720 835 759
+      C807 826 649 882 449 899
+      C433 901 431 896 433 879
+      C439 824 468 752 500 678 Z"/>
+    <linearGradient id="afterglow" x1="600" y1="320" x2="649" y2="902" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#ff525d"/>
+      <stop offset=".25" stop-color="#ff4f77"/>
+      <stop offset=".55" stop-color="#fa58b6"/>
+      <stop offset=".83" stop-color="#d981ee"/>
+      <stop offset="1" stop-color="#cb94f5"/>
     </linearGradient>
+    <radialGradient id="peach" cx="396" cy="414" r="290" gradientUnits="userSpaceOnUse" gradientTransform="translate(0 145) scale(1 .65)">
+      <stop stop-color="#ffad76"/>
+      <stop offset="1" stop-color="#ffad76" stop-opacity="0"/>
+    </radialGradient>
   </defs>
-  <path fill="url(#red)" d="M56 4H228Q252 4 252 28V200L200 252H28Q4 252 4 228V56Z"/>
-  <path fill="#fff" fill-rule="evenodd" d="M64 48H157L187 78V109L170 125L193 145V178L163 208H64ZM101 81V112H141L151 102V91L141 81ZM101 142V175H147L157 165V152L147 142Z"/>
+  <use href="#b" fill="url(#afterglow)"/>
+  <use href="#b" fill="url(#peach)"/>
 </svg>

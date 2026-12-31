@@ -165,14 +165,6 @@
     letter-spacing: -0.035em;
   }
 
-  .logo-box {
-    border: 0;
-    border-radius: var(--r2);
-    background: var(--gloss);
-    box-shadow: var(--gloss-rim), var(--glow);
-    color: var(--solidfg, var(--accentfg));
-  }
-
   .titlebar > .search {
     --search: var(--bar);
     margin-top: var(--float);
