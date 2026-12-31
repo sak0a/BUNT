@@ -1814,6 +1814,7 @@ pub(crate) fn trim_empty_heaps_over_budget(now: u64) {
     if regular {
         LAST.store(now, Ordering::Relaxed);
     }
+    crate::pieces::trim_unused_mappings();
     let idle = crate::cardmem::auto::empties_idle_ms(f.used > f.budget, level);
     static DISCRETE: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     let discrete = *DISCRETE.get_or_init(|| host().is_some_and(|h| discrete_device(&h.device)));

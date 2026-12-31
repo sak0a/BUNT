@@ -1,5 +1,66 @@
 use super::*;
 
+#[test]
+#[ignore = "isolated RDNA4 debug device with at least 12 GiB free and direct geometry"]
+fn geometry_growth_uses_prepared_blocks_then_copies() {
+    check_geometry_growth(4);
+}
+
+#[test]
+#[ignore = "isolated RDNA4 debug device with at least 12 GiB free and direct geometry"]
+fn geometry_trim_preserves_live_mapping_and_never_replenishes() {
+    check_geometry_growth(1);
+}
+
+#[test]
+#[ignore = "isolated RDNA4 debug device with direct geometry disabled"]
+fn geometry_growth_without_direct_uses_only_copies() {
+    check_geometry_growth(0);
+}
+
+fn check_geometry_growth(direct_blocks: usize) {
+    use crate::queues::GRAPHICS;
+    const SIZE: u64 = 256;
+    let gpu = host().unwrap();
+    assert!(gpu.messages.is_some() && gpu.is_rdna4());
+    let resources = crate::pieces::test_geometry_growth(direct_blocks);
+    let copies = crate::pieces::take();
+    assert_eq!(copies.len(), resources.len() - direct_blocks);
+    let bytes = SIZE * resources.len() as u64;
+    let result = gpu.read_back_buffer(Pool::ReadBack, bytes).unwrap();
+    let mut submitted = gpu.submitted.lock().unwrap();
+    let number = STARTED.fetch_add(1, Ordering::AcqRel) + 1;
+    gpu.send_piece_copies(number, &copies);
+    gpu.flush_layer_lists();
+    gpu.behind_copies(GRAPHICS);
+    let (lease, list) = gpu.small_list_of(crate::allocators::DIRECT).unwrap();
+    // SAFETY: all five source spans and the result outlive the fence.
+    unsafe {
+        for (i, source) in resources.iter().enumerate() {
+            list.CopyBufferRegion(&result, SIZE * i as u64, source, 0, SIZE);
+        }
+        list.Close().unwrap();
+    }
+    lease.closed();
+    let done = gpu.send_lists(&mut submitted, GRAPHICS, &[Some(list.cast().unwrap())]).unwrap();
+    // SAFETY: a null event blocks until completion. Only read the copied range.
+    unsafe {
+        gpu.fences[GRAPHICS].SetEventOnCompletion(done, HANDLE::default()).unwrap();
+        gpu.device.GetDeviceRemovedReason().unwrap();
+        let mut ptr = std::ptr::null_mut();
+        result.Map(0, None, Some(&mut ptr)).unwrap();
+        let got = std::slice::from_raw_parts(ptr.cast::<u8>(), bytes as usize).to_vec();
+        result.Unmap(0, None);
+        for (i, chunk) in got.chunks_exact(SIZE as usize).enumerate() {
+            assert!(chunk.iter().all(|&b| b == (i + 1) as u8), "block {i}");
+        }
+    }
+    FINISHED.store(number, Ordering::Release);
+    bury(number);
+    assert_eq!(gpu.log_messages(), None);
+    assert_eq!(*gpu.first_validation_error.lock().unwrap(), None);
+}
+
 /// Reproduce #739 on two real 64 KiB tiles. The debug layer tracks the whole
 /// resource, not just the destination range of the upload. Only room is mocked.
 #[test]
