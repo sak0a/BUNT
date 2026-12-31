@@ -25,9 +25,12 @@ pub struct Profile {
     pub backups: PathBuf,
 }
 
+/// Of a folder with saves, BUNT's or Jaxe's: where its save profiles are.
+const HOME: &str = "save-identities";
+
 /// `$IdentityHome`.
 fn home(install: &Install) -> PathBuf {
-    install.shared().join("save-identities")
+    install.shared().join(HOME)
 }
 
 fn is_id(text: &str) -> bool {
@@ -63,10 +66,10 @@ pub fn active_id(install: &Install) -> String {
     }
 }
 
-fn profile(install: &Install, id: &str, name: String) -> Profile {
+fn profile(shared: &Path, id: &str, name: String) -> Profile {
     let folder = match id {
-        DEFAULT => install.shared(),
-        id => home(install).join(id),
+        DEFAULT => shared.to_owned(),
+        id => shared.join(HOME).join(id),
     };
     Profile {
         id: id.to_owned(),
@@ -78,25 +81,30 @@ fn profile(install: &Install, id: &str, name: String) -> Profile {
 
 /// The custom profile with this id, if its record is complete. One that cannot be read is not there: nothing may be
 /// done with it, and least of all with another one in its place.
-fn custom(install: &Install, id: &str) -> Option<Profile> {
+fn custom(shared: &Path, id: &str) -> Option<Profile> {
     // First of all: anything else could lead out of the folder, also to another computer.
     if !is_id(id) {
         return None;
     }
-    let folder = home(install).join(id);
+    let folder = shared.join(HOME).join(id);
     let name = record(&folder.join("name.txt")).ok()??;
     if !is_name(&name) || is_link(&folder) {
         return None;
     }
-    let found = profile(install, id, name);
+    let found = profile(shared, id, name);
     let own = found.data.is_dir() && !is_link(&found.data) && !is_link(&found.backups);
     own.then_some(found)
 }
 
 /// `Get-SaveIdentities`: the default one first.
 pub fn all(install: &Install) -> io::Result<Vec<Profile>> {
+    all_in(&install.shared())
+}
+
+/// Those of another folder, as `%LOCALAPPDATA%\jaxe`.
+pub fn all_in(shared: &Path) -> io::Result<Vec<Profile>> {
     let mut ids = vec![];
-    match fs::read_dir(home(install)) {
+    match fs::read_dir(shared.join(HOME)) {
         Err(e) if e.kind() == ErrorKind::NotFound => {}
         entries => {
             for entry in entries? {
@@ -105,12 +113,12 @@ pub fn all(install: &Install) -> io::Result<Vec<Profile>> {
         }
     }
     ids.sort();
-    let custom = ids.iter().filter_map(|id| custom(install, id));
-    Ok([default(install)].into_iter().chain(custom).collect())
+    let custom = ids.iter().filter_map(|id| custom(shared, id));
+    Ok([default(shared)].into_iter().chain(custom).collect())
 }
 
-fn default(install: &Install) -> Profile {
-    profile(install, DEFAULT, "Default".to_owned())
+fn default(shared: &Path) -> Profile {
+    profile(shared, DEFAULT, "Default".to_owned())
 }
 
 /// The profile `active.txt` names. It fails when that one is not there: nothing may then be done to another's saves.
@@ -119,9 +127,10 @@ pub fn active(install: &Install) -> Done<Profile> {
 }
 
 pub fn by_id(install: &Install, id: &str) -> Done<Profile> {
+    let shared = install.shared();
     let found = match id {
-        DEFAULT => Some(default(install)),
-        id => custom(install, id),
+        DEFAULT => Some(default(&shared)),
+        id => custom(&shared, id),
     };
     Ok(found.ok_or_else(|| text!("saves.unavailable"))?)
 }
@@ -131,7 +140,7 @@ pub fn folders(install: &Install) -> Profile {
     let id = active_id(install);
     let known = id == DEFAULT || is_id(&id);
     let id = if known { id.as_str() } else { "unavailable" };
-    profile(install, id, String::new())
+    profile(&install.shared(), id, String::new())
 }
 
 /// `Set-SaveIdentity`.
@@ -200,7 +209,7 @@ pub fn create(install: &Install, name: &str, copy: Option<&Place>, ui: &dyn Ui) 
 pub fn rename(install: &Install, id: &str, name: &str) -> Done {
     closed(text!("saves.closeToChange"))?;
     let name = checked_name(install, name, Some(id))?;
-    if custom(install, id).is_none() {
+    if custom(&install.shared(), id).is_none() {
         return Err(text!("saves.renameDefault").into());
     }
     tree::write(&home(install).join(id).join("name.txt"), &name)?;

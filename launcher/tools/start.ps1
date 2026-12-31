@@ -52,6 +52,10 @@ function Show-Toast($text) { $script:told += , "$text" }
 function Get-SaveAccount { $case.account }
 function Set-SaveIdentity { }
 function Get-ActiveIdentity { 'default' }
+# The folder of the saves is where it was when the window opened.
+function Update-DataHome { }
+function Get-DataHomeProblem { }
+function Get-DataHome { $script:DataHome }
 function Get-IdentityList { $case.identities }
 function Use-Engine { $script:Exe = $case.engine }
 function Test-Ready { $true }

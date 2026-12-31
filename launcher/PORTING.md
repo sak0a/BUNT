@@ -213,7 +213,7 @@ Up to the sync `68845d04`, checked against `jaxe.ps1` by the parity tests on Lin
 | `bench-watch.ps1` wants the game's own process | `tune/bench.rs` passes `-GameId`, `-GameStartTicks` and `-GamePath`, `tune/score.rs` checks the run and the focus |
 | Shader archives by the engine (`Invoke-ShaderArchive`) | `shaders/archive.rs` runs `jaxe.exe shader-archive`. Archives of the old kind can still be read |
 | A cache inside the install or the other way round | `shaders/folder.rs` |
-| The history of drawn pipelines for a new cache folder (`Import-PipelineHistory`) | `shaders/history.rs` runs `jaxe.exe take-pipeline-lists`. Both launchers share `%LOCALAPPDATA%\jaxe\last-cache.txt` |
+| The history of drawn pipelines for a new cache folder (`Import-PipelineHistory`) | `shaders/history.rs` runs `jaxe.exe take-pipeline-lists`. Both launchers share `%LOCALAPPDATA%\BUNT\last-cache.txt` |
 | Details of a crash, names of cards in a report | `reports/{look,crash,headline,logs}.rs` |
 | Theme *Windows* | `window.rs` reads the light or dark setting, `src/theme/theme.ts` follows it |
 
@@ -269,7 +269,7 @@ In BUNT, [the Windows build](../README.md#bunt-windows-build) packages `BUNT.exe
 
 Ticked: done on 25 December 2026 on one Windows 11 PC with one screen at 100 %, with made-up installs and small programs
 in place of the engine. The rest needs the real game, a mouse, or another PC. Use a **copy** of an install and of
-`%LOCALAPPDATA%\jaxe`. Tick what works, and note what does not in an issue.
+`%LOCALAPPDATA%\BUNT`. Tick what works, and note what does not in an issue.
 
 **First of all**
 
@@ -442,6 +442,25 @@ in place of the engine. The rest needs the real game, a mouse, or another PC. Us
 
 ## Decisions to keep
 
+- The player's things are in `%LOCALAPPDATA%\BUNT` as soon as that has `data`, and in Jaxe's folder until then. The engine,
+  both launchers and the tools ask this one question (`crates/jaxe-core/src/home.rs`). `saves/home.rs` copies everything but
+  the cache there and puts `data` in place last, right after a last look for a game or a change. It only reads Jaxe's
+  folder. `BUNT.exe -OwnFolder` does the same for `jaxe.ps1`, prints what to tell the player and ends with 1 when it did
+  not work. If it does not start, ends without a word or is silent for a minute, `jaxe.ps1` opens with the old folder.
+- A folder that cannot be reached is never taken for one that is not there: neither Jaxe's (a player with saves would begin
+  with none) nor BUNT's (the old saves would come back). Nothing is made then, and no game starts.
+- Jaxe and older versions of BUNT go on in the old folder. The Play page of both launchers, or the console with `-NoGui`,
+  says when somebody saved there since the copy or since the player's last answer (`home::newer`, `Get-NewerSaves`).
+  `data\jaxe-saves.txt` has that time for each profile and title. BUNT's own saves are no measure: after one autosave of
+  the old story they are the newer ones. Saves are only taken after a question that names both profiles.
+- The cache is Jaxe's until the player has answered the one question about it (`shaders/own.rs`, `Initialize-OwnCache` with
+  `BUNT.exe -OwnCache [Move|Leave]`). A move is one rename, so there is one whole cache at any moment. If Jaxe's folder is
+  on another drive, the cache moves beside it to `BUNT-cache`. `BUNT\cache` or `BUNT\own-cache.txt` says that it is
+  decided, and the file names that folder, so that every install, BUNT Classic and the engine alone find it; `CacheDir`
+  is a choice of one install. Any other name than `BUNT-cache` or `BUNT-cache-<number>` in it does not count, and
+  `last-cache.txt` finds the folder again when the file is gone. `BUNT\cache-move.txt` names it while it moves. From then on nothing writes into Jaxe's
+  folder: tests watch the actions of this window and the functions of `jaxe.ps1`, and list who knows that folder at all.
+  New code that needs it belongs there.
 - `jaxe.ini` is shared. Same keys, defaults, spellings and aliases; lines this launcher does not know stay as they are.
 - `Load-Settings` also tidies old values in memory and `Save-Settings` writes all of them back. This launcher reads old
   values the same way but writes only what changed, so opening it changes nothing in an existing file. Without a file it
@@ -566,7 +585,7 @@ What the player can notice, or what matters when both launchers work on one inst
 - **Glass**: the window has a look of its own, in all seven colours. The original look of `jaxe.ps1` is not offered.
   *Windows* with light apps, and light themes of the player's, have solid panels and no photo.
   `Theme` and the game's own menus are as before.
-- **Themes of your own**: JSON files in `%LOCALAPPDATA%\jaxe\themes` ([THEMES.md](THEMES.md)). `jaxe.ini` keeps the built-in
+- **Themes of your own**: JSON files in `%LOCALAPPDATA%\BUNT\themes` ([THEMES.md](THEMES.md)). `jaxe.ini` keeps the built-in
   theme they start from, which is what `jaxe.ps1` shows. A theme can only show pictures it holds itself. New `css` or
   layout, or text nobody can read, goes back after 15 seconds unless the player keeps it. The gamepad does not reach
   that question or the editor.

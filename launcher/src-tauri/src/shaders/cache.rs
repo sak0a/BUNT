@@ -1,4 +1,4 @@
-//! The shader and pipeline cache: one shared folder for every jaxe install and version, `%LOCALAPPDATA%\jaxe\cache`.
+//! The shader and pipeline cache: one shared folder for every install and version, where `home::cache` says.
 //! Entries are named by a hash of the translator that made them, so versions share what did not change and never read
 //! another's. An install's old `cache` moves there once; the `cache-pack` a release brings (precompiled shaders and
 //! pipeline lists) is merged in once per version.
@@ -9,9 +9,11 @@ use std::path::{Path, PathBuf};
 
 use super::folder;
 use super::history;
-use super::merge::{absorb, copy_newer, is_inside, overlap, real, same_drive};
+use super::merge::{absorb, copy_newer, is_inside, is_same, overlap, real, same_drive};
+use super::own;
 use crate::ctx::Ctx;
 use crate::files;
+use crate::home;
 use crate::install::Install;
 use crate::text;
 use crate::transfer::saved;
@@ -21,11 +23,22 @@ use crate::ui::{Done, Kind, Stop, Ui};
 pub fn initialize_cache(ctx: &Ctx, ui: &dyn Ui) -> Done {
     folder::settle(ctx, ui)?;
     let settings = ctx.settings();
+    own::mend(ctx);
     let mut cache = ctx.install.cache(&settings);
     let old = ctx.install.root.join("cache");
-    fs::create_dir_all(&cache)?;
+    // It can be on a drive that is away now, by the player's choice or since it moved to BUNT.
+    let away = |error| Stop::from(text!("shaders.away", &cache.display(), &error));
+    check_drive(&cache).map_err(away)?;
+    own::check_there(ctx, &cache, ui)?;
+    fs::create_dir_all(&cache).map_err(away)?;
     let is_near = same_drive(&old, &cache).unwrap_or(true);
-    match old_cache(&old, &cache, settings.get("CacheDir"), is_near) {
+    // The one of an install in `%LOCALAPPDATA%\jaxe` is Jaxe's, which only moves when the player says so: `own.rs`.
+    let is_jaxes = is_same(&old, &ctx.install.jaxe_home().join("cache")).unwrap_or(true);
+    let what = match is_jaxes {
+        true => Old::None,
+        false => old_cache(&old, &cache, settings.get("CacheDir"), is_near),
+    };
+    match what {
         Old::None => {}
         Old::Use => {
             let path = old.to_string_lossy();
@@ -40,6 +53,19 @@ pub fn initialize_cache(ctx: &Ctx, ui: &dyn Ui) -> Done {
     }
     add_pack(ctx, &cache, ui)?;
     history::take_over(ctx, &cache, ui)
+}
+
+/// Whether a folder can be made there: the nearest one that is there has to be a folder, and some drive has to be.
+fn check_drive(cache: &Path) -> io::Result<()> {
+    for above in std::path::absolute(cache)?.ancestors() {
+        match fs::metadata(above) {
+            Ok(about) if about.is_dir() => return Ok(()),
+            Ok(_) => return Err(ErrorKind::NotADirectory.into()),
+            Err(e) if matches!(e.kind(), ErrorKind::NotFound | ErrorKind::NotADirectory) => {}
+            Err(e) => return Err(e),
+        }
+    }
+    Err(ErrorKind::NotFound.into())
 }
 
 /// What to do with the `cache` folder of an install from before the shared one.
@@ -100,7 +126,7 @@ fn ignore_errors(result: Done) -> Done<bool> {
 pub(super) fn movable(ctx: &Ctx) -> Done<PathBuf> {
     let install = &ctx.install;
     let cache = install.cache(&ctx.settings());
-    check_place(install, &cache)?;
+    check_place(install, &cache, true)?;
     // Where a link leads counts: that folder is what is renamed.
     let place = real(&cache)?;
     if is_ours(install, &place)? || !cache.is_dir() || is_cache(&place)? {
@@ -164,30 +190,45 @@ fn name_of(entry: &fs::DirEntry) -> String {
     entry.file_name().to_string_lossy().to_ascii_lowercase()
 }
 
-/// Whether the launchers give a cache this place: in their own folders, or `jaxe-cache` in one that the player picked.
+/// Whether the launchers give a cache this place: in their own folders, `jaxe-cache` in one that the player picked, or
+/// `BUNT-cache` beside Jaxe's folder on another drive.
 fn is_ours(install: &Install, place: &Path) -> io::Result<bool> {
     let same = |a: &Path, b: &Path| {
         a.to_string_lossy().to_lowercase() == b.to_string_lossy().to_lowercase()
     };
-    let own = [real(&install.root)?, real(&install.shared())?];
+    let own = [
+        real(&install.root)?,
+        real(&install.shared())?,
+        real(&install.jaxe_home())?,
+    ];
     let is_picked = place
         .file_name()
         .is_some_and(|name| name.eq_ignore_ascii_case("jaxe-cache"));
-    Ok(is_picked || own.iter().any(|folder| same(place, &folder.join("cache"))))
+    let is_named = is_picked || home::is_moved(place);
+    Ok(is_named || own.iter().any(|folder| same(place, &folder.join("cache"))))
 }
 
 /// Whether a folder can be the cache and nothing else: `CacheDir` typed into `jaxe.ini` could be a whole drive or the
-/// saves. In jaxe's own folders it has to be one of those that the launcher makes for a cache.
-pub(super) fn check_place(install: &Install, cache: &Path) -> Done {
+/// saves. In jaxe's own folders it has to be one of those that the launcher makes for a cache. One in Jaxe's folder can be
+/// `in_use` from before BUNT had its own. Then it can be moved away or begun anew, and no other one goes there.
+pub(super) fn check_place(install: &Install, cache: &Path, in_use: bool) -> Done {
     let place = real(cache)?;
-    let own = [real(&install.root)?, real(&install.shared())?];
+    let own = [
+        real(&install.root)?,
+        real(&install.shared())?,
+        real(&install.jaxe_home())?,
+    ];
     let same = |a: &Path, b: &Path| {
         a.to_string_lossy().to_lowercase() == b.to_string_lossy().to_lowercase()
     };
+    let closed = (install.has_own_home() && !in_use).then_some(&own[2]);
     let is_ours = own
         .iter()
+        .filter(|folder| Some(*folder) != closed)
         .flat_map(|folder| [folder.join("cache"), folder.join("jaxe-cache")])
         .any(|ours| same(&place, &ours));
+    // Jaxe's folder can be a link to a whole drive, and then this one is in it.
+    let is_ours = is_ours || in_use && home::is_moved(&place);
     let mut is_right = cache.is_absolute() && place.parent().is_some();
     for folder in &own {
         is_right &= !is_inside(folder, &place)? && (is_ours || !is_inside(&place, folder)?);
@@ -234,6 +275,10 @@ fn set_aside(ctx: &Ctx, ui: &dyn Ui) -> Done<PathBuf> {
     let cache = movable(ctx)?;
     if !cache.is_dir() {
         return Err(text!("shaders.noCache").into());
+    }
+    if home::own_cache(ctx.install.local()).is_some() {
+        // While there is none, the one of Jaxe must not take its place.
+        own::keep(&ctx.install)?;
     }
     // Renaming a link would leave the cache where it is.
     let is_linked = files::is_link(&cache);
@@ -738,6 +783,7 @@ mod tests {
         let known = [
             "config.rs",
             "disk_rows.rs",
+            "home.rs",
             "minmax_watch.rs",
             "own_names.rs",
             "subrender.rs",

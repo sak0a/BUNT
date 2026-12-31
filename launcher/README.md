@@ -143,7 +143,7 @@ theme can set is in `schema/theme.json`, by hand, with its texts in `src/strings
 
 The launcher has one look, Glass. It sets the values of `schema/looks.json` over `theme.css`, and `src/styles/glass.css` has
 the rest. A light theme (*Windows* with light apps, or a player's with dark text) gets `data-light`: solid panes and no
-photograph. Earlier versions kept a picked look in `%LOCALAPPDATA%\jaxe\themes\.look`; the file is left alone and not read.
+photograph. Earlier versions kept a picked look in `themes\.look` of the player's folder; the file is left alone and not read.
 
 ## Backgrounds
 
@@ -155,7 +155,7 @@ have only a small copy in `src/assets/backgrounds/`. Only add pictures whose lic
 
 `src/theme/palette.ts` makes the colours from the `tones` and works out how much of a picture may show before text gets
 hard to read. `pnpm test` checks that for every photograph and every setting. The downloads, the pictures of the player's
-own and the choice are in `%LOCALAPPDATA%\jaxe\backgrounds`.
+own and the choice are in `%LOCALAPPDATA%\BUNT\backgrounds`.
 
 ## Where things are
 

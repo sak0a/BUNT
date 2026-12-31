@@ -15,6 +15,20 @@ ACCOUNT = Path("0009000000000001") / ("00000000-0000-0000-0000-0000" + TITLE.low
 LIMIT = 512 << 20
 
 
+def home(local):
+    """The folder with the save profiles: BUNT's once it has `data`, Jaxe's before. crates/jaxe-core/src/home.rs."""
+    own = local / "BUNT"
+    try:
+        os.lstat(own / "data")
+        return own
+    except (FileNotFoundError, NotADirectoryError):
+        # A link to a drive that is not connected now. The old folder in its place would be the wrong one.
+        away = os.path.lexists(own) and not os.path.exists(own)
+        return own if away else local / "jaxe"
+    except OSError:
+        return own
+
+
 def container_dir(name):
     if (not re.fullmatch(r"(?:[a-zA-Z0-9_]+/)*[a-zA-Z0-9_.-]+", name)
             or len(name) > 256 or name.endswith(".") or ".." in name):
@@ -118,6 +132,6 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("archive", type=Path)
     p.add_argument("--new-profile", help="Without this option, only validate and list the slots.")
-    p.add_argument("--home", type=Path, default=Path(os.environ["LOCALAPPDATA"]) / "jaxe/save-identities")
+    p.add_argument("--home", type=Path, default=home(Path(os.environ["LOCALAPPDATA"])) / "save-identities")
     args = p.parse_args()
     print("Imported" if args.new_profile else "Available", import_save(args.archive, args.home, args.new_profile))

@@ -4,7 +4,7 @@
 pub mod stand_in;
 
 use std::io;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::{Child, Command};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
@@ -35,7 +35,7 @@ pub fn hidden(program: &Path) -> Command {
 }
 
 /// A program of Windows by its full path: a bare name would first be looked for beside this program.
-pub fn system32(name: &str) -> std::path::PathBuf {
+pub fn system32(name: &str) -> PathBuf {
     let windows = std::env::var_os("SystemRoot").unwrap_or_else(|| r"C:\Windows".into());
     Path::new(&windows).join("System32").join(name)
 }
@@ -166,6 +166,95 @@ pub fn none_runs(names: &[&str]) -> bool {
     running(names).is_empty() && wait_gone(&own, GPU_CHECK_ENDS)
 }
 
+/// Whether another launcher is open: Jaxe's, or one of BUNT that is another program than this one, such as BUNT Classic
+/// or an older version. Those know where the cache is from when they were opened.
+pub fn other_launcher() -> bool {
+    #[cfg(test)]
+    return tests::OTHER.get();
+    #[cfg(all(not(test), windows))]
+    return is_open(&list(), &windows(), std::env::current_exe().ok(), path_of);
+    #[cfg(all(not(test), not(windows)))]
+    false
+}
+
+/// `windows`: the visible ones with their processes and titles. Only those are launchers that the player can close. One
+/// that serves an assistant (`-Mcp`) has none, and asks for the place of the cache each time.
+#[cfg(any(test, windows))]
+fn is_open(
+    all: &[(u32, String)],
+    windows: &[(u32, String)],
+    own: Option<PathBuf>,
+    path_of: impl Fn(u32) -> Option<PathBuf>,
+) -> bool {
+    // The PowerShell launchers show only in the titles of their windows, `BUNT 2026.12.31.1` and `jaxe+ ...`.
+    let is_script = |title: &str| {
+        let (first, rest) = title.split_once(' ').unwrap_or((title, ""));
+        let is_name = ["bunt", "jaxe", "jaxe+"].contains(&&*first.to_ascii_lowercase());
+        is_name && rest.starts_with(|c: char| c.is_ascii_digit())
+    };
+    windows.iter().any(|(id, title)| {
+        let name = all.iter().find(|(process, _)| process == id);
+        match name.map(|(_, name)| name.to_ascii_lowercase()).as_deref() {
+            Some("jaxe-launcher.exe") => true,
+            Some("bunt.exe") => own != path_of(*id),
+            Some("powershell.exe" | "pwsh.exe") => is_script(title),
+            _ => false,
+        }
+    })
+}
+
+/// The file a process was started from.
+#[cfg(all(not(test), windows))]
+fn path_of(id: u32) -> Option<PathBuf> {
+    use windows_sys::Win32::Foundation::CloseHandle;
+    use windows_sys::Win32::System::Threading::{
+        OpenProcess, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION,
+        QueryFullProcessImageNameW,
+    };
+    let mut name = [0_u16; 1024];
+    let mut length = name.len() as u32;
+    // SAFETY: the handle is checked before use and closed once, and the name goes into a buffer of the length given.
+    let read = unsafe {
+        let process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, id);
+        if process.is_null() {
+            return None;
+        }
+        let read =
+            QueryFullProcessImageNameW(process, PROCESS_NAME_WIN32, name.as_mut_ptr(), &mut length);
+        CloseHandle(process);
+        read
+    };
+    (read != 0).then(|| String::from_utf16_lossy(&name[..length as usize]).into())
+}
+
+/// The visible windows with their processes and titles.
+#[cfg(all(not(test), windows))]
+fn windows() -> Vec<(u32, String)> {
+    use windows_sys::Win32::Foundation::{HWND, LPARAM};
+    use windows_sys::Win32::UI::WindowsAndMessaging::{
+        EnumWindows, GetWindowTextW, GetWindowThreadProcessId, IsWindowVisible,
+    };
+    use windows_sys::core::BOOL;
+
+    unsafe extern "system" fn look(window: HWND, found: LPARAM) -> BOOL {
+        let (mut owner, mut title) = (0, [0_u16; 128]);
+        // SAFETY: `window` comes from Windows, which checks it itself. `found` is the list of the caller, who waits.
+        unsafe {
+            if IsWindowVisible(window) != 0 {
+                GetWindowThreadProcessId(window, &mut owner);
+                let length = GetWindowTextW(window, title.as_mut_ptr(), title.len() as i32);
+                let title = String::from_utf16_lossy(&title[..length.max(0) as usize]);
+                (*(found as *mut Vec<(u32, String)>)).push((owner, title));
+            }
+        }
+        1
+    }
+    let mut found = vec![];
+    // SAFETY: `look` has the form Windows calls and uses `found` only before this returns.
+    unsafe { EnumWindows(Some(look), &raw mut found as LPARAM) };
+    found
+}
+
 pub fn engine_running() -> bool {
     // A game that is played, or the stand-in of another test, must not decide how a test ends.
     if cfg!(test) {
@@ -263,8 +352,13 @@ pub fn end(ids: &[u32]) {
 }
 
 #[cfg(test)]
-mod tests {
+pub mod tests {
     use super::*;
+
+    thread_local! {
+        /// What `other_launcher` says to a test.
+        pub static OTHER: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    }
 
     #[test]
     fn a_program_is_seen_while_it_runs() {
@@ -276,6 +370,38 @@ mod tests {
         assert!(running(&["no-such-program.exe"]).is_empty());
         assert!(wait_gone(&[u32::MAX - 1], Duration::ZERO));
         assert!(!wait_gone(&[std::process::id()], Duration::ZERO));
+    }
+
+    #[test]
+    fn a_launcher_is_open_while_it_has_a_window() {
+        let all = [
+            (1, "BUNT.exe"),
+            (2, "BUNT.exe"),
+            (3, "powershell.exe"),
+            (4, "jaxe-launcher.exe"),
+            (5, "explorer.exe"),
+        ];
+        let all = all.map(|(id, name)| (id, name.to_owned()));
+        let own = || Some(PathBuf::from("new/BUNT.exe"));
+        let path = |id| match id {
+            1 => own(),
+            _ => Some(PathBuf::from("old/BUNT.exe")),
+        };
+        for (windows, open) in [
+            // An older one that only serves an assistant is there, and none of its windows.
+            (&[][..], false),
+            (&[(1, "BUNT 2026.12.31.4")], false),
+            (&[(2, "BUNT 2026.12.31.3")], true),
+            (&[(3, "BUNT 2026.12.31.3")], true),
+            (&[(3, "jaxe+ 2026.12.31.3 - Game running")], true),
+            (&[(3, "BUNT"), (3, "Administrator: PowerShell")], false),
+            (&[(4, "Jaxe")], true),
+            (&[(5, "BUNT 2026")], false),
+        ] {
+            let shown = windows.iter().map(|(id, title)| (*id, (*title).to_owned()));
+            let shown: Vec<_> = shown.collect();
+            assert_eq!(is_open(&all, &shown, own(), path), open, "{windows:?}");
+        }
     }
 
     /// A program that runs for a while and is ended by the test.

@@ -5,6 +5,9 @@ pub mod cli;
 pub mod ctx;
 pub mod files;
 pub mod hardware;
+// The engine has the same rule, from the same file.
+#[path = "../../../crates/jaxe-core/src/home.rs"]
+pub mod home;
 pub mod ini;
 pub mod install;
 pub mod launch;
@@ -92,6 +95,16 @@ pub fn run() -> ExitCode {
         && scope.eq_ignore_ascii_case("Layout")
     {
         return mcp::serve::run_layout().into();
+    }
+    if let [flag] = words.as_slice()
+        && flag.eq_ignore_ascii_case("-OwnFolder")
+    {
+        return start::windowless::own_folder().into();
+    }
+    if let [flag, answer @ ..] = words.as_slice()
+        && flag.eq_ignore_ascii_case("-OwnCache")
+    {
+        return start::windowless::own_cache(answer.first().map(String::as_str)).into();
     }
     if let Some(level) = cli::mcp(&words) {
         return mcp::serve::run(level).into();

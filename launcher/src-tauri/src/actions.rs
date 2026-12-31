@@ -85,8 +85,9 @@ macro_rules! areas {
 }
 
 // Hardware first: the others need it.
-// In the order they begin and refresh: first an install that is half of an update, then what others build on.
+// In the order they begin and refresh: first an install that is half of an update, then the folder of the
+// saves, then what others build on.
 areas!(
-    updates, hardware, start, launch, play, fixes, addons, neural, saves, shaders, transfer,
+    updates, saves, hardware, start, launch, play, fixes, addons, neural, shaders, transfer,
     controls, tune, reports, themes, backdrops, mcp,
 );

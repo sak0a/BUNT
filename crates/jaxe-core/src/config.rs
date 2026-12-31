@@ -55,14 +55,17 @@ fn subdir(root: &Path, sub: &str) -> Result<PathBuf> {
     Ok(dir)
 }
 
-/// `%LOCALAPPDATA%/jaxe/<name>` (elsewhere the XDG or home cache).
+/// Where [`crate::home`] says it is, below `%LOCALAPPDATA%` (elsewhere the XDG or home cache).
 fn default_dir(name: &str) -> Result<PathBuf> {
     let base = std::env::var_os("LOCALAPPDATA")
         .or_else(|| std::env::var_os("XDG_CACHE_HOME"))
         .map(PathBuf::from)
         .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".cache")))
         .context("cannot determine a user directory; set JAXE_CACHE_DIR and JAXE_DATA_DIR")?;
-    Ok(base.join("jaxe").join(name))
+    Ok(match name {
+        "cache" => crate::home::cache(&base),
+        _ => crate::home::home(&base).join(name),
+    })
 }
 
 /// Next-start choice for the title's recording threads. Separate from shader preloading.

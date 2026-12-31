@@ -362,7 +362,6 @@ msg.viseConflict|VISE wurde \u00fcbersprungen. BUNT konnte bin\\{0} nicht \u00fc
 msg.shaderOffer|Die Shader-Einstellungen haben sich ge\u00e4ndert. Bekannte Shader jetzt vorbereiten, um Ruckler zu verringern? Andernfalls bereitet das Spiel sie bei Bedarf vor.
 msg.shaderReset|Der gesamte Cache wurde unter {0} gesichert. Das Spiel baut ihn bei Bedarf neu auf. Der n\u00e4chste Start kann l\u00e4nger dauern.
 tool.Shader Cache Folder|Shader-Cache-Ordner
-tooldesc.Shader Cache Folder|Verschiebt den gesamten Cache samt Shadern und dekodierten Spieldaten ohne erneutes Kompilieren auf ein anderes Laufwerk. Der Standardordner ist %LOCALAPPDATA%\\jaxe\\cache.
 msg.cacheOverlap|W\u00e4hle einen separaten Ordner. Keiner der beiden Cache-Ordner darf den anderen enthalten.
 msg.pickCache|W\u00e4hle einen Ordner f\u00fcr den BUNT-Cache. Der aktuelle Ordner ist {0}.
 msg.cacheMoved|Der BUNT-Cache liegt jetzt in {0}.

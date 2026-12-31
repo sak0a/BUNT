@@ -635,6 +635,61 @@ fn a_folder_with_spaces_and_quotes_stays_one_argument() {
     assert_eq!(args.lines().nth(1), dir.join("Game.exe").to_str());
 }
 
+/// Another launcher ends its copy between the plan of a start and the start. The game would save to the old folder.
+#[test]
+fn a_start_with_the_folder_from_before_does_not_go_on() {
+    let test = place("start-moved");
+    recorder(&test, 0);
+    let ui = Script::default();
+    let begin = || launch(&test, &ui, &How::new(Run::Play)).unwrap().unwrap();
+    let before = begin();
+    fs::create_dir_all(test.dir().join("local/BUNT/data")).unwrap();
+    let moved = crate::text!("saves.homeMoved").into();
+    assert_eq!(before.go(&test.ctx, &ui).err(), Some(moved));
+    let ran = test.dir().join("game/env.txt");
+    assert!(!ran.exists(), "no game ran");
+    let mut started = begin().go(&test.ctx, &ui).unwrap();
+    assert!(started.child.wait().unwrap().success() && ran.exists());
+}
+
+/// Once both the saves and the cache have moved, a start names nothing in Jaxe's folder to the engine, and changes
+/// nothing there. The rest of what the window does is in `shaders/own/tests.rs`.
+#[test]
+fn a_start_after_the_move_leaves_jaxes_folder_alone() {
+    let test = place("start-own");
+    recorder(&test, 0);
+    let title = "local/BUNT/data/AB12";
+    for (file, text) in [
+        (&*format!("{title}/settings.ini"), FILE),
+        ("local/BUNT/own-cache.txt", ""),
+        ("local/jaxe/cache/pipelines/drawn-pipelines.txt", "theirs"),
+        ("local/jaxe/bindings.ini", "theirs"),
+    ] {
+        test.file(file, text);
+    }
+    let jaxe = test.dir().join("local/jaxe");
+    let before = crate::saves::tests::content(&jaxe);
+    let ui = Script::default();
+    crate::shaders::initialize_cache(&test.ctx, &ui).unwrap();
+    let launch = launch(&test, &ui, &How::new(Run::Play)).unwrap().unwrap();
+    let mut started = launch.go(&test.ctx, &ui).unwrap();
+    assert!(started.child.wait().unwrap().success());
+    let env = fs::read_to_string(test.dir().join("game/env.txt")).unwrap();
+    let own = test.dir().join("local/BUNT");
+    for (name, folder) in [("JAXE_CACHE_DIR", "cache"), ("JAXE_DATA_DIR", "data")] {
+        let line = format!("{name}={}", own.join(folder).display());
+        assert!(env.lines().any(|found| found == line), "{line}: {env}");
+    }
+    let path = jaxe.display().to_string();
+    assert!(!env.contains(&path), "{env}");
+    assert_eq!(crate::saves::tests::content(&jaxe), before);
+    let settings = fs::read_to_string(test.dir().join(title).join("settings.ini")).unwrap();
+    assert_ne!(
+        settings, FILE,
+        "BUNT's own settings are the ones that are used"
+    );
+}
+
 #[test]
 fn an_engine_that_cannot_start_is_told_and_noted() {
     let test = place("start-broken");

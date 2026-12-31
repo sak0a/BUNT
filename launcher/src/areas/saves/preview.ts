@@ -23,6 +23,13 @@ const auto = story("SARC0015", "(Autosave) Company Cars", 70.3, "2026-12-24 19:3
 const first = story("SARC0001", "Gone Fishing", 3, "2026-12-20 16:12");
 const others: Sources["items"] = [
   {
+    name: "Jaxe: Default",
+    date: "2026-12-23 23:40:18",
+    slots: "SARC0001, SARC0015",
+    story: [first, story("SARC0015", "(Autosave) Gone Fishing", 3, "2026-12-23 23:40")],
+    path: `${data}\\Local\\jaxe\\data\\7952987A\\saves`,
+  },
+  {
     name: "ReVIctory",
     date: "2026-12-21 22:14:06",
     slots: "SARC0001, SARC0002, SARC0015",
@@ -93,10 +100,13 @@ export const preview: PreviewArea = {
     },
     import: ({ item }: { item: number }, world) =>
       world.job("saves.import", async (stage) => {
-        const { path } = (restoring ? backups : others)[item]!;
-        if (await yes(stage, text(restoring ? "save.restoreConfirm" : "save.importConfirm", path))) await bring(stage, restoring ? "saves.restored" : "saves.imported");
+        const { name, path } = (restoring ? backups : others)[item]!;
+        const own = profiles.find((p) => p.id === active)!.name;
+        const question = restoring ? text("save.restoreConfirm", path) : text("save.importInto", own, `${String(name)} (${path})`);
+        if (await yes(stage, question)) await bring(stage, restoring ? "saves.restored" : "saves.imported");
       }),
-    browse: importing("saves.browse", text("save.importConfirm", "C:\\Games\\Saves")),
+    takeNewer: importing("saves.takeNewer", text("save.importInto", "Default", `Jaxe: Default (${others[0]!.path})`)),
+    browse: importing("saves.browse", text("save.importInto", "Default", "C:\\Games\\Saves")),
     folder: importing("saves.folder"),
     file: importing("saves.file"),
     preset: importing("saves.preset", text("saves.presetConfirm", "Story 70 percent")),

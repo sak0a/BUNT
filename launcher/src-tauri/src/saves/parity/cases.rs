@@ -3,7 +3,7 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use super::super::tests::{TITLE, account_in, manifest, put, same_names, slot, zip_of};
+use super::super::tests::{MADE, TITLE, account_in, manifest, put, same_names, slot, zip_of};
 use crate::testing::link;
 
 pub const FIRST: &str = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
@@ -599,6 +599,67 @@ pub fn cases() -> Vec<Case> {
                 broken(&account_in(&d.join("half/saves")), "SARC0001", 1);
             },
             &["sources"],
+        ),
+        case(
+            "own-folder",
+            |d| {
+                // Twins of the profiles in BUNT and Jaxe. Another one is Jaxe's alone.
+                for (shared, version) in [("local/BUNT", 5), ("local/jaxe", 6)] {
+                    let ids = d.join(shared).join("save-identities");
+                    let first = ids.join(FIRST);
+                    put(first.join("name.txt"), "First");
+                    let folders = [d.join(shared), first];
+                    for (folder, slots) in folders
+                        .iter()
+                        .zip([["SARC0001", "Player"], ["SARC0002", "SARC0003"]])
+                    {
+                        let saves = folder.join("data").join(TITLE).join("saves");
+                        for name in slots {
+                            slot(&account_in(&saves), name, version, shared);
+                        }
+                    }
+                }
+                let second = d.join("local/jaxe/save-identities").join(SECOND);
+                put(second.join("name.txt"), "Second");
+                let saves = second.join("data").join(TITLE).join("saves");
+                slot(&account_in(&saves), "SARC0004", 9, "only there");
+                // What was there at the copy. The time of the default profile's is one second off, as on some drives.
+                let lines = [
+                    "other line".to_owned(),
+                    format!("{SECOND} {TITLE} 5"),
+                    format!("default {TITLE} {}", (MADE + 5) * 1000),
+                ];
+                put(d.join("local/BUNT/data/jaxe-saves.txt"), lines.join("\r\n"));
+            },
+            &[
+                "sources",
+                "newer",
+                "select aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "sources",
+                "newer",
+                "import @/local/jaxe/save-identities/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/data/7952987A/saves",
+                "newer",
+                "backup",
+                "new Third",
+                "backup",
+                "reset-game",
+                "select default",
+                "backup",
+                "restore-newest",
+                "seen",
+                "newer",
+                "runs yes",
+                "newer",
+            ],
+        ),
+        case("no-own-folder", both, &["newer"]),
+        case(
+            "one-folder-for-both",
+            |d| {
+                mine(d);
+                link(&d.join("local/jaxe"), &d.join("local/BUNT"));
+            },
+            &["newer"],
         ),
         case(
             "reset-game",

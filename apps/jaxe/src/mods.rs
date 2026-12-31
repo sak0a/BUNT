@@ -4,7 +4,7 @@
 //!   before the D3D12 device or Streamline initializes, unlocking DLSS Frame Generation / MFG
 //!   on RTX 30-series GPUs.
 //! - Built-in `mods\` loader: loads every `.dll` / `.asi` in `<jaxe-root>\mods`, `<exe-dir>\mods`,
-//!   and `%LOCALAPPDATA%\jaxe\mods` (deduplicated by filename). Set `JAXE_NO_MODS=1` to disable.
+//!   and `mods` in `jaxe_core::home` (deduplicated by filename). Set `JAXE_NO_MODS=1` to disable.
 
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
@@ -63,7 +63,7 @@ fn find_mfg_dll() -> Option<PathBuf> {
         }
     }
     if let Some(local) = std::env::var_os("LOCALAPPDATA").map(PathBuf::from) {
-        candidates.push(local.join("jaxe").join("mfg").join("winmm.dll"));
+        candidates.push(jaxe_core::home::home(&local).join("mfg").join("winmm.dll"));
     }
     candidates.into_iter().find(|p| p.is_file())
 }
@@ -73,7 +73,7 @@ pub fn load_mfg() {
     let Some(dll) = find_mfg_dll() else {
         if std::env::var("JAXE_MFG_UNLOCKER").is_ok_and(|v| v.trim() == "1") {
             tracing::warn!(
-                "JAXE_MFG_UNLOCKER=1 set, but winmm.dll was not found in mfg\\ or %LOCALAPPDATA%\\jaxe\\mfg\\"
+                "JAXE_MFG_UNLOCKER=1 set, but winmm.dll was not found in mfg\\ or %LOCALAPPDATA%\\BUNT\\mfg\\"
             );
         }
         return;
@@ -94,7 +94,7 @@ pub fn load_mfg() {
     }
 }
 
-/// Loads `.dll` and `.asi` mods from `<jaxe-root>\mods`, `<exe-dir>\mods`, and `%LOCALAPPDATA%\jaxe\mods`.
+/// Loads `.dll` and `.asi` mods from `<jaxe-root>\mods`, `<exe-dir>\mods`, and `mods` in `jaxe_core::home`.
 pub fn load_mods() {
     if std::env::var("JAXE_NO_MODS").is_ok_and(|v| v.trim() == "1") {
         return;
@@ -109,7 +109,7 @@ pub fn load_mods() {
         }
     }
     if let Some(local) = std::env::var_os("LOCALAPPDATA").map(PathBuf::from) {
-        dirs.push(local.join("jaxe").join("mods"));
+        dirs.push(jaxe_core::home::home(&local).join("mods"));
     }
 
     let mut seen_names: HashSet<String> = HashSet::new();

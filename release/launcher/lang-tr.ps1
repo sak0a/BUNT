@@ -368,7 +368,6 @@ msg.viseConflict|VISE atland\u0131. BUNT bin\\{0} dosyas\u0131n\u0131 do\u011fru
 msg.shaderOffer|Shader ayarlar\u0131 de\u011fi\u015fti. Tak\u0131lmalar\u0131 azaltmak i\u00e7in bilinen shader\u2019lar \u015fimdi haz\u0131rlans\u0131n m\u0131? Bu ad\u0131m\u0131 atlarsan\u0131z oyun gerekti\u011finde haz\u0131rlar.
 msg.shaderReset|T\u00fcm \u00f6nbellek {0} konumuna yedeklendi. Oyun gerekti\u011finde \u00f6nbelle\u011fi yeniden olu\u015fturacak. Bir sonraki a\u00e7\u0131l\u0131\u015f daha uzun s\u00fcrebilir.
 tool.Shader Cache Folder|Shader \u00d6nbelle\u011fi
-tooldesc.Shader Cache Folder|Shader'lar ve kodu \u00e7\u00f6z\u00fclm\u00fc\u015f oyun verileri dahil t\u00fcm \u00f6nbelle\u011fi yeniden derlemeden ba\u015fka bir s\u00fcr\u00fcc\u00fcye ta\u015f\u0131r. Varsay\u0131lan klas\u00f6r %LOCALAPPDATA%\\jaxe\\cache.
 msg.cacheOverlap|Ayr\u0131 bir klas\u00f6r se\u00e7in. \u00d6nbellek klas\u00f6rleri birbirinin i\u00e7inde olamaz.
 msg.pickCache|BUNT \u00f6nbelle\u011fi i\u00e7in bir klas\u00f6r se\u00e7. Ge\u00e7erli klas\u00f6r {0}.
 msg.cacheMoved|BUNT \u00f6nbelle\u011fi art\u0131k {0} konumunda.
@@ -1123,7 +1122,6 @@ save.slots|Yuvalar
 save.browse|G\u00f6z at...
 save.folder|Kurulum, veri veya kay\u0131t klas\u00f6r\u00fcn\u00fc se\u00e7
 save.restoreConfirm|{0} konumundaki yedek geri y\u00fcklensin mi? Mevcut t\u00fcm kay\u0131t yuvalar\u0131 yedeklenip de\u011fi\u015ftirilecek. Devam etmeden \u00f6nce iki oyunu da kapat.
-save.importConfirm|{0} konumundaki kay\u0131tlar i\u00e7e aktar\u0131ls\u0131n m\u0131? Mevcut t\u00fcm kay\u0131t yuvalar\u0131 yedeklenip de\u011fi\u015ftirilecek. Devam etmeden \u00f6nce iki oyunu da kapat.
 release.timeout|\u0130stek zaman a\u015f\u0131m\u0131na u\u011frad\u0131.
 release.failed|GitHub s\u00fcr\u00fcmleri y\u00fcklenemedi. {0}
 release.title|BUNT s\u00fcr\u00fcm\u00fcn\u00fc de\u011fi\u015ftir
