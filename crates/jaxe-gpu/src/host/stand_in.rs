@@ -322,6 +322,8 @@ static LIST: std::sync::LazyLock<Large> = std::sync::LazyLock::new(|| {
         let base = &raw mut (*table).base__.base__.base__.base__.base__.base__.base__;
         (*base).Close = list_close;
         (*base).Reset = list_reset;
+        (*base).ResourceBarrier = list_waits;
+        (*table).base__.base__.base__.BuildRaytracingAccelerationStructure = list_builds;
         (*table).Barrier = list_barrier;
     }
     methods
@@ -339,6 +341,7 @@ static DEVICE: std::sync::LazyLock<Large> = std::sync::LazyLock::new(|| {
     unsafe {
         (*table).base__.base__.base__.base__.CreateCommandList = create_list;
         (*table).base__.base__.base__.base__.GetDeviceRemovedReason = there;
+        (*table).base__.base__.base__.base__.CreateShaderResourceView = create_view;
         (*table).CreateCommandList1 = create_closed_list;
     }
     methods
@@ -354,6 +357,49 @@ unsafe extern "system" fn list_reset(this: *mut c_void, _: *mut c_void, _: *mut 
     list.globals.lock().unwrap().clear();
     list.textures.lock().unwrap().clear();
     S_OK
+}
+
+/// The addresses of the ray tracing structures that views were made of, each with its slot.
+static STRUCTURE_VIEWS: Mutex<Vec<(usize, u64)>> = Mutex::new(Vec::new());
+
+unsafe extern "system" fn create_view(
+    _: *mut c_void,
+    _: *mut c_void,
+    desc: *const D3D12_SHADER_RESOURCE_VIEW_DESC,
+    at: D3D12_CPU_DESCRIPTOR_HANDLE,
+) {
+    // SAFETY: the caller's description, whose kind says which of the union it is.
+    unsafe {
+        let desc = &*desc;
+        if desc.ViewDimension == D3D12_SRV_DIMENSION_RAYTRACING_ACCELERATION_STRUCTURE {
+            let of = desc.Anonymous.RaytracingAccelerationStructure.Location;
+            STRUCTURE_VIEWS.lock().unwrap().push((at.ptr, of));
+        }
+    }
+}
+
+pub(crate) fn structure_views() -> Vec<(usize, u64)> {
+    STRUCTURE_VIEWS.lock().unwrap().clone()
+}
+
+unsafe extern "system" fn list_waits(_: *mut c_void, _: u32, _: *const D3D12_RESOURCE_BARRIER) {}
+
+/// The ray tracing structures recorded: the list, the address built at and the instances.
+static BUILDS: Mutex<Vec<(usize, u64, u32)>> = Mutex::new(Vec::new());
+
+unsafe extern "system" fn list_builds(
+    this: *mut c_void,
+    desc: *const D3D12_BUILD_RAYTRACING_ACCELERATION_STRUCTURE_DESC,
+    _: u32,
+    _: *const D3D12_RAYTRACING_ACCELERATION_STRUCTURE_POSTBUILD_INFO_DESC,
+) {
+    // SAFETY: the caller's description.
+    let desc = unsafe { &*desc };
+    BUILDS.lock().unwrap().push((this as usize, desc.DestAccelerationStructureData, desc.Inputs.NumDescs));
+}
+
+pub(crate) fn builds() -> Vec<(usize, u64, u32)> {
+    BUILDS.lock().unwrap().clone()
 }
 
 unsafe extern "system" fn list_barrier(this: *mut c_void, n: u32, groups: *const D3D12_BARRIER_GROUP) {
