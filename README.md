@@ -190,7 +190,7 @@ In **System → Diagnostics → Advanced switches**, open the switch list and ty
 | <kbd>F1</kbd> | Cycle through full stats, compact stats, the one-line strip, transparent FPS and hidden. |
 | <kbd>Ctrl</kbd> + <kbd>F1</kbd> | Mark a problem in the run log, even with the performance panel hidden. |
 | <kbd>Shift</kbd> + <kbd>2</kbd> | Copy the current frame to the clipboard, including visible panels. |
-| <kbd>Print Screen</kbd> | Save a full-resolution PNG to `screenshots` in the launcher directory. Enabled by default while the game has focus. Set `JAXE_SCREENSHOTS` to choose another folder. |
+| <kbd>Print Screen</kbd> | Save a full-resolution PNG to `screenshots` in the launcher directory. Enabled by default while the game has focus. Set `JAXE_SCREENSHOTS` to choose another folder. Photos saved in Photo Mode go there too. |
 | <kbd>V</kbd> | Cycle camera distances. Tap once in first person to return to third person. |
 | <kbd>F8</kbd> | With native mouse controls, cycle driving camera auto-centering through Auto, Off and On. The new mode appears for two seconds. |
 | <kbd>F11</kbd> | Toggle mouse capture. |
