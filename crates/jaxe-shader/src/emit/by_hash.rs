@@ -455,7 +455,7 @@ fn code_rules_for(len: usize, fnv: u64) -> impl Iterator<Item = &'static Code> {
         .chain(LOW_LIGHT_HISTORY)
         .chain(lod_fades().map(|(_, code)| code))
         .chain(solid_cables())
-        .chain(if crate::native::nvidia_4gb() { NVIDIA_TILES } else { &[] })
+        .chain(if nvidia_shadow_tiles() { NVIDIA_TILES } else { &[] })
         .chain(if fog_enabled() { FOG_CODE } else { &[] })
         .chain(fog_fix::history(len, fnv))
         .chain(sun_tiles::rules(len, fnv))
@@ -1064,7 +1064,7 @@ pub(super) fn stripped_gone(c: &Container) -> bool {
 }
 
 fn stripped_gone_of(h: u64) -> bool {
-    STRIPPED_GONE.contains(&h) || (crate::native::nvidia_4gb() && NVIDIA_SHADOW_HALVES.contains(&h))
+    STRIPPED_GONE.contains(&h) || (nvidia_shadow_tiles() && NVIDIA_SHADOW_HALVES.contains(&h))
 }
 
 /// The hash `c` is known by, as a number (its 16 hex digits).
@@ -1087,8 +1087,15 @@ pub(super) fn rule(c: &Container) -> Option<Rule> {
 const NVIDIA_SHADOW_PAIRS: &[u64] = include!("by_hash/nvidia_shadow_pairs.rs");
 const NVIDIA_SHADOW_HALVES: &[u64] = include!("by_hash/nvidia_shadow_halves.rs");
 
+/// Whether the tiled shadow programs take the forms made for NVIDIA cards
+/// ([`crate::native::nvidia::SHADOW_TILES`]): their keys hold the form each one takes.
+fn nvidia_shadow_tiles() -> bool {
+    use crate::native::nvidia;
+    nvidia::on(nvidia::SHADOW_TILES)
+}
+
 fn rule_of(h: u64) -> Option<Rule> {
-    if crate::native::nvidia_4gb() {
+    if nvidia_shadow_tiles() {
         if NVIDIA_SHADOW_PAIRS.contains(&h) {
             return Some(Rule::LanePairs);
         }
@@ -1594,7 +1601,7 @@ pub(super) fn road_gradients(hash: u64) -> bool {
 }
 
 #[test]
-fn nvidia_4gb_changes_only_named_shadow_and_cable_programs() {
+fn nvidia_changes_only_named_shadow_programs_and_its_4gb_trial_only_cables() {
     // Translation settings are process-wide. Keep other tests on the default host.
     if std::env::var_os("TEST_NV4_CHILD").is_none() {
         let status = std::process::Command::new(std::env::current_exe().unwrap())
@@ -1607,8 +1614,10 @@ fn nvidia_4gb_changes_only_named_shadow_and_cable_programs() {
     }
     let keyed = |len, fnv| feed_code(&mut Feed(blake3::Hasher::new()), len, fnv);
     super::set_host_max_wave(32);
-    for active in [false, true, false] {
-        crate::native::set_nvidia_4gb(active);
+    for (active, trial) in [(false, false), (true, false), (true, true), (false, true)] {
+        use crate::native::nvidia;
+        nvidia::set(if active { nvidia::SHADOW_TILES } else { !nvidia::SHADOW_TILES });
+        crate::native::set_nvidia_4gb(trial);
         for &hash in NVIDIA_SHADOW_PAIRS {
             assert_eq!(rule_of(hash), active.then_some(Rule::LanePairs));
         }
@@ -1616,10 +1625,11 @@ fn nvidia_4gb_changes_only_named_shadow_and_cable_programs() {
             assert_eq!(rule_of(hash), (!active).then_some(Rule::LanePairs));
             assert_eq!(stripped_gone_of(hash), active);
         }
-        for rule in NVIDIA_TILES.iter().chain(SOLID_CABLES) {
+        let shadows = NVIDIA_TILES.iter().map(|r| (r, active));
+        for (rule, on) in shadows.chain(SOLID_CABLES.iter().map(|r| (r, trial))) {
             assert_eq!(rule.to - rule.from, rule.words.len() * 4);
             assert!(rule.to <= rule.len);
-            assert_eq!(keyed(rule.len, rule.fnv), active);
+            assert_eq!(keyed(rule.len, rule.fnv), on);
             assert!(!keyed(rule.len + 4, rule.fnv));
         }
     }

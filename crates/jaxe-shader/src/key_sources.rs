@@ -41,11 +41,11 @@ struct Kept {
 
 // The texts checked, for the files both tables name.
 const LIB: u64 = 0xc1d6_4edb_4617_76ed;
-const NATIVE: u64 = 0xc451_a7e3_c34f_1464;
+const NATIVE: u64 = 0x73a0_044d_637c_e303;
 const LOWER: u64 = 0x8320_257c_2374_2e0f;
 const MOD: u64 = 0xa406_31f9_8b6d_e359;
 const OPT: u64 = 0x0283_602e_c721_7a1d;
-const BY_HASH: u64 = 0x2ca7_9b2c_c783_dec8;
+const BY_HASH: u64 = 0x1949_2cad_7fde_6d3c;
 // And of their texts in v2026.12.31.5.
 const LIB_31_5: u64 = 0xdafa_47f0_acad_a5c1;
 const NATIVE_31_5: u64 = 0x338e_e8da_13e3_03e3;
@@ -106,7 +106,7 @@ const KEPT: &[Kept] = &[
         upstream: include_str!("../key-sources/v2026.12.18.7/native.rs.txt"),
         upstream_fnv: 0xb95622a16e5d0c34,
     },
-    // NVIDIA 4 GB uses the existing per-program keys for lane pairing, stripped
+    // NVIDIA cards use the existing per-program keys for lane pairing, stripped
     // halves and feed_code. Neither the host selector nor tests alter other programs.
     // RX 6000 quad edges and glass optimization: rules_for includes each
     // trial's source only for selected programs.

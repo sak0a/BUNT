@@ -24,6 +24,10 @@ const MENDS: &[Mend] = &[
     // Dark flickering boxes of 16 x 16 pixels in the sun: seen on an RTX 3050 Laptop, driver
     // 621.01, and gone in the game with it (Jaxe 9327d52c).
     Mend { bit: nvidia::SPLIT_LOOPS, switch: "JAXE_NVIDIA_SPLIT_LOOPS" },
+    // Stair steps of 16 x 16 pixels in the sun's shadows: LARP #2549 on an RTX 4070 SUPER, Bandaid
+    // on RTX 40 and 50. Whole dark tiles: ghostx #432. On the RTX 3050 the picture stayed right
+    // with these forms, but nobody compared it with and without.
+    Mend { bit: nvidia::SHADOW_TILES, switch: "JAXE_NVIDIA_SHADOW_PAIRS" },
 ];
 
 /// Whether `value`, a switch's, says off.
@@ -58,7 +62,7 @@ pub(crate) fn init(vendor: u32) {
 mod tests {
     use super::*;
 
-    const ON_ALL: u32 = nvidia::USER_ZERO | nvidia::SPLIT_LOOPS;
+    const ON_ALL: u32 = nvidia::USER_ZERO | nvidia::SPLIT_LOOPS | nvidia::SHADOW_TILES;
 
     #[test]
     fn only_an_nvidia_card_gets_the_mends() {

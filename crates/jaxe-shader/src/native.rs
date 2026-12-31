@@ -1001,6 +1001,13 @@ pub mod nvidia {
     /// of 16 x 16 pixels in the sun). (Jaxe 9327d52c.)
     pub const SPLIT_LOOPS: u32 = 2;
 
+    /// The tiled sun and lamp shadow programs that pass values between the lanes of a console wave
+    /// run in other forms: eleven with two console lanes to a host thread, not in halves (those
+    /// left stair steps of 16 x 16 pixels where tiles meet), and five in halves, as in pairs they
+    /// need more registers than the card has and left whole tiles dark
+    /// (`emit/by_hash/nvidia_shadow_pairs.rs`, `nvidia_shadow_halves.rs`, `nvidia_tiles.rs`).
+    pub const SHADOW_TILES: u32 = 4;
+
     /// `RootType::Other` code of a user-data dword the host sets to 0. With [`USER_ZERO`] every
     /// other user-data read of a graphics program adds it to its row, so that the driver cannot
     /// know the row when it compiles the program. NVIDIA's drivers (seen on generations 20 to 50,
