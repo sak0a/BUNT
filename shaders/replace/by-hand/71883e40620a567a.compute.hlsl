@@ -12,6 +12,8 @@
 // - Reflections at the screen's full size: a group then reads 12 x 12 of their texels, not 8 x 8, as this
 //   engine's change of the title's program has it (`by_hash/reflection_code.rs`). Coroq's text has 8 x 8.
 // - The rows of constants are read once.
+// - Halves are rounded to the nearest (F16). Coroq's text leaves that to f32tof16, which cuts off on a Radeon: on an
+//   RX 9070 XT 698,977 of 1,680,840 values of light differed from the title's then.
 // - It asks for the console's 64 lanes, one wave a group. Nothing counts on it but that four lanes in a row
 //   are four points in a square (ANY_WAVE leaves it out, for tests on a device of other widths).
 //
@@ -75,7 +77,16 @@ static float4 pastRow[30];
 // size, 12 where they are its size.
 #define SIDE 12
 
-float F16(float x) { return f16tof32(f32tof16(x)); }
+// The nearest value a half holds, of two as near the even one, as the console's program rounds. The card's own
+// conversion (f32tof16) may cut off what is over, and AMD's does. For 0 and from 2^-14 up to 65504.
+float F16(float x)
+{
+    uint bits = asuint(x);
+    return asfloat((bits + 0xfff + ((bits >> 13) & 1)) & 0xffffe000);
+}
+
+// The same for what can be smaller, but not negative: below 2^-14 a half goes in steps of 2^-24.
+float F16Small(float x) { return x < asfloat(0x38800000) ? round(x * 16777216.0) * asfloat(0x33800000) : F16(x); }
 
 float3 Open(float3 texel)
 {
@@ -262,7 +273,8 @@ void main(uint3 group : SV_GroupID, uint index : SV_GroupIndex)
         float3 c = colourTex.Load(int3(spot, 0)).xyz;
         c = Toned(select(and(plain, !(abs(deep) > 0.0)), 0.0, c), light.x, white);
         bool some = any(abs(c) > 0.0);
-        uint place = f32tof16(float(spot.y)) << 16 | f32tof16(float(spot.x));
+        // (Past 2048 a half holds every second number only. What F16 gives, f32tof16 packs as it is.)
+        uint place = f32tof16(F16(float(spot.y))) << 16 | f32tof16(F16(float(spot.x)));
         place = some ? place : isnan(c.x) ? BROKEN : EMPTY;
         cells[cell.x * SIDE + cell.y] = float4(select(some, c, 0.0), asfloat(place));
     }
@@ -416,9 +428,9 @@ void main(uint3 group : SV_GroupID, uint index : SV_GroupIndex)
         float dn = mad(n.z, pastN.z, mad(n.x, pastN.x, n.y * pastN.y));
         float r1 = saturate(-50.0 * (abs(rough - pastN.w) + asfloat(0xbca3d70a)));
         float r2 = saturate(asfloat(0x42c8000d) * (dn + asfloat(0xbf7d70a4)));
-        float conf = F16(r1 * r2);
-        float c1 = F16(saturate(((best + asfloat(0xbd4ccccd)) + saturate(5.0 * rough)) * asfloat(0x3f86bca2)));
-        conf = dist != 10000.0 ? F16(Odd(c1 * F16(1.0 - conf), conf)) : conf;
+        float conf = F16Small(r1 * r2);
+        float c1 = F16Small(saturate(((best + asfloat(0xbd4ccccd)) + saturate(5.0 * rough)) * asfloat(0x3f86bca2)));
+        conf = dist != 10000.0 ? F16Small(Odd(c1 * F16(1.0 - conf), conf)) : conf;
         conf = straight ? conf : 1.0;
 
         float t = white == 0.0 ? 0.0 : white * S.x;
