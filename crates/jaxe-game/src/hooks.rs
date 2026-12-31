@@ -903,6 +903,38 @@ pub struct RenderPhases {
     pub id: usize,
     /// Our names for the numbers we know.
     pub names: &'static [(u32, &'static str)],
+    pub beside: Beside,
+}
+
+/// Which render phases record dispatches for the title's compute queues,
+/// and so need the second context of their recording thread. From
+/// recompdev's tequila, `native/crates/larp-game/src/subrender.rs` at
+/// 0af9f97c (GPL-3.0-or-later), for the same executable, there after
+/// larp-nerr. Phases go by the function in their record.
+#[derive(Debug, Clone, Copy)]
+pub struct Beside {
+    /// The offset of that function in a phase's record.
+    pub record: usize,
+    /// Two words of the kinds of work that may leave the graphics queue, a
+    /// bit each: for the frame that is prepared and the one recorded.
+    pub kinds: usize,
+    /// Functions that never do, in ascending order: whatever they call
+    /// takes the second context only after it asked whether there is one.
+    pub never: &'static [usize],
+    /// The others, in ascending order, with the kinds they do it for. One
+    /// in neither list is taken to need it always.
+    pub uses: &'static [(usize, u32)],
+}
+
+impl Beside {
+    /// Whether the phase of `function` needs it while `kinds` may go.
+    /// `None`: the function is in neither list.
+    pub fn needs(&self, function: usize, kinds: u32) -> Option<bool> {
+        match self.uses.binary_search_by_key(&function, |u| u.0) {
+            Ok(i) => Some(self.uses[i].1 & kinds != 0),
+            Err(_) => self.never.binary_search(&function).is_ok().then_some(false),
+        }
+    }
 }
 
 /// The title's statements that a range of its graphics heap (regions R2 to
@@ -1783,6 +1815,34 @@ const HOOKS: &[Hooks] = &[Hooks {
             (79, "g-buffer, hair"),
             (82, "g-buffer, last"),
         ],
+        beside: Beside {
+            record: 8,
+            kinds: 0x76B_8FE0,
+            never: &[
+                0x28_0000, 0x44_13B0, 0x48_D680, 0x48_D6B0, 0x4A_DB60, 0x52_7B80, 0x55_7A90, 0x65_2950,
+                0x65_7280, 0x7E_5BE0, 0x7E_8BF0, 0x82_F3A0, 0x8D_8210, 0x8E_8EB0, 0x96_A610, 0x98_6AE0,
+                0x9A_D240, 0xC4_B6C0, 0xD0_1B10, 0xD6_06A0, 0xD8_5520, 0xD8_B440, 0xDB_6500, 0xDC_0120,
+                0xDC_05C0, 0xE5_0C80, 0xEC_9F30, 0xF0_8D20, 0xF2_3EA0, 0xFC_5720, 0xFD_2D80, 0xFD_AAD0,
+                0x115_44B0, 0x119_1BF0, 0x11C_E190, 0x122_D9C0, 0x12E_2BB0, 0x132_B9A0, 0x135_3D40,
+                0x200_9790, 0x224_6990, 0x224_6A40, 0x329_7500, 0x329_7510, 0x329_7520, 0x329_7530,
+                0x329_7540, 0x329_7550, 0x329_7560, 0x329_7570, 0x329_7580, 0x329_7590, 0x329_75A0,
+                0x329_75B0, 0x329_75C0, 0x329_9F90, 0x329_C020, 0x329_D910, 0x32B_9E50,
+            ],
+            uses: &[
+                (0x47_DF60, 0x2),
+                (0x6B_6700, 0x4),
+                (0x93_CD10, 0x40),
+                (0xA8_DD00, 0x200),
+                (0xC0_2530, 0x3900),
+                (0xC4_CE50, 0x205),
+                (0xCE_F7E0, 0x3B00),
+                (0xD2_99F0, 0x4),
+                (0xD3_AC60, 0x40A0),
+                (0x125_8AD0, 0x4600),
+                (0x130_4DD0, 0x400),
+                (0x15B_4AA0, 0x820C),
+            ],
+        },
     }),
     global_tables: Some(GlobalTables {
         // Each begins with four pushes (r15, r14, r13, r12).
@@ -2886,5 +2946,19 @@ mod weather_tests {
             i32::from_le_bytes(w.get_prev_day_pattern.entry[5..9].try_into().unwrap()) as isize;
         let target = (w.get_prev_day_pattern.rva + 9).wrapping_add_signed(disp);
         assert_eq!(target, w.globals.weather_sets_ptr);
+    }
+
+    /// Every function is in one list at most, and both can be searched.
+    #[test]
+    fn phases_need_a_second_context_for_the_kinds_that_may_go() {
+        let t = hooks("b99f876b74d4a77f03af5f878223b27bd647b5c35a79d5decd9f716504239e93").unwrap().render_phases.unwrap().beside;
+        assert!(t.never.is_sorted_by(|a, b| a < b) && t.uses.is_sorted_by(|a, b| a.0 < b.0));
+        assert!(t.uses.iter().all(|u| u.1 != 0 && t.never.binary_search(&u.0).is_err()));
+        // The trees and the depth prepass, which draw, the lighting, the ray structures, the water, and an unknown one.
+        let all = |kinds| [0x4A_DB60, 0x135_3D40, 0x15B_4AA0, 0x93_CD10, 0x125_8AD0, 0x1234].map(|f| t.needs(f, kinds));
+        let [no, yes] = [Some(false), Some(true)];
+        assert_eq!(all(0xDE4F), [no, no, yes, yes, yes, None]);
+        assert_eq!(all(0x5C43), [no, no, no, yes, yes, None]);
+        assert_eq!(all(0), [no, no, no, no, no, None]);
     }
 }

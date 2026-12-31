@@ -5,7 +5,15 @@ fn frame(frames: &mut Frames, from: u64, run: u64, jobs: &[(u32, u64, u64)]) {
     let frame = frames.begins(from);
     for &(phase, begin, end) in jobs {
         let taken = (phase != 9).then_some(from + begin - 10);
-        frames.recorded(Job { frame, phase: Some(phase), taken, begin: from + begin, end: from + end });
+        frames.recorded(Job {
+            frame,
+            phase: Some(phase),
+            taken,
+            begin: from + begin,
+            end: from + end,
+            beside: None,
+            sent: 0,
+        });
     }
     frames.run = run;
 }
@@ -26,7 +34,7 @@ fn a_frame_is_from_one_call_for_all_phases_to_the_next() {
     assert_eq!((s.period, s.run, s.busy, s.waited, s.own), (10_000, 7_000, 9_000, 30, 1_000));
     // One without jobs is none, and a job that ends in the frame after its own is told.
     frames.begins(30_100);
-    frames.recorded(Job { frame: 3, phase: None, taken: None, begin: 0, end: 1 });
+    frames.recorded(Job { frame: 3, phase: None, taken: None, begin: 0, end: 1, beside: None, sent: 0 });
     frames.begins(30_200);
     assert_eq!((frames.number, frames.sums.len(), frames.jobs.len(), frames.late), (5, 3, 0, 1));
     let lines = frames.report(EACH, None, |p| format!("p{p}"));
@@ -51,6 +59,69 @@ fn the_threads_take_jobs_as_they_get_free() {
     frames.begins(9_000);
     assert_eq!(frames.sums[0].pools, [[7_000, 7_000, 7_000, 6_000], [6_000; 4], [3_000; 4]]);
     assert_eq!((median([]), median([3, 1, 2])), (0, 2));
+}
+
+/// A sixth thread takes what needs no second context from further back, and nothing else.
+#[test]
+fn a_sixth_thread_takes_only_jobs_that_need_no_second_context() {
+    let all = |need| six(&[(3, need); 6]);
+    assert_eq!((all(true), all(false)), (6, 3));
+    // It passes two that need one, and has nothing to do behind the last it may take.
+    let jobs = [(4, true), (4, true), (4, true), (4, true), (4, true), (4, true), (4, true), (5, false)];
+    assert_eq!(six(&jobs), 8);
+    assert_eq!(pool(&jobs.map(|j| j.0), 5), 9);
+    assert_eq!(six(&[]), 0);
+}
+
+#[test]
+fn the_share_that_needs_no_second_context_is_told_with_what_does_not_fit() {
+    let mut frames = Frames::default();
+    let job = |phase, begin, end, beside, sent| Job {
+        frame: 1,
+        phase: Some(phase),
+        taken: Some(begin),
+        begin,
+        end,
+        beside,
+        sent,
+    };
+    frames.begins(0);
+    for one in [
+        job(1, 0, 6_000, Some(true), 9),
+        job(2, 0, 3_000, Some(false), 0),
+        job(3, 0, 2_000, Some(false), 4),
+        job(4, 0, 1_000, None, 0),
+    ] {
+        frames.recorded(one);
+    }
+    frames.begins(10_000);
+    let lines = frames.report(EACH, None, |p| format!("p{p}"));
+    let line = lines.iter().find(|l| l.starts_with("compute queues: ")).unwrap();
+    assert!(line.starts_with("compute queues: 5.00 ms of the queued jobs, 42 %, need no second context"), "{line}");
+    assert!(line.contains("6.0 ms in their order, 6.0 the longest first. 2 jobs noted"), "{line}");
+    assert!(line.ends_with("Not in the table: p4. In it as never, and yet they did: p3"), "{line}");
+}
+
+/// The title's record of a phase has its function, and two words say what may leave the graphics queue.
+#[test]
+fn a_phase_is_looked_up_by_its_function_and_the_kinds_of_both_frames() {
+    static KINDS: [std::sync::atomic::AtomicU32; 2] = [const { std::sync::atomic::AtomicU32::new(0) }; 2];
+    let table = jaxe_game::hooks::hooks(jaxe_game::KNOWN_BUILDS[0].blake3).unwrap().render_phases.unwrap().beside;
+    let at = KINDS.as_ptr() as usize;
+    let base = 0x1000;
+    TITLE.set((base, jaxe_game::hooks::Beside { kinds: at - base, ..table })).unwrap();
+    // The trees draw, the lighting has three kinds, and one is not known.
+    let look = |kinds: [u32; 2]| {
+        KINDS.iter().zip(kinds).for_each(|(word, k)| word.store(k, Ordering::Relaxed));
+        [0x4A_DB60, 0x15B_4AA0, 0x1234].map(|function| {
+            let record = [0, base + function];
+            // SAFETY: records and words of the test's own.
+            unsafe { needs(record.as_ptr() as usize) }
+        })
+    };
+    assert_eq!(look([0xDE4F; 2]), [Some(false), Some(true), None]);
+    assert_eq!(look([0x5C43; 2]), [Some(false), Some(false), None]);
+    assert_eq!(look([0, 8]), [Some(false), Some(true), None]);
 }
 
 #[test]
@@ -104,6 +175,8 @@ fn a_job_is_told_with_its_phase_and_its_wait() {
     let slow = asked().delay.is_some();
     let one = |frame: u64| {
         run(|| {
+            // SAFETY: no record.
+            let phase = |id| unsafe { phase(id, 0) };
             drop(phase(62));
             std::thread::scope(|threads| {
                 for number in [7, 8] {

@@ -1934,7 +1934,8 @@ extern "system" fn phase_invoke(phase: usize) -> u64 {
     // SAFETY: the title's record of the phase, which it is about to read.
     let id = unsafe { ((phase + PHASE_ID.load(Ordering::Relaxed)) as *const u32).read_unaligned() };
     let _records = jaxe_gpu::titlewaits::records(id);
-    let _recorded = crate::recording::phase(id);
+    // SAFETY: as above.
+    let _recorded = unsafe { crate::recording::phase(id, phase) };
     if !jaxe_tracy::ON {
         return original(phase);
     }

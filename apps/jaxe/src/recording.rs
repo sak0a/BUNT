@@ -8,7 +8,8 @@
 //!
 //! - `JAXE_RECORD_TIMES=1`: every ten seconds the log has the usual frame's stretches, its jobs, and how long the
 //!   same jobs take on five to eight threads if none has to wait: in their order, with the longest first, and with
-//!   the longest in two halves. (That a job takes no longer beside more threads is assumed.)
+//!   the longest in two halves. (That a job takes no longer beside more threads is assumed.) And how much of them
+//!   a sixth thread could take while the title keeps its compute queues ([`six`]).
 //! - `JAXE_RECORD_DELAY=<phase>:<us>`, `run:<us>` or `all:<percent>` slows that phase, the render thread ahead of
 //!   the phases, or every phase by a part of its own time, for 64 frames of 128, and says how much of it shows in
 //!   the frame: near all of it, and time taken off there is won. Near none, and it is not, however long the job is.
@@ -95,6 +96,10 @@ struct Job {
     /// When its phase was called: until then it waited for another job.
     begin: u64,
     end: u64,
+    /// Whether it needs the thread's second context, for the title's compute queues ([`needs`]), and whether it
+    /// noted dispatches for one of them. As a count until it ends.
+    beside: Option<bool>,
+    sent: u32,
 }
 
 /// The stretches of one frame.
@@ -109,6 +114,11 @@ struct Sum {
     own: u64,
     /// [`pool`] by [`THREADS`], for the jobs in their order, the longest first, and that one in halves.
     pools: [[u64; THREADS.len()]; 3],
+    /// The queued jobs that need no second context, and [`six`] for all in their order and the longest first.
+    apart: u64,
+    six: [u64; 2],
+    /// All that noted dispatches for a compute queue.
+    sent: u64,
 }
 
 const THREADS: [usize; 4] = [5, 6, 7, 8];
@@ -121,6 +131,9 @@ struct Phase {
     /// After the frame's begin, and how often it was the last to end.
     after: u64,
     last: u64,
+    /// Its function is not in the table, or it is and does what it never should.
+    unknown: bool,
+    wrong: bool,
 }
 
 #[derive(Default)]
@@ -148,6 +161,21 @@ fn pool(jobs: &[u64], threads: usize) -> u64 {
         *free.iter_mut().min().expect("a thread") += job;
     }
     free.iter().copied().max().unwrap_or(0)
+}
+
+/// How long five threads need that take any job in its turn and a sixth that only takes the first of `jobs` (each
+/// with whether it needs a second context) that needs none. The title has twelve places for contexts: the render
+/// thread's, one for each of six recording threads and the five second ones there are.
+fn six(jobs: &[(u64, bool)]) -> u64 {
+    let mut left = std::collections::VecDeque::from_iter(jobs.iter().copied());
+    let (mut free, mut end) = ([Some(0u64); 6], 0);
+    while !left.is_empty() {
+        let (at, thread) = free.iter().enumerate().filter_map(|(i, at)| Some(((*at)?, i))).min().expect("five threads");
+        let next = if thread == 5 { left.iter().position(|j| !j.1) } else { Some(0) };
+        free[thread] = next.and_then(|i| left.remove(i)).map(|(us, _)| at + us);
+        end = end.max(free[thread].unwrap_or(0));
+    }
+    end
 }
 
 fn median(of: impl IntoIterator<Item = u64>) -> u64 {
@@ -187,7 +215,15 @@ impl Frames {
         let last = self.jobs.iter().enumerate().max_by_key(|(_, j)| j.end).map(|(i, _)| i);
         for (i, job) in self.jobs.iter().enumerate() {
             let at = self.phases.iter().position(|p| p.phase == job.phase).unwrap_or_else(|| {
-                self.phases.push(Phase { phase: job.phase, jobs: 0, us: 0, after: 0, last: 0 });
+                self.phases.push(Phase {
+                    phase: job.phase,
+                    jobs: 0,
+                    us: 0,
+                    after: 0,
+                    last: 0,
+                    unknown: false,
+                    wrong: false,
+                });
                 self.phases.len() - 1
             });
             let p = &mut self.phases[at];
@@ -195,11 +231,19 @@ impl Frames {
             p.us += job.end - job.begin;
             p.after += job.begin.saturating_sub(begin);
             p.last += u64::from(Some(i) == last);
+            p.unknown |= job.beside.is_none();
+            p.wrong |= job.beside == Some(false) && job.sent > 0;
         }
         let queued = || self.jobs.iter().filter_map(|j| Some((j, j.taken?)));
         let mut lengths: Vec<u64> = queued().map(|(j, _)| j.end - j.begin).collect();
         let (busy, waited) = (lengths.iter().sum(), queued().map(|(j, taken)| j.begin - taken).sum());
         let own = self.jobs.iter().filter(|j| j.taken.is_none()).map(|j| j.end - j.begin).sum();
+        // (One that is not known is taken to need it.)
+        let mut beside: Vec<(u64, bool)> = queued().map(|(j, _)| (j.end - j.begin, j.beside != Some(false))).collect();
+        let apart = beside.iter().filter(|j| !j.1).map(|j| j.0).sum();
+        let in_order = six(&beside);
+        beside.sort_unstable_by_key(|j| std::cmp::Reverse(j.0));
+        let (six, sent) = ([in_order, six(&beside)], self.jobs.iter().filter(|j| j.sent > 0).count() as u64);
         let mut pools = [THREADS.map(|n| pool(&lengths, n)); 3];
         lengths.sort_unstable_by(|a, b| b.cmp(a));
         pools[1] = THREADS.map(|n| pool(&lengths, n));
@@ -210,7 +254,7 @@ impl Frames {
             pools[2] = THREADS.map(|n| pool(&lengths, n));
         }
         let period = next - begin;
-        self.sums.push(Sum { period, run: self.run, busy, waited, own, pools });
+        self.sums.push(Sum { period, run: self.run, busy, waited, own, pools, apart, six, sent });
         if self.number % TURN >= SETTLE {
             self.turn.push(period);
         }
@@ -249,6 +293,22 @@ impl Frames {
              with the longest in two halves", pools(0), pools(1), pools(2),
         ));
         phases.sort_by_key(|p| std::cmp::Reverse(p.us));
+        // (Without the table of this build nothing is known of any.)
+        if phases.iter().any(|p| !p.unknown) {
+            let named = |of: &dyn Fn(&Phase) -> bool| {
+                let names: Vec<_> =
+                    phases.iter().filter(|p| of(p)).map(|p| p.phase.map_or("no phase".into(), &name)).collect();
+                if names.is_empty() { "none".into() } else { names.join(", ") }
+            };
+            let (apart, busy) = (ms(&|s| s.apart), ms(&|s| s.busy));
+            out.push(format!(
+                "compute queues: {:.2} ms of the queued jobs, {:.0} %, need no second context. A sixth thread for those alone, and \
+                 the same jobs take {:.1} ms in their order, {:.1} the longest first. {} jobs noted dispatches for a compute queue. \
+                 Not in the table: {}. In it as never, and yet they did: {}",
+                apart, apart * 100.0 / busy.max(0.001), ms(&|s| s.six[0]), ms(&|s| s.six[1]), median(sums.iter().map(|s| s.sent)),
+                named(&|p| p.unknown), named(&|p| p.wrong),
+            ));
+        }
         out.push(format!(
             "phases by time, ms a frame (jobs a frame, begun after ms, last to end): {}",
             phases
@@ -329,7 +389,16 @@ pub(crate) fn told() -> Option<Option<u32>> {
 }
 
 fn job(taken: Option<u64>) {
-    JOB.set(Some(Job { frame: FRAME.load(Ordering::Relaxed), phase: None, taken, begin: 0, end: 0 }));
+    let sent = jaxe_gpu::titlewaits::beside_so_far();
+    JOB.set(Some(Job {
+        frame: FRAME.load(Ordering::Relaxed),
+        phase: None,
+        taken,
+        begin: 0,
+        end: 0,
+        beside: None,
+        sent,
+    }));
 }
 
 /// A recording thread runs what it took from the title's queue.
@@ -340,8 +409,28 @@ pub(crate) fn task() -> At {
     At { job: wanted(), phase: None }
 }
 
+/// Where the title is, and which of its phases need a second context.
+static TITLE: OnceLock<(usize, jaxe_game::hooks::Beside)> = OnceLock::new();
+
+/// Whether the phase with the title's record at `record` needs one. `None`: nobody knows.
+///
+/// # Safety
+/// The title's record of a phase that is about to be recorded.
+unsafe fn needs(record: usize) -> Option<bool> {
+    let (base, table) = TITLE.get()?;
+    // SAFETY: the caller's, and two words of the title's image, which is mapped for good.
+    let (function, kinds) = unsafe {
+        let kinds = (base + table.kinds) as *const [u32; 2];
+        (((record + table.record) as *const usize).read_unaligned(), kinds.read_volatile())
+    };
+    table.needs(function.checked_sub(*base)?, kinds[0] | kinds[1])
+}
+
 /// A phase is recorded, in a task or by the render thread itself.
-pub(crate) fn phase(phase: u32) -> At {
+///
+/// # Safety
+/// `record` is the title's record of it, or 0 in a test.
+pub(crate) unsafe fn phase(phase: u32, record: usize) -> At {
     // (One within another is part of it.)
     if !wanted() || JOB.get().is_some_and(|j| j.phase.is_some()) {
         return At { job: false, phase: None };
@@ -350,8 +439,10 @@ pub(crate) fn phase(phase: u32) -> At {
     if own {
         job(None);
     }
+    // SAFETY: the caller's.
+    let beside = if record == 0 { None } else { unsafe { needs(record) } };
     let begin = now();
-    JOB.set(JOB.get().map(|j| Job { phase: Some(phase), begin, ..j }));
+    JOB.set(JOB.get().map(|j| Job { phase: Some(phase), begin, beside, ..j }));
     At { job: own, phase: Some((phase, begin)) }
 }
 
@@ -376,7 +467,8 @@ impl Drop for At {
         {
             let end = now();
             let begin = if job.phase.is_some() { job.begin } else { job.taken.unwrap_or(end) };
-            frames(|f| f.recorded(Job { begin, end, ..job }));
+            let sent = jaxe_gpu::titlewaits::beside_so_far().wrapping_sub(job.sent);
+            frames(|f| f.recorded(Job { begin, end, sent, ..job }));
         }
     }
 }
@@ -398,6 +490,10 @@ pub fn install(hash: &str, base: usize) {
         return;
     }
     tracing::info!(delay = ?asked().delay, "recording: the title's render phases are timed (JAXE_RECORD_TIMES, JAXE_RECORD_DELAY)");
+    if let Some(phases) = jaxe_game::hooks::hooks(hash).and_then(|h| h.render_phases) {
+        let _ = TITLE.set((base, phases.beside));
+        jaxe_gpu::titlewaits::count_beside();
+    }
     let Some(s) = jaxe_game::hooks::hooks(hash).and_then(|h| h.subrender) else {
         tracing::warn!("hook: none for this build (frame_run_render_phases): no recording times");
         return;

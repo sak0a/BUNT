@@ -102,6 +102,7 @@ Where the card is not waited for, a frame is as long as the title takes to recor
 
 - The usual frame: from one call for all phases to the next (`frame_run_render_phases`), that call's own time and the time outside it, all queued jobs together, their waits for one another, and what the render thread records itself.
 - How long the same queued jobs would take on 5, 6, 7 and 8 threads if none had to wait: in the title's order, with the longest first, and with the longest in two halves. It takes a job to be as long beside more threads, which is too good where the processor has none to spare.
+- How much of the queued jobs needs no second context, and how long they all take if a sixth thread records only those. The title has twelve places for contexts: one for its render thread, one for each recording thread, and one more for each that records for its compute queues. Six threads with five second contexts fill them. Which phases need one is read from the title's code (`Beside` in [hooks.rs](../crates/jaxe-game/src/hooks.rs), after tequila). The line also names phases that are not in that table, and any that noted dispatches for a compute queue though the table says it never does: then the table does not fit. This counts where lists are noted, which `JAXE_NOTED_LISTS=0` turns off, and with the title's five threads. With more, its async compute is off.
 - The phases by their time, each with its jobs a frame, when it began after the frame did and how often it was the last to end.
 
 | What the lines say | What it means |

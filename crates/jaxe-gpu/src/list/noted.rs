@@ -474,8 +474,8 @@ macro_rules! plain {
 plain! {
     draw = state::draw, (vertices: u32, instances: u32, first: u32, base: u32);
     draw_indexed = state::draw_indexed, (indices: u32, instances: u32, first: u32, base: i32, instance: u32) => indexed(56);
-    dispatch = state::dispatch, (x: u32, y: u32, z: u32) => dispatch(40);
-    dispatch_flags = dispatch_x, (x: u32, y: u32, z: u32, flags: u32) => dispatch(48);
+    plain_dispatch = state::dispatch, (x: u32, y: u32, z: u32) => dispatch(40);
+    plain_dispatch_flags = dispatch_x, (x: u32, y: u32, z: u32, flags: u32) => dispatch(48);
     dispatch_mesh = state::dispatch_mesh, (x: u32, y: u32, z: u32);
     dispatch_mesh_x = state::dispatch_mesh_x, (x: u32, flags: u64, indirect: u64, payload: u64);
     indirect = execute_indirect, (signature: This, max: u32, arguments: This, at: u64, count: This, count_at: u64);
@@ -502,6 +502,22 @@ plain! {
     query_resolve = resolve_queries, (heap: This, kind: u32, first: u32, count: u32, to: This, at: u64);
     cache_action = sync_cache, (flags: u32, control: u32, address: u64, size: u64);
     earlier_work = sync_wait, (flags: u32, control: u32, address: u64, size: u64);
+}
+
+/// Tells the recording thread's count of dispatches for a compute queue, if anybody asks for it.
+fn dispatched(this: This) {
+    // SAFETY: the title passes one of our lists, whose kind never changes. (2: `crate::queues::for_kind`.)
+    crate::titlewaits::dispatched(|| !this.is_null() && unsafe { (*this.cast::<List>()).kind } == 2);
+}
+
+extern "system" fn dispatch(this: This, x: u32, y: u32, z: u32) {
+    dispatched(this);
+    plain_dispatch(this, x, y, z);
+}
+
+extern "system" fn dispatch_flags(this: This, x: u32, y: u32, z: u32, flags: u32) {
+    dispatched(this);
+    plain_dispatch_flags(this, x, y, z, flags);
 }
 
 extern "system" fn graphics_constant(this: This, slot: u32, value: u32, at: u32) {
@@ -1166,6 +1182,36 @@ mod tests {
         for (slot, method) in NEWER_METHODS {
             assert_ne!(table(true)[slot], method, "slot {slot}");
         }
+    }
+
+    /// On the thread that notes them, and only once somebody asks.
+    #[test]
+    fn dispatches_for_a_compute_queue_are_counted_as_they_are_noted() {
+        use crate::titlewaits::{beside_so_far, count_beside};
+        let mut allocator = std::ptr::null();
+        assert_eq!(create_allocator(std::ptr::null(), 0, &ALLOCATOR_IIDS[0], &mut allocator), S_OK);
+        let lists = [0, 2].map(|kind| {
+            let mut list = std::ptr::null();
+            assert_eq!(create_list(std::ptr::null(), 0, kind, allocator, std::ptr::null(), &LIST_IIDS[0], &mut list), S_OK);
+            list
+        });
+        let [graphics, compute] = lists;
+        dispatch(compute, 1, 1, 1);
+        assert_eq!(beside_so_far(), 0);
+        count_beside();
+        let mut counted = Vec::new();
+        for list in [graphics, compute] {
+            draw(list, 3, 1, 0, 0);
+            dispatch(list, 1, 1, 1);
+            dispatch_flags(list, 1, 1, 1, 0);
+            counted.push(beside_so_far());
+        }
+        assert_eq!(counted, [0, 2]);
+        assert_eq!(std::thread::spawn(beside_so_far).join().unwrap(), 0);
+        for list in lists {
+            assert_eq!(released(list), 0);
+        }
+        assert_eq!(allocator_release(allocator), 0);
     }
 
     #[test]

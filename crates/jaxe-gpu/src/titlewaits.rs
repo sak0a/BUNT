@@ -37,8 +37,8 @@ use crate::stall::Doing;
 
 mod runs;
 pub(crate) mod workers;
-pub(crate) use runs::{Counts, Ran, command, reads};
-pub use runs::{Records, phase, polled, polls_ns, records, workers_by};
+pub(crate) use runs::{Counts, Ran, command, dispatched, reads};
+pub use runs::{Records, beside_so_far, count_beside, phase, polled, polls_ns, records, workers_by};
 pub use workers::job_workers_by;
 
 /// What a thread waits in.

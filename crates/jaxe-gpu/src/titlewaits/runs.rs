@@ -16,7 +16,7 @@
 //!   wait for one.
 
 use std::cell::Cell;
-use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering::Relaxed};
 use std::sync::{Mutex, OnceLock};
 use std::time::Instant;
 use windows_sys::Win32::System::Threading::{GetCurrentProcessorNumber, GetCurrentThread, GetThreadPriority};
@@ -171,6 +171,8 @@ thread_local! {
     static PHASE: Cell<Option<(u32, u64, u32)>> = const { Cell::new(None) };
     /// Draws and dispatches it has recorded.
     static COMMANDS: Cell<u32> = const { Cell::new(0) };
+    /// Dispatches it has noted on lists for a compute queue.
+    static BESIDE: Cell<u32> = const { Cell::new(0) };
     /// The nanoseconds it has polled ahead of its waits.
     static POLLED: Cell<u64> = const { Cell::new(0) };
 }
@@ -194,6 +196,26 @@ pub(super) fn waited(us: u64, long: bool) {
 pub(crate) fn command() {
     if on() {
         COMMANDS.set(COMMANDS.get().wrapping_add(1));
+    }
+}
+
+static COUNTS_BESIDE: AtomicBool = AtomicBool::new(false);
+
+/// From now on [`beside_so_far`] counts, where lists are noted (`JAXE_NOTED_LISTS`).
+pub fn count_beside() {
+    COUNTS_BESIDE.store(true, Relaxed);
+}
+
+/// How many dispatches this thread has noted on lists for a compute queue.
+pub fn beside_so_far() -> u32 {
+    BESIDE.get()
+}
+
+/// This thread notes a dispatch on a list that `is_compute` is asked about.
+#[inline]
+pub(crate) fn dispatched(is_compute: impl FnOnce() -> bool) {
+    if COUNTS_BESIDE.load(Relaxed) && is_compute() {
+        BESIDE.set(BESIDE.get().wrapping_add(1));
     }
 }
 
