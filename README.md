@@ -19,7 +19,7 @@
 2. Download **`BUNT-Setup-v*.exe`** from [BUNT’s releases](https://github.com/sak0a/BUNT/releases). It has everything: launcher, engine, shaders and the optional multiplayer files.
 3. Run it and pick a new, empty folder. The suggested one, `%LOCALAPPDATA%\Programs\BUNT`, is fine. [Windows may warn](#if-windows-warns-about-setup), because BUNT is not signed.
 4. Open **BUNT** from the desktop or Start menu. Click **Choose game folder** and pick the one with `MicrosoftGame.Config` and the game’s `.exe`.
-5. Keep the profile marked **Detected** and press **Play**. The [first start](#first-start) is long. Let it finish.
+5. Keep the profile marked **Detected**, run **Shaders → Compile Shaders** and let it finish. Then press **Play**. The [first start](#first-start) is long.
 
 ![The Play page of BUNT.exe with sample data](docs/bunt-play-glass.png)
 
@@ -83,7 +83,7 @@ BUNT has the engine of [Jaxe](https://github.com/JaxeMaster/Jaxe) with nearly ev
 
 | In BUNT | What it does |
 | --- | --- |
-| **Fewer stalls** | Two causes of stalls while driving are gone: textures that go out of use are freed in parts, and small upload memory is kept. |
+| **Fewer stalls** | Two causes of stalls while driving are gone: textures that go out of use are freed in parts, and small upload memory is kept. The second one needs a PC with more than 24 GB of memory. |
 | **Fixes** | Guards for 14 places where the game itself can crash or hang, and corrections of shadows, light and flicker near the camera. The game fixes only work with game version 1.0.2.1. |
 | **Careful defaults** | What Jaxe turned on without a measurement for these cards stays off until it is measured. You can turn it on in **Advanced switches** ([list](docs/runtime-switches.md)). |
 | **Record of freezes** | The log notes each freeze, with its cause where it is known. |
@@ -589,7 +589,9 @@ Install BUNT into a folder of its own, never over Jaxe. To go back, close BUNT a
 - **You used Setup.** Run `BUNT-Setup-v*.exe` of the same version again and choose **Yes**. It puts missing files back and leaves everything else as it is, with your settings, saves, profiles and caches. The version is at the bottom left of the launcher. Setup of another version does not repair.
 - **You used the ZIP.** Copy the missing file from `BUNT-v*.zip` of the same version. If you extract all of it over the folder, keep a copy of `bin\bindings.ini` first.
 
-If it is taken again, [report the detection](https://github.com/sak0a/BUNT/issues). After uninstalling, your settings stay in the old folder. Setup only starts in an empty one, so choose a new folder and copy `jaxe.ini`, `profiles.json` and `bin\bindings.ini` into it.
+If it is taken again, [report the detection](https://github.com/sak0a/BUNT/issues). A damaged file is not missing for Setup: delete it first, then run Setup.
+
+**You uninstalled BUNT and want it back?** Your settings stay in the old folder, and Setup only starts in an empty one. Run Setup into a new folder first. Then copy `jaxe.ini`, `profiles.json` and `bin\bindings.ini` from the old folder into it.
 
 **Check the installation** if the game or Compile Shaders exits immediately. Keep
 `BUNT.exe`, `jaxe Launcher.cmd` and `jaxe.ps1` beside the `bin` directory. Extract the full ZIP to
