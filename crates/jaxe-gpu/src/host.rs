@@ -20793,7 +20793,8 @@ impl Meter {
             [0, 1].map(|i| COPY_BACK[i].swap(0, Ordering::Relaxed) as f64 / [1e3, 1e6][i] / frames);
         crate::lighting::report();
         crate::flash::report();
-        let dropped = crate::draw::take_dropped() as f64 / frames;
+        let lost = crate::draw::take_dropped();
+        let dropped = lost.iter().sum::<u64>() as f64 / frames;
         self.plots.taken(&TAKEN_EACH_SECOND);
         let indirect = crate::list::take_indirect() as f64 / frames;
         let mesh_largest = MESH_GROUPS[0].swap(0, Ordering::Relaxed);
@@ -21137,7 +21138,8 @@ impl Meter {
             tracing::info!(
                 "{fps:.1} fps, {ms:.1} ms/frame ({cpu:.1} ms preparing: copies {copy_ms:.1} ms {copy_mb:.1} MB; {gpu:.1} ms \
                  waiting for the GPU; {back_ms:.1} ms copying back {back_mb:.1} MB), {draws:.0} draws/frame; dropped per frame: \
-                 {dropped:.0} without a host pipeline ({making} being made), {indirect:.0} indirect executions",
+                 {dropped:.1} (since the last line: {why}), {indirect:.0} indirect executions; {making} pipelines being made",
+                why = crate::work::by_reason(&lost),
                 making = crate::pipeline::making(),
             );
             {
@@ -21283,7 +21285,7 @@ impl Meter {
                 self.plots.taken(&TAKEN_BY_LINES);
                 for (why, n) in drops.iter().take(40) {
                     tracing::debug!(
-                        "draws dropped without a host pipeline: {:.1} a frame, {why}",
+                        "draws and dispatches dropped: {:.1} a frame, {why}",
                         *n as f64 / frames
                     );
                 }
