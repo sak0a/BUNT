@@ -86,3 +86,5 @@ try {
     }
 } finally { if (!$deaf.HasExited) { $deaf.Kill() } }
 'PASS the update trial counts, cleans up and compares, and refuses to run elsewhere'
+# The last program was one that has to fail, and a runner goes by its number.
+exit 0

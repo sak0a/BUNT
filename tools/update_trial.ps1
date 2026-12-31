@@ -407,3 +407,5 @@ foreach ($number in $Rounds) {
 }
 if ($failed.Count) { throw "Rounds that failed: $($failed -join ', ')" }
 "PASS round $($Rounds -join ', ') of 1 to 7"
+# A runner goes by the number of the last program, which may have been one that has to fail.
+exit 0
