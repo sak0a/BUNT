@@ -8,5 +8,7 @@
     "sw.JAXE_MOTION_DENOISE",
     "tooldesc.Get Custom Radio"
   ],
-  "tr": []
+  "tr": [
+    "opt.Jaxe"
+  ]
 }

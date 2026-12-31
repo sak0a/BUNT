@@ -321,9 +321,9 @@ pub fn update(
     let lines = match back {
         Some(_) => vec![text!("pkg.menuRestore", &tag)],
         None => {
-            let name = match channel {
-                Channel::Managed => MANAGED,
-                Channel::Upstream => UPSTREAM,
+            let name: Arg = match channel {
+                Channel::Managed => text!("opt.Jaxe managed").into(),
+                Channel::Upstream => Arg::Plain(UPSTREAM.to_owned()),
             };
             vec![versions, text!("pkg.menuForce", &tag, name)]
         }

@@ -111,7 +111,7 @@ ui.polarisAuto|Automatische Polaris-Kompatibilit\u00e4t (experimentell).
 ui.profLowNote|Weniger Details bei unter 10 GB VRAM, unter 15 GB RAM oder bestimmten mobilen GPUs.
 ui.smallCard|Knapper Grafikspeicher. Series S kann den Verbrauch senken.
 ui.seriesSNoFg|Series S ohne Frame Generation
-ui.tipProfile|Bei \u201eProfile\u201c w\u00e4hlt Jaxe den Wert. \u201eSpielstandard\u201c \u00fcberl\u00e4sst die Auswahl dem Spiel.
+ui.tipProfile|Bei \u201eProfile\u201c w\u00e4hlt BUNT den Wert. \u201eSpielstandard\u201c \u00fcberl\u00e4sst die Auswahl dem Spiel.
 ui.gameDefault|Spielstandard
 ui.guardReported|Gemeldete F\u00e4lle
 ui.spatialOnly|Nur r\u00e4umlich
@@ -132,9 +132,9 @@ play.prof.Ultra|\u2605 Ultra \u2014 Maximaler PC\nSeries X voll aufgedreht: 1440
 page.Play.title|Spielen
 page.Play.sub|Dein PC, der Spielordner und das Profil.
 page.Graphics.title|Grafik
-page.Graphics.sub|Mit \u201eProfile\u201c w\u00e4hlt Jaxe die Einstellungen f\u00fcr deinen PC. Zeige auf eine Einstellung, um den Wert zu sehen.
+page.Graphics.sub|Mit \u201eProfile\u201c w\u00e4hlt BUNT die Einstellungen f\u00fcr deinen PC. Zeige auf eine Einstellung, um den Wert zu sehen.
 page.Detail.title|Details
-page.Detail.sub|Mit \u201eProfile\u201c w\u00e4hlt Jaxe jeden Wert einzeln. Zeige auf eine Einstellung, um den Wert zu sehen.
+page.Detail.sub|Mit \u201eProfile\u201c w\u00e4hlt BUNT jeden Wert einzeln. Zeige auf eine Einstellung, um den Wert zu sehen.
 page.System.title|System
 page.System.sub|Fenster, Steuerung und erweiterte Schalter.
 page.Tools.title|Tools
@@ -365,8 +365,8 @@ msg.shaderReset|Der gesamte Cache wurde unter {0} gesichert. Das Spiel baut ihn 
 tool.Shader Cache Folder|Shader-Cache-Ordner
 tooldesc.Shader Cache Folder|Verschiebt den gesamten Cache samt Shadern und dekodierten Spieldaten ohne erneutes Kompilieren auf ein anderes Laufwerk. Der Standardordner ist %LOCALAPPDATA%\\jaxe\\cache.
 msg.cacheOverlap|W\u00e4hle einen separaten Ordner. Keiner der beiden Cache-Ordner darf den anderen enthalten.
-msg.pickCache|W\u00e4hle einen Ordner f\u00fcr den Jaxe-Cache. Der aktuelle Ordner ist {0}.
-msg.cacheMoved|Der Jaxe-Cache liegt jetzt in {0}.
+msg.pickCache|W\u00e4hle einen Ordner f\u00fcr den BUNT-Cache. Der aktuelle Ordner ist {0}.
+msg.cacheMoved|Der BUNT-Cache liegt jetzt in {0}.
 ui.cacheMeasuring|wird berechnet...
 ui.unknown|unbekannt
 ui.cacheTotal|Cache gesamt  {0}
@@ -437,7 +437,7 @@ g.Keep holding O. Press 9 for less or 0 for more.|Halte O gedr\u00fcckt. Mit 9 v
 g.Hold U for 50% LT. Press 7 for less or 8 for more.|Halte U f\u00fcr 50 % LT gedr\u00fcckt. Mit 7 verringerst du den Druck, mit 8 erh\u00f6hst du ihn.
 g.Full RT to hook the cable when the drill is detected.|Volles RT zum Einhaken des Kabels, wenn der Bohrer erkannt wird.
 g.Check Light RT and Light LT in Controls. Older setups may have unbound keys.|Pr\u00fcfe Light RT und Light LT unter Steuerung. In \u00e4lteren Profilen k\u00f6nnen Tasten unbelegt sein.
-g.jaxe keys|jaxe-Tasten
+g.jaxe keys|BUNT-Tasten
 g.Launcher hotkeys|Launcher-Hotkeys
 g.W A S D / Mouse|W A S D / Maus
 g.Left / Right Mouse|Linke / Rechte Maustaste
@@ -533,9 +533,9 @@ log.mods|ANGEPASSTE LAUNCHER-EDITION (GEGEN\u00dcBER DEM ORIGINAL-JAXE)\n-------
 tool.Copy Launch Info|Startinfos kopieren
 tooldesc.Copy Launch Info|Kopiert erkannte GPU/VRAM, aktives Profil, Aufl\u00f6sung, Upscaler und JAXE_*-Schalter zur Fehlersuche in die Zwischenablage.
 msg.launchInfoCopied|Startinfos in die Zwischenablage kopiert!
-msg.image32|Jaxe erfordert ein unterst\u00fctztes 64-Bit-Spielabbild. Pr\u00fcfe den gew\u00e4hlten Spielordner. Die Datei ist eine 32-Bit-Datei.
-msg.cacheFull|Das Cache-Laufwerk ist voll (Windows-Fehler 112). Schaffe auf dem Laufwerk mit dem Jaxe-Cache Platz und versuche es erneut.
-msg.rx6000Package|Das RX 6000-Paket ist unvollst\u00e4ndig. Jaxe nutzt die neueste Engine mit Standard-Shadern. Pr\u00fcfe die Verbindung und den freien Speicherplatz. Beim n\u00e4chsten Start des Spiels wird der Download erneut versucht.
+msg.image32|BUNT erfordert ein unterst\u00fctztes 64-Bit-Spielabbild. Pr\u00fcfe den gew\u00e4hlten Spielordner. Die Datei ist eine 32-Bit-Datei.
+msg.cacheFull|Das Cache-Laufwerk ist voll (Windows-Fehler 112). Schaffe auf dem Laufwerk mit dem BUNT-Cache Platz und versuche es erneut.
+msg.rx6000Package|Das RX 6000-Paket ist unvollst\u00e4ndig. BUNT nutzt die neueste Engine mit Standard-Shadern. Pr\u00fcfe die Verbindung und den freien Speicherplatz. Beim n\u00e4chsten Start des Spiels wird der Download erneut versucht.
 lbl.Kerosene|Kerosene-Men\xfc
 help.Kerosene|Erfordert Mods. Die BUNT-Version \xf6ffnet das Men\xfc mit F12. Danach kannst du mit dem Controller navigieren. Andere Versionen k\xf6nnen andere Tasten verwenden.
 lbl.KeroseneChannel|Kerosene-Updates
@@ -548,7 +548,7 @@ tool.Restore managed Kerosene|BUNT-Version wiederherstellen
 tooldesc.Restore managed Kerosene|Automatische Updates beenden und Einstellungen behalten.
 pkg.menuWarning|Beim Spielen werden automatisch Kerosene-Versionen von Dritten geladen und ausgef\xfchrt. Sie k\xf6nnen mit BUNT inkompatibel sein oder andere Tastatur- und Controllerbelegungen verwenden. Fortfahren?
 pkg.menuRestore|Zur BUNT-Version {0} wechseln und automatische Updates f\xfcr Kerosene beenden?
-pkg.menuVersions|Kerosene installiert: {0}\nJaxe-Version: {1}\nNeuestes Original: {2}
+pkg.menuVersions|Kerosene installiert: {0}\nBUNT-Version: {1}\nNeuestes Original: {2}
 pkg.menuUnavailable|Originalpaket nicht verifizierbar. Versuche es sp\xe4ter erneut oder stelle die BUNT-Version wieder her.
 pkg.menuForce|{0} ({1}) jetzt herunterladen und neu installieren?
 pkg.menuBusy|Schlie\xdfe zuerst das Spiel.

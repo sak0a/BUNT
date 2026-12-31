@@ -146,4 +146,4 @@ export function frames({ id, figures }: Run): Second[] {
 }
 
 /** What the report of a run says as text. The backend writes more. */
-export const report = (run: Run): Report => ({ ...run, text: ["jaxe benchmark report", `run: ${run.id}`, ...run.summary].join("\r\n") + "\r\n" });
+export const report = (run: Run): Report => ({ ...run, text: ["BUNT benchmark report", `run: ${run.id}`, ...run.summary].join("\r\n") + "\r\n" });

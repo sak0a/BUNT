@@ -192,7 +192,7 @@ impl World {
                 Some("Only counts with SupportPack set to Custom.".to_owned())
             }
             "UpscaleQuality" if self.is("Upscaler", "Off") || self.is("Upscaler", "Game") => {
-                Some("Only counts with Upscaler set to one of jaxe's own upscalers.".to_owned())
+                Some("Only counts with Upscaler set to one of BUNT's own upscalers.".to_owned())
             }
             // This one can still be picked: only Off is not possible with the quick setup.
             "AmdNrRuntime" => None,
@@ -409,6 +409,8 @@ pub fn choice_name(place: &Place, choice: &str) -> String {
     match (place.key, choice) {
         ("AmdNrQuickNr", "On") => "AMD-NR".to_owned(),
         (key, _) if place.kind == "slider" && choice != "Default" => slider_name(key, choice),
+        // The saved values keep Jaxe's name.
+        (_, "Jaxe" | "Jaxe managed") => named(format!("opt.{choice}"), choice),
         _ => choice.to_owned(),
     }
 }

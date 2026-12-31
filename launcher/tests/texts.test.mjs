@@ -148,6 +148,23 @@ test("choices read as in the PowerShell launcher", async () => {
   assert.equal(choiceText("Theme", "Red"), "Red");
 });
 
+test("the player reads BUNT, and Jaxe only where Jaxe is meant", async () => {
+  // Names of files, folders and switches stay as they are on disk.
+  const names = /\bJAXE_[A-Z0-9_*]*|\bjaxe\.(?:exe|ini|ps1)\b|\\jaxe\\|\bJaxe-Irradiance-Limit\.cmd\b/g;
+  // The page about what this launcher has on top of Jaxe's.
+  const meant = ["log.mods", "page.Changelog.sub"];
+  const naming = (texts) => Object.keys(texts).filter((key) => /jaxe/i.test(texts[key].replace(names, "")) && !meant.includes(key));
+  assert.deepEqual(naming({ ...english, ...strings }), []);
+  assert.deepEqual(naming({ ...others.de, ...translations.de }), []);
+  // What jaxe.ini has stays, so that every launcher reads it.
+  const saved = [["KeroseneChannel", "Jaxe managed"], ["FsrFgPacing", "Jaxe"]];
+  const shown = () => saved.map(([key, value]) => (assert.ok(rows.get(key).row.choices.includes(value), key), choiceText(key, value)));
+  assert.deepEqual(shown(), ["Managed by BUNT", "BUNT"]);
+  assert.deepEqual([choiceText("KeroseneChannel", "Latest upstream"), choiceText("FsrFgPacing", "Auto")], ["Latest upstream", "Auto"]);
+  await setLanguage("Deutsch");
+  assert.deepEqual(shown(), ["Von BUNT verwaltet", "BUNT"]);
+});
+
 test("the hint is the first sentence of the help, unless that is only a word or two", () => {
   for (const key of rows.keys()) {
     const [first] = helpParagraphs(key);
