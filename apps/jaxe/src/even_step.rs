@@ -3,8 +3,9 @@
 //!
 //! `+0x22264d0` moves the title's clocks once a frame: it takes the time since
 //! it did so last and hands it to `+0x2226040(clock, seconds, scale, bounded)`
-//! for one after the other. Those calls come here first, and the function gets
-//! the step it is to take. What it does with it stays the title's: the pause,
+//! for one after the other. (There are seven clocks and nine such calls: a
+//! clock is moved at one place or another.) Those calls come here first, and
+//! the function gets the step it is to take. What it does with it stays the title's: the pause,
 //! the scale, the longest step of 1/15 s. All calls are held or none: clocks
 //! that go by different steps would drift apart.
 //!
@@ -27,18 +28,18 @@ struct Places {
     blake3: &'static str,
     /// The function that calls it for each.
     caller: Range<usize>,
-    /// Two of those calls, the first and the last.
-    known: [usize; 2],
+    /// How many such calls it has, and three of them: the first, one between and the last.
+    calls: usize,
+    known: [usize; 3],
 }
 
 const TITLE: Places = Places {
     moves: 0x222_6040..0x222_6126,
     blake3: "300868d8f615d4bdde3cd6e8ba182e08dc90dc9422a2878c1e4d1225a4dae3fb",
     caller: 0x222_64D0..0x222_6990,
-    known: [0x222_679C, 0x222_68F2],
+    calls: 9,
+    known: [0x222_670B, 0x222_679C, 0x222_68F2],
 };
-/// The title has seven clocks.
-const CLOCKS: usize = 7;
 
 static MOVES: AtomicUsize = AtomicUsize::new(0);
 
@@ -67,7 +68,9 @@ unsafe fn calls(base: usize, p: &Places) -> Result<Vec<usize>, String> {
         })
         .map(|(i, _)| p.caller.start + i)
         .collect();
-    if [found.first(), found.last()] != p.known.each_ref().map(Some) || found.len() > CLOCKS {
+    let [first, between, last] = &p.known;
+    let expected = found.len() == p.calls && found.contains(between);
+    if !expected || [found.first(), found.last()] != [Some(first), Some(last)] {
         return Err(format!("title+{:#x} moves the clocks at other places: {found:x?}", p.caller.start));
     }
     Ok(found)
@@ -124,7 +127,7 @@ unsafe fn install_at(mode: Mode, base: usize, p: &Places) -> bool {
     }
     held(mode);
     tracing::info!(
-        clocks = done.len(),
+        calls = done.len(),
         even = mode == Mode::On,
         "even steps ({SWITCH}): the title's clocks are held; a line every 10 s"
     );
