@@ -174,6 +174,7 @@ fn choices() -> Vec<(Feature, bool)> {
         (Feature::JoinParts, crate::queue::join::on()),
         (Feature::BatchSignals, crate::host::batched_now()),
         (Feature::UsedCuts, crate::queue::cuts::on()),
+        (Feature::AsyncPasses, async_passes(false)),
     ]
 }
 
@@ -302,6 +303,33 @@ fn counting_by_state_is_not_taken_for_asking() {
     }
 }
 
+/// The lists each queue gets are counted for the title's own passes and for those asked for, whatever becomes of parts.
+#[test]
+fn the_queues_lists_are_counted_apart_for_the_async_passes() {
+    if !child() {
+        let joined = &[("JAXE_JOIN_PARTS", "1")][..];
+        for (turns, more) in [("async-passes,12,4,3", &[][..]), ("async-passes,12,4,3", joined), ("same,12,4,3", joined)] {
+            alone(
+                "turns::tests::the_queues_lists_are_counted_apart_for_the_async_passes",
+                turns,
+                more,
+            );
+        }
+        return;
+    }
+    let by_turns = named(Feature::AsyncPasses);
+    let joined = std::env::var_os("JAXE_JOIN_PARTS").is_some();
+    let mut expected = [0; 2];
+    for n in 0..100 {
+        let on = if by_turns { async_passes(false) } else { joined };
+        crate::host::tally::execute(crate::queues::COMPUTE, n, crate::host::tally::Call::Whole);
+        expected[usize::from(on)] += n as u64;
+        assert_eq!(crate::host::tally::compute_lists_told(), expected, "frame {n}");
+        crate::frame_lab::frame(16_000);
+    }
+    assert_eq!(by_turns, expected[0] != 0 && expected[1] != 0);
+}
+
 /// Nothing goes by turns, and the log keeps its columns, without a log, beside `JAXE_ROTATE`, for a name that is none,
 /// and with `JAXE_TURNS` unset or empty.
 #[test]
@@ -380,6 +408,7 @@ fn every_feature_is_asked_for_in_the_engine() {
     let in_the_app = [
         (Feature::SkipClwb, "jaxe_gpu::skip_clwb("),
         (Feature::TableChanged, "jaxe_gpu::table_changed("),
+        (Feature::AsyncPasses, "jaxe_gpu::async_passes("),
     ];
     for e in &FEATURES[1..] {
         let by_app = in_the_app

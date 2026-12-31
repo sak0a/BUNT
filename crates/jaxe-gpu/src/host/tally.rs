@@ -1,6 +1,6 @@
 //! What the graphics and the compute queue of the host are told in a frame: `ExecuteCommandLists` calls, their lists,
 //! waits and signals, whoever sends them, and what the title's submissions were made of. With a feature by turns
-//! (`JAXE_TURNS=join-parts`) each state has its own count, so one lap says how both go.
+//! (`JAXE_TURNS=join-parts` or `async-passes`) each state has its own count, so one lap says how both go.
 //!
 //! Not in it: the copy queue and the queues the picture's own work has (`screen_light`, frame generation, the video).
 
@@ -8,6 +8,7 @@ use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
 
 use super::joins::{Apart, REASONS};
 use crate::queues::{COMPUTE, GRAPHICS};
+use crate::turns::Feature;
 
 const CALLS: usize = 0;
 const LISTS: usize = 1;
@@ -22,7 +23,7 @@ const PARTS: usize = 2;
 
 /// What made a call one of its own.
 #[derive(Clone, Copy)]
-pub(super) enum Call {
+pub(crate) enum Call {
     /// A submission, or what is left of one behind the calls below.
     Whole,
     /// A list of it ended at a value another queue has waited for.
@@ -68,11 +69,21 @@ impl State {
     }
 }
 
-/// While parts stay apart, and while they are joined.
+/// While parts stay apart, and while they are joined. Or while the title has its own passes on its compute queues, and
+/// while it has those asked for: a frame or two of the turn before are in each.
 static STATES: [State; 2] = [const { State::new() }; 2];
 
+fn passes_by_turns() -> bool {
+    crate::turns::named(Feature::AsyncPasses)
+}
+
 fn state() -> &'static State {
-    &STATES[usize::from(crate::queue::join::state())]
+    let second = if passes_by_turns() {
+        crate::turns::state(Feature::AsyncPasses, false)
+    } else {
+        crate::queue::join::state()
+    };
+    &STATES[usize::from(second)]
 }
 
 fn told(queue: usize, what: usize, n: usize) {
@@ -80,7 +91,7 @@ fn told(queue: usize, what: usize, n: usize) {
 }
 
 /// Host queue `queue` was given `lists` lists in one call, which is one of its own for `call`.
-pub(super) fn execute(queue: usize, lists: usize, call: Call) {
+pub(crate) fn execute(queue: usize, lists: usize, call: Call) {
     told(queue, CALLS, 1);
     state().calls[queue][call as usize].fetch_add(1, Relaxed);
     told(queue, LISTS, lists);
@@ -138,6 +149,12 @@ pub(super) fn settled(us: u64) {
     let [n, sum] = &state().settles;
     n.fetch_add(1, Relaxed);
     sum.fetch_add(us, Relaxed);
+}
+
+/// Lists the compute queue was given so far, by state.
+#[cfg(test)]
+pub(crate) fn compute_lists_told() -> [u64; 2] {
+    STATES.each_ref().map(|s| s.queues[COMPUTE][LISTS].load(Relaxed))
 }
 
 /// [`compute_waits`] so far, while parts are joined.
@@ -199,10 +216,16 @@ pub(super) fn line() {
     if let Some(line) = cuts_line() {
         tracing::info!("{line}");
     }
-    if !crate::queue::join::asked() && !crate::cardzones::times() {
+    let passes = passes_by_turns();
+    if !passes && !crate::queue::join::asked() && !crate::cardzones::times() {
         return;
     }
-    for (s, name) in STATES.iter().zip(["apart", "joined"]) {
+    let names = if passes {
+        ["the title's own passes beside the drawing", "the passes of JAXE_ASYNC_PASSES beside the drawing"]
+    } else {
+        ["parts apart (JAXE_JOIN_PARTS)", "parts joined (JAXE_JOIN_PARTS)"]
+    };
+    for (s, name) in STATES.iter().zip(names) {
         let frames = s.frames.swap(0, Relaxed);
         let take = |c: &AtomicU64| c.swap(0, Relaxed) as f64 / frames.max(1) as f64;
         let [graphics, compute] = [GRAPHICS, COMPUTE].map(|q| {
@@ -233,7 +256,7 @@ pub(super) fn line() {
             continue;
         }
         tracing::info!(
-            "host queues with parts {name} (JAXE_JOIN_PARTS), a frame over {frames} frames: graphics {graphics}; \
+            "host queues with {name}, a frame over {frames} frames: graphics {graphics}; \
              compute {compute}, {behind:.1} of its waits for graphics and {behind_joined:.1} of those for a joined \
              submission; {settles:.1} settles of {:.2} ms in all; {looked:.1} parts behind another looked at, {joined:.1} sent with it, the others: {}",
             settled_us / 1e3,

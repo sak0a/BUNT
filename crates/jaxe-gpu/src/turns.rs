@@ -126,6 +126,9 @@ pub(crate) enum Feature {
     /// `JAXE_TABLE_COPIES`: read once a copy of one view, which is made or found to change nothing. Record and slot
     /// are the same behind both.
     TableCopies,
+    /// `JAXE_ASYNC_PASSES`: read once a frame, right behind the title's call that hands one over. The title keeps the
+    /// answer for the whole frame it prepares next, and those before it have a copy of theirs.
+    AsyncPasses,
 }
 
 /// What the engine can tell of a feature in a frame.
@@ -149,7 +152,7 @@ const fn entry(feature: Feature, name: &'static str, tells: Tells) -> Entry {
 }
 
 /// By number, from [`Feature::Same`] on. The first five names are `JAXE_ROTATE`'s.
-const FEATURES: [Entry; 32] = [
+const FEATURES: [Entry; 33] = [
     entry(Feature::Same, "same", Tells::Nothing),
     entry(Feature::Overlay, "overlay", Tells::Acted),
     entry(Feature::Present, "present", Tells::Acted),
@@ -182,6 +185,7 @@ const FEATURES: [Entry; 32] = [
     entry(Feature::BatchSignals, "batch-signals", Tells::Acted),
     entry(Feature::UsedCuts, "used-cuts", Tells::Acted),
     entry(Feature::TableCopies, "table-copies", Tells::Acted),
+    entry(Feature::AsyncPasses, "async-passes", Tells::Acted),
 ];
 
 const FRAMES: u32 = 32;
@@ -392,6 +396,11 @@ pub fn table_changed(usual: bool) -> bool {
 /// [`named`] for it: its hooks have to be placed.
 pub fn table_by_turns() -> bool {
     named(Feature::TableChanged)
+}
+
+/// [`on`] for `JAXE_ASYNC_PASSES`, which lives in the app.
+pub fn async_passes(usual: bool) -> bool {
+    on(Feature::AsyncPasses, usual)
 }
 
 /// Whether anything does.

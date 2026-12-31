@@ -304,6 +304,7 @@ pub fn run(
     crate::subrender::recording_threads(&hash, image.base());
     crate::phase_order::install(&hash, image.base());
     crate::recording::install(&hash, image.base());
+    crate::async_passes::install(&hash, image.base());
     // SAFETY: the whole image is mapped and stays so; no title thread runs yet.
     unsafe {
         jaxe_loader::install_guards(&hash, image.base(), image.info().size_of_image as usize)

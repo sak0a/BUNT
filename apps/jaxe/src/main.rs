@@ -7,6 +7,7 @@ mod advisor;
 mod agility;
 mod aim_range;
 mod allocator;
+mod async_passes;
 mod census;
 mod copyback;
 mod even_step;

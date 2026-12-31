@@ -147,6 +147,11 @@ pub(crate) fn one() -> bool {
     })
 }
 
+/// In this turn the title was given other passes for its compute queues than its own (`JAXE_ASYNC_PASSES`, in the app).
+pub fn async_passes_differ() {
+    crate::turns::acted("async-passes");
+}
+
 /// The other host queue.
 pub(crate) const fn other(queue: usize) -> usize {
     1 - queue

@@ -131,6 +131,7 @@ Repeat a lap before believing a small gain.
 | `batch-signals` | `JAXE_BATCH_SIGNALS` | a submission is cut behind each write another queue may wait for | one call and one signal, for which that queue waits longer |
 | `used-cuts` | `JAXE_CUT_USED_WRITES` | a submission is cut behind each write another queue has ever waited for | only where that queue starts sooner by it |
 | `table-copies` | `JAXE_TABLE_COPIES` | each copy of a single view writes the record and takes the lock over its heap's slots | one that changes nothing does neither |
+| `async-passes` | `JAXE_ASYNC_PASSES` | the title sends the passes of its own choice to its compute queues, to run beside the drawing | it sends those of the switch, which has to be set: a hexadecimal number with a bit for each |
 | `overlay`, `present`, `wc` | `JAXE_OVERLAP_OVERLAY`, `JAXE_SPLIT_PRESENT`, `JAXE_WC_AVX2` | the older path of [frame diagnostics](frame-lab.md) | the newer |
 
 `feed-changed` and `upload-used` close pages to writes and the first write to one faults. What was closed in a B turn still faults in the A turn after it, and `upload-ranges` keeps its images in both. So A costs a little more than the feature switched off for good, and the gain found here is a little too small. If one of them is found equal, compare whole laps before giving it up. On an RX 6000 the launcher's profile has the compare of `upload-ranges` on for copies that are not written in place: there A is not what is played.
@@ -172,6 +173,23 @@ Then a lap with the D3D12 debug layer. A message that comes in the joined state 
 Stop, leave the switch off and keep the log if the card is lost or reset, if the picture stands for over a second, if anything flickers, turns black or old or jumps in brightness with the state, if tables are refused that were not, or if the longest frame is clearly longer with `joined` in two laps. After a lost card do not try it again by turns.
 
 One thing changes that no picture shows: a time stamp that the title asks of the GPU is taken as its submission lands. Two parts sent as one get the same time, and the first gets it later. Nothing found so far steers by the time between two of them.
+
+`async-passes` needs the number in `JAXE_ASYNC_PASSES`, the title's five recording threads and hardware async compute, as both launchers send them for an RX 7000 or RX 9000. The number for A is the title's own, `DE4F`. A pass runs with the same data either way, so the picture has to be the same. What the bits are, as far as other ports found out:
+
+| Bits | Pass |
+| --- | --- |
+| `40` | ray tracing structures |
+| `4` | rays of the indirect lighting |
+| `1` | depth for the sun's shadow tiles |
+| `200` | not known, in the last part of the G-buffer |
+| `8` | light on smoke and particles |
+| `8000` | lit windows of distant buildings |
+| `1000`, `800`, `100`, `2000` | skinning |
+| `4000`, `80`, `20` | wind |
+| `400` | ocean waves |
+| `2` | general work |
+
+The title has a path of its own for `100`, `2000`, `80` and `20` too but leaves them out, so nobody has seen them on a console. Have a lap with the D3D12 debug layer before any other with one of these. `0` sends nothing there: that turn says what all of it is worth. The log line of join-parts comes in this run as well, `host queues with the title's own passes ...` and `... with the passes of JAXE_ASYNC_PASSES ...`: the compute queue's lists a frame have to differ, or the bits asked for change nothing in this scene. After 600 frames another line says which passes the last frame had and whether the title changed the word itself. An RX 9070 XT once stopped for good in a wind pass on the compute queue in another port, so watch for lost cards with `4000`.
 
 `overlay` and `present` need the performance panel on the screen, all others want it hidden. The feature's own switch does not count in such a run. Everything else keeps its switch.
 
