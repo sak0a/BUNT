@@ -52,6 +52,7 @@ These save memory of the card and change nothing in the picture. They are off. E
 | Trial | Prerequisite | What changes |
 |---|---|---|
 | `JAXE_LIST_TIGHT=1` | None | Every command list keeps a buffer of 256 bytes for its indirect work, which the card gives 64 KiB or, on a Radeon, 256 KiB. With the switch they lie together, on 4 KiB pages where the card has them. Search for `lists' indirect budgets` and `list_budgets`. |
+| `JAXE_RT_COMPACT=1` | Ray tracing, not under Wine | The structures the game loads ready-made are copied into the bytes they need, a few a frame, once the card has built them. RX 6000 cards of 4 to 12 GB have it already. An RX 9000 and an RTX 50 were lost with earlier forms of these copies in other ports, so watch those for a stopped card. Search for `prebuilt structures compacted`. `0` turns it off everywhere. |
 
 ## Replay one screen lighting pass
 

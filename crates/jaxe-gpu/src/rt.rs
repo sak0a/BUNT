@@ -3365,8 +3365,7 @@ pub(crate) fn rehydrated(list: usize, count: u32, descs: *const u8, cpu: *const 
     C[C_REHYDRATE_OVER].fetch_add(over as u64, Ordering::Relaxed);
     let epoch = static_reuse::epoch();
     let expanded = dests.len() > 1 && crate::gpu_cost::blas() && static_reuse::enabled();
-    let compact = crate::cardmem::radeon::tuning().compact_rt
-        && crate::cardmem::room().1.is_none_or(|n| n >= 32 << 20);
+    let compact = shrink::on() && shrink::room();
     let mut seen = BTreeSet::new();
     let mut builds = BatchBuilds::default();
     for (i, d, dest) in dests {
@@ -3559,7 +3558,7 @@ pub(crate) fn copied(list: usize, dest: u64, source: u64, mode: u32) {
         };
         // A prebuilt source may move once its compact copy has completed.
         // Keep its exact range, not just the containing slab.
-        if crate::cardmem::radeon::tuning().compact_rt && let Some(lease) = &from.lease {
+        if shrink::on() && let Some(lease) = &from.lease {
             l.hold(Box::new(lease.clone()));
         }
         let (from_gpu, top, holds) = (from.gpu, from.top, from.holds.clone());
@@ -4989,7 +4988,7 @@ fn record_jobs(ready: &Ready, l: &HostList, mut jobs: Vec<Job>, rehydrate: bool)
     let Ok(l4) = l.list.cast::<ID3D12GraphicsCommandList4>() else {
         return false;
     };
-    if !rehydrate && crate::cardmem::radeon::tuning().compact_rt {
+    if !rehydrate && shrink::on() {
         shrink::step(l, &l4);
     }
     place_transforms(l, &mut jobs);
