@@ -4,7 +4,7 @@
 
 <p align="center">
   A Windows build of <a href="https://github.com/JaxeMaster/Jaxe">Jaxe</a>, an Xbox Series compatibility layer, tuned for AMD Radeon graphics cards.<br>
-  <strong>This is the first public version, measured on one PC only. You need your own copy of the game.</strong>
+  <strong>BUNT is new, and it was measured on one PC only. Expect bugs. You need your own copy of the game.</strong>
 </p>
 
 <p align="center">
@@ -96,24 +96,44 @@ BUNT has the engine of [Jaxe](https://github.com/JaxeMaster/Jaxe) with nearly ev
 
 Not taken from Jaxe: its experimental Vulkan driver (RADV), switching the save profile while playing, and three newer third-party files whose origin was not checked here.
 
-### Measured once, on one PC
+### Measured against Jaxe, on one PC
 
-Radeon RX 9070 XT, Ryzen 7 9800X3D, 1920 × 1080 without upscaling or frame generation, ray tracing on. The same drive through the city at noon, two laps each, shaders prepared, fog at 75 % in both. Jaxe is its release v2026.12.30.1 as it comes, BUNT a build of 30 December.
+With [VIrage](https://github.com/VIrage-bench/VIrage) v1.1.1, a benchmark that is neither ours nor Jaxe's. It flies a fixed route of seven passes in ten minutes, by day and by night. Two runs each on 31 December 2026, in the order BUNT, Jaxe, Jaxe, BUNT. All 28 passes were valid.
 
-| Average of two laps | BUNT | Jaxe |
+Radeon RX 9070 XT, Ryzen 7 9800X3D, 1920 × 1080 at native scale, ray tracing on, no frame generation and no frame limit, shaders prepared. BUNT 2026.12.31.3 against Jaxe v2026.12.30.1.
+
+| Whole route, average of two runs | BUNT | Jaxe |
 | --- | ---: | ---: |
-| Frames per second | **67.8** | 65.6 |
-| Slowest 1 % of the frames | **41.6 FPS** | 33.2 FPS |
-| Frames over 25 ms in a lap | **42** | 322 |
-| Longest frame of each lap | **36 and 37 ms** | 47 and 75 ms |
-| Video memory at the peak | 9.4 GiB | **8.8 GiB** |
+| Frames per second | **66.8** | 64.0 |
+| Frames over 25 ms in a run | **76** | 353 |
+| 99 % of the frames are faster than | **17.7 ms** | 19.3 ms |
 
-**This is a hint, no proof and no promise for your PC.** One shader was not ready in one lap of Jaxe. Other cards were not measured, and both programs have changed since.
+<details>
+<summary>Each pass, and what was set the same</summary>
+
+| Pass | FPS, BUNT / Jaxe | 99 % faster than, ms | Frames over 25 ms |
+| --- | ---: | ---: | ---: |
+| Abismo Key | **85.4** / 83.2 | **13.4** / 13.9 | 0 / 0 |
+| Downtown | **67.1** / 65.7 | **17.8** / 18.1 | **9.5** / 11 |
+| Atlantic Coast | **71.3** / 70.3 | **15.5** / 16.0 | 0 / 0 |
+| Port Gellhorn | **68.5** / 66.7 | **16.3** / 17.1 | 3 / 3 |
+| Jason House | **70.6** / 68.7 | **17.5** / 17.9 | 2 / **0.5** |
+| Drive at 150 km/h | **62.5** / 59.2 | **21.0** / 24.5 | **36.5** / 98 |
+| Drive at 220 km/h | **61.1** / 56.9 | **22.6** / 27.8 | **24.5** / 240.5 |
+
+- The 99 % figure of the whole route is the mean of the seven passes.
+- Both had the same settings in the game (Series X profile, shadows High), FSR at native scale as anti-aliasing, no mods and all frame limits off.
+- **Fog was at 75 % in both,** as Jaxe ships it. BUNT leaves it to the game, which was faster on our own drive.
+- Everything else was as each program ships it.
+
+</details>
+
+**One PC and four runs are no promise for yours.** Other cards were not measured. The engine of BUNT 2026.12.31.4 and 2026.12.31.5 is built from the same source as the one measured here. Jaxe may have changed since.
 
 ## Known limits
 
-- **Short hitches remain.** A lap of almost four minutes on the PC above has some 25 to 42 frames over 25 ms, mostly at the same places.
-- **BUNT uses more video memory than Jaxe,** 0.6 to 0.8 GiB on that PC. Nobody has tried it on a card with 8 GB yet.
+- **Short hitches remain.** On the route above BUNT has some 76 frames over 25 ms in ten minutes, four out of five of them at 150 and 220 km/h.
+- **BUNT uses more video memory than Jaxe,** 0.6 to 0.8 GiB on that PC, seen on our own test drive. Nobody has tried it on a card with 8 GB yet.
 - **RX 400, RX 500, RX 5000 and older cards prepare all shaders again** after most updates. Newer cards mostly keep theirs.
 - **Native 4K** can run out of video memory. Start at 1080p or 1440p.
 - **Native Mochi**, a way to run neural rendering, is not in BUNT.exe. GitHub blocks its download.
