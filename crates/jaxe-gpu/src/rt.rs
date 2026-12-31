@@ -1261,10 +1261,12 @@ enum Refusal {
     /// Vertex format 16 whose header (the 32 bytes before the vertex buffer) is not readable
     /// title memory.
     Header,
+    /// More geometries or instances than D3D12 takes ([`MOST_DESCRIBED`]).
+    TooMany,
 }
 
 impl Refusal {
-    const ALL: [Refusal; 8] = [
+    const ALL: [Refusal; 9] = [
         Refusal::VertexFormat,
         Refusal::IndexFormat,
         Refusal::Alignment,
@@ -1273,6 +1275,7 @@ impl Refusal {
         Refusal::Layout,
         Refusal::Unreadable,
         Refusal::Header,
+        Refusal::TooMany,
     ];
 
     #[cfg(feature = "diagnostics")]
@@ -1286,6 +1289,7 @@ impl Refusal {
             Refusal::Layout => "array of pointers",
             Refusal::Unreadable => "unreadable",
             Refusal::Header => "format 16 header",
+            Refusal::TooMany => "more parts than D3D12 takes",
         }
     }
 
@@ -3223,6 +3227,54 @@ struct Job {
     sources: Vec<Source>,
 }
 
+/// The structures one call is given at most. The title was never seen near 4096. A larger count is
+/// garbage, and nothing of the call is built: to look for its descriptions would walk memory for
+/// longer than the title's watchdog waits.
+const MOST_CALLED: u32 = 1 << 16;
+
+/// The descriptions of a call that has `count` of them, `step` bytes each, from `at`: all, for as
+/// many as the title's memory holds, or none of more than [`MOST_CALLED`]. A count that goes on
+/// past that memory is none the title meant either; both are said, and counted as a loss
+/// (`crate::shortcuts`). Not looked at up to 4096: one that cannot be read is passed over there.
+fn described(at: u64, count: u32, step: u64) -> u64 {
+    if count > MOST_CALLED {
+        crate::shortcuts::count(crate::shortcuts::Cut::StructuresUnread);
+        static SAID: std::sync::Once = std::sync::Once::new();
+        SAID.call_once(|| {
+            tracing::warn!(count, most = MOST_CALLED, "host ray tracing: a call asks for more structures than any the title makes; none of it is built (said once)");
+        });
+        return 0;
+    }
+    let count = u64::from(count);
+    if count <= 4096 {
+        return count;
+    }
+    let there = (0..count).take_while(|i| read::<u64>(at + i * step).is_some()).count() as u64;
+    if there < count {
+        crate::shortcuts::count(crate::shortcuts::Cut::StructuresUnread);
+        tracing::warn!(count, there, "host ray tracing: a call asks for more structures than it describes; those it describes are made");
+    }
+    there
+}
+
+#[test]
+fn a_call_has_every_structure_it_describes_made() {
+    // The first eight bytes of each: where it is to lie.
+    let descs = vec![[1u64; 6]; MOST_CALLED as usize + 1];
+    let at = descs.as_ptr() as u64;
+    for count in [0, 1, 4096, 4097, MOST_CALLED] {
+        assert_eq!(described(at, count, 48), u64::from(count));
+    }
+    // One more is refused whole, and no garbage count looks at a single one.
+    let lost = || crate::shortcuts::counted(crate::shortcuts::Cut::StructuresUnread);
+    let before = lost();
+    assert_eq!(described(at, MOST_CALLED + 1, 48), 0);
+    let began = std::time::Instant::now();
+    assert_eq!(described(at, u32::MAX, 48), 0);
+    assert!(began.elapsed() < std::time::Duration::from_millis(100));
+    assert_eq!(lost(), before + 2);
+}
+
 /// In place of the DLL's `BuildRaytracingAccelerationStructureBatched2X(list, count, descs)`:
 /// the title's asks for compacted sizes (the descriptions' post-build information) are
 /// answered from the host structures.
@@ -3234,7 +3286,7 @@ struct Job {
 pub(crate) fn built(list: usize, count: u32, descs: *const u8) {
     let Some(ready) = ready() else { return };
     C[C_CALL_BUILDS].fetch_add(1, Ordering::Relaxed);
-    let count = u64::from(count.min(4096));
+    let count = described(descs as u64, count, 80);
     // Take one pause decision for this whole call. A resume in the middle
     // must not turn a skipped destination back into a refit source.
     let paused = if crate::frame_work::PAUSE_RAYS.load(Ordering::Acquire)
@@ -3464,7 +3516,7 @@ pub(crate) fn rehydrated(list: usize, count: u32, descs: *const u8, cpu: *const 
     let _ = cpu;
     let mut jobs = Vec::new();
     // (the description's index, its address, its destination)
-    let dests: Vec<(u64, u64, u64)> = (0..u64::from(count.min(4096)))
+    let dests: Vec<(u64, u64, u64)> = (0..described(descs as u64, count, 48))
         .filter_map(|i| {
             let d = descs as u64 + i * 48;
             read::<u64>(d).filter(|&a| a != 0).map(|dest| (i, d, dest))
@@ -3894,7 +3946,7 @@ fn job(dest: u64, inputs: u64) -> Option<Job> {
     }
     let mut copies = Vec::new();
     let mut recipe = reconstruction::begin(dest, flags, count);
-    for i in 0..u64::from(count.min(MOST_GEOMETRIES)) {
+    for i in 0..u64::from(count) {
         let description = match &mut recipe {
             Some(r) => triangle_inputs(at + i * 56).and_then(|input| r.describe(input)),
             None => describe(at + i * 56, 0),
@@ -4052,9 +4104,10 @@ type Seen = Source;
 #[cfg(not(feature = "diagnostics"))]
 type Seen = ();
 
-/// Geometries of one bottom level the host builds and sizes at most (the rest of a longer
-/// list are not built).
-const MOST_GEOMETRIES: u32 = 1 << 16;
+/// The geometries of a bottom level and the instances of a top level that D3D12 takes at most
+/// (`D3D12_RAYTRACING_MAX_GEOMETRIES_PER_BOTTOM_LEVEL_ACCELERATION_STRUCTURE` and its like). All of
+/// them are built up to that; a structure of more is refused whole, counted, and not built in part.
+const MOST_DESCRIBED: u32 = 1 << 24;
 
 /// The 24-byte D3D12 inputs at `at` (type, flags, count, layout, pointer) as the host takes
 /// them: the level, the D3D12 build flags (the title's bits above them dropped), the count, the
@@ -4104,6 +4157,11 @@ fn header(at: u64) -> Result<Header, Refusal> {
         read(at).ok_or(Refusal::Unreadable)?;
     if count > 0 && layout != 0 {
         return Err(Refusal::Layout);
+    }
+    if count > MOST_DESCRIBED {
+        static SAID: std::sync::Once = std::sync::Once::new();
+        SAID.call_once(|| tracing::warn!(kind, count, "host ray tracing: a structure of more parts than D3D12 takes is refused (said once)"));
+        return Err(Refusal::TooMany);
     }
     Ok(Header {
         top: kind == 0,
@@ -4304,6 +4362,12 @@ fn host_inputs(
     }
 }
 
+/// Every geometry of the bottom level that `h` describes, for the host's prebuild ([`describe`]).
+fn host_geometries(h: &Header, stand_in: u64) -> Result<Vec<D3D12_RAYTRACING_GEOMETRY_DESC>, Refusal> {
+    let count = if h.top { 0 } else { u64::from(h.count) };
+    (0..count).map(|i| Ok(describe(h.descs + i * 56, stand_in)?.desc)).collect()
+}
+
 /// In place of the DLL's `GetRaytracingAccelerationStructurePrebuildInfo(inputs, stream,
 /// info)`: the sizes (result, scratch, update scratch) the title is told for a structure of the
 /// 24-byte D3D12 inputs at `inputs` (descriptions as the build's, [`header`] and [`describe`]),
@@ -4331,12 +4395,7 @@ pub(crate) fn prebuild(inputs: u64, stream: u64) -> Option<[u64; 3]> {
     // SAFETY: a live buffer of ours; its address is only compared with null by the prebuild.
     let stand_in = unsafe { ready.empty.GetGPUVirtualAddress() };
     let sized = header(inputs).and_then(|h| {
-        let mut geometries = Vec::new();
-        if !h.top {
-            for i in 0..u64::from(h.count.min(MOST_GEOMETRIES)) {
-                geometries.push(describe(h.descs + i * 56, stand_in)?.desc);
-            }
-        }
+        let geometries = host_geometries(&h, stand_in)?;
         let instances = if h.top && h.count > 0 { stand_in } else { 0 };
         let flags = build_flags(h.top && RADEON_BUILDS.load(Ordering::Relaxed), h.flags);
         let inputs = host_inputs(h.top, flags, h.count, &geometries, instances);
@@ -8103,7 +8162,27 @@ pub(crate) fn report(frames: f64) {
 
 #[cfg(test)]
 mod live_parts_tests {
-    use super::{Refusal, describe, header, live_parts};
+    use super::{MOST_DESCRIBED, Refusal, describe, header, host_geometries, live_parts};
+
+    #[test]
+    fn a_structure_has_all_its_parts_or_is_refused() {
+        // Triangles of three 32-bit coordinates, 300 vertices each.
+        let geometry = [0u32, 0, 0, 0, 0, 6, 0, 300, 0, 0, 0, 0, 12, 0];
+        let descs = vec![geometry; 70_000];
+        let at = descs.as_ptr() as u64;
+        let inputs = |kind, count| [kind, 0, count, 0, at as u32, (at >> 32) as u32];
+        let header = |inputs: [u32; 6]| header(inputs.as_ptr() as u64);
+        for count in [0, 5, 70_000] {
+            let sized = host_geometries(&header(inputs(1, count)).unwrap(), 256).unwrap();
+            assert_eq!(sized.len(), count as usize);
+        }
+        // A top level's instances are not geometries.
+        assert!(host_geometries(&header(inputs(0, 70_000)).unwrap(), 256).unwrap().is_empty());
+        for kind in [0, 1] {
+            assert_eq!(header(inputs(kind, MOST_DESCRIBED)).unwrap().count, MOST_DESCRIBED);
+            assert!(matches!(header(inputs(kind, MOST_DESCRIBED + 1)), Err(Refusal::TooMany)));
+        }
+    }
 
     #[test]
     fn read_console_inputs_at_unaligned_addresses() {
