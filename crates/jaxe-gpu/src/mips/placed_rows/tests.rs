@@ -202,14 +202,15 @@ fn small_tiled(seed: u8) -> Vec<u8> {
 }
 
 #[test]
-fn only_the_exact_words_ask_for_more_than_the_unmade_rows() {
+fn the_rows_are_given_first_unless_that_is_turned_off() {
     for (asked, mode) in [
-        (None, Mode::Unmade),
-        (Some(""), Mode::Unmade),
-        (Some("0"), Mode::Unmade),
-        (Some("yes"), Mode::Unmade),
+        (None, Mode::First),
+        (Some(""), Mode::First),
+        (Some("yes"), Mode::First),
         (Some("1"), Mode::First),
         (Some(" ON "), Mode::First),
+        (Some("0"), Mode::Unmade),
+        (Some(" Off "), Mode::Unmade),
         (Some("check"), Mode::Check),
     ] {
         assert_eq!(super::parse(asked), mode, "{asked:?}");

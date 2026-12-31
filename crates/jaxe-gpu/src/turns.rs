@@ -59,7 +59,7 @@ pub(crate) enum Feature {
     /// `JAXE_PERSISTENT_TABLES`: read once a top-level build; it reads a table kept on the card or one of its
     /// own. The kept one is never changed.
     PersistentTables,
-    /// `JAXE_PLACED_ROWS=1`: the rows are kept in both states; read once a question for them, which is then
+    /// `JAXE_PLACED_ROWS`: the rows are kept in both states; read once a question for them, which is then
     /// answered from those or from the card. The same bytes, `check` compares them.
     PlacedRows,
     /// `JAXE_WINDOW_BARRIER`: one barrier ahead of a run of distant window draws, or one ahead of each. Read once a
