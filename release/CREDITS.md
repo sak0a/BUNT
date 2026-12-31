@@ -2,7 +2,7 @@
 
 BUNT is a modified version of [Jaxe](https://github.com/JaxeMaster/Jaxe) by JaxeMaster and contributors, and is distributed under the [GNU GPL v3.0 or later](https://www.gnu.org/licenses/gpl-3.0.html). What Jaxe took from others is credited in its README and in its code, and those credits are kept.
 
-This list has what BUNT added on top of Jaxe. Every project in the first two tables is GPL-3.0-or-later. **Taken**: places in the game, values, instructions or code, adapted here. **Idea**: written anew after their finding.
+This list has what BUNT added on top of Jaxe. Every project in the first table is GPL-3.0-or-later. **Taken**: places in the game, values, instructions or code, adapted here. **Idea**: written anew after their finding.
 
 ## Projects whose work is in the engine
 
@@ -47,10 +47,10 @@ Single faults were found by CoinTosser, Edynu, manupa14, Pipodi and others named
 | D3D12 Memory Allocator, NVIDIA Image Scaling, VI-Ultrawide, fast-bcpack and what it is built from | MIT |
 | Quicksave by SavageCore, changed here | GPL-3.0-or-later, source in the package |
 | Kerosene by ACDevkit, changed here | MIT |
-| FasterMP | GPL-3.0, our patch is in the package |
+| FasterMP | GPL-3.0, Jaxe's patch is in the package |
 | OptiScaler, MFG Unlocker | GPL-3.0, MIT, texts in `optiscaler` |
 | FSR libraries by AMD | AMD's own terms |
-| DirectX 12 Agility SDK 1.621.0 and Visual C++ runtime 14.50 by Microsoft | Microsoft's own terms |
+| DirectX 12 Agility SDK 1.621.0 and Visual C++ runtime 14.50 by Microsoft | Microsoft's own terms. The right to pass the Visual C++ runtime on comes with the Visual Studio licence of whoever builds with it. |
 | SDL 3.4.20 by Sam Lantinga and contributors | zlib |
 | `steam_api64.dll`, © Valve Corporation | No licence text comes with it. Valve's terms are the [Steamworks SDK Access Agreement](https://partner.steamgames.com/documentation/sdk_access_agreement). |
 | The saves in `saves` and `bench/save` | from Jaxe's package, unchanged |

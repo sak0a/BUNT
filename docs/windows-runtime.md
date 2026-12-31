@@ -50,11 +50,11 @@ Use the upstream release at or just below the synced commit. The commands have t
    python -B tools/check_release_zip.py target/package/BUNT-v2026.12.31.1.zip --tag v2026.12.31.1
    ```
 
-5. Upload only these five files as a **draft**, so that the release workflow can read them. Keep the old runtime until the new package has passed on Windows.
+5. Upload only these five files as a **draft** and pre-release, so that the release workflow can read them and both updaters would pass over it if it were ever published by mistake. Keep the old runtime until the new package has passed on Windows.
 
    ```powershell
    $files = @("jaxe-v$v.zip", 'sixm.dll', 'sixm_host.dll', 'fastermp-jaxe-source.patch', 'jaxe-rx6000-engine-3.zip') | ForEach-Object { "target/package-cache/$_" }
-   gh release create "runtime-$v" @files --draft --repo sak0a/BUNT --title "Runtime $v" --notes "Build inputs"
+   gh release create "runtime-$v" @files --draft --prerelease --repo sak0a/BUNT --title "Runtime $v" --notes "Build inputs"
    ```
 
 **To keep the old runtime** and add only the menu, build `Kerosene.asi` as [release/kerosene-patched/README.md](../release/kerosene-patched/README.md) describes. Unpack the old runtime, add the menu with both notices and pack it again under a new version such as `2026.12.30.2`. Continue with step 3. The other bundled files then stay as they are, so check that the newer launcher works with them.
