@@ -1,14 +1,95 @@
-//! Compact immutable RX 6000 prebuilds in two phases. Both the build and
+//! Compact immutable prebuilds in two phases. Both the build and
 //! the compact copy must have executed, completed and ceased to be replayable.
 //! The original remains visible until then, including to newly recorded TLASes.
+//!
+//! A prebuilt structure came compact out of the title's file and is built in full here, so it
+//! stands at its full size for as long as it lives. A compacted one is the same structure to every
+//! ray. By itself this runs on RX 6000 cards of 4 to 12 GB ([`crate::cardmem::radeon`]);
+//! `JAXE_RT_COMPACT` says it for any card ([`on`]).
 use super::*;
 use std::collections::VecDeque;
 use std::sync::Weak;
+use std::time::{Duration, Instant};
 
 const MAX_PENDING: usize = 4096;
 const MAX_BATCH: u64 = 4 << 20;
 const MAX_DUPLICATE: u64 = 16 << 20;
+/// The least room under the layer's target that copies are made with.
+const ROOM: u64 = 32 << 20;
+/// With `JAXE_RT_COMPACT=1` this much under the budget is as good: a small card stays at its
+/// target, which textures fill, and what stands twice is at most [`MAX_DUPLICATE`].
+const ROOM_IN_BUDGET: u64 = 256 << 20;
 static REPORTED: AtomicBool = AtomicBool::new(false);
+/// Structures compacted, and their bytes before and after.
+static DONE: [AtomicU64; 3] = [const { AtomicU64::new(0) }; 3];
+
+/// `JAXE_RT_COMPACT`: `1` compacts prebuilt structures on every card, `0` on none; unset where the
+/// launcher's tuning has it. Clancy (ka1qux) has them compacted on every card but the RX 9000,
+/// some 300 MB less on an RX 7800 XT: on an RX 9000 the card once stopped in these copies, made
+/// while the build was still running on the other queue, and no such card has tried them since
+/// they wait for it. They do here ([`step`]). LarpCity leaves them off on the RTX 50 too, for a
+/// loss with an earlier form.
+fn asked() -> Option<bool> {
+    static ASKED: OnceLock<Option<bool>> = OnceLock::new();
+    *ASKED.get_or_init(|| {
+        let asked = parse(std::env::var("JAXE_RT_COMPACT").ok().as_deref());
+        if let Some(on) = asked {
+            tracing::info!(on, "host ray tracing: compaction of prebuilt structures (JAXE_RT_COMPACT)");
+        }
+        asked
+    })
+}
+
+fn parse(value: Option<&str>) -> Option<bool> {
+    match value?.trim().to_ascii_lowercase().as_str() {
+        "1" | "on" | "true" | "yes" => Some(true),
+        "0" | "off" | "false" | "no" => Some(false),
+        _ => None,
+    }
+}
+
+/// Whether prebuilt structures are compacted.
+pub(super) fn on() -> bool {
+    wanted(asked(), crate::host::on_wine(), crate::cardmem::radeon::tuning().compact_rt)
+}
+
+/// Never under Wine: vkd3d-proton faulted on compacted structures on an NVIDIA card (LarpCity).
+fn wanted(asked: Option<bool>, wine: bool, tuned: bool) -> bool {
+    !wine && asked.unwrap_or(tuned)
+}
+
+/// Whether the card has room for structures that stand twice for a while.
+pub(super) fn room() -> bool {
+    has_room(asked() == Some(true), crate::cardmem::room().1, crate::cardmem::room_in_budget())
+}
+
+fn has_room(asked: bool, under_target: Option<u64>, in_budget: Option<u64>) -> bool {
+    under_target.is_none_or(|n| n >= ROOM) || asked && in_budget.is_some_and(|n| n >= ROOM_IN_BUDGET)
+}
+
+/// What came of it, every 10 s while there is more.
+fn say() {
+    static SAID: Mutex<Option<(Instant, u64)>> = Mutex::new(None);
+    let [done, before, after] = DONE.each_ref().map(|n| n.load(Ordering::Relaxed));
+    let mut said = SAID.lock().unwrap_or_else(|e| e.into_inner());
+    if done == 0 || said.is_some_and(|(at, n)| n == done || at.elapsed() < Duration::from_secs(10)) {
+        return;
+    }
+    *said = Some((Instant::now(), done));
+    drop(said);
+    let (leased, held) = {
+        let s = slabs();
+        (s.leased, s.by_id.values().map(|b| b.len).sum::<u64>())
+    };
+    tracing::info!(
+        structures = done,
+        before_mib = before >> 20,
+        after_mib = after >> 20,
+        prebuilt_now_mib = leased >> 20,
+        buffers_now_mib = held >> 20,
+        "host ray tracing: prebuilt structures compacted, since the start"
+    );
+}
 
 pub(super) fn prepare(j: &mut Job) {
     if eligible(j) {
@@ -134,10 +215,13 @@ fn publish(p: &Pending) {
         return;
     };
     drop(table);
+    for (n, by) in DONE.iter().zip([1, p.bytes + saved, p.bytes]) {
+        n.fetch_add(by, Ordering::Relaxed);
+    }
     if !REPORTED.swap(true, Ordering::Relaxed) {
         tracing::info!(
             saved,
-            "RX 6000 first compact prebuilt structure published (bytes reduced)"
+            "host ray tracing: first compact prebuilt structure published (bytes reduced)"
         );
     }
 }
@@ -164,7 +248,8 @@ pub(super) fn step(l: &HostList, cmd: &ID3D12GraphicsCommandList4) {
     });
     let pending: u64 = copies.iter().map(|p| p.target.len).sum();
     let mut room = MAX_BATCH.min(MAX_DUPLICATE.saturating_sub(pending));
-    if crate::cardmem::room().1.is_some_and(|n| n < 32 << 20) {
+    say();
+    if !self::room() {
         // Release private readback references and allow in-place rebuilds.
         // Submitted lists independently hold their own post-build buffers.
         BUILDS.lock().unwrap_or_else(|e| e.into_inner()).clear();
@@ -241,6 +326,34 @@ pub(super) fn step(l: &HostList, cmd: &ID3D12GraphicsCommandList4) {
         // SAFETY: the compact writes above precede all later readers.
         unsafe { cmd.ResourceBarrier(&[uav_barrier()]) };
     }
+}
+
+#[test]
+fn the_switch_says_it_for_any_card_and_the_tuning_where_it_is_unset() {
+    let on = |value, tuned| wanted(parse(value), false, tuned);
+    for tuned in [false, true] {
+        assert!(on(Some(" 1 "), tuned) && !on(Some("off"), tuned));
+        for unset in [None, Some(""), Some("2")] {
+            assert_eq!(on(unset, tuned), tuned);
+        }
+        assert!(!wanted(Some(true), true, tuned), "never under Wine");
+    }
+}
+
+/// Textures fill a card of 8 GB up to its target and no further: that is where the structures'
+/// memory is wanted most, and where without the switch none is compacted.
+#[test]
+fn a_small_card_at_its_target_has_room_where_it_was_asked_for() {
+    const MIB: u64 = 1 << 20;
+    let (budget, target) = (7168 * MIB, 6300 * MIB);
+    let at = |asked, used: u64| has_room(asked, Some(target.saturating_sub(used)), Some(budget.saturating_sub(used)));
+    assert!(at(true, target) && !at(false, target));
+    // With room under the target both do, close to the budget neither.
+    for asked in [false, true] {
+        assert!(at(asked, target - 32 * MIB) && !at(asked, budget - 255 * MIB));
+        assert!(has_room(asked, None, None), "no figures: nothing is bounded");
+    }
+    const { assert!(ROOM_IN_BUDGET >= MAX_DUPLICATE + (64 << 20)) };
 }
 
 #[test]
