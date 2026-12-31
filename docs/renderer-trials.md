@@ -45,6 +45,14 @@ Either one makes Jaxe translate every shader again under a key of its own. The o
 
 Counters report requests before sampler filtering. They cannot establish the exact physical mip fetched. Missing observations never force eviction. The counters cost four bytes per title slot per view heap plus CPU tracking and may introduce atomic contention. Check frame times and memory pressure with the same route and prepared caches.
 
+## Card memory
+
+This saves memory of the card and changes nothing in the picture. It is off. Every 10 seconds the log says what each pool holds and what no pool names. Where the automatic memory management is off, set `JAXE_VRAM_TRACE=1` for that.
+
+| Trial | Prerequisite | What changes |
+|---|---|---|
+| `JAXE_RT_COMPACT=1` | Ray tracing, not under Wine | The structures the game loads ready-made are copied into the bytes they need, a few a frame, once the card has built them. RX 6000 cards of 4 to 12 GB have it already. An RX 9000 and an RTX 50 were lost with earlier forms of these copies in other ports, so watch those for a stopped card. Search for `prebuilt structures compacted`. `0` turns it off everywhere. |
+
 ## Replay one screen lighting pass
 
 With a supported SDR screen lighting tier active, set `JAXE_CAPTURE_LIGHT_AT` to a presentation frame number and `JAXE_CAPTURE_LIGHT` to a new local file. The file is created only if the lighting pass runs on that frame. Existing files are never replaced. Wait for `screen lighting capture saved`, then run `jaxe replay-light <file>`.

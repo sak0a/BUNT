@@ -224,6 +224,15 @@ pub(crate) fn room() -> (u64, Option<u64>) {
     read_room(&ROOM_LOOK)
 }
 
+/// The card's room under its budget as of the last look, where the system reports figures: past the
+/// layer's target there is some left. Without a look, as [`room`].
+pub(crate) fn room_in_budget() -> Option<u64> {
+    Some(ROOM_IN_BUDGET.load(Relaxed)).filter(|&n| n != u64::MAX)
+}
+
+/// [`room_in_budget`]; the largest number: no figures.
+static ROOM_IN_BUDGET: AtomicU64 = AtomicU64::new(u64::MAX);
+
 /// A look at the card that gave `room` (`None`: no figures), for tests.
 #[cfg(test)]
 pub(crate) fn set_room(room: Option<u64>) {
@@ -283,6 +292,10 @@ fn look() -> Sample {
     publish_room(
         &ROOM_LOOK,
         l.figures.map(|f| f.target().saturating_sub(f.used)),
+    );
+    ROOM_IN_BUDGET.store(
+        l.figures.map_or(u64::MAX, |f| f.budget.saturating_sub(f.used)),
+        Relaxed,
     );
     PLACED_SINCE.store(0, Relaxed);
     (l.frame, l.at) = (frame, Some(Instant::now()));
