@@ -33,7 +33,7 @@ const MENDS: &[Mend] = &[
     // with these forms, but nobody compared it with and without.
     Mend { bit: nvidia::SHADOW_TILES, switch: "JAXE_NVIDIA_SHADOW_PAIRS", on: true },
     // Sunlit surfaces that shadow themselves in squares of 16 x 16 pixels: measured by
-    // DropItLikeItsHot for one of the 18 programs, ab5455fc6abb804f. The others are its variants.
+    // DropItLikeItsHot for one program, ab5455fc6abb804f, and only that one has it.
     Mend { bit: nvidia::SPLIT_FMA, switch: "JAXE_NVIDIA_SPLIT_FMA", on: true },
     // Black dots on lit ground under a lamp, with DLSS or FSR: LARP #716. Not seen on the RTX 3050.
     // The lamps lose their finest shadows for it, and LARP keeps those by default. For whoever

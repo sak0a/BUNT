@@ -1328,9 +1328,9 @@ fn the_lamps_contact_shadows_are_skipped_only_where_asked() {
 }
 
 #[test]
-fn fused_multiply_adds_are_split_in_18_programs_on_nvidia_alone() {
+fn fused_multiply_adds_are_split_in_the_measured_program_on_nvidia_alone() {
     use crate::native::nvidia;
-    assert_eq!(NVIDIA_SPLIT_FMA.len(), 18);
+    assert_eq!(NVIDIA_SPLIT_FMA, [0xab54_55fc_6abb_804f]);
     let key = |h, mends| {
         nvidia::with(mends, || {
             let mut f = Feed(blake3::Hasher::new());
@@ -1338,8 +1338,8 @@ fn fused_multiply_adds_are_split_in_18_programs_on_nvidia_alone() {
             *f.0.finalize().as_bytes()
         })
     };
-    // (the last one is no shadow program)
-    for (&h, splits) in NVIDIA_SPLIT_FMA.iter().map(|h| (h, true)).chain([(&0x2f03_a2df_1050_3cef, false)]) {
+    // (the second is its sibling without the alpha test, which our own shader replaces)
+    for (h, splits) in [(NVIDIA_SPLIT_FMA[0], true), (0x191e_caed_66ee_a3b1, false)] {
         assert!(!lowering_of(h).split_fma);
         assert_eq!(nvidia::with(nvidia::SPLIT_FMA, || lowering_of(h)).split_fma, splits);
         assert_eq!(key(h, 0) != key(h, nvidia::SPLIT_FMA), splits);

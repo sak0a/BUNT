@@ -1014,7 +1014,7 @@ pub mod nvidia {
     /// (`emit/by_hash/lamp_contact.rs`).
     pub const LAMP_CONTACT: u32 = 8;
 
-    /// The fused multiply-adds of the tiled shadow programs are a multiply and an add. A surface's
+    /// The fused multiply-adds of a tiled shadow program are a multiply and an add. A surface's
     /// normal is rebuilt there from differences of nearly equal products, and the driver decides
     /// itself which `FMad` it fuses: sunlit surfaces shadowed themselves in squares of 16 x 16
     /// pixels (`emit/by_hash/nvidia_split_fma.rs`).
