@@ -182,6 +182,7 @@ pub fn run(
         println!("not executing (pass --execute to start the title)");
         return Ok(());
     }
+    jaxe_gpu::load_title_icon(title_dir);
     // Native PlayStation button prompts (Cross / Circle / Square / Triangle / L1-R2 / Touchpad)
     // and PC Keyboard key-cap prompts:
     //   JAXE_PROMPTS unset: as chosen in F10 > Controls (`Prompts` in bindings.ini, default auto)
