@@ -1,4 +1,6 @@
-**This is the first public version of BUNT.** It was measured on one PC only, with a Radeon RX 9070 XT. Expect bugs, and [report them](https://github.com/sak0a/BUNT/issues).
+**BUNT has been public since 31 December 2026.** It was measured on one PC only, with a Radeon RX 9070 XT. Expect bugs, and [report them](https://github.com/sak0a/BUNT/issues).
+
+**New since 2026.12.31.3:** Setup, the desktop shortcut and BUNT Classic have the new logo. The game runs the same, so there is no hurry to update.
 
 BUNT is a Windows build of [Jaxe](https://github.com/JaxeMaster/Jaxe) for AMD Radeon cards, with fixes and settings of its own. You need your own copy of the game.
 
