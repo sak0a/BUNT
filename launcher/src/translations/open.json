@@ -4,6 +4,7 @@
     "help.AddAutoUpdate",
     "help.AddLeonida",
     "help.AddProne",
+    "help.FwFov",
     "help.Vignette",
     "msg.fileBlocked",
     "msg.gpuRetry",

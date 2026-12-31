@@ -399,6 +399,21 @@ unsafe extern "C" fn look_returned(_rax: u64, slot: *mut u64) {
         return;
     }
 
+    // SAFETY: `block` is the live `LookInputBlock` whose callee just
+    // populated `+0x00..+0x38`.
+    let [sx, sy] = [0x30, 0x34].map(|at| {
+        let zoom = unsafe { (block as *const u8).add(at).cast::<f32>().read_unaligned() };
+        if zoom.is_finite() && (0.02..=2.0).contains(&zoom) {
+            zoom
+        } else {
+            1.0
+        }
+    });
+    // Kept with the mouse at rest too: the first movement after aiming in is
+    // turned by this zoom.
+    LAST_ZOOM[0].store(sx.to_bits(), Ordering::Relaxed);
+    LAST_ZOOM[1].store(sy.to_bits(), Ordering::Relaxed);
+
     let (dx, dy) = gameinput::take_mouse_delta_for_block(block as usize);
     if dx == 0 && dy == 0 {
         return;
@@ -415,30 +430,9 @@ unsafe extern "C" fn look_returned(_rax: u64, slot: *mut u64) {
         // SAFETY: `block` is the live `LookInputBlock` whose callee just
         // populated `+0x00..+0x38`; `base + ENGINE_TIME_MS` lies inside mapped `.data`.
         unsafe {
-            let zoom_x = (block as *const u8)
-                .add(0x30)
-                .cast::<f32>()
-                .read_unaligned();
-            let zoom_y = (block as *const u8)
-                .add(0x34)
-                .cast::<f32>()
-                .read_unaligned();
-            let sx = if zoom_x.is_finite() && (0.02..=2.0).contains(&zoom_x) {
-                zoom_x
-            } else {
-                1.0
-            };
-            let sy = if zoom_y.is_finite() && (0.02..=2.0).contains(&zoom_y) {
-                zoom_y
-            } else {
-                1.0
-            };
-
             // RAGE Z-up right-handed axes (+X right, +Y forward, +Z up):
             // moving mouse right (+dx) rotates camera clockwise (-Heading),
             // moving mouse up (-dy) increases elevation (+Pitch).
-            LAST_ZOOM[0].store(sx.to_bits(), Ordering::Relaxed);
-            LAST_ZOOM[1].store(sy.to_bits(), Ordering::Relaxed);
             let dh = -(dx as f32) * sens * sx;
             let dp = if invert_y { dy as f32 } else { -(dy as f32) } * sens * sy;
 

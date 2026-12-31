@@ -827,6 +827,9 @@ fn input_copies(depth: &ID3D12Resource, vectors: &ID3D12Resource) -> Option<Arc<
 /// `title_list`: the frame's depth and motion vectors are copied where the
 /// dispatch stands, and its camera is read.
 pub(crate) fn dispatched(list: &HostList, title_list: This, d: &Dispatched) {
+    if crate::framewarp::on() {
+        crate::framewarp::set_fov(d.fov);
+    }
     if let Some(viewport) = VIEWPORT.get() {
         let sample = CAMERA_SOURCE.get().and_then(|read| read()).map(|camera| {
             let [x, y, z, _] = camera.matrix[3];
