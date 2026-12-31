@@ -141,10 +141,9 @@ Colours, sizes, distances and times are variables in `src/styles/theme.css`, so 
 theme can set is in `schema/theme.json`, by hand, with its texts in `src/strings/themes.json`. After a change to either,
 `node tools/themes.mjs` writes `schema/theme.schema.json` and the tables of [THEMES.md](THEMES.md).
 
-The built-in themes have three looks. The styles and `theme.css` are Legacy, which is the PowerShell launcher's. Glass, the
-default, and Redline set the values of `schema/looks.json` over them, and `src/styles/glass.css` and `src/styles/redline.css`
-have the rest. The choice lives in `%LOCALAPPDATA%\jaxe\themes\.look` because `jaxe.ps1` drops keys it does not know when
-it saves `jaxe.ini`.
+The launcher has one look, Glass. It sets the values of `schema/looks.json` over `theme.css`, and `src/styles/glass.css` has
+the rest. A light theme (*Windows* with light apps, or a player's with dark text) gets `data-light`: solid panes and no
+photograph. Earlier versions kept a picked look in `%LOCALAPPDATA%\jaxe\themes\.look`; the file is left alone and not read.
 
 ## Backgrounds
 
@@ -162,13 +161,13 @@ own and the choice are in `%LOCALAPPDATA%\jaxe\backgrounds`.
 
 | Folder | What |
 |---|---|
-| `schema/` | One description of all settings, read by the window, the search and the backend; the add-ons; `controls.json`, the game's keys and buttons; `theme.json`, everything a theme can set; `looks.json`, what Glass and Redline set; `backgrounds.json`, the photographs of Glass |
+| `schema/` | One description of all settings, read by the window, the search and the backend; the add-ons; `controls.json`, the game's keys and buttons; `theme.json`, everything a theme can set; `looks.json`, what Glass sets; `backgrounds.json`, the photographs of Glass |
 | `src/areas/`, `src-tauri/src/<area>/` | What the launcher does, by area: `hardware`, `launch`, `start`, `play`, `fixes`, `addons`, `neural`, `saves`, `shaders`, `transfer`, `controls`, `tune`, `updates`, `reports`, `themes`, `backdrops`, `mcp`. The same name on both sides |
 | `src/shell/` | Sidebar, title bar, help panel, launch dock, questions, keyboard |
 | `src/pages/`, `src/controls/` | Pages and setting rows, and what they are made of |
 | `src/state/` | Schema, values, rules of the rows, saving, search, languages; no DOM, so Node tests them as they are |
 | `src/strings/`, `src/locales/`, `src/translations/` | Texts: this launcher's own, the generated ones, and German for what those lack |
-| `src/theme/`, `src/styles/` | Themes, UI scale, styles. `theme.css` has every value a theme can change, `palette.ts` the colours of a photograph, `backdrop.ts` what shows it, `light.ts` the light on the edges of Glass, `layout.css` its layouts, `background.css` the picture of a theme, `redline.css` the look Redline, `glass.css` the look Glass, `small.css` the small windows, `contrast.css` Windows contrast themes |
+| `src/theme/`, `src/styles/` | Themes, UI scale, styles. `theme.css` has every value a theme can change, `palette.ts` the colours of a photograph, `backdrop.ts` what shows it, `light.ts` the light on the edges of Glass, `layout.css` its layouts, `background.css` the picture of a theme, `glass.css` the look Glass, `small.css` the small windows, `contrast.css` Windows contrast themes |
 | `themes/` | Example themes. [THEMES.md](THEMES.md) says how to make one |
 | `src/bridge/` | The way to the backend, and the preview's stand-in for it |
 | `src-tauri/src/` | `ini` the file format, `settings` its rules, `store` the file on disk, `backend` and `actions` what the window can ask for, `job` and `ui` long work and its questions, `files`, `net`, `process` the outside world |

@@ -62,6 +62,8 @@
   --float: 14px;
   --frost: blur(var(--frost-blur, 22px)) saturate(1.25) brightness(0.7);
   --mist: blur(var(--mist-blur, 11px)) brightness(0.78);
+  /* Under what is written right on the photograph. */
+  --text-shade: var(--shade-4);
   --rim-top: color-mix(in srgb, var(--text) 17%, transparent);
   --rim-soft: color-mix(in srgb, var(--text) 10%, transparent);
   --rim: inset 0 1px 0 var(--rim-top), inset 0 -1px 0 var(--shade-1);
@@ -234,8 +236,8 @@
     --card-fill-hover: var(--sheen), color-mix(in srgb, var(--surface2) calc(var(--card-opacity) * 100%), transparent);
   }
 
-  /* The light of theme/light.ts: a bright edge with a soft bevel inside it, seen where the light falls and, weaker, on
-     the opposite side. The same panes as there. */
+  /* The light of theme/light.ts: a bright edge with a soft bevel inside it, seen where the light falls. The same
+     panes as there. */
   :where(.sidebar, .dock, .search, .window-buttons, .card, .value-box, .banner-box, .layout-pick, .page-actions .button.normal, .play, .toast-box) {
     position: relative;
   }
@@ -263,9 +265,7 @@
       content: "";
       opacity: var(--light);
       pointer-events: none;
-      mask-image:
-        radial-gradient(circle at var(--light-x) var(--light-y), #000 calc(var(--light-near) + 24px), rgb(0 0 0 / 55%) calc(var(--light-near) + 90px), transparent calc(var(--light-near) + 260px)),
-        radial-gradient(circle at calc(100% - var(--light-x)) calc(100% - var(--light-y)), rgb(0 0 0 / 60%) var(--light-near), transparent calc(var(--light-near) + 170px));
+      mask-image: radial-gradient(circle at var(--light-x) var(--light-y), #000 calc(var(--light-near) + 24px), rgb(0 0 0 / 55%) calc(var(--light-near) + 90px), transparent calc(var(--light-near) + 260px));
     }
   }
 
@@ -290,7 +290,7 @@
     background: none;
     box-shadow: none;
     backdrop-filter: none;
-    text-shadow: 0 0 3px var(--shade-4), 0 0 10px var(--shade-4), 0 1px 6px var(--shade-4), 0 2px 14px var(--shade-4);
+    text-shadow: 0 0 3px var(--text-shade), 0 0 10px var(--text-shade), 0 1px 6px var(--text-shade), 0 2px 14px var(--text-shade);
   }
 
   .home-board:is([data-layout="standard"], [data-layout="minimal"]) .home-banner::before {
@@ -336,7 +336,7 @@
     margin: 0;
     gap: var(--s8);
     color: var(--text);
-    text-shadow: 0 0 3px var(--shade-4), 0 1px 6px var(--shade-4);
+    text-shadow: 0 0 3px var(--text-shade), 0 1px 6px var(--text-shade);
   }
 
   .layout-quick .home-select,
@@ -414,7 +414,7 @@
 
   .eyebrow {
     color: var(--text);
-    text-shadow: 0 0 3px var(--shade-4), 0 1px 5px var(--shade-4), 0 2px 10px var(--shade-4);
+    text-shadow: 0 0 3px var(--text-shade), 0 1px 5px var(--text-shade), 0 2px 10px var(--text-shade);
   }
 
   /* These lie on the picture itself. Only `text` and `muted` are sure to be readable there. */
@@ -558,6 +558,18 @@
   /* The window behind a dialog goes out of focus. */
   .dialog::backdrop {
     backdrop-filter: blur(3px);
+  }
+}
+
+/* A light theme: nothing darkens what is behind its dark text, and its panes are solid. */
+:where(:root[data-look="glass"][data-light]) {
+  --frost: blur(var(--frost-blur, 22px)) saturate(1.25);
+  --mist: blur(var(--mist-blur, 11px));
+  --text-shade: transparent;
+  --pane: var(--surface2);
+
+  .dialog {
+    background: var(--dialog);
   }
 }
 

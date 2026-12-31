@@ -42,8 +42,8 @@ function show(): void {
   css = own?.css !== undefined;
   const { scene, picture } = sceneNow(facts, setting);
   const had = showsPicture();
-  applyTheme(name, themes?.look ?? "glass", own && bare ? { ...own, css: undefined } : own, scene);
-  // Nothing is decoded for a look that shows no picture.
+  applyTheme(name, own && bare ? { ...own, css: undefined } : own, scene);
+  // Nothing is decoded for a theme that shows no picture.
   if (showsPicture()) showPicture(picture);
   // The gallery says whether its pictures show.
   if (showsPicture() !== had) tell();

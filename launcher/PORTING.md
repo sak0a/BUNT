@@ -35,7 +35,7 @@ macOS and on Windows 11. What still needs the real game, a mouse or another PC i
 | Part | In `jaxe.ps1` | Here | vicity | Status |
 |---|---|---|---|---|
 | Window, title bar, sidebar | 9506–9670, `launcher/styles.ps1`, `launcher/navigation.ps1`; `winpos.json`, 13542–13599 | `window.rs`, `src/shell` | `winfit` | **Done** |
-| Themes, UI scale | `Set-UiTheme` 8705, `Get-UiScaleWanted` 12743 | `src/theme` | – | **Done**, all eight: *Windows* follows the light or dark apps of Windows. New: two more looks, Glass, which is the default, and Redline, and [themes of your own](THEMES.md) in `themes` |
+| Themes, UI scale | `Set-UiTheme` 8705, `Get-UiScaleWanted` 12743 | `src/theme` | – | **Done**, all eight: *Windows* follows the light or dark apps of Windows. New: the look Glass instead of the original one, and [themes of your own](THEMES.md) in `themes` |
 | Languages | 7515–7692, `launcher/lang-*.ps1` | `src/locales`, `src/strings`, `src/translations` | `i18n`, `i18n.ts` | **Done**, all eleven, generated. German has a file of its own for new texts and for what `lang-de.ps1` lacks. The others show those in English. What waits for a translator is in `open.json`, see below |
 | Rows, help hints | 9792–10017, `launcher/settings-rows.ps1` | `src/pages`, `src/controls` | – | **Done** |
 | Search | 12375–12618 | `src/state/search.ts` | `search.ts` | **Done** |
@@ -376,12 +376,11 @@ in place of the engine. The rest needs the real game, a mouse, or another PC. Us
 **Looks**
 
 - [ ] The window's corners are round on Windows 11, also after maximizing and restoring. Windows 10 has square ones.
-- [ ] Redline in the real window: the headings are in Bahnschrift, Play and the page marks have clean cut corners at 100 %,
-      150 % and 200 %, nothing moves with *Animation effects* off in Windows, and a contrast theme shows whole borders.
-- [ ] With no saved look, the launcher opens in Glass. At 100 %, 150 % and 200 % in WebView2, check blur on the
+- [ ] The launcher opens in Glass, also when *Redline* or *Legacy* was picked in an earlier version. At 100 %, 150 % and 200 % in WebView2, check blur on the
       sidebar, cards, Play bar, search box, lists, tips, messages and dialogs. The photo dims on scroll and in settings.
       Check small labels over the brightest areas. Switch to a custom background and back.
 - [ ] Theme *Windows*: change the app mode of Windows between light and dark while the launcher is open.
+      With light apps the panels are light and solid, without a photo, and every text can be read, also in dialogs.
 - [ ] Move the pointer over Play, a long settings page and a dialog in Glass: the bright part of the edges follows a little
       behind, also at 150 % and 200 %, and goes out when the pointer leaves the window. Watch the CPU and GPU use while it
       moves on a slower PC with a large window; at rest there is none. With *Animation effects* off the edges stay still.
@@ -394,7 +393,6 @@ in place of the engine. The rest needs the real game, a mouse, or another PC. Us
 - [ ] Check scrolling and idle CPU and GPU use on a slower PC, also with the game running. With *Transparency effects*
       off, check that the photo disappears and panels are solid. With *Animation effects* off, check that the title
       and buttons stay still. Check the borders in a contrast theme.
-- [ ] Pick *Legacy*, save something in `jaxe.ps1`, start again: it is still Legacy.
 
 **Themes of your own**
 
@@ -565,9 +563,8 @@ What the player can notice, or what matters when both launchers work on one inst
   so. `tools/sync.mjs` leaves the choice and its texts out. *Mochi* through AMD-NR comes from another repository and
   stays.
 - **Updates** restart this launcher. An interrupted one is taken back or finished at its next start.
-- **Glass and Redline**: the window has two new looks, in all seven colours, and starts in Glass until one is picked.
-  The original look of `jaxe.ps1` stays as *Legacy* under *Theme* on *Customization*. The choice applies to every
-  install on the PC and is stored separately from `jaxe.ini`.
+- **Glass**: the window has a look of its own, in all seven colours. The original look of `jaxe.ps1` is not offered.
+  *Windows* with light apps, and light themes of the player's, have solid panels and no photo.
   `Theme` and the game's own menus are as before.
 - **Themes of your own**: JSON files in `%LOCALAPPDATA%\jaxe\themes` ([THEMES.md](THEMES.md)). `jaxe.ini` keeps the built-in
   theme they start from, which is what `jaxe.ps1` shows. A theme can only show pictures it holds itself. New `css` or

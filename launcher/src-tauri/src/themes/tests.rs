@@ -124,45 +124,25 @@ fn a_theme_that_is_picked_sets_its_base_and_is_there_at_the_next_start() {
 }
 
 #[test]
-fn a_look_is_there_at_the_next_start_and_in_every_install_and_leaves_the_settings_alone() {
-    let t = with("themes-look", &[("calm", PLAIN)]);
-    assert_eq!(shown(&t)["look"], "glass");
-    act(&t.ctx, "use", json!({ "id": "calm" })).unwrap();
-    let running = second(&t, Options::default(), Box::new(NoWindow));
-    current::open(&running);
-    let ini = fs::read(t.install.root.join("jaxe.ini")).unwrap();
-    act(&t.ctx, "look", json!({ "look": "legacy" })).unwrap();
-    assert_eq!(shown(&t)["look"], "legacy");
-    // The player's own theme has its own look, so another one is a way back to the built-in themes.
-    assert_eq!(state(&t), (None, None));
-    assert_eq!(fs::read(t.install.root.join("jaxe.ini")).unwrap(), ini);
-    current::poll(&running);
-    assert_eq!(shown(&running)["look"], "legacy");
-    let elsewhere = Install::new(t.dir().join("another"), t.dir().join("local"));
-    let elsewhere = Ctx::new(elsewhere, Options::default(), Box::new(NoWindow));
-    current::open(&elsewhere);
-    assert_eq!(shown(&elsewhere)["look"], "legacy");
-    for look in ["redline", "glass"] {
-        act(&t.ctx, "look", json!({ "look": look })).unwrap();
-        assert_eq!(shown(&t)["look"], look);
-        current::poll(&running);
-        assert_eq!(shown(&running)["look"], look);
-    }
-}
-
-#[test]
-fn a_look_that_does_not_exist_changes_nothing() {
-    let t = with("themes-looks", &[]);
-    act(&t.ctx, "look", json!({ "look": "legacy" })).unwrap();
-    for wrong in [json!({ "look": "../x" }), json!({ "look": 1 }), json!({})] {
-        assert!(act(&t.ctx, "look", wrong).is_err());
-    }
-    assert_eq!(shown(&t)["look"], "legacy");
-    // A file nobody can read is like none.
-    fs::write(folder(&t).path().join(".look"), "{").unwrap();
+fn a_look_from_an_earlier_version_changes_nothing_and_stays_in_its_file() {
+    const OLD: &str = r#"{ "name": "Old", "shape": { "look": "redline", "cardRadius": 4 } }"#;
+    let t = with("themes-look", &[("old", OLD)]);
+    fs::write(folder(&t).path().join(".look"), "\"legacy\"").unwrap();
     current::poll(&t.ctx);
-    assert_eq!(shown(&t)["look"], "glass");
-    assert_eq!(shown(&t)["list"], json!([]));
+    assert_eq!(shown(&t).get("look"), None);
+    assert!(act(&t.ctx, "look", json!({ "look": "legacy" })).is_err());
+    act(&t.ctx, "use", json!({ "id": "old" })).unwrap();
+    assert_eq!(shown(&t)["theme"]["shape"], json!({ "cardRadius": 4 }));
+    assert_eq!(shown(&t)["list"][0]["notes"], json!([]));
+    // A save leaves what this version does not know as it is.
+    let was = shown(&t)["theme"].clone();
+    let mut now = was.clone();
+    now["shape"]["cardRadius"] = json!(9);
+    let save = json!({ "id": "old", "was": was, "now": now, "over": false });
+    act(&t.ctx, "save", save).unwrap();
+    let file = fs::read(folder(&t).find("old").unwrap().path).unwrap();
+    let file: Value = serde_json::from_slice(&file).unwrap();
+    assert_eq!(file["shape"], json!({ "look": "redline", "cardRadius": 9 }));
 }
 
 #[test]

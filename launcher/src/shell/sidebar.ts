@@ -13,18 +13,6 @@ export type Counts = ReadonlyMap<string, number>;
 
 export const tweaks = (count: number) => `${count} ${t(count === 1 ? "footer.tweak" : "footer.tweaks")}`;
 
-/** Whether there was a window before: one that is built again in another language only has other words. */
-let opened = false;
-
-/** Only Legacy cycles through accent colours on selection. Keep the text legible over the other looks’ highlights. A theme can also ask for Legacy by its name. */
-function run(name: HTMLElement): void {
-  const root = document.documentElement;
-  if ((root.dataset.look ?? "legacy") !== "legacy" || matchMedia("(prefers-reduced-motion: reduce)").matches || root.dataset.animations === "off") return;
-  const speed = Number(getComputedStyle(root).getPropertyValue("--speed")) || 1;
-  // Without a last colour it ends at the one the name has. A newer run takes the place of an older one.
-  name.animate({ color: ["var(--accent2)", "var(--accent)"], offset: [0, 280 / 750] }, 750 / speed);
-}
-
 export function sidebar(app: App) {
   const items = schema.pages.map((page, i) => {
     const count = h("span", { class: "nav-count" });
@@ -93,8 +81,6 @@ export function sidebar(app: App) {
     ),
   );
 
-  let quiet = opened;
-  opened = true;
   let marked: HTMLElement | undefined;
   const placePill = () => {
     if (marked) pill.style.transform = `translateY(${marked.offsetTop}px)`;
@@ -119,11 +105,8 @@ export function sidebar(app: App) {
         else item.removeAttribute("aria-current");
         item.tabIndex = page.key === tabStop ? 0 : -1;
       }
-      const picked = items.find(({ page }) => page.key === key);
-      marked = picked?.item;
+      marked = items.find(({ page }) => page.key === key)?.item;
       pill.hidden = !marked;
-      if (picked && !quiet) run(picked.label);
-      quiet = false;
       if (!marked) return;
       // It glides from page to page, but appears in place.
       pill.classList.toggle("still", !move);

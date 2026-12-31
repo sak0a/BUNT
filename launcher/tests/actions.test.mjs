@@ -99,7 +99,7 @@ test("no action that runs without the settings starts a job or is known to use j
   const code = sources().join("\n");
   for (const name of WITHOUT_SETTINGS) assert.ok(!code.includes(`job("${name}"`), `${name} is a job`);
   // Read in src-tauri/src: these read settings to do their work, or write them.
-  for (const name of ["start.play", "start.sync", "launch.info", "play.saveSlot", "play.loadSlot", "play.profile", "play.openGame", "hardware.open", "controls.keys", "controls.pad", "themes.use", "themes.keep", "themes.look", "themes.rename", "themes.save", "themes.duplicate", "tune.undo", "fixes.flicker", "transfer.export", "transfer.shortcut"]) {
+  for (const name of ["start.play", "start.sync", "launch.info", "play.saveSlot", "play.loadSlot", "play.profile", "play.openGame", "hardware.open", "controls.keys", "controls.pad", "themes.use", "themes.keep", "themes.rename", "themes.save", "themes.duplicate", "tune.undo", "fixes.flicker", "transfer.export", "transfer.shortcut"]) {
     assert.ok(!WITHOUT_SETTINGS.has(name), name);
   }
 });
