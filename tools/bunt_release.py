@@ -69,18 +69,12 @@ def gh(*args):
 
 
 def notes(version, commit):
-    page = f"https://github.com/{REPO}"
-    return (f"**This is a test version of BUNT for Windows x64.** Expect bugs, and [report them here]({page}/issues).\n\n"
-            f"Download only **BUNT-Setup-v{version}.exe**. "
-            "Choose a new writable folder and open BUNT from the desktop or Start menu. "
-            "Select your game folder in the launcher. "
-            f"Read [what you need]({page}#what-you-need) and [how the first start goes]({page}#first-start).\n\n"
-            "- BUNT is not signed, so Windows SmartScreen can warn about it. "
-            "Compare the file with SHA256SUMS.txt before you open it, and leave your protection on.\n"
-            "- If a file goes missing later, run the same Setup again to repair BUNT.\n\n"
-            "The installer includes the engine, shaders, RX 6000 files and optional multiplayer. "
-            "The ZIPs are for portable installs and automatic updates.\n\n"
-            f"Built from {commit}.")
+    """What players read: release/release-notes.md with this version and the commit it was built from."""
+    text = (ROOT / "release/release-notes.md").read_text(encoding="utf-8")
+    text = text.replace("{version}", version).replace("{commit}", commit)
+    if "{" in text:
+        raise ValueError("unknown placeholder in release/release-notes.md")
+    return text
 
 
 def draft(root, version, commit):
@@ -103,7 +97,7 @@ def draft(root, version, commit):
         raise ValueError("tag already exists")
     assets = sorted(folder.iterdir())
     # A normal release, marked as the latest when it is published: both launchers skip pre-releases.
-    url = gh("create", tag, "--draft", "--target", commit, "--title", f"BUNT test version {version}",
+    url = gh("create", tag, "--draft", "--target", commit, "--title", f"BUNT {version}",
              "--notes", notes(version, commit),
              *map(str, assets))
     release = json.loads(gh("view", tag, "--json", "tagName,isDraft,isPrerelease,targetCommitish,assets"))

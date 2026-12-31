@@ -402,16 +402,17 @@ class WindowsPackage(unittest.TestCase):
             release.draft(self.root, version, head)
             create = cli.call_args_list[1].args
             self.assertEqual(create[:5], ("create", folder.name, "--draft", "--target", head))
-            # Both launchers skip a pre-release and ask for the latest release, so a test version says so in words.
+            # Both launchers skip a pre-release and ask for the latest release, so this is a normal one.
             self.assertNotIn("--prerelease", create)
             self.assertNotIn("--latest=false", create)
-            self.assertEqual(create[create.index("--title") + 1], f"BUNT test version {version}")
+            self.assertEqual(create[create.index("--title") + 1], f"BUNT {version}")
             notes = create[create.index("--notes") + 1]
-            for word in ("test version", f"BUNT-Setup-v{version}.exe", "SHA256SUMS.txt", "SmartScreen",
-                         "https://github.com/sak0a/BUNT/issues", head):
+            self.assertRegex(notes.split("\n\n")[0], "first public version.*one PC only.*RX 9070 XT")
+            for word in (f"BUNT-Setup-v{version}.exe", "SHA256SUMS.txt", "SmartScreen", f"/tree/{head})",
+                         "https://github.com/sak0a/BUNT/issues"):
                 self.assertIn(word, notes)
-            # What the maintainer has to do is not for players.
-            self.assertNotRegex(notes, "(?i)distribution rights|scan evidence|before publication|draft")
+            # What the maintainer has to do is not for players, and no placeholder is left.
+            self.assertNotRegex(notes, "(?i)distribution rights|scan evidence|before publication|draft|[{}]")
             self.assertEqual(cli.call_args_list[2].args[:2], ("view", folder.name))
 
         for wrong in ({"isDraft": False}, {"isPrerelease": True}):
