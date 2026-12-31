@@ -1,4 +1,6 @@
-<h1 align="center">BUNT</h1>
+<h1 align="center">
+  <img src="docs/bunt-header.webp" alt="BUNT" width="1200">
+</h1>
 
 <p align="center">
   Independent Windows build of Jaxe, an Xbox Series compatibility layer for <strong>Windows x64</strong><br>
