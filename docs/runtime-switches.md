@@ -516,11 +516,12 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_PHASE_RING_WAIT` | [phase_ring.rs](../crates/jaxe-loader/src/guards/phase_ring.rs) |
 | `JAXE_PHONE_LIGHT` | [phone.rs](../crates/jaxe-gpu/src/phone.rs) |
 | `JAXE_PICTURE_FIXES` | [picture.rs](../crates/jaxe-loader/src/picture.rs) |
+| `JAXE_PIECES_APART` | [pieces.rs](../crates/jaxe-gpu/src/pieces.rs), [apart_tests.rs](../crates/jaxe-gpu/src/pieces/apart_tests.rs) |
 | `JAXE_PIECES_COPY_CPU_WAIT` | [host.rs](../crates/jaxe-gpu/src/host.rs) |
 | `JAXE_PIECES_COPY_UNORDERED` | [host.rs](../crates/jaxe-gpu/src/host.rs) |
 | `JAXE_PIECES_DIRECT` | [main.rs](../apps/jaxe/src/main.rs), [pieces.rs](../crates/jaxe-gpu/src/pieces.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_PIECES_IN_PLACE` | [pieces.rs](../crates/jaxe-gpu/src/pieces.rs) |
-| `JAXE_PIECES_QUEUE` | [main.rs](../apps/jaxe/src/main.rs), [pieces.rs](../crates/jaxe-gpu/src/pieces.rs), [ready.rs](../crates/jaxe-gpu/src/pieces/ready.rs), [jaxe.ps1](../release/jaxe.ps1) |
+| `JAXE_PIECES_QUEUE` | [main.rs](../apps/jaxe/src/main.rs), [pieces.rs](../crates/jaxe-gpu/src/pieces.rs), [apart_tests.rs](../crates/jaxe-gpu/src/pieces/apart_tests.rs), [ready.rs](../crates/jaxe-gpu/src/pieces/ready.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_PIECE_MERGE` | [pieces.rs](../crates/jaxe-gpu/src/pieces.rs) |
 | `JAXE_PIPELINE_ASK_AHEAD` | [make.rs](../crates/jaxe-gpu/src/pipeline/make.rs) |
 | `JAXE_PIPELINE_CLAIM_DIRECT` | [make.rs](../crates/jaxe-gpu/src/pipeline/make.rs) |

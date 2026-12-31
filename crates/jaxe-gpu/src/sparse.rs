@@ -315,6 +315,11 @@ pub(crate) fn tier(device: &ID3D12Device) -> i32 {
     tier
 }
 
+#[cfg(test)]
+pub(crate) fn tier_for_test(tier: i32) {
+    TIER.store(tier, Ordering::Relaxed);
+}
+
 /// `JAXE_RT_WHOLE`: ray tracing's buffers ([`Class::Positions`], [`Class::Structures`]) are made
 /// whole whatever the device has. For a frame capture: a replay builds the structures again in
 /// buffers it maps itself, and one of a capture with reserved buffers stopped the card in a
@@ -716,7 +721,7 @@ pub(crate) fn send(host: &crate::host::Host) {
     send_at(host, crate::host::now_us(), || crate::cardmem::room().1);
 }
 
-pub(super) fn send_at(host: &crate::host::Host, now: u64, room: impl FnOnce() -> Option<u64>) {
+pub(crate) fn send_at(host: &crate::host::Host, now: u64, room: impl FnOnce() -> Option<u64>) {
     let look = now >= LOOK_AT.load(Ordering::Relaxed);
     if !look && !PENDING.load(Ordering::Acquire) {
         return;

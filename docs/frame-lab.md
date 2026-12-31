@@ -75,6 +75,8 @@ Under the table stand the steps of the way back that took longer than usual over
 
 A submission that finds nothing in the air is late already, and the card stands until its lists are there. `JAXE_SEND_FIRST=1` has it send them first and do the sweep and the returning of freed view slots behind them. It also does away with the landing of everything once in 60 seconds. It is off: no drive has measured it. To see what it can win, compare `sweep_views_us`, `sweep_rest_us` and `returned_us` of the long frames with `empty` above 0. With it on those times stay, but behind a submission.
 
+A buffer of streamed geometry that finds no room has a heap made, 8 MiB at a time and several for a large one, on the title's loading thread. That happens under the lock of the engine's table of such buffers, so threads that record, other loaders and those that free streamed memory wait for the driver too. `JAXE_PIECES_APART=1` has the driver work beside that lock. What the card is told stays the same, in the same order. It is off: no drive has measured it. To see whether it can win anything, look for `geometry_table` on the way back of the long frames. Sending does not wait for this lock either way (`JAXE_PIECES_QUEUE`).
+
 ## Heaps of upload memory
 
 A new heap of upload memory can hold up the whole frame, also when a thread nobody waits for makes it. They are 32 MiB each, up to four empty ones stay beside each other, and they stay for the run. Before that they were 128 MiB, and an empty one went back after a minute, so the next street made it again. The largest buffer placed in one is 32 MiB in both cases. No buffer is placed or copied differently.

@@ -811,6 +811,13 @@ pub fn open(base: usize, len: usize) {
     crate::rt::window_opened(base as u64, len as u64);
 }
 
+/// The arena is `[base, base + len)`, with nobody to hand it out: for [`in_arena`].
+#[cfg(test)]
+pub(crate) fn arena_for_test(base: usize, len: usize) {
+    ARENA[0].store(base, Relaxed);
+    ARENA[1].store(len, Relaxed);
+}
+
 /// The arena of `len` bytes could not be reserved: the pager's windows
 /// stay unset (said).
 pub fn not_reserved(len: usize) {
