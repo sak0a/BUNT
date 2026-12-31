@@ -32,7 +32,7 @@
   "app.previewTip": "Sample game data. Your Play layout is saved locally in this preview.",
   "app.previewWindow": "The window buttons work in the app, not in a browser.",
   "app.credit": "Mainly built by sak0a (saka.at)",
-  "app.none": "No BUNT install found. Put this launcher in the BUNT folder, next to jaxe.ps1.",
+  "app.none": "No BUNT install found. Put this launcher in the BUNT folder, next to jaxe.ps1. If you opened it inside the ZIP, extract the whole ZIP to a new folder first.",
   "app.missing": "There is no jaxe.ini. Open the launcher again: it checks your hardware and creates the file. If that does not help, the launcher may not be allowed to write to its folder.",
   "app.unreadable": "jaxe.ini cannot be read. Close programs that may be using it. This window tries again by itself.",
   "app.bootFailed": "The launcher could not load your settings. Close it and open it again.",

@@ -149,3 +149,11 @@ test("a missing engine can be put back by who used Setup and by who used the ZIP
     }
   }
 });
+
+test("a starter that a text names is in the package under that name", () => {
+  const files = readdirSync(new URL("../../release/", import.meta.url));
+  const texts = [english, strings, ...Object.values(others), translations.de].flatMap((all) => Object.values(all)).join("\n");
+  const named = [...new Set([...texts.matchAll(/[\w-]+(?: (?:Classic|Launcher))?\.cmd/g)].map(([name]) => name))];
+  assert.ok(named.includes("Jaxe-Irradiance-Limit.cmd"), named.join(", "));
+  assert.deepEqual(named.filter((name) => !files.includes(name)), []);
+});
