@@ -3,6 +3,8 @@
 
 #[path = "by_hand_scene/lamps.rs"]
 pub mod lamps;
+#[path = "by_hand_scene/reflections.rs"]
+pub mod reflections;
 
 /// A row of numbers that look like chance and are the same in every run.
 pub struct Dice(pub u64);
@@ -48,6 +50,93 @@ pub fn half(x: f32) -> u16 {
         }) as u16
 }
 
+pub type V = [f32; 3];
+pub fn add(a: V, b: V) -> V {
+    [a[0] + b[0], a[1] + b[1], a[2] + b[2]]
+}
+pub fn times(k: f32, a: V) -> V {
+    [k * a[0], k * a[1], k * a[2]]
+}
+pub fn dot(a: V, b: V) -> f32 {
+    a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+}
+pub fn cross(a: V, b: V) -> V {
+    [
+        a[1] * b[2] - a[2] * b[1],
+        a[2] * b[0] - a[0] * b[2],
+        a[0] * b[1] - a[1] * b[0],
+    ]
+}
+pub fn unit(a: V) -> V {
+    times(1.0 / dot(a, a).sqrt(), a)
+}
+
+/// A direction folded onto a square, each side 0 to 1.
+pub fn folded(n: V) -> [f32; 2] {
+    let k = 1.0 / (n[0].abs() + n[1].abs() + n[2].abs());
+    let (x, y) = (n[0] * k, n[1] * k);
+    let (x, y) = if n[2] < 0.0 {
+        (
+            (1.0 - y.abs()) * if x < 0.0 { -1.0 } else { 1.0 },
+            (1.0 - x.abs()) * if y < 0.0 { -1.0 } else { 1.0 },
+        )
+    } else {
+        (x, y)
+    };
+    [0.5 * x + 0.5, 0.5 * y + 0.5]
+}
+
+/// The same in 12 bits a side, as three bytes.
+pub fn packed(n: V) -> [u8; 3] {
+    let [x, y] = folded(n).map(|c| (c * 4095.0 + 0.5) as u32);
+    let bits = x | y << 12;
+    [bits as u8, (bits >> 8) as u8, (bits >> 16) as u8]
+}
+
+/// A sight's length is NEAR / (1 - depth): 1 is without end.
+pub const NEAR: f32 = 0.1;
+
+/// The way through a point of a picture of `size`, for an eye that looks along y.
+pub fn ray(size: [u32; 2], x: u32, y: u32) -> V {
+    let at = [
+        (x as f32 + 0.5) * 2.0 / size[0] as f32 - 1.0,
+        1.0 - (y as f32 + 0.5) * 2.0 / size[1] as f32,
+    ];
+    [1.1 * at[0], 1.0, 0.8 * at[1]]
+}
+
+/// How far each point sees and the side of what is there: a floor 1.6 below, a wall at 14, blocks,
+/// and sky above the wall.
+pub fn stage(size: [u32; 2]) -> (Vec<f32>, Vec<V>) {
+    let mut far = vec![0.0f32; (size[0] * size[1]) as usize];
+    let mut side = vec![[0.0f32; 3]; far.len()];
+    for y in 0..size[1] {
+        for x in 0..size[0] {
+            let r = ray(size, x, y);
+            let i = (y * size[0] + x) as usize;
+            let mut hit = (f32::INFINITY, [0.0, -1.0, 0.0]);
+            let mut meet = |t: f32, n: V, fits: bool| {
+                if t > 0.0 && t < hit.0 && fits {
+                    hit = (t, n);
+                }
+            };
+            let t = -1.6 / r[2];
+            meet(t, [0.0, 0.0, 1.0], t < 90.0);
+            meet(14.0, [0.0, -1.0, 0.0], r[2] * 14.0 < 5.0);
+            meet(
+                6.0,
+                [0.0, -1.0, 0.0],
+                (r[0] * 6.0 - 1.5).abs() < 1.2 && r[2] * 6.0 < 0.8,
+            );
+            let t = 1.9 / r[0];
+            meet(t, [-1.0, 0.0, 0.0], t < 9.0 && (r[2] * t).abs() < 1.0);
+            far[i] = hit.0;
+            side[i] = hit.1;
+        }
+    }
+    (far, side)
+}
+
 /// How a texel lies in memory.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Form {
@@ -56,6 +145,8 @@ pub enum Form {
     Rg8Uint,
     R32Float,
     R32Uint,
+    Rg16Float,
+    Rgba16Float,
 }
 
 impl Form {
@@ -63,7 +154,8 @@ impl Form {
         match self {
             Form::R8 => 1,
             Form::Rg8Uint => 2,
-            Form::Rgba8 | Form::R32Float | Form::R32Uint => 4,
+            Form::Rgba8 | Form::R32Float | Form::R32Uint | Form::Rg16Float => 4,
+            Form::Rgba16Float => 8,
         }
     }
 }
@@ -137,6 +229,37 @@ impl Apart {
         self.differ += u64::from(steps > 0);
         self.further += u64::from(steps > 1);
         self.most = self.most.max(steps);
+    }
+
+    /// Halves, as their place on the line of all halves.
+    pub fn halves(&mut self, a: &[u8], b: &[u8]) {
+        let place = |h: &[u8]| {
+            let h = i64::from(u16::from_le_bytes([h[0], h[1]]));
+            if h & 0x8000 != 0 { -(h & 0x7fff) } else { h }
+        };
+        a.chunks(2)
+            .zip(b.chunks(2))
+            .for_each(|(a, b)| self.add(place(a), place(b)));
+    }
+
+    /// Three numbers of nine bits with one power of two: in steps of the larger power.
+    pub fn shared(&mut self, a: &[u8], b: &[u8]) {
+        for (a, b) in a.chunks(4).zip(b.chunks(4)) {
+            let [a, b] = [a, b].map(|w| u32::from_le_bytes(w.try_into().unwrap()));
+            let power = (a >> 27).max(b >> 27);
+            for k in 0..3 {
+                let [x, y] = [a, b].map(|w| {
+                    f64::from(w >> (9 * k) & 511) * 2f64.powi((w >> 27) as i32 - power as i32)
+                });
+                self.add(0, (x - y).abs().ceil() as i64);
+            }
+        }
+    }
+
+    pub fn whole(&mut self, a: &[u8], b: &[u8]) {
+        a.iter()
+            .zip(b)
+            .for_each(|(&a, &b)| self.add(a.into(), b.into()));
     }
 
     pub fn join(&mut self, other: &Apart) {

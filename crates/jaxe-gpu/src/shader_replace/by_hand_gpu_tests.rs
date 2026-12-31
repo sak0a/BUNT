@@ -12,6 +12,7 @@ use windows::core::Interface;
 mod room;
 #[path = "by_hand_scene.rs"]
 mod scene;
+use scene::Apart;
 
 /// Descriptors in the heap: the title's slots end where the heap is seen as a whole.
 const HEAP: u32 = 1_000_000;
@@ -877,57 +878,6 @@ impl Set {
     }
 }
 
-/// How far two results are apart: values, those that differ, those more than one step apart, and
-/// the most steps.
-#[derive(Default, Debug)]
-struct Apart {
-    values: u64,
-    differ: u64,
-    further: u64,
-    most: u64,
-}
-
-impl Apart {
-    fn add(&mut self, a: i64, b: i64) {
-        let steps = a.abs_diff(b);
-        self.values += 1;
-        self.differ += u64::from(steps > 0);
-        self.further += u64::from(steps > 1);
-        self.most = self.most.max(steps);
-    }
-
-    /// Halves, as their place on the line of all halves.
-    fn halves(&mut self, a: &[u8], b: &[u8]) {
-        let place = |h: &[u8]| {
-            let h = i64::from(u16::from_le_bytes([h[0], h[1]]));
-            if h & 0x8000 != 0 { -(h & 0x7fff) } else { h }
-        };
-        a.chunks(2)
-            .zip(b.chunks(2))
-            .for_each(|(a, b)| self.add(place(a), place(b)));
-    }
-
-    /// Three numbers of nine bits with one power of two: in steps of the larger power.
-    fn shared(&mut self, a: &[u8], b: &[u8]) {
-        for (a, b) in a.chunks(4).zip(b.chunks(4)) {
-            let [a, b] = [a, b].map(|w| u32::from_le_bytes(w.try_into().unwrap()));
-            let power = (a >> 27).max(b >> 27);
-            for k in 0..3 {
-                let [x, y] = [a, b].map(|w| {
-                    f64::from(w >> (9 * k) & 511) * 2f64.powi((w >> 27) as i32 - power as i32)
-                });
-                self.add(0, (x - y).abs().ceil() as i64);
-            }
-        }
-    }
-
-    fn whole(&mut self, a: &[u8], b: &[u8]) {
-        a.iter()
-            .zip(b)
-            .for_each(|(&a, &b)| self.add(a.into(), b.into()));
-    }
-}
-
 fn apart(a: &Written, b: &Written) -> [(&'static str, Apart); 5] {
     let mut of = [
         "probe's notes",
@@ -1011,7 +961,7 @@ fn the_built_file_is_valid_with_its_marks_moved_and_nothing_else_changed() {
     let mut validator =
         emit::validator::Validator::load(emit::validator::Validator::default_path().as_deref())
             .unwrap();
-    for hash in [PROBES, scene::lamps::HASH] {
+    for hash in [PROBES, scene::lamps::HASH, scene::reflections::HASH] {
         let built = room::built(hash).bytes;
         let (free, marks) = precise::without_marks(&built).unwrap();
         println!("{hash}: {marks} marks moved, {} bytes", built.len());

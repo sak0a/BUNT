@@ -137,6 +137,7 @@ fn a_shader_written_by_hand_comes_only_when_asked_and_only_the_one_asked() {
 fn each_program_fits_its_own_interface_and_lanes_alone() {
     const CASE: &str = "JAXE_TEST_BY_HAND_FITS";
     const LAMPS: &str = "5cf00dc39042edaf";
+    const MIRRORS: &str = "71883e40620a567a";
     if std::env::var_os(CASE).is_none() {
         let run = std::process::Command::new(std::env::current_exe().unwrap())
             .args([
@@ -156,14 +157,17 @@ fn each_program_fits_its_own_interface_and_lanes_alone() {
     let mut lamps = translation(Vec::new());
     lamps.user_data.truncate(2);
     lamps.static_samplers = vec![lamps.static_samplers[0]; 4];
+    let mut mirrors = translation(Vec::new());
+    mirrors.user_data[2].index = 10;
+    mirrors.static_samplers.clear();
     for (lanes, both) in [(64, true), (32, false)] {
         jaxe_shader::emit::set_host_max_wave(lanes);
         assert_eq!(fits(PROBES, &probes), both, "it asks for 64 lanes");
+        assert_eq!(fits(MIRRORS, &mirrors), both, "it asks for 64 lanes");
         assert!(fits(LAMPS, &lamps), "it asks for 32");
-        assert!(
-            !fits(LAMPS, &probes) && !fits(PROBES, &lamps),
-            "each other's"
-        );
+        for (hash, other) in [(LAMPS, &probes), (PROBES, &lamps), (MIRRORS, &probes)] {
+            assert!(!fits(hash, other), "{hash}: another's");
+        }
         assert!(!fits("0123456789abcdef", &lamps), "no file of ours");
     }
     let mut less = lamps.clone();

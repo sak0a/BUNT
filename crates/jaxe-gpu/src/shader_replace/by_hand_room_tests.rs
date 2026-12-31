@@ -1,6 +1,6 @@
 //! A made-up scene ([`scene`]) on a card, for any program of a table 0 and a table 1, and the
 //! comparisons made with it.
-use super::scene::{Apart, Form, Kind, Place, Scene, Shape, lamps};
+use super::scene::{Form, Kind, Place, Scene, Shape, lamps, reflections};
 use super::*;
 
 /// The places of the lists of the two tables in the buffer of lists, which holds 1,024 of each.
@@ -13,6 +13,8 @@ fn format(form: Form) -> DXGI_FORMAT {
         Form::Rg8Uint => DXGI_FORMAT_R8G8_UINT,
         Form::R32Float => DXGI_FORMAT_R32_FLOAT,
         Form::R32Uint => DXGI_FORMAT_R32_UINT,
+        Form::Rg16Float => DXGI_FORMAT_R16G16_FLOAT,
+        Form::Rgba16Float => DXGI_FORMAT_R16G16B16A16_FLOAT,
     }
 }
 
@@ -621,5 +623,67 @@ fn the_lamps_program_gives_what_the_titles_gives() {
     );
     let large = [21, 22].map(|seed| Room::new(&card, &lamps::large(seed).scene, Shown::AtSlots));
     race(&card, &large, &guests, 20);
+    assert!(within(&total[0]) && within(&total[1]), "{total:?}");
+}
+
+/// 71883e40 as translated and written by hand, on the same reflections, surfaces and images before,
+/// at half the screen's size and at its full size.
+///
+/// With the card's plain multiply for the console's (see above) a point without any neighbour is not
+/// a number for the title's program and black for ours, as on the console. So those scenes are only
+/// told then.
+#[test]
+#[ignore = "requires JAXE_TEST_SHADER_CACHE, JAXE_SHADER_REPLACE and a D3D12 device"]
+fn the_reflections_program_gives_what_the_titles_gives() {
+    use reflections::Kin;
+    settle();
+    let host = Host::new().unwrap();
+    let card = Card::new(&host);
+    let guests = both(&host, reflections::HASH);
+    let plain = emit::shader_opt() & 256 != 0;
+    println!(
+        "the title's multiply: {}",
+        if plain { "the card's" } else { "the console's" }
+    );
+    let mut total = [Apart::default(), Apart::default(), Apart::default()];
+    for seed in 0..10 {
+        for kin in reflections::KINS {
+            let of = reflections::scene(seed, kin);
+            let room = Room::new(&card, &of.scene, Shown::AtSlots);
+            let [title, ours] = [0, 1].map(|n| room.written(&card, &guests[n]));
+            let again = of.apart(&title, &room.written(&card, &guests[0]));
+            println!(
+                "scene {seed}, {kin:?}: {:?} and {:?}",
+                of.found(&title),
+                of.found(&ours)
+            );
+            let odd = plain && matches!(kin, Kin::Dark | Kin::Single | Kin::Wild);
+            for (n, (name, apart)) in of.apart(&title, &ours).into_iter().enumerate() {
+                if apart.differ > 0 {
+                    println!("  {name}: {apart:?}");
+                }
+                assert_eq!(
+                    again[n].1.differ, 0,
+                    "{name}: the title's does not give itself again"
+                );
+                if name == "the picture not written" {
+                    assert_eq!(apart.differ, 0, "{name}");
+                    continue;
+                }
+                total[if odd { 2 } else { usize::from(n > 0) }].join(&apart);
+            }
+            let room = Room::new(&card, &of.scene, Shown::InTheHeap);
+            for (name, of) in of.apart(&ours, &room.written(&card, &guests[1])) {
+                assert_eq!(of.differ, 0, "{name}, by place in the heap");
+            }
+        }
+    }
+    println!(
+        "light: {:?}\nnotes and lists: {:?}\ntold only: {:?}",
+        total[0], total[1], total[2]
+    );
+    let large =
+        [21, 22].map(|seed| Room::new(&card, &reflections::large(seed).scene, Shown::AtSlots));
+    race(&card, &large, &guests, 50);
     assert!(within(&total[0]) && within(&total[1]), "{total:?}");
 }

@@ -47,49 +47,6 @@ const BLOCKS: u32 = 8192;
 /// The room of the two lists the program fills.
 const LISTED: u32 = 16_384;
 
-type V = [f32; 3];
-fn add(a: V, b: V) -> V {
-    [a[0] + b[0], a[1] + b[1], a[2] + b[2]]
-}
-fn times(k: f32, a: V) -> V {
-    [k * a[0], k * a[1], k * a[2]]
-}
-fn dot(a: V, b: V) -> f32 {
-    a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
-}
-fn cross(a: V, b: V) -> V {
-    [
-        a[1] * b[2] - a[2] * b[1],
-        a[2] * b[0] - a[0] * b[2],
-        a[0] * b[1] - a[1] * b[0],
-    ]
-}
-fn unit(a: V) -> V {
-    times(1.0 / dot(a, a).sqrt(), a)
-}
-
-/// A direction folded onto a square, each side 0 to 1.
-fn folded(n: V) -> [f32; 2] {
-    let k = 1.0 / (n[0].abs() + n[1].abs() + n[2].abs());
-    let (x, y) = (n[0] * k, n[1] * k);
-    let (x, y) = if n[2] < 0.0 {
-        (
-            (1.0 - y.abs()) * if x < 0.0 { -1.0 } else { 1.0 },
-            (1.0 - x.abs()) * if y < 0.0 { -1.0 } else { 1.0 },
-        )
-    } else {
-        (x, y)
-    };
-    [0.5 * x + 0.5, 0.5 * y + 0.5]
-}
-
-/// The same in 12 bits a side, as three bytes.
-fn packed(n: V) -> [u8; 3] {
-    let [x, y] = folded(n).map(|c| (c * 4095.0 + 0.5) as u32);
-    let bits = x | y << 12;
-    [bits as u8, (bits >> 8) as u8, (bits >> 16) as u8]
-}
-
 pub struct Lit {
     pub scene: Scene,
     /// Points of the picture, groups of them and lamps.
@@ -119,42 +76,9 @@ fn sized(seed: u64, kin: Kin, size: [u32; 2]) -> Lit {
     let coarse = kin == Kin::Coarse || seed % 4 == 1 && kin != Kin::Plain;
     // (With an even count each group's first point is the left one, which no cut takes away.)
     let tick = 2 * (dice.next() & 0x1ff) + u32::from(kin == Kin::CutFirst || seed % 2 == 1);
-    // The eye looks along y. A sight's length is lens.x / (lens.y + 1 - depth): 1 is without end.
-    let ray = |x: u32, y: u32| -> V {
-        let at = [
-            (x as f32 + 0.5) * 2.0 / size[0] as f32 - 1.0,
-            1.0 - (y as f32 + 0.5) * 2.0 / size[1] as f32,
-        ];
-        [1.1 * at[0], 1.0, 0.8 * at[1]]
-    };
-    let near = 0.1;
-    let mut far = vec![0.0f32; (size[0] * size[1]) as usize];
-    let mut side = vec![[0.0f32; 3]; far.len()];
-    for y in 0..size[1] {
-        for x in 0..size[0] {
-            let r = ray(x, y);
-            let i = (y * size[0] + x) as usize;
-            // A floor 1.6 below, a wall at 14, a block, and sky above the wall.
-            let mut hit = (f32::INFINITY, [0.0, -1.0, 0.0]);
-            let mut meet = |t: f32, n: V, fits: bool| {
-                if t > 0.0 && t < hit.0 && fits {
-                    hit = (t, n);
-                }
-            };
-            let t = -1.6 / r[2];
-            meet(t, [0.0, 0.0, 1.0], t < 90.0);
-            meet(14.0, [0.0, -1.0, 0.0], r[2] * 14.0 < 5.0);
-            meet(
-                6.0,
-                [0.0, -1.0, 0.0],
-                (r[0] * 6.0 - 1.5).abs() < 1.2 && r[2] * 6.0 < 0.8,
-            );
-            let t = 1.9 / r[0];
-            meet(t, [-1.0, 0.0, 0.0], t < 9.0 && (r[2] * t).abs() < 1.0);
-            far[i] = hit.0;
-            side[i] = hit.1;
-        }
-    }
+    let near = NEAR;
+    let (far, side) = stage(size);
+    let ray = |x: u32, y: u32| ray(size, x, y);
     let count = far.len();
     let mut depth = Vec::with_capacity(count);
     let mut other = Vec::with_capacity(count);
