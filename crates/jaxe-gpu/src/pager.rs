@@ -20,7 +20,9 @@
 //! first pages, as many as its chunk's size rounded to 64 KiB (the title
 //! maps no more of a block), and a small page, at the hand-out; all of them
 //! when the block or the emptied small page goes back to the free ones
-//! (one a storage read still writes: when it leaves its rest). So what the
+//! (one a storage read still writes: when it leaves its rest). With
+//! `JAXE_KEEP_MEMORY` some of them stay committed after that and are handed
+//! out as they are (`crate::keepmem`). Else what the
 //! process has committed of the arena is what is handed out, and a title
 //! or layer access to memory given back faults as it would on the console
 //! once the unmap ran, where it read whatever the next owner wrote. The
@@ -799,6 +801,12 @@ pub fn open(base: usize, len: usize) {
     RESERVED.store(len, Relaxed);
     ARENA[0].store(base, Relaxed);
     ARENA[1].store(pages as usize * PAGE, Relaxed);
+    if crate::keepmem::on(crate::keepmem::ARENA) {
+        crate::keepmem::STREAMED.open(base, pages as usize * PAGE);
+    }
+    if crate::keepmem::on(crate::keepmem::PAGES) {
+        crate::keepmem::TEXTURES.open(base, pages as usize * PAGE);
+    }
     *state() = Some(State::new(base, pages));
     lower_budget();
     tracing::debug!(
@@ -1316,6 +1324,56 @@ pub(crate) fn with_table(inside: &dyn Fn()) {
     inside();
 }
 
+/// Commits `[at, at + len)`, whole pages of the arena.
+fn system_commit(at: usize, len: usize) -> std::io::Result<()> {
+    use windows_sys::Win32::System::Memory::{MEM_COMMIT, PAGE_READWRITE, VirtualAlloc};
+    let _zone = jaxe_tracy::zone_fine!("streamed: arena pages committed");
+    let started = std::time::Instant::now();
+    // SAFETY: inside the arena's reservation, which is ours.
+    let done = unsafe { VirtualAlloc(at as *const _, len, MEM_COMMIT, PAGE_READWRITE) };
+    // Preserve the OS error before timing or tracing can call Windows again.
+    let failure = done.is_null().then(std::io::Error::last_os_error);
+    let took = started.elapsed();
+    add(SYSTEM_NS, took.as_nanos() as u64);
+    crate::freeze::worked(crate::freeze::Work::TitleMemory, took);
+    crate::keepmem::count(crate::keepmem::Call::Commit, len, took);
+    if let Some(error) = failure {
+        return Err(error);
+    }
+    add(COMMITS, 1);
+    COMMITTED.fetch_add(len as u64, Relaxed);
+    Ok(())
+}
+
+/// Whole pages of the arena that are committed go back to the system.
+/// Refused (said): they stay committed and counted, a later hand-out's
+/// commit finds them so, and the count of committed bytes runs high by them
+/// from then on.
+pub(crate) fn system_decommit(at: usize, len: usize) {
+    use windows_sys::Win32::System::Memory::{MEM_DECOMMIT, VirtualFree};
+    let _zone = jaxe_tracy::zone_fine!("streamed: arena pages decommitted");
+    let started = std::time::Instant::now();
+    // SAFETY: pages of the arena's reservation that nothing is handed out in
+    // and no storage read writes ([`State::give`], [`State::settle`]).
+    let done = unsafe { VirtualFree(at as *mut _, len, MEM_DECOMMIT) } != 0;
+    let failure = (!done).then(std::io::Error::last_os_error);
+    let took = started.elapsed();
+    add(SYSTEM_NS, took.as_nanos() as u64);
+    crate::freeze::worked(crate::freeze::Work::TitleMemory, took);
+    crate::keepmem::count(crate::keepmem::Call::Decommit, len, took);
+    if let Some(error) = failure {
+        tracing::error!(
+            at = format_args!("{at:#x}"),
+            len = format_args!("{len:#x}"),
+            %error,
+            "streamed memory: the host refused to decommit pages of the arena; they stay committed"
+        );
+        return;
+    }
+    add(DECOMMITS, 1);
+    COMMITTED.fetch_sub(len as u64, Relaxed);
+}
+
 impl State {
     fn new(base: usize, pages: u32) -> State {
         State {
@@ -1418,20 +1476,20 @@ impl State {
     }
 
     /// Commits `pages` pages from `page`, which a hand-out takes from the
-    /// free ones (none of them committed); false if the host refused.
+    /// free ones (none of them committed, but for what stayed so:
+    /// `crate::keepmem`); false if the host refused.
     fn commit(&self, page: u32, pages: u32) -> bool {
-        use windows_sys::Win32::System::Memory::{MEM_COMMIT, PAGE_READWRITE, VirtualAlloc};
-        let _zone = jaxe_tracy::zone_fine!("streamed: arena pages committed");
-        let started = std::time::Instant::now();
         let (at, len) = (self.address(page), pages as usize * PAGE);
-        // SAFETY: inside the arena's reservation, which is ours.
-        let done = unsafe { VirtualAlloc(at as *const _, len, MEM_COMMIT, PAGE_READWRITE) };
-        // Preserve the OS error before timing or tracing can call Windows again.
-        let failure = done.is_null().then(std::io::Error::last_os_error);
-        let took = started.elapsed();
-        add(SYSTEM_NS, took.as_nanos() as u64);
-        crate::freeze::worked(crate::freeze::Work::TitleMemory, took);
-        if let Some(error) = failure {
+        let keeps = crate::keepmem::on(crate::keepmem::ARENA);
+        let done = if keeps {
+            crate::keepmem::STREAMED.take(at, len, system_commit)
+        } else {
+            system_commit(at, len)
+        };
+        if let Err(error) = done {
+            if keeps {
+                crate::keepmem::STREAMED.keep(at, len);
+            }
             let commit = system_commit_bytes();
             tracing::error!(
                 at = format_args!("{at:#x}"),
@@ -1445,37 +1503,19 @@ impl State {
             );
             return false;
         }
-        add(COMMITS, 1);
-        COMMITTED.fetch_add(len as u64, Relaxed);
         true
     }
 
     /// The `pages` committed pages from `page`, of a block that goes back
-    /// to the free ones, go back to the system. Refused (said): they stay
-    /// committed and counted, a later hand-out's commit finds them so, and
-    /// the count of committed bytes runs high by them from then on.
+    /// to the free ones, go back to the system, or stay for the next
+    /// hand-out (`crate::keepmem`).
     fn decommit(&self, page: u32, pages: u32) {
-        use windows_sys::Win32::System::Memory::{MEM_DECOMMIT, VirtualFree};
-        let _zone = jaxe_tracy::zone_fine!("streamed: arena pages decommitted");
-        let started = std::time::Instant::now();
         let (at, len) = (self.address(page), pages as usize * PAGE);
-        // SAFETY: pages of the arena's reservation that nothing is handed
-        // out in and no storage read writes (`give`, `settle`).
-        let done = unsafe { VirtualFree(at as *mut _, len, MEM_DECOMMIT) } != 0;
-        let took = started.elapsed();
-        add(SYSTEM_NS, took.as_nanos() as u64);
-        crate::freeze::worked(crate::freeze::Work::TitleMemory, took);
-        if !done {
-            tracing::error!(
-                at = format_args!("{at:#x}"),
-                len = format_args!("{len:#x}"),
-                error = std::io::Error::last_os_error().to_string(),
-                "streamed memory: the host refused to decommit pages of the arena; they stay committed"
-            );
-            return;
+        if crate::keepmem::on(crate::keepmem::ARENA) {
+            crate::keepmem::STREAMED.keep(at, len);
+        } else {
+            system_decommit(at, len);
         }
-        add(DECOMMITS, 1);
-        COMMITTED.fetch_sub(len as u64, Relaxed);
     }
 
     /// A block that holds `bytes`, handed out as `kind`: it counts `bytes`
@@ -1527,6 +1567,7 @@ impl State {
             return None;
         }
         self.blocks.remove(&page);
+        crate::keepmem::released(address, PAGE << b.order);
         self.give(page, b.order as usize, b.committed);
         self.counted = self.counted.saturating_sub(round64k(bytes));
         // The buffers whose memory lies in it have their pieces released, and the
@@ -1664,6 +1705,7 @@ impl State {
             return;
         }
         s.used &= !mask;
+        crate::keepmem::released(address, (n as usize) << 12);
         // The buffers whose memory lies in the slots have their pieces
         // released, and the ray-tracing structures named in them end.
         crate::pieces::released(address, (n as usize) << 12);
@@ -2716,6 +2758,113 @@ mod tests {
         *state() = None;
         // SAFETY: the test's reservation; nothing in it is handed out now.
         unsafe { VirtualFree(base as *mut _, 0, MEM_RELEASE) };
+    }
+
+    /// With `JAXE_KEEP_MEMORY=arena` a chunk's pages are there for the next
+    /// one, which takes them with what they last held; without it each
+    /// hand-out commits and each release gives back.
+    fn hand_out_twice(calls: [u64; 2], first_byte: u8) {
+        use windows_sys::Win32::System::Memory::{
+            MEM_RELEASE, MEM_RESERVE, PAGE_READWRITE, VirtualAlloc, VirtualFree,
+        };
+        let _serial = title_of_statics(0, 2000 * MIB);
+        const N: usize = 128 * PAGE;
+        // SAFETY: a new reservation, the test's own.
+        let base = unsafe { VirtualAlloc(std::ptr::null(), N, MEM_RESERVE, PAGE_READWRITE) } as usize;
+        assert_ne!(base, 0);
+        // [`open`] without the title's budgets.
+        if crate::keepmem::on(crate::keepmem::ARENA) {
+            crate::keepmem::STREAMED.open(base, N);
+        }
+        *state() = Some(State::new(base, 128));
+        let count = || [COMMITS, DECOMMITS].map(|i| FRAME[i].load(Relaxed));
+        let before = count();
+        // A block of three pages, one of slots, and one of them again.
+        let sizes = [3 * PAGE as u64, 4096];
+        let mut found = 0;
+        for round in 0..20 {
+            let mut map = map_of(&sizes);
+            // SAFETY: a map of the title's shape; the memory it was given.
+            unsafe {
+                assert!(alloc_map(map.as_mut_ptr()));
+                assert_eq!(T_USED.load(Relaxed), 4 * PAGE as u64);
+                let at = usize::from_le_bytes(map[24..32].try_into().unwrap()) as *mut u8;
+                found = at.read();
+                at.write_bytes(round + 1, 3 * PAGE);
+                free_map(map.as_mut_ptr());
+            }
+            assert_eq!(T_USED.load(Relaxed), 0);
+        }
+        assert_eq!(std::array::from_fn(|i| count()[i] - before[i]), calls);
+        assert_eq!(found, first_byte);
+        *state() = None;
+        if crate::keepmem::on(crate::keepmem::ARENA) {
+            crate::keepmem::STREAMED.open(base, 0);
+        }
+        // SAFETY: the test's reservation; nothing in it is handed out now.
+        unsafe { VirtualFree(base as *mut _, 0, MEM_RELEASE) };
+    }
+
+    #[test]
+    fn a_released_chunks_pages_are_handed_out_again_without_a_call() {
+        if !crate::host::test_card::apart_with(&[("JAXE_KEEP_MEMORY", "arena")]) {
+            hand_out_twice([2, 0], 19);
+        }
+    }
+
+    #[test]
+    fn without_the_switch_every_hand_out_commits_and_every_release_gives_back() {
+        if !crate::host::test_card::apart_with(&[("JAXE_KEEP_MEMORY", "pages")]) {
+            hand_out_twice([40, 40], 0);
+        }
+    }
+
+    /// A chunk released with a loaded texture's pages waiting to go back: the
+    /// next owner's bytes there stay, of a block's and of slots'.
+    /// And a hand-out the host refuses keeps what of its pages is committed.
+    #[test]
+    fn a_released_chunks_pages_no_longer_wait_to_go_back() {
+        use windows_sys::Win32::System::Memory::{MEM_RESERVE, PAGE_READWRITE, VirtualAlloc};
+        if crate::host::test_card::apart_with(&[("JAXE_KEEP_MEMORY", "arena,pages")]) {
+            return;
+        }
+        let _serial = title_of_statics(0, 2000 * MIB);
+        const N: usize = 64 * PAGE;
+        // SAFETY: a new reservation, which goes with the process.
+        let base = unsafe { VirtualAlloc(std::ptr::null(), N, MEM_RESERVE, PAGE_READWRITE) } as usize;
+        crate::keepmem::STREAMED.open(base, 2 * N);
+        crate::keepmem::TEXTURES.open(base, 2 * N);
+        *state() = Some(State::new(base, 64));
+        for size in [2 * PAGE as u64, 3 * SLOT as u64] {
+            // (Its neighbour keeps the small page.)
+            let (mut neighbour, mut first, mut next) = (map_of(&[4096]), map_of(&[size]), map_of(&[size]));
+            // SAFETY: maps of the title's shape, and the memory they were given.
+            unsafe {
+                assert!(alloc_map(neighbour.as_mut_ptr()) && alloc_map(first.as_mut_ptr()));
+                let at = usize::from_le_bytes(first[24..32].try_into().unwrap());
+                crate::streamed::give_up(&[(at, at + size as usize)], &[(at, size as usize)]);
+                free_map(first.as_mut_ptr());
+                assert!(alloc_map(next.as_mut_ptr()));
+                assert_eq!(next[24..32], first[24..32], "the same memory");
+                (at as *mut u8).write_bytes(5, size as usize);
+                assert!(crate::keepmem::TEXTURES.step(0).is_none());
+                assert!((0..size as usize).all(|i| (at as *const u8).add(i).read() == 5));
+                free_map(next.as_mut_ptr());
+                free_map(neighbour.as_mut_ptr());
+            }
+        }
+        while crate::keepmem::STREAMED.step(0).is_some() {}
+        // An arena whose second half was never reserved.
+        *state() = Some(State::new(base + N - 4 * PAGE, 8));
+        let (mut half, mut whole) = (map_of(&[4 * PAGE as u64]), map_of(&[8 * PAGE as u64]));
+        // SAFETY: as above.
+        unsafe {
+            assert!(alloc_map(half.as_mut_ptr()));
+            free_map(half.as_mut_ptr());
+            assert!(!alloc_map(whole.as_mut_ptr()));
+        }
+        assert_eq!((T_USED.load(Relaxed), crate::keepmem::STREAMED.held()), (0, 4 * PAGE as u64));
+        *state() = None;
     }
 
     /// A slot given back while a storage read still writes it is not handed

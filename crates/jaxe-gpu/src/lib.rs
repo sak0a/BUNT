@@ -149,6 +149,7 @@ pub(crate) mod hudless;
 pub use host::{note_title_window, set_cursor_wanted, set_on_close};
 pub use window_icon::load_title_icon;
 mod indirect;
+mod keepmem;
 mod flash;
 mod lighting;
 mod local_shadow;

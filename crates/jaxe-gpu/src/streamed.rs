@@ -159,44 +159,63 @@ pub fn placed(windows: Windows, chunks: &[(usize, usize)]) {
         };
         crate::finals::make(Class::Streamed, start, end, title, "a placement");
     }
-    give_up(&given);
+    give_up(&given, &chunks);
 }
 
 /// The content of `pages` (title memory, committed; sorted, apart) goes back
-/// to the system, the range left committed: `DiscardVirtualMemory`, which
-/// on Windows takes the pages out of the process's working set at once;
-/// where it refuses, `VirtualAlloc` with `MEM_RESET` (under Wine both come
-/// to `madvise(MADV_DONTNEED)` on the range: the memory goes back at once
-/// and a later read finds zeros). What each did is counted
-/// (`crate::mips::given_up`).
-fn give_up(pages: &[(usize, usize)]) {
-    use windows_sys::Win32::System::Memory::{
-        DiscardVirtualMemory, MEM_RESET, PAGE_NOACCESS, VirtualAlloc,
-    };
+/// to the system, the range left committed: here and now ([`give_back`]), or
+/// with `JAXE_KEEP_MEMORY=pages` later and elsewhere (`crate::keepmem`).
+/// That only where one of `chunks` holds the run and is no part of the tiny
+/// slab: such a chunk's memory goes through the pager before anything else
+/// is written there, which `crate::keepmem` hears.
+pub(crate) fn give_up(pages: &[(usize, usize)], chunks: &[(usize, usize)]) {
     if pages.is_empty() {
         return;
     }
     let _zone = jaxe_tracy::zone!("streamed: loaded textures' pages given up");
-    let (mut discarded, mut reset, mut refused) = (0u64, 0u64, 0u64);
+    let later = crate::keepmem::on(crate::keepmem::PAGES);
     for &(a, b) in pages {
-        let len = b - a;
-        // SAFETY: committed pages of a chunk the title just placed that
-        // hold only loaded textures' bytes, which are on the card now and
-        // which nothing reads here again (above).
-        let done = unsafe { DiscardVirtualMemory(a as *mut _, len) } == 0;
-        if done {
-            discarded += len as u64;
-            continue;
-        }
-        // SAFETY: as above; the protection is ignored for a reset.
-        let done = !unsafe { VirtualAlloc(a as *const _, len, MEM_RESET, PAGE_NOACCESS) }.is_null();
-        if done {
-            reset += len as u64;
+        if later && chunks.iter().any(|&(c, n)| n >= 4096 && a >= c && b <= c + n) {
+            crate::keepmem::hold(a, b - a);
         } else {
-            refused += len as u64;
+            give_back(a, b - a);
         }
     }
-    crate::mips::given_up(discarded, reset, refused);
+}
+
+/// The content of the committed pages `[at, at + len)` goes back to the
+/// system, the range left committed: `DiscardVirtualMemory`, which
+/// on Windows takes the pages out of the process's working set at once;
+/// where it refuses, `VirtualAlloc` with `MEM_RESET` (under Wine both come
+/// to `madvise(MADV_DONTNEED)` on the range: the memory goes back at once
+/// and a later read finds zeros). With `JAXE_KEEP_MEMORY=pages` the reset
+/// comes first, then `VirtualUnlock`, which takes pages that are not locked
+/// out of the working set: a third of the time and less in Coroq's figures
+/// (f5a5a20b, GPL-3.0-or-later), and the bytes stay readable until Windows
+/// needs the pages. What each did is counted (`crate::mips::given_up`).
+pub(crate) fn give_back(at: usize, len: usize) {
+    use windows_sys::Win32::System::Memory::{
+        DiscardVirtualMemory, MEM_RESET, PAGE_NOACCESS, VirtualAlloc, VirtualUnlock,
+    };
+    let started = std::time::Instant::now();
+    // SAFETY: committed pages of a chunk the title placed that
+    // hold only loaded textures' bytes, which are on the card now and
+    // which nothing reads here again ([`placed`]). The protection is ignored
+    // for a reset.
+    let reset = || !unsafe { VirtualAlloc(at as *const _, len, MEM_RESET, PAGE_NOACCESS) }.is_null();
+    let mut done = [0; 3];
+    if crate::keepmem::on(crate::keepmem::PAGES) && reset() {
+        // SAFETY: as above. It fails where nothing is locked, having taken the pages out all the same.
+        unsafe { VirtualUnlock(at as *const _, len) };
+        done[1] = len as u64;
+    // SAFETY: as above.
+    } else if unsafe { DiscardVirtualMemory(at as *mut _, len) } == 0 {
+        done[0] = len as u64;
+    } else {
+        done[if reset() { 1 } else { 2 }] = len as u64;
+    }
+    crate::keepmem::count(crate::keepmem::Call::Texture, len, started.elapsed());
+    crate::mips::given_up(done[0], done[1], done[2]);
 }
 
 /// The title finished writing the vertices of a vertex-buffer editor copy
