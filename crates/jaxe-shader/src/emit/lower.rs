@@ -3943,6 +3943,9 @@ impl<'a> Lower<'a> {
             }
             if console_lanes || one_wave && s.lds_dwords > 0 {
                 s.wave_size = Some(wave);
+            } else if let Some(lanes) = super::by_hash::whole_waves::lanes(x.native.wave64, group) {
+                s.wave_size = Some(lanes);
+                s.any_wave = true;
             } else if auto_wave32(x.native.wave64, group) {
                 s.wave_size = Some(32);
                 if SELECTED_WAVE32.fetch_add(1, std::sync::atomic::Ordering::Relaxed) == 0 {

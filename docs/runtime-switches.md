@@ -928,6 +928,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_WHEEL_HOLD` | [native_mouse.rs](../crates/jaxe-hle/src/modules/gameinput/native_mouse.rs) |
 | `JAXE_WHEEL_SCROLL_INVERT` | [mouse.rs](../crates/jaxe-hle/src/modules/gameinput/mouse.rs), [native_mouse.rs](../crates/jaxe-hle/src/modules/gameinput/native_mouse.rs) |
 | `JAXE_WHEEL_SENS` | [native_mouse.rs](../crates/jaxe-hle/src/modules/gameinput/native_mouse.rs) |
+| `JAXE_WHOLE_WAVES` | [whole_waves.rs](../crates/jaxe-shader/src/emit/by_hash/whole_waves.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs) |
 | `JAXE_WINDOW_BARRIER` | [window_order.rs](../crates/jaxe-gpu/src/draw/window_order.rs) |
 | `JAXE_WORLD_LIGHTING` | [build.rs](../apps/jaxe/build.rs), [shader_replace.rs](../crates/jaxe-gpu/src/shader_replace.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_WRITERS` | [writers.rs](../crates/jaxe-gpu/src/writers.rs) |

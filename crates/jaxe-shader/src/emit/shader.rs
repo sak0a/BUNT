@@ -314,6 +314,9 @@ pub(crate) struct Shader {
     pub threads: Option<[u32; 3]>,
     /// The wave size a compute shader requires (`WaveSize`).
     pub wave_size: Option<u32>,
+    /// The width is only the faster one (`by_hash::whole_waves`), nothing the code counts on: the
+    /// thread group keeps its shape.
+    pub any_wave: bool,
     /// Thread-group shared memory, in dwords.
     pub lds_dwords: u32,
     lds: Option<V>,
@@ -330,7 +333,7 @@ impl Shader {
     /// [`Shader::host_threads`]).
     pub fn flat_group(&self) -> bool {
         match (self.threads, self.wave_size, self.mesh) {
-            (Some(t), Some(wave), None) => {
+            (Some(t), Some(wave), None) if !self.any_wave => {
                 wave != 0 && t[0] % wave != 0 && t.iter().product::<u32>() % wave == 0
             }
             _ => false,
@@ -412,6 +415,7 @@ impl Shader {
             coherent_views: false,
             threads: None,
             wave_size: None,
+            any_wave: false,
             lds_dwords: 0,
             lds: None,
             main,

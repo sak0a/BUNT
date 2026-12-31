@@ -226,6 +226,7 @@ mod switches_tests {
         "JAXE_STARBURST",
         "JAXE_TINTED_GLASS_FIX",
         "JAXE_UNMASKED_GLARE",
+        "JAXE_WHOLE_WAVES",
     ];
 
     /// Switches the translator reads that change no translation: audits, the validator and

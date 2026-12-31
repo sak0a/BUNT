@@ -77,6 +77,7 @@ pub(super) mod quad_edges;
 pub(super) mod lifted_limits;
 #[cfg(test)]
 mod lifted_limits_tests;
+pub(super) mod whole_waves;
 pub(super) mod whole_places;
 #[cfg(test)]
 pub(super) mod whole_places_tests;
@@ -1219,6 +1220,7 @@ pub fn rules_for(container: &[u8]) -> [u8; 32] {
     }
     any |= fog_fix::feed(h, &mut f);
     any |= whole_places::feed(h, &mut f);
+    any |= whole_waves::feed(h, &mut f);
     any |= lifted_limits::feed(h, &mut f);
     // (tag 7)
     any |= super::sites::feed(h, &mut f);
