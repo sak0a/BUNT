@@ -197,6 +197,30 @@ pub(super) fn flight(queue: usize, fence: u64, written: &[usize]) -> Late {
     })
 }
 
+/// A fence the card reaches 20 ms after somebody waits for it.
+pub(super) fn slow_fence() -> ID3D12Fence {
+    static SLOW: std::sync::LazyLock<Table> = std::sync::LazyLock::new(|| {
+        let mut methods = counted();
+        // SAFETY: as for [`FENCE`].
+        unsafe {
+            let table = methods.0.as_mut_ptr().cast::<ID3D12Fence_Vtbl>();
+            (*table).GetCompletedValue = reached;
+            (*table).SetEventOnCompletion = awaited_later;
+        }
+        methods
+    });
+    unsafe extern "system" fn awaited_later(this: *mut c_void, value: u64, event: HANDLE) -> HRESULT {
+        let (this, event) = (this as usize, event.0 as usize);
+        std::thread::spawn(move || {
+            std::thread::sleep(std::time::Duration::from_millis(20));
+            // SAFETY: the fence lives for ever, and the waiter's event until it is set.
+            unsafe { awaited(this as *mut c_void, value, HANDLE(event as *mut c_void)) }
+        });
+        S_OK
+    }
+    object(&SLOW, TILES)
+}
+
 /// The line of flights is these, each a queue and its fence value, in a
 /// process of the test's own: nothing lands them.
 pub(crate) fn in_the_air(flights: &[(usize, u64)]) {
