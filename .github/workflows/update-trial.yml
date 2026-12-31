@@ -49,6 +49,11 @@ jobs:
         with:
           node-version: "24"
           package-manager-cache: false
+      - name: Test the trial itself
+        run: |
+          python -B tools/test_update_trial.py
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          ./tools/test_update_trial.ps1
       - name: Look for the web view
         run: |
           $key = 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}'
@@ -65,17 +70,13 @@ jobs:
         run: |
           npm install --global pnpm@10.33.0
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          pnpm install --frozen-lockfile
+          # The .cmd, as tools/build_windows.py: from the .ps1 of the same name PowerShell takes the bare -- away.
+          pnpm.cmd install --frozen-lockfile
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          pnpm tauri build --no-bundle -- --locked
+          pnpm.cmd tauri build --no-bundle -- --locked
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           powershell.exe -NoProfile -ExecutionPolicy Bypass -File ..\tools\Export-Launcher.ps1 -OutputPath "$env:RUNNER_TEMP\jaxe.ps1"
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-      - name: Test the trial itself
-        run: |
-          python -B tools/test_update_trial.py
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          ./tools/test_update_trial.ps1
       # The last thing from the network. From here on nothing but this machine answers the launcher.
       - name: Make the packages from the released one
         env:
@@ -108,6 +109,8 @@ jobs:
             if ($LASTEXITCODE) { $failed += $file }
             '::endgroup::'
           }
+          # Windows PowerShell takes no path of more than 260 characters, and those of the saves are long.
+          $env:TEMP = $env:TMP = (New-Item -ItemType Directory -Force "$env:SystemDrive\t").FullName
           Set-Location launcher\src-tauri
           foreach ($what in @('--lib', '--', 'saves::', 'shaders::', 'start::windowless'), @('--test', 'command_line')) {
             cargo test --locked @what | Tee-Object -Variable said
