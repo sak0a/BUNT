@@ -1,0 +1,224 @@
+use super::*;
+use jaxe_shader::emit::{SLOT_SHIFTS, SLOT_TABLES, StaticSampler, UserData};
+
+#[path = "by_hand_gpu_tests.rs"]
+mod gpu;
+
+pub(in crate::shader_replace) const PROBES: &str = "8cb27ccf2d50c606";
+
+/// A compute container around the bitcode `code`, which binds `bindings`: kind, space, register.
+pub(in crate::shader_replace) fn container(code: &[u8], bindings: &[[u32; 3]]) -> Vec<u8> {
+    let words = |w: &[u32]| w.iter().flat_map(|w| w.to_le_bytes()).collect::<Vec<u8>>();
+    let size = (24 + code.len()) as u32 / 4;
+    let mut dxil = words(&[
+        5 << 16 | 0x66,
+        size,
+        u32::from_le_bytes(*b"DXIL"),
+        0x106,
+        16,
+        code.len() as u32,
+    ]);
+    dxil.extend(code);
+    let mut psv = words(&[24, 0, 0, 0, 0, 0, u32::MAX, bindings.len() as u32]);
+    if !bindings.is_empty() {
+        psv.extend(words(&[16]));
+        psv.extend(
+            bindings
+                .iter()
+                .flat_map(|&[kind, space, at]| words(&[kind, space, at, at])),
+        );
+    }
+    let parts = [(*b"PSV0", psv), (*b"DXIL", dxil)];
+    let table = 32 + 4 * parts.len();
+    let total = table + parts.iter().map(|p| 8 + p.1.len()).sum::<usize>();
+    let mut out = b"DXBC".to_vec();
+    out.extend([0; 16]);
+    out.extend(words(&[1, total as u32, parts.len() as u32]));
+    let mut at = table;
+    for (_, data) in &parts {
+        out.extend(words(&[at as u32]));
+        at += 8 + data.len();
+    }
+    for (name, data) in &parts {
+        out.extend(name);
+        out.extend(words(&[data.len() as u32]));
+        out.extend(data);
+    }
+    let digest = jaxe_shader::emit::container_digest(&out);
+    out[4..20].copy_from_slice(&digest);
+    out
+}
+
+/// What the program binds: its user data, the two tables of the layer, a sampler.
+const BINDS: [[u32; 3]; 4] = [
+    [2, 0, 0],
+    [4, 1, SLOT_TABLES as u32],
+    [4, 1, SLOT_SHIFTS as u32],
+    [1, 0, 0],
+];
+
+/// The interface a translation of the program has, by what its file was written against.
+pub(super) fn translation(dxil: Vec<u8>) -> HostShader {
+    let word = |index, slot, root| UserData {
+        index,
+        slot,
+        root,
+        dword: 0,
+    };
+    // Linear, clamped, every level.
+    let sampler = [0x0000_0092, 0x00ff_f000, 0x0550_0000, 0];
+    HostShader {
+        stage: HwStage::Cs,
+        dxil,
+        user_data: vec![
+            word(4, 0, RootType::Table),
+            word(5, 1, RootType::Table),
+            word(6, 0, RootType::Other(USER_GROUP_BASE)),
+        ],
+        samplers: vec![sampler],
+        static_samplers: vec![StaticSampler::from_words(sampler)],
+        root_cbvs: Vec::new(),
+        root_srvs: vec![SLOT_TABLES, SLOT_SHIFTS],
+        root_uavs: Vec::new(),
+        root_indexed_views: Vec::new(),
+        half_views: Vec::new(),
+        half_accesses: 0,
+        lds_meetings: [0; 2],
+        constant_reads: Vec::new(),
+        slot_views: Vec::new(),
+        mesh_emu: None,
+    }
+}
+
+fn folder(name: &str) -> PathBuf {
+    let dir = std::env::temp_dir().join(format!("jaxe-by-hand-{name}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(dir.join(FOLDER)).unwrap();
+    dir
+}
+
+#[test]
+fn a_shader_written_by_hand_comes_only_when_asked_and_only_the_one_asked() {
+    let dir = folder("asked");
+    let name = |hash: &str| dir.join(FOLDER).join(format!("{hash}.compute.dxil"));
+    let other = "0123456789abcdef";
+    let bytes = container(b"BC\xc0\xde", &BINDS);
+    std::fs::write(name(PROBES), &bytes).unwrap();
+    std::fs::write(name(other), &bytes).unwrap();
+    std::fs::write(name("fedcba9876543210"), b"broken").unwrap();
+    std::fs::write(dir.join(FOLDER).join("notes.txt"), b"").unwrap();
+    let with = |value: Option<&str>| {
+        let mut files = Files::new();
+        let refused = overlay_as(&parse_fast_compute_mode(value), &dir, &mut files);
+        let mut have: Vec<_> = files.keys().map(|k| k.0.clone()).collect();
+        have.sort();
+        (have, refused)
+    };
+    for off in [None, Some("0"), Some("")] {
+        assert_eq!(with(off), (vec![], 0), "{off:?}");
+    }
+    assert_eq!(with(Some(PROBES)), (vec![PROBES.to_owned()], 0));
+    assert_eq!(
+        with(Some("1")),
+        (vec![other.to_owned(), PROBES.to_owned()], 1),
+        "the broken one is refused"
+    );
+    // A pack without the folder keeps what it has.
+    assert_eq!(
+        overlay_as(&FastComputeMode::All, &dir.join("none"), &mut Files::new()),
+        0
+    );
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+/// Through the switch, the folder and [`apply`], as a start of the engine takes it. In a process of
+/// its own for each case, as the folder and the switch are read once.
+#[test]
+fn the_switch_reaches_the_program_and_its_neighbour_keeps_its_translation() {
+    const CASE: &str = "JAXE_TEST_BY_HAND_CASE";
+    let translated = b"the translation".to_vec();
+    if let Ok(case) = std::env::var(CASE) {
+        let amd = case.contains("radeon");
+        jaxe_shader::emit::set_host_amd(amd);
+        jaxe_shader::emit::set_host_max_wave(if case.contains("32 lanes") { 32 } else { 64 });
+        jaxe_shader::emit::set_view_heap_limit(999_999);
+        jaxe_shader::emit::set_view_title_limit(if case.contains("small") {
+            511_000
+        } else {
+            606_782
+        });
+        open().unwrap();
+        let mut host = translation(translated.clone());
+        if case.contains("moved") {
+            host.user_data[2].index = 7;
+        }
+        let path = apply(PROBES, "compute", &mut host);
+        let built = std::fs::read(
+            Path::new(&std::env::var_os("JAXE_SHADER_REPLACE").unwrap())
+                .join(FOLDER)
+                .join(format!("{PROBES}.compute.dxil")),
+        )
+        .unwrap();
+        if case.starts_with("on") {
+            assert!(path.is_some_and(made), "{case}");
+            // As built, but on a Radeon without the marks.
+            let expected = if amd {
+                precise::without_marks(&built).unwrap().0
+            } else {
+                built
+            };
+            assert_eq!(host.dxil, expected, "{case}");
+        } else {
+            assert!(path.is_none(), "{case}");
+            assert_eq!(host.dxil, translated, "{case}");
+        }
+        let mut neighbour = translation(translated.clone());
+        assert!(apply("8cb27ccf2d50c607", "compute", &mut neighbour).is_none());
+        assert_eq!(neighbour.dxil, translated);
+        return;
+    }
+    let dir = folder("switch");
+    let strict = precise::tests::marked();
+    std::fs::write(
+        dir.join(FOLDER).join(format!("{PROBES}.compute.dxil")),
+        container(&strict, &BINDS),
+    )
+    .unwrap();
+    // (A pack needs a shader of its own to be one.)
+    std::fs::write(
+        dir.join("0123456789abcdef.compute.dxil"),
+        container(&strict, &BINDS),
+    )
+    .unwrap();
+    for (case, switch) in [
+        ("on", Some("1")),
+        ("on, radeon", Some(PROBES)),
+        ("off", None),
+        ("off, radeon, other", Some("0123456789abcdef")),
+        ("off, user data moved", Some("1")),
+        ("off, small heap", Some("1")),
+        ("off, 32 lanes", Some("1")),
+    ] {
+        let mut child = std::process::Command::new(std::env::current_exe().unwrap());
+        child
+            .args(["--exact", "shader_replace::by_hand::tests::the_switch_reaches_the_program_and_its_neighbour_keeps_its_translation"])
+            .env(CASE, case)
+            .env("JAXE_SHADER_REPLACE", &dir)
+            .env_remove("JAXE_BY_HAND_SHADERS")
+            .env_remove("JAXE_FAST_COMPUTE_SHADERS");
+        if let Some(value) = switch {
+            child.env("JAXE_BY_HAND_SHADERS", value);
+        }
+        let run = child.output().unwrap();
+        assert!(
+            run.status.success(),
+            "{case}: {}",
+            String::from_utf8_lossy(&run.stderr)
+        );
+        assert!(
+            String::from_utf8_lossy(&run.stdout).contains("1 passed"),
+            "{case}"
+        );
+    }
+    std::fs::remove_dir_all(dir).unwrap();
+}

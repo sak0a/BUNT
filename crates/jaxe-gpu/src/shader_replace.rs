@@ -710,6 +710,8 @@ fn rdna4_guarded_replacements_reach_compute_pipelines() {
     assert!(wanted.is_empty(), "missing {wanted:?}");
 }
 
+mod by_hand;
+mod precise;
 mod updates;
 pub use updates::update_pack;
 
@@ -1579,6 +1581,7 @@ fn read_with_filter(dir: &Path, filter: Option<&str>) -> Result<(Files, bool), S
             }
         }
     }
+    refused += by_hand::overlay(dir, &mut files);
     if jaxe_shader::emit::shader_work() {
         for hash in WORK_KERNELS {
             let path = dir.join("shader-work").join(format!("{hash}.compute.dxil"));
@@ -2233,6 +2236,16 @@ pub fn apply(hash: &str, stage: &str, host: &mut HostShader) -> Option<&'static 
         tracing::debug!(hash, "incompatible shader work layout or adapter, keeping translation");
         return None;
     }
+    if by_hand::made(&file.path) && !by_hand::fits(hash, host) {
+        REFUSED.fetch_add(1, Relaxed);
+        tracing::warn!(
+            hash,
+            "shader written by hand: the translation hands over other than it was written against ({}), \
+             the view heap is laid out otherwise or the card has no waves of 64; the translation is used",
+            interface(host)
+        );
+        return None;
+    }
     use jaxe_shader::emit::rdna4;
     let checked = jaxe_shader::native::ray_sound_enabled();
     let binning = checked || GUARD_BINNING.load(Relaxed);
@@ -2336,7 +2349,7 @@ pub fn apply(hash: &str, stage: &str, host: &mut HostShader) -> Option<&'static 
         return None;
     }
     *host = with;
-    host.dxil = file.bytes.clone();
+    host.dxil = by_hand::code(file);
     // Selection alone is insufficient. A refused binding must leave the
     // whole feature off. Guarded shaders share the original file's policy.
     if original.final_light {
@@ -2377,9 +2390,9 @@ pub fn apply(hash: &str, stage: &str, host: &mut HostShader) -> Option<&'static 
         hash,
         stage,
         file = %file.path.display(),
-        size = file.bytes.len(),
-        blake3 = %&blake3::hash(&file.bytes).to_hex()[..16],
-        vkd3d_hash = format_args!("{:016x}", fnv1(&file.bytes)),
+        size = host.dxil.len(),
+        blake3 = %&blake3::hash(&host.dxil).to_hex()[..16],
+        vkd3d_hash = format_args!("{:016x}", fnv1(&host.dxil)),
         digest = if file.digest_set { "set (the file's did not match)" } else { "kept" },
         structure_views = %views_text(&file.views),
         heap_structures = file.heap,
