@@ -412,6 +412,40 @@ fn made_by_the_driver(blob: &'static [u8]) -> ID3D12PipelineState {
     unsafe { crate::host::test_card::stand_in((made as *mut Made).cast()) }
 }
 
+/// The keys in the order in which the workers take what the title creates while the
+/// only one of them is busy.
+pub(in crate::pipeline) fn order_of_work(created: impl IntoIterator<Item = Pending>) -> Vec<String> {
+    let busy = held::tests::slow("busy", 1);
+    until(|| BUSY.load(Ordering::Relaxed) == 1 && LISTED_QUEUED.load(Ordering::Acquire));
+    for p in created {
+        super::created(p);
+    }
+    let mut queue = the_queue().lock().unwrap();
+    let mut order = Vec::new();
+    while let Some(work) = queue.pop(1) {
+        match work {
+            Work::Pipeline(p) => order.push(p.key.clone()),
+            _ => panic!("only pipelines were queued"),
+        }
+    }
+    drop(busy);
+    order
+}
+
+/// Whether the driver is asked to create `p`, whose blob `blob` is on disk as `name`,
+/// when a worker takes it at the start of the game.
+pub(in crate::pipeline) fn is_created(p: Pending, name: &str, blob: &'static [u8]) -> bool {
+    let asked = std::cell::Cell::new(false);
+    p.make_by(None, || None, |_| {
+        let _ = pipeline::blobs::pipeline(name, "graphics", |_| {
+            asked.set(true);
+            Ok(made_by_the_driver(blob))
+        });
+        None
+    });
+    asked.get()
+}
+
 /// A new driver refuses the blobs of the one before, and no file says so. The offline
 /// pass finds out only by creating the pipeline, and then the blob is replaced.
 #[test]
