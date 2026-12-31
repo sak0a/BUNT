@@ -34,7 +34,7 @@ One PC: Radeon RX 9070 XT, Ryzen 7 9800X3D, 1920 × 1080 at native scale, ray tr
 |---|---:|---:|
 | Frames per second | **66.8** | 64.0 |
 | Frames over 25 ms in a run | **76** | 353 |
-| 99 % of the frames are faster than | **17.7 ms** | 19.3 ms |
+| 99 % of the frames are faster than | **20.8 ms** | 24.7 ms |
 
 **One PC and four runs are no promise for yours.** Other cards were not measured. [Each pass and the exact conditions](https://github.com/sak0a/BUNT#measured-against-jaxe-on-one-pc) are in the guide.
 

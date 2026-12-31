@@ -106,7 +106,7 @@ Radeon RX 9070 XT, Ryzen 7 9800X3D, 1920 × 1080 at native scale, ray tracing on
 | --- | ---: | ---: |
 | Frames per second | **66.8** | 64.0 |
 | Frames over 25 ms in a run | **76** | 353 |
-| 99 % of the frames are faster than | **17.7 ms** | 19.3 ms |
+| 99 % of the frames are faster than | **20.8 ms** | 24.7 ms |
 
 <details>
 <summary>Each pass, and what was set the same</summary>
@@ -121,7 +121,7 @@ Radeon RX 9070 XT, Ryzen 7 9800X3D, 1920 × 1080 at native scale, ray tracing on
 | Drive at 150 km/h | **62.5** / 59.2 | **21.0** / 24.5 | **36.5** / 98 |
 | Drive at 220 km/h | **61.1** / 56.9 | **22.6** / 27.8 | **24.5** / 240.5 |
 
-- The 99 % figure of the whole route is the mean of the seven passes.
+- The figures of the whole route are worked out from all frames of a run, so they are not the mean of the seven passes.
 - Both had the same settings in the game (Series X profile, shadows High), FSR at native scale as anti-aliasing, no mods and all frame limits off.
 - **Fog was at 75 % in both,** as Jaxe ships it. BUNT leaves it to the game, which was faster on our own drive.
 - Everything else was as each program ships it.
