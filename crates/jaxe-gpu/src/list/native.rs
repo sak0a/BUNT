@@ -269,7 +269,7 @@ impl Target {
                 frame_lab::note(Op::Draw);
                 count_draw();
                 let direct = state::ret_b_direct(this);
-                with_state(this, |l, s| s.dispatch_mesh(l, n, direct));
+                with_state(this, |l, s| s.dispatch_mesh(l, [n, 1, 1], direct));
                 COUNTS[2].add(1);
             }
             Work::Groups(x, y, z) => {

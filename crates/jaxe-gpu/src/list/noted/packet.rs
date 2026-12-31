@@ -407,7 +407,7 @@ pub(super) fn execute(this: This, mut w: &[u64], totals: &mut Totals) -> u64 {
                     frame_lab::note(Op::Draw);
                     count_draw();
                     draws += 1;
-                    s.dispatch_mesh(list, arg, state::ret_b_direct(this));
+                    s.dispatch_mesh(list, [arg, 1, 1], state::ret_b_direct(this));
                     1
                 }
                 GROUPS => {

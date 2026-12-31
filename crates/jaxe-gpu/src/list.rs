@@ -980,21 +980,45 @@ fn waited(address: u64, bytes: usize, queue: usize) -> bool {
         .any(|word| words.get(&word).is_some_and(|by| by & !own != 0))
 }
 
+/// An open graphics list of the title's, whose host list is a stand-in.
+#[cfg(test)]
+fn a_list_of_stand_ins() -> This {
+    use std::ptr::null;
+    crate::host::stand_in::install_once();
+    let (mut allocator, mut list) = (null(), null());
+    assert_eq!(create_allocator(null(), 0, &ALLOCATOR_IIDS[0], &mut allocator), S_OK);
+    assert_eq!(create_list(null(), 0, 0, allocator, null(), &LIST_IIDS[0], &mut list), S_OK);
+    assert!(host_list(list).is_some());
+    list
+}
+
 #[test]
-fn mesh_dispatches_run_in_part_or_not_at_all_are_counted() {
+fn a_mesh_dispatch_runs_all_the_groups_it_asks_for() {
+    if crate::host::test_card::apart() {
+        return;
+    }
+    let ran = || crate::draw::mesh_tests::RAN.with_borrow_mut(std::mem::take);
+    let list = a_list_of_stand_ins();
+    // Control: what the title's own calls look like.
+    state::dispatch_mesh(list, 4, 1, 1);
+    state::dispatch_mesh_x(list, 5, 0, 0, 0);
+    assert_eq!(ran(), [[4, 1, 1], [5, 1, 1]]);
+    state::dispatch_mesh(list, 4, 2, 3);
+    state::dispatch_mesh(list, 1, 9, 1);
+    assert_eq!(ran(), [[4, 2, 3], [1, 9, 1]]);
+}
+
+#[test]
+fn a_mesh_dispatch_left_out_is_counted() {
     use crate::shortcuts::{Cut, counted};
     if crate::host::test_card::apart() {
         return;
     }
-    let cut = || [Cut::MeshRows, Cut::MeshIndirect].map(counted);
     let list: This = std::ptr::null();
-    // Control: what the title's own calls look like.
-    state::dispatch_mesh(list, 4, 1, 1);
     state::dispatch_mesh_x(list, 4, 0, 0, 0);
-    assert_eq!(cut(), [0, 0]);
-    state::dispatch_mesh(list, 4, 2, 1);
+    assert_eq!(counted(Cut::MeshIndirect), 0);
     state::dispatch_mesh_x(list, 0, 0, 0x1000, 0);
-    assert_eq!(cut(), [1, 1]);
+    assert_eq!(counted(Cut::MeshIndirect), 1);
 }
 
 #[test]
@@ -3136,26 +3160,14 @@ mod state {
             && !cmd.taken.load(std::sync::atomic::Ordering::Relaxed)
     }
 
-    /// `DispatchMesh(x, y, z)` (the PC method of List6); the title's mesh
-    /// programs take `x` groups only.
+    /// `DispatchMesh(x, y, z)` (the PC method of List6). The title calls it
+    /// with groups in x alone.
     pub(super) extern "system" fn dispatch_mesh(this: This, x: u32, y: u32, z: u32) {
         crate::frame_lab::note(crate::frame_lab::Op::Draw);
         let _zone = jaxe_tracy::zone_fine!("list: mesh dispatch");
         super::count_draw();
-        if y * z != 1 {
-            crate::shortcuts::count(crate::shortcuts::Cut::MeshRows);
-            static ONCE: std::sync::Once = std::sync::Once::new();
-            ONCE.call_once(|| {
-                tracing::warn!(
-                    x,
-                    y,
-                    z,
-                    "mesh dispatches: one with y or z groups; only x is run (said once)"
-                )
-            });
-        }
         let direct = y == 1 && z == 1 && ret_b_direct(this);
-        with_state(this, |list, s| s.dispatch_mesh(list, x, direct));
+        with_state(this, |list, s| s.dispatch_mesh(list, [x, y, z], direct));
     }
     /// `DispatchMeshX(x, flags, indirect arguments, payload)`.
     /// shortcut: dispatches whose group count is in GPU memory (indirect)
@@ -3178,7 +3190,7 @@ mod state {
             return;
         }
         let direct = _flags == 0 && _payload == 0 && ret_b_direct(this);
-        with_state(this, |list, s| s.dispatch_mesh(list, x, direct));
+        with_state(this, |list, s| s.dispatch_mesh(list, [x, 1, 1], direct));
     }
     pub(super) extern "system" fn draw_indexed(
         this: This,
