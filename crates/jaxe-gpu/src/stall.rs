@@ -249,8 +249,16 @@ impl Drop for Noted {
 /// what this returns is dropped: plain stores into the thread's own cache
 /// line, the time from [`COARSE`].
 pub(crate) fn doing(what: Doing, arg: u64) -> Noted {
+    note(what, arg, crate::titlewaits::noted(what))
+}
+
+/// [`doing`] for a wait that its caller notes for `crate::titlewaits`, with more than is known here.
+pub(crate) fn only_noted(what: Doing, arg: u64) -> Noted {
+    note(what, arg, crate::titlewaits::Waiting::none())
+}
+
+fn note(what: Doing, arg: u64, wait: crate::titlewaits::Waiting) -> Noted {
     let zone = zone(what);
-    let wait = crate::titlewaits::noted(what);
     let Some(s) = slot() else {
         return Noted { before: None, zone, wait };
     };

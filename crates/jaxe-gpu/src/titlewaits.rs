@@ -77,17 +77,21 @@ pub enum Kind {
     HostMemory,
     Texture,
     DriverSleep,
+    /// For the table of streamed geometry (`crate::pieces`) and for that of streamed memory
+    /// (`crate::pager`), which the title's loading threads hold too.
+    GeometryTable,
+    StreamedMemory,
 }
 
 impl Kind {
     /// In their order.
-    const ALL: [Kind; 31] = [
+    const ALL: [Kind; 33] = [
         Kind::Object, Kind::Objects, Kind::Sleep, Kind::Condition, Kind::CriticalSection, Kind::Lock,
         Kind::Address, Kind::Fence, Kind::FrameEvent, Kind::Present, Kind::Pacing, Kind::Submissions,
         Kind::Given, Kind::Idle, Kind::GuardsLock, Kind::JournalLock, Kind::Reading, Kind::Change,
         Kind::Card, Kind::Line, Kind::Refresh, Kind::Pipeline, Kind::Readback, Kind::Save,
         Kind::File, Kind::Upscaler, Kind::SwapChain, Kind::TitleMemory, Kind::HostMemory,
-        Kind::Texture, Kind::DriverSleep,
+        Kind::Texture, Kind::DriverSleep, Kind::GeometryTable, Kind::StreamedMemory,
     ];
 
     pub fn name(self) -> &'static str {
@@ -123,6 +127,8 @@ impl Kind {
             Kind::HostMemory => "host_memory",
             Kind::Texture => "texture",
             Kind::DriverSleep => "driver_sleep",
+            Kind::GeometryTable => "geometry_table",
+            Kind::StreamedMemory => "streamed_memory",
         }
     }
 
@@ -299,6 +305,11 @@ struct Begun {
 }
 
 impl Waiting {
+    /// Nothing is noted.
+    pub(crate) fn none() -> Self {
+        Waiting(None)
+    }
+
     /// It ended because its time was up.
     pub fn timed_out(&mut self, was: bool) {
         if let Some(b) = &mut self.0 {
@@ -424,6 +435,66 @@ fn ends(key: usize) {
     let mut held = held(&place.held);
     if place.key.load(Relaxed) == key {
         (held.by, held.by_at, held.by_places) = (me(), at, places);
+    }
+}
+
+/// A lock whose waits are noted with who had it ([`lock`]).
+pub(crate) struct Held<T: 'static> {
+    // (In this order: who waits is told before the lock is free.)
+    told: Told,
+    guard: MutexGuard<'static, T>,
+}
+
+struct Told(usize);
+
+impl Drop for Told {
+    fn drop(&mut self) {
+        releasing(self.0);
+    }
+}
+
+/// `lock` taken. A wait for it is noted as `kind`; one that is free is taken with one try, as a
+/// `Mutex` does it.
+pub(crate) fn lock<T>(kind: Kind, lock: &'static Mutex<T>) -> Held<T> {
+    try_lock(lock).unwrap_or_else(|| wait_for(kind, lock))
+}
+
+/// The same for one that was just found taken.
+pub(crate) fn wait_for<T>(kind: Kind, lock: &'static Mutex<T>) -> Held<T> {
+    let key = std::ptr::from_ref(lock).cast::<u8>() as usize;
+    let _noted = waits(kind, key);
+    Held { guard: held(lock), told: Told(key) }
+}
+
+/// The same if it is free now.
+pub(crate) fn try_lock<T>(lock: &'static Mutex<T>) -> Option<Held<T>> {
+    let guard = match lock.try_lock() {
+        Ok(guard) => guard,
+        Err(std::sync::TryLockError::Poisoned(e)) => e.into_inner(),
+        Err(std::sync::TryLockError::WouldBlock) => return None,
+    };
+    Some(Held { guard, told: Told(std::ptr::from_ref(lock).cast::<u8>() as usize) })
+}
+
+impl<T> Held<T> {
+    /// Waits at `signal` with the lock let go, for `most` at the longest. Whether that was up.
+    pub(crate) fn wait_timeout(self, signal: &std::sync::Condvar, most: std::time::Duration) -> (Self, bool) {
+        let Held { guard, told } = self;
+        let (guard, up) = signal.wait_timeout(guard, most).unwrap_or_else(|e| e.into_inner());
+        (Held { guard, told }, up.timed_out())
+    }
+}
+
+impl<T> std::ops::Deref for Held<T> {
+    type Target = T;
+    fn deref(&self) -> &T {
+        &self.guard
+    }
+}
+
+impl<T> std::ops::DerefMut for Held<T> {
+    fn deref_mut(&mut self) -> &mut T {
+        &mut self.guard
     }
 }
 
