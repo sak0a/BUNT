@@ -8,7 +8,7 @@ if ($errors) { throw $errors[0] }
 foreach ($node in $ast.FindAll({param($n)
     $n -is [Management.Automation.Language.FunctionDefinitionAst] -and
     $n.Name -in 'Initialize-Cache','Merge-Tree','Test-CacheOverlap','Import-PipelineHistory','Reset-Shaders',
-        'Get-CacheInventory','Clear-CacheGroup'
+        'Get-CacheInventory','Clear-CacheGroup','Test-ShaderCache','Test-CacheMovable'
 }, $true)) {
     # What a test deletes does not belong in anyone's Recycle Bin.
     . ([scriptblock]::Create($node.Extent.Text.Replace("'SendToRecycleBin'", "'DeletePermanently'")))
@@ -72,6 +72,10 @@ try {
     Initialize-Cache
     if ((Test-Path -LiteralPath $old) -or [IO.File]::ReadAllText("$Cache\old.txt") -ne 'keep' -or
         [IO.File]::ReadAllText("$Cache\jaxe-cache\current.txt") -ne 'current') { throw 'Sibling merge failed' }
+    # The picker only moves a shader cache, which these made-up files are not, or a place that a launcher gave.
+    [void][IO.Directory]::CreateDirectory("$Root\picked")
+    [IO.Directory]::Move($Cache, "$Root\picked\jaxe-cache")
+    $Cache = "$Root\picked\jaxe-cache"
     $pick = "$Root\separate"
     & $picker
     if ($saved -ne 1 -or $Cache -ne "$pick\jaxe-cache" -or $Cache -ne $s.CacheDir -or

@@ -6339,9 +6339,42 @@ function Repair-Pipelines {
     Show-Msg ($message -f $result.Checked,$result.Isolated,$result.Skipped) | Out-Null
 }
 
+# Whether a folder has nothing in it but what the engine and the launchers put into a cache. The names of the parts are
+# common ones, so two of them are looked into. launcher/src-tauri/src/shaders/cache.rs does the same.
+function Test-ShaderCache([string]$folder) {
+    foreach ($item in Get-ChildItem -LiteralPath $folder -Force -ErrorAction Stop) {
+        if (!$item.PSIsContainer) {
+            if ($item.Name -notmatch '^(pack-merged-.*|lists-taken)\.txt$') { return $false }
+            continue
+        }
+        if ($item.Name -notin 'bc7-rows-v1','dstorage','images','pipelines','shaders') { return $false }
+        $names = @{ shaders = '^[0-9a-f]{2}$'; images = '^jaxe-image-' }[$item.Name]
+        if ($names -and @(Get-ChildItem -LiteralPath $item.FullName -Force -ErrorAction Stop | Where-Object Name -notmatch $names).Count) { return $false }
+    }
+    $true
+}
+# Whether the cache folder may be set aside or moved. CacheDir can be typed by hand, and could name a drive, the game or
+# the saves. So it has to be a place that the launchers give, or hold a shader cache and nothing else.
+function Test-CacheMovable {
+    $refused = '{0} is not a folder for the shader cache alone. Choose another one, or correct CacheDir in jaxe.ini.'
+    if ($script:i18n) { $refused = TL 'shaders.notACache' $refused }
+    $ok = $false
+    try {
+        if ([IO.Path]::IsPathRooted($Cache)) {
+            $place = [IO.Path]::GetFullPath($Cache).TrimEnd('\')
+            $isLink = [IO.Directory]::Exists($place) -and [bool]([IO.File]::GetAttributes($place) -band [IO.FileAttributes]::ReparsePoint)
+            $isOurs = (Split-Path $place -Leaf) -eq 'jaxe-cache' -or $place -in (Join-Path $Root 'cache'), (Join-Path $env:LOCALAPPDATA 'jaxe\cache')
+            # What a link shows can be anything.
+            $ok = [bool](Split-Path $place) -and (($isOurs -and !$isLink) -or ![IO.Directory]::Exists($place) -or (Test-ShaderCache $place))
+        }
+    } catch { Write-Verbose "$_" }
+    if (!$ok) { Show-Msg ($refused -f $Cache) 'OK' 'Warning' | Out-Null }
+    $ok
+}
 function Reset-Shaders {
     if (Get-Process jaxe, jaxe-rx6000 -ErrorAction SilentlyContinue) { Show-Msg 'Close the game first, then use Fix Shaders.' 'OK' 'Warning' | Out-Null; return }
     if (-not (Test-Path -LiteralPath $Cache)) { Show-Msg 'There is no shader cache to reset.' | Out-Null; return }
+    if (!(Test-CacheMovable)) { return }
     $parent = Split-Path $Cache
     $old = Join-Path $parent "cache-old-$(Get-Date -Format 'yyyyMMdd-HHmmss')"
     Move-Item -LiteralPath $Cache $old
@@ -6350,7 +6383,17 @@ function Reset-Shaders {
     if ([IO.File]::Exists($last) -or [IO.File]::Exists((Join-Path $env:LOCALAPPDATA 'jaxe\cache\pipelines\drawn-pipelines.txt'))) {
         [IO.File]::WriteAllText($last, '')
     }
-    Get-ChildItem -LiteralPath $parent -Directory -Filter 'cache-old-*' | Sort-Object Name -Descending | Select-Object -Skip 1 | Remove-Item -Recurse -Force
+    # The backup just made is the only one that counts. An earlier version set aside whatever CacheDir named, so the name
+    # alone does not say that nobody misses it.
+    foreach ($dir in Get-ChildItem -LiteralPath $parent -Directory) {
+        if ($dir.Name -notmatch '^cache-old-[0-9]{8}-[0-9]{6}$' -or $dir.FullName -eq (Get-Item -LiteralPath $old).FullName) { continue }
+        try {
+            if (!(Test-ShaderCache $dir.FullName)) { continue }
+            # A link goes, and what it shows stays.
+            if ($dir.Attributes -band [IO.FileAttributes]::ReparsePoint) { [IO.Directory]::Delete($dir.FullName) }
+            else { Remove-Item -LiteralPath $dir.FullName -Recurse -Force }
+        } catch { Write-Verbose "$_" }
+    }
     Show-Msg ((TL 'msg.shaderReset' 'Backed up the entire cache to {0}. The game will rebuild it as needed. The next launch may take longer.') -f $old) | Out-Null
 }
 
@@ -13347,6 +13390,7 @@ Add-Tool 'Shaders' 'E8B7' 'Shader Cache Folder' "Move the entire cache, includin
         Show-Msg (TL 'msg.cacheOverlap' 'Choose a separate folder. Neither cache folder can contain the other.') 'OK' 'Warning' | Out-Null
         return
     }
+    if (!(Test-CacheMovable)) { return }
     if (Test-Path -LiteralPath $Cache) { if ($f) { $f.Hide() }; $ok = Merge-Tree $Cache $new $true; if ($f) { $f.Show() }; if (-not $ok) { Show-Msg 'Moving the cache failed (disk full?). It stays where it was.' 'OK' 'Warning' | Out-Null; return } }
     else { New-Item -ItemType Directory -Force $new | Out-Null }
     $script:Cache = $new; $s.CacheDir = $new; Save-Settings $s

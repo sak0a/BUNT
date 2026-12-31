@@ -95,11 +95,70 @@ fn ignore_errors(result: Done) -> Done<bool> {
     }
 }
 
-/// The cache folder, when it is one that can be moved.
+/// The cache folder, when it is one that can be moved. The name in `CacheDir` can be typed by hand. So it has to be one
+/// that the launchers give, or the folder has to hold a shader cache and nothing else.
 pub(super) fn movable(ctx: &Ctx) -> Done<PathBuf> {
-    let cache = ctx.install.cache(&ctx.settings());
-    check_place(&ctx.install, &cache)?;
-    Ok(cache)
+    let install = &ctx.install;
+    let cache = install.cache(&ctx.settings());
+    check_place(install, &cache)?;
+    // Where a link leads counts: that folder is what is renamed.
+    let place = real(&cache)?;
+    if is_ours(install, &place)? || !cache.is_dir() || is_cache(&place)? {
+        return Ok(cache);
+    }
+    Err(text!("shaders.notACache", &cache.display()).into())
+}
+
+/// The folders of the engine right in the cache (`cache_subdir`).
+const PARTS: [&str; 5] = ["bc7-rows-v1", "dstorage", "images", "pipelines", "shaders"];
+
+/// Whether a folder has nothing in it but what the engine and the launchers put into a cache. The names of the parts are
+/// common ones, so two of them are looked into.
+fn is_cache(folder: &Path) -> io::Result<bool> {
+    for entry in fs::read_dir(folder)? {
+        let entry = entry?;
+        let (name, path) = (name_of(&entry), entry.path());
+        let is_known = if path.is_dir() {
+            PARTS.contains(&&*name) && has_only_ours(&name, &path)?
+        } else {
+            let is_stamp = name.starts_with("pack-merged-") && name.ends_with(".txt");
+            is_stamp || name == "lists-taken.txt"
+        };
+        if !is_known {
+            return Ok(false);
+        }
+    }
+    Ok(true)
+}
+
+fn has_only_ours(part: &str, folder: &Path) -> io::Result<bool> {
+    let is_ours: fn(&str) -> bool = match part {
+        "shaders" => |name| name.len() == 2 && name.bytes().all(|b| b.is_ascii_hexdigit()),
+        "images" => |name| name.starts_with("jaxe-image-"),
+        _ => return Ok(true),
+    };
+    for entry in fs::read_dir(folder)? {
+        if !is_ours(&name_of(&entry?)) {
+            return Ok(false);
+        }
+    }
+    Ok(true)
+}
+
+fn name_of(entry: &fs::DirEntry) -> String {
+    entry.file_name().to_string_lossy().to_ascii_lowercase()
+}
+
+/// Whether the launchers give a cache this place: in their own folders, or `jaxe-cache` in one that the player picked.
+fn is_ours(install: &Install, place: &Path) -> io::Result<bool> {
+    let same = |a: &Path, b: &Path| {
+        a.to_string_lossy().to_lowercase() == b.to_string_lossy().to_lowercase()
+    };
+    let own = [real(&install.root)?, real(&install.shared())?];
+    let is_picked = place
+        .file_name()
+        .is_some_and(|name| name.eq_ignore_ascii_case("jaxe-cache"));
+    Ok(is_picked || own.iter().any(|folder| same(place, &folder.join("cache"))))
 }
 
 /// Whether a folder can be the cache and nothing else: `CacheDir` typed into `jaxe.ini` could be a whole drive or the
@@ -160,8 +219,9 @@ fn set_aside(ctx: &Ctx, ui: &dyn Ui) -> Done<PathBuf> {
         fs::create_dir(&cache)?;
     }
     for backup in backups(parent) {
-        // The backup just made is the only one that counts; one that cannot go now goes the next time.
-        if backup != old {
+        // The backup just made is the only one that counts; one that cannot go now goes the next time. An earlier version
+        // set aside whatever `CacheDir` named, so the name alone does not say that nobody misses it.
+        if backup != old && is_cache(&backup).unwrap_or(false) {
             let _ = fs::remove_dir_all(backup);
         }
     }
@@ -370,7 +430,10 @@ mod tests {
     fn a_reset_keeps_one_backup_and_nothing_of_the_players_own_goes() {
         let t = testing::ctx("cache-reset");
         t.file("local/jaxe/cache/shaders/0a/one", "now");
-        t.file("local/jaxe/cache-old-20250101-120000/x", "before");
+        t.file(
+            "local/jaxe/cache-old-20250101-120000/shaders/0a/x",
+            "before",
+        );
         t.file("local/jaxe/cache-old-mine/x", "mine");
         t.file("local/jaxe/data/save", "mine");
         let old = set_aside(&t, &Script::default()).unwrap();
@@ -403,6 +466,143 @@ mod tests {
             assert_eq!(end, Err(text!("shaders.notACache", odd).into()));
         }
         assert!(t.ctx.install.root.join("jaxe.ps1").is_file());
+    }
+
+    /// What `CacheDir` can name after a slip in an editor. Before, the second *Fix Shaders* deleted such a folder for good.
+    #[test]
+    fn a_folder_that_is_no_shader_cache_is_never_set_aside_moved_or_deleted() {
+        let t = testing::ctx("cache-not-ours");
+        for file in [
+            "drive/Games/a/game.exe",
+            "drive/GTA/GTA.exe",
+            "drive/thesis.doc",
+            // Names of ours, with other things in them.
+            "drive/Project/shaders/water.hlsl",
+            "drive/Photos/images/beach.jpg",
+            "local/jaxe/data/7952987A/saves/x",
+        ] {
+            t.file(file, "mine");
+        }
+        // The game has been played with each of them as its cache.
+        let folders = ["Games", "GTA", "Project", "Photos"].map(|name| format!("drive/{name}"));
+        for folder in &folders {
+            for file in [LIST, "shaders/0a/one", "dstorage/data.bin"] {
+                t.file(&format!("{folder}/{file}"), "made");
+            }
+        }
+        let link = t.dir().join("local/jaxe/cache");
+        testing::link(&t.dir().join(&folders[0]), &link);
+        let of_the_player = || {
+            let mut files = all(&t.dir().join("drive"));
+            files.extend(all(&t.dir().join("local/jaxe/data")));
+            files
+        };
+        let before = of_the_player();
+        let more = ["drive", "local/jaxe/data", "local/jaxe/cache"].map(str::to_owned);
+        let odd = folders
+            .iter()
+            .chain(&more)
+            .map(|folder| t.dir().join(folder));
+        for folder in odd.chain([PathBuf::from("/")]) {
+            let name = folder.to_str().unwrap();
+            t.ctx.change(&[("CacheDir", name)]).unwrap();
+            let refused = Err(text!("shaders.notACache", name).into());
+            for _ in 0..2 {
+                assert_eq!(reset(&t, &Script::default()), refused, "{name}");
+                assert_eq!(folder::change(&t, &Script::default()), refused, "{name}");
+            }
+            assert_eq!(of_the_player(), before, "{name}");
+        }
+        assert!(files::is_link(&link));
+    }
+
+    /// Also those that an earlier version set aside by mistake: its next *Fix Shaders* would have deleted them.
+    #[test]
+    fn only_a_backup_of_a_shader_cache_goes() {
+        let t = testing::ctx("cache-backups");
+        for (file, text) in [
+            ("drive/jaxe-cache/shaders/0a/one", "now"),
+            ("drive/cache-old-20250101-120000/shaders/0a/one", "before"),
+            (
+                "drive/cache-old-20250101-120000/pack-merged-1.txt",
+                "before",
+            ),
+            // Saves, somebody's games, and a name that only looks like ours.
+            ("drive/cache-old-20250102-120000/7952987A/saves/x", "mine"),
+            ("drive/cache-old-20250103-120000/shaders/0a/one", "made"),
+            ("drive/cache-old-20250103-120000/game.exe", "mine"),
+            ("drive/cache-old-mine/shaders/0a/one", "mine"),
+        ] {
+            t.file(file, text);
+        }
+        let drive = t.dir().join("drive");
+        let cache = drive.join("jaxe-cache");
+        t.ctx
+            .change(&[("CacheDir", cache.to_str().unwrap())])
+            .unwrap();
+        let old = set_aside(&t, &Script::default()).unwrap();
+        let entries = fs::read_dir(&drive).unwrap();
+        let mut left: Vec<_> = entries.map(|entry| entry.unwrap().path()).collect();
+        left.sort();
+        let kept = [
+            "cache-old-20250102-120000",
+            "cache-old-20250103-120000",
+            "cache-old-mine",
+        ];
+        let mut kept = kept.map(|name| drive.join(name)).to_vec();
+        kept.insert(2, old);
+        assert_eq!(left, kept);
+    }
+
+    #[test]
+    fn a_shader_cache_with_any_name_can_be_set_aside() {
+        let t = testing::ctx("cache-any-name");
+        let whole = [
+            "shaders/0a/one",
+            "images/jaxe-image-0123456789abcdef.dll",
+            "pack-merged-2026.12.31.4.txt",
+            "lists-taken.txt",
+            "pipelines/drawn-pipelines.txt",
+            "dstorage/data.bin",
+            "bc7-rows-v1/1.bc7",
+        ];
+        // An empty one has nothing to lose.
+        for (n, files) in [&whole[..], &[LIST], &[]].into_iter().enumerate() {
+            let cache = format!("drive{n}/my own folder");
+            fs::create_dir_all(t.dir().join(&cache)).unwrap();
+            for file in files {
+                t.file(&format!("{cache}/{file}"), "x");
+            }
+            let cache = t.dir().join(cache);
+            t.ctx
+                .change(&[("CacheDir", cache.to_str().unwrap())])
+                .unwrap();
+            let old = set_aside(&t, &Script::default()).unwrap();
+            assert_eq!((all(&old).len(), cache.exists()), (files.len(), false));
+        }
+    }
+
+    /// Whatever the engine keeps right in the cache is known here, or its caches and backups would be refused.
+    #[test]
+    fn every_part_that_the_engine_makes_is_known() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let mut folders = vec![root.join("crates"), root.join("apps/jaxe/src")];
+        let pattern = regex::Regex::new(r#"cache_subdir\("([^"]+)"\)"#).unwrap();
+        let mut found = std::collections::BTreeSet::new();
+        while let Some(folder) = folders.pop() {
+            for entry in fs::read_dir(folder).unwrap() {
+                let path = entry.unwrap().path();
+                if path.is_dir() {
+                    folders.push(path);
+                } else if path.extension().is_some_and(|ending| ending == "rs") {
+                    let text = fs::read_to_string(&path).unwrap_or_default();
+                    found.extend(pattern.captures_iter(&text).map(|name| name[1].to_owned()));
+                }
+            }
+        }
+        assert!(found.contains("pipelines"));
+        let known: std::collections::BTreeSet<_> = PARTS.map(str::to_owned).into();
+        assert_eq!(found, known);
     }
 
     #[test]
