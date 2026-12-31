@@ -25,6 +25,7 @@ The game gives its render targets the same memory where their passes do not over
 | Trial, beside `JAXE_ALIAS_SHARE=1` | What changes |
 |---|---|
 | `JAXE_ALIAS_OWN=known` | The few kinds of targets that the game reads where it wrote nothing get memory of their own: R11G11B10 (`26`), R8G8 with one level (`49x1`, the water's edges) and 16-bit float RGBA with four levels (`10x4`, light on skin). Without it only the first does. Your own list is a DXGI format number for each kind, with `x` and the levels if they matter. `0` is the buffers. |
+| `JAXE_ALIAS_ZERO_DISCARD=read` | A target that the game drops and takes into use only to read is cleared first, as the console does. `1` clears every dropped target that shaders may read, which costs far more. |
 
 Look at the water's edge and at wet grass at noon and at night, aim in and out, look at a face close by, and change the render size, before you compare frame times. The log says once a placement what the targets take apart and shared (`laid out on the host`) and which kinds there are (`by format x levels`).
 
