@@ -27,6 +27,17 @@
 //! [`LIMIT`] bytes, those placed first let go first: a read of them is a
 //! read-back again.
 //!
+//! The title's other readers want a level as a plain image
+//! ([`super::level_image`]), and wait for the card the same way. Of those the
+//! colour ramp's comes in play, with each new ramp, and reads textures of four
+//! bytes a texel alone. `all` keeps small ones of that format ([`is_table`])
+//! whole, for [`WHOLE_LIMIT`] bytes beside the rows', and a level is unpacked
+//! from there as the hand-out unpacked it for the card. It is not the default
+//! until a drive has shown what it is worth. The views' readers ask
+//! once a session each and the wind's once for each of its entries, for
+//! textures of any size and format: those are read back as before, and told
+//! with their size and time ([`read_back`]).
+//!
 //! Peers keep the rows of every loaded texture (Clancy 9149bb68, whose
 //! 13-texel wide texture was stopped so; LNX-xsp 3a76dd5c, which gives them
 //! first; all GPL-3.0-or-later). This is Jaxe's own code.
@@ -41,21 +52,41 @@ use crate::turns::Feature;
 /// The most bytes kept of textures that have an image (a texture's rows are
 /// at most four bytes for each texel of its width: 8 KiB at 2048).
 const LIMIT: usize = 32 << 20;
+/// The largest placement kept whole ([`is_table`]), and the most bytes of
+/// those that have an image.
+const WHOLE: usize = 256 << 10;
+const WHOLE_LIMIT: usize = 16 << 20;
+const LIMITS: [usize; 2] = [LIMIT, WHOLE_LIMIT];
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum Mode {
     /// Only the rows that nothing could rebuild are kept.
     Unmade,
-    /// All are kept, read back as before and compared.
+    /// All are kept, and small tables whole, read back as before and compared.
     Check,
     /// All are kept, and given with no read-back.
     First,
+    /// Small tables are kept whole besides, and their levels given.
+    All,
+}
+
+impl Mode {
+    /// Whether the rows kept are given with no read-back.
+    pub(super) fn gives_rows(self) -> bool {
+        matches!(self, Mode::First | Mode::All)
+    }
+
+    /// Whether small tables are kept whole, for the readers of levels.
+    pub(super) fn keeps_tables(self) -> bool {
+        matches!(self, Mode::Check | Mode::All)
+    }
 }
 
 fn parse(asked: Option<&str>) -> Mode {
     match asked.map(str::trim) {
         Some(v) if v == "0" || v.eq_ignore_ascii_case("off") => Mode::Unmade,
         Some(v) if v.eq_ignore_ascii_case("check") => Mode::Check,
+        Some(v) if v.eq_ignore_ascii_case("all") => Mode::All,
         _ => Mode::First,
     }
 }
@@ -63,10 +94,10 @@ fn parse(asked: Option<&str>) -> Mode {
 pub(super) fn mode() -> Mode {
     static MODE: OnceLock<Mode> = OnceLock::new();
     *MODE.get_or_init(|| {
-        let mode = if crate::turns::named(Feature::PlacedRows) {
-            Mode::First
-        } else {
-            parse(std::env::var("JAXE_PLACED_ROWS").ok().as_deref())
+        let mode = match parse(std::env::var("JAXE_PLACED_ROWS").ok().as_deref()) {
+            Mode::All => Mode::All,
+            _ if crate::turns::named(Feature::PlacedRows) => Mode::First,
+            asked => asked,
         };
         tracing::info!(
             ?mode,
@@ -86,28 +117,69 @@ pub(super) fn serving() -> Mode {
 /// Whether a question for rows of a texture that has an image is answered from those kept.
 #[cfg(test)]
 pub(crate) fn served_now() -> bool {
-    serving() == Mode::First
+    serving().gives_rows()
 }
 
-/// The rows kept, by handle (a value never used twice: its generation), under
-/// the handles' lock.
+/// Whether a texture of description `desc` (`crate::resource::placed_desc_key`),
+/// placed with `size` bytes, is kept whole: a small one of the format the
+/// colour ramp reads (0x1C, eight bits a channel; the title's description of
+/// it can be without a type or for sRGB).
+fn is_table(desc: &[u32; 14], size: u64) -> bool {
+    const TEXTURE_2D: u32 = 3;
+    desc[0] == TEXTURE_2D && matches!(desc[8], 27..=29) && desc[9] == 1 && size <= WHOLE as u64
+}
+
+/// The bytes kept, by handle (a value never used twice: its generation),
+/// under the handles' lock.
 #[derive(Default)]
 pub(super) struct Kept {
     rows: HashMap<u64, Rows>,
-    /// The handles whose texture has an image, by when they were placed, and
-    /// the bytes of their rows.
+    /// Those of textures that have an image, the start of a placement each,
+    /// then those of small ones whole.
+    shelves: [Shelf; 2],
+    placed: u64,
+}
+
+/// What shares one of [`LIMITS`].
+#[derive(Default)]
+struct Shelf {
+    /// The handles by when they were placed, and the bytes of all.
     by_age: BTreeMap<u64, u64>,
     bytes: usize,
-    placed: u64,
 }
 
 struct Rows {
     bytes: Arc<[u8]>,
     /// `bytes` are all of the placement, not only its start.
     whole: bool,
-    /// Its place in [`Kept::by_age`]; none: there is no image to rebuild
+    /// Its shelf, and its place there; none: there is no image to rebuild
     /// `bytes` from, and they stay with the handle.
-    age: Option<u64>,
+    on: Option<(usize, u64)>,
+}
+
+/// A placement's bytes as they are to be kept, copied with no lock held.
+pub(super) struct Copied {
+    bytes: Arc<[u8]>,
+    whole: bool,
+    shelf: usize,
+}
+
+/// What is kept of `placed`, the memory of a texture of description `desc`:
+/// the first `len` bytes (all where it is shorter), or all of a small table
+/// where `mode` wants those. `image`: the texture is on the card whole. Then
+/// `mode` decides whether anything is kept; else the rows alone are, which
+/// nothing could rebuild.
+pub(super) fn copied(placed: &[u8], len: usize, desc: &[u32; 14], image: bool, mode: Mode) -> Option<Copied> {
+    if image && mode == Mode::Unmade {
+        return None;
+    }
+    let table = image && mode.keeps_tables() && is_table(desc, placed.len() as u64);
+    let bytes = if table { placed } else { &placed[..len.min(placed.len())] };
+    (!bytes.is_empty()).then(|| Copied {
+        bytes: bytes.into(),
+        whole: bytes.len() == placed.len(),
+        shelf: usize::from(table),
+    })
 }
 
 /// What [`Kept::get`] finds.
@@ -118,35 +190,24 @@ pub(super) struct Found {
 }
 
 impl Kept {
-    /// Keeps the first `len` bytes of `placed`, the memory `handle` was
-    /// placed with (all of it where it is shorter). `image`: its texture is
-    /// on the card whole, and the bytes can be rebuilt from there.
-    pub(super) fn keep(&mut self, handle: u64, placed: &[u8], len: usize, image: bool) {
-        let bytes = &placed[..len.min(placed.len())];
-        if bytes.is_empty() {
-            return;
-        }
+    /// Keeps `copied`, of the memory `handle` was placed with. `image`: its
+    /// texture is on the card whole, and the bytes can be rebuilt from there.
+    pub(super) fn keep(&mut self, handle: u64, copied: Copied, image: bool) {
         self.forget(handle);
-        let age = image.then(|| {
+        let Copied { bytes, whole, shelf } = copied;
+        let on = image.then(|| {
             self.placed += 1;
-            self.by_age.insert(self.placed, handle);
-            self.bytes += bytes.len();
-            self.placed
+            let on = &mut self.shelves[shelf];
+            on.by_age.insert(self.placed, handle);
+            on.bytes += bytes.len();
+            (shelf, self.placed)
         });
-        self.rows.insert(
-            handle,
-            Rows {
-                bytes: bytes.into(),
-                whole: bytes.len() == placed.len(),
-                age,
-            },
-        );
-        while self.bytes > LIMIT
-            && let Some((_, oldest)) = self.by_age.first_key_value()
+        self.rows.insert(handle, Rows { bytes, whole, on });
+        while self.shelves[shelf].bytes > LIMITS[shelf]
+            && let Some((_, &oldest)) = self.shelves[shelf].by_age.first_key_value()
         {
-            let oldest = *oldest;
             self.forget(oldest);
-            count(Count::LetGo, 1);
+            count([Count::LetGo, Count::WholeLetGo][shelf], 1);
         }
     }
 
@@ -154,10 +215,10 @@ impl Kept {
     /// here on.
     pub(super) fn forget(&mut self, handle: u64) {
         if let Some(rows) = self.rows.remove(&handle)
-            && let Some(age) = rows.age
+            && let Some((shelf, age)) = rows.on
         {
-            self.by_age.remove(&age);
-            self.bytes -= rows.bytes.len();
+            self.shelves[shelf].by_age.remove(&age);
+            self.shelves[shelf].bytes -= rows.bytes.len();
         }
     }
 
@@ -168,13 +229,57 @@ impl Kept {
         let rows = self.rows.get(&handle)?;
         (rows.whole || rows.bytes.len() >= len).then(|| Found {
             bytes: rows.bytes.clone(),
-            unmade: rows.age.is_none(),
+            unmade: rows.on.is_none(),
         })
     }
 
-    /// How many are kept, and the bytes of those that have an image.
-    pub(super) fn held(&self) -> (usize, usize) {
-        (self.rows.len(), self.bytes)
+    /// All the bytes `handle` was placed with, if they are kept and its
+    /// texture is on the card whole.
+    pub(super) fn placement(&self, handle: u64) -> Option<Arc<[u8]>> {
+        let rows = self.rows.get(&handle)?;
+        (rows.whole && rows.on.is_some()).then(|| rows.bytes.clone())
+    }
+
+    /// How many are kept, and the bytes of those that have an image: of rows,
+    /// and of those kept whole.
+    pub(super) fn held(&self) -> (usize, [usize; 2]) {
+        (self.rows.len(), self.shelves.each_ref().map(|s| s.bytes))
+    }
+}
+
+/// Who asks for a level's plain image ([`super::level_image`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(usize)]
+pub enum Reader {
+    /// The rebuild of a placement's start ([`super::memory_start`]).
+    Rows = 0,
+    /// One of the title's eight views for its processor.
+    View,
+    /// The colour ramp.
+    Ramp,
+    /// The wind's block caches.
+    Wind,
+}
+const READERS: usize = Reader::Wind as usize + 1;
+/// By [`Reader`]: levels read back from the card, the microseconds the
+/// readers stood for them, and the longest.
+static READ_BACK: [[AtomicU64; 3]; READERS] = [const { [const { AtomicU64::new(0) }; 3] }; READERS];
+
+/// `reader` stood for `took` while a level (`what`: its number, size, format
+/// and bytes) was read back from the card. The first ones are told one by one:
+/// what they read is known from nowhere else.
+pub(super) fn read_back(reader: Reader, took: Duration, what: std::fmt::Arguments) {
+    const TOLD: u64 = 24;
+    let us = took.as_micros() as u64;
+    let [n, sum, longest] = &READ_BACK[reader as usize];
+    sum.fetch_add(us, Relaxed);
+    longest.fetch_max(us, Relaxed);
+    if n.fetch_add(1, Relaxed) < TOLD {
+        tracing::info!(
+            ?reader,
+            ms = %format!("{:.1}", us as f64 / 1e3),
+            "a loaded texture's level was read back from the card: {what}"
+        );
     }
 }
 
@@ -197,11 +302,15 @@ enum Count {
     Rebuilt,
     RebuiltUs,
     LongestRebuiltUs,
-    /// `check`: rebuilds that are the bytes kept, and that differ.
+    /// `check`: rebuilds and levels that are the bytes kept, and that differ.
     Same,
     Different,
+    /// Levels unpacked from a placement kept whole, with no read-back, and
+    /// placements let go for [`WHOLE_LIMIT`].
+    Levels,
+    WholeLetGo,
 }
-const COUNTS: usize = Count::Different as usize + 1;
+const COUNTS: usize = Count::WholeLetGo as usize + 1;
 static COUNTED: [AtomicU64; COUNTS] = [const { AtomicU64::new(0) }; COUNTS];
 
 fn count(what: Count, n: u64) {
@@ -225,7 +334,19 @@ pub(super) fn served(unmade: bool, sent: bool) {
     count(Count::Served, 1);
     if unmade {
         count(Count::ServedUnmade, 1);
-    } else if sent {
+    } else {
+        ahead_of_the_card(sent);
+    }
+}
+
+/// A level was unpacked from a placement kept whole. `sent`: as for [`served`].
+pub(super) fn level_given(sent: bool) {
+    count(Count::Levels, 1);
+    ahead_of_the_card(sent);
+}
+
+fn ahead_of_the_card(sent: bool) {
+    if sent {
         let started = crate::host::started();
         if started > crate::host::finished() {
             count(Count::ServedBehind, 1);
@@ -298,12 +419,19 @@ pub(super) fn compared(handle: u64, kept: &[u8], rebuilt: &[u8]) -> bool {
 }
 
 /// The counts, where any changed since the last line.
-pub(super) fn report((kept, bytes): (usize, usize)) {
-    static LAST: Mutex<[u64; COUNTS]> = Mutex::new([0; COUNTS]);
+pub(super) fn report((kept, [bytes, whole_bytes]): (usize, [usize; 2])) {
+    static LAST: Mutex<([u64; COUNTS], u64)> = Mutex::new(([0; COUNTS], 0));
     let now: [u64; COUNTS] = std::array::from_fn(|i| COUNTED[i].load(Relaxed));
-    if std::mem::replace(&mut *LAST.lock().unwrap_or_else(|e| e.into_inner()), now) == now {
+    let read = READ_BACK.each_ref().map(|of| of.each_ref().map(|n| n.load(Relaxed)));
+    let changed = (now, read.iter().map(|r| r[0]).sum());
+    if std::mem::replace(&mut *LAST.lock().unwrap_or_else(|e| e.into_inner()), changed) == changed {
         return;
     }
+    // Of the readers of levels, not of the rows: how many, and the time of all and the longest.
+    let of = |reader: Reader| {
+        let [n, us, longest] = read[reader as usize];
+        format!("{n} {:.1} {:.1}", us as f64 / 1e3, longest as f64 / 1e3)
+    };
     let n = |c: Count| now[c as usize];
     let ms = |c: Count| n(c) as f64 / 1e3;
     tracing::info!(
@@ -321,6 +449,12 @@ pub(super) fn report((kept, bytes): (usize, usize)) {
         kept,
         kept_kb = bytes >> 10,
         let_go = n(Count::LetGo),
+        levels = n(Count::Levels),
+        whole_kb = whole_bytes >> 10,
+        whole_let_go = n(Count::WholeLetGo),
+        views_read = of(Reader::View).as_str(),
+        ramps_read = of(Reader::Ramp).as_str(),
+        winds_read = of(Reader::Wind).as_str(),
         "loaded textures' rows, since the start"
     );
 }

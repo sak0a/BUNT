@@ -444,6 +444,7 @@ struct Buffer {
 mod placed_rows;
 #[cfg(test)]
 pub(crate) use placed_rows::served_now;
+pub use placed_rows::Reader;
 mod read_buffers;
 use read_buffers::Memory;
 pub(crate) use read_buffers::{let_go_of_idle_reads, maintain as maintain_read_buffers, pooling, report_allocations};
@@ -3163,13 +3164,14 @@ fn hand_out_placed(l: &Loaded, rows: placed_rows::Mode) -> u64 {
             )
         }),
     }
+    let kept = placed_rows::copied(bytes, l.rows, &key, whole, rows);
     let handle = with_mips(|m| {
         let handle = insert(m, record);
         if handle == HANDLE {
             return handle;
         }
-        if !whole || rows != placed_rows::Mode::Unmade {
-            m.rows.keep(handle, bytes, l.rows, whole);
+        if let Some(kept) = kept {
+            m.rows.keep(handle, kept, whole);
         }
         // The entry and the ops under the queue's lock, as at a change's
         // completion: a drain takes both or neither.
@@ -3452,16 +3454,24 @@ pub(crate) fn sent_group(handles: &[u64]) {
 /// graphics queue, behind the upload, with a fence of its own, which this
 /// thread waits for (`Host::read_now`). The texture is in its resting
 /// state, which a copy reads, as no list moves a texture with no object.
+/// With `JAXE_PLACED_ROWS=all` a small texture's is unpacked from the bytes the
+/// title placed ([`placed_rows`]), and nobody waits.
 /// None, with the premise said: not a live loaded handle, a texture with a
 /// resource object (its state is the title's lists'), a level not held.
-pub fn level_image(handle: u64, level: u32) -> Option<CpuImage> {
+pub fn level_image(handle: u64, level: u32, reader: Reader) -> Option<CpuImage> {
+    image_of(handle, level, reader, placed_rows::serving())
+}
+
+fn image_of(handle: u64, level: u32, reader: Reader, rows: placed_rows::Mode) -> Option<CpuImage> {
+    use placed_rows::Mode;
     let _zone = jaxe_tracy::zone!("mips: a loaded level's image");
-    enum Got {
-        Image(CpuImage),
-        Card(Arc<Hosted>, Plan),
+    enum From {
+        Placed,
+        Upload(Vec<u8>),
+        Card(Arc<Hosted>),
     }
-    let got = with_mips(|m| {
-        let r = match record(m, handle) {
+    let (plan, from, placed, sent) = with_mips(|m| {
+        let r = match record_in(&mut m.slots, handle) {
             Ok(r) => r,
             Err(kind) => {
                 premise(kind, || format!("level_image({handle:#x}, {level})"));
@@ -3495,7 +3505,9 @@ pub fn level_image(handle: u64, level: u32) -> Option<CpuImage> {
             });
             return None;
         };
-        match &l.unsent {
+        let placed = rows.keeps_tables().then(|| m.rows.placement(handle)).flatten().map(|bytes| (bytes, shape));
+        let from = match &l.unsent {
+            _ if rows == Mode::All && placed.is_some() => From::Placed,
             Some(u) => {
                 // Each piece where the detiling put it.
                 let mut at = Vec::with_capacity(plan.parts.len());
@@ -3512,31 +3524,62 @@ pub fn level_image(handle: u64, level: u32) -> Option<CpuImage> {
                 }
                 // SAFETY: the upload memory's mapping holds each footprint
                 // (the buffer is kept under the lock held here).
-                let bytes = unsafe { tight(u.base, &at, plan.rows, plan.row_bytes) };
-                add(IMAGES_UPLOAD, 1);
-                Some(Got::Image(plan.image(bytes)))
+                From::Upload(unsafe { tight(u.base, &at, plan.rows, plan.row_bytes) })
             }
-            None if l.sent => Some(Got::Card(hosted, plan)),
+            None if l.sent => From::Card(hosted),
             None => {
                 premise(NOT_READ, || {
                     format!(
                         "level {level} of loaded handle {handle:#x} asked for: it had no upload memory"
                     )
                 });
-                None
+                return None;
             }
-        }
+        };
+        Some((plan, from, placed, l.sent))
     })?;
-    let (hosted, plan) = match got {
-        Got::Image(image) => return Some(image),
-        Got::Card(hosted, plan) => (hosted, plan),
+    // (Unpacked with no lock held. The bytes are the title's of the moment it was asked for: had it
+    // an object of the texture then, the question was refused above.)
+    let placed = placed.and_then(|(bytes, shape)| unpacked(shape.layout(), &bytes, level, &plan));
+    let hosted = match from {
+        From::Placed => {
+            let Some(bytes) = placed else {
+                return image_of(handle, level, reader, Mode::Unmade);
+            };
+            placed_rows::level_given(sent);
+            return Some(plan.image(bytes));
+        }
+        From::Upload(bytes) => {
+            add(IMAGES_UPLOAD, 1);
+            if let Some(placed) = placed {
+                placed_rows::compared(handle, &placed, &bytes);
+            }
+            return Some(plan.image(bytes));
+        }
+        From::Card(hosted) => hosted,
     };
     let began = std::time::Instant::now();
-    let read = crate::host::host()
+    let read = (placed_rows::card_has(handle).then(crate::host::host).flatten())
         .zip(hosted.made())
         .and_then(|(host, texture)| host.read_now(texture, &plan.parts, plan.total));
-    add(WAIT_US, began.elapsed().as_micros() as u64);
+    let took = began.elapsed();
+    add(WAIT_US, took.as_micros() as u64);
+    placed_rows::read_back(
+        reader,
+        took,
+        format_args!(
+            "level {level}, {} x {}, format {}, {} bytes",
+            plan.width,
+            plan.height,
+            hosted.desc().Format.0,
+            plan.total
+        ),
+    );
     let Some(bytes) = read else {
+        // The card did not give it back. (`check` alone comes here with the bytes.)
+        if let Some(placed) = placed {
+            return Some(plan.image(placed));
+        }
         premise(NOT_READ, || {
             format!(
                 "level {level} of loaded handle {handle:#x} could not be read back from the card"
@@ -3547,7 +3590,25 @@ pub fn level_image(handle: u64, level: u32) -> Option<CpuImage> {
     add(IMAGES_CARD, 1);
     // SAFETY: the read-back buffer's bytes hold each footprint.
     let bytes = unsafe { tight(bytes.as_ptr(), &plan.parts, plan.rows, plan.row_bytes) };
+    if let Some(placed) = placed {
+        placed_rows::compared(handle, &placed, &bytes);
+    }
     Some(plan.image(bytes))
+}
+
+/// Title level `level` as `plan` has it, from all the bytes a texture of
+/// `layout` was `placed` with: what [`detile`] put into upload memory for the
+/// card, with no space between the rows. None: the layout has no place for it.
+fn unpacked(layout: &jaxe_formats::texture::Layout, placed: &[u8], level: u32, plan: &Plan) -> Option<Vec<u8>> {
+    let slices = if layout.desc.dimension == jaxe_formats::texture::Dimension::Tex3d { 1 } else { layout.slices };
+    let row = plan.row_bytes as usize;
+    let flat = plan.rows as usize * row;
+    let mut out = vec![0u8; flat * plan.depth as usize];
+    let each = (out.len() / slices.max(1) as usize).max(1);
+    for (slice, to) in (0..slices).zip(out.chunks_exact_mut(each)) {
+        layout.detile(placed, level, slice, to, row, flat).ok()?;
+    }
+    Some(out)
 }
 
 /// The first `len` bytes of loaded handle `handle`'s memory as the title
@@ -3568,7 +3629,7 @@ fn start_of(handle: u64, len: usize, rows: placed_rows::Mode) -> Option<Arc<[u8]
         (kept, sent)
     });
     if let Some(k) = &kept
-        && (k.unmade || rows == placed_rows::Mode::First)
+        && (k.unmade || rows.gives_rows())
     {
         placed_rows::served(k.unmade, sent);
         return Some(k.bytes.clone());
@@ -3623,7 +3684,7 @@ fn rebuild_start(handle: u64, len: usize) -> Option<Vec<u8>> {
                 continue;
             }
             if image.is_none() {
-                image = Some(level_image(handle, level)?);
+                image = Some(image_of(handle, level, Reader::Rows, placed_rows::Mode::Unmade)?);
             }
             let i = image.as_ref()?;
             let slice_bytes = i.row_bytes as usize * i.rows as usize;
