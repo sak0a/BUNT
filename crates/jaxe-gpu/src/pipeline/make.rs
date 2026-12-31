@@ -42,6 +42,8 @@ use crate::oom::Again;
 
 #[cfg(test)]
 mod startup_tests;
+#[cfg(test)]
+pub(super) use startup_tests::{is_created, order_of_work};
 mod extra;
 mod refill;
 mod held;
@@ -722,6 +724,8 @@ impl Pending {
         let keep_quad = !prewarming
             && !computes
             && self.base.is_some()
+            // (Not one that is only known from other PCs.)
+            && !super::known::drawn::leads(&self.key)
             && !DRAWN_COMMIT_LOW.load(Ordering::Relaxed);
         let keep_resident =
             !prewarming && ((computes && !defer_compute) || keep_drawn || keep_quad || hot);
@@ -1938,6 +1942,12 @@ pub(crate) fn created(p: Pending) -> Arc<Pending> {
         super::late::created(&p.key);
     }
     queue(&p);
+    if super::known::drawn::on()
+        && !p.computes()
+        && super::known::drawn::leads(&quad_key(&p.key))
+    {
+        queue(&shared(Pending::quad_of(&p)));
+    }
     p
 }
 
@@ -2781,6 +2791,9 @@ struct Queue {
     /// graphics ones, so the title's dispatches (the ray tracing's, the
     /// simulation's) are ready before the first frame that needs them.
     compute_queued: VecDeque<Arc<Pending>>,
+    /// The graphics ones the title is known to draw, on a PC that has drawn none yet
+    /// (`super::known::drawn`): made before the others.
+    known: VecDeque<Arc<Pending>>,
     queued: VecDeque<Arc<Pending>>,
     /// Deferred (`!was_used`) compute pipelines warmed for the driver's cache
     /// and released: popped after used compute and graphics so `note_driver_load`
@@ -2799,7 +2812,7 @@ struct Queue {
     /// pipeline, every pipeline pays for its shaders' first compile, and the
     /// set of shaders the driver is compiling at once (`compiling`) grows
     /// into the thousands, which the graphics lane's scan
-    /// ([`Queue::pop_graphics`]) then walks for every pipeline it pops.
+    /// ([`pop_graphics`]) then walks for every pipeline it pops.
     pretranslate: VecDeque<Arc<Shader>>,
     /// Every shader a popped pipeline had ([`Pending::stage_keys`]): the
     /// first pipeline with one has the driver compile it.
@@ -2808,7 +2821,7 @@ struct Queue {
     /// by which worker: until that worker pops again ([`Queue::done`]).
     compiling: Vec<(usize, usize)>,
     /// The keys of [`Queue::compiling`], for the graphics lane's lookup
-    /// ([`Queue::pop_graphics`]): without it that lookup walks the whole
+    /// ([`pop_graphics`]): without it that lookup walks the whole
     /// list for every shader key of every candidate it scans, under the
     /// queue's lock, and with a cold cache's list in the thousands that is
     /// millions of comparisons per pipeline popped.
@@ -2825,6 +2838,7 @@ impl Queue {
     fn new() -> Self {
         Self {
             compute_queued: VecDeque::new(),
+            known: VecDeque::new(),
             queued: VecDeque::new(),
             compute_warm: VecDeque::new(),
             requested: VecDeque::new(),
@@ -2879,6 +2893,8 @@ impl Queue {
             } else {
                 self.compute_queued.push_back(p.clone());
             }
+        } else if super::known::drawn::leads(&p.key) {
+            self.known.push_back(p.clone());
         } else {
             self.queued.push_back(p.clone());
         }
@@ -2919,7 +2935,12 @@ impl Queue {
         let compute = std::iter::from_fn(|| self.compute_queued.pop_front())
             .find(|p| p.queue_state.load(Ordering::Relaxed) == QUEUED);
         let p = compute
-            .or_else(|| self.pop_graphics())
+            .or_else(|| {
+                let p = pop_graphics(&mut self.known, &self.compiling_keys)?;
+                super::known::drawn::taken(self.known.is_empty());
+                Some(p)
+            })
+            .or_else(|| pop_graphics(&mut self.queued, &self.compiling_keys))
             .or_else(|| {
                 std::iter::from_fn(|| self.compute_warm.pop_front())
                     .find(|p| p.queue_state.load(Ordering::Relaxed) == QUEUED)
@@ -2928,41 +2949,40 @@ impl Queue {
         p.queue_state.store(MAKING, Ordering::Relaxed);
         Some(Work::Pipeline(p))
     }
+}
 
-    /// The first queued graphics pipeline none of whose shaders another worker
-    /// is compiling for the first time, within [`GRAPHICS_SCAN`] of the front;
-    /// else the front one. The host driver compiles each new shader at the
-    /// pipeline it first comes with and reuses it whatever the partner or
-    /// state, and the title creates a material's variants one after another:
-    /// taken in order, workers started pipelines while one of their shaders was
-    /// being compiled elsewhere, and the driver compiled it again (-14 %
-    /// pipeline CPU on a cold world load). Only the order changes, never what
-    /// is made.
-    fn pop_graphics(&mut self) -> Option<Arc<Pending>> {
-        // A queued entry can have been asked for since, and claimed.
-        while self
-            .queued
-            .front()
-            .is_some_and(|p| p.queue_state.load(Ordering::Relaxed) != QUEUED)
-        {
-            self.queued.pop_front();
-        }
-        let compiling = &self.compiling_keys;
-        let at = if compiling.is_empty() {
-            0
-        } else {
-            self.queued
-                .iter()
-                .take(GRAPHICS_SCAN)
-                .position(|p| {
-                    p.queue_state.load(Ordering::Relaxed) == QUEUED
-                        && !p.stage_keys().any(|k| compiling.contains(&k))
-                })
-                .unwrap_or(0)
-        };
-        let p = self.queued.remove(at)?;
-        Some(p)
+/// The first pipeline of a graphics lane none of whose shaders another worker
+/// is compiling for the first time, within [`GRAPHICS_SCAN`] of the front;
+/// else the front one. The host driver compiles each new shader at the
+/// pipeline it first comes with and reuses it whatever the partner or
+/// state, and the title creates a material's variants one after another:
+/// taken in order, workers started pipelines while one of their shaders was
+/// being compiled elsewhere, and the driver compiled it again (-14 %
+/// pipeline CPU on a cold world load). Only the order changes, never what
+/// is made.
+fn pop_graphics(
+    lane: &mut VecDeque<Arc<Pending>>,
+    compiling: &HashSet<usize>,
+) -> Option<Arc<Pending>> {
+    // A queued entry can have been asked for since, and claimed.
+    while lane
+        .front()
+        .is_some_and(|p| p.queue_state.load(Ordering::Relaxed) != QUEUED)
+    {
+        lane.pop_front();
     }
+    let at = if compiling.is_empty() {
+        0
+    } else {
+        lane.iter()
+            .take(GRAPHICS_SCAN)
+            .position(|p| {
+                p.queue_state.load(Ordering::Relaxed) == QUEUED
+                    && !p.stage_keys().any(|k| compiling.contains(&k))
+            })
+            .unwrap_or(0)
+    };
+    lane.remove(at)
 }
 
 /// What a worker takes from the queue: a pipeline to make, or a shader to
@@ -3070,6 +3090,7 @@ fn next(worker: usize) -> Work {
         if queue.requested.is_empty()
             && (reserve_worker(workers, worker, DEMAND.load(Ordering::Relaxed)) || storage)
             && (!queue.queued.is_empty()
+                || !queue.known.is_empty()
                 || !queue.compute_queued.is_empty()
                 || !queue.compute_warm.is_empty()
                 || !queue.pretranslate.is_empty())
