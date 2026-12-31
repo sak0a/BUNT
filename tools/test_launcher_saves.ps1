@@ -17,6 +17,13 @@ function New-TestJunction($link,$target) {
     $output = & cmd.exe /d /c mklink /J $link $target 2>&1
     if ($LASTEXITCODE -ne 0) { throw "Could not create test junction: $output" }
 }
+# Windows PowerShell cannot delete a tree with a junction in it: the links go first, and what they lead to stays.
+function Remove-Tree([string]$folder) {
+    foreach ($dir in [IO.Directory]::GetDirectories($folder)) {
+        if ([IO.File]::GetAttributes($dir) -band [IO.FileAttributes]::ReparsePoint) { [IO.Directory]::Delete($dir) } else { Remove-Tree $dir }
+    }
+    Remove-Item -LiteralPath $folder -Recurse -Force
+}
 function Assert-File($path,$value) {
     if ([IO.File]::ReadAllText($path) -ne $value) { throw "Unexpected content in $path ($message)" }
 }
@@ -41,6 +48,10 @@ $larp = $env:LARP_DATA_DIR
 $darner = $env:DARNER_HOME
 # Short: Windows PowerShell takes no path of more than 260 characters, and those of the backups are long.
 $tempRoot = Join-Path $env:TEMP ('jst-' + [guid]::NewGuid().ToString('N').Substring(0, 8))
+[void][IO.Directory]::CreateDirectory($tempRoot)
+# As PowerShell names the folders in it. TEMP can say C:\Users\LONGNA~1, and then the launcher would not know its own folder
+# again. Windows does not shorten LOCALAPPDATA, by which it goes.
+$tempRoot = @(Get-ChildItem -LiteralPath (Split-Path $tempRoot) -Directory | Where-Object Name -EQ (Split-Path $tempRoot -Leaf))[0].FullName
 $Root = "$tempRoot\builds\old"
 $TitleId = '7952987A'
 $account = Get-SaveAccount
@@ -271,7 +282,5 @@ try {
     $env:APPDATA = $roaming
     $env:LARP_DATA_DIR = $larp
     $env:DARNER_HOME = $darner
-    if ((Split-Path $tempRoot -Parent) -eq $env:TEMP -and (Split-Path $tempRoot -Leaf) -like 'jaxe-save-test-*') {
-        Remove-Item -LiteralPath $tempRoot -Recurse -Force
-    }
+    Remove-Tree $tempRoot
 }

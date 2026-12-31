@@ -241,7 +241,7 @@ fn powershell(cases: &[serde_json::Value]) -> Vec<Vec<String>> {
 /// In a folder with a short name: Windows PowerShell 5.1 cannot copy saves to paths of 260 characters and more, and the
 /// backups of a save profile have up to 214 below this folder. In `%LOCALAPPDATA%` itself they have room.
 fn twin(i: usize, side: &str) -> Test {
-    let dir = std::env::temp_dir().join(format!("j{:x}{side}{i}", std::process::id()));
+    let dir = testing::temp_dir().join(format!("j{:x}{side}{i}", std::process::id()));
     let length = dir.to_string_lossy().encode_utf16().count();
     assert!(
         cfg!(not(windows)) || length < 260 - 214,

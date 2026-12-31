@@ -19,7 +19,7 @@ const SECOND: &str = "0123456789abcdef0123456789abcdef";
 /// A PC on which Jaxe or an older BUNT was used: something of every kind, and a cache.
 pub(crate) fn used(name: &str) -> Test {
     let test = install(name);
-    let old = test.dir().join("local/jaxe");
+    let old = test.path("local/jaxe");
     let title = old.join("data").join(TITLE);
     slot(&account_in(&title.join("saves")), "SARC0001", 3, "my story");
     slot(
@@ -62,16 +62,13 @@ pub(crate) fn used(name: &str) -> Test {
     put(old.join("cache/pipelines/drawn-pipelines.txt"), "gigabytes");
     put(old.join("notes of mine.txt"), "not ours");
     // The layouts of the Play page are in the new folder since the first release.
-    put(
-        test.dir().join("local/BUNT/play-layouts/layouts.json"),
-        "[]",
-    );
+    put(test.path("local/BUNT/play-layouts/layouts.json"), "[]");
     test
 }
 
 /// Every file of the old folder with its content and time.
 pub(crate) fn old(test: &Test) -> Vec<(String, Vec<u8>, std::time::SystemTime)> {
-    let root = test.dir().join("local/jaxe");
+    let root = test.path("local/jaxe");
     let files = content(&root).into_iter();
     files
         .map(|(name, data)| {
@@ -82,7 +79,7 @@ pub(crate) fn old(test: &Test) -> Vec<(String, Vec<u8>, std::time::SystemTime)> 
 }
 
 fn own(test: &Test) -> Files {
-    let mut files = content(&test.dir().join("local/BUNT"));
+    let mut files = content(&test.path("local/BUNT"));
     assert_eq!(
         files.remove("play-layouts/layouts.json"),
         Some(Some(b"[]".to_vec()))
@@ -111,7 +108,7 @@ fn without_times(mut files: Files) -> Files {
 
 /// What the new folder has to have: everything of the old one but the cache and what is not ours.
 fn wanted(test: &Test) -> Files {
-    let mut files = content(&test.dir().join("local/jaxe"));
+    let mut files = content(&test.path("local/jaxe"));
     files.retain(|name, _| !name.starts_with("cache/") && name != "notes of mine.txt");
     assert!(files.len() > 20, "{files:?}");
     files
@@ -170,10 +167,10 @@ fn a_copy_that_fails_anywhere_leaves_everybody_with_the_old_folder() {
             } else {
                 assert_eq!(
                     test.install.shared(),
-                    test.dir().join("local/jaxe"),
+                    test.path("local/jaxe"),
                     "{harm:?} {at}"
                 );
-                assert!(!test.dir().join("local/BUNT/data").exists());
+                assert!(!test.path("local/BUNT/data").exists());
                 if harm != Harm::Forever {
                     assert_eq!(own(&test), Files::new(), "{harm:?} {at}");
                 }
@@ -186,7 +183,7 @@ fn a_copy_that_fails_anywhere_leaves_everybody_with_the_old_folder() {
             assert_eq!(now, wanted, "{harm:?} {at}");
             assert_eq!(old(&test), before);
             assert_eq!(make(&test.install, &Console), Ok(Made::Before));
-            assert!(!test.dir().join("local/BUNT").join(NOTE).exists());
+            assert!(!test.path("local/BUNT").join(NOTE).exists());
         }
     };
     std::thread::scope(|scope| {
@@ -266,8 +263,7 @@ impl Ui for Late {
 fn a_save_made_during_the_copy_or_a_game_that_starts_makes_it_start_over() {
     let test = used("home-meanwhile");
     let backup = test
-        .dir()
-        .join("local/jaxe/backups")
+        .path("local/jaxe/backups")
         .join(TITLE)
         .join("auto/more");
     // In the folder that is being copied, and in one that was done before.
@@ -291,7 +287,7 @@ fn a_save_made_during_the_copy_or_a_game_that_starts_makes_it_start_over() {
         let ui = Late(test.dir().join("local"), change, AtomicUsize::new(0));
         assert_eq!(make(&test.install, &ui), Err(why.into()), "{change:?}");
         assert_eq!(ui.2.load(Ordering::Relaxed), 1);
-        assert_eq!(test.install.shared(), test.dir().join("local/jaxe"));
+        assert_eq!(test.install.shared(), test.path("local/jaxe"));
         assert_eq!(own(&test), Files::new());
         set_runs(false);
     }
@@ -299,11 +295,7 @@ fn a_save_made_during_the_copy_or_a_game_that_starts_makes_it_start_over() {
     assert_eq!(make(&test.install, &Console), Ok(Made::Later));
     assert_eq!(own(&test), Files::new());
     set_runs(false);
-    let more = test
-        .dir()
-        .join("local/jaxe/data")
-        .join(TITLE)
-        .join("saves/more");
+    let more = test.path("local/jaxe/data").join(TITLE).join("saves/more");
     fs::remove_file(more).unwrap();
     assert_eq!(make(&test.install, &Console), Ok(Made::Copied));
     assert_eq!(own(&test), wanted(&test));
@@ -314,7 +306,7 @@ fn what_somebody_put_there_is_never_overwritten() {
     let test = used("home-taken");
     let theirs = test.file("local/BUNT/backups/mine", "keep");
     let said = make(&test.install, &Console).unwrap_err();
-    let path = test.dir().join("local/BUNT/backups");
+    let path = test.path("local/BUNT/backups");
     assert_eq!(said, text!("saves.homeTaken", &path.display()).into());
     assert_eq!(fs::read_to_string(&theirs).unwrap(), "keep");
     // Nor when a note of an earlier start names it, as it is not as that start left it.
@@ -338,7 +330,7 @@ fn what_somebody_put_there_is_never_overwritten() {
     // An install in the folder has mods of its own there. To move those away would be the wrong advice.
     let test = used("home-taken-install");
     test.file("local/BUNT/mods/own.asi", "");
-    let root = test.dir().join("local/BUNT");
+    let root = test.path("local/BUNT");
     let install = Install::new(root.clone(), test.dir().join("local"));
     let said = make(&install, &Console).unwrap_err();
     assert_eq!(said, text!("saves.homeInstall", &root.display()).into());
@@ -356,15 +348,11 @@ fn what_a_power_cut_leaves_heals_by_itself_whatever_happened_since() {
         if !harm::came() || test.install.has_own_home() {
             break;
         }
-        half += usize::from(test.dir().join("local/BUNT/backups").exists());
-        let backups = test
-            .dir()
-            .join("local/jaxe/backups")
-            .join(TITLE)
-            .join("auto");
+        half += usize::from(test.path("local/BUNT/backups").exists());
+        let backups = test.path("local/jaxe/backups").join(TITLE).join("auto");
         fs::remove_dir_all(backups.join("save-20261201-120000-000")).unwrap();
         put(backups.join("save-20261202-120000-000/x"), "newer");
-        fs::remove_file(test.dir().join("local/jaxe/mods/night.asi")).unwrap();
+        fs::remove_file(test.path("local/jaxe/mods/night.asi")).unwrap();
         assert_eq!(make(&test.install, &Console), Ok(Made::Copied), "{at}");
         assert_eq!(own(&test), wanted(&test), "{at}");
     }
@@ -402,10 +390,10 @@ fn two_launchers_that_start_together_make_one_copy() {
 fn a_pc_without_jaxe_begins_with_the_own_folder() {
     let test = install("home-new");
     assert_eq!(make(&test.install, &Console), Ok(Made::New));
-    let new = test.dir().join("local/BUNT");
+    let new = test.path("local/BUNT");
     assert_eq!(test.install.shared(), new);
     assert_eq!(test.install.cache(&test.settings()), new.join("cache"));
-    assert!(!test.dir().join("local/jaxe").exists());
+    assert!(!test.path("local/jaxe").exists());
     // Jaxe comes later, with a cache of its own. BUNT stays with what it has.
     test.file("local/jaxe/data/x", "");
     test.file("local/BUNT/cache/x", "");
@@ -477,13 +465,9 @@ fn a_part_out_of_reach_or_without_the_right_to_look_stops_the_copy() {
     // A folder nobody can look into. Windows tests hold only files, so there it is one of those.
     for (n, part) in ["", "save-identities", "data"].iter().enumerate() {
         let test = used(&format!("home-denied-{n}"));
-        let path = test.dir().join("local/jaxe").join(part);
+        let path = test.path("local/jaxe").join(part);
         let path = match cfg!(windows) {
-            true => test
-                .dir()
-                .join("local/jaxe/data")
-                .join(TITLE)
-                .join("hud.ini"),
+            true => test.path("local/jaxe/data").join(TITLE).join("hud.ini"),
             false => path,
         };
         let held = testing::unreadable(&path);
@@ -496,7 +480,7 @@ fn a_part_out_of_reach_or_without_the_right_to_look_stops_the_copy() {
     // One part is a link to a drive that is away. Without the link of one that has no saves the copy is right.
     for part in PARTS.iter().chain(&[DATA]) {
         let test = used("home-dead-part");
-        let path = test.dir().join("local/jaxe").join(part);
+        let path = test.path("local/jaxe").join(part);
         fs::rename(&path, test.dir().join("away")).unwrap();
         testing::link(&test.dir().join("drive"), &path);
         let dead = match ["data", "backups", "save-identities"].contains(part) {
@@ -512,7 +496,7 @@ fn a_part_out_of_reach_or_without_the_right_to_look_stops_the_copy() {
 fn a_new_folder_out_of_reach_never_brings_the_old_saves_back() {
     let test = used("home-own-away");
     make(&test.install, &Console).unwrap();
-    let own = test.dir().join("local/BUNT");
+    let own = test.path("local/BUNT");
     let [drive, away] = ["drive", "away"].map(|name| test.dir().join(name));
     let mine = own.join("data").join(TITLE).join("saves");
     slot(&account_in(&mine), "SARC0001", 7, "newer in BUNT");
@@ -540,7 +524,7 @@ fn a_new_folder_out_of_reach_never_brings_the_old_saves_back() {
 fn what_the_old_folder_has_decides_what_is_copied() {
     // Never used without a profile: that counts too.
     let test = used("home-nodata");
-    fs::remove_dir_all(test.dir().join("local/jaxe/data")).unwrap();
+    fs::remove_dir_all(test.path("local/jaxe/data")).unwrap();
     assert_eq!(make(&test.install, &Console), Ok(Made::Copied));
     assert_eq!(profiles::all(&test.install).unwrap().len(), 2);
     assert!(test.install.shared().join("data").is_dir());
@@ -553,7 +537,7 @@ fn what_the_old_folder_has_decides_what_is_copied() {
     assert_eq!(make(&test.install, &Console), Ok(Made::New));
     // `data` is there already, and empty: the player is asked for the story, and nothing is copied by itself.
     let test = used("home-data-there");
-    fs::create_dir_all(test.dir().join("local/BUNT/data")).unwrap();
+    fs::create_dir_all(test.path("local/BUNT/data")).unwrap();
     let ui = Script::answering(&[Some(1)]);
     first_start(&test.ctx, &ui).unwrap();
     assert_eq!(ui.told(), [text!("saves.homeOffer").english()]);
@@ -563,16 +547,16 @@ fn what_the_old_folder_has_decides_what_is_copied() {
 #[test]
 fn links_in_the_old_folder_are_copied_as_what_they_show() {
     let test = used("home-links");
-    let (drive, mods) = (test.dir().join("drive"), test.dir().join("local/jaxe/mods"));
+    let (drive, mods) = (test.dir().join("drive"), test.path("local/jaxe/mods"));
     put(drive.join("a.asi"), "x");
     testing::link(&drive, &mods.join("linked"));
     assert_eq!(make(&test.install, &Console), Ok(Made::Copied));
-    let copy = test.dir().join("local/BUNT/mods/linked");
+    let copy = test.path("local/BUNT/mods/linked");
     assert!(!is_link(&copy) && copy.join("a.asi").is_file());
     // One that leads nowhere, or back to where it is, is named.
     for (n, to) in ["nowhere", "local/jaxe"].iter().enumerate() {
         let test = used(&format!("home-links-{n}"));
-        let link = test.dir().join("local/jaxe/mods/linked");
+        let link = test.path("local/jaxe/mods/linked");
         testing::link(&test.dir().join(to), &link);
         let Err(Stop::Failed(why)) = make(&test.install, &Console) else {
             panic!("{to}")
@@ -605,7 +589,7 @@ fn a_folder_the_player_chose_for_the_cache_stays() {
 #[test]
 fn a_file_that_another_program_holds_is_named_and_can_be_tried_again() {
     let test = used("home-held");
-    let save = account_in(&test.dir().join("local/jaxe/data").join(TITLE).join("saves"));
+    let save = account_in(&test.path("local/jaxe/data").join(TITLE).join("saves"));
     let held = testing::unreadable(&save.join("SARC0001~f3a9/v3/0"));
     let ui = Script::answering(&[Some(0), Some(1)]);
     first_start(&test.ctx, &ui).unwrap();
@@ -616,7 +600,7 @@ fn a_file_that_another_program_holds_is_named_and_can_be_tried_again() {
             .all(|told| told.starts_with(&text!("saves.homeFailed").english()))
     );
     // The game starts with the saves it had.
-    assert_eq!(test.install.shared(), test.dir().join("local/jaxe"));
+    assert_eq!(test.install.shared(), test.path("local/jaxe"));
     drop(held);
     let ui = Script::default();
     first_start(&test.ctx, &ui).unwrap();
@@ -632,7 +616,7 @@ fn a_file_that_another_program_holds_is_named_and_can_be_tried_again() {
 fn progress_made_in_jaxe_comes_over_when_the_player_wants_it_and_with_a_backup() {
     let test = used("home-again");
     make(&test.install, &Console).unwrap();
-    let jaxe = test.dir().join("local/jaxe/data").join(TITLE);
+    let jaxe = test.path("local/jaxe/data").join(TITLE);
     slot(
         &account_in(&jaxe.join("saves")),
         "SARC0001",
@@ -682,7 +666,7 @@ fn saves_that_bunt_does_not_have_are_said_until_the_player_answers() {
     assert!(told(&test).is_null(), "there is only the old folder");
     make(&test.install, &Console).unwrap();
     assert!(told(&test).is_null(), "the copy has them all");
-    let jaxe = test.dir().join("local/jaxe/data").join(TITLE);
+    let jaxe = test.path("local/jaxe/data").join(TITLE);
     let theirs = account_in(&jaxe.join("saves"));
     let place = super::super::place(&test).unwrap();
     let ours = account_in(&place.saves());
@@ -734,20 +718,20 @@ fn saves_that_bunt_does_not_have_are_said_until_the_player_answers() {
     let after = old(&test);
     let elsewhere = test.dir().join("elsewhere");
     slot(&account_in(&elsewhere.join("saves")), "SARC0009", 70, "x");
-    let second = test.dir().join("local/jaxe/save-identities").join(SECOND);
+    let second = test.path("local/jaxe/save-identities").join(SECOND);
     for from in [&elsewhere, &second] {
         see_import(&test, from);
         assert!(!told(&test).is_null(), "{}", from.display());
     }
     for from in [
-        test.dir().join("local/jaxe"),
+        test.path("local/jaxe"),
         jaxe.join("saves"),
         jaxe.clone(),
         theirs.clone(),
     ] {
         see_import(&test, &from);
         assert!(told(&test).is_null(), "{}", from.display());
-        fs::remove_file(test.dir().join("local/BUNT/data").join(SEEN)).unwrap();
+        fs::remove_file(test.path("local/BUNT/data").join(SEEN)).unwrap();
         assert!(
             !told(&test).is_null(),
             "without the record it is said once more"
@@ -761,12 +745,9 @@ fn saves_that_bunt_does_not_have_are_said_until_the_player_answers() {
 #[test]
 fn an_import_names_the_profile_it_replaces_and_the_one_it_comes_from() {
     let test = used("home-named");
-    put(
-        test.dir().join("local/jaxe/save-identities/active.txt"),
-        SECOND,
-    );
+    put(test.path("local/jaxe/save-identities/active.txt"), SECOND);
     make(&test.install, &Console).unwrap();
-    let jaxe = test.dir().join("local/jaxe");
+    let jaxe = test.path("local/jaxe");
     let second = jaxe.join("save-identities").join(SECOND).join("data");
     let second = second.join(TITLE);
     assert!(newer(&test.ctx).is_none());
@@ -816,7 +797,7 @@ fn an_import_names_the_profile_it_replaces_and_the_one_it_comes_from() {
 fn a_story_begun_in_jaxe_after_the_copy_is_offered_before_the_game_begins_anew() {
     let test = install("home-offer");
     make(&test.install, &Console).unwrap();
-    let jaxe = test.dir().join("local/jaxe/data").join(TITLE);
+    let jaxe = test.path("local/jaxe/data").join(TITLE);
     slot(
         &account_in(&jaxe.join("saves")),
         "SARC0001",
@@ -851,7 +832,8 @@ fn nothing_is_kept_in_the_folder_that_the_first_start_does_not_copy() {
     let mut names = BTreeSet::new();
     let mut past_the_rule = vec![];
     let mut read = |path: &Path, patterns: &[&str]| {
-        let text = fs::read_to_string(path).unwrap();
+        // Git gives the files other line ends on Windows.
+        let text = fs::read_to_string(path).unwrap().replace("\r\n", "\n");
         // Not what tests make up.
         let text = text.split("#[cfg(test)]\nmod tests").next().unwrap();
         // The cache of Jaxe is one that BUNT may use.
