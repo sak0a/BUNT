@@ -2120,6 +2120,7 @@ fn read_from(request: &Request, out: &mut [u8]) -> Result<(), HRESULT> {
         request.offset,
         |buf, at| file.seek_read(buf, at),
         reclaim_scratch,
+        std::thread::sleep,
     )
 }
 
@@ -2129,27 +2130,54 @@ fn reclaim_scratch() {
     store::reclaim();
 }
 
-// Recovery adapted from Elijah-J, skuza-oss/vodka #2619. At the Windows
-// commit limit even a small read can fail. Retry only the unread suffix once.
+/// The waits before the later retries of a read Windows had no memory for,
+/// in milliseconds: about 1.5 s for the whole request.
+const RETRY_WAITS_MS: [u64; 8] = [2, 5, 10, 20, 50, 100, 300, 1000];
+
+/// Out of memory, of a system pool, of working set quota or of commit: the
+/// same read can succeed a moment later.
+fn out_of_memory(error: &std::io::Error) -> bool {
+    use windows_sys::Win32::Foundation::*;
+    matches!(
+        error.raw_os_error().map(|code| code as u32),
+        Some(
+            ERROR_NOT_ENOUGH_MEMORY
+                | ERROR_OUTOFMEMORY
+                | ERROR_NO_SYSTEM_RESOURCES
+                | ERROR_NONPAGED_SYSTEM_RESOURCES
+                | ERROR_PAGED_SYSTEM_RESOURCES
+                | ERROR_WORKING_SET_QUOTA
+                | ERROR_COMMITMENT_LIMIT
+        )
+    )
+}
+
+// Recovery adapted from Elijah-J, skuza-oss/vodka #2619, and VGLALALA, #4657.
+// At the Windows commit limit even a small read can fail. Retry only the
+// unread suffix: at once after giving memory back, then after short waits.
 fn read_exact_with(
     out: &mut [u8],
     offset: u64,
     mut read: impl FnMut(&mut [u8], u64) -> std::io::Result<usize>,
     reclaim: impl FnOnce(),
+    mut wait: impl FnMut(Duration),
 ) -> Result<(), HRESULT> {
-    use windows_sys::Win32::Foundation::ERROR_NO_SYSTEM_RESOURCES;
     let mut reclaim = Some(reclaim);
+    let mut waits = RETRY_WAITS_MS.into_iter();
     let mut done = 0;
     while done < out.len() {
         let at = offset.checked_add(done as u64).ok_or(E_INVALIDARG)?;
         match read(&mut out[done..], at) {
             Ok(0) => return Err(END_OF_FILE),
             Ok(n) => done += n,
-            Err(error) if error.raw_os_error() == Some(ERROR_NO_SYSTEM_RESOURCES as i32) => {
-                let Some(release) = reclaim.take() else {
+            Err(error) if out_of_memory(&error) => {
+                if let Some(release) = reclaim.take() {
+                    release();
+                } else if let Some(ms) = waits.next() {
+                    wait(Duration::from_millis(ms));
+                } else {
                     return Err(from_win32(&error));
-                };
-                release();
+                }
             }
             Err(error) => return Err(from_win32(&error)),
         }
@@ -2268,6 +2296,7 @@ mod queue_tests {
                 Ok(2)
             },
             || panic!(),
+            |_| panic!(),
         );
         assert_eq!(result, Err(END_OF_FILE));
         drop(data);
@@ -2280,6 +2309,7 @@ mod queue_tests {
                 Ok(1)
             },
             || panic!(),
+            |_| panic!(),
         )
         .unwrap();
         assert_eq!(&*retry, b"xyz");
@@ -2390,14 +2420,16 @@ mod queue_tests {
                 }
             },
             || reclaimed += 1,
+            |_| panic!("the first retry does not wait"),
         )
         .unwrap();
         assert_eq!(reclaimed, 1);
         assert_eq!(offsets, [42, 44, 44]);
         assert_eq!(&bytes, b"abcd");
 
-        for (error, attempts) in [(1450, 2), (5, 1)] {
+        for (error, attempts) in [(1450, 10), (1455, 10), (8, 10), (5, 1)] {
             let mut calls = 0;
+            let mut waited = Duration::ZERO;
             let mut reclaimed = 0;
             let result = read_exact_with(
                 &mut bytes,
@@ -2407,16 +2439,19 @@ mod queue_tests {
                     Err(std::io::Error::from_raw_os_error(error))
                 },
                 || reclaimed += 1,
+                |time| waited += time,
             );
             assert_eq!(
                 result,
                 Err(from_win32(&std::io::Error::from_raw_os_error(error)))
             );
             assert_eq!(calls, attempts);
-            assert_eq!(reclaimed, attempts - 1);
+            let retried = attempts > 1;
+            assert_eq!(reclaimed, i32::from(retried));
+            assert_eq!(waited.as_millis(), if retried { 1487 } else { 0 });
         }
         assert_eq!(
-            read_exact_with(&mut bytes, 0, |_, _| Ok(0), || panic!()),
+            read_exact_with(&mut bytes, 0, |_, _| Ok(0), || panic!(), |_| panic!()),
             Err(END_OF_FILE)
         );
     }
