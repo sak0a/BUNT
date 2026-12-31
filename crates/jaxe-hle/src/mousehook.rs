@@ -2975,7 +2975,9 @@ mod tests {
         const CHILD: &str = "JAXE_TEST_PAUSE_STORE";
         let Some(dir) = std::env::var_os(CHILD) else {
             // The real shutdown terminates the child. Require the suspend callback as proof.
-            let dir = std::env::temp_dir().join(format!("jaxe-store-{}", std::process::id()));
+            // A name of its own, and nothing left of an earlier process with the same number.
+            let dir = std::env::temp_dir().join(format!("jaxe-pause-store-{}", std::process::id()));
+            let _ = std::fs::remove_dir_all(&dir);
             std::fs::create_dir(&dir).unwrap();
             let run = |enabled| {
                 std::process::Command::new(std::env::current_exe().unwrap())

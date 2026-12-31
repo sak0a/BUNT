@@ -349,15 +349,12 @@ fn empty_heaps_go_back_but_for_one_with_the_most_zeros() {
     let zeros = |i: usize| lock(&card.stock.slabs).0[i].zeros().count_ones();
     assert_eq!((zeros(0), zeros(3)), (0, 64));
     let last = held.pop().expect("one in the third");
+    // (Read ahead of the clean-up, which can take longer than the grace on a busy PC.)
+    let now = crate::host::now_ms();
     drop(held);
     assert_eq!(card.there.load(Relaxed), 4);
     // Not at once: the host may still be in the destruction of a texture there.
-    let now = crate::host::now_ms();
-    assert!(
-        lock(&card.stock.slabs)
-            .spare(0, now.saturating_sub(GRACE / 2))
-            .is_empty()
-    );
+    assert!(lock(&card.stock.slabs).spare(0, now + GRACE / 2).is_empty());
     card.tend(BOTH, false, GRACE);
     assert_eq!(card.heaps(), 2, "the one in use and the one of zeros");
     assert_eq!(card.there.load(Relaxed), 2);
