@@ -13,6 +13,7 @@ from zipfile import ZipFile
 
 import build_windows as build
 import bunt_release as release
+import third_party_licenses as licenses
 from check_release_zip import LICENSED
 
 # Every folder apps/jaxe/build.rs wrote on Linux with DXC 1.10 at upstream 4db77fe9 and the two of the ray
@@ -273,6 +274,41 @@ class WindowsPackage(unittest.TestCase):
         (self.root / "release/licenses/sdl3/LICENSE.txt").unlink()
         with self.assertRaisesRegex(ValueError, "bin/SDL3.dll needs its licence text"):
             self.package()
+
+    def test_the_list_of_rust_and_npm_packages_has_every_one_of_the_lock_files(self):
+        self.assertEqual(licenses.problems(build.ROOT), [], "run tools/third_party_licenses.py")
+        self.assertIn(licenses.LIST.removeprefix("release/"), build.from_source(build.ROOT))
+        self.assertIn(licenses.STD.removeprefix("release/"), build.from_source(build.ROOT))
+        for name in (*licenses.LOCKS, licenses.LIST, licenses.STD, "rust-toolchain.toml"):
+            (self.root / name).parent.mkdir(parents=True, exist_ok=True)
+            (self.root / name).write_bytes((build.ROOT / name).read_bytes())
+        self.assertEqual(licenses.problems(self.root), [])
+        crate = '\n[[package]]\nname = "new-crate"\nversion = "1.0.0"\nsource = "registry+https://example.invalid"\n'
+        for name, old, new, wrong in (
+            ("Cargo.lock", "\n[[package]]\n", crate + "\n[[package]]\n", ["Cargo.lock has new-crate 1.0.0, the list does not"]),
+            ("launcher/src-tauri/Cargo.lock", 'name = "tauri"\nversion = "', 'name = "tauri"\nversion = "9',
+             ["launcher/src-tauri/Cargo.lock has tauri 92", "the list has tauri 2"]),
+            ("launcher/pnpm-lock.yaml", "'@tauri-apps/api@", "'@tauri-apps/api@9",
+             ["launcher/pnpm-lock.yaml has @tauri-apps/api 92", "the list has @tauri-apps/api 2"]),
+            ("rust-toolchain.toml", 'channel = "', 'channel = "9', ["the list has another Rust than 91"]),
+        ):
+            with self.subTest(name):
+                path = self.root / name
+                before = path.read_text(encoding="utf-8")
+                self.assertIn(old, before)
+                path.write_text(before.replace(old, new, 1), encoding="utf-8")
+                found = licenses.problems(self.root)
+                self.assertEqual(len(found), len(wrong), found)
+                for text, start in zip(found, wrong):
+                    self.assertTrue(text.startswith(start), text)
+                path.write_text(before, encoding="utf-8")
+
+    def test_licences_that_do_not_fit_the_gpl_are_told_apart(self):
+        for fits in ("MIT", "MIT/Apache-2.0", "GPL-2.0-only OR MIT", "Apache-2.0 WITH LLVM-exception", "MIT AND BSD-3-Clause",
+                     "(MIT OR Proprietary) AND Unicode-3.0"):
+            self.assertTrue(licenses.fits(fits), fits)
+        for wrong in ("", "GPL-2.0-only", "MIT AND GPL-2.0-only", "OpenSSL", "CC-BY-NC-4.0", "SSPL-1.0 AND (MIT OR ISC)", "MIT)"):
+            self.assertFalse(licenses.fits(wrong), wrong)
 
     def test_runtime_problems_are_all_named_before_the_build_starts(self):
         def check():

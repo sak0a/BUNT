@@ -54,6 +54,7 @@ Single faults were found by CoinTosser, Edynu, manupa14, Pipodi and others named
 | SDL 3.4.20 by Sam Lantinga and contributors | zlib |
 | `steam_api64.dll`, © Valve Corporation | No licence text comes with it. Valve's terms are the [Steamworks SDK Access Agreement](https://partner.steamgames.com/documentation/sdk_access_agreement). |
 | The saves in `saves` and `bench/save` | from Jaxe's package, unchanged |
+| Rust and npm packages inside `jaxe.exe` and `BUNT.exe`, and Microsoft's WebView2 loader | named with their texts in `licenses/rust-and-npm-packages.txt`, `licenses/rust-standard-library` and `licenses/webview2` |
 | Intel XeSS and optional mods | their own licences, with the download |
 
 The package has the texts in `licenses`, or beside the files.

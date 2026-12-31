@@ -751,6 +751,7 @@ For a portable copy, extract `target\package\BUNT-Windows.zip` into a fresh fold
 
 - The first build gets five pinned assets from the BUNT `runtime-2026.12.30.1` release. It is a private draft, so use GitHub CLI with maintainer access or place all five assets in `target\package-cache\`. The builder checks the SHA-256 every time.
 - Local packages use the base version in `version.txt`. Update, Switch Version, release notes, shaders, the optional RX 6000 engine and multiplayer files use BUNT. Independent third-party mods and graphics libraries retain their own distributors.
+- After a change to a lock file or to the Rust toolchain run `python -B tools/third_party_licenses.py`. It writes the list of packages in both programs with their licence texts. The packaging tests fail while it is out of date.
 - Review the runtime, shader inventory, licenses and source when changing the base. Keep the matching source and license for [Quicksave](tools/quicksave/README.md).
 
 ### Windows release workflow
