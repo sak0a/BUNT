@@ -7,7 +7,7 @@ use windows_sys::Win32::System::Threading::{CreateEventW, SetEvent, WaitForSingl
 const NONE: [u32; PLACES] = [0; PLACES];
 
 fn wait(thread: u32, kind: Kind, [begin, end]: [u64; 2], [by, by_at]: [u64; 2]) -> Wait {
-    Wait { thread, kind, begin, end, by: by as u32, by_at, places: NONE, by_places: NONE, timed_out: false }
+    Wait { thread, kind, begin, end, by: by as u32, by_at, places: NONE, by_places: NONE, timed_out: false, by_ran: None }
 }
 
 /// The presenting thread (1) stood for the updating one (2), that for a worker (3), and the worker
@@ -29,8 +29,9 @@ fn the_way_back_goes_to_who_ended_each_wait() {
             // Later than the thread was left: it says nothing of that time.
             wait(3, Kind::Object, [35_000, 39_000], [0, 0]),
         ],
+        ran: None,
     };
-    let step = |thread, what, us| Step { thread, what, us };
+    let step = |thread, what, us| Step { thread, what, us, ran: None };
     assert_eq!(
         path(&taken),
         [
@@ -69,6 +70,7 @@ fn the_longest_waits_are_told_by_their_part_of_the_frame() {
             wait(2, Kind::Object, [27_000, 45_000], [0, 0]),
             wait(1, Kind::Object, [10_000, 40_000], [0, 0]),
         ],
+        ran: None,
     };
     let told: Vec<_> = longest(&taken, 2, 3).into_iter().map(|(w, us)| (w.kind, us)).collect();
     assert_eq!(told, [(Kind::Sleep, 2_000), (Kind::Fence, 10_000), (Kind::Object, 13_000)]);
@@ -158,6 +160,13 @@ fn a_long_frame_says_who_waited_for_whom() {
         let names: Vec<_> = steps.iter().map(|s| s.rsplit_once(' ').unwrap().0).filter(|s| !s.ends_with(" woke")).collect();
         let last = names.iter().position(|&s| s == "the_worker sleep").expect(&log);
         assert_eq!(names[..last], ["submit ran", "update ran", "the_worker ran"], "{log}");
+        // Ahead of the way stands what each that ran for long did: the one that ends the frame too.
+        let told: Vec<_> = log.lines().take_while(|l| l != way[0]).collect();
+        let mine: Vec<_> = told.rsplit(|l| l.contains("frame path")).next().unwrap().iter().filter(|l| l.contains("frame ran")).collect();
+        let ran: Vec<_> = mine.iter().map(|l| l.split("thread=\"").nth(1).unwrap().split('"').next().unwrap()).collect();
+        assert_eq!(ran, ["submit", "update", "the_worker"], "{log}");
+        let worker = mine[2];
+        assert!(worker.contains(" commands=2 ") && worker.contains(" phases=1 phase=78 phase_ms="), "{worker}");
         let update = of("frame wait").into_iter().find(|l| l.contains("thread=\"update\"")).expect(&log);
         assert!(update.contains("kind=object") && update.contains("by=\"the_worker\" by_ran_ms=\""), "{update}");
         // Where it waited and where that was ended, in the image given as the title's.
@@ -170,7 +179,7 @@ fn a_long_frame_says_who_waited_for_whom() {
         assert_eq!(sums.iter().filter(|&&us| us >= 20_000).count(), 1, "{sums:?} {log}");
         // Asked for in another way there is none of it.
         let every = run("1");
-        assert!(every.contains("frame trace") && !every.contains("frame path") && !every.contains("waited"), "{every}");
+        assert!(every.contains("frame trace") && !every.contains("frame path") && !every.contains("frame ran") && !every.contains("waited"), "{every}");
         return;
     }
     jaxe_core::logging::init();
@@ -202,7 +211,12 @@ fn a_long_frame_says_who_waited_for_whom() {
         named("the worker")
             .spawn_scoped(s, || {
                 sleeps(0x25a, || std::thread::sleep(Duration::from_millis(15)));
-                std::thread::sleep(Duration::from_millis(5));
+                {
+                    let _recorded = records(78);
+                    command();
+                    command();
+                    std::thread::sleep(Duration::from_millis(5));
+                }
                 end(worked);
                 // (Its name is asked for later.)
                 while stop.load(Relaxed) < 2 {
