@@ -620,7 +620,8 @@ mod tests {
         ];
         let tests = cases.map(|(place, more, ..)| {
             let name = format!("cache-thrice {place} {more}").replace('/', "-");
-            let t = testing::ctx(&name);
+            // (Windows makes no folder whose name ends in a space.)
+            let t = testing::ctx(name.trim_end());
             let at = if place == "link" {
                 "drive/target"
             } else {
