@@ -860,6 +860,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_TEST_VRAM_GB` | [cardmem.rs](../crates/jaxe-gpu/src/cardmem.rs), [auto.rs](../crates/jaxe-gpu/src/cardmem/auto.rs), [pager.rs](../crates/jaxe-gpu/src/pager.rs), [paging.rs](../crates/jaxe-gpu/src/paging.rs), [texheap.rs](../crates/jaxe-gpu/src/texheap.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_TEST_WAITS` | [tests.rs](../crates/jaxe-gpu/src/titlewaits/tests.rs) |
 | `JAXE_TEST_WC_CHILD` | [hooks.rs](../apps/jaxe/src/hooks.rs) |
+| `JAXE_TEST_WRITERS_CHILD` | [writers.rs](../crates/jaxe-gpu/src/heapfeed/ranges/writers.rs) |
 | `JAXE_TEXTURE_ALLOC_INFO_CACHE` | [texheap.rs](../crates/jaxe-gpu/src/texheap.rs) |
 | `JAXE_TEXTURE_DETAIL` | [settings.rs](../crates/jaxe-game/src/settings.rs) |
 | `JAXE_TEXTURE_QUEUE` | [stream_copy.rs](../crates/jaxe-gpu/src/host/stream_copy.rs) |
