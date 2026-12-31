@@ -25,6 +25,7 @@ for key in ("JAXE_VSYNC", "JAXE_BACKGROUND_FPS", "JAXE_LOADING_FPS", "JAXE_PAUSE
     assert e[key] == "0"
 assert Path(e["JAXE_DATA_DIR"]).parent == Path.cwd()
 assert "JAXE_ROTATE" not in e and "JAXE_TURNS" not in e
+assert not [key for key in e if key.upper().startswith("BUNT_")]
 seed = Path(e["JAXE_CACHE_DIR"])/"seed"
 assert seed.read_text() == "clean"
 seed.write_text("changed")
@@ -82,6 +83,10 @@ class GameplayRuns(unittest.TestCase):
         substitute_patch = patch.object(runs, "prepare", substitute)
         substitute_patch.start()
         self.addCleanup(substitute_patch.stop)
+        # What somebody forgot in the console the run is started from.
+        forgotten = patch.dict(runs.os.environ, {"BUNT_VSYNC": "1", "JAXE_ROTATE": "5"})
+        forgotten.start()
+        self.addCleanup(forgotten.stop)
 
     def test_isolated_soak_requires_each_idle_window_and_a_clean_exit(self):
         result = runs.execute(self.args)

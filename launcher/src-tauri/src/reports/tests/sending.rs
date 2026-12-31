@@ -450,7 +450,7 @@ fn saved_logs_have_no_secrets_and_leave_nothing_else_behind() {
     let name = name_of(&files[0]);
     assert_eq!(files.len(), 1);
     assert!(
-        regex::Regex::new(r"^jaxe-logs-\d{8}-\d{6}.*\.zip$")
+        regex::Regex::new(r"^BUNT-logs-\d{8}-\d{6}.*\.zip$")
             .unwrap()
             .is_match(&name),
         "{name}"
@@ -493,7 +493,7 @@ fn a_large_report_gets_a_small_one_beside_it() {
     let (share, size) = both.share.unwrap();
     assert_eq!(
         name_of(&share),
-        name_of(&both.full).replace("jaxe-logs-", "jaxe-share-")
+        name_of(&both.full).replace("BUNT-logs-", "BUNT-share-")
     );
     assert!(size < full && fs::metadata(&share).unwrap().len() == size);
     let small = entries(&share);

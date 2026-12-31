@@ -52,10 +52,10 @@ fn secret_parts(text: &str) -> Vec<Part> {
     // that sounds like a secret.
     static FIELD: LazyLock<Regex> = LazyLock::new(|| {
         any_case(concat!(
-            r"(?-u:\b{start-half})(?:(?:JAXE_\w*(?:TOKEN|SECRET|PASS|PWD|CREDENTIAL|AUTH|COOKIE|KEY|WEBHOOK|URL|URI|SESSION",
+            r"(?-u:\b{start-half})(?:(?:(?:JAXE|BUNT)_\w*(?:TOKEN|SECRET|PASS|PWD|CREDENTIAL|AUTH|COOKIE|KEY|WEBHOOK|URL|URI|SESSION",
             r"|COOP_(?:PEER|BIND|NAME))\w*|shaderDirectory|TesterKey|TesterName|X-Jaxe-Tester|Authorization",
             r"|(?:api|access|private)[_-]?key|(?:access[_-]?|refresh[_-]?)?token|password|client[_-]?secret)",
-            r#"["']?[ \t]*[=:]|(?<own>JAXE_\w+["']?[ \t]*=))"#,
+            r#"["']?[ \t]*[=:]|(?<own>(?:JAXE|BUNT)_\w+["']?[ \t]*=))"#,
         ))
     });
     static SIMPLE: LazyLock<Regex> = pattern!(concat!(

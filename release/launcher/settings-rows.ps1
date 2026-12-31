@@ -130,6 +130,8 @@ function Get-OptDisplay([string]$key, [string]$v) {
     if ($key -eq 'AmdNrQuickNr' -and $v -eq 'On') { return 'AMD-NR' }
     if ($key -eq 'AmdNrQuickNr' -and $v -eq 'Native Mochi') { return (T 'nr.native') }
     # Option values already contain the English labels, including any star.
+    # Saved under Jaxe's name, which other versions of the launcher know.
+    if ($v -cin 'Jaxe', 'Jaxe managed') { return (T "opt.$v") }
     if ($s.Language -eq 'English') { return $v }
     $hasStar = ($v.Length -gt 0 -and $v.StartsWith($Star))
     $plain = if ($hasStar) { $v.Substring($Star.Length) } else { $v }

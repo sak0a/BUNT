@@ -24,7 +24,7 @@ mod sync;
 mod tests;
 pub mod windowless;
 
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 
 use serde_json::Value;
 
@@ -102,7 +102,25 @@ fn make(ctx: &Ctx, changes: &[(&str, &str)]) -> Result<(), SaveError> {
     }
 }
 
+/// Switches that were given as `BUNT_X` and, with another value, as `JAXE_X`, which counts.
+static UNHEARD: OnceLock<Vec<String>> = OnceLock::new();
+
+/// Remembers what `own_names::adopt` says until there is somebody to tell. The engine cannot say it: it only gets the
+/// name that counts.
+pub fn keep_unheard(names: Vec<String>) {
+    let _ = UNHEARD.set(names);
+}
+
+fn unheard() -> &'static [String] {
+    UNHEARD.get().map_or(&[], Vec::as_slice)
+}
+
+fn unheard_text(names: &[String]) -> Option<Text> {
+    (!names.is_empty()).then(|| text!("msg.switchTwice", &names.join(", ")))
+}
+
 pub fn begin(ctx: &Arc<Ctx>) {
+    ctx.fact("unheardSwitches", &unheard_text(unheard()));
     let _ = saves::set_identity(ctx, &saves::active_identity(ctx), false);
     follow::begin(ctx);
 }

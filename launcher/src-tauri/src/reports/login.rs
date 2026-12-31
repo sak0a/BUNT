@@ -245,7 +245,7 @@ fn last_page() -> String {
     let text = text!("reports.loginPage").english();
     let text = text.replace('&', "&amp;").replace('<', "&lt;");
     format!(
-        "<!doctype html><meta charset=\"utf-8\"><title>jaxe</title>\
+        "<!doctype html><meta charset=\"utf-8\"><title>BUNT</title>\
          <p style=\"font:18px system-ui;margin:15vh auto;max-width:30em;text-align:center\">{text}"
     )
 }

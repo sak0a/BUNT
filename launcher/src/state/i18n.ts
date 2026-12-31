@@ -97,7 +97,8 @@ export function choiceText(key: string, value: string): string {
   // It is a window without a frame, as large as the screen.
   if (key === "Window" && value === "Fullscreen") return `${t("opt.Fullscreen")} (${t("opt.Borderless")})`;
   if (rows.get(key)?.row.kind === "slider" && value !== "Default") return sliderText(key, value);
-  if (code === "en") return value;
+  // The saved values keep Jaxe's name, for other versions of the launcher.
+  if (code === "en") return value.startsWith("Jaxe") ? t(`opt.${value}`) : value;
   const plain = withoutStar(value);
   const text = find(`opt.${plain}`) ?? plain;
   return plain === value ? text : `★ ${text}`;

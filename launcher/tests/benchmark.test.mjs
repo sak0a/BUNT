@@ -97,7 +97,7 @@ test("the report shows the cap as a limit, and why a run is not compared", () =>
 test("the preview answers for its samples only, with a text to copy", () => {
   const report = preview.actions.report({ id: good.id });
   assert.equal(report.id, good.id);
-  assert.match(report.text, /^jaxe benchmark report\r\n/);
+  assert.match(report.text, /^BUNT benchmark report\r\n/);
   assert.throws(() => preview.actions.report({ id: "bench-1" }));
 });
 

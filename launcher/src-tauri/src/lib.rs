@@ -8,6 +8,9 @@ pub mod hardware;
 pub mod ini;
 pub mod install;
 pub mod launch;
+// The engine has the same rule, from the same file.
+#[path = "../../../crates/jaxe-core/src/own_names.rs"]
+pub mod own_names;
 pub mod pairs;
 pub mod schema;
 pub mod settings;
@@ -78,6 +81,8 @@ fn hear(app: tauri::AppHandle) -> impl Fn(tauri::DragDropEvent) + 'static {
 }
 
 pub fn run() -> ExitCode {
+    // First of all: the game and the older engine only know the engine's names.
+    start::keep_unheard(own_names::adopt());
     let words = std::env::args_os().skip(1);
     let words: Vec<_> = words
         .map(|word| word.to_string_lossy().into_owned())

@@ -184,6 +184,8 @@ In the launcher, <kbd>Ctrl</kbd> + <kbd>F</kbd> searches all settings and <kbd>F
 
 In **System → Diagnostics → Advanced switches**, open the switch list and type part of a name or description to filter it. **Copy Extra** copies your full set of manual overrides even when the list is filtered. Paste it back into the field to restore it. Keep this text private if it contains local paths or other sensitive values. Automatic settings and the internal input script are excluded.
 
+Every switch `JAXE_…` can also be given as `BUNT_…`, there and as a Windows environment variable. The launcher saves it under the older name, which logs, guides and Jaxe use. If both are set in Windows, `JAXE_…` counts.
+
 | Default key | In the game |
 | --- | --- |
 | <kbd>F10</kbd> | Open the in-game settings, including Quick, Picture, HUD and Controls. |
@@ -470,8 +472,8 @@ The strip shows readings such as `60 FPS  16.7 ms  CPU  32%  GPU  97%`. **CPU** 
 | **Graph and lows** | Spikes in frame time and falling 1% or 0.1% lows can reveal pauses even when average FPS is high. |
 | **CPU and GPU** | Check the busiest CPU threads, clock speeds and GPU load. CPU clock is an estimate. GPU busy time per game frame comes from queue activity and excludes generated frames. |
 | **Likely CPU or GPU limit** | This estimate uses GPU queue activity and the busiest Jaxe thread. The panel omits it near the base frame cap, with VSync on, or when readings are missing or inconclusive. A busy worker alone cannot prove what limits FPS. |
-| **RAM** | Full F1 shows physical RAM in use, total capacity and available space. The bar splits usage into **Jaxe** (private RAM) and **OS + other** (Windows, drivers, shared pages and other apps). The unfilled part is available. Compact F1 keeps Jaxe and available RAM on one line. |
-| **Commit** | The full RAM display also shows system commit, its current limit and how much is left. Windows can run low on commit even with physical RAM available. If Windows cannot report Jaxe’s private working set, F1 omits the split. Toggle these readings under **F10 → HUD → RAM**. |
+| **RAM** | Full F1 shows physical RAM in use, total capacity and available space. The bar splits usage into **BUNT** (private RAM) and **OS + other** (Windows, drivers, shared pages and other apps). The unfilled part is available. Compact F1 keeps BUNT and available RAM on one line. |
+| **Commit** | The full RAM display also shows system commit, its current limit and how much is left. Windows can run low on commit even with physical RAM available. If Windows cannot report BUNT’s private working set, F1 omits the split. Toggle these readings under **F10 → HUD → RAM**. |
 | **VRAM** | Compare usage with the budget. The full panel breaks down VRAM by pool. |
 
 **Missing CPU temperature?** Check **F10 → HUD → CPU temperature**. Both F1 views show °C on the **CPU** row when one of these sources provides a reading, in order of preference.
@@ -706,7 +708,7 @@ To compare the same weapon and sight with the relay off, set `JAXE_ASTRA_RETICLE
 
 1. Open [BUNT’s issues](https://github.com/sak0a/BUNT/issues). BUNT Classic has **Report a problem** at its bottom left. Include the version, CPU, RAM, GPU, VRAM, driver and steps to reproduce. Do not report BUNT problems to Jaxe unless Jaxe’s own build has them too.
 2. Use **Play → Copy Launch Info** for the profile, resolution, upscaler and switches. Mention active mods and frame generation. For stutters, attach a **Shift + 2** capture of the full F1 panel.
-3. **Support & Updates → Save Logs** saves a full ZIP to your desktop. For large logs, attach the smaller `jaxe-share-*.zip` if available. Review it for private information first. Enable **System → Crash data** or **Debug mode** only when collecting additional diagnostics.
+3. **Support & Updates → Save Logs** saves a full ZIP to your desktop. For large logs, attach the smaller `BUNT-share-*.zip` if available. Review it for private information first. Enable **System → Crash data** or **Debug mode** only when collecting additional diagnostics.
 
 BUNT keeps logs local by default. It has no built-in reporting service or tester login. An explicit HTTPS `JAXE_REPORT_URL` enables ordinary reporting to your own service. Local log export works without a service.
 

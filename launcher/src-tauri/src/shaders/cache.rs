@@ -739,6 +739,7 @@ mod tests {
             "config.rs",
             "disk_rows.rs",
             "minmax_watch.rs",
+            "own_names.rs",
             "subrender.rs",
         ];
         assert_eq!(users, known);

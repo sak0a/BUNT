@@ -517,7 +517,7 @@ fn save_png(
     let now = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .unwrap_or_default();
-    let path = dir.join(format!("Jaxe-{}-{frame}.png", now.as_nanos()));
+    let path = dir.join(format!("BUNT-{}-{frame}.png", now.as_nanos()));
     std::fs::File::create_new(&path)?.write_all(&bytes)?;
     Ok(path)
 }
@@ -528,7 +528,7 @@ fn disk_shot_preserves_odd_full_resolution_and_uses_a_new_name() {
     let captured = crate::frame::current().wrapping_add(42);
     let file = save_png(&dir, captured, 13, 7, &[127; 13 * 7 * 4]).unwrap();
     let name = file.file_name().unwrap().to_string_lossy();
-    assert!(name.ends_with(&format!("-{captured}.png")));
+    assert!(name.starts_with("BUNT-") && name.ends_with(&format!("-{captured}.png")));
     let png = std::fs::read(&file).unwrap();
     assert_eq!(&png[16..24], &[0, 0, 0, 13, 0, 0, 0, 7]);
     std::fs::remove_file(file).unwrap();

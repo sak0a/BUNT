@@ -38,6 +38,9 @@ export class Element extends EventTarget {
     delete this.attributes[name];
   }
   toggleAttribute() {}
+  setSelectionRange(start) {
+    this.selectionStart = start;
+  }
   /** The elements in it, itself included, that `is` says yes to. */
   all(is) {
     const inside = this.children.filter((child) => child instanceof Element).flatMap((child) => child.all(is));

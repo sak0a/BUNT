@@ -5,6 +5,8 @@ use std::sync::{LazyLock, OnceLock};
 
 use serde::Deserialize;
 
+use crate::own_names::engine_name;
+
 #[derive(Deserialize)]
 pub struct Schema {
     /// Every key of `jaxe.ini` with its default, in the order `Save-Settings` writes them.
@@ -180,9 +182,13 @@ fn accept_switches(value: &str) -> Option<String> {
     plain.then(|| user_switches(value).trim().to_owned())
 }
 
-/// `Get-UserSwitches`: Advanced switches without empty entries and without the scripted input a Tune run leaves
-/// behind when it ends early, which would press buttons by itself in play.
+/// `Get-UserSwitches`: Advanced switches with the engine's names, without empty entries and without the scripted input
+/// a Tune run leaves behind when it ends early, which would press buttons by itself in play.
+///
+/// Every list goes through here before it is checked, saved or used, so that `BUNT_X` is subject to all the rules of
+/// `JAXE_X`, and another version of the launcher can read what is saved.
 pub fn user_switches(value: &str) -> String {
+    let value = switch_names(value);
     let scripted = |entry: &str| {
         entry
             .trim_start()
@@ -205,13 +211,28 @@ struct Places {
     names: Vec<String>,
 }
 
+/// The first part of `Get-UserSwitches`: `BUNT_X=1` as `JAXE_X=1`, and everything else as it is.
+fn switch_names(value: &str) -> String {
+    let named = |entry: &str| {
+        let start = entry.len() - entry.trim_start().len();
+        let (name, rest) = entry[start..].split_once('=')?;
+        let known = engine_name(name)?;
+        Some(format!("{}{known}={rest}", &entry[..start]))
+    };
+    let all = value
+        .split(';')
+        .map(|entry| named(entry).unwrap_or_else(|| entry.to_owned()));
+    all.collect::<Vec<_>>().join(";")
+}
+
 fn is_place(entry: &str) -> bool {
     static PLACES: LazyLock<Places> = LazyLock::new(|| {
         serde_json::from_str(include_str!("../../schema/places.json")).expect("a valid list")
     });
     let (name, value) = entry.split_once('=').unwrap_or(("", entry));
     // As `read_switches` in launch/plan.rs has it: a start knows more letters than those of a plain comparison.
-    let name = name.trim().to_uppercase();
+    let name = name.trim();
+    let name = engine_name(name).unwrap_or_else(|| name.to_uppercase());
     let value = value.trim();
     PLACES.endings.iter().any(|end| name.ends_with(end))
         || PLACES.names.contains(&name)
@@ -338,5 +359,38 @@ mod tests {
             None
         );
         assert_eq!(accept("").as_deref(), Some(""));
+    }
+
+    #[test]
+    fn a_switch_given_as_ours_is_saved_as_the_engines() {
+        let accept = |v| schema().accept("Extra", v).unwrap();
+        assert_eq!(
+            accept("BUNT_A=1; bunt_b= x y ;JAXE_C=3"),
+            "JAXE_A=1; JAXE_B= x y ;JAXE_C=3"
+        );
+        // The later one counts, as with two of the same name.
+        assert_eq!(accept("JAXE_A=0;BUNT_A=1"), "JAXE_A=0;JAXE_A=1");
+        // The script of a Tune run goes under either name.
+        assert_eq!(accept("BUNT_INPUT_SCRIPT=a;BUNT_A=1"), "JAXE_A=1");
+        for same in [
+            "BUNT_A",
+            "BUNT_=1",
+            "BUNT_A =1",
+            "BUNT_é=1",
+            "X=BUNT_A=1",
+            "JAXE_A=BUNT_B",
+        ] {
+            assert_eq!(accept(same), same);
+        }
+        // It names a file, a folder or an address as much as the other does.
+        for place in [
+            "BUNT_CAPTURE=near",
+            "bunt_coop_peer=example",
+            r"BUNT_X=D:\y",
+            "BUNT_CACHE_DIR=near",
+        ] {
+            assert_eq!(new_places("", place), [place]);
+        }
+        assert!(new_places("", "BUNT_VSYNC=1").is_empty());
     }
 }

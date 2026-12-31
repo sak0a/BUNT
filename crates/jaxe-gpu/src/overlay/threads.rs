@@ -675,7 +675,7 @@ fn ram_split_tracks_background_use_without_growing_compact() {
     };
     let first = panel(perf::FULL, perf::RAM, 14, corner);
     let text = labels(&first);
-    assert!(text.contains("Jaxe 8.0 GB") && text.contains("OS + other 10.0 GB"), "{text}");
+    assert!(text.contains("BUNT 8.0 GB") && text.contains("OS + other 10.0 GB"), "{text}");
     assert!(text.contains("Commit 34.0/43.0 GB") && text.contains("9.0 GB left"));
     let meter = |p: &super::Panel| {
         p.rows
@@ -693,9 +693,9 @@ fn ram_split_tracks_background_use_without_growing_compact() {
     assert!(meter(&first)[1].0 < meter(&next)[1].0);
     let compact = panel(perf::COMPACT, perf::RAM, 4, corner);
     assert_eq!(compact.rows.len(), 1);
-    assert!(labels(&compact).contains("Jaxe 8.0 GB") && labels(&compact).contains("4.0 GB"));
+    assert!(labels(&compact).contains("BUNT 8.0 GB") && labels(&compact).contains("4.0 GB"));
     let off = panel(perf::FULL, perf::FPS, 4, corner);
-    assert!(!labels(&off).contains("Jaxe") && !labels(&off).contains("Commit"));
+    assert!(!labels(&off).contains("BUNT") && !labels(&off).contains("Commit"));
     let index = perf::ITEMS
         .iter()
         .position(|&(_, bit, _)| bit == perf::RAM)

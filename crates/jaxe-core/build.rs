@@ -221,6 +221,36 @@ impl<'a> Parser<'a> {
     }
 }
 
+/// The texts in `locales` come from Jaxe and say its name for the program. BUNT shows its own, and leaves the files as
+/// they are, so that new ones can be taken over. Names of files such as `jaxe.exe` stay.
+fn in_our_name(text: &str) -> String {
+    const NAME: &str = "jaxe";
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some(at) = rest.to_ascii_lowercase().find(NAME) {
+        let (before, after) = (&rest[..at], &rest[at + NAME.len()..]);
+        let word = |c: char| c.is_ascii_alphanumeric() || c == '_';
+        let joins = |c: char| matches!(c, '.' | '-' | '\\' | '/');
+        let mut next = after.chars();
+        let is_part = before.ends_with(|c| word(c) || joins(c))
+            || match next.next() {
+                Some(c) if joins(c) => next
+                    .next()
+                    .is_some_and(|c| c.is_ascii_lowercase() || c.is_ascii_digit()),
+                Some(c) => word(c),
+                None => false,
+            };
+        out.push_str(before);
+        out.push_str(if is_part {
+            &rest[at..at + NAME.len()]
+        } else {
+            "BUNT"
+        });
+        rest = after;
+    }
+    out + rest
+}
+
 fn main() {
     let dir = Path::new("../../locales");
     println!("cargo:rerun-if-changed={}", dir.display());
@@ -290,7 +320,7 @@ fn main() {
                 "{}: message key {key:?} has no English text",
                 path.display(),
             );
-            writeln!(output, "({key:?}, {text:?}),").unwrap();
+            writeln!(output, "({key:?}, {:?}),", in_our_name(text)).unwrap();
         }
         output.push_str("]},\n");
     }

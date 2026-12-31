@@ -1,6 +1,6 @@
 import { h } from "../dom.ts";
 import { t } from "../state/i18n.ts";
-import { newPlaces, savedSwitches } from "../state/values.ts";
+import { newPlaces, savedSwitches, switchNames } from "../state/values.ts";
 import { button } from "./button.ts";
 import type { Control, ControlOptions } from "./types.ts";
 
@@ -31,6 +31,12 @@ export function switchesBox({ labelledBy, describedBy, pick }: ControlOptions, o
     class: "text mono",
     attrs: { type: "text", spellcheck: "false", autocomplete: "off", placeholder: "KEY=value;KEY=value", "aria-labelledby": labelledBy, "aria-describedby": describedBy },
     oninput: () => {
+      const named = switchNames(input.value);
+      if (named !== input.value) {
+        const at = input.selectionStart;
+        input.value = named;
+        input.setSelectionRange(at, at);
+      }
       waiting = newPlaces(saved, input.value).length > 0 || unfinished(saved, input.value);
       if (!waiting) pick(savedSwitches(input.value));
     },

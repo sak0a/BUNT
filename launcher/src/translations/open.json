@@ -4,9 +4,17 @@
     "help.AddAutoUpdate",
     "help.AddLeonida",
     "help.AddProne",
+    "help.Extra",
+    "msg.switchTwice",
     "sw.JAXE_ASTRA_RETICLE_RELAY",
     "sw.JAXE_MOTION_DENOISE",
+    "sw.note",
     "tooldesc.Get Custom Radio"
   ],
-  "tr": []
+  "tr": [
+    "help.Extra",
+    "msg.switchTwice",
+    "opt.Jaxe",
+    "sw.note"
+  ]
 }

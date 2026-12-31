@@ -60,8 +60,25 @@ $HeldSwitches = 'JAXE_ADAPTIVE_FSR','JAXE_ALIAS_SHARE','JAXE_BATCH_SIGNALS','JAX
     'JAXE_SMEM_VEC','JAXE_SPARSE_UNMAP_BATCH','JAXE_TRANSFER_LANES','JAXE_TRANSLATE_DEMAND','JAXE_UPSCALER_BIAS','JAXE_VRR_HZ',
     'JAXE_WORLD_LIGHTING'
 if ($env:JAXE_LAUNCHER_READY) { Remove-Item -Path @($HeldSwitches | ForEach-Object { "Env:$_" }) -ErrorAction SilentlyContinue }
+# Every switch JAXE_X can also be given as BUNT_X, in the environment and in Advanced switches. The names are made one
+# here at the door, and everything behind it, the game and the logs only know JAXE_X. A JAXE_X that is there wins: each
+# program that starts another says with it what that start should do. Returns the names that were not heard for that.
+# crates/jaxe-core/src/own_names.rs is the same. BUNT.exe does it itself, and tells the player.
+function Use-OwnNames {
+    foreach ($own in @(Get-ChildItem Env:BUNT_*)) {
+        if ($own.Name -cnotmatch '^(?i:BUNT)_([A-Za-z0-9_]+)$') { continue }
+        $name = 'JAXE_' + $Matches[1].ToUpperInvariant()
+        $given = [Environment]::GetEnvironmentVariable($name)
+        if ($own.Value -and !$given) { Set-Item "Env:$name" $own.Value }
+        elseif ($own.Value -and $own.Value -cne $given) { $own.Name }
+        Remove-Item "Env:$($own.Name)"
+    }
+}
 if ($PSBoundParameters.Count -eq 0 -and [IO.File]::Exists("$PSScriptRoot\BUNT.exe") -and
     (Open-NextLauncher "$PSScriptRoot\BUNT.exe")) { [Environment]::Exit(0) }
+$UnheardSwitches = @(Use-OwnNames)
+# With a window it is said on the Play page.
+if ($UnheardSwitches -and ($NoGui -or $Tune)) { Write-Warning "Set under both names: $($UnheardSwitches -join ', '). The value of the JAXE_ name counts. Remove one of the two." }
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 
 $Root = $PSScriptRoot
@@ -162,7 +179,7 @@ function Use-Engine($hw, $s) {
             finally { Remove-Item -LiteralPath $tmp -Recurse -Force -ErrorAction SilentlyContinue }
         }
         if (!(Test-Rx6000Package $hw $s)) {
-            $message = 'The RX 6000 package is incomplete. Jaxe will use the newest engine with standard shaders. Check your connection and free disk space. Play will retry the download.'
+            $message = 'The RX 6000 package is incomplete. BUNT will use the newest engine with standard shaders. Check your connection and free disk space. Play will retry the download.'
             # Headless Play and Tune run before the language helpers are loaded.
             if (Test-Path Function:\TL) { $message = TL 'msg.rx6000Package' $message }
             Show-Msg $message 'OK' 'Warning' | Out-Null
@@ -644,7 +661,10 @@ function Import-PipelineHistory {
         elseif ($p.ExitCode -eq 0) { [IO.File]::WriteAllText($stamp, "$from`r`n") }
     } catch { Write-Verbose "$_" }
 }
-function Get-UserSwitches([string]$value) {
+function Get-UserSwitches([string]$value, [switch]$Typing) {
+    # A switch given as BUNT_X becomes JAXE_X, as in Use-OwnNames. What is being typed keeps its other entries as they are.
+    $value = [regex]::Replace($value, '(?<=(?:^|;)\s*)(?i:BUNT)_([A-Za-z0-9_]+)=', { param($m) 'JAXE_' + $m.Groups[1].Value.ToUpperInvariant() + '=' })
+    if ($Typing) { return $value }
     (@(($value -split ';') | Where-Object { $_ -and $_ -notmatch '^\s*JAXE_INPUT_SCRIPT=' }) -join ';')
 }
 # Setup dialogs can run a settings callback under a caller with its own $ini.
@@ -701,7 +721,7 @@ function Load-Settings {
     # ultra goes to high.
     # Scripted pad presses are the Tune benchmark's alone: one left in the switches (a Tune ended early) would press
     # A by itself in play.
-    if (-not $NoGui) { $s.Extra = Get-UserSwitches $s.Extra }
+    $s.Extra = Get-UserSwitches $s.Extra -Typing:$NoGui
     # Reflections offers Ultra again. Keep migrating the other retired Ultra choices.
     foreach ($k in @($s.Keys)) {
         if ($k -like 'D_*' -and [string]$s[$k] -match '^\W*ultra$') {
@@ -3916,14 +3936,14 @@ function Update-Kerosene([switch]$Rollback) {
     if (!$installed) { $installed = TL 'pkg.inactive' 'Inactive or unknown' }
     $tag = if ($upstream) { $available } else { $KeroseneTag }
     if ($Rollback) {
-        $prompt = (TL 'pkg.menuRestore' 'Switch to Jaxe managed Kerosene {0} and stop automatic upstream updates?') -f $tag
+        $prompt = (TL 'pkg.menuRestore' 'Switch to the Kerosene {0} that BUNT manages and stop automatic upstream updates?') -f $tag
     } else {
-        $prompt = (TL 'pkg.menuVersions' "Kerosene installed: {0}`nJaxe managed: {1}`nLatest upstream: {2}") -f $installed, $KeroseneTag, $available
+        $prompt = (TL 'pkg.menuVersions' "Kerosene installed: {0}`nManaged by BUNT: {1}`nLatest upstream: {2}") -f $installed, $KeroseneTag, $available
         if ($upstream -and !$release) {
-            Show-Msg ($prompt + "`n`n" + (TL 'pkg.menuUnavailable' 'Could not verify an upstream package. Try again later or restore Jaxe managed.')) 'OK' 'Warning' | Out-Null
+            Show-Msg ($prompt + "`n`n" + (TL 'pkg.menuUnavailable' 'Could not verify an upstream package. Try again later or restore the version managed by BUNT.')) 'OK' 'Warning' | Out-Null
             return
         }
-        $prompt += "`n`n" + ((TL 'pkg.menuForce' 'Download and reinstall {0} ({1}) now?') -f $tag, (TL "opt.$($s.KeroseneChannel)" $s.KeroseneChannel))
+        $prompt += "`n`n" + ((TL 'pkg.menuForce' 'Download and reinstall {0} ({1}) now?') -f $tag, (TL "opt.$($s.KeroseneChannel)" ($s.KeroseneChannel -replace '^Jaxe managed$', 'Managed by BUNT')))
     }
     if ((Show-Msg $prompt 'YesNo' 'Question') -ne 'Yes') { return }
     if (!(Get-Kerosene (!$Rollback) $upstream $release) -or
@@ -6775,7 +6795,7 @@ function Show-PortableSave($action) {
     $picker = if ($export) { New-Object Windows.Forms.SaveFileDialog } else { New-Object Windows.Forms.OpenFileDialog }
     try {
         $picker.Filter = 'BUNT save (*.zip)|*.zip'
-        if ($export) { $picker.FileName = "jaxe-save-$(Get-Date -Format yyyyMMdd-HHmmss).zip" }
+        if ($export) { $picker.FileName = "BUNT-save-$(Get-Date -Format yyyyMMdd-HHmmss).zip" }
         if ($picker.ShowDialog() -ne 'OK') { return }
         if ($export) {
             Export-PortableSave $picker.FileName
@@ -7430,8 +7450,8 @@ function Protect-ReportSecrets([string]$text) {
         $trial = 'tiles|dispatch|probe|limit|mesh|mips|prebuild|place|dxc'
         $scalar += "|(?:$trial)(?:,(?:$trial)){0,8}"
         $fields = 'shaderDirectory|TesterKey|X-Jaxe-Tester|Authorization|(?:api|access|private)[_-]?key|(?:access[_-]?|refresh[_-]?)?token|password|client[_-]?secret'
-        $private = "(?:JAXE_\w*(?:$sensitive)\w*|$fields)[\x22']?[ \t]*[=:]"
-        $custom = "JAXE_\w+[\x22']?[ \t]*=(?![ \t]*(?:$scalar)[ \t]*(?:[;\r\n]|$))"
+        $private = "(?:(?:JAXE|BUNT)_\w*(?:$sensitive)\w*|$fields)[\x22']?[ \t]*[=:]"
+        $custom = "(?:JAXE|BUNT)_\w+[\x22']?[ \t]*=(?![ \t]*(?:$scalar)[ \t]*(?:[;\r\n]|$))"
         $script:reportPrivateFields = [regex]::new("(\b(?:$private|$custom))[^\r\n]*", 'IgnoreCase, CultureInvariant, Compiled')
     }
     $script:reportPrivateFields.Replace($text, '$1<redacted>')
@@ -7831,7 +7851,7 @@ function New-LogBundle([int]$TailChars = 0, [switch]$Compact, $Session) {
     Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
     $nativeMax = [Enum]::GetNames([IO.Compression.CompressionLevel]) -contains 'SmallestSize'
     $level = if ($nativeMax) { [IO.Compression.CompressionLevel]::SmallestSize } else { [IO.Compression.CompressionLevel]::Optimal }
-    $zip = Join-Path $env:TEMP "jaxe-logs-$(Get-Date -Format 'yyyyMMdd-HHmmss')-$(Get-Random).zip"
+    $zip = Join-Path $env:TEMP "BUNT-logs-$(Get-Date -Format 'yyyyMMdd-HHmmss')-$(Get-Random).zip"
     $archive = [IO.Compression.ZipFile]::Open($zip, 'Create')
     $complete = $false
     try {
@@ -7907,7 +7927,7 @@ function Export-LogFiles([string]$Desktop, $Session) {
     }
     $result = @{ Full=$dest; FullBytes=(Get-Item -LiteralPath $dest).Length }
     if ($result.FullBytes -gt 8MB) {
-        $share = Join-Path $Desktop ((Split-Path $dest -Leaf) -replace '^jaxe-logs-', 'jaxe-share-')
+        $share = Join-Path $Desktop ((Split-Path $dest -Leaf) -replace '^BUNT-logs-', 'BUNT-share-')
         foreach ($cap in 1MB, 120000) {
             $small = $null
             try {
@@ -8234,11 +8254,11 @@ function Get-LaunchDiagnosis([string]$tail, [string]$commitPrefix = '', [ref]$re
         $diagnosis = TL 'msg.unsupportedBuild' 'Unsupported game build. Select a supported game folder or update BUNT.'
         if ($build) { $diagnosis += " ($build)" }
     } elseif ($tail -match '(?im)^Error: unsupported image: expected PE32\+, found Pe32[ \t]*\r?$') {
-        $diagnosis = TL 'msg.image32' 'Jaxe requires a supported 64-bit game image. Check the selected game folder. The file is 32-bit.'
+        $diagnosis = TL 'msg.image32' 'BUNT requires a supported 64-bit game image. Check the selected game folder. The file is 32-bit.'
         if ($reportSummary) { $reportSummary.Value = 'Expected a 64-bit game image (PE32+), found PE32' }
     # Match the loader's temporary image and its own Windows cause, never a later warning.
     } elseif ($tail -match '(?im)^Error: writing (?:[^\r\n]*[\\/])?jaxe-image-[0-9a-f]{16}\.tmp(?:[ \t]*\r?\n(?:[ \t]*\r?\n)?Caused by:\r?\n[ \t]+|: )[^\r\n]*\(os error 112\)[ \t]*\r?$') {
-        $diagnosis = TL 'msg.cacheFull' 'The cache drive is full (Windows error 112). Free space on the drive containing the Jaxe cache and try again.'
+        $diagnosis = TL 'msg.cacheFull' 'The cache drive is full (Windows error 112). Free space on the drive containing the cache and try again.'
         if ($reportSummary) { $reportSummary.Value = 'Game image cache drive full (Windows error 112)' }
     } elseif ($tail -match '(?im)^Error: Jaxe requires D3D12 enhanced barriers \(0x887A0004\)\.\s*$') {
         $diagnosis = TL 'msg.enhancedBarriers' 'BUNT requires Direct3D 12 enhanced barriers. Update your graphics driver or select a compatible GPU, then restart BUNT.'
@@ -8809,6 +8829,10 @@ function Initialize-LauncherLanguage([string]$language) {
 }
 $i18n['English']['nr.native'] = 'Native Mochi (experimental)'
 $i18n['English']['nr.nativePreset'] = 'Balanced runs before upscaling. Quality runs after it. Low latency runs at 75% before upscaling. Custom lets you reuse one frame with Model Interleave.'
+# The saved values and the keys of the translations keep Jaxe's name. Only what the player reads says BUNT.
+$i18n['English']['opt.Jaxe managed'] = 'Managed by BUNT'
+$i18n['English']['opt.Jaxe'] = 'BUNT'
+$i18n['English']['g.jaxe keys'] = 'BUNT keys'
 $i18n['English']['nr.managed'] = 'Choose {0} to edit preset values. When BUNT manages AMD-NR, in-game menu changes last for one session.'
 function T($key) {
     $lang = ([string]$s.Language -replace '\s*\([^)]+\)$', '')
@@ -8857,7 +8881,7 @@ $help = @{
     FrameRate      = "Classic caps the game at 60 FPS. Updated caps it at 40 FPS below 12 logical processors and 60 FPS otherwise. The 30/60 mode uses frame generation to show extra frames."
     FrameGen       = "Extra generated frames between the game's own: smoother motion, not faster game speed or input. Use only from about 40 real fps up; below that it smears.`nFSR 2x / XeSS 2x: any card. XeSS 3x / 4x: Intel Arc only (other cards get 2x). XeSS 3x / 4x (OptiScaler): any card via OptiFG -> XeFG with XeLL low latency (Home opens menu). XeSS 5x / 6x (AMD-NR): up to 6x Multi-Frame Generation via AMD-NR (3zwr1/AMD-NR---OptiScaler; downloaded on demand). ANR 2x / 3x / 4x (OptiScaler): Apex Neural Rendering FG, downloaded on demand, any card. Selecting ANR uses standalone OptiScaler and skips AMD-NR Suite for that launch.`nTurns FSR on if the upscaler is Game. Turns Anti-Lag 2 off."
     AntiLag        = "AMD Radeon Anti-Lag 2: less delay between your input and the picture.`nAMD cards with a 2024 or newer driver only (RX 6000 and up). Works with Frame generation Off or FSR 2x (for a steady 60 shown: frame rate '30 game, 60 shown' with Frame generation FSR 2x); not with XeSS, ANR or OptiScaler frame generation."
-    Engine         = "Which jaxe engine runs the game.`nAuto: the newest engine on every card; on RX 6000 it uses the RX 6000 shader set (downloaded once). If your RX 6000 card crashes on it, pick RX 6000 build (the engine of 2026.12.12.2). Newest: the latest engine on any card. RX 6000 build: the older engine on any card. The RX 6000 build has its own shader cache, so the first start after a change prepares shaders again. The ultrawide output needs Newest, and the Benchmark button always runs Newest."
+    Engine         = "Which engine runs the game.`nAuto: the newest engine on every card; on RX 6000 it uses the RX 6000 shader set (downloaded once). If your RX 6000 card crashes on it, pick RX 6000 build (the engine of 2026.12.12.2). Newest: the latest engine on any card. RX 6000 build: the older engine on any card. The RX 6000 build has its own shader cache, so the first start after a change prepares shaders again. The ultrawide output needs Newest, and the Benchmark button always runs Newest."
     MeshGuard      = "On RX 7900 XT and XTX, Profile checks and orders three reported shader pairs and groups full-thickness cable draws in eights. Auto checks all pairs on RX 6700M, 6700 XT, 7900 XT and XTX. On checks all pairs on any GPU. Full checks can reduce FPS substantially. Choose Off to disable."
     CrashFix       = "Fix for AMD cards that crash with 'device removed' a few seconds into the world (RX 6000 mostly; also helped an RX 9000 at the gun shop).`nAuto: on for RX 6000. On: every AMD card: pick it if the game crashes at the gun shop, diving or the shooting range (it can make shadows flicker on RX 9000). The first start after a change rebuilds shaders. Off: only if it causes problems. No effect on NVIDIA or Intel."
     CompileThreads = "Controls CPU threads for both Compile Shaders and Play. Auto adapts to your CPU and GPU. Max uses up to 32 threads, Fewer about half your CPU threads and Few about a quarter.`nMemory and driver limits still apply. If compilation crashes, try Few."
@@ -8879,7 +8903,7 @@ $help = @{
     UiScale        = "Scales the entire launcher UI (fonts, row heights, sidebar, cards, and buttons) for 1080p, 1440p, or 4K displays. Auto scales smoothly with window width."
     ModMenu        = "VISE mod menu and script extender (third-party, MIT; downloaded once). Insert opens it. Your own Luau mods go in bin\scripts (Tools > Open VISE Scripts Folder). Offline single player only.`nOff: not loaded at all."
     Kerosene       = "The BUNT menu opens with F12 by default. Requires Mods. You can navigate with a controller after opening it. Upstream shortcuts can differ."
-    KeroseneChannel = "Choose who supplies updates. Jaxe managed keeps the version bundled with BUNT. Latest upstream checks for updates on Play every six hours when enabled. Use Tools to force an update or restore Jaxe managed."
+    KeroseneChannel = "Choose who supplies updates. Managed by BUNT keeps the version bundled with BUNT. Latest upstream checks for updates on Play every six hours when enabled. Use Tools to force an update or restore the version managed by BUNT."
     AddProne       = "Lie down, crawl and shoot while lying down (Prone Firing by StuartVoid, from Zyder's and worldsmithh's work, GPL-3.0). F3, or hold A and press the left stick. Works without VISE. Off by default. Install uses preinstalled\AddProne.zip from the complete BUNT release. No online updates. Off while Multiplayer is on. Third-party."
     AddHustling    = "A street dealing career run from a phone app (Vice Hustling by sylvester, CC BY-NC 4.0). Needs Mod menu (VISE 0.5.0 or newer) and its Luau plugin. Off while Multiplayer is on. On: BUNT downloads the newest release from its author's GitHub page (1 MB). Third-party: report problems to its author. Story mode, game version 1.0.2.1."
     AddGarage      = "Four parking lots to buy for your cars, marinas for your boats and pictures in the delivery app (ViceGarage suite, MIT). NEEDS Mod menu (VISE) ON. WARNING: if the game saves without this mod, the cars and boats you keep in its lots and marinas are gone for good. Move them out before you turn it off, or turn on Multiplayer. Off while Multiplayer is on. On: BUNT downloads the newest release from its author's GitHub page (4 MB). Third-party: report problems to its author. Story mode, game version 1.0.2.1."
@@ -8890,7 +8914,7 @@ $help = @{
     AddPandaMart   = "Buy houses, vehicles, pets, guards and furniture from a phone shop (PandaMart by Leering). Version 8 needs Mod menu (VISE 0.9.8 or newer). Older releases use the mods folder. Off while Multiplayer is on. On: BUNT downloads the newest release from its author's GitHub page (291 MB). Third-party: report problems to its author. Story mode, game version 1.0.2.1."
     AddViceNet     = "Talk to people in the city and they answer (ViceNet by trevaun23, MIT). Needs an AI provider key or a local AI model, set up at http://localhost:8080 while the game runs. With an online provider, what you say and type is sent to that provider. NEEDS Mod menu (VISE) ON. Off while Multiplayer is on. On: BUNT downloads the newest release from its author's GitHub page (14 MB). Third-party: report problems to its author. Story mode, game version 1.0.2.1."
     AddAutoUpdate  = "On: Play checks GitHub at most every 6 hours for newer releases of the optional community mods you have turned on, and installs them. Prone Firing stays on the bundled version. Off: they change only when you press Update."
-    Ultrawide      = "Renders at an ultrawide size with the right field of view and HUD (VI-Ultrawide's patches, built into jaxe: nothing to download).`nAuto uses this monitor's aspect ratio and caps its height at the selected resolution (only if wider than 16:9). Off: 16:9 with black bars at the sides. Heavier than 16:9: pair with FSR or XeSS.`nCan break the pause map; turn Off if something looks wrong."
+    Ultrawide      = "Renders at an ultrawide size with the right field of view and HUD (VI-Ultrawide's patches, built in: nothing to download).`nAuto uses this monitor's aspect ratio and caps its height at the selected resolution (only if wider than 16:9). Off: 16:9 with black bars at the sides. Heavier than 16:9: pair with FSR or XeSS.`nCan break the pause map; turn Off if something looks wrong."
     D_texture_detail = "Texture sharpness. Lower settings save video memory."
     D_texture_streaming_quality = "How fast and how much the game streams textures in. Higher needs more video memory and disk speed."
     D_lod_scale = "How far away buildings and objects keep full detail. Lower is faster (0.5 = +2 to 3 fps)."
@@ -8927,7 +8951,7 @@ $help = @{
     PauseFps = "Maximum frame rate while paused or in the map and settings. Off keeps the game limit."
     LoadingFps = "Maximum frame rate during preload or while waiting for the local player. Off keeps the game limit."
     BackgroundFps  = "Frame rate while another program has the focus (alt-tab, a browser on the other screen): the card and processor rest. The game keeps running, only slower. Off: full speed always."
-    FsrFgPacing    = "Who paces FSR 2x frame generation. Auto: AMD driver on RX 9000, Jaxe on other cards. Jaxe: jaxe's own presenting (as before). AMD driver: AMD's frame generation swap chain makes the generated frame and paces it, with the driver's hardware frame pacing on RX 9000 and a recent Adrenalin. Try it if FSR 2x feels uneven."
+    FsrFgPacing    = "Who paces FSR 2x frame generation. Auto: AMD driver on RX 9000, BUNT on other cards. BUNT: the engine's own presenting (as before). AMD driver: AMD's frame generation swap chain makes the generated frame and paces it, with the driver's hardware frame pacing on RX 9000 and a recent Adrenalin. Try it if FSR 2x feels uneven."
     Anisotropy     = "Anisotropic filtering: keeps ground, roads and walls sharp when seen at a flat angle. Game: the game's own (2x-8x). 16x (all textures): also the textures the game filters only trilinearly, like a driver's forced 16x. Costs very little on any RX card."
     VSync          = "Every frame waits for the screen's refresh: no tearing on a screen without FreeSync / G-SYNC, at a little more input delay. Off on FreeSync screens."
     Hdr            = "HDR10 picture on an HDR monitor. Turn HDR on in Windows first (Settings > System > Display > Use HDR); without it the picture stays SDR.`nMenus and HUD sit at 200 nits (Advanced: JAXE_HDR_PAPER_WHITE=80..500). Frame generation works with it."
@@ -8958,7 +8982,7 @@ $help = @{
     PackDsp        = "Use one reverb worker on CPUs with up to four fast cores. Explicit audio switches take priority."
     LegacyGpu      = "Auto adds experimental GTX 10 and Vega 56/64 support. Experimental also tries memory and upload tuning, GTX 16 lighting and Polaris shader changes. On supported 4 GB NVIDIA cards it uses lower detail, 30 FPS, RT off and estimated indirect light. RTX can use installed DLSS. Off restores the previous behavior. Restart after changing."
     GenericProfile = "Use the generic GPU profile on this PC. Switch it off to restore your previous selection. Hardware safety checks still apply."
-    Extra          = "For testing: KEY=value pairs separated by ';' (only JAXE_ names), applied last over everything above. Leave empty unless told what to put here. Typing a JAXE_ name suggests switches; the Switches button lists them all."
+    Extra          = "For testing: KEY=value pairs separated by ';' (only JAXE_ names; BUNT_ in front means the same), applied last over everything above. Leave empty unless told what to put here. Typing a JAXE_ name suggests switches; the Switches button lists them all."
     AmdNrEnabled      = "Loads AMD-NR (3zwr1/AMD-NR---OptiScaler Alpha0.3.5.8.32) alongside the game for XeSS frame generation from 2x up to 6x, Mochi / lmxxf / Daniel NeuralHub neural rendering, FSR 4 Fast, RTGI, GI and AMD Look.`nOffline single-player only. Disabled automatically during benchmarks. Requires downloading the AMD-NR Suite once."
     AmdNrProxy        = "Which proxy DLL name AMD-NR uses in bin\. winmm.dll is the safest default (avoids ReShade dxgi.dll and VISE xinput1_4.dll conflicts). Switch only if another mod already uses that slot."
     AmdNrMenuKey      = "Opens the AMD-NR / OptiScaler overlay in game. The default is Home. Pick a different key from the one you use for VISE."
@@ -9002,7 +9026,7 @@ $help = @{
     AmdNrGi           = "AMD-NR Global Illumination enhancement pass (Off by default; costs GPU time)."
     AmdNrLook         = "AMD Look material detail, local lighting and tone enhancement pass (Off by default)."
     AmdNrNeuralLight  = "Enables neural lighting enhancement inside the active Neural Rendering runtime."
-    AmdNrQuickNr      = "Use the DLSS 5 model on Radeon with FSR or XeSS. Native Mochi runs directly in Jaxe on RX 7000 and 9000. AMD-NR uses OptiScaler. Both cost GPU time. Play checks for a model."
+    AmdNrQuickNr      = "Use the DLSS 5 model on Radeon with FSR or XeSS. Native Mochi runs directly in BUNT on RX 7000 and 9000. AMD-NR uses OptiScaler. Both cost GPU time. Play checks for a model."
     AmdNrQuickPreset  = "Quality: sharpest and steadiest picture (3 neural passes, full size, smooth frame pacing). Balanced: in between. Low latency: 1 pass at 67% size and the quickest frame pacing. Custom: the switch only turns neural rendering on; the advanced settings below decide the rest."
     DiscordPresence   = "Shows in Discord what you are doing: in the launcher, or playing the game (with the time played). Needs the Discord app open on this PC. Off: the launcher does not connect to Discord."
 }
@@ -10136,7 +10160,8 @@ function Show-Msg($text, $buttons = 'OK', $icon = 'Information', $buttonText = $
 function New-GuideCard([string]$title, $pairs, [int]$keyWidth = 170) {
     $card = New-Card '20,18'; $card.Margin = '0,0,0,14'
     $sp = New-Stack
-    $h = New-Tb (TL ('g.' + $title) $title) 13 'AccentBrush' 'Bold'; $h.Margin = '0,0,0,12'
+    $en = $script:i18n['English']['g.' + $title]; if (!$en) { $en = $title }
+    $h = New-Tb (TL ('g.' + $title) $en) 13 'AccentBrush' 'Bold'; $h.Margin = '0,0,0,12'
     [void]$sp.Children.Add($h)
     foreach ($pr in $pairs) {
         $r = New-Grid @($keyWidth, '*'); $r.Margin = '0,0,0,9'
@@ -10657,7 +10682,7 @@ function Show-SwitchesGuide {
     $dlg = New-UiDialog (TL 'sw.title' 'Switches - JAXE_ reference') 1120 800 -Resizable
     $dlg.Win.MinWidth = 900; $dlg.Win.MinHeight = 600
     $outer = New-Grid @('*') @('Auto', '*', 'Auto')
-    $note = New-Tb (TL 'sw.note' "Advanced switches are KEY=value pairs separated by ';' (JAXE_ names only), applied last over everything else. Stock = what the launcher sets with every choice at its default; Active = what the next launch sets with your choices (a different value shows in the accent colour). Pick a row, edit the value, then Insert Switch.") 13 'MutedBrush' -Wrap
+    $note = New-Tb (TL 'sw.note' "Advanced switches are KEY=value pairs separated by ';' (JAXE_ names only; BUNT_ in front means the same), applied last over everything else. Stock = what the launcher sets with every choice at its default; Active = what the next launch sets with your choices (a different value shows in the accent colour). Pick a row, edit the value, then Insert Switch.") 13 'MutedBrush' -Wrap
     $top = New-Stack
     $bar = New-Grid @('Auto', '*', 'Auto', 'Auto')
     $bar.Margin = '0,10,0,12'
@@ -11436,6 +11461,25 @@ $heroR.Child = $hwS
 [void]$heroG.Children.Add($heroIn)
 $uiHero.Child = $heroG
 [void]$pPlBody.Children.Add($uiHero)
+# What the player has to know before Play: a line under the card at the top, with a button if there is something to do.
+function New-PlayNotice($button) {
+    $card = New-Object Windows.Controls.Border; $card.CornerRadius = 7; $card.Padding = '14,10'; $card.Margin = '0,8,0,0'; $card.Visibility = 'Collapsed'
+    Res $card 'Background' 'WarnSoftBrush'
+    $row = New-Grid @('Auto', '*', 'Auto')
+    $mark = New-Glyph 'E946' 13 'WarnBrush'; $mark.Margin = '0,0,10,0'
+    $text = New-Tb '' 13 'TextBrush' -Wrap; $text.VerticalAlignment = 'Center'
+    [void](Add-Kids $row @($mark, (Set-Cell $text 1)))
+    if ($button) { $button.Margin = '10,0,0,0'; [void]$row.Children.Add((Set-Cell $button 2)) }
+    $card.Child = $row
+    $card | Add-Member -NotePropertyName TextTb -NotePropertyValue $text
+    [void]$pPlBody.Children.Add($card)
+    $card
+}
+if ($UnheardSwitches) {
+    $unheardNotice = New-PlayNotice
+    Reg-T $unheardNotice.TextTb 'msg.switchTwice' 'Set under both names: {0}. The value of the JAXE_ name counts. Remove one of the two.' '' 'Text' { param($v) $v -f ($UnheardSwitches -join ', ') }
+    $unheardNotice.Visibility = 'Visible'
+}
 
 # Derive this display from the resolved launch, including explicit overrides.
 # A saved choice or a hardware threshold alone cannot activate the badge.
@@ -12220,7 +12264,7 @@ function Restore-ProfileSlot($num) {
 }
 
 # =============================== Graphics, Detail, System ===============================
-$pGr = New-UiPage 'Graphics' "Profile lets Jaxe choose settings for your PC. Point at a setting to see the value." 'E7F4' $true
+$pGr = New-UiPage 'Graphics' "Profile lets BUNT choose settings for your PC. Point at a setting to see the value." 'E7F4' $true
 $sec = New-UiSection $pGr 'Picture'
 Add-Choice $sec 'Automatic profiles' 'ProfileRules' @('Classic', 'Updated') -Combo
 Add-Choice $sec 'Console profile' 'Console' @('Profile', 'Series X', 'Series S', 'PS5 Pro')
@@ -12252,7 +12296,7 @@ Add-Choice $sec 'AMD crash fix' 'CrashFix' @('Auto', 'On (all AMD cards)', 'Off'
 Add-Choice $sec 'Indirect mesh dispatch guard' 'MeshGuard' @('Profile', 'Auto', 'On', 'Off')
 Add-Choice $sec 'Engine' 'Engine' @('Auto', 'Newest', 'RX 6000 build')
 
-$pDe = New-UiPage 'Detail' "Profile picks a value for each setting. Point at a setting to see what Jaxe chose." 'E790' $true
+$pDe = New-UiPage 'Detail' "Profile picks a value for each setting. Point at a setting to see what BUNT chose." 'E790' $true
 $sec = New-UiSection $pDe 'Textures and world'
 Add-Choice $sec 'Textures' 'D_texture_detail' @('Profile', ($Star + 'full'), '1 level down', '2 levels down')
 Add-Choice $sec 'Texture streaming' 'D_texture_streaming_quality' @('Profile', 'low', 'medium', 'high')
@@ -12321,8 +12365,8 @@ $nrStatusStack = New-Stack
 $nrTopRow = New-Grid @('*', 'Auto')
 $nrStTitle = New-Tb 'AMD-NR Packages & Runtimes' 16 'TextBrush' 'SemiBold'; $nrStTitle.FontFamily = Sty 'Display'
 Reg-T $nrStTitle 'nr.cardTitle' 'AMD-NR Packages & Runtimes'
-$nrStSub = New-Tb "Downloaded on demand into amdnr\ (not bundled in the jaxe zip). Offline single-player only." 12.5 'MutedBrush' -Wrap; $nrStSub.Margin = '0,3,0,0'
-Reg-T $nrStSub 'nr.cardSub' "Downloaded on demand into amdnr\ (not bundled in the jaxe zip). Offline single-player only."
+$nrStSub = New-Tb "Downloaded on demand into amdnr\ (not bundled with BUNT). Offline single-player only." 12.5 'MutedBrush' -Wrap; $nrStSub.Margin = '0,3,0,0'
+Reg-T $nrStSub 'nr.cardSub' "Downloaded on demand into amdnr\ (not bundled with BUNT). Offline single-player only."
 $nrStHead = Add-Kids (New-Stack) @($nrStTitle, $nrStSub)
 $nrPopupBtn = New-Btn 'Download missing...' 'BtnAccent' 'E896'; $nrPopupBtn.VerticalAlignment = 'Center'
 Reg-T $nrPopupBtn.Label 'nr.dlMissing' 'Download missing...'
@@ -12727,7 +12771,12 @@ $xtCopy.Add_Click({ Show-Toast (Copy-ExtraSwitches) 'E8C8' })
 [void](Add-Kids $exP @($xt, $xtBtn, $xtCopy))
 Add-RowControl $exRec $exP
 $exRec.Ctl = $xt
-$xt.Add_TextChanged({ Invoke-RowChanged 'Extra' })
+$xt.Add_TextChanged({
+    # Both names have the same length: what is being typed stays where it is.
+    $named = Get-UserSwitches $xt.Text -Typing
+    if ($named -cne $xt.Text) { $at = $xt.SelectionStart; $xt.Text = $named; $xt.SelectionStart = $at; return }
+    Invoke-RowChanged 'Extra'
+})
 
 # Reset tab (Graphics, Detail, System), and on System the Controls and Switches references.
 function Reset-Tab($pg) {
@@ -14182,7 +14231,7 @@ function Clear-Desc {
     $t = New-Tb (TL 'ui.helpTitle' 'Settings help') 19 'TextBrush' 'SemiBold'; $t.FontFamily = Sty 'Display'; $t.Margin = '0,18,0,0'
     $d = New-Tb (TL 'ui.helpIdle' 'Point at any setting to see what it does, what it is set to and what it was by default.') 13.5 'MutedBrush' -Wrap; $d.Margin = '0,8,0,0'; $d.LineHeight = 21
     $tips = New-Stack; $tips.Margin = '0,26,0,0'
-    foreach ($tp in @(@('E8FB', (TL 'ui.tipProfile' "Profile lets Jaxe choose a value for each setting. Game default means the game chooses.")),
+    foreach ($tp in @(@('E8FB', (TL 'ui.tipProfile' "Profile lets BUNT choose a value for each setting. Game default means the game chooses.")),
             @('E91F', (TL 'ui.tipDot' 'A dot next to a setting means it differs from the default; the tabs count them.')),
             @('E721', (TL 'ui.tipSearch' 'Ctrl+F searches every setting, tool and fix at once.')))) {
         $g = New-Grid @('Auto', '*'); $g.Margin = '0,0,0,14'

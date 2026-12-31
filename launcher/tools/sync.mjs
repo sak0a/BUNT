@@ -45,7 +45,7 @@ function format(value, indent = "") {
 const withoutIt = {
   "help.AmdNrInterleave": (text) => text.replace(" in Native Mochi", ""),
   "help.AmdNrWorkingScale": (text) => text.replace(" Auto uses 100% in Native Mochi.", ""),
-  "help.AmdNrQuickNr": (text) => text.replace(" Native Mochi runs directly in Jaxe on RX 7000 and 9000.", "").replace("Both cost", "It costs"),
+  "help.AmdNrQuickNr": (text) => text.replace(" Native Mochi runs directly in BUNT on RX 7000 and 9000.", "").replace("Both cost", "It costs"),
 };
 
 /** Without the choice, without its own texts, and without what the other texts say about it. A translation that does goes. */

@@ -72,7 +72,7 @@ pub fn action(ctx: &Arc<Ctx>, name: &str, _: Value) -> Reply {
 fn export_settings(ctx: &Ctx) -> Reply {
     let picked = ctx.pick(Pick {
         what: Picked::Save,
-        filter: Some(("jaxe settings", &["jaxe.ini"])),
+        filter: Some(("BUNT settings", &["jaxe.ini"])),
         name: Some("my-settings.jaxe.ini".to_owned()),
         ..Pick::default()
     });
@@ -87,7 +87,7 @@ fn export_settings(ctx: &Ctx) -> Reply {
 fn import_settings(ctx: &Ctx, ui: &dyn Ui) -> Done<Text> {
     let path = ui
         .pick(Pick {
-            filter: Some(("jaxe settings", &["jaxe.ini", "ini"])),
+            filter: Some(("BUNT settings", &["jaxe.ini", "ini"])),
             ..Pick::default()
         })
         .ok_or(Stop::Cancelled)?;

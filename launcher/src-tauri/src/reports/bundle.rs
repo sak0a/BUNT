@@ -164,7 +164,7 @@ impl Bundle<'_> {
         let number = u32::from_le_bytes(number) >> 1;
         let zip = Zip(self
             .temp
-            .join(format!("jaxe-logs-{}-{number}.zip", stamp())));
+            .join(format!("BUNT-logs-{}-{number}.zip", stamp())));
         let file = File::create_new(&zip.0)?;
         self.fill(file, &choice, size, session, stopped)?;
         Ok(Some(zip))

@@ -108,7 +108,7 @@ const OLD: &str = "\u{feff}; my settings\r\n\
     Profile=Ultra\r\nConsole=Series X Ultra\r\nResolution=3440x1440 (21:9)\r\nprofilerules=updated\r\n\
     D_reflection_quality=★ Ultra\r\nD_volumetrics_quality=ultra\r\nD_global_illumination_quality=ULTRA\r\n\
     D_lens_flare_intensity=ultraviolet\r\nFlickerProtection=Sometimes\r\nLanguage=Español (Spanish)\r\n\
-    Extra=JAXE_A=1;;JAXE_INPUT_SCRIPT=a:1;JAXE_B=x=y; \r\nShowUltraPill=On\r\nSmoothOnce=3\r\n\
+    Extra=JAXE_A=1;;JAXE_INPUT_SCRIPT=a:1;JAXE_B=x=y; ; bunt_c=4\r\nShowUltraPill=On\r\nSmoothOnce=3\r\n\
     Theme=Gold\r\nTHEME=Midnight\r\nGameDir=D:\\Games\\Título\r\nTesterKey=jxt_not_a_real_key\r\n\
     FutureSetting=keep me\r\nA line of text\r\n =nothing\r\nStreamBudget=1650\r\n";
 
@@ -133,7 +133,7 @@ fn an_old_file_is_read_alike() {
     assert_eq!(get("D_reflection_quality"), Some("ultra"));
     assert_eq!(get("D_volumetrics_quality"), Some("high"));
     assert_eq!(get("Language"), Some("Español"));
-    assert_eq!(get("Extra"), Some("JAXE_A=1;JAXE_B=x=y; "));
+    assert_eq!(get("Extra"), Some("JAXE_A=1;JAXE_B=x=y; ; JAXE_C=4"));
     assert_eq!(get("Theme"), Some("Midnight"));
 }
 

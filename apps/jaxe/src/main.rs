@@ -330,7 +330,12 @@ fn launch_defaults(command: &Command) {
 
 fn main() -> Result<()> {
     allocator::hold_defaults();
+    // Before anything reads a switch.
+    let unheard = jaxe_core::own_names::adopt();
     jaxe_core::logging::init();
+    if !unheard.is_empty() {
+        tracing::warn!(names = %unheard.join(", "), "switches given twice: the value of JAXE_... counts");
+    }
     // Before any library or thread of ours takes the low 4 GiB: the title's
     // 32-bit memory needs nearly all of it (`jaxe_hle::reserve_low_bank`).
     jaxe_hle::reserve_low_bank();

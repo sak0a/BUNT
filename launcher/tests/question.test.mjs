@@ -63,7 +63,7 @@ test("Kerosene's newest release is only taken after a yes, and an arrow key alon
     named(answer).dispatchEvent(new Event("click"));
     await later();
     assert.deepEqual(edits, expected);
-    assert.equal(shows(), "Jaxe managed", "the row shows what is saved");
+    assert.equal(shows(), "Managed by BUNT", "the row shows what is saved");
   }
 });
 

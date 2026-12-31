@@ -714,7 +714,7 @@ mod sampler {
             let used = s.total - available;
             let game = s.resident.filter(|&n| n <= used);
             let summary = match (compact, game) {
-                (true, Some(n)) => format!("RAM  Jaxe {} GB", amount(gb(n))),
+                (true, Some(n)) => format!("RAM  BUNT {} GB", amount(gb(n))),
                 _ => format!("RAM {}/{} GB", amount(gb(used)), amount(gb(s.total))),
             };
             let left = format!("{} GB {}", amount(gb(available)), text("perf.ram_avail"));
@@ -735,7 +735,7 @@ mod sampler {
                 rows.push(Row {
                     band: Band::Plain,
                     spans: vec![
-                        span(0, format!("Jaxe {} GB", amount(gb(game))), Tone::Rgb(GAME)),
+                        span(0, format!("BUNT {} GB", amount(gb(game))), Tone::Rgb(GAME)),
                         right(
                             format!("{} {} GB", text("perf.ram_other"), amount(gb(used - game))),
                             Tone::Rgb(OTHER_RAM),
@@ -744,7 +744,7 @@ mod sampler {
                 });
             }
         } else if let Some(game) = s.resident {
-            rows.push(line("RAM  Jaxe", format!("{:.1} GB", gb(game)), VALUE));
+            rows.push(line("RAM  BUNT", format!("{:.1} GB", gb(game)), VALUE));
         }
         if !compact && let Some((used, limit)) = s.commit_mib.filter(|&(_, limit)| limit > 0) {
             let value = |mib: usize| amount(mib as f64 / 1024.0);
@@ -1589,7 +1589,7 @@ mod sampler {
                 let release = std::env::var("JAXE_RELEASE").unwrap_or_default();
                 rows.push(Row {
                     band: Band::Plain,
-                    spans: vec![span(0, "JAXE", Tone::Heading), right(release.trim(), Tone::Dim)],
+                    spans: vec![span(0, "BUNT", Tone::Heading), right(release.trim(), Tone::Dim)],
                 });
             }
             // The rate, large, the sizes it is drawn at, and the frame time over its graph.

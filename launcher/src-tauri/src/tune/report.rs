@@ -533,7 +533,7 @@ fn count(value: usize) -> String {
 
 /// `report.txt`, in English: it is read by people who help.
 pub fn text(report: &Report) -> String {
-    let mut lines = vec!["jaxe benchmark report".to_owned()];
+    let mut lines = vec!["BUNT benchmark report".to_owned()];
     let mut add = |line: String| lines.push(line);
     // An older folder does not say when it was scored.
     let made = Some(&report.made).filter(|made| !made.is_empty());

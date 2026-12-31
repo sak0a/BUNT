@@ -29,7 +29,7 @@ def fingerprint():
             digest.update(hashlib.sha256((ROOT / os.fsdecode(path)).read_bytes()).digest())
     digest.update(subprocess.check_output(["rustc", "-Vv"], cwd=ROOT))
     for key, value in sorted(os.environ.items()):
-        if key.startswith(("JAXE_", "RUST", "CARGO_")):
+        if key.startswith(("JAXE_", "BUNT_", "RUST", "CARGO_")):
             digest.update((key + "=" + value + "\0").encode())
     return digest.hexdigest()
 

@@ -106,6 +106,16 @@ fn a_wrong_level_for_assistants_is_told_in_the_console_and_on_standard_error() {
 }
 
 #[test]
+fn a_switch_under_both_names_is_said_on_standard_error() {
+    let install = Install::new("twice");
+    let both = "set BUNT_VSYNC=1&set JAXE_VSYNC=0";
+    let line = format!("{both}&.\\BUNT.exe -NoGui -PreviewLaunch 2> why.txt > nul");
+    assert!(install.cmd(&line).status.success());
+    let why = fs::read_to_string(install.dir.join("why.txt")).unwrap();
+    assert!(why.contains("Set under both names: BUNT_VSYNC."), "{why:?}");
+}
+
+#[test]
 fn what_is_sent_to_nul_does_not_show_in_the_console() {
     let install = Install::new("nul");
     // To the console first, which shows that it would be seen there.

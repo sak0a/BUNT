@@ -130,5 +130,5 @@ if (!$timedOut -and $csv) { $out += "perf log: $($csv.FullName)" }
 $out | Set-Content -LiteralPath (Join-Path $Dir 'result.txt') -Encoding UTF8
 if (-not $Quiet) {
     Add-Type -AssemblyName PresentationFramework
-    [void][Windows.MessageBox]::Show(($out -join "`n`n"), 'jaxe benchmark result')
+    [void][Windows.MessageBox]::Show(($out -join "`n`n"), 'BUNT benchmark result')
 }
