@@ -244,7 +244,8 @@ pub fn run(
     let _pad_release = PadReleaseGuard;
     // Which processors title threads run on, before anything starts one.
     jaxe_hle::modules::placement::start();
-    // Vignette off by default: its values made neutral around the post-processing build (game build 1.0.2.1).
+    // Vignette and film grain where they are turned off: their values made neutral around the post-processing build
+    // (game build 1.0.2.1).
     jaxe_hle::screenfx::from_env();
     // SAFETY: the mapped, bound image; no title thread runs yet.
     unsafe { jaxe_hle::screenfx::install(&hash, image.base()) };

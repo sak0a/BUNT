@@ -130,6 +130,11 @@ try {
         $play.Extra = 'JAXE_DOF=on'
         if ((Get-Launch $hw $play -ForGame:$forGame).Env.JAXE_DOF -ne 'on') { throw "Depth of field Off beat the Advanced override (Play: $forGame)" }
     }
+    # The vignette too. It is the game's own until it is turned off.
+    $play.Extra = ''
+    if ((Get-Launch $hw $play).Env.JAXE_VIGNETTE -ne 'on') { throw 'Play lost the vignette of the game' }
+    $play.Vignette = 'Off'
+    if ((Get-Launch $hw $play).Env.JAXE_VIGNETTE -ne 'off') { throw 'Vignette Off was not sent' }
     $bench.Mods = 'On'
     $bench.Extra = 'JAXE_NO_MODS=0'
     if ((Get-Launch $hw $bench).Env.JAXE_NO_MODS -ne '1') { throw 'Scored drive inherited Play mods' }

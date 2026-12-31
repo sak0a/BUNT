@@ -333,10 +333,9 @@ impl Draft<'_> {
         let release = fs::read_to_string(self.install.root.join("version.txt")).unwrap_or_default();
         let release = release.trim_start_matches('\u{feff}').trim().to_owned();
         e.set("JAXE_RELEASE", &release);
-        if s.on("Vignette") {
-            e.set("JAXE_VIGNETTE", "on");
-        }
-        // Sent both ways: the engine keeps the title's when it is missing.
+        // Both sent both ways: the engine keeps the title's when one is missing.
+        let vignette = if s.on("Vignette") { "on" } else { "off" };
+        e.set("JAXE_VIGNETTE", vignette);
         let depth = if s.on("DepthOfField") { "on" } else { "off" };
         e.set("JAXE_DOF", depth);
         if self.card.rx5000_auto && !self.extra.contains("JAXE_SHADER_REPLACE") {

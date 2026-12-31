@@ -4,9 +4,14 @@
     "help.AddAutoUpdate",
     "help.AddLeonida",
     "help.AddProne",
+    "help.Vignette",
     "sw.JAXE_ASTRA_RETICLE_RELAY",
     "sw.JAXE_MOTION_DENOISE",
+    "sw.JAXE_VIGNETTE",
     "tooldesc.Get Custom Radio"
   ],
-  "tr": []
+  "tr": [
+    "help.Vignette",
+    "sw.JAXE_VIGNETTE"
+  ]
 }

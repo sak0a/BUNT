@@ -841,6 +841,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_TEST_TURNS_CHILD` | [tests.rs](../crates/jaxe-gpu/src/turns/tests.rs) |
 | `JAXE_TEST_USAGE_RETRY` | [created.rs](../crates/jaxe-gpu/src/pipeline/created.rs) |
 | `JAXE_TEST_VENDOR` | [fog_reconstruction.rs](../crates/jaxe-shader/tests/fog_reconstruction.rs) |
+| `JAXE_TEST_VIGNETTE` | [screenfx.rs](../crates/jaxe-hle/src/screenfx.rs) |
 | `JAXE_TEST_VRAM_GB` | [cardmem.rs](../crates/jaxe-gpu/src/cardmem.rs), [auto.rs](../crates/jaxe-gpu/src/cardmem/auto.rs), [pager.rs](../crates/jaxe-gpu/src/pager.rs), [paging.rs](../crates/jaxe-gpu/src/paging.rs), [texheap.rs](../crates/jaxe-gpu/src/texheap.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_TEST_WAITS` | [tests.rs](../crates/jaxe-gpu/src/titlewaits/tests.rs) |
 | `JAXE_TEST_WC_CHILD` | [hooks.rs](../apps/jaxe/src/hooks.rs) |

@@ -1477,10 +1477,10 @@ fn read_with_filter(dir: &Path, filter: Option<&str>) -> Result<(Files, bool), S
     let (interfaces, paths): (Vec<PathBuf>, Vec<PathBuf>) = paths
         .into_iter()
         .partition(|p| p.extension().is_some_and(|e| e == "interface"));
-    // `JAXE_VIGNETTE=on`: the vignette is off by default (the final pass's replacement draws none); its variant
-    // with the title's vignette is in `vignette\` beside it and is read in its place.
+    // The final pass's replacement draws no vignette; its variant with the title's is in `vignette\` beside it
+    // and is read in its place unless `JAXE_VIGNETTE` is off.
     let soft_bloom = std::env::var("JAXE_SOFT_BLOOM").as_deref() == Ok("1");
-    let vignette = std::env::var("JAXE_VIGNETTE").is_ok_and(|v| v == "on" || v == "1");
+    let vignette = vignette(std::env::var("JAXE_VIGNETTE").ok().as_deref());
     for path in paths {
         let path = match path.file_name() {
             Some(name)
@@ -1765,6 +1765,18 @@ fn read_with_filter(dir: &Path, filter: Option<&str>) -> Result<(Files, bool), S
         "shader replacements: folder read"
     );
     Ok((files, lit_atlas))
+}
+
+/// Whether the title's vignette is drawn, by the value of `JAXE_VIGNETTE`: all but `off` and `0` keep it
+/// (`jaxe_hle::screenfx` reads it for the title's own pass).
+fn vignette(value: Option<&str>) -> bool {
+    !value.is_some_and(|v| v.trim() == "0" || v.trim().eq_ignore_ascii_case("off"))
+}
+
+#[test]
+fn the_final_pass_has_the_titles_vignette_unless_it_is_turned_off() {
+    assert!(vignette(None) && vignette(Some("on")) && vignette(Some("1")));
+    assert!(!vignette(Some("0")) && !vignette(Some(" Off ")));
 }
 
 /// The (hash, stage name, stage) a file of the folder is for, by its name:
