@@ -718,6 +718,27 @@ impl Lit {
         ]
     }
 
+    /// Numbers of `ours`, those of a group with one and those of a block, that none of `launches` has in
+    /// the same place.
+    pub fn unheard(&self, launches: &[Vec<Vec<u8>>], ours: &[Vec<u8>]) -> usize {
+        let launches: Vec<_> = launches.iter().map(|out| self.told(out)).collect();
+        let mut unheard = 0;
+        for (n, tile) in self.told(ours).tiles.iter().enumerate() {
+            let same = launches.iter().map(|told| &told.tiles[n]);
+            unheard += match tile {
+                Tile::Block(own) => (0..own.len())
+                    .filter(|&i| {
+                        !same
+                            .clone()
+                            .any(|t| matches!(t, Tile::Block(block) if block[i] == own[i]))
+                    })
+                    .count(),
+                _ => usize::from(!same.clone().any(|t| t == tile)),
+            };
+        }
+        unheard
+    }
+
     /// Tiles with one number, with a block, and entries of the two lists: that a scene has some.
     pub fn found(&self, out: &[Vec<u8>]) -> [usize; 4] {
         let told = self.told(out);
