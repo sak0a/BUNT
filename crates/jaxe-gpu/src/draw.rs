@@ -590,6 +590,13 @@ struct RootCache {
 }
 
 impl RootCache {
+    /// Emptied because a change of a copy was told, and for nothing else: what was dropped.
+    fn dropped_by(&self, now: &(u64, (u64, u64), u64, u64, usize)) -> Option<usize> {
+        let was = &self.key;
+        let change_alone = (was.0, was.1, was.3, was.4) == (now.0, now.1, now.3, now.4) && was.2 != now.2;
+        change_alone.then(|| self.slots.iter().flatten().flatten().filter(|r| r.valid).count())
+    }
+
     fn clear(&mut self) {
         self.key = (0, (0, 0), 0, 0, 0);
         for side in &mut self.slots {
@@ -604,6 +611,11 @@ impl RootCache {
     #[inline]
     fn sync(&mut self, key: (u64, (u64, u64), u64, u64, usize)) {
         if self.key != key {
+            if tracing::enabled!(tracing::Level::DEBUG)
+                && let Some(dropped) = self.dropped_by(&key)
+            {
+                note_dropped(1, dropped);
+            }
             self.clear();
             self.key = key;
         }
@@ -629,6 +641,81 @@ impl RootCache {
             valid: true,
         };
     }
+}
+
+/// What lists forgot within a frame because a change of some copy was told
+/// (`crate::descriptor::stage::changed`), whether or not it met what they kept: for their found
+/// copies ([`MemoSlots`]), their root cache and their vertex and index buffers, how often a list
+/// did and the answers it dropped. Counted for the log's debug lines only.
+pub(crate) static DROPPED_BY_CHANGE: [[AtomicU64; 2]; 3] = [const { [const { AtomicU64::new(0) }; 2] }; 3];
+
+fn note_dropped(what: usize, answers: usize) {
+    if answers != 0 && tracing::enabled!(tracing::Level::DEBUG) {
+        DROPPED_BY_CHANGE[what][0].fetch_add(1, Ordering::Relaxed);
+        DROPPED_BY_CHANGE[what][1].fetch_add(answers as u64, Ordering::Relaxed);
+    }
+}
+
+/// What a list forgets is counted where a change of some copy made it, in the same frame and the
+/// same list, and not where the frame or the list itself moved on.
+#[test]
+fn what_a_list_forgets_for_a_change_of_a_copy_is_counted() {
+    if crate::host::test_card::apart_with(&[("JAXE_LOG", "debug")]) {
+        return;
+    }
+    jaxe_core::logging::init();
+    let counted = || DROPPED_BY_CHANGE.each_ref().map(|c| c.each_ref().map(|n| n.swap(0, Ordering::Relaxed)));
+    let mut roots = RootCache::default();
+    let fill = |roots: &mut RootCache, key| {
+        roots.sync(key);
+        roots.put(false, 3, 0, 4096, 64, 1);
+        roots.put(true, 1, 2, 8192, 64, 2);
+    };
+    fill(&mut roots, (7, (1, 1), 10, 5, 2));
+    fill(&mut roots, (7, (1, 1), 10, 5, 2));
+    assert_eq!(counted(), [[0; 2]; 3]);
+    // Another count of changes alone; then another frame alone, and each other part together with it.
+    fill(&mut roots, (7, (1, 1), 11, 5, 2));
+    assert_eq!(counted(), [[0; 2], [1, 2], [0; 2]]);
+    for key in [
+        (7, (1, 1), 11, 6, 2),
+        (7, (1, 1), 12, 7, 2),
+        (8, (1, 1), 13, 7, 2),
+        (8, (1, 2), 14, 7, 2),
+        (8, (1, 2), 15, 7, 3),
+    ] {
+        fill(&mut roots, key);
+        assert_eq!(counted(), [[0; 2]; 3], "{key:?}");
+    }
+    // A draw's buffers: the refreshes, the changes, the frame, the slots.
+    let was = ((1, 1), 10, 5, 3);
+    assert!(by_change(Some(was), ((1, 1), 11, 5, 3)) && !by_change(None, was) && !by_change(Some(was), was));
+    for now in [((1, 2), 11, 5, 3), ((1, 1), 11, 6, 3), ((1, 1), 11, 5, 7), ((1, 1), 10, 5, 7)] {
+        assert!(!by_change(Some(was), now), "{now:?}");
+    }
+    // The found copies, through the ask itself.
+    let mut memo = MemoSlots::default();
+    let copy = std::sync::Arc::new(crate::shadow::Shadow::without_a_card(1 << 20, 4096));
+    std::mem::forget(copy.clone());
+    let keep = |memo: &mut MemoSlots| {
+        memo.slots.resize_with(MEMO_SLOTS, || None);
+        for i in [3, 9, 11] {
+            memo.slots[i] = Some((1 << 20, 64 + i as u64, copy.clone(), 1));
+            memo.used_idx.push(i as u16);
+        }
+        memo.filled = 3;
+        (memo.seq, memo.frame) = (crate::descriptor::stage::seq(), crate::frame::current());
+    };
+    keep(&mut memo);
+    assert!(memo.find_ref(1 << 40, 4, Asker::Vertex).is_none());
+    assert_eq!((counted(), memo.filled), ([[0; 2]; 3], 3));
+    crate::descriptor::stage::changed(1 << 30, (1 << 30) + 1);
+    assert!(memo.find_ref(1 << 40, 4, Asker::Vertex).is_none());
+    assert_eq!((counted(), memo.filled), ([[1, 3], [0; 2], [0; 2]], 0));
+    keep(&mut memo);
+    crate::frame::pass_for_test(1);
+    assert!(memo.find_ref(1 << 40, 4, Asker::Vertex).is_none());
+    assert_eq!((counted(), memo.filled), ([[0; 2]; 3], 0));
 }
 
 /// What one title list has set, and what its host list was last given.
@@ -806,6 +893,12 @@ pub(crate) struct State {
 /// found at (as [`Memo`] keeps its answers), and the pipeline's vertex slots
 /// (0 for the index buffer).
 type InputKey = ((u64, u64), u64, u64, u32);
+
+/// Whether what stood for `was` falls for `now` because a change of a copy was told, and for
+/// nothing else ([`DROPPED_BY_CHANGE`]).
+fn by_change(was: Option<InputKey>, now: InputKey) -> bool {
+    was.is_some_and(|was| (was.0, was.2, was.3) == (now.0, now.2, now.3) && was.1 != now.1)
+}
 
 /// The host resource of a view made at a single slot of a list's own
 /// ([`State::held`]).
@@ -1062,6 +1155,9 @@ impl MemoSlots {
         let seq = crate::descriptor::stage::seq();
         let frame = crate::frame::current();
         if seq != self.seq || frame != self.frame {
+            if frame == self.frame {
+                note_dropped(0, self.filled);
+            }
             self.clear();
             self.seq = seq;
             self.frame = frame;
@@ -2586,6 +2682,9 @@ fn record_sweep_overlap(observed: u64, frame: u64) {
 pub(crate) static HEAP_BUFFER_MICROS: AtomicU64 = AtomicU64::new(0);
 /// Buffer views the pass looked at, and the host copies it refreshed.
 pub(crate) static HEAP_PASS_VIEWS: [AtomicU64; 2] = [const { AtomicU64::new(0) }; 2];
+/// The passes that made the set of copies anew which the lists hold ([`Picks::publish`]): a copy
+/// came or went, or its span changed.
+pub(crate) static HEAP_SETS_ANEW: AtomicU64 = AtomicU64::new(0);
 /// Of the views looked at, by what named them: the slot was written; a
 /// release ended its view; the host copies of its memory changed; a pass
 /// over every slot (a heap's first, or after more releases or changes than
@@ -3086,6 +3185,7 @@ impl Picks {
     /// [`Picks::publish`] with `JAXE_PICKS_KEPT`: made again only as far as `spans` changed.
     fn publish_kept(kept: &mut KeptSpans, spans: &crate::host::FastMap<usize, Span>) -> PublishedSpans {
         if !kept.changed.is_empty() {
+            HEAP_SETS_ANEW.fetch_add(1, Ordering::Relaxed);
             let (changed, gone) = (std::mem::take(&mut kept.changed), std::mem::take(&mut kept.gone));
             let all = || spans.values().map(|s| &s.shadow).filter(|s| s.only_held()).cloned().collect();
             let is_in = |key| spans.contains_key(&key);
@@ -3150,6 +3250,7 @@ impl Picks {
             return Self::publish_kept(kept, &self.spans);
         }
         if self.spans_dirty || self.published.is_none() {
+            HEAP_SETS_ANEW.fetch_add(1, Ordering::Relaxed);
             let (owned, unowned): (Vec<_>, Vec<_>) = self
                 .spans
                 .values()
@@ -4976,6 +5077,10 @@ impl State {
         let index_key = (at.0, at.1, at.2, 0);
         let vertex_stands = self.input_vertex == Some(vertex_key);
         let index_stands = !indexed || self.input_index == Some(index_key);
+        if !(vertex_stands && index_stands) {
+            let vertex = usize::from(by_change(self.input_vertex, vertex_key)) * slots.count_ones() as usize;
+            note_dropped(2, vertex + usize::from(indexed && by_change(self.input_index, index_key)));
+        }
         // What stands: its copies' use noted.
         for (index, shadow, address, len) in &self.input_copies {
             let (stands, who) = if *index {
