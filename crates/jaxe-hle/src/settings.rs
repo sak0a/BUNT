@@ -1406,7 +1406,11 @@ pub unsafe fn asking(manager: usize) {
         let vtable = *(manager as *const usize);
         let set: extern "system" fn(usize, usize) -> u8 =
             std::mem::transmute(*((vtable + m.set_slot) as *const usize));
-        set(manager, block as usize)
+        // A change of the restart list waits for the title's frame reset: the
+        // render thread asks for it, not this one.
+        jaxe_gpu::dlss::handing_over(manager + m.restart_flag_at, || {
+            set(manager, block as usize)
+        })
     };
     #[cfg(feature = "diagnostics")]
     count::given(changed & 1 != 0);

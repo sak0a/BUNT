@@ -15,6 +15,15 @@
 //! `pack\shared_minigame000` were on an SSD: it seems that the title goes on
 //! before they are there, as it never does on a console. The report says so.
 //!
+//! Another is in the mission "Fully Catered". As the scene at the delivery
+//! begins, script 0xa06a51d6 calls a method of an object that is not there
+//! (`title+0x3DE5CEA`). Five players met it with five ports, on both console
+//! profiles. A port that answered the call with 0 found that the scene never
+//! came and the mission did not end, so nothing is answered here: the report
+//! says what helped one of them. A call on a missing object is at this
+//! address in every script, each with a cause of its own, so the report names
+//! the method too.
+//!
 //! How the interpreter keeps its frame, the mission's script and its two
 //! places are from skuza's VODKA (824373ff and 99fc71df, `script_guard.rs` and
 //! `script_report.rs`), after ka1qux (c1b11e4a and 14749f48, clancy-larp).
@@ -148,6 +157,18 @@ pub(crate) fn lets_go_of_nothing(
             .is_some_and(|code: [u8; 50]| code == LETS_GO[n])
 }
 
+/// Where a call reads the class of the object it is for: mov rdi, [r15]. The
+/// method's class and number and how many values go in, the object first, are
+/// in rbx, rbp and r14.
+const CALL: usize = 0x3DE_5CEA;
+
+/// The call in the mission "Fully Catered".
+const CATERING: Place = Place {
+    program: 0xA06A_51D6,
+    offset: 0x1_1A29,
+};
+const CATERING_PLACE: &str = "  script: the mission \"Fully Catered\" stops here in this version of the game, in other ports too. One player got past it: load a save from before the mission in front of it, play that one again, save, close the game, start it and wait for the message. Copy your saves first.";
+
 const KNOWN_PLACE: &str = "  script: the game on the console in the mission \"Feng Shui\" began before its files were read, as from a hard disk. With the game's folder pack\\shared_minigame000 on an SSD players got past it.";
 
 /// For the report of a crash at `rva` of the title: which script it was in,
@@ -164,6 +185,15 @@ pub(crate) fn told(rva: usize, record: &EXCEPTION_RECORD, context: &CONTEXT) -> 
         let address = record.ExceptionInformation[1];
         if record.NumberParameters >= 2 && lets_go_of_nothing(rva, address, place, context) {
             lines.push(KNOWN_PLACE.into());
+        }
+        if rva == CALL && record.NumberParameters >= 2 && address == 0 && context.R15 == 0 {
+            let (class, method, values) = (context.Rbx as u32, context.Rbp as u32, context.R14);
+            lines.push(format!(
+                "  script: it called method {method} of class {class:#x} with {values} values on an object that is not there"
+            ));
+            if place == CATERING {
+                lines.push(CATERING_PLACE.into());
+            }
         }
     }
     lines
@@ -221,7 +251,7 @@ mod tests {
 
     #[test]
     fn a_crash_says_which_script_it_was() {
-        let report = |script: &Script, rva: usize, address: usize| {
+        let report_at = |script: &Script, rva: usize, address: usize, offset: usize, object| {
             // SAFETY: plain numbers.
             let (mut record, mut context) = unsafe {
                 (
@@ -237,9 +267,12 @@ mod tests {
             record.ExceptionInformation[1] = address;
             context.Rsp = frame.as_ptr() as u64;
             context.R13 = (script.thread.as_ptr() as usize + STACK) as u64;
-            context.Rsi = (script.code.as_ptr() as usize + READS) as u64;
+            context.Rsi = (script.code.as_ptr() as usize + offset) as u64;
+            (context.Rbx, context.Rbp, context.R14) = (0x7EEC, 8, 5);
+            context.R15 = object;
             told(rva, &record, &context)
         };
+        let report = |script: &Script, rva, address| report_at(script, rva, address, READS, 1);
         let mission = Script::of_the_mission();
         let said = report(&mission, VALUE, HANDLES[0]);
         assert_eq!(
@@ -254,5 +287,27 @@ mod tests {
             ["  script 0x00000007 at +0xb, called from 0x0badcafe at +0x3"]
         );
         assert!(report(&mission, 0x3DE_9BAB, HANDLES[0]).is_empty());
+
+        // A call on an object that is not there, in any script and in the one
+        // that is known for it.
+        let called = "  script: it called method 8 of class 0x7eec with 5 values on an object that is not there";
+        let other = Script::new(7, &[0; 64]);
+        assert_eq!(report_at(&other, CALL, 0, READS, 0)[1..], [called]);
+        let catering = Script::new(CATERING.program, &[0; 0x1_2000]);
+        let said = report_at(&catering, CALL, 0, CATERING.offset, 0);
+        assert!(
+            said[0].starts_with("  script 0xa06a51d6 at +0x11a29,"),
+            "{said:?}"
+        );
+        assert_eq!(said[1..], [called, CATERING_PLACE]);
+        // Another call of its, and a read through an object that is there.
+        assert_eq!(
+            report_at(&catering, CALL, 0, CATERING.offset + 8, 0)[1..],
+            [called]
+        );
+        assert_eq!(
+            report_at(&catering, CALL, 0x10, CATERING.offset, 0x10).len(),
+            1
+        );
     }
 }

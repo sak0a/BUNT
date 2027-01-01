@@ -663,6 +663,8 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_REPLAY_SCENE` | [benchfly.rs](../crates/jaxe-hle/src/benchfly.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_REPORT_URL` | [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_RESET_AT_S` | [menu.rs](../crates/jaxe-hle/src/settings/menu.rs) |
+| `JAXE_RESET_HANDOVER` | [dlss.rs](../crates/jaxe-gpu/src/dlss.rs) |
+| `JAXE_RESET_PASS_GUARD` | [reset_pass.rs](../crates/jaxe-loader/src/guards/reset_pass.rs) |
 | `JAXE_RESIDENCY_PRIORITY` | [residency.rs](../crates/jaxe-gpu/src/residency.rs) |
 | `JAXE_RESIDENCY_TUNE` | [residency.rs](../crates/jaxe-gpu/src/residency.rs) |
 | `JAXE_RESOLUTION` | [settings.rs](../crates/jaxe-game/src/settings.rs), [dxgi.rs](../crates/jaxe-gpu/src/dxgi.rs), [settings.rs](../crates/jaxe-hle/src/settings.rs), [menu.rs](../crates/jaxe-hle/src/settings/menu.rs), [jaxe.ps1](../release/jaxe.ps1) |
@@ -731,6 +733,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_SHADOW_AVX512` | [shadow.rs](../crates/jaxe-gpu/src/shadow.rs) |
 | `JAXE_SHADOW_CASCADES` | [shadows.rs](../apps/jaxe/src/run/shadows.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_SHADOW_DISTANCE` | [shadows.rs](../apps/jaxe/src/run/shadows.rs), [jaxe.ps1](../release/jaxe.ps1) |
+| `JAXE_SHADOW_GROUP_GUARD` | [shadow_group.rs](../crates/jaxe-loader/src/guards/shadow_group.rs) |
 | `JAXE_SHARPENING` | [settings.rs](../crates/jaxe-game/src/settings.rs) |
 | `JAXE_SIGNED_GUIDE` | [reflection.rs](../crates/jaxe-gpu/src/reflection.rs) |
 | `JAXE_SIM_STEP` | [run.rs](../apps/jaxe/src/run.rs) |
@@ -831,6 +834,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_TEST_FSR_ADVICE_CHILD` | [frame_lab.rs](../crates/jaxe-gpu/src/frame_lab.rs) |
 | `JAXE_TEST_GATHER_CHILD` | [rx6000_gather.rs](../crates/jaxe-shader/tests/rx6000_gather.rs) |
 | `JAXE_TEST_GRAPHS` | [tree.rs](../crates/jaxe-shader/src/emit/bitcode/tree.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs) |
+| `JAXE_TEST_HANDOVER_CHILD` | [menu.rs](../crates/jaxe-hle/src/settings/menu.rs) |
 | `JAXE_TEST_HARDWARE_CHILD` | [threads.rs](../crates/jaxe-gpu/src/overlay/threads.rs) |
 | `JAXE_TEST_HELD` | [main.rs](../apps/jaxe/src/main.rs) |
 | `JAXE_TEST_HELD_OFFLINE` | [tests.rs](../crates/jaxe-gpu/src/pipeline/make/held/tests.rs) |

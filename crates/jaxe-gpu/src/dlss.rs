@@ -36,6 +36,8 @@
 //! builds the next frame, which is then recorded with pointers the reset
 //! freed (the cascade shadows' shader instance, for one). Raised on the
 //! render thread at its frame's begin, the request is there at the first test.
+//! The title's settings manager raises it on the update thread's side, for a
+//! change of ours too: there it is taken back and raised here ([`handing_over`]).
 //!
 //! NGX is called by function pointer from the driver's core library
 //! (`_nvngx.dll`), not linked: nothing of NVIDIA's is part of this program.
@@ -277,8 +279,60 @@ pub fn ask_reset() -> bool {
     can
 }
 
+/// The title's settings manager's byte "a change waits for the frame reset",
+/// once a change was handed over ([`handing_over`]); 0 before.
+static CHANGE_WAITS: AtomicUsize = AtomicUsize::new(0);
+
+/// Whether the render thread raises the request for the settings manager's
+/// changes too. `JAXE_RESET_HANDOVER=0` leaves it where the manager raises it.
+fn hands_over() -> bool {
+    static ON: OnceLock<bool> = OnceLock::new();
+    *ON.get_or_init(|| {
+        !std::env::var("JAXE_RESET_HANDOVER").is_ok_and(|v| {
+            ["0", "off", "false", "no"]
+                .iter()
+                .any(|off| v.trim().eq_ignore_ascii_case(off))
+        })
+    })
+}
+
+/// Calls `set`, which gives the title's settings manager a change on the
+/// update thread's side. For a change that needs the frame reset the manager
+/// keeps the change apart (`waits` is the address of its byte for that) and
+/// raises the request there and then. That request is taken back before the
+/// update thread goes on, and the render thread raises it as it begins a
+/// frame ([`render_frame_begins`]), as for a change of the upscaler: the
+/// reset then runs while the update thread waits, not beside the preparation
+/// of the next frame (module comment). Without the render thread's hook the
+/// title keeps its own way.
+///
+/// After LarpCity b8022984 (`larp-gpu/src/framereset.rs`, GPL-3.0-or-later).
+///
+/// # Safety
+/// `waits` is the address of a byte that stays mapped.
+pub unsafe fn handing_over<R>(waits: usize, set: impl FnOnce() -> R) -> R {
+    let request = RESET_REQUEST.load(Relaxed);
+    if request == 0 || !RENDER_THREAD.load(Relaxed) || !hands_over() {
+        return set();
+    }
+    // SAFETY: the title's global, as in `render_frame_begins`, and the
+    // caller's byte. The title's threads write both, so each is read once.
+    let up = |at: usize| unsafe { (at as *const u8).read_volatile() != 0 };
+    // First, so that a request taken back always has a frame that raises it.
+    CHANGE_WAITS.store(waits, Relaxed);
+    let before = up(request);
+    let result = set();
+    // One that was up already is somebody else's.
+    if !before && up(waits) && up(request) {
+        // SAFETY: as above, a byte the title only sets and tests.
+        unsafe { (request as *mut u8).write_volatile(0) };
+    }
+    result
+}
+
 /// The title's render thread begins a frame: while what is asked is not
-/// what the title was answered with, or a reset is asked for by itself, its
+/// what the title was answered with, a reset is asked for by itself, or the
+/// title's settings manager has a change that waits for one, its
 /// request for the frame reset is raised, here and on this thread so that the frame's end finds it at its
 /// first test (module comment), and at every frame until the reset has
 /// taken it.
@@ -286,8 +340,11 @@ pub fn render_frame_begins() {
     crate::freeze::i_am(crate::freeze::Role::Render);
     let request = RESET_REQUEST.load(Relaxed);
     let taken = TAKEN.load(Relaxed);
-    let wanted = RESET_ASKED.load(Relaxed) || taken != asked_for();
-    if request != 0 && taken != NOT_TAKEN && wanted {
+    let waits = CHANGE_WAITS.load(Relaxed);
+    // SAFETY: the manager's byte, which stays mapped ([`handing_over`]).
+    let change = waits != 0 && unsafe { (waits as *const u8).read_volatile() } != 0;
+    let upscaler = taken != NOT_TAKEN && (RESET_ASKED.load(Relaxed) || taken != asked_for());
+    if request != 0 && (change || upscaler) {
         // SAFETY: the title's global in its mapped image, a byte its own
         // code sets to 1 (`frame_reset_request`) and reads on its update
         // and render threads.
@@ -1724,6 +1781,7 @@ pub(crate) fn report(frames: f64) {
 fn a_reset_asked_for_by_itself_is_raised_until_it_begins_and_once() {
     use std::sync::atomic::AtomicU8;
     static REQUEST: AtomicU8 = AtomicU8::new(0);
+    let _alone = RESET_TESTS.lock().unwrap_or_else(|e| e.into_inner());
     let frame = || {
         render_frame_begins();
         REQUEST.swap(0, Relaxed)
@@ -1747,3 +1805,59 @@ fn a_reset_asked_for_by_itself_is_raised_until_it_begins_and_once() {
     RENDER_THREAD.store(false, Relaxed);
     TAKEN.store(NOT_TAKEN, Relaxed);
 }
+
+/// A change the title's settings manager keeps for the frame reset is asked
+/// for by the render thread, not where the update thread gives it.
+#[test]
+fn a_change_that_waits_for_the_reset_is_asked_for_by_the_render_thread() {
+    use std::sync::atomic::AtomicU8;
+    static REQUEST: AtomicU8 = AtomicU8::new(0);
+    static WAITS: AtomicU8 = AtomicU8::new(0);
+    let _alone = RESET_TESTS.lock().unwrap_or_else(|e| e.into_inner());
+    // The manager's set, for an option of its restart list and for another.
+    let listed = || {
+        WAITS.store(1, Relaxed);
+        REQUEST.store(1, Relaxed);
+        7
+    };
+    // SAFETY: a static of the test's, here and below.
+    let give = |set: fn() -> u8| unsafe { handing_over(WAITS.as_ptr() as usize, set) };
+    let now = || [REQUEST.load(Relaxed), WAITS.load(Relaxed)];
+    // The reset has taken the change.
+    let reset = || {
+        REQUEST.store(0, Relaxed);
+        WAITS.store(0, Relaxed);
+    };
+
+    reset_hooked(REQUEST.as_ptr() as usize);
+    assert_eq!(
+        (give(listed), now()),
+        (7, [1, 1]),
+        "no render thread: the title's own way"
+    );
+    reset();
+    render_thread_hooked();
+    assert_eq!(
+        (give(listed), now()),
+        (7, [0, 1]),
+        "not where the update thread is"
+    );
+    render_frame_begins();
+    assert_eq!(now(), [1, 1]);
+    reset();
+    render_frame_begins();
+    assert_eq!(now(), [0, 0], "one reset for one change");
+
+    // A change that takes effect at once, and a request of somebody else's.
+    assert_eq!((give(|| 3), now()), (3, [0, 0]));
+    REQUEST.store(1, Relaxed);
+    assert_eq!((give(listed), now()), (7, [1, 1]));
+    reset();
+    reset_hooked(0);
+    RENDER_THREAD.store(false, Relaxed);
+    CHANGE_WAITS.store(0, Relaxed);
+}
+
+/// The tests that change what the render thread's request is.
+#[cfg(test)]
+static RESET_TESTS: Mutex<()> = Mutex::new(());
