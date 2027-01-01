@@ -1131,18 +1131,30 @@ fn pass_wait(q: usize, late: bool) {
     of.stood.store(0, Ordering::Relaxed);
 }
 
+/// How long the present of a loading picture waits, unless [`present_wait`] is told.
+///
+/// Behind a loading screen the title's loading ticks run on beside its pictures
+/// (`crate::frame::picture_due`) and keep the threads busy that store the picture's
+/// gate word, and so small a picture is at its present within a millisecond or two. Of
+/// some 400 pictures in a start 16 and more got there first (RX 9070 XT).
+///
+/// The title's submit thread waits, which has nothing else to do then. The thread that
+/// answers the ticks needs the picture presented when it begins the next, a sixtieth of
+/// a second behind this one at the earliest, so this is less.
+const LOADING_WAIT: Duration = Duration::from_millis(12);
+
 /// `JAXE_PRESENT_WAIT_MS`: how long a present waits for what its queue stands
-/// at before the queue runs past it (100 at most; unset or 0: not at all).
+/// at before the queue runs past it (100 at most; 0: not at all). Unset a loading
+/// picture's waits for [`LOADING_WAIT`] and no other does.
 fn present_wait() -> std::time::Duration {
-    static MOST: std::sync::OnceLock<std::time::Duration> = std::sync::OnceLock::new();
-    *MOST.get_or_init(|| {
+    static MOST: std::sync::OnceLock<Option<std::time::Duration>> = std::sync::OnceLock::new();
+    let asked = *MOST.get_or_init(|| {
         let ms = std::env::var("JAXE_PRESENT_WAIT_MS").ok();
-        let ms = ms.and_then(|v| v.trim().parse::<u64>().ok()).unwrap_or(0).min(100);
-        if ms != 0 {
-            tracing::info!(ms, "queues: a present waits for the waits of its queue, this long at most (JAXE_PRESENT_WAIT_MS)");
-        }
-        std::time::Duration::from_millis(ms)
-    })
+        let ms = ms.and_then(|v| v.trim().parse::<u64>().ok())?.min(100);
+        tracing::info!(ms, "queues: a present waits for the waits of its queue, this long at most (JAXE_PRESENT_WAIT_MS)");
+        Some(std::time::Duration::from_millis(ms))
+    });
+    asked.unwrap_or(if crate::frame::shows_loading() { LOADING_WAIT } else { Duration::ZERO })
 }
 
 /// Lets `this` run what it holds as its waits are met, for `most` at the
@@ -1743,7 +1755,8 @@ extern "system" fn present(
     // present, everything its queue still holds, the wait passed unmet. A
     // run's log shows when it happens: "a wait for a memory value was not
     // met at a present" (each wait passed so, the first 16) and the counts in
-    // "shortcuts since the start".
+    // "shortcuts since the start". A picture of the loading screen waits for the gate first
+    // ([`LOADING_WAIT`]).
     if holds(this) {
         count(Cut::PresentHeld);
         wait_for_waits(this, present_wait());

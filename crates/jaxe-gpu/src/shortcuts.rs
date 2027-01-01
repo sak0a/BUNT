@@ -61,7 +61,7 @@ pub(crate) fn counted(what: Cut) -> u64 {
     COUNTS[what as usize].load(Relaxed)
 }
 
-/// With `JAXE_PRESENT_WAIT_MS`: presents whose queue got through its waits in
+/// With `JAXE_PRESENT_WAIT_MS`, and of loading pictures: presents whose queue got through its waits in
 /// time, those whose queue did not, and the microseconds of both and of the longest.
 static WAITED: [AtomicU64; 4] = [const { AtomicU64::new(0) }; 4];
 
