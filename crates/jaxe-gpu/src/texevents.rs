@@ -798,6 +798,12 @@ impl Hosted {
     }
 
     /// Its bytes on the card, if it was made.
+    /// The object of its texture, if that is a piece of `crate::texheap`'s: for a look at which piece it is.
+    pub(crate) fn placed_object(&self) -> Option<usize> {
+        let made = self.made.get()?.as_ref()?;
+        made.tiles.is_none().then(|| windows::core::Interface::as_raw(&made.resource) as usize)
+    }
+
     pub(crate) fn bytes(&self) -> Option<u64> {
         self.made
             .get()?

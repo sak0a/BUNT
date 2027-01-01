@@ -50,6 +50,8 @@ Counters report requests before sampler filtering. They cannot establish the exa
 
 This saves memory of the card and changes nothing in the picture. It is off. Every 10 seconds the log says what each pool holds and what no pool names. Where the automatic memory management is off, set `JAXE_VRAM_TRACE=1` for that.
 
+With `JAXE_VRAM_TRACE=1`, and without it on a card that is full, a line `texture heaps:` follows. It has the bytes taken in each heap of streamed textures, those of them that are only kept in case they come back, and the largest free range. From that it says how many MB of heaps could go back to the system whole if their textures were moved into the others. Nothing is moved.
+
 | Trial | Prerequisite | What changes |
 |---|---|---|
 | `JAXE_RT_COMPACT=1` | Ray tracing, not under Wine | The structures the game loads ready-made are copied into the bytes they need, a few a frame, once the card has built them. RX 6000 cards of 4 to 12 GB have it already. An RX 9000 and an RTX 50 were lost with earlier forms of these copies in other ports, so watch those for a stopped card. Search for `prebuilt structures compacted`. `0` turns it off everywhere. |

@@ -1,5 +1,6 @@
 // The layer's use of D3D12 Memory Allocator (D3D12MemAlloc.h, D3D12MemAlloc.cpp: AMD's, v3.3.0, as
-// released but for `MemoryBlock::Init`, which has its heap made by `jaxe_gpu::heaps::apart`;
+// released but for `MemoryBlock::Init`, which has its heap made by `jaxe_gpu::heaps::apart`, and
+// `Pool::EachPiece`, which `jaxe_gpu::texheap::count` looks at the heaps with;
 // LICENSE.txt, NOTICES.txt), as C functions for `jaxe_gpu::texheap`.
 //
 // A texture is placed in a piece of a heap of one of three pools of the allocator's: by what the heap
@@ -258,7 +259,11 @@ static HRESULT place(Heaps* heaps, ID3D12Device* device, const D3D12_RESOURCE_DE
     }
     if (FAILED(hr)) return hr;
     hr = device->CreatePlacedResource(piece->GetHeap(), piece->GetOffset(), desc, state, nullptr, IID_PPV_ARGS(texture));
-    if (SUCCEEDED(hr)) hr = (*texture)->SetPrivateDataInterface(PIECE, piece);
+    if (SUCCEEDED(hr)) {
+        // (which texture a piece is, for `jaxe_d3d12ma_pieces`)
+        piece->SetPrivateData(*texture);
+        hr = (*texture)->SetPrivateDataInterface(PIECE, piece);
+    }
     // The texture holds the piece now; where it does not, this gives the piece back.
     piece->Release();
     if (FAILED(hr) && *texture) {
@@ -317,4 +322,29 @@ extern "C" void jaxe_d3d12ma_blocks(Heaps* heaps, UINT64* count, UINT64* bytes) 
         *count += s.BlockCount;
         *bytes += s.BlockBytes;
     }
+}
+
+// Each piece of each of the pools' heaps, one pool after the other: the pool, the heap's number in it and its size, the
+// piece's offset and bytes, and its texture. An empty heap is told once, with 0 bytes. Returns how many pools there are.
+// A pool gives no piece while it is looked at, so this is for a line said now and then.
+struct Look {
+    void (*piece)(void* to, INT32 pool, size_t heap, UINT64 size, UINT64 at, UINT64 bytes, void* texture);
+    void* to;
+    INT32 pool;
+};
+
+extern "C" INT32 jaxe_d3d12ma_pieces(Heaps* heaps,
+                                        void (*piece)(void* to, INT32 pool, size_t heap, UINT64 size, UINT64 at,
+                                                      UINT64 bytes, void* texture),
+                                        void* to) {
+    for (INT32 i = 0; i < heaps->pool_count; ++i) {
+        Look look = { piece, to, i };
+        heaps->pools[i]->EachPiece(
+            [](void* context, size_t heap, UINT64 size, UINT64 at, UINT64 bytes, void* texture) {
+                const Look* look = static_cast<const Look*>(context);
+                look->piece(look->to, look->pool, heap, size, at, bytes, texture);
+            },
+            &look);
+    }
+    return heaps->pool_count;
 }
