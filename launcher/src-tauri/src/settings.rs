@@ -85,6 +85,10 @@ impl Settings {
         if let Some(now) = retired("LensExposure", s.get("LensExposure")) {
             s.set("LensExposure", now);
         }
+        // Before there were levels Game was the default of this row, and nobody's pick.
+        if doc.get("Quality").is_none() && s.is("Anisotropy", "Game") {
+            s.set("Anisotropy", "Profile");
+        }
         // A preview version saved ultrawide sizes under Resolution.
         let resolution = s.get("Resolution").to_owned();
         if !resolution.eq_ignore_ascii_case("Off")
@@ -222,6 +226,11 @@ pub fn apply(doc: &mut Document, changes: &[(String, String)]) {
         want.set(key, value);
         doc.set(key, value);
     }
+    // In a file from before there were levels this pick would be the old default.
+    let picks_filtering = changes.iter().any(|(key, _)| key == "Anisotropy");
+    if picks_filtering && doc.get("Quality").is_none() {
+        doc.set("Quality", want.get("Quality"));
+    }
     if Settings::read(doc) == want {
         return;
     }
@@ -321,6 +330,27 @@ mod tests {
             ("Profile", "2560x1080 (21:9)")
         );
         assert_eq!(doc.get("Newer"), Some("1"));
+    }
+
+    #[test]
+    fn the_filtering_of_a_file_from_before_the_levels_follows_the_level() {
+        let filtering = |doc: &Document| Settings::read(doc).get("Anisotropy").to_owned();
+        let old = "Anisotropy=Game\n";
+        for (text, now) in [
+            (old, "Profile"),
+            ("Anisotropy=8x\n", "8x"),
+            ("Quality=Auto\nAnisotropy=Game\n", "Game"),
+        ] {
+            assert_eq!(filtering(&Document::parse(text)), now, "{text}");
+        }
+        for (pick, now) in [
+            (("Quality", "Ultra"), "Profile"),
+            (("VSync", "On"), "Profile"),
+            // A pick stays one.
+            (("Anisotropy", "Game"), "Game"),
+        ] {
+            assert_eq!(filtering(&change(old, &[pick])), now, "{pick:?}");
+        }
     }
 
     #[test]

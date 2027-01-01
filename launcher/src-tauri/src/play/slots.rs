@@ -320,6 +320,10 @@ fn changes(
             ("ShaderOptimizer", None) => Some(default(key).to_owned()),
             ("ProfileRules", None) => Some("Classic".to_owned()),
             ("Quality", None) => Some("Auto".to_owned()),
+            // The default of this row before there were levels.
+            ("Anisotropy", Some("Game")) if get(kept, "Quality").is_none() => {
+                Some("Profile".to_owned())
+            }
             ("StreamBudget", None) => value.as_deref().and_then(megabytes),
             _ => choice.map(str::to_owned),
         };
@@ -441,6 +445,25 @@ mod tests {
             let settings = test.settings();
             assert!(settings.is("AmdNrQuickNr", GONE) && settings.on("AmdNrEnabled"));
             assert!(!resolve_quick(&settings).on("AmdNrEnabled"), "{before}");
+        }
+    }
+
+    #[test]
+    fn the_filtering_of_a_setup_from_before_the_levels_follows_the_level() {
+        let test = testing::ctx("play-slots-filtering");
+        for (kept, now) in [
+            (serde_json::json!({ "Anisotropy": "Game" }), "Profile"),
+            (serde_json::json!({ "Anisotropy": "8x" }), "8x"),
+            (
+                serde_json::json!({ "Anisotropy": "Game", "Quality": "High" }),
+                "Game",
+            ),
+        ] {
+            let slots = serde_json::json!({ "Slot1": { "Profile": "Auto", "Settings": kept } });
+            test.file("jaxe/profiles.json", slots.to_string());
+            test.file("jaxe/jaxe.ini", "Quality=Ultra\r\nAnisotropy=4x\r\n");
+            assert_eq!(kind(load(&test, 1)), "done");
+            assert_eq!(test.settings().get("Anisotropy"), now, "{slots}");
         }
     }
 

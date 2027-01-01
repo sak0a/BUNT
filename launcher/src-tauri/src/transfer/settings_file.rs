@@ -134,7 +134,8 @@ pub fn apply(now: &Settings, accepted: &[(&'static str, String)]) -> Settings {
         file.set(key, value);
     }
     // Earlier full exports predate these selectors. Partial imports leave unrelated choices intact.
-    if has("Resolution") && has("UpscaleQuality") && has("FrameRate") {
+    let is_whole = has("Resolution") && has("UpscaleQuality") && has("FrameRate");
+    if is_whole {
         if !has("ProfileRules") {
             file.set("ProfileRules", "Classic");
         }
@@ -150,7 +151,9 @@ pub fn apply(now: &Settings, accepted: &[(&'static str, String)]) -> Settings {
         }
     }
     for (key, value) in accepted {
-        file.set(key, value);
+        // Game was the default of this row before there were levels.
+        let was_default = is_whole && !has("Quality") && *key == "Anisotropy" && value == "Game";
+        file.set(key, if was_default { "Profile" } else { value });
     }
     Settings::read(&file)
 }
@@ -279,6 +282,22 @@ mod tests {
             "Resolution=4K\nFrameRate=60",
         );
         assert!(partial.is("ProfileRules", "Updated") && partial.is("ShaderOptimizer", "Original"));
+    }
+
+    #[test]
+    fn the_filtering_of_an_older_full_export_follows_the_level() {
+        let old = "Resolution=4K\nUpscaleQuality=Quality\nFrameRate=60";
+        for (now, file, filtering) in [
+            ("", format!("{old}\nAnisotropy=Game"), "Profile"),
+            ("", format!("{old}\nAnisotropy=8x"), "8x"),
+            ("", format!("{old}\nQuality=High\nAnisotropy=Game"), "Game"),
+            // What the file leaves out is as it is here, and a part of the settings is a pick.
+            ("Quality=High\nAnisotropy=Game", old.to_owned(), "Game"),
+            ("Quality=High", "Anisotropy=Game".to_owned(), "Game"),
+        ] {
+            let (_, next) = import(now, &file);
+            assert_eq!(next.get("Anisotropy"), filtering, "{now} | {file}");
+        }
     }
 
     #[test]

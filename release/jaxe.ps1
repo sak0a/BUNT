@@ -692,6 +692,8 @@ function Load-Settings {
     $s.LensExposure = Get-ExposureChoice $s.LensExposure
     if ($s.FastSimulation -notin 'Work batches','Background updates','Combined') { $s.FastSimulation = 'Off' }
     if ($s.Quality -notin 'Low','Medium','High','Ultra') { $s.Quality = 'Auto' }
+    # Before there were levels Game was the default of this row, and nobody's pick.
+    if (!$script:savedPicks.ContainsKey('Quality') -and $s.Anisotropy -eq 'Game') { $s.Anisotropy = 'Profile' }
     # Read profiles saved by the single-selector preview too. Keep the two
     # established keys on disk so Auto can retain its numeric height limit.
     if ($LinkedUw.Contains("$($s.Resolution)") -and $s.Resolution -ne 'Off') {
@@ -7619,7 +7621,10 @@ function Import-LauncherSettings($settings, [string]$path) {
     # unrelated choices intact.
     if ($accepted.Contains('Resolution') -and $accepted.Contains('UpscaleQuality') -and $accepted.Contains('FrameRate')) {
         if (!$accepted.Contains('ProfileRules')) { $settings.ProfileRules = 'Classic' }
-        if (!$accepted.Contains('Quality')) { $settings.Quality = 'Auto' }
+        if (!$accepted.Contains('Quality')) {
+            $settings.Quality = 'Auto'
+            if ($accepted.Anisotropy -eq 'Game') { $accepted.Anisotropy = 'Profile' }
+        }
         if ($accepted.Contains('Compile') -and !$accepted.Contains('ShaderOptimizer')) {
             $settings.ShaderOptimizer = $Defaults.ShaderOptimizer
         }
@@ -12534,6 +12539,8 @@ function Restore-ProfileSlot($num) {
             if ($k -in 'Theme','Language','AutoHideHelp','GenericProfile','LegacyGpu','SupportPack','PackStorage','PackTextures','PackRam','PackApu','PackDsp' -or -not $choices.Contains($k)) { continue }
             if ($k -eq 'KeroseneChannel' -and (Remove-Star $v) -eq 'Latest upstream') { continue } # Asked about first.
             if ($k -eq 'LensExposure') { $v = Get-ExposureChoice $v }
+            # The default of this row before there were levels.
+            if ($k -eq 'Anisotropy' -and $v -eq 'Game' -and !$slot.Settings.Quality) { $v = 'Profile' }
             $ok = ($choices[$k] -contains $v) -or (@($choices[$k] | Where-Object { (Remove-Star $_) -eq (Remove-Star $v) }).Count -gt 0) -or ($k -eq 'StreamBudget' -and $v -match '^\d+(\s*MB)?$')
             if ($ok) { $s[$k] = $v; Set-Val $k }
         }

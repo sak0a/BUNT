@@ -62,6 +62,13 @@ fn cases() -> Vec<(String, String)> {
         ("", "Upscaler=XeSS\nNativeFsrExact=On"),
         ("", "Upscaler=FSR\nNativeFsrExact=Auto"),
         ("Upscaler=FSR", "NativeFsrExact=On\nNativeFsrExact=Off"),
+        // The default of texture filtering was Game before there were levels.
+        ("", "Resolution=4K\nUpscaleQuality=Quality\nFrameRate=60\nAnisotropy=Game"),
+        (
+            "Quality=High\nAnisotropy=Game",
+            "Resolution=4K\nUpscaleQuality=Quality\nFrameRate=60",
+        ),
+        ("Quality=High", "Anisotropy=Game"),
         // Play then downloads and runs what others release, which only the player's yes to a question allows.
         ("", "Kerosene=On\nMods=On\nKeroseneChannel=latest upstream"),
         ("KeroseneChannel=Latest upstream", "KeroseneChannel=Latest upstream\nTheme=Gold"),
