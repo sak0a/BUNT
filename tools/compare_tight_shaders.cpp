@@ -153,6 +153,8 @@ struct Resource {
     ComPtr<ID3D12Resource> gpu, upload;
     std::vector<D3D12_PLACED_SUBRESOURCE_FOOTPRINT> at;
     std::vector<D3D12_RESOURCE_STATES> use; // each part as the program needs it
+    bool root = false;                      // read by its address alone: the card knows no end of it
+    ComPtr<ID3D12Heap> pages;
     U parts() const { return image ? mips * layers : 1; }
 };
 struct View {
@@ -416,6 +418,7 @@ struct Bench {
                          " space" + std::to_string(b.space));
                 Resource &r = s.find(it->second);
                 args.push_back({{b.kind, b.space, n, n, 0}, &r});
+                r.root |= !args.back().constants();
                 if (b.kind == RAW_WRITE)
                     r.written = true, r.use[0] = WRITE;
             }
@@ -459,11 +462,49 @@ struct Bench {
                 }
     }
 
+    // A root view has no end, and a program may read far past a small buffer: the table of shifts some 8 MB in, for a
+    // word that is no slot. In the scenes that is zero. On a card it hangs where the address belongs to nothing. So such a
+    // buffer has zeros up to 16 MB, and behind them the addresses of all a program can reach, without memory: Direct3D
+    // has zero there too. (Programs stop at 2 GB: MAX_BYTE in shaders/replace/by-hand/views.hlsli.)
+    // The scene file does not say how far a program reads, so a scene that reads past the end cannot be told beforehand.
+    static constexpr U64 PAGE = 65536, REACH = 1ull << 31, LEAST = 16ull << 20;
+    bool endless(Resource &r, U64 size) {
+        D3D12_FEATURE_DATA_D3D12_OPTIONS o{};
+        D3D12_FEATURE_DATA_GPU_VIRTUAL_ADDRESS_SUPPORT a{};
+        if (FAILED(device->CheckFeatureSupport(D3D12_FEATURE_D3D12_OPTIONS, &o, sizeof o)) || o.TiledResourcesTier < D3D12_TILED_RESOURCES_TIER_2 ||
+            FAILED(device->CheckFeatureSupport(D3D12_FEATURE_GPU_VIRTUAL_ADDRESS_SUPPORT, &a, sizeof a)) || a.MaxGPUVirtualAddressBitsPerResource < 32)
+            return false;
+        auto d = r.upload->GetDesc();
+        d.Width = REACH + PAGE;
+        d.Flags = D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS;
+        if (FAILED(device->CreateReservedResource(&d, COMMON, nullptr, IID_PPV_ARGS(&r.gpu))))
+            return false;
+        D3D12_HEAP_DESC h{};
+        h.SizeInBytes = size;
+        h.Properties.Type = D3D12_HEAP_TYPE_DEFAULT;
+        h.Flags = D3D12_HEAP_FLAG_ALLOW_ONLY_BUFFERS;
+        check(device->CreateHeap(&h, IID_PPV_ARGS(&r.pages)));
+        // The first pages have memory, all others are named as having none.
+        D3D12_TILED_RESOURCE_COORDINATE at[2]{};
+        at[1].X = UINT(size / PAGE);
+        D3D12_TILE_REGION_SIZE many[2]{};
+        many[0].NumTiles = UINT(size / PAGE);
+        many[1].NumTiles = UINT((REACH + PAGE - size) / PAGE);
+        D3D12_TILE_RANGE_FLAGS how[2] = {D3D12_TILE_RANGE_FLAG_NONE, D3D12_TILE_RANGE_FLAG_NULL};
+        UINT from[2] = {0, 0}, count[2] = {many[0].NumTiles, many[1].NumTiles};
+        queue->UpdateTileMappings(r.gpu.Get(), 2, at, many, r.pages.Get(), 2, how, from, count, D3D12_TILE_MAPPING_FLAG_NONE);
+        return true;
+    }
     void plain(Resource &r) {
-        // Root views have no end: what is read past a small buffer is zero, as in the scenes.
-        U64 size = (std::max<U64>(r.size, 65536) + 65535) & ~65535ull;
-        r.gpu = buffer(D3D12_HEAP_TYPE_DEFAULT, size);
+        if (r.size >= REACH)
+            stop(r.name + ": a buffer of 2 GB or more");
+        U64 size = (std::max<U64>(r.size, r.root ? LEAST : PAGE) + PAGE - 1) & ~(PAGE - 1);
         r.upload = buffer(D3D12_HEAP_TYPE_UPLOAD, size);
+        if (!r.root || !endless(r, size)) {
+            r.gpu = buffer(D3D12_HEAP_TYPE_DEFAULT, size);
+            if (r.root)
+                printf("note: %s ends after %.0f MB on this card. A program that reads past that may hang it\n", r.name.c_str(), double(size >> 20));
+        }
         void *m;
         check(r.upload->Map(0, nullptr, &m));
         memset(m, 0, size);
@@ -659,7 +700,7 @@ struct Bench {
 
     void fill(const Resource &r) {
         if (!r.image)
-            list->CopyResource(r.gpu.Get(), r.upload.Get());
+            list->CopyBufferRegion(r.gpu.Get(), 0, r.upload.Get(), 0, r.upload->GetDesc().Width);
         for (U i = 0; r.image && i < r.parts(); i++)
             copy(r, i, r.upload.Get(), true);
     }
@@ -724,7 +765,7 @@ struct Bench {
                 if (r.image)
                     copy(r, i, out.back().Get(), false);
                 else
-                    list->CopyResource(out.back().Get(), r.gpu.Get());
+                    list->CopyBufferRegion(out.back().Get(), 0, r.gpu.Get(), 0, r.upload->GetDesc().Width);
                 barrier(r, i, D3D12_RESOURCE_STATE_COPY_SOURCE, r.use[i]);
             }
         }
@@ -807,7 +848,7 @@ static double quantile(std::vector<double> v, double at) {
 
 static void times(Bench &b, ID3D12PipelineState *today, ID3D12PipelineState *tight, const Options &o) {
     // today tight tight today, then the same the other way round: neither a drift nor the place in the list favours one.
-    constexpr U BLOCKS = 8;
+    static constexpr U BLOCKS = 8;
     static const bool TIGHT[BLOCKS] = {false, true, true, false, true, false, false, true};
     ComPtr<ID3D12QueryHeap> heap;
     D3D12_QUERY_HEAP_DESC qh{};
