@@ -17,7 +17,7 @@
 //! on the recording threads.
 
 mod drives;
-pub use drives::probe_drives;
+pub use drives::{has_an_arm, probe_drives};
 mod font;
 mod glass;
 mod pcie;

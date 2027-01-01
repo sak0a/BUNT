@@ -546,6 +546,23 @@ pub extern "C" fn _wfsopen(path: *const u16, mode: *const u16, share: i32) -> Fi
 // threads) fails that `ReadFile`, and the title's retry opens it again;
 // `fread` has no such retry and reads beside instead (see there).
 
+/// Where in `file` a read begins: where `overlapped` says, or where the last
+/// one ended.
+fn read_at(file: *mut c_void, overlapped: *const c_void) -> u64 {
+    use windows_sys::Win32::Storage::FileSystem::{FILE_CURRENT, SetFilePointerEx};
+    use windows_sys::Win32::System::IO::OVERLAPPED;
+    // SAFETY: null or the caller's structure, for this call.
+    if let Some(overlapped) = unsafe { overlapped.cast::<OVERLAPPED>().as_ref() } {
+        // SAFETY: a read has its place there, both halves of it.
+        let at = unsafe { overlapped.Anonymous.Anonymous };
+        return u64::from(at.OffsetHigh) << 32 | u64::from(at.Offset);
+    }
+    let mut at = 0;
+    // SAFETY: asks where the pointer is, and leaves it there.
+    unsafe { SetFilePointerEx(file, 0, &mut at, FILE_CURRENT) };
+    at as u64
+}
+
 pub extern "system" fn ReadFile(
     file: *mut c_void,
     buffer: *mut u8,
@@ -555,6 +572,7 @@ pub extern "system" fn ReadFile(
 ) -> i32 {
     let _at = in_a_file_call();
     use windows_sys::Win32::Foundation::{ERROR_IO_PENDING, GetLastError, SetLastError};
+    super::slow_drive::before_read(file, || read_at(file, overlapped), len.into());
     // Opened before the read; the consumers of the bytes are told once they
     // are in, whether the read succeeded or failed (part may be written).
     jaxe_gpu::kernel_write_begins(buffer as usize, len as usize);

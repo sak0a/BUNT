@@ -39,6 +39,12 @@ With `count` among the words, or with `JAXE_FRAME_TRACE` set to a number, the lo
 
 For a decision compare `count` with `arena,pages,count` on the same route: frames of 25 ms and more, the time of these calls on the game's threads, objects drawn, and memory and commit after an hour. Coroq kept 2 GiB for a time and saw reads queue up and fewer objects drawn on a fast road. At 512 MiB it did not.
 
+## Read ahead on a hard disk
+
+In the mission "Feng Shui" the game can end at **New Game** in the game on the console, where its files lie on a hard disk: a script goes on before `pack\shared_minigame000` (1 GB) is read. On such a drive Jaxe reads that folder into Windows' file cache before. It begins once the camera has been near the console in Jason's house for ten seconds, or as the game begins to read the folder, and runs only while the game has no reads of its own. Nothing is read ahead on an SSD, with less than 3.2 GB of free memory or in a benchmark. Look for `read ahead:` in the log. `JAXE_READ_AHEAD=0` turns it off.
+
+`JAXE_SLOW_DRIVE=shared_minigame000:15` lets a fast drive read that folder as a hard disk would, for a test: 15 ms to each place, 120 MB/s from there, and nothing for what was read before.
+
 ## Validation before merging
 
 Use matched release builds, the same save, 24 command-list workers, the same graphics settings and equivalent cache states. Changes to decoder sources can invalidate decoded data. Compare the normal launch and the disabled group against baseline, then isolate one experiment at a time. Check busy streets, rapid streaming, repeated traversal under VRAM pressure, a roomy control and a long session. Separate timing runs from captures.

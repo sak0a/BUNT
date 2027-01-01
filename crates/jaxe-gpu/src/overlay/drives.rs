@@ -45,6 +45,29 @@ pub fn probe_drives(game: &Path, cache: &Path) {
         });
 }
 
+/// Whether the drive a file or folder lies on, where a link leads to, has an
+/// arm that goes to what is read. None where that is not one disk, or Windows
+/// does not say.
+pub fn has_an_arm(path: &Path) -> Option<bool> {
+    if crate::host::on_wine() {
+        return None;
+    }
+    let disk = open(format!(r"\\.\PhysicalDrive{}", volume_disk(path)?))?;
+    let mut bytes = [0; size_of::<DEVICE_SEEK_PENALTY_DESCRIPTOR>()];
+    seek_penalty(query(
+        &disk,
+        IOCTL_STORAGE_QUERY_PROPERTY,
+        Some(StorageDeviceSeekPenaltyProperty),
+        &mut bytes,
+    )?)
+    .map(|penalty| penalty != 0)
+}
+
+fn seek_penalty(bytes: &[u8]) -> Option<u8> {
+    let at = offset_of!(DEVICE_SEEK_PENALTY_DESCRIPTOR, IncursSeekPenalty);
+    bytes.get(at).copied()
+}
+
 fn open(path: impl AsRef<Path>) -> Option<File> {
     OpenOptions::new().access_mode(0).open(path).ok()
 }
@@ -201,13 +224,7 @@ fn describe(disk: u32) -> Option<String> {
     };
     let data = read(StorageDeviceProperty)?;
     let bus = word(&data, offset_of!(STORAGE_DEVICE_DESCRIPTOR, BusType))? as i32;
-    let seek = read(StorageDeviceSeekPenaltyProperty).and_then(|d| {
-        d.get(offset_of!(
-            DEVICE_SEEK_PENALTY_DESCRIPTOR,
-            IncursSeekPenalty
-        ))
-        .copied()
-    });
+    let seek = read(StorageDeviceSeekPenaltyProperty).and_then(|d| seek_penalty(&d));
     let (transport, kind) = media(bus, seek);
     let mut line = format!(
         "bus={transport} media_hint={kind} model={:?}",
@@ -306,6 +323,11 @@ mod tests {
         assert_eq!(media(BusTypeRAID, Some(0)), ("RAID", "unknown"));
         assert_eq!(media(BusTypeNvme, Some(0)), ("NVMe", "SSD"));
         assert_eq!(temperature(&[]), None);
+        let mut bytes = [0; size_of::<DEVICE_SEEK_PENALTY_DESCRIPTOR>()];
+        assert_eq!(seek_penalty(&bytes), Some(0));
+        bytes[offset_of!(DEVICE_SEEK_PENALTY_DESCRIPTOR, IncursSeekPenalty)] = 1;
+        assert_eq!(seek_penalty(&bytes), Some(1));
+        assert_eq!(seek_penalty(&bytes[..8]), None);
     }
 
     #[test]

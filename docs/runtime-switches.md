@@ -622,6 +622,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_RDNA4` | [main.rs](../apps/jaxe/src/main.rs), [host.rs](../crates/jaxe-gpu/src/host.rs), [prebuild_cache.rs](../crates/jaxe-gpu/src/rt/prebuild_cache.rs), [on_rx9000_tests.rs](../crates/jaxe-gpu/src/shader_replace/on_rx9000_tests.rs), [tight.rs](../crates/jaxe-gpu/src/shader_replace/tight.rs), [rdna4.rs](../crates/jaxe-shader/src/emit/rdna4.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_RDNA_FLOAT` | [host.rs](../crates/jaxe-gpu/src/host.rs), [mod.rs](../crates/jaxe-shader/src/emit/mod.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_RDNA_REFLECTIONS` | [reflection.rs](../crates/jaxe-gpu/src/reflection.rs), [jaxe.ps1](../release/jaxe.ps1) |
+| `JAXE_READ_AHEAD` | [ahead.rs](../crates/jaxe-hle/src/modules/dstorage/ahead.rs) |
 | `JAXE_READ_RECORD_SPINS` | [descriptor.rs](../crates/jaxe-gpu/src/descriptor.rs) |
 | `JAXE_RECENT_PIPELINES` | [main.rs](../apps/jaxe/src/main.rs), [warm.rs](../crates/jaxe-gpu/src/pipeline/warm.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_RECLAIM_TEXTURES` | [stream_work.rs](../crates/jaxe-gpu/src/stream_work.rs) |
@@ -737,6 +738,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_SLEEP_CAP` | [waits.rs](../crates/jaxe-hle/src/modules/waits.rs) |
 | `JAXE_SLOT_FENCE` | [host.rs](../crates/jaxe-gpu/src/descriptor/host.rs) |
 | `JAXE_SLOT_SPREAD` | [slotfree.rs](../crates/jaxe-gpu/src/slotfree.rs) |
+| `JAXE_SLOW_DRIVE` | [slow_drive.rs](../crates/jaxe-hle/src/modules/slow_drive.rs) |
 | `JAXE_SMART_TRIM` | [mips.rs](../crates/jaxe-gpu/src/mips.rs) |
 | `JAXE_SMEM_VEC` | [main.rs](../apps/jaxe/src/main.rs), [shader_cache.rs](../crates/jaxe-gpu/src/shader_cache.rs), [mod.rs](../crates/jaxe-shader/src/emit/mod.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_SMOKE_POLARIS` | [host.rs](../crates/jaxe-gpu/src/host.rs), [alias_tests.rs](../crates/jaxe-gpu/src/resource/alias_tests.rs), [rt.rs](../crates/jaxe-gpu/src/rt.rs) |
