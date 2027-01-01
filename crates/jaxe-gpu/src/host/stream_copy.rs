@@ -101,6 +101,7 @@ impl Batch {
                 }
                 if timeline.fence.GetCompletedValue() < value {
                     host.queues[crate::queues::GRAPHICS].Wait(&timeline.fence, value)?;
+                    behind_textures();
                 }
             }
             if value == 1 || value % 1024 == 0 {
@@ -115,6 +116,12 @@ impl Batch {
             Ok(Some((value, (lease, list))))
         }
     }
+}
+
+/// The graphics queue was told to wait for this one.
+pub(super) fn behind_textures() {
+    tally::wait(crate::queues::GRAPHICS);
+    crate::cardzones::behind(crate::queues::GRAPHICS, crate::cardzones::WAIT_TEXTURES);
 }
 
 pub(super) const FRAME_BYTES: u64 = 32 << 20;
@@ -340,11 +347,14 @@ pub(super) fn resolve(
     // SAFETY: all fresh copies decay to COMMON. The retained batch keeps
     // both sides and the allocator alive through this graphics flight.
     unsafe {
+        crate::cardzones::layer(&list, true, "layer: new textures given to their readers");
         list.ResourceBarrier(&barriers);
+        crate::cardzones::layer_close(&list);
         list.Close()?;
         host.flush_layer_lists();
         if t.fence.GetCompletedValue() < value {
             host.queues[crate::queues::GRAPHICS].Wait(&t.fence, value)?;
+            behind_textures();
         }
         host.layer_execute(&[Some(list.cast()?)]);
     }

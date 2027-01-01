@@ -947,6 +947,7 @@ pub(crate) fn dispatch(ctx: &Context, ctx_flags: u32, desc: *const u8, title_lis
                 d.resources[0] = ffx::resource(copy.texture(), ffx::STATE_COMPUTE_READ);
             }
             let mut context = runtime.context.lock().unwrap_or_else(|e| e.into_inner());
+            crate::cardzones::own(list, "layer: FSR");
             list.note_gpu_work();
             // SAFETY: the runtime's context, an open host list and live
             // host resources.
@@ -961,6 +962,7 @@ pub(crate) fn dispatch(ctx: &Context, ctx_flags: u32, desc: *const u8, title_lis
                     neural(mode);
                 }
                 if let Some(pass) = &runtime.highlights {
+                    crate::cardzones::own(list, "layer: FSR's highlights");
                     pass.record(list, output, d.upscale);
                 }
                 crate::lighting_probe::output(list, output, d.upscale);

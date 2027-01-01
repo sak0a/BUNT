@@ -216,6 +216,7 @@ pub(crate) fn record(
     let plane = acquire(h, d.render, size)?;
     let (meta, ptr) = h.upload_buffer(Pool::Upload, 32)?;
     crate::list::uses(list, d.depth, 0x800);
+    crate::cardzones::own(list, "layer: the screen's light, its depth");
     list.note_gpu_work();
     // SAFETY: metadata and full depth occupy disjoint, aligned ranges.
     // The title grants copy-source access here, just as for frame generation.

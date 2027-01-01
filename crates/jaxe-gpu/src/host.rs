@@ -11114,6 +11114,15 @@ impl Host {
         }
     }
 
+    /// Host queue `queue` goes behind the textures whose memory is not there yet, as the next call of it would
+    /// (`crate::paging::execute`). Ahead of that call, so that the wait is told of it.
+    fn behind_paging(&self, queue: usize) {
+        if crate::paging::gate(&self.queues[queue]) {
+            tally::wait(queue);
+            crate::cardzones::behind(queue, crate::cardzones::WAIT_PAGING);
+        }
+    }
+
     /// Executes closed layer lists now. Their allocator leases and resources
     /// are already held by the callers until this submission has finished.
     fn layer_ecl(&self, lists: &[Option<ID3D12CommandList>]) {
@@ -11122,6 +11131,8 @@ impl Host {
         }
         HOST_ECL_CALLS.fetch_add(1, Ordering::Relaxed);
         tally::execute(crate::queues::GRAPHICS, lists.len(), tally::Call::Layer);
+        self.behind_paging(crate::queues::GRAPHICS);
+        crate::cardzones::layers_go(self);
         crate::submitzones::host(|| {
             // SAFETY: closed lists of our own on the graphics queue.
             unsafe { crate::paging::execute(&self.queues[crate::queues::GRAPHICS], lists) };
@@ -11595,6 +11606,7 @@ impl Host {
                                 exec_lists.push(Some(cmd));
                                 closed_lists.push((lease, list));
                             } else {
+                                crate::cardzones::layers_go(self);
                                 crate::submitzones::host(|| unsafe {
                                     crate::paging::execute(
                                         &self.queues[crate::queues::GRAPHICS],
@@ -14583,6 +14595,7 @@ impl Host {
         if !lists.is_empty() {
             HOST_ECL_CALLS.fetch_add(1, Ordering::Relaxed);
             tally::execute(queue, lists.len(), tally::Call::Whole);
+            self.behind_paging(queue);
             crate::cardzones::sending(self, queue);
             let _timed = crate::framewaits::host_execute(lists.len());
             // SAFETY: closed lists and our queue.
@@ -14634,6 +14647,7 @@ impl Host {
             debug_assert!(start < lists.len() && ends.first().is_none_or(|&end| end >= start));
             HOST_ECL_CALLS.fetch_add(1, Ordering::Relaxed);
             tally::execute(queue, start, tally::Call::Uploads);
+            self.behind_paging(queue);
             crate::cardzones::sending(self, queue);
             let _timed = crate::framewaits::host_execute(start);
             // SAFETY: exactly the same closed graphics lists as a marked
@@ -14647,6 +14661,7 @@ impl Host {
             }
             HOST_ECL_CALLS.fetch_add(1, Ordering::Relaxed);
             tally::execute(queue, end - start, if work.contains(&end) { tally::Call::Uploads } else { tally::Call::Write });
+            self.behind_paging(queue);
             crate::cardzones::sending(self, queue);
             let _timed = crate::framewaits::host_execute(end - start);
             // SAFETY: closed lists and our queue.
@@ -14839,6 +14854,10 @@ impl Host {
             }
         }
         crate::submitzones::host(|| send(&self.queues[crate::queues::GRAPHICS]));
+        crate::cardzones::behind(
+            crate::queues::GRAPHICS,
+            1 << (crate::cardzones::WAIT_SEND + crate::queues::SEND_TILES),
+        );
     }
 
     /// One queue owns writes and tile edits to the entire reserved buffer.
@@ -14921,6 +14940,7 @@ impl Host {
         }) {
             Ok(true) => {
                 COPY_WAITS[2].fetch_add(1, Ordering::Relaxed);
+                tally::copies_wait(queue);
             }
             Ok(false) => {}
             Err(e) => fail(format_args!(

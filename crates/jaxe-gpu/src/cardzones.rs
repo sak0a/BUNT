@@ -675,9 +675,23 @@ pub(crate) struct Layer {
     /// the order they run (their number: behind all of them). Set by
     /// [`layers_before`].
     at: Option<usize>,
-    /// Sent ahead: how it was sent, a submission of its own. Among the
-    /// submission's lists, it is sent as they are.
+    /// Sent ahead: how it was sent ([`layers_go`]), with the submission's lists or a submission of its own. Among
+    /// those lists, it is sent as they are.
     sent: Sending,
+}
+
+/// The submission and the waits of `sent`.
+#[cfg(test)]
+pub(crate) fn sent_as(sent: Sending) -> (u64, u16) {
+    (sent.submission, sent.behind)
+}
+
+#[cfg(test)]
+impl Layer {
+    /// The submission it was sent as, and the waits that stood ahead of it.
+    pub(crate) fn sent(&self) -> (u64, u16) {
+        sent_as(self.sent)
+    }
 }
 
 thread_local! {
@@ -751,13 +765,6 @@ pub(crate) fn layer_close(list: &ID3D12GraphicsCommandList) {
             .find(|x| x.list == at && x.zones.marks().closed == 0)
         {
             close_on(list, &layer.zones);
-            // (A send ahead goes to its queue right after its close.)
-            if layer.ahead
-                && times()
-                && let Some(host) = crate::host::host()
-            {
-                layer.sent = Sending::now(host, crate::queues::GRAPHICS);
-            }
         }
     });
 }
@@ -773,6 +780,10 @@ pub(crate) const WAIT_FETCH: u16 = 4;
 /// `crate::queues`, and for the layer's sends bit `WAIT_SEND` + the send's kind.
 pub(crate) const WAIT_WHY: usize = 3;
 pub(crate) const WAIT_SEND: usize = 8;
+/// For the copy queue that fills new textures (`crate::host::stream_copy`), and for a texture's memory to be there
+/// (`crate::paging`).
+pub(crate) const WAIT_TEXTURES: u16 = 1 << 14;
+pub(crate) const WAIT_PAGING: u16 = 1 << 15;
 
 /// The waits (`WAIT_`) put on each host queue since a submission's first
 /// lists were last sent to it.
@@ -789,7 +800,7 @@ pub(crate) fn behind(queue: usize, what: u16) {
 /// What a submission stood behind, for the report: the waits `behind`
 /// (`WAIT_` bits) put on its queue ahead of it.
 fn behind_name(behind: u16) -> String {
-    const NAMES: [&str; 14] = [
+    const NAMES: [&str; 16] = [
         "the copy queue",
         "the other queue",
         "the relay's fetch",
@@ -804,6 +815,8 @@ fn behind_name(behind: u16) -> String {
         "[object texture send]",
         "[card copy send]",
         "[tile send]",
+        "the texture queue",
+        "a texture's memory",
     ];
     if behind == 0 {
         return "no wait put on the queue".into();
@@ -846,15 +859,41 @@ thread_local! {
     static SENT: Cell<Sending> = const { Cell::new(Sending { submission: 0, clock: 0, behind: 0 }) };
 }
 
+/// This thread's layer lists that are sent ahead and have not gone yet go to the graphics queue now, sent as `now` says.
+fn go_as(now: impl FnOnce() -> Sending) {
+    LAYERS.with(|layers| {
+        let mut layers = layers.borrow_mut();
+        let mut waiting = layers.iter_mut().filter(|l| l.ahead && l.sent.submission == 0).peekable();
+        if waiting.peek().is_some() {
+            let now = now();
+            waiting.for_each(|l| l.sent = now);
+        }
+    });
+}
+
+/// Before layer lists sent ahead go to the graphics queue in a call of their own. (Gathered for the call of the
+/// submission's own lists they go with that: [`sending`].) With the sums on only.
+pub(crate) fn layers_go(host: &crate::host::Host) {
+    if times() {
+        go_as(|| Sending::now(host, crate::queues::GRAPHICS));
+    }
+}
+
 /// Before lists of the submission this thread prepares go to host queue
-/// `queue`: noted at the first of them, for the time between lists
-/// ([`between`]). With the sums on only.
+/// `queue`, and the layer's gathered ahead of them in the same call: noted
+/// at the first of them, for the time between lists ([`between`]). With the
+/// sums on only.
 pub(crate) fn sending(host: &crate::host::Host, queue: usize) {
     if !times() {
         return;
     }
     if SENT.get().submission == 0 {
-        SENT.set(Sending::now(host, queue));
+        let now = Sending::now(host, queue);
+        SENT.set(now);
+        // (What waits are on the queue by now stand ahead of the first list of the call, whose ever that is.)
+        if queue == crate::queues::GRAPHICS {
+            go_as(|| now);
+        }
     } else {
         // A wait put between a submission's sends holds lists inside it,
         // not the next submission.

@@ -171,10 +171,19 @@ pub(crate) unsafe fn execute(queue: &ID3D12CommandQueue, lists: &[Option<ID3D12C
     unsafe { queue.ExecuteCommandLists(lists) };
 }
 
-fn gate(queue: &ID3D12CommandQueue) {
+/// `resource` is being paged in until `fence` comes to `value`.
+#[cfg(test)]
+pub(crate) fn pend(resource: ID3D12Resource, fence: ID3D12Fence, value: u64) {
+    paging().pending.push(Pending { resource, fence, value, waited: Vec::new() });
+    PENDING.fetch_add(1, Ordering::AcqRel);
+}
+
+/// Puts `queue` behind what is still being paged in and it does not wait for yet: whether it was told to wait.
+pub(crate) fn gate(queue: &ID3D12CommandQueue) -> bool {
     if PENDING.load(Ordering::Acquire) == 0 {
-        return;
+        return false;
     }
+    let mut told = false;
     let mut retired = Vec::new(); // Release COM references outside the paging lock.
     let key = queue.as_raw() as usize;
     let mut p = paging();
@@ -187,6 +196,7 @@ fn gate(queue: &ID3D12CommandQueue) {
         // SAFETY: our queue and a fence of ours.
         match unsafe { queue.Wait(&e.fence, e.value) } {
             Ok(()) => {
+                told = true;
                 e.waited.push(key);
                 ASYNC_COUNTS[3].fetch_add(1, Ordering::Relaxed);
             }
@@ -204,6 +214,7 @@ fn gate(queue: &ID3D12CommandQueue) {
     for (fence, value) in fallback {
         wait_for(&fence, value);
     }
+    told
 }
 
 /// Before a view of `resource` is written where a list already sent may

@@ -54,6 +54,8 @@ static QUEUE: std::sync::LazyLock<Table> = std::sync::LazyLock::new(|| {
         (*table).Signal = signal;
         (*table).Wait = wait;
         (*table).ExecuteCommandLists = execute;
+        (*table).GetClockCalibration = clocks;
+        (*table).GetTimestampFrequency = ticks_a_second;
     }
     methods
 });
@@ -140,6 +142,19 @@ unsafe extern "system" fn awaited(this: *mut c_void, value: u64, event: windows:
 
 unsafe extern "system" fn signal(this: *mut c_void, fence: *mut c_void, value: u64) -> HRESULT {
     told(called(this).name, Told::Signal(object_at(fence).name, value));
+    S_OK
+}
+
+/// The card's clock is at 1, which is long ago, and ticks a million times a second.
+unsafe extern "system" fn clocks(_: *mut c_void, card: *mut u64, ours: *mut u64) -> HRESULT {
+    // SAFETY: the caller's pointers.
+    unsafe { (*card, *ours) = (1, 1) };
+    S_OK
+}
+
+unsafe extern "system" fn ticks_a_second(_: *mut c_void, out: *mut u64) -> HRESULT {
+    // SAFETY: the caller's pointer.
+    unsafe { *out = 1_000_000 };
     S_OK
 }
 

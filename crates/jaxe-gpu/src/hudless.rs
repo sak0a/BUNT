@@ -231,6 +231,7 @@ pub(crate) fn before_target_draw(
         layout,
         crate::barriers::ACCESS_COPY_SOURCE,
     );
+    crate::cardzones::own(list, "layer: the picture without the interface");
     crate::barriers::record_textures(&list.list, std::slice::from_ref(&to));
     // SAFETY: an open list; the source is in a copy-source layout in it,
     // ours is a copy's destination; same size, one level, formats of one
