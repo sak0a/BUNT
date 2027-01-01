@@ -1733,6 +1733,55 @@ mod host {
         }
     }
 
+    /// Retires the Bluetooth connection of the pad with this address, for its
+    /// cable. What it held and how it shook goes on there until the cable's
+    /// first report: without that the title saw no controller for a moment,
+    /// with everything let go, each time a player plugged theirs in to charge.
+    fn retire_wireless(pads: &mut [Pad], mac: [u8; 6]) -> (Option<PadState>, (u16, u16)) {
+        let mut last = (None, (0, 0));
+        for pad in pads {
+            if pad.mac == Some(mac) && pad.wireless == Some(true) && !pad.superseded {
+                pad.superseded = true;
+                last = (pad.state, pad.rumble);
+            }
+        }
+        last
+    }
+
+    #[cfg(test)]
+    #[test]
+    fn a_cable_plugged_in_during_play_leaves_the_title_no_moment_without_a_pad() {
+        let held = PadState {
+            buttons: 0x4,
+            right_trigger: 1.,
+            ..Default::default()
+        };
+        let pad = |id, wireless, state, rumble| Pad {
+            id,
+            handle: 0,
+            path: Vec::new(),
+            wireless: Some(wireless),
+            superseded: false,
+            mac: Some([7; 6]),
+            state,
+            touch_pulse: None,
+            rumble,
+            releasing: false,
+        };
+        let mut pads = vec![pad(1, true, Some(held), (9, 8))];
+        let (state, rumble) = retire_wireless(&mut pads, [7; 6]);
+        pads.push(pad(2, false, state, rumble));
+        let mut out = Vec::new();
+        fill_states(&pads, &mut out);
+        assert_eq!(out, [(2, held)]);
+        assert_eq!(pads[1].rumble, (9, 8));
+        // Another pad's cable changes nothing.
+        let mut pads = vec![pad(1, true, Some(held), (9, 8))];
+        assert_eq!(retire_wireless(&mut pads, [6; 6]), (None, (0, 0)));
+        fill_states(&pads, &mut out);
+        assert_eq!(out, [(1, held)]);
+    }
+
     /// Opens the pads not open yet, each with a reader thread.
     fn scan() {
         if RELEASING.load(Ordering::Acquire) {
@@ -1802,14 +1851,11 @@ mod host {
                 } else {
                     // A plugged-in pad can keep its Bluetooth service alive.
                     // Retire that reader and prefer the cable for the same device.
-                    if pad == Sony::DualSense && !bluetooth && mac.is_some() {
-                        for other in pads
-                            .iter_mut()
-                            .filter(|p| p.mac == mac && p.wireless == Some(true))
-                        {
-                            other.superseded = true;
-                        }
-                    }
+                    let cable = pad == Sony::DualSense && !bluetooth;
+                    let (state, rumble) = match mac.filter(|_| cable) {
+                        Some(mac) => retire_wireless(&mut pads, mac),
+                        None => (None, (0, 0)),
+                    };
                     let twin =
                         mac.is_some() && pads.iter().any(|pad| !pad.superseded && pad.mac == mac);
                     (!twin).then(|| {
@@ -1821,9 +1867,9 @@ mod host {
                             wireless: (pad == Sony::DualSense).then_some(bluetooth),
                             superseded: false,
                             mac,
-                            state: None,
+                            state,
                             touch_pulse: None,
-                            rumble: (0, 0),
+                            rumble,
                             releasing: false,
                         });
                         id
