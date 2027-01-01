@@ -861,6 +861,17 @@ impl Shaded {
         ]
     }
 
+    /// Points of the third program's light that are no number in any colour. Of the scenes two hold a ray
+    /// whose light from before is such, and one of them packs its light, which then is black.
+    pub fn numberless(&self, out: &[Vec<u8>]) -> usize {
+        let none = |c: &[u8]| f32::from_le_bytes(c.try_into().unwrap()).is_nan();
+        let points = if self.which == Which::Whole { &out[2][..] } else { &[] };
+        points
+            .chunks(16)
+            .filter(|point| point[..12].chunks(4).all(none))
+            .count()
+    }
+
     /// Points written, and for the program that looks again how many probes it lists.
     pub fn found(&self, out: &[Vec<u8>]) -> usize {
         let written = |out: &[u8], texel: usize| {

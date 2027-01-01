@@ -3,6 +3,8 @@
 //
 // 2fe078146e7045ff, compute: the light of the 16 x 16 rays of each large tile on a list (CS_Primary_Shade).
 // By the Coroq contributors: engine/shaders/by-hand/2fe078146e7045ff.compute.hlsl at 169824f2, see probe_rays.hlsli.
+// Changed for BUNT on 2027-01-01: light kept from before that is no number in any colour counts as light, as in the
+// title's program. Coroq's text asks whether it is more or less than nothing, as the two programs beside it do.
 #define WHOLE 1
 
 #include "probe_rays.hlsli"
@@ -39,7 +41,7 @@ void main(uint3 gid : SV_GroupID, uint lane : SV_GroupIndex)
     float far = Reach(int3(cell + (side + 2) * tile + 1, 0));
 
     float3 kept = Kept(r.word), light = 0.0;
-    bool alive = Alive(r.word, kept), fresh = and(alive, !Known(r.word, far));
+    bool alive = (r.word & 1) != 0 ? any(kept != 0.0) : Alive(r.word, kept), fresh = and(alive, !Known(r.word, far));
     Shot s = (Shot)0;
     [branch] if (and(alive, Busy(fresh, 32)))
     {

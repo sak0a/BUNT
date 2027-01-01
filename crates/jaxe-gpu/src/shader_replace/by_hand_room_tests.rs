@@ -850,6 +850,10 @@ fn what_the_rays_hit_is_read_where_the_layer_puts_it() {
                 assert!(of.found(&slots) > 0 || kin == hits::Kin::Bare, "{kin:?}");
             }
         }
+        // (Light from before that is no number stays what it is, and does not turn black.)
+        let of = hits::scene(which, 4, hits::Kin::Bare);
+        let kept = of.numberless(&Room::new(&card, &of.scene, Shown::AtSlots).written(&card, &guest));
+        assert_eq!(kept, usize::from(which == hits::Which::Whole), "{hash}");
     }
 }
 
