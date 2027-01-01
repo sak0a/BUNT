@@ -14,7 +14,7 @@
 // The launcher sends the key with its reports in X-Jaxe-Tester. The role is looked up again at the
 // first report an hour or more after the last look: who lost it is logged out.
 
-import { fail, fromLauncher, HOUR_MS, DAY_MS, json, randomToken, sha256Hex } from './util.js';
+import { clientAddress, fail, fromLauncher, HOUR_MS, DAY_MS, json, randomToken, sha256Hex } from './util.js';
 
 const CHECK_MS = HOUR_MS;
 const RETRY_MS = 5 * 60_000; // after a failed look, so a refused bot token is not tried at every report
@@ -160,7 +160,7 @@ export async function login(request, env, url, askLimiter) {
         if (!cfg) return fail(503, 'login_off');
         const { code, verifier, redirect_uri: redirectUri } = body || {};
         if (typeof code !== 'string' || !code || code.length > 256 || !VERIFIER.test(verifier) || !REDIRECT_URI.test(redirectUri)) return fail(400, 'bad_login');
-        const ip = request.headers.get('cf-connecting-ip') || 'unknown';
+        const ip = clientAddress(request);
         const ipHash = (await sha256Hex(`${env.IP_SALT || ''}:login:${ip}`)).slice(0, 24);
         if (!(await askLimiter(env, { op: 'login.try', ipHash })).ok) return fail(429, 'too_many_logins');
 

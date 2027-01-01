@@ -20,7 +20,7 @@
 
 import { ADMIN_CSS, ADMIN_HTML, ADMIN_JS } from './admin.js';
 import { findLogin, handleLogin, login, loginConfig, openLogins, readRole } from './login.js';
-import { DAY_MS, fail, fromLauncher, HOUR_MS, json, randomToken, sha256Hex } from './util.js';
+import { clientAddress, DAY_MS, fail, fromLauncher, HOUR_MS, json, randomToken, sha256Hex } from './util.js';
 
 // A crash signature past its full reports only posts a one-line count at these totals.
 const MILESTONES = new Set([5, 10, 25, 50, 100, 250, 500, 1000]);
@@ -377,7 +377,7 @@ export function renderMessage(meta, id, admit, hasLogs, tester = '') {
     const legacy = meta.kind === 'crash' && !meta.launcherVersion;
     if (admit.action === 'count') {
         const build = legacy ? `launcher ${meta.version} (run version unknown)` : `run ${meta.version}`;
-        return `**Crash \`${meta.signature}\`** reported **${admit.seen}x** today. Latest: ${build}, ${meta.gpu || 'unknown card'}.`;
+        return `**Crash \`${meta.signature}\`** reported **${admit.seen}x** today. Latest: ${build}, \`${meta.gpu || 'unknown card'}\`.`;
     }
     const title = (meta.kind === 'crash' ? 'Crash report' : 'Feedback') + (tester ? ` from tester ${cleanLine(tester, 39)}` : '');
     const sig = meta.signature ? ` \`${meta.signature}\`${admit.seen > 1 ? ` (#${admit.seen} today)` : ''}` : '';
@@ -460,7 +460,7 @@ async function admin(request, env, url) {
     if (!action || typeof action !== 'object') return fail(400, 'bad_json');
     const given = (request.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
     const authed = given.length > 0 && (await sha256Hex(given)) === (await sha256Hex(password));
-    const ip = request.headers.get('cf-connecting-ip') || 'unknown';
+    const ip = clientAddress(request);
     const ipHash = (await sha256Hex(`${env.IP_SALT || ''}:admin:${ip}`)).slice(0, 24);
     const ask = { op: 'admin', ipHash, authed, action: { op: action.op, name: action.name, newName: action.newName, fluxerId: action.fluxerId } };
     if (authed && (action.op === 'add' || action.op === 'newKey')) {
@@ -494,7 +494,7 @@ export default {
         if (!Number.isFinite(length) || length <= 0) return fail(411, 'length_required');
         if (length > lim.maxZipBytes + 65_536) return fail(413, 'too_large');
 
-        const ip = request.headers.get('cf-connecting-ip') || 'unknown';
+        const ip = clientAddress(request);
         const day = Math.floor(Date.now() / DAY_MS);
         const ipHash = (await sha256Hex(`${env.IP_SALT || ''}:${day}:${ip}`)).slice(0, 24);
         const key = (request.headers.get('x-jaxe-tester') || '').trim().slice(0, 128);

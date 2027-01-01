@@ -22,6 +22,16 @@ export function randomToken(bytes = 24) {
     return text.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
+// Who asks, for the limits. A connection with IPv6 has a whole network (/64) of its own and any address in it, so that
+// network counts as one.
+export function clientAddress(request) {
+    const ip = (request.headers.get('cf-connecting-ip') || 'unknown').toLowerCase();
+    if (!ip.includes(':')) return ip;
+    const [left, right = []] = ip.split('::').map((half) => half.split(':').filter(Boolean));
+    const groups = [...left, ...Array(Math.max(0, 8 - left.length - right.length)).fill('0'), ...right];
+    return `${groups.slice(0, 4).map((group) => group.replace(/^0+(?=.)/, '')).join(':')}::/64`;
+}
+
 // The launcher is no browser: a request a web page made (it carries Origin) is not one of ours.
 export function fromLauncher(request) {
     return !request.headers.has('origin') && /^jaxe-launcher\/[\w.+-]{1,32}$/.test(request.headers.get('user-agent') || '');
