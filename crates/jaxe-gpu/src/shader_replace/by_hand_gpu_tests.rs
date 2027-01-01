@@ -11,7 +11,7 @@ use windows::core::Interface;
 #[path = "by_hand_room_tests.rs"]
 mod room;
 #[path = "by_hand_scene.rs"]
-mod scene;
+pub(super) mod scene;
 use scene::Apart;
 
 /// Descriptors in the heap: the title's slots end where the heap is seen as a whole.

@@ -275,6 +275,7 @@ fn sized(seed: u64, kin: Kin, size: [u32; 2]) -> Mirrored {
     let mut scene = Scene {
         views: vec![],
         groups: [tiles.len() as u32 * 4, 1, 1],
+        number: 0,
     };
     let flat = |form, [w, h]: [u32; 2], data| Kind::Picture(Shape::Flat, form, [w, h, 1], data);
     scene.list(0, 22, Kind::Raw(gains.map(f).to_vec()));
