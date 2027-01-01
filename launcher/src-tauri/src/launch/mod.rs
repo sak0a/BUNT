@@ -283,6 +283,52 @@ mod tests {
     }
 
     #[test]
+    fn dualsense_profile_reaches_launch_and_respects_extra() {
+        let test = testing::ctx("launch-dualsense");
+        let ctx = &test.ctx;
+        assert!(!preview(ctx).env.contains("JAXE_DUALSENSE"));
+        ctx.change(&[
+            ("DsWireless", "On"),
+            ("DsGyro", "1.5"),
+            ("DsTouch", "Split"),
+            ("DsSwipeUp", "Cross"),
+            ("DsSwipeRight", "Off"),
+            ("DsLight", "Off"),
+            ("DsStrength", "Medium"),
+            ("DsGain", "0"),
+            ("DsSpeaker", "Off"),
+            ("Extra", "JAXE_DS_TRIGGER_STRENGTH=weak"),
+        ])
+        .unwrap();
+        let sent = preview(ctx).env;
+        for (key, value) in [
+            ("JAXE_DUALSENSE", "1"),
+            ("JAXE_DS_BT_AUDIO", "1"),
+            ("JAXE_DS_GYRO", "1.5"),
+            ("JAXE_DS_TOUCHPAD", "split"),
+            ("JAXE_DS_SWIPE_UP", "cross"),
+            ("JAXE_DS_SWIPE_RIGHT", "off"),
+            ("JAXE_DS_LIGHTBAR", "off"),
+            ("JAXE_DS_TRIGGER_STRENGTH", "weak"),
+            ("JAXE_HAPTICS_GAIN_DB", "0"),
+            ("JAXE_DUALSENSE_SPEAKER", "off"),
+        ] {
+            assert_eq!(sent.text(key), value, "{key}");
+        }
+        ctx.change(&[
+            ("DsWireless", "Off"),
+            ("DsGyro", "Off"),
+            ("DsTouch", "Off"),
+            ("Extra", ""),
+        ])
+        .unwrap();
+        let sent = preview(ctx).env;
+        assert!(!sent.contains("JAXE_DUALSENSE"));
+        assert!(!sent.contains("JAXE_DS_BT_AUDIO"));
+        assert_eq!(sent.text("JAXE_DS_TRIGGER_STRENGTH"), "medium");
+    }
+
+    #[test]
     fn every_frame_rate_and_every_detail_reaches_the_game() {
         let test = testing::ctx("launch-rows");
         for choice in schema().choices("FrameRate") {

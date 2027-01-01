@@ -21,6 +21,7 @@ macOS and on Windows 11. What still needs the real game, a mouse or another PC i
 | Neural | 10909–11220, visibility `Test-NeuralRow` 12395, `Update-NeuralView` 12404, `Show-AmdNrSetup` 11017 | `neural` | – | **Done**, 26 settings |
 | Frame warp | 11222 | `src/pages` | – | **Done**, 9 settings |
 | Controls | 11235 | `src/pages`; the keys in `controls` | `inputs.ts` | **Done**, 3 settings. New: [the keys and the controller](#different-on-purpose), changed on the page |
+| DualSense | After Controls | `src/pages` | `launch/switches.rs` | Native input, triggers, light bar, audio, gyro and touchpad on the next launch |
 | Mods | 11255, `Get-Vise` 2750, `Get-Sixm` 3031 and `launcher/mod-catalog.ps1` with `Remove-Addon` 246 | `addons` | `addons`, `mods`, `modstatus.ts` | **Done**, 17 settings |
 | Saves | Save tools | `areas/saves` | `saves` | Profiles, backups, imports and presets |
 | Shaders | Shader tools | `areas/shaders` | `shaders` | Compilation, packages, storage and repair |

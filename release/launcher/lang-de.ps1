@@ -1,4 +1,39 @@
 @'
+nav.DualSense|DualSense
+page.DualSense.title|DualSense
+page.DualSense.sub|Die PS5-Controller-Einstellungen gelten ab dem n\u00e4chsten Start.
+sec.DualSense|DualSense
+sec.Haptics and speaker|Haptik und Lautsprecher
+sec.Motion and touch|Bewegung und Touchpad
+sec.Swipe buttons|Wischgesten
+lbl.DsNative|Native Eingabe
+help.DsNative|Auto erkennt beim Start einen angeschlossenen DualSense oder Edge. Ein reserviert die native Eingabe f\u00fcr PlayStation und Xbox auch f\u00fcr sp\u00e4tere Verbindungen und deaktiviert SDL. Unter Steuerung Auto oder Nur Controller w\u00e4hlen. Steam Input hat Vorrang.
+lbl.DsStrength|Adaptive Trigger
+help.DsStrength|Widerstand f\u00fcr Waffen und den R2-Druckpunkt beim Gasgeben einstellen. Bei Aus bleibt die Vibration erhalten.
+lbl.DsLight|Leuchtleiste
+help.DsLight|Die Farbe vom Spiel steuern lassen oder eine feste Farbe w\u00e4hlen.
+lbl.DsHaptics|Audiohaptik
+help.DsHaptics|Haptische Effekte des Spiels \u00fcber die Griffe wiedergeben. Aus deaktiviert auch den Controller-Ton. Normale Vibration bleibt verf\u00fcgbar.
+lbl.DsGain|Verst\u00e4rkung der Haptik (dB)
+help.DsGain|St\u00e4rke der Audioeffekte in den Griffen. Hohe Werte k\u00f6nnen zu Verzerrungen f\u00fchren.
+lbl.DsWireless|Bluetooth-Audio
+help.DsWireless|Experimentelle kabellose Haptik und Tonausgabe \u00fcber die native Eingabe. F\u00fcr normale Bluetooth-Vibration ausschalten. USB hat Vorrang.
+lbl.DsSpeaker|Controller-Lautsprecher
+help.DsSpeaker|Bei aktiver Audiohaptik Funk und Controller-T\u00f6ne \u00fcber den Controller wiedergeben.
+lbl.DsRoute|Zus\u00e4tzliche Toneffekte
+help.DsRoute|Weitere Spieleffekte \u00fcber den aktiven Controller-Lautsprecher ausgeben.
+lbl.DsGyro|Gyro-Zielen (L2)
+help.DsGyro|Zu Fu\u00df L2 halten und den Controller zum Zielen drehen. H\u00f6here Werte beschleunigen die Bewegung.
+lbl.DsTouch|Touchpad
+help.DsTouch|Karte aktiviert Verschieben mit einem Finger und Zoomen mit zwei Fingern. Ein aktiviert zus\u00e4tzlich Wischgesten. Bei geteilter Fl\u00e4che \u00f6ffnet ein Klick rechts die Optionen. Aus beh\u00e4lt den normalen Klick bei.
+lbl.DsSwipeUp|Nach oben wischen
+help.DsSwipeUp|Taste f\u00fcr diese Geste bei eingeschaltetem oder geteiltem Touchpad. Die Tastenbelegung gilt auch f\u00fcr Gesten.
+lbl.DsSwipeDown|Nach unten wischen
+help.DsSwipeDown|Taste f\u00fcr diese Geste bei eingeschaltetem oder geteiltem Touchpad. Die Tastenbelegung gilt auch f\u00fcr Gesten.
+lbl.DsSwipeLeft|Nach links wischen
+help.DsSwipeLeft|Taste f\u00fcr diese Geste bei eingeschaltetem oder geteiltem Touchpad. Die Tastenbelegung gilt auch f\u00fcr Gesten.
+lbl.DsSwipeRight|Nach rechts wischen
+help.DsSwipeRight|Taste f\u00fcr diese Geste bei eingeschaltetem oder geteiltem Touchpad. Die Tastenbelegung gilt auch f\u00fcr Gesten.
 lbl.NoExcuseMode|NoExcuse-SR-Modus
 btn.getNoExcuse|NoExcuse-SR holen
 help.NoExcuseMode|Nur RX 6000/7000. Im offiziellen Installer das OptiScaler-Plugin w\u00e4hlen. Pos1 \u00f6ffnet die Einstellungen.

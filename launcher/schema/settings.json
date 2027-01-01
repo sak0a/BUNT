@@ -68,6 +68,20 @@
     ["D_upscaler_sharpening", "Profile"],
     ["D_lens_flare_intensity", "Profile"],
     ["D_exposure", "Profile"],
+    ["DsNative", "Auto"],
+    ["DsStrength", "Strong"],
+    ["DsLight", "Dynamic"],
+    ["DsHaptics", "Auto"],
+    ["DsGain", "8"],
+    ["DsWireless", "Off"],
+    ["DsSpeaker", "On"],
+    ["DsRoute", "Off"],
+    ["DsGyro", "Off"],
+    ["DsTouch", "Off"],
+    ["DsSwipeUp", "Up"],
+    ["DsSwipeDown", "Down"],
+    ["DsSwipeLeft", "Left"],
+    ["DsSwipeRight", "Right"],
     ["CrashReports", "Ask"],
     ["Anisotropy", "Game"],
     ["HdrPaperWhite", "200"],
@@ -1186,6 +1200,117 @@
               "kind": "toggle",
               "base": "Off",
               "choices": ["Off", "On"]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "DualSense",
+      "icon": "E7FC",
+      "settings": true,
+      "sections": [
+        {
+          "title": "DualSense",
+          "rows": [
+            {
+              "key": "DsNative",
+              "kind": "seg",
+              "base": "Auto",
+              "choices": ["Auto", "On"]
+            },
+            {
+              "key": "DsStrength",
+              "kind": "seg",
+              "base": "Strong",
+              "choices": ["Strong", "Medium", "Weak", "Off"]
+            },
+            {
+              "key": "DsLight",
+              "kind": "combo",
+              "base": "Dynamic",
+              "choices": ["Dynamic", "Blue", "Red", "Amber", "Magenta", "Off"]
+            }
+          ]
+        },
+        {
+          "title": "Haptics and speaker",
+          "rows": [
+            {
+              "key": "DsHaptics",
+              "kind": "seg",
+              "base": "Auto",
+              "choices": ["Auto", "Off"]
+            },
+            {
+              "key": "DsGain",
+              "kind": "combo",
+              "base": "8",
+              "choices": ["8", "0", "4", "12", "16"]
+            },
+            {
+              "key": "DsWireless",
+              "kind": "toggle",
+              "base": "Off",
+              "choices": ["Off", "On"]
+            },
+            {
+              "key": "DsSpeaker",
+              "kind": "toggle",
+              "base": "On",
+              "choices": ["On", "Off"]
+            },
+            {
+              "key": "DsRoute",
+              "kind": "toggle",
+              "base": "Off",
+              "choices": ["Off", "On"]
+            }
+          ]
+        },
+        {
+          "title": "Motion and touch",
+          "rows": [
+            {
+              "key": "DsGyro",
+              "kind": "combo",
+              "base": "Off",
+              "choices": ["Off", "0.5", "1", "1.5", "2", "3", "4"]
+            },
+            {
+              "key": "DsTouch",
+              "kind": "seg",
+              "base": "Off",
+              "choices": ["Off", "Map", "On", "Split"]
+            }
+          ]
+        },
+        {
+          "title": "Swipe buttons",
+          "rows": [
+            {
+              "key": "DsSwipeUp",
+              "kind": "combo",
+              "base": "Up",
+              "choices": ["Up", "Off", "Down", "Left", "Right", "Cross", "Circle", "Square", "Triangle", "L1", "R1", "L3", "R3", "View", "Menu"]
+            },
+            {
+              "key": "DsSwipeDown",
+              "kind": "combo",
+              "base": "Down",
+              "choices": ["Down", "Off", "Up", "Left", "Right", "Cross", "Circle", "Square", "Triangle", "L1", "R1", "L3", "R3", "View", "Menu"]
+            },
+            {
+              "key": "DsSwipeLeft",
+              "kind": "combo",
+              "base": "Left",
+              "choices": ["Left", "Off", "Up", "Down", "Right", "Cross", "Circle", "Square", "Triangle", "L1", "R1", "L3", "R3", "View", "Menu"]
+            },
+            {
+              "key": "DsSwipeRight",
+              "kind": "combo",
+              "base": "Right",
+              "choices": ["Right", "Off", "Up", "Down", "Left", "Cross", "Circle", "Square", "Triangle", "L1", "R1", "L3", "R3", "View", "Menu"]
             }
           ]
         }

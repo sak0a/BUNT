@@ -212,14 +212,20 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_DSTORAGE_STORE_ZLIB` | [store.rs](../crates/jaxe-hle/src/modules/dstorage/store.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_DSTORAGE_WORKERS` | [dstorage.rs](../crates/jaxe-hle/src/modules/dstorage.rs), [streaming.rs](../crates/jaxe-hle/src/modules/dstorage/streaming.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_DSTORAGE_ZLIB_CAP_MB` | [store.rs](../crates/jaxe-hle/src/modules/dstorage/store.rs), [jaxe.ps1](../release/jaxe.ps1) |
-| `JAXE_DS_HAPTICS` | [haptics.rs](../crates/jaxe-hle/src/modules/gameinput/haptics.rs) |
-| `JAXE_DS_LIGHTBAR` | [playstation.rs](../crates/jaxe-hle/src/modules/gameinput/playstation.rs) |
-| `JAXE_DS_TOUCHPAD` | [touchpad.rs](../crates/jaxe-hle/src/modules/gameinput/touchpad.rs) |
+| `JAXE_DS_BT_AUDIO` | [haptics.rs](../crates/jaxe-hle/src/modules/gameinput/haptics.rs), [jaxe.ps1](../release/jaxe.ps1) |
+| `JAXE_DS_GYRO` | [gyro.rs](../crates/jaxe-hle/src/modules/gameinput/gyro.rs), [jaxe.ps1](../release/jaxe.ps1) |
+| `JAXE_DS_HAPTICS` | [haptics.rs](../crates/jaxe-hle/src/modules/gameinput/haptics.rs), [jaxe.ps1](../release/jaxe.ps1) |
+| `JAXE_DS_LIGHTBAR` | [playstation.rs](../crates/jaxe-hle/src/modules/gameinput/playstation.rs), [jaxe.ps1](../release/jaxe.ps1) |
+| `JAXE_DS_SWIPE_DOWN` | [touchpad.rs](../crates/jaxe-hle/src/modules/gameinput/touchpad.rs), [jaxe.ps1](../release/jaxe.ps1) |
+| `JAXE_DS_SWIPE_LEFT` | [touchpad.rs](../crates/jaxe-hle/src/modules/gameinput/touchpad.rs), [jaxe.ps1](../release/jaxe.ps1) |
+| `JAXE_DS_SWIPE_RIGHT` | [touchpad.rs](../crates/jaxe-hle/src/modules/gameinput/touchpad.rs), [jaxe.ps1](../release/jaxe.ps1) |
+| `JAXE_DS_SWIPE_UP` | [touchpad.rs](../crates/jaxe-hle/src/modules/gameinput/touchpad.rs), [jaxe.ps1](../release/jaxe.ps1) |
+| `JAXE_DS_TOUCHPAD` | [touchpad.rs](../crates/jaxe-hle/src/modules/gameinput/touchpad.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_DS_TRIGGERS` | [playstation.rs](../crates/jaxe-hle/src/modules/gameinput/playstation.rs) |
 | `JAXE_DS_TRIGGER_RUMBLE` | [playstation.rs](../crates/jaxe-hle/src/modules/gameinput/playstation.rs) |
-| `JAXE_DS_TRIGGER_STRENGTH` | [playstation.rs](../crates/jaxe-hle/src/modules/gameinput/playstation.rs) |
-| `JAXE_DUALSENSE` | [haptics.rs](../crates/jaxe-hle/src/modules/gameinput/haptics.rs), [playstation.rs](../crates/jaxe-hle/src/modules/gameinput/playstation.rs) |
-| `JAXE_DUALSENSE_SPEAKER` | [haptics.rs](../crates/jaxe-hle/src/modules/gameinput/haptics.rs) |
+| `JAXE_DS_TRIGGER_STRENGTH` | [playstation.rs](../crates/jaxe-hle/src/modules/gameinput/playstation.rs), [jaxe.ps1](../release/jaxe.ps1) |
+| `JAXE_DUALSENSE` | [haptics.rs](../crates/jaxe-hle/src/modules/gameinput/haptics.rs), [playstation.rs](../crates/jaxe-hle/src/modules/gameinput/playstation.rs), [jaxe.ps1](../release/jaxe.ps1) |
+| `JAXE_DUALSENSE_SPEAKER` | [haptics.rs](../crates/jaxe-hle/src/modules/gameinput/haptics.rs), [transport.rs](../crates/jaxe-hle/src/modules/gameinput/haptics/transport.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_DUMP_DRAW_BYTES` | [capture.rs](../crates/jaxe-gpu/src/capture.rs) |
 | `JAXE_DUMP_TARGETS` | [capture.rs](../crates/jaxe-gpu/src/capture.rs) |
 | `JAXE_DXGI` | [rebar.rs](../crates/jaxe-gpu/src/rebar.rs), [jaxe.ps1](../release/jaxe.ps1) |
@@ -325,7 +331,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_GROUP_TRANSITIONS` | [gpu_cost.rs](../crates/jaxe-gpu/src/gpu_cost.rs) |
 | `JAXE_GUARD_MESH_INDIRECT` | [draw.rs](../crates/jaxe-gpu/src/draw.rs), [indirect.rs](../crates/jaxe-gpu/src/indirect.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_GUIDE_LEGACY` | [reflection.rs](../crates/jaxe-gpu/src/reflection.rs) |
-| `JAXE_HAPTICS_GAIN_DB` | [haptics.rs](../crates/jaxe-hle/src/modules/gameinput/haptics.rs) |
+| `JAXE_HAPTICS_GAIN_DB` | [haptics.rs](../crates/jaxe-hle/src/modules/gameinput/haptics.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_HAPTICS_LOG` | [haptics.rs](../crates/jaxe-hle/src/modules/gameinput/haptics.rs) |
 | `JAXE_HARDWARE_LOG` | [overlay.rs](../crates/jaxe-gpu/src/overlay.rs), [threads.rs](../crates/jaxe-gpu/src/overlay/threads.rs) |
 | `JAXE_HDR` | [hdr.rs](../crates/jaxe-gpu/src/hdr.rs), [jaxe.ps1](../release/jaxe.ps1) |
@@ -500,7 +506,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_PACKED_SHADERS` | [perf_flags.rs](../crates/jaxe-gpu/src/perf_flags.rs), [make.rs](../crates/jaxe-gpu/src/pipeline/make.rs) |
 | `JAXE_PACK_COPIES` | [cardmem.rs](../crates/jaxe-gpu/src/cardmem.rs), [copyheaps.rs](../crates/jaxe-gpu/src/copyheaps.rs), [reserve.rs](../crates/jaxe-gpu/src/copyheaps/reserve.rs), [copies.rs](../crates/jaxe-gpu/src/heaps/copies.rs) |
 | `JAXE_PAD_EFFECTS_LOG` | [playstation.rs](../crates/jaxe-hle/src/modules/gameinput/playstation.rs) |
-| `JAXE_PAD_ROUTE` | [haptics.rs](../crates/jaxe-hle/src/modules/gameinput/haptics.rs) |
+| `JAXE_PAD_ROUTE` | [haptics.rs](../crates/jaxe-hle/src/modules/gameinput/haptics.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_PAD_SECONDS` | [playstation.rs](../crates/jaxe-hle/src/modules/gameinput/playstation.rs) |
 | `JAXE_PAGE_SHARDS` | [xmem.rs](../crates/jaxe-hle/src/modules/xmem.rs) |
 | `JAXE_PARALLEL_SUBMIT` | [sendprep.rs](../crates/jaxe-gpu/src/host/sendprep.rs), [queue.rs](../crates/jaxe-gpu/src/queue.rs), [submitahead.rs](../crates/jaxe-gpu/src/submitahead.rs) |
