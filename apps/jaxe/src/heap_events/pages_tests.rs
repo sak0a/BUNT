@@ -339,3 +339,54 @@ fn the_kicks_tell_what_they_did_but_for_a_page_told_before_if_asked() {
     assert_eq!(enqueueing_batch(0, title.batch(&[], &[5, 6]), 0), 7);
     assert_eq!(told(), [(p(5), PAGE, Release), (p(6), PAGE, Release)]);
 }
+
+/// Asked only to count: every page goes up as before, and the log's numbers say which went up
+/// twice, how much that was, and that one of them was written in between.
+#[test]
+fn a_page_sent_twice_is_counted_and_whether_it_was_written_in_between() {
+    const CHILD: &str = "JAXE_TEST_PAGES_ONCE_CHILD";
+    let counted = || [PAGES_TWICE, BYTES_TWICE, WRITTEN_BETWEEN].map(|i| SEEN[i].load(Ordering::Relaxed));
+    let Ok(case) = std::env::var(CHILD) else {
+        for case in ["count", "0"] {
+            let name = "a_page_sent_twice_is_counted_and_whether_it_was_written_in_between";
+            let output = std::process::Command::new(std::env::current_exe().unwrap())
+                .args(["--exact", &format!("heap_events::pages_tests::{name}")])
+                .env("JAXE_PAGES_ONCE", case)
+                .env(CHILD, case)
+                .output()
+                .unwrap();
+            let out = String::from_utf8_lossy(&output.stdout);
+            assert!(output.status.success() && out.contains("1 passed"), "{case}: {out}");
+        }
+        return;
+    };
+    assert!(!pages_once());
+    let title = title();
+    let held = |kept: usize| Held { kept: title.page(kept), left: None };
+    let enqueue = |taken: &[usize], freed: &[usize], held: Held| {
+        // SAFETY: a batch as the title lays it out, alive here.
+        unsafe { enqueue_pages(&title.t, title.image, title.batch(taken, freed), held, pages_once()) };
+        told().len()
+    };
+    // Pages 8 and 10 go up while they are held; of a batch whose own page is not known none counts.
+    assert_eq!(enqueue(&[8, 10, 9], &[], held(9)), 2);
+    assert_eq!(enqueue(&[11], &[], Held::default()), 1);
+    assert_eq!(counted(), [0; 3]);
+    // SAFETY: the last word of page 10, this test's own memory.
+    unsafe { ((title.page(10) + PAGE - 8) as *mut u64).write_volatile(1) };
+    assert_eq!(enqueue(&[], &[8, 10, 11], held(9)), 3);
+    let twice = [2, 2 * PAGE as u64, 1];
+    assert_eq!(counted(), if case == "count" { twice } else { [0; 3] });
+    // Thrown away, a page owes its next life nothing.
+    extern "system" fn nothing(_: usize, _: usize) -> u64 {
+        7
+    }
+    heapfeed::hooked();
+    let _ = TABLE.set((title.t, title.image));
+    ORIGINALS[DISCARD_BATCH].store(nothing as *const () as usize, Ordering::Release);
+    assert_eq!(enqueue(&[8, 9], &[], held(9)), 1);
+    assert_eq!(discarding(0, title.batch(&[], &[8])), 7);
+    // The pages' next life begins anew.
+    assert_eq!(enqueue(&[], &[8, 10], held(9)), 2);
+    assert_eq!(counted(), if case == "count" { twice } else { [0; 3] });
+}

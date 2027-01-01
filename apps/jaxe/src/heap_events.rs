@@ -81,7 +81,9 @@ unsafe fn global<T: Copy>(address: usize) -> T {
 /// another thread, and of those how often the setter was of the bound
 /// material, so that the bind waited for it ([`setters_done`]). And the
 /// write-back loops that were not run and their bytes ([`skips_loop`]).
-static SEEN: [AtomicU64; 10] = [const { AtomicU64::new(0) }; 10];
+/// And with `JAXE_PAGES_ONCE=count` the pages of constants that went up twice,
+/// their bytes, and those written in between ([`twice`]).
+static SEEN: [AtomicU64; 13] = [const { AtomicU64::new(0) }; 13];
 const WALK_STOPPED: usize = 0;
 const OUTSIDE: usize = 1;
 const STALE_MARK: usize = 2;
@@ -92,6 +94,9 @@ const BIND_WHILE_SETTING: usize = 6;
 const BIND_WAITED: usize = 7;
 const LOOPS_SKIPPED: usize = 8;
 const BYTES_SKIPPED: usize = 9;
+const PAGES_TWICE: usize = 10;
+const BYTES_TWICE: usize = 11;
+const WRITTEN_BETWEEN: usize = 12;
 
 fn seen(what: usize, n: u64) {
     SEEN[what].fetch_add(n, Ordering::Relaxed);
@@ -420,7 +425,8 @@ fn print_seen() {
         "heap events: since the start: page walks stopped at the pool's length {}, pages or cursors outside the \
          pool {}, marks of a page's earlier lifetime {}; bytes below the trimmed cursor at the nested enqueue: \
          kicks {}, ends of phase {}; transient bytes allocated inside an async kick {}; material binds ended while a \
-         material setter ran {}, waiting for a setter of the bound material {}; cache write-back loops not run {}, over {} bytes",
+         material setter ran {}, waiting for a setter of the bound material {}; cache write-back loops not run {}, over {} bytes; \
+         pages of constants sent twice {}, {} bytes, written in between {} (counted with JAXE_PAGES_ONCE=count)",
         n(WALK_STOPPED),
         n(OUTSIDE),
         n(STALE_MARK),
@@ -431,6 +437,9 @@ fn print_seen() {
         n(BIND_WAITED),
         n(LOOPS_SKIPPED),
         n(BYTES_SKIPPED),
+        n(PAGES_TWICE),
+        n(BYTES_TWICE),
+        n(WRITTEN_BETWEEN),
     );
 }
 
@@ -570,7 +579,8 @@ use heapfeed::{written, written_whole};
 use pages_tests::{written, written_whole};
 
 /// `JAXE_PAGES_ONCE=1` (off by default): a page that went up whole while its
-/// context still held it does not go up again as it is released.
+/// context still held it does not go up again as it is released. `count`:
+/// how much that would be ([`twice`]).
 fn pages_once() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
     *ON.get_or_init(|| {
@@ -631,7 +641,15 @@ unsafe fn enqueue_pages(t: &HeapEvents, image: usize, batch: usize, held: Held, 
                 if memory == 0 || memory == held.kept || freed.contains(&memory) {
                     return;
                 }
+                let before = twice::number(memory, page);
                 let whole = written_whole(memory, page, Event::TransientRetired);
+                if let Some(before) = before
+                    && whole
+                    && held.kept != 0
+                    && pool.and_then(|p| p.mark(memory)).is_some_and(|m| m.load(Ordering::Acquire) == 0)
+                {
+                    twice::went_up(memory, before);
+                }
                 if once
                     && whole
                     && held.kept != 0
@@ -645,6 +663,50 @@ unsafe fn enqueue_pages(t: &HeapEvents, image: usize, batch: usize, held: Held, 
     // The page kept at the keep-enqueue before, left since and not released
     // with this batch (its mark is still that cursor).
     tell_left(t, image, held.left);
+}
+
+/// `JAXE_PAGES_ONCE=count`: nothing is left out, and the pages that `JAXE_PAGES_ONCE=1` would not
+/// send again are counted, with those that were written between the two sends. Any of the latter
+/// would be wrong on the card with `1`, without a sign.
+mod twice {
+    use super::{BTreeMap, Mutex, OnceLock, PoisonError, seen};
+
+    fn counts() -> bool {
+        static ON: OnceLock<bool> = OnceLock::new();
+        *ON.get_or_init(|| std::env::var("JAXE_PAGES_ONCE").is_ok_and(|v| v.trim() == "count"))
+    }
+
+    /// Of each page that went up while it was held, a number of its bytes as they were.
+    static WENT_UP: Mutex<BTreeMap<usize, u64>> = Mutex::new(BTreeMap::new());
+
+    /// Asked to count: a number of the page's bytes, taken before they are sent, so that a write that
+    /// comes meanwhile is seen as one behind the send. (By word, each as it stands.)
+    pub(super) fn number(memory: usize, page: usize) -> Option<u64> {
+        counts().then(|| {
+            (memory..memory + page / 8 * 8).step_by(8).fold(page as u64, |n, at| {
+                // SAFETY: a page of the title's pool, which the title made whole, on 8 bytes.
+                let word = unsafe { (at as *const u64).read_volatile() };
+                (n ^ word).wrapping_mul(0x9E37_79B9_7F4A_7C15).rotate_left(29)
+            })
+        })
+    }
+
+    pub(super) fn went_up(memory: usize, before: u64) {
+        WENT_UP.lock().unwrap_or_else(PoisonError::into_inner).insert(memory, before);
+    }
+
+    /// It is released, to go up `whole` once more, or thrown away.
+    pub(super) fn released(memory: usize, page: usize, whole: bool) {
+        if !counts() {
+            return;
+        }
+        let before = WENT_UP.lock().unwrap_or_else(PoisonError::into_inner).remove(&memory);
+        if before.is_some() && whole {
+            seen(super::PAGES_TWICE, 1);
+            seen(super::BYTES_TWICE, page as u64);
+            seen(super::WRITTEN_BETWEEN, u64::from(before != number(memory, page)));
+        }
+    }
 }
 
 /// One released page at `memory`, `page` bytes.
@@ -661,6 +723,7 @@ fn release_page(pool: Option<&Pool>, memory: usize, page: usize) {
             0
         }
     };
+    twice::released(memory, page, mark == 0);
     let top = match mark {
         0 => end,
         m if (memory..=end).contains(&m) => m,
@@ -898,7 +961,8 @@ extern "system" fn discarding(queue: usize, batch: usize) -> u64 {
     if let Some((t, image)) = TABLE.get() {
         // SAFETY: the batch the title passed, alive for this call.
         unsafe {
-            walk_freed(t, *image, batch, |pool, memory, _| {
+            walk_freed(t, *image, batch, |pool, memory, page| {
+                twice::released(memory, page, false);
                 if let Some(mark) = pool.and_then(|p| p.mark(memory)) {
                     mark.store(0, Ordering::Release);
                 }
