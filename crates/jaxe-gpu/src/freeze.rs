@@ -25,6 +25,7 @@
 
 mod card;
 mod judge;
+pub(crate) mod samples;
 mod stacks;
 mod standing;
 pub(crate) mod stuck;

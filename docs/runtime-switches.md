@@ -155,6 +155,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_COVERAGE` | [translate.rs](../apps/jaxe/src/translate.rs) |
 | `JAXE_CPU_BALANCED` | [subrender.rs](../apps/jaxe/src/subrender.rs), [gpu_cost.rs](../crates/jaxe-gpu/src/gpu_cost.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_CPU_PROFILE` | [prof.rs](../crates/jaxe-gpu/src/prof.rs) |
+| `JAXE_CPU_SAMPLES` | [samples.rs](../crates/jaxe-gpu/src/freeze/samples.rs) |
 | `JAXE_CROWD_DENSITY` | [hooks.rs](../apps/jaxe/src/hooks.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_CUBE_ARRAYS` | [by_hash.rs](../crates/jaxe-shader/src/emit/by_hash.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs) |
 | `JAXE_CUBE_BYPASS` | [shader_cache.rs](../crates/jaxe-gpu/src/shader_cache.rs), [lower.rs](../crates/jaxe-shader/src/emit/lower.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs) |

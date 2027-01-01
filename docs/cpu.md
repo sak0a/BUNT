@@ -254,6 +254,7 @@ source, so slower drives may benefit from disabling plain ZLIB caching.
 | Switch | Default | Effect |
 | --- | --- | --- |
 | `JAXE_DSTORAGE_PRIORITY` | `auto` | Workers start below normal. One worker on up to 12 logical processors or two on larger CPUs can temporarily raise priority for a backlog or an overdue request. A fixed value from `-2` to `2` disables the boosts. Use `-1` for the previous behavior. |
+| `JAXE_CPU_SAMPLES` | `0` | A diagnostic: `1` looks where each busy thread stands and writes every 30 s whose work fills the processors, by kind of thread, module and function. It needs no administrator. It takes about a tenth of a core, so a run with it is not one to time. 5 to 200 are the milliseconds between two looks (30). |
 | `JAXE_TITLE_PRIO_FLOOR` | `0` | Set `1` to raise the threads that the title itself runs below normal (its streaming thread among them) to the level of its job workers while its update or render thread waits longer than usual. They go back when that wait ends, and a frame in time changes nothing. `always` keeps them at normal. `JAXE_TITLE_PRIO_CLAMP` holds the other end. Not measured yet. |
 | `JAXE_DSTORAGE_LEVEL` | `0` | Set `1` to have a worker level with the title's highest threads (`JAXE_TITLE_PRIO_CLAMP`) while it holds a lock that the title or a submission waits for. It reads and unpacks at the priority above as before. Not measured yet. |
 | `JAXE_DSTORAGE_PARALLEL_READS` | `1` | Workers open independent handles on demand. Set `0` to share one handle per archive. |
