@@ -546,7 +546,15 @@ fn lighting_variants(src: &Path, root: &Path) {
     // JAXE_TIGHT_COMPUTE_SHADERS: each text was compared with one exact program, so it is kept under the hash of
     // that program: the one in fast-cs, where a Radeon takes it, else the ordinary one.
     // It names that program's text, and another one in its place stops the build.
-    for hash in tight_texts(src) {
+    let tight = tight_texts(src);
+    if !tight.is_empty() {
+        let run = Command::new(&compiler).arg("--version").output();
+        let run = run.unwrap_or_else(|e| panic!("dxc ({}) did not start: {e}", compiler.display()));
+        if let Some(other) = tight_guards::other_compiler(&String::from_utf8_lossy(&run.stdout)) {
+            println!("cargo:warning={other}");
+        }
+    }
+    for hash in tight {
         let name = format!("{hash}.compute.dxil");
         let key = |file: &Path| {
             let base = std::fs::read(file).unwrap_or_else(|e| panic!("{}: {e}", file.display()));

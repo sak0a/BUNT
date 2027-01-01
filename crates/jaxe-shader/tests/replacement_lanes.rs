@@ -124,6 +124,25 @@ fn a_tight_ray_program_with_a_dead_guard_stops_the_build() {
     }
 }
 
+/// The release's shaders come from whatever DXC the newest Windows Kit of the machine has. Two tight texts give today's
+/// bits with one version of it, so the build says when it is another.
+#[test]
+fn the_build_says_when_its_dxc_is_not_the_compared_one() {
+    // What `dxc --version` prints: the newest Kit's on windows-2025, one of NuGet, and the one of these checks on Linux.
+    let kit = "dxcompiler.dll: 1.9(5184-21d28f72)(1.9.2602.17) - 1.9.2602.17 (21d28f727)";
+    assert_eq!(tight_guards::other_compiler(kit), None);
+    for (version, number) in [
+        ("dxcompiler.dll: 1.9(1-d355aa83)(1.9.2602.24) - 1.9.2602.24 (d355aa836)\n", "DXC 1.9.2602.24,"),
+        ("libdxcompiler.so: 1.10(1.10.2611.0)", "DXC 1.10.2611.0,"),
+        ("dxcompiler.dll: 1.9 - 1.9.2602.170 (21d28f727)", "DXC 1.9.2602.170,"),
+        ("a build of my own\nof today", "DXC a build of my own,"),
+        ("", "DXC no version,"),
+    ] {
+        let said = tight_guards::other_compiler(version).unwrap_or_default();
+        assert!(said.contains(number) && said.contains(tight_guards::COMPARED_WITH) && !said.contains('\n'), "{version}: {said}");
+    }
+}
+
 /// What DXC lists of the loop that counts the lanes of each bin, short: `turn` ends it.
 fn counting_loop(turn: &str) -> String {
     format!(

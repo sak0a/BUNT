@@ -67,7 +67,9 @@ No shader is translated anew, as nothing in the translator changes, and no other
 
 **Compile Shaders** makes them with the rest. Without it they are made at the first start, while the game loads, as all pipelines the game has used before. How long the eleven take was not measured. On the same PC 74,021 pipelines took 855 seconds, eight at a time, so 92 ms each on average. These are larger than most. The earlier pipelines stay in the cache, so a switch turned off needs nothing new.
 
-## In the package
+## The compiler of the release
+
+`build.rs` takes the `dxc.exe` that `DXC` names, or that of the newest Windows Kit. On the machine of the release workflow (`windows-2025`) that was DXC 1.9.2602.17 for v2027.01.01.1. With it `2dc364df5d3278b8` and `940c2635dc1312f4` gave every value of today's programs on a software device. With 1.9.2609.5 and 1.10.2611 the last bits of some values differ, by at most 4 millionths. Nobody pins the Kit of that machine, so the build warns when the compiler is another one.
 
 `tools/build_windows.py` packs the compiled files of both folders and stops if one is missing.
 

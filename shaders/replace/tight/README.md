@@ -19,6 +19,9 @@ RX 9000 runs the four that were measured ([docs/measured-shaders.md](../../../do
 - A line `// Base: <file>, BLAKE3 <hash>` names the text it was compared with. The build stops where the base is
   another one by now, and says what to write after the next comparison. The hash is of the base's text: every version
   of DXC makes another compiled file of the same text. Includes that both take change both and do not count.
+- `2dc364df5d3278b8` and `940c2635dc1312f4` give today's bits with DXC 1.9.2602.17. With 1.9.2609.5 and 1.10.2611 some of
+  their light differs in the last bits. So the build warns where DXC is another one. The release takes that of the newest
+  Windows Kit on its machine.
 - After taking a text away or changing one of the ray programs, delete `target/shader-replace/tight` and build again.
   The old compiled files stay there otherwise, and the package check stops on them.
 

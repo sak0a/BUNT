@@ -31,3 +31,22 @@ pub fn names_base(text: &str, name: &str, base: &str) -> Result<(), String> {
         None => Err(format!("it does not say what it was compared with. After the comparison (tools/tight) write: {wanted}")),
     }
 }
+
+/// The DXC that made the shaders of release v2027.01.01.1, and with which the two gathers gave the bits of today's.
+pub const COMPARED_WITH: &str = "1.9.2602.17";
+
+/// What to say of the DXC that calls itself `version` (`dxc --version`). Nothing where it is [`COMPARED_WITH`].
+///
+/// With 1.9.2609.5 and 1.10.2611 some light of the gathers is up to 32 steps of a 32 bit float beside today's, 4 millionths
+/// of it. So this is a word and no stop. The other tight texts gave today's bits with 1.10.2611 as well.
+pub fn other_compiler(version: &str) -> Option<String> {
+    let numbers = || version.split(|c: char| !(c.is_ascii_digit() || c == '.')).filter(|n| n.matches('.').count() == 3);
+    if numbers().any(|n| n == COMPARED_WITH) {
+        return None;
+    }
+    let found = numbers().last().or_else(|| version.lines().next()).unwrap_or("no version");
+    Some(format!(
+        "shaders/replace/tight: compiled with DXC {found}, compared with {COMPARED_WITH}. The light of 2dc364df5d3278b8 and \
+         940c2635dc1312f4 can differ from today's in the last bits. Name that DXC in DXC for a release"
+    ))
+}
