@@ -4,9 +4,11 @@
 //! memory by itself. It compares all the code it relies on with the code it
 //! was written for before anything is changed. With another build, or one
 //! byte that differs, the title stays as it is and one line of the log says
-//! so. A guard acts only where the title would otherwise go wrong, and each
-//! has a switch of its own. `0`, `off`, `false` or `no` leaves it out.
-//! Trial guards require an explicit `1`, `on`, `true` or `yes`.
+//! so. A guard acts only where the title would otherwise go wrong. Each has a
+//! switch of its own, but for those of [`RARE_FAULTS`], which share one. `0`,
+//! `off`, `false` or `no` leaves it out.
+//! Trial guards require an explicit `1`, `on`, `true` or `yes`, or a word of
+//! their own.
 
 mod ambient_entry;
 mod audio_lock;
@@ -15,6 +17,8 @@ mod detail_points;
 mod first_level;
 mod frame_pools;
 mod gone_children;
+mod gone_junctions;
+mod gone_parts;
 mod leg_ik;
 mod missing_parts;
 mod object_list;
@@ -22,10 +26,12 @@ mod phase_ring;
 mod queue_turns;
 mod record_set;
 mod script_list;
+mod script_reads;
 mod stale_job;
 #[cfg(all(test, windows))]
 mod testing;
 mod uploads;
+mod wheel_contacts;
 
 use iced_x86::{Decoder, DecoderOptions, FlowControl, Instruction};
 use std::ops::Range;
@@ -38,6 +44,9 @@ use windows_sys::Win32::System::Diagnostics::Debug::{
 
 /// BLAKE3 of build 1.0.2.1's image, the only build the offsets describe.
 const BUILD: &str = "b99f876b74d4a77f03af5f878223b27bd647b5c35a79d5decd9f716504239e93";
+
+/// The one switch of the guards for faults that few players meet.
+const RARE_FAULTS: &str = "JAXE_RARE_FAULT_GUARD";
 
 /// The title's image as it is mapped.
 #[derive(Clone, Copy)]
@@ -123,7 +132,7 @@ struct Guard {
     install: unsafe fn(Image) -> Result<(), String>,
 }
 
-const GUARDS: [Guard; 14] = [
+const GUARDS: [Guard; 17] = [
     Guard {
         switch: frame_pools::SWITCH,
         does: "a thread that asks a frame pool for memory before it is set up waits for it",
@@ -194,6 +203,21 @@ const GUARDS: [Guard; 14] = [
         does: "a texture's first level has nothing taken off for one in front of it",
         install: first_level::install,
     },
+    Guard {
+        switch: gone_parts::SWITCH,
+        does: "a part of an object that is gone is passed over",
+        install: gone_parts::install,
+    },
+    Guard {
+        switch: gone_junctions::SWITCH,
+        does: "a vehicle whose road junction is gone drives on without it",
+        install: gone_junctions::install,
+    },
+    Guard {
+        switch: wheel_contacts::SWITCH,
+        does: "what a vehicle's wheels touch is let go of once",
+        install: wheel_contacts::install,
+    },
 ];
 
 const TRIALS: &[Guard] = &[
@@ -206,6 +230,11 @@ const TRIALS: &[Guard] = &[
         switch: queue_turns::SWITCH,
         does: "a producer waiting to publish a queue entry yields to earlier producers",
         install: queue_turns::install,
+    },
+    Guard {
+        switch: script_reads::SWITCH,
+        does: "a mission's script lets go of an object that was never made (all: a script's read through nothing gives 0)",
+        install: script_reads::install,
     },
 ];
 
@@ -231,7 +260,7 @@ fn selected(value: impl Fn(&str) -> Option<String>) -> impl Iterator<Item = &'st
                 return None;
             }
             let asked = word.is_some_and(|word| {
-                ["1", "on", "true", "yes"]
+                ["1", "on", "true", "yes", script_reads::ALL]
                     .iter()
                     .any(|v| word.trim().eq_ignore_ascii_case(v))
             });
@@ -312,6 +341,9 @@ pub(crate) unsafe fn answered(info: *mut EXCEPTION_POINTERS) -> bool {
                 || script_list::answered(record, context)
                 || missing_parts::answered(record, context)
                 || gone_children::answered(record, context)
+                || gone_parts::answered(record, context)
+                || gone_junctions::answered(record, context)
+                || script_reads::answered(record, context)
         }
         _ => false,
     };
@@ -319,6 +351,8 @@ pub(crate) unsafe fn answered(info: *mut EXCEPTION_POINTERS) -> bool {
     unsafe { SetLastError(error) };
     answered
 }
+
+pub(crate) use script_reads::answered_before;
 
 /// Whether the thread is at the title's `int3` at `stop`. Windows reports the
 /// `int3` itself, others the byte behind it.

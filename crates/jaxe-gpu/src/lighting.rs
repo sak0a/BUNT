@@ -271,6 +271,9 @@ fn histogram_wait(hash: &str, bound: bool) -> bool {
 }
 
 pub(crate) fn dispatch(list: &HostList, shader: &crate::pipeline::Shader, bound: bool) {
+    if bound {
+        list.stages.1.dispatched(&shader.hash);
+    }
     if let Some(frame) = trace_frame() {
         trace_pass(frame, &shader.hash, bound, false);
     }

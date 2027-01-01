@@ -117,8 +117,8 @@ pub(crate) fn barrier_narrow_sync() -> bool {
         && crate::turns::on(Feature::NarrowSync, env_bool(&ON, "JAXE_BARRIER_NARROW_SYNC", "narrow sync masks on title barriers"))
 }
 
-/// Chain-collapse redundant adjacent global barriers within a single title
-/// `Barrier()` call (`JAXE_BARRIER_CHAIN_COLLAPSE=0` turns it off).
+/// Leave out of a title's `Barrier()` call the global barriers that one they were not yet compared with covers
+/// (`JAXE_BARRIER_CHAIN_COLLAPSE=0` turns it off).
 #[inline]
 pub(crate) fn barrier_chain_collapse() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();

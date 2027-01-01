@@ -272,8 +272,8 @@ fn phase_caps_preserve_stricter_background_and_uncapped_play() {
 }
 
 /// Whether the title's loading screen draws only pictures that are due ([`picture_due`]).
-/// Without that the limit for loading is left out: a loading picture that is held would
-/// hold the title's loading itself.
+/// Without that no limit acts while it loads, that for the background neither: a loading
+/// picture that is held would hold the title's loading itself.
 static PICTURES_LEFT_OUT: AtomicBool = AtomicBool::new(false);
 
 /// The title's loading screen asks [`picture_due`] before each picture from now on.
@@ -284,11 +284,10 @@ pub fn loading_pictures_ask() {
 /// The stricter limit of this phase and of the background, as the least between two frames.
 fn phase_limit() -> Option<Duration> {
     let phase = PHASE.load(Ordering::Relaxed) as usize;
-    let fps = match phase {
-        2 if !PICTURES_LEFT_OUT.load(Ordering::Relaxed) => 0,
-        phase => phase_caps()[phase],
-    };
-    phase_gap(fps, background_fps().filter(|_| !focused()))
+    if phase == 2 && !PICTURES_LEFT_OUT.load(Ordering::Relaxed) {
+        return None;
+    }
+    phase_gap(phase_caps()[phase], background_fps().filter(|_| !focused()))
 }
 
 /// Apply that limit once, at the beginning of a real frame. One no stricter than the clock

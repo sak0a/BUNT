@@ -396,7 +396,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_LIGHTING_DEEP` | [lighting_probe.rs](../crates/jaxe-gpu/src/lighting_probe.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_LIGHTING_DXC` | [build.rs](../apps/jaxe/build.rs) |
 | `JAXE_LIGHTING_EDGES` | [edge.rs](../crates/jaxe-gpu/src/lighting_probe/edge.rs) |
-| `JAXE_LIGHTING_MONITOR` | [flash.rs](../crates/jaxe-gpu/src/flash.rs), [jaxe.ps1](../release/jaxe.ps1) |
+| `JAXE_LIGHTING_MONITOR` | [follows.rs](../crates/jaxe-gpu/src/barriers/follows.rs), [flash.rs](../crates/jaxe-gpu/src/flash.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_LIGHTING_PROBES` | [lighting_probe.rs](../crates/jaxe-gpu/src/lighting_probe.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_LIGHTING_SCHEDULE` | [subrender.rs](../apps/jaxe/src/subrender.rs), [gpu_cost.rs](../crates/jaxe-gpu/src/gpu_cost.rs), [host.rs](../crates/jaxe-gpu/src/host.rs) |
 | `JAXE_LIGHTING_STATS` | [build.rs](../apps/jaxe/build.rs), [stats.rs](../crates/jaxe-gpu/src/lighting_probe/stats.rs) |
@@ -582,6 +582,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_RADEON_LIGHTING` | [host.rs](../crates/jaxe-gpu/src/pipeline/host.rs), [shader_replace.rs](../crates/jaxe-gpu/src/shader_replace.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_RADIO_SCROLL` | [native_mouse.rs](../crates/jaxe-hle/src/modules/gameinput/native_mouse.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_RAIN_FIX` | [rain.rs](../apps/jaxe/src/rain.rs), [jaxe.ps1](../release/jaxe.ps1) |
+| `JAXE_RARE_FAULT_GUARD` | [guards.rs](../crates/jaxe-loader/src/guards.rs) |
 | `JAXE_RAYMISS_KEEP` | [draw.rs](../crates/jaxe-gpu/src/draw.rs) |
 | `JAXE_RAY_BINNING_GUARD` | [build.rs](../apps/jaxe/build.rs), [shader_replace.rs](../crates/jaxe-gpu/src/shader_replace.rs), [tight.rs](../crates/jaxe-gpu/src/shader_replace/tight.rs) |
 | `JAXE_RAY_SOUND` | [host.rs](../crates/jaxe-gpu/src/host.rs), [shader_replace.rs](../crates/jaxe-gpu/src/shader_replace.rs), [on_rx9000_tests.rs](../crates/jaxe-gpu/src/shader_replace/on_rx9000_tests.rs), [tight.rs](../crates/jaxe-gpu/src/shader_replace/tight.rs) |
@@ -680,6 +681,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_SCREENSHOTS` | [screenshot.rs](../crates/jaxe-gpu/src/screenshot.rs) |
 | `JAXE_SCREEN_LIGHT` | [ambient.rs](../crates/jaxe-gpu/src/ambient.rs), [frame_work.rs](../crates/jaxe-gpu/src/frame_work.rs), [screen_light.rs](../crates/jaxe-gpu/src/host/screen_light.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_SCRIPT_LIST_GUARD` | [script_list.rs](../crates/jaxe-loader/src/guards/script_list.rs) |
+| `JAXE_SCRIPT_READ_GUARD` | [script_reads.rs](../crates/jaxe-loader/src/guards/script_reads.rs) |
 | `JAXE_SDL_PATH` | [sdl.rs](../crates/jaxe-hle/src/modules/gameinput/sdl.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_SEND_AS_PREPARED` | [sendprep.rs](../crates/jaxe-gpu/src/host/sendprep.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_SEND_AS_PREPARED_PARTS` | [sendprep.rs](../crates/jaxe-gpu/src/host/sendprep.rs) |

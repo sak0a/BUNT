@@ -11,6 +11,7 @@
     "help.D_tex_lod_scale_global",
     "help.FwFov",
     "help.LoadingFps",
+    "help.PauseFps",
     "help.Quality",
     "help.TextureSharpness",
     "help.Vignette",
@@ -111,6 +112,7 @@
   "tr": [
     "help.BackgroundFps",
     "help.LoadingFps",
+    "help.PauseFps",
     "help.Vignette",
     "msg.fileBlocked",
     "sw.JAXE_VIGNETTE"

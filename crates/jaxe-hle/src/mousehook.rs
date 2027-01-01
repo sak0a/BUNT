@@ -2092,9 +2092,10 @@ unsafe fn title_pause_active(base: usize, include_frontend: bool) -> bool {
 
 /// Input polls can outnumber frames. Use only the mapped flags here, without
 /// walking the title's HUD component list on every gameplay poll. Where the title only
-/// stands until a place it asked for is loaded, a limit would make that longer.
+/// stands until a place it asked for is loaded, a limit would make that longer. Our own menu
+/// (F10) stops nothing: the title plays on behind it, at full speed.
 pub fn pause_for_cap() -> bool {
-    if crate::settings::menu_open() || is_map_active() {
+    if is_map_active() {
         return true;
     }
     let base = READ_BASE.load(Ordering::Acquire);
@@ -3027,6 +3028,8 @@ mod tests {
         assert!(!paused(SYS_PAUSE, 0) && !paused(SYS_PAUSE, 2), "playing, and loading");
         assert!(paused(SYS_PAUSE, 1) && paused(SYS_PAUSE, 3), "a menu, and one over a load");
         assert!(paused(USER_PAUSE, 1) && paused(MENU_PAUSE, 1));
+        crate::settings::set_menu_open(true);
+        assert!(!paused(SYS_PAUSE, 0), "the title plays on behind our own menu");
         READ_BASE.store(0, Ordering::Release);
     }
 
