@@ -445,13 +445,19 @@ fn reset_time() -> Option<String> {
 }
 
 #[test]
-fn bunt_has_no_default_relay_or_login() {
-    assert!(BUILTIN.is_empty());
-    let mut relay = Relay {
-        reports: String::new(),
-        builtin: String::new(),
+fn a_key_goes_to_the_built_in_relay_alone_and_no_test_reaches_that() {
+    let host = BUILTIN.strip_suffix("/v1/report").unwrap();
+    assert!(host.starts_with("https://") && !host[8..].contains('/'));
+    assert_ne!(Relay::find().builtin, BUILTIN);
+    let relay = |reports: &str, builtin: &str| Relay {
+        reports: reports.to_owned(),
+        builtin: builtin.to_owned(),
     };
-    assert!(relay.key("example").is_none());
-    relay.reports = "https://example.invalid/report".to_owned();
-    assert!(relay.key("example").is_none());
+    let own = "https://example.invalid/report";
+    assert_eq!(relay(BUILTIN, BUILTIN).key(" example "), Some("example"));
+    assert_eq!(relay(own, BUILTIN).key("example"), None);
+    assert_eq!(relay("", "").key("example"), None);
+    assert_eq!(relay(own, "").key("example"), None);
+    let login = relay(own, BUILTIN).login("/v1/login");
+    assert_eq!(login, format!("{host}/v1/login"));
 }
