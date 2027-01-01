@@ -562,12 +562,25 @@ fn tell_left(t: &HeapEvents, image: usize, left: Option<(usize, usize)>) {
     }
 }
 
-/// A range of the transient pool is final (`heapfeed::written`).
+/// A range of the transient pool is final (`heapfeed::written`), and whether all of it went.
 #[cfg(not(test))]
-use heapfeed::written;
+use heapfeed::{written, written_whole};
 
 #[cfg(test)]
-use pages_tests::written;
+use pages_tests::{written, written_whole};
+
+/// `JAXE_PAGES_ONCE=1` (off by default): a page that went up whole while its
+/// context still held it does not go up again as it is released.
+fn pages_once() -> bool {
+    static ON: OnceLock<bool> = OnceLock::new();
+    *ON.get_or_init(|| {
+        let on = std::env::var("JAXE_PAGES_ONCE").is_ok_and(|v| v.trim() == "1");
+        if on {
+            tracing::info!("heap events: a page of constants goes up once (JAXE_PAGES_ONCE)");
+        }
+        on
+    })
+}
 
 /// The pages a batch of the graphics queue names, at its enqueue. Its freed
 /// pages are final ([`release_freed`]). So are the pages its context
@@ -591,9 +604,15 @@ use pages_tests::written;
 /// below a retired page's last cursor lie bytes no list of this lifetime
 /// reads. Its release later sends it again.
 ///
+/// Not with `once`: what went up whole here is marked as gone up from its
+/// first byte on, and the release finds nothing below the mark. Only where
+/// the context's own page is known: of a batch without one (a compute
+/// context's) a page told here can be the one still written. And only a page
+/// without a mark, so one that no kick has told a part of.
+///
 /// # Safety
 /// As [`walk_freed`].
-unsafe fn enqueue_pages(t: &HeapEvents, image: usize, batch: usize, held: Held) {
+unsafe fn enqueue_pages(t: &HeapEvents, image: usize, batch: usize, held: Held, once: bool) {
     let tp = &t.transient;
     let mut freed = Vec::new();
     // SAFETY: by the contract.
@@ -608,9 +627,17 @@ unsafe fn enqueue_pages(t: &HeapEvents, image: usize, batch: usize, held: Held) 
             batch,
             tp.entry_taken_at,
             tp.page_next_taken_at,
-            |_, memory, page| {
-                if memory != 0 && memory != held.kept && !freed.contains(&memory) {
-                    written(memory, page, Event::TransientRetired);
+            |pool, memory, page| {
+                if memory == 0 || memory == held.kept || freed.contains(&memory) {
+                    return;
+                }
+                let whole = written_whole(memory, page, Event::TransientRetired);
+                if once
+                    && whole
+                    && held.kept != 0
+                    && let Some(mark) = pool.and_then(|p| p.mark(memory))
+                {
+                    let _ = mark.compare_exchange(0, memory, Ordering::AcqRel, Ordering::Relaxed);
                 }
             },
         );
@@ -815,7 +842,7 @@ extern "system" fn enqueueing_lists(batch: usize, b: usize, c: usize) -> u64 {
             kept_at_enqueue(t, *image, keeping)
         });
         // SAFETY: the batch the title passed, alive for this call.
-        crate::recording::queue::hands_on(|| unsafe { enqueue_pages(t, *image, batch, held) });
+        crate::recording::queue::hands_on(|| unsafe { enqueue_pages(t, *image, batch, held, pages_once()) });
     }
     original(batch, b, c)
 }
@@ -851,7 +878,7 @@ unsafe fn compute_batch(t: &HeapEvents, image: usize, batch: usize, held: bool) 
     // SAFETY: by the contract.
     unsafe {
         if held {
-            enqueue_pages(t, image, batch, Held::default());
+            enqueue_pages(t, image, batch, Held::default(), false);
         } else {
             release_freed(t, image, batch);
         }

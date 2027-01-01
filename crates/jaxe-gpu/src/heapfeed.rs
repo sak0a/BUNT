@@ -680,6 +680,12 @@ pub fn written(address: usize, len: usize, event: Event) {
     all_written(address, len, event);
 }
 
+/// [`written`], for a hook that would otherwise tell the same bytes again:
+/// whether every byte went.
+pub fn written_whole(address: usize, len: usize, event: Event) -> bool {
+    all_written(address, len, event)
+}
+
 /// [`written`]; false where the card buffer does not get every byte of the
 /// range as title memory holds it: for want of upload memory, in the card's
 /// own ranges, or because it could not be read. (Bytes outside the heap are
