@@ -3,8 +3,8 @@
 #![allow(clippy::not_unsafe_ptr_arg_deref)]
 
 use std::ffi::c_void;
-use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Condvar, Mutex, OnceLock};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::{Arc, Condvar, Mutex, OnceLock};
 
 use crate::object::{self, FENCE, HRESULT, Iid, Object, S_OK, Table, This, guid};
 use crate::resource::PAGEABLE_IIDS;
@@ -28,11 +28,21 @@ struct Fence {
     /// address.
     value: AtomicU64,
     flags: u32,
-    /// Events to set once the value reaches theirs (handles as integers).
-    waiters: Mutex<Vec<(u64, usize)>>,
+    /// Who waits for which value, told by the [`set`] that reaches it. So each ends,
+    /// whatever the fence is set to after that, as with D3D12: of two signals, one that
+    /// meets a wait and a lower one behind it, the wait "will be satisfied regardless of
+    /// which value remains" (Microsoft's "Multi-engine synchronization").
+    waiters: Mutex<Vec<(u64, Waiter)>>,
     /// Signalled whenever [`set`] publishes a new fence value so null-event
     /// blocking callers of `SetEventOnCompletion` wake without lost signals.
     changed: Condvar,
+}
+
+enum Waiter {
+    /// An event to set (its handle as an integer).
+    Event(usize),
+    /// A thread in [`Fence::wait_null_event_with`], woken by `changed`.
+    Thread(Arc<AtomicBool>),
 }
 
 fn fence<'a>(this: This) -> &'a Fence {
@@ -181,21 +191,32 @@ pub(crate) fn value(this: This) -> u64 {
     fence(this).value.load(Ordering::Acquire)
 }
 impl Fence {
-    /// Blocks until `self.value` reaches at least `value` (`SetEventOnCompletion`
-    /// with a null event handle). Invokes `settle` once without holding
-    /// `self.waiters` when `value` has not been reached yet, then waits on
-    /// `self.changed` under `self.waiters` so signals from [`set`] cannot be lost.
+    /// Blocks until `self.value` has reached `value` (`SetEventOnCompletion` with a null event
+    /// handle), also if it was set back since. Noted as a waiter first; then `settle`, once and
+    /// without `self.waiters` held, as it may bring the signal; then the wait on `self.changed`
+    /// under `self.waiters`, so signals from [`set`] cannot be lost.
     fn wait_null_event_with(&self, value: u64, settle: impl FnOnce()) -> HRESULT {
-        if self.value.load(Ordering::Acquire) >= value {
+        let waiters = || self.waiters.lock().unwrap_or_else(|e| e.into_inner());
+        let there = || self.value.load(Ordering::Acquire) >= value;
+        if there() {
             return S_OK;
+        }
+        let reached = Arc::new(AtomicBool::new(false));
+        {
+            let mut waiters = waiters();
+            if there() {
+                return S_OK;
+            }
+            waiters.push((value, Waiter::Thread(reached.clone())));
         }
         settle();
         let _noted = crate::titlewaits::waits(crate::titlewaits::Kind::Fence, &raw const self.value as usize);
-        let waiters = self.waiters.lock().unwrap_or_else(|e| e.into_inner());
-        let _waiters = self
+        // (The value too: the card may have written it with no `set`.)
+        let mut waiters = self
             .changed
-            .wait_while(waiters, |_| self.value.load(Ordering::Acquire) < value)
+            .wait_while(waiters(), |_| !reached.load(Ordering::Acquire) && !there())
             .unwrap_or_else(|e| e.into_inner());
+        waiters.retain(|(_, w)| !matches!(w, Waiter::Thread(t) if Arc::ptr_eq(t, &reached)));
         S_OK
     }
 }
@@ -219,29 +240,47 @@ extern "system" fn set_event_on_completion(this: This, value: u64, event: *mut c
         set_event(event as usize);
         return S_OK;
     }
-    waiters.push((value, event as usize));
+    waiters.push((value, Waiter::Event(event as usize)));
     #[cfg(feature = "diagnostics")]
     crate::copystat::fence_asked(event as usize);
     S_OK
 }
-/// Moves the fence to `value` and sets the events that waited for it.
+/// Says the first few times that a fence was set to a lower value than it had: a wait that looks at
+/// the value alone can miss the higher one (the title's own, and a queue's, `crate::queue`).
+#[cold]
+fn set_back(this: This, was: u64, value: u64, waiters: usize) {
+    static TIMES: AtomicU64 = AtomicU64::new(0);
+    let times = TIMES.fetch_add(1, Ordering::Relaxed) + 1;
+    if times <= 4 || times.is_power_of_two() {
+        tracing::info!(times, waiters, "fence {this:p}: set back from {was} to {value}");
+    }
+}
+/// Moves the fence to `value` and tells those that waited for it.
 pub(crate) fn set(this: This, value: u64) {
     let fence = fence(this);
     let mut waiters = fence.waiters.lock().unwrap_or_else(|e| e.into_inner());
     crate::titlewaits::releasing(&raw const fence.value as usize);
-    fence.value.store(value, Ordering::Release);
+    let was = fence.value.swap(value, Ordering::AcqRel);
+    if value < was {
+        set_back(this, was, value, waiters.len());
+    }
     // The threads waiting on the address (the title's fence wait detour) are
     // woken: the value they read changed.
     wake_address((&raw const fence.value) as *const c_void);
     crate::framewaits::reached(this as usize, value);
-    waiters.retain(|&(wanted, event)| {
-        let reached = wanted <= value;
-        if reached {
-            set_event(event);
-            #[cfg(feature = "diagnostics")]
-            crate::copystat::fence_set(event);
+    waiters.retain(|(wanted, waiter)| {
+        if *wanted > value {
+            return true;
         }
-        !reached
+        match waiter {
+            &Waiter::Event(event) => {
+                set_event(event);
+                #[cfg(feature = "diagnostics")]
+                crate::copystat::fence_set(event);
+            }
+            Waiter::Thread(reached) => reached.store(true, Ordering::Release),
+        }
+        false
     });
     drop(waiters);
     fence.changed.notify_all();
@@ -279,8 +318,7 @@ static FUNCTIONS: Table<24> = {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::sync::Arc;
-    use std::sync::atomic::{AtomicBool, AtomicUsize};
+    use std::sync::atomic::AtomicUsize;
     use std::time::{Duration, Instant};
 
     struct TestFence(This);
@@ -431,6 +469,67 @@ mod tests {
             assert_eq!(hr, S_OK);
             signaller.join().unwrap();
         }
+    }
+
+    /// Waits for `target` without an event on a thread of its own, and comes back once that wait is
+    /// noted or the thread stands in it.
+    fn stands_in_wait(f: &Arc<TestFence>, target: u64) -> Arc<AtomicBool> {
+        let (begun, done) = (Arc::new(AtomicBool::new(false)), Arc::new(AtomicBool::new(false)));
+        let (f, b, d) = (Arc::clone(f), Arc::clone(&begun), Arc::clone(&done));
+        std::thread::spawn(move || {
+            let hr = fence(f.ptr()).wait_null_event_with(target, || b.store(true, Ordering::Release));
+            assert_eq!(hr, S_OK);
+            d.store(true, Ordering::Release);
+        });
+        assert!(wait_until_true(&begun, Duration::from_secs(10)));
+        std::thread::sleep(Duration::from_millis(20));
+        done
+    }
+
+    /// D3D12 ends a wait whose value was reached, whatever the fence is set to afterwards
+    /// ("Multi-engine synchronization": such a wait "will be satisfied regardless of which value
+    /// remains"). One for a value above all that were set waits on.
+    #[test]
+    fn a_fence_set_back_ends_the_waits_its_higher_value_reached() {
+        let f = Arc::new(TestFence::new(0));
+        let (low, high) = (stands_in_wait(&f, 5), stands_in_wait(&f, 6));
+        set(f.ptr(), 5);
+        set(f.ptr(), 2);
+        assert!(wait_until_true(&low, Duration::from_secs(5)), "the wait for 5 sleeps on");
+        std::thread::sleep(Duration::from_millis(50));
+        assert!(!high.load(Ordering::Acquire), "6 was never there");
+        set(f.ptr(), 6);
+        assert!(wait_until_true(&high, Duration::from_secs(5)));
+        assert!(fence(f.ptr()).waiters.lock().unwrap().is_empty());
+    }
+
+    /// Both signals behind work that the wait itself settles first.
+    #[test]
+    fn a_fence_set_back_while_the_wait_settles_ends_it() {
+        let f = Arc::new(TestFence::new(0));
+        let done = Arc::new(AtomicBool::new(false));
+        let (g, d) = (Arc::clone(&f), Arc::clone(&done));
+        std::thread::spawn(move || {
+            fence(g.ptr()).wait_null_event_with(5, || {
+                set(g.ptr(), 5);
+                set(g.ptr(), 2);
+            });
+            d.store(true, Ordering::Release);
+        });
+        assert!(wait_until_true(&done, Duration::from_secs(5)), "the wait for 5 sleeps on");
+    }
+
+    /// A wait that begins after the fence was set back is for the value it has then.
+    #[test]
+    fn a_wait_after_a_fence_was_set_back_waits_for_the_value_to_come_again() {
+        let f = Arc::new(TestFence::new(5));
+        set(f.ptr(), 2);
+        let done = stands_in_wait(&f, 5);
+        set(f.ptr(), 4);
+        std::thread::sleep(Duration::from_millis(50));
+        assert!(!done.load(Ordering::Acquire));
+        set(f.ptr(), 5);
+        assert!(wait_until_true(&done, Duration::from_secs(5)));
     }
 
     #[test]
