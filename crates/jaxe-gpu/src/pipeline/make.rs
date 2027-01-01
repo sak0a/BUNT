@@ -43,7 +43,7 @@ use crate::oom::Again;
 #[cfg(test)]
 mod startup_tests;
 #[cfg(test)]
-pub(super) use startup_tests::{is_created, order_of_work};
+pub(super) use startup_tests::{is_created, order_of_preparation, order_of_work};
 mod extra;
 mod refill;
 mod held;
@@ -844,6 +844,15 @@ impl Pending {
                 "pipeline: made after draws or dispatches with it were dropped while it was being made"
             );
         }
+    }
+
+    /// The stage of its first shader.
+    pub(super) fn stage(&self) -> &'static str {
+        self.shaders.first().map_or("", |s| s.stage)
+    }
+
+    pub(super) fn leaves_bias_to_draws(&self) -> bool {
+        self.graphics.as_ref().is_some_and(|g| g.leaves_bias_to_draws())
     }
 
     /// Whether it is a compute pipeline.
@@ -1818,7 +1827,7 @@ fn queue(p: &Arc<Pending>) -> bool {
     }
     // At a first start every one counts as used. Those the title is not known to use wait until
     // the others are made, and are then made for their blob alone.
-    if p.computes() && known_are_enough() && !kept_for(p) {
+    if p.computes() && (known_are_enough() || super::ahead::running()) && !kept_for(p) {
         p.lazy.store(true, Ordering::Relaxed);
     }
     // Once an opening scene has been recorded, compute PSOs not used in the opening (or measured
@@ -2059,8 +2068,11 @@ fn listed() {
         .name("jaxe-pipelines-listed".into())
         .spawn(|| {
             let began = Instant::now();
-            let list = super::created::list();
-            let bytes = super::created::container_bytes();
+            let mut list = super::created::list();
+            let mut bytes = super::created::container_bytes();
+            if PREWARMING.load(Ordering::Relaxed) {
+                super::ahead::add(&mut list, &mut bytes);
+            }
             let mut stored = super::created::ListedShaders::new(&bytes);
             let hot_order = super::created::hots_ordered();
             let hot_keys: HashSet<String> = if preload_resident_enabled() {
@@ -2108,6 +2120,8 @@ fn listed() {
             let offline = PREWARMING.load(Ordering::Relaxed);
             let mut seen_shaders: HashSet<usize> = HashSet::new();
             let mut unique_shaders: Vec<Arc<Shader>> = Vec::new();
+            // Of them those that the first drive needs, which is what a new PC makes first.
+            let mut first_shaders = 0;
             let listed_count = list.len();
             for listed in list {
                 let shaders: Option<Vec<Arc<Shader>>> = listed
@@ -2124,7 +2138,9 @@ fn listed() {
                         && listed
                             .graphics
                             .as_ref()
-                            .is_some_and(|g| target_sets.contains(&g.target_set()));
+                            .is_some_and(|g| target_sets.contains(&g.target_set()))
+                    || super::ahead::running()
+                        && super::known::drawn::listed(&quad_key(&listed.key));
                 let p = shared(Pending::from_listed(shaders, listed));
                 if !p.computes() && hot_keys.contains(p.key()) {
                     p.preload_resident.store(true, Ordering::Relaxed);
@@ -2136,6 +2152,9 @@ fn listed() {
                         if seen_shaders.insert(Arc::as_ptr(shader) as usize) {
                             unique_shaders.push(Arc::clone(shader));
                         }
+                    }
+                    if kept_for(&p) {
+                        first_shaders = unique_shaders.len();
                     }
                 }
                 if scheduled {
@@ -2190,6 +2209,10 @@ fn listed() {
             if pretranslate > 0 && WORKERS.load(Ordering::Relaxed) != 0 {
                 let mut queue = the_queue().lock().unwrap_or_else(|e| e.into_inner());
                 TRANSLATION_TOTAL.store(pretranslate as u64, Ordering::Relaxed);
+                if super::ahead::running() {
+                    queue.translate_later.extend(unique_shaders.drain(first_shaders..));
+                    super::ahead::shaders(first_shaders, pretranslate);
+                }
                 queue.pretranslate.extend(unique_shaders);
                 AVAILABLE.notify_all();
             }
@@ -2556,10 +2579,13 @@ pub(crate) fn precompile() -> Result<u64, String> {
             let activity = super::compile::driver_activity();
             let held_up =
                 super::offline::held_up(moved.1.elapsed(), super::blobs::calls().map(|c| c[0]));
-            println!(
-                "precompile: {} | {workers} workers, {activity}{held_up}",
+            let said = if super::ahead::running() && p.phase != super::estimate::Phase::Listing {
+                let [made, all] = [0, 1].map(|i| KEPT_FOR[i].load(Ordering::Acquire));
+                super::ahead::console(made, all)
+            } else {
                 batch.console(remaining.as_deref())
-            );
+            };
+            println!("precompile: {said} | {workers} workers, {activity}{held_up}");
             printed = Some((batch, elapsed));
         }
         std::thread::sleep(Duration::from_millis(100));
@@ -2615,7 +2641,9 @@ fn kept_progress(batch: Batch) -> Batch {
 }
 
 fn count_new(p: &Pending) {
-    if kept_for(p) {
+    let kept = kept_for(p);
+    super::ahead::queued(p, kept);
+    if kept {
         p.kept_for.fetch_add(1, Ordering::Relaxed);
         KEPT_COMPUTES.fetch_add(u64::from(p.computes()), Ordering::Relaxed);
         KEPT_FOR[1].fetch_add(1, Ordering::Release);
@@ -2630,7 +2658,9 @@ fn count_new(p: &Pending) {
 /// One left the queue made.
 fn finished(p: &Pending) {
     let less = |n: u8| n.checked_sub(1);
-    if p.kept_for.fetch_update(Ordering::Relaxed, Ordering::Relaxed, less).is_ok() {
+    let kept = p.kept_for.fetch_update(Ordering::Relaxed, Ordering::Relaxed, less).is_ok();
+    super::ahead::made(p, kept);
+    if kept {
         KEPT_FOR[0].fetch_add(1, Ordering::Release);
         KEPT_COMPUTES.fetch_sub(u64::from(p.computes()), Ordering::Relaxed);
     }
@@ -2923,6 +2953,9 @@ struct Queue {
     /// into the thousands, which the graphics lane's scan
     /// ([`pop_graphics`]) then walks for every pipeline it pops.
     pretranslate: VecDeque<Arc<Shader>>,
+    /// Those of them that the title's first drive does without ([`super::ahead`]): behind
+    /// what it needs, before the pipelines they are for.
+    translate_later: VecDeque<Arc<Shader>>,
     /// Every shader a popped pipeline had ([`Pending::stage_keys`]): the
     /// first pipeline with one has the driver compile it.
     started: std::collections::HashSet<usize>,
@@ -2953,6 +2986,7 @@ impl Queue {
             requested: VecDeque::new(),
             extra: extra::Lane::default(),
             pretranslate: VecDeque::new(),
+            translate_later: VecDeque::new(),
             started: std::collections::HashSet::new(),
             compiling: Vec::new(),
             compiling_keys: HashSet::new(),
@@ -3043,12 +3077,17 @@ impl Queue {
         // the frame.
         let compute = std::iter::from_fn(|| self.compute_queued.pop_front())
             .find(|p| p.queue_state.load(Ordering::Relaxed) == QUEUED);
-        let p = compute
-            .or_else(|| {
-                let p = pop_graphics(&mut self.known, &self.compiling_keys)?;
-                super::known::drawn::taken(self.known.is_empty());
-                Some(p)
-            })
+        let first = compute.or_else(|| {
+            let p = pop_graphics(&mut self.known, &self.compiling_keys)?;
+            super::known::drawn::taken(self.known.is_empty());
+            Some(p)
+        });
+        if first.is_none()
+            && let Some(shader) = self.translate_later.pop_front()
+        {
+            return Some(Work::Shader(shader));
+        }
+        let p = first
             .or_else(|| pop_graphics(&mut self.queued, &self.compiling_keys))
             .or_else(|| {
                 std::iter::from_fn(|| self.compute_warm.pop_front())
@@ -3368,8 +3407,10 @@ fn workers() -> bool {
                             // the driver's own compile of it then happens at a
                             // pipeline that already has the code.
                             Work::Shader(shader) => {
+                                let began = Instant::now();
                                 let _ = shader.translated();
-                                TRANSLATED.fetch_add(1, Ordering::Relaxed);
+                                let nth = TRANSLATED.fetch_add(1, Ordering::Relaxed);
+                                super::ahead::translated(nth, began.elapsed());
                                 let ns =
                                     |d: Duration| u64::try_from(d.as_nanos()).unwrap_or(u64::MAX);
                                 let took = asked.elapsed();

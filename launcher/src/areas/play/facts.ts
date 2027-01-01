@@ -52,6 +52,8 @@ export interface PlayStatus {
   menuOff: boolean;
   /** The save profile in use, null for the default one. */
   saves: string | null;
+  /** The game never ran here, and its shaders can be prepared before it does. */
+  newShaders: boolean;
 }
 
 /** One of the five saved setups. */

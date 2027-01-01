@@ -21,6 +21,7 @@ const status: PlayStatus = {
   modsOff: false,
   menuOff: false,
   saves: null,
+  newShaders: false,
 };
 
 let setups: Setup[] = [

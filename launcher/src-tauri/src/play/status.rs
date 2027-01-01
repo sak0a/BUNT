@@ -10,7 +10,7 @@ use std::{fs, thread};
 use serde::Serialize;
 
 use crate::ctx::Ctx;
-use crate::saves;
+use crate::{saves, shaders};
 
 /// Coming back to the window measures again when it was not done for this long.
 const FRESH: Duration = Duration::from_secs(20);
@@ -65,6 +65,8 @@ struct Told {
     menu_off: bool,
     /// The save profile's name, unless it is the default one.
     saves: Option<String>,
+    /// The game never ran here, and its shaders can be prepared before it does.
+    new_shaders: bool,
 }
 
 /// `Set-StatusLine`.
@@ -81,6 +83,7 @@ pub fn tell(ctx: &Ctx) {
         mods_off,
         menu_off,
         saves,
+        new_shaders: shaders::is_new(ctx, &settings),
     };
     // Under the lock, so that an older line does not come after a newer one.
     ctx.fact("playStatus", &told);

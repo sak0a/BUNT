@@ -26,6 +26,7 @@ use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex, OnceLock};
 use std::time::Instant;
 
+pub(crate) mod all;
 pub(super) mod drawn;
 
 use super::Shader;

@@ -95,6 +95,27 @@ test("a custom last session shows only selected measurements and leaves missing 
   assert.ok(values[1].className.includes("warn"));
 });
 
+test("before the first game its shaders can be prepared where the last one would be, until they are", () => {
+  const asked = [];
+  const known = { lastSession: { session: null }, playStatus: { newShaders: true } };
+  const view = sessionCard({ facts: { known }, tool: (name) => asked.push(name) });
+  const buttons = () => view.element.all(({ tag }) => tag === "button");
+  view.sync();
+  assert.equal(buttons().length, 1);
+  buttons()[0].dispatchEvent(new Event("click"));
+  assert.deepEqual(asked, ["Compile Shaders"]);
+  assert.ok(view.element.text.includes("stop at any time"));
+  known.playStatus = { newShaders: false };
+  view.sync();
+  assert.equal(buttons().length, 0);
+  assert.ok(view.element.text.includes("Play once"));
+  // The control: a game that ran has its numbers there.
+  known.playStatus = { newShaders: true };
+  known.lastSession = { session: { when: "2026-12-24T18:30:00", minutes: 41, avg: 76, busy: null, hitches: null, freezes: 3 } };
+  view.sync();
+  assert.equal(buttons().length, 0);
+});
+
 test("the old Custom slot and named layouts survive switching, editing a copy, renaming and removing", () => {
   const prior = { preset: "custom", custom: [makeTile("folder")] };
   const migrated = parseLayout(stored(prior));

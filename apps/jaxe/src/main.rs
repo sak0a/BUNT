@@ -5,6 +5,7 @@
 
 mod advisor;
 mod agility;
+mod ahead;
 mod aim_range;
 mod allocator;
 mod async_passes;
@@ -98,6 +99,14 @@ enum Command {
     CpuProbe,
     /// Snapshot verified translated shaders for memory-mapped cache reads.
     PackShaders,
+    /// Write the list of the title's pipelines that a build has in it
+    /// (`known-pipelines.bin`) anew, with what other PCs created.
+    PackPipelines {
+        /// The list to write.
+        to: PathBuf,
+        /// `created-pipelines.bin` of those PCs, whose pipelines come first.
+        from: Vec<PathBuf>,
+    },
     /// Activate a complete extracted replacement folder for the next launch.
     InstallShaders { folder: PathBuf },
     /// Switch back to the previous replacement pack.
@@ -709,11 +718,19 @@ fn main() -> Result<()> {
             );
             Ok(())
         }
+        Command::PackPipelines { to, from } => {
+            let lists = from.iter().map(std::fs::read).collect::<Result<Vec<_>, _>>()?;
+            let (packed, counts) = jaxe_gpu::pipeline::pack_lists(&lists)?;
+            std::fs::write(&to, &packed)?;
+            println!("{} bytes of {counts:?} pipelines", packed.len());
+            Ok(())
+        }
         Command::Precompile => {
             let began = std::time::Instant::now();
             let cfg = jaxe_core::Config::load()?;
             jaxe_hle::modules::d3d12x::use_shader_cache(cfg.cache_subdir("shaders")?);
             jaxe_hle::modules::d3d12x::shader_replace::open().map_err(anyhow::Error::msg)?;
+            ahead::look(cfg.game_dir.as_deref());
             let n = jaxe_hle::modules::d3d12x::precompile().map_err(anyhow::Error::msg)?;
             jaxe_gpu::shader_cache::audit_result()?;
             // The cache builds its first snapshot as shaders are read. Only

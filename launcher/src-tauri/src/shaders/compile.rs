@@ -89,6 +89,7 @@ fn compile_with(
         // The launcher closes; the compiler goes on alone.
         None => Err(Stop::Cancelled),
         Some(0) => {
+            super::history::prepared(ctx, &settings);
             ui.say(Kind::Info, vec![text!("msg.shaderReady")]);
             Ok(())
         }
@@ -258,7 +259,34 @@ fn progress(line: &str) -> Option<(Text, Option<f64>)> {
         return Some((text!("msg.compileFinishing"), Some(1.0)));
     }
     let line = line.strip_prefix("precompile: ")?.trim();
+    if let Some(new) = first_time(line) {
+        return Some(new);
+    }
     (!line.is_empty()).then(|| (plain(line.as_bytes()), part(line)))
+}
+
+/// A preparation before the game ever ran: what the first drive needs, then the rest, each with its share and the time
+/// left (`ahead::console` in the engine).
+fn first_time(line: &str) -> Option<(Text, Option<f64>)> {
+    static PATTERN: OnceLock<Regex> = OnceLock::new();
+    let pattern = PATTERN.get_or_init(|| {
+        Regex::new(r"^(first drive|ready to play, the rest) (\d{1,3})%(?:, (\d{1,6}) s left)?")
+            .expect("a valid pattern")
+    });
+    if line == "reading the game's shaders" {
+        return Some((text!("shaders.reading"), None));
+    }
+    let found = pattern.captures(line)?;
+    let percent = &found[2];
+    let minutes = found.get(3).and_then(|s| s.as_str().parse::<u32>().ok());
+    let minutes = minutes.map(|s| s.div_ceil(60).max(1));
+    let text = match (&found[1] == "first drive", minutes) {
+        (true, None) => text!("shaders.drive", &percent),
+        (true, Some(left)) => text!("shaders.driveLeft", &percent, &left),
+        (false, None) => text!("shaders.rest", &percent),
+        (false, Some(left)) => text!("shaders.restLeft", &percent, &left),
+    };
+    Some((text, percent.parse::<f64>().ok().map(|p| (p / 100.0).min(1.0))))
 }
 
 /// How far that is: its first "3 / 12".
@@ -402,6 +430,29 @@ mod tests {
         assert_eq!(log(""), None);
         let long = format!("{}\nprecompile: 3 / 4\n", "é".repeat(9000));
         assert_eq!(log(&long).unwrap(), ("3 / 4".to_owned(), Some(0.75)));
+    }
+
+    /// As the engine's `ahead::console` writes them.
+    #[test]
+    fn a_first_preparation_says_when_the_player_can_play_and_how_long_it_takes() {
+        let said = |line: &str| {
+            let (text, part) = progress(&format!("precompile: {line} | 16 workers, driver calls 8/8"))?;
+            Some((text.english(), part))
+        };
+        for (line, text, part) in [
+            ("first drive 0%", text!("shaders.drive", &"0"), 0.0),
+            ("first drive 12%, 121 s left", text!("shaders.driveLeft", &"12", &3), 0.12),
+            ("first drive 99%, 0 s left", text!("shaders.driveLeft", &"99", &1), 0.99),
+            ("ready to play, the rest 20%", text!("shaders.rest", &"20"), 0.2),
+            ("ready to play, the rest 21%, 600 s left", text!("shaders.restLeft", &"21", &10), 0.21),
+        ] {
+            assert_eq!(said(line), Some((text.english(), Some(part))), "{line}");
+        }
+        let (reading, part) = progress("precompile: reading the game's shaders").unwrap();
+        assert_eq!((reading.english(), part), (text!("shaders.reading").english(), None));
+        // The control: any other line is shown as it is.
+        assert_eq!(said("3 / 12").unwrap().1, Some(0.25));
+        assert!(said("last drive 12%").unwrap().0.starts_with("last drive 12%"));
     }
 
     #[test]
@@ -690,6 +741,25 @@ mod tests {
             let plan = launch::plan(&t.ctx, &hardware, &settings, Run::Play, None);
             assert_eq!(plan.env.text("JAXE_PRELOAD_THREADS"), "5");
             assert!(!plan.env.contains("JAXE_PRELOAD_THREADS_HELD"));
+        }
+
+        #[test]
+        fn a_new_pc_is_offered_the_preparation_until_one_is_through() {
+            for (name, script, source, offered) in [
+                ("compile-new", "exit 3", "Environment.Exit(3);", true),
+                ("compile-new-done", "exit 0", "Environment.Exit(0);", false),
+            ] {
+                let t = install(name, script, source);
+                t.ctx
+                    .change(&[("Extra", "JAXE_PREPARE_NEW=1")])
+                    .unwrap();
+                let is_new = || crate::shaders::is_new(&t.ctx, &t.ctx.settings());
+                assert!(is_new());
+                compile(&t.ctx, &Script::default()).unwrap();
+                assert_eq!(is_new(), offered, "{name}");
+                let env = fs::read_to_string(t.dir().join("jaxe/bin/jaxe.exe.env")).unwrap();
+                assert!(env.lines().any(|l| l == "JAXE_PREPARE_NEW=1"), "{env}");
+            }
         }
 
         #[test]

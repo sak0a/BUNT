@@ -578,10 +578,11 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_PRELOAD_CPU` | [make.rs](../crates/jaxe-gpu/src/pipeline/make.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_PRELOAD_HOT_MAX` | [make.rs](../crates/jaxe-gpu/src/pipeline/make.rs) |
 | `JAXE_PRELOAD_RESIDENT` | [make.rs](../crates/jaxe-gpu/src/pipeline/make.rs) |
-| `JAXE_PRELOAD_THREADS` | [host.rs](../crates/jaxe-gpu/src/pipeline/host.rs), [tests.rs](../crates/jaxe-gpu/src/pipeline/known/drawn/tests.rs), [make.rs](../crates/jaxe-gpu/src/pipeline/make.rs), [tests.rs](../crates/jaxe-gpu/src/pipeline/make/extra/tests.rs), [tests.rs](../crates/jaxe-gpu/src/pipeline/make/held/tests.rs), [startup_tests.rs](../crates/jaxe-gpu/src/pipeline/make/startup_tests.rs), [jaxe.ps1](../release/jaxe.ps1) |
+| `JAXE_PRELOAD_THREADS` | [tests.rs](../crates/jaxe-gpu/src/pipeline/ahead/tests.rs), [host.rs](../crates/jaxe-gpu/src/pipeline/host.rs), [tests.rs](../crates/jaxe-gpu/src/pipeline/known/drawn/tests.rs), [make.rs](../crates/jaxe-gpu/src/pipeline/make.rs), [tests.rs](../crates/jaxe-gpu/src/pipeline/make/extra/tests.rs), [tests.rs](../crates/jaxe-gpu/src/pipeline/make/held/tests.rs), [startup_tests.rs](../crates/jaxe-gpu/src/pipeline/make/startup_tests.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_PRELOAD_THREADS_HELD` | [held.rs](../crates/jaxe-gpu/src/pipeline/make/held.rs), [tests.rs](../crates/jaxe-gpu/src/pipeline/make/held/tests.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_PREPARE_AHEAD` | [main.rs](../apps/jaxe/src/main.rs), [submitahead.rs](../crates/jaxe-gpu/src/submitahead.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_PREPARE_CONFLICTS` | [host.rs](../crates/jaxe-gpu/src/host.rs) |
+| `JAXE_PREPARE_NEW` | [ahead.rs](../apps/jaxe/src/ahead.rs), [ahead.rs](../crates/jaxe-gpu/src/pipeline/ahead.rs), [tests.rs](../crates/jaxe-gpu/src/pipeline/ahead/tests.rs) |
 | `JAXE_PRESENT_CAP` | [host.rs](../crates/jaxe-gpu/src/host.rs), [middle.rs](../crates/jaxe-gpu/src/host/middle.rs), [shown_tests.rs](../crates/jaxe-gpu/src/host/shown_tests.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_PRESENT_CSV` | [present_csv.rs](../crates/jaxe-gpu/src/host/present_csv.rs) |
 | `JAXE_PRESENT_MIDDLE` | [middle.rs](../crates/jaxe-gpu/src/host/middle.rs), [shown_tests.rs](../crates/jaxe-gpu/src/host/shown_tests.rs) |
@@ -919,6 +920,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_TEST_TIGHT_CASE` | [tight.rs](../crates/jaxe-gpu/src/shader_replace/tight.rs) |
 | `JAXE_TEST_TINTED_GLASS_PROFILE` | [tinted_glass.rs](../crates/jaxe-shader/tests/tinted_glass.rs) |
 | `JAXE_TEST_TITLE` | [patches.rs](../crates/jaxe-ultrawide/src/patches.rs) |
+| `JAXE_TEST_TITLE_HERE` | [tests.rs](../crates/jaxe-gpu/src/pipeline/ahead/tests.rs) |
 | `JAXE_TEST_TOP_MB` | [texheap.rs](../crates/jaxe-gpu/src/texheap.rs) |
 | `JAXE_TEST_TURNS_CHILD` | [tests.rs](../crates/jaxe-gpu/src/turns/tests.rs) |
 | `JAXE_TEST_UNWIND_APART` | [unwind_tests.rs](../crates/jaxe-loader/src/crash/unwind_tests.rs) |
