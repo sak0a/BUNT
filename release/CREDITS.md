@@ -37,7 +37,7 @@ Single faults were found by CoinTosser, Edynu, manupa14, Pipodi and others named
 | Structure, search, benchmark history and parts of the backend | [vicity](https://github.com/saka-at/vicity) | GPL-3.0-or-later |
 | Icons | Fluent UI System Icons, Microsoft | MIT |
 | Logo of Fluxer | Fluxer Platform AB | CC BY-SA 4.0 |
-| 12 background photographs | named in the launcher and in `launcher/schema/backgrounds.json` | Unsplash License |
+| 10 background photographs | named in the launcher and in `launcher/schema/backgrounds.json` | Unsplash License |
 
 ## Components
 

@@ -91,7 +91,7 @@ BUNT has the engine of [Jaxe](https://github.com/JaxeMaster/Jaxe) with nearly ev
 | **Fixes** | Guards for 14 places where the game itself can crash or hang, and corrections of shadows, light and flicker near the camera. The game fixes only work with game version 1.0.2.1. |
 | **Careful defaults** | What Jaxe turned on without a measurement for these cards stays off until it is measured. You can turn it on in **Advanced switches** ([list](docs/runtime-switches.md)). |
 | **Record of freezes** | The log notes each freeze, with its cause where it is known. |
-| **BUNT.exe** | A new launcher window with themes, a Glass look with 12 photo backgrounds, layouts for the Play page and a history of your benchmarks. `BUNT Classic.cmd` opens the earlier window. |
+| **BUNT.exe** | A new launcher window with themes, a Glass look with 10 photo backgrounds, layouts for the Play page and a history of your benchmarks. `BUNT Classic.cmd` opens the earlier window. |
 | **Own updates and reports** | Updates come from BUNT’s releases. Send feedback from the new launcher or report an issue on [BUNT’s GitHub](https://github.com/sak0a/BUNT/issues). |
 
 Not taken from Jaxe: its experimental Vulkan driver (RADV), switching the save profile while playing, and three newer third-party files whose origin was not checked here.
