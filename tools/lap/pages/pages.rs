@@ -8,6 +8,11 @@
 //! Run it from the same shell, in the same way, as a lap: it also prints what it was given at its
 //! own start. Close the game first, it wants 6 GiB of free memory (`pages.exe 1` takes 1 GiB).
 //!
+//! `--image FILE`, as often as wanted, looks at a program file as well: the title's own code is a
+//! DLL that the engine writes beside its cache (`jaxe-image-....dll`). Windows keeps the pages of
+//! such a file in memory from one start to the next, the same ones each time, so what they cost
+//! here is what they cost in the game. The file is only mapped, nothing of it runs.
+//!
 //! How to read it. A processor of AMD's joins neighbouring 4 KiB pages in its address cache (TLB)
 //! if they are neighbours in physical memory too. No program may look at physical addresses, so
 //! this one measures it: `addresses only` reads one line of each of N pages in random order. All
@@ -124,6 +129,8 @@ unsafe extern "system" {
     -> HANDLE;
     fn SetEvent(h: HANDLE) -> BOOL;
     fn WaitForSingleObject(h: HANDLE, ms: u32) -> u32;
+    fn LoadLibraryExW(name: *const u16, file: HANDLE, flags: u32) -> HANDLE;
+    fn FreeLibrary(module: HANDLE) -> BOOL;
     fn K32QueryWorkingSetEx(p: HANDLE, out: *mut WorkingSetEx, size: u32) -> BOOL;
 }
 
@@ -586,6 +593,56 @@ fn watch_grain() {
         println!(
             "   64 KiB pages with watched writes: one byte written, {n} page(s) told of {grain} bytes each (answer {r})"
         );
+    }
+}
+
+/// The pages of a program file as Windows maps them for a process that runs it.
+fn image(path: &std::ffi::OsStr) {
+    use std::os::windows::ffi::OsStrExt;
+    let name = std::path::Path::new(path)
+        .file_name()
+        .unwrap_or(path)
+        .to_string_lossy()
+        .into_owned();
+    println!("\n== program file {name} ==");
+    let wide: Vec<u16> = path.encode_wide().chain(Some(0)).collect();
+    // SAFETY: a path that ends in a 0. As an image to read resources from (0x20): mapped as for a
+    // start, no code of it runs and nothing it needs is loaded.
+    let module = unsafe { LoadLibraryExW(wide.as_ptr(), null_mut(), 0x20) };
+    if module.is_null() {
+        // SAFETY: reads this thread's last error.
+        return println!("   Windows says no, error {}", unsafe { GetLastError() });
+    }
+    // The low bits say how it was mapped.
+    let base = (module as usize & !0xFFFF) as *const u8;
+    // SAFETY: the headers of a mapped image, then pages inside its size.
+    unsafe {
+        let pe = base.add(read_volatile(base.add(0x3C).cast::<u32>()) as usize);
+        let size = read_volatile(pe.add(0x50).cast::<u32>()) as usize;
+        let t = now();
+        for at in (0..size).step_by(PAGE) {
+            black_box(read_volatile(base.add(at)));
+        }
+        let first = (now() - t) * 1e9 / (size / PAGE) as f64;
+        println!(
+            "   {} MiB mapped at {:#x}, first touch {first:.0} ns a page (some 50,000 and more: read from the disk; \
+             under 1,000: kept in memory since an earlier start)",
+            size / MIB,
+            base as usize
+        );
+        for n in [64u64, 2048, 4096, 8192, 16384] {
+            if n as usize * PAGE > size {
+                break;
+            }
+            print!("   addresses only, ns a read, {n} pages, at every 32 MiB:");
+            for at in (0..=size - n as usize * PAGE).step_by(32 * MIB) {
+                let p = base.add(at);
+                pages_only(p, n, 50_000);
+                print!(" {:.2}", middle(3, || pages_only(p, n, 200_000)));
+            }
+            println!();
+        }
+        FreeLibrary(module);
     }
 }
 
@@ -1093,17 +1150,27 @@ fn main() {
         hand_over(there)
     );
 
-    let most = std::env::args()
-        .nth(1)
-        .and_then(|a| a.parse::<usize>().ok())
-        .unwrap_or(4)
-        .clamp(1, 8);
+    let (mut most, mut images) = (4usize, Vec::new());
+    let mut words = std::env::args_os().skip(1);
+    while let Some(word) = words.next() {
+        if word == "--image" {
+            images.extend(words.next());
+        } else if let Some(n) = word.to_str().and_then(|a| a.parse().ok()) {
+            most = n;
+        } else {
+            return println!("pages.exe [GiB, 1 to 8] [--image FILE]...");
+        }
+    }
+    let most = most.clamp(1, 8);
     let most = if free < (most + 2) * GIB { 1 } else { most };
     let sizes: Vec<usize> = [256 * MIB, GIB, 4 * GIB]
         .into_iter()
         .filter(|&s| s <= most * GIB)
         .collect();
     let map_gib = (free / GIB).saturating_sub(4).min(14);
+    for path in &images {
+        image(path);
+    }
     println!("\nmap of the free memory, before anything asks for larger pages");
     map(map_gib.max(1));
     let first = measure(Kind::Plain, &sizes);
