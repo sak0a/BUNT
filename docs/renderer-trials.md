@@ -47,10 +47,11 @@ These change the picture and next to nothing in the time. All are off. Take a pa
 | Trial | What changes | Where to look |
 |---|---|---|
 | `JAXE_PICTURE_FIXES=+long-noise` | The noise that the game thins leaves, hair, shadows and level changes out with runs over 64 frames, not 8. FSR moves the picture through eight places at the native size, so each place always met the same dots. The log says `the noise goes on to 64 frames`. | A tree against the sky, hair close by and a lamp's shadow, camera still for two seconds, at the native size |
+| `JAXE_PICTURE_FIXES=+water-pace` | Waves in shallow water go by the clock. The game moves them on by a thirtieth of a second in every frame, so at 60 FPS they ran twice as fast as on the console. | A video of ten seconds at a beach or a pool, at 30 and at 60 FPS |
 | `JAXE_PICTURE_FIXES=+hair` | Hair stands in the sun's shadow with ray-traced lamp shadows at Low, the console's own setting, and does not glow through. | A head with the low sun behind it |
 | `JAXE_PICTURE_FIXES=+water-glass` | Windows are not black with the camera under water. | A boat's window from below |
 
-Several names go in one value: `JAXE_PICTURE_FIXES=+long-noise,+hair`.
+Several names go in one value: `JAXE_PICTURE_FIXES=+long-noise,+water-pace`.
 
 ## Scheduling and streaming
 

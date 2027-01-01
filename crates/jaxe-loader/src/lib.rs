@@ -45,6 +45,7 @@ mod tls;
 #[cfg(feature = "diagnostics")]
 mod tls_watch;
 pub mod vehicle_notch;
+mod water_pace;
 mod windows;
 
 pub use after::call_after;

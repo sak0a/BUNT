@@ -1,5 +1,5 @@
 //! Faults of the title's own in the picture, put right in its code (build 1.0.2.1 only): the notes
-//! of [`FIXES`]'s entries, of `near_detail` and `long_noise` say what goes wrong and why what stands in
+//! of [`FIXES`]'s entries, of `near_detail`, `water_pace` and `long_noise` say what goes wrong and why what stands in
 //! its place is right.
 //!
 //! All are on but those of [`HELD`]. `JAXE_PICTURE_FIXES=0` leaves every one out, `JAXE_PICTURE_FIXES=<names>`
@@ -38,9 +38,9 @@ const FIXES: &[Fix] = &[PROBE_SPACING, HAIR, FIRST_MOVE, WATER_GLASS];
 
 /// Not in unless asked for: with these the picture is another than the console's, on purpose. Low is the
 /// console's own setting for the lamps' shadows, so hair glows there too, and its windows may be black under
-/// water as well. Hair also costs time on the card. The noise over 64
-/// frames is ours. Neither the pictures nor the cost were compared yet.
-const HELD: &[&str] = &["hair", "water-glass", "long-noise"];
+/// water as well. Hair also costs time on the card. Shallow water keeps the console's pace only with `water-pace`,
+/// and the noise over 64 frames is ours. Neither the pictures nor the cost were compared yet.
+const HELD: &[&str] = &["hair", "water-glass", "water-pace", "long-noise"];
 
 /// The light probes' spacing after a change of the global illumination setting.
 ///
@@ -210,6 +210,8 @@ pub unsafe fn install(blake3_hex: &str, base: usize, size: usize) {
     }
     // SAFETY: as above.
     put("near-detail", &|| unsafe { crate::near_detail::place(base, size) });
+    // SAFETY: as above.
+    put("water-pace", &|| unsafe { crate::water_pace::place(base, size) });
     put("long-noise", &|| {
         crate::long_noise::turn_on();
         Ok(())
@@ -238,25 +240,25 @@ unsafe fn place(fix: &Fix, base: usize, size: usize) -> Result<(), DetourError> 
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use windows_sys::Win32::System::Memory::{
         MEM_COMMIT, MEM_RELEASE, MEM_RESERVE, PAGE_EXECUTE_READWRITE, PAGE_NOACCESS, VirtualAlloc, VirtualFree,
     };
 
     /// An image of the title's size with only the pages a test writes.
-    struct Image(usize);
-    const SIZE: usize = 0x0ac0_0000;
+    pub(crate) struct Image(pub(crate) usize);
+    pub(crate) const SIZE: usize = 0x0ac0_0000;
 
     impl Image {
-        fn new() -> Self {
+        pub(crate) fn new() -> Self {
             // SAFETY: reserves address space of the test's own.
             let base = unsafe { VirtualAlloc(std::ptr::null(), SIZE, MEM_RESERVE, PAGE_NOACCESS) };
             assert!(!base.is_null());
             Self(base as usize)
         }
 
-        fn put(&self, at: usize, bytes: &[u8]) {
+        pub(crate) fn put(&self, at: usize, bytes: &[u8]) {
             assert!(at + bytes.len() <= SIZE);
             let to = (self.0 + at) as *mut u8;
             // SAFETY: pages of the reservation above; a page committed already keeps what it holds.
@@ -266,7 +268,7 @@ mod tests {
             }
         }
 
-        fn at<const N: usize>(&self, at: usize) -> [u8; N] {
+        pub(crate) fn at<const N: usize>(&self, at: usize) -> [u8; N] {
             // SAFETY: a page `put` committed.
             unsafe { std::ptr::read((self.0 + at) as *const [u8; N]) }
         }
@@ -299,7 +301,7 @@ mod tests {
     }
 
     /// The fixes with a file of their own.
-    const BESIDE: [&str; 2] = ["near-detail", "long-noise"];
+    const BESIDE: [&str; 3] = ["near-detail", "water-pace", "long-noise"];
 
     #[test]
     fn what_differs_from_the_console_waits_until_it_is_asked_for() {
@@ -307,15 +309,15 @@ mod tests {
             let names = FIXES.iter().map(|f| f.name).chain(BESIDE);
             names.filter(|n| !left_out(asked, n)).collect::<Vec<_>>()
         };
-        let all = ["probe-spacing", "hair", "first-move", "water-glass", "near-detail", "long-noise"];
+        let all = ["probe-spacing", "hair", "first-move", "water-glass", "near-detail", "water-pace", "long-noise"];
         for asked in [None, Some(""), Some("1"), Some("+other")] {
             assert_eq!(on(asked), ["probe-spacing", "first-move", "near-detail"], "{asked:?}");
         }
         assert_eq!(on(Some("all")), all);
         assert_eq!(on(Some("+Hair")), ["probe-spacing", "hair", "first-move", "near-detail"]);
-        assert_eq!(on(Some("+hair, +water-glass,+long-noise")), all);
+        assert_eq!(on(Some("+hair, +water-glass +water-pace,+long-noise")), all);
         // What leaves one out is stronger.
-        assert_eq!(on(Some("all,hair")), [all[0], all[2], all[3], all[4], all[5]]);
+        assert_eq!(on(Some("all,hair")), [all[0], all[2], all[3], all[4], all[5], all[6]]);
         assert!(on(Some("0,+hair")).is_empty() && on(Some("off all")).is_empty());
         assert!(HELD.iter().all(|h| all.contains(h)));
     }
