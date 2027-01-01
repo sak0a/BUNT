@@ -814,6 +814,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_TEST_NR_DIR` | [nr.rs](../crates/jaxe-gpu/src/nr.rs) |
 | `JAXE_TEST_PACK_DIR` | [blobs.rs](../crates/jaxe-gpu/src/pipeline/blobs.rs) |
 | `JAXE_TEST_PACK_RUN` | [blobs.rs](../crates/jaxe-gpu/src/pipeline/blobs.rs) |
+| `JAXE_TEST_PAUSE_LIMIT` | [mousehook.rs](../crates/jaxe-hle/src/mousehook.rs) |
 | `JAXE_TEST_PAUSE_STORE` | [mousehook.rs](../crates/jaxe-hle/src/mousehook.rs) |
 | `JAXE_TEST_PED_SKINNING_PROFILE` | [ped_skinning.rs](../crates/jaxe-shader/tests/ped_skinning.rs) |
 | `JAXE_TEST_PHASE_CHILD` | [hooks.rs](../apps/jaxe/src/hooks.rs) |

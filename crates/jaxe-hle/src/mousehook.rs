@@ -31,6 +31,9 @@ const UI_FRONTEND_ACTIVE: usize = 0x0984_8c01;
 const USER_PAUSE: usize = 0x0abb_e2e0;
 const MENU_PAUSE: usize = 0x0abb_e2e1;
 const SYS_PAUSE: usize = 0x0744_6278;
+/// Of its reasons, a bit each: a place the title asked for is not loaded yet. (Found by
+/// VIrage, `crates/asi/src/title.rs` at f5d7582, GPL-3.0-or-later.)
+const SYS_PAUSE_LOADS: u8 = 2;
 const EXTRA_PAUSE: usize = 0x0745_3ed0;
 const UI_MODAL_MGR: usize = 0x09e2_4df8;
 const LOCAL_PLAYER: usize = 0x0ab5_6e38;
@@ -2088,7 +2091,8 @@ unsafe fn title_pause_active(base: usize, include_frontend: bool) -> bool {
 }
 
 /// Input polls can outnumber frames. Use only the mapped flags here, without
-/// walking the title's HUD component list on every gameplay poll.
+/// walking the title's HUD component list on every gameplay poll. Where the title only
+/// stands until a place it asked for is loaded, a limit would make that longer.
 pub fn pause_for_cap() -> bool {
     if crate::settings::menu_open() || is_map_active() {
         return true;
@@ -2098,7 +2102,7 @@ pub fn pause_for_cap() -> bool {
     base != 0 && unsafe {
         *((base + USER_PAUSE) as *const u8) != 0
             || *((base + MENU_PAUSE) as *const u8) != 0
-            || *((base + SYS_PAUSE) as *const u8) != 0
+            || *((base + SYS_PAUSE) as *const u8) & !SYS_PAUSE_LOADS != 0
     }
 }
 
@@ -2993,6 +2997,37 @@ mod tests {
             state,
             _pad2: [0; 5],
         }
+    }
+
+    /// Each of the title's pauses has the limit for one, and its wait for a place to load has not.
+    #[test]
+    fn a_wait_for_loading_is_no_pause_to_limit() {
+        const CHILD: &str = "JAXE_TEST_PAUSE_LIMIT";
+        if std::env::var_os(CHILD).is_none() {
+            let out = std::process::Command::new(std::env::current_exe().unwrap())
+                .args(["--exact", "mousehook::tests::a_wait_for_loading_is_no_pause_to_limit"])
+                .env(CHILD, "1")
+                .output()
+                .unwrap();
+            let said = String::from_utf8_lossy(&out.stdout);
+            assert!(out.status.success() && said.contains("1 passed"), "{said}");
+            return;
+        }
+        let mut image = vec![0u8; MENU_PAUSE + 8];
+        let base = image.as_mut_ptr() as usize;
+        READ_BASE.store(base, Ordering::Release);
+        let paused = |at: usize, value: u8| {
+            // SAFETY: inside the image of the test's own, which nothing else uses.
+            unsafe { ((base + at) as *mut u8).write_volatile(value) };
+            let paused = pause_for_cap();
+            // SAFETY: as above.
+            unsafe { ((base + at) as *mut u8).write_volatile(0) };
+            paused
+        };
+        assert!(!paused(SYS_PAUSE, 0) && !paused(SYS_PAUSE, 2), "playing, and loading");
+        assert!(paused(SYS_PAUSE, 1) && paused(SYS_PAUSE, 3), "a menu, and one over a load");
+        assert!(paused(USER_PAUSE, 1) && paused(MENU_PAUSE, 1));
+        READ_BASE.store(0, Ordering::Release);
     }
 
     #[test]
