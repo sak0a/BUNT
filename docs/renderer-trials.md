@@ -65,7 +65,7 @@ With `JAXE_VRAM_TRACE=1`, and without it on a card that is full, a line `texture
 
 | Trial | Prerequisite | What changes |
 |---|---|---|
-| `JAXE_RT_COMPACT=1` | Ray tracing, not under Wine | The structures the game loads ready-made are copied into the bytes they need, a few a frame, once the card has built them. RX 6000 cards of 4 to 12 GB have it already. An RX 9000 and an RTX 50 were lost with earlier forms of these copies in other ports, so watch those for a stopped card. Search for `prebuilt structures compacted`. `0` turns it off everywhere. |
+| `JAXE_RT_COMPACT=1` | Ray tracing, not under Wine | The structures the game loads ready-made are copied into the bytes they need, a few a frame, once the card has built them. RX 6000 cards of 4 to 12 GB have it already. An RX 9000 and an RTX 50 were lost with earlier forms of these copies in other ports, so watch those for a stopped card. Search for `prebuilt structures compacted`. Its `copied_on_compute` says how many were copied on the compute queue, where that RX 9000 was lost, and `built_on_the_other_queue` how many were built on the other one. `0` turns it off everywhere. |
 
 ## Replay one screen lighting pass
 

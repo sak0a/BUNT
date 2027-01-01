@@ -20,8 +20,9 @@ const ROOM: u64 = 32 << 20;
 /// target, which textures fill, and what stands twice is at most [`MAX_DUPLICATE`].
 const ROOM_IN_BUDGET: u64 = 256 << 20;
 static REPORTED: AtomicBool = AtomicBool::new(false);
-/// Structures compacted, and their bytes before and after.
-static DONE: [AtomicU64; 3] = [const { AtomicU64::new(0) }; 3];
+/// Structures compacted, their bytes before and after, and of them those a compute queue copied
+/// and those that were built on the other kind of queue.
+static DONE: [AtomicU64; 5] = [const { AtomicU64::new(0) }; 5];
 
 /// `JAXE_RT_COMPACT`: `1` compacts prebuilt structures on every card, `0` on none; unset where the
 /// launcher's tuning has it. Clancy (ka1qux) has them compacted on every card but the RX 9000,
@@ -70,7 +71,7 @@ fn has_room(asked: bool, under_target: Option<u64>, in_budget: Option<u64>) -> b
 /// What came of it, every 10 s while there is more.
 fn say() {
     static SAID: Mutex<Option<(Instant, u64)>> = Mutex::new(None);
-    let [done, before, after] = DONE.each_ref().map(|n| n.load(Ordering::Relaxed));
+    let [done, before, after, on_compute, across] = DONE.each_ref().map(|n| n.load(Ordering::Relaxed));
     let mut said = SAID.lock().unwrap_or_else(|e| e.into_inner());
     if done == 0 || said.is_some_and(|(at, n)| n == done || at.elapsed() < Duration::from_secs(10)) {
         return;
@@ -85,6 +86,8 @@ fn say() {
         structures = done,
         before_mib = before >> 20,
         after_mib = after >> 20,
+        copied_on_compute = on_compute,
+        built_on_the_other_queue = across,
         prebuilt_now_mib = leased >> 20,
         buffers_now_mib = held >> 20,
         "host ray tracing: prebuilt structures compacted, since the start"
@@ -104,6 +107,33 @@ fn eligible(j: &Job) -> bool {
         && j.flags & (PERFORM_UPDATE | ALLOW_UPDATE | ALLOW_COMPACTION) == 0
         && j.posts.is_empty()
         && j.block.is_none()
+}
+
+/// Whether `list` is one for a compute queue: an RX 9000 was lost there in such copies (Clancy,
+/// 18ac0d63).
+fn on_compute(list: &ID3D12GraphicsCommandList) -> bool {
+    // SAFETY: a plain query of a live list.
+    unsafe { list.GetType() == D3D12_COMMAND_LIST_TYPE_COMPUTE }
+}
+
+/// What a copy has to wait for.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Wait {
+    /// The build of what it reads, before it is recorded.
+    Build,
+    /// The copy itself, before anything names the place it writes.
+    Copy,
+}
+
+/// Whether what `fence` stands for is over ([`Fence::ready`]). The tests take one of the waits
+/// out to see that they would notice (`order_tests`).
+fn over(wait: Wait, fence: &Fence, finished: u64) -> Option<bool> {
+    #[cfg(test)]
+    if order_tests::taken_out(wait) {
+        return Some(true);
+    }
+    let _ = wait;
+    fence.ready(finished)
 }
 
 pub(super) struct Candidate {
@@ -157,21 +187,24 @@ struct Pending {
     target: Arc<Lease>,
     bytes: u64,
     fence: Fence,
+    /// A compute queue copies it, and the other kind of queue built it.
+    queues: [bool; 2],
 }
 
-static BUILDS: Mutex<VecDeque<(Fence, Candidate)>> = Mutex::new(VecDeque::new());
+/// The builds to look at, each with what it waits for and whether a compute queue runs it.
+static BUILDS: Mutex<VecDeque<(Fence, bool, Candidate)>> = Mutex::new(VecDeque::new());
 static COPIES: Mutex<Vec<Pending>> = Mutex::new(Vec::new());
 static FRAME: AtomicU64 = AtomicU64::new(u64::MAX);
 
 pub(super) fn enqueue(l: &HostList, candidates: Vec<Candidate>) {
-    let fence = Fence::new(l);
+    let (fence, compute) = (Fence::new(l), on_compute(&l.list));
     let mut q = BUILDS.lock().unwrap_or_else(|e| e.into_inner());
     let room = MAX_PENDING.saturating_sub(q.len());
     q.extend(
         candidates
             .into_iter()
             .take(room)
-            .map(|c| (fence.clone(), c)),
+            .map(|c| (fence.clone(), compute, c)),
     );
 }
 
@@ -206,7 +239,7 @@ pub(super) fn compact_for_test(m: &mut Structures, name: u64, source: Weak<Lease
         recording: Weak::new(),
         last: Arc::new(AtomicU64::new(1)),
     };
-    published(m, &Pending { name, source, target, bytes, fence }).is_some()
+    published(m, &Pending { name, source, target, bytes, fence, queues: [false; 2] }).is_some()
 }
 
 fn publish(p: &Pending) {
@@ -215,7 +248,8 @@ fn publish(p: &Pending) {
         return;
     };
     drop(table);
-    for (n, by) in DONE.iter().zip([1, p.bytes + saved, p.bytes]) {
+    let [on_compute, across] = p.queues.map(u64::from);
+    for (n, by) in DONE.iter().zip([1, p.bytes + saved, p.bytes, on_compute, across]) {
         n.fetch_add(by, Ordering::Relaxed);
     }
     if !REPORTED.swap(true, Ordering::Relaxed) {
@@ -237,7 +271,7 @@ pub(super) fn step(l: &HostList, cmd: &ID3D12GraphicsCommandList4) {
     }
     let finished = crate::host::finished();
     let mut copies = COPIES.lock().unwrap_or_else(|e| e.into_inner());
-    copies.retain(|p| match p.fence.ready(finished) {
+    copies.retain(|p| match over(Wait::Copy, &p.fence, finished) {
         None => true,
         Some(ran) => {
             if ran {
@@ -262,12 +296,12 @@ pub(super) fn step(l: &HostList, cmd: &ID3D12GraphicsCommandList4) {
     {
         let mut builds = BUILDS.lock().unwrap_or_else(|e| e.into_inner());
         for _ in 0..builds.len().min(96) {
-            let Some((fence, c)) = builds.pop_front() else {
+            let Some((fence, compute, c)) = builds.pop_front() else {
                 break;
             };
-            match fence.ready(finished) {
-                None => builds.push_back((fence, c)),
-                Some(true) => work.push(c),
+            match over(Wait::Build, &fence, finished) {
+                None => builds.push_back((fence, compute, c)),
+                Some(true) => work.push((compute, c)),
                 Some(false) => {}
             }
             if work.len() == 24 {
@@ -276,11 +310,14 @@ pub(super) fn step(l: &HostList, cmd: &ID3D12GraphicsCommandList4) {
         }
     }
     let mut fence = None;
-    for c in work {
+    let compute = !work.is_empty() && on_compute(cmd);
+    for (built_on_compute, c) in work {
         let Some(old) = c.source.upgrade() else {
             continue;
         };
         let bytes = Structure::qword(&c.slot);
+        #[cfg(test)]
+        let bytes = order_tests::size_of(old.len, bytes);
         if !useful(old.len, bytes, room) {
             continue;
         }
@@ -320,6 +357,7 @@ pub(super) fn step(l: &HostList, cmd: &ID3D12GraphicsCommandList4) {
             target: new,
             bytes,
             fence: stamp.clone(),
+            queues: [compute, compute != built_on_compute],
         });
     }
     if fence.is_some() {
@@ -327,6 +365,9 @@ pub(super) fn step(l: &HostList, cmd: &ID3D12GraphicsCommandList4) {
         unsafe { cmd.ResourceBarrier(&[uav_barrier()]) };
     }
 }
+
+#[cfg(test)]
+mod order_tests;
 
 #[test]
 fn the_switch_says_it_for_any_card_and_the_tuning_where_it_is_unset() {

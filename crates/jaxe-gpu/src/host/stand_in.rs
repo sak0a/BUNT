@@ -317,6 +317,7 @@ pub(crate) type Layouts = (usize, [u32; 2], u32, u32);
 #[repr(C)]
 struct List {
     table: *const c_void,
+    kind: D3D12_COMMAND_LIST_TYPE,
     globals: Mutex<Vec<crate::barriers::Global>>,
     textures: Mutex<Vec<Layouts>>,
 }
@@ -347,7 +348,9 @@ static LIST: std::sync::LazyLock<Large> = std::sync::LazyLock::new(|| {
         (*base).Close = list_close;
         (*base).Reset = list_reset;
         (*base).ResourceBarrier = list_waits;
+        (*base).base__.GetType = list_kind;
         (*table).base__.base__.base__.BuildRaytracingAccelerationStructure = list_builds;
+        (*table).base__.base__.base__.CopyRaytracingAccelerationStructure = list_copies;
         (*table).Barrier = list_barrier;
     }
     methods
@@ -426,6 +429,27 @@ pub(crate) fn builds() -> Vec<(usize, u64, u32)> {
     BUILDS.lock().unwrap().clone()
 }
 
+/// The ray tracing structures copied: the list, the address written and the one read.
+static STRUCTURE_COPIES: Mutex<Vec<(usize, u64, u64)>> = Mutex::new(Vec::new());
+
+unsafe extern "system" fn list_copies(
+    this: *mut c_void,
+    to: u64,
+    from: u64,
+    _: D3D12_RAYTRACING_ACCELERATION_STRUCTURE_COPY_MODE,
+) {
+    STRUCTURE_COPIES.lock().unwrap().push((this as usize, to, from));
+}
+
+pub(crate) fn structure_copies() -> Vec<(usize, u64, u64)> {
+    STRUCTURE_COPIES.lock().unwrap().clone()
+}
+
+unsafe extern "system" fn list_kind(this: *mut c_void) -> D3D12_COMMAND_LIST_TYPE {
+    // SAFETY: one of our lists, which live for ever.
+    unsafe { &*this.cast::<List>() }.kind
+}
+
 unsafe extern "system" fn list_barrier(this: *mut c_void, n: u32, groups: *const D3D12_BARRIER_GROUP) {
     // SAFETY: as above; `n` groups stand at `groups`, each of its own count and kind.
     unsafe {
@@ -455,8 +479,8 @@ unsafe extern "system" fn allocator_reset(_: *mut c_void) -> HRESULT {
     S_OK
 }
 
-fn new_list(out: *mut *mut c_void) -> HRESULT {
-    let list = Box::leak(Box::new(List { table: LIST.0.as_ptr().cast(), globals: Mutex::default(), textures: Mutex::default() }));
+fn new_list(kind: D3D12_COMMAND_LIST_TYPE, out: *mut *mut c_void) -> HRESULT {
+    let list = Box::leak(Box::new(List { table: LIST.0.as_ptr().cast(), kind, globals: Mutex::default(), textures: Mutex::default() }));
     // SAFETY: the caller's pointer.
     unsafe { *out = (&raw mut *list).cast() };
     S_OK
@@ -465,24 +489,24 @@ fn new_list(out: *mut *mut c_void) -> HRESULT {
 unsafe extern "system" fn create_list(
     _: *mut c_void,
     _: u32,
-    _: D3D12_COMMAND_LIST_TYPE,
+    kind: D3D12_COMMAND_LIST_TYPE,
     _: *mut c_void,
     _: *mut c_void,
     _: *const GUID,
     out: *mut *mut c_void,
 ) -> HRESULT {
-    new_list(out)
+    new_list(kind, out)
 }
 
 unsafe extern "system" fn create_closed_list(
     _: *mut c_void,
     _: u32,
-    _: D3D12_COMMAND_LIST_TYPE,
+    kind: D3D12_COMMAND_LIST_TYPE,
     _: D3D12_COMMAND_LIST_FLAGS,
     _: *const GUID,
     out: *mut *mut c_void,
 ) -> HRESULT {
-    new_list(out)
+    new_list(kind, out)
 }
 
 /// The host of this process, for a test of its own.

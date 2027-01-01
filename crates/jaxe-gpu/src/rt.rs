@@ -6579,6 +6579,14 @@ pub(crate) fn pass(
         return None;
     }
     let code = code?;
+    // SAFETY: the blob's own bytes.
+    let bytes =
+        unsafe { std::slice::from_raw_parts(code.GetBufferPointer().cast::<u8>(), code.GetBufferSize()) };
+    pass_of(device, what, bytes, shape)
+}
+
+/// One of our passes, of the compiled program `bytes`, for a root signature of `shape`.
+fn pass_of(device: &ID3D12Device, what: &str, bytes: &[u8], shape: &RootShape) -> Option<Pass> {
     let mut params = vec![crate::host::root_param_constants(0, shape.constants)];
     params.extend(
         (0..shape.srvs)
@@ -6589,10 +6597,8 @@ pub(crate) fn pass(
             .map(|r| crate::host::root_param_descriptor(D3D12_ROOT_PARAMETER_TYPE_UAV, r)),
     );
     let root = crate::host::root_signature_from_params(device, &params).ok()?;
-    // SAFETY: the blob's own bytes; the root signature outlives the call.
+    // SAFETY: the program's bytes and the root signature outlive the call.
     let pso = unsafe {
-        let bytes =
-            std::slice::from_raw_parts(code.GetBufferPointer().cast::<u8>(), code.GetBufferSize());
         device.CreateComputePipelineState(&D3D12_COMPUTE_PIPELINE_STATE_DESC {
             pRootSignature: std::mem::transmute_copy(&root),
             CS: D3D12_SHADER_BYTECODE {
