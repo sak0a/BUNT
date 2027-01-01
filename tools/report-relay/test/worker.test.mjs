@@ -228,6 +228,14 @@ test('an address is limited to 3 an hour', async () => {
     assert.deepEqual(st, [200, 200, 200, 429]);
 });
 
+test('one IPv6 network is one address, and another is not', async () => {
+    const env = makeEnv();
+    const st = [];
+    const ips = ['2001:db8:0:7::1', '2001:DB8:0:7:ffff::2', '2001:0db8:0000:0007:a:b:c:d', '2001:db8:0:7::9', '2001:db8:0:8::1', '2001:db8::7:1'];
+    for (const [i, ip] of ips.entries()) st.push((await send(env, { meta: crash({ signature: `000000000000001${i}` }), ip })).status);
+    assert.deepEqual(st, [200, 200, 200, 429, 200, 200]);
+});
+
 test('a tester key lifts the address limit, posts every repeat and names the tester', async () => {
     const env = makeEnv();
     const headers = { 'x-jaxe-tester': TESTER_KEY };
