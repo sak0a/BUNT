@@ -22,6 +22,7 @@ mod object_list;
 mod phase_ring;
 mod queue_turns;
 mod record_set;
+mod reset_pass;
 mod script_list;
 mod script_reads;
 mod shadow_group;
@@ -126,7 +127,7 @@ struct Guard {
     install: unsafe fn(Image) -> Result<(), String>,
 }
 
-const GUARDS: [Guard; 15] = [
+const GUARDS: [Guard; 16] = [
     Guard {
         switch: frame_pools::SWITCH,
         does: "a thread that asks a frame pool for memory before it is set up waits for it",
@@ -201,6 +202,11 @@ const GUARDS: [Guard; 15] = [
         switch: shadow_group::SWITCH,
         does: "the sun's shadows are drawn with the shaders there are, not with those a reset gave back",
         install: shadow_group::install,
+    },
+    Guard {
+        switch: reset_pass::SWITCH,
+        does: "a reset passes over a pass whose target or effect is not there",
+        install: reset_pass::install,
     },
 ];
 

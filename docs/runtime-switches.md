@@ -637,6 +637,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_REPORT_URL` | [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_RESET_AT_S` | [menu.rs](../crates/jaxe-hle/src/settings/menu.rs) |
 | `JAXE_RESET_HANDOVER` | [dlss.rs](../crates/jaxe-gpu/src/dlss.rs) |
+| `JAXE_RESET_PASS_GUARD` | [reset_pass.rs](../crates/jaxe-loader/src/guards/reset_pass.rs) |
 | `JAXE_RESIDENCY_PRIORITY` | [residency.rs](../crates/jaxe-gpu/src/residency.rs) |
 | `JAXE_RESIDENCY_TUNE` | [residency.rs](../crates/jaxe-gpu/src/residency.rs) |
 | `JAXE_RESOLUTION` | [settings.rs](../crates/jaxe-game/src/settings.rs), [dxgi.rs](../crates/jaxe-gpu/src/dxgi.rs), [settings.rs](../crates/jaxe-hle/src/settings.rs), [menu.rs](../crates/jaxe-hle/src/settings/menu.rs), [jaxe.ps1](../release/jaxe.ps1) |
