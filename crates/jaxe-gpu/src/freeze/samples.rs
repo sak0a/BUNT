@@ -35,6 +35,35 @@ const REPORT: Duration = Duration::from_secs(30);
 /// Lines of a table.
 const LINES: usize = 40;
 
+/// Functions of the title that other ports wrote anew or count among its hottest, by a place in each (build 1.0.2.1).
+/// What they take is told however little it is, so that one drive says which of them are worth it here. (Mandy
+/// `crates/leonida-sooner`, larp-more-better `crates/larp-recomp`, Coroq `title_opt/native_jobs.rs`.)
+const ALSO: [(u64, &str); 23] = [
+    (0x4E5_3AD0, "task ends"),
+    (0x4E5_4025, "task starts"),
+    (0x4DE_9760, "hidden: meshes"),
+    (0x4DE_98B0, "hidden: a triangle"),
+    (0x528_36E0, "hidden: small"),
+    (0x528_3BF0, "hidden: large"),
+    (0x54C_03E0, "balls"),
+    (0x51B_CB40, "curve: length"),
+    (0x51B_D050, "curve: nearest"),
+    (0x51B_CD80, "curve: nearest by points"),
+    (0x54A_27D0, "curve: along"),
+    (0x4F3_C8C0, "keys"),
+    (0x4B40, "lock"),
+    (0x3_1E30, "bump allocator"),
+    (0x507_0530, "detail scale"),
+    (0x1D_7580, "shader parameters"),
+    (0x4_7DC0, "index lookup"),
+    (0x55A_E100, "buckets"),
+    (0x4D9_D9F0, "queue: take"),
+    (0x4D9_ED60, "streaming bit"),
+    (0x4DA_8BD0, "material bound"),
+    (0x4DA_9EC0, "slots cleared"),
+    (0x3_3CC0, "vertex streams"),
+];
+
 /// Milliseconds between two looks: 30 for an on word, 5 to 200 if said.
 fn asked(value: Option<&str>) -> Option<u64> {
     match value?.trim() {
@@ -266,6 +295,13 @@ impl Samples {
             let parts: Vec<_> = modules.iter().take(7).map(|(us, m)| format!("{m} {:.2}", a_frame(*us))).collect();
             out.push(format!("kind {name:?}: {:.2} ms, {} threads: {}", a_frame(us), k.threads.len(), parts.join(", ")));
         }
+        let also = ALSO.map(|(at, name)| {
+            let f = begin(self.image[0] as u64 + at);
+            // (The sum of nothing is -0.)
+            let us = self.places.iter().filter(|((at, _), _)| *at == f).flat_map(|(_, by)| by.values()).fold(0.0, |all, us| all + us);
+            format!("{name} {:.3}", a_frame(us))
+        });
+        out.push(format!("in functions others wrote anew: {}", also.join(", ")));
         let places = sorted(self.places.drain().map(|(at, by)| (by.values().sum::<f64>(), (at, by))));
         for (us, ((at, within), by)) in places.into_iter().take(LINES) {
             let most = sorted(by.into_iter().map(|(name, us)| (us, name)));

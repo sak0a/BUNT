@@ -14,6 +14,11 @@
 //! which holds the other end: lower would give them nothing where the workers stand above normal, and
 //! it is never above the two that wait. A frame that is in time changes nothing.
 //!
+//! The thread that waits ends the raise, so it has to run as soon as what it waits for is there. The title turns
+//! Windows' boost for threads that wake off, and at one level with the raised ones it would stand behind them for as
+//! long as Windows lets a thread run: the raise would hold up its own end. So it stands one above them for that wait.
+//! It sleeps there, and goes back to its own level once the others are down.
+//!
 //! `always` holds them at normal all the time, to compare. What the title asks for is kept, and it is
 //! what the title is told if it asks back.
 //!
@@ -27,7 +32,7 @@ use std::time::Instant;
 
 use windows_sys::Win32::Foundation::{CloseHandle, WAIT_TIMEOUT};
 use windows_sys::Win32::System::Threading::{
-    GetThreadId, GetThreadPriority, INFINITE, OpenThread, SetThreadPriority, THREAD_QUERY_INFORMATION,
+    GetCurrentThread, GetThreadId, GetThreadPriority, INFINITE, OpenThread, SetThreadPriority, THREAD_QUERY_INFORMATION,
     THREAD_SET_INFORMATION,
 };
 
@@ -154,29 +159,60 @@ impl Lowered {
 static LATE: [AtomicU64; 3] = [const { AtomicU64::new(0) }; 3];
 
 /// They are raised while this lives.
-struct Raised(Instant);
+struct Raised {
+    since: Instant,
+    /// What the calling thread had before it was put above them, and where it is.
+    own: Option<(i32, i32)>,
+}
 
 impl Raised {
     fn new() -> Self {
-        let mut lowered = lowered();
-        lowered.late += 1;
-        if lowered.late == 1 {
-            let n = lowered.go(true);
-            LATE[1].fetch_add(n as u64, Relaxed);
+        let own;
+        {
+            let mut lowered = lowered();
+            own = above(lowered.to);
+            lowered.late += 1;
+            if lowered.late == 1 {
+                let n = lowered.go(true);
+                LATE[1].fetch_add(n as u64, Relaxed);
+            }
         }
         LATE[0].fetch_add(1, Relaxed);
-        Self(Instant::now())
+        #[cfg(test)]
+        tests::LATE_WAITS.set(tests::LATE_WAITS.get() + 1);
+        Self { since: Instant::now(), own }
+    }
+}
+
+/// Puts the calling thread above `level`, if it is not: what it had, and where it is now. (Above 2 is only what
+/// stops all others. One that the title lowered is raised with the others.)
+fn above(level: i32) -> Option<(i32, i32)> {
+    // SAFETY: what stands for the calling thread, and plain calls.
+    unsafe {
+        let me = GetCurrentThread();
+        let own = GetThreadPriority(me);
+        let to = (level + 1).min(2);
+        ((NORMAL..to).contains(&own) && SetThreadPriority(me, to) != 0).then_some((own, to))
     }
 }
 
 impl Drop for Raised {
     fn drop(&mut self) {
-        let took = self.0.elapsed();
+        let took = self.since.elapsed();
         {
             let mut lowered = lowered();
             lowered.late -= 1;
             if lowered.late == 0 {
                 lowered.go(false);
+            }
+        }
+        if let Some((own, to)) = self.own {
+            // SAFETY: as in [`above`]. (If the title asked for another meanwhile, that holds.)
+            unsafe {
+                let me = GetCurrentThread();
+                if GetThreadPriority(me) == to {
+                    SetThreadPriority(me, own);
+                }
             }
         }
         LATE[2].fetch_add(took.as_micros() as u64, Relaxed);
@@ -201,6 +237,10 @@ pub(crate) fn wait(key: usize, ms: u32, mut wait: impl FnMut(u32) -> u32) -> u32
     let patience = LEAST_US.max(was / 2 * 3 + 2_000).div_ceil(1000);
     let began = Instant::now();
     let mut result = wait(ms.min(patience));
+    if result == WAIT_TIMEOUT && ms > patience {
+        // (With every processor taken this thread itself comes back late, and then what it waited for can be there.)
+        result = wait(0);
+    }
     if result == WAIT_TIMEOUT && ms > patience {
         let _raised = Raised::new();
         result = wait(if ms == INFINITE { INFINITE } else { ms - patience });

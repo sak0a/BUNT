@@ -220,7 +220,7 @@ pub mod titlepages;
 mod titleviews;
 mod turns;
 pub use queues::async_passes_differ;
-pub use turns::{async_passes, skip_clwb, table_by_turns, table_changed};
+pub use turns::{async_passes, skip_clwb, table_by_turns, table_changed, task_counts};
 mod vmcalls;
 mod watch;
 pub mod wcdemand;

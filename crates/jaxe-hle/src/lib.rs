@@ -50,6 +50,7 @@ mod revstep;
 pub mod settings;
 mod snapgun;
 pub mod switch;
+pub mod taskcounts;
 pub mod titledate;
 
 pub use host::HostPolicy;

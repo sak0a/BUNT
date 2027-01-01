@@ -2571,6 +2571,8 @@ pub(crate) mod mesh_tests {
         pub(crate) static RAN: std::cell::RefCell<Vec<[u32; 3]>> = const { std::cell::RefCell::new(Vec::new()) };
         /// Where the counts of those lie that have them in memory.
         pub(crate) static COUNTED: std::cell::RefCell<Vec<u64>> = const { std::cell::RefCell::new(Vec::new()) };
+        /// The stages of the bound pipeline, and whether each can store: a list of stand-ins has no pipeline.
+        pub(crate) static BOUND: std::cell::Cell<Option<&'static [(&'static str, bool)]>> = const { std::cell::Cell::new(None) };
     }
 
     #[test]
@@ -2583,6 +2585,21 @@ pub(crate) mod mesh_tests {
         assert_eq!(mesh_groups([2048, 2048, 2]), [2048, 2048, 1]);
         assert_eq!(mesh_groups([u32::MAX; 3]), [65_535, 64, 1]);
     }
+}
+
+/// Whether nothing is left without a draw that shows nothing: no query counts it, no capture looks for it.
+fn may_leave_out(list: &HostList) -> bool {
+    !cfg!(feature = "diagnostics") && !crate::hudless::wanted() && !list.queries().open()
+}
+
+/// Whether the scissors that are set let no pixel through. (One that is not set is empty too.)
+fn all_empty(scissors: &[RECT]) -> bool {
+    !scissors.is_empty() && scissors.iter().all(|r| r.right <= r.left || r.bottom <= r.top)
+}
+
+/// Each stage of a pipeline, and whether it can store.
+fn stores_nothing_before_pixels(mut stages: impl Iterator<Item = (&'static str, bool)>) -> bool {
+    stages.all(|(stage, stores)| stage == "pixel" || !stores)
 }
 
 #[test]
@@ -4339,24 +4356,64 @@ impl State {
     // Empty direct draws have no vertex invocations or fragments. Preserve
     // query accounting, capture boundaries and the diagnostic path.
     fn empty_draw(&mut self, list: &HostList) -> bool {
-        if cfg!(feature = "diagnostics") || !crate::gpu_cost::empty()
-            || crate::hudless::wanted() || list.queries().open()
-        {
+        if !crate::gpu_cost::empty() || !may_leave_out(list) {
             return false;
         }
-        self.reflection = None;
-        if crate::perf_flags::stage_barriers() {
-            list.stages.shader(false);
-        }
+        self.left_out(list);
         crate::frame_lab::activated("empty");
         crate::gpu_cost::DRAWS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         true
     }
 
+    /// What a draw that is not recorded still does to the list's state.
+    fn left_out(&mut self, list: &HostList) {
+        self.reflection = None;
+        if crate::perf_flags::stage_barriers() {
+            list.stages.shader(false);
+        }
+    }
+
+    /// A draw of which no pixel can be: every scissor is empty, and the scissor test is always on. It is counted,
+    /// and with `JAXE_NO_PIXELS=1` not recorded, direct or not, unless a stage before the pixels stores something.
+    /// (What the arguments of an indirect draw say is no such sign: the card's programs count up in its own copy
+    /// of them what the processor wrote as nought. hustler-amd-steady went by the processor's and lost 137 draws
+    /// a frame, 21046e5 and ab544f8.)
+    fn no_pixels(&mut self, list: &HostList) -> bool {
+        use crate::gpu_cost::{NO_PIXELS, NoPixels, empty, no_pixels};
+        let asked = no_pixels();
+        if asked == NoPixels::Drawn || !all_empty(&self.scissors) || !may_leave_out(list) || !self.only_pixels() {
+            return false;
+        }
+        NO_PIXELS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        if asked != NoPixels::LeftOut || !empty() {
+            return false;
+        }
+        self.left_out(list);
+        crate::frame_lab::activated("empty");
+        true
+    }
+
+    /// Whether the bound pipeline is known to leave nothing behind but its pixels.
+    fn only_pixels(&self) -> bool {
+        #[cfg(test)]
+        if let Some(stages) = mesh_tests::BOUND.get() {
+            return stores_nothing_before_pixels(stages.iter().copied());
+        }
+        crate::pipeline::host_pipeline(self.pipeline as This).is_some_and(|p| {
+            stores_nothing_before_pixels(p.stages.iter().map(|s| {
+                let t = s.translated();
+                (s.shader.stage, t.stores || t.stores_images)
+            }))
+        })
+    }
+
     /// A draw with the bound pipeline whose quad sample mask enables no pixel
     /// and whose first stage stores nothing: it is not recorded (no pixel of
     /// it exists, and its vertices leave nothing behind).
-    fn masked_out(&mut self) -> bool {
+    fn masked_out(&mut self, list: &HostList) -> bool {
+        if self.no_pixels(list) {
+            return true;
+        }
         if self.quad_mask.is_none() {
             return false;
         }
@@ -8240,7 +8297,7 @@ impl State {
         if asked.contains(&0) && self.empty_draw(list) {
             return;
         }
-        if self.masked_out() {
+        if self.masked_out(list) {
             return;
         }
         let groups = mesh_groups(asked);
@@ -8348,7 +8405,7 @@ impl State {
     #[inline(never)]
     pub(crate) fn dispatch_mesh_indirect(&mut self, list: &HostList, at: u64) -> Result<(), &'static str> {
         // (Done: nothing of it exists.)
-        if self.masked_out() {
+        if self.masked_out(list) {
             return Ok(());
         }
         #[cfg(test)]
@@ -10441,7 +10498,7 @@ impl State {
         if (vertices == 0 || instances == 0) && self.empty_draw(list) {
             return;
         }
-        if self.masked_out() {
+        if self.masked_out(list) {
             return;
         }
         #[cfg(feature = "diagnostics")]
@@ -10656,7 +10713,7 @@ impl State {
         if (indices == 0 || instances == 0) && self.empty_draw(list) {
             return;
         }
-        if self.masked_out() {
+        if self.masked_out(list) {
             return;
         }
         #[cfg(feature = "diagnostics")]
@@ -10749,7 +10806,7 @@ impl State {
         const DISPATCH: u32 = 2;
         use crate::indirect::MESH;
         // (done: nothing of it exists)
-        if kind != DISPATCH && self.masked_out() {
+        if kind != DISPATCH && self.masked_out(list) {
             return Ok(());
         }
         let source_pipeline = self.pipeline as This;

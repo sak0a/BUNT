@@ -162,6 +162,7 @@ fn choices() -> Vec<(Feature, bool)> {
         (Feature::PersistentTables, crate::perf_flags::persistent_tables()),
         (Feature::PlacedRows, crate::mips::served_now()),
         (Feature::SkipClwb, skip_clwb(false)),
+        (Feature::TaskCounts, task_counts(false)),
         (Feature::FeedChanged, crate::heapfeed::changed_only()),
         (Feature::UploadUsed, crate::shadow::close_ways()[0]),
         (Feature::UploadRanges, crate::shadow::close_ways()[1]),
@@ -405,10 +406,12 @@ fn every_feature_is_asked_for_in_the_engine() {
     }
     // Those that live in the app ask through a function of their own.
     sources(&src.join("../../../apps/jaxe/src"), &mut all);
+    sources(&src.join("../../jaxe-hle/src"), &mut all);
     let in_the_app = [
         (Feature::SkipClwb, "jaxe_gpu::skip_clwb("),
         (Feature::TableChanged, "jaxe_gpu::table_changed("),
         (Feature::AsyncPasses, "jaxe_gpu::async_passes("),
+        (Feature::TaskCounts, "jaxe_gpu::task_counts("),
     ];
     for e in &FEATURES[1..] {
         let by_app = in_the_app

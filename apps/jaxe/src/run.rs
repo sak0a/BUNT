@@ -373,6 +373,8 @@ pub fn run(
     // SAFETY: the mapped image is still single-threaded. A failed write
     // must stop startup before a partly installed group can run.
     unsafe { crate::fast_sim::install(&hash, image.base(), image.info().size_of_image as usize) }?;
+    // SAFETY: as above.
+    unsafe { jaxe_hle::taskcounts::install(&hash, image.base(), image.info().size_of_image as usize) };
     crate::hooks::camera_turn_limit(&hash, image.base());
     // How far the title looks for things while the player aims (`JAXE_AIM_RANGE`, off by default).
     // SAFETY: the mapped title image; no title thread runs yet.

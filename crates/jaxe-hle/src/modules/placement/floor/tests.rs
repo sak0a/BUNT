@@ -1,11 +1,12 @@
 use super::super::{GetThreadPriority as title_reads, SetThreadPriority as title_sets};
 use super::*;
 
+use std::cell::Cell;
 use std::sync::mpsc::{Sender, channel};
 use std::time::Duration;
 
 use windows_sys::Win32::Foundation::{HANDLE, WAIT_OBJECT_0};
-use windows_sys::Win32::System::Threading::{CreateEventW, GetCurrentThread, SetEvent, WaitForSingleObject};
+use windows_sys::Win32::System::Threading::{CreateEventW, SetEvent, WaitForSingleObject};
 
 #[test]
 fn the_switch_says_when_and_is_off() {
@@ -83,13 +84,21 @@ fn while_waiting<R: Send + 'static>(
     }
 }
 
-/// Until it is raised, two seconds at the most: how it stands then.
+/// No test hangs, and none fails because the machine is busy.
+const MUCH: Duration = Duration::from_secs(20);
+
+/// Until it is raised: how it stands then.
 fn until_raised() -> [i32; 2] {
     let begun = Instant::now();
-    while real() < NORMAL && begun.elapsed() < Duration::from_secs(2) {
+    while real() < NORMAL && begun.elapsed() < MUCH {
         std::thread::sleep(Duration::from_millis(1));
     }
     [real(), title_says()]
+}
+
+thread_local! {
+    /// How often the calling thread raised them.
+    pub(super) static LATE_WAITS: Cell<u32> = const { Cell::new(0) };
 }
 
 const CHILD: &str = "JAXE_TEST_PRIO_FLOOR";
@@ -131,7 +140,7 @@ fn in_a_process_of_its_own(mode: &str) {
     let in_time = (0..500).find_map(|_| {
         let begun = Instant::now();
         let had = while_waiting(&low, || [real(), title_says()]);
-        (begun.elapsed() < Duration::from_micros(LEAST_US.into())).then_some(had)
+        (begun.elapsed() < Duration::from_micros(LEAST_US.into()) * 3 / 4).then_some(had)
     });
     assert_eq!(in_time, Some((usual, usual)));
     if mode != "1" {
@@ -140,13 +149,36 @@ fn in_a_process_of_its_own(mode: &str) {
     }
     // Late: it gets its processor, is told what the title asked, and goes back.
     assert_eq!(while_waiting(&low, until_raised), ([high, -1], [-1, -1]));
-    // So does one that is not the one waited for: that one may wait for it.
+    // So does one that is not the one waited for: that one may wait for it, and here it does. (The wait would end
+    // as soon as the first is raised, before the other has looked.)
     let (say, said) = channel();
     let other = move || say.send(until_raised()).unwrap();
     lower.send(Box::new(other)).unwrap();
-    assert_eq!(while_waiting(&low, until_raised), ([high, -1], [-1, -1]));
-    assert_eq!(said.recv().unwrap(), [high, -2]);
+    let both = move || (until_raised(), said.recv_timeout(MUCH).unwrap());
+    assert_eq!(while_waiting(&low, both), (([high, -1], [high, -2]), [-1, -1]));
     assert_eq!(while_waiting(&lower, || ()).1, [-2, -2]);
+    // The one that waits stands above them until they are down, or it would stand behind them at the end.
+    // SAFETY: a plain query.
+    let me = unsafe { windows_sys::Win32::System::Threading::GetCurrentThreadId() };
+    let of_me = move || {
+        // SAFETY: a handle opened and closed here, of a thread that lives.
+        unsafe {
+            let thread = OpenThread(THREAD_QUERY_INFORMATION, 0, me);
+            let at = GetThreadPriority(thread);
+            CloseHandle(thread);
+            at
+        }
+    };
+    assert_eq!(of_me(), 0);
+    let while_late = move || (until_raised()[0], of_me());
+    assert_eq!(while_waiting(&low, while_late), ((high, high + 1), [-1, -1]));
+    assert_eq!(of_me(), 0);
+    // And where it is above them already it stays. (As a title without a limit has its render thread.)
+    // SAFETY: what stands for the calling thread.
+    assert_ne!(unsafe { SetThreadPriority(GetCurrentThread(), 2) }, 0);
+    assert_eq!((while_waiting(&low, while_late).0, of_me()), ((high, 2), 2));
+    // SAFETY: as above.
+    assert_ne!(unsafe { SetThreadPriority(GetCurrentThread(), 0) }, 0);
     // What the title asks for meanwhile holds behind the wait, and one it gives its place back
     // stays there.
     let asks = |priority: i32| {
@@ -175,29 +207,29 @@ fn in_a_process_of_its_own(mode: &str) {
 #[test]
 fn a_wait_is_late_by_what_is_usual_for_its_object() {
     const KEY: usize = 0x7f4;
-    let asked = std::cell::RefCell::new(Vec::new());
+    // The object is there once it was waited for so long in all, however late the thread runs again.
     let takes = |took: u32| {
-        asked.borrow_mut().clear();
-        let end = Instant::now() + Duration::from_millis(took.into());
+        let (mut asked, mut left) = (Vec::new(), took);
         let result = wait(KEY, INFINITE, |ms| {
-            asked.borrow_mut().push(ms);
-            let left = end.saturating_duration_since(Instant::now());
-            std::thread::sleep(left.min(Duration::from_millis(ms.into())));
-            if Instant::now() < end { WAIT_TIMEOUT } else { WAIT_OBJECT_0 }
+            asked.push(ms);
+            let now = left.min(ms);
+            std::thread::sleep(Duration::from_millis(now.into()));
+            left -= now;
+            if left != 0 { WAIT_TIMEOUT } else { WAIT_OBJECT_0 }
         });
         assert_eq!(result, WAIT_OBJECT_0);
-        asked.borrow().clone()
+        asked
     };
-    assert_eq!(takes(12), [4, INFINITE]);
+    assert_eq!(takes(12), [4, 0, INFINITE]);
     for _ in 0..60 {
         takes(12);
     }
     let once = takes(12);
     // (At least that. A busy machine makes it longer.)
     assert!(once.len() == 1 && once[0] >= 17, "{once:?}");
-    assert_eq!(takes(400).len(), 2, "and that is late for it too");
+    assert_eq!(takes(400).len(), 3, "and that is late for it too");
     // A time the title gave is kept, in one wait or in two.
-    for (ms, parts) in [(3, vec![3]), (4, vec![4]), (10, vec![4, 6])] {
+    for (ms, parts) in [(3, vec![3]), (4, vec![4]), (10, vec![4, 0, 6])] {
         let mut asked = Vec::new();
         let result = wait(KEY + 4, ms, |ms| {
             asked.push(ms);
@@ -205,4 +237,23 @@ fn a_wait_is_late_by_what_is_usual_for_its_object() {
         });
         assert_eq!((result, asked), (WAIT_TIMEOUT, parts));
     }
+}
+
+/// The thread that waits can be late itself. What is there by then is no reason to raise anybody.
+#[test]
+fn nobody_is_raised_for_what_is_there_once_the_thread_runs_again() {
+    let late = |ms: u32, there_at: usize| {
+        let mut asked = Vec::new();
+        let before = LATE_WAITS.get();
+        let result = wait(0x9f4 + 4 * there_at, ms, |ms| {
+            asked.push((ms, LATE_WAITS.get() - before));
+            if asked.len() > there_at { WAIT_OBJECT_0 } else { WAIT_TIMEOUT }
+        });
+        (result, asked)
+    };
+    assert_eq!(late(INFINITE, 0), (WAIT_OBJECT_0, vec![(4, 0)]));
+    assert_eq!(late(INFINITE, 1), (WAIT_OBJECT_0, vec![(4, 0), (0, 0)]));
+    // Control: what is not.
+    assert_eq!(late(INFINITE, 2), (WAIT_OBJECT_0, vec![(4, 0), (0, 0), (INFINITE, 1)]));
+    assert_eq!(late(30, 9), (WAIT_TIMEOUT, vec![(4, 0), (0, 0), (26, 1)]));
 }

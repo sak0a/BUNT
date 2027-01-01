@@ -1001,6 +1001,8 @@ pub(crate) fn a_list_of_stand_ins_for(kind: u32) -> This {
 #[cfg(test)]
 mod cut_tests;
 #[cfg(test)]
+mod no_pixel_tests;
+#[cfg(test)]
 mod told_tests;
 
 #[test]
