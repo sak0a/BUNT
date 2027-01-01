@@ -9,6 +9,13 @@
 //! longest comes into the queue some milliseconds after the first ones and
 //! then waits behind such a job. `longest` keeps the place for it.
 //!
+//! **Not a harmless trial.** The title keeps command pages for its oldest
+//! jobs only, as many as it has recording threads. A job ahead of its turn
+//! has none of its own, and where the shared ones run out it stands in the
+//! middle of a call, with its locks, until all older jobs are done. One of
+//! them may need such a lock: then the game stands still for good. Tequila
+//! lends such a job pages (`command_pages.rs`). We do not.
+//!
 //! `JAXE_RECORD_TIMES=1` uses the same two places to see when a thread comes
 //! and what it finds ([`crate::recording`]), and changes no order.
 
@@ -286,7 +293,10 @@ pub fn install(hash: &str, base: usize) {
     // SAFETY: as above.
     unsafe { queue::install(q, base) };
     if order {
-        tracing::info!(longest, "recording workers prefer long ready phases with one promotion at a time");
+        tracing::warn!(
+            longest,
+            "recording workers prefer long ready phases with one promotion at a time; such a job has no command pages of its own, and the game can stand still for good (JAXE_SUBRENDER_ORDER)"
+        );
     }
 }
 

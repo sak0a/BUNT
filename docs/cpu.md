@@ -171,6 +171,8 @@ submission order and affinity unchanged. The upstream result used a CPU
 affinity restriction. Jaxe makes no such restriction. These are candidate
 settings for local comparison, with no guaranteed frame-rate gain.
 
+**Do not turn recording order on as a harmless trial.** The title keeps pages for the commands of its oldest jobs that are not done, as many as it has recording threads. In its own order those are the jobs that run. A job ahead of its turn is one more, and has only the few pages that all share. Where they run out its thread stands in the middle of a call, with the locks it holds, until every older job is done, and one of those may need such a lock. Then the game stands still until its watchdog ends it. This is a reading of the title's code and a model of it, not a freeze seen here. Tequila had reports of games that stood still for good, all with five recording threads and jobs ahead of their turn, and has lent such a job pages since. Neither `1` nor `longest` does. `JAXE_RECORD_TIMES=1` tells how few shared pages are left in play ([frame lab](frame-lab.md)). The i5-13600KF is the one processor whose launcher profile sends `1`.
+
 `JAXE_SUBRENDER_ORDER=longest` keeps the one place ahead for the frame's longest job and those of at least seven eighths of its time. The longest, usually the lighting, comes into the queue some milliseconds after the first jobs. With `1` it can find a job of 3 ms in that place and wait behind it. Everything else is as with `1`: one job ahead at a time, and the next one by the title's order. No launcher sets it, and it is not measured yet. `JAXE_RECORD_TIMES=1` tells when each phase begins and which ends last ([frame lab](frame-lab.md)).
 
 To keep the previous behavior for one addition, use `auto` for helper

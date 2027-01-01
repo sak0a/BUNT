@@ -10646,7 +10646,7 @@ function Show-SwitchesGuide {
         ,@('JAXE_DSTORAGE_WORKERS', '4', 'Storage decompression workers. The current engine uses 3 on 12 threads and 4 on 16. Larger Intel hybrids also consider RAM. Watch for late textures.')
         ,@('JAXE_HELPER_PRIORITY', 'auto', 'Shadow refresh and submission helpers. The i5-12400F uses above normal. Use auto for the original priority.')
         ,@('JAXE_SUBMIT_AHEAD_PRIORITY', 'highest', 'Submit-ahead thread only. The i5-12600K uses above normal. Use highest for the original priority.')
-        ,@('JAXE_SUBRENDER_ORDER', '0', 'The i5-13600KF starts longer ready recording jobs earlier. Set 0 to keep queue order.')
+        ,@('JAXE_SUBRENDER_ORDER', '0', 'Records one long job ahead of its turn, sent by itself on an i5-13600KF only. The game keeps no command memory for such a job, and with five recording threads it can then stand still for good. Not for a trial. Set 0 to keep queue order.')
         ,@('JAXE_CPU_BALANCED', '0', 'Automatic for eligible Ryzen and Intel CPUs. Two standard benchmark runs compare FPS and 1% lows. Set 0 to disable or 1 to use the matching profile regardless of the result. Individual worker settings win.')
         ,@('JAXE_APU_WORKERS', '1', 'Sound: Opus decoding on our own time-critical thread instead of the game''s (0-4 workers, 0 = off). For crackling sound.')
         ,@('JAXE_DSP_THREAD', '1', 'Sound: reverb computed on our own sound thread instead of the game''s mixer thread. For crackling sound.')

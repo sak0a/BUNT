@@ -112,11 +112,11 @@ Where the card is not waited for, a frame is as long as the title takes to recor
 | What the lines say | What it means |
 | --- | --- |
 | The time for all phases is well over the 5 threads' figure in the title's order | Jobs wait for one another or the threads are held up. More threads do not help |
-| It is near that figure, and the one with the longest first is lower | The order costs time: `JAXE_SUBRENDER_ORDER`, see [recording order](cpu.md) |
+| It is near that figure, and the one with the longest first is lower | The order costs time. `JAXE_SUBRENDER_ORDER` changes it, but **with it the game can stand still for good**: read [recording order](cpu.md) first |
 | The figure for 5 threads is well over the one for 8 | The sum decides: more threads, or cheaper calls |
 | 6 to 8 threads are alike, and the halves are lower | One long job decides |
 | Much time `at a job that had to wait`, and a long phase is taken early and begins late | It waits for what is named behind it. No order brings it forward, but a thread that stands is missing for the jobs behind it |
-| A long phase is queued early, taken late and hardly stands | The order: `JAXE_SUBRENDER_ORDER` |
+| A long phase is queued early, taken late and hardly stands | The order. Before `JAXE_SUBRENDER_ORDER`, which can stop the game for good, read [recording order](cpu.md) |
 | A long phase is queued late, in a later batch, and much time is `with no batch there` or `done while others of the batch recorded` | The batch before it, and what the render thread does between the two |
 | `our own part of it` is a good part of the rest | The copy of the title's heap pages holds up the end of a batch, and with it the next one |
 | Queued late within its batch, much time `at an empty queue` | The render thread is slow to queue. Look at its time `at the queue's lock` |
