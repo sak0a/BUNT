@@ -19,7 +19,7 @@ $functions = @{}
 foreach ($ast in @($parts) + $main) {
     foreach ($f in $ast.FindAll({ param($n) $n -is [Management.Automation.Language.FunctionDefinitionAst] }, $false)) { $functions[$f.Name] = $f }
 }
-foreach ($name in 'Remove-Star', 'Get-Profile', 'Set-ReflectionSettings', 'Set-GameSettings', 'Sync-FromGameNow', 'Set-FrameGenKey',
+foreach ($name in 'Remove-Star', 'Get-Profile', 'Set-ReflectionSettings', 'Set-GameSettings', 'Sync-FromGameNow', 'Sync-FromRestart', 'Set-FrameGenKey',
         'Test-WantOldEngine', 'Test-Rx6000Package', 'Test-OldEngine', 'Select-PlayEngine', 'Test-FlareEngine', 'Set-RadeonLighting',
         'Set-IrradianceLimitProfile', 'Get-CalmSettings', 'Get-PlayRecovery', 'Save-PlayRecovery', 'Complete-PlayRecovery', 'Add-PlayProof', 'Get-PlayProof', 'Write-PlayHistory',
         'Get-RecipeId', 'Get-RecipeKeys', 'Save-PlayRecipe', 'Restore-PlayRecipe', 'Write-ProfileRecord', 'Protect-ReportSecrets', 'Resolve-NativeFsrPath', 'Test-RadvFiles', 'Start-Game') {

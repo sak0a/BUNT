@@ -530,7 +530,7 @@ foreach ($node in $ast.EndBlock.Statements) {
             'Get-GameQuality','Get-GameDisplay','Get-GameFsrVersion','Set-FrameGenKey','Set-StreamPolicy',
             'Set-LensEffects','Set-ReflectionSettings','Resolve-AmdNrQuick','Get-ThemeHex','Remove-Star',
             'Get-UserSwitches','Get-ExposureChoice','Get-ExactChoice','Load-Settings','Save-Settings','Get-RamNotice','Get-Hardware','Get-GpuGeneration',
-            'ConvertFrom-GpuProbe','Update-ProfileAdapter','Sync-FromGameNow','Initialize-ProfileHardware') -or
+            'ConvertFrom-GpuProbe','Update-ProfileAdapter','Sync-FromGameNow','Sync-FromRestart','Initialize-ProfileHardware') -or
         ($node -is [Management.Automation.Language.AssignmentStatementAst] -and
         $node.Left.Extent.Text -match '^\$(Defaults|Linked\w+|GameKeys|HighGame|LowGame|UltraGame|SeriesProfiles)$')) {
         . ([scriptblock]::Create($node.Extent.Text))

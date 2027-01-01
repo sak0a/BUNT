@@ -74,6 +74,10 @@ pub struct Resolved {
     pub game: Pairs,
     /// Picks for the launcher's own settings.
     pub taken: Vec<(String, String)>,
+    /// Keys that F10 changed and no list of choices is known for, as in a start without the window (F10 > Restart the
+    /// game). The file keeps such a change and the note the preset's value, so that the next Play from the window can
+    /// take it.
+    pub kept: Vec<String>,
 }
 
 /// Taken while both files are read or written: the window takes over F10's changes also beside a start.
@@ -119,6 +123,7 @@ pub fn resolve(
     let mut taken = vec![];
     let mut game: Pairs = wanted.iter().map(|(k, v)| (k, plain(v))).collect();
     let mut write = vec![];
+    let mut kept = vec![];
     let mut reflection_changed = false;
     let same_preset = ["Console", "Profile"].iter().all(|key| {
         let noted = wrote.get(&format!("pick_{key}"));
@@ -264,6 +269,12 @@ pub fn resolve(
         }
         if !rules.fixed && take && own {
             let list = choices(&pick, rules.window);
+            if let Some(value) = some.filter(|v| list.is_empty() && !same(Some(v), Some("default")))
+            {
+                game.set(k, value);
+                kept.push(key.clone());
+                continue;
+            }
             let choice = in_file.and_then(|value| {
                 list.into_iter()
                     .find(|choice| same(Some(plain(choice)), Some(value)))
@@ -301,7 +312,12 @@ pub fn resolve(
             false => format!("{}\r\n{line}\r\n", text.trim_end()),
         };
     }
-    Resolved { text, game, taken }
+    Resolved {
+        text,
+        game,
+        taken,
+        kept,
+    }
 }
 
 /// What a line has after `key =`.
@@ -335,12 +351,13 @@ fn replace(text: &str, key: &str, new: &str) -> String {
 /// `launcher-wrote.ini` after a write. For the settings in `unsaved` it stays as it was `before`, so that the next look
 /// at the game's file finds F10's changes again.
 fn note(
-    game: &Pairs,
+    resolved: &Resolved,
     preset: &Pairs,
     settings: &Settings,
     before: &Pairs,
     unsaved: &[&str],
 ) -> String {
+    let Resolved { game, kept, .. } = resolved;
     let mut lines = vec![];
     let pick = |key: &str| format!("pick_{key}={}", settings.get(key));
     if game.contains(FLARES) {
@@ -353,11 +370,10 @@ fn note(
     }
     // Keep the preset in the stamp so the same F10 edit survives subsequent starts.
     lines.extend(game.iter().map(|(k, value)| {
-        let v = match k {
-            "tex_lod_scale_global" | "local_shadow_quality" => {
-                preset.get(k).map(plain).unwrap_or(value)
-            }
-            _ => value,
+        let of_preset = one_of(k, &["tex_lod_scale_global", "local_shadow_quality"]);
+        let v = match of_preset || kept.iter().any(|key| key == k) {
+            true => preset.get(k).map(plain).unwrap_or(value),
+            false => value,
         };
         format!("{k}={v}")
     }));
@@ -425,7 +441,7 @@ impl Files {
         if save && super::save(ctx, &resolved.taken).is_err() {
             unsaved.extend(resolved.taken.iter().map(|(key, _)| key.as_str()));
         }
-        let stamp = note(&resolved.game, game, settings, &wrote, &unsaved);
+        let stamp = note(&resolved, game, settings, &wrote, &unsaved);
         *game = resolved.game;
         write(&self.settings(), &resolved.text)?;
         write(&self.wrote(), &stamp)?;

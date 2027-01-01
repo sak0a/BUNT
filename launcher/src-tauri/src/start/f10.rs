@@ -3,6 +3,7 @@
 
 use std::fs;
 use std::path::PathBuf;
+use std::sync::Arc;
 use std::time::Duration;
 
 use crate::cli::Options;
@@ -140,6 +141,42 @@ fn a_change_that_is_found_while_writing_does_not_end_the_start_when_jaxe_ini_is_
     assert_eq!(game.text("texture_detail"), "2 levels down");
     let settings = test.settings();
     assert_eq!(settings.get("D_texture_detail"), "2 levels down");
+}
+
+/// F10 > Restart the game starts the launcher again without its window, which knows the choices of six rows alone.
+#[test]
+fn a_pick_survives_a_start_without_the_window_and_the_next_one_from_it_takes_it() {
+    let test = place("f10-restart");
+    test.file(SETTINGS, "[a]\r\nparticle_quality = low\r\n");
+    test.file(
+        WROTE,
+        "particle_quality=default\r\npick_Console=Profile\r\npick_Profile=Auto\r\n",
+    );
+    let start = |ctx: &Arc<Ctx>| {
+        ctx.machine.set(Hardware::default());
+        let mut plan = plan();
+        plan.game.set("particle_quality", "default");
+        let how = How::new(Run::Play);
+        let basis = basis(&test, test.settings());
+        let launch = basis.launch(ctx, &Script::default(), &how, plan);
+        launch.unwrap().unwrap().plan.game
+    };
+    let install = Install::new(test.install.root.clone(), test.dir().join("local"));
+    let options = Options {
+        no_gui: true,
+        ..Options::default()
+    };
+    let windowless = Ctx::new(install, options, Box::new(NoWindow));
+    for _ in 0..2 {
+        assert_eq!(start(&windowless).text("particle_quality"), "low");
+        assert!(read(&test, SETTINGS).contains("particle_quality = low\r\n"));
+        // What the preset has is noted, or the pick would be no change for the window.
+        assert!(read(&test, WROTE).contains("particle_quality=default\r\n"));
+        assert_eq!(test.settings().get("D_particle_quality"), "Profile");
+    }
+    assert_eq!(start(&test.ctx).text("particle_quality"), "low");
+    assert!(read(&test, WROTE).contains("particle_quality=low\r\n"));
+    assert_eq!(test.settings().get("D_particle_quality"), "low");
 }
 
 #[test]

@@ -159,6 +159,25 @@ if ($Wpf) {
         $xt.Text = ''
         Invoke-TestPlay ''
         if ($script:playEnv.Contains('JAXE_PERF_KEY')) { throw 'Play kept a cleared panel key' }
+        # F10 > Restart the game saves its picks from a second launcher. Play takes them, except for a row edited here.
+        Select-Page $pGr.Index
+        $before = [IO.File]::ReadAllText($Ini)
+        $edited = $before.Replace('AntiLag=Off','AntiLag=On').Replace('Resolution=1080p','Resolution=1440p').Replace('UpscaleQuality=Quality','UpscaleQuality=Balanced')
+        [IO.File]::WriteAllText($Ini, $edited, [Text.UTF8Encoding]::new($true))
+        $boxes.UpscaleQuality.SelectedItem = @($boxes.UpscaleQuality.Items | Where-Object Tag -eq 'Performance')[0]
+        # As when the window comes back, before the click on Play.
+        Read-Form; Sync-FromRestart
+        Invoke-TestPlay ''
+        $reloaded = Load-Settings
+        if ($reloaded.UpscaleQuality -ne 'Performance') { throw 'Play lost an edit made in this window' }
+        if ($reloaded.AntiLag -ne 'On' -or $reloaded.Resolution -ne '1440p' -or (Get-Val $boxes.Resolution) -ne '1440p') {
+            throw "Play put back picks from before the restart: Anti-Lag $($reloaded.AntiLag), Resolution $($reloaded.Resolution)"
+        }
+        # A pick set back after that is not undone when it is saved.
+        $boxes.Resolution.SelectedItem = @($boxes.Resolution.Items | Where-Object Tag -eq '1080p')[0]
+        Invoke-TestPlay ''
+        if ((Load-Settings).Resolution -ne '1080p') { throw 'Saving undid a pick that was set back' }
+        'PASS Play takes picks saved by a restart from F10 and keeps newer edits'
         'PASS panel shortcuts, override and reset'
         'PASS Startup screens keeps Intro=Play on reload'
         'PASS Play honors external switch edits, UI conflict priority, Tune input filtering and clearing'
