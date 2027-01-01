@@ -170,6 +170,7 @@ fn choices() -> Vec<(Feature, bool)> {
         (Feature::HeapsApart, crate::heaps::apart::on()),
         (Feature::KeptAnswers, crate::shadow::steady::on()),
         (Feature::FedHeapBytes, crate::heapfeed::by_bytes()),
+        (Feature::FedHeapPieces, crate::heapfeed::by_pieces()),
         (Feature::JoinParts, crate::queue::join::on()),
         (Feature::BatchSignals, crate::host::batched_now()),
     ]

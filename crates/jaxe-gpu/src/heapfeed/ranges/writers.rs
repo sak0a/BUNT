@@ -9,15 +9,22 @@ use std::time::Duration;
 /// One of these tests at a time: they count what writers hold and how often they waited.
 static ALONE: Mutex<()> = Mutex::new(());
 
+/// A write of `[a, b)` in one hold.
+fn write_whole(keeps: Keeps, a: usize, b: usize, write: impl FnOnce(*mut u8)) {
+    let mut waits = Waits::default();
+    write_holding(keeps, 0, a, b, &mut waits, write);
+    waits.tell();
+}
+
 /// Whether a write of `[a, b)` gets through while one of `first` is under way.
 fn through(ways: [Keeps; 2], first: (usize, usize), (a, b): (usize, usize), awaited: bool) -> bool {
     let mut through = false;
     std::thread::scope(|s| {
         let ((began, begins), (done, is_done)) = (channel(), channel());
-        write_holding(ways[0], 0, first.0, first.1, |_| {
+        write_whole(ways[0], first.0, first.1, |_| {
             s.spawn(move || {
                 began.send(()).unwrap();
-                write_holding(ways[1], 0, a, b, |_| {});
+                write_whole(ways[1], a, b, |_| {});
                 let _ = done.send(());
             });
             begins.recv().unwrap();
@@ -104,10 +111,19 @@ impl Random {
 fn the_card_ends_with_the_newest_bytes() {
     use Keeps::*;
     let _alone = ALONE.lock().unwrap_or_else(|e| e.into_inner());
-    // Words of 8 bytes on both sides of 32 MiB: a page's border and that of the units.
-    const WORDS: usize = 3 << 11;
+    // Words of 8 bytes on both sides of 32 MiB: a page's border and that of the units. Two pages and two halves.
+    const WORDS: usize = 3 << 13;
     const AT: usize = ALL * UNIT - WORDS * 4;
-    for ways in [&[Stripes][..], &[Units], &[Units, Both]] {
+    // What a write holds, and whether one piece after the other.
+    for ways in [
+        &[(Stripes, false)][..],
+        &[(Units, false)],
+        &[(Units, false), (Both, false)],
+        &[(Stripes, true)],
+        &[(Units, true)],
+        &[(Stripes, true), (Stripes, false)],
+        &[(Units, true), (Both, true), (Both, false)],
+    ] {
         let title: Vec<_> = (0..WORDS).map(|_| AtomicU64::new(0)).collect();
         let card: Vec<_> = (0..WORDS).map(|_| AtomicU64::new(0)).collect();
         let owners: Vec<_> = (0..WORDS).map(|_| AtomicUsize::new(0)).collect();
@@ -116,15 +132,20 @@ fn the_card_ends_with_the_newest_bytes() {
                 let (title, card, owners) = (&title, &card, &owners);
                 s.spawn(move || {
                     let mut random = Random(0x9E37_79B9 * thread as u64);
-                    for n in 0..12_000 {
-                        let from = random.below(WORDS);
-                        let most = if random.below(16) == 0 { WORDS } else { 24 };
+                    for n in 0..5_000 {
+                        // (Most of them near each other, so that they meet.)
+                        let from = random.below(16) * (WORDS / 16) + random.below(200);
+                        let most = if random.below(64) == 0 { WORDS } else { 24 };
                         let to = (from + 1 + random.below(most)).min(WORDS);
                         for word in &title[from..to] {
                             word.store((thread * 1_000_000 + n) as u64, SeqCst);
                         }
-                        let way = ways[random.below(ways.len())];
-                        write_holding(way, 0, AT + from * 8, AT + to * 8, |_| {
+                        let (keeps, apart) = ways[random.below(ways.len())];
+                        let mut written = from;
+                        write_in(keeps, apart, 0, AT + from * 8, AT + to * 8, |piece, dst| {
+                            assert_eq!(dst as usize, piece.start);
+                            let (from, to) = ((piece.start - AT) / 8, (piece.end - AT) / 8);
+                            assert_eq!(std::mem::replace(&mut written, to), from);
                             assert!(owners[from..to].iter().all(|o| o.swap(thread, SeqCst) == 0), "held twice");
                             for i in from..to {
                                 let newest = title[i].load(SeqCst);
@@ -135,6 +156,7 @@ fn the_card_ends_with_the_newest_bytes() {
                             }
                             assert!(owners[from..to].iter().all(|o| o.swap(0, SeqCst) == thread), "taken away");
                         });
+                        assert_eq!(written, to);
                     }
                 });
             }
@@ -171,7 +193,7 @@ fn announcements_of_one_page_do_not_wait_for_each_other() {
     let beside = [(1 << 16) + 128, long - 2 * APART];
     std::thread::scope(|s| {
         let (done, is_done) = channel();
-        direct_write(card, long, long + RECORD, |_| {
+        write_whole(Keeps::Units, long, long + RECORD, |_| {
             s.spawn(move || {
                 for at in beside {
                     put(at, 7);
@@ -206,5 +228,253 @@ fn announcements_of_one_page_do_not_wait_for_each_other() {
         assert_eq!(has(at, RECORD), [(10 * (n % THREADS) + 20) as u8; RECORD], "{at:#x}");
         // SAFETY: as above.
         assert_eq!(has(at, APART.min(LEN - at)), unsafe { std::slice::from_raw_parts((title + at) as *const u8, APART.min(LEN - at)) });
+    }
+}
+
+/// The long write of a frame holds what it is at, not what it has yet to do or has done.
+#[test]
+fn a_long_write_keeps_others_off_its_piece_alone() {
+    use Keeps::*;
+    let _alone = ALONE.lock().unwrap_or_else(|e| e.into_inner());
+    const PAGE: usize = 1 << STRIPE_SHIFT;
+    // From within a page to within another.
+    let (a, b) = (5 * PAGE + 700, 9 * PAGE + 300);
+    for (keeps, apart) in [(Stripes, true), (Units, true), (Both, true), (Stripes, false), (Units, false)] {
+        let mut at = Vec::new();
+        let mut others = Vec::new();
+        write_in(keeps, apart, 0, a, b, |piece, _| {
+            at.push(piece.clone());
+            for page in 5..=9 {
+                let place = page * PAGE + 128;
+                // (A stripe is held whole by who begins or ends in it.)
+                let held = match keeps {
+                    Units => piece.contains(&place),
+                    _ => (piece.start / PAGE..=(piece.end - 1) / PAGE).contains(&page),
+                };
+                let (done, is_done) = channel();
+                others.push(std::thread::spawn(move || {
+                    write_whole(keeps, place, place + 92, |_| {});
+                    let _ = done.send(());
+                }));
+                let time = Duration::from_millis(if held { 30 } else { 10_000 });
+                assert_eq!(is_done.recv_timeout(time).is_err(), held, "{keeps:?} {apart} {piece:x?} {place:#x}");
+            }
+        });
+        let parts = [a..6 * PAGE, 6 * PAGE..7 * PAGE, 7 * PAGE..8 * PAGE, 8 * PAGE..9 * PAGE, 9 * PAGE..b];
+        assert_eq!(at, if apart { parts.to_vec() } else { vec![a..b] });
+        others.into_iter().for_each(|other| other.join().unwrap());
+    }
+}
+
+/// The log tells the waits that a long write is to blame for, and how long those take.
+#[test]
+fn waits_beside_a_long_write_are_told_as_such() {
+    if crate::host::test_card::apart() {
+        return;
+    }
+    let (began, begins) = channel();
+    let mut other = None;
+    write_in(Keeps::Stripes, false, 0, 0, LONG_FROM, |_, _| {
+        let began = began.clone();
+        other = Some(std::thread::spawn(move || {
+            began.send(()).unwrap();
+            write_in(Keeps::Stripes, false, 0, 768, 860, |_, _| {});
+        }));
+        begins.recv().unwrap();
+        std::thread::sleep(Duration::from_millis(40));
+    });
+    other.unwrap().join().unwrap();
+    // One of no long write's making, and one that the long write itself had to wait.
+    for long in [false, true] {
+        let mut waits = Waits { own: u32::from(long), ..Waits::default() };
+        waits.add(Instant::now() - Duration::from_millis(200), u32::from(long));
+        waits.tell();
+    }
+    let told: Vec<f64> = WAITED.iter().chain(&LONGS).map(|n| n.load(SeqCst) as f64 / 1e6).collect();
+    let said = crate::shortcuts::tests::said(|| line(2.0));
+    assert!(said.len() == 1 && said[0].contains("per frame: 1.5, ") && said[0].contains("beside a write of 256 KiB"), "{said:?}");
+    assert!(said[0].contains("Writes of that size: 0.5, 128 KiB in "), "{said:?}");
+    let [_, all, longest, beside, _, _, took, slowest] = told[..] else { panic!() };
+    assert!((30.0..200.0).contains(&beside) && all >= 400.0 + beside && longest >= 200.0, "{told:?}");
+    assert!(took >= 40.0 && took == slowest, "{told:?}");
+    assert_eq!(LONG.load(SeqCst), 0);
+}
+
+/// A page's start in memory for `len` bytes of `byte`.
+fn memory(len: usize, byte: u8) -> usize {
+    Vec::leak(vec![byte; len + (1 << 16)]).as_mut_ptr().map_addr(|at| at.next_multiple_of(1 << 16)) as usize
+}
+
+/// Memory as the card's is mapped: on Windows its writes gather beside the caches and come out in any order but for the
+/// fence. (Wine has it as any other.)
+fn write_combined(len: usize) -> usize {
+    use windows_sys::Win32::System::Memory::{MEM_COMMIT, MEM_RESERVE, PAGE_READWRITE, PAGE_WRITECOMBINE, VirtualAlloc};
+    // SAFETY: new memory, kept for the run.
+    let at = unsafe { VirtualAlloc(std::ptr::null(), len, MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE | PAGE_WRITECOMBINE) };
+    assert!(!at.is_null());
+    at as usize
+}
+
+/// A list that is sent after an announcement finds nothing older on the card, whoever announces the same bytes again
+/// meanwhile and however long that takes. And from a flip that gives memory to the card on, until one that takes it
+/// back, no byte of the title's lands there.
+#[test]
+fn a_list_finds_what_was_announced_beside_long_writes_and_flips() {
+    let on = |n: u32| if n != 0 { "1" } else { "0" };
+    let ways = (0..4).map(|n| [("JAXE_FED_HEAP_PIECES", on(n & 1)), ("JAXE_FED_HEAP_BYTES", on(n & 2))]);
+    // (In the other process the first asked says no.)
+    if ways.into_iter().all(|set| crate::host::test_card::apart_with(&set)) {
+        return;
+    }
+    const LEN: usize = 4 << 20;
+    const RECORD: usize = 92;
+    const APART: usize = 768;
+    const RECORDS: usize = (1 << 20) / APART;
+    const WRITERS: usize = 4;
+    const ROUNDS: u8 = 60;
+    /// What the card gets for its own, from within a unit to within another.
+    const GIVEN: std::ops::Range<usize> = (2 << 20) + 1000..(2 << 20) + 150_020;
+    let (title, card) = (memory(LEN, 0), write_combined(LEN));
+    super::super::hooked();
+    let copy = std::sync::Arc::new(crate::shadow::Shadow::without_a_card(title as u64, LEN as u64));
+    let mapped = super::super::Mapped::new(card as *mut u8, LEN, Box::new(|| ()));
+    assert!(super::super::fill(&copy, mapped));
+    let holds = |to: usize| {
+        let mut holds = 0;
+        direct_write(card, 0, to, |_, _| holds += 1);
+        holds
+    };
+    let long = if std::env::var("JAXE_FED_HEAP_PIECES").unwrap() == "1" { LEN >> STRIPE_SHIFT } else { 1 };
+    assert_eq!([LONG_FROM - 1, LEN].map(holds), [1, long]);
+    let announce = |at: usize, len: usize| super::super::written(title + at, len, super::super::Event::WriteBack);
+    // SAFETY (here and below): inside the two. What a thread reads while another writes it is bytes, each of which
+    // only grows, and is looked at as that.
+    let put = |base: usize, at: usize, len: usize, byte: u8| unsafe { ((base + at) as *mut u8).write_bytes(byte, len) };
+    let least = |at: usize, len: usize| (at..at + len).map(|i| unsafe { ((card + i) as *const u8).read_volatile() }).min().unwrap();
+    let most = |at: usize, len: usize| (at..at + len).map(|i| unsafe { ((card + i) as *const u8).read_volatile() }).max().unwrap();
+    let announced: Vec<_> = (0..RECORDS).map(|_| AtomicU64::new(0)).collect();
+    let left = AtomicUsize::new(WRITERS + 1);
+    /// One of those the others go on for, also where it fails.
+    struct One<'a>(&'a AtomicUsize);
+    impl Drop for One<'_> {
+        fn drop(&mut self) {
+            self.0.fetch_sub(1, SeqCst);
+        }
+    }
+    std::thread::scope(|s| {
+        let (announced, left) = (&announced, &left);
+        for writer in 0..WRITERS {
+            s.spawn(move || {
+                let _one = One(left);
+                for round in 1..=ROUNDS {
+                    for n in (writer..RECORDS).step_by(WRITERS) {
+                        put(title, n * APART, RECORD, round);
+                        announce(n * APART, RECORD);
+                        announced[n].store(round.into(), SeqCst);
+                    }
+                }
+            });
+        }
+        // The long write over all of it, again and again.
+        s.spawn(move || {
+            while left.load(SeqCst) != 0 {
+                announce(0, LEN);
+            }
+        });
+        // The lists.
+        for list in 0..2 {
+            s.spawn(move || {
+                let mut random = Random(0x9E37_79B9 + list);
+                while left.load(SeqCst) != 0 {
+                    let n = random.below(RECORDS);
+                    let then = announced[n].load(SeqCst);
+                    let found = least(n * APART, RECORD);
+                    assert!(u64::from(found) >= then, "record {n}: {found} on the card, {then} was announced");
+                }
+            });
+        }
+        // The flips.
+        s.spawn(move || {
+            let _one = One(left);
+            for round in 1..=ROUNDS {
+                super::super::cards_own(&[(title + GIVEN.start, title + GIVEN.end)]);
+                put(card, GIVEN.start, GIVEN.len(), 200);
+                std::thread::sleep(Duration::from_millis(1));
+                assert_eq!(least(GIVEN.start, GIVEN.len()), 200, "the title's bytes in the card's memory");
+                super::super::cards_own(&[]);
+                put(title, GIVEN.start, GIVEN.len(), round);
+                announce(GIVEN.start, GIVEN.len());
+                let found = (least(GIVEN.start, GIVEN.len()), most(GIVEN.start, GIVEN.len()));
+                assert_eq!(found, (round, round), "what the title has back");
+            }
+        });
+    });
+    // SAFETY: nobody writes any more.
+    let [title, card] = [title, card].map(|at| unsafe { std::slice::from_raw_parts(at as *const u8, LEN) });
+    assert!(title == card, "the card is not as the title left its memory");
+}
+
+/// What the others wait beside the title's long write of a frame, on a card that takes `rate` bytes a microsecond.
+#[test]
+#[ignore = "a measurement: run in an optimized build with --ignored --nocapture"]
+fn what_the_others_wait_beside_a_long_write() {
+    use Keeps::*;
+    const LONG_BYTES: usize = 12_042_624;
+    const THREADS: usize = 3;
+    println!("one write of {LONG_BYTES} bytes, {THREADS} threads with records of 92 bytes, 768 apart");
+    let spin = |ns: u64| {
+        let since = Instant::now();
+        while (since.elapsed().as_nanos() as u64) < ns {
+            std::hint::spin_loop();
+        }
+    };
+    // The records lie where the long write's stripes and units repeat, or only its stripes.
+    for (place, records) in [("its units and stripes", ALL * UNIT), ("its stripes", ALL * UNIT / 2)] {
+        for rate in [12_000u64, 1_600] {
+            for (keeps, apart) in [(Stripes, false), (Units, false), (Stripes, true), (Units, true)] {
+                let mut best: Option<[f64; 5]> = None;
+                for _ in 0..5 {
+                    WAITED.iter().for_each(|n| n.store(0, SeqCst));
+                    let done = AtomicUsize::new(0);
+                    let (mut took, mut written) = (0.0, 0);
+                    std::thread::scope(|s| {
+                        let counts: Vec<_> = (0..THREADS)
+                            .map(|thread| {
+                                let done = &done;
+                                s.spawn(move || {
+                                    let mut random = Random(77 + thread as u64);
+                                    let mut n = 0;
+                                    while done.load(SeqCst) == 0 {
+                                        let at = records + random.below((8 << 20) / 768) * 768;
+                                        write_in(keeps, apart, 0, at, at + 92, |_, _| spin(200));
+                                        spin(1_000);
+                                        n += 1;
+                                    }
+                                    n
+                                })
+                            })
+                            .collect();
+                        std::thread::sleep(Duration::from_millis(2));
+                        let since = Instant::now();
+                        write_in(keeps, apart, 0, 0, LONG_BYTES, |piece, _| spin(piece.len() as u64 * 1_000 / rate));
+                        took = since.elapsed().as_secs_f64() * 1e3;
+                        done.store(1, SeqCst);
+                        written = counts.into_iter().map(|c| c.join().unwrap()).sum::<usize>();
+                    });
+                    let [n, ns, longest, _] = WAITED.each_ref().map(|n| n.load(SeqCst) as f64);
+                    let this = [took, n, ns / 1e6, longest / 1e6, written as f64];
+                    if best.is_none_or(|b| this[2] < b[2]) {
+                        best = Some(this);
+                    }
+                }
+                let [took, n, ms, longest, written] = best.unwrap();
+                println!(
+                    "records where {place} repeat, {:>4.1} GB/s, {keeps:?}{}: the long one {took:.2} ms; {n} of {written} waited, {ms:.2} ms in all, \
+                     the longest {longest:.3} ms",
+                    rate as f64 / 1e3,
+                    if apart { " by pieces" } else { ", whole" }
+                );
+            }
+        }
     }
 }

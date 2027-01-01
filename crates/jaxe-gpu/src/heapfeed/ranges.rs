@@ -1,6 +1,7 @@
 //! CPU-owned pieces of the graphics heap and synchronization for mapped writes.
 
-use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
+use std::ops::Range;
+use std::sync::atomic::{AtomicU32, AtomicU64, Ordering::Relaxed};
 use std::sync::{Mutex, MutexGuard};
 use std::time::Instant;
 
@@ -110,20 +111,58 @@ pub(crate) fn holds_bytes() -> bool {
     Keeps::now() != Keeps::Stripes
 }
 
-pub(super) fn direct_write(base: usize, a: usize, b: usize, write: impl FnOnce(*mut u8)) {
-    write_holding(Keeps::now(), base, a, b, write);
+/// `JAXE_FED_HEAP_PIECES`: whether the next write, if it is a long one ([`LONG_FROM`]), holds one piece of its range
+/// after the other ([`pieces`]). (Shorter ones stay whole: a copy of 64 KiB and more goes by wide stores, which its
+/// halves would not.)
+pub(crate) fn by_pieces() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    let usual = crate::perf_flags::trial(&ON, "JAXE_FED_HEAP_PIECES");
+    crate::turns::on(Feature::FedHeapPieces, usual)
 }
 
-fn write_holding(keeps: Keeps, base: usize, a: usize, b: usize, write: impl FnOnce(*mut u8)) {
+/// What a write of `[a, b)` holds and writes at a time: all of it, or with `apart` what lies in one stripe.
+///
+/// Once a frame the title writes 11.5 MiB back in one call, its lasting data ([`super::lasting`]). Held as one that
+/// is 184 of the 256 stripes, which any other write in the heap may need, until the last byte has gone over the bus.
+///
+/// Nobody needs the whole. The locks are there so that the newer bytes of a place are not followed by older ones, and
+/// that is a matter of each byte alone: who announces a byte reads it, and every later copy reads it later, under the
+/// same lock. So a range may go in any pieces, if each is read, written and out ([`store_fence`]) in one hold. What
+/// was announced is on the card when the call returns, as before.
+fn pieces(a: usize, b: usize, apart: bool) -> impl Iterator<Item = Range<usize>> {
+    let mut at = a;
+    std::iter::from_fn(move || {
+        let end = if apart { b.min(((at >> STRIPE_SHIFT) + 1) << STRIPE_SHIFT) } else { b };
+        (at < b).then(|| std::mem::replace(&mut at, end)..end)
+    })
+}
+
+/// Writes `[a, b)` of the heap, which is mapped from `base` on. `write` has to take a piece's bytes from title memory,
+/// not before it is called, and put them where the second says.
+pub(super) fn direct_write(base: usize, a: usize, b: usize, write: impl FnMut(Range<usize>, *mut u8)) {
+    let apart = b - a >= LONG_FROM && by_pieces();
+    write_in(Keeps::now(), apart, base, a, b, write);
+}
+
+fn write_in(keeps: Keeps, apart: bool, base: usize, a: usize, b: usize, mut write: impl FnMut(Range<usize>, *mut u8)) {
+    let long = Long::begin(b - a);
+    let mut waits = Waits { own: u32::from(long.is_some()), ..Waits::default() };
+    for piece in pieces(a, b, apart) {
+        write_holding(keeps, base, piece.start, piece.end, &mut waits, |dst| write(piece, dst));
+    }
+    waits.tell();
+}
+
+fn write_holding(keeps: Keeps, base: usize, a: usize, b: usize, waits: &mut Waits, write: impl FnOnce(*mut u8)) {
     // Set by the first wait for another writer.
     let mut since = None;
     let mut wait = || {
-        since.get_or_insert_with(Instant::now);
+        since.get_or_insert_with(|| (Instant::now(), LONG.load(Relaxed)));
     };
     let _stripes = (keeps != Keeps::Units).then(|| hold_stripes(a, b, &mut wait));
     let _units = (keeps != Keeps::Stripes).then(|| units::hold(a, b, &mut wait));
-    if let Some(since) = since {
-        waited(since);
+    if let Some((since, long)) = since {
+        waits.add(since, long);
     }
     write((base + a) as *mut u8);
     store_fence();
@@ -159,20 +198,74 @@ fn hold_stripes(a: usize, b: usize, wait: &mut impl FnMut()) -> Stripes {
     Stripes::More(guards)
 }
 
-/// Writes that waited for another writer since the last line: how many, their time and the longest,
-/// nanoseconds.
-static WAITED: [AtomicU64; 3] = [const { AtomicU64::new(0) }; 3];
+/// Writes that waited for another writer since the last line: how many, their time, the longest single wait, and the
+/// time of those that began while a [`Long`] write was under way. Nanoseconds.
+static WAITED: [AtomicU64; 4] = [const { AtomicU64::new(0) }; 4];
 
-#[cold]
-fn waited(since: Instant) {
-    let ns = since.elapsed().as_nanos() as u64;
-    WAITED[0].fetch_add(1, Relaxed);
-    WAITED[1].fetch_add(ns, Relaxed);
-    WAITED[2].fetch_max(ns, Relaxed);
+/// What one write waited.
+#[derive(Default)]
+struct Waits {
+    /// It is a [`Long`] one itself: 1.
+    own: u32,
+    any: bool,
+    ns: u64,
+    longest: u64,
+    beside: u64,
+}
+
+impl Waits {
+    /// A wait that began at `since`, with `long` of the [`Long`] writes under way, is over.
+    #[cold]
+    fn add(&mut self, since: Instant, long: u32) {
+        let ns = since.elapsed().as_nanos() as u64;
+        self.any = true;
+        self.ns += ns;
+        self.longest = self.longest.max(ns);
+        self.beside += if long > self.own { ns } else { 0 };
+    }
+
+    fn tell(self) {
+        if self.any {
+            WAITED[0].fetch_add(1, Relaxed);
+            WAITED[1].fetch_add(self.ns, Relaxed);
+            WAITED[2].fetch_max(self.longest, Relaxed);
+            WAITED[3].fetch_add(self.beside, Relaxed);
+        }
+    }
+}
+
+/// Bytes of a write that is long: no record, no page of constants, but a region written back.
+const LONG_FROM: usize = 4 << STRIPE_SHIFT;
+/// Such writes under way.
+static LONG: AtomicU32 = AtomicU32::new(0);
+/// And since the last line: how many, their bytes, their time and the longest. Nanoseconds.
+static LONGS: [AtomicU64; 4] = [const { AtomicU64::new(0) }; 4];
+
+/// A long write, from its first look for a lock until all of it is out.
+struct Long(Instant, usize);
+
+impl Long {
+    fn begin(len: usize) -> Option<Long> {
+        (len >= LONG_FROM).then(|| {
+            LONG.fetch_add(1, Relaxed);
+            Long(Instant::now(), len)
+        })
+    }
+}
+
+impl Drop for Long {
+    fn drop(&mut self) {
+        LONG.fetch_sub(1, Relaxed);
+        let ns = self.0.elapsed().as_nanos() as u64;
+        LONGS[0].fetch_add(1, Relaxed);
+        LONGS[1].fetch_add(self.1 as u64, Relaxed);
+        LONGS[2].fetch_add(ns, Relaxed);
+        LONGS[3].fetch_max(ns, Relaxed);
+    }
 }
 
 /// Called once a second: says every five what the writers' waits for each other cost per frame, all
-/// threads together. In every build and with the switch off: it is what the switch can win.
+/// threads together, and how long the long ones last. In every build and with the switches off: it is what they can win.
 pub(super) fn line(frames: f64) {
     static CALLS: AtomicU64 = AtomicU64::new(0);
     static FRAMES: AtomicU64 = AtomicU64::new(0);
@@ -182,14 +275,22 @@ pub(super) fn line(frames: f64) {
     }
     FRAMES.store(0, Relaxed);
     let frames = frames.max(1) as f64;
-    let [writes, ns, longest] = WAITED.each_ref().map(|n| n.swap(0, Relaxed) as f64);
-    if writes > 0.0 {
+    let [writes, ns, longest, beside] = WAITED.each_ref().map(|n| n.swap(0, Relaxed) as f64);
+    let [long, bytes, took, slowest] = LONGS.each_ref().map(|n| n.swap(0, Relaxed) as f64);
+    if writes > 0.0 || long > 0.0 {
         tracing::info!(
-            "writes into the title's graphics heap that waited for another writer (JAXE_FED_HEAP_BYTES), per frame: \
-             {:.1}, {:.3} ms over all threads; the longest {:.3} ms",
+            "writes into the title's graphics heap that waited for another writer (JAXE_FED_HEAP_BYTES, JAXE_FED_HEAP_PIECES), \
+             per frame: {:.1}, {:.3} ms over all threads, {:.3} of it beside a write of {} KiB or more; the longest {:.3} ms. \
+             Writes of that size: {:.1}, {:.0} KiB in {:.3} ms; the longest {:.3} ms",
             writes / frames,
             ns / 1e6 / frames,
-            longest / 1e6
+            beside / 1e6 / frames,
+            LONG_FROM >> 10,
+            longest / 1e6,
+            long / frames,
+            bytes / 1024.0 / frames,
+            took / 1e6 / frames,
+            slowest / 1e6
         );
     }
 }
@@ -206,7 +307,9 @@ mod tests {
         }
         let said = crate::shortcuts::tests::said(|| {
             for _ in 0..11 {
-                waited(Instant::now() - std::time::Duration::from_millis(2));
+                let mut waits = Waits::default();
+                waits.add(Instant::now() - std::time::Duration::from_millis(2), 1);
+                waits.tell();
                 line(4.0);
             }
         });
@@ -257,7 +360,7 @@ mod tests {
             (PAGE, PAGE + WRAP + 1),
         ] {
             let mut calls = 0;
-            direct_write(17, start, end, |dst| {
+            direct_write(17, start, end, |_, dst| {
                 assert_eq!(dst as usize, 17 + start);
                 calls += 1;
                 // Check from another thread to avoid relying on recursive mutex behavior.

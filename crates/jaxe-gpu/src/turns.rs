@@ -110,6 +110,9 @@ pub(crate) enum Feature {
     /// in both states and the 64 KiB around them only while this is off ([`named`], `crate::heapfeed`). So writes of
     /// two turns keep apart by what both hold.
     FedHeapBytes,
+    /// `JAXE_FED_HEAP_PIECES`: read once a write into the title's graphics heap, which holds its range whole or one
+    /// piece after the other. Both take the same locks, so writes of two turns keep apart.
+    FedHeapPieces,
     /// `JAXE_JOIN_PARTS`: read as a submission begins and as each held part is sent (`crate::queue::join`). A part goes
     /// with the one ahead of it in that very call or as a submission of its own, in the same order: nothing waits for
     /// the next read.
@@ -170,6 +173,7 @@ const FEATURES: [Entry; 30] = [
     entry(Feature::HeapsApart, "heaps-apart", Tells::Acted),
     entry(Feature::KeptAnswers, "kept-answers", Tells::Asked),
     entry(Feature::FedHeapBytes, "fed-heap-bytes", Tells::Asked),
+    entry(Feature::FedHeapPieces, "fed-heap-pieces", Tells::Asked),
     entry(Feature::JoinParts, "join-parts", Tells::Acted),
     entry(Feature::BatchSignals, "batch-signals", Tells::Acted),
     entry(Feature::TableCopies, "table-copies", Tells::Acted),
