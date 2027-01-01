@@ -382,6 +382,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_L3_RENDER_CORE` | [placement.rs](../crates/jaxe-hle/src/modules/placement.rs) |
 | `JAXE_L3_SPREAD` | [placement.rs](../crates/jaxe-hle/src/modules/placement.rs) |
 | `JAXE_LAMP_SHADOW_FENCE` | [host.rs](../crates/jaxe-gpu/src/host.rs) |
+| `JAXE_LAMP_TRACE_DIR` | [lamp_trace.rs](../crates/jaxe-gpu/src/lamp_trace.rs), [gpu_test.rs](../crates/jaxe-gpu/src/lamp_trace/gpu_test.rs) |
 | `JAXE_LANGUAGE` | [i18n.rs](../crates/jaxe-core/src/i18n.rs), [settings.rs](../crates/jaxe-game/src/settings.rs) |
 | `JAXE_LAUNCHER_DIR` | [frame_lab.rs](../crates/jaxe-gpu/src/frame_lab.rs), [screenshot.rs](../crates/jaxe-gpu/src/screenshot.rs), [menu.rs](../crates/jaxe-hle/src/settings/menu.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_LAUNCHER_READY` | [jaxe.ps1](../release/jaxe.ps1) |

@@ -1578,8 +1578,8 @@ impl Sample {
     }
 }
 #[allow(clippy::too_many_arguments)]
-fn copy_region(
-    list: &HostList,
+pub(crate) fn copy_region(
+    list: &ID3D12GraphicsCommandList,
     tex: &ID3D12Resource,
     buffer: &ID3D12Resource,
     format: windows::Win32::Graphics::Dxgi::Common::DXGI_FORMAT,
@@ -1614,8 +1614,7 @@ fn copy_region(
                 },
             },
         };
-        list.list
-            .CopyTextureRegion(&to, 0, 0, 0, &from, Some(&region));
+        list.CopyTextureRegion(&to, 0, 0, 0, &from, Some(&region));
     }
 }
 
@@ -1723,7 +1722,7 @@ fn capture(
             bottom: y + 1,
             back: depth,
         };
-        copy_region(list, tex, &buffer, d.Format, mip, region, i as u64 * ROW as u64, pitch);
+        copy_region(&list.list, tex, &buffer, d.Format, mip, region, i as u64 * ROW as u64, pitch);
     }
     if mip == 0 && !volume && edge::enabled() {
         edge::sample(list, tex, &name, &d, [w, h], motion);

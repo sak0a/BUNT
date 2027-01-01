@@ -47,6 +47,7 @@ const SRGB_STEPS: usize = 4096;
 /// Requests a clipboard screenshot of the next presented frame.
 pub fn request() {
     tracing::info!("screenshot: asked (Shift+2)");
+    crate::lamp_trace::request();
     REQUESTED.store(1, Ordering::Release);
 }
 

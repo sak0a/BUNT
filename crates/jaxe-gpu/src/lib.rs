@@ -152,6 +152,7 @@ mod indirect;
 mod flash;
 mod lighting;
 mod local_shadow;
+mod lamp_trace;
 mod lighting_probe;
 pub use lighting_probe::set_lighting_ui;
 pub mod list;

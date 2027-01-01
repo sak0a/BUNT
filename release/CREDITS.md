@@ -8,7 +8,7 @@ This list has what BUNT added on top of Jaxe. Every project in the first table i
 
 | Project | By | Taken | Idea |
 |---|---|---|---|
-| Jaxe, after the version BUNT is built on | SovietBearz0r | Which two programs of the sun's shadow have to wait | |
+| Jaxe, after the version BUNT is built on | SovietBearz0r | Which two programs of the sun's shadow have to wait, the recorder of lamps with its viewer | |
 | LarpCity | gamingwithhomie, DanteP, r3d, ZakME, Jadezor, PandaChanMan, saurabhbhoir456, vanya890 | Shader corrections (lamp shadows, far lamp profiles, light history at Low), last texture level, ray hit records, pool count of the streamed levels, start of the allocator, several game guards | Order of copies and barriers, held copies, reading geometry in place, live ray tracing pages, log of ended views, 16-bit depth bias |
 | Clancy | ka1qux | List of pipelines that appear only in play (used unchanged), near detail, waits for frame pools and recording jobs, room in the object list, rules for ray tracing geometry without a place | Pipelines asked for at bind, creation of textures outside the lock |
 | Mandy | OreoFR | Samples past an edge, rays without a direction, skin light tile, view heaps kept for running work | Switching a feature by turns, two faults of the memory watch |

@@ -22,6 +22,21 @@ Use **F10 > Picture > Lens flare intensity** to fine-tune the master level durin
 * FSR and DLSS keep finite positive pre-exposure. Zero, negative, infinite and NaN inputs use 1.0. Occurrences are counted by category and logged at powers of two.
 * The Native lens preset keeps the game’s original glare, ghosts and bloom. The AMD lamp workaround and rendering fixes apply independently.
 
+## Record flickering headlights and traffic signals
+
+The lamp recorder is off by default. It leaves the upscaler, exposure, glow and beams unchanged. To compare the [headlight circles](https://github.com/JaxeMaster/Jaxe/issues/1085) or [traffic signals](https://github.com/JaxeMaster/Jaxe/issues/435) in motion, keep your current upscaler. For a matching display capture use SDR with frame generation off.
+
+1. Create a local folder with at least 260 MiB free per burst. Under **System > Advanced switches**, enter `JAXE_LAMP_TRACE_DIR=D:\LampTraces` using your folder's absolute path. Restart Jaxe.
+2. Keep the lights near the middle of the screen, slightly above center. Press **Shift+2** while the lights pulse. The clipboard screenshot still works. Jaxe saves up to 64 engine frames in a new `lamps-…` folder. Another press during a burst only requests the screenshot.
+3. Open [lamp-trace.html](../../tools/lamp-trace.html) locally and choose that single folder. Scrub to a good view and click both bulbs. Check that the markers follow them. A sign, crossing car or pole can fool the tracker. Click again to start a new pair.
+4. Compare the HDR source peak, the sum of the glow around each light and the displayed halo. If only the glow pulses, examine the bloom reduction. If only the displayed halo pulses, examine later rendering and other lights in the ring. A trace alone cannot establish the cause.
+
+The recorder targets the original visible bloom pass with enhanced barriers. It reads a 1024 × 320 RGB9E5 or RGBA16F source crop, a matching half-size R11G11B10F glow crop and, when available, an RGBA8 screen crop. The source may already include upscaling. The viewer matches engine frame numbers and adjusts for different render and display sizes. Unsupported passes and busy writers can leave missing frames. Captures contain game imagery and may include overlays. The viewer reads them locally.
+
+For numbers in place of pictures run `python tools/lamp_trace.py <folder>`. It follows the brightest lamps by itself and gives each one's mean and its steps from frame to frame, in the scene, in the glow and on the screen.
+
+Capture adds GPU copies and disk writes. Keep it out of performance tests. Remove `JAXE_LAMP_TRACE_DIR` and restart to disable it.
+
 ## Flicker on approaching vehicles with FSR 4
 
 To try the experimental fix, keep **Graphics > Upscaling > Upscaler** on **FSR** and **FSR version** on **4.1 (FSR 4)**. Add `JAXE_FSR_HIGHLIGHTS=1` under **System > Advanced switches**, then restart. Look for `FSR 4 HDR highlight compression recorded` in the engine log. Remove the switch and restart to undo it. Sharpening and flare intensity keep their selected values.
