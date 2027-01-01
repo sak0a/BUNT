@@ -70,6 +70,14 @@ For a separate shadow check, a nonzero constant depth bias is rescaled when 16-b
 
 The road trial draws on the [Vodka bridge report](https://git.gtahub.st/github/skuza-oss--vodka/issues/4431) and [Prosecco's separate road sampler](https://git.gtahub.st/prosseco/Prosecco/releases/tag/v7.5.0). [LARP More Better](https://github.com/larp-more-better/larp-more-better/releases/tag/v0.8.1) credits Beer for the shadow correction.
 
+## Finer textures at speed
+
+**Off.** From 100 km/h on the game lets no texture become finer while you drive, so the road and the houses ahead stay as coarse as they were from afar. `JAXE_FINER_AT_SPEED=1` in the Advanced field and a restart lift that rule. The usual texture distances, the texture detail and the levels left out under memory pressure stay.
+
+It costs reads and video memory. Hustler AMD, where the change is from, reports a quarter more reads and 70 MiB on its flight through the city. BUNT has not measured it. Tequila and Mandy keep the game's rule unless asked, and LarpCity lifts it only while reads are on time.
+
+Compare laps in a car at 150 km/h. Look at the road and the houses ahead, then at the frames over 25 ms, at `reads` and `avg_ms` in `storage waits`, and at the card's memory. If `reads` is no higher, the rule was not at work on that route.
+
 ## Offline route analysis
 
 Run `python -B tools/flyby_legs.py CAPTURE legs.csv` with Python 3.11 or later. Use a completed one-lap, constant-speed, detached six-waypoint route. The capture directory must contain `tp-log.txt`, `foreground.csv` with `unix,active` samples, `logs/engine.log` and exactly one `logs/perf-*.csv` with per-frame `present_us` intervals. The output path must be new.

@@ -267,6 +267,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_FINAL_GATHER_0` | [shader_replace.rs](../crates/jaxe-gpu/src/shader_replace.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_FINAL_GATHER_1` | [shader_replace.rs](../crates/jaxe-gpu/src/shader_replace.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_FINAL_GATHER_SYNC` | [lighting.rs](../crates/jaxe-gpu/src/lighting.rs), [jaxe.ps1](../release/jaxe.ps1) |
+| `JAXE_FINER_AT_SPEED` | [finer_at_speed.rs](../apps/jaxe/src/hooks/finer_at_speed.rs) |
 | `JAXE_FIRST_LEVEL_GUARD` | [first_level.rs](../crates/jaxe-loader/src/guards/first_level.rs) |
 | `JAXE_FIRST_PERSON` | [settings.rs](../crates/jaxe-game/src/settings.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_FIXED_PARITY` | [build.rs](../apps/jaxe/build.rs), [shader_replace.rs](../crates/jaxe-gpu/src/shader_replace.rs), [jaxe.ps1](../release/jaxe.ps1) |

@@ -3,6 +3,7 @@
 //! what a hook learns goes to the graphics side.
 
 pub(crate) mod entry_types;
+pub(crate) mod finer_at_speed;
 pub(crate) mod loading_stream;
 pub(crate) mod script_objects;
 pub(crate) mod workers;
