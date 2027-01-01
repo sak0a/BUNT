@@ -541,7 +541,7 @@ mod tests {
             let reused = if std::env::var("JAXE_KEEP_MEMORY").unwrap() == keep { reused } else { continue };
             for len in [300_000, 700_000, 5_000_000] {
                 drop(Memory::for_read(len));
-                assert_eq!(Memory::for_read(len + len / 100).reused, reused, "{len}");
+                assert_eq!(Memory::for_read(len + len / 100).unwrap().reused, reused, "{len}");
             }
             return;
         }
@@ -552,7 +552,7 @@ mod tests {
     fn an_idle_pool_is_let_go_of_a_portion_at_a_time() {
         let mut pool = Pool::new(ROOM);
         for len in [1 << 20, 1 << 20, 2 << 20, 3 << 20, 100 << 10] {
-            assert!(pool.put(Block::new(len, true)).is_ok());
+            assert!(pool.put(Block::new(len, true).unwrap()).is_ok());
         }
         let mut portion = |limit, takes| {
             let gone = pool.thin(limit, takes);
@@ -582,7 +582,7 @@ mod tests {
         let mut pool = Pool::new(ROOM);
         pool.limit = usize::MAX;
         for _ in 0..100 {
-            assert!(pool.put(Block::new(1 << 20, true)).is_ok());
+            assert!(pool.put(Block::new(1 << 20, true).unwrap()).is_ok());
         }
         let idle = pool.last_use + IDLE;
         let gone = pool.trim(ROOM, idle);
@@ -607,10 +607,10 @@ mod tests {
         let mut reads = [(); 2].map(|()| {
             drop(Memory::for_read(1 << 20));
             let refused = crate::keepmem::STREAMED.take(1 << 30, 1 << 16, |_, _| Err::<(), ()>(()));
-            (refused, Memory::for_read(1 << 20).reused)
+            (refused, Memory::for_read(1 << 20).unwrap().reused)
         });
         assert_eq!(reads, [(Err(()), false); 2]);
-        reads[0].1 = Memory::for_read(1 << 20).reused;
+        reads[0].1 = Memory::for_read(1 << 20).unwrap().reused;
         assert!(reads[0].1, "without a refusal it is found");
     }
 
