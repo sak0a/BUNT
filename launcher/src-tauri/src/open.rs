@@ -9,7 +9,7 @@ use crate::controls;
 use crate::ctx::Ctx;
 
 /// BUNT's Fluxer server.
-const COMMUNITY: &str = "https://fluxer.gg/qpFuqTIG";
+const COMMUNITY: &str = "https://fluxer.gg/t5cImbfh";
 
 #[derive(Clone, Copy, Deserialize)]
 #[serde(rename_all = "lowercase")]

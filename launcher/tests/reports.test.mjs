@@ -223,6 +223,6 @@ test("the sidebar leads to BUNT's Fluxer server, and BUNT Classic to BUNT's list
   community.dispatchEvent(new Event("click"));
   assert.deepEqual(opened, ["community"]);
   const opener = readFileSync(new URL("../src-tauri/src/open.rs", import.meta.url), "utf8");
-  assert.ok(opener.includes('const COMMUNITY: &str = "https://fluxer.gg/qpFuqTIG";'));
+  assert.ok(opener.includes('const COMMUNITY: &str = "https://fluxer.gg/t5cImbfh";'));
   assert.ok(opener.includes("Item::Community => browse(COMMUNITY),"));
 });
