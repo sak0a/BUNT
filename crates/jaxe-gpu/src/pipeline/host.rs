@@ -554,6 +554,12 @@ impl GraphicsState {
         }
     }
 
+    /// Whether the host pipeline leaves the depth bias to the draw, so that one serves every
+    /// state that differs from this in the bias alone.
+    pub(super) fn leaves_bias_to_draws(&self) -> bool {
+        self.host_raster(true).1.is_some() && host().is_some_and(|h| h.dynamic_depth_bias)
+    }
+
     /// Everything the state holds, as text: part of a pipeline's name in
     /// its blob on disk and of the key a title pipeline has across runs.
     pub(crate) fn describe(&self) -> String {
@@ -1059,8 +1065,7 @@ impl HostPipeline {
     }
 
     fn ordinary(shaders: &[Arc<Shader>], g: Option<&GraphicsState>, quad: bool) -> Option<HostPipeline> {
-        let dynamic =
-            g.is_some_and(|g| g.host_raster(true).1.is_some()) && host()?.dynamic_depth_bias;
+        let dynamic = g.is_some_and(GraphicsState::leaves_bias_to_draws);
         let made = Self::build(shaders, g, quad, dynamic);
         if dynamic && made.is_none() && !super::blobs::passed_over() {
             return Self::build(shaders, g, quad, false);

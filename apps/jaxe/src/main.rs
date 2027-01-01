@@ -5,6 +5,7 @@
 
 mod advisor;
 mod agility;
+mod ahead;
 mod allocator;
 mod census;
 mod copyback;
@@ -725,6 +726,7 @@ fn main() -> Result<()> {
             let cfg = jaxe_core::Config::load()?;
             jaxe_hle::modules::d3d12x::use_shader_cache(cfg.cache_subdir("shaders")?);
             jaxe_hle::modules::d3d12x::shader_replace::open().map_err(anyhow::Error::msg)?;
+            ahead::look(cfg.game_dir.as_deref());
             let n = jaxe_hle::modules::d3d12x::precompile().map_err(anyhow::Error::msg)?;
             jaxe_gpu::shader_cache::audit_result()?;
             // The cache builds its first snapshot as shaders are read. Only

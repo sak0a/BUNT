@@ -432,6 +432,28 @@ pub(in crate::pipeline) fn order_of_work(created: impl IntoIterator<Item = Pendi
     order
 }
 
+/// The shaders and the keys in the order in which the workers take what an offline
+/// preparation queues, while the only one of them is busy.
+pub(in crate::pipeline) fn order_of_preparation() -> Vec<String> {
+    let busy = held::tests::slow("busy", 1);
+    until(|| BUSY.load(Ordering::Relaxed) == 1 && LISTED_QUEUED.load(Ordering::Acquire));
+    LISTED_QUEUED.store(false, Ordering::Release);
+    PREWARMING.store(true, Ordering::Relaxed);
+    listed();
+    until(|| LISTED_QUEUED.load(Ordering::Acquire));
+    let mut queue = the_queue().lock().unwrap();
+    let mut order = Vec::new();
+    while let Some(work) = queue.pop(1) {
+        order.push(match work {
+            Work::Pipeline(p) => p.key.clone(),
+            Work::Shader(s) => s.hash.clone(),
+            Work::Extra(..) => panic!("an offline run has none"),
+        });
+    }
+    drop(busy);
+    order
+}
+
 /// The menu and the loading screen wait for what is known to be drawn and for what this PC
 /// has drawn, and not for the rest of what the title creates. By the real way in, with a worker
 /// that stands at the first of the others.

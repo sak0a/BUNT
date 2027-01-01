@@ -1151,6 +1151,7 @@ static FUNCTIONS: Table<24> = {
     Table(f)
 };
 
+mod ahead;
 pub mod archive;
 mod blobs;
 mod compile;
@@ -1179,6 +1180,7 @@ pub(crate) fn missing_cause(this: This) -> crate::work::Miss {
 }
 mod offline;
 pub use blobs::repair::{Repair, repair_pipelines};
+pub use ahead::{Search, search};
 pub use created::{Taken, take_lists};
 pub use known::all::pack_lists;
 pub(crate) use make::{take_longest_wait, title_waits};

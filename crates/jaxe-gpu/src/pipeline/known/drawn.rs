@@ -44,7 +44,9 @@ const KEYS: &str = include_str!("../known-drawn.txt");
 /// have a program of our own, so they are used with some setting. Read with [`enough`] alone.
 const MORE: &str = include_str!("../known-drawn-more.txt");
 
-/// 0 off, 1 they go first, 2 the title waits for no others besides.
+/// 0 off, 1 they go first, 2 the title waits for no others besides. Where a new PC is
+/// prepared ahead (`super::super::ahead`) it is 2 unless said otherwise, also for a player
+/// who starts the title without, or stopped the preparation.
 fn asked() -> u8 {
     static ASKED: OnceLock<u8> = OnceLock::new();
     *ASKED.get_or_init(|| {
@@ -52,6 +54,7 @@ fn asked() -> u8 {
         match asked.trim().to_ascii_lowercase().as_str() {
             "1" | "on" | "true" | "yes" => 1,
             "2" => 2,
+            "" if crate::pipeline::ahead::asked() => 2,
             _ => 0,
         }
     })
