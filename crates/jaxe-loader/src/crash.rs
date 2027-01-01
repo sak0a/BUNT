@@ -985,15 +985,30 @@ pub(crate) fn unwind(context: CONTEXT) -> Vec<u64> {
     frames
 }
 
-/// [`unwind`] for any thread of the process, its stack being `low..high`,
-/// all of it readable; pushes no more than `MAX_FRAMES`, so it does not
-/// allocate when `frames` has that capacity (another thread may be suspended
-/// holding the heap).
+/// [`unwind`] with its stack being `low..high`, all of it readable. Nothing
+/// is read but that.
+fn unwind_into(context: &CONTEXT, low: usize, high: usize, frames: &mut Vec<u64>) {
+    let word = |at: u64| {
+        let at = usize::try_from(at).ok()?;
+        // SAFETY: the eight bytes are inside the stack.
+        (at >= low && at <= high.checked_sub(8)?)
+            .then(|| unsafe { (at as *const u64).read_unaligned() })
+    };
+    unwind_by(context, word, frames);
+}
+
+/// The frames of a thread with these registers, `MAX_FRAMES` at the most.
+/// `word` gives the eight bytes at an address of its stack, and nothing where
+/// they are not there.
 ///
 /// The registers of a thread that is reported can hold anything, and a fault
-/// here would end a title that could have gone on, or lose the report. So
-/// nothing is read but `low..high`, and the walk ends where it leads out.
-pub(crate) fn unwind_into(context: &CONTEXT, low: usize, high: usize, frames: &mut Vec<u64>) {
+/// here would end a title that could have gone on, or lose the report. So the
+/// walk ends where it leads out of the stack.
+pub(crate) fn unwind_by(
+    context: &CONTEXT,
+    word: impl Fn(u64) -> Option<u64>,
+    frames: &mut Vec<u64>,
+) {
     let c = context;
     let mut at = Registers {
         rip: c.Rip,
@@ -1002,14 +1017,9 @@ pub(crate) fn unwind_into(context: &CONTEXT, low: usize, high: usize, frames: &m
             c.R12, c.R13, c.R14, c.R15,
         ],
     };
-    let word = |at: u64| {
-        let at = usize::try_from(at).ok()?;
-        // SAFETY: the eight bytes are inside the stack.
-        (at >= low && at <= high.checked_sub(8)?).then(|| unsafe { (at as *const u64).read_unaligned() })
-    };
     frames.push(at.rip);
     // SAFETY: the entries are Windows' own answers.
-    while frames.len() < MAX_FRAMES && unsafe { up(&mut at, entry, word) } && at.rip != 0 {
+    while frames.len() < MAX_FRAMES && unsafe { up(&mut at, entry, &word) } && at.rip != 0 {
         frames.push(at.rip);
     }
 }

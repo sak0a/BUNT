@@ -22,7 +22,7 @@ use windows_sys::Win32::System::Threading::{
     THREAD_QUERY_INFORMATION, THREAD_SUSPEND_RESUME, WaitForSingleObject,
 };
 
-use crate::crash::{MAX_FRAMES, locate, unwind_into};
+use crate::crash::{MAX_FRAMES, locate, unwind_by};
 
 /// Reads `JAXE_STACKS` and, if set, starts a thread that prints every
 /// thread's stack at each listed time (seconds from now).
@@ -91,8 +91,7 @@ fn between_patches<R>(lock: HANDLE, wait_ms: u32, f: impl FnOnce() -> R) -> Opti
 }
 
 /// Prints every other thread's stack to stderr. Each thread is suspended
-/// only while its context is read and unwound into a buffer allocated
-/// beforehand (it may hold the heap lock).
+/// only while its registers are read and its stack is copied ([`stood`]).
 pub fn dump_stacks() {
     // SAFETY: plain queries and a snapshot of this process's threads.
     let (me, process, snapshot) = unsafe {
@@ -122,6 +121,7 @@ pub fn dump_stacks() {
     unsafe { CloseHandle(snapshot) };
     eprintln!("jaxe: stacks of {} threads", ids.len());
     let lock = hook_patch_lock(process);
+    let mut copy = vec![0u64; COPY / 8];
     for id in ids {
         // SAFETY: opens a thread of our own process.
         let thread = unsafe {
@@ -134,7 +134,7 @@ pub fn dump_stacks() {
         if thread.is_null() {
             continue;
         }
-        let Some((frames, (priority, base))) = between_patches(lock, 2000, || frames_of(thread))
+        let Some((frames, (priority, base))) = between_patches(lock, 2000, || frames_of(thread, &mut copy))
         else {
             eprintln!("  a hook patch keeps the threads suspended; no more stacks");
             // SAFETY: we opened it.
@@ -158,8 +158,63 @@ pub fn dump_stacks() {
     }
 }
 
+/// The most of a stack that is copied, from where it is in use up. Of a
+/// longer one the callers in the copy are told.
+const COPY: usize = 256 << 10;
+
+/// Where a thread stands: its registers, and how much of its stack is in the
+/// copy.
+struct Stood {
+    context: Aligned,
+    copied: usize,
+}
+
+/// Holds `thread` while its registers are read and its stack is copied, and
+/// no longer: nothing is looked up, nothing taken from the heap and no lock
+/// asked for meanwhile, as the thread may own any of them. The system reads,
+/// and it refuses memory that is gone. None: the thread is ending.
+fn stood(thread: HANDLE, teb: *const usize, copy: &mut [u64]) -> Option<Stood> {
+    // SAFETY: zeroed is a valid CONTEXT.
+    let mut context = Aligned(unsafe { std::mem::zeroed() });
+    context.0.ContextFlags = CONTEXT_FULL_AMD64;
+    let room = size_of_val(copy);
+    // SAFETY: suspends, reads and resumes a thread that is not this one; what
+    // is read goes into memory of the sizes given.
+    unsafe {
+        let read = |from: *const c_void, to: *mut c_void, len: usize| {
+            ReadProcessMemory(GetCurrentProcess(), from, to, len, std::ptr::null_mut()) != 0
+        };
+        if SuspendThread(thread) == u32::MAX {
+            return None;
+        }
+        let given = GetThreadContext(thread, &mut context.0) != 0;
+        // The TEB's NT_TIB holds the stack base at +8 and the limit at +0x10.
+        let mut stack = [0usize; 2];
+        let mut copied = 0;
+        if given && read(teb.wrapping_add(1).cast(), (&raw mut stack).cast(), size_of_val(&stack)) {
+            let ([high, low], rsp) = (stack, context.0.Rsp as usize);
+            if (low..high).contains(&rsp) {
+                let used = (high - rsp).min(room);
+                if read(rsp as *const c_void, copy.as_mut_ptr().cast(), used) {
+                    copied = used;
+                }
+            }
+        }
+        // A thread on its way out takes the hold and ends all the same, and
+        // its stack may be another's by now. It takes no second hold, and
+        // nothing that was read of it counts.
+        let before = SuspendThread(thread);
+        if before != u32::MAX {
+            ResumeThread(thread);
+        }
+        ResumeThread(thread);
+        (given && before != u32::MAX && before != 0).then_some(Stood { context, copied })
+    }
+}
+
 /// The thread's frames and its current and base scheduling priority (0-31).
-fn frames_of(thread: HANDLE) -> (Vec<u64>, (i32, i32)) {
+/// `copy` takes its stack.
+fn frames_of(thread: HANDLE, copy: &mut [u64]) -> (Vec<u64>, (i32, i32)) {
     let mut frames = Vec::with_capacity(MAX_FRAMES);
     let mut info: BasicInfo = BasicInfo {
         exit_status: 0,
@@ -179,37 +234,21 @@ fn frames_of(thread: HANDLE) -> (Vec<u64>, (i32, i32)) {
             std::ptr::null_mut(),
         )
     };
-    if status != 0 || info.teb.is_null() {
+    // (The number of a thread that ended can be another program's by now, and
+    // that one is not ours to hold.)
+    if status != 0 || info.teb.is_null() || info.client_id[0] != std::process::id() as usize {
         return (frames, (0, 0));
     }
-    // SAFETY: zeroed is a valid CONTEXT.
-    let mut context = Aligned(unsafe { std::mem::zeroed() });
-    context.0.ContextFlags = CONTEXT_FULL_AMD64;
-    // SAFETY: suspends, reads and resumes a thread that is not this one;
-    // nothing between suspend and resume allocates or takes a lock the
-    // thread could hold besides that of the lookup of unwind data.
-    unsafe {
-        if SuspendThread(thread) == u32::MAX {
-            return (frames, (info.priority, info.base_priority));
-        }
-        // Its registers given, the thread is held and lives. Before that it
-        // could end and take its TEB with it, so the TEB is read here, and by
-        // the system, which refuses memory that is gone. Its NT_TIB holds the
-        // stack base at +8 and the stack limit at +0x10.
-        let mut stack = [0usize; 2];
-        if GetThreadContext(thread, &mut context.0) != 0
-            && ReadProcessMemory(
-                GetCurrentProcess(),
-                info.teb.add(1).cast(),
-                stack.as_mut_ptr().cast(),
-                size_of_val(&stack),
-                std::ptr::null_mut(),
-            ) != 0
-        {
-            let [high, low] = stack;
-            unwind_into(&context.0, low, high, &mut frames);
-        }
-        ResumeThread(thread);
+    if let Some(Stood { context, copied }) = stood(thread, info.teb, copy) {
+        // The thread runs on. Each word is asked for by where it was.
+        let from = context.0.Rsp;
+        let word = |at: u64| {
+            let into = usize::try_from(at.checked_sub(from)?).ok()?;
+            // SAFETY: the eight bytes are inside the copy.
+            (into <= copied.checked_sub(8)?)
+                .then(|| unsafe { copy.as_ptr().cast::<u8>().add(into).cast::<u64>().read_unaligned() })
+        };
+        unwind_by(&context.0, word, &mut frames);
     }
     (frames, (info.priority, info.base_priority))
 }
@@ -249,6 +288,7 @@ fn name_of(thread: HANDLE) -> String {
 fn threads_that_end_while_they_are_dumped_do_no_harm() {
     use std::os::windows::io::AsRawHandle as _;
     let until = std::time::Instant::now() + std::time::Duration::from_secs(2);
+    let mut copy = vec![0u64; COPY / 8];
     let mut found = 0;
     while std::time::Instant::now() < until {
         let t = std::thread::spawn(|| ());
@@ -261,7 +301,7 @@ fn threads_that_end_while_they_are_dumped_do_no_harm() {
             )
         };
         if !handle.is_null() {
-            found += usize::from(!frames_of(handle).0.is_empty());
+            found += usize::from(!frames_of(handle, &mut copy).0.is_empty());
             // SAFETY: opened above.
             unsafe { CloseHandle(handle) };
         }
@@ -291,4 +331,110 @@ fn a_stack_is_read_only_between_hook_patches() {
     assert_eq!(between_patches(lock, 2000, || ()), Some(()));
     // SAFETY: we made it.
     unsafe { CloseHandle(lock) };
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::os::windows::io::AsRawHandle;
+    use std::process::{Command, Stdio};
+
+    fn copy() -> Vec<u64> {
+        vec![0; COPY / 8]
+    }
+
+    /// A thread that waits below `deep` bytes of its stack, looked at.
+    fn waiting(deep: usize, look: impl FnOnce(HANDLE)) {
+        #[inline(never)]
+        fn down(deep: usize, then: &mut dyn FnMut()) -> usize {
+            let room = std::hint::black_box([deep as u8; 4096]);
+            if deep > room.len() {
+                return down(deep - room.len(), then) + usize::from(room[deep % 4096]);
+            }
+            then();
+            usize::from(room[0])
+        }
+        let (stop, wait) = std::sync::mpsc::channel::<()>();
+        let (ready, started) = std::sync::mpsc::channel();
+        let thread = std::thread::Builder::new()
+            .stack_size(4 << 20)
+            .spawn(move || {
+                down(deep, &mut || {
+                    ready.send(()).unwrap();
+                    let _ = wait.recv();
+                })
+            })
+            .unwrap();
+        started.recv().unwrap();
+        look(thread.as_raw_handle());
+        drop(stop);
+        thread.join().unwrap();
+    }
+
+    #[test]
+    fn a_waiting_thread_has_frames_and_is_let_go_before_they_are_looked_for() {
+        waiting(0, |thread| {
+            let mut copy = copy();
+            let mut info = [0usize; 6];
+            // SAFETY: class 0 writes those 48 bytes; the thread is ours. Its
+            // hold is counted by one more, taken back at once.
+            unsafe {
+                let to = info.as_mut_ptr().cast();
+                NtQueryInformationThread(thread, ThreadBasicInformation, to, 48, std::ptr::null_mut());
+                let stood = stood(thread, info[1] as *const usize, &mut copy).unwrap();
+                assert!(stood.copied > 0);
+                assert_eq!(SuspendThread(thread), 0, "it is still held");
+                ResumeThread(thread);
+            }
+            let (frames, _) = frames_of(thread, &mut copy);
+            assert!(frames.len() > 3, "{frames:x?}");
+        });
+    }
+
+    /// The callers next to where it stands are told of a stack that is longer
+    /// than the copy.
+    #[test]
+    fn a_stack_longer_than_the_copy_is_told_from_its_inner_end() {
+        for deep in [COPY / 2, 4 * COPY] {
+            waiting(deep, |thread| {
+                let (frames, _) = frames_of(thread, &mut copy());
+                assert_eq!(frames.len(), MAX_FRAMES, "{deep}: {frames:x?}");
+            });
+        }
+    }
+
+    /// The number of a thread that ended can be another program's by now.
+    #[test]
+    fn a_thread_of_another_program_is_not_looked_at() {
+        let mut child = Command::new("cmd")
+            .args(["/c", "pause"])
+            .stdin(Stdio::piped())
+            .stdout(Stdio::null())
+            .spawn()
+            .unwrap();
+        // SAFETY: a snapshot of the system's threads, read into a sized entry.
+        let thread = unsafe {
+            let snapshot = CreateToolhelp32Snapshot(TH32CS_SNAPTHREAD, 0);
+            let mut entry: THREADENTRY32 = std::mem::zeroed();
+            entry.dwSize = size_of::<THREADENTRY32>() as u32;
+            let mut more = Thread32First(snapshot, &mut entry) != 0;
+            while more && entry.th32OwnerProcessID != child.id() {
+                more = Thread32Next(snapshot, &mut entry) != 0;
+            }
+            CloseHandle(snapshot);
+            assert!(more, "the child has no thread");
+            OpenThread(
+                THREAD_SUSPEND_RESUME | THREAD_GET_CONTEXT | THREAD_QUERY_INFORMATION,
+                0,
+                entry.th32ThreadID,
+            )
+        };
+        assert!(!thread.is_null());
+        let (frames, _) = frames_of(thread, &mut copy());
+        // SAFETY: we opened it.
+        unsafe { CloseHandle(thread) };
+        child.kill().unwrap();
+        child.wait().unwrap();
+        assert!(frames.is_empty(), "{frames:x?}");
+    }
 }

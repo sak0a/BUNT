@@ -224,6 +224,82 @@ fn nothing_is_read_behind_a_function_that_is_the_last_of_its_code() {
     }
 }
 
+/// The dump at a stall while a thread adds functions of its own to the
+/// table that every lookup asks, and takes them away, under one lock. A thread
+/// that is held with that lock is let go before anything is looked up.
+#[test]
+fn a_thread_that_owns_the_lock_of_the_lookup_does_not_stop_the_dump_at_a_stall() {
+    use std::sync::atomic::AtomicBool;
+    use windows_sys::Win32::System::Diagnostics::Debug::RtlDeleteFunctionTable;
+    static STOP: AtomicBool = AtomicBool::new(false);
+    static TABLE: AtomicUsize = AtomicUsize::new(0);
+    extern "system" fn adds_and_takes() {
+        let table = TABLE.load(SeqCst) as *const IMAGE_RUNTIME_FUNCTION_ENTRY;
+        while !STOP.load(SeqCst) {
+            // SAFETY: a table of ours, of a page that stays.
+            unsafe {
+                assert!(RtlAddFunctionTable(table, 1, table as u64));
+                assert!(RtlDeleteFunctionTable(table));
+            }
+        }
+    }
+    let inner = || {
+        let page = planted(HONEST);
+        // SAFETY: the page of ours. Its own entry stays, and beside it there
+        // is room for another function, and for a table that names it.
+        let table = unsafe {
+            let at = |at: usize| (page + at) as *mut u8;
+            // sub rsp, 28h; call rcx; add rsp, 28h; ret
+            let code = [
+                0x48, 0x83, 0xEC, 0x28, 0xFF, 0xD1, 0x48, 0x83, 0xC4, 0x28, 0xC3,
+            ];
+            at(0x200).copy_from(code.as_ptr(), code.len());
+            at(0x40).copy_from([1u8, 4, 1, 0, 4, 0x42].as_ptr(), 6);
+            for (i, word) in [0x200u32, 0x20B, 0x40, 0x300, 0x310, 0x40]
+                .into_iter()
+                .enumerate()
+            {
+                at(0x60 + i * 4).cast::<u32>().write(word);
+            }
+            assert!(RtlAddFunctionTable(at(0x60).cast(), 1, page as u64));
+            page + 0x6C
+        };
+        // The second entry is added and taken by the thread, which stands in
+        // the first: to find its callers the table itself is asked.
+        TABLE.store(table, SeqCst);
+        eprintln!("returns to {:#x}", page + 0x206);
+        let through: extern "system" fn(extern "system" fn()) =
+            // SAFETY: the code above.
+            unsafe { std::mem::transmute(page + 0x200) };
+        std::thread::scope(|s| {
+            s.spawn(|| through(adds_and_takes));
+            for _ in 0..60 {
+                crate::dump_stacks();
+            }
+            STOP.store(true, SeqCst);
+        });
+    };
+    let name = "a_thread_that_owns_the_lock_of_the_lookup_does_not_stop_the_dump_at_a_stall";
+    if let Some((end, said)) = apart(name, inner) {
+        let dumps = said.matches("jaxe: stacks of").count();
+        assert_eq!(
+            (end, dumps),
+            (Some(0), 60),
+            "{}",
+            &said[said.len().saturating_sub(2000)..]
+        );
+        // It was seen in the function whose entry only the table has.
+        let at = said
+            .split("returns to ")
+            .nth(1)
+            .unwrap()
+            .lines()
+            .next()
+            .unwrap();
+        assert!(said.matches(at).count() > 30, "{at}");
+    }
+}
+
 /// A stack that ends where nothing is mapped: what is inside of it to its
 /// last word is read, and nothing past it.
 #[test]
