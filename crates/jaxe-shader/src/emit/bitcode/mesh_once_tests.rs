@@ -19,6 +19,8 @@ struct Made {
     mesh: Mesh,
     /// Where a lane is sent that is done.
     early: bool,
+    /// Corners are small, as the title's are.
+    near: bool,
 }
 
 impl Made {
@@ -38,6 +40,7 @@ impl Made {
             counts: None,
             mesh,
             early: true,
+            near: false,
         };
         made.lane = made.op("flattenedThreadIdInGroup.i32", 96, &[], true);
         for k in 0..6 {
@@ -169,7 +172,11 @@ impl Made {
     fn write(&mut self) {
         let kind = self.below(4);
         let (v, p) = self.counts.unwrap();
-        let (x, y, z) = (self.any(), self.any(), self.number());
+        let (mut x, mut y, mut z) = (self.any(), self.any(), self.number());
+        if self.near && kind == 0 {
+            let seven = self.m.i32(7);
+            [x, y, z] = [x, y, z].map(|v| self.m.bin(self.cur, Bin::And, v, seven));
+        }
         let lane = self.lane;
         let (row, col) = (self.m.i32(0), self.below(2) as u8);
         let col = self.m.i8(col);
@@ -274,6 +281,10 @@ struct Group {
     held: BTreeMap<Place, [u32; 3]>,
     /// The most writes one lane made to one place.
     most: usize,
+    /// The word of the request.
+    asked: Option<u32>,
+    /// Instructions the first lane ran ahead of the counts.
+    ahead: usize,
 }
 
 /// Runs the lanes of one group.
@@ -288,7 +299,7 @@ fn run(m: &Module, seed: u32) -> Group {
         let mut vals = vec![None::<u32>; m.insts.len()];
         let mut times = BTreeMap::<Place, usize>::new();
         let mut counts = None;
-        let (mut b, mut from) = (0, usize::MAX);
+        let (mut b, mut from, mut ran) = (0, usize::MAX, 0);
         for step in 0.. {
             assert!(step < 5000);
             let of = |vals: &[Option<u32>], v: V| match v {
@@ -317,6 +328,7 @@ fn run(m: &Module, seed: u32) -> Group {
                 .into_iter()
                 .for_each(|(p, x)| vals[p as usize] = Some(x));
             for &i in &m.blocks[b].body {
+                ran += 1;
                 let value = match &m.insts[i as usize].op {
                     Op::Bin(op, x, y) => {
                         let (x, y) = (of(&vals, *x), of(&vals, *y));
@@ -327,6 +339,7 @@ fn run(m: &Module, seed: u32) -> Group {
                             Bin::And => x & y,
                             Bin::Or => x | y,
                             Bin::Shl => x << (y & 31),
+                            Bin::LShr => x >> (y & 31),
                             _ => panic!("{op:?}"),
                         }
                     }
@@ -359,8 +372,15 @@ fn run(m: &Module, seed: u32) -> Group {
                                 vals[i as usize] = Some(input(99, a[1]) % 12);
                                 continue;
                             }
+                            139 => {
+                                vals[i as usize] = Some((a[1] * 7 + seed) % 11);
+                                continue;
+                            }
                             168 => {
                                 assert_eq!(counts.replace((a[1], a[2])), None, "counts twice");
+                                if lane == 0 {
+                                    group.ahead = ran;
+                                }
                                 continue;
                             }
                             169 => ([169, 0, 0, 0], a[1], [a[2], a[3], a[4]]),
@@ -390,6 +410,9 @@ fn run(m: &Module, seed: u32) -> Group {
                 }
                 Term::Ret => break,
             };
+        }
+        if let (0, &[V::Inst(asked)]) = (lane, &m.mesh_asked[..]) {
+            group.asked = vals[asked as usize];
         }
         // Every lane names the same counts.
         assert!(lane == 0 || group.counts == counts);
@@ -665,6 +688,235 @@ fn a_way_that_ends_ahead_of_the_counts_keeps_its_end() {
     assert!((5..35).contains(&empty), "{empty}");
 }
 
+// ---- the program's own counts ----
+
+/// Where a made-up program has its counts from.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum From {
+    Group,
+    /// Chosen by a branch that all lanes take alike.
+    Branch,
+    /// Read from a buffer at a place all lanes have alike.
+    Buffer,
+    Lane,
+    /// The group's, but by a branch each lane takes as it likes.
+    LaneBranch,
+    Loop,
+    /// The group's, but asked for anew in each round.
+    EachRound,
+    /// The group's own memory.
+    Shared,
+}
+
+impl Made {
+    /// A program as the lowering has it: the most at the start, every triangle culled. Then the counts from `from`, of
+    /// which the first lane makes the request's word for itself, and everything below them.
+    fn asks(&mut self, from: From, twice: bool) {
+        let most = [self.mesh.max_vertices, self.mesh.max_primitives].map(|n| self.m.i32(n));
+        self.counts = Some((most[0], most[1]));
+        self.op("setMeshOutputCounts", 168, &most, false);
+        let zero = self.m.i32(0);
+        for pass in 0..self.mesh.max_primitives.div_ceil(LANES) {
+            let past = self.m.i32(pass * LANES);
+            let index = if pass == 0 { self.lane } else { self.m.bin(self.cur, Bin::Add, self.lane, past) };
+            self.guarded(index, most[1], |this| {
+                this.op("emitIndices", 169, &[index, zero, zero, zero], false);
+            });
+        }
+        let known = self.known.len();
+        let counts = [0, 1].map(|k| {
+            let place = self.m.i32(k);
+            let group = self.op("groupId.i32", 94, &[place], true);
+            let seven = self.m.i32(7);
+            let ways = |this: &mut Self, c: V| {
+                this.known.push(group);
+                this.branch(c, |_| {}, |this| {
+                    let v = this.m.bin(this.cur, Bin::And, group, seven);
+                    this.known.push(v);
+                });
+                *this.known.last().unwrap()
+            };
+            match from {
+                From::Group => group,
+                From::Branch => {
+                    let four = self.m.i32(4);
+                    let c = self.m.cmp(self.cur, pred::IULT, group, four);
+                    ways(self, c)
+                }
+                From::LaneBranch => {
+                    let c = self.test();
+                    ways(self, c)
+                }
+                From::Buffer => self.op("rawBufferLoad.i32", 139, &[group], true),
+                From::Lane => self.known[k as usize],
+                From::Loop | From::EachRound => {
+                    let (head, next) = (self.m.new_block(), self.m.new_block());
+                    let (word, one) = (self.m.int(32), self.m.i32(1));
+                    let rounds = self.m.bin(self.cur, Bin::And, self.known[0], seven);
+                    self.m.terminate(self.cur, Term::Br(head));
+                    let turn = self.m.phi(head, word);
+                    let more = self.m.bin(head, Bin::Add, turn, one);
+                    let again = self.m.cmp(head, pred::IULT, more, rounds);
+                    self.m.terminate(head, Term::CondBr(again, head, next));
+                    self.m.set_phi(turn, vec![(zero, self.cur), (more, head)]);
+                    self.cur = head;
+                    let each = self.op("groupId.i32", 94, &[place], true);
+                    self.cur = next;
+                    if from == From::Loop { turn } else { each }
+                }
+                From::Shared => {
+                    let word = self.m.int(32);
+                    let pointer = self.m.undef(word);
+                    let load = Op::Load(pointer);
+                    self.m.push(self.cur, word, load)
+                }
+            }
+        });
+        self.known.truncate(known);
+        let all = self.m.i32(0xFFF);
+        let counts = counts.map(|v| match from {
+            // (The word takes it straight from the loop.)
+            From::EachRound => v,
+            _ => self.m.bin(self.cur, Bin::And, v, all),
+        });
+        for _ in 0..1 + u32::from(twice) {
+            let first = self.m.cmp(self.cur, pred::EQ, self.lane, zero);
+            self.branch(
+                first,
+                |this| {
+                    let twelve = this.m.i32(12);
+                    let high = this.m.bin(this.cur, Bin::Shl, counts[1], twelve);
+                    let word = this.m.bin(this.cur, Bin::Or, high, counts[0]);
+                    this.m.mesh_asked.push(word);
+                },
+                |_| {},
+            );
+        }
+        self.known.truncate(known);
+        // (The lowering keeps every write below what is declared.)
+        let [v, p] = [0, 1].map(|k| {
+            let below = self.m.cmp(self.cur, pred::IULT, counts[k], most[k]);
+            self.m.select(self.cur, below, counts[k], most[k])
+        });
+        self.counts = Some((v, p));
+        self.near = true;
+    }
+}
+
+/// `after` names what the request of `before` asks for, and draws what it drew below that.
+fn own(before: &Module, after: &Module, mesh: Mesh, seed: u32, what: &str) -> [usize; 3] {
+    let (old, new) = (run(before, seed), run(after, seed));
+    let asked = old.asked.expect("the first lane asks");
+    let most = |n: u32, declared: u32| n.min(declared).min(LANES);
+    let vertices = most(asked & 0xFFF, mesh.max_vertices);
+    let triangles = if vertices == 0 { 0 } else { most(asked >> 12 & 0xFFF, mesh.max_primitives) };
+    assert_eq!(new.counts, Some((vertices, triangles)), "{what}");
+    let kept = |t: &(u32, [u32; 3])| t.0 < triangles && t.1.iter().all(|&c| c < vertices);
+    let seen: Vec<_> = drawn(&old).into_iter().filter(kept).collect();
+    assert_eq!(drawn(&new), seen, "{what}");
+    for t in 0..triangles {
+        assert!(new.held.contains_key(&([169, 0, 0, 0], t)), "{what}: triangle {t} is anything");
+    }
+    for (place, held) in &old.held {
+        let count = if place.0[0] == 171 { vertices } else { triangles };
+        if place.0[0] != 169 && place.1 < count {
+            assert_eq!(new.held.get(place), Some(held), "{what} {place:?}");
+        }
+    }
+    assert!(new.most <= 1, "{what}: {} writes", new.most);
+    [seen.len(), usize::from(triangles == 0), new.ahead]
+}
+
+#[test]
+fn a_program_names_its_own_counts_and_draws_what_it_drew() {
+    let (mut triangles, mut empty, mut sooner) = (0, 0, 0);
+    for seed in 0..900u64 {
+        let declared = [(6, 6), (6, 16), (9, 4), (4, 6), (16, 16), (1, 1), (3, 13)];
+        let (v, p) = declared[seed as usize % declared.len()];
+        let from = [From::Group, From::Branch, From::Buffer][seed as usize % 3];
+        let build = || {
+            let mut made = Made::new(seed + 1, shape(v, p));
+            made.asks(from, false);
+            made.write();
+            made.body(3, true);
+            made.write();
+            made.done()
+        };
+        let before = build();
+        let all = [Named::Last, Named::First].map(|named| {
+            let [mut plain, mut tidy] = [build(), build()];
+            for m in [&mut plain, &mut tidy] {
+                let made = m.mesh_outputs_once(shape(v, p), LANES, Some(named)).expect("nothing in the way");
+                assert_eq!(KEPT.get(), "", "{seed} {from:?}");
+                assert_eq!((made.max_vertices, made.max_primitives), (v.min(LANES), p.min(LANES)));
+            }
+            tidy.mesh_asked.clear();
+            tidy.optimise(super::super::opt::ALL | super::super::opt::NEW);
+            [plain, tidy]
+        });
+        for input in 0..12 {
+            let mut ahead = [0; 2];
+            for (n, [plain, tidy]) in all.iter().enumerate() {
+                let what = format!("seed {seed} input {input} {n}");
+                let [drew, none, ran] = own(&before, plain, shape(v, p), input * 77 + 5, &what);
+                own(&before, tidy, shape(v, p), input * 77 + 5, &what);
+                triangles += drew;
+                empty += none;
+                ahead[n] = ran;
+            }
+            assert!(ahead[1] < ahead[0], "{seed}: no sooner");
+            sooner += ahead[0] - ahead[1];
+        }
+    }
+    assert!(triangles > 5_000 && empty > 1_000 && sooner > 100_000, "{triangles} {empty} {sooner}");
+}
+
+#[test]
+fn counts_that_are_not_shown_to_be_the_groups_stay_the_most() {
+    let kept = |from: From, twice: bool, change: fn(&mut Made)| {
+        let mut made = Made::new(11, shape(6, 6));
+        made.asks(from, twice);
+        change(&mut made);
+        made.write();
+        let asked = made.m.mesh_asked.clone();
+        let mut m = made.done();
+        m.mesh_asked = asked;
+        m.mesh_outputs_once(shape(6, 6), LANES, Some(Named::Last)).expect("nothing in the way");
+        let counts: Vec<_> = m.blocks.iter().flat_map(|b| &b.body).filter_map(|&i| match &m.insts[i as usize].op {
+            Op::Call(_, args) if m.int_value(args[0]) == Some(168) => Some([m.int_value(args[1]), m.int_value(args[2])]),
+            _ => None,
+        }).collect();
+        let why = KEPT.get();
+        assert_eq!(counts.len(), 1);
+        assert_eq!(counts[0] == [Some(6), Some(6)], !why.is_empty(), "{from:?} {why}");
+        why
+    };
+    for from in [From::Group, From::Branch, From::Buffer] {
+        assert_eq!(kept(from, false, |_| {}), "");
+    }
+    for from in [From::Lane, From::LaneBranch, From::Loop, From::Shared] {
+        assert_eq!(kept(from, false, |_| {}), "not shown to be the group's", "{from:?}");
+    }
+    assert_eq!(kept(From::EachRound, false, |_| {}), "in a loop");
+    assert_eq!(kept(From::Group, true, |_| {}), "several requests");
+    assert_eq!(kept(From::Group, false, |made| made.m.mesh_asked.clear()), "no request");
+    // A buffer that the program itself writes to holds another number for each reader.
+    let write = |made: &mut Made| {
+        let (x, y) = (made.any(), made.any());
+        made.op("rawBufferStore.i32", 140, &[x, y], false);
+    };
+    assert_eq!(kept(From::Buffer, false, write), "not shown to be the group's");
+    assert_eq!(kept(From::Group, false, write), "");
+}
+
+#[test]
+fn the_switch_names_three_ways_and_no_other_word_is_one() {
+    assert_eq!(word(" 1 "), Some(None));
+    assert_eq!(word("counts"), Some(Some(Named::Last)));
+    assert_eq!(word("counts-first"), Some(Some(Named::First)));
+    assert!(["", "0", "2", "count", "off"].iter().all(|w| word(w).is_none()));
+}
+
 // ---- a whole program, from the console's code ----
 
 use crate::emit::container::SigElement;
@@ -766,6 +1018,14 @@ fn console(once: bool, vertices: u32, triangles: u32) -> Vec<u8> {
     made.expect("lowered").dxil
 }
 
+/// [`console`] with its own counts named.
+fn counted(named: Named, vertices: u32, triangles: u32) -> Vec<u8> {
+    let was = TEST_NAMED.replace(Some(named));
+    let made = console(true, vertices, triangles);
+    TEST_NAMED.set(was);
+    made
+}
+
 /// The most vertices and triangles the container names.
 fn declared(dxil: &[u8]) -> [u16; 2] {
     let c = Container::parse(dxil).unwrap();
@@ -782,11 +1042,20 @@ fn a_console_program_is_written_once_if_asked_and_else_as_ever() {
         let once = console(true, v, p);
         assert_eq!(declared(&once), now);
         assert_ne!(plain, once);
+        let own = [Named::Last, Named::First].map(|named| {
+            let own = counted(named, v, p);
+            assert_eq!((KEPT.get(), declared(&own)), ("", now), "{named:?}");
+            own
+        });
+        assert!(own[0] != once && own[1] != once && own[0] != own[1]);
         if let Some(dir) = std::env::var_os("JAXE_TEST_MESH_ONCE_OUT") {
             let dir = std::path::Path::new(&dir);
             std::fs::write(dir.join(format!("made{v}-{p}.ps.dxil")), reader(&plain)).unwrap();
             std::fs::write(dir.join(format!("made{v}-{p}-twice.dxil")), plain).unwrap();
             std::fs::write(dir.join(format!("made{v}-{p}-once.dxil")), once).unwrap();
+            for (own, name) in own.iter().zip(["counts", "counts-first"]) {
+                std::fs::write(dir.join(format!("made{v}-{p}-{name}.dxil")), own).unwrap();
+            }
         }
     }
     let after = made();
@@ -862,8 +1131,8 @@ fn reader(dxil: &[u8]) -> Vec<u8> {
     s.finish()
 }
 
-/// Each mesh program of the title, its outputs written as they were and once: how many of each, and with
-/// `JAXE_TEST_MESH_ONCE_OUT` four of them as files, for AMD's compiler.
+/// Each mesh program of the title, its outputs written as they were and once: how many of each, how many name their own
+/// counts and why others do not, and with `JAXE_TEST_MESH_ONCE_OUT` four of them as files, for AMD's compiler.
 #[test]
 #[ignore = "requires JAXE_TEST_SHADER_CACHE, and asks the DXIL validator where it finds one"]
 fn the_titles_mesh_programs_write_each_output_once() {
@@ -883,6 +1152,7 @@ fn the_titles_mesh_programs_write_each_output_once() {
             .ok();
     println!("validated: {}", validator.is_some());
     let (mut once, mut left, mut without) = (0, Vec::new(), 0);
+    let (mut own, mut most) = (0, BTreeMap::<&str, Vec<String>>::new());
     let mut seen = std::collections::HashSet::new();
     while let Some((size, rest)) = records.split_first_chunk::<4>() {
         let (input, next) = rest.split_at(u32::from_le_bytes(*size) as usize);
@@ -893,13 +1163,16 @@ fn the_titles_mesh_programs_write_each_output_once() {
             .and_then(|c| emit::translated_program(&c).ok());
         // Only a mesh program gets another key for this.
         let mesh = stage.is_some_and(|p| p.stage == HwStage::Ms);
-        let key = |on: bool| {
-            let was = TEST_ON.replace(Some(on));
+        let key = |on: bool, named: Option<Named>| {
+            let was = (TEST_ON.replace(Some(on)), TEST_NAMED.replace(named));
             let key = emit::rules_for(input);
-            TEST_ON.set(was);
+            TEST_ON.set(was.0);
+            TEST_NAMED.set(was.1);
             key
         };
-        assert_eq!(key(false) != key(true), mesh, "{name}");
+        let keys = [key(false, None), key(true, None), key(true, Some(Named::Last)), key(true, Some(Named::First))];
+        let different: std::collections::HashSet<_> = keys.into_iter().collect();
+        assert_eq!(different.len(), if mesh { 4 } else { 1 }, "{name}");
         if !mesh || !seen.insert(name.clone()) {
             continue;
         }
@@ -920,6 +1193,17 @@ fn the_titles_mesh_programs_write_each_output_once() {
             continue;
         }
         once += 1;
+        let counts = [Named::Last, Named::First].map(|named| {
+            let was = TEST_NAMED.replace(Some(named));
+            KEPT.set("");
+            let (shader, _) = made(true);
+            TEST_NAMED.set(was);
+            shader.expect("as once").dxil
+        });
+        match KEPT.get() {
+            "" => own += 1,
+            why => most.entry(why).or_default().push(name.clone()),
+        }
         let lanes = declared(&plain.dxil);
         let now = declared(&new.dxil);
         assert!(now[0] <= lanes[0] && now[1] <= lanes[1], "{name}");
@@ -927,9 +1211,11 @@ fn the_titles_mesh_programs_write_each_output_once() {
         if let Some(validator) = &mut validator
             && validator.validate(&mut plain.dxil.clone()).is_ok()
         {
-            validator
-                .validate(&mut new.dxil)
-                .unwrap_or_else(|e| panic!("{name}: {e}"));
+            for dxil in [&mut new.dxil].into_iter().chain(&mut counts.clone()) {
+                validator
+                    .validate(dxil)
+                    .unwrap_or_else(|e| panic!("{name}: {e}"));
+            }
         }
         let Some(short) = FOUR.iter().find(|short| name.starts_with(**short)) else {
             continue;
@@ -941,6 +1227,8 @@ fn the_titles_mesh_programs_write_each_output_once() {
         };
         write("-twice.dxil", &plain.dxil);
         write("-once.dxil", &new.dxil);
+        write("-counts.dxil", &counts[0]);
+        write("-counts-first.dxil", &counts[1]);
         write(".ps.dxil", &reader(&plain.dxil));
         let mut root = format!(
             "RootFlags(CBV_SRV_UAV_HEAP_DIRECTLY_INDEXED | SAMPLER_HEAP_DIRECTLY_INDEXED), \
@@ -972,5 +1260,9 @@ fn the_titles_mesh_programs_write_each_output_once() {
         "once {once}, as they were {}: {left:?}, not translated {without}",
         left.len()
     );
+    println!("own counts {own}");
+    for (why, names) in &most {
+        println!("the most, {why}: {} {:?}", names.len(), &names[..names.len().min(12)]);
+    }
     assert!(once > 0);
 }

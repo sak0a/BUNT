@@ -132,11 +132,25 @@ struct Dormant {
     before: &'static str,
 }
 
-/// `JAXE_MESH_ONCE` (`emit/bitcode/mesh_once.rs`, which is in the key of the mesh programs).
+/// `JAXE_MESH_ONCE` (`emit/bitcode/mesh_once.rs` and `mesh_counts.rs`, which are in the key of the mesh programs).
 const DORMANT: &[Dormant] = &[
     Dormant {
         path: "emit/bitcode.rs",
-        now: "pub(super) mod mesh_once;\n",
+        now: "pub(super) mod mesh_counts;\npub(super) mod mesh_once;\n",
+        before: "",
+    },
+    Dormant {
+        path: "emit/bitcode.rs",
+        now: "    /// Mesh: what its first lane asks for, where it does (`mesh_counts`).
+    pub(super) mesh_asked: Vec<V>,\n",
+        before: "",
+    },
+    Dormant {
+        path: "emit/lower.rs",
+        now: "        if super::bitcode::mesh_once::named().is_some() && self.mesh_counts.is_none() {
+            let asked = self.i32_of(inst.read(Reg::S(crate::ir::M0)).ok_or(\"M0\")?)?;
+            self.s.m.mesh_asked.push(asked);
+        }\n",
         before: "",
     },
     Dormant {
@@ -159,6 +173,10 @@ const DORMANT: &[Dormant] = &[
         path: "emit/by_hash.rs",
         now: "        if program.stage == crate::native::HwStage::Ms && super::mesh_outputs_once() {
             f.0.update(include_bytes!(\"bitcode/mesh_once.rs\"));
+            if let Some(named) = super::bitcode::mesh_once::named() {
+                f.0.update(include_bytes!(\"bitcode/mesh_counts.rs\"));
+                f.u32(named as u32);
+            }
             any = true;
         }\n",
         before: "",
@@ -304,7 +322,7 @@ mod tests {
             }
             let cut: usize = lines.iter().map(|d| d.now.len() - d.before.len()).sum();
             assert_eq!(taken.len() + cut, text.len(), "{path}");
-            assert!(!taken.contains("mesh_once") && !taken.contains("JAXE_MESH_ONCE"), "{path}");
+            assert!(["mesh_once", "mesh_counts;", "mesh_asked", "JAXE_MESH_ONCE"].iter().all(|w| !taken.contains(w)), "{path}");
         }
         assert!(DORMANT.iter().all(|d| crate::OWN_SOURCES.iter().any(|(p, _)| *p == d.path)));
         assert_eq!(awake("emit/lower.rs", "a later edit"), "a later edit");
@@ -397,6 +415,7 @@ mod every_translator_file {
             || f == "emit/bitcode/opt/ped_search.rs"
             || f == "emit/bitcode/opt/road.rs"
             || f.starts_with("emit/bitcode/mesh_once") // in the key of the mesh programs, while it is on
+            || f == "emit/bitcode/mesh_counts.rs" // the same
             || matches!(f, "emit/mesh_emu.rs" | "emit/bary.rs"); // Emulation-only inputs in sources()
         let missing: Vec<_> = files
             .iter()

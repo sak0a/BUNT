@@ -331,19 +331,19 @@ pub(crate) fn host_shader(container: &[u8]) -> Result<HostShader, String> {
     translation(container, "shader.dxil", sdk, translate)
 }
 
-/// With `JAXE_MESH_ONCE`: how many of the mesh programs translated in this run write each output once
-/// and how many stayed as they were, now and then, and the name of each that stayed.
+/// With `JAXE_MESH_ONCE`: how many of the mesh programs translated in this run write each output once, how many of
+/// those name their own counts and how many stayed as they were, now and then, and the name of each that stayed.
 fn tell_mesh_outputs(container: &[u8]) {
     static LEFT: AtomicU64 = AtomicU64::new(0);
     if !jaxe_shader::emit::mesh_outputs_once() {
         return;
     }
-    let [once, left] = jaxe_shader::emit::mesh_outputs_made();
+    let [once, left, own_counts] = jaxe_shader::emit::mesh_outputs_made();
     if LEFT.fetch_max(left, Ordering::Relaxed) < left {
         let program = &blake3::hash(container).to_hex()[..16];
-        tracing::info!(once, left, program, "JAXE_MESH_ONCE: this mesh program stays as it was");
+        tracing::info!(once, left, own_counts, program, "JAXE_MESH_ONCE: this mesh program stays as it was");
     } else if once.is_power_of_two() || once % 100 == 0 {
-        tracing::info!(once, left, "JAXE_MESH_ONCE: mesh programs that write each output once");
+        tracing::info!(once, left, own_counts, "JAXE_MESH_ONCE: mesh programs that write each output once");
     }
 }
 

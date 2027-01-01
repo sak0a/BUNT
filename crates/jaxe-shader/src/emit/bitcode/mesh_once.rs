@@ -14,7 +14,8 @@
 //! matter that other memory and barriers lie between.
 //!
 //! No more vertices and triangles are declared than there are lanes: a lane writes its own alone, so
-//! the others were never drawn.
+//! the others were never drawn. With `counts` or `counts-first` for `1`, no more than the program has
+//! are named either, where it can be shown how many that is ([`super::mesh_counts`]).
 //!
 //! A program of which not all of this can be shown stays as it was.
 
@@ -22,7 +23,8 @@ use std::collections::BTreeMap;
 use std::ops::Range;
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use super::{Module, Op, Term, TypeDef, V, pred, successors};
+use super::mesh_counts::{Named, Ways, Word};
+use super::{Bin, Module, Op, Term, TypeDef, V, pred, successors};
 use crate::emit::shader::Mesh;
 
 const COUNTS: i64 = 168;
@@ -36,20 +38,46 @@ pub fn on() -> bool {
     if let Some(on) = TEST_ON.get() {
         return on;
     }
-    static ASKED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    crate::emit::lower::host_is_amd_vendor()
-        && *ASKED.get_or_init(|| std::env::var("JAXE_MESH_ONCE").is_ok_and(|v| v.trim() == "1"))
+    crate::emit::lower::host_is_amd_vendor() && asked().is_some()
+}
+
+/// Where they are to name their own counts, if at all.
+pub(in crate::emit) fn named() -> Option<Named> {
+    #[cfg(test)]
+    if TEST_ON.get().is_some() {
+        return TEST_NAMED.get();
+    }
+    asked().flatten()
+}
+
+/// What `JAXE_MESH_ONCE` asks for.
+fn asked() -> Option<Option<Named>> {
+    static ASKED: std::sync::OnceLock<Option<Option<Named>>> = std::sync::OnceLock::new();
+    *ASKED.get_or_init(|| word(&std::env::var("JAXE_MESH_ONCE").unwrap_or_default()))
+}
+
+fn word(value: &str) -> Option<Option<Named>> {
+    match value.trim() {
+        "1" => Some(None),
+        "counts" => Some(Some(Named::Last)),
+        "counts-first" => Some(Some(Named::First)),
+        _ => None,
+    }
 }
 
 #[cfg(test)]
 thread_local! {
     pub(in crate::emit) static TEST_ON: std::cell::Cell<Option<bool>> = const { std::cell::Cell::new(None) };
+    pub(in crate::emit) static TEST_NAMED: std::cell::Cell<Option<Named>> = const { std::cell::Cell::new(None) };
+    /// Why the last program kept the most it could have.
+    pub(super) static KEPT: std::cell::Cell<&'static str> = const { std::cell::Cell::new("") };
 }
 
-static MADE: [AtomicU64; 2] = [const { AtomicU64::new(0) }; 2];
+static MADE: [AtomicU64; 3] = [const { AtomicU64::new(0) }; 3];
 
-/// Mesh programs translated so far that write each output once, and those left as they were.
-pub fn made() -> [u64; 2] {
+/// Mesh programs translated so far that write each output once, those left as they were, and how many of the first name
+/// their own counts.
+pub fn made() -> [u64; 3] {
     MADE.each_ref().map(|n| n.load(Ordering::Relaxed))
 }
 
@@ -75,13 +103,13 @@ impl Module {
         mesh: Mesh,
         lanes: u32,
     ) -> Option<Mesh> {
-        let done = self.mesh_outputs_once(mesh, lanes);
+        let done = self.mesh_outputs_once(mesh, lanes, named());
         MADE[usize::from(done.is_none())].fetch_add(1, Ordering::Relaxed);
         done
     }
 
-    fn mesh_outputs_once(&mut self, mesh: Mesh, lanes: u32) -> Option<Mesh> {
-        let (order, preds, _) = self.analyze();
+    fn mesh_outputs_once(&mut self, mesh: Mesh, lanes: u32, named: Option<Named>) -> Option<Mesh> {
+        let (order, preds, idom) = self.analyze();
         let mut counts = None;
         let mut outputs = BTreeMap::<[i64; 4], Output>::new();
         // Triangles of no lane, culled at the start.
@@ -174,6 +202,15 @@ impl Module {
             return None;
         }
 
+        // The program's own counts, if asked for and known.
+        let ways = Ways { order: &order, preds: &preds, idom: &idom, top, ends: &ends };
+        let own: Option<(Word, Named)> = named.and_then(|named| {
+            let word = self.own_word(&ways);
+            #[cfg(test)]
+            KEPT.set(word.as_ref().err().copied().unwrap_or(""));
+            Some((word.ok()?, named))
+        });
+
         // The counts, no larger than there are lanes.
         let Op::Call(_, args) = &self.insts[call as usize].op else {
             unreachable!("the counts are a call")
@@ -183,7 +220,7 @@ impl Module {
             (&mut vertices, mesh.max_vertices),
             (&mut triangles, mesh.max_primitives),
         ] {
-            if declared > lanes {
+            if declared > lanes && own.is_none() {
                 *count = self.at_most(top, at, *count, lanes);
             }
         }
@@ -193,9 +230,11 @@ impl Module {
         (args[1], args[2]) = (vertices, triangles);
         self.take_out(&past);
 
-        // What each way through the program leaves in those with several writes, or one in a loop.
+        // What each way through the program leaves in those with several writes, or one in a loop. Behind counts that are
+        // named later than the most was, all.
         outputs.retain(|_, output| {
-            output.writes.len() > 1
+            own.is_some()
+                || output.writes.len() > 1
                 || output
                     .last
                     .keys()
@@ -219,6 +258,30 @@ impl Module {
         }
         for output in outputs.values() {
             self.take_out(&output.writes);
+        }
+
+        if let Some((word, named)) = &own {
+            let Op::Call(func, args) = self.insts[call as usize].op.clone() else {
+                unreachable!("the counts are a call")
+            };
+            self.take_out(&[call]);
+            let block = match named {
+                Named::Last => end,
+                Named::First => word.known,
+            };
+            let most = [mesh.max_vertices, mesh.max_primitives].map(|most| most.min(lanes));
+            (vertices, triangles) = self.own_counts(word, &ends, &idom, block, most);
+            self.call(block, V::Func(func), vec![args[0], vertices, triangles]);
+            // A corner past the count names a vertex that nothing has made.
+            for (output, held) in outputs.values().zip(&mut finals) {
+                if output.values.len() == 3 {
+                    let past = held.map(|corner| self.cmp(end, pred::IUGE, corner.expect("three corners"), vertices));
+                    let past = past.into_iter().reduce(|a, b| self.bin(end, Bin::Or, a, b)).expect("three corners");
+                    let none = self.i32(0);
+                    *held = held.map(|corner| Some(self.select(end, past, none, corner?)));
+                }
+            }
+            MADE[2].fetch_add(1, Ordering::Relaxed);
         }
 
         // One write of each, by the lanes below the count.

@@ -16,6 +16,21 @@ Other changes apply across adapters. Ray tracing reads whole descriptors, retain
 - With the switch every mesh program of a Radeon has another key, so **its mesh shaders and their pipelines are prepared again once**. Without it every key stays as it was.
 - The log says how many programs are written so, and names each that stays as it was because this could not be shown to give the same.
 
+### Their own counts
+
+`JAXE_MESH_ONCE=counts` or `counts-first` does the same and also names how many vertices and triangles the group really has, where today it is the most the program could have, 128 of each as a rule. The console's first lane asks for that number. Here every lane works it out from the same values. `JAXE_MESH_COUNTS=exact` hands it round through group memory, with a barrier. This needs neither. A program for which it cannot be shown that all lanes of a group get the same number keeps the most.
+
+| Value | Where the counts are named |
+| --- | --- |
+| `counts` | At the end, just ahead of the outputs, as the console does |
+| `counts-first` | As soon as all lanes know them. AMD advises to ask early, as making room takes time |
+
+**Whether it is faster is not measured.** What speaks against it: AMD sets room for places and triangles aside by the declared most, before a group starts, and says that culled triangles cost little. On an RX 9060 XT three of four programs written by hand were slower when they counted first (`akswfwq`, Vodka Continued #766). So there is a measurement without the game, which needs no shaders prepared. It takes about two minutes and ends with a line that says whether a lap is worth it:
+
+```powershell
+.\tools\lap\mesh-counts\run.ps1    # in an x64 Visual Studio developer shell, no game running
+```
+
 What the title's own programs give, and four of them as files for the Radeon GPU Analyzer:
 
 ```powershell
