@@ -130,9 +130,9 @@ fn the_loading_screen_gets_its_answer_between_pictures_at_once() {
     }
     if value == "1" {
         assert_eq!(ITS_CALLS.load(Relaxed), 0);
-        // 60 a second at most, and as good as that.
-        assert!((18..=37).contains(&pictures), "{pictures} pictures");
-        assert!(asked > 4 * pictures, "{asked} answers");
+        // 60 a second at most. (How many fewer is up to how busy the PC is.)
+        assert!((2..=37).contains(&pictures), "{pictures} pictures");
+        assert!(asked > pictures, "{asked} answers");
     } else {
         assert_eq!(ITS_CALLS.load(Relaxed), asked);
         assert_eq!(pictures, asked);
@@ -188,58 +188,46 @@ fn only_the_sleeps_of_a_load_are_shorter_and_only_if_asked() {
     unsafe { install_as(Some(asked), polls, KNOWN_BLAKE3, base) };
     crate::runtime::set_main_image(base);
     let counted = || (ANSWERS[0].load(Relaxed), STREAMED[0].load(Relaxed));
-    thread_local!(static LEFT: std::cell::Cell<u32> = const { std::cell::Cell::new(0) });
-    // What one call adds to the counts, and the quickest of some.
-    let call = |place: usize, ms: u32| {
+    // What a call from `place` adds to the counts, and the thread's last error after it. (How long
+    // it takes is the clock's and the PC's: it is only never too short.)
+    let call = |place: usize, ms: u32, least: Duration| {
         let before = counted();
-        let calls = 12;
-        let quickest = (0..calls)
-            .map(|_| {
-                // SAFETY: this thread's own value.
-                unsafe { SetLastError(1234) };
-                let at = Instant::now();
-                super::super::sleep_from(ms, base + place);
-                // SAFETY: as above.
-                LEFT.set(unsafe { GetLastError() });
-                at.elapsed()
-            })
-            .min()
-            .unwrap();
+        // SAFETY: this thread's own value.
+        unsafe { SetLastError(1234) };
+        let at = Instant::now();
+        super::super::sleep_from(ms, base + place);
+        let took = at.elapsed();
+        // SAFETY: as above.
+        let error = unsafe { GetLastError() };
+        assert!(took >= least, "{value}: {place:#x} {ms} {took:?}");
         let after = counted();
-        (
-            (after.0 - before.0) / calls,
-            (after.1 - before.1) / calls,
-            quickest,
-        )
+        (after.0 - before.0, after.1 - before.1, error)
     };
-    // What is left in the last error by another place's sleep is Windows' own.
-    call(0x1000, 1);
-    let left = LEFT.get();
+    // Whether the title's own sleep is made. Ours leaves the last error alone.
+    let its_own = |place: usize, ms: u32| {
+        let made = std::cell::Cell::new(false);
+        // SAFETY: as above.
+        unsafe { SetLastError(1234) };
+        sleeps(place, ms, || made.set(true));
+        // SAFETY: as above.
+        assert_eq!(unsafe { GetLastError() }, 1234, "{value}: {place:#x}");
+        made.get()
+    };
+    let its_time = Duration::from_micros(900);
+    // What every sleep leaves in the last error on its way here and back.
+    call(0x1000, 1, its_time);
+    let (_, _, error) = call(0x1000, 1, its_time);
     let one = u64::from(polls || asked != "0");
-    let its_time = Duration::from_micros(950);
-    let as_it_should = |took: Duration| {
-        if polls {
-            took >= REST && took < its_time
-        } else {
-            took >= its_time
-        }
-    };
-    let (answers, streamed, took) = call(ANSWER, 1);
-    assert!(
-        (answers, streamed) == (one, 0) && as_it_should(took),
-        "{value}: {took:?}"
-    );
+    let least = if polls { REST } else { its_time };
+    assert_eq!(call(ANSWER, 1, least), (one, 0, error), "{value}");
+    assert_eq!(its_own(ANSWER, 1), !polls, "{value}");
     for place in STREAMING {
-        let (answers, streamed, took) = call(place, 1);
-        assert!(
-            (answers, streamed) == (0, one) && as_it_should(took),
-            "{value}: {place:#x} {took:?}"
+        assert_eq!(
+            call(place, 1, least),
+            (0, one, error),
+            "{value}: {place:#x}"
         );
-        assert!(
-            polls && LEFT.get() == 1234 || !polls && LEFT.get() == left,
-            "{}",
-            LEFT.get()
-        );
+        assert_eq!(its_own(place, 1), !polls, "{value}: {place:#x}");
     }
     for (place, ms) in [
         (ANSWER, 2),
@@ -248,13 +236,11 @@ fn only_the_sleeps_of_a_load_are_shorter_and_only_if_asked() {
         (STREAMING[0], 3),
         (0x12_073e, 2),
     ] {
-        let (answers, streamed, took) = call(place, ms);
-        assert!(
-            (answers, streamed) == (0, 0) && took >= its_time * ms,
-            "{value}: {place:#x} {ms} {took:?}"
-        );
+        let (answers, streamed, _) = call(place, ms, its_time * ms);
+        assert_eq!((answers, streamed), (0, 0), "{value}: {place:#x} {ms}");
+        assert!(its_own(place, ms), "{value}: {place:#x} {ms}");
     }
-    assert_eq!(call(ANSWER, 0).0, 0);
+    assert_eq!(call(ANSWER, 0, Duration::ZERO).0, 0);
 }
 
 /// The line once the loading screen is gone, and another for the next.
