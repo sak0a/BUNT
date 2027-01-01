@@ -24,6 +24,7 @@ mod queue_turns;
 mod record_set;
 mod script_list;
 mod script_reads;
+mod shadow_group;
 mod stale_job;
 #[cfg(all(test, windows))]
 mod testing;
@@ -125,7 +126,7 @@ struct Guard {
     install: unsafe fn(Image) -> Result<(), String>,
 }
 
-const GUARDS: [Guard; 14] = [
+const GUARDS: [Guard; 15] = [
     Guard {
         switch: frame_pools::SWITCH,
         does: "a thread that asks a frame pool for memory before it is set up waits for it",
@@ -195,6 +196,11 @@ const GUARDS: [Guard; 14] = [
         switch: first_level::SWITCH,
         does: "a texture's first level has nothing taken off for one in front of it",
         install: first_level::install,
+    },
+    Guard {
+        switch: shadow_group::SWITCH,
+        does: "the sun's shadows are drawn with the shaders there are, not with those a reset gave back",
+        install: shadow_group::install,
     },
 ];
 

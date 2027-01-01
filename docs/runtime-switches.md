@@ -700,6 +700,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_SHADOW_AVX512` | [shadow.rs](../crates/jaxe-gpu/src/shadow.rs) |
 | `JAXE_SHADOW_CASCADES` | [shadows.rs](../apps/jaxe/src/run/shadows.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_SHADOW_DISTANCE` | [shadows.rs](../apps/jaxe/src/run/shadows.rs), [jaxe.ps1](../release/jaxe.ps1) |
+| `JAXE_SHADOW_GROUP_GUARD` | [shadow_group.rs](../crates/jaxe-loader/src/guards/shadow_group.rs) |
 | `JAXE_SHARPENING` | [settings.rs](../crates/jaxe-game/src/settings.rs) |
 | `JAXE_SIGNED_GUIDE` | [reflection.rs](../crates/jaxe-gpu/src/reflection.rs) |
 | `JAXE_SIM_STEP` | [run.rs](../apps/jaxe/src/run.rs) |
