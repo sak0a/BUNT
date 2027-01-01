@@ -681,6 +681,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_SCREENSHOTS` | [screenshot.rs](../crates/jaxe-gpu/src/screenshot.rs) |
 | `JAXE_SCREEN_LIGHT` | [ambient.rs](../crates/jaxe-gpu/src/ambient.rs), [frame_work.rs](../crates/jaxe-gpu/src/frame_work.rs), [screen_light.rs](../crates/jaxe-gpu/src/host/screen_light.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_SCRIPT_LIST_GUARD` | [script_list.rs](../crates/jaxe-loader/src/guards/script_list.rs) |
+| `JAXE_SCRIPT_READ_GUARD` | [script_reads.rs](../crates/jaxe-loader/src/guards/script_reads.rs) |
 | `JAXE_SDL_PATH` | [sdl.rs](../crates/jaxe-hle/src/modules/gameinput/sdl.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_SEND_AS_PREPARED` | [sendprep.rs](../crates/jaxe-gpu/src/host/sendprep.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_SEND_AS_PREPARED_PARTS` | [sendprep.rs](../crates/jaxe-gpu/src/host/sendprep.rs) |
