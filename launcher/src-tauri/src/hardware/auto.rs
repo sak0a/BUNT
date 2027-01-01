@@ -17,7 +17,8 @@ use crate::title;
 use crate::ui::{Done, Kind, Stop, Ui};
 
 /// What `Reset-AutoSettings` puts back, besides the game's own graphics settings.
-const AUTOMATIC: [&str; 27] = [
+const AUTOMATIC: [&str; 28] = [
+    "Quality",
     "ProfileRules",
     "Profile",
     "GenericProfile",

@@ -16,8 +16,8 @@ export interface App {
   world(): World;
   toast(text: string, glyph?: string): void;
   edit(changes: Changes): void;
-  /** Opens a page by its key and leaves the search. */
-  show(page: string): void;
+  /** Opens a page by its key and leaves the search. `at`: the part of it or the setting to bring into sight. */
+  show(page: string, at?: string): void;
   /** Shows a setting's help beside the page. */
   describe(key: string): void;
   /** Opens something outside the window. Says so when it cannot. */

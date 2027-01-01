@@ -164,6 +164,7 @@ pub fn launch_info(ctx: &Ctx) -> String {
     };
     let mut lines = vec![
         format!("BUNT launch info ({now})"),
+        format!("Picture: {} on {}", plan.headline, hw.gpu),
         format!("GPU: {} ({})", hw.gpu, profile::generation(hw.generation)),
         crate::hardware::rebar_report(ctx),
         format!("VRAM: {memory}"),

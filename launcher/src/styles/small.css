@@ -192,9 +192,9 @@
   }
 }
 
-/* A wide sidebar or large text can leave too little for the chip and the state's title in a larger window, too. */
+/* What the player chose comes first: level, size, upscaler and frame rate need the place of the chip. */
 @container app (width >= 680px) {
-  @container dock-text (width < 14em) {
+  @container dock-text (width < 25em) {
     .tweak-chip {
       display: none;
     }

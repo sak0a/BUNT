@@ -8,7 +8,7 @@ if ($errors) { throw $errors[0] }
 # Get-Launch with everything it calls and reads. Never run the launcher itself.
 $functions = @{}
 foreach ($node in $ast.FindAll({ param($n) $n -is [Management.Automation.Language.FunctionDefinitionAst] }, $true)) { $functions[$node.Name] = $node }
-$wanted = [Collections.Generic.Queue[string]]::new([string[]]@('Get-Launch', 'Initialize-ProfileHardware', 'Update-ProfileAdapter'))
+$wanted = [Collections.Generic.Queue[string]]::new([string[]]@('Get-LevelPick','Test-OwnRow','Get-LevelText','Get-Launch', 'Initialize-ProfileHardware', 'Update-ProfileAdapter'))
 $loaded = @{}
 while ($wanted.Count) {
     $name = $wanted.Dequeue()
@@ -20,7 +20,7 @@ while ($wanted.Count) {
     }
 }
 foreach ($node in $ast.FindAll({ param($n) $n -is [Management.Automation.Language.AssignmentStatementAst] }, $true)) {
-    if ($node.Left.Extent.Text -match '^\$(Defaults|Linked\w+|GameKeys|HighGame|LowGame|UltraGame|SeriesProfiles)$') {
+    if ($node.Left.Extent.Text -match '^\$(Defaults|Linked\w+|GameKeys|HighGame|LowGame|Quality\w+|SeriesProfiles)$') {
         . ([scriptblock]::Create($node.Extent.Text))
     }
 }

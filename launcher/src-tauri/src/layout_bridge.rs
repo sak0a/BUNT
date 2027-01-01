@@ -10,6 +10,7 @@ use serde_json::{Map, Value, json};
 
 const IDS: &[&str] = &[
     "banner",
+    "quality",
     "session",
     "everyday",
     "benchmarks",

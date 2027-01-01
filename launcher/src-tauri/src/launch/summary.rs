@@ -11,7 +11,7 @@ use super::{Menus, Opti};
 
 impl Draft<'_> {
     pub fn summary(&mut self, lighting: &Lighting, cpu: &str, menus: Option<Menus>) -> String {
-        let mut sum = self.headline();
+        let mut sum = self.start();
         if self.old && self.s.is("Console", "PS5 Pro") {
             sum += ", PS5 Pro requires the newest engine";
         }
@@ -55,8 +55,29 @@ impl Draft<'_> {
         sum
     }
 
-    fn headline(&self) -> String {
-        let upscaler = if self.upscaler.eq_ignore_ascii_case("Game") {
+    /// What the player chose and compares with others: the level, the size, the upscaler and the frame rate.
+    pub fn headline(&self) -> String {
+        let level = super::quality::level_text(&self.s);
+        let rate = format!("{} fps", self.rate);
+        [
+            level,
+            self.size_text().to_owned(),
+            self.upscaler_text(),
+            rate,
+        ]
+        .join(super::quality::DOT)
+    }
+
+    fn size_text(&self) -> &str {
+        if self.size.eq_ignore_ascii_case("Game") {
+            "game's own size"
+        } else {
+            &self.size
+        }
+    }
+
+    fn upscaler_text(&self) -> String {
+        if self.upscaler.eq_ignore_ascii_case("Game") {
             "game's FSR".to_owned()
         } else if !self.upscaler.eq_ignore_ascii_case("Off") {
             format!("{} {}", self.upscaler, self.quality)
@@ -64,14 +85,12 @@ impl Draft<'_> {
             "native (TAA off)".to_owned()
         } else {
             "native TAA".to_owned()
-        };
-        let size = if self.size.eq_ignore_ascii_case("Game") {
-            "game's own size"
-        } else {
-            &self.size
-        };
+        }
+    }
+
+    fn start(&self) -> String {
         format!(
-            "{}{}{}  |  {}, {size}, {upscaler}, {} fps",
+            "{}{}{}  |  {}, {}, {}, {} fps",
             self.card.profile,
             if self.card.nvidia_4gb {
                 " / NVIDIA 4 GB"
@@ -80,6 +99,8 @@ impl Draft<'_> {
             },
             if self.low { " (lighter)" } else { "" },
             self.console,
+            self.size_text(),
+            self.upscaler_text(),
             self.rate
         )
     }

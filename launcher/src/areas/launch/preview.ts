@@ -1,4 +1,5 @@
 import type { PreviewArea, World } from "../preview.ts";
+import { isOwn, levelOf, levels, pickOf, tableRows } from "../../state/quality.ts";
 import type { Launch } from "./facts.ts";
 
 // The real plan of an RX 9070 XT, first with the defaults and then with the sample settings.
@@ -54,19 +55,22 @@ const profile = {
   Upscaler: "FSR",
   UpscaleQuality: "75%",
   FrameRate: "60",
-  D_texture_detail: "★ full",
+  D_texture_detail: "full",
   D_texture_streaming_quality: "medium",
   D_lod_scale: "1",
   D_grass_lod: "1",
   D_small_cull_threshold: "1",
+  D_tex_lod_scale_global: "1.5",
+  Anisotropy: "Game",
   D_directional_shadow_quality: "medium",
+  D_local_shadow_quality: "medium",
   D_reflection_quality: "medium",
   D_global_illumination_quality: "medium",
   D_full_size_glass: "off",
   D_full_size_water: "off",
   D_screen_lighting: "off",
   D_rt_directional_shadows: "low",
-  D_rt_dynamic_shadows: "★ on",
+  D_rt_dynamic_shadows: "on",
   D_volumetrics_quality: "4",
   D_particle_quality: "medium",
   D_hair_gpu_memory_budget: "high",
@@ -78,18 +82,36 @@ const profile = {
   SpeckleFilter: "Off",
 };
 
+/** With a level on, its picks. The game's own is what the Series X has. */
+function profileOf(values: World["values"]): Record<string, string> {
+  const level = levels.indexOf(levelOf(values));
+  if (level < 0) return profile;
+  const picks = tableRows.map((row): [string, string] => {
+    const pick = pickOf(row, level);
+    return [row.key, pick === "default" ? row.console || "4" : pick];
+  });
+  return { ...profile, ...Object.fromEntries(picks) };
+}
+
+function levelText(values: World["values"]): string {
+  const own = tableRows.filter((row) => isOwn(row, values)).length;
+  return own ? `Custom (${levelOf(values)}, ${own} own ${own === 1 ? "row" : "rows"})` : levelOf(values);
+}
+
 /** The sample plan with the Advanced switches on top, so that one inserted in the guide shows there. */
-function launch(extra = ""): Launch {
+function launch(values: World["values"] = {}): Launch {
+  const extra = values.Extra ?? "";
   const own = extra
     .split(";")
     .map((entry) => entry.trim().split(/=(.*)/s))
     .filter(([name, value]) => name && value);
   return {
+    headline: [levelText(values), "1440p", "FSR Quality", "60 fps"].join(" · "),
     summary: "RX 9000  |  Series X, 1440p, FSR Quality, 60 fps + FSR 2x frame gen, smooth compiles, Anti-Lag 2",
     stock,
     active: { ...stock, ...sample, ...Object.fromEntries(own) },
     hardware: ["JAXE_HEAP_FIRST_LANE", "JAXE_MESH_COUNTS"],
-    profile,
+    profile: profileOf(values),
     support: [],
     nvidia4Gb: false,
   };
@@ -98,7 +120,7 @@ function launch(extra = ""): Launch {
 export const preview: PreviewArea = {
   facts: { launch: launch() },
   actions: {
-    info: (_: null, { values }: World) => `jaxe launch info (sample)\r\nLaunch summary: ${launch(values.Extra).summary}`,
+    info: (_: null, { values }: World) => `jaxe launch info (sample)\r\nLaunch summary: ${launch(values).summary}`,
   },
-  refresh: ({ values, fact }) => fact("launch", launch(values.Extra)),
+  refresh: ({ values, fact }) => fact("launch", launch(values)),
 };

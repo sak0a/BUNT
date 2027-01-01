@@ -19,6 +19,9 @@ import { asks, availability, isChanged, offered, shown, visible } from "../state
 import { choices, isOn, picked } from "../state/values.ts";
 import { openSwitchesGuide } from "./guides.ts";
 import { helpDetails } from "../shell/inspector.ts";
+import { rowSteps } from "../areas/quality/steps.ts";
+import { capital } from "../areas/quality/texts.ts";
+import { qualityRow, standing } from "../state/quality.ts";
 
 export interface View {
   element: HTMLElement;
@@ -26,6 +29,8 @@ export interface View {
   sync(): void;
   /** Ends what it started, before it is taken away. */
   close?(): void;
+  /** Brings a part of a page or a setting into sight, by its name. */
+  reveal?(at: string): void;
 }
 
 /** Shows only the choices that can be picked now. */
@@ -98,7 +103,7 @@ export function settingRow(app: App, row: Row): View {
       app.edit(picked(row, choice, app.settings.values));
     },
   });
-  const show = () => input.show(shown(row, app.world()), choices(row, app.settings.values), standsFor(row, app.facts.known.launch));
+  const show = () => input.show(shown(row, app.world()), choices(row, app.settings.values), standsFor(row, app.facts.known.launch, app.world().values));
   const dot = h("span", { class: "dot", attrs: { role: "img", "aria-label": t("ui.changed") } });
   setTip(dot, t("ui.changed"));
   const name = h("span", { attrs: { id: label } });
@@ -108,11 +113,13 @@ export function settingRow(app: App, row: Row): View {
   // Every row's button has the same name; this says whose help it is.
   own.more.setAttribute("aria-describedby", label);
   const under = each("under", row.key).map((extra) => extra(app));
+  const leveled = qualityRow(row.key);
+  const steps = leveled && rowSteps();
 
   const element = h(
     "div",
     { class: "row", attrs: { "data-key": row.key }, onpointerenter: () => app.describe(row.key), onfocusin: () => app.describe(row.key) },
-    h("div", { class: "row-text" }, h("div", { class: "row-name" }, dot, name), line),
+    h("div", { class: "row-text" }, h("div", { class: "row-name" }, dot, name, steps?.element), line),
     h("div", { class: "row-control" }, input.element),
     own.more,
     own.help,
@@ -127,13 +134,16 @@ export function settingRow(app: App, row: Row): View {
       if (element.hidden) return;
       const { editable } = app.settings;
       const { enabled, why } = availability(row, world);
-      const text = why ? t(why) : hint(row.key);
+      const stands = leveled && standing(leveled, world);
+      if (stands) steps!.sync(stands);
+      const reason = why ?? stands?.why;
+      const text = why ? t(why) : stands?.why ? capital(t(stands.why)) : hint(row.key);
       dot.hidden = !isChanged(row, world);
       name.textContent = t(`lbl.${row.key}`);
       line.textContent = text;
       line.hidden = !text;
       // Why a setting is as it is shows in full; only a hint has its long form in the help.
-      line.classList.toggle("whole", !!why);
+      line.classList.toggle("whole", !!reason);
       show();
       input.enable(enabled && editable);
       own.sync(element);

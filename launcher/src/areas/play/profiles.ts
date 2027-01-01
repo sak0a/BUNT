@@ -65,7 +65,8 @@ function profileCard(app: App, card: (typeof cards)[number]): View {
   };
 }
 
-export function profileSection(app: App): View {
+/** `older`: with the choices for older cards under it, which the Graphics page has in a row of its own. */
+export function profileSection(app: App, older = true): View {
   const label = newId("profile");
   const views = cards.map((card) => profileCard(app, card));
   const line = h("p");
@@ -73,7 +74,7 @@ export function profileSection(app: App): View {
   const small = button({ text: t("ui.seriesSNoFg"), click: () => app.edit(smallCardChanges(app.settings.values)) });
   const low = h("div", { class: "card panel play-low" }, note(remark), small);
   const legacy = settingRow(app, rows.get("LegacyGpu")!.row);
-  const older = h("div", { class: "card rows play-older" }, legacy.element);
+  const compatibility = h("div", { class: "card rows play-older" }, legacy.element);
   return {
     element: h(
       "section",
@@ -81,12 +82,12 @@ export function profileSection(app: App): View {
       h("div", { class: "play-head" }, h("h2", { class: "eyebrow", attrs: { id: label } }, t("play.profile")), line),
       h("div", { class: "play-profiles", attrs: { role: "group", "aria-labelledby": label } }, ...views.map((view) => view.element)),
       low,
-      older,
+      compatibility,
     ),
     sync: () => {
       for (const view of views) view.sync();
       legacy.sync();
-      older.hidden = legacy.element.hidden;
+      compatibility.hidden = !older || legacy.element.hidden;
       const { playProfile: profile, hardware } = app.facts.known;
       const [text, tone] = cardHint(profile, hardware?.gpu ?? "");
       line.textContent = text;

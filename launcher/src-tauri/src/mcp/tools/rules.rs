@@ -160,6 +160,8 @@ impl World {
                 (!self.legacy).then(|| "This PC has no graphics card that this is for.".to_owned())
             }
             "AmdNrQuickNr" => None,
+            // The suite's own frame generation runs without its neural rendering too.
+            "AmdNrFgMode" | "AmdNrDynamicMfg" | "AmdNrMfgTargetFps" | "AmdNrFgPacing" => None,
             _ if place.page == "Neural" => self.neural_hidden(place.key),
             _ => None,
         }
@@ -371,6 +373,12 @@ pub fn picked(place: &Place<'static>, choice: &str, settings: &Settings) -> Chan
         {
             changes.push(("Upscaler", "Off".to_owned()));
         }
+        // A level takes its rows along: picks of one's own before it would hide what it does.
+        "Quality" => {
+            let table = schema().quality.rows.iter();
+            let rows = table.filter_map(|own| schema().places().find(|row| row.key == own.key));
+            changes.extend(rows.map(|row| (row.key, row.base.to_owned())));
+        }
         "FrameGen" => changes.push(("AmdNrFgMode", mode_for(choice))),
         "AmdNrFgMode" => changes.push(("FrameGen", frames_for(choice))),
         // A runtime picked by hand would go on without the quick setup.
@@ -409,7 +417,23 @@ pub fn choice_name(place: &Place, choice: &str) -> String {
     match (place.key, choice) {
         ("AmdNrQuickNr", "On") => "AMD-NR".to_owned(),
         (key, _) if place.kind == "slider" && choice != "Default" => slider_name(key, choice),
+        (_, "Profile") => profile_word(place).to_owned(),
+        // The levels are the engine's own words: low, medium, high.
+        _ if (2..=6).contains(&choice.len()) && choice.bytes().all(|b| b.is_ascii_lowercase()) => {
+            choice[..1].to_ascii_uppercase() + &choice[1..]
+        }
         _ => choice.to_owned(),
+    }
+}
+
+/// Who picks where a row is on *Profile*: `profileWord`.
+fn profile_word(place: &Place) -> &'static str {
+    if schema().quality.rows.iter().any(|row| row.key == place.key) {
+        "By level"
+    } else if place.choices.iter().any(|choice| choice == "Auto") {
+        "By card"
+    } else {
+        "Auto"
     }
 }
 
@@ -418,7 +442,7 @@ fn slider_name(key: &str, choice: &str) -> String {
     match (key, choice) {
         ("CameraFov", _) => return format!("{choice}×"),
         ("D_lens_flare_intensity", "Profile") => return "100%".to_owned(),
-        (_, "Profile") => return named("opt.Profile".to_owned(), choice),
+        (_, "Profile") => return "Auto".to_owned(),
         (_, "off") => return text!("ui.sliderOff").english(),
         _ => {}
     }

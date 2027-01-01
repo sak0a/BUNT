@@ -138,6 +138,9 @@ pub fn apply(now: &Settings, accepted: &[(&'static str, String)]) -> Settings {
         if !has("ProfileRules") {
             file.set("ProfileRules", "Classic");
         }
+        if !has("Quality") {
+            file.set("Quality", "Auto");
+        }
         if has("Compile") && !has("ShaderOptimizer") {
             let default = schema()
                 .defaults

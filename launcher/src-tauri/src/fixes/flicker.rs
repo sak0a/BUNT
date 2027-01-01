@@ -58,7 +58,18 @@ pub fn test(hw: &Hardware, s: &Settings, launch: &Plan, trial: Option<&str>) -> 
     let pick = |key: &str| without_star(s.get(key));
     let follows = |key: &str| pick(key).eq_ignore_ascii_case("Profile");
     let game = |key: &str, value: &str| launch.game.text(key).eq_ignore_ascii_case(value);
-    let sun = pick("D_rt_directional_shadows");
+    // A value of the quality level stands for a manual pick here.
+    let sun = match launch.game.text("rt_directional_shadows") {
+        level
+            if follows("D_rt_directional_shadows")
+                && ["medium", "high"]
+                    .iter()
+                    .any(|own| level.eq_ignore_ascii_case(own)) =>
+        {
+            level
+        }
+        _ => pick("D_rt_directional_shadows"),
+    };
 
     // Low GI can flicker even with a still camera and either RT sun setting. Ultra reflections force High in the
     // engine, regardless of the stored pick.
@@ -67,7 +78,7 @@ pub fn test(hw: &Hardware, s: &Settings, launch: &Plan, trial: Option<&str>) -> 
             ("gi", vec![("global_illumination_quality", "medium")])
         } else if is("series-s") {
             return None;
-        } else if !follows("D_rt_directional_shadows") {
+        } else if !sun.eq_ignore_ascii_case("Profile") {
             // Only an explicit test or a confirmed result may release a manual pick.
             ("reset", vec![("rt_directional_shadows", "default")])
         } else if is("ps5-pro") {
@@ -79,7 +90,7 @@ pub fn test(hw: &Hardware, s: &Settings, launch: &Plan, trial: Option<&str>) -> 
             } else {
                 ("sun", vec![sun])
             }
-        } else if follows("D_rt_dynamic_shadows") {
+        } else if follows("D_rt_dynamic_shadows") && !game("rt_dynamic_shadows", "off") {
             // Series X already owns the sun value. Isolates moving shadows instead.
             ("moving", vec![("rt_dynamic_shadows", "off")])
         } else {

@@ -121,11 +121,11 @@ $uiProfNoteText = New-Fake; $smallCardBtn = New-Fake; $script:uiProfNote = New-F
 $script:uiProfCards = @(); $script:uiDescKey = $null; $gt = $null
 
 foreach ($name in 'Get-NeuralChoices', 'Remove-Star', 'New-UiRow', 'Add-Choice', 'Add-Slider', 'New-ChoiceControl', 'New-SliderControl', 'Set-SliderState',
-        'Get-SliderText', 'Get-OptDisplay', 'Get-LangLabel', 'Get-LangKey', 'Get-Val', 'Set-Val', 'Read-Form', 'Get-BaseVal', 'Get-HelpHint', 'T', 'TL',
+        'Get-SliderText', 'Get-ProfileWord', 'Get-OptDisplay', 'Get-LangLabel', 'Get-LangKey', 'Get-Val', 'Set-Val', 'Read-Form', 'Get-BaseVal', 'Get-HelpHint', 'T', 'TL',
         'Initialize-LauncherLanguage', 'Get-LinkedFrameGen', 'Resolve-AmdNrQuick', 'Invoke-RowChanged', 'Get-LensEffectsIssue', 'Update-LensEffectsView',
         'Update-ShaderOptimizerView', 'Update-NoExcuseView', 'Reset-Tab') { . (New-Piece (Find-Function $name).Extent.Text) }
 
-$data = 'Defaults', 'Star', 'LinkedUw', 'LinkedFov', 'LinkedSharpening', 'FlareChoices', 'gainSteps', 'LangShow', 'help', 'uiThemes'
+$data = 'QualityLevels', 'QualityRows', 'UnreadRows', 'Defaults', 'Star', 'LinkedUw', 'LinkedFov', 'LinkedSharpening', 'FlareChoices', 'gainSteps', 'LangShow', 'help', 'uiThemes'
 # Not the loops over them: they only fill in texts.
 function Test-Looped($node) {
     for ($p = $node.Parent; $p; $p = $p.Parent) { if ($p -is [Management.Automation.Language.ForEachStatementAst]) { return $true } }

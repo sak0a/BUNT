@@ -2,8 +2,9 @@
 // launcher: up and down change the value while it is closed; Enter, Space, F4 or Alt with an arrow open it.
 import { h, newId, pageScale, setAttributes } from "../dom.ts";
 import { icon } from "../icons/index.ts";
-import { choiceText } from "../state/i18n.ts";
+import { choiceText, t } from "../state/i18n.ts";
 import { choiceWith, type Stands } from "../state/profile.ts";
+import { isConsole } from "../state/values.ts";
 import { place } from "./place.ts";
 import type { Control, ControlOptions } from "./types.ts";
 
@@ -67,6 +68,7 @@ export function combo({ key, choices: first, labelledBy, describedBy, deliberate
           onclick: () => choose(i),
         },
         choiceWith(key, choice, stands),
+        isConsole(key, choice) && h("span", { class: "console-sign", attrs: { title: t("quality.consoleHas") } }, icon("E7FC", 12)),
       );
       popup!.append(option);
     });

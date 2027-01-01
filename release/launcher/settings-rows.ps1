@@ -121,6 +121,13 @@ function Add-RowControl($rec, $el) {
     $el.VerticalAlignment = 'Center'
     [void]$rec.Grid.Children.Add((Set-Cell $el 1))
 }
+# The choice that is saved as Profile, in a word that says who picks: the quality level, or BUNT for this PC. A row that
+# has Auto besides calls it By card. The other languages keep the word their help texts use.
+function Get-ProfileWord([string]$key) {
+    if ($s.Language -ne 'English') { return (TL 'opt.Profile' 'Profile') }
+    if ($QualityRows.Contains($key)) { return 'By level' }
+    if ($choices[$key] -contains 'Auto') { 'By card' } else { 'Auto' }
+}
 function Get-OptDisplay([string]$key, [string]$v) {
     if ($key -eq 'Language') { return (Get-LangLabel $v) }
     if ($key -eq 'Theme') { return $v }
@@ -129,8 +136,10 @@ function Get-OptDisplay([string]$key, [string]$v) {
     }
     if ($key -eq 'AmdNrQuickNr' -and $v -eq 'On') { return 'AMD-NR' }
     if ($key -eq 'AmdNrQuickNr' -and $v -eq 'Native Mochi') { return (T 'nr.native') }
+    if ($v -eq 'Profile') { return (Get-ProfileWord $key) }
     # Option values already contain the English labels, including any star.
-    if ($s.Language -eq 'English') { return $v }
+    # The levels are the engine's own words: low, medium, high.
+    if ($s.Language -eq 'English') { return $(if ($v -cmatch '^[a-z]{2,6}$') { $v.Substring(0, 1).ToUpperInvariant() + $v.Substring(1) } else { $v }) }
     $hasStar = ($v.Length -gt 0 -and $v.StartsWith($Star))
     $plain = if ($hasStar) { $v.Substring($Star.Length) } else { $v }
     $shown = TL ('opt.' + $plain) $plain
@@ -138,6 +147,7 @@ function Get-OptDisplay([string]$key, [string]$v) {
     $shown
 }
 function Add-Choice($sec, [string]$label, [string]$key, $items, [switch]$Combo, [switch]$Swatch) {
+    if ($key -in $UnreadRows) { return }
     $rec = New-UiRow $sec $label $key 'choice'
     $rec.Combo = [bool]$Combo; $rec.Swatch = [bool]$Swatch
     $choices[$key] = [string[]]$items
@@ -212,7 +222,7 @@ function Get-SliderText($key, $v) {
         return ([string]$v + [char]0xD7)
     }
     if ($v -eq 'Profile' -and $key -eq 'D_lens_flare_intensity') { return '100%' }
-    if ($v -eq 'Profile') { return (TL 'opt.Profile' 'Profile') }
+    if ($v -eq 'Profile') { return (Get-ProfileWord $key) }
     if ($v -eq 'off') { return (TL 'ui.sliderOff' '0% (Off)') }
     $d = 0.0
     if (-not [double]::TryParse([string]$v, [Globalization.NumberStyles]::Float, [Globalization.CultureInfo]::InvariantCulture, [ref]$d)) { return [string]$v }
@@ -232,7 +242,7 @@ function New-SliderControl($rec) {
     $g = New-Grid @('Auto', '*', '84'); $g.Width = $script:uiCtlW
     $pb = New-Btn 'Profile' 'Pill'; $pb.Tag = $key; $pb.Margin = '0,0,14,0'
     if ($items -notcontains 'Profile') { $pb.Visibility = 'Collapsed' }
-    Reg-T $pb.Label 'opt.Profile' 'Profile'
+    Reg-T $pb.Label 'opt.Profile' (Get-ProfileWord $key)
     $pb.Add_Click({
         $r = $script:uiRows[[string]$this.Tag]
         # Gamepad confirm also invokes this action on a slider without a Profile button.

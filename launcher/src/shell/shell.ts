@@ -83,11 +83,14 @@ export function openShell(host: HTMLElement, { bridge, frame, settings, facts, j
     preview: bridge.preview,
     toast: messages.show,
     edit: (changes) => settings.edit(changes),
-    show: (key) => {
+    show: (key, at) => {
       if (query) bar.clear();
+      // On the open page this only goes to its part.
+      const stays = !query && at !== undefined && page === key && view?.reveal;
       query = "";
       page = key;
-      draw();
+      if (!stays) draw();
+      if (at !== undefined) view?.reveal?.(at);
     },
     describe: (key) => help.show(key),
     open: (item) =>
@@ -177,7 +180,7 @@ export function openShell(host: HTMLElement, { bridge, frame, settings, facts, j
         const at = schema.pages.findIndex((p) => p.key === page);
         app.show(schema.pages[(at + by + schema.pages.length) % schema.pages.length]!.key);
       },
-      show: app.show,
+      show: (key) => app.show(key),
       plainTheme: () => void resetLook(app),
     },
     signal,

@@ -132,7 +132,7 @@ impl Draft<'_> {
             ("volumetrics_quality", "low"),
             ("directional_shadow_quality", "low"),
         ] {
-            if self.s.is(&format!("D_{key}"), "Profile") {
+            if !self.leveled && self.s.is(&format!("D_{key}"), "Profile") {
                 self.game.set(key, value);
             }
         }
@@ -157,7 +157,8 @@ impl Draft<'_> {
             // The draw distance has scaled this one.
             let scaled =
                 key == "lod_scale" && super::picture::percent(self.s.get("DrawDistance")) != 100;
-            if (pick.is_empty() || pick.eq_ignore_ascii_case("Profile")) && !scaled {
+            let free = !self.leveled && (pick.is_empty() || pick.eq_ignore_ascii_case("Profile"));
+            if free && !scaled {
                 self.game.set(key, value);
             }
         }
@@ -228,6 +229,7 @@ impl Draft<'_> {
         let eligible = self.pro
             && asked.is_none_or(|own| own == "1")
             && !self.low
+            && !is_one_of(s.get("Quality"), &["Low", "Medium"])
             && !self.options.irradiance_limit
             && !s.on("GenericProfile")
             && !self.run.is_bench()
@@ -241,7 +243,7 @@ impl Draft<'_> {
             && !is_match!(r"(?i)\bLaptop\b|\bRX\s*\d{4}\s*[MS]\b", &card.gpu)
             && !is_low_end(card, s);
         self.e.set("JAXE_PRO_DETAIL", i32::from(eligible));
-        if !eligible {
+        if !eligible || self.leveled {
             return;
         }
         for key in ["volumetrics_quality", "texture_streaming_quality"] {

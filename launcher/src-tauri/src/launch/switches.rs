@@ -6,7 +6,7 @@ use crate::hardware::Gen;
 
 use super::plan::{Draft, is_number, starts_with, text};
 use super::policy::{is_mesh_guard_gpu, is_one_of, set_upload};
-use super::{Run, links, profile};
+use super::{Run, links, profile, quality};
 
 impl Draft<'_> {
     pub fn window_and_input(&mut self) {
@@ -257,7 +257,8 @@ impl Draft<'_> {
     pub fn frame_rates(&mut self) {
         let (s, e) = (&self.s, &mut self.e);
         // The title's anisotropic samplers at this level at least, and with "all textures" the others too.
-        let filter = s.get("Anisotropy").to_ascii_lowercase();
+        let level = quality::pick(s, "Anisotropy").filter(|_| s.is("Anisotropy", "Profile"));
+        let filter = level.unwrap_or(s.get("Anisotropy")).to_ascii_lowercase();
         let level = filter.split('x').next().unwrap_or_default();
         if filter.contains('x') && is_number(level) {
             e.set("JAXE_ANISOTROPY", level);

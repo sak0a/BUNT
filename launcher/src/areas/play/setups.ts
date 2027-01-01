@@ -36,6 +36,7 @@ function setupRow(app: App, slot: number): View {
   const plain = `${t("slot.word")} ${slot}`;
   const title = h("span", { class: "play-setup-name" });
   const state = h("div", { class: "item-about" });
+  const line = h("div", { class: "play-setup-line" });
   let setup: Setup | undefined;
   const change = () => setup?.full && app.settings.editable && void rename(app, slot, setup.name ?? "");
   const edit = button({ glyph: "E70F", label: t("slot.rename"), look: "ghost", class: "square play-edit", click: change });
@@ -60,7 +61,7 @@ function setupRow(app: App, slot: number): View {
         change();
       },
     },
-    h("div", { class: "item-text" }, h("div", { class: "item-title", ondblclick: change }, title, edit), state),
+    h("div", { class: "item-text" }, h("div", { class: "item-title", ondblclick: change }, title, edit), line, state),
     h("div", { class: "action-row" }, load, save),
   );
 
@@ -73,6 +74,8 @@ function setupRow(app: App, slot: number): View {
       title.textContent = name;
       setTip(title, full ? `${name}\n${t("slot.hint")}` : undefined);
       state.textContent = setup ? setupState(full, setup.saved) : "";
+      line.textContent = setup?.line ?? "";
+      line.hidden = !full;
       setTip(state, full ? setup!.profile : undefined);
       element.classList.toggle("empty", !full);
       edit.hidden = !full;

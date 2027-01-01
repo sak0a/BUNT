@@ -6,6 +6,7 @@ import type { View } from "../../pages/row.ts";
 import { allCards, type Card } from "../../state/entries.ts";
 import { t } from "../../state/i18n.ts";
 import { hardwareCard } from "../hardware/card.ts";
+import { qualityCard } from "../quality/card.ts";
 import { componentView, tileName } from "./components.ts";
 import { everydaySection } from "./everyday.ts";
 import { folderCard } from "./folder.ts";
@@ -81,6 +82,7 @@ export function widgets(app: App, grid: Grid) {
       default: throw new Error("Missing component definition");
       case "banner": return banner(app, phase, tile, missing);
       case "session": return sessionCard(app, fieldsOf(tile));
+      case "quality": return qualityCard(app, "play");
       case "everyday": return everydaySection(app, fieldsOf(tile));
       case "folder": return folderCard(app);
       case "hardware": return hardwareCard(app);

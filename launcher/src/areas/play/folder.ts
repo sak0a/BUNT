@@ -20,7 +20,7 @@ interface Looks {
 function looks(app: App, ok: boolean): Looks {
   const { game, gameFolder } = app.facts.known;
   if (game?.running) return { glyph: "E7FC", tone: "accent", title: t("ui.runTitle"), text: t("ui.runSub", clock(game.since ?? Date.now())) };
-  if (ok) return { glyph: "E73E", tone: "good", title: t("ui.ready"), text: t("ui.readySub", gameFolder!.exe) };
+  if (ok) return { glyph: "E73E", tone: "good", title: t("ui.ready"), text: t("play.readySub", gameFolder!.exe) };
   return { glyph: "E8B7", tone: "accent", title: t("ui.setup"), text: t("ui.setupSub") };
 }
 

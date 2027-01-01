@@ -36,33 +36,54 @@ pub fn places() -> impl Iterator<Item = Place<'static>> {
     window_places().chain([at_play])
 }
 
-/// Match the UI regrouping in src/state/schema.ts without changing the generated PowerShell schema.
+/// Where the window has the rows: `schema/window.json`, which src/state/schema.ts reads too. The pages it names come
+/// first in its sections, then what it leaves as the PowerShell launcher has it.
 pub(super) fn window_places() -> impl ExactSizeIterator<Item = Place<'static>> {
     static ROWS: std::sync::LazyLock<Vec<Place<'static>>> = std::sync::LazyLock::new(|| {
-        let mut rows: Vec<_> = schema().places().collect();
-        for row in &mut rows {
-            if matches!(row.key, "Theme" | "Language" | "UiScale" | "AutoHideHelp") {
-                row.page = "Customization";
-                row.section = "Appearance";
+        let window = crate::schema::window();
+        let mut rows: Vec<Option<Place>> = schema().places().map(Some).collect();
+        let mut placed = vec![];
+        for page in &window.pages {
+            for section in &page.sections {
+                let wanted = |row: &Place, key: Option<&String>| match key {
+                    Some(key) => row.key == key,
+                    None => row.page == page.key && row.section == section.title,
+                };
+                // A section without rows is as it was, less what went elsewhere.
+                let keys: Vec<Option<&String>> = match &section.rows {
+                    Some(keys) => keys.iter().map(Some).collect(),
+                    None => vec![None],
+                };
+                for key in keys {
+                    for slot in &mut rows {
+                        if let Some(row) = slot.take_if(|row| wanted(row, key)) {
+                            placed.push(Place {
+                                page: &page.key,
+                                section: &section.title,
+                                ..row
+                            });
+                        }
+                    }
+                }
             }
         }
-        for (key, destination) in [
-            ("AddAutoUpdate", "Mods and content"),
-            ("CameraFov", "Camera and picture"),
-            ("Anisotropy", "Textures and world"),
-            ("D_upscaler_sharpening", "Upscaling"),
-        ] {
-            let from = rows.iter().position(|row| row.key == key).unwrap();
-            let mut row = rows.remove(from);
-            let to = rows
-                .iter()
-                .rposition(|other| other.section == destination)
-                .unwrap();
-            row.page = rows[to].page;
-            row.section = destination;
-            rows.insert(to + 1, row);
-        }
-        rows
+        // A row nobody placed yet must not get lost.
+        let home = |row: Place<'static>| match window.gone.iter().any(|page| page == row.page) {
+            true => Place {
+                page: "Graphics",
+                ..row
+            },
+            false => row,
+        };
+        let mut all: Vec<Place> = placed;
+        all.extend(rows.into_iter().flatten().map(home));
+        // In the order of the sidebar, where the page for looks stands before the one for the system.
+        let mut pages: Vec<&str> = schema().places().map(|place| place.page).collect();
+        pages.dedup();
+        let system = pages.iter().position(|page| *page == "System");
+        pages.insert(system.unwrap_or(pages.len()), "Customization");
+        all.sort_by_key(|row| pages.iter().position(|page| *page == row.page));
+        all
     });
     ROWS.iter().copied()
 }

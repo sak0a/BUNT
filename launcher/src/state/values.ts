@@ -1,7 +1,7 @@
 // How saved values relate to what a row shows and offers: the rules of Set-Val, Read-Form, Get-BaseVal and Show-Tier
 // in release/jaxe.ps1.
 import places from "../../schema/places.json" with { type: "json" };
-import { defaults, schema, type Row } from "./schema.ts";
+import { defaults, rows, schema, type Row } from "./schema.ts";
 import { standIns } from "./upscalers.ts";
 
 export type Values = Readonly<Record<string, string>>;
@@ -9,6 +9,12 @@ export type Changes = Record<string, string>;
 
 export const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 export const withoutStar = (value: string) => value.replace(/^★\s*/, "");
+
+/** Whether a choice of a row is what the game sets itself on a Series X: $QualityRows. */
+export const isConsole = (key: string, choice: string): boolean => {
+  const own = schema.quality.rows.find((row) => row.key === key)?.console;
+  return !!own && same(withoutStar(choice), own);
+};
 
 /** Whether a setting that is On or Off is on. Someone may have typed "on" into the file. */
 export const isOn = (values: Values, key: string) => same(values[key] ?? "", "On");
@@ -73,6 +79,8 @@ function linkedFrameGen(key: string, choice: string): string {
   return same(choice, "FSR-FG 2x") ? "FSR 2x" : "Off";
 }
 
+const rowOf = (key: string): Row | undefined => rows.get(key)?.row;
+
 /** The upscalers that replace the game's own TAA, so it has to be on. */
 const NEEDS_TAA = new Set(["fsr", "xess", ...standIns.keys()]);
 
@@ -90,6 +98,8 @@ export function picked(row: Row, choice: string, values: Values): Changes {
       if (same(values.FrameGen ?? defaults.FrameGen!, "Off")) return { ...own, Upscaler: "Off" };
     }
   }
+  // A level takes its rows along: picks of one's own before it would hide what it does.
+  if (row.key === "Quality") return { ...resetChanges(schema.quality.rows.flatMap(({ key }) => rowOf(key) ?? [])), ...own };
   if (row.key === "FrameGen") return { ...own, AmdNrFgMode: linkedFrameGen(row.key, choice) };
   if (row.key === "AmdNrFgMode") return { ...own, FrameGen: linkedFrameGen(row.key, choice) };
   // A runtime picked by hand would go on without the quick selector.

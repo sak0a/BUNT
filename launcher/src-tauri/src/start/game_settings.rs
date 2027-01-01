@@ -15,6 +15,7 @@ use crate::hardware::Hardware;
 use crate::ini;
 use crate::launch::policy::set_reflections;
 use crate::launch::profile::is_low_end;
+use crate::launch::quality::is_leveled;
 use crate::pairs::Pairs;
 use crate::schema::schema;
 use crate::settings::Settings;
@@ -24,9 +25,10 @@ use super::linked::{self, FLARE, SHARPENING, one_of, plain, same};
 use super::sync;
 
 /// Settings of the launcher that `launcher-wrote.ini` notes as they were when it was written.
-const PICKS: [&str; 23] = [
+const PICKS: [&str; 24] = [
     "Console",
     "Profile",
+    "Quality",
     "UpscaleQuality",
     "FsrVersion",
     "Upscaler",
@@ -125,7 +127,7 @@ pub fn resolve(
     let mut write = vec![];
     let mut kept = vec![];
     let mut reflection_changed = false;
-    let same_preset = ["Console", "Profile"].iter().all(|key| {
+    let same_preset = ["Console", "Profile", "Quality"].iter().all(|key| {
         let noted = wrote.get(&format!("pick_{key}"));
         noted.is_none_or(|value| match value {
             // `Profile` had it once, for what is Auto now.
@@ -173,14 +175,22 @@ pub fn resolve(
             && some.is_some()
             && changed
             && one_of(k, &NO_CONTROL)
+            // A change beside the preset's own value goes to the Detail page below.
+            && !(own && same(game.get(k), was))
         {
             game.remove(k);
             continue;
         }
 
         let mut take = was.is_some() && changed && same(game.get(k), was);
-        // These F10 settings have no corresponding Detail control.
-        if let Some(value) = some.filter(|_| take && !rules.fixed && same_preset)
+        // F10 has more steps of these than the Detail page. The others go there as from every row.
+        let listed = |value: &str| {
+            let list = choices(&pick, rules.window);
+            own && list
+                .iter()
+                .any(|choice| same(Some(plain(choice)), Some(value)))
+        };
+        if let Some(value) = some.filter(|v| take && !rules.fixed && same_preset && !listed(v))
             && match k {
                 "tex_lod_scale_global" => one_of(
                     value,
@@ -302,7 +312,7 @@ pub fn resolve(
         reflection_changed = true;
     }
     if reflection_changed && game.contains("full_size_reflections") {
-        let low = !pro && is_low_end(rules.hardware, &settings);
+        let low = !pro && !is_leveled(&settings) && is_low_end(rules.hardware, &settings);
         set_reflections(&mut game, &settings, low);
     }
     for (k, exists) in write {
@@ -357,7 +367,9 @@ fn note(
     before: &Pairs,
     unsaved: &[&str],
 ) -> String {
-    let Resolved { game, kept, .. } = resolved;
+    let Resolved {
+        game, kept, taken, ..
+    } = resolved;
     let mut lines = vec![];
     let pick = |key: &str| format!("pick_{key}={}", settings.get(key));
     if game.contains(FLARES) {
@@ -370,7 +382,10 @@ fn note(
     }
     // Keep the preset in the stamp so the same F10 edit survives subsequent starts.
     lines.extend(game.iter().map(|(k, value)| {
-        let of_preset = one_of(k, &["tex_lod_scale_global", "local_shadow_quality"]);
+        let of_preset = one_of(k, &["tex_lod_scale_global", "local_shadow_quality"])
+            && !taken
+                .iter()
+                .any(|(key, _)| key.strip_prefix("D_") == Some(k));
         let v = match of_preset || kept.iter().any(|key| key == k) {
             true => preset.get(k).map(plain).unwrap_or(value),
             false => value,

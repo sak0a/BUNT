@@ -1,0 +1,57 @@
+{
+  "about": "Where the window has the rows of schema/settings.json: read by src/state/schema.ts and src-tauri/src/mcp/tools/settings.rs. A section without rows is as the PowerShell launcher has it.",
+  "gone": ["Detail", "Frame generation"],
+  "pages": [
+    {
+      "key": "Graphics",
+      "sections": [
+        { "part": "Quality", "title": "Quality", "rows": ["Quality"] },
+        { "part": "Display", "title": "Display", "rows": ["Resolution", "Window", "CameraFov", "Hdr", "HdrPaperWhite", "VSync"] },
+        { "part": "Display", "title": "Frame rate", "rows": ["FrameRate", "PauseFps", "LoadingFps", "BackgroundFps"] },
+        { "part": "Upscaling", "title": "Upscaling", "rows": ["Upscaler", "NoExcuseMode", "UpscaleQuality", "FsrVersion", "Taa", "D_upscaler_sharpening"] },
+        { "part": "Upscaling", "title": "Frame generation", "rows": ["FrameGen", "FsrFgPacing", "AntiLag"] },
+        { "part": "Detail", "title": "Textures and world", "rows": ["D_texture_detail", "D_texture_streaming_quality", "D_tex_lod_scale_global", "Anisotropy", "D_lod_scale", "DrawDistance", "D_grass_lod", "D_small_cull_threshold"] },
+        { "part": "Detail", "title": "Lighting and shadows", "rows": ["D_directional_shadow_quality", "D_local_shadow_quality", "ShadowDistance", "ShadowCascades", "D_rt_directional_shadows", "D_rt_dynamic_shadows", "D_reflection_quality", "D_full_size_water", "D_full_size_glass", "D_global_illumination_quality"] },
+        { "part": "Detail", "title": "Effects", "rows": ["D_volumetrics_quality", "D_particle_quality", "D_hair_gpu_memory_budget", "WeatherFix", "RainFix"] },
+        { "part": "Detail", "title": "Streets", "rows": ["CrowdDensity", "TrafficDensity", "FastSimulation"] },
+        { "part": "Detail", "title": "Camera and picture", "rows": ["D_motion_blur", "Vignette", "DepthOfField", "HeatHaze", "SpeckleFilter", "D_exposure"] },
+        { "part": "Detail", "title": "Lighting & effects", "rows": ["LensEffects", "D_lens_flare_intensity", "StarburstStrength", "GhostStrength", "LensBloom", "LensPrecision", "LensExposure"] },
+        { "part": "Expert", "title": "Console and profiles", "rows": ["Console", "ProfileRules", "LegacyGpu", "GenericProfile"] },
+        { "part": "Expert", "title": "Memory and stability", "rows": ["MemoryManagement", "StreamBudget", "UploadMode", "UploadReserve", "DirectObjects", "DirectPieces", "CrashFix", "MeshGuard", "Engine"] },
+        { "part": "Expert", "title": "Shaders", "rows": ["Compile", "CompileThreads", "ShaderOptimizer", "WaveWidth"] },
+        { "part": "Expert", "title": "Experiments", "rows": ["D_screen_lighting"] }
+      ]
+    },
+    {
+      "key": "Neural",
+      "sections": [
+        { "title": "Quick setup" },
+        { "title": "Neural rendering: picture" },
+        { "title": "Neural rendering: protection and speed" },
+        { "title": "AMD-NR multi-frame generation (XeSS 2x-6x / FSR 2x)", "rows": ["AmdNrFgMode", "AmdNrDynamicMfg", "AmdNrMfgTargetFps", "AmdNrFgPacing"] },
+        { "title": "Extras: FSR 4 Fast, lighting and look" },
+        { "title": "Setup: AMD-NR suite, menu key and proxy" }
+      ]
+    },
+    {
+      "key": "Mods",
+      "sections": [
+        { "title": "Mods and content", "rows": ["ModMenu", "Kerosene", "KeroseneChannel", "Multiplayer", "Mods", "Ultimate", "FixOwnOpti", "AddAutoUpdate"] },
+        { "title": "Community mods" }
+      ]
+    },
+    {
+      "key": "Customization",
+      "sections": [{ "title": "Appearance", "rows": ["Theme", "Language", "UiScale", "AutoHideHelp"] }]
+    },
+    {
+      "key": "System",
+      "sections": [
+        { "title": "Launcher" },
+        { "title": "Overlay and intro", "rows": ["Overlay", "OverlayCorner", "Intro"] },
+        { "title": "Legacy hardware and low memory" },
+        { "title": "Diagnostics" }
+      ]
+    }
+  ]
+}

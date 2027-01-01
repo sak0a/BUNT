@@ -8,7 +8,7 @@ if ($errors) { throw $errors[0] }
 foreach ($node in $ast.EndBlock.Statements) {
     if ($node -is [Management.Automation.Language.FunctionDefinitionAst] -or
         ($node -is [Management.Automation.Language.AssignmentStatementAst] -and
-            $node.Left.Extent.Text -match '^\$(Defaults|Linked\w+|GameKeys|HighGame|LowGame|UltraGame|SeriesProfiles|FlareChoices)$')) {
+            $node.Left.Extent.Text -match '^\$(Defaults|Linked\w+|GameKeys|HighGame|LowGame|Quality\w+|SeriesProfiles|FlareChoices)$')) {
         . ([scriptblock]::Create($node.Extent.Text))
     }
 }

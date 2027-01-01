@@ -212,3 +212,10 @@
 .result-page .icon {
   margin-right: var(--s10);
 }
+
+.result-jump {
+  min-height: 28px;
+  margin-left: auto;
+  padding-block: 2px;
+  color: var(--muted);
+}

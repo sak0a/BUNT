@@ -10,6 +10,7 @@ import launch from "./launch.json" with { type: "json" };
 import mcp from "./mcp.json" with { type: "json" };
 import neural from "./neural.json" with { type: "json" };
 import play from "./play.json" with { type: "json" };
+import quality from "./quality.json" with { type: "json" };
 import reports from "./reports.json" with { type: "json" };
 import saves from "./saves.json" with { type: "json" };
 import shaders from "./shaders.json" with { type: "json" };
@@ -38,4 +39,5 @@ export const strings: Readonly<Record<string, string>> = {
   ...themes,
   ...backdrops,
   ...mcp,
+  ...quality,
 };

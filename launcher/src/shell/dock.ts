@@ -65,9 +65,13 @@ export function dock(app: App, job: HTMLElement, signal: AbortSignal) {
     }
     const all = launch?.summary ?? "";
     const [start = "", rest = ""] = all.split(/\s+\|\s+(.*)/s);
+    // First what the player chose and compares with others, then the card and the rest without saying it again.
+    const { headline = "" } = launch ?? {};
+    const [, ...chosen] = headline.split(" · ");
+    const about = [start.trim(), rest.replace(`, ${chosen.join(", ")}`, "").trim()].filter(Boolean).join(" · ");
     if (running) title.textContent = `${t("ui.runTitle")}  ·  ${since(game!.since ?? Date.now())}`;
-    else title.textContent = start.trim() || t(ready ? "ui.ready" : "ui.setup");
-    summary.textContent = running ? all : rest.trim();
+    else title.textContent = headline || t(ready ? "ui.ready" : "ui.setup");
+    summary.textContent = running && headline ? `${headline} · ${about}` : about;
     // What is set here counts for the next start.
     setTip(text, running ? `${t("ui.runSub", started(game!.since))}\n\n${all}`.trim() : all);
 

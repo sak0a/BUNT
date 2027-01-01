@@ -71,6 +71,7 @@ impl Settings {
                 "Quality",
             ),
             ("FlickerProtection", &["Auto", "Off", "Aggressive"], "Auto"),
+            ("Quality", &["Low", "Medium", "High", "Ultra"], "Auto"),
             (
                 "FastSimulation",
                 &["Work batches", "Background updates", "Combined"],

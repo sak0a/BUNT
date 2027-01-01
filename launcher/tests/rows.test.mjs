@@ -80,31 +80,23 @@ test("every pick saves the same values, also those of the rows that go with it",
   }
 });
 
-test("Reset tab follows the new setting locations and clears ultrawide sizes", () => {
+test("Reset tab gives every row the same value back, wherever the window has it, and clears ultrawide sizes", () => {
   const appearance = ["Theme", "Language", "UiScale", "AutoHideHelp"];
   assert.deepEqual(inPages("Customization").map(({ key }) => key), appearance);
-  assert.deepEqual(theirs.resets.map(({ page }) => page), schema.pages.filter(({ settings, key }) => settings && key !== "Customization").map(({ key }) => key));
+  const source = JSON.parse(readFileSync(new URL("../schema/settings.json", import.meta.url), "utf8"));
+  assert.deepEqual(theirs.resets.map(({ page }) => page), source.pages.filter(({ settings }) => settings).map(({ key }) => key));
   for (const { page, values, changes } of theirs.resets) {
     assert.notEqual(values.Ultrawide, "Off");
     // jaxe.ps1 keeps the size there, so the row still shows it after the reset.
     assert.equal("Ultrawide" in changes, false);
-    const ours = Object.entries(resetChanges(inPages(page).filter(({ kind }) => kind !== "text"))).filter(([name, value]) => values[name] !== value);
-    const real = { ...changes };
-    if (page === "Graphics") real.Ultrawide = "Off";
-    if (page === "System") {
-      const moved = Object.entries(resetChanges(inPages("Customization"))).filter(([name, value]) => values[name] !== value);
-      assert.deepEqual(Object.fromEntries(moved), Object.fromEntries(Object.entries(real).filter(([key]) => appearance.includes(key))));
-      for (const key of appearance) delete real[key];
-      assert.ok(inPages(page).some(({ key }) => key === "DiscordPresence"));
-    }
-    // These controls moved between Graphics and Detail in the Tauri window.
-    for (const [key, destination] of Object.entries({ CameraFov: "Detail", Anisotropy: "Detail", D_upscaler_sharpening: "Graphics" })) {
-      assert.equal(rows.get(key).page.key, destination);
-      if (page !== destination) delete real[key];
-      else if (values[key] !== row(key).base) real[key] = row(key).base;
-    }
-    assert.deepEqual(Object.fromEntries(ours), real, page);
+    const keys = source.pages.find(({ key }) => key === page).sections.flatMap((section) => section.rows.map(({ key }) => key));
+    const ours = Object.entries(resetChanges(keys.map(row).filter(({ kind }) => kind !== "text"))).filter(([name, value]) => values[name] !== value);
+    assert.deepEqual(Object.fromEntries(ours), { ...changes, ...(page === "Graphics" && { Ultrawide: "Off" }) }, page);
   }
+  // Each row stands in one place.
+  const all = schema.pages.flatMap((page) => page.sections.flatMap((section) => section.rows.map(({ key }) => key)));
+  const theirsAll = source.pages.flatMap((page) => page.sections.flatMap((section) => section.rows.map(({ key }) => key)));
+  assert.deepEqual(all.toSorted(), theirsAll.toSorted());
 });
 
 test("a slider goes to and from the profile the same way", () => {

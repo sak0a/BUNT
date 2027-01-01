@@ -16,7 +16,7 @@ use crate::{files, neural, saves, themes, title};
 use super::policy::{is_one_of, set_missing, set_radeon_lighting, set_stream};
 use super::support::{Card, OFF};
 use super::{BenchRun, CpuTrial, Menus, Opti, Plan, Run, Suited, Surroundings};
-use super::{cpu, engine, links, profile};
+use super::{cpu, engine, links, profile, quality};
 
 /// What is known so far. The steps are methods, in `picture.rs` and `switches.rs`.
 pub(super) struct Draft<'a> {
@@ -35,6 +35,8 @@ pub(super) struct Draft<'a> {
     pub rx_package: bool,
     /// The lighter tier.
     pub low: bool,
+    /// A quality level decides the detail in place of the card's profile.
+    pub leveled: bool,
     /// The PS5 Pro's own preset has the detail.
     pub pro: bool,
     /// A Radeon the current engine's own improvements are measured on.
@@ -91,6 +93,7 @@ pub fn plan(
         old,
         rx_package: engine::has_rx6000_package(install, hw, &s, run),
         low: profile::is_low_end(hw, &s),
+        leveled: quality::is_leveled(&s),
         pro,
         rdna: !matches!(hw.generation, Gen::Rdna1 | Gen::Polaris | Gen::Other) && !old,
         card: Card::read(adapter, &s, &extra, run, old, pro),
@@ -149,6 +152,7 @@ pub fn plan(
     let cmd = d.finish();
 
     let mut plan = Plan {
+        headline: d.headline(),
         summary: d.summary(&lighting, &cpu_policy, menus) + &d.support(),
         cmd,
         release,
@@ -170,6 +174,10 @@ pub fn plan(
     }
     if settings.wants_radv() {
         plan.summary += ", RADV not available (DX12)";
+    }
+    // The log says which level it was. Nothing for Auto, whose line is as it was before there were levels.
+    if d.leveled {
+        plan.summary += &format!(", quality {}", quality::level_text(&d.s));
     }
     Plan {
         env: d.e,
@@ -508,6 +516,7 @@ impl Draft<'_> {
         let managed = !is_one_of(self.e.text("JAXE_MEMORY_AUTO").trim(), &OFF);
         if !self.old
             && self.low
+            && !self.leveled
             && self.hw.vram_gb >= 6
             && managed
             && self.s.is("D_texture_detail", "Profile")

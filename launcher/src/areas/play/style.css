@@ -166,7 +166,7 @@
 }
 
 .home-tile[data-density="compact"] .play-everyday-rows {
-  grid-template-columns: repeat(auto-fit, minmax(min(270px, 100%), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(178px, 100%), 1fr));
 }
 
 .home-tile[data-density="compact"] .play-everyday-rows .row {
@@ -1010,3 +1010,28 @@
 
 .home-import { display: grid; gap: var(--s6); overflow-wrap: anywhere; }
 .layout-sketch [data-component] { background: color-mix(in srgb, var(--accent) 50%, transparent); }
+
+/* The folder and this PC above the settings of System. */
+.system-game {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr));
+  align-items: start;
+  gap: var(--s20);
+  margin-bottom: var(--s26);
+}
+
+.system-game > .section {
+  margin-bottom: 0;
+}
+
+.system-game > .panel {
+  grid-column: 1 / -1;
+}
+
+.play-setup-line {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: var(--f12-5);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

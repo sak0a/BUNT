@@ -7,7 +7,7 @@ use crate::settings::{DITTO, FP8, INT8, LITE, NOEXCUSE};
 use super::plan::{Draft, starts_with, text};
 use super::policy::{LOW_GLOBAL_ILLUMINATION, is_one_of, set_reflections};
 use super::profile::{display, generation};
-use super::{Opti, Suited, links};
+use super::{Opti, Suited, links, quality};
 
 /// `$GameKeys`: the settings of the game the launcher writes. F10's other graphics rows are not among them: a key written
 /// at every start would undo a pick made there.
@@ -72,6 +72,11 @@ impl Draft<'_> {
         ];
         let detail: &[(&str, &str)] = if self.low { &LOW } else { &HIGH };
         for key in GAME_KEYS {
+            if self.leveled {
+                let level = quality::pick(&self.s, &format!("D_{key}"));
+                self.game.set(key, level.unwrap_or("default"));
+                continue;
+            }
             let value = detail
                 .iter()
                 .find(|(own, _)| *own == key && (!self.pro || OWN.contains(&key)));
@@ -79,15 +84,20 @@ impl Draft<'_> {
         }
         // The engine applies both only with full size reflections and global illumination on High.
         self.game.set("full_size_glass", "off");
-        self.game.set("full_size_water", "off");
+        let level = quality::pick(&self.s, "D_full_size_water");
+        self.game.set("full_size_water", level.unwrap_or("off"));
         self.game.set("screen_lighting", "off");
         self.game.set("lens_flare_intensity", "1.0");
         if !self.pro {
             self.game.set("motion_blur", "off");
         }
         self.game.set("upscaler_sharpening", "1");
-        // Players' fix for flickering shadows on these cards, and less work for them.
-        if !self.pro && self.is_rdna2_or_3() {
+        // Players' fix for flickering shadows on these cards, and less work for them. It holds on every quality level
+        // above Low too.
+        if !self.pro
+            && self.is_rdna2_or_3()
+            && self.game.text("directional_shadow_quality") != "low"
+        {
             self.game.set("directional_shadow_quality", "medium");
         }
         for (key, value) in self.s.iter() {
@@ -98,7 +108,8 @@ impl Draft<'_> {
                 self.game.set(name, without_star(value));
             }
         }
-        set_reflections(&mut self.game, &self.s, self.low && !self.pro);
+        let low = self.low && !self.pro && !self.leveled;
+        set_reflections(&mut self.game, &self.s, low);
     }
 
     pub fn is_rdna2_or_3(&self) -> bool {
@@ -162,6 +173,9 @@ impl Draft<'_> {
         let series_x = console.eq_ignore_ascii_case("Ultra PC")
             || (self.old && console.eq_ignore_ascii_case("PS5 Pro"));
         self.console = if series_x { "Series X" } else { console }.to_owned();
+        if self.leveled && self.console.eq_ignore_ascii_case("Series S") {
+            quality::write_out(&mut self.game);
+        }
 
         let card = if self.card.lighter {
             self.adapter

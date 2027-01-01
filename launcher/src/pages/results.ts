@@ -97,13 +97,16 @@ export function resultsFor(app: App): (query: string) => View {
 }
 
 /** What was found of one page. Rows come and go with the settings, as they do on their page. */
-function group(app: App, { page, rows, cards: found, cardsFirst }: Found): View & { settings(): number; others: number } {
+function group(app: App, { page, part, rows, cards: found, cardsFirst }: Found): View & { settings(): number; others: number } {
   const own = rows.map((row) => settingRow(app, row));
   const parts = cardViews(app, page, found);
   const name = h("span");
+  // From a setting to where it stands among its like.
+  const first = rows[0]?.key;
+  const jump = first && page.settings ? button({ text: t("part.open"), glyph: "E76C", look: "ghost", class: "result-jump", click: () => app.show(page.key, first) }) : null;
   const list = h("div", { class: "card rows" }, ...own.map((view) => view.element));
   const cardElements = parts.map((view) => view.element);
-  const element = h("section", { class: "section" }, h("h2", { class: "result-page" }, icon(page.icon, 15), name), ...(cardsFirst ? [...cardElements, list] : [list, ...cardElements]));
+  const element = h("section", { class: "section" }, h("h2", { class: "result-page" }, icon(page.icon, 15), name, jump), ...(cardsFirst ? [...cardElements, list] : [list, ...cardElements]));
   const views = [...own, ...parts];
   // The keys of an action are changed right here too, like a setting.
   const live = page.key === "Controls" ? found.filter(({ id }) => id.startsWith("Controls/")).length : 0;
@@ -117,7 +120,7 @@ function group(app: App, { page, rows, cards: found, cardsFirst }: Found): View 
       const count = settings();
       list.hidden = !count;
       element.hidden = !(count + found.length);
-      name.textContent = `${pageName(page)}   ${count + found.length}`;
+      name.textContent = `${pageName(page)}${part ? ` · ${t(`part.${part}`)}` : ""}   ${count + found.length}`;
     },
     close: () => views.forEach((view) => view.close?.()),
   };

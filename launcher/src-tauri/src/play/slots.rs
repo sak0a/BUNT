@@ -12,7 +12,9 @@ use crate::actions::{Refusal, Reply, reply};
 use crate::addons;
 use crate::ctx::Ctx;
 use crate::files;
+use crate::ini::Document;
 use crate::launch::profile::SERIES;
+use crate::launch::quality::settings_line;
 use crate::neural::gone;
 use crate::schema::{schema, user_switches};
 use crate::settings::{OF_THIS_PC, Settings, exact, retired};
@@ -39,6 +41,8 @@ struct Setup {
     saved: Option<String>,
     /// The profile it was saved with.
     profile: String,
+    /// Level, size, upscaler and frame rate, `Get-SettingsLine`.
+    line: String,
 }
 
 pub fn number(slot: u8) -> Result<u8, Refusal> {
@@ -111,7 +115,7 @@ fn full(slots: &Map<String, Value>, slot: u8) -> Option<Full<'_>> {
 }
 
 fn setup(slots: &Map<String, Value>, slot: u8) -> Setup {
-    let Some(Full { own, .. }) = full(slots, slot) else {
+    let Some(Full { own, settings }) = full(slots, slot) else {
         return Setup::default();
     };
     let saved = plain(get(own, "Saved"));
@@ -121,7 +125,17 @@ fn setup(slots: &Map<String, Value>, slot: u8) -> Setup {
         name: Some(plain(get(own, "Name"))).filter(|name| !name.is_empty()),
         saved: time.map(|time| time.format(TIME).to_string()),
         profile: plain(get(own, "Profile")),
+        line: settings_line(&kept(settings)),
     }
+}
+
+/// The settings a setup holds, without what it does not say.
+fn kept(settings: &Map<String, Value>) -> Settings {
+    let mut all = Settings::read(&Document::default());
+    for (key, _) in &schema().defaults {
+        all.set(key, &plain(get(settings, key)));
+    }
+    all
 }
 
 /// `Update-SlotButtons`.
@@ -305,6 +319,7 @@ fn changes(
             // Setups from before these settings must not take over a trial of the player's, or the newer rules.
             ("ShaderOptimizer", None) => Some(default(key).to_owned()),
             ("ProfileRules", None) => Some("Classic".to_owned()),
+            ("Quality", None) => Some("Auto".to_owned()),
             ("StreamBudget", None) => value.as_deref().and_then(megabytes),
             _ => choice.map(str::to_owned),
         };

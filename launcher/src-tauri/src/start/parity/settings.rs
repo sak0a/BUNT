@@ -135,7 +135,11 @@ fn left(dice: &mut Dice) -> Left {
         }
     }
     settings.set("AmdNrFgMode", dice.one(&["Off", "XeFG 3x", "XeFG 4x"]));
-    for (key, value) in [("Console", "PS5 Pro"), ("ProfileRules", "Classic")] {
+    for (key, value) in [
+        ("Console", "PS5 Pro"),
+        ("ProfileRules", "Classic"),
+        ("Quality", "High"),
+    ] {
         if dice.chance(30) {
             settings.set(key, value);
         }
@@ -145,6 +149,9 @@ fn left(dice: &mut Dice) -> Left {
     }
     if dice.chance(25) {
         wrote.push("pick_Profile=Low".to_owned());
+    }
+    if dice.chance(25) {
+        wrote.push("pick_Quality=Ultra".to_owned());
     }
     for line in [
         "; a note",

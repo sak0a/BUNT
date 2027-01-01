@@ -260,6 +260,27 @@ fn named_settings_go_back_to_their_defaults_and_others_stay() {
 }
 
 #[test]
+fn a_quality_level_takes_its_rows_along_and_a_row_named_beside_it_stays() {
+    let test = install(
+        "mcp-level",
+        "D_lod_scale=0.5\r\nAnisotropy=8x\r\nFrameRate=90\r\n",
+    );
+    change(&test, &[("D_grass_lod", "1.5"), ("Quality", "High")]).unwrap();
+    let settings = test.settings();
+    let keys = [
+        "Quality",
+        "D_grass_lod",
+        "D_lod_scale",
+        "Anisotropy",
+        "FrameRate",
+    ];
+    assert_eq!(
+        keys.map(|key| settings.get(key)),
+        ["High", "1.5", "Profile", "Profile", "90"]
+    );
+}
+
+#[test]
 fn settings_are_found_by_page_words_and_change() {
     let test = install("mcp-list", "Upscaler=XeSS\r\n");
     let list = |arguments: Value| {
@@ -272,15 +293,15 @@ fn settings_are_found_by_page_words_and_change() {
         keys.collect::<Vec<_>>()
     };
     let all = list(json!({}));
-    assert_eq!(all.len(), 166);
+    assert_eq!(all.len(), 169);
     assert!(all.iter().any(|key| key == "AddProne"));
     assert!(list(json!({ "search": "Spotify" })).is_empty());
     call(&test, "get_setting", json!({ "key": "AddSpotify" })).unwrap_err();
     change(&test, &[("AddSpotify", "On")]).unwrap_err();
-    assert_eq!(
-        list(json!({ "page": "play" })),
-        ["LegacyGpu", "CheckUpdatesOnPlay"]
-    );
+    assert_eq!(list(json!({ "page": "play" })), ["CheckUpdatesOnPlay"]);
+    // The page that the window does not have any more.
+    call(&test, "list_settings", json!({ "page": "Detail" })).unwrap_err();
+    assert!(list(json!({ "page": "Graphics" })).contains(&"D_lod_scale".to_owned()));
     assert_eq!(list(json!({ "page": "Controls" })).len(), 3);
     assert!(list(json!({ "search": "DLSS5" })).contains(&"AmdNrQuickNr".to_owned()));
     for name in ["DittoSR", "NoExcuse", "FP8 Exact"] {
