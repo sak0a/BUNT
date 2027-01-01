@@ -6253,15 +6253,24 @@ impl State {
 
     /// Behind a dispatch that may have halved the picture for the title's bloom.
     fn glow_of_lamps(&mut self, list: &HostList, p: &HostPipeline, groups: [u32; 3]) {
-        if !crate::lamp_trace::active() {
+        let steady = crate::steady_glow::wanted();
+        if !steady && !crate::lamp_trace::active() {
             return;
         }
         let Some(stage) = p.stages.first() else { return };
+        let Some(of) = crate::steady_glow::halves(&stage.shader.hash) else { return };
         let Some(&Root::Table(table)) = self.compute.get(1) else { return };
         let t = stage.translated();
-        if stage.shader.hash == crate::lamp_trace::VISIBLE_BLOOM
-            && let Some(taken) = crate::lamp_trace::capture(list, t.replaced, &t.used, table, groups)
-        {
+        let taken = (stage.shader.hash == crate::lamp_trace::VISIBLE_BLOOM && crate::lamp_trace::active())
+            .then(|| crate::lamp_trace::capture(list, t.replaced, &t.used, table, groups))
+            .flatten();
+        if let Some(taken) = taken.as_ref().filter(|_| steady) {
+            taken.before(list);
+        }
+        if steady && crate::steady_glow::halved(list, of, table, &t.used) {
+            self.after_foreign(list);
+        }
+        if let Some(taken) = taken {
             taken.glow(list);
         }
     }

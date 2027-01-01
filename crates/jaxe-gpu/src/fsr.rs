@@ -963,6 +963,10 @@ pub(crate) fn dispatch(ctx: &Context, ctx_flags: u32, desc: *const u8, title_lis
                 if let Some(pass) = &runtime.highlights {
                     pass.record(list, output, d.upscale);
                 }
+                if let Some(motion) = host[2] {
+                    let drawn = if ctx_flags & DISPLAY_RESOLUTION_MV != 0 { d.upscale } else { d.render };
+                    crate::steady_glow::upscaled(list, output, motion, d.upscale, drawn, d.vectors_scale, d.reset != 0);
+                }
                 crate::lighting_probe::output(list, output, d.upscale);
             }
         } else {

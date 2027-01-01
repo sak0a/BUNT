@@ -15,6 +15,7 @@ This list has what BUNT added on top of Jaxe. Every project in the first table i
 | Tequila | recompdev | Whole numbers for ray records, sizes of texture heaps (off), where the blurs by hand round to halves | Order of far windows, small shared heaps, heaps made outside a lock |
 | Darner | TrustNo1, trustno1-coder | Light grid edges, power of zero, tile balance, end of an upload job (off), script lists | Joined submissions (off) |
 | Coroq | InternalEXE and contributors | Glass under water (off), reflections, eight programs by hand, seven of them on for an RX 9000: filter of the light probes, shadows of the lamps, reflections over time, blur behind see-through surfaces, light of what the probes' rays hit | Upload heaps that stay, locks of 128 bytes (off) |
+| hustler-amd | Macko, Qempie | Why the glow of lamps pulses with FSR, and how to keep it steady (off) | |
 | hustler-amd-steady | kratos78230 | Changed entries of the card's table (off), used part of buffers (off) | Ray tracing heaps made ahead (off) |
 | LNX-xsp | its authors, Linox IDK | How a stack is read in a freeze, two game guards | Placed rows without waiting, the water's edges among the render targets that get memory of their own |
 | GimzzyLarp | gimzzy, Ibn-batutta, crsN | Wait for the window culling pipeline, game guards | |

@@ -173,6 +173,7 @@ pub mod overlay;
 mod pickwatch;
 mod paging;
 mod fog;
+mod steady_glow;
 pub use fog::{default_fog_percent, enable_fine_fog};
 mod phone;
 pub mod pipeline;

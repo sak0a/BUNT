@@ -122,6 +122,7 @@ fn clipboard_request_records_unmodified_scene_glow_and_display() {
         D3D12_RESOURCE_STATE_COPY_SOURCE,
     );
     let taken = take(&list, &src, &glow, [37, 14, 1]).unwrap();
+    taken.before(&list);
     taken.glow(&list);
     let image = screen().unwrap().display(&list.list, &back).unwrap();
     assert!(screen().is_none());
@@ -134,6 +135,7 @@ fn clipboard_request_records_unmodified_scene_glow_and_display() {
     let deadline = Instant::now() + Duration::from_secs(8);
     for (stage, bytes, value) in [
         ("source-67-1024x384", WIDTH * HEIGHT * 4, 0x83),
+        ("before-26-512x192", WIDTH * HEIGHT, 0x54),
         ("bloom-26-512x192", WIDTH * HEIGHT, 0x54),
         ("screen-28-1024x384", WIDTH * HEIGHT * 4, 0x27),
     ] {
@@ -146,5 +148,5 @@ fn clipboard_request_records_unmodified_scene_glow_and_display() {
         assert_eq!(pixels.len(), bytes as usize);
         assert!(pixels.iter().all(|&b| b == value), "{stage}");
     }
-    assert_eq!(dir.read_dir().unwrap().count(), 3);
+    assert_eq!(dir.read_dir().unwrap().count(), 4);
 }

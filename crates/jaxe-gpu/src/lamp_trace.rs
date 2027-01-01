@@ -1,8 +1,9 @@
 //! Opt-in Shift+2 readback of the HDR scene, visible bloom and SDR output.
 //! Match by engine frame ID. Missing stages stay missing.
 //!
-//! From Jaxe 7d71321a (SovietBearz0r, GPL-3.0-or-later). `tools/lamp_trace.py`
-//! puts a burst into numbers.
+//! From Jaxe 7d71321a (SovietBearz0r, GPL-3.0-or-later). Here the glow can also be
+//! taken ahead of a change of ours to it ([`Taken::before`]), the stage its viewer
+//! calls "before". `tools/lamp_trace.py` puts a burst into numbers.
 use crate::{
     barriers,
     host::{HostList, host},
@@ -307,6 +308,11 @@ pub(crate) struct Taken {
 }
 
 impl Taken {
+    /// The glow as the title made it, where something of ours changes it next.
+    pub(crate) fn before(&self, list: &HostList) {
+        self.frame.stage(list, &self.glow, "before");
+    }
+
     /// The glow as it is used.
     pub(crate) fn glow(self, list: &HostList) {
         self.frame.stage(list, &self.glow, "bloom");
