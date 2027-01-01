@@ -2329,6 +2329,12 @@ impl HostTexture {
         own
     }
 
+    /// A texture of a test's, in `layout`, which no barrier of the title's is passed to.
+    #[cfg(test)]
+    pub(crate) fn of_test(texture: windows::Win32::Graphics::Direct3D12::ID3D12Resource, layout: u32) -> HostTexture {
+        HostTexture::new(texture, layout)
+    }
+
     /// The state it rests in, if it is a texture of the layer's own
     /// ([`HostTexture::rest`]).
     pub(crate) fn rest(&self) -> Option<u32> {

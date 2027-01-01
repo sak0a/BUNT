@@ -9,6 +9,8 @@
 #[cfg(test)]
 mod diagnostic_tests;
 #[cfg(test)]
+mod shown_tests;
+#[cfg(test)]
 mod feedback_probe;
 mod card_results;
 pub(crate) mod screen_light;
@@ -20485,6 +20487,8 @@ impl Latency {
 }
 
 struct Presenter {
+    /// Windows' own swap chain, not one that makes frames between ours.
+    plain: bool,
     schedule: frame_schedule::Schedule,
     latency: Option<Latency>,
     flags: DXGI_SWAP_CHAIN_FLAG,
@@ -21538,6 +21542,7 @@ impl Host {
             };
         }
         let p = presenter.as_mut()?;
+        let [width, height] = middle::buffers([width, height], p.plain);
         p.schedule.begin();
         if (p.width, p.height, p.format) != (width, height, format) {
             let _at = crate::freeze::work(crate::freeze::Work::SwapChain, 0);
@@ -21572,6 +21577,7 @@ impl Host {
                 }
                 Err(e) => {
                     tracing::warn!(error = %e, width, height, "swap chain: not resized");
+                    middle::not_made([width, height]);
                     return None;
                 }
             }
@@ -21877,7 +21883,7 @@ impl Host {
                 to(&mut state, D3D12_RESOURCE_STATE_RENDER_TARGET);
                 if !whole {
                     let size = [width, height];
-                    let sample = crate::framewarp::sample(warp, size);
+                    let sample = crate::framewarp::sample(warp, middle::shown(size));
                     let hud_free = hudless
                         .as_ref()
                         .filter(|_| sample.is_some() && over.is_empty());
@@ -22319,6 +22325,7 @@ impl Host {
             );
             self.log_video_memory("right after the swap chain is made");
             Ok(Presenter {
+                plain: native,
                 schedule: frame_schedule::Schedule::new(self, native),
                 latency: if flags.0 & DXGI_SWAP_CHAIN_FLAG_FRAME_LATENCY_WAITABLE_OBJECT.0 != 0 {
                     Latency::new(&swap_chain)
@@ -22405,6 +22412,7 @@ fn title_window() -> Option<HWND> {
     found
 }
 
+pub(crate) mod middle;
 mod window_sample;
 pub(crate) use window_sample::{window_foreground, window_sample};
 
@@ -22417,14 +22425,10 @@ static SHOWN_IN: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize
 /// down to the monitor; on an 8 GB card the 4K back buffers (and frame generation's buffers, made at
 /// their size) push card memory over its budget. Each plane is stretched over the whole target by
 /// UV (`crate::planes`), so the picture and interface land where they did; the aspect is kept, so
-/// letterboxing is unchanged. Only shrinks. Monitor looked up again every 240 frames.
+/// letterboxing is unchanged. Only shrinks, but for a screen of another shape ([`middle`]). Monitor looked up again
+/// every 240 frames.
 fn present_cap(width: u32, height: u32, frame: u64) -> (u32, u32) {
-    static ON: OnceLock<bool> = OnceLock::new();
-    if !*ON.get_or_init(|| {
-        let on = std::env::var("JAXE_PRESENT_CAP").is_ok_and(|v| v.trim() == "1");
-        tracing::info!(on, "present: swap chain capped at the monitor's size (JAXE_PRESENT_CAP)");
-        on
-    }) {
+    if !caps() {
         return (width, height);
     }
     static MONITOR: Mutex<(u64, [u32; 2])> = Mutex::new((u64::MAX, [0, 0]));
@@ -22436,6 +22440,15 @@ fn present_cap(width: u32, height: u32, frame: u64) -> (u32, u32) {
         m.1
     };
     capped_to(width, height, monitor)
+}
+
+fn caps() -> bool {
+    static ON: OnceLock<bool> = OnceLock::new();
+    *ON.get_or_init(|| {
+        let on = std::env::var("JAXE_PRESENT_CAP").is_ok_and(|v| v.trim() == "1");
+        tracing::info!(on, "present: swap chain capped at the monitor's size (JAXE_PRESENT_CAP)");
+        on
+    })
 }
 
 /// `width` x `height` scaled down (aspect kept) to fit `monitor`; as is when it fits or the monitor is unknown.
@@ -22472,6 +22485,10 @@ fn monitor_pixels() -> Option<[u32; 2]> {
     unsafe extern "system" {
         fn SetThreadDpiAwarenessContext(context: isize) -> isize;
     }
+    #[cfg(test)]
+    if let Some([_, screen]) = *shown_tests::SCREEN.lock().unwrap_or_else(|e| e.into_inner()) {
+        return Some(screen);
+    }
     /// `DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2`.
     const PER_MONITOR: isize = -4;
     let hwnd = HWND(SHOWN_IN.load(Ordering::Acquire) as *mut _);
@@ -22495,6 +22512,10 @@ fn monitor_pixels() -> Option<[u32; 2]> {
 }
 
 pub(crate) fn shown_client_size() -> Option<[u32; 2]> {
+    #[cfg(test)]
+    if let Some([client, _]) = *shown_tests::SCREEN.lock().unwrap_or_else(|e| e.into_inner()) {
+        return (client != [0; 2]).then_some(client);
+    }
     let hwnd = HWND(SHOWN_IN.load(Ordering::Acquire) as *mut _);
     if hwnd.0.is_null() {
         return None;
@@ -24178,7 +24199,8 @@ extern "system" fn window_proc(
 /// its monitor ([`switch_borderless`]). The swap chain is not touched: its
 /// buffers keep the title's size and stretch to the window, as they do to
 /// a window of any size, so neither the copy into them nor frame
-/// generation (made for the picture's size) is told anything.
+/// generation (made for the picture's size) is told anything. (Over a
+/// monitor of another shape the next present gives them its size: [`middle`].)
 /// Private message posted from the render thread to switch `hwnd` to
 /// borderless fullscreen safely on its own Win32 message-loop thread.
 const WM_APP_BORDERLESS: u32 = 0x8000 + 0x4C;

@@ -484,9 +484,10 @@ impl Pass {
 /// Computes an aspect-preserving viewport inside `buf` (`[buf_w, buf_h]`) for a window
 /// client size `win` (`[win_w, win_h]`) so DWM's stretch onto 16:10 (`1920x1200`),
 /// 21:9 (`3440x1440`), or 32:9 (`5120x1440`) monitors produces unstretched square pixels
-/// with black letterbox/pillarbox bars (Issue #22). Returns `None` when the aspect ratio
+/// with black letterbox/pillarbox bars (Issue #22). A window that covers its screen has buffers of
+/// its own size instead, where the picture has its place (`crate::host::middle`). Returns `None` when the aspect ratio
 /// already matches within 1% (all 16:9 monitors) or when `JAXE_STRETCH=1` is set.
-fn aspect_viewport_for(buf: [u32; 2], win: [u32; 2]) -> Option<D3D12_VIEWPORT> {
+pub(crate) fn aspect_viewport_for(buf: [u32; 2], win: [u32; 2]) -> Option<D3D12_VIEWPORT> {
     if buf[0] == 0 || buf[1] == 0 || win[0] == 0 || win[1] == 0 {
         return None;
     }
@@ -515,9 +516,18 @@ fn aspect_viewport_for(buf: [u32; 2], win: [u32; 2]) -> Option<D3D12_VIEWPORT> {
     })
 }
 
-pub(crate) fn aspect_viewport(buf: [u32; 2]) -> Option<D3D12_VIEWPORT> {
+/// `JAXE_STRETCH=1`: the picture over all of the window, whatever its shape.
+pub(crate) fn stretches() -> bool {
     static STRETCH: OnceLock<bool> = OnceLock::new();
-    if *STRETCH.get_or_init(|| std::env::var("JAXE_STRETCH").is_ok_and(|v| v.trim() == "1")) {
+    *STRETCH.get_or_init(|| std::env::var("JAXE_STRETCH").is_ok_and(|v| v.trim() == "1"))
+}
+
+pub(crate) fn aspect_viewport(buf: [u32; 2]) -> Option<D3D12_VIEWPORT> {
+    if let Some(picture) = crate::host::middle::at(buf) {
+        let [x, y, w, h] = picture.map(|n| n as f32);
+        return Some(D3D12_VIEWPORT { TopLeftX: x, TopLeftY: y, Width: w, Height: h, MinDepth: 0.0, MaxDepth: 1.0 });
+    }
+    if stretches() {
         return None;
     }
     let win = crate::host::shown_client_size()?;

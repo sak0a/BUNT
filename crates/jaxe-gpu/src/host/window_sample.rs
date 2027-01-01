@@ -28,8 +28,9 @@ fn covers(origin: POINT, client: RECT, monitor: RECT) -> bool {
         && client.bottom - client.top == monitor.bottom - monitor.top
 }
 
-/// Sample on the hardware worker. A full client area alone cannot prove Independent Flip.
-pub(crate) fn window_sample() -> Option<String> {
+/// The client area of the window the picture is shown in, where that lies, and its monitor: all in the monitor's own
+/// pixels, whatever the desktop's scale.
+fn placed() -> Option<(POINT, RECT, RECT)> {
     #[link(name = "user32")]
     unsafe extern "system" {
         fn SetThreadDpiAwarenessContext(context: isize) -> isize;
@@ -46,7 +47,11 @@ pub(crate) fn window_sample() -> Option<String> {
     };
     // SAFETY: compare both rectangles in physical pixels and restore the worker's context.
     unsafe {
-        let previous = SetThreadDpiAwarenessContext(-4);
+        // (The older kind where the system has no second: Wine 9. Both are in the monitor's pixels.)
+        let previous = match SetThreadDpiAwarenessContext(-4) {
+            0 => SetThreadDpiAwarenessContext(-3),
+            previous => previous,
+        };
         if previous == 0 {
             return None;
         }
@@ -59,7 +64,28 @@ pub(crate) fn window_sample() -> Option<String> {
             return None;
         }
     }
-    let m = info.rcMonitor;
+    Some((origin, client, info.rcMonitor))
+}
+
+/// The sizes of that client area and of its monitor, the first as 0 by 0 if it does not begin where the monitor does.
+/// `None` while there is no window or it is minimized.
+pub(super) fn client_and_screen() -> Option<[[u32; 2]; 2]> {
+    #[cfg(test)]
+    if let Some(played) = *super::shown_tests::SCREEN.lock().unwrap_or_else(|e| e.into_inner()) {
+        return (played[0] != [0; 2]).then_some(played);
+    }
+    let (origin, client, m) = placed()?;
+    if client.right <= 0 || client.bottom <= 0 {
+        return None;
+    }
+    let size = |r: RECT| [(r.right - r.left).max(0) as u32, (r.bottom - r.top).max(0) as u32];
+    let begins = origin.x == m.left && origin.y == m.top;
+    Some([if begins { size(client) } else { [0; 2] }, size(m)])
+}
+
+/// Sample on the hardware worker. A full client area alone cannot prove Independent Flip.
+pub(crate) fn window_sample() -> Option<String> {
+    let (origin, client, m) = placed()?;
     Some(format!(
         "client={}x{} at {},{} monitor={}x{} at {},{} dpi={:?} covers_monitor={} window_foreground={:?}",
         client.right,

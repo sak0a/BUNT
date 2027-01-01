@@ -280,7 +280,7 @@ To name a saved setup, double-click its label under **Play → Saved setups** or
 
 Under **System → Window**, **Fullscreen** and **Borderless** both cover the monitor without changing its display mode. Choose **Windowed** for a framed window. Press **Alt+Enter** to switch back and forth.
 
-**Graphics → Resolution** sets the game's output size. The game can still supply a 4K interface layer. Jaxe normally limits the combined picture to the monitor size and scales it to the window. A 4K buffer in a log alone doesn't tell you the resolution of the 3D scene.
+**Graphics → Resolution** sets the game's output size. The game can still supply a 4K interface layer. Jaxe normally limits the combined picture to the monitor size and scales it to the window. On a monitor that is not 16:9 the picture sits in the middle with black beside it and is scaled once at most. Set `JAXE_PRESENT_MIDDLE=0` in Advanced switches and restart for the earlier output, which Windows stretched as well. A 4K buffer in a log alone doesn't tell you the resolution of the 3D scene.
 
 Under **Graphics → Frame rate**, set separate caps for gameplay, pause menus, loading screens and background play. Pause and loading each default to **60 FPS**. Choose **Off** to follow the gameplay cap. Loading covers preload and the wait for the local player where supported. A stricter background limit still applies.
 
