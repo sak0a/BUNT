@@ -94,7 +94,7 @@ BUNT has the engine of [Jaxe](https://github.com/JaxeMaster/Jaxe) with nearly ev
 | **BUNT.exe** | A new launcher window with themes, a Glass look with 10 photo backgrounds, layouts for the Play page and a history of your benchmarks. `BUNT Classic.cmd` opens the earlier window. |
 | **Own updates and reports** | Updates come from BUNT’s releases. Send feedback from the new launcher or report an issue on [BUNT’s GitHub](https://github.com/sak0a/BUNT/issues). |
 
-Not taken from Jaxe: its experimental Vulkan driver (RADV), switching the save profile while playing, and three newer third-party files whose origin was not checked here.
+Not taken from Jaxe: its experimental Vulkan driver (RADV), switching the save profile while playing, its changes to the game's mission scripts (on in Jaxe's single player, and progress made with them stays in the save), and three newer third-party files whose origin was not checked here.
 
 ### Measured against Jaxe, on one PC
 
