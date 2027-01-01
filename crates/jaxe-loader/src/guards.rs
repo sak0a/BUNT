@@ -29,6 +29,7 @@ mod stale_job;
 #[cfg(all(test, windows))]
 mod testing;
 mod uploads;
+mod wheel_contacts;
 
 use iced_x86::{Decoder, DecoderOptions, FlowControl, Instruction};
 use std::ops::Range;
@@ -129,7 +130,7 @@ struct Guard {
     install: unsafe fn(Image) -> Result<(), String>,
 }
 
-const GUARDS: [Guard; 16] = [
+const GUARDS: [Guard; 17] = [
     Guard {
         switch: frame_pools::SWITCH,
         does: "a thread that asks a frame pool for memory before it is set up waits for it",
@@ -209,6 +210,11 @@ const GUARDS: [Guard; 16] = [
         switch: gone_junctions::SWITCH,
         does: "a vehicle whose road junction is gone drives on without it",
         install: gone_junctions::install,
+    },
+    Guard {
+        switch: wheel_contacts::SWITCH,
+        does: "what a vehicle's wheels touch is let go of once",
+        install: wheel_contacts::install,
     },
 ];
 
