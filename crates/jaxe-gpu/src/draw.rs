@@ -7011,6 +7011,7 @@ impl State {
                 if table_plan.slot == 1 && crate::lighting_probe::budget::enabled() {
                     entries.extend(crate::lighting_probe::budget::entries(&stage.shader.hash));
                 }
+                entries.extend_from_slice(crate::lighting_probe::fall::entries(&stage.shader.hash, table_plan.slot));
                 if crate::lighting_probe::chain_enabled() && table_plan.slot == 1 {
                     match stage.shader.hash.as_str() {
                         "8cb27ccf2d50c606" => entries.extend(6..=14),
