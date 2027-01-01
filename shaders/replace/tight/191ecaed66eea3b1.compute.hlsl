@@ -125,7 +125,7 @@ float mul_legacy(float a, float b) { precise float r = (b == 0.0f ? 0.0f : a) * 
 float half_of(float a) { precise float r = a * 0.5f; return a == 0.0f ? 0.0f : r; }
 // A plain product: the same where neither factor is infinite or NaN while the other is 0, but for the sign of a zero, which nothing
 // behind it sees. A normal may be NaN (an overlay on an empty frame record, or an infinite detail texel), a distance infinite:
-// products with those keep mul_legacy.
+// products with those keep mul_legacy. So does the sun's way.
 float mul_fin(float a, float b) { precise float r = a * b; return r; }
 float sq(float a) { precise float r = a * a; return r; }   // never the wrong zero: (-0)(-0) = +0
 float vmax(float a, float b) { precise float r = max(a, b); return r; }
@@ -539,7 +539,7 @@ void main(uint3 group_id : SV_GroupID, uint gi : SV_GroupIndex)
             in_shadow_pass = path_b;
             if (!path_b)
             {
-                float ndotl = fmad(fneg(norm.z), light_dir.z, fmad(norm.x, fneg(light_dir.x), fneg(mul_fin(light_dir.y, norm.y))));
+                float ndotl = fmad(fneg(norm.z), light_dir.z, fmad(norm.x, fneg(light_dir.x), fneg(mul_legacy(light_dir.y, norm.y))));
                 in_shadow_pass = (0.0f <= fadd(0.01f, ndotl));
             }
 

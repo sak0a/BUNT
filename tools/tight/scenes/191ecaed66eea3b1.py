@@ -90,7 +90,7 @@ T0 = [0x60, 0xa0, 0x120, 0x140, 0x1e0, 0x220, 0x260, 0x2c0, 0x320, 0x340, 0x360,
 T1 = [0x0, 0x20, 0x80, 0xc0, 0xe0, 0x100, 0x120]
 def scene(name, w, h, noise=False, part=None, cflags=0, near=.15, real=False, **o):
     """part: (x0, y0, w, h) in tiles of a w x h picture (the rest stays empty); o: changes to the constants and the switches below."""
-    r = np.random.default_rng(len(name) * 97 + w); j = hx.Job(hx.CACHE / f"191-{name}"); g = dict(mode1=False, b9=False, b2=False, csm=1, fade=1, count=4., zmetric=0, coarse=1, s89=0, cloud=.3, ao=.5, atm=0, mask324=1., pen=(5., 7., 4., 3.), op=.8, lift=.0, dither=.04, ids=None, lod=0, zero=None, light=L, step2=0, flat=False, zscale=(1, 1, 1, 1), hole=False, swap=0, marks=False, texels={}); g.update(o)
+    r = np.random.default_rng(len(name) * 97 + w); j = hx.Job(hx.CACHE / f"191-{name}"); g = dict(mode1=False, b9=False, b2=False, csm=1, fade=1, count=4., zmetric=0, coarse=1, s89=0, cloud=.3, ao=.5, atm=0, mask324=1., pen=(5., 7., 4., 3.), op=.8, lift=.0, dither=.04, ids=None, lod=0, zero=None, light=L, step2=0, flat=False, zscale=(1, 1, 1, 1), hole=False, swap=0, marks=False, bare=False, texels={}); g.update(o)
     nw, nh = (w + 15) // 16, (h + 15) // 16; X0, Y0, PW, PH = [16 * v for v in (part or (0, 0, nw, nh))]; X1, Y1 = min(w, X0 + PW), min(h, Y0 + PH); xs, ys = np.arange(X0, X1), np.arange(Y0, Y1); S = (Y1 - Y0, X1 - X0)
     def full(a, t):
         b = np.zeros((h, w) + a.shape[2:], t); b[Y0:Y1, X0:X1] = a; return b
@@ -104,7 +104,7 @@ def scene(name, w, h, noise=False, part=None, cflags=0, near=.15, real=False, **
     if noise: ids = np.where(r.random(S) < .15, r.integers(0, 32, S), (s >> 7) % 32)
     sten = np.where(sky, 7, np.array([0, 0, 0, 1, 2, 3, 0, 5, 4, 6, 0])[s % 11]) | np.where(s % 7 == 3, 8, 0) | np.where(s % 13 == 5, 64, 0)
     u8 = lambda *c: full(np.stack([np.broadcast_to(x, S) for x in c], -1).astype("u1"), "u1")
-    rough = np.where(s % 9 == 2, 255, r.integers(20, 250, S)); bias = np.where(s % 4 == 1, 128, r.integers(0, 256, S)); q = oct12(gn)
+    rough = np.where(s % 9 == 2, 255, r.integers(20, 250, S)); bias = np.where(s % 4 == 1, 128, r.integers(0, 256, S)); q = oct12(gn) * (0 if g["bare"] else 1)   # no normal written: (0, 0, -1)
     j.image("gb680", u8(rough, q[..., 0], q[..., 1], q[..., 2]), hx.RGBA8U); j.image("gb3c0", u8(1, 2, 3, ids | (s % 8 << 5)), hx.RGBA8U); j.image("gb560", u8(bias, 9, s % 13, s % 3), hx.RGBA8U)
     sub = np.where(s % 3 == 0, r.integers(0, 256, S), np.where(s % 3 == 1, 0, 200)); j.image("gb440", u8(r.integers(0, 256, S), r.integers(0, 256, S), r.integers(0, 256, S), sub), hx.RGBA8U)
     o2 = oct12(unit(n + r.normal(size=S + (3,)) * .3)); ow = np.where(s % 5 == 0, 255, r.integers(0, 256, S)); j.image("gb480", u8(o2[..., 0], o2[..., 1], o2[..., 2], ow), hx.RGBA8U)
@@ -183,6 +183,7 @@ def scenes():
     yield scene("infinite", 161, 91, noise=True, mode1=True, hole=True, zero=[("vc", slice(0, 3), [1, 0, 0]), ("vc", slice(4, 7), [0, 0, 1]), ("vc", slice(8, 11), [0, -1, 0]), ("vc", slice(16, 18), 0.), ("vc", 12, 0.), ("vc", 27, 0.)])
     yield scene("odd-numbers", 160, 90, noise=True, zero=[("vw", 3, -1 + .15 / 50), ("cs", 28, np.inf), ("vc", 28, np.inf), ("cs", 84, 0.)])
     odd = dict(noise=True, ao=.5, cloud=1.)                                                 # numbers the title is not known to have, and edges of the program's rules
+    yield scene("endless-sun", 96, 64, noise=True, bare=True, zero=[("light", slice(69, 71), np.inf)])
     yield scene("negative-sun", 96, 64, **odd, atm=3, zero=[("cs", 21, -.9)])
     yield scene("negative-sun-x", 96, 64, **dict(odd, cloud=0.), zero=[("cs", 20, -2.)])
     yield scene("mist-20", 96, 64, **odd, atm=0x21)
