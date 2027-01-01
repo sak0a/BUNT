@@ -38,7 +38,8 @@
 //! Async compute is turned off by the title's own switch: each recording
 //! thread would have a second context for it, and the title has twelve
 //! track slots for all its contexts (the render thread's and five threads'
-//! two each are eleven).
+//! two each are eleven). The added threads draw with contexts whose numbers
+//! are those of the compute queues' ([`all_numbers_draw`], a trial).
 //!
 //! After the arrays are moved, a step that fails leaves the title's count
 //! at five: the moved arrays alone change nothing it does.
@@ -790,6 +791,63 @@ fn lighting_schedule_keeps_native_lists_only_in_auto_mode_with_async_compute() {
     std::fs::remove_dir(dir).unwrap();
 }
 
+/// The title's own two questions, each in a function that answers 1 where the jump goes and 0 where it does not.
+#[test]
+fn no_number_is_a_compute_queue_s_while_there_are_none() {
+    use windows_sys::Win32::System::Memory as m;
+    let s = jaxe_game::hooks::hooks(jaxe_game::KNOWN_BUILDS[0].blake3).and_then(|h| h.subrender).unwrap();
+    let image = |change: Option<usize>| {
+        let most = s.async_numbers.iter().map(|site| site.rva).max().unwrap() + 0x1000;
+        // SAFETY: address space of the test's own, with the two pieces of code in it.
+        unsafe {
+            let base = m::VirtualAlloc(std::ptr::null(), most, m::MEM_RESERVE, m::PAGE_NOACCESS) as usize;
+            assert_ne!(base, 0);
+            for (k, site) in s.async_numbers.iter().enumerate() {
+                // mov eax, ecx | the title's | xor eax, eax; ret | ... | mov eax, 1; ret
+                let jump = usize::from(*site.old.last().unwrap());
+                let mut code = [&[0x89, 0xC8][..], site.old, &[0x31, 0xC0, 0xC3]].concat();
+                code.resize(2 + site.old.len() + jump, 0xCC);
+                code.extend([0xB8, 1, 0, 0, 0, 0xC3]);
+                if change == Some(k) {
+                    code[4] ^= 1;
+                }
+                let at = base + site.rva - 2;
+                assert!(!m::VirtualAlloc(at as *const _, code.len(), m::MEM_COMMIT, m::PAGE_EXECUTE_READWRITE).is_null());
+                std::ptr::copy_nonoverlapping(code.as_ptr(), at as *mut u8, code.len());
+            }
+            base
+        }
+    };
+    let answers = |base: usize| {
+        s.async_numbers.map(|site| {
+            // SAFETY: the function around it, of `image`.
+            let ask: extern "system" fn(u32) -> u32 = unsafe { std::mem::transmute(base + site.rva - 2) };
+            (0..12).chain([u32::MAX]).filter(|&number| ask(number) != 0).collect::<Vec<_>>()
+        })
+    };
+    let all: Vec<u32> = (5..=10).collect();
+    let base = image(None);
+    assert_eq!(answers(base), [all.clone(), all.clone()], "the title's: 5 to 10");
+    for asked in [None, Some(""), Some("0"), Some("2")] {
+        // SAFETY: the two places of the test's image.
+        assert_eq!(unsafe { all_numbers_draw(s, base, asked) }, Ok(false));
+        assert_eq!(answers(base), [all.clone(), all.clone()], "{asked:?}");
+    }
+    // SAFETY: as above.
+    assert_eq!(unsafe { all_numbers_draw(s, base, Some("1")) }, Ok(true));
+    assert!(answers(base).iter().all(Vec::is_empty), "none, and one without a number is none either");
+    // Other code in either place: neither is touched.
+    for other in 0..2 {
+        let base = image(Some(other));
+        // SAFETY: as above.
+        assert!(unsafe { all_numbers_draw(s, base, Some("1")) }.is_err());
+        let untouched = &s.async_numbers[1 - other];
+        // SAFETY: as above.
+        let found = unsafe { std::slice::from_raw_parts((base + untouched.rva) as *const u8, untouched.old.len()) };
+        assert_eq!(found, untouched.old);
+    }
+}
+
 #[test]
 fn persisted_worker_choice_reaches_startup_and_respects_title_limit() {
     const CASE: &str = "SUBRENDER_CHOICE_CHILD";
@@ -933,11 +991,62 @@ pub fn recording_threads(blake3_hex: &str, base: usize) {
     }
 
     match place(s, base, tls, threads) {
-        Ok(replayed) => tracing::info!(
-            "recording threads: {threads} (index bytes {added:?} for the added ones), {replayed} setters reach each; async compute off"
-        ),
+        Ok(replayed) => {
+            tracing::info!(
+                "recording threads: {threads} (index bytes {added:?} for the added ones), {replayed} setters reach each; async compute off"
+            );
+            let asked = std::env::var("JAXE_CONTEXT_NUMBERS").ok();
+            // SAFETY: the table is for this image, and no title code runs yet.
+            match unsafe { all_numbers_draw(s, base, asked.as_deref()) } {
+                Ok(false) => {}
+                Ok(true) => tracing::info!(
+                    "recording threads: every context's number is one that draws (JAXE_CONTEXT_NUMBERS=1)"
+                ),
+                Err(e) => tracing::warn!(
+                    "recording threads: {e}; the numbers from 5 on stay those of the compute queues (JAXE_CONTEXT_NUMBERS)"
+                ),
+            }
+        }
         Err(e) => tracing::warn!("recording threads: {e}; the title keeps its {BUILT}"),
     }
+}
+
+/// `JAXE_CONTEXT_NUMBERS=1` (`asked`, off by default): whether that is done.
+///
+/// A context has a number by which its lists are known. Those of the
+/// title's own five threads are 0 to 4, those for its compute queues 5 to
+/// 10, and it asks by that in two places whether a list is one of theirs.
+/// The sixth to eighth thread draw with 5 to 7. With them async compute is
+/// off, so no context for it is made, and the answer is always no:
+/// `cmp ecx, -1; ja` for `cmp ecx, -7; ja`. What the title does with a
+/// yes there is not known, nor whether anything is seen of it.
+///
+/// Both places or none.
+///
+/// # Safety
+/// `s` is the table of the image mapped at `base`, which has more than its
+/// five threads, and no title code runs yet.
+unsafe fn all_numbers_draw(s: &Subrender, base: usize, asked: Option<&str>) -> Result<bool, String> {
+    if asked.map(str::trim) != Some("1") {
+        return Ok(false);
+    }
+    // `cmp ecx, imm8`
+    let always_no = |site: &jaxe_game::subrender::Site| {
+        let mut new = site.old.to_vec();
+        new[5] = 0xFF;
+        new
+    };
+    for (done, site) in s.async_numbers.iter().enumerate() {
+        // SAFETY: the caller's; the bytes are compared before any is written.
+        if let Err(e) = unsafe { jaxe_loader::patch(base + site.rva, site.old, &always_no(site)) } {
+            for site in &s.async_numbers[..done] {
+                // SAFETY: as above, back to what was there.
+                let _ = unsafe { jaxe_loader::patch(base + site.rva, &always_no(site), site.old) };
+            }
+            return Err(format!("title+{:#x} not patched: {e}", site.rva));
+        }
+    }
+    Ok(true)
 }
 
 /// Steps 3 to 5, the count last: with any of them missing the title keeps

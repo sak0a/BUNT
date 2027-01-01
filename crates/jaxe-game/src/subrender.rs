@@ -183,6 +183,13 @@ pub struct Subrender {
     pub rank_bounds: [Site; 3],
     /// `mov byte [g_rdev_async_compute_enabled_q], 1`.
     pub async_compute: Site,
+    /// Where the title asks by the number of the context that recorded a
+    /// list whether that is one for its compute queues, as it polls for the
+    /// list's end and as it waits for it: `lea ecx, [rax-11]; cmp ecx, -7;
+    /// ja`, which jumps for 5 to 10. Its own five threads draw with 0 to 4.
+    /// From larpmore (`async_lend.rs`, GPL-3.0-or-later), which narrows
+    /// both for its eight.
+    pub async_numbers: [Site; 2],
     pub async_queue: AsyncQueue,
     /// `mov byte [mask], 0x1F`: a bit for each recording thread's context,
     /// which takes its "queue slot" (`ctx+0x12300`) from this mask when it
@@ -266,6 +273,16 @@ pub(crate) const SUBRENDER: Subrender = Subrender {
         rva: 0x19F_4F78,
         old: &[0xC6, 0x05, 0xDA, 0xE9, 0xF4, 0x08, 0x01],
     },
+    async_numbers: [
+        Site {
+            rva: 0x4DA_D00A,
+            old: &[0x8D, 0x48, 0xF5, 0x83, 0xF9, 0xF9, 0x77, 0x15],
+        },
+        Site {
+            rva: 0x4FB_0A5D,
+            old: &[0x8D, 0x48, 0xF5, 0x83, 0xF9, 0xF9, 0x77, 0x19],
+        },
+    ],
     context_slots: Site {
         rva: 0x247_0CE4,
         old: &[0xC6, 0x05, 0x91, 0xCE, 0x16, 0x05, 0x1F],

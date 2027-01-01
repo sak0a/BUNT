@@ -177,6 +177,25 @@ priority, `highest` for submit priority or `1` for the title limit. An
 explicit recording priority overrides automatic helper and submit choices.
 The new switches require a matching engine and launcher build.
 
+### Six to eight recording threads
+
+The title records a frame on five threads of its own, and only with those does it use its async compute. The engine stays with five unless somebody asks for more:
+
+- **Recording workers** in F10, or `JAXE_SUBRENDER_WORKERS` from `6` to `8`.
+- A processor with more than 12 threads while async compute is off, which then gets eight. `JAXE_ASYNC_COMPUTE=0`, `JAXE_ONE_QUEUE=1` and `JAXE_IRRADIANCE_GUARD=1` turn it off. With ray tracing on, `JAXE_LIGHTING_SCHEDULE=0` and `JAXE_GPU_WORK_REDUCTION=0` also lead to eight.
+
+A GeForce with the launcher's defaults has five, like a Radeon.
+
+`JAXE_CONTEXT_NUMBERS=1` is a trial for those with more than five, off by default. Each recording context has a number by which its lists are known. The title's five threads draw with 0 to 4, its compute queues have 5 to 10, and in two places it asks by the number whether a list is a compute queue's. The sixth to eighth thread draw with 5 to 7, so their lists get the wrong answer. With the trial the answer is always no, which is right as long as async compute is off. What the title does with the wrong answer is not known, and nothing wrong was ever traced to it. The two places are from larpmore, which changes them for its own eight threads. They are compared first, and where they differ nothing is changed.
+
+To try it, choose more than five threads first. With five the switch does nothing. The log says `every context's number is one that draws` when it is in place. Look at the same spot without it and with it:
+
+1. The towers of the city by night, for two minutes: do all lit windows go dark together for one frame? Another port saw that with more than five threads on RX 9000 cards and later found a missing barrier behind it, so it need not be this.
+2. Shadows, reflections and water in rain: anything that flickers in one of the two only.
+3. A picture that stands still.
+
+Say which card, how many threads and what was different. Nothing different after that is worth knowing too.
+
 ### Changes shared by all CPUs
 
 The shadow merge streams unbounded comparisons and stops the budgeted
