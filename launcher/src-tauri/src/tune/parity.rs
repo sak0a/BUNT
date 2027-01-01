@@ -392,7 +392,7 @@ fn tune_runs_saves_and_reports_what_powershell_does() {
             "{name}: saved"
         );
         let changed = differences(&case.settings, &expected.settings).len();
-        assert_eq!(background(&expected.settings), "15", "{name}: saved");
+        assert_eq!(background(&expected.settings), "30", "{name}: saved");
         assert_eq!(expected.saves > 0, changed > 0, "{name}");
         let known = test.facts()["tune"]["changes"].as_array().unwrap().len();
         assert_eq!(known, changed, "{name}: undo");
@@ -418,8 +418,8 @@ fn the_benchmark_runs_with_the_settings_of_powershell() {
         .collect();
     assert_eq!(preset, results.preset);
     for (case, expected) in cases.presets.iter().zip(&results.presets) {
-        // The engine would hold a lap at the player's 15 FPS while another window is in front.
-        assert_eq!(background(&case.settings), "15");
+        // The engine would hold a lap at the player's 30 FPS while another window is in front.
+        assert_eq!(background(&case.settings), "30");
         assert_eq!(background(expected), "Off");
         let test = install(&format!("tune-preset-{}", case.own.len()), &case.settings);
         let (settings, run) = bench::settings(&test.settings(), case.own);

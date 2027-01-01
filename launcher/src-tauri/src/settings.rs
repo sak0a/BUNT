@@ -125,10 +125,17 @@ impl Settings {
             s.set("Profile", "Auto");
         }
         s.set("ShowUltraPill", "Off");
-        // Only a marker by now. An older launcher replaces saved settings where it finds a lower one.
+        // Step 7: the limit behind another window did nothing before, and 15 was its default. So nobody can have
+        // chosen that by what it does. An older launcher replaces saved settings where it finds a step below 6.
         let step = s.get("SmoothOnce");
-        if !step.bytes().all(|b| b.is_ascii_digit()) || !step.parse::<u32>().is_ok_and(|n| n >= 6) {
-            s.set("SmoothOnce", "6");
+        let step = Some(step)
+            .filter(|step| step.bytes().all(|b| b.is_ascii_digit()))
+            .and_then(|step| step.parse::<u32>().ok());
+        if step.is_none_or(|step| step < 7) {
+            if step.is_some() && s.is("BackgroundFps", "15") {
+                s.set("BackgroundFps", "30");
+            }
+            s.set("SmoothOnce", "7");
         }
         s
     }
@@ -267,8 +274,29 @@ mod tests {
         let s = Settings::read(&Document::parse("Theme=Gold\n"));
         assert_eq!(
             (s.get("Theme"), s.get("UiScale"), s.get("SmoothOnce")),
-            ("Gold", "Auto", "6")
+            ("Gold", "Auto", "7")
         );
+    }
+
+    /// 15 pictures a second behind another window was the default while it did nothing.
+    #[test]
+    fn a_limit_in_the_background_from_when_it_did_nothing_is_no_choice() {
+        let read = |text: &str| {
+            let s = Settings::read(&Document::parse(text));
+            assert!(s.is("SmoothOnce", "7"));
+            s.get("BackgroundFps").to_owned()
+        };
+        assert_eq!(read(""), "30");
+        assert_eq!(read("SmoothOnce=6\nBackgroundFps=15\n"), "30");
+        for other in ["Off", "5", "30", "60"] {
+            let text = format!("SmoothOnce=6\nBackgroundFps={other}\n");
+            assert_eq!(read(&text), other);
+        }
+        // Chosen since then, in an old file too and in one that names nothing else.
+        for file in ["SmoothOnce=6\nBackgroundFps=15\n", "SmoothOnce=7\n", ""] {
+            let doc = change(file, &[("BackgroundFps", "15")]);
+            assert!(Settings::read(&doc).is("BackgroundFps", "15"), "{file}");
+        }
     }
 
     #[test]

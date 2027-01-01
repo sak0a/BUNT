@@ -547,7 +547,7 @@ $Defaults = [ordered]@{
     D_local_shadow_quality = 'Profile'; D_tex_lod_scale_global = 'Profile'
     D_texture_detail = 'Profile'; D_texture_streaming_quality = 'Profile'; D_lod_scale = 'Profile'; D_grass_lod = 'Profile'; D_small_cull_threshold = 'Profile'; DrawDistance = '100%'; CrowdDensity = '100%'; TrafficDensity = '100%'; D_directional_shadow_quality = 'Profile'; D_reflection_quality = 'Profile'; D_global_illumination_quality = 'Profile'; D_volumetrics_quality = 'Profile'; D_particle_quality = 'Profile'; D_hair_gpu_memory_budget = 'Profile'; D_rt_directional_shadows = 'Profile'; D_rt_dynamic_shadows = 'Profile'; D_motion_blur = 'Profile'; D_upscaler_sharpening = 'Profile'; D_lens_flare_intensity = 'Profile'; D_exposure = 'Profile'
     DsNative = 'Auto'; DsStrength = 'Strong'; DsLight = 'Dynamic'; DsHaptics = 'Auto'; DsGain = '8'; DsWireless = 'Off'; DsSpeaker = 'On'; DsRoute = 'Off'; DsGyro = 'Off'; DsTouch = 'Off'; DsSwipeUp = 'Up'; DsSwipeDown = 'Down'; DsSwipeLeft = 'Left'; DsSwipeRight = 'Right'
-    CrashReports = 'Ask'; Anisotropy = 'Profile'; TextureSharpness = 'Profile'; HdrPaperWhite = '200'; BackgroundFps = '15'; PauseFps = '60'; LoadingFps = '60'; FsrFgPacing = 'Auto'; VSync = 'Off'; FixOwnOpti = 'On'; TesterKey = ''; CheckUpdatesOnPlay = 'Off'; AutoHideHelp = 'Off'; ShowUltraPill = 'Off'; Controls = 'Auto'; Overlay = 'Off'; OverlayCorner = 'Top left'; Intro = 'Skip'; Ultrawide = 'Off'; Prompts = 'Auto'; FirstPerson = 'Off'; Hdr = 'Auto'; FsrVersion = 'Auto'; RayTracing = 'Profile'; CrashData = 'Off'; Extra = ''; Shortcut = ''; CacheDir = ''; SmoothOnce = ''; Theme = 'Red'; Language = 'English'; UiScale = 'Auto'; CrashSeen = ''; StreamBudget = 'Auto'; Vignette = 'On'; CompileThreads = 'Auto'; WaveWidth = 'Auto'; Multiplayer = 'Off'; AddProne = 'Off'; AddHustling = 'Off'; AddGarage = 'Off'; AddEmotes = 'Off'; AddContractor = 'Off'; AddProtagonist = 'Off'; AddLeonida = 'Off'; AddPandaMart = 'Off'; AddViceNet = 'Off'; AddAutoUpdate = 'Off'; DepthOfField = 'Off'; SpeckleFilter = 'Profile'; HeatHaze = 'Off'; WeatherFix = 'On'; RainFix = 'On'; Ultimate = 'On'; Mods = 'On'; ShaderOptSeen = ''; MemoryManagement = 'Auto'; Kerosene = 'Off'; DebugMode = 'Off'; Engine = 'Auto'
+    CrashReports = 'Ask'; Anisotropy = 'Profile'; TextureSharpness = 'Profile'; HdrPaperWhite = '200'; BackgroundFps = '30'; PauseFps = '60'; LoadingFps = '60'; FsrFgPacing = 'Auto'; VSync = 'Off'; FixOwnOpti = 'On'; TesterKey = ''; CheckUpdatesOnPlay = 'Off'; AutoHideHelp = 'Off'; ShowUltraPill = 'Off'; Controls = 'Auto'; Overlay = 'Off'; OverlayCorner = 'Top left'; Intro = 'Skip'; Ultrawide = 'Off'; Prompts = 'Auto'; FirstPerson = 'Off'; Hdr = 'Auto'; FsrVersion = 'Auto'; RayTracing = 'Profile'; CrashData = 'Off'; Extra = ''; Shortcut = ''; CacheDir = ''; SmoothOnce = ''; Theme = 'Red'; Language = 'English'; UiScale = 'Auto'; CrashSeen = ''; StreamBudget = 'Auto'; Vignette = 'On'; CompileThreads = 'Auto'; WaveWidth = 'Auto'; Multiplayer = 'Off'; AddProne = 'Off'; AddHustling = 'Off'; AddGarage = 'Off'; AddEmotes = 'Off'; AddContractor = 'Off'; AddProtagonist = 'Off'; AddLeonida = 'Off'; AddPandaMart = 'Off'; AddViceNet = 'Off'; AddAutoUpdate = 'Off'; DepthOfField = 'Off'; SpeckleFilter = 'Profile'; HeatHaze = 'Off'; WeatherFix = 'On'; RainFix = 'On'; Ultimate = 'On'; Mods = 'On'; ShaderOptSeen = ''; MemoryManagement = 'Auto'; Kerosene = 'Off'; DebugMode = 'Off'; Engine = 'Auto'
     AmdNrEnabled = 'Off'; AmdNrProxy = 'winmm.dll'; AmdNrMenuKey = 'Home (default)'; AmdNrSpoofing = 'Off (Recommended)'
     AmdNrFgMode = 'Off'; AmdNrDynamicMfg = 'Off'; AmdNrMfgTargetFps = 'Auto'; AmdNrFgPacing = 'Auto'
     AmdNrRayRegen = 'Off'; AmdNrRrPreRdna4 = 'Auto'; AmdNrRrPathTraced = 'Auto'; AmdNrRrSkinSmooth = 'Auto'; AmdNrRrStability = 'Auto'
@@ -721,9 +721,11 @@ function Load-Settings {
     $s.ShowUltraPill = 'Off'
     # Earlier migrations replaced saved graphics settings. Defaults already fill
     # missing keys. Keep valid choices even if an old file lacks the step marker.
-    # Step 6 is only the marker now. An older launcher replaces saved settings where it finds a lower one.
-    if ($s.SmoothOnce -notmatch '^\d+$' -or [int]$s.SmoothOnce -lt 6) {
-        $s.SmoothOnce = '6'
+    # Step 7: the limit behind another window did nothing before, and 15 was its default. So nobody can have chosen that
+    # by what it does. An older launcher replaces saved settings where it finds a step below 6.
+    if ($s.SmoothOnce -notmatch '^\d+$' -or [int]$s.SmoothOnce -lt 7) {
+        if ($s.SmoothOnce -match '^\d+$' -and $s.BackgroundFps -eq '15') { $s.BackgroundFps = '30' }
+        $s.SmoothOnce = '7'
         if ($NoGui -and (Test-Path -LiteralPath $script:Ini)) { Save-Settings $s }
     }
     $s
@@ -9232,7 +9234,7 @@ $help = @{
     HdrPaperWhite  = "With HDR on: how bright menus, the HUD and white paper-like surfaces are, in nits. Raise it if the picture looks dim next to Windows; lower it in a dark room."
     PauseFps = "Maximum frame rate while paused or in the map and settings. Off keeps the game limit."
     LoadingFps = "Most pictures a second while shaders are prepared and on loading screens, so that the card rests. The loading does not wait for them. Off keeps the game limit."
-    BackgroundFps  = "Frame rate while another program has the focus (alt-tab, a browser on the other screen): the card and processor rest. The game keeps running, only slower, but a loading screen takes no longer. Off: full speed always."
+    BackgroundFps  = "Frame rate while another program has the focus (alt-tab, a browser on the other screen): the card and processor rest. The game keeps running, only slower, but a loading screen takes no longer. It did nothing in earlier versions and works now. Off: full speed always."
     FsrFgPacing    = "Who paces FSR 2x frame generation. Auto: AMD driver on RX 9000, Jaxe on other cards. Jaxe: jaxe's own presenting (as before). AMD driver: AMD's frame generation swap chain makes the generated frame and paces it, with the driver's hardware frame pacing on RX 9000 and a recent Adrenalin. Try it if FSR 2x feels uneven."
     Anisotropy     = "Anisotropic filtering: keeps ground, roads and walls sharp when seen at a flat angle. Game: the game's own (2x-8x). 16x (all textures): also the textures the game filters only trilinearly, like a driver's forced 16x. Costs very little on any RX card."
     VSync          = "Every frame waits for the screen's refresh: no tearing on a screen without FreeSync / G-SYNC, at a little more input delay. Off on FreeSync screens."
