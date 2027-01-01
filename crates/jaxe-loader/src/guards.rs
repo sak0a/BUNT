@@ -6,7 +6,8 @@
 //! byte that differs, the title stays as it is and one line of the log says
 //! so. A guard acts only where the title would otherwise go wrong, and each
 //! has a switch of its own. `0`, `off`, `false` or `no` leaves it out.
-//! Trial guards require an explicit `1`, `on`, `true` or `yes`.
+//! Trial guards require an explicit `1`, `on`, `true` or `yes`, or a word of
+//! their own.
 
 mod ambient_entry;
 mod audio_lock;
@@ -22,6 +23,7 @@ mod phase_ring;
 mod queue_turns;
 mod record_set;
 mod script_list;
+mod script_reads;
 mod stale_job;
 #[cfg(all(test, windows))]
 mod testing;
@@ -207,6 +209,11 @@ const TRIALS: &[Guard] = &[
         does: "a producer waiting to publish a queue entry yields to earlier producers",
         install: queue_turns::install,
     },
+    Guard {
+        switch: script_reads::SWITCH,
+        does: "a mission's script lets go of an object that was never made (all: a script's read through nothing gives 0)",
+        install: script_reads::install,
+    },
 ];
 
 /// Whether a guard's switch asks for the title's own code.
@@ -231,7 +238,7 @@ fn selected(value: impl Fn(&str) -> Option<String>) -> impl Iterator<Item = &'st
                 return None;
             }
             let asked = word.is_some_and(|word| {
-                ["1", "on", "true", "yes"]
+                ["1", "on", "true", "yes", script_reads::ALL]
                     .iter()
                     .any(|v| word.trim().eq_ignore_ascii_case(v))
             });
@@ -312,6 +319,7 @@ pub(crate) unsafe fn answered(info: *mut EXCEPTION_POINTERS) -> bool {
                 || script_list::answered(record, context)
                 || missing_parts::answered(record, context)
                 || gone_children::answered(record, context)
+                || script_reads::answered(record, context)
         }
         _ => false,
     };
@@ -319,6 +327,8 @@ pub(crate) unsafe fn answered(info: *mut EXCEPTION_POINTERS) -> bool {
     unsafe { SetLastError(error) };
     answered
 }
+
+pub(crate) use script_reads::answered_before;
 
 /// Whether the thread is at the title's `int3` at `stop`. Windows reports the
 /// `int3` itself, others the byte behind it.

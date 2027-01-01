@@ -903,7 +903,8 @@ unsafe fn report(what: &str, info: *const EXCEPTION_POINTERS, to_file: bool) {
         && let Some(rva) = title_offset(&location)
     {
         let script = crate::scripts::told(rva, record, context);
-        script.into_iter().for_each(&mut line);
+        let before = crate::guards::answered_before();
+        script.into_iter().chain(before).for_each(&mut line);
     }
     line(format!(
         "  rax {:#x} rbx {:#x} rcx {:#x} rdx {:#x} rsi {:#x} rdi {:#x} rsp {:#x} rbp {:#x}",
