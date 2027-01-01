@@ -106,6 +106,8 @@ struct Job {
     /// noted dispatches for one of them. As a count until it ends.
     beside: Option<bool>,
     sent: u32,
+    /// The title's pages it had at its end, and those of them that are kept for no job.
+    pages: [u8; 2],
 }
 
 impl Job {
@@ -138,6 +140,7 @@ struct Threads {
     queueing: u64,
     spent: queue::Spent,
     rest: u64,
+    pages: queue::Pages,
 }
 
 /// The stretches of one frame.
@@ -206,6 +209,7 @@ struct Frames {
     wakes: Vec<u64>,
     left: Vec<queue::Left>,
     spent: queue::Spent,
+    pages: queue::Pages,
     /// Jobs that ended when their frame was over.
     late: u64,
     sums: Vec<Sum>,
@@ -255,7 +259,7 @@ fn slowed(number: u64) -> bool {
 impl Frames {
     /// The title calls for all phases of the next frame.
     fn begins(&mut self, at: u64) -> u64 {
-        self.spent = queue::begins();
+        (self.spent, self.pages) = queue::begins();
         if !self.jobs.is_empty() {
             self.close(at);
         }
@@ -309,6 +313,11 @@ impl Frames {
             queueing,
             spent: self.spent,
             rest: self.run.saturating_sub(queueing + self.spent.waited + own),
+            pages: queue::Pages {
+                had: self.jobs.iter().map(|j| j.pages[0].into()).max().unwrap_or(0),
+                shared: self.jobs.iter().map(|j| j.pages[1].into()).max().unwrap_or(0),
+                ..self.pages
+            },
         }
     }
 
@@ -504,6 +513,20 @@ fn came(sums: &[Sum], phases: &[Phase], name: impl Fn(u32) -> String) -> Vec<Str
             ms(&|t| t.spent.locked),
         ));
     }
+    let pages = |of: &dyn Fn(&queue::Pages) -> u64| {
+        let mut of: Vec<u64> = sums.iter().map(|s| of(&s.threads.pages)).collect();
+        of.sort_unstable();
+        [of[0], of[of.len() / 2], of[of.len() - 1]]
+    };
+    let [_, _, begins] = pages(&|p| p.most);
+    if begins > 0 {
+        let ([lowest, usual, _], [_, had, most]) = (pages(&|p| p.fewest), pages(&|p| p.had));
+        let [_, shared, all] = pages(&|p| p.shared);
+        out.push(format!(
+            "pages of command memory that no job has for itself: {begins} at most, the fewest left in a frame {usual}, in the \
+             lowest {lowest}. One job had {had} pages at its end, {shared} of them of those, in the highest {most} and {all}",
+        ));
+    }
     let came = phases.iter().filter(|p| p.came.jobs > 0).take(NAMED).map(|p| {
         let c = &p.came;
         let after = |sum: u64| sum as f64 / 1e3 / c.jobs as f64;
@@ -600,6 +623,7 @@ fn job(taken: Option<u64>) {
         end: 0,
         beside: None,
         sent,
+        pages: [0; 2],
     }));
 }
 
@@ -609,6 +633,11 @@ pub(crate) fn task() -> At {
         job(Some(now()));
     }
     At { job: wanted(), phase: None }
+}
+
+/// The job this thread is at had these pages ([`queue::pages_of`]).
+pub(crate) fn had(pages: [u8; 2]) {
+    JOB.set(JOB.get().map(|j| Job { pages, ..j }));
 }
 
 /// Where the title is, and which of its phases need a second context.

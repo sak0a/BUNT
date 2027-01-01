@@ -15,6 +15,7 @@ fn frame(frames: &mut Frames, from: u64, run: u64, jobs: &[(u32, u64, u64)]) {
             end: from + end,
             beside: None,
             sent: 0,
+            pages: [0; 2],
         });
     }
     frames.run = run;
@@ -46,6 +47,7 @@ fn a_frame_is_from_one_call_for_all_phases_to_the_next() {
         end: 1,
         beside: None,
         sent: 0,
+        pages: [0; 2],
     });
     frames.begins(30_200);
     assert_eq!((frames.number, frames.sums.len(), frames.jobs.len(), frames.late), (5, 3, 0, 1));
@@ -98,6 +100,7 @@ fn the_share_that_needs_no_second_context_is_told_with_what_does_not_fit() {
         end,
         beside,
         sent,
+        pages: [0; 2],
     };
     frames.begins(0);
     for one in [
@@ -244,6 +247,7 @@ fn a_late_job_was_queued_late_or_taken_late_or_stood() {
         end,
         beside: None,
         sent: 0,
+        pages: [0; 2],
     };
     frames.begins(1_000);
     frames.batches = vec![
@@ -277,8 +281,9 @@ fn a_late_job_was_queued_late_or_taken_late_or_stood() {
     }
     // (It is asked for at the begin of the frame after it.)
     frames.run = 7_500;
+    (frames.jobs[1].pages, frames.jobs[2].pages) = ([31, 0], [12, 7]);
     frames.begins(10_000);
-    let Threads { does, rest, .. } = frames.sums[0].threads;
+    let Threads { does, rest, pages, .. } = frames.sums[0].threads;
     assert_eq!(does, [840 + 990 + 600 + 250 + 2_000, 760, 700 + 200, 50 + 50 + 50 + 100, 10, 400 + 1_700, 6_300]);
     assert_eq!((does.iter().sum::<u64>(), rest), (2 * 7_500, 7_500 - 1_300 - 1_400));
     assert_eq!((frames.sums[0].waited, frames.sums[0].busy), (10 * 5 + 760, 4_630));
@@ -297,6 +302,8 @@ fn a_late_job_was_queued_late_or_taken_late_or_stood() {
         ),
         "{lines:?}"
     );
+    // (Nobody looked at the pages in this test.)
+    assert!(!lines.iter().any(|l| l.starts_with("pages")) && (pages.had, pages.shared) == (31, 7), "{pages:?}");
     let came = line("how the longest came");
     assert!(came.contains(": p1 2.0, 5.00, 5.00, 5.01; p78 1.0, 0.19, 0.25, 1.02, stood 0.76 in 100 % until p3 was over (100 %); p3 1.0"), "{came}");
     assert!(!came.contains("p9"), "{came}");
@@ -319,6 +326,7 @@ fn a_job_that_no_phase_let_go_on_is_told_so() {
             end: begin + end,
             beside: None,
             sent: 0,
+            pages: [0; 2],
         };
         frames.recorded(job(3, 0, if n < 2 { 1_950 } else { 1_600 }, false));
         frames.recorded(job(78, 2_000, 3_000, true));
@@ -327,4 +335,37 @@ fn a_job_that_no_phase_let_go_on_is_told_so() {
     let lines = frames.report(EACH + 60_000, None, |p| format!("p{p}"));
     let came = lines.last().unwrap();
     assert!(came.contains("p78 1.0, 0.00, 0.00, 2.00, stood 2.00 in 100 % for no phase"), "{came}");
+}
+
+/// The lowest of all frames counts, not the usual one: a stand-still needs one.
+#[test]
+fn the_pages_left_for_all_are_told_for_the_usual_and_the_worst_frame() {
+    let mut frames = Frames::default();
+    let taken = queue::Taken { batch: 1, ..Default::default() };
+    for (n, fewest) in [40, 44, 9].into_iter().enumerate() {
+        let begin = 1_000 + n as u64 * 10_000;
+        frames.begins(begin);
+        frames.jobs.push(Job {
+            frame: n as u64 + 1,
+            phase: Some(6),
+            taken: Some(begin),
+            from: Some(taken),
+            begin,
+            done: begin,
+            end: begin,
+            beside: None,
+            sent: 0,
+            pages: [20 + n as u8, n as u8],
+        });
+        frames.pages = queue::Pages { fewest, most: 44, ..Default::default() };
+        frames.close(begin + 10_000);
+        frames.jobs.clear();
+    }
+    let lines = frames.report(EACH + 60_000, None, |p| format!("p{p}"));
+    assert!(
+        lines.iter().any(|l| l
+            == "pages of command memory that no job has for itself: 44 at most, the fewest left in a frame 40, in the lowest 9. \
+                One job had 21 pages at its end, 1 of them of those, in the highest 22 and 2"),
+        "{lines:?}"
+    );
 }

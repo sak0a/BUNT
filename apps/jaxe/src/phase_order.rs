@@ -213,6 +213,7 @@ extern "system" fn pop(lock: usize) -> usize {
                 0 => Found::End,
                 task => Found::Job(place, stands(task)),
             };
+            queue::looks_at_pages(&q, base);
             queue::finds(asked, write, found);
         }
     }
@@ -229,7 +230,10 @@ extern "system" fn run(task: usize, context: usize, async_context: usize) -> u64
     let start = Instant::now();
     let result = {
         let _job = crate::recording::task();
-        original(task, context, async_context)
+        let result = original(task, context, async_context);
+        // SAFETY: the job just recorded, which the title tells done behind this.
+        crate::recording::had(unsafe { queue::pages_of(&q, task) });
+        result
     };
     if let Some(p) = phase {
         let average = p.remember(p.slot(), start.elapsed().as_micros().min(50_000) as u32);

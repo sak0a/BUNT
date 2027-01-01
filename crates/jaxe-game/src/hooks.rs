@@ -899,6 +899,15 @@ pub struct PhaseQueue {
     pub done_wait: CallSite,
     pub set_event: usize,
     pub wait: usize,
+    /// How many pages of the frame's command memory are left for every job
+    /// (`u32`), after Mandy (`longfirst.rs`) and Tequila
+    /// (`command_pages.rs`), both GPL-3.0-or-later. The jobs that are not done have pages kept for
+    /// them, but only the oldest, as many as there are recording threads
+    /// (`Subrender::rank_bounds`). And in a job's record a word with its
+    /// books: the pages it may take, those it took and those of the first
+    /// that came from the shared ones, eight bits each.
+    pub pages_left: usize,
+    pub task_pages: usize,
 }
 
 /// The render phases of a frame: the stretches the title's render thread
@@ -1778,6 +1787,8 @@ const HOOKS: &[Hooks] = &[Hooks {
             done_wait: CallSite { rva: 0x43C_3D58, bytes: [0xE8, 0x73, 0x47, 0xDB, 0xFB] },
             set_event: 0x5930,
             wait: 0x17_84D0,
+            pages_left: 0x9C3_D7EC,
+            task_pages: 0x28,
         }),
         // Two loads from the record (`mov edx, [rcx+18h]`, `mov rax,
         // [rcx+8]`); a third and a jump follow.

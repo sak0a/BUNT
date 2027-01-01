@@ -69,6 +69,25 @@ extern "system" fn wait(event: usize) -> usize {
 #[repr(C)]
 struct Phase([usize; 4], u64, From);
 
+/// A job as the title writes it.
+#[repr(C)]
+struct Task {
+    phase: *const Phase,
+    rest: [usize; 4],
+    pages: AtomicU32,
+    number: u32,
+}
+
+/// The pages left for all in the stand-in image, and who sees the fewest of this frame: the render thread or one that
+/// comes for a job.
+static PAGES: AtomicUsize = AtomicUsize::new(0);
+static RENDER_SEES: AtomicBool = AtomicBool::new(false);
+
+fn pages_left() -> &'static AtomicU32 {
+    // SAFETY: a word of the image, for as long as the test runs.
+    unsafe { AtomicU32::from_ptr(PAGES.load(Ordering::Acquire) as *mut u32) }
+}
+
 #[derive(PartialEq)]
 enum From {
     Now,
@@ -80,7 +99,15 @@ enum From {
 
 extern "system" fn exec(task: usize, _: usize, _: usize) -> u64 {
     // SAFETY: a job of the test's, whose phase is one too.
-    let phase_of = unsafe { &**(task as *const *const Phase) };
+    let (phase_of, pages) = unsafe { (&*(*(task as *const Task)).phase, &(*(task as *const Task)).pages) };
+    if phase_of.2 == From::Queued {
+        // It takes 30 pages, ten of them of those left for all, behind the look of whoever took 78.
+        until(|| TOOK[1].load(Ordering::Acquire));
+        pages.store(40 | 30 << 8 | 10 << 16, Ordering::Relaxed);
+        if RENDER_SEES.load(Ordering::Acquire) {
+            pages_left().store(34, Ordering::Release);
+        }
+    }
     // SAFETY: no record.
     let at = unsafe { phase((phase_of.0[3] >> 32) as u32, 0) };
     until(|| match phase_of.2 {
@@ -92,7 +119,12 @@ extern "system" fn exec(task: usize, _: usize, _: usize) -> u64 {
     hands_on(|| spin(phase_of.1));
     drop(at);
     if phase_of.2 == From::Queued {
+        pages_left().store(44, Ordering::Release);
         THERE.store(-1, Ordering::Release);
+    }
+    if phase_of.0[3] >> 32 == 4 && !RENDER_SEES.load(Ordering::Acquire) {
+        // Until its thread has come for the next.
+        pages_left().store(30, Ordering::Release);
     }
     0
 }
@@ -104,7 +136,7 @@ impl Title {
         // functions, which go on in ours.
         unsafe {
             let base =
-                m::VirtualAlloc(std::ptr::null(), q.count_at + 0x1000, m::MEM_RESERVE, m::PAGE_NOACCESS) as usize;
+                m::VirtualAlloc(std::ptr::null(), q.pages_left + 0x1000, m::MEM_RESERVE, m::PAGE_NOACCESS) as usize;
             assert_ne!(base, 0);
             let put = |rva: usize, code: &[u8]| {
                 let at = base + rva;
@@ -130,6 +162,8 @@ impl Title {
                 );
             }
             put(q.ring, &[0; 0x400 + 0x24]);
+            put(q.pages_left, &44u32.to_le_bytes());
+            PAGES.store(base + q.pages_left, Ordering::Release);
             Self { base, q }
         }
     }
@@ -180,7 +214,7 @@ impl Title {
             }
             took(task);
             // SAFETY: a job of the test's, whose phase is one too.
-            let waits = unsafe { (**(task as *const *const Phase)).0[0] };
+            let waits = unsafe { (*(*(task as *const Task)).phase).0[0] };
             until(|| waits == 0 || THERE.load(Ordering::Acquire) < 0);
             self.call(self.q.exec_call, task);
             done(task);
@@ -237,10 +271,12 @@ fn the_title_s_threads_are_seen_from_the_queue_to_the_job() {
         one(5, 300, false, From::Now),
         one(1, 1_000, false, From::Now),
     ];
-    let jobs: [*const Phase; 6] = std::array::from_fn(|i| &phases[i] as *const _);
+    let jobs: [Task; 6] =
+        std::array::from_fn(|i| Task { phase: &phases[i], rest: [0; 4], pages: AtomicU32::new(0), number: i as u32 });
+    assert_eq!((std::mem::offset_of!(Task, pages), jobs[5].number), (q.task_pages, 5));
     let task = |i: usize| &jobs[i] as *const _ as usize;
     let start = jobs.as_ptr() as usize;
-    let number = |task: usize| (task - start) / 8;
+    let number = |task: usize| (task - start) / size_of::<Task>();
     const FRAMES: usize = 24;
     let order = std::sync::Mutex::new(Vec::new());
     let batch = |jobs: std::ops::Range<usize>, between: &dyn Fn(usize)| {
@@ -287,16 +323,22 @@ fn the_title_s_threads_are_seen_from_the_queue_to_the_job() {
                 }
             });
         }
-        for _ in 0..FRAMES {
+        for n in 0..FRAMES {
+            RENDER_SEES.store(n % 2 == 0, Ordering::Release);
             TOOK.iter().chain(&OVER).for_each(|flag| flag.store(false, Ordering::Release));
             THERE.store(0, Ordering::Release);
             QUEUED.store(false, Ordering::Release);
             run(|| {
                 batch(0..4, &|i| {
                     // (6 may go ahead of 4, not of 78.)
-                    until(|| i != 1 || TOOK[1].load(Ordering::Acquire));
+                    until(|| {
+                        i != 1
+                            || TOOK[1].load(Ordering::Acquire)
+                                && (!RENDER_SEES.load(Ordering::Acquire) || pages_left().load(Ordering::Acquire) == 34)
+                    });
                     spin(200);
                 });
+                pages_left().store(44, Ordering::Release);
                 // SAFETY: no record.
                 let own = unsafe { phase(62, 0) };
                 spin(1_000);
@@ -367,6 +409,11 @@ fn the_title_s_threads_are_seen_from_the_queue_to_the_job() {
             "{queueing} {waited} {handed}"
         );
         assert!(median(&|t| t.rest) >= handed + 100, "{:?}", f.sums[0].threads);
+        // In every other frame the render thread saw the fewest as it queued 4 and 6, else who came behind 4.
+        for (n, sum) in f.sums.iter().enumerate() {
+            let fewest = if n % 2 == 0 { 34 } else { 30 };
+            assert_eq!(sum.threads.pages, Pages { fewest, most: 44, had: 30, shared: 10 }, "{n}");
+        }
         // What stands there waits, and so says the first line.
         assert!(super::super::median(f.sums.iter().map(|s| s.waited)) >= 1_400);
     });

@@ -122,6 +122,43 @@ fn spent<T>(on: usize, call: impl FnOnce() -> T) -> T {
     result
 }
 
+/// The fewest and the most pages of command memory that were left for every job of this frame.
+static PAGES_LEFT: [AtomicU32; 2] = [AtomicU32::new(u32::MAX), AtomicU32::new(0)];
+
+/// A frame's pages: the fewest and the most left for all, the most a job had at its end, and the most of those that
+/// came from the shared ones.
+#[derive(Clone, Copy, Default, PartialEq, Debug)]
+pub(super) struct Pages {
+    pub fewest: u64,
+    pub most: u64,
+    pub had: u64,
+    pub shared: u64,
+}
+
+/// Looks how many are left for all. (Whoever takes one in the middle of a job is seen by the others' looks.)
+///
+/// # Safety
+/// `q` is of the image mapped at `base`.
+pub(crate) unsafe fn looks_at_pages(q: &PhaseQueue, base: usize) {
+    // SAFETY: the caller's: a word of the title's, which it changes with locked instructions.
+    let left = unsafe { AtomicU32::from_ptr((base + q.pages_left) as *mut u32) }.load(Ordering::Relaxed);
+    PAGES_LEFT[0].fetch_min(left, Ordering::Relaxed);
+    PAGES_LEFT[1].fetch_max(left, Ordering::Relaxed);
+}
+
+/// The pages the job `task` had, and how many of them were shared ones.
+///
+/// # Safety
+/// A job this thread has recorded and that has not been told done, or 0.
+pub(crate) unsafe fn pages_of(q: &PhaseQueue, task: usize) -> [u8; 2] {
+    if task == 0 || !wanted() {
+        return [0; 2];
+    }
+    // SAFETY: the caller's.
+    let books = unsafe { AtomicU32::from_ptr((task + q.task_pages) as *mut u32) }.load(Ordering::Relaxed);
+    [(books >> 8) as u8, (books >> 16) as u8]
+}
+
 /// Where this thread is between two jobs.
 #[derive(Clone, Copy, Default)]
 struct Came {
@@ -137,11 +174,13 @@ thread_local! {
     static TAKEN: Cell<Option<Taken>> = const { Cell::new(None) };
 }
 
-/// A frame begins: what the render thread spent in the last one.
-pub(super) fn begins() -> Spent {
+/// A frame begins: what the render thread spent in the last one, and the pages left in it.
+pub(super) fn begins() -> (Spent, Pages) {
     BATCH.store(0, Ordering::Relaxed);
+    let (fewest, most) = (PAGES_LEFT[0].swap(u32::MAX, Ordering::Relaxed), PAGES_LEFT[1].swap(0, Ordering::Relaxed));
     let [locked, waited, handed] = SPENT.each_ref().map(|s| s.swap(0, Ordering::Relaxed));
-    Spent { locked, waited, handed }
+    let pages = Pages { fewest: fewest.min(most).into(), most: most.into(), ..Default::default() };
+    (Spent { locked, waited, handed }, pages)
 }
 
 /// The title's call for all phases, on the render thread.
@@ -229,6 +268,8 @@ fn puts_next(lock: usize) -> usize {
     // SAFETY: two words of the title's image, whose lock this thread has.
     let [write, count] =
         [q.write_at, q.count_at].map(|word| unsafe { ((base + word) as *const u32).read_volatile() as usize });
+    // SAFETY: as above.
+    unsafe { looks_at_pages(&q, base) };
     // (Into a full one it puts nothing.)
     if write < RING && count < RING {
         STAMPS.upto((write + 1) % RING, at);
