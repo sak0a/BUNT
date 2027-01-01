@@ -1299,6 +1299,28 @@ mod host {
     /// gives up on it and reads on.
     const WRITE_MS: u32 = 100;
 
+    /// How long a pad gets no report after this many in a row did not go out,
+    /// from a quarter of a second to eight. One that hangs holds the reader
+    /// for [`WRITE_MS`], and the pad's buttons and sticks with it.
+    fn rest_after(failed: u32) -> Duration {
+        Duration::from_millis(250 << failed.saturating_sub(1).min(5))
+    }
+
+    #[cfg(test)]
+    #[test]
+    fn a_pad_that_takes_no_reports_is_still_read_nearly_all_the_time() {
+        assert_eq!(rest_after(1), Duration::from_millis(250));
+        assert_eq!(rest_after(u32::MAX), Duration::from_secs(8));
+        // A minute in which every report hangs.
+        let (mut at, mut held, mut failed) = (Duration::ZERO, Duration::ZERO, 0);
+        while at < Duration::from_secs(60) {
+            failed += 1;
+            held += Duration::from_millis(WRITE_MS.into());
+            at += Duration::from_millis(WRITE_MS.into()) + rest_after(failed);
+        }
+        assert!(held < Duration::from_millis(1300), "{held:?}");
+    }
+
     struct Pad {
         /// This connection's: a pad that reconnects gets a new one.
         id: u64,
@@ -1978,6 +2000,7 @@ mod host {
         };
         let mut sent_lightbar: Option<[u8; 3]> = None;
         let mut retry_after = None;
+        let mut failed = 0u32;
         let mut sent_audio = (false, false);
         // Clear any leftover adaptive-trigger resistance from a previous
         // session before the title sets new effects (#1285).
@@ -2024,10 +2047,11 @@ mod host {
                     sent_lightbar = lightbar;
                     sent_audio = audio;
                     retry_after = None;
+                    failed = 0;
                 } else if !RELEASING.load(Ordering::Acquire) {
-                    let first = retry_after.is_none();
-                    retry_after = Some(Instant::now() + Duration::from_millis(250));
-                    if first {
+                    failed = failed.saturating_add(1);
+                    retry_after = Some(Instant::now() + rest_after(failed));
+                    if failed == 1 {
                         tracing::info!(
                             pad = kind.name(),
                             bluetooth,
