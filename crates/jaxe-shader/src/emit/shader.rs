@@ -1076,6 +1076,8 @@ impl Shader {
                     self.m.tidy_joins(passes);
                 }
             }
+            #[cfg(test)]
+            self.m.count_rules(self.wave_size);
             let used = if passes & super::bitcode::opt::NEW != 0 {
                 self.m.usage()
             } else {

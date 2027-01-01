@@ -191,6 +191,17 @@ const DORMANT: &[Dormant] = &[
         now: "        \"JAXE_TEST_MESH_ONCE_OUT\",\n        \"JAXE_TEST_SHADER_CACHE\",\n",
         before: "",
     },
+    // The search for pieces that stand in two arms (`emit/bitcode/opt/arms.rs`), so far in tests alone.
+    Dormant {
+        path: "emit/bitcode/opt.rs",
+        now: "#[cfg(test)]\nmod arms;\n",
+        before: "",
+    },
+    Dormant {
+        path: "emit/shader.rs",
+        now: "            #[cfg(test)]\n            self.m.count_rules(self.wave_size);\n",
+        before: "",
+    },
     // (The call that takes these lines out, for the emulated cards.)
     Dormant {
         path: "lib.rs",
@@ -277,7 +288,7 @@ mod tests {
             let item = KEPT.iter().find(|k| k.path == path).unwrap();
             let &(_, text) = crate::OWN_SOURCES.iter().find(|&&(p, _)| p == path).unwrap();
             assert_eq!(for_shader_work(path, text, false), item.upstream);
-            assert_eq!(for_shader_work(path, text, true), text);
+            assert_eq!(for_shader_work(path, text, true), awake(path, text));
             assert_eq!(for_shader_work(path, "future edit", false), "future edit");
             assert_eq!(for_shader_work(path, "future edit", true), "future edit");
         }
@@ -416,6 +427,7 @@ mod every_translator_file {
             || f == "emit/bitcode/opt/road.rs"
             || f.starts_with("emit/bitcode/mesh_once") // in the key of the mesh programs, while it is on
             || f == "emit/bitcode/mesh_counts.rs" // the same
+            || f.starts_with("emit/bitcode/opt/arms") // in tests alone
             || matches!(f, "emit/mesh_emu.rs" | "emit/bary.rs"); // Emulation-only inputs in sources()
         let missing: Vec<_> = files
             .iter()
