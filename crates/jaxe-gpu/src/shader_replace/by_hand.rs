@@ -1,0 +1,137 @@
+//! `JAXE_BY_HAND_SHADERS`: programs of the title written anew by others, compute only, from the
+//! folder `by-hand` beside the replacements. Off unless asked: `1` for all of them, or their hashes
+//! with commas between, as `JAXE_FAST_COMPUTE_SHADERS` takes them.
+//!
+//! They differ from the others in how they are built: with `-Gis` (`apps/jaxe/build.rs`), so that
+//! every sum and product is worked out as written, which is how the title's own are translated.
+//! On a Radeon the marks this leaves on the instructions are taken off ([`super::precise`]).
+use super::*;
+
+pub(super) const FOLDER: &str = "by-hand";
+
+fn mode() -> FastComputeMode {
+    parse_fast_compute_mode(std::env::var("JAXE_BY_HAND_SHADERS").ok().as_deref())
+}
+
+/// Adds the asked files of `dir`'s folder to `files`. How many were refused.
+pub(super) fn overlay(dir: &Path, files: &mut Files) -> u64 {
+    overlay_as(&mode(), dir, files)
+}
+
+fn overlay_as(mode: &FastComputeMode, dir: &Path, files: &mut Files) -> u64 {
+    if !mode.is_on() {
+        return 0;
+    }
+    let folder = dir.join(FOLDER);
+    let mut paths: Vec<PathBuf> = match std::fs::read_dir(&folder) {
+        Ok(entries) => entries
+            .flatten()
+            .map(|e| e.path())
+            .filter(|p| p.is_file())
+            .collect(),
+        Err(e) => {
+            tracing::warn!(folder = %folder.display(), error = %e, "JAXE_BY_HAND_SHADERS: no such shaders here, the usual ones run");
+            return 0;
+        }
+    };
+    paths.sort();
+    let (mut loaded, mut refused) = (Vec::new(), 0);
+    for path in paths {
+        let name = path
+            .file_name()
+            .and_then(|n| n.to_str())
+            .unwrap_or_default();
+        if !key(name, ".dxil").is_some_and(|(hash, stage, _)| mode.matches(&hash, stage)) {
+            continue;
+        }
+        match load(&path) {
+            Ok(entry) => loaded.push(entry),
+            Err(why) => {
+                refused += 1;
+                tracing::warn!(file = %path.display(), "shader written by hand refused: {why}; the usual one runs");
+            }
+        }
+    }
+    let (overridden, added) = apply_fast_compute_overlay(files, mode, loaded);
+    tracing::info!(folder = %folder.display(), overridden, added, refused, "JAXE_BY_HAND_SHADERS: shaders written by hand");
+    refused
+}
+
+/// Whether `path` is one of these files.
+pub(super) fn made(path: &Path) -> bool {
+    path.parent()
+        .and_then(Path::file_name)
+        .is_some_and(|p| p == FOLDER)
+}
+
+/// Whether the translation of program `hash` hands over what its file here was written against, the
+/// view heap is laid out as it says, and the card has the lanes it asks for. What the file binds
+/// is checked by [`super::apply`]; this is what the numbers in it stand for.
+pub(super) fn fits(hash: &str, host: &HostShader) -> bool {
+    let table = RootType::Table;
+    let base = RootType::Other(USER_GROUP_BASE);
+    let constant = RootType::Constants;
+    type Words = [(u32, u8, RootType, u32)];
+    let (words, samplers, lanes): (&Words, usize, u32) = match hash {
+        "8cb27ccf2d50c606" => (
+            &[(4, 0, table, 0), (5, 1, table, 0), (6, 0, base, 0)],
+            1,
+            64,
+        ),
+        "5cf00dc39042edaf" => (&[(4, 0, table, 0), (5, 1, table, 0)], 4, 32),
+        "71883e40620a567a" => (
+            &[(4, 0, table, 0), (5, 1, table, 0), (10, 0, base, 0)],
+            0,
+            64,
+        ),
+        "a53a7977fe762268" => (
+            &[(4, 0, table, 0), (5, 1, table, 0), (8, 0, base, 0)],
+            7,
+            32,
+        ),
+        "5a51983c7d66607b" | "2fe078146e7045ff" => (
+            &[(4, 0, table, 0), (5, 1, table, 0), (7, 0, base, 0)],
+            7,
+            32,
+        ),
+        "3d002bca51069e01" | "f753697c1c03772b" => (
+            &[(4, 0, table, 0), (5, 1, table, 0), (6, 2, constant, 0)],
+            0,
+            32,
+        ),
+        _ => return false,
+    };
+    let mut have: Vec<_> = host
+        .user_data
+        .iter()
+        .map(|u| (u.index, u.slot, u.root, u.dword))
+        .collect();
+    have.sort_unstable_by_key(|word| word.0);
+    host.stage == HwStage::Cs
+        && have == words
+        && host.static_samplers.len() == samplers
+        && jaxe_shader::emit::view_heap_limit() == 999_999
+        && jaxe_shader::emit::view_title_limit() == 606_782
+        && (lanes == 32 || !jaxe_shader::emit::host_uses_wave32())
+}
+
+/// The code a card gets: as built, or without the marks on a Radeon.
+pub(super) fn code(file: &File) -> Vec<u8> {
+    if !(made(&file.path) && jaxe_shader::emit::host_is_amd_vendor()) {
+        return file.bytes.clone();
+    }
+    match precise::without_marks(&file.bytes) {
+        Some((bytes, marks)) => {
+            tracing::info!(file = %file.path.display(), marks, "shader written by hand: marks of strict rounding taken off");
+            bytes
+        }
+        None => {
+            tracing::warn!(file = %file.path.display(), "shader written by hand: runs with its marks of strict rounding");
+            file.bytes.clone()
+        }
+    }
+}
+
+#[cfg(test)]
+#[path = "by_hand_tests.rs"]
+pub(super) mod tests;
