@@ -53,6 +53,19 @@ class LaneIndexTests(unittest.TestCase):
         self.assertEqual(self.counts(self.branch("%3", "%3")), (0, 0, 0, 1))
         self.assertEqual(self.counts(self.branch("%3", "0")), (0, 1, 0, 1))
 
+    def test_a_word_worked_out_anew_in_each_branch_is_one_value(self):
+        def each(row, shift):
+            word = "call %dx.types.CBufRet.i32 @dx.op.cbufferLoadLegacy.i32(i32 59, %dx.types.Handle %2, i32 {})"
+            return shader([LANE, VIEW, "%5 = icmp eq i32 %1, 0", "br i1 %5, label %6, label %7"],
+                          (6, ["%10 = " + word.format(1), "%11 = extractvalue %dx.types.CBufRet.i32 %10, 0",
+                               "%12 = lshr i32 %11, 5", "br label %8"]),
+                          (7, ["%20 = " + word.format(row), "%21 = extractvalue %dx.types.CBufRet.i32 %20, 0",
+                               f"%22 = lshr i32 %21, {shift}", "br label %8"]),
+                          (8, ["%9 = phi i32 [ %12, %6 ], [ %22, %7 ]", "%30 = " + HEAP.format("%9", "false")]))
+        self.assertEqual(self.counts(each(1, 5)), (0, 0, 0, 1))
+        self.assertEqual(self.counts(each(2, 5)), (1, 0, 0, 1), "another word")
+        self.assertEqual(self.counts(each(1, 4)), (1, 0, 0, 1), "another shift")
+
     def loop(self, until):
         return shader([LANE, VIEW, "br label %3"],
                       (3, ["%4 = phi i32 [ 0, %0 ], [ %5, %3 ]", "%5 = add i32 %4, 1",

@@ -189,9 +189,11 @@ class Shader:
 
     def differs(self, name, line, ways):
         """Whether the edges `ways` into a phi give it more than one value."""
-        def value(v):
+        def value(v, deep=0):
+            # By how it is made and not by name: dxc 1.9.2602 works a user data word out anew in each block.
             text = self.made.get(v, v)
-            return text if text.startswith(PURE) or "dx.op.binary" in text else v
+            same = text.startswith(PURE + ("extractvalue",)) or code_of(text) == 59 or "dx.op.binary" in text
+            return NAME.sub(lambda m: value(m[0], deep + 1), text) if same and deep < 8 else v
 
         given = {v for v, b in re.findall(r"\[ ([^,]+), %(\w+) \]", line) if b in ways}
         slots = given - {"0", "undef"}
