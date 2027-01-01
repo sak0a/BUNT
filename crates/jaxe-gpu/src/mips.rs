@@ -361,6 +361,8 @@ struct Change {
     hosted: Option<Arc<Hosted>>,
     /// Its buffers not yet landed and detiled.
     open: u32,
+    /// Its texture is still being made ahead ([`ahead`]): a drop's, which no read makes.
+    making: bool,
     /// A read was made for it: not for a drop.
     read: bool,
     /// A read of it failed, or the host had no memory for what one brought.
@@ -441,6 +443,7 @@ struct Buffer {
     check: Option<Box<Check>>,
 }
 
+mod ahead;
 mod placed_rows;
 #[cfg(test)]
 pub(crate) use placed_rows::served_now;
@@ -664,6 +667,7 @@ fn open_change(
         shape,
         hosted,
         open: 0,
+        making: false,
         read: false,
         short: false,
         issued: false,
@@ -907,6 +911,9 @@ pub fn set_levels(handle: u64, first: u32) -> u32 {
             (first, held.max(first)),
             prepared.map(|(texture, plan)| (&*texture, plan)),
         );
+        if let Some(c) = r.changes.back_mut() {
+            ahead::ask(handle, c);
+        }
         held
     };
     let candidate = with_mips(|m| {
@@ -2384,7 +2391,7 @@ fn cpu_image_of(r: &mut Record, shape: &Shape) -> Option<CpuImage> {
 /// Completes `r`'s changes that are complete, oldest first: each only once
 /// the one before it is.
 fn advance(store: &mut Store, handle: u64, r: &mut Record) {
-    while r.changes.front().is_some_and(|c| c.issued && c.open == 0) {
+    while r.changes.front().is_some_and(|c| c.issued && c.open == 0 && !c.making) {
         let Some(c) = r.changes.pop_front() else {
             break;
         };
@@ -4073,6 +4080,10 @@ pub(crate) fn report_rows() {
 pub(crate) fn line(frames: f64) {
     crate::host::mip_tiles::report();
     report_rows();
+    let ahead = ahead::made();
+    if ahead != 0 {
+        tracing::info!("mip handles: {:.2} textures of drops made ahead a frame (JAXE_DROPS_AHEAD)", ahead as f64 / frames);
+    }
     #[cfg(feature = "diagnostics")]
     {
         let c: [f64; COUNTS] = std::array::from_fn(|i| FRAME[i].swap(0, Relaxed) as f64 / frames);
@@ -4932,6 +4943,87 @@ mod incomplete_growth_tests {
         let at = read_into(handle, 0, size).unwrap() as usize;
         issued(handle);
         destination(at, size as usize)
+    }
+
+    /// The title takes the handle down to the levels from `first` on. Nobody made the texture for
+    /// them yet.
+    fn drops(handle: u64, first: u32) -> Arc<Hosted> {
+        set_levels(handle, first);
+        let hosted = with_mips(|m| {
+            let c = record_in(&mut m.slots, handle).unwrap().changes.back_mut().unwrap();
+            // (With no device here none is described for the change.)
+            let hosted = crate::texevents::test_loaded(c.shape.as_ref().unwrap(), None).twin();
+            c.hosted = Some(hosted.clone());
+            ahead::ask(handle, c);
+            hosted
+        });
+        issued(handle);
+        hosted
+    }
+
+    /// What the next drain gets to copy: into which texture, and whether it was made by then.
+    fn to_copy() -> Vec<(usize, bool)> {
+        let mut ops = Vec::new();
+        take_into(&mut ops);
+        let of = |op: &Op| match op {
+            Op::Copy { into, .. } => Some((Arc::as_ptr(into) as usize, into.decided())),
+            _ => None,
+        };
+        ops.iter().filter_map(of).collect()
+    }
+
+    #[test]
+    fn no_drain_meets_the_texture_of_a_drop_before_it_is_made_ahead() {
+        const SWITCH: &str = "JAXE_DROPS_AHEAD";
+        if ["1", "0"].map(|v| crate::host::test_card::apart_with(&[(SWITCH, v)])) == [true; 2] {
+            return;
+        }
+        let ahead = std::env::var(SWITCH).as_deref() == Ok("1");
+        let handle = handed_out(20, 1);
+        end(handle, all(1..LEVELS));
+        let before = shown(handle).2;
+        assert!(to_copy().is_empty());
+        let hold = ahead::tests::HOLD.lock().unwrap();
+        let (one, two) = (drops(handle, 2), drops(handle, 3));
+        if ahead {
+            // It shows what it showed, and the title is told of no read.
+            assert!(shown(handle).0 == 1 && Arc::ptr_eq(&shown(handle).2, &before) && !at_rest(handle));
+            assert!(!reads_pending(handle) && to_copy().is_empty());
+        }
+        drop(hold);
+        let until_at_rest = |handle| {
+            let begun = std::time::Instant::now();
+            while !at_rest(handle) {
+                assert!(begun.elapsed().as_secs() < 20, "the change never ends");
+                std::thread::sleep(std::time::Duration::from_millis(1));
+            }
+        };
+        until_at_rest(handle);
+        assert!(shown(handle).0 == 3 && shown(handle).1 && Arc::ptr_eq(&shown(handle).2, &two));
+        // In the title's order, and made where that was asked.
+        assert_eq!(to_copy(), [&one, &two].map(|t| (Arc::as_ptr(t) as usize, ahead)));
+        // A growth is left to its reads.
+        set_levels(handle, 0);
+        with_mips(|m| {
+            let c = record_in(&mut m.slots, handle).unwrap().changes.back_mut().unwrap();
+            c.hosted = Some(crate::texevents::test_loaded(c.shape.as_ref().unwrap(), None).twin());
+            ahead::ask(handle, c);
+            assert!(!c.making);
+        });
+        release(handle);
+        // One released meanwhile holds up no other.
+        let (gone, stays) = (handed_out(21, 1), handed_out(22, 1));
+        for handle in [gone, stays] {
+            end(handle, all(1..LEVELS));
+        }
+        let hold = ahead::tests::HOLD.lock().unwrap();
+        drops(gone, 2);
+        drops(stays, 2);
+        release(gone);
+        drop(hold);
+        until_at_rest(stays);
+        assert_eq!(shown(stays).0, 2);
+        release(stays);
     }
 
     #[test]

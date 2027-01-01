@@ -349,3 +349,41 @@ fn a_wait_for_a_table_names_who_had_it() {
     }
     assert_eq!(*lock(Kind::Lock, &TABLE), 1);
 }
+
+/// The render thread is looked at as a worker is, though it got its part in the frame long after its
+/// first waits. A thread with no part is not.
+#[test]
+fn the_threads_of_the_frame_are_looked_at_as_the_workers_are() {
+    if crate::host::test_card::apart_with(&[("JAXE_FRAME_TRACE", "22"), ("JAXE_LOG", "info")]) {
+        return;
+    }
+    jaxe_core::logging::init();
+    assert!(wanted());
+    workers::job_workers_by(|event| (event == 0x7700).then_some(3));
+    let [go, done] = [const { std::sync::Barrier::new(3) }; 2];
+    let render = AtomicU32::new(0);
+    std::thread::scope(|s| {
+        let waits_often = |role: Option<crate::freeze::Role>| {
+            for _ in 0..200 {
+                let _short = waits(Kind::Object, 0x7708);
+            }
+            if let Some(role) = role {
+                crate::freeze::i_am(role);
+                render.store(me(), Relaxed);
+            }
+            {
+                let _long = waits(Kind::Condition, 0x7708);
+                std::thread::sleep(std::time::Duration::from_millis(5));
+            }
+            go.wait();
+            done.wait();
+        };
+        s.spawn(move || waits_often(Some(crate::freeze::Role::Render)));
+        s.spawn(move || waits_often(None));
+        go.wait();
+        let up: Vec<_> = workers::awake().iter().map(|a| (a.number, a.thread)).collect();
+        // (First they end: a thread that stays would hold the failure back.)
+        done.wait();
+        assert_eq!(up, [(workers::FRAME + 1, render.load(Relaxed))]);
+    });
+}

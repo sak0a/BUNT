@@ -21017,6 +21017,7 @@ impl Meter {
             // Discard any pipeline work before the first present.
             crate::pipeline::take_longest_wait();
             crate::overlay::threads::tick(None);
+            crate::freeze::samples::start();
         }
         #[cfg(feature = "diagnostics")]
         tracing::trace!(target: "jaxe_gpu::frame", token = crate::frame::current(), "present: counted");
