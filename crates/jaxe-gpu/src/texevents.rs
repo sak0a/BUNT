@@ -794,6 +794,12 @@ impl Hosted {
             .map(|t| &t.resource)
     }
 
+    /// Whether it was made, or refused.
+    #[cfg(test)]
+    pub(crate) fn decided(&self) -> bool {
+        self.made.get().is_some()
+    }
+
     /// The texture if it was made.
     pub(crate) fn made(&self) -> Option<&ID3D12Resource> {
         self.made.get()?.as_ref().map(|t| &t.resource)

@@ -13,6 +13,8 @@ On [native RDNA 4](amd/rdna4-rendering.md), setting `JAXE_RDNA4=0` or selecting 
 
 `JAXE_KEEP_MEMORY=reads` (off) lets more idle buffers stay, rounds their sizes, so that more reads find one, and has them freed a portion at a time by a thread of its own: see [Memory that stays](stream-work.md#memory-that-stays-for-the-next-street).
 
+`JAXE_DROPS_AHEAD=1` (off, not measured yet) has the smaller texture that a streamed one goes to when the title takes levels away made on a thread of its own, and the change complete once it is there. Without it the submission that sends the copies makes it. The log says how many a frame: `textures of drops made ahead`.
+
 A failed Windows reservation falls back to the ordinary heap. Windows accounts for committed memory immediately. The first access can move page-fault cost to storage workers. The session-end log reports actual reuse, successful demand-zero allocations and heap allocations when either feature is enabled.
 
 ## Reuse and pressure
