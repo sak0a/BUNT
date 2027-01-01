@@ -134,8 +134,10 @@ impl Draft<'_> {
         // Held until it was compared in play: another light for both final gathers. Only with ray tracing off, on Radeon.
         self.hold_at("JAXE_WORLD_LIGHTING", "0");
         // Held until a matched Windows A/B: materials are sampled one level finer at the native size and two at half of it.
-        // The game loads those levels anyway, but reading them costs the card time, and they can shimmer.
-        self.hold_at("JAXE_UPSCALER_BIAS", "0");
+        // The game loads those levels anyway, but reading them costs the card time, and they can shimmer. The row *Texture
+        // sharpness* turns it on.
+        let sharp = super::quality::console_textures(&self.s);
+        self.hold_at("JAXE_UPSCALER_BIAS", if sharp { "1" } else { "0" });
         // Held until a matched Windows A/B: compute waits longer, for one signal behind all the parts of a submission.
         self.hold_at("JAXE_BATCH_SIGNALS", "0");
         // Held until a matched Windows A/B: its author saw longer frames with a higher priority in some runs.

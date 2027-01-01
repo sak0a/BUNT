@@ -547,7 +547,7 @@ $Defaults = [ordered]@{
     D_local_shadow_quality = 'Profile'; D_tex_lod_scale_global = 'Profile'
     D_texture_detail = 'Profile'; D_texture_streaming_quality = 'Profile'; D_lod_scale = 'Profile'; D_grass_lod = 'Profile'; D_small_cull_threshold = 'Profile'; DrawDistance = '100%'; CrowdDensity = '100%'; TrafficDensity = '100%'; D_directional_shadow_quality = 'Profile'; D_reflection_quality = 'Profile'; D_global_illumination_quality = 'Profile'; D_volumetrics_quality = 'Profile'; D_particle_quality = 'Profile'; D_hair_gpu_memory_budget = 'Profile'; D_rt_directional_shadows = 'Profile'; D_rt_dynamic_shadows = 'Profile'; D_motion_blur = 'Profile'; D_upscaler_sharpening = 'Profile'; D_lens_flare_intensity = 'Profile'; D_exposure = 'Profile'
     DsNative = 'Auto'; DsStrength = 'Strong'; DsLight = 'Dynamic'; DsHaptics = 'Auto'; DsGain = '8'; DsWireless = 'Off'; DsSpeaker = 'On'; DsRoute = 'Off'; DsGyro = 'Off'; DsTouch = 'Off'; DsSwipeUp = 'Up'; DsSwipeDown = 'Down'; DsSwipeLeft = 'Left'; DsSwipeRight = 'Right'
-    CrashReports = 'Ask'; Anisotropy = 'Profile'; HdrPaperWhite = '200'; BackgroundFps = '15'; PauseFps = '60'; LoadingFps = '60'; FsrFgPacing = 'Auto'; VSync = 'Off'; FixOwnOpti = 'On'; TesterKey = ''; CheckUpdatesOnPlay = 'Off'; AutoHideHelp = 'Off'; ShowUltraPill = 'Off'; Controls = 'Auto'; Overlay = 'Off'; OverlayCorner = 'Top left'; Intro = 'Skip'; Ultrawide = 'Off'; Prompts = 'Auto'; FirstPerson = 'Off'; Hdr = 'Auto'; FsrVersion = 'Auto'; RayTracing = 'Profile'; CrashData = 'Off'; Extra = ''; Shortcut = ''; CacheDir = ''; SmoothOnce = ''; Theme = 'Red'; Language = 'English'; UiScale = 'Auto'; CrashSeen = ''; StreamBudget = 'Auto'; Vignette = 'On'; CompileThreads = 'Auto'; WaveWidth = 'Auto'; Multiplayer = 'Off'; AddProne = 'Off'; AddHustling = 'Off'; AddGarage = 'Off'; AddEmotes = 'Off'; AddContractor = 'Off'; AddProtagonist = 'Off'; AddLeonida = 'Off'; AddPandaMart = 'Off'; AddViceNet = 'Off'; AddAutoUpdate = 'Off'; DepthOfField = 'Off'; SpeckleFilter = 'Profile'; HeatHaze = 'Off'; WeatherFix = 'On'; RainFix = 'On'; Ultimate = 'On'; Mods = 'On'; ShaderOptSeen = ''; MemoryManagement = 'Auto'; Kerosene = 'Off'; DebugMode = 'Off'; Engine = 'Auto'
+    CrashReports = 'Ask'; Anisotropy = 'Profile'; TextureSharpness = 'Profile'; HdrPaperWhite = '200'; BackgroundFps = '15'; PauseFps = '60'; LoadingFps = '60'; FsrFgPacing = 'Auto'; VSync = 'Off'; FixOwnOpti = 'On'; TesterKey = ''; CheckUpdatesOnPlay = 'Off'; AutoHideHelp = 'Off'; ShowUltraPill = 'Off'; Controls = 'Auto'; Overlay = 'Off'; OverlayCorner = 'Top left'; Intro = 'Skip'; Ultrawide = 'Off'; Prompts = 'Auto'; FirstPerson = 'Off'; Hdr = 'Auto'; FsrVersion = 'Auto'; RayTracing = 'Profile'; CrashData = 'Off'; Extra = ''; Shortcut = ''; CacheDir = ''; SmoothOnce = ''; Theme = 'Red'; Language = 'English'; UiScale = 'Auto'; CrashSeen = ''; StreamBudget = 'Auto'; Vignette = 'On'; CompileThreads = 'Auto'; WaveWidth = 'Auto'; Multiplayer = 'Off'; AddProne = 'Off'; AddHustling = 'Off'; AddGarage = 'Off'; AddEmotes = 'Off'; AddContractor = 'Off'; AddProtagonist = 'Off'; AddLeonida = 'Off'; AddPandaMart = 'Off'; AddViceNet = 'Off'; AddAutoUpdate = 'Off'; DepthOfField = 'Off'; SpeckleFilter = 'Profile'; HeatHaze = 'Off'; WeatherFix = 'On'; RainFix = 'On'; Ultimate = 'On'; Mods = 'On'; ShaderOptSeen = ''; MemoryManagement = 'Auto'; Kerosene = 'Off'; DebugMode = 'Off'; Engine = 'Auto'
     AmdNrEnabled = 'Off'; AmdNrProxy = 'winmm.dll'; AmdNrMenuKey = 'Home (default)'; AmdNrSpoofing = 'Off (Recommended)'
     AmdNrFgMode = 'Off'; AmdNrDynamicMfg = 'Off'; AmdNrMfgTargetFps = 'Auto'; AmdNrFgPacing = 'Auto'
     AmdNrRayRegen = 'Off'; AmdNrRrPreRdna4 = 'Auto'; AmdNrRrPathTraced = 'Auto'; AmdNrRrSkinSmooth = 'Auto'; AmdNrRrStability = 'Auto'
@@ -800,6 +800,8 @@ $QualityRows = [ordered]@{
     D_reflection_quality          = 'default',      'default', 'medium',  'ultra',               'low',     ''
     D_full_size_water             = 'off',          'off',     'off',     'on',                  'off',     ''
     D_global_illumination_quality = 'medium',       'medium',  'default', 'high',                'medium',  ''
+    # The console's sharper textures wait for picture pairs on a PC. Then this line goes in:
+    # TextureSharpness            = 'Soft',         'Soft',    'As on the console', 'As on the console', 'As on the console', 'little'
     # The title's own is 4, above every choice of the row (high is 2) and the same on both consoles.
     D_volumetrics_quality         = 'low',          'medium',  'default', 'default',             '',        'much'
     D_particle_quality            = 'low',          'default', 'default', 'high',                'medium',  ''
@@ -1898,7 +1900,9 @@ function Get-Launch($hw, $s, [switch]$ForGame, $Menus) {
     $game['screen_lighting'] = 'off'
     $game['lens_flare_intensity'] = '1.0'
     if (!$pro) { $game['motion_blur'] = 'off' }
-    $game['upscaler_sharpening'] = '1'
+    # The console's own sharpness of the textures (TextureSharpness below) needs less of the sharpening after it.
+    $consoleTextures = !$oldEngine -and $(if ($s.TextureSharpness -eq 'Profile') { Get-LevelPick $s 'TextureSharpness' } else { $s.TextureSharpness }) -eq 'As on the console'
+    $game['upscaler_sharpening'] = if ($consoleTextures) { '0.4' } else { '1' }
     # RX 6000 / RX 7000: sun shadows one step down (medium): players' fix for flickering shadows on these cards,
     # and less GPU time. The Detail page still sets them. It holds on every quality level above Low too.
     if (!$pro -and $hw.Gen -in 'RDNA2', 'RDNA3', 'RDNA3.5' -and $game['directional_shadow_quality'] -ne 'low') { $game['directional_shadow_quality'] = 'medium' }
@@ -2338,8 +2342,9 @@ function Get-Launch($hw, $s, [switch]$ForGame, $Menus) {
             # Held until it was compared in play: another light for both final gathers. Only with ray tracing off, on Radeon.
             JAXE_WORLD_LIGHTING = '0'
             # Held until a matched Windows A/B: materials are sampled one level finer at the native size and two at half of
-            # it. The game loads those levels anyway, but reading them costs the card time, and they can shimmer.
-            JAXE_UPSCALER_BIAS = '0'
+            # it. The game loads those levels anyway, but reading them costs the card time, and they can shimmer. The row
+            # Texture sharpness turns it on.
+            JAXE_UPSCALER_BIAS = if ($consoleTextures) { '1' } else { '0' }
             # Held until a matched Windows A/B: compute waits longer, for one signal behind all the parts of a submission.
             JAXE_BATCH_SIGNALS = '0'
             # Held until a matched Windows A/B: its author saw longer frames with a higher priority in some runs.
@@ -2356,7 +2361,7 @@ function Get-Launch($hw, $s, [switch]$ForGame, $Menus) {
         }
         # Concrete is kept from that sharpening, which the engine has as one feature with it, on every card. Without it the
         # road shader stays as it was: gradients of its own on Radeon alone.
-        $sharp = @($extra.JAXE_UPSCALER_BIAS, $OwnSwitches.JAXE_UPSCALER_BIAS) | Where-Object { ![string]::IsNullOrWhiteSpace($_) } |
+        $sharp = @($extra.JAXE_UPSCALER_BIAS, $OwnSwitches.JAXE_UPSCALER_BIAS, $held.JAXE_UPSCALER_BIAS) | Where-Object { ![string]::IsNullOrWhiteSpace($_) } |
             Select-Object -First 1
         $held.JAXE_ROAD_GRADIENTS = if ($sharp -eq '1') { 'protected' } else { 'auto' }
         foreach ($k in $held.Keys) {
@@ -5939,7 +5944,7 @@ function Get-RecipeId($settings, $hw, $engineHash) {
 
 function Get-RecipeKeys($settings) {
     foreach ($k in $choices.Keys) {
-        if ($k -match '^(?:D_\w+|Quality|Console|Resolution|Upscaler|UpscaleQuality|Taa|FrameRate|FrameGen|AntiLag|Profile|ProfileRules|Window|CameraFov|DrawDistance|CrowdDensity|Anisotropy|Hdr|HdrPaperWhite|VSync|Ultrawide|FsrVersion|RayTracing|StreamBudget|Compile|CompileThreads|MemoryManagement|ShaderOptimizer|WaveWidth|Intro|FsrFgPacing|Vignette|DepthOfField|SpeckleFilter|HeatHaze|LensEffects|WeatherFix|RainFix|Ultimate|TrafficDensity|FastSimulation|BackgroundFps|PauseFps|LoadingFps|Controls|CrashFix|DirectObjects|FirstPerson|Fw\w+|MeshGuard|Overlay|OverlayCorner|Prompts|SmoothOnce|UploadMode)$' -and
+        if ($k -match '^(?:D_\w+|Quality|Console|Resolution|Upscaler|UpscaleQuality|Taa|FrameRate|FrameGen|AntiLag|Profile|ProfileRules|Window|CameraFov|DrawDistance|CrowdDensity|Anisotropy|TextureSharpness|Hdr|HdrPaperWhite|VSync|Ultrawide|FsrVersion|RayTracing|StreamBudget|Compile|CompileThreads|MemoryManagement|ShaderOptimizer|WaveWidth|Intro|FsrFgPacing|Vignette|DepthOfField|SpeckleFilter|HeatHaze|LensEffects|WeatherFix|RainFix|Ultimate|TrafficDensity|FastSimulation|BackgroundFps|PauseFps|LoadingFps|Controls|CrashFix|DirectObjects|FirstPerson|Fw\w+|MeshGuard|Overlay|OverlayCorner|Prompts|SmoothOnce|UploadMode)$' -and
             $settings.Contains($k) -and $settings[$k] -in $choices[$k]) { $k }
     }
 }
@@ -9187,6 +9192,7 @@ $help = @{
     D_texture_detail = "Texture sharpness. Lower settings save video memory."
     D_texture_streaming_quality = "How fast and how much the game streams textures in. Higher needs more video memory and disk speed."
     D_lod_scale = "How far away buildings and objects keep full detail. Lower is faster (0.5 = +2 to 3 fps)."
+    TextureSharpness = "Soft reads textures a step coarser than the game asks for and sharpens the finished picture. As on the console reads them as the game asks for under its upscaler, one step finer at full size, and sharpens less. Costs about half a frame per second and can shimmer in motion. Restart to apply. Not for the RX 6000 build."
     D_tex_lod_scale_global = "How far away ground, roads and walls keep their sharp textures. Higher needs more video memory."
     D_grass_lod = "How far grass and plants are drawn. Lower is faster."
     D_small_cull_threshold = "Small far objects skipped sooner with higher numbers (faster, more pop-in). 0: all drawn."
@@ -12580,6 +12586,7 @@ $sec = New-UiSection $pDe 'Textures and world'
 Add-Choice $sec 'Textures' 'D_texture_detail' @('Profile', 'full', '1 level down', '2 levels down')
 Add-Choice $sec 'Texture streaming' 'D_texture_streaming_quality' @('Profile', 'low', 'medium', 'high')
 Add-Choice $sec 'World detail (LOD)' 'D_lod_scale' @('Profile', '0.5', '0.75', '1', '1.5')
+Add-Choice $sec 'Texture sharpness' 'TextureSharpness' @('Profile', 'Soft', 'As on the console')
 Add-Choice $sec 'Texture distance' 'D_tex_lod_scale_global' @('Profile', '0.5', '0.75', '1', '1.5')
 Add-Choice $sec 'Draw distance' 'DrawDistance' @('100%', '90%', '75%', '60%', '50%')
 Add-Choice $sec 'Crowd density' 'CrowdDensity' @('100%', '75%', '50%', '25%', '0%')

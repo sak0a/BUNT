@@ -56,6 +56,7 @@ const profile = {
   UpscaleQuality: "75%",
   FrameRate: "60",
   D_texture_detail: "full",
+  TextureSharpness: "Soft",
   D_texture_streaming_quality: "medium",
   D_lod_scale: "1",
   D_grass_lod: "1",

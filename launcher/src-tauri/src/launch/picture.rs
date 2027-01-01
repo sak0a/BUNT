@@ -91,7 +91,10 @@ impl Draft<'_> {
         if !self.pro {
             self.game.set("motion_blur", "off");
         }
-        self.game.set("upscaler_sharpening", "1");
+        // The console's own sharpness of the textures needs less of the sharpening after it.
+        let sharp = !self.old && quality::console_textures(&self.s);
+        self.game
+            .set("upscaler_sharpening", if sharp { "0.4" } else { "1" });
         // Players' fix for flickering shadows on these cards, and less work for them. It holds on every quality level
         // above Low too.
         if !self.pro

@@ -88,6 +88,7 @@
     ["DsSwipeRight", "Right"],
     ["CrashReports", "Ask"],
     ["Anisotropy", "Profile"],
+    ["TextureSharpness", "Profile"],
     ["HdrPaperWhite", "200"],
     ["BackgroundFps", "15"],
     ["PauseFps", "60"],
@@ -632,6 +633,12 @@
               "kind": "seg",
               "base": "Profile",
               "choices": ["Profile", "0.5", "0.75", "1", "1.5"]
+            },
+            {
+              "key": "TextureSharpness",
+              "kind": "combo",
+              "base": "Profile",
+              "choices": ["Profile", "Soft", "As on the console"]
             },
             {
               "key": "D_tex_lod_scale_global",

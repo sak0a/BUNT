@@ -126,7 +126,7 @@ fn profile(
     let full_reflections = settings.is("D_reflection_quality", "ultra");
     let follows = |row: &Place| {
         row.key.starts_with("D_")
-            || row.key == "Anisotropy"
+            || matches!(row.key, "Anisotropy" | "TextureSharpness")
             || IN_ENV.iter().any(|e| e.0 == row.key)
     };
     for row in rows_with_profile().filter(follows) {
@@ -145,6 +145,10 @@ fn profile(
         "Anisotropy" => quality::pick(&settings, "Anisotropy")
             .unwrap_or("Game")
             .to_owned(),
+        "TextureSharpness" => match quality::console_textures(&settings) {
+            true => "As on the console".to_owned(),
+            false => "Soft".to_owned(),
+        },
         // The engine's own when nothing is set.
         "D_exposure" => "0.0".to_owned(),
         key if let Some((_, name, own)) = IN_ENV.iter().find(|e| e.0 == key) => {

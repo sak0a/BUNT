@@ -83,6 +83,16 @@ pub fn settings_line(s: &Settings) -> String {
     parts.collect::<Vec<_>>().join(DOT)
 }
 
+/// Whether textures are read as sharp as the console reads them, by the player's pick or the level's.
+pub fn console_textures(s: &Settings) -> bool {
+    let own = s.get("TextureSharpness");
+    let value = match own.eq_ignore_ascii_case("Profile") {
+        true => pick(s, "TextureSharpness").unwrap_or_default(),
+        false => own,
+    };
+    value.eq_ignore_ascii_case("As on the console")
+}
+
 impl QualityRow {
     /// Ultra waits at High's value on the rows nobody has looked at on a PC yet.
     fn pick(&self, level: usize) -> &str {
@@ -239,5 +249,28 @@ mod tests {
             settings_line(&s),
             "Custom (High, 2 own rows) \u{b7} Quality \u{b7} 60 fps"
         );
+    }
+
+    #[test]
+    fn textures_as_on_the_console_are_sharpened_less_afterwards() {
+        let test = testing::ctx("quality-sharp");
+        let hw = card("AMD Radeon RX 9070 XT", Gen::Rdna4, 16);
+        let sharp = |pick: &str| {
+            let mut own = test.ctx.settings();
+            own.set("TextureSharpness", pick);
+            let plan = plan(&test.ctx, &hw, &own, Run::Play, None);
+            let env = |name: &str| plan.env.text(name).to_owned();
+            (
+                env("JAXE_UPSCALER_BIAS"),
+                env("JAXE_ROAD_GRADIENTS"),
+                plan.game.text("upscaler_sharpening").to_owned(),
+            )
+        };
+        let told = |bias: &str, road: &str, after: &str| {
+            (bias.to_owned(), road.to_owned(), after.to_owned())
+        };
+        assert_eq!(sharp("Profile"), told("0", "auto", "1"));
+        assert_eq!(sharp("Soft"), told("0", "auto", "1"));
+        assert_eq!(sharp("As on the console"), told("1", "protected", "0.4"));
     }
 }
