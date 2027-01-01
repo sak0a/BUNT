@@ -38,13 +38,17 @@ pub fn held(link: Link) -> u64 {
 
 /// The calling thread is at `link`.
 pub fn at(link: Link) {
+    at_by(link, Instant::now);
+}
+
+fn at_by(link: Link, mut now: impl FnMut() -> Instant) {
     let us = US[link as usize].load(Relaxed);
     if us == 0 || (link == Link::Submit && !FIRST.swap(false, Relaxed)) {
         return;
     }
     HELD[link as usize].fetch_add(1, Relaxed);
-    let until = Instant::now() + Duration::from_micros(us.into());
-    while Instant::now() < until {
+    let until = now() + Duration::from_micros(us.into());
+    while now() < until {
         std::hint::spin_loop();
     }
 }
@@ -61,26 +65,37 @@ pub(crate) fn presents() -> impl Drop {
     Presents
 }
 
+/// By a clock of the test's, which goes on by a millisecond each time it is read: on a busy machine any call can take
+/// longer than the delay by the wall's.
 #[test]
 fn a_link_is_held_up_once_a_frame_and_only_while_asked() {
+    let began = Instant::now();
+    // How often it was held up, and the milliseconds that stood there.
     let took = |link| {
-        let (began, before) = (Instant::now(), held(link));
-        at(link);
-        (held(link) - before, began.elapsed() >= Duration::from_millis(3))
+        let (before, mut read) = (held(link), 0);
+        at_by(link, || {
+            read += 1;
+            began + Duration::from_millis(read - 1)
+        });
+        (held(link) - before, read.saturating_sub(1))
     };
-    assert_eq!(LINKS.map(took), [(0, false); 3], "nothing is asked for");
+    assert_eq!(LINKS.map(took), [(0, 0); 3], "nothing is asked for");
     LINKS.iter().for_each(|&link| hold(link, 3_000));
-    assert_eq!(LINKS.map(took), [(1, true); 3]);
+    assert_eq!(LINKS.map(took), [(1, 3); 3]);
     // The frame's other lists go as they come, and the first behind the present is held up again.
-    assert_eq!([Link::Submit, Link::Submit].map(took), [(0, false); 2]);
+    assert_eq!([Link::Submit, Link::Submit].map(took), [(0, 0); 2]);
     let before = held(Link::Present);
     let presents = presents();
-    assert_eq!((held(Link::Present) - before, took(Link::Submit)), (1, (0, false)), "what the present itself sends");
+    assert_eq!((held(Link::Present) - before, took(Link::Submit)), (1, (0, 0)), "what the present itself sends");
     drop(presents);
-    assert_eq!([Link::Submit, Link::Submit].map(took), [(1, true), (0, false)]);
+    assert_eq!([Link::Submit, Link::Submit].map(took), [(1, 3), (0, 0)]);
     hold(Link::Submit, 0);
     drop(super::links::presents());
-    assert_eq!((took(Link::Submit), took(Link::Update)), ((0, false), (1, true)), "one alone is let go");
+    assert_eq!((took(Link::Submit), took(Link::Update)), ((0, 0), (1, 3)), "one alone is let go");
+    // And in play by the real one.
+    let real = Instant::now();
+    at(Link::Update);
+    assert!(real.elapsed() >= Duration::from_millis(3));
     LINKS.iter().for_each(|&link| hold(link, 0));
 }
 

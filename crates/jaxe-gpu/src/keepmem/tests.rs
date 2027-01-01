@@ -237,7 +237,8 @@ fn the_thread_rests_for_as_long_as_it_worked_but_not_behind_every_call() {
 }
 
 /// Textures' pages let go of as fast as streets go by at 220 km/h (600 MiB a second is assumed, in runs of 16 to 256 KiB),
-/// then as fast as a thread can: with nothing to stay, never more than [`SLACK`] waits, and it is gone soon after.
+/// then as fast as a thread can, and then with the thread that gives back held off, as one without a processor is: with
+/// nothing to stay, never more than [`SLACK`] waits, what is more goes back here, and it is gone once the thread goes on.
 #[test]
 fn a_burst_never_piles_up_past_what_may_wait() {
     if crate::host::test_card::apart_with(&[("JAXE_KEEP_MEMORY", "pages=0,count")]) {
@@ -279,11 +280,16 @@ fn a_burst_never_piles_up_past_what_may_wait() {
         after[1] - before[1]
     };
     burst(900 << 20, Some(600.0 * MIB as f64));
-    let at_once = burst(2 << 30, None);
-    assert!(at_once > 0, "the thread cannot have kept up with that");
+    burst(2 << 30, None);
+    let held_off = lock(&TEXTURES.stepping);
+    let at_once = burst(400 << 20, None);
+    assert!(at_once > 0, "nobody else gave anything back");
+    // (Less than a run is missing to what may wait.)
+    assert!((SLACK - (256 << 10)..=SLACK).contains(&TEXTURES.held()), "{} MiB wait", TEXTURES.held() / MIB);
+    drop(held_off);
     let began = Instant::now();
     while TEXTURES.held() > 0 {
-        assert!(began.elapsed() < Duration::from_secs(20), "{} MiB still wait", TEXTURES.held() / MIB);
+        assert!(began.elapsed() < Duration::from_secs(60), "{} MiB still wait", TEXTURES.held() / MIB);
         std::thread::sleep(Duration::from_millis(1));
     }
     println!("the rest gone after {:?}", began.elapsed());

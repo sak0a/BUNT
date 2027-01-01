@@ -108,6 +108,8 @@ pub(crate) fn start() {
             loop {
                 watcher.look();
                 looks = looks.saturating_add(1);
+                #[cfg(test)]
+                tests::LOOKED.store(looks, Relaxed);
                 // (Some two minutes, in which the title has long begun to play.)
                 if looks == 100_000 {
                     match known() {

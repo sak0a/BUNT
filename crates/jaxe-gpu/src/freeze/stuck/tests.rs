@@ -1,8 +1,11 @@
 use super::*;
 use crate::memcalls::{Call, call};
 use crate::titlewaits::{Kind, waits};
-use std::sync::atomic::AtomicU32;
+use std::sync::atomic::{AtomicBool, AtomicU32};
 use std::time::Instant;
+
+/// The looks that are over.
+pub(super) static LOOKED: AtomicU32 = AtomicU32::new(0);
 
 fn me() -> u32 {
     // SAFETY: a plain query.
@@ -96,6 +99,9 @@ fn waits_at_one_place_are_told_together() {
 /// The whole way, in a process of its own: a worker that stands at a lock nobody notes is found with
 /// its place, what is done for memory meanwhile and who has the write watch's lock. One that sleeps
 /// as its waits say is not looked at, nor one that is no worker.
+///
+/// Nobody goes on after a time: each stands until the test has seen what it wants, however long a busy
+/// machine takes for that.
 #[test]
 fn a_worker_that_gets_nowhere_is_found_where_it_stands() {
     let told = [("JAXE_FRAME_TRACE", "22"), ("JAXE_FRAME_STUCK", "8"), ("JAXE_LOG", "info"), ("NO_COLOR", "1")];
@@ -124,14 +130,34 @@ fn a_worker_that_gets_nowhere_is_found_where_it_stands() {
         0x7704 => Some(104),
         _ => None,
     });
-    let ms = |n| std::thread::sleep(Duration::from_millis(n));
     static NOBODY_NOTES: Mutex<u32> = Mutex::new(0);
+    // (So late only if it never comes, which the checks below then say.)
+    let until = |is: &dyn Fn() -> bool| {
+        let latest = Instant::now() + Duration::from_secs(60);
+        while !is() && Instant::now() < latest {
+            std::thread::sleep(Duration::from_millis(1));
+        }
+    };
+    // Behind so many looks that began after this.
+    let looks_on = |n: u32| {
+        let from = LOOKED.load(Relaxed);
+        until(&|| LOOKED.load(Relaxed) > from + n);
+    };
+    let (begin, over) = (AtomicBool::new(false), AtomicBool::new(false));
     let ids: [AtomicU32; 3] = [const { AtomicU32::new(0) }; 3];
+    // Since when each stands where it stays to the end, the first only once its job is done.
+    let stands: [AtomicU64; 3] = [const { AtomicU64::new(0) }; 3];
     // It slept, and was woken for a job.
     let slept = |event: usize| {
+        until(&|| begin.load(Relaxed));
         let _sleeps = waits(Kind::Object, event);
-        ms(5);
+        std::thread::sleep(Duration::from_millis(5));
     };
+    let stays = |n: usize| {
+        stands[n].store(now_us(), Relaxed);
+        until(&|| over.load(Relaxed));
+    };
+    let stood = |s: &Stuck| s.looks >= 20 && inside(s).is_some_and(|call| call.starts_with("NtWait"));
     let (mut before, mut after) = (Vec::new(), Vec::new());
     let up = Mutex::new(Vec::new());
     std::thread::scope(|s| {
@@ -142,40 +168,42 @@ fn a_worker_that_gets_nowhere_is_found_where_it_stands() {
             *NOBODY_NOTES.lock().unwrap() += 1;
             // Its job is done: it sleeps again.
             let _sleeps = waits(Kind::Object, 0x7700);
-            ms(100);
+            stays(0);
         });
         s.spawn(|| {
             slept(0x7704);
             ids[1].store(me(), Relaxed);
             let _waits = waits(Kind::Condition, 0);
-            ms(200);
+            stays(1);
         });
         s.spawn(|| {
             slept(0x7708);
             ids[2].store(me(), Relaxed);
-            ms(200);
+            stays(2);
         });
         crate::watch::with_lock(0, &|| {
             let _call = call(Call::Decommit, 64 << 20);
-            let until = Instant::now() + Duration::from_secs(20);
-            while !taken(0, u64::MAX).iter().any(|s| s.looks >= 20) && Instant::now() < until {
-                ms(5);
-            }
+            begin.store(true, Relaxed);
+            let others = || stands[1..].iter().all(|s| s.load(Relaxed) != 0);
+            until(&|| others() && taken(0, u64::MAX).iter().any(stood));
             *up.lock().unwrap() = awake().iter().map(|a| (a.number, a.thread)).collect();
         });
         drop(taken_by_me);
-        ms(30);
+        until(&|| stands[0].load(Relaxed) != 0);
+        looks_on(1);
         before = taken(0, u64::MAX);
-        ms(50);
+        looks_on(20);
         after = taken(0, u64::MAX);
+        over.store(true, Relaxed);
     });
     let id = |n: usize| ids[n].load(Relaxed);
     assert_eq!(up.into_inner().unwrap(), [(3, id(0))], "the other one waits, and says so");
-    assert!(before.iter().all(|s| s.thread == id(0)), "{before:?}");
-    let found = before.iter().find(|s| s.looks >= 20).expect("the one that stood");
-    assert_eq!(found.number, 3);
+    // (A worker that gets no processor on its way to a wait gets nowhere either.)
+    let looked_at = |s: &Stuck| (0..2).any(|n| s.thread == id(n) && s.to <= stands[n].load(Relaxed));
+    assert!(before.iter().all(looked_at), "{before:?} {ids:?} {stands:?}");
+    let found = before.iter().find(|s| stood(s)).expect("the one that stood");
+    assert_eq!((found.number, found.thread), (3, id(0)));
     assert!(found.from - found.awake >= 8_000, "{found:?}");
-    assert!(inside(found).is_some_and(|call| call.starts_with("NtWait")), "{found:?} {:?}", inside(found));
     let memory = found.memory.expect("a call for memory");
     assert_eq!((memory.thread, memory.call, memory.bytes), (me(), Call::Decommit, 64 << 20));
     assert!(memory.us >= 15_000 && found.memory_looks >= 15, "{found:?}");
@@ -184,8 +212,10 @@ fn a_worker_that_gets_nowhere_is_found_where_it_stands() {
     assert_eq!(before, after);
     assert_eq!(known(), 2);
     // Only what lies in the frame.
-    assert!(taken(0, found.awake).is_empty() && taken(found.from, found.to).len() == before.len());
-    let long: Vec<_> = before.iter().filter(|s| s.looks >= 20).cloned().collect();
+    let lies_in = |begin, end| taken(begin, end).contains(found);
+    assert!(lies_in(found.from, found.to) && lies_in(found.to, u64::MAX) && lies_in(0, found.from + 1));
+    assert!(!lies_in(0, found.awake) && !lies_in(0, found.from) && !lies_in(found.to + LOOK_US + 1, u64::MAX));
+    let long: Vec<_> = before.iter().filter(|s| stood(s)).cloned().collect();
     log(&long, 7, found.from, |thread| if thread == id(0) { "the_worker".into() } else { "another".into() });
     jaxe_core::logging::flush();
 }
