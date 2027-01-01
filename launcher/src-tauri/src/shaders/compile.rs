@@ -28,6 +28,8 @@ use crate::ui::{Done, Kind, Stop, Ui};
 
 /// The engine's exit code when it knows no shaders yet.
 const NOTHING_YET: i32 = 3;
+/// Has the engine create every pipeline it lists. The player's own word wins.
+const EVERY: &str = "JAXE_PRECOMPILE_ALL";
 /// How much of a log is looked at for what went wrong.
 const TAIL: u64 = 1 << 20;
 
@@ -40,12 +42,19 @@ pub fn compiling() -> Option<u32> {
 
 /// `Start-Compile`: prepares the shaders the engine knows, with progress.
 pub fn compile(ctx: &Arc<Ctx>, ui: &dyn Ui) -> Done {
-    compile_with(ctx, ui, Command::spawn)
+    compile_for(ctx, ui, false)
+}
+
+/// With `every` also those whose pipeline is on disk already: a new driver refuses it. (With AMD's driver the engine
+/// does so by itself.)
+pub fn compile_for(ctx: &Arc<Ctx>, ui: &dyn Ui, every: bool) -> Done {
+    compile_with(ctx, ui, every, Command::spawn)
 }
 
 fn compile_with(
     ctx: &Arc<Ctx>,
     ui: &dyn Ui,
+    every: bool,
     spawn: impl FnOnce(&mut Command) -> io::Result<Child>,
 ) -> Done {
     if !super::idle() {
@@ -60,7 +69,10 @@ fn compile_with(
     finish_update(&engine)?;
     initialize_cache(ctx, ui)?;
     ui.step(text!("ui.compileTitle"), None);
-    let command = command(ctx, &hardware, &settings, &engine);
+    let mut command = command(ctx, &hardware, &settings, &engine);
+    if every && command.get_envs().all(|(name, _)| name != EVERY) {
+        command.env(EVERY, "1");
+    }
     let logs = match Logs::new(ctx, &engine) {
         Ok(logs) => Some(logs),
         // A read-only log folder should still allow compilation in the console.
@@ -394,7 +406,7 @@ mod tests {
         t.file("jaxe/bin/d3d12.dll", "somebody's");
         let begins = |ui: &Script| {
             let mut asked = false;
-            let result = compile_with(&t.ctx, ui, |_| {
+            let result = compile_with(&t.ctx, ui, false, |_| {
                 asked = true;
                 Err(io::ErrorKind::Other.into())
             });
@@ -480,7 +492,7 @@ mod tests {
         for code in [5, 1223, 0x8007_04c7_u32 as i32] {
             let ui = Script::default();
             let mut attempted = false;
-            let result = compile_with(&t.ctx, &ui, |command| {
+            let result = compile_with(&t.ctx, &ui, false, |command| {
                 attempted = true;
                 assert_eq!(command.get_program(), engine);
                 assert_eq!(command.get_args().next().unwrap(), "precompile");
@@ -669,7 +681,7 @@ mod tests {
             let t = install("compile-no-log", "", "");
             t.file("jaxe/logs", "a file in the way");
             let ui = Script::default();
-            compile_with(&t.ctx, &ui, |command| {
+            compile_with(&t.ctx, &ui, false, |command| {
                 // Keep the console fallback invisible during tests.
                 #[cfg(windows)]
                 std::os::windows::process::CommandExt::creation_flags(command, 0x0800_0000);
@@ -683,6 +695,22 @@ mod tests {
                     text!("msg.shaderReady").english()
                 ]
             );
+        }
+
+        /// A new driver refuses what is on disk, which the engine finds out only by using it.
+        #[test]
+        fn the_engine_makes_every_shader_again_only_when_asked_or_told_by_the_player() {
+            let t = install("compile-every", "", "");
+            let env = |every: bool| {
+                compile_for(&t.ctx, &Script::default(), every).unwrap();
+                let env = fs::read_to_string(t.dir().join("jaxe/bin/jaxe.exe.env")).unwrap();
+                let of = env.lines().find(|l| l.starts_with("JAXE_PRECOMPILE_ALL="));
+                of.map(str::to_owned)
+            };
+            assert_eq!(env(false), None);
+            assert_eq!(env(true).as_deref(), Some("JAXE_PRECOMPILE_ALL=1"));
+            t.change(&[("Extra", "JAXE_PRECOMPILE_ALL=0")]).unwrap();
+            assert_eq!(env(true).as_deref(), Some("JAXE_PRECOMPILE_ALL=0"));
         }
 
         #[test]

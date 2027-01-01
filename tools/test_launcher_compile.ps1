@@ -6,7 +6,7 @@ $ast = [Management.Automation.Language.Parser]::ParseFile(
 if ($errors) { throw $errors[0] }
 foreach ($node in $ast.FindAll({param($n)
     $n -is [Management.Automation.Language.FunctionDefinitionAst] -and
-    $n.Name -in 'Start-Compile','Wait-GpuCheck','Wait-CompileInline','Test-RadvFiles','Get-LaunchDiagnosis','Read-CrashRunTail','New-LogBundle','Protect-ReportSecrets','Protect-ReportText',
+    $n.Name -in 'Start-Compile','Get-DriverStore','Test-DriverStoreGone','Get-ShaderOffer','Wait-GpuCheck','Wait-CompileInline','Test-RadvFiles','Get-LaunchDiagnosis','Read-CrashRunTail','New-LogBundle','Protect-ReportSecrets','Protect-ReportText',
         'Read-ReportTail','Copy-LocalReportLog','Add-ReportEvents','Optimize-ReportZip','Write-LauncherSettings'
 }, $true)) { . ([scriptblock]::Create($node.Extent.Text)) }
 
@@ -15,7 +15,8 @@ function Use-Engine {}
 function TL($key,$fallback) { $fallback }
 function Get-Process { $script:processes }
 function Initialize-Cache {}
-function Get-Launch { @{ Env=@{} } }
+function Get-Launch { @{ Env=$script:launchEnv } }
+function Save-Settings { $script:saves++ }
 function Show-Msg($text) { $script:message = $text }
 function Set-UiBusy($on) { $script:busy = $on }
 function Start-Process($FilePath,$WorkingDirectory,$ArgumentList,$WindowStyle,
@@ -26,6 +27,7 @@ function Start-Process($FilePath,$WorkingDirectory,$ArgumentList,$WindowStyle,
     }
     if ($ArgumentList -ne 'precompile' -or !$PassThru) { throw 'Unexpected command' }
     $script:besideCheck = $check -and !$check.HasExited
+    $script:everyShader = $env:JAXE_PRECOMPILE_ALL
     $redirect = @{}
     if ($RedirectStandardOutput) { $redirect.RedirectStandardOutput = $RedirectStandardOutput }
     if ($RedirectStandardError) { $redirect.RedirectStandardError = $RedirectStandardError }
@@ -39,6 +41,7 @@ $s = @{}
 $script:uiBusy = $true
 $script:uiBusySub = @{Text=''}
 $TitleId = $null
+$script:launchEnv = @{}
 $oldTemp = $env:TEMP
 [void][IO.Directory]::CreateDirectory($Root)
 try {
@@ -160,6 +163,45 @@ try {
     $stuck.Kill()
     if ($uiCompileSub.Text -notmatch 'GPU check') { throw "The bar does not say what it waits for - $($uiCompileSub.Text)" }
     $script:barPid = $null
+    # A new driver refuses what is on disk, which the engine finds out only by using it. The player's own word wins.
+    $exitCode = 0
+    foreach ($case in @(@{}, $false, $null), @(@{}, $true, '1'), @(@{JAXE_PRECOMPILE_ALL='0'}, $true, '0')) {
+        $script:launchEnv = $case[0]
+        Start-Compile -All:$case[1]
+        if ($script:everyShader -ne $case[2]) { throw "JAXE_PRECOMPILE_ALL was '$($script:everyShader)', not '$($case[2])'" }
+    }
+    $script:launchEnv = @{}
+    # The same pairs as in start/driver.rs of the other launcher.
+    foreach ($pair in @('1.0|2026-01-01T00:00:00Z','1.1|2026-01-01T00:00:00Z'), @('1.0|2026-01-01T00:00:00Z','1.0|2026-02-01T00:00:00Z'),
+        @('1.0|2026-01-01T00:00:00Z','1.0|'), @('1.0|','1.1|')) {
+        if (!(Test-DriverStoreGone $pair[0] $pair[1])) { throw "No loss seen - $pair" }
+    }
+    foreach ($pair in @('','1.0|2026-01-01T00:00:00Z'), @('1.0|2026-01-01T00:00:00Z',''), @('1.0|','1.0|2026-01-01T00:00:00Z'),
+        @('1.0|2026-01-01T00:00:00Z','1.0|2026-01-01T00:00:00Z'), @('1','2')) {
+        if (Test-DriverStoreGone $pair[0] $pair[1]) { throw "A loss where there is none - $pair" }
+    }
+    $oldLocal = $env:LOCALAPPDATA
+    try {
+        $env:LOCALAPPDATA = $Root
+        $store = [IO.Directory]::CreateDirectory((Join-Path (Join-Path $Root 'AMD') 'DxcCache')).FullName
+        [IO.File]::WriteAllText((Join-Path $store '1234abcd.0.parc'), 'another program')
+        $card = @{ DriverVersion='32.0.1'; IsAMD=$true }
+        if ((Get-DriverStore $card 'C:/x/jaxe.exe') -cne '32.0.1|') { throw 'Another program counts' }
+        $first = Join-Path $store '76b30d65.1.0.parc'
+        [IO.File]::WriteAllText($first, 'x')
+        $made = (Get-Item -LiteralPath $first).CreationTimeUtc.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'")
+        if ((Get-DriverStore $card 'C:/x/jaxe.exe') -cne "32.0.1|$made") { throw 'The files of the engine are not found' }
+        $card.IsAMD = $false
+        if ((Get-DriverStore $card 'C:/x/jaxe.exe') -cne '32.0.1|' -or (Get-DriverStore @{} 'jaxe.exe') -ne '') { throw 'Wrong store without a Radeon' }
+    } finally { $env:LOCALAPPDATA = $oldLocal }
+    # Asked once for each driver. The first one seen is no change.
+    $s = @{ ShaderOptSeen='5'; ShaderDriverSeen='' }
+    $script:saves = 0
+    $asked = foreach ($driver in '1.0|', '1.0|', '1.1|', '1.1|', '') { if ($offer = Get-ShaderOffer '5' $driver) { "$driver $($offer.All) $($offer.Text)" } }
+    if (@($asked).Count -ne 1 -or $asked -notmatch '^1\.1\| True .*driver' -or $saves -ne 2 -or $s.ShaderDriverSeen -ne '1.1|') { throw "Wrong questions - $asked, $saves saves" }
+    $offer = Get-ShaderOffer '6' '1.1|'
+    if (!$offer -or $offer.All -or $offer.Text -notmatch 'settings' -or $s.ShaderOptSeen -ne '6') { throw 'Other settings are not asked about as before' }
+    $s = @{}
     $exitCode = 1
     Start-Compile
     if ($message -notmatch $expected[1]) { throw "The failing compile for the report did not run - $message" }

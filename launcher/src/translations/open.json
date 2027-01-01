@@ -6,6 +6,7 @@
     "help.AddProne",
     "help.FwFov",
     "help.Vignette",
+    "msg.driverOffer",
     "msg.fileBlocked",
     "msg.gpuRetry",
     "release.byHand",

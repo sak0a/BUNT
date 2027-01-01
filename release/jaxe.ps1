@@ -540,6 +540,7 @@ $Defaults = [ordered]@{
     ShadowDistance = 'Auto'; ShadowCascades = 'Auto'
     GameDir = ''; ProfileRules = 'Classic'; Profile = 'Auto'; GenericProfile = 'Off'; LegacyGpu = 'Auto'
     SupportPack = 'Auto'; PackStorage = 'Off'; PackTextures = 'Off'; PackRam = 'Off'; PackApu = 'Off'; PackDsp = 'Off'
+    ShaderDriverSeen = '' # Which graphics driver Play saw last, and its shader files (Get-DriverStore).
     Console = 'Profile'; Resolution = 'Profile'; Upscaler = 'Profile'; UpscaleQuality = 'Profile'; Taa = 'Default'
     FrameRate = 'Profile'; FrameGen = 'Off'; AntiLag = 'On'; CrashFix = 'Auto'; MeshGuard = 'Profile'; Compile = 'Smooth'; ModMenu = 'Off'; Window = 'Borderless'
     D_full_size_glass = 'Profile'; D_full_size_water = 'Profile'; D_screen_lighting = 'Profile'
@@ -8504,7 +8505,51 @@ function Wait-GpuCheck([int]$limitS = 31) {
     } catch { Write-Verbose $_ } finally { $check.Dispose() }
 }
 
-function Start-Compile {
+# Whether the graphics driver can still have what it made of the known shaders, told without asking it: by its version,
+# and with AMD's by when the oldest of its files for the engine was made. AMD's driver keeps the compiled shaders in files
+# of its own, and what the cache here has of them only refers to those. Only their names and times are read.
+function Get-DriverStore($h, [string]$engine) {
+    if (!$h.DriverVersion) { return '' }
+    $made = ''
+    if ($h.IsAMD -and $env:LOCALAPPDATA) {
+        # How the names of its files for a program begin: FNV-1a of the program's file name in UTF-16.
+        [uint64]$hash = 2166136261
+        foreach ($b in [Text.Encoding]::Unicode.GetBytes([IO.Path]::GetFileName($engine))) {
+            $hash = (($hash -bxor $b) * 16777619) % 4294967296
+        }
+        $first = Get-ChildItem -LiteralPath (Join-Path (Join-Path $env:LOCALAPPDATA 'AMD') 'DxcCache') -File -Filter ('{0:x}.*' -f $hash) -ErrorAction SilentlyContinue |
+            Sort-Object CreationTimeUtc | Select-Object -First 1
+        if ($first) { $made = $first.CreationTimeUtc.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", [Globalization.CultureInfo]::InvariantCulture) }
+    }
+    "$($h.DriverVersion)|$made"
+}
+
+# Whether the driver of $now lacks what that of $before had. Files that were not there before are no loss.
+function Test-DriverStoreGone([string]$before, [string]$now) {
+    if (!$before.Contains('|') -or !$now.Contains('|')) { return $false }
+    $was, $is = $before.Split([char[]]'|', 2), $now.Split([char[]]'|', 2)
+    $was[0] -cne $is[0] -or ($was[1] -and $was[1] -cne $is[1])
+}
+
+# What Play asks before the game starts: its question, or nothing, and whether every shader is to be made again.
+function Get-ShaderOffer([string]$opt, [string]$store) {
+    $gone = Test-DriverStoreGone $s.ShaderDriverSeen $store
+    $other = $s.ShaderOptSeen -ne $opt
+    if (!$other -and (!$store -or $s.ShaderDriverSeen -ceq $store)) { return }
+    $s.ShaderOptSeen = $opt
+    if ($store) { $s.ShaderDriverSeen = $store }
+    Save-Settings $s
+    $text = if ($gone) {
+        TL 'msg.driverOffer' "Your graphics driver was updated or its own shader cache was cleared. Prepare known shaders now to reduce stutter? This can take 15 minutes or more.`nIf you skip this, the game will prepare them as needed."
+    } elseif ($other) {
+        TL 'msg.shaderOffer' "Shader settings changed. Prepare known shaders now to reduce stutter?`nIf you skip this, the game will prepare them as needed."
+    }
+    if ($text) { @{ Text = $text; All = $gone } }
+}
+
+# -All: also those whose pipeline is on disk already, which a new driver refuses. (With AMD's driver the engine does so
+# by itself.)
+function Start-Compile([switch]$All) {
     # The launcher's own GPU check uses jaxe.exe too, and has no number any more once it was given up.
     $checkId = $script:barPid
     # Asked again behind the wait: a game can have been started meanwhile.
@@ -8535,6 +8580,7 @@ function Start-Compile {
     Get-ChildItem env: | Where-Object Name -match '^JAXE_' | ForEach-Object { Remove-Item "env:$($_.Name)" -ErrorAction SilentlyContinue }
     $l = Get-Launch $hw $s
     foreach ($k in $l.Env.Keys) { Set-Item "env:$k" ([string]$l.Env[$k]) }
+    if ($All -and !$env:JAXE_PRECOMPILE_ALL) { $env:JAXE_PRECOMPILE_ALL = '1' }
     $env:JAXE_LAUNCHER_DIR = $Root
     $env:JAXE_CACHE_DIR = $Cache; $env:JAXE_DATA_DIR = $DataRoot; $env:JAXE_GAME_DIR = $s.GameDir
     $redirect = @{}
@@ -13630,7 +13676,7 @@ Add-Tool 'Settings' 'E8E5' 'Import Settings' "Load launcher settings from an exp
 }
 Add-Tool 'Settings' 'E72C' 'Reset All Settings' "Every launcher setting back to its default (the game folder, cache folder and theme stay). In the game, F10 > Controls > Reset puts the game's own settings back too." {
     if ((Show-Msg (TL 'msg.resetAll' 'Put every launcher setting back to its default? (Game folder, cache folder and theme stay.)') 'YesNo' 'Question') -ne 'Yes') { return }
-    $keepK = 'GameDir', 'CacheDir', 'Shortcut', 'SmoothOnce', 'CrashSeen', 'Theme', 'Language', 'ShaderOptSeen'
+    $keepK = 'GameDir', 'CacheDir', 'Shortcut', 'SmoothOnce', 'CrashSeen', 'Theme', 'Language', 'ShaderOptSeen', 'ShaderDriverSeen'
     foreach ($k in $Defaults.Keys) { if ($keepK -notcontains $k) { $s[$k] = $Defaults[$k] } }
     $script:ready = $false
     try { foreach ($k in @($choices.Keys)) { if ($s.Contains($k)) { Set-Val $k } }; if ($xt) { $xt.Text = $s.Extra } } finally { $script:ready = $true }
@@ -14896,10 +14942,8 @@ $uiPlayBtn.Add_Click({
     if (-not (Read-TitleInfo $s.GameDir)) { Select-Page 0 }
     $opt = [string](Get-Launch $hw $s).Env.JAXE_SHADER_OPT
     $had = $s.ShaderOptSeen -or ((Test-Path -LiteralPath $Cache) -and (Get-ChildItem -LiteralPath $Cache -Recurse -File -ErrorAction SilentlyContinue | Select-Object -First 1))
-    if ($s.ShaderOptSeen -ne $opt) {
-        $s.ShaderOptSeen = $opt; Save-Settings $s
-        if ($had -and (Show-Msg (TL 'msg.shaderOffer' "Shader settings changed. Prepare known shaders now to reduce stutter?`nIf you skip this, the game will prepare them as needed.") 'YesNo' 'Question') -eq 'Yes') { Start-Compile }
-    }
+    $offer = Get-ShaderOffer $opt (Get-DriverStore $hw (Select-PlayEngine $hw $s))
+    if ($offer -and $had -and (Show-Msg $offer.Text 'YesNo' 'Question') -eq 'Yes') { Start-Compile -All:$offer.All }
     $started = Start-Game $s $hw | Where-Object { $_ -is [Diagnostics.Process] } | Select-Object -Last 1
     if ($started) { $script:playProcess = $started; $script:restartPids = @() }
     try { Update-GameRunning } catch { Write-Verbose $_ }

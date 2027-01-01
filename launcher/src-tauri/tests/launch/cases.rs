@@ -218,7 +218,7 @@ fn hidden_values(key: &str) -> &'static [&'static str] {
         "SmoothOnce" => &["", "0", "6", "7"],
         "StreamBudget" => &["1650", "1650 MB", "0 MB", "1650 mb", "MB"],
         "ShowUltraPill" | "CheckUpdatesOnPlay" => &["On", "Off"],
-        "Shortcut" | "CrashSeen" | "ShaderOptSeen" | "FlickerSaved" => &["1"],
+        "Shortcut" | "CrashSeen" | "ShaderOptSeen" | "ShaderDriverSeen" | "FlickerSaved" => &["1"],
         "CacheDir" => &["/somewhere/else"],
         "RayTracing" => &["Profile", "Off", "High"],
         "NativeFsrExact" => &["Auto", "Off", "On"],

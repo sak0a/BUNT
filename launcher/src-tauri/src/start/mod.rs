@@ -1,6 +1,7 @@
 //! Starting the game and following it: `Start-Game` and what belongs to it.
 
 mod command;
+mod driver;
 mod engine;
 #[cfg(test)]
 mod f10;

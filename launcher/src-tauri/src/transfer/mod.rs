@@ -26,7 +26,7 @@ pub use portable::{export as export_profile, import as import_profile};
 pub use settings_file::{apply as apply_settings, read as read_settings, write as write_settings};
 
 /// What "Reset All Settings" leaves alone.
-const KEPT: [&str; 8] = [
+const KEPT: [&str; 9] = [
     "GameDir",
     "CacheDir",
     "Shortcut",
@@ -35,6 +35,7 @@ const KEPT: [&str; 8] = [
     "Theme",
     "Language",
     "ShaderOptSeen",
+    "ShaderDriverSeen",
 ];
 
 pub fn begin(_: &Arc<Ctx>) {}

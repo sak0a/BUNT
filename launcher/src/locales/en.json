@@ -513,6 +513,7 @@
   "msg.deleteAddon": "Turn off {0} and delete its installed files?",
   "msg.deleteMod": "Move this file to the Recycle Bin? Managed mods may return on Play.",
   "msg.dittoUnavailable": "DittoSR unavailable. Check the 0.7.1 DLL and any manual OptiScaler setup.",
+  "msg.driverOffer": "Your graphics driver was updated or its own shader cache was cleared. Prepare known shaders now to reduce stutter? This can take 15 minutes or more.\nIf you skip this, the game will prepare them as needed.",
   "msg.enhancedBarriers": "BUNT requires Direct3D 12 enhanced barriers. Update your graphics driver or select a compatible GPU, then restart BUNT.",
   "msg.fileBlocked": "Windows blocked a file that BUNT needs to start. Smart App Control or another Application Control policy refused it. See Windows Security > App & browser control.",
   "msg.gpuCrashTip": "GPU crash detected. For extra diagnostics, choose System > Crash data > Next game.",

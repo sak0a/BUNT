@@ -10,15 +10,16 @@ use crate::settings::Settings;
 use crate::ui::{Done, Kind, Stop, Ui};
 use crate::{shaders, text, updates};
 
-use super::follow;
+use super::engine::select_engine;
 use super::run::{How, prepare};
+use super::{driver, follow};
 
 /// The button.
 pub fn play(ctx: &Arc<Ctx>, ui: &dyn Ui) -> Done {
     if !updates::check_before_play(ctx, ui)? {
         return Ok(());
     }
-    offer_shaders(ctx, ui, &ctx.settings(), shaders::compile)?;
+    offer_shaders(ctx, ui, &ctx.settings(), shaders::compile_for)?;
     launch(ctx, ui, &How::new(Run::Play))
 }
 
@@ -54,22 +55,40 @@ fn launch(ctx: &Arc<Ctx>, ui: &dyn Ui, how: &How) -> Done {
     started
 }
 
-/// Other shader settings need other shaders. Making them now avoids stutter later.
+/// Other shader settings need other shaders, and a new driver, or one whose own shader cache was emptied, has none of
+/// them any more. Making them now avoids stutter later. `compile` is told whether none is to be passed over.
 fn offer_shaders(
     ctx: &Arc<Ctx>,
     ui: &dyn Ui,
     settings: &Settings,
-    compile: impl FnOnce(&Arc<Ctx>, &dyn Ui) -> Done,
+    compile: impl FnOnce(&Arc<Ctx>, &dyn Ui, bool) -> Done,
 ) -> Done {
     let now = launch::preview(ctx).env.text("JAXE_SHADER_OPT").to_owned();
-    if settings.is("ShaderOptSeen", &now) {
+    let hardware = ctx.machine.for_rules(settings);
+    let engine = select_engine(&ctx.install, &hardware, settings, Run::Play);
+    let store = driver::store(&hardware, ctx.install.local(), &engine);
+    let gone = driver::is_gone(settings.get("ShaderDriverSeen"), &store);
+    let other = !settings.is("ShaderOptSeen", &now);
+    let mut seen = vec![];
+    if other {
+        seen.push(("ShaderOptSeen", now));
+    }
+    if !store.is_empty() && settings.get("ShaderDriverSeen") != store {
+        seen.push(("ShaderDriverSeen", store));
+    }
+    if seen.is_empty() {
         return Ok(());
     }
     let had = !settings.get("ShaderOptSeen").is_empty() || has_file(&ctx.install.cache(settings));
     // Not saved, it is offered again at the next Play.
-    let _ = super::save(ctx, &[("ShaderOptSeen", now)]);
-    if had && ui.confirm(vec![text!("msg.shaderOffer")]) {
-        let compiled = compile(ctx, ui);
+    let _ = super::save(ctx, &seen);
+    let question = match (gone, other) {
+        (true, _) => text!("msg.driverOffer"),
+        (false, true) => text!("msg.shaderOffer"),
+        (false, false) => return Ok(()),
+    };
+    if had && ui.confirm(vec![question]) {
+        let compiled = compile(ctx, ui, gone);
         // The game prepares the rest as needed, so it starts however the compiler ended. Only a launcher that closes
         // starts nothing.
         ui.carry_on();
@@ -101,6 +120,7 @@ mod tests {
     use crate::hardware::Hardware;
     use crate::job::{self, Jobs};
     use crate::testing::{self, Test};
+    use crate::ui::Script;
 
     /// The next news of the job of this type.
     fn wait(test: &Test, kind: &str) -> Value {
@@ -121,7 +141,7 @@ mod tests {
         test.machine.set(Hardware::default());
         test.change(&[("ShaderOptSeen", "other")]).unwrap();
         let id = job::start(&test.ctx, "start.play", move |ctx, ui| {
-            offer_shaders(ctx, ui, &ctx.settings(), |ctx, ui| {
+            offer_shaders(ctx, ui, &ctx.settings(), |ctx, ui, _| {
                 stop(&ctx.jobs);
                 ui.check()
             })?;
@@ -141,5 +161,41 @@ mod tests {
     #[test]
     fn nothing_starts_after_a_compile_when_the_launcher_closes() {
         assert_eq!(stopped("play-closing", Jobs::close), "cancelled");
+    }
+
+    /// Asked once for each driver. The first one seen is no change, and neither is the next Play after a no.
+    #[test]
+    fn a_new_driver_is_asked_about_once_and_has_every_shader_made_again() {
+        let test = testing::ctx("play-driver");
+        test.file("local/jaxe/cache/pipelines/blobs/ab/cd", "");
+        let play = |version: &str, answers: &[Option<usize>]| {
+            test.machine.set(Hardware {
+                driver: version.into(),
+                ..Hardware::default()
+            });
+            let ui = Script::answering(answers);
+            let mut all = None;
+            offer_shaders(&test.ctx, &ui, &test.settings(), |_, _, every| {
+                all = Some(every);
+                Ok(())
+            })
+            .unwrap();
+            (ui.told(), all)
+        };
+        let shader = text!("msg.shaderOffer").english();
+        let driver = text!("msg.driverOffer").english();
+        // (The settings of the first Play are new to this launcher, the driver is not asked about.)
+        assert_eq!(play("1.0", &[Some(1)]), (vec![shader.clone()], None));
+        assert_eq!(play("1.0", &[]), (vec![], None));
+        assert_eq!(play("1.1", &[Some(1)]), (vec![driver.clone()], None));
+        assert_eq!(play("1.1", &[]), (vec![], None));
+        assert_eq!(play("1.2", &[Some(0)]), (vec![driver.clone()], Some(true)));
+        assert_eq!(test.settings().get("ShaderDriverSeen"), "1.2|");
+        // Windows did not say which driver it is: nothing is asked, and nothing forgotten.
+        assert_eq!(play("", &[]), (vec![], None));
+        assert_eq!(test.settings().get("ShaderDriverSeen"), "1.2|");
+        // The control: other settings alone pass over what is there.
+        test.change(&[("ShaderOptSeen", "other")]).unwrap();
+        assert_eq!(play("1.2", &[Some(0)]), (vec![shader], Some(false)));
     }
 }

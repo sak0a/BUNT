@@ -72,6 +72,7 @@ const WITHOUT_EFFECT: &[(&str, &[&str])] = &[
             "CrashSeen",
             "DiscordPresence",
             "Language",
+            "ShaderDriverSeen",
             "ShaderOptSeen",
             "Shortcut",
             "ShowUltraPill",

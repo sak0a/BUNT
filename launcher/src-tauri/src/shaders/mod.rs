@@ -24,7 +24,7 @@ pub use archive::{
     by_engine as engine_archive, read as read_archive, tag as archive_tag, write as write_archive,
 };
 pub use cache::initialize_cache;
-pub use compile::{compile, compiling};
+pub use compile::{compile, compile_for, compiling};
 pub(crate) use inventory::to_recycle_bin;
 pub use inventory::{Group, groups};
 pub use packs::check as check_pack;
