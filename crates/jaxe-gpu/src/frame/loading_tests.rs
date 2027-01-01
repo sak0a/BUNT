@@ -76,6 +76,9 @@ fn each_limit_holds_the_titles_frames_in_its_phase() {
     }
     let set = limits();
     let expected = CASES.iter().find(|c| c.0 == set).unwrap().1;
+    // Before the loading screen asks which pictures are due, none of them is held, behind another window neither.
+    set_phase(false, true);
+    assert_eq!(phase_limit(), None, "{set:?}");
     loading_pictures_ask();
     for (phase, expected) in expected.into_iter().enumerate() {
         set_phase(phase == 1, phase == 2);
