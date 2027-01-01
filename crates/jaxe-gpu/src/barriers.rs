@@ -2592,7 +2592,8 @@ fn record_groups(
         if !read.textures.is_empty() && first_use::on() {
             first_use::discard(list, read);
         }
-        if alias_zero_discard() && list.kind == crate::allocators::DIRECT {
+        let zeros = alias_zeros();
+        if zeros != Zeros::None && list.kind == crate::allocators::DIRECT {
             for (idx, (tex, say)) in read
                 .textures
                 .iter()
@@ -2612,6 +2613,7 @@ fn record_groups(
                         desc.Format.0 as u32,
                         desc.SampleDesc.Count,
                     ) {
+                        let kind = zeros.give(kind, tex.layout[1]);
                         note_taken(kind);
                         match kind {
                             Taken::Cleared => {
@@ -4773,26 +4775,63 @@ fn parse_barrier_order_fix(value: Option<&str>) -> bool {
 /// shoreline RGBA32F UAV and R11G11B10_FLOAT RT+UAV pair from sharing a heap
 /// in `poolheap.rs`.
 ///
-/// Unlocks `JAXE_ALIAS_SHARE=1` (~681 MB VRAM savings measured on RX 9070 XT)
-/// on 16 GB cards without green/yellow focus-view blocks or coloured water-edge
-/// fringes. Ported from victory-bogdy V2.4 (`vb-engine` `barriers.rs`
+/// Meant to unlock `JAXE_ALIAS_SHARE=1` (~681 MB VRAM savings measured on
+/// RX 9070 XT) on 16 GB cards without green/yellow focus-view blocks. It
+/// leaves a target the title takes into use to draw in ([`Taken::Written`]),
+/// and with it the water's edges: those need `JAXE_ALIAS_OWN=known`
+/// (`crate::poolheap`). Ported from victory-bogdy V2.4 (`vb-engine` `barriers.rs`
 /// `zero_textures`, GPL-3.0-or-later) and larp-amd (`poolheap.rs`, PR #443,
 /// GPL-3.0-or-later).
+///
+/// `read` gives them to those alone that the title discards into a layout nobody can write in
+/// ([`Zeros::Read`]): what is read there was written by no one.
 pub(crate) fn alias_zero_discard() -> bool {
-    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    *ON.get_or_init(|| {
-        let on = std::env::var("JAXE_ALIAS_ZERO_DISCARD").is_ok_and(|v| {
-            matches!(
-                v.trim().to_ascii_lowercase().as_str(),
-                "1" | "on" | "true" | "yes"
-            )
-        });
-        if on {
+    alias_zeros() != Zeros::None
+}
+
+/// Which textures of the alias pool's shared heap are given zeros where the title discards them.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum Zeros {
+    None,
+    /// Those it takes into use for reading alone. The focus view broke into blocks where memory is
+    /// shared, most likely as its composite reads such targets (Vodka, 04800be8, after LarpCity). A
+    /// clear each, while [`Zeros::All`] has also what shaders write whole before they read it:
+    /// Clancy lost a fifth of its frame rate to that (ka1qux, `POOL_ZEROS`), PengVIn 0.7 ms at
+    /// native 1440p (patch 2c495fe6).
+    Read,
+    All,
+}
+
+impl Zeros {
+    fn asked(value: Option<&str>) -> Zeros {
+        match value.unwrap_or_default().trim().to_ascii_lowercase().as_str() {
+            "1" | "on" | "true" | "yes" => Zeros::All,
+            "read" => Zeros::Read,
+            _ => Zeros::None,
+        }
+    }
+
+    /// What becomes of one that would be given zeros as `kind`, taken into host layout `layout`.
+    fn give(self, kind: Taken, layout: u32) -> Taken {
+        let written = written_layout(layout) || layout == LAYOUT_COMMON;
+        match kind {
+            Taken::Cleared | Taken::Copied if self == Zeros::Read && written => Taken::Written,
+            kind => kind,
+        }
+    }
+}
+
+fn alias_zeros() -> Zeros {
+    static ZEROS: std::sync::OnceLock<Zeros> = std::sync::OnceLock::new();
+    *ZEROS.get_or_init(|| {
+        let zeros = Zeros::asked(std::env::var("JAXE_ALIAS_ZERO_DISCARD").ok().as_deref());
+        if zeros != Zeros::None {
             tracing::info!(
-                "alias pool: discarded aliased targets and UAVs cleared to zero (JAXE_ALIAS_ZERO_DISCARD=1)"
+                ?zeros,
+                "alias pool: discarded aliased targets and UAVs cleared to zero (JAXE_ALIAS_ZERO_DISCARD: 1 all, read those only read)"
             );
         }
-        on
+        zeros
     })
 }
 
@@ -5434,6 +5473,34 @@ mod alias_zero_tests {
             taken([LAYOUT_COMMON, LAYOUT_SHADER_RESOURCE], 1, rt, 28, 1),
             None
         );
+    }
+
+    #[test]
+    fn zeros_for_what_is_only_read_leave_what_the_title_can_write() {
+        let rt = D3D12_RESOURCE_FLAG_ALLOW_RENDER_TARGET;
+        let uav = D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS;
+        let given = |asked, to, made| {
+            let kind = taken([LAYOUT_UNDEFINED, to], 1, made, 28, 1).unwrap();
+            Zeros::asked(asked).give(kind, to)
+        };
+        for to in [LAYOUT_SHADER_RESOURCE, LAYOUT_GENERIC_READ, LAYOUT_DIRECT_GENERIC_READ, LAYOUT_COPY_SOURCE] {
+            for asked in [Some("read"), Some(" READ "), Some("1")] {
+                assert_eq!(given(asked, to, rt | uav), Taken::Cleared, "{asked:?} {to}");
+                assert_eq!(given(asked, to, uav), Taken::Copied, "{asked:?} {to}");
+            }
+        }
+        for to in [LAYOUT_UNORDERED_ACCESS, LAYOUT_DIRECT_UNORDERED_ACCESS, LAYOUT_COMMON] {
+            assert_eq!(given(Some("read"), to, rt | uav), Taken::Written, "{to}");
+            assert_eq!(given(Some("read"), to, uav), Taken::Written, "{to}");
+            assert_eq!(given(Some("1"), to, rt | uav), Taken::Cleared, "{to}");
+        }
+        // One drawn in is left by both, as the water's edges: they need memory of their own.
+        for asked in ["read", "1"] {
+            assert_eq!(given(Some(asked), LAYOUT_RENDER_TARGET, rt), Taken::Written);
+        }
+        for off in [None, Some(""), Some("0"), Some("off"), Some("reads")] {
+            assert_eq!(Zeros::asked(off), Zeros::None);
+        }
     }
 
     #[test]
