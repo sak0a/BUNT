@@ -3,6 +3,7 @@ use super::*;
 
 use std::cell::Cell;
 use std::sync::mpsc::{Sender, channel};
+use std::thread::JoinHandle;
 use std::time::Duration;
 
 use windows_sys::Win32::Foundation::{HANDLE, WAIT_OBJECT_0};
@@ -49,16 +50,16 @@ fn signal(event: usize) {
 }
 
 /// A thread the title lowered, which does what it is given and says what it had.
-fn lowered_thread(to: i32) -> Sender<Box<dyn FnOnce() + Send>> {
+fn lowered_thread(to: i32) -> (Sender<Box<dyn FnOnce() + Send>>, JoinHandle<()>) {
     let (give, given) = channel::<Box<dyn FnOnce() + Send>>();
-    std::thread::spawn(move || {
+    let thread = std::thread::spawn(move || {
         // SAFETY: what stands for the calling thread.
         assert_ne!(title_sets(unsafe { GetCurrentThread() }, to), 0);
         for work in given {
             work();
         }
     });
-    give
+    (give, thread)
 }
 
 /// Runs `work` there while the calling thread waits for it. What it gave, and the priorities there
@@ -124,8 +125,8 @@ fn lowered_threads_are_at_normal_while_the_frame_waits_late_and_only_then() {
 }
 
 fn in_a_process_of_its_own(mode: &str) {
-    let low = lowered_thread(-1);
-    let lower = lowered_thread(-2);
+    let (low, first) = lowered_thread(-1);
+    let (lower, second) = lowered_thread(-2);
     // Of a thread that the frame does not go through nobody asks how long it waits.
     let slow = || {
         std::thread::sleep(Duration::from_millis(40));
@@ -145,6 +146,9 @@ fn in_a_process_of_its_own(mode: &str) {
     assert_eq!(in_time, Some((usual, usual)));
     if mode != "1" {
         assert_eq!(while_waiting(&low, slow), (usual, usual));
+        // (Under Wine a thread that ends as the process does can crash it.)
+        drop((low, lower));
+        first.join().and(second.join()).unwrap();
         return;
     }
     // Late: it gets its processor, is told what the title asked, and goes back.
@@ -195,12 +199,15 @@ fn in_a_process_of_its_own(mode: &str) {
     // One that ended is forgotten.
     assert_eq!(lowered().threads.len(), 1);
     drop(lower);
+    second.join().unwrap();
     let begun = Instant::now();
     while !lowered().threads.is_empty() && begun.elapsed() < Duration::from_secs(10) {
         std::thread::sleep(Duration::from_millis(5));
         drop(Raised::new());
     }
     assert!(lowered().threads.is_empty() && lowered().late == 0);
+    drop(low);
+    first.join().unwrap();
 }
 
 /// An object that the thread always waits for so long is no sign of a late frame.
