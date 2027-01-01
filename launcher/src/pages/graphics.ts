@@ -8,6 +8,7 @@ import { arrowTarget, h } from "../dom.ts";
 import { icon } from "../icons/index.ts";
 import { allCards } from "../state/entries.ts";
 import { t } from "../state/i18n.ts";
+import { firstRow, partOf, partsOf } from "../state/parts.ts";
 import { isChanged } from "../state/rules.ts";
 import type { Page } from "../state/schema.ts";
 import { section, toolGrid } from "./page.ts";
@@ -16,12 +17,6 @@ import { settingRow, type View } from "./row.ts";
 export const EXPERT = "Expert";
 /** Whether the closed part is open. It outlives the page, not the window. */
 let open = false;
-
-/** The parts of a page, in its order. */
-export const partsOf = (page: Page): string[] => [...new Set(page.sections.flatMap(({ part }) => part ?? []))];
-
-/** The part that has a row. */
-export const partOf = (page: Page, key: string): string | undefined => page.sections.find(({ rows }) => rows.some((row) => row.key === key))?.part;
 
 /** The card for a graphics card the launcher does not know: the only one that has to be picked. */
 function unknownCard(app: App): View {
@@ -105,7 +100,12 @@ export function graphicsParts(app: App, page: Page): PartsView {
   );
   const element = h("div", { class: "parts" }, bar, ...parts.map((part) => part.element));
 
+  let marked = "";
   const mark = (name: string) => {
+    // The help goes along, or it would go on about a part that is out of sight.
+    const first = marked && marked !== name && firstRow(page, name, app.world());
+    marked = name;
+    if (first) app.describe(first);
     for (const tab of tabs) {
       const on = tab.dataset.part === name;
       if (on) tab.setAttribute("aria-current", "true");

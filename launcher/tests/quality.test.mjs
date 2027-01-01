@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { AUTO, isOwn, levelChanges, levels, pickOf, quality, standing, stepOf, tableRows } from "../src/state/quality.ts";
+import { firstRow, partsOf } from "../src/state/parts.ts";
 import { defaults, rows, schema } from "../src/state/schema.ts";
 import { isConsole, picked, withoutStar } from "../src/state/values.ts";
 import { preview } from "../src/areas/launch/preview.ts";
@@ -122,6 +123,12 @@ test("the card says first that a level is whole, or how much of it is the player
   assert.equal(say({ Quality: "Ultra" }, { engine: { old: true } }), "Ultra, as far as it goes here");
   assert.equal(say({ Quality: "High", D_lod_scale: "0.5" }), "High, 1 row of your own");
   assert.equal(say({ Quality: "High", D_lod_scale: "0.5", DrawDistance: "75%" }), "High, 2 rows of your own");
+});
+
+test("the help goes along to the first row of a part that is there", () => {
+  const page = schema.pages.find(({ key }) => key === "Graphics");
+  const now = world();
+  assert.deepEqual(partsOf(page).map((part) => firstRow(page, part, now)), ["Quality", "Resolution", "Upscaler", "D_texture_detail", "Console"]);
 });
 
 test("a choice has the sign of the console where the console has that value, once in a row", () => {
