@@ -67,6 +67,7 @@ use std::sync::{Mutex, OnceLock};
 use crate::modules::files::host;
 use crate::{HleModule, hle_export};
 
+pub(crate) mod floor;
 mod topology;
 use topology::Topology;
 
@@ -1035,7 +1036,13 @@ pub extern "system" fn SetThreadPriority(thread: *mut c_void, priority: i32) -> 
     };
     let set =
         host!("kernel32.dll", "SetThreadPriority": extern "system" fn(*mut c_void, i32) -> i32);
-    set(thread, priority)
+    floor::set(thread, priority, |priority| set(thread, priority))
+}
+
+/// The title's `GetThreadPriority`, only with [`floor`]: it is told what it asked for.
+extern "system" fn GetThreadPriority(thread: *mut c_void) -> i32 {
+    let get = host!("kernel32.dll", "GetThreadPriority": extern "system" fn(*mut c_void) -> i32);
+    floor::told(thread).unwrap_or_else(|| get(thread))
 }
 
 /// The title's `SetProcessPriorityBoost`: it turns the priority boost off for
@@ -1106,6 +1113,16 @@ fn title_limit_keeps_special_and_lower_priorities() {
 }
 
 pub(crate) fn module() -> HleModule {
+    let mut exports = vec![
+        hle_export!(SetThreadGroupAffinity),
+        hle_export!(SetThreadAffinityMask),
+        hle_export!(CreateThread),
+        hle_export!(SetThreadPriority),
+        hle_export!(SetProcessPriorityBoost),
+    ];
+    if floor::on() {
+        exports.push(hle_export!(GetThreadPriority));
+    }
     HleModule {
         name: "placement",
         dlls: &[
@@ -1114,13 +1131,7 @@ pub(crate) fn module() -> HleModule {
             "api-ms-win-core-processtopology-*",
             "api-ms-win-core-processthreads-*",
         ],
-        exports: vec![
-            hle_export!(SetThreadGroupAffinity),
-            hle_export!(SetThreadAffinityMask),
-            hle_export!(CreateThread),
-            hle_export!(SetThreadPriority),
-            hle_export!(SetProcessPriorityBoost),
-        ],
+        exports,
     }
 }
 

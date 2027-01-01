@@ -18,6 +18,7 @@ use windows_sys::Win32::System::Threading::{
     WaitForSingleObjectEx as host_wait_for_single_object_ex,
 };
 
+use super::placement::floor;
 use crate::{HleModule, hle_export, runtime};
 
 mod noted;
@@ -314,6 +315,10 @@ mod handoff {
 /// Title `WaitForSingleObject` with opt-in spin polling before blocking.
 extern "system" fn WaitForSingleObject(handle: HANDLE, timeout_ms: u32) -> u32 {
     wait_with_spin(timeout_ms, wait_spin_us(), |timeout| {
+        if timeout != 0 && floor::watches() {
+            // SAFETY: as below, in two waits where the first runs out.
+            return floor::wait(handle as usize, timeout, |ms| unsafe { host_wait_for_single_object(handle, ms) });
+        }
         // SAFETY: forwards the title's handle and timeout to the host API.
         let call = || unsafe { host_wait_for_single_object(handle, timeout) };
         #[cfg(feature = "diagnostics")]
@@ -331,6 +336,10 @@ extern "system" fn WaitForSingleObjectEx(handle: HANDLE, timeout_ms: u32, alerta
         wait_spin_us(),
         alertable,
         |timeout, alertable| {
+            if timeout != 0 && alertable == 0 && floor::watches() {
+                // SAFETY: as below, in two waits where the first runs out.
+                return floor::wait(handle as usize, timeout, |ms| unsafe { host_wait_for_single_object_ex(handle, ms, 0) });
+            }
             // SAFETY: forwards the title's handle, timeout, and alertable flag.
             let call = || unsafe { host_wait_for_single_object_ex(handle, timeout, alertable) };
             #[cfg(feature = "diagnostics")]
@@ -513,7 +522,7 @@ pub(crate) fn module() -> HleModule {
     let trace = crate::benchfly::on() && jaxe_gpu::mip_trace::requested();
     #[cfg(not(feature = "diagnostics"))]
     let trace = false;
-    if wait_spin_us() != 0 || trace {
+    if wait_spin_us() != 0 || trace || floor::on() {
         exports.push(hle_export!(WaitForSingleObject));
         exports.push(hle_export!(WaitForSingleObjectEx));
     }

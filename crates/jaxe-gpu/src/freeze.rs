@@ -229,6 +229,14 @@ pub(crate) fn in_the_frame() -> bool {
     THREADS.iter().any(|t| t.load(Relaxed) == me)
 }
 
+/// Whether the calling thread is one of the two whose work makes the frame: the title's update or
+/// its render thread.
+pub fn leads_the_frame() -> bool {
+    // SAFETY: a plain query.
+    let me = unsafe { windows_sys::Win32::System::Threading::GetCurrentThreadId() };
+    [Role::Update, Role::Render].iter().any(|r| THREADS[*r as usize].load(Relaxed) == me)
+}
+
 /// The part `thread` has in the frame, its first.
 #[inline]
 pub(crate) fn role_of(thread: u32) -> Option<usize> {

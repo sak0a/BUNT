@@ -1,0 +1,208 @@
+use super::super::{GetThreadPriority as title_reads, SetThreadPriority as title_sets};
+use super::*;
+
+use std::sync::mpsc::{Sender, channel};
+use std::time::Duration;
+
+use windows_sys::Win32::Foundation::{HANDLE, WAIT_OBJECT_0};
+use windows_sys::Win32::System::Threading::{CreateEventW, GetCurrentThread, SetEvent, WaitForSingleObject};
+
+#[test]
+fn the_switch_says_when_and_is_off() {
+    assert_eq!([None, Some(""), Some("0"), Some("off"), Some("-1")].map(asked), [When::Never; 5]);
+    assert_eq!([Some("1"), Some(" on ")].map(asked), [When::Late; 2]);
+    assert_eq!(asked(Some("always")), When::Always);
+}
+
+/// What Windows says of the calling thread.
+fn real() -> i32 {
+    // SAFETY: what stands for the calling thread.
+    unsafe { GetThreadPriority(GetCurrentThread()) }
+}
+
+fn title_says() -> i32 {
+    // SAFETY: as above.
+    title_reads(unsafe { GetCurrentThread() })
+}
+
+/// A wait as the title makes it: through the function it is bound to.
+fn waits(event: usize) -> u32 {
+    let hook = crate::modules::waits::module().exports.into_iter().find(|e| e.name == "WaitForSingleObject");
+    let Some(hook) = hook else {
+        // SAFETY: the test's event.
+        return unsafe { WaitForSingleObject(event as HANDLE, INFINITE) };
+    };
+    // SAFETY: the function of that name.
+    let hook: extern "system" fn(HANDLE, u32) -> u32 = unsafe { std::mem::transmute(hook.address) };
+    hook(event as HANDLE, INFINITE)
+}
+
+fn event() -> usize {
+    // SAFETY: an event of the test's, which stays open.
+    unsafe { CreateEventW(std::ptr::null(), 0, 0, std::ptr::null()) as usize }
+}
+
+fn signal(event: usize) {
+    // SAFETY: as above.
+    assert_ne!(unsafe { SetEvent(event as HANDLE) }, 0);
+}
+
+/// A thread the title lowered, which does what it is given and says what it had.
+fn lowered_thread(to: i32) -> Sender<Box<dyn FnOnce() + Send>> {
+    let (give, given) = channel::<Box<dyn FnOnce() + Send>>();
+    std::thread::spawn(move || {
+        // SAFETY: what stands for the calling thread.
+        assert_ne!(title_sets(unsafe { GetCurrentThread() }, to), 0);
+        for work in given {
+            work();
+        }
+    });
+    give
+}
+
+/// Runs `work` there while the calling thread waits for it. What it gave, and the priorities there
+/// after the wait: Windows' and what the title is told.
+fn while_waiting<R: Send + 'static>(
+    there: &Sender<Box<dyn FnOnce() + Send>>,
+    work: impl FnOnce() -> R + Send + 'static,
+) -> (R, [i32; 2]) {
+    let (say, said) = channel();
+    let done = event();
+    let tell = say.clone();
+    there
+        .send(Box::new(move || {
+            tell.send(Ok(work())).ok().unwrap();
+            signal(done);
+        }))
+        .unwrap();
+    assert_eq!(waits(done), WAIT_OBJECT_0);
+    there.send(Box::new(move || say.send(Err([real(), title_says()])).ok().unwrap())).unwrap();
+    match (said.recv().unwrap(), said.recv().unwrap()) {
+        (Ok(r), Err(after)) => (r, after),
+        _ => panic!("not in order"),
+    }
+}
+
+/// Until it is raised, two seconds at the most: how it stands then.
+fn until_raised() -> [i32; 2] {
+    let begun = Instant::now();
+    while real() < NORMAL && begun.elapsed() < Duration::from_secs(2) {
+        std::thread::sleep(Duration::from_millis(1));
+    }
+    [real(), title_says()]
+}
+
+const CHILD: &str = "JAXE_TEST_PRIO_FLOOR";
+
+#[test]
+fn lowered_threads_are_at_normal_while_the_frame_waits_late_and_only_then() {
+    if let Ok(mode) = std::env::var(CHILD) {
+        return in_a_process_of_its_own(&mode);
+    }
+    for (switch, limit) in [("0", "normal"), ("1", "normal"), ("1", "1"), ("always", "normal")] {
+        let out = std::process::Command::new(std::env::current_exe().unwrap())
+            .args(["lowered_threads_are_at_normal_while_the_frame_waits_late_and_only_then", "--nocapture"])
+            .env(CHILD, switch)
+            .env("JAXE_TITLE_PRIO_FLOOR", switch)
+            .env("JAXE_TITLE_PRIO_CLAMP", limit)
+            .env("JAXE_WAIT_SPIN_US", if limit == "1" { "0" } else { "50" })
+            .output()
+            .unwrap();
+        let said = String::from_utf8_lossy(&out.stdout);
+        let err = String::from_utf8_lossy(&out.stderr);
+        assert!(out.status.success() && said.contains("1 passed"), "{switch} {limit}: {said}{err}");
+    }
+}
+
+fn in_a_process_of_its_own(mode: &str) {
+    let low = lowered_thread(-1);
+    let lower = lowered_thread(-2);
+    // Of a thread that the frame does not go through nobody asks how long it waits.
+    let slow = || {
+        std::thread::sleep(Duration::from_millis(40));
+        [real(), title_says()]
+    };
+    let usual = if mode == "always" { [0, -1] } else { [-1, -1] };
+    // Level with the title's job workers, wherever those are.
+    let high = if std::env::var("JAXE_TITLE_PRIO_CLAMP").as_deref() == Ok("1") { 1 } else { 0 };
+    assert_eq!(while_waiting(&low, slow), (usual, usual));
+    jaxe_gpu::freeze::i_am(jaxe_gpu::freeze::Role::Render);
+    // In time. (On a busy machine one wait or another is late all the same.)
+    let in_time = (0..500).find_map(|_| {
+        let begun = Instant::now();
+        let had = while_waiting(&low, || [real(), title_says()]);
+        (begun.elapsed() < Duration::from_micros(LEAST_US.into())).then_some(had)
+    });
+    assert_eq!(in_time, Some((usual, usual)));
+    if mode != "1" {
+        assert_eq!(while_waiting(&low, slow), (usual, usual));
+        return;
+    }
+    // Late: it gets its processor, is told what the title asked, and goes back.
+    assert_eq!(while_waiting(&low, until_raised), ([high, -1], [-1, -1]));
+    // So does one that is not the one waited for: that one may wait for it.
+    let (say, said) = channel();
+    let other = move || say.send(until_raised()).unwrap();
+    lower.send(Box::new(other)).unwrap();
+    assert_eq!(while_waiting(&low, until_raised), ([high, -1], [-1, -1]));
+    assert_eq!(said.recv().unwrap(), [high, -2]);
+    assert_eq!(while_waiting(&lower, || ()).1, [-2, -2]);
+    // What the title asks for meanwhile holds behind the wait, and one it gives its place back
+    // stays there.
+    let asks = |priority: i32| {
+        move || {
+            until_raised();
+            // SAFETY: what stands for the calling thread.
+            title_sets(unsafe { GetCurrentThread() }, priority);
+            [real(), title_says()]
+        }
+    };
+    assert_eq!(while_waiting(&low, asks(-2)), ([high, -2], [-2, -2]));
+    assert_eq!(while_waiting(&low, asks(0)), ([0, 0], [0, 0]));
+    assert_eq!(while_waiting(&low, slow).1, [0, 0]);
+    // One that ended is forgotten.
+    assert_eq!(lowered().threads.len(), 1);
+    drop(lower);
+    let begun = Instant::now();
+    while !lowered().threads.is_empty() && begun.elapsed() < Duration::from_secs(10) {
+        std::thread::sleep(Duration::from_millis(5));
+        drop(Raised::new());
+    }
+    assert!(lowered().threads.is_empty() && lowered().late == 0);
+}
+
+/// An object that the thread always waits for so long is no sign of a late frame.
+#[test]
+fn a_wait_is_late_by_what_is_usual_for_its_object() {
+    const KEY: usize = 0x7f4;
+    let asked = std::cell::RefCell::new(Vec::new());
+    let takes = |took: u32| {
+        asked.borrow_mut().clear();
+        let end = Instant::now() + Duration::from_millis(took.into());
+        let result = wait(KEY, INFINITE, |ms| {
+            asked.borrow_mut().push(ms);
+            let left = end.saturating_duration_since(Instant::now());
+            std::thread::sleep(left.min(Duration::from_millis(ms.into())));
+            if Instant::now() < end { WAIT_TIMEOUT } else { WAIT_OBJECT_0 }
+        });
+        assert_eq!(result, WAIT_OBJECT_0);
+        asked.borrow().clone()
+    };
+    assert_eq!(takes(12), [4, INFINITE]);
+    for _ in 0..60 {
+        takes(12);
+    }
+    let once = takes(12);
+    // (At least that. A busy machine makes it longer.)
+    assert!(once.len() == 1 && once[0] >= 17, "{once:?}");
+    assert_eq!(takes(400).len(), 2, "and that is late for it too");
+    // A time the title gave is kept, in one wait or in two.
+    for (ms, parts) in [(3, vec![3]), (4, vec![4]), (10, vec![4, 6])] {
+        let mut asked = Vec::new();
+        let result = wait(KEY + 4, ms, |ms| {
+            asked.push(ms);
+            WAIT_TIMEOUT
+        });
+        assert_eq!((result, asked), (WAIT_TIMEOUT, parts));
+    }
+}

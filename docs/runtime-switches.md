@@ -822,6 +822,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_TEST_PED_SKINNING_PROFILE` | [ped_skinning.rs](../crates/jaxe-shader/tests/ped_skinning.rs) |
 | `JAXE_TEST_PHASE_CHILD` | [hooks.rs](../apps/jaxe/src/hooks.rs) |
 | `JAXE_TEST_PHASE_ORDER_CHILD` | [phase_order.rs](../apps/jaxe/src/phase_order.rs) |
+| `JAXE_TEST_PRIO_FLOOR` | [tests.rs](../crates/jaxe-hle/src/modules/placement/floor/tests.rs) |
 | `JAXE_TEST_PROBE_CHILD` | [probe.rs](../crates/jaxe-shader/tests/probe.rs) |
 | `JAXE_TEST_PRUNE_DEFAULT` | [lighting.rs](../crates/jaxe-gpu/src/lighting.rs) |
 | `JAXE_TEST_QUAD_START` | [startup_tests.rs](../crates/jaxe-gpu/src/pipeline/make/startup_tests.rs) |
@@ -898,7 +899,8 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_TINTED_GLASS_FIX` | [mod.rs](../crates/jaxe-shader/src/emit/mod.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs), [tinted_glass.rs](../crates/jaxe-shader/tests/tinted_glass.rs) |
 | `JAXE_TITLE_COPY_WAITS` | [barriers.rs](../crates/jaxe-gpu/src/barriers.rs) |
 | `JAXE_TITLE_DATE` | [titledate.rs](../crates/jaxe-hle/src/titledate.rs) |
-| `JAXE_TITLE_PRIO_CLAMP` | [dstorage.rs](../crates/jaxe-hle/src/modules/dstorage.rs), [placement.rs](../crates/jaxe-hle/src/modules/placement.rs), [jaxe.ps1](../release/jaxe.ps1) |
+| `JAXE_TITLE_PRIO_CLAMP` | [dstorage.rs](../crates/jaxe-hle/src/modules/dstorage.rs), [placement.rs](../crates/jaxe-hle/src/modules/placement.rs), [tests.rs](../crates/jaxe-hle/src/modules/placement/floor/tests.rs), [jaxe.ps1](../release/jaxe.ps1) |
+| `JAXE_TITLE_PRIO_FLOOR` | [floor.rs](../crates/jaxe-hle/src/modules/placement/floor.rs), [tests.rs](../crates/jaxe-hle/src/modules/placement/floor/tests.rs) |
 | `JAXE_TRACY_FINE` | [lib.rs](../crates/jaxe-tracy/src/lib.rs) |
 | `JAXE_TRACY_WAIT` | [lib.rs](../crates/jaxe-tracy/src/lib.rs) |
 | `JAXE_TRAFFIC_DENSITY` | [hooks.rs](../apps/jaxe/src/hooks.rs), [jaxe.ps1](../release/jaxe.ps1) |
@@ -952,7 +954,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_VSYNC` | [host.rs](../crates/jaxe-gpu/src/host.rs), [threads.rs](../crates/jaxe-gpu/src/overlay/threads.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_WAITABLE_PRESENT` | [host.rs](../crates/jaxe-gpu/src/host.rs) |
 | `JAXE_WAIT_BOOST` | [perf_flags.rs](../crates/jaxe-gpu/src/perf_flags.rs) |
-| `JAXE_WAIT_SPIN_US` | [waits.rs](../crates/jaxe-hle/src/modules/waits.rs), [tests.rs](../crates/jaxe-hle/src/modules/waits/noted/tests.rs), [jaxe.ps1](../release/jaxe.ps1) |
+| `JAXE_WAIT_SPIN_US` | [tests.rs](../crates/jaxe-hle/src/modules/placement/floor/tests.rs), [waits.rs](../crates/jaxe-hle/src/modules/waits.rs), [tests.rs](../crates/jaxe-hle/src/modules/waits/noted/tests.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_WARM_COMPUTE` | [make.rs](../crates/jaxe-gpu/src/pipeline/make.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_WARM_MANIFEST` | [warm.rs](../crates/jaxe-gpu/src/pipeline/warm.rs) |
 | `JAXE_WARP` | [host.rs](../crates/jaxe-shader/src/emit/host.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs) |
