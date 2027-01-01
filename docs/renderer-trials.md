@@ -33,6 +33,24 @@ Up to 2027.01.01.1 cards of 16 GB and more did not share, for players had seen c
 
 To compare other values, look at the water's edge and at wet grass at noon and at night, aim in and out, look at a face close by, and change the render size, before you compare frame times. The log says once a placement what the targets take apart and shared (`laid out on the host`) and which kinds there are (`by format x levels`).
 
+## Long frames when aiming
+
+What the game loads and draws goes by distance, and when the camera zooms in it stretches those distances by as much as it magnifies. For the first ten frames of an aim it looks another 80 metres or so farther, and takes that back at once. On another port an RX 9070 XT had its longest frame at 39 ms with this and at 23 without, in one clip each. Nothing was measured here yet, so all of it is off.
+
+| `JAXE_AIM_RANGE` | What changes | What it costs |
+|---|---|---|
+| `margin` | Nothing more is looked for in the first ten frames | Finer detail comes with the zoom and not ahead of it. What is there while you aim is the game's choice |
+| `less` | That, and an aim over the shoulder looks no farther than without aiming. Through a scope it looks farther, by 1.31 times less than the game does | Things in the distance are up to 1.31 times as coarse on the screen while you aim |
+| `count` | Nothing. The log counts the aims, as it does with the other two | |
+
+To compare them, stand where you see far, hold a rifle and do not touch the controller. Start a build with the `bench` feature (only that writes the performance log) with `JAXE_INPUT_LIVE=C:\ab\aim.txt;JAXE_PERF_LOG=1;JAXE_AIM_RANGE=count`, then let this aim for half of every second:
+
+```powershell
+1..30 | ForEach-Object { foreach ($v in 1, 0) { Add-Content C:\ab\aim.txt "trigger l $v"; Start-Sleep -Milliseconds 500 } }
+```
+
+Delete the file before the next start, for what stands in it is played again. Do the same with `margin` and `less`, at the same place, and with a pistol and a scoped rifle. `aim range: in the last aim the game looked ... times as far` has to come after the first and every tenth aim, or nobody aimed. Compare the frames over 25 ms and the longest ones in the performance log, and look at houses, people and cars in the distance while you aim.
+
 ## Shader loops
 
 A translated loop whose end depends on data is left after 128 rounds in a pixel shader, 256 in a vertex or mesh shader and 4,096 in a compute shader or in a loop that works through the values of a wave, so that one that never ends does not hang the graphics card. The game's own longer loops are cut there too.

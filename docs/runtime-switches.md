@@ -11,6 +11,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_AFTERMATH` | [aftermath.rs](../crates/jaxe-gpu/src/aftermath.rs) |
 | `JAXE_AFTERMATH_PATH` | [aftermath.rs](../crates/jaxe-gpu/src/aftermath.rs) |
 | `JAXE_AGE_GUARD` | [build.rs](../apps/jaxe/build.rs) |
+| `JAXE_AIM_RANGE` | [aim_range.rs](../apps/jaxe/src/aim_range.rs) |
 | `JAXE_AIM_STREAMING` | [stage.rs](../crates/jaxe-gpu/src/descriptor/stage.rs), [perf_flags.rs](../crates/jaxe-gpu/src/perf_flags.rs) |
 | `JAXE_AL2_FG` | [antilag.rs](../crates/jaxe-gpu/src/antilag.rs) |
 | `JAXE_AL2_GUARD` | [antilag.rs](../crates/jaxe-gpu/src/antilag.rs) |

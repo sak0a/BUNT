@@ -5,6 +5,7 @@
 
 mod advisor;
 mod agility;
+mod aim_range;
 mod allocator;
 mod census;
 mod copyback;

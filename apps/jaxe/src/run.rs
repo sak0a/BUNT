@@ -373,6 +373,9 @@ pub fn run(
     // must stop startup before a partly installed group can run.
     unsafe { crate::fast_sim::install(&hash, image.base(), image.info().size_of_image as usize) }?;
     crate::hooks::camera_turn_limit(&hash, image.base());
+    // How far the title looks for things while the player aims (`JAXE_AIM_RANGE`, off by default).
+    // SAFETY: the mapped title image; no title thread runs yet.
+    unsafe { crate::aim_range::install(&hash, image.base()) };
     crate::hooks::name_sets(&hash, image.base());
     crate::hooks::rain_height_range(&hash, image.base());
     // Weather and season cycle fixes (JAXE_WEATHER_FIX=0 turns them off).
