@@ -125,6 +125,11 @@ extern "system" fn limiter() -> u8 {
     early
 }
 
+/// Whether a loading screen stands, as far as is known here.
+pub fn stands() -> bool {
+    WATCHED.load(Relaxed)
+}
+
 /// A thread for each loading screen says what it took when it is gone.
 fn watch() {
     if WATCHED.load(Relaxed) || WATCHED.swap(true, AcqRel) {

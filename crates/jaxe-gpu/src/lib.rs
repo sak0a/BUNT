@@ -150,6 +150,7 @@ pub use host::{note_title_window, set_cursor_wanted, set_on_close};
 pub use window_icon::load_title_icon;
 mod indirect;
 mod flash;
+pub use flash::dips;
 mod lighting;
 mod local_shadow;
 mod lighting_probe;

@@ -14,6 +14,8 @@ static SAMPLES: AtomicU64 = AtomicU64::new(0);
 static BUSY: AtomicU64 = AtomicU64::new(0);
 static EVENTS: AtomicU64 = AtomicU64::new(0);
 static SEVERE: AtomicU64 = AtomicU64::new(0);
+/// Of those, all since the start ([`dips`]).
+static DIPS: AtomicU64 = AtomicU64::new(0);
 static WORST_DARK: AtomicU32 = AtomicU32::new(0);
 static RECENT_DIPS: Mutex<VecDeque<u64>> = Mutex::new(VecDeque::new());
 
@@ -43,6 +45,12 @@ pub(crate) fn poll() {
     if (monitor() || crate::screenshot::rolling_enabled()) && !recorder() {
         let _ = flash_poll();
     }
+}
+
+/// How often the picture went dark for a moment in many places since the start. None where
+/// nobody looks: with another card than AMD's, or the monitor turned off.
+pub fn dips() -> Option<u64> {
+    monitor().then(|| DIPS.load(Relaxed))
 }
 
 pub(crate) fn report() {
@@ -449,6 +457,7 @@ pub(crate) fn flash_poll() -> Option<(u64, u32, f32)> {
                             }
                             recent.push_back(*frame);
                             SEVERE.fetch_add(1, Relaxed);
+                            DIPS.fetch_add(1, Relaxed);
                         }
                     }
                     crate::screenshot::flash_at(*frame as u64);

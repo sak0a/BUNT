@@ -2088,12 +2088,16 @@ enum LoadReset {
     /// (`jaxe_gpu::dlss::ask_reset`). Off until a start that flickers has
     /// been seen cured by it.
     Once,
+    /// `seen`: that one reset, and only once the picture flickers ([`Flicker`]). Where
+    /// nobody looks at it, as `once`.
+    Seen,
 }
 
 fn load_reset(value: Option<&str>) -> LoadReset {
     match value.map(str::trim) {
         Some("0") => LoadReset::Off,
         Some(v) if v.eq_ignore_ascii_case("once") => LoadReset::Once,
+        Some(v) if v.eq_ignore_ascii_case("seen") => LoadReset::Seen,
         _ => LoadReset::Toggle,
     }
 }
@@ -2104,12 +2108,84 @@ fn only_once_asks_for_a_single_reset_after_a_load() {
     assert_eq!(load_reset(Some("1")), LoadReset::Toggle);
     assert_eq!(load_reset(Some("0")), LoadReset::Off);
     assert_eq!(load_reset(Some(" Once ")), LoadReset::Once);
+    assert_eq!(load_reset(Some("seen")), LoadReset::Seen);
 }
 
-/// After the title built its render phases (a loading screen's end): its frame reset, 5 s later, at most once a
-/// minute, as an F10 change of a restart-list option does. Some starts have flickering shadows or lights after a
+/// Whether the picture flickers: it went dark for a moment in many places
+/// (`jaxe_gpu::dips`) more often within [`Flicker::WITHIN`] looks than a flash of lightning,
+/// a cut or a lamp passed makes it.
+#[derive(Default)]
+struct Flicker {
+    looks: std::collections::VecDeque<u64>,
+}
+
+impl Flicker {
+    const DIPS: u64 = 4;
+    const WITHIN: usize = 10;
+
+    /// `dips` since the start, at the next look.
+    fn seen(&mut self, dips: u64) -> bool {
+        let first = *self.looks.front().unwrap_or(&dips);
+        self.looks.push_back(dips);
+        if self.looks.len() > Self::WITHIN {
+            self.looks.pop_front();
+        }
+        dips.saturating_sub(first) >= Self::DIPS
+    }
+}
+
+/// Looks at the picture each second until `looks` have passed in the world. Whether it flickers.
+fn flickers(
+    looks: u32,
+    in_world: impl Fn() -> bool,
+    dips: impl Fn() -> Option<u64>,
+    second: impl Fn(),
+) -> bool {
+    let mut flicker = Flicker::default();
+    let mut left = looks;
+    while left > 0 {
+        second();
+        let Some(dips) = dips() else { return false };
+        if in_world() {
+            left -= 1;
+            if flicker.seen(dips) {
+                return true;
+            }
+        } else {
+            // What a loading screen does to the picture counts for nothing.
+            flicker = Flicker::default();
+        }
+    }
+    false
+}
+
+#[test]
+fn a_reset_waits_for_a_flicker_and_not_for_a_flash() {
+    use std::cell::Cell;
+    // What the picture does, second by second. The first four are behind a loading screen, and so are
+    // the three from the twelfth on.
+    let run = |dips: &[u64]| {
+        let at = Cell::new(0);
+        let sum = |n: usize| dips.iter().take(n).sum::<u64>();
+        let in_world = || at.get() > 4 && !(12..15).contains(&at.get());
+        let found = flickers(20, in_world, || Some(sum(at.get())), || at.set(at.get() + 1));
+        (found, at.get())
+    };
+    assert_eq!(run(&[]), (false, 27), "a healthy start: looked at to the end");
+    assert_eq!(run(&[0, 9, 9]), (false, 27), "the loading screen's own changes");
+    assert_eq!(run(&[&[0; 12][..], &[9, 9]].concat()), (false, 27), "and those of the next");
+    assert_eq!(run(&[0, 0, 0, 0, 0, 0, 2, 0, 1]), (false, 27), "some flashes");
+    assert_eq!(run(&[&[0; 15][..], &[3], &[0; 9], &[3]].concat()), (false, 27), "two of them, apart");
+    assert_eq!(run(&[0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1]), (true, 10), "one each second");
+    assert!(!flickers(20, || true, || None, || ()), "nobody looks");
+}
+
+/// After the title built its render phases, at the start and with each load from its menu: its frame reset, 5 s later,
+/// at most once a minute, as an F10 change of a restart-list option does. Some starts have flickering shadows or lights after a
 /// load that such a reset cures. `JAXE_LOAD_RESET=0` turns it off.
 fn after_load_reset() {
+    /// Seconds in the world in which a flicker counts as one the load left.
+    const FLICKER_LOOKS: u32 = 120;
     use std::sync::atomic::AtomicU64;
     static LAST: AtomicU64 = AtomicU64::new(0);
     let how = load_reset(std::env::var("JAXE_LOAD_RESET").ok().as_deref());
@@ -2126,8 +2202,21 @@ fn after_load_reset() {
     let _ = std::thread::Builder::new()
         .name("jaxe load reset".into())
         .spawn(move || {
+            // (A reset before that has ended the title in another port.)
             std::thread::sleep(std::time::Duration::from_secs(5));
-            if how == LoadReset::Once {
+            if how == LoadReset::Seen && jaxe_gpu::dips().is_some() {
+                let second = || std::thread::sleep(std::time::Duration::from_secs(1));
+                let in_world = || {
+                    jaxe_gpu::capture::first_world_frame().is_some()
+                        && !jaxe_hle::modules::waits::loading::stands()
+                };
+                let seen = flickers(FLICKER_LOOKS, in_world, jaxe_gpu::dips, second);
+                tracing::info!(seen, "settings: a flickering picture after the load asks for a frame reset (JAXE_LOAD_RESET=seen)");
+                if !seen {
+                    return;
+                }
+            }
+            if how != LoadReset::Toggle {
                 jaxe_hle::freeze::reset_asked();
                 if jaxe_hle::dlss::ask_reset() {
                     tracing::info!("settings: one frame reset asked after a load, no setting changed");

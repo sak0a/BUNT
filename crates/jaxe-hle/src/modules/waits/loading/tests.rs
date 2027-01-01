@@ -229,12 +229,13 @@ fn a_loading_screen_that_is_gone_is_said_once() {
             while began.elapsed() < Duration::from_millis(300) {
                 asks(base);
             }
+            assert!(stands());
             sleeps(ANSWER, 1, || ());
             let until = Instant::now() + 5 * GONE;
             while WATCHED.load(Acquire) && Instant::now() < until {
                 std::thread::sleep(Duration::from_millis(10));
             }
-            assert!(!WATCHED.load(Acquire));
+            assert!(!stands());
             assert_eq!(
                 (PICTURES.load(Relaxed), ANSWERS[0].load(Relaxed)),
                 (0, 0),
