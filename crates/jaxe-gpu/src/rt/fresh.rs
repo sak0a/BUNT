@@ -372,8 +372,8 @@ mod tests {
         let views = stand_in::structure_views();
         let [(0x70, shown), (0x80, empty)] = views[..] else { panic!("{views:x?}") };
         assert!(shown == at && empty != at);
-        let holds = std::sync::Arc::new(Holds { pages: Vec::new() });
-        let shown = Shown { resource: map_tests::buffer(1), gpu: at, span: None, holds: Some(holds) };
+        let holds = std::sync::Arc::new(Holds::default());
+        let shown = Shown { resource: map_tests::buffer(1), gpu: at, span: None, lease: None, holds: Some(holds) };
         drop(Remake { ticket: None, dest: at, shown: Some(shown) });
         let slots = heap_slots();
         let keeps = |handle| slots.as_ref().unwrap().by_handle[&handle].1.as_ref().unwrap().holds.is_some();
@@ -397,7 +397,7 @@ mod tests {
             list
         };
         let lists = [traces(), traces()];
-        let holds = [(); 2].map(|()| Arc::new(Holds { pages: Vec::new() }));
+        let holds = [(); 2].map(|()| Arc::new(Holds::default()));
         let builds = holds.each_ref().map(|holds| {
             let list = host.new_list().unwrap();
             put(map().get_or_insert_default(), at, map_tests::structure(true, at, map_tests::buffer(1)));

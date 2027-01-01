@@ -767,6 +767,16 @@ pub(crate) fn install_once() -> &'static Host {
     installed().unwrap_or_else(install)
 }
 
+/// Scratch memory for the next `lists` lists that ask for some. Its card address is the processor's.
+pub(crate) fn scratch(lists: usize) {
+    for _ in 0..lists {
+        let memory = Vec::leak(vec![[0u64; 32]; SCRATCH_FIRST as usize / 256 + 1]);
+        let data = (memory.as_mut_ptr() as usize).next_multiple_of(256);
+        let chunk = Chunk { buffer: crate::heaps::stand_in::buffer(), data, gpu: data as u64, card: false };
+        SPARE.lock().unwrap().give(chunk, SCRATCH_FIRST, u64::MAX);
+    }
+}
+
 /// The card has run what is signalled on `queue`'s fence up to `value`.
 pub(crate) fn reach(queue: usize, value: u64) {
     object_at(installed().unwrap().fences[queue].as_raw()).reached.fetch_max(value, Ordering::AcqRel);

@@ -742,6 +742,7 @@ pub(super) fn send_at(host: &crate::host::Host, now: u64, room: impl FnOnce() ->
     let mut geometry_gfx_any = false;
     let mut back: Vec<crate::heaps::Tiles> = Vec::new();
     let mut ended: Vec<ID3D12Resource> = Vec::new();
+    let before = [Class::Structures, Class::Positions].map(|class| totals(class).0);
     {
         let mut r = registry();
         let Registry {
@@ -884,6 +885,9 @@ pub(super) fn send_at(host: &crate::host::Host, now: u64, room: impl FnOnce() ->
         );
     }
     let removing = !unmaps.is_empty() || !copy_unmaps.is_empty();
+    // (Under the submission lock: the counts change nowhere else.)
+    let after = [Class::Structures, Class::Positions].map(|class| totals(class).0);
+    crate::rt::watch::tiles([4, 5].map(|i| (0..2).map(|c| after[c][i].saturating_sub(before[c][i])).sum::<u64>() as u32));
     if removing || !gfx_maps.is_empty() || !copy_maps.is_empty() {
         SENDS.fetch_add(1, Ordering::Relaxed);
     }

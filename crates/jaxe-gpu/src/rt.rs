@@ -99,6 +99,8 @@
 
 pub(crate) mod current;
 pub(crate) mod fresh;
+mod late;
+pub(crate) mod watch;
 mod static_reuse;
 mod prebuild_cache;
 mod shrink;
@@ -722,8 +724,8 @@ fn make_copies(device: &ID3D12Device, size: u64) -> Option<Copies> {
     })
 }
 
-/// The first dwords of the counts buffer: the sites' counters, the instance misses, then the
-/// samples of the committed hits (`jaxe_shader::emit::sites::SAMPLES_AT`).
+/// The first dwords of the counts buffer: the sites' counters, the instance misses, those of them that
+/// take part ([`late::counted_by_the_card`]), then the samples of the committed hits (`jaxe_shader::emit::sites::SAMPLES_AT`).
 const COUNT_DWORDS: u32 = jaxe_shader::emit::sites::SAMPLES_AT + jaxe_shader::emit::sites::SAMPLES;
 
 /// The counts buffer has [`POSITION_COUNTS`] dwords from here: what a
@@ -1506,11 +1508,15 @@ fn put(m: &mut Structures, at: u64, s: Structure) {
         m.begun.insert(at);
     }
     let old = m.by_name.insert(at, s);
+    late::became(at, "recorded in frame");
     let old = old.as_ref().and_then(bottom);
     // (Also where the instance pass reads the same of both, which calls for no new table: the
     // next one made holds the span and the range of this one, not of the one before.)
     if new.is_some() || old.is_some() {
         m.changed.insert(live_page_of(at));
+    }
+    if new.is_some() {
+        watch::note(|c| c.built += 1);
     }
     if new != old {
         BOTTOMS.fetch_add(1, Ordering::Relaxed);
@@ -1520,7 +1526,9 @@ fn put(m: &mut Structures, at: u64, s: Structure) {
 /// Takes the structure mapped at `at` out.
 fn gone(m: &mut Structures, at: u64) -> Option<Structure> {
     let old = m.by_name.remove(&at);
+    late::became(at, if old.is_some() { "let go in frame" } else { "not built in frame" });
     if old.as_ref().is_some_and(|s| !s.top) {
+        watch::note(|c| c.freed += 1);
         m.changed.insert(live_page_of(at));
         BOTTOMS.fetch_add(1, Ordering::Relaxed);
     }
@@ -1589,6 +1597,8 @@ where
 /// beside each entry the pool offset of its copy, what a top level built from the table holds
 /// ([`Holds`]), and the copies' ranges.
 struct Live {
+    /// [`BOTTOMS`] as it was made.
+    at: u64,
     uploaded: OnceLock<Option<(ID3D12Resource, u64, u64)>>,
     table: Vec<u64>,
     offsets: Vec<u32>,
@@ -1766,12 +1776,14 @@ fn live_of(
         offsets.extend_from_slice(&page.offsets);
     }
     let live = Arc::new(Live {
+        at,
         uploaded: OnceLock::new(),
         table,
         offsets,
         ranges: Arc::new(kept.pages.values().map(|p| p.ranges.clone()).collect()),
         holds: Arc::new(Holds {
             pages: kept.pages.values().map(|p| p.holds.clone()).collect(),
+            ..Holds::default()
         }),
     });
     TABLES.fetch_add(1, Ordering::Relaxed);
@@ -1808,9 +1820,15 @@ fn remake_pages<V, P>(
 /// structure's, and no chunk of a bottom level's memory is unmapped, while the top level stands
 /// or a list that built or used it is not reset (a top-level build may read its bottom levels).
 /// (A range of the arena is the title's to hand out again, by its own order.)
+#[derive(Default)]
 struct Holds {
     #[allow(dead_code)]
     pages: Vec<Arc<PageHolds>>,
+    /// Of one top level: the table's, whose pages these are, and the bottom levels that stood beside the table as its
+    /// list was submitted ([`late`]).
+    #[allow(dead_code)]
+    table: Option<Arc<Holds>>,
+    late: OnceLock<Vec<late::Late>>,
 }
 
 /// The [`Holds`] of the bottom levels of one [`LivePage`].
@@ -2049,6 +2067,9 @@ pub(crate) fn structure(
         // SAFETY: the empty TLAS stays live through the recording.
         return Some((unsafe { ready.empty.GetGPUVirtualAddress() }, pool));
     }
+    if watch::queues_wait() {
+        list.waits_for_queues();
+    }
     if let Some(title) = title.filter(|&at| at != 0) {
         // (Looked for once more: another thread may record its first build in between.)
         let found = recorded_top(list, title, hash, view, pool)
@@ -2062,6 +2083,7 @@ pub(crate) fn structure(
         && let Some(at) = title.filter(|&at| at != 0 && in_structure_memory(at))
     {
         crate::shortcuts::count(crate::shortcuts::Cut::RaysUnbuilt);
+        watch::note(|c| c.left_out += 1);
         dropped_unbuilt(hash, at, Some(view), "no built top level in structure memory");
         return None;
     }
@@ -2069,6 +2091,7 @@ pub(crate) fn structure(
     if title.is_some_and(|at| at != 0) {
         crate::shortcuts::count(crate::shortcuts::Cut::RaysEmpty);
     }
+    watch::note(|c| c.empty += 1);
     list.keep(&ready.empty);
     crate::lighting_probe::ray_status(hash, Some(view), "empty_fallback");
     count(hash, P_BOUND_EMPTY);
@@ -2080,7 +2103,11 @@ pub(crate) fn structure(
 fn recorded_top(list: &HostList, title: u64, hash: &str, view: u32, pool: u64) -> Option<(u64, u64)> {
     let m = map();
     let s = m.as_ref()?.get(&title).filter(|s| s.top)?;
+    watch::read(list, title);
     list.keep(&s.resource);
+    if let Some(lease) = &s.lease {
+        list.hold(Box::new(lease.clone()));
+    }
     keep_span(list, &s.span);
     if let Some(holds) = &s.holds {
         keep_holds(list, holds);
@@ -2119,6 +2146,7 @@ fn ahead_of_its_build(list: &HostList, title: u64, hash: &str, view: u32, pool: 
     list.hold(Box::new(array));
     pin_at_submission(list, claim);
     crate::shortcuts::count(crate::shortcuts::Cut::RaysAhead);
+    watch::note(|c| c.ahead += 1);
     crate::lighting_probe::ray_status(hash, Some(view), "ahead_of_its_build");
     count(hash, P_BOUND_HOST);
     Some((title, at))
@@ -2699,6 +2727,8 @@ struct Shown {
     resource: ID3D12Resource,
     gpu: u64,
     span: Option<Arc<Span>>,
+    /// Its range, where it has one of its own ([`watch::by_turns`]).
+    lease: Option<Arc<Lease>>,
     holds: Option<Arc<Holds>>,
 }
 
@@ -2807,12 +2837,13 @@ pub(crate) fn show(
     let s = s.get_or_insert_with(Slots::default);
     let shown = s.built.get(&title).cloned().or_else(|| {
         made().map(|r| match begins {
-            Some((f, _)) => Shown { resource: f.resource.clone(), gpu: title, span: f.span.clone(), holds: None },
+            Some((f, _)) => Shown { resource: f.resource.clone(), gpu: title, span: f.span.clone(), lease: None, holds: None },
             None => Shown {
             resource: r.empty.clone(),
             // SAFETY: a live buffer.
             gpu: unsafe { r.empty.GetGPUVirtualAddress() },
             span: None,
+            lease: None,
             holds: None,
             },
         })
@@ -2854,6 +2885,7 @@ fn shown_built(
     resource: &ID3D12Resource,
     gpu: u64,
     span: &Option<Arc<Span>>,
+    lease: &Option<Arc<Lease>>,
     holds: &Option<Arc<Holds>>,
 ) {
     let ticket = {
@@ -2888,6 +2920,7 @@ fn shown_built(
         resource: resource.clone(),
         gpu,
         span: span.clone(),
+        lease: lease.clone(),
         holds: holds.clone(),
     };
     l.defer_host(move || {
@@ -2970,6 +3003,9 @@ pub(crate) fn heap_structures(list: &HostList, hash: &str) -> bool {
         return false;
     }
     H[H_DISPATCHES].fetch_add(1, Ordering::Relaxed);
+    if watch::queues_wait() {
+        list.waits_for_queues();
+    }
     // A slot the title wrote with another view since is let go of here.
     let mut stale: Vec<_> = heap_slots()
         .as_ref()
@@ -3008,6 +3044,9 @@ pub(crate) fn heap_structures(list: &HostList, hash: &str) -> bool {
                 shown += 1;
                 list.keep(&now.resource);
                 keep_span(list, &now.span);
+                if let Some(lease) = &now.lease {
+                    list.hold(Box::new(lease.clone()));
+                }
                 if let Some(holds) = &now.holds {
                     keep_holds(list, holds);
                 }
@@ -3020,6 +3059,7 @@ pub(crate) fn heap_structures(list: &HostList, hash: &str) -> bool {
     if let Some(m) = map().as_ref() {
         titles.retain(|title| {
             let Some(s) = m.get(title).filter(|s| s.top) else { return true };
+            watch::read(list, *title);
             list.keep(&s.resource);
             keep_span(list, &s.span);
             if let Some(holds) = &s.holds {
@@ -3201,6 +3241,8 @@ struct Job {
     transforms: Vec<(usize, u64, [u32; 12])>,
     /// Top level: the title's instance array (host address, its bias from 16 bytes).
     instances: Option<(u64, u32)>,
+    /// Top level: the address the title has for it.
+    listed: u64,
     /// Top level: its instance array's range ([`instance_array`]).
     array: Option<Arc<Range>>,
     /// The host's sizes of the structure, built in full ([`size_job`]).
@@ -3354,6 +3396,12 @@ pub(crate) fn built(list: usize, count: u32, descs: *const u8) {
         }
     }
     record(list, jobs, false, &paused);
+    if ready.counts_data != 0 {
+        let at = jaxe_shader::emit::sites::RT_COUNTS as usize + 1;
+        // SAFETY: the buffer's mapping of COUNTS_DWORDS dwords; the card adds to it while it is read.
+        let frame = crate::queue::presented() + 1;
+        late::counted_by_the_card(frame, unsafe { (ready.counts_data as *const u32).add(at).read_volatile() });
+    }
     #[cfg(not(feature = "diagnostics"))]
     summary();
 }
@@ -3816,6 +3864,7 @@ pub(crate) fn copied(list: usize, dest: u64, source: u64, mode: u32) {
         let needs: Option<Needs> = top.then(|| {
             (resource.clone(), span.clone(), holds.clone(), ranges.clone(), range.clone())
         });
+        let arrived = (!top && !m.contains_key(&dest)).then(|| resource.clone());
         put(
             m,
             dest,
@@ -3836,6 +3885,7 @@ pub(crate) fn copied(list: usize, dest: u64, source: u64, mode: u32) {
                 updated,
             },
         );
+        late::tell(l, arrived.iter().map(|resource| late::Arrival::of(dest, gpu, resource)).collect());
         if let Some(needs) = needs {
             tell_awaiting(l, dest, || needs);
         }
@@ -3898,6 +3948,7 @@ fn job(dest: u64, inputs: u64) -> Option<Job> {
         positions: Vec::new(),
         transforms: Vec::new(),
         instances: None,
+        listed: 0,
         array: None,
         info: D3D12_RAYTRACING_ACCELERATION_STRUCTURE_PREBUILD_INFO::default(),
         block: None,
@@ -3926,6 +3977,7 @@ fn job(dest: u64, inputs: u64) -> Option<Job> {
             return refuse(Refusal::Alignment);
         }
         job.instances = Some((gpu, (gpu & 15) as u32));
+        job.listed = at;
         #[cfg(feature = "diagnostics")]
         {
             let mut d = vec![[0u32; 16]; count.min(1 << 16) as usize];
@@ -5169,6 +5221,9 @@ fn record_jobs(ready: &Ready, l: &HostList, mut jobs: Vec<Job>, rehydrate: bool)
     if !rehydrate && shrink::on() {
         shrink::step(l, &l4);
     }
+    if watch::queues_wait() {
+        l.waits_for_queues();
+    }
     place_transforms(l, &mut jobs);
     if jobs.is_empty() {
         return false;
@@ -5299,9 +5354,14 @@ fn record_jobs(ready: &Ready, l: &HostList, mut jobs: Vec<Job>, rehydrate: bool)
         // (an empty top level has its array too: a list recorded while it was empty binds it, and
         // may run after a build with instances)
         if job.top {
-            job.array = instance_array(job);
+            // (By turns the rays of before keep their array too.)
+            job.array = if watch::by_turns() {
+                allocate(u64::from(job.count.max(1)) * 4, 0, true)
+            } else {
+                instance_array(job)
+            };
         }
-        let Some((source, bias)) = job.instances else {
+        let Some((mut source, mut bias)) = job.instances else {
             continue;
         };
         let Some(array) = job.array.clone() else {
@@ -5316,7 +5376,11 @@ fn record_jobs(ready: &Ready, l: &HostList, mut jobs: Vec<Job>, rehydrate: bool)
             continue;
         };
         let live = live();
-        let (table, offsets, holds) = (&live.table, &live.offsets, live.holds.clone());
+        let (table, offsets) = (&live.table, &live.offsets);
+        let listed = late::Listed { at: job.listed, count: job.count };
+        let Some(late::Beside { gpu: late_gpu, holds }) = late::Beside::of(l, &live, listed) else {
+            continue;
+        };
         let ranges = live.ranges.clone();
         if uploaded
             .as_ref()
@@ -5353,6 +5417,13 @@ fn record_jobs(ready: &Ready, l: &HostList, mut jobs: Vec<Job>, rehydrate: bool)
                 (t, o)
             }
         };
+        if watch::own_instances()
+            && let Some(own) = listed.brought(l)
+        {
+            (source, bias) = (own, 0);
+        }
+        let cell = watch::cell();
+        watch::top(l, job.dest, listed, cell);
         ready.copies.instances.bind(l);
         l.hold(Box::new(array.clone()));
         #[cfg(feature = "diagnostics")]
@@ -5360,21 +5431,22 @@ fn record_jobs(ready: &Ready, l: &HostList, mut jobs: Vec<Job>, rehydrate: bool)
         let array_gpu = ready.copies.gpu + array.at;
         // SAFETY: an open list, live buffers.
         unsafe {
-            let constants = [job.count, (table.len() / 2) as u32, bias, 0];
+            let constants = [job.count, (table.len() / 2) as u32, bias, cell.offset()];
             l.list
                 .SetComputeRoot32BitConstants(0, 4, constants.as_ptr().cast(), 0);
             l.list
                 .SetComputeRootShaderResourceView(1, source - u64::from(bias));
             l.list.SetComputeRootShaderResourceView(2, table_gpu);
             l.list.SetComputeRootShaderResourceView(3, offsets_gpu);
+            l.list.SetComputeRootShaderResourceView(4, late_gpu);
             l.list
-                .SetComputeRootUnorderedAccessView(4, out.GetGPUVirtualAddress());
+                .SetComputeRootUnorderedAccessView(5, out.GetGPUVirtualAddress());
             l.list.SetComputeRootUnorderedAccessView(
-                5,
+                6,
                 ready.counts.GetGPUVirtualAddress()
                     + u64::from(jaxe_shader::emit::sites::RT_COUNTS) * 4,
             );
-            l.list.SetComputeRootUnorderedAccessView(6, array_gpu);
+            l.list.SetComputeRootUnorderedAccessView(7, array_gpu);
             l.note_gpu_work();
             // The first pass orders prior readers. Every dispatch has a
             // private output buffer, reads the source and table, and only
@@ -5430,6 +5502,8 @@ fn record_jobs(ready: &Ready, l: &HostList, mut jobs: Vec<Job>, rehydrate: bool)
     };
     let mut slots = 0u32;
     let mut candidates = Vec::new();
+    // The bottom levels no one stood for before ([`late`]).
+    let mut arrivals = Vec::new();
     // The top levels built (dest, buffer, address, span, holds): the heap slots that show them
     // ([`shown_built`]), once the builds are recorded.
     #[allow(clippy::type_complexity)]
@@ -5438,6 +5512,7 @@ fn record_jobs(ready: &Ready, l: &HostList, mut jobs: Vec<Job>, rehydrate: bool)
         ID3D12Resource,
         u64,
         Option<Arc<Span>>,
+        Option<Arc<Lease>>,
         Option<Arc<Holds>>,
         usize,
         Option<Arc<Ranges>>,
@@ -5499,6 +5574,8 @@ fn record_jobs(ready: &Ready, l: &HostList, mut jobs: Vec<Job>, rehydrate: bool)
             // enough (the console's rehydrate is in place too, at the same address), else into
             // a new range, and the mapped one's goes back when the new one replaces it.
             let placed = match &job.block {
+                Some(_) if job.top && watch::by_turns() => Lease::take(info.ResultDataMaxSizeInBytes)
+                    .map(|l| (l.resource.clone(), l.gpu, Some(Arc::new(l)))),
                 Some(block) => Some((block.clone(), job.dest, None)),
                 None => match mapped.filter(|s| {
                     // Both ends must be immutable. An older recording could
@@ -5524,7 +5601,7 @@ fn record_jobs(ready: &Ready, l: &HostList, mut jobs: Vec<Job>, rehydrate: bool)
             // ([`built`]): an update the structure there no longer takes is a full build here,
             // larger than the standing structure the span covers, and is refused as a structure
             // larger than its range.
-            if let Some((_, spanned)) = &job.span {
+            if let Some((_, spanned)) = job.span.as_ref().filter(|_| lease.is_none()) {
                 let full = info.ResultDataMaxSizeInBytes;
                 let writes = if updating {
                     m.get(&job.dest).map_or(full, |s| s.size)
@@ -5574,7 +5651,7 @@ fn record_jobs(ready: &Ready, l: &HostList, mut jobs: Vec<Job>, rehydrate: bool)
                 None => info.ResultDataMaxSizeInBytes,
             };
             l.keep(&resource);
-            let span = job.span.as_ref().map(|s| s.0.clone());
+            let span = job.span.as_ref().filter(|_| lease.is_none()).map(|s| s.0.clone());
             keep_span(l, &span);
             // (a prebuilt structure's range: not handed out again before this list has run,
             // should its memory be taken back first)
@@ -5624,7 +5701,7 @@ fn record_jobs(ready: &Ready, l: &HostList, mut jobs: Vec<Job>, rehydrate: bool)
             let at = slot.as_ref().map(|s| s.1);
             if job.top {
                 TOP_BUILT.store(true, Ordering::Relaxed);
-                tops.push((job.dest, resource.clone(), gpu, span.clone(), holds.clone(), k, ranges.clone()));
+                tops.push((job.dest, resource.clone(), gpu, span.clone(), lease.clone(), holds.clone(), k, ranges.clone()));
             }
             // (an update keeps the full build's qword of the structure it updates, and its own
             // is its newest update's, [`Structure::compacted_size`])
@@ -5643,6 +5720,7 @@ fn record_jobs(ready: &Ready, l: &HostList, mut jobs: Vec<Job>, rehydrate: bool)
             } else {
                 (slot, None)
             };
+            let arrived = (!job.top && !m.contains_key(&job.dest)).then(|| resource.clone());
             put(
                 m,
                 job.dest,
@@ -5663,6 +5741,7 @@ fn record_jobs(ready: &Ready, l: &HostList, mut jobs: Vec<Job>, rehydrate: bool)
                     updated,
                 },
             );
+            arrivals.extend(arrived.map(|resource| late::Arrival::of(job.dest, gpu, &resource)));
             descs.push((
                 D3D12_BUILD_RAYTRACING_ACCELERATION_STRUCTURE_DESC {
                     DestAccelerationStructureData: gpu,
@@ -5871,6 +5950,7 @@ fn record_jobs(ready: &Ready, l: &HostList, mut jobs: Vec<Job>, rehydrate: bool)
         }
         l4.ResourceBarrier(&[uav_barrier()]);
     }
+    late::tell(l, arrivals);
     if rehydrate && jobs.iter().any(|j| j.retained.is_some()) {
         // Only recorded builds can become reusable. An abandoned list never
         // runs the deferred step and a replay advances its submission stamp.
@@ -5883,9 +5963,9 @@ fn record_jobs(ready: &Ready, l: &HostList, mut jobs: Vec<Job>, rehydrate: bool)
             }
         });
     }
-    for (dest, resource, gpu, span, holds, index, ranges) in &tops {
+    for (dest, resource, gpu, span, lease, holds, index, ranges) in &tops {
         current::build(l, *gpu, jobs[*index].array.as_ref(), holds, ranges, None);
-        shown_built(l, *dest, resource, *gpu, span, holds);
+        shown_built(l, *dest, resource, *gpu, span, lease, holds);
         let array = &jobs[*index].array;
         tell_awaiting(l, *dest, || {
             (resource.clone(), span.clone(), holds.clone(), ranges.clone(), array.clone())
@@ -6086,6 +6166,7 @@ fn say_summary(when: &str) {
         .sum::<u64>();
     let ([reserved, held, mapped, spans_refused, maps, unmaps], sends) =
         crate::sparse::totals(Class::Structures);
+    let [late_tops, late_instances, hidden_instances] = late::counts();
     tracing::info!(
         calls = c(C_CALL_BUILDS),
         builds = c(C_BUILDS),
@@ -6100,6 +6181,9 @@ fn say_summary(when: &str) {
         barriers = %hazards_said(),
         serial = build_barriers(),
         refused,
+        late_tops,
+        late_instances,
+        hidden_instances,
         scratch_short = c(C_SCRATCH_SHORT),
         no_memory = c(C_NO_MEMORY),
         tiles = format_args!(
@@ -6506,10 +6590,10 @@ pub(crate) const DECODE_ROOT: RootShape = RootShape {
     srvs: 1,
     uavs: 1,
 };
-/// [`INSTANCES`]: the copies' offsets beside the table (t2), the instance array (u2).
+/// [`INSTANCES`]: the copies' offsets beside the table (t2), what came too late for it (t3), the instance array (u2).
 const INSTANCES_ROOT: RootShape = RootShape {
     constants: 4,
-    srvs: 3,
+    srvs: 4,
     uavs: 3,
 };
 
@@ -6750,13 +6834,18 @@ void main(uint3 id : SV_DispatchThreadID) {
 /// Beside the table, a dword an entry (t2), the pool
 /// offset of the entry's copy or [`NONE`]; instance i's goes to dword i of the instance array
 /// (u2), [`NONE`] for an instance that names no bottom level or one with no host structure.
+///
+/// A name that is not in the table is looked for among those of t3 ([`late`]): their number, then five dwords each in the
+/// order of their names. An instance with neither is counted in u1, and in its second dword if it takes part. Those that
+/// take part are counted in the two dwords at `cell` too: with a structure, and with none ([`watch`]).
 const INSTANCES: &str = r"
-cbuffer C : register(b0) { uint count; uint entries; uint bias; uint unused; };
+cbuffer C : register(b0) { uint count; uint entries; uint bias; uint cell; };
 ByteAddressBuffer src : register(t0);
 ByteAddressBuffer table : register(t1);
 RWByteAddressBuffer outb : register(u0);
 RWByteAddressBuffer misses : register(u1);
 ByteAddressBuffer copies : register(t2);
+ByteAddressBuffer late : register(t3);
 RWByteAddressBuffer arrayb : register(u2);
 bool before(uint2 a, uint2 b) { return a.y < b.y || (a.y == b.y && a.x < b.x); }
 [numthreads(64, 1, 1)]
@@ -6795,10 +6884,29 @@ void main(uint3 id : SV_DispatchThreadID) {
             d3.zw = table.Load2(16u * lo + 8u);
             copy = copies.Load(4u * lo);
         } else {
+            uint behind = late.Load(0);
+            lo = 0u;
+            hi = behind;
+            while (lo < hi) {
+                uint mid = (lo + hi) / 2u;
+                if (before(late.Load2(4u + 20u * mid), blas)) lo = mid + 1u; else hi = mid;
+            }
+            if (lo < behind) {
+                uint4 row = late.Load4(4u + 20u * lo);
+                found = row.x == blas.x && row.y == blas.y;
+                if (found) {
+                    d3.zw = row.zw;
+                    copy = late.Load(20u + 20u * lo);
+                }
+            }
+        }
+        uint was;
+        if (d3.x > 0x00FFFFFFu) misses.InterlockedAdd(found ? cell : cell + 4u, 1u, was);
+        if (!found) {
+            misses.InterlockedAdd(0, 1u, was);
+            if (d3.x > 0x00FFFFFFu) misses.InterlockedAdd(4, 1u, was);
             d3.x &= 0x00FFFFFFu;
             d3.zw = uint2(0u, 0u);
-            uint was;
-            misses.InterlockedAdd(0, 1u, was);
         }
     }
     outb.Store4(64u * i, d0);
@@ -8396,6 +8504,7 @@ fn static_job() -> Job {
         positions: Vec::new(),
         transforms: Vec::new(),
         instances: None,
+        listed: 0,
         array: None,
         info: D3D12_RAYTRACING_ACCELERATION_STRUCTURE_PREBUILD_INFO::default(),
         block: None,
@@ -8663,9 +8772,42 @@ fn an_instance_whose_transform_places_nothing_is_masked_and_keeps_the_rest() {
     let table = [0x40u32, 7, 0x100, 9];
     let out = run_pass(
         &instances,
-        &[count as u32, 1, 0, 0],
-        &[&given, &table, &[5]],
-        &[given.len(), 1, count],
+        &[count as u32, 1, 0, 8],
+        &[&given, &table, &[5], &[0]],
+        &[given.len(), 4, count],
     );
-    assert_eq!(out, [wanted, vec![0], vec![5; count]]);
+    assert_eq!(out, [wanted, vec![0, 0, 1, 0], vec![5; count]]);
+}
+
+#[test]
+#[ignore = "D3D12 device"]
+fn an_instance_takes_what_came_too_late_for_the_table_and_is_hidden_with_neither() {
+    let device = &host().unwrap().device;
+    let instances = pass(device, "instances", INSTANCES, &INSTANCES_ROOT).unwrap();
+    let place = [1.0f32, 0.0, 0.0, 2.0, 0.0, 1.0, 0.0, 3.0, 0.0, 0.0, 1.0, 4.0].map(f32::to_bits);
+    // (name, mask, its structure, its copy)
+    let cases: [([u32; 2], u32, [u32; 2], u32); 9] = [
+        ([0x40, 7], 0xFF, [0x100, 9], 5),
+        ([0x80, 7], 0xFF, [0x200, 9], 6),
+        ([0x40, 6], 0xFF, [0x300, 9], 7),
+        ([0x40, 8], 1, [0x400, 9], 8),
+        ([0xC0, 8], 0xFF, [0x500, 9], NONE),
+        ([0x40, 9], 0xFF, [0, 0], NONE),
+        ([0x80, 8], 1, [0, 0], NONE),
+        ([0x80, 6], 0, [0, 0], NONE),
+        ([0, 0], 0xFF, [0, 0], NONE),
+    ];
+    let told = |name: [u32; 2], mask: u32| [&place[..], &[mask << 24 | 5, 0x0300_0056], &name].concat();
+    let given: Vec<u32> = cases.iter().flat_map(|c| told(c.0, c.1)).collect();
+    let wanted = cases.iter().flat_map(|c| told(c.2, if c.2 == [0, 0] && c.0 != [0, 0] { 0 } else { c.1 })).collect();
+    let table = [0x40u32, 7, 0x100, 9, 0x80, 7, 0x200, 9];
+    // By name, as the table: the high half first.
+    let late = [3, 0x40, 6, 0x300, 9, 7, 0x40, 8, 0x400, 9, 8, 0xC0, 8, 0x500, 9, NONE];
+    let out = run_pass(
+        &instances,
+        &[cases.len() as u32, 2, 0, 8],
+        &[&given, &table, &[5, 6], &late],
+        &[given.len(), 4, cases.len()],
+    );
+    assert_eq!(out, [wanted, vec![3, 2, 5, 2], cases.map(|c| c.3).to_vec()]);
 }

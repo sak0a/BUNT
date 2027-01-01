@@ -374,7 +374,10 @@ fn recover(m: &mut Structures, dest: u64, next: &Recipe) -> bool {
         trials::RECOVERED.fetch_add(1, Ordering::Relaxed);
     }
     // put also invalidates the address table built by live().
+    let (gpu, resource) = (record.gpu, record.resource.clone());
     put(m, dest, record);
+    // Built long ago: it stands for a top level recorded just before this.
+    late::stand(&[late::Arrival::of(dest, gpu, &resource)]);
     RECOVERED.fetch_add(1, Ordering::Relaxed);
     true
 }

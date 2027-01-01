@@ -984,6 +984,9 @@ fn run_ready() -> Stands {
                             break;
                         };
                         cuts::met(wait, crate::queues::for_kind(of.kind), after);
+                        if after == [0; 2] {
+                            crate::rt::watch::past(wait, crate::queues::for_kind(of.kind));
+                        }
                         met
                     }
                     Some(_) => None,

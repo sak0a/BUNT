@@ -202,6 +202,7 @@ fn tell(fall: &Fall, after_first_scene_ms: u64, around: &crate::lighting_probe::
         reset = ?around.reset,
         rays_left_out = fall.rays_left_out,
         failed = ?around.failed,
+        structures = %crate::rt::watch::around(fall.frame.saturating_sub(8), fall.frame + 1),
         "AMD lighting: light went at once and came back"
     );
 }

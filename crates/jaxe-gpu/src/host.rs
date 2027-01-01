@@ -6882,6 +6882,8 @@ struct Deferred {
     /// it, as for an earlier `ExecuteCommandLists` call
     /// ([`HostList::wait_behind`]).
     waits_behind: bool,
+    /// With `JAXE_RT_QUEUES_WAIT=1`: it builds ray tracing structures or sends rays.
+    for_queues: bool,
     /// What the submission runs behind the list would have been a submission
     /// of its own ([`HostList::join_behind`]).
     joined_behind: bool,
@@ -6976,6 +6978,7 @@ impl Deferred {
             fed_reads,
             ends_at_write,
             waits_behind,
+            for_queues,
             joined_behind,
             bare_writes,
             title_copies,
@@ -7015,6 +7018,7 @@ impl Deferred {
         fed_reads.reuse();
         *ends_at_write = false;
         *waits_behind = false;
+        *for_queues = false;
         *joined_behind = false;
         bare_writes.reuse();
         title_copies.reuse();
@@ -15620,7 +15624,9 @@ impl Host {
         // host queues (on the compute queue at [`Host::compute_lists`]); on
         // its own queue the wait is the list's, recorded anew where the
         // list was submitted before with no reset ([`Host::sync_list`]).
-        let setup = runs.iter().any(|r| r.repeat().syncs);
+        let setup = runs.iter().any(|r| r.repeat().syncs)
+            || crate::rt::watch::queues_wait()
+                && (crate::rt::watch::all_wait() || runs.iter().any(|r| r.deferred().for_queues));
         for r in runs {
             let repeat = r.repeat();
             if repeat.again {
@@ -16359,6 +16365,14 @@ impl Host {
                     }
                 }
             }
+            crate::rt::watch::marks(queue, runs.iter().flat_map(|l| {
+                let deferred = l.deferred();
+                let values = deferred.writes.iter().filter_map(|&(at, what, bytes)| match what {
+                    crate::queue::Written::Value(v) => Some((at, v, bytes)),
+                    _ => None,
+                });
+                values.collect::<Vec<_>>()
+            }));
             // Each write counts from the signal behind its list's group.
             let mut writes = Vec::new();
             for (l, &group) in runs.iter().zip(&groups_of) {
@@ -18511,6 +18525,11 @@ impl HostList {
     }
 
     /// Whether [`HostList::wait_behind`] was said since the list's reset.
+    /// Its submission goes behind everything the other queue was given before ([`crate::rt::watch`]).
+    pub(crate) fn waits_for_queues(&self) {
+        self.deferred().for_queues = true;
+    }
+
     pub(crate) fn waits_behind(&self) -> bool {
         self.deferred().waits_behind
     }
@@ -21079,6 +21098,7 @@ impl Meter {
         crate::lighting::report();
         crate::flash::report();
         crate::barriers::follows::second();
+        crate::rt::watch::second();
         let lost = crate::draw::take_dropped();
         let dropped = lost.iter().sum::<u64>() as f64 / frames;
         self.plots.taken(&TAKEN_EACH_SECOND);

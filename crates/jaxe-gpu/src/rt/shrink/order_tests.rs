@@ -309,6 +309,86 @@ impl Card {
         }
         j
     }
+
+    /// Memory for a top level of `most` instances.
+    fn top(&self, most: usize) -> ID3D12Resource {
+        let mut j = static_job();
+        (j.top, j.count, j.flags) = (true, most as u32, 4);
+        j.geometries.clear();
+        size_job(&self.ready, &mut j);
+        buffer(j.info.ResultDataMaxSizeInBytes, D3D12_RESOURCE_STATE_RAYTRACING_ACCELERATION_STRUCTURE, "test TLAS").unwrap()
+    }
+
+    /// Builds the top level of the structures `scene` at `top` on `rays` and aims `count` rays at them. What they found is
+    /// in the buffer ([`told`]) once the list has run.
+    fn trace(&self, rays: &HostList, top: &ID3D12Resource, scene: &[u64], seed: u32, count: u32) -> ID3D12Resource {
+        let pool = crate::hostmem::Pool::RayTracing;
+        let instances: Vec<[u32; 16]> = (0..)
+            .zip(scene)
+            .map(|(i, &n)| {
+                let mut words = [0u32; 16];
+                let place = [1., 0., 0., (i * APART) as f32, 0., 1., 0., 0., 0., 0., 1., 0.];
+                words[..12].copy_from_slice(&place.map(f32::to_bits));
+                words[12] = 0xFF << 24 | i;
+                words[13] = 1 << 24;
+                (words[14], words[15]) = (name(n) as u32, (name(n) >> 32) as u32);
+                words
+            })
+            .collect();
+        let expected: Vec<[u32; 2]> =
+            scene.iter().map(|&n| [height(n).to_bits(), SIDES[(n / 3 % 3) as usize]]).collect();
+        let (bytes, other) = (size_of_val(&instances[..]), size_of_val(&expected[..]));
+        let (input, data) = self.host.upload_buffer(pool, (bytes + other + 64) as u64).unwrap();
+        // SAFETY: a fresh upload of these bytes.
+        let at = unsafe {
+            std::ptr::copy_nonoverlapping(instances.as_ptr().cast::<u8>(), data, bytes);
+            std::ptr::copy_nonoverlapping(expected.as_ptr().cast::<u8>(), data.add(bytes), other);
+            std::ptr::write_bytes(data.add(bytes + other), 0, 64);
+            input.GetGPUVirtualAddress()
+        };
+        // SAFETY: a live buffer.
+        let dest = unsafe { top.GetGPUVirtualAddress() };
+        let mut j = static_job();
+        (j.dest, j.top, j.count, j.flags) = (dest, true, scene.len() as u32, 4);
+        j.geometries.clear();
+        (j.instances, j.listed, j.block) = (Some((at, (at & 15) as u32)), data as u64, Some(top.clone()));
+        size_job(&self.ready, &mut j);
+        record_jobs(&self.ready, rays, vec![j], false);
+        let out = buffer(64, D3D12_RESOURCE_STATE_COPY_DEST, "test: rays").unwrap();
+        let back = self.host.read_back_buffer(pool, 64).unwrap();
+        self.rays.bind(rays);
+        let constants = [scene.len() as u32, seed, APART, 0];
+        // SAFETY: an open list; what it names is kept by it below.
+        unsafe {
+            let l = &rays.list;
+            l.CopyBufferRegion(&out, 0, &input, (bytes + other) as u64, 64);
+            l.ResourceBarrier(&[transition(&out, D3D12_RESOURCE_STATE_COPY_DEST, D3D12_RESOURCE_STATE_UNORDERED_ACCESS)]);
+            l.SetComputeRoot32BitConstants(0, 4, constants.as_ptr().cast(), 0);
+            l.SetComputeRootShaderResourceView(1, dest);
+            l.SetComputeRootShaderResourceView(2, at + bytes as u64);
+            l.SetComputeRootUnorderedAccessView(3, out.GetGPUVirtualAddress());
+            l.Dispatch(count / 64, 1, 1);
+            l.ResourceBarrier(&[transition(&out, D3D12_RESOURCE_STATE_UNORDERED_ACCESS, D3D12_RESOURCE_STATE_COPY_SOURCE)]);
+            l.CopyBufferRegion(&back, 0, &out, 0, 64);
+        }
+        for r in [&input, &out, &back] {
+            rays.keep(r);
+        }
+        back
+    }
+}
+
+/// What [`Card::trace`]'s rays found, once its list has run: how many there were, how many hit nothing, how many were
+/// wrong, and the first of those.
+fn told(back: &ID3D12Resource) -> [u32; 16] {
+    let mut at = std::ptr::null_mut();
+    // SAFETY: a mapping of its 64 bytes, which the card does not write any more.
+    unsafe {
+        back.Map(0, None, Some(&mut at)).unwrap();
+        let told = *at.cast::<[u32; 16]>();
+        back.Unmap(0, None);
+        told
+    }
 }
 
 /// Where a structure stands in the title's memory, by number.
@@ -356,18 +436,8 @@ fn rays_find_every_structure_while_others_are_copied_on_the_other_queue() {
         both * 1e3,
         if beside { "run" } else { "do NOT run" }
     );
-    let pool = crate::hostmem::Pool::RayTracing;
     // A top level for each list of rays still to run.
-    let tops: Vec<_> = (0..8u64)
-        .map(|_| {
-            let most = (STAY + 2) * each;
-            let mut j = static_job();
-            (j.top, j.count, j.flags) = (true, most as u32, 4);
-            j.geometries.clear();
-            size_job(&card.ready, &mut j);
-            buffer(j.info.ResultDataMaxSizeInBytes, D3D12_RESOURCE_STATE_RAYTRACING_ACCELERATION_STRUCTURE, "test TLAS").unwrap()
-        })
-        .collect();
+    let tops: Vec<_> = (0..8).map(|_| card.top((STAY + 2) * each)).collect();
     let look = |l: &HostList| {
         FRAME.store(u64::MAX, Ordering::Relaxed);
         step(l, &l.list.cast().unwrap());
@@ -380,14 +450,7 @@ fn rays_find_every_structure_while_others_are_copied_on_the_other_queue() {
     let mut frames: VecDeque<u64> = VecDeque::new();
     let (mut next, mut total) = (0u64, [0u64; 3]);
     let mut check = |f: Found| {
-        let mut at = std::ptr::null_mut();
-        // SAFETY: the list that wrote it has run.
-        let told = unsafe {
-            f.back.Map(0, None, Some(&mut at)).unwrap();
-            let told = *at.cast::<[u32; 16]>();
-            f.back.Unmap(0, None);
-            told
-        };
+        let told = told(&f.back);
         for (n, by) in total.iter_mut().zip(told) {
             *n += u64::from(by);
         }
@@ -425,58 +488,8 @@ fn rays_find_every_structure_while_others_are_copied_on_the_other_queue() {
         let scene: Vec<u64> = standing.iter().filter(|s| s.1 <= finished).map(|s| s.0).collect();
         let traced = !scene.is_empty();
         if traced {
-            let instances: Vec<[u32; 16]> = (0..)
-                .zip(&scene)
-                .map(|(i, &n)| {
-                    let mut words = [0u32; 16];
-                    let place = [1., 0., 0., (i * APART) as f32, 0., 1., 0., 0., 0., 0., 1., 0.];
-                    words[..12].copy_from_slice(&place.map(f32::to_bits));
-                    words[12] = 0xFF << 24 | i;
-                    words[13] = 1 << 24;
-                    (words[14], words[15]) = (name(n) as u32, (name(n) >> 32) as u32);
-                    words
-                })
-                .collect();
-            let expected: Vec<[u32; 2]> =
-                scene.iter().map(|&n| [height(n).to_bits(), SIDES[(n / 3 % 3) as usize]]).collect();
-            let (bytes, other) = (size_of_val(&instances[..]), size_of_val(&expected[..]));
-            let (input, data) = host.upload_buffer(pool, (bytes + other + 64) as u64).unwrap();
-            // SAFETY: a fresh upload of these bytes.
-            let at = unsafe {
-                std::ptr::copy_nonoverlapping(instances.as_ptr().cast::<u8>(), data, bytes);
-                std::ptr::copy_nonoverlapping(expected.as_ptr().cast::<u8>(), data.add(bytes), other);
-                std::ptr::write_bytes(data.add(bytes + other), 0, 64);
-                input.GetGPUVirtualAddress()
-            };
             let top = &tops[frame as usize % tops.len()];
-            // SAFETY: a live buffer.
-            let dest = unsafe { top.GetGPUVirtualAddress() };
-            let mut j = static_job();
-            (j.dest, j.top, j.count, j.flags) = (dest, true, scene.len() as u32, 4);
-            j.geometries.clear();
-            (j.instances, j.block) = (Some((at, (at & 15) as u32)), Some(top.clone()));
-            size_job(&card.ready, &mut j);
-            record_jobs(&card.ready, &rays, vec![j], false);
-            let out = buffer(64, D3D12_RESOURCE_STATE_COPY_DEST, "test: rays").unwrap();
-            let back = host.read_back_buffer(pool, 64).unwrap();
-            card.rays.bind(&rays);
-            let constants = [scene.len() as u32, frame as u32 * count, APART, 0];
-            // SAFETY: an open list; what it names is kept by it below.
-            unsafe {
-                let l = &rays.list;
-                l.CopyBufferRegion(&out, 0, &input, (bytes + other) as u64, 64);
-                l.ResourceBarrier(&[transition(&out, D3D12_RESOURCE_STATE_COPY_DEST, D3D12_RESOURCE_STATE_UNORDERED_ACCESS)]);
-                l.SetComputeRoot32BitConstants(0, 4, constants.as_ptr().cast(), 0);
-                l.SetComputeRootShaderResourceView(1, dest);
-                l.SetComputeRootShaderResourceView(2, at + bytes as u64);
-                l.SetComputeRootUnorderedAccessView(3, out.GetGPUVirtualAddress());
-                l.Dispatch(count / 64, 1, 1);
-                l.ResourceBarrier(&[transition(&out, D3D12_RESOURCE_STATE_UNORDERED_ACCESS, D3D12_RESOURCE_STATE_COPY_SOURCE)]);
-                l.CopyBufferRegion(&back, 0, &out, 0, 64);
-            }
-            for r in [&input, &out, &back] {
-                rays.keep(r);
-            }
+            let back = card.trace(&rays, top, &scene, frame as u32 * count, count);
             found.push_back(Found { number: 0, back, frame });
         }
         // The other order.
@@ -525,5 +538,50 @@ fn rays_go_wrong_without_either_wait() {
         let why = ["rays wrong", "device is removed", "device removed", "does not come back"];
         let line = told.lines().find(|l| why.iter().any(|w| l.contains(w)));
         println!("without the wait for the {wait}: {}", line.unwrap_or_else(|| panic!("{told}")));
+    }
+}
+
+/// The title records the list of a top level beside the one that unpacks a structure it names, and sends that one first:
+/// the instance is there for the rays of that very frame. With `JAXE_RT_LATE_BOTTOMS=0` it is not, as it was.
+#[test]
+#[ignore = "isolated D3D12 ray tracing device"]
+fn rays_find_a_structure_whose_list_was_recorded_behind_their_top_level() {
+    const OFF: &str = "JAXE_RT_LATE_BOTTOMS";
+    let off = std::env::var(OFF).is_ok_and(|v| v == "0");
+    let Amount { rays: count, software, .. } = amount();
+    let card = Card::new();
+    let tops = [card.top(8), card.top(8)];
+    for frame in 0..6u64 {
+        if software {
+            card.own_buffers();
+        }
+        // One that stood before, and the new one.
+        let scene: Vec<u64> = (frame.saturating_sub(1)..=frame).collect();
+        let (rays, builds) = (card.list(GRAPHICS), card.list(GRAPHICS));
+        let back = card.trace(&rays, &tops[frame as usize % 2], &scene, frame as u32 * count, count);
+        record_jobs(&card.ready, &builds, vec![card.structure(name(frame), height(frame), (frame / 3 % 3) as usize)], true);
+        card.send(builds, GRAPHICS);
+        card.wait(card.send(rays, GRAPHICS));
+        let [all, nothing, wrong, ..] = told(&back);
+        let share = f64::from(wrong) / f64::from(all);
+        println!("frame {frame}: {all} rays, {wrong} wrong, {nothing} of them hit nothing");
+        if off {
+            // The one that stood before is found, the new one is not.
+            assert!(if frame == 0 { share == 1.0 } else { (0.4..0.6).contains(&share) }, "{share}");
+            assert_eq!(nothing, wrong);
+        } else {
+            assert_eq!(wrong, 0);
+        }
+        assert_eq!(super::late::counts()[..2], [frame + 1, frame + 1]);
+    }
+    // SAFETY: a plain query.
+    unsafe { card.host.device.GetDeviceRemovedReason() }.expect("the device is removed");
+    if !off {
+        let out = std::process::Command::new(std::env::current_exe().unwrap())
+            .args(["--include-ignored", "--exact", std::thread::current().name().unwrap(), "--nocapture"])
+            .env(OFF, "0")
+            .output()
+            .unwrap();
+        assert!(out.status.success(), "{}", [out.stdout, out.stderr].map(|b| String::from_utf8_lossy(&b).into_owned()).concat());
     }
 }

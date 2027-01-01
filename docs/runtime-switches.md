@@ -96,7 +96,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_CARD_BUDGET_MB` | [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_CARD_CLOCK` | [host.rs](../crates/jaxe-gpu/src/host.rs), [beyond.rs](../crates/jaxe-gpu/src/host/beyond.rs), [clock_tests.rs](../crates/jaxe-gpu/src/host/clock_tests.rs) |
 | `JAXE_CARD_HEAP_MB` | [heaps.rs](../crates/jaxe-gpu/src/heaps.rs) |
-| `JAXE_CARD_TIMES` | [tests.rs](../crates/jaxe-gpu/src/barriers/first_use/tests.rs), [cardzones.rs](../crates/jaxe-gpu/src/cardzones.rs), [tests.rs](../crates/jaxe-gpu/src/cardzones/places/tests.rs), [stage.rs](../crates/jaxe-gpu/src/descriptor/stage.rs), [counted.rs](../crates/jaxe-gpu/src/draw/counted.rs), [framewaits.rs](../crates/jaxe-gpu/src/framewaits.rs), [heapfeed.rs](../crates/jaxe-gpu/src/heapfeed.rs), [host.rs](../crates/jaxe-gpu/src/host.rs), [beyond.rs](../crates/jaxe-gpu/src/host/beyond.rs), [tests.rs](../crates/jaxe-gpu/src/host/joins/tests.rs), [tally.rs](../crates/jaxe-gpu/src/host/tally.rs), [upkeep.rs](../crates/jaxe-gpu/src/host/upkeep.rs), [indirect.rs](../crates/jaxe-gpu/src/indirect.rs), [cut_tests.rs](../crates/jaxe-gpu/src/list/cut_tests.rs), [told_tests.rs](../crates/jaxe-gpu/src/list/told_tests.rs), [idle_tests.rs](../crates/jaxe-gpu/src/memory/idle_tests.rs), [tests.rs](../crates/jaxe-gpu/src/queue/join/tests.rs), [fresh.rs](../crates/jaxe-gpu/src/rt/fresh.rs), [order_tests.rs](../crates/jaxe-gpu/src/rt/shrink/order_tests.rs), [tablefill.rs](../crates/jaxe-gpu/src/tablefill.rs), [jaxe.ps1](../release/jaxe.ps1) |
+| `JAXE_CARD_TIMES` | [tests.rs](../crates/jaxe-gpu/src/barriers/first_use/tests.rs), [cardzones.rs](../crates/jaxe-gpu/src/cardzones.rs), [tests.rs](../crates/jaxe-gpu/src/cardzones/places/tests.rs), [stage.rs](../crates/jaxe-gpu/src/descriptor/stage.rs), [counted.rs](../crates/jaxe-gpu/src/draw/counted.rs), [framewaits.rs](../crates/jaxe-gpu/src/framewaits.rs), [heapfeed.rs](../crates/jaxe-gpu/src/heapfeed.rs), [host.rs](../crates/jaxe-gpu/src/host.rs), [beyond.rs](../crates/jaxe-gpu/src/host/beyond.rs), [tests.rs](../crates/jaxe-gpu/src/host/joins/tests.rs), [tally.rs](../crates/jaxe-gpu/src/host/tally.rs), [upkeep.rs](../crates/jaxe-gpu/src/host/upkeep.rs), [indirect.rs](../crates/jaxe-gpu/src/indirect.rs), [cut_tests.rs](../crates/jaxe-gpu/src/list/cut_tests.rs), [told_tests.rs](../crates/jaxe-gpu/src/list/told_tests.rs), [idle_tests.rs](../crates/jaxe-gpu/src/memory/idle_tests.rs), [tests.rs](../crates/jaxe-gpu/src/queue/join/tests.rs), [fresh.rs](../crates/jaxe-gpu/src/rt/fresh.rs), [late.rs](../crates/jaxe-gpu/src/rt/late.rs), [order_tests.rs](../crates/jaxe-gpu/src/rt/shrink/order_tests.rs), [tablefill.rs](../crates/jaxe-gpu/src/tablefill.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_CARD_TIMES_ALL` | [cardzones.rs](../crates/jaxe-gpu/src/cardzones.rs) |
 | `JAXE_CCD_SINGLE` | [placement.rs](../crates/jaxe-hle/src/modules/placement.rs) |
 | `JAXE_CHECKPOINTS` | [benchfly.rs](../crates/jaxe-hle/src/benchfly.rs) |
@@ -676,16 +676,21 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_RT_FAST_BUILD` | [rt.rs](../crates/jaxe-gpu/src/rt.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_RT_FAST_TRACE` | [static_reuse.rs](../crates/jaxe-gpu/src/rt/static_reuse.rs), [rtfast.rs](../crates/jaxe-gpu/src/rtfast.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_RT_FULL_TLAS` | [rt.rs](../crates/jaxe-gpu/src/rt.rs) |
+| `JAXE_RT_LATE_BOTTOMS` | [late.rs](../crates/jaxe-gpu/src/rt/late.rs), [order_tests.rs](../crates/jaxe-gpu/src/rt/shrink/order_tests.rs) |
 | `JAXE_RT_LIVE_PAGES` | [rt.rs](../crates/jaxe-gpu/src/rt.rs) |
 | `JAXE_RT_MIN_T` | [lighting.rs](../crates/jaxe-gpu/src/lighting.rs), [rayquery.rs](../crates/jaxe-shader/src/emit/rayquery.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs), [jaxe.ps1](../release/jaxe.ps1) |
+| `JAXE_RT_MISSING` | [late.rs](../crates/jaxe-gpu/src/rt/late.rs) |
 | `JAXE_RT_NO_UPDATE` | [rt.rs](../crates/jaxe-gpu/src/rt.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_RT_OFF_INDIRECT` | [build.rs](../apps/jaxe/build.rs), [shader_replace.rs](../crates/jaxe-gpu/src/shader_replace.rs), [replacement_math.rs](../crates/jaxe-shader/tests/replacement_math.rs) |
+| `JAXE_RT_OWN_INSTANCES` | [watch.rs](../crates/jaxe-gpu/src/rt/watch.rs) |
 | `JAXE_RT_PACKED_INDICES` | [radeon.rs](../crates/jaxe-gpu/src/cardmem/radeon.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_RT_POSITIONS_MB` | [rt.rs](../crates/jaxe-gpu/src/rt.rs) |
+| `JAXE_RT_QUEUES_WAIT` | [watch.rs](../crates/jaxe-gpu/src/rt/watch.rs) |
 | `JAXE_RT_STANDBY` | [rt.rs](../crates/jaxe-gpu/src/rt.rs) |
 | `JAXE_RT_STANDBY_MIXED` | [rt.rs](../crates/jaxe-gpu/src/rt.rs) |
 | `JAXE_RT_START_PAUSED` | [frame_work.rs](../crates/jaxe-gpu/src/frame_work.rs), [rt.rs](../crates/jaxe-gpu/src/rt.rs) |
 | `JAXE_RT_TILE_AHEAD` | [ahead.rs](../crates/jaxe-gpu/src/heaps/ahead.rs) |
+| `JAXE_RT_TOPS_BY_TURNS` | [watch.rs](../crates/jaxe-gpu/src/rt/watch.rs) |
 | `JAXE_RT_WHOLE` | [radeon.rs](../crates/jaxe-gpu/src/cardmem/radeon.rs), [sparse.rs](../crates/jaxe-gpu/src/sparse.rs), [tests.rs](../crates/jaxe-gpu/src/turns/tests.rs) |
 | `JAXE_RX6000_AUTO` | [rx6000.rs](../crates/jaxe-gpu/src/cardmem/rx6000.rs) |
 | `JAXE_RX6000_COMPACT_RT` | [radeon.rs](../crates/jaxe-gpu/src/cardmem/radeon.rs) |
@@ -748,6 +753,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_STAGED_UPLOAD_BATCH` | [radeon.rs](../crates/jaxe-gpu/src/cardmem/radeon.rs), [diagnostic_tests.rs](../crates/jaxe-gpu/src/host/diagnostic_tests.rs), [legacy_gpu.rs](../crates/jaxe-gpu/src/legacy_gpu.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_STAGE_BARRIERS` | [perf_flags.rs](../crates/jaxe-gpu/src/perf_flags.rs) |
 | `JAXE_STALE_JOB_GUARD` | [stale_job.rs](../crates/jaxe-loader/src/guards/stale_job.rs) |
+| `JAXE_STALE_MARKS` | [watch.rs](../crates/jaxe-gpu/src/rt/watch.rs) |
 | `JAXE_STALL_S` | [stall.rs](../crates/jaxe-gpu/src/stall.rs) |
 | `JAXE_STANDBY_CHAINS` | [rt.rs](../crates/jaxe-gpu/src/rt.rs) |
 | `JAXE_STARBURST` | [optics.rs](../crates/jaxe-shader/src/emit/optics.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs), [jaxe.ps1](../release/jaxe.ps1) |
