@@ -1,22 +1,19 @@
 **BUNT has been public since 31 December 2026.** It was measured on one PC only, with a Radeon RX 9070 XT. Expect bugs, and [report them](https://github.com/sak0a/BUNT/issues).
 
-**New since 2026.12.31.5:** fewer stutters while driving, more frames at 4K output and safer saves. No shaders are prepared again.
+**New since 2027.01.01.1:** light that no longer drops out, more frames at native 1440p on an RX 9000, less video memory on Radeons with 16 GB and guards against three more crashes. Your settings and saves stay. Shaders are not prepared all over again: on the PC below 18 of 94,000 were new.
 
-- **Please update if you keep folders of your own among your saves.** The game took a folder such as `Backup` beside the save folders in `%LOCALAPPDATA%\jaxe\data` for a very old save and deleted it with everything in it at the next start. The game's own saves were not affected. Such folders are left alone now. A safe place for copies is outside of `%LOCALAPPDATA%\jaxe`.
-- **Saves are safer.** The save before is deleted only when the new one is complete. If another program, such as a virus scanner, took a file of the new save at the wrong moment, the whole save could be lost before.
-- **Fewer stutters while driving.** The game often waited for the graphics card to copy a small texture back, up to 18 ms at a time. BUNT now keeps those bytes in memory, 32 MB at the most. On the PC below, at 2560 × 1440 by day, this version against 2026.12.31.5, two laps each: frames over 25 ms went from 122 and 100 to **50 and 57**, frames over 30 ms from 38 and 34 to **3 and 5**. The average stayed the same, 57.2 and 57.3 against 57.5 and 57.4 FPS. `JAXE_PLACED_ROWS=0` in Advanced switches goes back.
-- **Radeon: the first session after installing is as fast as the later ones.** It ran with detailed crash notes, which made each frame take 12.5 % longer on the PC below: 48 instead of 54 FPS at 4K output. Both launchers turned them on by themselves, as in Jaxe. *Crash data* turns them on when you need them.
-- **More frames at 4K output.** With *Quality* upscaling from 2560 × 1440 to 3840 × 2160 that PC went from 50.0 and 50.3 to **54.1 and 54.2 FPS**. Other output sizes run as before. `JAXE_SPLIT_UNREAD=1` goes back.
-- **The game's vignette is on for new installations.** It is more than dark corners: by day the sky is brighter with it and the ground darker, at night the sky is darker, as on the console. If you have saved settings, they stay as they are. To see it, turn on *Vignette*.
-- **Photo Mode can save its pictures now,** as PNG files in the folder of your screenshots. Before, the game was always told that it cannot. Nobody has tried this in the game yet, so tell us if it fails.
-- **A stutter no longer swallows your mouse movement.**
-- **After the graphics card stopped responding,** the next Play asks once whether to start with 30 FPS and without the trials you turned on. Your settings stay. It was tested with recorded logs, not with a real hang. `JAXE_GPU_RECOVERY=0` turns the question off.
-- **If Windows blocks BUNT** (Smart App Control), the launcher now says so and names the file where it can.
-- **A report no longer ends the game.** When the game stood still for 20 seconds BUNT writes down why, and that could close a game that would have come back.
-- **The Fluxer button is back** in the launcher. Problems still go to [BUNT's issues](https://github.com/sak0a/BUNT/issues).
-- **GeForce and Arc:** rays that the game sets up before the first geometry is ready are no longer lost. No such card has tried it. `JAXE_RT_BUILD_ORDER=0` goes back.
-- **`jaxe.exe` started without the launcher** begins with the launcher's settings now. Benchmarks started that way do not compare with earlier ones.
-- **Off, for trying:** `JAXE_RT_COMPACT=1` made ray tracing take 265 and 351 MiB less video memory in two pairs of laps on that PC, at the same speed. No NVIDIA card has tried it, and in other builds earlier forms of it made an RX 9000 and an RTX 50 stop.
+- **Light no longer goes out for a moment.** Under roofs, in doorways and on dark car doors, light that comes from other surfaces could go nearly black and come back within a second. BUNT had left out some waits between two steps on the graphics card that are needed after all. On the PC below, watching one roof for two minutes at a time, the light went out in 8 of 9 starts; without that shortcut it did in **none of 6**. The waits cost no frames that we could measure. With the finished fix it stayed on in 8 of 8 starts, though the old engine failed in only 1 of 6 that evening. Every BUNT before this one has the fault.
+- **More frames at native 1440p on an RX 9000.** Eleven of the game's programs run there in a shorter form. In pictures of 16 views, by day, by night and in rain, we saw no difference. On one drive of our own at 2560 × 1440 and native scale, two laps each, that PC went from 58.6 and 58.8 FPS with 2027.01.01.1 to **60.8 and 60.9 FPS** with this version. That is the average, not a steady 60: one frame in twenty still takes 19.7 ms or more. Both were built for measuring from the sources of the two versions. Other cards keep what they had. [What they are, and how to turn them off](https://github.com/sak0a/BUNT/blob/main/docs/measured-shaders.md).
+- **0.6 to 0.8 GB less video memory on a Radeon with 16 GB or more.** On that PC the peak of the same drive went from 10.0 to **9.2 GB** at 1440p and from 9.1 to **8.5 GB** at 1080p. Smaller cards had this already. `JAXE_ALIAS_SHARE=0` in Advanced switches goes back, if you ever see coloured blocks. In more than 700 pictures taken while aiming on that PC there was none. A rifle scope was not tried.
+- **The limits for loading, pause and background work now.** They did nothing before. Without a frame rate limit the menu and the loading screens drew up to 1,000 pictures a second. On that PC the game is in the world after **22.4 seconds instead of 27.1** without a limit. With a limit of 60 it was that fast before. Behind another window the game runs at 30 FPS now; a saved 15 becomes 30 once. If your game window never has the focus, for example on a second screen or while streaming, set *Frame rate in background* to **Off** for full speed.
+- **Screens that are not 16:9** show the picture in the middle with black beside it, and where the window covers the screen it is no longer scaled twice. Some modes still scale it: a smaller window, *No Signal fix* and some kinds of frame generation. The pointer on the map is where your mouse is now. It sat up to 49 lines too high before. Print Screen no longer squeezes such a picture.
+- **Three more guards against crashes of the game itself:** after a teleport out of a fight, near traffic after a teleport, and when a script stops a vehicle. They were tested on rebuilt code only, as nobody here could make the game crash there, and need game version 1.0.2.1. `JAXE_RARE_FAULT_GUARD=0` turns them off.
+- **"Feng Shui" and a hard disk.** In other builds the game often closes at *New Game* on the console in that mission, and wherever players named their drive it was a hard disk. If it happens to you, the crash log now says so. Copy the game to an SSD, or move only its folder `pack\shared_minigame000` there and [link it back](https://github.com/sak0a/BUNT#troubleshooting).
+- **Compile Shaders finds what AMD's driver has lost.** After a new driver or a cleared shader cache, Play asks once whether to prepare the shaders again. On that PC 2,305 of 88,614 were missing and could have been compiled while playing.
+- **DualSense:** lighting, triggers, haptics, gyro aiming with L2 and gestures on the touchpad have a page of their own in both launchers. Gyro, gestures and sound over Bluetooth are off until you turn them on. We could not try every pad and cable, so tell us how yours does.
+- **Send Feedback in BUNT.exe** sends a report to BUNT's private channel, if you want it to. Names, PC names and network addresses are taken out first. The launcher asks before it sends a crash report.
+- **Saves, sound and storage:** if the graphics card stops responding, BUNT waits up to two seconds for a save that is being written, a damaged piece of game data is read again instead of ending the game, and sounds keep their order.
+- **A saved `JAXE_SUBRENDER_ORDER=1`** now acts on every processor. It is no harmless trial: the game can stand still for good. Take it out if you set it once.
 
 BUNT is a Windows build of [Jaxe](https://github.com/JaxeMaster/Jaxe) for AMD Radeon cards, with fixes and settings of its own. You need your own copy of the game.
 
@@ -31,20 +28,20 @@ BUNT is a Windows build of [Jaxe](https://github.com/JaxeMaster/Jaxe) for AMD Ra
 
 ## What is in it
 
-- Nearly everything in Jaxe up to 30 December. What Jaxe turned on without a measurement stays off here until it is measured. You can turn it on.
+- Nearly everything in Jaxe up to 1 January 2027 (`2e3feb74`). What Jaxe turned on without a measurement stays off here until it is measured. You can turn it on.
 - Three causes of stalls while driving were found and removed. One of them needs a PC with more than 24 GB of memory.
-- Fixes for 14 places where the game itself can crash or hang, and for flicker near the camera, shadows and light. The game fixes only work with game version 1.0.2.1.
+- Fixes for 17 places where the game itself can crash or hang, and for flicker near the camera, shadows and light. The game fixes only work with game version 1.0.2.1.
 - Story saves imported from a PS5 appear only once they are written completely, and values the engine sets for a moment no longer end up in your settings.
 - A new launcher window with a glass look, 10 photo backgrounds, layouts for the Play page and a history of your benchmarks. **BUNT Classic.cmd** opens the earlier window.
-- The log notes each freeze, with its cause where it is known. BUNT sends no reports by itself.
+- The log notes each freeze, with its cause where it is known. BUNT sends no report without asking you.
 
 ## Measured against Jaxe
 
-With [VIrage](https://github.com/VIrage-bench/VIrage) v1.1.1, a benchmark that is neither ours nor Jaxe's: a fixed route of seven passes in ten minutes, by day and by night. Two runs of each, all passes valid. This version was measured on 1 January 2027, the other two on 31 December 2026. The engine of 2026.12.31.4 and .5 is built from the same source as that of .3.
+With [VIrage](https://github.com/VIrage-bench/VIrage) v1.1.1, a benchmark that is neither ours nor Jaxe's: a fixed route of seven passes in ten minutes, by day and by night. Two runs of each, all passes valid. 2027.01.01.1 was measured on 1 January 2027, the other two on 31 December 2026. This version has not run VIrage yet. The engine of 2026.12.31.4 and .5 is built from the same source as that of .3.
 
 One PC: Radeon RX 9070 XT, Ryzen 7 9800X3D, 1920 × 1080 at native scale, ray tracing on, no frame generation, the same settings in all, fog at 75 % and no vignette.
 
-| Whole route, average of two runs | This version | BUNT 2026.12.31.3 | Jaxe v2026.12.30.1 |
+| Whole route, average of two runs | BUNT 2027.01.01.1 | BUNT 2026.12.31.3 | Jaxe v2026.12.30.1 |
 |---|---:|---:|---:|
 | Frames over 25 ms in a run | **19.5** | 76 | 353 |
 | 99.9 % of the frames are faster than | **23.6 ms** | 27.4 ms | 31.1 ms |
@@ -55,8 +52,10 @@ One PC: Radeon RX 9070 XT, Ryzen 7 9800X3D, 1920 × 1080 at native scale, ray tr
 
 ## Known problems
 
+- **Changing graphics settings in the F10 menu while playing** can, in rare cases, end the game. Ten players of other builds reported it, none of BUNT. Save before you try several. A fix is being tested.
+- **Turning on FSR frame generation for the first time** can stop the picture for some 5 seconds once. Later it takes a tenth of a second.
 - **Short hitches remain.** On that route BUNT has some 20 frames over 25 ms in ten minutes, nearly all of them at 150 and 220 km/h.
-- **More video memory than Jaxe,** 0.6 to 0.8 GiB on that PC. Nobody has tried a card with 8 GB yet.
+- **Video memory:** up to 2027.01.01.1 BUNT used 0.6 to 0.8 GiB more than Jaxe on that PC. This version takes 0.6 to 0.8 GB less than that one, and the two have not been compared again. Nobody has tried a card with 8 GB yet.
 - **It needs disk space.** Decoded game data stays on the drive with your user folder: 9 GB on that PC. It can grow to 264 GiB and stops when 4 GiB are free. The guide says how to move or limit it.
 - **RX 400, RX 500, RX 5000 and older** prepare all shaders again after most updates. Newer cards mostly keep theirs.
 
