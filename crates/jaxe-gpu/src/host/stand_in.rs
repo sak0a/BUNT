@@ -367,6 +367,7 @@ static LIST: std::sync::LazyLock<Large> = std::sync::LazyLock::new(|| {
         (*base).ResourceBarrier = list_waits;
         (*base).SetPipelineState = list_takes;
         (*base).OMSetRenderTargets = list_targets;
+        (*base).RSSetScissorRects = list_scissors;
         (*base).SetGraphicsRootSignature = list_takes;
         (*base).EndQuery = list_stamp;
         (*base).ResolveQueryData = list_stamps_back;
@@ -536,6 +537,8 @@ unsafe extern "system" fn list_targets(
     _: *const D3D12_CPU_DESCRIPTOR_HANDLE,
 ) {
 }
+
+unsafe extern "system" fn list_scissors(_: *mut c_void, _: u32, _: *const RECT) {}
 
 unsafe extern "system" fn list_takes(_: *mut c_void, _: *mut c_void) {}
 

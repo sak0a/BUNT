@@ -499,6 +499,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_NO_ADVISOR` | [advisor.rs](../apps/jaxe/src/advisor.rs) |
 | `JAXE_NO_LIVE_QUADS` | [host.rs](../crates/jaxe-gpu/src/host.rs), [mod.rs](../crates/jaxe-shader/src/emit/mod.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs), [tinted_glass.rs](../crates/jaxe-shader/tests/tinted_glass.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_NO_MODS` | [mods.rs](../apps/jaxe/src/mods.rs), [jaxe.ps1](../release/jaxe.ps1) |
+| `JAXE_NO_PIXELS` | [gpu_cost.rs](../crates/jaxe-gpu/src/gpu_cost.rs), [no_pixel_tests.rs](../crates/jaxe-gpu/src/list/no_pixel_tests.rs) |
 | `JAXE_NO_RT_LIGHTING` | [subrender.rs](../apps/jaxe/src/subrender.rs), [shader_replace.rs](../crates/jaxe-gpu/src/shader_replace.rs) |
 | `JAXE_NO_RT_PRUNE` | [no_rt.rs](../apps/jaxe/src/no_rt.rs), [lighting.rs](../crates/jaxe-gpu/src/lighting.rs) |
 | `JAXE_NO_TEARING` | [host.rs](../crates/jaxe-gpu/src/host.rs), [jaxe.ps1](../release/jaxe.ps1) |

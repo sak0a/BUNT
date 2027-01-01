@@ -209,6 +209,10 @@ impl OnList {
     pub(crate) fn open(&self) -> bool {
         self.open.load(Ordering::Relaxed)
     }
+    #[cfg(test)]
+    pub(crate) fn open_for_test(&self, open: bool) {
+        self.open.store(open, Ordering::Relaxed);
+    }
     /// The list's steps name `answers` (a resolve's): held until its reset.
     pub(crate) fn hold(&self, answers: Arc<Answers>) {
         self.state().hold(&answers);
