@@ -3190,8 +3190,10 @@ function Set-GameSettings($game, [switch]$TuneStep, $SettingsRoot = $DataRoot, [
             $take = $same -and $inFile -ne $wrote[$k] -and $inFile -ne 'Profile'
         }
         # A start without the window (F10 > Restart the game) does not know every Detail row. Keep the edit, and the
-        # preset's value in the stamp, so the next Play from the window can take it.
-        if ($take -and !$TuneStep -and $inFile -and $inFile -ne 'default' -and $s.Contains($d) -and !$choices.ContainsKey($d)) {
+        # preset's value in the stamp, so the next Play from the window can take it. The two with steps of their own in
+        # F10 were looked at above: what is left of them is no step, or a pick beside another preset.
+        if ($take -and !$TuneStep -and $inFile -and $inFile -ne 'default' -and $s.Contains($d) -and !$choices.ContainsKey($d) -and
+            $k -notin 'tex_lod_scale_global','local_shadow_quality') {
             $presetValues[$k] = $game[$k]
             $game[$k] = $inFile
             continue

@@ -53,6 +53,8 @@ const PICKS: [&str; 24] = [
 ];
 const BLANK: [char; 2] = [' ', '\t'];
 const FLARES: &str = "lens_flare_intensity";
+/// F10 has more steps of these than the launcher's rows.
+const OWN_STEPS: [&str; 2] = ["tex_lod_scale_global", "local_shadow_quality"];
 
 /// What decides beside the files.
 pub struct Rules<'a> {
@@ -279,8 +281,10 @@ pub fn resolve(
         }
         if !rules.fixed && take && own {
             let list = choices(&pick, rules.window);
-            if let Some(value) = some.filter(|v| list.is_empty() && !same(Some(v), Some("default")))
-            {
+            // The two with steps of their own were looked at above: what is left of them is no step, or a pick beside
+            // another preset.
+            let keeps = list.is_empty() && !one_of(k, &OWN_STEPS);
+            if let Some(value) = some.filter(|v| keeps && !same(Some(v), Some("default"))) {
                 game.set(k, value);
                 kept.push(key.clone());
                 continue;
@@ -382,7 +386,7 @@ fn note(
     }
     // Keep the preset in the stamp so the same F10 edit survives subsequent starts.
     lines.extend(game.iter().map(|(k, value)| {
-        let of_preset = one_of(k, &["tex_lod_scale_global", "local_shadow_quality"])
+        let of_preset = one_of(k, &OWN_STEPS)
             && !taken
                 .iter()
                 .any(|(key, _)| key.strip_prefix("D_") == Some(k));
