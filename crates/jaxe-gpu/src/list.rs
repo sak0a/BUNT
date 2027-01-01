@@ -983,15 +983,23 @@ fn waited(address: u64, bytes: usize, queue: usize) -> bool {
 /// An open graphics list of the title's, whose host list is a stand-in.
 #[cfg(test)]
 fn a_list_of_stand_ins() -> This {
+    a_list_of_stand_ins_for(0)
+}
+
+/// The same of this kind.
+#[cfg(test)]
+pub(crate) fn a_list_of_stand_ins_for(kind: u32) -> This {
     use std::ptr::null;
     crate::host::stand_in::install_once();
     let (mut allocator, mut list) = (null(), null());
-    assert_eq!(create_allocator(null(), 0, &ALLOCATOR_IIDS[0], &mut allocator), S_OK);
-    assert_eq!(create_list(null(), 0, 0, allocator, null(), &LIST_IIDS[0], &mut list), S_OK);
+    assert_eq!(create_allocator(null(), kind, &ALLOCATOR_IIDS[0], &mut allocator), S_OK);
+    assert_eq!(create_list(null(), 0, kind, allocator, null(), &LIST_IIDS[0], &mut list), S_OK);
     assert!(host_list(list).is_some());
     list
 }
 
+#[cfg(test)]
+mod cut_tests;
 #[cfg(test)]
 mod told_tests;
 
@@ -3620,7 +3628,8 @@ extern "system" fn write64(this: This, address: u64, value: u64, _flush: u32, fl
 }
 
 /// A bottom-of-pipe value write: at its place if a list for the other host
-/// queue waits for it ([`end_at_write`]), else when its flight has run. Only where
+/// queue waits for it ([`end_at_write`]; with `JAXE_CUT_USED_WRITES` if it gains by that), else when its
+/// flight has run. Only where
 /// submissions are sent ahead (`crate::host::late`): a submission that
 /// runs at once has nothing in the air for a queue to wait behind.
 fn write_value(this: This, address: u64, what: Written, bytes: usize) {
@@ -3629,7 +3638,12 @@ fn write_value(this: This, address: u64, what: Written, bytes: usize) {
     }
     // SAFETY: (with a host list) one of our lists.
     let queue = || crate::queues::for_kind(unsafe { &*this.cast::<List>() }.kind);
-    if address != 0 && crate::host::late() && host_list(this).is_some() && waited(address, bytes, queue()) {
+    if address != 0
+        && crate::host::late()
+        && host_list(this).is_some()
+        && waited(address, bytes, queue())
+        && crate::queue::cuts::ends(address, bytes)
+    {
         crate::queues::write(crate::queues::WRITE_WAITED);
         end_at_write(this, address, what, bytes);
         return;

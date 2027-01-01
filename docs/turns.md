@@ -129,6 +129,7 @@ Repeat a lap before believing a small gain.
 | `fed-heap-pieces` | `JAXE_FED_HEAP_PIECES` | a write of 256 KiB or more into the graphics heap, as of the title's lasting data once a frame, keeps others off all of its range until the last byte is out | off one 64 KiB of it after the other |
 | `join-parts` | `JAXE_JOIN_PARTS` | each part of a list behind a wait for a value is a submission of its own, and a call's first lists go in up to three | those whose waits are met go with the part ahead of them, while the card has other work |
 | `batch-signals` | `JAXE_BATCH_SIGNALS` | a submission is cut behind each write another queue may wait for | one call and one signal, for which that queue waits longer |
+| `used-cuts` | `JAXE_CUT_USED_WRITES` | a submission is cut behind each write another queue has ever waited for | only where that queue starts sooner by it |
 | `table-copies` | `JAXE_TABLE_COPIES` | each copy of a single view writes the record and takes the lock over its heap's slots | one that changes nothing does neither |
 | `overlay`, `present`, `wc` | `JAXE_OVERLAP_OVERLAY`, `JAXE_SPLIT_PRESENT`, `JAXE_WC_AVX2` | the older path of [frame diagnostics](frame-lab.md) | the newer |
 

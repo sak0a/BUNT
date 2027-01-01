@@ -119,6 +119,10 @@ pub(crate) enum Feature {
     JoinParts,
     /// `JAXE_BATCH_SIGNALS`: read once a submission as it is sent. Each flight keeps the marks it was sent with.
     BatchSignals,
+    /// `JAXE_CUT_USED_WRITES`: read as the title writes a value another queue has waited for, whose list ends there or
+    /// goes on. Which ends are of use is learnt in both states ([`named`], `crate::queue::cuts`), and a list keeps the
+    /// ends it was recorded with.
+    UsedCuts,
     /// `JAXE_TABLE_COPIES`: read once a copy of one view, which is made or found to change nothing. Record and slot
     /// are the same behind both.
     TableCopies,
@@ -145,7 +149,7 @@ const fn entry(feature: Feature, name: &'static str, tells: Tells) -> Entry {
 }
 
 /// By number, from [`Feature::Same`] on. The first five names are `JAXE_ROTATE`'s.
-const FEATURES: [Entry; 31] = [
+const FEATURES: [Entry; 32] = [
     entry(Feature::Same, "same", Tells::Nothing),
     entry(Feature::Overlay, "overlay", Tells::Acted),
     entry(Feature::Present, "present", Tells::Acted),
@@ -176,6 +180,7 @@ const FEATURES: [Entry; 31] = [
     entry(Feature::FedHeapPieces, "fed-heap-pieces", Tells::Asked),
     entry(Feature::JoinParts, "join-parts", Tells::Acted),
     entry(Feature::BatchSignals, "batch-signals", Tells::Acted),
+    entry(Feature::UsedCuts, "used-cuts", Tells::Acted),
     entry(Feature::TableCopies, "table-copies", Tells::Acted),
 ];
 

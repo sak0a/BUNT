@@ -351,6 +351,7 @@ static LIST: std::sync::LazyLock<Large> = std::sync::LazyLock::new(|| {
         (*base).Reset = list_reset;
         (*base).ResourceBarrier = list_waits;
         (*base).SetPipelineState = list_takes;
+        (*base).OMSetRenderTargets = list_targets;
         (*base).SetGraphicsRootSignature = list_takes;
         (*base).EndQuery = list_stamp;
         (*base).ResolveQueryData = list_stamps_back;
@@ -509,6 +510,15 @@ unsafe extern "system" fn depth_view(
     _: *mut c_void,
     _: *const D3D12_DEPTH_STENCIL_VIEW_DESC,
     _: D3D12_CPU_DESCRIPTOR_HANDLE,
+) {
+}
+
+unsafe extern "system" fn list_targets(
+    _: *mut c_void,
+    _: u32,
+    _: *const D3D12_CPU_DESCRIPTOR_HANDLE,
+    _: windows::core::BOOL,
+    _: *const D3D12_CPU_DESCRIPTOR_HANDLE,
 ) {
 }
 

@@ -9631,6 +9631,14 @@ enum InTheAir {
     No,
 }
 
+/// The value behind the whole submission of the flight in the air on host queue `queue` that signals `value`.
+pub(crate) fn submission_end(queue: usize, value: u64) -> Option<u64> {
+    line().line.iter().find_map(|item| match item {
+        Late::Run(f) if f.queue == queue && f.fence >= value => Some(f.fence),
+        _ => None,
+    })
+}
+
 /// [`late_met`] without the settle: what `line` says of `wait`.
 fn in_the_air(line: &Line, wait: &crate::list::ValueWait) -> InTheAir {
     let (address, bytes) = wait.place();
@@ -14478,6 +14486,9 @@ impl Host {
         mark: u64,
         beyond: Option<beyond::Beyond>,
     ) -> bool {
+        if why != crate::queues::WHY_TITLE && crate::queue::cuts::watched() {
+            crate::queue::cuts::behind(queue, value);
+        }
         let mut waited = self.waited.lock().unwrap_or_else(|e| e.into_inner());
         use crate::gpu_cost::gates;
         if value <= waited[queue] {
@@ -15105,7 +15116,12 @@ impl Host {
     fn compute_lists(&self, c: &Touch, title: u64, floor: u64, setup: bool) {
         use crate::queues::{COMPUTE, GRAPHICS};
         let mut need = (title, crate::queues::WHY_TITLE);
+        let watched = crate::queue::cuts::watched();
         let mut raise = |value: u64, why: usize| {
+            // (One wait stands for all of them.)
+            if watched {
+                crate::queue::cuts::behind(COMPUTE, value);
+            }
             if value > need.0 {
                 need = (value, why);
             }
@@ -15554,6 +15570,11 @@ impl Host {
         // ([`Host::graphics_send`], [`Host::graphics_lists`]). Compute
         // lists go behind the graphics queue's work they need, and no more
         // ([`Host::compute_lists`]).
+        let watched = late && crate::queue::cuts::watched();
+        if watched {
+            let waited = self.waited.lock().unwrap_or_else(|e| e.into_inner())[queue];
+            crate::queue::cuts::submission(queue, waited);
+        }
         if queue == crate::queues::GRAPHICS {
             self.order(
                 crate::queues::GRAPHICS,
@@ -16238,6 +16259,21 @@ impl Host {
             } else {
                 self.compute_lists(t, after[crate::queues::GRAPHICS], floor, setup);
             }
+        }
+        if let Some(t) = touch.as_ref().filter(|_| watched) {
+            let other = crate::queues::other(queue);
+            // SAFETY: a plain query.
+            let done = unsafe { self.fences[other].GetCompletedValue() };
+            let shares = |end: u64| {
+                let of = self.flights(other, end - 1, |flights, _| {
+                    let &(fence, touch) = flights.first()?;
+                    // (As behind one of its marks: an end at the write would be one.)
+                    let from = touch.map_or(0, |o| o.from + 1);
+                    (fence == end).then(|| across(queue, t, &flights[..1], 0, from))
+                });
+                of.flatten().is_some_and(|(shared, untold, _)| shared != 0 || untold.is_some())
+            };
+            crate::queue::cuts::ordered(queue, after[other], done, shares);
         }
         if late {
             crate::submitzones::to(crate::submitzones::Place::Execute);

@@ -153,6 +153,15 @@ pub(super) fn line() {
              that leave those bytes alone: what the title wrote there may be a submission late (since the last frame line)"
         );
     }
+    if crate::queue::cuts::watched() {
+        let frames: u64 = STATES.iter().map(|s| s.frames.load(Relaxed)).sum();
+        let [ended, went_on, waits, gained] = crate::queue::cuts::taken().map(|n| n as f64 / frames.max(1) as f64);
+        tracing::info!(
+            "the title's writes of values the other queue has waited for (JAXE_CUT_USED_WRITES), a frame over {frames} \
+             frames: a list ended at {ended:.1} and went on at {went_on:.1}; of {waits:.1} waits for a write in the air \
+             an end there was of use to {gained:.1}, or would have been"
+        );
+    }
     if !crate::queue::join::asked() && !crate::cardzones::times() {
         return;
     }
