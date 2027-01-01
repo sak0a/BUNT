@@ -13,6 +13,7 @@
 // - The far side of the sun's shadow is read where the title's program says. Coroq's text goes 1/512 of a texel
 //   further, as Coroq's translation does for every sampler that takes the nearest texel and this engine's does not. At
 //   the edge of a texel that is another texel, and there a ray had another light.
+// - Whether a number is something is asked by its size, `Some` and `Apart` of views.hlsli. It says there why.
 // So changed, a53a7977fe762268 gives the same halves and 5a51983c7d66607b the same lists as Tequila's texts of them
 // (shaders/native at 156812b6, GPL-3.0-or-later), which follow the title's translation step by step, on 80 made-up
 // scenes each. 2fe078146e7045ff has no such text.

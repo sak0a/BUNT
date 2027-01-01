@@ -873,8 +873,8 @@ fn what_the_rays_hit_is_read_where_the_layer_puts_it() {
                 assert!(of.found(&slots) > 0 || kin == hits::Kin::Bare, "{kin:?}");
             }
         }
-        // Light from before that is no number is light, and its ray counts ("Bare" and "Night" of seed 4 have
-        // one each).
+        // Light from before that is no number in any colour is none, and its ray does not count ("Bare" and
+        // "Night" of seed 4 have one each).
         for (seed, kin) in [0, 1, 4]
             .into_iter()
             .flat_map(|seed| hits::KINS.map(|kin| (seed, kin)))

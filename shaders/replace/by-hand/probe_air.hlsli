@@ -58,7 +58,7 @@ void Puffs(inout Dust d, float3 world, uint2 all2)
             float4 e = asfloat(puffBuf.Load4(at + 128));
             float3 murk = puffCellBuf[(n << 1) | 1].xyz;
             float3 l = mad(c2, w.z, mad(b, w.y, w.x * a));
-            float g = or(e.z < 0.0, e.z > 0.0) ? e.z : 0.0001;
+            float g = Some(e.z) ? e.z : 0.0001;
             float h = mad(-e.z, l.y, mad(e.y, l.z, 1.0));
             float s = (sqrt(mad(4.0 * l.y, g, h * h)) - h) * (1.0 / (g + g));
             float t = K(l.z, 1.0 / mad(s, e.z, 1.0));
@@ -328,5 +328,5 @@ bool Clears(float up)
 {
     float c = -up, d = mad(-1.32249999, mad(-c, c, 1.0), 1.0);
     float x = 0.0 <= d ? mad(-1.14999998, up, -mad(1.14999998, c, sqrt(d))) : 0.0;
-    return or(0.0 < x, 0.0 > x);
+    return Some(x);
 }

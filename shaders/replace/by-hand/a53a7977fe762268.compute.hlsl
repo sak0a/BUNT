@@ -40,7 +40,7 @@ void main(uint3 gid : SV_GroupID, uint t : SV_GroupIndex)
         float4 o = asfloat(gridBuf.Load4(GRID(1428 + (tier << 4))));
         float3 from = Place(gridBuf.Load2(GRID(1420)), index, o.xyz, o.w, asfloat(gridBuf.Load(GRID(1520 + (tier << 4)))));
         float level = f16tof32(levelBuf[place].x & 65535);
-        level = or(-1000.0 < level, -1000.0 > level) ? level : PASS(19).w;
+        level = Apart(level, -1000.0) ? level : PASS(19).w;
         float2 slant;
         float3 way = Direction(from, t, cell, 8.0, slant);
         s = Aim(from, way, slant, far, r, level);

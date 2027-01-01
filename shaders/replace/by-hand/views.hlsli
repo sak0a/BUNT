@@ -36,3 +36,10 @@ uint At(uint start, uint offset)
     uint sum = start + offset;
     return min(sum < start ? offset : sum, MAX_BYTE);
 }
+
+// Whether x is a number other than 0, and other than `of`. Written as `or(x < 0.0, x > 0.0)` it is no: dxc makes one
+// question of the two (`fcmp one`), and AMD's driver answers that one with yes where x is no number. The title's own
+// programs ask so that it is no there (lower.rs, "lg").
+bool Some(float x) { return abs(x) > 0.0; }
+bool3 Some(float3 x) { return abs(x) > 0.0; }
+bool Apart(float x, float of) { return abs(x - of) > 0.0; }

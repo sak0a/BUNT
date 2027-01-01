@@ -232,6 +232,52 @@ fn each_program_fits_its_own_interface_and_lanes_alone() {
     assert!(!fits(LAMPS, &lamps), "a smaller heap");
 }
 
+/// Less or more than something: dxc makes one question of the two, `fcmp one`, and AMD's driver says yes to
+/// it where a value is no number. The title's programs say no there. So no text by hand asks both at once,
+/// `Some` and `Apart` of `views.hlsli` are for that.
+#[test]
+fn no_program_written_by_hand_asks_for_less_or_more_at_once() {
+    fn sides(question: &str) -> Option<[String; 2]> {
+        let [a, b] = ["<", ">"].map(|sign| question.split_once(sign));
+        let (lower, upper) = a.or(b.map(|(upper, lower)| (lower, upper)))?;
+        let bare = |side: &str| side.split_whitespace().collect::<String>();
+        (!upper.starts_with('=') && !lower.starts_with('=')).then(|| [bare(lower), bare(upper)])
+    }
+    // Each `or(a, b)` of a line whose two parts are the same comparison the other way round.
+    fn both_ways(line: &str) -> bool {
+        line.match_indices("or(").any(|(at, _)| {
+            let (mut depth, mut from, mut parts) = (0, at + 3, Vec::new());
+            for (n, sign) in line[at + 2..].char_indices().map(|(n, sign)| (at + 2 + n, sign)) {
+                match sign {
+                    '(' => depth += 1,
+                    ')' => depth -= 1,
+                    _ => {}
+                }
+                if depth == 0 || depth == 1 && sign == ',' {
+                    parts.push(sides(&line[from..n]));
+                    from = n + 1;
+                }
+                if depth == 0 {
+                    break;
+                }
+            }
+            matches!(&parts[..], [Some([a, b]), Some([c, d])] if a == d && b == c)
+        })
+    }
+    assert!(both_ways("x = or(0.0 < k, 0.0 > k) ? 1 : 2;"));
+    assert!(both_ways("any(or(light < 0.0, light > 0.0))"));
+    assert!(both_ways("and(a, or(f(x, y) < z, z < f(x, y)))"));
+    assert!(!both_ways("or(0.0 < t.x, 0.0 < t.y)") && !both_ways("or(a <= b, a >= b)"));
+    let texts = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../shaders/replace/by-hand");
+    for file in std::fs::read_dir(texts).unwrap() {
+        let path = file.unwrap().path();
+        for line in std::fs::read_to_string(&path).unwrap().lines() {
+            let code = line.split("//").next().unwrap();
+            assert!(!both_ways(code), "{}: {code}", path.display());
+        }
+    }
+}
+
 /// The console rounds a half to the nearest, of two as near to the even one. A card's own conversion
 /// may cut off, and AMD's does: no text by hand leaves a rounding to it, and what one does in its place
 /// gives the nearest half, for every half, every middle between two and one last bit to its sides.

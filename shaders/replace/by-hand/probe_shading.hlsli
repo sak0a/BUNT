@@ -20,7 +20,7 @@ float3 Direction(float3 from, uint texel, uint2 cell, float side, out float2 sla
     float2 u = mad(mad(PASS(0).z, mad(5.96046448e-08, float2(uint2(p, q) & 0xffffff), -0.5), 0.5 + float2(cell)) * (1.0 / side), 2.0, -1.0);
     float z = (1.0 - abs(u.x)) - abs(u.y);
     float k = 1.0 - abs(z);
-    float t = or(0.0 < k, 0.0 > k) ? 0.785398185 * mad(abs(u.y) - abs(u.x), 1.0 / k, 1.0) : 0.0;
+    float t = Some(k) ? 0.785398185 * mad(abs(u.y) - abs(u.x), 1.0 / k, 1.0) : 0.0;
     float a = mad(t, 0.159154937, -trunc(0.159154937 * t));
     a = (a - round(a)) * 6.28318548;
     float c = abs(cos(a)), e = abs(sin(a)), h = abs(mad(-k, k, 1.0)), w = sqrt(mad(-k, k, 2.0));
@@ -61,7 +61,7 @@ float Reach(int3 texel)
 }
 
 float Brightness(float3 c) { return mad(0.0720999986, c.z, mad(0.212500006, c.x, 0.715399981 * c.y)); }
-bool Alive(uint word, float3 kept) { return (word & 1) != 0 ? any(or(0.0 < kept, 0.0 > kept)) : (word >> 31) != 0; }
+bool Alive(uint word, float3 kept) { return (word & 1) != 0 ? any(Some(kept)) : (word >> 31) != 0; }
 bool Known(uint word, float far) { return and(and(10000.0 > far, (word & 1) != 0), (asuint(PASS(5).y) & 64) != 0); }
 
 bool Busy(bool fresh, uint crew) { return or(WaveGetLaneCount() < crew, WaveActiveAnyTrue(fresh)); }
@@ -148,8 +148,8 @@ Shot Aim(float3 from, float3 way, float2 slant, float far, Ray r, float level)
 {
     Shot s;
     float3 eye = EYE(12).xyz, o = from - eye;
-    bool sea = or(-1000.0 < level, -1000.0 > level);
-    float rise = or(0.0 < way.z, 0.0 > way.z) ? 1.0 / way.z : 0.0;
+    bool sea = Apart(level, -1000.0);
+    float rise = Some(way.z) ? 1.0 / way.z : 0.0;
     s.from = from;
     s.way = way;
     s.slant = slant;

@@ -3,9 +3,6 @@
 //
 // 2fe078146e7045ff, compute: the light of the 16 x 16 rays of each large tile on a list (CS_Primary_Shade).
 // By the Coroq contributors: engine/shaders/by-hand/2fe078146e7045ff.compute.hlsl at 169824f2, see probe_rays.hlsli.
-// Changed for BUNT on 2027-01-01: light kept from before that is no number in any colour counts as light, as in the
-// title's program. Coroq's text asks whether it is more or less than nothing, as the two programs beside it do. The
-// question is put to the bits, which no compiler answers for numbers alone.
 #define WHOLE 1
 
 #include "probe_rays.hlsli"
@@ -42,14 +39,14 @@ void main(uint3 gid : SV_GroupID, uint lane : SV_GroupIndex)
     float far = Reach(int3(cell + (side + 2) * tile + 1, 0));
 
     float3 kept = Kept(r.word), light = 0.0;
-    bool alive = (r.word & 1) != 0 ? any((asuint(kept) & 0x7fffffff) != 0) : Alive(r.word, kept), fresh = and(alive, !Known(r.word, far));
+    bool alive = Alive(r.word, kept), fresh = and(alive, !Known(r.word, far));
     Shot s = (Shot)0;
     [branch] if (and(alive, Busy(fresh, 32)))
     {
         float4 o = asfloat(gridBuf.Load4(GRID(1040 + (tier << 4))));
         float3 from = Place(gridBuf.Load2(GRID(1032)), index, o.xyz, o.w, asfloat(gridBuf.Load(GRID(1132 + (tier << 4)))));
         float level = f16tof32(levelBuf[place].x & 65535);
-        level = or(-1000.0 < level, -1000.0 > level) ? level : PASS(19).w;
+        level = Apart(level, -1000.0) ? level : PASS(19).w;
         float2 slant;
         float3 way = Direction(from, side * cell.x + cell.y, cell, float(side), slant);
         s = Aim(from, way, slant, far, r, level);

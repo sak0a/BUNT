@@ -14,6 +14,7 @@
 //   round. Ours does not, so that is left out.
 // - Where a lane has no depth to compare by, the title still takes the next neighbour (`best` with `min`), and
 //   a map of no size has no stretch (`ratio`). Both only with numbers no picture should hold.
+// - Whether a depth's share is something is asked by its size (`Some` of views.hlsli, which says why).
 //
 // Interface (the translation's): b0 space0, 8 dwords: 4 table 0 (root parameter 0), 5 table 1 (root parameter
 // 1). t252, t253 space1. s0 to s3 space0, s1 compares.
@@ -466,7 +467,7 @@ float2 Shade(Ask q, uint map, out bool spread)
             depths = mad(share, found[i], depths);
         }
         float inv = 1.0 / max(9.99999975e-06, total);
-        float gap = select(or(0.0 < total, 0.0 > total), mad(-depths, inv, ref) * wide, 0.0) * (1.0 / max(9.99999975e-05, depths * inv));
+        float gap = select(Some(total), mad(-depths, inv, ref) * wide, 0.0) * (1.0 / max(9.99999975e-05, depths * inv));
         kept = THIRD * sum;
         spread = and(WaveActiveAnyTrue(!every), !(gap <= texel * 2.0));
         [branch]

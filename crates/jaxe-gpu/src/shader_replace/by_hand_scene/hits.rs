@@ -868,9 +868,9 @@ impl Shaded {
                 home: word(&homes, index as usize) >> 17 & 0xfff,
                 far: float(&far, y * wide + x),
                 kept,
-                // (What is no number is not 0.)
+                // (What is no number is no light, as an RX 9070 XT has it for the title's program.)
                 alive: if known {
-                    kept.iter().any(|&light| light != 0.0)
+                    kept.iter().any(|&light| light.abs() > 0.0)
                 } else {
                     of >> 31 != 0
                 },

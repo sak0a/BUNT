@@ -12,6 +12,7 @@
 // - The first product, all 12 sums, the reciprocal at the end and x and y of what is written are halves, as in the
 //   title's own code (v_pk_mul_f16, v_pk_fma_f16, v_rcp_f16). Each sum is rounded as a float first. The title's code
 //   rounds product and sum once, but its translation, which this stands in for, does as here (lower.rs, `packed16`).
+// - Whether a number is something is asked by its size, `Some` and `Apart` of views.hlsli. It says there why.
 // - Neighbours along x lie beside each other in group memory whichever way the blur goes, so that the lanes of a wave
 //   read all of its banks. The thought is Tequila's.
 //
@@ -56,7 +57,7 @@ uint2 Weighed(int2 at)
     // (Nothing times anything is nothing for the console.)
     float3 part = select(or(light == 0.0, (weight == 0.0).xxx), 0.0, light * weight);
     part *= scale.y;
-    weight = any(or(light < 0.0, light > 0.0)) ? weight : 0.0;
+    weight = any(Some(light)) ? weight : 0.0;
     uint4 bits = f32tof16(float4(Half(part.x), Half(part.y), Half(part.z), HalfSum(weight)));
     return bits.xz | bits.yw << 16;
 }
