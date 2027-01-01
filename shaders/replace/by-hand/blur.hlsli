@@ -8,12 +8,10 @@
 // By the Coroq contributors: engine/shaders/by-hand/transparency_blur.hlsli at 169824f2. Changed for BUNT on
 // 2027-01-01:
 // - The bindings are this engine's (views.hlsli).
-// - Where a value becomes a half. Coroq's text adds up in halves, so that every one of the 12 sums is rounded. By
-//   Tequila's (shaders/native/bright_blur.hlsli at 156812b6, GPL-3.0-or-later), which gave the same bits as the title's
-//   translation in 50 runs there, the title adds up in whole floats and rounds the sum twice, before the first and the
-//   fourth pair of neighbours. This and the last steps are as there.
-// - Halves are rounded to the nearest (halves.hlsli), not as the card likes. That the title does so too is inferred:
-//   the test on a card says which way is the title's (`the_blurs_give_what_the_titles_give`).
+// - Halves are rounded to the nearest (halves.hlsli), not as the card likes.
+// - The first product, all 12 sums, the reciprocal at the end and x and y of what is written are halves, as in the
+//   title's own code (v_pk_mul_f16, v_pk_fma_f16, v_rcp_f16). Each sum is rounded as a float first. The title's code
+//   rounds product and sum once, but its translation, which this stands in for, does as here (lower.rs, `packed16`).
 // - Neighbours along x lie beside each other in group memory whichever way the blur goes, so that the lanes of a wave
 //   read all of its banks. The thought is Tequila's.
 //
@@ -63,6 +61,9 @@ uint2 Weighed(int2 at)
     return bits.xz | bits.yw << 16;
 }
 
+// (Here the products that go in are products of halves, which a float holds as they are.)
+float4 HalfSums(float4 v) { return float4(HalfSum(v.x), HalfSum(v.y), HalfSum(v.z), HalfSum(v.w)); }
+
 float4 Opened(uint2 words) { return f16tof32(uint4(words.x, words.x >> 16, words.y, words.y >> 16)); }
 
 [numthreads(SIDE, SIDE, 1)]
@@ -100,15 +101,13 @@ void main(uint2 id : SV_DispatchThreadID, uint2 inGroup : SV_GroupThreadID)
         return;
 
     uint mid = Cell(along + REACH, across), next = Cell(1, 0);
-    float4 sum = shares[0] * Opened(cells[mid]);
+    float4 sum = HalfSums(shares[0] * Opened(cells[mid]));
     [unroll] for (uint n = 1; n <= REACH; ++n)
     {
-        if (n == 1 || n == 4)
-            sum = float4(HalfSum(sum.x), HalfSum(sum.y), HalfSum(sum.z), HalfSum(sum.w));
-        sum = mad(shares[n], Opened(cells[mid + n * next]), sum);
-        sum = mad(shares[n], Opened(cells[mid - n * next]), sum);
+        sum = HalfSums(mad(shares[n], Opened(cells[mid + n * next]), sum));
+        sum = HalfSums(mad(shares[n], Opened(cells[mid - n * next]), sum));
     }
-    float whole = 1.0 / max(sum.w, 0.000100016594);
+    float whole = HalfSum(1.0 / max(sum.w, 0.000100016594));
     RWTexture2D<float4> blurTex = ResourceDescriptorHeap[Slot(Word(1, 2))];
-    blurTex[id] = float4(sum.xy * whole, mad(sum.z, whole, 0.0), 1.0);
+    blurTex[id] = float4(Half(sum.x * whole), Half(sum.y * whole), mad(sum.z, whole, 0.0), 1.0);
 }

@@ -538,9 +538,8 @@ fn view_of(shape: Shape, format: DXGI_FORMAT, size: [u32; 3]) -> D3D12_SHADER_RE
     }
 }
 
-/// The translation of the title's program `hash`, from the file of the programs it created. Says
-/// which of its steps make halves: `v_cvt_pkrtz_f16_f32` cuts off, the others round to the nearest.
-fn titles(hash: &str) -> HostShader {
+/// The title's program `hash`, from the file of the programs it created.
+fn titles_code(hash: &str) -> Vec<u8> {
     let cache = std::fs::read(std::env::var_os("JAXE_TEST_SHADER_CACHE").unwrap()).unwrap();
     let mut records = cache
         .strip_prefix(b"VICPSHD1")
@@ -551,11 +550,18 @@ fn titles(hash: &str) -> HostShader {
             .expect("the program is not in JAXE_TEST_SHADER_CACHE");
         let (input, next) = rest.split_at(u32::from_le_bytes(*size) as usize);
         if &blake3::hash(input).to_hex()[..16] == hash {
-            println!("the title's steps on halves: {:?}", halves(input));
-            break emit::translate(input).unwrap();
+            break input.to_vec();
         }
         records = next;
     }
+}
+
+/// Its translation. Says which of its steps make halves: `v_cvt_pkrtz_f16_f32` cuts off, the others
+/// round to the nearest.
+fn titles(hash: &str) -> HostShader {
+    let input = titles_code(hash);
+    println!("the title's steps on halves: {:?}", halves(&input));
+    emit::translate(&input).unwrap()
 }
 
 /// How often each step that takes or makes halves stands in the console's code of `input`.
@@ -624,13 +630,33 @@ fn name_way(told: &mut [Apart], of: &blurs::Blurred, pass: usize, out: &[u8]) {
     }
 }
 
+/// The title's code for a point's weight, up to where the lanes wait for each other: what it does with
+/// numbers, in its order. For one's own eyes, it is the title's.
+fn print_weights(hash: &str) {
+    let input = titles_code(hash);
+    let container = Container::parse(&input).unwrap();
+    let part = container.part(FourCC::DXIL).unwrap().data;
+    for program in jaxe_shader::native_programs(part).unwrap_or_default() {
+        let steps = jaxe_shader::gfx10::decode(&program.code).unwrap_or_default();
+        let named = |step: &jaxe_shader::gfx10::Instruction, of: &[&str]| {
+            step.name().is_some_and(|name| of.iter().any(|of| name.contains(of)))
+        };
+        for step in steps.iter().take_while(|step| !named(step, &["s_barrier"])) {
+            if named(step, &["_f32", "_f16", "_b32", "image_", "ds_"]) && !named(step, &["s_"]) {
+                println!("    {}", step.text(program.wave64));
+            }
+        }
+    }
+}
+
 /// 3d002bca and f753697c as translated and written by hand, on the same pictures.
 ///
-/// Where the title's rounds to halves is from Tequila's text, not from the title's own code. So the
-/// test also says which of nine ways gives the title's picture when it is worked out here. The first
-/// is ours. A reciprocal is a last bit off on a card, so the right way may still differ in some values
-/// of 10,000, the others in every third. The light is written as whole floats, as a card may cut off
-/// what a half does not hold when it writes one, and counted in the steps of a half.
+/// The title's sums of halves are translated as floats rounded to halves and written by hand as that.
+/// The console rounds a product and its sum once. Where the two ways part, some 27,000 of 50 million
+/// values are another (worked out here), and a card that adds up in halves gives the console's. With
+/// 1 << 24 in `JAXE_SHADER_OPT` the title's are translated so too. The test says which way each has.
+/// The light is written as whole floats, as a card may cut off what a half does not hold when it
+/// writes one, and counted in the steps of a half.
 #[test]
 #[ignore = "requires JAXE_TEST_SHADER_CACHE, JAXE_SHADER_REPLACE and a D3D12 device"]
 fn the_blurs_give_what_the_titles_give() {
@@ -646,12 +672,20 @@ fn the_blurs_give_what_the_titles_give() {
     for (pass, hash) in blurs::HASHES.into_iter().enumerate() {
         println!("== {hash}");
         let guests = both(&host, hash);
+        println!("the title's weight of a point:");
+        print_weights(hash);
         let mut total = [0; 2].map(|_| Apart::default());
         let mut bits = Apart::default();
+        let mut colours = [0; 3];
         let mut ways = [0; 2].map(|_| vec![Apart::default(); blurs::WAYS.len()]);
         let mut compare = |name: &str, of: &blurs::Blurred, worked: bool, odd: bool| {
             let room = Room::new(&card, &of.scene, Shown::AtSlots);
             let [title, ours] = [0, 1].map(|n| room.written(&card, &guests[n]).remove(0));
+            for (n, (a, b)) in of.part(&title).iter().zip(&of.part(&ours)).enumerate() {
+                if n % 4 < 3 && blurs::step(*a) != blurs::step(*b) {
+                    colours[n % 4] += 1;
+                }
+            }
             for (part, apart) in of.apart(&title, &ours) {
                 if apart.differ > 0 {
                     println!("  {name}, {part}: {apart:?}");
@@ -682,7 +716,7 @@ fn the_blurs_give_what_the_titles_give() {
             compare(&format!("{size:?}"), &blurs::large(5, size), false, false);
         }
         println!("light: {:?}\nlast bits of whole floats: {bits:?}", total[0]);
-        println!("told only: {:?}", total[1]);
+        println!("told only: {:?}\nred, green, blue: {colours:?}", total[1]);
         for (n, way) in blurs::WAYS.iter().enumerate() {
             let [title, ours] = [0, 1].map(|who| (ways[who][n].differ, ways[who][n].most));
             println!(
@@ -735,8 +769,8 @@ fn the_blurs_round_as_they_are_written() {
         // nothing of a sum, one is many steps.)
         assert!(within(&told[0]), "{hash}");
         assert!(
-            told[1..].iter().all(|of| of.differ * 10 > of.values),
-            "{hash}: too alike to tell"
+            told[0].differ < told[1].differ && told[2].differ * 10 > told[2].values,
+            "{hash}: not rounded as written"
         );
     }
 }

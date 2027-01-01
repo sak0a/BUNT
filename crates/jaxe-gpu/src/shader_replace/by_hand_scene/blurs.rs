@@ -158,53 +158,38 @@ fn whole_of(half: u16) -> f32 {
     if half & 0x8000 != 0 { -size } else { size }
 }
 
-/// Where a program rounds its sums to halves.
+/// How a program makes the halves its sums are kept in.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Sums {
-    /// Before the first and the fourth pair of neighbours.
+    /// A product and its sum as a float, and that as a half: what the title's `v_pk_fma_f16` is
+    /// translated to unless `JAXE_SHADER_OPT` has 1 << 24.
     Twice,
-    /// Every one, as a card with sums of halves does.
-    Each,
-    Never,
+    /// Rounded once, as `v_pk_fma_f16` does on the console.
+    Once,
+    /// Whole floats, made halves before the first and the fourth pair of neighbours, as in Tequila's text.
+    Rarely,
 }
 
-/// How a float becomes a half: to the nearest, or cut off.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Round {
-    Nearest,
-    Cut,
-}
+/// The ways the blur can be worked out, ours first.
+pub const WAYS: [Sums; 3] = [Sums::Twice, Sums::Once, Sums::Rarely];
 
-/// The ways a program of this kind may have been made, the one of ours first.
-pub const WAYS: [(Sums, Round, Round); 9] = [
-    (Sums::Twice, Round::Nearest, Round::Nearest),
-    (Sums::Twice, Round::Cut, Round::Nearest),
-    (Sums::Twice, Round::Nearest, Round::Cut),
-    (Sums::Twice, Round::Cut, Round::Cut),
-    (Sums::Each, Round::Nearest, Round::Nearest),
-    (Sums::Each, Round::Cut, Round::Nearest),
-    (Sums::Each, Round::Nearest, Round::Cut),
-    (Sums::Each, Round::Cut, Round::Cut),
-    (Sums::Never, Round::Nearest, Round::Nearest),
-];
-
-/// `x` as the half next to it, as a float again.
-pub fn rounded(x: f32, how: Round) -> f32 {
-    let size = f64::from(x.abs());
-    let power = ((x.to_bits() >> 23 & 255) as i32 - 127).max(-14);
-    let steps = size / 2f64.powi(power - 10);
-    let steps = match how {
-        _ if !x.is_finite() => return x,
-        Round::Nearest => steps.round_ties_even(),
-        Round::Cut => steps.trunc(),
-    };
-    let near = steps * 2f64.powi(power - 10);
-    let near = match how {
-        Round::Nearest if near >= 65_536.0 => f64::INFINITY,
-        Round::Cut => near.min(65_504.0),
+/// `x` as the half next to it, as a float again: of two as near the even one.
+pub fn rounded(x: f64) -> f32 {
+    let size = x.abs();
+    let power = ((size.to_bits() >> 52) as i32 - 1023).max(-14);
+    let near = (size / 2f64.powi(power - 10)).round_ties_even() * 2f64.powi(power - 10);
+    let near = match near {
+        _ if !x.is_finite() => size,
+        _ if near >= 65_536.0 => f64::INFINITY,
         _ => near,
     };
-    (near as f32).copysign(x)
+    near.copysign(x) as f32
+}
+
+/// `a * b + c` of halves as the half next to it, rounded once. (53 digits hold the sum, but where the product is
+/// too small beside `c` to matter.)
+pub fn fused(a: f32, b: f32, c: f32) -> f32 {
+    rounded(f64::from(a) * f64::from(b) + f64::from(c))
 }
 
 const SHARES: [u32; 7] = [
@@ -220,7 +205,8 @@ const SHARES: [u32; 7] = [
 impl Blurred {
     /// What is written along x (`way` 0) or y, by sums and products as a card with fused ones makes
     /// them, four numbers for a point of the blurred part.
-    pub fn worked(&self, way: usize, (sums, texel, total): (Sums, Round, Round)) -> Vec<f32> {
+    pub fn worked(&self, way: usize, sums: Sums) -> Vec<f32> {
+        let half = |x: f32| rounded(f64::from(x));
         let weigh = |light: &[f32; 3]| -> [f32; 4] {
             let light = light.map(|c| self.scale[0] * c);
             let [r, g, b] = [0x3e59_999a, 0x3f37_2474, 0x3d93_a92a].map(f32::from_bits);
@@ -232,10 +218,10 @@ impl Blurred {
                 } else {
                     c * weight
                 };
-                rounded(p * self.scale[1], texel)
+                half(p * self.scale[1])
             };
             let lit = light.iter().any(|&c| c < 0.0 || c > 0.0);
-            let weight = if lit { rounded(weight, texel) } else { 0.0 };
+            let weight = if lit { half(weight) } else { 0.0 };
             [part(light[0]), part(light[1]), part(light[2]), weight]
         };
         let points: Vec<[f32; 4]> = self.light.iter().map(weigh).collect();
@@ -250,27 +236,30 @@ impl Blurred {
                     points[y * self.whole[0] as usize + x]
                 };
                 let mut sum = at(0).map(|v| shares[0] * v);
-                if sums == Sums::Each {
-                    sum = sum.map(|v| rounded(v, total));
+                if sums != Sums::Rarely {
+                    sum = sum.map(half);
                 }
                 for n in 1..7 {
-                    if sums == Sums::Twice && (n == 1 || n == 4) {
-                        sum = sum.map(|v| rounded(v, total));
+                    if sums == Sums::Rarely && (n == 1 || n == 4) {
+                        sum = sum.map(half);
                     }
                     for side in [n, -n] {
-                        let cell = at(side);
-                        sum = std::array::from_fn(|c| {
-                            let v = shares[n as usize].mul_add(cell[c], sum[c]);
-                            if sums == Sums::Each {
-                                rounded(v, total)
-                            } else {
-                                v
-                            }
+                        let (share, cell) = (shares[n as usize], at(side));
+                        sum = std::array::from_fn(|c| match sums {
+                            Sums::Once => fused(share, cell[c], sum[c]),
+                            Sums::Twice => half(share.mul_add(cell[c], sum[c])),
+                            Sums::Rarely => share.mul_add(cell[c], sum[c]),
                         });
                     }
                 }
                 let whole = 1.0 / sum[3].max(f32::from_bits(0x38d1_c000));
-                let point = [sum[0] * whole, sum[1] * whole, sum[2] * whole];
+                let point = match sums {
+                    Sums::Rarely => [sum[0] * whole, sum[1] * whole, sum[2] * whole],
+                    _ => {
+                        let whole = half(whole);
+                        [half(sum[0] * whole), half(sum[1] * whole), sum[2] * whole]
+                    }
+                };
                 out.extend(point.into_iter().chain([1.0]));
             }
         }
@@ -313,7 +302,7 @@ impl Blurred {
 
 /// The place of the half next to `x` on the line of all halves. What is no number lies beyond it.
 pub fn step(x: f32) -> i64 {
-    let near = rounded(x.abs(), Round::Nearest);
+    let near = rounded(f64::from(x.abs()));
     let place = match near {
         s if s.is_nan() => 0xffff,
         s if s.is_infinite() => 0x7c00,

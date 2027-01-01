@@ -356,7 +356,7 @@ fn both_ways_to_a_half_give_the_nearest_of_any_sign() {
         let sum = x + f32::from_bits(large);
         sum - f32::from_bits(large)
     };
-    use gpu::scene::blurs::{Round, rounded};
+    use gpu::scene::blurs::rounded;
     let value = |half: u32| {
         let (power, digits) = ((half >> 10) as i32, f64::from(half & 0x3ff));
         match power {
@@ -392,7 +392,7 @@ fn both_ways_to_a_half_give_the_nearest_of_any_sign() {
             for (x, near) in [(x, near), (-x, -near)] {
                 assert_eq!(half(x), near, "{x:e}");
                 assert_eq!(
-                    rounded(x, Round::Nearest),
+                    rounded(f64::from(x)),
                     near,
                     "{x:e}, as the scenes have it"
                 );
@@ -408,6 +408,52 @@ fn both_ways_to_a_half_give_the_nearest_of_any_sign() {
     assert_eq!(half_sum(f32::INFINITY), f32::INFINITY);
     assert_eq!(half_sum(f32::NEG_INFINITY), f32::NEG_INFINITY);
     assert!(half(f32::NAN).is_nan() && half_sum(f32::NAN).is_nan());
+}
+
+/// What the blurs' scenes take for a product and a sum of halves rounded once, against whole numbers in steps
+/// of 2^-48, which hold both exactly. Most sums are made to lie on a middle between two halves, or a hair beside
+/// it, where rounding them as a float first goes wrong.
+#[test]
+fn a_product_and_a_sum_of_halves_are_rounded_once() {
+    use gpu::scene::{Dice, blurs};
+    // In steps of 2^-24.
+    let steps = |half: u32| match half >> 10 & 31 {
+        0 => i128::from(half & 0x3ff),
+        power => i128::from(1024 + (half & 0x3ff)) << (power - 1),
+    };
+    let float = |half: u32| (steps(half) as f64 / 2f64.powi(24)) as f32;
+    let mut dice = Dice::new(1);
+    let (mut middles, mut twice) = (0, 0);
+    for _ in 0..400_000 {
+        let mut half = |from: u32, to: u32| (from + dice.next() % (to - from)) << 10 | dice.next() & 0x3ff;
+        let (a, mut b) = (half(5, 15), half(0, 29));
+        let mut c = half(0, 20);
+        // (Few digits: the product then lies on a middle often, and next to nothing beside it is lost to a float.)
+        if dice.next() % 2 == 0 {
+            b = b & !0x3ff | 0x200;
+        }
+        if dice.next() % 4 == 0 {
+            c = dice.next() % 64;
+        }
+        let exact = steps(a) * steps(b) + (steps(c) << 24);
+        // The half below and above, by steps of 2^-24 and more.
+        let digits = 128 - exact.leading_zeros() as i32;
+        let grid = (digits - 11).max(24);
+        let (below, rest) = (exact >> grid, exact & ((1 << grid) - 1));
+        let middle = 1i128 << (grid - 1);
+        let near = below + i128::from(rest > middle || rest == middle && below & 1 == 1);
+        let near = (near as f64 * 2f64.powi(grid - 48)) as f32;
+        let [x, y, z] = [a, b, c].map(float);
+        assert_eq!(blurs::fused(x, y, z), near, "{a:x} * {b:x} + {c:x}");
+        assert_eq!(blurs::fused(-x, y, -z), -near, "-({a:x} * {b:x} + {c:x})");
+        middles += u32::from(rest == middle);
+        twice += u32::from(rounded_as_float(x.mul_add(y, z)) != near);
+    }
+    assert!(middles > 5_000 && twice > 1_000, "{middles} {twice}");
+
+    fn rounded_as_float(x: f32) -> f32 {
+        blurs::rounded(f64::from(x))
+    }
 }
 
 /// Through the switch, the folder and [`apply`], as a start of the engine takes it. In a process of
