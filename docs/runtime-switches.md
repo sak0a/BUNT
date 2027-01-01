@@ -523,6 +523,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_PERSISTENT_TABLES` | [perf_flags.rs](../crates/jaxe-gpu/src/perf_flags.rs) |
 | `JAXE_PHASE_RING_WAIT` | [phase_ring.rs](../crates/jaxe-loader/src/guards/phase_ring.rs) |
 | `JAXE_PHONE_LIGHT` | [phone.rs](../crates/jaxe-gpu/src/phone.rs) |
+| `JAXE_PICKS_KEPT` | [draw.rs](../crates/jaxe-gpu/src/draw.rs) |
 | `JAXE_PICTURE_FIXES` | [picture.rs](../crates/jaxe-loader/src/picture.rs) |
 | `JAXE_PIECES_COPY_CPU_WAIT` | [host.rs](../crates/jaxe-gpu/src/host.rs) |
 | `JAXE_PIECES_COPY_UNORDERED` | [host.rs](../crates/jaxe-gpu/src/host.rs) |

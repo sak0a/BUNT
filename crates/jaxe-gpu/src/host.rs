@@ -6558,21 +6558,49 @@ enum Step {
 /// through the list's lock and map and into the submission's [`Touch`]
 /// anew; a batch is built when the set changes and each list holds it
 /// once.
-pub(crate) struct OwnedBatch {
-    shadows: Box<[std::sync::Arc<crate::shadow::Shadow>]>,
+///
+/// With `JAXE_PICKS_KEPT` a batch takes no count of its copies, which writes a
+/// line of memory for each of them whenever one comes or goes, and again as the
+/// batch goes. Who makes the batches holds the copies of the last one. A copy
+/// that is not in the next one goes to the batch it was last in, and each batch
+/// holds the one that took its place ([`OwnedBatch::followed_by`]). So a copy
+/// stays while a list holds any batch it was in. It can stay for one from before
+/// it came too, and so each batch has at most [`IN_A_ROW`] behind it: the last in
+/// the row counts its copies and holds no other, or a list that is never sent
+/// would keep all that left since.
+pub(crate) struct OwnedBatch<T = crate::shadow::Shadow> {
     /// The copies' pointers, sorted, each once: what a [`Touch`] keeps of
     /// the batch. In an `Arc` of their own, so that a submission's plan
     /// shares them and holds no copy past the list's reset.
     keys: std::sync::Arc<[usize]>,
     /// The bytes of the batch's spans, summed (for the pass's log).
     span_bytes: u64,
+    /// Its copies, each counted, and no batch. In a row: what left with the
+    /// next one, and that one.
+    next: OnceLock<(Vec<std::sync::Arc<T>>, Option<std::sync::Arc<OwnedBatch<T>>>)>,
+    /// How many before it in its row.
+    before: u32,
 }
 
-impl OwnedBatch {
+/// Batches in a row ([`OwnedBatch`]): one in so many counts its copies.
+const IN_A_ROW: u32 = 64;
+
+impl<T> Default for OwnedBatch<T> {
+    fn default() -> Self {
+        OwnedBatch {
+            keys: Default::default(),
+            span_bytes: 0,
+            next: OnceLock::new(),
+            before: 0,
+        }
+    }
+}
+
+impl<T> OwnedBatch<T> {
     /// A batch of `entries`: each copy with the range `[from, to)` asked of
     /// it.
     pub(crate) fn new(
-        entries: Vec<(std::sync::Arc<crate::shadow::Shadow>, u64, u64)>,
+        entries: Vec<(std::sync::Arc<T>, u64, u64)>,
     ) -> std::sync::Arc<Self> {
         let span_bytes = entries
             .iter()
@@ -6585,18 +6613,19 @@ impl OwnedBatch {
         keys.sort_unstable();
         keys.dedup();
         std::sync::Arc::new(OwnedBatch {
-            shadows: entries.into_iter().map(|(s, _, _)| s).collect(),
             keys: keys.into(),
             span_bytes,
+            next: (entries.into_iter().map(|(s, _, _)| s).collect(), None).into(),
+            before: 0,
         })
     }
 
     pub(crate) fn len(&self) -> usize {
-        self.shadows.len()
+        self.keys.len()
     }
 
     pub(crate) fn is_empty(&self) -> bool {
-        self.shadows.is_empty()
+        self.keys.is_empty()
     }
 
     pub(crate) fn span_bytes(&self) -> u64 {
@@ -6609,6 +6638,152 @@ impl OwnedBatch {
 
     pub(crate) fn contains_key(&self, key: usize) -> bool {
         self.keys.binary_search(&key).is_ok()
+    }
+
+    /// The batch that takes this one's place, now: without the copies `gone`
+    /// that are in `changed` no more, with those of it that `is_in` says came.
+    /// `changed`: the pointers of all copies that came or went since this one
+    /// was made; `gone`: the counts of those that went; `all`: a count of each
+    /// that is there now, asked for at the end of a row.
+    pub(crate) fn followed_by(
+        &self,
+        mut changed: Vec<usize>,
+        is_in: impl Fn(usize) -> bool,
+        gone: Vec<std::sync::Arc<T>>,
+        all: impl FnOnce() -> Vec<std::sync::Arc<T>>,
+    ) -> std::sync::Arc<Self> {
+        changed.sort_unstable();
+        changed.dedup();
+        let mut keys = Vec::with_capacity(self.keys.len() + changed.len());
+        let mut old = self.keys.iter().copied().peekable();
+        for key in changed {
+            while let Some(stays) = old.next_if(|&k| k < key) {
+                keys.push(stays);
+            }
+            old.next_if_eq(&key);
+            if is_in(key) {
+                keys.push(key);
+            }
+        }
+        keys.extend(old);
+        let ends = self.before + 1 == IN_A_ROW;
+        let next = std::sync::Arc::new(OwnedBatch {
+            keys: keys.into(),
+            span_bytes: 0,
+            next: OnceLock::new(),
+            before: if ends { 0 } else { self.before + 1 },
+        });
+        if ends {
+            self.keeps(gone.into_iter().chain(all()).collect());
+        } else {
+            // (Told once: a batch is followed by whoever made it, under its lock.)
+            let _ = self.next.set((gone, Some(next.clone())));
+        }
+        next
+    }
+
+    /// No other takes this one's place: it has its copies, `all`, itself.
+    pub(crate) fn keeps(&self, all: Vec<std::sync::Arc<T>>) {
+        let _ = self.next.set((all, None));
+    }
+}
+
+impl<T> Drop for OwnedBatch<T> {
+    fn drop(&mut self) {
+        // One after the other, not each inside the one before.
+        let mut next = self.next.take();
+        while let Some((_, Some(batch))) = next {
+            next = std::sync::Arc::into_inner(batch).and_then(|mut batch| batch.next.take());
+        }
+    }
+}
+
+#[cfg(test)]
+mod owned_batch_tests {
+    use super::OwnedBatch;
+    use std::sync::{Arc, Weak};
+
+    /// Copies come and go, and lists hold the batches of their time: each has the copies that were
+    /// there then for as long as it holds its batch, and nothing that left stays longer.
+    #[test]
+    fn a_copy_stays_while_a_list_holds_a_batch_it_was_in() {
+        let mut seed = 0x9e37_79b9_7f4a_7c15u64;
+        let mut next = move |n: usize| {
+            seed ^= seed << 13;
+            seed ^= seed >> 7;
+            seed ^= seed << 17;
+            seed as usize % n
+        };
+        let key = |copy: &Arc<u64>| Arc::as_ptr(copy) as usize;
+        let mut copies: Vec<Arc<u64>> = Vec::new();
+        let mut batch: Arc<OwnedBatch<u64>> = Default::default();
+        let mut lists: Vec<(Arc<OwnedBatch<u64>>, Vec<Weak<u64>>)> = Vec::new();
+        let mut all: Vec<Weak<u64>> = Vec::new();
+        for pass in 0..3_000 {
+            let (mut changed, mut gone) = (Vec::new(), Vec::new());
+            for _ in 0..next(6) {
+                if !copies.is_empty() && next(2) == 0 {
+                    let copy = copies.swap_remove(next(copies.len()));
+                    changed.push(key(&copy));
+                    gone.push(copy.clone());
+                    // Some come back in the same pass.
+                    if next(4) == 0 {
+                        copies.push(copy);
+                    }
+                } else {
+                    let copy = Arc::new(pass);
+                    changed.push(key(&copy));
+                    all.push(Arc::downgrade(&copy));
+                    copies.push(copy);
+                }
+            }
+            if !changed.is_empty() {
+                let is_in = |k| copies.iter().any(|c| key(c) == k);
+                batch = batch.followed_by(changed, is_in, gone, || copies.clone());
+            }
+            let mut wanted: Vec<usize> = copies.iter().map(key).collect();
+            wanted.sort_unstable();
+            assert_eq!(batch.keys()[..], wanted);
+            lists.push((batch.clone(), copies.iter().map(Arc::downgrade).collect()));
+            // Lists end in any order.
+            while lists.len() > next(12) {
+                let ended = lists.swap_remove(next(lists.len()));
+                assert!(ended.1.iter().all(|copy| copy.upgrade().is_some()));
+            }
+            for (_, held) in &lists {
+                assert!(held.iter().all(|copy| copy.upgrade().is_some()));
+            }
+            if lists.is_empty() {
+                assert_eq!(all.iter().filter(|c| c.upgrade().is_some()).count(), copies.len());
+            }
+        }
+    }
+
+    /// A list that holds the first of very many batches has what was in it, and of what came and
+    /// went since no more than a row's.
+    #[test]
+    fn a_list_from_long_ago_keeps_no_more_than_a_row() {
+        let first: Arc<u64> = Arc::new(0);
+        let key = |copy: &Arc<u64>| Arc::as_ptr(copy) as usize;
+        let old = OwnedBatch::default().followed_by(vec![key(&first)], |_| true, Vec::new(), Vec::new);
+        let (held, mut batch) = (old.clone(), old);
+        let mut came: Vec<Weak<u64>> = Vec::new();
+        let (first_key, first_left) = (key(&first), Arc::downgrade(&first));
+        let mut there = vec![first];
+        for n in 1..=10 * super::IN_A_ROW as u64 {
+            let (new, old) = (Arc::new(n), there.pop().unwrap());
+            let changed = vec![key(&new), key(&old)];
+            came.push(Arc::downgrade(&new));
+            there.push(new);
+            batch = batch.followed_by(changed, |k| k == key(&there[0]), vec![old], || there.clone());
+            assert_eq!(batch.keys()[..], [key(&there[0])]);
+            assert!(batch.before < super::IN_A_ROW);
+        }
+        let left = |came: &[Weak<u64>]| came.iter().filter(|c| c.upgrade().is_some()).count();
+        assert_eq!((held.keys()[..].to_vec(), first_left.strong_count()), (vec![first_key], 1));
+        assert!(left(&came) <= super::IN_A_ROW as usize + 1, "{}", left(&came));
+        drop(held);
+        assert_eq!((left(&came), first_left.strong_count()), (1, 0));
     }
 }
 
