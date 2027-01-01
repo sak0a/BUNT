@@ -131,6 +131,9 @@ A long phase need not be what the frame waits for. `JAXE_RECORD_DELAY` asks that
 - `JAXE_RECORD_DELAY=1:1000` adds 1,000 microseconds to phase 1, the lighting. Near 1 ms: the frame waits for it, and what is taken off it is won. Near 0: it is not.
 - `JAXE_RECORD_DELAY=all:10` makes every phase a tenth longer. What the frame loses is about what it wins if recording costs a tenth less.
 - `JAXE_RECORD_DELAY=run:1000` does so on the render thread, ahead of the phases.
+- `update:1000` does so on the title's update thread ahead of the game's tick, `submit:1000` on the thread that hands the lists to the card, ahead of a frame's first, and `present:1000` in the title's present, once the lists are sent. The line also has how often each was held up: 0 times means that nobody came to that place, and the figure says nothing.
+
+A frame passes four links, each at work on another frame: the update, the render thread with its phases, the sending of the lists and the present. The longest decides, and a delay at any other is hidden up to the time that one has to spare. So a long delay says more than a short one: with `JAXE_RECORD_DELAY=run:4000,update:4000,submit:4000,present:4000` each takes its turn over the same lap, and **4 ms less what shows is how much shorter that link is than the one that decides**. Near 4 ms: it is that one. A phase that is not the last to end has time to spare as well, so near 0 at one phase does not say that the frame does not wait for the recording.
 
 It includes `JAXE_RECORD_TIMES`. Both are for measuring: use them without a frame rate limit, at 1280x720 or wherever the card is not waited for, and not in a lap whose frame rate counts. The idea of the delay is Mandy's.
 

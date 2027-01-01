@@ -153,6 +153,7 @@ mod indirect;
 mod keepmem;
 mod flash;
 mod lighting;
+pub mod links;
 mod local_shadow;
 mod lighting_probe;
 pub use lighting_probe::set_lighting_ui;

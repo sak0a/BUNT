@@ -1701,6 +1701,7 @@ extern "system" fn present(
     _parameters: *const u8,
 ) -> HRESULT {
     crate::submitahead::drain(crate::submitahead::Drain::Present);
+    let _presents = crate::links::presents();
     title_role!("title: presents");
     crate::freeze::i_am(crate::freeze::Role::Submit);
     std::thread_local! {

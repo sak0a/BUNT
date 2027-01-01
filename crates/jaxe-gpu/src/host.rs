@@ -15040,6 +15040,7 @@ impl Host {
             crate::list::recycle(lists, &order);
             return;
         }
+        crate::links::at(crate::links::Link::Submit);
         // The profiler's zones of what is done here around the submission.
         let _zones = crate::submitzones::enter(crate::submitzones::Place::Join);
         late_threads();

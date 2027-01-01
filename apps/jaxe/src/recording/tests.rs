@@ -55,14 +55,14 @@ fn a_frame_is_from_one_call_for_all_phases_to_the_next() {
     });
     frames.begins(30_200);
     assert_eq!((frames.number, frames.sums.len(), frames.jobs.len(), frames.late), (5, 3, 0, 1));
-    let lines = frames.report(EACH, None, |p| format!("p{p}"));
+    let lines = frames.report(EACH, &[], |p| format!("p{p}"));
     assert!(
         lines[0].contains("10.00 ms from one to the next, 7.00 of it for all phases and 3.00 outside"),
         "{lines:?}"
     );
     assert!(lines[0].contains("took 9.00 ms together") && lines[0].ends_with("1 jobs ended late"), "{lines:?}");
     assert!(lines[2].contains(": p1 6.00 (1.0, 0.5, 100 %); p2 2.00 (1.0, 1.0, 0 %)"), "{lines:?}");
-    assert!(lines.len() == 3 && frames.report(EACH + 1, None, |_| String::new()).is_empty());
+    assert!(lines.len() == 3 && frames.report(EACH + 1, &[], |_| String::new()).is_empty());
 }
 
 #[test]
@@ -124,7 +124,7 @@ fn the_share_that_needs_no_second_context_is_told_with_what_does_not_fit() {
         frames.recorded(one);
     }
     frames.begins(10_000);
-    let lines = frames.report(EACH, None, |p| format!("p{p}"));
+    let lines = frames.report(EACH, &[], |p| format!("p{p}"));
     let line = lines.iter().find(|l| l.starts_with("compute queues: ")).unwrap();
     assert!(line.starts_with("compute queues: 7.00 ms of the queued jobs, 19 %, need no second context"), "{line}");
     assert!(
@@ -175,7 +175,7 @@ fn a_delay_that_the_frame_waits_for_shows_in_it() {
         from += 9_000 + more + n / 8;
     }
     frames.begins(from);
-    let lines = frames.report(from + EACH, Some(What::Phase(1, 700)), |_| String::new());
+    let lines = frames.report(from + EACH, &[What::Phase(1, 700)], |_| String::new());
     assert!(lines[3].contains("a frame takes 0.71 ms more with it, give or take 0.00, over 3 pairs"), "{lines:?}");
     assert_eq!([1, 2].map(|p| longer(Some(What::Phase(1, 700)), p, 5)), [700, 0]);
     assert_eq!([Some(What::All(10)), Some(What::Run(9)), None].map(|w| longer(w, 2, 5_000)), [500, 0, 0]);
@@ -189,6 +189,54 @@ fn a_delay_is_a_phase_the_run_or_a_part_of_all() {
     for none in ["", "0", "1", "1:", "1:0", "all:101", "x:5", "1:20001", "run:20001", "all:-1"] {
         assert_eq!(delay(Some(none)), None, "{none}");
     }
+    let links = [("update", Link::Update), ("submit", Link::Submit), ("present", Link::Present)];
+    assert!(links.iter().all(|(name, link)| delay(Some(&format!("{name}:4000"))) == Some(What::Link(*link, 4_000))));
+    assert_eq!(delays(Some("run:900, update:4000")), [What::Run(900), What::Link(Link::Update, 4_000)]);
+    assert!([None, Some("0"), Some("1:700,"), Some("run:900,flip:1")].map(delays).iter().all(Vec::is_empty));
+}
+
+/// Three that take turns: the first shows whole, the second only over 3 ms, which is how far that link is from being the
+/// one that decides, and the third not at all. A turn that is cut short is not compared, nor taken for another's.
+#[test]
+fn several_delays_take_turns_and_each_has_its_own_line() {
+    let mut frames = Frames::default();
+    let what = [What::Run(1_000), What::Link(Link::Update, 4_000), What::Link(Link::Present, 4_000)];
+    let mut from = 1_000;
+    let mut seen = Vec::new();
+    for n in 1..14 * TURN {
+        let by = slowed_by(&what, n);
+        if seen.last() != Some(&by) {
+            seen.push(by);
+        }
+        let more = match by {
+            Some(What::Run(us)) => us,
+            Some(What::Link(Link::Update, us)) => us - 3_000,
+            _ => 0,
+        };
+        // (No job in the last frame of a slowed turn: a loading screen. The next turn is the other delay's.)
+        if n == 8 * TURN - 1 {
+            frames.begins(from);
+        } else {
+            frame(&mut frames, from, 5_000, &[(1, 10, 5_000)]);
+        }
+        from += 9_000 + more;
+    }
+    frames.begins(from);
+    assert_eq!(&seen[..7], [None, Some(what[0]), None, Some(what[1]), None, Some(what[2]), None]);
+    assert!(slowed_by(&[], TURN).is_none() && slowed_by(&what[..1], 3 * TURN) == Some(what[0]));
+    let lines = frames.report(from + EACH, &what, |_| String::new());
+    let of = |start: &str| lines.iter().find(|l| l.starts_with(start)).unwrap_or_else(|| panic!("{start}: {lines:?}"));
+    assert!(
+        of("Run(1000)").ends_with("takes 1.00 ms more with it, give or take 0.00, over 2 pairs of 64 frames"),
+        "{lines:?}"
+    );
+    let update = of("Link(Update, 4000)");
+    assert!(
+        update.contains("takes 1.00 ms more with it, give or take 0.00, over 2 pairs")
+            && update.contains(", held up 0 times"),
+        "{update}"
+    );
+    assert!(of("Link(Present, 4000)").contains("takes 0.00 ms more"), "{lines:?}");
 }
 
 /// The title's threads as they call in: two jobs of the queue, one of them slowed, and a phase of the render thread's.
@@ -196,7 +244,7 @@ fn a_delay_is_a_phase_the_run_or_a_part_of_all() {
 fn a_job_is_told_with_its_phase_and_its_wait() {
     const CHILD: &str = "JAXE_TEST_RECORDING_CHILD";
     if std::env::var_os(CHILD).is_none() {
-        for (times, delay) in [("1", "0"), ("0", "7:20000"), ("0", "0")] {
+        for (times, delay) in [("1", "0"), ("0", "7:20000"), ("0", "update:3000"), ("0", "0")] {
             let output = std::process::Command::new(std::env::current_exe().unwrap())
                 .args(["--exact", "recording::tests::a_job_is_told_with_its_phase_and_its_wait"])
                 .envs([(CHILD, "1"), ("JAXE_RECORD_TIMES", times), ("JAXE_RECORD_DELAY", delay)])
@@ -211,7 +259,7 @@ fn a_job_is_told_with_its_phase_and_its_wait() {
         }
         return;
     }
-    let slow = asked().delay.is_some();
+    let slow = delay(Some("7:20000")).is_some_and(|seven| asked().delays == [seven]);
     let one = |frame: u64| {
         run(|| {
             // SAFETY: no record.
@@ -234,8 +282,15 @@ fn a_job_is_told_with_its_phase_and_its_wait() {
             frame
         })
     };
+    // (A link is held up by who comes to it, and only in the frames that are slowed.)
+    let held = || {
+        let before = links::held(Link::Update);
+        links::at(Link::Update);
+        links::held(Link::Update) - before
+    };
     for n in 0..70 {
         assert_eq!(one(n), n);
+        assert_eq!(held(), u64::from(asked().delays == [What::Link(Link::Update, 3_000)] && n + 1 >= TURN), "{n}");
     }
     frames(|f| {
         if !wanted() {
@@ -311,7 +366,7 @@ fn a_late_job_was_queued_late_or_taken_late_or_stood() {
     assert_eq!(does, [840 + 990 + 600 + 250 + 2_000, 760, 700 + 200, 50 + 50 + 50 + 100, 10, 400 + 1_700, 6_300]);
     assert_eq!((does.iter().sum::<u64>(), rest), (2 * 7_500, 7_500 - 1_300 - 1_400));
     assert_eq!((frames.sums[0].waited, frames.sums[0].busy), (10 * 5 + 760, 4_630));
-    let lines = frames.report(EACH, None, |p| format!("p{p}"));
+    let lines = frames.report(EACH, &[], |p| format!("p{p}"));
     let line =
         |start: &str| lines.iter().find(|l| l.starts_with(start)).unwrap_or_else(|| panic!("{start}: {lines:?}"));
     assert!(
@@ -358,7 +413,7 @@ fn a_job_that_no_phase_let_go_on_is_told_so() {
         frames.recorded(job(78, 2_000, 3_000, true));
     }
     frames.begins(60_000);
-    let lines = frames.report(EACH + 60_000, None, |p| format!("p{p}"));
+    let lines = frames.report(EACH + 60_000, &[], |p| format!("p{p}"));
     let came = lines.last().unwrap();
     assert!(came.contains("p78 1.0, 0.00, 0.00, 2.00, stood 2.00 in 100 % for no phase"), "{came}");
 }
@@ -389,7 +444,7 @@ fn the_pages_left_for_all_are_told_for_the_usual_and_the_worst_frame() {
         frames.close(begin + 10_000);
         frames.jobs.clear();
     }
-    let lines = frames.report(EACH + 60_000, None, |p| format!("p{p}"));
+    let lines = frames.report(EACH + 60_000, &[], |p| format!("p{p}"));
     assert!(
         lines.iter().any(|l| l
             == "pages of command memory that no job has for itself: 44 at most, the fewest left in a frame 40, in the lowest 9. \
@@ -425,7 +480,7 @@ fn copies_of_views_and_their_waits_are_told_by_phase() {
         frames.recorded(job(frame, 3, begin, Copies::default()));
     }
     frames.begins(60_000);
-    let lines = frames.report(EACH + 60_000, None, |p| format!("p{p}"));
+    let lines = frames.report(EACH + 60_000, &[], |p| format!("p{p}"));
     let line = |what: &str| lines.iter().find(|l| l.contains(what)).unwrap_or_else(|| panic!("{what}: {lines:?}"));
     let whole = line("copies of single views, a frame");
     // (The clock is looked at as the test goes, so a figure may be off in its last place.)

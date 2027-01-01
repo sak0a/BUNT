@@ -15,7 +15,9 @@
 //! - `JAXE_RECORD_DELAY=<phase>:<us>`, `run:<us>` or `all:<percent>` slows that phase, the render thread ahead of
 //!   the phases, or every phase by a part of its own time, for 64 frames of 128, and says how much of it shows in
 //!   the frame: near all of it, and time taken off there is won. Near none, and it is not, however long the job is.
-//!   (After Mandy, `LEONIDA_PHASE_DELAY`, GPL-3.0-or-later. No code was taken.)
+//!   `update:<us>`, `submit:<us>` and `present:<us>` do so at the frame's other links ([`jaxe_gpu::links`]). Several,
+//!   with commas between them, take turns. What does not show of a long delay is how far that link is from being the
+//!   one the frame waits for. (After Mandy, `LEONIDA_PHASE_DELAY`, GPL-3.0-or-later. No code was taken.)
 //!
 //! Without them the title's code is not touched for this. With them a job costs one short lock.
 
@@ -28,6 +30,7 @@ use std::sync::{Mutex, OnceLock};
 use std::time::Instant;
 
 use jaxe_gpu::descriptor::copies::{self, Copies, Lock, Who};
+use jaxe_gpu::links::{self, LINKS, Link};
 
 /// Frames of one turn of [`What`], and those left out at its begin: what was begun before is still under way.
 const TURN: u64 = 64;
@@ -41,9 +44,11 @@ enum What {
     Phase(u32, u64),
     Run(u64),
     All(u64),
+    Link(Link, u64),
 }
 
-/// `JAXE_RECORD_DELAY`: a phase's number or `run` and microseconds, up to 20,000, or `all` and a percentage, up to 100.
+/// One of `JAXE_RECORD_DELAY`: a phase's number, `run` or a link and microseconds, up to 20,000, or `all` and a
+/// percentage, up to 100.
 fn delay(value: Option<&str>) -> Option<What> {
     let (what, much) = value?.split_once(':')?;
     let much: u64 = much.trim().parse().ok().filter(|&n| n > 0)?;
@@ -51,13 +56,21 @@ fn delay(value: Option<&str>) -> Option<What> {
         "all" => (much <= 100).then_some(What::All(much)),
         _ if much > 20_000 => None,
         "run" => Some(What::Run(much)),
+        "update" => Some(What::Link(Link::Update, much)),
+        "submit" => Some(What::Link(Link::Submit, much)),
+        "present" => Some(What::Link(Link::Present, much)),
         phase => Some(What::Phase(phase.parse().ok()?, much)),
     }
 }
 
+/// All of them, or none if one is not understood.
+fn delays(value: Option<&str>) -> Vec<What> {
+    value.and_then(|v| v.split(',').map(|one| delay(Some(one))).collect()).unwrap_or_default()
+}
+
 struct Asked {
     times: bool,
-    delay: Option<What>,
+    delays: Vec<What>,
     since: Instant,
 }
 
@@ -65,16 +78,18 @@ fn asked() -> &'static Asked {
     static ASKED: OnceLock<Asked> = OnceLock::new();
     ASKED.get_or_init(|| {
         let asked = std::env::var("JAXE_RECORD_DELAY").ok();
-        let delay = delay(asked.as_deref());
-        if let (Some(asked), None) = (&asked, delay)
+        let delays = delays(asked.as_deref());
+        if let Some(asked) = &asked
+            && delays.is_empty()
             && !matches!(asked.trim(), "" | "0")
         {
             tracing::warn!(
-                "recording: JAXE_RECORD_DELAY={asked} is no <phase>:<us>, run:<us> or all:<percent>, nothing is slowed"
+                "recording: JAXE_RECORD_DELAY={asked} is no <phase>:<us>, run:<us>, update:<us>, submit:<us>, \
+                 present:<us> or all:<percent>, nor several of them with commas between, nothing is slowed"
             );
         }
-        let times = delay.is_some() || std::env::var("JAXE_RECORD_TIMES").is_ok_and(|v| v.trim() == "1");
-        Asked { times, delay, since: Instant::now() }
+        let times = !delays.is_empty() || std::env::var("JAXE_RECORD_TIMES").is_ok_and(|v| v.trim() == "1");
+        Asked { times, delays, since: Instant::now() }
     })
 }
 
@@ -230,9 +245,10 @@ struct Frames {
     late: u64,
     sums: Vec<Sum>,
     phases: Vec<Phase>,
-    /// Frames' periods in the turn there is, and the medians of all turns, without the delay and with it.
-    turn: Vec<u64>,
-    turns: [Vec<u64>; 2],
+    /// The turn there is and its frames' periods, and the medians of all whole turns. One without a delay and the
+    /// next with it are a pair.
+    turn: (u64, Vec<u64>),
+    turns: std::collections::BTreeMap<u64, u64>,
     said: u64,
     /// What all threads had copied by the last report.
     copied: Copies,
@@ -286,6 +302,12 @@ fn median(of: impl IntoIterator<Item = u64>) -> u64 {
 /// Whether frame `number` is slowed.
 fn slowed(number: u64) -> bool {
     number / TURN % 2 == 1
+}
+
+/// What slows it, as several take turns by pairs.
+fn slowed_by(what: &[What], number: u64) -> Option<What> {
+    let pair = (number / TURN / 2) as usize;
+    what.get(pair.checked_rem(what.len())?).copied().filter(|_| slowed(number))
 }
 
 impl Frames {
@@ -442,17 +464,20 @@ impl Frames {
             sent,
             threads,
         });
+        let number = self.number / TURN;
+        if self.turn.0 != number {
+            self.turn = (number, Vec::new());
+        }
         if self.number % TURN >= SETTLE {
-            self.turn.push(period);
+            self.turn.1.push(period);
         }
         if (self.number + 1).is_multiple_of(TURN) {
-            let turn = std::mem::take(&mut self.turn);
-            self.turns[usize::from(slowed(self.number))].push(median(turn));
+            self.turns.insert(number, median(std::mem::take(&mut self.turn.1)));
         }
     }
 
     /// What there is to say at `at`, if it is time, and begins anew.
-    fn report(&mut self, at: u64, what: Option<What>, name: impl Fn(u32) -> String) -> Vec<String> {
+    fn report(&mut self, at: u64, what: &[What], name: impl Fn(u32) -> String) -> Vec<String> {
         if at < self.said + EACH || self.sums.is_empty() {
             return Vec::new();
         }
@@ -517,15 +542,26 @@ impl Frames {
         out.extend(contexts::says());
         let all = copies::all();
         out.extend(copied(&phases, all - std::mem::replace(&mut self.copied, all), frames, &name));
-        if let (Some(what), [without, with]) = (what, &self.turns)
-            && !with.is_empty()
-        {
+        for one in what {
             // Neighbours are compared, so a street that is busier counts on both sides.
-            let more: Vec<f64> = with.iter().zip(without).map(|(w, o)| *w as f64 - *o as f64).collect();
+            let more: Vec<f64> = self
+                .turns
+                .iter()
+                .filter(|(turn, _)| slowed_by(what, **turn * TURN) == Some(*one))
+                .filter_map(|(turn, with)| Some(*with as f64 - *self.turns.get(&(turn - 1))? as f64))
+                .collect();
+            if more.is_empty() {
+                continue;
+            }
             let (n, mean) = (more.len() as f64, more.iter().sum::<f64>() / more.len() as f64);
             let spread = more.iter().map(|m| (m - mean).powi(2)).sum::<f64>() / (n - 1.0).max(1.0);
+            // (A place nobody comes to slows nothing.)
+            let held = match one {
+                What::Link(link, _) => format!(", held up {} times", links::held(*link)),
+                _ => String::new(),
+            };
             out.push(format!(
-                "{what:?}: a frame takes {:.2} ms more with it, give or take {:.2}, over {n} pairs of {TURN} frames",
+                "{one:?}: a frame takes {:.2} ms more with it, give or take {:.2}, over {n} pairs of {TURN} frames{held}",
                 mean / 1e3,
                 2.0 * (spread / n).sqrt() / 1e3,
             ));
@@ -689,13 +725,21 @@ pub(crate) fn run(original: impl FnOnce() -> u64) -> u64 {
         return original();
     }
     let begin = now();
-    let (number, lines) = frames(|f| (f.begins(begin), f.report(begin, asked().delay, crate::hooks::phase_name)));
+    let (number, lines) = frames(|f| (f.begins(begin), f.report(begin, &asked().delays, crate::hooks::phase_name)));
     FRAME.store(number, Ordering::Relaxed);
     contexts::looks();
     for line in lines {
         tracing::info!("recording: {line}");
     }
-    if let Some(What::Run(us)) = asked().delay.filter(|_| slowed(number)) {
+    let what = slowed_by(&asked().delays, number);
+    let us_of = |link| match what {
+        Some(What::Link(of, us)) if of == link => us as u32,
+        _ => 0,
+    };
+    if !asked().delays.is_empty() {
+        LINKS.iter().for_each(|&link| links::hold(link, us_of(link)));
+    }
+    if let Some(What::Run(us)) = what {
         spin(us);
     }
     let result = queue::runs(original);
@@ -804,9 +848,9 @@ fn longer(what: Option<What>, phase: u32, us: u64) -> u64 {
 impl Drop for At {
     fn drop(&mut self) {
         if let Some((phase, begin)) = self.phase
-            && JOB.get().is_some_and(|j| slowed(j.frame))
+            && let Some(what) = JOB.get().and_then(|j| slowed_by(&asked().delays, j.frame))
         {
-            spin(longer(asked().delay, phase, now() - begin));
+            spin(longer(Some(what), phase, now() - begin));
         }
         if self.phase.is_some() {
             JOB.set(JOB.get().map(|j| Job { done: now(), ..j }));
@@ -841,7 +885,7 @@ pub fn install(hash: &str, base: usize) {
         return;
     }
     copies::count();
-    tracing::info!(delay = ?asked().delay, "recording: the title's render phases are timed (JAXE_RECORD_TIMES, JAXE_RECORD_DELAY)");
+    tracing::info!(delay = ?asked().delays, "recording: the title's render phases are timed (JAXE_RECORD_TIMES, JAXE_RECORD_DELAY)");
     if let Some(phases) = jaxe_game::hooks::hooks(hash).and_then(|h| h.render_phases) {
         let _ = TITLE.set((base, phases.beside));
         contexts::install(phases.contexts, base);

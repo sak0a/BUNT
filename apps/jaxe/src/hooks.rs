@@ -2193,6 +2193,7 @@ extern "system" fn ingame_ticking(state: usize) -> usize {
     jaxe_hle::reflex::tick_begin();
     // AMD Anti-Lag 2 (JAXE_ANTILAG2=1): the driver's hold, before the frame's simulation reads input.
     jaxe_hle::antilag::frame_start();
+    jaxe_gpu::links::at(jaxe_gpu::links::Link::Update);
     let result = original(state);
     jaxe_hle::reflex::tick_end();
     result
