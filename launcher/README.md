@@ -147,8 +147,9 @@ have. Texts only this launcher has are in `src/strings/`, one file for each area
 
 **An English text is new or says something else?** You do not have to translate it. Put its key into `de` of
 `src/translations/open.json`, in order, and delete the German it had, so that the launchers show the English. A text that
-`lang-tr.ps1` has goes into `tr` the same way. `pnpm test` prints the list and fails for a key that is neither translated
-nor listed, that is both, or that English does not have. It cannot see a changed text that nobody listed.
+`lang-tr.ps1` has, or that is new on a page of the Classic launcher, goes into `tr` the same way. `pnpm test` prints the
+list and fails for a key that is neither translated nor listed, that is both, or that English does not have. It cannot
+see a changed text that nobody listed.
 [How a translator works it off](PORTING.md#the-window).
 
 New defaults, rows, choices and texts come along by themselves. A change to what a function does has to be made here too;
