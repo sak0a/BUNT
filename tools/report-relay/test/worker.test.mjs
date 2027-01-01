@@ -1,4 +1,4 @@
-// node --test test/   (Node 20 or newer; no packages)
+// node --test   (Node 22.13 or newer; no packages)
 // The Worker with its Durable Object and the Fluxer webhook replaced by stand-ins in this process.
 
 import { test, beforeEach } from 'node:test';
@@ -99,7 +99,7 @@ function makeEnv(extra = {}) {
             idFromName: (n) => n,
             get: () => ({
                 fetch: async (_u, init) => {
-                    const r = handleAsk(store, testers, JSON.parse(init.body), Date.now());
+                    const r = handleAsk(store, testers, { byHash: () => undefined }, JSON.parse(init.body), Date.now());
                     return Response.json(r.body, { status: r.status });
                 },
             }),
@@ -163,7 +163,8 @@ test('a crash report with logs is posted once, safely', async () => {
     assert.equal(r.body.ok, true);
     assert.equal(posts.length, 1);
     const { payload, file } = posts[0];
-    assert.match(file.name, /^jaxe-crash-[0-9a-f]{8}\.zip$/);
+    assert.equal(payload.username, 'BUNT Launcher Reports');
+    assert.match(file.name, /^bunt-crash-[0-9a-f]{8}\.zip$/);
     assert.equal(file.size, zip.length);
     assert.equal(payload.attachments[0].filename, file.name);
     assert.deepEqual(payload.allowed_mentions.parse, []);

@@ -92,7 +92,7 @@ BUNT has the engine of [Jaxe](https://github.com/JaxeMaster/Jaxe) with nearly ev
 | **Careful defaults** | What Jaxe turned on without a measurement for these cards stays off until it is measured. You can turn it on in **Advanced switches** ([list](docs/runtime-switches.md)). |
 | **Record of freezes** | The log notes each freeze, with its cause where it is known. |
 | **BUNT.exe** | A new launcher window with themes, a Glass look with 12 photo backgrounds, layouts for the Play page and a history of your benchmarks. `BUNT Classic.cmd` opens the earlier window. |
-| **Own updates and reports** | Updates come from BUNT’s releases. Problems go to [BUNT’s issues](https://github.com/sak0a/BUNT/issues), not to Jaxe. BUNT sends no reports by itself. |
+| **Own updates and reports** | Updates come from BUNT’s releases. Send feedback from the new launcher or report an issue on [BUNT’s GitHub](https://github.com/sak0a/BUNT/issues). |
 
 Not taken from Jaxe: its experimental Vulkan driver (RADV), switching the save profile while playing, and three newer third-party files whose origin was not checked here.
 
@@ -719,7 +719,9 @@ To compare the same weapon and sight with the relay off, set `JAXE_ASTRA_RETICLE
 2. Use **Play → Copy Launch Info** for the profile, resolution, upscaler and switches. Mention active mods and frame generation. For stutters, attach a **Shift + 2** capture of the full F1 panel.
 3. **Support & Updates → Save Logs** saves a full ZIP to your desktop. For large logs, attach the smaller `jaxe-share-*.zip` if available. Review it for private information first. Enable **System → Crash data** or **Debug mode** only when collecting additional diagnostics.
 
-BUNT keeps logs local by default. It has no built-in reporting service or tester login. An explicit HTTPS `JAXE_REPORT_URL` enables ordinary reporting to your own service. Local log export works without a service.
+In the new launcher, **Support & Updates → Send Feedback** sends a report to BUNT’s private Fluxer reports channel. A Fluxer account is optional. Members with the BUNT **Tester** role can use **Tester Login** for higher report limits. The launcher asks before sending crash reports by default. Feedback can include recent logs and settings, with user names, PC names and network addresses redacted.
+
+BUNT Classic links to GitHub Issues and saves logs locally by default. An explicit HTTPS `JAXE_REPORT_URL` can direct ordinary reports to your own service.
 
 <details>
 <summary>Read GPU stall reports and diagnose late textures</summary>
