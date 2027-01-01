@@ -927,6 +927,31 @@ pub struct RenderPhases {
     /// Our names for the numbers we know.
     pub names: &'static [(u32, &'static str)],
     pub beside: Beside,
+    pub contexts: Contexts,
+}
+
+/// Where the title keeps which of its places for recording contexts are
+/// taken. From hustler-amd-steady 7e0bb6f and larpmore (`async_lend.rs`),
+/// both GPL-3.0-or-later, and for the first mask [`crate::subrender`].
+#[derive(Debug, Clone, Copy)]
+pub struct Contexts {
+    /// In a context: its number (a byte), by which its lists are known, and
+    /// its place in what is kept for each texture (32 bits).
+    pub number_at: usize,
+    pub place_at: usize,
+    /// The free ones, a bit each: numbers of contexts that draw, from 0 on
+    /// (a byte); of those for the compute queues, from `second_from` on (a
+    /// byte); places, twelve for both (16 bits).
+    pub drawing_free: usize,
+    pub second_free: usize,
+    pub second_from: usize,
+    pub places_free: usize,
+    /// A table of `numbers` entries of eight bytes: the last list of each.
+    pub last_lists: usize,
+    pub numbers: usize,
+    /// The pages kept for each of the oldest jobs, by rank (32 bits each):
+    /// the array by rank of [`crate::subrender::Subrender::tables`].
+    pub pages_kept: usize,
 }
 
 /// Which render phases record dispatches for the title's compute queues,
@@ -1873,6 +1898,17 @@ const HOOKS: &[Hooks] = &[Hooks {
                 (0x130_4DD0, 0x400),
                 (0x15B_4AA0, 0x820C),
             ],
+        },
+        contexts: Contexts {
+            number_at: 0x1_2300,
+            place_at: 0x1_2190,
+            drawing_free: 0x75D_DB7C,
+            second_free: 0x75E_7C15,
+            second_from: 5,
+            places_free: 0x75E_7EB8,
+            last_lists: 0x75D_F050,
+            numbers: 11,
+            pages_kept: 0x9C3_D7F0,
         },
     }),
     global_tables: Some(GlobalTables {

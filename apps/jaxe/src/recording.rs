@@ -18,6 +18,7 @@
 //!
 //! Without them the title's code is not touched for this. With them a job costs one short lock.
 
+pub(crate) mod contexts;
 pub(crate) mod queue;
 
 use std::cell::Cell;
@@ -103,8 +104,10 @@ struct Job {
     done: u64,
     end: u64,
     /// Whether it needs the thread's second context, for the title's compute queues ([`needs`]), and whether it
-    /// noted dispatches for one of them. As a count until it ends.
+    /// noted dispatches for one of them. As a count until it ends. `apart`: whether it needs it while only the kinds
+    /// [`ALONE`] go there.
     beside: Option<bool>,
+    apart: Option<bool>,
     sent: u32,
     /// The title's pages it had at its end, and those of them that are kept for no job.
     pages: [u8; 2],
@@ -155,15 +158,22 @@ struct Sum {
     own: u64,
     /// [`pool`] by [`THREADS`], for the jobs in their order, the longest first, and that one in halves.
     pools: [[u64; THREADS.len()]; 3],
-    /// The queued jobs that need no second context, and [`six`] for all in their order and the longest first.
+    /// The queued jobs that need no second context, and [`six`] for all in their order and the longest first. Then
+    /// [`six_in_turn`]. And those with only the kinds [`ALONE`].
     apart: u64,
     six: [u64; 2],
+    in_turn: u64,
+    alone: [u64; 2],
     /// All that noted dispatches for a compute queue.
     sent: u64,
     threads: Threads,
 }
 
 const THREADS: [usize; 4] = [5, 6, 7, 8];
+
+/// The kinds of work for the compute queues that no phase asks for or waits for without a second context of its own
+/// (Coroq c75a4677, GPL-3.0-or-later, read in the title's code).
+const ALONE: u32 = 0x840C;
 
 /// The jobs of one phase over the frames of a report.
 struct Phase {
@@ -241,6 +251,20 @@ fn six(jobs: &[(u64, bool)]) -> u64 {
         let next = if thread == 5 { left.iter().position(|j| !j.1) } else { Some(0) };
         free[thread] = next.and_then(|i| left.remove(i)).map(|(us, _)| at + us);
         end = end.max(free[thread].unwrap_or(0));
+    }
+    end
+}
+
+/// As [`six`], but the sixth only takes the next job, if that needs no second context, and waits while it does. So no
+/// job goes ahead of another, and the title keeps command pages for each that runs.
+fn six_in_turn(jobs: &[(u64, bool)]) -> u64 {
+    let (mut five, mut sixth, mut taken, mut end) = ([0u64; 5], 0, 0, 0);
+    for &(us, beside) in jobs {
+        let first = five.iter_mut().min().expect("five threads");
+        let thread = if !beside && sixth < *first { &mut sixth } else { first };
+        taken = taken.max(*thread);
+        *thread = taken + us;
+        end = end.max(*thread);
     }
     end
 }
@@ -378,7 +402,10 @@ impl Frames {
         // (One that is not known is taken to need it.)
         let mut beside: Vec<(u64, bool)> = queued().map(|(j, _)| (j.end - j.begin, j.beside != Some(false))).collect();
         let apart = beside.iter().filter(|j| !j.1).map(|j| j.0).sum();
-        let in_order = six(&beside);
+        let (in_order, in_turn) = (six(&beside), six_in_turn(&beside));
+        let apart_of = |j: &Job| j.apart != Some(false);
+        let alone: Vec<(u64, bool)> = queued().map(|(j, _)| (j.end - j.begin, apart_of(j))).collect();
+        let alone = [alone.iter().filter(|j| !j.1).map(|j| j.0).sum(), six_in_turn(&alone)];
         beside.sort_unstable_by_key(|j| std::cmp::Reverse(j.0));
         let (six, sent) = ([in_order, six(&beside)], self.jobs.iter().filter(|j| j.sent > 0).count() as u64);
         let mut pools = [THREADS.map(|n| pool(&lengths, n)); 3];
@@ -391,7 +418,20 @@ impl Frames {
             pools[2] = THREADS.map(|n| pool(&lengths, n));
         }
         let period = next - begin;
-        self.sums.push(Sum { period, run: self.run, busy, waited, own, pools, apart, six, sent, threads });
+        self.sums.push(Sum {
+            period,
+            run: self.run,
+            busy,
+            waited,
+            own,
+            pools,
+            apart,
+            six,
+            in_turn,
+            alone,
+            sent,
+            threads,
+        });
         if self.number % TURN >= SETTLE {
             self.turn.push(period);
         }
@@ -440,9 +480,10 @@ impl Frames {
             let (apart, busy) = (ms(&|s| s.apart), ms(&|s| s.busy));
             out.push(format!(
                 "compute queues: {:.2} ms of the queued jobs, {:.0} %, need no second context. A sixth thread for those alone, and \
-                 the same jobs take {:.1} ms in their order, {:.1} the longest first. {} jobs noted dispatches for a compute queue. \
+                 the same jobs take {:.1} ms in their order, {:.1} the longest first. If it goes past no other job, as it has to: {:.1}. \
+                 With only the kinds {ALONE:#x} there {:.2} ms need none, and it is {:.1}. {} jobs noted dispatches for a compute queue. \
                  Not in the table: {}. In it as never, and yet they did: {}",
-                apart, apart * 100.0 / busy.max(0.001), ms(&|s| s.six[0]), ms(&|s| s.six[1]), median(sums.iter().map(|s| s.sent)),
+                apart, apart * 100.0 / busy.max(0.001), ms(&|s| s.six[0]), ms(&|s| s.six[1]), ms(&|s| s.in_turn), ms(&|s| s.alone[0]), ms(&|s| s.alone[1]), median(sums.iter().map(|s| s.sent)),
                 named(&|p| p.unknown), named(&|p| p.wrong),
             ));
         }
@@ -463,6 +504,7 @@ impl Frames {
                 .join("; "),
         ));
         out.extend(came(&sums, &phases, &name));
+        out.extend(contexts::says());
         if let (Some(what), [without, with]) = (what, &self.turns)
             && !with.is_empty()
         {
@@ -581,6 +623,7 @@ pub(crate) fn run(original: impl FnOnce() -> u64) -> u64 {
     let begin = now();
     let (number, lines) = frames(|f| (f.begins(begin), f.report(begin, asked().delay, crate::hooks::phase_name)));
     FRAME.store(number, Ordering::Relaxed);
+    contexts::looks();
     for line in lines {
         tracing::info!("recording: {line}");
     }
@@ -622,6 +665,7 @@ fn job(taken: Option<u64>) {
         done: 0,
         end: 0,
         beside: None,
+        apart: None,
         sent,
         pages: [0; 2],
     }));
@@ -643,18 +687,20 @@ pub(crate) fn had(pages: [u8; 2]) {
 /// Where the title is, and which of its phases need a second context.
 static TITLE: OnceLock<(usize, jaxe_game::hooks::Beside)> = OnceLock::new();
 
-/// Whether the phase with the title's record at `record` needs one. `None`: nobody knows.
+/// Whether the phase with the title's record at `record` needs one, as it is and with only the kinds [`ALONE`].
+/// `None`: nobody knows.
 ///
 /// # Safety
 /// The title's record of a phase that is about to be recorded.
-unsafe fn needs(record: usize) -> Option<bool> {
-    let (base, table) = TITLE.get()?;
+unsafe fn needs(record: usize) -> [Option<bool>; 2] {
+    let Some((base, table)) = TITLE.get() else { return [None; 2] };
     // SAFETY: the caller's, and two words of the title's image, which is mapped for good.
     let (function, kinds) = unsafe {
         let kinds = (base + table.kinds) as *const [u32; 2];
         (((record + table.record) as *const usize).read_unaligned(), kinds.read_volatile())
     };
-    table.needs(function.checked_sub(*base)?, kinds[0] | kinds[1])
+    let kinds = kinds[0] | kinds[1];
+    [kinds, kinds & ALONE].map(|kinds| table.needs(function.checked_sub(*base)?, kinds))
 }
 
 /// A phase is recorded, in a task or by the render thread itself.
@@ -671,9 +717,9 @@ pub(crate) unsafe fn phase(phase: u32, record: usize) -> At {
         job(None);
     }
     // SAFETY: the caller's.
-    let beside = if record == 0 { None } else { unsafe { needs(record) } };
+    let [beside, apart] = if record == 0 { [None; 2] } else { unsafe { needs(record) } };
     let begin = now();
-    JOB.set(JOB.get().map(|j| Job { phase: Some(phase), begin, beside, ..j }));
+    JOB.set(JOB.get().map(|j| Job { phase: Some(phase), begin, beside, apart, ..j }));
     At { job: own, phase: Some((phase, begin)) }
 }
 
@@ -727,6 +773,7 @@ pub fn install(hash: &str, base: usize) {
     tracing::info!(delay = ?asked().delay, "recording: the title's render phases are timed (JAXE_RECORD_TIMES, JAXE_RECORD_DELAY)");
     if let Some(phases) = jaxe_game::hooks::hooks(hash).and_then(|h| h.render_phases) {
         let _ = TITLE.set((base, phases.beside));
+        contexts::install(phases.contexts, base);
         jaxe_gpu::titlewaits::count_beside();
     }
     let Some(s) = jaxe_game::hooks::hooks(hash).and_then(|h| h.subrender) else {

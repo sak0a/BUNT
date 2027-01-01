@@ -14,6 +14,7 @@ fn frame(frames: &mut Frames, from: u64, run: u64, jobs: &[(u32, u64, u64)]) {
             done: from + end,
             end: from + end,
             beside: None,
+            apart: None,
             sent: 0,
             pages: [0; 2],
         });
@@ -46,6 +47,7 @@ fn a_frame_is_from_one_call_for_all_phases_to_the_next() {
         done: 1,
         end: 1,
         beside: None,
+        apart: None,
         sent: 0,
         pages: [0; 2],
     });
@@ -85,6 +87,12 @@ fn a_sixth_thread_takes_only_jobs_that_need_no_second_context() {
     assert_eq!(six(&jobs), 8);
     assert_eq!(pool(&jobs.map(|j| j.0), 5), 9);
     assert_eq!(six(&[]), 0);
+    // If it may go past none it gets that last one when the two before are taken, which is no sooner than with five.
+    assert_eq!(six_in_turn(&jobs), 9);
+    assert_eq!([true, false].map(|need| six_in_turn(&[(3, need); 6])), [6, 3]);
+    // It begins with the sixth job, and what comes behind waits for one of the five all the same.
+    let jobs = [(4, true), (4, true), (4, true), (4, true), (4, true), (3, false), (2, true), (1, false)];
+    assert_eq!((six_in_turn(&jobs), six(&jobs), six_in_turn(&[])), (6, 6, 0));
 }
 
 #[test]
@@ -99,23 +107,30 @@ fn the_share_that_needs_no_second_context_is_told_with_what_does_not_fit() {
         done: end,
         end,
         beside,
+        // (With few kinds the first needs none.)
+        apart: beside.map(|_| false),
         sent,
         pages: [0; 2],
     };
     frames.begins(0);
-    for one in [
-        job(1, 0, 6_000, Some(true), 9),
-        job(2, 0, 3_000, Some(false), 0),
-        job(3, 0, 2_000, Some(false), 4),
-        job(4, 0, 1_000, None, 0),
-    ] {
+    // (In the order they were taken. The last that needs one is taken at 4 ms, and only then is it the turn of 2.)
+    for n in 0..7 {
+        frames.recorded(job(1, n, n + 4_000, Some(true), 9));
+    }
+    for one in [job(2, 7, 5_007, Some(false), 0), job(3, 8, 2_008, Some(false), 4), job(4, 9, 1_009, None, 0)] {
         frames.recorded(one);
     }
     frames.begins(10_000);
     let lines = frames.report(EACH, None, |p| format!("p{p}"));
     let line = lines.iter().find(|l| l.starts_with("compute queues: ")).unwrap();
-    assert!(line.starts_with("compute queues: 5.00 ms of the queued jobs, 42 %, need no second context"), "{line}");
-    assert!(line.contains("6.0 ms in their order, 6.0 the longest first. 2 jobs noted"), "{line}");
+    assert!(line.starts_with("compute queues: 7.00 ms of the queued jobs, 19 %, need no second context"), "{line}");
+    assert!(
+        line.contains(
+            "8.0 ms in their order, 8.0 the longest first. If it goes past no other job, as it has to: 9.0. With only the kinds \
+             0x840c there 35.00 ms need none, and it is 9.0. 8 jobs noted"
+        ),
+        "{line}"
+    );
     assert!(line.ends_with("Not in the table: p4. In it as never, and yet they did: p3"), "{line}");
 }
 
@@ -130,15 +145,19 @@ fn a_phase_is_looked_up_by_its_function_and_the_kinds_of_both_frames() {
     // The trees draw, the lighting has three kinds, and one is not known.
     let look = |kinds: [u32; 2]| {
         KINDS.iter().zip(kinds).for_each(|(word, k)| word.store(k, Ordering::Relaxed));
-        [0x4A_DB60, 0x15B_4AA0, 0x1234].map(|function| {
+        // (The structures of the rays need theirs for a kind that others wait for.)
+        let needs = |function: usize| {
             let record = [0, base + function];
             // SAFETY: records and words of the test's own.
-            unsafe { needs(record.as_ptr() as usize) }
-        })
+            unsafe { super::needs(record.as_ptr() as usize) }
+        };
+        assert_eq!(needs(0x93_CD10), [Some(kinds[0] & 0x40 != 0), Some(false)]);
+        [0x4A_DB60, 0x15B_4AA0, 0x1234].map(needs)
     };
-    assert_eq!(look([0xDE4F; 2]), [Some(false), Some(true), None]);
-    assert_eq!(look([0x5C43; 2]), [Some(false), Some(false), None]);
-    assert_eq!(look([0, 8]), [Some(false), Some(true), None]);
+    let both = |of: [Option<bool>; 3]| of.map(|needs| [needs; 2]);
+    assert_eq!(look([0xDE4F; 2]), both([Some(false), Some(true), None]));
+    assert_eq!(look([0x5C43; 2]), both([Some(false), Some(false), None]));
+    assert_eq!(look([0, 8]), both([Some(false), Some(true), None]));
 }
 
 #[test]
@@ -246,6 +265,7 @@ fn a_late_job_was_queued_late_or_taken_late_or_stood() {
         done: end - 50,
         end,
         beside: None,
+        apart: None,
         sent: 0,
         pages: [0; 2],
     };
@@ -325,6 +345,7 @@ fn a_job_that_no_phase_let_go_on_is_told_so() {
             done: begin + end,
             end: begin + end,
             beside: None,
+            apart: None,
             sent: 0,
             pages: [0; 2],
         };
@@ -354,6 +375,7 @@ fn the_pages_left_for_all_are_told_for_the_usual_and_the_worst_frame() {
             done: begin,
             end: begin,
             beside: None,
+            apart: None,
             sent: 0,
             pages: [20 + n as u8, n as u8],
         });

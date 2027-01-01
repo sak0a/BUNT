@@ -49,7 +49,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use jaxe_game::subrender::{Act, By, Fill, Subrender, Table};
 
 /// The build's recording threads, and the elements it has by slot.
-const BUILT: usize = 5;
+pub(crate) const BUILT: usize = 5;
 
 struct Live {
     table: &'static Subrender,
@@ -89,6 +89,10 @@ fn room(t: &Table, highest: u8) -> usize {
 }
 
 impl Live {
+    fn home(&self, rva: usize) -> Option<usize> {
+        self.table.tables.iter().zip(&self.homes).find(|(t, _)| t.rva == rva).map(|(_, &at)| at)
+    }
+
     /// Calls `each` with the address of every added thread's element in
     /// every row of array `i`, and of the build's last element in that row.
     fn added_elements(&self, i: usize, mut each: impl FnMut(usize, usize)) {
@@ -536,6 +540,11 @@ extern "system" fn run_phases(list: usize, b: usize, c: usize, d: usize) -> u64 
 }
 
 /// Whether that function is hooked here.
+/// Where the title's array at `rva` is now, if it was moved for more threads.
+pub(crate) fn home(rva: usize) -> Option<usize> {
+    LIVE.get()?.home(rva)
+}
+
 pub(crate) fn runs_phases() -> bool {
     RUN_PHASES.load(Ordering::Acquire) != 0
 }
@@ -835,6 +844,16 @@ fn persisted_worker_choice_reaches_startup_and_respects_title_limit() {
     }
     std::fs::remove_file(path).unwrap();
     std::fs::remove_dir(dir).unwrap();
+}
+
+#[test]
+fn a_moved_array_is_found_by_where_it_was() {
+    let h = jaxe_game::hooks::hooks(jaxe_game::KNOWN_BUILDS[0].blake3).unwrap();
+    let (table, contexts) = (h.subrender.unwrap(), h.render_phases.unwrap().contexts);
+    let live = Live { table, base: 0, homes: (0..table.tables.len()).map(|i| 0x1000 * i).collect(), added: &[] };
+    let by_rank = live.home(contexts.pages_kept).unwrap() / 0x1000;
+    assert!(matches!(table.tables[by_rank].by, By::Rank));
+    assert_eq!((live.home(table.tables[1].rva), live.home(1)), (Some(0x1000), None));
 }
 
 /// The recording threads to run, if more than the build's: what

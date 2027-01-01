@@ -83,6 +83,10 @@ struct Task {
 static PAGES: AtomicUsize = AtomicUsize::new(0);
 static RENDER_SEES: AtomicBool = AtomicBool::new(false);
 
+fn title_pages_left() -> usize {
+    jaxe_game::hooks::hooks(jaxe_game::KNOWN_BUILDS[0].blake3).unwrap().render_phases.unwrap().queue.unwrap().pages_left
+}
+
 fn pages_left() -> &'static AtomicU32 {
     // SAFETY: a word of the image, for as long as the test runs.
     unsafe { AtomicU32::from_ptr(PAGES.load(Ordering::Acquire) as *mut u32) }
@@ -97,10 +101,24 @@ enum From {
     Left,
 }
 
-extern "system" fn exec(task: usize, _: usize, _: usize) -> u64 {
+/// Where the image has what belongs to contexts, and two threads' contexts of 16 bytes: a number and a place.
+const CONTEXTS: usize = 0x2_0000;
+const SEATS: [(usize, u8, u32); 3] = [(0x100, 0, 1), (0x110, 5, 6), (0x120, 1, 2)];
+
+extern "system" fn exec(task: usize, draws: usize, second: usize) -> u64 {
     // SAFETY: a job of the test's, whose phase is one too.
     let (phase_of, pages) = unsafe { (&*(*(task as *const Task)).phase, &(*(task as *const Task)).pages) };
     if phase_of.2 == From::Queued {
+        // Its lists are the last of both its contexts, the second of which only one thread has.
+        for context in [draws, second].into_iter().filter(|&c| c != 0) {
+            // SAFETY: a context of the test's, and the entry of its number in the image.
+            unsafe {
+                let number = usize::from((context as *const u8).read());
+                let entry =
+                    (PAGES.load(Ordering::Acquire) - title_pages_left() + CONTEXTS + 8 + number * 8) as *mut u64;
+                entry.write(entry.read() + 1);
+            }
+        }
         // It takes 30 pages, ten of them of those left for all, behind the look of whoever took 78.
         until(|| TOOK[1].load(Ordering::Acquire));
         pages.store(40 | 30 << 8 | 10 << 16, Ordering::Relaxed);
@@ -162,6 +180,12 @@ impl Title {
                 );
             }
             put(q.ring, &[0; 0x400 + 0x24]);
+            // Numbers 2 to 4 and 6 to 10 are free, and the places 3 to 5 and 7 to 11.
+            put(CONTEXTS, &[0x1C, 0x3E, 0xB8, 0x0F]);
+            put(CONTEXTS + 0x80, &[46u32, 38, 32, 28, 24, 999].map(u32::to_le_bytes).concat());
+            for (at, number, place) in SEATS {
+                put(CONTEXTS + at, &[[number, 0, 0, 0], place.to_le_bytes()].concat());
+            }
             put(q.pages_left, &44u32.to_le_bytes());
             PAGES.store(base + q.pages_left, Ordering::Release);
             Self { base, q }
@@ -169,10 +193,14 @@ impl Title {
     }
 
     fn call(&self, site: jaxe_game::hooks::CallSite, a: usize) {
+        self.call_with(site, [a, 0, 0]);
+    }
+
+    fn call_with(&self, site: jaxe_game::hooks::CallSite, [a, b, c]: [usize; 3]) {
         // SAFETY: the function around that call, made in `new`.
         let call: extern "system" fn(usize, usize, usize) -> u64 =
             unsafe { std::mem::transmute(self.base + site.rva - 4) };
-        call(a, 0, 0);
+        call(a, b, c);
     }
 
     fn word(&self, rva: usize) -> &AtomicU32 {
@@ -195,7 +223,7 @@ impl Title {
     }
 
     /// The title's recording thread, until its first null.
-    fn records(&self, took: impl Fn(usize), done: impl Fn(usize)) {
+    fn records(&self, contexts: [usize; 2], took: impl Fn(usize), done: impl Fn(usize)) {
         loop {
             self.call(self.q.pop_lock, 7);
             let count = self.word(self.q.count_at);
@@ -216,7 +244,7 @@ impl Title {
             // SAFETY: a job of the test's, whose phase is one too.
             let waits = unsafe { (*(*(task as *const Task)).phase).0[0] };
             until(|| waits == 0 || THERE.load(Ordering::Acquire) < 0);
-            self.call(self.q.exec_call, task);
+            self.call_with(self.q.exec_call, [task, contexts[0], contexts[1]]);
             done(task);
         }
     }
@@ -258,6 +286,18 @@ fn the_title_s_threads_are_seen_from_the_queue_to_the_job() {
         return;
     }
     crate::phase_order::install(hash, title.base);
+    let contexts = jaxe_game::hooks::Contexts {
+        number_at: 0,
+        place_at: 4,
+        drawing_free: CONTEXTS,
+        second_free: CONTEXTS + 1,
+        second_from: 5,
+        places_free: CONTEXTS + 2,
+        last_lists: CONTEXTS + 8,
+        numbers: 11,
+        pages_kept: CONTEXTS + 0x80,
+    };
+    super::super::contexts::install(contexts, title.base);
     assert!(sites.iter().all(|&site| (*place(site) != site.bytes) == wanted()));
     let one = |id: usize, us, waits: bool, from| {
         let there = if waits { &THERE as *const _ as usize } else { 0 };
@@ -318,7 +358,8 @@ fn the_title_s_threads_are_seen_from_the_queue_to_the_job() {
                         OVER[number(task)].store(true, Ordering::Release);
                         set_event(2 + number(task));
                     };
-                    title.records(took, done);
+                    let of = |seat: usize| title.base + CONTEXTS + SEATS[seat].0;
+                    title.records(if event == 0 { [of(0), of(1)] } else { [of(2), 0] }, took, done);
                     LEFT.fetch_add(1, Ordering::AcqRel);
                 }
             });
@@ -365,10 +406,25 @@ fn the_title_s_threads_are_seen_from_the_queue_to_the_job() {
     } else {
         assert_eq!(ahead, 0)
     };
+    let contexts = super::super::contexts::says();
     if !wanted() {
+        assert_eq!(contexts, None);
         frames(|f: &mut Frames| assert_eq!((f.number, f.batches.len(), f.left.len()), (0, 0, 0)));
         return;
     }
+    // Phase 3 is one job of several, and whichever thread has it changes its own entries.
+    let contexts = contexts.expect("the threads' contexts were seen");
+    assert!(contexts.starts_with(
+        "contexts by number: those that draw 0 in place 1, 1 in place 2; those for compute queues 5 in place 6. "
+    ));
+    assert!(contexts.contains(" numbers 2 3 4 and 6 7 8 9 10, places 3 4 5 7 8 9 10 11. "), "{contexts}");
+    assert!(contexts.ends_with("Pages kept for the oldest jobs: 46 38 32 28 24"), "{contexts}");
+    // (Who takes it is not said, but that both contexts of the first thread are seen in the same jobs is.)
+    let of = |what: &str| {
+        contexts.split_once(what).unwrap_or_else(|| panic!("{contexts}")).1.split_once(" %").unwrap().0.to_owned()
+    };
+    assert_eq!(of("drawing 0: "), of("for compute queues 5: "));
+    assert!(of("drawing 0: ") != "0" || of(", 1: ") != "0", "{contexts}");
     // Each thread came once for each wake.
     frames(|f| {
         let came = f.jobs.iter().filter_map(|j| j.from?.came).chain(f.left.iter().filter_map(|l| l.came)).count();

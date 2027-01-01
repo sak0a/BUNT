@@ -19,6 +19,7 @@
 //! `JAXE_RECORD_TIMES=1` uses the same two places to see when a thread comes
 //! and what it finds ([`crate::recording`]), and changes no order.
 
+use crate::recording::contexts;
 use crate::recording::queue::{self, Found};
 use jaxe_game::hooks::{CallSite, PhaseQueue};
 use std::sync::OnceLock;
@@ -237,7 +238,10 @@ extern "system" fn run(task: usize, context: usize, async_context: usize) -> u64
     let start = Instant::now();
     let result = {
         let _job = crate::recording::task();
+        // SAFETY: the thread's own contexts, which the title gives this job.
+        let before = unsafe { contexts::begins(context, async_context) };
         let result = original(task, context, async_context);
+        contexts::ends(before);
         // SAFETY: the job just recorded, which the title tells done behind this.
         crate::recording::had(unsafe { queue::pages_of(&q, task) });
         result
