@@ -377,7 +377,7 @@ export function renderMessage(meta, id, admit, hasLogs, tester = '') {
     const legacy = meta.kind === 'crash' && !meta.launcherVersion;
     if (admit.action === 'count') {
         const build = legacy ? `launcher ${meta.version} (run version unknown)` : `run ${meta.version}`;
-        return `**Crash \`${meta.signature}\`** reported **${admit.seen}x** today. Latest: ${build}, ${meta.gpu || 'unknown card'}.`;
+        return `**Crash \`${meta.signature}\`** reported **${admit.seen}x** today. Latest: ${build}, \`${meta.gpu || 'unknown card'}\`.`;
     }
     const title = (meta.kind === 'crash' ? 'Crash report' : 'Feedback') + (tester ? ` from tester ${cleanLine(tester, 39)}` : '');
     const sig = meta.signature ? ` \`${meta.signature}\`${admit.seen > 1 ? ` (#${admit.seen} today)` : ''}` : '';

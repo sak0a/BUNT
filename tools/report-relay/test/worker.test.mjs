@@ -215,6 +215,12 @@ test('repeats of one crash: 3 in full, then counted', async () => {
     assert.equal(posts[3].file, null);
 });
 
+test('what a client sends cannot be a link in the one-line count', async () => {
+    const env = makeEnv();
+    for (let i = 1; i <= 5; i++) await send(env, { meta: crash({ gpu: 'RX `[see here](https://example.invalid)' }), file: zip, ip: `9.9.9.${i}` });
+    assert.match(posts[3].payload.content, /`RX '\[see here\]\(https:\/\/example\.invalid\)`\.$/);
+});
+
 test('an address is limited to 3 an hour', async () => {
     const env = makeEnv();
     const st = [];
