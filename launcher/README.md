@@ -93,8 +93,27 @@ Game settings, file paths, themes, account information and session values stay o
 accepts a BUNT Play layout up to 16 KB and asks for a unique name before adding it. A duplicate gets a suggested
 suffix. Cancelling leaves the selected layout and library unchanged. The importer also accepts earlier <code>jaxe-play-layout</code> files. BUNT exports use <code>bunt-play-layout</code>.
 
-**Game setup** always leads to the folder, hardware, GPU profile and quick setup. If the game folder is missing,
-Play shows the folder picker regardless of the layout.
+The game's folder and this PC stand above the settings of **System**. If the game folder is missing, Play shows the
+folder picker regardless of the layout.
+
+## Where a setting stands
+
+`release/jaxe.ps1` says which settings there are; `schema/window.json` says where this window has them: **Graphics** in
+five parts, with the rows of the other launcher's pages *Detail* and *Frame generation*. The window and the MCP tools read
+the same file. A new row that the file does not name shows at the end of its page, and `pnpm test` names it.
+
+## The quality levels
+
+One table, `$QualityRows` in `release/jaxe.ps1`: what each level picks for each row, what the Xbox Series X has, and what
+the row costs where somebody measured it. `pnpm sync` writes it to `schema/settings.json` for the Rust side and the window.
+
+- A row goes to another value, or gets its costs: change its line.
+- Ultra waits on a row until we have looked at it on a PC: `$QualityHeld`, one line for each. Take the line out to let it go.
+- The game turns out never to read a row: put its key into `$UnreadRows`. It leaves the levels, the count and both launchers.
+  Then take it out of the tests that name it.
+
+`tests/quality.test.mjs` fails when a row goes down from one level to the next, or when High is below the console or below
+what an RX 9070 XT gets on *Auto*. *Auto* itself is `$HighGame` and `$LowGame`, by the card.
 
 ## Test it
 

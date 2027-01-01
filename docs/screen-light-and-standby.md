@@ -25,7 +25,7 @@ Set `JAXE_RT_OFF_INDIRECT=0` and restart to disable the repair. Remove the overr
 
 ## Depth-based screen lighting
 
-Choose **Experimental lighting** under **Detail → Lighting and shadows** in the launcher or **F10 → Picture → Detail** in game. Both save `screen_lighting`. Restart the game to apply changes. Profile, Default and Off leave normal lighting in place. Low, Medium and High explicitly turn off host ray tracing for that session and select the matching contact and screen lighting tier. Use an upscaler, SDR and no frame generation. If the screen pass cannot run, host ray tracing stays off for the session.
+Choose **Experimental lighting** under **Graphics → Expert → Experiments** in the launcher or **F10 → Picture → Detail** in game. Both save `screen_lighting`. Restart the game to apply changes. Profile, Default and Off leave normal lighting in place. Low, Medium and High explicitly turn off host ray tracing for that session and select the matching contact and screen lighting tier. Use an upscaler, SDR and no frame generation. If the screen pass cannot run, host ray tracing stays off for the session.
 
 Advanced switches take precedence. An explicit RT-on setting or `JAXE_SCREEN_LIGHT=0` blocks the saved preset. To use the manual path, set `JAXE_RT=off` and `JAXE_SCREEN_LIGHT=1`. An explicit `JAXE_NO_RT_LIGHTING` sets the tier. Remove overrides to follow the saved choice.
 

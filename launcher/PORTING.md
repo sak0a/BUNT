@@ -15,9 +15,7 @@ macOS and on Windows 11. What still needs the real game, a mouse or another PC i
 | Page | In `jaxe.ps1` | Here | vicity | Status |
 |---|---|---|---|---|
 | Play | 10011–10818: folder `Update-Folder`, hardware card, profiles `Update-ProfCardTexts`, quick setup `New-ActionCard`, saved setups `Get-ProfileSlots`, last session `Get-LastSession` | `play`, `hardware`, `tune` | `game`, `hardware`, `tools` (slots), `start` | **Done**, 1 setting |
-| Graphics | 10819 | `src/pages` | – | **Done**, 25 settings |
-| Detail | 10850 | `src/pages` | `detail.ts`, `depth.ts` | **Done**, 38 settings |
-| Frame generation | 10898 | `src/pages`, `Get-LinkedFrameGen` 885 in `src/state/values.ts` | `launch` | **Done**, 7 settings |
+| Graphics | 10819, with *Detail* 10850 and *Frame generation* 10898 | `src/pages/graphics.ts`, `quality`, `Get-LinkedFrameGen` 885 in `src/state/values.ts` | `detail.ts`, `depth.ts`, `launch` | **Done**. [One page in five parts](#different-on-purpose) |
 | Neural | 10909–11220, visibility `Test-NeuralRow` 12395, `Update-NeuralView` 12404, `Show-AmdNrSetup` 11017 | `neural` | – | **Done**, 26 settings |
 | Frame warp | 11222 | `src/pages` | – | **Done**, 9 settings |
 | Controls | 11235 | `src/pages`; the keys in `controls` | `inputs.ts` | **Done**, 3 settings. New: [the keys and the controller](#different-on-purpose), changed on the page |
@@ -479,17 +477,20 @@ What the player can notice, or what matters when both launchers work on one inst
 - **Play page.** The game folder is picked, not typed. The page file button is in the hardware card.
 - **NoExcuse-SR.** Its mode counts as changed only while NoExcuse-SR is picked, as the row is hidden otherwise.
 - **Everyday settings.** The Play page also has the rows for resolution, upscaler, upscale quality, frame rate cap, frame
-  generation, the F1 overlay and the startup screens. They are the rows of *Graphics*, *Frame generation* and *System*,
+  generation, the F1 overlay and the startup screens. They are the rows of *Graphics* and *System*,
   not copies: one value, one set of rules, and a change in one place shows in the other. `jaxe.ps1` has them only on their
   pages. *Upscale quality* says why it is off while the upscaler is Off or Game, there and on *Graphics*; `jaxe.ps1` only greys
   it out. A theme
   hides the group with `layout.everyday`.
-- **What *Profile* stands for** is the value in the *Now* and *Default* boxes of the help, with "Profile" small below it: PS5
-  Pro, *Textures*, "★ full". Lists have it too, "Profile (1440p)". It comes from the plan of a start with these settings on
+- **Graphics.** The rows of *Graphics*, *Detail* and *Frame generation* are one page with a bar of parts: Quality, Display,
+  Upscaling, Detail and, closed, Expert. So are some rows of *System* and *Play*. `schema/window.json` says which. The
+  levels have a card of their own there and on Play. `jaxe.ps1` has one more row, *Quality*, on its page *Graphics*.
+- **What *Profile* stands for**, which reads *By level* or *Auto*, is the value in the *Now* and *Default* boxes of the help,
+  with that word small below it: *Textures*, "Full". The controls have it too, "Auto: 1440p". It comes from the plan of a start with these settings on
   *Profile* (`launch/facts.rs`), and changes nothing. Where the launcher leaves the detail to the game, it is what the
   engine reads in the game for that console, measured with game version 1.0.2.1 (`GAME`). One not measured yet says "the
   game's own value". *Draw distance* scales the detail distance on top of it, and is not in the number.
-  `jaxe.ps1` only has the profile in the help and on Play. A slider that leaves *Profile* starts at the profile's value,
+  `jaxe.ps1` only has the profile in the help and on Play. A slider that leaves *Auto* starts at the profile's value,
   not at its first step.
 - **Reset.** *Reset tab* and *Back to default* also turn an ultrawide size off.
 - **Files of the player** that `jaxe.ps1` would overwrite or delete are kept: changed VISE scripts in

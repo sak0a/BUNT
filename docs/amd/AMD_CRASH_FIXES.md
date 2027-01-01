@@ -48,7 +48,7 @@ Look for `ordered direct shop mesh draw` once per process. With DRED enabled, or
 
 ## RX 7900 XT and XTX profile
 
-On the current Windows engine, the launcher selects the following settings when **Indirect mesh dispatch guard** is set to **Profile** on an RX 7900 XT or XTX. Preparation and Play use the same settings. Other models keep their existing defaults. Saved Off, Auto and On choices and individual Advanced overrides take precedence.
+On the current Windows engine, the launcher selects the following settings when **Indirect mesh dispatch guard** is set to **By card** on an RX 7900 XT or XTX. Preparation and Play use the same settings. Other models keep their existing defaults. Saved Off, Auto and On choices and individual Advanced overrides take precedence.
 
 | Switch | Profile value | Effect |
 |---|---|---|

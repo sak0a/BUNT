@@ -23,8 +23,8 @@ The existing `JAXE_COMPACT_INDEXED` setting stays on by default with recorded li
 
 ## PS5 Pro detail defaults
 
-Select **Graphics → Console profile → PS5 Pro** and restart. Enhanced detail
-turns on automatically for eligible desktops. Leaving the console on **Profile**
+Select **Graphics → Expert → Console profile → PS5 Pro** and restart. Enhanced detail
+turns on automatically for eligible desktops. Leaving the console on **Auto**
 keeps the normal automatic selection. Series X and Series S keep their own
 settings. To keep PS5 Pro with its standard detail, enter `JAXE_PRO_DETAIL=0`
 in Advanced variables and restart. Remove the entry to restore automatic detail.

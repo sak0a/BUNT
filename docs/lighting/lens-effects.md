@@ -2,7 +2,7 @@
 
 ## Enable the effects
 
-Open **Detail > Lighting & effects > Lens effects** in the launcher. Choose a look and start the game. If you already have the game open, restart it to apply the choice.
+Open **Graphics > Detail > Lighting & effects > Lens effects** in the launcher. Choose a look and start the game. If you already have the game open, restart it to apply the choice.
 
 | Choice | Result |
 | --- | --- |
@@ -46,7 +46,7 @@ The **Newest** engine includes the [ZonX 1.3.3 rendering and frame pacing change
 
 On AMD, Jaxe skips the car lens alpha prepass (`3f1c61d954b46f31`) to address sparkling pixels on headlights and taillights. The game still draws the lenses and the light beams. The workaround applies to all three lens presets. To compare it, enter `JAXE_AMD_SKIP_LENS_PREPASS=0` in Advanced switches and restart. Keep the same car and camera position. Compare the lamps at noon and at night, then check the beam on a nearby wall.
 
-On game build 1.0.2.1, **Detail > Reflections > Ultra** selects full-size car paint, High global illumination and the matching reflection shaders at startup. Glass and water each have a separate full-size option. Restart after changing these settings. Leaving Ultra restores the saved GI preference. Full-size reflections can increase GPU load. Other Radeon lighting options remain independent.
+On game build 1.0.2.1, **Graphics > Detail > Reflections > Ultra** selects full-size car paint, High global illumination and the matching reflection shaders at startup. Glass and water each have a separate full-size option. Restart after changing these settings. Leaving Ultra restores the saved GI preference. Full-size reflections can increase GPU load. Other Radeon lighting options remain independent.
 
 The launcher enables ordered queue submission on a worker, dependency-checked groups and asynchronous paging of committed read-only textures. It retains the normal creation path if a driver rejects paging. Only compatible graphics buffer uploads with explicit transitions can join the game lists. Mixed uploads and card checks retain their fence boundary. The worker drains before presentation, queue release and blocking fence waits. GPU timing disables it.
 
