@@ -396,6 +396,8 @@ fn the_pages_left_for_all_are_told_for_the_usual_and_the_worst_frame() {
                 One job had 21 pages at its end, 1 of them of those, in the highest 22 and 2"),
         "{lines:?}"
     );
+}
+
 /// What the title's copies of views cost goes to the phase they were made in, and to the frames of the report.
 #[test]
 fn copies_of_views_and_their_waits_are_told_by_phase() {
