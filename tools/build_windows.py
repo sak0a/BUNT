@@ -208,6 +208,13 @@ def shader_list(sources):
         for folder in ("finalgather", "finalgather-static", "radeon-lighting/finalgather-static"):
             variant(folder + "/texture-reads/KEY", shader, "finalgather")
     variant("radeon-lighting/lighting-history/texture-reads/KEY", temporal, "lighting-history")
+    # The tight texts, under the program each was compared with. The ray programs keep their guards.
+    guards = {binning: ("ray-binning-guard", "ray-limit", "ray-binning-limit"),
+              probe: ("probe-finite", "probe-limit", "probe-finite-limit")}
+    for path in (sources / "tight").glob("*.compute.hlsl"):
+        shader = path.name.removesuffix(".compute.hlsl")
+        for folder in ("", *(f"/{guard}/KEY" for guard in guards.get(shader, ()))):
+            variant("tight/KEY" + folder, shader, "tight")
     return names
 
 

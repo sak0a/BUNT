@@ -26,6 +26,9 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::SystemTime;
 
+mod ray_guards;
+mod tight_guards;
+
 fn main() {
     println!("cargo:rerun-if-changed=build.rs");
     // Cargo reads the repository's .cargo/config.toml only when it is started inside it.
@@ -540,9 +543,101 @@ fn lighting_variants(src: &Path, root: &Path) {
             vec!["JAXE_FIXED_PARITY=1", "JAXE_GI_CLEAR=1", "JAXE_AGE_GUARD=1", clear]);
     }
     reads(&out.join("lighting-history"), "lighting-history", temporal, vec![clear]);
+    // JAXE_TIGHT_COMPUTE_SHADERS: each text was compared with one exact program, so it is kept under the hash of
+    // that program: the one in fast-cs, where a Radeon takes it, else the ordinary one.
+    // It names that program's text, and another one in its place stops the build.
+    for hash in tight_texts(src) {
+        let name = format!("{hash}.compute.dxil");
+        let key = |file: &Path| {
+            let base = std::fs::read(file).unwrap_or_else(|e| panic!("{}: {e}", file.display()));
+            blake3::hash(&base).to_hex()[..16].to_owned()
+        };
+        let fast = src.join("fast-cs").join(format!("{hash}.compute.hlsl")).is_file();
+        let pack = if fast { root.join("fast-cs") } else { root.to_owned() };
+        let text = std::fs::read_to_string(src.join("tight").join(format!("{hash}.compute.hlsl"))).expect("tight text");
+        let base = format!("{}{hash}.compute.hlsl", if fast { "fast-cs/" } else { "" });
+        let today = std::fs::read_to_string(src.join(&base)).unwrap_or_else(|e| panic!("{base}: {e}"));
+        tight_guards::names_base(&text, &base, &today)
+            .unwrap_or_else(|e| panic!("shaders/replace/tight/{hash}.compute.hlsl: {e}"));
+        let dest = root.join("tight").join(key(&pack.join(&name)));
+        compile_variant(&compiler, "tight", &hash, &dest, &[]);
+        // The guards of the ray programs, for the tight text as above for today's. The engine takes a tight one
+        // only with the guard it would have today, so a text without them is a fault.
+        let guards: &[(&str, &[&str])] = match hash.as_str() {
+            "6d7fe7745ab9c6d8" => &[
+                ("ray-binning-guard", &["JAXE_RAY_BINNING_GUARD=1"]),
+                ("ray-limit", &["RDNA4_RAY_LIMIT=1"]),
+                ("ray-binning-limit", &["RDNA4_RAY_LIMIT=1", "JAXE_RAY_BINNING_GUARD=1"]),
+            ],
+            "f22a76fcb967ee59" => &[
+                ("probe-finite", &["RDNA4_PROBE_FINITE=1"]),
+                ("probe-limit", &["RDNA4_RAY_LIMIT=1"]),
+                ("probe-finite-limit", &["RDNA4_PROBE_FINITE=1", "RDNA4_RAY_LIMIT=1"]),
+            ],
+            _ => &[],
+        };
+        if guards.is_empty() {
+            continue;
+        }
+        let plain = dest.join(&name);
+        let mut made = vec![("the plain one".to_owned(), std::fs::read(&plain).expect("tight DXIL"))];
+        // And each form keeps what today's with the same guards does to end, by what DXC made of both.
+        let today = pack.join(&name);
+        let ends_as = |today: &Path, tight: &Path, guard: &str| {
+            let ends = |file: &Path| {
+                let read = ray_guards::Guards::read(&listing(&compiler, file));
+                read.unwrap_or_else(|e| panic!("{}: {e}", file.display()))
+            };
+            let there = ends(today);
+            ends(tight).keep(&there).unwrap_or_else(|e| panic!("shaders/replace/tight/{hash}.compute.hlsl, {guard}: {e}"));
+        };
+        ends_as(&today, &plain, "no guard");
+        for (folder, flags) in guards {
+            for flag in *flags {
+                let define = flag.trim_end_matches("=1");
+                assert!(
+                    text.lines().any(|line| line.trim_start().starts_with("#if") && line.contains(define)),
+                    "shaders/replace/tight/{hash}.compute.hlsl has no #ifdef {define}: keep the guard of the base"
+                );
+            }
+            let guarded = dest.join(folder).join(key(&plain));
+            compile_variant(&compiler, "tight", &hash, &guarded, flags);
+            ends_as(&root.join(folder).join(key(&today)).join(&name), &guarded.join(&name), folder);
+            made.push(((*folder).to_owned(), std::fs::read(guarded.join(&name)).expect("guarded tight DXIL")));
+        }
+        tight_guards::all_different(&made).unwrap_or_else(|e| panic!("shaders/replace/tight/{hash}.compute.hlsl: {e}"));
+    }
     if changed {
         std::fs::write(stamp_path, compilers).expect("record Radeon shader compilers");
     }
+}
+
+/// What DXC lists of a compiled file.
+fn listing(dxc: &Path, file: &Path) -> String {
+    let run = Command::new(dxc).arg("-dumpbin").arg(file).output();
+    let run = run.unwrap_or_else(|e| panic!("dxc ({}) did not start: {e}", dxc.display()));
+    assert!(run.status.success(), "{}: {}", file.display(), String::from_utf8_lossy(&run.stderr));
+    String::from_utf8_lossy(&run.stdout).replace("\r\n", "\n")
+}
+
+/// The programs `shaders/replace/tight/` has a text for, in order. None when the folder is empty or missing.
+fn tight_texts(src: &Path) -> Vec<String> {
+    let mut texts: Vec<String> = std::fs::read_dir(src.join("tight"))
+        .into_iter()
+        .flatten()
+        .flatten()
+        .map(|entry| entry.path())
+        .filter(|path| path.extension().is_some_and(|e| e == "hlsl"))
+        .map(|path| {
+            let name = path.file_name().and_then(|n| n.to_str()).unwrap_or_default();
+            name.strip_suffix(".compute.hlsl")
+                .filter(|hash| profile(&format!("{hash}.compute")).is_some())
+                .unwrap_or_else(|| panic!("{}: not named <16 hex digits>.compute.hlsl", path.display()))
+                .to_owned()
+        })
+        .collect();
+    texts.sort();
+    texts
 }
 
 fn replacements_in(sources: &Path, out: &Path) {

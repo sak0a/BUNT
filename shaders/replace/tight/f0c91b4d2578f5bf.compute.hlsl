@@ -1,0 +1,940 @@
+// Base: fast-cs/f0c91b4d2578f5bf.compute.hlsl, BLAKE3 2a63504357f2552f42da37ad6df57ba2c7a6ce6a5fe015af2b7a8441288556ac
+// Ported from victory-bogdy V2.4 (vb-engine/shaders/replace, GPL-3.0-or-later).
+// f0c91b4d2578f5bf, compute: CS_GenerateMaterialMasks. A tighter form of fast-cs/f0c91b4d2578f5bf, for the same views and the
+// same picture, bit for bit. What is different, and why the values stay the same:
+// - The depth of the water above a texel was worked out from three layers (3968, 5248, 2656) and three buffers, and used only as "above 0".
+//   It was max(max(x, 0), 0.0001) where the water mask's bit is set and 0 elsewhere, so the bit itself says it. Those reads are gone.
+// - Only 14 of the 32 kinds of material (LAYERED below) need the layers 3008, 4000 and 5056 and their unpacker; foliage needs 5056. The
+//   other 17 ask for one sign of 3008 in a rare case, and for its colour in another, and read it there. A wave without the 14 skips it all.
+// - The two bits that the half-size mask needs depend on the kind alone. So the four texels of a quad exchange them at once, by quad reads
+//   (AMD's compiler makes two moves of them, and four trips through group memory of WaveReadLaneAt(lane ^ 1)), and no value has to be
+//   carried over that step.
+// - The normal of the wet layer is decoded, and a lobe drawn, only where something is wet, coated or lets light through.
+// - Where both normals written are the same one, it is packed once.
+// - The tile's mask holds one value for a whole group: one lane reads it. The curve of a lobe comes from uniform reads, not from a read
+//   in every lane at a place that differs.
+// - Places in buffers are not held below 2 GiB again and again: a base is a shift below 16 or a place in the heap's view, which ends at
+//   0x7fff0000 (CONSTANTS_REACH in emit/shader.rs), and the offsets here are below 2,600.
+#include "view_heap_layout.hlsli"
+
+cbuffer UserData : register(b0, space0)
+{
+    uint4 ud[2];
+};
+
+ByteAddressBuffer t_tables : register(t252, space1);
+ByteAddressBuffer t_shifts : register(t253, space1);
+
+SamplerState s0 : register(s0, space0);
+
+static const uint NULL_VIEW_SLOT   = NULL_SLOT;
+static const uint SHIFT_MAX_SLOT   = 2097151u;
+static const uint RAW_MAX_OFFSET   = 2147483584u;
+static const uint BASE_MAX         = 0x7fff0000u; // where the heap's view ends (CONSTANTS_REACH)
+static const uint BUF_MAX_INDEX    = 134217727u;
+
+static const uint MAT_FLAGS[32] = {
+    0u, 1u, 4u, 2u, 64u, 16u, 128u, 8u,
+    4096u, 512u, 16384u, 32768u, 98304u, 5u, 32769u, 98305u,
+    3u, 4097u, 12u, 44u, 10u, 1058u, 1570u, 576u,
+    32832u, 33280u, 135168u, 135184u, 262144u, 8224u, 0u, 0u
+};
+// A bit for each kind of material, made from MAT_FLAGS:
+static const uint LAYERED      = 0x207fe086u; // kinds 1, 2, 7, 13 to 22 and 29: flags 1, 4, 8, 1024 or 8192
+static const uint FLAG16       = 0x08000020u; // the others with flag 16: kinds 5 and 27
+static const uint FLAG16_SPEC  = 0x10001818u; // the others that get flag 16 where layer 3008 has w above 0: kinds 3, 4, 11, 12 and 28
+
+uint table_word_at(uint table_dw_base, uint entry_byte_off)
+{
+    return t_tables.Load(table_dw_base + (entry_byte_off >> 3u));
+}
+
+ByteAddressBuffer open_cbv_word(uint w, out uint base_off)
+{
+    bool hi = (w >> 31u) != 0u;
+    base_off = min(select(hi, w << 4u, 0u), BASE_MAX);
+    uint slot = min(select(hi, HEAP_VIEW_SLOT, w), NULL_VIEW_SLOT);
+    ByteAddressBuffer buf = ResourceDescriptorHeap[slot];
+    return buf;
+}
+
+ByteAddressBuffer open_raw_word(uint w, out uint base_off)
+{
+    bool hi = (w >> 31u) != 0u;
+    uint sh = t_shifts.Load(min(w, SHIFT_MAX_SLOT) << 2u);
+    base_off = min(select(hi, w << 4u, sh), BASE_MAX);
+    uint slot = min(select(hi, HEAP_VIEW_SLOT, w), NULL_VIEW_SLOT);
+    ByteAddressBuffer buf = ResourceDescriptorHeap[slot];
+    return buf;
+}
+
+// A place that a lane computes.
+uint raw_off_dyn(uint base_off, uint off)
+{
+    return min(max(off, base_off + off), RAW_MAX_OFFSET);
+}
+
+Texture2D<float4> layer(uint table, uint entry)
+{
+    return ResourceDescriptorHeap[min(table_word_at(table, entry), NULL_VIEW_SLOT)];
+}
+
+// x to the power p as the title has it. Its multiply gives 0 for 0 times anything, so a power of 0 is 1 for x = 0
+// too, where exp2(0 * log2(0)) is NaN on the host.
+float pow_or_one(float x, float p) { return select(p == 0.0f, 1.0f, exp2(p * log2(x))); }
+
+// v at length 1, and 0 for a zero vector, for the same reason.
+float3 normalize_or_zero(float3 v) { return select(dot(v, v) == 0.0f, v, normalize(v)); }
+
+float3 decode_oct_snorm2(float2 e)
+{
+    float nz = 1.0f - abs(e.x) - abs(e.y);
+    float t  = saturate(-nz);
+    float2 xy = e + select(e >= 0.0f, -t, t);
+    return normalize(float3(xy, nz));
+}
+
+float3 decode_oct24(float3 rgb)
+{
+    uint3 n8 = uint3(255.0f * rgb);
+    uint n24 = n8.x | (n8.y << 8u) | (n8.z << 16u);
+    float2 e = mad(0.000488400517f, float2(n24 & 4095u, (n24 >> 12u) & 4095u), -1.0f);
+    return decode_oct_snorm2(e);
+}
+
+float3 encode_oct24(float3 n)
+{
+    float invL1 = 1.0f / (abs(n.x) + abs(n.y) + abs(n.z));
+    float2 p = n.xy * invL1;
+    float t  = saturate(-n.z * invL1);
+    float2 o = p + select(p >= 0.0f, t, -t);
+    uint2 u  = uint2(mad(2047.5f, o, 2047.5f));
+    uint p24 = (u.y << 12u) | u.x;
+    return float3(p24 & 255u, (p24 >> 8u) & 255u, (p24 >> 16u) & 255u) * 0.00392156886f;
+}
+
+void build_onb(float3 n, out float s, out float b1x, out float b2x, out float b2y)
+{
+    s = (n.z >= 0.0f) ? 1.0f : -1.0f;
+    float inv = 1.0f / (s + n.z);
+    b1x = mad((s * n.x) * n.x, inv, -1.0f);
+    b2x = (inv * n.y) * n.x;
+    b2y = mad(inv * n.y, n.y, -s);
+}
+
+float3 rot_onb_1bit(float3 n, float v, bool swapBit)
+{
+    float s, b1x, b2x, b2y;
+    build_onb(n, s, b1x, b2x, b2y);
+    float a  = 0.707106769f * v;
+    float b  = sqrt(mad(-a, a, 1.0f));
+    float c0 = swapBit ? b : a;
+    float c1 = swapBit ? a : b;
+    return float3(
+        mad(b2x, c1, b1x * c0),
+        mad(b2y, c1, (c0 * s) * b2x),
+        mad(c1, n.y, c0 * (s * n.x)));
+}
+
+float3 ts_hemi_oct_to_world(float3 n, float2 g)
+{
+    float s, b1x, b2x, b2y;
+    build_onb(n, s, b1x, b2x, b2y);
+    float2 uv = mad(g, 2.0f, -1.0f);
+    float x = (uv.x + uv.y) * 0.5f;
+    float y = (uv.x - uv.y) * 0.5f;
+    float z = 1.0f - abs(x) - abs(y);
+    float3 ts = normalize(float3(x, y, z));
+    return float3(
+        mad(b1x, ts.x, mad(b2x, ts.y, ts.z * n.x)),
+        mad(ts.x * s, b2x, mad(b2y, ts.y, ts.z * n.y)),
+        mad(ts.z, n.z, mad(ts.x, s * n.x, ts.y * n.y)));
+}
+
+void unpack_1bit_coat(float v, out float coatW, out float coatF0)
+{
+    uint q1 = (uint)mad(1.99218738f, v, 0.00392156886f);
+    coatW  = saturate(2.00787401f * mad(-0.501960814f, (float)q1, v));
+    coatF0 = (q1 != 0u) ? 0.0799999982f : 0.0399999991f;
+}
+
+float decode_srgb5(uint c)
+{
+    float cf = (float)c;
+    float x  = 0.0322580636f * cf;
+    return (x > 0.0404499993f)
+        ? exp2(2.4000001f * log2(mad(cf, 0.0305763651f, 0.0521327034f)))
+        : (0.00249675405f * cf);
+}
+
+float3 decode_rgb555_srgb(uint p16)
+{
+    return float3(
+        decode_srgb5(p16 & 31u),
+        decode_srgb5((p16 >> 5u) & 31u),
+        decode_srgb5((p16 >> 10u) & 31u));
+}
+
+float eval_ign(float2 coord, float frameF)
+{
+    float2 p = mad(5.58823776f, frameF, coord);
+    return frac(52.9829178f * frac(mad(0.0671105608f, p.x, 0.00583714992f * p.y)));
+}
+
+bool eval_planar_frustum(
+    ByteAddressBuffer envBuf, uint envBase,
+    float farPlane, float nearPlane, float depth, float3 ray)
+{
+    if (asfloat(envBuf.Load(envBase + 352u)) != 1.0f)
+    {
+        return false;
+    }
+    float linZ = (farPlane * nearPlane) / mad(farPlane - nearPlane, depth, nearPlane);
+    float3 pos = ray * linZ;
+
+    float3 p0n = asfloat(envBuf.Load3(envBase + 524u));
+    float  p0d = asfloat(envBuf.Load(envBase + 540u));
+    if (abs(dot(pos, p0n) + p0d) > 0.100000001f)
+    {
+        return false;
+    }
+
+    [unroll]
+    for (uint i = 0u; i < 4u; ++i)
+    {
+        float4 pl = asfloat(envBuf.Load4(envBase + 756u + i * 16u));
+        if (dot(pos, pl.xyz) + pl.w <= 0.0f)
+        {
+            return false;
+        }
+    }
+    return true;
+}
+
+[WaveSize(32)]
+[numthreads(64, 1, 1)]
+void main(uint3 gid : SV_GroupID, uint tid : SV_GroupIndex)
+{
+    const uint t0Base = (ud[1].x >> 5u) << 2u;
+    const uint t1Base = (ud[1].y >> 5u) << 2u;
+
+    // 8x8 Morton Z-order decode: every 4 contiguous lanes (4k..4k+3) form one 2x2 pixel quad.
+    const uint localX = (tid & 1u) | ((tid >> 1u) & 2u) | ((tid >> 2u) & 4u);
+    const uint localY = ((tid >> 1u) & 1u) | ((tid >> 2u) & 2u) | ((tid >> 3u) & 4u);
+    const uint2 pix = (gid.xy << 3u) + uint2(localX, localY);
+
+    const uint4 tab1_0 = t_tables.Load4(t1Base);        // +0 camBuf, +32 outHalfQuad, +64 outMatClass, +96 outSpecNR
+    const uint4 tab1_1 = t_tables.Load4(t1Base + 16u);  // +128 outClr128, +160 outDiffNR, +192 outGiFlags, +224 outClr224
+    const uint2 tab0_depthPair = t_tables.Load2(t0Base + 436u); // +3488 gb1, +3520 depthTex
+    const uint2 tab0_cbPair    = t_tables.Load2(t0Base + 708u); // +5664 cbTile, +5696 cb5696
+
+    Texture2D<float4> depthTex = ResourceDescriptorHeap[min(tab0_depthPair.y, NULL_VIEW_SLOT)];
+    float depth = depthTex.Load(int3(pix, 0)).x;
+
+    uint cbTileBase;
+    ByteAddressBuffer cbTile = open_cbv_word(tab0_cbPair.x, cbTileBase);
+    uint tileWord = 0u;
+    if (cbTile.Load(cbTileBase + 2520u) != 0u) // +2512 .z
+    {
+        // One texel for 16x16 pixels, so the same one for the whole group.
+        if (WaveIsFirstLane()) { tileWord = asuint(layer(t0Base, 1664u).Load(int3(gid.xy >> 1u, 0)).x); }
+        tileWord = WaveReadLaneFirst(tileWord);
+    }
+
+    uint camBase;
+    ByteAddressBuffer camBuf = open_raw_word(tab1_0.x, camBase);
+    const float4 cam68 = asfloat(camBuf.Load4(camBase + 68u)); // .xy = vpWH, .zw = invWH
+    RWTexture2D<float4> outMatClass = ResourceDescriptorHeap[min(tab1_0.z, NULL_VIEW_SLOT)];
+    RWTexture2D<float4> outGiFlags  = ResourceDescriptorHeap[min(tab1_1.z, NULL_VIEW_SLOT)];
+
+    const bool active = (depth != 0.0f) & (tileWord == 0u);
+    if (!active)
+    {
+        uint2 clampedPix = uint2(min(float2(pix), cam68.xy - 1.0f));
+        outMatClass[pix] = 1.0f;
+        RWTexture2D<float4> outClr224 = ResourceDescriptorHeap[min(tab1_1.w, NULL_VIEW_SLOT)];
+        RWTexture2D<float4> outClr128 = ResourceDescriptorHeap[min(tab1_1.x, NULL_VIEW_SLOT)];
+        outClr224[clampedPix] = 0.0f;
+        outClr128[clampedPix] = 0.0f;
+        outGiFlags[pix] = 0.0f;
+    }
+
+    if (!WaveActiveAnyTrue(active))
+    {
+        return;
+    }
+
+    const uint3 tab0_bufs = t_tables.Load3(t0Base + 88u);  // +704 matBuf, +736 unused, +768 envBuf
+    const uint3 tab0_5504 = t_tables.Load3(t0Base + 688u); // +5504 cb5504, +5536 unused, +5568 cb5568
+    uint matBase, envBase, cb5504Base, cb5696Base;
+    ByteAddressBuffer matBuf = open_raw_word(tab0_bufs.x, matBase);
+    ByteAddressBuffer envBuf = open_raw_word(tab0_bufs.z, envBase);
+    ByteAddressBuffer cb5504 = open_cbv_word(tab0_5504.x, cb5504Base);
+    ByteAddressBuffer cb5696 = open_cbv_word(tab0_cbPair.y, cb5696Base);
+
+    // What every kind of texel needs, read at one go; texels without depth take part and their values are not used.
+    const uint2 maskDim = envBuf.Load2(envBase + 900u);
+    const uint2 maskCoord = uint2(min(maskDim.x - 1u, pix.x), min(maskDim.y - 1u, pix.y >> 4u));
+    Texture2D<float4> gb1Tex = ResourceDescriptorHeap[min(tab0_depthPair.x, NULL_VIEW_SLOT)];
+    const float4 gb0     = layer(t0Base, 2336u).Load(int3(pix, 0));
+    const float4 gb1     = gb1Tex.Load(int3(pix, 0));
+    const float4 gbNorm  = layer(t0Base, 4672u).Load(int3(pix, 0));
+    const uint   gbMetaY = asuint(layer(t0Base, 1728u).Load(int3(pix, 0)).y);
+    const uint waterWord = asuint(layer(t0Base, 1952u).Load(int3(maskCoord, 0)).x);
+
+    const uint matId = ((uint)(255.0f * gb0.w)) & 31u;
+    const bool eyeKind = (matId - 21u) < 2u; // flag 1024 (kinds 21, 22)
+
+    // The half-size mask: flags 128 (kind 6) and 1024 of the four texels of a quad (lanes 4k..4k+3).
+    {
+        uint qShift = ((pix.x & 1u) << 1u) | ((pix.y & 1u) << 2u);
+        uint q = active ? (((matId == 6u ? 2u : 0u) | (eyeKind ? 1u : 0u)) ^ 1u) << qShift : 0u;
+        q |= (active & ((gbMetaY & 3u) == 1u)) ? 256u : 0u;
+        q |= QuadReadAcrossX(q);
+        q |= QuadReadAcrossY(q);
+        if ((q > 255u) & (((pix.x | pix.y) & 1u) == 0u))
+        {
+            RWTexture2D<float4> outHalfQuad = ResourceDescriptorHeap[min(tab1_0.y, NULL_VIEW_SLOT)];
+            outHalfQuad[pix >> 1u] = asfloat(q & 255u);
+        }
+    }
+
+    if (!active)
+    {
+        return;
+    }
+
+    float wetThresh = f16tof32(matBuf.Load(matBase + 504u) >> 16u);
+    float wetScale = 1.0f / (0.503921568f - wetThresh);
+    wetScale = select(isinf(wetScale), abs(wetScale), wetScale);
+    const float wetRaw = 1.0f - gb1.w;
+    const float wetMask = saturate(wetScale * wetRaw);
+    const bool waterMaskBit = (waterWord & (1u << (pix.y & 15u))) != 0u;
+
+    // Water/environment classification mask & outMatClass write.
+    const uint flags5696 = cb5696.Load(cb5696Base + 60u); // +48 .w
+    uint matClass = matId;
+    if ((flags5696 & 2u) != 0u)
+    {
+        float2 env1608 = asfloat(envBuf.Load2(envBase + 1608u));
+        bool envFlag = (env1608.x < 0.999000013f) | (env1608.y > 0.00100000005f);
+        uint addOff = select(waterMaskBit, 60u,
+            select((wetMask > 0.0f) | eyeKind, 30u,
+            select(envFlag, 90u, 0u)));
+        matClass = matId + addOff;
+    }
+    outMatClass[pix] = (float)(matClass & 255u) * 1.52590219e-05f;
+
+    // The ray through the pixel.
+    const float4 cam16 = asfloat(camBuf.Load4(camBase + 16u));
+    const float4 cam32 = asfloat(camBuf.Load4(camBase + 32u));
+    const float3 cam48 = asfloat(camBuf.Load3(camBase + 48u)); // .x = r2z, .y = nearPlane, .z = farPlane (56)
+    const float2 pCenter = float2(pix) + 0.5f;
+    const float2 ndc = float2(
+        mad(2.0f * pCenter.x, cam68.z, -1.0f),
+        mad(-2.0f * pCenter.y, cam68.w, 1.0f));
+    const float3 ray = float3(
+        mad(cam16.x, ndc.x, mad(ndc.y, cam16.y, cam16.z)),
+        mad(cam16.w, ndc.x, mad(ndc.y, cam32.x, cam32.y)),
+        mad(cam32.z, ndc.x, mad(ndc.y, cam32.w, cam48.x)));
+    const float3 V = -normalize(ray);
+
+    const bool gbufBit3 = ((gbMetaY >> 3u) & 1u) != 0u;
+    const uint gbufType = gbMetaY & 7u;
+    const bool isType2  = (gbufType == 2u);
+    const float roughBias = asfloat(cb5504.Load(cb5504Base + 416u));
+    const float3 N = decode_oct24(gbNorm.yzw);
+
+    // What all kinds have.
+    uint   flags2 = 0u;         // stays 0 for the kinds that are neither layered nor foliage
+    float3 specN = N;
+    bool   oneNormal = true;    // both normals written are specN
+    float  rMainOrCar;
+    float  wetRaw_out = wetRaw;
+    float  wetEff = wetMask;
+    bool   hasCoat = false;
+    bool   hasSss = false;
+    // What only layered kinds (and foliage) have, and only they ask for. The others never read these, so they get no value there.
+    float3 Ndiff;               // kinds 6, 21, 22, 29 (elsewhere N)
+    float3 Nother;              // the coat's normal; that of the wet layer for kinds 21, 22, 29 (which have no coat)
+    float3 Tvec;                // flag 4
+    float3 baseColor;
+    float3 sssEff;              // flag 8
+    uint   sssBit15;            // flags 4 and 8
+    float  auxInvY, coatWEff, coatF0Eff, anisoClamped, rSss, rCoat, rWet;
+
+    const bool layered = ((LAYERED >> matId) & 1u) != 0u;
+    const float3 env1588 = asfloat(envBuf.Load3(envBase + 1588u));
+    const float rough0 = 1.0f - gbNorm.x;
+    const float rough0Sat = saturate(roughBias + rough0);
+    const float rough0Env = lerp(saturate(env1588.x + rough0Sat), env1588.y, env1588.z);
+    [branch]
+    if (layered)
+    {
+        const uint matFlags = MAT_FLAGS[matId];
+        const float4 gbSpec = layer(t0Base, 3008u).Load(int3(pix, 0));
+        const float4 gbAux  = layer(t0Base, 4000u).Load(int3(pix, 0));
+        const float4 gbExt  = layer(t0Base, 5056u).Load(int3(pix, 0));
+        uint cb5568Base;
+        ByteAddressBuffer cb5568 = open_cbv_word(tab0_5504.z, cb5568Base);
+
+        // Stored as sqrt(1 - sqrt(1 - F)), as the decal resolve c4183d3cbee28e8e writes it.
+        float3 specSq  = gbSpec.xyz * gbSpec.xyz;
+        float3 baseAlb = specSq * (2.0f - specSq);
+        auxInvY = 1.0f - gbAux.y;
+
+        uint   flags        = matFlags;
+        baseColor           = baseAlb;
+        float  rough        = rough0;
+        float3 Nbase        = N;
+        float3 Ncoat        = N;
+        float3 Nwet         = float3(0.0f, 0.0f, 0.0f);
+        Ndiff               = N;
+        Tvec                = float3(0.0f, 0.0f, 0.0f);
+        sssBit15            = 0u;
+        rSss                = 0.0f;
+        rWet                = 0.0f;
+        float  coatRough    = 0.0f;
+        float  aniso        = 0.0f;
+        uint   anisoSignBit = 0u;
+        float  coatW        = 0.0f;
+        float  coatF0       = 0.0399999991f;
+        float  sssRough     = 0.0f;
+        float  carRough     = 0.0f;
+        float3 sssRgb       = float3(0.0f, 0.0f, 0.0f);
+
+        if (((0x86u >> matId) & 1u) != 0u)
+        {
+            // Kinds 1, 2 and 7.
+            if ((matFlags & 1u) != 0u)
+            {
+                // Clearcoat (matId 1).
+                Ncoat = decode_oct24(gbExt.yzw);
+                unpack_1bit_coat(gbSpec.w, coatW, coatF0);
+                coatRough = gbExt.x;
+            }
+            else if (gbSpec.w > 0.0f)
+            {
+                flags |= 16u;
+            }
+            if ((flags & 4u) != 0u)
+            {
+                // Anisotropic (matId 2).
+                uint q1 = (uint)mad(1.99218738f, gbExt.y, 0.00392156886f);
+                aniso = mad(saturate(2.00787401f * mad(-0.501960814f, (float)q1, gbExt.y)), 2.0f, -1.0f);
+                Tvec  = rot_onb_1bit(N, gbExt.x, (q1 & 1u) != 0u);
+            }
+            if ((flags & 8u) != 0u)
+            {
+                // SSS (matId 7).
+                sssRgb   = gbExt.xyz;
+                sssRough = gbExt.w;
+            }
+        }
+        else if ((matFlags & 9216u) != 0u)
+        {
+            // Eye / wet-decal / car-paint paths (matId 21, 22, 29).
+            uint aux16 = ((uint)(255.0f * gbAux.z)) | (((uint)(255.0f * gbAux.w)) << 8u);
+            Nwet      = decode_oct24(gb1.xyz);
+            oneNormal = false;
+            uint pixIdx = (uint)mad(cam68.x, (float)pix.y, (float)pix.x);
+            Buffer<float4> bitBuf = ResourceDescriptorHeap[min(table_word_at(t0Base, 416u), NULL_VIEW_SLOT)];
+            uint pixBit = asuint(bitBuf[min(pixIdx >> 5u, BUF_MAX_INDEX)].x) & (1u << (pixIdx & 31u));
+
+            uint blendFlag = 0u;
+            float blendWetW = 0.0f;
+            float irisMask = 0.0f;
+
+            if ((matFlags & 8192u) == 0u)
+            {
+                // Eye / iris (matId 21, 22: bit 10 set).
+                uint extR = (uint)(255.0f * gbExt.x);
+                uint extG = (uint)(255.0f * gbExt.y);
+                uint auxR = (uint)(255.0f * gbAux.x);
+                uint eyeIdx = ((extG << 8u) & 1792u) | extR;
+                blendFlag = (auxR >> 6u) & 1u;
+                irisMask  = ((extG & 8u) == 0u) ? gbExt.z : 0.0f;
+                auxInvY   = 1.0f - gbSpec.w;
+                blendWetW = wetRaw;
+
+                float3 eyeT = float3(1.0f, 0.0f, 0.0f);
+                float3 eyeB = float3(0.0f, 1.0f, 0.0f);
+                float3 eyeN = float3(0.0f, 0.0f, 1.0f);
+                float3 Neye = N;
+
+                float4 cb48 = asfloat(cb5568.Load4(cb5568Base + 48u));
+                if (eyeIdx != 2047u)
+                {
+                    uint eyeBase;
+                    ByteAddressBuffer eyeBuf = open_raw_word(table_word_at(t0Base, 992u), eyeBase);
+                    uint eOff = eyeIdx * 32u;
+                    float3 eye0 = asfloat(eyeBuf.Load3(raw_off_dyn(eyeBase, eOff)));
+                    float3 eye1 = asfloat(eyeBuf.Load3(raw_off_dyn(eyeBase, eOff + 12u)));
+                    eyeN = eye1;
+                    eyeT = normalize_or_zero(eye0 - eye1 * dot(eye0, eye1));
+                    eyeB = normalize_or_zero(cross(eye0, eye1));
+
+                    if (gbExt.z < 1.0f)
+                    {
+                        Texture2D<float4> eyeMicroTex = ResourceDescriptorHeap[min(table_word_at(t0Base, 1472u), NULL_VIEW_SLOT)];
+                        float2 s = mad(eyeMicroTex.SampleLevel(s0, gbSpec.yz * cb48.w, 0.0f).xy, 2.0f, -1.0f);
+                        float3 perturb = (cb48.z * s.x) * eyeT + (cb48.z * s.y) * eyeB;
+                        Neye = normalize(mad(perturb, 1.0f - gbExt.z, N));
+                    }
+                }
+
+                Nwet       = normalize(lerp(Neye, Nwet, wetRaw));
+                wetRaw_out = lerp(cb48.x, cb48.y, wetRaw);
+                coatW      = 1.0f;
+                coatRough  = rough0;
+                Ncoat      = Neye;
+
+                if ((irisMask > 0.0196078438f) & (eyeIdx != 2047u))
+                {
+                    float4 cb64 = asfloat(cb5568.Load4(cb5568Base + 64u));
+                    float3 cb80 = asfloat(cb5568.Load3(cb5568Base + 80u));
+                    float2 dir2 = mad(gbSpec.yz, 2.0f, -1.0f);
+                    float3 radial = normalize(eyeT * dir2.x + eyeB * dir2.y);
+                    float rPow = pow_or_one(saturate(cb80.x * length(dir2)), cb80.z);
+                    float3 w = cb80.y * (-radial - eyeN);
+                    float3 irisN = normalize(mad(-rPow, w, w + eyeN));
+                    float3 blendedN = normalize(lerp(N, irisN, irisMask));
+                    float3 negRad = -radial;
+                    Tvec   = normalize(negRad - irisN * dot(negRad, irisN));
+                    flags  = matFlags | 2053u;
+                    rough  = cb64.x;
+                    aniso  = cb64.y;
+                    Nbase  = blendedN;
+                    Ndiff  = blendedN;
+
+                    // Bit 11 (2048) is set -> apply L2478 iris albedo tint.
+                    float lum = dot(gb0.xyz, float3(0.212500006f, 0.715399981f, 0.0720999986f));
+                    float lumMask = saturate(333.333344f * (lum - 0.00200000009f));
+                    baseColor = lerp(baseAlb.rrr, gb0.xyz, cb64.z * irisMask) * lumMask;
+                }
+                else
+                {
+                    flags     = matFlags | 1u;
+                    Nbase     = Neye;
+                    Ndiff     = N;
+                    baseColor = baseAlb.rrr;
+                }
+            }
+            else
+            {
+                // Car / bit 13 path (matId 29).
+                uint extRBit7 = ((uint)(255.0f * gbExt.x)) & 128u;
+                blendFlag = ((extRBit7 | pixBit) != 0u) ? ((((uint)(255.0f * gbAux.x)) >> 6u) & 1u) : 0u;
+
+                float carLerp = 0.0f;
+                if (((gbMetaY & 3u) == 1u) & (aux16 != 65535u))
+                {
+                    uint b0Base, b1Base, b2Base;
+                    ByteAddressBuffer b0 = open_raw_word(table_word_at(t0Base, 1344u), b0Base);
+                    uint w0 = b0.Load(raw_off_dyn(b0Base, aux16 * 48u + 28u)) >> 16u;
+                    ByteAddressBuffer b1 = open_raw_word(table_word_at(t0Base, 64u), b1Base);
+                    uint w1 = b1.Load(min(b1Base + (w0 * 416u + 356u), RAW_MAX_OFFSET));
+                    ByteAddressBuffer b2 = open_raw_word(table_word_at(t0Base, 480u), b2Base);
+                    carLerp = asfloat(b2.Load(raw_off_dyn(b2Base, w1 * 60u + 52u)));
+                }
+
+                carRough = lerp(rough0, gbExt.y, carLerp);
+                auxInvY  = 1.0f - gbSpec.w;
+                flags    = matFlags | 16u;
+
+                if (pixBit != 0u)
+                {
+                    float cb48y = asfloat(cb5568.Load(cb5568Base + 52u));
+                    wetRaw_out = cb48y * wetRaw;
+                    Nwet       = normalize(lerp(N, Nwet, wetRaw));
+                    blendWetW  = wetRaw;
+                }
+            }
+
+            if ((((flags & 1024u) | pixBit) != 0u) & (blendFlag != 0u))
+            {
+                Nbase = normalize(lerp(Nbase, Nwet, blendWetW));
+                Ndiff = normalize(lerp(Ndiff, Nwet, blendWetW));
+            }
+        }
+        else if ((matFlags & 5u) == 5u)
+        {
+            // Anisotropic + clearcoat (matId 13).
+            uint q2 = (uint)mad(3.98437476f, gbExt.x, 0.00392156886f);
+            float rem2 = saturate(4.04761887f * mad(-0.250980407f, (float)q2, gbExt.x));
+            anisoSignBit = (q2 >> 1u) & 1u;
+            Tvec      = rot_onb_1bit(N, rem2, (q2 & 1u) != 0u);
+            Ncoat     = ts_hemi_oct_to_world(N, gbExt.zw);
+            unpack_1bit_coat(gbSpec.w, coatW, coatF0);
+            coatRough = gbExt.y;
+            aniso     = 0.800000012f;
+        }
+        else if ((matFlags & 32769u) == 32769u)
+        {
+            // Clearcoat + weave/flake (matId 14, 15).
+            if ((matFlags & 65536u) == 0u)
+            {
+                // matId 14 (tangent is dead since bit 2 == 0).
+                unpack_1bit_coat(gbSpec.w, coatW, coatF0);
+                coatRough = gbExt.w;
+            }
+            else
+            {
+                // matId 15.
+                uint u8 = (uint)(255.0f * gbSpec.w);
+                coatW     = (float)(u8 & 15u) * 0.0666666701f;
+                coatRough = (float)((u8 >> 4u) & 15u) * 0.0666666701f;
+                Ncoat     = ts_hemi_oct_to_world(N, gbExt.zw);
+                coatF0    = (((uint)(255.0f * gbExt.y)) != 0u) ? 0.0799999982f : 0.0399999991f;
+            }
+        }
+        else if ((matFlags & 3u) == 3u)
+        {
+            // Skin/fabric + clearcoat (matId 16).
+            Ncoat = ts_hemi_oct_to_world(N, gbExt.zw);
+            uint u8 = (uint)(255.0f * gbSpec.w);
+            coatW     = (float)(u8 & 15u) * 0.0666666701f;
+            coatRough = (float)((u8 >> 4u) & 15u) * 0.0666666701f;
+            uint q1   = (uint)mad(1.99218738f, gbExt.y, 0.00392156886f);
+            coatF0    = (q1 != 0u) ? 0.0799999982f : 0.0399999991f;
+        }
+        else if ((matFlags & 4097u) == 4097u)
+        {
+            // Dual-lobe clearcoat (matId 17).
+            Ncoat     = ts_hemi_oct_to_world(N, gbExt.zw);
+            unpack_1bit_coat(gbSpec.w, coatW, coatF0);
+            coatRough = gbExt.y;
+        }
+        else if ((matFlags & 12u) == 12u)
+        {
+            // Anisotropic + SSS (matId 18, 19).
+            uint q1 = (uint)mad(1.99218738f, gbExt.y, 0.00392156886f);
+            aniso = mad(saturate(2.00787401f * mad(-0.501960814f, (float)q1, gbExt.y)), 2.0f, -1.0f);
+            Tvec  = rot_onb_1bit(N, gbExt.x, (q1 & 1u) != 0u);
+            uint p16 = (((uint)(255.0f * gbExt.w)) << 8u) + (uint)(255.0f * gbExt.z);
+            sssRgb   = decode_rgb555_srgb(p16);
+            sssBit15 = (p16 > 32767u) ? 1u : 0u;
+            if ((matFlags & 32u) == 0u)
+            {
+                sssRough = asfloat(matBuf.Load(matBase + 316u));
+            }
+            else
+            {
+                sssRough  = gbSpec.y;
+                baseColor = baseAlb.rrr;
+            }
+            if (gbSpec.w > 0.0f)
+            {
+                flags |= 16u;
+            }
+        }
+        else if ((matFlags & 10u) == 10u)
+        {
+            // SSS cloth/skin (matId 20).
+            sssRgb = sqrt(gb0.xyz) * gbExt.w;
+            if (gbSpec.w > 0.0f)
+            {
+                flags |= 16u;
+            }
+        }
+
+        // Roughness, wetness and coat of the layered kinds.
+        float r0 = saturate(roughBias + rough);
+        float r1 = saturate(roughBias + coatRough);
+        float wetMask2 = saturate(wetScale * wetRaw_out);
+        float anisoSigned = (anisoSignBit != 0u) ? -aniso : aniso;
+        anisoClamped = clamp(anisoSigned, -0.949999988f, 0.949999988f) * auxInvY;
+
+        bool hasBit10 = ((flags >> 10u) & 1u) != 0u;
+        bool hasBit3  = ((flags >> 3u) & 1u) != 0u;
+        bool hasBit0  = (flags & 1u) != 0u;
+
+        wetEff = hasBit10 ? (wetMask2 * auxInvY) : wetMask2;
+        sssEff = hasBit3 ? (sssRgb * auxInvY) : float3(1.0f, 1.0f, 1.0f);
+        if (!waterMaskBit && hasBit3)
+        {
+            sssEff *= (1.0f - wetEff);
+        }
+        coatWEff  = hasBit0 ? (coatW * auxInvY) : 0.0f;
+        coatF0Eff = hasBit0 ? coatF0 : 0.0399999991f;
+
+        flags2 = ((auxInvY < 1.0f) && hasBit10) ? (flags & 522239u) : flags;
+        float carRoughEff = (((flags >> 13u) & 1u) != 0u) ? carRough : 0.0f;
+
+        float rBase = r0;
+        if ((flags2 & 8u) == 0u)
+        {
+            if ((flags2 & 9344u) == 0u)
+            {
+                rBase = rough0Env; // (only the kinds 21 and 22 change rough)
+            }
+        }
+        else
+        {
+            float rOther;
+            if (((flags2 >> 1u) & 1u) != 0u)
+            {
+                rSss   = asfloat(matBuf.Load(matBase + 312u));
+                rOther = r0;
+            }
+            else
+            {
+                rSss   = r0;
+                rOther = sssRough;
+            }
+            if (!waterMaskBit)
+            {
+                uint  p448 = matBuf.Load(matBase + 448u);
+                float p428 = asfloat(matBuf.Load(matBase + 428u));
+                float lo   = f16tof32(p448);
+                float hi   = f16tof32(p448 >> 16u);
+                float inv  = 1.0f / (hi - lo);
+                inv = select(isinf(inv), abs(inv), inv);
+                float t = saturate(inv * (wetEff - lo));
+                rOther  = 1.0f - min(0.899999976f, mad(p428, t, 1.0f - rOther));
+            }
+            rBase = lerp(rSss, rOther, auxInvY);
+            hasSss = any(sssEff > 0.0f);
+        }
+
+        float rMain = hasBit0 ? lerp(rBase, max(rBase, r1), coatWEff) : rBase;
+        rCoat = hasBit0 ? r1 : 0.0f;
+        rMainOrCar = (((flags2 >> 13u) & 1u) != 0u) ? carRoughEff : rMain;
+
+        hasCoat = ((flags2 & 1025u) == 1u) & (coatWEff > 0.0f);
+        specN   = Nbase;
+        Nother  = ((flags2 & 9216u) != 0u) ? Nwet : Ncoat;
+
+        // The wet layer of a car; that of the others is below.
+        if ((flags2 & 8192u) != 0u)
+        {
+            float c16w = asfloat(cb5568.Load(cb5568Base + 28u));
+            float c32x = asfloat(cb5568.Load(cb5568Base + 32u));
+            float cw = c32x * wetEff;
+            rWet = lerp(rMain, c16w, saturate(cw * cw));
+        }
+    }
+    else
+    {
+        rMainOrCar = (matId == 10u) ? 0.0f : rough0Env; // kind 10: flag 16384
+        if (matId == 6u)
+        {
+            // Foliage and hair cards. They always take the traced reflection, so nobody asks for their colour.
+            const float4 gbExt = layer(t0Base, 5056u).Load(int3(pix, 0));
+            float3 Nfuzz = decode_oct_snorm2(mad(gbExt.zw, 2.0f, -1.0f));
+            Ndiff        = (gbufType == 5u) ? normalize(mad(0.99000001f, N, Nfuzz)) : Nfuzz;
+            oneNormal    = false;
+            rMainOrCar   = rough0Sat;
+            rWet         = mad(-0.399999976f, wetEff, 1.0f);
+            flags2       = 128u;
+        }
+    }
+
+    // The lobe of the reflection: 0 the base, 1 what light goes through, 2 the coat, 3 the wet layer.
+    uint lobe0 = 0u;
+    bool hasSecLobe = false;
+    const bool hasWet = (wetEff > 0.0f);
+    float specRough0 = saturate(roughBias + rMainOrCar);
+    float specRoughAdj = specRough0;
+    [branch]
+    if (hasWet | hasCoat | hasSss)
+    {
+        uint frame1520 = envBuf.Load(envBase + 1520u);
+        float ignLobe = eval_ign(float2(pix), (float)((frame1520 + 18u) & 63u));
+
+        bool wetPick = hasWet & ((ignLobe < saturate(5.0f * wetEff)) | ((flags2 & 1024u) != 0u));
+        int  lobeSec = select(wetPick, select(isType2, 3, 0), -1);
+        uint lobePri = select(wetPick, select(isType2, 0u, 3u), 0u);
+        bool coatPick = hasCoat & (ignLobe < saturate(coatWEff + coatWEff));
+        bool wetT2 = hasWet & isType2;
+        lobePri = select(coatPick, select(wetT2, 3u, select(lobeSec == -1, 2u, lobePri)), lobePri);
+        lobeSec = select(coatPick, select(wetT2, 2, select(lobeSec == -1, 0, 2)), lobeSec);
+        lobe0      = select(hasSss & (lobeSec == -1), 1u, lobePri);
+        hasSecLobe = (lobeSec != -1) | hasSss;
+
+        if ((flags2 & 9344u) == 0u)
+        {
+            rWet = mad(rMainOrCar, -(wetEff * wetEff), rMainOrCar);
+        }
+        float specR = select(lobe0 == 1u, rSss, select(lobe0 == 2u, rCoat, select(lobe0 == 3u, rWet, rMainOrCar)));
+        specRough0 = saturate(roughBias + specR);
+        specRoughAdj = select((lobe0 == 3u) & (wetRaw_out < 0.5f),
+            saturate(0.909090877f * (specRough0 + 0.100000001f)),
+            specRough0);
+
+        [branch]
+        if (lobe0 > 1u)
+        {
+            specN = Nother;
+            if ((lobe0 == 3u) & ((flags2 & 9216u) == 0u))
+            {
+                specN = decode_oct24(gb1.xyz);
+            }
+            oneNormal = false;
+        }
+    }
+
+    // Unified RT reflection acceptance test (replaces 3x frustum + 8x stochastic blocks in L3419..L4242).
+    bool rtFlag = true;
+    if (cb5504.Load(cb5504Base + 508u) != 0u) // +496 .w
+    {
+        if ((flags2 & 1024u) != 0u)
+        {
+            rtFlag = false;
+        }
+        else if (((flags2 & 128u) == 0u) & (lobe0 != 1u))
+        {
+            uint rtFilterMode = cb5504.Load(cb5504Base + 696u); // +688 .z
+            bool needEval = true;
+            if (rtFilterMode != 0u)
+            {
+                bool flag16 = ((flags2 & 16u) != 0u) | (((FLAG16 >> matId) & 1u) != 0u);
+                if ((gbufType == 4u) & (((FLAG16_SPEC >> matId) & 1u) != 0u))
+                {
+                    flag16 = layer(t0Base, 3008u).Load(int3(pix, 0)).w > 0.0f;
+                }
+                if ((gbufType == 3u) | ((gbufType == 4u) & flag16 & (specRoughAdj > 0.0f)))
+                {
+                    needEval = false;
+                }
+                else if (waterMaskBit)
+                {
+                    uint w2 = asuint(layer(t0Base, 4064u).Load(int3(maskCoord, 0)).x);
+                    if ((w2 & (1u << (pix.y & 15u))) == 0u)
+                    {
+                        needEval = false;
+                    }
+                }
+            }
+
+            if (needEval)
+            {
+                if (!((gbufType == 6u) && eval_planar_frustum(envBuf, envBase, cam48.z, cam48.y, depth, ray)))
+                {
+                    float4 cb736 = asfloat(cb5504.Load4(cb5504Base + 736u));
+                    float4 dryCurve = asfloat(cb5504.Load4(cb5504Base + 304u));
+                    float4 cb256 = asfloat(cb5504.Load4(cb5504Base + 256u));
+                    uint frameIdx5504 = cb5504.Load(cb5504Base + 384u);
+                    float2 rc = isType2 ? cb736.zw : cb736.xy;
+                    float roughCurve = saturate(mad(rc.x, specRoughAdj, rc.y));
+                    float ign = eval_ign(pCenter, (float)((frameIdx5504 & 7u) + 4u));
+                    float ndv = dot(V, specN);
+                    float2 sc = gbufBit3 ? dryCurve.xy : dryCurve.zw;
+                    [branch]
+                    if (lobe0 == 3u)
+                    {
+                        float4 wetCurve = asfloat(cb5504.Load4(cb5504Base + 192u));
+                        sc = gbufBit3 ? wetCurve.xy : wetCurve.zw;
+                    }
+                    float2 c2 = gbufBit3 ? cb256.xy   : cb256.zw;
+                    float t1 = saturate(mad(ndv + specRoughAdj, sc.x, sc.y)) * roughCurve;
+                    float t2 = saturate(mad(c2.x, specRoughAdj, c2.y));
+                    rtFlag = max(t2, t1) > ign;
+                }
+            }
+        }
+    }
+
+    // Anisotropic bent specular normal (L4249; deferred cross(T, Nbase) only when needed).
+    if (rtFlag & (lobe0 == 0u) & ((flags2 & 4u) != 0u))
+    {
+        float3 A = (anisoClamped < 0.0f) ? Tvec : normalize(cross(Tvec, specN));
+        float3 bent = cross(cross(A, V), A);
+        float r2 = specRough0 * specRough0;
+        float bendW = saturate(5.0f * (r2 * r2)) * abs(anisoClamped);
+        specN = normalize(lerp(specN, bent, bendW));
+        oneNormal = false;
+    }
+
+    // Write outSpecNormRough (tab1+96) and outDiffNormRough (tab1+160).
+    const float3 specE = encode_oct24(specN);
+    RWTexture2D<float4> outSpecNR = ResourceDescriptorHeap[min(tab1_0.w, NULL_VIEW_SLOT)];
+    outSpecNR[pix] = float4(specE, specRough0);
+
+    float3 diffE = specE;
+    [branch]
+    if (!oneNormal)
+    {
+        diffE = encode_oct24(((flags2 & 9344u) != 0u) ? Ndiff : N);
+    }
+    float diffW = (float)(((uint)(127.0f * rMainOrCar)) | (flags2 & 128u)) * 0.00392156886f;
+    RWTexture2D<float4> outDiffNR = ResourceDescriptorHeap[min(tab1_1.y, NULL_VIEW_SLOT)];
+    outDiffNR[pix] = float4(diffE, diffW);
+
+    // Pack and write outGiFlags (tab1+192).
+    uint giFlags = (lobe0 << 4u) | (hasSecLobe ? 8u : 0u);
+    if (rtFlag)
+    {
+        giFlags |= 4u;
+    }
+    else
+    {
+        uint low2 = 1u;
+        [branch]
+        if (((flags2 & 4u) != 0u) & (lobe0 == 0u))
+        {
+            uint mTest = (ud[1].z == 1u) ? 30u : matId;
+            low2 = ((mTest == 2u) | (mTest == 30u)) ? 2u : ((mTest == 13u) ? 3u : 1u);
+        }
+        giFlags |= low2;
+
+        // Deferred Fresnel/wet/underwater albedo darkening (only needed for mirror-smooth non-RT flag bit 7).
+        if ((specRoughAdj < 0.0500000007f) & ((lobe0 - 1u) > 1u))
+        {
+            float3 alb = baseColor;
+            if (!layered)
+            {
+                float3 specSq = layer(t0Base, 3008u).Load(int3(pix, 0)).xyz;
+                specSq = specSq * specSq;
+                alb = specSq * (2.0f - specSq);
+            }
+            if ((flags2 & 12u) == 12u)
+            {
+                float3 c = saturate(25.0f * sssEff * alb);
+                if (sssBit15 != 0u)
+                {
+                    float lum = dot(c, float3(0.212500006f, 0.715399981f, 0.0720999986f));
+                    float desat = asfloat(matBuf.Load(matBase + 320u));
+                    c = lerp(c, lum, desat);
+                }
+                float w = auxInvY;
+                if ((flags2 & 9248u) == 32u)
+                {
+                    float s = saturate(33.3333359f * max(sssEff.x, max(sssEff.y, sssEff.z)));
+                    w = (s * s) * auxInvY * mad(-2.0f, s, 3.0f);
+                }
+                alb = lerp(alb, c, w);
+            }
+            if ((flags2 & 1u) != 0u)
+            {
+                float f  = sqrt(coatF0Eff);
+                float k  = (1.0f + f) / (1.0f - f);
+                float a  = 1.0f - k;
+                float b  = 1.0f + k;
+                float3 sc = sqrt(alb);
+                float3 t  = saturate(mad(b, sc, a) / mad(a, sc, b));
+                alb = lerp(alb, t * t, coatWEff);
+            }
+            if (((flags2 & 128u) == 0u) & (wetEff > 0.0f))
+            {
+                float3 sc = sqrt(alb);
+                float3 t  = saturate(mad(2.32999992f, sc, -0.330000043f) / mad(-0.330000043f, sc, 2.32999992f));
+                float w   = ((flags2 & 1u) == 0u) ? wetEff : (wetEff * (1.0f - coatWEff));
+                alb = lerp(alb, t * t, w);
+            }
+            if (((flags2 & 128u) == 0u) & waterMaskBit)
+            {
+                float3 sc = sqrt(alb);
+                float3 t  = saturate(mad(2.32999992f, sc, -0.330000043f) / mad(-0.330000043f, sc, 2.32999992f));
+                alb = ((flags2 & 1u) == 0u) ? (t * t) : lerp(alb, t * t, 1.0f - coatWEff);
+            }
+
+            float maxA = max(alb.x, max(alb.y, alb.z));
+            if (saturate(2.70270276f * (maxA - 0.0799999982f)) == 1.0f)
+            {
+                giFlags |= 128u;
+            }
+        }
+    }
+    outGiFlags[pix] = asfloat(giFlags);
+}

@@ -25,6 +25,7 @@ This list has what BUNT added on top of Jaxe. Every project in the first table i
 | Palmline | DismalWraps | Object list, stale jobs | |
 | NEAT | clemthohere | Three reflection programs | |
 | kaixabank | kaix777 | Five more ray programs without boxes | |
+| victory-bogdy | its authors, jstBRA, ly05010419 | The sun's shadow, the material masks and the two final gathers, by way of Jaxe, in a shorter form here (off) | |
 | PengVIn | its authors | Detail points, missing parts, by way of LarpCity, Mandy and Jaxe's Linux tree, the render targets that get memory of their own | |
 | VIvidia, LarpRTX, Bedrock | their authors | | Remembered buffers (off), wait at a present (off), records for measuring |
 

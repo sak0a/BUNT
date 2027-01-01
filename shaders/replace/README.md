@@ -23,6 +23,14 @@ in `71883e40620a567a.compute.hlsl`): `f32tof16` cuts off on a Radeon.
 `by_hand_gpu_tests.rs` and `by_hand_room_tests.rs` compare each with the title's own on a card, on scenes from
 `by_hand_scene`.
 
+The files in `tight` give the picture of today's replacement with less work for the card. They are off unless
+`JAXE_TIGHT_COMPUTE_SHADERS` asks for them: `1` for all, or their hashes with commas between. Each was compared
+with one exact program, and the build keeps it under that program's hash, as the variants for the ray checks. So
+it runs only where that program would run now. The ray programs keep their guards against hangs, or stay as
+they are. The log line `JAXE_TIGHT_COMPUTE_SHADERS` names what was taken and why others were not, and `shader
+replaced` the file that runs. What a text must keep: [tight/README.md](tight/README.md). How to compare:
+[tools/tight](../../tools/tight/README.md).
+
 ## Dots under vehicles and in shade
 
 The filter is off by default. Turn on Speckle filter in the launcher's settings, or set

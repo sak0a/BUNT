@@ -17,6 +17,13 @@ QUERY = re.compile(
     r"@dx\.op\.rayQuery_State\w+\.\w+\(i32 \d+, i32 (%\d+).*?; RayQuery_Committed(\w+)\("
 )
 BINNING = "6d7fe7745ab9c6d8.compute.dxil"
+PROBE = "f22a76fcb967ee59.compute.dxil"
+# The tight texts of the ray programs, and the guards each is built with.
+TIGHT = {
+    BINNING: ("ray-binning-guard", "ray-limit", "ray-binning-limit"),
+    PROBE: ("probe-finite", "probe-limit", "probe-finite-limit"),
+}
+TIGHT_TEXTS = Path(__file__).resolve().parents[1] / "shaders/replace/tight"
 
 
 def check_binning(assembly, guarded):
@@ -40,6 +47,37 @@ def check_binning(assembly, guarded):
             if not set(components[3:]).issubset(compared):
                 raise ValueError(f"ray {site} missing zero-direction check")
         start = trace.end()
+
+
+def check_tight_probe(assembly, guarded):
+    """Check the five probe rays of the tight text, which asks several numbers at once.
+
+    The build follows each number of each ray (apps/jaxe/ray_guards.rs). Here the
+    questions in front of each ray are counted, in both of DXC's spellings. One is
+    for the place, where the last two rays start. The guard adds one for each of
+    the other three.
+    """
+    parts = re.split(r"call void @dx\.op\.rayQuery_TraceRayInline\(", assembly)
+    if len(parts) != 6 or assembly.count("RayQuery_Abort(") != 5:
+        raise ValueError("expected five bounded ray queries")
+    for site, (before, least) in enumerate(zip(parts, (2, 1, 1) if guarded else (1,)), 1):
+        asked = re.findall(r"icmp (?:ult i32 %\d+, 2139095040|ugt i32 %\d+, 2139095039)\b", before)
+        if len(asked) < least:
+            raise ValueError(f"probe ray {site} missing a question for finite numbers")
+
+
+def tight_files(folder, texts=TIGHT_TEXTS):
+    """The compiled tight ray programs, each form. None where the tree has no text for them."""
+    files = []
+    for name, guards in TIGHT.items():
+        if not (texts / name.replace(".dxil", ".hlsl")).is_file():
+            continue
+        for guard in ("", *guards):
+            found = sorted(folder.glob("tight/*/" + (f"{guard}/*/" if guard else "") + name))
+            if not found:
+                raise SystemExit(f"missing tight/{guard or 'plain'} {name}")
+            files.extend(path.relative_to(folder).as_posix() for path in found)
+    return files
 
 
 def check(assembly):
@@ -76,24 +114,26 @@ def main():
     if not variants:
         raise SystemExit("missing guarded ray binning shader")
     files.extend(path.relative_to(args.folder).as_posix() for path in variants)
-    probe = "f22a76fcb967ee59.compute.dxil"
     for folder in ("ray-binning-limit", "ray-limit", "probe-finite", "probe-limit", "probe-finite-limit"):
         packs = ("", "radeon-lighting") if folder.startswith("probe-") else ("",)
         for pack in packs:
             root = args.folder / pack / folder
-            found = sorted(root.glob("*/" + (probe if pack or folder.startswith("probe-") else BINNING)))
+            found = sorted(root.glob("*/" + (PROBE if pack or folder.startswith("probe-") else BINNING)))
             if not found:
                 raise SystemExit(f"missing {pack}/{folder} replacement")
             files.extend(path.relative_to(args.folder).as_posix() for path in found)
+    files.extend(tight_files(args.folder))
     failures = []
     for name in files:
         asm = subprocess.check_output([args.dxc, "-dumpbin", args.folder / name], text=True)
-        if name.endswith(BINNING):
-            check_binning(asm, guarded=name.startswith("ray-binning-"))
         folder = name.split("/")[-3] if name.count("/") >= 2 else ""
+        if name.endswith(BINNING):
+            check_binning(asm, guarded=folder.startswith("ray-binning-"))
         if folder.endswith("-limit") and not re.search(r"i32 4095\)\s*; UMin\(", asm):
             raise ValueError(f"{name} missing the candidate cap")
-        if folder.startswith("probe-finite"):
+        if name.startswith("tight/") and name.endswith(PROBE):
+            check_tight_probe(asm, guarded=folder.startswith("probe-finite"))
+        elif folder.startswith("probe-finite"):
             if len(re.findall(r"icmp ult i32 %\d+, 2139095040", asm)) < 30:
                 raise ValueError(f"{name} missing finite guards on the five probe rays")
         total, bad = check(asm)
