@@ -94,6 +94,14 @@ enum Command {
     CpuProbe,
     /// Snapshot verified translated shaders for memory-mapped cache reads.
     PackShaders,
+    /// Write the list of the title's pipelines that a build has in it
+    /// (`known-pipelines.bin`) anew, with what other PCs created.
+    PackPipelines {
+        /// The list to write.
+        to: PathBuf,
+        /// `created-pipelines.bin` of those PCs, whose pipelines come first.
+        from: Vec<PathBuf>,
+    },
     /// Activate a complete extracted replacement folder for the next launch.
     InstallShaders { folder: PathBuf },
     /// Switch back to the previous replacement pack.
@@ -703,6 +711,13 @@ fn main() -> Result<()> {
                 "Packed {} translations",
                 jaxe_gpu::shader_cache::pack_shaders(&dir)?
             );
+            Ok(())
+        }
+        Command::PackPipelines { to, from } => {
+            let lists = from.iter().map(std::fs::read).collect::<Result<Vec<_>, _>>()?;
+            let (packed, counts) = jaxe_gpu::pipeline::pack_lists(&lists)?;
+            std::fs::write(&to, &packed)?;
+            println!("{} bytes of {counts:?} pipelines", packed.len());
             Ok(())
         }
         Command::Precompile => {

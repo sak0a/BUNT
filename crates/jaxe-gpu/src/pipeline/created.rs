@@ -45,7 +45,7 @@ use std::path::Path;
 use std::sync::{Arc, Mutex};
 
 use windows::Win32::Graphics::Direct3D12::*;
-use windows::Win32::Graphics::Dxgi::Common::DXGI_FORMAT;
+use windows::Win32::Graphics::Dxgi::Common::{DXGI_FORMAT, DXGI_SAMPLE_DESC};
 use windows::core::PCSTR;
 
 mod handover;
@@ -59,7 +59,7 @@ const FILE: &str = "created-pipelines.bin";
 const TAG: &[u8; 8] = b"VICPSOS1";
 /// The containers of the listed creations' shaders, each behind its length.
 const SHADERS_FILE: &str = "created-shaders.bin";
-const SHADERS_TAG: &[u8; 8] = b"VICPSHD1";
+pub(super) const SHADERS_TAG: &[u8; 8] = b"VICPSHD1";
 /// The keys of the pipelines a draw asked a quad mask variant of, a line each.
 const QUADS_FILE: &str = "quad-pipelines.txt";
 /// The keys of pipelines actually drawn with (used), for prioritizing next run's compile order.
@@ -70,7 +70,7 @@ const DRAWN_FILE: &str = "drawn-pipelines.txt";
 const HOT_FILE: &str = "hot-pipelines.txt";
 
 /// The stages a record names, by their number in it.
-const STAGES: [&str; 8] = [
+pub(super) const STAGES: [&str; 8] = [
     "vertex",
     "pixel",
     "domain",
@@ -601,7 +601,7 @@ pub(crate) struct Listed {
     /// Stage and container hash, as `Shader` has them.
     pub(crate) shaders: Vec<(&'static str, String)>,
     /// A stream's subobjects, type and data; `None` if it was no stream.
-    state: Option<Vec<(u32, Vec<u8>)>>,
+    pub(super) state: Option<Vec<(u32, Vec<u8>)>>,
 }
 
 /// One decoded record, ready for prioritization and submission to the workers.
@@ -765,17 +765,64 @@ fn listed(body: &[u8]) -> Option<Listed> {
     }
     let state = match at.u8()? {
         0 => None,
-        _ => {
-            let mut state = Vec::new();
-            while !at.0.is_empty() {
-                let kind = at.u32()?;
-                let len = at.u32()? as usize;
-                state.push((kind, at.bytes(len)?.to_vec()));
-            }
-            Some(state)
-        }
+        _ => Some(subobjects(at.0)?),
     };
     Some(Listed { shaders, state })
+}
+
+/// A record's subobjects, type and data, of their bytes in it.
+pub(super) fn subobjects(bytes: &[u8]) -> Option<Vec<(u32, Vec<u8>)>> {
+    let mut at = Reader(bytes);
+    let mut state = Vec::new();
+    while !at.0.is_empty() {
+        let kind = at.u32()?;
+        let len = at.u32()? as usize;
+        state.push((kind, at.bytes(len)?.to_vec()));
+    }
+    Some(state)
+}
+
+/// Those bytes with nothing in them but what the graphics state reads: the unused
+/// bytes of the title's structures have what was in its memory.
+pub(super) fn plain_state(subobjects: &[(u32, Vec<u8>)]) -> Vec<u8> {
+    let mut state = Vec::new();
+    for (kind, data) in subobjects {
+        let mut data = data.clone();
+        let size = match kind {
+            8 => size_of::<D3D12_BLEND_DESC>(),
+            9 | 13 | 14 | 16 => 4,
+            10 => size_of::<D3D12_RASTERIZER_DESC>(),
+            11 => size_of::<D3D12_DEPTH_STENCIL_DESC>(),
+            15 => size_of::<D3D12_RT_FORMAT_ARRAY>(),
+            17 => size_of::<DXGI_SAMPLE_DESC>(),
+            21 => size_of::<D3D12_DEPTH_STENCIL_DESC1>(),
+            &INPUT_LAYOUT => {
+                let mut at = Reader(&data);
+                let names = at.u32().unwrap_or_default();
+                for _ in 0..names {
+                    let len = at.u32().unwrap_or_default() as usize;
+                    let _ = at.bytes(len).and(at.bytes(24));
+                }
+                data.len() - at.0.len()
+            }
+            _ => continue,
+        };
+        data.resize(size, 0);
+        let unused: &[std::ops::Range<usize>] = match kind {
+            // Behind the write mask of each of the eight targets.
+            8 => &std::array::from_fn::<_, 8, _>(|i| 8 + 40 * i + 37..8 + 40 * i + 40),
+            // Behind the two stencil masks.
+            11 | 21 => &[18..20],
+            _ => &[],
+        };
+        for range in unused {
+            data[range.clone()].fill(0);
+        }
+        state.extend_from_slice(&kind.to_le_bytes());
+        state.extend_from_slice(&(data.len() as u32).to_le_bytes());
+        state.extend_from_slice(&data);
+    }
+    state
 }
 
 /// The records of a file's bytes, and the length up to the last whole one
