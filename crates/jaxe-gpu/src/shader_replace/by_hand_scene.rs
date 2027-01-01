@@ -1,6 +1,8 @@
 //! What a made-up scene hands a program written by hand, in no terms of the host's: views by their
 //! table and entry with the bytes in them. For the tests on a card.
 
+#[path = "by_hand_scene/blurs.rs"]
+pub mod blurs;
 #[path = "by_hand_scene/lamps.rs"]
 pub mod lamps;
 #[path = "by_hand_scene/reflections.rs"]
@@ -147,6 +149,7 @@ pub enum Form {
     R32Uint,
     Rg16Float,
     Rgba16Float,
+    Rgba32Float,
 }
 
 impl Form {
@@ -156,6 +159,7 @@ impl Form {
             Form::Rg8Uint => 2,
             Form::Rgba8 | Form::R32Float | Form::R32Uint | Form::Rg16Float => 4,
             Form::Rgba16Float => 8,
+            Form::Rgba32Float => 16,
         }
     }
 }
@@ -198,6 +202,8 @@ pub struct View {
 pub struct Scene {
     pub views: Vec<View>,
     pub groups: [u32; 3],
+    /// The constant of a program that has one beside its tables.
+    pub number: u32,
 }
 
 impl Scene {

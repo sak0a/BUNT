@@ -70,6 +70,7 @@ pub(super) fn made(path: &Path) -> bool {
 pub(super) fn fits(hash: &str, host: &HostShader) -> bool {
     let table = RootType::Table;
     let base = RootType::Other(USER_GROUP_BASE);
+    let constant = RootType::Constants;
     type Words = [(u32, u8, RootType, u32)];
     let (words, samplers, lanes): (&Words, usize, u32) = match hash {
         "8cb27ccf2d50c606" => (
@@ -82,6 +83,11 @@ pub(super) fn fits(hash: &str, host: &HostShader) -> bool {
             &[(4, 0, table, 0), (5, 1, table, 0), (10, 0, base, 0)],
             0,
             64,
+        ),
+        "3d002bca51069e01" | "f753697c1c03772b" => (
+            &[(4, 0, table, 0), (5, 1, table, 0), (6, 2, constant, 0)],
+            0,
+            32,
         ),
         _ => return false,
     };

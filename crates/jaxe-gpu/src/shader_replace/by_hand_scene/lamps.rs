@@ -503,6 +503,7 @@ fn sized(seed: u64, kin: Kin, size: [u32; 2]) -> Lit {
     let mut scene = Scene {
         views,
         groups: [groups[0], groups[1], 1],
+        number: 0,
     };
     let flat = |form, data| Kind::Picture(Shape::Flat, form, [size[0], size[1], 1], data);
     scene.list(0, 0, Kind::Raw(maps));

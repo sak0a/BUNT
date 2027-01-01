@@ -90,6 +90,20 @@ pub(super) fn translation(dxil: Vec<u8>) -> HostShader {
     }
 }
 
+/// The same of the two blurs.
+fn blur_translation(dxil: Vec<u8>) -> HostShader {
+    let mut of = translation(dxil);
+    of.user_data[2] = UserData {
+        index: 6,
+        slot: 2,
+        root: RootType::Constants,
+        dword: 0,
+    };
+    of.samplers.clear();
+    of.static_samplers.clear();
+    of
+}
+
 fn folder(name: &str) -> PathBuf {
     let dir = std::env::temp_dir().join(format!("jaxe-by-hand-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
@@ -138,6 +152,7 @@ fn each_program_fits_its_own_interface_and_lanes_alone() {
     const CASE: &str = "JAXE_TEST_BY_HAND_FITS";
     const LAMPS: &str = "5cf00dc39042edaf";
     const MIRRORS: &str = "71883e40620a567a";
+    const BLURS: [&str; 2] = ["3d002bca51069e01", "f753697c1c03772b"];
     if std::env::var_os(CASE).is_none() {
         let run = std::process::Command::new(std::env::current_exe().unwrap())
             .args([
@@ -160,12 +175,24 @@ fn each_program_fits_its_own_interface_and_lanes_alone() {
     let mut mirrors = translation(Vec::new());
     mirrors.user_data[2].index = 10;
     mirrors.static_samplers.clear();
+    let blurs = blur_translation(Vec::new());
     for (lanes, both) in [(64, true), (32, false)] {
         jaxe_shader::emit::set_host_max_wave(lanes);
         assert_eq!(fits(PROBES, &probes), both, "it asks for 64 lanes");
         assert_eq!(fits(MIRRORS, &mirrors), both, "it asks for 64 lanes");
         assert!(fits(LAMPS, &lamps), "it asks for 32");
-        for (hash, other) in [(LAMPS, &probes), (PROBES, &lamps), (MIRRORS, &probes)] {
+        assert!(
+            BLURS.into_iter().all(|hash| fits(hash, &blurs)),
+            "any lanes"
+        );
+        for (hash, other) in [
+            (LAMPS, &probes),
+            (PROBES, &lamps),
+            (MIRRORS, &probes),
+            (BLURS[0], &lamps),
+            (BLURS[1], &probes),
+            (PROBES, &blurs),
+        ] {
             assert!(!fits(hash, other), "{hash}: another's");
         }
         assert!(!fits("0123456789abcdef", &lamps), "no file of ours");
@@ -195,12 +222,16 @@ fn no_program_written_by_hand_leaves_the_rounding_of_a_half_to_the_card() {
             .map(|line| line.split("//").next().unwrap())
             .collect();
         for call in code.join("\n").split("f32tof16(").skip(1) {
-            assert!(
-                call.starts_with("F16(") || call.starts_with("F16Small("),
-                "{}: f32tof16({}",
-                path.display(),
-                call.lines().next().unwrap()
-            );
+            let call = call.lines().next().unwrap();
+            let made = |of: &str| {
+                let by = of.trim_start().split('(').next();
+                matches!(by, Some("F16" | "F16Small" | "Half" | "HalfSum"))
+            };
+            let all = match call.strip_prefix("float4(") {
+                Some(four) => four.split(", ").all(made),
+                None => made(call),
+            };
+            assert!(all, "{}: f32tof16({call}", path.display());
         }
         if path.ends_with("71883e40620a567a.compute.hlsl") {
             rounding = code.join("\n");
@@ -259,6 +290,99 @@ fn no_program_written_by_hand_leaves_the_rounding_of_a_half_to_the_card() {
     }
     // (So many a card that cuts off gets wrong.)
     assert_eq!(cut, 0x7bff + 0x7bff / 2);
+}
+
+/// `Half` and `HalfSum` of `by-hand/halves.hlsli`, for every half, every middle between two and one last
+/// bit to its sides, of both signs, and for what no half holds.
+#[test]
+fn both_ways_to_a_half_give_the_nearest_of_any_sign() {
+    let text =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../shaders/replace/by-hand/halves.hlsli");
+    let text = std::fs::read_to_string(text).unwrap();
+    // As they stand there and here.
+    for line in [
+        "float near = asfloat((bits + 0xfff + ((bits >> 13) & 1)) & 0xffffe000);",
+        "near = abs(x) < asfloat(0x38800000) ? round(x * 16777216.0) * asfloat(0x33800000) : near;",
+        "return abs(x) >= 65520.0 ? asfloat((bits & 0x80000000) | 0x7f800000) : near;",
+        "float large = asfloat(max(asuint(x) & 0x7f800000, 0x38800000) + 0x06c00000);",
+        "float sum = x + large;",
+        "return sum - large;",
+    ] {
+        assert!(text.contains(line), "{line}");
+    }
+    let half = |x: f32| {
+        let bits = x.to_bits();
+        let near = f32::from_bits((bits.wrapping_add(0xfff + (bits >> 13 & 1))) & 0xffff_e000);
+        let near = if x.abs() < f32::from_bits(0x3880_0000) {
+            (x * 16_777_216.0).round_ties_even() * f32::from_bits(0x3380_0000)
+        } else {
+            near
+        };
+        if x.abs() >= 65_520.0 {
+            f32::from_bits(bits & 0x8000_0000 | 0x7f80_0000)
+        } else {
+            near
+        }
+    };
+    let half_sum = |x: f32| {
+        let large = (x.to_bits() & 0x7f80_0000)
+            .max(0x3880_0000)
+            .wrapping_add(0x06c0_0000);
+        let sum = x + f32::from_bits(large);
+        sum - f32::from_bits(large)
+    };
+    use gpu::scene::blurs::{Round, rounded};
+    let value = |half: u32| {
+        let (power, digits) = ((half >> 10) as i32, f64::from(half & 0x3ff));
+        match power {
+            0 => digits * 2f64.powi(-24),
+            _ => (1024.0 + digits) * 2f64.powi(power - 25),
+        }
+    };
+    for at in 0..=0x7bffu32 {
+        let (one, next) = (
+            value(at),
+            if at == 0x7bff {
+                65_536.0
+            } else {
+                value(at + 1)
+            },
+        );
+        let middle = ((one + next) / 2.0) as f32;
+        let (below, above) = (middle.to_bits() - 1, middle.to_bits() + 1);
+        let [below, above] = [below, above].map(f32::from_bits);
+        // (Of two as near the even one.)
+        let even = if at % 2 == 0 { one } else { next };
+        for (x, near) in [
+            (one as f32, one),
+            (below, one),
+            (middle, even),
+            (above, next),
+        ] {
+            let near = if near == 65_536.0 {
+                f32::INFINITY
+            } else {
+                near as f32
+            };
+            for (x, near) in [(x, near), (-x, -near)] {
+                assert_eq!(half(x), near, "{x:e}");
+                assert_eq!(
+                    rounded(x, Round::Nearest),
+                    near,
+                    "{x:e}, as the scenes have it"
+                );
+                if x.abs() < 65_520.0 {
+                    assert_eq!(half_sum(x), near, "{x:e}");
+                }
+            }
+        }
+    }
+    for x in [65_520.0, 1.0e9, 1.0e38, f32::INFINITY] {
+        assert_eq!((half(x), half(-x)), (f32::INFINITY, f32::NEG_INFINITY));
+    }
+    assert_eq!(half_sum(f32::INFINITY), f32::INFINITY);
+    assert_eq!(half_sum(f32::NEG_INFINITY), f32::NEG_INFINITY);
+    assert!(half(f32::NAN).is_nan() && half_sum(f32::NAN).is_nan());
 }
 
 /// Through the switch, the folder and [`apply`], as a start of the engine takes it. In a process of

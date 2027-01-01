@@ -1,6 +1,6 @@
 //! A made-up scene ([`scene`]) on a card, for any program of a table 0 and a table 1, and the
 //! comparisons made with it.
-use super::scene::{Form, Kind, Place, Scene, Shape, lamps, reflections};
+use super::scene::{Form, Kind, Place, Scene, Shape, blurs, lamps, reflections};
 use super::*;
 
 /// The places of the lists of the two tables in the buffer of lists, which holds 1,024 of each.
@@ -15,6 +15,7 @@ fn format(form: Form) -> DXGI_FORMAT {
         Form::R32Uint => DXGI_FORMAT_R32_UINT,
         Form::Rg16Float => DXGI_FORMAT_R16G16_FLOAT,
         Form::Rgba16Float => DXGI_FORMAT_R16G16B16A16_FLOAT,
+        Form::Rgba32Float => DXGI_FORMAT_R32G32B32A32_FLOAT,
     }
 }
 
@@ -43,6 +44,7 @@ pub(super) struct Room {
     strides: ID3D12Resource,
     out: Vec<Out>,
     groups: [u32; 3],
+    number: u32,
     _kept: Vec<ID3D12Resource>,
 }
 
@@ -50,21 +52,29 @@ pub(super) struct Room {
 pub(super) struct Guest {
     program: Program,
     words: Vec<u32>,
+    /// Where the scene's constant goes.
+    number: Option<usize>,
 }
 
 impl Guest {
     pub(super) fn new(host: &Host, shader: &HostShader) -> Self {
         let mut words = vec![0; shader.user_data_dwords() as usize];
+        let mut number = None;
         for word in &shader.user_data {
             words[word.index as usize] = match (word.root, word.slot) {
                 (RootType::Table, table @ 0..2) => TABLES[table as usize] as u32 * 32,
                 (RootType::Other(USER_GROUP_BASE), _) => 0,
+                (RootType::Constants, _) if word.dword == 0 && number.is_none() => {
+                    number = Some(word.index as usize);
+                    0
+                }
                 other => panic!("user data this test does not hand over: {other:?}"),
             };
         }
         Self {
             program: Program::new(host, shader),
             words,
+            number,
         }
     }
 }
@@ -292,12 +302,17 @@ impl Room {
             shifts: card.upload(bytes_of(&shifts)),
             out,
             groups: scene.groups,
+            number: scene.number,
             _kept: kept,
         }
     }
 
     fn bind(&self, list: &ID3D12GraphicsCommandList, guest: &Guest) {
-        let Guest { program, words } = guest;
+        let Guest { program, words, .. } = guest;
+        let mut words = words.clone();
+        if let Some(at) = guest.number {
+            words[at] = self.number;
+        }
         // SAFETY: a root constant of as many dwords as the interface has and one root view for each.
         unsafe {
             list.SetDescriptorHeaps(&[Some(self.heap.clone())]);
@@ -574,6 +589,134 @@ fn race(card: &Card, rooms: &[Room], [title, ours]: &[Guest; 2], n: u32) {
 /// on a card.
 fn within(of: &Apart) -> bool {
     of.differ * 1_000 <= of.values && of.further * 10_000 <= of.values
+}
+
+/// Adds to `told` how far `out` is from each way the blur can have been made ([`blurs::WAYS`]), as
+/// halves.
+fn name_way(told: &mut [Apart], of: &blurs::Blurred, pass: usize, out: &[u8]) {
+    let out = of.part(out);
+    for (told, &way) in told.iter_mut().zip(&blurs::WAYS) {
+        for (&a, &b) in out.iter().zip(&of.worked(pass, way)) {
+            told.add(blurs::step(a), blurs::step(b));
+        }
+    }
+}
+
+/// 3d002bca and f753697c as translated and written by hand, on the same pictures.
+///
+/// Where the title's rounds to halves is from Tequila's text, not from the title's own code. So the
+/// test also says which of nine ways gives the title's picture when it is worked out here. The first
+/// is ours. A reciprocal is a last bit off on a card, so the right way may still differ in some values
+/// of 10,000, the others in every third. The light is written as whole floats, as a card may cut off
+/// what a half does not hold when it writes one, and counted in the steps of a half.
+#[test]
+#[ignore = "requires JAXE_TEST_SHADER_CACHE, JAXE_SHADER_REPLACE and a D3D12 device"]
+fn the_blurs_give_what_the_titles_give() {
+    settle();
+    let host = Host::new().unwrap();
+    let card = Card::new(&host);
+    let plain = emit::shader_opt() & 256 != 0;
+    println!(
+        "the title's multiply: {}",
+        if plain { "the card's" } else { "the console's" }
+    );
+    let mut fine = true;
+    for (pass, hash) in blurs::HASHES.into_iter().enumerate() {
+        println!("== {hash}");
+        let guests = both(&host, hash);
+        let mut total = [0; 2].map(|_| Apart::default());
+        let mut bits = Apart::default();
+        let mut ways = [0; 2].map(|_| vec![Apart::default(); blurs::WAYS.len()]);
+        let mut compare = |name: &str, of: &blurs::Blurred, worked: bool, odd: bool| {
+            let room = Room::new(&card, &of.scene, Shown::AtSlots);
+            let [title, ours] = [0, 1].map(|n| room.written(&card, &guests[n]).remove(0));
+            for (part, apart) in of.apart(&title, &ours) {
+                if apart.differ > 0 {
+                    println!("  {name}, {part}: {apart:?}");
+                }
+                if part == "last bits of whole floats" {
+                    bits.join(&apart);
+                } else {
+                    total[usize::from(odd)].join(&apart);
+                }
+            }
+            if worked {
+                name_way(&mut ways[0], of, pass, &title);
+                name_way(&mut ways[1], of, pass, &ours);
+            }
+            let room = Room::new(&card, &of.scene, Shown::InTheHeap);
+            let again = room.written(&card, &guests[1]).remove(0);
+            assert!(ours == again, "{name}: by place in the heap");
+        };
+        for seed in 0..8 {
+            for kin in blurs::KINS {
+                let odd = plain && kin == blurs::Kin::Wild;
+                let worked = kin != blurs::Kin::Wild;
+                let of = blurs::scene(seed, kin);
+                compare(&format!("scene {seed}, {kin:?}"), &of, worked, odd);
+            }
+        }
+        for size in [[2560, 1440], [3840, 2160]] {
+            compare(&format!("{size:?}"), &blurs::large(5, size), false, false);
+        }
+        println!("light: {:?}\nlast bits of whole floats: {bits:?}", total[0]);
+        println!("told only: {:?}", total[1]);
+        for (n, way) in blurs::WAYS.iter().enumerate() {
+            let [title, ours] = [0, 1].map(|who| (ways[who][n].differ, ways[who][n].most));
+            println!(
+                "  {way:?}: the title's {title:?}, ours {ours:?} of {}",
+                ways[0][n].values
+            );
+        }
+        let large = [21, 22].map(|seed| {
+            Room::new(
+                &card,
+                &blurs::large(seed, [2560, 1440]).scene,
+                Shown::AtSlots,
+            )
+        });
+        race(&card, &large, &guests, 50);
+        fine &= total[0].further == 0 && total[0].differ * 10_000 <= total[0].values;
+    }
+    assert!(fine, "further from the title's than they may be");
+}
+
+/// The blurs by hand against the same worked out here. Needs none of the title's files, and says
+/// whether the card's compiler keeps the rounding as it is written.
+#[test]
+#[ignore = "requires JAXE_SHADER_REPLACE and a D3D12 device"]
+fn the_blurs_round_as_they_are_written() {
+    settle();
+    let host = Host::new().unwrap();
+    let card = Card::new(&host);
+    for (pass, hash) in blurs::HASHES.into_iter().enumerate() {
+        let shader = blur_translation(code(&built(hash)));
+        assert!(fits(hash, &shader));
+        let guest = Guest::new(&host, &shader);
+        let mut told = vec![Apart::default(); blurs::WAYS.len()];
+        for seed in 0..4 {
+            for kin in blurs::KINS {
+                let of = blurs::scene(seed, kin);
+                let room = Room::new(&card, &of.scene, Shown::AtSlots);
+                let ours = room.written(&card, &guest).remove(0);
+                let elsewhere = Room::new(&card, &of.scene, Shown::InTheHeap);
+                assert!(ours == elsewhere.written(&card, &guest)[0], "{kin:?}");
+                if kin != blurs::Kin::Wild {
+                    name_way(&mut told, &of, pass, &ours);
+                }
+            }
+        }
+        for (way, of) in blurs::WAYS.iter().zip(&told) {
+            println!("{hash}, {way:?}: {of:?}");
+        }
+        // (A last bit of a reciprocal may turn a rounding, and where light below nothing leaves next to
+        // nothing of a sum, one is many steps.)
+        assert!(within(&told[0]), "{hash}");
+        assert!(
+            told[1..].iter().all(|of| of.differ * 10 > of.values),
+            "{hash}: too alike to tell"
+        );
+    }
 }
 
 /// 5cf00dc3 as translated and written by hand, on the same lamps, points and maps: the same light
