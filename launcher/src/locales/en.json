@@ -783,7 +783,7 @@
   "slot.save4": "Save Slot 4",
   "slot.word": "Slot",
   "sw.JAXE_ADAPTIVE_FSR": "Testing: lowers the FSR render scale in small steps from one start to the next when the last session missed its frame rate. A capped game never raises it again. Off until it is measured.",
-  "sw.JAXE_ALIAS_SHARE": "Render targets share video memory where the game has them share it. Saves up to about 1 GB, but can tint water and grass. On for cards under 16 GB, off for others until it is measured.",
+  "sw.JAXE_ALIAS_SHARE": "Render targets share video memory where the game has them share it. Saves up to about 1 GB. On for every Radeon and for other cards under 16 GB, off for the others until it is measured there.",
   "sw.JAXE_ANTILAG2": "AMD Anti-Lag 2: less input lag. Works with FSR 2x frame generation or none; not with XeSS or OptiScaler frame generation.",
   "sw.JAXE_APU_WORKERS": "Sound: Opus decoding on our own time-critical thread instead of the game's (0-4 workers, 0 = off). For crackling sound.",
   "sw.JAXE_ASTRA_RETICLE_RELAY": "Weapon reticle relay (Guru#3934). Auto, 1 and extended try both known sights on Windows RX 5000, 6000, 7000 and 9000 with Wave64. Use 0 to disable or standard for the original RX 9000 pair. Leave JAXE_AMD_LEAVE_OUT unset.",

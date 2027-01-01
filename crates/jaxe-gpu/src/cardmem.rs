@@ -508,13 +508,38 @@ mod placement_budget_tests {
     }
 }
 
-/// Share the alias pool on all adapters. The launcher can disable this
-/// for the lighting diagnostic or the water-tint workaround.
+/// Whether the title's render targets share memory on the card as on the
+/// console (`crate::poolheap`): `JAXE_ALIAS_SHARE=1` or `0`, else by the card
+/// ([`shares_on`]), as the launchers have it. They send 0 for the lighting
+/// diagnostic, and the fix for tinted water does.
 pub(crate) fn share_pool() -> bool {
-    static SHARE: std::sync::LazyLock<bool> = std::sync::LazyLock::new(|| {
-        std::env::var("JAXE_ALIAS_SHARE").as_deref() != Ok("0")
-    });
-    *SHARE
+    static SHARE: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    if let Some(&share) = SHARE.get() {
+        return share;
+    }
+    let asked = std::env::var("JAXE_ALIAS_SHARE").ok();
+    let share = match asked_to_share(asked.as_deref()) {
+        Some(share) => share,
+        // (Not yet known without the card, and nothing to share then.)
+        None => match crate::host::host() {
+            Some(host) => shares_on(host.is_amd(), host.adapter_memory()),
+            None => return false,
+        },
+    };
+    *SHARE.get_or_init(|| share)
+}
+
+/// What `JAXE_ALIAS_SHARE` says, if it says anything.
+fn asked_to_share(value: Option<&str>) -> Option<bool> {
+    value.map(str::trim).filter(|v| !v.is_empty()).map(|v| v != "0")
+}
+
+/// [`share_pool`]'s rule by the card, `bytes` its own memory: every Radeon, and others below 16 GB for the memory it
+/// saves. An RX 9070 XT had 0.7 GiB less in use for it at 1920x1080, at the same frame times. On other cards of 16 GB
+/// and more nobody has measured it. The launchers have the same rule and round alike (`launch/holds.rs`, `jaxe.ps1`).
+fn shares_on(amd: bool, bytes: u64) -> bool {
+    let gb = (bytes as f64 / f64::from(1 << 30)).round_ties_even();
+    amd || gb < 16.0
 }
 
 /// Whether the small host copies are packed into heaps they share
@@ -650,6 +675,31 @@ mod tests {
         assert!(!growth_fits(7000, 7200, 64, 64, 9, 64));
         assert!(!growth_fits(u64::MAX, u64::MAX, 0, 1, 0, 0));
         assert!(!growth_fits(1, u64::MAX, 0, 0, u64::MAX, 0));
+    }
+
+    /// The cards by what Windows says of their memory, which is a little less than is printed on them.
+    #[test]
+    fn targets_share_memory_on_every_radeon_and_on_others_below_16_gb() {
+        let mib = |n: u64| n << 20;
+        for (card, amd, bytes, shares) in [
+            ("RX 9070 XT", true, mib(16_304), true),
+            ("RX 7900 XTX", true, mib(24_560), true),
+            ("RX 7600", true, mib(8_176), true),
+            ("a Radeon without memory of its own", true, mib(512), true),
+            ("RTX 4080", false, mib(16_376), false),
+            ("RTX 4060 Ti 16 GB", false, mib(15_960), false),
+            ("RTX 4090", false, mib(24_564), false),
+            ("RTX 3060", false, mib(12_288), true),
+            ("Arc B580", false, mib(12_216), true),
+            ("Arc A770 16 GB", false, mib(16_256), false),
+            ("an Intel chip without memory of its own", false, mib(128), true),
+            ("unknown", false, 0, true),
+        ] {
+            assert_eq!(shares_on(amd, bytes), shares, "{card}");
+        }
+        for (value, says) in [(None, None), (Some(""), None), (Some(" "), None), (Some("0"), Some(false)), (Some(" 0 "), Some(false)), (Some("1"), Some(true)), (Some("on"), Some(true))] {
+            assert_eq!(asked_to_share(value), says, "{value:?}");
+        }
     }
 
     #[test]

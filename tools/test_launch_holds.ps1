@@ -93,7 +93,10 @@ $cards = @(
     @{ Gpu='AMD Radeon RX 5700 XT'; Gen='RDNA1'; IsAMD=$true; VramGB=8 }
     @{ Gpu='NVIDIA GeForce RTX 4080'; Gen='Other'; IsAMD=$false; VramGB=16 }
     @{ Gpu='NVIDIA GeForce RTX 3060'; Gen='Other'; IsAMD=$false; VramGB=12 }
+    @{ Gpu='Intel(R) Arc(TM) A770 Graphics'; Gen='Other'; IsAMD=$false; VramGB=16 }
 )
+# Render targets share memory on every Radeon, and elsewhere below 16 GB.
+foreach ($card in $cards) { $card.Shares = $(if ($card.Gpu -in 'NVIDIA GeForce RTX 4080','Intel(R) Arc(TM) A770 Graphics') { '0' } else { '1' }) }
 $saved = @{}
 Get-ChildItem Env:JAXE_* | ForEach-Object { $saved[$_.Name] = $_.Value }
 $Root = Join-Path ([IO.Path]::GetTempPath()) ('jaxe-holds-' + [guid]::NewGuid().ToString('N'))
@@ -117,7 +120,7 @@ try {
         $play = Get-ChildSwitches (Get-Launch $hw $Defaults)
         $lap = Get-ChildSwitches (Get-Launch $hw $bench)
         foreach ($got in $play, $lap) {
-            Assert-Switch $card.Gpu $got 'JAXE_ALIAS_SHARE' $(if ($card.VramGB -ge 16) { '0' } else { '1' })
+            Assert-Switch $card.Gpu $got 'JAXE_ALIAS_SHARE' $card.Shares
             foreach ($k in $off) { Assert-Switch $card.Gpu $got $k '0' }
             Assert-Switch $card.Gpu $got 'JAXE_FOG_DEFAULT' 'title'
             Assert-Switch $card.Gpu $got 'JAXE_ROAD_GRADIENTS' 'auto'
@@ -173,7 +176,7 @@ try {
             'JAXE_BATCH_SIGNALS=;JAXE_FED_HEAP_HIGH= ;JAXE_GROUP_BARRIER_LISTS=;JAXE_RECENT_PIPELINES=;JAXE_SMEM_VEC= ;JAXE_RETAIN_GEOMETRY=;JAXE_FAST_SIM=;JAXE_PIECES_DIRECT= '
         $blank = Get-ChildSwitches (Get-Launch $hw $Defaults)
         Assert-Switch "$($card.Gpu), blank" $blank 'JAXE_RDNA4' $list
-        Assert-Switch "$($card.Gpu), blank" $blank 'JAXE_ALIAS_SHARE' $(if ($card.VramGB -ge 16) { '0' } else { '1' })
+        Assert-Switch "$($card.Gpu), blank" $blank 'JAXE_ALIAS_SHARE' $card.Shares
         foreach ($k in $off) { Assert-Switch "$($card.Gpu), blank" $blank $k '0' }
         Assert-Switch "$($card.Gpu), blank" $blank 'JAXE_FOG_DEFAULT' 'title'
         Assert-Switch "$($card.Gpu), blank" $blank 'JAXE_ROAD_GRADIENTS' 'auto'
@@ -184,8 +187,9 @@ try {
     if (@($trials | Where-Object { ($list -split ',') -cnotcontains $_ }) -join ',' -cne 'dispatch,mesh,place,dxc') { throw 'Wrong RDNA 4 trials held' }
 
     # Classic can take a card of 16 GB for one of 4, the most a 32-bit reading of Windows says. What the launcher knows of
-    # the card itself decides about shared memory: classic GB, corrected GB (0 when the engine was not asked yet, or runs
-    # on a chip without memory of its own), the engine that runs, what is sent. The reset after a load is off below
+    # the card itself decides about shared memory where the card is no Radeon or the engine the older one: classic GB,
+    # corrected GB (0 when the engine was not asked yet, or runs on a chip without memory of its own), the engine that
+    # runs, what is sent. The newest engine shares on every Radeon. The reset after a load is off below
     # 12 GB, and with Radeon lighting objects are uploaded directly from 16 GB on.
     function Test-RadeonLightingFiles { $true }
     foreach ($case in @(4,16,'Newest','0'),@(4,12,'Newest','1'),@(4,0,'Newest','1'),@(16,0,'Newest','1'),@(16,8,'Newest','1'),@(24,24,'Newest','0'),
@@ -195,9 +199,10 @@ try {
             $script:classicHardware = $card + @{ VramGB=$case[0]; ClassicVramGB=$(if ($case[0] -eq 4) { 4 }) }
             $script:updatedHardware = $card + @{ VramGB=$case[1] }
             $Defaults.Engine = $case[2]
-            Assert-Switch "$($gpu[0]), Classic $($case[0]) GB, corrected $($case[1]) GB, $($case[2])" (Get-Launch $script:classicHardware $Defaults).Env 'JAXE_ALIAS_SHARE' $case[3]
+            $radeon = $gpu[2] -and $case[2] -eq 'Newest'
+            Assert-Switch "$($gpu[0]), Classic $($case[0]) GB, corrected $($case[1]) GB, $($case[2])" (Get-Launch $script:classicHardware $Defaults).Env 'JAXE_ALIAS_SHARE' $(if ($radeon) { '1' } else { $case[3] })
             # The Updated rules have the corrected one alone.
-            $wants = if ($case[1] -ge 16) { '0' } elseif ($case[2] -eq 'Newest') { '1' }
+            $wants = if ($radeon) { '1' } elseif ($case[1] -ge 16) { '0' } elseif ($case[2] -eq 'Newest') { '1' }
             Assert-Switch "$($gpu[0]), Updated $($case[1]) GB, $($case[2])" (Get-Launch $script:updatedHardware $Defaults).Env 'JAXE_ALIAS_SHARE' $wants
             $gb = $case[1]
             foreach ($seen in $script:classicHardware, $script:updatedHardware) {
@@ -215,7 +220,7 @@ try {
     $Defaults.Engine = 'Auto'
     # From Windows' reading and the engine's to the launch: Windows' GB, or 0 for its 4 GB, and the kind of chip.
     $s = @{ ProfileRules='Classic' }
-    foreach ($case in @(24,'uma','1','0'),@(24,$null,'0',$null),@(24,'discrete','0',$null),@(0,'uma','1','0'),@(0,$null,'1','0'),@(0,'discrete','0',$null)) {
+    foreach ($case in @(24,'uma','1','0'),@(24,$null,'1',$null),@(24,'discrete','1',$null),@(0,'uma','1','0'),@(0,$null,'1','0'),@(0,'discrete','1',$null)) {
         $hw = [pscustomobject]@{ Gpu='AMD Radeon RX 7900 XTX'; Gen='RDNA3'; IsAMD=$true; DriverVersion=''; VideoControllers=@()
             VramGB=$case[0]; ClassicVramGB=$(if (!$case[0]) { 4 }); RamGB=32; Threads=16 }
         Initialize-ProfileHardware
@@ -233,10 +238,18 @@ try {
     $script:classicHardware = @{ Gpu='AMD Radeon RX 6700 XT'; Gen='RDNA2'; IsAMD=$true; VramGB=12; RamGB=32; Threads=16 }
     $script:updatedHardware = @{ Gpu='AMD Radeon RX 9070 XT'; Gen='RDNA4'; IsAMD=$true; VramGB=16; RamGB=32; Threads=16 }
     Assert-Switch 'Classic beside an RX 9070 XT' (Get-Launch $script:classicHardware $Defaults).Env 'JAXE_RDNA4' $list
+    # And where Windows names the processor's graphics, its maker decides: a GeForce beside a Ryzen's Radeon, and the other way.
+    $chip = @{ Gpu='AMD Radeon(TM) Graphics'; Gen='Other'; IsAMD=$true; VramGB=0; RamGB=32; Threads=16 }
+    $other = @{ Gpu='Intel(R) UHD Graphics 770'; Gen='Other'; IsAMD=$false; VramGB=0; RamGB=32; Threads=16 }
+    $force = @{ Gpu='NVIDIA GeForce RTX 4080'; Gen='Other'; IsAMD=$false; VramGB=16; RamGB=32; Threads=16 }
+    foreach ($case in @($chip, $force, '0'), @($other, $script:updatedHardware, '1')) {
+        $script:classicHardware, $script:updatedHardware, $wants = $case
+        Assert-Switch "$($case[1].Gpu) beside $($case[0].Gpu)" (Get-Launch $script:classicHardware $Defaults).Env 'JAXE_ALIAS_SHARE' $wants
+    }
     $script:updatedHardware = $script:classicHardware = $null
 
     # BUNT.exe takes over the environment of this script. The player's choices reach it, the switches of a game do not.
-    $choices = @{ JAXE_ADAPTIVE_FSR='1'; JAXE_ALIAS_SHARE='1'; JAXE_BC7_DISK='1'; JAXE_DYNAMIC_ASYNC='1'; JAXE_FOG_DEFAULT='75'; JAXE_MIP_TILES='1'; JAXE_NATIVE_RENDER='1'; JAXE_RDNA4='all'; JAXE_VRR_HZ='144'
+    $choices = @{ JAXE_ADAPTIVE_FSR='1'; JAXE_ALIAS_SHARE='0'; JAXE_BC7_DISK='1'; JAXE_DYNAMIC_ASYNC='1'; JAXE_FOG_DEFAULT='75'; JAXE_MIP_TILES='1'; JAXE_NATIVE_RENDER='1'; JAXE_RDNA4='all'; JAXE_VRR_HZ='144'
         JAXE_PREPARE_AHEAD='1'; JAXE_TRANSLATE_DEMAND='1'; JAXE_TRANSFER_LANES='1'; JAXE_COPY_SHARED_BUDGET='1'; JAXE_MIP_SAMPLE_SHADER='auto'; JAXE_SPARSE_UNMAP_BATCH='16'
         JAXE_RELAY_COPY_QUEUE='1'; JAXE_WORLD_LIGHTING='1'; JAXE_UPSCALER_BIAS='1'; JAXE_ROAD_GRADIENTS='protected'
         JAXE_BATCH_SIGNALS='1'; JAXE_FED_HEAP_HIGH='1'; JAXE_GROUP_BARRIER_LISTS='1'; JAXE_RECENT_PIPELINES='1'; JAXE_SMEM_VEC='1'; JAXE_RETAIN_GEOMETRY='1' }

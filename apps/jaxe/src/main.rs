@@ -333,7 +333,8 @@ fn launch_defaults(command: &Command) {
 /// Features that wait for their measurement, as the launchers hold them back (`launch/holds.rs`
 /// of the launcher and `$held` of `jaxe.ps1` say why, one by one). Without these a start of the
 /// engine alone had all of them on, a combination nobody plays: one part of `JAXE_RDNA4` lost an
-/// RX 9070 XT. `JAXE_ALIAS_SHARE` is not here, as it goes by the card's memory. Nor is what would
+/// RX 9070 XT. `JAXE_ALIAS_SHARE` is not here, as it goes by the card, for which the engine has the
+/// same rule (`jaxe_gpu`'s `cardmem::shares_on`). Nor is what would
 /// have shaders prepared again that such starts have made: `JAXE_SMEM_VEC` (all of them),
 /// `JAXE_ROAD_GRADIENTS` (the road's) and the part `place` of `JAXE_RDNA4`, which the launchers
 /// hold too, stay as they were.
@@ -379,7 +380,11 @@ mod held_tests {
             let (name, value) = (text().trim_matches('"'), call.split_once(',').unwrap().1);
             let value = value.split(");").next().unwrap().trim();
             match name {
-                "JAXE_ALIAS_SHARE" => assert_eq!(value, "share"),
+                "JAXE_ALIAS_SHARE" => {
+                    assert_eq!(value, "share");
+                    let rule = "let shares = self.adapter.is_amd || self.card_gb() < 16;";
+                    assert!(body.contains(rule), "the launcher has another rule than `cardmem::shares_on`");
+                }
                 "JAXE_ROAD_GRADIENTS" => assert_eq!(value, "road"),
                 "JAXE_SMEM_VEC" => assert_eq!(value, "\"0\""),
                 "JAXE_RDNA4" => {

@@ -15,7 +15,7 @@ This list has what BUNT added on top of Jaxe. Every project in the first table i
 | Darner | TrustNo1, trustno1-coder | Light grid edges, power of zero, tile balance, end of an upload job (off), script lists | Joined submissions (off) |
 | Coroq | InternalEXE and contributors | Glass under water (off), reflections | Upload heaps that stay, locks of 128 bytes (off) |
 | hustler-amd-steady | kratos78230 | Changed entries of the card's table (off), used part of buffers (off) | Ray tracing heaps made ahead (off) |
-| LNX-xsp | its authors | How a stack is read in a freeze, two game guards | Placed rows without waiting |
+| LNX-xsp | its authors, Linox IDK | How a stack is read in a freeze, two game guards | Placed rows without waiting, the water's edges among the render targets that get memory of their own |
 | GimzzyLarp | gimzzy, Ibn-batutta, crsN | Wait for the window culling pipeline, game guards | |
 | larp-more-better | its authors, LMB | Tile balance, two game guards | |
 | Suspect | DKSuspect | Every page of constants, object list | |
@@ -25,7 +25,7 @@ This list has what BUNT added on top of Jaxe. Every project in the first table i
 | Palmline | DismalWraps | Object list, stale jobs | |
 | NEAT | clemthohere | Three reflection programs | |
 | kaixabank | kaix777 | Five more ray programs without boxes | |
-| PengVIn | its authors | Detail points, missing parts, by way of LarpCity, Mandy and Jaxe's Linux tree | |
+| PengVIn | its authors | Detail points, missing parts, by way of LarpCity, Mandy and Jaxe's Linux tree, the render targets that get memory of their own | |
 | VIvidia, LarpRTX, Bedrock | their authors | | Remembered buffers (off), wait at a present (off), records for measuring |
 
 Single faults were found by CoinTosser, Edynu, manupa14, Pipodi and others named in the code. Some things came by way of a second project of this list. The commit of each change names the project, its revision and the file.

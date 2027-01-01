@@ -190,7 +190,7 @@ fn card(gpu: &str, generation: Gen, vram_gb: u32) -> Hardware {
     Hardware {
         gpu: gpu.to_owned(),
         generation,
-        is_amd: generation != Gen::Other,
+        is_amd: generation != Gen::Other || gpu.contains("Radeon"),
         vram_gb,
         ram_gb: 32,
         threads: 16,
@@ -361,8 +361,8 @@ fn trials_on(ids: &str, value: Option<&str>) -> u32 {
     trials.expect(&said).1.trim().parse().unwrap()
 }
 
-/// Held: `JAXE_ALIAS_SHARE` from 16 GB on, `JAXE_NATIVE_RENDER`, `JAXE_MIP_TILES`, `JAXE_VRR_HZ`,
-/// `JAXE_DYNAMIC_ASYNC`, `JAXE_BC7_DISK`, `JAXE_FOG_DEFAULT`, the six of Jaxe 4db77fe9, the five of 6b96ab05, the seven
+/// Held: `JAXE_ALIAS_SHARE` from 16 GB on where the card is no Radeon, `JAXE_NATIVE_RENDER`, `JAXE_MIP_TILES`,
+/// `JAXE_VRR_HZ`, `JAXE_DYNAMIC_ASYNC`, `JAXE_BC7_DISK`, `JAXE_FOG_DEFAULT`, the six of Jaxe 4db77fe9, the five of 6b96ab05, the seven
 /// of 680cd344, four parts of `JAXE_RDNA4` and the adaptive FSR scale. `tools/test_launch_holds.ps1` has the same for `jaxe.ps1`.
 #[test]
 fn features_without_a_measurement_stay_off_until_someone_turns_them_on() {
@@ -408,7 +408,7 @@ fn features_without_a_measurement_stay_off_until_someone_turns_them_on() {
         let test = place(&format!("start-holds-{asked}"));
         recorder(&test, 0);
         let got = switches(&test, &new, "");
-        assert_eq!(got["JAXE_ALIAS_SHARE"], "1");
+        assert_eq!(got["JAXE_ALIAS_SHARE"], "0");
         assert_eq!(got["JAXE_NATIVE_RENDER"], "workers-callbacks");
         assert_eq!(got["JAXE_RDNA4"], "all");
         assert_eq!(got["JAXE_DYNAMIC_ASYNC"], "1");
@@ -448,16 +448,18 @@ fn features_without_a_measurement_stay_off_until_someone_turns_them_on() {
     let test = place("start-holds");
     recorder(&test, 0);
     for (card, shares) in [
-        (&new, "0"),
+        (&new, "1"),
         // What Windows can call an RX 9070 XT: nothing at all, its fallback driver, and a name without the model.
         (&card("", Gen::Other, 0), "1"),
         (&card("Microsoft Basic Display Adapter", Gen::Other, 0), "1"),
-        (&card("AMD Radeon Graphics", Gen::Other, 16), "0"),
+        (&card("AMD Radeon Graphics", Gen::Other, 16), "1"),
         (&card("AMD Radeon RX 9060 XT", Gen::Rdna4, 8), "1"),
-        (&card("AMD Radeon RX 7900 XTX", Gen::Rdna3, 24), "0"),
+        (&card("AMD Radeon RX 7900 XTX", Gen::Rdna3, 24), "1"),
         (&card("AMD Radeon RX 7600", Gen::Rdna3, 8), "1"),
         (&card("NVIDIA GeForce RTX 4080", Gen::Other, 16), "0"),
         (&card("NVIDIA GeForce RTX 3060", Gen::Other, 12), "1"),
+        (&card("Intel(R) Arc(TM) A770 Graphics", Gen::Other, 16), "0"),
+        (&card("Intel(R) Arc(TM) B580 Graphics", Gen::Other, 12), "1"),
     ] {
         // Nothing chosen, and names without a value, which the engine would read as everything.
         let blank = "JAXE_RDNA4=;JAXE_NATIVE_RENDER= ;JAXE_MIP_TILES=;JAXE_VRR_HZ=;JAXE_ALIAS_SHARE=;\
@@ -491,6 +493,7 @@ fn features_without_a_measurement_stay_off_until_someone_turns_them_on() {
     }
     // Either side of a comparison, in play and in the benchmark.
     for choice in [
+        "JAXE_ALIAS_SHARE=0",
         "JAXE_ALIAS_SHARE=1",
         "JAXE_NATIVE_RENDER=workers-callbacks",
         "JAXE_MIP_TILES=1",
@@ -536,7 +539,13 @@ fn features_without_a_measurement_stay_off_until_someone_turns_them_on() {
     let (settings, run) = bench::settings(&test.settings(), "");
     let lap = plans::plan(&test.ctx, &new, &settings, run, None);
     assert_eq!(lap.env.text("JAXE_RDNA4"), LIST);
-    assert_eq!(lap.env.text("JAXE_ALIAS_SHARE"), "0");
+    assert_eq!(lap.env.text("JAXE_ALIAS_SHARE"), "1");
+    // What a player chose on a card that shares nothing by itself.
+    let other = card("NVIDIA GeForce RTX 4080", Gen::Other, 16);
+    assert_eq!(
+        switches(&test, &other, "JAXE_ALIAS_SHARE=1")["JAXE_ALIAS_SHARE"],
+        "1"
+    );
     let step = plans::plan(&test.ctx, &new, &test.settings(), Run::Tune, None);
     for name in OFF {
         assert_eq!(lap.env.text(name), "0", "{name} in a lap");
@@ -562,7 +571,7 @@ fn features_without_a_measurement_stay_off_until_someone_turns_them_on() {
     }
 
     let own = [
-        ("JAXE_ALIAS_SHARE", "1"),
+        ("JAXE_ALIAS_SHARE", "0"),
         ("JAXE_NATIVE_RENDER", " workers-callbacks "),
         ("JAXE_RDNA4", "all"),
         ("JAXE_DYNAMIC_ASYNC", "1"),
@@ -599,8 +608,9 @@ fn features_without_a_measurement_stay_off_until_someone_turns_them_on() {
 }
 
 /// Classic can take a card of 16 GB for one of 4, the most a 32-bit reading of Windows says. What the launcher knows of
-/// the card itself decides about shared memory, about the reset after a load, which is off below 12 GB, and with Radeon
-/// lighting about direct uploads of objects, which are on from 16 GB.
+/// the card itself decides about shared memory where the card is no Radeon or the engine the older one, about the reset
+/// after a load, which is off below 12 GB, and with Radeon lighting about direct uploads of objects, which are on from
+/// 16 GB.
 #[test]
 fn what_depends_on_the_memory_of_the_card_goes_by_its_corrected_size() {
     let test = place("start-share");
@@ -637,10 +647,14 @@ fn what_depends_on_the_memory_of_the_card_goes_by_its_corrected_size() {
                 plan.env.text(name).to_owned()
             };
             let share = |rules, seen| sent(rules, seen, "JAXE_ALIAS_SHARE", "");
+            // The newest engine shares on every Radeon.
+            let radeon = generation != Gen::Other && engine == "Newest";
+            let wants = if radeon { "1" } else { wants };
             let told = format!("{gpu}, Classic {classic} GB, corrected {corrected} GB, {engine}");
             assert_eq!(share("Classic", classic), wants, "{told}");
             // The Updated rules have the corrected one alone.
             let updated = match (corrected, engine) {
+                _ if radeon => "1",
                 (16.., _) => "0",
                 (_, "Newest") => "1",
                 _ => "",
@@ -659,6 +673,31 @@ fn what_depends_on_the_memory_of_the_card_goes_by_its_corrected_size() {
                 }
             }
         }
+    }
+}
+
+/// Windows can name the processor's graphics while the engine runs on the card: that one's maker decides.
+#[test]
+fn shared_memory_goes_by_the_card_the_engine_runs_on() {
+    let test = place("start-share-beside");
+    for (named, runs, wants) in [
+        (
+            card("AMD Radeon(TM) Graphics", Gen::Other, 0),
+            card("NVIDIA GeForce RTX 4080", Gen::Other, 16),
+            "0",
+        ),
+        (
+            card("Intel(R) UHD Graphics 770", Gen::Other, 0),
+            card("AMD Radeon RX 9070 XT", Gen::Rdna4, 16),
+            "1",
+        ),
+    ] {
+        test.machine.set(runs.clone());
+        let mut settings = test.settings();
+        settings.set("ProfileRules", "Classic");
+        let plan = plans::plan(&test.ctx, &named, &settings, Run::Play, None);
+        let told = format!("{} beside {}", runs.gpu, named.gpu);
+        assert_eq!(plan.env.text("JAXE_ALIAS_SHARE"), wants, "{told}");
     }
 }
 

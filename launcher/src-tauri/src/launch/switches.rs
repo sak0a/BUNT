@@ -194,6 +194,7 @@ impl Draft<'_> {
         if !self.old {
             self.hold();
         } else if self.card_gb() >= 16 {
+            // The older engine cannot keep the targets apart that showed the tint.
             self.e.set("JAXE_ALIAS_SHARE", 0);
         }
         let e = &mut self.e;

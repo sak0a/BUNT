@@ -11,6 +11,7 @@
     "msg.gpuRetry",
     "release.byHand",
     "release.page",
+    "sw.JAXE_ALIAS_SHARE",
     "sw.JAXE_ASTRA_RETICLE_RELAY",
     "sw.JAXE_GPU_RECOVERY",
     "sw.JAXE_MOTION_DENOISE",

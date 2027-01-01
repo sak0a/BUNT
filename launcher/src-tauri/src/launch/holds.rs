@@ -84,9 +84,12 @@ pub fn calm_rdna4(list: &str) -> Option<String> {
 
 impl Draft<'_> {
     pub(super) fn hold(&mut self) {
-        // Held until a matched Windows A/B: sharing tints water and grass, and its fix JAXE_ALIAS_ZERO_DISCARD is off.
-        // Cards below 16 GB keep sharing for the memory it saves.
-        let share = if self.card_gb() >= 16 { "0" } else { "1" };
+        // On for every Radeon since two matched pairs on an RX 9070 XT: 0.7 GiB less in use at 1920x1080, the same frame
+        // times, and no fault in pictures of five places. What players saw at water and on wet grass the engine keeps
+        // apart now. Others below 16 GB share for the memory it saves. Held on those from 16 GB on until someone
+        // measures it there. The engine alone goes by the same rule (`cardmem.rs`).
+        let shares = self.adapter.is_amd || self.card_gb() < 16;
+        let share = if shares { "1" } else { "0" };
         self.hold_at("JAXE_ALIAS_SHARE", share);
         // Held until a matched Windows A/B: the only known pair has the worse p99. `workers-callbacks` turns it on.
         self.hold_at("JAXE_NATIVE_RENDER", "0");

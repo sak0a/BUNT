@@ -1311,7 +1311,6 @@
   "start.testEngine": "Mesh-Diagnose braucht die aktuelle Engine. Der Launcher hat die alte Programmdatei gewählt.",
   "start.tuneTarget": "Nicht unterstütztes Tune-Ziel von {0} fps. Wähle ein unterstütztes FPS-Limit.",
   "sw.JAXE_ADAPTIVE_FSR": "Test: Verringert die FSR-Skalierung von Start zu Start in kleinen Schritten, wenn die letzte Sitzung ihre Bildrate verfehlt hat. Mit Bildratenlimit steigt sie nie wieder. Aus, bis es gemessen ist.",
-  "sw.JAXE_ALIAS_SHARE": "Renderziele teilen sich Grafikspeicher, wo das Spiel es vorsieht. Spart bis zu etwa 1 GB, kann aber Wasser und Gras verfärben. An für Karten unter 16 GB, für andere aus, bis es gemessen ist.",
   "sw.JAXE_APU_WORKERS": "Sound: Opus-Dekodierung auf unserem eigenen zeitkritischen Thread statt auf dem des Spiels (0-4 Worker, 0 = aus). Für knisternden Sound.",
   "sw.JAXE_BARRIER_RANGE_DEDUP": "Schaltet das Weglassen wiederholter GPU-Barrieren für dieselben Texturteile aus (standardmäßig an; ebenso aus mit JAXE_BARRIER_DEDUP=0).",
   "sw.JAXE_BATCH_SIGNALS": "Test: GPU-Arbeit wird in weniger, größeren Paketen an die Karte übergeben (weniger Synchronisationspunkte). Compute kann länger warten. Aus (0), bis es gemessen ist.",

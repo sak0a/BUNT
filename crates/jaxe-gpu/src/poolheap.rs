@@ -749,7 +749,7 @@ impl Own {
 }
 
 /// The kinds of textures the title is known to discard and then read where nothing was written
-/// (`JAXE_ALIAS_OWN=known`). On the console a discarded texture reads zeros there. Here it shows
+/// (`JAXE_ALIAS_OWN`, without a word). On the console a discarded texture reads zeros there. Here it shows
 /// what its memory holds: in a place shared with others another texture's texels, in one of its
 /// own its last contents, as with sharing off.
 ///
@@ -771,10 +771,13 @@ impl Own {
 const KNOWN: &str = "26,49x1,10x4";
 
 /// `JAXE_ALIAS_OWN`: the marks, comma or space separated, each a DXGI format number (`26`) or one
-/// with its levels (`10x4`), or `known` ([`KNOWN`]). Empty keeps none apart, 0 is the buffers. By
-/// default R11G11B10_FLOAT alone: the scene colour the water reads from the previous frame, which
-/// an overlap could clobber (coloured dots along waterlines). From larp 1.3.2-rc.4 (clancy-larp
-/// adae0edb via VODKA 0.7.1).
+/// with its levels (`10x4`), or `known` ([`KNOWN`]), which it is by default. Empty keeps none apart,
+/// 0 is the buffers.
+///
+/// `26` is how it was up to 2027.01.01.1: R11G11B10_FLOAT alone, the scene colour the water reads
+/// from the previous frame, which an overlap could clobber (coloured dots along waterlines), from
+/// larp 1.3.2-rc.4 (clancy-larp adae0edb via VODKA 0.7.1). The others cost some 50 MB of what
+/// sharing saves (RX 9070 XT, 1920x1080), on any card: who shares nothing has them apart anyway.
 fn own_kinds() -> &'static [Own] {
     static OWN: std::sync::OnceLock<Vec<Own>> = std::sync::OnceLock::new();
     OWN.get_or_init(|| own_marks(std::env::var("JAXE_ALIAS_OWN").ok().as_deref()))
@@ -785,7 +788,7 @@ fn own_marks(asked: Option<&str>) -> Vec<Own> {
         text.split(|c: char| c == ',' || c.is_whitespace()).filter_map(Own::parse).collect()
     };
     match asked.map(str::trim) {
-        None => marks("26"),
+        None => marks(KNOWN),
         Some(word) if word.eq_ignore_ascii_case("known") => marks(KNOWN),
         Some(text) => marks(text),
     }
@@ -1716,7 +1719,9 @@ mod split_heap_tests {
             .ok()
             .expect("placed layout");
         let search = std::env::var("JAXE_ALIAS_PACK_SEARCH").as_deref() != Ok("0");
-        assert_eq!(crate::cardmem::share_pool(), std::env::var("JAXE_ALIAS_SHARE").as_deref() != Ok("0"));
+        if let Ok(asked) = std::env::var("JAXE_ALIAS_SHARE") {
+            assert_eq!(crate::cardmem::share_pool(), asked != "0");
+        }
         let expected = if cap != 0 && search { 2 } else { 3 };
         let mut bytes = 0;
         for heap in &layout.heaps {

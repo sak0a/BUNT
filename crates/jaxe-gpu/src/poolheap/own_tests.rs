@@ -69,11 +69,13 @@ fn a_kind_the_title_reads_unwritten_overlaps_no_other() {
             buffer_desc(MIB),
         ];
         let members: Vec<_> = read_unwritten(render, output).into_iter().chain(others).collect();
-        let (shared, bytes) = laid_out(Some("known"), &members, MIB);
-        assert_eq!(shared, [[false; 5], [true; 5]].concat(), "{render:?} {output:?}");
-        assert_eq!(bytes, 6 * MIB, "five of their own and one place for the rest");
-        // As it is without a word: the water's edges and the light for skin lie under others.
-        let (shared, bytes) = laid_out(None, &members, MIB);
+        for asked in [None, Some("known")] {
+            let (shared, bytes) = laid_out(asked, &members, MIB);
+            assert_eq!(shared, [[false; 5], [true; 5]].concat(), "{asked:?} {render:?} {output:?}");
+            assert_eq!(bytes, 6 * MIB, "five of their own and one place for the rest");
+        }
+        // As it was: the water's edges and the light for skin lie under others.
+        let (shared, bytes) = laid_out(Some("26"), &members, MIB);
         assert_eq!(shared, [[false, false, true, true, true], [true; 5]].concat());
         assert_eq!(bytes, 3 * MIB);
     }
@@ -84,8 +86,8 @@ fn the_marks_are_formats_with_or_without_their_levels() {
     let marks = |asked| -> Vec<(i32, Option<u16>)> {
         own_marks(asked).iter().map(|mark| (mark.format, mark.levels)).collect()
     };
-    // The scene colour's format is kept apart unless asked otherwise.
-    assert_eq!(marks(None), [(26, None)]);
+    // The known kinds are kept apart unless asked otherwise.
+    assert_eq!(marks(None), [(26, None), (49, Some(1)), (10, Some(4))]);
     assert_eq!(marks(Some("")), []);
     assert_eq!(marks(Some("26, 10 x")), [(26, None), (10, None)]);
     assert_eq!(marks(Some("26,49x1 10X4")), [(26, None), (49, Some(1)), (10, Some(4))]);
@@ -127,5 +129,6 @@ fn the_log_names_the_kinds_and_what_is_kept_apart() {
         kinds
     };
     assert_eq!(sorted(&known), sorted(kinds));
-    assert!(line(None).starts_with("2 members of 16 MB "));
+    assert_eq!(line(None), known);
+    assert!(line(Some("26")).starts_with("2 members of 16 MB "));
 }

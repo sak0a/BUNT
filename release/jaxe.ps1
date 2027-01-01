@@ -2205,9 +2205,11 @@ function Get-Launch($hw, $s, [switch]$ForGame, $Menus) {
     # An Advanced switch or the environment always wins.
     if (!$oldEngine) {
         $held = [ordered]@{
-            # Held until a matched Windows A/B: sharing tints water and grass, and its fix JAXE_ALIAS_ZERO_DISCARD is off.
-            # Cards below 16 GB keep sharing for the memory it saves.
-            JAXE_ALIAS_SHARE = $(if ($cardGB -ge 16) { '0' } else { '1' })
+            # On for every Radeon since two matched pairs on an RX 9070 XT: 0.7 GiB less in use at 1920x1080, the same
+            # frame times, and no fault in pictures of five places. What players saw at water and on wet grass the engine
+            # keeps apart now. Others below 16 GB share for the memory it saves. Held on those from 16 GB on until someone
+            # measures it there. The engine alone goes by the same rule (cardmem.rs).
+            JAXE_ALIAS_SHARE = $(if ($rxAdapter.IsAMD -or $cardGB -lt 16) { '1' } else { '0' })
             # Held until a matched Windows A/B: the only known pair has the worse p99. workers-callbacks turns it on.
             JAXE_NATIVE_RENDER = '0'
             # Held until a matched Windows A/B: a texture grown in place does not wait for async compute that may read it.
@@ -2280,6 +2282,7 @@ function Get-Launch($hw, $s, [switch]$ForGame, $Menus) {
             if ($extra.Contains($k) -and [string]::IsNullOrWhiteSpace($extra[$k])) { $extra.Remove($k) }
         }
     } elseif ($cardGB -ge 16) {
+        # The older engine cannot keep the targets apart that showed the tint.
         $e.JAXE_ALIAS_SHARE = 0
     }
     # Allow native compute submissions, including lighting. Preserve the
@@ -10786,7 +10789,7 @@ function Show-SwitchesGuide {
         ,@('JAXE_SHADER_OPT', '200959', 'Faster shader translation options (native 16-bit, plain multiply, exact min/max and half rounding). A change may rebuild shaders once.')
         ,@('JAXE_NATIVE_RENDER', 'workers-callbacks', 'Testing: our own code records draws and compute instead of the game''s. The effect on speed varies. workers-callbacks is the engine''s own choice. 1 is a different mode without parallel recording. Off (0) until it is measured.')
         ,@('JAXE_MIP_TILES', '1', 'Testing: large textures that load in steps take video memory only for the levels that are there. Watch for wrong textures. Off (0) until it is measured.')
-        ,@('JAXE_ALIAS_SHARE', '1', 'Render targets share video memory where the game has them share it. Saves up to about 1 GB, but can tint water and grass. On for cards under 16 GB, off for others until it is measured.')
+        ,@('JAXE_ALIAS_SHARE', '1', 'Render targets share video memory where the game has them share it. Saves up to about 1 GB. On for every Radeon and for other cards under 16 GB, off for the others until it is measured there.')
         ,@('JAXE_VRR_HZ', 'auto', 'Testing: keeps the frame rate 3 below the refresh rate of a FreeSync or G-SYNC screen, for even pacing without V-sync. auto reads the screen, a number sets the rate. Off (0) until it is measured.')
         ,@('JAXE_DYNAMIC_ASYNC', '1', 'Testing: uploads share the next signal of the graphics queue, and get their own again for a while after compute had to wait for a shared one. Off (0) until it is measured.')
         ,@('JAXE_BC7_DISK', '1', 'Testing: keeps up to 64 converted texture blocks on disk for the next start. Writes to the cache drive while you play. Off (0) until it is measured.')

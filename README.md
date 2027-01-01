@@ -140,7 +140,7 @@ BUNT now / BUNT 2026.12.31.3 / Jaxe:
 ## Known limits
 
 - **Short hitches remain.** On the route above BUNT has some 20 frames over 25 ms in ten minutes, nearly all of them at 150 and 220 km/h.
-- **BUNT uses more video memory than Jaxe,** 0.6 to 0.8 GiB on that PC, seen on our own test drive. Nobody has tried it on a card with 8 GB yet.
+- **BUNT used more video memory than Jaxe** up to 2027.01.01.1, 0.6 to 0.8 GiB on that PC, seen on our own test drive. Newer versions let render targets share memory on every Radeon, which took 0.7 GiB off the peak there at 1080p. The two have not been compared again. Nobody has tried BUNT on a card with 8 GB yet.
 - **RX 400, RX 500, RX 5000 and older cards prepare all shaders again** after most updates. Newer cards mostly keep theirs.
 - **Native 4K** can run out of video memory. Start at 1080p or 1440p.
 - **Native Mochi**, a way to run neural rendering, is not in BUNT.exe. GitHub blocks its download.
