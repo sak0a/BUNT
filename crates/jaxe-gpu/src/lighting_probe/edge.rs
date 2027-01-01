@@ -162,7 +162,7 @@ fn copy(
             back: 1,
         };
         copy_region(
-            list,
+            &list.list,
             tex,
             &buffer,
             fmt,

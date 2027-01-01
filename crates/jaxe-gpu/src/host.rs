@@ -22349,6 +22349,12 @@ impl Host {
             } else {
                 None
             };
+            let lamp = crate::lamp_trace::screen().and_then(|sample| {
+                if state != D3D12_RESOURCE_STATE_COPY_SOURCE {
+                    to(&mut state, D3D12_RESOURCE_STATE_COPY_SOURCE);
+                }
+                sample.display(list, &back)
+            });
             // Both PNG and clipboard captures include visible overlay panels.
             let shot = crate::screenshot::take()
                 .map(|file| {
@@ -22390,6 +22396,12 @@ impl Host {
                 }
             };
             crate::flash::rows_sent(rows, flown);
+            if let Some(image) = lamp {
+                image.arm();
+                if flown != 0 {
+                    retire(image);
+                }
+            }
             if let Some(s) = rolling {
                 if flown != 0 {
                     retire(s.arm())
