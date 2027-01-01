@@ -6,9 +6,10 @@
 //! An update is all or nothing, as documented: each one writes a complete
 //! new version of the container (`v<N>.new/`, unchanged blobs hard-linked
 //! locally or copied from a linked version), flushed to disk, and one
-//! directory rename commits it (`v<N>`). Use the newest complete version,
-//! even if a later folder was only partly copied. Never mix blobs from
-//! different versions.
+//! directory rename commits it (`v<N>`). Only when all its files are seen
+//! there is it told as saved and the version before deleted. Use the newest
+//! complete version, even if a later folder was only partly copied. Never
+//! mix blobs from different versions.
 //! Deleting a container renames it away first.
 //!
 //! Names are exact: a version's `manifest` holds the container's name, its
@@ -441,22 +442,63 @@ fn commit_once(
         file.write_all(data)?;
         file.sync_all()
     };
+    let mut files = Vec::with_capacity(blobs.len() + 1);
     for (i, (_, source)) in blobs.iter().enumerate() {
         let path = staged.join(i.to_string());
-        match source {
-            Source::Data(data) => write(path, data)?,
+        let size = match source {
+            Source::Data(data) => {
+                write(path, data)?;
+                data.len() as u64
+            }
             // A sync tool can modify the source file in place after commit.
-            Source::Shared(from) => std::fs::copy(from, &path).map(drop)?,
+            Source::Shared(from) => std::fs::copy(from, &path)?,
             // Files are never changed in place, so sharing one is safe.
             Source::Kept(from) => {
-                std::fs::hard_link(from, &path).or_else(|_| std::fs::copy(from, &path).map(drop))?
+                let size = std::fs::metadata(from)?.len();
+                std::fs::hard_link(from, &path)
+                    .or_else(|_| std::fs::copy(from, &path).map(drop))?;
+                size
             }
-        }
+        };
+        files.push((i.to_string(), size));
     }
     let names: Vec<&str> = blobs.iter().map(|(n, _)| *n).collect();
-    write(staged.join(MANIFEST), &manifest(name, display, &names))?;
-    std::fs::rename(&staged, dir.join(format!("v{number}")))?;
+    let list = manifest(name, display, &names);
+    write(staged.join(MANIFEST), &list)?;
+    files.push((MANIFEST.to_owned(), list.len() as u64));
+    let made = dir.join(format!("v{number}"));
+    #[cfg(test)]
+    recovery_tests::meanwhile(&staged);
+    std::fs::rename(&staged, &made)?;
+    #[cfg(test)]
+    recovery_tests::meanwhile(&made);
+    // A second game that looks at the saves clears away what is not finished,
+    // and a virus scanner takes what it does not like. Either can have had a
+    // file of this before the rename. Only names and sizes are asked for:
+    // that reads nothing, and no program that holds a file is in its way.
+    let whole = files.iter().all(|(file, size)| {
+        std::fs::metadata(made.join(file)).is_ok_and(|info| info.is_file() && info.len() == *size)
+    });
+    if !whole {
+        take_back(&made, &staged);
+        return Err(std::io::Error::new(
+            std::io::ErrorKind::InvalidData,
+            "a file of the new version is missing or short",
+        ));
+    }
     Ok(())
+}
+
+/// Ends version `made`, which is not whole, so that it is never taken for the
+/// newest and the next update can have its number: it gets the name of an
+/// unfinished one (`staged`) again and goes, now or at the next look.
+fn take_back(made: &Path, staged: &Path) {
+    // Another program can hold a file of it for a moment.
+    if retry_commit(|| std::fs::rename(made, staged), std::thread::sleep).is_err() {
+        // Without its manifest it is no version either, and is passed over.
+        let _ = std::fs::remove_file(made.join(MANIFEST));
+    }
+    let _ = std::fs::remove_dir_all(staged);
 }
 
 /// The containers under a provider's root, by exact name; containers in
@@ -1372,7 +1414,34 @@ mod recovery_tests {
     }
 
     use super::*;
+    use std::cell::RefCell;
     use std::fs;
+
+    thread_local! {
+        /// What another program does to the version this thread writes: called
+        /// with its folder before it gets its name, and after.
+        static MEANWHILE: RefCell<Option<Box<dyn FnMut(&Path)>>> = const { RefCell::new(None) };
+    }
+
+    pub(super) fn meanwhile(folder: &Path) {
+        MEANWHILE.with_borrow_mut(|other| {
+            if let Some(act) = other {
+                act(folder);
+            }
+        });
+    }
+
+    /// `save`, with another program at work on what it writes.
+    fn beside<T>(other: impl FnMut(&Path) + 'static, save: impl FnOnce() -> T) -> T {
+        MEANWHILE.set(Some(Box::new(other)));
+        let told = save();
+        MEANWHILE.set(None);
+        told
+    }
+
+    fn is_unfinished(folder: &Path) -> bool {
+        folder.extension().is_some_and(|end| end == "new")
+    }
 
     pub(super) fn with_slot(test: fn(&Container)) {
         let unique = std::time::SystemTime::now()
@@ -1411,6 +1480,124 @@ mod recovery_tests {
             changes: vec![("extra".into(), Some(b"new".to_vec()))],
         }
         .submit()
+    }
+
+    /// Saves `value` in two blobs.
+    fn save(slot: &Container, value: u8) -> HRESULT {
+        let blob = |name: &str| (name.to_string(), Some(vec![value; 8]));
+        Update {
+            name: slot.name.clone(),
+            dir: slot.dir.clone(),
+            startup: slot.startup.clone(),
+            display: None,
+            changes: vec![blob("extra"), blob("more")],
+        }
+        .submit()
+    }
+
+    /// The value of [`save`], where both blobs have it.
+    fn saved(slot: &Container) -> Option<u8> {
+        let blobs = read(slot, Some(vec!["extra".into(), "more".into()])).ok()?;
+        let value = blobs[0].1[0];
+        blobs.iter().all(|(_, b)| *b == [value; 8]).then_some(value)
+    }
+
+    /// How many folders a slot has, of whole versions and others.
+    fn folders(slot: &Container) -> usize {
+        fs::read_dir(&slot.dir).map_or(0, Iterator::count)
+    }
+
+    /// A second game that looks at the saves, or a virus scanner, takes a file
+    /// of the new version before that gets its name. It was told as saved, the
+    /// version before was deleted, and no later update was taken.
+    #[test]
+    fn a_version_that_is_not_whole_is_not_saved_and_the_one_before_stays() {
+        const HARMS: [fn(&Path); 4] = [
+            |new| fs::remove_file(new.join("0")).unwrap(),
+            |new| fs::remove_file(new.join("1")).unwrap(),
+            |new| fs::remove_file(new.join(MANIFEST)).unwrap(),
+            |new| fs::write(new.join("1"), b"short").unwrap(),
+        ];
+        with_slot(|slot| {
+            let name = "SARC0002";
+            let first = Container {
+                name: name.into(),
+                dir: container_dir(slot.dir.parent().unwrap(), name),
+                startup: StartupProfile::default(),
+            };
+            // A slot with a save, and one that never had any.
+            for slot in [slot, &first] {
+                for (n, harm) in (1..).zip(HARMS) {
+                    let before = (read(slot, None), folders(slot));
+                    let harm = move |folder: &Path| {
+                        if is_unfinished(folder) {
+                            harm(folder);
+                        }
+                    };
+                    assert_eq!(beside(harm, || save(slot, 99)), NO_ACCESS, "{n}");
+                    assert_eq!((read(slot, None), folders(slot)), before, "{n}");
+                    assert_eq!((save(slot, n), saved(slot)), (S_OK, Some(n)));
+                }
+            }
+            assert_eq!(read(slot, Some(vec!["story".into()])).unwrap()[0].1, b"old");
+        });
+    }
+
+    /// A scanner holds files of the new version as soon as it has its name.
+    /// A whole one is saved all the same. One that is not whole cannot be
+    /// taken back then, and is neither the newest nor in the next one's way.
+    #[cfg(windows)]
+    #[test]
+    fn a_version_that_another_program_holds_is_saved_only_if_it_is_whole() {
+        use std::os::windows::fs::OpenOptionsExt as _;
+        with_slot(|slot| {
+            assert_eq!(save(slot, 1), S_OK);
+            for (is_whole, told, there) in [(true, S_OK, 2), (false, NO_ACCESS, 3)] {
+                let held = std::rc::Rc::new(RefCell::new(Vec::new()));
+                let hold = held.clone();
+                let scanner = move |folder: &Path| {
+                    if !is_unfinished(folder) {
+                        hold.borrow_mut().extend(["1", MANIFEST].map(|file| {
+                            let mut open = fs::OpenOptions::new();
+                            open.read(true).share_mode(0);
+                            open.open(folder.join(file)).unwrap()
+                        }));
+                    } else if !is_whole {
+                        fs::remove_file(folder.join("0")).unwrap();
+                    }
+                };
+                assert_eq!(beside(scanner, || save(slot, 2)), told);
+                assert_eq!(held.borrow().len(), 2);
+                held.borrow_mut().clear();
+                assert_eq!(saved(slot), Some(there));
+                assert_eq!((save(slot, 3), saved(slot)), (S_OK, Some(3)));
+                assert_eq!(folders(slot), 1);
+            }
+        });
+    }
+
+    /// A save of the old layout is deleted only when its new version is whole.
+    #[test]
+    fn a_save_of_the_old_layout_stays_until_its_new_version_is_whole() {
+        with_slot(|slot| {
+            let root = slot.dir.parent().unwrap();
+            let old = root.join("OLD0001");
+            fs::create_dir(&old).unwrap();
+            fs::write(old.join("story"), b"old").unwrap();
+            fs::write(old.join(".display"), b"Slot").unwrap();
+            let scanner = |folder: &Path| {
+                if is_unfinished(folder) {
+                    fs::remove_file(folder.join("0")).unwrap();
+                }
+            };
+            assert_eq!(beside(scanner, || containers(root)).len(), 1);
+            assert_eq!(fs::read(old.join("story")).unwrap(), b"old");
+            containers(root);
+            assert_eq!(containers(root).len(), 2);
+            let moved = current(&container_dir(root, "OLD0001")).unwrap().unwrap();
+            assert_eq!(fs::read(moved.blob(0)).unwrap(), b"old");
+            assert!(!old.exists());
+        });
     }
 
     /// A title thread that asks for its saves while an update is still being
