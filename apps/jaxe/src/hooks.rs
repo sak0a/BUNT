@@ -2124,25 +2124,27 @@ fn only_once_asks_for_a_single_reset_after_a_load() {
 }
 
 /// Whether the picture flickers: it went dark for a moment in many places
-/// (`jaxe_gpu::dips`) more often within [`Flicker::WITHIN`] looks than a flash of lightning,
-/// a cut or a lamp passed makes it.
+/// (`jaxe_gpu::dips`) in [`Flicker::DARK`] of [`Flicker::WITHIN`] looks. A flash of lightning, a cut
+/// or a lamp passed is in one or two of them, and so is the light that falls out once for most of a
+/// second under a roof, however many dips of its frames that makes.
 #[derive(Default)]
 struct Flicker {
-    looks: std::collections::VecDeque<u64>,
+    dips: Option<u64>,
+    looks: std::collections::VecDeque<bool>,
 }
 
 impl Flicker {
-    const DIPS: u64 = 4;
+    const DARK: usize = 5;
     const WITHIN: usize = 10;
 
     /// `dips` since the start, at the next look.
     fn seen(&mut self, dips: u64) -> bool {
-        let first = *self.looks.front().unwrap_or(&dips);
-        self.looks.push_back(dips);
+        let before = self.dips.replace(dips).unwrap_or(dips);
+        self.looks.push_back(dips > before);
         if self.looks.len() > Self::WITHIN {
             self.looks.pop_front();
         }
-        dips.saturating_sub(first) >= Self::DIPS
+        self.looks.iter().filter(|dark| **dark).count() >= Self::DARK
     }
 }
 
@@ -2187,8 +2189,11 @@ fn a_reset_waits_for_a_flicker_and_not_for_a_flash() {
     assert_eq!(run(&[0, 9, 9]), (false, 27), "the loading screen's own changes");
     assert_eq!(run(&[&[0; 12][..], &[9, 9]].concat()), (false, 27), "and those of the next");
     assert_eq!(run(&[0, 0, 0, 0, 0, 0, 2, 0, 1]), (false, 27), "some flashes");
-    assert_eq!(run(&[&[0; 15][..], &[3], &[0; 9], &[3]].concat()), (false, 27), "two of them, apart");
-    assert_eq!(run(&[0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1]), (true, 10), "one each second");
+    // The light under a roof, in one look and across two, with another fall some seconds later.
+    assert_eq!(run(&[0, 0, 0, 0, 0, 0, 12]), (false, 27), "one fall");
+    assert_eq!(run(&[&[0; 15][..], &[7, 6], &[0; 3], &[5, 9]].concat()), (false, 27), "two falls");
+    assert_eq!(run(&[0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1]), (true, 11), "one each second");
+    assert_eq!(run(&[&[0; 15][..], &[1, 0, 2, 0, 1, 0, 3, 0, 1]].concat()), (true, 24), "every other");
     assert!(!flickers(20, || true, || None, || ()), "nobody looks");
 }
 
