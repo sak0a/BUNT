@@ -10165,6 +10165,27 @@ void Pool::CalculateStatistics(DetailedStatistics* pStats)
     m_Pimpl->CalculateStatistics(*pStats);
 }
 
+// Jaxe.
+void Pool::EachPiece(void (*piece)(void* context, size_t heap, UINT64 size, UINT64 at, UINT64 bytes, void* data), void* context)
+{
+    BlockVector* const blocks = m_Pimpl->GetBlockVector();
+    MutexLockRead lock(blocks->GetMutex(), m_Pimpl->GetAllocator()->UseMutex());
+    for (size_t i = 0; i < blocks->GetBlockCount(); ++i)
+    {
+        const NormalBlock* const block = blocks->GetBlock(i);
+        AllocHandle taken = block->m_pMetadata->GetAllocationListBegin();
+        if (taken == (AllocHandle)0)
+            piece(context, i, block->GetSize(), 0, 0, NULL);
+        for (; taken != (AllocHandle)0; taken = block->m_pMetadata->GetNextAllocation(taken))
+        {
+            VIRTUAL_ALLOCATION_INFO info = {};
+            block->m_pMetadata->GetAllocationInfo(taken, info);
+            Allocation* const allocation = (Allocation*)info.pPrivateData;
+            piece(context, i, block->GetSize(), info.Offset, info.Size, allocation ? allocation->GetPrivateData() : NULL);
+        }
+    }
+}
+
 void Pool::SetName(LPCWSTR Name)
 {
     D3D12MA_DEBUG_GLOBAL_MUTEX_LOCK

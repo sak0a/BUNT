@@ -2920,6 +2920,17 @@ pub(crate) fn kept_bytes() -> u64 {
     with_mips(|m| m.store.kept_bytes)
 }
 
+/// The textures that are only kept, by their objects (`crate::texheap::count`), under the handles'
+/// lock.
+pub(crate) fn kept_textures() -> Vec<usize> {
+    with_mips_read(|m| {
+        let Some(store) = m.map(|m| &m.store) else {
+            return Vec::new();
+        };
+        store.kept.values().filter_map(|name| store.by_name.get(name)?.hosted.placed_object()).collect()
+    })
+}
+
 /// The store's look at the card's memory once a submission
 /// (`Host::mips_send`).
 static TRIMMED_FRAME: AtomicU64 = AtomicU64::new(u64::MAX);

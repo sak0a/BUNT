@@ -1019,6 +1019,11 @@ public:
     */
     void CalculateStatistics(DetailedStatistics* pStats);
 
+    // Jaxe: tells `piece` of each piece of each heap of the pool: the heap (a number for it), its size, the piece's
+    // offset and bytes and its allocation's private data. A heap with no piece is told once, with 0 bytes. The pool
+    // takes and gives nothing meanwhile.
+    void EachPiece(void (*piece)(void* context, size_t heap, UINT64 size, UINT64 at, UINT64 bytes, void* data), void* context);
+
     /** \brief Associates a name with the pool. This name is for use in debug diagnostics and tools.
 
     Internal copy of the string is made, so the memory pointed by the argument can be

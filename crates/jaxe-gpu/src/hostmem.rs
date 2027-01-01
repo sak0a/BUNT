@@ -527,6 +527,16 @@ pub(crate) fn second() {
     } else {
         tracing::debug!("{line}");
     }
+    if counts_heaps(trace, level, crate::cardmem::figures()) {
+        crate::texheap::count::say(level == Due::Info);
+    }
+}
+
+/// Whether what lies in each heap of the streamed textures is counted for a line
+/// (`crate::texheap::count`): where it was asked for, and on a card so full that kept textures are
+/// dropped for it. Not in an ordinary run on a card with room, which has this line every 10 s too.
+fn counts_heaps(trace: bool, level: Due, figures: Option<crate::cardmem::Figures>) -> bool {
+    trace || level == Due::Debug || figures.is_some_and(|f| f.used.saturating_add(f.reserve()) > f.target())
 }
 
 /// The account's line. The kept mip textures' bytes in it are read under
@@ -614,7 +624,21 @@ fn line(groups: Option<[[u64; 4]; 2]>, passed: bool) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{Due, EVERY, EVERY_OVER, due};
+    use super::{Due, EVERY, EVERY_OVER, counts_heaps, due};
+
+    #[test]
+    fn heaps_are_counted_where_asked_for_or_on_a_card_that_is_full() {
+        let at = |used: u64| Some(crate::cardmem::Figures { budget: 7168 << 20, system: 7168 << 20, used });
+        let full = {
+            let f = at(0).unwrap();
+            f.target() - f.reserve()
+        };
+        for (used, counted) in [(0, false), (full, false), (full + 1, true), (u64::MAX, true)] {
+            assert_eq!(counts_heaps(false, Due::Info, at(used)), counted, "{used}");
+            assert!(counts_heaps(true, Due::Info, at(used)) && counts_heaps(false, Due::Debug, at(used)));
+        }
+        assert!(!counts_heaps(false, Due::Info, None));
+    }
 
     #[test]
     fn a_release_log_has_the_line_only_while_the_card_is_over_its_budget() {

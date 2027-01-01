@@ -77,6 +77,7 @@ unsafe extern "C" {
     ) -> HRESULT;
     fn jaxe_d3d12ma_bytes(heaps: *mut c_void, all: *mut u64, taken: *mut u64);
     fn jaxe_d3d12ma_blocks(heaps: *mut c_void, count: *mut u64, bytes: *mut u64);
+    fn jaxe_d3d12ma_pieces(heaps: *mut c_void, piece: count::Told, to: *mut c_void) -> i32;
 }
 
 /// A heap of a pool's, for the allocator (`MemoryBlock::Init` in `d3d12ma/D3D12MemAlloc.cpp`): as
@@ -303,6 +304,8 @@ pub(crate) fn texture(
     // SAFETY: a reference the call gave us.
     Some(unsafe { ID3D12Resource::from_raw(texture) })
 }
+
+pub(crate) mod count;
 
 /// The bytes of the heaps on the card and, of them, those in pieces taken
 /// (the allocator's own counts); `None` before the first texture. A piece
