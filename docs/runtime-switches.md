@@ -531,7 +531,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_PIPELINE_DROP_MS` | [make.rs](../crates/jaxe-gpu/src/pipeline/make.rs) |
 | `JAXE_PIPELINE_GATE_DEMAND` | [compile.rs](../crates/jaxe-gpu/src/pipeline/compile.rs) |
 | `JAXE_PIPELINE_INHERIT` | [inherit.rs](../crates/jaxe-gpu/src/pipeline/inherit.rs) |
-| `JAXE_PIPELINE_PACK` | [blobs.rs](../crates/jaxe-gpu/src/pipeline/blobs.rs) |
+| `JAXE_PIPELINE_PACK` | [blobs.rs](../crates/jaxe-gpu/src/pipeline/blobs.rs), [startup_tests.rs](../crates/jaxe-gpu/src/pipeline/make/startup_tests.rs) |
 | `JAXE_PIPELINE_SMOOTH` | [make.rs](../crates/jaxe-gpu/src/pipeline/make.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_PIPELINE_WAIT_MS` | [make.rs](../crates/jaxe-gpu/src/pipeline/make.rs) |
 | `JAXE_PIX` | [pix.rs](../crates/jaxe-gpu/src/pix.rs) |

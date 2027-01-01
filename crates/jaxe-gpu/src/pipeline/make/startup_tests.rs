@@ -469,3 +469,63 @@ fn the_offline_pass_replaces_a_blob_that_the_driver_refuses() {
     assert_eq!(fs::metadata(file(&good)).unwrap().modified().unwrap(), written);
     fs::remove_dir_all(dir).unwrap();
 }
+
+/// A blob that is there and of no use says nothing by itself: the line has the
+/// pipeline's name, how old the blob is and whether the driver still gives the same.
+#[test]
+fn a_slow_load_says_which_pipeline_it_was_and_whether_its_blob_still_holds() {
+    use crate::host::test_card::apart_with;
+    use crate::shortcuts::tests::said;
+    if apart_with(&[("JAXE_PIPELINE_PACK", "0")]) {
+        return;
+    }
+    const KEPT: &[u8] = b"what was kept";
+    let dir = env::temp_dir().join(format!("jaxe-slow-load-{}", std::process::id()));
+    pipeline::use_pipeline_cache(dir.clone());
+    let hour = Duration::from_secs(3600);
+    // What the log has of a creation that took the driver `ms` and after which it gives `now`.
+    let load = |name: &str, ms: u64, now: &'static [u8]| {
+        let name = name.repeat(16);
+        let file = dir.join("blobs").join(&name[..2]).join(&name[2..]);
+        fs::create_dir_all(file.parent().unwrap()).unwrap();
+        fs::write(&file, [&pipeline::blobs::header(KEPT)[..], KEPT].concat()).unwrap();
+        let file = fs::File::options().write(true).open(file).unwrap();
+        file.set_modified(std::time::SystemTime::now() - hour).unwrap();
+        let lines = said(|| {
+            let made = pipeline::blobs::pipeline(&name, "graphics", |blob| {
+                assert_eq!(blob, Some(KEPT));
+                std::thread::sleep(Duration::from_millis(ms));
+                Ok(made_by_the_driver(now))
+            });
+            assert!(made.is_ok());
+        });
+        let slow: Vec<_> = lines.into_iter().filter(|line| line.contains("as long as for a compile")).collect();
+        assert_eq!(slow.len(), usize::from(ms >= 100), "{slow:?}");
+        slow.into_iter().next().unwrap_or_default()
+    };
+    let has = |line: &str, parts: &[&str]| {
+        for part in parts {
+            assert!(line.contains(part), "{part} is not in: {line}");
+        }
+    };
+    // Nothing is known of this driver's blobs yet.
+    has(&load("ab", 150, b"of another key"), &["cause=\"waited\"", "blob_now=Other", "quick_unchanged=0 of 0"]);
+    // Two quick ones, of which nothing is said (if this PC lets them be quick).
+    let mut quick = 0;
+    while quick < 2 {
+        let began = Instant::now();
+        load("cd", 0, KEPT);
+        quick += u64::from(began.elapsed() < Duration::from_millis(20));
+    }
+    let other = load("ef", 150, b"of another key");
+    has(&other, &["cause=\"another key\"", "blob_now=Other", "kind=\"graphics\""]);
+    has(&other, &[&format!("name=\"{}\"", "ef".repeat(16)), "blob_bytes=13"]);
+    let age: u64 = other.split("blob_age_s=").nth(1).unwrap().split(' ').next().unwrap().parse().unwrap();
+    assert!((3600..3900).contains(&age), "{other}");
+    // The controls: the same key, and a driver that keeps nothing.
+    has(&load("12", 150, KEPT), &["cause=\"waited\"", "blob_now=Same"]);
+    has(&load("34", 150, b""), &["cause=\"waited\"", "blob_now=Nothing"]);
+    let all = said(|| pipeline::blobs::say("the end"));
+    assert!(all.iter().any(|line| line.contains("with_blob_slow=4 ")), "{all:?}");
+    fs::remove_dir_all(dir).unwrap();
+}
