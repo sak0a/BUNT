@@ -314,6 +314,46 @@ mod tests {
         }
     }
 
+    /// It can stop the game for good: no processor gets it by itself, and the player's own word counts on every one.
+    #[test]
+    fn recording_order_is_only_what_the_player_set() {
+        let test = testing::ctx("launch-order");
+        let intel = |cpu: &str, cores, threads| Hardware {
+            cpu: format!("Intel(R) Core(TM) {cpu}"),
+            cpu_vendor: "GenuineIntel".to_owned(),
+            threads,
+            cpu_layout: Some(crate::hardware::CpuLayout {
+                cores,
+                threads,
+                fast: 6,
+                fast_threads: 12,
+                classes: 2,
+                middle: cores - 6,
+            }),
+            ..Hardware::default()
+        };
+        let sent = |pc: &Hardware, extra: &str, name: &str| {
+            let mut settings = test.ctx.settings();
+            settings.set("Extra", extra);
+            let plan = plan(&test.ctx, pc, &settings, Run::Preview, None);
+            plan.env.get(name).map(str::to_owned)
+        };
+        let (had_it, other) = (intel("i5-13600KF", 14, 20), intel("i5-12600K", 10, 16));
+        for pc in [&had_it, &other, &Hardware::default()] {
+            let order = |extra: &str| sent(pc, extra, "JAXE_SUBRENDER_ORDER");
+            assert_eq!(order(""), None, "{}", pc.cpu);
+            assert_eq!(order("JAXE_CPU_BALANCED=1"), None, "{}", pc.cpu);
+            for own in ["1", "0"] {
+                let extra = format!("JAXE_SUBRENDER_ORDER={own}");
+                assert_eq!(order(&extra).as_deref(), Some(own), "{}", pc.cpu);
+            }
+        }
+        // The profile of another model is as it was, and is not for the one beside it.
+        let submit = "JAXE_SUBMIT_AHEAD_PRIORITY";
+        assert_eq!(sent(&other, "", submit).as_deref(), Some("above"));
+        assert_eq!(sent(&had_it, &format!("{submit}=above"), submit), None);
+    }
+
     #[test]
     fn a_benchmark_gets_its_folder_and_what_it_compares() {
         let test = testing::ctx("launch-bench");

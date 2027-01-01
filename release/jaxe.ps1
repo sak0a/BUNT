@@ -1672,7 +1672,6 @@ function Get-CpuWorkerPlan($hw) {
                 'i5-12400F'  { $flags.JAXE_HELPER_PRIORITY = 'above' }
                 'i5-12600K'  { $flags.JAXE_SUBMIT_AHEAD_PRIORITY = 'above' }
                 'i5-13500H'  { $flags.JAXE_TITLE_PRIO_CLAMP = 'normal' }
-                'i5-13600KF' { $flags.JAXE_SUBRENDER_ORDER = '1' }
             }
         }
         if ($compile -lt $auto) { $flags.JAXE_PRELOAD_THREADS = $compile }
@@ -2428,7 +2427,6 @@ function Get-Launch($hw, $s, [switch]$ForGame, $Menus) {
                 $applied = 0
                 foreach ($k in $plan.Flags.Keys) {
                     if ($extra.Contains($k)) { continue }
-                    if ($k -eq 'JAXE_SUBRENDER_ORDER' -and $extra.JAXE_SUBRENDER_WORKERS -and $extra.JAXE_SUBRENDER_WORKERS -ne '5') { continue }
                     if ($k -eq 'JAXE_SUBMIT_AHEAD_PRIORITY' -and $extra.JAXE_SUBMIT_AHEAD -eq '0') { continue }
                     if ($k -in 'JAXE_HELPER_PRIORITY','JAXE_SUBMIT_AHEAD_PRIORITY' -and $extra.Contains('JAXE_RECORD_PRIORITY')) { continue }
                     if ($k -eq 'JAXE_PRELOAD_THREADS' -and ($e.Contains($k) -or $extra.Contains('JAXE_PRELOAD_CPU'))) { continue }
@@ -2479,7 +2477,7 @@ function Get-Launch($hw, $s, [switch]$ForGame, $Menus) {
     else { $extra.Remove('JAXE_NVIDIA_MESH_GUARD') }
     # A saved override copied from another PC must never enable a model-specific
     # switch on unrelated hardware, even when the profile was forced on.
-    foreach ($k in 'JAXE_HELPER_PRIORITY','JAXE_SUBMIT_AHEAD_PRIORITY','JAXE_SUBRENDER_ORDER') {
+    foreach ($k in 'JAXE_HELPER_PRIORITY','JAXE_SUBMIT_AHEAD_PRIORITY') {
         if (!$plan -or !$plan.Flags.Contains($k)) { $extra.Remove($k) }
     }
     if ($extra.JAXE_TITLE_PRIO_CLAMP -eq 'normal' -and (!$plan -or !$plan.Flags.Contains('JAXE_TITLE_PRIO_CLAMP'))) {
@@ -10680,7 +10678,7 @@ function Show-SwitchesGuide {
         ,@('JAXE_DSTORAGE_WORKERS', '4', 'Storage decompression workers. The current engine uses 3 on 12 threads and 4 on 16. Larger Intel hybrids also consider RAM. Watch for late textures.')
         ,@('JAXE_HELPER_PRIORITY', 'auto', 'Shadow refresh and submission helpers. The i5-12400F uses above normal. Use auto for the original priority.')
         ,@('JAXE_SUBMIT_AHEAD_PRIORITY', 'highest', 'Submit-ahead thread only. The i5-12600K uses above normal. Use highest for the original priority.')
-        ,@('JAXE_SUBRENDER_ORDER', '0', 'The i5-13600KF starts longer ready recording jobs earlier. Set 0 to keep queue order.')
+        ,@('JAXE_SUBRENDER_ORDER', '0', 'Set 1 to record one long job ahead of its turn. The game keeps no command memory for such a job and can then stand still for good, so this is no harmless trial. Off unless it is set here.')
         ,@('JAXE_CPU_BALANCED', '0', 'Automatic for eligible Ryzen and Intel CPUs. Two standard benchmark runs compare FPS and 1% lows. Set 0 to disable or 1 to use the matching profile regardless of the result. Individual worker settings win.')
         ,@('JAXE_APU_WORKERS', '1', 'Sound: Opus decoding on our own time-critical thread instead of the game''s (0-4 workers, 0 = off). For crackling sound.')
         ,@('JAXE_DSP_THREAD', '1', 'Sound: reverb computed on our own sound thread instead of the game''s mixer thread. For crackling sound.')

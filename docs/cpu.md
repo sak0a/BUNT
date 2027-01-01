@@ -161,9 +161,10 @@ The normal hybrid worker calculation can still apply with HT off.
 | i5-12400F | `JAXE_HELPER_PRIORITY=above` | Raise the wide refresh pool, lander and late helper to above normal. Keep the dedicated submit thread at its existing priority. [VIctory-INTEL 80c70b71](https://github.com/djesseazy/VIctory-INTEL/commit/80c70b719f2cd0c21d7acbb2b19caccc469b43ba) |
 | i5-12600K | `JAXE_SUBMIT_AHEAD_PRIORITY=above` | Lower only the dedicated submit-ahead thread from highest to above normal. Keep existing eager close behavior. [vodka e4ac1e54](https://github.com/skuza-oss/vodka/pull/3252) |
 | i5-13500H | `JAXE_TITLE_PRIO_CLAMP=normal` | Cap normal game priority requests at normal. Keep lower priorities, time-critical audio and background mode unchanged. [JustCity faa9574a](https://github.com/JustNowaa/JustCity/commit/faa9574abc55d267ec4db2184240ba7256a95a09) |
-| i5-13600KF | `JAXE_SUBRENDER_ORDER=1` | Let one long, ready recording task start early at a time. [clancy-larp 43b986fd](https://github.com/ka1qux/clancy-larp/commit/43b986fded0c9d6d1b60d6ec66da2c92ef6e2a82) |
 
-The recording scheduler checks the supported game build and both queue call
+The i5-13600KF had `JAXE_SUBRENDER_ORDER=1` here, which lets one long, ready recording task start early at a time ([clancy-larp 43b986fd](https://github.com/ka1qux/clancy-larp/commit/43b986fded0c9d6d1b60d6ec66da2c92ef6e2a82)). No launcher sends it any more. The gain is another port's measurement and was never checked here, while the title's code says that the game can stand still for good with it. The title keeps pages for the commands of its oldest jobs that are not done, as many as it has recording threads. In its own order those are the jobs that run. A job ahead of its turn is one more and has only the few pages that all share. Where they run out its thread stands in the middle of a call, with the locks it holds, until every older job is done, and one of those may need such a lock. No freeze of this kind was seen here. Tequila had reports of games that stood still for good, all with five recording threads and jobs ahead of their turn, and lends such a job pages since. We do not. It is no harmless trial. Who sets `JAXE_SUBRENDER_ORDER=1` under Advanced switches still gets it, on any processor.
+
+With it set, the recording scheduler checks the supported game build and both queue call
 sites. It measures phase duration, looks ahead up to 24 queued tasks within
 the current batch and considers ready work averaging at least 3 ms. It keeps
 the next dequeue in FIFO order after a promotion. It leaves wake events,
@@ -172,10 +173,9 @@ affinity restriction. Jaxe makes no such restriction. These are candidate
 settings for local comparison, with no guaranteed frame-rate gain.
 
 To keep the previous behavior for one addition, use `auto` for helper
-priority, `highest` for submit priority, `1` for the title limit or `0`
-for recording order. An explicit recording priority overrides automatic
-helper and submit choices. Explicit expanded recording counts skip automatic
-ordering. The new switches require a matching engine and launcher build.
+priority, `highest` for submit priority or `1` for the title limit. An
+explicit recording priority overrides automatic helper and submit choices.
+The new switches require a matching engine and launcher build.
 
 ### Changes shared by all CPUs
 

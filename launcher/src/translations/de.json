@@ -1395,7 +1395,6 @@
   "sw.JAXE_SOUND_THREADS": "Die Sound-Threads des Titels in der Windows-Klasse für Sound-Threads (Pro Audio): der Mixer, sein Taktgeber und der XMA-Decoder. Mit normaler Priorität setzt der Sound aus (130-190 Lücken à 10 ms in 10 s im Referenz-Build, 6-22 in dieser Klasse). 0 schaltet es aus.",
   "sw.JAXE_SPARSE_UNMAP_BATCH": "Test: Wie viele ungenutzte Teile des Geometriespeichers ein Paket höchstens zurückgibt. Das verteilt die Arbeit, aber die Grafik kann öfter auf Compute warten. Die Engine nimmt von sich aus 16. Ohne Grenze (0), bis es gemessen ist.",
   "sw.JAXE_SUBMIT_AHEAD_PRIORITY": "Nur der Submit-Ahead-Thread. Der i5-12600K nutzt above normal. highest nutzt die ursprüngliche Priorität.",
-  "sw.JAXE_SUBRENDER_ORDER": "Der i5-13600KF startet länger laufende, bereite Aufnahme-Jobs früher. 0 setzen, um die Warteschlangen-Reihenfolge beizubehalten.",
   "sw.JAXE_TITLE_PRIO_CLAMP": "Begrenzung der Titel-Threads. Der i5-13500H nutzt normal, andere CPUs nutzen above normal. 0 setzen, um die Begrenzung abzuschalten. Zeitkritisches Audio bleibt unverändert.",
   "sw.JAXE_TRANSFER_LANES": "Test: Ein zweiter Thread hilft bei jeder Kopie ab 4 MB. Er wird jedes Mal neu gestartet. Aus (0), bis es gemessen ist.",
   "sw.JAXE_TRANSLATE_DEMAND": "Test: Solange die Grafikkarte auf eine Liste wartet, lassen die Threads die Arbeit an späteren liegen. Das verkürzt dieses Warten, kann aber das nächste verlängern. Aus (0), bis es gemessen ist.",

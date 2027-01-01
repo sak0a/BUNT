@@ -250,11 +250,9 @@ impl Draft<'_> {
         let mut state = "off";
         if on {
             state = "overridden";
-            let workers = extra.text("JAXE_SUBRENDER_WORKERS");
             for (name, value) in plan.flags.iter() {
                 let overridden = extra.contains(name)
                     || match name {
-                        "JAXE_SUBRENDER_ORDER" => !workers.is_empty() && workers != "5",
                         "JAXE_SUBMIT_AHEAD_PRIORITY" if extra.text("JAXE_SUBMIT_AHEAD") == "0" => {
                             true
                         }
@@ -343,11 +341,7 @@ impl Draft<'_> {
     /// A saved override copied from another PC must never enable a model's own switch on unrelated hardware, even when
     /// the profile was forced on.
     fn drop_foreign_overrides(&mut self, model: &Pairs) {
-        for name in [
-            "JAXE_HELPER_PRIORITY",
-            "JAXE_SUBMIT_AHEAD_PRIORITY",
-            "JAXE_SUBRENDER_ORDER",
-        ] {
+        for name in ["JAXE_HELPER_PRIORITY", "JAXE_SUBMIT_AHEAD_PRIORITY"] {
             if !model.contains(name) {
                 self.extra.remove(name);
             }

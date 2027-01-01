@@ -188,7 +188,6 @@ fn intel_core(hw: &Hardware, c: &CpuLayout) -> Option<(&'static str, Pairs)> {
             "i5-12400F" => flags.set("JAXE_HELPER_PRIORITY", "above"),
             "i5-12600K" => flags.set("JAXE_SUBMIT_AHEAD_PRIORITY", "above"),
             "i5-13500H" => flags.set("JAXE_TITLE_PRIO_CLAMP", "normal"),
-            "i5-13600KF" => flags.set("JAXE_SUBRENDER_ORDER", "1"),
             _ => {}
         }
     }

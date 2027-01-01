@@ -13,6 +13,7 @@
     "sw.JAXE_ASTRA_RETICLE_RELAY",
     "sw.JAXE_GPU_RECOVERY",
     "sw.JAXE_MOTION_DENOISE",
+    "sw.JAXE_SUBRENDER_ORDER",
     "sw.JAXE_VIGNETTE",
     "tooldesc.Get Custom Radio"
   ],

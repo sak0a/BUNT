@@ -220,11 +220,14 @@ $Defaults.Extra = ''
 Set-TestCpu GenuineIntel '13th Gen Intel(R) Core(TM) i5-13500H' 12 12 4
 if ((Get-Launch $hw $Defaults).Env.JAXE_TITLE_PRIO_CLAMP -ne 1) { throw '13500H HT-off title override' }
 Set-TestCpu GenuineIntel '13th Gen Intel(R) Core(TM) i5-13600KF' 14 20 6
+# Recording order can stop the game for good: no processor gets it by itself, and the player's own word counts.
+Assert-ModelFlags ''
+$Defaults.Extra = 'JAXE_CPU_BALANCED=1'
+Assert-ModelFlags ''
+$Defaults.Extra = 'JAXE_SUBRENDER_ORDER=1'
 Assert-ModelFlags 'JAXE_SUBRENDER_ORDER=1'
-$Defaults.Extra = 'JAXE_SUBRENDER_WORKERS=7'
-Assert-ModelFlags ''
-$Defaults.Extra = 'JAXE_CPU_BALANCED=0'
-Assert-ModelFlags ''
+$Defaults.Extra = 'JAXE_SUBRENDER_ORDER=0'
+Assert-ModelFlags 'JAXE_SUBRENDER_ORDER=0'
 $Defaults.Extra = ''
 Set-TestCpu GenuineIntel 'Intel(R) Core(TM) i5-13600K' 14 20 6
 Assert-ModelFlags ''
@@ -232,7 +235,7 @@ Set-TestCpu GenuineIntel 'Intel(R) Core(TM) i5-13600KF' 14 14 6
 Assert-ModelFlags ''
 Set-TestCpu AuthenticAMD 'AMD Ryzen 5 5600H' 6 12
 $Defaults.Extra = 'JAXE_HELPER_PRIORITY=above;JAXE_SUBMIT_AHEAD_PRIORITY=above;JAXE_SUBRENDER_ORDER=1'
-Assert-ModelFlags ''
+Assert-ModelFlags 'JAXE_SUBRENDER_ORDER=1'
 $Defaults.Extra = ''
 Set-TestCpu GenuineIntel 'Intel(R) Core(TM) i9-14900HX' 24 32 8
 Assert-Workers 'Intel hybrid' 16 0 0 6

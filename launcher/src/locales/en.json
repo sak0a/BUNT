@@ -876,7 +876,7 @@
   "sw.JAXE_STREAM_AUTO": "The game manages the streamed-memory pool by the card's memory, down to JAXE_STREAM_FLOOR_MB only while the card fills.",
   "sw.JAXE_STREAM_FLOOR_MB": "Floor of that automatic pool (3600 Series X, 2000 Series S). Too low leaves ground and trees missing.",
   "sw.JAXE_SUBMIT_AHEAD_PRIORITY": "Submit-ahead thread only. The i5-12600K uses above normal. Use highest for the original priority.",
-  "sw.JAXE_SUBRENDER_ORDER": "The i5-13600KF starts longer ready recording jobs earlier. Set 0 to keep queue order.",
+  "sw.JAXE_SUBRENDER_ORDER": "Set 1 to record one long job ahead of its turn. The game keeps no command memory for such a job and can then stand still for good, so this is no harmless trial. Off unless it is set here.",
   "sw.JAXE_THEME": "Dark look for the game's F1 / F10 overlays (set by the Red, Santos and Gold themes).",
   "sw.JAXE_TITLE_PRIO_CLAMP": "Title thread limit. The i5-13500H uses normal, other CPUs use above normal. Set 0 to disable the limit. Time-critical audio stays unchanged.",
   "sw.JAXE_TRANSFER_LANES": "Testing: a second thread helps with every copy of 4 MB or more. It is started anew each time. Off (0) until it is measured.",
