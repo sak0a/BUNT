@@ -80,10 +80,10 @@ unsafe fn global<T: Copy>(address: usize) -> T {
 /// material's bind ended while a setter of material instances ran on
 /// another thread, and of those how often the setter was of the bound
 /// material, so that the bind waited for it ([`setters_done`]). And the
-/// write-back loops that were not run and their bytes ([`skips_loop`]).
+/// write-back loops that were not run and their bytes ([`skips_loop`]), and the same of those that were.
 /// And with `JAXE_PAGES_ONCE=count` the pages of constants that went up twice,
 /// their bytes, and those written in between ([`twice`]).
-static SEEN: [AtomicU64; 13] = [const { AtomicU64::new(0) }; 13];
+static SEEN: [AtomicU64; 15] = [const { AtomicU64::new(0) }; 15];
 const WALK_STOPPED: usize = 0;
 const OUTSIDE: usize = 1;
 const STALE_MARK: usize = 2;
@@ -97,6 +97,8 @@ const BYTES_SKIPPED: usize = 9;
 const PAGES_TWICE: usize = 10;
 const BYTES_TWICE: usize = 11;
 const WRITTEN_BETWEEN: usize = 12;
+const LOOPS_RUN: usize = 13;
+const BYTES_RUN: usize = 14;
 
 fn seen(what: usize, n: u64) {
     SEEN[what].fetch_add(n, Ordering::Relaxed);
@@ -190,11 +192,33 @@ pub(crate) fn writeback_ready() -> bool {
     ORIGINALS[WRITEBACK].load(Ordering::Acquire) != 0
 }
 
-/// `JAXE_SKIP_TITLE_CLWB=1`, asked at each write-back.
-fn loops_skipped() -> bool {
-    static ON: OnceLock<bool> = OnceLock::new();
-    let on = || std::env::var("JAXE_SKIP_TITLE_CLWB").is_ok_and(|v| v.trim() == "1");
-    jaxe_gpu::skip_clwb(*ON.get_or_init(on))
+/// Whose write-back loops are not run.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Skips {
+    Nothing,
+    /// Those over memory the card has its own copy of.
+    Fed,
+    All,
+}
+
+fn skips(value: Option<&str>) -> Skips {
+    match value.map(str::trim) {
+        Some("1") => Skips::Fed,
+        Some("all") => Skips::All,
+        _ => Skips::Nothing,
+    }
+}
+
+/// `JAXE_SKIP_TITLE_CLWB` (`1`: [`Skips::Fed`], `all`), asked at each write-back.
+fn loops_skipped() -> Skips {
+    static ASKED: OnceLock<Skips> = OnceLock::new();
+    let asked = *ASKED.get_or_init(|| skips(std::env::var("JAXE_SKIP_TITLE_CLWB").ok().as_deref()));
+    match (jaxe_gpu::skip_clwb(asked != Skips::Nothing), asked) {
+        (false, _) => Skips::Nothing,
+        (true, Skips::All) => Skips::All,
+        // (By turns without the switch: as with `1`.)
+        (true, _) => Skips::Fed,
+    }
 }
 
 /// Whether the title's loop over the cache lines of `[address, address +
@@ -204,15 +228,17 @@ fn loops_skipped() -> bool {
 /// the same bytes with it and without it. Only a reader of the memory that
 /// does not ask the caches could tell, and there is none on the PC: the card
 /// never reads title memory, only what is copied out of it by the
-/// processor. The range is one the feed took its copy of a moment ago; any
-/// other keeps its loop. (A processor without `clwb` has always run without:
+/// processor. With `1` the range is one the feed took its copy of a moment ago,
+/// and any other keeps its loop. With `all` none does: no memory of the title's
+/// is ever given to the card, and what else reads it on a PC (a disk, a sound
+/// device) asks the caches. (A processor without `clwb` has always run without:
 /// `jaxe_loader`'s `clwb_loop` steps over the whole of it there.)
 ///
 /// What the loop does and returns was read by Mandy (3a1679c2, after
 /// skuza's vodka 34f5be7, GPL-3.0-or-later), which leaves it out too, and
 /// stands in `native_render::commands::writeback` alike.
-fn skips_loop(asked: bool, address: usize, len: usize) -> bool {
-    asked && heapfeed::fed(address, len)
+fn skips_loop(asked: Skips, address: usize, len: usize) -> bool {
+    asked == Skips::All || asked == Skips::Fed && heapfeed::fed(address, len)
 }
 
 /// What `xmem_cache_writeback_range(address, len)` returns, the address of
@@ -260,12 +286,14 @@ pub(crate) extern "system" fn written_back(address: usize, len: usize) -> u64 {
             }
         }
         // (The command layer has a stand-in of its own, which counts.)
-        if !crate::native_render::commands::shared_active()
-            && skips_loop(loops_skipped(), address, len)
-        {
-            seen(LOOPS_SKIPPED, 1);
-            seen(BYTES_SKIPPED, len as u64);
-            return as_after_loop(address, len);
+        if !crate::native_render::commands::shared_active() {
+            if skips_loop(loops_skipped(), address, len) {
+                seen(LOOPS_SKIPPED, 1);
+                seen(BYTES_SKIPPED, len as u64);
+                return as_after_loop(address, len);
+            }
+            seen(LOOPS_RUN, 1);
+            seen(BYTES_RUN, len as u64);
         }
     }
     finish()
@@ -425,7 +453,7 @@ fn print_seen() {
         "heap events: since the start: page walks stopped at the pool's length {}, pages or cursors outside the \
          pool {}, marks of a page's earlier lifetime {}; bytes below the trimmed cursor at the nested enqueue: \
          kicks {}, ends of phase {}; transient bytes allocated inside an async kick {}; material binds ended while a \
-         material setter ran {}, waiting for a setter of the bound material {}; cache write-back loops not run {}, over {} bytes; \
+         material setter ran {}, waiting for a setter of the bound material {}; cache write-back loops not run {}, over {} bytes, run {}, over {} bytes; \
          pages of constants sent twice {}, {} bytes, written in between {} (counted with JAXE_PAGES_ONCE=count)",
         n(WALK_STOPPED),
         n(OUTSIDE),
@@ -437,6 +465,8 @@ fn print_seen() {
         n(BIND_WAITED),
         n(LOOPS_SKIPPED),
         n(BYTES_SKIPPED),
+        n(LOOPS_RUN),
+        n(BYTES_RUN),
         n(PAGES_TWICE),
         n(BYTES_TWICE),
         n(WRITTEN_BETWEEN),
@@ -2096,7 +2126,10 @@ mod tests {
             [as_after_loop(0, 0), as_after_loop(usize::MAX, 2)],
             [u64::MAX, 0]
         );
-        // Memory that is not fed keeps its loop, asked for or not.
-        assert!(!loops_skipped() && !skips_loop(true, start, 4096));
+        // Memory that is not fed keeps its loop, unless no loop is to run.
+        assert_eq!(loops_skipped(), Skips::Nothing);
+        let asked = [None, Some("0"), Some("1"), Some(" all "), Some("any")].map(skips);
+        assert_eq!(asked, [Skips::Nothing, Skips::Nothing, Skips::Fed, Skips::All, Skips::Nothing]);
+        assert_eq!(asked.map(|s| skips_loop(s, start, 4096)), [false, false, false, true, false]);
     }
 }
