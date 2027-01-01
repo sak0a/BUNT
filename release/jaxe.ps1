@@ -2916,6 +2916,11 @@ function Sync-FromGameNow {
             $adopted["pick_$($ln.Pick)"] = $pick
         }
         $s[$ln.Pick] = $pick; $taken = $true
+        if ($ln.Pick -eq 'FrameGen') {
+            # The AMD-NR row is the same choice. Left at its old value, the suite asks for that generator again.
+            $s.AmdNrFgMode = Get-LinkedFrameGen FrameGen $pick
+            if ($boxes -and $boxes.Contains('AmdNrFgMode')) { Set-Val 'AmdNrFgMode' }
+        }
         if ($ln.Pick -eq 'Ultrawide' -and $boxes -and $boxes.Contains('Resolution')) { Set-Val 'Resolution' }
         elseif ($boxes -and $boxes.Contains($ln.Pick)) { Set-Val $ln.Pick }
     }

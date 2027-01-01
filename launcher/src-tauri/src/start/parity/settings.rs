@@ -134,6 +134,7 @@ fn left(dice: &mut Dice) -> Left {
             game.set(key, format!("{}{wanted}", dice.one(&["", "", "★ "])));
         }
     }
+    settings.set("AmdNrFgMode", dice.one(&["Off", "XeFG 3x", "XeFG 4x"]));
     for (key, value) in [("Console", "PS5 Pro"), ("ProfileRules", "Classic")] {
         if dice.chance(30) {
             settings.set(key, value);

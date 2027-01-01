@@ -101,10 +101,13 @@ const LINKS: [Link; 19] = [
 
 /// Set together with `FsrVersion`: the line for FSR also says whose upscaler runs.
 const UPSCALER: &str = "Upscaler";
+/// The neural page's row for the same choice as `FrameGen`. It only knows what F10 does not have, so a pick there clears
+/// it. Left at its old value, the suite asks for that generator again.
+const NEURAL: &str = "AmdNrFgMode";
 
 /// Whether F10 can change this setting of the launcher: whatever `compare` takes over.
 pub fn is_picked(key: &str) -> bool {
-    matches!(key, UPSCALER | "Taa") || LINKS.iter().any(|link| link.pick == key)
+    matches!(key, UPSCALER | NEURAL | "Taa") || LINKS.iter().any(|link| link.pick == key)
 }
 
 /// The launcher shows a star in front of the best choice of these.
@@ -225,6 +228,9 @@ pub fn compare(
             taken.noted.set(&format!("pick_{own}"), chosen);
         }
         taken.picks.push((own, chosen));
+        if *own == "FrameGen" {
+            taken.picks.push((NEURAL, "Off"));
+        }
     }
     taken
 }
