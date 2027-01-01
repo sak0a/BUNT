@@ -38,6 +38,9 @@ pub(crate) enum Doing {
     ChangeWait,
     /// Our handler of a write to a guarded block (argument: the address).
     Handler,
+    /// Our handler, until the change of mapping is over whose bytes the thread touched
+    /// (argument: the address).
+    GapWait,
     /// Waiting for the card (a fence).
     CardWait,
     /// Waiting for the line of submissions sent ahead to move (a flight
@@ -77,7 +80,7 @@ pub(crate) enum Doing {
 
 impl Doing {
     fn from(n: u32) -> Doing {
-        const ALL: [Doing; 24] = [
+        const ALL: [Doing; 25] = [
             Doing::Nothing,
             Doing::Idle,
             Doing::GuardsLock,
@@ -85,6 +88,7 @@ impl Doing {
             Doing::ReadingWait,
             Doing::ChangeWait,
             Doing::Handler,
+            Doing::GapWait,
             Doing::CardWait,
             Doing::LineWait,
             Doing::WideWait,
@@ -215,6 +219,7 @@ fn zone(what: Doing) -> jaxe_tracy::Zone {
         Doing::ReadingWait => at!("wait: reading in place while the mapping changes"),
         Doing::ChangeWait => at!("wait: a mapping change until reads in place end"),
         Doing::Handler => at!("guard fault: a write to a guarded block"),
+        Doing::GapWait => at!("wait: title memory touched while its mapping changes"),
         Doing::CardWait => at!("wait: the card (a fence)"),
         Doing::LineWait => at!("wait: the line of flights"),
         Doing::WideWait => at!("wait: the other threads' refresh jobs"),

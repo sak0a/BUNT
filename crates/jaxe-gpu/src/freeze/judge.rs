@@ -105,7 +105,7 @@ impl Cause {
             | Doing::ReadbackWait
             | Doing::RelayDeviceCheck => Cause::Gpu,
             Doing::GuardsLock | Doing::JournalLock | Doing::WideWait => Cause::Submission,
-            Doing::ReadingWait | Doing::ChangeWait | Doing::TitleMemory => Cause::TitleMemory,
+            Doing::ReadingWait | Doing::GapWait | Doing::ChangeWait | Doing::TitleMemory => Cause::TitleMemory,
             Doing::Save => Cause::Save,
             Doing::File => Cause::File,
             Doing::Upscaler => Cause::Upscaler,

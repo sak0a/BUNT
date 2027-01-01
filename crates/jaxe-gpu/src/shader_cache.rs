@@ -317,6 +317,9 @@ pub(crate) fn host_shader(container: &[u8]) -> Result<HostShader, String> {
     let sdk = dxc::selected(container);
     let translate = |c: &[u8]| {
         let mut shader = jaxe_shader::emit::translate(c).map_err(|e| e.to_string())?;
+        if shader.stage == HwStage::Ms {
+            tell_mesh_outputs(c);
+        }
         if let Some(sdk) = sdk && shader.stage == HwStage::Cs {
             match sdk.optimize(&shader.dxil) {
                 Ok(bytes) => shader.dxil = bytes,
@@ -326,6 +329,22 @@ pub(crate) fn host_shader(container: &[u8]) -> Result<HostShader, String> {
         Ok(shader)
     };
     translation(container, "shader.dxil", sdk, translate)
+}
+
+/// With `JAXE_MESH_ONCE`: how many of the mesh programs translated in this run write each output once, how many of
+/// those name their own counts and how many stayed as they were, now and then, and the name of each that stayed.
+fn tell_mesh_outputs(container: &[u8]) {
+    static LEFT: AtomicU64 = AtomicU64::new(0);
+    if !jaxe_shader::emit::mesh_outputs_once() {
+        return;
+    }
+    let [once, left, own_counts] = jaxe_shader::emit::mesh_outputs_made();
+    if LEFT.fetch_max(left, Ordering::Relaxed) < left {
+        let program = &blake3::hash(container).to_hex()[..16];
+        tracing::info!(once, left, own_counts, program, "JAXE_MESH_ONCE: this mesh program stays as it was");
+    } else if once.is_power_of_two() || once % 100 == 0 {
+        tracing::info!(once, left, own_counts, "JAXE_MESH_ONCE: mesh programs that write each output once");
+    }
 }
 
 /// The quad mask variant of a pixel program's translation

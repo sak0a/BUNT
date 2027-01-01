@@ -36,8 +36,10 @@ use crate::host::now_us;
 use crate::stall::Doing;
 
 mod runs;
-pub(crate) use runs::{Counts, Ran, command, reads};
-pub use runs::{Records, phase, polled, polls_ns, records, workers_by};
+pub(crate) mod workers;
+pub(crate) use runs::{Counts, Ran, command, dispatched, reads};
+pub use runs::{Records, beside_so_far, count_beside, phase, polled, polls_ns, records, workers_by};
+pub use workers::job_workers_by;
 
 /// What a thread waits in.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -67,6 +69,8 @@ pub enum Kind {
     GuardsLock,
     JournalLock,
     Reading,
+    /// A thread that touched title memory while its mapping changed, until that was over.
+    MappingGap,
     Change,
     Card,
     Line,
@@ -89,10 +93,10 @@ pub enum Kind {
 
 impl Kind {
     /// In their order.
-    const ALL: [Kind; 33] = [
+    const ALL: [Kind; 34] = [
         Kind::Object, Kind::Objects, Kind::Sleep, Kind::Condition, Kind::CriticalSection, Kind::Lock,
         Kind::Address, Kind::Fence, Kind::FrameEvent, Kind::Present, Kind::Pacing, Kind::Submissions,
-        Kind::Given, Kind::Idle, Kind::GuardsLock, Kind::JournalLock, Kind::Reading, Kind::Change,
+        Kind::Given, Kind::Idle, Kind::GuardsLock, Kind::JournalLock, Kind::Reading, Kind::MappingGap, Kind::Change,
         Kind::Card, Kind::Line, Kind::Refresh, Kind::Pipeline, Kind::Readback, Kind::Save,
         Kind::File, Kind::Upscaler, Kind::SwapChain, Kind::TitleMemory, Kind::HostMemory,
         Kind::Texture, Kind::DriverSleep, Kind::GeometryTable, Kind::StreamedMemory,
@@ -117,6 +121,7 @@ impl Kind {
             Kind::GuardsLock => "guards_lock",
             Kind::JournalLock => "journal_lock",
             Kind::Reading => "reading_in_place",
+            Kind::MappingGap => "mapping_gap",
             Kind::Change => "mapping_change",
             Kind::Card => "card",
             Kind::Line => "flights",
@@ -145,6 +150,7 @@ impl Kind {
             Doing::GuardsLock => Kind::GuardsLock,
             Doing::JournalLock => Kind::JournalLock,
             Doing::ReadingWait => Kind::Reading,
+            Doing::GapWait => Kind::MappingGap,
             Doing::ChangeWait => Kind::Change,
             Doing::CardWait => Kind::Card,
             Doing::LineWait => Kind::Line,
@@ -204,7 +210,7 @@ pub fn title() -> [usize; 2] {
     TITLE.each_ref().map(|n| n.load(Relaxed))
 }
 
-fn in_title(address: usize) -> Option<u32> {
+pub(crate) fn in_title(address: usize) -> Option<u32> {
     let [base, size] = title();
     let offset = address.checked_sub(base).filter(|_| base != 0)?;
     (offset < size).then_some(offset as u32)
@@ -336,6 +342,7 @@ fn begin(kind: Kind, key: usize) -> Waiting {
     if INSIDE.try_with(|i| i.replace(true)).unwrap_or(true) {
         return Waiting(None);
     }
+    workers::begins(kind, key);
     let role = crate::freeze::role_of(me());
     let at = now_us();
     let keyed = key != 0 && {
@@ -455,35 +462,64 @@ pub(crate) struct Held<T: 'static> {
     guard: MutexGuard<'static, T>,
 }
 
-struct Told(usize);
+struct Told {
+    key: usize,
+    /// Where it stands that this thread has the lock ([`locks_held`]).
+    has: Option<&'static AtomicU64>,
+}
+
+impl Told {
+    fn new(kind: Kind, key: usize) -> Self {
+        let has = on().then(|| LOCKS.iter().position(|&k| k == kind)).flatten().map(|at| &HAVE[at]);
+        if let Some(has) = has {
+            static TIMES: AtomicU32 = AtomicU32::new(0);
+            let time = TIMES.fetch_add(1, Relaxed);
+            has.store(u64::from(time) << 32 | u64::from(me()), Relaxed);
+        }
+        Told { key, has }
+    }
+}
 
 impl Drop for Told {
     fn drop(&mut self) {
-        releasing(self.0);
+        if let Some(has) = self.has {
+            has.store(0, Relaxed);
+        }
+        releasing(self.key);
     }
+}
+
+/// The engine's locks that the title's threads need: who has each is told ([`locks_held`]).
+pub(crate) const LOCKS: [Kind; 4] = [Kind::GuardsLock, Kind::JournalLock, Kind::GeometryTable, Kind::StreamedMemory];
+static HAVE: [AtomicU64; LOCKS.len()] = [const { AtomicU64::new(0) }; LOCKS.len()];
+
+/// Who has each of [`LOCKS`] now: the thread in the lower half, and above it a number that is
+/// another one each time the lock is taken. 0: nobody.
+pub(crate) fn locks_held() -> [u64; LOCKS.len()] {
+    HAVE.each_ref().map(|h| h.load(Relaxed))
 }
 
 /// `lock` taken. A wait for it is noted as `kind`; one that is free is taken with one try, as a
 /// `Mutex` does it.
 pub(crate) fn lock<T>(kind: Kind, lock: &'static Mutex<T>) -> Held<T> {
-    try_lock(lock).unwrap_or_else(|| wait_for(kind, lock))
+    try_lock(kind, lock).unwrap_or_else(|| wait_for(kind, lock))
 }
 
 /// The same for one that was just found taken.
 pub(crate) fn wait_for<T>(kind: Kind, lock: &'static Mutex<T>) -> Held<T> {
     let key = std::ptr::from_ref(lock).cast::<u8>() as usize;
     let _noted = waits(kind, key);
-    Held { guard: held(lock), told: Told(key) }
+    Held { guard: held(lock), told: Told::new(kind, key) }
 }
 
 /// The same if it is free now.
-pub(crate) fn try_lock<T>(lock: &'static Mutex<T>) -> Option<Held<T>> {
+pub(crate) fn try_lock<T>(kind: Kind, lock: &'static Mutex<T>) -> Option<Held<T>> {
     let guard = match lock.try_lock() {
         Ok(guard) => guard,
         Err(std::sync::TryLockError::Poisoned(e)) => e.into_inner(),
         Err(std::sync::TryLockError::WouldBlock) => return None,
     };
-    Some(Held { guard, told: Told(std::ptr::from_ref(lock).cast::<u8>() as usize) })
+    Some(Held { guard, told: Told::new(kind, std::ptr::from_ref(lock).cast::<u8>() as usize) })
 }
 
 impl<T> Held<T> {
@@ -514,6 +550,7 @@ pub fn sleeps(place: usize, sleep: impl FnOnce()) {
     if !on() || INSIDE.try_with(Cell::get).unwrap_or(true) {
         return sleep();
     }
+    workers::begins(Kind::Sleep, 0);
     let role = crate::freeze::role_of(me());
     let at = now_us();
     sleep();
@@ -594,6 +631,10 @@ pub(crate) struct Taken {
     waits: Vec<Wait>,
     /// What the thread that ends the frame has done since its last one.
     ran: Option<Ran>,
+    /// What the engine's calls for memory came to since the frame before.
+    memory: Vec<crate::memcalls::Came>,
+    /// Where the title's job workers stood that got nowhere.
+    stuck: Vec<crate::freeze::stuck::Stuck>,
 }
 
 /// The waits that end or stand in `[begin, end)`, for the thread that calls.
@@ -628,7 +669,16 @@ pub(crate) fn taken(begin: u64, end: u64) -> Taken {
             out.push(Wait { thread, kind, begin: at, end, by: 0, by_at: 0, places: none, by_places: none, timed_out: false, by_ran: None });
         }
     }
-    Taken { begin, end, from: me(), threads, waits: out, ran: runs::so_far() }
+    Taken {
+        begin,
+        end,
+        from: me(),
+        threads,
+        waits: out,
+        ran: runs::so_far(),
+        memory: crate::memcalls::since_last(),
+        stuck: crate::freeze::stuck::taken(begin, end),
+    }
 }
 
 /// A step on the way back from a frame's end.
@@ -759,6 +809,8 @@ impl Taken {
             way.push_str(&format!("{name} {what} {}", ms(s.us)));
         }
         tracing::info!(frame, way = way.as_str(), "frame path");
+        crate::memcalls::log(&self.memory, frame, |thread| self.name(thread));
+        crate::freeze::stuck::log(&self.stuck, frame, self.begin, |thread| self.name(thread));
     }
 }
 

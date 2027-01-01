@@ -245,6 +245,13 @@ pub(crate) struct Texture {
     flags: u32,
 }
 
+#[cfg(test)]
+impl Texture {
+    pub(crate) fn for_test(sync: [u32; 2], access: [u32; 2], layout: [u32; 2], sub: [u32; 6]) -> Self {
+        Self { sync, access, layout, resource: std::ptr::null_mut(), sub, flags: 0 }
+    }
+}
+
 /// Every subresource of a texture, as a barrier's range.
 pub(crate) const WHOLE: [u32; 6] = [ALL_SUBRESOURCES, 0, 0, 0, 0, 0];
 
@@ -2533,18 +2540,31 @@ fn compute_history_preserves_unknown_and_mixed_producers() {
 /// say of each texture (`HostList::stated`). Whether an entry orders
 /// execute-indirect after it.
 pub(crate) fn title_groups(list: &HostList, count: u32, groups: *const u8) -> bool {
-    record_groups(list, count, groups, None, true)
+    record_groups(list, count, groups, None, Asked::Groups)
 }
 
 pub(crate) fn title_buffers(list: &HostList, scopes: &[Global]) {
-    record_groups(list, 0, std::ptr::null(), Some(scopes), true);
+    record_groups(list, 0, std::ptr::null(), Some(scopes), Asked::Groups);
+}
+
+/// Whose barriers [`record_groups`] records: the title's groups, its legacy transitions, or the
+/// layer's around work of its own.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Asked {
+    Groups,
+    Transitions,
+    Layer,
 }
 
 fn record_groups(
-    list: &HostList, count: u32, groups: *const u8, buffers: Option<&[Global]>, enhanced: bool,
+    list: &HostList, count: u32, groups: *const u8, buffers: Option<&[Global]>, asked: Asked,
 ) -> bool {
+    let enhanced = asked == Asked::Groups;
     let split = enhanced && crate::native_trials::profile();
-    if enhanced && !split {
+    let counting = asked != Asked::Layer && crate::cardzones::counting();
+    if enhanced && counting {
+        crate::cardzones::barrier_called(list);
+    } else if enhanced && !split {
         crate::cardzones::title(list, crate::cardzones::TITLE_BARRIERS);
     }
     crate::frame_lab::note(crate::frame_lab::Op::Barrier);
@@ -2632,12 +2652,8 @@ fn record_groups(
         }
         // Use the translated groups after deduplication. Never split a driver
         // call for timing. Include any work on a texture's depth twin.
-        if split {
-            let zone = crate::cardzones::barrier_kind(
-                !read.kept.is_empty(),
-                !read.textures.is_empty() || !read.twins.is_empty(),
-            );
-            crate::cardzones::title(list, zone);
+        if split && !counting {
+            crate::cardzones::title(list, zone(read));
         }
         // Tell the list what every title texture entry states: those that
         // became host texture barriers (parallel `says`), and those that
@@ -2676,6 +2692,9 @@ fn record_groups(
         if !(read.kept.is_empty() && read.textures.is_empty()) {
             #[cfg(feature = "diagnostics")]
             crate::passes::by(stats::SITE_TITLE);
+            if counting {
+                told(list, read, asked == Asked::Transitions);
+            }
             let zeroing = !(read.zeroed.is_empty() && read.copied.is_empty());
             if zeroing {
                 zero_textures(list, read);
@@ -2714,6 +2733,48 @@ fn record_groups(
     })
 }
 
+/// The name of its mark by the barriers it has (`crate::native_trials::profile`).
+fn zone(read: &Read) -> &'static str {
+    crate::cardzones::barrier_kind(!read.kept.is_empty(), !read.textures.is_empty() || !read.twins.is_empty())
+}
+
+/// The mark of the call `read` holds, by what it is as it goes to the card
+/// (`crate::cardzones::counting`).
+fn told(list: &HostList, read: &Read, legacy: bool) {
+    use crate::cardzones::{Kind, kinds};
+    const DEPTH: u32 = 2;
+    let name = crate::cardzones::barrier_name(legacy, || zone(read));
+    let depth = |i: usize| read.says.get(i).is_some_and(|s| read.copies[s.0].flags() & DEPTH != 0);
+    let kind = kinds::Barrier::of(&read.kept, &read.textures, depth, read.any_access > 0, legacy);
+    // A target cleared and taken to another use before a draw.
+    list.zones.cleared.used(|_, host, _| {
+        let moved = |t: &&Texture| t.resource as usize == host && t.layout[0] != t.layout[1];
+        read.textures.iter().find(moved).and_then(|t| kinds::Next::taken(t.layout[1]))
+    });
+    let barriers = read.kept.len() + read.textures.len();
+    if crate::cardzones::title_told(list, name, Kind::Barrier(kind), barriers as u64) {
+        crate::cardzones::detail(list, moves(read));
+    }
+}
+
+/// For [`told`]: the stages before and behind, all barriers of the call together, and the textures it moves, each with
+/// its layouts by number.
+fn moves(read: &Read) -> String {
+    let syncs = read.kept.iter().map(|g| g.sync).chain(read.textures.iter().map(|t| t.sync));
+    let sync = syncs.fold([0; 2], |[a, b], s| [a | s[0], b | s[1]]);
+    let mut of = std::collections::BTreeMap::<String, u32>::new();
+    for (t, say) in read.textures.iter().zip(&read.says) {
+        // SAFETY: a plain query on a live resource held in `read.copies`.
+        let d = unsafe { read.copies[say.0].texture.GetDesc() };
+        let format = crate::cardzones::kinds::format_name(d.Format.0);
+        let layout = |l: u32| if l == LAYOUT_UNDEFINED { "none".to_owned() } else { l.to_string() };
+        let text = format!("{format} {}x{} {}>{}", d.Width, d.Height, layout(t.layout[0]), layout(t.layout[1]));
+        *of.entry(text).or_default() += 1;
+    }
+    let textures: Vec<String> = of.into_iter().map(|(text, n)| if n > 1 { format!("{n} {text}") } else { text }).collect();
+    format!("stages {:#x}>{:#x}{}{}", sync[0], sync[1], if textures.is_empty() { "" } else { ", " }, textures.join(", "))
+}
+
 /// A legacy transition of the title's (`ResourceBarrier`) of title texture
 /// `resource` from state `before` to `after`, of one subresource or all
 /// (`u32::MAX`): the texture barrier between the layouts the specification
@@ -2727,7 +2788,7 @@ pub(crate) fn title_transition(
     before: u32,
     after: u32,
 ) {
-    record_transitions(list, &[transition_record(resource, subresource, before, after)]);
+    record_transitions(list, &[transition_record(resource, subresource, before, after)], Asked::Layer);
 }
 
 /// A legacy transition of a title texture, as [`title_transition`] takes it.
@@ -2795,7 +2856,7 @@ pub(crate) fn title_transitions(list: &HostList, moves: &[Transition]) {
             .iter()
             .map(|t| transition_record(t.resource, t.subresource, t.before, t.after))
             .collect();
-        record_transitions(list, &records);
+        record_transitions(list, &records, Asked::Transitions);
         calls += 1;
     };
     if crate::turns::on(crate::turns::Feature::BarrierGroups, transitions_grouped()) {
@@ -2909,7 +2970,7 @@ fn transition_record(resource: usize, sub: u32, before: u32, after: u32) -> Text
     }
 }
 
-fn record_transitions(list: &HostList, records: &[TextureRecord]) {
+fn record_transitions(list: &HostList, records: &[TextureRecord], asked: Asked) {
     if records.is_empty() {
         return;
     }
@@ -2919,7 +2980,7 @@ fn record_transitions(list: &HostList, records: &[TextureRecord]) {
         records: records.as_ptr().cast(),
     };
     // A legacy transition already has a mark at its original call.
-    record_groups(list, 1, std::ptr::from_ref(&group).cast(), None, false);
+    record_groups(list, 1, std::ptr::from_ref(&group).cast(), None, asked);
 }
 
 /// Make the writes to FSR's separate format views visible to compute.
@@ -2948,10 +3009,10 @@ pub(crate) fn upscale_transitions(
         *record = transition_record(resource, ALL_SUBRESOURCES, before, after);
     }
     if batch {
-        record_transitions(list, records);
+        record_transitions(list, records, Asked::Layer);
     } else {
         for record in records {
-            record_transitions(list, std::slice::from_ref(record));
+            record_transitions(list, std::slice::from_ref(record), Asked::Layer);
         }
     }
 }

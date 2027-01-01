@@ -9,6 +9,8 @@ use std::collections::HashMap;
 use std::hash::{BuildHasherDefault, Hasher};
 
 mod fastfp;
+pub(super) mod mesh_counts;
+pub(super) mod mesh_once;
 pub mod opt;
 mod opt_old;
 mod pairs;
@@ -328,6 +330,8 @@ pub(crate) struct Module {
     whole_quad: std::collections::HashSet<usize>,
     /// `JAXE_FAST_FP` ([`fastfp`]): what the writer may give LLVM fast-math flags, and what stays exact.
     fast: fastfp::FastState,
+    /// Mesh: what its first lane asks for, where it does (`mesh_counts`).
+    pub(super) mesh_asked: Vec<V>,
 }
 
 impl Module {

@@ -9,6 +9,7 @@ use crate::object::{self, E_INVALIDARG, HRESULT, Iid, Object, QUEUE, S_OK, Table
 use crate::resource::PAGEABLE_IIDS;
 use crate::shortcuts::{Cut, count, counted};
 
+pub(crate) mod cuts;
 pub(crate) mod join;
 mod pending;
 
@@ -783,6 +784,20 @@ fn submit_cut(this: This, lists: &[This]) {
     release_held(None, Releaser::Queue);
 }
 
+/// The title gives its queue for host queue `on` this list: a queue of its own for each, made at the first.
+#[cfg(test)]
+pub(crate) fn give_for_test(on: usize, list: This) {
+    static QUEUES: [std::sync::OnceLock<usize>; 2] = [const { std::sync::OnceLock::new() }; 2];
+    let queue = *QUEUES[on].get_or_init(|| {
+        let mut out: This = std::ptr::null();
+        let kind = if on == crate::queues::COMPUTE { 2 } else { 0 };
+        let desc = QueueDesc { kind, priority: 0, flags: 0, nodes: 1 };
+        assert_eq!(create(std::ptr::null(), &desc, &QUEUE_IIDS[0], &mut out), S_OK);
+        out as usize
+    });
+    submit_cut(queue as This, &[list]);
+}
+
 /// Whether the queue holds something back.
 fn holds(this: This) -> bool {
     WAITING_NONEMPTY.load(Ordering::SeqCst)
@@ -964,10 +979,11 @@ fn run_ready() -> Stands {
                     }
                     Some(Held::Value(wait, _)) => {
                         let met = value_met(wait);
-                        if met.is_none() {
+                        let Some(after) = met else {
                             stands = Stands::AtValue;
                             break;
-                        }
+                        };
+                        cuts::met(wait, crate::queues::for_kind(of.kind), after);
                         met
                     }
                     Some(_) => None,
@@ -1107,6 +1123,9 @@ fn pass_wait(q: usize, late: bool) {
         }
         Some(Held::Value(wait, _)) => {
             let met = value_met(wait);
+            if let Some(after) = met {
+                cuts::met(wait, crate::queues::for_kind(of.kind), after);
+            }
             if met.is_none() {
                 count(Cut::ValuePassed);
                 static SEEN: AtomicU64 = AtomicU64::new(0);
@@ -1701,6 +1720,7 @@ extern "system" fn present(
     _parameters: *const u8,
 ) -> HRESULT {
     crate::submitahead::drain(crate::submitahead::Drain::Present);
+    let _presents = crate::links::presents();
     title_role!("title: presents");
     crate::freeze::i_am(crate::freeze::Role::Submit);
     std::thread_local! {

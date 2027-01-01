@@ -133,6 +133,7 @@ mod perf_flags;
 pub use perf_flags::opt_fence_wait;
 pub mod cardzones;
 pub mod dxgi;
+pub mod evenstep;
 pub mod fence;
 mod fillclose;
 mod finals;
@@ -143,15 +144,18 @@ pub mod hdr;
 mod host;
 pub use host::screen_light::replay::{replay_depth, replay_light};
 mod legacy_gpu;
+pub mod level;
 pub mod rebar;
 pub(crate) mod hudless;
 pub use host::middle::{picture_in_window, picture_is_in_window};
 pub use host::{note_title_window, set_cursor_wanted, set_on_close};
 pub use window_icon::load_title_icon;
 mod indirect;
+mod keepmem;
 mod flash;
 pub use flash::dips;
 mod lighting;
+pub mod links;
 mod local_shadow;
 mod lighting_probe;
 pub use lighting_probe::set_lighting_ui;
@@ -160,6 +164,7 @@ mod loopreport;
 mod mesh_emu;
 mod mesh_report;
 mod mip_samples;
+mod memcalls;
 mod memory;
 pub mod memory_saver;
 mod nodof;
@@ -211,6 +216,7 @@ pub mod texevents;
 #[cfg(feature = "diagnostics")]
 mod texlevels;
 mod texture;
+pub mod titlepages;
 mod titleviews;
 mod turns;
 pub use turns::{skip_clwb, table_by_turns, table_changed};
@@ -239,7 +245,8 @@ pub fn mapping_call<T>(unmap: bool, f: impl FnOnce() -> T) -> T {
     } else {
         jaxe_tracy::zone!("title memory: map a view")
     };
-    vmcalls::timed(f, |_| {
+    let _call = memcalls::call(if unmap { memcalls::Call::Unmap } else { memcalls::Call::Map }, 0);
+    vmcalls::changing(keepmem::Call::View, 0, f, |_| {
         if unmap {
             vmcalls::Vm::Unmap
         } else {
@@ -266,7 +273,8 @@ pub fn mapping_call_of<T>(
     let _zone = match kind {
         MappingCall::Split => jaxe_tracy::zone!("title memory: split a placeholder"),
     };
-    vmcalls::timed(f, |r| match kind {
+    let _call = memcalls::call(memcalls::Call::Split, 0);
+    vmcalls::changing(keepmem::Call::View, 0, f, |r| match kind {
         MappingCall::Split if ok(r) => vmcalls::Vm::Split,
         MappingCall::Split => vmcalls::Vm::SplitFailed,
     })

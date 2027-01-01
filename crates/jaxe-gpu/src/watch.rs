@@ -301,6 +301,7 @@ fn ask_kernel(j: &mut Journal, first: usize, last: usize) -> bool {
     // SAFETY: the answer buffer holds `count` entries.
     let failed = crate::vmcalls::timed(
         || unsafe {
+            let _call = crate::memcalls::call(crate::memcalls::Call::WriteWatch, (last - first) * PAGE);
             GetWriteWatch(
                 WRITE_WATCH_FLAG_RESET,
                 (first * PAGE) as *const _,
@@ -488,6 +489,7 @@ pub(crate) fn writes_with_chunks(
     let failed = view
         || crate::vmcalls::timed(
             || unsafe {
+                let _call = crate::memcalls::call(crate::memcalls::Call::WriteWatch, (last - first) * PAGE);
                 GetWriteWatch(
                     WRITE_WATCH_FLAG_RESET,
                     (first * PAGE) as *const _,
@@ -668,15 +670,15 @@ pub(crate) static LOCK_WAITS: [std::sync::atomic::AtomicU64; 4] =
 /// `lock`'s guard, the wait counted in [`LOCK_WAITS`] (`which`: 0 the
 /// guards, 1 the journal) when it is not free at once.
 fn locked<T>(lock: &'static Mutex<T>, which: usize) -> Held<T> {
-    let g = match titlewaits::try_lock(lock) {
+    let (what, kind) = if which == 0 {
+        (crate::stall::Doing::GuardsLock, titlewaits::Kind::GuardsLock)
+    } else {
+        (crate::stall::Doing::JournalLock, titlewaits::Kind::JournalLock)
+    };
+    let g = match titlewaits::try_lock(kind, lock) {
         Some(g) => g,
         None => {
             let started = std::time::Instant::now();
-            let (what, kind) = if which == 0 {
-                (crate::stall::Doing::GuardsLock, titlewaits::Kind::GuardsLock)
-            } else {
-                (crate::stall::Doing::JournalLock, titlewaits::Kind::JournalLock)
-            };
             let _noted = crate::stall::only_noted(what, 0);
             let g = titlewaits::wait_for(kind, lock);
             let us = started.elapsed().as_micros() as u64;
@@ -819,6 +821,7 @@ fn is_view(start: usize, end: usize) -> bool {
     loop {
         // SAFETY: plain data filled in by the query.
         let mut info: MEMORY_BASIC_INFORMATION = unsafe { std::mem::zeroed() };
+        let _call = crate::memcalls::call(crate::memcalls::Call::Query, 0);
         // SAFETY: a valid out pointer of the right size.
         let n = crate::vmcalls::timed(
             || unsafe { VirtualQuery(at as *const _, &mut info, size_of_val(&info)) },
@@ -851,8 +854,11 @@ fn protect(g: &mut Guards, from: usize, to: usize) {
     use windows_sys::Win32::System::Memory::{PAGE_READONLY, VirtualProtect};
     let set = |from: usize, to: usize| {
         let mut old = 0;
+        let _call = crate::memcalls::call(crate::memcalls::Call::Protect, (to - from) * BLOCK);
         // SAFETY: title view memory; only its protection changes.
-        crate::vmcalls::timed(
+        crate::vmcalls::changing(
+            crate::keepmem::Call::Protect,
+            (to - from) * BLOCK,
             || unsafe {
                 VirtualProtect(
                     (from * BLOCK) as *const _,
@@ -1050,6 +1056,7 @@ fn uncommitted_end(block: usize) -> usize {
     };
     // SAFETY: plain data filled in by the query.
     let mut info: MEMORY_BASIC_INFORMATION = unsafe { std::mem::zeroed() };
+    let _call = crate::memcalls::call(crate::memcalls::Call::Query, 0);
     // SAFETY: a valid out pointer of the right size.
     let n = crate::vmcalls::timed(
         || unsafe { VirtualQuery((block * BLOCK) as *const _, &mut info, size_of_val(&info)) },
@@ -1170,8 +1177,11 @@ fn set_blocks(from: usize, to: usize, protection: u32) -> bool {
     let (at, len) = (from * BLOCK, (to - from) * BLOCK);
     let set = || {
         let mut old = 0;
+        let _call = crate::memcalls::call(crate::memcalls::Call::Protect, len);
         // SAFETY: title view memory; only its protection changes.
-        crate::vmcalls::timed(
+        crate::vmcalls::changing(
+            crate::keepmem::Call::Protect,
+            len,
             || unsafe { VirtualProtect(at as *const _, len, protection, &mut old) },
             |_| crate::vmcalls::Vm::Protect,
         ) != 0
@@ -1543,7 +1553,7 @@ fn install_gap() {
             match s.gap(at, thread) {
                 Gap::Wait => {
                     waited = true;
-                    s = spans_wait(s, crate::stall::Doing::Handler, at);
+                    s = spans_wait(s, crate::stall::Doing::GapWait, at);
                 }
                 gap => break gap,
             }
@@ -1899,6 +1909,7 @@ fn accessible(at: usize, write: bool) -> bool {
     };
     // SAFETY: plain data filled in by the query.
     let mut info: MEMORY_BASIC_INFORMATION = unsafe { std::mem::zeroed() };
+    let _call = crate::memcalls::call(crate::memcalls::Call::Query, 0);
     // SAFETY: a valid out pointer of the right size.
     let n = unsafe { VirtualQuery(at as *const _, &mut info, size_of_val(&info)) };
     let can = match info.Protect {
@@ -1916,6 +1927,7 @@ fn writable(at: usize) -> bool {
     };
     // SAFETY: plain data filled in by the query.
     let mut info: MEMORY_BASIC_INFORMATION = unsafe { std::mem::zeroed() };
+    let _call = crate::memcalls::call(crate::memcalls::Call::Query, 0);
     // SAFETY: a valid out pointer of the right size.
     let n = unsafe { VirtualQuery(at as *const _, &mut info, size_of_val(&info)) };
     n != 0 && info.State == MEM_COMMIT && info.Protect == PAGE_READWRITE
@@ -2162,6 +2174,36 @@ fn a_reader_that_faults_does_not_wait_for_a_change_that_waits_for_it() {
     );
     go.send(()).unwrap();
     reader.join().unwrap();
+}
+
+/// In a process of its own, where waits are noted: a thread that touches title memory while its
+/// mapping changes stands until that is over, in our handler, and that is a wait and no work. One
+/// that finds nothing there with no change under way has none.
+#[cfg(target_arch = "x86_64")]
+#[test]
+fn who_stands_through_a_change_of_mapping_is_noted_to_wait() {
+    use crate::titlewaits::{Kind, long_ones, wanted};
+    if crate::host::test_card::apart_with(&[("JAXE_FRAME_TRACE", "22"), ("JAXE_LOG", "info")]) {
+        return;
+    }
+    jaxe_core::logging::init();
+    assert!(wanted());
+    let memory = Reserved::new(PAGE);
+    let base = memory.0;
+    let read = move || {
+        let mut into = [7u8; 64];
+        let found = crate::safecopy::copy_known(base as *const u8, into.as_mut_ptr(), into.len());
+        (found, long_ones(this_thread()))
+    };
+    assert_eq!(read(), (false, vec![]));
+    let change = title_memory_remapping(base, PAGE);
+    let reader = std::thread::spawn(read);
+    while spans().waiting == 0 {
+        std::thread::yield_now();
+    }
+    std::thread::sleep(std::time::Duration::from_millis(20));
+    drop(change);
+    assert_eq!(reader.join().unwrap(), (false, vec![(Kind::MappingGap, 0)]));
 }
 
 #[test]

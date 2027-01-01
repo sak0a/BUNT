@@ -34,6 +34,14 @@ Each of these also defaults on independently of the group switch. Set one to `0`
 | `JAXE_SAMPLER_FEEDBACK` | Track actual draw bindings of streamed views. With view residency enabled (default, disable via `JAXE_VIEW_RESIDENCY=0`), extend the retention deadline for recently bound fine textures. The hardware MinMip test uses a controlled shader. The live policy has no per-pixel GPU readback or automatic eviction of active levels. | `feedback` |
 | `JAXE_INSPECT_WIRE` | Prepare inspection variants for eligible depth-tested triangle pipelines. Can increase compilation time and memory. Only the F10 action changes the displayed image. | F10 Quick and `wire` |
 
+## Even steps
+
+Once a frame the game moves its clocks by the time since it last did, taken as its update thread begins. A picture is seen when the card is done with it. While the card has a frame ahead to work on, the pictures come evenly even where that thread is held up for some milliseconds: it calls late once and early the next times. The steps follow the calls, so one picture shows too much movement and the next ones too little.
+
+`JAXE_EVEN_STEP=1` gives the clocks the usual step of the last nine frames. What a call took more or less is paid back with a tenth of a step at most, so the game's time is never more than 25 ms from the clock's. A frame of 50 ms or more is passed on as it is. Drawing, frame rate and the time from input to picture stay the same. It is off: no drive has measured it.
+
+`JAXE_EVEN_STEP=report` changes nothing and says what it would. With both a line comes every ten seconds, `steps of the title's clock against the times between its pictures`. `off_ms` is how far the game's own steps were from the times between the pictures on average, `even_off_ms` the same for the evened ones, `over_5` and `even_over_5` how many were more than 5 ms off. `behind` is how many presents after a step its picture is thought to come: 2 is right as the game is built, 1 and 3 stand there to check that. The line needs `JAXE_FRAME_FENCES` and no frame generation, the evening does not.
+
 ## F10 Quick
 
 Confirm **Recording workers** to cycle through Default and 5–8 recording threads for the next launch. An explicit selection takes precedence over launcher worker selection for titles that support it. Default restores normal selection. Shader preloading is independent.

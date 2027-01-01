@@ -175,6 +175,10 @@ submission order and affinity unchanged. The upstream result used a CPU
 affinity restriction. Jaxe makes no such restriction. These are candidate
 settings for local comparison, with no guaranteed frame-rate gain.
 
+**Do not turn recording order on as a harmless trial.** The title keeps pages for the commands of its oldest jobs that are not done, as many as it has recording threads. In its own order those are the jobs that run. A job ahead of its turn is one more, and has only the few pages that all share. Where they run out its thread stands in the middle of a call, with the locks it holds, until every older job is done, and one of those may need such a lock. Then the game stands still until its watchdog ends it. This is a reading of the title's code and a model of it, not a freeze seen here. Tequila had reports of games that stood still for good, all with five recording threads and jobs ahead of their turn, and has lent such a job pages since. Neither `1` nor `longest` does. `JAXE_RECORD_TIMES=1` tells how few shared pages are left in play ([frame lab](frame-lab.md)). The i5-13600KF is the one processor whose launcher profile sends `1`.
+
+`JAXE_SUBRENDER_ORDER=longest` keeps the one place ahead for the frame's longest job and those of at least seven eighths of its time. The longest, usually the lighting, comes into the queue some milliseconds after the first jobs. With `1` it can find a job of 3 ms in that place and wait behind it. Everything else is as with `1`: one job ahead at a time, and the next one by the title's order. No launcher sets it, and it is not measured yet. `JAXE_RECORD_TIMES=1` tells when each phase begins and which ends last ([frame lab](frame-lab.md)).
+
 To keep the previous behavior for one addition, use `auto` for helper
 priority, `highest` for submit priority or `1` for the title limit. An
 explicit recording priority overrides automatic helper and submit choices.
@@ -240,6 +244,23 @@ workers may reduce competition while driving but also delay texture
 delivery or shader compilation. On laptops keep the same power mode and
 graphics adapter.
 
+## Page size of the game's memory
+
+The console gives the game its large heaps in pages of 2 MiB and its graphics memory in pages of 64 KiB. Here it gets ordinary pages of 4 KiB. A processor remembers where a few thousand pages are and looks the rest up again. AMD's join four neighbouring pages to one entry, but only while they are neighbours in physical memory as well.
+
+`JAXE_PAGES_64K` asks Windows for pages of 64 KiB instead. Windows gives them without a special right and may refuse: then the memory is made as before. It is a trial, off by default, and no gain has been measured.
+
+| Value | What it does |
+| --- | --- |
+| not set, `0` | Nothing is asked for |
+| `1` | The game's large heaps, the streaming arena and the physical pages |
+| `heaps`, `arena`, `sections` | Only these, with commas between |
+| `count` | Nothing is asked for. The log says how much more memory pages of 64 KiB would hold |
+
+Look for `title memory by the pages asked for` a minute after the first frames and again after five. It lists what the game asked for, by kind and MiB, also without the variable. With it, `title memory in use` says from a sample how much of each kind is in memory. Nothing more is committed, but a page of 64 KiB is in memory whole once any of it is used.
+
+`tools/lap/pages` measures what each kind of memory costs on a PC, without the game.
+
 ## DirectStorage while driving
 
 The first visit to an area still reads and decodes new assets. Later visits can reuse
@@ -255,6 +276,7 @@ source, so slower drives may benefit from disabling plain ZLIB caching.
 | Switch | Default | Effect |
 | --- | --- | --- |
 | `JAXE_DSTORAGE_PRIORITY` | `auto` | Workers start below normal. One worker on up to 12 logical processors or two on larger CPUs can temporarily raise priority for a backlog or an overdue request. A fixed value from `-2` to `2` disables the boosts. Use `-1` for the previous behavior. |
+| `JAXE_DSTORAGE_LEVEL` | `0` | Set `1` to have a worker level with the title's highest threads (`JAXE_TITLE_PRIO_CLAMP`) while it holds a lock that the title or a submission waits for. It reads and unpacks at the priority above as before. Not measured yet. |
 | `JAXE_DSTORAGE_PARALLEL_READS` | `1` | Workers open independent handles on demand. Set `0` to share one handle per archive. |
 | `JAXE_DSTORAGE_STORE_ZLIB` | `1` | Set `0` to bypass plain ZLIB cache reads and writes while keeping BCPack caching. |
 | `JAXE_DSTORAGE_ZLIB_CAP_MB` | `8192` | Plain ZLIB data limit in MiB. Zero disables plain ZLIB caching. |
@@ -271,6 +293,8 @@ Readers check one of 4,096 writer counters selected from the 32-byte slot
 address. Mixing in higher address bits separates common offsets in different
 heaps. This reduces retries when unrelated descriptors are updated at the
 same time. The counters use 512 KiB of system memory, up from 8 KiB.
+
+`JAXE_TABLE_COPIES=1` spares the title's copies of single views that change nothing. The passes of a frame share tables of views, and the title fills each of them anew every frame, one record to a call. Each call writes the record and takes the one lock over the slots of its heap, only to find the slot made of that record. With the switch such a copy reads the record and the slot's key and is done, without a lock. Record, slot and table are the same behind both. It is off and not measured in the game. `JAXE_RECORD_TIMES=1` says what the copies cost, how many change nothing and how many went the short way ([frame lab](frame-lab.md)). `JAXE_TURNS=table-copies` switches it within a lap.
 
 ## Texture cache
 

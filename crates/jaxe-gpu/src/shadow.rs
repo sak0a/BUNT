@@ -2531,6 +2531,14 @@ impl Shadow {
         Shadow::new(buffer, std::ptr::null_mut(), 0, start, len)
     }
 
+    /// [`Shadow::without_a_card`] with its card buffer the layer's ([`Shadow::only_held`]).
+    #[cfg(test)]
+    pub(crate) fn held_without_a_card(start: u64, len: u64) -> Shadow {
+        let mut shadow = Shadow::without_a_card(start, len);
+        shadow.owned = true;
+        shadow
+    }
+
     /// A copy at `data` of the `len` bytes at `start`, all of them taken at every refresh.
     #[cfg(test)]
     pub(crate) fn of_memory(data: *mut u8, start: u64, len: u64) -> Shadow {

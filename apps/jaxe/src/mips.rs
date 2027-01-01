@@ -2744,7 +2744,7 @@ unsafe fn loaded_view(
                 )
             });
         }
-        let Some(image) = layer::level_image(handle, level) else {
+        let Some(image) = layer::level_image(handle, level, layer::Reader::View) else {
             unreached(
                 function,
                 "a CPU sampler view's texture has no plain image (the layer's premise line says why)",
@@ -2812,7 +2812,7 @@ extern "system" fn ramp_address(memory: u64, resource: u64) -> u64 {
     {
         return image.as_ptr() as u64;
     }
-    let Some(image) = layer::level_image(handle, 0) else {
+    let Some(image) = layer::level_image(handle, 0, layer::Reader::Ramp) else {
         warn(Warn::RampTexture, || {
             format!(
                 "the colour ramp's texture at handle {handle:#x} has no plain image: not sampled"
@@ -3150,7 +3150,7 @@ unsafe fn give_image(t: &At, item: usize, handle: u64, site: u64) {
         // 0x140979D80: in place of the layout's detile (vt+40), the layer's
         // image of the level.
         let level = get::<u32>(item + 0x40);
-        let Some(image) = layer::level_image(handle, level) else {
+        let Some(image) = layer::level_image(handle, level, layer::Reader::Wind) else {
             unreached(
                 site,
                 "a wind readback's texture has no plain image (the layer's premise line says why)",

@@ -11,6 +11,8 @@ Windows uses both buffer reuse and demand-zero allocation by default. These affe
 
 On [native RDNA 4](amd/rdna4-rendering.md), setting `JAXE_RDNA4=0` or selecting a list without `mips` also disables demand-zero allocation. Buffer reuse still follows `JAXE_MIP_READ_POOL`.
 
+`JAXE_KEEP_MEMORY=reads` (off) lets more idle buffers stay, rounds their sizes, so that more reads find one, and has them freed a portion at a time by a thread of its own: see [Memory that stays](stream-work.md#memory-that-stays-for-the-next-street).
+
 A failed Windows reservation falls back to the ordinary heap. Windows accounts for committed memory immediately. The first access can move page-fault cost to storage workers. The session-end log reports actual reuse, successful demand-zero allocations and heap allocations when either feature is enabled.
 
 ## Reuse and pressure
@@ -48,15 +50,20 @@ On an RX 9070 XT at native 1440p two pairs of laps had 32 and 32 frames of 25 ms
 | Value | Behavior |
 |---|---|
 | unset or `1` | Keep the rows of every loaded texture and return them without a read-back. |
+| `all` | Also keep small tables whole and give their levels without a read-back. Not measured yet. |
 | `0` | Read back. Only a texture without a complete host image keeps its rows, since nothing could rebuild them. |
-| `check` | Keep the same bytes. Read back as before, return that result and compare the two. For correctness runs, not timing. |
+| `check` | Keep the same bytes as `all`. Read back as before, return that result and compare the two. For correctness runs, not timing. |
 
 - Only the bytes the title's reader can reach for that width are kept, at most 8 KiB for a 2,048-texel texture. Rows that can be rebuilt share 32 MiB. The oldest go first and are read back again when needed.
 - Rows go with the handle. They also go before the title gets a resource object for the texture, because its lists can write it from then on.
 - A read past the kept bytes falls back to the read-back unless the whole placement was kept.
+- The title's colour ramp wants level 0 of a texture as a plain image, once for each new one, and reads only textures of eight bits in each of four channels. With `all`, those of up to 256 KiB are kept whole and share 16 MiB of their own, so they push out no rows. Their levels are unpacked on the processor, as the upload was, and any reader of a level gets them so. Larger ones and all other formats are read back.
+- The other readers of a level are read back as before unless their texture is such a table: eight views for the title's processor, each filled once a session, and the wind's block caches, where the title waits for the card itself before it asks.
 
-`loaded textures' rows, since the start` appears in the log when a count changed and at session end, in every build. `rebuilt`, `rebuilt_ms` and `longest_rebuilt_ms` are the time the title's worker stood in read-backs. They should stay near zero while `served` grows. `card_behind` counts reads answered while the card had work outstanding. `card_behind_ms` is how long it then took to finish that work, seen at the next submissions, so it is an upper estimate of the waits avoided. `different` must be 0 in a `check` run. The rebuilt bytes have zeros between levels where the placed bytes can hold padding. The warning gives the first differing offset so padding can be told from texels.
+`loaded textures' rows, since the start` appears in the log when a count changed and at session end, in every build. `rebuilt`, `rebuilt_ms` and `longest_rebuilt_ms` are the time the title's worker stood in read-backs. They should stay near zero while `served` grows. `card_behind` counts reads answered while the card had work outstanding. `card_behind_ms` is how long it then took to finish that work, seen at the next submissions, so it is an upper estimate of the waits avoided. `levels` counts levels given from tables kept whole, `whole_kb` what those hold and `whole_let_go` those pushed out. `views_read`, `ramps_read` and `winds_read` are the levels still read back for each kind of reader: how many, the milliseconds of all and the longest. The first 24 of each kind have a line of their own with the size and format, `a loaded texture's level was read back from the card`. `different` must be 0 in a `check` run. The rebuilt bytes have zeros between levels where the placed bytes can hold padding. The warning gives the first differing offset so padding can be told from texels.
 
 To measure it on another card, first do a `check` run over a long drive, a mission start and an interior. Then compare `0` with unset in two ABBA blocks using the same executable, save, route and warm caches. Compare p99, p99.9, hitch counts and the longest scene graph waits. Require `rebuilt` above zero in the runs with `0`, since otherwise the route never reached the reader.
+
+To decide on `all`, compare unset with `all` in the same way after a `check` lap. `ramps_read` in the unset runs says whether the ramp read anything back on the route. With `all` it should be 0 and `levels` above 0.
 
 Related investigations include [Vodka-RDNA #62](https://git.gtahub.st/VGLALALA/vodka-rdna/pulls/62), [Sauce #7](https://git.gtahub.st/wearefreess/Sauce/pulls/7), [Vilocity #69](https://git.gtahub.st/INFIERNO/Vilocity/pulls/69), [PlayGreg6 #1500](https://github.com/PlayGreg6Web/playGreg6web/pull/1500) and [Vodka-RDNA #58](https://git.gtahub.st/VGLALALA/vodka-rdna/pulls/58).

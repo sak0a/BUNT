@@ -54,6 +54,8 @@ static QUEUE: std::sync::LazyLock<Table> = std::sync::LazyLock::new(|| {
         (*table).Signal = signal;
         (*table).Wait = wait;
         (*table).ExecuteCommandLists = execute;
+        (*table).GetClockCalibration = clocks;
+        (*table).GetTimestampFrequency = ticks_a_second;
     }
     methods
 });
@@ -140,6 +142,19 @@ unsafe extern "system" fn awaited(this: *mut c_void, value: u64, event: windows:
 
 unsafe extern "system" fn signal(this: *mut c_void, fence: *mut c_void, value: u64) -> HRESULT {
     told(called(this).name, Told::Signal(object_at(fence).name, value));
+    S_OK
+}
+
+/// The card's clock is at 1, which is long ago, and ticks a million times a second.
+unsafe extern "system" fn clocks(_: *mut c_void, card: *mut u64, ours: *mut u64) -> HRESULT {
+    // SAFETY: the caller's pointers.
+    unsafe { (*card, *ours) = (1, 1) };
+    S_OK
+}
+
+unsafe extern "system" fn ticks_a_second(_: *mut c_void, out: *mut u64) -> HRESULT {
+    // SAFETY: the caller's pointer.
+    unsafe { *out = 1_000_000 };
     S_OK
 }
 
@@ -320,6 +335,8 @@ struct List {
     kind: D3D12_COMMAND_LIST_TYPE,
     globals: Mutex<Vec<crate::barriers::Global>>,
     textures: Mutex<Vec<Layouts>>,
+    /// Timestamps taken, each a thousand ticks after the one before, by their place in the heap.
+    stamps: Mutex<Vec<(u32, u64)>>,
 }
 
 const LARGEST: usize = 256;
@@ -348,6 +365,14 @@ static LIST: std::sync::LazyLock<Large> = std::sync::LazyLock::new(|| {
         (*base).Close = list_close;
         (*base).Reset = list_reset;
         (*base).ResourceBarrier = list_waits;
+        (*base).SetPipelineState = list_takes;
+        (*base).OMSetRenderTargets = list_targets;
+        (*base).SetGraphicsRootSignature = list_takes;
+        (*base).EndQuery = list_stamp;
+        (*base).ResolveQueryData = list_stamps_back;
+        (*base).CopyTextureRegion = list_copies_part;
+        (*base).ClearRenderTargetView = list_clears_colour;
+        (*base).ClearDepthStencilView = list_clears_depth;
         (*base).base__.GetType = list_kind;
         (*table).base__.base__.base__.BuildRaytracingAccelerationStructure = list_builds;
         (*table).base__.base__.base__.CopyRaytracingAccelerationStructure = list_copies;
@@ -369,10 +394,211 @@ static DEVICE: std::sync::LazyLock<Large> = std::sync::LazyLock::new(|| {
         (*table).base__.base__.base__.base__.CreateCommandList = create_list;
         (*table).base__.base__.base__.base__.GetDeviceRemovedReason = there;
         (*table).base__.base__.base__.base__.CreateShaderResourceView = create_view;
+        let base = &raw mut (*table).base__.base__.base__.base__;
+        (*base).CreateQueryHeap = create_queries;
+        (*base).CreateCommittedResource = create_committed;
+        (*base).CreateDescriptorHeap = create_descriptors;
+        (*base).CreateRenderTargetView = target_view;
+        (*base).CreateDepthStencilView = depth_view;
         (*table).CreateCommandList1 = create_closed_list;
     }
     methods
 });
+
+/// A resource of a description, or a heap of none.
+#[repr(C)]
+struct Thing {
+    table: *const c_void,
+    desc: D3D12_RESOURCE_DESC,
+    /// What a buffer holds.
+    words: Box<[AtomicU64]>,
+}
+
+static THING: std::sync::LazyLock<Large> = std::sync::LazyLock::new(|| {
+    let mut methods = large();
+    let table = methods.0.as_mut_ptr().cast::<ID3D12Resource_Vtbl>();
+    // SAFETY: as above.
+    unsafe {
+        (*table).GetDesc = described;
+        (*table).Map = mapped_at;
+        (*table).base__.base__.base__.SetPrivateDataInterface = kept;
+    }
+    methods
+});
+static DESCRIPTORS: std::sync::LazyLock<Large> = std::sync::LazyLock::new(|| {
+    let mut methods = large();
+    // SAFETY: as above.
+    unsafe {
+        (*methods.0.as_mut_ptr().cast::<ID3D12DescriptorHeap_Vtbl>()).GetCPUDescriptorHandleForHeapStart = first_slot;
+    }
+    methods
+});
+
+fn thing(table: &'static Large, desc: D3D12_RESOURCE_DESC) -> *mut c_void {
+    let words = if desc.Dimension == D3D12_RESOURCE_DIMENSION_BUFFER { desc.Width as usize / 8 } else { 0 };
+    let words = (0..words).map(|_| AtomicU64::new(0)).collect();
+    Box::into_raw(Box::new(Thing { table: table.0.as_ptr().cast(), desc, words })).cast()
+}
+
+/// A texture that answers what it was made as.
+pub(crate) fn picture(format: windows::Win32::Graphics::Dxgi::Common::DXGI_FORMAT, width: u64, height: u32) -> ID3D12Resource {
+    let desc = D3D12_RESOURCE_DESC {
+        Dimension: D3D12_RESOURCE_DIMENSION_TEXTURE2D,
+        Width: width,
+        Height: height,
+        DepthOrArraySize: 1,
+        MipLevels: 1,
+        Format: format,
+        ..Default::default()
+    };
+    // SAFETY: an object whose table is a resource's.
+    unsafe { test_card::stand_in(thing(&THING, desc)) }
+}
+
+unsafe extern "system" fn described(this: *mut c_void, out: *mut D3D12_RESOURCE_DESC) {
+    // SAFETY: one of ours, which live for ever, and the caller's pointer.
+    unsafe { *out = (*this.cast::<Thing>()).desc };
+}
+
+unsafe extern "system" fn mapped_at(this: *mut c_void, _: u32, _: *const D3D12_RANGE, out: *mut *mut c_void) -> HRESULT {
+    // SAFETY: as above.
+    unsafe { *out = (*this.cast::<Thing>()).words.as_ptr().cast_mut().cast() };
+    S_OK
+}
+
+unsafe extern "system" fn kept(_: *mut c_void, _: *const GUID, _: *mut c_void) -> HRESULT {
+    S_OK
+}
+
+unsafe extern "system" fn first_slot(_: *mut c_void, out: *mut D3D12_CPU_DESCRIPTOR_HANDLE) {
+    // SAFETY: the caller's pointer.
+    unsafe { *out = D3D12_CPU_DESCRIPTOR_HANDLE { ptr: 0x1000 } };
+}
+
+unsafe extern "system" fn create_queries(
+    _: *mut c_void,
+    _: *const D3D12_QUERY_HEAP_DESC,
+    _: *const GUID,
+    out: *mut *mut c_void,
+) -> HRESULT {
+    // SAFETY: the caller's pointer.
+    unsafe { *out = thing(&THING, D3D12_RESOURCE_DESC::default()) };
+    S_OK
+}
+
+unsafe extern "system" fn create_committed(
+    _: *mut c_void,
+    _: *const D3D12_HEAP_PROPERTIES,
+    _: D3D12_HEAP_FLAGS,
+    desc: *const D3D12_RESOURCE_DESC,
+    _: D3D12_RESOURCE_STATES,
+    _: *const D3D12_CLEAR_VALUE,
+    _: *const GUID,
+    out: *mut *mut c_void,
+) -> HRESULT {
+    // SAFETY: the caller's pointers.
+    unsafe { *out = thing(&THING, *desc) };
+    S_OK
+}
+
+unsafe extern "system" fn create_descriptors(
+    _: *mut c_void,
+    _: *const D3D12_DESCRIPTOR_HEAP_DESC,
+    _: *const GUID,
+    out: *mut *mut c_void,
+) -> HRESULT {
+    // SAFETY: the caller's pointer.
+    unsafe { *out = thing(&DESCRIPTORS, D3D12_RESOURCE_DESC::default()) };
+    S_OK
+}
+
+unsafe extern "system" fn target_view(
+    _: *mut c_void,
+    _: *mut c_void,
+    _: *const D3D12_RENDER_TARGET_VIEW_DESC,
+    _: D3D12_CPU_DESCRIPTOR_HANDLE,
+) {
+}
+
+unsafe extern "system" fn depth_view(
+    _: *mut c_void,
+    _: *mut c_void,
+    _: *const D3D12_DEPTH_STENCIL_VIEW_DESC,
+    _: D3D12_CPU_DESCRIPTOR_HANDLE,
+) {
+}
+
+unsafe extern "system" fn list_targets(
+    _: *mut c_void,
+    _: u32,
+    _: *const D3D12_CPU_DESCRIPTOR_HANDLE,
+    _: windows::core::BOOL,
+    _: *const D3D12_CPU_DESCRIPTOR_HANDLE,
+) {
+}
+
+unsafe extern "system" fn list_takes(_: *mut c_void, _: *mut c_void) {}
+
+unsafe extern "system" fn list_stamp(this: *mut c_void, _: *mut c_void, _: D3D12_QUERY_TYPE, at: u32) {
+    // SAFETY: one of our lists, which live for ever.
+    let mut stamps = unsafe { &*this.cast::<List>() }.stamps.lock().unwrap();
+    let ticks = stamps.last().map_or(1000, |s| s.1 + 1000);
+    stamps.push((at, ticks));
+}
+
+/// At once, as if the card had run the list.
+unsafe extern "system" fn list_stamps_back(
+    this: *mut c_void,
+    _: *mut c_void,
+    _: D3D12_QUERY_TYPE,
+    from: u32,
+    count: u32,
+    to: *mut c_void,
+    offset: u64,
+) {
+    // SAFETY: as above, and a buffer of ours.
+    let (list, to) = unsafe { (&*this.cast::<List>(), &*to.cast::<Thing>()) };
+    for &(at, ticks) in list.stamps.lock().unwrap().iter().filter(|s| (from..from + count).contains(&s.0)) {
+        to.words[offset as usize / 8 + (at - from) as usize].store(ticks, Ordering::SeqCst);
+    }
+}
+
+/// How many timestamps list `list` took since it was opened.
+pub(crate) fn stamps(list: usize) -> usize {
+    // SAFETY: a list of ours.
+    unsafe { &*(list as *const List) }.stamps.lock().unwrap().len()
+}
+
+unsafe extern "system" fn list_copies_part(
+    _: *mut c_void,
+    _: *const D3D12_TEXTURE_COPY_LOCATION,
+    _: u32,
+    _: u32,
+    _: u32,
+    _: *const D3D12_TEXTURE_COPY_LOCATION,
+    _: *const D3D12_BOX,
+) {
+}
+
+unsafe extern "system" fn list_clears_colour(
+    _: *mut c_void,
+    _: D3D12_CPU_DESCRIPTOR_HANDLE,
+    _: *const f32,
+    _: u32,
+    _: *const windows::Win32::Foundation::RECT,
+) {
+}
+
+unsafe extern "system" fn list_clears_depth(
+    _: *mut c_void,
+    _: D3D12_CPU_DESCRIPTOR_HANDLE,
+    _: D3D12_CLEAR_FLAGS,
+    _: f32,
+    _: u8,
+    _: u32,
+    _: *const windows::Win32::Foundation::RECT,
+) {
+}
 
 unsafe extern "system" fn list_close(_: *mut c_void) -> HRESULT {
     S_OK
@@ -383,6 +609,7 @@ unsafe extern "system" fn list_reset(this: *mut c_void, _: *mut c_void, _: *mut 
     let list = unsafe { &*this.cast::<List>() };
     list.globals.lock().unwrap().clear();
     list.textures.lock().unwrap().clear();
+    list.stamps.lock().unwrap().clear();
     S_OK
 }
 
@@ -480,7 +707,7 @@ unsafe extern "system" fn allocator_reset(_: *mut c_void) -> HRESULT {
 }
 
 fn new_list(kind: D3D12_COMMAND_LIST_TYPE, out: *mut *mut c_void) -> HRESULT {
-    let list = Box::leak(Box::new(List { table: LIST.0.as_ptr().cast(), kind, globals: Mutex::default(), textures: Mutex::default() }));
+    let list = Box::leak(Box::new(List { table: LIST.0.as_ptr().cast(), kind, globals: Mutex::default(), textures: Mutex::default(), stamps: Mutex::default() }));
     // SAFETY: the caller's pointer.
     unsafe { *out = (&raw mut *list).cast() };
     S_OK

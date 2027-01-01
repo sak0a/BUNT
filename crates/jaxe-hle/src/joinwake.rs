@@ -159,6 +159,19 @@ fn pool(i: usize) -> Option<(u32, u32, u32)> {
     }
 }
 
+/// The worker of pools 0 and 1 that sleeps at `event`: a hundred for the pool, and its place there.
+fn worker_at(event: usize) -> Option<u32> {
+    (0..2).find_map(|i| {
+        let (n, ..) = pool(i)?;
+        // SAFETY: a pool just read as made: its workers, a record of 0x40 bytes each, are kept.
+        let at = |k: usize| unsafe {
+            let workers = ((BASE.load(Relaxed) + POOLS + i * POOL_STRIDE) as *const usize).read_volatile();
+            ((workers + k * 0x40 + 0x18) as *const usize).read_volatile()
+        };
+        (0..n as usize).find(|&k| at(k) == event).map(|k| (i * 100 + k) as u32)
+    })
+}
+
 unsafe extern "C" fn entered(regs: *mut Regs) {
     // SAFETY: `callhook`'s saved registers.
     let (graph, ret) = unsafe { ((*regs).rcx, (*regs).ret) };
@@ -250,6 +263,8 @@ pub unsafe fn install(blake3_hex: &str, base: usize) {
         .as_deref()
         .map(str::trim)
     {
+        // (Who traces the frames is told of the workers all the same.)
+        None | Some("" | "0" | "off") if jaxe_gpu::titlewaits::wanted() => Mode::Off,
         None | Some("" | "0" | "off") => return,
         Some("report") => Mode::Report,
         Some("1" | "on") => Mode::Queued,
@@ -285,6 +300,14 @@ pub unsafe fn install(blake3_hex: &str, base: usize) {
         }
     }
     BASE.store(base, Relaxed);
+    jaxe_gpu::titlewaits::workers_by(|| {
+        let ((_, awake, jobs), (_, more_awake, more_jobs)) = (pool(0)?, pool(1)?);
+        Some([awake + more_awake, jobs + more_jobs])
+    });
+    jaxe_gpu::titlewaits::job_workers_by(worker_at);
+    if m == Mode::Off {
+        return;
+    }
     let _ = STARTED.get_or_init(Instant::now);
     // SAFETY: the caller's promise; hook_entry compares the bytes again.
     if let Err(e) =
@@ -297,10 +320,6 @@ pub unsafe fn install(blake3_hex: &str, base: usize) {
         tracing::warn!("join wake: the join's end not hooked ({e}); join lengths not counted");
     }
     MODE.store(m as u32, Relaxed);
-    jaxe_gpu::titlewaits::workers_by(|| {
-        let ((_, awake, jobs), (_, more_awake, more_jobs)) = (pool(0)?, pool(1)?);
-        Some([awake + more_awake, jobs + more_jobs])
-    });
     tracing::info!(
         mode = match m {
             Mode::Report => "report",
@@ -330,3 +349,6 @@ pub unsafe fn install(blake3_hex: &str, base: usize) {
         }
     });
 }
+
+#[cfg(test)]
+mod tests;

@@ -3935,6 +3935,9 @@ fn create() -> windows::core::Result<Host> {
             .and_then(|a| a.GetDesc1().ok())
             .is_some_and(|d| d.VendorId == 0x1002);
         jaxe_shader::emit::set_host_amd(is_amd);
+        if jaxe_shader::emit::mesh_outputs_once() {
+            tracing::info!("mesh programs write each vertex and triangle once (JAXE_MESH_ONCE)");
+        }
         let sun_tile_pack = is_amd
             && !matches!(
                 std::env::var("JAXE_SUN_TILE_PACK").as_deref(),
@@ -6557,21 +6560,49 @@ enum Step {
 /// through the list's lock and map and into the submission's [`Touch`]
 /// anew; a batch is built when the set changes and each list holds it
 /// once.
-pub(crate) struct OwnedBatch {
-    shadows: Box<[std::sync::Arc<crate::shadow::Shadow>]>,
+///
+/// With `JAXE_PICKS_KEPT` a batch takes no count of its copies, which writes a
+/// line of memory for each of them whenever one comes or goes, and again as the
+/// batch goes. Who makes the batches holds the copies of the last one. A copy
+/// that is not in the next one goes to the batch it was last in, and each batch
+/// holds the one that took its place ([`OwnedBatch::followed_by`]). So a copy
+/// stays while a list holds any batch it was in. It can stay for one from before
+/// it came too, and so each batch has at most [`IN_A_ROW`] behind it: the last in
+/// the row counts its copies and holds no other, or a list that is never sent
+/// would keep all that left since.
+pub(crate) struct OwnedBatch<T = crate::shadow::Shadow> {
     /// The copies' pointers, sorted, each once: what a [`Touch`] keeps of
     /// the batch. In an `Arc` of their own, so that a submission's plan
     /// shares them and holds no copy past the list's reset.
     keys: std::sync::Arc<[usize]>,
     /// The bytes of the batch's spans, summed (for the pass's log).
     span_bytes: u64,
+    /// Its copies, each counted, and no batch. In a row: what left with the
+    /// next one, and that one.
+    next: OnceLock<(Vec<std::sync::Arc<T>>, Option<std::sync::Arc<OwnedBatch<T>>>)>,
+    /// How many before it in its row.
+    before: u32,
 }
 
-impl OwnedBatch {
+/// Batches in a row ([`OwnedBatch`]): one in so many counts its copies.
+const IN_A_ROW: u32 = 64;
+
+impl<T> Default for OwnedBatch<T> {
+    fn default() -> Self {
+        OwnedBatch {
+            keys: Default::default(),
+            span_bytes: 0,
+            next: OnceLock::new(),
+            before: 0,
+        }
+    }
+}
+
+impl<T> OwnedBatch<T> {
     /// A batch of `entries`: each copy with the range `[from, to)` asked of
     /// it.
     pub(crate) fn new(
-        entries: Vec<(std::sync::Arc<crate::shadow::Shadow>, u64, u64)>,
+        entries: Vec<(std::sync::Arc<T>, u64, u64)>,
     ) -> std::sync::Arc<Self> {
         let span_bytes = entries
             .iter()
@@ -6584,18 +6615,19 @@ impl OwnedBatch {
         keys.sort_unstable();
         keys.dedup();
         std::sync::Arc::new(OwnedBatch {
-            shadows: entries.into_iter().map(|(s, _, _)| s).collect(),
             keys: keys.into(),
             span_bytes,
+            next: (entries.into_iter().map(|(s, _, _)| s).collect(), None).into(),
+            before: 0,
         })
     }
 
     pub(crate) fn len(&self) -> usize {
-        self.shadows.len()
+        self.keys.len()
     }
 
     pub(crate) fn is_empty(&self) -> bool {
-        self.shadows.is_empty()
+        self.keys.is_empty()
     }
 
     pub(crate) fn span_bytes(&self) -> u64 {
@@ -6608,6 +6640,152 @@ impl OwnedBatch {
 
     pub(crate) fn contains_key(&self, key: usize) -> bool {
         self.keys.binary_search(&key).is_ok()
+    }
+
+    /// The batch that takes this one's place, now: without the copies `gone`
+    /// that are in `changed` no more, with those of it that `is_in` says came.
+    /// `changed`: the pointers of all copies that came or went since this one
+    /// was made; `gone`: the counts of those that went; `all`: a count of each
+    /// that is there now, asked for at the end of a row.
+    pub(crate) fn followed_by(
+        &self,
+        mut changed: Vec<usize>,
+        is_in: impl Fn(usize) -> bool,
+        gone: Vec<std::sync::Arc<T>>,
+        all: impl FnOnce() -> Vec<std::sync::Arc<T>>,
+    ) -> std::sync::Arc<Self> {
+        changed.sort_unstable();
+        changed.dedup();
+        let mut keys = Vec::with_capacity(self.keys.len() + changed.len());
+        let mut old = self.keys.iter().copied().peekable();
+        for key in changed {
+            while let Some(stays) = old.next_if(|&k| k < key) {
+                keys.push(stays);
+            }
+            old.next_if_eq(&key);
+            if is_in(key) {
+                keys.push(key);
+            }
+        }
+        keys.extend(old);
+        let ends = self.before + 1 == IN_A_ROW;
+        let next = std::sync::Arc::new(OwnedBatch {
+            keys: keys.into(),
+            span_bytes: 0,
+            next: OnceLock::new(),
+            before: if ends { 0 } else { self.before + 1 },
+        });
+        if ends {
+            self.keeps(gone.into_iter().chain(all()).collect());
+        } else {
+            // (Told once: a batch is followed by whoever made it, under its lock.)
+            let _ = self.next.set((gone, Some(next.clone())));
+        }
+        next
+    }
+
+    /// No other takes this one's place: it has its copies, `all`, itself.
+    pub(crate) fn keeps(&self, all: Vec<std::sync::Arc<T>>) {
+        let _ = self.next.set((all, None));
+    }
+}
+
+impl<T> Drop for OwnedBatch<T> {
+    fn drop(&mut self) {
+        // One after the other, not each inside the one before.
+        let mut next = self.next.take();
+        while let Some((_, Some(batch))) = next {
+            next = std::sync::Arc::into_inner(batch).and_then(|mut batch| batch.next.take());
+        }
+    }
+}
+
+#[cfg(test)]
+mod owned_batch_tests {
+    use super::OwnedBatch;
+    use std::sync::{Arc, Weak};
+
+    /// Copies come and go, and lists hold the batches of their time: each has the copies that were
+    /// there then for as long as it holds its batch, and nothing that left stays longer.
+    #[test]
+    fn a_copy_stays_while_a_list_holds_a_batch_it_was_in() {
+        let mut seed = 0x9e37_79b9_7f4a_7c15u64;
+        let mut next = move |n: usize| {
+            seed ^= seed << 13;
+            seed ^= seed >> 7;
+            seed ^= seed << 17;
+            seed as usize % n
+        };
+        let key = |copy: &Arc<u64>| Arc::as_ptr(copy) as usize;
+        let mut copies: Vec<Arc<u64>> = Vec::new();
+        let mut batch: Arc<OwnedBatch<u64>> = Default::default();
+        let mut lists: Vec<(Arc<OwnedBatch<u64>>, Vec<Weak<u64>>)> = Vec::new();
+        let mut all: Vec<Weak<u64>> = Vec::new();
+        for pass in 0..3_000 {
+            let (mut changed, mut gone) = (Vec::new(), Vec::new());
+            for _ in 0..next(6) {
+                if !copies.is_empty() && next(2) == 0 {
+                    let copy = copies.swap_remove(next(copies.len()));
+                    changed.push(key(&copy));
+                    gone.push(copy.clone());
+                    // Some come back in the same pass.
+                    if next(4) == 0 {
+                        copies.push(copy);
+                    }
+                } else {
+                    let copy = Arc::new(pass);
+                    changed.push(key(&copy));
+                    all.push(Arc::downgrade(&copy));
+                    copies.push(copy);
+                }
+            }
+            if !changed.is_empty() {
+                let is_in = |k| copies.iter().any(|c| key(c) == k);
+                batch = batch.followed_by(changed, is_in, gone, || copies.clone());
+            }
+            let mut wanted: Vec<usize> = copies.iter().map(key).collect();
+            wanted.sort_unstable();
+            assert_eq!(batch.keys()[..], wanted);
+            lists.push((batch.clone(), copies.iter().map(Arc::downgrade).collect()));
+            // Lists end in any order.
+            while lists.len() > next(12) {
+                let ended = lists.swap_remove(next(lists.len()));
+                assert!(ended.1.iter().all(|copy| copy.upgrade().is_some()));
+            }
+            for (_, held) in &lists {
+                assert!(held.iter().all(|copy| copy.upgrade().is_some()));
+            }
+            if lists.is_empty() {
+                assert_eq!(all.iter().filter(|c| c.upgrade().is_some()).count(), copies.len());
+            }
+        }
+    }
+
+    /// A list that holds the first of very many batches has what was in it, and of what came and
+    /// went since no more than a row's.
+    #[test]
+    fn a_list_from_long_ago_keeps_no_more_than_a_row() {
+        let first: Arc<u64> = Arc::new(0);
+        let key = |copy: &Arc<u64>| Arc::as_ptr(copy) as usize;
+        let old = OwnedBatch::default().followed_by(vec![key(&first)], |_| true, Vec::new(), Vec::new);
+        let (held, mut batch) = (old.clone(), old);
+        let mut came: Vec<Weak<u64>> = Vec::new();
+        let (first_key, first_left) = (key(&first), Arc::downgrade(&first));
+        let mut there = vec![first];
+        for n in 1..=10 * super::IN_A_ROW as u64 {
+            let (new, old) = (Arc::new(n), there.pop().unwrap());
+            let changed = vec![key(&new), key(&old)];
+            came.push(Arc::downgrade(&new));
+            there.push(new);
+            batch = batch.followed_by(changed, |k| k == key(&there[0]), vec![old], || there.clone());
+            assert_eq!(batch.keys()[..], [key(&there[0])]);
+            assert!(batch.before < super::IN_A_ROW);
+        }
+        let left = |came: &[Weak<u64>]| came.iter().filter(|c| c.upgrade().is_some()).count();
+        assert_eq!((held.keys()[..].to_vec(), first_left.strong_count()), (vec![first_key], 1));
+        assert!(left(&came) <= super::IN_A_ROW as usize + 1, "{}", left(&came));
+        drop(held);
+        assert_eq!((left(&came), first_left.strong_count()), (1, 0));
     }
 }
 
@@ -9455,6 +9633,14 @@ enum InTheAir {
     No,
 }
 
+/// The value behind the whole submission of the flight in the air on host queue `queue` that signals `value`.
+pub(crate) fn submission_end(queue: usize, value: u64) -> Option<u64> {
+    line().line.iter().find_map(|item| match item {
+        Late::Run(f) if f.queue == queue && f.fence >= value => Some(f.fence),
+        _ => None,
+    })
+}
+
 /// [`late_met`] without the settle: what `line` says of `wait`.
 fn in_the_air(line: &Line, wait: &crate::list::ValueWait) -> InTheAir {
     let (address, bytes) = wait.place();
@@ -10930,6 +11116,15 @@ impl Host {
         }
     }
 
+    /// Host queue `queue` goes behind the textures whose memory is not there yet, as the next call of it would
+    /// (`crate::paging::execute`). Ahead of that call, so that the wait is told of it.
+    fn behind_paging(&self, queue: usize) {
+        if crate::paging::gate(&self.queues[queue]) {
+            tally::wait(queue);
+            crate::cardzones::behind(queue, crate::cardzones::WAIT_PAGING);
+        }
+    }
+
     /// Executes closed layer lists now. Their allocator leases and resources
     /// are already held by the callers until this submission has finished.
     fn layer_ecl(&self, lists: &[Option<ID3D12CommandList>]) {
@@ -10937,7 +11132,9 @@ impl Host {
             return;
         }
         HOST_ECL_CALLS.fetch_add(1, Ordering::Relaxed);
-        tally::execute(crate::queues::GRAPHICS, lists.len());
+        tally::execute(crate::queues::GRAPHICS, lists.len(), tally::Call::Layer);
+        self.behind_paging(crate::queues::GRAPHICS);
+        crate::cardzones::layers_go(self);
         crate::submitzones::host(|| {
             // SAFETY: closed lists of our own on the graphics queue.
             unsafe { crate::paging::execute(&self.queues[crate::queues::GRAPHICS], lists) };
@@ -11411,6 +11608,7 @@ impl Host {
                                 exec_lists.push(Some(cmd));
                                 closed_lists.push((lease, list));
                             } else {
+                                crate::cardzones::layers_go(self);
                                 crate::submitzones::host(|| unsafe {
                                     crate::paging::execute(
                                         &self.queues[crate::queues::GRAPHICS],
@@ -13708,7 +13906,7 @@ impl Host {
                 } else {
                     crate::paging::execute(graphics, &lists);
                     graphics.Signal(&fence, sent)?;
-                    tally::execute(crate::queues::GRAPHICS, lists.len());
+                    tally::execute(crate::queues::GRAPHICS, lists.len(), tally::Call::Fetch);
                 }
                 tally::signal(crate::queues::GRAPHICS);
                 {
@@ -14043,7 +14241,12 @@ impl Host {
             match item {
                 Late::Run(mut flight) => {
                     last = flight.number;
+                    // (A list that ends at a write another queue waits for ends a call.)
+                    let mut ended = false;
                     for (run, &i) in flight.order.iter().enumerate() {
+                        if ended {
+                            crate::cardzones::call_begins();
+                        }
                         crate::cardzones::layers_landed(&mut flight.layers, run, flight.sent_at);
                         read_backs(flight.lists[i].host());
                         crate::cardzones::landed(
@@ -14051,6 +14254,10 @@ impl Host {
                             flight.lists[i].host(),
                             flight.sent_at,
                         );
+                        ended = flight.lists[i].host().ends_at_write() && !batched_now();
+                    }
+                    if ended {
+                        crate::cardzones::call_begins();
                     }
                     crate::cardzones::layers_landed(&mut flight.layers, usize::MAX, flight.sent_at);
                     if let Some(card) = flight.card {
@@ -14302,6 +14509,9 @@ impl Host {
         mark: u64,
         beyond: Option<beyond::Beyond>,
     ) -> bool {
+        if why != crate::queues::WHY_TITLE && crate::queue::cuts::watched() {
+            crate::queue::cuts::behind(queue, value);
+        }
         let mut waited = self.waited.lock().unwrap_or_else(|e| e.into_inner());
         use crate::gpu_cost::gates;
         if value <= waited[queue] {
@@ -14386,7 +14596,8 @@ impl Host {
         // the signal is sent.)
         if !lists.is_empty() {
             HOST_ECL_CALLS.fetch_add(1, Ordering::Relaxed);
-            tally::execute(queue, lists.len());
+            tally::execute(queue, lists.len(), tally::Call::Whole);
+            self.behind_paging(queue);
             crate::cardzones::sending(self, queue);
             let _timed = crate::framewaits::host_execute(lists.len());
             // SAFETY: closed lists and our queue.
@@ -14437,7 +14648,8 @@ impl Host {
             debug_assert_eq!(queue, crate::queues::GRAPHICS);
             debug_assert!(start < lists.len() && ends.first().is_none_or(|&end| end >= start));
             HOST_ECL_CALLS.fetch_add(1, Ordering::Relaxed);
-            tally::execute(queue, start);
+            tally::execute(queue, start, tally::Call::Uploads);
+            self.behind_paging(queue);
             crate::cardzones::sending(self, queue);
             let _timed = crate::framewaits::host_execute(start);
             // SAFETY: exactly the same closed graphics lists as a marked
@@ -14450,7 +14662,8 @@ impl Host {
                 continue;
             }
             HOST_ECL_CALLS.fetch_add(1, Ordering::Relaxed);
-            tally::execute(queue, end - start);
+            tally::execute(queue, end - start, if work.contains(&end) { tally::Call::Uploads } else { tally::Call::Write });
+            self.behind_paging(queue);
             crate::cardzones::sending(self, queue);
             let _timed = crate::framewaits::host_execute(end - start);
             // SAFETY: closed lists and our queue.
@@ -14643,6 +14856,10 @@ impl Host {
             }
         }
         crate::submitzones::host(|| send(&self.queues[crate::queues::GRAPHICS]));
+        crate::cardzones::behind(
+            crate::queues::GRAPHICS,
+            1 << (crate::cardzones::WAIT_SEND + crate::queues::SEND_TILES),
+        );
     }
 
     /// One queue owns writes and tile edits to the entire reserved buffer.
@@ -14725,6 +14942,7 @@ impl Host {
         }) {
             Ok(true) => {
                 COPY_WAITS[2].fetch_add(1, Ordering::Relaxed);
+                tally::copies_wait(queue);
             }
             Ok(false) => {}
             Err(e) => fail(format_args!(
@@ -14929,7 +15147,12 @@ impl Host {
     fn compute_lists(&self, c: &Touch, title: u64, floor: u64, setup: bool) {
         use crate::queues::{COMPUTE, GRAPHICS};
         let mut need = (title, crate::queues::WHY_TITLE);
+        let watched = crate::queue::cuts::watched();
         let mut raise = |value: u64, why: usize| {
+            // (One wait stands for all of them.)
+            if watched {
+                crate::queue::cuts::behind(COMPUTE, value);
+            }
             if value > need.0 {
                 need = (value, why);
             }
@@ -15042,6 +15265,7 @@ impl Host {
             crate::list::recycle(lists, &order);
             return;
         }
+        crate::links::at(crate::links::Link::Submit);
         // The profiler's zones of what is done here around the submission.
         let _zones = crate::submitzones::enter(crate::submitzones::Place::Join);
         late_threads();
@@ -15377,6 +15601,11 @@ impl Host {
         // ([`Host::graphics_send`], [`Host::graphics_lists`]). Compute
         // lists go behind the graphics queue's work they need, and no more
         // ([`Host::compute_lists`]).
+        let watched = late && crate::queue::cuts::watched();
+        if watched {
+            let waited = self.waited.lock().unwrap_or_else(|e| e.into_inner())[queue];
+            crate::queue::cuts::submission(queue, waited);
+        }
         if queue == crate::queues::GRAPHICS {
             self.order(
                 crate::queues::GRAPHICS,
@@ -15975,7 +16204,9 @@ impl Host {
         if crate::heaps::copies::waiting() && !runs.is_empty() {
             let kind = crate::queues::allocator_kind(queue);
             if let Some((lease, list)) = self.small_list_of(kind) {
+                crate::cardzones::layer(&list, false, "layer: copies' places made zero again");
                 let clears = crate::heaps::copies::record(self, &list);
+                crate::cardzones::layer_close(&list);
                 // SAFETY: this thread owns the open list and its lease.
                 if let Ok(cmd) = unsafe { list.Close() }.and_then(|()| list.cast()) {
                     lists.push(Some(cmd));
@@ -16061,6 +16292,21 @@ impl Host {
             } else {
                 self.compute_lists(t, after[crate::queues::GRAPHICS], floor, setup);
             }
+        }
+        if let Some(t) = touch.as_ref().filter(|_| watched) {
+            let other = crate::queues::other(queue);
+            // SAFETY: a plain query.
+            let done = unsafe { self.fences[other].GetCompletedValue() };
+            let shares = |end: u64| {
+                let of = self.flights(other, end - 1, |flights, _| {
+                    let &(fence, touch) = flights.first()?;
+                    // (As behind one of its marks: an end at the write would be one.)
+                    let from = touch.map_or(0, |o| o.from + 1);
+                    (fence == end).then(|| across(queue, t, &flights[..1], 0, from))
+                });
+                of.flatten().is_some_and(|(shared, untold, _)| shared != 0 || untold.is_some())
+            };
+            crate::queue::cuts::ordered(queue, after[other], done, shares);
         }
         if late {
             crate::submitzones::to(crate::submitzones::Place::Execute);
@@ -20965,6 +21211,7 @@ impl Meter {
         }
         crate::overlay::perf::second(busy, ms);
         crate::hostmem::second();
+        crate::titlepages::second();
         crate::heapfeed::line(frames);
         copy_line(frames);
         presents_ahead_line();
@@ -21018,6 +21265,7 @@ impl Meter {
             }
             // The layer's allocator makes no such changes: its own line.
             crate::pager::line(frames);
+            crate::keepmem::report();
             crate::mips::line(frames);
             crate::resource::makes_line(false);
             crate::slotfree::line(frames);
@@ -21033,6 +21281,7 @@ impl Meter {
         let picked = crate::draw::HEAP_BUFFER_PASSES.swap(0, Ordering::Relaxed) as f64 / frames;
         let picked_ms =
             crate::draw::HEAP_BUFFER_MICROS.swap(0, Ordering::Relaxed) as f64 / 1e3 / frames;
+        let picked_sets = crate::draw::HEAP_SETS_ANEW.swap(0, Ordering::Relaxed) as f64 / frames;
         let [picked_views, picked_copies] = [0, 1]
             .map(|i| crate::draw::HEAP_PASS_VIEWS[i].swap(0, Ordering::Relaxed) as f64 / frames);
         // Copies between depth textures and their colour twins, each way.
@@ -21118,6 +21367,21 @@ impl Meter {
             crate::made::log(frames);
             crate::allocators::log(frames);
             {
+                let [found, roots, buffers] = [0, 1, 2].map(|what| {
+                    [0, 1].map(|i| crate::draw::DROPPED_BY_CHANGE[what][i].swap(0, Ordering::Relaxed) as f64 / frames)
+                });
+                tracing::debug!(
+                    "forgotten per frame as a change of some copy was told: found copies {:.1} times by a list ({:.0} answers), \
+                     root arguments {:.1} ({:.0}), vertex and index buffers {:.1} ({:.0})",
+                    found[0],
+                    found[1],
+                    roots[0],
+                    roots[1],
+                    buffers[0],
+                    buffers[1],
+                );
+            }
+            {
                 let why = [0, 1, 2, 3, 4].map(|i| {
                     crate::draw::HEAP_PASS_WHY[i].swap(0, Ordering::Relaxed) as f64 / frames
                 });
@@ -21153,7 +21417,8 @@ impl Meter {
                 );
             }
             tracing::debug!(
-                "heap buffer views picked by index per frame: {picked:.1} passes, {picked_ms:.1} ms, {picked_views:.0} \
+                "heap buffer views picked by index per frame: {picked:.1} passes, {picked_ms:.3} ms, {picked_sets:.2} sets of \
+                 copies made anew, {picked_views:.0} \
                  buffer views looked at, {picked_copies:.0} host copies refreshed; texture slots written so far: {placed} \
                  placed, {objects} of objects; buffer views left null as the host would refuse them, so far: {refused}",
                 placed = crate::descriptor::host::PLACED_TEXTURE_SLOTS.load(Ordering::Relaxed),

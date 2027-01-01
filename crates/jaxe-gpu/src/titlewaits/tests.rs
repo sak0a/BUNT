@@ -30,6 +30,7 @@ fn the_way_back_goes_to_who_ended_each_wait() {
             wait(3, Kind::Object, [35_000, 39_000], [0, 0]),
         ],
         ran: None,
+        ..Taken::default()
     };
     let step = |thread, what, us| Step { thread, what, us, ran: None };
     assert_eq!(
@@ -71,6 +72,7 @@ fn the_longest_waits_are_told_by_their_part_of_the_frame() {
             wait(1, Kind::Object, [10_000, 40_000], [0, 0]),
         ],
         ran: None,
+        ..Taken::default()
     };
     let told: Vec<_> = longest(&taken, 2, 3).into_iter().map(|(w, us)| (w.kind, us)).collect();
     assert_eq!(told, [(Kind::Sleep, 2_000), (Kind::Fence, 10_000), (Kind::Object, 13_000)]);

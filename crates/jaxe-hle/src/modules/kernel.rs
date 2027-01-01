@@ -154,7 +154,12 @@ pub extern "system" fn GetProcAddress(module: *mut c_void, name: *const u8) -> *
         module
     };
     let Some(m) = registry().iter().find(|m| handle(m) == module) else {
-        return host_override(module, name).unwrap_or_else(|| host::get_proc_address(module, name));
+        let at = host_override(module, name).unwrap_or_else(|| host::get_proc_address(module, name));
+        // (The title's own DLLs export names of their own.)
+        if (name as usize) < 0x1_0000 || runtime::image_path(module as usize).is_some() {
+            return at;
+        }
+        return crate::titledate::wrap(&narrow(name), at as usize) as *mut c_void;
     };
     // Values below 0x10000 are ordinals; we export by name only. A miss
     // fails as the host's does, with the last error set.

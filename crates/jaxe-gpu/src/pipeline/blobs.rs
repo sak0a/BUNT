@@ -400,38 +400,6 @@ fn thread_cpu() -> Option<Duration> {
     Some(Duration::from_nanos((ticks(times[2]) + ticks(times[3])) * 100))
 }
 
-/// From a blob a creation takes a few milliseconds.
-const SLOW_LOAD: Duration = Duration::from_millis(100);
-
-/// Says a creation from a blob that took as long as a compile, and on whom it
-/// fell. Processor time near `took`: the driver compiled here, as its own cache
-/// did not have what the blob refers to. Far less: this thread waited, for the
-/// driver's lock or its cache file, for another driver thread or for a processor.
-fn note_slow_load(kind: &str, blob: &[u8], packed: bool, took: Duration, cpu: Option<Duration>) {
-    static SAID: AtomicU64 = AtomicU64::new(0);
-    const MOST: u64 = 64;
-    if took < SLOW_LOAD || SAID.fetch_add(1, Relaxed) >= MOST {
-        return;
-    }
-    let cpu = cpu.and_then(|before| Some(thread_cpu()?.saturating_sub(before)));
-    let thread = std::thread::current();
-    tracing::info!(
-        ms = took.as_millis() as u64,
-        cpu_ms = cpu.map(|cpu| cpu.as_millis() as u64),
-        kind,
-        blob_bytes = blob.len(),
-        from_pack = packed,
-        // Named by us, or a thread of the title.
-        thread = thread.name().unwrap_or("title"),
-        driver_calls_beside = CALLS.lock().unwrap_or_else(|e| e.into_inner()).len(),
-        menu_held = super::make::holding_input(),
-        frame = crate::frame::current(),
-        in_world = crate::capture::first_world_frame().is_some(),
-        shaders = %label_now(),
-        "pipeline blobs: the blob was there and the driver took as long as for a compile (the first {MOST})"
-    );
-}
-
 /// A creation of this thread, listed in [`CALLS`] until dropped.
 struct Call(u32, u64, #[allow(dead_code)] jaxe_tracy::Zone);
 
@@ -534,6 +502,7 @@ fn path_of(dir: &Path, name: &str) -> PathBuf {
 const TAG: &[u8; 8] = b"VICBLOB1";
 mod pack;
 pub(super) mod repair;
+mod slow;
 const HEADER: usize = 8 + 8 + 16;
 
 pub(super) fn header(blob: &[u8]) -> [u8; HEADER] {
@@ -1085,11 +1054,13 @@ pub(crate) fn pipeline(
             let _driver = at(Phase::Driver);
             guarded("load", || create(Some(&blob))).ok_or_else(compiler_fault)?
         };
+        let driver = created.elapsed();
         drop(permit);
-        note_slow_load(kind_name, &blob, from_pack, created.elapsed(), cpu);
+        let kind_of = (kind_name, kind);
+        let load = slow::Load { name, kind: kind_of, blob: &blob, packed: from_pack, took: driver, cpu };
+        slow::note(&load, made.as_ref().ok());
         match made {
             Ok(pso) => {
-                let driver = created.elapsed();
                 COUNTS.with_blob[kind].add(driver);
                 note_driver_load(kind_name, driver);
                 COUNTS.blob_bytes[kind].fetch_add(blob.len() as u64, Relaxed);
@@ -1174,14 +1145,7 @@ pub(crate) fn pipeline(
     }
     let asked = Instant::now();
     let getting = jaxe_tracy::zone!("pipeline blob: get from the host");
-    // SAFETY: a live pipeline; the blob is copied out before it is let go.
-    let blob = unsafe { pso.GetCachedBlob() }.map(|blob| {
-        // SAFETY: the blob's own bytes, alive until it is released.
-        let bytes = unsafe {
-            std::slice::from_raw_parts(blob.GetBufferPointer().cast::<u8>(), blob.GetBufferSize())
-        };
-        Arc::<[u8]>::from(bytes)
-    });
+    let blob = cached_blob(&pso);
     drop(getting);
     COUNTS.get_blob.add(asked.elapsed());
     match blob {
@@ -1196,6 +1160,19 @@ pub(crate) fn pipeline(
         }
     }
     Ok(pso)
+}
+
+/// The blob the host gives for `pso`, empty if it keeps nothing of it.
+fn cached_blob(pso: &ID3D12PipelineState) -> windows::core::Result<Arc<[u8]>> {
+    // SAFETY: a live pipeline; the blob is copied out before it is let go.
+    let blob = unsafe { pso.GetCachedBlob() }?;
+    // SAFETY: a live blob.
+    let (start, len) = unsafe { (blob.GetBufferPointer().cast::<u8>(), blob.GetBufferSize()) };
+    if start.is_null() || len == 0 {
+        return Ok(Arc::from([]));
+    }
+    // SAFETY: the blob's own bytes, alive until it is released.
+    Ok(unsafe { std::slice::from_raw_parts(start, len) }.into())
 }
 
 static TRIM_PENDING: AtomicBool = AtomicBool::new(false);
@@ -1553,6 +1530,7 @@ pub(crate) fn say(at: &str) {
         get_cached_blob = %COUNTS.get_blob.text(),
         reads = %COUNTS.read.text(),
         create_with_blob = %by_kind(&COUNTS.with_blob),
+        with_blob_slow = slow::count(),
         create_without = %by_kind(&COUNTS.without),
         blob_mb = %blob_mb,
         "pipeline blobs since the start: pipelines created with their blob and made without one (no entry \

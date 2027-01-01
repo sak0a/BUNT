@@ -126,8 +126,11 @@ Repeat a lap before believing a small gain.
 | `heaps-apart` | `JAXE_HEAPS_APART` | a heap gets its memory inside `CreateHeap` | it is asked for apart, and only the heap's maker waits. Rare: its gain is in single long frames, see below |
 | `kept-answers` | `JAXE_KEPT_ANSWERS` | a thread remembers the last 4 places of the graphics heap it asked about | and the last 16 of it and 16 other buffers |
 | `fed-heap-bytes` | `JAXE_FED_HEAP_BYTES` | a write into the graphics heap keeps others off the 64 KiB around it, and off its own 128 bytes as well | off its own 128 bytes |
+| `fed-heap-pieces` | `JAXE_FED_HEAP_PIECES` | a write of 256 KiB or more into the graphics heap, as of the title's lasting data once a frame, keeps others off all of its range until the last byte is out | off one 64 KiB of it after the other |
 | `join-parts` | `JAXE_JOIN_PARTS` | each part of a list behind a wait for a value is a submission of its own, and a call's first lists go in up to three | those whose waits are met go with the part ahead of them, while the card has other work |
 | `batch-signals` | `JAXE_BATCH_SIGNALS` | a submission is cut behind each write another queue may wait for | one call and one signal, for which that queue waits longer |
+| `used-cuts` | `JAXE_CUT_USED_WRITES` | a submission is cut behind each write another queue has ever waited for | only where that queue starts sooner by it |
+| `table-copies` | `JAXE_TABLE_COPIES` | each copy of a single view writes the record and takes the lock over its heap's slots | one that changes nothing does neither |
 | `overlay`, `present`, `wc` | `JAXE_OVERLAP_OVERLAY`, `JAXE_SPLIT_PRESENT`, `JAXE_WC_AVX2` | the older path of [frame diagnostics](frame-lab.md) | the newer |
 
 `feed-changed` and `upload-used` close pages to writes and the first write to one faults. What was closed in a B turn still faults in the A turn after it, and `upload-ranges` keeps its images in both. So A costs a little more than the feature switched off for good, and the gain found here is a little too small. If one of them is found equal, compare whole laps before giving it up. On an RX 6000 the launcher's profile has the compare of `upload-ranges` on for copies that are not written in place: there A is not what is played.
@@ -149,6 +152,10 @@ The first line passes the rule of six. The second points the same way, but is we
 `kept-answers` costs a little where a thread asks about more buffers in turn than it remembers. How many asks it answers is in the log of a diagnostics build, in the line `the fed heap's copy found by address per frame`.
 
 `fed-heap-bytes` acts only where the graphics heap is written in place (the log says `one buffer in a GPU upload heap`). In such a run every write takes its 128 bytes, in A too, or a write of the last turn and one of this could meet. So A costs a few nanoseconds a write more than the switch left off. What there is to win is in the log of any build with the switch off: `writes into the title's graphics heap that waited for another writer`, with their time a frame over all threads. Under a millisecond a frame it is not worth a lap.
+
+The line behind it, `who waited there`, has the same waits by thread: the title's update and render thread, and all others. A wait of the first two lengthens their part of the frame by itself, one of the others only if the frame waits for what they do. It also says how long a small write lasts, its store fence included. That is the same with either lock.
+
+`fed-heap-pieces` acts where `fed-heap-bytes` does, and either can be on without the other. The same line says what there is to win: how much of the waits fell `beside a write of 256 KiB or more`, and how long those take. Both states take the same locks, so a write of the last turn and one of this keep apart.
 
 `join-parts` writes a line for each state beside the frame rate, `host queues with parts apart` and `... joined`: calls, lists, waits and signals of the graphics and the compute queue a frame, how many of compute's waits were for graphics and for a joined submission, settles, how many parts were sent with the one ahead of them, and why the others were not. `JAXE_CARD_TIMES=1` writes it without the feature too, but do not have that on in the lap. Other lines on settles and submissions mix both states. On a card without D3D12 enhanced barriers the feature does nothing.
 

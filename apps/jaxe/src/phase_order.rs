@@ -4,18 +4,38 @@
 //! increase thread priority. At most one displaced task can be running.
 //! Always give the original head the next turn, even if the moved task
 //! finishes before another worker wakes up.
+//!
+//! `JAXE_SUBRENDER_ORDER=1` gives that one place to any job of 3 ms. The
+//! longest comes into the queue some milliseconds after the first ones and
+//! then waits behind such a job. `longest` keeps the place for it.
+//!
+//! **Not a harmless trial.** The title keeps command pages for its oldest
+//! jobs only, as many as it has recording threads. A job ahead of its turn
+//! has none of its own, and where the shared ones run out it stands in the
+//! middle of a call, with its locks, until all older jobs are done. One of
+//! them may need such a lock: then the game stands still for good. Tequila
+//! lends such a job pages (`command_pages.rs`). We do not.
+//!
+//! `JAXE_RECORD_TIMES=1` uses the same two places to see when a thread comes
+//! and what it finds ([`crate::recording`]), and changes no order.
 
+use crate::recording::contexts;
+use crate::recording::queue::{self, Found};
 use jaxe_game::hooks::{CallSite, PhaseQueue};
 use std::sync::OnceLock;
-use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, AtomicUsize, Ordering};
 use std::time::Instant;
 
 const RING: usize = 128;
 const HEAVY_US: u32 = 3_000;
 const LOOKAHEAD: usize = 24;
 static QUEUE: OnceLock<(PhaseQueue, usize, usize)> = OnceLock::new();
+/// Whether the order is changed.
+static ORDERS: AtomicBool = AtomicBool::new(false);
 static ORDER: Order = Order::new();
 static COST: [AtomicU64; 512] = [const { AtomicU64::new(0) }; 512];
+/// With `longest`.
+static LONGEST: OnceLock<Longest> = OnceLock::new();
 
 struct Order {
     active: AtomicUsize,
@@ -33,16 +53,17 @@ impl Order {
 
     /// The caller holds the queue lock. The first entry after read is
     /// next. Zero ends a batch, and a missing cost means unready or untimed.
+    /// Returns how far back the entry was that is first now.
     fn choose(
         &self,
         ring: &mut [usize; RING],
         read: usize,
         count: usize,
         cost: impl Fn(usize) -> u32,
-    ) {
+    ) -> usize {
         if self.next_fifo.swap(false, Ordering::Relaxed) || self.active.load(Ordering::Acquire) != 0
         {
-            return;
+            return 0;
         }
         let at = |i: usize| (read + 1 + i) % RING;
         let mut best = 0;
@@ -59,7 +80,7 @@ impl Order {
             }
         }
         if best == 0 {
-            return;
+            return 0;
         }
         let selected = ring[at(best)];
         for i in (1..=best).rev() {
@@ -68,6 +89,7 @@ impl Order {
         ring[at(0)] = selected;
         self.next_fifo.store(true, Ordering::Relaxed);
         self.active.store(selected, Ordering::Release);
+        best
     }
 
     fn complete(&self, task: usize) {
@@ -93,7 +115,7 @@ impl Phase {
         }
     }
 
-    fn remember(self, slot: &AtomicU64, us: u32) {
+    fn remember(self, slot: &AtomicU64, us: u32) -> u32 {
         let old = self.cost(slot);
         let sample = us.min(50_000);
         let average = if old == 0 {
@@ -102,6 +124,7 @@ impl Phase {
             (7 * old + sample) / 8
         };
         slot.store(self.0 << 16 | u64::from(average), Ordering::Relaxed);
+        average
     }
 
     fn slot(self) -> &'static AtomicU64 {
@@ -109,22 +132,55 @@ impl Phase {
     }
 }
 
+/// The longest phase of the last frames, as [`Phase`] writes it, and how many others ran since it did.
+#[derive(Default)]
+struct Longest(AtomicU64, AtomicU32);
+
+impl Longest {
+    /// More jobs than some ten frames have: it is not recorded any more.
+    const GONE: u32 = 512;
+
+    fn ran(&self, phase: Phase, average: u32) {
+        let known = self.0.load(Ordering::Relaxed);
+        if known >> 16 == phase.0
+            || average > u32::from(known as u16)
+            || self.1.fetch_add(1, Ordering::Relaxed) >= Self::GONE
+        {
+            self.0.store(phase.0 << 16 | u64::from(average), Ordering::Relaxed);
+            self.1.store(0, Ordering::Relaxed);
+        }
+    }
+
+    /// `us` of a job that may go ahead, 0 of one that would only take the place. (Two may be about as long.)
+    fn cost(&self, us: u32) -> u32 {
+        if us * 8 >= u32::from(self.0.load(Ordering::Relaxed) as u16) * 7 { us } else { 0 }
+    }
+}
+
+/// Whether what the job's phase waits for is still to come.
+///
+/// # Safety
+/// As for [`ready`].
+unsafe fn stands(task: usize) -> bool {
+    // SAFETY: the caller's.
+    unsafe {
+        let phase = if task == 0 { 0 } else { (task as *const usize).read() };
+        let wait = if phase == 0 { 0 } else { (phase as *const usize).read() };
+        wait != 0 && (*(wait as *const std::sync::atomic::AtomicI32)).load(Ordering::Acquire) >= 0
+    }
+}
+
 /// # Safety
 /// The task, phase and optional semaphore are live under the queue lock
 /// or owned by the worker before calling the original task runner.
 unsafe fn ready(task: usize, base: usize, id_offset: usize) -> Option<Phase> {
-    use std::sync::atomic::AtomicI32;
     if task == 0 {
         return None;
     }
     // SAFETY: the supported title build's task and phase layout, as above.
     unsafe {
         let phase = (task as *const usize).read();
-        if phase == 0 {
-            return None;
-        }
-        let wait = (phase as *const usize).read();
-        if wait != 0 && (*(wait as *const AtomicI32)).load(Ordering::Acquire) >= 0 {
+        if phase == 0 || stands(task) {
             return None;
         }
         let function = ((phase + 8) as *const usize).read().checked_sub(base)?;
@@ -143,17 +199,30 @@ extern "system" fn pop(lock: usize) -> usize {
     let &(q, base, id_offset) = QUEUE.get().expect("queue registered before recording");
     // SAFETY: same lock function and argument as the verified call site.
     let acquire: extern "system" fn(usize) -> usize = unsafe { std::mem::transmute(base + q.lock) };
+    let asked = queue::asks();
     let result = acquire(lock);
     // SAFETY: the original lock is now held until the title releases it
     // after its pop. No queue reference escapes this critical section.
     unsafe {
         let load = |offset| ((base + offset) as *const u32).read_volatile() as usize;
         let (read, write, count) = (load(q.read_at), load(q.write_at), load(q.count_at));
-        if valid_ring(read, write, count) {
+        if ORDERS.load(Ordering::Relaxed) && valid_ring(read, write, count) {
             let ring = &mut *((base + q.ring) as *mut [usize; RING]);
-            ORDER.choose(ring, read, count, |task| {
-                ready(task, base, id_offset).map_or(0, |p| p.cost(p.slot()))
+            let from = ORDER.choose(ring, read, count, |task| {
+                let us = ready(task, base, id_offset).map_or(0, |p| p.cost(p.slot()));
+                LONGEST.get().map_or(us, |longest| longest.cost(us))
             });
+            queue::moved(read, from);
+        }
+        if asked.is_some() {
+            let place = (read + 1) % RING;
+            let found = match ((base + q.ring) as *const usize).add(place).read_volatile() {
+                _ if count == 0 => Found::Nothing,
+                0 => Found::End,
+                task => Found::Job(place, stands(task)),
+            };
+            queue::looks_at_pages(&q, base);
+            queue::finds(asked, write, found);
         }
     }
     result
@@ -167,17 +236,35 @@ extern "system" fn run(task: usize, context: usize, async_context: usize) -> u64
     // SAFETY: sample only before the runner, which may free the phase.
     let phase = unsafe { ready(task, base, id_offset) };
     let start = Instant::now();
-    let result = original(task, context, async_context);
+    let result = {
+        let _job = crate::recording::task();
+        // SAFETY: the thread's own contexts, which the title gives this job.
+        let before = unsafe { contexts::begins(context, async_context) };
+        let result = original(task, context, async_context);
+        contexts::ends(before);
+        // SAFETY: the job just recorded, which the title tells done behind this.
+        crate::recording::had(unsafe { queue::pages_of(&q, task) });
+        result
+    };
     if let Some(p) = phase {
-        p.remember(p.slot(), start.elapsed().as_micros().min(50_000) as u32);
+        let average = p.remember(p.slot(), start.elapsed().as_micros().min(50_000) as u32);
+        if let Some(longest) = LONGEST.get() {
+            longest.ran(p, average);
+        }
     }
     ORDER.complete(task);
     result
 }
 
 pub fn install(hash: &str, base: usize) {
-    if std::env::var("JAXE_SUBRENDER_ORDER").as_deref() != Ok("1") {
+    let asked = std::env::var("JAXE_SUBRENDER_ORDER");
+    let longest = asked.as_deref() == Ok("longest");
+    let order = longest || asked.as_deref() == Ok("1");
+    if !order && !crate::recording::wanted() {
         return;
+    }
+    if longest {
+        LONGEST.get_or_init(Longest::default);
     }
     let Some(phases) = jaxe_game::hooks::hooks(hash).and_then(|h| h.render_phases) else {
         return;
@@ -196,6 +283,7 @@ pub fn install(hash: &str, base: usize) {
     if QUEUE.set((q, base, phases.id)).is_err() {
         return;
     }
+    ORDERS.store(order, Ordering::Relaxed);
     for (site, func) in [
         (q.exec_call, run as *const () as usize),
         (q.pop_lock, pop as *const () as usize),
@@ -206,7 +294,14 @@ pub fn install(hash: &str, base: usize) {
             return;
         }
     }
-    tracing::info!("recording workers prefer long ready phases with one promotion at a time");
+    // SAFETY: as above.
+    unsafe { queue::install(q, base) };
+    if order {
+        tracing::warn!(
+            longest,
+            "recording workers prefer long ready phases with one promotion at a time; such a job has no command pages of its own, and the game can stand still for good (JAXE_SUBRENDER_ORDER)"
+        );
+    }
 }
 
 #[cfg(test)]
@@ -236,6 +331,39 @@ mod tests {
             order.choose(&mut ring, at(1), 4, weight);
             assert_eq!(ring[at(2)], 4);
         }
+    }
+
+    /// A frame as the title queues it: a job of 4 ms is there before the longest, of 9.
+    #[test]
+    fn the_longest_does_not_wait_for_a_shorter_one_that_went_ahead() {
+        let weight = |t| [0, 500, 500, 4_000, 9_000, 8_500][t];
+        let first = |longest: Option<&Longest>| {
+            let cost = |t| longest.map_or(weight(t), |l| l.cost(weight(t)));
+            let (order, mut ring) = (Order::new(), [0; RING]);
+            ring[1..4].copy_from_slice(&[1, 2, 3]);
+            order.choose(&mut ring, 0, 3, cost);
+            let ahead = ring[1];
+            // The title's order has its turn, and the longest comes.
+            order.choose(&mut ring, 1, 2, cost);
+            ring[4..6].copy_from_slice(&[2, 4]);
+            order.choose(&mut ring, 3, 2, cost);
+            (ahead, ring[4])
+        };
+        let longest = Longest::default();
+        for t in 1..5 {
+            longest.ran(Phase(t as u64), weight(t));
+        }
+        // As it is with 1: the shorter one has the place.
+        assert_eq!(first(None), (3, 2));
+        assert_eq!(first(Some(&longest)), (1, 4));
+        // One about as long may go too. The longest is shorter in another street, or is not there any more.
+        assert_eq!((longest.cost(weight(5)), longest.cost(weight(3))), (8_500, 0));
+        longest.ran(Phase(4), 4_100);
+        assert_eq!(longest.cost(weight(3)), 4_000);
+        for _ in 0..=Longest::GONE {
+            longest.ran(Phase(1), 500);
+        }
+        assert_eq!(longest.cost(500), 500);
     }
 
     #[test]
@@ -303,5 +431,72 @@ mod tests {
             let delta = i32::from_le_bytes(site.bytes[1..].try_into().unwrap());
             assert_eq!((site.rva + 5).wrapping_add_signed(delta as isize), target);
         }
+    }
+
+    /// The title's two calls at their places in a stand-in image.
+    #[test]
+    fn the_order_is_changed_only_where_asked_and_a_job_is_timed_without() {
+        use windows_sys::Win32::System::Memory::{
+            MEM_COMMIT, MEM_RESERVE, PAGE_EXECUTE_READWRITE, PAGE_NOACCESS, VirtualAlloc,
+        };
+        const CHILD: &str = "JAXE_TEST_PHASE_ORDER_CHILD";
+        let Ok(child) = std::env::var(CHILD) else {
+            for (order, times, placed) in [("0", "0", "false false"), ("0", "1", "true true"), ("1", "0", "true true"), ("longest", "0", "true true")] {
+                let output = std::process::Command::new(std::env::current_exe().unwrap())
+                    .args(["--exact", "phase_order::tests::the_order_is_changed_only_where_asked_and_a_job_is_timed_without"])
+                    .envs([(CHILD, placed), ("JAXE_SUBRENDER_ORDER", order), ("JAXE_RECORD_TIMES", times)])
+                    .output()
+                    .unwrap();
+                let out = String::from_utf8_lossy(&output.stdout);
+                assert!(
+                    output.status.success() && out.contains("1 passed"),
+                    "{order} {times}: {out}{}",
+                    String::from_utf8_lossy(&output.stderr)
+                );
+            }
+            return;
+        };
+        let hash = jaxe_game::KNOWN_BUILDS[0].blake3;
+        let q = jaxe_game::hooks::hooks(hash).and_then(|h| h.render_phases).and_then(|p| p.queue).unwrap();
+        extern "system" fn exec(task: usize, _: usize, _: usize) -> u64 {
+            assert_eq!(crate::recording::told(), crate::recording::wanted().then_some(None));
+            task as u64 + 1
+        }
+        // SAFETY: address space of the test's own, with the two calls in it that nothing runs, and the title's
+        // function for a job, which goes on in ours.
+        let placed = unsafe {
+            let base = VirtualAlloc(std::ptr::null(), q.exec_call.rva.max(q.pop_lock.rva).max(q.exec) + 0x1000, MEM_RESERVE, PAGE_NOACCESS) as usize;
+            assert_ne!(base, 0);
+            let runs = base + q.exec;
+            assert!(!VirtualAlloc(runs as *const _, 12, MEM_COMMIT, PAGE_EXECUTE_READWRITE).is_null());
+            // `mov rax, exec`, `jmp rax`
+            std::slice::from_raw_parts_mut(runs as *mut u8, 12).copy_from_slice(
+                &[&[0x48, 0xB8][..], &(exec as *const () as usize).to_le_bytes(), &[0xFF, 0xE0]].concat());
+            let sites = [q.exec_call, q.pop_lock].map(|site| {
+                let at = base + site.rva;
+                assert!(!VirtualAlloc(at as *const _, 5, MEM_COMMIT, PAGE_EXECUTE_READWRITE).is_null());
+                (at as *mut [u8; 5]).write_unaligned(site.bytes);
+                (at as *const [u8; 5], site.bytes)
+            });
+            // The render thread's calls, which stay unless jobs are timed.
+            let others = [q.push_lock, q.end_lock, q.wake, q.done_wait].map(|site| {
+                let at = base + site.rva;
+                assert!(!VirtualAlloc(at as *const _, 5, MEM_COMMIT, PAGE_EXECUTE_READWRITE).is_null());
+                (at as *mut [u8; 5]).write_unaligned(site.bytes);
+                (at as *const [u8; 5], site.bytes)
+            });
+            install(hash, base);
+            for (at, was) in others {
+                assert_eq!(at.read_unaligned() != was, crate::recording::wanted());
+            }
+            let asked = std::env::var("JAXE_SUBRENDER_ORDER").unwrap();
+            assert_eq!((LONGEST.get().is_some(), ORDERS.load(Ordering::Relaxed)), (asked == "longest", asked != "0"));
+            if QUEUE.get().is_some() {
+                assert_eq!(run(0, 1, 2), 1);
+                assert_eq!(crate::recording::told(), None);
+            }
+            sites.map(|(at, was)| at.read_unaligned() != was)
+        };
+        assert_eq!(format!("{} {}", placed[0], placed[1]), child);
     }
 }

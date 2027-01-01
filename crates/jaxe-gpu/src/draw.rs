@@ -8,6 +8,7 @@
 //! stencil reference, topology, targets) is set on the host list as the
 //! title sets it.
 
+mod counted;
 pub(crate) mod cull_trace;
 mod mesh_pair;
 pub(crate) mod native_roots;
@@ -589,6 +590,13 @@ struct RootCache {
 }
 
 impl RootCache {
+    /// Emptied because a change of a copy was told, and for nothing else: what was dropped.
+    fn dropped_by(&self, now: &(u64, (u64, u64), u64, u64, usize)) -> Option<usize> {
+        let was = &self.key;
+        let change_alone = (was.0, was.1, was.3, was.4) == (now.0, now.1, now.3, now.4) && was.2 != now.2;
+        change_alone.then(|| self.slots.iter().flatten().flatten().filter(|r| r.valid).count())
+    }
+
     fn clear(&mut self) {
         self.key = (0, (0, 0), 0, 0, 0);
         for side in &mut self.slots {
@@ -603,6 +611,11 @@ impl RootCache {
     #[inline]
     fn sync(&mut self, key: (u64, (u64, u64), u64, u64, usize)) {
         if self.key != key {
+            if tracing::enabled!(tracing::Level::DEBUG)
+                && let Some(dropped) = self.dropped_by(&key)
+            {
+                note_dropped(1, dropped);
+            }
             self.clear();
             self.key = key;
         }
@@ -628,6 +641,81 @@ impl RootCache {
             valid: true,
         };
     }
+}
+
+/// What lists forgot within a frame because a change of some copy was told
+/// (`crate::descriptor::stage::changed`), whether or not it met what they kept: for their found
+/// copies ([`MemoSlots`]), their root cache and their vertex and index buffers, how often a list
+/// did and the answers it dropped. Counted for the log's debug lines only.
+pub(crate) static DROPPED_BY_CHANGE: [[AtomicU64; 2]; 3] = [const { [const { AtomicU64::new(0) }; 2] }; 3];
+
+fn note_dropped(what: usize, answers: usize) {
+    if answers != 0 && tracing::enabled!(tracing::Level::DEBUG) {
+        DROPPED_BY_CHANGE[what][0].fetch_add(1, Ordering::Relaxed);
+        DROPPED_BY_CHANGE[what][1].fetch_add(answers as u64, Ordering::Relaxed);
+    }
+}
+
+/// What a list forgets is counted where a change of some copy made it, in the same frame and the
+/// same list, and not where the frame or the list itself moved on.
+#[test]
+fn what_a_list_forgets_for_a_change_of_a_copy_is_counted() {
+    if crate::host::test_card::apart_with(&[("JAXE_LOG", "debug")]) {
+        return;
+    }
+    jaxe_core::logging::init();
+    let counted = || DROPPED_BY_CHANGE.each_ref().map(|c| c.each_ref().map(|n| n.swap(0, Ordering::Relaxed)));
+    let mut roots = RootCache::default();
+    let fill = |roots: &mut RootCache, key| {
+        roots.sync(key);
+        roots.put(false, 3, 0, 4096, 64, 1);
+        roots.put(true, 1, 2, 8192, 64, 2);
+    };
+    fill(&mut roots, (7, (1, 1), 10, 5, 2));
+    fill(&mut roots, (7, (1, 1), 10, 5, 2));
+    assert_eq!(counted(), [[0; 2]; 3]);
+    // Another count of changes alone; then another frame alone, and each other part together with it.
+    fill(&mut roots, (7, (1, 1), 11, 5, 2));
+    assert_eq!(counted(), [[0; 2], [1, 2], [0; 2]]);
+    for key in [
+        (7, (1, 1), 11, 6, 2),
+        (7, (1, 1), 12, 7, 2),
+        (8, (1, 1), 13, 7, 2),
+        (8, (1, 2), 14, 7, 2),
+        (8, (1, 2), 15, 7, 3),
+    ] {
+        fill(&mut roots, key);
+        assert_eq!(counted(), [[0; 2]; 3], "{key:?}");
+    }
+    // A draw's buffers: the refreshes, the changes, the frame, the slots.
+    let was = ((1, 1), 10, 5, 3);
+    assert!(by_change(Some(was), ((1, 1), 11, 5, 3)) && !by_change(None, was) && !by_change(Some(was), was));
+    for now in [((1, 2), 11, 5, 3), ((1, 1), 11, 6, 3), ((1, 1), 11, 5, 7), ((1, 1), 10, 5, 7)] {
+        assert!(!by_change(Some(was), now), "{now:?}");
+    }
+    // The found copies, through the ask itself.
+    let mut memo = MemoSlots::default();
+    let copy = std::sync::Arc::new(crate::shadow::Shadow::without_a_card(1 << 20, 4096));
+    std::mem::forget(copy.clone());
+    let keep = |memo: &mut MemoSlots| {
+        memo.slots.resize_with(MEMO_SLOTS, || None);
+        for i in [3, 9, 11] {
+            memo.slots[i] = Some((1 << 20, 64 + i as u64, copy.clone(), 1));
+            memo.used_idx.push(i as u16);
+        }
+        memo.filled = 3;
+        (memo.seq, memo.frame) = (crate::descriptor::stage::seq(), crate::frame::current());
+    };
+    keep(&mut memo);
+    assert!(memo.find_ref(1 << 40, 4, Asker::Vertex).is_none());
+    assert_eq!((counted(), memo.filled), ([[0; 2]; 3], 3));
+    crate::descriptor::stage::changed(1 << 30, (1 << 30) + 1);
+    assert!(memo.find_ref(1 << 40, 4, Asker::Vertex).is_none());
+    assert_eq!((counted(), memo.filled), ([[1, 3], [0; 2], [0; 2]], 0));
+    keep(&mut memo);
+    crate::frame::pass_for_test(1);
+    assert!(memo.find_ref(1 << 40, 4, Asker::Vertex).is_none());
+    assert_eq!((counted(), memo.filled), ([[0; 2]; 3], 0));
 }
 
 /// What one title list has set, and what its host list was last given.
@@ -805,6 +893,12 @@ pub(crate) struct State {
 /// found at (as [`Memo`] keeps its answers), and the pipeline's vertex slots
 /// (0 for the index buffer).
 type InputKey = ((u64, u64), u64, u64, u32);
+
+/// Whether what stood for `was` falls for `now` because a change of a copy was told, and for
+/// nothing else ([`DROPPED_BY_CHANGE`]).
+fn by_change(was: Option<InputKey>, now: InputKey) -> bool {
+    was.is_some_and(|was| (was.0, was.2, was.3) == (now.0, now.2, now.3) && was.1 != now.1)
+}
 
 /// The host resource of a view made at a single slot of a list's own
 /// ([`State::held`]).
@@ -1061,6 +1155,9 @@ impl MemoSlots {
         let seq = crate::descriptor::stage::seq();
         let frame = crate::frame::current();
         if seq != self.seq || frame != self.frame {
+            if frame == self.frame {
+                note_dropped(0, self.filled);
+            }
             self.clear();
             self.seq = seq;
             self.frame = frame;
@@ -2585,6 +2682,9 @@ fn record_sweep_overlap(observed: u64, frame: u64) {
 pub(crate) static HEAP_BUFFER_MICROS: AtomicU64 = AtomicU64::new(0);
 /// Buffer views the pass looked at, and the host copies it refreshed.
 pub(crate) static HEAP_PASS_VIEWS: [AtomicU64; 2] = [const { AtomicU64::new(0) }; 2];
+/// The passes that made the set of copies anew which the lists hold ([`Picks::publish`]): a copy
+/// came or went, or its span changed.
+pub(crate) static HEAP_SETS_ANEW: AtomicU64 = AtomicU64::new(0);
 /// Of the views looked at, by what named them: the slot was written; a
 /// release ended its view; the host copies of its memory changed; a pass
 /// over every slot (a heap's first, or after more releases or changes than
@@ -2695,6 +2795,133 @@ fn watched_meeting_finds_what_a_look_at_every_watch_finds() {
     }
 }
 
+/// Looks that find a slot's view as it was, another one, one of another copy, with another
+/// watch, another entry of the view table or none, with the switch and without: both keep the
+/// same of each slot and hand on the same copies and spans, and with it the very same batch
+/// while no copy comes or goes. Then the heap goes, at times between a look and its batch, and
+/// lists that hold batches have the copies of their time still, until they end.
+#[test]
+fn both_forms_of_the_pass_hand_on_the_same_copies() {
+    use crate::shadow::Shadow;
+    use std::sync::Arc;
+    let mut seed = 0x9e37_79b9_7f4a_7c15u64;
+    let mut next = move |n: u64| {
+        seed ^= seed << 13;
+        seed ^= seed >> 7;
+        seed ^= seed << 17;
+        (seed >> 8) % n
+    };
+    // Two in three are held whole. (Their buffers are stand-ins, never let go: one count is lost.)
+    let copies: Vec<Arc<Shadow>> = (1..=30u64)
+        .map(|n| {
+            let (start, len) = (n << 20, 1 << 16);
+            let held = n % 3 != 0;
+            let copy = Arc::new(if held { Shadow::held_without_a_card(start, len) } else { Shadow::without_a_card(start, len) });
+            std::mem::forget(copy.clone());
+            copy
+        })
+        .collect();
+    let spans = |p: &PublishedSpans| {
+        let mut s: Vec<_> = p.unowned.iter().map(|(s, a, b)| (Arc::as_ptr(s) as usize, *a, *b)).collect();
+        s.sort_unstable();
+        s
+    };
+    /// What a slot's view reads: a copy from an offset, if its memory has one.
+    #[derive(Clone, Copy)]
+    struct View {
+        copy: Option<(usize, u64)>,
+        watch: (u64, u64),
+        entry: Option<u32>,
+    }
+    let (mut stood, mut left) = (0, 0);
+    for heap in 0..40 {
+        let (mut plain, mut kept) = (Picks::new(false), Picks::new(true));
+        let mut views: Vec<Option<View>> = vec![None; 50];
+        let mut last = kept.publish();
+        let mut lists = Vec::new();
+        for pass in 0..60 {
+            for _ in 0..next(5) {
+                let slot = next(50) as usize;
+                let watch = |n: u64, next: &mut dyn FnMut(u64) -> u64| (n << 20, (n << 20) + (1 << (12 + 2 * next(4))));
+                let entry = |next: &mut dyn FnMut(u64) -> u64| (next(4) != 0).then(|| next(200) as u32);
+                let was = views[slot];
+                views[slot] = match next(9) {
+                    0 => None,
+                    1 => Some(View { copy: None, watch: watch(1 + next(30), &mut next), entry: entry(&mut next) }),
+                    2 | 3 => {
+                        let n = next(30);
+                        let copy = Some((n as usize, next(8) * 256));
+                        Some(View { copy, watch: watch(1 + n, &mut next), entry: entry(&mut next) })
+                    }
+                    4 => was.map(|v| View { copy: v.copy.map(|(n, _)| (n, next(8) * 256)), ..v }),
+                    5 => was.map(|v| View { watch: watch(v.watch.0 >> 20, &mut next), ..v }),
+                    6 => was.map(|v| View { entry: entry(&mut next), ..v }),
+                    _ => was,
+                };
+                let view = || {
+                    let View { copy, watch, entry } = views[slot]?;
+                    let copy = copy.map(|(n, at)| {
+                        let from = copies[n].span().0 + at;
+                        (copies[n].clone(), from, from + 256)
+                    });
+                    Some(Picked { copy, watch, entry })
+                };
+                let _before = plain.take(slot as u32);
+                if let Some(now) = view() {
+                    plain.put(slot as u32, now);
+                }
+                kept.replace(slot as u32, view());
+            }
+            assert_eq!((&plain.by_entry, &plain.by_watch), (&kept.by_entry, &kept.by_watch));
+            assert_eq!(plain.big_watch, kept.big_watch);
+            assert_eq!(kept.views as usize, views.iter().flatten().filter(|v| v.copy.is_some()).count());
+            assert!(plain.slots.len() == kept.slots.len() && plain.slots.iter().all(|(s, p)| kept.slots[s].same(p)));
+            // (The last looks of every other heap are in no batch.)
+            if pass == 59 && heap % 2 == 0 {
+                break;
+            }
+            let (a, b) = (plain.publish(), kept.publish());
+            assert_eq!((a.owned.keys(), spans(&a)), (b.owned.keys(), spans(&b)), "heap {heap}, pass {pass}");
+            if last.owned.keys() == b.owned.keys() && Arc::ptr_eq(&last.owned, &b.owned) {
+                stood += 1;
+            }
+            last = b.clone();
+            lists.push(b.owned);
+            if lists.len() > 6 {
+                lists.remove(next(5) as usize);
+            }
+        }
+        drop((plain, kept, last));
+        // Only the lists' batches have counts of the copies now, but for the two of this test.
+        while !lists.is_empty() {
+            for copy in &copies {
+                let named = lists.iter().any(|batch| batch.contains_key(Arc::as_ptr(copy) as usize));
+                assert!(!named || Arc::strong_count(copy) > 2, "heap {heap}: a list lost a copy");
+                left += usize::from(named);
+            }
+            lists.remove(next(lists.len() as u64) as usize);
+        }
+        assert!(copies.iter().all(|copy| Arc::strong_count(copy) == 2), "heap {heap}: a copy that stays");
+    }
+    assert!((500..2_400).contains(&stood) && left > 1_000, "{stood} {left}");
+}
+
+#[test]
+fn the_pass_keeps_its_spans_only_where_asked() {
+    if crate::host::test_card::apart_with(&[("JAXE_PICKS_KEPT", "1")]) {
+        return;
+    }
+    assert!(picks_kept() && Picks::new(picks_kept()).kept.is_some());
+}
+
+#[test]
+fn the_pass_makes_its_spans_anew_unless_asked() {
+    if crate::host::test_card::apart_with(&[("JAXE_PICKS_KEPT", "0")]) {
+        return;
+    }
+    assert!(!picks_kept() && Picks::new(picks_kept()).kept.is_none());
+}
+
 /// The pass's slots of one host heap, with what names the ones to look at
 /// again: a release by the entry of the view it ends, a change of host
 /// copies by the memory it is told for.
@@ -2729,12 +2956,46 @@ struct Picks {
     /// most passes change none.
     published: Option<PublishedSpans>,
     spans_dirty: bool,
+    /// With `JAXE_PICKS_KEPT`, in place of those two.
+    kept: Option<KeptSpans>,
+}
+
+/// `JAXE_PICKS_KEPT=1`: a look of the pass that finds a slot as it was leaves everything as it
+/// is, and a copy that comes or goes changes the batch by itself. Otherwise each look takes the
+/// slot out and puts it in again, which for a copy with few views makes the batch anew, all of
+/// its copies counted once more ([`crate::host::OwnedBatch`]).
+fn picks_kept() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    crate::perf_flags::trial(&ON, "JAXE_PICKS_KEPT")
+}
+
+/// What [`Picks`] keeps of what it handed on last.
+#[derive(Default)]
+struct KeptSpans {
+    /// `spans` as they were handed on last.
+    last: PublishedSpans,
+    /// The copies held whole that came or went since, by address, and those
+    /// that went: the batch they were in keeps them.
+    changed: Vec<usize>,
+    gone: Vec<std::sync::Arc<crate::shadow::Shadow>>,
+    /// A copy refreshed by its span came, went or has another span.
+    unowned_changed: bool,
+}
+
+impl Drop for Picks {
+    fn drop(&mut self) {
+        if let Some(kept) = self.kept.take() {
+            // Lists may hold batches still: the last one has the copies from here on.
+            let held = self.spans.drain().map(|(_, span)| span.shadow).filter(|s| s.only_held());
+            kept.last.owned.keeps(kept.gone.into_iter().chain(held).collect());
+        }
+    }
 }
 
 /// Per host copy of [`Picks`], the span its picked views cover: those whose
 /// card buffer is the layer's as one batch for the list to hold, the others
 /// to refresh one by one.
-#[derive(Clone)]
+#[derive(Clone, Default)]
 struct PublishedSpans {
     owned: std::sync::Arc<crate::host::OwnedBatch>,
     unowned: std::sync::Arc<[(std::sync::Arc<crate::shadow::Shadow>, u64, u64)]>,
@@ -2827,6 +3088,122 @@ fn ended_views_name_the_same_slots_however_many_ended() {
 }
 
 impl Picks {
+    fn new(kept: bool) -> Picks {
+        let mut picks = Picks::default();
+        picks.kept = kept.then(KeptSpans::default);
+        picks
+    }
+
+    /// With `JAXE_PICKS_KEPT`: what a look at `slot` found is what is kept of it from here on.
+    /// Found as it was, nothing is touched. Where another view reads the same copy, its ends
+    /// come before the old one's go, so the copy stays in `spans` and in the batch.
+    fn replace(&mut self, slot: u32, now: Option<Picked>) {
+        if let (Some(was), Some(now)) = (self.slots.get(&slot), &now)
+            && was.same(now)
+        {
+            return;
+        }
+        if let Some(copy) = now.as_ref().and_then(|now| now.copy.as_ref()) {
+            self.enter(copy);
+        }
+        if let Some(was) = self.slots.remove(&slot) {
+            if let Some(entry) = was.entry {
+                self.by_entry.remove(&(entry, slot));
+            }
+            if let Some(at) = self.by_watch.get_mut(&was.watch) {
+                at.remove(&slot);
+                if at.is_empty() {
+                    self.by_watch.remove(&was.watch);
+                    self.big_watch.remove(&was.watch);
+                }
+            }
+            if let Some(copy) = &was.copy {
+                self.leave(copy);
+            }
+        }
+        let Some(now) = now else { return };
+        if let Some(entry) = now.entry {
+            self.by_entry.insert((entry, slot));
+        }
+        if now.watch.1.saturating_sub(now.watch.0) > BIG_WATCH {
+            self.big_watch.insert(now.watch);
+        }
+        self.by_watch.entry(now.watch).or_default().insert(slot);
+        self.slots.insert(slot, now);
+    }
+
+    /// A view reads `copy` from and up to these addresses.
+    fn enter(&mut self, (shadow, from, to): &(std::sync::Arc<crate::shadow::Shadow>, u64, u64)) {
+        let Some(kept) = &mut self.kept else { return };
+        let key = std::sync::Arc::as_ptr(shadow) as usize;
+        let span = self.spans.entry(key).or_insert_with(|| Span {
+            shadow: shadow.clone(),
+            from: Default::default(),
+            to: Default::default(),
+        });
+        let outer = span.outer();
+        *span.from.entry(*from).or_default() += 1;
+        *span.to.entry(*to).or_default() += 1;
+        if !shadow.only_held() {
+            kept.unowned_changed |= span.outer() != outer;
+        } else if outer.is_none() {
+            kept.changed.push(key);
+        }
+        self.views += 1;
+    }
+
+    /// A view that read `copy` so does no more. (A copy whose card buffer is the layer's is held
+    /// whole, whatever its views cover.)
+    fn leave(&mut self, (shadow, from, to): &(std::sync::Arc<crate::shadow::Shadow>, u64, u64)) {
+        let Some(kept) = &mut self.kept else { return };
+        let key = std::sync::Arc::as_ptr(shadow) as usize;
+        let Some(span) = self.spans.get_mut(&key) else {
+            return;
+        };
+        let outer = span.outer();
+        for (ends, at) in [(&mut span.from, from), (&mut span.to, to)] {
+            if let Some(n) = ends.get_mut(at) {
+                *n -= 1;
+                if *n == 0 {
+                    ends.remove(at);
+                }
+            }
+        }
+        self.views -= 1;
+        if !shadow.only_held() {
+            kept.unowned_changed |= span.outer() != outer;
+        }
+        if span.from.is_empty()
+            && let Some(span) = self.spans.remove(&key)
+            && shadow.only_held()
+        {
+            kept.changed.push(key);
+            kept.gone.push(span.shadow);
+        }
+    }
+
+    /// [`Picks::publish`] with `JAXE_PICKS_KEPT`: made again only as far as `spans` changed.
+    fn publish_kept(kept: &mut KeptSpans, spans: &crate::host::FastMap<usize, Span>) -> PublishedSpans {
+        if !kept.changed.is_empty() {
+            HEAP_SETS_ANEW.fetch_add(1, Ordering::Relaxed);
+            let (changed, gone) = (std::mem::take(&mut kept.changed), std::mem::take(&mut kept.gone));
+            let all = || spans.values().map(|s| &s.shadow).filter(|s| s.only_held()).cloned().collect();
+            let is_in = |key| spans.contains_key(&key);
+            kept.last.owned = kept.last.owned.followed_by(changed, is_in, gone, all);
+        }
+        if std::mem::take(&mut kept.unowned_changed) {
+            kept.last.unowned = spans
+                .values()
+                .filter(|span| !span.shadow.only_held())
+                .filter_map(|span| {
+                    let (from, to) = span.outer()?;
+                    Some((span.shadow.clone(), from, to))
+                })
+                .collect();
+        }
+        kept.last.clone()
+    }
+
     fn take(&mut self, slot: u32) -> Option<Picked> {
         let was = self.slots.remove(&slot)?;
         if let Some(entry) = was.entry {
@@ -2869,7 +3246,11 @@ impl Picks {
 
     /// `spans` as the pass hands them on, made again only if they changed.
     fn publish(&mut self) -> PublishedSpans {
+        if let Some(kept) = &mut self.kept {
+            return Self::publish_kept(kept, &self.spans);
+        }
         if self.spans_dirty || self.published.is_none() {
+            HEAP_SETS_ANEW.fetch_add(1, Ordering::Relaxed);
             let (owned, unowned): (Vec<_>, Vec<_>) = self
                 .spans
                 .values()
@@ -4696,6 +5077,10 @@ impl State {
         let index_key = (at.0, at.1, at.2, 0);
         let vertex_stands = self.input_vertex == Some(vertex_key);
         let index_stands = !indexed || self.input_index == Some(index_key);
+        if !(vertex_stands && index_stands) {
+            let vertex = usize::from(by_change(self.input_vertex, vertex_key)) * slots.count_ones() as usize;
+            note_dropped(2, vertex + usize::from(indexed && by_change(self.input_index, index_key)));
+        }
         // What stands: its copies' use noted.
         for (index, shadow, address, len) in &self.input_copies {
             let (stands, who) = if *index {
@@ -4885,7 +5270,9 @@ impl State {
         if list.pass_state_left() {
             self.set_again(list);
         }
-        if compute || crate::cardzones::draws_by_pipeline() {
+        if !host_compute && crate::cardzones::counting() {
+            self.draw_told(list, p);
+        } else if compute || crate::cardzones::draws_by_pipeline() {
             crate::cardzones::mark(list, p.pso.as_raw() as u64, || {
                 crate::cardzones::pipeline(p)
             });
@@ -5630,7 +6017,7 @@ impl State {
         let picks = kept
             .get_or_insert_with(Default::default)
             .entry(std::ptr::from_ref(host) as usize)
-            .or_default();
+            .or_insert_with(|| Picks::new(picks_kept()));
         // The counts before anything is resolved: what this pass finds
         // shows every change and release up to them, and a later one names
         // its slots at the next pass.
@@ -5729,7 +6116,7 @@ impl State {
         };
         for (n, &index) in slots.iter().enumerate() {
             let _z_slot = jaxe_tracy::zone_fine!("heap pass: a slot");
-            let _before = picks.take(index);
+            let _before = if picks.kept.is_none() { picks.take(index) } else { None };
             // For a slot of the sweep's share: whether the title wrote it
             // since the pass began, and the counts now. Taken before the
             // look, which may make a copy itself.
@@ -5789,15 +6176,15 @@ impl State {
             };
             #[cfg(feature = "diagnostics")]
             if let Some((written, seq_then, ended_then)) = swept
-                && let before = &_before
-                && let Some(what) = Picks::unheard(before.as_ref(), view.is_some(), now.as_ref())
+                && let before = _before.as_ref().or_else(|| picks.slots.get(&index))
+                && let Some(what) = Picks::unheard(before, view.is_some(), now.as_ref())
                 && !written
             {
                 // Named since the pass began, for the next pass: by a
                 // change of the copies of its memory, or by a release that
                 // ended its view. (A log that lost some counts as naming.)
                 let watches = [
-                    before.as_ref().map(|p| p.watch),
+                    before.map(|p| p.watch),
                     now.as_ref().map(|p| p.watch),
                 ];
                 let changed =
@@ -5807,7 +6194,6 @@ impl State {
                     });
                 let released = crate::descriptor::ended_in(ended, ended_then).is_none_or(|gone| {
                     before
-                        .as_ref()
                         .and_then(|p| p.entry)
                         .is_some_and(|entry| gone.contains(&entry))
                 });
@@ -5832,8 +6218,8 @@ impl State {
                         tracing::warn!(
                             slot = index,
                             found = WHAT[what],
-                            watched = ?before.as_ref().map(|p| format!("{:#x}..{:#x}", p.watch.0, p.watch.1)),
-                            entry = ?before.as_ref().and_then(|p| p.entry),
+                            watched = ?before.map(|p| format!("{:#x}..{:#x}", p.watch.0, p.watch.1)),
+                            entry = ?before.and_then(|p| p.entry),
                             view = %text,
                             "buffer views picked by index: the sweep found a slot changed that no event had named (the \
                              first 32 are said)"
@@ -5841,7 +6227,9 @@ impl State {
                     }
                 }
             }
-            if let Some(now) = now {
+            if picks.kept.is_some() {
+                picks.replace(index, now);
+            } else if let Some(now) = now {
                 picks.put(index, now);
             }
         }
@@ -10060,7 +10448,13 @@ impl State {
         if crate::hudless::wanted() {
             self.before_shown_target(list, vertices == 3 && instances == 1);
         }
+        if crate::cardzones::counting() {
+            list.zones.triangle(vertices == 3 && instances == 1);
+        }
         let ready = self.prepare(list, false);
+        if crate::cardzones::counting() {
+            list.zones.triangle(false);
+        }
         // A pipeline with the rectangle geometry stage draws the title's
         // vertices as they are; any other gets its rectangles expanded.
         let rects = self.topology == RECTANGLES && !self.completes_rects();

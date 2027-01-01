@@ -182,6 +182,19 @@ pub fn run(
         println!("not executing (pass --execute to start the title)");
         return Ok(());
     }
+    // JAXE_TITLE_DATE: the title's clock starts here. Nothing of it has run yet.
+    jaxe_hle::titledate::start(image.info().sections.iter().filter_map(|section| {
+        const EXECUTE: u32 = 0x2000_0000;
+        let end = section.rva.checked_add(section.virtual_size)?;
+        // SAFETY: a code section inside the mapped image, which stays mapped, and no thread of the
+        // title runs yet.
+        (section.characteristics & EXECUTE != 0 && end <= image.info().size_of_image).then(|| unsafe {
+            std::slice::from_raw_parts(
+                (image.base() + section.rva as usize) as *const u8,
+                section.virtual_size as usize,
+            )
+        })
+    }));
     jaxe_gpu::load_title_icon(title_dir);
     // Native PlayStation button prompts (Cross / Circle / Square / Triangle / L1-R2 / Touchpad)
     // and PC Keyboard key-cap prompts:
@@ -290,6 +303,7 @@ pub fn run(
     // Both before any hook: they aim the title's instructions at moved arrays, and a detour's copy of some would not follow.
     crate::subrender::recording_threads(&hash, image.base());
     crate::phase_order::install(&hash, image.base());
+    crate::recording::install(&hash, image.base());
     // SAFETY: the whole image is mapped and stays so; no title thread runs yet.
     unsafe {
         jaxe_loader::install_guards(&hash, image.base(), image.info().size_of_image as usize)
@@ -325,6 +339,7 @@ pub fn run(
     unsafe {
         crate::job_pools::install(&hash, image.base());
         crate::job_wakes::install(&hash, image.base());
+        crate::even_step::install(&hash, image.base());
         crate::load_workers::install(&hash, image.base());
     }
     crate::hooks::wcheap_final(&hash, image.base());

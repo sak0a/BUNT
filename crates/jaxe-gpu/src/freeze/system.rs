@@ -10,12 +10,16 @@ use super::judge::State;
 use windows_sys::Win32::Foundation::HANDLE;
 
 /// One thread of this process.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(super) struct Thread {
     pub id: u32,
     /// Kernel and user time, in 100 ns.
     pub cpu: u64,
     pub state: State,
+    /// `KWAIT_REASON` as it stands there, also of a thread that does not wait now.
+    pub reason: u32,
+    /// How often it has been put on a processor: the same number is the same wait.
+    pub switches: u32,
 }
 
 /// This process at one moment.
@@ -47,6 +51,8 @@ fn thread(bytes: &[u8], at: usize) -> Option<Thread> {
         cpu: u64_at(bytes, at)?.wrapping_add(u64_at(bytes, at + 8)?),
         id: u64_at(bytes, at + 0x30)? as u32,
         state: State::of(u32_at(bytes, at + 0x44)?, u32_at(bytes, at + 0x48)?),
+        reason: u32_at(bytes, at + 0x48)?,
+        switches: u32_at(bytes, at + 0x40)?,
     })
 }
 
@@ -179,6 +185,31 @@ impl Asker {
     }
 }
 
+/// Page faults of this process since its start, and the pages the whole PC has read back from the
+/// disk (both wrap). Some microseconds: a fault that reads nothing is among the first.
+pub(super) fn faults() -> Option<[u32; 2]> {
+    use windows_sys::Win32::System::ProcessStatus::{GetProcessMemoryInfo, PROCESS_MEMORY_COUNTERS};
+    use windows_sys::Win32::System::Threading::GetCurrentProcess;
+    let mut own = PROCESS_MEMORY_COUNTERS::default();
+    let size = size_of_val(&own) as u32;
+    // SAFETY: the sized local output is alive for the call.
+    if unsafe { GetProcessMemoryInfo(GetCurrentProcess(), &mut own, size) } == 0 {
+        return None;
+    }
+    // `SYSTEM_PERFORMANCE_INFORMATION`: its `PageReadCount` is at 80. It has grown at its end.
+    const SYSTEM_PERFORMANCE_INFORMATION: u32 = 2;
+    const PAGES_READ: usize = 80;
+    let mut all = [0u64; 64];
+    // SAFETY: writes at most so many bytes into our own buffer.
+    let status = unsafe {
+        let len = size_of_val(&all) as u32;
+        NtQuerySystemInformation(SYSTEM_PERFORMANCE_INFORMATION, all.as_mut_ptr().cast(), len, std::ptr::null_mut())
+    };
+    let bytes: [u8; 8] = all[PAGES_READ / 8].to_le_bytes();
+    let read = if status >= 0 { u32_at(&bytes, PAGES_READ % 8)? } else { 0 };
+    Some([own.PageFaultCount, read])
+}
+
 /// The PC's memory, in MiB.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(super) struct Memory {
@@ -219,6 +250,7 @@ mod tests {
             e[t..t + 8].copy_from_slice(&cpu.to_le_bytes());
             e[t + 8..t + 16].copy_from_slice(&1u64.to_le_bytes());
             e[t + 0x30..t + 0x38].copy_from_slice(&u64::from(id).to_le_bytes());
+            e[t + 0x40..t + 0x44].copy_from_slice(&(id * 10).to_le_bytes());
             e[t + 0x44..t + 0x48].copy_from_slice(&state.to_le_bytes());
             e[t + 0x48..t + 0x4c].copy_from_slice(&reason.to_le_bytes());
         }
@@ -235,9 +267,9 @@ mod tests {
         assert_eq!(
             found.threads,
             [
-                Thread { id: 8, cpu: 101, state: State::Running },
-                Thread { id: 9, cpu: 41, state: State::PageIn },
-                Thread { id: 10, cpu: 1, state: State::Waiting },
+                Thread { id: 8, cpu: 101, state: State::Running, reason: 0, switches: 80 },
+                Thread { id: 9, cpu: 41, state: State::PageIn, reason: 9, switches: 90 },
+                Thread { id: 10, cpu: 1, state: State::Waiting, reason: 37, switches: 100 },
             ]
         );
         assert_eq!(parse(&all, 78), None);
@@ -255,6 +287,11 @@ mod tests {
         let me = unsafe { windows_sys::Win32::System::Threading::GetCurrentThreadId() };
         assert!(now.threads.iter().any(|t| t.id == me), "{now:?}");
         assert!(memory().is_some_and(|m| m.commit > 0 && m.commit_limit >= m.commit));
+        // Pages touched for the first time are faults, but none that reads the disk.
+        let before = faults().expect("this process's faults");
+        let touched = vec![1u8; 4 << 20];
+        let [more, _] = faults().map(|now| [now[0].wrapping_sub(before[0]), now[1]]).unwrap();
+        assert!(touched[4096] == 1 && (more >= 256 || crate::host::on_wine()), "{more}");
         // Wine has not the question about one thread. An answer is its own.
         assert!(Kept::open(0).is_none());
         let one = Kept::open(me).expect("our own thread").now();

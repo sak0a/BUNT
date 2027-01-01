@@ -260,6 +260,12 @@ pub(crate) fn holders(buffer: &ID3D12Resource) -> u32 {
     unsafe { &*buffer.as_raw().cast::<Object>() }.holders.load(Ordering::Acquire)
 }
 
+/// Anything nothing asks for more than its holders.
+pub(crate) fn anything<T: Interface>() -> T {
+    // SAFETY: an object whose table begins as every one does.
+    unsafe { crate::host::test_card::stand_in(object(&BUFFER, false)) }
+}
+
 /// A descriptor heap nothing asks for more than its holders.
 pub(crate) fn descriptors() -> ID3D12DescriptorHeap {
     // SAFETY: an object whose table begins as a descriptor heap's does.

@@ -734,6 +734,8 @@ impl Hosted {
     /// that asks while another makes it waits for that one's). `None`:
     /// the host had no memory for it, and has none at any later ask.
     pub(crate) fn texture(&self, by: Maker) -> Option<&ID3D12Resource> {
+        #[cfg(test)]
+        crate::level::tests::lock();
         self.materialize(by, false)
     }
 
@@ -3040,6 +3042,11 @@ static HELD_MOST: [AtomicU64; 2] = [const { AtomicU64::new(0) }; 2];
 
 fn held() -> std::sync::MutexGuard<'static, BTreeMap<u64, Held>> {
     HELD.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+/// Whether the slot at `handle` is held for a record it does not show yet.
+pub(crate) fn holds(handle: u64) -> bool {
+    HOLDING.load(Relaxed) > 0 && held().contains_key(&handle)
 }
 
 /// What [`hold`] decided for a making of a registry record.

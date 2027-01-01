@@ -220,6 +220,17 @@ pub(crate) fn timed<T>(f: impl FnOnce() -> T, kind: impl FnOnce(&T) -> Vm) -> T 
     }
 }
 
+/// [`timed`] for a call that changes `bytes` bytes of the address space, and so takes Windows' lock over it for itself:
+/// counted in every build as well (`crate::keepmem`).
+pub(crate) fn changing<T>(call: crate::keepmem::Call, bytes: usize, f: impl FnOnce() -> T, kind: impl FnOnce(&T) -> Vm) -> T {
+    let started = crate::keepmem::counting().then(std::time::Instant::now);
+    let r = timed(f, kind);
+    if let Some(started) = started {
+        crate::keepmem::count(call, bytes, started.elapsed());
+    }
+    r
+}
+
 /// A write-watch asking was not made: the memory is a known view
 /// (`crate::watch::known_view`).
 #[inline]

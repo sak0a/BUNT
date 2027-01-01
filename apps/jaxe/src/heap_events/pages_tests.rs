@@ -6,11 +6,19 @@ use std::cell::RefCell;
 
 thread_local! {
     static TOLD: RefCell<Vec<(usize, usize, Event)>> = const { RefCell::new(Vec::new()) };
+    /// Whether the card gets all that is told.
+    static WHOLE: Cell<bool> = const { Cell::new(true) };
 }
 
 /// In place of `heapfeed::written`: what this thread told.
 pub(super) fn written(address: usize, len: usize, event: Event) {
     TOLD.with_borrow_mut(|t| t.push((address, len, event)));
+}
+
+/// In place of `heapfeed::written_whole`.
+pub(super) fn written_whole(address: usize, len: usize, event: Event) -> bool {
+    written(address, len, event);
+    WHOLE.get()
 }
 
 fn told() -> Vec<(usize, usize, Event)> {
@@ -19,7 +27,7 @@ fn told() -> Vec<(usize, usize, Event)> {
 
 const BUILD: &str = "b99f876b74d4a77f03af5f878223b27bd647b5c35a79d5decd9f716504239e93";
 const PAGE: usize = 4096;
-const PAGES: usize = 8;
+const PAGES: usize = 12;
 
 /// The title's image as far as the detours read it, and its transient pool.
 struct Title {
@@ -182,4 +190,203 @@ fn a_page_left_since_the_last_async_kick_goes_up_with_the_next() {
     }
     assert_eq!(kicking_async(context, 0, 0), 7);
     assert!(told().iter().all(|t| t.2 != Event::TransientRetired));
+}
+
+/// A graphics context filled page 8 and went on to page 9, which it keeps at
+/// its kick. A block of constants still holds page 8, so it goes up with the
+/// kick and is released with a later batch.
+#[test]
+fn a_page_that_went_up_while_it_was_held_goes_up_once_if_asked() {
+    let title = title();
+    let (old, now) = (title.page(8), title.page(9));
+    let kept = |kept: usize| Held { kept, left: None };
+    let retired = (old, PAGE, Event::TransientRetired);
+    let released = (old, PAGE, Event::TransientRelease);
+    let enqueue = |taken: &[usize], freed: &[usize], held: Held, once: bool| {
+        // SAFETY: a batch as the title lays it out, alive here.
+        unsafe { enqueue_pages(&title.t, title.image, title.batch(taken, freed), held, once) };
+        told()
+    };
+    assert_eq!(enqueue(&[8, 9], &[], kept(now), false), [retired]);
+    assert_eq!(
+        enqueue(&[], &[8], kept(now), false),
+        [released],
+        "as before"
+    );
+
+    assert_eq!(enqueue(&[8, 9], &[], kept(now), true), [retired]);
+    assert!(
+        enqueue(&[], &[8], kept(now), true).is_empty(),
+        "it is there"
+    );
+    // The page's next life owes nothing to this one.
+    assert_eq!(enqueue(&[8], &[8], kept(now), true), [released]);
+    assert_eq!(enqueue(&[8, 9], &[], kept(now), true), [retired]);
+    // Nor after a batch that is thrown away, through the detour itself.
+    extern "system" fn nothing(_: usize, _: usize) -> u64 {
+        7
+    }
+    heapfeed::hooked();
+    let _ = TABLE.set((title.t, title.image));
+    ORIGINALS[DISCARD_BATCH].store(nothing as *const () as usize, Ordering::Release);
+    assert_eq!(discarding(0, title.batch(&[], &[8])), 7);
+    assert!(told().is_empty());
+    assert_eq!(enqueue(&[8], &[8], kept(now), true), [released]);
+
+    // Not where the page may be the one its context goes on writing, nor
+    // where the card did not get all of it.
+    assert_eq!(enqueue(&[8], &[], kept(0), true), [retired]);
+    assert_eq!(enqueue(&[], &[8], kept(now), true), [released]);
+    WHOLE.set(false);
+    assert_eq!(enqueue(&[8, 9], &[], kept(now), true), [retired]);
+    WHOLE.set(true);
+    assert_eq!(enqueue(&[], &[8], kept(now), true), [released]);
+
+    // A page told down to its cursor at a kick, then left: its release tells
+    // the rest, whatever was told of it in between.
+    let mark = MARKS
+        .pool(&title.t, title.image)
+        .and_then(|p| p.mark(old))
+        .unwrap();
+    mark.store(old + 1024, Ordering::Release);
+    assert_eq!(enqueue(&[8, 9], &[], kept(now), true), [retired]);
+    assert_eq!(
+        enqueue(&[], &[8], kept(now), true),
+        [(old, 1024, Event::TransientRelease)]
+    );
+}
+
+/// Four kicks of a graphics context and two enqueues of a compute one, through
+/// the detours: what goes up and in which order. With the switch the release
+/// of page 8 is missing, which went up whole at the kick before, and nothing
+/// else is.
+#[test]
+fn the_kicks_tell_what_they_did_but_for_a_page_told_before_if_asked() {
+    const CHILD: &str = "JAXE_TEST_PAGES_ONCE_CHILD";
+    const SWITCH: &str = "JAXE_PAGES_ONCE";
+    if std::env::var_os(CHILD).is_none() {
+        // The switch is the process's.
+        for switch in [None, Some(""), Some("0"), Some("1")] {
+            let name = "the_kicks_tell_what_they_did_but_for_a_page_told_before_if_asked";
+            let output = std::process::Command::new(std::env::current_exe().unwrap())
+                .args(["--exact", &format!("heap_events::pages_tests::{name}")])
+                .env_remove(SWITCH)
+                .envs(switch.map(|value| (SWITCH, value)))
+                .env(CHILD, "1")
+                .output()
+                .unwrap();
+            let out = String::from_utf8_lossy(&output.stdout);
+            assert!(
+                output.status.success() && out.contains("1 passed"),
+                "{switch:?}: {out}"
+            );
+        }
+        return;
+    }
+    /// The batch the title's kick enqueues.
+    static BATCH: AtomicUsize = AtomicUsize::new(0);
+    extern "system" fn kick(_: usize, _: usize, _: usize) -> u64 {
+        enqueueing_lists(BATCH.load(Ordering::Relaxed), 0, 0)
+    }
+    extern "system" fn nothing(_: usize, _: usize, _: usize) -> u64 {
+        7
+    }
+    let title = title();
+    heapfeed::hooked();
+    let _ = TABLE.set((title.t, title.image));
+    ORIGINALS[KICK].store(kick as *const () as usize, Ordering::Release);
+    for row in [ENQUEUE_LISTS, ENQUEUE_BATCH] {
+        ORIGINALS[row].store(nothing as *const () as usize, Ordering::Release);
+    }
+    let tp = &title.t.transient;
+    let context = title.context(9, 1024);
+    let kicked = |page: usize, cursor: usize, taken: &[usize], freed: &[usize]| {
+        let now = title.context(page, cursor);
+        for at in [tp.page_at, tp.cursor_at, tp.left_at] {
+            // SAFETY: two page states made here.
+            unsafe { ((context + at) as *mut u64).write(load(now + at)) };
+        }
+        BATCH.store(title.batch(taken, freed), Ordering::Relaxed);
+        assert_eq!(kicking(context, 0, 0), 7);
+        told()
+    };
+    use Event::{TransientKick as Kick, TransientRelease as Release, TransientRetired as Retired};
+    let once = std::env::var(SWITCH).as_deref() == Ok("1");
+    let p = |n: usize| title.page(n);
+
+    // It filled page 8, which a block still holds, and keeps page 9.
+    assert_eq!(
+        kicked(9, 1024, &[8, 9], &[]),
+        [(p(9) + 1024, PAGE - 1024, Kick), (p(8), PAGE, Retired)]
+    );
+    // Page 8 is released.
+    let second = kicked(9, 512, &[], &[8]);
+    if once {
+        assert_eq!(second, [(p(9) + 512, 512, Kick)]);
+    } else {
+        assert_eq!(second, [(p(9) + 512, 512, Kick), (p(8), PAGE, Release)]);
+    }
+    // It writes on in page 9 and leaves it for page 10; page 9 is released.
+    assert_eq!(
+        kicked(10, 2048, &[10], &[]),
+        [(p(10) + 2048, PAGE - 2048, Kick), (p(9), 512, Retired)]
+    );
+    assert_eq!(kicked(10, 2048, &[], &[9]), [(p(9), 512, Release)]);
+    // A compute context's pages go up at both enqueues either way: it may
+    // write on in one of them.
+    assert_eq!(enqueueing_batch(0, title.batch(&[5, 6], &[]), 0), 7);
+    assert_eq!(told(), [(p(5), PAGE, Retired), (p(6), PAGE, Retired)]);
+    assert_eq!(enqueueing_batch(0, title.batch(&[], &[5, 6]), 0), 7);
+    assert_eq!(told(), [(p(5), PAGE, Release), (p(6), PAGE, Release)]);
+}
+
+/// Asked only to count: every page goes up as before, and the log's numbers say which went up
+/// twice, how much that was, and that one of them was written in between.
+#[test]
+fn a_page_sent_twice_is_counted_and_whether_it_was_written_in_between() {
+    const CHILD: &str = "JAXE_TEST_PAGES_ONCE_CHILD";
+    let counted = || [PAGES_TWICE, BYTES_TWICE, WRITTEN_BETWEEN].map(|i| SEEN[i].load(Ordering::Relaxed));
+    let Ok(case) = std::env::var(CHILD) else {
+        for case in ["count", "0"] {
+            let name = "a_page_sent_twice_is_counted_and_whether_it_was_written_in_between";
+            let output = std::process::Command::new(std::env::current_exe().unwrap())
+                .args(["--exact", &format!("heap_events::pages_tests::{name}")])
+                .env("JAXE_PAGES_ONCE", case)
+                .env(CHILD, case)
+                .output()
+                .unwrap();
+            let out = String::from_utf8_lossy(&output.stdout);
+            assert!(output.status.success() && out.contains("1 passed"), "{case}: {out}");
+        }
+        return;
+    };
+    assert!(!pages_once());
+    let title = title();
+    let held = |kept: usize| Held { kept: title.page(kept), left: None };
+    let enqueue = |taken: &[usize], freed: &[usize], held: Held| {
+        // SAFETY: a batch as the title lays it out, alive here.
+        unsafe { enqueue_pages(&title.t, title.image, title.batch(taken, freed), held, pages_once()) };
+        told().len()
+    };
+    // Pages 8 and 10 go up while they are held; of a batch whose own page is not known none counts.
+    assert_eq!(enqueue(&[8, 10, 9], &[], held(9)), 2);
+    assert_eq!(enqueue(&[11], &[], Held::default()), 1);
+    assert_eq!(counted(), [0; 3]);
+    // SAFETY: the last word of page 10, this test's own memory.
+    unsafe { ((title.page(10) + PAGE - 8) as *mut u64).write_volatile(1) };
+    assert_eq!(enqueue(&[], &[8, 10, 11], held(9)), 3);
+    let twice = [2, 2 * PAGE as u64, 1];
+    assert_eq!(counted(), if case == "count" { twice } else { [0; 3] });
+    // Thrown away, a page owes its next life nothing.
+    extern "system" fn nothing(_: usize, _: usize) -> u64 {
+        7
+    }
+    heapfeed::hooked();
+    let _ = TABLE.set((title.t, title.image));
+    ORIGINALS[DISCARD_BATCH].store(nothing as *const () as usize, Ordering::Release);
+    assert_eq!(enqueue(&[8, 9], &[], held(9)), 1);
+    assert_eq!(discarding(0, title.batch(&[], &[8])), 7);
+    // The pages' next life begins anew.
+    assert_eq!(enqueue(&[], &[8, 10], held(9)), 2);
+    assert_eq!(counted(), if case == "count" { twice } else { [0; 3] });
 }

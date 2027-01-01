@@ -706,7 +706,10 @@ fn scheduler() -> Option<&'static Scheduler> {
 
 impl Scheduler {
     fn lock(&self) -> MutexGuard<'_, Lanes> {
-        self.lanes.lock().unwrap_or_else(|e| e.into_inner())
+        let lanes = self.lanes.lock().unwrap_or_else(|e| e.into_inner());
+        #[cfg(test)]
+        queue_tests::note(queue_tests::At::Lock);
+        lanes
     }
 
     // Publish exactly the newly available reads under the same lock as
@@ -832,6 +835,23 @@ fn priority() -> (i32, bool) {
         let adaptive = asked.as_deref().is_none_or(|s| s.trim() == "auto");
         tracing::info!(base, adaptive, "dstorage: worker priority");
         (base, adaptive)
+    })
+}
+
+/// The least priority of a worker that holds a lock which the title or a submission waits for:
+/// that of the title's highest threads with `JAXE_DSTORAGE_LEVEL=1` ([`jaxe_gpu::level`]), else
+/// its own. Off until it was measured.
+fn level() -> i32 {
+    static LEVEL: OnceLock<i32> = OnceLock::new();
+    *LEVEL.get_or_init(|| {
+        let asked = std::env::var("JAXE_DSTORAGE_LEVEL").ok();
+        let on = asked.is_some_and(|v| matches!(v.trim(), "1" | "on" | "true" | "yes"));
+        if !on {
+            return i32::MIN;
+        }
+        let level = super::placement::title_priority_most();
+        tracing::info!(level, "dstorage: a worker that holds a lock of the frame's is level with the title (JAXE_DSTORAGE_LEVEL)");
+        level
     })
 }
 
@@ -983,6 +1003,8 @@ fn set_priority(priority: i32) {
         static WARN: std::sync::Once = std::sync::Once::new();
         let error = std::io::Error::last_os_error();
         WARN.call_once(|| tracing::warn!(%error, "dstorage: setting worker priority failed"));
+    } else {
+        jaxe_gpu::level::worker(priority, level());
     }
 }
 
@@ -996,7 +1018,9 @@ fn work(scheduler: &'static Scheduler, reader: usize) {
     }
     let (base, adaptive) = priority();
     let policy = scheduler.streaming;
-    set_priority(base);
+    // It waits for work so too: it wakes with the scheduler's lock.
+    let rest = base.max(level());
+    set_priority(rest);
     let sample = jaxe_gpu::overlay::hardware_log();
     let frame_trace = jaxe_gpu::frame_trace::enabled();
     let mut lanes = scheduler.lock();
@@ -1007,6 +1031,8 @@ fn work(scheduler: &'static Scheduler, reader: usize) {
                 .work
                 .wait(lanes)
                 .unwrap_or_else(|e| e.into_inner());
+            #[cfg(test)]
+            queue_tests::note(queue_tests::At::Lock);
             lanes.sleepers -= 1;
             continue;
         };
@@ -1031,7 +1057,7 @@ fn work(scheduler: &'static Scheduler, reader: usize) {
         } else {
             ordinary
         };
-        if active != base {
+        if active != rest {
             set_priority(active);
         }
         let started = frame_trace.then(std::time::Instant::now);
@@ -1050,6 +1076,9 @@ fn work(scheduler: &'static Scheduler, reader: usize) {
         // memory goes with it.
         if let Some(into) = job.into.take() {
             jaxe_gpu::mips::landed(into, result.is_ok());
+        }
+        if base != rest {
+            set_priority(rest);
         }
         if let Some(started) = started {
             let bytes = if result.is_ok() {
@@ -2290,15 +2319,24 @@ fn into_destination(
     // Opens the guarded blocks. `fill` writes from user mode (a file read is
     // read beside first, see `execute`), so a block guarded again meanwhile
     // faults into the guard instead of failing the write.
+    let level = jaxe_gpu::level::raised();
+    #[cfg(test)]
+    queue_tests::note(queue_tests::At::Lock);
     jaxe_gpu::kernel_write_begins(request.destination as usize, len);
+    drop(level);
     // SAFETY: the title's destination holds `destination_size` bytes, at
     // least `len`, and nothing else writes it until completion.
     let out = unsafe { std::slice::from_raw_parts_mut(request.destination.cast::<u8>(), len) };
+    #[cfg(test)]
+    queue_tests::note(queue_tests::At::Read);
     let done = fill(out);
     // The GPU side is told the bytes changed once they are in: `fill` reads
     // the file and decodes, and told before it a submission or a texture
     // drain that began meanwhile took the destination half written, with
     // nothing to tell it again. (After a failure too: part may be written.)
+    let _level = jaxe_gpu::level::raised();
+    #[cfg(test)]
+    queue_tests::note(queue_tests::At::Lock);
     jaxe_gpu::kernel_wrote(request.destination as usize, len);
     done.map(drop)
 }
@@ -2908,6 +2946,67 @@ mod queue_tests {
         assert_eq!(lanes.staged, 0);
         assert_eq!(lanes.start().unwrap().seq, 1);
         assert_eq!(lanes.start().unwrap().seq, 3);
+    }
+
+    /// What a worker of the scheduler's is about, for [`note`].
+    pub(super) enum At {
+        /// It has just taken a lock that the title waits for, or is about to.
+        Lock,
+        Read,
+    }
+
+    static LOWEST: [std::sync::atomic::AtomicI32; 2] =
+        [const { std::sync::atomic::AtomicI32::new(i32::MAX) }; 2];
+
+    /// Keeps the lowest priority that Windows gave a worker there.
+    pub(super) fn note(at: At) {
+        use windows_sys::Win32::System::Threading::{GetCurrentThread, GetThreadPriority};
+        if std::thread::current().name().is_some_and(|name| name.starts_with("dstorage ")) {
+            // SAFETY: the pseudo-handle is the calling thread's.
+            let now = unsafe { GetThreadPriority(GetCurrentThread()) };
+            LOWEST[at as usize].fetch_min(now, Ordering::Relaxed);
+        }
+    }
+
+    #[test]
+    fn a_worker_is_level_with_the_title_at_its_locks_and_below_it_as_it_reads_only_when_asked() {
+        const CHILD: &str = "JAXE_TEST_DSTORAGE_LEVEL";
+        if let Ok(expected) = std::env::var(CHILD) {
+            let _guard = QUEUE_TEST.lock().unwrap();
+            exercise_priority(std::iter::repeat_n(3, 40), false, 0);
+            let lowest = [0, 1].map(|at| LOWEST[at].load(Ordering::Relaxed));
+            assert_eq!(format!("{lowest:?}"), expected);
+            return;
+        }
+        // The switch, the limit of the title's threads, a worker's own priority, and the lowest
+        // one at a lock and as it reads.
+        for (level, most, own, expected) in [
+            (None, Some("normal"), None, "[-1, -1]"),
+            (Some("0"), Some("1"), None, "[-1, -1]"),
+            (Some("1"), Some("normal"), None, "[0, -1]"),
+            (Some("1"), Some("1"), None, "[1, -1]"),
+            (Some("1"), None, None, "[2, -1]"),
+            // One set by hand that is as high has nothing to be raised to.
+            (Some("1"), Some("normal"), Some("1"), "[1, 1]"),
+        ] {
+            let mut child = std::process::Command::new(std::env::current_exe().unwrap());
+            child
+                .arg("a_worker_is_level_with_the_title_at_its_locks_and_below_it_as_it_reads_only_when_asked")
+                .env(CHILD, expected);
+            for (name, value) in [
+                ("JAXE_DSTORAGE_LEVEL", level),
+                ("JAXE_TITLE_PRIO_CLAMP", most),
+                ("JAXE_DSTORAGE_PRIORITY", own),
+            ] {
+                match value {
+                    Some(value) => child.env(name, value),
+                    None => child.env_remove(name),
+                };
+            }
+            let out = child.output().unwrap();
+            let said = String::from_utf8_lossy(&out.stdout);
+            assert!(out.status.success() && said.contains("1 passed"), "{level:?} {most:?} {own:?}: {said}");
+        }
     }
 
     // Both tests use the shared scheduler. Keep the manual start() in the

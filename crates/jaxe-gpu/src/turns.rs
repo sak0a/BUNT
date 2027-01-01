@@ -110,12 +110,22 @@ pub(crate) enum Feature {
     /// in both states and the 64 KiB around them only while this is off ([`named`], `crate::heapfeed`). So writes of
     /// two turns keep apart by what both hold.
     FedHeapBytes,
+    /// `JAXE_FED_HEAP_PIECES`: read once a write into the title's graphics heap, which holds its range whole or one
+    /// piece after the other. Both take the same locks, so writes of two turns keep apart.
+    FedHeapPieces,
     /// `JAXE_JOIN_PARTS`: read as a submission begins and as each held part is sent (`crate::queue::join`). A part goes
     /// with the one ahead of it in that very call or as a submission of its own, in the same order: nothing waits for
     /// the next read.
     JoinParts,
     /// `JAXE_BATCH_SIGNALS`: read once a submission as it is sent. Each flight keeps the marks it was sent with.
     BatchSignals,
+    /// `JAXE_CUT_USED_WRITES`: read as the title writes a value another queue has waited for, whose list ends there or
+    /// goes on. Which ends are of use is learnt in both states ([`named`], `crate::queue::cuts`), and a list keeps the
+    /// ends it was recorded with.
+    UsedCuts,
+    /// `JAXE_TABLE_COPIES`: read once a copy of one view, which is made or found to change nothing. Record and slot
+    /// are the same behind both.
+    TableCopies,
 }
 
 /// What the engine can tell of a feature in a frame.
@@ -139,7 +149,7 @@ const fn entry(feature: Feature, name: &'static str, tells: Tells) -> Entry {
 }
 
 /// By number, from [`Feature::Same`] on. The first five names are `JAXE_ROTATE`'s.
-const FEATURES: [Entry; 29] = [
+const FEATURES: [Entry; 32] = [
     entry(Feature::Same, "same", Tells::Nothing),
     entry(Feature::Overlay, "overlay", Tells::Acted),
     entry(Feature::Present, "present", Tells::Acted),
@@ -167,8 +177,11 @@ const FEATURES: [Entry; 29] = [
     entry(Feature::HeapsApart, "heaps-apart", Tells::Acted),
     entry(Feature::KeptAnswers, "kept-answers", Tells::Asked),
     entry(Feature::FedHeapBytes, "fed-heap-bytes", Tells::Asked),
+    entry(Feature::FedHeapPieces, "fed-heap-pieces", Tells::Asked),
     entry(Feature::JoinParts, "join-parts", Tells::Acted),
     entry(Feature::BatchSignals, "batch-signals", Tells::Acted),
+    entry(Feature::UsedCuts, "used-cuts", Tells::Acted),
+    entry(Feature::TableCopies, "table-copies", Tells::Acted),
 ];
 
 const FRAMES: u32 = 32;

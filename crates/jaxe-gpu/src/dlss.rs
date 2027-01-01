@@ -1532,6 +1532,7 @@ pub extern "system" fn dispatch(context: *mut *mut c_void, desc: *const u8) -> u
         if exposure.is_none() {
             NO_EXPOSURE.fetch_add(1, Relaxed);
         }
+        crate::cardzones::own(list, "layer: DLSS");
         list.note_gpu_work();
         let raw = list.list.as_raw();
         let wanted_render = [

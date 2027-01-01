@@ -27,6 +27,11 @@ struct Fields {
 }
 
 impl Fields {
+    /// Anisotropic point both ways at a ratio of 1 (0 is 1 as well): the console reads one texel.
+    fn one_texel(&self) -> bool {
+        self.mag == 2 && self.min == 2 && self.anisotropy <= 1
+    }
+
     fn host(&self) -> D3D12_SAMPLER_DESC {
         let linear = |f: u32| u32::from(f == 1 || f == 3);
         // `JAXE_ANISOTROPY_ALL=1`: trilinear samplers (linear in, out and between mips, no comparison or
@@ -39,7 +44,7 @@ impl Fields {
             && self.mip == 2
             && self.mode == 0
             && !(2..=7).contains(&self.compare);
-        let aniso = self.mag >= 2 || self.min >= 2 || forced;
+        let aniso = (self.mag >= 2 || self.min >= 2) && !(point_at_one() && self.one_texel()) || forced;
         // The console compares when the instruction says so, with the
         // sampler's function; the host needs a comparison sampler for that.
         // A sampler given a real test (less ... greater-or-equal) is one;
@@ -247,6 +252,58 @@ mod tests {
         assert_eq!(level_bias(0.5, -1.5), -1.0);
     }
 
+    /// The filter of (magnified, minified, between levels, ratio, comparison) as the switch is in this process.
+    fn filter(of: [u32; 5]) -> (i32, u32) {
+        let mut words = [0u32; 27];
+        [words[1], words[2], words[3], words[13], words[16]] = of;
+        words[10] = 12f32.to_bits();
+        let desc = console(&words);
+        assert_eq!((desc.MinLOD, desc.MaxLOD), (0.0, 12.0));
+        (desc.Filter.0, desc.MaxAnisotropy)
+    }
+
+    #[test]
+    fn one_texel_on_the_console_is_one_here_where_asked_for() {
+        const NAME: &str = "JAXE_POINT_SAMPLERS";
+        if let Ok(asked) = std::env::var("JAXE_TEST_POINT_CHILD") {
+            let on = asked == "1";
+            // Both levels apart, blended, and with a test. Zero is a ratio of one.
+            for (of, point) in [
+                ([2, 2, 1, 1, 0], 0x0),
+                ([2, 2, 2, 1, 0], 0x1),
+                ([2, 2, 2, 0, 0], 0x1),
+                ([2, 2, 1, 1, 4], 0x80),
+            ] {
+                let stood = 0x55 | of[4] as i32 / 4 * 0x80;
+                assert_eq!(filter(of), (if on { point } else { stood }, 1), "{of:?}");
+            }
+            // Every other sampler is as it was.
+            for of in [[2, 2, 2, 4, 0], [3, 3, 2, 1, 0], [3, 2, 2, 1, 0], [2, 3, 2, 1, 0]] {
+                assert_eq!(filter(of), (0x55, of[3]), "{of:?}");
+            }
+            assert_eq!((filter([0, 0, 1, 1, 0]), filter([1, 1, 2, 1, 0])), ((0x0, 1), (0x15, 1)));
+            return;
+        }
+        for asked in ["unset", "0", "1"] {
+            let mut child = std::process::Command::new(std::env::current_exe().unwrap());
+            child
+                .args(["--exact", std::thread::current().name().unwrap()])
+                .env("JAXE_TEST_POINT_CHILD", asked)
+                .env_remove("JAXE_ANISOTROPY")
+                .env_remove(NAME);
+            if asked != "unset" {
+                child.env(NAME, asked);
+            }
+            let output = child.output().unwrap();
+            let said = String::from_utf8_lossy(&output.stdout);
+            assert!(
+                output.status.success() && said.contains("1 passed"),
+                "{asked}: {said} {}",
+                String::from_utf8_lossy(&output.stderr)
+            );
+        }
+    }
+
     #[test]
     fn a_bias_stays_within_what_the_hardware_and_the_host_take() {
         // The second stops at its field's ends.
@@ -277,6 +334,15 @@ pub(crate) fn anisotropy_floor() -> Option<u32> {
         }
         floor
     })
+}
+
+/// `JAXE_POINT_SAMPLERS=1`, off until pictures were compared: a sampler of the title's that reads one texel on the
+/// console ([`Fields::one_texel`]) reads one here. Without it the host's anisotropic filter at 1 stands in for it,
+/// which blends the texels beside and takes two levels. As `larp-more-better` 0.8.1 (cuddlyblanket), Clancy
+/// 59a8eb27 and Mandy f650f1ae have it, all GPL-3.0-or-later.
+fn point_at_one() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| std::env::var("JAXE_POINT_SAMPLERS").is_ok_and(|v| v.trim() == "1"))
 }
 
 /// `JAXE_ANISOTROPY_ALL=1` (with `JAXE_ANISOTROPY`): trilinear samplers filter anisotropically too.

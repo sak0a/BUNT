@@ -29,6 +29,7 @@ mod detour;
 pub mod frame_rate;
 mod guards;
 mod hooks;
+pub mod long_noise;
 mod near_detail;
 pub mod picture;
 pub mod prepare;
@@ -44,6 +45,7 @@ mod tls;
 #[cfg(feature = "diagnostics")]
 mod tls_watch;
 pub mod vehicle_notch;
+mod water_pace;
 mod windows;
 
 pub use after::call_after;

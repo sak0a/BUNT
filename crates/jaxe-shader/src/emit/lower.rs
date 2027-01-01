@@ -8385,6 +8385,10 @@ impl<'a> Lower<'a> {
     /// `JAXE_MESH_COUNTS=exact`: the requesting thread keeps its request (m0: vertices in
     /// bits 0-11, primitives from bit 12) and, as yet, no export of its own path.
     fn mesh_request(&mut self, inst: &Inst) -> Result<(), Why> {
+        if super::bitcode::mesh_once::named().is_some() && self.mesh_counts.is_none() {
+            let asked = self.i32_of(inst.read(Reg::S(crate::ir::M0)).ok_or("M0")?)?;
+            self.s.m.mesh_asked.push(asked);
+        }
         let Some((_, base)) = self.mesh_counts else {
             return Ok(());
         };

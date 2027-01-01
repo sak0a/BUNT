@@ -59,7 +59,7 @@ pub(crate) use lasting::{card_writes, changed_only};
 pub use lasting::written_lasting;
 
 #[cfg(test)]
-pub(crate) use ranges::{by_bytes, holds_bytes};
+pub(crate) use ranges::{by_bytes, by_pieces, holds_bytes};
 pub(crate) use ranges::store_fence;
 use ranges::{direct_write, outside};
 
@@ -680,6 +680,12 @@ pub fn written(address: usize, len: usize, event: Event) {
     all_written(address, len, event);
 }
 
+/// [`written`], for a hook that would otherwise tell the same bytes again:
+/// whether every byte went.
+pub fn written_whole(address: usize, len: usize, event: Event) -> bool {
+    all_written(address, len, event)
+}
+
 /// [`written`]; false where the card buffer does not get every byte of the
 /// range as title memory holds it: for want of upload memory, in the card's
 /// own ranges, or because it could not be read. (Bytes outside the heap are
@@ -826,8 +832,24 @@ pub fn cards_own(ranges: &[(usize, usize)]) {
             _ => joined.push((a, b)),
         }
     }
+    if same_cards() && *CARDS_OWN.read() == joined {
+        return;
+    }
+    let since = std::time::Instant::now();
     CARDS_OWN.write().clone_from(&joined);
+    ranges::flip_waited(since.elapsed());
     feed().cards_own = joined;
+}
+
+/// `JAXE_FED_SAME_CARDS=1`: a flip that tells the card's own ranges as they were changes nothing and waits for nobody.
+///
+/// They are the buffers of two frame heaps, which the title makes once, and each flip tells them again. To write them
+/// down it waits for every write into the heap under way, whoever's, and keeps new ones out meanwhile. That keeps a
+/// write planned with the old ranges from landing in memory that is the card's by now. With the same ranges there is
+/// none. (Only the flip's thread changes them.) After Mandy (OreoFR, GPL-3.0-or-later) 3dfdcb5c.
+fn same_cards() -> bool {
+    static ON: OnceLock<bool> = OnceLock::new();
+    crate::perf_flags::trial(&ON, "JAXE_FED_SAME_CARDS")
 }
 
 /// The heap's named parts are now `named` (the title's frame heaps' buffers
@@ -2322,8 +2344,9 @@ fn written_direct(address: usize, end: usize, event: Event, base: usize) -> bool
             let beside = &mut model[a - hs..b - hs];
             read &= take(a, beside.as_mut_ptr(), b - a);
             // SAFETY: `[a, b)` lies inside `[hs, he)` and is disjoint from `model`.
-            direct_write(base, a - hs, b - hs, |dst| unsafe {
-                std::ptr::copy_nonoverlapping(beside.as_ptr(), dst, b - a)
+            direct_write(base, a - hs, b - hs, event, |piece, dst| unsafe {
+                let from = &beside[piece.start - (a - hs)..piece.end - (a - hs)];
+                std::ptr::copy_nonoverlapping(from.as_ptr(), dst, from.len())
             });
             follow.stated(a, b, event, model, hs);
             kept += b - a;
@@ -2331,7 +2354,9 @@ fn written_direct(address: usize, end: usize, event: Event, base: usize) -> bool
             count(2 * event as usize + 1, (b - a) as u64);
             continue;
         }
-        direct_write(base, a - hs, b - hs, |dst| read &= take(a, dst, b - a));
+        direct_write(base, a - hs, b - hs, event, |piece, dst| {
+            read &= take(hs + piece.start, dst, piece.len())
+        });
         kept += b - a;
         count(2 * event as usize, 1);
         count(2 * event as usize + 1, (b - a) as u64);

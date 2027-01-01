@@ -10,6 +10,7 @@
 use crate::object::{self, DESCRIPTOR_HEAP, E_INVALIDARG, HRESULT, Iid, Object, Table, This, guid};
 use crate::resource::{Memory, PAGEABLE_IIDS};
 
+pub mod copies;
 pub(crate) mod host;
 #[cfg(test)]
 mod recorded_lists;
@@ -701,6 +702,27 @@ impl RtvRecord {
         self.host_desc(TEXTURE_2D)
     }
 
+    /// What the view shows, as the title described it: its format (0: not said), the level and the
+    /// array slices or depth slices (all of them without a description). `depth`: a depth view.
+    pub(crate) fn shows(&self, depth: bool) -> (i32, u32, u32) {
+        if self.described == 0 {
+            let format = crate::resource::view_format(self.resource).unwrap_or(0);
+            return (format as i32, 0, 1);
+        }
+        // (A depth view has its flags ahead of the level. Kinds of a render target view: 4 a texture,
+        // 5 an array, 6 and 7 the same in samples, which have no level, 8 a volume; of a depth view
+        // one less.)
+        let kind = self.desc[1] + u32::from(depth);
+        let at = &self.desc[2 + usize::from(depth)..];
+        let (level, slices) = match kind {
+            5 | 8 => (at[0], at[2]),
+            7 => (0, at[1]),
+            6 => (0, 1),
+            _ => (at[0], 1),
+        };
+        (crate::resource::pc_format(self.desc[0]) as i32, level, slices)
+    }
+
     /// The description words as a host type, the format as the host has it.
     /// Without one, a typeless host copy gets a 2D view (`dimension`) in
     /// the title's format, which the host needs spelled out.
@@ -887,6 +909,45 @@ type Shape = (bool, [u32; 14], [u32; 14]);
 static SHAPE_PAGES: [std::sync::OnceLock<Box<[std::sync::OnceLock<Shape>]>>; SHAPES / SHAPE_PAGE] =
     [const { std::sync::OnceLock::new() }; SHAPES / SHAPE_PAGE];
 const SHAPE_PAGE: usize = 1 << 10;
+
+/// The generation of each entry of [`Views::list`], for who asks with no
+/// lock whether a record still names a view ([`entry_lives`]). In pages made
+/// as the numbers reach them, and written under [`VIEWS`]' lock at every
+/// change. An entry past the last page has none here: nothing is known of it.
+static ENTRY_PAGES: [std::sync::OnceLock<Box<[std::sync::atomic::AtomicU32]>>; 1 << 10] =
+    [const { std::sync::OnceLock::new() }; 1 << 10];
+const ENTRY_PAGE: usize = 1 << 12;
+
+/// Entry `i` is of `generation` from now on. Called with [`VIEWS`] locked.
+fn entry_is(i: u32, generation: u32) {
+    use std::sync::atomic::{AtomicU32, Ordering};
+    let (page, at) = (i as usize / ENTRY_PAGE, i as usize % ENTRY_PAGE);
+    if let Some(page) = ENTRY_PAGES.get(page) {
+        let page = page.get_or_init(|| (0..ENTRY_PAGE).map(|_| AtomicU32::new(0)).collect());
+        page[at].store(generation, Ordering::Release);
+    }
+}
+
+/// Whether the record words `i` and `generation` name a view ([`view_at`] finds
+/// one), asked with no lock. `false` also where that is not known.
+fn entry_lives(i: u32, generation: u32) -> bool {
+    match generation >> KIND_SHIFT {
+        0 => ENTRY_PAGES
+            .get(i as usize / ENTRY_PAGE)
+            .and_then(|page| page.get())
+            .is_some_and(|page| {
+                page[i as usize % ENTRY_PAGE].load(std::sync::atomic::Ordering::Acquire) == generation
+            }),
+        CONSTANT => true,
+        _ => shape_at((payload(i, generation) >> PLACED_ADDRESS_BITS) as usize).is_some(),
+    }
+}
+
+/// Whether the record of that `generation` may be a view of placed memory or of
+/// a mip handle.
+fn may_be_placed(generation: u32) -> bool {
+    generation >> KIND_SHIFT >= PLACED
+}
 
 /// The shape numbered `n`.
 fn shape_at(n: usize) -> Option<&'static Shape> {
@@ -1243,6 +1304,7 @@ impl Views {
         }
         self.index.remove(&view);
         self.list[i as usize].1 = ((generation + 1) & GENERATIONS).max(1);
+        entry_is(i, self.list[i as usize].1);
         self.free.push(i);
     }
 
@@ -1257,7 +1319,9 @@ impl Views {
                     }
                     None => {
                         self.list.push((view.clone(), 1));
-                        self.list.len() as u32 - 1
+                        let i = self.list.len() as u32 - 1;
+                        entry_is(i, 1);
+                        i
                     }
                 };
                 for r in view.resources().into_iter().filter(|&r| r != 0) {
@@ -1694,6 +1758,21 @@ pub(crate) fn read_record<const N: usize>(handle: u64) -> [u32; N] {
     }
 }
 
+/// [`read_record`] tried once: `None` if a write is under way or came between.
+fn read_record_once<const N: usize>(handle: u64) -> Option<[u32; N]> {
+    use std::sync::atomic::{Ordering, fence};
+    let stripe = stripe(handle);
+    let before = stripe.load(Ordering::Acquire);
+    if !before.is_multiple_of(STRIPE_DONE) {
+        return None;
+    }
+    let words = read_words::<N>(handle);
+    // The words are read before the stripe is read again, and before whatever
+    // the caller asks next.
+    fence(Ordering::Acquire);
+    (stripe.load(Ordering::Relaxed) == before).then_some(words)
+}
+
 /// The first `N` words at `handle`: at a 16-byte boundary (a slot of the
 /// title's heaps) by 16-byte loads, each one access.
 fn read_words<const N: usize>(handle: u64) -> [u32; N] {
@@ -1834,6 +1913,7 @@ pub(crate) fn forget(resource: usize) {
         views.index.remove(&view);
         // (Below the bits that say a record is no table entry.)
         views.list[i as usize].1 = ((generation + 1) & GENERATIONS).max(1);
+        entry_is(i, views.list[i as usize].1);
         // The view's other resource (a counter) keeps a stale entry, which
         // `forget` of that resource skips.
         views.free.push(i);
@@ -1857,9 +1937,14 @@ pub(crate) fn forget(resource: usize) {
 /// The view the record words `i` and `generation` name: the one they hold
 /// whole, or the view of entry `i` if `generation` is still its own.
 fn view_at(i: u32, generation: u32) -> Option<View> {
+    view_for(i, generation, copies::Who::Others)
+}
+
+/// [`view_at`], asked by `who`.
+fn view_for(i: u32, generation: u32, who: copies::Who) -> Option<View> {
     match generation >> KIND_SHIFT {
         0 => {
-            let views = VIEWS.lock().unwrap_or_else(|e| e.into_inner());
+            let views = copies::lock(&VIEWS, copies::Lock::Views, who);
             let (view, current) = views.list.get(i as usize)?;
             (*current == generation).then(|| view.clone())
         }
@@ -2177,6 +2262,29 @@ pub(crate) extern "system" fn create_sampler_x(_: This, desc: *const [u32; 27], 
 /// Device method: `count` descriptors of `kind` from `src` to `dst`.
 pub(crate) extern "system" fn copy_simple(_: This, count: u32, dst: u64, src: u64, kind: u32) {
     let _zone = jaxe_tracy::zone_fine!("views: the title copies views");
+    if count != 1 || kind != VIEWS_KIND || dst == 0 || src == 0 {
+        copy_slots(count, dst, src, kind, host::By::Write);
+    } else if copies::counts() {
+        copies::counted(dst, src, || copy_view(dst, src));
+    } else {
+        copy_view(dst, src);
+    }
+}
+
+/// The title copies the view at `src` to `dst`. Whether that was told by the
+/// record and the slot to change nothing ([`copies`]), and so was not done.
+fn copy_view(dst: u64, src: u64) -> bool {
+    let nothing = copies::short() && copies::changes_nothing(dst, src);
+    if nothing {
+        crate::turns::acted("table-copies");
+        crate::tablefill::written(dst, 32);
+    } else {
+        copy_slots(1, dst, src, VIEWS_KIND, host::By::Copied);
+    }
+    nothing
+}
+
+fn copy_slots(count: u32, dst: u64, src: u64, kind: u32, by: host::By) {
     let step = u64::from(increment(kind).unwrap_or(0));
     let len = u64::from(count) * step;
     if dst != 0 && src != 0 {
@@ -2204,7 +2312,7 @@ pub(crate) extern "system" fn copy_simple(_: This, count: u32, dst: u64, src: u6
         }
         drop(guard);
         for i in 0..u64::from(count) {
-            mirror(dst + i * step, host::By::Write);
+            mirror(dst + i * step, by);
         }
         // The only writes into the title's persistent tables.
         if kind == VIEWS_KIND {

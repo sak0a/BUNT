@@ -75,8 +75,10 @@ impl Block {
     }
 
     fn try_virtual(capacity: usize) -> Option<Self> {
+        let _call = crate::memcalls::call(crate::memcalls::Call::Allocate, capacity);
         // SAFETY: request a fresh private, writable reservation. Windows
         // supplies initialized zero pages on first access.
+        let started = Instant::now();
         let at = unsafe {
             VirtualAlloc(
                 std::ptr::null(),
@@ -85,6 +87,7 @@ impl Block {
                 PAGE_READWRITE,
             )
         };
+        crate::keepmem::count(crate::keepmem::Call::Read, capacity, started.elapsed());
         (!at.is_null()).then(|| Self {
             at: at.cast(),
             capacity,
@@ -117,11 +120,17 @@ impl Block {
 
 impl Drop for Block {
     fn drop(&mut self) {
+        if self.virtual_pages && crate::keepmem::free_later(self.at as usize, self.charge()) {
+            return;
+        }
+        let started = Instant::now();
         // SAFETY: the allocator and original allocation size travel with
         // the block across reuses. Only the final owner frees it.
         unsafe {
             if self.virtual_pages {
+                let _call = crate::memcalls::call(crate::memcalls::Call::Release, self.capacity);
                 VirtualFree(self.at.cast(), 0, MEM_RELEASE);
+                crate::keepmem::count(crate::keepmem::Call::ReadFree, self.charge(), started.elapsed());
             } else {
                 drop(Box::from_raw(std::ptr::slice_from_raw_parts_mut(
                     self.at,
@@ -179,6 +188,25 @@ impl Recovery {
     }
 }
 
+/// With `JAXE_KEEP_MEMORY=reads` what a read of `len` bytes gets, so that the next of about its size finds it:
+/// at most an eighth more, as much as [`Pool::take`] looks past the length.
+fn class(len: usize) -> usize {
+    len.next_multiple_of((len.next_power_of_two() / 16).max(4096))
+}
+
+/// The pool, or nothing while another thread has it: for a few steps of a map, which `reads` waits for.
+fn pool(lock: &Mutex<Pool>) -> Option<std::sync::MutexGuard<'_, Pool>> {
+    if crate::keepmem::on(crate::keepmem::READS) {
+        return Some(lock.lock().unwrap_or_else(|e| e.into_inner()));
+    }
+    lock.try_lock().ok()
+}
+
+/// The most bytes that may lie idle, with `idle` of them doing so now.
+fn most_idle(free: Option<(u64, u64)>, idle: usize) -> usize {
+    crate::keepmem::idle_reads(idle).max(limit(free))
+}
+
 fn limit(free: Option<(u64, u64)>) -> usize {
     match free.map(|(ram, commit)| ram.min(commit)) {
         Some(n) if n >= 4 << 30 => LIMIT,
@@ -201,7 +229,7 @@ impl Pool {
             recovery: small.then(Recovery::default),
             bins: BTreeMap::new(),
             bytes: 0,
-            limit: limit(free),
+            limit: most_idle(free, 0),
             last_use: Instant::now(),
         }
     }
@@ -230,20 +258,59 @@ impl Pool {
     }
 
     fn trim(&mut self, free: Option<(u64, u64)>, now: Instant) -> BTreeMap<usize, Vec<Block>> {
-        self.limit = limit(free);
+        self.limit = most_idle(free, self.bytes);
         if let Some(state) = &mut self.recovery {
             state.sample(free);
             if state.paused {
                 self.limit = 0;
             }
         }
-        if self.bytes > self.limit || now.saturating_duration_since(self.last_use) >= IDLE {
+        let idle = now.saturating_duration_since(self.last_use) >= IDLE;
+        if crate::keepmem::frees_reads() {
+            let gone = self.thin(if idle { 0 } else { self.limit }, crate::keepmem::takes_buffers());
+            if self.bytes == 0 {
+                self.last_use = now;
+            }
+            return gone;
+        }
+        if self.bytes > self.limit || idle {
             self.bytes = 0;
             self.last_use = now;
             return std::mem::take(&mut self.bins);
         }
         BTreeMap::new()
     }
+
+    /// Lets go of what is over `limit`, the largest first and at most `takes` bytes, which the thread that gives memory
+    /// back frees in pieces; the rest at the next look.
+    fn thin(&mut self, limit: usize, mut takes: usize) -> BTreeMap<usize, Vec<Block>> {
+        let mut gone: BTreeMap<usize, Vec<Block>> = BTreeMap::new();
+        while self.bytes > limit
+            && let Some(mut bin) = self.bins.last_entry()
+        {
+            let charge = bin.get().last().map_or(0, Block::charge);
+            if charge > takes {
+                break;
+            }
+            takes -= charge;
+            self.bytes -= charge;
+            gone.entry(*bin.key()).or_default().extend(bin.get_mut().pop());
+            if bin.get().is_empty() {
+                bin.remove();
+            }
+        }
+        gone
+    }
+}
+
+/// Every idle buffer is let go of: Windows refused to commit memory.
+pub(crate) fn let_go_of_idle_reads() {
+    let idle = OPTIONS.get().and_then(|o| o.pool.as_ref()).and_then(|lock| {
+        let mut pool = lock.try_lock().ok()?;
+        pool.bytes = 0;
+        Some(std::mem::take(&mut pool.bins))
+    });
+    drop(idle);
 }
 
 pub(crate) fn pooling() -> bool {
@@ -299,11 +366,12 @@ impl Memory {
             .pool
             .as_ref()
             .filter(|_| (MIN..=MAX).contains(&len))
-            .and_then(|lock| lock.try_lock().ok()?.take(len));
+            .and_then(|lock| pool(lock)?.take(len));
         let reused = spare.is_some();
         let block = spare.or_else(|| {
             let demand_zero = opts.demand_zero && jaxe_shader::emit::rdna4::allow_mip_demand_zero();
-            Block::new(len, demand_zero)
+            let pooled = crate::keepmem::on(crate::keepmem::READS) && opts.pool.is_some() && (MIN..=MAX).contains(&len);
+            Block::new(if pooled { class(len) } else { len }, demand_zero)
         })?;
         if opts.pool.is_some() || opts.demand_zero {
             let counter = if reused {
@@ -349,7 +417,7 @@ impl Drop for Memory {
     fn drop(&mut self) {
         if let Some(lock) = &options().pool
             && (MIN..=MAX).contains(&self.len)
-            && let Ok(mut pool) = lock.try_lock()
+            && let Some(mut pool) = pool(lock)
         {
             let refused = pool.put(self.block.take().expect("last mip buffer reference"));
             drop(pool);
@@ -459,6 +527,98 @@ mod tests {
         for _ in 0..4 {
             drop(control.trim(low, now));
             assert_eq!(control.limit, LIMIT / 4);
+        }
+    }
+
+    /// With `JAXE_KEEP_MEMORY=reads` a read finds the buffer of one a little shorter, which it does not without.
+    #[test]
+    fn a_kept_buffer_serves_the_next_read_of_about_its_size() {
+        for (keep, reused) in [("0", false), ("reads=64", true)] {
+            if crate::host::test_card::apart_with(&[("JAXE_KEEP_MEMORY", keep)]) {
+                continue;
+            }
+            // (The child runs the pair it was started for.)
+            let reused = if std::env::var("JAXE_KEEP_MEMORY").unwrap() == keep { reused } else { continue };
+            for len in [300_000, 700_000, 5_000_000] {
+                drop(Memory::for_read(len));
+                assert_eq!(Memory::for_read(len + len / 100).reused, reused, "{len}");
+            }
+            return;
+        }
+    }
+
+    /// The idle pool goes in portions that the thread takes, the largest first, and never past what is asked for.
+    #[test]
+    fn an_idle_pool_is_let_go_of_a_portion_at_a_time() {
+        let mut pool = Pool::new(ROOM);
+        for len in [1 << 20, 1 << 20, 2 << 20, 3 << 20, 100 << 10] {
+            assert!(pool.put(Block::new(len, true)).is_ok());
+        }
+        let mut portion = |limit, takes| {
+            let gone = pool.thin(limit, takes);
+            let sizes: Vec<_> = gone.iter().flat_map(|(size, blocks)| vec![size >> 10; blocks.len()]).collect();
+            (sizes, pool.bytes >> 10)
+        };
+        assert_eq!(portion(0, 0), (vec![], 7268));
+        assert_eq!(portion(6 << 20, usize::MAX), (vec![3072], 4196));
+        assert_eq!(portion(0, 3 << 20), (vec![1024, 2048], 1124));
+        assert_eq!(portion(0, 1 << 20), (vec![1024], 100));
+        assert_eq!(portion(0, 1 << 20), (vec![100], 0));
+        assert_eq!(portion(0, 1 << 20), (vec![], 0));
+        assert!(pool.bins.is_empty());
+    }
+
+    /// Ten seconds without a read: what the thread takes goes now, the rest at the next look.
+    #[test]
+    fn an_idle_pool_goes_by_the_thread_and_not_all_at_once() {
+        if crate::host::test_card::apart_with(&[("JAXE_KEEP_MEMORY", "reads")]) {
+            return;
+        }
+        const ALL: usize = 64 << 20;
+        crate::keepmem::start();
+        while !crate::keepmem::frees_reads() {
+            std::thread::yield_now();
+        }
+        let mut pool = Pool::new(ROOM);
+        pool.limit = usize::MAX;
+        for _ in 0..100 {
+            assert!(pool.put(Block::new(1 << 20, true)).is_ok());
+        }
+        let idle = pool.last_use + IDLE;
+        let gone = pool.trim(ROOM, idle);
+        assert_eq!((gone.values().map(Vec::len).sum::<usize>(), pool.bytes), (64, 36 << 20));
+        drop(gone);
+        while crate::keepmem::takes_buffers() < ALL {
+            std::thread::yield_now();
+        }
+        assert_ne!(pool.last_use, idle);
+        assert_eq!(pool.trim(ROOM, idle).values().map(Vec::len).sum::<usize>(), 36);
+        assert_eq!((pool.bytes, pool.last_use), (0, idle));
+    }
+
+    /// Idle buffers count against the commit limit too: a commit that Windows refuses elsewhere empties the pool.
+    #[test]
+    fn a_refused_commit_empties_the_pool() {
+        if crate::host::test_card::apart_with(&[("JAXE_KEEP_MEMORY", "reads")]) {
+            return;
+        }
+        // (No memory is touched there.)
+        crate::keepmem::STREAMED.open(1 << 30, 64 << 16);
+        let mut reads = [(); 2].map(|()| {
+            drop(Memory::for_read(1 << 20));
+            let refused = crate::keepmem::STREAMED.take(1 << 30, 1 << 16, |_, _| Err::<(), ()>(()));
+            (refused, Memory::for_read(1 << 20).reused)
+        });
+        assert_eq!(reads, [(Err(()), false); 2]);
+        reads[0].1 = Memory::for_read(1 << 20).reused;
+        assert!(reads[0].1, "without a refusal it is found");
+    }
+
+    #[test]
+    fn a_buffers_class_is_found_by_every_read_it_is_for() {
+        for len in (MIN..=MAX).step_by(4097).chain([MIN, LARGE, MAX]) {
+            let class = class(len);
+            assert!(class >= len && class <= MAX && class <= len + len / 8, "{len} {class}");
         }
     }
 
