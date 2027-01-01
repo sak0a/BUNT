@@ -122,7 +122,91 @@ const WORK_FILES: &[&str] = &[
     "structure.rs",
 ];
 
+/// Lines of a translator file that change no translation until a switch is on, and then only
+/// those of programs [`crate::emit::rules_for`] keys apart. The key takes the file as it was
+/// without them, so that nobody's translations are made again for a switch nobody has on.
+/// Whatever else changes in the file, or in these lines, is in the key as ever.
+struct Dormant {
+    path: &'static str,
+    now: &'static str,
+    before: &'static str,
+}
+
+/// `JAXE_MESH_ONCE` (`emit/bitcode/mesh_once.rs`, which is in the key of the mesh programs).
+const DORMANT: &[Dormant] = &[
+    Dormant {
+        path: "emit/bitcode.rs",
+        now: "pub(super) mod mesh_once;\n",
+        before: "",
+    },
+    Dormant {
+        path: "emit/mod.rs",
+        now: "pub use bitcode::mesh_once::{made as mesh_outputs_made, on as mesh_outputs_once};\n",
+        before: "",
+    },
+    Dormant {
+        path: "emit/shader.rs",
+        now: "        // `JAXE_MESH_ONCE` (`bitcode/mesh_once.rs`).
+        if let (Some(mesh), Some([lanes, ..])) = (self.mesh, self.threads)
+            && super::bitcode::mesh_once::on()
+            && let Some(once) = self.m.write_mesh_outputs_once(mesh, lanes)
+        {
+            self.mesh = Some(once);
+        }\n",
+        before: "",
+    },
+    Dormant {
+        path: "emit/by_hash.rs",
+        now: "        if program.stage == crate::native::HwStage::Ms && super::mesh_outputs_once() {
+            f.0.update(include_bytes!(\"bitcode/mesh_once.rs\"));
+            any = true;
+        }\n",
+        before: "",
+    },
+    Dormant {
+        path: "lib.rs",
+        now: "        \"JAXE_MESH_ONCE\",\n",
+        before: "",
+    },
+    Dormant {
+        path: "lib.rs",
+        now: "        \"JAXE_TEST_MESH_ONCE_OUT\",\n        \"JAXE_TEST_SHADER_CACHE\",\n",
+        before: "",
+    },
+    // (The call that takes these lines out, for the emulated cards.)
+    Dormant {
+        path: "lib.rs",
+        now: ".map(|&(path, text)| key_sources::awake(path, text))",
+        before: ".map(|&(_, text)| text)",
+    },
+];
+
+/// The text of the file at `path` without its [`Dormant`] lines: `text` itself where it has none.
+pub(crate) fn awake(path: &str, text: &'static str) -> &'static str {
+    static TEXTS: std::sync::OnceLock<Vec<(&'static str, String)>> = std::sync::OnceLock::new();
+    let texts = TEXTS.get_or_init(|| {
+        let mut texts: Vec<(&'static str, String)> = Vec::new();
+        for d in DORMANT {
+            if !texts.iter().any(|(path, _)| *path == d.path)
+                && let Some(&(path, text)) = crate::OWN_SOURCES.iter().find(|(p, _)| *p == d.path)
+            {
+                texts.push((path, text.to_owned()));
+            }
+            if let Some((_, text)) = texts.iter_mut().find(|(path, _)| *path == d.path) {
+                *text = text.replacen(d.now, d.before, 1);
+            }
+        }
+        texts
+    });
+    let own = crate::OWN_SOURCES.iter().any(|&(p, t)| p == path && t == text);
+    match texts.iter().find(|(p, _)| own && *p == path) {
+        Some((_, without)) => without,
+        None => text,
+    }
+}
+
 pub(crate) fn for_shader_work(path: &str, text: &'static str, work: bool) -> &'static str {
+    let text = awake(path, text);
     if work && WORK_FILES.contains(&path) {
         text
     } else {
@@ -158,6 +242,7 @@ mod tests {
                 .find(|(path, _)| *path == k.path)
                 .map(|&(_, text)| text);
             let text = text.unwrap_or_else(|| panic!("{}: not among the key's sources", k.path));
+            let text = awake(k.path, text);
             assert_eq!(
                 fnv(text),
                 k.ours,
@@ -195,10 +280,34 @@ mod tests {
     fn compatibility_mode_selection_always_keys_current_sources() {
         for path in ["lib.rs", "emit/mod.rs"] {
             let &(_, text) = crate::OWN_SOURCES.iter().find(|&&(p, _)| p == path).unwrap();
+            let text = awake(path, text);
             for work in [false, true] {
                 assert!(std::ptr::eq(for_shader_work(path, text, work), text));
             }
         }
+    }
+
+    /// Every dormant line stands once in its file and is gone from what the key takes, and nothing
+    /// else is. A line edited, or left here after it went from its file, fails.
+    #[test]
+    fn dormant_lines_are_out_of_the_key_and_nothing_else_is() {
+        for (path, text) in crate::OWN_SOURCES {
+            let lines: Vec<_> = DORMANT.iter().filter(|d| d.path == *path).collect();
+            let taken = awake(path, text);
+            if lines.is_empty() {
+                assert!(std::ptr::eq(taken, *text), "{path}");
+                continue;
+            }
+            for d in &lines {
+                assert_eq!(text.matches(d.now).count(), 1, "{path}: {:?}", d.now);
+                assert!(!taken.contains(d.now), "{path}: {:?}", d.now);
+            }
+            let cut: usize = lines.iter().map(|d| d.now.len() - d.before.len()).sum();
+            assert_eq!(taken.len() + cut, text.len(), "{path}");
+            assert!(!taken.contains("mesh_once") && !taken.contains("JAXE_MESH_ONCE"), "{path}");
+        }
+        assert!(DORMANT.iter().all(|d| crate::OWN_SOURCES.iter().any(|(p, _)| *p == d.path)));
+        assert_eq!(awake("emit/lower.rs", "a later edit"), "a later edit");
     }
 
     /// A file that is not its entry's version keys by its own text.
@@ -222,7 +331,7 @@ mod tests {
 
         for path in ["emit/host.rs", "structure.rs"] {
             let idx = crate::OWN_SOURCES.iter().position(|(p, _)| *p == path).unwrap();
-            let raw = crate::OWN_SOURCES[idx].1;
+            let raw = awake(path, crate::OWN_SOURCES[idx].1);
             let k = KEPT.iter().find(|k| k.path == path).unwrap();
             assert_eq!(native[idx], k.upstream, "native must keep pre-Polaris alias for {path}");
             assert_eq!(polaris[idx], raw, "polaris must hash current source for {path}");
@@ -230,7 +339,7 @@ mod tests {
 
         for path in ["emit/lower.rs", "lib.rs"] {
             let idx = crate::OWN_SOURCES.iter().position(|(p, _)| *p == path).unwrap();
-            let raw = crate::OWN_SOURCES[idx].1;
+            let raw = awake(path, crate::OWN_SOURCES[idx].1);
             assert!(KEPT.iter().all(|k| k.path != path), "{path} must not remain in KEPT");
             assert_eq!(native[idx], raw, "native must key updated {path}");
             assert_eq!(polaris[idx], raw, "polaris must key updated {path}");
@@ -287,6 +396,7 @@ mod every_translator_file {
         let tables = |f: &str| f.starts_with("emit/by_hash/") || f.starts_with("emit/sites/")
             || f == "emit/bitcode/opt/ped_search.rs"
             || f == "emit/bitcode/opt/road.rs"
+            || f.starts_with("emit/bitcode/mesh_once") // in the key of the mesh programs, while it is on
             || matches!(f, "emit/mesh_emu.rs" | "emit/bary.rs"); // Emulation-only inputs in sources()
         let missing: Vec<_> = files
             .iter()

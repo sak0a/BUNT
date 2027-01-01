@@ -3933,6 +3933,9 @@ fn create() -> windows::core::Result<Host> {
             .and_then(|a| a.GetDesc1().ok())
             .is_some_and(|d| d.VendorId == 0x1002);
         jaxe_shader::emit::set_host_amd(is_amd);
+        if jaxe_shader::emit::mesh_outputs_once() {
+            tracing::info!("mesh programs write each vertex and triangle once (JAXE_MESH_ONCE)");
+        }
         let sun_tile_pack = is_amd
             && !matches!(
                 std::env::var("JAXE_SUN_TILE_PACK").as_deref(),

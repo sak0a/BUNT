@@ -9,6 +9,20 @@ Two switches default to on for RDNA 4 adapters and off elsewhere. Set them in th
 
 Other changes apply across adapters. Ray tracing reads whole descriptors, retains shared buffers once and reuses table uploads within a batch while the live snapshot is identical. The mip cache keeps up to 128 successful placements per calling thread and compares the full description, subresource and offset. The decoded storage cache reserves a pending key before copying bytes for its writer. Each destination still receives its own data.
 
+## Mesh programs that write each output once
+
+`JAXE_MESH_ONCE=1`, off by default and for Radeon cards only. A translated mesh program first writes its triangles as culled and writes them again where the title's program exports them. AMD's compiler is said to keep all outputs of a group in group memory then, and to copy them out when its lanes are done (Heatwave, on an RX 6650 XT). With the switch each vertex and triangle is written in one place, at the end, and no more of them are declared than there are lanes. The triangles, their order and their values stay the same. Whether it makes an RX 9000 faster is not measured.
+
+- With the switch every mesh program of a Radeon has another key, so **its mesh shaders and their pipelines are prepared again once**. Without it every key stays as it was.
+- The log says how many programs are written so, and names each that stays as it was because this could not be shown to give the same.
+
+What the title's own programs give, and four of them as files for the Radeon GPU Analyzer:
+
+```powershell
+$env:JAXE_TEST_SHADER_CACHE = '<cache>\created-shaders.bin'; $env:JAXE_TEST_MESH_ONCE_OUT = '<folder>'; $env:JAXE_MESH_WAVE32 = '1'
+cargo test -p jaxe-shader --lib the_titles_mesh_programs -- --ignored --nocapture --test-threads=1
+```
+
 ## Device checks
 
 Run these in a fresh PowerShell session with GPU capture and tracing off. The first test verifies fence advancement when every list is omitted, then checks a real barrier and list reset. The second compares cached and direct D3D12 placements. The last times synchronous submissions with 192 empty lists and one barrier. It includes a fence wait. The timings apply only to these operations.

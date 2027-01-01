@@ -25,6 +25,7 @@ This list has what BUNT added on top of Jaxe. Every project in the first table i
 | Palmline | DismalWraps | Object list, stale jobs | |
 | NEAT | clemthohere | Three reflection programs | |
 | kaixabank | kaix777 | Five more ray programs without boxes | |
+| Heatwave | cokko22 | | Each output of a mesh program written once, as in LarpCity (off) |
 | PengVIn | its authors | Detail points, missing parts, by way of LarpCity, Mandy and Jaxe's Linux tree | |
 | VIvidia, LarpRTX, Bedrock | their authors | | Remembered buffers (off), wait at a present (off), records for measuring |
 

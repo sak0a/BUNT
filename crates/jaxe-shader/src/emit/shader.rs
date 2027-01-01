@@ -1007,6 +1007,13 @@ impl Shader {
         {
             self.flags |= flags::WAVE_OPS;
         }
+        // `JAXE_MESH_ONCE` (`bitcode/mesh_once.rs`).
+        if let (Some(mesh), Some([lanes, ..])) = (self.mesh, self.threads)
+            && super::bitcode::mesh_once::on()
+            && let Some(once) = self.m.write_mesh_outputs_once(mesh, lanes)
+        {
+            self.mesh = Some(once);
+        }
         // The clean-up, before anything is declared about the code: a
         // feature whose last use it removed must not be declared (the
         // validator compares the flags with what the code uses).
