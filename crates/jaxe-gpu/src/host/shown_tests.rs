@@ -570,3 +570,83 @@ fn a_window_over_its_screen_is_told_so_at_any_scale() {
     println!("{}", window_sample().unwrap());
     until(false);
 }
+
+/// Many changes one after another, as a player makes them: the window over its screen, a window, another screen,
+/// minimized, another output size, a 4K interface plane on top, another format, and at the end a swap chain that refuses.
+/// After each: the picture is where a 16:9 picture belongs in the window, and there is nothing but black beside it.
+#[test]
+#[ignore = "requires a D3D12 host"]
+fn no_order_of_changes_leaves_the_picture_out_or_something_beside_it() {
+    if both_ways(&[]).is_err() {
+        return;
+    }
+    let h = host().unwrap();
+    let screens = [[320, 200], [430, 180], [640, 180], [256, 204], [320, 180], [640, 360], [180, 320], [683, 384]];
+    let sizes = [[320, 180], [640, 360], [256, 144]];
+    let paint = |format, size| Image::of(size, |_, _| if format == RGB10 { 0xC000_0000 | 600 << 20 | 500 << 10 | 700 } else { 0xFF50_90C0 });
+    let bases: Vec<_> = [RGBA8, RGB10].into_iter().flat_map(|f| sizes.map(|s| (f, s, plane(h, &paint(f, s), f)))).collect();
+    let clear = plane(h, &Image::of([640, 360], |_, _| 0), RGBA8);
+    let mut seed = 0x2545_F491_4F6C_DD1D_u64;
+    let mut next = |n: usize| {
+        seed ^= seed << 13;
+        seed ^= seed >> 7;
+        seed ^= seed << 17;
+        (seed >> 33) as usize % n
+    };
+    present_to(h, sizes[0], RGBA8, true);
+    let (mut seen, mut middles) = (0, 0);
+    for step in 0..400 {
+        if step == 340 {
+            chain().refuses = true;
+        }
+        if step == 350 {
+            chain().refuses = false;
+        }
+        let screen = screens[next(screens.len())];
+        let client = match next(6) {
+            0 => [0, 0],
+            1 => [next(300) as u32 + 120, next(200) as u32 + 100],
+            _ => screen,
+        };
+        let (format, size, base) = &bases[next(bases.len())];
+        let mut planes = vec![base.clone()];
+        if next(3) == 0 {
+            planes.push(clear.clone());
+        }
+        let Some(shown) = show(h, &planes, client, screen) else {
+            assert!((340..350).contains(&step), "step {step}: nothing was shown");
+            continue;
+        };
+        if client == [0, 0] || (340..350).contains(&step) {
+            continue;
+        }
+        seen += 1;
+        middles += u32::from(shown.size == client && client != *size);
+        // The largest place of 16:9 in the window, in the buffers' own pixels.
+        let [cw, ch] = client.map(f64::from);
+        let scale = (cw / 16.0).min(ch / 9.0);
+        let [pw, ph] = if (cw / ch * 9.0 / 16.0 - 1.0).abs() < 0.01 { [cw, ch] } else { [16.0 * scale, 9.0 * scale] };
+        let [bw, bh] = shown.size.map(f64::from);
+        let (x0, x1) = ((cw - pw) / 2.0 / cw * bw, (cw + pw) / 2.0 / cw * bw);
+        let (y0, y1) = ((ch - ph) / 2.0 / ch * bh, (ch + ph) / 2.0 / ch * bh);
+        let what = format!("step {step}: {size:?} {format:?} in {client:?} on {screen:?}, buffers {:?}", shown.size);
+        for y in 0..shown.size[1] {
+            for x in 0..shown.size[0] {
+                let (fx, fy) = (f64::from(x) + 0.5, f64::from(y) + 0.5);
+                let by = (fx - x0).min(x1 - fx).min(fy - y0).min(y1 - fy);
+                let rgb = shown.at(x, y) & if *format == RGB10 { 0x3FFF_FFFF } else { 0xFF_FFFF };
+                if by < -2.0 {
+                    assert_eq!(rgb, 0, "{what}: {x}, {y} is not black");
+                } else if by > 2.0 {
+                    assert!(rgb != 0, "{what}: {x}, {y} is black");
+                }
+            }
+        }
+        // The mouse is told the same place.
+        let told = crate::picture_in_window().unwrap_or([0.0, 0.0, 1.0, 1.0]).map(f64::from);
+        let place = [(cw - pw) / 2.0, (ch - ph) / 2.0, pw, ph];
+        let off = [told[0] * cw, told[1] * ch, told[2] * cw, told[3] * ch].iter().zip(place).map(|(a, b)| (a - b).abs()).fold(0.0, f64::max);
+        assert!(off < 1.5, "{what}: the mouse is told {told:?}, the picture is at {place:?}");
+    }
+    println!("{seen} pictures looked at, {middles} of them in buffers of the window's size");
+}
