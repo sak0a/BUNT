@@ -40,7 +40,7 @@ pub(super) fn structure(top: bool, gpu: u64, buffer: ID3D12Resource) -> Structur
 }
 
 /// The compacted size `size` as the card wrote it.
-fn written(size: u64) -> (Arc<PostBuild>, u32) {
+pub(super) fn written(size: u64) -> (Arc<PostBuild>, u32) {
     let data = Box::leak(Box::new(size));
     let post = PostBuild {
         resource: buffer(0),
