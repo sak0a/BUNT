@@ -264,6 +264,16 @@ impl Drop for Long {
     }
 }
 
+/// What the flips waited for writes under way since the last line, and the longest of them. Nanoseconds.
+static FLIPS: [AtomicU64; 2] = [const { AtomicU64::new(0) }; 2];
+
+/// A flip has told which ranges the card alone writes ([`super::cards_own`]), which took so long.
+pub(super) fn flip_waited(time: std::time::Duration) {
+    let ns = time.as_nanos() as u64;
+    FLIPS[0].fetch_add(ns, Relaxed);
+    FLIPS[1].fetch_max(ns, Relaxed);
+}
+
 /// Called once a second: says every five what the writers' waits for each other cost per frame, all
 /// threads together, and how long the long ones last. In every build and with the switches off: it is what they can win.
 pub(super) fn line(frames: f64) {
@@ -277,11 +287,13 @@ pub(super) fn line(frames: f64) {
     let frames = frames.max(1) as f64;
     let [writes, ns, longest, beside] = WAITED.each_ref().map(|n| n.swap(0, Relaxed) as f64);
     let [long, bytes, took, slowest] = LONGS.each_ref().map(|n| n.swap(0, Relaxed) as f64);
+    let [flips, flip] = FLIPS.each_ref().map(|n| n.swap(0, Relaxed) as f64);
     if writes > 0.0 || long > 0.0 {
         tracing::info!(
             "writes into the title's graphics heap that waited for another writer (JAXE_FED_HEAP_BYTES, JAXE_FED_HEAP_PIECES), \
              per frame: {:.1}, {:.3} ms over all threads, {:.3} of it beside a write of {} KiB or more; the longest {:.3} ms. \
-             Writes of that size: {:.1}, {:.0} KiB in {:.3} ms; the longest {:.3} ms",
+             Writes of that size: {:.1}, {:.0} KiB in {:.3} ms; the longest {:.3} ms. Flips that waited for writes \
+             (JAXE_FED_SAME_CARDS): {:.3} ms; the longest {:.3} ms",
             writes / frames,
             ns / 1e6 / frames,
             beside / 1e6 / frames,
@@ -290,7 +302,9 @@ pub(super) fn line(frames: f64) {
             long / frames,
             bytes / 1024.0 / frames,
             took / 1e6 / frames,
-            slowest / 1e6
+            slowest / 1e6,
+            flips / 1e6 / frames,
+            flip / 1e6
         );
     }
 }

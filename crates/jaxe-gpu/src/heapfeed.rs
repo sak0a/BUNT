@@ -826,8 +826,24 @@ pub fn cards_own(ranges: &[(usize, usize)]) {
             _ => joined.push((a, b)),
         }
     }
+    if same_cards() && *CARDS_OWN.read() == joined {
+        return;
+    }
+    let since = std::time::Instant::now();
     CARDS_OWN.write().clone_from(&joined);
+    ranges::flip_waited(since.elapsed());
     feed().cards_own = joined;
+}
+
+/// `JAXE_FED_SAME_CARDS=1`: a flip that tells the card's own ranges as they were changes nothing and waits for nobody.
+///
+/// They are the buffers of two frame heaps, which the title makes once, and each flip tells them again. To write them
+/// down it waits for every write into the heap under way, whoever's, and keeps new ones out meanwhile. That keeps a
+/// write planned with the old ranges from landing in memory that is the card's by now. With the same ranges there is
+/// none. (Only the flip's thread changes them.) After Mandy (OreoFR, GPL-3.0-or-later) 3dfdcb5c.
+fn same_cards() -> bool {
+    static ON: OnceLock<bool> = OnceLock::new();
+    crate::perf_flags::trial(&ON, "JAXE_FED_SAME_CARDS")
 }
 
 /// The heap's named parts are now `named` (the title's frame heaps' buffers

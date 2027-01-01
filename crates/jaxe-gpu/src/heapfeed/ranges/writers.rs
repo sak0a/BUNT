@@ -414,6 +414,41 @@ fn a_list_finds_what_was_announced_beside_long_writes_and_flips() {
     assert!(title == card, "the card is not as the title left its memory");
 }
 
+/// A flip that gives the card other memory waits for the writes under way, and with the switch no other does.
+#[test]
+fn a_flip_waits_for_writes_under_way_only_for_other_ranges() {
+    let sets = ["0", "1"].map(|on| [("JAXE_FED_SAME_CARDS", on)]);
+    if sets.into_iter().all(|set| crate::host::test_card::apart_with(&set)) {
+        return;
+    }
+    let on = std::env::var("JAXE_FED_SAME_CARDS").unwrap() == "1";
+    let own = || super::super::CARDS_OWN.read().clone();
+    let first = [(0x3000, 0x4000), (0x1000, 0x2000)];
+    super::super::cards_own(&first);
+    let writes = own();
+    assert_eq!(writes, [(0x1000, 0x2000), (0x3000, 0x4000)]);
+    for (told, waits) in [(&first[..], !on), (&first[..1], true), (&first[..1], !on), (&[], true)] {
+        let (done, is_done) = channel();
+        // (The write under way.)
+        let writing = super::super::CARDS_OWN.read();
+        let flip = std::thread::spawn({
+            let told = told.to_vec();
+            move || {
+                super::super::cards_own(&told);
+                done.send(()).unwrap();
+            }
+        });
+        let time = Duration::from_millis(if waits { 40 } else { 10_000 });
+        assert_eq!(is_done.recv_timeout(time).is_err(), waits, "{told:x?}");
+        drop(writing);
+        flip.join().unwrap();
+        let mut told = told.to_vec();
+        told.sort_unstable();
+        assert_eq!((own(), super::super::feed().cards_own.clone()), (told.clone(), told));
+    }
+    assert!(FLIPS[1].load(SeqCst) >= 30_000_000, "the wait is not told");
+}
+
 /// What the others wait beside the title's long write of a frame, on a card that takes `rate` bytes a microsecond.
 #[test]
 #[ignore = "a measurement: run in an optimized build with --ignored --nocapture"]
