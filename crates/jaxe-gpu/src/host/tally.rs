@@ -154,9 +154,27 @@ pub(crate) fn lost_so_far() -> [u64; 2] {
     LOST.each_ref().map(|c| c.load(Relaxed))
 }
 
+/// Frames since [`cuts_line`] spoke last.
+static CUT_FRAMES: AtomicU64 = AtomicU64::new(0);
+
 /// A frame ended.
 pub(crate) fn frame() {
     state().frames.fetch_add(1, Relaxed);
+    CUT_FRAMES.fetch_add(1, Relaxed);
+}
+
+/// Where the title's lists ended at values they write ([`crate::queue::cuts`]), since this was asked last.
+fn cuts_line() -> Option<String> {
+    if !crate::queue::cuts::watched() {
+        return None;
+    }
+    let frames = CUT_FRAMES.swap(0, Relaxed);
+    let [ended, went_on, waits, gained] = crate::queue::cuts::taken().map(|n| n as f64 / frames.max(1) as f64);
+    Some(format!(
+        "the title's writes of values the other queue has waited for (JAXE_CUT_USED_WRITES), a frame over {frames} \
+         frames: a list ended at {ended:.1} and went on at {went_on:.1}; of {waits:.1} waits for a write in the air \
+         an end there was of use to {gained:.1}, or would have been"
+    ))
 }
 
 /// Beside the frame line, for whoever asked about the parts or the card's times.
@@ -170,14 +188,8 @@ pub(super) fn line() {
              that leave those bytes alone: what the title wrote there may be a submission late (since the last frame line)"
         );
     }
-    if crate::queue::cuts::watched() {
-        let frames: u64 = STATES.iter().map(|s| s.frames.load(Relaxed)).sum();
-        let [ended, went_on, waits, gained] = crate::queue::cuts::taken().map(|n| n as f64 / frames.max(1) as f64);
-        tracing::info!(
-            "the title's writes of values the other queue has waited for (JAXE_CUT_USED_WRITES), a frame over {frames} \
-             frames: a list ended at {ended:.1} and went on at {went_on:.1}; of {waits:.1} waits for a write in the air \
-             an end there was of use to {gained:.1}, or would have been"
-        );
+    if let Some(line) = cuts_line() {
+        tracing::info!("{line}");
     }
     if !crate::queue::join::asked() && !crate::cardzones::times() {
         return;
@@ -217,5 +229,34 @@ pub(super) fn line() {
             settled_us / 1e3,
             if apart.is_empty() { "none".into() } else { apart.join(", ") },
         );
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::host::test_card;
+
+    /// The count of ends is over the frames since it was told last, with the card's times and without.
+    #[test]
+    fn the_ends_are_told_by_the_frames_since_they_were_told_last() {
+        if test_card::apart_with(&[("JAXE_CARD_TIMES", "0"), ("JAXE_CUT_USED_WRITES", "1")]) {
+            return;
+        }
+        for frames in [4, 2] {
+            (0..frames).for_each(|_| frame());
+            (0..2 * frames).for_each(|_| assert!(crate::queue::cuts::ends(0x10_0000, 8)));
+            let line = cuts_line().unwrap();
+            assert!(line.contains(&format!("a frame over {frames} frames: a list ended at 2.0 and")), "{line}");
+        }
+    }
+
+    #[test]
+    fn nothing_is_told_of_the_ends_unless_asked() {
+        if test_card::apart_with(&[("JAXE_CARD_TIMES", "0")]) {
+            return;
+        }
+        frame();
+        assert_eq!(cuts_line(), None);
     }
 }
