@@ -3577,7 +3577,7 @@ function Set-Vise($on, [switch]$Multiplayer) {
         }
         # A previous update may have left an older, unversioned menu in vise-patched.
         $patchedMenu = Join-Path $Root 'vise-patched\vise-menu-0.6.0.asi'
-        $copies = @(@('xinput1_4.dll', ''), @('vise_core.dll', ''), @('ViceHook.dll', ''), @('vise-bundle.json', ''), @('vise-luau.asi', 'plugins'), @('vise-menu.asi', 'plugins'), @('vise-vfs.asi', 'plugins'))
+        $copies = @(@('xinput1_4.dll', ''), @('vise_core.dll', ''), @('ViceHook.dll', ''), @('vise-bundle.json', ''), @('vise-luau.asi', 'plugins'), @('vise-menu.asi', 'plugins'), @('vise-vfs.asi', 'plugins'), @('vise_table_merge.dll', 'plugins'))
         foreach ($c in $copies) {
             $sub = $c[1]
             $from = if ($sub) { Join-Path (Join-Path $ViseDir $sub) $c[0] } else { Join-Path $ViseDir $c[0] }

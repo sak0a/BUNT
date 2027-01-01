@@ -119,8 +119,10 @@ try {
     }
     finally { $locked.Dispose() }
     [void](Set-Vise $false)
-    [IO.File]::WriteAllText("$ViseDir\vise-bundle.json", '{"version":"1.2.4"}')
+    [IO.File]::WriteAllText("$ViseDir\vise-bundle.json", '{"version":"1.2.5"}')
+    [IO.File]::WriteAllText("$ViseDir\plugins\vise_table_merge.dll", 'helper') # New in 1.2.5, vise-vfs.asi loads it.
     Assert-Vise ((Set-Vise $true) -eq $true) 'Re-enable after update'
+    Assert-Vise ([IO.File]::Exists("$Bin\plugins\vise_table_merge.dll")) 'Deploy the table merge helper'
     Assert-Vise ((Read-ViseMenuProfile $path).Toggle.Value -eq 45) 'Update must preserve saved Insert'
     Assert-Vise (!(Get-ChildItem -LiteralPath "$Bin\plugins" -Filter '*.tmp')) 'No leftover staging files'
     $s = @{ModMenu='On'}

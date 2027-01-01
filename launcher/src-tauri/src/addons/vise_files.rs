@@ -21,7 +21,7 @@ use crate::ui::{Done, Ui};
 /// Both names can belong to another mod, so each file is looked at by itself.
 const LOADERS: [&str; 2] = ["xinput1_4.dll", "vise_core.dll"];
 /// The files that are VISE's own, and the folder they are in.
-const FILES: [(&str, &str); 7] = [
+const FILES: [(&str, &str); 8] = [
     ("", "xinput1_4.dll"),
     ("", "vise_core.dll"),
     ("", "ViceHook.dll"),
@@ -29,6 +29,8 @@ const FILES: [(&str, &str); 7] = [
     ("plugins", "vise-luau.asi"),
     ("plugins", "vise-menu.asi"),
     ("plugins", "vise-vfs.asi"),
+    // New in 1.2.5: `vise-vfs.asi` loads it to merge tables that several mods change.
+    ("plugins", "vise_table_merge.dll"),
 ];
 /// Not wanted: its sample trainer (F4-F11 and Page Up/Down quick actions: F10 teleported to the waypoint) and the
 /// reminder (a log line a second).

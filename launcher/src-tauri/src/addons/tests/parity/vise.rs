@@ -85,6 +85,7 @@ const BUNDLE: Files = &[
     ("B/vise.ini", "[vise]\nenable_overlay = false\nlog = info\n"),
     ("B/plugins/vise-menu.asi", "menu 9"),
     ("B/plugins/vise-luau.asi", "luau 9"),
+    ("B/plugins/vise_table_merge.dll", "helper 9"),
     ("B/plugins/vise-mnk.asi", "keyboard"),
     ("B/plugins/locales/de.json", "theirs"),
     ("B/plugins/locales/fr.json", "theirs"),
