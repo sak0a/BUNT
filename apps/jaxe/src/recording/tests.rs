@@ -17,6 +17,7 @@ fn frame(frames: &mut Frames, from: u64, run: u64, jobs: &[(u32, u64, u64)]) {
             apart: None,
             sent: 0,
             pages: [0; 2],
+            copies: Copies::default(),
         });
     }
     frames.run = run;
@@ -50,6 +51,7 @@ fn a_frame_is_from_one_call_for_all_phases_to_the_next() {
         apart: None,
         sent: 0,
         pages: [0; 2],
+        copies: Copies::default(),
     });
     frames.begins(30_200);
     assert_eq!((frames.number, frames.sums.len(), frames.jobs.len(), frames.late), (5, 3, 0, 1));
@@ -111,6 +113,7 @@ fn the_share_that_needs_no_second_context_is_told_with_what_does_not_fit() {
         apart: beside.map(|_| false),
         sent,
         pages: [0; 2],
+        copies: Copies::default(),
     };
     frames.begins(0);
     // (In the order they were taken. The last that needs one is taken at 4 ms, and only then is it the turn of 2.)
@@ -268,6 +271,7 @@ fn a_late_job_was_queued_late_or_taken_late_or_stood() {
         apart: None,
         sent: 0,
         pages: [0; 2],
+        copies: Copies::default(),
     };
     frames.begins(1_000);
     frames.batches = vec![
@@ -348,6 +352,7 @@ fn a_job_that_no_phase_let_go_on_is_told_so() {
             apart: None,
             sent: 0,
             pages: [0; 2],
+            copies: Copies::default(),
         };
         frames.recorded(job(3, 0, if n < 2 { 1_950 } else { 1_600 }, false));
         frames.recorded(job(78, 2_000, 3_000, true));
@@ -378,6 +383,7 @@ fn the_pages_left_for_all_are_told_for_the_usual_and_the_worst_frame() {
             apart: None,
             sent: 0,
             pages: [20 + n as u8, n as u8],
+            copies: Copies::default(),
         });
         frames.pages = queue::Pages { fewest, most: 44, ..Default::default() };
         frames.close(begin + 10_000);
@@ -390,4 +396,42 @@ fn the_pages_left_for_all_are_told_for_the_usual_and_the_worst_frame() {
                 One job had 21 pages at its end, 1 of them of those, in the highest 22 and 2"),
         "{lines:?}"
     );
+/// What the title's copies of views cost goes to the phase they were made in, and to the frames of the report.
+#[test]
+fn copies_of_views_and_their_waits_are_told_by_phase() {
+    let mut frames = Frames::default();
+    let job = |frame, phase, begin: u64, copies| Job {
+        frame,
+        phase: Some(phase),
+        taken: Some(begin),
+        from: None,
+        begin,
+        done: begin + 1_000,
+        end: begin + 1_000,
+        beside: None,
+        sent: 0,
+        copies,
+        apart: None,
+        pages: [0; 2],
+    };
+    for n in 0..4u64 {
+        let begin = 1_000 + n * 10_000;
+        let frame = frames.begins(begin);
+        // 1,600 calls of 0.2 us with 10 waits of 30 us in all, 480 of them without one, and a phase with none.
+        frames.recorded(job(frame, 1, begin, Copies::of(1_600, 0.2, 10, 30.0)));
+        frames.recorded(job(frame, 11, begin, Copies::of(480, 0.2, 0, 0.0)));
+        frames.recorded(job(frame, 3, begin, Copies::default()));
+    }
+    frames.begins(60_000);
+    let lines = frames.report(EACH + 60_000, None, |p| format!("p{p}"));
+    let line = |what: &str| lines.iter().find(|l| l.contains(what)).unwrap_or_else(|| panic!("{what}: {lines:?}"));
+    let whole = line("copies of single views, a frame");
+    // (The clock is looked at as the test goes, so a figure may be off in its last place.)
+    assert!(whole.contains(": 2080 in the phases, 0.4"), "{whole}");
+    let by = line("those copies by phase");
+    let of = by.rsplit(": ").next().unwrap();
+    let parts: Vec<&str> = of.split("; ").collect();
+    assert!(parts.len() == 2 && parts[0].starts_with("p1 0.") && parts[1].starts_with("p11 0."), "{by}");
+    assert!(parts[0].contains("(1600), 0.03") && parts[0].contains("(10.0), 0.000 (0.0)"), "{by}");
+    assert!(parts[1].ends_with("(480), 0.000 (0.0), 0.000 (0.0)"), "{by}");
 }

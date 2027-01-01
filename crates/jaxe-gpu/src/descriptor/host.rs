@@ -124,6 +124,8 @@ pub(crate) enum By {
     /// The title's write of the slot's record (a device call that makes or
     /// copies a view), on the thread that writes.
     Write,
+    /// As [`By::Write`], for a copy of one view ([`super::copies`]).
+    Copied,
     /// A draw that reads the slot through a table.
     Draw,
     /// The heap pass is already collecting this slot and its backing.
@@ -1499,7 +1501,7 @@ impl HostHeap {
     /// then: the decision and the null are one step to every making.
     pub(crate) fn unmake_shown(&self, index: u32, handle: u64, texture: &ID3D12Resource) -> bool {
         use windows::core::Interface;
-        let mut made = self.made.lock().unwrap_or_else(|e| e.into_inner());
+        let mut made = super::copies::lock(&self.made, super::copies::Lock::Slots, super::copies::Who::Others);
         let shows = self.kept.get(index as usize).is_some_and(|k| {
             k.lock()
                 .unwrap_or_else(|e| e.into_inner())
@@ -1531,6 +1533,15 @@ impl HostHeap {
         true
     }
 
+    /// The key of the record slot `index` was last made from, asked without
+    /// the lock over `made`: 0 also while the slot is being made. Who reads a
+    /// key here finds the slot as the making of that record left it, or later.
+    pub(super) fn made_of(&self, index: u32) -> Option<u64> {
+        self.made_fast
+            .get(index as usize)
+            .map(|key| key.load(std::sync::atomic::Ordering::Acquire))
+    }
+
     /// Whether title slot `index` holds a host resource for what it shows.
     pub(crate) fn keeps(&self, index: u32) -> bool {
         self.kept
@@ -1549,7 +1560,7 @@ impl HostHeap {
                 #[cfg(feature = "diagnostics")]
                 super::RECORDS[super::EVENT_WRITES_WAITED]
                     .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-                self.made.lock().unwrap_or_else(|e| e.into_inner())
+                super::copies::lock_taken(&self.made, super::copies::Lock::Slots, super::copies::Who::Others)
             }
         };
         f()
@@ -2239,7 +2250,7 @@ impl HostHeap {
             }
         }
         #[cfg(not(feature = "diagnostics"))]
-        let made = self.made.lock().unwrap_or_else(|e| e.into_inner());
+        let made = super::copies::lock(&self.made, super::copies::Lock::Slots, by.into());
         // For a draw, the wait is timed only when another thread holds
         // the lock.
         #[cfg(feature = "diagnostics")]
@@ -2309,7 +2320,9 @@ impl HostHeap {
         let [tag, i, generation] = super::read_record::<3>(handle);
         // Generations start at 1, so a made slot's key is never 0.
         let key = u64::from(generation) << 32 | u64::from(i);
-        let view = (tag == VIEW_TAG).then(|| view_at(i, generation)).flatten();
+        let view = (tag == VIEW_TAG)
+            .then(|| super::view_for(i, generation, by.into()))
+            .flatten();
         if view.is_none()
             && jaxe_shader::emit::host_is_amd_vendor()
             && crate::slotfree::waits(handle)
@@ -2636,7 +2649,7 @@ impl HostHeap {
             // A shader view the title placed at an object's memory, made
             // at its write.
             #[cfg(feature = "diagnostics")]
-            if by == By::Write
+            if matches!(by, By::Write | By::Copied)
                 && !event
                 && matches!(&view, View::Placed(false, resource, _) if resource[0] != 1)
             {

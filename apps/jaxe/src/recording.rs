@@ -11,6 +11,7 @@
 //!   the longest in two halves. (That a job takes no longer beside more threads is assumed.) And how much of them
 //!   a sixth thread could take while the title keeps its compute queues ([`six`]). Then where the threads' time
 //!   went that they did not record in, and of the longest phases when each was queued, taken and begun ([`queue`]).
+//!   And what the title's copies of single views cost, and the waits for the locks they take ([`copied`]).
 //! - `JAXE_RECORD_DELAY=<phase>:<us>`, `run:<us>` or `all:<percent>` slows that phase, the render thread ahead of
 //!   the phases, or every phase by a part of its own time, for 64 frames of 128, and says how much of it shows in
 //!   the frame: near all of it, and time taken off there is won. Near none, and it is not, however long the job is.
@@ -25,6 +26,8 @@ use std::cell::Cell;
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Mutex, OnceLock};
 use std::time::Instant;
+
+use jaxe_gpu::descriptor::copies::{self, Copies, Lock, Who};
 
 /// Frames of one turn of [`What`], and those left out at its begin: what was begun before is still under way.
 const TURN: u64 = 64;
@@ -111,6 +114,8 @@ struct Job {
     sent: u32,
     /// The title's pages it had at its end, and those of them that are kept for no job.
     pages: [u8; 2],
+    /// The title's copies of views in it. As counted so far until it ends.
+    copies: Copies,
 }
 
 impl Job {
@@ -187,6 +192,7 @@ struct Phase {
     unknown: bool,
     wrong: bool,
     came: Came,
+    copies: Copies,
 }
 
 /// How the jobs of one phase came to their threads, over those of which that is known.
@@ -228,6 +234,8 @@ struct Frames {
     turn: Vec<u64>,
     turns: [Vec<u64>; 2],
     said: u64,
+    /// What all threads had copied by the last report.
+    copied: Copies,
 }
 
 /// How long `threads` need for `jobs`, each taken in its turn by the first that is free.
@@ -361,12 +369,14 @@ impl Frames {
                     unknown: false,
                     wrong: false,
                     came: Came::default(),
+                    copies: Copies::default(),
                 });
                 self.phases.len() - 1
             });
             let p = &mut self.phases[at];
             p.jobs += 1;
             p.us += job.end - job.begin;
+            p.copies += job.copies;
             p.after += job.begin.saturating_sub(begin);
             p.last += u64::from(Some(i) == last);
             p.unknown |= job.beside.is_none();
@@ -505,6 +515,8 @@ impl Frames {
         ));
         out.extend(came(&sums, &phases, &name));
         out.extend(contexts::says());
+        let all = copies::all();
+        out.extend(copied(&phases, all - std::mem::replace(&mut self.copied, all), frames, &name));
         if let (Some(what), [without, with]) = (what, &self.turns)
             && !with.is_empty()
         {
@@ -607,6 +619,62 @@ fn came(sums: &[Sum], phases: &[Phase], name: impl Fn(u32) -> String) -> Vec<Str
     out
 }
 
+/// What the title's copies of single views cost in `frames` frames: in `phases`, and by `all` threads.
+fn copied(phases: &[Phase], all: Copies, frames: f64, name: impl Fn(u32) -> String) -> Vec<String> {
+    let mut within = Copies::default();
+    phases.iter().for_each(|p| within += p.copies);
+    if within.calls() == 0 && all.calls() == 0 {
+        return Vec::new();
+    }
+    let (calls, ms) = (|c: &Copies| c.calls() as f64 / frames, |c: &Copies| c.us() / 1e3 / frames);
+    let waits = |c: &Copies, lock: Lock, who: &[Who]| {
+        let sum = who.iter().map(|who| c.waited(lock, *who)).fold((0, 0.0), |a, b| (a.0 + b.0, a.1 + b.1));
+        format!("{:.3} ({:.1})", sum.1 / 1e3 / frames, sum.0 as f64 / frames)
+    };
+    let [shown, left] = all.there();
+    let mut out = vec![
+        format!(
+            "the title's copies of single views, a frame: {:.0} in the phases, {:.2} ms of their threads, and {:.0} on all threads, \
+             {:.2} ms, by one call in {} timed. Of as many looked at {:.0} % found the \
+             record there and shown, {:.0} % there and left for a bind or its texture",
+            calls(&within), ms(&within), calls(&all), ms(&all), copies::EACH, shown, left,
+        ),
+        format!(
+            "waits for the one lock over a view heap's slots, ms a frame on all threads (waits): {} by those copies, {} by binds, {} by \
+             others. For the lock over the table of views: {} by those copies, {} by all others",
+            waits(&all, Lock::Slots, &[Who::Copies]),
+            waits(&all, Lock::Slots, &[Who::Draws]),
+            waits(&all, Lock::Slots, &[Who::Others]),
+            waits(&all, Lock::Views, &[Who::Copies]),
+            waits(&all, Lock::Views, &[Who::Draws, Who::Others]),
+        ),
+    ];
+    // (By what both take of the phase: a phase that only waits is as much in question.)
+    let of = |p: &Phase| {
+        let every = [Who::Copies, Who::Draws, Who::Others];
+        let waited = |lock| every.iter().map(|w| p.copies.waited(lock, *w).1).sum::<f64>();
+        p.copies.us() + waited(Lock::Slots) + waited(Lock::Views)
+    };
+    let mut most: Vec<&Phase> = phases.iter().filter(|p| of(p) > 0.0).collect();
+    most.sort_by(|a, b| of(b).total_cmp(&of(a)));
+    let most = most.into_iter().take(NAMED).map(|p| {
+        format!(
+            "{} {:.3} ({:.0}), {}, {}",
+            p.phase.map_or("no phase".into(), &name),
+            ms(&p.copies),
+            calls(&p.copies),
+            waits(&p.copies, Lock::Slots, &[Who::Copies]),
+            waits(&p.copies, Lock::Slots, &[Who::Draws, Who::Others]),
+        )
+    });
+    out.push(format!(
+        "those copies by phase, ms a frame (calls), then the waits for the slots' lock in them and in the phase's other work, ms \
+         (waits): {}",
+        most.collect::<Vec<_>>().join("; ")
+    ));
+    out
+}
+
 static FRAMES: Mutex<Option<Frames>> = Mutex::new(None);
 /// The number of the frame there is.
 static FRAME: AtomicU64 = AtomicU64::new(0);
@@ -668,6 +736,7 @@ fn job(taken: Option<u64>) {
         apart: None,
         sent,
         pages: [0; 2],
+        copies: copies::so_far(),
     }));
 }
 
@@ -749,7 +818,8 @@ impl Drop for At {
             let (begin, done) =
                 if job.phase.is_some() { (job.begin, job.done) } else { (job.taken.unwrap_or(end), end) };
             let sent = jaxe_gpu::titlewaits::beside_so_far().wrapping_sub(job.sent);
-            frames(|f| f.recorded(Job { begin, done, end, sent, ..job }));
+            let copies = copies::so_far() - job.copies;
+            frames(|f| f.recorded(Job { begin, done, end, sent, copies, ..job }));
         }
     }
 }
@@ -770,6 +840,7 @@ pub fn install(hash: &str, base: usize) {
     if !wanted() {
         return;
     }
+    copies::count();
     tracing::info!(delay = ?asked().delay, "recording: the title's render phases are timed (JAXE_RECORD_TIMES, JAXE_RECORD_DELAY)");
     if let Some(phases) = jaxe_game::hooks::hooks(hash).and_then(|h| h.render_phases) {
         let _ = TITLE.set((base, phases.beside));
