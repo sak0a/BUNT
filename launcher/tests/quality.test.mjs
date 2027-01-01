@@ -5,6 +5,7 @@ import { AUTO, isOwn, levelChanges, levels, pickOf, quality, standing, stepOf, t
 import { defaults, rows, schema } from "../src/state/schema.ts";
 import { isConsole, picked, withoutStar } from "../src/state/values.ts";
 import { preview } from "../src/areas/launch/preview.ts";
+import { wholeText } from "../src/areas/quality/texts.ts";
 import placed from "../schema/window.json" with { type: "json" };
 import source from "../schema/settings.json" with { type: "json" };
 
@@ -110,6 +111,17 @@ test("a row that the card keeps down says so", () => {
   assert.equal(standing(byKey.get("D_rt_dynamic_shadows"), dark).why, "quality.why.noRays");
   const old = world({ Quality: "Ultra" }, { engine: { old: true } });
   assert.equal(standing(byKey.get("D_reflection_quality"), old).why, "quality.why.oldEngine");
+});
+
+test("the card says first that a level is whole, or how much of it is the player's own", () => {
+  const say = (values, facts) => wholeText(quality(world(values, facts)));
+  assert.equal(say({}), "Auto, everything set");
+  assert.equal(say({ Quality: "High" }), "High, everything set");
+  // What waits for a look on a PC is no fault of this one.
+  assert.equal(say({ Quality: "Ultra" }), "Ultra, everything set");
+  assert.equal(say({ Quality: "Ultra" }, { engine: { old: true } }), "Ultra, as far as it goes here");
+  assert.equal(say({ Quality: "High", D_lod_scale: "0.5" }), "High, 1 row of your own");
+  assert.equal(say({ Quality: "High", D_lod_scale: "0.5", DrawDistance: "75%" }), "High, 2 rows of your own");
 });
 
 test("a choice has the sign of the console where the console has that value, once in a row", () => {

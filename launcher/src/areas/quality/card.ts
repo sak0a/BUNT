@@ -11,7 +11,7 @@ import type { View } from "../../pages/row.ts";
 import { t } from "../../state/i18n.ts";
 import { AUTO, levelChanges, levels, quality, tableRows, type Quality, type Standing } from "../../state/quality.ts";
 import { schema } from "../../state/schema.ts";
-import { capital, rowValue, shortName } from "./texts.ts";
+import { capital, rowValue, shortName, wholeText } from "./texts.ts";
 
 const choices = [AUTO, ...levels];
 const TOP = levels.at(-1)!;
@@ -124,7 +124,6 @@ export function qualityCard(app: App, where: "page" | "play" = "page"): View {
   const card = h("p", { class: "quality-card" });
   const name = h("strong", { class: "quality-now" });
   const count = h("span", { class: "quality-count" });
-  const notes = h("span", { class: "quality-notes" });
   const line = h("p", { class: "quality-line" });
   const bars = meter(app);
   const lower = h("div", { class: "quality-lower" });
@@ -146,7 +145,7 @@ export function qualityCard(app: App, where: "page" | "play" = "page"): View {
       "section",
       { class: "section quality", attrs: { "data-where": where } },
       h("div", { class: "play-head" }, h("h2", { class: "eyebrow", attrs: { id: title } }, t("quality.title")), card),
-      h("div", { class: "card quality-panel" }, picker, h("div", { class: "quality-state" }, h("div", { class: "quality-head" }, name, count, notes, h("span", { class: "quality-actions" }, ...backs.values(), up)), bars.element, line, lower, held)),
+      h("div", { class: "card quality-panel" }, picker, h("div", { class: "quality-state" }, h("div", { class: "quality-head" }, name, count, h("span", { class: "quality-actions" }, ...backs.values(), up)), bars.element, line, lower, held)),
     ),
     sync() {
       const world = app.world();
@@ -163,13 +162,11 @@ export function qualityCard(app: App, where: "page" | "play" = "page"): View {
       const all = now.rows.length;
       const under = now.rows.filter(({ step, last }) => step < last);
       const level = t(`quality.${now.level}`);
-      name.textContent = now.own.length ? `${t("quality.custom")} (${level})` : level;
-      count.textContent = now.top === all ? t("quality.meterAll", all) : t("quality.meter", now.top, all);
-      notes.textContent = [
-        now.closest && t("quality.closest", t(`quality.${now.closest}`)),
-        now.own.length > 0 && t(now.own.length === 1 ? "quality.ownOne" : "quality.ownMany", now.own.length),
-      ].filter(Boolean).join(" · ");
-      bars.sync(now, `${name.textContent}. ${count.textContent}. ${notes.textContent}`);
+      const said = wholeText(now);
+      if (name.textContent !== said) name.replaceChildren(...(now.own.length ? [] : [icon("E73E", 16)]), said);
+      name.classList.toggle("whole", now.own.length === 0);
+      count.textContent = [now.closest && t("quality.closest", t(`quality.${now.closest}`)), now.top === all ? t("quality.meterAll", all) : t("quality.meter", all - now.top, all)].filter(Boolean).join(" · ");
+      bars.sync(now, `${said}. ${count.textContent}`);
 
       const heavy = world.facts.playProfile?.low && levels.indexOf(now.level) >= levels.indexOf("High");
       line.textContent = heavy ? t("quality.line.memory", level) : `${now.own.length ? t("quality.line.Custom", level) : t(`quality.line.${now.level}`)} ${t("quality.unchanged")}`;

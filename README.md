@@ -275,7 +275,7 @@ Use **Controls → Export Bindings** to create a portable `.ini` file. With the 
 | **Auto** | The default: BUNT picks for your PC, and says which level that comes closest to |
 | **Low**, **Medium** | Cards with little memory, and cards with about 8 GB |
 | **High** | In every setting at least the picture of the Xbox Series X |
-| **Ultra** | Every setting as high as it goes |
+| **Ultra** | Every setting as high as it goes, apart from steps nobody has looked at on a PC yet |
 
 A level sets textures, distances, shadows, reflections, ray tracing and effects. It never changes resolution, upscaler, frame rate or frame generation. The bars under the levels show how far each setting goes, and below them stands what is lower than its maximum. Change a setting yourself and the level becomes **Custom**. **Back to High** takes your changes back. A small console marks the value the Xbox Series X uses.
 

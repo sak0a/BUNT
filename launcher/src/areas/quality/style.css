@@ -144,16 +144,18 @@
 }
 
 .quality-now {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s6);
   font: var(--heading-weight) var(--h15)/1.3 var(--display);
 }
 
-.quality-count {
-  color: var(--accent);
-  font-size: var(--f13);
-  font-weight: var(--strong);
+.quality-now .icon {
+  flex: none;
+  color: var(--good);
 }
 
-.quality-notes {
+.quality-count {
   color: var(--muted);
   font-size: var(--f12-5);
 }
