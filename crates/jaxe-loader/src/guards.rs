@@ -16,6 +16,7 @@ mod detail_points;
 mod first_level;
 mod frame_pools;
 mod gone_children;
+mod gone_junctions;
 mod gone_parts;
 mod leg_ik;
 mod missing_parts;
@@ -128,7 +129,7 @@ struct Guard {
     install: unsafe fn(Image) -> Result<(), String>,
 }
 
-const GUARDS: [Guard; 15] = [
+const GUARDS: [Guard; 16] = [
     Guard {
         switch: frame_pools::SWITCH,
         does: "a thread that asks a frame pool for memory before it is set up waits for it",
@@ -203,6 +204,11 @@ const GUARDS: [Guard; 15] = [
         switch: gone_parts::SWITCH,
         does: "a part of an object that is gone is passed over",
         install: gone_parts::install,
+    },
+    Guard {
+        switch: gone_junctions::SWITCH,
+        does: "a vehicle whose road junction is gone drives on without it",
+        install: gone_junctions::install,
     },
 ];
 
@@ -323,6 +329,7 @@ pub(crate) unsafe fn answered(info: *mut EXCEPTION_POINTERS) -> bool {
                 || missing_parts::answered(record, context)
                 || gone_children::answered(record, context)
                 || gone_parts::answered(record, context)
+                || gone_junctions::answered(record, context)
         }
         _ => false,
     };
