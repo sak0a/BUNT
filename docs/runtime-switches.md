@@ -377,7 +377,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_KEY_SOURCES_DUMP` | [key_sources.rs](../crates/jaxe-shader/src/key_sources.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs) |
 | `JAXE_KEY_STICK_MENU` | [native_mouse.rs](../crates/jaxe-hle/src/modules/gameinput/native_mouse.rs) |
 | `JAXE_KILLS_GO_ON` | [host.rs](../crates/jaxe-gpu/src/host.rs), [mod.rs](../crates/jaxe-shader/src/emit/mod.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs), [tinted_glass.rs](../crates/jaxe-shader/tests/tinted_glass.rs), [jaxe.ps1](../release/jaxe.ps1) |
-| `JAXE_KNOWN_DRAWN_FIRST` | [drawn.rs](../crates/jaxe-gpu/src/pipeline/known/drawn.rs), [tests.rs](../crates/jaxe-gpu/src/pipeline/known/drawn/tests.rs) |
+| `JAXE_KNOWN_DRAWN_FIRST` | [drawn.rs](../crates/jaxe-gpu/src/pipeline/known/drawn.rs), [tests.rs](../crates/jaxe-gpu/src/pipeline/known/drawn/tests.rs), [startup_tests.rs](../crates/jaxe-gpu/src/pipeline/make/startup_tests.rs) |
 | `JAXE_KNOWN_VARIANTS` | [known.rs](../crates/jaxe-gpu/src/pipeline/known.rs), [tests.rs](../crates/jaxe-gpu/src/pipeline/make/extra/tests.rs) |
 | `JAXE_L3_BURST` | [placement.rs](../crates/jaxe-hle/src/modules/placement.rs) |
 | `JAXE_L3_RENDER_CORE` | [placement.rs](../crates/jaxe-hle/src/modules/placement.rs) |
@@ -778,7 +778,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_TEST_CURSOR_CHILD` | [lifecycle.rs](../crates/jaxe-hle/src/modules/lifecycle.rs) |
 | `JAXE_TEST_DEPTH_CHILD` | [depth_tests.rs](../crates/jaxe-gpu/src/pipeline/host/depth_tests.rs) |
 | `JAXE_TEST_DISPLAY_CHILD` | [menu.rs](../crates/jaxe-hle/src/settings/menu.rs) |
-| `JAXE_TEST_DRAWN_HERE` | [tests.rs](../crates/jaxe-gpu/src/pipeline/known/drawn/tests.rs) |
+| `JAXE_TEST_DRAWN_HERE` | [tests.rs](../crates/jaxe-gpu/src/pipeline/known/drawn/tests.rs), [startup_tests.rs](../crates/jaxe-gpu/src/pipeline/make/startup_tests.rs) |
 | `JAXE_TEST_DROPPED_CHILD` | [draw.rs](../crates/jaxe-gpu/src/draw.rs) |
 | `JAXE_TEST_EXPECT_INDIRECT` | [host.rs](../crates/jaxe-gpu/src/pipeline/host.rs) |
 | `JAXE_TEST_EXPECT_WORLD` | [host.rs](../crates/jaxe-gpu/src/pipeline/host.rs) |

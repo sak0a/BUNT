@@ -398,6 +398,8 @@ pub(crate) struct Pending {
     refill: AtomicBool,
     /// The title created it, and not only a list ([`created`]).
     created: AtomicBool,
+    /// How often it is in the queue as one the title is kept for ([`kept_for`]).
+    kept_for: AtomicU8,
     /// How the host made it last ([`Pending::built`]).
     built: AtomicU8,
     /// What that took and in which phases, of one a draw or dispatch asked for.
@@ -463,6 +465,7 @@ impl Pending {
             ahead: AtomicBool::new(false),
             refill: AtomicBool::new(false),
             created: AtomicBool::new(false),
+            kept_for: AtomicU8::new(0),
             built: AtomicU8::new(0),
             took: OnceLock::new(),
             quad: false,
@@ -507,6 +510,7 @@ impl Pending {
             ahead: AtomicBool::new(false),
             refill: AtomicBool::new(false),
             created: AtomicBool::new(false),
+            kept_for: AtomicU8::new(0),
             built: AtomicU8::new(0),
             took: OnceLock::new(),
         }
@@ -1806,6 +1810,11 @@ fn queue(p: &Arc<Pending>) -> bool {
             p.lazy.store(true, Ordering::Relaxed);
         }
     }
+    // At a first start every one counts as used. Those the title is not known to use wait until
+    // the others are made, and are then made for their blob alone.
+    if p.computes() && known_are_enough() && !kept_for(p) {
+        p.lazy.store(true, Ordering::Relaxed);
+    }
     // Once an opening scene has been recorded, compute PSOs not used in the opening (or measured
     // slow) are made only for their blob ([`Pending::lazy`]): with it on disk not at all, so they
     // never occupy RAM until dispatched. Without one (an update that changed the translation, a
@@ -2389,11 +2398,15 @@ struct MenuDrain {
 
 impl MenuDrain {
     fn settled(&mut self, elapsed: Duration, batch: Batch) -> bool {
-        if !batch.active.complete() {
+        self.settled_at(elapsed, kept_progress(batch).active.complete(), batch.active.total)
+    }
+
+    /// `complete`: what the title is kept for is made. `total`: all it has created so far.
+    fn settled_at(&mut self, elapsed: Duration, complete: bool, total: u64) -> bool {
+        if !complete {
             self.empty = None;
             return false;
         }
-        let total = batch.active.total;
         let (last, since) = *self.empty.get_or_insert((total, elapsed));
         if last != total {
             self.empty = Some((total, elapsed));
@@ -2434,6 +2447,9 @@ pub fn wait_until_all_made() {
     let mut moved = (preload_progress(), Instant::now());
     let hard_cap = hold_limit();
     while WAITING.load(Ordering::Relaxed) > 0 || translations_pending() {
+        if known_are_enough() && kept_progress(current_progress(0)).active.complete() {
+            break;
+        }
         std::thread::sleep(Duration::from_millis(50));
         let progress = preload_progress();
         if progress != moved.0 {
@@ -2557,7 +2573,47 @@ fn preload_progress() -> (u64, u64) {
 
 static TRANSLATED: AtomicU64 = AtomicU64::new(0);
 
+/// Of those, the ones the title is kept at its menu and behind its loading screen for
+/// where it does not wait for all ([`known_are_enough`]): made, and all. And the compute ones
+/// of them that are not made yet.
+static KEPT_FOR: [AtomicU64; 2] = [const { AtomicU64::new(0) }; 2];
+static KEPT_COMPUTES: AtomicU64 = AtomicU64::new(0);
+
+/// Whether `p` is one of those: one this PC has used, or that the title is known to use.
+/// They are made ahead of the others.
+fn kept_for(p: &Pending) -> bool {
+    use super::known::drawn;
+    static HERE: OnceLock<HashSet<String>> = OnceLock::new();
+    drawn::enough()
+        && !(p.computes() && p.lazy.load(Ordering::Relaxed))
+        && (drawn::listed(&p.key) || HERE.get_or_init(super::created::used).contains(&p.key))
+}
+
+/// Whether the title waits for those alone. A benchmark and the offline preparation
+/// wait for all.
+fn known_are_enough() -> bool {
+    super::known::drawn::enough() && !strict_start() && !PREWARMING.load(Ordering::Relaxed)
+}
+
+/// What the title is kept for, where that is not all of `batch` ([`current_progress`]).
+fn kept_progress(batch: Batch) -> Batch {
+    if !known_are_enough() {
+        return batch;
+    }
+    let made = KEPT_FOR[0].load(Ordering::Acquire);
+    Batch::new(
+        LISTED_QUEUED.load(Ordering::Acquire),
+        (TRANSLATED.load(Ordering::Relaxed), TRANSLATION_TOTAL.load(Ordering::Relaxed)),
+        (made, KEPT_FOR[1].load(Ordering::Acquire).max(made)),
+    )
+}
+
 fn count_new(p: &Pending) {
+    if kept_for(p) {
+        p.kept_for.fetch_add(1, Ordering::Relaxed);
+        KEPT_COMPUTES.fetch_add(u64::from(p.computes()), Ordering::Relaxed);
+        KEPT_FOR[1].fetch_add(1, Ordering::Release);
+    }
     if p.computes() {
         COMPUTE_PENDING.fetch_add(1, Ordering::Relaxed);
     }
@@ -2567,6 +2623,11 @@ fn count_new(p: &Pending) {
 
 /// One left the queue made.
 fn finished(p: &Pending) {
+    let less = |n: u8| n.checked_sub(1);
+    if p.kept_for.fetch_update(Ordering::Relaxed, Ordering::Relaxed, less).is_ok() {
+        KEPT_FOR[0].fetch_add(1, Ordering::Release);
+        KEPT_COMPUTES.fetch_sub(u64::from(p.computes()), Ordering::Relaxed);
+    }
     if p.computes() {
         COMPUTE_PENDING.fetch_sub(1, Ordering::Relaxed);
     }
@@ -2591,6 +2652,7 @@ fn progress() {
         let mut eta = Estimate::default();
         let hard_cap = hold_limit();
         let mut drain = MenuDrain::default();
+        let mut of_kept = false;
         let mut shown = None;
         let mut stuck = (preload_progress(), Instant::now());
         let mut recorded = false;
@@ -2641,6 +2703,7 @@ fn progress() {
                         made_without = super::blobs::MADE.load(Ordering::Relaxed),
                         skipped_on_disk = super::blobs::PASSED_OVER.load(Ordering::Relaxed),
                         speculative_original_compute = ORIGINAL_COMPUTES.load(Ordering::Relaxed),
+                        left_for_play = waiting(),
                         "pipelines: startup preparation complete, the title gets its input"
                     );
                 } else if !strict_start() && (elapsed >= hard_cap || stalled) {
@@ -2657,8 +2720,16 @@ fn progress() {
                 }
             }
             let hold = holding_input();
+            let all_made = p.complete();
+            // While the title is kept, what it is kept for.
+            let kept = known_are_enough() && (hold || AT_PHASES.load(Ordering::Relaxed));
+            if std::mem::replace(&mut of_kept, kept) != kept {
+                eta = Estimate::default();
+            }
+            let batch = if kept { kept_progress(batch) } else { batch };
+            let p = batch.active;
             if !hold && (p.complete() || p.total < SHOWN_FROM) {
-                if p.complete() {
+                if all_made {
                     batch_from += made;
                 }
                 if shown.take().is_some() {
@@ -2667,11 +2738,19 @@ fn progress() {
                 }
                 continue;
             }
-            let remaining = eta.remaining(began.elapsed(), p, COMPUTE_PENDING.load(Ordering::Relaxed));
-            let display = (batch, remaining);
-            if shown.as_ref() != Some(&display) {
-                crate::overlay::show_at_top(progress_panel(batch, display.1.as_deref()));
-                shown = Some(display);
+            if known_are_enough() && !kept {
+                // What is left is made behind play for a long time and holds nobody up.
+                if shown.take().is_some() {
+                    crate::overlay::hide_top();
+                }
+            } else {
+                let computes = if kept { &KEPT_COMPUTES } else { &COMPUTE_PENDING };
+                let remaining = eta.remaining(began.elapsed(), p, computes.load(Ordering::Relaxed));
+                let display = (batch, remaining);
+                if shown.as_ref() != Some(&display) {
+                    crate::overlay::show_at_top(progress_panel(batch, display.1.as_deref()));
+                    shown = Some(display);
+                }
             }
             // The driver's own compile of a pipeline, said every 10 s while
             // they are being made: the count, the total and the longest, by
@@ -2815,7 +2894,8 @@ struct Queue {
     /// simulation's) are ready before the first frame that needs them.
     compute_queued: VecDeque<Arc<Pending>>,
     /// The graphics ones the title is known to draw, on a PC that has drawn none yet
-    /// (`super::known::drawn`): made before the others.
+    /// (`super::known::drawn`), or that the title is kept for ([`kept_for`]): made before
+    /// the others.
     known: VecDeque<Arc<Pending>>,
     queued: VecDeque<Arc<Pending>>,
     /// Deferred (`!was_used`) compute pipelines warmed for the driver's cache
@@ -2916,7 +2996,7 @@ impl Queue {
             } else {
                 self.compute_queued.push_back(p.clone());
             }
-        } else if super::known::drawn::leads(&p.key) {
+        } else if super::known::drawn::leads(&p.key) || kept_for(p) {
             self.known.push_back(p.clone());
         } else {
             self.queued.push_back(p.clone());

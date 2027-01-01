@@ -2,6 +2,20 @@ use super::*;
 use crate::pipeline::{created, make};
 use std::sync::Arc;
 
+/// What is read with `2` besides: keys too, none twice, and compute pipelines among them.
+#[test]
+fn the_other_list_is_keys_and_has_compute_pipelines() {
+    let more: HashSet<_> = MORE.lines().collect();
+    assert_eq!((more.len(), MORE.lines().count()), (2777, 2777));
+    assert!(more.iter().all(|key| key.len() == 32 && key.bytes().all(|b| b.is_ascii_hexdigit())));
+    assert!(KEYS.lines().all(|key| !more.contains(key)));
+    // By the hashes of programs that we have a replacement for.
+    let compute = |hash: &str| make::key_of(std::iter::once(("compute", hash)), None);
+    for hash in ["191ecaed66eea3b1", "6d7fe7745ab9c6d8", "c07823591d4c66c0"] {
+        assert!(more.contains(compute(hash).as_str()), "{hash}");
+    }
+}
+
 #[test]
 fn the_list_is_keys_and_nothing_else() {
     let keys: Vec<_> = KEYS.lines().collect();
@@ -29,18 +43,20 @@ fn a_new_folder_makes_the_known_ones_first_and_nothing_else_changes() {
     const SWITCH: &str = "JAXE_KNOWN_DRAWN_FIRST";
     const DRAWN: &str = "JAXE_TEST_DRAWN_HERE";
     // (No `||`: each case is a process of its own.)
-    let cases = [("0", "0"), ("1", "0"), ("1", "1")];
+    let cases = [("0", "0"), ("1", "0"), ("1", "1"), ("2", "0"), ("2", "1")];
     if cases.map(|(on, drawn)| {
         apart_with(&[(SWITCH, on), (DRAWN, drawn), ("JAXE_PRELOAD_THREADS", "1")])
-    }) == [true; 3]
+    }) == [true; 5]
     {
         return;
     }
-    let is = |name: &str| std::env::var(name).unwrap() == "1";
-    let first = is(SWITCH) && !is(DRAWN);
+    let is = |name: &str, value: &str| std::env::var(name).unwrap() == value;
+    let first = !is(SWITCH, "0") && !is(DRAWN, "1");
+    // One that no PC is known to dispatch.
+    let light_last = is(SWITCH, "2");
     let dir = std::env::temp_dir().join(format!("jaxe-known-drawn-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    if is(DRAWN) {
+    if is(DRAWN, "1") {
         std::fs::write(dir.join("drawn-pipelines.txt"), "ab".repeat(16) + "\n").unwrap();
     }
     crate::pipeline::use_pipeline_cache(dir.clone());
@@ -78,17 +94,16 @@ fn a_new_folder_makes_the_known_ones_first_and_nothing_else_changes() {
     names.insert(faded.clone(), "known 2 faded");
     let order: Vec<_> = order.iter().map(|key| names[key]).collect();
     if first {
-        assert_eq!(
-            order,
-            [
-                "light",
-                "known 1",
-                "known 2",
-                "known 2 faded",
-                "menu 1",
-                "menu 2"
-            ]
-        );
+        let graphics = ["known 1", "known 2", "known 2 faded", "menu 1", "menu 2"];
+        let expected = if light_last {
+            [&graphics[..], &["light"]].concat()
+        } else {
+            [&["light"], &graphics[..]].concat()
+        };
+        assert_eq!(order, expected);
+    } else if is(SWITCH, "2") {
+        // The title is kept for them here too. A variant waits for a draw of this PC's.
+        assert_eq!(order, ["known 1", "known 2", "menu 1", "menu 2", "light"]);
     } else {
         assert_eq!(order, ["light", "menu 1", "known 1", "menu 2", "known 2"]);
     }

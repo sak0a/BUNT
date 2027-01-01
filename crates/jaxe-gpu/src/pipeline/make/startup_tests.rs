@@ -432,6 +432,101 @@ pub(in crate::pipeline) fn order_of_work(created: impl IntoIterator<Item = Pendi
     order
 }
 
+/// The menu and the loading screen wait for what is known to be drawn and for what this PC
+/// has drawn, and not for the rest of what the title creates. By the real way in, with a worker
+/// that stands at the first of the others.
+#[test]
+fn the_title_is_kept_for_the_known_ones_alone_if_asked() {
+    use crate::host::test_card::apart_with;
+    use crate::pipeline::known::drawn;
+    const SWITCH: &str = "JAXE_KNOWN_DRAWN_FIRST";
+    const DRAWN: &str = "JAXE_TEST_DRAWN_HERE";
+    const STRICT: &str = "JAXE_STRICT_SHADERS";
+    let run = |(asked, drawn, strict): (&str, &str, &str)| {
+        apart_with(&[
+            (SWITCH, asked),
+            (DRAWN, drawn),
+            (STRICT, strict),
+            ("JAXE_PRELOAD_THREADS", "1"),
+            ("JAXE_HOLD_MAX_S", "9"),
+        ])
+    };
+    let cases = [("1", "0", "0"), ("2", "0", "0"), ("2", "1", "0"), ("2", "0", "1")];
+    if cases.map(run) == [true; 4] {
+        return;
+    }
+    let is = |name: &str, value: &str| env::var(name).unwrap() == value;
+    let alone = is(SWITCH, "2") && is(STRICT, "0");
+    let one = |stage: &'static str, name: &str| Pending::new(vec![pipeline::shader(stage, name.as_bytes())], None);
+    let dir = env::temp_dir().join(format!("jaxe-kept-for-{}", std::process::id()));
+    fs::create_dir_all(&dir).unwrap();
+    if is(DRAWN, "1") {
+        for file in ["used-pipelines.txt", "drawn-pipelines.txt"] {
+            // (A list that names a compute pipeline has the others made last.)
+            let keys = [one("pixel", "drawn here"), one("compute", "light")].map(|p| p.key + "\n");
+            fs::write(dir.join(file), keys.concat()).unwrap();
+        }
+    }
+    pipeline::use_pipeline_cache(dir.clone());
+    let known = [one("pixel", "known"), one("compute", "light")].map(|p| p.key);
+    drawn::IN_PLACE.set(known.join("\n")).unwrap();
+
+    let began = Instant::now();
+    for (stage, name) in [("compute", "light"), ("pixel", "known"), ("pixel", "drawn here")] {
+        super::created(one(stage, name));
+    }
+    until(|| LISTED_QUEUED.load(Ordering::Acquire) && waiting() == 0);
+    // The others: a worker stays at the translation of the first.
+    let (open, shut) = std::sync::mpsc::channel::<()>();
+    let other = pipeline::shader("pixel", b"only created");
+    let (entered, started) = std::sync::mpsc::channel();
+    let translated = other.clone();
+    thread::spawn(move || {
+        translated.translated.get_or_init(|| {
+            entered.send(()).unwrap();
+            let _ = shut.recv();
+            None
+        });
+    });
+    started.recv().unwrap();
+    super::created(Pending::new(vec![other], None));
+    super::created(one("pixel", "only created 2"));
+    // (With a list of its own this PC leaves out a compute pipeline it has not used.)
+    let mut others = 2;
+    if is(DRAWN, "0") {
+        super::created(one("compute", "only created 3"));
+        others += 1;
+    }
+    assert_eq!(waiting(), others);
+    assert!(holding_input());
+    // The bar counts what the title is kept for.
+    let counted = if alone { 2 + u64::from(is(DRAWN, "1")) } else { 3 + others };
+    let bar = || crate::overlay::top_words().unwrap_or_default();
+    until(|| bar().contains(&format!("/ {counted}  ")));
+    let of_all = KEPT_FOR.each_ref().map(|n| n.load(Ordering::Acquire));
+    let kept = if is(SWITCH, "2") { 2 + u64::from(is(DRAWN, "1")) } else { 0 };
+    assert_eq!(of_all, [kept; 2]);
+
+    if is(STRICT, "1") {
+        assert!(!current_progress(0).active.complete() && !known_are_enough(), "a benchmark waits for all");
+    } else {
+        until(|| !holding_input());
+        let held = began.elapsed();
+        assert_eq!(held < Duration::from_secs(8), alone, "at the menu for {held:?}");
+        assert_eq!(waiting(), others, "and the others are still to be made");
+        thread::sleep(Duration::from_millis(600));
+        assert_eq!(bar().is_empty(), alone, "behind play: {}", bar());
+    }
+    thread::scope(|scope| {
+        let title = scope.spawn(wait_until_all_made);
+        thread::sleep(Duration::from_millis(700));
+        assert_eq!(title.is_finished(), alone, "behind the loading screen");
+        drop(open);
+    });
+    until(|| waiting() == 0);
+    fs::remove_dir_all(dir).unwrap();
+}
+
 /// Whether the driver is asked to create `p`, whose blob `blob` is on disk as `name`,
 /// when a worker takes it at the start of the game.
 pub(in crate::pipeline) fn is_created(p: Pending, name: &str, blob: &'static [u8]) -> bool {

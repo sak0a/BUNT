@@ -19,6 +19,14 @@
 //! As soon as this PC has drawn something, its own lists lead, and what is known
 //! comes behind them.
 //!
+//! With `2` the title is also kept at its menu and behind its loading screen only until
+//! these and those this PC has used are made, and not for up to two minutes each for
+//! whatever comes next in the title's order. It creates 2,734 compute pipelines and uses
+//! some 1,530 of them. They are the slow ones, and all of them came first: of a preparation of
+//! 855 s on an RX 9070 XT, 221 went to 1,380 of them before any other was begun. Those not
+//! known to be used come last now. The others are made behind play as before, and a draw
+//! or dispatch that needs one asks for it ahead.
+//!
 //! The list is that of clancy-larp (GPL-3.0-or-later), commit b25a8e99: the drawn
 //! lists of seven installs merged. Of the 2,735 graphics pipelines and 505 quad mask
 //! variants in the list of another project (macko-hustler-amd, commit e06b621,
@@ -30,17 +38,32 @@ use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
 use std::time::Instant;
 
 const KEYS: &str = include_str!("../known-drawn.txt");
+/// What another four PCs drew and dispatched with besides: 1,247 graphics pipelines and
+/// 1,490 compute ones, of which [`KEYS`] has none. Of Mandy (GPL-3.0-or-later),
+/// `apps/leonida/drawn-pipelines.txt` at c0cb0a5c8. And 40 more compute ones for which we
+/// have a program of our own, so they are used with some setting. Read with [`enough`] alone.
+const MORE: &str = include_str!("../known-drawn-more.txt");
+
+/// 0 off, 1 they go first, 2 the title waits for no others besides.
+fn asked() -> u8 {
+    static ASKED: OnceLock<u8> = OnceLock::new();
+    *ASKED.get_or_init(|| {
+        let asked = std::env::var("JAXE_KNOWN_DRAWN_FIRST").unwrap_or_default();
+        match asked.trim().to_ascii_lowercase().as_str() {
+            "1" | "on" | "true" | "yes" => 1,
+            "2" => 2,
+            _ => 0,
+        }
+    })
+}
 
 pub(crate) fn on() -> bool {
-    static ON: OnceLock<bool> = OnceLock::new();
-    *ON.get_or_init(|| {
-        std::env::var("JAXE_KNOWN_DRAWN_FIRST").is_ok_and(|v| {
-            matches!(
-                v.trim().to_ascii_lowercase().as_str(),
-                "1" | "on" | "true" | "yes"
-            )
-        })
-    })
+    asked() != 0
+}
+
+/// Whether the menu and the loading screen wait for these alone (`make::kept_for`).
+pub(crate) fn enough() -> bool {
+    asked() == 2
 }
 
 #[cfg(test)]
@@ -57,7 +80,10 @@ fn text() -> &'static str {
 pub(crate) fn listed(key: &str) -> bool {
     static LISTED: OnceLock<HashSet<&'static str>> = OnceLock::new();
     LISTED
-        .get_or_init(|| text().lines().collect())
+        .get_or_init(|| {
+            let more = if enough() { MORE } else { "" };
+            text().lines().chain(more.lines()).collect()
+        })
         .contains(key)
 }
 

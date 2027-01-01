@@ -294,6 +294,16 @@ pub(crate) fn hide_top_if(number: u64) {
     }
 }
 
+/// The words of the panel shown at the top.
+#[cfg(test)]
+pub(crate) fn top_words() -> Option<String> {
+    let slot = &SLOTS[Place::Top as usize];
+    let panel = slot.panel.lock().unwrap_or_else(|e| e.into_inner());
+    let (_, panel) = panel.as_ref().filter(|_| slot.shown.load(Ordering::Relaxed))?;
+    let spans = panel.rows.iter().flat_map(|row| &row.spans);
+    Some(spans.map(|span| span.text.as_str()).collect::<Vec<_>>().join(" "))
+}
+
 pub(crate) fn notice(text: &str) -> u64 {
     show_at_top_numbered(notice_panel(text))
 }
