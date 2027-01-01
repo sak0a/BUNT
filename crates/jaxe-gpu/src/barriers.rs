@@ -4219,6 +4219,17 @@ mod tests {
                 assert_eq!(r.only_follows, (call[0] == other).then_some(call));
             }
         }
+        // What the game had on an RX 9070 XT where the light fell: writes that wait for writes, of a shader and of depths.
+        for (stage, access) in [(SHADER, ACCESS_UNORDERED_ACCESS), (SYNC_DEPTH_STENCIL, ACCESS_DEPTH_STENCIL_WRITE)] {
+            let ahead = Global { sync: [SYNC_COPY, stage], access: [ACCESS_COPY_DEST, access] };
+            let again = Global { sync: [stage; 2], access: [access; 2] };
+            for call in [[ahead, again], [again, ahead]] {
+                let mut r = Read { kept: call.to_vec(), ..Read::default() };
+                r.coalesce_globals();
+                assert_eq!(r.kept, call);
+                assert_eq!(r.only_follows, (call[0] == ahead).then_some(call));
+            }
+        }
         // And nothing stays that another entry of the call says already, grown by a third one or not.
         let to_reads = Global { access: [ACCESS_COPY_DEST, ACCESS_SHADER_RESOURCE], ..others[1] };
         let wide = Global { sync: [SYNC_COPY | SHADER, SHADER], access: [ACCESS_UNORDERED_ACCESS, ACCESS_SHADER_RESOURCE] };
