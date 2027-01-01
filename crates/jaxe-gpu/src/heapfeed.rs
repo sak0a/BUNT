@@ -2344,7 +2344,7 @@ fn written_direct(address: usize, end: usize, event: Event, base: usize) -> bool
             let beside = &mut model[a - hs..b - hs];
             read &= take(a, beside.as_mut_ptr(), b - a);
             // SAFETY: `[a, b)` lies inside `[hs, he)` and is disjoint from `model`.
-            direct_write(base, a - hs, b - hs, |piece, dst| unsafe {
+            direct_write(base, a - hs, b - hs, event, |piece, dst| unsafe {
                 let from = &beside[piece.start - (a - hs)..piece.end - (a - hs)];
                 std::ptr::copy_nonoverlapping(from.as_ptr(), dst, from.len())
             });
@@ -2354,7 +2354,7 @@ fn written_direct(address: usize, end: usize, event: Event, base: usize) -> bool
             count(2 * event as usize + 1, (b - a) as u64);
             continue;
         }
-        direct_write(base, a - hs, b - hs, |piece, dst| {
+        direct_write(base, a - hs, b - hs, event, |piece, dst| {
             read &= take(hs + piece.start, dst, piece.len())
         });
         kept += b - a;

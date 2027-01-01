@@ -13,7 +13,7 @@ static ALONE: Mutex<()> = Mutex::new(());
 fn write_whole(keeps: Keeps, a: usize, b: usize, write: impl FnOnce(*mut u8)) {
     let mut waits = Waits::default();
     write_holding(keeps, 0, a, b, &mut waits, write);
-    waits.tell();
+    waits.tell(Event::WriteBack);
 }
 
 /// Whether a write of `[a, b)` gets through while one of `first` is under way.
@@ -142,7 +142,7 @@ fn the_card_ends_with_the_newest_bytes() {
                         }
                         let (keeps, apart) = ways[random.below(ways.len())];
                         let mut written = from;
-                        write_in(keeps, apart, 0, AT + from * 8, AT + to * 8, |piece, dst| {
+                        write_in(keeps, apart, 0, AT + from * 8, AT + to * 8, Event::WriteBack, |piece, dst| {
                             assert_eq!(dst as usize, piece.start);
                             let (from, to) = ((piece.start - AT) / 8, (piece.end - AT) / 8);
                             assert_eq!(std::mem::replace(&mut written, to), from);
@@ -242,7 +242,7 @@ fn a_long_write_keeps_others_off_its_piece_alone() {
     for (keeps, apart) in [(Stripes, true), (Units, true), (Both, true), (Stripes, false), (Units, false)] {
         let mut at = Vec::new();
         let mut others = Vec::new();
-        write_in(keeps, apart, 0, a, b, |piece, _| {
+        write_in(keeps, apart, 0, a, b, Event::WriteBack, |piece, _| {
             at.push(piece.clone());
             for page in 5..=9 {
                 let place = page * PAGE + 128;
@@ -274,11 +274,11 @@ fn waits_beside_a_long_write_are_told_as_such() {
     }
     let (began, begins) = channel();
     let mut other = None;
-    write_in(Keeps::Stripes, false, 0, 0, LONG_FROM, |_, _| {
+    write_in(Keeps::Stripes, false, 0, 0, LONG_FROM, Event::WriteBack, |_, _| {
         let began = began.clone();
         other = Some(std::thread::spawn(move || {
             began.send(()).unwrap();
-            write_in(Keeps::Stripes, false, 0, 768, 860, |_, _| {});
+            write_in(Keeps::Stripes, false, 0, 768, 860, Event::WriteBack, |_, _| {});
         }));
         begins.recv().unwrap();
         std::thread::sleep(Duration::from_millis(40));
@@ -288,7 +288,7 @@ fn waits_beside_a_long_write_are_told_as_such() {
     for long in [false, true] {
         let mut waits = Waits { own: u32::from(long), ..Waits::default() };
         waits.add(Instant::now() - Duration::from_millis(200), u32::from(long));
-        waits.tell();
+        waits.tell(Event::WriteBack);
     }
     let told: Vec<f64> = WAITED.iter().chain(&LONGS).map(|n| n.load(SeqCst) as f64 / 1e6).collect();
     let said = crate::shortcuts::tests::said(|| line(2.0));
@@ -298,6 +298,71 @@ fn waits_beside_a_long_write_are_told_as_such() {
     assert!((30.0..200.0).contains(&beside) && all >= 400.0 + beside && longest >= 200.0, "{told:?}");
     assert!(took >= 40.0 && took == slowest, "{told:?}");
     assert_eq!(LONG.load(SeqCst), 0);
+}
+
+/// The log tells who waited and with what: a wait of the title's update thread, one of its render thread and two of
+/// others, each with something else. And how long a small write lasts, of which one in so many is timed.
+#[test]
+fn who_waited_and_with_what_is_told() {
+    use crate::freeze::{Role, i_am};
+    if crate::host::test_card::apart() {
+        return;
+    }
+    let wait_as = |role: Option<Role>, event: Event, ms: u64| {
+        let ((began, begins), mut other) = (channel(), None);
+        write_in(Keeps::Stripes, false, 0, 768, 860, Event::WriteBack, |_, _| {
+            let began = began.clone();
+            other = Some(std::thread::spawn(move || {
+                role.map(i_am);
+                began.send(()).unwrap();
+                // (Another record of the same 64 KiB.)
+                write_in(Keeps::Stripes, false, 0, 1536, 1628, event, |_, _| {});
+            }));
+            begins.recv().unwrap();
+            std::thread::sleep(Duration::from_millis(ms));
+        });
+        other.unwrap().join().unwrap();
+    };
+    wait_as(Some(Role::Update), Event::Flip, 40);
+    wait_as(Some(Role::Render), Event::TransientKick, 80);
+    wait_as(Some(Role::Submit), Event::RecordPool, 20);
+    wait_as(None, Event::RecordPool, 20);
+    // Alone, and long enough that it can be told from nothing; then as many that are no small ones.
+    for _ in 0..ONE_IN * 3 {
+        write_in(Keeps::Stripes, false, 0, 0, SMALL, Event::WriteBack, |_, _| std::thread::sleep(Duration::from_millis(1)));
+    }
+    let timed = HOLDS[0].load(SeqCst);
+    assert!((3..=4).contains(&timed), "{timed}");
+    for _ in 0..ONE_IN {
+        write_in(Keeps::Stripes, false, 0, 0, SMALL + 1, Event::WriteBack, |_, _| {});
+    }
+    assert_eq!(HOLDS[0].load(SeqCst), timed, "one that is no small one is timed");
+    let said = crate::shortcuts::tests::said(|| line(2.0));
+    let who = said.iter().find(|s| s.contains("who waited there")).expect("no line");
+    // What stands behind `name`: how many a frame, and their milliseconds.
+    let of = |name: &str| {
+        let rest = who.split_once(name).unwrap_or_else(|| panic!("{name}: {who}")).1;
+        let (n, rest) = rest.trim_start().split_once(" (").unwrap();
+        (n.parse::<f64>().unwrap(), rest.split_once(" ms)").unwrap().0.parse::<f64>().unwrap())
+    };
+    for (name, n, ms) in [
+        ("update thread", 0.5, 20.0),
+        ("render thread", 0.5, 40.0),
+        ("all others", 1.0, 20.0),
+        ("a write-back", 0.0, 0.0),
+        ("of the pool", 1.0, 20.0),
+        ("pages of constants", 0.5, 40.0),
+        ("the flip", 0.5, 20.0),
+        ("ours", 0.0, 0.0),
+    ] {
+        let (waits, time) = of(name);
+        assert!(waits == n && time >= ms * 0.8 && time <= ms + 200.0 * n, "{name}: {waits} {time}: {who}");
+    }
+    let each: f64 = who.split_once("bytes or less, ").unwrap().1.split_once(" ns").unwrap().0.parse().unwrap();
+    assert!((1e6..3e8).contains(&each), "{who}");
+    // All of it once.
+    let said = crate::shortcuts::tests::said(|| (0..5).for_each(|_| line(2.0)));
+    assert!(!said.iter().any(|s| s.contains("who waited there")), "{said:?}");
 }
 
 /// A page's start in memory for `len` bytes of `byte`.
@@ -341,7 +406,7 @@ fn a_list_finds_what_was_announced_beside_long_writes_and_flips() {
     assert!(super::super::fill(&copy, mapped));
     let holds = |to: usize| {
         let mut holds = 0;
-        direct_write(card, 0, to, |_, _| holds += 1);
+        direct_write(card, 0, to, Event::WriteBack, |_, _| holds += 1);
         holds
     };
     let long = if std::env::var("JAXE_FED_HEAP_PIECES").unwrap() == "1" { LEN >> STRIPE_SHIFT } else { 1 };
@@ -481,7 +546,7 @@ fn what_the_others_wait_beside_a_long_write() {
                                     let mut n = 0;
                                     while done.load(SeqCst) == 0 {
                                         let at = records + random.below((8 << 20) / 768) * 768;
-                                        write_in(keeps, apart, 0, at, at + 92, |_, _| spin(200));
+                                        write_in(keeps, apart, 0, at, at + 92, Event::WriteBack, |_, _| spin(200));
                                         spin(1_000);
                                         n += 1;
                                     }
@@ -491,7 +556,7 @@ fn what_the_others_wait_beside_a_long_write() {
                             .collect();
                         std::thread::sleep(Duration::from_millis(2));
                         let since = Instant::now();
-                        write_in(keeps, apart, 0, 0, LONG_BYTES, |piece, _| spin(piece.len() as u64 * 1_000 / rate));
+                        write_in(keeps, apart, 0, 0, LONG_BYTES, Event::WriteBack, |piece, _| spin(piece.len() as u64 * 1_000 / rate));
                         took = since.elapsed().as_secs_f64() * 1e3;
                         done.store(1, SeqCst);
                         written = counts.into_iter().map(|c| c.join().unwrap()).sum::<usize>();

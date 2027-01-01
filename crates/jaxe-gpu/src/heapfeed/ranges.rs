@@ -1,10 +1,12 @@
 //! CPU-owned pieces of the graphics heap and synchronization for mapped writes.
 
+use std::cell::Cell;
 use std::ops::Range;
 use std::sync::atomic::{AtomicU32, AtomicU64, Ordering::Relaxed};
 use std::sync::{Mutex, MutexGuard};
 use std::time::Instant;
 
+use super::{EVENTS, Event};
 use crate::turns::{Feature, named};
 
 mod units;
@@ -138,19 +140,27 @@ fn pieces(a: usize, b: usize, apart: bool) -> impl Iterator<Item = Range<usize>>
 }
 
 /// Writes `[a, b)` of the heap, which is mapped from `base` on. `write` has to take a piece's bytes from title memory,
-/// not before it is called, and put them where the second says.
-pub(super) fn direct_write(base: usize, a: usize, b: usize, write: impl FnMut(Range<usize>, *mut u8)) {
+/// not before it is called, and put them where the second says. `event`: for the counts.
+pub(super) fn direct_write(base: usize, a: usize, b: usize, event: Event, write: impl FnMut(Range<usize>, *mut u8)) {
     let apart = b - a >= LONG_FROM && by_pieces();
-    write_in(Keeps::now(), apart, base, a, b, write);
+    write_in(Keeps::now(), apart, base, a, b, event, write);
 }
 
-fn write_in(keeps: Keeps, apart: bool, base: usize, a: usize, b: usize, mut write: impl FnMut(Range<usize>, *mut u8)) {
+fn write_in(
+    keeps: Keeps,
+    apart: bool,
+    base: usize,
+    a: usize,
+    b: usize,
+    event: Event,
+    mut write: impl FnMut(Range<usize>, *mut u8),
+) {
     let long = Long::begin(b - a);
     let mut waits = Waits { own: u32::from(long.is_some()), ..Waits::default() };
     for piece in pieces(a, b, apart) {
         write_holding(keeps, base, piece.start, piece.end, &mut waits, |dst| write(piece, dst));
     }
-    waits.tell();
+    waits.tell(event);
 }
 
 fn write_holding(keeps: Keeps, base: usize, a: usize, b: usize, waits: &mut Waits, write: impl FnOnce(*mut u8)) {
@@ -164,8 +174,27 @@ fn write_holding(keeps: Keeps, base: usize, a: usize, b: usize, waits: &mut Wait
     if let Some((since, long)) = since {
         waits.add(since, long);
     }
+    let timed = (b - a <= SMALL && turn_of_this_one()).then(Instant::now);
     write((base + a) as *mut u8);
     store_fence();
+    if let Some(began) = timed {
+        HOLDS[0].fetch_add(1, Relaxed);
+        HOLDS[1].fetch_add(began.elapsed().as_nanos() as u64, Relaxed);
+    }
+}
+
+/// Bytes of a write that is small: a record. One in so many of a thread's is timed.
+const SMALL: usize = 256;
+const ONE_IN: u32 = 64;
+/// Of those since the last line: how many, and how long their bytes took from title memory until they were out, which
+/// is what others wait for. It is the same with whatever lock. Nanoseconds.
+static HOLDS: [AtomicU64; 2] = [const { AtomicU64::new(0) }; 2];
+
+fn turn_of_this_one() -> bool {
+    thread_local!(static SMALL_ONES: Cell<u32> = const { Cell::new(0) });
+    let n = SMALL_ONES.get().wrapping_add(1);
+    SMALL_ONES.set(n);
+    n % ONE_IN == 0
 }
 
 /// (Held, no more.)
@@ -201,6 +230,10 @@ fn hold_stripes(a: usize, b: usize, wait: &mut impl FnMut()) -> Stripes {
 /// Writes that waited for another writer since the last line: how many, their time, the longest single wait, and the
 /// time of those that began while a [`Long`] write was under way. Nanoseconds.
 static WAITED: [AtomicU64; 4] = [const { AtomicU64::new(0) }; 4];
+/// How many of them and their time by who waited, which are the title's update thread, its render thread and all
+/// others, and by what was announced ([`Event`]). Only what the first two wait for can lengthen a frame by itself.
+static BY_THREAD: [[AtomicU64; 2]; 3] = [const { [const { AtomicU64::new(0) }; 2] }; 3];
+static BY_EVENT: [[AtomicU64; 2]; EVENTS] = [const { [const { AtomicU64::new(0) }; 2] }; EVENTS];
 
 /// What one write waited.
 #[derive(Default)]
@@ -224,8 +257,16 @@ impl Waits {
         self.beside += if long > self.own { ns } else { 0 };
     }
 
-    fn tell(self) {
+    fn tell(self, event: Event) {
         if self.any {
+            // SAFETY: a plain query.
+            let me = unsafe { windows_sys::Win32::System::Threading::GetCurrentThreadId() };
+            // (The first two roles are the update and the render thread.)
+            let who = crate::freeze::role_of(me).unwrap_or(2).min(2);
+            for [n, ns] in [&BY_THREAD[who], &BY_EVENT[event as usize]] {
+                n.fetch_add(1, Relaxed);
+                ns.fetch_add(self.ns, Relaxed);
+            }
             WAITED[0].fetch_add(1, Relaxed);
             WAITED[1].fetch_add(self.ns, Relaxed);
             WAITED[2].fetch_max(self.longest, Relaxed);
@@ -307,6 +348,38 @@ pub(super) fn line(frames: f64) {
             flip / 1e6
         );
     }
+    who_line(frames);
+}
+
+/// The same waits by who and for what, and how long a small write lasts.
+fn who_line(frames: f64) {
+    let each = |c: &[AtomicU64; 2]| {
+        let [n, ns] = c.each_ref().map(|n| n.swap(0, Relaxed) as f64);
+        format!("{:.1} ({:.3} ms)", n / frames, ns / 1e6 / frames)
+    };
+    let [update, render, others] = BY_THREAD.each_ref().map(each);
+    let events = BY_EVENT.each_ref().map(each);
+    let of = |event: Event| events[event as usize].as_str();
+    let [timed, ns] = HOLDS.each_ref().map(|n| n.swap(0, Relaxed) as f64);
+    if timed > 0.0 {
+        tracing::info!(
+            "who waited there, per frame: the title's update thread {update}, its render thread {render}, all others {others}. \
+             With a draw record or a write-back {}, a record of the pool {}, pages of constants {}, {} and {}, materials {}, \
+             instance lists {}, the flip {}, ours {}. Some {:.0} writes of {SMALL} bytes or less, {:.0} ns each from title \
+             memory until it is out (one in {ONE_IN} timed)",
+            of(Event::WriteBack),
+            of(Event::RecordPool),
+            of(Event::TransientKick),
+            of(Event::TransientRetired),
+            of(Event::TransientRelease),
+            of(Event::Material),
+            of(Event::InstanceLists),
+            of(Event::Flip),
+            of(Event::Layer),
+            timed * f64::from(ONE_IN) / frames,
+            ns / timed
+        );
+    }
 }
 
 #[cfg(test)]
@@ -323,7 +396,7 @@ mod tests {
             for _ in 0..11 {
                 let mut waits = Waits::default();
                 waits.add(Instant::now() - std::time::Duration::from_millis(2), 1);
-                waits.tell();
+                waits.tell(Event::WriteBack);
                 line(4.0);
             }
         });
@@ -374,7 +447,7 @@ mod tests {
             (PAGE, PAGE + WRAP + 1),
         ] {
             let mut calls = 0;
-            direct_write(17, start, end, |_, dst| {
+            direct_write(17, start, end, Event::WriteBack, |_, dst| {
                 assert_eq!(dst as usize, 17 + start);
                 calls += 1;
                 // Check from another thread to avoid relying on recursive mutex behavior.
