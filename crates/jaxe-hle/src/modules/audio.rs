@@ -595,22 +595,13 @@ impl Context {
     }
 
     /// Gives the used-up input `current` back to the title, which may fill it again at once,
-    /// long before the next frame is decoded. So the decoder moves on first: an input that
-    /// waits is read before the one filled after it.
+    /// long before the next frame is decoded. So the decoder moves on to the other input first,
+    /// also when nothing waits there: the title may fill that one and then this one before the
+    /// next frame. If it fills only this one, [`decode`] goes back to it.
     fn hand_back(self, current: u32) {
-        let other = 1 - current;
-        let (used, waiting) = (1 << (20 + current), 1 << (20 + other));
         self.set_field(2, 0, 26, 0);
-        // In one step, as the title may fill the other input meanwhile.
-        let alone = self
-            .word(0)
-            .fetch_update(Ordering::AcqRel, Ordering::Acquire, |now| {
-                (now & waiting == 0).then_some(now & !used)
-            });
-        if alone.is_err() {
-            self.set_field(4, 31, 1, other);
-            self.set_field(0, 20 + current, 1, 0);
-        }
+        self.set_field(4, 31, 1, 1 - current);
+        self.set_field(0, 20 + current, 1, 0);
     }
 
     fn channels(self) -> usize {
@@ -1657,7 +1648,25 @@ mod input_order_tests {
             assert_eq!(context.field(0, 20, 2), 1 << first, "the waiting input is read first");
             assert!(decode(context, &mut voice));
             assert_eq!(context.field(2, 0, 26), 63, "then the one filled after it");
-            assert_eq!((voice.trace.frames, voice.trace.bad_frames), (5, 0));
+
+            // Both are used up before the title fills any: again in its order.
+            let used_up = |voice: &mut Voice, frames| {
+                for _ in 0..frames {
+                    assert!(decode(context, voice));
+                }
+                assert_eq!(context.field(0, 20, 2), 0, "nothing is left");
+            };
+            used_up(&mut voice, 2);
+            context.set_field(0, 20 + second, 1, 1);
+            context.set_field(0, 20 + first, 1, 1);
+            assert!(decode(context, &mut voice));
+            assert_eq!(context.field(0, 20, 2), 1 << first, "the one filled first is read first");
+            used_up(&mut voice, 3);
+            // Only the one that was read last is filled: no piece is waited for.
+            context.set_field(0, 20 + first, 1, 1);
+            assert!(decode(context, &mut voice));
+            assert_eq!(context.field(2, 0, 26), 63, "the one there is");
+            assert_eq!((voice.trace.frames, voice.trace.bad_frames), (12, 0));
         }
         ApuFree(ptr);
     }
