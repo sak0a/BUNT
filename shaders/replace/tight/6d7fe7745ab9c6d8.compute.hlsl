@@ -7681,6 +7681,7 @@ void comp_main()
         uint s_171_352 = min(tl_171_352, 999999u);
         RWByteAddressBuffer h_uav_raw_171_352 = heap_uav_raw(s_171_352);
         uint sh_171_352 = view_shifts.Load<uint>(min(s_171_352, 2097151u) * 4);
+        uint turns = 0u;
         bool counted;
         do
         {
@@ -7691,8 +7692,9 @@ void comp_main()
             {
                 h_uav_raw_171_352.InterlockedAdd(shifted_by(sh_171_352, (min((bin * 4u), 2147483584u) >> 2u) * 4 + 0), lanes);
             }
+            turns += 1u;
         }
-        while (!counted);
+        while (!counted && turns < 4096u);   // the turns today's loop may take
     }
     // Each bin's lanes are added once a wave: all waiting lanes count those of the first one's bin, the first adds, and those leave. The count
     // and the add stand before the way out of the loop: behind a `break` DXC puts them after the loop, where the first bin gets every lane.
@@ -7702,6 +7704,7 @@ void comp_main()
         uint s_171_480 = min(tl_171_480, 999999u);
         RWByteAddressBuffer h_uav_raw_171_480 = heap_uav_raw(s_171_480);
         uint sh_171_480 = view_shifts.Load<uint>(min(s_171_480, 2097151u) * 4);
+        uint turns = 0u;
         bool counted;
         do
         {
@@ -7712,8 +7715,9 @@ void comp_main()
             {
                 h_uav_raw_171_480.InterlockedAdd(shifted_by(sh_171_480, (min((bin * 4u), 2147483584u) >> 2u) * 4 + 0), lanes);
             }
+            turns += 1u;
         }
-        while (!counted);
+        while (!counted && turns < 4096u);   // the turns today's loop may take
     }
 }
 

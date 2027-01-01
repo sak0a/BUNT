@@ -100,6 +100,8 @@ fn the_check_tells_a_lanes_index_from_the_waves() {
     assert_eq!(unmarked("RayQuery<0> q; uint i = q.CommittedInstanceID(); heap_raw(min(i, 9u));").len(), 1);
 }
 
+#[path = "../../../apps/jaxe/ray_guards.rs"]
+mod ray_guards;
 #[path = "../../../apps/jaxe/tight_guards.rs"]
 mod tight_guards;
 
@@ -119,6 +121,52 @@ fn a_tight_ray_program_with_a_dead_guard_stops_the_build() {
     ] {
         let why = tight_guards::all_different(&made(codes)).unwrap_err();
         assert!(pair.iter().all(|name| why.contains(name)), "{why}");
+    }
+}
+
+/// What DXC lists of the loop that counts the lanes of each bin, short: `turn` ends it.
+fn counting_loop(turn: &str) -> String {
+    format!(
+        "; no more of the head\n\ndefine void @main() {{\n  %1 = call i32 @dx.op.rawBufferLoad.i32(i32 139)\n  br label %2\n\n\
+         ; <label>:2                                       ; preds = %5, %0\n  %3 = phi i32 [ 0, %0 ], [ %6, %5 ]\n  \
+         %4 = call i1 @dx.op.waveIsFirstLane(i32 110)  ; WaveIsFirstLane()\n  br i1 %4, label %9, label %5\n\n\
+         ; <label>:9                                       ; preds = %2\n  %10 = icmp ult i32 %3, 77\n  br label %5\n\n\
+         ; <label>:5                                       ; preds = %9, %2\n  %6 = add i32 %3, 1\n  {turn}\n\n\
+         ; <label>:8                                       ; preds = %5\n  ret void\n}}\n\n; the rest\n"
+    )
+}
+
+/// A ray program has to come to an end on a card whatever its waves do: DXC and the driver move questions about the
+/// wave, and a loop that hangs on one alone ran for ever in another port.
+#[test]
+fn every_loop_of_a_ray_program_ends_by_a_count() {
+    let read = |turn: &str| ray_guards::Guards::read(&counting_loop(turn));
+    let today = read("%7 = icmp ult i32 %6, 4096\n  %11 = and i1 %4, %7\n  br i1 %11, label %2, label %8").unwrap();
+    assert_eq!((today.walks.len(), &today.others[..]), (0, &[Some(4096)][..]));
+    for (turn, most) in [
+        ("%7 = icmp ugt i32 %6, 4095\n  %11 = or i1 %7, %4\n  br i1 %11, label %8, label %2", Some(4095)),
+        ("%7 = icmp eq i32 %6, 32\n  br i1 %7, label %8, label %2", Some(32)),
+        ("%7 = icmp ule i32 9, %6\n  %11 = xor i1 %7, true\n  br i1 %11, label %2, label %8", Some(9)),
+        // Against a word of the title's: it ends, and no number says when.
+        ("%7 = icmp ult i32 %6, %1\n  br i1 %7, label %2, label %8", None),
+    ] {
+        let read = read(turn).unwrap();
+        assert_eq!(read.others, [most], "{turn}");
+        assert_eq!(read.keep(&today).is_ok(), most.is_some(), "{turn}");
+    }
+    let why = read("%7 = icmp ult i32 %6, 9000\n  br i1 %7, label %2, label %8").unwrap().keep(&today).unwrap_err();
+    assert!(why.contains("9000 turns, today's 4096"), "{why}");
+    for turn in [
+        // By the wave alone, as the tight texts had it.
+        "br i1 %4, label %2, label %8",
+        // The count and the wave have to agree, and the wave may never.
+        "%7 = icmp ult i32 %6, 4096\n  %11 = or i1 %4, %7\n  br i1 %11, label %2, label %8",
+        // A count that is asked the wrong way round, one that stands still, and one that needs the wave's word too.
+        "%7 = icmp ult i32 %6, 4096\n  br i1 %7, label %8, label %2",
+        "%7 = icmp ult i32 %1, 4096\n  br i1 %7, label %2, label %8",
+        "%7 = and i1 %10, %4\n  br i1 %7, label %8, label %2",
+    ] {
+        assert!(read(turn).unwrap_err().contains("a loop without a count that ends it"), "{turn}");
     }
 }
 

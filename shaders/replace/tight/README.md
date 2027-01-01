@@ -12,6 +12,8 @@ unless `JAXE_TIGHT_COMPUTE_SHADERS` asks: `1` for all, or hashes with commas bet
 - The ray programs `6d7fe7745ab9c6d8` and `f22a76fcb967ee59` keep each `#ifdef` guard of the base. On RDNA 4 the
   guarded variants are what runs. The build stops if a guard is missing, or does nothing: the plain program and its
   three variants have to be four different ones. A guard lost in one of several places is not found by that.
+- Every loop of a ray program ends by a count, no later than today's, whatever its waves do. The build reads that from
+  what DXC made of both texts (`apps/jaxe/ray_guards.rs`), for each set of guards, and stops where a count is missing.
 - A line `// Base: <file>, BLAKE3 <hash>` names the text it was compared with. The build stops where the base is
   another one by now, and says what to write after the next comparison. The hash is of the base's text: every version
   of DXC makes another compiled file of the same text. Includes that both take change both and do not count.

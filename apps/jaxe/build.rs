@@ -26,6 +26,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::SystemTime;
 
+mod ray_guards;
 mod tight_guards;
 
 fn main() {
@@ -580,6 +581,17 @@ fn lighting_variants(src: &Path, root: &Path) {
         }
         let plain = dest.join(&name);
         let mut made = vec![("the plain one".to_owned(), std::fs::read(&plain).expect("tight DXIL"))];
+        // And each form keeps the stops of today's with the same guards, by what DXC made of both.
+        let today = pack.join(&name);
+        let ends_as = |today: &Path, tight: &Path, guard: &str| {
+            let ends = |file: &Path| {
+                let read = ray_guards::Guards::read(&listing(&compiler, file));
+                read.unwrap_or_else(|e| panic!("{}: {e}", file.display()))
+            };
+            let there = ends(today);
+            ends(tight).keep(&there).unwrap_or_else(|e| panic!("shaders/replace/tight/{hash}.compute.hlsl, {guard}: {e}"));
+        };
+        ends_as(&today, &plain, "no guard");
         for (folder, flags) in guards {
             for flag in *flags {
                 let define = flag.trim_end_matches("=1");
@@ -590,6 +602,7 @@ fn lighting_variants(src: &Path, root: &Path) {
             }
             let guarded = dest.join(folder).join(key(&plain));
             compile_variant(&compiler, "tight", &hash, &guarded, flags);
+            ends_as(&root.join(folder).join(key(&today)).join(&name), &guarded.join(&name), folder);
             made.push(((*folder).to_owned(), std::fs::read(guarded.join(&name)).expect("guarded tight DXIL")));
         }
         tight_guards::all_different(&made).unwrap_or_else(|e| panic!("shaders/replace/tight/{hash}.compute.hlsl: {e}"));
@@ -597,6 +610,14 @@ fn lighting_variants(src: &Path, root: &Path) {
     if changed {
         std::fs::write(stamp_path, compilers).expect("record Radeon shader compilers");
     }
+}
+
+/// What DXC lists of a compiled file.
+fn listing(dxc: &Path, file: &Path) -> String {
+    let run = Command::new(dxc).arg("-dumpbin").arg(file).output();
+    let run = run.unwrap_or_else(|e| panic!("dxc ({}) did not start: {e}", dxc.display()));
+    assert!(run.status.success(), "{}: {}", file.display(), String::from_utf8_lossy(&run.stderr));
+    String::from_utf8_lossy(&run.stdout).replace("\r\n", "\n")
 }
 
 /// The programs `shaders/replace/tight/` has a text for, in order. None when the folder is empty or missing.

@@ -686,6 +686,7 @@ void comp_main()
     // Each bin's lanes are added to its count at once. The sum is made by every lane still in the loop, so that no compiler can
     // move it behind the loop's end; the first of them is always of the bin that is counted.
     RWByteAddressBuffer counts = heap_RWByteAddressBuffer(view_counts);
+    uint turns = 0u;
     bool counted;
     do
     {
@@ -693,7 +694,8 @@ void comp_main()
         counted = bin == r.bin;
         uint lanes = WaveActiveCountBits(counted);
         if (WaveIsFirstLane()) counts.InterlockedAdd(min((moved < shift_counts) ? to : moved, 2147483584u) & ~3u, lanes);
-    } while (!counted);
+        turns += 1u;
+    } while (!counted && turns < 4096u);     // the turns today's loop may take
 }
 
 struct SPIRV_Cross_Input
