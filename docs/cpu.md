@@ -222,6 +222,23 @@ workers may reduce competition while driving but also delay texture
 delivery or shader compilation. On laptops keep the same power mode and
 graphics adapter.
 
+## Page size of the game's memory
+
+The console gives the game its large heaps in pages of 2 MiB and its graphics memory in pages of 64 KiB. Here it gets ordinary pages of 4 KiB. A processor remembers where a few thousand pages are and looks the rest up again. AMD's join four neighbouring pages to one entry, but only while they are neighbours in physical memory as well.
+
+`JAXE_PAGES_64K` asks Windows for pages of 64 KiB instead. Windows gives them without a special right and may refuse: then the memory is made as before. It is a trial, off by default, and no gain has been measured.
+
+| Value | What it does |
+| --- | --- |
+| not set, `0` | Nothing is asked for |
+| `1` | The game's large heaps, the streaming arena and the physical pages |
+| `heaps`, `arena`, `sections` | Only these, with commas between |
+| `count` | Nothing is asked for. The log says how much more memory pages of 64 KiB would hold |
+
+Look for `title memory by the pages asked for` a minute after the first frames and again after five. It lists what the game asked for, by kind and MiB, also without the variable. With it, `title memory in use` says from a sample how much of each kind is in memory. Nothing more is committed, but a page of 64 KiB is in memory whole once any of it is used.
+
+`tools/lap/pages` measures what each kind of memory costs on a PC, without the game.
+
 ## DirectStorage while driving
 
 The first visit to an area still reads and decodes new assets. Later visits can reuse

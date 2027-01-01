@@ -510,6 +510,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_PAD_EFFECTS_LOG` | [playstation.rs](../crates/jaxe-hle/src/modules/gameinput/playstation.rs) |
 | `JAXE_PAD_ROUTE` | [haptics.rs](../crates/jaxe-hle/src/modules/gameinput/haptics.rs) |
 | `JAXE_PAD_SECONDS` | [playstation.rs](../crates/jaxe-hle/src/modules/gameinput/playstation.rs) |
+| `JAXE_PAGES_64K` | [titlepages.rs](../crates/jaxe-gpu/src/titlepages.rs), [xmem.rs](../crates/jaxe-hle/src/modules/xmem.rs) |
 | `JAXE_PAGES_ONCE` | [heap_events.rs](../apps/jaxe/src/heap_events.rs), [pages_tests.rs](../apps/jaxe/src/heap_events/pages_tests.rs) |
 | `JAXE_PAGE_SHARDS` | [xmem.rs](../crates/jaxe-hle/src/modules/xmem.rs) |
 | `JAXE_PARALLEL_SUBMIT` | [sendprep.rs](../crates/jaxe-gpu/src/host/sendprep.rs), [queue.rs](../crates/jaxe-gpu/src/queue.rs), [submitahead.rs](../crates/jaxe-gpu/src/submitahead.rs) |

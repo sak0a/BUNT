@@ -31,6 +31,7 @@ use windows_sys::Win32::System::Threading::GetCurrentProcess;
 use windows_sys::core::BOOL;
 
 use crate::{HleModule, hle_export};
+use jaxe_gpu::titlepages;
 
 const MIB: usize = 1 << 20;
 
@@ -39,9 +40,11 @@ static TRANSFERRED: AtomicUsize = AtomicUsize::new(0);
 
 // Console additions to the host's flags.
 /// 2 MiB pages; the host reads this bit as large pages, which need a
-/// privilege.
+/// privilege. `JAXE_PAGES_64K` asks the host for pages of 64 KiB instead
+/// (`jaxe_gpu::titlepages`).
 const PAGES_2M: u32 = 0x2000_0000;
-/// With `PAGES_2M`: 64 KiB pages; the host reads it as AWE memory.
+/// With `PAGES_2M`: 64 KiB pages; the host reads both as its own wish for
+/// such pages (`MEM_64K_PAGES`), and this bit alone as AWE memory.
 const PAGES_64K_BIT: u32 = 0x40_0000;
 const PAGES_64K: u32 = PAGES_2M | PAGES_64K_BIT;
 /// The host's protection constants and `PAGE_GUARD`. Above them the console
@@ -151,27 +154,37 @@ pub extern "system" fn XMemVirtualAlloc(
     } else {
         std::ptr::null_mut()
     };
-    // SAFETY: the title's own arguments, cleaned of console bits; the
-    // parameter points at `requirements`, which outlives the call.
-    let at = if !banked.is_null() {
-        banked
+    let extended = if constrained {
+        &raw mut parameter
     } else {
-        unsafe {
-            VirtualAlloc2(
-                GetCurrentProcess(),
-                base,
-                size,
-                kind,
-                protect,
-                if constrained {
-                    &mut parameter
-                } else {
-                    std::ptr::null_mut()
-                },
-                constrained.into(),
-            )
-        }
+        std::ptr::null_mut()
     };
+    // SAFETY: the title's own arguments, cleaned of console bits, and the
+    // wish for larger pages; the parameter points at `requirements`, which
+    // outlives the call.
+    let from_host = |larger: u32| unsafe {
+        VirtualAlloc2(
+            GetCurrentProcess(),
+            base,
+            size,
+            kind | larger,
+            protect,
+            extended,
+            constrained.into(),
+        )
+    };
+    let asked = titlepages::Asked::of(asked_kind, flags, on_demand);
+    let at = if !banked.is_null() {
+        titlepages::made_small(asked, size);
+        banked
+    } else if constrained {
+        titlepages::make(asked, size, kind & MEM_WRITE_WATCH != 0, from_host)
+    } else {
+        from_host(0)
+    };
+    if constrained {
+        titlepages::given(at as usize, size, asked);
+    }
     if base.is_null() {
         tracing::debug!(
             size,
@@ -723,7 +736,9 @@ pub extern "system" fn XMemAllocatePhysicalPages(
     let mut handle = if pool {
         make(SEC_RESERVE)
     } else {
-        make(SEC_COMMIT)
+        titlepages::make(titlepages::Asked::Physical, size, false, |larger| {
+            make(SEC_COMMIT | larger)
+        })
     };
     let whole = !pool && !handle.is_null();
     if !whole && !pool {
@@ -1103,6 +1118,68 @@ pub extern "system" fn XMemMapPhysicalPagesScatter(
         i += run;
     }
     1
+}
+
+/// A heap as the title asks for its large ones, in a process where larger pages are wished for: it is
+/// there, aligned, and its writes are told page by page, whether the host grants the wish or not.
+#[test]
+#[ignore = "run by its_memory_works_where_larger_pages_are_wished_for, in a process of its own"]
+fn a_title_heap_in_larger_pages() {
+    use windows_sys::Win32::System::Memory::GetWriteWatch;
+    let size = 4 * MIB;
+    let at = XMemVirtualAlloc(
+        std::ptr::null_mut(),
+        size,
+        MEM_COMMIT | MEM_RESERVE | PAGES_2M,
+        0x183,
+        0x2_2004,
+    );
+    assert!(!at.is_null());
+    assert_eq!(at as usize % (2 * MIB), 0);
+    let told = || {
+        let mut list = [std::ptr::null_mut::<c_void>(); 1024];
+        let (mut n, mut grain) = (list.len(), 0);
+        // SAFETY: memory made with its writes watched, and a list as long as `n` says.
+        let failed = unsafe { GetWriteWatch(1, at, size, list.as_mut_ptr(), &mut n, &mut grain) };
+        assert_eq!((failed, grain), (0, 4096));
+        list[..n]
+            .iter()
+            .map(|&p| p as usize - at as usize)
+            .collect::<Vec<_>>()
+    };
+    // SAFETY: inside the heap.
+    unsafe {
+        at.cast::<u8>().add(3 * MIB).write_volatile(1);
+        told();
+        at.cast::<u8>()
+            .add(3 * MIB + 5 * 4096 + 8)
+            .write_volatile(1);
+    }
+    assert_eq!(told(), [3 * MIB + 5 * 4096]);
+    assert!(told().is_empty());
+}
+
+#[test]
+fn its_memory_works_where_larger_pages_are_wished_for() {
+    for (wish, test) in [
+        ("1", "a_title_heap_in_larger_pages"),
+        ("0", "a_title_heap_in_larger_pages"),
+        (
+            "1",
+            "scatter_reorders_disjoint_pages_and_preserves_a_neighbour",
+        ),
+    ] {
+        let run = std::process::Command::new(std::env::current_exe().unwrap())
+            .args(["--exact", "--ignored", &format!("modules::xmem::{test}")])
+            .env("JAXE_PAGES_64K", wish)
+            .output()
+            .unwrap();
+        let said = String::from_utf8_lossy(&run.stdout);
+        assert!(
+            run.status.success() && said.contains("1 passed"),
+            "{test} with {wish}: {said}"
+        );
+    }
 }
 
 #[test]
