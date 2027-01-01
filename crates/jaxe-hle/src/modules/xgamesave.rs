@@ -433,6 +433,24 @@ fn retry_commit<T>(
     attempt()
 }
 
+/// An empty folder to write version `number` in. What an update that was cut
+/// off left under that name goes. If another program holds a file of it, it is
+/// left to a later look, and this update takes another name.
+fn stage(dir: &Path, number: u64) -> std::io::Result<PathBuf> {
+    let mut held = None;
+    for n in 0..8 {
+        let staged = dir.join(match n {
+            0 => format!("v{number}.new"),
+            _ => format!("v{number}.{n}.new"),
+        });
+        match std::fs::remove_dir_all(&staged) {
+            Err(e) if e.kind() != std::io::ErrorKind::NotFound => held = Some(e),
+            _ => return std::fs::create_dir_all(&staged).map(|()| staged),
+        }
+    }
+    Err(held.expect("eight names were tried"))
+}
+
 /// Writes version `number` of the container in `dir` and commits it.
 fn commit(
     dir: &Path,
@@ -454,11 +472,7 @@ fn commit_once(
     display: &str,
     blobs: &[(&str, Source<'_>)],
 ) -> std::io::Result<()> {
-    let staged = dir.join(format!("v{number}.new"));
-    if staged.exists() {
-        std::fs::remove_dir_all(&staged)?;
-    }
-    std::fs::create_dir_all(&staged)?;
+    let staged = stage(dir, number)?;
     let write = |path: PathBuf, data: &[u8]| -> std::io::Result<()> {
         let mut file = std::fs::File::create(path)?;
         file.write_all(data)?;
@@ -1656,6 +1670,33 @@ mod recovery_tests {
             }
             assert!(!asking.is_finished());
             drop(unfinished);
+        });
+    }
+
+    /// What a save that was cut off leaves has the name the next one would use.
+    /// While a scanner held a file of it, every save was refused.
+    #[cfg(windows)]
+    #[test]
+    fn a_save_is_not_refused_for_what_a_cut_off_one_left() {
+        use std::os::windows::fs::OpenOptionsExt as _;
+        with_slot(|slot| {
+            let left = ["v7.new", "v8.new"].map(|name| {
+                fs::create_dir(slot.dir.join(name)).unwrap();
+                fs::write(slot.dir.join(name).join("0"), b"partial").unwrap();
+                let mut open = fs::OpenOptions::new();
+                open.read(true).share_mode(0);
+                open.open(slot.dir.join(name).join("0")).unwrap()
+            });
+            for version in ["v7", "v8"] {
+                assert_eq!(update(slot), S_OK);
+                let newest = current(&slot.dir).unwrap().unwrap();
+                assert_eq!(newest.dir, slot.dir.join(version));
+                assert_eq!(read(slot, Some(vec!["extra".into()])).unwrap()[0].1, b"new");
+            }
+            drop(left);
+            // The next look clears away what is not held any more.
+            assert_eq!(read(slot, Some(vec!["story".into()])).unwrap()[0].1, b"old");
+            assert_eq!(fs::read_dir(&slot.dir).unwrap().count(), 1);
         });
     }
 
