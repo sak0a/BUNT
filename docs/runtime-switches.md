@@ -994,6 +994,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_VRS` | [vrs.rs](../crates/jaxe-gpu/src/draw/vrs.rs) |
 | `JAXE_VSYNC` | [host.rs](../crates/jaxe-gpu/src/host.rs), [threads.rs](../crates/jaxe-gpu/src/overlay/threads.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_WAITABLE_PRESENT` | [host.rs](../crates/jaxe-gpu/src/host.rs) |
+| `JAXE_WAIT_AROUND` | [lighting.rs](../crates/jaxe-gpu/src/lighting.rs) |
 | `JAXE_WAIT_BOOST` | [perf_flags.rs](../crates/jaxe-gpu/src/perf_flags.rs) |
 | `JAXE_WAIT_SPIN_US` | [tests.rs](../crates/jaxe-hle/src/modules/placement/floor/tests.rs), [waits.rs](../crates/jaxe-hle/src/modules/waits.rs), [tests.rs](../crates/jaxe-hle/src/modules/waits/noted/tests.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_WARM_COMPUTE` | [make.rs](../crates/jaxe-gpu/src/pipeline/make.rs), [jaxe.ps1](../release/jaxe.ps1) |

@@ -146,6 +146,9 @@ fn lighting_counters_require_a_recognized_pass_and_matching_queue() {
 }
 
 pub(crate) fn after_dispatch(list: &HostList, p: &crate::pipeline::host::HostPipeline) {
+    if let Some(stage) = p.stages.first() {
+        wait_around(list, &stage.shader.hash);
+    }
     if p.contact_light {
         static COUNTS: [AtomicU64; 2] = [const { AtomicU64::new(0) }; 2];
         let asynchronous = list.kind == crate::allocators::COMPUTE && crate::queues::hw_compute();
@@ -270,9 +273,59 @@ fn histogram_wait(hash: &str, bound: bool) -> bool {
         }))
 }
 
+/// `JAXE_WAIT_AROUND=all`, or the first digits of programs' hashes, four at least, with commas between: a full wait
+/// ahead of each dispatch of them and behind it. For the question whether a picture breaks for a wait that is missing
+/// between two programs of one queue: with `all` none can be. Nothing of it reaches another queue, a draw that reads
+/// what another draw wrote, or what the processor writes.
+#[derive(Debug, PartialEq)]
+enum Around {
+    None,
+    All,
+    These(Vec<String>),
+}
+
+impl Around {
+    fn asked(value: Option<&str>) -> Around {
+        let value = value.unwrap_or_default().trim().to_ascii_lowercase();
+        if value == "all" {
+            return Around::All;
+        }
+        let these: Vec<String> = value
+            .split(',')
+            .map(str::trim)
+            .filter(|s| (4..=16).contains(&s.len()) && s.bytes().all(|b| b.is_ascii_hexdigit()))
+            .map(str::to_owned)
+            .collect();
+        if these.is_empty() { Around::None } else { Around::These(these) }
+    }
+
+    fn has(&self, hash: &str) -> bool {
+        match self {
+            Around::None => false,
+            Around::All => true,
+            Around::These(these) => these.iter().any(|s| hash.starts_with(s.as_str())),
+        }
+    }
+}
+
+fn wait_around(list: &HostList, hash: &str) {
+    static AROUND: OnceLock<Around> = OnceLock::new();
+    let around = AROUND.get_or_init(|| {
+        let around = Around::asked(std::env::var("JAXE_WAIT_AROUND").ok().as_deref());
+        if around != Around::None {
+            tracing::info!(?around, "barriers: a full wait ahead of these programs and behind them (JAXE_WAIT_AROUND)");
+        }
+        around
+    });
+    if around.has(hash) {
+        crate::barriers::sync_wait(list);
+    }
+}
+
 pub(crate) fn dispatch(list: &HostList, shader: &crate::pipeline::Shader, bound: bool) {
     if bound {
         list.stages.1.dispatched(&shader.hash);
+        wait_around(list, &shader.hash);
     }
     if let Some(frame) = trace_frame() {
         trace_pass(frame, &shader.hash, bound, false);
@@ -523,6 +576,18 @@ mod tests {
         assert!(jaxe_shader::emit::optics::pass(0x214cae4f6e1ef745).unwrap().starts_with("ComputeSceneHistogram"));
         let on = [None, Some("1"), Some(""), Some("0"), Some(" 0 ")].map(super::exposure_wait);
         assert_eq!(on, [true, true, true, false, false]);
+    }
+
+    #[test]
+    fn a_wait_stands_around_the_programs_asked_for() {
+        use super::Around;
+        for none in [None, Some(""), Some("0"), Some("1"), Some("29c"), Some("probe"), Some("29cb081b31c4db700")] {
+            assert_eq!(Around::asked(none), Around::None, "{none:?}");
+        }
+        assert!(Around::asked(Some(" ALL ")).has("anything"));
+        let these = Around::asked(Some("29CB081B, f607,x"));
+        assert!(these.has("29cb081b31c4db70") && these.has("f607780aa8e502d0"));
+        assert!(!these.has("f22a76fcb967ee59"));
     }
 
     #[test]
