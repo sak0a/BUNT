@@ -3962,6 +3962,110 @@ mod display_tests {
         assert_eq!(select(), 0);
     }
 
+    /// An option of F10 that the title resets its renderer for, from the menu
+    /// to the title's request. The settings manager is the test's own, with a
+    /// set that does what the title's does with such an option.
+    #[test]
+    fn an_option_that_resets_the_renderer_is_asked_for_by_the_render_thread() {
+        // load() replaces the process-wide settings, including the menu.
+        const CHILD: &str = "JAXE_TEST_HANDOVER_CHILD";
+        const NAME: &str = concat!(
+            "settings::menu::display_tests::",
+            "an_option_that_resets_the_renderer_is_asked_for_by_the_render_thread"
+        );
+        if std::env::var_os(CHILD).is_none() {
+            let mut cmd = std::process::Command::new(std::env::current_exe().unwrap());
+            for (key, _) in std::env::vars_os() {
+                if key.to_string_lossy().starts_with("JAXE_") {
+                    cmd.env_remove(key);
+                }
+            }
+            let output = cmd
+                .args(["--exact", NAME])
+                .env(CHILD, "1")
+                .output()
+                .unwrap();
+            let stdout = String::from_utf8_lossy(&output.stdout);
+            assert!(
+                output.status.success() && stdout.contains("1 passed"),
+                "{stdout} {}",
+                String::from_utf8_lossy(&output.stderr)
+            );
+            return;
+        }
+
+        use jaxe_gpu::dlss;
+        use std::sync::atomic::{AtomicU8, AtomicUsize, Ordering::Relaxed};
+        static REQUEST: AtomicU8 = AtomicU8::new(0);
+        /// The manager's current block, and its flags for a change that is
+        /// taken at once and for one that waits for the reset.
+        static AT: [AtomicUsize; 3] = [const { AtomicUsize::new(0) }; 3];
+        /// Temporal anti-aliasing is on the title's restart list.
+        extern "system" fn set(manager: usize, block: usize) -> u8 {
+            let [current, flags @ ..] = AT.each_ref().map(|at| manager + at.load(Relaxed));
+            // SAFETY: a field of two whole blocks, and a flag of the test's manager.
+            unsafe {
+                let taa = |block: usize| ((block + 0x4CC) as *const u32).read_unaligned();
+                let listed = taa(block) != taa(current);
+                (flags[usize::from(listed)] as *mut u8).write_volatile(1);
+                REQUEST.fetch_or(u8::from(listed), Relaxed);
+            }
+            1
+        }
+        let title = jaxe_game::hooks::hooks(jaxe_game::KNOWN_BUILDS[0].blake3).unwrap();
+        let m = title.settings.as_ref().unwrap();
+        for (at, of) in AT
+            .iter()
+            .zip([m.current_at, m.pending_flag_at, m.restart_flag_at])
+        {
+            at.store(of, Relaxed);
+        }
+        let mut vtable = vec![0usize; m.set_slot / 8 + 1];
+        vtable[m.set_slot / 8] = set as *const () as usize;
+        let mut manager = vec![0u128; (m.current_at.max(m.restart_flag_at) + 0x1000) / 16];
+        let manager = manager.as_mut_ptr() as usize;
+        // SAFETY: the test's manager, whose first word names its functions.
+        unsafe { (manager as *mut usize).write(vtable.as_ptr() as usize) };
+        // The request, whether a change waits for the update, and whether one
+        // waits for the reset. The flags go down as the title takes them.
+        let taken = || {
+            let flags = [m.pending_flag_at, m.restart_flag_at]
+                // SAFETY: as above.
+                .map(|at| unsafe { ((manager + at) as *mut u8).replace(0) });
+            [REQUEST.swap(0, Relaxed), flags[0], flags[1]]
+        };
+
+        let dir = std::env::temp_dir().join(format!("jaxe-handover-{}", std::process::id()));
+        std::fs::create_dir(&dir).unwrap();
+        load(dir.join("settings.ini"));
+        crate::settings::hooked(m, true);
+        dlss::reset_hooked(REQUEST.as_ptr() as usize);
+        dlss::render_thread_hooked();
+        let give = |key: &str, value: &str| {
+            {
+                let mut locked = state();
+                let s = locked.as_mut().unwrap();
+                let i = s.opts.iter().position(|o| o.def.key == key).unwrap();
+                change(s, i, parse(s.opts[i].def, value).unwrap());
+                assert!(s.opts[i].queued.is_some(), "{key}");
+            }
+            // SAFETY: the test's manager, laid out as the title's.
+            unsafe { crate::settings::asking(manager) };
+        };
+
+        give("taa", "2");
+        assert_eq!(REQUEST.load(Relaxed), 0, "asked for beside the next frame");
+        dlss::render_frame_begins();
+        assert_eq!(taken(), [1, 0, 1]);
+        dlss::render_frame_begins();
+        assert_eq!(taken(), [0, 0, 0], "one reset for one change");
+        // One that is taken at once needs no reset.
+        give("motion_blur_limit", "8");
+        dlss::render_frame_begins();
+        assert_eq!(taken(), [0, 1, 0]);
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
     #[test]
     fn raymarch_quality_cycles_in_f10_and_only_changes_its_own_field() {
         // load() replaces the process-wide settings, including the menu.
