@@ -581,10 +581,29 @@ fn halves(input: &[u8]) -> std::collections::BTreeMap<&'static str, u32> {
 }
 
 /// The file of `hash` in the pack that JAXE_SHADER_REPLACE names.
+///
+/// A file older than the texts is not theirs: `cargo test` does not build them, only a build of `jaxe` does.
 pub(super) fn built(hash: &str) -> File {
-    load(&pack().join(FOLDER).join(format!("{hash}.compute.dxil")))
+    let path = pack().join(FOLDER).join(format!("{hash}.compute.dxil"));
+    let time = |path: &Path| std::fs::metadata(path).unwrap().modified().unwrap();
+    // (As the build asks: the program's own text, and what any of them may take in.)
+    let texts = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../shaders/replace/by-hand");
+    let own = texts.join(format!("{hash}.compute.hlsl"));
+    let shared = std::fs::read_dir(texts)
         .unwrap()
-        .1
+        .map(|text| text.unwrap().path());
+    let shared = shared.filter(|text| text.extension().is_some_and(|end| end == "hlsli"));
+    for text in shared.chain([own]) {
+        assert!(
+            time(&path) >= time(&text),
+            "{} is older than {}: cargo build --release -p jaxe first",
+            path.display(),
+            text.display()
+        );
+    }
+    let name = blake3::hash(&std::fs::read(&path).unwrap()).to_hex();
+    println!("{}: {}", path.display(), &name[..16]);
+    load(&path).unwrap().1
 }
 
 /// The title's program and the one written by hand, ready to run, with what they ask for said.
@@ -639,7 +658,8 @@ fn print_weights(hash: &str) {
     for program in jaxe_shader::native_programs(part).unwrap_or_default() {
         let steps = jaxe_shader::gfx10::decode(&program.code).unwrap_or_default();
         let named = |step: &jaxe_shader::gfx10::Instruction, of: &[&str]| {
-            step.name().is_some_and(|name| of.iter().any(|of| name.contains(of)))
+            step.name()
+                .is_some_and(|name| of.iter().any(|of| name.contains(of)))
         };
         for step in steps.iter().take_while(|step| !named(step, &["s_barrier"])) {
             if named(step, &["_f32", "_f16", "_b32", "image_", "ds_"]) && !named(step, &["s_"]) {
@@ -808,6 +828,9 @@ fn the_light_of_what_the_rays_hit_is_the_titles() {
                         _ => total[n / 2].join(&apart),
                     }
                 }
+                for line in of.told(&title, &ours).iter().take(40) {
+                    println!("    {line}");
+                }
                 let room = Room::new(&card, &of.scene, Shown::InTheHeap);
                 for (name, apart) in of.apart(&ours, &room.written(&card, &guests[1])) {
                     assert_eq!(apart.differ, 0, "{name}, by place in the heap");
@@ -850,10 +873,22 @@ fn what_the_rays_hit_is_read_where_the_layer_puts_it() {
                 assert!(of.found(&slots) > 0 || kin == hits::Kin::Bare, "{kin:?}");
             }
         }
-        // (Light from before that is no number stays what it is, and does not turn black.)
-        let of = hits::scene(which, 4, hits::Kin::Bare);
-        let kept = of.numberless(&Room::new(&card, &of.scene, Shown::AtSlots).written(&card, &guest));
-        assert_eq!(kept, usize::from(which == hits::Which::Whole), "{hash}");
+        // Light from before that is no number is light, and its ray counts ("Bare" and "Night" of seed 4 have
+        // one each).
+        for (seed, kin) in [0, 1, 4]
+            .into_iter()
+            .flat_map(|seed| hits::KINS.map(|kin| (seed, kin)))
+        {
+            if which == hits::Which::Whole {
+                let of = hits::scene(which, seed, kin);
+                let out = Room::new(&card, &of.scene, Shown::AtSlots).written(&card, &guest);
+                let counted = scene::bytes(&of.counted());
+                assert!(
+                    out[0][..counted.len()] == counted,
+                    "scene {seed}, {kin:?}: counts"
+                );
+            }
+        }
     }
 }
 

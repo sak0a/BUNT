@@ -805,7 +805,155 @@ fn puffs_into(scene: &mut Scene, dice: &mut Dice, some: bool) {
     scene.list(0, 12, Kind::Typed(Form::Rgba16Float, murk));
 }
 
+/// A ray of the third program, with what decides whether it has light and is counted.
+struct Ray {
+    /// Where its light is written.
+    texel: [usize; 2],
+    place: usize,
+    cell: [usize; 2],
+    word: u32,
+    room: u32,
+    tag: u32,
+    home: u32,
+    far: f32,
+    kept: V,
+    alive: bool,
+    bright: bool,
+}
+
 impl Shaded {
+    fn data(&self, table: usize, entry: usize) -> Vec<u8> {
+        let at = Place::List(table, entry);
+        let view = self.scene.views.iter().find(|v| v.place == at).unwrap();
+        match &view.kind {
+            Kind::Raw(words) | Kind::Constants(words) => bytes(words),
+            Kind::Typed(_, data) | Kind::Picture(_, _, _, data) => data.clone(),
+            _ => panic!("written by the program"),
+        }
+    }
+
+    /// The rays of the third program, in the order of its list.
+    fn rays(&self) -> Vec<Ray> {
+        let word = |of: &[u8], n: usize| u32::from_le_bytes(of[n * 4..][..4].try_into().unwrap());
+        let float = |of: &[u8], n: usize| f32::from_bits(word(of, n));
+        let [scene, grid, homes, dimmer] = [17, 20, 37, 59].map(|entry| self.data(0, entry));
+        let [list, pass, rays, far] = [0, 17, 8, 9].map(|entry| self.data(1, entry));
+        let side = word(&grid, 1_416 / 4) as usize;
+        let dimmer = blurs::whole_of(u16::from_le_bytes([dimmer[0], dimmer[1]]));
+        let tiles = self.scene.groups[0] as usize / (side * side / 32);
+        let mut all = Vec::new();
+        for (n, at) in (0..tiles * side * side).map(|ray| (ray / side / side, ray % (side * side)))
+        {
+            let (probe, place) = (word(&list, n * 2), word(&list, n * 2 + 1) as usize);
+            let (cell, tile) = ([at % side, at / side], [place & 127, place >> 7]);
+            let six = &rays[(side * side * place + at) * 6..][..6];
+            let (of, [low, high]) = (word(six, 0), [six[4], six[5]].map(u32::from));
+            let index = (probe >> 29) * word(&pass, 4) + (probe & 0xfff_ffff);
+            let wide = 128 * (side + 2);
+            let [x, y] = [0, 1].map(|k| cell[k] + (side + 2) * tile[k] + 1);
+            let kept = [of >> 17, of >> 7, of << 3].map(|half| {
+                let light = blurs::whole_of((half & 0x7fe0) as u16);
+                float(&grid, 1_828 / 4) * (float(&scene, 2) * light)
+            });
+            let known = of & 1 != 0;
+            let seen = if known { kept } else { [0.0; 3] };
+            let [r, g, b] = seen.map(|light| light * dimmer);
+            all.push(Ray {
+                texel: [0, 1].map(|k| side * tile[k] + cell[k]),
+                place,
+                cell,
+                word: of,
+                room: high << 6 & 8_128 | low & 63,
+                tag: high >> 7,
+                home: word(&homes, index as usize) >> 17 & 0xfff,
+                far: float(&far, y * wide + x),
+                kept,
+                // (What is no number is not 0.)
+                alive: if known {
+                    kept.iter().any(|&light| light != 0.0)
+                } else {
+                    of >> 31 != 0
+                },
+                bright: 0.25 < 0.072_1 * b + (0.212_5 * r + 0.715_4 * g),
+            });
+        }
+        all
+    }
+
+    /// What the third program counts at each place, worked out here.
+    pub fn counted(&self) -> Vec<u32> {
+        let mut counts = vec![0; SEATS as usize];
+        for ray in self.rays().iter().filter(|ray| ray.alive) {
+            counts[ray.place] += u32::from(ray.room != ray.home) + ray.tag + u32::from(ray.bright);
+        }
+        counts
+    }
+
+    /// For each value of the third program's that differs: where, both results and what they are made of.
+    pub fn told(&self, title: &[Vec<u8>], ours: &[Vec<u8>]) -> Vec<String> {
+        let mut told = Vec::new();
+        if self.which != Which::Whole {
+            return told;
+        }
+        let word = |of: &[u8], n: usize| u32::from_le_bytes(of[n * 4..][..4].try_into().unwrap());
+        let rays = self.rays();
+        let about = |ray: &Ray| {
+            format!(
+                "place {} cell {:?}, word {:08x}, kept {:?}, far {}, room {} of {}, tag {}, has light {}, bright {}",
+                ray.place,
+                ray.cell,
+                ray.word,
+                ray.kept,
+                ray.far,
+                ray.room,
+                ray.home,
+                ray.tag,
+                ray.alive,
+                ray.bright
+            )
+        };
+        for ray in &rays {
+            let at = ray.texel[1] * 2_048 + ray.texel[0];
+            let light = |of: &[Vec<u8>]| [0, 1, 2].map(|k| word(&of[2], at * 4 + k));
+            let packed = |of: &[Vec<u8>]| word(&of[1], at);
+            if light(title) != light(ours) {
+                let [title, ours] = [light(title), light(ours)].map(|of| of.map(f32::from_bits));
+                told.push(format!(
+                    "light: the title's {title:?}, ours {ours:?}: {}",
+                    about(ray)
+                ));
+            }
+            if packed(title) != packed(ours) {
+                let (title, ours) = (packed(title), packed(ours));
+                told.push(format!(
+                    "packed: the title's {title:08x}, ours {ours:08x}: {}",
+                    about(ray)
+                ));
+            }
+        }
+        let counted = self.counted();
+        for place in 0..SEATS as usize {
+            let (title, ours) = (word(&title[0], place), word(&ours[0], place));
+            if title != ours {
+                told.push(format!(
+                    "count of place {place}: the title's {title}, ours {ours}, worked out {}",
+                    counted[place]
+                ));
+                // The rays whose light from before is no usual number.
+                let odd = |ray: &&Ray| {
+                    let usual = ray.kept.iter().all(|light| light.is_finite());
+                    ray.place == place && ray.word & 1 != 0 && !usual
+                };
+                told.extend(
+                    rays.iter()
+                        .filter(odd)
+                        .map(|ray| format!("  {}", about(ray))),
+                );
+            }
+        }
+        told
+    }
+
     /// How far two results are apart, by what they are of.
     pub fn apart(&self, a: &[Vec<u8>], b: &[Vec<u8>]) -> Vec<(&'static str, Apart)> {
         let words = |b: &[u8]| -> Vec<u32> {
@@ -859,17 +1007,6 @@ impl Shaded {
             ("last bits of whole floats", bits),
             ("counts and lists", counts),
         ]
-    }
-
-    /// Points of the third program's light that are no number in any colour. Of the scenes two hold a ray
-    /// whose light from before is such, and one of them packs its light, which then is black.
-    pub fn numberless(&self, out: &[Vec<u8>]) -> usize {
-        let none = |c: &[u8]| f32::from_le_bytes(c.try_into().unwrap()).is_nan();
-        let points = if self.which == Which::Whole { &out[2][..] } else { &[] };
-        points
-            .chunks(16)
-            .filter(|point| point[..12].chunks(4).all(none))
-            .count()
     }
 
     /// Points written, and for the program that looks again how many probes it lists.

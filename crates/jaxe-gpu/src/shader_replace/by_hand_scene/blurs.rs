@@ -147,7 +147,7 @@ fn sized(seed: u64, kin: Kin, whole: [u32; 2]) -> Blurred {
 }
 
 /// The float a half stands for.
-fn whole_of(half: u16) -> f32 {
+pub fn whole_of(half: u16) -> f32 {
     let (power, digits) = (i32::from(half >> 10 & 31), f32::from(half & 0x3ff));
     let size = match power {
         0 => digits * 2f32.powi(-24),
