@@ -14,6 +14,7 @@ pub(crate) mod budget;
 mod chain;
 pub(crate) mod guard;
 mod edge;
+pub(crate) mod fall;
 pub(crate) mod injection;
 pub(crate) mod stats;
 pub(crate) mod trace;
@@ -849,6 +850,9 @@ pub(crate) fn poll() {
         if stats::requested() {
             stats::report_drops(h, now);
         }
+        if fall::on() {
+            fall::inspect(h, now);
+        }
         while let Some((&middle, &(_, color))) = h.chain_bursts.iter().find(|(_, (due, _))| now >= *due) {
             h.chain_bursts.remove(&middle);
             for (&frame, row) in h.frames.range(middle.saturating_sub(1)..=middle + 1) {
@@ -1337,6 +1341,11 @@ impl Sample {
                     *counters = stats::decode(bytes);
                 }
                 buffer_metrics(&self.name, bytes, extra);
+                fall::metrics(&self.name, bytes, extra);
+            }
+            if self.format != 0 && self.rows == 4 {
+                let value = |x: usize| decode(&self.name, self.format, &bytes[x * self.bpp..][..self.bpp], None);
+                fall::row(&self.name, row, value, self.width, extra);
             }
             if age_meta {
                 for &x in bytes {
@@ -1384,7 +1393,7 @@ impl Sample {
             }
             // Preserve packed bits even when different RGB or 6-5-5 values
             // decode to identical luminance or occupancy.
-            if self.format != 0 {
+            if self.format != 0 && !self.name.starts_with("probe_fall_") {
                 raw = (raw ^ fingerprint(bytes)).wrapping_mul(0x100000001b3);
             }
             if regions {
@@ -1863,6 +1872,9 @@ pub(crate) fn before(
         let [a, b] = stats::samples(guard::TEMPORAL, chain::dispatch_id())?;
         chain::copy_buffers(list, vec![a]);
         return Some(Targets(Vec::new(), vec![b], None, None));
+    }
+    if let Some(hash) = p.stages.first().map(|s| s.shader.hash.as_str()).filter(|h| fall::takes(h)) {
+        return fall::before(list, hash, &views());
     }
     if !enabled() {
         return None;

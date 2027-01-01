@@ -449,6 +449,8 @@ fn the_title_is_kept_for_the_known_ones_alone_if_asked() {
             (STRICT, strict),
             ("JAXE_PRELOAD_THREADS", "1"),
             ("JAXE_HOLD_MAX_S", "9"),
+            // (A compute pipeline that this PC's list lacks is made too, last.)
+            ("JAXE_LAZY_COMPUTE", "0"),
         ])
     };
     let cases = [("1", "0", "0"), ("2", "0", "0"), ("2", "1", "0"), ("2", "0", "1")];
@@ -457,7 +459,12 @@ fn the_title_is_kept_for_the_known_ones_alone_if_asked() {
     }
     let is = |name: &str, value: &str| env::var(name).unwrap() == value;
     let alone = is(SWITCH, "2") && is(STRICT, "0");
-    let one = |stage: &'static str, name: &str| Pending::new(vec![pipeline::shader(stage, name.as_bytes())], None);
+    // (None translates, so none is made, and the workers are through with each at once.)
+    let one = |stage: &'static str, name: &str| {
+        let shader = pipeline::shader(stage, name.as_bytes());
+        shader.translated.get_or_init(|| None);
+        Pending::new(vec![shader], None)
+    };
     let dir = env::temp_dir().join(format!("jaxe-kept-for-{}", std::process::id()));
     fs::create_dir_all(&dir).unwrap();
     if is(DRAWN, "1") {
@@ -476,9 +483,10 @@ fn the_title_is_kept_for_the_known_ones_alone_if_asked() {
         super::created(one(stage, name));
     }
     until(|| LISTED_QUEUED.load(Ordering::Acquire) && waiting() == 0);
-    // The others: a worker stays at the translation of the first.
+    // The others: the worker stays at the translation of the first. (A graphics pipeline without a
+    // state is not translated.)
     let (open, shut) = std::sync::mpsc::channel::<()>();
-    let other = pipeline::shader("pixel", b"only created");
+    let other = pipeline::shader("compute", b"only created");
     let (entered, started) = std::sync::mpsc::channel();
     let translated = other.clone();
     thread::spawn(move || {
@@ -490,13 +498,13 @@ fn the_title_is_kept_for_the_known_ones_alone_if_asked() {
     });
     started.recv().unwrap();
     super::created(Pending::new(vec![other], None));
-    super::created(one("pixel", "only created 2"));
-    // (With a list of its own this PC leaves out a compute pipeline it has not used.)
-    let mut others = 2;
-    if is(DRAWN, "0") {
-        super::created(one("compute", "only created 3"));
-        others += 1;
+    until(|| BUSY.load(Ordering::Relaxed) == 1);
+    super::created(one("compute", "only created 2"));
+    // (Fewer than ten have no bar in play.)
+    for n in 3..=12 {
+        super::created(one("pixel", &format!("only created {n}")));
     }
+    let others = 12;
     assert_eq!(waiting(), others);
     assert!(holding_input());
     // The bar counts what the title is kept for.
