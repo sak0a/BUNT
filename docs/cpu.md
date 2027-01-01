@@ -254,6 +254,8 @@ address. Mixing in higher address bits separates common offsets in different
 heaps. This reduces retries when unrelated descriptors are updated at the
 same time. The counters use 512 KiB of system memory, up from 8 KiB.
 
+`JAXE_TABLE_COPIES=1` spares the title's copies of single views that change nothing. The passes of a frame share tables of views, and the title fills each of them anew every frame, one record to a call. Each call writes the record and takes the one lock over the slots of its heap, only to find the slot made of that record. With the switch such a copy reads the record and the slot's key and is done, without a lock. Record, slot and table are the same behind both. It is off and not measured in the game. `JAXE_RECORD_TIMES=1` says what the copies cost, how many change nothing and how many went the short way ([frame lab](frame-lab.md)). `JAXE_TURNS=table-copies` switches it within a lap.
+
 ## Texture cache
 
 Changing between the fast and original decoders invalidates the decoded texture store.

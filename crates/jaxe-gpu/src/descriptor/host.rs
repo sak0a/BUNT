@@ -869,6 +869,13 @@ impl HostHeap {
         self.keep(index, Some(resource.clone()));
     }
 
+    /// Slot `index` is null again, as at the end of a linger.
+    #[cfg(test)]
+    pub(super) fn null_for_test(&self, index: u32) {
+        let mut made = self.made.lock().unwrap();
+        drop(self.unmake(&mut made, index));
+    }
+
     /// The record slot `index` was made from (0: none), and what it shows.
     #[cfg(test)]
     pub(super) fn shown_for_test(&self, index: u32) -> (u64, Option<ID3D12Resource>) {

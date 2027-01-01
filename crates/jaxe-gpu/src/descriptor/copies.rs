@@ -1,4 +1,4 @@
-//! The title's copies of single view descriptors, and what they cost.
+//! The title's copies of single view descriptors: what they cost, and a short form of those that change nothing.
 //!
 //! The passes of a frame share tables of views, and the title fills each of them anew every frame: record by
 //! record, with a device call of its own for every one (`CopyDescriptorsSimple` with a count of one, from
@@ -14,6 +14,25 @@
 //! the frame ([`part`]), so all others pay for a multiplication and the number of calls is told by those. Waits for a
 //! lock are counted and timed one and all: an extra question is asked only of a lock that is taken, and the clock is
 //! read only by a thread that waits anyway.
+//!
+//! **The short form** (`JAXE_TABLE_COPIES=1`, off): a copy that finds its record there and its slot made of it
+//! writes nothing and takes no lock ([`changes_nothing`]). All that is left to do is to tell the table that it was
+//! filled again ([`crate::tablefill::written`]), since a list takes the bytes of some constants anew behind a fill.
+//!
+//! It is right because at the moment it reads the slot's key the whole long form would have changed nothing:
+//!
+//! 1. The record is read before the key, each with Acquire. Every other writer changes the record first and the
+//!    slot after it, so a key read after the record is of that record or of a later one, and a later one is no match.
+//! 2. The key is stored behind the slot's making, with Release, and is 0 from the making's begin and while the slot
+//!    is null ([`super::host::HostHeap::made_of`]). So whoever reads it finds the slot made.
+//! 3. A view that has ended has another generation from then on ([`super::entry_lives`]). The long form makes such a
+//!    slot null and lets its texture go, and so it is left to it.
+//! 4. A slot held for another record (`crate::texevents::hold`) is let off by the title writing the old one back.
+//!    That is done under the lock, so a held slot is left to the long form too. It is asked only of a texture the
+//!    title placed: the record of one may have been written by an event, which leaves the slot to the next drain.
+//!    Whoever writes any other record makes the slot of it in the same call, which ends the hold.
+//!
+//! What another thread does to the same slot after that moment comes after the copy, as it would behind the lock.
 
 use std::cell::Cell;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering::Relaxed};
@@ -21,18 +40,19 @@ use std::sync::{Mutex, MutexGuard, OnceLock, TryLockError};
 use std::time::Instant;
 
 use super::host::By;
-use super::{VIEW_TAG, entry_lives, read_record_once, shader_slot};
+use super::{VIEW_TAG, entry_lives, may_be_placed, read_record_once, shader_slot};
 
 /// One call in so many is timed.
 pub const EACH: u64 = 16;
 
 const TIMED: usize = 0;
 const TICKS: usize = 1;
-const LOOKED: usize = 2;
-const SHOWN: usize = 3;
-const LEFT: usize = 4;
+const SHORT: usize = 2;
+const LOOKED: usize = 3;
+const SHOWN: usize = 4;
+const LEFT: usize = 5;
 /// Waits and their ticks, by [`Lock`] and [`Who`].
-const WAITS: usize = 5;
+const WAITS: usize = 6;
 const FIELDS: usize = WAITS + 2 * 2 * 3;
 
 /// A lock many threads want.
@@ -91,6 +111,11 @@ impl Copies {
     /// By those timed and those looked at.
     pub fn calls(&self) -> u64 {
         (self.0[TIMED] + self.0[LOOKED]) * EACH / 2
+    }
+
+    /// Of a hundred calls those that went the short way.
+    pub fn short(&self) -> f64 {
+        self.0[SHORT] as f64 * 100.0 / (self.0[TIMED] as f64).max(1.0)
     }
 
     /// The microseconds of all calls, by those timed. The clock's own time is taken off.
@@ -222,26 +247,27 @@ fn part(dst: u64, frame: u64) -> u64 {
     slot.wrapping_add(frame.wrapping_mul(0xD1B5_4A32_D192_ED03)) >> (u64::BITS - EACH.trailing_zeros())
 }
 
-/// The title's copy of the record at `src` into the slot at `dst`, which `copy` makes, counted.
+/// The title's copy of the record at `src` into the slot at `dst`, which `copy` makes, counted. It says whether it
+/// went the short way.
 #[inline]
-pub(super) fn counted(dst: u64, src: u64, copy: impl FnOnce()) {
+pub(super) fn counted(dst: u64, src: u64, copy: impl FnOnce() -> bool) {
     match part(dst, crate::frame::current()) {
         0 => timed(copy),
         8 => looked_at(dst, src, copy),
-        _ => copy(),
+        _ => _ = copy(),
     }
 }
 
 #[cold]
-fn timed(copy: impl FnOnce()) {
+fn timed(copy: impl FnOnce() -> bool) {
     let before = ticks();
-    copy();
+    let short = copy();
     let took = ticks().wrapping_sub(before);
-    note([(TIMED, 1), (TICKS, took), (LEFT, 0)]);
+    note([(TIMED, 1), (TICKS, took), (SHORT, u64::from(short))]);
 }
 
 #[cold]
-fn looked_at(dst: u64, src: u64, copy: impl FnOnce()) {
+fn looked_at(dst: u64, src: u64, copy: impl FnOnce() -> bool) {
     let look = look(dst, src);
     copy();
     note([(LOOKED, 1), (SHOWN, u64::from(look == Look::Shown)), (LEFT, u64::from(look == Look::Left))]);
@@ -306,18 +332,71 @@ pub(super) enum Look {
 /// What a copy of the record at `src` into the slot at `dst` would find. Takes no lock and waits for nobody: a
 /// record that is being written is another one.
 pub(super) fn look(dst: u64, src: u64) -> Look {
-    let found = || {
-        let (heap, index) = shader_slot(dst)?;
-        let host = heap.host.get()?.as_ref()?;
-        let (new, old) = (read_record_once::<8>(src)?, read_record_once::<8>(dst)?);
-        let [tag, i, generation, ..] = new;
-        if new != old || tag != VIEW_TAG || !entry_lives(i, generation) {
-            return None;
+    look_while::<false>(dst, src, &|_| ()).map_or(Look::New, |(look, _)| look)
+}
+
+/// [`look`] (`None`: [`Look::New`]) and the generation in the record, with what a test has others do ahead of step
+/// `n`. `SHOWN`: nothing but [`Look::Shown`] matters, and the rest may be told as anything else.
+#[inline(always)]
+fn look_while<const SHOWN: bool>(dst: u64, src: u64, others: &impl Fn(u32)) -> Option<(Look, u32)> {
+    let (heap, index) = shader_slot(dst)?;
+    let host = heap.host.get()?.as_ref()?;
+    others(0);
+    let new = read_record_once::<8>(src)?;
+    let [tag, i, generation, ..] = new;
+    let key = u64::from(generation) << 32 | u64::from(i);
+    // (A hint and no more: as a rule a slot that gets another record is known by this alone.)
+    if SHOWN && host.made_of(index)? != key {
+        return None;
+    }
+    others(1);
+    let old = read_record_once::<8>(dst)?;
+    others(2);
+    if new != old || tag != VIEW_TAG || !entry_lives(i, generation) {
+        return None;
+    }
+    others(3);
+    // (Behind the record, see the module's text.)
+    let shown = host.made_of(index)? == key;
+    Some((if shown { Look::Shown } else { Look::Left }, generation))
+}
+
+/// The short form in a test.
+#[cfg(test)]
+static TURNED: AtomicBool = AtomicBool::new(false);
+
+/// Whether copies that change nothing are made the short way. Both ways leave the same behind, so they may change
+/// between any two calls ([`crate::turns`]).
+#[inline]
+pub(super) fn short() -> bool {
+    #[cfg(test)]
+    if TURNED.load(Relaxed) {
+        return true;
+    }
+    static ON: OnceLock<bool> = OnceLock::new();
+    let usual = *ON.get_or_init(|| {
+        let on = std::env::var("JAXE_TABLE_COPIES").is_ok_and(|v| v.trim() == "1");
+        if on {
+            tracing::info!("views: a copy that changes nothing takes no lock (JAXE_TABLE_COPIES)");
         }
-        let shown = host.made_of(index)? == (u64::from(generation) << 32 | u64::from(i));
-        Some(if shown { Look::Shown } else { Look::Left })
+        on
+    });
+    crate::turns::on(crate::turns::Feature::TableCopies, usual)
+}
+
+/// Whether a copy of the record at `src` into the slot at `dst` would change nothing. Asked without a lock.
+#[inline]
+pub(super) fn changes_nothing(dst: u64, src: u64) -> bool {
+    nothing_while(dst, src, &|_| ())
+}
+
+#[inline(always)]
+fn nothing_while(dst: u64, src: u64, others: &impl Fn(u32)) -> bool {
+    let Some((Look::Shown, generation)) = look_while::<true>(dst, src, others) else {
+        return false;
     };
-    found().unwrap_or(Look::New)
+    others(4);
+    !(may_be_placed(generation) && crate::texevents::holds(dst))
 }
 
 #[cfg(test)]

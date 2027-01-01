@@ -922,6 +922,12 @@ fn entry_lives(i: u32, generation: u32) -> bool {
     }
 }
 
+/// Whether the record of that `generation` may be a view of placed memory or of
+/// a mip handle.
+fn may_be_placed(generation: u32) -> bool {
+    generation >> KIND_SHIFT >= PLACED
+}
+
 /// The shape numbered `n`.
 fn shape_at(n: usize) -> Option<&'static Shape> {
     SHAPE_PAGES
@@ -2238,10 +2244,23 @@ pub(crate) extern "system" fn copy_simple(_: This, count: u32, dst: u64, src: u6
     if count != 1 || kind != VIEWS_KIND || dst == 0 || src == 0 {
         copy_slots(count, dst, src, kind, host::By::Write);
     } else if copies::counts() {
-        copies::counted(dst, src, || copy_slots(1, dst, src, kind, host::By::Copied));
+        copies::counted(dst, src, || copy_view(dst, src));
     } else {
-        copy_slots(1, dst, src, kind, host::By::Copied);
+        copy_view(dst, src);
     }
+}
+
+/// The title copies the view at `src` to `dst`. Whether that was told by the
+/// record and the slot to change nothing ([`copies`]), and so was not done.
+fn copy_view(dst: u64, src: u64) -> bool {
+    let nothing = copies::short() && copies::changes_nothing(dst, src);
+    if nothing {
+        crate::turns::acted("table-copies");
+        crate::tablefill::written(dst, 32);
+    } else {
+        copy_slots(1, dst, src, VIEWS_KIND, host::By::Copied);
+    }
+    nothing
 }
 
 fn copy_slots(count: u32, dst: u64, src: u64, kind: u32, by: host::By) {

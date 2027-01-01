@@ -123,6 +123,7 @@ Where the card is not waited for, a frame is as long as the title takes to recor
 | A long phase is queued late, in a later batch, and much time is `with no batch there` or `done while others of the batch recorded` | The batch before it, and what the render thread does between the two |
 | `our own part of it` is a good part of the rest | The copy of the title's heap pages holds up the end of a batch, and with it the next one |
 | Queued late within its batch, much time `at an empty queue` | The render thread is slow to queue. Look at its time `at the queue's lock` |
+| The title's copies of single views take 0.5 ms and more in the phases, and most of them found the record `there and shown` | `JAXE_TABLE_COPIES=1`, see [descriptor reads](cpu.md#descriptor-reads) |
 | Much time `on the way from a wake` | Windows is slow to run a woken thread: priorities, `JAXE_WAIT_SPIN_US` |
 
 A long phase need not be what the frame waits for. `JAXE_RECORD_DELAY` asks that by making it longer, in 64 frames of every 128 and with the first four of each 64 left out, and writes what a frame takes more, as the mean over pairs of neighbouring turns with twice its standard error:

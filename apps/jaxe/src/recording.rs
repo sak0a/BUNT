@@ -635,9 +635,9 @@ fn copied(phases: &[Phase], all: Copies, frames: f64, name: impl Fn(u32) -> Stri
     let mut out = vec![
         format!(
             "the title's copies of single views, a frame: {:.0} in the phases, {:.2} ms of their threads, and {:.0} on all threads, \
-             {:.2} ms, by one call in {} timed. Of as many looked at {:.0} % found the \
+             {:.2} ms, by one call in {} timed. {:.0} % went the short way. Of as many looked at {:.0} % found the \
              record there and shown, {:.0} % there and left for a bind or its texture",
-            calls(&within), ms(&within), calls(&all), ms(&all), copies::EACH, shown, left,
+            calls(&within), ms(&within), calls(&all), ms(&all), copies::EACH, all.short(), shown, left,
         ),
         format!(
             "waits for the one lock over a view heap's slots, ms a frame on all threads (waits): {} by those copies, {} by binds, {} by \

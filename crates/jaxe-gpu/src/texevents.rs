@@ -3036,6 +3036,11 @@ fn held() -> std::sync::MutexGuard<'static, BTreeMap<u64, Held>> {
     HELD.lock().unwrap_or_else(|e| e.into_inner())
 }
 
+/// Whether the slot at `handle` is held for a record it does not show yet.
+pub(crate) fn holds(handle: u64) -> bool {
+    HOLDING.load(Relaxed) > 0 && held().contains_key(&handle)
+}
+
 /// What [`hold`] decided for a making of a registry record.
 pub(crate) enum Hold {
     /// The slot keeps showing what it shows.
