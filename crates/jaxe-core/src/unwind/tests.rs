@@ -3,14 +3,14 @@ use super::*;
 /// An image of one function (or two parts of one) at 0x100, its record at
 /// 0x20, filled with instructions that do nothing.
 #[repr(C, align(16))]
-struct Image([u8; 0x400]);
+struct Image([u8; 0x400], Option<(u64, u32, u32)>);
 
 const BEGIN: u32 = 0x100;
 const END: u32 = 0x180;
 
 impl Image {
     fn new(record: &[u8]) -> Box<Self> {
-        let mut image = Box::new(Image([0x90; 0x400]));
+        let mut image = Box::new(Image([0x90; 0x400], None));
         image.put(0x20, record);
         image
     }
@@ -25,6 +25,19 @@ impl Image {
 
     fn entry(&self, pc: u64) -> Option<(u64, Function)> {
         let parts = [(BEGIN, END, 0x20), (0x200, 0x240, 0x60)];
+        // The entry behind the function, if it has one, of this image or not.
+        if let Some((image, begin, end)) = self.1
+            && (self.base() + u64::from(begin)..self.base() + u64::from(end)).contains(&pc)
+        {
+            return Some((
+                image,
+                Function {
+                    begin,
+                    end,
+                    record: 0x80,
+                },
+            ));
+        }
         parts.into_iter().find_map(|(begin, end, record)| {
             let at = pc.checked_sub(self.base())?;
             let here = (u64::from(begin)..u64::from(end)).contains(&at);
@@ -263,6 +276,66 @@ fn an_epilog_is_run_from_where_it_was_left() {
         caller(&image, 0x140, 0, LOW + 80),
         Some((12, LOW + 104, 10, 11))
     );
+}
+
+/// As in `ntdll`, `kernelbase` and `ucrtbase`: the function looks at
+/// something with one register saved and leaves, or goes on with its prolog.
+#[test]
+fn an_exit_ahead_of_the_prologs_end_is_run_from_where_it_was_left() {
+    // push rbx; test ecx, ecx; jnz +2; pop rbx; ret; sub rsp, 0x20
+    let mut image = Image::new(&[1, 11, 2, 0, 11, 0x32, 1, 0x30]);
+    image.put(
+        0x100,
+        &[
+            0x53, 0x85, 0xC9, 0x75, 2, 0x5B, 0xC3, 0x48, 0x83, 0xEC, 0x20,
+        ],
+    );
+    // The saved rbx on top, then the return.
+    let pushed = Some((1, LOW + 16, 3, 0));
+    for at in [0x101, 0x103, 0x105] {
+        assert_eq!(caller(&image, at, LOW, 3), pushed, "{at:#x}");
+    }
+    // It is taken back: only the return is there.
+    assert_eq!(
+        caller(&image, 0x106, LOW + 8, 3),
+        Some((1, LOW + 16, 3, 0xB))
+    );
+    // Behind the exit the prolog goes on with it saved.
+    assert_eq!(caller(&image, 0x107, LOW, 3), pushed);
+    assert_eq!(caller(&image, 0x10B, LOW, 3), Some((5, LOW + 48, 3, 4)));
+}
+
+/// As there too: the entry ends and the return its epilog comes to is the
+/// first of the next one.
+#[test]
+fn an_epilog_goes_on_behind_the_entrys_end_where_the_image_has_code() {
+    // push rbx; sub rsp, 0x20
+    let mut image = Image::new(&[1, 5, 2, 0, 5, 0x32, 1, 0x30]);
+    // add rsp, 0x20; pop rbx | ret
+    image.put(0x17B, &[0x48, 0x83, 0xC4, 0x20, 0x5B, 0xC3]);
+    let before = Some((5, LOW + 48, 3, 4));
+    let wrong = Some((9, LOW + 80, 3, 8));
+    // No entry covers what is behind: it is not looked at, and the record
+    // gives the room back once more.
+    assert_eq!(caller(&image, 0x17B, LOW, 3), before);
+    assert_eq!(caller(&image, 0x17F, LOW + 32, 3), wrong);
+    // Nor where it is another image's, or does not begin there yet.
+    for other in [
+        (image.base() + 0x1000, END, 0x190),
+        (image.base(), END + 1, 0x190),
+    ] {
+        image.1 = Some(other);
+        assert_eq!(caller(&image, 0x17F, LOW + 32, 3), wrong);
+    }
+    // The next function of the image, of any length.
+    for to in [END + 1, END + 0x10] {
+        image.1 = Some((image.base(), END, to));
+        assert_eq!(caller(&image, 0x17B, LOW, 3), before);
+        assert_eq!(caller(&image, 0x17F, LOW + 32, 3), before);
+    }
+    // What follows is no epilog's end: the function goes on there.
+    image.put(0x180, &[0x90]);
+    assert_eq!(caller(&image, 0x17F, LOW + 32, 3), wrong);
 }
 
 #[test]

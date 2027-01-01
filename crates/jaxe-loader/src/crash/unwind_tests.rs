@@ -177,6 +177,53 @@ fn a_thread_whose_frame_register_leads_nowhere_does_not_end_the_dump_at_a_stall(
     }
 }
 
+/// A function that ends with its page, in the middle of what could be an
+/// epilog, and nothing behind it: the walk does not look there.
+#[test]
+fn nothing_is_read_behind_a_function_that_is_the_last_of_its_code() {
+    // SAFETY: two pages of ours that stay, the second out of reach, and an
+    // entry for the function that ends the first.
+    let page = unsafe {
+        let two = VirtualAlloc(
+            null_mut(),
+            8192,
+            MEM_RESERVE | MEM_COMMIT,
+            PAGE_EXECUTE_READWRITE,
+        );
+        let at = |at: usize| two.cast::<u8>().add(at);
+        for (i, word) in [0xF00u32, 0x1000, 0x20].into_iter().enumerate() {
+            at(i * 4).cast::<u32>().write(word);
+        }
+        // push rbx; sub rsp, 0x20 .. add rsp, 0x20; pop rbx
+        at(0x20).copy_from([1u8, 5, 2, 0, 5, 0x32, 1, 0x30].as_ptr(), 8);
+        at(0xF00).write_bytes(0x90, 0x100);
+        at(0xFFB).copy_from([0x48u8, 0x83, 0xC4, 0x20, 0x5B].as_ptr(), 5);
+        let mut old = 0;
+        assert_ne!(
+            VirtualProtect(at(4096).cast(), 4096, PAGE_NOACCESS, &mut old),
+            0
+        );
+        assert!(RtlAddFunctionTable(two.cast(), 1, two as u64));
+        two as u64
+    };
+    let stack: [u64; 16] = std::array::from_fn(|i| i as u64);
+    let low = stack.as_ptr() as u64;
+    let word = |at: u64| {
+        let i = at.checked_sub(low)? / 8;
+        stack.get(i as usize).copied()
+    };
+    for (pc, caller) in [(0xF80, 5), (0xFFB, 5), (0xFFF, 5)] {
+        let mut r = Registers {
+            rip: page + pc,
+            of: [0; 16],
+        };
+        r.of[4] = low;
+        // SAFETY: the entry above.
+        assert!(unsafe { up(&mut r, entry, word) }, "{pc:#x}");
+        assert_eq!(r.rip, caller, "{pc:#x}");
+    }
+}
+
 /// A stack that ends where nothing is mapped: what is inside of it to its
 /// last word is read, and nothing past it.
 #[test]
@@ -228,10 +275,11 @@ fn the_walk_reads_to_the_stacks_last_word_and_no_further() {
 /// Every function of the modules loaded here, stopped at its first and its
 /// last instructions, with registers that lead into a made-up stack: the walk
 /// comes to the same caller and the same registers as `RtlVirtualUnwind`, but
-/// for some ends of functions (see below).
+/// for the registers in records of version 2, and under Wine for the ends of
+/// some functions (see below).
 #[test]
 fn a_function_is_left_as_windows_leaves_it() {
-    use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
+    use windows_sys::Win32::System::LibraryLoader::{GetModuleHandleW, GetProcAddress};
     const WORDS: usize = 1 << 19;
     // Each word is another, and none leads anywhere.
     let stack: Vec<u64> = (0..WORDS as u64)
@@ -247,7 +295,15 @@ fn a_function_is_left_as_windows_leaves_it() {
             unsafe { (at as *const u64).read_unaligned() }
         })
     };
-    let (mut functions, mut places, mut outside, mut later) = (0u64, 0u64, 0u64, 0u64);
+    let (mut functions, mut places, mut outside) = (0u64, 0u64, 0u64);
+    // What differs and may: under Wine, and on Windows, there with how many
+    // of them one of the two left as they were.
+    let (mut ends_apart, mut registers, mut left) = (0u64, 0u64, 0u64);
+    // SAFETY: plain lookups by names.
+    let wine = unsafe {
+        let ntdll = GetModuleHandleW(windows_sys::w!("ntdll.dll"));
+        GetProcAddress(ntdll, windows_sys::s!("wine_get_version")).is_some()
+    };
     for module in [
         std::ptr::null(),
         windows_sys::w!("ntdll.dll"),
@@ -336,6 +392,7 @@ fn a_function_is_left_as_windows_leaves_it() {
                 c.Rip = pc;
                 // SAFETY: the sixteen registers follow each other in it.
                 unsafe { (&raw mut c.Rax).cast::<[u64; 16]>().write(r.of) };
+                let start = r.of;
                 let mut base = 0;
                 // SAFETY: as in the reporter. What it reads was in the stack
                 // for ours, which is asked first.
@@ -369,10 +426,23 @@ fn a_function_is_left_as_windows_leaves_it() {
                 if theirs == r {
                     continue;
                 }
-                // Version 2 names its epilogs, and they need not have the
-                // form by which ours are found. And Wine does not take a
-                // jump out of the function for the end of an epilog, whose
-                // room and registers it then gives back a second time.
+                // A record of version 2 names its epilogs. In those of
+                // `ntdll` Windows takes other registers from the stack than
+                // ours, which goes by the code. The caller is the same, and
+                // where it stood.
+                if !wine && version == 2 && theirs.rip == r.rip && theirs.of[4] == r.of[4] {
+                    registers += 1;
+                    let apart = (0..16).filter(|&i| theirs.of[i] != r.of[i]);
+                    left += u64::from(
+                        apart
+                            .into_iter()
+                            .all(|i| [theirs.of[i], r.of[i]].contains(&start[i])),
+                    );
+                    continue;
+                }
+                // Wine does not take a jump out of the function for the end
+                // of an epilog, whose room and registers it then gives back a
+                // second time. Windows does.
                 let jump = all[i..]
                     .iter()
                     .map(|at| &code[(at - begin) as usize..])
@@ -389,8 +459,8 @@ fn a_function_is_left_as_windows_leaves_it() {
                     .is_some_and(|code| {
                         matches!(code, [0xE9 | 0xEB, ..] | [0x48..=0x4F, 0xFF, ..])
                     });
-                if version == 2 || jump {
-                    later += 1;
+                if wine && jump {
+                    ends_apart += 1;
                     continue;
                 }
                 panic!(
@@ -405,7 +475,9 @@ fn a_function_is_left_as_windows_leaves_it() {
         }
     }
     println!(
-        "{functions} functions, {places} places, {outside} outside, {later} differ at their end"
+        "{functions} functions, {places} places, {outside} outside. Differ: {ends_apart} ends (Wine), \
+         {registers} in registers alone (version 2), {left} of those because one of the two left them as they were"
     );
-    assert!(places > 10_000 && outside < places / 50 && later < places / 100);
+    assert!(places > 10_000 && outside < places / 50 && ends_apart < places / 100);
+    assert!(registers < places / 1000);
 }

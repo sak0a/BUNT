@@ -145,7 +145,9 @@ unsafe fn step(
         let mut function = direct(image, function);
         let mut done = (r.rip.wrapping_sub(image) as u32).wrapping_sub(function.begin);
         let first = record(image, function.record)?;
-        if done >= first.prolog && in_epilog(r, image, function, &first, entry, word)? {
+        // (Asked in the prolog too: some functions leave before it is over,
+        // and have taken back by then what it had done.)
+        if in_epilog(r, image, function, &first, entry, word)? {
             return back(r, word);
         }
         for _ in 0..LINKS {
@@ -242,9 +244,23 @@ unsafe fn undo(
     Some(machine)
 }
 
+/// Where the code ends that is there behind `end`, an entry's end. An entry of
+/// the same image that covers that place says so: what it covers is the
+/// image's code as much as what the first one does. Without one nothing is
+/// known of the bytes there, and nothing is read.
+fn behind(image: u64, end: u64, entry: &dyn Fn(u64) -> Option<(u64, Function)>) -> u64 {
+    match entry(end) {
+        Some((other, next)) if other == image => image + u64::from(next.end),
+        _ => end,
+    }
+}
+
 /// Whether `r.rip` is in an epilog, whose rest is then done to `r` up to the
 /// return. An epilog has a form of its own: room given back, registers taken
 /// from the stack, and the return or a jump out of the function.
+///
+/// It can go on behind the entry's end: functions of Windows' own share the
+/// return of the next one.
 unsafe fn in_epilog(
     r: &mut Registers,
     image: u64,
@@ -258,9 +274,11 @@ unsafe fn in_epilog(
         image + u64::from(function.end),
     );
     let mut pc = r.rip;
-    // SAFETY: the caller's: the function's own code. Past its end is none.
+    let last = std::cell::OnceCell::new();
+    // SAFETY: the caller's: the function's own code, and that of the image
+    // behind it. Past that is none.
     let byte = |at: u64| {
-        if at < end {
+        if at < end || at < *last.get_or_init(|| behind(image, end, entry)) {
             unsafe { (at as *const u8).read() }
         } else {
             0
