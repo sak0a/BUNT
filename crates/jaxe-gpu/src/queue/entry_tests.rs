@@ -534,6 +534,60 @@ fn a_present_may_wait_for_its_queues_waits() {
     assert_eq!(release(graphics as This), 0);
 }
 
+/// The title's own order behind its loading screen: a picture is due, its lists stand at the
+/// gate word, and it is presented before the job that stores the word has had its turn.
+#[test]
+fn a_loading_picture_waits_for_its_gate_and_no_other_does() {
+    use crate::host::test_card::apart_with;
+    const SWITCH: &str = "JAXE_PRESENT_WAIT_MS";
+    // (Empty: as without the switch.)
+    if ["", "0"].map(|ms| apart_with(&[(SWITCH, ms)])) == [true; 2] {
+        return;
+    }
+    let waits = std::env::var(SWITCH).unwrap().is_empty();
+    let _one = alone();
+    static GATES: [AtomicU64; 3] = [const { AtomicU64::new(0) }; 3];
+    let (graphics, shown) = (new_queue(), new_fence());
+    let passed = || counted(Cut::ValuePassed);
+    // The gate's job comes so many ms late. Whether the picture ran ahead of it.
+    let ahead = |gate: &'static AtomicU64, picture: u64, late: u64| {
+        let before = passed();
+        stand_at(graphics, gate);
+        signal(graphics as This, shown as This, picture);
+        std::thread::scope(|s| {
+            s.spawn(|| {
+                std::thread::sleep(Duration::from_millis(late));
+                gate.store(1, Ordering::SeqCst);
+            });
+            show(graphics);
+        });
+        assert_eq!(crate::fence::value(shown as This), picture, "presented either way");
+        passed() != before
+    };
+    assert!(ahead(&GATES[0], 1, 200), "the control: a picture of play does not wait");
+    // (On a busy PC the job can be later than the wait is long, or the present later than the job.)
+    static MORE: [AtomicU64; 20] = [const { AtomicU64::new(0) }; 20];
+    let (goes, late) = if waits { (20, 3) } else { (2, 200) };
+    let met = MORE[..goes].iter().enumerate().any(|(i, gate)| {
+        assert!(crate::frame::picture_due(&mut None), "nothing holds it");
+        !ahead(gate, 2 + i as u64, late)
+    });
+    assert_eq!(met, waits, "a loading picture ran ahead of its gate");
+
+    // One that never comes: as long as the next picture is not due, and then as before.
+    assert!(crate::frame::picture_due(&mut None));
+    let (before, began) = (passed(), Instant::now());
+    stand_at(graphics, &GATES[1]);
+    show(graphics);
+    assert_eq!(passed(), before + 1);
+    assert!(!waits || began.elapsed() >= LOADING_WAIT);
+    // The screen is gone: the world's pictures do not wait.
+    std::thread::sleep(Duration::from_millis(150));
+    assert!(!crate::frame::shows_loading());
+    assert!(ahead(&GATES[2], 99, 200));
+    assert_eq!(release(graphics as This), 0);
+}
+
 /// Graphics stands at a value the processor stores. Behind it graphics and compute follow one
 /// another by their fences: only the value is passed.
 #[test]
