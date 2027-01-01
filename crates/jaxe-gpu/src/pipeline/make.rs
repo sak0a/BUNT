@@ -1861,13 +1861,36 @@ fn polaris_resolve_symbols_cover_the_captured_compute_waits() {
     eprintln!("{} resolve permutations recognized", matches.len());
 }
 
-/// `JAXE_PRECOMPILE_ALL=1`: the offline pass creates every pipeline it lists, from its
-/// blob if that is still good. That the blob is on disk does not say so: a new driver
-/// refuses it, and on AMD it only refers to the driver's own cache, which can have been
-/// emptied, or be that of another user or PC.
+/// Whether the offline pass creates every pipeline it lists, from its blob if that is
+/// still good (`JAXE_PRECOMPILE_ALL`: `1` on, `0` off). That the blob is on disk does not
+/// say so: a new driver refuses it, and with AMD's it only refers to the driver's own
+/// cache, which can have been emptied, or be that of another user or PC. So with that
+/// driver it does unless told not to. One the driver has takes some tenths of a
+/// millisecond there, and nobody starts this pass but who asks for it. Other drivers'
+/// blobs are whole, and all of them together can be over ten gigabytes to read.
 fn precompiles_all() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
-    *ON.get_or_init(|| std::env::var("JAXE_PRECOMPILE_ALL").is_ok_and(|v| v.trim() == "1"))
+    *ON.get_or_init(|| {
+        let asked = std::env::var("JAXE_PRECOMPILE_ALL").ok();
+        let all = creates_all(asked.as_deref(), amd_driver);
+        tracing::info!(all, "precompile: every pipeline is created from its blob, or only those without one (JAXE_PRECOMPILE_ALL)");
+        all
+    })
+}
+
+fn creates_all(asked: Option<&str>, amd_driver: impl FnOnce() -> bool) -> bool {
+    match asked.map(str::trim) {
+        Some("1") => true,
+        Some("0") => false,
+        _ => amd_driver(),
+    }
+}
+
+#[test]
+fn the_offline_pass_creates_all_where_a_blob_is_only_a_reference() {
+    assert!(creates_all(None, || true) && creates_all(Some(""), || true));
+    assert!(!creates_all(None, || false), "whole blobs are passed over");
+    assert!(!creates_all(Some(" 0 "), || true) && creates_all(Some("1"), || false));
 }
 
 /// `JAXE_COMPUTE_ALL=1`: every listed compute pipeline is made ahead, used or not.
