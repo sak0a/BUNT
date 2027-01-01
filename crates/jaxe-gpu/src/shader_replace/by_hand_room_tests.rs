@@ -1,6 +1,6 @@
 //! A made-up scene ([`scene`]) on a card, for any program of a table 0 and a table 1, and the
 //! comparisons made with it.
-use super::scene::{Form, Kind, Place, Scene, Shape, blurs, lamps, reflections};
+use super::scene::{Form, Kind, Place, Scene, Shape, blurs, hits, lamps, reflections};
 use super::*;
 
 /// The places of the lists of the two tables in the buffer of lists, which holds 1,024 of each.
@@ -10,9 +10,12 @@ fn format(form: Form) -> DXGI_FORMAT {
     match form {
         Form::Rgba8 => DXGI_FORMAT_R8G8B8A8_UNORM,
         Form::R8 => DXGI_FORMAT_R8_UNORM,
+        Form::R8Uint => DXGI_FORMAT_R8_UINT,
         Form::Rg8Uint => DXGI_FORMAT_R8G8_UINT,
         Form::R32Float => DXGI_FORMAT_R32_FLOAT,
         Form::R32Uint => DXGI_FORMAT_R32_UINT,
+        Form::Rg32Uint => DXGI_FORMAT_R32G32_UINT,
+        Form::Rgba32Uint => DXGI_FORMAT_R32G32B32A32_UINT,
         Form::Rg16Float => DXGI_FORMAT_R16G16_FLOAT,
         Form::Rgba16Float => DXGI_FORMAT_R16G16B16A16_FLOAT,
         Form::Rgba32Float => DXGI_FORMAT_R32G32B32A32_FLOAT,
@@ -206,20 +209,21 @@ impl Room {
                     };
                     uploads.push((made, card.upload(&data), *shape, *form, *size, slice));
                 }
-                Kind::WrittenRaw { old, typed } => {
+                Kind::WrittenRaw { .. } | Kind::WrittenTyped(..) => {
+                    let (old, form) = match &view.kind {
+                        Kind::WrittenTyped(form, old) => (old, Some(*form)),
+                        Kind::WrittenRaw { old, typed } => (old, typed.then_some(Form::R32Uint)),
+                        _ => unreachable!(),
+                    };
                     let bytes = old.len() * 4;
                     let made = card.buffer(D3D12_HEAP_TYPE_DEFAULT, bytes);
                     let desc = D3D12_UNORDERED_ACCESS_VIEW_DESC {
-                        Format: if *typed {
-                            DXGI_FORMAT_R32_UINT
-                        } else {
-                            DXGI_FORMAT_R32_TYPELESS
-                        },
+                        Format: form.map_or(DXGI_FORMAT_R32_TYPELESS, format),
                         ViewDimension: D3D12_UAV_DIMENSION_BUFFER,
                         Anonymous: D3D12_UNORDERED_ACCESS_VIEW_DESC_0 {
                             Buffer: D3D12_BUFFER_UAV {
-                                NumElements: old.len() as u32,
-                                Flags: if *typed {
+                                NumElements: bytes as u32 / form.map_or(4, Form::bytes),
+                                Flags: if form.is_some() {
                                     D3D12_BUFFER_UAV_FLAG_NONE
                                 } else {
                                     D3D12_BUFFER_UAV_FLAG_RAW
@@ -449,10 +453,10 @@ fn picture(
     write: bool,
 ) -> ID3D12Resource {
     let desc = D3D12_RESOURCE_DESC {
-        Dimension: if shape == Shape::Volume {
-            D3D12_RESOURCE_DIMENSION_TEXTURE3D
-        } else {
-            D3D12_RESOURCE_DIMENSION_TEXTURE2D
+        Dimension: match shape {
+            Shape::Volume => D3D12_RESOURCE_DIMENSION_TEXTURE3D,
+            Shape::Line => D3D12_RESOURCE_DIMENSION_TEXTURE1D,
+            _ => D3D12_RESOURCE_DIMENSION_TEXTURE2D,
         },
         Width: u64::from(size[0]),
         Height: size[1],
@@ -479,6 +483,24 @@ fn picture(
 
 fn view_of(shape: Shape, format: DXGI_FORMAT, size: [u32; 3]) -> D3D12_SHADER_RESOURCE_VIEW_DESC {
     let (dimension, view) = match shape {
+        Shape::Line => (
+            D3D12_SRV_DIMENSION_TEXTURE1D,
+            D3D12_SHADER_RESOURCE_VIEW_DESC_0 {
+                Texture1D: D3D12_TEX1D_SRV {
+                    MipLevels: 1,
+                    ..Default::default()
+                },
+            },
+        ),
+        Shape::Cube => (
+            D3D12_SRV_DIMENSION_TEXTURECUBE,
+            D3D12_SHADER_RESOURCE_VIEW_DESC_0 {
+                TextureCube: D3D12_TEXCUBE_SRV {
+                    MipLevels: 1,
+                    ..Default::default()
+                },
+            },
+        ),
         Shape::Flat => (
             D3D12_SRV_DIMENSION_TEXTURE2D,
             D3D12_SHADER_RESOURCE_VIEW_DESC_0 {
@@ -716,6 +738,84 @@ fn the_blurs_round_as_they_are_written() {
             told[1..].iter().all(|of| of.differ * 10 > of.values),
             "{hash}: too alike to tell"
         );
+    }
+}
+
+/// a53a7977, 5a51983c and 2fe07814 as translated and written by hand, on the same rays, probes, lamps
+/// and air.
+///
+/// Ours and Tequila's text gave the same halves for the first and the same lists for the second when
+/// both were worked out on the processor. For the third there is no other text.
+#[test]
+#[ignore = "requires JAXE_TEST_SHADER_CACHE, JAXE_SHADER_REPLACE and a D3D12 device"]
+fn the_light_of_what_the_rays_hit_is_the_titles() {
+    settle();
+    let host = Host::new().unwrap();
+    let card = Card::new(&host);
+    let mut fine = true;
+    for (hash, which) in hits::PROGRAMS {
+        println!("== {hash}");
+        let guests = both(&host, hash);
+        let (mut total, mut bits) = ([0; 2].map(|_| Apart::default()), Apart::default());
+        for seed in 0..8 {
+            for kin in hits::KINS {
+                let of = hits::scene(which, seed, kin);
+                let room = Room::new(&card, &of.scene, Shown::AtSlots);
+                let [title, ours] = [0, 1].map(|n| room.written(&card, &guests[n]));
+                let again = of.apart(&title, &room.written(&card, &guests[0]));
+                let found = [&title, &ours].map(|out| of.found(out));
+                println!("scene {seed}, {kin:?}: {found:?}");
+                for (n, (name, apart)) in of.apart(&title, &ours).into_iter().enumerate() {
+                    if apart.differ > 0 {
+                        println!("  {name}: {apart:?}, the title's again {:?}", again[n].1);
+                    }
+                    match n {
+                        1 => bits.join(&apart),
+                        _ => total[n / 2].join(&apart),
+                    }
+                }
+                let room = Room::new(&card, &of.scene, Shown::InTheHeap);
+                for (name, apart) in of.apart(&ours, &room.written(&card, &guests[1])) {
+                    assert_eq!(apart.differ, 0, "{name}, by place in the heap");
+                }
+            }
+        }
+        println!("light: {:?}\nlast bits of whole floats: {bits:?}", total[0]);
+        println!("counts and lists: {:?}", total[1]);
+        let large =
+            [21, 22].map(|seed| Room::new(&card, &hits::large(which, seed).scene, Shown::AtSlots));
+        race(&card, &large, &guests, 20);
+        fine &= total
+            .iter()
+            .all(|of| of.further == 0 && of.differ * 10_000 <= of.values);
+    }
+    assert!(fine, "further from the title's than they may be");
+}
+
+/// The same three by themselves: the same result whichever way the views are handed over, and light
+/// in the scenes. Needs none of the title's files.
+#[test]
+#[ignore = "requires JAXE_SHADER_REPLACE and a D3D12 device"]
+fn what_the_rays_hit_is_read_where_the_layer_puts_it() {
+    settle();
+    let host = Host::new().unwrap();
+    let card = Card::new(&host);
+    for (hash, which) in hits::PROGRAMS {
+        let shader = hits_translation(hash, code(&built(hash)));
+        assert!(fits(hash, &shader));
+        let guest = Guest::new(&host, &shader);
+        for seed in 0..2 {
+            for kin in hits::KINS {
+                let of = hits::scene(which, seed, kin);
+                let [slots, heap] = [Shown::AtSlots, Shown::InTheHeap]
+                    .map(|shown| Room::new(&card, &of.scene, shown).written(&card, &guest));
+                println!("{hash}, scene {seed}, {kin:?}: {} found", of.found(&slots));
+                for (name, apart) in of.apart(&slots, &heap) {
+                    assert_eq!(apart.differ, 0, "{name}");
+                }
+                assert!(of.found(&slots) > 0 || kin == hits::Kin::Bare, "{kin:?}");
+            }
+        }
     }
 }
 
