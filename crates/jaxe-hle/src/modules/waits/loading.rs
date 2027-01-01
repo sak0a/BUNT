@@ -21,6 +21,13 @@
 //! leaves the limiter to the title, `0` touches nothing. With both there is no limit for
 //! loading.
 //!
+//! With `JAXE_LOAD_POLLS=1` (off by default) the main thread looks for an answer twice as
+//! often and more. So it does where it waits for its streaming, before the first picture and
+//! between the steps of a load ([`STREAMING`]): there it sleeps a millisecond between two
+//! looks, some of them also when nothing is left to wait for, and Windows makes 1.5 to 2 of
+//! each. It sleeps half a millisecond instead. Bedrock counted 0.45 to 0.93 s of a load and
+//! 1.8 and 4.2 s of two starts in these sleeps, of which only a part can be saved.
+//!
 //! PengVIn and Mandy (8c0ff4c3e) found that the limiter holds a load up, and where the
 //! loading screen asks it. Tequila (e0630583) and Bedrock (420813b) found the posts and
 //! the sleeps around them. All are GPL-3.0-or-later. The code is ours.
@@ -40,6 +47,15 @@ const ASKS: usize = 0x04fd_1b5f;
 const LIMITER: usize = 0x0012_0530;
 /// The return address of the main thread's `Sleep(1)` while its tick is not answered.
 const ANSWER: usize = 0x023c_f729;
+/// And while its streaming is not through.
+const STREAMING: [usize; 6] = [
+    0x01c8_2ba3,
+    0x01c8_2c00,
+    0x01e1_011f,
+    0x01e1_018f,
+    0x01e1_01d7,
+    0x01e1_0287,
+];
 
 /// How long a thread rests before it looks again. Windows' timers of high resolution end at
 /// the clock's half milliseconds, so it is 0.5 ms and a little.
@@ -53,9 +69,12 @@ const REPORT: u8 = 1;
 const ON: u8 = 2;
 static MODE: AtomicU8 = AtomicU8::new(OFF);
 static BASE: AtomicUsize = AtomicUsize::new(0);
+/// `JAXE_LOAD_POLLS`.
+static POLLS: AtomicBool = AtomicBool::new(false);
 
-/// Sleeps of the main thread for an answer, and their nanoseconds.
+/// Sleeps of the main thread for an answer and for its streaming, and their nanoseconds.
 static ANSWERS: [AtomicU64; 2] = [const { AtomicU64::new(0) }; 2];
+static STREAMED: [AtomicU64; 2] = [const { AtomicU64::new(0) }; 2];
 /// Pictures of the loading screen, answers of "not yet", and the nanoseconds spent on both.
 static PICTURES: AtomicU64 = AtomicU64::new(0);
 static EARLY: AtomicU64 = AtomicU64::new(0);
@@ -82,13 +101,22 @@ fn mode_of(asked: Option<&str>) -> Result<u8, String> {
 
 /// The title's `Sleep(ms)` called from `place`, which `sleep` makes.
 pub(super) fn sleeps(place: usize, ms: u32, sleep: impl FnOnce()) {
-    if MODE.load(Relaxed) == OFF || (place, ms) != (ANSWER, 1) {
+    if MODE.load(Relaxed) == OFF || ms != 1 {
         return sleep();
     }
+    let sums = match place {
+        ANSWER => &ANSWERS,
+        place if STREAMING.contains(&place) => &STREAMED,
+        _ => return sleep(),
+    };
     let began = Instant::now();
-    sleep();
-    ANSWERS[0].fetch_add(1, Relaxed);
-    ANSWERS[1].fetch_add(began.elapsed().as_nanos() as u64, Relaxed);
+    if POLLS.load(Relaxed) {
+        rest()
+    } else {
+        sleep()
+    }
+    sums[0].fetch_add(1, Relaxed);
+    sums[1].fetch_add(began.elapsed().as_nanos() as u64, Relaxed);
 }
 
 /// (The title's own sleeps leave the thread's last error alone.)
@@ -152,6 +180,7 @@ fn say() {
     let take = |n: &AtomicU64| n.swap(0, Relaxed);
     let ms = |ns: u64| ns / 1_000_000;
     let [sleeps, slept] = ANSWERS.each_ref().map(take);
+    let [streaming, streamed] = STREAMED.each_ref().map(take);
     tracing::info!(
         s = format_args!(
             "{:.2}",
@@ -162,7 +191,10 @@ fn say() {
         between_ms = ms(take(&LIMITED_NS)),
         tick_sleeps = sleeps,
         tick_wait_ms = ms(slept),
+        streaming_sleeps = streaming,
+        streaming_wait_ms = ms(streamed),
         ours = MODE.load(Relaxed) == ON,
+        shorter_sleeps = POLLS.load(Relaxed),
         "loading screen: gone (JAXE_LOAD_TICKS)"
     );
 }
@@ -172,19 +204,15 @@ fn say() {
 /// # Safety
 /// `base` is the mapped title image and no title code runs yet.
 pub unsafe fn install(blake3_hex: &str, base: usize) {
+    let said = |name: &str| std::env::var(name).ok();
+    let polls = said("JAXE_LOAD_POLLS").is_some_and(|v| v.trim() == "1");
     // SAFETY: the caller's promise.
-    unsafe {
-        install_as(
-            std::env::var("JAXE_LOAD_TICKS").ok().as_deref(),
-            blake3_hex,
-            base,
-        )
-    };
+    unsafe { install_as(said("JAXE_LOAD_TICKS").as_deref(), polls, blake3_hex, base) };
 }
 
 /// # Safety
 /// As for [`install`].
-unsafe fn install_as(asked: Option<&str>, blake3_hex: &str, base: usize) {
+unsafe fn install_as(asked: Option<&str>, polls: bool, blake3_hex: &str, base: usize) {
     let refused = |why: &str| {
         tracing::warn!(
             why,
@@ -192,6 +220,7 @@ unsafe fn install_as(asked: Option<&str>, blake3_hex: &str, base: usize) {
         )
     };
     let mode = match mode_of(asked) {
+        Ok(OFF) if polls => REPORT,
         Ok(OFF) => return,
         Ok(mode) => mode,
         Err(why) => return refused(&why),
@@ -209,6 +238,7 @@ unsafe fn install_as(asked: Option<&str>, blake3_hex: &str, base: usize) {
             if mode == ON {
                 jaxe_gpu::frame::loading_pictures_ask();
             }
+            POLLS.store(polls, Release);
             MODE.store(mode, Release);
         }
         Err(why) => refused(&why.to_string()),

@@ -117,7 +117,7 @@ fn the_loading_screen_gets_its_answer_between_pictures_at_once() {
     };
     let base = title();
     // SAFETY: the stand-in, which nothing runs yet.
-    unsafe { install_as(Some(&value), KNOWN_BLAKE3, base) };
+    unsafe { install_as(Some(&value), false, KNOWN_BLAKE3, base) };
     let began = Instant::now();
     let mut pictures = 0;
     let mut longest = Duration::ZERO;
@@ -150,7 +150,7 @@ fn another_build_or_other_code_is_left_alone() {
     let call = code(base);
     let untouched = |base: usize, hash: &str, asked: Option<&str>| {
         // SAFETY: the stand-in, which nothing runs yet.
-        unsafe { install_as(asked, hash, base) };
+        unsafe { install_as(asked, false, hash, base) };
         assert_eq!(MODE.load(Relaxed), OFF);
         code(base)
     };
@@ -168,51 +168,93 @@ fn another_build_or_other_code_is_left_alone() {
     }
     // And the code itself is taken.
     // SAFETY: as above.
-    unsafe { install_as(None, KNOWN_BLAKE3, base) };
+    unsafe { install_as(None, false, KNOWN_BLAKE3, base) };
     assert_ne!(code(base), call);
 }
 
-/// The title's `Sleep(1)` for an answer, by the real way in, is counted. None is another than the
-/// title asked for.
+/// The title's `Sleep(1)` at the places of a load, by the real way in, is counted, and shorter with
+/// the switch. Every other one is as it was. None changes the thread's last error.
 #[test]
-fn the_sleeps_for_an_answer_are_counted_and_as_they_were() {
-    let Some(value) = apart(
-        "the_sleeps_for_an_answer_are_counted_and_as_they_were",
-        &["0", "report", "1"],
-    ) else {
+fn only_the_sleeps_of_a_load_are_shorter_and_only_if_asked() {
+    let name = "only_the_sleeps_of_a_load_are_shorter_and_only_if_asked";
+    let Some(value) = apart(name, &["0", "report", "1", "0 polls", "1 polls"]) else {
         return;
     };
+    let (asked, polls) = value
+        .split_once(' ')
+        .map_or((value.as_str(), false), |v| (v.0, true));
     let base = title();
     // SAFETY: the stand-in, which nothing runs yet.
-    unsafe { install_as(Some(&value), KNOWN_BLAKE3, base) };
+    unsafe { install_as(Some(asked), polls, KNOWN_BLAKE3, base) };
     crate::runtime::set_main_image(base);
-    // What a call from `place` does to the count, and the thread's last error after it.
+    let counted = || (ANSWERS[0].load(Relaxed), STREAMED[0].load(Relaxed));
+    thread_local!(static LEFT: std::cell::Cell<u32> = const { std::cell::Cell::new(0) });
+    // What one call adds to the counts, and the quickest of some.
     let call = |place: usize, ms: u32| {
-        let before = ANSWERS[0].load(Relaxed);
-        // SAFETY: this thread's own value.
-        unsafe { SetLastError(1234) };
-        let at = Instant::now();
-        super::super::sleep_from(ms, base + place);
-        // SAFETY: as above.
-        let error = unsafe { GetLastError() };
-        assert!(
-            at.elapsed() >= Duration::from_micros(900) * ms,
-            "{place:#x}"
-        );
-        (ANSWERS[0].load(Relaxed) - before, error)
+        let before = counted();
+        let calls = 12;
+        let quickest = (0..calls)
+            .map(|_| {
+                // SAFETY: this thread's own value.
+                unsafe { SetLastError(1234) };
+                let at = Instant::now();
+                super::super::sleep_from(ms, base + place);
+                // SAFETY: as above.
+                LEFT.set(unsafe { GetLastError() });
+                at.elapsed()
+            })
+            .min()
+            .unwrap();
+        let after = counted();
+        (
+            (after.0 - before.0) / calls,
+            (after.1 - before.1) / calls,
+            quickest,
+        )
     };
-    // (The first one reads the switches. What is left by another place's sleep is Windows' own.)
+    // What is left in the last error by another place's sleep is Windows' own.
     call(0x1000, 1);
-    let (_, left) = call(0x1000, 1);
-    let counts = |place: usize, ms: u32| {
-        let (count, error) = call(place, ms);
-        assert!(ms == 0 || error == left, "{place:#x}: {error}, not {left}");
-        count
+    let left = LEFT.get();
+    let one = u64::from(polls || asked != "0");
+    let its_time = Duration::from_micros(950);
+    let as_it_should = |took: Duration| {
+        if polls {
+            took >= REST && took < its_time
+        } else {
+            took >= its_time
+        }
     };
-    assert_eq!(counts(ANSWER, 1), u64::from(value != "0"));
-    for (place, ms) in [(ANSWER, 0), (ANSWER, 2), (ANSWER + 1, 1), (0x12_073e, 2)] {
-        assert_eq!(counts(place, ms), 0, "{place:#x} {ms}");
+    let (answers, streamed, took) = call(ANSWER, 1);
+    assert!(
+        (answers, streamed) == (one, 0) && as_it_should(took),
+        "{value}: {took:?}"
+    );
+    for place in STREAMING {
+        let (answers, streamed, took) = call(place, 1);
+        assert!(
+            (answers, streamed) == (0, one) && as_it_should(took),
+            "{value}: {place:#x} {took:?}"
+        );
+        assert!(
+            polls && LEFT.get() == 1234 || !polls && LEFT.get() == left,
+            "{}",
+            LEFT.get()
+        );
     }
+    for (place, ms) in [
+        (ANSWER, 2),
+        (ANSWER + 1, 1),
+        (STREAMING[0] - 1, 1),
+        (STREAMING[0], 3),
+        (0x12_073e, 2),
+    ] {
+        let (answers, streamed, took) = call(place, ms);
+        assert!(
+            (answers, streamed) == (0, 0) && took >= its_time * ms,
+            "{value}: {place:#x} {ms} {took:?}"
+        );
+    }
+    assert_eq!(call(ANSWER, 0).0, 0);
 }
 
 /// The line once the loading screen is gone, and another for the next.
@@ -223,7 +265,7 @@ fn a_loading_screen_that_is_gone_is_said_once() {
         jaxe_core::logging::init();
         let base = title();
         // SAFETY: the stand-in, which nothing runs yet.
-        unsafe { install_as(Some(&value), KNOWN_BLAKE3, base) };
+        unsafe { install_as(Some(&value), false, KNOWN_BLAKE3, base) };
         for _ in 0..2 {
             let began = Instant::now();
             while began.elapsed() < Duration::from_millis(300) {

@@ -407,6 +407,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_LIST_BENCH_DIR` | [tests.rs](../crates/jaxe-gpu/src/pipeline/blobs/pack/tests.rs), [created.rs](../crates/jaxe-gpu/src/pipeline/created.rs), [tests.rs](../crates/jaxe-gpu/src/pipeline/created/handover/tests.rs), [road_tests.rs](../crates/jaxe-gpu/src/pipeline/host/road_tests.rs), [tests.rs](../crates/jaxe-gpu/src/pipeline/known/tests.rs) |
 | `JAXE_LIST_TIGHT` | [copies.rs](../crates/jaxe-gpu/src/heaps/copies.rs) |
 | `JAXE_LOADING_FPS` | [frame.rs](../crates/jaxe-gpu/src/frame.rs), [loading_tests.rs](../crates/jaxe-gpu/src/frame/loading_tests.rs), [threads.rs](../crates/jaxe-gpu/src/overlay/threads.rs), [jaxe.ps1](../release/jaxe.ps1) |
+| `JAXE_LOAD_POLLS` | [loading.rs](../crates/jaxe-hle/src/modules/waits/loading.rs) |
 | `JAXE_LOAD_RESET` | [hooks.rs](../apps/jaxe/src/hooks.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_LOAD_TICKS` | [loading.rs](../crates/jaxe-hle/src/modules/waits/loading.rs) |
 | `JAXE_LOAD_WORKERS` | [load_workers.rs](../apps/jaxe/src/load_workers.rs) |
