@@ -2782,6 +2782,37 @@ mod tests {
         drop(again);
     }
 
+    /// A bind asks the key that is read without the lock first ([`super::host::HostHeap::mirror_by`]).
+    #[test]
+    fn a_slot_made_null_at_the_end_of_its_linger_is_made_by_the_next_bind() {
+        use crate::texevents::{self, BC7_HANDLE_KEY};
+        // The registry, its queue and the held slots are the process's.
+        if crate::host::test_card::apart() {
+            return;
+        }
+        let heap = super::test_view_heaps_in_one_place(1)();
+        let host = heap.host.get().unwrap().as_ref().unwrap();
+        let _textures = a_street(&heap, 1);
+        let slot = heap.handle(0).unwrap();
+        let (key, _) = host.shown_for_test(0);
+        assert!(host.mirror(0, slot, true).is_some());
+        assert_eq!(host.shown_for_test(0).0, key, "a slot that shows its record is left alone");
+        texevents::released(street_at(0) as usize, 1 << 16);
+        texevents::linger_batch(texevents::take().expect("the slot").unbind, 0);
+        crate::frame::pass_for_test(3);
+        for (handle, hosted) in texevents::lingered(0) {
+            assert!(super::unmake_shown(handle, hosted.made().unwrap()));
+        }
+        assert_eq!(host.shown_for_test(0), (0, None));
+        // The title places the same texture there again. The slot's record, a copy, is the one it had.
+        let shape = std::sync::Arc::new(texevents::bc7_handle_shape(0, 0));
+        let hosted = texevents::test_loaded(&shape, Some(crate::heaps::stand_in::buffer()));
+        texevents::handle_shows(street_at(0), BC7_HANDLE_KEY, 0, shape, hosted);
+        assert!(host.mirror(0, slot, true).is_some());
+        // (It is made once the texture's copy has run. Until then it is held.)
+        assert!(!texevents::linger_over(slot), "the bind took the null slot for one that shows its record");
+    }
+
     /// What a slot shows is its slot's alone here, and a list on the card may read it.
     #[test]
     fn a_heap_let_go_keeps_what_it_shows_until_the_running_submission_ends() {

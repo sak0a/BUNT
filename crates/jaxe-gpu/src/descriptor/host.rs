@@ -1585,7 +1585,6 @@ impl HostHeap {
                     .is_some_and(|generation| generation < before);
             if superseded && view_at(key as u32, (key >> 32) as u32).is_none() {
                 let release = self.unmake(&mut made, index as u32);
-                self.made_fast[index].store(0, Relaxed);
                 drop(made);
                 drop(release);
                 reclaimed += 1;
@@ -1595,9 +1594,12 @@ impl HostHeap {
     }
 
     /// Makes host slot `index` null again, as it is before its view is
-    /// made: a null view of the kind it held.
+    /// made: a null view of the kind it held. Who asks without the lock
+    /// (`made_fast`) is told so first: a slot that kept its key there was
+    /// taken for made by every bind of the same record, and stayed null.
     fn unmake(&self, made: &mut [u64], index: u32) -> Option<ID3D12Resource> {
         let key = std::mem::take(made.get_mut(index as usize)?);
+        self.made_fast[index as usize].store(0, std::sync::atomic::Ordering::Release);
         if key == 0 {
             return None;
         }
