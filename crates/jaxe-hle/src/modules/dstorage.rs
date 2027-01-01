@@ -2172,6 +2172,7 @@ fn read_from(request: &Request, out: &mut [u8]) -> Result<(), HRESULT> {
     // it until the request finishes.
     let archive = &unsafe { &*request.source.cast::<Instance<File>>() }.state;
     let file = archive.reader(READER_SLOT.get());
+    super::slow_drive::before_read(file.as_raw_handle());
     read_exact_with(
         out,
         request.offset,

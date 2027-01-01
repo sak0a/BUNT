@@ -555,6 +555,7 @@ pub extern "system" fn ReadFile(
 ) -> i32 {
     let _at = in_a_file_call();
     use windows_sys::Win32::Foundation::{ERROR_IO_PENDING, GetLastError, SetLastError};
+    super::slow_drive::before_read(file);
     // Opened before the read; the consumers of the bytes are told once they
     // are in, whether the read succeeded or failed (part may be written).
     jaxe_gpu::kernel_write_begins(buffer as usize, len as usize);

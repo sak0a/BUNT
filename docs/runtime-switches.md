@@ -708,6 +708,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_SLEEP_CAP` | [waits.rs](../crates/jaxe-hle/src/modules/waits.rs) |
 | `JAXE_SLOT_FENCE` | [host.rs](../crates/jaxe-gpu/src/descriptor/host.rs) |
 | `JAXE_SLOT_SPREAD` | [slotfree.rs](../crates/jaxe-gpu/src/slotfree.rs) |
+| `JAXE_SLOW_DRIVE` | [slow_drive.rs](../crates/jaxe-hle/src/modules/slow_drive.rs) |
 | `JAXE_SMART_TRIM` | [mips.rs](../crates/jaxe-gpu/src/mips.rs) |
 | `JAXE_SMEM_VEC` | [main.rs](../apps/jaxe/src/main.rs), [shader_cache.rs](../crates/jaxe-gpu/src/shader_cache.rs), [mod.rs](../crates/jaxe-shader/src/emit/mod.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_SMOKE_POLARIS` | [host.rs](../crates/jaxe-gpu/src/host.rs), [alias_tests.rs](../crates/jaxe-gpu/src/resource/alias_tests.rs), [rt.rs](../crates/jaxe-gpu/src/rt.rs) |
