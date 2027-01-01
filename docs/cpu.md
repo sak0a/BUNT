@@ -237,6 +237,7 @@ source, so slower drives may benefit from disabling plain ZLIB caching.
 | Switch | Default | Effect |
 | --- | --- | --- |
 | `JAXE_DSTORAGE_PRIORITY` | `auto` | Workers start below normal. One worker on up to 12 logical processors or two on larger CPUs can temporarily raise priority for a backlog or an overdue request. A fixed value from `-2` to `2` disables the boosts. Use `-1` for the previous behavior. |
+| `JAXE_DSTORAGE_LEVEL` | `0` | Set `1` to have a worker level with the title's highest threads (`JAXE_TITLE_PRIO_CLAMP`) while it holds a lock that the title or a submission waits for. It reads and unpacks at the priority above as before. Not measured yet. |
 | `JAXE_DSTORAGE_PARALLEL_READS` | `1` | Workers open independent handles on demand. Set `0` to share one handle per archive. |
 | `JAXE_DSTORAGE_STORE_ZLIB` | `1` | Set `0` to bypass plain ZLIB cache reads and writes while keeping BCPack caching. |
 | `JAXE_DSTORAGE_ZLIB_CAP_MB` | `8192` | Plain ZLIB data limit in MiB. Zero disables plain ZLIB caching. |

@@ -207,6 +207,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_DSTORAGE_BYPASS` | [dstorage.rs](../crates/jaxe-hle/src/modules/dstorage.rs) |
 | `JAXE_DSTORAGE_CACHE_CHECK` | [store.rs](../crates/jaxe-hle/src/modules/dstorage/store.rs) |
 | `JAXE_DSTORAGE_CACHE_GB` | [store.rs](../crates/jaxe-hle/src/modules/dstorage/store.rs), [jaxe.ps1](../release/jaxe.ps1) |
+| `JAXE_DSTORAGE_LEVEL` | [dstorage.rs](../crates/jaxe-hle/src/modules/dstorage.rs) |
 | `JAXE_DSTORAGE_PARALLEL_READS` | [dstorage.rs](../crates/jaxe-hle/src/modules/dstorage.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_DSTORAGE_PRIORITY` | [dstorage.rs](../crates/jaxe-hle/src/modules/dstorage.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_DSTORAGE_STAGING_MB` | [dstorage.rs](../crates/jaxe-hle/src/modules/dstorage.rs) |
@@ -775,6 +776,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_TEST_DEPTH_CHILD` | [depth_tests.rs](../crates/jaxe-gpu/src/pipeline/host/depth_tests.rs) |
 | `JAXE_TEST_DISPLAY_CHILD` | [menu.rs](../crates/jaxe-hle/src/settings/menu.rs) |
 | `JAXE_TEST_DROPPED_CHILD` | [draw.rs](../crates/jaxe-gpu/src/draw.rs) |
+| `JAXE_TEST_DSTORAGE_LEVEL` | [dstorage.rs](../crates/jaxe-hle/src/modules/dstorage.rs) |
 | `JAXE_TEST_EXPECT_INDIRECT` | [host.rs](../crates/jaxe-gpu/src/pipeline/host.rs) |
 | `JAXE_TEST_EXPECT_WORLD` | [host.rs](../crates/jaxe-gpu/src/pipeline/host.rs) |
 | `JAXE_TEST_EXTRA_LANE` | [tests.rs](../crates/jaxe-gpu/src/pipeline/make/extra/tests.rs) |
@@ -886,7 +888,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_TIMER_RES_US` | [runtime.rs](../crates/jaxe-hle/src/runtime.rs) |
 | `JAXE_TINTED_GLASS_FIX` | [mod.rs](../crates/jaxe-shader/src/emit/mod.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs), [tinted_glass.rs](../crates/jaxe-shader/tests/tinted_glass.rs) |
 | `JAXE_TITLE_COPY_WAITS` | [barriers.rs](../crates/jaxe-gpu/src/barriers.rs) |
-| `JAXE_TITLE_PRIO_CLAMP` | [placement.rs](../crates/jaxe-hle/src/modules/placement.rs), [jaxe.ps1](../release/jaxe.ps1) |
+| `JAXE_TITLE_PRIO_CLAMP` | [dstorage.rs](../crates/jaxe-hle/src/modules/dstorage.rs), [placement.rs](../crates/jaxe-hle/src/modules/placement.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_TRACY_FINE` | [lib.rs](../crates/jaxe-tracy/src/lib.rs) |
 | `JAXE_TRACY_WAIT` | [lib.rs](../crates/jaxe-tracy/src/lib.rs) |
 | `JAXE_TRAFFIC_DENSITY` | [hooks.rs](../apps/jaxe/src/hooks.rs), [jaxe.ps1](../release/jaxe.ps1) |

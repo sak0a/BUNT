@@ -500,6 +500,8 @@ static MIPS: Mutex<Option<Mips>> = Mutex::new(None);
 
 fn with_mips<R>(f: impl FnOnce(&mut Mips) -> R) -> R {
     let mut g = MIPS.lock().unwrap_or_else(|e| e.into_inner());
+    #[cfg(test)]
+    crate::level::tests::lock();
     f(g.get_or_insert_with(Mips::default))
 }
 
@@ -1396,6 +1398,7 @@ pub fn landed(into: Destination, ok: bool) {
         Check(Box<Check>, Image),
     }
     type Image = Option<(Option<jaxe_formats::texture::Layout>, u32)>;
+    let level = crate::level::raised();
     let complete = with_mips(|m| {
         // The hold keeps the memory, so no other buffer starts at its
         // address: the entry there, if any, is the hold's buffer. None: every
@@ -1486,6 +1489,7 @@ pub fn landed(into: Destination, ok: bool) {
         advance(&mut m.store, handle, r);
         None
     });
+    drop(level);
     let Some((b, work)) = complete else { return };
     let handle = b.handle;
     let shifted_image = |image: Image| match image {
@@ -1566,6 +1570,7 @@ pub fn landed(into: Destination, ok: bool) {
     // The buffer goes here, its bytes in upload memory: the map's reference
     // to its memory with it, which the memory outlives while a request still
     // holds it.
+    let _level = crate::level::raised();
     drop(b);
     with_mips(|m| {
         let Ok(r) = record_in(&mut m.slots, handle) else {
@@ -2253,6 +2258,8 @@ fn detile(
     }
     // Create the host D3D12 texture on the worker thread (free-threaded) so
     // `Host::texture_send` doesn't stall the submission thread on `CreatePlacedResource`.
+    // (With the locks of the heaps and of the upload memory.)
+    let level = crate::level::raised();
     if hosted.texture(crate::texevents::Maker::Thread).is_none() {
         d.short = true;
         return d;
@@ -2262,6 +2269,7 @@ fn detile(
         d.short = true;
         return d;
     };
+    drop(level);
     let mut copies = Vec::with_capacity(parts.len());
     let slices: BTreeSet<u32> = parts.iter().map(|p| p.1).collect();
     let exclusive = slices.len() == 1;
@@ -4883,6 +4891,10 @@ mod incomplete_growth_tests {
     /// its whole image lands or fails. The host refuses the texture for what
     /// it brought.
     fn reads(handle: u64, first: u32, ok: bool) {
+        landed(last_read(handle, first), ok);
+    }
+
+    fn last_read(handle: u64, first: u32) -> Destination {
         set_levels(handle, first);
         let size = with_mips(|m| {
             let r = record_in(&mut m.slots, handle).unwrap();
@@ -4900,7 +4912,27 @@ mod incomplete_growth_tests {
         });
         let at = read_into(handle, 0, size) as usize;
         issued(handle);
-        landed(destination(at, size as usize), ok);
+        destination(at, size as usize)
+    }
+
+    #[test]
+    fn a_read_lands_level_with_the_title_where_it_takes_the_handles_lock() {
+        if crate::host::test_card::apart() {
+            return;
+        }
+        let handle = handed_out(5, 2);
+        end(handle, all(2..LEVELS));
+        for (held, lowest) in [(0, 0), (1, 1), (i32::MIN, -1)] {
+            let worker = crate::level::tests::lowest(-1, held, || {
+                // (Here too: the footprints it notes are this thread's.)
+                let into = last_read(handle, 1);
+                crate::level::tests::forget();
+                landed(into, true);
+            });
+            assert_eq!(worker, (lowest, -1), "level {held}");
+            assert!(at_rest(handle));
+        }
+        release(handle);
     }
 
     /// Reads that fail and memory that is short for a while, however long,

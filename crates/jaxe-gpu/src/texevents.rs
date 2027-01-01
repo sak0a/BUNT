@@ -734,6 +734,8 @@ impl Hosted {
     /// that asks while another makes it waits for that one's). `None`:
     /// the host had no memory for it, and has none at any later ask.
     pub(crate) fn texture(&self, by: Maker) -> Option<&ID3D12Resource> {
+        #[cfg(test)]
+        crate::level::tests::lock();
         self.materialize(by, false)
     }
 

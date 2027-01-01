@@ -1065,6 +1065,11 @@ fn title_limit(value: Option<&str>) -> Option<i32> {
     }
 }
 
+/// The highest priority that a thread of the title's may have, audio apart.
+pub(super) fn title_priority_most() -> i32 {
+    title_prio_clamp().unwrap_or(2)
+}
+
 fn title_prio_clamp() -> Option<i32> {
     static LIMIT: OnceLock<Option<i32>> = OnceLock::new();
     *LIMIT.get_or_init(|| {
