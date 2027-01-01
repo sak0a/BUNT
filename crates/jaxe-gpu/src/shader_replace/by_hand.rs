@@ -1,6 +1,7 @@
 //! `JAXE_BY_HAND_SHADERS`: programs of the title written anew by others, compute only, from the
-//! folder `by-hand` beside the replacements. Off unless asked: `1` for all of them, or their hashes
-//! with commas between, as `JAXE_FAST_COMPUTE_SHADERS` takes them.
+//! folder `by-hand` beside the replacements. `1` for all of them, or their hashes with commas
+//! between, as `JAXE_FAST_COMPUTE_SHADERS` takes them, `0` for none. Without a word an RX 9000 takes
+//! the measured ones ([`super::on_rx9000`]) and no other card any.
 //!
 //! They differ from the others in how they are built: with `-Gis` (`apps/jaxe/build.rs`), so that
 //! every sum and product is worked out as written, which is how the title's own are translated.
@@ -9,31 +10,57 @@ use super::*;
 
 pub(super) const FOLDER: &str = "by-hand";
 
-fn mode() -> FastComputeMode {
-    parse_fast_compute_mode(std::env::var("JAXE_BY_HAND_SHADERS").ok().as_deref())
-}
-
-/// Adds the asked files of `dir`'s folder to `files`. How many were refused.
+/// Adds the asked files of `dir`'s folder to `files`, or those that wait for an RX 9000. How many were refused.
 pub(super) fn overlay(dir: &Path, files: &mut Files) -> u64 {
-    overlay_as(&mode(), dir, files)
+    match on_rx9000::asked("JAXE_BY_HAND_SHADERS") {
+        Some(mode) => overlay_as(&mode, dir, files),
+        None => wait(dir, files),
+    }
 }
 
 fn overlay_as(mode: &FastComputeMode, dir: &Path, files: &mut Files) -> u64 {
     if !mode.is_on() {
         return 0;
     }
-    let folder = dir.join(FOLDER);
-    let mut paths: Vec<PathBuf> = match std::fs::read_dir(&folder) {
-        Ok(entries) => entries
-            .flatten()
-            .map(|e| e.path())
-            .filter(|p| p.is_file())
-            .collect(),
+    let (loaded, refused) = match read(mode, dir) {
+        Ok(read) => read,
         Err(e) => {
-            tracing::warn!(folder = %folder.display(), error = %e, "JAXE_BY_HAND_SHADERS: no such shaders here, the usual ones run");
+            tracing::warn!(folder = %dir.join(FOLDER).display(), error = %e, "JAXE_BY_HAND_SHADERS: no such shaders here, the usual ones run");
             return 0;
         }
     };
+    let (overridden, added) = apply_fast_compute_overlay(files, mode, loaded);
+    tracing::info!(folder = %dir.join(FOLDER).display(), overridden, added, refused, "JAXE_BY_HAND_SHADERS: shaders written by hand");
+    refused
+}
+
+/// Lays the measured ones aside for an RX 9000. A program for which the folder has another file keeps that one.
+fn wait(dir: &Path, files: &mut Files) -> u64 {
+    let measured = on_rx9000::BY_HAND.map(str::to_owned).to_vec();
+    // A pack from before has no such folder.
+    let Ok((loaded, refused)) = read(&FastComputeMode::Only(measured), dir) else {
+        return 0;
+    };
+    let mut waiting = 0;
+    for ((hash, stage), file) in loaded {
+        if files.contains_key(&(hash.clone(), stage)) {
+            tracing::info!(hash, "shader written by hand: this folder has its own file for the program, which runs");
+        } else {
+            files.insert((hash, on_rx9000::STAGE), file);
+            waiting += 1;
+        }
+    }
+    tracing::info!(waiting, refused, "shaders written by hand: an RX 9000 takes these, no other card (JAXE_BY_HAND_SHADERS)");
+    refused
+}
+
+/// The files of `dir`'s folder that `mode` names, and how many of those are of no use.
+fn read(mode: &FastComputeMode, dir: &Path) -> std::io::Result<(Vec<((String, &'static str), File)>, u64)> {
+    let mut paths: Vec<PathBuf> = std::fs::read_dir(dir.join(FOLDER))?
+        .flatten()
+        .map(|e| e.path())
+        .filter(|p| p.is_file())
+        .collect();
     paths.sort();
     let (mut loaded, mut refused) = (Vec::new(), 0);
     for path in paths {
@@ -52,9 +79,7 @@ fn overlay_as(mode: &FastComputeMode, dir: &Path, files: &mut Files) -> u64 {
             }
         }
     }
-    let (overridden, added) = apply_fast_compute_overlay(files, mode, loaded);
-    tracing::info!(folder = %folder.display(), overridden, added, refused, "JAXE_BY_HAND_SHADERS: shaders written by hand");
-    refused
+    Ok((loaded, refused))
 }
 
 /// Whether `path` is one of these files.

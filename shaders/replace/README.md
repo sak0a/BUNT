@@ -13,9 +13,12 @@ names another. The mechanism, the folder's lookup and what it checks: `crates/ja
   `main`).
 - Nothing derived from the title's files goes in this folder beyond what the HLSL itself states.
 
-The files in `by-hand` are off unless `JAXE_BY_HAND_SHADERS` asks for them: `1` for all, or their hashes with
-commas between. They are programs of the title written anew by others, built with `-Gis` so that sums and
-products are worked out as written. On a Radeon the layer takes the marks this leaves off the instructions
+An RX 9000 runs seven of the files in `by-hand` and four of those in `tight` unasked, other cards none:
+[docs/measured-shaders.md](../../docs/measured-shaders.md) says which and why, and `on_rx9000.rs` has the two lists.
+
+`JAXE_BY_HAND_SHADERS` asks for files in `by-hand`: `1` for all, their hashes with commas between, `0` for none.
+They are programs of the title written anew by others, built with `-Gis` so that sums and products are worked
+out as written. On a Radeon the layer takes the marks this leaves off the instructions
 (`crates/jaxe-gpu/src/shader_replace/precise.rs`). Each needs its line in `by_hand.rs`, `fits`: what the
 translation hands over. `by-hand/views.hlsli` takes the views of a program with a table 0 and a table 1.
 A value the console rounds to a half goes through `Half` or `HalfSum` of `by-hand/halves.hlsli` (or `F16`, `F16Small`
@@ -23,13 +26,12 @@ in `71883e40620a567a.compute.hlsl`): `f32tof16` cuts off on a Radeon.
 `by_hand_gpu_tests.rs` and `by_hand_room_tests.rs` compare each with the title's own on a card, on scenes from
 `by_hand_scene`.
 
-The files in `tight` give the picture of today's replacement with less work for the card. They are off unless
-`JAXE_TIGHT_COMPUTE_SHADERS` asks for them: `1` for all, or their hashes with commas between. Each was compared
-with one exact program, and the build keeps it under that program's hash, as the variants for the ray checks. So
-it runs only where that program would run now. The ray programs keep their guards against hangs, or stay as
-they are. The log line `JAXE_TIGHT_COMPUTE_SHADERS` names what was taken and why others were not, and `shader
-replaced` the file that runs. What a text must keep: [tight/README.md](tight/README.md). How to compare:
-[tools/tight](../../tools/tight/README.md).
+The files in `tight` give the picture of today's replacement with less work for the card.
+`JAXE_TIGHT_COMPUTE_SHADERS` asks for them as the other switch does. Each was compared with one exact program,
+and the build keeps it under that program's hash, as the variants for the ray checks. So it runs only where that
+program would run now. The ray programs keep their guards against hangs, or stay as they are. The log line `tight
+compute shaders` names what was taken and why others were not, and `shader replaced` the file that runs. What a
+text must keep: [tight/README.md](tight/README.md). How to compare: [tools/tight](../../tools/tight/README.md).
 
 ## Dots under vehicles and in shade
 

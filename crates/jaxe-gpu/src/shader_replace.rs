@@ -362,7 +362,7 @@ fn file(hash: &str, stage: &str) -> Option<&'static File> {
     let nv4 = jaxe_shader::native::nvidia_4gb()
         && jaxe_shader::emit::view_heap_limit() == 999_999
         && jaxe_shader::emit::view_title_limit() == 606_782;
-    let file = selected_file(files(), hash, stage, nv4)?;
+    let file = on_rx9000::file(files(), hash, stage).or_else(|| selected_file(files(), hash, stage, nv4))?;
     // The Polaris translations already emulate mesh output and ray misses.
     // Gate both apply() and without_translation() before adding any bindings.
     let legacy = crate::barriers::legacy::enabled();
@@ -456,15 +456,16 @@ fn guard_binning(vendor: u32, device: u32, wine: bool, setting: Option<&str>) ->
     match setting.map(str::trim) {
         Some("0" | "off") => false,
         Some("1" | "on") => true,
-        _ => !wine && vendor == 0x1002 && matches!(device, 0x7550 | 0x7590),
+        _ => on_rx9000::is(vendor, device, wine),
     }
 }
 
 // open() can run before adapter selection. Offline translation keeps the base shader.
-pub(crate) fn set_ray_binning_adapter(vendor: u32, device: u32) {
+pub(crate) fn set_adapter(vendor: u32, device: u32) {
     let setting = std::env::var("JAXE_RAY_BINNING_GUARD").ok();
-    let enabled = guard_binning(vendor, device, jaxe_shader::emit::on_vkd3d(), setting.as_deref());
-    GUARD_BINNING.store(enabled, Relaxed);
+    let wine = jaxe_shader::emit::on_vkd3d();
+    GUARD_BINNING.store(guard_binning(vendor, device, wine, setting.as_deref()), Relaxed);
+    on_rx9000::set(vendor, device, wine);
 }
 
 pub(crate) const VOLUME_PROGRAMS: &str = include_str!("../../../shaders/replace/volume-work.txt");
@@ -715,6 +716,7 @@ fn rdna4_guarded_replacements_reach_compute_pipelines() {
 }
 
 mod by_hand;
+mod on_rx9000;
 mod precise;
 mod tight;
 mod updates;
@@ -1756,7 +1758,7 @@ fn read_with_filter(dir: &Path, filter: Option<&str>) -> Result<(Files, bool), S
         }
     }
     // After every choice above: a tight form goes beside the program in use and only beside the one it was made for.
-    tight::attach(dir, &mut files, &tight::mode());
+    tight::choose(dir, &mut files);
     if !files.is_empty() && std::env::var("JAXE_NVIDIA_4GB").as_deref() == Ok("1")
         && std::env::var("JAXE_NVIDIA_SHADERS").as_deref() != Ok("0")
     {
@@ -1768,7 +1770,7 @@ fn read_with_filter(dir: &Path, filter: Option<&str>) -> Result<(Files, bool), S
     REFUSED.fetch_add(refused, Relaxed);
     tracing::info!(
         folder = %dir.display(),
-        usable = files.len(),
+        usable = files.keys().filter(|k| k.1 != on_rx9000::STAGE).count(),
         with_structure_views = files.values().filter(|f| !f.views.is_empty()).count(),
         with_interface = files.values().filter(|f| f.interface.is_some()).count(),
         refused,

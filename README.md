@@ -137,6 +137,8 @@ BUNT now / BUNT 2026.12.31.3 / Jaxe:
 
 **One PC and a few runs are no promise for yours.** Other cards were not measured, and Jaxe has released newer versions since. The engine of BUNT 2026.12.31.4 and 2026.12.31.5 is built from the same source as that of 2026.12.31.3.
 
+**Shorter shaders on an RX 9000,** newer than the table above. Eleven of the game's programs run in a shorter form there, which is meant to give the same picture. On the same PC at 2560 × 1440 and native scale, one drive of our own went from 57.14 and 56.99 to 59.13 and 59.22 frames per second. That is one card and one drive. Other cards keep what they had. [What they are, and how to turn them off](docs/measured-shaders.md)
+
 ## Known limits
 
 - **Short hitches remain.** On the route above BUNT has some 20 frames over 25 ms in ten minutes, nearly all of them at 150 and 220 km/h.
@@ -833,7 +835,7 @@ Review every detection and disclose the results. A documented false positive doe
 Include the VirusTotal report link, dated results, SHA-256 and a PNG summary when available.
 Leave the repository README and engineering guides out of the playable ZIP. Keep third-party notices, licenses and the required Quicksave source and build instructions.
 
-[CPU and storage](docs/cpu.md) · [RDNA 4 rendering](docs/rdna4-rendering.md) · [Findings from Linux](docs/linux-findings.md) · [Replacement shaders](shaders/replace/README.md) · [GPU captures](tools/gpu-capture.md) · [Tauri launcher](launcher/README.md)
+[CPU and storage](docs/cpu.md) · [Shaders measured on an RX 9000](docs/measured-shaders.md) · [RDNA 4 rendering](docs/rdna4-rendering.md) · [Findings from Linux](docs/linux-findings.md) · [Replacement shaders](shaders/replace/README.md) · [GPU captures](tools/gpu-capture.md) · [Tauri launcher](launcher/README.md)
 
 ## Reviewing pull requests
 

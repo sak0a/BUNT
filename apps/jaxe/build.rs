@@ -288,7 +288,7 @@ fn replacements() {
         &repo.join("shaders").join("replace").join("fast-cs"),
         &repo.join("target").join("shader-replace").join("fast-cs"),
     );
-    // Programs of the title written anew by others, off unless asked (`JAXE_BY_HAND_SHADERS`).
+    // Programs of the title written anew by others (`JAXE_BY_HAND_SHADERS`).
     replacements_in(
         &repo.join("shaders").join("replace").join("by-hand"),
         &repo.join("target").join("shader-replace").join("by-hand"),

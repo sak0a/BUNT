@@ -58,7 +58,7 @@ const BINDS: [[u32; 3]; 4] = [
 ];
 
 /// The interface a translation of the program has, by what its file was written against.
-pub(super) fn translation(dxil: Vec<u8>) -> HostShader {
+pub(in crate::shader_replace) fn translation(dxil: Vec<u8>) -> HostShader {
     let word = |index, slot, root| UserData {
         index,
         slot,
@@ -91,7 +91,7 @@ pub(super) fn translation(dxil: Vec<u8>) -> HostShader {
 }
 
 /// The same of the two blurs.
-fn blur_translation(dxil: Vec<u8>) -> HostShader {
+pub(in crate::shader_replace) fn blur_translation(dxil: Vec<u8>) -> HostShader {
     let mut of = translation(dxil);
     of.user_data[2] = UserData {
         index: 6,
@@ -106,7 +106,7 @@ fn blur_translation(dxil: Vec<u8>) -> HostShader {
 
 /// The same of a program that shades what the probes' rays hit: seven samplers, the fifth one that
 /// compares.
-fn hits_translation(hash: &str, dxil: Vec<u8>) -> HostShader {
+pub(in crate::shader_replace) fn hits_translation(hash: &str, dxil: Vec<u8>) -> HostShader {
     let mut of = translation(dxil);
     of.user_data[2].index = if hash == "a53a7977fe762268" { 8 } else { 7 };
     let [clamped, wrapped] = [0x92, 0].map(|sides| [sides, 0x00ff_f000, 0x0550_0000, 0]);
@@ -512,6 +512,7 @@ fn the_switch_reaches_the_program_and_its_neighbour_keeps_its_translation() {
         let amd = case.contains("radeon");
         jaxe_shader::emit::set_host_amd(amd);
         jaxe_shader::emit::set_host_max_wave(if case.contains("32 lanes") { 32 } else { 64 });
+        on_rx9000::set(0x1002, if case.contains("RX 9000") { 0x7550 } else { 0x744c }, false);
         jaxe_shader::emit::set_view_heap_limit(999_999);
         jaxe_shader::emit::set_view_title_limit(if case.contains("small") {
             511_000
@@ -564,6 +565,10 @@ fn the_switch_reaches_the_program_and_its_neighbour_keeps_its_translation() {
     for (case, switch) in [
         ("on", Some("1")),
         ("on, radeon", Some(PROBES)),
+        ("on, radeon, RX 9000, no word", None),
+        ("off, radeon, RX 9000", Some("0")),
+        ("off, radeon, RX 9000, moved, no word", None),
+        ("off, radeon, no word", None),
         ("off", None),
         ("off, radeon, other", Some("0123456789abcdef")),
         ("off, user data moved", Some("1")),

@@ -4038,7 +4038,7 @@ fn create() -> windows::core::Result<Host> {
         }
         crate::cardcaps::ask(&device, vendor, device_id);
         crate::rt::adapter(vendor, device_id);
-        crate::shader_replace::set_ray_binning_adapter(vendor, device_id);
+        crate::shader_replace::set_adapter(vendor, device_id);
         let bytes = desc.as_ref().map_or(0, |d| d.DedicatedVideoMemory as u64);
         let discrete = discrete_device(&device);
         crate::cardmem::auto::init(bytes, discrete);

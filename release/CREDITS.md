@@ -11,9 +11,9 @@ This list has what BUNT added on top of Jaxe. Every project in the first table i
 | LarpCity | gamingwithhomie, DanteP, r3d, ZakME, Jadezor, PandaChanMan, saurabhbhoir456, vanya890 | Shader corrections (lamp shadows, far lamp profiles, light history at Low), last texture level, ray hit records, pool count of the streamed levels, start of the allocator, several game guards | Order of copies and barriers, held copies, reading geometry in place, live ray tracing pages, log of ended views, 16-bit depth bias |
 | Clancy | ka1qux | List of pipelines that appear only in play (used unchanged), near detail, waits for frame pools and recording jobs, room in the object list, rules for ray tracing geometry without a place | Pipelines asked for at bind, creation of textures outside the lock |
 | Mandy | OreoFR | Samples past an edge, rays without a direction, skin light tile, view heaps kept for running work | Switching a feature by turns, two faults of the memory watch |
-| Tequila | recompdev | Whole numbers for ray records, sizes of texture heaps (off), where the blurs by hand round to halves (off) | Order of far windows, small shared heaps, heaps made outside a lock |
+| Tequila | recompdev | Whole numbers for ray records, sizes of texture heaps (off), where the blurs by hand round to halves | Order of far windows, small shared heaps, heaps made outside a lock |
 | Darner | TrustNo1, trustno1-coder | Light grid edges, power of zero, tile balance, end of an upload job (off), script lists | Joined submissions (off) |
-| Coroq | InternalEXE and contributors | Glass under water (off), reflections, eight programs by hand (off): filter of the light probes, shadows of the lamps, reflections over time, blur behind see-through surfaces, light of what the probes' rays hit | Upload heaps that stay, locks of 128 bytes (off) |
+| Coroq | InternalEXE and contributors | Glass under water (off), reflections, eight programs by hand, seven of them on for an RX 9000: filter of the light probes, shadows of the lamps, reflections over time, blur behind see-through surfaces, light of what the probes' rays hit | Upload heaps that stay, locks of 128 bytes (off) |
 | hustler-amd-steady | kratos78230 | Changed entries of the card's table (off), used part of buffers (off) | Ray tracing heaps made ahead (off) |
 | LNX-xsp | its authors, Linox IDK | How a stack is read in a freeze, two game guards | Placed rows without waiting, the water's edges among the render targets that get memory of their own |
 | GimzzyLarp | gimzzy, Ibn-batutta, crsN | Wait for the window culling pipeline, game guards | |
@@ -25,7 +25,7 @@ This list has what BUNT added on top of Jaxe. Every project in the first table i
 | Palmline | DismalWraps | Object list, stale jobs | |
 | NEAT | clemthohere | Three reflection programs | |
 | kaixabank | kaix777 | Five more ray programs without boxes | |
-| victory-bogdy | its authors, jstBRA, ly05010419 | The sun's shadow, the material masks and the two final gathers, by way of Jaxe, in a shorter form here (off) | |
+| victory-bogdy | its authors, jstBRA, ly05010419 | The sun's shadow, the material masks and the two final gathers, by way of Jaxe, in a shorter form here for an RX 9000 | |
 | PengVIn | its authors | Detail points, missing parts, by way of LarpCity, Mandy and Jaxe's Linux tree, the render targets that get memory of their own | |
 | VIvidia, LarpRTX, Bedrock | their authors | | Remembered buffers (off), wait at a present (off), records for measuring |
 

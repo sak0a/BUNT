@@ -1,5 +1,6 @@
-//! `JAXE_TIGHT_COMPUTE_SHADERS` (off by default): programs of `shaders/replace/tight/`, which give the picture of
-//! today's replacement with less work for the card.
+//! `JAXE_TIGHT_COMPUTE_SHADERS`: programs of `shaders/replace/tight/`, which give the picture of today's replacement with
+//! less work for the card. `1` for all, hashes with commas between for some, `0` for none. Without a word an RX 9000 takes
+//! the measured ones ([`super::on_rx9000`]) and no other card any.
 //!
 //! Each was compared with one exact program. So the build keeps it under that program's hash
 //! (`tight/<first 16 hex of the base's BLAKE3>/<hash>.compute.dxil`), and it runs only where that very program would
@@ -14,7 +15,7 @@
 //! A tight form may ask for waves of another width than its base. Then it runs only on a Radeon that has waves of 32
 //! and of 64, as the shader work kernels.
 
-use super::{FastComputeMode, File, Files, OnceLock, Path, guard_folder, load, parse_fast_compute_mode, ray_variant};
+use super::{FastComputeMode, File, Files, OnceLock, Path, guard_folder, load, on_rx9000, ray_variant};
 
 pub(super) const DIR: &str = "tight";
 
@@ -22,11 +23,25 @@ pub(super) const DIR: &str = "tight";
 pub(super) struct Tight {
     file: File,
     guarded: OnceLock<Option<File>>,
+    /// Nobody has asked for it: for an RX 9000 alone.
+    waits: bool,
 }
 
-/// As `JAXE_FAST_COMPUTE_SHADERS`: nothing or `0`, `1` for all, or hashes with commas between.
-pub(super) fn mode() -> FastComputeMode {
-    parse_fast_compute_mode(std::env::var("JAXE_TIGHT_COMPUTE_SHADERS").ok().as_deref())
+impl Tight {
+    fn of(file: File, waits: bool) -> Option<Box<Self>> {
+        Some(Box::new(Self { file, guarded: OnceLock::new(), waits }))
+    }
+}
+
+/// After all other choices: puts the tight forms beside the programs in use, those asked for or those that wait for an
+/// RX 9000.
+pub(super) fn choose(dir: &Path, files: &mut Files) {
+    if let Some(mode) = on_rx9000::asked("JAXE_TIGHT_COMPUTE_SHADERS") {
+        attach(dir, files, &mode);
+        return;
+    }
+    let free = on_rx9000::asked("JAXE_FAST_COMPUTE_SHADERS").is_none();
+    wait(dir, files, free, std::env::var_os("JAXE_SHADER_REPLACE").is_some());
 }
 
 /// The programs the folder has a tight form of, whatever it was made for.
@@ -95,7 +110,7 @@ pub(super) fn attach(dir: &Path, files: &mut Files, mode: &FastComputeMode) -> (
             Err("the folder has none".to_owned())
         } else if let Some(base) = files.get_mut(&(hash.clone(), "compute")) {
             variant(dir, &hash, base)
-                .map(|file| base.tight = Some(Box::new(Tight { file, guarded: OnceLock::new() })))
+                .map(|file| base.tight = Tight::of(file, false))
         } else {
             Err("no replacement is in use for it".to_owned())
         };
@@ -109,9 +124,59 @@ pub(super) fn attach(dir: &Path, files: &mut Files, mode: &FastComputeMode) -> (
         taken = taken.len(),
         programs = %taken.join(" "),
         refused = %refused.join("; "),
-        "JAXE_TIGHT_COMPUTE_SHADERS: tight compute shaders"
+        "tight compute shaders, as asked (JAXE_TIGHT_COMPUTE_SHADERS)"
     );
     (taken, refused)
+}
+
+/// Lays the measured ones aside for an RX 9000. Which, and why not the others.
+///
+/// The launchers ask for the programs of `fast-cs` on every RDNA card, and the tight form waits beside each. The engine
+/// alone has no word about those (`free`), and runs the translation or an older replacement. There an RX 9000 gets the
+/// program of `fast-cs` too, as its tight form was compared with that one. What another switch has chosen stays, and in
+/// a folder the player names (`own`) so does every file of its own.
+fn wait(dir: &Path, files: &mut Files, free: bool, own: bool) -> (Vec<String>, Vec<String>) {
+    let (mut waiting, mut refused) = (Vec::new(), Vec::new());
+    for hash in on_rx9000::TIGHT {
+        let today = files.get_mut(&(hash.to_owned(), "compute"));
+        let made = match today {
+            Some(today) => match variant(dir, hash, today) {
+                Ok(file) => {
+                    today.tight = Tight::of(file, true);
+                    Ok(())
+                }
+                Err(_) if free && !own && today.path == dir.join(format!("{hash}.compute.dxil")) => {
+                    with_base(dir, hash, Some(today)).map(|file| _ = files.insert((hash.to_owned(), on_rx9000::STAGE), file))
+                }
+                Err(why) => Err(why),
+            },
+            None if free => with_base(dir, hash, None).map(|file| _ = files.insert((hash.to_owned(), on_rx9000::STAGE), file)),
+            None => Err("no replacement is in use for it".to_owned()),
+        };
+        match made {
+            Ok(()) => waiting.push(hash.to_owned()),
+            Err(why) => refused.push(format!("{hash}: {why}")),
+        }
+    }
+    tracing::info!(
+        waiting = waiting.len(),
+        programs = %waiting.join(" "),
+        refused = %refused.join("; "),
+        "tight compute shaders: an RX 9000 takes these, no other card (JAXE_TIGHT_COMPUTE_SHADERS)"
+    );
+    (waiting, refused)
+}
+
+/// The program of `fast-cs` for `hash` with its tight form beside it. Its views are those of `today`, the file in use.
+fn with_base(dir: &Path, hash: &str, today: Option<&File>) -> Result<File, String> {
+    let (_, mut base) = load(&dir.join("fast-cs").join(format!("{hash}.compute.dxil")))?;
+    if let Some(today) = today {
+        base.views.clone_from(&today.views);
+        base.heap = today.heap;
+        base.interface.clone_from(&today.interface);
+    }
+    base.tight = Tight::of(variant(dir, hash, &base)?, true);
+    Ok(base)
 }
 
 /// The variant of `tight` with the guard `folder`. None if it is the plain form or its variant with other guards:
@@ -138,7 +203,7 @@ pub(super) fn chosen<'a>(
     checked: bool,
     both_waves: bool,
 ) -> &'a File {
-    let Some(tight) = base.tight.as_deref() else {
+    let Some(tight) = base.tight.as_deref().filter(|tight| !tight.waits || on_rx9000::here()) else {
         return today;
     };
     let traces = !base.views.is_empty() || base.heap;
@@ -163,7 +228,7 @@ pub(super) fn chosen<'a>(
 
 #[cfg(test)]
 mod tests {
-    use super::super::{Binding, HostShader, PROBE_TRACE, RAY_BINNING, View, views};
+    use super::super::{Binding, HostShader, PROBE_TRACE, RAY_BINNING, View, parse_fast_compute_mode, views};
     use super::*;
     use std::path::PathBuf;
 
@@ -447,7 +512,7 @@ mod tests {
         };
         super::super::open().unwrap();
         jaxe_shader::emit::rdna4::configure(0x1002, 0x7550, false);
-        super::super::set_ray_binning_adapter(0x1002, 0x7550);
+        super::super::set_adapter(0x1002, 0x7550);
         let runs = |hash: &str| {
             let mut host = host_shader();
             let path = super::super::apply(hash, "compute", &mut host).expect(hash);

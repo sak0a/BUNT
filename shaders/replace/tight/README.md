@@ -1,7 +1,8 @@
 # Tight texts
 
-`<hash>.compute.hlsl`: a program that gives the picture of today's replacement with less work for the card. Off
-unless `JAXE_TIGHT_COMPUTE_SHADERS` asks: `1` for all, or hashes with commas between.
+`<hash>.compute.hlsl`: a program that gives the picture of today's replacement with less work for the card.
+`JAXE_TIGHT_COMPUTE_SHADERS` asks for them: `1` for all, hashes with commas between, `0` for none. Without a word an
+RX 9000 runs the four that were measured ([docs/measured-shaders.md](../../../docs/measured-shaders.md)), other cards none.
 
 - The base is `../fast-cs/<hash>.compute.hlsl`, or `../<hash>.compute.hlsl` where there is none. The build keeps the
   tight one under the hash of that compiled program. Any other program in use (own pack, Radeon lighting, denoise,

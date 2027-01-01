@@ -2,6 +2,8 @@
 
 Two switches default to on for RDNA 4 adapters and off elsewhere. Set them in the engine environment before starting Jaxe. Use `0` to disable or `1` to enable. Restart between runs.
 
+An RX 9000 also runs eleven programs in a shorter form: [Shaders measured on an RX 9000](measured-shaders.md).
+
 | Switch | Work avoided | Conditions |
 | --- | --- | --- |
 | `JAXE_SKIP_EMPTY_LISTS` | Submitting a closed title command list with no work | Keeps internal lists, barriers, waits, repeats, deferred work, HUD copies and value writes. Default sampled GPU timing retains lists with recorded timestamps. Full GPU timing, DRED, PIX GPU capture, Tracy and diagnostics builds disable skipping. The allocator debug line reports empty lists skipped per frame. |
