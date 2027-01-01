@@ -25,9 +25,11 @@ use super::xgameruntime::{HRESULT, S_OK};
 use crate::{HleExport, HleModule};
 
 mod analog;
+mod gyro;
 mod haptics;
 pub mod mnk;
 mod prompts;
+pub(crate) use gyro::enabled as gyro_enabled;
 
 pub use prompts::{auto_prompts, enable_auto_prompts};
 pub mod mouse;
@@ -49,8 +51,7 @@ pub fn playstation_pad_present() -> bool {
 }
 
 /// Whether PlayStation capacitive touchpad world-map navigation is on
-/// (ported from upstream; Jaxe has no touchpad map camera, see `crate::mapmouse`).
-#[allow(dead_code)]
+/// and needs the map camera callbacks even with mouse controls disabled.
 pub(crate) fn playstation_touchpad_map_enabled() -> bool {
     playstation::touchpad_map_enabled()
 }
@@ -1971,6 +1972,11 @@ fn host() -> Box<dyn Source> {
         }
         #[cfg(not(feature = "steam-input"))]
         tracing::warn!("Steam Controller Support requested but this build lacks the steam-input feature; trying SDL/XInput");
+    }
+    // Explicit native mode also supports connecting after the game launches.
+    #[cfg(windows)]
+    if playstation::mode() == playstation::Mode::Both {
+        return Box::new(host::Host::default());
     }
     match sdl::start() {
         Ok(sdl) => sdl,

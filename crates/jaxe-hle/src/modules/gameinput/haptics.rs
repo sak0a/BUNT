@@ -18,6 +18,7 @@
 //! endpoint, "Speakers (DualSense Wireless Controller)", through WASAPI in
 //! shared mode. The pad speaker mirrors the available scanner and Pad
 //! buses on channel 2 unless JAXE_DUALSENSE_SPEAKER=0 is set.
+//! JAXE_DS_BT_AUDIO=1 enables the corresponding Bluetooth HID streams.
 //!
 //! Gain: the title's audio settings give haptics +14 dB on PC with a PS5
 //! controller (`Haptics_PC_With_PS5_Controller_Gain`, our case: Windows
@@ -28,11 +29,42 @@
 //! logs the group's state once and the levels and frame counts every few
 //! seconds.
 
+use std::sync::{Condvar, Mutex};
+use std::sync::atomic::{AtomicBool, AtomicU32, AtomicUsize, Ordering};
+
 #[cfg(windows)]
 mod pad_route;
-use std::sync::Condvar;
-use std::sync::Mutex;
-use std::sync::atomic::{AtomicBool, AtomicU32, AtomicUsize, Ordering};
+#[cfg(any(windows, test))]
+mod transport;
+
+#[cfg(windows)]
+static OWNER: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(u64::MAX);
+
+#[cfg(windows)]
+pub(super) fn owns(id: u64) -> bool {
+    OWNER.load(Ordering::Acquire) == id && ACTIVE.load(Ordering::Acquire)
+}
+
+/// Only the single audio worker may acquire this guard. On any failure or
+/// change of connection the HID loop falls back to native motor reports.
+#[cfg(windows)]
+struct Stream;
+
+#[cfg(windows)]
+impl Stream {
+    fn start(id: u64, wireless: bool) -> Self {
+        OWNER.store(id, Ordering::Release);
+        tracing::info!(wireless, "DualSense actuator stream active");
+        Self
+    }
+}
+
+#[cfg(windows)]
+impl Drop for Stream {
+    fn drop(&mut self) {
+        OWNER.store(u64::MAX, Ordering::Release);
+    }
+}
 
 /// The mixer's per-group output step (title offset) and its first 17 bytes
 /// (`push rsi; push rdi; push rbx; sub rsp, 0xa0; mov rsi, [rcx+0x7b0]`, all
@@ -185,7 +217,7 @@ fn speaker_requested(channels: usize, setting: Option<&str>) -> bool {
     channels == 4 && (setting.is_none() || super::playstation::parse_flag(setting))
 }
 
-// Only capture speaker buses while a compatible USB endpoint is playing.
+// Only capture speaker buses during a controller audio session.
 // Drop the old audio on disconnect, including WASAPI error exits.
 #[cfg(windows)]
 struct SpeakerSession;
@@ -392,7 +424,7 @@ unsafe fn take(group: usize, slot: Option<usize>) {
     }
 }
 
-/// Starts the WASAPI player thread and enables ring capture once (at startup
+/// Starts the controller audio worker and enables ring capture once (at startup
 /// when a PlayStation pad is present or `JAXE_DS_HAPTICS=1`, or later when a
 /// PlayStation pad connects after launch).
 #[cfg(windows)]
@@ -434,7 +466,7 @@ fn wake_seq() -> u64 {
 }
 
 #[cfg(windows)]
-fn wake_player() {
+pub(super) fn wake_player() {
     let mut seq = WAKE_SEQ
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner);
@@ -453,9 +485,9 @@ fn wait_for_retry(since_seq: u64, timeout: std::time::Duration) {
 }
 
 /// Called by [`super::playstation`] when a PlayStation pad connects after
-/// launch so USB PadHaptics starts automatically even if the pad was asleep or
+/// launch so PadHaptics starts automatically even if the pad was asleep or
 /// unplugged at startup, and wakes an already-running player thread immediately
-/// on USB replug instead of waiting out the 3-second retry sleep.
+/// on reconnect instead of waiting out the 3-second retry sleep.
 #[cfg(windows)]
 pub(super) fn on_playstation_connected() {
     if HOOKED.load(Ordering::Acquire)
@@ -463,11 +495,14 @@ pub(super) fn on_playstation_connected() {
         && !LIVE_DISABLED.load(Ordering::Acquire)
     {
         start_player();
+        if PLAYER_STARTED.load(Ordering::Acquire) {
+            ACTIVE.store(true, Ordering::Release);
+        }
         wake_player();
     }
 }
 
-/// Updates the USB actuator gain live in dB (clamped to `-24..=24` dB).
+/// Updates the actuator gain live in dB (clamped to `-24..=24` dB).
 pub(super) fn set_gain_db(db: f32) {
     if let Some(linear) = linear_gain(db) {
         GAIN.store(linear.to_bits(), Ordering::Relaxed);
@@ -480,7 +515,7 @@ pub(super) fn is_hooked() -> bool {
     HOOKED.load(Ordering::Acquire)
 }
 
-/// Applies a live USB PadHaptics mode (`"0"`, `"1"`, or `"auto"`) from the F10
+/// Applies a live PadHaptics mode (`"0"`, `"1"`, or `"auto"`) from the F10
 /// menu. Returns `true` if applied immediately, or `false` if the mixer hook
 /// was disabled at startup (requires restart).
 #[cfg(windows)]
@@ -520,10 +555,11 @@ pub(super) fn set_live_mode(mode: &str) -> bool {
             }
         }
     }
+    wake_player();
     true
 }
 
-/// Stops ring capture and signals the WASAPI player thread to stop on exit.
+/// Stops ring capture and signals the controller audio worker to stop on exit.
 /// Safe and idempotent when called repeatedly or when haptics was never started.
 #[cfg(windows)]
 pub(super) fn stop() {
@@ -695,36 +731,37 @@ mod player {
             tracing::warn!(error = %e, "haptics: no COM; not played");
             return;
         }
-        let mut announced = false;
+        use super::super::playstation::audio_target;
+        let wireless = super::super::playstation::env_flag("JAXE_DS_BT_AUDIO");
         while !STOPPING.load(Ordering::Acquire) {
-            let before_probe = super::wake_seq();
-            // SAFETY: COM calls with parameters built here.
-            match unsafe { find() } {
-                Ok(Some((device, name))) => {
-                    announced = false;
-                    // SAFETY: as above.
-                    if let Err(e) = unsafe { play(&device, &name) } {
-                        if !STOPPING.load(Ordering::Acquire) {
-                            tracing::warn!(error = %e, "haptics: playback stopped; looking for the controller again");
+            let since = super::wake_seq();
+            let target = audio_target();
+            if super::ACTIVE.load(Ordering::Acquire) {
+                // Do not play sounds captured before a reconnect.
+                if let Some(ring) = lock().as_mut() {
+                    ring.clear();
+                }
+                match target {
+                    Some((id, true)) if wireless => super::transport::play(id),
+                    Some((id, false)) => {
+                        // SAFETY: this worker owns COM and the selected endpoint.
+                        match unsafe { find() } {
+                            Ok(Some((device, name))) => {
+                                // SAFETY: same thread and endpoint as the probe.
+                                if let Err(e) = unsafe { play(&device, &name, id) } {
+                                    tracing::warn!(error = %e, "DualSense USB playback stopped");
+                                }
+                            }
+                            Ok(None) => tracing::debug!("No 4-channel DualSense USB endpoint"),
+                            Err(e) => tracing::warn!(error = %e, "Could not list audio endpoints"),
                         }
                     }
+                    _ => {}
                 }
-                Ok(None) if !announced => {
-                    tracing::warn!(
-                        "haptics: no 4-channel DualSense audio endpoint (connect it by USB); looking again every few seconds"
-                    );
-                    announced = true;
-                }
-                Ok(None) => {}
-                Err(e) => tracing::warn!(error = %e, "haptics: could not list audio endpoints"),
             }
-            if let Some(ring) = lock().as_mut() {
-                ring.clear();
+            if target == audio_target() {
+                super::wait_for_retry(since, Duration::from_secs(3));
             }
-            if STOPPING.load(Ordering::Acquire) {
-                break;
-            }
-            super::wait_for_retry(before_probe, Duration::from_secs(3));
         }
     }
 
@@ -808,7 +845,7 @@ mod player {
         }
     }
 
-    unsafe fn play(device: &IMMDevice, name: &str) -> windows::core::Result<()> {
+    unsafe fn play(device: &IMMDevice, name: &str, id: u64) -> windows::core::Result<()> {
         // SAFETY: COM calls with parameters built here; the render buffer is
         // written only between `GetBuffer` and `ReleaseBuffer`.
         unsafe {
@@ -870,12 +907,15 @@ mod player {
                 std::env::var("JAXE_DUALSENSE_SPEAKER").ok().as_deref(),
             );
             let speaker = session.is_some();
+            let _stream = super::Stream::start(id, false);
+            let mut motors = super::transport::Motors::default();
             let mut mono = vec![0.0; if speaker { size as usize } else { 0 }];
             let mut tmp = vec![[0.0; 2]; mono.len()];
             let mut mixed = vec![0f32; size as usize * channels];
             let mut logged = Instant::now();
             let (mut played, mut starved) = (0u64, 0u64);
-            while !STOPPING.load(Ordering::Acquire) {
+            while super::owns(id) && super::super::playstation::audio_target() == Some((id, false))
+            {
                 std::thread::sleep(Duration::from_millis(3));
                 if STOPPING.load(Ordering::Acquire) {
                     break;
@@ -911,15 +951,22 @@ mod player {
                 } else {
                     0
                 };
-                frames[got..got.max(spoken)].fill([0.0; 2]);
-                let got = got.max(spoken);
+                let levels = super::super::playstation::audio_motors(id);
+                let count = if levels != (0, 0) || motors.fading() {
+                    want
+                } else {
+                    got.max(spoken)
+                };
+                frames[got..count].fill([0.0; 2]);
+                let got = count;
                 // Nothing to play: let the endpoint run dry (it plays silence)
                 // rather than add latency ahead of the next haptic sound.
                 if got > 0 {
                     let data = render.GetBuffer(got as u32)?;
                     let gain = f32::from_bits(GAIN.load(Ordering::Relaxed));
                     let out = &mut mixed[..got * channels];
-                    interleave(&frames[..got], gain, channels, out);
+                    motors.mix(&mut frames[..got], levels, gain);
+                    interleave(&frames[..got], 1., channels, out);
                     for (frame, value) in out.chunks_exact_mut(channels).zip(&mono[..spoken]) {
                         frame[1] = *value;
                     }

@@ -219,10 +219,12 @@ In **System → Diagnostics → Advanced switches**, open the switch list and ty
 
 ### Controllers and key bindings
 
-**DualSense** adaptive triggers are enabled automatically with the native PlayStation
-controller path. Connect the controller before starting the game so the launcher
-can select that path. Set `JAXE_DS_TRIGGER_STRENGTH` to `strong`, `medium`, `weak`
-or `off` to adjust the resistance. Use USB for the controller's audio haptics.
+Open **DualSense** in either launcher to adjust adaptive triggers, light bar,
+haptics, speaker, L2 gyro aim and touchpad gestures. Connect a DualSense or
+DualSense Edge before launch or set **Native input** to **On** for hot-plugging.
+Use USB for audio haptics by default. **Bluetooth audio** is experimental and
+off by default. See the [DualSense guide](docs/dualsense.md) for setup,
+swipe bindings and connection checks.
 
 Under **Controls**, choose **Auto** to mix mouse, keyboard and controller, or select **Steam Controller Support**. Set **Button icons** to Keyboard, PlayStation or Xbox. Adjust layout, vibration and dead zones in **F10 → Pad**.
 
