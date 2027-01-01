@@ -143,11 +143,30 @@ fn looks_that_found_a_thread_waiting_take_nothing_away() {
     let lines = samples.report(4, Duration::from_secs(2));
     assert_eq!(lines[0], "10.0 ms a frame on all threads, 2.8 more of threads never seen at work; 0 looks, 4 frames, 2 s");
     assert_eq!(lines[1], "kind \"a\": 10.00 ms, 1 threads: title 10.00");
-    assert_eq!(lines[2], "in title+0x100: 7.500 ms, \"a\" 7.500");
-    assert_eq!(lines[5], "with all it calls title+0x200: 2.500 ms");
+    assert!(lines[2].starts_with("in functions others wrote anew: task ends 0.000, "), "{}", lines[2]);
+    assert_eq!(lines[3], "in title+0x100: 7.500 ms, \"a\" 7.500");
+    assert_eq!(lines[6], "with all it calls title+0x200: 2.500 ms");
     // The next table begins with nothing.
     samples.again([0x1000, 0x1000]);
     assert!(samples.report(4, Duration::from_secs(2))[0].starts_with("0.0 ms a frame on all threads, 0.0 more"));
+}
+
+/// What is too small for the table is told for the functions that other ports wrote anew.
+#[test]
+fn a_function_others_wrote_anew_is_told_however_little_it_takes() {
+    let image = 0x7000_0000;
+    let mut samples = Samples::new([image, 0x900_0000]);
+    let seen = |at: usize| Seen { at: (image + at) as u64, within: None, title: Vec::new() };
+    samples.second(&[(1, 0), (2, 0)]);
+    samples.kinds.extend([(1, "a".into()), (2, "b".into())]);
+    // Two places in the loop at a start, which is no function's first byte; and 60 functions that take more.
+    samples.seen.insert(1, vec![seen(0x4E5_4020), seen(0x4E5_4020), seen(0x54C_03E0)]);
+    samples.seen.insert(2, (0..60).map(|n| seen(0x100_0000 + 0x40 * n)).collect());
+    samples.second(&[(1, 30_000), (2, 6_000_000)]);
+    let lines = samples.report(10, Duration::from_secs(2));
+    let also = lines.iter().find(|l| l.starts_with("in functions others")).unwrap();
+    assert!(also.contains(": task ends 0.000, task starts 0.200, ") && also.contains(", balls 0.100, "), "{also}");
+    assert!(!lines.iter().any(|l| l.starts_with("in title+0x54c03e0")), "the table ends above it");
 }
 
 #[test]
