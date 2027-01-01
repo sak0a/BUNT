@@ -13,7 +13,10 @@ use std::time::{Duration, Instant, SystemTime};
 use super::merge::overlap;
 use crate::ctx::Ctx;
 use crate::files;
+use crate::launch::Run;
 use crate::process;
+use crate::settings::Settings;
+use crate::start::runs_old_engine;
 use crate::ui::{Done, Ui};
 
 /// In `%LOCALAPPDATA%\jaxe`, which every installation sees: the cache folder last played with. Empty after *Fix
@@ -26,6 +29,38 @@ const OFF: &str = "JAXE_TAKE_LISTS=0";
 /// The engine reads two lists of some 100 MB.
 const LIMIT: Duration = Duration::from_secs(120);
 
+/// `JAXE_PREPARE_NEW=1` in the advanced switches: the engine can prepare the shaders before the game ever ran.
+const NEW: &str = "JAXE_PREPARE_NEW=1";
+/// In a cache folder: all of that is done.
+const PREPARED: &str = "prepared.txt";
+
+fn has_switch(settings: &Settings, switch: &str) -> bool {
+    settings.get("Extra").split(';').any(|s| s.trim() == switch)
+}
+
+/// Whether the shaders are to be offered for preparation: the game was not played with this cache, and there is none
+/// whose lists it takes over ([`take_over`]).
+pub fn is_new(ctx: &Ctx, settings: &Settings) -> bool {
+    let cache = ctx.install.cache(settings);
+    // (The older engine for RX 6000 cards has no such list.)
+    has_switch(settings, NEW)
+        && !runs_old_engine(&ctx.install, &ctx.machine.for_rules(settings), settings, Run::Play)
+        && played(&cache).is_none()
+        && !cache.join(PREPARED).exists()
+        && (has_switch(settings, OFF) || source(ctx, &cache, named(ctx).as_deref()).is_none())
+}
+
+/// The compiler is through with all it knows.
+pub(super) fn prepared(ctx: &Ctx, settings: &Settings) {
+    if is_new(ctx, settings) {
+        let _ = files::write_whole(&ctx.install.cache(settings).join(PREPARED), b"");
+    }
+}
+
+fn named(ctx: &Ctx) -> Option<String> {
+    fs::read_to_string(ctx.install.shared().join(LAST)).ok()
+}
+
 /// When the cache was last played with: its list of what was drawn is written then.
 fn played(cache: &Path) -> Option<SystemTime> {
     let drawn = cache.join("pipelines").join("drawn-pipelines.txt");
@@ -36,7 +71,7 @@ fn played(cache: &Path) -> Option<SystemTime> {
 /// The game also starts without them.
 pub(super) fn take_over(ctx: &Ctx, cache: &Path, ui: &dyn Ui) -> Done {
     let last = ctx.install.shared().join(LAST);
-    let named = fs::read_to_string(&last).ok();
+    let named = named(ctx);
     if played(cache).is_some() {
         let path = cache.to_string_lossy();
         if named.as_deref().map(str::trim) != Some(&*path) {
@@ -45,12 +80,7 @@ pub(super) fn take_over(ctx: &Ctx, cache: &Path, ui: &dyn Ui) -> Done {
         return Ok(());
     }
     let stamp = cache.join(TAKEN);
-    let is_off = ctx
-        .settings()
-        .get("Extra")
-        .split(';')
-        .any(|s| s.trim() == OFF);
-    if is_off || stamp.exists() {
+    if has_switch(&ctx.settings(), OFF) || stamp.exists() {
         return Ok(());
     }
     if let Some(from) = source(ctx, cache, named.as_deref())
@@ -201,6 +231,38 @@ mod tests {
         forget(&t);
         start(&t, &t.dir().join("clean"));
         assert_eq!(asked(&t).len(), 1, "Fix Shaders begins with nothing");
+    }
+
+    #[test]
+    fn the_shaders_are_offered_before_the_first_game_and_until_they_are_done() {
+        let t = testing::ctx("history-new");
+        let new = || is_new(&t, &t.settings());
+        assert!(!new(), "the switch is off");
+        t.change(&[("Extra", "JAXE_A=1; JAXE_PREPARE_NEW=1")]).unwrap();
+        assert!(new());
+        // What a compiler that was stopped leaves is no reason to stop offering it.
+        t.file("local/jaxe/cache/pipelines/blobs/ab/cd", "");
+        assert!(new());
+        prepared(&t, &t.settings());
+        assert!(!new(), "all are made");
+        // Another folder gets the lists of the one that was played with.
+        t.change(&[("CacheDir", t.dir().join("other").to_str().unwrap())])
+            .unwrap();
+        assert!(new());
+        t.file("local/jaxe/cache/pipelines/drawn-pipelines.txt", "key\n");
+        assert!(!new());
+        t.change(&[("Extra", "JAXE_PREPARE_NEW=1;JAXE_TAKE_LISTS=0")])
+            .unwrap();
+        assert!(new(), "which the player does not want");
+        t.change(&[("CacheDir", "")]).unwrap();
+        fs::remove_file(t.dir().join("local/jaxe/cache/prepared.txt")).unwrap();
+        assert!(!new(), "played with");
+        fs::remove_file(t.dir().join("local/jaxe/cache").join(DRAWN)).unwrap();
+        assert!(new());
+        t.file("jaxe/bin/jaxe-rx6000.exe", "");
+        t.file("jaxe/bin/shader-replace-rx6000/x.dxil", "");
+        t.change(&[("Engine", "RX 6000 build")]).unwrap();
+        assert!(!new(), "an engine without the list");
     }
 
     #[test]

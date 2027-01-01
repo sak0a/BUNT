@@ -32,7 +32,7 @@ test("sizes read as Format-CacheSize of the PowerShell launcher writes them", as
 });
 
 test("the status says what is off, what is not known yet and what never will be", () => {
-  const status = { measured: true, cache: { shaders: 1024, pipelines: 2048, dstorage: 0, other: 1024 }, dll: 2, luau: 1, modsOff: false, menuOff: false, saves: null };
+  const status = { measured: true, cache: { shaders: 1024, pipelines: 2048, dstorage: 0, other: 1024 }, dll: 2, luau: 1, modsOff: false, menuOff: false, saves: null, newShaders: false };
   const full = statusText(status);
   assert.equal(full.text, "Cache total  4 KiB   ·   Shaders  1 KiB\nActive mods  3  (2 in mods\\, 1 scripts)");
   assert.match(full.more, /^Shaders  1 KiB\nPipelines  2 KiB\nDecoded game data \(dstorage\)  0 B\nOther files  1 KiB\n/);

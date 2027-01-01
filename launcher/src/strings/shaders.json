@@ -1,4 +1,11 @@
 {
+  "shaders.new": "The game has not run here yet, so none of its shaders are ready. Prepare them now and the first drive is smoother. What that drive needs comes first and takes a few minutes, all of them 10 to 30, and up to 6 GB. You can stop at any time and go on later. If you just play, the game prepares them at its menu and while you play.",
+  "shaders.newButton": "Prepare Shaders Now",
+  "shaders.reading": "Reading the game's shaders",
+  "shaders.drive": "Shaders for the first drive: {0}%",
+  "shaders.driveLeft": "Shaders for the first drive: {0}%, about {1} min left",
+  "shaders.rest": "Ready to play, stop whenever you like. All shaders: {0}%",
+  "shaders.restLeft": "Ready to play, stop whenever you like. All shaders: {0}%, about {1} min left",
   "shaders.closeGame": "Close the game first.",
   "shaders.closeBeforeReset": "Close the game first, then use Fix Shaders.",
   "shaders.closeBeforeSwitch": "Close the game first, then switch versions.",

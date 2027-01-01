@@ -8471,8 +8471,10 @@ function Wait-CompileInline($process, [string]$log, [int]$limitS, [string]$text)
             $part = 1
         } elseif ($line -match '^precompile: (.+)$') {
             $uiCompileSub.Text = $Matches[1]
-            if ($line -notmatch '(\d+) / (\d+)' -or [double]$Matches[2] -le 0) { return }
-            $part = [math]::Min([double]1, [double]$Matches[1] / [double]$Matches[2])
+            # (Before the game ever ran it says how far it is in percent alone.)
+            if ($line -match '^precompile: (?:first drive|ready to play, the rest) (\d+)%') { $part = [math]::Min([double]1, [double]$Matches[1] / 100) }
+            elseif ($line -notmatch '(\d+) / (\d+)' -or [double]$Matches[2] -le 0) { return }
+            else { $part = [math]::Min([double]1, [double]$Matches[1] / [double]$Matches[2]) }
         } else { return }
         $uiCompileDone.Width = New-Object Windows.GridLength $part, 'Star'
         $uiCompileLeft.Width = New-Object Windows.GridLength (1 - $part), 'Star'
