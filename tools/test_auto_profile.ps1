@@ -36,6 +36,8 @@ if ($Wpf) {
         $script:gameTimer.Stop()
         $script:padTimer.Stop()
         function Assert-Inspector($key, $expected) {
+            # The quality level picks some rows, BUNT the others.
+            $default = if ($key -in 'D_particle_quality','D_directional_shadow_quality','D_texture_streaming_quality') { 'By level' } else { 'Auto' }
             # Use the same row event as a player. Selection changes must refresh the
             # current inspector without needing a second mouse enter.
             if ($script:uiDescKey -ne $key) {
@@ -47,8 +49,8 @@ if ($Wpf) {
             $cards = $uiInspBody.Children[2].Children
             $now = $cards[0].Child.Children[1].Text
             $base = $cards[1].Child.Children[1].Text
-            if ($script:uiDescKey -ne $key -or $now -cne $expected -or $base -cne (TL 'opt.Profile' 'Profile')) {
-                throw "$key inspector showed '$now' / '$base', expected '$expected' with Profile as the default"
+            if ($script:uiDescKey -ne $key -or $now -cne $expected -or $base -cne $default) {
+                throw "$key inspector showed '$now' / '$base', expected '$expected' / '$default'"
             }
         }
         if ($Rdna1) {
@@ -116,8 +118,8 @@ if ($Wpf) {
                 if ($bar.Tag.Gpu -ne 'AMD Radeon RX 7600' -or $bar.Tag.State -ne 'likely' -or
                     $bar.ToolTip -ne $bar.Tag.Tip -or $bar.ToolTip -notlike '*build 26100*' -or
                     ($bar.ToolTip -like '*Launcher profile GPU: AMD Radeon RX 9070 XT*') -ne $different -or
-                    ($bar.Notice.Text -like '*Jaxe uses AMD Radeon RX 7600*') -ne $different -or
-                    ($spoken -like '*Jaxe uses AMD Radeon RX 7600*') -ne $different -or $script:barPid) {
+                    ($bar.Notice.Text -like '*BUNT uses AMD Radeon RX 7600*') -ne $different -or
+                    ($spoken -like '*BUNT uses AMD Radeon RX 7600*') -ne $different -or $script:barPid) {
                     throw "Stale ReBAR comparison on $($s.ProfileRules): $($bar.ToolTip)"
                 }
             }
@@ -224,11 +226,11 @@ if ($Wpf) {
         Show-Tier -FromEdit
         Assert-Inspector D_directional_shadow_quality 'Medium'
         $tip = $script:uiRows.D_directional_shadow_quality.Border.ToolTip
-        if ($tip.Content.Text -notlike '*Profile*Medium*') { throw 'Profile value missing from hidden sidebar tooltip' }
+        if ($tip.Content.Text -notlike '*By level*Medium*') { throw 'The value of the level is missing from hidden sidebar tooltip' }
         $shadows = $boxes.D_directional_shadow_quality
         $shadows.SelectedItem = $shadows.Items | Where-Object Tag -eq 'high'
-        Assert-Inspector D_directional_shadow_quality 'high'
-        if ($tip.Content.Text -like '*Medium*') { throw 'Stale Profile tooltip on manual setting' }
+        Assert-Inspector D_directional_shadow_quality 'High'
+        if ($tip.Content.Text -like '*Medium*') { throw 'The tooltip of a manual setting still shows the value of the level' }
         $s.AutoHideHelp = 'Off'
         Show-Tier -FromEdit
         $uiInspBody.Children[3].RaiseEvent([Windows.RoutedEventArgs]::new($click))
@@ -238,7 +240,7 @@ if ($Wpf) {
             (Get-Launch $hw $saved -ForGame).Game.directional_shadow_quality -ne 'medium') {
             throw 'The inspector must keep the automatic choice after a reset and reload'
         }
-        'PASS Profile values in the sidebar, manual override and reset'
+        'PASS values of the level in the sidebar, manual override and reset'
         $sim = $boxes.FastSimulation
         if (!$sim -or $sim.Items.Count -ne 4 -or $s.FastSimulation -ne 'Off') { throw 'Missing Fast simulation choices or unsafe default' }
         foreach ($mode in 'Work batches','Background updates','Combined','Off') {
