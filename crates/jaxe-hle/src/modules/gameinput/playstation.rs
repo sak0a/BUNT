@@ -1252,7 +1252,7 @@ pub(super) fn slots(
 
 #[cfg(windows)]
 mod host {
-    use std::sync::atomic::{AtomicU64, Ordering};
+    use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
     use std::sync::{Condvar, LazyLock, Mutex, PoisonError};
     use std::time::{Duration, Instant};
 
@@ -1326,6 +1326,10 @@ mod host {
 
     /// The open pads, in the order they were found.
     static PADS: Mutex<Vec<Pad>> = Mutex::new(Vec::new());
+    /// Whether the pads are read here. SDL and Steam Input read them themselves.
+    static READS: AtomicBool = AtomicBool::new(false);
+    /// In place of a connection's id: a wired pad that one of those reads.
+    const ELSEWHERE: u64 = u64::MAX - 1;
     /// Notified whenever a pad reader finishes releasing and leaves [`PADS`].
     static RELEASED: Condvar = Condvar::new();
 
@@ -1363,6 +1367,7 @@ mod host {
     /// the first call starts looking for them.
     pub(in super::super) fn pads_into(out: &mut Vec<(u64, PadState)>) {
         static STARTED: LazyLock<()> = LazyLock::new(|| {
+            READS.store(true, Ordering::Release);
             std::thread::spawn(|| {
                 while !RELEASING.load(Ordering::Acquire) {
                     scan();
@@ -1653,12 +1658,29 @@ mod host {
         if RELEASING.load(Ordering::Acquire) {
             return None;
         }
-        let pads = lock();
+        target_of(READS.load(Ordering::Acquire), &lock())
+    }
+
+    /// A pad that is not read here still has its sound: it only needs the
+    /// controller's audio device, and its motors stay with who reads it.
+    fn target_of(reads: bool, pads: &[Pad]) -> Option<(u64, bool)> {
+        if !reads {
+            return Some((ELSEWHERE, false));
+        }
         super::choose_audio(
             pads.iter()
                 .filter(|p| !p.superseded && !p.releasing)
                 .map(|p| (p.id, p.wireless)),
         )
+    }
+
+    #[cfg(test)]
+    #[test]
+    fn a_wired_pad_that_sdl_or_steam_reads_keeps_its_sound() {
+        assert_eq!(target_of(false, &[]), Some((ELSEWHERE, false)));
+        assert_eq!(audio_motors(ELSEWHERE), (0, 0));
+        // Read here, it is the pad's own connection or none.
+        assert_eq!(target_of(true, &[]), None);
     }
 
     pub(in super::super) fn audio_motors(id: u64) -> (u16, u16) {
