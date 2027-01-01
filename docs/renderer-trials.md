@@ -24,7 +24,7 @@ The game gives its render targets the same memory where their passes do not over
 
 It is on for every Radeon and for other cards below 16 GB, in both launchers and in the engine alone. GeForce and Arc from 16 GB on get `0` until somebody has measured it there, and so does the older engine for RX 6000 on a card of 16 GB. Your own `JAXE_ALIAS_SHARE=0` under **Advanced** turns it off, as does the fix **Coloured tint on water edges or grass at night**.
 
-Up to 2027.01.01.1 cards of 16 GB and more did not share, for players had seen coloured dots at the water's edge and on wet grass. The targets most likely behind them have memory of their own now (`JAXE_ALIAS_OWN`).
+Up to 2027.01.01.1 cards of 16 GB and more did not share, for players had seen coloured dots at the water's edge and on wet grass. The targets most likely behind them have memory of their own now (`JAXE_ALIAS_OWN`). Aiming and the focus view are another matter: two other ports saw blocks there with shared targets, the switch for that (`JAXE_ALIAS_ZERO_DISCARD=read`) is off, and nobody has looked at it here.
 
 | Switch | What changes |
 |---|---|
