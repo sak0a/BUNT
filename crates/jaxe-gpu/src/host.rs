@@ -21078,6 +21078,7 @@ impl Meter {
             [0, 1].map(|i| COPY_BACK[i].swap(0, Ordering::Relaxed) as f64 / [1e3, 1e6][i] / frames);
         crate::lighting::report();
         crate::flash::report();
+        crate::barriers::follows::second();
         let lost = crate::draw::take_dropped();
         let dropped = lost.iter().sum::<u64>() as f64 / frames;
         self.plots.taken(&TAKEN_EACH_SECOND);

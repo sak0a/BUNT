@@ -90,6 +90,7 @@ use windows::Win32::Graphics::Direct3D12::{
 use windows::core::Interface;
 
 pub(crate) mod first_use;
+pub(crate) mod follows;
 pub(crate) mod legacy;
 mod native_ranges;
 #[cfg(test)]
@@ -756,6 +757,8 @@ pub(crate) struct Read {
     widened: u32,
     /// Kept entries given any access ([`Read::host_access`]).
     any_access: u32,
+    /// The first kept entry that only begins where the one ahead of it ends, behind that one ([`follows`]).
+    only_follows: Option<[Global; 2]>,
     /// The call's texture entries as barriers on the host textures, in the
     /// title's order ([`Read::texture`]), and the host textures they
     /// borrow.
@@ -1017,6 +1020,7 @@ impl Read {
     /// unknown group type, or unknown values), every other barrier in the same call is
     /// redundant and dropped.
     fn coalesce_globals(&mut self) {
+        self.only_follows = None;
         if self.kept.len() <= 1 || !crate::perf_flags::barrier_dedup() {
             return;
         }
@@ -1088,32 +1092,31 @@ impl Read {
         }
         self.kept.truncate(out_len);
 
-        // Chain collapse: a barrier Y whose SyncBefore/AccessBefore is fully covered by
-        // the previous barrier X's SyncAfter/AccessAfter AND X's SyncAfter covers Y's
-        // SyncAfter adds nothing and can be dropped. This catches UAV-to-UAV sequences
-        // where the title defensively inserts redundant barriers between dispatches.
+        // Once more, as an entry may have grown since by one joined to it. Only what another entry of the call covers
+        // on all four sides goes. Until 2027.01.01.1 the last entry also took one out that began where it ended: behind
+        // "indirect arguments, then a shader's writes" the title's "a shader's writes, then a shader's reads" went. But
+        // the entries of a call are of different buffers and count from the same place: no entry waits for what
+        // another one waits for, and the reads no longer waited for the writes.
         if crate::perf_flags::barrier_chain_collapse() && self.kept.len() > 1 {
-            let mut chain_len = 1usize;
-            for i in 1..self.kept.len() {
-                let prev = self.kept[chain_len - 1];
+            let mut i = 1;
+            while i < self.kept.len() {
                 let curr = self.kept[i];
-                // Y is redundant if:
-                // 1. X.SyncAfter covers Y.SyncBefore (X already orders everything Y waits for)
-                // 2. X.AccessAfter covers Y.AccessBefore (X already flushes everything Y waits for)
-                // 3. X.SyncAfter covers Y.SyncAfter (X orders at least as much after as Y does)
-                if covers_sync(prev.sync[1], curr.sync[0])
+                if self.kept[..i].iter().any(|&prev| subsumes(prev, curr)) {
+                    #[cfg(feature = "diagnostics")]
+                    stats::add(stats::GLOBALS_CHAIN_MERGED, 1);
+                    self.kept.remove(i);
+                    continue;
+                }
+                let prev = self.kept[i - 1];
+                if self.only_follows.is_none()
+                    && covers_sync(prev.sync[1], curr.sync[0])
                     && covers_access(prev.access[1], curr.access[0])
                     && covers_sync(prev.sync[1], curr.sync[1])
                 {
-                    // curr adds nothing: skip it
-                    #[cfg(feature = "diagnostics")]
-                    stats::add(stats::GLOBALS_CHAIN_MERGED, 1);
-                    continue;
+                    self.only_follows = Some([prev, curr]);
                 }
-                self.kept[chain_len] = curr;
-                chain_len += 1;
+                i += 1;
             }
-            self.kept.truncate(chain_len);
         }
     }
 
@@ -2416,11 +2419,12 @@ fn process_barriers(read: &mut Read, order_fix: bool, tex_dedup: impl FnOnce(&mu
 /// Track shader producers between full barriers. Unknown history at the
 /// beginning of a direct list includes earlier lists on that queue.
 #[derive(Default)]
-pub(crate) struct Stages(std::sync::atomic::AtomicU8);
+pub(crate) struct Stages(std::sync::atomic::AtomicU8, pub(crate) follows::Watch);
 
 impl Stages {
     pub(crate) fn reset(&self) {
         self.0.store(0, std::sync::atomic::Ordering::Relaxed);
+        self.1.reset();
     }
     pub(crate) fn shader(&self, compute: bool) {
         self.0.fetch_or(
@@ -2682,6 +2686,9 @@ fn record_groups(
                 let both = g.sync[0] | g.sync[1];
                 both & (SYNC_ALL | SYNC_EXECUTE_INDIRECT | SYNC_COPY) != 0 || g.access[1] == ACCESS_COMMON
             });
+        }
+        if let Some(pair) = read.only_follows.take() {
+            list.stages.1.kept(pair);
         }
         if crate::perf_flags::stage_barriers() && !read.kept.is_empty() {
             list.stages.before(&mut read.kept,list.kind==crate::allocators::COMPUTE && crate::queues::hw_compute());
@@ -4186,6 +4193,43 @@ mod tests {
         r.coalesce_globals();
         // Second barrier is redundant: first already orders compute->compute with UAV access.
         assert_eq!(r.kept, vec![uav_first]);
+    }
+
+    #[test]
+    fn a_wait_stays_where_another_buffers_only_ends_as_it_begins() {
+        const SHADER: u32 = SYNC_COMPUTE_SHADING;
+        let results = Global {
+            sync: [SHADER, SHADER],
+            access: [ACCESS_UNORDERED_ACCESS, ACCESS_SHADER_RESOURCE],
+        };
+        // Of another buffer: its arguments were fetched, or it was copied to, or its depths were written.
+        let others = [
+            ([SYNC_EXECUTE_INDIRECT, SHADER], [ACCESS_INDIRECT_ARGUMENT, ACCESS_UNORDERED_ACCESS]),
+            ([SYNC_COPY, SHADER], [ACCESS_COPY_DEST, ACCESS_UNORDERED_ACCESS]),
+            ([SYNC_DEPTH_STENCIL, SYNC_ALL_SHADING | SHADER], [ACCESS_COMMON, ACCESS_COMMON]),
+        ]
+        .map(|(sync, access)| Global { sync, access });
+        for other in others {
+            for call in [[other, results], [results, other]] {
+                let mut r = Read { kept: call.to_vec(), ..Read::default() };
+                r.coalesce_globals();
+                let waits = |g: &Global| g.sync[0] & SHADER != 0 && g.access[0] & ACCESS_UNORDERED_ACCESS != 0;
+                assert!(r.kept.iter().any(waits), "nobody waits for the shader's writes any more: {:?}", r.kept);
+                assert_eq!(r.kept, call);
+                assert_eq!(r.only_follows, (call[0] == other).then_some(call));
+            }
+        }
+        // And nothing stays that another entry of the call says already, grown by a third one or not.
+        let to_reads = Global { access: [ACCESS_COPY_DEST, ACCESS_SHADER_RESOURCE], ..others[1] };
+        let wide = Global { sync: [SYNC_COPY | SHADER, SHADER], access: [ACCESS_UNORDERED_ACCESS, ACCESS_SHADER_RESOURCE] };
+        let mut r = Read { kept: vec![to_reads, results, wide], ..Read::default() };
+        r.coalesce_globals();
+        assert_eq!((r.kept, r.only_follows), (vec![to_reads, wide], None));
+        let [narrow, grows] = [results.sync, wide.sync].map(|sync| Global { sync, access: [ACCESS_UNORDERED_ACCESS; 2] });
+        let mut r = Read { kept: vec![wide, narrow, grows], ..Read::default() };
+        r.coalesce_globals();
+        let both = Global { access: [ACCESS_UNORDERED_ACCESS, ACCESS_SHADER_RESOURCE | ACCESS_UNORDERED_ACCESS], ..wide };
+        assert_eq!(r.kept, [both]);
     }
 
     #[test]
