@@ -836,6 +836,89 @@ fn map_reticle_replaces_the_pointer_until_returning_to_the_menu() {
     unsafe { wm::DestroyWindow(hwnd) };
 }
 
+/// On a screen that is not 16:9 the picture has black beside it: what the menus and the map are told is where the
+/// pointer is in the picture, through the window's own procedure. In a process of its own.
+#[test]
+fn the_menus_and_the_map_go_by_the_picture_where_it_does_not_fill_the_window() {
+    use super::gameinput;
+    const NAME: &str = "modules::lifecycle::the_menus_and_the_map_go_by_the_picture_where_it_does_not_fill_the_window";
+    let env = [("JAXE_MNK", "1"), ("JAXE_NATIVE_MOUSE", "1")];
+    if gameinput::mnk::alone(NAME, None, &env).is_none() {
+        return;
+    }
+    let at = |x: i32, y: i32| ((y << 16) | (x & 0xffff)) as isize;
+    // The window, the picture in it, and below it pixels with where they are in the picture: its corners, two entries
+    // near the edges, its middle, and the black on both sides, which is its edge.
+    type Case = ((i32, i32), Option<[f32; 4]>, [[f32; 4]; 7]);
+    let cases: [Case; 4] = [
+        ((1920, 1200), Some([0.0, 0.05, 1.0, 0.9]), [
+            [0.0, 60.0, 0.0, 0.0], [1920.0, 1140.0, 1.0, 1.0], [480.0, 114.0, 0.25, 0.05], [480.0, 1086.0, 0.25, 0.95],
+            [960.0, 600.0, 0.5, 0.5], [960.0, 10.0, 0.5, 0.0], [960.0, 1190.0, 0.5, 1.0],
+        ]),
+        ((3440, 1440), Some([440.0 / 3440.0, 0.0, 2560.0 / 3440.0, 1.0]), [
+            [440.0, 0.0, 0.0, 0.0], [3000.0, 1440.0, 1.0, 1.0], [568.0, 720.0, 0.05, 0.5], [2872.0, 720.0, 0.95, 0.5],
+            [1720.0, 720.0, 0.5, 0.5], [5.0, 720.0, 0.0, 0.5], [3430.0, 360.0, 1.0, 0.25],
+        ]),
+        // A window of 1000 by 800 on a desktop of 150 %: its own units.
+        ((1000, 800), Some([0.0, 0.1484375, 1.0, 0.703125]), [
+            [0.0, 118.75, 0.0, 0.0], [1000.0, 681.25, 1.0, 1.0], [500.0, 231.25, 0.5, 0.2], [500.0, 568.75, 0.5, 0.8],
+            [500.0, 400.0, 0.5, 0.5], [250.0, 0.0, 0.25, 0.0], [750.0, 799.0, 0.75, 1.0],
+        ]),
+        // It fills the window: as ever.
+        ((1920, 1080), None, [
+            [0.0, 0.0, 0.0, 0.0], [1920.0, 1080.0, 1.0, 1.0], [480.0, 54.0, 0.25, 0.05], [480.0, 1026.0, 0.25, 0.95],
+            [960.0, 540.0, 0.5, 0.5], [960.0, 1.0, 0.5, 1.0 / 1080.0], [960.0, 1079.0, 0.5, 1079.0 / 1080.0],
+        ]),
+    ];
+    for (size, picture, pixels) in cases {
+        let hwnd = test_input_window(size);
+        jaxe_gpu::picture_is_in_window(picture);
+        // (Half a pixel, as messages have whole ones.)
+        let half = 0.51 / size.0.min(size.1) as f32 / picture.map_or(1.0, |p| p[2].min(p[3]));
+        let near = |told: [f32; 2], x: f32, y: f32| (told[0] - x).abs() < half && (told[1] - y).abs() < half;
+        // In the pause menu: on a move, a click and the wheel.
+        crate::mousehook::with_test_map(|_| {
+            for [x, y, px, py] in pixels {
+                let (x, y) = (x.round() as i32, y.round() as i32);
+                for (message, wparam) in [(wm::WM_MOUSEMOVE, 0), (wm::WM_LBUTTONDOWN, 1), (wm::WM_RBUTTONDOWN, 2)] {
+                    // (Another place before it, so that each of them is a move.)
+                    window_proc(hwnd, wm::WM_MOUSEMOVE, 0, at(7, 7));
+                    window_proc(hwnd, message, wparam, at(x, y));
+                    let told = gameinput::take_menu_hover_cursor_if_moved().unwrap();
+                    assert!(near(told, px, py), "{size:?}: {message:#x} at {x}, {y} is {told:?} and not {px}, {py}");
+                }
+                window_proc(hwnd, wm::WM_LBUTTONUP, 0, at(x, y));
+                window_proc(hwnd, wm::WM_RBUTTONUP, 0, at(x, y));
+            }
+        });
+        // On the map, the pointer and a drag from the middle on.
+        crate::mousehook::with_test_map(|update| {
+            update(true, true);
+            let middle = (size.0 / 2, size.1 / 2);
+            for [x, y, px, py] in pixels {
+                let (x, y) = (x.round() as i32, y.round() as i32);
+                window_proc(hwnd, wm::WM_MOUSEMOVE, 0, at(middle.0 + 9, middle.1));
+                window_proc(hwnd, wm::WM_MOUSEMOVE, 0, at(x, y));
+                let told = gameinput::take_map_cursor_if_moved().unwrap();
+                assert!(near(told, px, py), "{size:?}: the map at {x}, {y} is {told:?}");
+                if (x, y) == middle {
+                    continue;
+                }
+                window_proc(hwnd, wm::WM_LBUTTONDOWN, 1, at(middle.0, middle.1));
+                window_proc(hwnd, wm::WM_MOUSEMOVE, 1, at(x, y));
+                let drag = gameinput::take_map_drag_step().unwrap();
+                window_proc(hwnd, wm::WM_LBUTTONUP, 0, at(x, y));
+                assert_eq!((drag.dx_px, drag.dy_px), (x - middle.0, y - middle.1));
+                // (Past the edge it goes on, as past the window's.)
+                let [nx, ny] = drag.cur_norm.map(|n| n.clamp(0.0, 1.0));
+                assert!(near(drag.prev_norm, 0.5, 0.5) && near([nx, ny], px, py), "{size:?}: a drag to {x}, {y}");
+            }
+        });
+        // SAFETY: created above, owned by this thread.
+        unsafe { wm::DestroyWindow(hwnd) };
+    }
+}
+
 #[test]
 fn menu_release_on_input_thread_restores_window_cursor() {
     use super::gameinput;

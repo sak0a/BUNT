@@ -473,6 +473,47 @@ fn a_screen_of_the_pictures_shape_and_a_window_show_what_they_did() {
     }
 }
 
+/// What the mouse goes by is where the picture shows in the window, with the picture in the middle and as it was before.
+#[test]
+#[ignore = "requires a D3D12 host"]
+fn the_mouse_is_told_where_the_picture_shows() {
+    if both_ways(&[]).is_err() {
+        return;
+    }
+    let h = host().unwrap();
+    let size = [1280, 720];
+    let planes = [plane(h, &lines(size, RGBA8), RGBA8)];
+    for (client, screen, plain) in [
+        ([1280, 800], [1280, 800], true),
+        ([1720, 720], [1720, 720], true),
+        // A swap chain that makes frames out of the buffers, windows, and two that the picture fills.
+        ([1280, 800], [1280, 800], false),
+        ([1000, 800], [1920, 1200], true),
+        ([1500, 700], [1920, 1200], false),
+        ([1280, 720], [1280, 720], true),
+        ([1600, 900], [1920, 1200], true),
+    ] {
+        present_to(h, size, RGBA8, plain);
+        let shown = show(h, &planes, client, screen).unwrap().stretched(client);
+        let lit = |x: u32, y: u32| shown.at(x, y) & 0xFF_FFFF != 0 && [0, 8, 16].iter().any(|bit| shown.at(x, y) >> bit & 255 > 90);
+        let all = || (0..client[1]).flat_map(|y| (0..client[0]).map(move |x| (x, y))).filter(|&(x, y)| lit(x, y));
+        let ends = [all().map(|p| p.0).min(), all().map(|p| p.1).min(), all().map(|p| p.0 + 1).max(), all().map(|p| p.1 + 1).max()];
+        let [left, top, wide, high] = crate::picture_in_window().unwrap_or([0.0, 0.0, 1.0, 1.0]);
+        let [w, t] = client.map(|n| n as f32);
+        let told = [left * w, top * t, (left + wide) * w, (top + high) * t];
+        println!("{client:?} on {screen:?}, {plain}: told {told:?}, shown {ends:?}");
+        assert!(ends.iter().zip(told).all(|(end, told)| (end.unwrap() as f32 - told).abs() < 1.5));
+        assert_eq!(crate::picture_in_window().is_some(), client[0] * 9 != client[1] * 16);
+    }
+    // The ultrawide output is as ever taken to fill the window, on whatever screen.
+    let wide = [plane(h, &lines([1280, 540], RGBA8), RGBA8)];
+    for client in [[1280, 800], [1280, 540]] {
+        present_to(h, [1280, 540], RGBA8, true);
+        show(h, &wide, client, client).unwrap();
+        assert_eq!(crate::picture_in_window(), None);
+    }
+}
+
 /// From one window to the next, as somebody changes it in play.
 #[test]
 #[ignore = "requires a D3D12 host"]

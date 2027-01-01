@@ -934,12 +934,22 @@ pub(crate) fn set_map_reticle_active(active: bool) {
     }
 }
 
+/// A place in a window of `w` by `h` as a part of the title's picture, by which its menus and its map go. On a screen
+/// or in a window of another shape the picture has black beside it: there it is below 0 or above 1.
+fn in_picture(x: i32, y: i32, w: i32, h: i32) -> [f32; 2] {
+    let [x, y, w, h] = [x, y, w, h].map(|n| n as f32);
+    match jaxe_gpu::picture_in_window() {
+        None => [x / w, y / h],
+        Some([left, top, wide, high]) => [(x - left * w) / (wide * w), (y - top * h) / (high * h)],
+    }
+}
+
 fn raw_ui_norm(x: i32, y: i32, client_size: Option<(i32, i32)>) -> [f32; 2] {
     if let Some((w, h)) = client_size
         && w > 0
         && h > 0
     {
-        [x as f32 / w as f32, y as f32 / h as f32]
+        in_picture(x, y, w, h)
     } else {
         ui_cursor_norm()
     }
@@ -950,8 +960,7 @@ fn update_ui_cursor(x: i32, y: i32, client_size: Option<(i32, i32)>, mark_moved:
         && w > 0
         && h > 0
     {
-        let nx = (x as f32 / w as f32).clamp(0.0, 1.0);
-        let ny = (y as f32 / h as f32).clamp(0.0, 1.0);
+        let [nx, ny] = in_picture(x, y, w, h).map(|n| n.clamp(0.0, 1.0));
         UI_CURSOR_NX_BITS.store(nx.to_bits(), Ordering::Relaxed);
         UI_CURSOR_NY_BITS.store(ny.to_bits(), Ordering::Relaxed);
         [nx, ny]

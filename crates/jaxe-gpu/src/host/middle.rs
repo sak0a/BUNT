@@ -26,6 +26,7 @@ struct Place {
 }
 
 static PLACE: Mutex<Option<Place>> = Mutex::new(None);
+static IN_WINDOW: Mutex<Option<[f32; 4]>> = Mutex::new(None);
 /// The buffers could not be made in the window's size: not asked for again.
 static REFUSED: AtomicBool = AtomicBool::new(false);
 
@@ -38,11 +39,15 @@ fn on() -> bool {
     }) && !REFUSED.load(Ordering::Relaxed)
 }
 
+fn is_16_9([w, h]: [u32; 2]) -> bool {
+    let [w, h] = [w, h].map(u64::from);
+    (w * 9).abs_diff(h * 16) * 100 < h * 16
+}
+
 /// The place of a picture of `size` in a window of `client`, if that covers a `screen` of another shape.
 fn middle(size: [u32; 2], client: [u32; 2], screen: [u32; 2]) -> Option<[u32; 4]> {
     let [pw, ph, w, h] = [size[0], size[1], client[0], client[1]].map(u64::from);
-    let wide = (pw * 9).abs_diff(ph * 16) * 100 < ph * 16;
-    if client != screen || !wide || crate::planes::aspect_viewport_for(size, client).is_none() {
+    if client != screen || !is_16_9(size) || crate::planes::aspect_viewport_for(size, client).is_none() {
         return None;
     }
     let of = |side: u64, part: u64, whole: u64| (side * part + whole / 2) / whole;
@@ -51,7 +56,8 @@ fn middle(size: [u32; 2], client: [u32; 2], screen: [u32; 2]) -> Option<[u32; 4]
 }
 
 /// The size of the swap chain's buffers for a picture that comes to `size` on the screen ([`present_cap`]), and with it
-/// its place in them from here on ([`at`]). `plain`: it is Windows' own swap chain.
+/// its place in them from here on ([`at`]), and in the window ([`picture_in_window`]). `plain`: it is Windows' own
+/// swap chain.
 pub(super) fn buffers(size: [u32; 2], plain: bool) -> [u32; 2] {
     let mut place = PLACE.lock().unwrap_or_else(|e| e.into_inner());
     let new = if plain && caps() && !crate::planes::stretches() && on() {
@@ -69,7 +75,24 @@ pub(super) fn buffers(size: [u32; 2], plain: bool) -> [u32; 2] {
         }
         *place = new;
     }
-    new.map_or(size, |p| p.buffers)
+    drop(place);
+    let buffers = new.map_or(size, |p| p.buffers);
+    // (Windows stretches the buffers over the window, so a part of them is the same part of it.)
+    let [w, h] = buffers.map(|n| n as f32);
+    let place = crate::planes::aspect_viewport(buffers).filter(|_| is_16_9(size));
+    picture_is_in_window(place.map(|v| [v.TopLeftX / w, v.TopLeftY / h, v.Width / w, v.Height / h]));
+    buffers
+}
+
+/// Where in the window the picture is that was presented last, if there is black beside it: left, top, width and
+/// height, as parts of the window's. For a picture of 16:9 alone: the ultrawide output's is as ever taken to fill it.
+pub fn picture_in_window() -> Option<[f32; 4]> {
+    *IN_WINDOW.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+/// Tells [`picture_in_window`]: each present does, and a test.
+pub fn picture_is_in_window(part: Option<[f32; 4]>) {
+    *IN_WINDOW.lock().unwrap_or_else(|e| e.into_inner()) = part;
 }
 
 /// Left, top, width and height of the picture in `buffers`, if it does not fill them.
@@ -170,16 +193,19 @@ mod tests {
         }
         assert_eq!((super::buffers(size, true), drawn(acer)), (acer, Some([0.0, 60.0, 1920.0, 1080.0])));
         assert_eq!(shown(acer), size);
+        let told = |part: [f32; 4]| picture_in_window().is_some_and(|p| p.iter().zip(part).all(|(a, b)| (a - b).abs() < 1e-5));
+        assert!(told([0.0, 0.05, 1.0, 0.9]));
         // Another size's buffers, as some pictures still wait for: as ever.
         assert_eq!((now(size), shown([1600, 900])), (squeezed, [1600, 900]));
         // Minimized it stays, and a window has buffers of the picture's size again.
         screen([0, 0]);
         assert_eq!((super::buffers(size, true), drawn(acer)), (acer, Some([0.0, 60.0, 1920.0, 1080.0])));
         screen([1600, 900]);
-        assert_eq!((super::buffers(size, true), drawn(size)), (size, None));
+        assert_eq!((super::buffers(size, true), drawn(size), picture_in_window()), (size, None, None));
         // A swap chain that makes frames out of the buffers.
         screen(acer);
         assert_eq!((super::buffers(size, false), now(size)), (size, squeezed));
+        assert!(told([0.0, 0.05, 1.0, 0.9]));
         // Windows did not make them: not asked for again. Nor does another failure turn it off.
         not_made(acer);
         assert_eq!(super::buffers(size, true), acer);

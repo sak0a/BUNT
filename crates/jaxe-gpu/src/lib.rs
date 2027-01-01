@@ -145,6 +145,7 @@ pub use host::screen_light::replay::{replay_depth, replay_light};
 mod legacy_gpu;
 pub mod rebar;
 pub(crate) mod hudless;
+pub use host::middle::{picture_in_window, picture_is_in_window};
 pub use host::{note_title_window, set_cursor_wanted, set_on_close};
 pub use window_icon::load_title_icon;
 mod indirect;
