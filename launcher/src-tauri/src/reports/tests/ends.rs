@@ -30,6 +30,10 @@ const LOGS: &[Option<&str>] = &[
     Some(
         "INFO drive bench: the done file is written (STOP: the world was not reached in 600 s)\r\n",
     ),
+    Some("INFO drive bench: the done file is written (drive benchmark done)\r\nINFO 60.0 fps\r\n"),
+    Some(
+        "INFO drive bench: the done file is written (drive benchmark done)\r\njaxe: panic on thread main\r\n",
+    ),
     Some("unreadable"),
 ];
 const HISTORIES: &[Option<&str>] = &[

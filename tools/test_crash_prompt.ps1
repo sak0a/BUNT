@@ -419,14 +419,21 @@ try {
     $breakpoint = "jaxe: unhandled exception 0x80000003 at $image+0x4dcbc9d"
     $access = 'jaxe: unhandled exception 0xc0000005 at jaxe.exe+0x45 (write 0xdead)'
     $timeout = 'drive bench: the done file is written (STOP: the world was not reached in 600 s)'
-    Reset-Case @()
-    [IO.File]::WriteAllText($log, $timeout)
-    $script:playProcess = [pscustomobject]@{HasExited=$true;ExitCode=-1;JaxeRunLog=$log;StartTime=(Get-Date).AddSeconds(-1)}
-    1..5 | ForEach-Object { Update-GameRunning }
-    if ($dialogs.Count -or $s.CrashSeen) { throw 'Benchmark timeout prompted for a crash' }
+    $lap = 'drive bench: the done file is written (drive benchmark done)'
+    # bench-watch closes the game with -1 a few seconds after any marker. The game logs on until then.
+    foreach ($marker in $timeout, $lap, $lap.Replace('drive benchmark done', 'STOP: the route has no length')) {
+        Reset-Case @()
+        [IO.File]::WriteAllText($log, "$marker`nINFO jaxe_gpu::host: 60.0 fps")
+        $script:playProcess = [pscustomobject]@{HasExited=$true;ExitCode=-1;JaxeRunLog=$log;StartTime=(Get-Date).AddSeconds(-1)}
+        1..5 | ForEach-Object { Update-GameRunning }
+        if ($dialogs.Count -or $s.CrashSeen) { throw "Benchmark shutdown prompted for a crash: $marker" }
+    }
     foreach ($case in @(
         @{ Code=-1; Tail="$timeout`njaxe: panic on thread main" }
         @{ Code=-1073741819; Tail=$timeout }
+        @{ Code=-1; Tail="$lap`njaxe: panic on thread main" }
+        @{ Code=-1073741819; Tail=$lap }
+        @{ Code=-1; Tail='INFO jaxe_gpu::host: 60.0 fps' }
     )) {
         Reset-Case @('Cancel')
         [IO.File]::WriteAllText($log, $case.Tail)

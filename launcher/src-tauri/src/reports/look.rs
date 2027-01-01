@@ -170,9 +170,7 @@ pub fn look(ctx: &Ctx, check: &Check) -> Look {
     static GPU_RECORD: LazyLock<Regex> = pattern!("(?i)^jaxe: host GPU failure:");
     static CLEAN: LazyLock<Regex> = pattern!(r"(?i)title: suspending \((?:window closed|quit)");
     static REMOVED: LazyLock<Regex> = pattern!("(?i)device removed");
-    static BENCH: LazyLock<Regex> = pattern!(
-        r"(?i)drive bench: the done file is written \(STOP: the world was not reached in \d+ s\)"
-    );
+    static BENCH: LazyLock<Regex> = pattern!(r"(?i)drive bench: the done file is written \(");
 
     let session = &check.session;
     let seen: i64 = ctx.settings().get("CrashSeen").trim().parse().unwrap_or(0);
@@ -217,11 +215,11 @@ pub fn look(ctx: &Ctx, check: &Check) -> Look {
     };
     // Closing the game from outside gives one of these codes.
     let closed = !abnormal || matches!(check.code, Some(-1 | 1 | -1_073_741_510));
-    // `bench-watch.ps1` ends the game once the drive has written that it gives up. That is no crash.
+    // `bench-watch.ps1` ends the game once the drive has written that it is done or gives up. That is no crash.
     if !check.startup && check.code == Some(-1) && !fatal && last.is_none() && BENCH.is_match(&tail)
     {
         return Look::Nothing(format!(
-            "skip: benchmark timed out before world entry, exit {code}"
+            "skip: benchmark closed by bench-watch, exit {code}"
         ));
     }
     if !fatal && !fresh && CLEAN.is_match(&tail) && quiet && closed {
