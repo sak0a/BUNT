@@ -5,7 +5,7 @@
 - **Please update if you keep folders of your own among your saves.** The game took a folder such as `Backup` beside the save folders in `%LOCALAPPDATA%\jaxe\data` for a very old save and deleted it with everything in it at the next start. The game's own saves were not affected. Such folders are left alone now. A safe place for copies is outside of `%LOCALAPPDATA%\jaxe`.
 - **Saves are safer.** The save before is deleted only when the new one is complete. If another program, such as a virus scanner, took a file of the new save at the wrong moment, the whole save could be lost before.
 - **Fewer stutters while driving.** The game often waited for the graphics card to copy a small texture back, up to 18 ms at a time. BUNT now keeps those bytes in memory, 32 MB at the most. On the PC below, at 2560 × 1440 by day, this version against 2026.12.31.5, two laps each: frames over 25 ms went from 122 and 100 to **50 and 57**, frames over 30 ms from 38 and 34 to **3 and 5**. The average stayed the same, 57.2 and 57.3 against 57.5 and 57.4 FPS. `JAXE_PLACED_ROWS=0` in Advanced switches goes back.
-- **Radeon: the first session after installing is as fast as the later ones.** It ran with detailed crash notes, which cost 12.5 % on the PC below: 48 instead of 54 FPS at 4K output. Both launchers turned them on by themselves, as in Jaxe. *Crash data* turns them on when you need them.
+- **Radeon: the first session after installing is as fast as the later ones.** It ran with detailed crash notes, which made each frame take 12.5 % longer on the PC below: 48 instead of 54 FPS at 4K output. Both launchers turned them on by themselves, as in Jaxe. *Crash data* turns them on when you need them.
 - **More frames at 4K output.** With *Quality* upscaling from 2560 × 1440 to 3840 × 2160 that PC went from 50.0 and 50.3 to **54.1 and 54.2 FPS**. Other output sizes run as before. `JAXE_SPLIT_UNREAD=1` goes back.
 - **The game's vignette is on for new installations.** It is more than dark corners: by day the sky is brighter with it and the ground darker, at night the sky is darker, as on the console. If you have saved settings, they stay as they are. To see it, turn on *Vignette*.
 - **Photo Mode can save its pictures now,** as PNG files in the folder of your screenshots. Before, the game was always told that it cannot. Nobody has tried this in the game yet, so tell us if it fails.
@@ -40,11 +40,11 @@ BUNT is a Windows build of [Jaxe](https://github.com/JaxeMaster/Jaxe) for AMD Ra
 
 ## Measured against Jaxe
 
-With [VIrage](https://github.com/VIrage-bench/VIrage) v1.1.1, a benchmark that is neither ours nor Jaxe's: a fixed route of seven passes in ten minutes, by day and by night. Two runs of each, all passes valid. This version was measured on 1 January 2027, the other two on 31 December 2026.
+With [VIrage](https://github.com/VIrage-bench/VIrage) v1.1.1, a benchmark that is neither ours nor Jaxe's: a fixed route of seven passes in ten minutes, by day and by night. Two runs of each, all passes valid. This version was measured on 1 January 2027, the other two on 31 December 2026. The engine of 2026.12.31.4 and .5 is built from the same source as that of .3.
 
 One PC: Radeon RX 9070 XT, Ryzen 7 9800X3D, 1920 × 1080 at native scale, ray tracing on, no frame generation, the same settings in all, fog at 75 % and no vignette.
 
-| Whole route, average of two runs | This version | BUNT 2026.12.31.3 to .5 | Jaxe v2026.12.30.1 |
+| Whole route, average of two runs | This version | BUNT 2026.12.31.3 | Jaxe v2026.12.30.1 |
 |---|---:|---:|---:|
 | Frames over 25 ms in a run | **19.5** | 76 | 353 |
 | 99.9 % of the frames are faster than | **23.6 ms** | 27.4 ms | 31.1 ms |

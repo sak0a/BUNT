@@ -135,7 +135,7 @@ BUNT now / BUNT 2026.12.31.3 / Jaxe:
 
 </details>
 
-**One PC and a few runs are no promise for yours.** Other cards were not measured, and Jaxe has released newer versions since.
+**One PC and a few runs are no promise for yours.** Other cards were not measured, and Jaxe has released newer versions since. The engine of BUNT 2026.12.31.4 and 2026.12.31.5 is built from the same source as that of 2026.12.31.3.
 
 ## Known limits
 
