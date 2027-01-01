@@ -647,7 +647,7 @@ code. Review it before sharing. Automatic game reports exclude these compiler lo
 | **Missing DirectX runtime** | Use **System → Update DirectX** to check and repair the DirectX 12 Agility SDK in `bin\D3D12\`. |
 | **Lost signal in fullscreen** | Set **System → Window → Borderless (No Signal fix)**. |
 | **Graphics broke after an update** | Close the game. Try **Shaders → Repair Pipelines** first. **Shaders → Fix Shaders** moves the whole cache aside so Jaxe can rebuild it. Expect a longer first launch after a full reset. |
-| **The game closes at New Game in the console game**, in the mission "Feng Shui" | It does so where the game lies on a hard disk. Copy the game to an SSD, or move only its folder `pack\shared_minigame000` there and put a link (`mklink /J`) in its place. Two players of other ports got past it that way. |
+| **The game closes at New Game in the console game**, in the mission "Feng Shui" | It does so where the game lies on a hard disk. Copy the game to an SSD, or move only its folder `pack\shared_minigame000` there and put a link (`mklink /J`) in its place. Two players of other ports got past it that way. BUNT also reads these files ahead while you are in Jason's house. That is not tried on a real hard disk yet. |
 | **Crashes with add-ons** | Disable the mod menus, multiplayer and **Mods (mods folder)**. Re-enable one at a time to isolate the problem. |
 | **Low FPS or intermittent pauses** | Turn frame generation off and repeat the same route. Compare [F1 readings](#performance-and-stutters) and check **Last session** after exiting. |
 

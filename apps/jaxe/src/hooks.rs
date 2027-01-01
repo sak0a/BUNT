@@ -2909,6 +2909,75 @@ fn camera() -> Option<jaxe_hle::dlssfg::Camera> {
     }
 }
 
+/// Where the camera of the title's own updates stands in the image at `base`.
+/// For a look now and then from a thread of ours.
+fn camera_stands(v: &jaxe_game::hooks::Viewports, base: usize) -> Option<[f32; 3]> {
+    // SAFETY: the title's globals in its mapped image, the index bounded so
+    // that the record read is inside it. The title may write them meanwhile:
+    // plain numbers, of which the next look sees the new ones.
+    let place = unsafe {
+        let index = ((base + v.index[0]) as *const i32).read_volatile();
+        let record = (0..16).contains(&index).then(|| index as usize * v.record)?;
+        ((base + v.table + record + v.camera) as *const [[f32; 4]; 4]).read_volatile()[3]
+    };
+    let [x, y, z, _] = place;
+    (place.iter().all(|n| n.is_finite()) && [x, y, z] != [0.0; 3]).then_some([x, y, z])
+}
+
+#[cfg(test)]
+mod camera_stands_tests {
+    use windows_sys::Win32::System::Memory::{
+        MEM_COMMIT, MEM_RELEASE, MEM_RESERVE, PAGE_NOACCESS, PAGE_READWRITE, VirtualAlloc,
+        VirtualFree,
+    };
+
+    #[test]
+    fn the_camera_is_the_one_the_index_names() {
+        let hooks = jaxe_game::hooks::hooks(jaxe_game::KNOWN_BUILDS[0].blake3).unwrap();
+        let v = hooks.viewports.as_ref().unwrap();
+        let end = v.table + 16 * v.record;
+        // SAFETY: memory of the test's own, committed where it is written.
+        unsafe {
+            let base = VirtualAlloc(std::ptr::null(), end, MEM_RESERVE, PAGE_NOACCESS);
+            assert!(!base.is_null());
+            let commit = |at: usize, len: usize| {
+                let page = VirtualAlloc(base.byte_add(at), len, MEM_COMMIT, PAGE_READWRITE);
+                assert!(!page.is_null());
+            };
+            commit(v.index[0], 4);
+            commit(v.table, 16 * v.record);
+            let base = base as usize;
+            let index = (base + v.index[0]) as *mut i32;
+            let camera = (base + v.table + 3 * v.record + v.camera) as *mut [[f32; 4]; 4];
+            let mut matrix = [[1.0f32; 4]; 4];
+            matrix[3] = [-2351.5, -5526.7, 7.6, 1.0];
+            camera.write_unaligned(matrix);
+            index.write(3);
+            let stands = || super::camera_stands(v, base);
+            assert_eq!(stands(), Some([-2351.5, -5526.7, 7.6]));
+            // A record nobody has written, none, and no number.
+            for none in [2, -1, 16] {
+                index.write(none);
+                assert_eq!(stands(), None, "{none}");
+            }
+            index.write(3);
+            matrix[3][0] = f32::NAN;
+            camera.write_unaligned(matrix);
+            assert_eq!(stands(), None);
+            VirtualFree(base as _, 0, MEM_RELEASE);
+        }
+    }
+}
+
+/// Has the files of the game on the console read ahead where the game lies on
+/// a hard disk (`jaxe_hle::modules::dstorage`).
+pub fn read_ahead(blake3_hex: &str, base: usize, game: &std::path::Path) {
+    let viewports = jaxe_game::hooks::hooks(blake3_hex).and_then(|h| h.viewports);
+    jaxe_hle::modules::dstorage::read_ahead(game, move || {
+        viewports.as_ref().and_then(|v| camera_stands(v, base))
+    });
+}
+
 /// Gives frame generation the title's camera, if this build's viewport
 /// records are known; false if not. Call before the title runs.
 pub fn camera_source(blake3_hex: &str, base: usize) -> bool {

@@ -18,6 +18,12 @@ To disable the group, set `JAXE_STREAM_WORK=0` and restart. A specific switch ov
 | `JAXE_WC_AVX2` | The direct graphics feed checks its permanent GPU upload mapping once for write combining. On AVX2 CPUs, nonoverlapping writes of at least 64 KiB aligned to 64 bytes within that mapping use streaming stores. Temporary buffers, unverified mappings and short tails use the guarded scalar path. The first successful streaming write is logged. |
 | `JAXE_BC7_PACKED` | On BMI2 and AVX2 CPUs the BC7 strip decoder can extract packed index bits and reconstruct 16 deltas together. Small compatible chunks still try the fast library first. Wide decoding can select strips directly from 256 KiB of output. `JAXE_BCPACK_SCALAR=1` disables the vector path and an explicit `JAXE_BCPACK_FAST=1` keeps library-first dispatch. |
 
+## Read ahead on a hard disk
+
+In the mission "Feng Shui" the game can end at **New Game** in the game on the console, where its files lie on a hard disk: a script goes on before `pack\shared_minigame000` (1 GB) is read. On such a drive Jaxe reads that folder into Windows' file cache before. It begins once the camera has been near the console in Jason's house for ten seconds, or as the game begins to read the folder, and runs only while the game has no reads of its own. Nothing is read ahead on an SSD, with less than 3.2 GB of free memory or in a benchmark. Look for `read ahead:` in the log. `JAXE_READ_AHEAD=0` turns it off.
+
+`JAXE_SLOW_DRIVE=shared_minigame000:15` lets a fast drive read that folder as a hard disk would, for a test: 15 ms to each place, 120 MB/s from there, and nothing for what was read before.
+
 ## Validation before merging
 
 Use matched release builds, the same save, 24 command-list workers, the same graphics settings and equivalent cache states. Changes to decoder sources can invalidate decoded data. Compare the normal launch and the disabled group against baseline, then isolate one experiment at a time. Check busy streets, rapid streaming, repeated traversal under VRAM pressure, a roomy control and a long session. Separate timing runs from captures.

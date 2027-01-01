@@ -35,11 +35,13 @@ use std::time::Duration;
 use jaxe_formats::bcpack::{self, Tables};
 use jaxe_gpu::mips::Destination;
 
+mod ahead;
 mod destinations;
 mod stats;
 mod store;
 mod streaming;
 
+pub use ahead::start as read_ahead;
 use stats::{Phase, Served, Stamp};
 
 use super::xasync::{E_INVALIDARG, E_NOTIMPL, E_PENDING};
@@ -165,6 +167,7 @@ extern "system" fn open_file(_: Factory, path: *const u16, iid: *const Guid, out
         File {
             file,
             id,
+            ahead: ahead::is_one(&name),
             readers: OnceLock::new(),
         },
     );
@@ -326,6 +329,8 @@ struct File {
     /// What the decoded-result store knows it by (`None`: its size and
     /// time could not be read; nothing of it is stored).
     id: Option<store::FileId>,
+    /// One of those that are read ahead ([`ahead`]).
+    ahead: bool,
     // Independent synchronous file objects, retained only for this archive's lifetime.
     readers: OnceLock<Box<[OnceLock<Option<std::fs::File>>]>>,
 }
@@ -808,6 +813,15 @@ impl Scheduler {
 /// across runs ([`store`]).
 pub fn use_cache(dir: std::path::PathBuf) {
     store::open(dir);
+}
+
+/// Whether a request of the title's waits for a worker or runs.
+fn is_busy() -> bool {
+    scheduler().is_some_and(|scheduler| {
+        let lanes = scheduler.lock();
+        let open = |lane: &Lane| !lane.reads.is_empty() || !lane.running.is_empty();
+        lanes.lanes.values().any(open)
+    })
 }
 
 /// Requests waiting for a worker and running, over every queue.
@@ -2172,15 +2186,20 @@ fn read_from(request: &Request, out: &mut [u8]) -> Result<(), HRESULT> {
     // it until the request finishes.
     let archive = &unsafe { &*request.source.cast::<Instance<File>>() }.state;
     let file = archive.reader(READER_SLOT.get());
-    let len = out.len() as u64;
-    super::slow_drive::before_read(file.as_raw_handle(), || request.offset, len);
-    read_exact_with(
+    if archive.ahead {
+        ahead::touched();
+    }
+    let (len, begun) = (out.len(), ahead::begun());
+    super::slow_drive::before_read(file.as_raw_handle(), || request.offset, len as u64);
+    let read = read_exact_with(
         out,
         request.offset,
         |buf, at| file.seek_read(buf, at),
         reclaim_scratch,
         std::thread::sleep,
-    )
+    );
+    ahead::ended(begun, len);
+    read
 }
 
 fn reclaim_scratch() {
@@ -2443,6 +2462,7 @@ mod queue_tests {
         let archive = File {
             file: std::fs::File::open(std::env::current_exe().unwrap()).unwrap(),
             id: None,
+            ahead: false,
             readers: OnceLock::from(vec![OnceLock::new(), OnceLock::from(None)].into_boxed_slice()),
         };
         let original = archive.reader(0).as_raw_handle();
@@ -2652,6 +2672,7 @@ mod queue_tests {
                 File {
                     file: std::fs::File::open(&path).unwrap(),
                     id: None,
+                    ahead: false,
                     readers: OnceLock::new(),
                 },
             );
