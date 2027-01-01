@@ -50,6 +50,7 @@ These change the picture and next to nothing in the time. All are off. Take a pa
 | `JAXE_PICTURE_FIXES=+water-pace` | Waves in shallow water go by the clock. The game moves them on by a thirtieth of a second in every frame, so at 60 FPS they ran twice as fast as on the console. | A video of ten seconds at a beach or a pool, at 30 and at 60 FPS |
 | `JAXE_PICTURE_FIXES=+hair` | Hair stands in the sun's shadow with ray-traced lamp shadows at Low, the console's own setting, and does not glow through. | A head with the low sun behind it |
 | `JAXE_PICTURE_FIXES=+water-glass` | Windows are not black with the camera under water. | A boat's window from below |
+| `JAXE_POINT_SAMPLERS=1` | A texture that the console reads one texel of is read so here, not blended with its neighbours. | The whole picture, then edges of shadows and of half-size effects |
 
 Several names go in one value: `JAXE_PICTURE_FIXES=+long-noise,+water-pace`.
 

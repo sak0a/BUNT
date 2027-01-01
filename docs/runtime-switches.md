@@ -546,6 +546,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_PLACED_ROWS` | [placed_rows.rs](../crates/jaxe-gpu/src/mips/placed_rows.rs) |
 | `JAXE_PLACE_AT_RESET` | [cardmem.rs](../crates/jaxe-gpu/src/cardmem.rs) |
 | `JAXE_PLAY_ENTRY` | [benchfly.rs](../crates/jaxe-hle/src/benchfly.rs), [jaxe.ps1](../release/jaxe.ps1) |
+| `JAXE_POINT_SAMPLERS` | [sampler.rs](../crates/jaxe-gpu/src/sampler.rs) |
 | `JAXE_POLARIS_AUTO` | [host.rs](../crates/jaxe-gpu/src/host.rs), [rdna1.rs](../crates/jaxe-gpu/src/host/rdna1.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_POLARIS_MESH_CHUNKS` | [mesh_emu.rs](../crates/jaxe-gpu/src/mesh_emu.rs) |
 | `JAXE_POLARIS_NO_RT` | [build.rs](../apps/jaxe/build.rs) |
@@ -822,6 +823,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_TEST_PED_SKINNING_PROFILE` | [ped_skinning.rs](../crates/jaxe-shader/tests/ped_skinning.rs) |
 | `JAXE_TEST_PHASE_CHILD` | [hooks.rs](../apps/jaxe/src/hooks.rs) |
 | `JAXE_TEST_PHASE_ORDER_CHILD` | [phase_order.rs](../apps/jaxe/src/phase_order.rs) |
+| `JAXE_TEST_POINT_CHILD` | [sampler.rs](../crates/jaxe-gpu/src/sampler.rs) |
 | `JAXE_TEST_PROBE_CHILD` | [probe.rs](../crates/jaxe-shader/tests/probe.rs) |
 | `JAXE_TEST_PRUNE_DEFAULT` | [lighting.rs](../crates/jaxe-gpu/src/lighting.rs) |
 | `JAXE_TEST_QUAD_START` | [startup_tests.rs](../crates/jaxe-gpu/src/pipeline/make/startup_tests.rs) |
