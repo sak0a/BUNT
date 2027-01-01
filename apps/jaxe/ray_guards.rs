@@ -1,8 +1,9 @@
 //! What a compiled ray program does to come to an end, read from DXC's listing (`dxc -dumpbin`): that every loop has
-//! a count that ends it. The build script compares a tight ray text with today's by it, for the same guards.
+//! a count that ends it, and that a ray is asked for its numbers before it is traced. The build script compares a
+//! tight ray text with today's by it (`tight_guards`), for the same guards.
 //!
 //! It reads the program's ways, not its spelling: the blocks, which of them come before which, and the values the
-//! branches hang on. So it does not matter how a text writes a stop. What it cannot follow it calls missing.
+//! branches hang on. So it does not matter how a text writes a guard. What it cannot follow it calls missing.
 
 use std::collections::HashMap;
 
@@ -22,12 +23,28 @@ struct Block<'a> {
 /// count runs against a value of the title.
 type Stop = Option<u64>;
 
+/// What is known of a number: `Some nonzero`: of these at least one.
+#[derive(Clone, PartialEq)]
+enum Known<'a> {
+    Finite(&'a str),
+    Ordered(&'a str),
+    SomeNonzero(Vec<&'a str>),
+}
+
+/// What a ray is asked before it is traced.
+const ASKED: [&str; 4] =
+    ["an infinity or a NaN in its numbers", "a NaN in its numbers", "a length that is no number", "a direction of zeros"];
+
 /// What keeps a ray program from running without an end.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Guards {
+    /// Each ray, and which of [`ASKED`] it was asked.
+    pub rays: Vec<[bool; 4]>,
     /// How each loop that walks a ray's candidates ends at the latest, and how the others do.
     pub walks: Vec<Stop>,
     pub others: Vec<Stop>,
+    /// The places where a walk is ended by hand (`Abort`).
+    pub aborts: usize,
 }
 
 struct Listing<'a> {
@@ -272,13 +289,189 @@ impl<'a> Listing<'a> {
         let held = || call(self.make(value), "binary.i32").filter(|args| args[0] == "40");
         number(value).or_else(|| held()?[1..].iter().filter_map(|v| number(v)).min())
     }
+
+    /// What is known in block `at`, from the branches that lead there.
+    fn known(&self, at: usize) -> Vec<Known<'a>> {
+        let (mut all, mut at) = (Vec::new(), at);
+        while at != 0 {
+            let before = self.blocks[at].before;
+            if let Some((value, yes, no)) = self.blocks[before].branch
+                && yes != no
+                && (yes == at || no == at)
+                && self.blocks[at].from.len() == 1
+            {
+                self.says(value, yes == at, &mut all);
+            }
+            at = before;
+        }
+        all
+    }
+
+    /// What `value` being `is` says of numbers.
+    fn says(&self, value: &'a str, is: bool, all: &mut Vec<Known<'a>>) {
+        let make = self.make(value);
+        if let Some(args) = call(make, "isSpecialFloat.f32") {
+            match (args[0], is) {
+                ("10", true) => all.push(Known::Finite(args[1])),
+                ("8", false) => all.push(Known::Ordered(args[1])),
+                _ => {}
+            }
+            return;
+        }
+        if let Some(ways) = self.phi(make) {
+            // What the last turn of a loop said was about its own numbers, not about this turn's.
+            let here = self.values[value].0;
+            if ways.iter().any(|&(_, from)| self.leads(here, from)) {
+                return;
+            }
+            // The ways that give the other answer were not taken. Of the others, what all of them say.
+            let other = if is { "false" } else { "true" };
+            let mut told = ways.into_iter().filter(|way| way.0 != other).map(|(way, from)| {
+                let mut told = self.known(from);
+                if let Some((value, yes, no)) = self.blocks[from].branch
+                    && yes != no
+                {
+                    self.says(value, yes == here, &mut told);
+                }
+                self.says(way, is, &mut told);
+                told
+            });
+            if let Some(first) = told.next() {
+                let first = told.fold(first, |a, b| a.into_iter().filter(|k| b.contains(k)).collect());
+                all.extend(first);
+            }
+            return;
+        }
+        let Some((a, b)) = operands(make) else { return };
+        if let Some(kind) = make.strip_prefix("fcmp ").map(|m| m.trim_start_matches("fast "))
+            && ["oeq", "ogt", "oge", "olt", "ole", "one"].iter().any(|k| kind.starts_with(k)) == is
+        {
+            // True only where neither is a NaN, and the `u` ones are false only there.
+            all.extend([Known::Ordered(a), Known::Ordered(b)]);
+        }
+        match (make.split(" i1 ").next().unwrap(), is) {
+            ("and", true) | ("or", false) => {
+                self.says(a, is, all);
+                self.says(b, is, all);
+            }
+            ("xor", _) if b == "true" => self.says(a, !is, all),
+            _ => {}
+        }
+        let mut zeros = Vec::new();
+        if self.nonzero(value, is, &mut zeros) {
+            all.push(Known::SomeNonzero(zeros));
+        }
+        // The size of a number's bits against the infinity's.
+        let Some((kind, _)) = make.strip_prefix("icmp ").and_then(|m| m.split_once(' ')) else { return };
+        match (kind, a, b, is) {
+            ("ult", bits, "2139095040", true) | ("ugt", bits, "2139095039", false) => self.each(bits, Known::Finite, all),
+            ("ult", bits, "2139095041", true) | ("ugt", bits, "2139095040", false) => self.each(bits, Known::Ordered, all),
+            ("eq", bits, "2139095040", false) | ("ne", bits, "2139095040", true) => {
+                if let Some(v) = self.masked(bits, "2139095040") {
+                    all.push(Known::Finite(v));
+                }
+            }
+            _ => {}
+        }
+    }
+
+    /// The float whose bits under `mask` are `value`.
+    fn masked(&self, value: &'a str, mask: &str) -> Option<&'a str> {
+        let (bits, by) = self.make(value).strip_prefix("and i32 ").and(operands(self.make(value)))?;
+        (by == mask).then(|| self.make(bits).strip_prefix("bitcast float ").map(word)).flatten()
+    }
+
+    /// What is said of the largest of some floats' bits is said of each.
+    fn each(&self, bits: &'a str, what: fn(&'a str) -> Known<'a>, all: &mut Vec<Known<'a>>) {
+        if let Some(args) = call(self.make(bits), "binary.i32").filter(|args| args[0] == "39") {
+            self.each(args[1], what, all);
+            self.each(args[2], what, all);
+        } else if let Some(v) = self.masked(bits, "2147483647").or_else(|| self.masked(bits, "2139095040")) {
+            all.push(what(v));
+        }
+    }
+
+    /// Whether `value` is no infinity and no NaN.
+    fn finite(&self, value: &'a str, known: &[Known<'a>]) -> bool {
+        // A number is written out, or as the bits of a double.
+        let bits = value.strip_prefix("0x").and_then(|v| u64::from_str_radix(v, 16).ok());
+        let is = bits.map(f64::from_bits).or_else(|| value.parse().ok());
+        is.is_some_and(f64::is_finite) || known.contains(&Known::Finite(value))
+    }
+
+    /// Whether `value` is no NaN: it was asked, or is a sum or product of finite numbers, or one of two that are none.
+    fn ordered(&self, value: &'a str, known: &[Known<'a>]) -> bool {
+        if self.finite(value, known) || known.contains(&Known::Ordered(value)) {
+            return true;
+        }
+        let make = self.make(value);
+        if let Some(of) = make.strip_prefix("select i1 ") {
+            let of: Vec<&str> = of.split(", ").filter_map(|a| a.rsplit(' ').next()).collect();
+            let [by, yes, no] = of[..] else { return false };
+            let with = |is: bool| {
+                let mut known = known.to_vec();
+                self.says(by, is, &mut known);
+                known
+            };
+            return self.ordered(yes, &with(true)) && self.ordered(no, &with(false));
+        }
+        // 46: a product with a sum behind it.
+        let joined = call(make, "tertiary.f32").filter(|args| args[0] == "46").map(|args| args[1..].to_vec());
+        let plain = || ["fadd", "fsub", "fmul"].iter().any(|k| make.starts_with(k)).then(|| operands(make)).flatten();
+        joined
+            .or_else(|| plain().map(|(a, b)| vec![a, b]))
+            .is_some_and(|of| of.iter().all(|v| self.finite(v, known)))
+    }
+
+    /// Whether `value` being `is` means that one of `of` is not zero, and no other number has a say.
+    fn nonzero(&self, value: &'a str, is: bool, of: &mut Vec<&'a str>) -> bool {
+        let make = self.make(value);
+        let Some((a, b)) = operands(make) else { return false };
+        if make.starts_with(if is { "or i1 " } else { "and i1 " }) {
+            return self.nonzero(a, is, of) && self.nonzero(b, is, of);
+        }
+        if make.starts_with("fcmp ") && b.starts_with("0.0") {
+            of.push(a);
+            return make.contains(if is { " une " } else { " oeq " });
+        }
+        let kind = if is { "icmp ne i32 " } else { "icmp eq i32 " };
+        make.starts_with(kind) && b == "0" && self.bits_of(a, false, of)
+    }
+
+    /// Whether `value` is made by `or` of floats' bits without their signs.
+    fn bits_of(&self, value: &'a str, bare: bool, of: &mut Vec<&'a str>) -> bool {
+        let make = self.make(value);
+        if let Some(v) = make.strip_prefix("bitcast float ").filter(|_| bare) {
+            of.push(word(v));
+            return true;
+        }
+        match operands(make) {
+            Some((a, b)) if make.starts_with("or i32 ") => self.bits_of(a, bare, of) && self.bits_of(b, bare, of),
+            Some((a, "2147483647")) if make.starts_with("and i32 ") => self.bits_of(a, true, of),
+            _ => false,
+        }
+    }
 }
 
 impl Guards {
     /// From the listing of a compiled program.
     pub fn read(listing: &str) -> Result<Self, String> {
         let program = Listing::read(listing)?;
-        let mut guards = Self { walks: Vec::new(), others: Vec::new() };
+        let mut guards = Self { rays: Vec::new(), walks: Vec::new(), others: Vec::new(), aborts: 0 };
+        for (at, block) in program.blocks.iter().enumerate() {
+            guards.aborts += block.lines.iter().filter(|line| line.contains("@dx.op.rayQuery_Abort(")).count();
+            for ray in block.lines.iter().filter_map(|line| call(line, "rayQuery_TraceRayInline")) {
+                // (the query, the structure, flags, mask, the origin, the least length, the direction, the length)
+                let (known, direction, length) = (program.known(at), &ray[9..12], ray[12]);
+                let numbers = [&ray[5..8], direction].concat();
+                guards.rays.push([
+                    numbers.iter().all(|v| program.finite(v, &known)),
+                    numbers.iter().all(|v| program.ordered(v, &known)),
+                    program.ordered(length, &known),
+                    known.iter().any(|k| matches!(k, Known::SomeNonzero(of) if of.iter().all(|v| direction.contains(v)))),
+                ]);
+            }
+        }
         for one in program.loops() {
             let stop = program.stop(&one).ok_or_else(|| {
                 let first = program.blocks[one.0].lines.iter().find(|line| !line.contains(" = phi "));
@@ -293,6 +486,17 @@ impl Guards {
 
     /// Whether this program, a tight form, keeps what `today`'s with the same switches has.
     pub fn keep(&self, today: &Self) -> Result<(), String> {
+        let has = |g: &Self| format!("{} rays and {} walks ended by hand", g.rays.len(), g.aborts);
+        if self.rays.len() != today.rays.len() || self.aborts < today.aborts {
+            return Err(format!("{}, today's {}", has(self), has(today)));
+        }
+        for (i, what) in ASKED.iter().enumerate() {
+            if today.rays.iter().all(|ray| ray[i])
+                && let Some(at) = self.rays.iter().position(|ray| !ray[i])
+            {
+                return Err(format!("ray {} is traced without a question for {what}, each of today's has it", at + 1));
+            }
+        }
         for (here, there, what) in [(&self.walks, &today.walks, "walk of a ray"), (&self.others, &today.others, "loop")] {
             let most = |stops: &[Stop]| stops.iter().map(|stop| stop.unwrap_or(u64::MAX)).max().unwrap_or(0);
             let said = |most: u64| if most == u64::MAX { "as many turns as the title says".into() } else { format!("{most} turns") };

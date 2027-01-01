@@ -581,7 +581,7 @@ fn lighting_variants(src: &Path, root: &Path) {
         }
         let plain = dest.join(&name);
         let mut made = vec![("the plain one".to_owned(), std::fs::read(&plain).expect("tight DXIL"))];
-        // And each form keeps the stops of today's with the same guards, by what DXC made of both.
+        // And each form keeps what today's with the same guards does to end, by what DXC made of both.
         let today = pack.join(&name);
         let ends_as = |today: &Path, tight: &Path, guard: &str| {
             let ends = |file: &Path| {

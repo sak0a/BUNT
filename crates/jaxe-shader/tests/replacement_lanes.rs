@@ -170,6 +170,91 @@ fn every_loop_of_a_ray_program_ends_by_a_count() {
     }
 }
 
+/// What DXC lists of two rays in a row, short. Each goes along the same three numbers from the same place, and `asked`
+/// says what the second one is asked before it is traced.
+fn two_rays(asked: &str) -> String {
+    let trace = "call void @dx.op.rayQuery_TraceRayInline(i32 179, i32 %9, %dx.types.Handle %8, i32 16, i32 218, \
+                 float %1, float %2, float %3, float 0.000000e+00, float %4, float %5, float %6, float 1.000000e+02)";
+    let first: String = (1..=6)
+        .map(|n| format!("  %{0} = call i1 @dx.op.isSpecialFloat.f32(i32 10, float %{n})  ; IsFinite(value)\n", n + 10))
+        .collect();
+    let all = "  %21 = and i1 %11, %12\n  %22 = and i1 %21, %13\n  %23 = and i1 %22, %14\n  %24 = and i1 %23, %15\n  \
+               %25 = and i1 %24, %16\n  %31 = fcmp fast une float %4, 0.000000e+00\n  \
+               %32 = fcmp fast une float %5, 0.000000e+00\n  %33 = fcmp fast une float %6, 0.000000e+00\n  \
+               %34 = or i1 %31, %32\n  %35 = or i1 %33, %34\n  %36 = and i1 %25, %35\n";
+    let values: String = (1..=6).map(|n| format!("  %{n} = call float @dx.op.loadInput.f32(i32 {n})\n")).collect();
+    format!(
+        "\ndefine void @main() {{\n{values}{first}{all}  br i1 %36, label %40, label %41\n\n\
+         ; <label>:40                                      ; preds = %0\n  {trace}\n  br label %41\n\n\
+         ; <label>:41                                      ; preds = %40, %0\n{asked}\n\n\
+         ; <label>:42                                      ; preds = %41\n  {trace}\n  br label %43\n\n\
+         ; <label>:43                                      ; preds = %42, %41\n  ret void\n}}\n"
+    )
+}
+
+/// On RDNA 4 a ray with an infinite number in it never comes back. Each of today's rays is asked, so each of the tight
+/// ones has to be: not the program once, and not as many times as there are rays.
+#[test]
+fn a_ray_that_is_not_asked_for_its_numbers_stops_the_build() {
+    let read = |asked: &str| ray_guards::Guards::read(&two_rays(asked)).unwrap();
+    let today = read("  br i1 %36, label %42, label %43");
+    assert_eq!(today.rays, [[true; 4]; 2]);
+    // The same by the numbers' bits, the largest of them, and a question whose answer comes another way.
+    let size = |n: usize| format!("  %{0} = bitcast float %{n} to i32\n  %{1} = and i32 %{0}, 2147483647\n", n + 50, n + 60);
+    let largest = "  %71 = call i32 @dx.op.binary.i32(i32 39, i32 %61, i32 %62)  ; UMax(a,b)\n  \
+                   %72 = call i32 @dx.op.binary.i32(i32 39, i32 %71, i32 %63)  ; UMax(a,b)\n  \
+                   %73 = call i32 @dx.op.binary.i32(i32 39, i32 %72, i32 %64)  ; UMax(a,b)\n  \
+                   %74 = call i32 @dx.op.binary.i32(i32 39, i32 %73, i32 %65)  ; UMax(a,b)\n";
+    let bits = |last: &str, limit: u32| {
+        let sizes: String = (1..=6).map(size).collect();
+        format!(
+            "{sizes}{largest}  %75 = call i32 @dx.op.binary.i32(i32 39, i32 %74, i32 {last})  ; UMax(a,b)\n  \
+             %76 = icmp ult i32 %75, {limit}\n  %77 = or i32 %54, %55\n  %78 = or i32 %77, %56\n  \
+             %79 = and i32 %78, 2147483647\n  %80 = icmp eq i32 %79, 0\n  %81 = xor i1 %80, true\n  \
+             %82 = and i1 %76, %81\n  br i1 %82, label %42, label %43"
+        )
+    };
+    assert_eq!(read(&bits("%66", 0x7f80_0000)), today);
+    for (asked, lost) in [
+        // No question at all, the answer the wrong way round, and one number that none of them names.
+        ("  br i1 true, label %42, label %43".to_owned(), "an infinity or a NaN"),
+        ("  br i1 %36, label %43, label %42".to_owned(), "an infinity or a NaN"),
+        ("  %37 = or i1 %36, %11\n  br i1 %37, label %42, label %43".to_owned(), "an infinity or a NaN"),
+        ("  %37 = and i1 %24, %35\n  br i1 %37, label %42, label %43".to_owned(), "an infinity or a NaN"),
+        (bits("%65", 0x7f80_0000), "an infinity or a NaN"),
+        // Infinity goes through, and a direction of zeros.
+        (bits("%66", 0x7f80_0001), "an infinity or a NaN"),
+        ("  br i1 %25, label %42, label %43".to_owned(), "a direction of zeros"),
+    ] {
+        let why = read(&asked).keep(&today).unwrap_err();
+        assert!(why.contains("ray 2 is traced without a question for") && why.contains(lost), "{asked}\n{why}");
+        // Where today's does not ask either, as without the guard's switch, nothing is lost.
+        assert_eq!(read(&asked).keep(&read("  br i1 true, label %42, label %43")), Ok(()), "{asked}");
+    }
+}
+
+/// A ray's walk over its candidates: as many turns as `cap` lets it take.
+#[test]
+fn a_ray_may_not_walk_longer_than_todays() {
+    let read = |cap: &str| {
+        let text = counting_loop("%7 = icmp ult i32 %6, %12\n  br i1 %7, label %2, label %8")
+            .replace("  br label %2\n\n; <label>:2 ", &format!("  {cap}\n  br label %2\n\n; <label>:2 "))
+            .replace("  %10 = icmp", "  %13 = call i1 @dx.op.rayQuery_Proceed.i1(i32 180, i32 %1)\n  %10 = icmp");
+        ray_guards::Guards::read(&text).unwrap()
+    };
+    let today = read("%12 = call i32 @dx.op.binary.i32(i32 40, i32 %1, i32 4095)  ; UMin(a,b)");
+    assert_eq!((&today.walks[..], today.others.len()), (&[Some(4095)][..], 0));
+    for (cap, why) in [
+        ("%12 = call i32 @dx.op.binary.i32(i32 40, i32 %1, i32 65535)  ; UMin(a,b)", "65535 turns, today's 4095"),
+        ("%12 = call i32 @dx.op.binary.i32(i32 39, i32 %1, i32 4095)  ; UMax(a,b)", "as the title says, today's 4095"),
+        ("%12 = add i32 %1, 0", "as the title says, today's 4095"),
+    ] {
+        let found = read(cap).keep(&today).unwrap_err();
+        assert!(found.contains(why), "{cap}: {found}");
+        assert_eq!(today.keep(&read(cap)), Ok(()));
+    }
+}
+
 #[test]
 fn a_tight_text_stands_only_for_the_text_it_was_compared_with() {
     let (name, base) = ("fast-cs/a25ed0e3d4d521ba.compute.hlsl", "float h = 1.0f;\n");
