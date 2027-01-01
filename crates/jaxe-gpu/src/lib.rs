@@ -219,7 +219,7 @@ mod texture;
 pub mod titlepages;
 mod titleviews;
 mod turns;
-pub use turns::{skip_clwb, table_by_turns, table_changed};
+pub use turns::{skip_clwb, table_by_turns, table_changed, task_counts};
 mod vmcalls;
 mod watch;
 pub mod wcdemand;

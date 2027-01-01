@@ -318,7 +318,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_FSR_TARGET_FPS` | [frame_lab.rs](../crates/jaxe-gpu/src/frame_lab.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_FSR_VERSION` | [fsr.rs](../crates/jaxe-gpu/src/fsr.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_FULL_SIZE_REFLECTIONS` | [main.rs](../apps/jaxe/src/main.rs), [jaxe.ps1](../release/jaxe.ps1) |
-| `JAXE_GAME_DIR` | [tests.rs](../apps/jaxe/src/fast_sim/tests.rs), [hooks.rs](../apps/jaxe/src/hooks.rs), [loading_stream.rs](../apps/jaxe/src/hooks/loading_stream.rs), [main.rs](../apps/jaxe/src/main.rs), [config.rs](../crates/jaxe-core/src/config.rs), [jaxe.ps1](../release/jaxe.ps1) |
+| `JAXE_GAME_DIR` | [tests.rs](../apps/jaxe/src/fast_sim/tests.rs), [hooks.rs](../apps/jaxe/src/hooks.rs), [loading_stream.rs](../apps/jaxe/src/hooks/loading_stream.rs), [main.rs](../apps/jaxe/src/main.rs), [config.rs](../crates/jaxe-core/src/config.rs), [tests.rs](../crates/jaxe-hle/src/taskcounts/tests.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_GAME_HZ` | [dxgi.rs](../crates/jaxe-gpu/src/dxgi.rs) |
 | `JAXE_GATHER_BORDER` | [host.rs](../crates/jaxe-gpu/src/host.rs) |
 | `JAXE_GEOMETRY_CHUNK_MB` | [pieces.rs](../crates/jaxe-gpu/src/pieces.rs) |
@@ -786,6 +786,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_TABLE_COPIES` | [copies.rs](../crates/jaxe-gpu/src/descriptor/copies.rs) |
 | `JAXE_TAKE_LISTS` | [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_TARGET` | [xgamesave.rs](../crates/jaxe-hle/src/modules/xgamesave.rs) |
+| `JAXE_TASK_COUNTS` | [taskcounts.rs](../crates/jaxe-hle/src/taskcounts.rs) |
 | `JAXE_TEST` | [switch.rs](../crates/jaxe-hle/src/switch.rs) |
 | `JAXE_TEST_ACTIVITY_CHILD` | [activity.rs](../crates/jaxe-hle/src/settings/activity.rs) |
 | `JAXE_TEST_ANTILAG_CHILD` | [antilag.rs](../crates/jaxe-gpu/src/antilag.rs) |
