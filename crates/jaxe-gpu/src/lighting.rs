@@ -270,6 +270,35 @@ fn histogram_wait(hash: &str, bound: bool) -> bool {
         }))
 }
 
+/// The sun's shadow over time by rays, for half of the picture's points a frame and for an eighth
+/// (`RTShadowTrace32TemporalHQ_OneOver2RPP_Tiled` and `_OneOver8RPP_Tiled`). They share a list of tiles and the mask
+/// they write with the programs ahead of them. At noon, with these shadows at High, the ground went dark for single
+/// frames: 36 times in 11,569 frames on an RX 9070 XT, never in 11,227 with a wait for compute's writes ahead of both
+/// (Jaxe de5e2397, SovietBearz0r, GPL-3.0-or-later, pull request 1087).
+///
+/// Which write came late is not known there. It may be a wait of the title's own that was left out until
+/// 2027.01.01.1 (`crate::barriers::follows`, which names these programs if so). Then this one says it twice.
+const SUN_OVER_TIME: [&str; 2] = ["ffd9788ba9fec033", "7ec122fc9eedf367"];
+
+/// `JAXE_SUN_UAV_ORDER`: on unless `0`.
+fn sun_wait(hash: &str, bound: bool) -> bool {
+    static WAIT: OnceLock<bool> = OnceLock::new();
+    bound
+        && SUN_OVER_TIME.contains(&hash)
+        && *WAIT.get_or_init(|| {
+            let on = exposure_wait(std::env::var("JAXE_SUN_UAV_ORDER").ok().as_deref());
+            tracing::info!(on, "sun's shadow over time: its programs wait for compute's writes ahead of them (JAXE_SUN_UAV_ORDER)");
+            on
+        })
+}
+
+/// What the program `hash` waits for that the title does not say, or not every card keeps to.
+fn waits(list: &HostList, hash: &str, bound: bool) {
+    if histogram_wait(hash, bound) || sun_wait(hash, bound) {
+        crate::barriers::compute_uav_wait(list);
+    }
+}
+
 pub(crate) fn dispatch(list: &HostList, shader: &crate::pipeline::Shader, bound: bool) {
     if bound {
         list.stages.1.dispatched(&shader.hash);
@@ -277,9 +306,7 @@ pub(crate) fn dispatch(list: &HostList, shader: &crate::pipeline::Shader, bound:
     if let Some(frame) = trace_frame() {
         trace_pass(frame, &shader.hash, bound, false);
     }
-    if histogram_wait(&shader.hash, bound) {
-        crate::barriers::compute_uav_wait(list);
-    }
+    waits(list, &shader.hash, bound);
     if !jaxe_shader::emit::host_is_amd_vendor() {
         return;
     }
@@ -523,6 +550,41 @@ mod tests {
         assert!(jaxe_shader::emit::optics::pass(0x214cae4f6e1ef745).unwrap().starts_with("ComputeSceneHistogram"));
         let on = [None, Some("1"), Some(""), Some("0"), Some(" 0 ")].map(super::exposure_wait);
         assert_eq!(on, [true, true, true, false, false]);
+    }
+
+    /// What the card is told ahead of a program, with the switch unset and at 0. The programs for a quarter of the
+    /// points and for the sun's tiles were never seen to need it.
+    #[test]
+    fn the_suns_shadow_over_time_waits_for_computes_writes_ahead_of_it() {
+        use crate::{barriers, host::{stand_in, test_card}};
+        use windows::core::Interface;
+        for switch in [None, Some("0")] {
+            let mut env = vec![("JAXE_CARD_TIMES", "0")];
+            env.extend(switch.map(|v| ("JAXE_SUN_UAV_ORDER", v)));
+            if test_card::apart_with(&env) {
+                continue;
+            }
+            let host = stand_in::install();
+            let asked = std::env::var_os("JAXE_SUN_UAV_ORDER").is_none();
+            let told = |hash: &str, bound| {
+                let list = host.new_list().unwrap();
+                super::waits(&list, hash, bound);
+                stand_in::globals(list.list.as_raw() as usize)
+            };
+            let wait = barriers::Global {
+                sync: [barriers::SYNC_COMPUTE_SHADING; 2],
+                access: [barriers::ACCESS_UNORDERED_ACCESS; 2],
+            };
+            for hash in super::SUN_OVER_TIME {
+                assert_eq!(told(hash, true), if asked { vec![wait] } else { vec![] }, "{hash}");
+                assert_eq!(told(hash, false), [], "{hash} was not bound");
+            }
+            for other in ["693d1d787d4a22eb", "191ecaed66eea3b1", "7ec122fc9eedf366"] {
+                assert_eq!(told(other, true), [], "{other}");
+            }
+            assert_eq!(told(super::HISTOGRAM_COUNTS, true), [wait], "a switch of its own");
+            return;
+        }
     }
 
     #[test]
