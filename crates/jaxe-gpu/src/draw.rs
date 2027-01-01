@@ -2618,7 +2618,7 @@ pub(crate) fn take_frame() -> Vec<String> {
 
 /// Draws, mesh dispatches and dispatches recorded but not run on the host
 /// since the last call, by [`Miss`].
-pub(crate) fn take_dropped() -> [u64; 13] {
+pub(crate) fn take_dropped() -> [u64; crate::work::MISSES] {
     DROPPED.each_ref().map(|n| n.swap(0, Ordering::Relaxed))
 }
 
@@ -3408,7 +3408,7 @@ fn descriptor_group_requires_same_list_heap_and_contents() {
     assert_eq!(scratch.existing_group(7, 9, &[2, 1]), None);
 }
 
-static DROPPED: [AtomicU64; 13] = [const { AtomicU64::new(0) }; 13];
+static DROPPED: [AtomicU64; crate::work::MISSES] = [const { AtomicU64::new(0) }; crate::work::MISSES];
 
 // Keep the reason for a missing pipeline separate from a failure after
 // obtaining one. Only the latter is a failure of the emulated draw.
@@ -3427,7 +3427,7 @@ fn legacy_mesh_dispatch<T>(
 
 #[test]
 fn legacy_mesh_dispatch_preserves_missing_pipeline_reasons_and_draw_failure() {
-    for reason in [Miss::Refused, Miss::Translation, Miss::Pending, Miss::Unset] {
+    for reason in [Miss::LeftOut, Miss::Refused, Miss::Translation, Miss::Pending, Miss::Unset] {
         assert_eq!(
             legacy_mesh_dispatch(false, || None::<()>, || reason, |_| unreachable!()),
             Err(reason)
@@ -8299,7 +8299,7 @@ impl State {
             );
             // Only a published, paired RET-B bundle can satisfy an omitted
             // direct reticle draw. Never submit the native mesh shader.
-            let restored = matches!(result, Err(Miss::Refused))
+            let restored = matches!(result, Err(Miss::LeftOut))
                 && ret_b_direct
                 && jaxe_shader::emit::rdna1()
                 && self.ret_b_missing(list, x);

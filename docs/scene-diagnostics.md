@@ -50,7 +50,7 @@ The offline user provider records completed numeric achievement IDs the title re
 
 | Log message | Interpretation |
 | --- | --- |
-| `top skipped pipeline` | Up to eight leading pipeline and reason pairs per report, with shader identifiers and intentional exclusions. The registry tracks up to 4,096 entries. Check the overflow count. A skipped dispatch alone does not establish a visual defect. |
+| `top skipped pipeline` | Up to eight leading pipeline and reason pairs per report, with shader identifiers and intentional exclusions. `left_out` means the pipeline is never made, by a switch or as the card's default, and `exclusion` says why. `refused` means the driver could not make it, or memory ran out. The registry tracks up to 4,096 entries. Check the overflow count. A skipped dispatch alone does not establish a visual defect. |
 | `sampled GPU ms` | Top timestamp zones per queue on one recording frame in sixteen. Graphics and compute can overlap. Do not sum queue times as frame time. |
 | `memory growth MiB/min` | Signed changes in private resident memory, committed memory, local and shared video memory over recent samples, plus budget headroom. A rising cache during loading can look like growth. Check repeated traversals for sustained pressure. |
 | `controller: peak reading age and poll gap` | Peak age of the latest reading at game consumption and the longest polling interval, in microseconds. An idle controller can have an old reading. Neither measures input-to-photon latency. |

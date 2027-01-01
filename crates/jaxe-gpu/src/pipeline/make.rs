@@ -361,6 +361,8 @@ pub(crate) struct Pending {
     /// draw or dispatch asks for it: it is made again later ([`again`]).
     again: OnceLock<Box<Again<HostPipeline>>>,
     misses: OnceLock<Option<Arc<crate::work::Losses>>>,
+    /// Never made, as [`left_out`] names it.
+    omitted: AtomicBool,
     /// What identifies it across runs (shader containers and state).
     key: String,
     /// The frame a draw or dispatch first asked for it in ([`first_ask`]).
@@ -450,6 +452,7 @@ impl Pending {
             made: OnceLock::new(),
             again: OnceLock::new(),
             misses: OnceLock::new(),
+            omitted: AtomicBool::new(false),
             key,
             asked: AtomicU64::new(u64::MAX),
             warmed: AtomicBool::new(false),
@@ -495,6 +498,7 @@ impl Pending {
             made: OnceLock::new(),
             again: OnceLock::new(),
             misses: OnceLock::new(),
+            omitted: AtomicBool::new(false),
             key: quad_key(&base.key),
             asked: AtomicU64::new(u64::MAX),
             warmed: AtomicBool::new(false),
@@ -612,6 +616,7 @@ impl Pending {
         use crate::work::Miss;
         match self.made.get() {
             None => Miss::Pending,
+            Some(None) if self.omitted.load(Ordering::Relaxed) => Miss::LeftOut,
             Some(None)
                 if self
                     .shaders
@@ -696,6 +701,7 @@ impl Pending {
         }
         if let Some(why) = left_out(&self.shaders) {
             tracing::info!(pipeline = %self.key, reason = why, "pipeline: left out");
+            self.omitted.store(true, Ordering::Relaxed);
             let first_refusal = self.made.set(None).is_ok();
             {
                 let (lock, done) = &DONE;
@@ -4434,6 +4440,27 @@ mod tests {
         bad.queue_state.store(MAKING, Ordering::Relaxed);
         bad.make_by(Some(&bad), || None, not_supported);
         assert!(matches!(bad.made.get(), Some(None)) && bad.again.get().is_none());
+    }
+
+    /// The lamp lenses of an RX 9000 alone counted as 40 refused draws a frame, and one that the driver
+    /// refused would not have been seen among them.
+    #[test]
+    fn what_is_left_out_on_purpose_does_not_count_as_refused() {
+        use crate::work::{MISSES, Miss};
+        let out = super::super::shader("compute", b"left-out-on-purpose").hash.clone();
+        if crate::host::test_card::apart_with(&[("JAXE_LEAVE_OUT", &out)]) {
+            return;
+        }
+        let out = compute(b"left-out-on-purpose");
+        out.make_by(None, || None, |_| panic!("made though it is left out"));
+        let refused = compute(b"refused-by-the-host");
+        refused.make_by(None, || None, not_supported);
+        assert_eq!((out.missing_cause(), refused.missing_cause()), (Miss::LeftOut, Miss::Refused));
+        let mut counts = [0; MISSES];
+        for (p, times) in [(&out, 40), (&refused, 1)] {
+            counts[p.missing_cause() as usize] += times;
+        }
+        assert_eq!(crate::work::by_reason(&counts), "40 left_out, 1 refused");
     }
 
     #[test]

@@ -72,8 +72,13 @@ pub(crate) enum Miss {
     Builder,
     Mesh,
     Indirect,
+    /// Its pipeline is left out on purpose, by a switch or as a card's default. The title asks for it
+    /// every frame all the same, and under [`Miss::Refused`] it hides one that the host could not make.
+    LeftOut,
 }
-static REASONS: [AtomicU64; 13] = [const { AtomicU64::new(0) }; 13];
+/// How many there are of [`Miss`].
+pub(crate) const MISSES: usize = Miss::LeftOut as usize + 1;
+static REASONS: [AtomicU64; MISSES] = [const { AtomicU64::new(0) }; MISSES];
 pub(crate) fn miss(reason: Miss) {
     REASONS[reason as usize].fetch_add(1, Relaxed);
 }
@@ -84,10 +89,10 @@ pub(crate) fn fifth(calls: &AtomicU64) -> bool {
 }
 
 /// Counts by [`Miss`] as text, most first, named as in "dropped work totals".
-pub(crate) fn by_reason(n: &[u64; 13]) -> String {
-    const NAMES: [&str; 13] = [
+pub(crate) fn by_reason(n: &[u64; MISSES]) -> String {
+    const NAMES: [&str; MISSES] = [
         "unset", "skipped", "pending", "translation", "refused", "pipeline_kind", "binding",
-        "input_buffers", "rectangle", "reflection", "builder", "mesh", "indirect",
+        "input_buffers", "rectangle", "reflection", "builder", "mesh", "indirect", "left_out",
     ];
     let mut parts: Vec<_> = n.iter().zip(NAMES).filter(|(n, _)| **n != 0).collect();
     if parts.is_empty() {
@@ -126,6 +131,7 @@ pub(crate) fn report() {
         pending = r[2],
         translation = r[3],
         refused = r[4],
+        left_out = r[Miss::LeftOut as usize],
         pipeline_kind = r[5],
         binding = r[6],
         input_buffers = r[7],
@@ -210,7 +216,7 @@ pub(crate) struct Losses {
     key: String,
     stages: String,
     excluded: Option<&'static str>,
-    counts: [AtomicU64; 13],
+    counts: [AtomicU64; MISSES],
 }
 impl Losses {
     pub(crate) fn note(&self, why: Miss) {
@@ -241,7 +247,7 @@ pub(crate) fn register(
 }
 
 fn top_losses() {
-    const NAMES: [&str; 13] = [
+    const NAMES: [&str; MISSES] = [
         "unset",
         "skipped",
         "pending",
@@ -255,6 +261,7 @@ fn top_losses() {
         "builder",
         "mesh",
         "indirect",
+        "left_out",
     ];
     let mut rows = Vec::new();
     let mut excluded = 0;
@@ -263,7 +270,7 @@ fn top_losses() {
         for (i, c) in item.counts.iter().enumerate() {
             let n = c.swap(0, Relaxed);
             if n > 0 {
-                if i == Miss::Refused as usize && item.excluded.is_some() {
+                if i == Miss::LeftOut as usize {
                     excluded += n
                 } else {
                     other += n
