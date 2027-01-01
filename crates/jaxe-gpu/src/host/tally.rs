@@ -20,8 +20,23 @@ const FIRST: usize = 0;
 const GROUPS: usize = 1;
 const PARTS: usize = 2;
 
+/// What made a call one of its own.
+#[derive(Clone, Copy)]
+pub(super) enum Call {
+    /// A submission, or what is left of one behind the calls below.
+    Whole,
+    /// A list of it ended at a value another queue has waited for.
+    Write,
+    /// Its uploads, or a part joined to the one ahead.
+    Uploads,
+    /// Work of the layer's sent by itself, and the relay's fetch.
+    Layer,
+    Fetch,
+}
+
 struct State {
     queues: [[AtomicU64; 4]; 2],
+    calls: [[AtomicU64; 5]; 2],
     cut: [[AtomicU64; 3]; 2],
     /// Parts looked at behind another, those joined, and why others were not.
     looked: AtomicU64,
@@ -38,6 +53,7 @@ impl State {
     const fn new() -> Self {
         Self {
             queues: [const { [const { AtomicU64::new(0) }; 4] }; 2],
+            calls: [const { [const { AtomicU64::new(0) }; 5] }; 2],
             cut: [const { [const { AtomicU64::new(0) }; 3] }; 2],
             looked: AtomicU64::new(0),
             joined: AtomicU64::new(0),
@@ -60,9 +76,10 @@ fn told(queue: usize, what: usize, n: usize) {
     state().queues[queue][what].fetch_add(n as u64, Relaxed);
 }
 
-/// Host queue `queue` was given `lists` lists in one call.
-pub(super) fn execute(queue: usize, lists: usize) {
+/// Host queue `queue` was given `lists` lists in one call, which is one of its own for `call`.
+pub(super) fn execute(queue: usize, lists: usize, call: Call) {
     told(queue, CALLS, 1);
+    state().calls[queue][call as usize].fetch_add(1, Relaxed);
     told(queue, LISTS, lists);
     crate::frame_trace::tail::sent(queue, lists);
 }
@@ -171,9 +188,12 @@ pub(super) fn line() {
         let [graphics, compute] = [GRAPHICS, COMPUTE].map(|q| {
             let [calls, lists, waits, signals] = s.queues[q].each_ref().map(take);
             let [first, groups, parts] = s.cut[q].each_ref().map(take);
+            let [whole, write, uploads, layer, fetch] = s.calls[q].each_ref().map(take);
             format!(
                 "{calls:.1} ExecuteCommandLists with {lists:.1} lists, {waits:.1} waits, {signals:.1} signals (of the \
-                 title's {first:.1} first parts, {groups:.1} further groups of them, {parts:.1} parts behind waits)"
+                 title's {first:.1} first parts, {groups:.1} further groups of them, {parts:.1} parts behind waits; the \
+                 calls are {whole:.1} submissions or their last, {write:.1} up to a value another queue has waited for, \
+                 {uploads:.1} uploads of one, {layer:.1} of the layer's alone, {fetch:.1} fetches)"
             )
         });
         let (looked, joined) = (take(&s.looked), take(&s.joined));

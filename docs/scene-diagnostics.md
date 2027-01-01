@@ -84,7 +84,7 @@ python -B .agents/skills/jaxe-performance/scripts/compare.py --activity $run --r
 
 ### Card times by kind
 
-A bench build with `JAXE_CARD_TIMES=1` ends its timing report with up to four lines that begin with `the card's time by kind`. All figures are per frame. `JAXE_CARD_TIMES_ALL=1` prints every row, otherwise each line has the heaviest 40. Nothing of this runs in other builds or with the sampled default.
+A bench build with `JAXE_CARD_TIMES=1` ends its timing report with up to six lines a queue that begin with `the card's time by kind`. All figures are per frame. `JAXE_CARD_TIMES_ALL=1` prints every row, otherwise each line has the heaviest 40. Nothing of this runs in other builds or with the sampled default.
 
 | Line | What it tells |
 | --- | --- |
@@ -92,6 +92,8 @@ A bench build with `JAXE_CARD_TIMES=1` ends its timing report with up to four li
 | `the title's copies of texture parts` | `CopyTextureRegion` by its two ends, size and format. Without this line these copies are in the stretch of the work before them, often a barrier's. |
 | `the title's clears by target` | Each target by format and size, whether it was bound when cleared and what its command list does with it first. `drawn over whole` is one triangle with the whole target in view that blends nothing and can fail no test. A program that discards pixels is not recognized. |
 | `the draws by the depth planes they use` | Draw calls and time by depth, stencil or both, then the programs of draws that use both. A test that cannot fail and writes nothing counts as unused. |
+| `the heaviest barriers` | The 24 heaviest places: the program before and the program behind a barrier, its kind, all its stages before and behind as D3D12's numbers, and the textures it moves with their layouts by number. |
+| `the time between lists` | The gaps by what begins behind them: another list of the same call, a further call of one submission, a submission with no wait ahead or one behind a wait. Each is split by length, then come the 24 heaviest places by the programs on both sides. A few long gaps and many short ones have different causes. |
 
 Flushes and waits are worked out from AMD's open driver for the same cards. The Windows driver can differ. A stretch ends when the card has finished a kind of work, so time a barrier costs later, for example cold caches, is in the work that follows. More timestamps make this capture slower than one without kinds. Compare it only with captures of the same build.
 

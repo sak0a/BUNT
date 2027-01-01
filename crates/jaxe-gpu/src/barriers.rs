@@ -2752,7 +2752,27 @@ fn told(list: &HostList, read: &Read, legacy: bool) {
         read.textures.iter().find(moved).and_then(|t| kinds::Next::taken(t.layout[1]))
     });
     let barriers = read.kept.len() + read.textures.len();
-    crate::cardzones::title_told(list, name, Kind::Barrier(kind), barriers as u64);
+    if crate::cardzones::title_told(list, name, Kind::Barrier(kind), barriers as u64) {
+        crate::cardzones::detail(list, moves(read));
+    }
+}
+
+/// For [`told`]: the stages before and behind, all barriers of the call together, and the textures it moves, each with
+/// its layouts by number.
+fn moves(read: &Read) -> String {
+    let syncs = read.kept.iter().map(|g| g.sync).chain(read.textures.iter().map(|t| t.sync));
+    let sync = syncs.fold([0; 2], |[a, b], s| [a | s[0], b | s[1]]);
+    let mut of = std::collections::BTreeMap::<String, u32>::new();
+    for (t, say) in read.textures.iter().zip(&read.says) {
+        // SAFETY: a plain query on a live resource held in `read.copies`.
+        let d = unsafe { read.copies[say.0].texture.GetDesc() };
+        let format = crate::cardzones::kinds::format_name(d.Format.0);
+        let layout = |l: u32| if l == LAYOUT_UNDEFINED { "none".to_owned() } else { l.to_string() };
+        let text = format!("{format} {}x{} {}>{}", d.Width, d.Height, layout(t.layout[0]), layout(t.layout[1]));
+        *of.entry(text).or_default() += 1;
+    }
+    let textures: Vec<String> = of.into_iter().map(|(text, n)| if n > 1 { format!("{n} {text}") } else { text }).collect();
+    format!("stages {:#x}>{:#x}{}{}", sync[0], sync[1], if textures.is_empty() { "" } else { ", " }, textures.join(", "))
 }
 
 /// A legacy transition of the title's (`ResourceBarrier`) of title texture

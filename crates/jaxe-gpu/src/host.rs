@@ -11121,7 +11121,7 @@ impl Host {
             return;
         }
         HOST_ECL_CALLS.fetch_add(1, Ordering::Relaxed);
-        tally::execute(crate::queues::GRAPHICS, lists.len());
+        tally::execute(crate::queues::GRAPHICS, lists.len(), tally::Call::Layer);
         crate::submitzones::host(|| {
             // SAFETY: closed lists of our own on the graphics queue.
             unsafe { crate::paging::execute(&self.queues[crate::queues::GRAPHICS], lists) };
@@ -13892,7 +13892,7 @@ impl Host {
                 } else {
                     crate::paging::execute(graphics, &lists);
                     graphics.Signal(&fence, sent)?;
-                    tally::execute(crate::queues::GRAPHICS, lists.len());
+                    tally::execute(crate::queues::GRAPHICS, lists.len(), tally::Call::Fetch);
                 }
                 tally::signal(crate::queues::GRAPHICS);
                 {
@@ -14227,7 +14227,12 @@ impl Host {
             match item {
                 Late::Run(mut flight) => {
                     last = flight.number;
+                    // (A list that ends at a write another queue waits for ends a call.)
+                    let mut ended = false;
                     for (run, &i) in flight.order.iter().enumerate() {
+                        if ended {
+                            crate::cardzones::call_begins();
+                        }
                         crate::cardzones::layers_landed(&mut flight.layers, run, flight.sent_at);
                         read_backs(flight.lists[i].host());
                         crate::cardzones::landed(
@@ -14235,6 +14240,10 @@ impl Host {
                             flight.lists[i].host(),
                             flight.sent_at,
                         );
+                        ended = flight.lists[i].host().ends_at_write() && !batched_now();
+                    }
+                    if ended {
+                        crate::cardzones::call_begins();
                     }
                     crate::cardzones::layers_landed(&mut flight.layers, usize::MAX, flight.sent_at);
                     if let Some(card) = flight.card {
@@ -14573,7 +14582,7 @@ impl Host {
         // the signal is sent.)
         if !lists.is_empty() {
             HOST_ECL_CALLS.fetch_add(1, Ordering::Relaxed);
-            tally::execute(queue, lists.len());
+            tally::execute(queue, lists.len(), tally::Call::Whole);
             crate::cardzones::sending(self, queue);
             let _timed = crate::framewaits::host_execute(lists.len());
             // SAFETY: closed lists and our queue.
@@ -14624,7 +14633,7 @@ impl Host {
             debug_assert_eq!(queue, crate::queues::GRAPHICS);
             debug_assert!(start < lists.len() && ends.first().is_none_or(|&end| end >= start));
             HOST_ECL_CALLS.fetch_add(1, Ordering::Relaxed);
-            tally::execute(queue, start);
+            tally::execute(queue, start, tally::Call::Uploads);
             crate::cardzones::sending(self, queue);
             let _timed = crate::framewaits::host_execute(start);
             // SAFETY: exactly the same closed graphics lists as a marked
@@ -14637,7 +14646,7 @@ impl Host {
                 continue;
             }
             HOST_ECL_CALLS.fetch_add(1, Ordering::Relaxed);
-            tally::execute(queue, end - start);
+            tally::execute(queue, end - start, if work.contains(&end) { tally::Call::Uploads } else { tally::Call::Write });
             crate::cardzones::sending(self, queue);
             let _timed = crate::framewaits::host_execute(end - start);
             // SAFETY: closed lists and our queue.
@@ -16173,7 +16182,9 @@ impl Host {
         if crate::heaps::copies::waiting() && !runs.is_empty() {
             let kind = crate::queues::allocator_kind(queue);
             if let Some((lease, list)) = self.small_list_of(kind) {
+                crate::cardzones::layer(&list, false, "layer: copies' places made zero again");
                 let clears = crate::heaps::copies::record(self, &list);
+                crate::cardzones::layer_close(&list);
                 // SAFETY: this thread owns the open list and its lease.
                 if let Ok(cmd) = unsafe { list.Close() }.and_then(|()| list.cast()) {
                     lists.push(Some(cmd));

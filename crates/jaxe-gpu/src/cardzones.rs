@@ -90,6 +90,7 @@
 //! ends with a line for each of the four. Their rows in the heaviest forty stay one a name.
 
 pub(crate) mod kinds;
+mod places;
 
 use crate::host::HostList;
 pub(crate) use kinds::Kind;
@@ -239,11 +240,13 @@ struct Mark {
     kind: Option<Kind>,
     calls: u64,
     parts: u64,
+    /// What its first call moves ([`detail`]).
+    detail: Option<Box<str>>,
 }
 
 impl Mark {
     fn of(scope: Option<&'static str>, name: Cow<'static, str>) -> Self {
-        Self { scope, name, kind: None, calls: 0, parts: 0 }
+        Self { scope, name, kind: None, calls: 0, parts: 0, detail: None }
     }
 }
 
@@ -433,8 +436,9 @@ pub(crate) fn counting() -> bool {
 }
 
 /// With [`counting`], before work of `kind` under `name`, one call of the title's that holds
-/// `parts`: as [`mark`], and calls in a row of one kind and name are one stretch that counts them.
-pub(crate) fn told(list: &HostList, name: Cow<'static, str>, what: u64, kind: Kind, parts: u64) {
+/// `parts`: as [`mark`], and calls in a row of one kind and name are one stretch that counts them. Whether it is
+/// the first of one.
+pub(crate) fn told(list: &HostList, name: Cow<'static, str>, what: u64, kind: Kind, parts: u64) -> bool {
     use std::hash::{Hash, Hasher};
     let scope = SCOPE.get();
     let mut key = std::collections::hash_map::DefaultHasher::new();
@@ -454,6 +458,24 @@ pub(crate) fn told(list: &HostList, name: Cow<'static, str>, what: u64, kind: Ki
         mark.calls += 1;
         mark.parts += parts;
     }
+    !same
+}
+
+/// Says what the call marked last ([`told`]) moves.
+pub(crate) fn detail(list: &HostList, text: String) {
+    if let Some(mark) = list.zones.marks().marks.last_mut() {
+        mark.detail = Some(text.into());
+    }
+}
+
+thread_local! {
+    /// The next list that lands began a call of its own within its submission ([`call_begins`]).
+    static BEGINS: Cell<bool> = const { Cell::new(false) };
+}
+
+/// As a flight lands, before the first list of each of its `ExecuteCommandLists` calls but the first.
+pub(crate) fn call_begins() {
+    BEGINS.set(counting());
 }
 
 /// The marks of `list` since it was opened: each one's name, kind, calls and parts.
@@ -470,9 +492,16 @@ pub(crate) fn told_so_far(queue: usize) -> Vec<String> {
     tolds.as_ref().map_or_else(Vec::new, |t| kinds::lines(t, |ticks| ticks as f64, 1.0, usize::MAX))
 }
 
+/// The heaviest barriers landed on host queue `queue` so far, as the report says them, in ticks.
+#[cfg(test)]
+pub(crate) fn barriers_so_far(queue: usize) -> String {
+    let all = BARRIERS[queue].lock().unwrap();
+    places::barriers_line(all.as_ref().unwrap(), |ticks| ticks as f64, 1.0, usize::MAX).unwrap()
+}
+
 /// [`told`] under one of the title's names above.
-pub(crate) fn title_told(list: &HostList, name: &'static str, kind: Kind, parts: u64) {
-    told(list, Cow::Borrowed(name), name.as_ptr() as u64, kind, parts);
+pub(crate) fn title_told(list: &HostList, name: &'static str, kind: Kind, parts: u64) -> bool {
+    told(list, Cow::Borrowed(name), name.as_ptr() as u64, kind, parts)
 }
 
 /// The name of a title barrier's mark: one for all of them, or by what it is (`split`) for
@@ -986,6 +1015,12 @@ fn landed_on(queue: usize, zones: &OnList, sent: Sending) {
                 .add(t[m.closed].saturating_sub(end));
             end = end.max(t[m.closed]);
         }
+        // (A list's first and last place in the frame, where the time between lists is told by it.)
+        let [first, place] = if counting() {
+            places::ends(&m.marks).map(|m| m.name.clone())
+        } else {
+            [Cow::Borrowed(""), Cow::Borrowed("")]
+        };
         SPANS[queue]
             .lock()
             .unwrap_or_else(|e| e.into_inner())
@@ -995,6 +1030,9 @@ fn landed_on(queue: usize, zones: &OnList, sent: Sending) {
                 end,
                 sent,
                 last: m.marks[m.marks.len() - 1].name.clone(),
+                first,
+                place,
+                begins: BEGINS.take(),
             });
     }
     if !jaxe_tracy::ON || !jaxe_tracy::connected() {
@@ -1058,8 +1096,13 @@ fn sum(queue: usize, marks: &[Mark], t: &[u64]) {
     if counting() {
         let mut tolds = TOLDS[queue].lock().unwrap_or_else(|e| e.into_inner());
         add_told(tolds.get_or_insert_default(), marks, t);
+        let mut all = BARRIERS[queue].lock().unwrap_or_else(|e| e.into_inner());
+        places::barriers(all.get_or_insert_default(), marks, t);
     }
 }
+
+/// Landed barriers by where they stand, per host queue.
+static BARRIERS: [Mutex<Option<places::Barriers>>; 2] = [const { Mutex::new(None) }; 2];
 
 /// Landed marks by [`Kind`] and name, per host queue.
 static TOLDS: [Mutex<Option<kinds::Tolds>>; 2] = [const { Mutex::new(None) }; 2];
@@ -1124,6 +1167,11 @@ struct Span {
     end: u64,
     sent: Sending,
     last: Cow<'static, str>,
+    /// With [`counting`]: its first and its last place in the frame ([`places::ends`]), and whether it began a call
+    /// within its submission ([`call_begins`]).
+    first: Cow<'static, str>,
+    place: Cow<'static, str>,
+    begins: bool,
 }
 
 /// A host queue's lists landed since the last report, and of those before
@@ -1133,6 +1181,7 @@ struct Spans {
     spans: Vec<Span>,
     reach: u64,
     last: Cow<'static, str>,
+    place: Cow<'static, str>,
     submission: u64,
 }
 
@@ -1142,6 +1191,7 @@ static SPANS: [Mutex<Spans>; 2] = [const {
         spans: Vec::new(),
         reach: 0,
         last: Cow::Borrowed(""),
+        place: Cow::Borrowed(""),
         submission: 0,
     })
 }; 2];
@@ -1171,6 +1221,8 @@ struct Gaps {
     unknown: Sum,
     /// `inside` and `sent`, by the last kind of work before the stretch.
     after: std::collections::HashMap<String, Sum>,
+    /// With [`counting`]: the same by their length and by the programs on both sides.
+    places: places::Gaps,
 }
 
 impl Sum {
@@ -1194,8 +1246,9 @@ const SENT_LATE_MS: u64 = 1;
 /// came to the queue ([`Gaps`]). The clock at a send is read on the
 /// sending thread before the call that sends, so what the host's own
 /// queueing of the call takes counts as time the queue had the list.
-/// `late`: [`SENT_LATE_MS`] in the queue's ticks.
-fn between(queue: usize, late: u64) -> Gaps {
+/// `hz`: the queue's ticks a second (0: not known).
+fn between(queue: usize, hz: u64) -> Gaps {
+    let late = hz * SENT_LATE_MS / 1000;
     let mut spans = SPANS[queue].lock().unwrap_or_else(|e| e.into_inner());
     let mut landed = std::mem::take(&mut spans.spans);
     landed.sort_unstable_by_key(|s| s.start);
@@ -1204,6 +1257,8 @@ fn between(queue: usize, late: u64) -> Gaps {
         if spans.reach != 0 && s.start > spans.reach {
             let gap = s.start - spans.reach;
             gaps.all.add(gap);
+            use places::Begins;
+            let mut begins = if s.begins { Begins::Call } else { Begins::List };
             let had = if s.sent.submission != 0 && s.sent.submission == spans.submission {
                 gaps.inside.add(gap);
                 gap
@@ -1215,6 +1270,7 @@ fn between(queue: usize, late: u64) -> Gaps {
                 gaps.unsent.add(cut - spans.reach);
                 gaps.sent.add(s.start - cut);
                 let behind = s.sent.behind;
+                begins = if behind == 0 { Begins::Submission } else { Begins::Behind };
                 gaps.sent_behind.entry(behind).or_default().add(s.start - cut);
                 let lead = spans.reach.saturating_sub(s.sent.clock);
                 gaps.sent_lead.entry(behind).or_default().add(lead);
@@ -1223,6 +1279,9 @@ fn between(queue: usize, late: u64) -> Gaps {
                 }
                 s.start - cut
             };
+            if had > 0 && counting() && hz != 0 {
+                gaps.places.add(begins, had, had as f64 * 1e6 / hz as f64, &spans.place, &s.first);
+            }
             if had > 0 {
                 match gaps.after.get_mut(spans.last.as_ref()) {
                     Some(sum) => sum.add(had),
@@ -1236,6 +1295,7 @@ fn between(queue: usize, late: u64) -> Gaps {
         }
         if s.end >= spans.reach {
             (spans.reach, spans.last, spans.submission) = (s.end, s.last, s.sent.submission);
+            spans.place = s.place;
         }
     }
     gaps
@@ -1271,8 +1331,9 @@ pub(crate) fn report() {
             .and_then(|h| h.queue_clock(queue))
             .map(|(_, hz)| hz)
             .filter(|&hz| hz != 0);
-        let gaps = between(queue, hz.map_or(0, |hz| hz * SENT_LATE_MS / 1000));
+        let gaps = between(queue, hz.unwrap_or(0));
         let tolds = TOLDS[queue].lock().unwrap_or_else(|e| e.into_inner()).take();
+        let barriers = BARRIERS[queue].lock().unwrap_or_else(|e| e.into_inner()).take();
         let Some(sums) = SUMS[queue].lock().unwrap_or_else(|e| e.into_inner()).take() else {
             continue;
         };
@@ -1281,7 +1342,12 @@ pub(crate) fn report() {
         };
         let ms = |ticks: u64| ticks as f64 * 1e3 / hz as f64;
         let on = ["", "compute queue: "][queue];
-        told.extend(kinds::lines(&tolds.unwrap_or_default(), ms, frames, most).into_iter().map(|line| format!("{on}{line}")));
+        let lines = kinds::lines(&tolds.unwrap_or_default(), ms, frames, most).into_iter();
+        let places = [
+            places::barriers_line(&barriers.unwrap_or_default(), ms, frames, 24),
+            gaps.places.line(ms, frames, 24),
+        ];
+        told.extend(lines.chain(places.into_iter().flatten()).map(|line| format!("{on}{line}")));
         if crate::native_trials::profile() {
             profile_compute(queue, &sums, ms);
         }

@@ -24,7 +24,6 @@ pub(crate) enum Kind {
     Draw(Planes),
 }
 
-#[cfg(test)]
 impl Kind {
     pub(crate) fn text(self) -> String {
         match self {
@@ -526,7 +525,7 @@ impl Outputs {
 }
 
 /// A format by its name without `DXGI_FORMAT_`, for those a frame's textures have; else its number.
-fn format_name(format: i32) -> String {
+pub(crate) fn format_name(format: i32) -> String {
     let name = match DXGI_FORMAT(format) {
         DXGI_FORMAT_R32G32B32A32_FLOAT => "RGBA32F",
         DXGI_FORMAT_R16G16B16A16_FLOAT => "RGBA16F",
@@ -574,7 +573,7 @@ pub(super) struct Told {
 }
 
 impl Told {
-    fn join(&mut self, o: Self) {
+    pub(super) fn join(&mut self, o: Self) {
         self.ticks += o.ticks;
         self.stretches += o.stretches;
         self.longest = self.longest.max(o.longest);

@@ -1,7 +1,7 @@
 //! The title's barriers, copies and clears from its calls to the card's times by kind.
 
 use super::*;
-use crate::cardzones::{landed, marks_of, told_so_far};
+use crate::cardzones::{barriers_so_far, landed, marks_of, told_so_far};
 use crate::descriptor::RtvRecord;
 use crate::host::{stand_in, test_card};
 use windows::Win32::Graphics::Dxgi::Common::*;
@@ -105,6 +105,12 @@ fn each_kind_of_the_titles_work_is_marked_and_counted_by_itself() {
     ]);
     has(1, &["2000.000 ms in 2.0 copies of 3.688 million texels"]);
     has(2, &["RGBA8 2560x1440, not bound [then read 1.0] 1000.000 (1.0, 1000.000)"]);
+    // Where they stand, and what they move: read by pixels, which the layer lets copies do too.
+    let barriers = barriers_so_far(0);
+    let moved = "the list's start > the list's end [targets > reads, layout, targets flushed, front waits, for a copy alone] \
+                 [stages 0x40>0x210, RGBA8 2560x1440 2>1] 1000.000 (1.0, longest 1000.000)";
+    assert!(barriers.contains(moved), "{barriers}");
+    assert!(barriers.contains("[stages 0x800>0x80]"), "{barriers}");
 }
 
 #[test]
