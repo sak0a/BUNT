@@ -408,6 +408,9 @@ pub fn run(
     // Waking the title's job workers at its main thread's joins (`JAXE_JOIN_WAKE`, off by default).
     // SAFETY: as above.
     unsafe { jaxe_hle::joinwake::install(&hash, image.base()) };
+    // Loading ticks answered between the pictures of a loading screen (`JAXE_LOAD_TICKS`).
+    // SAFETY: as above.
+    unsafe { jaxe_hle::modules::waits::loading::install(&hash, image.base()) };
     // Co-op: its natives found in the title's code and its one hook, after every patch of ours (a native entry of
     // ours it meets is refused cleanly by its prologue check). Off, it returns at once.
     jaxe_coop_shell::title_mapped(image.base(), &hash);

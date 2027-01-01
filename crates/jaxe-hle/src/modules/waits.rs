@@ -20,6 +20,7 @@ use windows_sys::Win32::System::Threading::{
 
 use crate::{HleModule, hle_export, runtime};
 
+pub mod loading;
 mod noted;
 
 /// `Sleep(ms)`: the return address is the place, and it is on the stack
@@ -45,8 +46,11 @@ extern "system" fn sleep_from(ms: u32, caller: usize) {
     }
     jaxe_gpu::titlewaits::sleeps(place, || {
         // SAFETY: plain wait.
-        jaxe_gpu::framewaits::title_sleep(place, ms, || unsafe {
-            windows_sys::Win32::System::Threading::Sleep(ms)
+        jaxe_gpu::framewaits::title_sleep(place, ms, || {
+            // SAFETY: plain wait.
+            loading::sleeps(place, ms, || unsafe {
+                windows_sys::Win32::System::Threading::Sleep(ms)
+            });
         });
     });
 }

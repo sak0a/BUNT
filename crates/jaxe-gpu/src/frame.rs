@@ -10,7 +10,7 @@
 //! the clock to presentation if a title paces by them.
 #![allow(clippy::not_unsafe_ptr_arg_deref)]
 
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
@@ -271,25 +271,49 @@ fn phase_caps_preserve_stricter_background_and_uncapped_play() {
     );
 }
 
-/// Apply the stricter active limit once, at the beginning of a real frame.
+/// Whether the title's loading screen draws only pictures that are due ([`picture_due`]).
+/// Without that the limit for loading is left out: a loading picture that is held would
+/// hold the title's loading itself.
+static PICTURES_LEFT_OUT: AtomicBool = AtomicBool::new(false);
+
+/// The title's loading screen asks [`picture_due`] before each picture from now on.
+pub fn loading_pictures_ask() {
+    PICTURES_LEFT_OUT.store(true, Ordering::Relaxed);
+}
+
+/// The stricter limit of this phase and of the background, as the least between two frames.
+fn phase_limit() -> Option<Duration> {
+    let phase = PHASE.load(Ordering::Relaxed) as usize;
+    let fps = match phase {
+        2 if !PICTURES_LEFT_OUT.load(Ordering::Relaxed) => 0,
+        phase => phase_caps()[phase],
+    };
+    phase_gap(fps, background_fps().filter(|_| !focused()))
+}
+
+/// Apply that limit once, at the beginning of a real frame. One no stricter than the clock
+/// is left to that: the two would drift against each other.
 fn background_hold() {
-    static PREV: Mutex<Option<Instant>> = Mutex::new(None);
-    let background = background_fps();
-    let fps = phase_caps()[PHASE.load(Ordering::Relaxed) as usize];
-    if fps == 0 && background.is_none() {
-        return;
-    }
-    let gap = phase_gap(fps, background.filter(|_| !focused()));
-    let mut prev = PREV.lock().unwrap_or_else(|e| e.into_inner());
-    if let Some(gap) = gap {
-        if let Some(p) = *prev {
-            let left = (p + gap).saturating_duration_since(Instant::now());
-            if !left.is_zero() {
-                pace_sleep(left.min(Duration::from_millis(250)));
-            }
+    let limit = phase_limit().filter(|gap| *gap > clock_interval());
+    if let (Some(gap), Some(begun)) = (limit, begun()) {
+        let left = (begun + gap).saturating_duration_since(Instant::now());
+        if !left.is_zero() {
+            pace_sleep(left.min(Duration::from_millis(250)));
         }
     }
-    *prev = Some(Instant::now());
+}
+
+/// When the title's last frame began, behind all that held it back, and when it last had
+/// its turn to present.
+static BEGUN: Mutex<Option<Instant>> = Mutex::new(None);
+static FLIPPED: Mutex<Option<Instant>> = Mutex::new(None);
+
+fn begun() -> Option<Instant> {
+    *BEGUN.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+fn flipped() -> Option<Instant> {
+    *FLIPPED.lock().unwrap_or_else(|e| e.into_inner())
 }
 
 /// The clock's interval now (a sixtieth before the title set one).
@@ -305,6 +329,26 @@ pub(crate) fn pacing_interval() -> Option<Duration> {
     let gap = phase_gap(fps, background_fps().filter(|_| !foreground()));
     Some(interval.max(gap.unwrap_or_default()))
 }
+
+/// Whether the title's loading screen can draw a picture now that nothing here holds
+/// back, the last one it was let draw being at `shown`: by the clock's interval and the
+/// limits, and never more than 60 a second. The thread that draws it has the loading
+/// itself to go on with, and stands still while one is held.
+pub fn picture_due(shown: &mut Option<Instant>) -> bool {
+    let gap = clock_interval().max(phase_limit().unwrap_or_default()).max(SIXTIETH);
+    let now = Instant::now();
+    let due = [*shown, flipped()]
+        .into_iter()
+        .flatten()
+        .all(|at| now.saturating_duration_since(at) >= gap);
+    if due {
+        *shown = Some(now);
+    }
+    due
+}
+
+#[cfg(test)]
+mod loading_tests;
 
 /// Device method: events are scheduled at every tick.
 pub(crate) extern "system" fn schedule(
@@ -528,11 +572,15 @@ pub(crate) extern "system" fn wait(
         add(C::PaceWaits, 1);
         add(C::PaceUs, wait.min(limit).as_micros() as u64);
     }
-    if origin && hr == S_OK {
-        background_hold();
+    if kind == FLIP && hr == S_OK {
+        *FLIPPED.lock().unwrap_or_else(|e| e.into_inner()) = Some(Instant::now());
     }
     // A frame begun on a time-out takes no tick: its flip still does.
     if origin && (hr == S_OK || flags & TOKEN_ON_TIMEOUT != 0) {
+        // The title asks with no time to wait and begins its frame at once, so nearly
+        // every frame comes here on a time-out. The limits hold for those too.
+        background_hold();
+        *BEGUN.lock().unwrap_or_else(|e| e.into_inner()) = Some(Instant::now());
         // Tokens count frames (consecutive), not ticks.
         let frame = FRAME.fetch_add(1, Ordering::Relaxed) + 1;
         // The title's frame as it begins one: the origin event's new token.

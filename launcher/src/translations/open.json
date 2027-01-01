@@ -4,7 +4,9 @@
     "help.AddAutoUpdate",
     "help.AddLeonida",
     "help.AddProne",
+    "help.BackgroundFps",
     "help.FwFov",
+    "help.LoadingFps",
     "help.Vignette",
     "msg.driverOffer",
     "msg.fileBlocked",
@@ -20,6 +22,8 @@
     "tooldesc.Get Custom Radio"
   ],
   "tr": [
+    "help.BackgroundFps",
+    "help.LoadingFps",
     "help.Vignette",
     "msg.fileBlocked",
     "sw.JAXE_VIGNETTE"
