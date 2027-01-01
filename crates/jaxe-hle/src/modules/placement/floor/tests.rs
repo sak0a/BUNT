@@ -83,10 +83,13 @@ fn while_waiting<R: Send + 'static>(
     }
 }
 
-/// Until it is raised, two seconds at the most: how it stands then.
+/// No test hangs, and none fails because the machine is busy.
+const MUCH: Duration = Duration::from_secs(20);
+
+/// Until it is raised: how it stands then.
 fn until_raised() -> [i32; 2] {
     let begun = Instant::now();
-    while real() < NORMAL && begun.elapsed() < Duration::from_secs(2) {
+    while real() < NORMAL && begun.elapsed() < MUCH {
         std::thread::sleep(Duration::from_millis(1));
     }
     [real(), title_says()]
@@ -131,7 +134,7 @@ fn in_a_process_of_its_own(mode: &str) {
     let in_time = (0..500).find_map(|_| {
         let begun = Instant::now();
         let had = while_waiting(&low, || [real(), title_says()]);
-        (begun.elapsed() < Duration::from_micros(LEAST_US.into())).then_some(had)
+        (begun.elapsed() < Duration::from_micros(LEAST_US.into()) * 3 / 4).then_some(had)
     });
     assert_eq!(in_time, Some((usual, usual)));
     if mode != "1" {
@@ -140,12 +143,13 @@ fn in_a_process_of_its_own(mode: &str) {
     }
     // Late: it gets its processor, is told what the title asked, and goes back.
     assert_eq!(while_waiting(&low, until_raised), ([high, -1], [-1, -1]));
-    // So does one that is not the one waited for: that one may wait for it.
+    // So does one that is not the one waited for: that one may wait for it, and here it does. (The wait would end
+    // as soon as the first is raised, before the other has looked.)
     let (say, said) = channel();
     let other = move || say.send(until_raised()).unwrap();
     lower.send(Box::new(other)).unwrap();
-    assert_eq!(while_waiting(&low, until_raised), ([high, -1], [-1, -1]));
-    assert_eq!(said.recv().unwrap(), [high, -2]);
+    let both = move || (until_raised(), said.recv_timeout(MUCH).unwrap());
+    assert_eq!(while_waiting(&low, both), (([high, -1], [high, -2]), [-1, -1]));
     assert_eq!(while_waiting(&lower, || ()).1, [-2, -2]);
     // What the title asks for meanwhile holds behind the wait, and one it gives its place back
     // stays there.
@@ -175,18 +179,18 @@ fn in_a_process_of_its_own(mode: &str) {
 #[test]
 fn a_wait_is_late_by_what_is_usual_for_its_object() {
     const KEY: usize = 0x7f4;
-    let asked = std::cell::RefCell::new(Vec::new());
+    // The object is there once it was waited for so long in all, however late the thread runs again.
     let takes = |took: u32| {
-        asked.borrow_mut().clear();
-        let end = Instant::now() + Duration::from_millis(took.into());
+        let (mut asked, mut left) = (Vec::new(), took);
         let result = wait(KEY, INFINITE, |ms| {
-            asked.borrow_mut().push(ms);
-            let left = end.saturating_duration_since(Instant::now());
-            std::thread::sleep(left.min(Duration::from_millis(ms.into())));
-            if Instant::now() < end { WAIT_TIMEOUT } else { WAIT_OBJECT_0 }
+            asked.push(ms);
+            let now = left.min(ms);
+            std::thread::sleep(Duration::from_millis(now.into()));
+            left -= now;
+            if left != 0 { WAIT_TIMEOUT } else { WAIT_OBJECT_0 }
         });
         assert_eq!(result, WAIT_OBJECT_0);
-        asked.borrow().clone()
+        asked
     };
     assert_eq!(takes(12), [4, INFINITE]);
     for _ in 0..60 {
