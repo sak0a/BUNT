@@ -126,6 +126,10 @@ const STATES: &[&str] = &[
     "memory allocation of 12 bytes failed badly",
     "jaxe: unhandled exception",
     "title: suspending (quit)",
+    "Error: creating C:\\Users\\someone\\jaxe\\cache\\images\r\n\r\nCaused by:\r\n    Access is denied. (os error 5)",
+    "error: creating D:/cache/pipelines: Access is denied. (os error 5)",
+    "Error: creating D:\\cache\\shaders\nCaused by:\n    The system cannot find the path specified. (os error 3)",
+    "Error: creating D:\\cache\\images\\0123ABCD\\storage: Access is denied. (os error 5)",
 ];
 
 #[test]

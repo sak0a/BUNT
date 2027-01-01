@@ -20,7 +20,7 @@ use crate::hardware::Gen;
 use crate::job;
 use crate::play::presence;
 use crate::text;
-use crate::text::Text;
+use crate::text::{Arg, Text};
 use crate::ui::{Done, Kind, Question, Ui};
 
 const DEFER: &str = "defer: game running, closing or no GUI";
@@ -333,7 +333,8 @@ fn deliver(ctx: &Ctx, ui: &dyn Ui, crash: &Crash, mut automatic: bool) -> Done {
         ui.check()?;
         ui.step(text!("ui.sending"), None);
         // The loader message can include a local path. Use only a fixed report summary.
-        let exit = match crash.diagnosis.first().map(|message| message.key.as_str()) {
+        let first = crash.diagnosis.first();
+        let exit = match first.map(|message| message.key.as_str()) {
             Some("msg.fileBlocked") => {
                 // The second line is the file's name, when Windows told it.
                 let file = crash
@@ -352,6 +353,12 @@ fn deliver(ctx: &Ctx, ui: &dyn Ui, crash: &Crash, mut automatic: bool) -> Done {
             Some("reports.diskFull") => {
                 Some("Game image cache drive full (Windows error 112)".to_owned())
             }
+            Some("msg.cacheDenied") => first.and_then(|message| match message.args.first()? {
+                Arg::Plain(folder) => Some(format!(
+                    "Cache folder {folder} could not be created (Windows error 5)"
+                )),
+                Arg::Text(_) => None,
+            }),
             _ => crash
                 .exit
                 .and(crash.code.as_ref())

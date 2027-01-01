@@ -67,6 +67,12 @@ pub fn diagnosis(tail: &str, commit: &str) -> Vec<Text> {
     static SHADERS: LazyLock<Regex> = pattern!(
         r"(?im)^Error: (?:no replacement shaders:|the replacement shaders' folder [^\r\n]* cannot be read:)"
     );
+    // The engine's own cache folders with their own cause. The folder of the game's data has other names.
+    static DENIED: LazyLock<Regex> = pattern!(concat!(
+        r"(?im)^Error: creating [^\r\n]*[\\/](images|shaders|dstorage|pipelines)",
+        r"(?:[ \t]*\r?\n(?:[ \t]*\r?\n)?Caused by:\r?\n[ \t]+|: )",
+        r"[^\r\n]*\(os error 5\)[ \t]*\r?$",
+    ));
     static NOT_PE64: LazyLock<Regex> =
         pattern!(r"(?im)^Error: unsupported image: expected PE32\+, found Pe32[ \t]*\r?$");
     // Match the loader's own cause, never an unrelated warning later in the log.
@@ -105,6 +111,12 @@ pub fn diagnosis(tail: &str, commit: &str) -> Vec<Text> {
         text!("msg.softwareAdapter")
     } else if SHADERS.is_match(tail) {
         text!("msg.shaderFolder")
+    } else if let Some(found) = DENIED.captures(tail) {
+        text!(
+            "msg.cacheDenied",
+            &found[1],
+            text!("tool.Shader Cache Folder")
+        )
     } else if STALLED.is_match(tail) {
         text!(
             "msg.shaderStall",

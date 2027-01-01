@@ -8354,6 +8354,12 @@ function Get-LaunchDiagnosis([string]$tail, [string]$commitPrefix = '', [ref]$re
         $diagnosis = TL 'msg.softwareAdapter' 'Windows selected a software renderer. Check that your hardware GPU is enabled and its display driver is installed, then restart BUNT.'
     } elseif ($tail -match '(?im)^Error: (?:no replacement shaders:|the replacement shaders'' folder [^\r\n]* cannot be read:)') {
         $diagnosis = TL 'msg.shaderFolder' 'BUNT cannot load replacement shaders. Extract the full release ZIP with bin\shader-replace intact. If you set JAXE_SHADER_REPLACE, check that folder.'
+    # The engine's own cache folders only. Name the folder from this list, never its path.
+    } elseif ($tail -match '(?im)^Error: creating [^\r\n]*[\\/](images|shaders|dstorage|pipelines)(?:[ \t]*\r?\n(?:[ \t]*\r?\n)?Caused by:\r?\n[ \t]+|: )[^\r\n]*\(os error 5\)[ \t]*\r?$') {
+        $folder = $Matches[1]
+        $hint = TL 'msg.cacheDenied' 'BUNT cannot create the {0} folder in its cache (Windows error 5, access denied). Check write access to the cache folder or choose another one with {1}, then try again.'
+        $diagnosis = $hint -f $folder, (TL 'tool.Shader Cache Folder' 'Shader Cache Folder')
+        if ($reportSummary) { $reportSummary.Value = "Cache folder $folder could not be created (Windows error 5)" }
     } elseif ($tail -match '(?im)^Error: precompile stalled during [^\r\n]* after 60s without progress\b') {
         $hint = TL 'msg.shaderStall' 'No progress for 60 seconds. Use {0} to retry. If it stalls again, use {1} to save the compiler logs.'
         $diagnosis = $hint -f (TL 'tool.Compile Shaders' 'Compile Shaders'), (TL 'tool.Save Logs' 'Save Logs')

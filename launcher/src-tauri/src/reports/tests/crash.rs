@@ -408,6 +408,11 @@ fn only_loader_errors_get_fixed_image_and_cache_summaries() {
             "Error: writing jaxe-image-0123456789abcdef.tmp\r\n\r\nCaused by:\r\n    no space (os error 112)",
             "Game image cache drive full (Windows error 112)",
         ),
+        (
+            "denied",
+            "Error: creating C:\\Users\\jaxe-image-owner\\cache\\dstorage\r\n\r\nCaused by:\r\n    Zugriff verweigert (os error 5)",
+            "Cache folder dstorage could not be created (Windows error 5)",
+        ),
     ] {
         let (test, server, _) = crashed_install(name, "CrashReports=Always\r\n", sent());
         let log = put(
@@ -428,6 +433,9 @@ fn only_loader_errors_get_fixed_image_and_cache_summaries() {
         "Error: unsupported image: expected PE32+, found Pe32Plus",
         "Error: writing other.tmp: full (os error 112)",
         "Error: writing jaxe-image-0123456789abcdef.tmp\nWarning: unrelated (os error 112)",
+        "Error: creating C:\\data\\0123ABCD\\storage: denied (os error 5)",
+        "Error: creating C:\\cache\\images: not there (os error 3)",
+        "Error: creating C:\\cache\\images: not there (os error 3)\nwarning: (os error 5)",
     ] {
         assert!(crate::reports::diagnosis(tail, "", None).is_empty());
     }

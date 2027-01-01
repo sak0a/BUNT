@@ -532,6 +532,7 @@ tooldesc.Copy Launch Info|Copia al portapapeles tu GPU/VRAM detectada, el perfil
 msg.launchInfoCopied|\u00a1Informaci\u00f3n de inicio copiada al portapapeles!
 msg.image32|Jaxe requiere una imagen de juego compatible de 64 bits. Revisa la carpeta del juego seleccionada. El archivo es de 32 bits.
 msg.cacheFull|La unidad de la cach\u00e9 est\u00e1 llena (error 112 de Windows). Libera espacio en la unidad donde est\u00e1 la cach\u00e9 de Jaxe y vuelve a intentarlo.
+msg.cacheDenied|BUNT no puede crear la carpeta {0} en la cach\u00e9 (error 5 de Windows, acceso denegado). Comprueba el permiso de escritura en la carpeta de la cach\u00e9 o elige otra con {1} y vuelve a intentarlo.
 msg.rx6000Package|El paquete RX 6000 est\u00e1 incompleto. Jaxe usar\u00e1 el motor m\u00e1s reciente con los shaders est\u00e1ndar. Comprueba la conexi\u00f3n y el espacio disponible. La descarga se reintentar\u00e1 al iniciar el juego.
 lbl.Kerosene|Men\xfa de Kerosene
 help.Kerosene|Requiere Mods. La versi\xf3n de BUNT se abre con F12 y permite navegar con el mando. Los atajos de la versi\xf3n original pueden variar.

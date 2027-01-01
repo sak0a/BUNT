@@ -131,6 +131,19 @@ try {
                        'Error: Jaxe requires D3D12 enhanced barriers (0x887A0005).') {
         if (Get-LaunchDiagnosis $other) { throw "Incorrect barrier diagnosis for $other" }
     }
+    # Only a refused folder of the cache itself, with its own cause. The data folder has other names.
+    $denied = "Error: creating C:\Users\Private User\cache\images`r`n`r`nCaused by:`r`n    Zugriff verweigert (os error 5)"
+    $missing = $denied.Replace('(os error 5)', '(os error 3)')
+    foreach ($other in $denied.Replace('cache\images', 'images\0123ABCD\storage'), $missing,
+                       "$missing`r`nwarning: (os error 5)", "warning: $denied") {
+        if (Get-LaunchDiagnosis $other) { throw "Incorrect cache access diagnosis for $other" }
+    }
+    $summary = ''
+    foreach ($folder in 'images','shaders','dstorage','pipelines') {
+        $text = Get-LaunchDiagnosis $denied.Replace('cache\images', "cache\$folder") '' ([ref]$summary)
+        if ($text -notmatch "\b$folder\b.*error 5\b.*Shader Cache Folder" -or $summary -notmatch "\b$folder\b.*error 5\b" -or
+            "$text $summary" -match 'Private User') { throw "Missing cache access diagnosis for $folder. Got '$text' and '$summary'" }
+    }
     $commit = 'streamed memory: the host refused to commit pages of the arena; the hand-out is refused error=Windows (os error 1455)'
     foreach ($case in @(
         @{ Log="$unsupported (build 0123456789abcdef)"; Match='unsupported.*0123456789abcdef' },
@@ -138,6 +151,7 @@ try {
         @{ Log=$full; Match='cache.*112' },
         @{ Log="${write}: Disk full (os error 112)"; Match='cache.*112' },
         @{ Log=$barriers; Match='enhanced barriers.*driver' },
+        @{ Log=$denied; Match='images.*error 5' },
         @{ Log='Error: Jaxe could not initialize Direct3D 12 (0x887E0003).'; Match='bin\\D3D12' },
         @{ Log='jaxe: host GPU failure: no compatible hardware adapter selected; D3D12 returned a software adapter'; Match='hardware GPU' },
         @{ Log='Error: no replacement shaders: none of these folders exists: bin\shader-replace'; Match='shader-replace' },
