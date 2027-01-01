@@ -411,11 +411,20 @@ mod tests {
         submit(&lists[0]);
         assert_eq!(cuts(), [0, 0, 2, 1], "a build recorded and not submitted is not there");
         submit(&builds[0]);
-        let kept = || holds.each_ref().map(Arc::strong_count);
+        // What is kept for a submission is let go of once that is over, by a thread of the layer's. So the list looks
+        // itself, behind the step that keeps it: what it sees then is what the card has while it runs the list.
+        let kept = holds.each_ref().map(Arc::downgrade);
+        let kept = move || kept.each_ref().map(std::sync::Weak::strong_count);
         let before = kept();
+        static SEEN: std::sync::Mutex<Vec<[usize; 2]>> = std::sync::Mutex::new(Vec::new());
+        let look = kept.clone();
+        lists[1].defer_host(move || SEEN.lock().unwrap().push(look()));
         submit(&lists[1]);
         assert_eq!(cuts(), [0, 0, 2, 1]);
-        assert_eq!(kept(), [before[0] + 1, before[1]], "what the card traces is not what is kept");
+        let seen = std::mem::take(&mut *SEEN.lock().unwrap());
+        assert_eq!(seen, [[before[0] + 1, before[1]]], "what the card traces is not what is kept");
+        crate::host::wait_for_memory(std::time::Duration::from_secs(60));
+        assert_eq!(kept(), before, "it is kept for longer than the submission");
         // Control: a list recorded behind the first build looks at the record, and claims nothing.
         assert_eq!(structure(&host.new_list().unwrap(), Some(at), GATHER, 0).unwrap().0, at);
         assert_eq!(cuts(), [0, 0, 2, 1]);
