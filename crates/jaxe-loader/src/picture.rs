@@ -1,8 +1,9 @@
 //! Faults of the title's own in the picture, put right in its code (build 1.0.2.1 only): the notes
-//! of [`FIXES`]'s entries and of `near_detail` say what goes wrong and why what stands in its place is right.
+//! of [`FIXES`]'s entries, of `near_detail` and `long_noise` say what goes wrong and why what stands in
+//! its place is right.
 //!
-//! All are on but the two of [`HELD`]. `JAXE_PICTURE_FIXES=0` leaves every one out, `JAXE_PICTURE_FIXES=<names>`
-//! (between commas or spaces) those named and `+<name>` puts a held one in, `all` both, to compare a picture
+//! All are on but those of [`HELD`]. `JAXE_PICTURE_FIXES=0` leaves every one out, `JAXE_PICTURE_FIXES=<names>`
+//! (between commas or spaces) those named and `+<name>` puts a held one in, `all` every one, to compare a picture
 //! with and without. A fix goes in before the title runs, whole or
 //! not at all, and only where the code it counts on is, byte for byte, the code it was written for.
 
@@ -37,8 +38,9 @@ const FIXES: &[Fix] = &[PROBE_SPACING, HAIR, FIRST_MOVE, WATER_GLASS];
 
 /// Not in unless asked for: with these the picture is another than the console's, on purpose. Low is the
 /// console's own setting for the lamps' shadows, so hair glows there too, and its windows may be black under
-/// water as well. Hair also costs time on the card. Neither the pictures nor the cost were compared yet.
-const HELD: &[&str] = &["hair", "water-glass"];
+/// water as well. Hair also costs time on the card. The noise over 64
+/// frames is ours. Neither the pictures nor the cost were compared yet.
+const HELD: &[&str] = &["hair", "water-glass", "long-noise"];
 
 /// The light probes' spacing after a change of the global illumination setting.
 ///
@@ -208,6 +210,10 @@ pub unsafe fn install(blake3_hex: &str, base: usize, size: usize) {
     }
     // SAFETY: as above.
     put("near-detail", &|| unsafe { crate::near_detail::place(base, size) });
+    put("long-noise", &|| {
+        crate::long_noise::turn_on();
+        Ok(())
+    });
 }
 
 /// # Safety
@@ -292,23 +298,26 @@ mod tests {
         }
     }
 
+    /// The fixes with a file of their own.
+    const BESIDE: [&str; 2] = ["near-detail", "long-noise"];
+
     #[test]
     fn what_differs_from_the_console_waits_until_it_is_asked_for() {
         let on = |asked: Option<&str>| {
-            let names = FIXES.iter().map(|f| f.name).chain(["near-detail"]);
+            let names = FIXES.iter().map(|f| f.name).chain(BESIDE);
             names.filter(|n| !left_out(asked, n)).collect::<Vec<_>>()
         };
-        let all = ["probe-spacing", "hair", "first-move", "water-glass", "near-detail"];
+        let all = ["probe-spacing", "hair", "first-move", "water-glass", "near-detail", "long-noise"];
         for asked in [None, Some(""), Some("1"), Some("+other")] {
             assert_eq!(on(asked), ["probe-spacing", "first-move", "near-detail"], "{asked:?}");
         }
         assert_eq!(on(Some("all")), all);
         assert_eq!(on(Some("+Hair")), ["probe-spacing", "hair", "first-move", "near-detail"]);
-        assert_eq!(on(Some("+hair, +water-glass")), all);
+        assert_eq!(on(Some("+hair, +water-glass,+long-noise")), all);
         // What leaves one out is stronger.
-        assert_eq!(on(Some("all,hair")), ["probe-spacing", "first-move", "water-glass", "near-detail"]);
+        assert_eq!(on(Some("all,hair")), [all[0], all[2], all[3], all[4], all[5]]);
         assert!(on(Some("0,+hair")).is_empty() && on(Some("off all")).is_empty());
-        assert!(HELD.iter().all(|h| FIXES.iter().any(|f| f.name == *h)));
+        assert!(HELD.iter().all(|h| all.contains(h)));
     }
 
     #[test]

@@ -29,6 +29,7 @@ mod detour;
 pub mod frame_rate;
 mod guards;
 mod hooks;
+pub mod long_noise;
 mod near_detail;
 pub mod picture;
 pub mod prepare;

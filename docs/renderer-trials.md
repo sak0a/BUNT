@@ -40,6 +40,18 @@ A translated loop whose end depends on data is left after 128 rounds in a pixel 
 
 Either one makes Jaxe translate every shader again under a key of its own. The ordinary translations stay. Prepare the shaders with the same switch set before you play.
 
+## Pictures to compare
+
+These change the picture and next to nothing in the time. All are off. Take a pair at the same place, hour and weather with a restart between, and do not time a lap with them.
+
+| Trial | What changes | Where to look |
+|---|---|---|
+| `JAXE_PICTURE_FIXES=+long-noise` | The noise that the game thins leaves, hair, shadows and level changes out with runs over 64 frames, not 8. FSR moves the picture through eight places at the native size, so each place always met the same dots. The log says `the noise goes on to 64 frames`. | A tree against the sky, hair close by and a lamp's shadow, camera still for two seconds, at the native size |
+| `JAXE_PICTURE_FIXES=+hair` | Hair stands in the sun's shadow with ray-traced lamp shadows at Low, the console's own setting, and does not glow through. | A head with the low sun behind it |
+| `JAXE_PICTURE_FIXES=+water-glass` | Windows are not black with the camera under water. | A boat's window from below |
+
+Several names go in one value: `JAXE_PICTURE_FIXES=+long-noise,+hair`.
+
 ## Scheduling and streaming
 
 | Trial | Prerequisite | What changes |

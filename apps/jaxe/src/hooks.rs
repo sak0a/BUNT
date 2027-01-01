@@ -2584,6 +2584,19 @@ extern "system" fn tex_unlocking(lock: *mut u8) -> u64 {
         unsafe { std::mem::transmute(TEX_UNLOCK.load(Ordering::Acquire)) };
     // SAFETY: the lock the title passed, alive for this call.
     let l = unsafe { lock_at(lock) };
+    if l.mode != 1
+        && l.size >= jaxe_loader::long_noise::BLOCK
+        && let Some(r) = &l.resource
+        && r.mem_flags & 0x1F80 != 0x980
+    {
+        // SAFETY: the lock's 64 bytes: at +0x20 what the title says it wrote, at +0x30 the buffer. It is open still
+        // and to write, over at least as many bytes as the block has.
+        unsafe {
+            let wrote = lock.add(0x20).cast::<[u64; 2]>().read_unaligned();
+            let buffer = lock.add(0x30).cast::<usize>().read_unaligned();
+            jaxe_loader::long_noise::written(buffer, l.ptr, r.len, wrote);
+        }
+    }
     jaxe_hle::wcheap::unlocking(l);
     jaxe_hle::texevents::unlocking(Some(l.mode));
     let result = original(lock);
