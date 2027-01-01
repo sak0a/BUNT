@@ -314,6 +314,7 @@ pub(crate) fn record(
     list.keep(&words.buffer);
     #[cfg(feature = "diagnostics")]
     list.note_op(|| "the groups of the next dispatch counted (ours)".to_owned());
+    crate::cardzones::arguments(list);
     // SAFETY: an open list; our root signature and pipeline; the record's
     // buffer, which the caller's list holds, and ours, live. Only the
     // program's words are written, by atomics.

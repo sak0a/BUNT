@@ -1206,12 +1206,24 @@ fn clamp_into_at(
 }
 
 fn ordered_clamp(list: &HostList, dst: &ID3D12Resource, record: impl FnOnce() -> bool) -> bool {
+    crate::cardzones::arguments(list);
     let recorded = with_clamp_access(|who| list.legacy_buffer_use(dst, who), record);
     if recorded {
         list.note_gpu_work();
         crate::barriers::wait(list, crate::barriers::Wait::ClampAfter);
     }
     recorded
+}
+
+#[test]
+fn a_look_at_the_arguments_has_a_mark_of_its_own() {
+    if crate::host::test_card::apart_with(&[("JAXE_CARD_TIMES", "1")]) {
+        return;
+    }
+    let list = crate::host::stand_in::install().new_list().unwrap();
+    assert!(ordered_clamp(&list, &crate::heaps::stand_in::buffer(), || true));
+    let names: Vec<_> = crate::cardzones::marks_of(&list).into_iter().map(|m| m.0).collect();
+    assert_eq!(names, ["layer: looks at indirect arguments"]);
 }
 
 fn with_clamp_access(

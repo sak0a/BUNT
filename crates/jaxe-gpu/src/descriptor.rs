@@ -702,6 +702,27 @@ impl RtvRecord {
         self.host_desc(TEXTURE_2D)
     }
 
+    /// What the view shows, as the title described it: its format (0: not said), the level and the
+    /// array slices or depth slices (all of them without a description). `depth`: a depth view.
+    pub(crate) fn shows(&self, depth: bool) -> (i32, u32, u32) {
+        if self.described == 0 {
+            let format = crate::resource::view_format(self.resource).unwrap_or(0);
+            return (format as i32, 0, 1);
+        }
+        // (A depth view has its flags ahead of the level. Kinds of a render target view: 4 a texture,
+        // 5 an array, 6 and 7 the same in samples, which have no level, 8 a volume; of a depth view
+        // one less.)
+        let kind = self.desc[1] + u32::from(depth);
+        let at = &self.desc[2 + usize::from(depth)..];
+        let (level, slices) = match kind {
+            5 | 8 => (at[0], at[2]),
+            7 => (0, at[1]),
+            6 => (0, 1),
+            _ => (at[0], 1),
+        };
+        (crate::resource::pc_format(self.desc[0]) as i32, level, slices)
+    }
+
     /// The description words as a host type, the format as the host has it.
     /// Without one, a typeless host copy gets a 2D view (`dimension`) in
     /// the title's format, which the host needs spelled out.

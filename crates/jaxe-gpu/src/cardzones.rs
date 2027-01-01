@@ -83,11 +83,19 @@
 //! behind its last timestamp. That last is measured: one
 //! close in [`PROBE_EVERY`] reads its timestamps back twice with a
 //! timestamp between, and the report scales what the first took.
+//!
+//! In a bench build the sums (`JAXE_CARD_TIMES=1`) also tell the title's barriers, copies of
+//! texture parts, clears and draws apart by kind ([`kinds`], [`counting`]): beside its name a mark
+//! then has what its work is ([`Kind`]) and how many of the title's calls it holds, and the report
+//! ends with a line for each of the four. Their rows in the heaviest forty stay one a name.
+
+pub(crate) mod kinds;
 
 use crate::host::HostList;
+pub(crate) use kinds::Kind;
 use std::borrow::Cow;
 use std::cell::{Cell, RefCell};
-use std::sync::atomic::{AtomicU16, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU16, AtomicU64, Ordering};
 use std::sync::{Mutex, OnceLock};
 use windows::Win32::Graphics::Direct3D12::{
     D3D12_HEAP_FLAG_NONE, D3D12_HEAP_PROPERTIES, D3D12_HEAP_TYPE_READBACK, D3D12_QUERY_HEAP_DESC,
@@ -227,6 +235,16 @@ struct Stamps {
 struct Mark {
     scope: Option<&'static str>,
     name: Cow<'static, str>,
+    /// What its work is, and the title's calls in it with what these hold ([`told`]).
+    kind: Option<Kind>,
+    calls: u64,
+    parts: u64,
+}
+
+impl Mark {
+    fn of(scope: Option<&'static str>, name: Cow<'static, str>) -> Self {
+        Self { scope, name, kind: None, calls: 0, parts: 0 }
+    }
 }
 
 #[derive(Default)]
@@ -253,6 +271,11 @@ unsafe impl Send for Marks {}
 pub(crate) struct OnList {
     /// What the last mark was for (0: none since the reset).
     key: AtomicU64,
+    /// [`counting`]: the key of the last barrier's mark, the targets cleared and not used since,
+    /// and whether the draw being recorded is one triangle.
+    barrier: AtomicU64,
+    pub(crate) cleared: kinds::Waiting,
+    triangle: AtomicBool,
     marks: Mutex<Marks>,
 }
 
@@ -273,6 +296,8 @@ impl OnList {
             return;
         }
         self.key.store(0, Ordering::Relaxed);
+        self.barrier.store(0, Ordering::Relaxed);
+        self.cleared.over();
         let mut m = self.marks();
         m.marks.clear();
         (m.on, m.closed, m.probed) = (false, 0, false);
@@ -356,15 +381,15 @@ pub(crate) fn mark(list: &HostList, what: u64, name: impl FnOnce() -> Cow<'stati
     let scope = SCOPE.get();
     let key = (what ^ scope.map_or(0, |s| (s.as_ptr() as u64).rotate_left(32))) | 1;
     if previous != key {
-        marked(&list.list, &list.zones, key, scope, name());
+        marked(&list.list, &list.zones, key, Mark::of(scope, name()));
     }
 }
 
 /// Marks at the title's own commands that are no draw or dispatch (`crate::list`),
 /// so that what they cost the card is not summed into the stretch of the draws
 /// before them: barriers (legacy and groups), copies (buffer regions, whole
-/// resources; not texture regions, whose copies stay in the stretch before them),
-/// resolves, and render target and depth clears. Marks in a row of one kind are
+/// resources; texture regions with [`counting`] alone, else their copies stay in
+/// the stretch before them), resolves, and render target and depth clears. Marks in a row of one kind are
 /// one stretch. Statics: a mark's key is its name's address.
 pub(crate) static TITLE_BARRIERS: &str = "title: barriers";
 pub(crate) static LEGACY_BARRIERS: &str = "title: barriers legacy";
@@ -385,6 +410,100 @@ pub(crate) fn barrier_kind(global: bool, texture: bool) -> &'static str {
 pub(crate) static TITLE_COPIES: &str = "title: copies";
 pub(crate) static TITLE_RESOLVES: &str = "title: resolves";
 pub(crate) static TITLE_CLEARS: &str = "title: clears";
+/// With [`counting`] alone: the title's copies of texture parts and its pipeline syncs, a full
+/// barrier each.
+pub(crate) static TITLE_PARTS: &str = "title: copies of texture parts";
+pub(crate) static TITLE_SYNCS: &str = "title: pipeline syncs";
+/// The layer's looks at the arguments of an indirect call, made ahead of the call's own mark: without
+/// [`counting`] they are in the stretch before them, most often that of the title's barrier.
+const ARGUMENTS: &str = "layer: looks at indirect arguments";
+
+/// With [`counting`], before such a look.
+pub(crate) fn arguments(list: &HostList) {
+    if counting() {
+        own(list, ARGUMENTS);
+    }
+}
+
+/// Whether the title's barriers, copies, clears and draws are told apart by [`Kind`]: with the
+/// sums of every frame, in a build with the `bench` feature.
+#[inline(always)]
+pub(crate) fn counting() -> bool {
+    cfg!(any(test, feature = "bench")) && times()
+}
+
+/// With [`counting`], before work of `kind` under `name`, one call of the title's that holds
+/// `parts`: as [`mark`], and calls in a row of one kind and name are one stretch that counts them.
+pub(crate) fn told(list: &HostList, name: Cow<'static, str>, what: u64, kind: Kind, parts: u64) {
+    use std::hash::{Hash, Hasher};
+    let scope = SCOPE.get();
+    let mut key = std::collections::hash_map::DefaultHasher::new();
+    (what, kind, scope.map(str::as_ptr)).hash(&mut key);
+    let key = key.finish() | 1;
+    if matches!(kind, Kind::Barrier(_)) {
+        list.zones.barrier.store(key, Ordering::Relaxed);
+    }
+    let same = list.zones.key.load(Ordering::Relaxed) == key;
+    if !same {
+        let mark = Mark { kind: Some(kind), ..Mark::of(scope, name) };
+        marked(&list.list, &list.zones, key, mark);
+    }
+    let mut m = list.zones.marks();
+    // (Another's: the list was full.)
+    if let Some(mark) = m.marks.last_mut().filter(|m| m.kind == Some(kind)) {
+        mark.calls += 1;
+        mark.parts += parts;
+    }
+}
+
+/// The marks of `list` since it was opened: each one's name, kind, calls and parts.
+#[cfg(test)]
+pub(crate) fn marks_of(list: &HostList) -> Vec<(String, Option<Kind>, u64, u64)> {
+    let m = list.zones.marks();
+    m.marks.iter().map(|m| (m.name.to_string(), m.kind, m.calls, m.parts)).collect()
+}
+
+/// What was landed on host queue `queue` by kind so far, as the report says it, in ticks.
+#[cfg(test)]
+pub(crate) fn told_so_far(queue: usize) -> Vec<String> {
+    let tolds = TOLDS[queue].lock().unwrap();
+    tolds.as_ref().map_or_else(Vec::new, |t| kinds::lines(t, |ticks| ticks as f64, 1.0, usize::MAX))
+}
+
+/// [`told`] under one of the title's names above.
+pub(crate) fn title_told(list: &HostList, name: &'static str, kind: Kind, parts: u64) {
+    told(list, Cow::Borrowed(name), name.as_ptr() as u64, kind, parts);
+}
+
+/// The name of a title barrier's mark: one for all of them, or by what it is (`split`) for
+/// `crate::native_trials::profile`.
+pub(crate) fn barrier_name(legacy: bool, split: impl FnOnce() -> &'static str) -> &'static str {
+    match (crate::native_trials::profile(), legacy) {
+        (false, _) => TITLE_BARRIERS,
+        (true, true) => LEGACY_BARRIERS,
+        (true, false) => split(),
+    }
+}
+
+/// With [`counting`], at a barrier call of the title's, whatever of it goes to the card.
+pub(crate) fn barrier_called(list: &HostList) {
+    BARRIER_CALLS.fetch_add(1, Ordering::Relaxed);
+    let last = list.zones.key.load(Ordering::Relaxed);
+    if last != 0 && last == list.zones.barrier.load(Ordering::Relaxed) {
+        BARRIER_IN_ROW.fetch_add(1, Ordering::Relaxed);
+    }
+}
+
+impl OnList {
+    /// With [`counting`], around the binding of a draw that is not indexed: whether it is one triangle.
+    pub(crate) fn triangle(&self, one: bool) {
+        self.triangle.store(one, Ordering::Relaxed);
+    }
+
+    pub(crate) fn is_triangle(&self) -> bool {
+        self.triangle.load(Ordering::Relaxed)
+    }
+}
 
 /// [`own`] for one of the title marks above: only in a build with the `bench`
 /// feature (the play build has none of them).
@@ -416,8 +535,7 @@ fn marked(
     list: &ID3D12GraphicsCommandList,
     zones: &OnList,
     key: u64,
-    scope: Option<&'static str>,
-    name: Cow<'static, str>,
+    mark: Mark,
 ) {
     zones.key.store(key, Ordering::Relaxed);
     let mut m = zones.marks();
@@ -442,7 +560,7 @@ fn marked(
         // SAFETY: an open list and its own heap.
         unsafe { list.EndQuery(&stamps.heap, D3D12_QUERY_TYPE_TIMESTAMP, at) };
     }
-    m.marks.push(Mark { scope, name });
+    m.marks.push(mark);
 }
 
 /// At the close of `list`, behind everything recorded into it: the last
@@ -451,6 +569,7 @@ pub(crate) fn close(list: &HostList) {
     if !on() {
         return;
     }
+    list.zones.cleared.over();
     close_on(&list.list, &list.zones);
 }
 
@@ -583,8 +702,7 @@ pub(crate) fn layer(list: &ID3D12GraphicsCommandList, ahead: bool, name: &'stati
         list,
         &layer.zones,
         name.as_ptr() as u64 | 1,
-        None,
-        Cow::Borrowed(name),
+        Mark::of(None, Cow::Borrowed(name)),
     );
     LAYERS.with(|l| l.borrow_mut().push(layer));
 }
@@ -937,6 +1055,26 @@ fn sum(queue: usize, marks: &[Mark], t: &[u64]) {
     let mut sums = SUMS[queue].lock().unwrap_or_else(|e| e.into_inner());
     let sums = sums.get_or_insert_with(Default::default);
     add_stretches(sums, marks, t);
+    if counting() {
+        let mut tolds = TOLDS[queue].lock().unwrap_or_else(|e| e.into_inner());
+        add_told(tolds.get_or_insert_default(), marks, t);
+    }
+}
+
+/// Landed marks by [`Kind`] and name, per host queue.
+static TOLDS: [Mutex<Option<kinds::Tolds>>; 2] = [const { Mutex::new(None) }; 2];
+
+fn add_told(tolds: &mut kinds::Tolds, marks: &[Mark], t: &[u64]) {
+    for (k, mark) in marks.iter().enumerate() {
+        let Some(kind) = mark.kind else { continue };
+        let ticks = t[k + 1].saturating_sub(t[k]);
+        let told = tolds.entry((kind, mark.name.as_ref().to_owned())).or_default();
+        told.ticks += ticks;
+        told.stretches += 1;
+        told.longest = told.longest.max(ticks);
+        told.calls += mark.calls;
+        told.parts += mark.parts;
+    }
 }
 
 fn add_stretches(sums: &mut std::collections::HashMap<String, Sum>, marks: &[Mark], t: &[u64]) {
@@ -958,10 +1096,7 @@ fn polaris_stretches_split_repeated_draws_and_skip_native_work() {
     let run = |names: &[&'static str], t: &[u64], sums: &mut _| {
         let marks: Vec<_> = names
             .iter()
-            .map(|&name| Mark {
-                name: name.into(),
-                scope: None,
-            })
+            .map(|&name| Mark::of(None, name.into()))
             .collect();
         add_stretches(sums, &marks, t);
     };
@@ -1129,12 +1264,15 @@ pub(crate) fn report() {
     let mut last_stage: std::collections::HashMap<String, f64> = Default::default();
     // Per queue, by the waits put on it: how its submissions stood.
     let mut stood: Vec<String> = Vec::new();
+    let most = if std::env::var_os("JAXE_CARD_TIMES_ALL").is_some() { usize::MAX } else { 40 };
+    let mut told: Vec<String> = Vec::new();
     for queue in 0..2 {
         let hz = crate::host::host()
             .and_then(|h| h.queue_clock(queue))
             .map(|(_, hz)| hz)
             .filter(|&hz| hz != 0);
         let gaps = between(queue, hz.map_or(0, |hz| hz * SENT_LATE_MS / 1000));
+        let tolds = TOLDS[queue].lock().unwrap_or_else(|e| e.into_inner()).take();
         let Some(sums) = SUMS[queue].lock().unwrap_or_else(|e| e.into_inner()).take() else {
             continue;
         };
@@ -1142,6 +1280,8 @@ pub(crate) fn report() {
             continue;
         };
         let ms = |ticks: u64| ticks as f64 * 1e3 / hz as f64;
+        let on = ["", "compute queue: "][queue];
+        told.extend(kinds::lines(&tolds.unwrap_or_default(), ms, frames, most).into_iter().map(|line| format!("{on}{line}")));
         if crate::native_trials::profile() {
             profile_compute(queue, &sums, ms);
         }
@@ -1315,11 +1455,7 @@ pub(crate) fn report() {
     all.sort_by(|a, b| b.0.total_cmp(&a.0));
     let heaviest: Vec<String> = all
         .iter()
-        .take(if std::env::var_os("JAXE_CARD_TIMES_ALL").is_some() {
-            usize::MAX
-        } else {
-            40
-        })
+        .take(most)
         .map(|(ms, n, longest, name)| format!("{name} {ms:.3} ({n:.1}, {longest:.3})"))
         .collect();
     let mut last_stage: Vec<(String, f64)> = last_stage.into_iter().collect();
@@ -1354,6 +1490,10 @@ pub(crate) fn report() {
             in_row as f64 / frames
         );
     }
+    for line in told {
+        tracing::info!("the card's time by kind (JAXE_CARD_TIMES), per frame over {frames:.0} frames: {line}");
+    }
+    kinds::said();
     crate::framewaits::report(frames);
     crate::tablefill::report(frames);
     crate::descriptor::stage::ways::report(frames);

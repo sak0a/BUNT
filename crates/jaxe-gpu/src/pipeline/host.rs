@@ -602,6 +602,21 @@ impl GraphicsState {
         format!("{:?} {}", self.targets, self.depth_format.0)
     }
 
+    /// What its draws do with their targets, where they are counted by it (`crate::cardzones`).
+    fn outputs(&self) -> crate::cardzones::kinds::Outputs {
+        if !crate::cardzones::counting() {
+            return Default::default();
+        }
+        let blend = host_blend(&self.blend, &self.targets);
+        crate::cardzones::kinds::Outputs::of(
+            &self.depth,
+            self.depth_bounds,
+            self.depth_format,
+            self.rasterizer.CullMode,
+            &blend,
+        )
+    }
+
     fn depth1(&self) -> D3D12_DEPTH_STENCIL_DESC1 {
         let d = &self.depth;
         D3D12_DEPTH_STENCIL_DESC1 {
@@ -1003,9 +1018,48 @@ pub(crate) struct HostPipeline {
     /// What the card's time spent in it goes under (`crate::cardzones::pipeline`): made at its
     /// first mark and kept for the run.
     pub(crate) card_name: std::sync::OnceLock<&'static str>,
+    /// What it does with its targets, for the same (`crate::cardzones::counting`; else nothing).
+    pub(crate) outputs: crate::cardzones::kinds::Outputs,
     /// Its final pixel program, named at its first timed draw.
     #[cfg(feature = "city-screen")]
     pub(crate) city: std::sync::OnceLock<crate::city_screen::Seen>,
+}
+
+#[cfg(test)]
+impl HostPipeline {
+    /// A graphics pipeline without programs that does this with its targets.
+    pub(crate) fn for_test(outputs: crate::cardzones::kinds::Outputs) -> Self {
+        use crate::heaps::stand_in::anything;
+        Self {
+            mesh_emu: None,
+            lighting: false,
+            contact_light: false,
+            reduced_volume: false,
+            corona: false,
+            coarse_geometry: false,
+            depth_bias: None,
+            _shared_shadow: None,
+            compute: false,
+            mesh: false,
+            mesh_order: MeshOrder::Off,
+            pso: anything(),
+            wire: None,
+            root: anything(),
+            stages: Vec::new(),
+            slots: 0,
+            inputs: Vec::new(),
+            rects: false,
+            name: String::new(),
+            state: String::new(),
+            samples: 1,
+            sample_mask: u32::MAX,
+            quad_stage: false,
+            card_name: std::sync::OnceLock::new(),
+            outputs,
+            #[cfg(feature = "city-screen")]
+            city: std::sync::OnceLock::new(),
+        }
+    }
 }
 
 /// Logs a pipeline that gets no host pipeline, once per reason.
@@ -1549,6 +1603,7 @@ impl HostPipeline {
                 sample_mask: g.sample_mask,
                 quad_stage: quad_stage.is_some(),
                 card_name: std::sync::OnceLock::new(),
+                outputs: g.outputs(),
                 #[cfg(feature = "city-screen")]
                 city: std::sync::OnceLock::new(),
                 mesh_emu: Some(Box::new(EmulatedMeshPipeline {
@@ -1822,6 +1877,7 @@ impl HostPipeline {
                 sample_mask: u32::MAX,
                 quad_stage: false,
                 card_name: std::sync::OnceLock::new(),
+                outputs: Default::default(),
                 #[cfg(feature = "city-screen")]
                 city: std::sync::OnceLock::new(),
             });
@@ -1957,6 +2013,7 @@ impl HostPipeline {
                 sample_mask: g.sample_mask,
                 quad_stage: quad_stage.is_some(),
                 card_name: std::sync::OnceLock::new(),
+                outputs: g.outputs(),
                 #[cfg(feature = "city-screen")]
                 city: std::sync::OnceLock::new(),
             });
@@ -2165,6 +2222,7 @@ impl HostPipeline {
             sample_mask: g.sample_mask,
             quad_stage: quad_stage.is_some(),
             card_name: std::sync::OnceLock::new(),
+            outputs: g.outputs(),
             #[cfg(feature = "city-screen")]
             city: std::sync::OnceLock::new(),
             state: {

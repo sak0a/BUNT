@@ -992,6 +992,9 @@ fn a_list_of_stand_ins() -> This {
     list
 }
 
+#[cfg(test)]
+mod told_tests;
+
 #[test]
 fn a_mesh_dispatch_runs_all_the_groups_it_asks_for() {
     if crate::host::test_card::apart() {
@@ -1591,12 +1594,11 @@ extern "system" fn barrier(this: This, count: u32, barriers: *const Barrier) -> 
     if let Some(list) = host_list(this)
         && !barriers.is_null()
     {
-        let zone = if crate::native_trials::profile() {
-            crate::cardzones::LEGACY_BARRIERS
+        if crate::cardzones::counting() {
+            crate::cardzones::barrier_called(list);
         } else {
-            crate::cardzones::TITLE_BARRIERS
-        };
-        crate::cardzones::title(list, zone);
+            crate::cardzones::title(list, crate::cardzones::barrier_name(true, || ""));
+        }
         // SAFETY: the title passes `count` barriers.
         let barriers = unsafe { std::slice::from_raw_parts(barriers, count as usize) };
         // (Ahead of the call's other barriers.)
@@ -1632,6 +1634,17 @@ extern "system" fn barrier(this: This, count: u32, barriers: *const Barrier) -> 
                 )
             };
             list.note_gpu_work();
+            if crate::cardzones::counting() {
+                use crate::cardzones::{Kind, kinds};
+                let name = crate::cardzones::barrier_name(true, || "");
+                // What it is after the transitions, which went as the groups' do: shaders' writes waited for.
+                let writes = crate::barriers::Global {
+                    sync: [crate::barriers::SYNC_ALL_SHADING; 2],
+                    access: [crate::barriers::ACCESS_UNORDERED_ACCESS; 2],
+                };
+                let kind = kinds::Barrier::of(&[writes], &[], |_| false, false, true);
+                crate::cardzones::title_told(list, name, Kind::Barrier(kind), host.len() as u64);
+            }
             // SAFETY: an open list and live resources.
             unsafe { list.list.ResourceBarrier(host) };
         }
@@ -1961,6 +1974,15 @@ extern "system" fn copy_texture_region(
     if unlike(dst.resource, src.resource) {
         return;
     }
+    if crate::cardzones::counting() {
+        use crate::cardzones::kinds::Way;
+        let (way, part) = if src.kind == FOOTPRINT {
+            (Way::FromBuffer, Some(src.footprint.texels()))
+        } else {
+            (Way::BetweenTextures, None)
+        };
+        copied(list, way, to, dst.footprint.offset as u32, part, source_box);
+    }
     let mut from = src;
     let _upload; // keeps the source alive while this call records it
     #[cfg(feature = "diagnostics")]
@@ -2108,6 +2130,33 @@ fn owned_footprint_source(
     Some((through, 0))
 }
 
+/// With `crate::cardzones::counting`, before a copy of a part of `texture`: its mark, by its ends
+/// and its size, that of `part` or `source_box` where there is one, else of subresource `sub`.
+fn copied(
+    list: &crate::host::HostList,
+    way: crate::cardzones::kinds::Way,
+    texture: &windows::Win32::Graphics::Direct3D12::ID3D12Resource,
+    sub: u32,
+    part: Option<u64>,
+    source_box: *const [u32; 6],
+) {
+    use crate::cardzones::{Kind, TITLE_PARTS, kinds::Copied};
+    // SAFETY: a live texture; the box is the title's or null.
+    let (desc, cut) = unsafe { (texture.GetDesc(), source_box.as_ref()) };
+    let texels = match (cut, part) {
+        (Some(b), _) => (0..3).map(|i| u64::from(b[i + 3].saturating_sub(b[i]))).product(),
+        (None, Some(texels)) => texels,
+        (None, None) => {
+            let level = sub % u32::from(desc.MipLevels.max(1));
+            let side = |n: u64| (n >> level.min(63)).max(1);
+            let volume = desc.Dimension == windows::Win32::Graphics::Direct3D12::D3D12_RESOURCE_DIMENSION_TEXTURE3D;
+            side(desc.Width) * side(desc.Height.into()) * if volume { side(desc.DepthOrArraySize.into()) } else { 1 }
+        }
+    };
+    let kind = Kind::Copy(Copied::of(way, desc.Format, texels));
+    crate::cardzones::title_told(list, TITLE_PARTS, kind, texels);
+}
+
 /// Records a texture to buffer copy (a read back) of [`copy_texture_region`]
 /// into `list`, or says why not.
 #[allow(clippy::too_many_arguments)] // the method's own arguments
@@ -2140,6 +2189,10 @@ fn read_back(
     // go to title memory.
     crate::bufobj::destination(data as usize, bytes as usize);
     let texture = crate::resource::host_resource(src.resource).ok_or("no host texture")?;
+    if crate::cardzones::counting() {
+        let (way, texels) = (crate::cardzones::kinds::Way::ToBuffer, dst.footprint.texels());
+        copied(list, way, texture, src.footprint.offset as u32, Some(texels), source_box);
+    }
     // Memory the GPU owns: straight into its host copy, on the card, where
     // the title's rows are pitched as the host's and the offset suits a
     // placed footprint; else not made (said once).
@@ -2297,6 +2350,12 @@ pub(crate) fn copy_into_block(
     }
     #[cfg(feature = "diagnostics")]
     list.note_op(|| format!("copy of {resource:?} sub {subresource} into a readback item's block"));
+    if crate::cardzones::counting() {
+        let f = &footprint.Footprint;
+        let texels = u64::from(f.Width) * u64::from(f.Height) * u64::from(f.Depth);
+        let way = crate::cardzones::kinds::Way::ToBuffer;
+        copied(list, way, texture, subresource, Some(texels), std::ptr::null());
+    }
     if let Some([to_barrier, _]) = bracket {
         crate::barriers::record_textures(&list.list, &[to_barrier]);
     } else if copy.rest().is_none() {
@@ -2471,7 +2530,9 @@ fn clear_rtv_as(
     let Some(list) = host_list(this) else {
         return;
     };
-    crate::cardzones::title(list, crate::cardzones::TITLE_CLEARS);
+    if !crate::cardzones::counting() {
+        crate::cardzones::title(list, crate::cardzones::TITLE_CLEARS);
+    }
     let (Some(texture), Some(host)) = (
         crate::resource::host_resource(record.resource),
         crate::host::host(),
@@ -2497,12 +2558,46 @@ fn clear_rtv_as(
     });
     const RENDER_TARGET: u32 = 0x4;
     let rtv = host.rtv(0, Some(texture), record.desc().as_ref());
+    if crate::cardzones::counting() {
+        cleared(this, list, &record, texture, 0, rects.is_some());
+    }
     // SAFETY: an open list, a fresh view of a live texture.
     unsafe {
         uses(list, record.resource, RENDER_TARGET);
         list.note_gpu_work();
         list.list.ClearRenderTargetView(rtv, color, rects);
     }
+}
+
+/// With `crate::cardzones::counting`, before the title's clear of what `view` shows of `texture`
+/// (`planes`: 1 depth, 2 stencil, 0 a colour target; `part`: of rectangles of it): its mark, and
+/// the target noted for what is done with it next.
+fn cleared(
+    this: This,
+    list: &crate::host::HostList,
+    view: &crate::descriptor::RtvRecord,
+    texture: &windows::Win32::Graphics::Direct3D12::ID3D12Resource,
+    planes: u8,
+    part: bool,
+) {
+    use crate::cardzones::{Kind, TITLE_CLEARS, kinds::Cleared};
+    let mut bound = false;
+    with_state(this, |_, state| bound = state.binds(view));
+    // SAFETY: a live texture.
+    let desc = unsafe { texture.GetDesc() };
+    let (format, level, layers) = view.shows(planes != 0);
+    let cleared = Cleared {
+        planes,
+        format: if format == 0 { desc.Format.0 } else { format },
+        width: (desc.Width as u32 >> level.min(31)).max(1),
+        height: (desc.Height >> level.min(31)).max(1),
+        layers: layers.min(desc.DepthOrArraySize.into()).max(1),
+        bound,
+        part,
+    };
+    crate::cardzones::title_told(list, TITLE_CLEARS, Kind::Clear(cleared), 1);
+    let host = windows::core::Interface::as_raw(texture) as usize;
+    list.zones.cleared.cleared(view.resource as usize, host, cleared);
 }
 
 /// `ClearDepthStencilView(handle, flags, depth, stencil, count, rects)`;
@@ -2542,7 +2637,9 @@ fn clear_dsv_as(
     let Some(list) = host_list(this) else {
         return;
     };
-    crate::cardzones::title(list, crate::cardzones::TITLE_CLEARS);
+    if !crate::cardzones::counting() {
+        crate::cardzones::title(list, crate::cardzones::TITLE_CLEARS);
+    }
     let (Some(texture), Some(host)) = (
         crate::resource::host_resource(record.resource),
         crate::host::host(),
@@ -2566,6 +2663,9 @@ fn clear_dsv_as(
     crate::passrec::clear(list, record.resource as usize, || {
         format!("depth flags {flags:#x} to {depth} stencil {stencil}, {count} rectangles")
     });
+    if crate::cardzones::counting() {
+        cleared(this, list, &record, texture, (flags & 3) as u8, rects.is_some());
+    }
     const DEPTH_WRITE: u32 = 0x10;
     uses(list, record.resource, DEPTH_WRITE);
     if crate::resource::depth_and_unordered(record.resource) {
@@ -2850,6 +2950,11 @@ extern "system" fn sync_wait(this: This, flags: u32, control: u32, _address: u64
             control,
             "a global barrier ALL>ALL access COMMON>COMMON",
         );
+        if crate::cardzones::counting() {
+            use crate::cardzones::{Kind, TITLE_SYNCS, kinds};
+            let kind = kinds::Barrier::of(&[crate::barriers::FULL], &[], |_| false, false, false);
+            crate::cardzones::title_told(list, TITLE_SYNCS, Kind::Barrier(kind), 1);
+        }
         crate::barriers::sync_wait(list);
         #[cfg(feature = "diagnostics")]
         crate::barriers::title_ordered_indirect(list);

@@ -8,6 +8,7 @@
 //! stencil reference, topology, targets) is set on the host list as the
 //! title sets it.
 
+mod counted;
 pub(crate) mod cull_trace;
 mod mesh_pair;
 pub(crate) mod native_roots;
@@ -4885,7 +4886,9 @@ impl State {
         if list.pass_state_left() {
             self.set_again(list);
         }
-        if compute || crate::cardzones::draws_by_pipeline() {
+        if !host_compute && crate::cardzones::counting() {
+            self.draw_told(list, p);
+        } else if compute || crate::cardzones::draws_by_pipeline() {
             crate::cardzones::mark(list, p.pso.as_raw() as u64, || {
                 crate::cardzones::pipeline(p)
             });
@@ -10060,7 +10063,13 @@ impl State {
         if crate::hudless::wanted() {
             self.before_shown_target(list, vertices == 3 && instances == 1);
         }
+        if crate::cardzones::counting() {
+            list.zones.triangle(vertices == 3 && instances == 1);
+        }
         let ready = self.prepare(list, false);
+        if crate::cardzones::counting() {
+            list.zones.triangle(false);
+        }
         // A pipeline with the rectangle geometry stage draws the title's
         // vertices as they are; any other gets its rectangles expanded.
         let rects = self.topology == RECTANGLES && !self.completes_rects();

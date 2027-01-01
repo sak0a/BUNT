@@ -82,4 +82,17 @@ python -B .agents/skills/jaxe-performance/scripts/compare.py --activity $run --r
 | Async compute | Eligible RDNA launches allow native compute lists for lighting. Above 16 logical processors the launcher selects five recording workers when no worker override applies. Recording workers are independent of preload workers. The irradiance guard still requires ordered execution. Use `JAXE_ASYNC_COMPUTE=0` for the older RDNA queue policy. |
 | GPU timestamps | `JAXE_CARD_TIMES=0` disables profiling. `sample` selects the default sparse capture. `1` enables the heavier full capture. |
 
+### Card times by kind
+
+A bench build with `JAXE_CARD_TIMES=1` ends its timing report with up to four lines that begin with `the card's time by kind`. All figures are per frame. `JAXE_CARD_TIMES_ALL=1` prints every row, otherwise each line has the heaviest 40. Nothing of this runs in other builds or with the sampled default.
+
+| Line | What it tells |
+| --- | --- |
+| `the title's barriers by kind` | Each `Barrier` call by its accesses before and after, whether a layout changes, what an RDNA 4 card flushes for it and where the card waits. `by what calls share` sums calls with one thing in common. One call can count in several of these. |
+| `the title's copies of texture parts` | `CopyTextureRegion` by its two ends, size and format. Without this line these copies are in the stretch of the work before them, often a barrier's. |
+| `the title's clears by target` | Each target by format and size, whether it was bound when cleared and what its command list does with it first. `drawn over whole` is one triangle with the whole target in view that blends nothing and can fail no test. A program that discards pixels is not recognized. |
+| `the draws by the depth planes they use` | Draw calls and time by depth, stencil or both, then the programs of draws that use both. A test that cannot fail and writes nothing counts as unused. |
+
+Flushes and waits are worked out from AMD's open driver for the same cards. The Windows driver can differ. A stretch ends when the card has finished a kind of work, so time a barrier costs later, for example cold caches, is in the work that follows. More timestamps make this capture slower than one without kinds. Compare it only with captures of the same build.
+
 For a full rollback, return to the previous engine and launcher together. Keep the original data and caches separate when comparing builds.
