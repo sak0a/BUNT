@@ -104,6 +104,25 @@ fn blur_translation(dxil: Vec<u8>) -> HostShader {
     of
 }
 
+/// The same of a program that shades what the probes' rays hit: seven samplers, the fifth one that
+/// compares.
+fn hits_translation(hash: &str, dxil: Vec<u8>) -> HostShader {
+    let mut of = translation(dxil);
+    of.user_data[2].index = if hash == "a53a7977fe762268" { 8 } else { 7 };
+    let [clamped, wrapped] = [0x92, 0].map(|sides| [sides, 0x00ff_f000, 0x0550_0000, 0]);
+    of.samplers = vec![clamped; 7];
+    of.samplers[5..].fill(wrapped);
+    of.static_samplers = of
+        .samplers
+        .iter()
+        .map(|&s| StaticSampler::from_words(s))
+        .collect();
+    // (At most as far, which a sampler of the console says with its picture.)
+    of.static_samplers[4].filter |= 0x80;
+    of.static_samplers[4].comparison = 4;
+    of
+}
+
 fn folder(name: &str) -> PathBuf {
     let dir = std::env::temp_dir().join(format!("jaxe-by-hand-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
@@ -153,6 +172,7 @@ fn each_program_fits_its_own_interface_and_lanes_alone() {
     const LAMPS: &str = "5cf00dc39042edaf";
     const MIRRORS: &str = "71883e40620a567a";
     const BLURS: [&str; 2] = ["3d002bca51069e01", "f753697c1c03772b"];
+    const HITS: [&str; 3] = ["a53a7977fe762268", "5a51983c7d66607b", "2fe078146e7045ff"];
     if std::env::var_os(CASE).is_none() {
         let run = std::process::Command::new(std::env::current_exe().unwrap())
             .args([
@@ -176,6 +196,7 @@ fn each_program_fits_its_own_interface_and_lanes_alone() {
     mirrors.user_data[2].index = 10;
     mirrors.static_samplers.clear();
     let blurs = blur_translation(Vec::new());
+    let hits = HITS.map(|hash| hits_translation(hash, Vec::new()));
     for (lanes, both) in [(64, true), (32, false)] {
         jaxe_shader::emit::set_host_max_wave(lanes);
         assert_eq!(fits(PROBES, &probes), both, "it asks for 64 lanes");
@@ -185,7 +206,11 @@ fn each_program_fits_its_own_interface_and_lanes_alone() {
             BLURS.into_iter().all(|hash| fits(hash, &blurs)),
             "any lanes"
         );
+        assert!((0..3).all(|n| fits(HITS[n], &hits[n])), "any lanes");
         for (hash, other) in [
+            (HITS[0], &hits[1]),
+            (HITS[1], &hits[0]),
+            (HITS[2], &probes),
             (LAMPS, &probes),
             (PROBES, &lamps),
             (MIRRORS, &probes),

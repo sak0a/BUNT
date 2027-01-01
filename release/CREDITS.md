@@ -13,7 +13,7 @@ This list has what BUNT added on top of Jaxe. Every project in the first table i
 | Mandy | OreoFR | Samples past an edge, rays without a direction, skin light tile, view heaps kept for running work | Switching a feature by turns, two faults of the memory watch |
 | Tequila | recompdev | Whole numbers for ray records, sizes of texture heaps (off), where the blurs by hand round to halves (off) | Order of far windows, small shared heaps, heaps made outside a lock |
 | Darner | TrustNo1, trustno1-coder | Light grid edges, power of zero, tile balance, end of an upload job (off), script lists | Joined submissions (off) |
-| Coroq | InternalEXE and contributors | Glass under water (off), reflections, filter of the light probes, shadows of the lamps, reflections over time, blur behind see-through surfaces (all four off) | Upload heaps that stay, locks of 128 bytes (off) |
+| Coroq | InternalEXE and contributors | Glass under water (off), reflections, filter of the light probes, shadows of the lamps, reflections over time, blur behind see-through surfaces, light of what the probes' rays hit (all five off) | Upload heaps that stay, locks of 128 bytes (off) |
 | hustler-amd-steady | kratos78230 | Changed entries of the card's table (off), used part of buffers (off) | Ray tracing heaps made ahead (off) |
 | LNX-xsp | its authors | How a stack is read in a freeze, two game guards | Placed rows without waiting |
 | GimzzyLarp | gimzzy, Ibn-batutta, crsN | Wait for the window culling pipeline, game guards | |

@@ -961,11 +961,16 @@ fn the_built_file_is_valid_with_its_marks_moved_and_nothing_else_changed() {
     let mut validator =
         emit::validator::Validator::load(emit::validator::Validator::default_path().as_deref())
             .unwrap();
-    for hash in [PROBES, scene::lamps::HASH, scene::reflections::HASH] {
+    let hits = scene::hits::PROGRAMS.map(|(hash, _)| hash);
+    for hash in [PROBES, scene::lamps::HASH, scene::reflections::HASH]
+        .into_iter()
+        .chain(scene::blurs::HASHES)
+        .chain(hits)
+    {
         let built = room::built(hash).bytes;
         let (free, marks) = precise::without_marks(&built).unwrap();
         println!("{hash}: {marks} marks moved, {} bytes", built.len());
-        assert!(marks > 500 && free.len() == built.len());
+        assert!(marks > 100 && free.len() == built.len());
         for (name, bytes) in [("as built", &built), ("marks moved", &free)] {
             let mut signed = bytes.clone();
             validator

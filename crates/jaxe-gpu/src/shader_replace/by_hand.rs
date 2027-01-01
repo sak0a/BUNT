@@ -84,6 +84,16 @@ pub(super) fn fits(hash: &str, host: &HostShader) -> bool {
             0,
             64,
         ),
+        "a53a7977fe762268" => (
+            &[(4, 0, table, 0), (5, 1, table, 0), (8, 0, base, 0)],
+            7,
+            32,
+        ),
+        "5a51983c7d66607b" | "2fe078146e7045ff" => (
+            &[(4, 0, table, 0), (5, 1, table, 0), (7, 0, base, 0)],
+            7,
+            32,
+        ),
         "3d002bca51069e01" | "f753697c1c03772b" => (
             &[(4, 0, table, 0), (5, 1, table, 0), (6, 2, constant, 0)],
             0,

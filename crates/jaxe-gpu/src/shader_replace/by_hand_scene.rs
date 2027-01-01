@@ -3,6 +3,8 @@
 
 #[path = "by_hand_scene/blurs.rs"]
 pub mod blurs;
+#[path = "by_hand_scene/hits.rs"]
+pub mod hits;
 #[path = "by_hand_scene/lamps.rs"]
 pub mod lamps;
 #[path = "by_hand_scene/reflections.rs"]
@@ -144,9 +146,12 @@ pub fn stage(size: [u32; 2]) -> (Vec<f32>, Vec<V>) {
 pub enum Form {
     Rgba8,
     R8,
+    R8Uint,
     Rg8Uint,
     R32Float,
     R32Uint,
+    Rg32Uint,
+    Rgba32Uint,
     Rg16Float,
     Rgba16Float,
     Rgba32Float,
@@ -155,11 +160,11 @@ pub enum Form {
 impl Form {
     pub fn bytes(self) -> u32 {
         match self {
-            Form::R8 => 1,
+            Form::R8 | Form::R8Uint => 1,
             Form::Rg8Uint => 2,
             Form::Rgba8 | Form::R32Float | Form::R32Uint | Form::Rg16Float => 4,
-            Form::Rgba16Float => 8,
-            Form::Rgba32Float => 16,
+            Form::Rgba16Float | Form::Rg32Uint => 8,
+            Form::Rgba32Float | Form::Rgba32Uint => 16,
         }
     }
 }
@@ -167,8 +172,12 @@ impl Form {
 /// Of what dimensions a picture is.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Shape {
+    /// Of one row, seen as a line.
+    Line,
     Flat,
     Layers,
+    /// Six layers, seen as a cube.
+    Cube,
     Volume,
 }
 
@@ -184,6 +193,8 @@ pub enum Kind {
         old: Vec<u32>,
         typed: bool,
     },
+    /// Written by the program: a buffer of texels with its first contents.
+    WrittenTyped(Form, Vec<u32>),
     WrittenPicture(Form, [u32; 2]),
 }
 
