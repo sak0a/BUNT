@@ -67,22 +67,22 @@ uint shift_of(uint slot) { return view_shifts.Load(min(slot, 2097151u) << 2u); }
 void find_views(uint table5, uint table4)
 {
     uint at5 = (table5 >> 5u) << 2u, at4 = (table4 >> 5u) << 2u;
-    uint4 a = table_lists.Load4(at5), b = table_lists.Load4(at5 + 16u), c = table_lists.Load4(at5 + 32u); uint3 d = table_lists.Load3(at5 + 48u);
+    uint4 row0 = table_lists.Load4(at5), row1 = table_lists.Load4(at5 + 16u), row2 = table_lists.Load4(at5 + 32u); uint3 row3 = table_lists.Load3(at5 + 48u);
     uint directions = table_lists.Load(at4 + 28u), records = table_lists.Load(at4 + 76u), level = table_lists.Load(at4 + 112u), cells = table_lists.Load(at4 + 472u);
-    view_rays = view_of(a.x);            // +0x0
-    view_groups = view_of(a.z);          // +0x40
-    view_before = view_of(b.x);          // +0x80
-    view_camera = view_of(b.y);          // +0xa0
-    view_probes = view_of(b.w);          // +0xe0
-    view_counts = view_of(c.x);          // +0x100
-    view_marks = view_of(c.y);           // +0x120
-    view_bins = view_of(c.z);            // +0x140
-    view_hits = view_of(c.w);            // +0x160
-    view_distances = view_of(d.x);       // +0x180
-    bool in_place = (d.z >> 31u) != 0u;  // +0x1c0: the title's constants, in the heap view or in a view of their own
-    view_constants = view_of(in_place ? HEAP_VIEW_SLOT : d.z); base_constants = in_place ? (d.z << 4u) : 0u;
+    view_rays = view_of(row0[0]);            // +0x0
+    view_groups = view_of(row0[2]);          // +0x40
+    view_before = view_of(row1[0]);          // +0x80
+    view_camera = view_of(row1[1]);          // +0xa0
+    view_probes = view_of(row1[3]);          // +0xe0
+    view_counts = view_of(row2[0]);          // +0x100
+    view_marks = view_of(row2[1]);           // +0x120
+    view_bins = view_of(row2[2]);            // +0x140
+    view_hits = view_of(row2[3]);            // +0x160
+    view_distances = view_of(row3[0]);       // +0x180
+    bool in_place = (row3[2] >> 31u) != 0u;  // +0x1c0: the title's constants, in the heap view or in a view of their own
+    view_constants = view_of(in_place ? HEAP_VIEW_SLOT : row3[2]); base_constants = in_place ? (row3[2] << 4u) : 0u;
     view_directions = view_of(directions); view_records = view_of(records); view_levels = view_of(level); view_cells = view_of(cells);      // +0xe0, +0x260, +0x380, +0xec0
-    shift_camera = shift_of(b.y); shift_probes = shift_of(b.w); shift_counts = shift_of(c.x); shift_records = shift_of(records); shift_levels = shift_of(level);
+    shift_camera = shift_of(row1[1]); shift_probes = shift_of(row1[3]); shift_counts = shift_of(row2[0]); shift_records = shift_of(records); shift_levels = shift_of(level);
 }
 
 static uint3 gl_WorkGroupID;
