@@ -242,7 +242,10 @@ mod tests {
     #[test]
     fn the_pattern_knows_every_field_and_phase_of_the_engine() {
         let engine = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../crates/jaxe-gpu/src");
-        let trace = fs::read_to_string(engine.join("frame_trace.rs")).unwrap();
+        // (A checkout on Windows has the source with its own line ends.)
+        let trace = fs::read_to_string(engine.join("frame_trace.rs"))
+            .unwrap()
+            .replace("\r\n", "\n");
         let (_, fields) = trace.split_once("                strongest_us,\n").unwrap();
         let (fields, _) = fields.split_once("\"hitch attribution\"").unwrap();
         let fields: Vec<_> = fields
