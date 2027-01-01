@@ -122,6 +122,44 @@ fn a_tight_ray_program_with_a_dead_guard_stops_the_build() {
     }
 }
 
+#[test]
+fn a_tight_text_stands_only_for_the_text_it_was_compared_with() {
+    let (name, base) = ("fast-cs/a25ed0e3d4d521ba.compute.hlsl", "float h = 1.0f;\n");
+    let text = format!("// A head.\n{}\nfloat h = 1;\n", tight_guards::base_line(name, base));
+    assert_eq!(tight_guards::names_base(&text, name, base), Ok(()));
+    // Git's line ends on Windows are no change, in either of the two.
+    assert_eq!(tight_guards::names_base(&text.replace('\n', "\r\n"), name, &base.replace('\n', "\r\n")), Ok(()));
+    for (text, name, base, why) in [
+        (&text[..], name, "float h = 2.0f;\n", "is not the text this one was compared with"),
+        (&text[..], "a25ed0e3d4d521ba.compute.hlsl", base, "it stands for a25ed0e3d4d521ba.compute.hlsl and says"),
+        ("float h = 1;\n", name, base, "does not say what it was compared with"),
+    ] {
+        let found = tight_guards::names_base(text, name, base).unwrap_err();
+        assert!(found.contains(why), "{found}");
+    }
+}
+
+/// Each tight text with the base in the tree now, as the build script picks it.
+#[test]
+fn the_tight_texts_were_compared_with_todays() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../shaders/replace");
+    let mut failures = Vec::new();
+    for file in std::fs::read_dir(root.join("tight")).unwrap() {
+        let name = file.unwrap().file_name().into_string().unwrap();
+        if !name.ends_with(".hlsl") {
+            continue;
+        }
+        let fast = format!("fast-cs/{name}");
+        let base = if root.join(&fast).is_file() { fast } else { name.clone() };
+        let read = |name: &str| std::fs::read_to_string(root.join(name)).unwrap();
+        if let Err(why) = tight_guards::names_base(&read(&format!("tight/{name}")), &base, &read(&base)) {
+            failures.push(format!("tight/{name}: {why}"));
+        }
+    }
+    failures.sort();
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
 /// The ray programs that keep the hit triangle's vertices read three views by the hit's record: its
 /// indices, its vertices and its material. Reading another lane's vertices bends the reflections and
 /// the bounced light of whatever the neighbouring rays hit.

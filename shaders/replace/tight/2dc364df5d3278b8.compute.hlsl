@@ -1,3 +1,4 @@
+// Base: fast-cs/2dc364df5d3278b8.compute.hlsl, BLAKE3 0ed89e0377b3f61f64c0a1f9c9c6aad2859aebc7101c7cf1d151fe8da0b43707
 // Ported from victory-bogdy V2.4 (vb-engine/shaders/replace, GPL-3.0-or-later).
 // 2dc364df5d3278b8, compute: Screen-Space Radiance Probe GI sampling (reservoir resampling,
 // L2 SH irradiance with bent-normal cone clamping, distant sky fallback, and octahedral specular probes).

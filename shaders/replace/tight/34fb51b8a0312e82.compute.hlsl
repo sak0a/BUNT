@@ -1,3 +1,4 @@
+// Base: fast-cs/34fb51b8a0312e82.compute.hlsl, BLAKE3 2a36e8ad254d01c6ce9eff20010fde69ef019228164a91a11b3f6056ae9a69f8
 // 34fb51b8a0312e82, compute: temporal resolve of the screen probes (diffuse, specular, translucent, half-resolution 6-5-5). Tight form.
 // Made from shaders/replace/fast-cs/34fb51b8a0312e82.compute.hlsl, which is
 // ported from victory-bogdy V2.4 (vb-engine/shaders/replace, GPL-3.0-or-later). Same bindings, same formulas, same writes.

@@ -1,3 +1,4 @@
+// Base: 6d7fe7745ab9c6d8.compute.hlsl, BLAKE3 f0b1309e1e6d8cd23c3f981605a6ab348bdf72c9d9b6faeca537c47416f17da9
 #ifdef JAXE_POLARIS_NO_RT
 #include "polaris_miss.hlsli"
 #endif

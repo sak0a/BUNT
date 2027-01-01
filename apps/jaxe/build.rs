@@ -544,6 +544,7 @@ fn lighting_variants(src: &Path, root: &Path) {
     reads(&out.join("lighting-history"), "lighting-history", temporal, vec![clear]);
     // JAXE_TIGHT_COMPUTE_SHADERS: each text was compared with one exact program, so it is kept under the hash of
     // that program: the one in fast-cs, where a Radeon takes it, else the ordinary one.
+    // It names that program's text, and another one in its place stops the build.
     for hash in tight_texts(src) {
         let name = format!("{hash}.compute.dxil");
         let key = |file: &Path| {
@@ -552,6 +553,11 @@ fn lighting_variants(src: &Path, root: &Path) {
         };
         let fast = src.join("fast-cs").join(format!("{hash}.compute.hlsl")).is_file();
         let pack = if fast { root.join("fast-cs") } else { root.to_owned() };
+        let text = std::fs::read_to_string(src.join("tight").join(format!("{hash}.compute.hlsl"))).expect("tight text");
+        let base = format!("{}{hash}.compute.hlsl", if fast { "fast-cs/" } else { "" });
+        let today = std::fs::read_to_string(src.join(&base)).unwrap_or_else(|e| panic!("{base}: {e}"));
+        tight_guards::names_base(&text, &base, &today)
+            .unwrap_or_else(|e| panic!("shaders/replace/tight/{hash}.compute.hlsl: {e}"));
         let dest = root.join("tight").join(key(&pack.join(&name)));
         compile_variant(&compiler, "tight", &hash, &dest, &[]);
         // The guards of the ray programs, for the tight text as above for today's. The engine takes a tight one
@@ -572,7 +578,6 @@ fn lighting_variants(src: &Path, root: &Path) {
         if guards.is_empty() {
             continue;
         }
-        let text = std::fs::read_to_string(src.join("tight").join(format!("{hash}.compute.hlsl"))).expect("tight text");
         let plain = dest.join(&name);
         let mut made = vec![("the plain one".to_owned(), std::fs::read(&plain).expect("tight DXIL"))];
         for (folder, flags) in guards {

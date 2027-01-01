@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Base: fast-cs/191ecaed66eea3b1.compute.hlsl, BLAKE3 130b34af70eb29e2bc336233be954edee584f5c8bc84bdaa5626dc9bf49ef249
 // 191ecaed66eea3b1, compute: CS_ShadowRenderTiledCascades_9945271c_Wrapped, the sun's shadow, one group per listed tile of
 // 16 x 16 pixels. A tighter form of fast-cs/191ecaed66eea3b1.compute.hlsl (ported from victory-bogdy V2.4, vb-engine/shaders/
 // replace, GPL-3.0-or-later; jstBRA, upstream #5603, 9e7b1c3c48; ly05010419, BOGDY #939), whose head says what the program

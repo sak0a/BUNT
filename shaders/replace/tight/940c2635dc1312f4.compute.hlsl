@@ -1,3 +1,4 @@
+// Base: fast-cs/940c2635dc1312f4.compute.hlsl, BLAKE3 ffee08e6a32d9721b0e8adc350bf0a6f966e3a1c460ece973646c56ba83b7544
 // Ported from victory-bogdy V2.4 (vb-engine/shaders/replace, GPL-3.0-or-later).
 // 940c2635dc1312f4, compute: Screen-Space Radiance Probe GI sampling — SSS/translucent tile pass
 // (tile list 1: reservoir resampling, L2 SH irradiance with bent-normal cone clamping,

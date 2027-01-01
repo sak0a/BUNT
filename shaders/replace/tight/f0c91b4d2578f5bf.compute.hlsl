@@ -1,3 +1,4 @@
+// Base: fast-cs/f0c91b4d2578f5bf.compute.hlsl, BLAKE3 2a63504357f2552f42da37ad6df57ba2c7a6ce6a5fe015af2b7a8441288556ac
 // Ported from victory-bogdy V2.4 (vb-engine/shaders/replace, GPL-3.0-or-later).
 // f0c91b4d2578f5bf, compute: CS_GenerateMaterialMasks. A tighter form of fast-cs/f0c91b4d2578f5bf, for the same views and the
 // same picture, bit for bit. What is different, and why the values stay the same:

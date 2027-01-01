@@ -1,3 +1,4 @@
+// Base: fast-cs/a25ed0e3d4d521ba.compute.hlsl, BLAKE3 91766310b6dcaa78bcdec08c01f3ad6067b4daf926dcf80b1be018a40cdd2216
 // From shaders/replace/fast-cs/a25ed0e3d4d521ba.compute.hlsl, which is ported from victory-bogdy V2.4
 // (vb-engine/shaders/replace, GPL-3.0-or-later).
 // a25ed0e3d4d521ba, compute: CS_ProjectionIteration, one Jacobi step of a 3D fluid. Each open cell of the volume becomes

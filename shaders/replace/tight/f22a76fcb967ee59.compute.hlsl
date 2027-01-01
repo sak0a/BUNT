@@ -1,3 +1,4 @@
+// Base: f22a76fcb967ee59.compute.hlsl, BLAKE3 90ec25b1641d716180cd69cd088fe04507d3718c78b9598bc70f98c402106167
 // f22a76fcb967ee59, compute: ScreenProbes_TraceRays_RayBinning_BVH_Mixed_ShaderBinning_WithFar.
 // A tighter form of shaders/replace/f22a76fcb967ee59.compute.hlsl (this repository, GPL-3.0-or-later), whose head says
 // where the program comes from, how its views are bound, what each trace site is and what the title's stop is. The .views
