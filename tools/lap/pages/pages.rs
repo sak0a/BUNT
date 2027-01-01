@@ -194,6 +194,7 @@ enum Kind {
     Section,
     Pages64,
     Pages64Watched,
+    Pages64Later,
     Section64,
     Large,
 }
@@ -207,6 +208,9 @@ impl Kind {
             Kind::Section => "section, 4 KiB",
             Kind::Pages64 => "64 KiB pages asked for",
             Kind::Pages64Watched => "64 KiB pages asked for, writes watched",
+            Kind::Pages64Later => {
+                "64 KiB pages asked for, writes watched, committed by 64 KiB later"
+            }
             Kind::Section64 => "section, 64 KiB pages asked for",
             Kind::Large => "2 MiB pages",
         }
@@ -257,24 +261,42 @@ impl Memory {
                 Kind::Large => {
                     VirtualAlloc(null_mut(), size, both | MEM_LARGE_PAGES, PAGE_READWRITE)
                 }
-                Kind::Pages64 | Kind::Pages64Watched => {
+                Kind::Pages64 | Kind::Pages64Watched | Kind::Pages64Later => {
                     let Some(f) = virtual_alloc2() else {
                         return Err("no VirtualAlloc2 here".into());
                     };
-                    let watch = if kind == Kind::Pages64Watched {
-                        MEM_WRITE_WATCH
-                    } else {
+                    let watch = if kind == Kind::Pages64 {
                         0
+                    } else {
+                        MEM_WRITE_WATCH
                     };
-                    f(
+                    let how = if kind == Kind::Pages64Later {
+                        MEM_RESERVE
+                    } else {
+                        both
+                    };
+                    let at = f(
                         GetCurrentProcess(),
                         null_mut(),
                         size,
-                        both | MEM_64K_PAGES | watch,
+                        how | MEM_64K_PAGES | watch,
                         PAGE_READWRITE,
                         null_mut(),
                         0,
-                    )
+                    );
+                    if kind == Kind::Pages64Later && !at.is_null() {
+                        for block in (0..size).step_by(65536) {
+                            if VirtualAlloc(at.add(block), 65536, MEM_COMMIT, PAGE_READWRITE)
+                                .is_null()
+                            {
+                                return Err(format!(
+                                    "reserved, but a commit failed, error {}",
+                                    GetLastError()
+                                ));
+                            }
+                        }
+                    }
+                    at
                 }
                 Kind::Section | Kind::Section64 => {
                     let more = if kind == Kind::Section64 {
@@ -811,18 +833,67 @@ fn split() {
         middle(5, || pages_only(m.at, 16384, 200_000))
     };
     let whole = cost();
-    let turn = |new: u32| {
+    let turn = |from: usize, len: usize, new: u32| {
         for at in (0..m.size).step_by(65536) {
             let mut old = 0;
-            // SAFETY: one page inside the memory.
-            unsafe { VirtualProtect(m.at.add(at + 3 * PAGE).cast(), PAGE, new, &mut old) };
+            // SAFETY: a part of a block inside the memory.
+            unsafe { VirtualProtect(m.at.add(at + from).cast(), len, new, &mut old) };
         }
     };
-    turn(PAGE_READONLY);
+    turn(0, 65536, PAGE_READONLY);
+    let closed = cost();
+    turn(0, 65536, PAGE_READWRITE);
+    let opened = cost();
+    turn(3 * PAGE, PAGE, PAGE_READONLY);
     let cut = cost();
-    turn(PAGE_READWRITE);
+    turn(3 * PAGE, PAGE, PAGE_READWRITE);
     println!(
-        "   64 KiB pages, 16,384 small ones read: whole {whole:.2} ns, one in sixteen protected {cut:.2}, put back {:.2}",
+        "   64 KiB pages, 16,384 small ones read: new {whole:.2} ns; whole blocks protected {closed:.2}, \
+         opened again {opened:.2}; one small page in sixteen protected {cut:.2}, opened again {:.2}",
+        cost()
+    );
+}
+
+/// What asking for the written pages does to the cost of reading them: it takes the marks of the
+/// written ones away, and neighbours can only be joined while their marks are the same.
+fn after_asking(kind: Kind) {
+    let Ok(m) = Memory::new(kind, 64 * MIB) else {
+        return;
+    };
+    // SAFETY: inside the memory made above.
+    let cost = || unsafe {
+        pages_only(m.at, 16384, 50_000);
+        middle(5, || pages_only(m.at, 16384, 200_000))
+    };
+    let mut list = vec![null_mut::<c_void>(); m.size / PAGE];
+    let mut ask = || {
+        let (mut n, mut grain) = (list.len(), 0);
+        // SAFETY: memory made with its writes watched, and a list as long as `n` says.
+        unsafe {
+            GetWriteWatch(
+                1,
+                m.at.cast(),
+                m.size,
+                list.as_mut_ptr(),
+                &mut n,
+                &mut grain,
+            )
+        };
+        n
+    };
+    let new = cost();
+    let told = ask();
+    let asked = cost();
+    for page in (0..m.size / PAGE).step_by(4) {
+        // SAFETY: inside the memory.
+        unsafe { write_volatile(m.at.add(page * PAGE + 8), 1) };
+    }
+    let written = cost();
+    let again = ask();
+    println!(
+        "   {}: new {new:.2} ns; {told} pages told of, then {asked:.2}; one in four written again {written:.2}; \
+         {again} told of, then {:.2}",
+        kind.name(),
         cost()
     );
 }
@@ -1179,10 +1250,13 @@ fn main() {
     measure(Kind::Section, &sizes);
     let whole = measure(Kind::Pages64, &sizes);
     measure(Kind::Pages64Watched, &sizes);
+    measure(Kind::Pages64Later, &sizes);
     measure(Kind::Section64, &sizes);
     println!("\nwhat becomes of 64 KiB pages");
     watch_grain();
     split();
+    after_asking(Kind::Watched);
+    after_asking(Kind::Pages64Watched);
     println!("\nwhich calls Windows takes with 64 KiB pages");
     taken();
     let large = if large_pages_allowed() && unsafe { GetLargePageMinimum() } == 2 * MIB {
