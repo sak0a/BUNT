@@ -16,8 +16,9 @@
 //! What may stand in a piece, so that the same operations run on the same values in the same order
 //! on each lane's way:
 //! - Arithmetic, reads, and stores to views and outputs. Nothing is moved past a store.
-//! - No barrier, atomic, group memory, discard or ray query: what other lanes see of them is not a
-//!   lane's own matter.
+//! - No barrier, atomic, group memory, discard, ray query or read of a buffer the program can write: what
+//!   other lanes do there is not a lane's own matter. The console ran the lanes of an `else` after those of its `if`, so
+//!   neither is an `else` put beside an `if` where one reads what the other may write.
 //! - No operation over the wave but the first lane's value of what is the same in all lanes of it:
 //!   other lanes run with a lane behind the arms than did in one.
 //! - No read that takes its level from the quad but one of a place known above the branch: a lane
@@ -26,18 +27,71 @@
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
-use super::{Effect, Module, Tree};
+use std::hash::Hasher;
+use std::sync::atomic::{AtomicU64, Ordering};
+
+use super::{Effect, Module, NEW, Tree, signed};
 use crate::emit::bitcode::pairs::idoms;
 use crate::emit::bitcode::uniform::Uniformity;
-use crate::emit::bitcode::{Bin, Op, Term, TypeDef, V, for_each_operand, map_operands, successors};
+use crate::emit::bitcode::FxHasher;
+use crate::emit::bitcode::{Bin, Const, Op, Term, TypeDef, V, for_each_operand, map_operands, pred, successors};
 
 const NONE: usize = usize::MAX;
 /// Pairs of blocks looked at in one program, at most.
 const LOOKS: usize = 40_000;
 /// Pieces written once in one program, at most.
 const MOST: usize = 64;
+/// Instructions made again ahead of a join for one value, at most.
+const RISE: usize = 8;
 /// A piece has to win more than this ([`Twins::gain`]).
 const LEAST: isize = 12;
+
+/// The programs `JAXE_ARMS_ONCE` names.
+#[derive(Debug, PartialEq, Eq)]
+enum Asked {
+    Every,
+    /// By the first digits of their hash: these, and how many bits stand behind them.
+    Some(Vec<(u64, u32)>),
+}
+
+impl Asked {
+    /// `1`: every program. Hashes, of eight digits or more, with commas between: those. Anything else: none.
+    fn of(word: &str) -> Option<Self> {
+        if word.trim() == "1" {
+            return Some(Self::Every);
+        }
+        let hash = |w: &str| {
+            let w = w.trim();
+            let digits = (8..=16).contains(&w.len()) && w.bytes().all(|b| b.is_ascii_hexdigit());
+            digits.then(|| (u64::from_str_radix(w, 16).expect("digits"), 64 - 4 * w.len() as u32))
+        };
+        word.split(',').map(hash).collect::<Option<_>>().map(Self::Some)
+    }
+
+    fn names(&self, hash: u64) -> bool {
+        match self {
+            Self::Every => true,
+            Self::Some(all) => all.iter().any(|&(first, rest)| hash >> rest == first),
+        }
+    }
+}
+
+/// Whether the program is to have its pieces in two arms written once.
+pub(in crate::emit) fn on(hash: u64) -> bool {
+    #[cfg(test)]
+    if let Some(on) = tests::ON.get() {
+        return on;
+    }
+    static ASKED: std::sync::OnceLock<Option<Asked>> = std::sync::OnceLock::new();
+    ASKED.get_or_init(|| Asked::of(&std::env::var("JAXE_ARMS_ONCE").unwrap_or_default())).as_ref().is_some_and(|a| a.names(hash))
+}
+
+static MADE: [AtomicU64; 3] = [const { AtomicU64::new(0) }; 3];
+
+/// Programs looked through so far, those that had such pieces, and the pieces.
+pub fn made() -> [u64; 3] {
+    MADE.each_ref().map(|n| n.load(Ordering::Relaxed))
+}
 
 /// The module as the search needs it: who dominates whom, the loops, where each value is made and
 /// read, what each call does and what is alike in a wave.
@@ -57,6 +111,8 @@ struct Ground {
     uniform: Uniformity,
     /// What a piece that begins in a block can win at most ([`Twins::gain`]).
     most: Vec<isize>,
+    /// By instruction: what it does, whatever it is given, then that with those it is made of, one, two and three deep.
+    shape: Vec<[u64; 4]>,
 }
 
 impl Ground {
@@ -115,6 +171,29 @@ impl Ground {
                 });
             }
         }
+        let mut shape: Vec<[u64; 4]> = (0..m.insts.len() as u32).map(|i| [m.form(i); 4]).collect();
+        for deep in 1..4 {
+            let of = |v: V| match v {
+                V::Inst(i) => shape[i as usize][deep - 1],
+                _ => 0,
+            };
+            let next: Vec<u64> = (0..m.insts.len())
+                .map(|i| {
+                    let op = &m.insts[i].op;
+                    let mut all = Vec::new();
+                    for_each_operand(op, |v| all.push(of(v)));
+                    if m.commutes(i as u32) {
+                        all.sort_unstable();
+                    }
+                    let mut h = FxHasher::default();
+                    h.add(m.form(i as u32));
+                    // (what a join is given says little: its ways may stand in another order)
+                    all.iter().filter(|_| !matches!(op, Op::Phi(_))).for_each(|&x| h.add(x));
+                    h.finish()
+                })
+                .collect();
+            shape.iter_mut().zip(next).for_each(|(s, x)| s[deep] = x);
+        }
         let effects = m.effects();
         let mut most = vec![0; n];
         for &b in tree.order.iter().rev() {
@@ -132,6 +211,7 @@ impl Ground {
             effects,
             uniform: m.uniformity(),
             most,
+            shape,
         }
     }
 
@@ -147,7 +227,7 @@ impl Ground {
 }
 
 /// The ways into a block that asks what is known on them.
-struct Asked {
+struct Again {
     block: usize,
     /// The block before it, and the answer if it is known there.
     ways: Vec<(usize, Option<bool>)>,
@@ -173,6 +253,8 @@ enum State {
     Once,
     /// A join brings them.
     Join,
+    /// As the node they are handed on from ([`Node::through`]).
+    Through,
     /// The pieces are no twins.
     Apart,
 }
@@ -184,6 +266,8 @@ struct Node {
     equal: bool,
     /// A join may bring it.
     joins: bool,
+    /// First lanes of two values that are each the same in all lanes that run there: the node of those two.
+    through: Option<usize>,
     /// By the place of an operand: the node of the two that stand there.
     needs: Vec<(usize, usize, Need)>,
 }
@@ -212,12 +296,22 @@ pub(super) struct Twins {
     pub once: usize,
     pub reads: usize,
     pub joins: usize,
+    /// Instructions made again ahead of the joins.
+    pub again: usize,
 }
 
 impl Twins {
+    /// The node that stands for this one.
+    fn at(&self, mut n: usize) -> usize {
+        while self.nodes[n].state == State::Through {
+            n = self.nodes[n].through.expect("handed on from one");
+        }
+        n
+    }
+
     /// Instructions less, with a read for four and two for each join.
     fn gain(&self) -> isize {
-        self.once as isize + 3 * self.reads as isize - 2 * self.joins as isize
+        self.once as isize + 3 * self.reads as isize - 2 * self.joins as isize - self.again as isize
     }
 }
 
@@ -238,6 +332,24 @@ const QUAD: [&str; 8] =
 /// Stores that are a lane's own matter.
 const STORES: [&str; 6] =
     ["textureStore.", "bufferStore.", "rawBufferStore.", "storeOutput.", "storeVertexOutput.", "storePrimitiveOutput."];
+
+/// What a comparison of two whole numbers of one width says.
+fn compare(p: u8, (bits, a): (u32, u64), (_, b): (u32, u64)) -> Option<bool> {
+    let (x, y) = (signed(bits, a), signed(bits, b));
+    Some(match p {
+        pred::EQ => a == b,
+        pred::NE => a != b,
+        pred::IUGT => a > b,
+        pred::IUGE => a >= b,
+        pred::IULT => a < b,
+        pred::IULE => a <= b,
+        pred::SGT => x > y,
+        pred::SGE => x >= y,
+        pred::SLT => x < y,
+        pred::SLE => x <= y,
+        _ => return None,
+    })
+}
 
 impl Module {
     /// Sends each way into a block that only joins values and asks straight to where its answer leads, where the answer is
@@ -281,19 +393,7 @@ impl Module {
     fn end_together(&mut self) {
         loop {
             let tree = self.dominator_tree();
-            let mut readers = vec![0u32; self.insts.len()];
-            for &b in &tree.order {
-                for &i in self.blocks[b].phis.iter().chain(&self.blocks[b].body) {
-                    for_each_operand(&self.insts[i as usize].op, |v| {
-                        if let V::Inst(v) = v {
-                            readers[v as usize] += 1;
-                        }
-                    });
-                }
-                if let Some(Term::CondBr(V::Inst(c), ..)) = self.blocks[b].term {
-                    readers[c as usize] += 1;
-                }
-            }
+            let readers = self.readers(&tree);
             let found = tree.order.iter().copied().find(|&b| {
                 let Some(Term::Br(to)) = self.blocks[b].term else { return false };
                 let ways = &tree.preds[b];
@@ -345,8 +445,104 @@ impl Module {
         }
     }
 
-    fn asked_again(&self) -> Vec<Asked> {
+    /// Whether one of these instructions reads a buffer the program can write, and whether one writes one. Group memory and
+    /// atomics do both. (A texture that is written is read at the lane's own pixel, for the channels that stay: what
+    /// another lane wrote there is not to be had without a wait, on the console as here.)
+    fn shares<'a>(&self, effects: &[Effect], all: impl IntoIterator<Item = &'a u32>) -> [bool; 2] {
+        let mut does = [false; 2];
+        for &i in all {
+            let [reads, writes] = match &self.insts[i as usize].op {
+                Op::Load(_) => [self.class(effects, i) != Effect::Pure, false],
+                Op::Store(..) | Op::AtomicRmw(..) | Op::CmpXchg(..) => [true; 2],
+                Op::Call(f, args) => {
+                    let name = self.short(*f);
+                    if name.starts_with("atomic") || name == "barrier" {
+                        [true; 2]
+                    } else if name.starts_with("bufferLoad.") || name.starts_with("rawBufferLoad.") {
+                        [!self.only_read(args[1]), false]
+                    } else {
+                        [false, name.starts_with("bufferStore.") || name.starts_with("rawBufferStore.")]
+                    }
+                }
+                _ => continue,
+            };
+            does = [does[0] | reads, does[1] | writes];
+        }
+        does
+    }
+
+    /// Whether the view is one the program can only read.
+    fn only_read(&self, handle: V) -> bool {
+        let Some([_, _, V::Const(k)]) = self.call_args(handle, "dx.op.annotateHandle") else { return false };
+        // (ResourceProperties: bit 12 of the first word is a view that can be written)
+        matches!(&self.consts[*k as usize].1, Const::Aggregate(w) if matches!(self.int_k(V::Const(w[0])), Some((_, k)) if k & 0x1000 == 0))
+    }
+
+    /// Whether what stands between the block above `b` and it reads what the sides of `b` may write, or the other way round.
+    fn mixes(&self, tree: &Tree, effects: &[Effect], b: usize) -> bool {
+        let (top, mut ahead, mut behind) = (tree.idom[b], HashSet::new(), HashSet::new());
+        let mut work = tree.preds[b].clone();
+        while let Some(x) = work.pop() {
+            if x != top && ahead.insert(x) {
+                work.extend(&tree.preds[x]);
+            }
+        }
+        work.extend(successors(self.blocks[b].term).iter());
+        while let Some(x) = work.pop() {
+            if x != b && Self::dominates(&tree.idom, b, x) && behind.insert(x) {
+                work.extend(successors(self.blocks[x].term).iter());
+            }
+        }
+        let of = |blocks: &HashSet<usize>| self.shares(effects, blocks.iter().flat_map(|&x| &self.blocks[x].body));
+        let ([r, w], [s, v]) = (of(&ahead), of(&behind));
+        w && s || r && v
+    }
+
+    /// How often each instruction is read.
+    fn readers(&self, tree: &Tree) -> Vec<u32> {
+        let mut readers = vec![0u32; self.insts.len()];
+        let mut read = |v: V| {
+            if let V::Inst(v) = v {
+                readers[v as usize] += 1;
+            }
+        };
+        for &b in &tree.order {
+            for &i in self.blocks[b].phis.iter().chain(&self.blocks[b].body) {
+                for_each_operand(&self.insts[i as usize].op, &mut read);
+            }
+            if let Some(Term::CondBr(c, ..)) = self.blocks[b].term {
+                read(c);
+            }
+        }
+        readers
+    }
+
+    /// What the block makes for others but the branch it ends in, if it makes anything by more than arithmetic: none, or
+    /// whether only the joins of `to`, straight behind it, read of it.
+    fn asks_alone(&self, effects: &[Effect], readers: &[u32], b: usize, to: Option<usize>) -> bool {
+        let mut here = HashMap::new();
+        let mut read = |v: V| *here.entry(v).or_insert(0u32) += 1;
+        for &i in &self.blocks[b].body {
+            if self.class(effects, i) != Effect::Pure {
+                return false;
+            }
+            for_each_operand(&self.insts[i as usize].op, &mut read);
+        }
+        if let Some(Term::CondBr(c, ..)) = self.blocks[b].term {
+            read(c);
+        }
+        for &p in to.iter().flat_map(|&to| &self.blocks[to].phis) {
+            if let Op::Phi(all) = &self.insts[p as usize].op {
+                all.iter().filter(|w| w.1 == b).for_each(|w| read(w.0));
+            }
+        }
+        self.blocks[b].body.iter().all(|&i| here.get(&V::Inst(i)).copied().unwrap_or(0) == readers[i as usize])
+    }
+
+    fn asked_again(&self) -> Vec<Again> {
+        let effects = self.effects();
         let tree = self.dominator_tree();
+        let readers = self.readers(&tree);
         let meets = self.meeting(&tree);
         let mut at = vec![NONE; self.blocks.len()];
         for (n, &b) in tree.order.iter().enumerate() {
@@ -357,7 +553,7 @@ impl Module {
             let Some(Term::CondBr(c, yes, no)) = self.blocks[b].term else { continue };
             let ways = &tree.preds[b];
             // (a loop's header is asked again on each turn)
-            if b == 0 || !self.blocks[b].body.is_empty() || yes == no || yes == b || no == b || ways.len() < 2
+            if b == 0 || yes == no || yes == b || no == b || ways.len() < 2
                 || ways.iter().any(|&p| at[p] >= at[b])
                 || (1..ways.len()).any(|n| ways[..n].contains(&ways[n]))
             {
@@ -365,14 +561,15 @@ impl Module {
             }
             let ways: Vec<_> = ways.iter().map(|&p| (p, self.answer(&tree, p, b, c))).collect();
             let has = |x: Option<bool>| ways.iter().any(|w| w.1 == x);
-            let nested = match (has(Some(true)), has(Some(false)), has(None)) {
-                (true, true, false) => true,
-                (true, false, true) => meets[b] == yes,
-                (false, true, true) => meets[b] == no,
-                _ => false,
+            // (those who still come to the block go on from it as they did, so what it makes may be read there)
+            let (nested, rest) = match (has(Some(true)), has(Some(false)), has(None)) {
+                (true, true, false) => (true, None),
+                (true, false, true) => (meets[b] == yes || self.is_end(yes), Some(no)),
+                (false, true, true) => (meets[b] == no || self.is_end(no), Some(yes)),
+                _ => (false, None),
             };
-            if nested {
-                found.push(Asked { block: b, ways });
+            if nested && self.asks_alone(&effects, &readers, b, rest) && !self.mixes(&tree, &effects, b) {
+                found.push(Again { block: b, ways });
             }
         }
         found
@@ -398,14 +595,6 @@ impl Module {
     fn answer(&self, tree: &Tree, from: usize, to: usize, c: V) -> Option<bool> {
         if let Some((_, k)) = self.int_k(c) {
             return Some(k != 0);
-        }
-        // (the block may join the answers themselves)
-        if let V::Inst(i) = c
-            && self.blocks[to].phis.contains(&i)
-            && let Op::Phi(all) = &self.insts[i as usize].op
-        {
-            let v = all.iter().find(|w| w.1 == from)?.0;
-            return if v == c { None } else { self.answer(tree, from, to, v) };
         }
         let mut known = HashMap::new();
         let mut learn = |b: usize, to: usize| {
@@ -434,10 +623,21 @@ impl Module {
             }
             b = tree.idom[b];
         }
-        self.holds(&known, c, 8)
+        self.holds(&known, c, [from, to], 8)
     }
 
-    fn holds(&self, known: &HashMap<u32, bool>, c: V, deep: u32) -> Option<bool> {
+    /// The bits of a whole number that `v` is on the way from `from` to `to`, which may join it.
+    fn number_from(&self, v: V, from: usize, to: usize) -> Option<(u32, u64)> {
+        if let V::Inst(i) = v
+            && self.blocks[to].phis.contains(&i)
+            && let Op::Phi(all) = &self.insts[i as usize].op
+        {
+            return self.int_k(all.iter().find(|w| w.1 == from)?.0);
+        }
+        self.int_k(v)
+    }
+
+    fn holds(&self, known: &HashMap<u32, bool>, c: V, [from, to]: [usize; 2], deep: u32) -> Option<bool> {
         let V::Inst(i) = c else { return self.int_k(c).map(|k| k.1 != 0) };
         if let Some(&x) = known.get(&i) {
             return Some(x);
@@ -445,7 +645,18 @@ impl Module {
         if deep == 0 {
             return None;
         }
-        let of = |v| self.holds(known, v, deep - 1);
+        let of = |v| self.holds(known, v, [from, to], deep - 1);
+        // (the block may join the answers themselves, or numbers that stand for them)
+        if self.blocks[to].phis.contains(&i)
+            && let Op::Phi(all) = &self.insts[i as usize].op
+        {
+            return of(all.iter().find(|w| w.1 == from)?.0);
+        }
+        if let Op::Cmp(p, a, b) = self.insts[i as usize].op
+            && let (Some(a), Some(b)) = (self.number_from(a, from, to), self.number_from(b, from, to))
+        {
+            return compare(p, a, b);
+        }
         if let Some(x) = self.bool_not(c) {
             return of(x).map(|x| !x);
         }
@@ -464,7 +675,7 @@ impl Module {
         }
     }
 
-    fn send_on(&mut self, asked: &Asked, yes: usize, no: usize) {
+    fn send_on(&mut self, asked: &Again, yes: usize, no: usize) {
         let b = asked.block;
         let joined = std::mem::take(&mut self.blocks[b].phis);
         let mut made = Vec::new();
@@ -519,6 +730,7 @@ impl Module {
             }
         }
         if !stays {
+            self.blocks[b].body.clear();
             for to in [yes, no] {
                 for n in 0..self.blocks[to].phis.len() {
                     let p = self.blocks[to].phis[n];
@@ -618,6 +830,61 @@ impl Module {
         v
     }
 
+    /// An instruction without the values it takes.
+    fn form(&self, i: u32) -> u64 {
+        let inst = &self.insts[i as usize];
+        let mut h = FxHasher::default();
+        let (kind, more) = match &inst.op {
+            Op::Bin(o, ..) => (1, *o as u64),
+            Op::Cast(c, _) => (2, *c as u64),
+            Op::Cmp(p, ..) => (3, u64::from(*p)),
+            Op::Select(..) => (4, 0),
+            Op::Extract(_, n) => (5, u64::from(*n)),
+            Op::Call(f, _) => (6, u64::from(*f)),
+            Op::Phi(all) => (7, all.len() as u64),
+            Op::Gep(..) => (8, 0),
+            Op::Load(_) => (9, 0),
+            Op::Store(..) => (10, 0),
+            Op::AtomicRmw(o, ..) => (11, *o as u64),
+            Op::CmpXchg(..) => (12, 0),
+        };
+        for x in [u64::from(inst.ty.0), kind, more] {
+            h.add(x);
+        }
+        let commutes = self.commutes(i);
+        let mut constants = 0u64;
+        for_each_operand(&inst.op, |v| {
+            let x = match v {
+                V::Const(c) => 2 + u64::from(c),
+                V::Global(g) => 1 << 40 | u64::from(g),
+                V::Func(f) => 1 << 41 | u64::from(f),
+                V::Inst(_) => 1,
+            };
+            if commutes { constants = constants.wrapping_add(x.wrapping_mul(x)) } else { h.add(x) }
+        });
+        h.add(constants);
+        h.finish()
+    }
+
+    /// Whether it gives the same bits with its two operands exchanged: whole numbers alone (of two values that are no
+    /// numbers a card hands on one or the other).
+    fn commutes(&self, i: u32) -> bool {
+        let whole = |v: V| matches!(self.types[self.type_of(v).0 as usize], TypeDef::Int(_));
+        match &self.insts[i as usize].op {
+            Op::Bin(Bin::Add | Bin::Mul | Bin::And | Bin::Or | Bin::Xor, a, _) => whole(*a),
+            Op::Cmp(pred::EQ | pred::NE, ..) => true,
+            _ => false,
+        }
+    }
+
+    /// The value itself where `v` is the first lane's of one that is the same in all lanes that run there.
+    fn first_lane_of(&self, g: &Ground, v: V) -> Option<V> {
+        let V::Inst(i) = v else { return None };
+        let Op::Call(f, args) = &self.insts[i as usize].op else { return None };
+        let same = self.short(*f).starts_with("waveReadLaneFirst.") && !g.uniform.varies_at(args[1], g.home[i as usize][0]);
+        same.then(|| args[1])
+    }
+
     fn short(&self, f: u32) -> &str {
         let name = &self.funcs[f as usize].name;
         name.strip_prefix("dx.op.").unwrap_or(name)
@@ -659,6 +926,8 @@ impl Module {
             return (None, Need::Above);
         }
         match self.class(&g.effects, u) {
+            // (the lane's own number, whoever runs with it)
+            _ if name == "waveGetLaneIndex" || name == "waveGetLaneCount" => (None, Need::Any),
             Effect::Writes if !STORES.iter().any(|s| name.starts_with(s)) => {
                 let why = match name.split('.').next().unwrap_or(name) {
                     "discard" => "discard",
@@ -673,6 +942,7 @@ impl Module {
                 let same = name.starts_with("waveReadLaneFirst") && !g.uniform.varies_at(args[1], at);
                 ((!same).then_some("wave"), Need::Equal)
             }
+            Effect::Reads if self.shares(&g.effects, [&u])[0] => (Some("written memory"), Need::Any),
             _ if name == "createHandleFromHeap" => {
                 let marked = self.int_value(args[3]).is_some_and(|x| x != 0);
                 let varies = g.uniform.varies_at(args[1], g.home[u as usize][0]);
@@ -693,10 +963,26 @@ impl Module {
         mut why: Option<&mut BTreeSet<&'static str>>,
     ) -> Option<Vec<(usize, (V, V), Need)>> {
         let (x, y) = (&self.insts[u as usize], &self.insts[v as usize]);
-        if x.ty != y.ty || x.flags != y.flags {
+        if x.ty != y.ty || x.flags != y.flags || self.fast.scoped(u) != self.fast.scoped(v) {
             return None;
         }
         let any = |of: &[(V, V)]| Some(of.iter().enumerate().map(|(n, &p)| (n, p, Need::Any)).collect());
+        // Two operands that may be exchanged: as they go together.
+        let two = |a: V, b: V, c: V, d: V| {
+            let like = |x: V, y: V| match (x, y) {
+                _ if x == y => 5,
+                (V::Inst(x), V::Inst(y)) => {
+                    let (x, y) = (g.shape[x as usize], g.shape[y as usize]);
+                    (0..4).take_while(|&k| x[k] == y[k]).count()
+                }
+                _ => 0,
+            };
+            if self.commutes(u) && like(a, d) + like(b, c) > like(a, c) + like(b, d) {
+                any(&[(a, d), (b, c)])
+            } else {
+                any(&[(a, c), (b, d)])
+            }
+        };
         let mut stop = |what: &'static str| match &mut why {
             Some(why) => {
                 why.insert(what);
@@ -705,8 +991,8 @@ impl Module {
             None => true,
         };
         match (&x.op, &y.op) {
-            (Op::Bin(o, a, b), Op::Bin(q, c, d)) if o == q => any(&[(*a, *c), (*b, *d)]),
-            (Op::Cmp(o, a, b), Op::Cmp(q, c, d)) if o == q => any(&[(*a, *c), (*b, *d)]),
+            (Op::Bin(o, a, b), Op::Bin(q, c, d)) if o == q => two(*a, *b, *c, *d),
+            (Op::Cmp(o, a, b), Op::Cmp(q, c, d)) if o == q && self.type_of(*a) == self.type_of(*c) => two(*a, *b, *c, *d),
             (Op::Cast(o, a), Op::Cast(q, c)) if o == q && self.type_of(*a) == self.type_of(*c) => any(&[(*a, *c)]),
             (Op::Select(a, b, c), Op::Select(d, e, f)) => any(&[(*a, *d), (*b, *e), (*c, *f)]),
             (Op::Extract(a, n), Op::Extract(c, k)) if n == k => any(&[(*a, *c)]),
@@ -772,7 +1058,12 @@ impl Module {
         let mut exits = BTreeSet::new();
         let mut work = vec![(a, b)];
         while let Some((x, y)) = work.pop() {
-            let ways = match (self.blocks[x].term, self.blocks[y].term) {
+            // (to go to an end of the program is to end it)
+            let [p, q] = [x, y].map(|b| match self.blocks[b].term {
+                Some(Term::Br(s)) if self.is_end(s) => Some(Term::Ret),
+                term => term,
+            });
+            let ways = match (p, q) {
                 (Some(Term::Br(s)), Some(Term::Br(t))) => vec![(s, t)],
                 (Some(Term::CondBr(_, s, r)), Some(Term::CondBr(_, t, q))) => vec![(s, t), (r, q)],
                 (Some(Term::Ret), Some(Term::Ret)) => vec![],
@@ -793,6 +1084,8 @@ impl Module {
                     (false, false) if s == t => {
                         exits.insert(s);
                     }
+                    // (an end of the program is as good as another)
+                    (false, false) if self.is_end(s) && self.is_end(t) => {}
                     _ => return None,
                 }
             }
@@ -816,16 +1109,16 @@ impl Module {
             once: 0,
             reads: 0,
             joins: 0,
+            again: 0,
         };
         let mut known = HashMap::<(V, V), usize>::new();
         let mut twin = HashMap::<u32, u32>::new();
         let mut todo = Vec::new();
-        let inside = |root: usize, v: V| matches!(v, V::Inst(i) if g.home[i as usize][0] != root && g.above(root, g.home[i as usize][0]));
         let mut node = |out: &mut Twins, todo: &mut Vec<usize>, u: V, v: V| {
             *known.entry((u, v)).or_insert_with(|| {
-                let joins = u != v && self.type_of(u) == self.type_of(v) && self.is_number(u) && !inside(a, u) && !inside(b, v);
+                let joins = u != v && self.type_of(u) == self.type_of(v) && self.is_number(u) && self.risen(g, a, u).is_some() && self.risen(g, b, v).is_some();
                 let state = if u == v { State::Same } else { State::Once };
-                out.nodes.push(Node { pair: (u, v), state, equal: true, joins, needs: Vec::new() });
+                out.nodes.push(Node { pair: (u, v), state, equal: true, joins, through: None, needs: Vec::new() });
                 todo.push(out.nodes.len() - 1);
                 out.nodes.len() - 1
             })
@@ -862,6 +1155,16 @@ impl Module {
         let ways = std::mem::take(&mut out.to);
         while let Some(n) = todo.pop() {
             let Node { pair: (u, v), state: State::Once, .. } = out.nodes[n] else { continue };
+            // What the first lane is asked for though all have it is what they have.
+            let (p, q) = (self.first_lane_of(g, u), self.first_lane_of(g, v));
+            if p.is_some() || q.is_some() {
+                let of = node(&mut out, &mut todo, p.unwrap_or(u), q.unwrap_or(v));
+                out.nodes[n].through = Some(of);
+                if p.is_none() || q.is_none() {
+                    self.apart(&mut out.nodes[n]);
+                    continue;
+                }
+            }
             let pairs = match (u, v) {
                 (V::Inst(u), V::Inst(v)) => {
                     let ([x, at], [y, to]) = (g.home[u as usize], g.home[v as usize]);
@@ -886,7 +1189,7 @@ impl Module {
         // Until nothing more falls.
         loop {
             self.fall(&mut out);
-            let bad = |n: usize| out.nodes[n].state == State::Apart;
+            let bad = |n: usize| out.nodes[out.at(n)].state == State::Apart;
             if out.asked.values().chain(out.left.values()).any(|&n| bad(n))
                 || writes.iter().any(|&(x, n)| x != a && out.nodes[n].state != State::Once)
             {
@@ -896,6 +1199,7 @@ impl Module {
             let mut work: Vec<usize> = out.asked.values().chain(out.left.values()).copied().collect();
             work.extend(writes.iter().filter(|&&(_, n)| out.nodes[n].state == State::Once).map(|w| w.1));
             while let Some(n) = work.pop() {
+                let n = out.at(n);
                 if !std::mem::replace(&mut out.used[n], true) && out.nodes[n].state == State::Once {
                     work.extend(out.nodes[n].needs.iter().map(|k| k.1));
                 }
@@ -907,23 +1211,91 @@ impl Module {
             stuck.into_iter().for_each(|n| self.apart(&mut out.nodes[n]));
         }
 
-        let mut firsts = HashSet::new();
+        // A store that now waits for the lanes of both arms, where one of them reads what may be written ahead of it.
+        let kept = |side: usize| {
+            let of = out.nodes.iter().enumerate().filter(|&(n, node)| out.used[n] && node.state == State::Once);
+            of.filter_map(move |(_, node)| match [node.pair.0, node.pair.1][side] {
+                V::Inst(i) => Some(i),
+                _ => None,
+            })
+            .collect::<HashSet<u32>>()
+        };
+        let (first, second) = (kept(0), kept(1));
+        if self.shares(&g.effects, &first)[1] {
+            let arms = g.tree.order.iter().filter(|&&x| g.above(out.split, x) && x != out.split);
+            let stays = arms.flat_map(|&x| &self.blocks[x].body).filter(|i| !first.contains(i) && !second.contains(i));
+            if self.shares(&g.effects, stays)[0] {
+                if !lenient {
+                    return None;
+                }
+                out.why.insert("written memory");
+            }
+        }
+
+        let (mut firsts, mut again) = (HashSet::new(), HashSet::new());
         for (_, node) in out.nodes.iter().enumerate().filter(|&(n, _)| out.used[n]) {
             match (node.state, node.pair.0) {
                 (State::Once, V::Inst(u)) if firsts.insert(u) => {
                     out.once += 1;
                     out.reads += usize::from(self.class(&g.effects, u) == Effect::Reads);
                 }
-                (State::Join, _) => out.joins += 1,
+                (State::Join, _) => {
+                    out.joins += 1;
+                    for (root, v) in [(a, node.pair.0), (b, node.pair.1)] {
+                        again.extend(self.risen(g, root, v).into_iter().flatten().map(|i| (root, i)));
+                    }
+                }
                 _ => {}
             }
         }
         out.once += out.to.len() - 1;
+        out.again = again.len();
         Some(out)
     }
 
+    /// What has to be made again at the end of block `root` to have the value there, in order: nothing for one that is made
+    /// in it or above. None where it cannot be had: it may only be arithmetic on such values, and little of it.
+    fn risen(&self, g: &Ground, root: usize, v: V) -> Option<Vec<u32>> {
+        fn rise(m: &Module, g: &Ground, root: usize, v: V, out: &mut Vec<u32>) -> Option<()> {
+            let V::Inst(i) = v else { return Some(()) };
+            let at = g.home[i as usize][0];
+            if at == root || !g.above(root, at) || out.contains(&i) {
+                return Some(());
+            }
+            let op = &m.insts[i as usize].op;
+            let plain = match op {
+                // (a division by zero is not to be made where it was not)
+                Op::Bin(o, a, _) => !matches!(o, Bin::UDiv | Bin::URem | Bin::SDiv) || m.int_bits(m.type_of(*a)).is_none(),
+                Op::Cast(..) | Op::Cmp(..) | Op::Select(..) | Op::Extract(..) => true,
+                Op::Call(f, _) => ["unary", "binary", "tertiary", "dot", "legacyF", "isSpecialFloat"].iter().any(|n| m.short(*f).starts_with(n)),
+                _ => false,
+            };
+            if !plain || out.len() >= RISE {
+                return None;
+            }
+            let mut all = Vec::new();
+            for_each_operand(op, |v| all.push(v));
+            all.into_iter().try_for_each(|v| rise(m, g, root, v, out))?;
+            out.push(i);
+            (out.len() <= RISE).then_some(())
+        }
+        let mut out = Vec::new();
+        rise(self, g, root, v, &mut out)?;
+        Some(out)
+    }
+
+    /// Whether the block only ends the program.
+    fn is_end(&self, b: usize) -> bool {
+        let block = &self.blocks[b];
+        block.phis.is_empty() && block.body.is_empty() && matches!(block.term, Some(Term::Ret))
+    }
+
     fn apart(&self, n: &mut Node) {
-        n.state = if n.joins { State::Join } else { State::Apart };
+        n.state = match n.through {
+            Some(_) => State::Through,
+            None if n.joins => State::Join,
+            None => State::Apart,
+        };
         n.equal = false;
     }
 
@@ -935,7 +1307,7 @@ impl Module {
                 if out.nodes[n].state != State::Once {
                     continue;
                 }
-                let kid = |k: usize| &out.nodes[k];
+                let kid = |k: usize| &out.nodes[out.at(k)];
                 let has = out.nodes[n].needs.iter().all(|&(_, k, need)| match need {
                     Need::Any => kid(k).state != State::Apart,
                     Need::Equal => kid(k).equal,
@@ -971,6 +1343,13 @@ impl Module {
                     (State::Once, Some(i)) if g.home[i as usize][0] == root => moved.entry(i).or_default().push(n),
                     (State::Join, Some(i)) => {
                         held.insert(i);
+                        for i in self.risen(g, root, V::Inst(i)).into_iter().flatten() {
+                            for_each_operand(&self.insts[i as usize].op, |v| {
+                                if let V::Inst(v) = v {
+                                    held.insert(v);
+                                }
+                            });
+                        }
                     }
                     _ => {}
                 }
@@ -984,7 +1363,9 @@ impl Module {
                     read |= class != Effect::Pure;
                     continue;
                 };
-                let stays = |&r: &u32| g.home[r as usize][0] == root && g.home[r as usize][1] > 0 && !moved.contains_key(&r);
+                let here = |r: u32| g.home[r as usize][0] == root && g.home[r as usize][1] > 0 && !moved.contains_key(&r);
+                // (a first lane's value nothing here reads goes: behind the arms its reader takes the value itself)
+                let stays = |&r: &u32| here(r) && !(self.first_lane_of(g, V::Inst(r)).is_some() && !g.readers[r as usize].iter().any(|&q| here(q)));
                 let past = match class {
                     Effect::Writes => read || store,
                     Effect::Pure => false,
@@ -1000,8 +1381,9 @@ impl Module {
 
     /// Writes each piece that stands in both arms of a branch once. How many there were.
     pub(in crate::emit) fn write_arms_once(&mut self, passes: u32) -> usize {
+        MADE[0].fetch_add(1, Ordering::Relaxed);
         // (neither of these two kinds of marks goes with an instruction that moves)
-        if self.blocks.is_empty() || self.fast_fp || !self.whole_quad.is_empty() {
+        if passes & NEW == 0 || self.blocks.is_empty() || self.fast_fp || !self.whole_quad.is_empty() {
             return 0;
         }
         let mut new = self.clone();
@@ -1017,6 +1399,8 @@ impl Module {
         if done > 0 {
             new.tidy_joins(passes);
             *self = new;
+            MADE[1].fetch_add(1, Ordering::Relaxed);
+            MADE[2].fetch_add(done as u64, Ordering::Relaxed);
         }
         done
     }
@@ -1120,8 +1504,14 @@ impl Module {
 
         // What the two are not given alike.
         let mut values: Vec<V> = Vec::with_capacity(t.nodes.len());
+        let mut risen = HashMap::<(usize, u32), V>::new();
         for (n, node) in t.nodes.iter().enumerate() {
-            let (u, v) = node.pair;
+            let (mut u, mut v) = node.pair;
+            if t.used[n] && node.state == State::Join {
+                u = self.raise(&g, t.a, u, &mut risen);
+                v = self.raise(&g, t.b, v, &mut risen);
+            }
+            // (of one that is handed on, what it is handed on from is looked up below)
             values.push(if t.used[n] && node.state == State::Join {
                 let ty = self.type_of(u);
                 let (new, none) = (self.phi(meet, ty), self.undef(ty));
@@ -1131,6 +1521,8 @@ impl Module {
                 u
             });
         }
+
+        let values: Vec<V> = (0..t.nodes.len()).map(|n| values[t.at(n)]).collect();
 
         // The first piece is kept, from `begin` on.
         let inst = |v: V| match v {
@@ -1157,11 +1549,15 @@ impl Module {
             }
         }
         let first = std::mem::take(&mut self.blocks[t.a].body);
-        let (moved, stays) = first.into_iter().partition(|i| kept.contains_key(i));
+        let (moved, mut stays): (Vec<u32>, Vec<u32>) = first.into_iter().partition(|i| kept.contains_key(i));
+        let of = |m: &Self, i: u32, out: &dyn Fn(u32) -> bool| matches!(m.first_lane_of(&g, V::Inst(i)), Some(V::Inst(v)) if out(v));
+        stays.retain(|&i| !of(self, i, &|v| kept.contains_key(&v)));
         self.blocks[t.a].body = stays;
         self.blocks[begin].body = moved;
         self.blocks[begin].term = self.blocks[t.a].term;
-        self.blocks[t.b].body.retain(|i| !gone.contains(i));
+        let mut second = std::mem::take(&mut self.blocks[t.b].body);
+        second.retain(|&i| !gone.contains(&i) && !of(self, i, &|v| gone.contains(&v)));
+        self.blocks[t.b].body = second;
         for (&x, &y) in &t.to {
             let at = if x == t.a { begin } else { x };
             if let (Some(&n), Some(Term::CondBr(c, ..))) = (t.asked.get(&x), &mut self.blocks[at].term) {
@@ -1192,15 +1588,39 @@ impl Module {
         }
     }
 
+    /// The value at the end of block `root`, made again there if it is made further down ([`Self::risen`]).
+    fn raise(&mut self, g: &Ground, root: usize, v: V, risen: &mut HashMap<(usize, u32), V>) -> V {
+        let mut value = v;
+        for i in self.risen(g, root, v).expect("found to rise") {
+            value = match risen.get(&(root, i)) {
+                Some(&v) => v,
+                None => {
+                    let mut inst = self.insts[i as usize].clone();
+                    map_operands(&mut inst.op, |v| {
+                        if let V::Inst(x) = *v
+                            && let Some(&new) = risen.get(&(root, x))
+                        {
+                            *v = new;
+                        }
+                    });
+                    self.insts.push(inst);
+                    let new = self.insts.len() as u32 - 1;
+                    self.blocks[root].body.push(new);
+                    risen.insert((root, i), V::Inst(new));
+                    V::Inst(new)
+                }
+            };
+        }
+        value
+    }
+
     /// How a lane can come from the branch to behind the twins.
     fn ways_past(&self, g: &Ground, t: &Twins) -> Ways {
         let mut seen = HashSet::from([t.split]);
         let mut work = vec![t.split];
         let mut ways = Ways::Both;
         while let Some(b) = work.pop() {
-            if matches!(self.blocks[b].term, Some(Term::Ret)) {
-                return Ways::Apart;
-            }
+            // (a lane that ends there comes to nothing behind it either way)
             for &s in successors(self.blocks[b].term).iter() {
                 if s == t.a || s == t.b {
                     continue;

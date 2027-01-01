@@ -17,6 +17,7 @@ This list has what BUNT added on top of Jaxe. Every project in the first table i
 | hustler-amd-steady | kratos78230 | Changed entries of the card's table (off), used part of buffers (off) | Ray tracing heaps made ahead (off) |
 | LNX-xsp | its authors, Linox IDK | How a stack is read in a freeze, two game guards | Placed rows without waiting, the water's edges among the render targets that get memory of their own |
 | GimzzyLarp | gimzzy, Ibn-batutta, crsN | Wait for the window culling pipeline, game guards | |
+| EngineHook | its authors | | Pieces that stand in both arms of a branch written once (off) |
 | larp-more-better | its authors, LMB, geanpn | Tile balance, two game guards, how far the game looks while aiming (off) | |
 | Suspect | DKSuspect | Every page of constants, object list | |
 | Vodka Continued | switchboy, BigBungus1234 | Wait for a job context | |

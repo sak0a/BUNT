@@ -40,6 +40,28 @@ $env:JAXE_TEST_SHADER_CACHE = '<cache>\created-shaders.bin'; $env:JAXE_TEST_MESH
 cargo test -p jaxe-shader --lib the_titles_mesh_programs -- --ignored --nocapture --test-threads=1
 ```
 
+## Pieces that stand in both arms of a branch
+
+`JAXE_ARMS_ONCE=1`, off by default, for every card. Where the game's code says "if this or that, then", the console's compiler wrote what follows again for each way to it. Where the lanes of a wave go both ways, the card runs the piece twice, one half of the lanes after the other. With the switch such a piece stands once, behind the arms. What the two were not given alike comes in by a join. Before that, each `else` is put beside its `if` instead of behind it, and a loop is left at once where it was left by way of its end.
+
+- The same operations run on the same values in the same order for each lane. What other lanes can see stays in its arm: barriers, group memory, atomics, buffers that are written and read, `discard`, and reads whose level comes from the neighbouring pixels.
+- A hash, or several with commas between (eight digits or more), takes those programs alone: `JAXE_ARMS_ONCE=776d835d,87df9971`. Only the programs it is on for get another key, **so only their shaders are prepared again**. Without the switch every key stays as it was. A program without such a piece stays as it is.
+- The log names each program that had some (`JAXE_ARMS_ONCE:`).
+
+**Whether it is faster is not measured.** What the game's own programs have of such pieces is counted in under two minutes, without the game or the card:
+
+```powershell
+.\tools\lap\shader-rules\run.ps1
+```
+
+Both forms of each such program, for the Radeon GPU Analyzer, and whether they are valid DXIL:
+
+```powershell
+$env:JAXE_TEST_SHADER_CACHE = '<cache>\pipelines\created-shaders.bin'; $env:JAXE_TEST_ARMS_ONCE_OUT = '<folder>'
+$env:JAXE_SHADER_OPT = '16716287'; $env:JAXE_UNIFORM_LOADS = '1'; $env:JAXE_JOIN_EDGES = '1'
+cargo test --release -p jaxe-shader --lib the_titles_programs_are_valid -- --ignored --nocapture
+```
+
 ## Device checks
 
 Run these in a fresh PowerShell session with GPU capture and tracing off. The first test verifies fence advancement when every list is omitted, then checks a real barrier and list reset. The second compares cached and direct D3D12 placements. The last times synchronous submissions with 192 empty lists and one barrier. It includes a fence wait. The timings apply only to these operations.

@@ -191,15 +191,43 @@ const DORMANT: &[Dormant] = &[
         now: "        \"JAXE_TEST_MESH_ONCE_OUT\",\n        \"JAXE_TEST_SHADER_CACHE\",\n",
         before: "",
     },
-    // The search for pieces that stand in two arms (`emit/bitcode/opt/arms.rs`), so far in tests alone.
+    // `JAXE_ARMS_ONCE` (`emit/bitcode/opt/arms.rs`, which is in the key of the programs it is on for).
     Dormant {
         path: "emit/bitcode/opt.rs",
-        now: "#[cfg(test)]\nmod arms;\n",
+        now: "pub(in crate::emit) mod arms;\n",
+        before: "",
+    },
+    Dormant {
+        path: "emit/mod.rs",
+        now: "pub use bitcode::opt::arms::made as arms_made;\n",
         before: "",
     },
     Dormant {
         path: "emit/shader.rs",
-        now: "            #[cfg(test)]\n            self.m.count_rules(self.wave_size);\n",
+        now: "            // `JAXE_ARMS_ONCE` (`bitcode/opt/arms.rs`).
+            if super::bitcode::opt::arms::on(super::by_hash::current_hash()) && !super::split_joins() {
+                self.m.write_arms_once(passes);
+            }
+            #[cfg(test)]
+            self.m.count_rules(self.wave_size);\n",
+        before: "",
+    },
+    Dormant {
+        path: "emit/by_hash.rs",
+        now: "    if super::bitcode::opt::arms::on(h) {
+        f.0.update(include_bytes!(\"bitcode/opt/arms.rs\"));
+        any = true;
+    }\n",
+        before: "",
+    },
+    Dormant {
+        path: "lib.rs",
+        now: "        \"JAXE_ARMS_ONCE\",\n",
+        before: "",
+    },
+    Dormant {
+        path: "lib.rs",
+        now: "        \"JAXE_TEST_ARMS_ONCE_OUT\",\n",
         before: "",
     },
     // (The call that takes these lines out, for the emulated cards.)
@@ -333,7 +361,7 @@ mod tests {
             }
             let cut: usize = lines.iter().map(|d| d.now.len() - d.before.len()).sum();
             assert_eq!(taken.len() + cut, text.len(), "{path}");
-            assert!(["mesh_once", "mesh_counts;", "mesh_asked", "JAXE_MESH_ONCE"].iter().all(|w| !taken.contains(w)), "{path}");
+            assert!(["mesh_once", "mesh_counts;", "mesh_asked", "JAXE_MESH_ONCE", "arms::", "mod arms", "JAXE_ARMS_ONCE"].iter().all(|w| !taken.contains(w)), "{path}");
         }
         assert!(DORMANT.iter().all(|d| crate::OWN_SOURCES.iter().any(|(p, _)| *p == d.path)));
         assert_eq!(awake("emit/lower.rs", "a later edit"), "a later edit");
@@ -427,7 +455,7 @@ mod every_translator_file {
             || f == "emit/bitcode/opt/road.rs"
             || f.starts_with("emit/bitcode/mesh_once") // in the key of the mesh programs, while it is on
             || f == "emit/bitcode/mesh_counts.rs" // the same
-            || f.starts_with("emit/bitcode/opt/arms") // in tests alone
+            || f.starts_with("emit/bitcode/opt/arms") // in the key of the programs it is on for
             || matches!(f, "emit/mesh_emu.rs" | "emit/bary.rs"); // Emulation-only inputs in sources()
         let missing: Vec<_> = files
             .iter()

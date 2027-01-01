@@ -320,6 +320,7 @@ pub(crate) fn host_shader(container: &[u8]) -> Result<HostShader, String> {
         if shader.stage == HwStage::Ms {
             tell_mesh_outputs(c);
         }
+        tell_arms(c);
         if let Some(sdk) = sdk && shader.stage == HwStage::Cs {
             match sdk.optimize(&shader.dxil) {
                 Ok(bytes) => shader.dxil = bytes,
@@ -344,6 +345,17 @@ fn tell_mesh_outputs(container: &[u8]) {
         tracing::info!(once, left, own_counts, program, "JAXE_MESH_ONCE: this mesh program stays as it was");
     } else if once.is_power_of_two() || once % 100 == 0 {
         tracing::info!(once, left, own_counts, "JAXE_MESH_ONCE: mesh programs that write each output once");
+    }
+}
+
+/// With `JAXE_ARMS_ONCE`: each program translated in this run that had pieces in two arms, now written once, up to the
+/// hundredth, and the count of all now and then.
+fn tell_arms(container: &[u8]) {
+    static TOLD: AtomicU64 = AtomicU64::new(0);
+    let [looked_at, programs, pieces] = jaxe_shader::emit::arms_made();
+    if TOLD.fetch_max(programs, Ordering::Relaxed) < programs && (programs <= 100 || programs % 100 == 0) {
+        let program = &blake3::hash(container).to_hex()[..16];
+        tracing::info!(looked_at, programs, pieces, program, "JAXE_ARMS_ONCE: this program had pieces in both arms of a branch");
     }
 }
 

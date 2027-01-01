@@ -1171,6 +1171,10 @@ pub fn rules_for(container: &[u8]) -> [u8; 32] {
         });
         any = true;
     }
+    if super::bitcode::opt::arms::on(h) {
+        f.0.update(include_bytes!("bitcode/opt/arms.rs"));
+        any = true;
+    }
     // the lowering lists
     any |= feed_lowering(&mut f, lowering_of(h));
     if ped_skinning(h, super::shader_opt) {

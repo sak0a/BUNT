@@ -1076,6 +1076,10 @@ impl Shader {
                     self.m.tidy_joins(passes);
                 }
             }
+            // `JAXE_ARMS_ONCE` (`bitcode/opt/arms.rs`).
+            if super::bitcode::opt::arms::on(super::by_hash::current_hash()) && !super::split_joins() {
+                self.m.write_arms_once(passes);
+            }
             #[cfg(test)]
             self.m.count_rules(self.wave_size);
             let used = if passes & super::bitcode::opt::NEW != 0 {

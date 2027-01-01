@@ -204,6 +204,7 @@ mod switches_tests {
     /// ([`crate::emit::rules_for`] digests the rule values they pick).
     const KEYED_PER_PROGRAM: &[&str] = &[
         "JAXE_AMD_LOD_FIX",
+        "JAXE_ARMS_ONCE",
         "JAXE_BLOOM_PRECISION",
         "JAXE_CUBE_ARRAYS",
         "JAXE_FOG_FIX",
@@ -238,6 +239,7 @@ mod switches_tests {
         "JAXE_D3D12_DEBUG",
         "JAXE_DXIL",
         "JAXE_KEY_SOURCES_DUMP",
+        "JAXE_TEST_ARMS_ONCE_OUT",
         "JAXE_TEST_CONTAINERS",
         "JAXE_TEST_GRAPHS",
         "JAXE_TEST_MESH_ONCE_OUT",

@@ -116,6 +116,7 @@ pub use mesh_emu::{INDIRECT_SLOT_MAP_FLAG, MeshEmu, MeshOutput, mesh_position_gu
 pub use shader::MESH_EMU_SPACE;
 pub use lower::reused_inputs;
 pub use bitcode::mesh_once::{made as mesh_outputs_made, on as mesh_outputs_once};
+pub use bitcode::opt::arms::made as arms_made;
 pub mod optics;
 mod made;
 mod own_bits;

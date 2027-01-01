@@ -50,8 +50,7 @@
 //! Which passes run is `emit::shader_opt()` (`JAXE_SHADER_OPT`), part of
 //! the translation and so of the shader cache's key.
 
-#[cfg(test)]
-mod arms;
+pub(in crate::emit) mod arms;
 mod ped_search;
 mod place;
 mod road;
