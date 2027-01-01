@@ -67,14 +67,15 @@ fn offer_shaders(
     let hardware = ctx.machine.for_rules(settings);
     let engine = select_engine(&ctx.install, &hardware, settings, Run::Play);
     let store = driver::store(&hardware, ctx.install.local(), &engine);
-    let gone = driver::is_gone(settings.get("ShaderDriverSeen"), &store);
+    let before = settings.get("ShaderDriverSeen");
+    let gone = driver::is_gone(before, &store);
     let other = !settings.is("ShaderOptSeen", &now);
     let mut seen = vec![];
     if other {
         seen.push(("ShaderOptSeen", now));
     }
-    if !store.is_empty() && settings.get("ShaderDriverSeen") != store {
-        seen.push(("ShaderDriverSeen", store));
+    if !store.is_empty() && before != store {
+        seen.push(("ShaderDriverSeen", driver::noted(before, &store)));
     }
     if seen.is_empty() {
         return Ok(());
@@ -163,6 +164,30 @@ mod tests {
         assert_eq!(stopped("play-closing", Jobs::close), "cancelled");
     }
 
+    /// The launcher's own GPU check can name another card than Windows does first, and a Play can come before it or
+    /// behind it. That is no driver update, and each Play of such a PC asked.
+    #[test]
+    fn another_card_is_no_new_driver() {
+        let test = testing::ctx("play-two-cards");
+        test.file("local/jaxe/cache/pipelines/blobs/ab/cd", "");
+        let asked = |gpu: &str, driver: &str| {
+            test.machine.set(Hardware {
+                gpu: gpu.into(),
+                driver: driver.into(),
+                ..Hardware::default()
+            });
+            let ui = Script::answering(&[Some(1)]);
+            offer_shaders(&test.ctx, &ui, &test.settings(), |_, _, _| Ok(())).unwrap();
+            ui.told().contains(&text!("msg.driverOffer").english())
+        };
+        for _ in 0..2 {
+            assert!(!asked("GeForce RTX 3060", "15.1"));
+            assert!(!asked("Radeon RX 9070 XT", "21.1"));
+        }
+        // The control: the same card with another driver.
+        assert!(asked("Radeon RX 9070 XT", "21.2"));
+    }
+
     /// Asked once for each driver. The first one seen is no change, and neither is the next Play after a no.
     #[test]
     fn a_new_driver_is_asked_about_once_and_has_every_shader_made_again() {
@@ -190,10 +215,10 @@ mod tests {
         assert_eq!(play("1.1", &[Some(1)]), (vec![driver.clone()], None));
         assert_eq!(play("1.1", &[]), (vec![], None));
         assert_eq!(play("1.2", &[Some(0)]), (vec![driver.clone()], Some(true)));
-        assert_eq!(test.settings().get("ShaderDriverSeen"), "1.2|");
+        assert_eq!(test.settings().get("ShaderDriverSeen"), "1.2||");
         // Windows did not say which driver it is: nothing is asked, and nothing forgotten.
         assert_eq!(play("", &[]), (vec![], None));
-        assert_eq!(test.settings().get("ShaderDriverSeen"), "1.2|");
+        assert_eq!(test.settings().get("ShaderDriverSeen"), "1.2||");
         // The control: other settings alone pass over what is there.
         test.change(&[("ShaderOptSeen", "other")]).unwrap();
         assert_eq!(play("1.2", &[Some(0)]), (vec![shader], Some(false)));

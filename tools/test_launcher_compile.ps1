@@ -186,20 +186,31 @@ try {
         $store = [IO.Directory]::CreateDirectory((Join-Path (Join-Path $Root 'AMD') 'DxcCache')).FullName
         [IO.File]::WriteAllText((Join-Path $store '1234abcd.0.parc'), 'another program')
         $card = @{ DriverVersion='32.0.1'; IsAMD=$true }
-        if ((Get-DriverStore $card 'C:/x/jaxe.exe') -cne '32.0.1|') { throw 'Another program counts' }
+        if ((Get-DriverStore $card 'C:/x/jaxe.exe') -cne '32.0.1||') { throw 'Another program counts' }
         $first = Join-Path $store '76b30d65.1.0.parc'
         [IO.File]::WriteAllText($first, 'x')
         $made = (Get-Item -LiteralPath $first).CreationTimeUtc.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'")
-        if ((Get-DriverStore $card 'C:/x/jaxe.exe') -cne "32.0.1|$made") { throw 'The files of the engine are not found' }
+        if ((Get-DriverStore $card 'C:/x/jaxe.exe') -cne "32.0.1|$made|") { throw 'The files of the engine are not found' }
         $card.IsAMD = $false
-        if ((Get-DriverStore $card 'C:/x/jaxe.exe') -cne '32.0.1|' -or (Get-DriverStore @{} 'jaxe.exe') -ne '') { throw 'Wrong store without a Radeon' }
+        if ((Get-DriverStore $card 'C:/x/jaxe.exe') -cne '32.0.1||' -or (Get-DriverStore @{} 'jaxe.exe') -ne '') { throw 'Wrong store without a Radeon' }
     } finally { $env:LOCALAPPDATA = $oldLocal }
     # Asked once for each driver. The first one seen is no change.
     $s = @{ ShaderOptSeen='5'; ShaderDriverSeen='' }
     $script:saves = 0
-    $asked = foreach ($driver in '1.0|', '1.0|', '1.1|', '1.1|', '') { if ($offer = Get-ShaderOffer '5' $driver) { "$driver $($offer.All) $($offer.Text)" } }
-    if (@($asked).Count -ne 1 -or $asked -notmatch '^1\.1\| True .*driver' -or $saves -ne 2 -or $s.ShaderDriverSeen -ne '1.1|') { throw "Wrong questions - $asked, $saves saves" }
-    $offer = Get-ShaderOffer '6' '1.1|'
+    $asked = foreach ($driver in '1.0||', '1.0||', '1.1||', '1.1||', '') { if ($offer = Get-ShaderOffer '5' $driver) { "$driver $($offer.All) $($offer.Text)" } }
+    if (@($asked).Count -ne 1 -or $asked -notmatch '^1\.1\|\| True .*driver' -or $saves -ne 2 -or $s.ShaderDriverSeen -ne '1.1||') { throw "Wrong questions - $asked, $saves saves" }
+    # Two cards: the launcher's GPU check can name another one than Windows does first. And files that are there at the
+    # first Play behind an update can be the old driver's still.
+    foreach ($case in @(
+        @(('15.1||GeForce', '21.1||Radeon', '15.1||GeForce', '21.1||Radeon', '21.2||Radeon'), '21.2||Radeon'),
+        @(('1|2026-01-01T00:00:00Z|card', '2|2026-01-01T00:00:00Z|card', '2|2026-02-01T00:00:00Z|card', '2|2026-02-01T00:00:00Z|card', '2|2026-03-01T00:00:00Z|card'),
+            '2|2026-01-01T00:00:00Z|card 2|2026-03-01T00:00:00Z|card'))) {
+        $s = @{ ShaderOptSeen='5'; ShaderDriverSeen='' }
+        $asked = @($case[0] | Where-Object { Get-ShaderOffer '5' $_ }) -join ' '
+        if ($asked -cne $case[1]) { throw "Asked at '$asked', not at '$($case[1])'" }
+    }
+    $s = @{ ShaderOptSeen='5'; ShaderDriverSeen='1.1||' }
+    $offer = Get-ShaderOffer '6' '1.1||'
     if (!$offer -or $offer.All -or $offer.Text -notmatch 'settings' -or $s.ShaderOptSeen -ne '6') { throw 'Other settings are not asked about as before' }
     $s = @{}
     $exitCode = 1

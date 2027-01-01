@@ -8524,14 +8524,15 @@ function Get-DriverStore($h, [string]$engine) {
             Sort-Object CreationTimeUtc | Select-Object -First 1
         if ($first) { $made = $first.CreationTimeUtc.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", [Globalization.CultureInfo]::InvariantCulture) }
     }
-    "$($h.DriverVersion)|$made"
+    "$($h.DriverVersion)|$made|$($h.Gpu)"
 }
 
-# Whether the driver of $now lacks what that of $before had. Files that were not there before are no loss.
+# Whether the driver of $now lacks what that of $before had. Files that were not there before are no loss, and another
+# card's driver is none: with two of them the GPU check can name another one than Windows does first.
 function Test-DriverStoreGone([string]$before, [string]$now) {
     if (!$before.Contains('|') -or !$now.Contains('|')) { return $false }
-    $was, $is = $before.Split([char[]]'|', 2), $now.Split([char[]]'|', 2)
-    $was[0] -cne $is[0] -or ($was[1] -and $was[1] -cne $is[1])
+    $was, $is = "$before|".Split([char[]]'|'), "$now|".Split([char[]]'|')
+    $was[2] -ceq $is[2] -and ($was[0] -cne $is[0] -or ($was[1] -and $was[1] -cne $is[1]))
 }
 
 # What Play asks before the game starts: its question, or nothing, and whether every shader is to be made again.
@@ -8540,7 +8541,11 @@ function Get-ShaderOffer([string]$opt, [string]$store) {
     $other = $s.ShaderOptSeen -ne $opt
     if (!$other -and (!$store -or $s.ShaderDriverSeen -ceq $store)) { return }
     $s.ShaderOptSeen = $opt
-    if ($store) { $s.ShaderDriverSeen = $store }
+    if ($store) {
+        # Files that are there when a driver is new can be the old one's still: when they were made says nothing of this one.
+        $was, $is = ([string]$s.ShaderDriverSeen).Split([char[]]'|'), "$store|".Split([char[]]'|')
+        $s.ShaderDriverSeen = $(if ($was.Count -gt 1 -and $was[0] -cne $is[0]) { "$($is[0])||$($is[2])" } else { $store })
+    }
     Save-Settings $s
     $text = if ($gone) {
         TL 'msg.driverOffer' "Your graphics driver was updated or its own shader cache was cleared. Prepare known shaders now to reduce stutter? This can take 15 minutes or more.`nIf you skip this, the game will prepare them as needed."

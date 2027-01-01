@@ -9,7 +9,7 @@ use std::time::SystemTime;
 
 use crate::hardware::Hardware;
 
-/// What the launcher remembers of the driver, `<version>|<when its oldest file was made>`. Empty: nothing is known.
+/// What the launcher remembers of the driver, `<version>|<when its oldest file was made>|<card>`. Empty: nothing is known.
 pub(super) fn store(hardware: &Hardware, local: &Path, engine: &Path) -> String {
     if hardware.driver.is_empty() {
         return String::new();
@@ -19,17 +19,34 @@ pub(super) fn store(hardware: &Hardware, local: &Path, engine: &Path) -> String 
         let made = chrono::DateTime::<chrono::Utc>::from(made);
         made.format("%Y-%m-%dT%H:%M:%SZ").to_string()
     });
-    format!("{}|{}", hardware.driver, made.unwrap_or_default())
+    let made = made.unwrap_or_default();
+    format!("{}|{made}|{}", hardware.driver, hardware.gpu)
 }
 
-/// Whether the driver of `now` lacks what that of `before` had. Files that were not there before are no loss.
+/// Its three parts.
+fn parts(store: &str) -> Option<[&str; 3]> {
+    let (driver, rest) = store.split_once('|')?;
+    let (made, card) = rest.split_once('|').unwrap_or((rest, ""));
+    Some([driver, made, card])
+}
+
+/// Whether the driver of `now` lacks what that of `before` had. Files that were not there before are no loss, and another
+/// card's driver is none: with two of them the GPU check can name another one than Windows does first.
 pub(super) fn is_gone(before: &str, now: &str) -> bool {
-    let (Some((driver, made)), Some((now, now_made))) =
-        (before.split_once('|'), now.split_once('|'))
+    let (Some([driver, made, card]), Some([now, now_made, now_card])) = (parts(before), parts(now))
     else {
         return false;
     };
-    driver != now || (!made.is_empty() && made != now_made)
+    card == now_card && (driver != now || (!made.is_empty() && made != now_made))
+}
+
+/// What is remembered of `now`. Files that are there when a driver is new can be the old one's still: when they were made
+/// says nothing of this one.
+pub(super) fn noted(before: &str, now: &str) -> String {
+    match (parts(before), parts(now)) {
+        (Some([was, ..]), Some([driver, _, card])) if was != driver => format!("{driver}||{card}"),
+        _ => now.to_owned(),
+    }
 }
 
 /// When the oldest of AMD's files for `engine` was made.
@@ -81,6 +98,27 @@ mod tests {
         }
     }
 
+    /// Files that are there at the first Play behind an update can be the old driver's still. That the new one puts its
+    /// own in their place is no second loss.
+    #[test]
+    fn one_update_is_one_loss_whenever_the_new_driver_makes_its_files() {
+        let plays = [
+            "1|2026-01-01T00:00:00Z|card",
+            "2|2026-01-01T00:00:00Z|card",
+            "2|2026-02-01T00:00:00Z|card",
+            "2|2026-02-01T00:00:00Z|card",
+            // The control: that driver's own files are cleared.
+            "2|2026-03-01T00:00:00Z|card",
+        ];
+        let mut seen = String::new();
+        let lost = plays.map(|now| {
+            let gone = is_gone(&seen, now);
+            seen = noted(&seen, now);
+            gone
+        });
+        assert_eq!(lost, [false, true, false, false, true]);
+    }
+
     #[test]
     fn only_amds_files_of_the_engine_count() {
         // (As its files for BUNT are called on a PC with an RX 9070 XT.)
@@ -94,13 +132,13 @@ mod tests {
         };
         let store_of = |card: &Hardware| store(card, t.ctx.install.local(), &engine);
         t.file("local/AMD/DxcCache/1234abcd.0.parc", "another program's");
-        assert_eq!(store_of(&card), "32.0.1|");
+        assert_eq!(store_of(&card), "32.0.1||");
         let first = t.file("local/AMD/DxcCache/76b30d65.1.0.parc", "x");
         let made = fs::metadata(&first).unwrap().created().unwrap();
         let made = chrono::DateTime::<chrono::Utc>::from(made).format("%Y-%m-%dT%H:%M:%SZ");
-        assert_eq!(store_of(&card), format!("32.0.1|{made}"));
+        assert_eq!(store_of(&card), format!("32.0.1|{made}|"));
         card.is_amd = false;
-        assert_eq!(store_of(&card), "32.0.1|");
+        assert_eq!(store_of(&card), "32.0.1||");
         card.driver.clear();
         assert_eq!(store_of(&card), "");
     }
