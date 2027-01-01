@@ -74,7 +74,7 @@ pub(super) fn answered(record: &EXCEPTION_RECORD, context: &mut CONTEXT) -> bool
 }
 
 /// `flags` behind a `cmp number, 0`.
-fn compared_with_0(flags: u32, number: u32) -> u32 {
+pub(super) fn compared_with_0(flags: u32, number: u32) -> u32 {
     let mut flags = flags & !(CARRY | PARITY | ADJUST | ZERO | SIGN | OVERFLOW);
     if number == 0 {
         flags |= ZERO;

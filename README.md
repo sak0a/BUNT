@@ -88,7 +88,7 @@ BUNT has the engine of [Jaxe](https://github.com/JaxeMaster/Jaxe) with nearly ev
 | In BUNT | What it does |
 | --- | --- |
 | **Fewer stalls** | Three causes of stalls while driving are gone. The game no longer waits for the graphics card to copy small textures back, textures that go out of use are freed in parts, and small upload memory is kept. The last one needs a PC with more than 24 GB of memory. |
-| **Fixes** | Guards for 14 places where the game itself can crash or hang, and corrections of shadows, light and flicker near the camera. The game fixes only work with game version 1.0.2.1. |
+| **Fixes** | Guards for 17 places where the game itself can crash or hang, and corrections of shadows, light and flicker near the camera. The game fixes only work with game version 1.0.2.1. |
 | **Careful defaults** | What Jaxe turned on without a measurement for these cards stays off until it is measured. You can turn it on in **Advanced switches** ([list](docs/runtime-switches.md)). |
 | **Record of freezes** | The log notes each freeze, with its cause where it is known. |
 | **BUNT.exe** | A new launcher window with themes, a Glass look with 10 photo backgrounds, layouts for the Play page and a history of your benchmarks. `BUNT Classic.cmd` opens the earlier window. |
@@ -142,7 +142,7 @@ BUNT now / BUNT 2026.12.31.3 / Jaxe:
 ## Known limits
 
 - **Short hitches remain.** On the route above BUNT has some 20 frames over 25 ms in ten minutes, nearly all of them at 150 and 220 km/h.
-- **BUNT used more video memory than Jaxe** up to 2027.01.01.1, 0.6 to 0.8 GiB on that PC, seen on our own test drive. Newer versions let render targets share memory on every Radeon, which took 0.7 GiB off the peak there at 1080p. The two have not been compared again. Nobody has tried BUNT on a card with 8 GB yet.
+- **BUNT used more video memory than Jaxe** up to 2027.01.01.1, 0.6 to 0.8 GiB on that PC, seen on our own test drive. Newer versions let render targets share memory on a Radeon with 16 GB or more too, which took 0.7 GiB off the peak there at 1080p. Smaller cards did so already. The two have not been compared again. Nobody has tried BUNT on a card with 8 GB yet.
 - **RX 400, RX 500, RX 5000 and older cards prepare all shaders again** after most updates. Newer cards mostly keep theirs.
 - **Native 4K** can run out of video memory. Start at 1080p or 1440p.
 - **Native Mochi**, a way to run neural rendering, is not in BUNT.exe. GitHub blocks its download.
@@ -647,6 +647,7 @@ code. Review it before sharing. Automatic game reports exclude these compiler lo
 | **Missing DirectX runtime** | Use **System → Update DirectX** to check and repair the DirectX 12 Agility SDK in `bin\D3D12\`. |
 | **Lost signal in fullscreen** | Set **System → Window → Borderless (No Signal fix)**. |
 | **Graphics broke after an update** | Close the game. Try **Shaders → Repair Pipelines** first. **Shaders → Fix Shaders** moves the whole cache aside so Jaxe can rebuild it. Expect a longer first launch after a full reset. |
+| **The game closes at New Game in the console game**, in the mission "Feng Shui" | It was seen so far only where the game lies on a hard disk. Copy the game to an SSD, or move only its folder `pack\shared_minigame000` there and put a link (`mklink /J`) in its place. Two players of other ports got past it that way. |
 | **Crashes with add-ons** | Disable the mod menus, multiplayer and **Mods (mods folder)**. Re-enable one at a time to isolate the problem. |
 | **Low FPS or intermittent pauses** | Turn frame generation off and repeat the same route. Compare [F1 readings](#performance-and-stutters) and check **Last session** after exiting. |
 

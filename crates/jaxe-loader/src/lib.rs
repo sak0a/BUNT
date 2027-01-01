@@ -37,6 +37,7 @@ pub mod ps5_rumble;
 mod relocate;
 mod replay;
 pub mod resolve;
+mod scripts;
 mod stacks;
 mod threads;
 mod thunks;

@@ -1,6 +1,6 @@
 //! The title's waits that were left out until 2027.01.01.1 and are kept now: those of a call that only begin where the
-//! entry ahead of them ends (`Read::coalesce_globals`). With a fall detector or `JAXE_PERF_LOG=1` they are counted, and
-//! each pair of programs such a wait stands between is named once: the one dispatched last ahead of it in its list, and
+//! entry ahead of them ends (`Read::coalesce_globals`). With `JAXE_LIGHTING_MONITOR=1`, which the lighting test sets and
+//! nobody's play, they are counted, and each pair of programs such a wait stands between is named once: the one dispatched last ahead of it in its list, and
 //! the one dispatched first behind it. Without the wait those two could run at once.
 
 use std::collections::HashSet;
@@ -37,7 +37,7 @@ fn place(pair: [Global; 2]) -> u8 {
 
 fn on() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
-    *ON.get_or_init(|| crate::flash::monitor() || crate::perflog::on())
+    *ON.get_or_init(|| std::env::var("JAXE_LIGHTING_MONITOR").is_ok_and(|v| v.trim() == "1"))
 }
 
 impl Watch {

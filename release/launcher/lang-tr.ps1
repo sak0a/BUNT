@@ -345,7 +345,6 @@ tool.Mod Order|Mod s\u0131ras\u0131
 tooldesc.Mod Order|Modlar\u0131 i\u015faretleyin, ba\u011f\u0131ml\u0131l\u0131klar\u0131 virg\u00fclle ay\u0131r\u0131n ve oklarla s\u0131ralay\u0131n.
 lbl.PauseFps|Duraklatma kare h\u0131z\u0131
 lbl.LoadingFps|Y\u00fckleme kare h\u0131z\u0131
-help.PauseFps|Duraklatma, harita veya ayarlar i\u00e7in kare h\u0131z\u0131 s\u0131n\u0131r\u0131. Kapal\u0131 se\u00e7ilirse oyun s\u0131n\u0131r\u0131 ge\u00e7erlidir.
 tool.Repair Pipelines|\u0130\u015flem hatlar\u0131n\u0131 onar
 tooldesc.Repair Pipelines|S\u00fcr\u00fcc\u00fc \u00f6nbelle\u011findeki bozuk dosyalar\u0131 ay\u0131r\u0131r. \u00c7evrilen g\u00f6lgelendiriciler ve listeler korunur.
 msg.repairBusy|\u00d6nce oyunu ve g\u00f6lgelendirici derleyicisini kapat\u0131n.

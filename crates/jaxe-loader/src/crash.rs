@@ -786,6 +786,13 @@ fn access_violation_detail(
     format!(" ({kind} {:#x}: {})", p[1], memory_at(p[1]))
 }
 
+/// How far into the title's image `location` is, for the build whose
+/// addresses are known.
+fn title_offset(location: &str) -> Option<usize> {
+    let offset = location.strip_prefix("jaxe-image-b99f876b74d4a77f.dll+0x")?;
+    usize::from_str_radix(offset, 16).ok()
+}
+
 // These register meanings are specific to this title image and instruction.
 // Avoid dereferencing title memory from the exception filter.
 fn title_breakpoint(location: &str, context: &CONTEXT) -> Option<String> {
@@ -891,6 +898,13 @@ unsafe fn report(what: &str, info: *const EXCEPTION_POINTERS, to_file: bool) {
         && let Some(reason) = title_breakpoint(&location, context)
     {
         line(reason);
+    }
+    if to_file
+        && let Some(rva) = title_offset(&location)
+    {
+        let script = crate::scripts::told(rva, record, context);
+        let before = crate::guards::answered_before();
+        script.into_iter().chain(before).for_each(&mut line);
     }
     line(format!(
         "  rax {:#x} rbx {:#x} rcx {:#x} rdx {:#x} rsi {:#x} rdi {:#x} rsp {:#x} rbp {:#x}",

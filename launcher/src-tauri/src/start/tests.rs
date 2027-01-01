@@ -239,7 +239,7 @@ fn a_first_play_records_no_crash_data_and_next_game_records_it_once() {
             NAMES.map(|name| sent.get(name).is_some_and(|value| !value.is_empty()))
         };
         // As a new installation has them.
-        assert!(test.settings().is("SmoothOnce", "6") && test.settings().is("CrashData", "Off"));
+        assert!(test.settings().is("SmoothOnce", "7") && test.settings().is("CrashData", "Off"));
         assert_eq!(play(""), [false; 3], "{gpu}: the first Play");
         assert_eq!(play(""), [false; 3], "{gpu}");
         assert!(!test.install.logs().join("dred-once").exists(), "{gpu}");
@@ -313,7 +313,7 @@ fn a_pick_in_f10_without_a_setting_of_the_launcher_survives_every_play() {
     }
 }
 
-/// A window in front of the game would hold a lap at the player's 15 FPS.
+/// A window in front of the game would hold a lap at the player's 30 FPS.
 #[test]
 fn a_benchmark_keeps_its_speed_behind_another_window() {
     const NAME: &str = "JAXE_BACKGROUND_FPS";
@@ -324,8 +324,8 @@ fn a_benchmark_keeps_its_speed_behind_another_window() {
         plan.env.text(NAME).to_owned()
     };
     let mut saved = test.settings();
-    assert_eq!(saved.get("BackgroundFps"), "15");
-    for rate in ["15", "5", "60", "Off"] {
+    assert_eq!(saved.get("BackgroundFps"), "30");
+    for rate in ["30", "15", "60", "Off"] {
         saved.set("BackgroundFps", rate);
         // The game is limited in play, as the player has it.
         let played = if rate == "Off" { "" } else { rate };

@@ -86,7 +86,7 @@
     ["CrashReports", "Ask"],
     ["Anisotropy", "Game"],
     ["HdrPaperWhite", "200"],
-    ["BackgroundFps", "15"],
+    ["BackgroundFps", "30"],
     ["PauseFps", "60"],
     ["LoadingFps", "60"],
     ["FsrFgPacing", "Auto"],
@@ -532,7 +532,7 @@
             {
               "key": "BackgroundFps",
               "kind": "seg",
-              "base": "15",
+              "base": "30",
               "choices": ["Off", "5", "15", "30", "60"]
             }
           ]

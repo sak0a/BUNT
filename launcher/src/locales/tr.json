@@ -243,7 +243,6 @@
   "help.PackRam": "En fazla 16 GB RAM bulunan bilgisayarlarda bellek azaldığında boş doku arabelleklerini daha erken bırakır.",
   "help.PackStorage": "Az çekirdekli işlemcilerde elle seçilen iş parçacığı sayısı otomatik değerle aynıysa geciken okumaları korur. Otomatik modda zaten açıktır.",
   "help.PackTextures": "6–8 GB harici kartlarda kompakt havuzlar için 16 MiB blokları kullanır. Takılma olabilir.",
-  "help.PauseFps": "Duraklatma, harita veya ayarlar için kare hızı sınırı. Kapalı seçilirse oyun sınırı geçerlidir.",
   "help.ProfileRules": "Klasik mod önceki otomatik ayarları korur. Güncel mod motorun seçtiği GPU’yu kullanır ve ayrıntı, çözünürlük, işleme ölçeği ve FPS sınırını ayarlar. Elle yaptığınız seçimler korunur.",
   "help.Prompts": "İki ayar da Auto olduğunda simgeler kullanılan oyun kumandasına, klavyeye veya fareye göre değişir. Ayarları değiştirdikten sonra oyunu yeniden başlatın.",
   "help.RainFix": "1.0.2.1 sürümünde serbest dolaşımda eksik olan yağmuru geri getirir. Görevler ve ara sahneler kendi hava durumunu korur (VODKA'dan uyarlandı). Varsayılan olarak açık; oyunda F10 > Görüntü altından canlı değiştirilebilir.",
