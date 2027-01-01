@@ -36,6 +36,9 @@ spatial-denoise/fast spatial-denoise/stability vignette vignette/soft-bloom volu
 # What the pinned runtime 2026.12.30.1 cannot have, because these folders are newer.
 NEW_FOLDERS = ("ray-sound", "radeon-lighting/ray-sound", "by-hand")
 SOURCES = build.ROOT / "shaders/replace"
+# The tight texts (JAXE_TIGHT_COMPUTE_SHADERS). Their folder may be empty.
+if any((SOURCES / "tight").glob("*.hlsl")):
+    NEW_FOLDERS += ("tight",)
 SHADER_LIST = build.shader_list
 
 
@@ -210,19 +213,37 @@ class WindowsPackage(unittest.TestCase):
 
     def test_shader_list_names_the_folders_the_build_script_writes(self):
         expected = SHADER_LIST(SOURCES)
-        self.assertEqual({str(Path(name).parent.as_posix()) for name in expected}, set(SHADER_FOLDERS))
+        self.assertEqual({str(Path(name).parent.as_posix()) for name in expected if not name.startswith("tight/")},
+                         set(SHADER_FOLDERS))
         # A folder added to build.rs has to reach shader_list() too. Read each folder name it uses.
         script = (build.ROOT / "apps/jaxe/build.rs").read_text(encoding="utf-8")
         body = script[script.index("fn replacements() {"):]
         used = set(re.findall(r'\.join\("([a-z][a-z-]*)"\)', body)) | set(re.findall(r'\(\s*"([a-z][a-z-]+)", ', body))
         used |= set(re.findall(r'^\s*"((?:finalgather|lighting)[a-z/-]*)",$', body, re.M))
-        known = {part for name in SHADER_FOLDERS for part in name.split("/")}
+        known = {part for name in SHADER_FOLDERS for part in name.split("/")} | {"tight"}
         elsewhere = {"shaders", "replace", "target", "shader-replace"}
         self.assertGreater(len(used & known), 15)
         self.assertEqual({part for name in used for part in name.split("/")} - known - elsewhere, set())
         with self.assertRaisesRegex(ValueError, "no replacement shaders"):
             (self.root / "empty").mkdir()
             SHADER_LIST(self.root / "empty")
+
+    def test_shader_list_finds_each_tight_text_by_itself_and_its_ray_guards(self):
+        sources = self.root / "shaders/replace"
+        build.shutil.copytree(SOURCES, sources, ignore=build.shutil.ignore_patterns("tight"))
+        before = SHADER_LIST(sources)
+        (sources / "tight").mkdir()
+        (sources / "tight/README.md").write_text("no shader")
+        self.assertEqual(SHADER_LIST(sources), before)
+        water, rays = "a25ed0e3d4d521ba.compute", "6d7fe7745ab9c6d8.compute"
+        (sources / f"tight/{water}.hlsl").write_text("// water")
+        self.assertEqual(SHADER_LIST(sources) - before, {f"tight/KEY/{water}.dxil"})
+        (sources / f"tight/{rays}.hlsl").write_text("// rays")
+        self.assertEqual(SHADER_LIST(sources) - before, {
+            f"tight/KEY/{water}.dxil", f"tight/KEY/{rays}.dxil",
+            *(f"tight/KEY/{guard}/KEY/{rays}.dxil" for guard in ("ray-binning-guard", "ray-limit", "ray-binning-limit"))})
+        self.assertEqual(build.shader_id(f"tight/{'a' * 16}/ray-limit/{'b' * 16}/{rays}.dxil"),
+                         f"tight/KEY/ray-limit/KEY/{rays}.dxil")
 
     @unittest.skipUnless(os.environ.get("JAXE_TEST_SHADER_PACK"), "set JAXE_TEST_SHADER_PACK to a built target folder")
     def test_real_build_output_is_packed_whole(self):

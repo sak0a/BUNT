@@ -141,6 +141,8 @@ struct File {
     polaris: OnceLock<Option<Box<File>>>,
     ray_miss: bool,
     allows_wave64: bool,
+    /// The fewest and the most lanes its waves may have.
+    lanes: [u32; 2],
     // Only the bundled hybrid temporal program opts in to the later light pass.
     final_light: bool,
     instrumented: std::sync::atomic::AtomicBool,
@@ -157,6 +159,8 @@ struct File {
     heap: bool,
     /// Its `.interface` file, for a program that does not translate.
     interface: Option<Interface>,
+    /// Its tight form, with `JAXE_TIGHT_COMPUTE_SHADERS`.
+    tight: Option<Box<tight::Tight>>,
 }
 
 /// The usable files of the folder, or why the folder was not read.
@@ -712,6 +716,7 @@ fn rdna4_guarded_replacements_reach_compute_pipelines() {
 
 mod by_hand;
 mod precise;
+mod tight;
 mod updates;
 pub use updates::update_pack;
 
@@ -1750,6 +1755,8 @@ fn read_with_filter(dir: &Path, filter: Option<&str>) -> Result<(Files, bool), S
             }
         }
     }
+    // After every choice above: a tight form goes beside the program in use and only beside the one it was made for.
+    tight::attach(dir, &mut files, &tight::mode());
     if !files.is_empty() && std::env::var("JAXE_NVIDIA_4GB").as_deref() == Ok("1")
         && std::env::var("JAXE_NVIDIA_SHADERS").as_deref() != Ok("0")
     {
@@ -1952,11 +1959,12 @@ fn load(path: &Path) -> Result<((String, &'static str), File), String> {
     let bindings = bindings(&c)?;
     // PSVRuntimeInfo0 starts after its u32 size. Its lane bounds follow
     // the 16-byte stage union, as in jaxe_shader::emit::container.
-    let allows_wave64 = c.part(FourCC::PSV0).is_some_and(|p| {
-        let Some(info) = p.data.get(..28) else { return false };
+    let lanes = c.part(FourCC::PSV0).and_then(|p| {
+        let info = p.data.get(..28)?;
         let word = |i| u32::from_le_bytes(info[i..i + 4].try_into().unwrap());
-        word(0) >= 24 && word(20) <= 64 && word(24) >= 64
+        (word(0) >= 24).then(|| [word(20), word(24)])
     });
+    let allows_wave64 = lanes.is_some_and(|[least, most]| least <= 64 && most >= 64);
     let digest = jaxe_shader::emit::container_digest(&bytes);
     let digest_set = bytes[4..20] != digest;
     if digest_set {
@@ -1968,6 +1976,7 @@ fn load(path: &Path) -> Result<((String, &'static str), File), String> {
         polaris: OnceLock::new(),
         ray_miss: false,
         allows_wave64,
+        lanes: lanes.unwrap_or_default(),
         final_light: false,
         instrumented: Default::default(),
         path: path.to_owned(),
@@ -1977,6 +1986,7 @@ fn load(path: &Path) -> Result<((String, &'static str), File), String> {
         views: Vec::new(),
         heap: false,
         interface: None,
+        tight: None,
     };
     Ok(((hash, stage), file))
 }
@@ -2250,10 +2260,11 @@ pub fn apply(hash: &str, stage: &str, host: &mut HostShader) -> Option<&'static 
     let checked = jaxe_shader::native::ray_sound_enabled();
     let binning = checked || GUARD_BINNING.load(Relaxed);
     let finite = checked || rdna4::enabled(rdna4::PROBE);
-    let file = if stage == "compute" && !file.ray_miss
-        && matches!(hash, RAY_BINNING | PROBE_TRACE)
-        && let Some(folder) = guard_folder(hash, binning, finite, rdna4::enabled(rdna4::LIMIT))
-    {
+    let guard = (stage == "compute" && !file.ray_miss)
+        .then(|| guard_folder(hash, binning, finite, rdna4::enabled(rdna4::LIMIT)))
+        .flatten();
+    let base = file;
+    let file = if let Some(folder) = guard {
         static BIN: OnceLock<Option<File>> = OnceLock::new();
         static PROBE: OnceLock<Option<File>> = OnceLock::new();
         let slot = if hash == RAY_BINNING { &BIN } else { &PROBE };
@@ -2300,6 +2311,13 @@ pub fn apply(hash: &str, stage: &str, host: &mut HostShader) -> Option<&'static 
             file
         }
     } else { file };
+    let instrumented = !std::ptr::eq(original, file);
+    // Last: what the switches and the card chose above is what the tight form was compared with, or it is not used.
+    let file = if instrumented {
+        file
+    } else {
+        tight::chosen(hash, base, file, guard, checked, jaxe_shader::emit::shader_work_adapter())
+    };
     let mut with = match with_views(host, &file.views) {
         Ok(with) => with,
         Err(why) => {
@@ -2355,7 +2373,7 @@ pub fn apply(hash: &str, stage: &str, host: &mut HostShader) -> Option<&'static 
     if original.final_light {
         FINAL_LIGHT.store(true, Relaxed);
     }
-    if !std::ptr::eq(original, file) {
+    if instrumented {
         original.instrumented.store(true, std::sync::atomic::Ordering::Release);
         if crate::lighting_probe::guard::enabled() && hash == crate::lighting_probe::guard::TEMPORAL {
             tracing::info!(hash, "AMD irradiance guard: temporal shader bound");

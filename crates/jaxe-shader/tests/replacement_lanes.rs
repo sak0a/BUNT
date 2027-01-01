@@ -100,6 +100,28 @@ fn the_check_tells_a_lanes_index_from_the_waves() {
     assert_eq!(unmarked("RayQuery<0> q; uint i = q.CommittedInstanceID(); heap_raw(min(i, 9u));").len(), 1);
 }
 
+#[path = "../../../apps/jaxe/tight_guards.rs"]
+mod tight_guards;
+
+/// The build stops on a tight ray program whose guard is there by name alone: then two of its four files are one.
+#[test]
+fn a_tight_ray_program_with_a_dead_guard_stops_the_build() {
+    let made = |codes: [&str; 4]| {
+        let names = ["the plain one", "ray-binning-guard", "ray-limit", "ray-binning-limit"];
+        names.into_iter().zip(codes).map(|(name, code)| (name.to_owned(), code.as_bytes().to_vec())).collect::<Vec<_>>()
+    };
+    assert_eq!(tight_guards::all_different(&made(["plain", "guard", "limit", "both"])), Ok(()));
+    for (codes, pair) in [
+        (["plain", "plain", "limit", "both"], ["ray-binning-guard", "the plain one"]),
+        (["plain", "guard", "limit", "limit"], ["ray-binning-limit", "ray-limit"]),
+        (["plain", "guard", "limit", "guard"], ["ray-binning-limit", "ray-binning-guard"]),
+        (["plain", "guard", "limit", "plain"], ["ray-binning-limit", "the plain one"]),
+    ] {
+        let why = tight_guards::all_different(&made(codes)).unwrap_err();
+        assert!(pair.iter().all(|name| why.contains(name)), "{why}");
+    }
+}
+
 /// The ray programs that keep the hit triangle's vertices read three views by the hit's record: its
 /// indices, its vertices and its material. Reading another lane's vertices bends the reflections and
 /// the bounced light of whatever the neighbouring rays hit.
@@ -112,7 +134,7 @@ fn views_a_hit_names_are_marked_as_different_between_lanes() {
     ];
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../shaders/replace");
     let (mut checked, mut failures) = (0, Vec::new());
-    for dir in ["", "fast-cs", "finalgather", "lighting-history", "shader-work"] {
+    for dir in ["", "fast-cs", "finalgather", "lighting-history", "shader-work", "tight"] {
         for file in std::fs::read_dir(root.join(dir)).unwrap() {
             let path = file.unwrap().path();
             if path.extension().is_none_or(|e| e != "hlsl") {
@@ -121,8 +143,10 @@ fn views_a_hit_names_are_marked_as_different_between_lanes() {
             let name = path.strip_prefix(&root).unwrap().to_str().unwrap().replace('\\', "/");
             let src = std::fs::read_to_string(&path).unwrap();
             checked += usize::from(src.contains("heap_"));
+            // A tight text reads what the text it stands in for reads.
+            let read = name.replace("tight/", "fast-cs/");
             for (index, uses) in unmarked(&src) {
-                if !ONE_SLOT.contains(&(&name, &index)) {
+                if !ONE_SLOT.contains(&(&name, &index)) && !ONE_SLOT.contains(&(&read, &index)) {
                     failures.push(format!("{name}: {index}, {uses} uses"));
                 }
             }

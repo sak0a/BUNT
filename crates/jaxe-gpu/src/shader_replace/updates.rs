@@ -75,9 +75,10 @@ fn validate(root: &Path, bundle: &Path) -> Result<String> {
     let mut required = Vec::new();
     files(bundle, Path::new(""), &mut required)?;
     // The guard is optional and its directory depends on the pack's own base DXIL.
-    // So is the ray check, of either lighting pack.
+    // So is the ray check, of either lighting pack, and a tight form.
     required.retain(|file| {
         !file.starts_with(super::RAY_BINNING_DIR)
+            && !file.starts_with(super::tight::DIR)
             && !file.components().any(|c| c.as_os_str() == super::RAY_SOUND_DIR)
     });
     ensure!(

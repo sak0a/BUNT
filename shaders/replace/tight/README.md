@@ -1,0 +1,20 @@
+# Tight texts
+
+`<hash>.compute.hlsl`: a program that gives the picture of today's replacement with less work for the card. Off
+unless `JAXE_TIGHT_COMPUTE_SHADERS` asks: `1` for all, or hashes with commas between.
+
+- The base is `../fast-cs/<hash>.compute.hlsl`, or `../<hash>.compute.hlsl` where there is none. The build keeps the
+  tight one under the hash of that compiled program. Any other program in use (own pack, Radeon lighting, denoise,
+  light without ray tracing, `JAXE_RAY_SOUND`) stays as it is.
+- It binds what the base binds, in the same order. Includes of `..` are found.
+- With another `[WaveSize]` than the base it runs only on a Radeon that has waves of 32 and of 64.
+  Name a wave size where the base does: without one it runs at any width, on any card.
+- The ray programs `6d7fe7745ab9c6d8` and `f22a76fcb967ee59` keep each `#ifdef` guard of the base. On RDNA 4 the
+  guarded variants are what runs. The build stops if a guard is missing, or does nothing: the plain program and its
+  three variants have to be four different ones. A guard lost in one of several places is not found by that.
+- A change to the base changes its hash. Compare the tight text again, then build.
+- After taking a text away or changing one of the ray programs, delete `target/shader-replace/tight` and build again.
+  The old compiled files stay there otherwise, and the package check stops on them.
+
+No list names the files: add one here, and the build, the engine, the package and the tests take it. Compare it
+with the base first (`tools/tight/`), then on a card (`tools/compare_tight_shaders.cpp`).
