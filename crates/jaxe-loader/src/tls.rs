@@ -218,6 +218,23 @@ pub(crate) fn near_block(base: usize, size: usize, len: usize) -> Result<*mut u8
 /// The first free `len` bytes found within 1 GiB of `[base, base + size)`,
 /// allocated as `kind` with `protect`.
 fn search(base: usize, size: usize, len: usize, kind: u32, protect: u32) -> Result<*mut u8> {
+    search_by(base, size, len, |hint| {
+        // SAFETY: a fresh allocation at a free address, or null.
+        let p = unsafe { VirtualAlloc(hint as *const c_void, len, kind, protect) };
+        match p.is_null() {
+            true => Err(std::io::Error::last_os_error()),
+            false => Ok(p.cast()),
+        }
+    })
+}
+
+/// [`search`], with `take` to allocate at an address.
+fn search_by(
+    base: usize,
+    size: usize,
+    len: usize,
+    mut take: impl FnMut(usize) -> std::io::Result<*mut u8>,
+) -> Result<*mut u8> {
     const GRANULE: usize = 0x1_0000;
     let above = (base + size).next_multiple_of(GRANULE);
     let mut refused = None;
@@ -227,18 +244,15 @@ fn search(base: usize, size: usize, len: usize, kind: u32, protect: u32) -> Resu
             Some(above + k * GRANULE),
         ] {
             let Some(hint) = hint else { continue };
-            // SAFETY: a fresh allocation at a free address, or null.
-            let p = unsafe {
-                VirtualAlloc(hint as *const c_void, len, kind, protect)
+            let error = match take(hint) {
+                Ok(p) => return Ok(p),
+                Err(error) => error,
             };
-            if !p.is_null() {
-                return Ok(p.cast());
-            }
             // An address in use is no reason. Any other refusal is, such as no memory left to
-            // commit (1455).
-            let error = std::io::Error::last_os_error();
+            // commit (1455). The first one counts: near the end of the address space later ones
+            // are about addresses past it (87).
             if error.raw_os_error() != Some(ERROR_INVALID_ADDRESS as i32) {
-                refused = Some(error);
+                refused.get_or_insert(error);
             }
         }
     }
@@ -293,6 +307,25 @@ mod tests {
             assert!(held.contains(&moved));
             assert!(held.end - moved - crate::guards::ROOM >= (32 << 20) - 0x10_0000);
         });
+    }
+
+    /// An image near the end of the address space: what is refused past the end does not cover
+    /// the reason the free addresses were refused for.
+    #[test]
+    fn the_first_reason_for_no_page_is_the_one_that_is_told() {
+        const END: usize = 0x7FFF_FFFF_0000;
+        let told = |free: i32| {
+            let error = search_by(END - (256 << 20), 0x10_0000, 4096, |at| {
+                Err(std::io::Error::from_raw_os_error(match at {
+                    END.. => 87,
+                    _ if at % 0x2_0000 == 0 => ERROR_INVALID_ADDRESS as i32,
+                    _ => free,
+                }))
+            });
+            format!("{:#}", error.unwrap_err())
+        };
+        assert!(told(1455).ends_with("(os error 1455)"), "{}", told(1455));
+        assert!(told(8).ends_with("(os error 8)"), "{}", told(8));
     }
 
     /// A refusal that is not about the address keeps the reason Windows gave.
