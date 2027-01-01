@@ -7,6 +7,7 @@ use std::sync::{
 use windows::Win32::Graphics::{Direct3D12::*, Dxgi::Common::DXGI_SAMPLE_DESC};
 
 pub(crate) mod color;
+mod fall;
 
 const ALIGN: u64 = 512;
 pub(crate) static BEST: AtomicU32 = AtomicU32::new(0);
@@ -141,6 +142,7 @@ struct Rows {
     /// Block means of the latest frames read, in frame order.
     history: VecDeque<(u64, Vec<f32>)>,
     color: color::Detector,
+    fall: fall::Detector,
     shape: (u32, u32, u32),
     said: bool,
 }
@@ -188,6 +190,7 @@ pub(crate) fn rows(list: &ID3D12GraphicsCommandList, texture: &ID3D12Resource, f
     if r.shape != (width, height, format) {
         r.shape = (width, height, format);
         r.color = color::Detector::default();
+        r.fall = fall::Detector::default();
         r.history.clear();
     }
     let stride = (u64::from(width) * bpp).next_multiple_of(ALIGN);
@@ -408,6 +411,7 @@ pub(crate) fn flash_poll() -> Option<(u64, u32, f32)> {
         }
         if monitor() {
             crate::lighting_probe::picture(frame, &means);
+            fall::watch(&mut r.fall, frame, &means);
             if let Some(c) = color
                 && r.color.rise(frame, c)
             {

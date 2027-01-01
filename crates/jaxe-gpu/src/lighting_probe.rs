@@ -216,6 +216,37 @@ pub(crate) fn reflection(role: &'static str, hash: &str) {
 pub(crate) fn picture(frame: u64, means: &[f32]) {
     history(|h| h.frames.entry(frame).or_default().picture = mean(means.iter().copied()));
 }
+/// What is known of some frames, for a line of [`crate::flash`].
+#[derive(Debug, Default)]
+pub(crate) struct Around {
+    /// A menu, or no lighting at all.
+    pub(crate) ui: Option<&'static str>,
+    /// The frame in which the title, or the engine, began FSR's history anew.
+    pub(crate) reset: Option<u64>,
+    /// The first exposure the title gave FSR there, and the one that differs most from it.
+    pub(crate) pre_exposure: [Option<f32>; 2],
+    /// Programs of the light that could not be bound.
+    pub(crate) failed: Vec<String>,
+}
+pub(crate) fn around(from: u64, to: u64) -> Around {
+    history(|h| known(h, from, to))
+}
+fn known(h: &History, from: u64, to: u64) -> Around {
+    let mut known = Around::default();
+    for (&frame, row) in h.frames.range(from..=to) {
+        known.ui = known.ui.or(row.ui);
+        known.reset = known.reset.or(row.reset.then_some(frame));
+        known.failed.extend(row.failed.keys().cloned());
+        if let Some(pre) = row.pre_exposure {
+            let [first, most] = &mut known.pre_exposure;
+            let first = *first.get_or_insert(pre);
+            if most.is_none_or(|most| (pre - first).abs() > (most - first).abs()) {
+                *most = Some(pre);
+            }
+        }
+    }
+    known
+}
 // Independent of the motion/luminance filter. Never score a hue change as
 // a verified flicker or alter the existing brightness monitor's counters.
 pub(crate) fn color_candidate(frame: u64, c: crate::flash::color::Counts) {
@@ -2289,6 +2320,22 @@ mod tests {
         super::history(|h| h.measured += 1);
         crate::lighting::report();
         assert_eq!(super::history(|h| h.measured), 0);
+    }
+
+    #[test]
+    fn what_is_known_of_frames_is_their_own() {
+        let mut h = super::History::default();
+        for (frame, pre) in [(9, 8.0), (10, 2.0), (11, 2.5), (12, 1.0), (14, 9.0)] {
+            h.frames.entry(frame).or_default().pre_exposure = Some(pre);
+        }
+        h.frames.entry(12).or_default().reset = true;
+        h.frames.entry(14).or_default().ui = Some("menu");
+        h.frames.entry(11).or_default().failed.insert("34fb51b8a0312e82".into(), 2);
+        let known = super::known(&h, 10, 13);
+        assert_eq!((known.ui, known.reset, known.pre_exposure), (None, Some(12), [Some(2.0), Some(1.0)]));
+        assert_eq!(known.failed, ["34fb51b8a0312e82"]);
+        assert_eq!(super::known(&h, 14, 20).ui, Some("menu"));
+        assert_eq!(super::known(&h, 30, 40).pre_exposure, [None; 2]);
     }
 
     #[test]
