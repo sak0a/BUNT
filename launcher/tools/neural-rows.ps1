@@ -4,7 +4,8 @@ foreach ($name in 'Resolve-AmdNrQuick', 'Test-NeuralRow', 'Get-NeuralChoices', '
     . (New-Piece (Find-Function $name).Extent.Text)
 }
 . (New-Piece (Find-Function 'Set-Val').Extent.Text.Replace('[Windows.FrameworkElement]', '[psobject]'))
-# The part of Show-Tier that marks and counts changed settings.
+# The part of Show-Tier that marks and counts changed settings. It counts apart what the quality level sets.
+. (New-Piece $main.Find({ param($n) $n -is [Management.Automation.Language.AssignmentStatementAst] -and (Get-Target $n) -eq 'QualityRows' }, $true).Extent.Text)
 $count = (Find-Function 'Show-Tier').Find({ param($n) $n -is [Management.Automation.Language.ForEachStatementAst] -and $n.Condition.Extent.Text -eq '$script:uiRows.Values' }, $true)
 $count = New-Piece $count.Extent.Text
 # What Invoke-RowChanged finds missing after a pick.

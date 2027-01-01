@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { before, test } from "node:test";
 import { fileURLToPath } from "node:url";
+import { aboutLine } from "../src/areas/launch/line.ts";
 import { choiceText, setLanguage } from "../src/state/i18n.ts";
 import * as rules from "../src/state/rules.ts";
 import { defaults, rows, schema } from "../src/state/schema.ts";
@@ -46,14 +47,26 @@ function situations(count) {
   });
 }
 
+/** What a plan says of itself, with the card, and how the launch bar has it beside the player's choice. */
+const plans = [
+  ["RX 9000  |  Series X, 1440p, FSR Quality, 60 fps + FSR 2x frame gen, smooth compiles, Anti-Lag 2", "High · 1440p · FSR Quality · 60 fps", "AMD Radeon RX 9070 XT", "Tuned for RX 9070 XT · FSR 2x frame generation · smooth compiles · Anti-Lag 2"],
+  ["RX 7000 (lighter)  |  Series X, 1080p, FSR Quality, 60 fps, smooth compiles", "Auto · 1080p · FSR Quality · 60 fps", "AMD Radeon RX 7600", "Tuned for RX 7600 · lighter detail · smooth compiles"],
+  ["RX 7000 (lighter)  |  Series X, 1080p, FSR Quality, 60 fps, smooth compiles, quality Low", "Low · 1080p · FSR Quality · 60 fps", "AMD Radeon RX 7600", "Tuned for RX 7600 · smooth compiles"],
+  ["RTX 50xx  |  PS5 Pro, game's own size, native TAA, Uncapped fps, AMD-NR (Mochi, FSR4 x), Hardware support (storage, ram)", "Custom (Auto, 2 own rows) · game's own size · native TAA · Uncapped fps", "NVIDIA GeForce RTX 5050", "Tuned for RTX 5050 · PS5 Pro · AMD-NR (Mochi, FSR4 x) · Hardware support (storage, ram)"],
+  // The profile for any card, and a card nobody knows.
+  ["Other  |  Series S, 1080p, FSR Quality, 60 fps + XeSS 3x (OptiScaler) frame gen", "High · 1080p · FSR Quality · 60 fps", "", "Other · Series S · XeSS 3x (OptiScaler) frame generation"],
+];
+
 let theirs;
 before(() => {
   const dir = mkdtempSync(join(tmpdir(), "jaxe-rows-"));
   try {
     const [out, states] = [join(dir, "out.json"), join(dir, "states.json")];
+    const given = join(dir, "plans.json");
     writeFileSync(states, JSON.stringify(situations(40)));
+    writeFileSync(given, JSON.stringify(plans.map(([summary, headline, gpu]) => ({ summary, headline, gpu }))));
     const path = (name) => fileURLToPath(new URL(`../${name}`, import.meta.url));
-    runScript(path("tools/rows.ps1"), ["-Release", path("../release"), "-Out", out, "-States", states]);
+    runScript(path("tools/rows.ps1"), ["-Release", path("../release"), "-Out", out, "-States", states, "-Plans", given]);
     theirs = JSON.parse(readFileSync(out, "utf8"));
   } finally {
     rmSync(dir, { recursive: true, force: true });
@@ -62,6 +75,16 @@ before(() => {
 
 const differences = (list) => assert.deepEqual(list.filter(({ ours, real }) => JSON.stringify(ours) !== JSON.stringify(real)).slice(0, 12), []);
 const sorted = (changes) => Object.fromEntries(Object.entries(changes).sort());
+
+test("the launch bar names the card and what else a start uses, in the same words", () => {
+  assert.deepEqual(theirs.dock, plans.map(([, , , line]) => line));
+  for (const [summary, headline, gpu, line] of plans) {
+    const own = gpu ? "RX 9000" : null;
+    const model = gpu.replace(/^(AMD Radeon|NVIDIA GeForce) /, "");
+    assert.equal(aboutLine({ summary, headline }, { own, model, generic: false }, gpu), line);
+  }
+  assert.equal(aboutLine({ summary: plans[0][0], headline: plans[0][1] }, { own: "RX 9000", model: "RX 9070 XT", generic: true }, "x").split(" · ")[0], "RX 9000");
+});
 
 test("every saved spelling shows as the same choice", () => {
   assert.ok(theirs.shown.length > 1000);

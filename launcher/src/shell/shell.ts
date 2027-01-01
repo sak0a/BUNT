@@ -11,6 +11,7 @@ import type { View } from "../pages/row.ts";
 import { t } from "../state/i18n.ts";
 import type { FactStore } from "../state/facts.ts";
 import type { Jobs } from "../state/jobs.ts";
+import { qualityRow } from "../state/quality.ts";
 import { isChanged, type World } from "../state/rules.ts";
 import { rows, schema } from "../state/schema.ts";
 import type { Settings, Update } from "../state/settings.ts";
@@ -142,10 +143,10 @@ export function openShell(host: HTMLElement, { bridge, frame, settings, facts, j
     draw(began || !next);
   }
 
-  function counts(): Map<string, number> {
+  function counts(counted: (key: string) => boolean = () => true): Map<string, number> {
     const result = new Map<string, number>();
     for (const { row, page: own } of rows.values()) {
-      if (isChanged(row, world())) result.set(own.key, (result.get(own.key) ?? 0) + 1);
+      if (counted(row.key) && isChanged(row, world())) result.set(own.key, (result.get(own.key) ?? 0) + 1);
     }
     return result;
   }
@@ -154,9 +155,8 @@ export function openShell(host: HTMLElement, { bridge, frame, settings, facts, j
     view?.sync();
     help.sync(update.keys);
     alert.sync();
-    const changed = counts();
-    side.sync(changed);
-    launch.sync(changed);
+    side.sync(counts());
+    launch.sync(counts((key) => key !== "Quality" && !qualityRow(key)));
     body.classList.toggle("hide-help", isOn(settings.values, "AutoHideHelp"));
   }
 

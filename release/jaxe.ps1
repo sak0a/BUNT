@@ -14874,14 +14874,26 @@ $uiTweakChip.Add_MouseLeftButtonUp({
     # The first page with changes.
     foreach ($pg in $script:uiPages) { if ($pg.Settings -and $pg.Badge.Visibility -eq 'Visible') { Select-Page $pg.Index; return } }
 })
-function Set-DockSummary([string]$sum, [string]$headline) {
+# What stands beside the player's choice: for which card the launcher set things up, then what else the start uses. The
+# window of BUNT.exe has the same in src/areas/launch/line.ts.
+function Get-DockLine([string]$sum, [string]$headline, [string]$gpu) {
+    $dot = " $([char]0xB7) "
+    $start, $rest = $sum -split '\s+\|\s+', 2
+    $level, $chosen = $headline -split $dot
+    $console, $more = $rest -split [regex]::Escape(', ' + ($chosen -join ', ')), 2
+    $frames = ''
+    if ($more -match '^ \+ (.+?) frame gen') { $frames = "$($Matches[1]) frame generation"; $more = $more.Substring($Matches[0].Length) }
+    (@($(if ($gpu) { "Tuned for $($gpu -replace '^(AMD Radeon|NVIDIA GeForce)\s+', '')" } else { $start -replace '\s*\(lighter\)$', '' })
+        # A level has said how much detail there is.
+        if ($level -like 'Auto*' -and $start -like '*(lighter)') { 'lighter detail' }
+        if ($console -ne 'Series X') { $console }
+        $frames) + @($more -split ',\s+(?![^(]*\))' | Where-Object { $_ -notlike 'quality *' }) | Where-Object { $_ }) -join $dot
+}
+function Set-DockSummary([string]$sum, [string]$headline, [string]$gpu) {
     $uiDockSummary.Inlines.Clear()
     $parts = $sum -split '\s+\|\s+', 2
-    # First what the player chose, then the card and the rest.
-    if ($headline -and $parts.Count -gt 1) {
-        $rest = $parts[1].Replace(', ' + (($headline -split " $([char]0xB7) " | Select-Object -Skip 1) -join ', '), '')
-        $parts = $headline, ($parts[0].Trim() + ', ' + $rest)
-    }
+    # First what the player chose.
+    if ($headline -and $parts.Count -gt 1) { $parts = $headline, (Get-DockLine $sum $headline $gpu) }
     $r1 = New-Object Windows.Documents.Run $parts[0].Trim(); $r1.FontWeight = 'SemiBold'; Res $r1 'Foreground' 'TextBrush'
     $uiDockSummary.Inlines.Add($r1)
     if ($parts.Count -gt 1) {
@@ -14987,6 +14999,7 @@ function Show-Tier([switch]$FromEdit) {
 
     # Settings changed from their default: an accent dot by the name; counts on the sidebar tabs.
     $modCount = @{}
+    $others = 0
     foreach ($rec in $script:uiRows.Values) {
         $key = $rec.Key
         if ($key -in 'Theme','Language') { continue }
@@ -15002,19 +15015,20 @@ function Show-Tier([switch]$FromEdit) {
             if ($rec.Dot) { $rec.Dot.Visibility = $(if ($isMod) { 'Visible' } else { 'Collapsed' }) }
         }
         if ($isMod) { $modCount[$keyPage[$key]] = 1 + [int]$modCount[$keyPage[$key]] }
+        # The level has its own word for the rows it sets.
+        if ($isMod -and $key -ne 'Quality' -and !$QualityRows.Contains($key)) { $others++ }
     }
-    $tot = 0
     foreach ($pg in $script:uiPages) {
         if (-not $pg.Settings) { continue }
-        $n = [int]$modCount[$pg.Key]; $tot += $n
+        $n = [int]$modCount[$pg.Key]
         $pg.Badge.Visibility = $(if ($n -gt 0) { 'Visible' } else { 'Collapsed' })
         $pg.BadgeText.Text = [string]$n
         $pg.Badge.ToolTip = "$n " + $(if ($n -ne 1) { T 'footer.tweaks' } else { T 'footer.tweak' })
     }
-    # Launch dock: a chip when anything differs from the defaults.
-    $uiTweakChip.Visibility = $(if ($tot -gt 0) { 'Visible' } else { 'Collapsed' })
-    $uiTweakText.Text = "$tot " + $(if ($tot -ne 1) { T 'footer.tweaks' } else { T 'footer.tweak' })
-    Set-DockSummary $launchSummary $preview.Headline
+    # Launch dock: a chip when anything beside the quality level differs from the defaults.
+    $uiTweakChip.Visibility = $(if ($others -gt 0) { 'Visible' } else { 'Collapsed' })
+    $uiTweakText.Text = "$others " + $(if ($s.Language -eq 'English') { "other setting$(if ($others -ne 1) { 's' }) changed" } elseif ($others -ne 1) { T 'footer.tweaks' } else { T 'footer.tweak' })
+    Set-DockSummary $launchSummary $preview.Headline $(if ($script:detectedSeries -ne 'Other' -and $s.GenericProfile -ne 'On') { $script:updatedHardware.Gpu })
     Update-PlayState
     if ($script:uiDescKey) { Set-Desc $script:uiDescKey }
     try { Sync-DiscordPresence } catch { Write-Verbose $_ }

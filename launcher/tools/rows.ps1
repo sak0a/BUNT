@@ -6,6 +6,8 @@ param(
     [Parameter(Mandatory)][string]$Out,
     # The situations for Show-Tier as JSON: [{ set: { key: value }, old, flare, starburst }].
     [Parameter(Mandatory)][string]$States,
+    # Plans for the line in the launch bar as JSON: [{ summary, headline, gpu }].
+    [string]$Plans,
     # A language besides English to read the choices in.
     [string]$Language = 'Deutsch'
 )
@@ -266,5 +268,8 @@ $situations = @(foreach ($case in (ConvertFrom-Json ([IO.File]::ReadAllText($Sta
     [ordered]@{ set = $case.set; rows = $rows }
 })
 
-$result = [ordered]@{ shown = $shown; starts = $starts; resets = $resets; sliders = $sliders; texts = $texts; situations = $situations }
+. (New-Piece (Find-Function 'Get-DockLine').Extent.Text)
+$dock = @(if ($Plans) { foreach ($plan in ([IO.File]::ReadAllText($Plans) | ConvertFrom-Json)) { Get-DockLine $plan.summary $plan.headline $plan.gpu } })
+
+$result = [ordered]@{ dock = [string[]]$dock; shown = $shown; starts = $starts; resets = $resets; sliders = $sliders; texts = $texts; situations = $situations }
 [IO.File]::WriteAllText($Out, ($result | ConvertTo-Json -Depth 8 -Compress), (New-Object Text.UTF8Encoding $false))

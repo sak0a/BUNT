@@ -71,5 +71,8 @@
   "search.one": "{0} setting found. Changes here are live.",
   "search.many": "{0} settings found. Changes here are live.",
   "quality.set": "{0}, everything set",
-  "quality.setCard": "{0}, as far as it goes here"
+  "quality.setCard": "{0}, as far as it goes here",
+  "quality.tunedFor": "Tuned for {0}",
+  "quality.otherOne": "1 other setting changed",
+  "quality.otherMany": "{0} other settings changed"
 }
