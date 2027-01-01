@@ -1,8 +1,10 @@
-//! The title's job workers, for who looks where one stands that gets nowhere
-//! (`crate::freeze::stuck`): since when each is awake, and whether it is in a wait that is noted.
+//! The title's job workers and the threads its frame goes through, for who looks where one stands
+//! that gets nowhere (`crate::freeze::stuck`): since when each is awake, and whether it is in a wait
+//! that is noted.
 //!
 //! A worker is known by the event it sleeps at. Who has read the title's pools tells whose that is
-//! ([`job_workers_by`]).
+//! ([`job_workers_by`]). A thread of the frame is known by its part (`crate::freeze::Role`) and
+//! counted as of a pool of its own ([`FRAME`]).
 
 use std::cell::Cell;
 use std::sync::OnceLock;
@@ -11,7 +13,10 @@ use std::sync::atomic::{AtomicU32, AtomicU64, Ordering::Relaxed};
 use super::Kind;
 
 /// More than the title has.
-pub(crate) const MOST: usize = 32;
+pub(crate) const MOST: usize = 40;
+/// The number of the first of the frame's threads, by its part: 9.0 is the update, 9.1 the render
+/// thread.
+pub(crate) const FRAME: u32 = 900;
 
 /// Written by its thread alone.
 #[repr(align(64))]
@@ -60,11 +65,15 @@ pub(super) fn begins(kind: Kind, key: usize) {
 
 fn found(kind: Kind, key: usize) -> Option<&'static Worker> {
     let by = BY.get()?;
-    if kind != Kind::Object || LOOKS.get() >= ASKED {
+    // (A thread has its part in the frame long after its first waits, so that is asked each time.)
+    let number = if let Some(role) = crate::freeze::role_of(super::me()) {
+        FRAME + role as u32
+    } else if kind != Kind::Object || LOOKS.get() >= ASKED {
         return None;
-    }
-    LOOKS.set(LOOKS.get() + 1);
-    let number = by(key)?;
+    } else {
+        LOOKS.set(LOOKS.get() + 1);
+        by(key)?
+    };
     let worker = ALL.get(TAKEN.fetch_add(1, Relaxed) as usize)?;
     worker.number.store(number, Relaxed);
     worker.thread.store(super::me(), Relaxed);

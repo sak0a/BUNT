@@ -1,5 +1,5 @@
-//! Where a job worker of the title's stands that gets nowhere (`JAXE_FRAME_STUCK=<ms>`, from 2 to
-//! 100, with `JAXE_FRAME_TRACE=<ms>`; nothing otherwise).
+//! Where a job worker of the title's stands that gets nowhere, or one of the threads its frame goes
+//! through (`JAXE_FRAME_STUCK=<ms>`, from 2 to 100, with `JAXE_FRAME_TRACE=<ms>`; nothing otherwise).
 //!
 //! A long frame can wait for a task that a worker holds, and the worker is for most of that time
 //! neither on a processor nor in a wait that is noted (`crate::titlewaits`). What it stands at then
