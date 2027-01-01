@@ -21,6 +21,7 @@ macOS and on Windows 11. What still needs the real game, a mouse or another PC i
 | Neural | 10909–11220, visibility `Test-NeuralRow` 12395, `Update-NeuralView` 12404, `Show-AmdNrSetup` 11017 | `neural` | – | **Done**, 26 settings |
 | Frame warp | 11222 | `src/pages` | – | **Done**, 9 settings |
 | Controls | 11235 | `src/pages`; the keys in `controls` | `inputs.ts` | **Done**, 3 settings. New: [the keys and the controller](#different-on-purpose), changed on the page |
+| DualSense | After Controls | `src/pages` | `launch/switches.rs` | Native input, triggers, light bar, audio, gyro and touchpad on the next launch |
 | Mods | 11255, `Get-Vise` 2750, `Get-Sixm` 3031 and `launcher/mod-catalog.ps1` with `Remove-Addon` 246 | `addons` | `addons`, `mods`, `modstatus.ts` | **Done**, 17 settings |
 | Saves | Save tools | `areas/saves` | `saves` | Profiles, backups, imports and presets |
 | Shaders | Shader tools | `areas/shaders` | `shaders` | Compilation, packages, storage and repair |
@@ -73,7 +74,7 @@ Then run `pnpm sync` and `pnpm test`, which prints what is left and fails while 
 | Updates | 5854–6256 | `updates` | `update`, `update/readiness` | **Done** for an install. What a release contains is packaging, see below |
 | Reports | 6319–7120 | `reports` | `reports` | **Done** |
 | Coding assistants | – | `mcp`, see [MCP.md](MCP.md) | – | New |
-| Tester login | not in `jaxe.ps1` | `reports/login.rs` | – | **Done**, needs the relay of #659, see below |
+| Tester login | not in `jaxe.ps1` | `reports/login.rs` | – | **Done**, see [Tester login](#tester-login) |
 
 ## Tools
 
@@ -219,12 +220,9 @@ Up to the sync `68845d04`, checked against `jaxe.ps1` by the parity tests on Lin
 
 ### Tester login
 
-Testers log in with Fluxer; a key is never typed or shown. The launcher's side is here already. It needs the **relay's**
-side, `tools/report-relay` in #659, merged and deployed, with these set in Cloudflare: the Fluxer application and its
-secret, the server and the roles that count as testers. Until then the relay answers `login_off` or not at all, and the
-launcher says that logging in is not switched on. A key saved earlier keeps working for reports.
-
-From "The login's calls, for a launcher" in `tools/report-relay/README.md` on the branch of #659:
+The new launcher uses BUNT’s Worker for feedback, crash uploads and Fluxer tester login. The Worker checks the BUNT
+Tester role. Its OAuth client secret, bot token and webhook URL are Cloudflare secrets. The
+[relay guide](../tools/report-relay/README.md#tester-login) describes setup and the launcher protocol.
 
 - The launcher never shows the key and never asks for one. Rust holds it; the window gets the name and whether someone
   is logged in.
@@ -241,8 +239,8 @@ From "The login's calls, for a launcher" in `tools/report-relay/README.md` on th
    reports. `bad_tester_key` means that the login has ended: a login (`jxt_fx_...`) is then removed, a key typed into
    `jaxe.ps1` stays. Logging out also calls `POST /v1/logout`.
 
-`jaxe.ps1` keeps its *Tester Key* dialog and does not know `TesterName`: the dialog shows a login's key in its field, and
-the name is gone once `jaxe.ps1` saves. The login then still works, and the window shows it without a name.
+BUNT Classic has no Fluxer login. Its report URL override enables ordinary reporting. Tester keys are attached only
+when the destination matches the client’s built-in relay.
 
 ## What is left
 
@@ -250,7 +248,7 @@ The open [checks on Windows](#checks-on-windows) still apply. Keep the classic w
 
 ## Moving over
 
-In BUNT, [the Windows build](../README.md#bunt-windows-build) packages `BUNT.exe` beside the exported script and both CMD starters. The package check requires all four files. Both launchers use the BUNT release feed. The same repository supplies the version list, shader packs, multiplayer files and optional RX 6000 engine. BUNT ships without a built-in report relay.
+In BUNT, [the Windows build](../README.md#bunt-windows-build) packages `BUNT.exe` beside the exported script and both CMD starters. The package check requires all four files. Both launchers use the BUNT release feed. The same repository supplies the version list, shader packs, multiplayer files and optional RX 6000 engine. The new launcher ships with the BUNT report relay. Classic requires a report URL override for uploads.
 
 - **Nothing is converted.** Settings, saved setups, keys, controller, saves, mods, add-ons, caches and the window's place
   stay in the files `jaxe.ps1` uses, and both launchers read them alike. For `jaxe.ini` this was compared with files made

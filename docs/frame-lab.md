@@ -218,7 +218,7 @@ PGO needs a clean checkout, the Rust toolchain's matching llvm-profdata (or `--p
 - In F10 Quick, depth of field and vignette are separate live choices. A different depth-of-field pipeline may compile on first use. Detached benchmarks keep their fixed focus policy. Both sticks and triggers pass through Quick for movement, camera, acceleration and braking. Digital buttons stay with the menu. Use the d-pad to navigate. The default shortcut is LB+RB+View. Set `JAXE_QUICK_CHORD=View+RB` or combine at least two of LB, RB, View, Menu, A, B, X and Y. View+Menu remains reserved for the main menu.
 - With FSR selected, the launcher automatically applies a matching recommendation on the next ordinary launch. Render scale can change by about five percentage points per step. The default 60 FPS target respects lower base frame caps. The Native quality, explicit scale overrides, incompatible profiles and benchmarks skip the adjustment. This is off until a matched Windows A/B exists, because a capped game never raises the scale again. Set `JAXE_ADAPTIVE_FSR=1` in Advanced variables to turn it on. The saved quality preset and frame cap stay unchanged.
 - Two FIFO workers process independent convolution streams by default. `JAXE_DSP_WORKERS=1` through `8` select the worker count. Use `JAXE_DSP_WORKERS=0` for synchronous processing. Without a worker override, an explicit legacy `JAXE_DSP_THREAD` or `DSP_THREAD` still selects zero or one worker.
-- The DualSense speaker automatically mirrors scanner audio and any existing Pad mix on a live four-channel USB haptics endpoint. Actuator channels are preserved. Bluetooth and DualShock controllers retain their previous reports. Set `JAXE_DUALSENSE_SPEAKER=0` to keep just haptics.
+- The DualSense speaker automatically mirrors scanner audio and any existing Pad mix on a live four-channel USB haptics endpoint. Actuator channels are preserved. The experimental `JAXE_DS_BT_AUDIO=1` enables Bluetooth actuator and speaker reports for DualSense. DualShock keeps its existing output. Set `JAXE_DUALSENSE_SPEAKER=0` to keep just haptics.
 
 ## Offline transfers
 
@@ -235,7 +235,7 @@ Close the game first. Use only your own trusted backups. Shader archives can con
 - The worker checks once per second and releases idle or evicted rows. It drops pins at 80% memory load, below 2 GiB free beyond its budget or when the working-set minimum cannot be read. A lock refusal pauses attempts until the next check. A quota error halves the next request down to one page and limits further probes for ten seconds.
 - With `JAXE_LOG=info,jaxe_gpu::texevents::hot_pages=debug`, inspect `hot CPU texture pages`. Compare current `bytes` with `retained_bytes`, `limit_bytes` and `ws_min_bytes`. The counters `acquired`, `partial` and `refused` are cumulative. Check `ws_error` for the working-set query and `last_error` plus `last_refused_bytes` for the latest lock refusal. Windows can still deny a request.
 - `JAXE_REVERB_BYPASS=1` silences the mono convolution return while preserving the dry mixer and completion tickets.
-- `JAXE_PAD_ROUTE=1` adds the controller effects bus while a supported four-channel USB session is active. The main effect mix is the fallback on disconnect. The existing speaker opt-out overrides it.
+- `JAXE_PAD_ROUTE=1` adds the controller effects bus while a DualSense speaker session is active over USB or Bluetooth. The main effect mix is the fallback on disconnect. The existing speaker opt-out overrides it.
 - Unset these options and restart to restore normal behavior.
 
 ### Write-watch contention

@@ -544,6 +544,7 @@ $Defaults = [ordered]@{
     FrameRate = 'Profile'; FrameGen = 'Off'; AntiLag = 'On'; CrashFix = 'Auto'; MeshGuard = 'Profile'; Compile = 'Smooth'; ModMenu = 'Off'; Window = 'Borderless'
     D_full_size_glass = 'Profile'; D_full_size_water = 'Profile'; D_screen_lighting = 'Profile'
     D_texture_detail = 'Profile'; D_texture_streaming_quality = 'Profile'; D_lod_scale = 'Profile'; D_grass_lod = 'Profile'; D_small_cull_threshold = 'Profile'; DrawDistance = '100%'; CrowdDensity = '100%'; TrafficDensity = '100%'; D_directional_shadow_quality = 'Profile'; D_reflection_quality = 'Profile'; D_global_illumination_quality = 'Profile'; D_volumetrics_quality = 'Profile'; D_particle_quality = 'Profile'; D_hair_gpu_memory_budget = 'Profile'; D_rt_directional_shadows = 'Profile'; D_rt_dynamic_shadows = 'Profile'; D_motion_blur = 'Profile'; D_upscaler_sharpening = 'Profile'; D_lens_flare_intensity = 'Profile'; D_exposure = 'Profile'
+    DsNative = 'Auto'; DsStrength = 'Strong'; DsLight = 'Dynamic'; DsHaptics = 'Auto'; DsGain = '8'; DsWireless = 'Off'; DsSpeaker = 'On'; DsRoute = 'Off'; DsGyro = 'Off'; DsTouch = 'Off'; DsSwipeUp = 'Up'; DsSwipeDown = 'Down'; DsSwipeLeft = 'Left'; DsSwipeRight = 'Right'
     CrashReports = 'Ask'; Anisotropy = 'Game'; HdrPaperWhite = '200'; BackgroundFps = '15'; PauseFps = '60'; LoadingFps = '60'; FsrFgPacing = 'Auto'; VSync = 'Off'; FixOwnOpti = 'On'; TesterKey = ''; CheckUpdatesOnPlay = 'Off'; AutoHideHelp = 'Off'; ShowUltraPill = 'Off'; Controls = 'Auto'; Overlay = 'Off'; OverlayCorner = 'Top left'; Intro = 'Skip'; Ultrawide = 'Off'; Prompts = 'Auto'; FirstPerson = 'Off'; Hdr = 'Auto'; FsrVersion = 'Auto'; RayTracing = 'Profile'; CrashData = 'Off'; Extra = ''; Shortcut = ''; CacheDir = ''; SmoothOnce = ''; Theme = 'Red'; Language = 'English'; UiScale = 'Auto'; CrashSeen = ''; StreamBudget = 'Auto'; Vignette = 'On'; CompileThreads = 'Auto'; WaveWidth = 'Auto'; Multiplayer = 'Off'; AddProne = 'Off'; AddHustling = 'Off'; AddGarage = 'Off'; AddEmotes = 'Off'; AddContractor = 'Off'; AddProtagonist = 'Off'; AddLeonida = 'Off'; AddPandaMart = 'Off'; AddViceNet = 'Off'; AddAutoUpdate = 'Off'; DepthOfField = 'Off'; SpeckleFilter = 'Profile'; HeatHaze = 'Off'; WeatherFix = 'On'; RainFix = 'On'; Ultimate = 'On'; Mods = 'On'; ShaderOptSeen = ''; MemoryManagement = 'Auto'; Kerosene = 'Off'; DebugMode = 'Off'; Engine = 'Auto'
     AmdNrEnabled = 'Off'; AmdNrProxy = 'winmm.dll'; AmdNrMenuKey = 'Home (default)'; AmdNrSpoofing = 'Off (Recommended)'
     AmdNrFgMode = 'Off'; AmdNrDynamicMfg = 'Off'; AmdNrMfgTargetFps = 'Auto'; AmdNrFgPacing = 'Auto'
@@ -2084,6 +2085,31 @@ function Get-Launch($hw, $s, [switch]$ForGame, $Menus) {
     # Shared with F10's display mode line (live), through the settings file: whichever side changed last.
     $game['display_mode'] = Get-GameDisplay $s.Window
     $e.JAXE_CONTROLS = switch ($s.Controls) { 'Mouse and keyboard' { 'mnk' } 'Controller only' { 'pad' } default { 'auto' } }
+    # Keep untouched profiles on the engine defaults. Extra overrides these choices.
+    $dsOptions = [ordered]@{
+        DsStrength = @('Strong', 'JAXE_DS_TRIGGER_STRENGTH')
+        DsLight = @('Dynamic', 'JAXE_DS_LIGHTBAR')
+        DsHaptics = @('Auto', 'JAXE_DS_HAPTICS')
+        DsGain = @('8', 'JAXE_HAPTICS_GAIN_DB')
+        DsWireless = @('Off', 'JAXE_DS_BT_AUDIO')
+        DsSpeaker = @('On', 'JAXE_DUALSENSE_SPEAKER')
+        DsRoute = @('Off', 'JAXE_PAD_ROUTE')
+        DsGyro = @('Off', 'JAXE_DS_GYRO')
+        DsTouch = @('Off', 'JAXE_DS_TOUCHPAD')
+        DsSwipeUp = @('Up', 'JAXE_DS_SWIPE_UP')
+        DsSwipeDown = @('Down', 'JAXE_DS_SWIPE_DOWN')
+        DsSwipeLeft = @('Left', 'JAXE_DS_SWIPE_LEFT')
+        DsSwipeRight = @('Right', 'JAXE_DS_SWIPE_RIGHT')
+    }
+    foreach ($dsKey in $dsOptions.Keys) {
+        $dsValue = "$($s[$dsKey])"
+        if ($dsValue -and $dsValue -ne $dsOptions[$dsKey][0]) {
+            $e[$dsOptions[$dsKey][1]] = if ($dsValue -eq 'On') { '1' } else { $dsValue.ToLowerInvariant() }
+        }
+    }
+    if ($s.DsNative -eq 'On' -or $s.DsWireless -eq 'On' -or $e.JAXE_DS_GYRO -or $e.JAXE_DS_TOUCHPAD) {
+        $e.JAXE_DUALSENSE = '1'
+    }
     # Controller only: the native mouse and keyboard (aim, map, menus, key prompts) off as well.
     if ($s.Controls -eq 'Controller only') { $e.JAXE_MNK = 0 }
     # Auto follows physical input unless Mouse and keyboard pins key caps.
@@ -8848,6 +8874,7 @@ $i18n['English'] = @{
     'shadow.sun' = 'PS5 Pro with Low RT sun shadows.'
     'shadow.both' = 'PS5 Pro with Medium sun shadows and Low RT sun shadows.'
     'shadow.moving' = 'Test with RT moving shadows off. Moving objects may lose shadows.'
+    'nav.DualSense' = 'DualSense'
     'nav.Play' = 'Play'; 'nav.Fixes' = 'Fixes'; 'nav.Graphics' = 'Graphics'; 'nav.Detail' = 'Detail'; 'nav.Neural' = 'Neural Rendering'; 'nav.Frame warp' = 'Frame warp'; 'nav.Frame generation' = 'Frame generation'; 'nav.Controls' = 'Controls'; 'nav.Mods' = 'Mods'; 'nav.System' = 'System'; 'nav.Tools' = 'Tools'; 'nav.Changelog' = 'Changelog'
     'btn.play' = 'PLAY - F5'; 'btn.resetTab' = 'Reset tab'; 'btn.controls' = '? Keybinds'; 'btn.switches' = 'Switches'
     'footer.launchWith' = 'LAUNCH WITH'; 'footer.tweak' = 'custom tweak'; 'footer.tweaks' = 'custom tweaks'
@@ -9046,6 +9073,20 @@ $help = @{
     Anisotropy     = "Anisotropic filtering: keeps ground, roads and walls sharp when seen at a flat angle. Game: the game's own (2x-8x). 16x (all textures): also the textures the game filters only trilinearly, like a driver's forced 16x. Costs very little on any RX card."
     VSync          = "Every frame waits for the screen's refresh: no tearing on a screen without FreeSync / G-SYNC, at a little more input delay. Off on FreeSync screens."
     Hdr            = "HDR10 picture on an HDR monitor. Turn HDR on in Windows first (Settings > System > Display > Use HDR); without it the picture stays SDR.`nMenus and HUD sit at 200 nits (Advanced: JAXE_HDR_PAPER_WHITE=80..500). Frame generation works with it."
+    DsNative = "Auto detects a connected DualSense or Edge at launch. On reserves native PlayStation and Xbox input for later connections and skips SDL. Use Auto or Controller only under Controls. Steam Input takes priority."
+    DsStrength = "Adjust resistance for weapons and the R2 throttle notch. Off keeps vibration."
+    DsLight = "Follow the game or use a fixed colour."
+    DsHaptics = "Play the game haptics on the grips. Off also stops controller audio. Ordinary vibration stays available."
+    DsGain = "Adjust the strength of the audio effects in the grips. Higher levels can clip."
+    DsWireless = "Experimental wireless haptics and speaker. Uses native input. Turn off for standard vibration on Bluetooth. USB takes priority."
+    DsSpeaker = "Play scanner and controller sounds on the pad during audio haptics."
+    DsRoute = "Route additional game effects to the pad while the speaker is active."
+    DsGyro = "Hold L2 on foot and turn the controller to adjust your aim. Higher values move the view faster."
+    DsTouch = "Map enables one-finger drag and pinch zoom. On adds gameplay swipes. Split also makes the right half click Options. Off keeps the normal click."
+    DsSwipeUp = "Choose a button for this swipe with Touchpad set to On or Split. The controller layout is applied afterwards."
+    DsSwipeDown = "Choose a button for this swipe with Touchpad set to On or Split. The controller layout is applied afterwards."
+    DsSwipeLeft = "Choose a button for this swipe with Touchpad set to On or Split. The controller layout is applied afterwards."
+    DsSwipeRight = "Choose a button for this swipe with Touchpad set to On or Split. The controller layout is applied afterwards."
     FirstPerson    = "Start in first-person view (the camera at the character's eyes). V (camera: near, far, first person) or the F10 menu switches it in the game."
     Prompts        = "Set Controls and Button icons to Auto to switch between PlayStation, Xbox and keyboard icons as you play. Pick a specific style to keep it. Restart after changing settings."
     Intro          = "Choose Skip to bypass the intro videos. On a fresh profile, BUNT uses bundled defaults to skip setup, the photosensitivity warning, privacy notices and terms. Choose Play for normal startup."
@@ -12760,6 +12801,26 @@ $sec = New-UiSection $pCt 'Input'
 Add-Choice $sec 'Controls' 'Controls' @('Auto', 'Mouse and keyboard', 'Controller only', 'Steam Controller Support')
 Add-Choice $sec 'Button icons' 'Prompts' @('Auto', 'Keyboard', 'PlayStation', 'Xbox')
 Add-Choice $sec 'First-person view' 'FirstPerson' @('Off', 'On')
+
+$pDs = New-UiPage 'DualSense' 'PS5 controller settings apply on the next launch.' 'E7FC' $true
+$sec = New-UiSection $pDs 'DualSense'
+Add-Choice $sec 'Native input' 'DsNative' @('Auto', 'On')
+Add-Choice $sec 'Adaptive triggers' 'DsStrength' @('Strong', 'Medium', 'Weak', 'Off')
+Add-Choice $sec 'Light bar' 'DsLight' @('Dynamic', 'Blue', 'Red', 'Amber', 'Magenta', 'Off') -Combo
+$sec = New-UiSection $pDs 'Haptics and speaker'
+Add-Choice $sec 'Audio haptics' 'DsHaptics' @('Auto', 'Off')
+Add-Choice $sec 'Haptic gain (dB)' 'DsGain' @('8', '0', '4', '12', '16') -Combo
+Add-Choice $sec 'Bluetooth audio' 'DsWireless' @('Off', 'On')
+Add-Choice $sec 'Controller speaker' 'DsSpeaker' @('On', 'Off')
+Add-Choice $sec 'Extra speaker effects' 'DsRoute' @('Off', 'On')
+$sec = New-UiSection $pDs 'Motion and touch'
+Add-Choice $sec 'Gyro aim (L2)' 'DsGyro' @('Off', '0.5', '1', '1.5', '2', '3', '4') -Combo
+Add-Choice $sec 'Touchpad' 'DsTouch' @('Off', 'Map', 'On', 'Split')
+$sec = New-UiSection $pDs 'Swipe buttons'
+Add-Choice $sec 'Swipe up' 'DsSwipeUp' @('Up', 'Off', 'Down', 'Left', 'Right', 'Cross', 'Circle', 'Square', 'Triangle', 'L1', 'R1', 'L3', 'R3', 'View', 'Menu') -Combo
+Add-Choice $sec 'Swipe down' 'DsSwipeDown' @('Down', 'Off', 'Up', 'Left', 'Right', 'Cross', 'Circle', 'Square', 'Triangle', 'L1', 'R1', 'L3', 'R3', 'View', 'Menu') -Combo
+Add-Choice $sec 'Swipe left' 'DsSwipeLeft' @('Left', 'Off', 'Up', 'Down', 'Right', 'Cross', 'Circle', 'Square', 'Triangle', 'L1', 'R1', 'L3', 'R3', 'View', 'Menu') -Combo
+Add-Choice $sec 'Swipe right' 'DsSwipeRight' @('Right', 'Off', 'Up', 'Down', 'Left', 'Cross', 'Circle', 'Square', 'Triangle', 'L1', 'R1', 'L3', 'R3', 'View', 'Menu') -Combo
 
 # Keep the existing Mods row and help in sync with any key picked inside VISE.
 function Update-ViseMenuLabel {

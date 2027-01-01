@@ -30,6 +30,40 @@ impl Draft<'_> {
             _ => "auto",
         };
         e.set("JAXE_CONTROLS", controls);
+        // Preserve the engine defaults and apply Extra last, like Classic.
+        for (key, base, name) in [
+            ("DsStrength", "Strong", "JAXE_DS_TRIGGER_STRENGTH"),
+            ("DsLight", "Dynamic", "JAXE_DS_LIGHTBAR"),
+            ("DsHaptics", "Auto", "JAXE_DS_HAPTICS"),
+            ("DsGain", "8", "JAXE_HAPTICS_GAIN_DB"),
+            ("DsWireless", "Off", "JAXE_DS_BT_AUDIO"),
+            ("DsSpeaker", "On", "JAXE_DUALSENSE_SPEAKER"),
+            ("DsRoute", "Off", "JAXE_PAD_ROUTE"),
+            ("DsGyro", "Off", "JAXE_DS_GYRO"),
+            ("DsTouch", "Off", "JAXE_DS_TOUCHPAD"),
+            ("DsSwipeUp", "Up", "JAXE_DS_SWIPE_UP"),
+            ("DsSwipeDown", "Down", "JAXE_DS_SWIPE_DOWN"),
+            ("DsSwipeLeft", "Left", "JAXE_DS_SWIPE_LEFT"),
+            ("DsSwipeRight", "Right", "JAXE_DS_SWIPE_RIGHT"),
+        ] {
+            let value = s.get(key).to_ascii_lowercase();
+            if !value.is_empty() && !value.eq_ignore_ascii_case(base) {
+                e.set(
+                    name,
+                    match value.as_str() {
+                        "on" => "1",
+                        custom => custom,
+                    },
+                );
+            }
+        }
+        if s.on("DsNative")
+            || s.on("DsWireless")
+            || e.contains("JAXE_DS_GYRO")
+            || e.contains("JAXE_DS_TOUCHPAD")
+        {
+            e.set("JAXE_DUALSENSE", 1);
+        }
         // The engine's own mouse and keyboard (aim, map, menus, prompts) as well.
         if pad {
             e.set("JAXE_MNK", 0);

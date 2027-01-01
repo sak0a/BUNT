@@ -2531,7 +2531,23 @@ pub(super) fn sample_overlay(pads: &[Option<PadState>; PADS], keys: &[KeyState])
     };
 
     if !native_mouse_enabled() {
-        jaxe_gpu::set_lighting_ui(crate::mousehook::menu_or_paused_cause());
+        let map = crate::mousehook::is_map_active();
+        let cause = crate::mousehook::menu_or_paused_cause_with_map(map);
+        jaxe_gpu::set_lighting_ui(cause);
+        if super::playstation_touchpad_map_enabled() || super::gyro_enabled() {
+            let wheel = crate::mousehook::is_radial_wheel_active_with_flags(cause.is_some(), map);
+            let aim = super::gyro_enabled()
+                && cause.is_none()
+                && !wheel
+                && crate::mousehook::vehicle_seat_with_menu(false) == VehicleSeat::None
+                && !crate::mousehook::is_cinematic_camera_active();
+            crate::mapmouse::update(
+                crate::mousehook::controller_context_ready() && focused_window().is_some(),
+                map,
+                cause.is_some() || wheel,
+                aim,
+            );
+        }
         ON_FOOT_HELD.store(false, Ordering::Relaxed);
         CACHED_RADIAL_WHEEL_ACTIVE.store(false, Ordering::Relaxed);
         apply_effective_capture(std::ptr::null_mut(), false, false);
@@ -2573,6 +2589,12 @@ pub(super) fn sample_overlay(pads: &[Option<PadState>; PADS], keys: &[KeyState])
     let seat = crate::mousehook::vehicle_seat_with_menu(in_menu);
     let cinematic = !in_menu && crate::mousehook::is_cinematic_camera_active();
     let wheel_active = crate::mousehook::is_radial_wheel_active_with_flags(in_menu, map_active);
+    crate::mapmouse::update(
+        focused.is_some() && !menu_open && crate::mousehook::controller_context_ready(),
+        map_active,
+        in_menu || wheel_active,
+        seat == VehicleSeat::None && !cinematic,
+    );
     CACHED_RADIAL_WHEEL_ACTIVE.store(wheel_active, Ordering::Relaxed);
     let mode = resolve_input_mode(
         menu_open,

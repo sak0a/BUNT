@@ -22,7 +22,7 @@ use crate::text::Text;
 use crate::ui::Ui;
 
 /// `$BuiltinReportUrl`.
-const BUILTIN: &str = "";
+const BUILTIN: &str = "https://bunt-report-relay.jaxe-reports.workers.dev/v1/report";
 /// No answer of the relay is longer.
 const LARGEST_ANSWER: u64 = 64 << 10;
 /// The relay takes 2 MB with everything around the zip.

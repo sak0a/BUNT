@@ -12,7 +12,7 @@
 //! - `0` / `off`: disable capacitive touchpad features (physical click stays `VIEW`).
 //! - `map`: world-map 1-finger pan and 2-finger pinch-zoom only.
 //! - `on` / `1` / `auto`: world-map pan/pinch-zoom plus gameplay 4-direction D-pad swipes.
-//! - unset: off (the map check is not there yet).
+//! - unset: off.
 //! - `split`: everything in `on`, plus clicking the right half of the touchpad sends `MENU` while
 //!   clicking the left half (or clicking without touch) sends `VIEW`.
 
@@ -75,8 +75,7 @@ impl TouchpadMode {
 }
 
 pub(super) fn parse_mode(raw: Option<&str>) -> TouchpadMode {
-    // Unset: off. Map pan and zoom have no map check yet (`crate::mapmouse` is a stub), so swipes would press the
-    // D-pad in menus and on the map too; `on` turns them on.
+    // Preserve the click-only default for existing profiles.
     let Some(val) = raw.map(str::trim).filter(|v| !v.is_empty()) else {
         return TouchpadMode::Off;
     };
@@ -1094,4 +1093,44 @@ mod tests {
         assert_eq!(out_menu.map_pan, [0.0, 0.0]);
         assert_eq!(out_menu.map_zoom, 0);
     }
+}
+
+fn action(value: &str, fallback: u32) -> u32 {
+    if value.eq_ignore_ascii_case("off") {
+        return 0;
+    }
+    super::padcfg::BUTTONS
+        .iter()
+        .find(|(_, key, _, ps)| value.eq_ignore_ascii_case(key) || value.eq_ignore_ascii_case(ps))
+        .map_or(fallback, |b| b.0)
+}
+
+/// Map the detected directions before the regular pad layout is applied.
+pub(super) fn remap(buttons: u32) -> u32 {
+    static BINDS: LazyLock<[(u32, u32); 4]> = LazyLock::new(|| {
+        [
+            (UP, "JAXE_DS_SWIPE_UP"),
+            (DOWN, "JAXE_DS_SWIPE_DOWN"),
+            (LEFT, "JAXE_DS_SWIPE_LEFT"),
+            (RIGHT, "JAXE_DS_SWIPE_RIGHT"),
+        ]
+        .map(|(bit, key)| {
+            (
+                bit,
+                action(std::env::var(key).unwrap_or_default().trim(), bit),
+            )
+        })
+    });
+    BINDS
+        .iter()
+        .filter(|(bit, _)| buttons & bit != 0)
+        .fold(0, |mask, (_, value)| mask | value)
+}
+
+#[test]
+fn swipe_binds_accept_sony_names_off_and_default() {
+    assert_eq!(action("Cross", UP), super::A);
+    assert_eq!(action("r1", LEFT), super::RIGHT_SHOULDER);
+    assert_eq!(action("off", RIGHT), 0);
+    assert_eq!(action("unknown", DOWN), DOWN);
 }

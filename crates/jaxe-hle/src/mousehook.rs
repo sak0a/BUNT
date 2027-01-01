@@ -770,6 +770,7 @@ unsafe extern "C" fn map_update_entered(regs: *mut Regs) {
             LIVE_MAP_HANDLER.store(0, Ordering::Release);
             LIVE_MAP_CAM.store(0, Ordering::Release);
             LAST_MAP_UPDATE_US.store(0, Ordering::Release);
+            crate::mapmouse::clear();
             gameinput::set_map_mouse_cursor_active(false);
         }
     }
@@ -807,6 +808,7 @@ unsafe extern "C" fn map_unbind_or_dtor_entered(regs: *mut Regs) {
         LIVE_MAP_HANDLER.store(0, Ordering::Release);
         LIVE_MAP_CAM.store(0, Ordering::Release);
         LAST_MAP_UPDATE_US.store(0, Ordering::Release);
+        crate::mapmouse::clear();
         gameinput::set_map_mouse_cursor_active(false);
     }
 }
@@ -858,6 +860,7 @@ unsafe extern "C" fn map_cam_returned(rax: u64, slot: *mut u64) {
     if base == 0 || !ptr_ok(rax) || (rax & 0x0f) != 0 {
         let _ = gameinput::take_map_drag_step();
         let _ = gameinput::take_map_zoom_wheel_delta();
+        crate::mapmouse::clear();
         return;
     }
     LIVE_MAP_CAM.store(rax as usize, Ordering::Release);
@@ -866,6 +869,7 @@ unsafe extern "C" fn map_cam_returned(rax: u64, slot: *mut u64) {
     if !unsafe { is_map_active_at(base, handler, rax, true) } {
         let _ = gameinput::take_map_drag_step();
         let _ = gameinput::take_map_zoom_wheel_delta();
+        crate::mapmouse::clear();
         return;
     }
     LAST_MAP_UPDATE_US.store(gameinput::monotonic_us(), Ordering::Release);
@@ -883,8 +887,9 @@ unsafe extern "C" fn map_cam_returned(rax: u64, slot: *mut u64) {
         return;
     }
 
-    let drag_step = gameinput::take_map_drag_step();
-    let wheel_delta = gameinput::take_map_zoom_wheel_delta();
+    let (touch, pinch) = crate::mapmouse::take();
+    let drag_step = gameinput::take_map_drag_step().or(touch);
+    let wheel_delta = gameinput::take_map_zoom_wheel_delta().saturating_add(pinch);
     let _ = gameinput::take_map_cursor_if_moved();
     let mouse_cursor = gameinput::map_mouse_cursor_active();
 
@@ -984,7 +989,11 @@ unsafe extern "C" fn map_cam_returned(rax: u64, slot: *mut u64) {
                     let steps = (wheel_delta as f32 / 120.0).clamp(-12.0, 12.0);
                     let factor = 1.24_f32.powf(steps);
                     if factor.is_finite() && factor > 0.0 {
-                        let [nx, ny] = gameinput::ui_cursor_norm();
+                        let [nx, ny] = if pinch != 0 {
+                            [0.5; 2]
+                        } else {
+                            gameinput::ui_cursor_norm()
+                        };
                         let pivot = AlignedVec4([nx, ny, 0.0, 0.0]);
                         type ZoomStepPivotFn =
                             unsafe extern "C" fn(u64, f32, *const [f32; 4]) -> u8;
@@ -2592,6 +2601,11 @@ pub fn is_script_camera_active() -> bool {
     }
 }
 
+/// Motion and swipe input depend on verified pause and vehicle state.
+pub(crate) fn controller_context_ready() -> bool {
+    BASE.load(Ordering::Acquire) != 0
+}
+
 /// Returns `true` when the title's Cinematic Camera director (`camCinematicDirector`)
 /// is currently the dominant rendered camera (`0x14123ede3 -> 0x144e6be10`).
 pub fn is_cinematic_camera_active() -> bool {
@@ -2622,6 +2636,15 @@ pub unsafe fn install(base: usize) {
         crate::pager::set_menu_paused_probe(paused_for_streaming);
     }
     if !gameinput::native_mouse_hooks_wanted() {
+        let touch = gameinput::playstation_touchpad_map_enabled();
+        // Controller-only gyro still needs the validated seat and pause probes.
+        if known && (touch || gameinput::gyro_enabled()) {
+            BASE.store(base, Ordering::Release);
+        }
+        if known && touch {
+            // SAFETY: same verified build as above. No look or mouse capture hooks.
+            unsafe { install_map(base) };
+        }
         tracing::info!("native mouse aiming disabled (JAXE_MNK=0 or JAXE_NATIVE_MOUSE=0)");
         return;
     }
@@ -2692,6 +2715,14 @@ pub unsafe fn install(base: usize) {
         ),
     }
 
+    // SAFETY: same validated build and pre-startup window.
+    unsafe { install_map(base) };
+
+    // SAFETY: same build and image as the camera hooks.
+    unsafe { install_menu_hover(base) };
+}
+
+unsafe fn install_map(base: usize) {
     // SAFETY: caller's promise; `hook_entry` validates the exact 8-byte prologue.
     let map_update_ok = match unsafe {
         callhook::hook_entry(
@@ -2849,7 +2880,9 @@ pub unsafe fn install(base: usize) {
             "native map drag hook skipped: prologue at 0x1422daac0 differs (using stick fallback)"
         );
     }
+}
 
+unsafe fn install_menu_hover(base: usize) {
     let fwui_ok = bytes(base, FWUI_GET_BOUNDS, FWUI_GET_BOUNDS_PROLOGUE.len())
         == FWUI_GET_BOUNDS_PROLOGUE
         && bytes(

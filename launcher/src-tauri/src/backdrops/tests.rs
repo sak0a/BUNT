@@ -125,6 +125,31 @@ fn a_removed_picture_goes_with_its_file_and_a_photograph_cannot_be_removed() {
 }
 
 #[test]
+fn a_retired_photograph_falls_back_to_ocean_drive_even_if_it_was_cached() {
+    let test = ctx("backdrops-retired");
+    let folder = Folder::of(&test.install);
+    for id in ["electric-blue", "neon-rain"] {
+        folder.add(id, &png_of(9, 9, 0)).unwrap();
+        let kept = Kept {
+            picked: id.to_owned(),
+            ..Kept::default()
+        };
+        folder.keep(&kept).unwrap();
+
+        boot(&test.ctx);
+
+        let facts = known(&test);
+        assert_eq!(facts["picked"], bundled());
+        assert_eq!(facts["saved"], json!([bundled()]));
+        assert_eq!(test.facts()["backdrop"], Value::Null);
+        assert_eq!(
+            key(run(&test, "pick", json!({ "id": id }))),
+            "backdrops.gone"
+        );
+    }
+}
+
+#[test]
 fn choices_stay_and_a_broken_file_or_a_lost_picture_gives_the_default() {
     let test = ctx("backdrops-kept");
     let id = add(&test.ctx, "Mine", &png_of(20, 10, 0)).unwrap();

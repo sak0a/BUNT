@@ -87,52 +87,59 @@ BUNT has the engine of [Jaxe](https://github.com/JaxeMaster/Jaxe) with nearly ev
 
 | In BUNT | What it does |
 | --- | --- |
-| **Fewer stalls** | Two causes of stalls while driving are gone: textures that go out of use are freed in parts, and small upload memory is kept. The second one needs a PC with more than 24 GB of memory. |
+| **Fewer stalls** | Three causes of stalls while driving are gone. The game no longer waits for the graphics card to copy small textures back, textures that go out of use are freed in parts, and small upload memory is kept. The last one needs a PC with more than 24 GB of memory. |
 | **Fixes** | Guards for 14 places where the game itself can crash or hang, and corrections of shadows, light and flicker near the camera. The game fixes only work with game version 1.0.2.1. |
 | **Careful defaults** | What Jaxe turned on without a measurement for these cards stays off until it is measured. You can turn it on in **Advanced switches** ([list](docs/runtime-switches.md)). |
 | **Record of freezes** | The log notes each freeze, with its cause where it is known. |
-| **BUNT.exe** | A new launcher window with themes, a Glass look with 12 photo backgrounds, layouts for the Play page and a history of your benchmarks. `BUNT Classic.cmd` opens the earlier window. |
-| **Own updates and reports** | Updates come from BUNT’s releases. Problems go to [BUNT’s issues](https://github.com/sak0a/BUNT/issues), not to Jaxe. BUNT sends no reports by itself. |
+| **BUNT.exe** | A new launcher window with themes, a Glass look with 10 photo backgrounds, layouts for the Play page and a history of your benchmarks. `BUNT Classic.cmd` opens the earlier window. |
+| **Own updates and reports** | Updates come from BUNT’s releases. Send feedback from the new launcher or report an issue on [BUNT’s GitHub](https://github.com/sak0a/BUNT/issues). |
 
 Not taken from Jaxe: its experimental Vulkan driver (RADV), switching the save profile while playing, and three newer third-party files whose origin was not checked here.
 
 ### Measured against Jaxe, on one PC
 
-With [VIrage](https://github.com/VIrage-bench/VIrage) v1.1.1, a benchmark that is neither ours nor Jaxe's. It flies a fixed route of seven passes in ten minutes, by day and by night. Two runs each on 31 December 2026, in the order BUNT, Jaxe, Jaxe, BUNT. All 28 passes were valid.
+With [VIrage](https://github.com/VIrage-bench/VIrage) v1.1.1, a benchmark that is neither ours nor Jaxe's. It flies a fixed route of seven passes in ten minutes, by day and by night. Two runs of each version, all 42 passes valid.
 
-Radeon RX 9070 XT, Ryzen 7 9800X3D, 1920 × 1080 at native scale, ray tracing on, no frame generation and no frame limit, shaders prepared. BUNT 2026.12.31.3 against Jaxe v2026.12.30.1.
+Radeon RX 9070 XT, Ryzen 7 9800X3D, 1920 × 1080 at native scale, ray tracing on, no frame generation and no frame limit, shaders prepared.
 
-| Whole route, average of two runs | BUNT | Jaxe |
-| --- | ---: | ---: |
-| Frames per second | **66.8** | 64.0 |
-| Frames over 25 ms in a run | **76** | 353 |
-| 99 % of the frames are faster than | **20.8 ms** | 24.7 ms |
+| Whole route, average of two runs | BUNT now | BUNT 2026.12.31.3 | Jaxe v2026.12.30.1 |
+| --- | ---: | ---: | ---: |
+| Frames per second | 66.6 | **66.8** | 64.0 |
+| Frames over 25 ms in a run | **19.5** | 76 | 353 |
+| Frames over 33 ms in a run | **0** | 1.5 | 14 |
+| 99 % of the frames are faster than | **20.6 ms** | 20.8 ms | 24.7 ms |
+| 99.9 % of the frames are faster than | **23.6 ms** | 27.4 ms | 31.1 ms |
 
 <details>
 <summary>Each pass, and what was set the same</summary>
 
-| Pass | FPS, BUNT / Jaxe | 99 % faster than, ms | Frames over 25 ms |
-| --- | ---: | ---: | ---: |
-| Abismo Key | **85.4** / 83.2 | **13.4** / 13.9 | 0 / 0 |
-| Downtown | **67.1** / 65.7 | **17.8** / 18.1 | **9.5** / 11 |
-| Atlantic Coast | **71.3** / 70.3 | **15.5** / 16.0 | 0 / 0 |
-| Port Gellhorn | **68.5** / 66.7 | **16.3** / 17.1 | 3 / 3 |
-| Jason House | **70.6** / 68.7 | **17.5** / 17.9 | 2 / **0.5** |
-| Drive at 150 km/h | **62.5** / 59.2 | **21.0** / 24.5 | **36.5** / 98 |
-| Drive at 220 km/h | **61.1** / 56.9 | **22.6** / 27.8 | **24.5** / 240.5 |
+BUNT now / BUNT 2026.12.31.3 / Jaxe:
 
+| Pass | FPS | 99 % faster than, ms | Frames over 25 ms |
+| --- | ---: | ---: | ---: |
+| Abismo Key | 83.9 / **85.4** / 83.2 | 15.0 / **13.4** / 13.9 | 0 / 0 / 0 |
+| Downtown | **67.5** / 67.1 / 65.7 | **17.5** / 17.8 / 18.1 | **0** / 9.5 / 11 |
+| Atlantic Coast | 71.2 / **71.3** / 70.3 | 15.6 / **15.5** / 16.0 | 0 / 0 / 0 |
+| Port Gellhorn | 68.3 / **68.5** / 66.7 | 16.4 / **16.3** / 17.1 | **0.5** / 3 / 3 |
+| Jason House | 70.4 / **70.6** / 68.7 | **17.4** / 17.5 / 17.9 | **0** / 2 / 0.5 |
+| Drive at 150 km/h | 62.3 / **62.5** / 59.2 | **20.8** / 21.0 / 24.5 | **5.5** / 36.5 / 98 |
+| Drive at 220 km/h | 61.1 / 61.1 / 56.9 | **22.3** / 22.6 / 27.8 | **13.5** / 24.5 / 240.5 |
+
+- **The days differ.** BUNT now was measured on 1 January 2027, the other two on 31 December 2026 in the order BUNT, Jaxe, Jaxe, BUNT.
 - The figures of the whole route are worked out from all frames of a run, so they are not the mean of the seven passes.
-- Both had the same settings in the game (Series X profile, shadows High), FSR at native scale as anti-aliasing, no mods and all frame limits off.
-- **Fog was at 75 % in both,** as Jaxe ships it. BUNT leaves it to the game, which was faster on our own drive.
-- Everything else was as each program ships it.
+- All had the same settings in the game (Series X profile, shadows High), FSR at native scale as anti-aliasing, no mods and all frame limits off.
+- **Fog was at 75 % in all,** as Jaxe ships it. BUNT leaves it to the game, which was faster on our own drive.
+- **The vignette was off in BUNT now,** as the earlier BUNT left it out. New installations have it on.
+- Abismo Key was slower in both scored runs, with a dip of ten seconds in the same place. A third run that was not scored did not have it. The cause is not proven.
+- The version measured differs from the one released after it only in how saves and crash reports are written and in what the launcher sets on a first start.
 
 </details>
 
-**One PC and four runs are no promise for yours.** Other cards were not measured. The engine of BUNT 2026.12.31.4 and 2026.12.31.5 is built from the same source as the one measured here. Jaxe may have changed since.
+**One PC and a few runs are no promise for yours.** Other cards were not measured, and Jaxe has released newer versions since. The engine of BUNT 2026.12.31.4 and 2026.12.31.5 is built from the same source as that of 2026.12.31.3.
 
 ## Known limits
 
-- **Short hitches remain.** On the route above BUNT has some 76 frames over 25 ms in ten minutes, four out of five of them at 150 and 220 km/h.
+- **Short hitches remain.** On the route above BUNT has some 20 frames over 25 ms in ten minutes, nearly all of them at 150 and 220 km/h.
 - **BUNT uses more video memory than Jaxe,** 0.6 to 0.8 GiB on that PC, seen on our own test drive. Nobody has tried it on a card with 8 GB yet.
 - **RX 400, RX 500, RX 5000 and older cards prepare all shaders again** after most updates. Newer cards mostly keep theirs.
 - **Native 4K** can run out of video memory. Start at 1080p or 1440p.
@@ -212,10 +219,12 @@ In **System → Diagnostics → Advanced switches**, open the switch list and ty
 
 ### Controllers and key bindings
 
-**DualSense** adaptive triggers are enabled automatically with the native PlayStation
-controller path. Connect the controller before starting the game so the launcher
-can select that path. Set `JAXE_DS_TRIGGER_STRENGTH` to `strong`, `medium`, `weak`
-or `off` to adjust the resistance. Use USB for the controller's audio haptics.
+Open **DualSense** in either launcher to adjust adaptive triggers, light bar,
+haptics, speaker, L2 gyro aim and touchpad gestures. Connect a DualSense or
+DualSense Edge before launch or set **Native input** to **On** for hot-plugging.
+Use USB for audio haptics by default. **Bluetooth audio** is experimental and
+off by default. See the [DualSense guide](docs/dualsense.md) for setup,
+swipe bindings and connection checks.
 
 Under **Controls**, choose **Auto** to mix mouse, keyboard and controller, or select **Steam Controller Support**. Set **Button icons** to Keyboard, PlayStation or Xbox. Adjust layout, vibration and dead zones in **F10 → Pad**.
 
@@ -710,7 +719,9 @@ To compare the same weapon and sight with the relay off, set `JAXE_ASTRA_RETICLE
 2. Use **Play → Copy Launch Info** for the profile, resolution, upscaler and switches. Mention active mods and frame generation. For stutters, attach a **Shift + 2** capture of the full F1 panel.
 3. **Support & Updates → Save Logs** saves a full ZIP to your desktop. For large logs, attach the smaller `jaxe-share-*.zip` if available. Review it for private information first. Enable **System → Crash data** or **Debug mode** only when collecting additional diagnostics.
 
-BUNT keeps logs local by default. It has no built-in reporting service or tester login. An explicit HTTPS `JAXE_REPORT_URL` enables ordinary reporting to your own service. Local log export works without a service.
+In the new launcher, **Support & Updates → Send Feedback** sends a report to BUNT’s private Fluxer reports channel. A Fluxer account is optional. Members with the BUNT **Tester** role can use **Tester Login** for higher report limits. The launcher asks before sending crash reports by default. Feedback can include recent logs and settings, with user names, PC names and network addresses redacted.
+
+BUNT Classic links to GitHub Issues and saves logs locally by default. An explicit HTTPS `JAXE_REPORT_URL` can direct ordinary reports to your own service.
 
 <details>
 <summary>Read GPU stall reports and diagnose late textures</summary>
