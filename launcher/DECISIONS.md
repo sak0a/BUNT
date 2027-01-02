@@ -179,7 +179,7 @@ Both are data in `schema/settings.json`, which has no room for the reasons:
   includes the fog resolution and Rain Fix, which the launcher does not write: a pick there stands above
   `BUNT_FOG_DEFAULT` and `BUNT_RAIN_FIX`.
 - **Benchmark report**: beside `result.txt`, which stays as `bench-watch.ps1` writes it, a run leaves `report.json` and
-  `report.txt` with figures from the time of every frame, as `.agents/skills/jaxe-performance` defines them, and without
+  `report.txt` with figures from the time of every frame, as `.agents/skills/bunt-performance` defines them, and without
   folders or the names of the PC and its player. The window shows the report in place of the lines of `result.txt`;
   `-NoGui` shows those lines as before. A lap that still compiled shaders is marked and does not decide about CPU
   balancing. The same goes for a run with Debug Mode, *Crash data* or one of the switches that measure or trace,

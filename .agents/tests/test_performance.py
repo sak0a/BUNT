@@ -1,4 +1,4 @@
-"""Synthetic Jaxe captures. No game, installation, network or GPU required."""
+"""Synthetic BUNT captures. No game, installation, network or GPU required."""
 
 import csv
 import importlib.util
@@ -10,8 +10,8 @@ import unittest
 from datetime import datetime, timezone
 from pathlib import Path
 
-SCRIPT = Path(__file__).resolve().parents[1] / "skills/jaxe-performance/scripts/compare.py"
-SPEC = importlib.util.spec_from_file_location("jaxe_compare", SCRIPT)
+SCRIPT = Path(__file__).resolve().parents[1] / "skills/bunt-performance/scripts/compare.py"
+SPEC = importlib.util.spec_from_file_location("bunt_compare", SCRIPT)
 gate = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(gate)
 
@@ -42,19 +42,19 @@ def fixture(root, mode="flat", *, cli=False, switch=False, runs=8, legacy=False,
         )
         sha = ("b" if b and not switch else "a") * 64
         settings = (
-            f"JAXE_DRIVE_BENCH=1\nJAXE_DRIVE_LAPS=1\nJAXE_PERF_LOG=1\n"
-            f"JAXE_DRIVE_DIR={name}\nJAXE_DRIVE_DONE={name}\\done.txt\n"
-            "JAXE_DRIVE_SPEED=50\nJAXE_FRAME_RATE=60\n"
+            f"BUNT_DRIVE_BENCH=1\nBUNT_DRIVE_LAPS=1\nBUNT_PERF_LOG=1\n"
+            f"BUNT_DRIVE_DIR={name}\nBUNT_DRIVE_DONE={name}\\done.txt\n"
+            "BUNT_DRIVE_SPEED=50\nBUNT_FRAME_RATE=60\n"
         )
         if switch:
-            settings += f"JAXE_COPY_SLAB_REUSE={int(b)}\n"
+            settings += f"BUNT_COPY_SLAB_REUSE={int(b)}\n"
         if cli:
             (folder / "profile.txt").write_text(f"{sha}\nrun fixture\n" + settings)
             folder = folder / "logs"
             folder.mkdir()
         else:
             (folder / "settings-1.txt").write_text(
-                f"CPU | GPU\n1080p, BENCHMARK RUN\nengine=jaxe.exe sha256={sha} rxStamp= flareControl=True\n"
+                f"CPU | GPU\n1080p, BENCHMARK RUN\nengine=bunt-engine.exe sha256={sha} rxStamp= flareControl=True\n"
                 "shaderDirectory=bin\ncommand: run fixture\ngame: detail = High\n" + settings,
                 encoding="utf-16",
             )
@@ -149,7 +149,7 @@ SETUP = {
 class ActivationTests(unittest.TestCase):
     def test_partial_interval_and_exclusions_do_not_inflate_unexpected_skips(self):
         def row(second, data):
-            return f"2026-01-01T00:00:{second:02d}.000Z  INFO jaxe_gpu::work: {data}"
+            return f"2026-01-01T00:00:{second:02d}.000Z  INFO bunt_gpu::work: {data}"
         skip = "pipeline skips in interval excluded=17 other=2 overflow_keys=0"
         text = "\n".join([
             row(0, "runtime activity groups=14"),
@@ -248,7 +248,7 @@ class ActivationTests(unittest.TestCase):
             return "optimization work " + " ".join(f"{k}={n}" for k in gate.COUNTERS)
         self.assertIn("idle_ready", gate.activation(sample(0))["inactive"])
         self.assertFalse(gate.activation(sample(1))["inactive"])
-        self.assertFalse(gate.activation("JAXE_IDLE_PREWARM=1")["totals"])
+        self.assertFalse(gate.activation("BUNT_IDLE_PREWARM=1")["totals"])
         with self.assertRaises(ValueError):
             gate.activation(sample(1) + "\n" + sample(0))
         with self.assertRaises(ValueError):
@@ -258,10 +258,10 @@ class ActivationTests(unittest.TestCase):
 class LauncherSettingsTests(unittest.TestCase):
     def test_engine_line_after_launcher_cpu_policy_line_is_found_and_policy_kept(self):
         base = (
-            "CPU | GPU\n1080p, BENCHMARK RUN\n{extra}engine=jaxe.exe sha256=" + "a" * 64
+            "CPU | GPU\n1080p, BENCHMARK RUN\n{extra}engine=bunt-engine.exe sha256=" + "a" * 64
             + " rxStamp= flareControl=True\nshaderDirectory=bin\ncommand: run fixture\ngame: detail = High\n"
-            "JAXE_DRIVE_BENCH=1\nJAXE_DRIVE_LAPS=1\nJAXE_PERF_LOG=1\n"
-            "JAXE_DRIVE_DIR=X\nJAXE_DRIVE_DONE=X\\done.txt\n"
+            "BUNT_DRIVE_BENCH=1\nBUNT_DRIVE_LAPS=1\nBUNT_PERF_LOG=1\n"
+            "BUNT_DRIVE_DIR=X\nBUNT_DRIVE_DONE=X\\done.txt\n"
         )
         plain, _ = gate.settings(base.format(extra=""))
         policy, _ = gate.settings(base.format(extra="cpuPolicy=Ryzen off vendor=AuthenticAMD\n"))
@@ -280,7 +280,7 @@ class MergeTests(unittest.TestCase):
         self.drive = self.root / "drive"
         self.drive.mkdir()
         self.git("init", "--quiet")
-        self.path = self.root / "crates/jaxe-gpu/src/draw.rs"
+        self.path = self.root / "crates/bunt-gpu/src/draw.rs"
         self.path.parent.mkdir(parents=True)
         self.path.write_text("before")
         self.base = self.commit()
@@ -390,7 +390,7 @@ class MergeTests(unittest.TestCase):
 
     def test_one_binary_cannot_clear_an_engine_fix_but_can_compare_a_launcher_setting(self):
         fixture(self.drive, cli=True, switch=True)
-        change = {"B": "a" * 64, "variable": "JAXE_COPY_SLAB_REUSE"}
+        change = {"B": "a" * 64, "variable": "BUNT_COPY_SLAB_REUSE"}
         self.record(self.drive, **change)
         self.assertIn("HOLD", self.check_merge("--drive", "drive"))
         self.base = self.head
@@ -533,7 +533,7 @@ class DriveTests(unittest.TestCase):
         fixture(self.root, cli=True)
         for folder in self.root.iterdir():
             profile = folder / "profile.txt"
-            profile.write_text(profile.read_text() + "JAXE_STREET_ROUTE=test.txt\nJAXE_DRIVE_CAMERA=0\n")
+            profile.write_text(profile.read_text() + "BUNT_STREET_ROUTE=test.txt\nBUNT_DRIVE_CAMERA=0\n")
             log = folder / "tp-log.txt"
             log.write_text(log.read_text().replace(MODE, "").replace("up 6 m", "up 1.5 m").replace("detached=true", "detached=false"))
         self.cli(0)
@@ -608,7 +608,7 @@ class DriveTests(unittest.TestCase):
         for offset, count in samples:
             stamp = datetime.fromtimestamp(start + offset, timezone.utc).isoformat()
             fields = " ".join(f"{key}={count if key == 'classified_drops' else 1}" for key in gate.COUNTERS)
-            rows.append(f"{stamp} INFO jaxe_gpu::work: optimization work {fields}")
+            rows.append(f"{stamp} INFO bunt_gpu::work: optimization work {fields}")
         (self.root / name / "stderr.log").write_text("\n".join(rows))
 
     def test_one_classified_drop_hidden_by_rounding_needs_review(self):
@@ -663,9 +663,9 @@ class DriveTests(unittest.TestCase):
         for folder in self.root.iterdir():
             path = folder / "settings-1.txt"
             data = path.read_text(encoding="utf-16")
-            data = data.replace(f"JAXE_DRIVE_DIR={folder.name}", "JAXE_DRIVE_DIR=<redacted>")
-            data = data.replace(f"JAXE_DRIVE_DONE={folder.name}\\done.txt", "JAXE_DRIVE_DONE=<redacted>")
-            path.write_text(data + "JAXE_CACHE_DIR=<redacted>\n", encoding="utf-16")
+            data = data.replace(f"BUNT_DRIVE_DIR={folder.name}", "BUNT_DRIVE_DIR=<redacted>")
+            data = data.replace(f"BUNT_DRIVE_DONE={folder.name}\\done.txt", "BUNT_DRIVE_DONE=<redacted>")
+            path.write_text(data + "BUNT_CACHE_DIR=<redacted>\n", encoding="utf-16")
         self.assertEqual(self.cli(3)["status"], "REVIEW")
         path = self.root / "B1/perf-1.csv"
         data = path.read_text().splitlines()
@@ -677,7 +677,7 @@ class DriveTests(unittest.TestCase):
         self.assertIn("h500", self.cli(1)["failures"])
         path = self.root / "A1/settings-1.txt"
         data = path.read_text(encoding="utf-16").replace(
-            "JAXE_DRIVE_DONE=<redacted>", "JAXE_DRIVE_DONE=other"
+            "BUNT_DRIVE_DONE=<redacted>", "BUNT_DRIVE_DONE=other"
         )
         path.write_text(data, encoding="utf-16")
         self.cli(2)
@@ -685,7 +685,7 @@ class DriveTests(unittest.TestCase):
     def test_switch_on_one_binary(self):
         fixture(self.root, cli=True, switch=True)
         self.cli(2)
-        self.cli(0, "--variable", "JAXE_COPY_SLAB_REUSE")
+        self.cli(0, "--variable", "BUNT_COPY_SLAB_REUSE")
 
     def test_savings_do_not_offset_tails(self):
         fixture(self.root, mode="tail")
@@ -818,7 +818,7 @@ class DriveTests(unittest.TestCase):
 
     def test_pooled_section_is_appended_and_other_reports_keep_their_keys(self):
         fixture(self.root, cli=True, switch=True)
-        report = self.cli(0, "--variable", "JAXE_COPY_SLAB_REUSE")
+        report = self.cli(0, "--variable", "BUNT_COPY_SLAB_REUSE")
         self.assertEqual(list(report), ["variable", "route", "route_blake3", "engines", "status",
                                         "failures", "review", "summary", "runs", "pooled", "beside_verdict"])
         self.assertEqual(list(report["pooled"]), ["frames", *gate.POOLED])
@@ -862,7 +862,7 @@ class DriveTests(unittest.TestCase):
         fixture(self.root, cli=True, switch=True, focus=False)
         for name in ("B1", "B2", "B3", "B4"):
             newer_columns(self.root / name)
-        self.assertRegex(self.cli(2, "--variable", "JAXE_COPY_SLAB_REUSE")["reason"], "B1: perf CSV columns")
+        self.assertRegex(self.cli(2, "--variable", "BUNT_COPY_SLAB_REUSE")["reason"], "B1: perf CSV columns")
 
     def test_lost_focus_invalidates_the_comparison(self):
         fixture(self.root, focus=False)
@@ -914,14 +914,14 @@ class DriveTests(unittest.TestCase):
         fixture(self.root, focus="0")
         for value in ("0", "4", "61", "off", "240"):
             # What the engine does not take for a limit.
-            self.assertIsNone(gate.background_limit({"JAXE_BACKGROUND_FPS": value}), value)
+            self.assertIsNone(gate.background_limit({"BUNT_BACKGROUND_FPS": value}), value)
         for value in ("5", "15", "+30", "60"):
-            self.assertIn("limits the frames", gate.background_limit({"JAXE_BACKGROUND_FPS": value}), value)
-        self.assertIn("cannot be ruled out", gate.background_limit({"JAXE_BACKGROUND_FPS": "<redacted>"}))
+            self.assertIn("limits the frames", gate.background_limit({"BUNT_BACKGROUND_FPS": value}), value)
+        self.assertIn("cannot be ruled out", gate.background_limit({"BUNT_BACKGROUND_FPS": "<redacted>"}))
         self.assertIsNone(gate.background_limit({}))
-        self.set_everywhere("JAXE_BACKGROUND_FPS=0")
+        self.set_everywhere("BUNT_BACKGROUND_FPS=0")
         self.cli(3, "--background")
-        self.set_everywhere("JAXE_PAUSE_FPS=60")
+        self.set_everywhere("BUNT_PAUSE_FPS=60")
         self.cli(3, "--background")
 
     def test_a_background_limit_in_one_arm_is_enough_and_does_not_matter_in_front(self):
@@ -929,13 +929,13 @@ class DriveTests(unittest.TestCase):
             with tempfile.TemporaryDirectory() as root:
                 self.root = Path(root)
                 fixture(self.root, focus="0")
-                self.set_everywhere("JAXE_BACKGROUND_FPS=15", *(n for n in gate.ORDER if n[0] in arms))
+                self.set_everywhere("BUNT_BACKGROUND_FPS=15", *(n for n in gate.ORDER if n[0] in arms))
                 self.assertEqual(self.cli(2, "--background")["reason"],
-                                 f"{first}: JAXE_BACKGROUND_FPS=15 limits the frames of a game in the background")
+                                 f"{first}: BUNT_BACKGROUND_FPS=15 limits the frames of a game in the background")
         with tempfile.TemporaryDirectory() as root:
             self.root = Path(root)
             fixture(self.root)
-            self.set_everywhere("JAXE_BACKGROUND_FPS=15")
+            self.set_everywhere("BUNT_BACKGROUND_FPS=15")
             self.cli(0)
 
     def test_an_old_engine_without_the_column_is_named_in_background_mode(self):
@@ -947,8 +947,8 @@ class DriveTests(unittest.TestCase):
         self.assertEqual(report["review"], [gate.BACKGROUND,
             "window focus not recorded in A1, A2, A3, A4: the runner's record has to show the same background state "
             "there"])
-        self.set_everywhere("JAXE_BACKGROUND_FPS=30", "A1", "A2", "A3", "A4")
-        self.assertRegex(self.cli(2, "--background")["reason"], "^A1: JAXE_BACKGROUND_FPS=30")
+        self.set_everywhere("BUNT_BACKGROUND_FPS=30", "A1", "A2", "A3", "A4")
+        self.assertRegex(self.cli(2, "--background")["reason"], "^A1: BUNT_BACKGROUND_FPS=30")
 
     def test_background_mode_keeps_regressions_and_the_other_findings(self):
         fixture(self.root, mode="tail", focus="0")
@@ -983,10 +983,10 @@ class DriveTests(unittest.TestCase):
     def test_diagnostics_visible_but_excluded_from_comparison(self):
         fixture(self.root, cli=True)
         path = self.root / "B1" / "profile.txt"
-        path.write_text(path.read_text() + "JAXE_VRAM_TRACE=1\n")
+        path.write_text(path.read_text() + "BUNT_VRAM_TRACE=1\n")
         self.cli(2)
         self.root = self.root / "B1"
-        self.assertIn("JAXE_VRAM_TRACE", self.cli(3, "--inspect")["blockers"])
+        self.assertIn("BUNT_VRAM_TRACE", self.cli(3, "--inspect")["blockers"])
 
     def test_exact_budget_and_noisy_measurements(self):
         a = gate.metrics([20000] * 5000)
@@ -1027,8 +1027,8 @@ class DriveTests(unittest.TestCase):
             ("tp-log.txt", "speed=50", "speed=80"),
             ("done.txt", "drive benchmark done", "STOP"),
             ("settings-1.txt", "1080p", "720p"),
-            ("settings-1.txt", "JAXE_FRAME_RATE=60", "JAXE_GPU_TIMING=0"),
-            ("settings-1.txt", "JAXE_FRAME_RATE=60", "JAXE_FRAME_RATE=60\nJAXE_FRAME_RATE=60"),
+            ("settings-1.txt", "BUNT_FRAME_RATE=60", "BUNT_GPU_TIMING=0"),
+            ("settings-1.txt", "BUNT_FRAME_RATE=60", "BUNT_FRAME_RATE=60\nBUNT_FRAME_RATE=60"),
             ("perf-1.csv", "present_us", "present_p99_ms"),
             ("perf-1.csv", "20000 20000", "0 20000"),
             ("perf-1.csv", "20000 20000", "1000 1000"),

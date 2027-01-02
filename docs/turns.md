@@ -2,7 +2,7 @@
 
 Two laps of one build differ by 0.3 to 0.5 FPS, so an A B B A block of laps cannot show what gives less than about 1 %. `BUNT_TURNS` switches one feature off and on every 32 frames within a lap, so both states meet the same street. On synthetic frame times one lap finds about 0.15 ms and four laps about half of that. What a real lap can tell is the first thing to measure (steps 1 and 2).
 
-It answers "what does this give a frame". It does not judge p99.9, single hitches, memory, start-up or anything that is decided when a resource is made. Those keep the [A B B A drives](../.agents/skills/jaxe-performance/references/protocol.md), and a default needs them too. It needs pictures of both states as well: another port once measured +1.2 % for a change that partly came from a missing palm.
+It answers "what does this give a frame". It does not judge p99.9, single hitches, memory, start-up or anything that is decided when a resource is made. Those keep the [A B B A drives](../.agents/skills/bunt-performance/references/protocol.md), and a default needs them too. It needs pictures of both states as well: another port once measured +1.2 % for a change that partly came from a missing palm.
 
 ## On the Windows PC
 
@@ -10,7 +10,7 @@ Use a build with the performance log, a warm cache, no frame limit, no VSync, no
 
 ```powershell
 cargo build --locked --release -p bunt-engine --features bench
-$turns = '.agents/skills/jaxe-performance/scripts/turns.py'
+$turns = '.agents/skills/bunt-performance/scripts/turns.py'
 ```
 
 1. **How long should a turn be?** Lay false turns over one or more clean laps you already have. Nothing is started. The table shows how often chance alone would have been reported, and how fine a lap can tell.

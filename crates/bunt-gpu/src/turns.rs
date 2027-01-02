@@ -6,7 +6,7 @@
 //! second or so, both states meet the same scene, and their difference is known to a few hundredths of a
 //! millisecond. `BUNT_ROTATE` (`crate::frame_lab`) cycles through combinations in phases of seconds and reports
 //! a mean for each; here the frames keep their order and their state, and
-//! `.agents/skills/jaxe-performance/scripts/turns.py` judges them. See `docs/turns.md`.
+//! `.agents/skills/bunt-performance/scripts/turns.py` judges them. See `docs/turns.md`.
 //!
 //! **The order.** `BUNT_TURNS=<feature>[,<frames>[,<guard>[,<seed>]]]`: turns of `frames` presents (32), the
 //! first `guard` of each (8) counted for nothing, since frames prepared before the switch are still under way.

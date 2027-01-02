@@ -550,7 +550,7 @@ To disable per-frame collection, set `BUNT_FRAME_TRACE=0` in **System → Diagno
 <details>
 <summary><strong>Check scheduling, texture and pipeline activity</strong></summary>
 
-BUNT tracks live texture allocations by shape and format, and reports skipped draws and dispatches by reason. Look for `texture allocations`, `dropped work totals` and `optimization work` in the engine log. These counters include startup. `shortcuts since the start` counts where BUNT did otherwise than the console because it could not wait or had nothing to give: presents ahead of an unmet wait, rays before their scene was built, parts of mesh dispatches. To check a benchmark folder for actual work, run `python -B .agents/skills/jaxe-performance/scripts/compare.py --activity <folder>`. Add `--require strip_bytes` to fail when multi-row detiling did no work. A zero can be normal, for example when all shaders were cached.
+BUNT tracks live texture allocations by shape and format, and reports skipped draws and dispatches by reason. Look for `texture allocations`, `dropped work totals` and `optimization work` in the engine log. These counters include startup. `shortcuts since the start` counts where BUNT did otherwise than the console because it could not wait or had nothing to give: presents ahead of an unmet wait, rays before their scene was built, parts of mesh dispatches. To check a benchmark folder for actual work, run `python -B .agents/skills/bunt-performance/scripts/compare.py --activity <folder>`. Add `--require strip_bytes` to fail when multi-row detiling did no work. A zero can be normal, for example when all shaders were cached.
 
 Adaptive background texture decoding, idle pipeline preparation and validated warm ordering are enabled automatically. Set `BUNT_ADAPTIVE_DECODE=0`, `BUNT_IDLE_PREWARM=0` or `BUNT_WARM_MANIFEST=0` to isolate a problem. The warm list contains ordering hints. BUNT still checks the driver cache separately.
 
@@ -879,7 +879,7 @@ Leave the repository README and engineering guides out of the playable ZIP. Keep
 
 ## Reviewing pull requests
 
-Open the source checkout in Codex and say `process prs`. The [PR review skill](.agents/skills/jaxe-process-prs/SKILL.md) ranks open performance PRs, including drafts, by potential out of 10. It checks the measurements and gives each change a separate merge verdict. Try `process prs, read-only, no tests` for a report using existing evidence, or `process launcher PRs` to change the scope. GitHub writes require separate authorization.
+Open the source checkout in Codex and say `process prs`. The [PR review skill](.agents/skills/bunt-process-prs/SKILL.md) ranks open performance PRs, including drafts, by potential out of 10. It checks the measurements and gives each change a separate merge verdict. Try `process prs, read-only, no tests` for a report using existing evidence, or `process launcher PRs` to change the scope. GitHub writes require separate authorization.
 
 ## Credits and licensing
 

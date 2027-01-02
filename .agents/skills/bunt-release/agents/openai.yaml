@@ -1,0 +1,4 @@
+interface:
+  display_name: "Release BUNT"
+  short_description: "Verify BUNT packages and review antivirus findings before release"
+  default_prompt: "Use $bunt-release to check the selected BUNT build and its scan results before publication."

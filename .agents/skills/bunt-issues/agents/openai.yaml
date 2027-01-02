@@ -1,0 +1,4 @@
+interface:
+  display_name: "BUNT Issues"
+  short_description: "Investigate reports and prepare BUNT issues"
+  default_prompt: "Use $bunt-issues to check for duplicates and draft a reproducible issue."

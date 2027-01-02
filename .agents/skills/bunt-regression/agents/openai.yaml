@@ -1,0 +1,4 @@
+interface:
+  display_name: "BUNT Regression Tests"
+  short_description: "Map changed files to tests and reproduce fixes"
+  default_prompt: "Use $bunt-regression to verify this BUNT change against its baseline."

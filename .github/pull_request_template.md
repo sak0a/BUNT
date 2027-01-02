@@ -28,7 +28,7 @@
      revisions, build hashes, hardware, settings, workloads and run counts. Report FPS,
      p95/p99/p99.9 frame times, hitches, freezes, VRAM, dropped draws, stability and
      visual checks. Identify missing measurements and hold the merge until verified.
-     See .agents/skills/jaxe-performance/SKILL.md#before-merging. Omit if unrelated. -->
+     See .agents/skills/bunt-performance/SKILL.md#before-merging. Omit if unrelated. -->
 
 ## Risks and rollback
 

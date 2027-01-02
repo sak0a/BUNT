@@ -1,7 +1,7 @@
 //! A benchmark's report: `report.json` for programs and `report.txt` for people, beside `result.txt`. Both can be
 //! passed on, so they have no folder and no name of this PC or its player.
 //!
-//! The figures come from the time of every frame and mean what `.agents/skills/jaxe-performance/references/protocol.md`
+//! The figures come from the time of every frame and mean what `.agents/skills/bunt-performance/references/protocol.md`
 //! and its `scripts/compare.py` say. `result.txt` has averages of whole seconds, which hide a single slow frame.
 //!
 //! Which figures a report has, and how a run that cannot be compared says why, come from the launcher of vicity
@@ -910,7 +910,7 @@ mod tests {
 
     #[test]
     fn the_switches_that_keep_a_run_out_of_comparisons_are_those_of_compare_py() {
-        let script = "../../.agents/skills/jaxe-performance/scripts/compare.py";
+        let script = "../../.agents/skills/bunt-performance/scripts/compare.py";
         let script = Path::new(env!("CARGO_MANIFEST_DIR")).join(script);
         let script = std::fs::read_to_string(script).unwrap();
         let (_, list) = script.split_once("blockers = [").unwrap();

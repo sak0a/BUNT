@@ -15,13 +15,13 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-SCRIPT = ROOT / ".agents/skills/jaxe-performance/scripts/turns.py"
-SPEC = importlib.util.spec_from_file_location("jaxe_turns", SCRIPT)
+SCRIPT = ROOT / ".agents/skills/bunt-performance/scripts/turns.py"
+SPEC = importlib.util.spec_from_file_location("bunt_turns", SCRIPT)
 turns = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(turns)
 
-# Written by crates/jaxe-gpu/src/turns/tests.rs, which holds the engine to it.
-ENGINE_ROWS = ROOT / "crates/jaxe-gpu/src/turns/rows.csv"
+# Written by crates/bunt-gpu/src/turns/tests.rs, which holds the engine to it.
+ENGINE_ROWS = ROOT / "crates/bunt-gpu/src/turns/rows.csv"
 PLAN = dict(feature="barriers", frames=32, guard=8, offset=1, seed=1, tells="acted")
 
 
@@ -266,7 +266,7 @@ class JudgeTests(unittest.TestCase):
         self.assertLess(r["mean_ms"]["low"], 0)
 
 
-# What a drive leaves beside the CSV (crates/jaxe-hle/src/benchfly.rs), as in test_performance.py.
+# What a drive leaves beside the CSV (crates/bunt-hle/src/benchfly.rs), as in test_performance.py.
 SETUP = ("12:34:49 drive police cleanup before camera clears=1 peak_wanted=0 peak_score=0 witnesses_seen=false\n"
          "12:34:50 clock 12 0 freeze -> clock: set and {}; 12:00:00 at once\n")
 LOG = ("route: 6 points, 4698.6 m a lap, 1 laps, speed=40, up 6 m\n{setup}"
@@ -295,10 +295,10 @@ def drive(root, name, frames, plan=PLAN, *, cells=None, header=None, setup=SETUP
     end = START + 117
     (folder / "done.txt").write_text("drive benchmark done")
     (folder / "tp-log.txt").write_text(LOG.format(setup=setup, route=route, start=START, end=end))
-    asked = f"JAXE_TURNS={turned}\n" if turned else ""
+    asked = f"BUNT_TURNS={turned}\n" if turned else ""
     (folder / "profile.txt").write_text(
-        f"{engine * 64}\nrun fixture\nJAXE_DRIVE_BENCH=1\nJAXE_DRIVE_LAPS=1\nJAXE_PERF_LOG=1\nJAXE_DRIVE_SPEED=40\n"
-        f"JAXE_DRIVE_DIR={name}\nJAXE_DRIVE_DONE={name}\\done.txt\nJAXE_FRAME_RATE=0\nJAXE_VSYNC=0\n{asked}{settings}")
+        f"{engine * 64}\nrun fixture\nBUNT_DRIVE_BENCH=1\nBUNT_DRIVE_LAPS=1\nBUNT_PERF_LOG=1\nBUNT_DRIVE_SPEED=40\n"
+        f"BUNT_DRIVE_DIR={name}\nBUNT_DRIVE_DONE={name}\\done.txt\nBUNT_FRAME_RATE=0\nBUNT_VSYNC=0\n{asked}{settings}")
     columns = ["unix_ms", "present_us", "present_max_ms", "shader_cache_misses", "pipelines_making", "vram_used_mb",
                "vram_budget_mb", "dropped", "window_foreground"]
     text = ("feature={feature} frames={frames} guard={guard} offset={offset} seed={seed} tells={tells}".format(**plan)
@@ -388,7 +388,7 @@ class RunTests(unittest.TestCase):
             ("engine", dict(engine="b"), "laps differ in engine"),
             ("setup", dict(setup=SETUP.format("frozen")), "laps differ in drive_setup"),
             ("route", dict(route="f" * 64), "laps differ in route_blake3"),
-            ("switch", dict(settings="JAXE_RT_WHOLE=1\n"), "laps differ in JAXE_RT_WHOLE"),
+            ("switch", dict(settings="BUNT_RT_WHOLE=1\n"), "laps differ in BUNT_RT_WHOLE"),
         ):
             self.refused(reason, one, drive(self.root, name, self.frames(2, -400), **change))
         self.refused("laps differ in their turns", one,
@@ -411,7 +411,7 @@ class RunTests(unittest.TestCase):
              "plan changed"),
             ("other", dict(turned="wc"), "another feature"),
             ("untagged", dict(plan=None), "no turns in this CSV"),
-            ("traced", dict(settings="JAXE_GPU_TIMING=1\n"), "JAXE_GPU_TIMING"),
+            ("traced", dict(settings="BUNT_GPU_TIMING=1\n"), "BUNT_GPU_TIMING"),
         ):
             folder = drive(self.root, name, self.frames(1, -400), **change)
             if reason:
@@ -420,7 +420,7 @@ class RunTests(unittest.TestCase):
                 turns.evaluate([folder])
                 profile = folder / "profile.txt"
                 kept = profile.read_text()
-                for limit in ("JAXE_FRAME_RATE", "JAXE_VSYNC"):
+                for limit in ("BUNT_FRAME_RATE", "BUNT_VSYNC"):
                     profile.write_text(kept.replace(limit + "=0", limit + "=1"))
                     self.refused("evens the two states out", folder)
         self.assertIn("INVALID", self.cli(self.root / "misses", expected=2))
@@ -450,8 +450,8 @@ class RunTests(unittest.TestCase):
         for folders in ([front], [folder, front]):
             with self.assertRaisesRegex(ValueError, "not in the background throughout"):
                 turns.evaluate(folders, background=True)
-        limited = drive(self.root, "limited", self.frames(1), settings="JAXE_BACKGROUND_FPS=15\n", **behind)
-        self.assertIn("INVALID: JAXE_BACKGROUND_FPS=15 limits", self.cli(limited, "--background", expected=2))
+        limited = drive(self.root, "limited", self.frames(1), settings="BUNT_BACKGROUND_FPS=15\n", **behind)
+        self.assertIn("INVALID: BUNT_BACKGROUND_FPS=15 limits", self.cli(limited, "--background", expected=2))
         plain = drive(self.root, "plain", [turns.Frame(us) for us in street(random.Random(4), seconds=119)],
                       plan=None, turned=None, **behind)
         report = turns.placebo([plain], [32], 8, tries=2, background=True)
@@ -518,7 +518,7 @@ class RunTests(unittest.TestCase):
             self.assertLess(row["scatter_ms"] / row["error_ms"], 1.6)
         self.assertIn("Nothing was switched", "\n".join(turns.words(report)))
         # Laps by turns are none.
-        with self.assertRaisesRegex(ValueError, "JAXE_TURNS"):
+        with self.assertRaisesRegex(ValueError, "BUNT_TURNS"):
             turns.placebo([drive(self.root, "turned", self.frames(1))], [48], 12, tries=1)
 
     def test_an_ordinary_comparison_refuses_laps_by_turns(self):
@@ -526,7 +526,7 @@ class RunTests(unittest.TestCase):
         report = json.loads(subprocess.run(
             [sys.executable, "-B", str(SCRIPT.with_name("compare.py")), "--inspect", str(self.root / "A1")],
             capture_output=True, text=True).stdout)
-        self.assertIn("JAXE_TURNS", report["blockers"])
+        self.assertIn("BUNT_TURNS", report["blockers"])
 
 
 class EngineTests(unittest.TestCase):
@@ -545,7 +545,7 @@ class EngineTests(unittest.TestCase):
         self.assertFalse(any(f.acted for f in frames if not f.on))
         self.assertTrue(any(f.asked and not f.acted for f in frames))
         self.assertTrue(turns.blocks_of(turns.turns_of(frames, plan)))
-        source = (ROOT / "crates/jaxe-gpu/src/turns.rs").read_text(encoding="utf-8")
+        source = (ROOT / "crates/bunt-gpu/src/turns.rs").read_text(encoding="utf-8")
         self.assertIn('",' + ",".join(turns.COLUMNS) + '"', source)
 
 

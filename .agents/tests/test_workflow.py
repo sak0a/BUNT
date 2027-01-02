@@ -7,8 +7,8 @@ import unittest
 from pathlib import Path
 
 SKILLS = Path(__file__).resolve().parents[1] / "skills"
-PLAN = SKILLS / "jaxe-regression/scripts/plan.py"
-CHECK = SKILLS / "jaxe-pr/scripts/check.py"
+PLAN = SKILLS / "bunt-regression/scripts/plan.py"
+CHECK = SKILLS / "bunt-pr/scripts/check.py"
 DRAFT = """## Problem
 Switching profiles loses the frame cap.
 ## Change
@@ -161,14 +161,14 @@ class WorkflowTests(unittest.TestCase):
     def test_scoped_plan_deduplicates_crates(self):
         output = self.invoke(
             PLAN,
-            r"crates\jaxe-gpu\src\draw.rs",
-            "crates/jaxe-gpu/src/heaps.rs",
+            r"crates\bunt-gpu\src\draw.rs",
+            "crates/bunt-gpu/src/heaps.rs",
             "shaders/a.hlsl",
             "launcher/schema/settings.json",
             "unknown.cfg",
         )
-        self.assertEqual(output.count("cargo test --locked -p jaxe-gpu --lib"), 1)
-        self.assertIn("cargo test --locked -p jaxe-shader --lib", output)
+        self.assertEqual(output.count("cargo test --locked -p bunt-gpu --lib"), 1)
+        self.assertIn("cargo test --locked -p bunt-shader --lib", output)
         self.assertIn("pnpm test (in launcher)", output)
         self.assertIn("unknown.cfg", output)
         self.assertEqual(list(self.work.iterdir()), [])

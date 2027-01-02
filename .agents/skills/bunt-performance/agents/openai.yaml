@@ -1,0 +1,4 @@
+interface:
+  display_name: "BUNT Performance"
+  short_description: "Check BUNT frame times, hitches and visual regressions"
+  default_prompt: "Use $bunt-performance to compare these BUNT runs and flag regressions."

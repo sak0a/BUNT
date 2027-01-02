@@ -20,7 +20,7 @@ T0 = 1_800_000_000_000  # the first lap's start, unix ms
 
 
 def checker():
-    path = ROOT / ".agents/skills/jaxe-performance/scripts/compare.py"
+    path = ROOT / ".agents/skills/bunt-performance/scripts/compare.py"
     spec = importlib.util.spec_from_file_location("bunt_compare", path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)

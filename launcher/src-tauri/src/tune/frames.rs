@@ -1,7 +1,7 @@
 //! The frames of a lap, from the engine's performance log (`crates/bunt-gpu/src/perflog.rs`): each row has the times
 //! between its second's presents in `present_us`, and how many shaders and pipelines were still being made.
 //!
-//! Which rows count is what `.agents/skills/jaxe-performance/scripts/compare.py` takes: a row covers the time since the
+//! Which rows count is what `.agents/skills/bunt-performance/scripts/compare.py` takes: a row covers the time since the
 //! row before it, and it is measured when all of that time is inside the lap after its first seconds.
 
 use std::fs;

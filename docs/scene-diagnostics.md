@@ -59,10 +59,10 @@ The offline user provider records completed numeric achievement IDs the title re
 Run the checker against a saved run folder. Use `--require` for a path that should have executed. Older logs can lack the runtime sample. The aggregate `bc7_hits` includes first uploads. Require `mip_hits` to verify streamed BC7 reuse. Barrier producer counters use the `barrier_` prefix.
 
 ```powershell
-python -B .agents/skills/jaxe-performance/scripts/compare.py --activity $run
-python -B .agents/skills/jaxe-performance/scripts/compare.py --activity $run --require gpu_samples
-python -B .agents/skills/jaxe-performance/scripts/compare.py --activity $run --require mip_hits --require async_release
-python -B .agents/skills/jaxe-performance/scripts/compare.py --activity $run --require barrier_compute
+python -B .agents/skills/bunt-performance/scripts/compare.py --activity $run
+python -B .agents/skills/bunt-performance/scripts/compare.py --activity $run --require gpu_samples
+python -B .agents/skills/bunt-performance/scripts/compare.py --activity $run --require mip_hits --require async_release
+python -B .agents/skills/bunt-performance/scripts/compare.py --activity $run --require barrier_compute
 ```
 
 ## Automatic paths

@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[2]
 TRIAGE = runpy.run_path(str(ROOT / ".github/scripts/issue_labels.py"))["triage"]
 REPO = "repos/example/project"
 ISSUE = REPO + "/issues/42"
-LOG = "[logs](https://github.com/user-attachments/files/123/jaxe-share-42.zip)"
+LOG = "[logs](https://github.com/user-attachments/files/123/bunt-share-42.zip)"
 
 
 class IssueLabelsTests(unittest.TestCase):
@@ -49,7 +49,7 @@ class IssueLabelsTests(unittest.TestCase):
 
     def test_cli_bug_creates_missing_label_and_appends_without_replacing(self):
         self.labels.clear()
-        self.issue["body"] = "<!-- jaxe:bug -->\r\nThe launcher closed."
+        self.issue["body"] = "<!-- bunt:bug -->\r\nThe launcher closed."
         create, add = self.replay("help wanted")
         self.assertEqual(create[0], REPO + "/labels")
         self.assertEqual(create[1]["name"], "needs-logs")
@@ -57,14 +57,14 @@ class IssueLabelsTests(unittest.TestCase):
         self.assertEqual(self.replay("bug", "needs-logs", "help wanted"), [])
 
     def test_feature_and_reviewed_bug_skip_log_requests(self):
-        self.issue["body"] = "<!-- jaxe:enhancement -->\nAdd an option."
+        self.issue["body"] = "<!-- bunt:enhancement -->\nAdd an option."
         self.assertEqual(self.replay(), [(ISSUE + "/labels", {"labels": ["enhancement"]})])
         self.assertEqual(self.replay("enhancement"), [])
-        self.issue["body"] = "<!-- jaxe:bug -->\n<!-- jaxe:logs-reviewed -->\nEvidence summarized."
+        self.issue["body"] = "<!-- bunt:bug -->\n<!-- bunt:logs-reviewed -->\nEvidence summarized."
         self.assertEqual(self.replay(), [(ISSUE + "/labels", {"labels": ["bug"]})])
 
     def test_an_author_can_summarize_reviewed_logs_in_a_follow_up(self):
-        self.comments = [[{"user": {"id": 7}, "body": "Evidence summary\n<!-- jaxe:logs-reviewed -->"}]]
+        self.comments = [[{"user": {"id": 7}, "body": "Evidence summary\n<!-- bunt:logs-reviewed -->"}]]
         self.assertEqual(
             self.replay("bug", "needs-logs", action="created"),
             [("DELETE", ISSUE + "/labels/needs-logs")],
@@ -73,7 +73,7 @@ class IssueLabelsTests(unittest.TestCase):
     def test_form_bug_needs_a_real_upload_link(self):
         for body in (
             None,
-            "jaxe-logs.zip",
+            "bunt-logs.zip",
             "https://github.com/example/project/releases/download/v1/build.zip",
             "https://github.com/user-attachments/files/22/example.zip.png",
             "https://example.org/files/22/run.log",
@@ -99,10 +99,10 @@ class IssueLabelsTests(unittest.TestCase):
         )
 
     def test_no_reclassification_from_edits_quotes_or_arbitrary_labels(self):
-        for body in ("<!-- jaxe:invalid -->", "Example\n<!-- jaxe:bug -->", "Bug report"):
+        for body in ("<!-- bunt:invalid -->", "Example\n<!-- bunt:bug -->", "Bug report"):
             self.issue["body"] = body
             self.assertEqual(self.replay(), [])
-        self.issue["body"] = "<!-- jaxe:bug -->"
+        self.issue["body"] = "<!-- bunt:bug -->"
         self.assertEqual(self.replay("enhancement"), [])
         self.assertEqual(self.replay(action="edited"), [])
         self.assertEqual(

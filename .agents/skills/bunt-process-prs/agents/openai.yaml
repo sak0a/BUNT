@@ -1,0 +1,4 @@
+interface:
+  display_name: "Process BUNT PRs"
+  short_description: "Rank and review incoming BUNT performance PRs"
+  default_prompt: "Use $bunt-process-prs to process PRs, starting with the most promising performance changes."

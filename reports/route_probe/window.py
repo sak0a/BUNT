@@ -13,7 +13,7 @@ import re
 import route
 
 HERE = Path(__file__).resolve().parent
-SCRIPT = HERE.parents[1] / ".agents/skills/jaxe-performance/scripts/compare.py"
+SCRIPT = HERE.parents[1] / ".agents/skills/bunt-performance/scripts/compare.py"
 spec = importlib.util.spec_from_file_location("drive_compare", SCRIPT)
 drive = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(drive)

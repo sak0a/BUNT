@@ -1,0 +1,4 @@
+interface:
+  display_name: "BUNT Security Review"
+  short_description: "Screen incoming BUNT changes before any build or test"
+  default_prompt: "Use $bunt-security to review this BUNT change before running any code."

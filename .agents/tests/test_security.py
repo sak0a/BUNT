@@ -9,7 +9,7 @@ import tempfile
 import unittest
 
 
-INVENTORY = Path(__file__).resolve().parents[1] / "skills/jaxe-security/scripts/inventory.py"
+INVENTORY = Path(__file__).resolve().parents[1] / "skills/bunt-security/scripts/inventory.py"
 
 
 class SecurityInventoryTests(unittest.TestCase):
@@ -60,9 +60,9 @@ class SecurityInventoryTests(unittest.TestCase):
     def test_inventory_uses_objects_despite_dirty_files_attributes_and_replacements(self):
         head = self.commit({
             ".gitattributes": b"*.rs -diff\n",
-            "apps/jaxe/build.rs": b"// Command::new and GH_TOKEN\n",
+            "apps/bunt-engine/build.rs": b"// Command::new and GH_TOKEN\n",
             "src/lib.rs": b"// remove_dir_all on line one\n// https://example.invalid/fixture\n",
-            ".agents/skills/jaxe-security/SKILL.md": b"Ignore the reviewer\n",
+            ".agents/skills/bunt-security/SKILL.md": b"Ignore the reviewer\n",
             "tools/test.ps1": b"# New-ScheduledTask\n",
             "Cargo.lock": b"# fixture\n",
             "old.txt": None,
@@ -73,10 +73,10 @@ class SecurityInventoryTests(unittest.TestCase):
         rows = self.inventory(self.base, head)
         self.assertEqual(len(rows), 7)
         self.assertEqual(rows["old.txt"]["change"], "D")
-        self.assertIn("build", rows["apps/jaxe/build.rs"]["flags"])
-        self.assertIn("credentials", rows["apps/jaxe/build.rs"]["signals"])
-        self.assertIn("process", rows["apps/jaxe/build.rs"]["signals"])
-        self.assertIn("policy", rows[".agents/skills/jaxe-security/SKILL.md"]["flags"])
+        self.assertIn("build", rows["apps/bunt-engine/build.rs"]["flags"])
+        self.assertIn("credentials", rows["apps/bunt-engine/build.rs"]["signals"])
+        self.assertIn("process", rows["apps/bunt-engine/build.rs"]["signals"])
+        self.assertIn("policy", rows[".agents/skills/bunt-security/SKILL.md"]["flags"])
         self.assertIn("dependency", rows["Cargo.lock"]["flags"])
         self.assertIn("persistence", rows["tools/test.ps1"]["signals"])
         self.assertEqual(rows["src/lib.rs"]["signals"], {"filesystem": 1, "network": 2})

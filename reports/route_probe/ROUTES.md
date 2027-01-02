@@ -43,7 +43,7 @@ That file is upstream `6b96ab05beba935d8ead2627040c7a648c9d3afa` plus the covera
 
 The default Linux check compared 2,406 samples and found a maximum position difference of 0.0001365 m and a maximum axis-vector difference of 0.0000062. This validates camera math only. The game, driver, rendered images and actual timing still require separate testing.
 
-For a later isolated diagnostic, use the existing [CLI fixture protocol](../../.agents/skills/jaxe-performance/references/protocol.md) with one lap, perf logging, unique outputs and the following effective settings for just that run.
+For a later isolated diagnostic, use the existing [CLI fixture protocol](../../.agents/skills/bunt-performance/references/protocol.md) with one lap, perf logging, unique outputs and the following effective settings for just that run.
 
 | Variable | Value |
 | --- | --- |
