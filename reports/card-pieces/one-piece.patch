@@ -1,0 +1,116 @@
+--- a/crates/jaxe-gpu/src/host.rs
++++ b/crates/jaxe-gpu/src/host.rs
+@@ -5454,6 +5454,47 @@
+     at: u32,
+     /// Whether the card compares it; else every piece is fetched.
+     compared: bool,
++    /// Number of pieces this range dispatches, zero for an alias.
++    groups: u32,
++}
++
++/// For a complete in-flight plan only, compare each touched 64 KiB piece
++/// once. The existing byte intervals, plan reservation and all CPU landing
++/// loops stay intact. Multiple intervals in one piece read the same result
++/// and ticket. Reclaiming the same ticket twice is idempotent.
++fn share_card_pieces(ranges: &mut [CardRange]) {
++    if ranges.len() < 2 || ranges.iter().any(|r| !r.compared) {
++        return;
++    }
++    let mut head = 0;
++    for i in 1..ranges.len() {
++        let (before, tail) = ranges.split_at_mut(i);
++        let run = &mut before[head];
++        let r = &mut tail[0];
++        let joined = (|| {
++            if !std::sync::Arc::ptr_eq(&run.shadow, &r.shadow)
++                || run.span.skew != r.span.skew
++            {
++                return None;
++            }
++            let delta = r.span.first.checked_sub(run.span.first)?;
++            if delta > run.groups {
++                return None;
++            }
++            let groups = run.groups.max(delta.checked_add(r.span.pieces)?);
++            if groups > 65535 || run.at.checked_add(groups)? > r.at.checked_add(r.span.pieces)? {
++                return None;
++            }
++            Some((run.at.checked_add(delta)?, groups))
++        })();
++        if let Some((at, groups)) = joined {
++            run.groups = groups;
++            r.at = at;
++            r.groups = 0;
++        } else {
++            head = i;
++        }
++    }
+ }
+
+ /// What a submission does for copies in the card's memory.
+@@ -11770,6 +11811,7 @@
+                     span,
+                     at,
+                     compared,
++                    groups: span.pieces,
+                 });
+                 if compared {
+                     at += span.pieces;
+@@ -11777,6 +11819,9 @@
+             }
+         }
+         work.taken = at;
++        if flown && work.inflight.is_some() {
++            share_card_pieces(&mut plan.ranges);
++        }
+         if plan.ranges.iter().any(|r| r.compared) {
+             let Some(check) = work.check.pop().or_else(|| self.own_pair()) else {
+                 fail(format_args!(
+@@ -11808,7 +11853,7 @@
+                         3,
+                         work.differs.0.GetGPUVirtualAddress(),
+                     );
+-                    for r in plan.ranges.iter().filter(|r| r.compared) {
++                    for r in plan.ranges.iter().filter(|r| r.compared && r.groups != 0) {
+                         let Some((_, Some(before), size)) = r.shadow.card_sides() else {
+                             continue;
+                         };
+@@ -11817,7 +11862,7 @@
+                             r.span.first,
+                             r.span.skew,
+                             size as u32,
+-                            r.span.pieces,
++                            r.groups,
+                             r.at * 4,
+                             if store { 2 } else { 1 },
+                         ];
+@@ -11827,7 +11872,7 @@
+                             r.shadow.buffer.GetGPUVirtualAddress(),
+                         );
+                         list.SetComputeRootUnorderedAccessView(2, before.GetGPUVirtualAddress());
+-                        list.Dispatch(r.span.pieces, 1, 1);
++                        list.Dispatch(r.groups, 1, 1);
+                         CARD_PASSES[2].fetch_add(1, Ordering::Relaxed);
+                     }
+                     // The fetch inside the flight (`inflight_fetch`): behind
+@@ -11858,17 +11903,17 @@
+                             inflight.fetched.0.GetGPUVirtualAddress(),
+                         );
+                         let mut every = true;
+-                        for r in plan.ranges.iter().filter(|r| r.compared) {
++                        for r in plan.ranges.iter().filter(|r| r.compared && r.groups != 0) {
+                             let Some((_, Some(_), size)) = r.shadow.card_sides() else {
+                                 every = false;
+                                 continue;
+                             };
+-                            let groups = r.span.pieces.clamp(1, 65535);
++                            let groups = r.groups.clamp(1, 65535);
+                             let constants = [
+                                 r.span.first,
+                                 r.span.skew,
+                                 size as u32,
+-                                r.span.pieces,
++                                r.groups,
+                                 r.at * 4,
+                                 inflight.landed,
+                                 inflight.fetched.2,
