@@ -3354,9 +3354,24 @@ extern "system" fn view_pool_freed(slot: u64) -> u64 {
     0
 }
 
+/// `desc_view_pool_alloc` as it was.
+static VIEW_POOL_ALLOC: AtomicUsize = AtomicUsize::new(0);
+
+/// In place of `desc_view_pool_alloc(out)`: where the pool is empty it gets
+/// the slots that were held back from it ([`view_pool_freed`]) before the
+/// title hears of it (`jaxe_gpu::slotfree`).
+extern "system" fn view_pool_taken(out: *mut u64) -> u64 {
+    // SAFETY: the function as it was, stored before the first call comes here.
+    let original: extern "system" fn(*mut u64) -> u64 =
+        unsafe { std::mem::transmute(VIEW_POOL_ALLOC.load(Ordering::Acquire)) };
+    // SAFETY: the title's own call.
+    unsafe { jaxe_hle::slotfree::taken(out, original) }
+}
+
 /// Detours `desc_view_pool_free` in the image at `base`, if it is a build
 /// we have it for: a view slot the title frees is told to the layer, which
-/// no device call does. Call before the title runs.
+/// no device call does. With it goes `desc_view_pool_alloc`, for the slots
+/// held back. Call before the title runs.
 pub fn view_pool_free(blake3_hex: &str, base: usize) {
     const WITHOUT: &str =
         "a freed view slot is found by the sweep of the buffer views picked by index";
@@ -3381,6 +3396,7 @@ pub fn view_pool_free(blake3_hex: &str, base: usize) {
                 "hook: desc_view_pool_free at title+{:#x} (freed view slots, held back from the pool)",
                 f.rva
             );
+            view_pool_alloc(blake3_hex, base);
         }
         Err(e) => tracing::warn!(
             "hook: desc_view_pool_free at title+{:#x} not placed: {e}; {WITHOUT}",
@@ -3388,6 +3404,33 @@ pub fn view_pool_free(blake3_hex: &str, base: usize) {
         ),
     }
 }
+
+fn view_pool_alloc(blake3_hex: &str, base: usize) {
+    const WITHOUT: &str = "an empty pool does not get the view slots held back from it";
+    let Some(f) = jaxe_game::hooks::hooks(blake3_hex).and_then(|h| h.view_pool_alloc) else {
+        tracing::warn!("hook: none for this build (desc_view_pool_alloc): {WITHOUT}");
+        return;
+    };
+    // SAFETY: as for `desc_view_pool_free`.
+    match unsafe {
+        jaxe_loader::detour(
+            base + f.rva,
+            f.entry,
+            f.rip_relative,
+            view_pool_taken as *const () as usize,
+            &VIEW_POOL_ALLOC,
+        )
+    } {
+        Ok(()) => tracing::debug!("hook: desc_view_pool_alloc at title+{:#x} (an empty pool)", f.rva),
+        Err(e) => tracing::warn!(
+            "hook: desc_view_pool_alloc at title+{:#x} not placed: {e}; {WITHOUT}",
+            f.rva
+        ),
+    }
+}
+
+#[cfg(test)]
+mod view_pool_tests;
 
 /// In place of `tex_stream_band_from_thresholds(d2, thresholds, n, scale)`:
 /// the title's band (`jaxe_game::hooks` `Hooks::stream_band` has its

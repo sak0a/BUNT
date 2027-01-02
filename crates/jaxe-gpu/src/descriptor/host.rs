@@ -2298,9 +2298,7 @@ impl HostHeap {
                 let _ = self.make_locked(made, index, handle, By::Drain, false);
             }
         };
-        if !crate::texevents::slot_returning_by(handle, &mut null)
-            && (jaxe_shader::emit::host_is_amd_vendor() || self.keeps(index))
-        {
+        if !crate::texevents::slot_returning_by(handle, &mut null) {
             null();
         }
         true
@@ -2330,10 +2328,8 @@ impl HostHeap {
         let view = (tag == VIEW_TAG)
             .then(|| super::view_for(i, generation, by.into()))
             .flatten();
-        if view.is_none()
-            && jaxe_shader::emit::host_is_amd_vendor()
-            && crate::slotfree::waits(handle)
-        {
+        // (Freed and held back: it shows what it showed, whoever looks.)
+        if view.is_none() && crate::slotfree::waits(handle) {
             return None;
         }
         // A slot the title freed while it showed a texture of
@@ -2467,7 +2463,7 @@ impl HostHeap {
                 crate::texevents::not_shown(handle);
                 drop(made);
                 drop(release);
-            } else if for_draw || (by == By::Drain && jaxe_shader::emit::host_is_amd_vendor()) {
+            } else if for_draw || by == By::Drain {
                 if !for_draw {
                     crate::texevents::not_held(handle);
                 }
