@@ -14,6 +14,8 @@
 //   round. Ours does not, so that is left out.
 // - Where a lane has no depth to compare by, the title still takes the next neighbour (`best` with `min`), and
 //   a map of no size has no stretch (`ratio`). Both only with numbers no picture should hold.
+// - A lamp has 11 planes at most (MOST_PLANES). Its record has no room for more, and a count of 255 from memory that
+//   is not the title's yet takes the card seconds for a picture.
 // - Whether a depth's share is something is asked by its size (`Some` of views.hlsli, which says why).
 //
 // Interface (the translation's): b0 space0, 8 dwords: 4 table 0 (root parameter 0), 5 table 1 (root parameter
@@ -109,6 +111,7 @@ uint4 SkinRow(uint row) { return skinCb.Load4(At(skinAt, row << 4)); }
 #define TURN 6.28318548
 
 static const uint THIN = 0x101C189C;
+static const uint MOST_PLANES = (512 - 160) / 32; // Of a lamp: 512 bytes, the planes from byte 160 on, 32 bytes each.
 static const uint LEAF = 0x28000020;
 static const uint COATED = 0x20600000;
 static const uint FLAT = 0x20680000;
@@ -741,7 +744,7 @@ void main(uint3 group : SV_GroupID)
             uint2 w2 = lampBuf.Load2(LAMP(base + 56));
             uint2 w3 = lampBuf.Load2(LAMP(base + 136));
             uint type = w1.z >> 30;
-            uint planes = w2.y >> 24;
+            uint planes = min(w2.y >> 24, MOST_PLANES);
             float radius = f16tof32(girth & 65535);
             float tube = f16tof32(girth >> 16);
             float range = f16tof32(w3.x >> 16);
