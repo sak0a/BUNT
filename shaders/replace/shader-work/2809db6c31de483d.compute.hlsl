@@ -8,6 +8,12 @@
 // 2. Replaces emulated 10-instruction WaveActiveBallot + FirstbitLo leader election with
 //    native WaveIsFirstLane().
 // 3. Eliminates translated 4096-iteration loop safety counters and redundant handle lookups.
+//
+// The loops over a bin's chunks end by its count, which comes from memory (../memory_ends.hlsli says when that is not
+// the title's). A cell's rays are numbered from cell * stride * 32,768 on, so its eight bins hold stride * 32,768 rays
+// together at most, or they would run into the next cell's. The numbers have 27 bits: cells * stride is 4,096 at most.
+// What the counts ask for past that is left out, but a cell always has the 4,096 chunks at which the translation stops
+// a bin.
 
 cbuffer UserData : register(b0, space0) {
     uint4 ud[2];
@@ -32,6 +38,8 @@ void main(uint3 gid : SV_GroupID) {
     globallycoherent RWBuffer<float4> uav_offsets = ResourceDescriptorHeap[table_slot(base, 96u)];
 
     uint cell_base = (tid * stride) << 15u;
+    uint share = stride <= 4096u / (dims.x * dims.y) ? stride << 15u : 0u;
+    uint most_rays = max(share, 4096u * 32u);
     uint idx_base = tid << 3u;
 
     uint cnt[8];
@@ -42,7 +50,7 @@ void main(uint3 gid : SV_GroupID) {
 
     [unroll]
     for (uint j = 0u; j < 8u; ++j) {
-        uint c = asuint(srv_counts[idx_base + j].x);
+        uint c = min(asuint(srv_counts[idx_base + j].x), most_rays - running);
         float f_run = asfloat(running);
         uav_offsets[idx_base + j] = float4(f_run, f_run, f_run, f_run);
         cnt[j] = c;
