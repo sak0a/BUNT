@@ -14,6 +14,7 @@ mod mesh_pair;
 pub(crate) mod native_roots;
 mod ret_b;
 pub(crate) mod vrs;
+pub(crate) mod window_guard;
 pub(crate) mod window_order;
 
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -25,7 +26,7 @@ use crate::descriptor::View;
 use windows::Win32::Foundation::RECT;
 use windows::Win32::Graphics::Direct3D::D3D_PRIMITIVE_TOPOLOGY;
 use windows::Win32::Graphics::Direct3D12::*;
-use windows::Win32::Graphics::Dxgi::Common::DXGI_FORMAT;
+use windows::Win32::Graphics::Dxgi::Common::{DXGI_FORMAT, DXGI_FORMAT_R16_UINT, DXGI_FORMAT_R32_UINT};
 use windows::core::Interface;
 
 use crate::host::HostList;
@@ -166,6 +167,17 @@ pub(crate) struct IndexView {
     address: u64,
     size: u32,
     format: u32,
+}
+
+impl IndexView {
+    /// Its indices, of 16 or 32 bits; no limit for another format.
+    fn count(&self) -> u32 {
+        match DXGI_FORMAT(self.format as i32) {
+            DXGI_FORMAT_R16_UINT => self.size / 2,
+            DXGI_FORMAT_R32_UINT => self.size / 4,
+            _ => u32::MAX,
+        }
+    }
 }
 
 /// What a depth view does with its texture ([`depth_state`]): writes it
@@ -5297,6 +5309,7 @@ impl State {
     /// False if the draw or dispatch must not run: a root SRV it reads
     /// could not be given a view.
     pub(crate) fn bind(&mut self, list: &HostList, p: &HostPipeline, compute: bool) -> bool {
+        window_guard::binds(p);
         self.bind_pass::<false>(list, p, compute)
     }
 
@@ -7005,6 +7018,7 @@ impl State {
         }
         self.ray_gate(list, p);
         note_rt_source(p, "direct");
+        window_guard::after_dispatch(p);
         crate::lighting::after_dispatch(list, p);
         crate::lighting_probe::after(list, probe);
         if crate::lighting_probe::guard::enabled()
@@ -10974,6 +10988,10 @@ impl State {
             crate::pipeline::attribute(self.pipeline as This, Miss::Kind);
             return Err("pipeline mismatch");
         }
+        // (done: with no culling there is no window in it)
+        if window_guard::leaves_out(p, arguments) {
+            return Ok(());
+        }
         let len = u64::from(stride) * u64::from(max.max(1));
         let Some(args) = self.memo.lend(arguments, len, Asker::Indirect) else {
             return dropped("arguments outside title buffers");
@@ -11058,6 +11076,9 @@ impl State {
         let parts = based
             .filter(|_| exempt.is_none())
             .zip(host_signature(DISPATCH, crate::indirect::PART_BYTES as u32));
+        let ordered_windows = kind != DISPATCH
+            && p.stages.iter().any(|s| window_mask(&s.shader.stage, &s.shader.hash))
+            && jaxe_shader::emit::host_is_amd_vendor();
         use std::borrow::Cow;
         let (reads_from, at, mesh_check) = {
             args.refresh(list, arguments, len, Ask::sized(Who::Indirect, len));
@@ -11074,6 +11095,7 @@ impl State {
             use jaxe_shader::emit::rdna4;
             let mut mesh_check = None;
             let mut rt_checked = false;
+            let mut guarded = false;
             let bounded = if parts.is_some() {
                 crate::indirect::bound_split(list, (&args.buffer, offset))
                     .map(|(scratch, at)| (Cow::Owned(scratch), at))
@@ -11154,6 +11176,18 @@ impl State {
                         Some((Cow::Borrowed(&args.buffer), offset))
                     }
                 }
+            } else if window_guard::takes(p, (kind, stride, max), arguments) {
+                // (The look reads the record too: behind the same barrier.)
+                if ordered_windows {
+                    window_order::before_draw(list);
+                }
+                let own = (&args.buffer, offset);
+                let checked = window_guard::checked(list, own, (kind, stride, max), self.index.count(), p);
+                guarded = checked.is_some();
+                if guarded && ordered_windows {
+                    window_order::looked_at_record(list);
+                }
+                Some(crate::indirect::checked_or_own(checked, own))
             } else {
                 Some((Cow::Borrowed(&args.buffer), offset))
             };
@@ -11184,7 +11218,7 @@ impl State {
                     crate::indirect::asked::record(list, record, &s.shader.hash, as_made)
                 });
             // (A clamp, a check or a count bound its own compute pipeline and root.)
-            if parts.is_some() || mesh_check.is_some() || rt_checked || checked || counted {
+            if parts.is_some() || mesh_check.is_some() || rt_checked || guarded || checked || counted {
                 self.host_pipeline = 0;
                 self.host_depth_bias = None;
                 self.host_roots[1] = 0;
@@ -11474,10 +11508,7 @@ impl State {
                 source: &bounded, at, max, counted: counter.is_some(), split: parts.is_some(), irradiance,
             }, || self.record_views(p, true))
         } else { None };
-        if kind != DISPATCH
-            && p.stages.iter().any(|s| window_mask(&s.shader.stage, &s.shader.hash))
-            && jaxe_shader::emit::host_is_amd_vendor()
-        {
+        if ordered_windows {
             window_order::before_draw(list);
         }
         if kind == DISPATCH {
@@ -11524,6 +11555,7 @@ impl State {
             self.phone_light(list, p);
             self.ray_gate(list, p);
             note_rt_source(p, "indirect");
+            window_guard::after_dispatch(p);
             crate::lighting::after_dispatch(list, p);
         }
         crate::lighting_probe::after(list, probe);
@@ -12137,6 +12169,7 @@ fn readable(
             // A shader that cannot store to buffers leaves the range as
             // the title has it: nothing to find afterwards.
             if STORES.get() {
+                window_guard::writes(address, len);
                 shadow.gpu_writes(list, address, len);
             } else {
                 #[cfg(feature = "diagnostics")]

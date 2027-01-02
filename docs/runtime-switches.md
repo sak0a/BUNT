@@ -80,6 +80,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_BLOOM_PRECISION` | [optics.rs](../crates/jaxe-shader/src/emit/optics.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_BORDERLESS` | [settings.rs](../crates/jaxe-game/src/settings.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_BORDERLESS_SHORT` | [host.rs](../crates/jaxe-gpu/src/host.rs), [jaxe.ps1](../release/jaxe.ps1) |
+| `JAXE_BUFFER_AGAIN` | [again.rs](../crates/jaxe-gpu/src/heapfeed/again.rs), [tests.rs](../crates/jaxe-gpu/src/heapfeed/again/tests.rs) |
 | `JAXE_BVH_FENCES` | [lower.rs](../crates/jaxe-shader/src/emit/lower.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs) |
 | `JAXE_BY_HAND_SHADERS` | [by_hand.rs](../crates/jaxe-gpu/src/shader_replace/by_hand.rs), [by_hand_tests.rs](../crates/jaxe-gpu/src/shader_replace/by_hand_tests.rs), [on_rx9000_tests.rs](../crates/jaxe-gpu/src/shader_replace/on_rx9000_tests.rs) |
 | `JAXE_CABLE_BARRIER` | [barriers.rs](../crates/jaxe-gpu/src/barriers.rs), [host.rs](../crates/jaxe-gpu/src/pipeline/host.rs), [jaxe.ps1](../release/jaxe.ps1) |
@@ -1039,6 +1040,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_WHEEL_SCROLL_INVERT` | [mouse.rs](../crates/jaxe-hle/src/modules/gameinput/mouse.rs), [native_mouse.rs](../crates/jaxe-hle/src/modules/gameinput/native_mouse.rs) |
 | `JAXE_WHEEL_SENS` | [native_mouse.rs](../crates/jaxe-hle/src/modules/gameinput/native_mouse.rs) |
 | `JAXE_WINDOW_BARRIER` | [window_order.rs](../crates/jaxe-gpu/src/draw/window_order.rs) |
+| `JAXE_WINDOW_GUARD` | [window_guard.rs](../crates/jaxe-gpu/src/draw/window_guard.rs), [tests.rs](../crates/jaxe-gpu/src/draw/window_guard/tests.rs) |
 | `JAXE_WORLD_LIGHTING` | [build.rs](../apps/jaxe/build.rs), [main.rs](../apps/jaxe/src/main.rs), [shader_replace.rs](../crates/jaxe-gpu/src/shader_replace.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_WRITERS` | [writers.rs](../crates/jaxe-gpu/src/writers.rs) |
 | `JAXE_WRITERS_CACHE_CAP` | [writers.rs](../crates/jaxe-gpu/src/writers.rs) |

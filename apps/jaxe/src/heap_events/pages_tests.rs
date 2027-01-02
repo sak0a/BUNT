@@ -47,9 +47,11 @@ fn title() -> Title {
         let tp = &t.transient;
         let pool = Box::leak(vec![0u8; PAGE * (PAGES + 1)].into_boxed_slice()).as_ptr() as usize;
         let pool = pool.next_multiple_of(PAGE);
-        let globals = Box::leak(Box::new([0u64; 8])).as_mut_ptr() as usize;
+        // From the pool's globals up to the last of the frame heaps'.
+        let words = (t.frame_heaps.gpupool_size + 8 - tp.pool_base).div_ceil(8);
+        let globals = Box::leak(vec![0u64; words].into_boxed_slice()).as_mut_ptr() as usize;
         let image = globals - tp.pool_base;
-        // SAFETY: the four globals lie within the eight words.
+        // SAFETY: the four globals lie within these words.
         unsafe {
             ((image + tp.pool_base) as *mut usize).write(pool);
             ((image + tp.pool_size) as *mut u64).write((PAGE * PAGES) as u64);
@@ -389,4 +391,22 @@ fn a_page_sent_twice_is_counted_and_whether_it_was_written_in_between() {
     // The pages' next life begins anew.
     assert_eq!(enqueue(&[], &[8, 10], held(9)), 2);
     assert_eq!(counted(), if case == "count" { twice } else { [0; 3] });
+}
+
+/// A turn gives out a buffer of each frame heap. The one only the card writes is left out, and so is one
+/// that has no other buffer to turn to: it would come back in every frame.
+#[test]
+fn a_turn_names_the_buffers_the_processor_fills() {
+    let title = title();
+    let (f, image) = (&title.t.frame_heaps, title.image);
+    for (heap, buffers, base) in [(0, 2u32, 0x1000), (1, 2, 0x2000), (2, 3, 0x3000), (3, 1, 0x4000), (4, 2, 0x5000), (5, 2, 0x6000_usize)] {
+        // SAFETY: globals of the test's own image, as `title` made it, which no other test reads.
+        unsafe {
+            ((image + f.counts + 4 * heap) as *mut u32).write(buffers);
+            ((image + f.base + 8 * heap) as *mut usize).write(base);
+        }
+    }
+    assert_eq!(f.cards, [4]);
+    // SAFETY: as above.
+    assert_eq!(unsafe { given_out(&title.t, image) }, [(1, 0x2000), (2, 0x3000), (5, 0x6000)]);
 }

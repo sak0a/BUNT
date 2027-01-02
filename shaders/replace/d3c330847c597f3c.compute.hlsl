@@ -93,6 +93,8 @@
 //
 // Names are from what the console code does with each value; what the title calls them is not known.
 
+#include "memory_ends.hlsli"
+
 cbuffer UserData : register(b0, space0) { uint4 ud[2]; };
 
 ByteAddressBuffer table_lists : register(t252, space1);
@@ -222,7 +224,7 @@ void main(uint3 group : SV_GroupID, uint index : SV_GroupIndex)
         }
         else
         {
-            uint count = records.Load(rs);                      // 0xa58
+            uint count = own_count(records.Load(rs), 1u);                      // 0xa58
             uint in00 = 0u, in10 = 0u, in01 = 0u, in11 = 0u;    // each held twice on the console (0xce0-0xcfc)
             if (count != 0u)
             {
@@ -293,7 +295,7 @@ void main(uint3 group : SV_GroupID, uint index : SV_GroupIndex)
         if (c == 2u || bm != bn)                                // 0x408-0x41c
         {
             precise float dz = maxz - minz;                     // 0x30c
-            uint count = records.Load(rs);                      // 0x420
+            uint count = own_count(records.Load(rs), 1u);                      // 0x420
             uint inside[8] = { 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u };
             if (count != 0u)
             {

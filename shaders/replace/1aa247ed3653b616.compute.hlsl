@@ -39,6 +39,7 @@
 // views' shifts (t253), as the translation.
 
 #include "view_heap_layout.hlsli"
+#include "memory_ends.hlsli"
 
 #define P precise
 
@@ -191,7 +192,7 @@ void main(uint3 gid : SV_GroupID, uint idx : SV_GroupIndex)
     Raw scale = raw(tbl_b(0x0u));
     Raw grid = raw(tbl_a(0x1e0u));
     uint rows = raw_u(grid, 0x510u);     // s16, 0x144
-    uint slices = raw_u(grid, 0x514u);   // s17, 0x144
+    uint slices = own_count(raw_u(grid, 0x514u), 1u);   // s17, 0x144
     uint cell = raw_u(grid, 0x518u);     // the divisor, 0x144
 
     // 0x118-0x1fc: the cell of the tile's pixel.
