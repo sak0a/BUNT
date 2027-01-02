@@ -22,6 +22,11 @@ pub struct Schema {
     /// The engine's switches the guide lists.
     pub switches: Vec<Switch>,
     pub quality: Quality,
+    /// `$UnreadRows`: settings without a row, for they do nothing. Their saved values are kept.
+    pub unread: Vec<String>,
+    /// `Get-ConsoleMatch`: the settings of *Console match* with their values.
+    #[serde(rename = "consoleMatch")]
+    pub console_match: Vec<(String, String)>,
 }
 
 /// The quality levels of the picture, `$QualityLevels` and `$QualityRows`.

@@ -687,6 +687,26 @@ pub fn mods(cases: &mut Vec<Case>, offline: &Pages) {
         &["AddPandaMart", "Mods=Off"],
     );
     add(
+        "without the mods folder no file in it is taken out",
+        "mods",
+        offline,
+        &[
+            ("addons/AddProne/files/mods/prone-firing.asi", "prone 1"),
+            ("addons/AddProne/version.txt", "v0.9"),
+            ("mods/prone-firing.asi", "prone 1"),
+            (
+                "addons/AddProtagonist/files/mods/protagonist-swap.dll",
+                "swap",
+            ),
+            ("addons/AddProtagonist/version.txt", "v1"),
+            ("mods/protagonist-swap.dll", "swap"),
+            ("addons/AddEmotes/files/bin/plugins/emotes.asi", "emotes"),
+            ("addons/AddEmotes/version.txt", "v1"),
+            ("bin/plugins/emotes.asi", "emotes"),
+        ],
+        &["AddProtagonist", "Mods=Off"],
+    );
+    add(
         "only matching retired radio programs leave the game",
         "mods",
         offline,

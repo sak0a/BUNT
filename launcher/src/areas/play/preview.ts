@@ -1,5 +1,6 @@
 import type { Question } from "../../bridge/types.ts";
 import type { Text } from "../../state/i18n.ts";
+import { schema } from "../../state/schema.ts";
 import { isOn, same } from "../../state/values.ts";
 import type { PreviewArea, World } from "../preview.ts";
 import type { GameFolder, PlayStatus, Series, Setup } from "./facts.ts";
@@ -36,12 +37,21 @@ function set(world: World, slot: number, changes: Partial<Setup>): void {
   world.fact("setups", setups);
 }
 
+const wanted: Readonly<Record<string, string>> = { ...Object.fromEntries(schema.consoleMatch), Extra: "" };
+let before: Readonly<Record<string, string>> | undefined;
+
+function tellMatch({ values, fact }: World): void {
+  const differ = Object.keys(wanted).filter((key) => (values[key] ?? "") !== wanted[key]);
+  fact("consoleMatch", { saved: before ? "yes" : "no", differ });
+}
+
 export const preview: PreviewArea = {
   facts: {
     gameFolder: folder,
     playProfile: { picked: own, ...pc },
     playStatus: status,
     setups,
+    consoleMatch: { saved: "no", differ: Object.keys(wanted) },
     lastSession: { session: { when: "2026-12-23T20:41:00", minutes: 73, avg: 88, peak: 117, samples: [79,83,90,84,86,95,96,81,75,97,88,83,82,91,117,95,87,82,88,97,90,93,78,71,82,95,86,81,90,93,89,85], busy: 71, freezes: 0, hitches: 6 } },
   },
   actions: {
@@ -63,6 +73,17 @@ export const preview: PreviewArea = {
       set(world, slot, { full: true, saved: "2026-12-24T18:30:00", profile: world.values.Profile ?? "Auto", line: `${world.values.Quality ?? "Auto"} · ${world.values.Resolution}` });
     },
     loadSlot: ({ slot }: { slot: number }, world) => world.change(kept.get(slot) ?? {}),
+    match: (_, world) => {
+      before ??= { ...world.values };
+      world.change({ ...wanted });
+      tellMatch(world);
+    },
+    matchBack: ({ keep }: { keep: boolean }, world) => {
+      const own = before;
+      before = undefined;
+      if (own && !keep) world.change(Object.fromEntries(Object.keys(wanted).map((key) => [key, own[key] ?? ""])));
+      tellMatch(world);
+    },
     renameSlot: ({ slot, name }: { slot: number; name: string }, world) => set(world, slot, { name: name || null }),
     look: ({ again }: { again: boolean }, world) => {
       if (!again) return;
@@ -71,6 +92,10 @@ export const preview: PreviewArea = {
     },
   },
   refresh: (world) => {
+    tellMatch(world);
+    // What is off is not counted, as in status.rs.
+    const [modsOff, menuOff] = [same(world.values.Mods ?? "", "Off"), !isOn(world.values, "ModMenu")];
+    world.fact("playStatus", { ...status, modsOff, menuOff, dll: modsOff ? 0 : status.dll, luau: menuOff ? 0 : status.luau });
     const generic = isOn(world.values, "GenericProfile");
     world.fact("playProfile", { ...pc, picked: generic ? "Other" : own, generic, legacy: !same(world.values.LegacyGpu ?? "Auto", "Auto") });
   },

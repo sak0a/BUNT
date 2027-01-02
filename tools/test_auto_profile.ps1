@@ -372,7 +372,7 @@ if ($Wpf) {
         $detected = $uiProfCards | Where-Object Tag -eq 'Auto'
         if ($other.Visibility -ne 'Collapsed' -or !$detected.IsChecked -or !$detected.IsEnabled -or
             $detected.NameTb.Text -ne 'GTX 1660 SUPER' -or $detected.HardwareBadge.Visibility -ne 'Visible' -or
-            $resetHint.Text -notlike '*GTX 1660 SUPER*GTX 16 Series*') { throw 'Missing NVIDIA identification' }
+            $resetHint.ToolTip -notlike '*GTX 1660 SUPER*GTX 16 Series*') { throw 'Missing NVIDIA identification' }
         [void]$detected.ApplyTemplate()
         $highlight = $detected.Template.FindName('Sel',$detected)
         if ($highlight.Opacity -ne 1 -or $highlight.BorderBrush -ne (Sty 'GoodBrush') -or
@@ -495,7 +495,7 @@ if ($Wpf) {
         foreach ($model in 'GTX 1060','GTX 1080','GTX 1080 Ti') {
             $adapter = @{Gpu="NVIDIA GeForce $model"; Kind='discrete'; DedicatedMB=8192; Pci='10de:1b80'}
             Set-RebarStatus $adapter $system
-            if ($detected.DescTb.Text -like '*/ NVIDIA 4 GB' -or $detected.NameTb.Text -ne $model -or $resetHint.Text -notlike '*GTX 10 Series*' -or
+            if ($detected.DescTb.Text -like '*/ NVIDIA 4 GB' -or $detected.NameTb.Text -ne $model -or $resetHint.ToolTip -notlike '*GTX 10 Series*' -or
                 (Get-Launch $hw $s).GpuProfile -ne 'GTX 10xx' -or !$detected.IsChecked) { throw "Wrong model for $model" }
         }
         'PASS distinct GTX 1060 and 1080 models in one family'
@@ -528,7 +528,7 @@ if ($errors) { throw $errors[0] }
 foreach ($node in $ast.EndBlock.Statements) {
     if (($node -is [Management.Automation.Language.FunctionDefinitionAst] -and
         $node.Name -in 'Get-Profile','Get-Series','Get-SeriesProfile','Get-ProfileDisplay','Reset-AutoSettings',
-            'Set-LearnedFsrScale','Get-LevelPick','Test-OwnRow','Get-LevelText','Get-Launch','Get-LinkedFrameGen','Get-HardwareSupport','Get-CpuWorkerPlan','Set-UploadPolicy','Get-GameResolution','Get-GameUltrawide',
+            'Set-LearnedFsrScale','Get-LevelPick','Test-OwnRow','Get-ConsoleMatch','Get-MatchGaps','Get-LevelText','Get-Launch','Get-LinkedFrameGen','Get-HardwareSupport','Get-CpuWorkerPlan','Set-UploadPolicy','Get-GameResolution','Get-GameUltrawide',
             'Get-GameQuality','Get-GameDisplay','Get-GameFsrVersion','Set-FrameGenKey','Set-StreamPolicy',
             'Set-LensEffects','Set-ReflectionSettings','Resolve-AmdNrQuick','Get-ThemeHex','Remove-Star',
             'Get-UserSwitches','Get-ExposureChoice','Get-ExactChoice','Load-Settings','Save-Settings','Get-RamNotice','Get-Hardware','Get-GpuGeneration',

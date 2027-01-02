@@ -120,13 +120,15 @@ function Test-SameAddonFile($a, $b) {
 }
 # Puts one mod's files in place, or takes out those that are still as installed. Settings the player changed stay. A
 # different copy of a program file that was there already (installed by hand) is moved to addons\<key>\yours.
-function Set-Addon($key, $on) {
+# -KeepMods: what is in the mods folder stays there. Nothing in it loads while Mods is off.
+function Set-Addon($key, $on, [switch]$KeepMods) {
     if (!$ModCatalog.Contains($key)) { return $false }
     $from = "$AddonDir\$key\files"
     if (![IO.Directory]::Exists($from)) { return !$on }
     $ok = $true
     foreach ($f in [IO.Directory]::GetFiles($from, '*', 'AllDirectories')) {
         $rel = $f.Substring($from.Length + 1)
+        if (!$on -and $KeepMods -and $rel -match '^mods[\\/]') { continue }
         $to = Join-Path $Root $rel
         try {
             $same = Test-SameAddonFile $f $to
@@ -298,14 +300,15 @@ function Set-Addons($s, $viseIn) {
         $name = $ModCatalog[$key].Name
         $why = if ($s[$key] -eq 'On') { Get-AddonBlock $key $s $viseIn } else { 'off' }
         if ($why) {
-            if (!(Set-Addon $key $false)) {
+            if (!(Set-Addon $key $false -KeepMods:($s.Mods -eq 'Off'))) {
                 if ($key -in 'AddPandaMart','AddHustling') {
                     Show-Msg "Could not remove $name. Close programs using its files and retry before playing." | Out-Null
                     return $false
                 }
                 $said += "$name could not be taken out: close programs that use the BUNT folder."
             }
-            elseif (!$ModCatalog[$key].Pin -and $why -notin 'off', 'multiplayer is on', 'benchmark') { $said += "${name}: $why." }
+            # Console match says itself that the game runs without mods.
+            elseif (!$ModCatalog[$key].Pin -and $why -notin 'off', 'multiplayer is on', 'benchmark' -and @(Get-MatchGaps $s).Count) { $said += "${name}: $why." }
             continue
         }
         $have = Get-AddonVersion $key

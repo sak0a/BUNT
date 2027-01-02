@@ -7,7 +7,7 @@ use chrono::{Local, NaiveDateTime};
 use serde::Serialize;
 use serde_json::{Map, Value};
 
-use super::{not_saved, told};
+use super::{before, not_saved, told};
 use crate::actions::{Refusal, Reply, reply};
 use crate::addons;
 use crate::ctx::Ctx;
@@ -23,7 +23,7 @@ use crate::text;
 use crate::text::Text;
 use crate::ui::Kind;
 
-const SLOTS: u8 = 5;
+pub(super) const SLOTS: u8 = 5;
 /// The longest name in UTF-16 units, as the PowerShell launcher's text box counts.
 const LONGEST_NAME: usize = 64;
 /// `Get-Date -Format s`.
@@ -56,12 +56,12 @@ fn file(ctx: &Ctx) -> PathBuf {
     ctx.install.root.join("profiles.json")
 }
 
-fn invalid() -> Text {
+pub(super) fn invalid() -> Text {
     text!("msg.slotInvalid")
 }
 
 /// `Get-ProfileSlots`. Nothing is written over a file that is not understood.
-fn read(ctx: &Ctx) -> Result<Map<String, Value>, Text> {
+pub(super) fn read(ctx: &Ctx) -> Result<Map<String, Value>, Text> {
     let bytes = match fs::read(file(ctx)) {
         Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(Map::new()),
         bytes => bytes.map_err(|e| text!("app.fileError", &e))?,
@@ -71,20 +71,20 @@ fn read(ctx: &Ctx) -> Result<Map<String, Value>, Text> {
 }
 
 /// `Write-ProfileSlots`: with a byte-order mark, or Windows PowerShell would read it as ANSI.
-fn write(ctx: &Ctx, slots: &Map<String, Value>) -> Result<(), Text> {
+pub(super) fn write(ctx: &Ctx, slots: &Map<String, Value>) -> Result<(), Text> {
     let json = serde_json::to_string_pretty(slots).expect("a map of texts is plain data");
     let text = format!("\u{feff}{}", json.replace('\n', "\r\n"));
     files::write_whole(&file(ctx), text.as_bytes()).map_err(|e| text!("app.fileError", &e))
 }
 
 /// A property without regard to case, as PowerShell finds it.
-fn get<'a>(map: &'a Map<String, Value>, name: &str) -> Option<&'a Value> {
+pub(super) fn get<'a>(map: &'a Map<String, Value>, name: &str) -> Option<&'a Value> {
     map.iter()
         .find(|(key, _)| key.eq_ignore_ascii_case(name))
         .map(|(_, value)| value)
 }
 
-fn set(map: &mut Map<String, Value>, name: &str, value: Value) {
+pub(super) fn set(map: &mut Map<String, Value>, name: &str, value: Value) {
     let own = map
         .keys()
         .find(|key| key.eq_ignore_ascii_case(name))
@@ -93,7 +93,7 @@ fn set(map: &mut Map<String, Value>, name: &str, value: Value) {
 }
 
 /// `[string]$value`.
-fn plain(value: Option<&Value>) -> String {
+pub(super) fn plain(value: Option<&Value>) -> String {
     match value {
         None | Some(Value::Null) => String::new(),
         Some(Value::String(text)) => text.clone(),
@@ -143,6 +143,7 @@ pub fn tell(ctx: &Ctx) {
     let slots = read(ctx).unwrap_or_default();
     let setups: Vec<Setup> = (1..=SLOTS).map(|slot| setup(&slots, slot)).collect();
     ctx.fact("setups", &setups);
+    before::tell(ctx);
 }
 
 fn failed(why: Text) -> Reply {
@@ -182,7 +183,7 @@ fn megabytes(value: &str) -> Option<String> {
 }
 
 /// The keys a setup keeps, sorted. `Extra` has its own place, and an ultrawide size is kept as the `Resolution`.
-fn keys() -> Vec<&'static str> {
+pub(super) fn keys() -> Vec<&'static str> {
     let kept = |key: &&str| {
         !schema().choices(key).is_empty() && !TASTE.contains(key) && !OF_THIS_PC.contains(key)
     };
@@ -209,32 +210,44 @@ pub fn shown(settings: &Settings, key: &str) -> String {
         .unwrap_or_else(|| schema().choices(key)[0].clone())
 }
 
-/// `Save-ProfileSlot`. A setup saved over another keeps its name.
-pub fn save(ctx: &Ctx, slot: u8) -> Reply {
+/// `Get-SetupNow`: all that a saved setup keeps, as the settings are now.
+pub(super) fn now(ctx: &Ctx) -> Result<Map<String, Value>, Text> {
     // Not `ctx.settings()`: a setup of defaults would replace the player's when jaxe.ini cannot be read.
-    let settings = match ctx.store.current() {
-        Ok(settings) => settings,
-        Err(SaveError::Missing) => return told(Kind::Warning, text!("app.missing")),
-        Err(_) => return told(Kind::Warning, text!("app.unreadable")),
-    };
-    let mut kept = Map::new();
-    for key in keys() {
-        let value = shown(&settings, key);
-        // Meant for one game only.
-        if key != "CrashData" || value != "Next game" {
-            kept.insert(key.to_owned(), value.into());
-        }
-    }
-    let mut slots = match read(ctx) {
-        Ok(slots) => slots,
-        Err(why) => return failed(why),
-    };
+    let settings = ctx.store.current().map_err(|error| match error {
+        SaveError::Missing => text!("app.missing"),
+        _ => text!("app.unreadable"),
+    })?;
+    let kept: Map<String, Value> = keys()
+        .into_iter()
+        .map(|key| (key.to_owned(), shown(&settings, key).into()))
+        .collect();
     let mut own = Map::new();
     own.insert("Profile".into(), settings.get("Profile").into());
     own.insert("Extra".into(), user_switches(settings.get("Extra")).into());
     own.insert("Settings".into(), kept.into());
     let now = Local::now().format(TIME).to_string();
     own.insert("Saved".into(), now.into());
+    Ok(own)
+}
+
+/// `Save-ProfileSlot`. A setup saved over another keeps its name.
+pub fn save(ctx: &Ctx, slot: u8) -> Reply {
+    let mut own = match now(ctx) {
+        Ok(own) => own,
+        Err(why) => return told(Kind::Warning, why),
+    };
+    // Meant for one game only.
+    if let Some(Value::Object(kept)) = own.get_mut("Settings")
+        && kept
+            .get("CrashData")
+            .is_some_and(|value| value == "Next game")
+    {
+        kept.remove("CrashData");
+    }
+    let mut slots = match read(ctx) {
+        Ok(slots) => slots,
+        Err(why) => return failed(why),
+    };
     let key = format!("Slot{slot}");
     let before = get(&slots, &key).and_then(Value::as_object);
     if let Some(name) = before
@@ -306,7 +319,7 @@ fn default(key: &str) -> &'static str {
         .map_or("", |(_, value)| value)
 }
 
-fn changes(
+pub(super) fn changes(
     own: &Map<String, Value>,
     kept: &Map<String, Value>,
     now: &Settings,

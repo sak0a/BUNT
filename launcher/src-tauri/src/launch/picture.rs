@@ -2,12 +2,13 @@
 
 use crate::hardware::{Gen, Screen};
 use crate::pairs::Pairs;
+use crate::schema::schema;
 use crate::settings::{DITTO, FP8, INT8, LITE, NOEXCUSE};
 
 use super::plan::{Draft, starts_with, text};
 use super::policy::{LOW_GLOBAL_ILLUMINATION, is_one_of, set_reflections};
 use super::profile::{display, generation};
-use super::{Opti, Suited, links, quality};
+use super::{Opti, Suited, console_match, links, quality};
 
 /// `$GameKeys`: the settings of the game the launcher writes. F10's other graphics rows are not among them: a key written
 /// at every start would undo a pick made there.
@@ -103,8 +104,14 @@ impl Draft<'_> {
         {
             self.game.set("directional_shadow_quality", "medium");
         }
+        // A value from before its row went out is no pick of Console match.
+        let unpicked: &[String] = match console_match::is_on(&self.s) {
+            true => &schema().unread,
+            false => &[],
+        };
         for (key, value) in self.s.iter() {
             if let Some(name) = key.strip_prefix("D_")
+                && !unpicked.iter().any(|own| own == key)
                 && !value.is_empty()
                 && !value.eq_ignore_ascii_case("Profile")
             {

@@ -100,11 +100,11 @@ class WindowsPackage(unittest.TestCase):
     def export(args, **kwargs):
         Path(args[-1]).write_bytes(rb'Open-NextLauncher "$PSScriptRoot\BUNT.exe"')
 
-    def package(self, version=None):
+    def package(self, version=None, commit=""):
         def stub(archive, output, stamp):
             output.write_bytes(b"MZsetup")
         with patch.object(build.subprocess, "run", self.export), patch.object(build, "make_setup", stub):
-            build.package(self.root, self.runtime, self.engine, self.ui, version)
+            build.package(self.root, self.runtime, self.engine, self.ui, version, commit)
         name = f"BUNT-v{version}.zip" if version else "BUNT-Windows.zip"
         return self.root / "target/package" / name
 
@@ -144,10 +144,18 @@ class WindowsPackage(unittest.TestCase):
         stamp = archive.with_suffix(".zip.sha256").read_text()
         self.assertEqual(stamp, f"{hashlib.sha256(archive.read_bytes()).hexdigest()}  {archive.name}\n")
 
+    def test_package_names_its_commit_together_with_its_version(self):
+        with ZipFile(self.package("2026.12.31.1", "0123456789" * 4 + "+")) as z:
+            self.assertEqual(z.read("commit.txt").decode(), "2026.12.31.1 " + "0123456789" * 4 + "+")
+        here = build.source_commit(build.ROOT)
+        self.assertRegex(here, r"^([0-9a-f]{40}\+?)?$")
+        self.assertEqual(build.source_commit(self.root), "")
+
     def test_versioned_package_and_failed_rebuild(self):
         path = self.package("2026.12.31.1")
         with ZipFile(path) as z:
             self.assertEqual(z.read("version.txt"), b"2026.12.31.1")
+            self.assertNotIn("commit.txt", z.namelist())
         original = path.read_bytes()
         self.ui.write_bytes(b"broken")
         with self.assertRaisesRegex(ValueError, "BUNT.exe"):

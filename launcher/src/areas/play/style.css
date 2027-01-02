@@ -137,7 +137,7 @@
   font-size: var(--f16);
 }
 
-.home-tile[data-density="compact"] :is(.tool-about, .play-stat-about, .play-profile-about, .play-everyday-pages, .play-status, .hardware-chips, .play-setup .item-about, .tune .item-about) {
+.home-tile[data-density="compact"] :is(.tool-about, .play-stat-about, .play-everyday-pages, .play-status, .hardware-chips, .play-setup .item-about, .tune .item-about) {
   display: none;
 }
 
@@ -519,70 +519,6 @@
 .play-everyday-rows .row-help {
   display: block;
   padding: var(--s8) 0 var(--s6);
-}
-
-.play-profiles {
-  display: grid;
-  /* Three or four: the cards of the other series are not there. */
-  grid-template-columns: repeat(auto-fit, minmax(min(205px, 100%), 1fr));
-  gap: var(--s12);
-}
-
-.play-profile {
-  display: flex;
-  flex-direction: column;
-  gap: var(--s6);
-  padding: var(--s14) var(--s16) calc(15px * var(--space));
-  text-align: left;
-  transition: background-color var(--pace) var(--ease);
-}
-
-.play-profile:hover:enabled:not([aria-pressed="true"]) {
-  background: var(--card-fill-hover);
-}
-
-.play-profile[aria-pressed="true"] {
-  border-color: var(--accent);
-  background: var(--accent-soft);
-  cursor: default;
-}
-
-.play-profile:disabled {
-  opacity: 0.6;
-}
-
-.play-profile-head {
-  display: flex;
-  min-height: var(--l20);
-  align-items: center;
-  gap: var(--s8);
-}
-
-.play-profile-name {
-  min-width: 0;
-  font: var(--heading-weight) var(--h15)/1.3 var(--display);
-}
-
-.play-profile-mark {
-  display: grid;
-  width: 18px;
-  height: 18px;
-  flex: none;
-  place-items: center;
-  margin-left: auto;
-  border-radius: min(50%, var(--round));
-  background: var(--solid, var(--accent));
-  color: var(--solidfg, var(--accentfg));
-}
-
-.play-profile:not([aria-pressed="true"]) .play-profile-mark {
-  visibility: hidden;
-}
-
-.play-profile-about {
-  color: var(--muted);
-  font-size: var(--f12-5);
-  line-height: var(--l18);
 }
 
 .play-older {

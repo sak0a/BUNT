@@ -9,12 +9,13 @@ use std::sync::Arc;
 use serde_json::{Value, json};
 
 use super::presence::State;
-use super::{presence, profiles, session, slots, status};
+use super::{before, presence, profiles, session, slots, status};
 use crate::cli::Options;
 use crate::ctx::{Ctx, NoWindow};
 use crate::hardware::{Gen, Hardware};
 use crate::ini::Document;
 use crate::install::Install;
+use crate::launch::console_match;
 use crate::schema::schema;
 use crate::settings::Settings;
 use crate::testing::{self, Test};
@@ -36,6 +37,7 @@ fn the_page_does_what_the_powershell_launcher_does() {
         "scans": scans(&test),
         "slots": setups(&test),
         "picks": picks(&test),
+        "infos": infos(),
     });
     let file = test.file("cases.json", cases.to_string());
     let answer = testing::script("play.ps1", &["-Cases", file.to_str().unwrap()]);
@@ -51,6 +53,8 @@ fn the_page_does_what_the_powershell_launcher_does() {
     the_cache_is_measured_and_mods_are_counted_alike(&both);
     setups_are_saved_and_loaded_alike(&both);
     picking_a_card_changes_the_same_settings(&both);
+    a_results_text_is_the_same(&both);
+    either_launcher_brings_back_what_the_other_one_kept(&both);
 }
 
 /// Each case with PowerShell's answer.
@@ -450,6 +454,14 @@ const STORED_CHANNEL: &str = r#"{
     "Slot2": { "Settings": { "Kerosene": "Off", "KeroseneChannel": "Jaxe managed" } }
 }"#;
 
+/// What a player had before Console match.
+const STORED_BEFORE: &str = r#"{
+    "Slot1": { "Profile": "Auto", "Settings": { "Console": "PS5 Pro" }, "Name": "Evening" },
+    "SlotBefore": { "Profile": "RX 7000", "Extra": "JAXE_MINE=1", "Saved": "2026-11-01T10:00:00",
+        "Settings": { "Quality": "Ultra", "ProfileRules": "Updated", "Mods": "On", "ModMenu": "On", "Multiplayer": "On", "FrameRate": "60", "Resolution": "4K",
+            "Upscaler": "FSR", "FsrVersion": "Auto", "D_reflection_quality": "ultra", "CrashData": "Next game", "ShaderOptimizer": "Auto" } }
+}"#;
+
 /// Two copies of an install, one for each launcher.
 fn twins(test: &Test, name: &str, setups: Option<&str>) -> PathBuf {
     let more = if name.contains("wide") { WIDE } else { "" };
@@ -490,6 +502,22 @@ fn setups(test: &Test) -> Vec<Value> {
         ("exact-3", Some(STORED_EXACT), "load", 3),
         ("exact-4", Some(STORED_EXACT), "load", 4),
         ("exact-5", Some(STORED_EXACT), "load", 5),
+        ("match-first", None, "match", 0),
+        ("match-beside", Some(STORED), "match", 0),
+        ("match-wide", None, "match", 0),
+        ("match-again", Some(STORED_BEFORE), "match", 0),
+        ("match-damaged", Some("{"), "match", 0),
+        (
+            "match-broken",
+            Some(r#"{ "SlotBefore": { "Extra": "" } }"#),
+            "match",
+            0,
+        ),
+        ("back", Some(STORED_BEFORE), "back", 0),
+        ("back-wide", Some(STORED_BEFORE), "back", 0),
+        ("back-broken", Some(r#"{ "SlotBefore": 1 }"#), "back", 0),
+        ("back-none", Some(STORED), "back", 0),
+        ("keep", Some(STORED_BEFORE), "keep", 0),
     ];
     let case = |(name, stored, act, slot): (&str, Option<&str>, &str, u8)| json!({ "root": text(&twins(test, name, stored)), "act": act, "slot": slot });
     cases.map(case).to_vec()
@@ -540,7 +568,7 @@ fn compare_settings(theirs: &Path, ctx: &Ctx, before: &Document, name: &Value) {
 }
 
 /// `profiles.json` without the time of the setup just saved, which must be there.
-fn stored(root: &Path, saved: Option<u8>) -> Value {
+fn stored(root: &Path, saved: Option<&str>) -> Value {
     let text = fs::read_to_string(root.join("profiles.json")).unwrap_or_default();
     let Ok(Value::Object(slots)) = serde_json::from_str(text.trim_start_matches('\u{feff}')) else {
         return text.into();
@@ -551,6 +579,10 @@ fn stored(root: &Path, saved: Option<u8>) -> Value {
         .map(|(key, slot)| (key.to_lowercase(), slot))
         .collect();
     if let Some(slot) = saved.and_then(|slot| slots.get_mut(&format!("slot{slot}"))) {
+        // A refused one has nothing of its own.
+        if slot.get("Saved").is_none() {
+            return slots.into();
+        }
         let time = slot["Saved"].take();
         assert_eq!(
             time.as_str().map(str::len),
@@ -567,6 +599,8 @@ fn setups_are_saved_and_loaded_alike(both: &Both) {
         let before = ini(&ctx.install.root);
         let reply = match case["act"].as_str().unwrap() {
             "save" => slots::save(&ctx, slot),
+            "match" => before::start(&ctx),
+            act @ ("back" | "keep") => before::stop(&ctx, act == "keep"),
             _ => slots::load(&ctx, slot),
         };
         let kind = reply.unwrap()["kind"].as_str().unwrap_or("none").to_owned();
@@ -578,7 +612,10 @@ fn setups_are_saved_and_loaded_alike(both: &Both) {
             _ => "none",
         };
         assert_eq!(kind, expected, "{case}: {said}");
-        if case["act"] == "load" && expected == "none" {
+        if case["act"] == "match" && expected == "none" {
+            assert!(console_match::is_on(&ctx.settings()), "{case}");
+        }
+        if case["act"] != "save" && expected == "none" {
             compare_settings(&theirs, &ctx, &before, &case["root"]);
             let settings = ctx.settings();
             assert!(!settings.is("KeroseneChannel", "Latest upstream"), "{case}");
@@ -586,8 +623,133 @@ fn setups_are_saved_and_loaded_alike(both: &Both) {
                 assert!(settings.on("Kerosene"));
             }
         }
-        let file = |root: &Path| stored(root, (case["act"] == "save").then_some(slot));
+        let saved = match case["act"].as_str().unwrap() {
+            "save" => Some(slot.to_string()),
+            "match" if !case["root"].as_str().unwrap().ends_with("again") => {
+                Some("before".to_owned())
+            }
+            _ => None,
+        };
+        let file = |root: &Path| stored(root, saved.as_deref());
         assert_eq!(file(&ctx.install.root), file(&theirs), "{case}");
+    }
+}
+
+/// The PowerShell launcher turned it on in the first copy. This one goes back there, and has to find all of it.
+fn either_launcher_brings_back_what_the_other_one_kept(both: &Both) {
+    for name in ["match-first", "match-wide"] {
+        let root = both.test.dir().join("installs").join(name);
+        let install = Install::new(root, both.test.dir().join("local"));
+        let ctx = Ctx::new(install, Options::default(), Box::new(NoWindow));
+        assert!(console_match::is_on(&ctx.settings()), "{name}");
+        assert_eq!(before::stop(&ctx, false).unwrap(), Value::Null);
+        let more = if name.contains("wide") { WIDE } else { "" };
+        let own = Document::decode(format!("{PICKED}{more}").as_bytes());
+        let (now, own) = (ctx.settings(), Settings::read(&own));
+        for key in schema()
+            .visible()
+            .filter(|key| !schema().choices(key).is_empty())
+        {
+            assert_eq!(
+                slots::shown(&now, key),
+                slots::shown(&own, key),
+                "{name}: {key}"
+            );
+        }
+        assert_eq!(now.get("Extra"), "JAXE_A=1;JAXE_B=2");
+    }
+}
+
+// ---- what goes with a result ----
+
+fn infos() -> Vec<Value> {
+    let matched: Vec<(&str, &str)> = schema()
+        .console_match
+        .iter()
+        .map(|(key, value)| (&**key, &**value))
+        .collect();
+    let with = |more: &[(&'static str, &'static str)]| [&matched[..], more].concat();
+    let defaults: Vec<(&str, &str)> = schema()
+        .defaults
+        .iter()
+        .map(|(key, value)| (&**key, &**value))
+        .collect();
+    let case = |settings: Vec<(&str, &str)>, gpu: &str, commit: &str, text: &str| {
+        json!({
+            "settings": settings, "version": "2027.01.02.1", "commit": commit, "engine": "0A1B2C3D",
+            "headline": "High", "size": "2560x1440", "screen": "3840x2160", "console": "Xbox Series X",
+            "text": text, "known": ["lod_scale"],
+            "hw": { "Gpu": gpu, "VramGB": 16, "ClassicVramGB": if gpu.is_empty() { json!(4) } else { Value::Null },
+                "DriverVersion": if gpu.is_empty() { "" } else { "32.0.1" }, "Cpu": "AMD Ryzen 7", "Threads": 16, "RamGB": 32 },
+        })
+    };
+    let card = "AMD Radeon RX 9070 XT";
+    vec![
+        case(with(&[]), card, "", ""),
+        case(
+            with(&[]),
+            "",
+            "85f77af3",
+            "lod_scale = 2\r\nlanguage = de\r\nfur_display_quality = high\r\n game_fov=70\ngame_hud = off",
+        ),
+        case(
+            with(&[
+                ("D_lod_scale", "Profile"),
+                ("D_reflection_quality", "Profile"),
+                ("D_directional_shadow_quality", "Profile"),
+            ]),
+            card,
+            "",
+            "",
+        ),
+        case(
+            with(&[
+                (
+                    "Extra",
+                    r"JAXE_A=C:\Users\someone;;JAXE_INPUT_SCRIPT=y;JAXE_B=2",
+                ),
+                ("Mods", "On"),
+            ]),
+            card,
+            "",
+            "x = default",
+        ),
+        case(defaults, card, "", ""),
+    ]
+}
+
+fn a_results_text_is_the_same(both: &Both) {
+    for (case, theirs) in each(both, "infos") {
+        let mut settings = Settings::read(&Document::default());
+        for pair in case["settings"].as_array().unwrap() {
+            settings.set(pair[0].as_str().unwrap(), pair[1].as_str().unwrap());
+        }
+        let text = |of: &Value| of.as_str().unwrap_or_default().to_owned();
+        let hw = Hardware {
+            gpu: text(&case["hw"]["Gpu"]),
+            vram_gb: 16,
+            classic_vram_gb: case["hw"]["ClassicVramGB"].as_u64().map(|gb| gb as u32),
+            driver: text(&case["hw"]["DriverVersion"]),
+            cpu: "AMD Ryzen 7".to_owned(),
+            threads: 16,
+            ram_gb: 32,
+            ..Hardware::default()
+        };
+        let about = console_match::About {
+            version: text(&case["version"]),
+            commit: text(&case["commit"]),
+            engine: text(&case["engine"]),
+            headline: text(&case["headline"]),
+            size: text(&case["size"]),
+            screen: text(&case["screen"]),
+            console: "Xbox Series X",
+            picks: console_match::game_picks(&text(&case["text"]), |key| key == "lod_scale"),
+        };
+        assert_eq!(
+            console_match::info(&hw, &settings, &about),
+            text(theirs),
+            "{case}"
+        );
     }
 }
 

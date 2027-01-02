@@ -1,8 +1,9 @@
 // The Graphics page: everything about the picture in the order of use, in parts with a bar that stays in sight. What is
 // technical stands closed at the end.
 import type { App } from "../app.ts";
-import { profileSection } from "../areas/play/profiles.ts";
+import { smallCard, unknownCard } from "../areas/play/card.ts";
 import { qualityCard } from "../areas/quality/card.ts";
+import { matchCard } from "../areas/quality/match.ts";
 import { tuneCard } from "../areas/tune/card.ts";
 import { arrowTarget, h } from "../dom.ts";
 import { icon } from "../icons/index.ts";
@@ -17,19 +18,6 @@ import { settingRow, type View } from "./row.ts";
 export const EXPERT = "Expert";
 /** Whether the closed part is open. It outlives the page, not the window. */
 let open = false;
-
-/** The card for a graphics card the launcher does not know: the only one that has to be picked. */
-function unknownCard(app: App): View {
-  const view = profileSection(app, false);
-  return {
-    ...view,
-    sync() {
-      view.sync();
-      const { playProfile } = app.facts.known;
-      view.element.hidden = !playProfile || (!!playProfile.own && !playProfile.generic);
-    },
-  };
-}
 
 function tune(app: App): View {
   const card = tuneCard(app);
@@ -70,7 +58,7 @@ export function graphicsParts(app: App, page: Page): PartsView {
     page.sections.filter((own) => own.part === part).map((own) => section(t(`sec.${own.title}`), own.rows.map((row) => settingRow(app, row))));
   const tools = allCards().filter(({ page: own, id }) => own === page.key && id.startsWith("Tools/"));
   const views: Record<string, () => View[]> = {
-    Quality: () => [qualityCard(app), tune(app)],
+    Quality: () => [qualityCard(app), smallCard(app), matchCard(app), tune(app)],
     Upscaling: () => [...sections("Upscaling"), toolGrid(app, tools)],
     [EXPERT]: () => [expert(app, page, [unknownCard(app), ...sections(EXPERT)])],
   };

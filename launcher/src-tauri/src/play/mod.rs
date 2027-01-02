@@ -16,8 +16,10 @@ use crate::text;
 use crate::text::Text;
 use crate::ui::{Kind, Question};
 
+pub(crate) use before::kept as kept_before;
 pub(crate) use profiles::is_legacy;
 
+mod before;
 mod discord;
 mod folder;
 #[cfg(test)]
@@ -63,6 +65,12 @@ struct Name {
 }
 
 #[derive(Deserialize)]
+struct Back {
+    /// What is set now stays.
+    keep: bool,
+}
+
+#[derive(Deserialize)]
 struct Series {
     series: String,
 }
@@ -81,6 +89,8 @@ pub fn action(ctx: &Arc<Ctx>, name: &str, value: Value) -> Reply {
         "profile" => profiles::pick(ctx, &input::<Series>(value)?.series),
         "saveSlot" => slots::save(ctx, slots::number(input::<Slot>(value)?.slot)?),
         "loadSlot" => slots::load(ctx, slots::number(input::<Slot>(value)?.slot)?),
+        "match" => before::start(ctx),
+        "matchBack" => before::stop(ctx, input::<Back>(value)?.keep),
         "renameSlot" => {
             let Name { slot, name } = input(value)?;
             slots::rename(ctx, slots::number(slot)?, &name)

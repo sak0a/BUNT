@@ -102,7 +102,7 @@ test("on Ultra nothing is missing, and a row that stays lower on purpose says wh
   assert.equal(standsAt(row(ultra, "D_full_size_water")), "On, max", "seen on a PC");
   const high = quality(world({ Quality: "High" }));
   assert.ok(high.rows.every(({ stays }) => !stays));
-  assert.equal(high.rows.length - high.top, 8);
+  assert.equal(high.rows.length - high.top, 7);
   // The player can take those steps alone. They are no gap and no excuse is needed then.
   const all = quality(world({ Quality: "Ultra", ...Object.fromEntries(held.map((key) => [key, byKey.get(key).picks.at(-1)])) }));
   assert.deepEqual([all.top, all.own.length], [tableRows.length, held.length]);

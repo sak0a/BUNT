@@ -71,6 +71,7 @@ $data = 'Defaults', 'Star', 'LinkedUw', 'LinkedFov', 'LinkedSharpening', 'FlareC
 $builders = 'New-UiPage', 'New-UiSection', 'New-UiRow'
 $adders = 'Add-Choice', 'Add-Slider', 'Add-Tool'
 . (New-Piece (Find-Function 'Get-NeuralChoices').Extent.Text)
+. (New-Piece (Find-Function 'Get-ConsoleMatch').Extent.Text)
 
 $assignments = @($main.FindAll({ param($n) $n -is [Management.Automation.Language.AssignmentStatementAst] }, $true) | Where-Object { -not (Test-Nested $_ $main) })
 $commands = @($main.FindAll({ param($n) $n -is [Management.Automation.Language.CommandAst] }, $true) | Where-Object { $_.GetCommandName() -in $adders -and -not (Test-Nested $_ $main) })
@@ -238,6 +239,10 @@ $result = [ordered]@{
             [ordered]@{ key = $key; picks = [string[]]$pick[0..3]; console = $pick[4]; costs = $pick[5]; held = $key -in $QualityHeld; steps = [string[]]@($steps) }
         })
     }
+    # Settings that do nothing and have no row any more.
+    unread = [string[]]$UnreadRows
+    # Console match: every setting it has, and the value.
+    consoleMatch = [object[]]@(foreach ($pair in (Get-ConsoleMatch).GetEnumerator() | Where-Object Key -notin $UnreadRows) { , [string[]]@($pair.Key, $pair.Value) })
     tools = [object[]]@($tools | ForEach-Object { [ordered]@{ group = $_.group; icon = $_.icon; name = $_.name } })
     # A fix sets switches (name, value) or settings (key, value for on, value for off).
     fixes = [object[]]@(foreach ($fix in $FixList) {

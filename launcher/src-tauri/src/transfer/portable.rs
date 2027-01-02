@@ -188,8 +188,10 @@ pub fn import(ctx: &Ctx, path: &Path) -> Done<PathBuf> {
         next.set("Profile", name);
     }
 
-    let slots = shared_slots(&profile["Slots"], &now);
+    let mut slots = shared_slots(&profile["Slots"], &now);
     if !slots.is_empty() {
+        // What *Back to my settings* brings back belongs to this install and stays.
+        slots.extend(crate::play::kept_before(ctx));
         let text = serde_json::to_string_pretty(&slots).map_err(io::Error::other)?;
         pending.push((slots_file(ctx), text));
     }

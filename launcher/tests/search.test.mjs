@@ -30,7 +30,7 @@ test("Play separates launch tools from the two searchable benchmark actions", ()
   const groups = Map.groupBy(playTools, (card) => card.group);
   assert.deepEqual([...groups].map(([group, entries]) => [group, entries.map((card) => card.name)]), [
     ["Launch Tools", ["Preview Launch", "Resume Previous Launch", "Copy Launch Info"]],
-    ["Benchmarks", ["Start Benchmark Preset", "Benchmark History"]],
+    ["Benchmarks", ["Start Benchmark Preset", "Copy Test Info", "Benchmark History"]],
   ]);
   assert.ok(find("benchmark history").includes("Tools/Benchmark History"));
 });

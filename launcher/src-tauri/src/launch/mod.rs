@@ -1,5 +1,6 @@
 //! What a launch uses: `Get-Launch` and the rules before it.
 
+pub mod console_match;
 pub mod engine;
 pub mod intel;
 pub mod links;
@@ -255,6 +256,8 @@ pub fn action(ctx: &Arc<Ctx>, name: &str, _: Value) -> Reply {
     match name {
         // `Copy Launch Info`: the window puts it on the clipboard.
         "info" => reply(preview::launch_info(ctx)),
+        // `Copy Test Info`, the same way.
+        "testInfo" => reply(console_match::test_info(ctx)),
         _ => Err(Refusal::Unknown),
     }
 }
@@ -470,7 +473,7 @@ mod tests {
         refresh(&test.ctx);
         let took = started.elapsed();
         assert!(
-            summary(&test).contains("Uncapped fps"),
+            summary(&test).contains(", no frame limit"),
             "{}",
             summary(&test)
         );

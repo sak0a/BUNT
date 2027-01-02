@@ -231,6 +231,11 @@ try {
     $s = @{ ShaderOptSeen='5'; ShaderDriverSeen='1.1||' }
     $offer = Get-ShaderOffer '6' '1.1||'
     if (!$offer -or $offer.All -or $offer.Text -notmatch 'settings' -or $s.ShaderOptSeen -ne '6') { throw 'Other settings are not asked about as before' }
+    # No note of an earlier Play, and a cache that came from elsewhere: nothing changed there.
+    $s = @{ ShaderOptSeen=''; ShaderDriverSeen='' }
+    $offer = Get-ShaderOffer '6' '1.1||'
+    if (!$offer -or $offer.All -or $offer.Text -match 'changed' -or $offer.Text -notmatch 'cannot tell' -or $s.ShaderOptSeen -ne '6') { throw "A first Play is told that something changed - $($offer.Text)" }
+    if (Get-ShaderOffer '6' '1.1||') { throw 'The second Play asks again' }
     $s = @{}
     $exitCode = 1
     Start-Compile

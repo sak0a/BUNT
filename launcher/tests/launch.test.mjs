@@ -68,7 +68,6 @@ test("a setting on the profile says what that is, in the words of its own choice
   // Values between the choices.
   assert.deepEqual(told("UpscaleQuality"), { label: "Auto", value: undefined, text: "75%" });
   assert.deepEqual(told("D_lod_scale", { D_lod_scale: "2" }), { label: "Auto", value: undefined, text: "2" });
-  if (rows.has("D_volumetrics_quality")) assert.deepEqual(told("D_volumetrics_quality"), { label: "Auto", value: undefined, text: "4 (high is 2)" });
   // The game's own value is not always known, so nothing claims to know it.
   const own = told("D_small_cull_threshold", { D_small_cull_threshold: "game" });
   assert.deepEqual(own, { label: "Auto", value: undefined, text: "the game's own value" });
@@ -100,5 +99,5 @@ test("the preview knows what the profile stands for on every setting that has it
   const own = [...rows.values()].filter(({ row }) => row.choices.includes("Profile")).map(({ row }) => row);
   assert.deepEqual(Object.keys(profile).sort(), own.map(({ key }) => key).sort());
   const between = own.filter(({ key, choices }) => !choices.includes(profile[key])).map(({ key }) => key);
-  assert.deepEqual(between.sort(), ["D_volumetrics_quality", "UpscaleQuality"]);
+  assert.deepEqual(between.sort(), ["UpscaleQuality"]);
 });

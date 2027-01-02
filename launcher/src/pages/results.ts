@@ -9,7 +9,7 @@ import { assistantsCard } from "../areas/mcp/card.ts";
 import { folderCard } from "../areas/play/folder.ts";
 import { quickSetup } from "../areas/play/index.ts";
 import { layoutLibrary } from "../areas/play/library.ts";
-import { profileSection } from "../areas/play/profiles.ts";
+import { cardSection } from "../areas/play/profiles.ts";
 import { sessionCard } from "../areas/play/session.ts";
 import { setupsCard } from "../areas/play/setups.ts";
 import { button } from "../controls/button.ts";
@@ -28,7 +28,7 @@ import { settingRow, type View } from "./row.ts";
 const pageCards: Record<string, (app: App) => View> = {
   "Play/folder": folderCard,
   "Play/hardware": hardwareCard,
-  "Play/profiles": profileSection,
+  "Play/profiles": cardSection,
   "Play/quick": quickSetup,
   "Play/session": sessionCard,
   "Play/setups": setupsCard,

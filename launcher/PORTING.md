@@ -97,6 +97,7 @@ In the order of the page. All of them run.
 | Settings | Reset All Settings | in its `Add-Tool` call | `transfer` | `tools` |
 | Settings | Start Benchmark Preset | `Start-Benchmark` 4591 | `tune` | `bench` |
 | Settings | Create Desktop Shortcut | `New-DesktopShortcut` 6257 | `transfer` | – |
+| Settings | Copy Test Info | `Copy-TestInfo` | `launch/console_match.rs` | `tools` |
 | Settings | Copy Launch Info | in its `Add-Tool` call | `launch` | `tools` |
 | Shaders | Compile Shaders | `Start-Compile` 7223 | `shaders` | `shaders` |
 | Shaders | Shader Archive | `Invoke-PortableTransfer -Shaders`, `Initialize-ShaderTransfer` 11459 | `shaders/archive.rs` | – |

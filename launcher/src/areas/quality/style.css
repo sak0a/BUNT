@@ -425,7 +425,7 @@
 
 /* The rows go by under it. */
 .part-bar.card {
-  background: color-mix(in srgb, var(--bg) 78%, transparent);
+  background: color-mix(in srgb, var(--bg) 94%, transparent);
   backdrop-filter: blur(22px);
 }
 
@@ -512,4 +512,59 @@
 
 .row-name > .steps {
   margin-left: 0;
+}
+
+/* Console match: no level, and so a card of its own under them. */
+.match > .card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s12) var(--s14);
+}
+
+.match-text {
+  flex: 1 1 340px;
+  min-width: 0;
+  color: var(--muted);
+  font-size: var(--f12-5);
+  line-height: var(--l18);
+}
+
+.match-text .item-title {
+  display: flex;
+  align-items: center;
+  gap: var(--s8);
+  color: var(--text);
+}
+
+.match-ways {
+  color: var(--faint);
+}
+
+.match-state {
+  margin-top: var(--s4);
+  color: var(--text);
+}
+
+.match-state.warn {
+  color: var(--warn);
+}
+
+.match-note {
+  display: flex;
+  align-items: center;
+  gap: var(--s12);
+  margin-bottom: var(--s16);
+  padding: var(--s10) var(--s16);
+  border-color: var(--accent);
+}
+
+.match-note p {
+  flex: 1;
+  min-width: 0;
+}
+
+.match-note .icon {
+  flex: none;
+  color: var(--accent);
 }

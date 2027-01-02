@@ -20,7 +20,7 @@ export interface Card {
 
 // Keep the tool IDs stable for search and the backend while grouping actions by task.
 const destinations: Partial<Record<Card["page"], string[]>> = {
-  Play: ["Preview Launch", "Resume Previous Launch", "Start Benchmark Preset", "Copy Launch Info"],
+  Play: ["Preview Launch", "Resume Previous Launch", "Start Benchmark Preset", "Copy Test Info", "Copy Launch Info"],
   Graphics: ["Get XeSS", "AMD Fluid Motion Frames"],
   Controls: ["Export Bindings", "Import Bindings"],
   System: ["Export Settings", "Import Settings", "Reset Game Settings", "Portable Profile", "Reset All Settings", "Create Desktop Shortcut", "Update DirectX"],
@@ -39,7 +39,7 @@ function toolPage(name: string, group: string): Card["page"] {
 function toolSection(page: Card["page"], name: string): string {
   switch (page) {
     case "Play":
-      return t(name === "Start Benchmark Preset" || name === "Benchmark History" ? "play.benchmarks" : "play.launchTools");
+      return t(["Start Benchmark Preset", "Copy Test Info", "Benchmark History"].includes(name) ? "play.benchmarks" : "play.launchTools");
     case "Tools":
       if (name === "Save Logs" || name === "Open Logs") return t("manage.diagnostics");
       if (name === "Check Updates" || name === "Switch Version") return t("manage.updates");
@@ -68,7 +68,7 @@ const renamed: Record<string, readonly [name: string, text: string]> = {
 const play: readonly { id: string; name: string; texts: readonly string[] }[] = [
   { id: "folder", name: "play.gameFolder", texts: ["ui.setup", "ui.setupSub", "play.openGame", "play.openSaves"] },
   { id: "hardware", name: "hardware.thisPc", texts: ["ui.pageTitle", "ui.pageDesc"] },
-  { id: "profiles", name: "play.profile", texts: ["ui.profileReset", "play.prof.RX 9000", "play.prof.RX 7000", "play.prof.RX 6000", "play.prof.Other"] },
+  { id: "profiles", name: "quality.graphicsCard", texts: ["quality.pickCard", "play.prof.RX 9000", "play.prof.RX 7000", "play.prof.RX 6000", "play.prof.Other"] },
   { id: "quick", name: "sec.Quick setup", texts: ["play.detect", "ui.detectDesc", "play.tune", "play.tuneNote"] },
   { id: "session", name: "sec.Last session", texts: ["ui.lsNone"] },
   { id: "setups", name: "sec.Saved setups", texts: ["slot.Load", "slot.Save", "slot.rename"] },
@@ -147,7 +147,6 @@ export const otherNames: Record<string, string> = {
   D_global_illumination_quality: "gi",
   D_rt_directional_shadows: "rt, ray tracing, raytracing, ray traced, dxr",
   D_rt_dynamic_shadows: "rt, ray tracing, raytracing, ray traced, dxr",
-  D_volumetrics_quality: "volumetric fog, volumetric clouds",
   DepthOfField: "dof, bokeh",
   D_upscaler_sharpening: "sharpness, sharpen",
   D_exposure: "brightness, gamma",

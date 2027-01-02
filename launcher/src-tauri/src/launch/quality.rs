@@ -5,6 +5,7 @@ use crate::pairs::Pairs;
 use crate::schema::{QualityRow, schema};
 use crate::settings::Settings;
 
+use super::console_match;
 use super::picture::without_star;
 
 /// Where the level stands among the four. None on *Auto*, where the profile of the card decides.
@@ -45,6 +46,9 @@ fn is_own(s: &Settings, row: &QualityRow) -> bool {
 
 /// `Get-LevelText`: the level in words, with the number of the player's own rows: `Custom (High, 2 own rows)`.
 pub fn level_text(s: &Settings) -> String {
+    if console_match::is_on(s) {
+        return console_match::NAME.to_owned();
+    }
     let table = &schema().quality;
     let name = level(s).map_or("Auto", |at| &table.levels[at]);
     match table.rows.iter().filter(|row| is_own(s, row)).count() {
@@ -73,6 +77,8 @@ pub fn settings_line(s: &Settings) -> String {
     let is_number = !rate.is_empty() && rate.bytes().all(|b| b.is_ascii_digit());
     let rate = if is_number {
         format!("{rate} fps")
+    } else if rate.eq_ignore_ascii_case("Uncapped") {
+        "no frame limit".to_owned()
     } else {
         rate.to_owned()
     };
@@ -225,8 +231,8 @@ mod tests {
             ("1.5", "high")
         );
         assert_eq!(
-            (value("grass_lod"), value("particle_quality")),
-            ("0.25", "low")
+            (value("small_cull_threshold"), value("particle_quality")),
+            ("4", "low")
         );
     }
 

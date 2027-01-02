@@ -434,12 +434,6 @@
               "choices": ["Auto", "Low", "Medium", "High", "Ultra"]
             },
             {
-              "key": "ProfileRules",
-              "kind": "combo",
-              "base": "Classic",
-              "choices": ["Classic", "Updated"]
-            },
-            {
               "key": "Console",
               "kind": "seg",
               "base": "Profile",
@@ -482,6 +476,10 @@
               "choices": ["Off", "On"]
             }
           ]
+        },
+        {
+          "title": "Console match",
+          "rows": []
         },
         {
           "title": "Upscaling",
@@ -603,6 +601,12 @@
               "kind": "combo",
               "base": "Auto",
               "choices": ["Auto", "Newest", "RX 6000 build"]
+            },
+            {
+              "key": "ProfileRules",
+              "kind": "combo",
+              "base": "Classic",
+              "choices": ["Classic", "Updated"]
             }
           ]
         }
@@ -669,12 +673,6 @@
               "kind": "combo",
               "base": "Off",
               "choices": ["Off", "Work batches", "Background updates", "Combined"]
-            },
-            {
-              "key": "D_grass_lod",
-              "kind": "seg",
-              "base": "Profile",
-              "choices": ["Profile", "0.25", "0.5", "1", "1.5"]
             },
             {
               "key": "D_small_cull_threshold",
@@ -758,12 +756,6 @@
         {
           "title": "Effects",
           "rows": [
-            {
-              "key": "D_volumetrics_quality",
-              "kind": "seg",
-              "base": "Profile",
-              "choices": ["Profile", "low", "medium", "high"]
-            },
             {
               "key": "D_particle_quality",
               "kind": "seg",
@@ -1712,14 +1704,6 @@
         "steps": ["50%", "60%", "75%", "90%", "100%"]
       },
       {
-        "key": "D_grass_lod",
-        "picks": ["0.25", "0.5", "default", "1.5"],
-        "console": "1",
-        "costs": "",
-        "held": false,
-        "steps": ["0.25", "0.5", "1", "1.5"]
-      },
-      {
         "key": "D_small_cull_threshold",
         "picks": ["4", "2", "default", "0"],
         "console": "1",
@@ -1800,14 +1784,6 @@
         "steps": ["low", "medium", "high"]
       },
       {
-        "key": "D_volumetrics_quality",
-        "picks": ["low", "medium", "default", "default"],
-        "console": "",
-        "costs": "much",
-        "held": false,
-        "steps": ["low", "medium", "high", "default"]
-      },
-      {
         "key": "D_particle_quality",
         "picks": ["low", "default", "default", "high"],
         "console": "medium",
@@ -1825,6 +1801,73 @@
       }
     ]
   },
+  "unread": ["D_grass_lod", "D_volumetrics_quality"],
+  "consoleMatch": [
+    ["Quality", "High"],
+    ["D_texture_detail", "full"],
+    ["D_texture_streaming_quality", "medium"],
+    ["D_tex_lod_scale_global", "1"],
+    ["Anisotropy", "Game"],
+    ["D_lod_scale", "1"],
+    ["DrawDistance", "100%"],
+    ["D_small_cull_threshold", "1"],
+    ["D_directional_shadow_quality", "high"],
+    ["D_local_shadow_quality", "high"],
+    ["ShadowDistance", "Auto"],
+    ["ShadowCascades", "Auto"],
+    ["D_rt_directional_shadows", "low"],
+    ["D_rt_dynamic_shadows", "on"],
+    ["D_reflection_quality", "low"],
+    ["D_full_size_water", "off"],
+    ["D_global_illumination_quality", "medium"],
+    ["D_particle_quality", "medium"],
+    ["D_hair_gpu_memory_budget", "high"],
+    ["Console", "Series X"],
+    ["Upscaler", "Off"],
+    ["Taa", "Default"],
+    ["TextureSharpness", "As on the console"],
+    ["D_upscaler_sharpening", "off"],
+    ["D_motion_blur", "on"],
+    ["Vignette", "On"],
+    ["DepthOfField", "On"],
+    ["HeatHaze", "On"],
+    ["SpeckleFilter", "Off"],
+    ["D_exposure", "0.0"],
+    ["LensEffects", "Native"],
+    ["D_lens_flare_intensity", "Profile"],
+    ["D_full_size_glass", "off"],
+    ["D_screen_lighting", "off"],
+    ["CameraFov", "Default"],
+    ["FirstPerson", "Off"],
+    ["CrowdDensity", "100%"],
+    ["TrafficDensity", "100%"],
+    ["FrameRate", "Uncapped"],
+    ["VSync", "Off"],
+    ["FrameGen", "Off"],
+    ["AmdNrFgMode", "Off"],
+    ["AntiLag", "Off"],
+    ["Compile", "Complete"],
+    ["FastSimulation", "Off"],
+    ["ShaderOptimizer", "Auto"],
+    ["WaveWidth", "Auto"],
+    ["MemoryManagement", "Auto"],
+    ["StreamBudget", "Auto"],
+    ["UploadMode", "Auto"],
+    ["UploadReserve", "Off"],
+    ["DirectObjects", "Auto"],
+    ["DirectPieces", "Off"],
+    ["CrashFix", "Auto"],
+    ["MeshGuard", "Profile"],
+    ["Engine", "Auto"],
+    ["CrashData", "Off"],
+    ["DebugMode", "Off"],
+    ["Mods", "Off"],
+    ["ModMenu", "Off"],
+    ["Multiplayer", "Off"],
+    ["AmdNrQuickNr", "Off"],
+    ["AmdNrEnabled", "Off"],
+    ["FwOn", "Off"]
+  ],
   "tools": [
     {
       "group": "Saves",
@@ -1970,6 +2013,11 @@
       "group": "Settings",
       "icon": "E8C8",
       "name": "Copy Launch Info"
+    },
+    {
+      "group": "Settings",
+      "icon": "E8C8",
+      "name": "Copy Test Info"
     },
     {
       "group": "Mods and add-ons",

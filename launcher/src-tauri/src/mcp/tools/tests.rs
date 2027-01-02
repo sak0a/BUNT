@@ -265,18 +265,22 @@ fn a_quality_level_takes_its_rows_along_and_a_row_named_beside_it_stays() {
         "mcp-level",
         "D_lod_scale=0.5\r\nAnisotropy=8x\r\nFrameRate=90\r\n",
     );
-    change(&test, &[("D_grass_lod", "1.5"), ("Quality", "High")]).unwrap();
+    change(
+        &test,
+        &[("D_small_cull_threshold", "2"), ("Quality", "High")],
+    )
+    .unwrap();
     let settings = test.settings();
     let keys = [
         "Quality",
-        "D_grass_lod",
+        "D_small_cull_threshold",
         "D_lod_scale",
         "Anisotropy",
         "FrameRate",
     ];
     assert_eq!(
         keys.map(|key| settings.get(key)),
-        ["High", "1.5", "Profile", "Profile", "90"]
+        ["High", "2", "Profile", "Profile", "90"]
     );
 }
 
@@ -293,7 +297,7 @@ fn settings_are_found_by_page_words_and_change() {
         keys.collect::<Vec<_>>()
     };
     let all = list(json!({}));
-    assert_eq!(all.len(), 170);
+    assert_eq!(all.len(), 168);
     assert!(all.iter().any(|key| key == "AddProne"));
     assert!(list(json!({ "search": "Spotify" })).is_empty());
     call(&test, "get_setting", json!({ "key": "AddSpotify" })).unwrap_err();

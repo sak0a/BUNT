@@ -25,7 +25,7 @@ foreach ($name in 'Test-WantOldEngine', 'Test-Rx6000Package', 'Test-OldEngine', 
     'Get-ProfileDisplay', 'Get-Series', 'Get-SeriesProfile', 'Get-Profile', 'Get-ThemeHex', 'Resolve-AmdNrQuick', 'Get-LinkedFrameGen',
     'Set-RadeonLighting', 'Test-MeshGuardGpu', 'Set-UploadPolicy', 'Set-StreamPolicy', 'Get-LensEffectsIssue', 'Set-LensEffects',
     'Get-IntelModel', 'Get-CpuWorkerPlan', 'Get-CpuBalance', 'Set-ReflectionSettings', 'Set-LearnedFsrScale', 'Get-HardwareSupport', 'Get-UltrawideSize', 'Get-GameDisplay',
-    'Get-GameResolution', 'Get-GameUltrawide', 'Get-GameQuality', 'Get-GameFsrVersion', 'Set-FrameGenKey', 'Get-LevelPick', 'Test-OwnRow', 'Get-LevelText', 'Get-Launch', 'Get-LaunchPreview', 'Protect-ReportSecrets') {
+    'Get-GameResolution', 'Get-GameUltrawide', 'Get-GameQuality', 'Get-GameFsrVersion', 'Set-FrameGenKey', 'Get-LevelPick', 'Test-OwnRow', 'Get-ConsoleMatch','Get-MatchGaps','Get-UserSwitches','Get-LevelText', 'Get-Launch', 'Get-LaunchPreview', 'Protect-ReportSecrets') {
     $text = (Find-Function $name).Extent.Text
     $pairs = $swaps[$name]
     for ($n = 0; $n -lt $pairs.Count; $n += 2) {

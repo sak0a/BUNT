@@ -289,7 +289,7 @@ def check_runtime(root, runtime):
                          + "\nMake a new runtime as docs/windows-runtime.md describes")
 
 
-def assemble(root, runtime, engine, launcher, script, archive, version):
+def assemble(root, runtime, engine, launcher, script, archive, version, commit=""):
     release = root / "release"
     replace = {
         "BUNT.exe": launcher,
@@ -317,7 +317,7 @@ def assemble(root, runtime, engine, launcher, script, archive, version):
         replace.update(shaders(root / "target/shader-replace", shader_list(root / "shaders/replace"),
                                base.namelist()))
         for name in base.namelist():
-            if (name in replace or name == "version.txt" or name.startswith("bin/shader-replace/")
+            if (name in replace or name in ("version.txt", "commit.txt") or name.startswith("bin/shader-replace/")
                     or name.lower() in UPSTREAM_ONLY or name.startswith("optiscaler/")):
                 continue
             out.writestr(name, base.read(name))
@@ -338,11 +338,24 @@ def assemble(root, runtime, engine, launcher, script, archive, version):
         out.writestr("bin/jaxe-rx6000.ver", "3")
         out.writestr("sixm/version.txt", "v" + version)
         out.writestr("version.txt", version)
+        if commit:
+            # With the version: one left by another package says nothing about this one.
+            out.writestr("commit.txt", f"{version} {commit}")
     count = check_release(archive, tag="v" + version if archive.name.startswith("BUNT-v") else None)
     print(f"Verified {count} ZIP entries")
 
 
-def package(root, runtime, engine, launcher, version):
+def source_commit(root):
+    """The commit that is built, with a + when files differ from it. Nothing without Git."""
+    def git(*args):
+        return subprocess.run(["git", *args], cwd=root, check=True, capture_output=True, text=True).stdout.strip()
+    try:
+        return git("rev-parse", "HEAD") + ("+" if git("status", "--porcelain", "--untracked-files=no") else "")
+    except (OSError, subprocess.SubprocessError):
+        return ""
+
+
+def package(root, runtime, engine, launcher, version, commit=""):
     output = root / "target/package"
     output.mkdir(parents=True, exist_ok=True)
     name = f"BUNT-v{version}.zip" if version else "BUNT-Windows.zip"
@@ -353,7 +366,7 @@ def package(root, runtime, engine, launcher, version):
                         "-File", "tools/Export-Launcher.ps1", "-OutputPath", str(script)],
                        cwd=root, check=True)
         archive = Path(temp) / name
-        assemble(root, runtime, engine, launcher, script, archive, version or BASE_VERSION)
+        assemble(root, runtime, engine, launcher, script, archive, version or BASE_VERSION, commit)
         checksum = Path(temp) / (name + ".sha256")
         checksum.write_text(f"{digest(archive)}  {name}\n", encoding="ascii")
         setup = Path(temp) / (f"BUNT-Setup-v{version}.exe" if version else "BUNT-Setup.exe")
@@ -391,7 +404,7 @@ def main():
         runtime = runtime_archive(ROOT / "target/package-cache")
         check_runtime(ROOT, runtime)
         engine, launcher = build_programs(ROOT)
-        package(ROOT, runtime, engine, launcher, args.version)
+        package(ROOT, runtime, engine, launcher, args.version, source_commit(ROOT))
     except (OSError, ValueError, BadZipFile, subprocess.CalledProcessError) as error:
         parser.exit(1, f"Windows build failed: {error}\n")
 

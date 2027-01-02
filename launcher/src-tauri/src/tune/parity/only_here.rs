@@ -330,7 +330,7 @@ fn the_dock_names_the_step_its_number_and_what_it_is_doing() {
     let second =
         "Step 2 of up to 5, starting the game: the profile's detail with FSR 3.1, FSR Quality";
     assert_eq!(texts[closed + 1], second);
-    let last = "draw distance 0.75, grass 0.5, FSR Quality with FSR 3.1";
+    let last = "draw distance 0.75, FSR Quality with FSR 3.1";
     assert_eq!(
         *texts.last().unwrap(),
         format!("Step 3 of up to 5, closing the game: {last}")
