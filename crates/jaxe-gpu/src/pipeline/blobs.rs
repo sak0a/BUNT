@@ -1352,21 +1352,33 @@ fn write(name: &str, blob: &[u8], replace: bool) -> bool {
     }
 }
 
-/// Called once a second by the host's sweep: at most
-/// every 20 s, when the title created pipelines the list lacks or
-/// entries were written since the last time, the writer appends to the
-/// list and says the counts.
+/// Has the writer look for heaps that were empty for long and for memory that is short, once a
+/// second, and not before it has done so the last time. Whether it was asked now.
+fn trim_soon(now: u64) -> bool {
+    static LAST: AtomicU64 = AtomicU64::new(0);
+    let last = LAST.load(Relaxed);
+    if now < last + 1000 || LAST.compare_exchange(last, now, Relaxed, Relaxed).is_err() {
+        return false;
+    }
+    if !crate::heaps::may_have_spare() && the_pack().is_none() || TRIM_PENDING.swap(true, Relaxed) {
+        return false;
+    }
+    let sent = send(Job::TrimIdleHeaps);
+    if !sent {
+        TRIM_PENDING.store(false, Relaxed);
+    }
+    sent
+}
+
+/// Called by the host's sweep once a second, and by every submission beside which the card has
+/// work, as the sweep has no turn then. At most every 20 s, when the title created pipelines the
+/// list lacks or entries were written since the last time, the writer appends to the list and
+/// says the counts.
 pub(crate) fn save_soon() {
     static LAST: AtomicU64 = AtomicU64::new(0);
     static WRITTEN: AtomicU64 = AtomicU64::new(0);
     let now = crate::host::now_ms();
-    // Host sweeps once per second; coalesce so at most one trim job is queued.
-    if (crate::heaps::may_have_spare() || the_pack().is_some())
-        && !TRIM_PENDING.swap(true, Relaxed)
-        && !send(Job::TrimIdleHeaps)
-    {
-        TRIM_PENDING.store(false, Relaxed);
-    }
+    trim_soon(now);
     if now < LAST.load(Relaxed) + 20_000 {
         return;
     }
@@ -1620,6 +1632,33 @@ fn held_shut() {
     while SHUT.load(Relaxed) && began.elapsed() < Duration::from_secs(10) {
         std::thread::sleep(Duration::from_millis(1));
     }
+}
+
+/// Three seconds of submissions, 120 a second, with an empty heap in the pools: the writer is asked to look at
+/// them three times, each time it has done what it was asked before. With none it is not asked.
+#[test]
+fn the_writer_looks_at_the_empty_heaps_once_a_second() {
+    if crate::host::test_card::apart() {
+        return;
+    }
+    let bench = crate::heaps::stand_in::Bench::new();
+    let asked = |from: u64| {
+        let asks = (0..360).filter(|n| {
+            let asked = trim_soon(from + n * 1000 / 120);
+            let start = Instant::now();
+            while TRIM_PENDING.load(Relaxed) {
+                assert!(start.elapsed() < Duration::from_secs(20), "the writer does nothing");
+                std::thread::sleep(Duration::from_millis(1));
+            }
+            asked
+        });
+        asks.count()
+    };
+    assert!(!crate::heaps::may_have_spare());
+    assert_eq!(asked(10_000), 0);
+    bench.leaves_one_empty();
+    assert!(crate::heaps::may_have_spare());
+    assert_eq!(asked(20_000), 3);
 }
 
 /// With `JAXE_PIPELINE_PACK=1` a blob comes from memory, whatever became of its

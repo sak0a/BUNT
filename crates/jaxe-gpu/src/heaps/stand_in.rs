@@ -340,6 +340,13 @@ impl Bench {
         PAGING.store(true, Ordering::Relaxed);
     }
 
+    /// A buffer for uploads comes and goes, and its heap stays, empty.
+    pub(crate) fn leaves_one_empty(&self) {
+        let kind = super::Kind::Upload;
+        let (_, number, at) = super::take(&self.device, kind, super::MOST, &super::ahead::OTHERS).expect("upload memory");
+        super::put_back(kind as usize, number, at, super::MOST);
+    }
+
     /// Lets the pools' empty heaps go.
     pub(crate) fn no_heaps(&self) {
         super::trim_empty(u64::MAX, Some(0), true);
