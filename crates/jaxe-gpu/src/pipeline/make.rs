@@ -583,6 +583,7 @@ impl Pending {
                 Arc::new(Shader {
                     opposite_focus: true,
                     cull: s.cull,
+                    culls_windows: s.culls_windows,
                     reflection: s.reflection,
                     stage: s.stage,
                     hash: s.hash.clone(),

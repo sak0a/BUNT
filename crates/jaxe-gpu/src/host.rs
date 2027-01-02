@@ -16916,6 +16916,7 @@ impl HostList {
     }
 
     fn close_native(&self) {
+        crate::draw::window_order::before_close(self);
         crate::cardzones::close(self);
         #[cfg(feature = "diagnostics")]
         if let Some((heap, back)) = self.stamps() {
@@ -16955,7 +16956,7 @@ impl HostList {
         globals: &[crate::barriers::Global],
         textures: &[crate::barriers::Texture],
     ) {
-        self.window_order.end();
+        self.window_order.barriers(globals);
         let mode = folding();
         let commands = self.gpu_work.load(Ordering::Relaxed) >= GPU_COMMANDS;
         if crate::gpu_cost::gates::enabled() {
@@ -17030,7 +17031,7 @@ impl HostList {
     pub(crate) fn open(&self) {
         self.stages.reset();
         self.cable_batch.reset();
-        self.window_order.end();
+        self.window_order.reset();
         if let Err(e) = self.open_side(LEASE_LIST, &self.list) {
             fail(format_args!("a host command list did not reset ({e})"));
         }

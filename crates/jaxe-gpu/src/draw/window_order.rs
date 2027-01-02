@@ -1,4 +1,16 @@
-//! One barrier ahead of a run of distant window draws, not one ahead of each.
+//! What the distant windows' draws read is written before they read it: a barrier behind the
+//! culling that writes it, and one ahead of a run of the draws known to need one.
+//!
+//! **Behind the culling.** `CS_DistanceWindowEmissivesCulling` writes the list of the windows to
+//! draw and the counts of their indirect draws, in compute. A Radeon that fetches such a count
+//! before it is written draws by what the memory held: the last frame's count in play, which
+//! shows as windows that flicker, and a foreign one where the game has loaded another place, up
+//! to 2^32 instances, at which Windows resets the card. So the first indirect call behind a
+//! culling on its list, whatever its programs, waits for it ([`before_indirect`]), or, where none
+//! follows, the end of the list does ([`before_close`]). Several cullings in a row share that one
+//! barrier, and none of ours is made where one of the title's names both accesses.
+//!
+//! **Ahead of the draws.** One barrier ahead of a run of distant window draws, not one ahead of each.
 //!
 //! The program that draws distant windows reads what compute wrote, and some Radeons draw it
 //! before that is there: each such draw had a barrier of the layer's ahead of it
@@ -30,11 +42,12 @@
 use std::sync::OnceLock;
 use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
 
+use crate::barriers::Global;
 use crate::host::HostList;
 use crate::pipeline::host::HostPipeline;
 
-/// `JAXE_WINDOW_BARRIER`: `0` leaves the barriers out, `each` has one ahead of each draw; else
-/// one ahead of a run.
+/// `JAXE_WINDOW_BARRIER`: `0` leaves the barriers out, those behind the culling as well; `each`
+/// has one ahead of each draw, else one ahead of a run.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Barriers {
     None,
@@ -51,18 +64,49 @@ fn chosen(value: Option<&str>, noted: bool) -> Barriers {
     }
 }
 
-/// Whether the last of these barriers on a list still stands: nothing was recorded since that
-/// could give the next one something to order. One thread at a time records a list.
+/// What a list knows of these barriers. One thread at a time records a list.
 #[derive(Default)]
-pub(crate) struct WindowOrder(AtomicBool);
+pub(crate) struct WindowOrder {
+    /// The last one still stands: nothing was recorded since that could give the next one
+    /// something to order.
+    stands: AtomicBool,
+    /// A culling has written the windows' list and counts, and no barrier behind it makes them
+    /// visible to an indirect draw.
+    written: AtomicBool,
+}
 
 impl WindowOrder {
-    /// Something else was recorded, or the list was opened.
+    /// Something else was recorded.
     #[inline(always)]
     pub(crate) fn end(&self) {
-        if self.0.load(Relaxed) {
-            self.0.store(false, Relaxed);
+        if self.stands.load(Relaxed) {
+            self.stands.store(false, Relaxed);
         }
+    }
+
+    /// The list was opened.
+    pub(crate) fn reset(&self) {
+        self.end();
+        self.written.store(false, Relaxed);
+    }
+
+    /// Barriers were recorded, `globals` among them.
+    #[inline(always)]
+    pub(crate) fn barriers(&self, globals: &[Global]) {
+        self.end();
+        if self.written.load(Relaxed) && globals.iter().any(shows_counts) {
+            self.written.store(false, Relaxed);
+        }
+    }
+
+    fn culled(&self) {
+        self.written.store(true, Relaxed);
+    }
+
+    /// Whether a culling's writes wait for a barrier, which comes now.
+    #[inline(always)]
+    fn take_written(&self) -> bool {
+        self.written.load(Relaxed) && self.written.swap(false, Relaxed)
     }
 
     /// A distant window draw comes: whether it needs a barrier. `begin` after recording it.
@@ -70,19 +114,19 @@ impl WindowOrder {
         match barriers {
             Barriers::None => false,
             Barriers::Each => true,
-            Barriers::Runs => !self.0.load(Relaxed),
+            Barriers::Runs => !self.stands.load(Relaxed),
         }
     }
 
     fn begin(&self) {
-        self.0.store(true, Relaxed);
+        self.stands.store(true, Relaxed);
     }
 
     /// A draw is `noted` as any command is; one that stores nothing (`plain`, asked only in a
     /// run) leaves the run as it is.
     #[inline(always)]
     fn draw(&self, plain: impl FnOnce() -> bool, noted: impl FnOnce()) {
-        let stands = self.0.load(Relaxed) && plain();
+        let stands = self.stands.load(Relaxed) && plain();
         noted();
         if stands {
             self.begin();
@@ -90,15 +134,65 @@ impl WindowOrder {
     }
 }
 
+/// Whether `g` makes what compute wrote visible to the fetch of an indirect draw's counts and to
+/// its shaders, and says so. One that names no access is not taken for it: a driver was seen to
+/// let an indirect fetch go ahead of such a one (`crate::barriers`, `full_ahead_of_copies`).
+fn shows_counts(g: &Global) -> bool {
+    use crate::barriers::{ACCESS_INDIRECT_ARGUMENT, ACCESS_SHADER_RESOURCE, ACCESS_UNORDERED_ACCESS};
+    use crate::barriers::{SYNC_ALL, SYNC_ALL_SHADING, SYNC_COMPUTE_SHADING, SYNC_EXECUTE_INDIRECT};
+    const READS: u32 = ACCESS_INDIRECT_ARGUMENT | ACCESS_SHADER_RESOURCE;
+    let [before, after] = g.sync;
+    before & (SYNC_ALL | SYNC_ALL_SHADING | SYNC_COMPUTE_SHADING) != 0
+        && g.access[0] & ACCESS_UNORDERED_ACCESS != 0
+        && (after & SYNC_ALL != 0 || (after & SYNC_EXECUTE_INDIRECT != 0 && after & SYNC_ALL_SHADING != 0))
+        && g.access[1] & READS == READS
+}
+
+/// A dispatch of `p` was recorded in `list`.
+#[inline(always)]
+pub(super) fn after_dispatch(list: &HostList, p: &HostPipeline) {
+    if p.stages.first().is_some_and(|s| s.shader.culls_windows) {
+        culled(list);
+    }
+}
+
+/// (A list of the compute queue has no draws: those wait for it by the title's fence.)
+fn culled(list: &HostList) {
+    if list.kind == crate::allocators::DIRECT
+        && jaxe_shader::emit::host_is_amd_vendor()
+        && asked_for() != Barriers::None
+    {
+        list.window_order.culled();
+    }
+}
+
+/// An indirect call comes next in `list`, and nothing of it is recorded.
+#[inline(always)]
+pub(super) fn before_indirect(list: &HostList) {
+    if list.window_order.take_written() {
+        show_counts(list);
+    }
+}
+
+/// `list` closes: what comes behind it may read what it culled.
+#[inline(always)]
+pub(crate) fn before_close(list: &HostList) {
+    if list.window_order.take_written() {
+        show_counts(list);
+    }
+}
+
+#[cold]
+fn show_counts(list: &HostList) {
+    static FIRST: std::sync::Once = std::sync::Once::new();
+    FIRST.call_once(|| tracing::info!("distant windows: an indirect call waits for the culling before it (JAXE_WINDOW_BARRIER)"));
+    crate::barriers::window_wait(list);
+    list.window_order.begin();
+}
+
 /// Ahead of a distant window draw, with everything else it needs recorded.
 pub(super) fn before_draw(list: &HostList) {
-    static CHOSEN: OnceLock<Barriers> = OnceLock::new();
-    let barriers = *CHOSEN.get_or_init(|| {
-        let noted = !cfg!(feature = "diagnostics") && !crate::barriers::legacy::enabled();
-        let barriers = chosen(std::env::var("JAXE_WINDOW_BARRIER").ok().as_deref(), noted);
-        tracing::info!(?barriers, "distant windows: barriers ahead of their draws (JAXE_WINDOW_BARRIER)");
-        barriers
-    });
+    let barriers = asked_for();
     // (Under either answer `window_order` says whether a barrier stands.)
     let barriers = match barriers {
         Barriers::Runs if !crate::turns::on(crate::turns::Feature::WindowBarrier, true) => Barriers::Each,
@@ -112,6 +206,16 @@ pub(super) fn before_draw(list: &HostList) {
         static FIRST: std::sync::Once = std::sync::Once::new();
         FIRST.call_once(|| tracing::info!("distant windows: a draw goes behind the barrier of the one before it"));
     }
+}
+
+fn asked_for() -> Barriers {
+    static CHOSEN: OnceLock<Barriers> = OnceLock::new();
+    *CHOSEN.get_or_init(|| {
+        let noted = !cfg!(feature = "diagnostics") && !crate::barriers::legacy::enabled();
+        let barriers = chosen(std::env::var("JAXE_WINDOW_BARRIER").ok().as_deref(), noted);
+        tracing::info!(?barriers, "distant windows: barriers ahead of their draws (JAXE_WINDOW_BARRIER)");
+        barriers
+    })
 }
 
 impl HostList {
@@ -153,7 +257,11 @@ mod tests {
         /// Another draw; one that stores.
         Draw,
         StoringDraw,
+        /// An indirect draw nothing is known of: what it reads is what [`Command::Window`] does.
+        Indirect,
         Dispatch,
+        /// The culling that writes what the two read.
+        Cull,
         Copy,
         /// The title's, or the layer's around its copies and passes.
         Barrier(Global),
@@ -188,10 +296,10 @@ mod tests {
     fn uses(c: Command) -> &'static [(u32, u32)] {
         const READ: (u32, u32) = (PIXEL, ACCESS_SHADER_RESOURCE);
         match c {
-            Command::Window => &[(SYNC_EXECUTE_INDIRECT, ACCESS_INDIRECT_ARGUMENT), (VERTEX, ACCESS_SHADER_RESOURCE), READ],
+            Command::Window | Command::Indirect => &[(SYNC_EXECUTE_INDIRECT, ACCESS_INDIRECT_ARGUMENT), (VERTEX, ACCESS_SHADER_RESOURCE), READ],
             Command::Draw => &[(VERTEX, ACCESS_SHADER_RESOURCE), READ, (TARGET, 0x8)],
             Command::StoringDraw => &[READ, (PIXEL, ACCESS_UNORDERED_ACCESS)],
-            Command::Dispatch => &[(SYNC_COMPUTE_SHADING, ACCESS_SHADER_RESOURCE), (SYNC_COMPUTE_SHADING, ACCESS_UNORDERED_ACCESS)],
+            Command::Dispatch | Command::Cull => &[(SYNC_COMPUTE_SHADING, ACCESS_SHADER_RESOURCE), (SYNC_COMPUTE_SHADING, ACCESS_UNORDERED_ACCESS)],
             Command::Copy => &[(SYNC_COPY, ACCESS_COPY_DEST)],
             Command::Barrier(_) | Command::Cut => &[],
         }
@@ -266,6 +374,11 @@ mod tests {
         let order = WindowOrder::default();
         let mut lists = vec![Vec::new()];
         for &c in commands {
+            if matches!(c, Command::Window | Command::Indirect | Command::Cut) && order.take_written() {
+                lists.last_mut().unwrap().push(Command::Barrier(window_order()));
+                order.end();
+                order.begin();
+            }
             match c {
                 Command::Window => {
                     windows += 1;
@@ -277,11 +390,16 @@ mod tests {
                     }
                     order.draw(|| true, || order.end());
                 }
-                Command::Draw => order.draw(|| true, || order.end()),
+                Command::Draw | Command::Indirect => order.draw(|| true, || order.end()),
                 Command::StoringDraw => order.draw(|| false, || order.end()),
-                Command::Dispatch | Command::Copy | Command::Barrier(_) => order.end(),
-                Command::Cut => {
+                Command::Dispatch | Command::Copy => order.end(),
+                Command::Cull => {
                     order.end();
+                    order.culled();
+                }
+                Command::Barrier(g) => order.barriers(&[g]),
+                Command::Cut => {
+                    order.reset();
                     lists.push(Vec::new());
                     continue;
                 }
@@ -394,6 +512,123 @@ mod tests {
             [Runs, Runs, Runs, None, Each]
         });
         assert_eq!(super::chosen(None, false), Barriers::Each);
+    }
+
+    /// The reads of indirect draws in `lists`, one behind the other, that no barrier puts behind
+    /// the culling before them: how many.
+    fn read_too_early(commands: &[Command], lists: &[Vec<Command>]) -> usize {
+        let ordered = ordered(&lists.concat());
+        let work: Vec<_> = commands.iter().filter(|c| !matches!(c, Command::Barrier(_) | Command::Cut)).collect();
+        let mut early = 0;
+        for (at, _) in work.iter().enumerate().filter(|(_, c)| matches!(c, Command::Window | Command::Indirect)) {
+            if let Some(cull) = work[..at].iter().rposition(|&&c| c == Command::Cull) {
+                // (Its second access is the write.)
+                early += (0..3).filter(|&read| !ordered.contains(&[cull, 1, at, read, 1])).count();
+            }
+        }
+        early
+    }
+
+    /// Every sequence of up to six of these with an indirect draw behind a culling: the draw reads
+    /// what the culling wrote, whatever lies between the two and in whichever list it is.
+    #[test]
+    fn no_indirect_draw_reads_ahead_of_the_culling_before_it() {
+        use Command::*;
+        const UAV: u32 = ACCESS_UNORDERED_ACCESS;
+        const READS: u32 = ACCESS_INDIRECT_ARGUMENT | ACCESS_SHADER_RESOURCE;
+        let between = [
+            Cull,
+            Indirect,
+            Window,
+            Draw,
+            Dispatch,
+            Cut,
+            // The title's: one that says all there is to say, and some that do not.
+            global([SYNC_COMPUTE_SHADING, SYNC_EXECUTE_INDIRECT | SYNC_ALL_SHADING], [UAV, READS]),
+            global([SYNC_COMPUTE_SHADING, SYNC_EXECUTE_INDIRECT], [UAV, ACCESS_INDIRECT_ARGUMENT]),
+            global([SYNC_COPY, SYNC_ALL], [ACCESS_COPY_DEST, READS]),
+        ];
+        let mut sequences = 0;
+        for len in 0..=4 {
+            for mut n in 0..between.len().pow(len) {
+                let mut commands = vec![Cull];
+                for _ in 0..len {
+                    commands.push(between[n % between.len()]);
+                    n /= between.len();
+                }
+                commands.push(Indirect);
+                sequences += 1;
+                let lists = recorded(&commands, Barriers::Runs);
+                assert_eq!(read_too_early(&commands, &lists), 0, "{commands:?} as {lists:?}");
+            }
+        }
+        assert!(sequences > 7_000, "{sequences}");
+        // As it was: a barrier ahead of the draws of one pixel program, and nothing for the others.
+        assert_eq!(read_too_early(&[Cull, Indirect], &[vec![Cull, Indirect]]), 3);
+        // The title's own is enough, and several cullings share one.
+        assert_eq!(barriers_in(&recorded(&[Cull, Cull, Cull, Draw, Indirect, Indirect], Barriers::Runs)), 1);
+        assert_eq!(recorded(&[Cull, between[6], Indirect], Barriers::Runs), [[Cull, between[6], Indirect]]);
+        assert_eq!(barriers_in(&recorded(&[Dispatch, Indirect, Draw, Cut, Indirect], Barriers::Runs)), 0);
+    }
+
+    /// A barrier that names no access is not trusted with the counts.
+    #[test]
+    fn only_a_barrier_that_names_both_sides_shows_the_counts() {
+        let full = Global { sync: [SYNC_ALL; 2], access: [ACCESS_COMMON; 2] };
+        assert!(shows_counts(&window_order()) && !shows_counts(&full));
+        let named = Global { access: window_order().access, ..full };
+        assert!(shows_counts(&named));
+        for g in [
+            Global { sync: [SYNC_COPY, SYNC_ALL], ..named },
+            Global { sync: [SYNC_ALL, SYNC_EXECUTE_INDIRECT], ..named },
+            Global { access: [ACCESS_COPY_DEST, named.access[1]], ..named },
+            Global { access: [named.access[0], ACCESS_INDIRECT_ARGUMENT], ..named },
+        ] {
+            assert!(!shows_counts(&g), "{g:?}");
+        }
+    }
+
+    #[test]
+    fn a_list_waits_for_a_culling_at_its_next_indirect_call_or_at_its_end() {
+        if crate::host::test_card::apart_with(&[("JAXE_WINDOW_BARRIER", "")]) {
+            return;
+        }
+        let host = crate::host::stand_in::install();
+        let waits = |list: &HostList| {
+            let all = crate::host::stand_in::globals(windows::core::Interface::as_raw(&list.list) as usize);
+            all.iter().filter(|&&g| g == window_order()).count()
+        };
+        // Another card's: as it was.
+        jaxe_shader::emit::set_host_amd(false);
+        let list = host.new_list().unwrap();
+        culled(&list);
+        before_indirect(&list);
+        list.close();
+        assert_eq!(waits(&list), 0);
+        jaxe_shader::emit::set_host_amd(true);
+        let list = host.new_list().unwrap();
+        before_indirect(&list);
+        assert_eq!(waits(&list), 0, "nothing is culled");
+        culled(&list);
+        culled(&list);
+        assert_eq!(waits(&list), 0);
+        before_indirect(&list);
+        before_indirect(&list);
+        assert_eq!(waits(&list), 1);
+        // The title orders it itself.
+        culled(&list);
+        list.note_barriers(&[window_order()], &[]);
+        before_indirect(&list);
+        assert_eq!(waits(&list), 1);
+        culled(&list);
+        list.close();
+        assert_eq!(waits(&list), 2, "a later list may read it");
+        // A list taken up again knows nothing of it.
+        let list = host.new_list().unwrap();
+        list.window_order.culled();
+        list.window_order.reset();
+        list.close();
+        assert_eq!(waits(&list), 0);
     }
 
     /// The list tells the run of what is recorded.

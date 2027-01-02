@@ -6466,6 +6466,7 @@ impl State {
             self.phone_light(list, p);
         }
         note_rt_source(p, "direct");
+        window_order::after_dispatch(list, p);
         crate::lighting::after_dispatch(list, p);
         crate::lighting_probe::after(list, probe);
         if crate::lighting_probe::guard::enabled()
@@ -7990,6 +7991,7 @@ impl State {
             return self.execute_indirect(list, (MESH, PART_BYTES as u32, 1), at, None);
         }
         let signature = host_signature(MESH, PART_BYTES as u32).ok_or("no host signature")?;
+        window_order::before_indirect(list);
         let count = self.memo.lend(at, 4, Asker::Indirect).ok_or(ARGUMENTS)?;
         count.refresh(list, at, 4, Ask::sized(Who::Indirect, 4));
         let record = crate::indirect::mesh_record(list, (&count.buffer, count.offset(at)));
@@ -10428,6 +10430,7 @@ impl State {
             crate::pipeline::attribute(self.pipeline as This, Miss::Kind);
             return Err("pipeline mismatch");
         }
+        window_order::before_indirect(list);
         let len = u64::from(stride) * u64::from(max.max(1));
         let Some(args) = self.memo.lend(arguments, len, Asker::Indirect) else {
             return dropped("arguments outside title buffers");
@@ -10977,6 +10980,7 @@ impl State {
             }
             self.phone_light(list, p);
             note_rt_source(p, "indirect");
+            window_order::after_dispatch(list, p);
             crate::lighting::after_dispatch(list, p);
         }
         crate::lighting_probe::after(list, probe);
