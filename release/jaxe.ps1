@@ -882,7 +882,7 @@ function Get-LevelText($s) {
 function Get-SettingsLine($s) {
     $size = if ($s.Ultrawide -and $s.Ultrawide -ne 'Off') { $s.Ultrawide } else { $s.Resolution }
     $upscaler = @($s.Upscaler, $(if ($s.Upscaler -notin 'Off', 'Game') { $s.UpscaleQuality })) -ne 'Profile' -join ' '
-    $rate = if ($s.FrameRate -match '^\d+$') { "$($s.FrameRate) fps" } else { $s.FrameRate }
+    $rate = if ($s.FrameRate -match '^\d+$') { "$($s.FrameRate) fps" } elseif ($s.FrameRate -eq 'Uncapped') { 'no frame limit' } else { $s.FrameRate }
     (@(Get-LevelText $s) + @(@($size, $upscaler, $rate) | Where-Object { $_ -and $_ -ne 'Profile' })) -join " $([char]0xB7) "
 }
 
@@ -2778,8 +2778,9 @@ function Get-Launch($hw, $s, [switch]$ForGame, $Menus) {
     $upSum = if ($up -eq 'Game') { "game's FSR" } elseif ($up -eq 'Off') { if ($game['taa'] -eq '0') { 'native (TAA off)' } else { 'native TAA' } } else { "$up $uq" }
     if ($autoSeries -and $rxAdapter.Gen -eq 'RDNA1' -and !$rx5000Auto) { $gpuProfile = 'Other' }
     $e.JAXE_GPU_PROFILE_SHOWN = if ($gpuProfile -eq 'RX 400/500') { 'Legacy' } else { $gpuProfile }
-    $sum = "$gpuProfile$(if ($nv4) { ' / NVIDIA 4 GB' })$(if ($low) { ' (lighter)' })  |  $console, $(if ($res -eq 'Game') { "game's own size" } else { $res }), $upSum, $rate fps"
-    $headline = (Get-LevelText $s), $(if ($res -eq 'Game') { "game's own size" } else { $res }), $upSum, "$rate fps" -join " $([char]0xB7) "
+    $rateSum = if ($rate -eq 'Uncapped') { 'no frame limit' } else { "$rate fps" }
+    $sum = "$gpuProfile$(if ($nv4) { ' / NVIDIA 4 GB' })$(if ($low) { ' (lighter)' })  |  $console, $(if ($res -eq 'Game') { "game's own size" } else { $res }), $upSum, $rateSum"
+    $headline = (Get-LevelText $s), $(if ($res -eq 'Game') { "game's own size" } else { $res }), $upSum, $rateSum -join " $([char]0xB7) "
     if ($oldEngine -and $s.Console -eq 'PS5 Pro') { $sum += ', PS5 Pro requires the newest engine' }
     if ($tooOldFor) { $sum += ", $tooOldFor on Series S requires the newest engine or an upscaler" }
     if ($e.JAXE_RADEON_LIGHTING -eq '1') {

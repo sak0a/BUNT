@@ -73,6 +73,8 @@ pub fn settings_line(s: &Settings) -> String {
     let is_number = !rate.is_empty() && rate.bytes().all(|b| b.is_ascii_digit());
     let rate = if is_number {
         format!("{rate} fps")
+    } else if rate.eq_ignore_ascii_case("Uncapped") {
+        "no frame limit".to_owned()
     } else {
         rate.to_owned()
     };

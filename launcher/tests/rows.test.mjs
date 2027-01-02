@@ -52,7 +52,7 @@ const plans = [
   ["RX 9000  |  Series X, 1440p, FSR Quality, 60 fps + FSR 2x frame gen, smooth compiles, Anti-Lag 2", "High · 1440p · FSR Quality · 60 fps", "AMD Radeon RX 9070 XT", "Tuned for RX 9070 XT · FSR 2x frame generation · smooth compiles · Anti-Lag 2"],
   ["RX 7000 (lighter)  |  Series X, 1080p, FSR Quality, 60 fps, smooth compiles", "Auto · 1080p · FSR Quality · 60 fps", "AMD Radeon RX 7600", "Tuned for RX 7600 · lighter detail · smooth compiles"],
   ["RX 7000 (lighter)  |  Series X, 1080p, FSR Quality, 60 fps, smooth compiles, quality Low", "Low · 1080p · FSR Quality · 60 fps", "AMD Radeon RX 7600", "Tuned for RX 7600 · smooth compiles"],
-  ["RTX 50xx  |  PS5 Pro, game's own size, native TAA, Uncapped fps, AMD-NR (Mochi, FSR4 x), Hardware support (storage, ram)", "Custom (Auto, 2 own rows) · game's own size · native TAA · Uncapped fps", "NVIDIA GeForce RTX 5050", "Tuned for RTX 5050 · PS5 Pro · AMD-NR (Mochi, FSR4 x) · Hardware support (storage, ram)"],
+  ["RTX 50xx  |  PS5 Pro, game's own size, native TAA, no frame limit, AMD-NR (Mochi, FSR4 x), Hardware support (storage, ram)", "Custom (Auto, 2 own rows) · game's own size · native TAA · no frame limit", "NVIDIA GeForce RTX 5050", "Tuned for RTX 5050 · PS5 Pro · AMD-NR (Mochi, FSR4 x) · Hardware support (storage, ram)"],
   // The profile for any card, and a card nobody knows.
   ["Other  |  Series S, 1080p, FSR Quality, 60 fps + XeSS 3x (OptiScaler) frame gen", "High · 1080p · FSR Quality · 60 fps", "", "Other · Series S · XeSS 3x (OptiScaler) frame generation"],
 ];

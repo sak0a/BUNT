@@ -67,14 +67,21 @@ impl Draft<'_> {
     /// What the player chose and compares with others: the level, the size, the upscaler and the frame rate.
     pub fn headline(&self) -> String {
         let level = super::quality::level_text(&self.s);
-        let rate = format!("{} fps", self.rate);
         [
             level,
             self.size_text().to_owned(),
             self.upscaler_text(),
-            rate,
+            self.rate_text(),
         ]
         .join(super::quality::DOT)
+    }
+
+    fn rate_text(&self) -> String {
+        if self.rate.eq_ignore_ascii_case("Uncapped") {
+            "no frame limit".to_owned()
+        } else {
+            format!("{} fps", self.rate)
+        }
     }
 
     fn size_text(&self) -> &str {
@@ -99,7 +106,7 @@ impl Draft<'_> {
 
     fn start(&self) -> String {
         format!(
-            "{}{}{}  |  {}, {}, {}, {} fps",
+            "{}{}{}  |  {}, {}, {}, {}",
             self.card.profile,
             if self.card.nvidia_4gb {
                 " / NVIDIA 4 GB"
@@ -110,7 +117,7 @@ impl Draft<'_> {
             self.console,
             self.size_text(),
             self.upscaler_text(),
-            self.rate
+            self.rate_text()
         )
     }
 

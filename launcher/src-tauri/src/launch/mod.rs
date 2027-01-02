@@ -469,7 +469,7 @@ mod tests {
         refresh(&test.ctx);
         let took = started.elapsed();
         assert!(
-            summary(&test).contains("Uncapped fps"),
+            summary(&test).contains(", no frame limit"),
             "{}",
             summary(&test)
         );
