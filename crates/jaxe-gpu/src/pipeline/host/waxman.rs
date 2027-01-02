@@ -83,6 +83,7 @@ fn variant(shader: &Shader, trial: Waxman) -> Option<Arc<Shader>> {
     Some(Arc::new(Shader {
         opposite_focus: false,
         cull: shader.cull,
+        windows: shader.windows,
         reflection: shader.reflection,
         stage: shader.stage,
         hash: shader.hash.clone(),

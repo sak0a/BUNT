@@ -32,7 +32,8 @@
 //   lanes that left 0x4f0c-0x530c and after the march 0x5344-0x57ac) over the marching lanes, the outputs over
 //   the copy's lanes (0x57c8-0x5874).
 //
-// Loops, each with the console's exit; the translator's 4096 guards are not written.
+// Loops, each with the console's exit; the translator's 4096 guards are not written. The words and the
+// slices hold the numbers they get from memory to what there can be (memory_ends.hlsli).
 // - The march: i from 0, the counter > 5 ends it (0x4eec); or no lane left (0x2010, 0x2048; both to 0x4ef8).
 // - The light words: w from the least first light's word to the greatest last light's, w == the greatest ends it
 //   (0x4980); a lane enters only with least <= greatest and a non-zero cluster word (0x2f4c-0x2f7c).
@@ -114,6 +115,8 @@
 //   console code reads.
 
 #define P precise
+
+#include "memory_ends.hlsli"
 
 cbuffer UserData : register(b0, space0) { uint4 ud[2]; };
 
@@ -1984,13 +1987,13 @@ int slice_of(float t)
 // 0x4e80-0x4ed4, 0x52b0-0x530c, 0x5750-0x57ac): the loop stops at z == top, z >= top.
 void store_slices(int lo, int top, float3 sumS, float3 sumT, float count, uint fx, uint fy)
 {
-    if (lo > top) return;
+    if (max(lo, 0) > top) return;
     P float r = rcp_c(count);
     P float3 aS = float3(lmul(sumS.x, r), lmul(sumS.y, r), lmul(sumS.z, r));
     P float3 aT = float3(lmul(sumT.x, r), lmul(sumT.y, r), lmul(sumT.z, r));
     RWTexture3D<float4> v1e0 = ResourceDescriptorHeap[sB_1e0];
     RWTexture3D<float4> v200 = ResourceDescriptorHeap[sB_200];
-    int z = lo;
+    int z = max(lo, 0);                                           // nothing is stored before slice 0
     for (;;) {
         v1e0[uint3(fx, fy, uint(z))] = float4(aS, 0.0f);
         v200[uint3(fx, fy, uint(z))] = float4(aT, 0.0f);
@@ -2484,7 +2487,7 @@ void run_copy(bool inc, uint lx, uint ly)
 
         // 0x2e80-0x2f2c: the least first light and the greatest last light of the samples in range.
         uint2 mm = group_min_max(inr, lo, hi);
-        uint mn = mm.x, mx = mm.y;
+        uint mn = mm.x, mx = min(mm.y, LAST_LIGHT);      // no word past a cell's own
         uint minw = mn >> 5u, maxw = mx >> 5u;                    // 0x2f38, 0x2f40
         uint w0 = 0u;
         bool lw = false;
