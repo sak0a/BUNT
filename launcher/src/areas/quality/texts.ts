@@ -11,6 +11,17 @@ export const stepText = (key: string, step: string): string => (step === "defaul
 /** What a row stands at. */
 export const rowValue = ({ key, row, step }: Standing): string => stepText(key, row.steps[step] ?? "default");
 
+/** The same, and whether it can go higher. */
+export function standsAt(standing: Standing): string {
+  const { row, step, best } = standing;
+  const value = rowValue(standing);
+  if (step === row.steps.length - 1) return t("quality.atTop", value);
+  return step === best ? t("quality.atBest", value) : value;
+}
+
+/** Why more makes the picture of a row no better. */
+export const whyEnough = ({ key, row, step, best }: Standing): string => (row.held && step <= best ? t(`quality.held.${key}`) : "");
+
 /** A row's name without what it has in brackets. */
 export const shortName = (key: string): string => t(`lbl.${key}`).replace(/\s*\([^)]*\)$/, "");
 
@@ -19,7 +30,7 @@ export function wholeText({ level: name, own, rows }: Quality): string {
   const level = t(`quality.${name}`);
   if (own.length === 1) return t("quality.ownOne", level);
   if (own.length > 1) return t("quality.ownMany", level, own.length);
-  return t(rows.some(({ why }) => why && why !== "quality.why.unseen") ? "quality.setCard" : "quality.set", level);
+  return t(rows.some(({ why }) => why) ? "quality.setCard" : "quality.set", level);
 }
 
 /** What the console has in a row, and what the row costs where somebody has measured it. */

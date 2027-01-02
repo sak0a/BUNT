@@ -6,7 +6,7 @@ import { firstRow, partsOf } from "../src/state/parts.ts";
 import { defaults, rows, schema } from "../src/state/schema.ts";
 import { isConsole, picked, withoutStar } from "../src/state/values.ts";
 import { preview } from "../src/areas/launch/preview.ts";
-import { wholeText } from "../src/areas/quality/texts.ts";
+import { standsAt, whyEnough, wholeText } from "../src/areas/quality/texts.ts";
 import placed from "../schema/window.json" with { type: "json" };
 import source from "../schema/settings.json" with { type: "json" };
 
@@ -89,14 +89,24 @@ test("a row of one's own is one that is not what the level picks anyway", () => 
   assert.equal(isOwn(byKey.get("D_lod_scale"), { ...defaults, D_lod_scale: "★ 1.5" }), true, "as older versions saved it");
 });
 
-test("the count says how many rows are as high as they go, and why the others of Ultra are not", () => {
+test("on Ultra nothing is missing, and a row that stays lower on purpose says why", () => {
   const ultra = quality(world({ Quality: "Ultra" }));
   const held = tableRows.filter((row) => row.held).map(({ key }) => key);
-  assert.equal(ultra.top, tableRows.length - held.length);
-  assert.deepEqual(ultra.rows.filter(({ why }) => why).map(({ key, why }) => [key, why]), held.map((key) => [key, "quality.why.unseen"]));
-  // The player can take those steps alone.
+  const row = (now, key) => now.rows.find((own) => own.key === key);
+  assert.ok(held.length > 0);
+  assert.equal(ultra.top, tableRows.length);
+  assert.deepEqual(ultra.rows.filter(({ why }) => why), []);
+  assert.deepEqual(ultra.rows.filter(({ stays }) => stays).map(({ key }) => key), held);
+  for (const key of held) assert.ok(whyEnough(row(ultra, key)).includes("costs FPS"), key);
+  assert.equal(standsAt(row(ultra, "D_rt_directional_shadows")), "Low, best");
+  assert.equal(standsAt(row(ultra, "D_full_size_water")), "On, max", "seen on a PC");
+  const high = quality(world({ Quality: "High" }));
+  assert.ok(high.rows.every(({ stays }) => !stays));
+  assert.equal(high.rows.length - high.top, 8);
+  // The player can take those steps alone. They are no gap and no excuse is needed then.
   const all = quality(world({ Quality: "Ultra", ...Object.fromEntries(held.map((key) => [key, byKey.get(key).picks.at(-1)])) }));
   assert.deepEqual([all.top, all.own.length], [tableRows.length, held.length]);
+  assert.deepEqual(held.map((key) => [standsAt(row(all, key)), whyEnough(row(all, key)), row(all, key).stays]), [["16x (all textures), max", "", false], ["High, max", "", false]]);
 });
 
 test("a row that the card keeps down says so", () => {

@@ -1763,7 +1763,7 @@
         "key": "D_rt_directional_shadows",
         "picks": ["default", "default", "default", "high"],
         "console": "low",
-        "costs": "",
+        "costs": "little",
         "held": true,
         "steps": ["low", "medium", "high"]
       },

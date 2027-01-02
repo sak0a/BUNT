@@ -108,7 +108,8 @@ One table, `$QualityRows` in `release/jaxe.ps1`: what each level picks for each 
 the row costs where somebody measured it. `pnpm sync` writes it to `schema/settings.json` for the Rust side and the window.
 
 - A row goes to another value, or gets its costs: change its line.
-- Ultra waits on a row until we have looked at it on a PC: `$QualityHeld`, one line for each. Take the line out to let it go.
+- Ultra stays at High's value on a row whose last step makes the picture no better: `$QualityHeld`, with what was seen, and
+  a `quality.held.*` text that tells the player why. The bar and the dots count such a row as full.
 - The game turns out never to read a row: put its key into `$UnreadRows`. It leaves the levels, the count and both launchers.
   Then take it out of the tests that name it.
 

@@ -799,7 +799,7 @@ $QualityRows = [ordered]@{
     D_local_shadow_quality        = 'low',          'medium',  'default', 'high',                'high',    ''
     ShadowDistance                = 'Auto',         'Auto',    'Auto',    'Auto',                'Auto',    ''
     ShadowCascades                = 'Auto',         'Auto',    'Auto',    'Auto',                'Auto',    ''
-    D_rt_directional_shadows      = 'default',      'default', 'default', 'high',                'low',     ''
+    D_rt_directional_shadows      = 'default',      'default', 'default', 'high',                'low',     'little'
     D_rt_dynamic_shadows          = 'off',          'default', 'default', 'on',                  'on',      ''
     D_reflection_quality          = 'default',      'default', 'medium',  'ultra',               'low',     ''
     D_full_size_water             = 'off',          'off',     'off',     'on',                  'off',     'little'
@@ -816,10 +816,11 @@ $QualitySteps = @{
     D_texture_detail = '2 levels down', '1 level down', 'full'; DrawDistance = '50%', '60%', '75%', '90%', '100%'
     D_volumetrics_quality = 'low', 'medium', 'high', 'default'; D_small_cull_threshold = '4', '2', '1', '0'; ShadowDistance = 'low', 'Auto'; ShadowCascades = '1', '2', '3', 'Auto'
 }
-# Rows on which Ultra waits at High's value until we have looked at them on a PC. Take a line out to let it go up.
+# Rows on which Ultra stays at High's value on purpose: the last step makes the picture no better. Seen on an RX 9070 XT,
+# native 1440p. The launcher says why in launcher\src\strings\quality.json (quality.held.*) and in the help of Quality.
 $QualityHeld = @(
-    'Anisotropy'
-    'D_rt_directional_shadows'
+    'Anisotropy'                # looked the same, 2.4 of 54 FPS less
+    'D_rt_directional_shadows'  # the shadow in hair is missing against a low sun, 2.2 FPS less and 480 MiB more
 )
 # Rows the title never reads, once a PC has shown it. A line in here takes a row out of the levels, the count and both
 # launchers. Under suspicion: 'D_grass_lod' and 'D_volumetrics_quality' (another port says nothing reads the two fields).
@@ -9147,7 +9148,7 @@ function TL($key, $en) {
 
 # ---- help texts (shown in the help panel while the mouse is over a setting) ----
 $help = @{
-    Quality        = "How good the picture is, the same on every graphics card. Auto picks for your PC. Low and Medium are for cards that need them, High is at least the picture of the Xbox Series X in every setting, Ultra takes each setting as high as it goes.`nA level sets textures, distances, shadows, reflections, ray tracing and effects. It does not change resolution, upscaler, frame rate or frame generation. A setting you pick yourself wins over the level."
+    Quality        = "How good the picture is, the same on every graphics card. Auto picks for your PC. Low and Medium are for cards that need them, High is at least the picture of the Xbox Series X in every setting, Ultra takes each setting as high as it makes the picture better. Two stay lower on purpose: 16x filtering on all textures looked the same and costs FPS, and ray-traced sun shadows at High lose the shadow in hair. You can pick them yourself.`nA level sets textures, distances, shadows, reflections, ray tracing and effects. It does not change resolution, upscaler, frame rate or frame generation. A setting you pick yourself wins over the level."
     ProfileRules   = "Classic keeps the previous automatic settings. Updated uses the GPU selected by the engine and adjusts detail, output, render scale and frame cap. Manual picks stay in place. Switch back at any time."
     Console        = "Auto chooses Series X or Series S for your PC. PS5 Pro uses ray-traced shadows and needs the newest engine and more video memory. Selecting PS5 Pro also increases detail automatically on compatible desktops. Try Series S if memory runs short. Restart the game to apply changes."
     CameraFov      = "Gameplay field of view. Select 1.0 to restore the original scale. Restart to enable live F10 changes. Default uses your ultrawide options when active. Tight scopes and separate cinematic cameras keep their own view."

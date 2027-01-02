@@ -94,7 +94,7 @@ pub fn console_textures(s: &Settings) -> bool {
 }
 
 impl QualityRow {
-    /// Ultra waits at High's value on the rows nobody has looked at on a PC yet.
+    /// Ultra stays at High's value where the last step makes the picture no better.
     fn pick(&self, level: usize) -> &str {
         let top = self.picks.len() - 1;
         let at = if self.held && level == top {

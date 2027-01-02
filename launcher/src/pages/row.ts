@@ -20,7 +20,7 @@ import { choices, isOn, picked } from "../state/values.ts";
 import { openSwitchesGuide } from "./guides.ts";
 import { helpDetails } from "../shell/inspector.ts";
 import { rowSteps } from "../areas/quality/steps.ts";
-import { capital } from "../areas/quality/texts.ts";
+import { capital, whyEnough } from "../areas/quality/texts.ts";
 import { qualityRow, standing } from "../state/quality.ts";
 
 export interface View {
@@ -136,8 +136,8 @@ export function settingRow(app: App, row: Row): View {
       const { enabled, why } = availability(row, world);
       const stands = leveled && standing(leveled, world);
       if (stands) steps!.sync(stands);
-      const reason = why ?? stands?.why;
-      const text = why ? t(why) : stands?.why ? capital(t(stands.why)) : hint(row.key);
+      const reason = why ? t(why) : stands?.why ? capital(t(stands.why)) : stands?.stays ? whyEnough(stands) : "";
+      const text = reason || hint(row.key);
       dot.hidden = !isChanged(row, world);
       name.textContent = t(`lbl.${row.key}`);
       line.textContent = text;

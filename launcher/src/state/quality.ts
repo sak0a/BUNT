@@ -12,7 +12,7 @@ export const tableRows: readonly QualityRow[] = schema.quality.rows;
 const table = new Map(tableRows.map((row) => [row.key, row]));
 export const qualityRow = (key: string): QualityRow | undefined => table.get(key);
 
-/** The level a row's pick of the table stands for: Ultra waits where nobody has looked yet. */
+/** What a level picks for a row. Ultra stays at High's value where the last step makes the picture no better. */
 export const pickOf = ({ picks, held }: QualityRow, level: number): string => picks[held && level === picks.length - 1 ? level - 1 : level]!;
 
 export const levelOf = (values: Values): string => levels.find((level) => same(level, values.Quality ?? "")) ?? AUTO;
@@ -26,29 +26,34 @@ export function stepOf(row: QualityRow, value: string): number {
   return at < 0 ? row.steps.findIndex((step) => step === "default") : at;
 }
 
-/** Why a row is below its maximum though the level asks for more: a text key. */
-export type Why = "quality.why.unseen" | "quality.why.flicker" | "quality.why.noRays" | "quality.why.oldEngine";
+/** Up to where a row makes the picture better: its last step, or the one where Ultra stays on purpose. */
+const bestOf = (row: QualityRow): number => (row.held ? stepOf(row, pickOf(row, levels.length - 1)) : row.steps.length - 1);
+
+/** Why a row is lower than the level asks for: a text key. */
+export type Why = "quality.why.flicker" | "quality.why.noRays" | "quality.why.oldEngine";
 
 export interface Standing {
   key: string;
   row: QualityRow;
-  /** Where it stands among the row's steps, and the last of them. */
+  /** Where it stands among the row's steps, and the one up to which the picture gets better. */
   step: number;
-  last: number;
+  best: number;
   /** The player picked it, and it is something else than the level's. */
   own: boolean;
   /** What keeps it down. Not the player's own pick. */
   why?: Why;
+  /** Ultra leaves it there on purpose. */
+  stays: boolean;
 }
 
 const rays = new Set(["D_rt_directional_shadows", "D_rt_dynamic_shadows"]);
 const fullSize = new Set(["D_reflection_quality", "D_full_size_water"]);
 
-function heldBy(row: QualityRow, wanted: number, step: number, last: number, top: boolean, { facts }: World): Why | undefined {
+function heldBy(row: QualityRow, wanted: number, step: number, top: boolean, { facts }: World): Why | undefined {
   if (row.key === "D_directional_shadow_quality" && step < wanted && /^RDNA[23]/.test(facts.hardware?.generation ?? "")) return "quality.why.flicker";
   if (rays.has(row.key) && same(facts.launch?.active.JAXE_RT ?? "", "off")) return "quality.why.noRays";
   if (top && fullSize.has(row.key) && facts.engine?.old) return "quality.why.oldEngine";
-  return top && row.held && step < last ? "quality.why.unseen" : undefined;
+  return undefined;
 }
 
 /**
@@ -67,7 +72,6 @@ export function isOwn(row: QualityRow, values: Values): boolean {
 /** How a row stands now: with the player's pick, or with what the level or the card's profile picks. */
 export function standing(row: QualityRow, world: World): Standing {
   const placed = rows.get(row.key)!.row;
-  const last = row.steps.length - 1;
   const level = levels.indexOf(levelOf(world.values));
   const pick = shown(placed, world.values);
   const wanted = level >= 0 ? stepOf(row, pickOf(row, level)) : undefined;
@@ -78,8 +82,9 @@ export function standing(row: QualityRow, world: World): Standing {
   const due = same(placed.base, PROFILE) ? auto() : stepOf(row, placed.base);
   const step = follows ? due : stepOf(row, pick);
   const own = isOwn(row, world.values);
-  const why = own ? undefined : heldBy(row, wanted ?? step, step, last, level === levels.length - 1, world);
-  return { key: row.key, row, step, last, own, ...(why && { why }) };
+  const top = level === levels.length - 1;
+  const why = own ? undefined : heldBy(row, wanted ?? step, step, top, world);
+  return { key: row.key, row, step, best: bestOf(row), own, stays: top && row.held && !own && !why, ...(why && { why }) };
 }
 
 export interface Quality {
@@ -88,7 +93,7 @@ export interface Quality {
   /** The rows with a pick of the player's own. */
   own: readonly Standing[];
   rows: readonly Standing[];
-  /** How many are as high as they go. */
+  /** How many are as high as they make the picture better. */
   top: number;
   /** With Auto: the level this comes closest to. */
   closest?: string;
@@ -96,7 +101,7 @@ export interface Quality {
 
 /** The level whose picks are the least steps away, the lower one of two. */
 function closest(standings: readonly Standing[]): string {
-  const away = levels.map((_, level) => standings.reduce((sum, { row, step, last }) => sum + Math.abs(step - stepOf(row, pickOf(row, level))) / last, 0));
+  const away = levels.map((_, level) => standings.reduce((sum, { row, step }) => sum + Math.abs(step - stepOf(row, pickOf(row, level))) / (row.steps.length - 1), 0));
   return levels[away.indexOf(Math.min(...away))]!;
 }
 
@@ -107,7 +112,7 @@ export function quality(world: World): Quality {
     level,
     rows: standings,
     own: standings.filter(({ own }) => own),
-    top: standings.filter(({ step, last }) => step === last).length,
+    top: standings.filter(({ step, best }) => step >= best).length,
     ...(level === AUTO && { closest: closest(standings) }),
   };
 }

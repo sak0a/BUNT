@@ -11,7 +11,7 @@ import type { View } from "../../pages/row.ts";
 import { t } from "../../state/i18n.ts";
 import { AUTO, levelChanges, levels, quality, tableRows, type Quality, type Standing } from "../../state/quality.ts";
 import { schema } from "../../state/schema.ts";
-import { capital, rowValue, shortName, wholeText } from "./texts.ts";
+import { capital, rowValue, shortName, standsAt, whyEnough, wholeText } from "./texts.ts";
 
 const choices = [AUTO, ...levels];
 const TOP = levels.at(-1)!;
@@ -66,7 +66,7 @@ function levelButton(app: App, level: string) {
   };
 }
 
-/** One bar for each row: how far it goes, and lit when that is all the way. */
+/** One bar for each row: how far it goes, and lit when more makes the picture no better. */
 function meter(app: App) {
   const bars = new Map(tableRows.map(({ key }) => [key, h("span", { class: "quality-bar", onclick: () => app.show("Graphics", key) }, h("i"))]));
   // As wide as it has rows.
@@ -82,11 +82,11 @@ function meter(app: App) {
     sync(now: Quality, label: string) {
       element.setAttribute("aria-label", label);
       for (const standing of now.rows) {
-        const { key, step, last, own, why } = standing;
+        const { key, row, step, best, own, why } = standing;
         const bar = bars.get(key)!;
-        bar.className = ["quality-bar", step === last && "top", own && "own", why && "held"].filter(Boolean).join(" ");
-        bar.style.setProperty("--level", String(Math.max(0.16, step / last)));
-        setTip(bar, [t(step === last ? "quality.rowTop" : "quality.row", t(`lbl.${key}`), rowValue(standing)), why && capital(t(why))].filter(Boolean).join("\n"));
+        bar.className = ["quality-bar", step >= best && "top", own && "own", why && "held", best < row.steps.length - 1 && step === best && "beyond"].filter(Boolean).join(" ");
+        bar.style.setProperty("--level", String(step >= best ? 1 : Math.max(0.16, step / best)));
+        setTip(bar, [t("quality.row", t(`lbl.${key}`), standsAt(standing)), why ? capital(t(why)) : whyEnough(standing)].filter(Boolean).join("\n"));
       }
     },
   };
@@ -160,7 +160,7 @@ export function qualityCard(app: App, where: "page" | "play" = "page"): View {
       card.replaceChildren(...(told ? [icon(told.glyph, 14), told.text] : []));
 
       const all = now.rows.length;
-      const under = now.rows.filter(({ step, last }) => step < last);
+      const under = now.rows.filter(({ step, best }) => step < best);
       const level = t(`quality.${now.level}`);
       const said = wholeText(now);
       if (name.textContent !== said) name.replaceChildren(...(now.own.length ? [] : [icon("E73E", 16)]), said);
@@ -172,13 +172,17 @@ export function qualityCard(app: App, where: "page" | "play" = "page"): View {
       line.textContent = heavy ? t("quality.line.memory", level) : `${now.own.length ? t("quality.line.Custom", level) : t(`quality.line.${now.level}`)} ${t("quality.unchanged")}`;
       line.classList.toggle("warn", !!heavy);
       // What is furthest below its maximum first, and the player's own before the level's. Play has room for some.
-      const order = under.toSorted((a, b) => Number(b.own) - Number(a.own) || a.step / a.last - b.step / b.last);
+      const order = under.toSorted((a, b) => Number(b.own) - Number(a.own) || a.step / a.best - b.step / b.best);
       const few = where === "play" ? order.slice(0, order.length > SOME + 1 ? SOME : undefined) : order;
       lower.replaceChildren(...(under.length ? [h("span", { class: "quality-lower-word" }, t("quality.lower")), ...few.map(chip), ...(few.length < order.length ? [more(order.length - few.length)] : [])] : []));
       lower.hidden = lower.childElementCount === 0;
       const whys = Map.groupBy(now.rows.filter(({ why }) => why), ({ why }) => why!);
-      held.replaceChildren(...[...whys].map(([why, rows]) => note(`${rows.map(({ key }) => shortName(key)).join(", ")}: ${t(why)}`)));
-      held.hidden = whys.size === 0;
+      const stays = now.rows.filter((row) => row.stays).map((row) => `${shortName(row.key)}: ${whyEnough(row)}`);
+      held.replaceChildren(
+        ...[...whys].map(([why, rows]) => note(`${rows.map(({ key }) => shortName(key)).join(", ")}: ${t(why)}`)),
+        ...(stays.length ? [note(t("quality.held", stays.join(" ")))] : []),
+      );
+      held.hidden = held.childElementCount === 0;
 
       for (const [name, back] of backs) {
         back.hidden = now.own.length === 0 || name !== now.level;
