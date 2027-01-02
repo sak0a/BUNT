@@ -2657,6 +2657,8 @@ fn record_groups(
         if !order_fix {
             cross_dedup_textures(list, read);
             range_dedup_textures(read);
+            // What a texture entry left as a global barrier came behind `finalize_globals`.
+            read.host_access();
         }
         // Ahead of the zeros, which go by the flag it gives.
         if !read.textures.is_empty() && first_use::on() {

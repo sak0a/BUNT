@@ -255,6 +255,27 @@ mod tests {
         assert_eq!(of, [([LAYOUT_COMMON, LAYOUT_COPY_DEST], SYNC_ALL)]);
     }
 
+    /// A texture taken from the common layout and back in one call stays where it is, and what it waits for becomes a
+    /// global barrier. D3D12 takes none that names any access before and one after: the list would not close.
+    #[test]
+    fn a_barrier_left_of_a_texture_that_goes_nowhere_is_one_d3d12_takes() {
+        use crate::host::{stand_in, test_card};
+        if test_card::apart_with(&[("JAXE_CARD_TIMES", "0")]) {
+            return;
+        }
+        let texture = crate::heaps::stand_in::buffer();
+        let (object, _host) = crate::resource::target_for_test(0x1_0000_0000, texture, 1, 1, false);
+        let list = stand_in::install_once().new_list().unwrap();
+        let at = list.list.as_raw() as usize;
+        let [common, target, ..] = USES;
+        call(&list, object, &[[target, common]]);
+        call(&list, object, &[[common, target], [target, (SYNC_ALL, ACCESS_SHADER_RESOURCE, LAYOUT_COMMON)]]);
+        assert_eq!(stand_in::textures(at).len(), 1, "the second call moves nothing");
+        let left = stand_in::globals(at);
+        assert_eq!(left, [FULL]);
+        assert_eq!(broken(&left, &[]), [""; 0]);
+    }
+
     #[test]
     fn a_join_that_puts_two_sides_together_is_found() {
         let [_, target, .., read, _, copy, _, _] = USES;
