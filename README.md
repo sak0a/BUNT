@@ -670,6 +670,7 @@ code. Review it before sharing. Automatic game reports exclude these compiler lo
 | Symptom | First thing to try |
 | --- | --- |
 | **Game folder rejected** | Select the directory containing `MicrosoftGame.Config` and the executable it names. Check whether there is another folder inside the one you picked. |
+| **"Your graphics card does not answer"** | Restart your PC. After a hang Windows can keep the card without letting a program open it. BUNT then does not start on the processor's graphics instead. To play on another card of this PC on purpose, put `JAXE_ADAPTER=` and a part of its name into **Advanced switches**, for example `JAXE_ADAPTER=RTX 4070`. |
 | **Missing DirectX runtime** | Use **System → Update DirectX** to check and repair the DirectX 12 Agility SDK in `bin\D3D12\`. |
 | **Lost signal in fullscreen** | Set **System → Window → Borderless (No Signal fix)**. |
 | **Graphics broke after an update** | Close the game. Try **Shaders → Repair Pipelines** first. **Shaders → Fix Shaders** moves the whole cache aside so Jaxe can rebuild it. Expect a longer first launch after a full reset. |

@@ -12,6 +12,7 @@ mod diagnostic_tests;
 mod shown_tests;
 #[cfg(test)]
 mod feedback_probe;
+pub(crate) mod card_choice;
 mod card_results;
 pub(crate) mod screen_light;
 mod frame_schedule;
@@ -3562,6 +3563,13 @@ pub(crate) fn host() -> Option<&'static Host> {
     host_result().ok()
 }
 
+pub use card_choice::show_silent_card;
+
+/// [`host`] for work without the game: why there is none, where the player can do something about it.
+pub(crate) fn offline_device() -> Result<(), &'static str> {
+    host_result().map(drop).map_err(|why| if card_choice::is_silent(why) { why } else { "no D3D12 device" })
+}
+
 /// Play must stop before starting a title thread if all adapters failed.
 /// An optional upscaler may already have tried to initialize the same host.
 pub fn require_gameplay_device() -> Result<(), &'static str> {
@@ -3723,7 +3731,8 @@ fn initialize_host<T>(
                     "Jaxe requires D3D12 enhanced barriers (0x887A0004).".into()
                 }
                 0x887a_0004 if e.message() == SOFTWARE_ONLY => SOFTWARE_ONLY.into(),
-                _ => format!("Jaxe could not initialize Direct3D 12 (0x{code:08X})."),
+                _ => card_choice::told(&e)
+                    .unwrap_or_else(|| format!("Jaxe could not initialize Direct3D 12 (0x{code:08X}).")),
             }
         })
     })
@@ -4042,6 +4051,7 @@ fn create() -> windows::core::Result<Host> {
         if trials != 0 {
             tracing::info!(device_id, trials, "JAXE_RDNA4: enabled rendering trials");
         }
+        crate::pipeline::card_is(vendor, device_id);
         crate::cardcaps::ask(&device, vendor, device_id);
         crate::rt::adapter(vendor, device_id);
         crate::shader_replace::set_adapter(vendor, device_id);
@@ -4410,7 +4420,7 @@ fn polaris_auto_excludes_newer_and_non_amd_cards() {
 
 // Probe and Play share preference order. Only Play publishes the chosen backend.
 unsafe fn select_host_device() -> windows::core::Result<(ID3D12Device, bool, bool, Option<rdna1::Profile>)> {
-    let mut fallback = None;
+    use card_choice::{Card, Opened};
     let allow_legacy = !matches!(
         std::env::var("JAXE_POLARIS_AUTO").as_deref(),
         Ok("0" | "off")
@@ -4419,19 +4429,24 @@ unsafe fn select_host_device() -> windows::core::Result<(ID3D12Device, bool, boo
     if let Ok(factory) =
         unsafe { CreateDXGIFactory2::<IDXGIFactory6>(DXGI_CREATE_FACTORY_FLAGS(0)) }
     {
-        let mut idx = 0u32;
+        let (mut listed, mut cards) = (Vec::new(), Vec::new());
         while let Ok(adapter) = unsafe {
             factory.EnumAdapterByGpuPreference::<IDXGIAdapter1>(
-                idx,
+                listed.len() as u32,
                 DXGI_GPU_PREFERENCE_HIGH_PERFORMANCE,
             )
         } {
-            idx += 1;
             let desc = unsafe { adapter.GetDesc1() }.ok();
-            if let Some(d) = desc.as_ref() {
+            listed.push((adapter, desc));
+            cards.push(Card::of(desc.as_ref(), listed.len()));
+        }
+        let vram_mb = |place: usize| listed[place].1.as_ref().map_or(0, |d| d.DedicatedVideoMemory >> 20);
+        let open = |place: usize| {
+            let (adapter, desc) = &listed[place];
+            if let Some(d) = desc {
                 let software = software_adapter(d);
                 tracing::info!(
-                    idx,
+                    idx = place + 1,
                     vendor = format_args!("{:#06x}", d.VendorId),
                     device = format_args!("{:#06x}", d.DeviceId),
                     flags = d.Flags,
@@ -4439,51 +4454,34 @@ unsafe fn select_host_device() -> windows::core::Result<(ID3D12Device, bool, boo
                     "host device: enumerated adapter"
                 );
                 if software {
-                    // If the default-device call also fails, retain the
-                    // hardware error when there was a physical candidate.
-                    last_err.get_or_insert_with(|| {
-                        windows::core::Error::new(DXGI_ERROR_UNSUPPORTED, SOFTWARE_ONLY)
-                    });
-                    continue;
+                    return Opened::Program(|| windows::core::Error::new(DXGI_ERROR_UNSUPPORTED, SOFTWARE_ONLY));
                 }
             }
-            let name = desc
-                .as_ref()
-                .map(|d| {
-                    let end = d
-                        .Description
-                        .iter()
-                        .position(|&c| c == 0)
-                        .unwrap_or(d.Description.len());
-                    String::from_utf16_lossy(&d.Description[..end])
-                })
-                .unwrap_or_else(|| format!("adapter #{idx}"));
+            let name = &cards[place].name;
             let vendor = desc.as_ref().map_or(0, |d| d.VendorId);
-            let vram_mb = desc.as_ref().map_or(0, |d| d.DedicatedVideoMemory >> 20);
+            let vram_mb = vram_mb(place);
             let mut candidate: Option<ID3D12Device> = None;
-            let created =
-                unsafe { D3D12CreateDevice(&adapter, D3D_FEATURE_LEVEL_12_0, &mut candidate) }
-                    .and_then(|()| candidate.ok_or_else(windows::core::Error::empty))
-                    .and_then(|dev| {
-                        check_hardware_device(&dev, desc.as_ref())?;
-                        Ok(dev)
-                    });
+            let created = card_choice::lets_open(place)
+                .and_then(|()| unsafe { D3D12CreateDevice(adapter, D3D_FEATURE_LEVEL_12_0, &mut candidate) })
+                .and_then(|()| candidate.ok_or_else(windows::core::Error::empty))
+                .and_then(|dev| {
+                    check_hardware_device(&dev, desc.as_ref())?;
+                    // One that is lost from the start stays so.
+                    unsafe { dev.GetDeviceRemovedReason() }?;
+                    Ok(dev)
+                });
             match created {
                 Ok(dev) => {
                     let result = enhanced_barriers(&dev);
-                    let profile = desc.as_ref().and_then(|d| rdna1::probe(&dev, d, &name));
+                    let profile = desc.as_ref().and_then(|d| rdna1::probe(&dev, d, name));
                     let route = if profile.is_some_and(rdna1::Profile::mesh) {
                         renderer_route(&result, true)
                     } else {
-                        adapter_route(vendor, &name, &result, allow_legacy)
+                        adapter_route(vendor, name, &result, allow_legacy)
                     };
                     if let Route::Native(bias) = route {
-                        tracing::info!(adapter = %name, vendor = format_args!("{vendor:#06x}"),
-                            vram_mb, "host device: selected high-performance adapter");
-                        return Ok((dev, bias, false, profile));
-                    }
-                    if route == Route::Fallback
-                        && fallback.is_none()
+                        Opened::Fit((dev, bias, false, profile))
+                    } else if route == Route::Fallback
                         && desc.as_ref().is_some_and(|d| {
                             let luid = unsafe { dev.GetAdapterLuid() };
                             d.AdapterLuid.LowPart == luid.LowPart
@@ -4492,13 +4490,13 @@ unsafe fn select_host_device() -> windows::core::Result<(ID3D12Device, bool, boo
                         && legacy_list_available(&dev)
                     {
                         tracing::info!(adapter = %name, "host device: holding legacy fallback");
-                        fallback = Some((dev, profile));
-                        continue;
+                        Opened::Old((dev, false, true, profile))
+                    } else {
+                        let e = result.unwrap_err();
+                        tracing::info!(adapter = %name, vendor = format_args!("{vendor:#06x}"),
+                            vram_mb, error = %e, "host device: skipping adapter without enhanced barriers");
+                        Opened::Unfit(e)
                     }
-                    let e = result.unwrap_err();
-                    tracing::info!(adapter = %name, vendor = format_args!("{vendor:#06x}"),
-                        vram_mb, error = %e, "host device: skipping adapter without enhanced barriers");
-                    last_err = Some(e);
                 }
                 Err(e) => {
                     tracing::info!(
@@ -4508,13 +4506,25 @@ unsafe fn select_host_device() -> windows::core::Result<(ID3D12Device, bool, boo
                         error = %e,
                         "host device: skipping adapter (device creation or validation failed)"
                     );
-                    last_err = Some(e);
+                    Opened::Shut(e)
                 }
             }
+        };
+        let asked = card_choice::asked(cards.iter().map(|card| card.name.as_str()));
+        let (chosen, why) = card_choice::choose(&cards, asked.as_deref(), crate::pipeline::card_played(), open)?;
+        if let Some((place, made)) = chosen {
+            if !made.2 {
+                let vendor = listed[place].1.as_ref().map_or(0, |d| d.VendorId);
+                tracing::info!(adapter = %cards[place].name, vendor = format_args!("{vendor:#06x}"),
+                    vram_mb = vram_mb(place), "host device: selected high-performance adapter");
+            }
+            return Ok(made);
         }
-    }
-    if let Some((device, profile)) = fallback {
-        return Ok((device, false, true, profile));
+        last_err = why;
+        // (Windows' own choice below can be a card that was not asked for.)
+        if asked.is_some() && let Some(e) = last_err {
+            return Err(e);
+        }
     }
     let mut device: Option<ID3D12Device> = None;
     unsafe { D3D12CreateDevice(None, D3D_FEATURE_LEVEL_12_0, &mut device) }

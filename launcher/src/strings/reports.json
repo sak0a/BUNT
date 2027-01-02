@@ -40,6 +40,7 @@
   "reports.unsupportedBuild": "{0} ({1})",
   "reports.notPe64": "The selected game file is not a 64-bit Windows image, so BUNT cannot run it. Select the folder with the supported 64-bit version of the game.",
   "reports.diskFull": "The drive with BUNT's cache is full (Windows error 112). Free up space on it, then retry.",
+  "reports.cardSilent": "Your graphics card ({0}) does not answer. Restart your PC, then start BUNT again.",
   "reports.packing": "Compressing logs. Large debug logs can take a moment.",
   "reports.file": "{0}",
   "reports.saved": "Logs saved to your desktop. Attach this ZIP to your report.",

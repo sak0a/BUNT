@@ -354,7 +354,9 @@ pub fn run(
     dlss(&hash, &image)?;
     // The upscaler can be unavailable. A failed host device leaves the
     // title unable to run any command lists, even with upscaling off.
-    jaxe_gpu::require_gameplay_device().map_err(anyhow::Error::msg)?;
+    jaxe_gpu::require_gameplay_device()
+        .inspect_err(|text| jaxe_gpu::show_silent_card(text))
+        .map_err(anyhow::Error::msg)?;
     jaxe_gpu::session::boot("device");
     crate::hooks::view_pool_free(&hash, image.base());
     crate::hooks::stream_band_choice(&hash, image.base());

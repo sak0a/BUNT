@@ -5,6 +5,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 
 | Name | Referenced by |
 | --- | --- |
+| `JAXE_ADAPTER` | [card_choice.rs](../crates/jaxe-gpu/src/host/card_choice.rs) |
 | `JAXE_ADAPTIVE_DECODE` | [dstorage.rs](../crates/jaxe-hle/src/modules/dstorage.rs) |
 | `JAXE_ADAPTIVE_FSR` | [holds.rs](../launcher/src-tauri/src/launch/holds.rs), [support.rs](../launcher/src-tauri/src/launch/support.rs) |
 | `JAXE_ADAPTIVE_PACING` | [adaptive.rs](../crates/jaxe-gpu/src/frame/adaptive.rs) |
@@ -759,6 +760,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_SMART_TRIM` | [mips.rs](../crates/jaxe-gpu/src/mips.rs), [policy.rs](../launcher/src-tauri/src/launch/policy.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
 | `JAXE_SMEM_VEC` | [main.rs](../apps/jaxe/src/main.rs), [shader_cache.rs](../crates/jaxe-gpu/src/shader_cache.rs), [mod.rs](../crates/jaxe-shader/src/emit/mod.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs), [holds.rs](../launcher/src-tauri/src/launch/holds.rs) |
 | `JAXE_SMOKE_POLARIS` | [host.rs](../crates/jaxe-gpu/src/host.rs), [alias_tests.rs](../crates/jaxe-gpu/src/resource/alias_tests.rs), [rt.rs](../crates/jaxe-gpu/src/rt.rs) |
+| `JAXE_SMOKE_SHUT_CARD` | [card_choice.rs](../crates/jaxe-gpu/src/host/card_choice.rs) |
 | `JAXE_SOFT_BLOOM` | [build.rs](../apps/jaxe/build.rs), [corona.rs](../crates/jaxe-gpu/src/corona.rs), [shader_replace.rs](../crates/jaxe-gpu/src/shader_replace.rs), [policy.rs](../launcher/src-tauri/src/launch/policy.rs) |
 | `JAXE_SOLID_CABLES` | [by_hash.rs](../crates/jaxe-shader/src/emit/by_hash.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs), [support.rs](../launcher/src-tauri/src/launch/support.rs) |
 | `JAXE_SOUND_PACERS` | [waits.rs](../crates/jaxe-hle/src/modules/waits.rs) |
@@ -821,6 +823,8 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_TEST_APART` | [host.rs](../crates/jaxe-gpu/src/host.rs) |
 | `JAXE_TEST_ASYNC_PASSES` | [tests.rs](../apps/jaxe/src/async_passes/tests.rs) |
 | `JAXE_TEST_BINDINGS_CHILD` | [mnk.rs](../crates/jaxe-hle/src/modules/gameinput/mnk.rs) |
+| `JAXE_TEST_BLOBS_DIR` | [cards.rs](../crates/jaxe-gpu/src/pipeline/blobs/cards.rs) |
+| `JAXE_TEST_BLOBS_START` | [cards.rs](../crates/jaxe-gpu/src/pipeline/blobs/cards.rs) |
 | `JAXE_TEST_BY_HAND_CASE` | [by_hand_tests.rs](../crates/jaxe-gpu/src/shader_replace/by_hand_tests.rs) |
 | `JAXE_TEST_BY_HAND_FITS` | [by_hand_tests.rs](../crates/jaxe-gpu/src/shader_replace/by_hand_tests.rs) |
 | `JAXE_TEST_CAMERA_CHILD` | [menu.rs](../crates/jaxe-hle/src/settings/menu.rs) |

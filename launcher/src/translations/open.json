@@ -126,6 +126,7 @@
     "release.byHand",
     "release.page",
     "reports.askLeaveOut",
+    "reports.cardSilent",
     "rescue.empty",
     "rescue.emptyHow",
     "rescue.emptyPlain",

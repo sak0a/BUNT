@@ -64,6 +64,10 @@ pub fn diagnosis(tail: &str, commit: &str) -> Vec<Text> {
         pattern!(r"(?im)^Error: Jaxe requires D3D12 enhanced barriers \(0x887A0004\)\.\s*$");
     static SOFTWARE: LazyLock<Regex> =
         pattern!("(?i)no compatible hardware adapter selected; D3D12 returned a software adapter");
+    // `jaxe-gpu` `host/card_choice.rs`. The card's name has no more than these characters.
+    static SILENT: LazyLock<Regex> = pattern!(
+        r"(?im)^Error: Your graphics card \(([a-z0-9 .()+_@/-]{1,80})\) does not answer\."
+    );
     static SHADERS: LazyLock<Regex> = pattern!(
         r"(?im)^Error: (?:no replacement shaders:|the replacement shaders' folder [^\r\n]* cannot be read:)"
     );
@@ -120,6 +124,8 @@ pub fn diagnosis(tail: &str, commit: &str) -> Vec<Text> {
         text!("msg.enhancedBarriers")
     } else if SOFTWARE.is_match(tail) {
         text!("msg.softwareAdapter")
+    } else if let Some(found) = SILENT.captures(tail) {
+        text!("reports.cardSilent", &found[1])
     } else if SHADERS.is_match(tail) {
         text!("msg.shaderFolder")
     } else if let Some(found) = DENIED.captures(tail) {
