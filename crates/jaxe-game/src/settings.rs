@@ -290,6 +290,8 @@ const fn c(text: &'static str, value: f64) -> Choice {
 }
 
 const SWITCH: &[Choice] = &[c("off", 0.0), c("on", 1.0)];
+/// Gives several options at once (`jaxe_hle::settings`, `rays`).
+const RAY_TRACING: &str = "JAXE_RAY_TRACING";
 /// The title's quality levels (its enum table 0x146D70D18 also has
 /// Custom 4 and Special 5, which are not offered).
 const QUALITY: &[Choice] = &[
@@ -1006,15 +1008,18 @@ pub const SETTINGS: &[Setting] = &[
         QUALITY,
         When::Reset,
     ),
-    untested(
-        "global_illumination_quality",
-        "Global illumination quality",
-        "Quality of the global illumination.",
-        0x4a8,
-        Kind::I32,
-        QUALITY,
-        When::Reset,
-    ),
+    Setting {
+        env: Some(RAY_TRACING),
+        ..untested(
+            "global_illumination_quality",
+            "Global illumination quality",
+            "Quality of the global illumination.",
+            0x4a8,
+            Kind::I32,
+            QUALITY,
+            When::Reset,
+        )
+    },
     untested(
         "graphics_quality_preset",
         "Graphics quality preset",
@@ -1550,33 +1555,42 @@ pub const SETTINGS: &[Setting] = &[
         QUALITY,
         When::Now,
     ),
-    untested(
-        "rt_directional_shadows",
-        "Ray-traced sun shadows",
-        "Ray-traced shadows of the sun.",
-        0x588,
-        Kind::I32,
-        QUALITY,
-        When::Start(MADE_ONCE),
-    ),
-    untested(
-        "rt_local_shadows",
-        "Ray-traced local shadows",
-        "Ray-traced shadows of local lights.",
-        0x58c,
-        Kind::I32,
-        QUALITY,
-        When::Start(MADE_ONCE),
-    ),
-    untested(
-        "rt_lod_light_shadows",
-        "Ray-traced distant lights",
-        "Ray-traced shadows of distant lights.",
-        0x590,
-        Kind::Bool,
-        SWITCH,
-        When::Start(MADE_ONCE),
-    ),
+    Setting {
+        env: Some(RAY_TRACING),
+        ..untested(
+            "rt_directional_shadows",
+            "Ray-traced sun shadows",
+            "Ray-traced shadows of the sun.",
+            0x588,
+            Kind::I32,
+            QUALITY,
+            When::Start(MADE_ONCE),
+        )
+    },
+    Setting {
+        env: Some(RAY_TRACING),
+        ..untested(
+            "rt_local_shadows",
+            "Ray-traced local shadows",
+            "Ray-traced shadows of local lights.",
+            0x58c,
+            Kind::I32,
+            QUALITY,
+            When::Start(MADE_ONCE),
+        )
+    },
+    Setting {
+        env: Some(RAY_TRACING),
+        ..untested(
+            "rt_lod_light_shadows",
+            "Ray-traced distant lights",
+            "Ray-traced shadows of distant lights.",
+            0x590,
+            Kind::Bool,
+            SWITCH,
+            When::Start(MADE_ONCE),
+        )
+    },
     untested(
         "rt_dynamic_shadows",
         "Ray-traced moving shadows",

@@ -3614,6 +3614,71 @@ fn pro_detail_uses_the_actual_preset_and_keeps_f10_choices() {
     }
 }
 
+/// What the title's first settings become for each word of `JAXE_RAY_TRACING`, over whatever a level or the player wrote.
+#[test]
+fn ray_tracing_gives_its_three_shadows_and_without_a_word_nothing_changes() {
+    const NAME: &str = "hooks::ray_tracing_gives_its_three_shadows_and_without_a_word_nothing_changes";
+    settings_fixture(NAME, false, |file| {
+        // The console's own, and bytes that no option of ours may touch.
+        let mut block: [u8; jaxe_game::settings::BLOCK_SIZE] = std::array::from_fn(|i| (i as u8).wrapping_mul(31));
+        let put = |block: &mut [u8], at: usize, v: i32| block[at..at + 4].copy_from_slice(&v.to_le_bytes());
+        for (at, v) in [(0x588, 0), (0x58c, 0), (0x4a8, 1)] {
+            put(&mut block, at, v);
+        }
+        (block[0x590], block[0x591]) = (0, 1);
+        const LEVEL: &str = "[untested]\nlod_scale = 1.5\nrt_dynamic_shadows = off\n";
+        const OWN: &str = "[untested]\nrt_directional_shadows = low\nrt_local_shadows = medium\nrt_lod_light_shadows = off\nglobal_illumination_quality = medium\n";
+        for text in ["[untested]\n", LEVEL, OWN] {
+            // What the file alone gives, worked out here: the picture of before.
+            let mut plain = block;
+            if text == LEVEL {
+                plain[0x524..0x528].copy_from_slice(&1.5f32.to_le_bytes());
+                plain[0x591] = 0;
+            } else if text == OWN {
+                put(&mut plain, 0x58c, 1);
+            }
+            for (word, off) in [(None, false), (Some(""), false), (Some("level"), false), (Some("pro"), false), (Some("finest"), false), (Some("pro"), true)] {
+                let mut want = plain;
+                if !off && matches!(word, Some("pro" | "finest")) {
+                    put(&mut want, 0x588, 2);
+                    put(&mut want, 0x58c, 2);
+                    want[0x590] = 1;
+                    if word == Some("finest") {
+                        put(&mut want, 0x4a8, 2);
+                    }
+                }
+                std::fs::write(file, text).unwrap();
+                // SAFETY: the one thread of a process of its own (`settings_fixture`).
+                unsafe {
+                    match word {
+                        Some(word) => std::env::set_var("JAXE_RAY_TRACING", word),
+                        None => std::env::remove_var("JAXE_RAY_TRACING"),
+                    }
+                    std::env::set_var("JAXE_RT", if off { "off" } else { "on" });
+                }
+                jaxe_hle::settings::load(file.to_owned());
+                let mut got = block;
+                // SAFETY: this test owns a complete settings block.
+                unsafe { jaxe_hle::settings::applying(got.as_mut_ptr()) };
+                let differ: Vec<_> = (0..got.len()).filter(|&i| got[i] != want[i]).map(|i| format!("{i:#x}")).collect();
+                assert!(differ.is_empty(), "{word:?}, off {off}, {text:?}: {differ:?}");
+                // The file stays the player's.
+                assert_eq!(std::fs::read_to_string(file).unwrap(), text);
+            }
+        }
+        // And where the title lacks the room, the level's.
+        // SAFETY: as above.
+        unsafe { std::env::set_var("JAXE_RT", "on") };
+        jaxe_hle::settings::load(file.to_owned());
+        jaxe_hle::settings::leave_rays_to_level("a test");
+        let mut got = block;
+        // SAFETY: as above.
+        unsafe { jaxe_hle::settings::applying(got.as_mut_ptr()) };
+        put(&mut block, 0x58c, 1);
+        assert!(got == block, "OWN without the word");
+    });
+}
+
 #[test]
 fn world_init_restores_only_the_applied_object_distance() {
     settings_fixture(

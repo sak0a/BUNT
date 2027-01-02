@@ -21,6 +21,7 @@
 pub(crate) mod activity;
 mod file;
 mod menu;
+pub(crate) mod rays;
 pub(crate) use menu::quick_open;
 
 use std::path::{Path, PathBuf};
@@ -316,6 +317,9 @@ fn monitor_size() -> Option<(u32, u32)> {
 /// in the settings file wins over (see [`load`]).
 fn env(s: &Setting) -> Option<(String, f64, bool)> {
     let var = s.env?;
+    if var == rays::SWITCH {
+        return rays::env(s);
+    }
     let mut fixed = true;
     let text = if matches!(s.target, Target::UpscalerScale) {
         // The render size stays what the default makes of a 4K output (1920 wide) while the
@@ -700,6 +704,13 @@ pub fn leave_output_size_to_title(why: &str) {
     }
 }
 
+/// The launcher's "Ray tracing" gives nothing this run. Before the title runs.
+pub fn leave_rays_to_level(why: &str) {
+    if let Some(s) = state().as_mut() {
+        rays::leave(&mut s.opts, why);
+    }
+}
+
 /// Record the successfully patched size separately from the next launch's choices.
 pub fn set_ultrawide_output(size: (u32, u32)) {
     if let Some(s) = state().as_mut() {
@@ -914,6 +925,9 @@ pub fn load(path: PathBuf) {
         jaxe_gpu::frame_work::select_screen_lighting(o.def.choices[i].text);
     }
     reflection_startup(&mut opts);
+    if jaxe_gpu::frame_work::ray_setting().is_some_and(|v| v.trim().eq_ignore_ascii_case("off")) {
+        rays::leave(&mut opts, "ray tracing is off");
+    }
     launcher_colour::settle(&path, &mut file, &mut opts);
     // F10 > Pad keeps its choices in pad.ini beside this file; nothing read it back, so vibration, layout, dead zone
     // and binds were back at the defaults every start (Fluxer 12-18).
@@ -964,6 +978,7 @@ pub fn load(path: PathBuf) {
             format!("; fixed by the environment: {}", fixed.join(", "))
         }
     );
+    rays::tell(&opts);
     for o in opts
         .iter()
         .filter(|o| matches!(o.def.target, Target::OutputSize { .. }))

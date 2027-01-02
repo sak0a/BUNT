@@ -313,6 +313,10 @@ pub fn run(
     crate::hooks::constant_uploads(&hash, image.base());
     crate::hooks::fence_wait(&hash, image.base());
     let expanded = crate::hooks::capacities(&hash, image.base(), native.as_ref());
+    if !expanded {
+        // The title's own preset with these shadows asks for the larger pools too (`hooks::console_preset`).
+        jaxe_hle::settings::leave_rays_to_level("the graphics pools are not expanded");
+    }
     crate::hooks::texture_records(&hash, image.base(), console.model());
     // SAFETY: the title image is mapped and no title thread has started.
     unsafe {

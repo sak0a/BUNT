@@ -2294,6 +2294,8 @@ fn settings_panel(s: &State) -> Panel {
                 )],
             )
         } else if let (Some((text, _, _)), Some(var)) = (&o.env, o.def.env) {
+            // One variable gives several options: what it says, not what it gave this one.
+            let text = &if var == super::rays::SWITCH { super::rays::said() } else { text.clone() };
             (
                 jaxe_core::i18n::text("menu.when.env").to_owned(),
                 Tone::Fixed,

@@ -168,3 +168,11 @@ All four optimizations below default on when eligible. Set an individual switch 
 | `JAXE_STATIC_BLAS_RECOVER` | Recover completed immutable geometry at a vacant destination with matching inputs and full recipe, exclusive ownership and no pending compaction reference. Keep up to 128 records within 2 MiB of position ranges, at most 32 KiB each across up to 64 position chunks. On slab turnover, prefer sparse older slabs and expire that preference after 128 admissions. Allow one 4 MiB slab per 64 MiB of reported headroom, capped at 16 slabs. Unknown headroom allows one slab. Backing costs can exceed live range sizes. | Repeat traversal and compare recorded builds, memory pressure, image quality and GPU health. |
 | `JAXE_BC7_PROTECT` | Protect reused rows from one-pass traffic within the existing 64 MiB and 512-entry cache. At most half the bytes and entries get protection. | Compare total misses, detile time, upload cost and image detail under pressure. |
 | `JAXE_COPY_WRITER_DEDUP` | Avoid a repeated copy-queue wait only after a successful wait for that exact host fence at the same or a higher value. Direct graphics uploads bypass this path. | Compare `WRITER_WAITS`, `WRITER_REPEATS` and `WRITER_SKIPPED` on a copy workload. Check cross-queue ordering and device health. |
+
+## Ray-traced shadows of the PS5 Pro
+
+`JAXE_RAY_TRACING=pro` lets the sun, lamps and far lamps cast their shadows by rays at the levels the game's own preset for the PS5 Pro has. It sets three of the game's settings and nothing else: `rt_directional_shadows` and `rt_local_shadows` to high, `rt_lod_light_shadows` to on. They go before the settings file, which stays as it is, and F10 shows them as set from outside. Without the variable, or with ray tracing off, the game gets what it got before. It counts from the next start.
+
+What **Console profile → PS5 Pro** does besides is left out: High global illumination, more detail, and shadow maps of the sun at Low. On a PS5 Pro the maps only have to show what the rays leave out. Here they stay as the quality level has them, so the picture can only gain by them, but memory and time go to both.
+
+It was not measured yet. Compare with the same save, hour and weather, and look at hair in a low sun, parked cars and streets with many lamps.
