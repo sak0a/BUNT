@@ -19,8 +19,7 @@ fn select(request: &str, rdna2: bool, supported: bool) -> u8 {
 
 pub(crate) fn init(device: &ID3D12Device, rdna2: bool) {
     let request = std::env::var("JAXE_VRS").unwrap_or_default();
-    let automatic = (request.is_empty() || request.eq_ignore_ascii_case("auto"))
-        && crate::cardmem::rx6000::enabled();
+    let automatic = asks_for_auto(&request) && crate::cardmem::rx6000::enabled();
     if !rdna2 || (!automatic && request.is_empty()) {
         return;
     }
@@ -47,7 +46,19 @@ pub(crate) fn init(device: &ID3D12Device, rdna2: bool) {
     );
 }
 
+/// Coarser shading under load is for who asks for it. Without a word it was on for every RX 6000 until 2027.01.02.1, but
+/// only the performance panel, a debug log or `JAXE_CARD_CLOCK=1` ran the clock it goes by: with the panel open the picture
+/// got coarser, and closing it brought the title's shading back.
+fn asks_for_auto(request: &str) -> bool {
+    request.trim().eq_ignore_ascii_case("auto")
+}
+
 static AUTO: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Whether the load is to be measured for it, whatever panel shows.
+pub(crate) fn automatic() -> bool {
+    AUTO.load(Ordering::Relaxed)
+}
 
 #[cfg(all(test, feature = "bench"))]
 pub(crate) fn test_auto_mode(enable: bool) -> u8 {
@@ -103,6 +114,13 @@ fn unavailable_queue_load_clears_auto_pressure_and_restores_native_shading() {
     assert_eq!(next_mode(0, &mut streak, 100., 33., 2.), 0);
     assert_eq!(next_mode(1, &mut streak, f64::NAN, 33., 2.), 0);
     assert_eq!(streak, 0);
+}
+
+#[test]
+fn shading_follows_the_load_only_where_it_is_asked_to() {
+    for (request, asked) in [("", false), ("auto", true), (" Auto ", true), ("1", false), ("2x2", false), ("0", false), ("off", false)] {
+        assert_eq!(asks_for_auto(request), asked, "{request:?}");
+    }
 }
 
 #[test]

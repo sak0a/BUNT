@@ -265,6 +265,7 @@ void main(uint3 dtid : SV_DispatchThreadID)
 
     // 5. Temporal reprojection and diffuse GI accumulation.
     float4 reprojW = 0.0f;
+    bool4  prevHadSpec = false;
     float3 diffOut = curDiff;
     float  blendFactor = 0.0f;
     float  specHistFactor = 1.0f;
@@ -291,7 +292,9 @@ void main(uint3 dtid : SV_DispatchThreadID)
         Texture2D<float4> prevNormTex  = ResourceDescriptorHeap[min(tab1_384.z, NULL_VIEW_SLOT)];
         Texture2D<float4> prevMetaTex  = ResourceDescriptorHeap[min(tab1_128.x, NULL_VIEW_SLOT)];
 
-        float4 gPrevDepth = abs(prevDepthTex.GatherRed(s0, gatherUV));
+        float4 gPrevDepth = prevDepthTex.GatherRed(s0, gatherUV);
+        prevHadSpec = gPrevDepth < 0.0f; // as outLinearDepth says it below
+        gPrevDepth = abs(gPrevDepth);
         float4 gPrevNormX = prevNormTex.GatherRed(s0, gatherUV);
         float4 gPrevNormY = prevNormTex.GatherGreen(s0, gatherUV);
         uint4  gPrevMeta  = asuint(prevMetaTex.GatherRed(s0, gatherUV));
@@ -589,13 +592,18 @@ void main(uint3 dtid : SV_DispatchThreadID)
 #endif
         float3 tmSpec  = tonemap_fwd(curSpec, tonemapScale);
 
-        if (blendFactor > 0.0f)
+        // A place without specular light writes none (below), so last frame's target has there what an older frame or another
+        // owner of the memory left. Such a tap does not count. Where no tap is one the weights stay as they are, to the bit.
+        float4 specW = select(prevHadSpec, reprojW, 0.0f);
+        float  specWSum = specW.x + specW.y + specW.z + specW.w;
+        if ((blendFactor > 0.0f) & (specWSum > 0.0f))
         {
+            specW *= select(any(specW != reprojW), 1.0f / specWSum, 1.0f);
             Texture2D<float4> prevSpecTex = ResourceDescriptorHeap[min(tab1_128.y, NULL_VIEW_SLOT)];
             float4 gSpecR = prevSpecTex.GatherRed(s1, gatherUV);
             float4 gSpecG = prevSpecTex.GatherGreen(s1, gatherUV);
             float4 gSpecB = prevSpecTex.GatherBlue(s1, gatherUV);
-            float3 prevSpec = weighted_gather_rgb(reprojW, gSpecR, gSpecG, gSpecB) * prevExp;
+            float3 prevSpec = weighted_gather_rgb(specW, gSpecR, gSpecG, gSpecB) * prevExp;
             float3 tmPrevSpec = tonemap_fwd(prevSpec, tonemapScale);
             float specBlend = (blendFactor * specHistFactor) * viewAlign;
 #if defined(JAXE_MOTION_DENOISE) && defined(JAXE_SHADE_DENOISE)

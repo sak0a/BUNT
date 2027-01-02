@@ -540,6 +540,55 @@ fn zero_to_the_power_of_zero_is_one_and_a_zero_vector_stays_zero() {
     assert!(failures.is_empty(), "{}:\n{}", failures.len(), failures.join("\n"));
 }
 
+/// The probes' light over time stores a place's specular light only where the place has some, and says by the sign of the
+/// depth it stores whether it has. What its target holds elsewhere is an older frame's or foreign, so a tap of last frame
+/// that has none must not count, the rest must add up to one, and where all four have some no bit may change.
+#[test]
+fn specular_history_leaves_out_a_tap_that_wrote_none() {
+    let mut failures = Vec::new();
+    for name in ["fast-cs/34fb51b8a0312e82", "tight/34fb51b8a0312e82"] {
+        let src = source(name);
+        let line = |of: &str| src.lines().filter_map(hlsl::assignment).find(|a| a.0 == of && a.1 != "false").map(|a| a.1);
+        let stored = src.lines().find_map(|l| l.trim().strip_prefix("outLinearDepth[pix] = ")?.strip_suffix(".xxxx;").filter(|e| e.contains("hasSpec")));
+        let stored = stored.unwrap();
+        let depth = |has: bool| Env::default().with("hasSpec", Val::B(has)).with("linearZ", Val::F(7.5)).eval(stored);
+        let read = line("prevSpec").unwrap();
+        let (Some(had), Some(weight), Some(sum)) = (line("prevHadSpec"), line("specW"), line("specWSum")) else {
+            failures.push(format!("{name}: every tap counts: {read}"));
+            continue;
+        };
+        let scale = src.lines().find_map(|l| l.trim().strip_prefix("specW *= ")?.strip_suffix(';')).unwrap();
+        let moved = "any(specW != reprojW)";
+        assert!(scale.contains(moved) && read.starts_with("weighted_gather_rgb(specW, "), "{name}: {scale}, {read}");
+        let scale = scale.replace(moved, "moved");
+        for weights in [[0.1f32, 0.2, 0.3, 0.4], [0.7, 0.3, 0.0, 0.0], [0.0, 1.0, 0.0, 0.0], [0.0; 4]] {
+            for mask in 0..16 {
+                let has = |tap: usize| mask >> tap & 1 != 0;
+                let taps: [f32; 4] = std::array::from_fn(|tap| {
+                    let had = Env::default().with("gPrevDepth", depth(has(tap))).eval(had);
+                    Env::default().with("prevHadSpec", had).with("reprojW", Val::F(weights[tap])).eval(weight).float()
+                });
+                let env = ["x", "y", "z", "w"].iter().zip(taps).fold(Env::default(), |env, (n, v)| env.with(&format!("specW.{n}"), Val::F(v)));
+                let sum = env.eval(sum).float();
+                let scale = Env::default().with("specWSum", Val::F(sum)).with("moved", Val::B(taps != weights)).eval(&scale).float();
+                let left = (0..4).filter(|&tap| has(tap) && weights[tap] > 0.0).count();
+                let all = (0..4).all(|tap| has(tap) || weights[tap] == 0.0);
+                let right = if left == 0 {
+                    sum == 0.0 // and then nothing of last frame is taken
+                } else if all {
+                    taps.map(|w| (w * scale).to_bits()) == weights.map(f32::to_bits)
+                } else {
+                    (0..4).all(|tap| has(tap) || taps[tap] == 0.0) && (taps.iter().map(|w| w * scale).sum::<f32>() - 1.0).abs() < 1e-6
+                };
+                if !right {
+                    failures.push(format!("{name}: {weights:?} with light in {mask:04b}: {taps:?} times {scale}"));
+                }
+            }
+        }
+    }
+    assert!(failures.is_empty(), "{}:\n{}", failures.len(), failures.join("\n"));
+}
+
 /// Whether `expr` is `mad(width, y, x)` with both coordinates integers turned into floats.
 fn pixel_index<'a>(expr: &str, of: impl Fn(&str) -> Option<&'a str>) -> bool {
     let Some(args) = expr.strip_prefix("mad(").and_then(|e| e.strip_suffix(')')) else { return false };
