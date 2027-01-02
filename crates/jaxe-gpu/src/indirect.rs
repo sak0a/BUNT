@@ -43,6 +43,7 @@ use windows::core::s;
 use crate::host::{HostList, host};
 
 pub(crate) mod asked;
+pub(crate) mod guard;
 mod whole;
 
 // Written for both compilers `D3DCompile` may be: Microsoft's and, under
