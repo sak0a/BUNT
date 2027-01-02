@@ -127,9 +127,39 @@ pub(crate) use demand::stall_scope;
 /// Streams' memory, to be used again.
 static SPARE: Mutex<Vec<Vec<u64>>> = Mutex::new(Vec::new());
 
-/// Calls made, streams a submission ran itself, and submissions' waits in
-/// microseconds, since the last report.
-static COUNTS: [AtomicU64; 3] = [const { AtomicU64::new(0) }; 3];
+/// [`SPARE`], unless another thread is at it. Nobody waits for it: a thread that makes a list's calls keeps the list
+/// meanwhile, and the title's submitting thread may stand for that list. Without it there is the allocator.
+fn spare() -> Option<std::sync::MutexGuard<'static, Vec<Vec<u64>>>> {
+    use std::sync::TryLockError;
+    match SPARE.try_lock() {
+        Ok(spare) => Some(spare),
+        Err(TryLockError::Poisoned(e)) => Some(e.into_inner()),
+        Err(TryLockError::WouldBlock) => {
+            COUNTS[3].fetch_add(1, Relaxed);
+            None
+        }
+    }
+}
+
+/// Memory for the next words of a stream.
+fn empty_words() -> Vec<u64> {
+    let kept = spare().and_then(|mut spare| spare.pop());
+    kept.unwrap_or_else(|| Vec::with_capacity(CHUNK + 256))
+}
+
+fn keep_words(mut words: Vec<u64>) {
+    words.clear();
+    if let Some(mut spare) = spare()
+        && spare.len() < 1024
+    {
+        spare.push(words);
+    }
+}
+
+/// Calls made, streams a submission ran itself, submissions' waits in
+/// microseconds, and how often [`SPARE`] was another thread's, since the last
+/// report.
+static COUNTS: [AtomicU64; 4] = [const { AtomicU64::new(0) }; 4];
 
 fn lock<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
     m.lock().unwrap_or_else(|e| e.into_inner())
@@ -153,7 +183,7 @@ fn note(this: This, run: Run, fill: impl FnOnce(&mut Vec<u64>)) {
     // SAFETY: the recording thread's own ([`Stream::open`]).
     let open = unsafe { &mut *s.open.get() };
     if open.capacity() == 0 {
-        *open = lock(&SPARE).pop().unwrap_or_else(|| Vec::with_capacity(CHUNK + 256));
+        *open = empty_words();
     }
     append(open, run, fill);
     if full(s, open.len()) {
@@ -231,12 +261,7 @@ fn translate(this: This, s: &Arc<Stream>, background: bool) -> bool {
         let mut words = line.chunks.pop_front().unwrap();
         drop(line);
         make(this, &mut words);
-        words.clear();
-        let mut spare = lock(&SPARE);
-        if spare.len() < 1024 {
-            spare.push(words);
-        }
-        drop(spare);
+        keep_words(words);
         line = lock(&s.line);
     }
     line.running = false;
@@ -337,11 +362,11 @@ pub(crate) fn line(frames: f64) {
         if pairs::mode() != pairs::Mode::Off {
             pairs::report();
         }
-        let [calls, own, us] = std::array::from_fn(|i| COUNTS[i].swap(0, Relaxed) as f64 / frames);
+        let [calls, own, us, busy] = std::array::from_fn(|i| COUNTS[i].swap(0, Relaxed) as f64 / frames);
         profile::report(frames);
         waits::line(frames);
         tracing::info!(
-            "noted lists (JAXE_NOTED_LISTS), a frame: {calls:.0} calls written down and made, {own:.1} streams made by the submitting thread, {:.2} ms in submissions until all were made",
+            "noted lists (JAXE_NOTED_LISTS), a frame: {calls:.0} calls written down and made, {own:.1} streams made by the submitting thread, {:.2} ms in submissions until all were made, {busy:.2} times the spare buffers were another thread's (not waited for)",
             us / 1000.0
         );
     }
@@ -1182,6 +1207,57 @@ mod tests {
         for (slot, method) in NEWER_METHODS {
             assert_ne!(table(true)[slot], method, "slot {slot}");
         }
+    }
+
+    /// Another thread has the spare buffers and keeps them. A list of two pieces is written down and made all the same,
+    /// and the thread that submits it is told. What comes back once they are free is used again.
+    #[test]
+    fn a_list_is_made_while_another_thread_has_the_spare_buffers() {
+        use std::sync::mpsc::{Sender, channel};
+        use std::time::{Duration, Instant};
+        unsafe fn tells(this: This, _: *mut u64) {
+            // SAFETY: the sender the test gives in place of a list.
+            unsafe { &*this.cast::<Sender<()>>() }.send(()).unwrap();
+        }
+        let list = Arc::new(Stream::default());
+        let (tx, rx) = channel::<()>();
+        let held = lock(&SPARE);
+        let worker = std::thread::spawn({
+            let list = list.clone();
+            move || {
+                for _ in 0..2 {
+                    let mut words = empty_words();
+                    append(&mut words, tells, |_| {});
+                    lock(&list.line).chunks.push_back(words);
+                }
+                run_line(std::ptr::from_ref(&tx).cast(), &list)
+            }
+        });
+        let soon = Duration::from_secs(5);
+        let made = (0..2).filter(|_| rx.recv_timeout(soon).is_ok()).count();
+        let until = Instant::now() + soon;
+        let told = loop {
+            let line = lock(&list.line);
+            if !line.running && line.chunks.is_empty() {
+                break true;
+            }
+            if Instant::now() > until {
+                break false;
+            }
+            drop(list.ended.wait_timeout(line, Duration::from_millis(50)).unwrap());
+        };
+        drop(held);
+        assert!(worker.join().unwrap());
+        assert_eq!((made, told), (2, true), "the pieces made, and whether the list was let go, beside the one who has the buffers");
+
+        // (Other tests take and give buffers too, so it may be theirs just then.)
+        let again = (0..100).any(|_| {
+            let mine = Vec::with_capacity(9 * CHUNK);
+            let at = mine.as_ptr();
+            keep_words(mine);
+            std::iter::from_fn(|| lock(&SPARE).pop()).take(1024).any(|words| words.as_ptr() == at)
+        });
+        assert!(again, "a buffer that came back is kept");
     }
 
     /// On the thread that notes them, and only once somebody asks.
