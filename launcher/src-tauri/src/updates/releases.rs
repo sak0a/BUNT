@@ -120,15 +120,6 @@ impl Release {
         }
         let number = number_of(&self.tag_name)?;
         let name = format!("BUNT-v{number}.zip");
-        let name = if self
-            .assets
-            .iter()
-            .any(|a| a.name.eq_ignore_ascii_case(&name))
-        {
-            name
-        } else {
-            format!("jaxe-v{number}.zip")
-        };
         let mut files = self
             .assets
             .iter()
@@ -336,17 +327,17 @@ mod tests {
     fn a_checksum_is_the_one_for_the_file() {
         let (one, two) = ("a".repeat(64), "B".repeat(64));
         let sums = format!(
-            "\u{feff}junk\n{one}  jaxe-v1.0.zip.sig\r\n{one}\n{one} \n{one}x jaxe-v1.0.zip\nü\n{two} *JAXE-v1.0.zip \r\n"
+            "\u{feff}junk\n{one}  BUNT-v1.0.zip.sig\r\n{one}\n{one} \n{one}x BUNT-v1.0.zip\nü\n{two} *bunt-v1.0.zip \r\n"
         );
-        assert_eq!(sum_of(&sums, "jaxe-v1.0.zip"), Some(two));
-        assert_eq!(sum_of(&sums, "jaxe-v1.1.zip"), None);
+        assert_eq!(sum_of(&sums, "BUNT-v1.0.zip"), Some(two));
+        assert_eq!(sum_of(&sums, "BUNT-v1.1.zip"), None);
         assert_eq!(sum_of("", "x"), None);
     }
 
     #[test]
     fn the_list_of_checksums_is_asked_for_beside_the_package_only() {
         let release: Release = serde_json::from_value(json!({ "tag_name": "v1.0", "assets": [
-            { "name": "jaxe-v1.0.zip", "browser_download_url": format!("{GITHUB}releases/download/v1.0/jaxe-v1.0.zip") },
+            { "name": "BUNT-v1.0.zip", "browser_download_url": format!("{GITHUB}releases/download/v1.0/BUNT-v1.0.zip") },
             { "name": "SHA256SUMS.txt", "browser_download_url": "https://example.com/SHA256SUMS.txt" },
         ] }))
         .unwrap();

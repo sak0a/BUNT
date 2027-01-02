@@ -1,4 +1,6 @@
 // Home layouts are local UI preferences. They never change the game's settings, files or profiles.
+import { formerLayout } from "../../former.ts";
+
 export const labels = {
   banner: "home.banner", quality: "quality.title", session: "sec.Last session", everyday: "play.everyday", benchmarks: "play.benchmarks",
   launch: "play.launchTools", setups: "sec.Saved setups", mods: "home.mods", cache: "manage.cache",
@@ -224,7 +226,7 @@ export function loadLayout(preview: boolean): HomeLayout {
   const existing = memory.get(preview);
   if (existing) return existing;
   try {
-    const legacy = preview ? "jaxe.preview.home.v" : "jaxe.home.v";
+    const legacy = formerLayout(preview);
     let raw = localStorage.getItem(key(preview));
     for (let version = 4; version >= 1 && raw === null; version--) raw = localStorage.getItem(legacy + version);
     return parseLayout(raw);

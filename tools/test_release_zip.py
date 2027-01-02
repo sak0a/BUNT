@@ -8,7 +8,8 @@ from unittest.mock import patch
 from zipfile import ZipFile, ZipInfo
 
 import check_release_zip
-from check_release_zip import LICENSED, QUICKSAVE_FILES, ROOT, STAND_INS, bundle_problems, check_release, launcher_pins
+from check_release_zip import LICENSED, QUICKSAVE_FILES, ROOT, bundle_problems, check_release, launcher_pins
+from former_names import ANSWERS, GONE, RETIRED, SCRIPT, STAND_INS
 
 
 STARTERS = {"BUNT.exe": b"MZfixture", **{name: (ROOT / source).read_bytes() for name, source in STAND_INS.items()}}
@@ -98,8 +99,9 @@ class ReleaseZip(unittest.TestCase):
         self.assertEqual(self.check_layout(name=name, tag=tag, version=version), 7)
         with self.assertRaisesRegex(ValueError, "tag"):
             self.check_layout(name=name, tag="v" + version, version=version)
-        with self.assertRaisesRegex(ValueError, "jaxe Launcher.exe"):
-            self.check_layout("bin/jaxe.exe", "jaxe Launcher.exe", name=name, tag=tag, version=version)
+        for retired in RETIRED.values():
+            with self.assertRaisesRegex(ValueError, retired):
+                self.check_layout("bin/jaxe.exe", retired, name=name, tag=tag, version=version)
 
     def test_slashes_extract_nested_files(self):
         self.assertEqual(self.check_layout("bin/jaxe.exe", "docs/café.txt"), 7)
@@ -153,10 +155,10 @@ class ReleaseZip(unittest.TestCase):
                 self.check_layout(starters=[name for name in STARTERS if name != missing])
 
     def test_starters_of_earlier_launchers_are_rejected(self):
-        for starter in ("jaxe Launcher.exe", "JAXE LAUNCHER.EXE", "old/jaxe Launcher.exe", "jaxe-launcher.exe"):
-            with self.subTest(starter), self.assertRaisesRegex(ValueError, "(?i)jaxe.launcher.exe"):
+        for starter in (*RETIRED.values(), *map(str.upper, RETIRED), *(f"old/{name}" for name in RETIRED.values())):
+            with self.subTest(starter), self.assertRaisesRegex(ValueError, "(?i)launcher.exe"):
                 self.check_layout(starters=(*STARTERS, starter))
-        for starter in ("BUNT Classic.cmd", "Jaxe-Irradiance-Limit.cmd"):
+        for starter in sorted(GONE):
             with self.subTest(starter), self.assertRaisesRegex(ValueError, "before BUNT.exe"):
                 self.check_layout("bin/jaxe.exe", starter)
 
@@ -171,9 +173,9 @@ class ReleaseZip(unittest.TestCase):
                 self.check_layout(files={name: STARTERS[name].replace(b"\r\n", b"\n")})
         # An updater of an earlier version finds the release's folder by the only one.
         with self.assertRaisesRegex(ValueError, "more than one"):
-            self.check_layout("bin/jaxe.exe", "docs/Jaxe.ps1")
-        script = STARTERS["jaxe.ps1"]
-        self.assertIn(b"JAXE_LAUNCHER_READY", script)
+            self.check_layout("bin/jaxe.exe", f"docs/{SCRIPT.upper()}")
+        script = STARTERS[SCRIPT]
+        self.assertIn(ANSWERS, script)
         self.assertLess(len(script), 600)
 
     def test_flat_engine_is_rejected(self):

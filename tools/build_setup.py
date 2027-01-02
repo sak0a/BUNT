@@ -7,7 +7,7 @@ import subprocess
 from tempfile import TemporaryDirectory
 from zipfile import ZipFile
 
-from check_release_zip import STAND_INS
+from former_names import STAND_INS
 
 # A damaged one comes back with the Setup of the same version, and nothing in it is the player's.
 PROGRAMS = ("BUNT.exe", "bin/jaxe.exe")

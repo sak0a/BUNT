@@ -9,7 +9,7 @@ from urllib.request import urlopen
 from zipfile import ZIP_DEFLATED, ZipFile
 
 from build_windows import REPO, from_source
-from check_release_zip import GONE, STAND_INS
+from former_names import GONE, SCRIPT, STAND_INS
 
 VERSION = re.compile(r"[0-9]{4}\.[0-9]{1,2}\.[0-9]{1,2}\.[0-9]{1,3}")
 
@@ -52,7 +52,7 @@ def changed(old, new, root, program, version):
     replace |= {name: root / path for name, path in STAND_INS.items()}
     with ZipFile(old) as base, ZipFile(new, "w", ZIP_DEFLATED, compresslevel=1) as out:
         names = set(base.namelist())
-        if missing := {"BUNT.exe", "jaxe.ps1", "version.txt"} - names:
+        if missing := {"BUNT.exe", SCRIPT, "version.txt"} - names:
             raise ValueError(f"{old} is no package of BUNT, it lacks {', '.join(sorted(missing))}")
         for entry in base.infolist():
             if entry.filename not in replace and entry.filename != "version.txt" and entry.filename.lower() not in GONE:

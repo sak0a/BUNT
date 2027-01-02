@@ -54,10 +54,10 @@ fn asset(name: &str, url: &str) -> Value {
 }
 
 fn release_at(server: &str, tag: &str, number: &str) -> Value {
-    let name = format!("jaxe-v{number}.zip");
+    let name = format!("BUNT-v{number}.zip");
     json!({
         "tag_name": tag,
-        "name": format!("jaxe {tag}"),
+        "name": format!("BUNT {tag}"),
         "body": "## Fixed\r\n- One\n\n- Two\r\n",
         "published_at": "2026-12-20T11:00:00Z",
         "draft": false,
@@ -110,7 +110,7 @@ fn releases() -> Vec<Value> {
         release_at(BACKUP, "v2027.1.1", "2027.1.1"),
         // Known by its tag alone.
         json!({ "tag_name": "v2027.2", "assets": [
-            { "name": "jaxe-v2027.2.zip", "browser_download_url": format!("{GITHUB}/v2027.2/jaxe-v2027.2.zip") },
+            { "name": "BUNT-v2027.2.zip", "browser_download_url": format!("{GITHUB}/v2027.2/BUNT-v2027.2.zip") },
         ] }),
         // Twice in the list.
         good(),
@@ -135,14 +135,14 @@ fn releases() -> Vec<Value> {
             "v2026.12.24.1",
             "2026.12.24.1",
         ),
-        package("name", json!("JAXE-v2026.12.24.1.zip")),
+        package("name", json!("bunt-v2026.12.24.1.zip")),
         package(
             "browser_download_url",
-            json!(format!("{GITHUB}/v1/jaxe-v2026.12.24.1.zip")),
+            json!(format!("{GITHUB}/v1/BUNT-v2026.12.24.1.zip")),
         ),
         package(
             "browser_download_url",
-            json!(format!("{GITHUB}/v2026.12.24.1/jaxe-v2026.12.24.1.zip?x")),
+            json!(format!("{GITHUB}/v2026.12.24.1/BUNT-v2026.12.24.1.zip?x")),
         ),
         package("size", json!(0)),
         package("size", Value::Null),

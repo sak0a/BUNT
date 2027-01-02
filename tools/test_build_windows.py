@@ -14,7 +14,8 @@ from zipfile import ZipFile
 import build_windows as build
 import bunt_release as release
 import third_party_licenses as licenses
-from check_release_zip import GONE, LICENSED, STAND_INS
+from check_release_zip import LICENSED
+from former_names import GONE, RETIRED, STAND_INS
 
 # Every folder apps/jaxe/build.rs wrote on Linux with DXC 1.10 at upstream 4db77fe9, the two of the ray
 # check (JAXE_RAY_SOUND) and by-hand (JAXE_BY_HAND_SHADERS), KEY as in shader_id().
@@ -266,7 +267,7 @@ class WindowsPackage(unittest.TestCase):
             self.package()
 
     def test_package_takes_the_watcher_and_patch_of_this_checkout_and_no_upstream_starter(self):
-        starters = {"jaxe-launcher.exe", "Jaxe-Classic-Launcher.cmd", "Jaxe-Irradiance-Limit.cmd", "BUNT Classic.cmd"}
+        starters = {*RETIRED.values(), *GONE}
         with ZipFile(self.runtime, "a") as base:
             for name in (*build.FROM_SOURCE, *starters):
                 base.writestr(name, b"old")

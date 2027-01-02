@@ -308,7 +308,7 @@ mod tests {
 
     #[test]
     fn a_release_is_unpacked_with_its_times_and_put_in_place() {
-        for folder in ["", "jaxe-v2.0.0/"] {
+        for folder in ["", "BUNT-v2.0.0/"] {
             let test = testing::ctx("install-ok");
             let zip = zip_of(&test, folder, &LAUNCHER);
             put_it(&test, &zip, &Script::default(), &|| Ok(())).unwrap();
@@ -422,15 +422,15 @@ mod tests {
     fn a_download_is_checked_against_the_digest_or_the_releases_list_and_never_unchecked() {
         const SHA: &str = "27042f4e6eca7d0b2a7ee4026df2ecfa51d3339e6d122aa099118ecd8563bad9";
         const SUMS: &str =
-            "27042f4e6eca7d0b2a7ee4026df2ecfa51d3339e6d122aa099118ecd8563bad9  jaxe-v2.0.0.zip\n";
+            "27042f4e6eca7d0b2a7ee4026df2ecfa51d3339e6d122aa099118ecd8563bad9  BUNT-v2.0.0.zip\n";
         let test = testing::ctx("install-download");
-        let to = test.dir().join("jaxe-v2.0.0.zip");
+        let to = test.dir().join("BUNT-v2.0.0.zip");
         let get = |body: &'static str, size: u64, digest: &str, sums: Option<&'static str>| {
-            let mut answers = vec![("jaxe-v2.0.0.zip", body)];
+            let mut answers = vec![("BUNT-v2.0.0.zip", body)];
             answers.extend(sums.map(|sums| ("SHA256SUMS.txt", sums)));
             let mut assets = vec![serde_json::json!({
-                "name": "jaxe-v2.0.0.zip",
-                "browser_download_url": format!("{}jaxe-v2.0.0.zip", server(answers)),
+                "name": "BUNT-v2.0.0.zip",
+                "browser_download_url": format!("{}BUNT-v2.0.0.zip", server(answers)),
                 "size": size,
                 "digest": digest,
             })];
@@ -450,7 +450,7 @@ mod tests {
         get("right", 5, &digest, None).unwrap();
         get("right", 5, "", Some(SUMS)).unwrap();
         let wrong =
-            "Package download failed. jaxe-v2.0.0.zip was downloaded but is not the expected file.";
+            "Package download failed. BUNT-v2.0.0.zip was downloaded but is not the expected file.";
         assert_eq!(get("wrong", 5, &digest, Some(SUMS)).unwrap_err(), wrong);
         assert_eq!(get("wrong", 5, "", Some(SUMS)).unwrap_err(), wrong);
         // The server sends more than GitHub said.

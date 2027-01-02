@@ -1,3 +1,4 @@
+import { formerLayout } from "../src/former.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import "./dom.mjs";
@@ -175,21 +176,21 @@ test("sharing one layout preserves field choices and rejects unrelated data, inv
 test("the library reads the first preview's Custom slot and a later save in the old app cannot overwrite named layouts", async () => {
   const storage = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
   const old = { preset: "custom", custom: [makeTile("hardware")] };
-  const values = new Map([["jaxe.preview.home.v1", stored(old)]]);
+  const values = new Map([[formerLayout(true) + "1", stored(old)]]);
   const local = { getItem: (key) => values.get(key) ?? null, setItem: (key, value) => values.set(key, value) };
   Object.defineProperty(globalThis, "localStorage", { configurable: true, value: local });
   try {
     const preview = await import("../src/areas/play/layout.ts?preview");
     assert.deepEqual(preview.loadLayout(true), old);
     const saved = saveNamed(old, "Session", starter("tester"));
-    values.set("jaxe.preview.home.v2", JSON.stringify({ version: 2, ...saved }));
+    values.set(formerLayout(true) + "2", JSON.stringify({ version: 2, ...saved }));
     assert.deepEqual(preview.loadLayout(true), saved);
     assert.equal(preview.saveLayout(true, saved), true);
     assert.ok(values.has("bunt.preview.home.v4"));
-    assert.ok(!values.has("jaxe.preview.home.v4"));
-    values.set("jaxe.preview.home.v2", JSON.stringify({ version: 2, ...defaults() }));
-    assert.equal(values.get("jaxe.preview.home.v1"), stored(old));
-    values.set("jaxe.preview.home.v1", stored(defaults()));
+    assert.ok(!values.has(formerLayout(true) + "4"));
+    values.set(formerLayout(true) + "2", JSON.stringify({ version: 2, ...defaults() }));
+    assert.equal(values.get(formerLayout(true) + "1"), stored(old));
+    values.set(formerLayout(true) + "1", stored(defaults()));
     const reopened = await import("../src/areas/play/layout.ts?reopened");
     assert.deepEqual(reopened.loadLayout(true), saved);
     assert.deepEqual(reopened.loadLayout(false), defaults());

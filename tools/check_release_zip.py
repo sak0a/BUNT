@@ -8,6 +8,8 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from zipfile import BadZipFile, ZipFile
 
+from former_names import GONE, RETIRED, SCRIPT, STAND_INS
+
 
 QUICKSAVE_FILES = (
     "build.ps1", "quicksave.patch", "README.md", "source/LICENSE", "source/README.md",
@@ -35,13 +37,7 @@ BROUGHT = (
 )
 
 
-# Updates from a BUNT that had the Classic launcher need these two in the ZIP. BUNT.exe takes them away again and Setup
-# leaves them out. launcher/src-tauri/src/updates/former.rs has the whole story, and compares them byte for byte.
 ROOT = Path(__file__).resolve().parents[1]
-STAND_INS = {"jaxe.ps1": "release/former/launcher.ps1", "jaxe Launcher.cmd": "release/former/launcher.cmd"}
-
-# Starters of the PowerShell launcher, which earlier versions had beside BUNT.exe.
-GONE = {"bunt classic.cmd", "jaxe-irradiance-limit.cmd", "jaxe-classic-launcher.cmd"}
 
 
 def launcher_pins(root=ROOT):
@@ -102,10 +98,9 @@ def check_release(path, *, tag=None, root=ROOT):
             if (not name or ":" in name or "\0" in name
                     or any(part in ("", ".", "..") for part in name.removesuffix("/").split("/"))):
                 raise ValueError(f"invalid archive path {name!r}")
-        if any(Path(name).name.rstrip(" .").casefold() == "jaxe launcher.exe" for name in names):
-            raise ValueError("remove the retired jaxe Launcher.exe from the Windows package")
-        if any(Path(name).name.rstrip(" .").casefold() == "jaxe-launcher.exe" for name in names):
-            raise ValueError("remove the old jaxe-launcher.exe from the BUNT package")
+        for name in names:
+            if retired := RETIRED.get(Path(name).name.rstrip(" .").casefold()):
+                raise ValueError(f"remove the retired {retired} from the Windows package")
         guides = {"readme.md", "amd-lighting.md", "memorymanagement.md", "rx6000.md"}
         for name in names:
             if name.casefold() in guides:
@@ -131,8 +126,8 @@ def check_release(path, *, tag=None, root=ROOT):
             if (root / name).read_bytes() != (source / text).read_bytes():
                 raise ValueError(f"{name} is not {text}, which opens BUNT.exe")
         # The updaters of earlier versions take the folder of the only one.
-        if sum(Path(name).name.casefold() == "jaxe.ps1" for name in names) != 1:
-            raise ValueError("more than one jaxe.ps1")
+        if sum(Path(name).name.casefold() == SCRIPT for name in names) != 1:
+            raise ValueError(f"more than one {SCRIPT}")
         if gone := sorted(name for name in names if name.casefold() in GONE):
             raise ValueError(f"remove {gone[0]}, a starter of the launcher before BUNT.exe")
         if problems := bundle_problems(launcher_pins(source), lambda name: (

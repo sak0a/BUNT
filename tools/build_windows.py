@@ -13,7 +13,8 @@ from urllib.error import HTTPError
 from urllib.request import urlopen
 from zipfile import BadZipFile, ZIP_DEFLATED, ZipFile
 
-from check_release_zip import GONE, STAND_INS, bundle_problems, check_release, launcher_pins
+from check_release_zip import bundle_problems, check_release, launcher_pins
+from former_names import GONE, RETIRED, STAND_INS
 from build_setup import make_setup
 
 
@@ -44,7 +45,7 @@ LICENSES = {
     "licenses/fluxer-logo/LICENSE.txt": "launcher/src/icons/FLUXER.txt",
 }
 # Starters of an upstream package. BUNT.exe replaces them.
-UPSTREAM_ONLY = {"jaxe-launcher.exe", *GONE}
+UPSTREAM_ONLY = {*RETIRED, *GONE}
 
 RX = "jaxe-rx6000-engine-3.zip"
 # Paired release assets. Keep the matching multiplayer source patch with its DLLs.

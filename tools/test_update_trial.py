@@ -6,7 +6,7 @@ import unittest
 from zipfile import ZipFile
 
 from build_windows import ROOT, from_source
-from check_release_zip import STAND_INS
+from former_names import SCRIPT, STAND_INS
 from update_trial_package import VERSION, changed
 
 
@@ -17,7 +17,7 @@ class Packages(unittest.TestCase):
             old, new = folder / "BUNT-v1.zip", folder / "BUNT-v2.zip"
             source = sorted(from_source(ROOT))
             with ZipFile(old, "w") as package:
-                for name in ("BUNT.exe", "jaxe.ps1", "BUNT Classic.cmd", "version.txt", "bin/jaxe.exe", "bin/shader-replace/a.dxil", source[0]):
+                for name in ("BUNT.exe", SCRIPT, "BUNT Classic.cmd", "version.txt", "bin/jaxe.exe", "bin/shader-replace/a.dxil", source[0]):
                     package.writestr(name, "released")
             program = folder / "program"
             program.write_text("new program")
@@ -40,7 +40,7 @@ class Packages(unittest.TestCase):
             old = Path(folder) / "a.zip"
             with ZipFile(old, "w") as package:
                 package.writestr("BUNT.exe", "x")
-            with self.assertRaisesRegex(ValueError, "jaxe.ps1, version.txt"):
+            with self.assertRaisesRegex(ValueError, f"{SCRIPT}, version.txt"):
                 changed(old, Path(folder) / "b.zip", ROOT, old, "1")
 
     def test_a_version_is_a_version(self):
