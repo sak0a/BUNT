@@ -31,6 +31,7 @@ mod guards;
 mod hooks;
 pub mod long_noise;
 mod near_detail;
+mod phone_exposure;
 pub mod picture;
 pub mod prepare;
 pub mod ps5_rumble;
