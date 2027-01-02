@@ -425,7 +425,7 @@
 
 /* The rows go by under it. */
 .part-bar.card {
-  background: color-mix(in srgb, var(--bg) 78%, transparent);
+  background: color-mix(in srgb, var(--bg) 94%, transparent);
   backdrop-filter: blur(22px);
 }
 

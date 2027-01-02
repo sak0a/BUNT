@@ -153,7 +153,7 @@ BUNT now / BUNT 2026.12.31.3 / Jaxe:
 
 | Try this | Where to start |
 | --- | --- |
-| **Tune the game for your PC** | Pick a [quality level](#quality-levels): High is at least the picture of the Xbox Series X. Adjust [field of view, ultrawide output, HDR and ray-traced shadows](#launcher-settings). |
+| **Tune the game for your PC** | Pick a [quality level](#quality-levels): High has each of its settings at least where the Xbox Series X has it. Adjust [field of view, ultrawide output, HDR and ray-traced shadows](#launcher-settings). |
 | **Choose how frames are rendered** | Use FSR or XeSS upscaling, combine frame generation with frame warp or try [neural rendering](#neural-rendering) on supported hardware. |
 | **Switch from driving to screenshots** | Name up to three [picture presets](#in-game-settings), load one with your controller and press **Print Screen** for a full-resolution PNG. |
 | **Benchmark a road you know** | [Bookmark a scene](#benchmark-a-favorite-spot) and send the next automated run through that area. Keep a local history of routes, results, playtime and unlocks. |
@@ -274,7 +274,7 @@ Use **Controls → Export Bindings** to create a portable `.ini` file. With the 
 |---|---|
 | **Auto** | The default: BUNT picks for your PC, and says which level that comes closest to |
 | **Low**, **Medium** | Cards with little memory, and cards with about 8 GB |
-| **High** | In every setting at least the picture of the Xbox Series X |
+| **High** | Each setting of the level at least where the Xbox Series X has it. Texture sharpness, motion blur, depth of field and heat haze are no part of a level: by default textures are one step softer than on the console, and the three effects are off |
 | **Ultra** | Every setting as high as it makes the picture better. Two stay lower on purpose, and the launcher says why |
 
 A level sets textures, distances, shadows, reflections, ray tracing and effects. It never changes resolution, upscaler, frame rate or frame generation. The bars under the levels show how far each setting goes, and below them stands what is lower than its maximum. Change a setting yourself and the level becomes **Custom**. **Back to High** takes your changes back. A small console marks the value the Xbox Series X uses.
