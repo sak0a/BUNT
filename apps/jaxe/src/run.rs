@@ -420,6 +420,7 @@ pub fn run(
         unsafe { Arc::new(image).spawn_main(dlls, jaxe_hle::modules::placement::title_thread)? };
     let result = main.join();
     jaxe_gpu::session::finish();
+    jaxe_loader::say_pools();
     let code = result.map_err(|_| anyhow::anyhow!("title main thread panicked"))??;
     println!("title exited with {code}");
     Ok(())

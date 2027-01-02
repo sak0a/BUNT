@@ -23,6 +23,7 @@ mod leg_ik;
 mod missing_parts;
 mod object_list;
 mod phase_ring;
+mod pools;
 mod queue_turns;
 mod record_set;
 mod script_list;
@@ -132,7 +133,7 @@ struct Guard {
     install: unsafe fn(Image) -> Result<(), String>,
 }
 
-const GUARDS: [Guard; 17] = [
+const GUARDS: [Guard; 18] = [
     Guard {
         switch: frame_pools::SWITCH,
         does: "a thread that asks a frame pool for memory before it is set up waits for it",
@@ -217,6 +218,11 @@ const GUARDS: [Guard; 17] = [
         switch: wheel_contacts::SWITCH,
         does: "what a vehicle's wheels touch is let go of once",
         install: wheel_contacts::install,
+    },
+    Guard {
+        switch: pools::counts::SWITCH,
+        does: "the log says how full the title's pools are",
+        install: pools::counts::install,
     },
 ];
 
@@ -352,6 +358,8 @@ pub(crate) unsafe fn answered(info: *mut EXCEPTION_POINTERS) -> bool {
     answered
 }
 
+pub(crate) use pools::counts::at_a_crash as pools_at_a_crash;
+pub use pools::counts::say as say_pools;
 pub(crate) use script_reads::answered_before;
 
 /// Whether the thread is at the title's `int3` at `stop`. Windows reports the
