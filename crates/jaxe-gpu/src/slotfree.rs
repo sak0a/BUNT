@@ -417,16 +417,16 @@ static DRY_SAID: AtomicBool = AtomicBool::new(false);
 /// The last submission that had finished, plus one, as a wait for the empty
 /// pool ended in vain ([`refill`]).
 static IN_VAIN: AtomicU64 = AtomicU64::new(0);
-/// Diagnostics: the slots in [`QUEUE`], by their record's address, for
-/// [`nulled`].
+/// The slots in [`QUEUE`], by their record's address ([`waits`]).
 static WAITING: Mutex<Option<std::collections::HashSet<u64>>> = Mutex::new(None);
 
-/// Diagnostics: whether the slot at `slot` (its record's address) waits
-/// here for its push.
+/// Whether freed slots wait here at all: the detours are placed.
 pub(crate) fn active() -> bool {
     PUSH.load(Relaxed) != 0
 }
 
+/// Whether the slot at `slot` (its record's address) waits here for its
+/// push. Until then its host slot is not made again.
 pub(crate) fn waits(slot: u64) -> bool {
     WAITING
         .lock()
@@ -449,13 +449,11 @@ pub fn defer(slot: u64) {
     // (`crate::descriptor::writing`).
     {
         let _writing = crate::descriptor::writing(slot);
-        if cfg!(feature = "diagnostics") || jaxe_shader::emit::host_is_amd_vendor() {
-            WAITING
-                .lock()
-                .unwrap_or_else(|e| e.into_inner())
-                .get_or_insert_with(Default::default)
-                .insert(slot);
-        }
+        WAITING
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .get_or_insert_with(Default::default)
+            .insert(slot);
         // SAFETY: the slot's record, which the title gave up with this call
         // and which no thread writes until the pool hands the slot out
         // again; the push writes this word.

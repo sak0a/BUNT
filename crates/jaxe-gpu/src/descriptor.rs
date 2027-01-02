@@ -412,12 +412,14 @@ pub fn view_slot_freeing(handle: u64) {
 /// names no view from there on ([`view`]), and this is the only word of
 /// it: what keeps, from pass to pass, what a slot
 /// holding a buffer view reads (`crate::draw`'s pass over the buffer views
-/// shaders pick by index) is told the slot changed.
+/// shaders pick by index) is told the slot changed. But not while the slot is
+/// held back: lists that run, or are written and not yet sent, still pick it,
+/// and it keeps what it shows for them until [`view_slot_returning`].
 pub fn view_slot_freed(handle: u64) {
     if let Some((heap, index)) = shader_slot(handle)
         && let Some(Some(host)) = heap.host.get()
     {
-        if !(jaxe_shader::emit::host_is_amd_vendor() && crate::slotfree::active()) {
+        if !crate::slotfree::active() {
             host.buffer_slot_freed(index);
         }
     }
@@ -439,10 +441,9 @@ pub(crate) fn view_slot_returning(handle: u64) {
     }
     if let Some((heap, index)) = shader_slot(handle)
         && let Some(Some(host)) = heap.host.get()
-        && (jaxe_shader::emit::host_is_amd_vendor() || host.keeps(index))
     {
-        // The published host is already known here. AMD always drains the
-        // slot, including empty slots without a retained resource.
+        // The published host is already known here. Also a slot without a
+        // retained resource: a buffer view in it leaves the sets with it.
         host.mirror_by(index, handle, host::By::Drain);
     }
 }
@@ -2591,6 +2592,66 @@ mod tests {
             // the submissions.
             let walked = crate::texevents::WALKED.load(Relaxed);
             assert!(walked <= u64::from(N), "{walked} looks at {N} slots in {frames} frames");
+        }
+    }
+
+    /// A buffer that shaders pick by its slot's number goes while lists that pick it run. Whatever looks at
+    /// the slot meanwhile leaves it, on a card of any maker. The pass over such slots hears of it as it is
+    /// given back, also of one that no draw has had made.
+    #[test]
+    fn a_freed_slot_keeps_its_buffer_while_lists_run() {
+        use super::host::By;
+        use crate::heaps::stand_in::{buffer, holders};
+        for amd in ["0", "1"] {
+            if crate::host::test_card::apart_with(&[("SLOT_TEST_AMD", amd)]) {
+                continue;
+            }
+            jaxe_shader::emit::set_host_amd(std::env::var("SLOT_TEST_AMD").unwrap() == "1");
+            crate::slotfree::placed(to_the_pool as *const () as usize);
+            let heap = super::test_view_heaps_in_one_place(2)();
+            let host = heap.host.get().unwrap().as_ref().unwrap();
+            let slots = [0, 1].map(|i| heap.handle(i).unwrap());
+            let changes = || {
+                let mut slots = host.buffer_changes();
+                slots.sort_unstable();
+                slots
+            };
+            for (i, &slot) in slots.iter().enumerate() {
+                let (mut resource, mut desc) = ([0; 14], [0; 16]);
+                (resource[0], resource[4]) = (1, 1 << 16);
+                (desc[1], desc[6], desc[7], desc[10]) = (1, 8, 16, (i as u32 + 1) << 16);
+                assert!(super::write_record(slot, super::View::Placed(false, resource, desc)));
+                host.mirror_by(i as u32, slot, By::Write);
+            }
+            assert_eq!(changes(), [0, 1]);
+            // A draw's pass has made the first.
+            let vertices = buffer();
+            let [_, k, generation] = super::read_record::<3>(slots[0]);
+            let key = u64::from(generation) << 32 | u64::from(k);
+            host.made_for_test(0, key, &vertices);
+            let shown = (key, Some(vertices.clone()));
+
+            slots.iter().for_each(|&slot| free_slot(slot));
+            assert!(!host.has_buffer_changes(), "what the pass has of them stays as well");
+            // The next draws' pass: what was named, and the slot whose memory the title let go as well.
+            let pass = || {
+                for i in changes().into_iter().chain([0]) {
+                    assert!(host.mirror_by(i, slots[i as usize], By::HeapPass).is_none());
+                }
+            };
+            pass();
+            assert_eq!((host.shown_for_test(0), host.buffer_slots()), (shown.clone(), vec![0, 1]));
+            crate::frame::pass_for_test(3);
+            let running = crate::host::test_started();
+            assert_eq!(submission(), 0);
+            pass();
+            assert!(host.shown_for_test(0) == shown, "a list that picks it runs");
+            drop(shown);
+            crate::host::test_finished(running);
+            assert_eq!(submission(), 2);
+            assert_eq!((host.shown_for_test(0), holders(&vertices)), ((0, None), 1));
+            assert_eq!((changes(), host.buffer_slots()), (vec![0, 1], vec![]));
+            return;
         }
     }
 
