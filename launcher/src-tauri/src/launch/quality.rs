@@ -46,7 +46,7 @@ fn is_own(s: &Settings, row: &QualityRow) -> bool {
 
 /// `Get-LevelText`: the level in words, with the number of the player's own rows: `Custom (High, 2 own rows)`.
 pub fn level_text(s: &Settings) -> String {
-    if console_match::is_on(s) {
+    if console_match::is_whole(s) {
         return console_match::NAME.to_owned();
     }
     let table = &schema().quality;

@@ -3,7 +3,7 @@ param([string]$Launcher = "$PSScriptRoot\..\release\jaxe.ps1")
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Windows.Forms
 $ast = [Management.Automation.Language.Parser]::ParseFile((Resolve-Path $Launcher).Path, [ref]$null, [ref]$null)
-$functions = 'Set-LearnedFsrScale','Get-HardwareSupport','Get-LevelPick','Test-OwnRow','Get-ConsoleMatch','Get-MatchGaps','Get-LevelText','Get-Launch','Set-ReflectionSettings','Get-UserSwitches','Get-ExposureChoice','Get-ExactChoice','Load-Settings','Save-Settings','Set-GameSettings',
+$functions = 'Set-LearnedFsrScale','Get-HardwareSupport','Get-LevelPick','Test-OwnRow','Get-ConsoleMatch','Get-MatchGaps','Test-MatchOn','Get-MatchText','Get-SetupBefore','Get-ProfileSlots','Get-LevelText','Get-Launch','Set-ReflectionSettings','Get-UserSwitches','Get-ExposureChoice','Get-ExactChoice','Load-Settings','Save-Settings','Set-GameSettings',
     'Sync-FromGameNow','Sync-FromRestart','Get-LinkedFrameGen','Set-UploadPolicy','Set-RadeonLighting','Resolve-AmdNrQuick','Get-Profile','Get-ProfileDisplay',
     'Get-Series','Get-SeriesProfile','Remove-Star','Get-GameResolution','Get-GameUltrawide','Get-GameQuality',
     'Get-GameDisplay','Get-GameFsrVersion','Set-FrameGenKey','Get-ThemeHex','Set-StreamPolicy','Set-LensEffects',

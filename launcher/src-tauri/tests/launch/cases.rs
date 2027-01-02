@@ -44,6 +44,8 @@ pub struct Case {
     pub settings: Vec<(String, String)>,
     /// Also the text of the preview.
     pub preview: bool,
+    /// The player's own settings wait for their return from *Console match*.
+    pub saved: bool,
 }
 
 impl Default for Case {
@@ -61,6 +63,7 @@ impl Default for Case {
             options: Options::default(),
             settings: vec![],
             preview: false,
+            saved: false,
         }
     }
 }
@@ -107,6 +110,7 @@ impl Case {
             "menus": self.menus.map(|m| [m.vise, m.kerosene]),
             "screen": [self.screen.width, self.screen.height],
             "hdr": self.hdr,
+            "saved": self.saved,
             "rustLog": self.rust_log,
             "options": options,
             "settings": self.settings,
@@ -322,6 +326,26 @@ fn console_match(cases: &mut Vec<Case>, pcs: &[Hardware]) {
             ("Extra", "JAXE_VRS=1"),
         ] {
             cases.push(case.clone().with(&[other]));
+            // It is on all the same, and a change is all that differs. The same in a start, and in no benchmark.
+            let changed = case.clone().with(&[
+                other,
+                ("ShadowDistance", "low"),
+                ("D_grass_lod", "1.5"),
+                ("D_volumetrics_quality", "high"),
+            ]);
+            let changed = Case {
+                saved: true,
+                ..changed
+            };
+            cases.push(changed.clone());
+            cases.push(Case {
+                run: Run::Play,
+                ..changed.clone().with(&[("Quality", "Auto")])
+            });
+            cases.push(Case {
+                run: Run::Bench { custom: true },
+                ..changed
+            });
         }
     }
 }

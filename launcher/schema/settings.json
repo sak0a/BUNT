@@ -1837,6 +1837,8 @@
     ["D_lens_flare_intensity", "Profile"],
     ["D_full_size_glass", "off"],
     ["D_screen_lighting", "off"],
+    ["WeatherFix", "On"],
+    ["RainFix", "On"],
     ["CameraFov", "Default"],
     ["FirstPerson", "Off"],
     ["CrowdDensity", "100%"],

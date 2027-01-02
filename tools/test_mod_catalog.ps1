@@ -10,7 +10,7 @@ $script:answer = 'Yes'
 function Show-Msg($text) { $script:notice = $text; $script:answer }
 function Show-Toast($text) { $script:notice = $text }
 function TL($key, $en) { $en }
-function Get-MatchGaps { 'one' } # Console match is off.
+function Test-MatchOn { $false }
 . "$PSScriptRoot\..\release\launcher\mod-catalog.ps1"
 function Invoke-Background([scriptblock]$work, [object[]]$workArgs, [int]$limitS) {
     if ($work -eq $AddonCheck -and !$Real) { $script:checks++; return $script:release }

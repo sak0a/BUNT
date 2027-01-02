@@ -528,7 +528,7 @@ if ($errors) { throw $errors[0] }
 foreach ($node in $ast.EndBlock.Statements) {
     if (($node -is [Management.Automation.Language.FunctionDefinitionAst] -and
         $node.Name -in 'Get-Profile','Get-Series','Get-SeriesProfile','Get-ProfileDisplay','Reset-AutoSettings',
-            'Set-LearnedFsrScale','Get-LevelPick','Test-OwnRow','Get-ConsoleMatch','Get-MatchGaps','Get-LevelText','Get-Launch','Get-LinkedFrameGen','Get-HardwareSupport','Get-CpuWorkerPlan','Set-UploadPolicy','Get-GameResolution','Get-GameUltrawide',
+            'Set-LearnedFsrScale','Get-LevelPick','Test-OwnRow','Get-ConsoleMatch','Get-MatchGaps','Test-MatchOn','Get-MatchText','Get-SetupBefore','Get-ProfileSlots','Get-LevelText','Get-Launch','Get-LinkedFrameGen','Get-HardwareSupport','Get-CpuWorkerPlan','Set-UploadPolicy','Get-GameResolution','Get-GameUltrawide',
             'Get-GameQuality','Get-GameDisplay','Get-GameFsrVersion','Set-FrameGenKey','Set-StreamPolicy',
             'Set-LensEffects','Set-ReflectionSettings','Resolve-AmdNrQuick','Get-ThemeHex','Remove-Star',
             'Get-UserSwitches','Get-ExposureChoice','Get-ExactChoice','Load-Settings','Save-Settings','Get-RamNotice','Get-Hardware','Get-GpuGeneration',

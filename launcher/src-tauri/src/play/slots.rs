@@ -1,6 +1,6 @@
 //! *Saved setups*: five slots in `profiles.json` beside `jaxe.ini`, which both launchers read and write.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::{fs, io};
 
 use chrono::{Local, NaiveDateTime};
@@ -23,6 +23,7 @@ use crate::text;
 use crate::text::Text;
 use crate::ui::Kind;
 
+const FILE: &str = "profiles.json";
 pub(super) const SLOTS: u8 = 5;
 /// The longest name in UTF-16 units, as the PowerShell launcher's text box counts.
 const LONGEST_NAME: usize = 64;
@@ -53,7 +54,7 @@ pub fn number(slot: u8) -> Result<u8, Refusal> {
 }
 
 fn file(ctx: &Ctx) -> PathBuf {
-    ctx.install.root.join("profiles.json")
+    ctx.install.root.join(FILE)
 }
 
 pub(super) fn invalid() -> Text {
@@ -62,7 +63,11 @@ pub(super) fn invalid() -> Text {
 
 /// `Get-ProfileSlots`. Nothing is written over a file that is not understood.
 pub(super) fn read(ctx: &Ctx) -> Result<Map<String, Value>, Text> {
-    let bytes = match fs::read(file(ctx)) {
+    read_in(&ctx.install.root)
+}
+
+pub(super) fn read_in(root: &Path) -> Result<Map<String, Value>, Text> {
+    let bytes = match fs::read(root.join(FILE)) {
         Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(Map::new()),
         bytes => bytes.map_err(|e| text!("app.fileError", &e))?,
     };

@@ -9,7 +9,8 @@ For benchmarks and for comparing builds. It sets the game as the Xbox Series X h
 3. Press F10 in the game and set back what you changed there and the launcher does not have. The text in step 5 names it.
 4. Start the game, let it prepare its shaders, and measure.
 5. Press **Copy test info** and paste it beside the result. Only results with `Console match: yes` at the same resolution compare.
-6. **Back to my settings** brings back all of your settings, with mods and Advanced switches. It works after a restart, after an update and from either launcher.
+6. Change one setting if that is what you test. It stays on, nothing else changes with it, and the text names the change.
+7. **Back to my settings** brings back all of your settings, with mods and Advanced switches. It works after a restart, after an update and from either launcher.
 
 ## What it sets
 
@@ -28,16 +29,16 @@ The console's values come from the table of [activity.wtf](https://activity.wtf/
 
 These stay as BUNT has them. They are the same for everyone with the same graphics card and version, apart from those marked.
 
-- **Fixes:** dynamic weather and rain, the guards against crashes of the graphics driver, and textures of roads that are read as with the softer setting.
+- **Fixes:** dynamic weather and rain, which Console match turns on, the guards against crashes of the graphics driver, and textures of roads that are read as with the softer setting.
 - **Memory.** *Depends on the PC:* with little free video memory BUNT lowers textures for a while. Cards with 8 GB and less also get smaller pools for textures, and those with less than 8 GB can lose detail often.
 - **Shaders:** BUNT replaces some of the game's shaders with faster ones that are made to give the same picture. On an RX 9000 rays end after 4,095 steps, so a very long one can miss.
 - **Textures** are always the full ones. Full-size reflections and sharpening after the upscaler are off. For these three the table has no value.
 - **Limits** for the menu, loading and the background stay, 60 and 30 FPS by default. They do not count in play.
 - **HDR, the window and the FPS display** stay as you have them.
 - **RX 6000:** under load BUNT draws some surfaces at half the resolution. Console match turns that off (`JAXE_VRS=0`).
-- **Older cards:** the choices of *Older graphics cards* and the *Generic GPU profile* stay as they are.
+- **Of this PC:** *Older graphics cards*, *Generic GPU profile*, *Hardware support*, HDR and the window stay as they are. Where one is not as BUNT comes, Copy test info names it under "Also set".
 - **Start Benchmark Preset** is a test of its own with fixed settings, and turns depth of field off for its camera. Compare its results only with each other.
 
 ## Copy test info
 
-English text with the version, the commit when the package names it, the first digits of the engine's SHA-256, graphics card, driver, processor, memory, resolution, screen and console. The last line is `Console match: yes`, or `no` with each setting that differs, such as `no: Reflections medium instead of low; Mods are on`. A choice from F10 that the launcher has no row for is named as well. Folders in Advanced switches are left out.
+English text with the version, the commit when the package names it, the first digits of the engine's SHA-256, graphics card, driver, processor, memory, resolution, screen and console. The last line is `Console match: yes`, or `no` with each setting that differs, such as `no: Reflections medium instead of low; Mods are on`. It also names what the launcher does not show: a choice from F10 that it has no row for or has not taken over yet, and `JAXE_*` variables of Windows that reach the engine. Folders in Advanced switches are left out.

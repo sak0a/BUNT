@@ -17,7 +17,7 @@ use crate::{files, neural, saves, themes, title};
 use super::policy::{is_one_of, set_missing, set_radeon_lighting, set_stream};
 use super::support::{Card, OFF};
 use super::{BenchRun, CpuTrial, Menus, Opti, Plan, Run, Suited, Surroundings};
-use super::{cpu, engine, links, profile, quality};
+use super::{console_match, cpu, engine, links, profile, quality};
 
 /// What is known so far. The steps are methods, in `picture.rs` and `switches.rs`.
 pub(super) struct Draft<'a> {
@@ -38,6 +38,8 @@ pub(super) struct Draft<'a> {
     pub low: bool,
     /// A quality level decides the detail in place of the card's profile.
     pub leveled: bool,
+    /// *Console match* is on, changed or not.
+    pub matched: bool,
     /// The PS5 Pro's own preset has the detail.
     pub pro: bool,
     /// A Radeon the current engine's own improvements are measured on.
@@ -97,6 +99,7 @@ pub fn plan(
         rx_package: engine::has_rx6000_package(install, hw, &s, run),
         low: profile::is_low_end(hw, &s),
         leveled: quality::is_leveled(&s),
+        matched: console_match::is_whole(&s) || around.matched && !run.is_bench(),
         pro,
         rdna: !matches!(hw.generation, Gen::Rdna1 | Gen::Polaris | Gen::Other) && !old,
         card: Card::read(adapter, &s, &extra, run, old, pro),
@@ -180,8 +183,8 @@ pub fn plan(
         plan.summary += ", RADV not available (DX12)";
     }
     // The log says which level it was. Nothing for Auto, whose line is as it was before there were levels.
-    if d.leveled {
-        plan.summary += &format!(", quality {}", quality::level_text(&d.s));
+    if d.leveled || d.matched {
+        plan.summary += &format!(", quality {}", d.level_text());
     }
     Plan {
         env: d.e,
