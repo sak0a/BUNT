@@ -6720,6 +6720,74 @@ impl State {
         }
     }
 
+    /// Behind the title's rays of mirrors, once a frame with `JAXE_RAY_GATE`: rays of ours into the scene bound for them.
+    fn ray_gate(&mut self, list: &HostList, p: &HostPipeline) {
+        use crate::ray_gate as gate;
+        if !gate::on() || p.stages.first().is_none_or(|s| s.shader.hash != gate::AFTER) || !gate::due() {
+            return;
+        }
+        match self.ray_gate_inputs(list) {
+            Ok((inputs, extent)) => {
+                if gate::send(list, &inputs, extent) {
+                    self.host_compute_lost();
+                }
+            }
+            Err(missing) => gate::without(missing),
+        }
+    }
+
+    /// Or what of it is not there.
+    fn ray_gate_inputs(
+        &mut self,
+        list: &HostList,
+    ) -> Result<(crate::ray_gate::Inputs, crate::ray_gate::Extent), &'static str> {
+        use crate::askwhy::{Ask, Who};
+        use crate::ray_gate as gate;
+        let [near, far] = [gate::NEAR, gate::FAR].map(|(slot, dword)| self.structure_view_address(true, slot, dword));
+        let extent = gate::extent(near, far);
+        let near = crate::rt::structure(list, near, "ray gate", 0).ok_or("the near structure")?;
+        let far = crate::rt::structure(list, far, "ray gate", 1).ok_or("the far structure")?;
+        let view = |(slot, dword): (u8, u32)| match self.roots_ref(true).get(usize::from(slot)) {
+            Some(&Root::Table(table)) => crate::descriptor::view(table.checked_add(u64::from(dword) * 4)?),
+            _ => None,
+        };
+        // The card's copy of a buffer there, brought up to date as for a stage that reads the view. A root view has no
+        // end of its own, so what is read of it has to be there.
+        let buffer = |at, least: u64| {
+            let (copy, address, len) = crate::descriptor::host::buffer_copy(&view(at)?)?;
+            copy.offset_in(address)?;
+            let len = len.min(copy.left(address));
+            let gpu = copy.gpu(address);
+            (len >= least && gpu % 4 == 0).then(|| {
+                copy.refresh(list, address, len, Ask::sized(Who::TableSrv, len));
+                list.hold_copy(&copy);
+                (gpu, len)
+            })
+        };
+        let records = buffer(gate::RECORDS, 1).ok_or("the triangles' records")?;
+        let (camera, _) = buffer(gate::CAMERA, gate::CAMERA_BYTES).ok_or("the camera")?;
+        let (scene, _) = buffer(gate::SCENE, gate::SCENE_BYTES).ok_or("the scene's numbers")?;
+        let distances = view(gate::DISTANCES);
+        let materials = {
+            let address = gate::materials().ok_or("the address of the materials")?;
+            let copy = crate::shadow::find(address, 256).ok_or("the materials")?;
+            let len = copy.left(address);
+            copy.refresh(list, address, len, Ask::sizeless(Who::RootSrv));
+            list.hold_copy(&copy);
+            (copy.gpu(address), len)
+        };
+        let slots = self.view_shifts(list).ok_or("the view heap's table")?;
+        let distances = distances.and_then(|view| {
+            let heap = (self.heaps[0] != 0).then(|| crate::descriptor::heap(self.heaps[0] as This))?;
+            let host = heap.host()?;
+            let slot = self.single(std::ptr::from_ref(heap) as usize, host)?;
+            list.keep(&host.make_held(slot, &view)?);
+            Some(slot)
+        });
+        let corners = crate::rt::pool().ok_or("the triangles' corners")?;
+        Ok((gate::Inputs { near, far, corners, records, materials, camera, scene, slots, distances }, extent))
+    }
+
     fn phone_light(&mut self, list: &HostList, p: &HostPipeline) {
         let Some(stage) = p.stages.first() else {
             return;
@@ -6935,6 +7003,7 @@ impl State {
             self.phone_light(list, p);
             self.glow_of_lamps(list, p, [x, y, z]);
         }
+        self.ray_gate(list, p);
         note_rt_source(p, "direct");
         crate::lighting::after_dispatch(list, p);
         crate::lighting_probe::after(list, probe);
@@ -11453,6 +11522,7 @@ impl State {
                 self.smooth_fog(list, p, prior);
             }
             self.phone_light(list, p);
+            self.ray_gate(list, p);
             note_rt_source(p, "indirect");
             crate::lighting::after_dispatch(list, p);
         }

@@ -952,6 +952,11 @@ fn allocate(len: u64, triangles: u64, array: bool) -> Option<Arc<Range>> {
     r
 }
 
+/// How many bottom levels have a copy of their triangles now, and how many triangles these are.
+pub(crate) fn triangles_kept() -> (u64, u64) {
+    ranges().as_ref().map_or((0, 0), |p| (p.copies, p.triangles))
+}
+
 /// The triangles of a geometry as the host builds it (D3D12's primitive indices run below it).
 fn triangles_of(d: &D3D12_RAYTRACING_GEOMETRY_DESC) -> u32 {
     // SAFETY: triangle descriptions (`geometry` makes only those).
@@ -5365,6 +5370,7 @@ fn record_jobs(ready: &Ready, l: &HostList, mut jobs: Vec<Job>, rehydrate: bool)
         // (an empty top level has its array too: a list recorded while it was empty binds it, and
         // may run after a build with instances)
         if job.top {
+            crate::ray_gate::top_built(job.dest, job.count);
             // (By turns the rays of before keep their array too.)
             job.array = if watch::by_turns() {
                 allocate(u64::from(job.count.max(1)) * 4, 0, true)
@@ -6559,7 +6565,7 @@ fn count_instances(described: &[[u32; 16]], table: &[u64], offsets: &[u32]) {
     }
 }
 
-fn uav_barrier() -> D3D12_RESOURCE_BARRIER {
+pub(crate) fn uav_barrier() -> D3D12_RESOURCE_BARRIER {
     D3D12_RESOURCE_BARRIER {
         Type: D3D12_RESOURCE_BARRIER_TYPE_UAV,
         Flags: D3D12_RESOURCE_BARRIER_FLAG_NONE,

@@ -2662,7 +2662,11 @@ impl HostHeap {
                     super::MAKINGS[super::PLACED_AT_WRITE_NULL].fetch_add(1, Relaxed);
                 }
             }
-            self.set_shift(index, kept.as_ref().map_or(0, |k| k.1));
+            let shift = match &kept {
+                Some(_) if crate::ray_gate::on() && shows_texture(&view) => SHIFT_TEXTURE,
+                kept => kept.as_ref().map_or(0, |k| k.1),
+            };
+            self.set_shift(index, shift);
             if publish_after {
                 self.note_buffer(index, Some(&view), by);
             }
@@ -3155,6 +3159,21 @@ impl Shifts {
 /// page-faulted or never ended at the world's first frames (a fork of this layer).
 /// No raw read goes through such a slot, so no offset takes it.
 pub(crate) const SHIFT_STRUCTURE: u32 = 0x80;
+
+/// The same of a slot that shows a 2D texture, only while rays of ours read textures the title's records name
+/// (`crate::ray_gate`): another view read as a texture is undefined.
+pub(crate) const SHIFT_TEXTURE: u32 = 0x40;
+
+/// Whether `view` is a shader's view of a 2D texture, by what the title says of it.
+fn shows_texture(view: &View) -> bool {
+    const BUFFER: u32 = 1;
+    const TEXTURE_2D: u32 = 4;
+    match view {
+        View::Shader(_, Some(words)) => words[1] == TEXTURE_2D,
+        View::Placed(false, resource, words) => resource[0] != BUFFER && words[1] == TEXTURE_2D,
+        _ => false,
+    }
+}
 
 /// Host slot `index` of the heap whose table is `shifts` (none: no table)
 /// holds a view that begins `shift` bytes early ([`HostHeap::set_shift`]).
