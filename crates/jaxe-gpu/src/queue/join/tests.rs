@@ -488,3 +488,23 @@ fn any_line_runs_in_the_titles_order() {
     }
     assert!(joined > 200, "{joined} parts joined: the test shows nothing");
 }
+
+/// With the count on (`JAXE_LIGHTING_MONITOR`): a queue that goes past a gate it has closed again is told of, one that
+/// finds its own last value is not. (Both go on, as always.)
+#[test]
+fn a_gate_that_a_queue_goes_past_after_closing_it_is_counted() {
+    use super::super::closed::closed;
+    if test_card::apart_with(&[APART[0], APART[1], ("JAXE_LIGHTING_MONITOR", "1")]) {
+        return;
+    }
+    let (q, other) = (new_queue(GRAPHICS), new_queue(COMPUTE));
+    let gate = value();
+    give(q, [part(|l| writes(l, gate, 7)).0, waits(gate, 7), part(|_| ()).0]);
+    assert_eq!(closed(), 0, "the value it wrote last");
+    give(q, [part(|l| writes(l, gate, 0)).0]);
+    give(other, [waits(gate, 7), part(|_| ()).0]);
+    assert_eq!(closed(), 0, "another queue may be ahead of the second write");
+    give(q, [waits(gate, 7), part(|_| ()).0]);
+    assert_eq!(closed(), 1);
+    assert!(lock(&queue(q as This).held).is_empty());
+}

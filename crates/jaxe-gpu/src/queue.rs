@@ -9,6 +9,7 @@ use crate::object::{self, E_INVALIDARG, HRESULT, Iid, Object, QUEUE, S_OK, Table
 use crate::resource::PAGEABLE_IIDS;
 use crate::shortcuts::{Cut, count, counted};
 
+pub(crate) mod closed;
 pub(crate) mod cuts;
 pub(crate) mod join;
 mod pending;
@@ -978,7 +979,7 @@ fn run_ready() -> Stands {
                         break;
                     }
                     Some(Held::Value(wait, _)) => {
-                        let met = value_met(wait);
+                        let met = value_met(of.kind, wait);
                         let Some(after) = met else {
                             stands = Stands::AtValue;
                             break;
@@ -1125,7 +1126,7 @@ fn pass_wait(q: usize, late: bool) {
             after
         }
         Some(Held::Value(wait, _)) => {
-            let met = value_met(wait);
+            let met = value_met(of.kind, wait);
             if let Some(after) = met {
                 cuts::met(wait, crate::queues::for_kind(of.kind), after);
             }
@@ -1261,21 +1262,24 @@ fn held_line(q: usize, queue: &Queue, held: &[Held]) -> String {
     )
 }
 
-/// Whether a queue may pass `wait`: memory holds the value, or, with
+/// Whether a queue of this kind may pass `wait`: memory holds the value, or, with
 /// submissions sent to the card without a wait (`crate::host::late`), it
 /// will once those in the air have run. If it may, per host queue the
 /// fence value from which the card has run what came before the
 /// bottom-of-pipe write that meets it (0: none), which the part behind the
 /// wait goes behind.
-fn value_met(wait: &crate::list::ValueWait) -> Option<[u64; 2]> {
-    if wait.met() {
-        return Some([0; 2]);
-    }
-    if crate::host::late() {
+fn value_met(kind: u32, wait: &crate::list::ValueWait) -> Option<[u64; 2]> {
+    let met = if wait.met() {
+        Some([0; 2])
+    } else if crate::host::late() {
         crate::host::late_met(wait)
     } else {
         None
+    };
+    if met.is_some() {
+        closed::passed(crate::queues::for_kind(kind), wait);
     }
+    met
 }
 
 fn queue<'a>(this: This) -> &'a Queue {

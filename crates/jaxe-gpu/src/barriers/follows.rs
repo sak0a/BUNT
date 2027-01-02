@@ -35,7 +35,7 @@ fn place(pair: [Global; 2]) -> u8 {
     u8::try_from(at + 1).unwrap_or(u8::MAX)
 }
 
-fn on() -> bool {
+pub(crate) fn on() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
     *ON.get_or_init(|| std::env::var("JAXE_LIGHTING_MONITOR").is_ok_and(|v| v.trim() == "1"))
 }
