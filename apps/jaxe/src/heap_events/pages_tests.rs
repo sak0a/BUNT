@@ -13,6 +13,22 @@ pub(super) fn written(address: usize, len: usize, event: Event) {
     TOLD.with_borrow_mut(|t| t.push((address, len, event)));
 }
 
+thread_local! {
+    /// What was kept for the flip, and looked at there: the heap, where, and how many bytes.
+    static KEPT: RefCell<Vec<(&'static str, usize, usize, usize)>> = const { RefCell::new(Vec::new()) };
+}
+
+/// In place of `heapfeed::written_by_job`.
+pub(super) fn written_by_job(heap: usize, address: usize, len: usize) {
+    KEPT.with_borrow_mut(|k| k.push(("job", heap, address, len)));
+    written(address, len, Event::WriteBack);
+}
+
+/// In place of `heapfeed::filled_in_since`.
+pub(super) fn filled_in_since(heap: usize, address: usize, end: usize) {
+    KEPT.with_borrow_mut(|k| k.push(("flip", heap, address, end - address)));
+}
+
 fn told() -> Vec<(usize, usize, Event)> {
     TOLD.take()
 }
@@ -39,9 +55,11 @@ fn title() -> Title {
         let tp = &t.transient;
         let pool = Box::leak(vec![0u8; PAGE * (PAGES + 1)].into_boxed_slice()).as_ptr() as usize;
         let pool = pool.next_multiple_of(PAGE);
-        let globals = Box::leak(Box::new([0u64; 8])).as_mut_ptr() as usize;
+        // From the pool's globals up to the last of the frame heaps'.
+        let words = (t.frame_heaps.gpupool_size + 8 - tp.pool_base).div_ceil(8);
+        let globals = Box::leak(vec![0u64; words].into_boxed_slice()).as_mut_ptr() as usize;
         let image = globals - tp.pool_base;
-        // SAFETY: the four globals lie within the eight words.
+        // SAFETY: the four globals lie within these words.
         unsafe {
             ((image + tp.pool_base) as *mut usize).write(pool);
             ((image + tp.pool_size) as *mut u64).write((PAGE * PAGES) as u64);
@@ -182,4 +200,57 @@ fn a_page_left_since_the_last_async_kick_goes_up_with_the_next() {
     }
     assert_eq!(kicking_async(context, 0, 0), 7);
     assert!(told().iter().all(|t| t.2 != Event::TransientRetired));
+}
+
+/// The title's globals of its frame heaps, a job's write-back of one and the flip: what the job told is
+/// kept for the flip, and looked at there up to the job's mark. (The heaps' marks are the process's, and no
+/// other test uses them.)
+#[test]
+fn the_flip_looks_again_at_what_the_job_told_of_each_frame_heap() {
+    let title = title();
+    let (f, image) = (&title.t.frame_heaps, title.image);
+    let first = title.t.transient.pool_base;
+    assert!([f.base, f.state, f.buffers, f.sizes, f.counts].iter().all(|&at| at > first && at < f.gpupool_size));
+    let heaps = Box::leak(vec![0u8; 3 * 0x4000].into_boxed_slice()).as_ptr() as usize;
+    let base = |i: usize| heaps + i * 0x4000;
+    // Each heap's base and cursors: from the bottom up so far, and from the top down.
+    let set = |i: usize, bottom: u32| {
+        let heap = f.written_back[i];
+        // SAFETY: globals of the test's own image, as `title` made it.
+        unsafe {
+            ((image + f.base + 8 * heap) as *mut usize).write(base(i));
+            ((image + f.state + 8 * heap) as *mut u64).write(0x3f00 << 32 | u64::from(bottom));
+        }
+    };
+    // SAFETY: as above, for both.
+    let (job, flip) = (
+        |address, len, late| unsafe { job_writes(&title.t, image, address, len, late) },
+        |late| unsafe { flip_ranges(&title.t, image, late) },
+    );
+    for late in [true, false] {
+        set(0, 0x900);
+        set(1, 0x700);
+        set(2, 0);
+        job(base(0), 0x800, late);
+        job(base(1), 0x700, late);
+        job(base(2), 0, late);
+        // Another range of the title's, which is no heap's.
+        job(base(0) + 0x3000, 0x40, late);
+        let back = |at, len| (at, len, Event::WriteBack);
+        assert_eq!(told(), [back(base(0), 0x800), back(base(1), 0x700), back(base(0) + 0x3000, 0x40)]);
+        flip(late);
+        assert_eq!(told(), [(base(0) + 0x800, 0x100, Event::Flip)], "what was handed out since, as before");
+        let kept = KEPT.take();
+        if late {
+            let jobs = [("job", 0, base(0), 0x800), ("job", 1, base(1), 0x700)];
+            let flips = [("flip", 0, base(0), 0x800), ("flip", 1, base(1), 0x700)];
+            assert_eq!(kept, [jobs, flips].concat());
+        } else {
+            assert!(kept.is_empty(), "JAXE_FLIP_WHOLE=0");
+        }
+        // No job ran: the flip tells all of it, and there is nothing to look at again.
+        flip(late);
+        let all = [(base(0), 0x900, Event::Flip), (base(1), 0x700, Event::Flip)];
+        assert_eq!((told(), KEPT.take()), (all.to_vec(), vec![]));
+    }
 }

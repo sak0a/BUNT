@@ -244,15 +244,9 @@ pub(crate) extern "system" fn written_back(address: usize, len: usize) -> u64 {
         };
         if lasting {
             heapfeed::written_lasting(address, len);
-        } else if len > 0 {
-            heapfeed::written(address, len, Event::WriteBack);
-        }
-        for (i, &heap) in f.written_back.iter().enumerate() {
-            // SAFETY: the title's global, eight bytes per heap.
-            let base: usize = unsafe { global(image + f.base + size_of::<u64>() * heap) };
-            if base != 0 && base == address {
-                MARKS.job_wrote(i, base, address + len);
-            }
+        } else {
+            // SAFETY: the table's globals of this image.
+            unsafe { job_writes(t, *image, address, len, late_sent()) };
         }
         // (The command layer has a stand-in of its own, which counts.)
         if !crate::native_render::commands::shared_active()
@@ -264,6 +258,38 @@ pub(crate) extern "system" fn written_back(address: usize, len: usize) -> u64 {
         }
     }
     finish()
+}
+
+/// `JAXE_FLIP_WHOLE=0`: what is filled in of a frame heap after its job wrote it back stays away from the
+/// card, as before.
+fn late_sent() -> bool {
+    static ON: OnceLock<bool> = OnceLock::new();
+    *ON.get_or_init(|| {
+        let on = std::env::var("JAXE_FLIP_WHOLE").map_or(true, |v| v.trim() != "0");
+        tracing::info!(on, "heap events: what is filled in of a frame heap after its job goes up at the flip (JAXE_FLIP_WHOLE)");
+        on
+    })
+}
+
+/// A write-back of `[address, address + len)`: final. From the current base of a frame heap the job
+/// writes back it is the job's, and its end that heap's mark. With `late` its bytes are kept for the flip.
+///
+/// # Safety
+/// `t` is the table of the image at `image`, whose frame heaps are laid out.
+unsafe fn job_writes(t: &HeapEvents, image: usize, address: usize, len: usize, late: bool) {
+    let f = &t.frame_heaps;
+    // SAFETY: by the contract, the title's global, eight bytes per heap.
+    let base = |heap: usize| unsafe { global::<usize>(image + f.base + size_of::<u64>() * heap) };
+    let heap = f.written_back.iter().position(|&heap| address != 0 && base(heap) == address);
+    match heap {
+        _ if len == 0 => {}
+        Some(i) if late => written_by_job(i, address, len),
+        _ => written(address, len, Event::WriteBack),
+    }
+    // (Asked again: a flip that came meanwhile has told the heap itself, and moved on.)
+    if let Some(i) = heap.filter(|&i| base(f.written_back[i]) == address) {
+        MARKS.job_wrote(i, address, address + len);
+    }
 }
 
 /// In place of `frameheap_flip()`: before the function, the bottom-up
@@ -282,7 +308,7 @@ extern "system" fn flipping() -> u64 {
         // SAFETY: the table's globals of this image; the flip runs on the
         // update thread with the render thread idle, so each heap's base and
         // cursors are those of the ending frame.
-        unsafe { flip_ranges(t, *image) };
+        unsafe { flip_ranges(t, *image, late_sent()) };
         let flips = FLIPS.fetch_add(1, Ordering::Relaxed) + 1;
         if flips % FLIPS_PER_LINE == 0 {
             print_seen();
@@ -326,10 +352,12 @@ const FRAME_HEAP_BUFFERS: [[&str; 3]; 6] = [
     ],
 ];
 
+/// With `late`, what was filled in below each heap's mark since its job goes up too.
+///
 /// # Safety
 /// `t` is the table of the image at `image`, whose frame heaps and pool are
 /// laid out.
-unsafe fn flip_ranges(t: &HeapEvents, image: usize) {
+unsafe fn flip_ranges(t: &HeapEvents, image: usize, late: bool) {
     let f = &t.frame_heaps;
     for (i, &heap) in f.written_back.iter().enumerate() {
         // SAFETY: by the contract, eight bytes per heap each; the state's
@@ -342,8 +370,11 @@ unsafe fn flip_ranges(t: &HeapEvents, image: usize) {
         };
         let start = MARKS.job_end(i, base).unwrap_or(base);
         let end = base + (state as u32) as usize;
+        if late && start > base {
+            filled_in_since(i, base, start);
+        }
         if base != 0 && end > start {
-            heapfeed::written(start, end - start, Event::Flip);
+            written(start, end - start, Event::Flip);
         }
     }
     let mut cards = Vec::with_capacity(f.cards.len() * f.buffer_slots);
@@ -564,10 +595,10 @@ fn tell_left(t: &HeapEvents, image: usize, left: Option<(usize, usize)>) {
 
 /// A range of the transient pool is final (`heapfeed::written`).
 #[cfg(not(test))]
-use heapfeed::written;
+use heapfeed::{filled_in_since, written, written_by_job};
 
 #[cfg(test)]
-use pages_tests::written;
+use pages_tests::{filled_in_since, written, written_by_job};
 
 /// The pages a batch of the graphics queue names, at its enqueue. Its freed
 /// pages are final ([`release_freed`]). So are the pages its context

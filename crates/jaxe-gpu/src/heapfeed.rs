@@ -54,9 +54,11 @@
 mod lasting;
 mod plan;
 mod ranges;
+mod since;
 
 pub(crate) use lasting::{card_writes, changed_only};
 pub use lasting::written_lasting;
+pub use since::{filled_in_since, written_by_job};
 
 #[cfg(test)]
 pub(crate) use ranges::{by_bytes, holds_bytes};
@@ -1833,6 +1835,7 @@ pub(crate) fn report(frames: f64) {
 pub(crate) fn line(frames: f64) {
     lasting::line(frames);
     ranges::line(frames);
+    since::line(frames);
     let c: [u64; 2 * EVENTS + 6] = std::array::from_fn(|i| COUNTS[i].swap(0, Ordering::Relaxed));
     if !made() {
         return;
