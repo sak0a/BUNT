@@ -76,6 +76,8 @@
 // - the targets are written as the translation types them, RWTexture2D<float4>, the word as the bits of x:
 //   that the bits reach the R16_UINT texel unchanged rests on the format of the host's view.
 
+#include "memory_ends.hlsli"
+
 cbuffer UserData : register(b0, space0) { uint4 ud[2]; };
 
 ByteAddressBuffer table_lists : register(t252, space1);
@@ -137,7 +139,7 @@ void main(uint3 group : SV_GroupID, uint3 tid : SV_GroupThreadID)
         uint ve = table_entry(0x0u);            // 0x100
         ByteAddressBuffer vols = ResourceDescriptorHeap[min(ve, NULL_SLOT)];
         uint vs = view_shifts.Load(min(ve, 2097151u) << 2u);
-        uint n = vols.Load(vs);                 // 0x10c
+        uint n = own_count(vols.Load(vs), 1u);                 // 0x10c
 
         uint t;
         if (n == 0u)                            // 0x118
