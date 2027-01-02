@@ -380,7 +380,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_JOB_POOLS` | [job_pools.rs](../apps/jaxe/src/job_pools.rs) |
 | `JAXE_JOB_WAKE_FIX` | [job_wakes.rs](../apps/jaxe/src/job_wakes.rs) |
 | `JAXE_JOIN_EDGES` | [mod.rs](../crates/jaxe-shader/src/emit/mod.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs) |
-| `JAXE_JOIN_PARTS` | [tests.rs](../crates/jaxe-gpu/src/host/joins/tests.rs), [tally.rs](../crates/jaxe-gpu/src/host/tally.rs), [cut_tests.rs](../crates/jaxe-gpu/src/list/cut_tests.rs), [join.rs](../crates/jaxe-gpu/src/queue/join.rs), [tests.rs](../crates/jaxe-gpu/src/queue/join/tests.rs), [tests.rs](../crates/jaxe-gpu/src/turns/tests.rs) |
+| `JAXE_JOIN_PARTS` | [tests.rs](../crates/jaxe-gpu/src/host/joins/tests.rs), [tally.rs](../crates/jaxe-gpu/src/host/tally.rs), [cut_tests.rs](../crates/jaxe-gpu/src/list/cut_tests.rs), [join.rs](../crates/jaxe-gpu/src/queue/join.rs), [tests.rs](../crates/jaxe-gpu/src/queue/join/tests.rs), [map_tests.rs](../crates/jaxe-gpu/src/rt/map_tests.rs), [tests.rs](../crates/jaxe-gpu/src/turns/tests.rs) |
 | `JAXE_JOIN_WAKE` | [joinwake.rs](../crates/jaxe-hle/src/joinwake.rs), [tests.rs](../crates/jaxe-hle/src/joinwake/tests.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
 | `JAXE_KEEP_DRAWN_PIPELINES` | [make.rs](../crates/jaxe-gpu/src/pipeline/make.rs) |
 | `JAXE_KEEP_MEMORY` | [keepmem.rs](../crates/jaxe-gpu/src/keepmem.rs), [tests.rs](../crates/jaxe-gpu/src/keepmem/tests.rs), [read_buffers.rs](../crates/jaxe-gpu/src/mips/read_buffers.rs), [pager.rs](../crates/jaxe-gpu/src/pager.rs) |
@@ -445,7 +445,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_MEMORY_SAVER` | [tests.rs](../crates/jaxe-gpu/src/heaps/upload/tests.rs), [memory_saver.rs](../crates/jaxe-gpu/src/memory_saver.rs) |
 | `JAXE_MENU_MOUSE` | [mnk.rs](../crates/jaxe-hle/src/modules/gameinput/mnk.rs) |
 | `JAXE_MERGE_CUT_FIRST` | [queue.rs](../crates/jaxe-gpu/src/queue.rs) |
-| `JAXE_MERGE_SUBMISSIONS` | [cut_tests.rs](../crates/jaxe-gpu/src/list/cut_tests.rs), [queue.rs](../crates/jaxe-gpu/src/queue.rs) |
+| `JAXE_MERGE_SUBMISSIONS` | [cut_tests.rs](../crates/jaxe-gpu/src/list/cut_tests.rs), [queue.rs](../crates/jaxe-gpu/src/queue.rs), [map_tests.rs](../crates/jaxe-gpu/src/rt/map_tests.rs) |
 | `JAXE_MERGE_WINDOW_US` | [queue.rs](../crates/jaxe-gpu/src/queue.rs) |
 | `JAXE_MESH_BARRIER` | [barriers.rs](../crates/jaxe-gpu/src/barriers.rs), [host.rs](../crates/jaxe-gpu/src/pipeline/host.rs), [facts.rs](../launcher/src-tauri/src/launch/facts.rs), [plan.rs](../launcher/src-tauri/src/launch/plan.rs) |
 | `JAXE_MESH_COMPUTE` | [host.rs](../crates/jaxe-gpu/src/pipeline/host.rs), [by_hash.rs](../crates/jaxe-shader/src/emit/by_hash.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs), [mesh_compute.rs](../crates/jaxe-shader/tests/mesh_compute.rs) |
@@ -806,7 +806,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_STRETCH` | [middle.rs](../crates/jaxe-gpu/src/host/middle.rs), [planes.rs](../crates/jaxe-gpu/src/planes.rs) |
 | `JAXE_STRICT_SHADERS` | [make.rs](../crates/jaxe-gpu/src/pipeline/make.rs), [tests.rs](../crates/jaxe-gpu/src/pipeline/make/extra/tests.rs), [startup_tests.rs](../crates/jaxe-gpu/src/pipeline/make/startup_tests.rs), [plan.rs](../launcher/src-tauri/src/launch/plan.rs) |
 | `JAXE_SUBMITTED_FIRST` | [admission.rs](../crates/jaxe-gpu/src/list/noted/admission.rs) |
-| `JAXE_SUBMIT_AHEAD` | [cut_tests.rs](../crates/jaxe-gpu/src/list/cut_tests.rs), [submitahead.rs](../crates/jaxe-gpu/src/submitahead.rs), [plan.rs](../launcher/src-tauri/src/launch/plan.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
+| `JAXE_SUBMIT_AHEAD` | [cut_tests.rs](../crates/jaxe-gpu/src/list/cut_tests.rs), [map_tests.rs](../crates/jaxe-gpu/src/rt/map_tests.rs), [submitahead.rs](../crates/jaxe-gpu/src/submitahead.rs), [plan.rs](../launcher/src-tauri/src/launch/plan.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
 | `JAXE_SUBMIT_AHEAD_PRIORITY` | [perf_flags.rs](../crates/jaxe-gpu/src/perf_flags.rs), [cpu.rs](../launcher/src-tauri/src/launch/cpu.rs), [plan.rs](../launcher/src-tauri/src/launch/plan.rs) |
 | `JAXE_SUBMIT_STATS` | [queue.rs](../crates/jaxe-gpu/src/queue.rs) |
 | `JAXE_SUBRENDER_ORDER` | [phase_order.rs](../apps/jaxe/src/phase_order.rs), [queue_tests.rs](../apps/jaxe/src/recording/queue_tests.rs) |

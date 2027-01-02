@@ -90,6 +90,64 @@ fn a_size_ends_with_the_buffer_it_was_asked_into() {
     assert_eq!(got, [1024, 0, 4096]);
 }
 
+/// The title has a prebuilt structure copied and takes the memory it is named by back, before the list with the copy
+/// is sent. What is built next may not lie where the card still has to read. Once the list has run it may. Such a copy
+/// is counted, and one whose source stays is not.
+#[test]
+fn the_source_of_a_copy_keeps_its_bytes_until_the_list_has_run() {
+    use crate::host::{stand_in, test_card};
+    const CLONE: u32 = D3D12_RAYTRACING_ACCELERATION_STRUCTURE_COPY_MODE_CLONE.0 as u32;
+    // (The list goes to the card at once, by itself.)
+    let plain = ["JAXE_CARD_TIMES", "JAXE_SUBMIT_AHEAD", "JAXE_MERGE_SUBMISSIONS", "JAXE_JOIN_PARTS"];
+    if test_card::apart_with(&plain.map(|name| (name, "0"))) {
+        return;
+    }
+    let list = || crate::list::a_list_of_stand_ins_for(0);
+    let first = list();
+    fresh::tests::ready();
+    crate::bvh::hooked_for_test();
+    assert!(!shrink::on(), "with compaction on it was kept before");
+    let slab = crate::heaps::stand_in::buffer();
+    // SAFETY: a live stand-in.
+    let gpu = unsafe { slab.GetGPUVirtualAddress() };
+    slabs().by_id.insert(0, Slab { resource: slab, gpu, len: 1 << 20, free: Runs::new(1 << 20), used: 0 });
+    let to = fresh::tests::block();
+    // A prebuilt structure the title names `name`, and where it lies.
+    let prebuilt = |name| {
+        let lease = Arc::new(Lease::take(4096).unwrap());
+        let gpu = lease.gpu;
+        let mut built = structure(false, gpu, lease.resource.clone());
+        built.lease = Some(lease);
+        put(map().get_or_insert_default(), name, built);
+        gpu
+    };
+    let run = |list| {
+        crate::list::send_for_test(list);
+        stand_in::land();
+        crate::host::test_finished(crate::host::started());
+    };
+    let counted = || COPIED_PREBUILT.each_ref().map(|n| n.load(Ordering::Relaxed));
+    const STAYS: u64 = 0x5000_0000;
+    const GOES: u64 = 0x5001_0000;
+    let [stays, goes] = [STAYS, GOES].map(prebuilt);
+
+    copied(first as usize, to, STAYS, CLONE);
+    run(first);
+    assert_eq!(counted(), [1, 0]);
+
+    let second = list();
+    copied(second as usize, to, GOES, CLONE);
+    let copies = stand_in::structure_copies();
+    assert!(matches!(copies[..], [(_, a, b), (_, c, d)] if [a, b, c, d] == [to, stays, to, goes]), "{copies:x?}");
+    end_at(GOES);
+    let next = Lease::take(4096).unwrap();
+    assert_ne!(next.gpu, goes, "the next structure is built over the source of a copy that has not run");
+    assert_eq!(counted(), [2, 0]);
+    run(second);
+    assert_eq!(counted(), [2, 1]);
+    assert_eq!(Lease::take(4096).unwrap().gpu, goes, "the list has run and still keeps it");
+}
+
 #[test]
 fn a_structure_copied_onto_itself_is_left_alone_in_every_mode() {
     const BOTTOM: u64 = 0x1_0000;

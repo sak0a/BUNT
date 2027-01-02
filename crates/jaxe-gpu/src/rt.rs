@@ -1196,6 +1196,9 @@ const C_REFUSED: usize = 54;
 /// Structure buffers made before streamed memory's range was reserved that meet it
 /// ([`window_opened`]; a total, not a count since the last report).
 static MET_AT_OPEN: AtomicU64 = AtomicU64::new(0);
+/// Of the copies those of a prebuilt structure, whose range the list has to keep ([`CopySource`]), and how often
+/// nothing but such a list kept the range any more as the list had run: the source was given back before (totals).
+static COPIED_PREBUILT: [AtomicU64; 2] = [const { AtomicU64::new(0) }; 2];
 const C_PREBUILD_ZERO: usize = C_REFUSED + Refusal::ALL.len();
 static C: [AtomicU64; C_PREBUILD_ZERO + Refusal::ALL.len()] =
     [const { AtomicU64::new(0) }; C_PREBUILD_ZERO + Refusal::ALL.len()];
@@ -2367,6 +2370,18 @@ fn slab_counts() -> (u64, u64, usize, u64, usize) {
         s.by_id.values().map(|b| b.len).sum(),
         own,
     )
+}
+
+/// The range a copy reads, held by the list it is recorded in until that has run. If the list is the last to hold it,
+/// the title gave the source back in between, and without this hold the range was free for the next build.
+struct CopySource(Arc<Lease>);
+
+impl Drop for CopySource {
+    fn drop(&mut self) {
+        if Arc::strong_count(&self.0) == 1 {
+            COPIED_PREBUILT[1].fetch_add(1, Ordering::Relaxed);
+        }
+    }
 }
 
 // ---- the title's structure memory ----
@@ -3780,10 +3795,12 @@ pub(crate) fn copied(list: usize, dest: u64, source: u64, mode: u32) {
             gone(m, dest);
             return;
         };
-        // A prebuilt source may move once its compact copy has completed.
-        // Keep its exact range, not just the containing slab.
-        if shrink::on() && let Some(lease) = &from.lease {
-            l.hold(Box::new(lease.clone()));
+        // The card reads a prebuilt source when it runs the list. Its record can end before that, or
+        // move to its compacted copy ([`shrink`]), and its slab then gives the bytes to the next one.
+        // So the list keeps its very range (the slab alone is not enough).
+        if let Some(lease) = &from.lease {
+            COPIED_PREBUILT[0].fetch_add(1, Ordering::Relaxed);
+            l.hold(Box::new(CopySource(lease.clone())));
         }
         let (from_gpu, top, holds) = (from.gpu, from.top, from.holds.clone());
         // A compacted structure takes updates as its source did (D3D12 keeps in it what an
@@ -6188,6 +6205,8 @@ fn say_summary(when: &str) {
         paused_tlas=SUSPENDED[1].load(Ordering::Relaxed),
         rehydrates = c(C_REHYDRATES),
         copies = c(C_COPIES),
+        copies_of_prebuilt = COPIED_PREBUILT[0].load(Ordering::Relaxed),
+        copies_outlived_source = COPIED_PREBUILT[1].load(Ordering::Relaxed),
         most_in_a_call = MOST_BUILDS.load(Ordering::Relaxed),
         barriers = %hazards_said(),
         serial = build_barriers(),

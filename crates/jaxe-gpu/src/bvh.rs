@@ -30,6 +30,12 @@ pub(crate) fn hooked() -> bool {
     HOOKED.load(Ordering::Relaxed)
 }
 
+/// A test makes the calls itself.
+#[cfg(test)]
+pub(crate) fn hooked_for_test() {
+    HOOKED.store(true, Ordering::Release);
+}
+
 /// Reads a `T` of title memory at `at` (any title address); None if it is
 /// not readable.
 fn read<T: Copy + Default>(at: u64) -> Option<T> {

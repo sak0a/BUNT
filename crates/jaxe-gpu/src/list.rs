@@ -998,6 +998,13 @@ pub(crate) fn a_list_of_stand_ins_for(kind: u32) -> This {
     list
 }
 
+/// The title closes `list` and gives it to the graphics queue.
+#[cfg(test)]
+pub(crate) fn send_for_test(list: This) {
+    assert_eq!(close(list), S_OK);
+    crate::queue::give_for_test(crate::queues::GRAPHICS, list);
+}
+
 #[cfg(test)]
 mod cut_tests;
 #[cfg(test)]
