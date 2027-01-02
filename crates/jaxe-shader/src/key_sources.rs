@@ -355,8 +355,8 @@ mod tests {
                 assert_eq!(text.matches(d.now).count(), 1, "{path}: {:?}", d.now);
                 assert!(!taken.contains(d.now), "{path}: {:?}", d.now);
             }
-            let cut: usize = lines.iter().map(|d| d.now.len() - d.before.len()).sum();
-            assert_eq!(taken.len() + cut, text.len(), "{path}");
+            let of = |part: fn(&Dormant) -> &'static str| lines.iter().map(|d| part(d).len()).sum::<usize>();
+            assert_eq!(taken.len() + of(|d| d.now), text.len() + of(|d| d.before), "{path}");
             assert!(["quad_gradients", "cubes::", "JAXE_QUAD_GRADIENTS"].iter().all(|w| !taken.contains(w)), "{path}");
         }
         assert!(DORMANT.iter().all(|d| crate::OWN_SOURCES.iter().any(|(p, _)| *p == d.path)));
