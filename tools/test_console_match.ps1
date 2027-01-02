@@ -6,7 +6,7 @@ $source = [IO.File]::ReadAllText((Resolve-Path -LiteralPath $Launcher))
 $errors = $null
 $ast = [Management.Automation.Language.Parser]::ParseInput($source, [ref]$null, [ref]$errors)
 if ($errors) { throw $errors[0].Message }
-foreach ($name in 'Get-ConsoleMatch', 'Get-MatchGaps', 'Get-LevelPick', 'Remove-Star', 'Get-UserSwitches', 'Get-ProfileSlots', 'Write-ProfileSlots',
+foreach ($name in 'Get-ConsoleMatch', 'Get-MatchGaps', 'Test-MatchOn', 'Get-MatchText', 'Get-LevelPick', 'Remove-Star', 'Get-UserSwitches', 'Get-ProfileSlots', 'Write-ProfileSlots',
     'Get-SetupNow', 'Set-Setup', 'Get-SetupBefore', 'Start-ConsoleMatch', 'Stop-ConsoleMatch', 'Get-ExposureChoice', 'Get-ExactChoice') {
     $node = $ast.Find({ param($n) $n -is [Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq $name }, $true)
     if (!$node) { throw "The launcher has no $name" }
@@ -81,10 +81,12 @@ try {
     Update-MatchCard
     Assert ((Get-Shown) -eq 'set back keep note' -and $uiMatchNoteText.Text -eq 'Console match, 2 settings changed: Reflections, Mods.' -and
         $uiMatchState.Text -like '*does not compare*' -and (Get-MatchHead "High $([char]0xB7) 1440p") -eq "Console match, 2 settings changed $([char]0xB7) 1440p") 'Play and the bar at the bottom say what was changed in it'
+    Assert ((Test-MatchOn $s) -and (Get-MatchText $s) -eq 'Console match (2 settings changed)') 'it is on all the same, for the start and for the log'
     . $uiMatchOn.Click
     Assert (!@(Get-MatchGaps $s).Count -and [IO.File]::ReadAllText($ProfFile) -ceq $kept) 'pressed again, the saved settings stay the first ones'
     . $uiMatchNoteBack.Click
     Assert ((Get-Shown) -eq 'set' -and (($s.GetEnumerator() | ForEach-Object { "$($_.Key)=$($_.Value)" }) -join "`n") -ceq $own -and $xt.Text -eq 'JAXE_A=1') 'the way back brings back everything'
+    Assert (!(Test-MatchOn $s)) 'and then it is off'
     . $uiMatchOn.Click
     . $uiMatchKeep.Click
     Assert ((Get-Shown) -eq '' -and $s.Mods -eq 'Off' -and $uiMatchState.Text) 'what is set can be kept'

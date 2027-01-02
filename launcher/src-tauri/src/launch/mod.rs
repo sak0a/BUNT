@@ -178,6 +178,8 @@ pub struct Surroundings {
     pub own: Pairs,
     /// `$updatedHardware`: with the adapter the engine named, while the plan is for the one the Classic rules use.
     pub adapter: Option<Hardware>,
+    /// The player's own settings wait for their return from *Console match*.
+    pub matched: bool,
 }
 
 fn surroundings(ctx: &Ctx, settings: &Settings) -> Surroundings {
@@ -190,6 +192,7 @@ fn surroundings(ctx: &Ctx, settings: &Settings) -> Surroundings {
         dsp_thread: std::env::var_os("DSP_THREAD").is_some(),
         own: holds::own(),
         adapter: classic.then(|| (*ctx.machine.get()).clone()),
+        matched: crate::play::is_match_saved(&ctx.install.root),
     }
 }
 

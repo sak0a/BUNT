@@ -12,9 +12,9 @@ Set-StrictMode -Off
 $names = 'Get-LastSession', 'Get-Series', 'Get-SeriesProfile', 'Get-Profile', 'Get-TitleDisplayName', 'Sync-DiscordPresence',
     'Get-ExposureChoice', 'Get-ExactChoice', 'Load-Settings', 'Save-Settings', 'Get-UserSwitches', 'Read-Form', 'Set-Val', 'Get-Val', 'Remove-Star', 'Get-LangKey', 'Get-LangLabel',
     'Get-ProfileSlots', 'Write-ProfileSlots', 'Get-SetupNow', 'Save-ProfileSlot', 'Set-Setup', 'Restore-ProfileSlot',
-    'Get-ConsoleMatch', 'Get-SetupBefore', 'Start-ConsoleMatch', 'Stop-ConsoleMatch', 'Get-LevelPick', 'Get-MatchGaps', 'Get-GamePicks', 'Get-TestInfo', 'Update-ProfileHardware', 'Update-ProfCardTexts'
+    'Get-ConsoleMatch', 'Get-SetupBefore', 'Start-ConsoleMatch', 'Stop-ConsoleMatch', 'Get-LevelPick', 'Get-MatchGaps', 'Get-GamePicks', 'Test-MatchOn', 'Get-MatchText', 'Get-TestInfo', 'Update-ProfileHardware', 'Update-ProfCardTexts'
 foreach ($name in $names) { . (New-Piece (Find-Function $name).Extent.Text) }
-foreach ($name in 'Defaults', 'LinkedUw', 'SeriesProfiles', 'DiscordAppId', 'DiscordAssetKey', 'LangShow', 'QualityLevels', 'QualityRows', 'QualityHeld', 'UnreadRows') {
+foreach ($name in 'Defaults', 'LinkedUw', 'SeriesProfiles', 'DiscordAppId', 'DiscordAssetKey', 'LangShow', 'QualityLevels', 'QualityRows', 'QualityHeld', 'UnreadRows', 'MatchAside') {
     $piece = $main.Find({ param($n) $n -is [Management.Automation.Language.AssignmentStatementAst] -and (Get-Target $n) -eq $name -and -not (Test-Nested $n $main) }, $true)
     . (New-Piece $piece.Extent.Text)
 }
@@ -159,11 +159,12 @@ $out.picks = @(foreach ($case in $in.picks) {
 })
 
 $words = [IO.File]::ReadAllText((Join-Path $PSScriptRoot '../src/locales/en.json')) | ConvertFrom-Json
+function Get-Table($pairs) { $table = @{}; foreach ($pair in $pairs) { $table[$pair[0]] = $pair[1] }; $table }
 $out.infos = @(foreach ($case in $in.infos) {
     $set = @{}; foreach ($pair in $case.settings) { $set[$pair[0]] = $pair[1] }
-    $labels = @{}; foreach ($key in (Get-ConsoleMatch).Keys) { $labels[$key] = $words."lbl.$key" }
+    $labels = @{}; foreach ($key in @((Get-ConsoleMatch).Keys) + $MatchAside) { $labels[$key] = $words."lbl.$key" }
     $about = @{ Version = $case.version; Commit = $case.commit; Engine = $case.engine; Headline = $case.headline; Size = $case.size; Screen = $case.screen
-        Console = $case.console; Labels = $labels; Picks = @(Get-GamePicks $case.text $case.known) }
+        Console = $case.console; Labels = $labels; Picks = @(Get-GamePicks $case.text (Get-Table $case.wrote) (Get-Table $case.game)); Own = Get-Table $case.own }
     Get-TestInfo $case.hw $set $about
 })
 ConvertTo-Json -InputObject $out -Depth 6 -Compress

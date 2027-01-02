@@ -885,7 +885,7 @@ function Get-ConsoleMatch {
         # The picture.
         'Console=Series X', 'Upscaler=Off', 'Taa=Default', 'TextureSharpness=As on the console', 'D_upscaler_sharpening=off'
         'D_motion_blur=on', 'Vignette=On', 'DepthOfField=On', 'HeatHaze=On', 'SpeckleFilter=Off', 'D_exposure=0.0'
-        'LensEffects=Native', 'D_lens_flare_intensity=Profile', 'D_full_size_glass=off', 'D_screen_lighting=off'
+        'LensEffects=Native', 'D_lens_flare_intensity=Profile', 'D_full_size_glass=off', 'D_screen_lighting=off', 'WeatherFix=On', 'RainFix=On'
         'CameraFov=Default', 'FirstPerson=Off', 'CrowdDensity=100%', 'TrafficDensity=100%'
         # The speed. Smooth leaves out what has no shader yet.
         'FrameRate=Uncapped', 'VSync=Off', 'FrameGen=Off', 'AmdNrFgMode=Off', 'AntiLag=Off', 'Compile=Complete', 'FastSimulation=Off'
@@ -913,29 +913,56 @@ function Get-MatchGaps($s) {
     $extra = (Get-UserSwitches "$($s.Extra)").Trim()
     if ($extra) { [pscustomobject]@{ Key = 'Extra'; Value = $extra; Want = '' } }
 }
-# What was picked in F10 and has no row in the launcher, from the game's settings file: "fur_display_quality = high".
-# $known: the keys that the launcher writes. Texts, sound, controls and the map are nobody's business here.
-function Get-GamePicks([string]$text, $known) {
+# Whether Console match is on: every setting is as it has them, or the player's own settings still wait for their return,
+# whatever was changed in it since. Nothing may go by the first alone: a tester who changes one setting would get more
+# than that one. The fixed settings of a benchmark are none.
+function Test-MatchOn($s) {
+    if (!@(Get-MatchGaps $s).Count) { return $true }
+    if ($s.Contains('_Bench')) { return $false }
+    try { [bool](Get-SetupBefore) } catch { $false }
+}
+# For the log: "Console match", "Console match (2 settings changed)".
+function Get-MatchText($s) {
+    $count = @(Get-MatchGaps $s).Count
+    "Console match$(if ($count -eq 1) { ' (1 setting changed)' } elseif ($count) { " ($count settings changed)" })"
+}
+# What was picked in F10 and the launcher does not show, from the game's settings file: "fur_display_quality = high".
+# $wrote: what the launcher wrote there last (launcher-wrote.ini). $game: what it writes now. Of those keys a value counts
+# that is neither, and one of the three that Play keeps. Texts, sound, controls and the map are nobody's business here.
+function Get-GamePicks([string]$text, $wrote, $game) {
+    $plain = { param($key, $value)
+        if ($key -eq 'upscaler_sharpening' -and $value -in '0', '0.0') { $value = 'off' }
+        # The game writes 1.0 as 1.
+        if ($value -match '^\d+(\.\d+)?$') { ([double]::Parse($value, [Globalization.CultureInfo]::InvariantCulture)).ToString([Globalization.CultureInfo]::InvariantCulture) } else { $value } }
     foreach ($line in $text -split '\r?\n') {
         if ($line -notmatch '^[ \t]*(\w+)[ \t]*=[ \t]*(.*?)[ \t]*$') { continue }
         $key, $value = $Matches[1], $Matches[2]
-        if ($key -in $known -or $value -in '', 'default') { continue }
-        if ($key -match '^(language|interface_colour|dualsense|rain_fix|reflex|borderless|frame_generator|sync_interval)$|^game_(?!(ped_density|vehicle_density|ai_\w+|physics\w*|fov)$)') { continue }
+        if (!$value) { continue }
+        if ($game.Contains($key)) {
+            $is = & $plain $key $value
+            $isKept = $key -in 'bvh_quality', 'rt_local_shadows', 'rt_lod_light_shadows' -and $value -ne 'default'
+            if ($is -eq (& $plain $key (Remove-Star "$($game[$key])")) -or !($isKept -or ($wrote.Contains($key) -and $is -ne (& $plain $key "$($wrote[$key])")))) { continue }
+        } elseif ($value -eq 'default' -or ($key -eq 'rain_fix' -and $value -eq 'on') -or
+            $key -match '^(language|interface_colour|dualsense|borderless|frame_generator)$|^game_(?!(ped_density|vehicle_density|ai_\w+|physics\w*|fov)$)') { continue }
         "$key = $value"
     }
 }
 # What goes with a result: on what it ran, with which settings, and in one line whether it compares. In English, for
 # whoever reads it. BUNT.exe writes the same (launch\console_match.rs).
+$MatchAside = 'Window', 'Hdr', 'LegacyGpu', 'GenericProfile', 'SupportPack'
 function Get-TestInfo($hw, $s, $about) {
+    # A switch can name a folder, and that somebody.
+    $short = { param($value) $value -replace '=[^;]*[\\/:][^;]*', '=...' }
     $say = { param($value) if ($value -in '', 'Profile') { 'automatic' } elseif ($value -eq 'Uncapped') { 'no limit' } else { $value } }
     $gaps = @(foreach ($gap in Get-MatchGaps $s) {
-        # A switch can name a folder, and that somebody.
-        if ($gap.Key -eq 'Extra') { 'Advanced switches ' + ($gap.Value -replace '=[^;]*[\\/:][^;]*', '=...'); continue }
+        if ($gap.Key -eq 'Extra') { 'Advanced switches ' + (& $short $gap.Value); continue }
         $name = $about.Labels[$gap.Key] -replace '\s*\(.*\)$', ''
         # "Mods are on", "Depth of field is off", "Reflections medium instead of low".
         if ($gap.Value -in 'On', 'Off' -and $gap.Want -in 'On', 'Off') { "$name $(if ($name -match '[^s]s$') { 'are' } else { 'is' }) $($gap.Value.ToLowerInvariant())" }
         else { "$name $(& $say $gap.Value) instead of $(& $say $gap.Want)" }
-    }) + @(foreach ($pick in $about.Picks) { "in F10 $pick" })
+    }) + @(foreach ($pick in $about.Picks) { "in F10 $pick" }) + @(foreach ($name in $about.Own.Keys | Sort-Object) { "$(& $short "$name=$($about.Own[$name])") in the environment" })
+    # What Console match leaves to the PC, where it is not as BUNT comes.
+    $also = @(foreach ($key in $MatchAside) { if ("$($s[$key])" -notin '', $Defaults[$key]) { "$($about.Labels[$key] -replace '\s*\(.*\)$', '') $($s[$key])" } })
     $card = @([string]$hw.Gpu; $(if ($hw.VramGB -and !$hw.ClassicVramGB) { "$($hw.VramGB) GB" }); $(if ($hw.DriverVersion) { "driver $($hw.DriverVersion)" })) -ne '' -join ', '
     @(
         (@("BUNT $($about.Version)"; $(if ($about.Commit) { "commit $($about.Commit)" }); $(if ($about.Engine) { "engine $($about.Engine)" })) -ne '' -join ', ')
@@ -943,6 +970,7 @@ function Get-TestInfo($hw, $s, $about) {
         "Processor: $($hw.Cpu) ($($hw.Threads) threads), memory: $($hw.RamGB) GB"
         "Picture: $($about.Headline)"
         "Resolution: $($about.Size), screen: $($about.Screen), console: $($about.Console)"
+        if ($also) { 'Also set: ' + ($also -join ', ') }
         "Console match: $(if ($gaps) { 'no: ' + ($gaps -join '; ') } else { 'yes' })"
     ) -join "`r`n"
 }
@@ -1983,6 +2011,8 @@ function Get-Launch($hw, $s, [switch]$ForGame, $Menus) {
     $pro = $s.Console -eq 'PS5 Pro' -and !$oldEngine
     $low = $prof -eq 'Low end'
     $leveled = $s.Quality -in $QualityLevels
+    $matched = Test-MatchOn $s
+    $levelText = if ($matched) { Get-MatchText $s } else { Get-LevelText $s }
     $e = [ordered]@{}; $opti = $null; $amdnr = $null
     # Clear previous launcher defaults so the title's named Pro preset owns detail.
     # Explicit Detail choices still win, and display and GPU policy stay independent.
@@ -2014,7 +2044,7 @@ function Get-Launch($hw, $s, [switch]$ForGame, $Menus) {
     # and less GPU time. The Detail page still sets them. It holds on every quality level above Low too.
     if (!$pro -and $hw.Gen -in 'RDNA2', 'RDNA3', 'RDNA3.5' -and $game['directional_shadow_quality'] -ne 'low') { $game['directional_shadow_quality'] = 'medium' }
     # A value from before its row went out is no pick of Console match.
-    $unpicked = if (!@(Get-MatchGaps $s).Count) { $UnreadRows }
+    $unpicked = if ($matched) { $UnreadRows }
     foreach ($k in @($s.Keys)) { if ($k -like 'D_*' -and $s[$k] -and $s[$k] -ne 'Profile' -and $k -notin $unpicked) { $game[$k.Substring(2)] = (Remove-Star $s[$k]) } }
     Set-ReflectionSettings $game $s ($low -and !$pro -and !$leveled)
     # Draw distance / crowd / traffic (Detail page, as vodka-amd offers them; 100% = unchanged). Draw distance scales the
@@ -2543,7 +2573,7 @@ function Get-Launch($hw, $s, [switch]$ForGame, $Menus) {
     if ($s.FrameGen -and $s.FrameGen -ne 'Off' -and $s.FrameGen -notmatch '^XeSS') { $e.JAXE_EVEN_PACING = 1 }
     if ($s.Compile -eq 'Smooth') { $e.JAXE_PIPELINE_SMOOTH = 1 }
     # An RX 6000 under load draws some surfaces at half the resolution.
-    if ($hw.Gen -eq 'RDNA2' -and !@(Get-MatchGaps $s).Count) { $e.JAXE_VRS = 0 }
+    if ($hw.Gen -eq 'RDNA2' -and $matched) { $e.JAXE_VRS = 0 }
     # Faster shader translation options (native 16-bit, plain multiply, exact min/max and half rounding) and the
     # graphics heap fed straight from title memory: about +17 % fps on an RX 9070 XT. Extra can override either.
     # 200959 = every translation pass + native 16-bit + half rounding + the exact min/max by a
@@ -2861,7 +2891,7 @@ function Get-Launch($hw, $s, [switch]$ForGame, $Menus) {
     $e.JAXE_GPU_PROFILE_SHOWN = if ($gpuProfile -eq 'RX 400/500') { 'Legacy' } else { $gpuProfile }
     $rateSum = if ($rate -eq 'Uncapped') { 'no frame limit' } else { "$rate fps" }
     $sum = "$gpuProfile$(if ($nv4) { ' / NVIDIA 4 GB' })$(if ($low) { ' (lighter)' })  |  $console, $(if ($res -eq 'Game') { "game's own size" } else { $res }), $upSum, $rateSum"
-    $headline = (Get-LevelText $s), $(if ($res -eq 'Game') { "game's own size" } else { $res }), $upSum, $rateSum -join " $([char]0xB7) "
+    $headline = $levelText, $(if ($res -eq 'Game') { "game's own size" } else { $res }), $upSum, $rateSum -join " $([char]0xB7) "
     if ($oldEngine -and $s.Console -eq 'PS5 Pro') { $sum += ', PS5 Pro requires the newest engine' }
     if ($tooOldFor) { $sum += ", $tooOldFor on Series S requires the newest engine or an upscaler" }
     if ($e.JAXE_RADEON_LIGHTING -eq '1') {
@@ -2991,7 +3021,7 @@ function Get-Launch($hw, $s, [switch]$ForGame, $Menus) {
     }
     if ($s.GraphicsDriver -like 'RADV*') { $sum += ', RADV not available (DX12)' }
     # The log says which level it was. Nothing for Auto, whose line is as it was before there were levels.
-    if ($leveled) { $sum += ", quality $(Get-LevelText $s)" }
+    if ($leveled -or $matched) { $sum += ", quality $levelText" }
     $l = [pscustomobject]@{ Env = $e; Cmd = $cmd; Game = $game; Summary = $sum; Headline = $headline; GpuProfile = $gpuProfile; Nvidia4GB = $nv4; AutoDlss = ($up -eq 'DLSS'); Opti = $opti; AmdNr = $amdnr; Release = $release
         CaptureOnce = $captureOnce; CpuPolicy = $cpuPolicy
         FlickerEngine = $flickerEngine; NvidiaMeshAvailable = $nvidiaMeshAvailable
@@ -12789,10 +12819,13 @@ function Copy-TestInfo {
         $plan = Get-Launch $hw $s
         $engine = Select-PlayEngine $hw $s
         $labels = @{}
-        foreach ($k in (Get-ConsoleMatch).Keys) { $labels[$k] = [string]$script:i18n['English']["lbl.$k"] }
+        foreach ($k in @((Get-ConsoleMatch).Keys) + $MatchAside) { $labels[$k] = [string]$script:i18n['English']["lbl.$k"] }
         $bounds = [Windows.Forms.Screen]::PrimaryScreen.Bounds
         $file = Join-Path $DataRoot "$TitleId\settings.ini"
         $text = if ($TitleId -and [IO.File]::Exists($file)) { [IO.File]::ReadAllText($file) } else { '' }
+        $wrote = @{}
+        $file = Join-Path $DataRoot "$TitleId\launcher-wrote.ini"
+        if ($TitleId -and [IO.File]::Exists($file)) { foreach ($line in [IO.File]::ReadAllLines($file)) { if ($line -match '^(\w+)=(.*)$') { $wrote[$Matches[1]] = $Matches[2] } } }
         $about = @{
             Version = $Version; Headline = $plan.Headline; Labels = $labels; Screen = "$($bounds.Width)x$($bounds.Height)"
             # One that another package left says nothing about this one.
@@ -12800,7 +12833,7 @@ function Copy-TestInfo {
             Engine = $(if ([IO.File]::Exists($engine)) { (Get-FileHash -LiteralPath $engine -Algorithm SHA256).Hash.Substring(0, 8) })
             Size = $(if ($plan.Game.ultrawide -notin $null, 'off') { $plan.Game.ultrawide } elseif ($plan.Game.resolution -eq 'default') { 'the game''s own' } else { $plan.Game.resolution })
             Console = @{ 'series-x' = 'Xbox Series X'; 'series-s' = 'Xbox Series S'; 'ps5-pro' = 'PS5 Pro' }[$plan.Cmd[1]]
-            Picks = @(Get-GamePicks $text $plan.Game.Keys)
+            Picks = @(Get-GamePicks $text $wrote $plan.Game); Own = $OwnSwitches
         }
         [Windows.Clipboard]::SetText((Protect-ReportSecrets (Get-TestInfo $hw $s $about)))
         Show-Toast (TL 'match.copied' 'Test info copied. Paste it beside your result.') 'E8C8'

@@ -62,7 +62,7 @@ foreach ($name in $functions + @($values | ForEach-Object { "`$$_" })) {
 }
 Set-StrictMode -Off
 # No case has Console match on.
-function Get-MatchGaps { 'one' }
+function Test-MatchOn { $false }
 $env:TEMP = [IO.Path]::GetTempPath()
 
 # PowerShell's own cmdlets for files take 100 ms and more for each call outside Windows. There the real ones are used.

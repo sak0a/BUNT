@@ -66,7 +66,7 @@ impl Draft<'_> {
 
     /// What the player chose and compares with others: the level, the size, the upscaler and the frame rate.
     pub fn headline(&self) -> String {
-        let level = super::quality::level_text(&self.s);
+        let level = self.level_text();
         [
             level,
             self.size_text().to_owned(),
@@ -74,6 +74,13 @@ impl Draft<'_> {
             self.rate_text(),
         ]
         .join(super::quality::DOT)
+    }
+
+    pub fn level_text(&self) -> String {
+        match self.matched {
+            true => super::console_match::text(&self.s),
+            false => super::quality::level_text(&self.s),
+        }
     }
 
     fn rate_text(&self) -> String {

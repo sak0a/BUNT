@@ -2,10 +2,12 @@
 //! setups and the same for both launchers. As long as it is there, *Back to my settings* is offered, whatever happened in
 //! between, and nothing is saved over it.
 
+use std::path::Path;
+
 use serde::Serialize;
 use serde_json::{Map, Value};
 
-use super::slots::{changes, get, invalid, now, plain, read, set, write};
+use super::slots::{changes, get, invalid, now, plain, read, read_in, set, write};
 use super::{not_saved, told};
 use crate::actions::{Reply, reply};
 use crate::ctx::Ctx;
@@ -42,6 +44,12 @@ fn before(slots: &Map<String, Value>) -> Result<Option<&Map<String, Value>>, Tex
     let own = own.as_object().ok_or_else(invalid)?;
     let settings = get(own, "Settings").and_then(Value::as_object);
     settings.map(|_| Some(own)).ok_or_else(invalid)
+}
+
+/// Whether the player's own settings wait for their return. Then *Console match* is on, whatever was changed in it.
+pub(crate) fn is_saved(root: &Path) -> bool {
+    let slots = read_in(root);
+    slots.is_ok_and(|slots| matches!(before(&slots), Ok(Some(_))))
 }
 
 /// The player's own settings with their name in the file, for whoever replaces the other setups.
@@ -144,6 +152,8 @@ mod tests {
     use std::fs;
 
     use super::*;
+    use crate::hardware::{Gen, Hardware};
+    use crate::pairs::Pairs;
     use crate::play::slots;
     use crate::testing::{self, Test};
 
@@ -204,7 +214,7 @@ mod tests {
             let before = all(&test);
             assert_eq!(fact(&test)["saved"], "no");
             assert_eq!(kind(start(&test)), "done");
-            assert!(console_match::is_on(&test.settings()));
+            assert!(console_match::is_whole(&test.settings()));
             assert_eq!(test.settings().get("Extra"), "");
             assert_eq!(test.settings().get("Theme"), "Gold");
             assert_eq!(
@@ -238,7 +248,7 @@ mod tests {
         );
         assert_eq!(kind(start(&test)), "done");
         assert_eq!(stored(&test), kept);
-        assert!(console_match::is_on(&test.settings()));
+        assert!(console_match::is_whole(&test.settings()));
         assert_eq!(kind(stop(&test, false)), "done");
         assert_eq!(all(&test), before);
     }
@@ -305,6 +315,50 @@ mod tests {
         fs::remove_file(test.install.ini()).unwrap();
         assert_eq!(kind(start(&test)), "warning");
         assert_eq!(fact(&test)["saved"], "no");
+    }
+
+    /// A tester changes one setting in it. Nothing else may change with it.
+    #[test]
+    fn a_setting_changed_in_it_changes_nothing_else_in_a_start() {
+        let test = test(
+            "match-changed",
+            "D_grass_lod=1.5\r\nD_volumetrics_quality=low\r\n",
+        );
+        test.machine.set(Hardware {
+            gpu: "AMD Radeon RX 6700 XT".to_owned(),
+            generation: Gen::Rdna2,
+            is_amd: true,
+            vram_gb: 12,
+            ram_gb: 32,
+            threads: 16,
+            ..Hardware::default()
+        });
+        assert_eq!(kind(start(&test)), "done");
+        let whole = crate::launch::preview(&test);
+        assert_eq!(whole.game.text("grass_lod"), "default");
+        assert_eq!(whole.env.text("JAXE_VRS"), "0");
+        test.change(&[("D_reflection_quality", "medium")]).unwrap();
+        let changed = crate::launch::preview(&test);
+        let differ = |a: &Pairs, b: &Pairs| -> Vec<String> {
+            let all = a.iter().filter(|(key, value)| b.get(key) != Some(*value));
+            all.map(|(key, value)| format!("{key}={value}")).collect()
+        };
+        assert_eq!(
+            differ(&changed.game, &whole.game),
+            ["reflection_quality=medium"]
+        );
+        assert_eq!(differ(&changed.env, &whole.env), Vec::<String>::new());
+        assert_eq!(differ(&whole.env, &changed.env), Vec::<String>::new());
+        assert!(
+            changed
+                .summary
+                .contains(", quality Console match (1 setting changed)"),
+            "{}",
+            changed.summary
+        );
+        // Back, they reach the game's file as ever: nobody's start changed by the update.
+        assert_eq!(kind(stop(&test, false)), "done");
+        assert_eq!(crate::launch::preview(&test).game.text("grass_lod"), "1.5");
     }
 
     #[test]

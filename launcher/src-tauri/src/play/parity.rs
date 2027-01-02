@@ -16,6 +16,7 @@ use crate::hardware::{Gen, Hardware};
 use crate::ini::Document;
 use crate::install::Install;
 use crate::launch::console_match;
+use crate::pairs::Pairs;
 use crate::schema::schema;
 use crate::settings::Settings;
 use crate::testing::{self, Test};
@@ -613,7 +614,7 @@ fn setups_are_saved_and_loaded_alike(both: &Both) {
         };
         assert_eq!(kind, expected, "{case}: {said}");
         if case["act"] == "match" && expected == "none" {
-            assert!(console_match::is_on(&ctx.settings()), "{case}");
+            assert!(console_match::is_whole(&ctx.settings()), "{case}");
         }
         if case["act"] != "save" && expected == "none" {
             compare_settings(&theirs, &ctx, &before, &case["root"]);
@@ -641,7 +642,7 @@ fn either_launcher_brings_back_what_the_other_one_kept(both: &Both) {
         let root = both.test.dir().join("installs").join(name);
         let install = Install::new(root, both.test.dir().join("local"));
         let ctx = Ctx::new(install, Options::default(), Box::new(NoWindow));
-        assert!(console_match::is_on(&ctx.settings()), "{name}");
+        assert!(console_match::is_whole(&ctx.settings()), "{name}");
         assert_eq!(before::stop(&ctx, false).unwrap(), Value::Null);
         let more = if name.contains("wide") { WIDE } else { "" };
         let own = Document::decode(format!("{PICKED}{more}").as_bytes());
@@ -674,11 +675,27 @@ fn infos() -> Vec<Value> {
         .iter()
         .map(|(key, value)| (&**key, &**value))
         .collect();
+    let wrote = [
+        ("lod_scale", "1"),
+        ("grass_lod", "default"),
+        ("upscaler_sharpening", "off"),
+        ("frame_rate", "0"),
+        ("pick_X", "a=b"),
+    ];
+    let game = [
+        ("lod_scale", "1"),
+        ("grass_lod", "default"),
+        ("bvh_quality", "default"),
+        ("upscaler_sharpening", "off"),
+        ("frame_rate", "60"),
+        ("hair", "\u{2605} low"),
+    ];
     let case = |settings: Vec<(&str, &str)>, gpu: &str, commit: &str, text: &str| {
         json!({
+            "wrote": wrote, "game": game, "own": if commit.is_empty() { json!([]) } else { json!([["JAXE_RDNA4", "all"], ["JAXE_BC7_DISK", r"C:\Users\someone"]]) },
             "settings": settings, "version": "2027.01.02.1", "commit": commit, "engine": "0A1B2C3D",
             "headline": "High", "size": "2560x1440", "screen": "3840x2160", "console": "Xbox Series X",
-            "text": text, "known": ["lod_scale"],
+            "text": text,
             "hw": { "Gpu": gpu, "VramGB": 16, "ClassicVramGB": if gpu.is_empty() { json!(4) } else { Value::Null },
                 "DriverVersion": if gpu.is_empty() { "" } else { "32.0.1" }, "Cpu": "AMD Ryzen 7", "Threads": 16, "RamGB": 32 },
         })
@@ -715,10 +732,33 @@ fn infos() -> Vec<Value> {
             "x = default",
         ),
         case(defaults, card, "", ""),
+        // What the launcher writes, and F10 behind its back: changed, the same another way, kept, and not started yet.
+        case(
+            with(&[("LegacyGpu", "Experimental"), ("Hdr", "On"), ("Window", "")]),
+            card,
+            "",
+            "lod_scale = 1.0\r\ngrass_lod = 1.5\r\nbvh_quality = low\r\nupscaler_sharpening = 0.0\r\nframe_rate = 0\r\nhair = low\r\nrain_fix = off\r\nreflex = on",
+        ),
+        case(
+            with(&[("WeatherFix", "Off"), ("RainFix", "off")]),
+            card,
+            "",
+            "lod_scale = default\r\nbvh_quality = default\r\nrain_fix = on\r\nhair = high",
+        ),
     ]
 }
 
 fn a_results_text_is_the_same(both: &Both) {
+    let list =
+        |of: &Value| -> Vec<(String, String)> { serde_json::from_value(of.clone()).unwrap() };
+    let pairs = |of: &Value| -> Pairs {
+        let list = list(of);
+        list.iter().map(|(k, v)| (k.as_str(), v.as_str())).collect()
+    };
+    let lines = |of: &Value| {
+        let list = list(of).into_iter().map(|(k, v)| format!("{k}={v}\r\n"));
+        list.collect::<String>()
+    };
     for (case, theirs) in each(both, "infos") {
         let mut settings = Settings::read(&Document::default());
         for pair in case["settings"].as_array().unwrap() {
@@ -743,7 +783,12 @@ fn a_results_text_is_the_same(both: &Both) {
             size: text(&case["size"]),
             screen: text(&case["screen"]),
             console: "Xbox Series X",
-            picks: console_match::game_picks(&text(&case["text"]), |key| key == "lod_scale"),
+            picks: console_match::game_picks(
+                &text(&case["text"]),
+                &lines(&case["wrote"]),
+                &pairs(&case["game"]),
+            ),
+            own: pairs(&case["own"]),
         };
         assert_eq!(
             console_match::info(&hw, &settings, &about),

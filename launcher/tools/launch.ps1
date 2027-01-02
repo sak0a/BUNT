@@ -25,7 +25,7 @@ foreach ($name in 'Test-WantOldEngine', 'Test-Rx6000Package', 'Test-OldEngine', 
     'Get-ProfileDisplay', 'Get-Series', 'Get-SeriesProfile', 'Get-Profile', 'Get-ThemeHex', 'Resolve-AmdNrQuick', 'Get-LinkedFrameGen',
     'Set-RadeonLighting', 'Test-MeshGuardGpu', 'Set-UploadPolicy', 'Set-StreamPolicy', 'Get-LensEffectsIssue', 'Set-LensEffects',
     'Get-IntelModel', 'Get-CpuWorkerPlan', 'Get-CpuBalance', 'Set-ReflectionSettings', 'Set-LearnedFsrScale', 'Get-HardwareSupport', 'Get-UltrawideSize', 'Get-GameDisplay',
-    'Get-GameResolution', 'Get-GameUltrawide', 'Get-GameQuality', 'Get-GameFsrVersion', 'Set-FrameGenKey', 'Get-LevelPick', 'Test-OwnRow', 'Get-ConsoleMatch','Get-MatchGaps','Get-UserSwitches','Get-LevelText', 'Get-Launch', 'Get-LaunchPreview', 'Protect-ReportSecrets') {
+    'Get-GameResolution', 'Get-GameUltrawide', 'Get-GameQuality', 'Get-GameFsrVersion', 'Set-FrameGenKey', 'Get-LevelPick', 'Test-OwnRow', 'Get-ConsoleMatch','Get-MatchGaps','Test-MatchOn','Get-MatchText','Get-SetupBefore','Get-ProfileSlots','Get-UserSwitches','Get-LevelText', 'Get-Launch', 'Get-LaunchPreview', 'Protect-ReportSecrets') {
     $text = (Find-Function $name).Extent.Text
     $pairs = $swaps[$name]
     for ($n = 0; $n -lt $pairs.Count; $n += 2) {
@@ -50,6 +50,8 @@ $FlareEngines = @{}
 function New-Item { }
 function Set-Content { param($LiteralPath, $Encoding, [Parameter(ValueFromPipeline)]$Value) process { $script:trial += "$Value" } }
 function Test-WindowsHdr { $script:testHdr }
+# The player's own settings wait for their return from Console match.
+function Get-SetupBefore { if ($script:testSaved) { @{ Settings = @{} } } }
 
 $json = [IO.File]::ReadAllLines($Cases)
 $given = $json[0] | ConvertFrom-Json
@@ -86,6 +88,7 @@ foreach ($line in ($json | Select-Object -Skip 1)) {
     } else { $updatedHardware = $hw; $classicHardware = $hw.PSObject.Copy() }
     $testScreen = @{ Width = [int]$case.screen[0]; Height = [int]$case.screen[1] }
     $testHdr = $case.hdr
+    $testSaved = $case.saved
     $env:RUST_LOG = $case.rustLog
     $IrradianceLimit = $case.options -contains 'limit'; $Rx6700Test = $case.options -contains 'rx6700'
     $MeshGuardTest = $case.options -contains 'guard'; $MeshLaneTest = $case.options -contains 'lane'

@@ -308,7 +308,7 @@ function Set-Addons($s, $viseIn) {
                 $said += "$name could not be taken out: close programs that use the BUNT folder."
             }
             # Console match says itself that the game runs without mods.
-            elseif (!$ModCatalog[$key].Pin -and $why -notin 'off', 'multiplayer is on', 'benchmark' -and @(Get-MatchGaps $s).Count) { $said += "${name}: $why." }
+            elseif (!$ModCatalog[$key].Pin -and $why -notin 'off', 'multiplayer is on', 'benchmark' -and !(Test-MatchOn $s)) { $said += "${name}: $why." }
             continue
         }
         $have = Get-AddonVersion $key

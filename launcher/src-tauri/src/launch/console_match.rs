@@ -10,6 +10,7 @@ use regex::Regex;
 use crate::ctx::Ctx;
 use crate::files;
 use crate::hardware::Hardware;
+use crate::pairs::Pairs;
 use crate::reports::protect_secrets;
 use crate::schema::{schema, user_switches};
 use crate::settings::Settings;
@@ -17,7 +18,7 @@ use crate::text::Text;
 use crate::{saves, title};
 
 use super::picture::without_star;
-use super::{Plan, Run, engine, quality};
+use super::{Plan, Run, engine, holds, quality};
 
 pub const NAME: &str = "Console match";
 const EXTRA: &str = "Extra";
@@ -64,34 +65,74 @@ pub fn gaps(s: &Settings) -> Vec<Gap> {
     gaps
 }
 
-pub fn is_on(s: &Settings) -> bool {
+/// Every setting is as it has them. That it is on says `Draft::matched`: nothing may go by this alone, or a tester who
+/// changes one setting gets more than that one.
+pub fn is_whole(s: &Settings) -> bool {
     gaps(s).is_empty()
 }
 
-/// `Get-GamePicks`: what was picked in F10 and has no row in the launcher, from the game's settings file. `known`: the
-/// keys that the launcher writes.
-pub(crate) fn game_picks(text: &str, known: impl Fn(&str) -> bool) -> Vec<String> {
+/// `Get-MatchText`, for the log: `Console match (2 settings changed)`.
+pub fn text(s: &Settings) -> String {
+    match gaps(s).len() {
+        0 => NAME.to_owned(),
+        1 => format!("{NAME} (1 setting changed)"),
+        count => format!("{NAME} ({count} settings changed)"),
+    }
+}
+
+/// Those that Play keeps when they were picked in F10 and the launcher leaves them to the game.
+const KEPT: [&str; 3] = ["bvh_quality", "rt_local_shadows", "rt_lod_light_shadows"];
+
+/// A value of the game's settings file in one spelling: the game writes 1.0 as 1.
+fn spelled(key: &str, value: &str) -> String {
+    let number = value.bytes().all(|b| b.is_ascii_digit() || b == b'.');
+    match value.parse::<f64>() {
+        Ok(zero) if zero == 0.0 && key == "upscaler_sharpening" => "off".to_owned(),
+        Ok(value) if number => value.to_string(),
+        _ => value.to_ascii_lowercase(),
+    }
+}
+
+/// `Get-GamePicks`: what was picked in F10 and the launcher does not show, from the game's settings file. `wrote`: what the
+/// launcher wrote there last. `game`: what it writes now. Of those keys a value counts that is neither.
+pub(crate) fn game_picks(text: &str, wrote: &str, game: &Pairs) -> Vec<String> {
     static LINE: LazyLock<Regex> = LazyLock::new(|| {
         Regex::new(r"^[ \t]*(\w+)[ \t]*=[ \t]*(.*?)[ \t]*$").expect("a valid pattern")
     });
     // Texts, sound, controls and the map are nobody's business here.
     static ASIDE: LazyLock<Regex> = LazyLock::new(|| {
-        Regex::new(concat!(
-            "(?i)^(?:language|interface_colour|dualsense|rain_fix|reflex|borderless|frame_generator",
-            "|sync_interval)$|^game_",
-        ))
+        Regex::new(
+            "(?i)^(?:language|interface_colour|dualsense|borderless|frame_generator)$|^game_",
+        )
         .expect("a valid pattern")
     });
     static COUNTS: LazyLock<Regex> = LazyLock::new(|| {
         Regex::new(r"(?i)^game_(?:ped_density|vehicle_density|ai_\w+|physics\w*|fov)$")
             .expect("a valid pattern")
     });
+    let wrote: Pairs = wrote
+        .lines()
+        .filter_map(|line| line.split_once('='))
+        .collect();
     text.lines()
         .filter_map(|line| LINE.captures(line))
         .map(|found| (found[1].to_owned(), found[2].to_owned()))
         .filter(|(key, value)| {
-            let is_set = !value.is_empty() && !value.eq_ignore_ascii_case("default");
-            is_set && !known(key) && (!ASIDE.is_match(key) || COUNTS.is_match(key))
+            let is_default = value.eq_ignore_ascii_case("default");
+            if value.is_empty() {
+                return false;
+            }
+            let Some(now) = game.get(key) else {
+                let is_same = is_default
+                    || key.eq_ignore_ascii_case("rain_fix") && value.eq_ignore_ascii_case("on");
+                return !is_same && (!ASIDE.is_match(key) || COUNTS.is_match(key));
+            };
+            let value = spelled(key, value);
+            let is_kept = KEPT.contains(&key.as_str()) && !is_default;
+            let is_edited = wrote
+                .get(key)
+                .is_some_and(|last| spelled(key, last) != value);
+            value != spelled(key, without_star(now)) && (is_kept || is_edited)
         })
         .map(|(key, value)| format!("{key} = {value}"))
         .collect()
@@ -108,7 +149,18 @@ pub(crate) struct About {
     pub screen: String,
     pub console: &'static str,
     pub picks: Vec<String>,
+    /// What the launcher's environment says about features that wait for their measurement. Play passes it on.
+    pub own: Pairs,
 }
+
+/// What *Console match* leaves to the PC.
+const ASIDE: [&str; 5] = [
+    "Window",
+    "Hdr",
+    "LegacyGpu",
+    "GenericProfile",
+    "SupportPack",
+];
 
 /// The name of a row, without what stands in brackets behind it.
 fn label(key: &str) -> String {
@@ -163,6 +215,19 @@ pub(crate) fn info(hw: &Hardware, s: &Settings, about: &About) -> String {
         .iter()
         .map(named)
         .chain(picks.map(|pick| format!("in F10 {pick}")))
+        .chain(
+            sorted(&about.own).map(|own| format!("{} in the environment", without_folders(&own))),
+        )
+        .collect();
+    let defaults = &schema().defaults;
+    let also: Vec<String> = ASIDE
+        .into_iter()
+        .map(|key| (key, s.get(key)))
+        .filter(|(key, value)| {
+            let own = defaults.iter().find(|(own, _)| own == key);
+            !value.is_empty() && own.is_some_and(|(_, own)| !own.eq_ignore_ascii_case(value))
+        })
+        .map(|(key, value)| format!("{} {value}", label(key)))
         .collect();
     let list = |parts: &[String]| {
         let said = parts.iter().filter(|part| !part.is_empty());
@@ -196,6 +261,7 @@ pub(crate) fn info(hw: &Hardware, s: &Settings, about: &About) -> String {
             "Resolution: {}, screen: {}, console: {}",
             about.size, about.screen, about.console
         ),
+        when(&also.join(", "), format!("Also set: {}", also.join(", "))),
         format!(
             "{NAME}: {}",
             match differ.is_empty() {
@@ -204,7 +270,15 @@ pub(crate) fn info(hw: &Hardware, s: &Settings, about: &About) -> String {
             }
         ),
     ];
-    lines.join("\r\n")
+    let lines = lines.into_iter().filter(|line| !line.is_empty());
+    lines.collect::<Vec<_>>().join("\r\n")
+}
+
+/// `name=value`, by name.
+fn sorted(pairs: &Pairs) -> impl Iterator<Item = String> {
+    let mut list: Vec<String> = pairs.iter().map(|(k, v)| format!("{k}={v}")).collect();
+    list.sort();
+    list.into_iter()
 }
 
 /// The commit a package was built from, which newer packages name beside their version, in short. One that another
@@ -238,11 +312,14 @@ pub fn test_info(ctx: &Ctx) -> String {
     let plan = super::plan(ctx, &hw, &settings, Run::Preview, None);
     let engine = engine::select(&ctx.install, &hw, &settings, Run::Preview);
     let hash = files::sha256(&engine).unwrap_or_default();
-    let text = title::current(&ctx.install, &settings)
-        .map(|(_, title)| saves::data_root(ctx).join(title.id).join("settings.ini"))
-        .and_then(|file| fs::read(file).ok())
-        .map(|bytes| crate::ini::decode_text(&bytes))
-        .unwrap_or_default();
+    let data = title::current(&ctx.install, &settings)
+        .map(|(_, title)| saves::data_root(ctx).join(title.id));
+    let read = |name: &str| {
+        let bytes = fs::read(data.as_ref()?.join(name)).ok()?;
+        Some(crate::ini::decode_text(&bytes))
+    };
+    let text = read("settings.ini").unwrap_or_default();
+    let wrote = read("launcher-wrote.ini").unwrap_or_default();
     let screen = ctx.machine.screen();
     let about = About {
         version: ctx.install.version(),
@@ -263,7 +340,8 @@ pub fn test_info(ctx: &Ctx) -> String {
             Some("ps5-pro") => "PS5 Pro",
             _ => "Xbox Series X",
         },
-        picks: game_picks(&text, |key| plan.game.contains(key)),
+        picks: game_picks(&text, &wrote, &plan.game),
+        own: holds::own(),
     };
     protect_secrets(&info(&hw, &settings, &about))
 }
@@ -271,7 +349,9 @@ pub fn test_info(ctx: &Ctx) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::hardware::Gen;
     use crate::ini::Document;
+    use crate::launch::Surroundings;
     use crate::testing;
 
     /// The settings of *Console match*, all set.
@@ -286,7 +366,7 @@ mod tests {
     #[test]
     fn all_of_it_is_a_match_and_one_other_value_is_none() {
         let s = matched();
-        assert!(is_on(&s));
+        assert!(is_whole(&s));
         assert_eq!(quality::level_text(&s), NAME);
         for (key, want) in &schema().console_match {
             let mut s = s.clone();
@@ -295,7 +375,7 @@ mod tests {
             assert_eq!(gaps.len(), 1, "{key}: {gaps:?}");
             assert_eq!((gaps[0].key, gaps[0].want), (&**key, &**want));
         }
-        assert!(!is_on(&Settings::read(&Document::default())));
+        assert!(!is_whole(&Settings::read(&Document::default())));
     }
 
     #[test]
@@ -305,7 +385,7 @@ mod tests {
         assert_eq!(gaps(&s)[0].key, EXTRA);
         assert_ne!(quality::level_text(&s), NAME);
         s.set("Extra", "JAXE_INPUT_SCRIPT=x");
-        assert!(is_on(&s), "a script of the launcher's own for one start");
+        assert!(is_whole(&s), "a script of the launcher's own for one start");
         for (key, value) in [
             ("Resolution", "4K"),
             ("Theme", "Gold"),
@@ -314,7 +394,7 @@ mod tests {
             ("Kerosene", "On"),
         ] {
             s.set(key, value);
-            assert!(is_on(&s), "{key}");
+            assert!(is_whole(&s), "{key}");
         }
     }
 
@@ -343,7 +423,7 @@ mod tests {
         test.ctx.change(&changes).unwrap();
         assert_eq!(grass(), "default");
         assert_eq!(test.settings().get("D_grass_lod"), "1.5");
-        assert!(is_on(&test.settings()));
+        assert!(is_whole(&test.settings()));
     }
 
     #[test]
@@ -356,7 +436,7 @@ mod tests {
             "D_local_shadow_quality",
         ] {
             s.set(key, "Profile");
-            assert!(is_on(&s), "{key}");
+            assert!(is_whole(&s), "{key}");
         }
         s.set("D_reflection_quality", "Profile");
         assert_eq!(gaps(&s).len(), 1, "High has more than the console");
@@ -369,11 +449,123 @@ mod tests {
     fn picks_from_f10_that_no_row_has_are_named_and_what_is_no_picture_is_not() {
         let text = "[Video]\r\nlod_scale = 1\r\nfur_display_quality = high\r\nvolumetric_x = default\r\n\
             language = de\r\ngame_radar_size = big\r\ngame_ped_density = 2\r\ndualsense = on\r\nempty =\r\n";
-        let picks = game_picks(text, |key| key == "lod_scale");
+        let game = Pairs::from_iter([("lod_scale", "1")]);
         assert_eq!(
-            picks,
+            game_picks(text, "", &game),
             ["fur_display_quality = high", "game_ped_density = 2"]
         );
+    }
+
+    /// The launcher writes these and has no row for them, or F10 changed them since.
+    #[test]
+    fn a_pick_from_f10_over_what_the_launcher_writes_is_named() {
+        let game = Pairs::from_iter([
+            ("grass_lod", "default"),
+            ("bvh_quality", "default"),
+            ("lod_scale", "1"),
+        ]);
+        let wrote = "grass_lod=default\r\nbvh_quality=default\r\nlod_scale=1\r\n";
+        let picks = |text: &str, wrote: &str| game_picks(text, wrote, &game);
+        assert_eq!(picks("grass_lod = 1.5", wrote), ["grass_lod = 1.5"]);
+        assert_eq!(picks("lod_scale = default", wrote), ["lod_scale = default"]);
+        assert_eq!(
+            picks("bvh_quality = low", "bvh_quality=low"),
+            ["bvh_quality = low"]
+        );
+        // The same in the game's spelling, and a value of the last start that the next one writes over.
+        for (text, wrote) in [
+            ("lod_scale = 1.0", wrote),
+            ("grass_lod = 1.5", "grass_lod=1.5"),
+            ("grass_lod = 1.5", ""),
+        ] {
+            assert_eq!(
+                picks(text, wrote),
+                Vec::<String>::new(),
+                "{text} over {wrote}"
+            );
+        }
+    }
+
+    /// What reaches the engine from a setting that is not of it is known, and named where it can change a result.
+    #[test]
+    fn no_other_setting_gets_into_a_start_unseen() {
+        let test = testing::ctx("match-others");
+        let mut s = matched();
+        s.set("Resolution", "1440p");
+        // Changed: then it counts just the same.
+        s.set("D_reflection_quality", "medium");
+        let around = Surroundings {
+            matched: true,
+            ..Surroundings::default()
+        };
+        let all = |hw: &Hardware, s: &Settings| {
+            let plan = crate::launch::plan_in(&test, hw, s, Run::Play, None, &around);
+            let env = plan.env.iter().map(|(k, v)| format!("{k}={v}"));
+            let game = plan.game.iter().map(|(k, v)| format!("game {k}={v}"));
+            env.chain(game)
+                .chain(plan.cmd.iter().cloned())
+                .collect::<Vec<_>>()
+        };
+        let card = |gpu: &str, generation, vram_gb| Hardware {
+            gpu: gpu.to_owned(),
+            generation,
+            is_amd: gpu.contains("Radeon"),
+            vram_gb,
+            ram_gb: 32,
+            threads: 16,
+            ..Hardware::default()
+        };
+        let cards = [
+            card("AMD Radeon RX 9070 XT", Gen::Rdna4, 16),
+            card("AMD Radeon RX 7600", Gen::Rdna3, 8),
+            card("AMD Radeon RX 6700 XT", Gen::Rdna2, 12),
+            card("NVIDIA GeForce GTX 1650", Gen::Other, 4),
+        ];
+        let mut seen = std::collections::BTreeSet::new();
+        for (key, _) in &schema().defaults {
+            if key == EXTRA || schema().console_match.iter().any(|(own, _)| own == key) {
+                continue;
+            }
+            let hidden: &[&str] = match key.as_str() {
+                "RayTracing" => &["Off", "High"],
+                "NativeFsrExact" => &["On"],
+                "D_grass_lod" => &["0.25", "1.5"],
+                "D_volumetrics_quality" => &["low", "high"],
+                _ if key.starts_with("AmdNr") => &["On", "Auto"],
+                _ => &[],
+            };
+            for hw in &cards {
+                let base = all(hw, &s);
+                let choices = schema().choices(key).iter().map(String::as_str);
+                for value in choices.chain(hidden.iter().copied()) {
+                    let mut s = s.clone();
+                    s.set(key, value);
+                    if all(hw, &s) != base {
+                        seen.insert(key.as_str());
+                    }
+                }
+            }
+        }
+        // Named in the text, or no part of the picture and its speed in play: controls, sound, the looks of the FPS
+        // display, limits in menus, and threads that only make shaders. ProfileRules: how Auto picks a size, which is named.
+        let known = [
+            "BackgroundFps",
+            "CompileThreads",
+            "Controls",
+            "HdrPaperWhite",
+            "LoadingFps",
+            "Overlay",
+            "OverlayCorner",
+            "PauseFps",
+            "ProfileRules",
+            "Prompts",
+            "Resolution",
+            "Theme",
+            "Ultimate",
+            "UpscaleQuality",
+        ];
+        seen.retain(|key| !known.contains(key) && !key.starts_with("Ds") && !ASIDE.contains(key));
+        assert!(seen.is_empty(), "{seen:?}");
     }
 
     #[test]

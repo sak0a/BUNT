@@ -613,7 +613,8 @@ fn set_one(
         }
         // Console match says itself that the game runs without mods.
         let expected = matches!(out, Out::Off | Out::Multiplayer | Out::Benchmark)
-            || console_match::is_on(start.settings);
+            || console_match::is_whole(start.settings)
+            || crate::play::is_match_saved(&base.root);
         let tell = m.pin.is_none() && !expected;
         return Ok(tell.then(|| text!("addons.modOut", &m.name, out.text())));
     }

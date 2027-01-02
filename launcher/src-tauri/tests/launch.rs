@@ -228,6 +228,7 @@ fn here(ctx: &Ctx, pcs: &[Hardware], case: &Case) -> Fields {
         hdr: case.hdr,
         rust_log: !case.rust_log.is_empty(),
         adapter: case.updated.map(|pc| pcs[pc].clone()),
+        matched: case.saved,
         ..Surroundings::default()
     };
     let plan = launch::plan_in(ctx, pc, &settings, case.run, case.menus, &around);

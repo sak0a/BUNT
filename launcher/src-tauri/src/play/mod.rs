@@ -16,7 +16,7 @@ use crate::text;
 use crate::text::Text;
 use crate::ui::{Kind, Question};
 
-pub(crate) use before::kept as kept_before;
+pub(crate) use before::{is_saved as is_match_saved, kept as kept_before};
 pub(crate) use profiles::is_legacy;
 
 mod before;
