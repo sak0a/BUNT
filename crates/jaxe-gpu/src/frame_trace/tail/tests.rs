@@ -106,11 +106,22 @@ fn a_long_frame_has_a_line_of_what_was_sent_and_worked_in_it() {
         let begin: Vec<_> = of("frame begin frame=").into_iter().filter(|l| l.contains(" empty=2 ")).collect();
         assert_eq!((of("frame begin frame=").len(), begin.len()), (12, 1), "{log}");
         assert!(begin[0].contains(" sweep_views_us=700 sweep_rest_us=0 "), "{}", begin[0]);
+        // The title's texture jobs, which this thread ran as the one that updates. The rows beside it have none.
+        let jobs = of("frame jobs frame=");
+        let with: Vec<_> = jobs.iter().filter(|l| !l.contains(" tex_jobs=0 tex_update_us=0 tex_render_us=0 tex_other_us=0 ")).collect();
+        assert_eq!((jobs.len(), with.len()), (12, 1), "{log}");
+        assert!(with[0].contains(" tex_jobs=3 ") && with[0].contains(" tex_render_us=0 tex_other_us=0 "), "{}", with[0]);
+        assert!(with[0].contains(" tex_line=5"), "{}", with[0]);
+        let took = with[0].split(" tex_update_us=").nth(1).unwrap().split(' ').next().unwrap();
+        assert!(took.parse::<u64>().unwrap() >= 6_000, "{}", with[0]);
+        let drive = of("the title's texture jobs in ");
+        assert!(drive.len() == 1 && drive[0].contains(" frames of the game: 3 in 1 of them, "), "{log}");
         // The clock did not run: no time of the card's, and no zero for it.
         assert!(!long[0].contains("card_idle_us"), "{}", long[0]);
         for (trace, rows) in [(None, 0), (Some("0"), 0), (Some("1"), 19)] {
             let log = run(trace);
             assert_eq!((log.matches("frame trace frame=").count(), log.matches("frame tail").count()), (rows, 0));
+            assert_eq!((log.matches("frame jobs").count(), log.matches("texture jobs").count()), (0, 0));
         }
         return;
     }
@@ -119,8 +130,17 @@ fn a_long_frame_has_a_line_of_what_was_sent_and_worked_in_it() {
     let mut trace = Trace::open();
     let Some(trace_now) = trace.as_mut() else { return };
     trace_now.baseline(0);
+    let asked = std::cell::Cell::new(0);
     for frame in 0..20 {
         if frame == 12 {
+            crate::freeze::i_am(crate::freeze::Role::Update);
+            for _ in 0..3 {
+                let _job = crate::frame_trace::jobs::begins(|| {
+                    asked.set(asked.get() + 1);
+                    5
+                });
+                std::thread::sleep(Duration::from_millis(2));
+            }
             let _at = crate::freeze::work(crate::freeze::Work::File, 0);
             let _meter = timed(What::Meter);
             add(What::Empty, 2);
@@ -138,6 +158,9 @@ fn a_long_frame_has_a_line_of_what_was_sent_and_worked_in_it() {
         let interval = if frame == 12 { 25_000 } else { 14_000 };
         trace_now.record(interval, Instant::now(), 0, 0, 0, false);
     }
+    // Nobody walks the title's list for a trace that does not tell it.
+    assert_eq!(asked.get(), if on() { 3 } else { 0 });
+    crate::frame_trace::jobs::finish();
     trace.unwrap().drain();
     jaxe_core::logging::flush();
 }

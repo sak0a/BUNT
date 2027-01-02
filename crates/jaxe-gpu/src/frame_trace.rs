@@ -1,5 +1,6 @@
 //! Per-meter-interval diagnostics. Workers may overlap or finish work
 //! begun in an earlier interval. A GPU fence wait is not GPU execution time.
+pub mod jobs;
 pub(crate) mod tail;
 
 use std::collections::VecDeque;
