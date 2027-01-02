@@ -10442,6 +10442,10 @@ impl State {
             crate::pipeline::attribute(self.pipeline as This, Miss::Kind);
             return Err("pipeline mismatch");
         }
+        // (done: with no culling there is no window in it)
+        if window_guard::leaves_out(p, arguments) {
+            return Ok(());
+        }
         let len = u64::from(stride) * u64::from(max.max(1));
         let Some(args) = self.memo.lend(arguments, len, Asker::Indirect) else {
             return dropped("arguments outside title buffers");
@@ -10627,7 +10631,6 @@ impl State {
                     }
                 }
             } else if window_guard::takes(p, (kind, stride, max), arguments) {
-                window_guard::note_age(arguments);
                 // (The look reads the record too: behind the same barrier.)
                 if ordered_windows {
                     window_order::before_draw(list);

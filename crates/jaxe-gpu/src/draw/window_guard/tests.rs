@@ -1,13 +1,53 @@
 use super::*;
 
+const DRAW: u32 = 0;
+
 #[test]
 fn it_is_on_unless_told_otherwise() {
     for value in [None, Some(""), Some("1"), Some("on")] {
-        assert!(asked(value), "{value:?}");
+        assert_eq!(asked(value), Chosen::Both, "{value:?}");
     }
     for value in ["0", " 0 ", "off", "OFF"] {
-        assert!(!asked(Some(value)), "{value:?}");
+        assert_eq!(asked(Some(value)), Chosen::Nothing, "{value:?}");
     }
+    assert_eq!(asked(Some(" Records ")), Chosen::Records);
+}
+
+/// In a process of its own, as the last culling and the frames are the whole program's.
+#[test]
+fn windows_are_drawn_while_their_culling_runs_and_not_once_it_has_stopped() {
+    if crate::host::test_card::apart_with(&[("JAXE_WINDOW_GUARD", "")]) {
+        return;
+    }
+    let pass = crate::frame::pass_for_test;
+    let counts = || [0, 1].map(|n| BEHIND[n].load(Relaxed));
+    // (Nothing is at address 0 to be told of.)
+    let out = || without_culling(0);
+    pass(50);
+    assert!(!out(), "no culling was ever seen: nothing is known of these programs");
+    for _ in 0..20 {
+        // The draws of a frame are recorded ahead of its culling, or behind.
+        pass(1);
+        assert!(!out());
+        CULLED.ran(&[], crate::frame::current());
+        assert!(!out());
+    }
+    assert_eq!(counts(), [0, 0], "play");
+    pass(1);
+    assert!(!out());
+    pass(1);
+    assert!(!out(), "two frames behind");
+    assert_eq!(counts(), [1, 0]);
+    for frames in 1..=12 {
+        pass(1);
+        assert!(out() && out());
+        assert_eq!(counts(), [1, 2 * frames]);
+    }
+    // A list recorded late takes nothing back.
+    CULLED.ran(&[], crate::frame::current());
+    CULLED.ran(&[], 3);
+    assert!(!out());
+    assert_eq!(counts(), [1, 24]);
 }
 
 #[test]
@@ -23,6 +63,8 @@ fn a_record_is_known_by_what_the_last_cullings_wrote() {
     culled.ran(&[], 9);
     assert!(culled.holds(0x1000));
     assert_eq!([&culled.lists, &culled.frame].map(|v| v.load(Relaxed)), [280_000, 9]);
+    assert_eq!([9, 10, 12, 3].map(|frame| culled.behind(frame)), [0, 1, 3, 0]);
+    assert_eq!(Culled::new().behind(1_000), 0);
     // The same again takes no place from another.
     (0..100).for_each(|_| culled.ran(&[(0x1000, 40)], 10));
     culled.ran(&[(0x2000, 40)], 11);
