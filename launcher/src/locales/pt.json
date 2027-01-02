@@ -302,7 +302,6 @@
   "page.Graphics.sub": "Com “Profile”, o Jaxe ajusta as opções ao seu PC. Passe o mouse sobre uma opção para ver o valor.",
   "page.Graphics.title": "Gráficos",
   "page.Neural.sub": "Escolha o renderizador e o perfil. O BUNT verifica o modelo ao iniciar. A renderização neural usa tempo da GPU.",
-  "page.Play.sub": "Seu PC, a pasta do jogo e o perfil.",
   "page.Play.title": "Jogar",
   "page.System.sub": "Janela, controles e variáveis avançadas.",
   "page.System.title": "Sistema",

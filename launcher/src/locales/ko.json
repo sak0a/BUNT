@@ -302,7 +302,6 @@
   "page.Graphics.sub": "‘Profile’을 선택하면 Jaxe가 PC에 맞게 설정을 조정합니다. 항목에 마우스를 올리면 값을 확인할 수 있습니다.",
   "page.Graphics.title": "그래픽",
   "page.Neural.sub": "렌더러와 프리셋을 선택하세요. 시작할 때 BUNT가 모델을 확인합니다. 뉴럴 렌더링은 GPU 시간을 추가로 사용합니다.",
-  "page.Play.sub": "내 PC, 게임 폴더, 프로필.",
   "page.Play.title": "플레이",
   "page.System.sub": "창, 조작, 고급 스위치.",
   "page.System.title": "시스템",

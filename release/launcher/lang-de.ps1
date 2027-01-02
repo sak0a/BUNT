@@ -165,7 +165,6 @@ play.prof.High end|High End \u2014 Series X\nVolle Spieldetails und Raytracing, 
 play.prof.Low end|Low End \u2014 Series S\n1080p, FSR Performance (halbe Gr\u00f6\u00dfe), 60 fps, weniger Weltdetails, Schatten und Texturspeicher. F\u00fcr Karten ab 8 GB, ab 16 GB RAM.
 play.prof.Ultra|\u2605 Ultra \u2014 Maximaler PC\nSeries X voll aufgedreht: 1440p, FSR Ultra Quality (0.77x), 60 fps, volles Raytracing und Ultra-Details. Empfohlen ab 16 GB VRAM / 32 GB RAM.
 page.Play.title|Spielen
-page.Play.sub|Dein PC, der Spielordner und das Profil.
 page.Graphics.title|Grafik
 page.Graphics.sub|Mit \u201eProfile\u201c w\u00e4hlt Jaxe die Einstellungen f\u00fcr deinen PC. Zeige auf eine Einstellung, um den Wert zu sehen.
 page.Detail.title|Details

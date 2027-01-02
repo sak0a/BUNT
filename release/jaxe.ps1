@@ -11793,7 +11793,7 @@ function Get-BaseVal([string]$key) {
 
 
 # =============================== Play ===============================
-$pPl = New-UiPage 'Play' 'Your PC, the game folder and the profile.' 'E768'
+$pPl = New-UiPage 'Play' 'Your PC, the game folder and your saved setups.' 'E768'
 $pPlBody = $pPl.Body
 
 # Setup card: whether the game is ready, its folder and this PC, in one card at the top. Its title stands in for the
@@ -12053,7 +12053,7 @@ function Update-Folder {
         $folderStatus.Text = (TL 'ui.folderFound' 'Found: {0}   (title ID {1})') -f $t.Exe, $t.TitleId
         Res $folderStatus 'Foreground' 'GoodBrush'; Res $uiFolderGlyph 'Foreground' 'GoodBrush'; $uiFolderGlyph.Text = [string][char]0xE73E
         $uiHeroTitle.Text = TL 'ui.ready' 'Ready to play'
-        $uiHeroSub.Text = (TL 'ui.readySub' '{0} is set up. Pick a profile below, fine-tune anything you like, then press Play.') -f $t.Exe
+        $uiHeroSub.Text = (TL 'ui.readySub' '{0} is set up: press Play. Detect best settings and your saved setups are below. The quality is on the Graphics page.') -f $t.Exe
         $uiHeroState.Label.Text = (TL 'ui.readyChip' 'READY'); Res $uiHeroState 'Background' 'GoodSoftBrush'; Res $uiHeroState.Label 'Foreground' 'GoodBrush'
         $uiHeroState.Child.Children[0].Text = [string][char]0xE73E; Res $uiHeroState.Child.Children[0] 'Foreground' 'GoodBrush'
         $uiHeroGo.Visibility = 'Collapsed'
@@ -12263,8 +12263,8 @@ function New-ActionCard([string]$glyph, [string]$title, [string]$desc) {
     $c | Add-Member -NotePropertyName DescTb -NotePropertyValue $d
     $c
 }
-$acDetect = New-ActionCard 'E9D9' (T 'play.detect') (TL 'ui.detectDesc' "Reads this PC's graphics card, memory and processor and picks the profile, resolution, upscaler and frame-rate cap that suit it.")
-Reg-T $acDetect.TitleTb 'play.detect'; Reg-T $acDetect.DescTb 'ui.detectDesc' "Reads this PC's graphics card, memory and processor and picks the profile, resolution, upscaler and frame-rate cap that suit it."
+$acDetect = New-ActionCard 'E9D9' (T 'play.detect') (TL 'ui.detectDesc' "Reads this PC's graphics card, memory and processor and picks the resolution, upscaler and frame-rate cap that suit it.")
+Reg-T $acDetect.TitleTb 'play.detect'; Reg-T $acDetect.DescTb 'ui.detectDesc' "Reads this PC's graphics card, memory and processor and picks the resolution, upscaler and frame-rate cap that suit it."
 $autoBtn = New-Btn (TL 'ui.detectBtn' 'Detect now') 'Btn' 'E9D9'
 Reg-T $autoBtn.Label 'ui.detectBtn' 'Detect now'
 $autoBtn.Add_Click({
