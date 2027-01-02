@@ -338,6 +338,7 @@ mod handoff {
 
 /// Title `WaitForSingleObject` with opt-in spin polling before blocking.
 extern "system" fn WaitForSingleObject(handle: HANDLE, timeout_ms: u32) -> u32 {
+    let _noted = (timeout_ms != 0).then(loading::mains::notes);
     title_wait(handle, timeout_ms, 0, |timeout, _| {
         if timeout != 0 && floor::watches() {
             // SAFETY: as below, in two waits where the first runs out.
@@ -355,6 +356,7 @@ extern "system" fn WaitForSingleObject(handle: HANDLE, timeout_ms: u32) -> u32 {
 
 /// Title `WaitForSingleObjectEx`; alertable waits are never spin-polled.
 extern "system" fn WaitForSingleObjectEx(handle: HANDLE, timeout_ms: u32, alertable: i32) -> u32 {
+    let _noted = (timeout_ms != 0).then(loading::mains::notes);
     title_wait(
         handle,
         timeout_ms,
@@ -546,7 +548,7 @@ pub(crate) fn module() -> HleModule {
     let trace = crate::benchfly::on() && jaxe_gpu::mip_trace::requested();
     #[cfg(not(feature = "diagnostics"))]
     let trace = false;
-    if wait_spin_us() != 0 || trace || floor::on() {
+    if wait_spin_us() != 0 || trace || floor::on() || loading::mains::asked() {
         exports.push(hle_export!(WaitForSingleObject));
         exports.push(hle_export!(WaitForSingleObjectEx));
     }

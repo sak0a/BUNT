@@ -2081,7 +2081,7 @@ extern "system" fn phases_created() -> u64 {
     // SAFETY: the function as it was; it takes no argument.
     let original: extern "system" fn() -> u64 =
         unsafe { std::mem::transmute(PHASES_CREATE.load(Ordering::Acquire)) };
-    let result = original();
+    let result = jaxe_hle::modules::waits::loading::mains::building_phases(|| original());
     jaxe_hle::modules::d3d12x::wait_until_all_made();
     after_load_reset();
     result

@@ -16,7 +16,7 @@ extern "system" fn its_limiter() -> u8 {
 
 /// Address space laid out as the title's image, with the loading screen's question to the limiter
 /// and a limiter of the test's.
-fn title() -> usize {
+pub(super) fn title() -> usize {
     const PAGE: usize = 0x1000;
     // SAFETY: fresh memory of the test's own, never freed.
     let base = unsafe {
@@ -59,7 +59,7 @@ fn code(base: usize) -> [u8; 5] {
 }
 
 /// The loading screen's question, as the title asks it.
-fn asks(base: usize) -> u8 {
+pub(super) fn asks(base: usize) -> u8 {
     // SAFETY: the stand-in's function of this signature.
     unsafe { std::mem::transmute::<usize, extern "system" fn() -> u8>(base + ASKS - 4)() }
 }

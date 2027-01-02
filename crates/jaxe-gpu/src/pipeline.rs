@@ -368,27 +368,8 @@ impl Shader {
                 );
             }
             #[cfg(feature = "diagnostics")]
-            if done.is_ok() && self.stage == "pixel" {
-                let kills = jaxe_shader::emit::live_quad_kills(&self.container);
-                if kills > 0 {
-                    use std::sync::atomic::Ordering::Relaxed;
-                    LIVE_QUADS[0].fetch_add(1, Relaxed);
-                    LIVE_QUADS[1].fetch_add(kills as u64, Relaxed);
-                    tracing::trace!(hash = %self.hash, kills, "killed lanes go on with their quad");
-                }
-            }
-            #[cfg(feature = "diagnostics")]
             if done.is_ok() {
-                use std::sync::atomic::Ordering::Relaxed;
-                for (k, n) in jaxe_shader::emit::lane_reads(&self.container)
-                    .into_iter()
-                    .enumerate()
-                {
-                    if n > 0 {
-                        LANE_READS[2 * k].fetch_add(1, Relaxed);
-                        LANE_READS[2 * k + 1].fetch_add(n as u64, Relaxed);
-                    }
-                }
+                count_program(self);
             }
             done.ok()
         })
@@ -988,6 +969,7 @@ pub(crate) extern "system" fn create_graphics(
     iid: *const Iid,
     out: *mut This,
 ) -> HRESULT {
+    let _told = creates::begins();
     // SAFETY: the title passes a description (null is tolerated).
     let Some(desc) = (unsafe { desc.as_ref() }) else {
         return E_INVALIDARG;
@@ -1004,6 +986,7 @@ pub(crate) extern "system" fn create_compute(
     iid: *const Iid,
     out: *mut This,
 ) -> HRESULT {
+    let _told = creates::begins();
     // SAFETY: the title passes a description (null is tolerated).
     let Some(desc) = (unsafe { desc.as_ref() }) else {
         return E_INVALIDARG;
@@ -1082,6 +1065,7 @@ pub(crate) extern "system" fn create_stream(
     iid: *const Iid,
     out: *mut This,
 ) -> HRESULT {
+    let _told = creates::begins();
     // SAFETY: the title passes a description (null is tolerated).
     let Some(desc) = (unsafe { desc.as_ref() }) else {
         return E_INVALIDARG;
@@ -1156,6 +1140,7 @@ pub mod archive;
 mod blobs;
 mod compile;
 mod created;
+pub mod creates;
 mod estimate;
 pub(crate) mod host;
 mod inherit;
@@ -1311,10 +1296,52 @@ pub(crate) fn lds_meetings_report() {
 static LANE_READS: [std::sync::atomic::AtomicU64; 6] =
     [const { std::sync::atomic::AtomicU64::new(0) }; 6];
 
+/// `JAXE_SHADER_COUNTS=1`: a diagnostics build counts [`LIVE_QUADS`] and [`LANE_READS`].
+///
+/// Each program has to be decoded again for it, a pixel program twice. At a start that is every one
+/// on the list, some 19,000, also where its translation is in the cache, and the title is kept at
+/// its menu until they are through.
+#[cfg(feature = "diagnostics")]
+fn counts_programs() -> bool {
+    static ON: OnceLock<bool> = OnceLock::new();
+    *ON.get_or_init(|| std::env::var("JAXE_SHADER_COUNTS").is_ok_and(|v| v.trim() == "1"))
+}
+
+/// Programs decoded again to be counted.
+#[cfg(feature = "diagnostics")]
+static DECODED_AGAIN: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+/// Adds `shader`, which has a translation, to the two counts if they are asked for.
+#[cfg(feature = "diagnostics")]
+fn count_program(shader: &Shader) {
+    use std::sync::atomic::Ordering::Relaxed;
+    if !counts_programs() {
+        return;
+    }
+    DECODED_AGAIN.fetch_add(1, Relaxed);
+    if shader.stage == "pixel" {
+        let kills = jaxe_shader::emit::live_quad_kills(&shader.container);
+        if kills > 0 {
+            LIVE_QUADS[0].fetch_add(1, Relaxed);
+            LIVE_QUADS[1].fetch_add(kills as u64, Relaxed);
+            tracing::trace!(hash = %shader.hash, kills, "killed lanes go on with their quad");
+        }
+    }
+    for (k, n) in jaxe_shader::emit::lane_reads(&shader.container).into_iter().enumerate() {
+        if n > 0 {
+            LANE_READS[2 * k].fetch_add(1, Relaxed);
+            LANE_READS[2 * k + 1].fetch_add(n as u64, Relaxed);
+        }
+    }
+}
+
 /// The diagnostics report's line of [`LANE_READS`].
 #[cfg(feature = "diagnostics")]
 pub(crate) fn lane_reads_report() {
     use std::sync::atomic::Ordering::Relaxed;
+    if !counts_programs() {
+        return;
+    }
     let n = |k: usize| LANE_READS[k].load(Relaxed);
     tracing::debug!(
         "cross-lane reads as the console's, translated since the start: pixel programs reading within their \
@@ -1334,6 +1361,9 @@ pub(crate) fn lane_reads_report() {
 #[cfg(feature = "diagnostics")]
 pub(crate) fn live_quads_report() {
     use std::sync::atomic::Ordering::Relaxed;
+    if !counts_programs() {
+        return;
+    }
     tracing::debug!(
         "pixel programs whose killed lanes go on with their quad (structure::live_quad_sources): {} \
          translated since the start, {} kills in them (each named in a line \"killed lanes go on \
@@ -1341,6 +1371,30 @@ pub(crate) fn live_quads_report() {
         LIVE_QUADS[0].load(Relaxed),
         LIVE_QUADS[1].load(Relaxed)
     );
+}
+
+#[cfg(all(test, feature = "diagnostics"))]
+#[test]
+fn a_start_decodes_no_program_again_unless_asked() {
+    use std::sync::atomic::Ordering::Relaxed;
+    const HERE: &str = "pipeline::a_start_decodes_no_program_again_unless_asked";
+    const CHILD: &str = "JAXE_TEST_SHADER_COUNTS";
+    let Ok(asked) = std::env::var(CHILD) else {
+        for asked in ["", "0", "1"] {
+            let out = std::process::Command::new(std::env::current_exe().unwrap())
+                .args(["--exact", "--nocapture", HERE])
+                .envs([(CHILD, asked), ("JAXE_SHADER_COUNTS", asked)])
+                .output()
+                .unwrap();
+            assert!(out.status.success(), "{asked}: {}", String::from_utf8_lossy(&out.stderr));
+            assert!(String::from_utf8_lossy(&out.stdout).contains("1 passed"));
+        }
+        return;
+    };
+    for stage in ["pixel", "mesh"] {
+        count_program(&shader(stage, stage.as_bytes()));
+    }
+    assert_eq!(DECODED_AGAIN.load(Relaxed), if asked == "1" { 2 } else { 0 });
 }
 
 #[cfg(test)]
