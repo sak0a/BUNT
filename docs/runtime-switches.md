@@ -618,7 +618,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_RAYMISS_KEEP` | [draw.rs](../crates/jaxe-gpu/src/draw.rs) |
 | `JAXE_RAY_BINNING_GUARD` | [build.rs](../apps/jaxe/build.rs), [shader_replace.rs](../crates/jaxe-gpu/src/shader_replace.rs), [tight.rs](../crates/jaxe-gpu/src/shader_replace/tight.rs) |
 | `JAXE_RAY_SOUND` | [host.rs](../crates/jaxe-gpu/src/host.rs), [shader_replace.rs](../crates/jaxe-gpu/src/shader_replace.rs), [on_rx9000_tests.rs](../crates/jaxe-gpu/src/shader_replace/on_rx9000_tests.rs), [tight.rs](../crates/jaxe-gpu/src/shader_replace/tight.rs) |
-| `JAXE_RAY_TRACING` | [hooks.rs](../apps/jaxe/src/hooks.rs), [settings.rs](../crates/jaxe-game/src/settings.rs), [rays.rs](../crates/jaxe-hle/src/settings/rays.rs) |
+| `JAXE_RAY_TRACING` | [hooks.rs](../apps/jaxe/src/hooks.rs), [settings.rs](../crates/jaxe-game/src/settings.rs), [rays.rs](../crates/jaxe-hle/src/settings/rays.rs), [flicker.rs](../launcher/src-tauri/src/fixes/flicker.rs), [plan.rs](../launcher/src-tauri/src/launch/plan.rs) |
 | `JAXE_RDNA1_AUTO` | [rdna1.rs](../crates/jaxe-gpu/src/host/rdna1.rs), [list.rs](../launcher/src-tauri/src/fixes/list.rs), [support.rs](../launcher/src-tauri/src/launch/support.rs) |
 | `JAXE_RDNA1_BARY` | [rdna1.rs](../crates/jaxe-gpu/src/host/rdna1.rs) |
 | `JAXE_RDNA1_BATCH` | [mesh_pair.rs](../crates/jaxe-gpu/src/list/noted/mesh_pair.rs) |

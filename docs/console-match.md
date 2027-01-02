@@ -16,7 +16,7 @@ For benchmarks and for comparing builds. It sets the game as the Xbox Series X h
 
 | | |
 |---|---|
-| Detail | Console profile Series X, and every row of the levels at the console's value. Texture sharpness as on the console. Grass and volumetrics are left to the game: both had no effect that we could find, and no row sets them any more |
+| Detail | Console profile Series X, and every row of the levels at the console's value. *Ray tracing* stays with the level. Texture sharpness as on the console. Grass and volumetrics are left to the game: both had no effect that we could find, and no row sets them any more |
 | Effects | Motion blur, vignette, depth of field and heat haze on. Speckle filter off, exposure at 0, lens effects as the game has them, standard field of view, all people and traffic |
 | Speed | Upscaler off, anti-aliasing of the game, no frame limit, V-Sync, Anti-Lag 2, frame generation or frame warp. Shaders are prepared completely: Smooth leaves out what has no shader yet |
 | What others add | The mods folder, the VISE menu, multiplayer, neural rendering and Advanced switches are off |

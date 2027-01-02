@@ -1,6 +1,7 @@
 // Rows that depend on the graphics card and on the engine that runs for it: Update-ShaderOptimizerView,
 // Update-LensEffectsView, and in Set-Val and Show-Tier of the PowerShell launcher the lock of Global illumination, the
 // parts of Hardware support and the rows of FSR.
+import { setByRays } from "../../state/quality.ts";
 import type { Rules, World } from "../../state/rules.ts";
 import { standIns } from "../../state/upscalers.ts";
 import type { Availability } from "../../state/values.ts";
@@ -56,6 +57,8 @@ export const rules: Rules = {
     if (key === "ShaderOptimizer" && world.facts.engine?.old) return { enabled: false, why: "probe.newest", resets: true };
     // No way back to the default here: it would replace the saved pick, which the row does not show.
     if (key === "D_global_illumination_quality" && isLocked(world)) return { enabled: false };
+    if (key === "RayLevel" && world.facts.engine?.old) return { enabled: false, why: "quality.why.oldRays", resets: true };
+    if (setByRays(key, world)) return { enabled: false, why: "quality.why.rays" };
     if (key === "LensEffects") {
       const issue = lensIssue(world);
       return issue ? { enabled: false, why: issue, resets: true } : { enabled: true, why: lensHint(world) };
@@ -72,7 +75,7 @@ export const rules: Rules = {
   base: ({ key }, world) => (parts.has(key) ? partShown(key, world) : undefined),
   shown: ({ key }, world) => {
     if (parts.has(key)) return partShown(key, world);
-    return key === "D_global_illumination_quality" && isLocked(world) ? "high" : undefined;
+    return setByRays(key, world) ?? (key === "D_global_illumination_quality" && isLocked(world) ? "high" : undefined);
   },
   counts: ({ key }, world) => (key !== "LensEffects" || !lensIssue(world)) && (!parts.has(key) || isCustom(world)),
 };

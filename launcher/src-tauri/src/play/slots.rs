@@ -335,7 +335,7 @@ pub(super) fn changes(
         let choice = value.as_deref().and_then(|value| choice(key, value));
         let value = match (key, choice) {
             // Setups from before these settings must not take over a trial of the player's, or the newer rules.
-            ("ShaderOptimizer", None) => Some(default(key).to_owned()),
+            ("ShaderOptimizer" | "RayLevel", None) => Some(default(key).to_owned()),
             ("ProfileRules", None) => Some("Classic".to_owned()),
             ("Quality", None) => Some("Auto".to_owned()),
             // The default of this row before there were levels.
@@ -482,6 +482,26 @@ mod tests {
             test.file("jaxe/jaxe.ini", "Quality=Ultra\r\nAnisotropy=4x\r\n");
             assert_eq!(kind(load(&test, 1)), "done");
             assert_eq!(test.settings().get("Anisotropy"), now, "{slots}");
+        }
+    }
+
+    /// It was saved with the ray tracing of its level, whatever is picked now.
+    #[test]
+    fn a_setup_from_before_the_row_ray_tracing_goes_with_its_level() {
+        let test = testing::ctx("play-slots-rays");
+        for (kept, now) in [
+            (serde_json::json!({ "Quality": "Ultra" }), "With the level"),
+            (
+                serde_json::json!({ "RayLevel": "no such choice" }),
+                "With the level",
+            ),
+            (serde_json::json!({ "RayLevel": "PS5 Pro" }), "PS5 Pro"),
+        ] {
+            let slots = serde_json::json!({ "Slot1": { "Profile": "Auto", "Settings": kept } });
+            test.file("jaxe/profiles.json", slots.to_string());
+            test.file("jaxe/jaxe.ini", "RayLevel=PS5 Pro\r\n");
+            assert_eq!(kind(load(&test, 1)), "done");
+            assert_eq!(test.settings().get("RayLevel"), now, "{slots}");
         }
     }
 

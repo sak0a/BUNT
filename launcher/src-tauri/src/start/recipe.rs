@@ -72,7 +72,7 @@ fn keys(settings: &Settings) -> impl Iterator<Item = &'static str> {
         Regex::new(concat!(
             r"(?i)^(?:D_\w+|Quality|Console|Resolution|Upscaler|UpscaleQuality|Taa|FrameRate|FrameGen|AntiLag|Profile|",
             r"ProfileRules|Window|CameraFov|DrawDistance|CrowdDensity|Anisotropy|TextureSharpness|Hdr|HdrPaperWhite|VSync|Ultrawide|",
-            r"FsrVersion|RayTracing|StreamBudget|Compile|CompileThreads|MemoryManagement|ShaderOptimizer|WaveWidth|",
+            r"FsrVersion|RayTracing|RayLevel|StreamBudget|Compile|CompileThreads|MemoryManagement|ShaderOptimizer|WaveWidth|",
             r"Intro|FsrFgPacing|Vignette|DepthOfField|SpeckleFilter|HeatHaze|LensEffects|WeatherFix|RainFix|Ultimate|",
             r"TrafficDensity|FastSimulation|BackgroundFps|PauseFps|LoadingFps|Controls|CrashFix|DirectObjects|FirstPerson|Fw\w+|",
             r"MeshGuard|Overlay|OverlayCorner|Prompts|SmoothOnce|UploadMode)$",

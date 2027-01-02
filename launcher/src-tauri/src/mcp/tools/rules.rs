@@ -124,6 +124,11 @@ impl World {
         self.is("D_reflection_quality", "ultra") && !self.engine.old
     }
 
+    /// The row Ray tracing sets the sun's rays too.
+    fn sets_rays(&self) -> bool {
+        launch::quality::rays(&self.settings).is_some() && !self.engine.old
+    }
+
     /// `Get-LensEffectsIssue`: why the engine cannot do the lens effects.
     fn lens_issue(&self) -> Option<Text> {
         if self.is("Engine", RX6000) {
@@ -185,6 +190,10 @@ impl World {
                 "With D_reflection_quality set to ultra the engine always uses high here."
                     .to_owned(),
             ),
+            "RayLevel" if self.engine.old => Some(text!("quality.why.oldRays").english()),
+            "D_rt_directional_shadows" if self.sets_rays() => {
+                Some(text!("quality.why.rays").english())
+            }
             "LensEffects" => self.lens_issue().map(|issue| issue.english()),
             "FsrVersion" => self
                 .settings
@@ -232,6 +241,7 @@ impl World {
         let key = place.key;
         let instead = match key {
             "D_global_illumination_quality" if self.locks_illumination() => Some("high"),
+            "D_rt_directional_shadows" if self.sets_rays() => Some("high"),
             _ => self.part(key).or_else(|| self.quick(key)),
         };
         let saved = self.settings.get(key);

@@ -97,6 +97,11 @@ pub fn test(hw: &Hardware, s: &Settings, launch: &Plan, trial: Option<&str>) -> 
             return None;
         };
 
+    // The row Ray tracing sets the sun's rays itself, and the game's file would change nothing.
+    if matches!(action, "reset" | "sun" | "both") && launch.env.contains("JAXE_RAY_TRACING") {
+        return None;
+    }
+
     // Only the current engine with bundled shaders is eligible. A different adapter, console or sun choice must not
     // inherit the previous experiment.
     let gpu: String = hw.gpu.chars().filter(char::is_ascii_alphanumeric).collect();

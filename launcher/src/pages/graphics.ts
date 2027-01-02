@@ -57,8 +57,10 @@ export function graphicsParts(app: App, page: Page): PartsView {
   const sections = (part: string): View[] =>
     page.sections.filter((own) => own.part === part).map((own) => section(t(`sec.${own.title}`), own.rows.map((row) => settingRow(app, row))));
   const tools = allCards().filter(({ page: own, id }) => own === page.key && id.startsWith("Tools/"));
+  // The level has a card of its own. What goes beyond it stands right below.
+  const beyond = page.sections.filter(({ part }) => part === "Quality").flatMap(({ rows }) => rows).filter(({ key }) => key !== "Quality");
   const views: Record<string, () => View[]> = {
-    Quality: () => [qualityCard(app), smallCard(app), matchCard(app), tune(app)],
+    Quality: () => [qualityCard(app), section("", beyond.map((row) => settingRow(app, row))), smallCard(app), matchCard(app), tune(app)],
     Upscaling: () => [...sections("Upscaling"), toolGrid(app, tools)],
     [EXPERT]: () => [expert(app, page, [unknownCard(app), ...sections(EXPERT)])],
   };

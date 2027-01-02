@@ -5,7 +5,7 @@
     {
       "key": "Graphics",
       "sections": [
-        { "part": "Quality", "title": "Quality", "rows": ["Quality"] },
+        { "part": "Quality", "title": "Quality", "rows": ["Quality", "RayLevel"] },
         { "part": "Display", "title": "Display", "rows": ["Resolution", "Window", "CameraFov", "Hdr", "HdrPaperWhite", "VSync"] },
         { "part": "Display", "title": "Frame rate", "rows": ["FrameRate", "PauseFps", "LoadingFps", "BackgroundFps"] },
         { "part": "Upscaling", "title": "Upscaling", "rows": ["Upscaler", "NoExcuseMode", "UpscaleQuality", "FsrVersion", "Taa", "D_upscaler_sharpening"] },

@@ -186,6 +186,9 @@ pub fn plan(
     if d.leveled || d.matched {
         plan.summary += &format!(", quality {}", d.level_text());
     }
+    if d.e.contains("JAXE_RAY_TRACING") && !d.is("JAXE_RT", "off") {
+        plan.summary += &format!(", ray tracing {}", d.e.text("JAXE_RAY_TRACING"));
+    }
     Plan {
         env: d.e,
         game: d.game,
@@ -420,6 +423,10 @@ impl Draft<'_> {
         let cascades = self.s.get("ShadowCascades");
         if ["1", "2", "3"].contains(&cascades) {
             self.e.set("JAXE_SHADOW_CASCADES", cascades);
+        }
+        // The RX 6000 build does not know it.
+        if let Some(rays) = quality::rays(&self.s).filter(|_| !self.old) {
+            self.e.set("JAXE_RAY_TRACING", rays);
         }
         // Another card must not get it from Advanced switches copied from another PC.
         if self.card.polaris {

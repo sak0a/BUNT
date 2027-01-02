@@ -66,6 +66,7 @@
     ["D_volumetrics_quality", "Profile"],
     ["D_particle_quality", "Profile"],
     ["D_hair_gpu_memory_budget", "Profile"],
+    ["RayLevel", "With the level"],
     ["D_rt_directional_shadows", "Profile"],
     ["D_rt_dynamic_shadows", "Profile"],
     ["D_motion_blur", "Profile"],
@@ -738,6 +739,12 @@
               "kind": "seg",
               "base": "Profile",
               "choices": ["Profile", "off", "on"]
+            },
+            {
+              "key": "RayLevel",
+              "kind": "seg",
+              "base": "With the level",
+              "choices": ["With the level", "PS5 Pro"]
             },
             {
               "key": "D_rt_directional_shadows",
@@ -1815,6 +1822,7 @@
     ["D_local_shadow_quality", "high"],
     ["ShadowDistance", "Auto"],
     ["ShadowCascades", "Auto"],
+    ["RayLevel", "With the level"],
     ["D_rt_directional_shadows", "low"],
     ["D_rt_dynamic_shadows", "on"],
     ["D_reflection_quality", "low"],

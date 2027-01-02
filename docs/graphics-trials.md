@@ -171,7 +171,7 @@ All four optimizations below default on when eligible. Set an individual switch 
 
 ## Ray-traced shadows of the PS5 Pro
 
-`JAXE_RAY_TRACING=pro` lets the sun, lamps and far lamps cast their shadows by rays at the levels the game's own preset for the PS5 Pro has. It sets three of the game's settings and nothing else: `rt_directional_shadows` and `rt_local_shadows` to high, `rt_lod_light_shadows` to on. They go before the settings file, which stays as it is, and F10 shows them as set from outside. Without the variable, or with ray tracing off, the game gets what it got before. It counts from the next start.
+**Graphics → Quality → Ray tracing → PS5 Pro**, or `JAXE_RAY_TRACING=pro` in Advanced switches, lets the sun, lamps and far lamps cast their shadows by rays at the levels the game's own preset for the PS5 Pro has. It sets three of the game's settings and nothing else: `rt_directional_shadows` and `rt_local_shadows` to high, `rt_lod_light_shadows` to on. They go before the settings file, which stays as it is, and F10 shows them as set from outside. Without the variable, or with ray tracing off, the game gets what it got before. It counts from the next start.
 
 What **Console profile → PS5 Pro** does besides is left out: High global illumination, more detail, and shadow maps of the sun at Low. On a PS5 Pro the maps only have to show what the rays leave out. Here they stay as the quality level has them, so the picture can only gain by them, but memory and time go to both.
 

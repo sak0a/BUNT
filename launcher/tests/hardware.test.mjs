@@ -38,6 +38,21 @@ test("Ultra reflections show High global illumination and keep the saved pick", 
   }
 });
 
+test("the row Ray tracing shows the sun's rays as it sets them and keeps the saved pick", () => {
+  const sun = row("D_rt_directional_shadows");
+  const pro = world({ RayLevel: "PS5 Pro", D_rt_directional_shadows: "low" }, newest);
+  assert.deepEqual(availability(sun, pro), { enabled: false, why: "quality.why.rays" });
+  assert.equal(shown(sun, pro), "high");
+  assert.equal(pro.values.D_rt_directional_shadows, "low");
+  assert.equal(isChanged(row("RayLevel"), pro), true);
+  assert.equal(availability(row("RayLevel"), pro).enabled, true);
+  for (const free of [world({ ...pro.values }, older), world({ ...pro.values }, undefined), world({ ...pro.values, RayLevel: "With the level" }, newest)]) {
+    assert.equal(availability(sun, free).enabled, true);
+    assert.equal(shown(sun, free), "low");
+  }
+  assert.deepEqual(availability(row("RayLevel"), world({}, older)), { enabled: false, why: "quality.why.oldRays", resets: true });
+});
+
 test("lens effects say what they need, and do not count while the engine cannot do them", () => {
   const lens = row("LensEffects");
   const soft = (engine, values = {}) => world({ LensEffects: "Soft", ...values }, engine);

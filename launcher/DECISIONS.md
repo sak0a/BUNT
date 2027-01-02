@@ -87,6 +87,16 @@ Both are data in `schema/settings.json`, which has no room for the reasons:
 - `held` keeps a row of Ultra at High's value, because the last step makes the picture no better. Both were seen on an
   RX 9070 XT at native 1440p: *Texture filtering* looked the same for 2.4 of 54 FPS, and with *RT sun shadows* on high
   the shadow in hair is missing against a low sun, for 2.2 FPS and 480 MiB. The window says so (`quality.held.*`).
+- *Ray tracing* (`RayLevel`) goes beyond the level and is no row of it: a level is the same picture on every card, and
+  this costs too much for most. *With the level* sends nothing. *PS5 Pro* sends `JAXE_RAY_TRACING=pro`, which gives the
+  title the three traced shadows of its own PS5 Pro preset: sun and lamps at high, far lamps on. It is not *Console* at
+  PS5 Pro, which also brings other detail, bounced light at high and the sun's shadow maps at low. The engine puts the
+  three before the title's settings file, so *RT sun shadows* keeps its saved pick and shows high. The fault in hair
+  above was seen with the sun at high and the lamps as they were. Whether it goes with the lamps at high too is to be
+  seen on a PC before this is released.
+- `Finest` is understood and not offered: bounced light at high from probes half as far apart
+  (`JAXE_RAY_TRACING=finest`). To offer it, add it to `choices` and its sentence to `help.RayLevel`.
+- A setup saved before this row was there loads as *With the level*, whatever is picked now (`play/slots.rs`).
 - `unread` are rows that do nothing. The two ends of `grass_lod` and of `volumetrics_quality` gave the same picture, the
   same times and the same count of draws over several starts on an RX 9070 XT. They are on no page and in no level; what
   a player saved for them stays in `jaxe.ini`.

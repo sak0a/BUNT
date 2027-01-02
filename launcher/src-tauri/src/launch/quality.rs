@@ -90,6 +90,15 @@ pub fn settings_line(s: &Settings) -> String {
     parts.collect::<Vec<_>>().join(DOT)
 }
 
+/// More of the game's own ray tracing than the level has: what the engine is told. `Finest` is not offered yet.
+pub fn rays(s: &Settings) -> Option<&'static str> {
+    match s.get("RayLevel").to_ascii_lowercase().as_str() {
+        "ps5 pro" => Some("pro"),
+        "finest" => Some("finest"),
+        _ => None,
+    }
+}
+
 /// Whether textures are read as sharp as the console reads them, by the player's pick or the level's.
 pub fn console_textures(s: &Settings) -> bool {
     let own = s.get("TextureSharpness");
@@ -195,6 +204,74 @@ mod tests {
         }
         // Without a level the card decides, as before.
         assert_ne!(game(&test, &strong, &[]), game(&test, &others[0], &[]));
+    }
+
+    /// On every card and level, as a whole start: the row adds its one switch and its words in the log, and a file from
+    /// before the row stands for the level alone.
+    #[test]
+    fn ray_tracing_adds_its_switch_and_nothing_else() {
+        let test = testing::ctx("quality-rays");
+        let cards = [
+            card("AMD Radeon RX 9070 XT", Gen::Rdna4, 16),
+            card("AMD Radeon RX 7600", Gen::Rdna3, 8),
+            card("AMD Radeon RX 6700 XT", Gen::Rdna2, 12),
+            card("NVIDIA GeForce RTX 4060", Gen::Other, 8),
+        ];
+        let start = |hw: &Hardware, own: &[(&str, &str)]| {
+            let mut s = test.ctx.settings();
+            own.iter().for_each(|(key, value)| s.set(key, value));
+            let plan = plan(&test.ctx, hw, &s, Run::Play, None);
+            let all = |pairs: &Pairs| -> Vec<String> {
+                pairs.iter().map(|(k, v)| format!("{k}={v}")).collect()
+            };
+            (all(&plan.env), all(&plan.game), plan.cmd, plan.summary)
+        };
+        for hw in &cards {
+            for level in ["Auto", "Low", "Medium", "High", "Ultra"] {
+                for console in ["Profile", "PS5 Pro"] {
+                    let own = [("Quality", level), ("Console", console)];
+                    let before = start(hw, &own);
+                    assert!(
+                        !before
+                            .0
+                            .iter()
+                            .any(|entry| entry.contains("JAXE_RAY_TRACING"))
+                    );
+                    for same in ["With the level", "", "no such choice"] {
+                        assert_eq!(start(hw, &[own[0], own[1], ("RayLevel", same)]), before);
+                    }
+                    for (pick, word) in [("PS5 Pro", "pro"), ("Finest", "finest")] {
+                        let mut now = start(hw, &[own[0], own[1], ("RayLevel", pick)]);
+                        let switch = format!("JAXE_RAY_TRACING={word}");
+                        let at = now.0.iter().position(|entry| *entry == switch).unwrap();
+                        now.0.remove(at);
+                        let said = format!(", ray tracing {word}");
+                        assert!(now.3.contains(&said), "{}", now.3);
+                        now.3 = now.3.replace(&said, "");
+                        assert_eq!(now, before, "{} {level} {console}", hw.gpu);
+                    }
+                }
+            }
+        }
+        // The RX 6000 build of the engine does not know it, and an Advanced switch still has the last word.
+        test.file("jaxe/bin/jaxe-rx6000.exe", "MZ");
+        test.file("jaxe/bin/shader-replace-rx6000/test.dxil", "shader");
+        let old = [("Engine", "RX 6000 build"), ("RayLevel", "PS5 Pro")];
+        assert!(
+            !start(&cards[2], &old)
+                .0
+                .iter()
+                .any(|entry| entry.contains("JAXE_RAY_TRACING"))
+        );
+        let own = [
+            ("RayLevel", "PS5 Pro"),
+            ("Extra", "JAXE_RAY_TRACING=finest"),
+        ];
+        assert!(
+            start(&cards[0], &own)
+                .0
+                .contains(&"JAXE_RAY_TRACING=finest".to_owned())
+        );
     }
 
     #[test]

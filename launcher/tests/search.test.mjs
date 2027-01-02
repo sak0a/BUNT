@@ -144,9 +144,9 @@ test("fps and frame limit find the frame rate cap first", () => {
 
 test("ray tracing finds the settings that are named RT", () => {
   const hits = find("ray tracing");
-  assert.deepEqual(hits.slice(0, 2), ["D_rt_directional_shadows", "D_rt_dynamic_shadows"]);
+  assert.deepEqual(hits.slice(0, 3), ["RayLevel", "D_rt_directional_shadows", "D_rt_dynamic_shadows"]);
   assert.ok(hits.includes("AmdNrRtgi"));
-  assert.equal(find("raytracing")[0], "D_rt_directional_shadows");
+  assert.equal(find("raytracing")[0], "RayLevel");
 });
 
 test("a setting is found by the label of a choice", () => {
@@ -282,7 +282,7 @@ test("the search ranks the same in German", async () => {
   assert.ok(find("RT").length < 20);
   assert.equal(find("AF")[0], "Anisotropy");
   for (const query of ["fps", "FPS-Limit", "fps limit", "frame limit", "uncapped", "Bildrate"]) assert.equal(find(query)[0], "FrameRate", query);
-  assert.deepEqual(find("ray tracing").slice(0, 2), ["D_rt_directional_shadows", "D_rt_dynamic_shadows"]);
+  assert.deepEqual(find("ray tracing").slice(0, 3), ["RayLevel", "D_rt_directional_shadows", "D_rt_dynamic_shadows"]);
   assert.equal(find("D_lod_scale")[0], "D_lod_scale");
   assert.equal(find("JAXE_RT_FAST_TRACE")[0], "Switches/JAXE_RT_FAST_TRACE");
   assert.equal(find("Spielordner")[0], "Play/folder");

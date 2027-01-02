@@ -568,6 +568,19 @@ mod tests {
     }
 
     #[test]
+    fn more_ray_tracing_than_the_console_has_is_named() {
+        let mut s = matched();
+        assert!(is_whole(&s));
+        s.set("RayLevel", "PS5 Pro");
+        let text = info(&Hardware::default(), &s, &About::default());
+        let last = text.split("\r\n").last().unwrap();
+        assert_eq!(
+            last,
+            "Console match: no: Ray tracing PS5 Pro instead of With the level"
+        );
+    }
+
+    #[test]
     fn the_text_says_whether_it_compares_and_names_no_folder() {
         let hw = Hardware {
             gpu: "AMD Radeon RX 9070 XT".to_owned(),

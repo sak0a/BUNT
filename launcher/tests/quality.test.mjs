@@ -109,6 +109,19 @@ test("on Ultra nothing is missing, and a row that stays lower on purpose says wh
   assert.deepEqual(held.map((key) => [standsAt(row(all, key)), whyEnough(row(all, key)), row(all, key).stays]), [["16x (all textures), max", "", false], ["High, max", "", false]]);
 });
 
+test("with the PS5 Pro's ray tracing the sun's rays stand at their best on every level, and are no pick of one's own", () => {
+  const sun = byKey.get("D_rt_directional_shadows");
+  for (const Quality of [AUTO, ...levels]) {
+    const now = standing(sun, world({ Quality, RayLevel: "PS5 Pro", D_rt_directional_shadows: "low" }));
+    assert.deepEqual([standsAt(now), now.stays, now.own, now.why], ["High, max", false, false, undefined], Quality);
+  }
+  // The level itself is as it was, and so is every other row.
+  const [level, pro] = [world({ Quality: "Ultra" }), world({ Quality: "Ultra", RayLevel: "PS5 Pro" })].map((now) => quality(now).rows.filter(({ key }) => key !== sun.key));
+  assert.deepEqual(pro, level);
+  const graphics = placed.pages.find(({ key }) => key === "Graphics");
+  assert.deepEqual(graphics.sections[0].rows, ["Quality", "RayLevel"], "right below the level");
+});
+
 test("the card never says that a row stays lower without the reason, whatever the row stands at", () => {
   const held = tableRows.filter((row) => row.held);
   for (const row of held) {

@@ -1,4 +1,5 @@
 Quality=no such choice: "Auto"
+RayLevel=no such choice: "With the level"
 Resolution=no such choice: "Profile"
 Window=no such choice: "Borderless"
 CameraFov=no such choice: "Default"

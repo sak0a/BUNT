@@ -52,6 +52,8 @@
   "quality.cost.memory": "Video memory",
   "quality.why.flicker": "stays at medium on this graphics card, because these shadows can flicker above it. You can still pick more.",
   "quality.why.noRays": "does nothing while ray tracing is off.",
+  "quality.why.rays": "Ray tracing, below the quality level, sets this to high.",
+  "quality.why.oldRays": "The RX 6000 build of the engine does not have this.",
   "quality.why.oldEngine": "the RX 6000 build of the engine has no full-size reflections.",
   "quality.held": "Not higher on purpose. {0} You can still pick more yourself.",
   "quality.held.Anisotropy": "16x on all textures looked the same and costs FPS.",

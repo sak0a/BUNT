@@ -24,7 +24,7 @@ use super::history;
 use super::identity::{digest, game_file, is_hash, is_offered};
 use super::linked::same;
 
-const PICKS: [&str; 25] = [
+const PICKS: [&str; 26] = [
     "Resolution",
     "Upscaler",
     "UpscaleQuality",
@@ -37,6 +37,7 @@ const PICKS: [&str; 25] = [
     "Ultrawide",
     "FsrVersion",
     "RayTracing",
+    "RayLevel",
     "VSync",
     "StreamBudget",
     "Compile",
