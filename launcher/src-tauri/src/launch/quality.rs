@@ -1,5 +1,6 @@
 //! The quality levels: what a row of the Detail page that says *Profile* stands for once `Quality` is not *Auto*. The
-//! same on every card. The table is `$QualityRows` in `jaxe.ps1`, by way of `schema/settings.json`.
+//! same on every card. The table is `quality` in `schema/settings.json`, and `launcher/DECISIONS.md` says how its values were
+//! found.
 
 use crate::pairs::Pairs;
 use crate::schema::{QualityRow, schema};
@@ -179,7 +180,7 @@ mod tests {
             assert!(own.len() > 12, "{own:?}");
             for hw in &others {
                 let mut theirs = game(&test, hw, &[("Quality", level)]);
-                // Players' fix for shadows that flicker on these cards, `jaxe.ps1`.
+                // Players' fix for shadows that flicker on these cards, the PowerShell launcher.
                 if matches!(hw.generation, Gen::Rdna2 | Gen::Rdna3) && level != "Low" {
                     let sun = theirs
                         .iter_mut()

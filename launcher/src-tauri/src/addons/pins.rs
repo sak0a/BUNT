@@ -1,5 +1,4 @@
-//! What is fetched and from where: `schema/addons.json`, made from `release/jaxe.ps1` and
-//! `release/launcher/mod-catalog.ps1` by `pnpm sync`.
+//! What is fetched and from where: `schema/addons.json`.
 
 use std::sync::OnceLock;
 
@@ -56,7 +55,9 @@ pub struct Agility {
     pub file: Pin,
 }
 
-/// One mod of the catalogue. The comments of `mod-catalog.ps1` say what each part means.
+/// One mod of the catalogue. It is off until the player turns it on. All but one come from their author's own release on
+/// GitHub, are checked against the SHA-256 that GitHub lists for the file, and are kept in `addons\<key>\files`. Their
+/// files are in `mods` or `bin` only while the mod is on.
 #[derive(Deserialize)]
 pub struct Mod {
     /// The setting that turns it on.
@@ -67,14 +68,17 @@ pub struct Mod {
     pub repo: String,
     #[serde(default)]
     pub asset: String,
-    /// `Needed`, `Optional` or empty.
+    /// `Needed`: the mod menu must be on. `Optional`, or empty: it loads by itself from the mods folder.
     pub vise: String,
+    /// Its author has only made pre-releases.
     #[serde(default)]
     pub pre: bool,
+    /// What a save made without the mod loses for good. Play asks before it leaves the mod out.
     pub loses: Option<String>,
+    /// Scripts that the mod writes itself in play. They go with it.
     #[serde(default)]
     pub made: Vec<String>,
-    /// A pattern for the names in the zip, and where such a file goes.
+    /// A pattern for the names in the zip, and where such a file goes. Copies of VISE in it are never installed.
     pub map: Vec<(String, String)>,
     /// It comes as `preinstalled\<key>.zip` and is never looked for online.
     pub pin: Option<ModPin>,
@@ -91,11 +95,11 @@ pub fn pins() -> &'static Pins {
     static PINS: OnceLock<Pins> = OnceLock::new();
     PINS.get_or_init(|| {
         serde_json::from_str(include_str!("../../../schema/addons.json"))
-            .expect("schema/addons.json is made by pnpm sync")
+            .expect("schema/addons.json has all of it")
     })
 }
 
-/// A path as `jaxe.ps1` writes it, `sixm\sixm.dll`, with the separators of this system.
+/// A path as the PowerShell launcher writes it, `sixm\sixm.dll`, with the separators of this system.
 pub fn local(path: &str) -> std::path::PathBuf {
     path.split('\\').collect()
 }

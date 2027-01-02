@@ -1,5 +1,4 @@
-// What the launcher knows about its settings. schema/settings.json is made from release/jaxe.ps1 by `pnpm sync`.
-// The Rust side reads the same file.
+// What the launcher knows about its settings. The Rust side reads the same files.
 import settings from "../../schema/settings.json" with { type: "json" };
 import placed from "../../schema/window.json" with { type: "json" };
 

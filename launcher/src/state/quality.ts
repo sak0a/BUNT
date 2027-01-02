@@ -1,5 +1,5 @@
 // The quality levels: how far each row of the picture goes, which level a setup comes closest to, and why a row stays
-// below its maximum. The table is $QualityRows in release/jaxe.ps1, by way of schema/settings.json.
+// below its maximum. The table is `quality` in schema/settings.json.
 import { PROFILE } from "./profile.ts";
 import type { World } from "./rules.ts";
 import { rows, schema, type QualityRow } from "./schema.ts";

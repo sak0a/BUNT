@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { stale, update } from "../tools/sync.mjs";
 
-test("the schema and the translations are what release/jaxe.ps1 has now", { timeout: 300_000 }, () => {
+test("the controls are those of the engine, and the files that people edit are in order", () => {
   assert.deepEqual(stale(), [], 'run "pnpm sync"');
 });
 

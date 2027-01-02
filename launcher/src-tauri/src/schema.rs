@@ -1,5 +1,4 @@
-//! What the launcher knows about its settings: `schema/settings.json`, made from `release/jaxe.ps1` by `pnpm
-//! sync`. The window reads the same file.
+//! What the launcher knows about its settings: `schema/settings.json`. The window reads the same file.
 
 use std::sync::{LazyLock, OnceLock};
 
@@ -157,7 +156,7 @@ pub fn schema() -> &'static Schema {
     static SCHEMA: OnceLock<Schema> = OnceLock::new();
     SCHEMA.get_or_init(|| {
         serde_json::from_str(include_str!("../../schema/settings.json"))
-            .expect("schema/settings.json is made by pnpm sync")
+            .expect("schema/settings.json has all of it")
     })
 }
 

@@ -75,12 +75,9 @@ test("Auto scale follows the width in 5 % steps from 90 % to 125 %, a picked one
   assert.equal(scaleFor("large", 1440), 1);
 });
 
-test("neither launcher offers RADV or runs anything from its folder", () => {
+test("RADV is not offered", () => {
   const choices = [...rows.values()].flatMap(({ row }) => row.choices);
   assert.deepEqual(choices.filter((choice) => /radv/i.test(choice)), []);
-  const script = readFileSync(new URL("../../release/jaxe.ps1", import.meta.url), "utf8");
-  // For BUNT.exe `src/start/parity/launch.rs` looks at the engine that starts.
-  assert.doesNotMatch(script, /(?:bin|\$Bin|\$Root)[^\n]{0,20}radv/i);
-  // One that another launcher saved is known, so that Play can say it runs with DX12: `msg.noRadv`.
+  // `src/start/known/launch.rs` looks at the engine that starts. One that an earlier launcher saved is known, so that Play can say it runs with DX12: `msg.noRadv`.
   assert.equal(defaults.GraphicsDriver, "DX12 (Default)");
 });
