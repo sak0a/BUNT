@@ -1,4 +1,4 @@
-// Switch Version: the releases on GitHub, to install or to go back to. Show-ReleaseSelector in release/jaxe.ps1.
+// Switch Version: the releases on GitHub, to install or to go back to. Show-ReleaseSelector in the PowerShell launcher.
 import type { App } from "../../app.ts";
 import { button } from "../../controls/button.ts";
 import { openDialog } from "../../controls/dialog.ts";

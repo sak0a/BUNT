@@ -1,8 +1,7 @@
-// The Changelog page: what this launcher adds, and the notes of the project's releases.
+// The Changelog page: the notes of BUNT's releases.
 import type { App } from "../../app.ts";
 import { button } from "../../controls/button.ts";
 import { combo } from "../../controls/combo.ts";
-import { segmented } from "../../controls/radio.ts";
 import { h, newId } from "../../dom.ts";
 import type { View } from "../../pages/row.ts";
 import { say, t } from "../../state/i18n.ts";
@@ -14,28 +13,17 @@ import { notesElements } from "./notes.ts";
 const LOCAL = "local";
 
 // What was open last, as long as the launcher runs.
-let mode: "mods" | "release" = "mods";
 let picked: string | undefined;
 const known = new Map<string, Notes>();
 
 export function changelogPage(app: App): View {
-  const names = { mods: t("ui.log.mods"), release: t("ui.log.release") };
-  const title = newId("log");
   const label = newId("version");
-  const tabs = segmented({
-    key: "",
-    choices: [names.mods, names.release],
-    labelledBy: title,
-    describedBy: title,
-    // Also when it is picked already: it tries again.
-    pick: (name) => void open(name === names.release ? "release" : "mods"),
-  });
   const versions = combo({ key: "", choices: [], labelledBy: label, describedBy: label, pick: (name) => choose(name) });
   const older = button({ text: t("release.older"), look: "ghost", click: () => void app.run("updates.releases", "older") });
   const page = button({ text: t("updates.page"), glyph: "E71B", look: "ghost", click: () => void app.run("updates.open", current()) });
   const tools = h("div", { class: "updates-tools" }, h("span", { class: "updates-label", attrs: { id: label } }, t("ui.version")), versions.element, older, page);
   const text = h("div", { class: "updates-notes" });
-  const element = h("div", {}, h("div", { class: "updates-bar" }, h("span", { attrs: { id: title, hidden: true } }, t("page.Changelog.title")), tabs.element, tools), h("div", { class: "card updates-card" }, text));
+  const element = h("div", {}, h("div", { class: "updates-bar" }, tools), h("div", { class: "card updates-card" }, text));
   let shown = "";
   let choices: { id: string; name: string }[] = [];
 
@@ -53,12 +41,6 @@ export function changelogPage(app: App): View {
     text.replaceChildren(...make());
   }
 
-  async function open(next: typeof mode): Promise<void> {
-    mode = next;
-    sync();
-    if (mode === "release") await app.run("updates.releases", "any");
-  }
-
   function choose(name: string): void {
     picked = choices.find((choice) => choice.name === name)?.id;
     sync();
@@ -69,7 +51,7 @@ export function changelogPage(app: App): View {
     const next = list.map((item) => ({ id: item.id, name: item.age === "same" ? `v${item.id}  (${t("release.installed")})` : `v${item.id}` }));
     if (local) next.unshift({ id: LOCAL, name: local });
     if (JSON.stringify(next) !== JSON.stringify(choices)) choices = next;
-    tools.hidden = mode !== "release" || !choices.length;
+    tools.hidden = !choices.length;
     versions.show(choices.find((choice) => choice.id === id)?.name ?? "", choices.map(({ name }) => name));
     older.hidden = !more;
     older.disabled = loading;
@@ -110,13 +92,11 @@ export function changelogPage(app: App): View {
   }
 
   function sync(): void {
-    tabs.show(names[mode], Object.values(names));
     const id = current();
     showVersions(id);
-    if (mode === "mods") show("mods", () => notesElements(blocks(t("log.mods"), true)));
-    else showRelease(id);
+    showRelease(id);
   }
 
-  if (mode === "release") void open(mode);
+  void app.run("updates.releases", "any");
   return { element, sync };
 }

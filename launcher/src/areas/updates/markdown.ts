@@ -9,9 +9,7 @@ export interface Span {
 }
 
 export type Block =
-  | { kind: "title" | "heading" | "text"; text: Span[] }
-  /** "1. Themes and colours": a numbered heading of the launcher's own list. */
-  | { kind: "chapter"; mark: string; text: Span[] }
+  | { kind: "heading" | "text"; text: Span[] }
   | { kind: "item"; depth: number; mark?: string; text: Span[] }
   | { kind: "code"; text: string }
   | { kind: "table"; rows: Span[][][] };
@@ -91,11 +89,8 @@ const cells = (line: string): Span[][] =>
     .split("|", MOST_COLUMNS)
     .map((cell) => spans(cell.trim()));
 
-/**
- * Reads notes line by line; as in the PowerShell launcher, each line is a paragraph. `own`: the launcher's own list,
- * with a title in capitals and numbered chapters.
- */
-export function blocks(text: string, own = false): Block[] {
+/** Reads notes line by line; each line is a paragraph. */
+export function blocks(text: string): Block[] {
   const found: Block[] = [];
   let code: string[] | undefined;
   const endCode = () => {
@@ -119,13 +114,11 @@ export function blocks(text: string, own = false): Block[] {
     const depth = Math.min(3, Math.floor((indent + 1) / 3));
     const last = found.at(-1);
     let match: RegExpExecArray | null;
-    if (own && !found.length && /^[^a-z]{6,}$/.test(line)) found.push({ kind: "title", text: spans(line) });
-    else if ((match = /^#{1,6}\s+(.*)$/.exec(line))) found.push({ kind: "heading", text: spans(match[1]!) });
+    if ((match = /^#{1,6}\s+(.*)$/.exec(line))) found.push({ kind: "heading", text: spans(match[1]!) });
     else if ((match = /^[-*•+]\s+(.*)$/.exec(line))) found.push({ kind: "item", depth, text: spans(match[1]!) });
     else if ((match = /^(\d{1,4})[.)]\s+(.*)$/.exec(line))) {
       const [, mark, rest] = match as unknown as [string, string, string];
-      if (own && !indent) found.push({ kind: "chapter", mark, text: spans(rest) });
-      else found.push({ kind: "item", depth, mark: `${mark}.`, text: spans(rest) });
+      found.push({ kind: "item", depth, mark: `${mark}.`, text: spans(rest) });
     } else if (line.startsWith("|") && line.length > 1) {
       if (/^[|:\s-]+$/.test(line)) continue;
       if (last?.kind === "table") last.rows.push(cells(line));

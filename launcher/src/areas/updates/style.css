@@ -61,10 +61,6 @@
   font-size: var(--f12-5);
 }
 
-.updates-mark {
-  color: var(--accent);
-}
-
 .updates-notes ul {
   display: grid;
   gap: calc(7px * var(--space));

@@ -42,7 +42,6 @@
     "match.stuck",
     "match.title",
     "match.ways",
-    "msg.cacheSplit",
     "msg.driverOffer",
     "msg.fileBlocked",
     "msg.gpuRetry",
@@ -158,8 +157,7 @@
     "tool.Copy Test Info",
     "tooldesc.Copy Test Info",
     "tooldesc.Get Custom Radio",
-    "ui.detectDesc",
-    "ui.readySub"
+    "ui.detectDesc"
   ],
   "tr": [
     "help.BackgroundFps",
@@ -215,7 +213,6 @@
     "sw.JAXE_VIGNETTE",
     "tool.Copy Test Info",
     "tooldesc.Copy Test Info",
-    "ui.detectDesc",
-    "ui.readySub"
+    "ui.detectDesc"
   ]
 }

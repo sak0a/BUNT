@@ -28,8 +28,6 @@
   "updates.undoneHint": "To update, install the release again: Support & Updates > Check Updates or Support & Updates > Switch Version.",
   "updates.stuck": "The last update was interrupted, and its files could not be put back: {0}",
   "updates.stuckHint": "Close the game and other programs that use the BUNT folder, then start the launcher again. If that does not help, get the release from its page (Support & Updates > Switch Version > Notes) and unpack it over the BUNT folder.",
-  "ui.log.mods": "Launcher Mods",
-  "ui.log.release": "Official Release",
   "updates.published": "Published: {0}",
   "updates.noNotes": "This release has no notes.",
   "updates.offline": "Official release notes are not available right now (offline?).",

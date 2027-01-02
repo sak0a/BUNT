@@ -15,12 +15,8 @@ function table(rows: readonly Span[][][]): HTMLElement {
 
 function element(block: Block): HTMLElement {
   switch (block.kind) {
-    case "title":
-      return h("h2", { class: "updates-title" }, ...inline(block.text));
     case "heading":
       return h("h3", {}, h("span", {}, ...inline(block.text)));
-    case "chapter":
-      return h("h3", {}, h("span", { class: "updates-mark" }, block.mark), h("span", {}, ...inline(block.text)));
     case "text":
       return h("p", {}, ...inline(block.text));
     case "code":

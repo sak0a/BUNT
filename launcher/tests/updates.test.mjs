@@ -71,17 +71,6 @@ test("lines become headings, lists, tables and code", () => {
   assert.deepEqual(blocks(" \n\n"), []);
 });
 
-test("the launcher's own list keeps its title and its numbered chapters", () => {
-  const list = blocks(english["log.mods"], true);
-  assert.equal(list[0].kind, "title");
-  const chapters = list.filter(({ kind }) => kind === "chapter");
-  assert.deepEqual(chapters.map(({ mark }) => mark), chapters.map((_, i) => String(i + 1)));
-  assert.ok(chapters.length > 5);
-  // Nothing of it is taken for Markdown by mistake.
-  const words = (text) => text.replace(/^\s*(?:-+$|- |\d+\. )/gm, "").replace(/\s+/g, " ").trim();
-  assert.equal(words(list.map(({ text }) => plain(text)).join("\n")), words(english["log.mods"]));
-});
-
 test("hostile notes make only plain elements without links, scripts or attributes of their own", () => {
   const text = [
     "<script>alert(1)</script>",
