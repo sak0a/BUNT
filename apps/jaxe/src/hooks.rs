@@ -2202,6 +2202,10 @@ extern "system" fn frame_token_posting(token: u64) -> u64 {
     let original: extern "system" fn(u64) -> u64 =
         unsafe { std::mem::transmute(POST_FRAME_TOKEN.load(Ordering::Acquire)) };
     jaxe_hle::reflex::frame_posted(token);
+    // (With a token the render thread shows a frame again.)
+    if token == 0 {
+        jaxe_hle::heapfeed::frame_begins();
+    }
     jaxe_hle::dlss::render_frame_begins();
     original(token)
 }

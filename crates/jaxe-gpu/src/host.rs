@@ -4786,6 +4786,8 @@ pub(crate) struct HostList {
     /// them returns with no lock. Written with `deferred` locked, and
     /// emptied with it ([`HostList::clear`]), so a copy found here is held.
     held_lately: HeldLately,
+    /// The turns of the title's frame heaps it was recorded in (`crate::heapfeed::again`).
+    pub(crate) recorded: crate::heapfeed::again::Recorded,
     /// Upload memory for data the list's draws make (expanded vertices),
     /// reused after a reset.
     scratch: Mutex<Scratch>,
@@ -10671,6 +10673,7 @@ impl Host {
                 list9,
                 deferred: Mutex::default(),
                 held_lately: HeldLately::new(),
+                recorded: Default::default(),
                 scratch: Mutex::default(),
                 named: Mutex::default(),
                 entries: Mutex::default(),
@@ -14347,6 +14350,37 @@ impl Host {
         true
     }
 
+    /// What the card has reached of the host queues' fences.
+    pub(crate) fn reached(&self) -> [u64; 2] {
+        // SAFETY: plain queries.
+        self.fences.each_ref().map(|f| unsafe { f.GetCompletedValue() })
+    }
+
+    /// Host queue `queue` stands from here on until the fence has its 1.
+    #[cfg(test)]
+    pub(crate) fn hold(&self, queue: usize) -> ID3D12Fence {
+        // SAFETY: a new fence and our queue.
+        unsafe {
+            let fence: ID3D12Fence = self.device.CreateFence(0, D3D12_FENCE_FLAG_NONE).unwrap();
+            self.queues[queue].Wait(&fence, 1).unwrap();
+            fence
+        }
+    }
+
+    /// Waits until host queue `queue`'s fence has reached `value`, or so long. `event` is the calling
+    /// thread's and resets itself. False if the fence could not be asked.
+    pub(crate) fn wait_reached(&self, queue: usize, value: u64, event: HANDLE, most: std::time::Duration) -> bool {
+        let _noted = crate::stall::doing(crate::stall::Doing::CardWait, value);
+        // SAFETY: the host's fence, and the caller's event.
+        unsafe {
+            let asked = self.fences[queue].SetEventOnCompletion(value, event).is_ok();
+            if asked {
+                WaitForSingleObject(event, most.as_millis().max(1) as u32);
+            }
+            asked
+        }
+    }
+
     /// What host queue `queue`'s clock reads now, the clock its lists'
     /// timestamps are taken from, and its ticks a second.
     pub(crate) fn queue_clock(&self, queue: usize) -> Option<(u64, u64)> {
@@ -16100,6 +16134,8 @@ impl Host {
             }
             drop(card_order);
             sendprep::sent(queue, fence, runs);
+            // (The present's own can stand until a picture is free, and reads no frame heap.)
+            crate::heapfeed::again::sent(runs.iter().map(|l| &l.recorded), queue, if own { 0 } else { fence });
             let back = declared_writes(runs);
             let closed = closed_ranges(runs);
             let mut backs: Vec<(usize, usize)> = Vec::new();
@@ -16311,6 +16347,7 @@ impl Host {
         let _ = &firsts;
         crate::cardzones::layers_unread();
         FINISHED.store(this_submission, Ordering::Release);
+        crate::heapfeed::again::sent(runs.iter().map(|l| &l.recorded), crate::queues::GRAPHICS, 0);
         let gpu = prepared.elapsed();
         crate::frame_trace::span(started, prepared + gpu);
         SUBMISSION_US[0].fetch_add((prepared - started).as_micros() as u64, Ordering::Relaxed);
@@ -16870,6 +16907,7 @@ impl HostList {
     }
 
     fn prepare_close(&self, title: bool) {
+        self.recorded.end();
         crate::query::close(self);
         self.card_budget_out();
         // The fills held for the close (`crate::fillclose`), on the thread
@@ -17113,6 +17151,7 @@ impl HostList {
             deferred.clear();
             self.held_lately.clear();
         }
+        self.recorded.clear();
         #[cfg(feature = "diagnostics")]
         crate::texlevels::reset(std::ptr::from_ref(self) as usize);
         crate::query::reset(self);
@@ -18694,6 +18733,7 @@ impl HostList {
     /// and the heap pass ask at their every use).
     pub(crate) fn hold_copy(&self, shadow: &std::sync::Arc<crate::shadow::Shadow>) -> bool {
         let copy = std::sync::Arc::as_ptr(shadow) as usize;
+        self.recorded.note();
         let first = if self.held_lately.has(copy) {
             false
         } else {
