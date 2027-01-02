@@ -1,5 +1,6 @@
-//! What may be downloaded: addresses and SHA-256 values, as `jaxe.ps1` pins them. Only these can be installed; nothing
-//! here looks for newer releases. All of it is other people's work, fetched from their own releases and never shipped.
+//! What may be downloaded: addresses and SHA-256 values, as the PowerShell launcher pins them. Only these can be
+//! installed; nothing here looks for newer releases. All of it is other people's work, fetched from their own releases
+//! and never shipped.
 
 #[derive(Clone, Copy, Debug)]
 pub struct File {

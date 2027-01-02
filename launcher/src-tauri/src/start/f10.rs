@@ -1,5 +1,5 @@
 //! What the player changed in the game's F10 menu on its way into a start and into `jaxe.ini`, also when that file is
-//! missing or in use. Which changes count is compared with `jaxe.ps1` in `parity::settings`.
+//! missing or in use. Which changes count is in `known::settings`.
 
 use std::fs;
 use std::path::PathBuf;

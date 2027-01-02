@@ -1,6 +1,6 @@
 //! The shader archive (`.jaxeshaders`): what the cache has in one file, for the same title, engine, graphics card and
 //! driver. The engine writes and reads it, as in `Invoke-ShaderArchive`: only it knows which entries of the cache count.
-//! An archive of an older version is read here, as `JaxeShaderTransfer` in `jaxe.ps1` does.
+//! An archive of an older version is read here, as `JaxeShaderTransfer` in the PowerShell launcher does.
 //!
 //! The old file: `JaxeShaders1`, a line with the tag, and for each shader its length, its name of 64 digits, its bytes and
 //! a SHA-256 of both; then a length of 0 and the number of shaders. Numbers are 32 bits, the low byte first.

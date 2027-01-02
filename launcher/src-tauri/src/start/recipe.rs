@@ -56,7 +56,8 @@ fn identity(
         settings.get("ModMenu"),
         settings.get("Kerosene"),
         settings.get("Engine"),
-        // `jaxe.ps1` wants the add-ons here, but PowerShell only writes this for a list in a list. Its files say the same.
+        // The PowerShell launcher wants the add-ons here, but PowerShell only writes this for a list in a list. Its
+        // files say the same.
         "System.Object[]",
     ];
     if settings.on("Kerosene") && settings.is("KeroseneChannel", "Latest upstream") {

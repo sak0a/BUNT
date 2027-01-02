@@ -1,4 +1,4 @@
-//! *Saved setups*: five slots in `profiles.json` beside `jaxe.ini`, which both launchers read and write.
+//! *Saved setups*: five slots in `profiles.json` beside `jaxe.ini`, as every version has written them.
 
 use std::path::{Path, PathBuf};
 use std::{fs, io};

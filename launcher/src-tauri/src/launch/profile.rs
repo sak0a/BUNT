@@ -10,7 +10,7 @@ use crate::settings::Settings;
 /// `$SeriesProfiles`: what can be picked where the launcher does not know the card.
 pub const SERIES: [&str; 3] = ["RX 9000", "RX 7000", "RX 6000"];
 
-/// `$hw.Gen` as `jaxe.ps1` has it.
+/// `$hw.Gen` as the PowerShell launcher has it.
 pub fn generation(gen_: Gen) -> &'static str {
     match gen_ {
         Gen::Rdna4 => "RDNA4",

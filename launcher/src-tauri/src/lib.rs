@@ -1,5 +1,5 @@
-//! The jaxe launcher: a window over an install's `jaxe.ini`. It grows beside `release/jaxe.ps1` until it can replace
-//! it; `launcher/PORTING.md` says what is done.
+//! BUNT.exe: a window over an install's `jaxe.ini`, and the same work without one. `launcher/README.md` says where things
+//! are, `launcher/DECISIONS.md` why they are so.
 
 pub mod cli;
 pub mod ctx;

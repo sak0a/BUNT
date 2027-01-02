@@ -1,5 +1,4 @@
-//! The settings in `jaxe.ini`, read as `Load-Settings` in `release/jaxe.ps1` reads them. tests/parity.rs runs the real
-//! function on the same files and compares.
+//! The settings in `jaxe.ini`, also as earlier versions wrote them. tests/settings.rs has such files.
 
 use crate::ini::Document;
 use crate::schema::{schema, user_switches};
@@ -225,7 +224,7 @@ fn is_ultra(value: &str) -> bool {
         .eq_ignore_ascii_case("ultra")
 }
 
-/// Puts changes into the document so that both launchers then read the old settings with exactly these changes.
+/// Puts changes into the document so that whoever reads it finds the old settings with exactly these changes.
 /// Only changed keys are written; all other lines stay as they are.
 pub fn apply(doc: &mut Document, changes: &[(String, String)]) {
     let mut want = Settings::read(doc);

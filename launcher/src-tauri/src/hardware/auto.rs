@@ -69,8 +69,9 @@ fn first(ctx: &Ctx) -> Settings {
     settings
 }
 
-/// Makes `jaxe.ini` when there is none. `jaxe.ps1` waits with it when it cannot tell the GPU or the memory, and its
-/// next save writes the same values. Here it is made at once, as no setting can be saved without the file.
+/// Makes `jaxe.ini` when there is none. The PowerShell launcher waits with it when it cannot tell the GPU or the
+/// memory, and its next save writes the same values. Here it is made at once, as no setting can be saved without the
+/// file.
 pub fn first_start(ctx: &Ctx) {
     if ctx.store.exists() {
         return;

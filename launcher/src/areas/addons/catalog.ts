@@ -1,4 +1,4 @@
-// The community mods of release/launcher/mod-catalog.ps1, and fetching one that is turned on.
+// The community mods of schema/addons.json, and fetching one that is turned on.
 import catalog from "../../../schema/addons.json" with { type: "json" };
 import type { App } from "../../app.ts";
 import { say, t } from "../../state/i18n.ts";

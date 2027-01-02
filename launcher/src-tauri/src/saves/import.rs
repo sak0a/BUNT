@@ -26,7 +26,7 @@ pub struct Imported {
     pub backup: Option<PathBuf>,
 }
 
-/// A launcher that `jaxe.ps1` keeps out.
+/// A launcher whose saves are not offered.
 pub fn is_excluded(path: &Path) -> bool {
     path.to_string_lossy().to_lowercase().contains("blyatware")
 }

@@ -1,5 +1,5 @@
 // The dialog that downloads the packages, and when it opens by itself. Show-AmdNrDownloadDialog and the end of
-// Invoke-RowChanged in release/jaxe.ps1.
+// Invoke-RowChanged in the PowerShell launcher.
 import type { App } from "../../app.ts";
 import { button } from "../../controls/button.ts";
 import { openDialog } from "../../controls/dialog.ts";

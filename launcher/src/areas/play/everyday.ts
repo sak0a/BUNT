@@ -1,5 +1,5 @@
 // The settings of everyday use, on the Play page as well. They are the rows of their own pages, built by the same code
-// from the same values, so that a change in one place shows in the other. jaxe.ps1 has no such group.
+// from the same values, so that a change in one place shows in the other. The PowerShell launcher has no such group.
 import type { App } from "../../app.ts";
 import { button } from "../../controls/button.ts";
 import { h, newId } from "../../dom.ts";

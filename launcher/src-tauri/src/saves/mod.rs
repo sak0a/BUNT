@@ -1,6 +1,6 @@
 //! Save games: where they are, save profiles, copies, backups and imports. Nothing here may lose a save.
 //!
-//! Folders, names and records are those of `jaxe.ps1`, so both launchers can be used in turn. Below
+//! Folders, names and records are those of earlier versions and of Jaxe, which read them too. Below
 //! `%LOCALAPPDATA%\jaxe`, or the folder of a save profile: `data\<title>\{saves,storage}` and
 //! `backups\<title>\{save-<time>,auto\save-<time>}\{saves,storage,no-storage}`.
 

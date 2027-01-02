@@ -182,7 +182,7 @@ pub fn create(install: &Install, name: &str, copy: Option<&Place>, ui: &dyn Ui) 
         return Err(text!("saves.nothingToCopy").into());
     }
     let id = tree::new_id();
-    // It gets its place when it is complete. Until then neither launcher takes it for a profile.
+    // It gets its place when it is complete. Until then no launcher takes it for a profile.
     let stage = Stage::new(&home(install), ".new-")?;
     let data = stage.path().join("data");
     tree::make(&data)?;

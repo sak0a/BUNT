@@ -74,7 +74,6 @@ mod tests {
     use super::*;
     use crate::testing;
 
-    /// The same pairs as in `tools/test_launcher_compile.ps1`.
     #[test]
     fn a_new_driver_or_new_files_of_its_are_a_loss_and_first_files_are_none() {
         let gone = [

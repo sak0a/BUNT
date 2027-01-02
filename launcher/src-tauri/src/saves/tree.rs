@@ -213,7 +213,7 @@ pub fn discard(path: &Path) -> io::Result<()> {
     }
 }
 
-/// `[guid]::NewGuid()`: a name nothing else has, for folders both launchers make side by side.
+/// `[guid]::NewGuid()`: a name nothing else has, for folders that two launchers make side by side.
 pub fn new_id() -> String {
     static NEXT: AtomicU64 = AtomicU64::new(0);
     use std::hash::{BuildHasher, Hasher};
@@ -239,7 +239,7 @@ fn dashed() -> String {
 pub struct Stage(PathBuf);
 
 impl Stage {
-    /// `name` is the prefix `jaxe.ps1` uses for this work, such as `.import-`.
+    /// `name` is the prefix for this work, such as `.import-`.
     pub fn new(folder: &Path, name: &str) -> io::Result<Self> {
         make_all(folder)?;
         let path = folder.join(format!("{name}{}", dashed()));
@@ -270,7 +270,8 @@ pub fn beside(path: &Path, name: &str) -> PathBuf {
     path.with_file_name(format!("{own}{name}{}", dashed()))
 }
 
-/// Keeps other launchers, `jaxe.ps1` included, from changing the same saves: `.import.lock` in the title's folder.
+/// Keeps other launchers, the PowerShell launcher included, from changing the same saves: `.import.lock` in the title's
+/// folder.
 pub struct Lock(#[allow(dead_code)] File);
 
 impl Lock {

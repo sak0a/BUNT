@@ -32,7 +32,7 @@ fn ticks(time: io::Result<SystemTime>) -> io::Result<i128> {
 /// `|created|written`
 fn times(data: &Metadata) -> io::Result<String> {
     let changed = ticks(data.modified())?;
-    // Outside Windows .NET has no other time for it either, and the tests compare with `jaxe.ps1`.
+    // Outside Windows .NET has no other time for it either, and the tests compare with the PowerShell launcher.
     let made = match cfg!(windows) {
         true => ticks(data.created())?,
         false => changed,

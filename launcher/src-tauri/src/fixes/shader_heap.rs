@@ -1,5 +1,5 @@
 //! NVIDIA's shader heap for the game: what `jaxe.exe nv-profile` says about it, and the player's wish to set it or to
-//! take that back. `jaxe.ps1` has no such thing; the engine only warns in its log (`advisor.rs`).
+//! take that back. The PowerShell launcher has no such thing; the engine only warns in its log (`advisor.rs`).
 //!
 //! The idea of offering it in the launcher is in VODKA's launcher (`process.rs`, `pcsetup.rs`, GPL-3.0-or-later),
 //! which goes to Windows' administrator question before Play. Here the player is asked first, nothing happens at

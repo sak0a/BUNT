@@ -1,5 +1,5 @@
 //! Following the game: `Test-Ready`, `Update-GameRunning` and `Set-GameRunningLook`. The launcher steps aside while the
-//! game runs and comes back when it ends, whoever started it: Play, the other launcher or a restart from F10.
+//! game runs and comes back when it ends, whoever started it: Play, another launcher or a restart from F10.
 
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::{Path, PathBuf};

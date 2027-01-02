@@ -6,8 +6,8 @@ use std::path::Path;
 
 use crate::pairs::Pairs;
 
-/// The file with one character for each byte, so that text in any encoding comes back unchanged. (`jaxe.ps1` writes
-/// ASCII, with a `?` for everything else.)
+/// The file with one character for each byte, so that text in any encoding comes back unchanged. (the PowerShell
+/// launcher writes ASCII, with a `?` for everything else.)
 pub fn read(path: &Path) -> io::Result<String> {
     let bytes = fs::read(path)?;
     let bytes = bytes.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(&bytes);

@@ -1,6 +1,6 @@
 //! What the window knows about its rows: which of them do something with the other settings as they are, which choices
 //! they have, and what goes with a choice. An assistant gets the same. The rules are those of `src/state/values.ts` and
-//! of `rules.ts` in `src/areas/{hardware,neural}`; `parity.rs` compares them.
+//! of `rules.ts` in `src/areas/{hardware,neural}`; `window.rs` compares them.
 
 #[cfg(test)]
 mod window;

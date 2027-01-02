@@ -1,8 +1,8 @@
 //! What a report must not show: keys and other secrets, the names of this PC and its player, network addresses.
 //!
-//! Nothing may stay here that `jaxe.ps1` removes; more may go. .NET's `\b`, `\w`, `\d` and other cases of a letter are not
-//! those of Rust, so a word ends here at everything but an ASCII letter, digit or `_`. And everything is looked for in the
-//! text as it was: a part that is gone already could have been the beginning of the next one.
+//! Nothing may stay here that the PowerShell launcher removes; more may go. .NET's `\b`, `\w`, `\d` and other cases of
+//! a letter are not those of Rust, so a word ends here at everything but an ASCII letter, digit or `_`. And everything
+//! is looked for in the text as it was: a part that is gone already could have been the beginning of the next one.
 
 use std::ops::Range;
 use std::sync::LazyLock;
@@ -86,7 +86,7 @@ fn secret_parts(text: &str) -> Vec<Part> {
 /// The network addresses in a text with these secrets. They end where a secret begins or ends, or go on through it, as
 /// if it was there or not.
 fn address_parts(text: &str, secrets: &[Part]) -> Vec<Part> {
-    // More than four numbers go whole: which four `jaxe.ps1` takes depends on the letters around them.
+    // More than four numbers go whole: which four the PowerShell launcher takes depends on the letters around them.
     static IPV4: LazyLock<Regex> =
         pattern!(r"(?-u:\b{start-half})(?:\d{1,3}\.){3,}\d{1,3}(?-u:\b{end-half})");
     let find = |text: &str| {

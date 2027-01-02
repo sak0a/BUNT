@@ -31,7 +31,7 @@ const LONGEST_CSS = 256 * 1024;
 /** The theme that follows the app mode of Windows. Its own colours are the light ones. A dark Windows gets Red. */
 const FOLLOWS = "Windows";
 export const DARK = "Red";
-/** Set-UiTheme in release/jaxe.ps1: the usual ones are too pale on a light page. */
+/** Set-UiTheme in the PowerShell launcher: the usual ones are too pale on a light page. */
 const LIGHT_STATES = { good: "#146C39", warn: "#884800", bad: "#B01B2E" };
 
 /** Tells when Windows changes between light and dark apps. */

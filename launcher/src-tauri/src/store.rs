@@ -1,4 +1,4 @@
-//! `jaxe.ini` on disk, shared with the PowerShell launcher and the player's editor: every save starts from what the
+//! `jaxe.ini` on disk, shared with a second launcher and the player's editor: every save starts from what the
 //! file holds at that moment, and changes made elsewhere are noticed.
 
 use std::collections::BTreeMap;
@@ -21,8 +21,7 @@ const PATIENCE: Duration = Duration::from_secs(2);
 /// A file changed this recently may still be being written: `Set-Content` empties it first and fills it after.
 const SETTLED: Duration = Duration::from_secs(1);
 const PAUSE: Duration = Duration::from_millis(40);
-/// Keys that only this launcher has, for the tester login. `jaxe.ps1` drops them when it saves. Private, so no
-/// snapshot has them.
+/// Keys for the tester login that `schema/settings.json` does not have. Private, so no snapshot has them.
 const NEWER: [&str; 1] = ["TesterName"];
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
@@ -170,7 +169,7 @@ impl Store {
     }
 
     /// The settings as the file has them now. While it cannot be read they are what they were before, as in
-    /// `jaxe.ps1`, which has them in memory. Defaults when there is no file, or none that was ever read.
+    /// the PowerShell launcher, which has them in memory. Defaults when there is no file, or none that was ever read.
     pub fn settings(&self) -> Settings {
         let known = self.known();
         known.unwrap_or_else(|| Settings::read(&Document::default()))

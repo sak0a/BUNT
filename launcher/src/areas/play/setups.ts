@@ -1,4 +1,4 @@
-// The five saved setups, which both launchers keep in profiles.json (Update-SlotButtons and what is around it).
+// The five saved setups, which are in profiles.json (Update-SlotButtons and what is around it).
 import type { App } from "../../app.ts";
 import { button } from "../../controls/button.ts";
 import { openDialog } from "../../controls/dialog.ts";

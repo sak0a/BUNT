@@ -105,7 +105,7 @@ pub fn is_recent(stamp: &Path, hours: u64) -> bool {
         return false;
     };
     let age = SystemTime::now().duration_since(written);
-    // One from the future counts as new, as it does in the PowerShell launcher.
+    // One from the future counts as new.
     age.map_or(true, |age| age < Duration::from_secs(hours * 3600))
 }
 

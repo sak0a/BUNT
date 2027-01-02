@@ -31,7 +31,7 @@ export interface Sources {
   }[];
 }
 
-/** One line for each story slot. Without a save that says what it is, the names of the slots as `jaxe.ps1` lists them. */
+/** One line for each story slot. Without a save that says what it is, the names of the slots as the PowerShell launcher lists them. */
 export function slotLines({ slots, story }: Pick<Sources["items"][number], "slots" | "story">): HTMLElement {
   if (!story.some(({ about }) => about)) return h("span", { class: "saves-slots" }, `${t("save.slots")}  ${slots}`);
   const share = new Intl.NumberFormat(languageTag(), { style: "percent", maximumFractionDigits: 1 });

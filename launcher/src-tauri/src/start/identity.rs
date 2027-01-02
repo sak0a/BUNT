@@ -30,7 +30,7 @@ pub fn game_file(path: &Path) -> io::Result<[String; 3]> {
     ])
 }
 
-/// The SHA-256 of the parts, joined as in `jaxe.ps1`.
+/// The SHA-256 of the parts, joined as in the PowerShell launcher.
 pub fn digest<'a>(parts: impl IntoIterator<Item = &'a str>) -> String {
     let joined = parts.into_iter().collect::<Vec<_>>().join("\0");
     let hash = Sha256::digest(joined.as_bytes());

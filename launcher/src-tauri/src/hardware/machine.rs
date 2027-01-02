@@ -12,7 +12,7 @@ use crate::text;
 use crate::text::Text;
 
 /// Windows usually answers in less than a second. Everything goes on without an answer after this time, as
-/// `jaxe.ps1` goes on when a question fails.
+/// the PowerShell launcher goes on when a question fails.
 const PATIENCE: Duration = Duration::from_secs(10);
 
 /// `$classicHardware` and `$updatedHardware`: Classic keeps what Windows said, Updated follows the engine's reading.

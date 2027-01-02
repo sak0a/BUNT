@@ -635,7 +635,7 @@ mod tests {
             let new = folder.join("jaxe-cache");
             let end = pick(&case.t, &folder);
             match folder.ends_with("jaxe") {
-                // Beside `jaxe.ps1`, where nothing else has this name.
+                // Beside the PowerShell launcher, where nothing else has this name.
                 true => assert_eq!(end, Ok(())),
                 false => assert_eq!(end, Err(text!("shaders.notACache", &new.display()).into())),
             }

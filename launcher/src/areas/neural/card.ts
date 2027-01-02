@@ -1,5 +1,5 @@
 // "AMD-NR Packages & Runtimes" on the Neural rendering page: what is installed. Update-AmdNrStatusCard in
-// release/jaxe.ps1.
+// the PowerShell launcher.
 import type { App } from "../../app.ts";
 import { button } from "../../controls/button.ts";
 import { h } from "../../dom.ts";

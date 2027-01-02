@@ -17,7 +17,7 @@ use super::{Kit, install};
 /// How long a transfer that failed is left alone.
 const PAUSE: Duration = Duration::from_secs(12 * 60 * 60);
 
-/// Background transfers of Windows (BITS): they are slow on purpose, go on while no launcher runs, and both launchers
+/// Background transfers of Windows (BITS): they are slow on purpose, go on while no launcher runs, and two launchers
 /// see each other's by their name.
 pub trait Transfers {
     /// The transfer of this package into this file.

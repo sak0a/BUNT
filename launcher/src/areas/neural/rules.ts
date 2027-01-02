@@ -1,5 +1,5 @@
 // The rows of Neural rendering: which are there, and what the quick setup makes of them. Test-NeuralRow,
-// Resolve-AmdNrQuick, Get-NeuralChoices and Update-NeuralView in release/jaxe.ps1.
+// Resolve-AmdNrQuick, Get-NeuralChoices and Update-NeuralView in the PowerShell launcher.
 import type { Rules } from "../../state/rules.ts";
 import { rows } from "../../state/schema.ts";
 import { GONE, isOn, type Values } from "../../state/values.ts";

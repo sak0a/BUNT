@@ -165,7 +165,7 @@ fn decode(text: &str) -> String {
     entity.replace_all(text, one).into_owned()
 }
 
-/// The activity as Discord takes it. The words are English for everyone, as in `jaxe.ps1`.
+/// The activity as Discord takes it. The words are English for everyone, as in the PowerShell launcher.
 pub fn activity(state: State, since: i64, name: &str, tier: &str, version: &str) -> Value {
     let (label, details) = match (state, name) {
         (State::Waiting, _) => ("Waiting", "In the launcher".to_owned()),

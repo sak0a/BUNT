@@ -1,6 +1,5 @@
 //! *Console match*: the game as the Xbox Series X has it, for benchmarks and for comparing builds. What it sets is
-//! `Get-ConsoleMatch` in `jaxe.ps1`, by way of `schema/settings.json`. Here is what differs from it, and the text that goes
-//! with a result. `play::slots` keeps the player's own settings meanwhile.
+//! `consoleMatch` in `schema/settings.json`. Here is what differs from it, and the text that goes with a result. `play::slots` keeps the player's own settings meanwhile.
 
 use std::fs;
 use std::sync::LazyLock;

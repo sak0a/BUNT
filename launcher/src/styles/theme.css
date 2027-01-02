@@ -7,7 +7,7 @@
   --bg: #111112;
   --text: #ededef;
 
-  /* As Set-UiTheme in release/jaxe.ps1 derives them; its alpha values are in 255ths. */
+  /* The alpha values are in 255ths. */
   --accent-hover: color-mix(in srgb, var(--accent), #fff 12%);
   --accent-soft: color-mix(in srgb, var(--accent) calc(38 / 255 * 100%), transparent);
   --hover: color-mix(in srgb, var(--text) 4%, transparent);

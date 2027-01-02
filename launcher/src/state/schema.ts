@@ -82,7 +82,7 @@ schema.pages.splice(systemIndex, 0,
 
 function arrange({ pages, gone }: { pages: { key: string; sections: { title: string; part?: string; rows?: string[] }[] }[]; gone: string[] }) {
   const sections = schema.pages.flatMap((page) => page.sections);
-  // Nothing for a row that is not there any more: $UnreadRows in jaxe.ps1.
+  // Nothing for a row that is not there any more: $UnreadRows in the PowerShell launcher.
   const take = (key: string): Row[] => {
     const from = sections.find(({ rows }) => rows.some((row) => row.key === key));
     const row = from?.rows.find((row) => row.key === key);

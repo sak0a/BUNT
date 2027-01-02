@@ -1,6 +1,6 @@
 // Rows that depend on the graphics card and on the engine that runs for it: Update-ShaderOptimizerView,
-// Update-LensEffectsView, and in Set-Val and Show-Tier of release/jaxe.ps1 the lock of Global illumination, the parts of
-// Hardware support and the rows of FSR.
+// Update-LensEffectsView, and in Set-Val and Show-Tier of the PowerShell launcher the lock of Global illumination, the
+// parts of Hardware support and the rows of FSR.
 import type { Rules, World } from "../../state/rules.ts";
 import { standIns } from "../../state/upscalers.ts";
 import type { Availability } from "../../state/values.ts";

@@ -124,7 +124,7 @@ pub struct Plan {
     pub cmd: Vec<String>,
     /// The game's own settings, `$l.Game`.
     pub game: Pairs,
-    /// In English, as in `jaxe.ps1`; it is also written to the log.
+    /// In English, as in the PowerShell launcher; it is also written to the log.
     pub summary: String,
     /// What a player compares with others, `$l.Headline`: level, size, upscaler and frame rate.
     pub headline: String,
@@ -276,7 +276,7 @@ mod tests {
         Some(CpuTrial { key, first })
     }
 
-    /// `jaxe.ini` is the same file for both launchers, and *Upscaler* has names that only a newer one knew.
+    /// An older version can have read the same `jaxe.ini`, and *Upscaler* has names that only a newer one knew.
     #[test]
     fn no_upscaler_that_can_be_picked_is_taken_for_none() {
         let test = testing::ctx("launch-upscalers");

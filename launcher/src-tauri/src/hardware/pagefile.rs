@@ -1,6 +1,6 @@
 //! The fixed 32 GB page file, `Set-Pagefile32`. Windows only lets an administrator set it: PowerShell does, started
-//! with Windows' own question, and with the script `jaxe.ps1` uses. `encoded` is after `pcsetup.rs` of the vicity
-//! launcher (GPL-3.0-or-later).
+//! with Windows' own question, and with the script the PowerShell launcher uses. `encoded` is after `pcsetup.rs` of the
+//! vicity launcher (GPL-3.0-or-later).
 
 use std::time::Duration;
 

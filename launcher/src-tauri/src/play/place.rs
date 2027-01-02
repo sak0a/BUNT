@@ -1,4 +1,4 @@
-//! Where the window was when it closed: `winpos.json`, which both launchers read and write. `window.rs` moves the
+//! Where the window was when it closed: `winpos.json`, as every version has written it. `window.rs` moves the
 //! window; everything here is only numbers.
 
 use std::path::Path;

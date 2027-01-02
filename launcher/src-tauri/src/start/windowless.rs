@@ -1,4 +1,4 @@
-//! `-NoGui` and what goes with it: the work of `jaxe.ps1` between its window's code and its functions.
+//! `-NoGui` and what goes with it: the work of the PowerShell launcher between its window's code and its functions.
 
 use std::io::{Write, stderr, stdout};
 use std::path::PathBuf;
@@ -129,8 +129,8 @@ fn print(line: &str) {
 }
 
 /// Talks to the player without the launcher's window: in the console that started it, or with a message box when that
-/// cannot be seen (a shortcut, or the hidden PowerShell of a restart from F10). A question always is a box, as in
-/// `jaxe.ps1`: a script that starts the game must not hang on it unseen.
+/// cannot be seen (a shortcut, or a restart from F10). A question always is a box: a script that starts the game must
+/// not hang on it unseen.
 pub struct Direct {
     console: bool,
 }

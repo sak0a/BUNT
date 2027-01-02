@@ -115,7 +115,7 @@ fn find(name: &str) -> Option<Model> {
     })
 }
 
-/// Every name of the table, for the comparison with `jaxe.ps1`.
+/// Every name of the table, for the comparison with the PowerShell launcher.
 pub fn names() -> impl Iterator<Item = Model> {
     LAYOUTS
         .lines()

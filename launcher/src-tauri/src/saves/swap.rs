@@ -12,7 +12,7 @@ use crate::ui::{Done, Stop, Ui};
 /// Says in a backup that there was no storage: a restore then takes away the one that is there.
 pub const NO_STORAGE: &str = "no-storage";
 
-/// A place in `folder` for a new backup, by the name both launchers use: `save-20261224-190501-123`.
+/// A place in `folder` for a new backup, by the name every version uses: `save-20261224-190501-123`.
 pub fn new_backup(folder: &Path) -> PathBuf {
     loop {
         let name = chrono::Local::now().format("save-%Y%m%d-%H%M%S-%3f");
@@ -64,7 +64,7 @@ pub fn install(
 
     // The backup has the storage already, so it is whole once the old saves are in it, which go first. The new ones come
     // last. Wherever a power cut stops this, either nothing was moved or the backup can be restored, also when a start
-    // from either launcher puts the bundled save here before that.
+    // from any launcher puts the bundled save here before that.
     let out = old.iter().filter_map(|part| {
         let to = match **part {
             "saves" => backup.as_ref()?.join(part),

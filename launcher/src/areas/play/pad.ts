@@ -1,4 +1,4 @@
-// What a gamepad's buttons mean: Step-Pad and the Pad class of release/jaxe.ps1, without the window.
+// What a gamepad's buttons mean: Step-Pad and the Pad class of the PowerShell launcher, without the window.
 
 export type Direction = "up" | "down" | "left" | "right";
 export type Key = Direction | "press" | "back" | "previous" | "next" | "start";

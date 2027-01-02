@@ -1,4 +1,4 @@
-//! `Start-Game`: everything between the press of Play and the running engine, in the order of `jaxe.ps1`.
+//! `Start-Game`: everything between the press of Play and the running engine, in the order of the PowerShell launcher.
 
 use std::cell::Cell;
 use std::fs;
@@ -365,7 +365,7 @@ fn newer(engine: &Path) -> PathBuf {
     name.into()
 }
 
-/// The save profile may have been switched in the game or by the other launcher. Nothing starts without the one that is
+/// The save profile may have been switched in the game or by another launcher. Nothing starts without the one that is
 /// chosen: the game would go on in another's saves.
 fn check_profile(ctx: &Ctx, settings: &Settings, how: &How) -> Done {
     static DATA: LazyLock<Regex> =

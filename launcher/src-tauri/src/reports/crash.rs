@@ -231,7 +231,7 @@ pub fn ask(ctx: &Arc<Ctx>, ui: &dyn Ui, crash: &Crash) -> Done<Option<Text>> {
         // Closing the launcher is no answer: the next start asks again.
         return Ok(None);
     }
-    // `jaxe.ps1` has a check box for this in the question itself.
+    // The PowerShell launcher has a check box for this in the question itself.
     if capture && !always && wish != Wish::Nothing {
         let arm = ui.confirm(vec![text!("msg.captureNext"), text!("msg.captureHint")]);
         // Nor is it here, and nothing of the first answer has begun yet.

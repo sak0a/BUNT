@@ -1,5 +1,5 @@
-//! The command line, with the parameters of `jaxe.ps1` and PowerShell's way of writing them: `-Tune 60`, `-tune:60`,
-//! `-T 60`, `-NoGui:$false`, and `60` alone for the first of the parameters with a place.
+//! The command line, with the parameters of the PowerShell launcher and PowerShell's way of writing them: `-Tune 60`,
+//! `-tune:60`, `-T 60`, `-NoGui:$false`, and `60` alone for the first of the parameters with a place.
 
 use crate::mcp::Level;
 use crate::text;

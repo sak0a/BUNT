@@ -1,5 +1,5 @@
 // How saved values relate to what a row shows and offers: the rules of Set-Val, Read-Form, Get-BaseVal and Show-Tier
-// in release/jaxe.ps1.
+// in the PowerShell launcher.
 import places from "../../schema/places.json" with { type: "json" };
 import { defaults, rows, schema, type Row } from "./schema.ts";
 import { standIns } from "./upscalers.ts";

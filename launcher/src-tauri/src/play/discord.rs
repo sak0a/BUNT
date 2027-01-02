@@ -1,4 +1,4 @@
-//! Discord's own pipe on this PC: `release/launcher/discord.ps1`. Everything happens on a thread of its own, so a
+//! Discord's own pipe on this PC. Everything happens on a thread of its own, so a
 //! Discord that hangs holds nothing up. One that is closed, or opened later, is found again by itself.
 
 use std::io;

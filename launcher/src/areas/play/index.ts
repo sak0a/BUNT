@@ -49,7 +49,7 @@ function gameCards(app: App): View {
   };
 }
 
-/** Counts the cache and the mods again when that can have changed: Update-Status and where jaxe.ps1 calls it. */
+/** Counts the cache and the mods again when that can have changed: Update-Status and where the PowerShell launcher calls it. */
 function watchFiles(app: App, signal: AbortSignal): void {
   const look = (again: boolean) => {
     if (app.settings.state !== "none") void app.run("play.look", { again });

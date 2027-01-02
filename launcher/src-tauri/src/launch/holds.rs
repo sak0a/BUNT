@@ -35,7 +35,6 @@ const NAMES: [&str; 25] = [
 ];
 
 /// `$OwnSwitches`: what this launcher's environment says about them. Play passes on no other `JAXE_*` from there.
-/// `jaxe.ps1` opens this launcher in its own place. It takes the names out first when they are of its last game.
 pub fn own() -> Pairs {
     NAMES
         .into_iter()

@@ -112,6 +112,7 @@ mod tests {
         all
     }
 
+    /// What is different from the settings it was given.
     #[test]
     fn the_quick_setup_resolves_as_known() {
         let all = picks().into_iter().enumerate().map(|(n, settings)| {

@@ -1,4 +1,4 @@
-// What the reference of the switches shows of the next launch: Update-SwitchActive in release/jaxe.ps1.
+// What the reference of the switches shows of the next launch: Update-SwitchActive in the PowerShell launcher.
 import { t } from "../../state/i18n.ts";
 import { schema } from "../../state/schema.ts";
 import { savedSwitches } from "../../state/values.ts";

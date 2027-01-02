@@ -1,5 +1,5 @@
 //! *Console match* and the way back. What the player had is kept in `SlotBefore` of `profiles.json`, beside the five
-//! setups and the same for both launchers. As long as it is there, *Back to my settings* is offered, whatever happened in
+//! setups and the same for every version. As long as it is there, *Back to my settings* is offered, whatever happened in
 //! between, and nothing is saved over it.
 
 use std::path::Path;

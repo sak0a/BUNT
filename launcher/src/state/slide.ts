@@ -1,4 +1,4 @@
-// Where a slider stands: New-SliderControl and Set-SliderState in release/launcher/settings-rows.ps1. A slider whose
+// Where a slider stands: New-SliderControl and Set-SliderState in the PowerShell launcher. A slider whose
 // setting can follow the profile has a button for that beside the track. Meanwhile the thumb stands at the profile's own
 // value, or at its last place when that is not known.
 import { PROFILE } from "./profile.ts";

@@ -1,7 +1,8 @@
 //! OptiScaler beside the engine, for the frame generation picks that need it. Its proxy DLL is in `bin\` only while such
 //! a pick is on. `OptiScaler.jaxe` marks what a launcher wrote: the SHA-256 of `OptiScaler.ini`, and after a `|` the
 //! name of the proxy when AMD-NR put it there. Without the mark the files are the player's own and stay. A second line,
-//! which `jaxe.ps1` neither writes nor reads, has the SHA-256 of the proxy: the player can put another DLL there.
+//! which the PowerShell launcher neither writes nor reads, has the SHA-256 of the proxy: the player can put another DLL
+//! there.
 
 use std::cell::RefCell;
 use std::fs;
@@ -484,9 +485,9 @@ enum Slot {
     Taken,
 }
 
-/// Ours is what the mark describes, or what a package has: `jaxe.ps1` leaves a proxy without a mark when it is closed at
-/// the wrong moment. It writes no hash into its mark either: then an OptiScaler with the name in it is ours, also of a
-/// version no package has any more.
+/// Ours is what the mark describes, or what a package has: the PowerShell launcher leaves a proxy without a mark when
+/// it is closed at the wrong moment. It writes no hash into its mark either: then an OptiScaler with the name in it is
+/// ours, also of a version no package has any more.
 fn slot(kit: &Kit, ui: &dyn Ui, name: &str) -> Done<Slot> {
     let slot = kit.bin.join(name);
     if fs::symlink_metadata(&slot).is_err() {
@@ -575,8 +576,8 @@ pub fn change(
     result
 }
 
-/// After an error: an ini and a mark without their proxy go. `jaxe.ps1` takes away whatever has the name in them, and
-/// that may be a DLL that the player puts there later.
+/// After an error: an ini and a mark without their proxy go. The PowerShell launcher takes away whatever has the name
+/// in them, and that may be a DLL that the player puts there later.
 fn disclaim(kit: &Kit, ui: &dyn Ui) {
     let Some(mark) = read_mark(kit) else { return };
     let name = mark.proxy.as_deref().unwrap_or(PROXY);
@@ -662,8 +663,8 @@ fn aside(kit: &Kit, ui: &dyn Ui, slot: &Path) -> Done {
     }
 }
 
-/// Adds the hash of the proxy to a mark of `jaxe.ps1`, before a package is replaced: then nothing else would tell the
-/// proxy from a DLL of the player's.
+/// Adds the hash of the proxy to a mark of the PowerShell launcher, before a package is replaced: then nothing else
+/// would tell the proxy from a DLL of the player's.
 pub fn complete_mark(kit: &Kit, ui: &dyn Ui) -> Done {
     if let Some(mark) = read_mark(kit)
         && mark.dll.is_none()
@@ -683,7 +684,7 @@ pub struct Mark {
     /// The file name of the proxy. `None` for one that is not a plain name: a mark somebody changed must not lead out
     /// of the folder.
     pub proxy: Option<String>,
-    /// The hash of the proxy. `None` in a mark of `jaxe.ps1`.
+    /// The hash of the proxy. `None` in a mark of the PowerShell launcher.
     pub dll: Option<String>,
 }
 

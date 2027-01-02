@@ -1,5 +1,5 @@
 //! Reading logs, which can have many gigabytes and may still be written: their beginning, their end, or a clean copy.
-//! Sizes that `jaxe.ps1` counts in characters are UTF-16 units here too.
+//! Sizes that the PowerShell launcher counts in characters are UTF-16 units here too.
 
 use std::fs::File;
 use std::io::{self, ErrorKind, Read, Seek, SeekFrom, Write};

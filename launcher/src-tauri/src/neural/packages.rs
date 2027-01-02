@@ -28,7 +28,7 @@ impl Id {
         Self::Anr,
     ];
 
-    /// As in the names of files and transfers, which both launchers share.
+    /// As in the names of files and transfers, which every version shares.
     pub fn name(self) -> &'static str {
         match self {
             Self::Suite => "suite",

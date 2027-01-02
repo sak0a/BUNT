@@ -1,5 +1,5 @@
 //! `%LOCALAPPDATA%\jaxe\themes`: one file for each theme, and which of them is on. The folder is shared by every
-//! install, and neither launcher's updates touch it.
+//! install, and no update touches it.
 
 use std::collections::BTreeMap;
 use std::fs::{self, File, Metadata, TryLockError};
