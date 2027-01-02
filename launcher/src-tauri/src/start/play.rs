@@ -205,7 +205,7 @@ mod tests {
         let cache = test.file("local/jaxe/cache/pipelines/blobs/ab/cd", "");
         let told = play();
         assert!(!told.contains("changed"), "{told}");
-        assert!(told.contains("cannot tell whether the shaders"), "{told}");
+        assert!(told.contains("already fit your settings"), "{told}");
         assert_eq!(play(), "", "once");
         // The control: a change is still called one.
         test.change(&[("ShaderOptSeen", "other")]).unwrap();
