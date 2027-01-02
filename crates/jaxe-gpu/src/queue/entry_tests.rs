@@ -591,6 +591,44 @@ fn no_frame_runs_before_what_it_reads_is_written() {
     assert_eq!(release(graphics as This), 0);
 }
 
+/// Compute stands at the gate by itself: graphics neither stands there nor waits for compute. The job is
+/// late by more than two quick pictures, after which the wait was given up and compute read old tables.
+#[test]
+fn compute_at_the_gate_alone_is_waited_for_by_the_second_present() {
+    use crate::host::test_card::apart_with;
+    const SWITCH: &str = "JAXE_PRESENT_WAIT_MS";
+    if ["", "0"].map(|ms| apart_with(&[(SWITCH, ms)])) == [true; 2] {
+        return;
+    }
+    let waits = std::env::var(SWITCH).unwrap().is_empty();
+    let _one = alone();
+    static GATE: AtomicU64 = AtomicU64::new(0);
+    static TABLE: AtomicU64 = AtomicU64::new(228_063);
+    static FOUND: AtomicU64 = AtomicU64::new(0);
+    let (graphics, compute) = (new_queue(), new_queue());
+    *lock(&AT_RUN) = Some(Box::new(|| FOUND.store(TABLE.load(Ordering::SeqCst), Ordering::SeqCst)));
+    stand_at(compute, &GATE);
+    lock(&queue(compute as This).held).push(Held::Run(Vec::new(), Vec::new(), [0; 2]));
+    std::thread::scope(|s| {
+        s.spawn(|| {
+            std::thread::sleep(Duration::from_millis(400));
+            TABLE.store(30, Ordering::SeqCst);
+            GATE.store(1, Ordering::SeqCst);
+        });
+        let began = Instant::now();
+        show(graphics);
+        assert!(began.elapsed() < Duration::from_millis(200), "the picture it was sent with goes");
+        (0..3).for_each(|_| show(graphics));
+    });
+    assert!(within(LONG, || held_back(compute) == 0));
+    *lock(&AT_RUN) = None;
+    assert_eq!(FOUND.load(Ordering::SeqCst), if waits { 30 } else { 228_063 });
+    assert_eq!(counted(Cut::WaitGivenUp), u64::from(!waits));
+    for q in [graphics, compute] {
+        assert_eq!(release(q as This), 0);
+    }
+}
+
 /// The same on a device: the frame's part has the card copy its record out of memory that the title's job
 /// writes in place, as the graphics heap is written. `cargo test -- --ignored the_card_finds`.
 #[test]
