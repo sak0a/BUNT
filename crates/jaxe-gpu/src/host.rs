@@ -2552,7 +2552,7 @@ static CARD_CLOCK: OnceLock<Option<CardClock>> = OnceLock::new();
 /// doesn't look busy until the next submission. Never wait for the queue lock.
 pub(crate) fn trace_idle_us() -> Option<u64> {
     if CLOCK_WATCHERS.load(Ordering::Relaxed) != 2
-        || !(crate::overlay::shown() || Host::card_clock_held_enabled())
+        || !Host::card_clock_wanted()
     {
         return None;
     }
@@ -2569,7 +2569,7 @@ pub(crate) fn trace_idle_us() -> Option<u64> {
 /// thread that sends can hold it in a call of the driver's.
 pub(crate) fn trace_clock() -> Option<[u64; 8]> {
     if CLOCK_WATCHERS.load(Ordering::Relaxed) != 2
-        || !(crate::overlay::shown() || Host::card_clock_held_enabled())
+        || !Host::card_clock_wanted()
     {
         return None;
     }
@@ -2942,7 +2942,7 @@ fn card_clock_line(frames: f64, ms: f64, previous: &mut bool) -> (f64, u64) {
         all.fetch_add(taken, Ordering::Relaxed);
     }
     let waits = Host::card_clock_held_enabled();
-    let sampled = CLOCK_WATCHERS.load(Ordering::Relaxed) == 2 && (crate::overlay::shown() || waits);
+    let sampled = CLOCK_WATCHERS.load(Ordering::Relaxed) == 2 && Host::card_clock_wanted();
     // Ignore the partial interval when the panel reopens. A zero idle
     // counter without active watchers is not evidence of full occupancy.
     let complete = std::mem::replace(previous, sampled) && sampled;
@@ -10934,10 +10934,15 @@ impl Host {
         })
     }
 
-    /// The card's clock ([`CARD_CLOCK_US`]), made at the first send when the
-    /// perf overlay or debug logging needs it.
+    /// Whether anything reads the card's clock: a panel, the log, or shading that follows the load.
+    fn card_clock_wanted() -> bool {
+        crate::overlay::shown() || Self::card_clock_held_enabled() || crate::draw::vrs::automatic()
+    }
+
+    /// The card's clock ([`CARD_CLOCK_US`]), made at the first send when
+    /// something needs it.
     fn card_clock(&self) -> Option<&'static CardClock> {
-        if !crate::overlay::shown() && !Self::card_clock_held_enabled() {
+        if !Self::card_clock_wanted() {
             return None;
         }
         static WATCH: std::sync::Once = std::sync::Once::new();

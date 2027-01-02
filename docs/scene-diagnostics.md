@@ -22,7 +22,7 @@ Auto still prefers direct uploads. Joint submissions apply only to eligible stag
 
 Bench CSV files use `NaN` for unavailable GPU queue measurements. Exclude these values when summarizing load. `submit_stood_ms` is measured separately and remains available. A measured 100% means the queue watchers observed no idle time during the interval. It does not measure shader utilization.
 
-For continuous queue samples, set `JAXE_CARD_CLOCK=1` on both sides of a comparison before launch. The clock adds work to submissions. With only the overlay visible, the two cross-queue wait columns are unavailable. The first interval when sampling resumes is incomplete. RX 6000 automatic VRS returns to native shading on missing readings. Manual VRS choices stay unchanged.
+For continuous queue samples, set `JAXE_CARD_CLOCK=1` on both sides of a comparison before launch. The clock adds work to submissions. With only the overlay visible, the two cross-queue wait columns are unavailable. The first interval when sampling resumes is incomplete. RX 6000 automatic VRS follows the load only with `JAXE_VRS=auto` and then runs the clock itself, so no panel changes the picture. It returns to native shading on missing readings. Manual VRS choices stay unchanged.
 
 ## Revisit a slow area
 

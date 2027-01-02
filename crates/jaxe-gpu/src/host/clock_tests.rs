@@ -69,7 +69,10 @@ fn missing_clock_cannot_report_full_load_or_trigger_auto_vrs() {
     }
     assert_eq!(CLOCK_WATCHERS.load(Ordering::Relaxed), 0);
     assert!(!crate::overlay::shown() && !Host::card_clock_held_enabled());
+    assert!(!Host::card_clock_wanted());
     crate::draw::vrs::test_auto_mode(true);
+    // Shading that follows the load has it measured with no panel open.
+    assert!(Host::card_clock_wanted());
     let mut previous = true;
     for _ in 0..3 {
         CARD_CLOCK_US[2].store(60000, Ordering::Relaxed);
