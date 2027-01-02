@@ -25,8 +25,18 @@
 //! the culling writes ([`RECORDS`]), whatever its programs, with a limit no draw comes near
 //! ([`OF_ANY`]), as another may have that memory in a later frame.
 //!
-//! What it does not see: a foreign record with small numbers. That draws up to so many windows in
-//! wrong places for a frame.
+//! **Without their culling they are not drawn** ([`leaves_out`]). A true number over foreign places
+//! is as bad as a foreign number: a hundred thousand windows over the whole picture are seconds of
+//! work for the card, and the record shows nothing of it. Where the list of windows, the table of
+//! their places or the record may no longer be theirs, the title has stopped the culling. It runs in
+//! every frame of play. And without it each record has no window in it, as the processor made it. So
+//! a draw by the two vertex programs is left out while no culling was recorded in its frame or the
+//! two before. (Lists are recorded side by side, so the culling of a frame can come behind its
+//! draws: the first frame with a culling again may still be without windows.) Where no culling was
+//! ever seen, as with programs of another version of the title, nothing is left out.
+//!
+//! What neither sees: a foreign record with small numbers, or foreign places, while the culling
+//! runs. `JAXE_WINDOW_GUARD=records` has the look alone.
 
 use std::cell::RefCell;
 use std::sync::atomic::{AtomicU32, AtomicU64, AtomicUsize, Ordering::Relaxed};
@@ -39,7 +49,7 @@ use crate::indirect::{Clamp, make_from, ordered_clamp};
 use crate::pipeline::Windows;
 use crate::pipeline::host::HostPipeline;
 
-const DRAW: u32 = 0;
+/// The kinds of calls up to this are draws: 0, and 1 with indices.
 const INDEXED: u32 = 1;
 
 /// The most vertices or indices of such a draw, all its instances together.
@@ -103,19 +113,35 @@ void main() {
 "#;
 const TOLD: usize = 16;
 
-fn asked(value: Option<&str>) -> bool {
-    value.is_none_or(|v| !matches!(v.trim().to_ascii_lowercase().as_str(), "0" | "off"))
+/// `JAXE_WINDOW_GUARD`: `0` is neither, `records` the look at the records alone, else both.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Chosen {
+    Nothing,
+    Records,
+    Both,
+}
+
+fn asked(value: Option<&str>) -> Chosen {
+    match value.map(|v| v.trim().to_ascii_lowercase()).as_deref() {
+        Some("0" | "off") => Chosen::Nothing,
+        Some("records") => Chosen::Records,
+        _ => Chosen::Both,
+    }
+}
+
+fn chosen() -> Chosen {
+    static CHOSEN: OnceLock<Chosen> = OnceLock::new();
+    *CHOSEN.get_or_init(|| {
+        let chosen = asked(std::env::var("JAXE_WINDOW_GUARD").ok().as_deref());
+        if chosen != Chosen::Both {
+            tracing::info!(?chosen, "distant windows: looked at before they are drawn (JAXE_WINDOW_GUARD)");
+        }
+        chosen
+    })
 }
 
 fn on() -> bool {
-    static ON: OnceLock<bool> = OnceLock::new();
-    *ON.get_or_init(|| {
-        let on = asked(std::env::var("JAXE_WINDOW_GUARD").ok().as_deref());
-        if !on {
-            tracing::info!("distant windows: drawn with whatever their records hold (JAXE_WINDOW_GUARD=0)");
-        }
-        on
-    })
+    chosen() != Chosen::Nothing
 }
 
 /// A view the culling writes through: where its bytes begin, and how many.
@@ -185,7 +211,7 @@ impl Culled {
     /// A culling was recorded that was seen to write through `views`: not through all it has, where
     /// its list had some of them ready.
     fn ran(&self, views: &[Written], frame: u64) {
-        self.frame.store(frame, Relaxed);
+        self.frame.fetch_max(frame, Relaxed);
         for &(from, len) in views.iter().filter(|v| v.1 <= RECORDS && !self.holds(v.0)) {
             let [start, end] = &self.records[self.next.fetch_add(1, Relaxed) % self.records.len()];
             // (Empty while it changes.)
@@ -194,6 +220,14 @@ impl Culled {
             end.store(from + len, Relaxed);
         }
         self.lists.fetch_max(views.iter().map(|v| v.1).filter(|&len| len > RECORDS).sum(), Relaxed);
+    }
+
+    /// How many frames `frame` is behind the last culling; 0 where none was ever seen.
+    fn behind(&self, frame: u64) -> u64 {
+        match self.frame.load(Relaxed) {
+            0 => 0,
+            last => frame.saturating_sub(last),
+        }
     }
 
     /// Whether a culling wrote the record at the title's `address`.
@@ -239,8 +273,12 @@ impl Guard {
 }
 
 static MADE: OnceLock<Option<Guard>> = OnceLock::new();
-/// The draws looked at; those recorded three frames or more behind the last culling.
-static DRAWS: [AtomicU64; 2] = [const { AtomicU64::new(0) }; 2];
+/// The draws looked at.
+static DRAWS: AtomicU64 = AtomicU64::new(0);
+/// The draws recorded two frames behind the last culling, and those more than that.
+static BEHIND: [AtomicU64; 2] = [const { AtomicU64::new(0) }; 2];
+/// A draw so many frames behind the last culling is left out.
+const TOO_OLD: u64 = 3;
 
 fn guard() -> Option<&'static Guard> {
     MADE.get_or_init(|| {
@@ -319,35 +357,55 @@ fn looked_at(
         }
         true
     });
-    DRAWS[0].fetch_add(u64::from(max), Relaxed);
+    DRAWS.fetch_add(u64::from(max), Relaxed);
     recorded.then_some((scratch, at))
 }
 
-/// A draw of distant windows is recorded with its record at the title's `address`: says so where the
-/// culling ran in none of the two frames before, which no frame of play shows.
-pub(super) fn note_age(address: u64) {
-    static LINES: AtomicU32 = AtomicU32::new(0);
-    static SAID: AtomicU64 = AtomicU64::new(0);
-    let (now, last) = (crate::frame::current(), CULLED.frame.load(Relaxed));
-    if now < last + 3 {
-        return;
-    }
-    DRAWS[1].fetch_add(1, Relaxed);
-    // Once for each time the culling stops.
-    if SAID.swap(last + 1, Relaxed) == last + 1 || LINES.fetch_add(1, Relaxed) >= 8 {
-        return;
-    }
-    let mut bytes = [0u8; 20];
-    let record = crate::host::read_into(address as *const u8, &mut bytes)
-        .then(|| std::array::from_fn::<u32, 5, _>(|i| u32::from_le_bytes(bytes[4 * i..][..4].try_into().unwrap())));
-    tracing::info!(
-        frame = now,
-        culled_in = last,
-        written_by_it = CULLED.holds(address),
-        ?record,
-        "distant windows: drawn though their culling ran in none of the last two frames"
-    );
+/// Whether an indirect draw with `p`, its record at the title's `address`, is one of distant windows
+/// whose culling has stopped: then nothing of it is recorded.
+#[inline(always)]
+pub(super) fn leaves_out(p: &HostPipeline, address: u64) -> bool {
+    draws_windows(p) && on() && without_culling(address) && chosen() == Chosen::Both
 }
+
+/// Whether a draw of distant windows recorded now has no culling. Says when that begins and ends.
+fn without_culling(address: u64) -> bool {
+    static LINES: AtomicU32 = AtomicU32::new(0);
+    /// The frame it began in; 0 while the culling runs.
+    static STOPPED: AtomicU64 = AtomicU64::new(0);
+    let now = crate::frame::current();
+    let behind = CULLED.behind(now);
+    if behind < TOO_OLD {
+        if behind + 1 == TOO_OLD {
+            BEHIND[0].fetch_add(1, Relaxed);
+        }
+        if STOPPED.load(Relaxed) != 0 {
+            let stopped = STOPPED.swap(0, Relaxed);
+            if stopped != 0 && LINES.load(Relaxed) <= LINES_SAID {
+                tracing::info!(stopped, frame = now, so_far = BEHIND[1].load(Relaxed), "distant windows: their culling runs again");
+            }
+        }
+        return false;
+    }
+    BEHIND[1].fetch_add(1, Relaxed);
+    if STOPPED.swap(now, Relaxed) == 0 && LINES.fetch_add(1, Relaxed) < LINES_SAID {
+        let mut bytes = [0u8; 20];
+        let record = crate::host::read_into(address as *const u8, &mut bytes)
+            .then(|| std::array::from_fn::<u32, 5, _>(|i| u32::from_le_bytes(bytes[4 * i..][..4].try_into().unwrap())));
+        tracing::warn!(
+            frame = now,
+            culled_in = CULLED.frame.load(Relaxed),
+            left_out = chosen() == Chosen::Both,
+            written_by_it = CULLED.holds(address),
+            ?record,
+            "distant windows: drawn without their culling"
+        );
+    }
+    true
+}
+
+/// Times the culling stops that are told.
+const LINES_SAID: u32 = 8;
 
 /// The line for a draw left out, if `words` have one.
 fn refused(words: &[u32; TOLD]) -> Option<String> {
@@ -389,13 +447,14 @@ pub(crate) fn say(end: bool) {
     if end {
         tracing::info!(
             left_out = words[0],
-            draws = DRAWS[0].load(Relaxed),
+            draws = DRAWS.load(Relaxed),
             most_drawn = words[1],
             most = MOST,
             lists = CULLED.lists.load(Relaxed),
             from_vertex = words[11],
             from_instance = words[12],
-            long_behind_their_culling = DRAWS[1].load(Relaxed),
+            without_culling = BEHIND[1].load(Relaxed),
+            two_frames_behind = BEHIND[0].load(Relaxed),
             culled_in = CULLED.frame.load(Relaxed),
             frame = crate::frame::current(),
             "distant windows, by the end of the run"
