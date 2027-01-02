@@ -87,7 +87,7 @@ impl fmt::Display for Place {
 }
 
 /// `N` bytes at `at`, if they can be read.
-fn read<const N: usize>(at: usize) -> Option<[u8; N]> {
+pub(crate) fn read<const N: usize>(at: usize) -> Option<[u8; N]> {
     let (mut bytes, mut read) = ([0; N], 0);
     // SAFETY: the system looks at the source; the destination has `N` bytes.
     let done = unsafe {

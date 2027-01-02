@@ -904,7 +904,8 @@ unsafe fn report(what: &str, info: *const EXCEPTION_POINTERS, to_file: bool) {
     {
         let script = crate::scripts::told(rva, record, context);
         let before = crate::guards::answered_before();
-        script.into_iter().chain(before).for_each(&mut line);
+        let pools = crate::guards::pools_at_a_crash();
+        script.into_iter().chain(before).chain(pools).for_each(&mut line);
     }
     line(format!(
         "  rax {:#x} rbx {:#x} rcx {:#x} rdx {:#x} rsi {:#x} rdi {:#x} rsp {:#x} rbp {:#x}",

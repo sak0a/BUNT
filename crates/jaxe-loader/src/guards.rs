@@ -17,12 +17,14 @@ mod detail_points;
 mod first_level;
 mod frame_pools;
 mod gone_children;
+mod gone_effects;
 mod gone_junctions;
 mod gone_parts;
 mod leg_ik;
 mod missing_parts;
 mod object_list;
 mod phase_ring;
+mod pools;
 mod queue_turns;
 mod record_set;
 mod reset_pass;
@@ -134,7 +136,7 @@ struct Guard {
     install: unsafe fn(Image) -> Result<(), String>,
 }
 
-const GUARDS: [Guard; 19] = [
+const GUARDS: [Guard; 23] = [
     Guard {
         switch: frame_pools::SWITCH,
         does: "a thread that asks a frame pool for memory before it is set up waits for it",
@@ -230,6 +232,26 @@ const GUARDS: [Guard; 19] = [
         does: "a reset passes over a pass whose target or effect is not there",
         install: reset_pass::install,
     },
+    Guard {
+        switch: gone_effects::SWITCH,
+        does: "a sound effect that is gone is passed over by its mixer",
+        install: gone_effects::install,
+    },
+    Guard {
+        switch: pools::models::SWITCH,
+        does: "the title unloads before its models have no place left",
+        install: pools::models::install,
+    },
+    Guard {
+        switch: pools::objects::SWITCH,
+        does: "an object of the world goes without a record when there is none left",
+        install: pools::objects::install,
+    },
+    Guard {
+        switch: pools::counts::SWITCH,
+        does: "the log says how full the title's pools are",
+        install: pools::counts::install,
+    },
 ];
 
 const TRIALS: &[Guard] = &[
@@ -247,6 +269,11 @@ const TRIALS: &[Guard] = &[
         switch: script_reads::SWITCH,
         does: "a mission's script lets go of an object that was never made (all: a script's read through nothing gives 0)",
         install: script_reads::install,
+    },
+    Guard {
+        switch: pools::room::SWITCH,
+        does: "three of the title's pools have more places",
+        install: pools::room::install,
     },
 ];
 
@@ -346,7 +373,9 @@ pub(crate) unsafe fn answered(info: *mut EXCEPTION_POINTERS) -> bool {
     let error = unsafe { GetLastError() };
     let answered = match record.ExceptionCode {
         EXCEPTION_BREAKPOINT => {
-            frame_pools::waited(record, context) || batch_contexts::waited(record, context)
+            frame_pools::waited(record, context)
+                || batch_contexts::waited(record, context)
+                || pools::objects::answered(record, context)
         }
         EXCEPTION_ACCESS_VIOLATION => {
             leg_ik::answered(record, context)
@@ -355,6 +384,7 @@ pub(crate) unsafe fn answered(info: *mut EXCEPTION_POINTERS) -> bool {
                 || gone_children::answered(record, context)
                 || gone_parts::answered(record, context)
                 || gone_junctions::answered(record, context)
+                || gone_effects::answered(record, context)
                 || script_reads::answered(record, context)
         }
         _ => false,
@@ -364,6 +394,8 @@ pub(crate) unsafe fn answered(info: *mut EXCEPTION_POINTERS) -> bool {
     answered
 }
 
+pub(crate) use pools::counts::at_a_crash as pools_at_a_crash;
+pub use pools::counts::say as say_pools;
 pub(crate) use script_reads::answered_before;
 
 /// Whether the thread is at the title's `int3` at `stop`. Windows reports the
