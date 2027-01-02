@@ -10,11 +10,15 @@ use chrono::{DateTime, Local};
 use serde::Serialize;
 
 use super::slots::{self, name_of};
-use super::{Place, header, import, tree};
+use super::{Place, header, import, profiles, tree};
 use crate::ctx::Ctx;
 use crate::text;
 use crate::text::Arg;
 use crate::title;
+use bunt_names::home;
+
+/// What the lists of saves call Jaxe's folder.
+pub const FORMER: &str = "Jaxe";
 
 /// Lists that can still be answered. Another one is only made when a window asks again.
 const LISTS: usize = 4;
@@ -42,7 +46,7 @@ pub struct Homes {
     pub known: Vec<PathBuf>,
     /// The folder this install is in, with others beside it.
     pub around: Option<PathBuf>,
-    /// The folders where programs keep their data.
+    /// The folders where programs keep their data, `%LOCALAPPDATA%` first.
     pub apps: Vec<PathBuf>,
 }
 
@@ -123,12 +127,25 @@ pub fn others(place: &Place, homes: &Homes) -> Vec<Source> {
     let title = &place.title;
     let mut seen = vec![tree::real(&place.saves())];
     let mut found = vec![];
+    let former = homes.apps.first().map(|local| local.join(home::SHARED));
     for root in homes.roots() {
-        for folder in [
+        let name = label(&root, title);
+        // Jaxe has save profiles of its own, and each one can have gone on there.
+        let theirs = match former.as_ref() == Some(&root) {
+            true => profiles::all_in(&root).unwrap_or_default(),
+            false => vec![],
+        };
+        let theirs = theirs.into_iter().map(|profile| {
+            let name = format!("{name}: {}", profile.name);
+            (profile.data.join(title), name)
+        });
+        let folders = [
             root.join("data").join(title),
             root.join(title),
             root.clone(),
-        ] {
+        ]
+        .map(|folder| (folder, name.clone()));
+        for (folder, name) in theirs.chain(folders) {
             let path = folder.join("saves");
             if !path.join(place.account()).is_dir() {
                 continue;
@@ -145,7 +162,7 @@ pub fn others(place: &Place, homes: &Homes) -> Vec<Source> {
             let story = slots.iter().filter(|slot| slots::is_story(&slot.name));
             if let Some(date) = story.map(|slot| slot.date).max() {
                 found.push(Source {
-                    name: Arg::Plain(label(&root, title)),
+                    name: Arg::Plain(name),
                     slots: names(&slots),
                     story: details(&slots),
                     path,
@@ -233,6 +250,7 @@ fn label(root: &Path, title: &str) -> String {
     };
     match name.to_lowercase().as_str() {
         "app.skuza.vodka" => "VODKA".to_owned(),
+        home::SHARED => FORMER.to_owned(),
         "larp" => "LarpCity".to_owned(),
         "revictory" => "ReVIctory".to_owned(),
         _ => name,
@@ -243,7 +261,7 @@ struct Shown {
     number: u64,
     place: Place,
     restore: bool,
-    paths: Vec<PathBuf>,
+    items: Vec<(Arg, PathBuf)>,
 }
 
 static SHOWN: Mutex<(u64, Vec<Shown>)> = Mutex::new((0, vec![]));
@@ -294,7 +312,10 @@ fn tenths(percent: f32) -> f32 {
 
 /// Remembers a list and returns it as the window gets it.
 pub fn show(place: Place, restore: bool, sources: Vec<Source>) -> List {
-    let paths = sources.iter().map(|source| source.path.clone()).collect();
+    let items = sources.iter();
+    let items = items
+        .map(|source| (source.name.clone(), source.path.clone()))
+        .collect();
     let mut shown = SHOWN.lock().unwrap_or_else(PoisonError::into_inner);
     shown.0 += 1;
     let number = shown.0;
@@ -302,7 +323,7 @@ pub fn show(place: Place, restore: bool, sources: Vec<Source>) -> List {
         number,
         place,
         restore,
-        paths,
+        items,
     });
     if shown.1.len() > LISTS {
         shown.1.remove(0);
@@ -334,15 +355,26 @@ pub fn show(place: Place, restore: bool, sources: Vec<Source>) -> List {
     }
 }
 
-/// The place, the path and whether it is a backup of an item. `None` when there is no such list or item.
-pub fn picked(list: u64, item: usize) -> Option<(Place, PathBuf, bool)> {
+/// An item of a list, for the saves it was made for.
+pub struct Picked {
+    pub place: Place,
+    pub name: Arg,
+    pub path: PathBuf,
+    /// It is a backup.
+    pub restore: bool,
+}
+
+/// `None` when there is no such list or item.
+pub fn picked(list: u64, item: usize) -> Option<Picked> {
     let shown = SHOWN.lock().unwrap_or_else(PoisonError::into_inner);
     let list = shown.1.iter().find(|shown| shown.number == list)?;
-    Some((
-        list.place.clone(),
-        list.paths.get(item)?.clone(),
-        list.restore,
-    ))
+    let (name, path) = list.items.get(item)?.clone();
+    Some(Picked {
+        place: list.place.clone(),
+        name,
+        path,
+        restore: list.restore,
+    })
 }
 
 #[cfg(test)]

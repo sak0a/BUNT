@@ -96,6 +96,17 @@ Function SkipForRepair
 FunctionEnd
 
 Function CheckDestination
+  ; Saves, settings and caches are there. An uninstalled BUNT must leave them alone, and an installed one not mix them up.
+  StrLen $0 "$LOCALAPPDATA\BUNT"
+  StrCpy $1 $INSTDIR $0
+  StrCpy $2 $INSTDIR 1 $0
+  ${If} $1 == "$LOCALAPPDATA\BUNT"
+    ${If} $2 == ""
+    ${OrIf} $2 == "\"
+      MessageBox MB_OK|MB_ICONSTOP "BUNT keeps your saves in this folder. Choose another one for the program." /SD IDOK
+      Abort
+    ${EndIf}
+  ${EndIf}
   StrLen $0 $INSTDIR
   ${If} $0 > 135
     MessageBox MB_OK|MB_ICONSTOP "Choose a shorter folder path." /SD IDOK

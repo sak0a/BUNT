@@ -1,4 +1,4 @@
-//! `%LOCALAPPDATA%\jaxe\themes`: one file for each theme, and which of them is on. The folder is shared by every
+//! `%LOCALAPPDATA%\BUNT\themes`: one file for each theme, and which of them is on. The folder is shared by every
 //! install, and no update touches it.
 
 use std::collections::BTreeMap;

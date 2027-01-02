@@ -96,7 +96,7 @@ pub struct Session {
 #[derive(Clone)]
 pub struct Base {
     pub root: PathBuf,
-    /// `%LOCALAPPDATA%\jaxe`
+    /// `%LOCALAPPDATA%\BUNT`, or Jaxe's before it is there: `Install::shared`.
     pub shared: PathBuf,
     pub web: Arc<dyn Web>,
     session: Arc<Mutex<Session>>,

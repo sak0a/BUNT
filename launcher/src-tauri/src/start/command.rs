@@ -198,6 +198,13 @@ impl Launch {
                 history::began(install, &log, state, &self.plan);
             }
         };
+        // Another launcher can have made BUNT's own folder since `environment` asked for the one that counts. What is
+        // played from here on would stay in the old one.
+        let is_home = !has(&self.plan.env, "JAXE_DATA_DIR");
+        if is_home && !Path::new(self.env.text("JAXE_DATA_DIR")).starts_with(install.shared()) {
+            history("failed");
+            return Err(text!("saves.homeMoved").into());
+        }
         restart::prepare(ctx, &self.engine);
         let child = match self.command(ctx).and_then(|mut command| command.spawn()) {
             Ok(child) => child,

@@ -22,6 +22,31 @@
   gap: var(--s12);
 }
 
+.play-notices:not(:empty) {
+  display: grid;
+  gap: var(--s10);
+  margin-bottom: var(--s16);
+}
+
+.play-notice {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--s10);
+  border-left: 3px solid var(--warn);
+  padding: var(--s12) var(--s16);
+  font-size: var(--f14);
+}
+
+.play-notice > .icon {
+  color: var(--warn);
+}
+
+.play-notice p {
+  flex: 1 1 180px;
+  overflow-wrap: anywhere;
+}
+
 .home-board {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));

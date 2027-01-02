@@ -127,6 +127,7 @@ impl Basis {
     /// The checks, the engine and the add-ons.
     fn new(ctx: &Arc<Ctx>, ui: &dyn Ui, settings: &Settings, how: &How) -> Done<Option<Self>> {
         let install = &ctx.install;
+        saves::reachable(ctx)?;
         let mut settings = settings.clone();
         if how.is_play() && ctx.store.known().is_none() {
             // The defaults would be written over what the player changed in F10.

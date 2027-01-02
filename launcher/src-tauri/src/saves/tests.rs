@@ -45,7 +45,7 @@ pub fn put(path: PathBuf, content: impl AsRef<[u8]>) {
     set_time(&path, MADE);
 }
 
-const MADE: u64 = 1_700_000_000;
+pub const MADE: u64 = 1_700_000_000;
 
 fn set_time(file: &Path, seconds: u64) {
     let file = File::options().write(true).open(file).unwrap();

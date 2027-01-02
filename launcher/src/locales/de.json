@@ -543,7 +543,6 @@
   "tooldesc.Save Logs": "Packt die neuesten Logs und Einstellungen in eine zip auf deinem Desktop, für einen Bugreport.",
   "tooldesc.Save Profiles": "Unabhängige Spielstände und Sicherungen erstellen, kopieren, umbenennen oder wählen. Wechsel per F10 mit Neustart.",
   "tooldesc.Shader Archive": "Shader für dasselbe Spiel, Engine, GPU und Treiber sichern.",
-  "tooldesc.Shader Cache Folder": "Verschiebt den gesamten Cache samt Shadern und dekodierten Spieldaten ohne erneutes Kompilieren auf ein anderes Laufwerk. Der Standardordner ist %LOCALAPPDATA%\\jaxe\\cache.",
   "tooldesc.Update Kerosene": "Versionen vergleichen und den gewählten Kanal neu installieren.",
   "tooldesc.Update Shaders": "Nach einem veröffentlichten Shader-Paket suchen, ohne den Launcher zu aktualisieren.",
   "ui.cacheDetails": "Pipelines  {0}\nDekodierte Spieldaten (dstorage)  {1}\nAndere Dateien  {2}\n\nDu kannst diesen Cache bei Updates behalten.",

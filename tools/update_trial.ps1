@@ -152,7 +152,8 @@ function New-Slot([string]$saves, [string]$name, [string]$story, [DateTime]$time
     } finally { $writer.Dispose() }
     foreach ($file in '0', 'manifest') { [IO.File]::SetLastWriteTimeUtc("$folder\$file", $time) }
 }
-function New-Pc([string]$name, [string]$from, [switch]$OnDrive) {
+# With -Shared the player has Jaxe as well, so that BUNT asks before it takes the cache along.
+function New-Pc([string]$name, [string]$from, [switch]$OnDrive, [switch]$Shared) {
     $root = "$Work\$name"
     $pc = [pscustomobject]@{ Root = $root; Install = "$root\install"; Local = "$root\local"; Jaxe = "$root\local\jaxe"; Bunt = "$root\local\BUNT" }
     & robocopy.exe $from $pc.Install /E /NFL /NDL /NJH /NJS | Out-Null
@@ -163,6 +164,7 @@ function New-Pc([string]$name, [string]$from, [switch]$OnDrive) {
     New-File "$($pc.Install)\profiles.json" '{}'
     New-File "$($pc.Install)\mods\own.txt" 'mine'
     New-File "$($pc.Install)\logs\run.log" 'mine'
+    if ($Shared) { New-File "$root\jaxe\bin\jaxe.exe" '' }
     if ($OnDrive) {
         [void][IO.Directory]::CreateDirectory("${letter}:\jaxe"); [void][IO.Directory]::CreateDirectory($pc.Local)
         [void](New-Item -ItemType Junction -Path $pc.Jaxe -Target "${letter}:\jaxe")
@@ -289,8 +291,8 @@ function Get-Mine($pc) { foreach ($file in 'jaxe.ini', 'profiles.json', 'mods\ow
 # After the copy: the same saves at both places, and nothing half done.
 function Assert-Copied($pc, $before) {
     Assert-Same $before (Get-List $pc.Jaxe) "Jaxe's folder"
-    Assert-Same $before @(Get-List $pc.Bunt | Where-Object { $_ -notlike '\data\jaxe-saves.txt|*' }) "BUNT's folder"
-    Assert-Same @() @(Get-ChildItem -LiteralPath $pc.Bunt -Force -Filter '.from-jaxe-*' | ForEach-Object Name) 'what a copy leaves'
+    Assert-Same $before @(Get-List $pc.Bunt | Where-Object { $_ -notlike '\data\former-saves.txt|*' }) "BUNT's folder"
+    Assert-Same @() @(Get-ChildItem -LiteralPath $pc.Bunt -Force -Filter '.from-before-*' | ForEach-Object Name) 'what a copy leaves'
 }
 function Assert-NotCopied($pc, $before) {
     Assert-True (![IO.Directory]::Exists("$($pc.Bunt)\data")) "BUNT has no saves yet"
@@ -333,7 +335,7 @@ $all = [ordered]@{
         $server = Start-Update $pc $newZip
         try {
             Invoke-Window answer (Get-Text $copied) $ok 300
-            Answer-Cache $pc 'shaders.ownMove'
+            # Nothing here is Jaxe's, so the cache comes along without a question.
             Invoke-Window quiet 10
         } finally { Stop-Update $pc $server }
         Wait-For { !(Get-Former $pc).Count } 40 "Still there after the update: $((Get-Former $pc) -join ', ')"
@@ -354,7 +356,7 @@ $all = [ordered]@{
         Assert-Same $after (Get-List $pc.Bunt) "BUNT's folder after the second start"
     })
     '2' = @('a game that runs, one that ended two seconds before, and a cache that stays with Jaxe', {
-        $pc = New-Pc 'r2' $new
+        $pc = New-Pc 'r2' $new -Shared
         $before = Get-List $pc.Jaxe; $cache = Get-List $pc.Jaxe 'cache'
         $game = "$($pc.Root)\game\jaxe.exe"
         Copy-Item "$env:SystemRoot\System32\PING.EXE" $game
@@ -378,11 +380,11 @@ $all = [ordered]@{
         Assert-Stayed $pc $cache
     })
     '3' = @('BUNT.exe is killed during the copy, and closed with the question about the cache open', {
-        $pc = New-Pc 'r3' $new
+        $pc = New-Pc 'r3' $new -Shared
         $before = Get-List $pc.Jaxe; $cache = Get-List $pc.Jaxe 'cache'
         [void](Start-Program $pc "$($pc.Install)\BUNT.exe" @())
         Wait-For {
-            $begun = Get-ChildItem -LiteralPath $pc.Bunt -Force -Filter '.from-jaxe-*' -ErrorAction Ignore | Get-ChildItem -Recurse -File -Force -ErrorAction Ignore
+            $begun = Get-ChildItem -LiteralPath $pc.Bunt -Force -Filter '.from-before-*' -ErrorAction Ignore | Get-ChildItem -Recurse -File -Force -ErrorAction Ignore
             @($begun | Select-Object -First 100).Count -ge 100
         } 120 'No copy began.'
         Stop-Own
@@ -404,7 +406,7 @@ $all = [ordered]@{
         Assert-Moved $pc $cache
     })
     '4' = @('another program has a save open', {
-        $pc = New-Pc 'r4' $new
+        $pc = New-Pc 'r4' $new -Shared
         $before = Get-List $pc.Jaxe; $cache = Get-List $pc.Jaxe 'cache'
         $held = [IO.File]::Open("$($pc.Jaxe)\data\$title\saves\$account\SARC0001~f3a9b5e1a0576e49\v6\0", 'Open', 'Read', 'None')
         try {
@@ -421,7 +423,7 @@ $all = [ordered]@{
     })
     '5' = @("Jaxe's folder on another drive, there and away", {
         New-Drive
-        $pc = New-Pc 'r5' $new -OnDrive
+        $pc = New-Pc 'r5' $new -OnDrive -Shared
         $before = Get-List $pc.Jaxe; $cache = Get-List $pc.Jaxe 'cache'
         Dismount-Drive
         Start-Launcher $pc
@@ -461,7 +463,7 @@ $all = [ordered]@{
         Assert-Same $install (Get-Install $pc) 'the version after the next start'
     })
     '7' = @('the old version once more in between', {
-        $pc = New-Pc 'r7' $new
+        $pc = New-Pc 'r7' $new -Shared
         Start-Launcher $pc
         Invoke-Window answer (Get-Text $copied) $ok 180
         Answer-Cache $pc 'shaders.ownMove'

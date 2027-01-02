@@ -1,21 +1,24 @@
 //! The tools of the Saves group, as the window asks for them.
 
+use std::fmt::Display;
 use std::fs;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+use chrono::{DateTime, Local};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+use super::home::{self, Theirs};
 use super::sources::{self, Homes};
-use super::{closed, import, place, profiles, title_id};
+use super::{Place, closed, import, place, profiles, title_id};
 use crate::actions::{Refusal, Reply, input, reply};
 use crate::ctx::Ctx;
 use crate::files::patiently;
 use crate::job;
 use crate::text;
-use crate::text::Text;
-use crate::ui::{Done, Kind, Pick, Picked, Ui};
+use crate::text::{Arg, Text};
+use crate::ui::{Done, Kind, Pick, Picked, Question, Ui};
 
 pub fn action(ctx: &Arc<Ctx>, name: &str, value: Value) -> Reply {
     let number = match name {
@@ -38,21 +41,25 @@ pub fn action(ctx: &Arc<Ctx>, name: &str, value: Value) -> Reply {
                 Ok(None)
             })?
         }
+        "takeNewer" => job::start(ctx, "saves.takeNewer", |ctx, ui| {
+            take_newer(ctx, ui)?;
+            Ok(None)
+        })?,
         "browse" => job::start(ctx, "saves.browse", |ctx, ui| {
             let what = (Picked::Folder, text!("save.folder"), None);
-            picked(ctx, ui, what, None, |path| {
-                Some(text!("save.importConfirm", &path.display()))
+            picked(ctx, ui, what, None, |place, path| {
+                Some(import_question(place, &path.display()))
             })
         })?,
         "folder" => job::start(ctx, "saves.folder", |ctx, ui| {
             let what = (Picked::Folder, text!("saves.pickFolder"), None);
-            picked(ctx, ui, what, None, |_| None)
+            picked(ctx, ui, what, None, |_, _| None)
         })?,
         "file" => job::start(ctx, "saves.file", |ctx, ui| {
             has_game(ctx)?;
             let filter: Filter = ("Save zip or another install (jaxe.exe)", &["zip", "exe"]);
             let what = (Picked::Open, text!("saves.pickFile"), Some(filter));
-            picked(ctx, ui, what, None, |_| None)
+            picked(ctx, ui, what, None, |_, _| None)
         })?,
         "preset" => job::start(ctx, "saves.preset", |ctx, ui| {
             has_game(ctx)?;
@@ -62,7 +69,7 @@ pub fn action(ctx: &Arc<Ctx>, name: &str, value: Value) -> Reply {
                 Some(("Save preset", &["zip"][..])),
             );
             let start = ctx.install.root.join("saves").join("presets");
-            picked(ctx, ui, what, Some(start), |path| {
+            picked(ctx, ui, what, Some(start), |_, path| {
                 let name = path.file_stem().unwrap_or_default().to_string_lossy();
                 Some(text!("saves.presetConfirm", &name))
             })
@@ -174,16 +181,55 @@ pub struct Choice {
 pub fn from_list(ctx: &Ctx, ui: &dyn Ui, choice: &Choice) -> Done {
     let now = place(ctx)?;
     // The other launcher may have changed the profile while the list was open: a backup belongs to one of them.
-    let picked = sources::picked(choice.list, choice.item).filter(|(place, ..)| *place == now);
-    let (place, path, restore) = picked.ok_or_else(|| text!("saves.outdated"))?;
-    let question = if restore {
-        text!("save.restoreConfirm", &path.display())
-    } else {
-        text!("save.importConfirm", &path.display())
+    let picked = sources::picked(choice.list, choice.item).filter(|picked| picked.place == now);
+    let picked = picked.ok_or_else(|| text!("saves.outdated"))?;
+    let path = picked.path.display();
+    let question = match &picked.name {
+        _ if picked.restore => text!("save.restoreConfirm", &path),
+        Arg::Plain(name) => import_question(&now, &format!("{name} ({path})")),
+        Arg::Text(_) => import_question(&now, &path),
     };
     if ui.confirm(vec![question]) {
-        import::run(&place, &path, restore, ui)?;
+        import::run(&now, &picked.path, picked.restore, ui)?;
+        home::see_import(ctx, &picked.path);
     }
+    Ok(())
+}
+
+/// With several save profiles, here and in Jaxe, nobody can tell from a path alone what comes from where and what goes.
+fn import_question(place: &Place, from: &dyn Display) -> Text {
+    text!("save.importInto", &place.name, &from)
+}
+
+/// What the Play page and a console say about newer saves in Jaxe's folder.
+pub fn newer_text(newer: &Theirs) -> Text {
+    let date = DateTime::<Local>::from(newer.date);
+    let date = date.format("%Y-%m-%d %H:%M").to_string();
+    text!("saves.newer", &newer.place.name, &date)
+}
+
+/// The button beside that line. The player may have played on since it was made, so it looks again. A No is an answer
+/// too: the line goes until something else is saved there.
+pub fn take_newer(ctx: &Ctx, ui: &dyn Ui) -> Done {
+    closed(text!("saves.close"))?;
+    let newer = home::newer(ctx).ok_or_else(|| text!("saves.outdated"))?;
+    let from = format!(
+        "{}: {} ({})",
+        sources::FORMER,
+        newer.profile,
+        newer.from.display()
+    );
+    let answer = ui.ask(Question {
+        kind: Kind::Question,
+        lines: vec![import_question(&newer.place, &from)],
+        buttons: vec![text!("ui.btn.Yes"), text!("ui.btn.No")],
+    });
+    match answer {
+        Some(0) => import::run(&newer.place, &newer.from, false, ui)?,
+        Some(_) => ui.toast("E946", text!("saves.newerKept")),
+        None => return Ok(()),
+    }
+    home::see(ctx, &newer);
     Ok(())
 }
 
@@ -201,7 +247,7 @@ fn picked(
     ui: &dyn Ui,
     (what, title, filter): (Picked, Text, Option<Filter>),
     start: Option<PathBuf>,
-    ask: impl Fn(&std::path::Path) -> Option<Text>,
+    ask: impl Fn(&Place, &Path) -> Option<Text>,
 ) -> Done<Option<Text>> {
     let place = place(ctx)?;
     let path = ui.pick(Pick {
@@ -212,9 +258,10 @@ fn picked(
         name: None,
     });
     if let Some(path) = path
-        && ask(&path).is_none_or(|question| ui.confirm(vec![question]))
+        && ask(&place, &path).is_none_or(|question| ui.confirm(vec![question]))
     {
         import::run(&place, &path, false, ui)?;
+        home::see_import(ctx, &path);
     }
     Ok(None)
 }

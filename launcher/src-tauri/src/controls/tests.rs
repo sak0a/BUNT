@@ -657,7 +657,7 @@ fn nothing_is_written_while_the_game_runs() {
 #[test]
 fn the_file_is_where_the_engine_looks_for_it() {
     let t = testing::ctx("controls-where");
-    let shared = t.dir().join("local/jaxe/bindings.ini");
+    let shared = t.dir().join("local/BUNT/bindings.ini");
     assert_eq!(bindings(&t), shared);
     run(&t, "keys", json!({ "A": ["P"] })).unwrap();
     assert_eq!(keys(&text(&shared), "A"), ["P"]);
@@ -676,7 +676,7 @@ fn with_game(name: &str) -> (Test, PathBuf) {
     t.file("game/MicrosoftGame.Config", config);
     let game = t.dir().join("game");
     t.change(&[("GameDir", game.to_str().unwrap())]).unwrap();
-    let file = t.dir().join("local/jaxe/data/AB12/pad.ini");
+    let file = t.dir().join("local/BUNT/data/AB12/pad.ini");
     (t, file)
 }
 

@@ -1,11 +1,12 @@
 //! Save games: where they are, save profiles, copies, backups and imports. Nothing here may lose a save.
 //!
 //! Folders, names and records are those of earlier versions and of Jaxe, which read them too. Below
-//! `%LOCALAPPDATA%\jaxe`, or the folder of a save profile: `data\<title>\{saves,storage}` and
+//! `%LOCALAPPDATA%\BUNT` (`home.rs`), or the folder of a save profile: `data\<title>\{saves,storage}` and
 //! `backups\<title>\{save-<time>,auto\save-<time>}\{saves,storage,no-storage}`.
 
 mod backup;
 mod header;
+pub mod home;
 mod import;
 mod migrate;
 mod portable;
@@ -14,7 +15,7 @@ mod slots;
 mod sources;
 mod swap;
 mod tools;
-mod tree;
+pub(crate) mod tree;
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -32,6 +33,8 @@ use crate::ui::{Done, Ui};
 /// active profile meanwhile.
 #[derive(Clone, Debug, PartialEq, Eq)]
 struct Place {
+    /// The name of the profile, for a question about its saves.
+    name: String,
     data: PathBuf,
     backups: PathBuf,
     title: String,
@@ -65,6 +68,7 @@ fn place(ctx: &Ctx) -> Done<Place> {
     let title = title_id(ctx).ok_or_else(|| text!("save.pickGame"))?;
     initialize_title(ctx, &title)?;
     Ok(Place {
+        name: profile.name,
         data: profile.data,
         backups: profile.backups,
         title,
@@ -111,6 +115,11 @@ pub fn identity_name(ctx: &Ctx) -> String {
     profiles::active(&ctx.install)
         .map(|p| p.name)
         .unwrap_or_default()
+}
+
+/// Fails when the folder with the saves is out of reach: `home::reachable`.
+pub fn reachable(ctx: &Ctx) -> Done {
+    home::reachable(&ctx.install)
 }
 
 /// `Set-SaveIdentity`: checks the active profile, and with `persist` makes `id` the active one.
@@ -173,9 +182,18 @@ pub fn portable(ctx: &Arc<Ctx>, ui: &dyn Ui, restore: bool) -> Done {
     portable::ask(&place(ctx)?, ui, restore)
 }
 
-pub fn begin(_: &Arc<Ctx>) {}
+/// First of all, before anything is read from the folder or put into it.
+pub fn begin(ctx: &Arc<Ctx>) {
+    home::begin(ctx);
+}
 
-pub fn refresh(_: &Arc<Ctx>) {}
+/// Whether Jaxe's folder has something newer. It can change with every game, import and change of the profile.
+pub fn refresh(ctx: &Arc<Ctx>) {
+    ctx.fact(
+        "newerSaves",
+        &home::newer(ctx).map(|newer| tools::newer_text(&newer)),
+    );
+}
 
 pub fn action(ctx: &Arc<Ctx>, name: &str, value: Value) -> Reply {
     tools::action(ctx, name, value)

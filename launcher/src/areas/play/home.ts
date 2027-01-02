@@ -14,6 +14,7 @@ import { resizeGrip } from "./resize.ts";
 import { tileName } from "./components.ts";
 import { folderCard } from "./folder.ts";
 import { chooseLayout, loadLayout, phaseOf, tilesFor, visibility, visibleIn, type HomeLayout, type Tile } from "./layout.ts";
+import { notices } from "./notices.ts";
 import { layoutName, nameLayout, persist } from "./share.ts";
 import { widgets, type Grid } from "./widgets.ts";
 
@@ -122,6 +123,11 @@ export function playHome(app: App, grid: Grid): View {
       } }));
       bar.append(button({ text: t("home.aiDismiss"), look: "ghost", click: () => link.sync?.(undefined, suggestion.id) }));
       children.push(bar);
+    }
+    if (!editing) {
+      const lines = notices(app);
+      views.push(lines);
+      children.push(lines.element);
     }
     // Nor what is off for a comparison.
     const match = matchNote(app);

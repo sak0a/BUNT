@@ -66,7 +66,7 @@ pub fn list(root: &Path, links: Links) -> Done<Vec<Entry>> {
                 about => about?,
             };
             if link && about.is_dir() && circular(&entry.path())? {
-                return Err(text!("saves.linked").into());
+                return Err(text!("saves.circular", &entry.path().display()).into());
             }
             let path = folder.join(entry.file_name());
             if about.is_dir() {

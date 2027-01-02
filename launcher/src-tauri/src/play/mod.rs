@@ -31,6 +31,8 @@ pub mod session;
 mod slots;
 mod status;
 
+pub use status::is_counting;
+
 /// What this area keeps while the launcher is open.
 #[derive(Default)]
 pub struct State {

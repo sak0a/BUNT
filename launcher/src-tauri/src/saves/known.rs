@@ -23,6 +23,8 @@ use cases::{FIRST, SECOND, cases, data, unfinished};
 
 /// Does a step and returns what the player reads.
 fn ours(test: &Test, step: &str) -> String {
+    // Two backups in one millisecond would count as one, as their names are times.
+    std::thread::sleep(std::time::Duration::from_millis(2));
     let mut words = step.splitn(3, ' ');
     let (word, one, two) = (
         words.next().unwrap_or_default(),
@@ -35,7 +37,9 @@ fn ours(test: &Test, step: &str) -> String {
         .unwrap_or_default();
     let ui = Script::default();
     let result = match word {
-        "import" => place(test).and_then(|p| import::run(&p, Path::new(one), false, &ui)),
+        "import" => place(test)
+            .and_then(|p| import::run(&p, Path::new(one), false, &ui))
+            .inspect(|()| home::see_import(test, Path::new(one))),
         "restore" => place(test).and_then(|p| import::run(&p, Path::new(one), true, &ui)),
         "restore-newest" => place(test).and_then(|p| {
             let newest = sources::backups(&p)
@@ -68,6 +72,21 @@ fn ours(test: &Test, step: &str) -> String {
             return all.join("|");
         }
         "account" => return account(test),
+        "seen" => {
+            home::see_import(test, &test.install.former_home());
+            Ok(())
+        }
+        "newer" => {
+            return home::newer(test).map_or_else(
+                || "nothing".to_owned(),
+                |newer| {
+                    let date = chrono::DateTime::<chrono::Local>::from(newer.date);
+                    let date = date.format("%Y-%m-%d %H:%M:%S");
+                    let path = newer.from.join("saves");
+                    format!("{}; {}; {date}", newer.profile, path.display())
+                },
+            );
+        }
         "sources" => {
             let dir = test.dir();
             let homes = Homes {

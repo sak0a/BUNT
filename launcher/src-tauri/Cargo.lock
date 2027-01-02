@@ -191,6 +191,10 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "87a0cf66fd1eb2fb7b822cb78370d82303750809bc6ba855f3f58e517d3238db"
 
 [[package]]
+name = "bunt-names"
+version = "0.1.0"
+
+[[package]]
 name = "byteorder"
 version = "1.5.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1537,6 +1541,7 @@ name = "jaxe-launcher"
 version = "0.1.0"
 dependencies = [
  "base64 0.23.1",
+ "bunt-names",
  "chrono",
  "getrandom 0.4.4",
  "objc2-app-kit",

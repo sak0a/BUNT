@@ -941,7 +941,7 @@ fn a_number_or_a_name_written_in_another_way_is_no_change() {
 #[test]
 fn a_folder_that_is_called_like_a_theme_is_none_and_is_never_deleted() {
     let t = with("themes-folder", &[("calm", PLAIN)]);
-    let inside = t.file("local/jaxe/themes/x.json/save.dat", "mine");
+    let inside = t.file("local/BUNT/themes/x.json/save.dat", "mine");
     assert!(inside.starts_with(folder(&t).path()), "{inside:?}");
     current::poll(&t.ctx);
     assert_eq!(shown(&t)["list"].as_array().unwrap().len(), 1);

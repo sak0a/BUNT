@@ -10,7 +10,7 @@ photo, so that it can be read. Older files may have a `shape.look`. It no longer
 ## Make one
 
 1. Open *Customization* and choose *New theme* under *Theme*. You see every change at once.
-2. Or write the file yourself: put it into `%LOCALAPPDATA%\jaxe\themes` (the folder button beside *Import* opens it) and
+2. Or write the file yourself: put it into `%LOCALAPPDATA%\BUNT\themes` (the folder button beside *Import* opens it) and
    choose it under *Theme*. When you save the file, the window follows. Links and folders in there are left out.
 
 ```json

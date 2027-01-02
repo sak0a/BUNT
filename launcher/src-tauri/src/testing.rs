@@ -44,6 +44,13 @@ impl Test {
         &self.dir
     }
 
+    /// A path under `dir()` spelled as the launcher does, which shows these: with a backslash on Windows, where a joined
+    /// `a/b` would keep its slash.
+    pub fn path(&self, path: &str) -> PathBuf {
+        path.split('/')
+            .fold(self.dir.clone(), |path, part| path.join(part))
+    }
+
     /// Writes a file under `dir()`, with its folders.
     pub fn file(&self, path: &str, content: impl AsRef<[u8]>) -> PathBuf {
         let path = self.dir.join(path);
@@ -69,7 +76,7 @@ impl Drop for Test {
 
 /// An empty install with a `jaxe.ini` of defaults. `name` must be the test's own.
 pub fn ctx(name: &str) -> Test {
-    ctx_in(std::env::temp_dir().join(format!("jaxe-test-{}-{name}", std::process::id())))
+    ctx_in(temp_dir().join(format!("jaxe-test-{}-{name}", std::process::id())))
 }
 
 /// The same in this folder, which is made new.
@@ -87,6 +94,11 @@ pub fn ctx_in(dir: PathBuf) -> Test {
         Box::new(Recorder(events.clone())),
     );
     Test { ctx, events, dir }
+}
+
+/// The temporary folder by its real name. Windows calls it `C:\Users\LONGNA~1\…` for a user with a long name.
+pub fn temp_dir() -> PathBuf {
+    real(&std::env::temp_dir())
 }
 
 /// The folder or file itself: without the links on the way to the temporary folder of macOS, and without the `\\?\` that

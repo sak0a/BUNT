@@ -76,10 +76,10 @@ import-into-nothing backups: ""
 import-into-nothing   MicrosoftGame.Config: ["<Game><TitleId>7952987A</TitleId><Executable Name=\"Game.exe\"/></Game>"]
 import-into-nothing   jaxe/bin: ["(empty)"]
 import-into-nothing   jaxe/jaxe.ini: ["Theme=Red\r\n"]
-import-into-nothing   local/jaxe/data/7952987A/saves/0009000000000001/00000000-0000-0000-0000-00007952987a/SARC0002~f3a9/v2/0: ["their story"]
-import-into-nothing   local/jaxe/data/7952987A/saves/0009000000000001/00000000-0000-0000-0000-00007952987a/SARC0002~f3a9/v2/1: ["more"]
-import-into-nothing   local/jaxe/data/7952987A/saves/0009000000000001/00000000-0000-0000-0000-00007952987a/SARC0002~f3a9/v2/manifest = import-data   local/jaxe/backups/7952987A/save-#1/saves/0009000000000001/00000000-0000-0000-0000-00007952987a/SARC0002~f3a9/v2/manifest
-import-into-nothing   local/jaxe/data/7952987A/storage/state: ["theirs"]
+import-into-nothing   local/BUNT/data/7952987A/saves/0009000000000001/00000000-0000-0000-0000-00007952987a/SARC0002~f3a9/v2/0: ["their story"]
+import-into-nothing   local/BUNT/data/7952987A/saves/0009000000000001/00000000-0000-0000-0000-00007952987a/SARC0002~f3a9/v2/1: ["more"]
+import-into-nothing   local/BUNT/data/7952987A/saves/0009000000000001/00000000-0000-0000-0000-00007952987a/SARC0002~f3a9/v2/manifest = import-data   local/jaxe/backups/7952987A/save-#1/saves/0009000000000001/00000000-0000-0000-0000-00007952987a/SARC0002~f3a9/v2/manifest
+import-into-nothing   local/BUNT/data/7952987A/storage/state: ["theirs"]
 import-into-nothing   other/saves/0009000000000001/00000000-0000-0000-0000-00007952987a/SARC0002~f3a9/v2/0: ["their story"]
 import-into-nothing   other/saves/0009000000000001/00000000-0000-0000-0000-00007952987a/SARC0002~f3a9/v2/1: ["more"]
 import-into-nothing   other/saves/0009000000000001/00000000-0000-0000-0000-00007952987a/SARC0002~f3a9/v2/manifest = import-data   local/jaxe/backups/7952987A/save-#1/saves/0009000000000001/00000000-0000-0000-0000-00007952987a/SARC0002~f3a9/v2/manifest
@@ -564,7 +564,7 @@ bundled-broken   MicrosoftGame.Config: ["<Game><TitleId>7952987A</TitleId><Execu
 bundled-broken   jaxe/bin: ["(empty)"]
 bundled-broken   jaxe/jaxe.ini: ["Theme=Red\r\n"]
 bundled-broken   jaxe/saves/start.zip: ["no zip"]
-bundled-broken   local/jaxe/data: ["(empty)"]
+bundled-broken   local/BUNT/data: ["(empty)"]
 migrate-whole migrate: "nothing"
 migrate-whole migrate: "nothing"
 migrate-whole   MicrosoftGame.Config: ["<Game><TitleId>7952987A</TitleId><Executable Name=\"Game.exe\"/></Game>"]
@@ -577,18 +577,18 @@ migrate-whole   jaxe/data/7952987A/saves/other-account/x: ["somebody"]
 migrate-whole   jaxe/data/7952987A/storage/state: ["theirs"]
 migrate-whole   jaxe/data/7952987A/temp/x: ["x"]
 migrate-whole   jaxe/jaxe.ini: ["Theme=Red\r\n"]
-migrate-whole   local/jaxe/data/7952987A/pad.ini: ["pad"]
-migrate-whole   local/jaxe/data/7952987A/saves/0009000000000001/00000000-0000-0000-0000-00007952987a/SARC0002~f3a9/v2/0: ["their story"]
-migrate-whole   local/jaxe/data/7952987A/saves/0009000000000001/00000000-0000-0000-0000-00007952987a/SARC0002~f3a9/v2/1: ["more"]
-migrate-whole   local/jaxe/data/7952987A/saves/0009000000000001/00000000-0000-0000-0000-00007952987a/SARC0002~f3a9/v2/manifest = import-data   local/jaxe/backups/7952987A/save-#1/saves/0009000000000001/00000000-0000-0000-0000-00007952987a/SARC0002~f3a9/v2/manifest
-migrate-whole   local/jaxe/data/7952987A/saves/other-account/x: ["somebody"]
-migrate-whole   local/jaxe/data/7952987A/storage/state: ["theirs"]
+migrate-whole   local/BUNT/data/7952987A/pad.ini: ["pad"]
+migrate-whole   local/BUNT/data/7952987A/saves/0009000000000001/00000000-0000-0000-0000-00007952987a/SARC0002~f3a9/v2/0: ["their story"]
+migrate-whole   local/BUNT/data/7952987A/saves/0009000000000001/00000000-0000-0000-0000-00007952987a/SARC0002~f3a9/v2/1: ["more"]
+migrate-whole   local/BUNT/data/7952987A/saves/0009000000000001/00000000-0000-0000-0000-00007952987a/SARC0002~f3a9/v2/manifest = import-data   local/jaxe/backups/7952987A/save-#1/saves/0009000000000001/00000000-0000-0000-0000-00007952987a/SARC0002~f3a9/v2/manifest
+migrate-whole   local/BUNT/data/7952987A/saves/other-account/x: ["somebody"]
+migrate-whole   local/BUNT/data/7952987A/storage/state: ["theirs"]
 migrate-settings-only migrate: "nothing"
 migrate-settings-only   MicrosoftGame.Config: ["<Game><TitleId>7952987A</TitleId><Executable Name=\"Game.exe\"/></Game>"]
 migrate-settings-only   jaxe/bin: ["(empty)"]
 migrate-settings-only   jaxe/data/7952987A/settings.ini: ["old"]
 migrate-settings-only   jaxe/jaxe.ini: ["Theme=Red\r\n"]
-migrate-settings-only   local/jaxe/data/7952987A/settings.ini: ["old"]
+migrate-settings-only   local/BUNT/data/7952987A/settings.ini: ["old"]
 migrate-beside-settings migrate: "nothing"
 migrate-beside-settings   MicrosoftGame.Config: ["<Game><TitleId>7952987A</TitleId><Executable Name=\"Game.exe\"/></Game>"]
 migrate-beside-settings   jaxe/bin: ["(empty)"]
@@ -990,7 +990,7 @@ benchmark-other-slot   jaxe/bench/save/0009000000000001/00000000-0000-0000-0000-
 benchmark-other-slot   jaxe/bin: ["(empty)"]
 benchmark-other-slot   jaxe/jaxe.ini: ["Theme=Red\r\n"]
 benchmark-other-slot   local: ["(empty)"]
-sources sources: "jaxe; @/jaxe/data/7952987A/saves; SARC0010; 2023-11-14 22:13:30\nLarpCity; @/local/larp/saves; SARC0005; 2023-11-14 22:13:24\nReVIctory; @/local/revictory/7952987A/saves; SARC0004; 2023-11-14 22:13:23\nVIctory; @/local/VIctory/data/7952987A/saves; SARC0001, SARC0002; 2023-11-14 22:13:29\nStandalone; @/LocalLow/Standalone/saves; SARC0008; 2023-11-14 22:13:27\nportable2; @/portable2/data/7952987A/saves; SARC0009; 2023-11-14 22:13:29\nVODKA; @/roaming/app.skuza.vodka/data/7952987A/saves; SARC0003; 2023-11-14 22:13:22\nVendor; @/roaming/Vendor/data/saves; SARC0007; 2023-11-14 22:13:27\nNewFork; @/roaming/Vendor/NewFork/data/7952987A/saves; SARC0007; 2023-11-14 22:13:26\nVendor; @/roaming/Vendor/Saved/7952987A/saves; SARC0007; 2023-11-14 22:13:26"
+sources sources: "Jaxe; @/jaxe/data/7952987A/saves; SARC0010; 2023-11-14 22:13:30\nLarpCity; @/local/larp/saves; SARC0005; 2023-11-14 22:13:24\nReVIctory; @/local/revictory/7952987A/saves; SARC0004; 2023-11-14 22:13:23\nVIctory; @/local/VIctory/data/7952987A/saves; SARC0001, SARC0002; 2023-11-14 22:13:29\nStandalone; @/LocalLow/Standalone/saves; SARC0008; 2023-11-14 22:13:27\nportable2; @/portable2/data/7952987A/saves; SARC0009; 2023-11-14 22:13:29\nVODKA; @/roaming/app.skuza.vodka/data/7952987A/saves; SARC0003; 2023-11-14 22:13:22\nVendor; @/roaming/Vendor/data/saves; SARC0007; 2023-11-14 22:13:27\nNewFork; @/roaming/Vendor/NewFork/data/7952987A/saves; SARC0007; 2023-11-14 22:13:26\nVendor; @/roaming/Vendor/Saved/7952987A/saves; SARC0007; 2023-11-14 22:13:26"
 sources   LocalLow/Standalone/saves/0009000000000001/00000000-0000-0000-0000-00007952987a/SARC0008~f3a9/v7/0: ["LocalLow/Standalone"]
 sources   LocalLow/Standalone/saves/0009000000000001/00000000-0000-0000-0000-00007952987a/SARC0008~f3a9/v7/1: ["more"]
 sources   LocalLow/Standalone/saves/0009000000000001/00000000-0000-0000-0000-00007952987a/SARC0008~f3a9/v7/manifest: ["\b\u0000\u0000\u0000SARC0008\b\u0000\u0000\u0000SARC0008\u000e\u0000\u0000\u0000Save Game Data\u0005\u0000\u0000\u0000Extra at 2023-11-14 22:13:27"]
@@ -1052,6 +1052,126 @@ sources   roaming/Vendor/data/saves/0009000000000001/00000000-0000-0000-0000-000
 sources   roaming/app.skuza.vodka/data/7952987A/saves/0009000000000001/00000000-0000-0000-0000-00007952987a/SARC0003~f3a9/v2/0: ["roaming/app.skuza.vodka/data/7952987A"]
 sources   roaming/app.skuza.vodka/data/7952987A/saves/0009000000000001/00000000-0000-0000-0000-00007952987a/SARC0003~f3a9/v2/1: ["more"]
 sources   roaming/app.skuza.vodka/data/7952987A/saves/0009000000000001/00000000-0000-0000-0000-00007952987a/SARC0003~f3a9/v2/manifest: ["\b\u0000\u0000\u0000SARC0003\b\u0000\u0000\u0000SARC0003\u000e\u0000\u0000\u0000Save Game Data\u0005\u0000\u0000\u0000Extra at 2023-11-14 22:13:22"]
+own-folder sources: "Jaxe: Default; @/local/jaxe/data/7952987A/saves; SARC0001; 2023-11-14 22:13:26\nJaxe: First; @/local/jaxe/save-identities/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/data/7952987A/saves; SARC0002, SARC0003; 2023-11-14 22:13:26\nJaxe: Second; @/local/jaxe/save-identities/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/data/7952987A/saves; SARC0004; 2023-11-14 22:13:29"
+own-folder newer: "nothing"
+own-folder select aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa: "nothing"
+own-folder sources: "BUNT; @/local/BUNT/data/7952987A/saves; SARC0001; 2023-11-14 22:13:25\nJaxe: Default; @/local/jaxe/data/7952987A/saves; SARC0001; 2023-11-14 22:13:26\nJaxe: First; @/local/jaxe/save-identities/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/data/7952987A/saves; SARC0002, SARC0003; 2023-11-14 22:13:26\nJaxe: Second; @/local/jaxe/save-identities/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/data/7952987A/saves; SARC0004; 2023-11-14 22:13:29"
+own-folder newer: "First; @/local/jaxe/save-identities/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/data/7952987A/saves; 2023-11-14 22:13:26"
+own-folder import @/local/jaxe/save-identities/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/data/7952987A/saves: "Save imported.\nPrevious save backed up in @/local/BUNT/save-identities/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/backups/7952987A/save-#0"
+own-folder newer: "nothing"
+own-folder backup: "nothing"
+own-folder new Third: "nothing"
+own-folder backup: "nothing"
+own-folder reset-game: "In-game settings reset (the old file is settings.ini.old). The launcher's profile applies at the next Play."
+own-folder select default: "nothing"
+own-folder backup: "nothing"
+own-folder restore-newest: "Save restored.\nPrevious save backed up in @/local/BUNT/backups/7952987A/save-#3"
+own-folder seen: "nothing"
+own-folder newer: "nothing"
+own-folder runs yes: "nothing"
+own-folder newer: "nothing"
+own-folder   MicrosoftGame.Config: ["<Game><TitleId>7952987A</TitleId><Executable Name=\"Game.exe\"/></Game>"]
+own-folder   jaxe/bin: ["(empty)"]
+own-folder   jaxe/jaxe.ini: ["Theme=Red\r\n"]
+own-folder   local/BUNT/backups/7952987A/auto/save-#2/no-storage: [""]
+own-folder   local/BUNT/backups/7952987A/auto/save-#2/saves/0009000000000001/00000000-0000-0000-0000-00007952987a/Player~f3a9/v5/0: ["local/BUNT"]
+own-folder   local/BUNT/backups/7952987A/auto/save-#2/saves/0009000000000001/00000000-0000-0000-0000-00007952987a/Player~f3a9/v5/1: ["more"]
+own-folder   local/BUNT/backups/7952987A/auto/save-#2/saves/0009000000000001/00000000-0000-0000-0000-00007952987a/Player~f3a9/v5/manifest: ["\u0006\u0000\u0000\u0000Player\u0006\u0000\u0000\u0000Player\u000e\u0000\u0000\u0000Save Game Data\u0005\u0000\u0000\u0000Extra at 2023-11-14 22:13:25"]
+own-folder   local/BUNT/backups/7952987A/auto/save-#2/saves/0009000000000001/00000000-0000-0000-0000-00007952987a/SARC0001~f3a9/v5/0: ["local/BUNT"]
+own-folder   local/BUNT/backups/7952987A/auto/save-#2/saves/0009000000000001/00000000-0000-0000-0000-00007952987a/SARC0001~f3a9/v5/1: ["more"]
+own-folder   local/BUNT/backups/7952987A/auto/save-#2/saves/0009000000000001/00000000-0000-0000-0000-00007952987a/SARC0001~f3a9/v5/manifest: ["\b\u0000\u0000\u0000SARC0001\b\u0000\u0000\u0000SARC0001\u000e\u0000\u0000\u0000Save Game Data\u0005\u0000\u0000\u0000Extra at 2023-11-14 22:13:25"]
+own-folder   local/BUNT/backups/7952987A/save-#3/no-storage: [""]
+own-folder   local/BUNT/backups/7952987A/save-#3/saves/0009000000000001/00000000-0000-0000-0000-00007952987a/Player~f3a9/v5/0: ["local/BUNT"]
+own-folder   local/BUNT/backups/7952987A/save-#3/saves/0009000000000001/00000000-0000-0000-0000-00007952987a/Player~f3a9/v5/1: ["more"]
+own-folder   local/BUNT/backups/7952987A/save-#3/saves/0009000000000001/00000000-0000-0000-0000-00007952987a/Player~f3a9/v5/manifest = own-folder   local/BUNT/backups/7952987A/auto/save-#2/saves/0009000000000001/00000000-0000-0000-0000-00007952987a/Player~f3a9/v5/manifest
+own-folder   local/BUNT/backups/7952987A/save-#3/saves/0009000000000001/00000000-0000-0000-0000-00007952987a/SARC0001~f3a9/v5/0: ["local/BUNT"]
+own-folder   local/BUNT/backups/7952987A/save-#3/saves/0009000000000001/00000000-0000-0000-0000-00007952987a/SARC0001~f3a9/v5/1: ["more"]
+own-folder   local/BUNT/backups/7952987A/save-#3/saves/0009000000000001/00000000-0000-0000-0000-00007952987a/SARC0001~f3a9/v5/manifest = own-folder   local/BUNT/backups/7952987A/auto/save-#2/saves/0009000000000001/00000000-0000-0000-0000-00007952987a/SARC0001~f3a9/v5/manifest
+own-folder   local/BUNT/data/7952987A/saves/0009000000000001/00000000-0000-0000-0000-00007952987a/Player~f3a9/v5/0: ["local/BUNT"]
+own-folder   local/BUNT/data/7952987A/saves/0009000000000001/00000000-0000-0000-0000-00007952987a/Player~f3a9/v5/1: ["more"]
+own-folder   local/BUNT/data/7952987A/saves/0009000000000001/00000000-0000-0000-0000-00007952987a/Player~f3a9/v5/manifest = own-folder   local/BUNT/backups/7952987A/auto/save-#2/saves/0009000000000001/00000000-0000-0000-0000-00007952987a/Player~f3a9/v5/manifest
+own-folder   local/BUNT/data/7952987A/saves/0009000000000001/00000000-0000-0000-0000-00007952987a/SARC0001~f3a9/v5/0: ["local/BUNT"]
+own-folder   local/BUNT/data/7952987A/saves/0009000000000001/00000000-0000-0000-0000-00007952987a/SARC0001~f3a9/v5/1: ["more"]
+own-folder   local/BUNT/data/7952987A/saves/0009000000000001/00000000-0000-0000-0000-00007952987a/SARC0001~f3a9/v5/manifest = own-folder   local/BUNT/backups/7952987A/auto/save-#2/saves/0009000000000001/00000000-0000-0000-0000-00007952987a/SARC0001~f3a9/v5/manifest
+own-folder   local/BUNT/data/former-saves.txt: ["other line\r\nbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb 7952987A 5\r\naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 7952987A 1700000006000\r\ndefault 7952987A 1700000006000"]
+own-folder   local/BUNT/save-identities/ID/data: ["(empty)"]
+own-folder   local/BUNT/save-identities/ID/name.txt: ["Third"]
+own-folder   local/BUNT/save-identities/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/backups/7952987A/auto/save-#1/no-storage: [""]
+own-folder   local/BUNT/save-identities/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/backups/7952987A/auto/save-#1/saves/0009000000000001/00000000-0000-0000-0000-00007952987a/SARC0002~f3a9/v6/0: ["local/jaxe"]
+own-folder   local/BUNT/save-identities/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/backups/7952987A/auto/save-#1/saves/0009000000000001/00000000-0000-0000-0000-00007952987a/SARC0002~f3a9/v6/1: ["more"]
+own-folder   local/BUNT/save-identities/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/backups/7952987A/auto/save-#1/saves/0009000000000001/00000000-0000-0000-0000-00007952987a/SARC0002~f3a9/v6/manifest: ["\b\u0000\u0000\u0000SARC0002\b\u0000\u0000\u0000SARC0002\u000e\u0000\u0000\u0000Save Game Data\u0005\u0000\u0000\u0000Extra at 2023-11-14 22:13:26"]
+own-folder   local/BUNT/save-identities/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/backups/7952987A/auto/save-#1/saves/0009000000000001/00000000-0000-0000-0000-00007952987a/SARC0003~f3a9/v6/0: ["local/jaxe"]
+own-folder   local/BUNT/save-identities/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/backups/7952987A/auto/save-#1/saves/0009000000000001/00000000-0000-0000-0000-00007952987a/SARC0003~f3a9/v6/1: ["more"]
+own-folder   local/BUNT/save-identities/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/backups/7952987A/auto/save-#1/saves/0009000000000001/00000000-0000-0000-0000-00007952987a/SARC0003~f3a9/v6/manifest = import-recovered   local/jaxe/backups/7952987A/save-#1/saves/0009000000000001/00000000-0000-0000-0000-00007952987a/SARC0003~f3a9/v6/manifest
+own-folder   local/BUNT/save-identities/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/backups/7952987A/save-#0/no-storage: [""]
+own-folder   local/BUNT/save-identities/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/backups/7952987A/save-#0/saves/0009000000000001/00000000-0000-0000-0000-00007952987a/SARC0002~f3a9/v5/0: ["local/BUNT"]
+own-folder   local/BUNT/save-identities/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/backups/7952987A/save-#0/saves/0009000000000001/00000000-0000-0000-0000-00007952987a/SARC0002~f3a9/v5/1: ["more"]
+own-folder   local/BUNT/save-identities/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/backups/7952987A/save-#0/saves/0009000000000001/00000000-0000-0000-0000-00007952987a/SARC0002~f3a9/v5/manifest: ["\b\u0000\u0000\u0000SARC0002\b\u0000\u0000\u0000SARC0002\u000e\u0000\u0000\u0000Save Game Data\u0005\u0000\u0000\u0000Extra at 2023-11-14 22:13:25"]
+own-folder   local/BUNT/save-identities/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/backups/7952987A/save-#0/saves/0009000000000001/00000000-0000-0000-0000-00007952987a/SARC0003~f3a9/v5/0: ["local/BUNT"]
+own-folder   local/BUNT/save-identities/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/backups/7952987A/save-#0/saves/0009000000000001/00000000-0000-0000-0000-00007952987a/SARC0003~f3a9/v5/1: ["more"]
+own-folder   local/BUNT/save-identities/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/backups/7952987A/save-#0/saves/0009000000000001/00000000-0000-0000-0000-00007952987a/SARC0003~f3a9/v5/manifest = import-recovered   local/jaxe/backups/7952987A/save-#1/saves/0009000000000001/00000000-0000-0000-0000-00007952987a/SARC0003~f3a9/v5/manifest
+own-folder   local/BUNT/save-identities/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/data/7952987A/saves/0009000000000001/00000000-0000-0000-0000-00007952987a/SARC0002~f3a9/v6/0: ["local/jaxe"]
+own-folder   local/BUNT/save-identities/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/data/7952987A/saves/0009000000000001/00000000-0000-0000-0000-00007952987a/SARC0002~f3a9/v6/1: ["more"]
+own-folder   local/BUNT/save-identities/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/data/7952987A/saves/0009000000000001/00000000-0000-0000-0000-00007952987a/SARC0002~f3a9/v6/manifest = own-folder   local/BUNT/save-identities/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/backups/7952987A/auto/save-#1/saves/0009000000000001/00000000-0000-0000-0000-00007952987a/SARC0002~f3a9/v6/manifest
+own-folder   local/BUNT/save-identities/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/data/7952987A/saves/0009000000000001/00000000-0000-0000-0000-00007952987a/SARC0003~f3a9/v6/0: ["local/jaxe"]
+own-folder   local/BUNT/save-identities/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/data/7952987A/saves/0009000000000001/00000000-0000-0000-0000-00007952987a/SARC0003~f3a9/v6/1: ["more"]
+own-folder   local/BUNT/save-identities/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/data/7952987A/saves/0009000000000001/00000000-0000-0000-0000-00007952987a/SARC0003~f3a9/v6/manifest = import-recovered   local/jaxe/backups/7952987A/save-#1/saves/0009000000000001/00000000-0000-0000-0000-00007952987a/SARC0003~f3a9/v6/manifest
+own-folder   local/BUNT/save-identities/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/name.txt: ["First"]
+own-folder   local/BUNT/save-identities/active.txt: ["default"]
+own-folder   local/jaxe/data/7952987A/saves/0009000000000001/00000000-0000-0000-0000-00007952987a/Player~f3a9/v6/0: ["local/jaxe"]
+own-folder   local/jaxe/data/7952987A/saves/0009000000000001/00000000-0000-0000-0000-00007952987a/Player~f3a9/v6/1: ["more"]
+own-folder   local/jaxe/data/7952987A/saves/0009000000000001/00000000-0000-0000-0000-00007952987a/Player~f3a9/v6/manifest: ["\u0006\u0000\u0000\u0000Player\u0006\u0000\u0000\u0000Player\u000e\u0000\u0000\u0000Save Game Data\u0005\u0000\u0000\u0000Extra at 2023-11-14 22:13:26"]
+own-folder   local/jaxe/data/7952987A/saves/0009000000000001/00000000-0000-0000-0000-00007952987a/SARC0001~f3a9/v6/0: ["local/jaxe"]
+own-folder   local/jaxe/data/7952987A/saves/0009000000000001/00000000-0000-0000-0000-00007952987a/SARC0001~f3a9/v6/1: ["more"]
+own-folder   local/jaxe/data/7952987A/saves/0009000000000001/00000000-0000-0000-0000-00007952987a/SARC0001~f3a9/v6/manifest: ["\b\u0000\u0000\u0000SARC0001\b\u0000\u0000\u0000SARC0001\u000e\u0000\u0000\u0000Save Game Data\u0005\u0000\u0000\u0000Extra at 2023-11-14 22:13:26"]
+own-folder   local/jaxe/save-identities/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/data/7952987A/saves/0009000000000001/00000000-0000-0000-0000-00007952987a/SARC0002~f3a9/v6/0: ["local/jaxe"]
+own-folder   local/jaxe/save-identities/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/data/7952987A/saves/0009000000000001/00000000-0000-0000-0000-00007952987a/SARC0002~f3a9/v6/1: ["more"]
+own-folder   local/jaxe/save-identities/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/data/7952987A/saves/0009000000000001/00000000-0000-0000-0000-00007952987a/SARC0002~f3a9/v6/manifest = own-folder   local/BUNT/save-identities/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/backups/7952987A/auto/save-#1/saves/0009000000000001/00000000-0000-0000-0000-00007952987a/SARC0002~f3a9/v6/manifest
+own-folder   local/jaxe/save-identities/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/data/7952987A/saves/0009000000000001/00000000-0000-0000-0000-00007952987a/SARC0003~f3a9/v6/0: ["local/jaxe"]
+own-folder   local/jaxe/save-identities/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/data/7952987A/saves/0009000000000001/00000000-0000-0000-0000-00007952987a/SARC0003~f3a9/v6/1: ["more"]
+own-folder   local/jaxe/save-identities/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/data/7952987A/saves/0009000000000001/00000000-0000-0000-0000-00007952987a/SARC0003~f3a9/v6/manifest = import-recovered   local/jaxe/backups/7952987A/save-#1/saves/0009000000000001/00000000-0000-0000-0000-00007952987a/SARC0003~f3a9/v6/manifest
+own-folder   local/jaxe/save-identities/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/name.txt: ["First"]
+own-folder   local/jaxe/save-identities/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/data/7952987A/saves/0009000000000001/00000000-0000-0000-0000-00007952987a/SARC0004~f3a9/v9/0: ["only there"]
+own-folder   local/jaxe/save-identities/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/data/7952987A/saves/0009000000000001/00000000-0000-0000-0000-00007952987a/SARC0004~f3a9/v9/1: ["more"]
+own-folder   local/jaxe/save-identities/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/data/7952987A/saves/0009000000000001/00000000-0000-0000-0000-00007952987a/SARC0004~f3a9/v9/manifest: ["\b\u0000\u0000\u0000SARC0004\b\u0000\u0000\u0000SARC0004\u000e\u0000\u0000\u0000Save Game Data\u0005\u0000\u0000\u0000Extra at 2023-11-14 22:13:29"]
+own-folder   local/jaxe/save-identities/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/name.txt: ["Second"]
+no-own-folder newer: "nothing"
+no-own-folder   MicrosoftGame.Config: ["<Game><TitleId>7952987A</TitleId><Executable Name=\"Game.exe\"/></Game>"]
+no-own-folder   jaxe/bin: ["(empty)"]
+no-own-folder   jaxe/jaxe.ini: ["Theme=Red\r\n"]
+no-own-folder   local/jaxe/data/7952987A/saves/0009000000000001/00000000-0000-0000-0000-00007952987a/Player~f3a9/v1/0: ["my settings"]
+no-own-folder   local/jaxe/data/7952987A/saves/0009000000000001/00000000-0000-0000-0000-00007952987a/Player~f3a9/v1/1: ["more"]
+no-own-folder   local/jaxe/data/7952987A/saves/0009000000000001/00000000-0000-0000-0000-00007952987a/Player~f3a9/v1/manifest = import-data   local/jaxe/backups/7952987A/save-#0/saves/0009000000000001/00000000-0000-0000-0000-00007952987a/Player~f3a9/v1/manifest
+no-own-folder   local/jaxe/data/7952987A/saves/0009000000000001/00000000-0000-0000-0000-00007952987a/SARC0001~f3a9/v3/0: ["my story"]
+no-own-folder   local/jaxe/data/7952987A/saves/0009000000000001/00000000-0000-0000-0000-00007952987a/SARC0001~f3a9/v3/1: ["more"]
+no-own-folder   local/jaxe/data/7952987A/saves/0009000000000001/00000000-0000-0000-0000-00007952987a/SARC0001~f3a9/v3/manifest = import-data   local/jaxe/backups/7952987A/save-#0/saves/0009000000000001/00000000-0000-0000-0000-00007952987a/SARC0001~f3a9/v3/manifest
+no-own-folder   local/jaxe/data/7952987A/settings.ini: ["choices"]
+no-own-folder   local/jaxe/data/7952987A/storage/state: ["mine"]
+no-own-folder   other/data/7952987A/saves/0009000000000001/00000000-0000-0000-0000-00007952987a/SARC0002~f3a9/v2/0: ["their story"]
+no-own-folder   other/data/7952987A/saves/0009000000000001/00000000-0000-0000-0000-00007952987a/SARC0002~f3a9/v2/1: ["more"]
+no-own-folder   other/data/7952987A/saves/0009000000000001/00000000-0000-0000-0000-00007952987a/SARC0002~f3a9/v2/manifest = import-data   local/jaxe/backups/7952987A/save-#1/saves/0009000000000001/00000000-0000-0000-0000-00007952987a/SARC0002~f3a9/v2/manifest
+no-own-folder   other/data/7952987A/saves/other-account/x: ["somebody"]
+no-own-folder   other/data/7952987A/storage/state: ["theirs"]
+one-folder-for-both newer: "nothing"
+one-folder-for-both   MicrosoftGame.Config: ["<Game><TitleId>7952987A</TitleId><Executable Name=\"Game.exe\"/></Game>"]
+one-folder-for-both   jaxe/bin: ["(empty)"]
+one-folder-for-both   jaxe/jaxe.ini: ["Theme=Red\r\n"]
+one-folder-for-both   local/BUNT/data/7952987A/saves/0009000000000001/00000000-0000-0000-0000-00007952987a/Player~f3a9/v1/0: ["my settings"]
+one-folder-for-both   local/BUNT/data/7952987A/saves/0009000000000001/00000000-0000-0000-0000-00007952987a/Player~f3a9/v1/1: ["more"]
+one-folder-for-both   local/BUNT/data/7952987A/saves/0009000000000001/00000000-0000-0000-0000-00007952987a/Player~f3a9/v1/manifest = import-data   local/jaxe/backups/7952987A/save-#0/saves/0009000000000001/00000000-0000-0000-0000-00007952987a/Player~f3a9/v1/manifest
+one-folder-for-both   local/BUNT/data/7952987A/saves/0009000000000001/00000000-0000-0000-0000-00007952987a/SARC0001~f3a9/v3/0: ["my story"]
+one-folder-for-both   local/BUNT/data/7952987A/saves/0009000000000001/00000000-0000-0000-0000-00007952987a/SARC0001~f3a9/v3/1: ["more"]
+one-folder-for-both   local/BUNT/data/7952987A/saves/0009000000000001/00000000-0000-0000-0000-00007952987a/SARC0001~f3a9/v3/manifest = import-data   local/jaxe/backups/7952987A/save-#0/saves/0009000000000001/00000000-0000-0000-0000-00007952987a/SARC0001~f3a9/v3/manifest
+one-folder-for-both   local/BUNT/data/7952987A/settings.ini: ["choices"]
+one-folder-for-both   local/BUNT/data/7952987A/storage/state: ["mine"]
+one-folder-for-both   local/jaxe/data/7952987A/saves/0009000000000001/00000000-0000-0000-0000-00007952987a/Player~f3a9/v1/0: ["my settings"]
+one-folder-for-both   local/jaxe/data/7952987A/saves/0009000000000001/00000000-0000-0000-0000-00007952987a/Player~f3a9/v1/1: ["more"]
+one-folder-for-both   local/jaxe/data/7952987A/saves/0009000000000001/00000000-0000-0000-0000-00007952987a/Player~f3a9/v1/manifest = import-data   local/jaxe/backups/7952987A/save-#0/saves/0009000000000001/00000000-0000-0000-0000-00007952987a/Player~f3a9/v1/manifest
+one-folder-for-both   local/jaxe/data/7952987A/saves/0009000000000001/00000000-0000-0000-0000-00007952987a/SARC0001~f3a9/v3/0: ["my story"]
+one-folder-for-both   local/jaxe/data/7952987A/saves/0009000000000001/00000000-0000-0000-0000-00007952987a/SARC0001~f3a9/v3/1: ["more"]
+one-folder-for-both   local/jaxe/data/7952987A/saves/0009000000000001/00000000-0000-0000-0000-00007952987a/SARC0001~f3a9/v3/manifest = import-data   local/jaxe/backups/7952987A/save-#0/saves/0009000000000001/00000000-0000-0000-0000-00007952987a/SARC0001~f3a9/v3/manifest
+one-folder-for-both   local/jaxe/data/7952987A/settings.ini: ["choices"]
+one-folder-for-both   local/jaxe/data/7952987A/storage/state: ["mine"]
 reset-game reset-game: "In-game settings reset (the old file is settings.ini.old). The launcher's profile applies at the next Play."
 reset-game reset-game: "In-game settings reset (the old file is settings.ini.old). The launcher's profile applies at the next Play."
 reset-game runs yes: "nothing"

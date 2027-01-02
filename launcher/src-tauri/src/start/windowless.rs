@@ -80,6 +80,10 @@ fn work(ui: &dyn Ui, line: &Line) -> Done {
     let ctx = &context(line)?;
     // Before anything else reads the install.
     updates::recover(&ctx.install.root)?;
+    // A preview changes nothing.
+    if !line.preview_launch {
+        saves::home::quietly(ctx, ui);
+    }
     act(ctx, ui, line)
 }
 

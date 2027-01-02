@@ -1897,7 +1897,7 @@ fn parse_player(file: &str) -> (Bindings, Vec<usize>) {
 }
 
 /// Resolves the `bindings.ini` file path for reading and writing:
-/// `JAXE_MNK_BINDINGS` > `<exe_dir>\bindings.ini` (if present) > `%LOCALAPPDATA%\jaxe\bindings.ini`.
+/// `JAXE_MNK_BINDINGS` > `<exe_dir>\bindings.ini` (if present) > `bindings.ini` in `bunt_names::home`.
 pub(crate) fn bindings_path() -> PathBuf {
     if let Some(p) = std::env::var_os("JAXE_MNK_BINDINGS").filter(|v| !v.is_empty()) {
         return PathBuf::from(p);
@@ -1911,7 +1911,7 @@ pub(crate) fn bindings_path() -> PathBuf {
         }
     }
     if let Some(dir) = data_dir() {
-        return dir.join("jaxe").join("bindings.ini");
+        return bunt_names::home::home(&dir).join("bindings.ini");
     }
     PathBuf::from("bindings.ini")
 }

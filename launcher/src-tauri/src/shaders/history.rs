@@ -19,7 +19,7 @@ use crate::settings::Settings;
 use crate::start::runs_old_engine;
 use crate::ui::{Done, Ui};
 
-/// In `%LOCALAPPDATA%\jaxe`, which every installation sees: the cache folder last played with. Empty after *Fix
+/// In the folder that every installation sees: the cache folder last played with. Empty after *Fix
 /// Shaders*, which means to begin with nothing.
 const LAST: &str = "last-cache.txt";
 /// In a cache folder: where its lists came from, so that they are asked for once.
@@ -62,9 +62,16 @@ fn named(ctx: &Ctx) -> Option<String> {
 }
 
 /// When the cache was last played with: its list of what was drawn is written then.
-fn played(cache: &Path) -> Option<SystemTime> {
+pub(super) fn played(cache: &Path) -> Option<SystemTime> {
     let drawn = cache.join("pipelines").join("drawn-pipelines.txt");
     fs::metadata(drawn).ok()?.modified().ok()
+}
+
+/// The folder last played with. None after *Fix Shaders*.
+pub(super) fn last(ctx: &Ctx) -> Option<PathBuf> {
+    let text = fs::read_to_string(ctx.install.shared().join(LAST)).ok()?;
+    let folder = PathBuf::from(text.trim());
+    folder.is_absolute().then_some(folder)
 }
 
 /// Gives `cache` the lists of the cache played with before it, if it has none, or notes it as the last one if it has.
@@ -100,6 +107,7 @@ fn source(ctx: &Ctx, cache: &Path, named: Option<&str>) -> Option<PathBuf> {
     let named = named.map(PathBuf::from).filter(|path| path.is_absolute());
     let known = [
         ctx.install.shared().join("cache"),
+        ctx.install.former_home().join("cache"),
         ctx.install.root.join("cache"),
     ];
     named
@@ -142,7 +150,8 @@ fn copy(ctx: &Ctx, from: &Path, to: &Path, ui: &dyn Ui) -> Done<bool> {
 /// *Fix Shaders*: the next cache begins with nothing, also where another folder has lists.
 pub(super) fn forget(ctx: &Ctx) {
     let last = ctx.install.shared().join(LAST);
-    if last.exists() || played(&ctx.install.shared().join("cache")).is_some() {
+    let caches = [ctx.install.shared(), ctx.install.former_home()].map(|home| home.join("cache"));
+    if last.exists() || caches.iter().any(|cache| played(cache).is_some()) {
         let _ = files::write_whole(&last, b"");
     }
 }
@@ -188,7 +197,7 @@ mod tests {
         fs::create_dir_all(old.join("pipelines")).unwrap();
         fs::write(old.join(DRAWN), "key\n").unwrap();
         start(&t, &old);
-        let last = t.dir().join("local/jaxe/last-cache.txt");
+        let last = t.dir().join("local/BUNT/last-cache.txt");
         assert_eq!(
             fs::read_to_string(&last).unwrap().trim(),
             old.to_str().unwrap()
