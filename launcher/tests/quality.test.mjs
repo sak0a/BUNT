@@ -109,6 +109,25 @@ test("on Ultra nothing is missing, and a row that stays lower on purpose says wh
   assert.deepEqual(held.map((key) => [standsAt(row(all, key)), whyEnough(row(all, key)), row(all, key).stays]), [["16x (all textures), max", "", false], ["High, max", "", false]]);
 });
 
+test("the card never says that a row stays lower without the reason, whatever the row stands at", () => {
+  const held = tableRows.filter((row) => row.held);
+  for (const row of held) {
+    for (const step of [...row.steps, "game", undefined]) {
+      const now = world({ Quality: "Ultra" });
+      now.facts.launch = { ...now.facts.launch, profile: { ...now.facts.launch.profile, [row.key]: step } };
+      for (const own of quality(now).rows) assert.ok(!own.stays || whyEnough(own).length > 20, `${own.key} at ${step}`);
+    }
+  }
+  // With PS5 Pro as the console the game itself has these shadows on High, and Ultra leaves them to the game.
+  const pro = world({ Quality: "Ultra", Console: "PS5 Pro" });
+  pro.facts.launch = { ...pro.facts.launch, profile: { ...pro.facts.launch.profile, D_rt_directional_shadows: "high" } };
+  const now = quality(pro);
+  const sun = now.rows.find(({ key }) => key === "D_rt_directional_shadows");
+  assert.deepEqual([standsAt(sun), sun.stays, sun.own], ["High, max", false, false]);
+  assert.deepEqual(now.rows.filter(({ stays }) => stays).map(({ key }) => key), ["Anisotropy"]);
+  assert.equal(now.top, tableRows.length);
+});
+
 test("a row that the card keeps down says so", () => {
   const sun = byKey.get("D_directional_shadow_quality");
   const radeon = world({ Quality: "High" }, { hardware: { generation: "RDNA3" } });

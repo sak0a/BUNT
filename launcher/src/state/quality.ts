@@ -83,8 +83,10 @@ export function standing(row: QualityRow, world: World): Standing {
   const step = follows ? due : stepOf(row, pick);
   const own = isOwn(row, world.values);
   const top = level === levels.length - 1;
+  const best = bestOf(row);
   const why = own ? undefined : heldBy(row, wanted ?? step, step, top, world);
-  return { key: row.key, row, step, best: bestOf(row), own, stays: top && row.held && !own && !why, ...(why && { why }) };
+  // Above the best step nothing stays lower: the PS5 Pro has traced sun shadows on High by itself.
+  return { key: row.key, row, step, best, own, stays: top && row.held && step <= best && !own && !why, ...(why && { why }) };
 }
 
 export interface Quality {
