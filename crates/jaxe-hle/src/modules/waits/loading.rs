@@ -28,6 +28,9 @@
 //! each. It sleeps half a millisecond instead. Bedrock counted 0.45 to 0.93 s of a load and
 //! 1.8 and 4.2 s of two starts in these sleeps, of which only a part can be saved.
 //!
+//! With `JAXE_LOAD_WAITS=1` (off by default) two more lines say what the main thread waited for
+//! meanwhile ([`mains`]).
+//!
 //! PengVIn and Mandy (8c0ff4c3e) found that the limiter holds a load up, and where the
 //! loading screen asks it. Tequila (e0630583) and Bedrock (420813b) found the posts and
 //! the sleeps around them. All are GPL-3.0-or-later. The code is ours.
@@ -38,6 +41,8 @@ use std::sync::{Mutex, OnceLock, PoisonError};
 use std::time::{Duration, Instant};
 
 use windows_sys::Win32::Foundation::{GetLastError, SetLastError};
+
+pub mod mains;
 
 /// The one build whose places these are.
 const KNOWN_BLAKE3: &str = "b99f876b74d4a77f03af5f878223b27bd647b5c35a79d5decd9f716504239e93";
@@ -85,9 +90,13 @@ static FIRST: AtomicU64 = AtomicU64::new(0);
 static LAST: AtomicU64 = AtomicU64::new(0);
 static WATCHED: AtomicBool = AtomicBool::new(false);
 
-fn now_ms() -> u64 {
+fn now_us() -> u64 {
     static ZERO: OnceLock<Instant> = OnceLock::new();
-    ZERO.get_or_init(Instant::now).elapsed().as_millis() as u64
+    ZERO.get_or_init(Instant::now).elapsed().as_micros() as u64
+}
+
+fn now_ms() -> u64 {
+    now_us() / 1000
 }
 
 fn mode_of(asked: Option<&str>) -> Result<u8, String> {
@@ -101,6 +110,7 @@ fn mode_of(asked: Option<&str>) -> Result<u8, String> {
 
 /// The title's `Sleep(ms)` called from `place`, which `sleep` makes.
 pub(super) fn sleeps(place: usize, ms: u32, sleep: impl FnOnce()) {
+    let _noted = mains::notes();
     if MODE.load(Relaxed) == OFF || ms != 1 {
         return sleep();
     }
@@ -164,6 +174,7 @@ fn watch() {
         return;
     }
     FIRST.store(LAST.load(Relaxed), Relaxed);
+    mains::begins();
     // Without the thread there is no line, and nothing else depends on one.
     let _ = std::thread::Builder::new()
         .name("jaxe-load-ticks".into())
@@ -177,6 +188,7 @@ fn watch() {
 }
 
 fn say() {
+    mains::say([&FIRST, &LAST].map(|ms| ms.load(Relaxed) * 1000));
     let take = |n: &AtomicU64| n.swap(0, Relaxed);
     let ms = |ns: u64| ns / 1_000_000;
     let [sleeps, slept] = ANSWERS.each_ref().map(take);
@@ -208,6 +220,9 @@ pub unsafe fn install(blake3_hex: &str, base: usize) {
     let polls = said("JAXE_LOAD_POLLS").is_some_and(|v| v.trim() == "1");
     // SAFETY: the caller's promise.
     unsafe { install_as(said("JAXE_LOAD_TICKS").as_deref(), polls, blake3_hex, base) };
+    if mains::asked() && MODE.load(Relaxed) != OFF {
+        mains::start();
+    }
 }
 
 /// # Safety
@@ -220,7 +235,7 @@ unsafe fn install_as(asked: Option<&str>, polls: bool, blake3_hex: &str, base: u
         )
     };
     let mode = match mode_of(asked) {
-        Ok(OFF) if polls => REPORT,
+        Ok(OFF) if polls || mains::asked() => REPORT,
         Ok(OFF) => return,
         Ok(mode) => mode,
         Err(why) => return refused(&why),
