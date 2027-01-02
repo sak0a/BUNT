@@ -1131,46 +1131,161 @@ fn pass_wait(q: usize, late: bool) {
     of.stood.store(0, Ordering::Relaxed);
 }
 
-/// How long the present of a loading picture waits, unless [`present_wait`] is told.
+/// How long a present waits for what its queue stands at, at most.
 ///
-/// Behind a loading screen the title's loading ticks run on beside its pictures
-/// (`crate::frame::picture_due`) and keep the threads busy that store the picture's
-/// gate word, and so small a picture is at its present within a millisecond or two. Of
-/// some 400 pictures in a start 16 and more got there first (RX 9070 XT).
+/// A frame's graphics lists wait on the card for the title's gate word. The job that stores it writes
+/// the frame's memory back first, and with that tells us which of its bytes go to the card
+/// (`crate::heapfeed`). Nothing on the title's processor waits for that job. Run past the gate, a frame
+/// has on the card what an earlier one left there: an RX 9070 XT was lost within two seconds of a load,
+/// in draws whose counts were geometry, and with them any count, constant and table of the frame is
+/// foreign. In play the job is long done by then, and no present waits. Behind a loading screen and in
+/// the first pictures of the world the title's threads are busy, and the job comes late.
 ///
-/// The title's submit thread waits, which has nothing else to do then. The thread that
-/// answers the ticks needs the picture presented when it begins the next, a sixtieth of
-/// a second behind this one at the earliest, so this is less.
-const LOADING_WAIT: Duration = Duration::from_millis(12);
+/// The thread that waits is the title's submit thread, which has nothing else to do then, and it holds
+/// no lock of ours. The last picture stands meanwhile, as on the console, whose present waits in the
+/// queue. Freezes of up to 1.5 s were seen in the title's threads ([`GIVES_UP`]), so this is more. It
+/// is no more than that because something only this thread would do might be waited for: then the frame
+/// runs on as it did before, and the next ones do not wait so long again ([`patience`]).
+const GATE_WAIT: Duration = Duration::from_secs(2);
+/// And so long after one that waited in vain, or for a fence that nothing sent signals: what this
+/// thread has not sent by the present it sends after it.
+const SHORT_WAIT: Duration = Duration::from_millis(12);
 
-/// `JAXE_PRESENT_WAIT_MS`: how long a present waits for what its queue stands
-/// at before the queue runs past it (100 at most; 0: not at all). Unset a loading
-/// picture's waits for [`LOADING_WAIT`] and no other does.
-fn present_wait() -> std::time::Duration {
-    static MOST: std::sync::OnceLock<Option<std::time::Duration>> = std::sync::OnceLock::new();
-    let asked = *MOST.get_or_init(|| {
-        let ms = std::env::var("JAXE_PRESENT_WAIT_MS").ok();
-        let ms = ms.and_then(|v| v.trim().parse::<u64>().ok())?.min(100);
-        tracing::info!(ms, "queues: a present waits for the waits of its queue, this long at most (JAXE_PRESENT_WAIT_MS)");
-        Some(std::time::Duration::from_millis(ms))
-    });
-    asked.unwrap_or(if crate::frame::shows_loading() { LOADING_WAIT } else { Duration::ZERO })
+/// Presents in a row whose waits were not met in time, and presents since without one.
+static MISSED: [AtomicU64; 2] = [const { AtomicU64::new(0) }; 2];
+/// After so many no present waits any more.
+const TRIES: u64 = 4;
+/// Until so many have gone by with no wait unmet, or one was met by waiting.
+const ANEW: u64 = 1_000;
+
+/// How long the next present may wait, after `missed` in a row that waited for nothing.
+fn patience(missed: u64) -> Duration {
+    match missed {
+        0 => {
+            #[cfg(test)]
+            return GATE_WAIT / entry_tests::HASTE.load(Ordering::Relaxed);
+            #[cfg(not(test))]
+            GATE_WAIT
+        }
+        1..TRIES => SHORT_WAIT,
+        _ => Duration::ZERO,
+    }
 }
 
-/// Lets `this` run what it holds as its waits are met, for `most` at the
+/// `JAXE_PRESENT_WAIT_MS`: how long a present waits for what its queue stands
+/// at before the queue runs past it (2,000 at most; 0: not at all). Unset it is as
+/// [`patience`] has it, and no more than [`SHORT_WAIT`] `at_fence`.
+fn present_wait(at_fence: bool) -> Duration {
+    static MOST: std::sync::OnceLock<Option<Duration>> = std::sync::OnceLock::new();
+    let asked = *MOST.get_or_init(|| {
+        let ms = std::env::var("JAXE_PRESENT_WAIT_MS").ok();
+        let ms = ms.and_then(|v| v.trim().parse::<u64>().ok())?.min(GATE_WAIT.as_millis() as u64);
+        tracing::info!(ms, "queues: a present waits for the waits of its queue, this long at most (JAXE_PRESENT_WAIT_MS)");
+        Some(Duration::from_millis(ms))
+    });
+    asked.unwrap_or_else(|| {
+        let most = patience(MISSED[0].load(Ordering::Relaxed));
+        if at_fence { most.min(SHORT_WAIT) } else { most }
+    })
+}
+
+/// Lets `this` run what it holds as its waits are met, for [`present_wait`] at the
 /// longest: as the console's present, which waits its turn in the queue. The
 /// title's thread waits, with no lock held, and what meets a wait may come
 /// from any other. (LarpRTX 863a10b, GPL-3.0-or-later, waits without an end.)
-fn wait_for_waits(this: This, most: std::time::Duration) {
-    if most.is_zero() {
-        return;
-    }
-    let began = std::time::Instant::now();
-    while holds(this) && began.elapsed() < most {
-        std::thread::sleep(VALUE_WATCH);
+///
+/// A fence that work in the air signals is not waited for here: the card keeps
+/// that order itself.
+fn wait_for_waits(this: This) {
+    let began = Instant::now();
+    let mut waited = false;
+    while let Some(stop) = stop(this) {
+        match stop {
+            Stop::InOrder(q) => {
+                let _one = releasing(Releaser::Present);
+                // (Not if it went on meanwhile.)
+                if in_the_way(this as usize) == q && in_order(q) {
+                    if q != this as usize {
+                        count(Cut::WaitInTheWay);
+                    }
+                    pass_wait(q, false);
+                }
+            }
+            Stop::At { fence } if began.elapsed() < present_wait(fence) => {
+                waited = true;
+                std::thread::sleep(VALUE_WATCH);
+            }
+            Stop::At { .. } => break,
+        }
         release_held(None, Releaser::Present);
     }
-    crate::shortcuts::waited(!holds(this), began.elapsed());
+    // (With no time to wait, that it would have had to is counted by [`pass_wait`].)
+    if waited {
+        let met = !holds(this);
+        crate::shortcuts::waited(met, began.elapsed());
+        missed(!met);
+    }
+}
+
+/// What keeps a queue from running all it holds.
+enum Stop {
+    /// A wait of this queue for a fence that flights in the air signal: what stands behind it can go
+    /// behind them on the card.
+    InOrder(usize),
+    /// A wait that nothing sent meets, for a fence or for a value in memory.
+    At { fence: bool },
+}
+
+fn stop(this: This) -> Option<Stop> {
+    if !holds(this) {
+        return None;
+    }
+    let _one = releasing(Releaser::Present);
+    let q = in_the_way(this as usize);
+    if in_order(q) {
+        return Some(Stop::InOrder(q));
+    }
+    // SAFETY: a live queue, as in [`run_ready`].
+    let of = unsafe { &*(q as *const Queue) };
+    let fence = matches!(lock(&of.held).first(), Some(Held::Wait(..)));
+    Some(Stop::At { fence })
+}
+
+/// Whether `q` stands at a fence that flights in the air signal. [`RELEASING`] is held.
+fn in_order(q: usize) -> bool {
+    // SAFETY: a live queue, as in [`run_ready`].
+    let of = unsafe { &*(q as *const Queue) };
+    match lock(&of.held).first() {
+        Some(&Held::Wait(ref fence, value, _)) => crate::host::behind_signal(fence.as_this(), value).is_some(),
+        _ => false,
+    }
+}
+
+/// Notes a present that waited, in vain or not.
+fn missed(vain: bool) {
+    let [row, clean] = &MISSED;
+    clean.store(0, Ordering::Relaxed);
+    if !vain {
+        row.store(0, Ordering::Relaxed);
+        return;
+    }
+    let times = row.fetch_add(1, Ordering::Relaxed) + 1;
+    if times <= TRIES {
+        tracing::warn!(
+            times,
+            next_ms = patience(times).as_millis() as u64,
+            "queues: a present waited for its queue in vain, and the frame runs on without what it waits for"
+        );
+    }
+}
+
+/// Notes a present that had nothing to wait for.
+fn clean() {
+    let [row, clean] = &MISSED;
+    if row.load(Ordering::Relaxed) != 0 && clean.fetch_add(1, Ordering::Relaxed) + 1 >= ANEW {
+        row.store(0, Ordering::Relaxed);
+        clean.store(0, Ordering::Relaxed);
+    }
 }
 
 /// What each waiting queue holds, for the stall report (`crate::stall`):
@@ -1751,15 +1866,17 @@ extern "system" fn present(
     // gate's store before the present; on the console the present simply
     // runs once the queue has passed the gate. Serving that faithfully
     // means a present held in the queue behind the wait and made by another
-    // thread once the queue reaches it. The layer instead runs, at the
-    // present, everything its queue still holds, the wait passed unmet. A
+    // thread once the queue reaches it. Here the title's thread waits for the
+    // gate ([`GATE_WAIT`]). Only past that the queue runs, at the
+    // present, everything it still holds, the wait passed unmet. A
     // run's log shows when it happens: "a wait for a memory value was not
     // met at a present" (each wait passed so, the first 16) and the counts in
-    // "shortcuts since the start". A picture of the loading screen waits for the gate first
-    // ([`LOADING_WAIT`]).
+    // "shortcuts since the start".
     if holds(this) {
         count(Cut::PresentHeld);
-        wait_for_waits(this, present_wait());
+        wait_for_waits(this);
+    } else {
+        clean();
     }
     release_held(Some(this), Releaser::Present);
     let frame = FRAMES.fetch_add(1, Ordering::Relaxed) + 1;

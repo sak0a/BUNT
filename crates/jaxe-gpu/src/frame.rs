@@ -342,19 +342,8 @@ pub fn picture_due(shown: &mut Option<Instant>) -> bool {
         .all(|at| now.saturating_duration_since(at) >= gap);
     if due {
         *shown = Some(now);
-        *LET_DRAW.lock().unwrap_or_else(|e| e.into_inner()) = Some(now);
     }
     due
-}
-
-/// When [`picture_due`] last let the title draw a picture of its loading screen.
-static LET_DRAW: Mutex<Option<Instant>> = Mutex::new(None);
-
-/// Whether the picture that is presented now is one of those, or comes right behind one.
-/// They are drawn and presented within a few milliseconds.
-pub(crate) fn shows_loading() -> bool {
-    let at = *LET_DRAW.lock().unwrap_or_else(|e| e.into_inner());
-    at.is_some_and(|at| at.elapsed() < Duration::from_millis(100))
 }
 
 #[cfg(test)]
