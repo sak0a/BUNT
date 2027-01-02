@@ -79,7 +79,9 @@ fn set_up(base: &Base, ui: &dyn Ui, s: &Settings, bench: bool) -> Done<Prepared>
     let vise = set_up_vise(base, ui, s, vise_wanted)?;
     set_up_multiplayer(base, ui, s)?;
     let wanted = s.on("Kerosene") && !s.is("Mods", "Off") && together;
-    let kerosene = kerosene::set(base, ui, kerosene::Channel::of(s), wanted)?;
+    // With the mods folder off nothing in it loads. Then no file in it is taken out either.
+    let kerosene = (wanted || !s.is("Mods", "Off"))
+        && kerosene::set(base, ui, kerosene::Channel::of(s), wanted)?;
     if wanted && !kerosene {
         ui.say(Kind::Info, vec![text!("addons.keroseneFailed")]);
         // The menu of the other channel may still be there. It does not run after a switch that failed.
@@ -135,7 +137,7 @@ fn set_up_multiplayer(base: &Base, ui: &dyn Ui, s: &Settings) -> Done {
     let on = s.on("Multiplayer");
     if on && s.is("Mods", "Off") {
         ui.say(Kind::Info, vec![text!("addons.sixmNeedsMods")]);
-    } else if !sixm::set(base, ui, on)? && on {
+    } else if (on || !s.is("Mods", "Off")) && !sixm::set(base, ui, on)? && on {
         ui.say(Kind::Info, vec![text!("addons.sixmMissing")]);
     }
     Ok(())

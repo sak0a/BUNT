@@ -6227,7 +6227,8 @@ function Start-Game($s, $hw, [string]$TuneInput, [switch]$Review, [switch]$Repla
     if ($script:closing) { return }
     if ($s.Multiplayer -eq 'On' -and $s.Mods -eq 'Off') { Show-Msg 'To use multiplayer, turn on Mods (mods folder) on the Mods page. The game starts without it.' | Out-Null }
     elseif ($s.Multiplayer -eq 'On' -and -not (Set-Sixm $true)) { Show-Msg 'Multiplayer (FasterMP) could not be downloaded (offline?). The game starts without it.' | Out-Null }
-    if ($s.Multiplayer -ne 'On') { [void](Set-Sixm $false) }
+    # With the mods folder off nothing in it loads (JAXE_NO_MODS). Then no file in it is taken out either.
+    if ($s.Multiplayer -ne 'On' -and $s.Mods -ne 'Off') { [void](Set-Sixm $false) }
     # Kerosene loads through the mods folder; tested with multiplayer and the mod menu together (12-11).
     $keroOn = $s.Kerosene -eq 'On' -and $s.Mods -ne 'Off' -and ($s.Multiplayer -ne 'On' -or $viseFixed)
     $keroInstalled = $keroOn -and (Set-Kerosene $true)
@@ -6236,7 +6237,7 @@ function Start-Game($s, $hw, [string]$TuneInput, [switch]$Review, [switch]$Repla
         # A previous channel may still be deployed. Do not silently run it after a failed switch.
         if ([IO.File]::Exists("$Root\mods\Kerosene.asi")) { return }
     }
-    if (-not $keroOn) { [void](Set-Kerosene $false) }
+    if (-not $keroOn -and $s.Mods -ne 'Off') { [void](Set-Kerosene $false) }
     if ((Set-Addons $s $viseDeployed) -eq $false -or $script:closing) { return }
     if (-not (Get-Agility)) { Show-Msg "bin\D3D12 is not the DirectX 12 Agility SDK $AgilityVer this build runs with. The game may not start. Check your connection and folder permissions, then retry Tools > Update DirectX." 'OK' 'Warning' | Out-Null }
     if (-not $TuneInput) { Initialize-Cache }

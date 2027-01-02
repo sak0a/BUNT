@@ -93,7 +93,12 @@ fn is_in(base: &Base, m: &Mod) -> bool {
 /// `Set-Addon`: puts one mod's files in place, or takes out those that are still as installed. Settings the player
 /// changed stay. A different copy of a program file that was there already (installed by hand) is moved to
 /// `addons\<key>\yours`. Only in the launcher's turn.
-pub fn set(base: &Base, _: &Turn, m: &Mod, on: bool) -> bool {
+pub fn set(base: &Base, turn: &Turn, m: &Mod, on: bool) -> bool {
+    set_but(base, turn, m, on, |_| false)
+}
+
+/// The same without the files that `stays` names.
+fn set_but(base: &Base, _: &Turn, m: &Mod, on: bool, stays: impl Fn(&Path) -> bool) -> bool {
     let from = dir(base, m).join("files");
     if !from.is_dir() {
         return !on;
@@ -102,7 +107,7 @@ pub fn set(base: &Base, _: &Turn, m: &Mod, on: bool) -> bool {
         return false;
     };
     let mut ok = true;
-    for file in files {
+    for file in files.into_iter().filter(|file| !stays(file)) {
         let (new, live) = (from.join(&file), base.root.join(&file));
         let same = same_file(&new, &live);
         let result = match on {
@@ -547,12 +552,14 @@ pub fn set_all(base: &Base, ui: &dyn Ui, start: Start) -> Done<Vec<String>> {
     Ok(deployed)
 }
 
-/// `set` in a turn of its own, which a mod that is not installed does not need.
-fn set_files(base: &Base, ui: &dyn Ui, m: &Mod, on: bool) -> Done<bool> {
+/// `set` in a turn of its own, which a mod that is not installed does not need. With the mods folder off nothing in it
+/// loads, and then no file in it is taken out.
+fn set_files(base: &Base, ui: &dyn Ui, m: &Mod, on: bool, mods_off: bool) -> Done<bool> {
     if !dir(base, m).join("files").is_dir() {
         return Ok(!on);
     }
-    Ok(set(base, &Turn::wait(base, ui)?, m, on))
+    let stays = |file: &Path| !on && mods_off && file.starts_with("mods");
+    Ok(set_but(base, &Turn::wait(base, ui)?, m, on, stays))
 }
 
 /// After an automatic update the package, and thus the loader it needs, may have changed.
@@ -596,7 +603,7 @@ fn set_one(
     deployed: &mut Vec<String>,
 ) -> Done<Option<Text>> {
     if let Some(out) = stays_out(base, m, start) {
-        if !set_files(base, ui, m, false)? {
+        if !set_files(base, ui, m, false, start.settings.is("Mods", "Off"))? {
             let why = text!("addons.notTakenOut", &m.name);
             if requires_complete_deployment(m) {
                 return Err(why.into());
@@ -668,7 +675,7 @@ fn set_one(
         }
         return Ok(None);
     }
-    if !set_files(base, ui, m, true)? {
+    if !set_files(base, ui, m, true, false)? {
         return Ok(Some(text!("addons.notPutIn", &m.name)));
     }
     let is_broken = tell && matches!(installed(base, m), Copy::Broken);
