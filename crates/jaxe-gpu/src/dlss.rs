@@ -382,6 +382,13 @@ pub(crate) fn succeeded(result: u32) -> bool {
     result & 0xFFF0_0000 != 0xBAD0_0000
 }
 
+/// `NVSDK_NGX_Result_FAIL_OutOfGPUMemory`, for [`crate::oom`].
+pub(crate) fn note_memory(result: u32) {
+    if result == 0xBAD0_000D {
+        crate::oom::note(windows::Win32::Foundation::E_OUTOFMEMORY);
+    }
+}
+
 // The core's exports (`nvsdk_ngx.h`; `__cdecl`, the Win64 convention).
 type InitProjectId = unsafe extern "C" fn(
     project: *const u8,

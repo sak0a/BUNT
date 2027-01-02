@@ -364,6 +364,78 @@ impl Pause {
     }
 }
 
+/// With less than this left a [`Refused`] object of some hundred MB may have found too little.
+const SHORT: u64 = 1 << 30;
+/// And with this much it is worth a try. (A full card is kept about that far from its budget.)
+const ROOM: u64 = 512 << 20;
+
+/// Whether the card or Windows has less than `least` left.
+fn less_than(least: u64) -> bool {
+    crate::cardmem::figures()
+        .is_some_and(|f| f.budget != 0 && f.budget.saturating_sub(f.used) < least)
+        || crate::host::memory_headroom().is_some_and(|(_, commit)| commit < least)
+}
+
+/// A large object that every frame asks for and that could not be made: an upscaler's
+/// feature, or a frame generator's. Whoever makes it does not always say why, and a try
+/// takes long and is on the title's own thread. So it is asked for again only if there was
+/// little memory as it was refused, or [`note`] was told so, and only once there is some:
+/// after the times of [`Pause`]. Refused with memory there it stays refused, until something
+/// else is asked for.
+pub(crate) struct Refused<K> {
+    what: Option<K>,
+    pause: Pause,
+}
+
+impl<K: PartialEq> Refused<K> {
+    pub(crate) const fn new() -> Self {
+        Self { what: None, pause: Pause::new() }
+    }
+
+    /// Whether `what` was refused and is not to be made now. (For a try: what was noted
+    /// before is not its own.)
+    pub(crate) fn stands(&mut self, what: &K) -> bool {
+        take();
+        self.stands_at(what, now_ms(), || less_than(ROOM))
+    }
+
+    fn stands_at(&mut self, what: &K, now: u64, little: impl FnOnce() -> bool) -> bool {
+        if self.what.as_ref() != Some(what) {
+            return false;
+        }
+        if self.pause.on(now) {
+            return true;
+        }
+        if little() {
+            // (Not asked in every frame.)
+            self.pause.until = now + FIRST;
+            return true;
+        }
+        false
+    }
+
+    /// `what` could not be made.
+    pub(crate) fn refused(&mut self, what: K) {
+        let short = take() || less_than(SHORT);
+        if let Some(ms) = self.refused_at(what, now_ms(), short) {
+            tracing::warn!(ms, "there was little memory for it: asked for again once there is some (JAXE_OOM_RETRY)");
+        }
+    }
+
+    fn refused_at(&mut self, what: K, now: u64, short: bool) -> Option<u64> {
+        if self.what.as_ref() != Some(&what) {
+            *self = Self { what: Some(what), ..Self::new() };
+        }
+        let code = if short { E_OUTOFMEMORY } else { HRESULT(-1) };
+        self.pause.refused(code, now)
+    }
+
+    /// It was made, or something else was.
+    pub(crate) fn made(&mut self) {
+        *self = Self::new();
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -521,6 +593,42 @@ mod tests {
         pause.made();
         assert_eq!(pause.refused(E_INVALIDARG, now), None);
         assert!(pause.on(now + (1 << 40)));
+    }
+
+    /// Every frame asks, at 60 a second, as frame generation does.
+    #[test]
+    fn a_feature_refused_on_a_full_card_is_made_once_there_is_room_and_any_other_is_not_asked_again() {
+        // Memory is short until `back`; the feature can be made from then on. When it was tried.
+        let tries = |short: bool, back: u64| {
+            let (mut refused, mut made, mut tries) = (Refused::new(), None, Vec::new());
+            for now in (0..300_000).step_by(16) {
+                if made.is_some() || refused.stands_at(&"4K", now, || short && now < back) {
+                    continue;
+                }
+                tries.push(now);
+                if short && now >= back {
+                    made = Some(now);
+                    refused.made();
+                } else {
+                    refused.refused_at("4K", now, short);
+                }
+            }
+            (tries, made)
+        };
+        let (at, made) = tries(true, 100_000);
+        let made = made.expect("off for the run");
+        assert!((100_000..=100_000 + FIRST + 16).contains(&made), "{made}");
+        assert_eq!(at, [0, made], "tried while there was nothing to make it of");
+        // With memory there it was refused for what it is.
+        assert_eq!(tries(false, 0), (vec![0], None));
+        // Another size is another question, and its refusal is its own.
+        let mut refused = Refused::new();
+        refused.refused_at("4K", 0, false);
+        assert!(refused.stands_at(&"4K", 1 << 40, || false));
+        assert!(!refused.stands_at(&"1080p", 0, || true));
+        assert_eq!(refused.refused_at("1080p", 0, true), Some(FIRST));
+        assert_eq!(refused.refused_at("1080p", FIRST, true), Some(2 * FIRST), "longer each time");
+        assert!(!refused.stands_at(&"4K", 1, || false));
     }
 
     #[test]
