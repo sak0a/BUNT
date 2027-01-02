@@ -3,6 +3,7 @@
 use std::io::{Write, stderr, stdout};
 use std::path::PathBuf;
 use std::sync::Arc;
+use std::time::Duration;
 
 use crate::cli::{Line, PortableSave};
 use crate::ctx::{Ctx, NoWindow};
@@ -12,12 +13,22 @@ use crate::schema::schema;
 use crate::text;
 use crate::text::Text;
 use crate::ui::{Done, Kind, Pick, Question, Stop, Ui};
-use crate::{addons, saves, tune, updates};
+use crate::{addons, process, saves, tune, updates};
 
 use super::{How, start};
 
-/// Does what the command line asks for and returns the exit code of `jaxe.ps1`.
+/// How long the game that asked for a restart may take to end. After that the start itself says that it still runs.
+const ENDS_WITHIN: Duration = Duration::from_secs(300);
+/// From the end of the game that asked for a restart to the next start.
+const FREE_AFTER: Duration = Duration::from_secs(1);
+
+/// Does what the command line asks for and returns the exit code.
 pub fn run(line: &Line) -> u8 {
+    if line.after_process != 0 {
+        // The game first writes its pipelines to the drive. Its files are free a little after its end.
+        process::wait_gone(&[line.after_process], ENDS_WITHIN);
+        std::thread::sleep(FREE_AFTER);
+    }
     let ui = Direct::new();
     end(&ui, work(&ui, line))
 }

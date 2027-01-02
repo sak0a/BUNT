@@ -16,14 +16,13 @@ pub struct Options {
     pub mesh_guard_test: bool,
     /// `-MeshLaneTest`.
     pub mesh_lane_test: bool,
-    /// `-DefaultTheme`: starts without the player's own theme, for one that makes the window unusable. Not in `jaxe.ps1`,
-    /// which has no such themes.
+    /// `-DefaultTheme`: starts without the player's own theme, for one that makes the window unusable.
     pub default_theme: bool,
     /// There is no window: `-NoGui`, and `-Tune`, which never had one.
     pub no_gui: bool,
 }
 
-/// `param()` of `jaxe.ps1`.
+/// `param()` of the PowerShell launcher.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Line {
     pub options: Options,
@@ -34,6 +33,8 @@ pub struct Line {
     pub save_identity: String,
     pub portable_save: Option<PortableSave>,
     pub preview_launch: bool,
+    /// `-AfterProcess`: waits for this process to end first. The game starts the launcher with it for F10's restart.
+    pub after_process: u32,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -47,11 +48,12 @@ enum Kind {
     Switch,
     Number,
     Text,
+    /// A process, which has no place of its own.
+    Process,
 }
 
-/// The names, in the order of `param()`, and then the one `jaxe.ps1` does not have. The ones that are no switch also have
-/// a place in it.
-const PARAMETERS: [(&str, Kind); 11] = [
+/// The names. Those with a number or a text also have a place, in this order.
+const PARAMETERS: [(&str, Kind); 12] = [
     ("NoGui", Kind::Switch),
     ("Tune", Kind::Number),
     ("Benchmark", Kind::Switch),
@@ -63,6 +65,7 @@ const PARAMETERS: [(&str, Kind); 11] = [
     ("PortableSave", Kind::Text),
     ("PreviewLaunch", Kind::Switch),
     ("DefaultTheme", Kind::Switch),
+    ("AfterProcess", Kind::Process),
 ];
 
 /// `-Mcp <level>`, a parameter that only this launcher has: it serves coding assistants (`mcp/serve.rs`). It has no place
@@ -107,9 +110,9 @@ impl Line {
             };
             line.set(name, kind, value.as_deref())?;
         }
-        let mut free = PARAMETERS
-            .iter()
-            .filter(|(name, kind)| *kind != Kind::Switch && !set.contains(name));
+        let mut free = PARAMETERS.iter().filter(|(name, kind)| {
+            matches!(kind, Kind::Number | Kind::Text) && !set.contains(name)
+        });
         for value in &places {
             let (name, kind) = free.next().ok_or_else(|| text!("start.cli.place"))?;
             line.set(name, *kind, Some(value))?;
@@ -126,7 +129,7 @@ impl Line {
     fn set(&mut self, name: &str, kind: Kind, value: Option<&str>) -> Result<(), Text> {
         let Some(value) = value else {
             let kind = match kind {
-                Kind::Number => "System.Int32",
+                Kind::Number | Kind::Process => "System.Int32",
                 _ => "System.String",
             };
             return Err(text!("start.cli.missing", &name, &kind));
@@ -134,6 +137,10 @@ impl Line {
         match name {
             "Tune" => {
                 self.tune = number(value).ok_or_else(|| text!("start.cli.number", &name))?;
+            }
+            "AfterProcess" => {
+                let process = number(value).and_then(|id| u32::try_from(id).ok());
+                self.after_process = process.ok_or_else(|| text!("start.cli.number", &name))?;
             }
             "SaveIdentity" => value.clone_into(&mut self.save_identity),
             "PortableSave" => {
@@ -286,6 +293,14 @@ mod tests {
             "-DefaultTheme -NoGui",
         ] {
             assert!(parse(line).unwrap().options.default_theme, "{line}");
+        }
+        // The game's own line for F10's restart. The process takes no place from the others.
+        let again = parse("-NoGui -AfterProcess 4711 -SaveIdentity abc").unwrap();
+        assert_eq!((again.after_process, again.tune), (4711, 0));
+        assert!(again.is_windowless() && again.save_identity == "abc");
+        assert_eq!(parse("-AfterProcess 7 60").unwrap().tune, 60);
+        for line in ["-AfterProcess", "-AfterProcess x", "-AfterProcess -3"] {
+            assert!(parse(line).is_err(), "{line}");
         }
         // By their place: the first that has no value yet.
         let places = parse("abc -NoGui -Tune 0 Export").unwrap();

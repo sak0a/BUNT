@@ -2869,33 +2869,7 @@ fn restart_through_launcher(identity: Option<&str>, portable: Option<usize>) -> 
                 .map(std::path::Path::to_path_buf)
         })
         .ok_or("not started by the launcher (no launcher directory)")?;
-    let script = root.join("jaxe.ps1");
-    if !script.is_file() {
-        return Err(format!("{} is not there", script.display()));
-    }
-    let quoted = script.display().to_string().replace('\'', "''");
-    // Only the validated opaque ID crosses the command line. The save
-    // provider is opened by a new process after the old one has exited.
-    let option = match portable {
-        Some(1) => " -PortableSave Export".to_owned(),
-        Some(2) => " -PortableSave Restore".to_owned(),
-        _ => identity.map_or_else(String::new, |id| format!(" -SaveIdentity '{id}'")),
-    };
-    let command = format!(
-        "Wait-Process -Id {} -ErrorAction SilentlyContinue; Start-Sleep -Seconds 1; & '{quoted}' -NoGui{option}",
-        std::process::id()
-    );
-    let mut start = std::process::Command::new("powershell.exe");
-    start.args([
-        "-NoProfile",
-        "-ExecutionPolicy",
-        "Bypass",
-        "-WindowStyle",
-        "Hidden",
-        "-Command",
-        &command,
-    ]);
-    start.current_dir(root);
+    let mut start = restart_command(&root, std::process::id(), identity, portable)?;
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;
@@ -2903,8 +2877,60 @@ fn restart_through_launcher(identity: Option<&str>, portable: Option<usize>) -> 
         start.creation_flags(0x0800_0000 | 0x0000_0200);
     }
     start.spawn().map(|_| ()).map_err(|e| e.to_string())?;
-    tracing::info!(script = %script.display(), "menu: restart asked; the launcher starts the game again once this process is gone");
+    tracing::info!(launcher = %root.join(LAUNCHER).display(), "menu: restart asked; the launcher starts the game again once this process is gone");
     Ok(())
+}
+
+/// The launcher in the folder that `JAXE_LAUNCHER_DIR` names.
+const LAUNCHER: &str = "BUNT.exe";
+
+/// The launcher without its window, which waits for this process to end and then starts the game.
+fn restart_command(
+    root: &std::path::Path,
+    process: u32,
+    identity: Option<&str>,
+    portable: Option<usize>,
+) -> Result<std::process::Command, String> {
+    let launcher = root.join(LAUNCHER);
+    if !launcher.is_file() {
+        return Err(format!("{} is not there", launcher.display()));
+    }
+    let mut start = std::process::Command::new(launcher);
+    start.args(["-NoGui", "-AfterProcess", &process.to_string()]);
+    // Only the validated opaque ID crosses the command line. The save
+    // provider is opened by a new process after the old one has exited.
+    match (portable, identity) {
+        (Some(1), _) => start.args(["-PortableSave", "Export"]),
+        (Some(2), _) => start.args(["-PortableSave", "Restore"]),
+        (_, Some(id)) => start.args(["-SaveIdentity", id]),
+        _ => &mut start,
+    };
+    start.current_dir(root);
+    Ok(start)
+}
+
+#[test]
+fn a_restart_opens_the_launcher_of_the_install_and_waits_for_this_process() {
+    let root = std::env::temp_dir().join(format!("jaxe-restart-{}", std::process::id()));
+    std::fs::create_dir_all(&root).unwrap();
+    let missing = restart_command(&root, 7, None, None).unwrap_err();
+    assert!(missing.ends_with("BUNT.exe is not there"), "{missing}");
+    std::fs::write(root.join("BUNT.exe"), "").unwrap();
+    let id = "0123456789abcdef0123456789abcdef";
+    for (identity, portable, more) in [
+        (None, None, &[][..]),
+        (Some(id), None, &["-SaveIdentity", id][..]),
+        (None, Some(1), &["-PortableSave", "Export"][..]),
+        (None, Some(2), &["-PortableSave", "Restore"][..]),
+    ] {
+        let start = restart_command(&root, 7, identity, portable).unwrap();
+        let given: Vec<_> = start.get_args().map(|a| a.to_str().unwrap()).collect();
+        assert_eq!(given[..3], ["-NoGui", "-AfterProcess", "7"]);
+        assert_eq!(&given[3..], more);
+        assert_eq!(start.get_program(), root.join("BUNT.exe"));
+        assert_eq!(start.get_current_dir(), Some(root.as_path()));
+    }
+    std::fs::remove_dir_all(root).unwrap();
 }
 
 /// F10 > Pad: waiting for a button on the pad for [`PadBind::target`].

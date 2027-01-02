@@ -153,6 +153,7 @@ does not know is an error.
 | `-Classic` | Comes with the switch: opens the PowerShell window although this launcher is there, see [Moving over](#moving-over) | – | – | Stays with the script |
 | `JAXE_LAUNCHER_READY` | Event set for the updater once the window is up | 19 | – | **Done** in `updates/ready.rs` |
 | `JAXE_REPORT_URL` | Another address for reports | 270 | – | **Done** |
+| `-AfterProcess <id>` | With `-NoGui`: waits for that program to end first. The engine starts F10's restart with it | – | – | New |
 | `-DefaultTheme` | Turns off the theme of your own that is on, and keeps its file. For a theme that hides the window | – | – | New, in `themes/` |
 | `-Mcp Layout` | Separate layout catalog and reviewable Play drafts | – | – | New, in `layout_bridge.rs` |
 | `-Mcp Read\|Settings\|Play` | Serves coding assistants over standard input and output, see [MCP.md](MCP.md) | – | – | New, in `mcp/` |
