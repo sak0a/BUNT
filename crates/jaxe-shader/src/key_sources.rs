@@ -122,7 +122,124 @@ const WORK_FILES: &[&str] = &[
     "structure.rs",
 ];
 
+/// Lines of a translator file that change the translations of programs [`crate::emit::rules_for`]
+/// keys apart, and no other. The key takes the file as it was without them, so that the
+/// translations of all others are not made again for them.
+/// Whatever else changes in the file, or in these lines, is in the key as ever.
+struct Dormant {
+    path: &'static str,
+    now: &'static str,
+    before: &'static str,
+}
+
+/// `emit/by_hash/light_words.rs`, which is in the key of the one program it is for.
+const DORMANT: &[Dormant] = &[
+    Dormant {
+        path: "emit/lower.rs",
+        now: "    /// The number of a cell's highest light, and what it is held to (`by_hash/light_words.rs`).
+    last_light: Option<(Value, u32)>,
+",
+        before: "",
+    },
+    Dormant {
+        path: "emit/lower.rs",
+        now: "            last_light: super::by_hash::light_words::last_light(p),
+",
+        before: "",
+    },
+    Dormant {
+        path: "emit/lower.rs",
+        now: "    /// Holds the number of a cell's highest light to the last one (`by_hash/light_words.rs`) where
+    /// instruction `i` of block `b`, lowered just now, made it.
+    fn hold_last_light(&mut self, b: usize, i: usize) {
+        let Some((light, last)) = self.last_light else { return };
+        if self.x.p.blocks[b].insts[i].writes.iter().all(|w| w.1 != light) {
+            return;
+        }
+        if let Some(&Val::I32(x)) = self.vals.get(&light) {
+            let last = self.s.m.i32(last);
+            let past = self.s.m.cmp(self.cur, pred::IULT, last, x);
+            let held = self.s.m.select(self.cur, past, last, x);
+            self.vals.insert(light, Val::I32(held));
+            #[cfg(test)]
+            super::by_hash::light_words_tests::HELD.set(super::by_hash::light_words_tests::HELD.get() + 1);
+        }
+    }
+
+",
+        before: "",
+    },
+    Dormant {
+        path: "emit/lower.rs",
+        now: "                self.hold_last_light(b, i);
+",
+        before: "",
+    },
+    Dormant {
+        path: "emit/lower.rs",
+        now: "                        self.hold_last_light(b, j);
+",
+        before: "",
+    },
+    Dormant {
+        path: "emit/by_hash.rs",
+        now: "pub(super) mod light_words;
+#[cfg(test)]
+pub(super) mod light_words_tests;
+",
+        before: "",
+    },
+    Dormant {
+        path: "emit/by_hash.rs",
+        now: "    any |= light_words::feed(h, &mut f);
+",
+        before: "",
+    },
+    Dormant {
+        path: "emit/by_hash.rs",
+        now: "[crate::key_sources::awake(\"emit/lower.rs\", include_str!(\"lower.rs\")), ",
+        before: "[include_str!(\"lower.rs\"), ",
+    },
+    Dormant {
+        path: "lib.rs",
+        now: "        \"JAXE_TEST_SHADER_CACHE\",
+",
+        before: "",
+    },
+    // (The call that takes these lines out, for the emulated cards.)
+    Dormant {
+        path: "lib.rs",
+        now: ".map(|&(path, text)| key_sources::awake(path, text))",
+        before: ".map(|&(_, text)| text)",
+    },
+];
+
+/// The text of the file at `path` without its [`Dormant`] lines: `text` itself where it has none.
+pub(crate) fn awake(path: &str, text: &'static str) -> &'static str {
+    static TEXTS: std::sync::OnceLock<Vec<(&'static str, String)>> = std::sync::OnceLock::new();
+    let texts = TEXTS.get_or_init(|| {
+        let mut texts: Vec<(&'static str, String)> = Vec::new();
+        for d in DORMANT {
+            if !texts.iter().any(|(path, _)| *path == d.path)
+                && let Some(&(path, text)) = crate::OWN_SOURCES.iter().find(|(p, _)| *p == d.path)
+            {
+                texts.push((path, text.to_owned()));
+            }
+            if let Some((_, text)) = texts.iter_mut().find(|(path, _)| *path == d.path) {
+                *text = text.replacen(d.now, d.before, 1);
+            }
+        }
+        texts
+    });
+    let own = crate::OWN_SOURCES.iter().any(|&(p, t)| p == path && t == text);
+    match texts.iter().find(|(p, _)| own && *p == path) {
+        Some((_, without)) => without,
+        None => text,
+    }
+}
+
 pub(crate) fn for_shader_work(path: &str, text: &'static str, work: bool) -> &'static str {
+    let text = awake(path, text);
     if work && WORK_FILES.contains(&path) {
         text
     } else {
@@ -158,6 +275,7 @@ mod tests {
                 .find(|(path, _)| *path == k.path)
                 .map(|&(_, text)| text);
             let text = text.unwrap_or_else(|| panic!("{}: not among the key's sources", k.path));
+            let text = awake(k.path, text);
             assert_eq!(
                 fnv(text),
                 k.ours,
@@ -195,10 +313,34 @@ mod tests {
     fn compatibility_mode_selection_always_keys_current_sources() {
         for path in ["lib.rs", "emit/mod.rs"] {
             let &(_, text) = crate::OWN_SOURCES.iter().find(|&&(p, _)| p == path).unwrap();
+            let text = awake(path, text);
             for work in [false, true] {
                 assert!(std::ptr::eq(for_shader_work(path, text, work), text));
             }
         }
+    }
+
+    /// Every dormant line stands once in its file and is gone from what the key takes, and nothing
+    /// else is. A line edited, or left here after it went from its file, fails.
+    #[test]
+    fn dormant_lines_are_out_of_the_key_and_nothing_else_is() {
+        for (path, text) in crate::OWN_SOURCES {
+            let lines: Vec<_> = DORMANT.iter().filter(|d| d.path == *path).collect();
+            let taken = awake(path, text);
+            if lines.is_empty() {
+                assert!(std::ptr::eq(taken, *text), "{path}");
+                continue;
+            }
+            for d in &lines {
+                assert_eq!(text.matches(d.now).count(), 1, "{path}: {:?}", d.now);
+                assert!(!taken.contains(d.now), "{path}: {:?}", d.now);
+            }
+            let cut: usize = lines.iter().map(|d| d.now.len() - d.before.len()).sum();
+            assert_eq!(taken.len() + cut, text.len(), "{path}");
+            assert!(!taken.contains("light_words") && !taken.contains("last_light"), "{path}");
+        }
+        assert!(DORMANT.iter().all(|d| crate::OWN_SOURCES.iter().any(|(p, _)| *p == d.path)));
+        assert_eq!(awake("emit/lower.rs", "a later edit"), "a later edit");
     }
 
     /// A file that is not its entry's version keys by its own text.
@@ -222,7 +364,7 @@ mod tests {
 
         for path in ["emit/host.rs", "structure.rs"] {
             let idx = crate::OWN_SOURCES.iter().position(|(p, _)| *p == path).unwrap();
-            let raw = crate::OWN_SOURCES[idx].1;
+            let raw = awake(path, crate::OWN_SOURCES[idx].1);
             let k = KEPT.iter().find(|k| k.path == path).unwrap();
             assert_eq!(native[idx], k.upstream, "native must keep pre-Polaris alias for {path}");
             assert_eq!(polaris[idx], raw, "polaris must hash current source for {path}");
@@ -230,7 +372,7 @@ mod tests {
 
         for path in ["emit/lower.rs", "lib.rs"] {
             let idx = crate::OWN_SOURCES.iter().position(|(p, _)| *p == path).unwrap();
-            let raw = crate::OWN_SOURCES[idx].1;
+            let raw = awake(path, crate::OWN_SOURCES[idx].1);
             assert!(KEPT.iter().all(|k| k.path != path), "{path} must not remain in KEPT");
             assert_eq!(native[idx], raw, "native must key updated {path}");
             assert_eq!(polaris[idx], raw, "polaris must key updated {path}");

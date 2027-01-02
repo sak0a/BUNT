@@ -163,6 +163,7 @@ pub(in crate::emit) fn run_with(dxil: &[u8], input: [u32; 4], texture: Option<Te
                 (0, Int(a), Int(b)) => Int(a.wrapping_add(b)),
                 (2, Int(a), Int(b)) => Int(a.wrapping_mul(b)),
                 (7, Int(a), Int(b)) => Int(a << b),
+                (8, Int(a), Int(b)) => Int(a >> b),
                 (10, Int(a), Int(b)) => Int(a & b),
                 (11, Int(a), Int(b)) => Int(a | b),
                 (12, Int(a), Int(b)) => Int(a ^ b),
@@ -187,6 +188,7 @@ pub(in crate::emit) fn run_with(dxil: &[u8], input: [u32; 4], texture: Option<Te
                 (40, Int(a), Int(b)) => Int(u32::from((a as i32) < b as i32)),
                 (3, Float(a), Float(b)) => Int(u32::from(a >= b)), // fcmp oge
                 (5, Float(a), Float(b)) => Int(u32::from(a <= b)), // fcmp ole
+                (34, Int(a), Int(b)) => Int(u32::from(a > b)),     // icmp ugt
                 (35, Int(a), Int(b)) => Int(u32::from(a >= b)),    // icmp uge
                 (36, Int(a), Int(b)) => Int(u32::from(a < b)),     // icmp ult
                 _ => Unknown,
