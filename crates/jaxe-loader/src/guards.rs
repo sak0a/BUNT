@@ -252,6 +252,11 @@ const TRIALS: &[Guard] = &[
         does: "a mission's script lets go of an object that was never made (all: a script's read through nothing gives 0)",
         install: script_reads::install,
     },
+    Guard {
+        switch: pools::room::SWITCH,
+        does: "three of the title's pools have more places",
+        install: pools::room::install,
+    },
 ];
 
 /// Whether a guard's switch asks for the title's own code.
