@@ -9,8 +9,8 @@ const ok = [text("app.ok")];
 /** A PC that reaches 60 fps with the second of the reductions, and no other frame rate above it. */
 const runs = [
   { name: text("tune.step.profile"), fps: "48.2", sets: {} },
-  { name: text("tune.step.less"), fps: "57.35", sets: { D_lod_scale: "0.75", D_grass_lod: "0.5" } },
-  { name: text("tune.step.lesser"), fps: "61.4", sets: { D_lod_scale: "0.75", D_grass_lod: "0.25", D_small_cull_threshold: "2" } },
+  { name: text("tune.step.less"), fps: "57.35", sets: { D_lod_scale: "0.75" } },
+  { name: text("tune.step.lesser"), fps: "61.4", sets: { D_lod_scale: "0.75", D_small_cull_threshold: "2" } },
 ];
 
 function sample(id: string) {

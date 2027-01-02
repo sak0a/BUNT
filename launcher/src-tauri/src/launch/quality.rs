@@ -227,8 +227,8 @@ mod tests {
             ("1.5", "high")
         );
         assert_eq!(
-            (value("grass_lod"), value("particle_quality")),
-            ("0.25", "low")
+            (value("small_cull_threshold"), value("particle_quality")),
+            ("4", "low")
         );
     }
 

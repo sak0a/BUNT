@@ -224,6 +224,9 @@ fn hidden_values(key: &str) -> &'static [&'static str] {
         "GraphicsDriver" => &["DX12 (Default)", "RADV (Experimental)"],
         "FlickerProtection" => &["Auto", "Off", "Aggressive"],
         "AmdNrRayRegen" => &["Off", "FSR-RR (Native)"],
+        // Saved before their rows went out. They still reach the game's file.
+        "D_grass_lod" => &["0.25", "1.5"],
+        "D_volumetrics_quality" => &["low", "high"],
         "AmdNrOtterRR" | "AmdNrQuickRr" | "AmdNrQuickPt" => &["On", "Off"],
         "AmdNrRrPreRdna4" | "AmdNrRrPathTraced" | "AmdNrRrSkinSmooth" | "AmdNrRrStability" => {
             &["Auto", "On", "Off"]

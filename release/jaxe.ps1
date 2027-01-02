@@ -848,9 +848,12 @@ $QualityHeld = @(
     'Anisotropy'                # looked the same, 2.4 of 54 FPS less
     'D_rt_directional_shadows'  # the shadow in hair is missing against a low sun, 2.2 FPS less and 480 MiB more
 )
-# Rows the title never reads, once a PC has shown it. A line in here takes a row out of the levels, the count and both
-# launchers. Under suspicion: 'D_grass_lod' and 'D_volumetrics_quality' (another port says nothing reads the two fields).
+# Rows that do nothing: a PC compared their ends over several starts on an RX 9070 XT. Neither changed the picture, the
+# times of the programs or the count of draws, and another port says that nothing in the title reads the two fields. A
+# line in here takes a row out of the levels, the count and both launchers. What a player saved for it stays in jaxe.ini.
 $UnreadRows = @(
+    'D_grass_lod'
+    'D_volumetrics_quality'
 )
 foreach ($row in $UnreadRows) { $QualityRows.Remove($row) }
 # What the level picks for a row. Nothing on Auto, where the profile does.
@@ -946,9 +949,9 @@ function Reset-AutoSettings($s) {
 # Both profiles already request medium shadows and reflections.
 $TuneSteps = @(
     @{ N = "the profile's detail" },
-    @{ N = 'draw distance 0.75, grass 0.5'; D_lod_scale = '0.75'; D_grass_lod = '0.5' },
-    @{ N = 'draw distance 0.75, grass 0.25, small objects 2'; D_lod_scale = '0.75'; D_grass_lod = '0.25'; D_small_cull_threshold = '2' },
-    @{ N = 'draw distance 0.5, grass 0.25, small objects 4'; D_lod_scale = '0.5'; D_grass_lod = '0.25'; D_small_cull_threshold = '4' }
+    @{ N = 'draw distance 0.75'; D_lod_scale = '0.75' },
+    @{ N = 'draw distance 0.75, small objects 2'; D_lod_scale = '0.75'; D_small_cull_threshold = '2' },
+    @{ N = 'draw distance 0.5, small objects 4'; D_lod_scale = '0.5'; D_small_cull_threshold = '4' }
 )
 
 function Measure-RunFps($err, [switch]$Started) {

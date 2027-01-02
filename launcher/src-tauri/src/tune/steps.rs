@@ -97,25 +97,14 @@ impl Steps {
             });
         }
         plans.extend([
-            Plan::detail(
-                text!("tune.step.less"),
-                &[("D_lod_scale", "0.75"), ("D_grass_lod", "0.5")],
-            ),
+            Plan::detail(text!("tune.step.less"), &[("D_lod_scale", "0.75")]),
             Plan::detail(
                 text!("tune.step.lesser"),
-                &[
-                    ("D_lod_scale", "0.75"),
-                    ("D_grass_lod", "0.25"),
-                    ("D_small_cull_threshold", "2"),
-                ],
+                &[("D_lod_scale", "0.75"), ("D_small_cull_threshold", "2")],
             ),
             Plan::detail(
                 text!("tune.step.least"),
-                &[
-                    ("D_lod_scale", "0.5"),
-                    ("D_grass_lod", "0.25"),
-                    ("D_small_cull_threshold", "4"),
-                ],
+                &[("D_lod_scale", "0.5"), ("D_small_cull_threshold", "4")],
             ),
         ]);
         Self {

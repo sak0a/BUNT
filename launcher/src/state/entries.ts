@@ -147,7 +147,6 @@ export const otherNames: Record<string, string> = {
   D_global_illumination_quality: "gi",
   D_rt_directional_shadows: "rt, ray tracing, raytracing, ray traced, dxr",
   D_rt_dynamic_shadows: "rt, ray tracing, raytracing, ray traced, dxr",
-  D_volumetrics_quality: "volumetric fog, volumetric clouds",
   DepthOfField: "dof, bokeh",
   D_upscaler_sharpening: "sharpness, sharpen",
   D_exposure: "brightness, gamma",
