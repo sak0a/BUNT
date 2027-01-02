@@ -345,6 +345,7 @@ pub(super) fn step(l: &HostList, cmd: &ID3D12GraphicsCommandList4) {
         // SAFETY: the completed immutable build supplied this size. The
         // list retains both non-overlapping ranges throughout every replay.
         unsafe {
+            crate::cardmarks::pass(l, "layer: RT structure made compact");
             cmd.CopyRaytracingAccelerationStructure(
                 new.gpu,
                 old.gpu,

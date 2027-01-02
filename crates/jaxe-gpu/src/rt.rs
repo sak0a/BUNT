@@ -3843,6 +3843,7 @@ pub(crate) fn copied(list: usize, dest: u64, source: u64, mode: u32) {
         // SAFETY: an open list; both structures live while the list holds them.
         unsafe {
             l4.ResourceBarrier(&[uav_barrier()]);
+            crate::cardmarks::pass(l, "layer: RT structure copy");
             l4.CopyRaytracingAccelerationStructure(gpu, from_gpu, how);
         }
         if let (Some(f), Some(r)) = (&from_range, &range) {
@@ -5291,6 +5292,7 @@ fn record_jobs(ready: &Ready, l: &HostList, mut jobs: Vec<Job>, rehydrate: bool)
                         .SetComputeRoot32BitConstants(0, 4, constants.as_ptr().cast(), 0);
                     l.list.SetComputeRootShaderResourceView(1, source);
                     l.list.SetComputeRootUnorderedAccessView(2, base + at);
+                    crate::cardmarks::pass(l, "layer: RT index unpack");
                     l.list
                         .Dispatch(triangles.div_ceil(2).div_ceil(64).max(1), 1, 1);
                     job.geometries[g].Anonymous.Triangles.IndexBuffer = base + at;

@@ -1207,6 +1207,7 @@ fn clamp_into_at(
 
 fn ordered_clamp(list: &HostList, dst: &ID3D12Resource, record: impl FnOnce() -> bool) -> bool {
     crate::cardzones::arguments(list);
+    crate::cardmarks::pass(list, "layer: looks at indirect arguments");
     let recorded = with_clamp_access(|who| list.legacy_buffer_use(dst, who), record);
     if recorded {
         list.note_gpu_work();
