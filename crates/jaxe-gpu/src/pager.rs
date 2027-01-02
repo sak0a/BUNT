@@ -401,16 +401,18 @@ fn lower_budget() {
     );
 }
 
-/// `JAXE_STREAM_KEEP_TOTAL=1`: the title's total pool budget is never set under its own; only the category
+/// `JAXE_STREAM_KEEP_TOTAL`: the title's total pool budget is never set under its own; only the category
 /// budgets are lowered (and moved by `JAXE_STREAM_AUTO`). The total pool also admits loads that category fitting
 /// cannot discard (what the phone's screen and a map need to finish opening): lowered, near the card's target
 /// those were refused and the phone's screen stayed black until the world gave pages back (issue #94). From
-/// victory-bogdy V2.4 `pager.rs` (GPL-3.0-or-later). The AMD launcher enables it for automatic streaming.
+/// victory-bogdy V2.4 `pager.rs` (GPL-3.0-or-later). On for automatic streaming on every card, as in Tequila and
+/// VODKA Continued: the pool is memory of the PC, and the title asks for the phone alike whoever made the card.
+/// `0` lowers the total as well. A pool size asked for by hand is one for the total too.
 fn keep_total() -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     *ON.get_or_init(|| {
         let on = std::env::var("JAXE_STREAM_KEEP_TOTAL").map_or_else(
-            |_| crate::legacy_gpu::stream() && auto::on(),
+            |_| auto::on(),
             |v| matches!(v.trim(), "1" | "on" | "true"),
         );
         if on {
@@ -426,8 +428,8 @@ fn kept_total(v: u64, own: u64) -> u64 {
 }
 
 #[test]
-fn kept_total_without_switch_is_unchanged() {
-    // The switch is read from the environment once; unset in tests.
+fn kept_total_without_automatic_streaming_is_unchanged() {
+    // The switch is read from the environment once; unset in tests, and no card is known there.
     assert_eq!(kept_total(3600 << 20, 6236 << 20), 3600 << 20);
 }
 
@@ -2484,6 +2486,32 @@ mod tests {
         assert_eq!(LOWERED.load(Relaxed), own);
         assert_eq!(T_BUDGET.load(Relaxed), own);
         assert_eq!(T_CATEGORIES[0].load(Relaxed), 1029 * MIB);
+    }
+
+    /// A card of 12 GB of any maker, its pool full to the lowered size with what the world needs, and the phone
+    /// is opened: nothing is given back for it, and it is no pause in which more is lent.
+    #[test]
+    fn the_phone_opens_with_the_world_at_its_lowered_size() {
+        let (own, lowered) = (6236 * MIB, 3600 * MIB);
+        for (switch, asked_mb, opens) in [(None, "0", true), (Some("0"), "0", false), (None, "3600", false)] {
+            let mut set = vec![("STREAM_TEST_ASKED", asked_mb), ("STREAM_TEST", if opens { "opens" } else { "not" })];
+            set.extend(switch.map(|v| ("JAXE_STREAM_KEEP_TOTAL", v)));
+            if crate::host::test_card::apart_with(&set) {
+                continue;
+            }
+            let told = |name| std::env::var(name).unwrap();
+            let _serial = title_of_statics(lowered - MIB, own);
+            T_CATEGORIES[0].store(1855 * MIB, Relaxed);
+            crate::cardmem::auto::init(12 << 30, true);
+            ASKED.store(told("STREAM_TEST_ASKED").parse::<u64>().unwrap() << 20, Relaxed);
+            lower_budget();
+            assert_eq!(LOWERED.load(Relaxed), lowered);
+            assert_eq!(T_CATEGORIES[0].load(Relaxed), scaled(1855 * MIB, lowered, own), "the world's share");
+            let opens = told("STREAM_TEST") == "opens";
+            assert_eq!(T_BUDGET.load(Relaxed), if opens { own } else { lowered });
+            assert_eq!(Locked::take().lend(40 * MIB), opens);
+            return;
+        }
     }
 
     #[test]
