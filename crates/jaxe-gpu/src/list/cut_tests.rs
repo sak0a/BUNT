@@ -102,6 +102,40 @@ impl Title {
 
 const ALL: Frame = (3, 2);
 
+/// A list goes to the card in pieces, and the last of them reads a buffer of the title's frame heaps. The buffer comes
+/// back in the next turn, as the card has done the pieces before. The turn waits until it has done that one too.
+#[test]
+fn a_frame_heap_that_comes_back_waits_for_the_last_piece_of_a_list() {
+    if test_card::apart_with(&with("1")) {
+        return;
+    }
+    const BUFFERS: [(usize, usize); 1] = [(1, AT)];
+    let title = Title::new();
+    // (Without a host no turn counts.)
+    stand_in::install_once();
+    crate::heapfeed::turned(&BUFFERS);
+    let list = a_list_of_stand_ins_for(0);
+    for value in [title.each, title.once] {
+        worked(host_list(list).unwrap());
+        write64(list, value.as_ptr() as u64, 1, 0, 0);
+    }
+    let last = host_list(list).unwrap();
+    last.hold_copy(&title.buffer);
+    worked(last);
+    let before = stand_in::calls(GRAPHICS).len();
+    close(list);
+    give_for_test(GRAPHICS, list);
+    assert!(stand_in::calls(GRAPHICS).len() > before + 1, "the list went out whole");
+
+    let sent = stand_in::signalled()[GRAPHICS];
+    let reached = || crate::host::host().unwrap().reached()[GRAPHICS];
+    stand_in::reach(GRAPHICS, sent - 1);
+    assert_eq!(reached(), sent - 1);
+    // (Who waits for a fence of the stand-ins has it reach what he waits for.)
+    crate::heapfeed::turned(&BUFFERS);
+    assert_eq!(reached(), sent, "the buffer is filled while the last piece still has to read it");
+}
+
 #[test]
 fn a_list_ends_only_at_the_write_the_other_queue_gains_by() {
     if test_card::apart_with(&with("1")) {
