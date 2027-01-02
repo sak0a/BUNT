@@ -22094,6 +22094,12 @@ impl Host {
                 *state = next;
             };
             drop(prepared);
+            if crate::ray_gate::showing() {
+                if state != D3D12_RESOURCE_STATE_RENDER_TARGET {
+                    to(&mut state, D3D12_RESOURCE_STATE_RENDER_TARGET);
+                }
+                crate::ray_gate::show(self, list, &back, format, width, height);
+            }
             let show_overlay = crate::overlay::shown();
             if show_overlay && state != D3D12_RESOURCE_STATE_COPY_DEST {
                 to(&mut state, D3D12_RESOURCE_STATE_COPY_DEST);

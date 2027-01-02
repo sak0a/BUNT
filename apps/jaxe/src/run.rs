@@ -352,6 +352,8 @@ pub fn run(
             "Ultra reflections: GI High, spatial filters, temporal resolves and glass sampling enabled"
         );
     }
+    let known = hash.as_str() == jaxe_game::native_render::BUILD;
+    jaxe_gpu::ray_gate::title(known.then_some(image.base() + jaxe_game::native_render::ARGUMENT_BASE));
     crate::hooks::first_person(&hash, image.base());
     crate::hooks::population(&hash, image.base());
     // SAFETY: the mapped image is still single-threaded. A failed write

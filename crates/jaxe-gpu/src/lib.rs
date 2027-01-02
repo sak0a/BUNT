@@ -189,6 +189,7 @@ mod residency;
 pub mod resource;
 pub mod root;
 pub mod rootsize;
+pub mod ray_gate;
 mod rt;
 mod rtfast;
 mod safecopy;
