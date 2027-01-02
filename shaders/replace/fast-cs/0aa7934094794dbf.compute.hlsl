@@ -5,6 +5,7 @@
 // typed UAV between rounds. Keep the first 4096 workspace words in group
 // memory so each round sees the values written by the preceding round.
 #include "view_heap_layout.hlsli"
+#include "memory_ends.hlsli"
 
 cbuffer UserData : register(b0) { uint4 user[2]; }
 ByteAddressBuffer tables : register(t252, space1);
@@ -40,6 +41,7 @@ float evaluate(uint opcode, float x, float y) {
 static const uint GroupSize = 1024;
 static const uint SharedWords = 4 * GroupSize;
 static const uint ValidWord = 1u << 16;
+static const uint MostValues = 4 * 4096 * GroupSize; // 4,096 passes of four values for each thread
 groupshared uint sharedWork[SharedWords];
 
 uint readWork(globallycoherent RWBuffer<uint> workspace, uint base, uint index) {
@@ -73,6 +75,9 @@ void main(uint3 group : SV_GroupID, uint thread : SV_GroupIndex) {
     RWBuffer<uint> program = ResourceDescriptorHeap[descriptor(6)];
 
     uint4 header = headers[entry.x * 2];
+    // What ends the loops comes from memory (memory_ends.hlsli).
+    header.w = own_count(header.w, 1);
+    header.xy = min(header.xy, MostValues);
     uint controls = (header.x + 3) / 4;
     uint constants = (header.y + 3) / 4;
     uint initialGroups = controls + constants;
@@ -106,7 +111,7 @@ void main(uint3 group : SV_GroupID, uint thread : SV_GroupIndex) {
     for (uint round = 0; round < header.w; ++round) {
         AllMemoryBarrierWithGroupSync();
         if (round >= streamRounds) continue;
-        uint operations = program[table + pc++];
+        uint operations = own_count(program[table + pc++], 1);
         for (uint i = 0; i < operations; ++i) {
             pc = (pc + 7) & ~7u;
             // Each expression begins with an 8-bit opcode, a 16-bit
