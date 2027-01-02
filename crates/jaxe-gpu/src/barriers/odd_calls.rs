@@ -10,7 +10,7 @@ const KINDS: [&str; 2] = [
     "an entry repeats or goes on from one that another changed in between (it was left out)",
     "a texture is stated in a layout that a later entry of a part changes (the part was taken for unchanged)",
 ];
-/// Since the last line: entries of each kind, chains joined that wait for more than they did, and calls read.
+/// Since the last line: entries of each kind, pairs of entries one of which goes on from the other and that go to the card as two, and calls read.
 static COUNTS: [AtomicU64; 4] = [const { AtomicU64::new(0) }; 4];
 
 /// Calls of each kind that are written down.
@@ -35,7 +35,7 @@ pub(super) fn look(read: &Read) {
     if !follows::on() {
         return;
     }
-    COUNTS[2].fetch_add(u64::from(read.joined), Relaxed);
+    COUNTS[2].fetch_add(u64::from(read.apart), Relaxed);
     COUNTS[3].fetch_add(1, Relaxed);
     for (kind, n) in [read.over_another as usize, stated_ahead(read)].into_iter().enumerate() {
         if n == 0 {
@@ -54,8 +54,14 @@ pub(super) fn look(read: &Read) {
 
 /// Once a second.
 pub(crate) fn second() {
-    let [over, stated, joined, calls] = std::array::from_fn(|i| COUNTS[i].swap(0, Relaxed));
+    let [over, stated, apart, calls] = std::array::from_fn(|i| COUNTS[i].swap(0, Relaxed));
     if calls != 0 {
-        tracing::info!(calls, over, stated, joined, "barriers: texture entries of the title's that were not taken in their order before, since the last line");
+        tracing::info!(
+            calls,
+            over,
+            stated,
+            apart,
+            "barriers: texture entries of the title's that were not taken in their order before, and pairs that go as two, since the last line"
+        );
     }
 }

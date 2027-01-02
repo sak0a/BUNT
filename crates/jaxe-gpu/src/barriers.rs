@@ -94,6 +94,8 @@ pub(crate) mod follows;
 pub(crate) mod odd_calls;
 pub(crate) mod legacy;
 mod native_ranges;
+#[cfg(any(debug_assertions, feature = "diagnostics", test))]
+mod rules;
 #[cfg(test)]
 pub(crate) mod stand_in;
 use crate::host::HostList;
@@ -238,7 +240,7 @@ const _: () = assert!(size_of::<Texture>() == size_of::<TextureRecord>());
 /// mip count, all of them for `u32::MAX`; or first mip, mips, first slice,
 /// slices, first plane, planes) and the flags (1: discard).
 #[repr(C)]
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Debug)]
 pub(crate) struct Texture {
     pub(crate) sync: [u32; 2],
     pub(crate) access: [u32; 2],
@@ -799,8 +801,8 @@ pub(crate) struct Read {
     /// Texture entries that stayed for one between them and the entry they repeat or go on from
     /// ([`Read::coalesce_textures`]).
     over_another: u32,
-    /// Chains of texture entries that wait for more, joined, than their first and last side say.
-    joined: u32,
+    /// Texture entries that go on from one before, and go as two: each waits for what the other does not.
+    apart: u32,
     /// Texture entries whose texture has no host texture (the host refused
     /// it): not passed.
     refused: u32,
@@ -874,7 +876,7 @@ fn read_groups(count: u32, groups: *const u8, read: &mut Read, buffers: Option<&
     read.copied.clear();
     read.refused = 0;
     read.over_another = 0;
-    read.joined = 0;
+    read.apart = 0;
     #[cfg(feature = "diagnostics")]
     {
         read.told.clear();
@@ -1303,12 +1305,17 @@ impl Read {
     ///   1. An exact duplicate (same texture, same subresource range, same
     ///      sync/access/layout pairs): the later entry is dropped.
     ///   2. A layout chain A->B then B->C on the same texture and range:
-    ///      collapsed to A->C with the first entry's AccessBefore and the
-    ///      last's AccessAfter. Within one Barrier call no title command
+    ///      collapsed to A->C with the first entry's side before and the
+    ///      last's side after. Within one Barrier call no title command
     ///      runs between the two entries, so B is never observed by a use.
-    ///      The syncs are joined, as the specification has it for such a
-    ///      pair ("behave as though all SyncBefore and SyncAfter bits are
-    ///      bitwise combined", "Sequential Barriers").
+    ///      Only where those two sides wait for all that the middle ones
+    ///      wait for too: the specification has such a pair "behave as
+    ///      though all SyncBefore and SyncAfter bits are bitwise combined"
+    ///      ("Sequential Barriers"). Any other pair goes as the two entries
+    ///      it is. Combined into one they gave a side stages its accesses
+    ///      have no part in. With that a list did not close on an RX 9070 XT
+    ///      (0x80070057, 3 of 3 starts), though the specification asks for no
+    ///      more than one fitting stage for each access.
     /// Neither over an entry between the two that overlaps their range: the
     /// entries of one texture take effect in their order, so that one may
     /// have changed the layout of a part, and a repeat is none any more.
@@ -1324,6 +1331,8 @@ impl Read {
             return;
         }
         let before = self.textures.len();
+        #[cfg(debug_assertions)]
+        let asked = self.textures.clone();
         let n = before;
         // Mark entries to drop; compact at the end so indices in `says` stay
         // aligned while we scan.
@@ -1376,11 +1385,13 @@ impl Read {
                     && prev.access == cur.access
                     && prev.layout == cur.layout
                     && prev.flags == cur.flags;
-                // (A side with no sync, or half a split one, cannot be joined with another.)
-                let chains = prev.layout[1] == cur.layout[0]
+                // (Half a split barrier goes with its other half alone.)
+                let follows = prev.layout[1] == cur.layout[0]
                     && prev.flags == 0
                     && cur.flags == 0
-                    && [prev, cur].iter().all(|t| t.sync.iter().all(|&s| s != SYNC_NONE && s & SYNC_SPLIT == 0));
+                    && [prev, cur].iter().all(|t| t.sync.iter().all(|&s| s & SYNC_SPLIT == 0));
+                let holds = |all: u32, part: u32| all & SYNC_ALL != 0 || all & part == part;
+                let chains = follows && holds(prev.sync[0], cur.sync[0]) && holds(cur.sync[1], prev.sync[1]);
                 let over = (repeats || chains)
                     && (j + 1..i).any(|k| {
                         let t = &self.textures[k];
@@ -1391,13 +1402,9 @@ impl Read {
                     drop[i] = true;
                     continue;
                 }
+                self.apart += u32::from(follows && !repeats && !chains);
                 if chains && !over {
-                    let both = |k: usize| {
-                        let all = prev.sync[k] | cur.sync[k];
-                        if all & SYNC_ALL != 0 { SYNC_ALL } else { all }
-                    };
-                    let sync = [both(0), both(1)];
-                    self.joined += u32::from(sync != [prev.sync[0], cur.sync[1]]);
+                    let sync = [prev.sync[0], cur.sync[1]];
                     let access = [prev.access[0], cur.access[1]];
                     let layout = [prev.layout[0], cur.layout[1]];
                     self.textures[j] = Texture {
@@ -1443,6 +1450,8 @@ impl Read {
         self.textures.truncate(out);
         self.says.truncate(out);
         self.has_twin.truncate(out);
+        #[cfg(debug_assertions)]
+        debug_assert!(rules::of_the_titles(&asked, &self.textures), "{asked:x?} became {:x?}", self.textures);
         let dropped = (before - out) as u64;
         if dropped > 0 {
             #[cfg(feature = "diagnostics")]
@@ -1950,6 +1959,8 @@ fn record(list7: &ID3D12GraphicsCommandList7, globals: &[Global], textures: &[Te
     if legacy::enabled() {
         return legacy::record(list7, globals, textures);
     }
+    #[cfg(any(debug_assertions, feature = "diagnostics"))]
+    rules::look(globals, textures);
     let mut groups = [
         D3D12_BARRIER_GROUP::default(),
         D3D12_BARRIER_GROUP::default(),
@@ -4593,22 +4604,34 @@ mod tests {
         assert_eq!((r.textures.len(), r.over_another), (2, 0));
     }
 
+    /// Two entries that go on from one another are one only where its sides wait for all that the two wait for. With the
+    /// stages of both put together in one, a list did not close on an RX 9070 XT.
     #[test]
     fn a_chain_of_texture_entries_waits_for_all_they_wait_for() {
         let layouts = [[LAYOUT_COMMON, LAYOUT_RENDER_TARGET], [LAYOUT_RENDER_TARGET, LAYOUT_SHADER_RESOURCE]];
         let chain = |a: [u32; 2], b: [u32; 2]| {
             let r = coalesced(&[(WHOLE, a, layouts[0]), (WHOLE, b, layouts[1])]);
-            let more = r.textures.len() == 1 && r.textures[0].sync != [a[0], b[1]];
-            assert_eq!(r.joined, u32::from(more), "what is counted");
+            assert_eq!(r.apart as usize, r.textures.len() - 1, "what is counted");
             r.textures.iter().map(|t| t.sync).collect::<Vec<_>>()
         };
         let (copy, draw, compute) = (SYNC_COPY, SYNC_RENDER_TARGET, SYNC_COMPUTE_SHADING);
-        assert_eq!(chain([copy, draw], [draw, compute]), [[copy | draw, draw | compute]]);
-        assert_eq!(chain([copy, SYNC_ALL], [SYNC_ALL, compute]), [[SYNC_ALL; 2]]);
+        for two in [
+            [[copy, draw], [draw, compute]],
+            [[copy, SYNC_ALL], [SYNC_ALL, compute]],
+            [[copy | draw, draw], [draw, compute]],
+            [[SYNC_NONE, draw], [draw, compute | draw]],
+            [[copy, draw], [draw, SYNC_NONE]],
+            // The pair of the title's that no start got past: a target read for a moment (0x1000: ALL_SHADING).
+            [[draw, 0x1000 | copy], [0x1000 | copy, draw]],
+        ] {
+            assert_eq!(chain(two[0], two[1]), two);
+        }
         assert_eq!(chain([copy; 2], [copy; 2]), [[copy; 2]]);
-        // No sync, and half a split one, stand alone.
-        assert_eq!(chain([copy, draw], [draw, SYNC_NONE]).len(), 2);
-        assert_eq!(chain([copy, SYNC_SPLIT], [SYNC_SPLIT, compute]).len(), 2);
+        assert_eq!(chain([copy | draw, draw], [draw, compute | draw]), [[copy | draw, compute | draw]]);
+        assert_eq!(chain([SYNC_ALL, draw], [draw, SYNC_ALL]), [[SYNC_ALL; 2]]);
+        // Half a split one goes with its other half alone.
+        let split = coalesced(&[(WHOLE, [copy, SYNC_SPLIT], layouts[0]), (WHOLE, [SYNC_SPLIT, compute], layouts[1])]);
+        assert_eq!(split.textures.len(), 2);
     }
 
     #[test]
