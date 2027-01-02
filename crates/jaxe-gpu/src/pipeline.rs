@@ -60,6 +60,8 @@ pub(crate) struct Shader {
     opposite_focus: bool,
     /// Depth and culling results feed the next indirect dispatch.
     pub(crate) cull: bool,
+    /// It writes which distant windows are drawn, and their draws' counts.
+    pub(crate) culls_windows: bool,
     pub(crate) reflection: Option<&'static str>,
     pub(crate) stage: &'static str,
     /// The first 8 bytes of its BLAKE3, as logged.
@@ -141,6 +143,7 @@ fn shader_hashed(stage: &'static str, bytes: &[u8], full: blake3::Hash) -> Arc<S
                 opposite_focus: false,
                 stage,
                 cull: crate::cullfirst::of_container(stage, bytes),
+                culls_windows: crate::cullfirst::culls_windows(stage, bytes),
                 reflection: if stage == "compute" && crate::lighting::watch_reflections() {
                     crate::lighting::reflection_role(&full.to_hex()[..16], bytes)
                 } else { None },
@@ -504,6 +507,7 @@ pub(crate) fn quad_mask_stage(first: &Shader) -> Option<Arc<Shader>> {
         // (not a program's hash: nothing is found by it)
         reflection: None,
         cull: first.cull,
+        culls_windows: false,
         hash: format!("{}-quad-mask", first.hash),
         container: Vec::new(),
         phone: None,

@@ -2759,6 +2759,7 @@ fn record_groups(
                     && !read.has_twin.contains(&true) && !legacy::enabled()
                     && native_ranges::compact(read, trials.textures);
                 record(&list.list7, &read.kept, if packed { &read.packed } else { &read.textures });
+                crate::draw::argument_order::barriers(list, &read.kept);
             }
             #[cfg(feature = "diagnostics")]
             recorded(list, stats::SITE_TITLE);
@@ -3204,6 +3205,7 @@ pub(crate) const fn window_order() -> Global {
 pub(crate) fn window_wait(list: &HostList) {
     list.note_gpu_work();
     record(&list.list7, &[window_order()], &[]);
+    crate::draw::argument_order::barriers(list, &[window_order()]);
     crate::work::WINDOWS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
 }
 
@@ -3225,6 +3227,7 @@ pub(crate) fn sync_wait(list: &HostList) {
     crate::passes::by(stats::SITE_SYNC);
     list.note_barriers(&[FULL], &[]);
     record(&list.list7, &[FULL], &[]);
+    crate::draw::argument_order::barriers(list, &[FULL]);
     #[cfg(feature = "diagnostics")]
     recorded(list, stats::SITE_SYNC);
 }
@@ -5337,6 +5340,7 @@ fn zero_textures(list: &HostList, read: &mut Read) {
             &read.textures
         };
         record(&list.list7, &read.kept, first);
+        crate::draw::argument_order::barriers(list, &read.kept);
         for &i in &scratch.cleared {
             let t = &read.textures[i];
             // SAFETY: the texture is borrowed from `read.copies`, live for the call.

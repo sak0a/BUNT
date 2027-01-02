@@ -4776,6 +4776,7 @@ pub(crate) struct HostList {
     pub(crate) stages: crate::barriers::Stages,
     pub(crate) cable_batch: crate::barriers::CableBatch,
     pub(crate) window_order: crate::draw::window_order::WindowOrder,
+    pub(crate) argument_order: crate::draw::argument_order::OnList,
     pub(crate) local_shadow: crate::local_shadow::OnList,
     pub(crate) list: ID3D12GraphicsCommandList,
     /// Its allocator kind (`crate::allocators`): a compute list where host
@@ -10884,6 +10885,7 @@ impl Host {
                 stages: Default::default(),
                 cable_batch: Default::default(),
                 window_order: Default::default(),
+                argument_order: Default::default(),
                 local_shadow: Default::default(),
                 list,
                 kind,
@@ -17214,6 +17216,7 @@ impl HostList {
     }
 
     fn close_native(&self) {
+        crate::draw::window_order::before_close(self);
         crate::cardzones::close(self);
         #[cfg(feature = "diagnostics")]
         if let Some((heap, back)) = self.stamps() {
@@ -17262,7 +17265,7 @@ impl HostList {
         textures: &[crate::barriers::Texture],
     ) {
         crate::cardmarks::barrier(self);
-        self.window_order.end();
+        self.window_order.barriers(globals);
         let mode = folding();
         let commands = self.gpu_work.load(Ordering::Relaxed) >= GPU_COMMANDS;
         if crate::gpu_cost::gates::enabled() {
@@ -17337,7 +17340,8 @@ impl HostList {
     pub(crate) fn open(&self) {
         self.stages.reset();
         self.cable_batch.reset();
-        self.window_order.end();
+        self.window_order.reset();
+        crate::draw::argument_order::reset(self);
         if let Err(e) = self.open_side(LEASE_LIST, &self.list) {
             fail(format_args!("a host command list did not reset ({e})"));
         }

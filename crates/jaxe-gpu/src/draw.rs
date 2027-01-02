@@ -14,6 +14,7 @@ mod mesh_pair;
 pub(crate) mod native_roots;
 mod ret_b;
 pub(crate) mod vrs;
+pub(crate) mod argument_order;
 pub(crate) mod window_order;
 
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -5297,6 +5298,7 @@ impl State {
     /// False if the draw or dispatch must not run: a root SRV it reads
     /// could not be given a view.
     pub(crate) fn bind(&mut self, list: &HostList, p: &HostPipeline, compute: bool) -> bool {
+        argument_order::binds(p);
         self.bind_pass::<false>(list, p, compute)
     }
 
@@ -5856,6 +5858,13 @@ impl State {
             once!("draw: dropped, a root UAV without a bound view heap");
             return false;
         };
+        if argument_order::on()
+            && writes
+            && let Some(a) = address
+            && let Some(s) = crate::shadow::find(a, 1)
+        {
+            argument_order::may_write(list, a, s.left(a));
+        }
         let key = (heap.number(), address.unwrap_or(0), 0);
         let (index, shadow) = match self.root_uav_slots.get(&key) {
             Some((index, shadow)) => (*index, address.zip(shadow.clone())),
@@ -6938,6 +6947,8 @@ impl State {
             self.glow_of_lamps(list, p, [x, y, z]);
         }
         note_rt_source(p, "direct");
+        window_order::after_dispatch(list, p);
+        argument_order::after_dispatch(list, p);
         crate::lighting::after_dispatch(list, p);
         crate::lighting_probe::after(list, probe);
         if crate::lighting_probe::guard::enabled()
@@ -8464,6 +8475,7 @@ impl State {
             return self.execute_indirect(list, (MESH, PART_BYTES as u32, 1), at, None);
         }
         let signature = host_signature(MESH, PART_BYTES as u32).ok_or("no host signature")?;
+        window_order::before_indirect(list);
         let count = self.memo.lend(at, 4, Asker::Indirect).ok_or(ARGUMENTS)?;
         count.refresh(list, at, 4, Ask::sized(Who::Indirect, 4));
         let record = crate::indirect::mesh_record(list, (&count.buffer, count.offset(at)));
@@ -10908,6 +10920,9 @@ impl State {
             crate::pipeline::attribute(self.pipeline as This, Miss::Kind);
             return Err("pipeline mismatch");
         }
+        let length = u64::from(stride) * u64::from(max.max(1));
+        argument_order::before_indirect(list, kind, p, [Some((arguments, arguments + length)), count.map(|at| (at, at + 4))]);
+        window_order::before_indirect(list);
         let len = u64::from(stride) * u64::from(max.max(1));
         let Some(args) = self.memo.lend(arguments, len, Asker::Indirect) else {
             return dropped("arguments outside title buffers");
@@ -11459,6 +11474,8 @@ impl State {
             }
             self.phone_light(list, p);
             note_rt_source(p, "indirect");
+            window_order::after_dispatch(list, p);
+            argument_order::after_dispatch(list, p);
             crate::lighting::after_dispatch(list, p);
         }
         crate::lighting_probe::after(list, probe);
@@ -12034,6 +12051,8 @@ fn readable(
             let _first = shadow.owned_use(list, address, len, Ask::sized(who, len));
             steady = match (shadow.uploaded(), declared) {
                 (_, true) => None,
+                // (Each program's use is counted.)
+                _ if kind == ResourceType::Uav && argument_order::on() => None,
                 (true, false) => Some(Steady::Object),
                 (false, false) => Some(Steady::Held {
                     writes: shadow.writes_stay(),
@@ -12072,6 +12091,7 @@ fn readable(
             // A shader that cannot store to buffers leaves the range as
             // the title has it: nothing to find afterwards.
             if STORES.get() {
+                argument_order::may_write(list, address, len);
                 shadow.gpu_writes(list, address, len);
             } else {
                 #[cfg(feature = "diagnostics")]
