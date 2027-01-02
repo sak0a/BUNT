@@ -49,6 +49,47 @@ pub(super) fn written(size: u64) -> (Arc<PostBuild>, u32) {
     (Arc::new(post), 0)
 }
 
+/// The title lets the buffer go that its asks for compacted sizes went into, and another one
+/// comes to its address: eight bytes copied out of that one are its own, not the size asked for
+/// before. The list that took the size still gets it, and the buffer beside keeps its answers.
+#[test]
+fn a_size_ends_with_the_buffer_it_was_asked_into() {
+    use crate::host::{stand_in, test_card};
+    if test_card::apart_with(&[("JAXE_CARD_TIMES", "0")]) {
+        return;
+    }
+    let host = stand_in::install();
+    let memory = Box::leak(Box::new([0u64; 6]));
+    let at = memory.as_ptr() as usize;
+    let beside = at + 32;
+    assert!(crate::regions::take(at, 32) && crate::regions::take(beside, 16));
+    for (slot, size) in [(at, 1024), (at + 24, 2048), (beside, 4096)] {
+        let (post, _) = written(size);
+        let from = post.data as usize;
+        SLOTS.lock().unwrap().insert(slot as u64, (post, from));
+    }
+    let mut to = [0u64; 3];
+    let into: [usize; 3] = std::array::from_fn(|i| (&raw mut to[i]) as usize);
+    let before = host.new_list().unwrap();
+    assert!(size_copied(&before, into[0], at, 8));
+    assert!(!size_copied(&before, into[0], at, 4), "no size has four bytes");
+
+    crate::wcheap::released(at, 0);
+    assert!(crate::regions::take(at, 32), "another buffer at the address");
+    let after = host.new_list().unwrap();
+    for slot in [at, at + 24] {
+        assert!(!size_copied(&after, into[1], slot, 8), "the size of the buffer before");
+    }
+    assert!(size_copied(&after, into[2], beside, 8), "the buffer beside is still there");
+    for list in [&before, &after] {
+        list.close();
+        host.execute(&[list]);
+    }
+    // SAFETY: the three words above, which the lists have written by now.
+    let got = into.map(|at| unsafe { (at as *const u64).read_volatile() });
+    assert_eq!(got, [1024, 0, 4096]);
+}
+
 #[test]
 fn a_structure_copied_onto_itself_is_left_alone_in_every_mode() {
     const BOTTOM: u64 = 0x1_0000;
