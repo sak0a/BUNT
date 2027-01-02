@@ -8787,7 +8787,7 @@ function Get-ShaderOffer([string]$opt, [string]$store) {
     $text = if ($gone) {
         TL 'msg.driverOffer' "Your graphics driver was updated or its own shader cache was cleared. Prepare known shaders now to reduce stutter? This can take 15 minutes or more.`nIf you skip this, the game will prepare them as needed."
     } elseif ($other -and $first) {
-        TL 'msg.shaderFirst' "BUNT has no record of an earlier Play, so it cannot tell whether the shaders in this cache fit your settings. Prepare known shaders now to reduce stutter? Those that fit are kept.`nIf you skip this, the game will prepare them as needed."
+        TL 'msg.shaderFirst' "Prepare the known shaders now? That means less stutter at first. Shaders that already fit your settings are kept.`nIf you skip this, the game will prepare them as needed."
     } elseif ($other) {
         TL 'msg.shaderOffer' "Shader settings changed. Prepare known shaders now to reduce stutter?`nIf you skip this, the game will prepare them as needed."
     }
