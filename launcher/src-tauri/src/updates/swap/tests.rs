@@ -8,8 +8,8 @@ use crate::testing::{self, Test};
 type Tree = BTreeMap<String, String>;
 
 const INSTALL: &[(&str, &str)] = &[
-    ("jaxe.ps1", "old launcher"),
-    ("jaxe Launcher.cmd", "old shortcut"),
+    ("BUNT.exe", "old launcher"),
+    ("release-notes.md", "old notes"),
     ("version.txt", "1.0.0"),
     ("only-in-old.md", "stays"),
     ("bin/jaxe.exe", "old engine"),
@@ -23,8 +23,8 @@ const INSTALL: &[(&str, &str)] = &[
     ("bin/tweak.dll", "mine as well"),
 ];
 const RELEASE: &[(&str, &str)] = &[
-    ("jaxe.ps1", "new launcher"),
-    ("jaxe Launcher.cmd", "new shortcut"),
+    ("BUNT.exe", "new launcher"),
+    ("release-notes.md", "new notes"),
     ("version.txt", "0.9 of the build before"),
     ("bin/jaxe.exe", "new engine"),
     ("bin/bindings.ini", "default keys"),
@@ -40,8 +40,8 @@ const RELEASE: &[(&str, &str)] = &[
 const STEPS: usize = 11;
 /// Something must be left to start at any time, and this launcher can have any name.
 const NEVER_MISSING: [&str; 4] = [
-    "jaxe.ps1",
-    "jaxe Launcher.cmd",
+    "BUNT.exe",
+    "release-notes.md",
     "bin/jaxe.exe",
     "version.txt",
 ];
@@ -497,6 +497,31 @@ fn the_players_own_shaders_are_kept_beside_the_engines() {
     assert!(kept.any(|path| path.ends_with("/own.dxil")));
 }
 
+/// A release has two files for the updaters before this one. The one before had the real ones, and gets them back with it.
+#[test]
+fn what_only_earlier_updaters_need_is_left_out_and_an_earlier_release_comes_whole() {
+    let case = Case::new("swap-former");
+    let update = |script: &str| {
+        let source = case.unpacked();
+        for (name, content) in [
+            ("jaxe.ps1", script),
+            (
+                "jaxe Launcher.cmd",
+                include_str!("../../../../../release/former/launcher.cmd"),
+            ),
+        ] {
+            fs::write(source.join(name), content).unwrap();
+        }
+        replace(&case.root, &source, "2.0.0", &|| Ok(()), &|| Ok(())).unwrap();
+    };
+    update(include_str!("../../../../../release/former/launcher.ps1"));
+    assert!(!case.root.join("jaxe.ps1").exists() && !case.root.join("jaxe Launcher.cmd").exists());
+    assert_eq!(tree(&case.root), updated());
+    update("# the launcher before");
+    let script = fs::read_to_string(case.root.join("jaxe.ps1")).unwrap();
+    assert_eq!(script, "# the launcher before");
+}
+
 #[test]
 fn a_package_that_is_not_a_launcher_changes_nothing() {
     let case = Case::new("swap-bad");
@@ -512,14 +537,10 @@ fn a_package_that_is_not_a_launcher_changes_nothing() {
             &|| Ok(()),
         ))
     };
-    assert_eq!(without("jaxe.ps1"), "The package is missing jaxe.ps1.");
+    assert_eq!(without("BUNT.exe"), "The package is missing BUNT.exe.");
     assert_eq!(
         without("bin/jaxe.exe"),
         r"The package is missing bin\jaxe.exe."
-    );
-    assert_eq!(
-        without("jaxe Launcher.cmd"),
-        "The package is missing jaxe Launcher.cmd."
     );
     let source = case.unpacked();
     let result = replace(&case.root, &source, "2.0.0; rm", &|| Ok(()), &|| Ok(()));

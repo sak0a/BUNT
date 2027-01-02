@@ -19,7 +19,7 @@ use crate::{addons, files, fixes, process, saves, transfer};
 use super::game_settings::{self, Files, Rules};
 use super::recovery::Recovery;
 use super::run::{How, Started};
-use super::{history, notes, recipe};
+use super::{history, notes, recipe, restart};
 
 /// A start that only needs its process.
 pub struct Launch {
@@ -198,6 +198,7 @@ impl Launch {
                 history::began(install, &log, state, &self.plan);
             }
         };
+        restart::prepare(ctx, &self.engine);
         let child = match self.command(ctx).and_then(|mut command| command.spawn()) {
             Ok(child) => child,
             Err(error) => {

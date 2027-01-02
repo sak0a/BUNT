@@ -9,6 +9,7 @@ use std::time::{Duration, Instant, SystemTime};
 
 use chrono::{Local, NaiveDate, TimeZone};
 
+use super::former;
 use super::ready::{self, Ready};
 use super::releases::{Package, Release, get_text, sum_of};
 use super::swap::{self, Lock, reason};
@@ -168,7 +169,7 @@ fn source_in(dir: &Path) -> Done<PathBuf> {
             let entry = entry?;
             if entry.file_type()?.is_dir() {
                 find(&entry.path(), found)?;
-            } else if entry.file_name().eq_ignore_ascii_case("jaxe.ps1") {
+            } else if entry.file_name().eq_ignore_ascii_case(former::PROGRAM) {
                 found.push(dir.to_owned());
             }
         }
@@ -219,20 +220,33 @@ mod tests {
     use std::net::TcpListener;
     use std::sync::atomic::Ordering;
 
-    const LAUNCHER: [&str; 3] = ["jaxe.ps1", "jaxe Launcher.cmd", "bin/jaxe.exe"];
+    const LAUNCHER: [&str; 2] = ["BUNT.exe", "bin/jaxe.exe"];
 
     #[test]
-    fn old_releases_need_the_cmd_and_never_reinstall_the_starter_exe() {
+    fn a_release_needs_the_program_once_and_its_engine_and_never_brings_the_starter_back() {
         let test = testing::ctx("starter");
         let ui = Script::default();
-        let names = ["jaxe.ps1", "bin/jaxe.exe", "jaxe Launcher.exe"];
-        let zip = zip_of(&test, "", &names);
-        let err = put_it(&test, &zip, &ui, &|| Ok(())).unwrap_err();
-        assert_eq!(err, "The package is missing jaxe Launcher.cmd.");
-        let zip = zip_of(&test, "", &[&names[..], &["jaxe Launcher.cmd"]].concat());
+        for (names, error) in [
+            (
+                &["bin/jaxe.exe", "jaxe.ps1"][..],
+                "Expected one launcher in the release ZIP.",
+            ),
+            (
+                &["BUNT.exe", "x/BUNT.exe", "bin/jaxe.exe"],
+                "Expected one launcher in the release ZIP.",
+            ),
+            (
+                &["BUNT.exe", "readme.txt"],
+                r"The package is missing bin\jaxe.exe.",
+            ),
+        ] {
+            let zip = zip_of(&test, "", names);
+            assert_eq!(put_it(&test, &zip, &ui, &|| Ok(())).unwrap_err(), error);
+        }
+        let zip = zip_of(&test, "", &[&LAUNCHER[..], &["jaxe Launcher.exe"]].concat());
         put_it(&test, &zip, &ui, &|| Ok(())).unwrap();
-        assert!(!test.install.root.join("jaxe Launcher.exe").exists());
-        assert!(test.install.root.join("jaxe Launcher.cmd").is_file());
+        let root = &test.install.root;
+        assert!(!root.join("jaxe Launcher.exe").exists() && root.join("BUNT.exe").is_file());
     }
 
     #[test]
@@ -299,7 +313,7 @@ mod tests {
             let zip = zip_of(&test, folder, &LAUNCHER);
             put_it(&test, &zip, &Script::default(), &|| Ok(())).unwrap();
             let root = &test.ctx.install.root;
-            assert_eq!(fs::read(root.join("jaxe.ps1")).unwrap(), b"jaxe.ps1");
+            assert_eq!(fs::read(root.join("BUNT.exe")).unwrap(), b"BUNT.exe");
             assert_eq!(test.ctx.install.version(), "2.0.0");
             let time = fs::metadata(root.join("bin/jaxe.exe")).unwrap();
             let time = chrono::DateTime::<Local>::from(time.modified().unwrap());
@@ -313,7 +327,7 @@ mod tests {
         let test = testing::ctx("install-early");
         let root = &test.ctx.install.root;
         let unchanged = || {
-            assert_eq!(fs::read(root.join("jaxe.ps1")).unwrap(), b"");
+            assert!(!root.join("BUNT.exe").exists());
             assert!(!root.join("version.txt").exists());
             assert!(!swap::is_unsettled(root));
         };
@@ -348,7 +362,7 @@ mod tests {
         assert!(error.starts_with("Package extraction failed. "), "{error}");
         unchanged();
 
-        let two = [&LAUNCHER[..], &["old/JAXE.ps1"]].concat();
+        let two = [&LAUNCHER[..], &["old/bunt.EXE"]].concat();
         for names in [&two[..], &["readme.txt"]] {
             let zip = zip_of(&test, "", names);
             let error = put_it(&test, &zip, &ui, &|| Ok(())).unwrap_err();

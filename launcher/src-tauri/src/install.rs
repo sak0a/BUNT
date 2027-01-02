@@ -7,11 +7,11 @@ use crate::settings::Settings;
 
 /// Points a launcher outside an install at one, for development.
 pub const ROOT_VARIABLE: &str = "JAXE_LAUNCHER_ROOT";
-/// The version of a folder without `version.txt`, as in `jaxe.ps1`.
+/// The version of a folder without `version.txt`.
 const UNKNOWN_VERSION: &str = "2026.12.09.2";
 
 pub struct Install {
-    /// The folder with `jaxe.ps1`, `jaxe.ini` and `bin`: `$Root`.
+    /// The folder with `BUNT.exe`, `jaxe.ini` and `bin`.
     pub root: PathBuf,
     /// `%LOCALAPPDATA%`.
     local: PathBuf,
@@ -22,27 +22,39 @@ impl Install {
         Self { root, local }
     }
 
-    /// `JAXE_LAUNCHER_ROOT` when it is set (and then nothing else), or the nearest folder above the program that is
-    /// an install or the engine's repository.
+    /// `JAXE_LAUNCHER_ROOT` when it is set (and then nothing else), or the folder of the program, or else the nearest one
+    /// above it that is an install or has the engine's repository.
     pub fn find() -> Option<Self> {
         if let Some(root) = std::env::var_os(ROOT_VARIABLE) {
             return Self::at(Path::new(&root));
         }
-        let program = std::env::current_exe().ok()?;
-        program
-            .ancestors()
-            .skip(1)
-            .find_map(|dir| Self::at(dir).or_else(|| Self::at(&dir.join("release"))))
+        Self::around(&std::env::current_exe().ok()?)
     }
 
+    fn around(program: &Path) -> Option<Self> {
+        let mut above = program.ancestors().skip(1);
+        above.find_map(|dir| {
+            let source = dir.join("release");
+            let is_source =
+                source.join("release-notes.md").is_file() && dir.join("crates").is_dir();
+            Self::at(dir).or_else(|| is_source.then(|| Self::of(&source)))
+        })
+    }
+
+    /// Any of these tells an install: an antivirus can take the engine, and nothing else has to have a version or settings.
+    /// BUNT.exe alone, opened inside its ZIP, is none.
     fn at(dir: &Path) -> Option<Self> {
-        if !dir.join("jaxe.ps1").is_file() {
-            return None;
-        }
+        let is_one = ["version.txt", "jaxe.ini", "bin/jaxe.exe"]
+            .iter()
+            .any(|name| dir.join(name).is_file());
+        is_one.then(|| Self::of(dir))
+    }
+
+    fn of(dir: &Path) -> Self {
         // Outside Windows, where only development happens, the player's folders are kept inside the sample install.
         let local = std::env::var_os("LOCALAPPDATA").filter(|_| cfg!(windows));
         let local = local.map_or_else(|| dir.join("LocalAppData"), PathBuf::from);
-        Some(Self::new(dir.to_owned(), local))
+        Self::new(dir.to_owned(), local)
     }
 
     pub fn ini(&self) -> PathBuf {
@@ -117,5 +129,40 @@ impl Install {
             },
             Err(_) => UNKNOWN_VERSION.to_owned(),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::testing;
+
+    #[test]
+    fn an_install_is_found_around_the_program_by_any_of_its_files() {
+        let t = testing::ctx("install-find");
+        let found = |program: &str| {
+            let found = Install::around(&t.dir().join(program));
+            found.map(|install| install.root.strip_prefix(t.dir()).unwrap().to_owned())
+        };
+        for file in ["version.txt", "jaxe.ini", "bin/jaxe.exe"] {
+            let other = file.replace(['.', '/'], "-");
+            t.file(&format!("{other}/{file}"), "");
+            assert_eq!(
+                found(&format!("{other}/BUNT.exe")),
+                Some(other.into()),
+                "{file}"
+            );
+        }
+        // Opened inside the ZIP: Windows unpacks the program alone.
+        assert_eq!(found("zip/BUNT.exe"), None);
+        t.file("source/release/release-notes.md", "");
+        assert_eq!(
+            found("source/launcher/target/debug/BUNT.exe"),
+            None,
+            "somebody else's"
+        );
+        t.file("source/crates/x.rs", "");
+        let source = found("source/launcher/target/debug/BUNT.exe");
+        assert_eq!(source, Some("source/release".into()));
     }
 }

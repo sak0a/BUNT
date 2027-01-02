@@ -24,6 +24,7 @@ use std::sync::LazyLock;
 use regex::Regex;
 use serde::{Deserialize, Serialize};
 
+use super::former;
 use crate::files::{self, is_link, patiently};
 use crate::text;
 use crate::text::{Arg, Text};
@@ -219,10 +220,8 @@ impl<'a> Work<'a> {
             return Err(text!("updates.badVersion").into());
         }
         let new = self.new_files();
-        for required in ["jaxe.ps1", "bin/jaxe.exe", "jaxe Launcher.cmd"] {
-            if !new.join(required).is_file() {
-                return Err(text!("updates.packageLacks", &shown(required)).into());
-            }
+        if let Some(name) = former::lacks(&new) {
+            return Err(text!("updates.packageLacks", &shown(name)).into());
         }
         // Some older archives have the version.txt of the build before.
         files::write_whole(&new.join(VERSION), build.as_bytes())?;
@@ -235,6 +234,7 @@ impl<'a> Work<'a> {
             let ours = !is_kept(path) || own == BINDINGS && !own_bindings;
             ours && own != VERSION
                 && !retired(&own)
+                && !former::is_stand_in(&new, path)
                 && !(as_one && own.starts_with("bin/shader-replace/"))
         });
         if as_one {

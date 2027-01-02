@@ -19,6 +19,7 @@ mod parity;
 mod play;
 mod recipe;
 mod recovery;
+mod restart;
 mod run;
 mod sync;
 #[cfg(test)]
@@ -105,6 +106,9 @@ fn make(ctx: &Ctx, changes: &[(&str, &str)]) -> Result<(), SaveError> {
 
 pub fn begin(ctx: &Arc<Ctx>) {
     let _ = saves::set_identity(ctx, &saves::active_identity(ctx), false);
+    if !ctx.game.running() {
+        restart::clear(ctx);
+    }
     follow::begin(ctx);
 }
 

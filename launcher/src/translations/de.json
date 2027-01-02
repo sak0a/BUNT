@@ -272,7 +272,7 @@
   "app.minimize": "Minimieren",
   "app.missing": "Es gibt keine jaxe.ini. Öffne den Launcher erneut: Er prüft deine Hardware und legt die Datei an. Hilft das nicht, darf der Launcher eventuell nicht in seinen Ordner schreiben.",
   "app.noUpscaler": "Wirkt nur mit FSR oder XeSS als Upscaler.",
-  "app.none": "Keine BUNT-Installation gefunden. Lege diesen Launcher in den BUNT-Ordner, neben jaxe.ps1. Wenn du ihn in der ZIP geöffnet hast, entpacke zuerst die ganze ZIP in einen neuen Ordner.",
+  "app.none": "Keine BUNT-Installation gefunden. Lege BUNT.exe wieder in den BUNT-Ordner, neben den Ordner bin. Wenn du ihn in der ZIP geöffnet hast, entpacke zuerst die ganze ZIP in einen neuen Ordner.",
   "app.ok": "OK",
   "app.openFailed": "Windows konnte es nicht öffnen.",
   "app.outside": "Außerhalb dieses Fensters geändert: {0}",

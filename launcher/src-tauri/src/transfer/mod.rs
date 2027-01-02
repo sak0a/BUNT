@@ -3,7 +3,7 @@
 mod bindings;
 mod portable;
 mod settings_file;
-mod shortcut;
+pub mod shortcut;
 
 use std::path::PathBuf;
 use std::sync::Arc;

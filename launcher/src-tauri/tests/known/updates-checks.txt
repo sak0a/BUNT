@@ -1,0 +1,78 @@
+"2026.12.24.1" sees v2026.12.24.1 (0), before play false, Yes: {"told":["You have the latest version (2026.12.24.1)."],"installed":false,"play":true}
+"2026.12.24.1" sees v2026.12.24.1 (0), before play false, No: {"told":["You have the latest version (2026.12.24.1)."],"installed":false,"play":true}
+"2026.12.24.1" sees v2026.12.24.1 (0), before play false, Cancel: {"told":["You have the latest version (2026.12.24.1)."],"installed":false,"play":true}
+"2026.12.24.1" sees v2026.12.24.1 (0), before play true, Yes: {"told":[],"installed":false,"play":true}
+"2026.12.24.1" sees v2026.12.24.1 (0), before play true, No: {"told":[],"installed":false,"play":true}
+"2026.12.24.1" sees v2026.12.24.1 (0), before play true, Cancel: {"told":[],"installed":false,"play":true}
+"2026.12.24" sees v2026.12.24.1 (0), before play false, Yes: {"told":["New version 2026.12.24.1 (you have 2026.12.24). Install it now?\nYour settings, saves, shader cache and logs stay."],"installed":true,"play":false}
+"2026.12.24" sees v2026.12.24.1 (0), before play false, No: {"told":["New version 2026.12.24.1 (you have 2026.12.24). Install it now?\nYour settings, saves, shader cache and logs stay."],"installed":false,"play":true}
+"2026.12.24" sees v2026.12.24.1 (0), before play false, Cancel: {"told":["New version 2026.12.24.1 (you have 2026.12.24). Install it now?\nYour settings, saves, shader cache and logs stay."],"installed":false,"play":false}
+"2026.12.24" sees v2026.12.24.1 (0), before play true, Yes: {"told":["New version 2026.12.24.1 (you have 2026.12.24). Install it now?\nYour settings, saves, shader cache and logs stay.\nChoose No to play the installed version or Cancel to stay in the launcher."],"installed":true,"play":false}
+"2026.12.24" sees v2026.12.24.1 (0), before play true, No: {"told":["New version 2026.12.24.1 (you have 2026.12.24). Install it now?\nYour settings, saves, shader cache and logs stay.\nChoose No to play the installed version or Cancel to stay in the launcher."],"installed":false,"play":true}
+"2026.12.24" sees v2026.12.24.1 (0), before play true, Cancel: {"told":["New version 2026.12.24.1 (you have 2026.12.24). Install it now?\nYour settings, saves, shader cache and logs stay.\nChoose No to play the installed version or Cancel to stay in the launcher."],"installed":false,"play":false}
+"2027.1" sees v2026.12.24.1 (0), before play false, Yes: {"told":["You have the latest version (2027.1)."],"installed":false,"play":true}
+"2027.1" sees v2026.12.24.1 (0), before play false, No: {"told":["You have the latest version (2027.1)."],"installed":false,"play":true}
+"2027.1" sees v2026.12.24.1 (0), before play false, Cancel: {"told":["You have the latest version (2027.1)."],"installed":false,"play":true}
+"2027.1" sees v2026.12.24.1 (0), before play true, Yes: {"told":[],"installed":false,"play":true}
+"2027.1" sees v2026.12.24.1 (0), before play true, No: {"told":[],"installed":false,"play":true}
+"2027.1" sees v2026.12.24.1 (0), before play true, Cancel: {"told":[],"installed":false,"play":true}
+"" sees v2026.12.24.1 (0), before play false, Yes: {"told":["New version 2026.12.24.1 (you have an unknown version). Install it now?\nYour settings, saves, shader cache and logs stay."],"installed":true,"play":false}
+"" sees v2026.12.24.1 (0), before play false, No: {"told":["New version 2026.12.24.1 (you have an unknown version). Install it now?\nYour settings, saves, shader cache and logs stay."],"installed":false,"play":true}
+"" sees v2026.12.24.1 (0), before play false, Cancel: {"told":["New version 2026.12.24.1 (you have an unknown version). Install it now?\nYour settings, saves, shader cache and logs stay."],"installed":false,"play":false}
+"" sees v2026.12.24.1 (0), before play true, Yes: {"told":["New version 2026.12.24.1 (you have an unknown version). Install it now?\nYour settings, saves, shader cache and logs stay.\nChoose No to play the installed version or Cancel to stay in the launcher."],"installed":true,"play":false}
+"" sees v2026.12.24.1 (0), before play true, No: {"told":["New version 2026.12.24.1 (you have an unknown version). Install it now?\nYour settings, saves, shader cache and logs stay.\nChoose No to play the installed version or Cancel to stay in the launcher."],"installed":false,"play":true}
+"" sees v2026.12.24.1 (0), before play true, Cancel: {"told":["New version 2026.12.24.1 (you have an unknown version). Install it now?\nYour settings, saves, shader cache and logs stay.\nChoose No to play the installed version or Cancel to stay in the launcher."],"installed":false,"play":false}
+"a build" sees v2026.12.24.1 (0), before play false, Yes: {"told":["New version 2026.12.24.1 (you have a build). Install it now?\nYour settings, saves, shader cache and logs stay."],"installed":true,"play":false}
+"a build" sees v2026.12.24.1 (0), before play false, No: {"told":["New version 2026.12.24.1 (you have a build). Install it now?\nYour settings, saves, shader cache and logs stay."],"installed":false,"play":true}
+"a build" sees v2026.12.24.1 (0), before play false, Cancel: {"told":["New version 2026.12.24.1 (you have a build). Install it now?\nYour settings, saves, shader cache and logs stay."],"installed":false,"play":false}
+"a build" sees v2026.12.24.1 (0), before play true, Yes: {"told":["New version 2026.12.24.1 (you have a build). Install it now?\nYour settings, saves, shader cache and logs stay.\nChoose No to play the installed version or Cancel to stay in the launcher."],"installed":true,"play":false}
+"a build" sees v2026.12.24.1 (0), before play true, No: {"told":["New version 2026.12.24.1 (you have a build). Install it now?\nYour settings, saves, shader cache and logs stay.\nChoose No to play the installed version or Cancel to stay in the launcher."],"installed":false,"play":true}
+"a build" sees v2026.12.24.1 (0), before play true, Cancel: {"told":["New version 2026.12.24.1 (you have a build). Install it now?\nYour settings, saves, shader cache and logs stay.\nChoose No to play the installed version or Cancel to stay in the launcher."],"installed":false,"play":false}
+"2026.12.24.1" sees v2026.12.20 (4), before play false, Yes: {"told":["No compatible package matches the release tag."],"installed":false,"play":false}
+"2026.12.24.1" sees v2026.12.20 (4), before play false, No: {"told":["No compatible package matches the release tag."],"installed":false,"play":false}
+"2026.12.24.1" sees v2026.12.20 (4), before play false, Cancel: {"told":["No compatible package matches the release tag."],"installed":false,"play":false}
+"2026.12.24.1" sees v2026.12.20 (4), before play true, Yes: {"told":["No compatible package matches the release tag.\nPlay the installed version anyway?"],"installed":false,"play":true}
+"2026.12.24.1" sees v2026.12.20 (4), before play true, No: {"told":["No compatible package matches the release tag.\nPlay the installed version anyway?"],"installed":false,"play":false}
+"2026.12.24.1" sees v2026.12.20 (4), before play true, Cancel = "2026.12.24.1" sees v2026.12.20 (4), before play true, No
+"2026.12.1" sees v2026.12.20 (4), before play false, Yes: {"told":["No compatible package matches the release tag."],"installed":false,"play":false}
+"2026.12.1" sees v2026.12.20 (4), before play false, No: {"told":["No compatible package matches the release tag."],"installed":false,"play":false}
+"2026.12.1" sees v2026.12.20 (4), before play false, Cancel: {"told":["No compatible package matches the release tag."],"installed":false,"play":false}
+"2026.12.1" sees v2026.12.20 (4), before play true, Yes = "2026.12.24.1" sees v2026.12.20 (4), before play true, Yes
+"2026.12.1" sees v2026.12.20 (4), before play true, No = "2026.12.24.1" sees v2026.12.20 (4), before play true, No
+"2026.12.1" sees v2026.12.20 (4), before play true, Cancel = "2026.12.24.1" sees v2026.12.20 (4), before play true, No
+"2026.12.24.1" sees v2027.2 (6), before play false, Yes: {"told":["New version 2027.2 (you have 2026.12.24.1). Install it now?\nYour settings, saves, shader cache and logs stay."],"installed":true,"play":false}
+"2026.12.24.1" sees v2027.2 (6), before play false, No: {"told":["New version 2027.2 (you have 2026.12.24.1). Install it now?\nYour settings, saves, shader cache and logs stay."],"installed":false,"play":true}
+"2026.12.24.1" sees v2027.2 (6), before play false, Cancel: {"told":["New version 2027.2 (you have 2026.12.24.1). Install it now?\nYour settings, saves, shader cache and logs stay."],"installed":false,"play":false}
+"2026.12.24.1" sees v2027.2 (6), before play true, Yes: {"told":["New version 2027.2 (you have 2026.12.24.1). Install it now?\nYour settings, saves, shader cache and logs stay.\nChoose No to play the installed version or Cancel to stay in the launcher."],"installed":true,"play":false}
+"2026.12.24.1" sees v2027.2 (6), before play true, No: {"told":["New version 2027.2 (you have 2026.12.24.1). Install it now?\nYour settings, saves, shader cache and logs stay.\nChoose No to play the installed version or Cancel to stay in the launcher."],"installed":false,"play":true}
+"2026.12.24.1" sees v2027.2 (6), before play true, Cancel: {"told":["New version 2027.2 (you have 2026.12.24.1). Install it now?\nYour settings, saves, shader cache and logs stay.\nChoose No to play the installed version or Cancel to stay in the launcher."],"installed":false,"play":false}
+"2026.12.24.1" sees linux-v2026.12.24.1 (14), before play false, Yes: {"told":["No compatible package matches the release tag."],"installed":false,"play":false}
+"2026.12.24.1" sees linux-v2026.12.24.1 (14), before play false, No: {"told":["No compatible package matches the release tag."],"installed":false,"play":false}
+"2026.12.24.1" sees linux-v2026.12.24.1 (14), before play false, Cancel: {"told":["No compatible package matches the release tag."],"installed":false,"play":false}
+"2026.12.24.1" sees linux-v2026.12.24.1 (14), before play true, Yes = "2026.12.24.1" sees v2026.12.20 (4), before play true, Yes
+"2026.12.24.1" sees linux-v2026.12.24.1 (14), before play true, No = "2026.12.24.1" sees v2026.12.20 (4), before play true, No
+"2026.12.24.1" sees linux-v2026.12.24.1 (14), before play true, Cancel = "2026.12.24.1" sees v2026.12.20 (4), before play true, No
+"2026.12.24.1" sees No such host is known., before play false, Yes: {"told":["Could not check for updates: No such host is known."],"installed":false,"play":false}
+"2026.12.24.1" sees No such host is known., before play false, No: {"told":["Could not check for updates: No such host is known."],"installed":false,"play":false}
+"2026.12.24.1" sees No such host is known., before play false, Cancel: {"told":["Could not check for updates: No such host is known."],"installed":false,"play":false}
+"2026.12.24.1" sees No such host is known., before play true, Yes: {"told":["Could not check for updates: No such host is known.\nPlay the installed version anyway?"],"installed":false,"play":true}
+"2026.12.24.1" sees No such host is known., before play true, No: {"told":["Could not check for updates: No such host is known.\nPlay the installed version anyway?"],"installed":false,"play":false}
+"2026.12.24.1" sees No such host is known., before play true, Cancel = "2026.12.24.1" sees No such host is known., before play true, No
+"2026.12.30.4" sees v2026.12.31.1 (28), before play false, Yes: {"told":["New version 2026.12.31.1 (you have 2026.12.30.4). Install it now?\nYour settings, saves, shader cache and logs stay."],"installed":true,"play":false}
+"2026.12.30.4" sees v2026.12.31.1 (28), before play false, No: {"told":["New version 2026.12.31.1 (you have 2026.12.30.4). Install it now?\nYour settings, saves, shader cache and logs stay."],"installed":false,"play":true}
+"2026.12.30.4" sees v2026.12.31.1 (28), before play false, Cancel: {"told":["New version 2026.12.31.1 (you have 2026.12.30.4). Install it now?\nYour settings, saves, shader cache and logs stay."],"installed":false,"play":false}
+"2026.12.30.4" sees v2026.12.31.1 (28), before play true, Yes: {"told":["New version 2026.12.31.1 (you have 2026.12.30.4). Install it now?\nYour settings, saves, shader cache and logs stay.\nChoose No to play the installed version or Cancel to stay in the launcher."],"installed":true,"play":false}
+"2026.12.30.4" sees v2026.12.31.1 (28), before play true, No: {"told":["New version 2026.12.31.1 (you have 2026.12.30.4). Install it now?\nYour settings, saves, shader cache and logs stay.\nChoose No to play the installed version or Cancel to stay in the launcher."],"installed":false,"play":true}
+"2026.12.30.4" sees v2026.12.31.1 (28), before play true, Cancel: {"told":["New version 2026.12.31.1 (you have 2026.12.30.4). Install it now?\nYour settings, saves, shader cache and logs stay.\nChoose No to play the installed version or Cancel to stay in the launcher."],"installed":false,"play":false}
+"2026.12.31.1" sees v2026.12.31.1 (28), before play false, Yes: {"told":["You have the latest version (2026.12.31.1)."],"installed":false,"play":true}
+"2026.12.31.1" sees v2026.12.31.1 (28), before play false, No: {"told":["You have the latest version (2026.12.31.1)."],"installed":false,"play":true}
+"2026.12.31.1" sees v2026.12.31.1 (28), before play false, Cancel: {"told":["You have the latest version (2026.12.31.1)."],"installed":false,"play":true}
+"2026.12.31.1" sees v2026.12.31.1 (28), before play true, Yes: {"told":[],"installed":false,"play":true}
+"2026.12.31.1" sees v2026.12.31.1 (28), before play true, No: {"told":[],"installed":false,"play":true}
+"2026.12.31.1" sees v2026.12.31.1 (28), before play true, Cancel: {"told":[],"installed":false,"play":true}
+"2026.12.30.4" sees v2026.12.31.2 (29), before play false, Yes: {"told":["No compatible package matches the release tag."],"installed":false,"play":false}
+"2026.12.30.4" sees v2026.12.31.2 (29), before play false, No: {"told":["No compatible package matches the release tag."],"installed":false,"play":false}
+"2026.12.30.4" sees v2026.12.31.2 (29), before play false, Cancel: {"told":["No compatible package matches the release tag."],"installed":false,"play":false}
+"2026.12.30.4" sees v2026.12.31.2 (29), before play true, Yes = "2026.12.24.1" sees v2026.12.20 (4), before play true, Yes
+"2026.12.30.4" sees v2026.12.31.2 (29), before play true, No = "2026.12.24.1" sees v2026.12.20 (4), before play true, No
+"2026.12.30.4" sees v2026.12.31.2 (29), before play true, Cancel = "2026.12.24.1" sees v2026.12.20 (4), before play true, No

@@ -16,3 +16,5 @@ crates/jaxe-gpu/src/pipeline/known-pipelines.bin -text
 crates/jaxe-gpu/src/pipeline/known-variants.bin -text
 # Licence texts of others, byte for byte as their makers have them.
 release/licenses/** -text
+# The stand-ins for earlier updaters, which BUNT.exe compares byte for byte.
+release/former/** -text

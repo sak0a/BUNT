@@ -1,10 +1,11 @@
 //! New versions: checking, choosing, installing, the release notes.
 
 mod check;
+pub mod former;
 mod install;
-mod notes;
 #[cfg(test)]
-mod parity;
+mod known;
+mod notes;
 pub mod ready;
 pub mod releases;
 pub mod swap;
@@ -91,8 +92,9 @@ fn start(ctx: &Arc<Ctx>, asked: Option<String>, pause: Duration) {
                 Err(Stop::Failed(lines)) if tries == TRIES => tell(&ctx, lines),
                 _ => {}
             }
-            // The old launcher's program can only be deleted once it has closed.
-            if tries == TRIES || !swap::is_unsettled(root) {
+            // The old launcher's program can only be deleted once it has closed. After that go the files that only it
+            // needed.
+            if tries == TRIES || !swap::is_unsettled(root) && former::tidy(root) {
                 break;
             }
             thread::sleep(pause);
@@ -549,7 +551,7 @@ mod tests {
         let root = &test.install.root;
         let source = swap::prepare(root).unwrap();
         std::fs::create_dir_all(source.join("bin")).unwrap();
-        for name in ["jaxe.ps1", "bin/jaxe.exe", "jaxe Launcher.cmd"] {
+        for name in ["BUNT.exe", "bin/jaxe.exe"] {
             let file = source.join(name);
             std::fs::write(&file, "new").unwrap();
             marker::mark(&file);

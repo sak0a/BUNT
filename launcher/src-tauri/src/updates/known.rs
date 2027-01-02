@@ -1,11 +1,10 @@
-//! Compares this area with the functions it is a port of: `tools/updates.ps1` runs the real ones on the same cases.
+//! Versions, releases, checks, notes and updates on made-up cases. What comes of them is in `tests/known/updates*.txt`. It
+//! was written while the PowerShell launcher did the same with the same cases.
 
 use std::collections::BTreeMap;
 use std::fs;
-use std::path::{Path, PathBuf};
-use std::sync::OnceLock;
+use std::path::Path;
 
-use serde::Deserialize;
 use serde_json::{Value, json};
 
 use super::releases::{Release, Version, listed};
@@ -214,7 +213,7 @@ struct InstallCase {
 }
 
 const INSTALLED: Files = &[
-    ("jaxe.ps1", "old"),
+    ("BUNT.exe", "old"),
     ("jaxe Launcher.exe", "old"),
     ("version.txt", "1.0"),
     ("jaxe.ini", "Theme=Red"),
@@ -226,12 +225,11 @@ const INSTALLED: Files = &[
     ("bin/shader-replace/own/b.dxil", "mine"),
     ("mods/own.txt", "mine"),
 ];
-const BINDINGS: &str = "bin/bindings.ini";
-const BARE: Files = &[("jaxe.ps1", "old"), ("bin/jaxe.exe", "old")];
+const BARE: Files = &[("BUNT.exe", "old"), ("bin/jaxe.exe", "old")];
 const PACKAGE: Files = &[
-    ("jaxe.ps1", "new"),
+    ("BUNT.exe", "new"),
     ("jaxe Launcher.exe", "new"),
-    ("jaxe Launcher.cmd", "new"),
+    ("release-notes.md", "new"),
     ("version.txt", "0.9"),
     ("jaxe.ini", "Theme=Gold"),
     ("profiles.json", "{}"),
@@ -250,12 +248,12 @@ const PACKAGE: Files = &[
     ("bin/shader-replace/a.dxil", "new"),
     ("bin/shader-replace/c/d.dxil", "new"),
 ];
-const NO_ENGINE: Files = &[("jaxe.ps1", "new"), ("jaxe Launcher.cmd", "new")];
-const NO_SHORTCUT: Files = &[("jaxe.ps1", "new"), ("bin/jaxe.exe", "new")];
+const NO_ENGINE: Files = &[("BUNT.exe", "new"), ("release-notes.md", "new")];
+const NO_PROGRAM: Files = &[("release-notes.md", "new"), ("bin/jaxe.exe", "new")];
 const IN_THE_WAY: Files = &[
-    ("jaxe.ps1", "old"),
+    ("BUNT.exe", "old"),
     ("version.txt", "1.0"),
-    ("jaxe Launcher.cmd/x", "mine"),
+    ("release-notes.md/x", "mine"),
 ];
 
 fn installs() -> Vec<InstallCase> {
@@ -271,7 +269,7 @@ fn installs() -> Vec<InstallCase> {
         case(BARE, PACKAGE, "2.0", false),
         case(BARE, PACKAGE, "2.0", true),
         case(INSTALLED, NO_ENGINE, "2.0", false),
-        case(INSTALLED, NO_SHORTCUT, "2.0", false),
+        case(INSTALLED, NO_PROGRAM, "2.0", false),
         case(INSTALLED, PACKAGE, "2", false),
         case(IN_THE_WAY, PACKAGE, "2.0", false),
     ]
@@ -316,32 +314,6 @@ fn tree(dir: &Path) -> BTreeMap<String, String> {
     found
 }
 
-#[derive(Deserialize)]
-struct Checked {
-    told: Vec<String>,
-    asked: Vec<String>,
-    installed: bool,
-    play: bool,
-}
-
-#[derive(Deserialize)]
-struct Answers {
-    versions: Vec<String>,
-    sorted: Vec<String>,
-    packages: Vec<[String; 2]>,
-    listed: Vec<[String; 3]>,
-    checks: Vec<Checked>,
-    notes: Vec<String>,
-    installs: Vec<String>,
-}
-
-/// What the PowerShell launcher makes of all cases, asked once.
-struct Real {
-    answers: Answers,
-    /// The installs after it.
-    trees: Vec<BTreeMap<String, String>>,
-}
-
 /// Notes of a release (its index in `releases()`), and files beside the launcher.
 const NOTES: &[(i32, Files)] = &[
     (0, &[]),
@@ -357,128 +329,90 @@ const NOTES: &[(i32, Files)] = &[
     ),
 ];
 
-fn real() -> &'static Real {
-    static REAL: OnceLock<Real> = OnceLock::new();
-    REAL.get_or_init(|| {
-        let test = testing::ctx("updates-parity");
-        let folder = |name: String, files: Files| -> PathBuf {
-            let dir = test.dir().join(name);
-            fs::create_dir_all(&dir).unwrap();
-            put_files(&dir, files);
-            dir
-        };
-        let notes = NOTES.iter().enumerate().map(|(i, (release, files))| {
-            json!({ "release": release, "root": folder(format!("notes-{i}"), files) })
-        });
-        let checks = checks().into_iter().map(|case| {
-            let CheckCase { version, release, play, press } = case;
-            json!({ "version": version, "release": release.ok(), "error": release.err(), "play": play, "press": press })
-        });
-        let installs = installs().into_iter().enumerate().map(|(i, case)| {
-            json!({
-                "root": folder(format!("root-{i}"), case.installed),
-                "source": folder(format!("source-{i}"), case.package),
-                "build": case.build,
-                "fail": case.fail.then(|| text!("updates.noWindow").english()),
-            })
-        });
-        let cases = json!({
-            "versions": VERSIONS,
-            "releases": releases(),
-            "checks": checks.collect::<Vec<_>>(),
-            "notes": notes.collect::<Vec<_>>(),
-            "installs": installs.collect::<Vec<_>>(),
-        });
-        let input = test.file("in.json", cases.to_string());
-        let out = test.dir().join("out.json");
-        testing::script("updates.ps1", &["-In", input.to_str().unwrap(), "-Out", out.to_str().unwrap()]);
-        let answers = serde_json::from_slice(&fs::read(out).unwrap()).unwrap();
-        let count = self::installs().len();
-        let trees = (0..count).map(|i| tree(&test.dir().join(format!("root-{i}")))).collect();
-        Real { answers, trees }
-    })
-}
-
 fn parsed() -> Vec<Release> {
     let parse = |release| serde_json::from_value(release).unwrap();
     releases().into_iter().map(parse).collect()
 }
 
 #[test]
-fn versions_are_read_and_ordered_as_before() {
-    let real = &real().answers;
+fn versions_are_read_and_ordered_as_known() {
     let own: Vec<_> = VERSIONS.iter().map(|text| Version::parse(text)).collect();
     let shown = |version: &Version| version.to_string();
-    let texts: Vec<_> = own
+    let read = VERSIONS
         .iter()
-        .map(|v| v.as_ref().map(shown).unwrap_or_default())
-        .collect();
-    assert_eq!(texts, real.versions);
-    let mut sorted: Vec<_> = own.into_iter().flatten().collect();
+        .zip(&own)
+        .map(|(text, version)| (format!("{text:?}"), version.as_ref().map(shown).into()));
+    let read: Vec<(String, Value)> = read.collect();
+    let mut sorted: Vec<_> = own.iter().flatten().collect();
     sorted.sort();
-    assert_eq!(sorted.iter().map(shown).collect::<Vec<_>>(), real.sorted);
+    let sorted = sorted.into_iter().map(shown).collect::<Vec<_>>();
+    let all = read
+        .into_iter()
+        .chain([("in order".to_owned(), sorted.into())]);
+    testing::known_values("updates-versions", &[], all);
 }
 
 #[test]
-fn the_same_releases_have_a_package_and_are_listed() {
-    let real = &real().answers;
+fn the_known_releases_have_a_package_and_are_listed() {
     let releases = parsed();
+    let mut all = vec![];
     for (i, release) in releases.iter().enumerate() {
-        let url = |catalog| {
-            release
-                .package(catalog)
-                .map(|p| p.asset.url.clone())
-                .unwrap_or_default()
-        };
-        assert_eq!(
-            [url(false), url(true)],
-            real.packages[i],
-            "{i}: {}",
-            release.tag_name
-        );
+        let url = |catalog| release.package(catalog).map(|p| p.asset.url.clone());
+        all.push((
+            format!("{i} {}", release.tag_name),
+            json!({ "update": url(false), "catalog": url(true) }),
+        ));
     }
     let list = listed(releases);
     let list: Vec<_> = list
         .into_iter()
         .map(|l| [l.number, l.day, l.release.page()])
         .collect();
-    assert_eq!(list, real.listed);
     assert_eq!(list.len(), 5);
     assert_eq!(list[0][0], "2026.12.31.1");
+    all.push(("listed".to_owned(), json!(list)));
+    testing::known_values("updates-releases", &[], all);
+}
+
+/// What the player reads, whether the update is installed and whether the game starts.
+fn checked(case: &CheckCase, releases: &[Release]) -> (Vec<String>, bool, bool) {
+    let latest = || match case.release {
+        Ok(i) => Ok(releases[i].clone()),
+        Err(error) => Err(std::io::Error::other(error)),
+    };
+    let button = ["Yes", "No", "Cancel"]
+        .iter()
+        .position(|name| *name == case.press);
+    let ui = Script::answering(&[button]);
+    let mut installed = false;
+    let play = check::decide(case.version, &ui, case.play, latest(), |_| {
+        installed = true;
+        Ok(())
+    });
+    (ui.told(), installed, play.unwrap())
 }
 
 #[test]
-fn a_check_asks_and_does_the_same() {
+fn a_check_asks_and_does_what_is_known() {
     let releases = parsed();
-    for (case, real) in checks().iter().zip(&real().answers.checks) {
-        let button = ["Yes", "No", "Cancel"]
-            .iter()
-            .position(|name| *name == case.press);
-        // A question with Yes and No has no Cancel to press; that is the cross.
-        let button = button.filter(|i| *i < 2 || real.asked == ["YesNoCancel"]);
-        let ui = Script::answering(&[button]);
-        let latest = match case.release {
-            Ok(i) => Ok(releases[i].clone()),
-            Err(error) => Err(std::io::Error::other(error)),
+    let all = checks().into_iter().map(|case| {
+        let (told, installed, play) = checked(&case, &releases);
+        let release = match case.release {
+            Ok(i) => format!("{} ({i})", releases[i].tag_name),
+            Err(error) => error.to_owned(),
         };
-        let mut installed = false;
-        let play = check::decide(case.version, &ui, case.play, latest, |_| {
-            installed = true;
-            Ok(())
-        });
         let what = format!(
-            "{:?} with {:?}, {}, {}",
-            case.release, case.version, case.play, case.press
+            "{:?} sees {release}, before play {}, {}",
+            case.version, case.play, case.press
         );
-        assert_eq!(ui.told(), real.told, "{what}");
-        assert_eq!(installed, real.installed, "{what}");
-        if case.play {
-            assert_eq!(play, Ok(real.play), "{what}");
-        }
-    }
+        (
+            what,
+            json!({ "told": told, "installed": installed, "play": play }),
+        )
+    });
+    testing::known_values("updates-checks", &[], all.collect::<Vec<_>>());
 }
 
-/// `a_check_asks_and_does_the_same` has BUNT.exe on the same cases.
 #[test]
 fn one_test_version_leads_to_the_next() {
     let releases = parsed();
@@ -490,57 +424,48 @@ fn one_test_version_leads_to_the_next() {
     assert_eq!(package.asset.name, "BUNT-v2026.12.31.1.zip");
     assert!(releases[TEST_VERSION].sums(package).is_some());
     let mut seen = 0;
-    for (case, real) in checks().iter().zip(&real().answers.checks) {
+    for case in checks() {
         let Ok(release @ TEST_VERSION..) = case.release else {
             continue;
         };
         seen += 1;
+        let (told, installed, _) = checked(&case, &releases);
         let asks = "New version 2026.12.31.1 (you have 2026.12.30.4)";
         match (case.version, release) {
             ("2026.12.30.4", TEST_VERSION) => {
-                assert!(real.told[0].starts_with(asks), "{:?}", real.told);
-                assert_eq!(real.installed, case.press == "Yes");
+                assert!(told[0].starts_with(asks), "{told:?}");
+                assert_eq!(installed, case.press == "Yes");
             }
             // The one that is there, silent before Play.
             (_, TEST_VERSION) => {
                 let latest = "You have the latest version (2026.12.31.1).".to_owned();
-                assert_eq!(real.told, if case.play { vec![] } else { vec![latest] });
-                assert!(!real.installed);
+                assert_eq!(told, if case.play { vec![] } else { vec![latest] });
+                assert!(!installed);
             }
             // Nobody gets a pre-release, which is why a test version is none.
-            _ => assert!(!real.installed && !real.told[0].starts_with("New version")),
+            _ => assert!(!installed && !told[0].starts_with("New version")),
         }
     }
     assert_eq!(seen, 18);
 }
 
 #[test]
-fn the_same_notes_are_shown() {
+fn the_known_notes_are_shown() {
     let releases = parsed();
-    let test = testing::ctx("updates-parity-notes");
-    for ((i, files), real) in NOTES.iter().zip(&real().answers.notes) {
+    let mut all = vec![];
+    for (n, (i, files)) in NOTES.iter().enumerate() {
+        let test = testing::ctx(&format!("updates-notes-{n}"));
         put_files(&test.ctx.install.root, files);
-        let text = match notes::local(&test.ctx.install.root) {
-            Some(notes) => format!("OFFICIAL RELEASE NOTES ({})\n\n{}", notes.title, notes.text),
-            None => {
-                let notes = notes::of(&releases[*i as usize]);
-                let day = notes
-                    .day
-                    .map(|day| format!("\nPublished: {day}"))
-                    .unwrap_or_default();
-                let none = "This release has no notes.".to_owned();
-                let text = Some(notes.text)
-                    .filter(|text| !text.is_empty())
-                    .unwrap_or(none);
-                format!("OFFICIAL RELEASE: {}{day}\n\n{text}", notes.title)
-            }
-        };
-        assert_eq!(text, real.replace("\r\n", "\n"));
+        let notes = notes::local(&test.ctx.install.root)
+            .unwrap_or_else(|| notes::of(&releases[*i as usize]));
+        let shown = json!({ "title": notes.title, "day": notes.day, "text": notes.text });
+        all.push((format!("{n}"), shown));
     }
+    testing::known_values("updates-notes", &[], all);
 }
 
 fn installed(i: usize, case: &InstallCase) -> (Test, String) {
-    let test = testing::ctx(&format!("updates-parity-{i}"));
+    let test = testing::ctx(&format!("updates-known-{i}"));
     let root = &test.ctx.install.root;
     fs::remove_dir_all(root).unwrap();
     put_files(root, case.installed);
@@ -560,22 +485,17 @@ fn installed(i: usize, case: &InstallCase) -> (Test, String) {
 }
 
 #[test]
-fn an_update_leaves_the_same_files_and_says_the_same() {
-    let real = real();
+fn an_update_leaves_the_known_files_and_says_what_is_known() {
+    let mut all = vec![];
     for (i, case) in installs().iter().enumerate() {
         let (test, told) = installed(i, case);
-        let mut ours = tree(&test.ctx.install.root);
-        if case.fail && !case.installed.iter().any(|file| file.0 == BINDINGS) {
-            // Taking back leaves whatever can be the player's, and with it the file the release brought.
-            assert!(ours.remove(BINDINGS).is_some());
-        }
-        assert_eq!(ours, real.trees[i], "{i}");
-        let theirs = &real.answers.installs[i];
-        // A folder in the way is noticed before anything changes here, so nothing has to be restored.
-        let theirs = match theirs.split_once("] A directory is in the way") {
-            Some((_, rest)) => format!("A directory is in the way{rest}"),
-            None => theirs.clone(),
-        };
-        assert_eq!(told.replace('\\', "/"), theirs.replace('\\', "/"), "{i}");
+        let files = tree(&test.ctx.install.root);
+        all.push((format!("{i} says"), told.replace('\\', "/").into()));
+        all.extend(
+            files
+                .into_iter()
+                .map(|(name, content)| (format!("{i} {name}"), content.into())),
+        );
     }
+    testing::known_values("updates-installs", &[], all);
 }
