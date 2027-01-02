@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import "./dom.mjs";
 import { chooseLayout, defaults, exportLayout, fieldsOf, ids, importLayout, loadLayout, makeTile, nameTaken,
-  parseLayout, phaseOf, presets, removeActive, saveLayout, saveNamed, selection,
+  parseLayout, phaseOf, presets, removeActive, retired, saveLayout, saveNamed, selection,
   starter, tilesFor, visibleIn } from "../src/areas/play/layout.ts";
 const { Editor } = await import("../src/areas/play/editor.ts");
 const { sessionCard } = await import("../src/areas/play/session.ts");
@@ -21,6 +21,14 @@ test("every starter is independent, contains unique sections and can be saved as
   }
   const all = { preset: "custom", custom: ids.map((id) => makeTile(id)) };
   assert.deepEqual(parseLayout(stored(all)), all);
+});
+
+test("a layout with the old list of graphics cards opens as it was, and the list cannot be added any more", () => {
+  const old = { preset: "custom", custom: [makeTile("profiles", "full"), makeTile("session")] };
+  assert.deepEqual(parseLayout(stored(old)), old);
+  assert.deepEqual(importLayout(exportLayout("Old", old.custom)), { name: "Old", tiles: old.custom });
+  assert.ok(retired.includes("profiles"));
+  for (const preset of Object.keys(presets)) assert.ok(!starter(preset).some(({ id }) => retired.includes(id)), preset);
 });
 
 test("editing a preset copies it, undo restores the prior selection and switching presets keeps Custom", () => {

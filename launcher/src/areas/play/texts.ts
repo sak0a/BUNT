@@ -1,6 +1,6 @@
 // What the Play page says, put together from the facts.
 import { languageTag, t } from "../../state/i18n.ts";
-import type { PlayProfile, PlayStatus, Series, Session } from "./facts.ts";
+import type { PlayProfile, PlayStatus, Session } from "./facts.ts";
 
 /** Format-CacheSize. */
 export function size(bytes: number): string {
@@ -44,33 +44,16 @@ export function setupState(full: boolean, saved: string | null): string {
   return saved ? t("ui.slotSaved", saved.slice(0, 16).replace("T", "  ")) : t("ui.slotFull");
 }
 
-/** These three always show, so that a player with an unknown card can pick one. */
-const always: readonly Series[] = ["RX 9000", "RX 7000", "RX 6000"];
-
-/** Whether a card is there and can be picked: Update-ProfileHardware. The profile follows a graphics card that is known. */
-export function cardState(series: Series, profile: PlayProfile | undefined): { isOwn: boolean; isThere: boolean; isFree: boolean } {
-  const isOwn = profile?.own === series;
-  const isKnown = !!profile?.own;
-  return { isOwn, isThere: always.includes(series) || (isKnown ? isOwn : series === "Other"), isFree: !!profile && (!isKnown || isOwn) };
-}
-
 /** This PC's series: "RX 9000", "RTX 40 Series". */
 const familyName = ({ own, family, polaris }: PlayProfile): string => (own === "Auto" && family && !polaris && /\d$/.test(family) ? t("ui.gpuSeries", family) : (family ?? ""));
 
 /** The profile in use, in a few words. */
 export const profileName = (profile: PlayProfile): string => (profile.picked === "Auto" ? profile.model || familyName(profile) : "") || profile.picked;
 
-/** Name and description of a card. The one of this PC has the name of its graphics card. */
-export function cardText({ series, text }: { series: Series; text: string }, profile: PlayProfile | undefined, nvidia4Gb = false): [name: string, about: string] {
-  const [name = "", about = ""] = t(text).split("\n");
-  if (!profile || profile.own !== series) return [name, about];
-  const own = profile.model ?? familyName(profile);
-  if (nvidia4Gb) return [own, `${familyName(profile)} / NVIDIA 4 GB`];
-  return [own, profile.polaris ? t("ui.polarisAuto") : about];
-}
-
-/** What stands beside the heading of the cards, and whether it warns. */
-export function cardHint(profile: PlayProfile | undefined, gpu: string): [text: string, tone: "plain" | "good" | "warn"] {
-  if (!profile?.own) return [t("ui.profileReset"), "plain"];
-  return profile.generic ? [t("ui.genericActive"), "warn"] : [t("ui.gpuIdentified", gpu, familyName(profile)), "good"];
+/** The graphics card the automatic part is for, and whether the player has to do something about it. */
+export function cardLine(profile: PlayProfile | undefined, gpu: string | undefined): { text: string; warn: boolean } | undefined {
+  if (!profile || gpu === undefined) return undefined;
+  if (profile.generic) return { text: t("quality.tunedGeneric"), warn: true };
+  if (!profile.own) return { text: t("quality.tunedNone"), warn: true };
+  return { text: t("quality.tuned", profile.model ?? gpu), warn: false };
 }

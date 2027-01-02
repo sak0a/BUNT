@@ -11984,9 +11984,10 @@ function Update-Folder {
 }
 $gt.Add_TextChanged({ Update-Folder })
 
-# Profiles: one card per graphics card series; the one in use is marked. Auto (nothing picked yet) follows the PC.
+# Profiles: the cards of a series show only for a graphics card that the launcher does not know. Another one is found and
+# needs no choice: then one quiet line says for which card the launcher is set up.
 $profHead = New-Grid @('Auto', '*'); $profHead.Margin = '0,0,0,0'
-$lblProfile = New-Eyebrow 'Profile'; Reg-T $lblProfile 'play.profile' $null '' 'Text' { param($v) $v.ToUpper() }
+$lblProfile = New-Eyebrow 'Graphics card'; Reg-T $lblProfile 'quality.graphicsCard' 'Graphics card' '' 'Text' { param($v) $v.ToUpper() }
 [void]$profHead.Children.Add($lblProfile)
 $resetHint = New-Tb '' 12 'MutedBrush' -Wrap; $resetHint.Margin = '14,0,0,0'; $resetHint.HorizontalAlignment = 'Right'
 [void]$profHead.Children.Add((Set-Cell $resetHint 1))
@@ -12069,6 +12070,7 @@ function Update-ProfileHardware {
     $known = $series -ne 'Other'
     $useAutoCard = $known -and $series -notin $SeriesProfiles -and $series -ne 'RX 5000'
     $script:detectedSeries = $family
+    $uiProfGrid.Visibility = if ($known) { 'Collapsed' } else { 'Visible' }
     $uiProfGrid.Columns = if ($series -in $SeriesProfiles) { 3 } else { 4 }
     foreach ($card in $script:uiProfCards) {
         $match = if ($card.Tag -eq 'Auto') { $useAutoCard } else { $card.Tag -eq $series }
@@ -15034,9 +15036,10 @@ function Show-Tier([switch]$FromEdit) {
         $resetHint.Text = TL 'ui.genericActive' 'Generic GPU profile active. Check System settings and advanced switches.'
         Res $resetHint 'Foreground' 'WarnBrush'
     } else {
-        $resetHint.Text = (TL 'ui.gpuIdentified' 'Detected {0}. Using {1}.') -f $hwT2.Text,$script:detectedSeries
-        Res $resetHint 'Foreground' 'GoodBrush'
+        $resetHint.Text = (TL 'quality.tuned' 'Tuned for {0}, automatic') -f ($hwT2.Text -replace '^(?:NVIDIA\s+)?GeForce\s+|^AMD\s+Radeon\s+', '')
+        Res $resetHint 'Foreground' 'MutedBrush'
     }
+    $resetHint.ToolTip = if ($script:detectedSeries -ne 'Other') { (TL 'ui.gpuIdentified' 'Detected {0}. Using {1}.') -f $hwT2.Text,$script:detectedSeries }
     foreach ($card in $script:uiProfCards) {
         if ($card.Tag -ne 'Auto') { continue }
         if ($preview.Nvidia4GB) {

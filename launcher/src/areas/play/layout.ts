@@ -2,11 +2,13 @@
 export const labels = {
   banner: "home.banner", quality: "quality.title", session: "sec.Last session", everyday: "play.everyday", benchmarks: "play.benchmarks",
   launch: "play.launchTools", setups: "sec.Saved setups", mods: "home.mods", cache: "manage.cache",
-  diagnostics: "manage.diagnostics", folder: "play.gameFolder", profiles: "play.profile", hardware: "hardware.thisPc", quick: "sec.Quick setup",
+  diagnostics: "manage.diagnostics", folder: "play.gameFolder", profiles: "quality.graphicsCard", hardware: "hardware.thisPc", quick: "sec.Quick setup",
 };
 export const slots = ["widget1", "widget2", "widget3", "widget4", "widget5", "widget6", "widget7", "widget8"] as const;
 export type Id = keyof typeof labels | typeof slots[number];
 export const ids = Object.keys(labels) as (keyof typeof labels)[];
+/** In layouts from before the quality levels. It shows there as ever, and cannot be added any more: nothing is picked in it. */
+export const retired: readonly Id[] = ["profiles"];
 export const allIds: Id[] = [...ids, ...slots];
 export const metrics = {
   profile: "home.profileName", viseLatest: "home.viseLatest", viseInstalled: "home.viseInstalled", peak: "home.peak",

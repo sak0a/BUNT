@@ -11,6 +11,7 @@ import type { View } from "../../pages/row.ts";
 import { t } from "../../state/i18n.ts";
 import { AUTO, levelChanges, levels, quality, tableRows, type Quality, type Standing } from "../../state/quality.ts";
 import { schema } from "../../state/schema.ts";
+import { cardName } from "../play/card.ts";
 import { capital, rowValue, shortName, standsAt, whyEnough, wholeText } from "./texts.ts";
 
 const choices = [AUTO, ...levels];
@@ -92,15 +93,6 @@ function meter(app: App) {
   };
 }
 
-/** The graphics card the automatic part is for. */
-function cardLine(app: App): { text: string; glyph: string; warn: boolean } | undefined {
-  const { playProfile: profile, hardware } = app.facts.known;
-  if (!profile || !hardware) return undefined;
-  if (profile.generic) return { text: t("quality.tunedGeneric"), glyph: "E7BA", warn: true };
-  if (!profile.own) return { text: t("quality.tunedNone"), glyph: "E7BA", warn: true };
-  return { text: t("quality.tuned", profile.model ?? hardware.gpu), glyph: "E73E", warn: false };
-}
-
 /** `where`: on Play the card is a widget of its own, with the lower rows in one line. */
 export function qualityCard(app: App, where: "page" | "play" = "page"): View {
   const title = newId("quality");
@@ -121,7 +113,7 @@ export function qualityCard(app: App, where: "page" | "play" = "page"): View {
     },
     ...elements,
   );
-  const card = h("p", { class: "quality-card" });
+  const card = cardName(app);
   const name = h("strong", { class: "quality-now" });
   const count = h("span", { class: "quality-count" });
   const line = h("p", { class: "quality-line" });
@@ -144,7 +136,7 @@ export function qualityCard(app: App, where: "page" | "play" = "page"): View {
     element: h(
       "section",
       { class: "section quality", attrs: { "data-where": where } },
-      h("div", { class: "play-head" }, h("h2", { class: "eyebrow", attrs: { id: title } }, t("quality.title")), card),
+      h("div", { class: "play-head" }, h("h2", { class: "eyebrow", attrs: { id: title } }, t("quality.title")), card.element),
       h("div", { class: "card quality-panel" }, picker, h("div", { class: "quality-state" }, h("div", { class: "quality-head" }, name, count, h("span", { class: "quality-actions" }, ...backs.values(), up)), bars.element, line, lower, held)),
     ),
     sync() {
@@ -154,10 +146,7 @@ export function qualityCard(app: App, where: "page" | "play" = "page"): View {
       const stop = buttons.find(({ level }) => level === now.level)!.element;
       for (const element of elements) element.tabIndex = element === stop ? 0 : -1;
 
-      const told = cardLine(app);
-      card.hidden = !told;
-      card.classList.toggle("warn", told?.warn ?? false);
-      card.replaceChildren(...(told ? [icon(told.glyph, 14), told.text] : []));
+      card.sync();
 
       const all = now.rows.length;
       const under = now.rows.filter(({ step, best }) => step < best);

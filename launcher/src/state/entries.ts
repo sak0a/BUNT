@@ -68,7 +68,7 @@ const renamed: Record<string, readonly [name: string, text: string]> = {
 const play: readonly { id: string; name: string; texts: readonly string[] }[] = [
   { id: "folder", name: "play.gameFolder", texts: ["ui.setup", "ui.setupSub", "play.openGame", "play.openSaves"] },
   { id: "hardware", name: "hardware.thisPc", texts: ["ui.pageTitle", "ui.pageDesc"] },
-  { id: "profiles", name: "play.profile", texts: ["ui.profileReset", "play.prof.RX 9000", "play.prof.RX 7000", "play.prof.RX 6000", "play.prof.Other"] },
+  { id: "profiles", name: "quality.graphicsCard", texts: ["quality.pickCard", "play.prof.RX 9000", "play.prof.RX 7000", "play.prof.RX 6000", "play.prof.Other"] },
   { id: "quick", name: "sec.Quick setup", texts: ["play.detect", "ui.detectDesc", "play.tune", "play.tuneNote"] },
   { id: "session", name: "sec.Last session", texts: ["ui.lsNone"] },
   { id: "setups", name: "sec.Saved setups", texts: ["slot.Load", "slot.Save", "slot.rename"] },

@@ -687,6 +687,8 @@
   "preview.play": "Start game",
   "probe.newest": "Requires the current engine.",
   "probe.override": "JAXE_PROBE_OPT in Advanced switches controls this setting.",
+  "quality.graphicsCard": "Graphics card",
+  "quality.tuned": "Tuned for {0}, automatic",
   "ram.mixed": "Mixed RAM sizes or speeds",
   "ram.one": "One RAM module detected",
   "rebar.details": "Details",

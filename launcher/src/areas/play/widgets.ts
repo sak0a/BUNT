@@ -12,7 +12,7 @@ import { everydaySection } from "./everyday.ts";
 import { folderCard } from "./folder.ts";
 import { quickSetup } from "./index.ts";
 import { fieldsOf, labels, type Phase, type Tile } from "./layout.ts";
-import { profileSection } from "./profiles.ts";
+import { cardSection } from "./profiles.ts";
 import { sessionCard } from "./session.ts";
 import { setupsCard } from "./setups.ts";
 import { clock, profileName, size } from "./texts.ts";
@@ -86,7 +86,7 @@ export function widgets(app: App, grid: Grid) {
       case "everyday": return everydaySection(app, fieldsOf(tile));
       case "folder": return folderCard(app);
       case "hardware": return hardwareCard(app);
-      case "profiles": return profileSection(app);
+      case "profiles": return cardSection(app);
       case "quick": return quickSetup(app);
       case "setups": return setupsCard(app, tile.density === "compact");
       case "mods":

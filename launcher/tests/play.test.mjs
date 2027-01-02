@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
 import { beside, held, Presses } from "../src/areas/play/pad.ts";
-import { cardHint, cardState, cardText, profileName, sessionTip, setupState, size, statusText } from "../src/areas/play/texts.ts";
+import { cardLine, profileName, sessionTip, setupState, size, statusText } from "../src/areas/play/texts.ts";
 import { setLanguage } from "../src/state/i18n.ts";
 import { baseOf } from "../src/state/rules.ts";
 import { defaults, rows } from "../src/state/schema.ts";
@@ -50,41 +50,19 @@ test("the advice after a session is about the processor first, then about freeze
 });
 
 const pc = (own, family, model, more) => ({ picked: own ?? "Other", own, family, model, generic: false, polaris: false, legacy: false, low: false, small: false, ...more });
-const series = ["RX 9000", "RX 7000", "RX 6000", "RX 5000", "Auto", "Other"];
-
-test("the cards are those of the three series and the one of this PC, which alone can be picked", () => {
-  const states = (profile) => series.filter((name) => cardState(name, profile).isThere).map((name) => (cardState(name, profile).isFree ? name : `(${name})`)).join(" ");
-  assert.equal(states(pc("RX 9000", "RX 9000", "RX 9070 XT")), "RX 9000 (RX 7000) (RX 6000)");
-  assert.equal(states(pc("RX 5000", "RX 5000", "RX 5700 XT")), "(RX 9000) (RX 7000) (RX 6000) RX 5000");
-  assert.equal(states(pc("Auto", "RTX 40", "RTX 4070")), "(RX 9000) (RX 7000) (RX 6000) Auto");
-  // Without a known graphics card the player says which one it is.
-  assert.equal(states(pc(null, null, null)), "RX 9000 RX 7000 RX 6000 Other");
-  assert.equal(states(undefined), "(RX 9000) (RX 7000) (RX 6000) (Other)");
-});
-
-test("the card of this PC has the name of its graphics card, the others that of their series", () => {
-  const text = (name, profile, nvidia4Gb) => cardText({ series: name, text: `play.prof.${name}` }, profile, nvidia4Gb);
+test("one line names the graphics card, and warns only where the player has something to do", () => {
   const radeon = pc("RX 9000", "RX 9000", "RX 9070 XT");
-  assert.equal(text("RX 9000", radeon)[0], "RX 9070 XT");
-  assert.equal(text("RX 7000", radeon)[0], "RX 7000");
-  assert.equal(text("RX 7000", pc("RX 7000", "RX 7000", null))[0], "RX 7000");
-  assert.deepEqual(text("Auto", pc("Auto", "RX 400/500", "RX 580", { polaris: true })), ["RX 580", "Polaris. Automatic legacy compatibility (experimental)."]);
-  assert.deepEqual(text("Auto", pc("Auto", "GTX 16", "GTX 1650"), true), ["GTX 1650", "GTX 16 Series / NVIDIA 4 GB"]);
-  assert.equal(text("Other", undefined)[0], "Other graphics card");
-});
-
-test("the line beside the cards says what was found, or that the profile for any card is in use", () => {
-  const gpu = "NVIDIA GeForce RTX 4070";
-  const card = pc("Auto", "RTX 40", "RTX 4070");
-  assert.deepEqual(cardHint(card, gpu), [`Detected ${gpu}. Using RTX 40 Series.`, "good"]);
-  assert.deepEqual(cardHint(pc("RX 9000", "RX 9000", "RX 9070 XT"), "AMD Radeon RX 9070 XT"), ["Detected AMD Radeon RX 9070 XT. Using RX 9000.", "good"]);
-  assert.equal(cardHint({ ...card, picked: "Other", generic: true }, gpu)[1], "warn");
-  assert.match(cardHint(pc(null, null, null), "")[0], /^Picking a card resets/);
+  assert.deepEqual(cardLine(radeon, "AMD Radeon RX 9070 XT"), { text: "Tuned for RX 9070 XT, automatic", warn: false });
+  assert.deepEqual(cardLine(pc("RX 7000", "RX 7000", null), "AMD Radeon 780M"), { text: "Tuned for AMD Radeon 780M, automatic", warn: false });
+  assert.match(cardLine({ ...radeon, picked: "Other", generic: true }, "").text, /System > Diagnostics/);
+  assert.match(cardLine(pc(null, null, null), "").text, /Pick one under Expert/);
+  assert.equal(cardLine(undefined, "AMD Radeon RX 9070 XT"), undefined);
   // Where a layout of the player's own names it: "Auto" would say nothing.
+  const card = pc("Auto", "RTX 40", "RTX 4070");
   assert.equal(profileName(card), "RTX 4070");
   assert.equal(profileName({ ...card, model: null }), "RTX 40 Series");
   assert.equal(profileName({ ...card, picked: "Other", generic: true }), "Other");
-  assert.equal(profileName(pc("RX 9000", "RX 9000", "RX 9070 XT")), "RX 9000");
+  assert.equal(profileName(radeon), "RX 9000");
 });
 
 test("a setup says when it was saved, or only that it is there", () => {

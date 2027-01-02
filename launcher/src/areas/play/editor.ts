@@ -4,7 +4,7 @@ import { button } from "../../controls/button.ts";
 import { h } from "../../dom.ts";
 import { t } from "../../state/i18n.ts";
 import type { Movement } from "./placement.ts";
-import { chooseLayout, replaceTiles, selection, densities, fieldLabels, fieldsOf, ids, allIds, metrics, slots, validName, type Component, type Metric, labels, presets, reorder, sizes, tilesFor, visibility, makeTile,
+import { chooseLayout, replaceTiles, selection, densities, fieldLabels, fieldsOf, ids, retired, allIds, metrics, slots, validName, type Component, type Metric, labels, presets, reorder, sizes, tilesFor, visibility, makeTile,
   type HomeLayout, type Id, type Phase, type Position, type Tile } from "./layout.ts";
 
 type Snapshot = { layout: HomeLayout; selected: Id | undefined };
@@ -178,14 +178,14 @@ export function editorPanel(editor: Editor, draw: Draw, app: App): HTMLElement {
     button({ label: t("fb.cancel"), glyph: "E711", class: "square", look: "ghost", click: close })));
   dock.append(panel);
   if (editor.panel === "add") {
-    const available = ids.filter((id) => !tiles.some((tile) => tile.id === id));
+    const available = ids.filter((id) => !retired.includes(id) && !tiles.some((tile) => tile.id === id));
     const choices: Record<string, string> = { "": "home.choose" };
     for (const id of available) choices[id] = labels[id];
     if (available.length) panel.append(choice<string>("add", t("home.add"), choices, "", (key) => {
       const id = available.find((id) => id === key);
       if (!id) return;
       editor.preview = "all";
-      editor.update([...tiles, makeTile(id, ["everyday", "quality", "banner", "profiles"].includes(id) ? "full" : "half")], id);
+      editor.update([...tiles, makeTile(id, ["everyday", "quality", "banner"].includes(id) ? "full" : "half")], id);
       close();
     }));
     const id = slots.find((key) => !tiles.some((item) => item.id === key));
