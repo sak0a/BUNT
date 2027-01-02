@@ -550,6 +550,7 @@
   "msg.resetTab": "Reset all settings on this tab back to defaults?",
   "msg.saveRecovered": "Recovered {0} from {1}. A newer version was incomplete.",
   "msg.shaderEmpty": "Nothing to prepare yet. Play to record which shaders the game uses.",
+  "msg.shaderFailures": "Shader builds that failed: {0}. The graphics driver gave up or memory ran out. What was finished is kept. Close other programs and use {1} again. If it fails again, use {2} and include the ZIP in your bug report.",
   "msg.shaderFolder": "BUNT cannot load replacement shaders. Extract the full release ZIP with bin\\shader-replace intact. If you set JAXE_SHADER_REPLACE, check that folder.",
   "msg.shaderOffer": "Shader settings changed. Prepare known shaders now to reduce stutter?\nIf you skip this, the game will prepare them as needed.",
   "msg.shaderReady": "Shader cache prepared. The game still loads cached pipelines at startup and may compile new ones as you play.",

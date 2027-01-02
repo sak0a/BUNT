@@ -52,6 +52,7 @@ try {
         '[Console]::Error.WriteLine("JAXE_TEST_TOKEN=synthetic-secret")',
         'if ($args[0] -eq 1) { [Console]::Error.WriteLine("Error: no replacement shaders: none of these folders exists: missing") }',
         'if ($args[0] -eq 2) { [Console]::Error.WriteLine("Error: precompile stalled during Compiling pipelines (60620 / 60621  99%) after 60s without progress") }',
+        'if ($args[0] -eq 4) { [Console]::Error.WriteLine("Error: precompile incomplete after 7 driver or memory failures") }',
         'exit ([int]$args[0])'
     ))
     $engine = $Exe
@@ -108,6 +109,13 @@ try {
     if ($message -notmatch '60 seconds' -or $message -notmatch 'Compile Shaders' -or
         $message -notmatch 'Save Logs' -or $script:busy -or $script:bgBusy) { throw "No stall recovery prompt - $message" }
     if (Get-LaunchDiagnosis 'unrelated precompile stalled during a previous run') { throw 'Unrelated stall text matched' }
+    $exitCode = 4
+    Start-Compile
+    if ($message -notmatch 'failed: 7\.' -or $message -notmatch 'Compile Shaders' -or $message -notmatch 'Save Logs' -or
+        $script:busy -or $script:bgBusy) { throw "The number of failed shader builds is missing - $message" }
+    foreach ($other in 'Error: precompile incomplete after 0 driver or memory failures','warning: precompile incomplete after 7 driver or memory failures') {
+        if (Get-LaunchDiagnosis $other) { throw "Matched: $other" }
+    }
     $Version = '2026.12.18.17'
     $expectedHash = (Get-FileHash -LiteralPath $Exe -Algorithm SHA256).Hash
     foreach ($exitCode in 3, 0, 1) {

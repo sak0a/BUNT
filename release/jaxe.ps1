@@ -8511,6 +8511,11 @@ function Get-LaunchDiagnosis([string]$tail, [string]$commitPrefix = '', [ref]$re
     } elseif ($tail -match '(?im)^Error: precompile stalled during [^\r\n]* after 60s without progress\b') {
         $hint = TL 'msg.shaderStall' 'No progress for 60 seconds. Use {0} to retry. If it stalls again, use {1} to save the compiler logs.'
         $diagnosis = $hint -f (TL 'tool.Compile Shaders' 'Compile Shaders'), (TL 'tool.Save Logs' 'Save Logs')
+    # Idea: Jaxe #1125 (GPL-3.0-or-later).
+    } elseif ($tail -match '(?im)^Error: precompile incomplete after ([1-9][0-9]{0,18}) driver or memory failures[ \t]*\r?$') {
+        $failed = $Matches[1]
+        $hint = TL 'msg.shaderFailures' 'Shader builds that failed: {0}. The graphics driver gave up or memory ran out. What was finished is kept. Close other programs and use {1} again. If it fails again, use {2} and include the ZIP in your bug report.'
+        $diagnosis = $hint -f $failed, (TL 'tool.Compile Shaders' 'Compile Shaders'), (TL 'tool.Save Logs' 'Save Logs')
     } elseif ($tail -match '(?im)^Error: Jaxe could not initialize Direct3D 12 \(0x887E0003\)\.\s*$' -or
               ($tail -match '(?i)\b0x887E0003\b' -and $tail -match '(?im)^Error: no D3D12 device\s*$')) {
         $diagnosis = TL 'msg.d3dRuntime' 'The D3D12 runtime does not match the engine. Restore the bin\D3D12 folder from the same release ZIP as jaxe.exe.'

@@ -24,6 +24,7 @@
     "msg.driverOffer",
     "msg.fileBlocked",
     "msg.gpuRetry",
+    "msg.shaderFailures",
     "part.Detail",
     "part.Display",
     "part.Expert",

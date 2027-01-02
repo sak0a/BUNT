@@ -87,6 +87,11 @@ pub fn diagnosis(tail: &str, commit: &str) -> Vec<Text> {
     ));
     static STALLED: LazyLock<Regex> =
         pattern!(r"(?im)^Error: precompile stalled during [^\r\n]* after 60s without progress\b");
+    // Idea: Jaxe #1125 (GPL-3.0-or-later).
+    static INCOMPLETE: LazyLock<Regex> = pattern!(concat!(
+        r"(?im)^Error: precompile incomplete after ([1-9][0-9]{0,18})",
+        r" driver or memory failures[ \t]*\r?$",
+    ));
     static RUNTIME: LazyLock<Regex> =
         pattern!(r"(?im)^Error: Jaxe could not initialize Direct3D 12 \(0x887E0003\)\.\s*$");
     static MISMATCH: LazyLock<Regex> = pattern!(r"(?i)\b0x887E0003\b");
@@ -126,6 +131,13 @@ pub fn diagnosis(tail: &str, commit: &str) -> Vec<Text> {
     } else if STALLED.is_match(tail) {
         text!(
             "msg.shaderStall",
+            text!("tool.Compile Shaders"),
+            text!("tool.Save Logs")
+        )
+    } else if let Some(found) = INCOMPLETE.captures(tail) {
+        text!(
+            "msg.shaderFailures",
+            &found[1],
             text!("tool.Compile Shaders"),
             text!("tool.Save Logs")
         )
