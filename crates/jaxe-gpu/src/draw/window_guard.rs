@@ -68,8 +68,9 @@ cbuffer Call : register(b0) {
     uint words;
     uint most;
     uint indices;
-    uint program_low;
-    uint program_high;
+    // (Of the draw: its number in `window_trace`, and the first half of its program's hash.)
+    uint number;
+    uint program;
 };
 StructuredBuffer<uint> given : register(t0);
 RWStructuredBuffer<uint> made : register(u0);
@@ -94,8 +95,7 @@ void main() {
     if (past) {
         InterlockedAdd(told[0], 1u, was);
         if (was == 0u) {
-            told[2] = program_low;
-            told[3] = program_high;
+            told[2] = program;
             told[4] = asked.x;
             told[5] = asked.y;
             told[6] = asked.z;
@@ -103,6 +103,15 @@ void main() {
             told[8] = last;
             told[9] = most;
             told[10] = kind + 1u;
+        }
+        if (was < 32u) {
+            uint row = 16u + 8u * was;
+            told[row + 1u] = asked.x;
+            told[row + 2u] = asked.y;
+            told[row + 3u] = asked.z;
+            told[row + 4u] = asked.w;
+            told[row + 5u] = last;
+            told[row] = number;
         }
     } else if (!none) {
         InterlockedMax(told[1], asked.x * asked.y, was);
@@ -112,6 +121,9 @@ void main() {
 }
 "#;
 const TOLD: usize = 16;
+/// Behind them eight for each of the first draws left out: its number and its record.
+const EACH: usize = 8;
+const WORDS: usize = TOLD + EACH * super::window_trace::TOLD;
 
 /// `JAXE_WINDOW_GUARD`: `0` is neither, `records` the look at the records alone, else both.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -175,16 +187,18 @@ pub(super) fn binds(p: &HostPipeline) {
     }
 }
 
-/// The program being bound writes `len` bytes from the title's `address` on.
+/// The program being bound writes `len` bytes from the title's `address` on: whether it is the culling.
 #[inline(always)]
-pub(super) fn writes(address: u64, len: u64) {
+pub(super) fn writes(address: u64, len: u64) -> bool {
     BINDS.with_borrow_mut(|views| {
         if let Some(views) = views
             && len != 0
         {
             views.push((address, len));
+            return true;
         }
-    });
+        false
+    })
 }
 
 /// A dispatch of `p` was recorded.
@@ -266,7 +280,7 @@ unsafe impl Send for Guard {}
 unsafe impl Sync for Guard {}
 
 impl Guard {
-    fn read(&self) -> [u32; TOLD] {
+    fn read(&self) -> [u32; WORDS] {
         // SAFETY: the mapping of that many words, which lives as long as the process; the card may
         // write one meanwhile, and either value is one it had.
         std::array::from_fn(|at| unsafe { self.data.add(at).read_volatile() })
@@ -287,7 +301,7 @@ fn guard() -> Option<&'static Guard> {
         let shader = make_from(&host.device, SHADER)
             .map_err(|e| tracing::warn!(%e, "distant windows: their records cannot be looked at, and are drawn as they are"))
             .ok()?;
-        let bytes = 4 * TOLD as u64;
+        let bytes = 4 * WORDS as u64;
         let (told, data) = host.shared_buffer(crate::hostmem::Pool::Bind, bytes)?;
         crate::host::name(&told, || "distant windows left out".into());
         // SAFETY: a fresh mapping of that many bytes, and a live buffer.
@@ -309,11 +323,11 @@ pub(super) fn checked(
     list: &HostList,
     own: (&ID3D12Resource, u64),
     call: (u32, u32, u32),
-    indices: u32,
+    (indices, number): (u32, u32),
     p: &HostPipeline,
 ) -> Option<(ID3D12Resource, u64)> {
     let most = if draws_windows(p) { MOST } else { OF_ANY };
-    looked_at(list, own, call, (most, indices), p.stages.first().map_or("", |s| &s.shader.hash))
+    looked_at(list, own, call, (most, indices, number), p.stages.first().map_or("", |s| &s.shader.hash))
 }
 
 /// [`checked`] with the most vertices given.
@@ -321,7 +335,7 @@ fn looked_at(
     list: &HostList,
     (own, offset): (&ID3D12Resource, u64),
     (kind, stride, max): (u32, u32, u32),
-    (most, indices): (u32, u32),
+    (most, indices, number): (u32, u32, u32),
     hash: &str,
 ) -> Option<(ID3D12Resource, u64)> {
     let words = if kind == INDEXED { 5 } else { 4 };
@@ -336,7 +350,7 @@ fn looked_at(
         return None;
     }
     let program = u64::from_str_radix(hash, 16).unwrap_or(u64::MAX);
-    let constants = [kind, words, most, indices, program as u32, (program >> 32) as u32];
+    let constants = [kind, words, most, indices, number, (program >> 32) as u32];
     #[cfg(feature = "diagnostics")]
     list.note_op(|| "the record of distant windows looked at (ours)".to_owned());
     let recorded = ordered_clamp(list, &scratch, || {
@@ -409,14 +423,14 @@ fn without_culling(address: u64) -> bool {
 const LINES_SAID: u32 = 8;
 
 /// The line for a draw left out, if `words` have one.
-fn refused(words: &[u32; TOLD]) -> Option<String> {
-    let [times, _, low, high, x, y, z, w, last, most, kind, ..] = *words;
+fn refused(words: &[u32]) -> Option<String> {
+    let &[times, _, program, _, x, y, z, w, last, most, kind, ..] = words else { return None };
     let rest = match kind {
         0 => return None,
         1 => format!("{x} vertices, {y} instances, from vertex {z} and instance {w} on"),
         _ => format!("{x} indices, {y} instances, from index {z} and instance {last} on, {} added to each", w as i32),
     };
-    Some(format!("distant windows: left out a draw of {rest}, of program {high:08x}{low:08x}: more than {most} vertices, {times} so far"))
+    Some(format!("distant windows: left out a draw of {rest}, of program {program:08x}: more than {most} vertices, {times} so far"))
 }
 
 /// Says the first draw left out, at most once a second: from every submission.
@@ -436,6 +450,9 @@ pub(crate) fn say_soon() {
 /// many there were and the largest that was drawn.
 pub(crate) fn say(end: bool) {
     static SAID: Mutex<bool> = Mutex::new(false);
+    if end {
+        super::window_trace::say_end();
+    }
     let Some(guard) = MADE.get().and_then(Option::as_ref) else {
         return;
     };
@@ -444,6 +461,15 @@ pub(crate) fn say(end: bool) {
     if !*said && let Some(line) = refused(&words) {
         *said = true;
         tracing::warn!(culled_in = CULLED.frame.load(Relaxed), frame = crate::frame::current(), "{line}");
+    }
+    static TOLD_OF: Mutex<[bool; super::window_trace::TOLD]> = Mutex::new([false; super::window_trace::TOLD]);
+    let mut told_of = TOLD_OF.lock().unwrap_or_else(PoisonError::into_inner);
+    for (row, told) in words[TOLD..].chunks_exact(EACH).zip(told_of.iter_mut()) {
+        // (The number is written last.)
+        if row[0] != 0 && !*told {
+            *told = true;
+            tracing::warn!("{}", super::window_trace::line(row[0], std::array::from_fn(|i| row[1 + i])));
+        }
     }
     if end {
         tracing::info!(

@@ -4309,6 +4309,37 @@ impl Shadow {
     }
 }
 
+impl Shadow {
+    /// What kind of copy it is, for a line of the log.
+    pub(crate) fn kind(&self) -> &'static str {
+        match () {
+            () if self.pieces => "piece",
+            () if self.uploaded.is_some() => "uploaded object",
+            () if self.fed => "fed heap",
+            () if self.owned => "the card's alone",
+            () if self.card.is_some() => "on the card, with a side here",
+            () if self.mapped => "on the card, mapped",
+            () => "here",
+        }
+    }
+
+    /// The copy's bytes at the title's `address` into `bytes`, as the processor sees them: of a copy on
+    /// the card with a side here, that side; of the fed heap the card's memory, where that is written in
+    /// place. False where it sees none.
+    pub(crate) fn seen_by_processor(&self, address: u64, bytes: &mut [u8]) -> bool {
+        if self.fed {
+            return crate::heapfeed::read_card(address, bytes);
+        }
+        let Some(at) = address.checked_sub(self.start) else { return false };
+        if self.owned || self.data.is_null() || at + bytes.len() as u64 > self.len {
+            return false;
+        }
+        // SAFETY: inside the copy's mapping; either value of bytes that change is one they had.
+        unsafe { std::ptr::copy_nonoverlapping(self.data.add(at as usize), bytes.as_mut_ptr(), bytes.len()) };
+        true
+    }
+}
+
 /// Diagnostics. Nothing here changes a copy or counts as a use of it.
 #[cfg(feature = "diagnostics")]
 impl Shadow {

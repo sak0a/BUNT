@@ -114,6 +114,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_COMPUTE_PAGES` | [heap_events.rs](../apps/jaxe/src/heap_events.rs), [pages_tests.rs](../apps/jaxe/src/heap_events/pages_tests.rs) |
 | `JAXE_CONSOLE_PATCH` | [console_insn.rs](../crates/jaxe-loader/src/console_insn.rs) |
 | `JAXE_CONSOLE_SHOWN` | [main.rs](../apps/jaxe/src/main.rs), [perf.rs](../crates/jaxe-gpu/src/overlay/perf.rs), [threads.rs](../crates/jaxe-gpu/src/overlay/threads.rs) |
+| `JAXE_CONSTANT_PATHS` | [constant_paths.rs](../crates/jaxe-gpu/src/draw/constant_paths.rs), [fresh.rs](../crates/jaxe-gpu/src/draw/fresh.rs) |
 | `JAXE_CONTACT_TIER` | [build.rs](../apps/jaxe/build.rs) |
 | `JAXE_CONTEXT_NUMBERS` | [subrender.rs](../apps/jaxe/src/subrender.rs) |
 | `JAXE_CONTROLS` | [gameinput.rs](../crates/jaxe-hle/src/modules/gameinput.rs), [mouse.rs](../crates/jaxe-hle/src/modules/gameinput/mouse.rs), [jaxe.ps1](../release/jaxe.ps1) |
@@ -277,6 +278,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_FIRST_PERSON` | [settings.rs](../crates/jaxe-game/src/settings.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_FIXED_PARITY` | [build.rs](../apps/jaxe/build.rs), [shader_replace.rs](../crates/jaxe-gpu/src/shader_replace.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_FLICKER_DIR` | [diagnostic_tests.rs](../crates/jaxe-gpu/src/host/diagnostic_tests.rs), [screenshot.rs](../crates/jaxe-gpu/src/screenshot.rs) |
+| `JAXE_FLIP_WHOLE` | [heap_events.rs](../apps/jaxe/src/heap_events.rs) |
 | `JAXE_FOG_DEFAULT` | [hooks.rs](../apps/jaxe/src/hooks.rs), [main.rs](../apps/jaxe/src/main.rs), [fog.rs](../crates/jaxe-gpu/src/fog.rs), [menu.rs](../crates/jaxe-hle/src/settings/menu.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_FOG_FILTER` | [fog.rs](../crates/jaxe-gpu/src/fog.rs) |
 | `JAXE_FOG_FIX` | [fog_tests.rs](../crates/jaxe-gpu/src/pipeline/host/fog_tests.rs), [fog_fix.rs](../crates/jaxe-shader/src/emit/by_hash/fog_fix.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs), [fog_reconstruction.rs](../crates/jaxe-shader/tests/fog_reconstruction.rs), [jaxe.ps1](../release/jaxe.ps1) |
@@ -424,6 +426,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_LIGHTING_TAA` | [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_LINK` | [xgamesave.rs](../crates/jaxe-hle/src/modules/xgamesave.rs) |
 | `JAXE_LIST_BENCH_DIR` | [tests.rs](../crates/jaxe-gpu/src/pipeline/blobs/pack/tests.rs), [created.rs](../crates/jaxe-gpu/src/pipeline/created.rs), [tests.rs](../crates/jaxe-gpu/src/pipeline/created/handover/tests.rs), [road_tests.rs](../crates/jaxe-gpu/src/pipeline/host/road_tests.rs), [tests.rs](../crates/jaxe-gpu/src/pipeline/known/tests.rs) |
+| `JAXE_LIST_CONSTANTS` | [constant_paths.rs](../crates/jaxe-gpu/src/draw/constant_paths.rs) |
 | `JAXE_LIST_TIGHT` | [copies.rs](../crates/jaxe-gpu/src/heaps/copies.rs) |
 | `JAXE_LOADING_FPS` | [frame.rs](../crates/jaxe-gpu/src/frame.rs), [loading_tests.rs](../crates/jaxe-gpu/src/frame/loading_tests.rs), [threads.rs](../crates/jaxe-gpu/src/overlay/threads.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_LOAD_POLLS` | [loading.rs](../crates/jaxe-hle/src/modules/waits/loading.rs) |
@@ -1045,6 +1048,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_WHEEL_SENS` | [native_mouse.rs](../crates/jaxe-hle/src/modules/gameinput/native_mouse.rs) |
 | `JAXE_WINDOW_BARRIER` | [window_order.rs](../crates/jaxe-gpu/src/draw/window_order.rs) |
 | `JAXE_WINDOW_GUARD` | [window_guard.rs](../crates/jaxe-gpu/src/draw/window_guard.rs), [tests.rs](../crates/jaxe-gpu/src/draw/window_guard/tests.rs) |
+| `JAXE_WINDOW_TRACE` | [window_trace.rs](../crates/jaxe-gpu/src/draw/window_trace.rs) |
 | `JAXE_WORLD_LIGHTING` | [build.rs](../apps/jaxe/build.rs), [main.rs](../apps/jaxe/src/main.rs), [shader_replace.rs](../crates/jaxe-gpu/src/shader_replace.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_WRITERS` | [writers.rs](../crates/jaxe-gpu/src/writers.rs) |
 | `JAXE_WRITERS_CACHE_CAP` | [writers.rs](../crates/jaxe-gpu/src/writers.rs) |

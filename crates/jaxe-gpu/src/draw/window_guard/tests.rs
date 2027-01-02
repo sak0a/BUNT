@@ -75,11 +75,11 @@ fn a_draw_left_out_is_said_with_all_its_numbers() {
     let mut words = [0; TOLD];
     words[1] = 90_000;
     assert_eq!(refused(&words), None);
-    words[..11].copy_from_slice(&[3, 90_000, 0xffee_fd94, 0x5661_fc67, 6, u32::MAX, 1, 2, 0, MOST, DRAW + 1]);
+    words[..11].copy_from_slice(&[3, 90_000, 0x5661_fc67, 0, 6, u32::MAX, 1, 2, 0, MOST, DRAW + 1]);
     assert_eq!(
         refused(&words).unwrap(),
         "distant windows: left out a draw of 6 vertices, 4294967295 instances, from vertex 1 and instance 2 on, of \
-         program 5661fc67ffeefd94: more than 4194304 vertices, 3 so far"
+         program 5661fc67: more than 4194304 vertices, 3 so far"
     );
     (words[7], words[8], words[10]) = (-4_i32 as u32, 9, INDEXED + 1);
     let line = refused(&words).unwrap();
@@ -152,12 +152,12 @@ mod on_a_device {
     }
 
     /// The copy the draw reads of `record`, the only one of its call.
-    fn copy_of(kind: u32, record: &[u32], limits: (u32, u32)) -> Vec<u32> {
+    fn copy_of(kind: u32, record: &[u32], limits: (u32, u32, u32)) -> Vec<u32> {
         copies_of(kind, 1, record, limits)
     }
 
     /// The copies the `max` draws of a call read of `record`, which has as many.
-    fn copies_of(kind: u32, max: u32, record: &[u32], limits: (u32, u32)) -> Vec<u32> {
+    fn copies_of(kind: u32, max: u32, record: &[u32], limits: (u32, u32, u32)) -> Vec<u32> {
         let host = host().unwrap();
         let back = host.read_back_buffer(Pool::ReadBack, 64).unwrap();
         let list = host.new_list().unwrap();
@@ -177,7 +177,7 @@ mod on_a_device {
     #[ignore = "requires a D3D12 device"]
     fn a_record_is_copied_as_it_is_or_as_a_draw_of_nothing() {
         const M: u32 = MOST;
-        let (most, no_limit) = ((M, ALL), (OF_ANY, ALL));
+        let (most, no_limit) = ((M, ALL, 77), (OF_ANY, ALL, 77));
         // True ones, among them those with no window, at the limit, and with numbers of the title's where they begin.
         for (kind, record, limits) in [
             (DRAW, vec![6, 0, 0, 0], most),
@@ -186,9 +186,9 @@ mod on_a_device {
             (DRAW, vec![1, M, 0, 0], most),
             (DRAW, vec![M, 1, ALL, ALL], most),
             (DRAW, vec![M, 16, 1, 2], no_limit),
-            (INDEXED, vec![36, 9_000, 4, -3_i32 as u32, 77], (M, 40)),
-            (INDEXED, vec![36, 0, ALL, 1, 1], (M, 40)),
-            (INDEXED, vec![6, 2, 0, 0, 0], (M, 6)),
+            (INDEXED, vec![36, 9_000, 4, -3_i32 as u32, 77], (M, 40, 77)),
+            (INDEXED, vec![36, 0, ALL, 1, 1], (M, 40, 77)),
+            (INDEXED, vec![6, 2, 0, 0, 0], (M, 6, 77)),
         ] {
             assert_eq!(copy_of(kind, &record, limits), record, "{record:?}");
         }
@@ -199,10 +199,10 @@ mod on_a_device {
             (DRAW, vec![0x1_0000, 0x1_0000, 1, 1], most),
             (DRAW, vec![M + 1, 1, 0, 0], most),
             (DRAW, vec![M, 17, 1, 2], no_limit),
-            (INDEXED, vec![36, 9_000, 5, 0, 0], (M, 40)),
-            (INDEXED, vec![6, 1, ALL, 0, 0], (M, 40)),
-            (INDEXED, vec![41, 1, 0, 0, 0], (M, 40)),
-            (INDEXED, vec![36, M, 0, 0, 8], (M, 40)),
+            (INDEXED, vec![36, 9_000, 5, 0, 0], (M, 40, 77)),
+            (INDEXED, vec![6, 1, ALL, 0, 0], (M, 40, 77)),
+            (INDEXED, vec![41, 1, 0, 0, 0], (M, 40, 77)),
+            (INDEXED, vec![36, M, 0, 0, 8], (M, 40, 77)),
         ] {
             let mut nothing = record.clone();
             nothing[..2].fill(0);
@@ -215,8 +215,11 @@ mod on_a_device {
         assert_eq!(copies_of(DRAW, 3, &three, most), wanted);
         let words = guard().unwrap().read();
         assert_eq!((words[0], words[1]), (11, OF_ANY), "left out, and the largest that ran");
+        assert_eq!(words[TOLD..][..EACH], [77, 6, MOST, 5, 9, 0, 0, 0], "the first one, by its number");
+        let rows = words[TOLD..].chunks_exact(EACH).filter(|row| row[0] != 0).count();
+        assert_eq!(rows, 11);
         let line = refused(&words).unwrap();
-        assert!(line.contains("6 vertices, 4194304 instances, from vertex 5 and instance 9 on, of program 81749e9de9a48b7b"), "{line}");
+        assert!(line.contains("6 vertices, 4194304 instances, from vertex 5 and instance 9 on, of program 81749e9d"), "{line}");
     }
 
     fn compiled(text: &str, entry: PCSTR, target: PCSTR) -> windows::Win32::Graphics::Direct3D::ID3DBlob {
@@ -298,7 +301,7 @@ mod on_a_device {
             let rtv = host.rtv(0, Some(&target), None);
             l.ClearRenderTargetView(rtv, &[0.0; 4], None);
             let own = (&source, 0);
-            let copy = looked.then(|| looked_at(&list, own, (DRAW, 16, 1), (MOST, ALL), "5661fc67ffeefd94").unwrap());
+            let copy = looked.then(|| looked_at(&list, own, (DRAW, 16, 1), (MOST, ALL, 0), "5661fc67ffeefd94").unwrap());
             let (from, at) = crate::indirect::checked_or_own(copy, own);
             l.OMSetRenderTargets(1, Some(&rtv), false, None);
             l.SetGraphicsRootSignature(&root);

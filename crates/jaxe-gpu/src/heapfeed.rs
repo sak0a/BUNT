@@ -697,6 +697,7 @@ fn all_written(address: usize, len: usize, event: Event) -> bool {
     if !on() {
         return false;
     }
+    crate::draw::fresh::announced(address, len, event);
     let end = address.saturating_add(len);
     // Outside the heap, once its range is known: no lock.
     let (start, stop) = (
@@ -856,6 +857,7 @@ fn same_cards() -> bool {
 /// and pools, as the hooks know them): the check reports the bytes that
 /// differ by them. The hooks tell it at each frame flip.
 pub fn regions(named: &[Region]) {
+    crate::draw::fresh::parts(named);
     #[cfg(feature = "diagnostics")]
     if check_on() {
         let mut feed = feed();
@@ -2265,6 +2267,25 @@ fn direct() -> Option<usize> {
         0 => None,
         at => Some(at),
     }
+}
+
+/// The card's bytes at the title's `address` of the heap, where the heap is written in place. Read over
+/// the bus: slow, for a look only.
+pub(crate) fn read_card(address: u64, bytes: &mut [u8]) -> bool {
+    let Some(card) = direct() else { return false };
+    if !holds(address, bytes.len() as u64) {
+        return false;
+    }
+    let at = card + (address - RANGE[0].load(Ordering::Acquire)) as usize;
+    // SAFETY: the card buffer is mapped over the whole heap for the run.
+    unsafe { std::ptr::copy_nonoverlapping(at as *const u8, bytes.as_mut_ptr(), bytes.len()) };
+    true
+}
+
+/// Whether the card alone writes some of these bytes.
+pub(crate) fn of_the_card(address: u64, len: usize) -> bool {
+    let (from, to) = (address as usize, address as usize + len);
+    CARDS_OWN.read().iter().any(|&(a, b)| a < to && b > from)
 }
 
 /// Read-mostly copy of `Feed::cards_own` held across direct-feed writes so

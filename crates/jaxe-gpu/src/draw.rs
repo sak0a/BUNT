@@ -15,7 +15,10 @@ pub(crate) mod native_roots;
 mod ret_b;
 pub(crate) mod vrs;
 pub(crate) mod argument_order;
+mod constant_paths;
+pub(crate) mod fresh;
 pub(crate) mod window_guard;
+mod window_trace;
 pub(crate) mod argument_wait;
 pub(crate) mod window_order;
 
@@ -2272,6 +2275,7 @@ fn table_constants(
                     drawstat::CONSTANTS_OFF_256,
                     u64::from(!address.is_multiple_of(256)),
                 );
+                constant_paths::by(constant_paths::Way::Heap);
                 return Some(Constants::InHeap(units));
             }
             // No heap view: on 256 bytes with the view's room, bound in the card
@@ -2289,6 +2293,7 @@ fn table_constants(
                     u64::from(size),
                     Ask::sized(Who::TableCbv, u64::from(size)),
                 );
+                constant_paths::by(constant_paths::Way::InPlace);
                 return Some(Constants::At(shadow.buffer.clone(), offset));
             }
             #[cfg(feature = "diagnostics")]
@@ -2325,6 +2330,7 @@ fn table_constants(
                 crate::host::CARD_CONSTANTS[8].fetch_add(1, Ordering::Relaxed);
                 if let Some(at) = piece_constants(list, address, size) {
                     crate::host::CARD_CONSTANTS[9].fetch_add(1, Ordering::Relaxed);
+                    constant_paths::by(constant_paths::Way::Piece);
                     return Some(at);
                 }
             }
@@ -2338,6 +2344,7 @@ fn table_constants(
             .filter(|at| at.is_multiple_of(256))
         {
             crate::host::CARD_CONSTANTS[which].fetch_add(1, Ordering::Relaxed);
+            constant_paths::by(constant_paths::Way::InPlace);
             return Some(Constants::At(shadow.buffer.clone(), offset));
         } else {
             "not on 256 bytes of the host buffer's own bytes"
@@ -2356,9 +2363,24 @@ fn table_constants(
             );
         }
         drop(named);
+        constant_paths::by(constant_paths::Way::CardCopy);
         list.card_constants_at(shadow, address, u64::from(size))
             .map(|(buffer, at)| Constants::At(buffer, at))
     };
+    // What this list writes ahead of the read: the processor would fill the view with what stood
+    // there before the list runs.
+    if constant_paths::from_the_list()
+        && list.writes_declared(address as usize, address as usize + size as usize)
+    {
+        let (slots, refresher) = (&mut memo.slots, &mut memo.refresher);
+        if let Some((shadow, _)) = slots.find_ref(address, u64::from(size), Asker::Constants)
+            && !shadow.writes_stay()
+            && let Some(at) = on_card(refresher, shadow, 0)
+        {
+            constant_paths::by(constant_paths::Way::ListCopy);
+            return Some(at);
+        }
+    }
     if crate::host::late()
         && crate::host::flights_write(address as usize, address as usize + size as usize)
     {
@@ -2403,6 +2425,7 @@ fn table_constants(
         let (buf, off, _, ptr) = list.scratch_view(size_u64)?;
         (buf.to_owned(), off, ptr)
     };
+    constant_paths::by(constant_paths::Way::Filled);
     list.defer_fill(
         to,
         address as *const u8,
@@ -3538,6 +3561,7 @@ fn root_view_fast(
     // A root view at a null address: a buffer of zeros, what a null view
     // reads, and no copy of the memory from 0 on.
     if crate::shadow::in_null_page(address) {
+        constant_paths::by(constant_paths::Way::Zeros);
         return (crate::shadow::zeros(), false, true);
     }
     let (slots, refresher) = (&mut memo.slots, &mut memo.refresher);
@@ -3555,10 +3579,12 @@ fn root_view_fast(
     };
     if shadow.needs_padded_root(address, size) {
         refresher.refresh(list, shadow, address, len, ask);
+        constant_paths::by(constant_paths::Way::CardCopy);
         return (list.padded_root(shadow, address, false), false, false);
     }
     if gpu % 256 == 0 {
         refresher.refresh(list, shadow, address, len, ask);
+        constant_paths::by(constant_paths::Way::InPlace);
         return (Some(gpu), false, cacheable);
     }
     // Memory the GPU owns: from its host copy, on the card where the list
@@ -3567,6 +3593,7 @@ fn root_view_fast(
         refresher.refresh(list, shadow, address, len, ask);
         if let Some(gpu) = list.card_constants(shadow, address, len) {
             crate::host::CARD_CONSTANTS[6].fetch_add(1, Ordering::Relaxed);
+            constant_paths::by(constant_paths::Way::CardCopy);
             return (Some(gpu), false, false);
         }
         crate::regions::refused(
@@ -3578,6 +3605,7 @@ fn root_view_fast(
     let Some((gpu, to)) = list.scratch(len) else {
         return (None, true, false);
     };
+    constant_paths::by(constant_paths::Way::Filled);
     list.defer_fill(
         to,
         address as *const u8,
@@ -5458,6 +5486,7 @@ impl State {
         }
         SC_STATS[0].fetch_add(rec_tsc().wrapping_sub(t_hdr), Ordering::Relaxed);
         for stage in stages {
+            constant_paths::binds(&stage.shader.hash);
             let t = stage.translated();
             let plan = &stage.plan;
             // Diagnostics, with the fed heap's check: what the stage's roots
@@ -5750,6 +5779,7 @@ impl State {
                     } else {
                         let (gpu, _copied, cacheable) =
                             root_view_fast(list, &mut self.memo, address, size);
+                        constant_paths::read(list, true, address, size.max(1));
                         (gpu, cacheable)
                     };
                     let Some(gpu) = gpu else {
@@ -10224,7 +10254,9 @@ impl State {
                 &mut self.local_scratch,
                 address,
                 size,
-            ) {
+            )
+            .inspect(|_| constant_paths::read(list, false, address, u64::from(size)))
+            {
                 Some(Constants::InHeap(units)) => {
                     count(constant_kind);
                     // Diagnostics: the bytes kept for the compare once the
@@ -11151,7 +11183,8 @@ impl State {
                     window_order::before_draw(list);
                 }
                 let own = (&args.buffer, offset);
-                let checked = window_guard::checked(list, own, (kind, stride, max), self.index.count(), p);
+                let number = window_trace::draw(list, &args, arguments);
+                let checked = window_guard::checked(list, own, (kind, stride, max), (self.index.count(), number), p);
                 guarded = checked.is_some();
                 if guarded && ordered_windows {
                     window_order::looked_at_record(list);
@@ -12140,12 +12173,20 @@ fn readable(
         }
         #[cfg(feature = "diagnostics")]
         drawstat::add(drawstat::UNORDERED_DECLARED, u64::from(declared));
+        if kind == ResourceType::Srv {
+            constant_paths::table(list, shadow, address, len);
+        }
+        if constant_paths::watching() {
+            steady = None;
+        }
         if kind == ResourceType::Uav {
             // A shader that cannot store to buffers leaves the range as
             // the title has it: nothing to find afterwards.
             if STORES.get() {
                 argument_order::may_write(list, address, len);
-                window_guard::writes(address, len);
+                if window_guard::writes(address, len) {
+                    window_trace::culling(list, shadow, address, len);
+                }
                 shadow.gpu_writes(list, address, len);
             } else {
                 #[cfg(feature = "diagnostics")]

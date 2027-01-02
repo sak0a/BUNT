@@ -18422,6 +18422,15 @@ impl HostList {
         deferred.gpu_writes.push(idx);
     }
 
+    /// Whether shaders of this list were declared to write a byte of the title's `[from, to)`
+    /// ([`Self::defer_gpu_write`]: memory that is the card's alone is not among them).
+    pub(crate) fn writes_declared(&self, from: usize, to: usize) -> bool {
+        let deferred = self.deferred();
+        deferred.gpu_writes.iter().any(|&at| {
+            matches!(deferred.copies.get(at), Some(Step::GpuWrite(_, address, len)) if *address < to && from < address + len)
+        })
+    }
+
     /// A read back: once the list has run, `rows` rows of `row` bytes go
     /// from `buffer` (rows 256-byte pitched, see `PlacedFootprint::host_rows`)
     /// to title memory at `dst`, pitched `pitch`. The buffer lives until
@@ -19232,6 +19241,16 @@ impl HostList {
     /// As [`HostList::defer`], for work that writes only host memory.
     pub(crate) fn defer_host(&self, work: impl Fn() + Send + 'static) {
         self.deferred().copies.push(Step::Host(Box::new(work)));
+    }
+
+    /// Does what the list deferred that writes host memory alone.
+    #[cfg(test)]
+    pub(crate) fn run_steps_for_test(&self) {
+        for step in &self.deferred().copies {
+            if let Step::Host(work) = step {
+                work();
+            }
+        }
     }
 
     /// As [`HostList::defer_host`], recording the title-memory range
