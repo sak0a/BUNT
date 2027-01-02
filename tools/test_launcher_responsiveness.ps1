@@ -331,8 +331,12 @@ try {
         if (!$pg.Settings) { continue }
         Select-Page $pg.Index
         foreach ($sec in $pg.Sections) {
-            Assert-Ui ($sec.Rows.Children.Count -eq $sec.Items.Count) "Duplicate or missing row on $($pg.Key)"
-            foreach ($r in $sec.Items) { Assert-Ui ($sec.Rows.Children[$r.Index].Tag -eq $r.Key) "Out-of-order $($r.Key)" }
+            # A section has rows, each with the key of its setting, or a card of its own, such as Console match. Not both:
+            # a row that search makes early finds its place by the rows before it.
+            $rows = @($sec.Rows.Children | Where-Object Tag)
+            Assert-Ui ($rows.Count -eq $sec.Items.Count) "Duplicate or missing row on $($pg.Key)"
+            Assert-Ui (!$rows.Count -or $rows.Count -eq $sec.Rows.Children.Count) "A card among the rows of $($sec.Title) on $($pg.Key)"
+            foreach ($r in $sec.Items) { Assert-Ui ($rows[$r.Index].Tag -eq $r.Key) "Out-of-order $($r.Key)" }
         }
     }
     Read-Form
