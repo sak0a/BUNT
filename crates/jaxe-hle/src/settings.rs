@@ -1367,6 +1367,7 @@ pub unsafe fn updating(manager: usize) {
 pub unsafe fn asking(manager: usize) {
     // SAFETY: this condition runs between frame graphs on the settings thread.
     unsafe { crate::reflections::keep_full_size() };
+    crate::probes::frame();
     #[cfg(feature = "diagnostics")]
     count::asked();
     if !QUEUED.load(Ordering::Acquire) {

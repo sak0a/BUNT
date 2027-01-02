@@ -372,6 +372,9 @@ pub fn run(
             "Ultra reflections: GI High, spatial filters, temporal resolves and glass sampling enabled"
         );
     }
+    // The light's probes closer together (`JAXE_RAY_TRACING=finest`).
+    // SAFETY: as above.
+    unsafe { jaxe_hle::probes::install(&hash, image.base(), image.info().size_of_image as usize) };
     crate::hooks::first_person(&hash, image.base());
     crate::hooks::population(&hash, image.base());
     // SAFETY: the mapped image is still single-threaded. A failed write

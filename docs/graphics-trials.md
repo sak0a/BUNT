@@ -175,4 +175,6 @@ All four optimizations below default on when eligible. Set an individual switch 
 
 What **Console profile → PS5 Pro** does besides is left out: High global illumination, more detail, and shadow maps of the sun at Low. On a PS5 Pro the maps only have to show what the rays leave out. Here they stay as the quality level has them, so the picture can only gain by them, but memory and time go to both.
 
-It was not measured yet. Compare with the same save, hour and weather, and look at hair in a low sun, parked cars and streets with many lamps.
+`JAXE_RAY_TRACING=finest` adds High global illumination and puts its light probes 16 pixels apart, where the game has 32: four times as many. In a picture so large that a ray could not name every probe the game's own distance stays. The log says which, in lines that begin with `light probes:`. Nobody has compared its picture yet.
+
+Neither was measured yet. Compare with the same save, hour and weather, and look at hair in a low sun, parked cars, streets with many lamps, fog outdoors and mirrors.

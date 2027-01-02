@@ -3,7 +3,7 @@
 //! - `pro`: the sun, the lamps and the far lamps cast their shadows by rays at the levels the title's own preset for the
 //!   PS5 Pro has. Those three and nothing else of it: `--console ps5-pro` changes detail as well, puts bounced light at
 //!   High and the sun's shadow maps at Low.
-//! - `finest`: these three and bounced light at High.
+//! - `finest`: these three, bounced light at High, and its probes half as far apart (`crate::probes`).
 //!
 //! It goes before the settings file, as every variable here does. Unset, the title gets what it got without it, to the
 //! byte. So it does with a word that is neither, and with ray tracing off.
@@ -70,6 +70,12 @@ pub(super) fn tell(opts: &[Opt]) {
     } else if !said().is_empty() && word(Some(&said())).is_none() {
         tracing::warn!("ray tracing: {SWITCH}={} is neither `pro` nor `finest`, not used", said());
     }
+}
+
+/// Whether the light's probes are to be closer together, with what [`leave`] left.
+pub(crate) fn finest() -> bool {
+    word(Some(&said())) == Some(Rays::Finest)
+        && super::state().as_ref().is_some_and(|s| s.opts.iter().any(|o| o.def.key == LIGHT.0 && o.env.is_some()))
 }
 
 #[cfg(test)]
