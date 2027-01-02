@@ -45,10 +45,15 @@
 //! that view's making must find the hold over. So no record is ever written
 //! in a slot whose hold stands, and one clock, this module's, ends both.
 //!
-//! The pool has no count of its own and `desc_view_pool_alloc` returns 0
-//! from an empty list, untested by its callers. More than [`LIMIT`] slots
-//! waiting is taken as a fault of this module's: the oldest are pushed
-//! early, their holds ended first all the same, counted and said once.
+//! The pool has no count of its own and `desc_view_pool_alloc` gives 0
+//! from an empty list, untested by its callers, who write to it. So where
+//! the list is empty while slots wait here, that function of the title's
+//! ([`taken`], its detour) gets them as their wait is over, and waits for
+//! that for [`DRY`]. Only then the oldest go early, their holds ended first
+//! all the same, counted and said once. However many wait, none goes early
+//! while the pool has others: up to 2027.01.01.2 more than [`LIMIT`] of
+//! them sent the oldest back while the card might still read them, on
+//! every card but a Radeon.
 //!
 //! **A burst goes back in parts.** A push ends the hold of a host slot
 //! first, which makes the slot null and can let the last hold of a texture
@@ -93,9 +98,15 @@ use std::time::{Duration, Instant};
 /// is taken (module comment).
 const FRAMES: u64 = 3;
 
-/// Slots waiting at most. The pool holds 327,680; a driven run frees up to
-/// some 2,800 a frame.
+/// Slots waiting that are worth a word in the log. The pool holds 327,680; a
+/// driven run frees up to some 2,800 a frame.
 const LIMIT: usize = 65_536;
+
+/// How long a thread of the title's that needs a slot of the empty pool
+/// waits for the card, and how many go early then: its own and some for those
+/// that come next.
+const DRY: Duration = Duration::from_millis(100);
+const DRY_EARLY: usize = 64;
 
 // An ordinary burst of 2,800 slots fits in eleven polls. Do not retain
 // extra ready descriptors in the absence of known memory headroom.
@@ -229,19 +240,18 @@ impl Queue {
         frame: u64,
         started: u64,
         finished: u64,
-        allow_early: bool,
     ) -> (Vec<u64>, u64, u64) {
         if self.entries.is_empty() {
             return (Vec::new(), 0, 0);
         }
         self.stamp(frame, started);
         let budget =
-            if self.stamped > BATCH && !allow_early && crate::native_trials::options().slots {
+            if self.stamped > BATCH && crate::native_trials::options().slots {
                 self.return_limit(frame, crate::cardmem::room().1)
             } else {
                 usize::MAX
             };
-        self.drain_ready(frame, finished, allow_early, budget)
+        self.drain_ready(frame, finished, 0, budget)
     }
 
     fn stamp(&mut self, frame: u64, started: u64) {
@@ -277,7 +287,7 @@ impl Queue {
         if allowed == 0 {
             return (Vec::new(), 0, 0);
         }
-        let taken = self.drain_ready(frame, finished, false, allowed);
+        let taken = self.drain_ready(frame, finished, 0, allowed);
         let left = match by {
             By::Free => &mut self.share.frees,
             By::Submit => &mut self.share.left,
@@ -340,11 +350,14 @@ impl Queue {
         BATCH.max(self.stamped.saturating_sub(MAX_CARRY))
     }
 
+    /// The ready slots, off the queue, no more than `budget`. The oldest
+    /// `least` are among them whether their wait is over or not: how many it
+    /// was not over for comes second, the frames all waited third.
     fn drain_ready(
         &mut self,
         frame: u64,
         finished: u64,
-        allow_early: bool,
+        least: usize,
         budget: usize,
     ) -> (Vec<u64>, u64, u64) {
         self.split_at = None;
@@ -352,7 +365,7 @@ impl Queue {
         let mut early = 0u64;
         let mut waited_frames = 0u64;
         while let Some(w) = self.entries.front() {
-            let over = allow_early && self.entries.len() > LIMIT;
+            let over = ready.len() < least;
             if !over && (w.stamp == 0 || finished < w.stamp) {
                 break;
             }
@@ -398,7 +411,12 @@ const NULLED_WAITING: usize = 4;
 const COUNTS: usize = 6;
 static FRAME: [AtomicU64; COUNTS] = [const { AtomicU64::new(0) }; COUNTS];
 static MOST: AtomicU64 = AtomicU64::new(0);
-static EARLY_SAID: AtomicU64 = AtomicU64::new(0);
+static EARLY_SAID: AtomicBool = AtomicBool::new(false);
+static MANY_SAID: AtomicBool = AtomicBool::new(false);
+static DRY_SAID: AtomicBool = AtomicBool::new(false);
+/// The last submission that had finished, plus one, as a wait for the empty
+/// pool ended in vain ([`refill`]).
+static IN_VAIN: AtomicU64 = AtomicU64::new(0);
 /// Diagnostics: the slots in [`QUEUE`], by their record's address, for
 /// [`nulled`].
 static WAITING: Mutex<Option<std::collections::HashSet<u64>>> = Mutex::new(None);
@@ -446,22 +464,102 @@ pub fn defer(slot: u64) {
     FRAME[DEFERRED].fetch_add(1, Relaxed);
 
     let push = PUSH.load(Relaxed);
-    let (ready, early, waited_frames) = {
+    let (waiting, (ready, early, waited_frames)) = {
         let mut q = QUEUE.lock().unwrap_or_else(|e| e.into_inner());
         let frame = crate::frame::current();
         q.push(slot, frame);
-        MOST.fetch_max(q.entries.len() as u64, Relaxed);
+        let waiting = q.entries.len();
+        MOST.fetch_max(waiting as u64, Relaxed);
         let out = if push != 0 {
             take(&mut q, By::Free, Duration::ZERO).0
         } else {
             (Vec::new(), 0, 0)
         };
         HAS_WAITING.store(!q.entries.is_empty(), Release);
-        out
+        (waiting, out)
     };
+    if waiting > LIMIT && !MANY_SAID.swap(true, Relaxed) {
+        tracing::warn!(
+            "freed view slots: more than {LIMIT} wait to go back to the title's pool; none goes back before its lists \
+             have finished (said once)"
+        );
+    }
     if push != 0 {
         finish_send(push, ready, early, waited_frames, &FREE_RETURNS);
     }
+}
+
+/// In place of `desc_view_pool_alloc(out)`, which is `take` as it was: it
+/// stores the record of a slot of the pool at `out`, 0 where its list is
+/// empty, and every caller writes there what it got without a look. Here the
+/// slots that wait are its own then, as soon as it may have them.
+///
+/// Called with no lock of the layer's held, from any thread of the title's.
+///
+/// # Safety
+/// As the title's function: `out` is the caller's, for one address.
+pub unsafe fn taken(out: *mut u64, take: extern "system" fn(*mut u64) -> u64) -> u64 {
+    let mut dry: Option<Instant> = None;
+    loop {
+        let head = take(out);
+        // SAFETY: by the contract, and written by the title's function.
+        if unsafe { out.read_unaligned() } != 0 {
+            return head;
+        }
+        if !refill(dry.get_or_insert_with(Instant::now).elapsed()) {
+            return head;
+        }
+    }
+}
+
+/// The title's pool is empty, and a thread has stood at that for `since`.
+/// What may go back to it goes; if nothing may, a moment passes, for the card
+/// or for a thread that is giving some back now. After [`DRY`] the oldest go,
+/// whatever still names them: a picture with a wrong texture is better than
+/// the end of the game. That long once, and not again before the card has
+/// finished something. Whether a look at the pool is worth it again.
+fn refill(since: Duration) -> bool {
+    let push = PUSH.load(Relaxed);
+    if push == 0 {
+        return false;
+    }
+    let (frame, started, finished) = (crate::frame::current(), crate::host::started(), crate::host::finished());
+    let over = since >= DRY || IN_VAIN.load(Relaxed) == finished + 1;
+    let ((mut ready, early, waited_frames), left) = {
+        let mut q = QUEUE.lock().unwrap_or_else(|e| e.into_inner());
+        q.stamp(frame, started);
+        // (So many at once, and no more: each takes some 9 us.)
+        let mut out = q.drain_ready(frame, finished, 0, SHORT_FREES);
+        if out.0.is_empty() && over {
+            out = q.drain_ready(frame, finished, DRY_EARLY, DRY_EARLY);
+        }
+        HAS_WAITING.store(!q.entries.is_empty(), Release);
+        (out, q.entries.len())
+    };
+    if ready.is_empty() {
+        // (Nothing waits: the title has all of its pool, or soon.)
+        if left == 0 && since >= DRY {
+            return false;
+        }
+        std::thread::sleep(Duration::from_millis(1));
+        return true;
+    }
+    if early > 0 {
+        IN_VAIN.store(finished + 1, Relaxed);
+        // The pool hands out first what came last: that is to be the oldest.
+        ready.reverse();
+    }
+    if !DRY_SAID.swap(true, Relaxed) {
+        tracing::warn!(
+            back = ready.len(),
+            early,
+            left,
+            waited_ms = since.as_millis() as u64,
+            "freed view slots: the title's pool had none left and got some of those that wait (said once)"
+        );
+    }
+    finish_send(push, ready, early, waited_frames, &FREE_RETURNS);
+    true
 }
 
 /// The slots that go back now, off the queue, and whether they are all that
@@ -471,12 +569,9 @@ pub fn defer(slot: u64) {
 fn take(q: &mut Queue, by: By, spent: Duration) -> ((Vec<u64>, u64, u64), bool) {
     let frame = crate::frame::current();
     let (started, finished) = (crate::host::started(), crate::host::finished());
-    let allow_early = !jaxe_shader::emit::host_is_amd_vendor();
-    let whole = !spread()
-        || crate::native_trials::options().slots
-        || allow_early && q.entries.len() > LIMIT;
+    let whole = !spread() || crate::native_trials::options().slots;
     let Some(room) = crate::cardmem::room().1.filter(|_| !whole) else {
-        return (q.take_ready(frame, started, finished, allow_early), true);
+        return (q.take_ready(frame, started, finished), true);
     };
     let taken = q.take_part(by, room < MIN_ROOM, frame, started, finished, spent);
     if cfg!(feature = "bench") && q.ready(finished) > 0 {
@@ -621,10 +716,10 @@ fn finish_send(push: usize, ready: Vec<u64>, early: u64, waited_frames: u64, sta
     }
     if early > 0 {
         FRAME[EARLY].fetch_add(early, Relaxed);
-        if EARLY_SAID.swap(1, Relaxed) == 0 {
+        if !EARLY_SAID.swap(true, Relaxed) {
             tracing::warn!(
-                "freed view slots: more than {LIMIT} wait to go back to the title's pool; the oldest go back before \
-                 their lists have finished (said once; counted in the periodic line)"
+                "freed view slots: the title's pool was empty and the card did not finish in time; the oldest go back \
+                 before their lists have finished (said once; counted in the periodic line)"
             );
         }
     }
@@ -725,8 +820,8 @@ static NULLED_SAID: AtomicU64 = AtomicU64::new(0);
 static NULLED_BY: Mutex<Option<std::collections::HashMap<String, u64>>> = Mutex::new(None);
 
 /// The periodic line (diagnostics builds): per frame, the frees held back
-/// and the slots pushed, how long they waited, those pushed early for the
-/// limit (must be 0), and the host slots made null while they waited
+/// and the slots pushed, how long they waited, those pushed early for an
+/// empty pool (must be 0), and the host slots made null while they waited
 /// ([`nulled`]), then those of texture and other views by what they showed.
 pub(crate) fn line(frames: f64) {
     #[cfg(feature = "diagnostics")]
@@ -740,7 +835,7 @@ pub(crate) fn line(frames: f64) {
         if c[DEFERRED] > 0.0 || waiting > 0 {
             tracing::debug!(
                 "freed view slots per frame: {:.1} held back from the title's pool, {:.1} given back (after {:.1} frames \
-                 on average), {:.2} given back early for the limit of {LIMIT} waiting (expected 0); host slots made \
+                 on average), {:.2} given back early for an empty pool (expected 0); host slots made \
                  null while their slot was held back: of texture and other views {:.2} (expected 0), of buffer views \
                  {:.2}; now {waiting} wait, the most since the start {}",
                 c[DEFERRED] / frames,
@@ -799,11 +894,11 @@ mod tests {
         let first = q.next_ready(4, 10, 9).unwrap();
         assert_eq!((first.slot, first.stamp), (1, 9));
         // A normal drain and a fresh free can intervene while the view lock is busy.
-        assert_eq!(q.drain_ready(4, 9, false, 1).0, [2]);
+        assert_eq!(q.drain_ready(4, 9, 0, 1).0, [2]);
         q.push(4, 4);
         q.put_back(first);
         assert_eq!(q.stamped, 2);
-        assert_eq!(q.take_ready(7, 12, 9, false).0, [1, 3]);
+        assert_eq!(q.take_ready(7, 12, 9).0, [1, 3]);
         assert!(q.next_ready(8, 15, 11).is_none());
         assert_eq!(q.next_ready(8, 15, 12).unwrap().slot, 4);
         assert_eq!(q.stamped, 0);
@@ -816,11 +911,11 @@ mod tests {
         for n in 0..600 {
             q.push(n, 1);
         }
-        assert!(q.take_ready(4, 17, 16, false).0.is_empty());
+        assert!(q.take_ready(4, 17, 16).0.is_empty());
         q.push(600, 4);
-        assert!(q.take_ready(7, 42, 16, false).0.is_empty());
+        assert!(q.take_ready(7, 42, 16).0.is_empty());
         let limit = q.return_limit(7, Some(MIN_ROOM));
-        let (first, early, waited) = q.drain_ready(7, 17, false, limit);
+        let (first, early, waited) = q.drain_ready(7, 17, 0, limit);
         assert_eq!(first, (0..256).collect::<Vec<_>>());
         assert_eq!((early, waited), (0, 256 * 6));
         assert_eq!(q.split_at, Some(7));
@@ -829,12 +924,12 @@ mod tests {
         let next = q.return_limit(8, Some(MIN_ROOM));
         assert_eq!(next, usize::MAX);
         assert_eq!(
-            q.drain_ready(8, 41, false, next).0,
+            q.drain_ready(8, 41, 0, next).0,
             (256..600).collect::<Vec<_>>()
         );
         assert_eq!(q.split_at, None);
         assert_eq!(q.entries.front().unwrap().stamp, 42);
-        assert_eq!(q.take_ready(8, 80, 42, false).0, [600]);
+        assert_eq!(q.take_ready(8, 80, 42).0, [600]);
         assert!(q.entries.is_empty());
     }
 
@@ -844,21 +939,21 @@ mod tests {
         for i in 0..5000 {
             q.push(i, 2);
         }
-        assert!(q.take_ready(5, 27, 16, false).0.is_empty());
+        assert!(q.take_ready(5, 27, 16).0.is_empty());
         assert_eq!(q.return_limit(5, None), usize::MAX);
         assert_eq!(q.return_limit(5, Some(MIN_ROOM - 1)), usize::MAX);
         let limit = q.return_limit(5, Some(MIN_ROOM));
-        assert_eq!(q.drain_ready(5, 27, false, limit).0.len(), 5000 - MAX_CARRY);
+        assert_eq!(q.drain_ready(5, 27, 0, limit).0.len(), 5000 - MAX_CARRY);
         assert_eq!(q.entries.len(), MAX_CARRY);
         while q.entries.len() < LIMIT / 4 {
             q.push(5001, 5);
         }
         let limit = q.return_limit(5, Some(MIN_ROOM));
         assert_eq!(limit, usize::MAX);
-        assert_eq!(q.drain_ready(5, 27, false, limit).0.len(), MAX_CARRY);
+        assert_eq!(q.drain_ready(5, 27, 0, limit).0.len(), MAX_CARRY);
         assert_eq!(q.stamped, 0);
         assert_eq!(q.split_at, None);
-        assert!(q.take_ready(6, 28, 27, false).0.is_empty());
+        assert!(q.take_ready(6, 28, 27).0.is_empty());
     }
 
     fn ref_take_ready(
@@ -866,6 +961,7 @@ mod tests {
         frame: u64,
         started: u64,
         finished: u64,
+        least: usize,
     ) -> (Vec<u64>, u64, u64) {
         if q.is_empty() {
             return (Vec::new(), 0, 0);
@@ -883,7 +979,7 @@ mod tests {
         let mut early = 0u64;
         let mut waited_frames = 0u64;
         while let Some(w) = q.front() {
-            let over = q.len() > LIMIT;
+            let over = ready.len() < least;
             if !over && (w.stamp == 0 || finished < w.stamp) {
                 break;
             }
@@ -940,7 +1036,7 @@ mod tests {
         fn part(&mut self, by: By, finished: u64, spent: Duration) -> Vec<u64> {
             let (frame, started) = (self.frame, self.started);
             if self.turn.is_some_and(|n| frame / n % 2 == 0) {
-                return self.new.take_ready(frame, started, finished, true).0;
+                return self.new.take_ready(frame, started, finished).0;
             }
             self.new.take_part(by, (self.short)(frame), frame, started, finished, spent).0
         }
@@ -955,7 +1051,7 @@ mod tests {
                 self.old.push(slot, self.frame);
                 self.new.push(slot, self.frame);
                 let finished = self.started.saturating_sub(8);
-                let old = self.old.take_ready(self.frame, self.started, finished, true).0;
+                let old = self.old.take_ready(self.frame, self.started, finished).0;
                 let new = self.part(By::Free, finished, Duration::ZERO);
                 freeing = [freeing[0] + old.len(), freeing[1] + new.len()];
                 self.one = self.one.max(new.len());
@@ -965,7 +1061,7 @@ mod tests {
             let mut sent = 0;
             for _ in 0..4 {
                 let finished = self.started.saturating_sub(8);
-                let old = self.old.take_ready(self.frame, self.started, finished, true).0;
+                let old = self.old.take_ready(self.frame, self.started, finished).0;
                 let (mut new, mut spent) = (Vec::new(), Duration::ZERO);
                 loop {
                     let part = self.part(By::Submit, finished, spent);
@@ -1179,7 +1275,7 @@ mod tests {
     }
 
     #[test]
-    fn queue_stamp_cursor_matches_full_scan_and_limit_eviction() {
+    fn queue_stamp_cursor_matches_full_scan_and_early_returns() {
         let mut fast = Queue::new();
         let mut reference: VecDeque<Waiting> = VecDeque::new();
         let mut slot = 0x1000u64;
@@ -1219,8 +1315,8 @@ mod tests {
                     frame,
                     stamp: 0,
                 });
-                let got = fast.take_ready(frame, started, finished, true);
-                let exp = ref_take_ready(&mut reference, frame, started, finished);
+                let got = fast.take_ready(frame, started, finished);
+                let exp = ref_take_ready(&mut reference, frame, started, finished, 0);
                 assert_eq!(got, exp);
                 check_invariant(&fast, &reference);
             }
@@ -1230,13 +1326,14 @@ mod tests {
         frame += FRAMES + 1;
         started += 1;
         finished = started;
-        let got = fast.take_ready(frame, started, finished, true);
-        let exp = ref_take_ready(&mut reference, frame, started, finished);
+        let got = fast.take_ready(frame, started, finished);
+        let exp = ref_take_ready(&mut reference, frame, started, finished, 0);
         assert_eq!(got, exp);
         assert!(fast.entries.is_empty());
         assert_eq!(fast.stamped, 0);
 
-        // Exceed LIMIT while stamped == 0 (all unstamped -> early eviction must not underflow stamped).
+        // More than LIMIT, none stamped: however many wait, none goes of itself. Those asked for early go in
+        // their order and must not underflow stamped.
         for _ in 0..=LIMIT + 10 {
             slot += 0x20;
             fast.push(slot, frame);
@@ -1246,25 +1343,22 @@ mod tests {
                 stamp: 0,
             });
         }
-        assert!(
-            fast.take_ready(frame, started, finished, false)
-                .0
-                .is_empty()
-        );
+        assert!(fast.take_ready(frame, started, finished).0.is_empty());
         assert_eq!(fast.entries.len(), LIMIT + 11);
-        let got = fast.take_ready(frame, started, finished, true);
-        let exp = ref_take_ready(&mut reference, frame, started, finished);
+        let got = fast.drain_ready(frame, finished, 11, 11);
+        let exp = ref_take_ready(&mut reference, frame, started, finished, 11);
         assert_eq!(got, exp);
-        assert_eq!(got.1, 11);
+        assert_eq!((got.0.len(), got.1), (11, 11));
         assert_eq!(fast.stamped, 0);
         check_invariant(&fast, &reference);
 
-        // Exceed LIMIT with a mix of stamped (unfinished) and unstamped entries.
+        // The same with a mix of stamped (unfinished) and unstamped entries.
         frame += FRAMES;
         started += 10;
-        let got = fast.take_ready(frame, started, finished, true);
-        let exp = ref_take_ready(&mut reference, frame, started, finished);
+        let got = fast.take_ready(frame, started, finished);
+        let exp = ref_take_ready(&mut reference, frame, started, finished, 0);
         assert_eq!(got, exp);
+        assert!(got.0.is_empty());
         assert_eq!(fast.stamped, LIMIT);
         for _ in 0..5 {
             slot += 0x20;
@@ -1275,12 +1369,16 @@ mod tests {
                 stamp: 0,
             });
         }
-        let got = fast.take_ready(frame, started, finished, true);
-        let exp = ref_take_ready(&mut reference, frame, started, finished);
+        let got = fast.drain_ready(frame, finished, 5, usize::MAX);
+        let exp = ref_take_ready(&mut reference, frame, started, finished, 5);
         assert_eq!(got, exp);
         assert_eq!(got.1, 5);
         assert_eq!(fast.stamped, LIMIT - 5);
         check_invariant(&fast, &reference);
+
+        // Those whose wait is over are no early ones.
+        let got = fast.drain_ready(frame, started, 5, 5);
+        assert_eq!((got.0.len(), got.1), (5, 0));
     }
 
     #[test]
@@ -1303,8 +1401,8 @@ mod tests {
             }
         }
         // Frame 4: frame-1 entries get stamped with stamp=10 (still in flight, finished=9).
-        let _ = fast.take_ready(4, 10, 9, true);
-        let _ = ref_take_ready(&mut old, 4, 10, 9);
+        let _ = fast.take_ready(4, 10, 9);
+        let _ = ref_take_ready(&mut old, 4, 10, 9, 0);
 
         let defers = 2_800u64;
         let t0 = Instant::now();
@@ -1315,7 +1413,7 @@ mod tests {
                 frame: 4,
                 stamp: 0,
             });
-            let (ready, _, _) = ref_take_ready(&mut old, 4, 10, 9);
+            let (ready, _, _) = ref_take_ready(&mut old, 4, 10, 9, 0);
             std::hint::black_box(ready);
         }
         let old_dt = t0.elapsed();
@@ -1324,7 +1422,7 @@ mod tests {
         for i in 0..defers {
             let s = (5u64 << 20) + i * 32;
             fast.push(s, 4);
-            let (ready, _, _) = fast.take_ready(4, 10, 9, true);
+            let (ready, _, _) = fast.take_ready(4, 10, 9);
             std::hint::black_box(ready);
         }
         let new_dt = t1.elapsed();
@@ -1395,11 +1493,11 @@ mod burst_tests {
                     // Production send() below observes a real completed fence.
                     let mut queue = QUEUE.lock().unwrap();
                     let f = crate::frame::current();
-                    assert!(queue.take_ready(f + 2, fence, fence, false).0.is_empty());
+                    assert!(queue.take_ready(f + 2, fence, fence).0.is_empty());
                     assert_eq!(queue.stamped, 0);
                     assert!(
                         queue
-                            .take_ready(f + 3, fence, fence - 1, false)
+                            .take_ready(f + 3, fence, fence - 1)
                             .0
                             .is_empty()
                     );
@@ -1609,6 +1707,121 @@ mod pool_tests {
         send();
         crate::host::test_finished(crate::host::test_started());
         frames(&slots);
+    }
+
+    /// More slots than are worth a word, on a card of any maker, while the
+    /// lists that may name them run: a place is not loaded before the card is
+    /// done with the one before. None goes back, and all do once it is.
+    #[test]
+    fn however_many_wait_none_goes_back_before_its_lists_have_finished() {
+        for amd in [false, true] {
+            if apart_with(&[("SLOT_TEST_AMD", if amd { "1" } else { "0" })]) {
+                continue;
+            }
+            jaxe_shader::emit::set_host_amd(std::env::var("SLOT_TEST_AMD").unwrap() == "1");
+            placed(returned as *const () as usize);
+            crate::cardmem::set_room(Some(4 << 30));
+            let slots = records(LIMIT + 100);
+            let (before, after) = slots.split_at(LIMIT + 50);
+            before.iter().for_each(|&slot| defer(slot));
+            assert_eq!((send(), pool().len()), (0, 0), "before a frame has passed");
+            crate::frame::pass_for_test(FRAMES);
+            let running = crate::host::test_started();
+            after.iter().for_each(|&slot| defer(slot));
+            assert_eq!((send(), pool().len()), (0, 0), "while their lists run");
+            crate::frame::pass_for_test(FRAMES);
+            crate::host::test_finished(running);
+            let back = send();
+            assert!(back >= before.len() - CARRY && back < before.len(), "{back}");
+            assert_eq!(FRAME[EARLY].load(Relaxed), 0);
+            return;
+        }
+    }
+
+    /// The title's taking of a slot as it was: the one that came last, 0 where the pool is empty.
+    extern "system" fn take(out: *mut u64) -> u64 {
+        let mut pool = POOL.lock().unwrap();
+        let slot = pool.pop().unwrap_or(0);
+        // SAFETY: the caller's word.
+        unsafe { out.write(slot) };
+        slot ^ 1
+    }
+
+    /// The slot the title gets, and how long it stood for it.
+    fn taking() -> (u64, Duration) {
+        let (mut slot, began) = (7, Instant::now());
+        // SAFETY: a word of our own, and the function above.
+        let head = unsafe { taken(&mut slot, take) };
+        assert_eq!(head, slot ^ 1, "the title's answer to this very try");
+        (slot, began.elapsed())
+    }
+
+    #[test]
+    fn an_empty_pool_gets_the_waiting_slots_as_the_card_finishes() {
+        if apart() {
+            return;
+        }
+        crate::cardmem::set_room(Some(4 << 30));
+        let slots = records(3000);
+        free(&slots[..2000]);
+        // (Ready, and kept back for the frames to come.)
+        assert_eq!(taking().0, slots[SHORT_FREES - 1], "at once");
+        assert_eq!(pool(), slots[..SHORT_FREES - 1], "a part of them");
+        while QUEUE.lock().unwrap().entries.len() > 0 {
+            POOL.lock().unwrap().clear();
+            taking();
+        }
+        POOL.lock().unwrap().clear();
+        // The card runs what may name the rest for a while yet.
+        slots[2000..].iter().for_each(|&slot| defer(slot));
+        crate::frame::pass_for_test(FRAMES);
+        let running = crate::host::test_started();
+        assert_eq!(send(), 0);
+        let card = std::thread::spawn(move || {
+            std::thread::sleep(Duration::from_millis(10));
+            assert!(pool().is_empty(), "one went early");
+            crate::host::test_finished(running);
+        });
+        let (slot, stood) = taking();
+        assert!(slot == slots[2999] && stood < DRY, "{stood:?}");
+        card.join().unwrap();
+        assert_eq!(FRAME[EARLY].load(Relaxed), 0);
+    }
+
+    #[test]
+    fn a_card_that_does_not_finish_costs_an_empty_pool_one_wait_and_no_crash() {
+        if apart() {
+            return;
+        }
+        placed(returned as *const () as usize);
+        crate::cardmem::set_room(Some(4 << 30));
+        let slots = records(200);
+        slots.iter().for_each(|&slot| defer(slot));
+        let early = || FRAME[EARLY].load(Relaxed) as usize;
+        let (slot, stood) = taking();
+        assert!(slot == slots[0] && stood >= DRY, "{stood:?}");
+        assert_eq!((early(), pool().len()), (DRY_EARLY, DRY_EARLY - 1), "no more than the next ones need");
+        let rest: Vec<_> = slots[1..].iter().map(|_| taking()).collect();
+        assert!(rest.iter().map(|t| t.0).eq(slots[1..].iter().copied()), "the oldest first, each once");
+        assert!(rest.iter().map(|t| t.1).sum::<Duration>() < DRY, "and no other wait");
+        assert_eq!(early(), slots.len());
+        // Nothing waits any more: the title's own answer.
+        assert_eq!(taking().0, 0);
+        // The card has finished something: it is waited for again, and what is ready goes alone.
+        defer(slots[0]);
+        crate::frame::pass_for_test(FRAMES);
+        send();
+        defer(slots[1]);
+        crate::host::test_finished(crate::host::test_started());
+        assert_eq!((taking().0, pool().len(), early()), (slots[0], 0, slots.len()));
+        assert!(taking().1 >= DRY);
+        // Nothing has finished since that wait in vain. What is ready all the same goes, and no other with it.
+        let before = early();
+        defer(slots[2]);
+        crate::frame::pass_for_test(FRAMES - 1);
+        defer(slots[3]);
+        crate::frame::pass_for_test(1);
+        assert_eq!((taking().0, early()), (slots[2], before));
     }
 
     /// The slots of a heap that goes while they wait for their turn: each

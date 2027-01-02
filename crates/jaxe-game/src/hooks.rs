@@ -1374,6 +1374,12 @@ pub struct Hooks {
     /// of the free list besides the pool's init and its alloc; its callers
     /// reach it through a jump and a tail call.
     pub view_pool_free: Option<Function>,
+    /// `desc_view_pool_alloc(out)`: takes the first slot off that free list and
+    /// stores its record's address at `out`, or 0 where the list is empty,
+    /// which no caller looks for. Its one way in is the jump
+    /// `desc_view_pool_alloc_thunk`. (Read by Lewis Wood, qfv
+    /// `desc_freelist.rs`, GPL-3.0-or-later.)
+    pub view_pool_alloc: Option<Function>,
     /// `tex_stream_band_from_thresholds(d2, thresholds, n, scale) -> band`
     /// (xmm0, rdx, r8d, xmm3; the band in eax): the first `i` below `n`
     /// with `thresholds[i] > d2 * scale` (an unordered compare is not
@@ -2012,6 +2018,12 @@ const HOOKS: &[Hooks] = &[Hooks {
     view_pool_free: Some(Function {
         rva: 0x4FB_0580,
         entry: &[0x48, 0x89, 0xC8, 0x48, 0x2B, 0x05, 0x5E, 0x6F, 0x63, 0x02],
+        rip_relative: &[6],
+    }),
+    // push rsi; push rdi; push rbx; mov rax, [the pool], RIP-relative.
+    view_pool_alloc: Some(Function {
+        rva: 0x55A_C240,
+        entry: &[0x56, 0x57, 0x53, 0x48, 0x8B, 0x05, 0x96, 0xB2, 0x03, 0x02],
         rip_relative: &[6],
     }),
     // test r8d, r8d; jz short (compared only: the function is replaced, not
