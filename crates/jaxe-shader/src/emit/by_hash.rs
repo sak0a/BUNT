@@ -1223,7 +1223,10 @@ pub fn rules_for(container: &[u8]) -> [u8; 32] {
     any |= fog_fix::feed(h, &mut f);
     any |= whole_places::feed(h, &mut f);
     any |= lifted_limits::feed(h, &mut f);
-    any |= loop_budget::feed(h, &mut f);
+    any |= loop_budget::feed(h, &mut f, || {
+        let program = super::translated_program(&c).ok()?;
+        crate::ir::build(&program.patched_code(), program.wave64, program.vgprs).ok()
+    });
     // (tag 7)
     any |= super::sites::feed(h, &mut f);
     if crate::native::ray_sound_enabled() && super::sites::listed(h) {

@@ -1,9 +1,22 @@
 //! Runs the DXIL of loops in loops whose ends come from memory, here the first root constants.
-use super::whole_places_tests::{V_MOV_B32, translated, vgpr, vop1, walk};
+use super::whole_places_tests::{V_MOV_B32, vop1, walk};
+use super::loop_budget::{Asked, TEST, opens, parse};
 use super::*;
 
 const VEHICLES: u64 = 0x2cfa_4a6a_d9ef_005a;
 const BUDGET: u64 = 1 << 16;
+
+fn with<T>(asked: Asked, f: impl FnOnce() -> T) -> T {
+    TEST.set(Some(asked));
+    let out = f();
+    TEST.set(None);
+    out
+}
+
+/// The program `hash` with this body, the switch at `1`.
+fn translated(hash: u64, body: &[u32]) -> Vec<u8> {
+    with(Asked::Listed, || super::whole_places_tests::translated(hash, body))
+}
 
 const fn add(to: u32, a: u32, b: u32) -> u32 {
     0x8000_0000 | to << 16 | b << 8 | a // s_add_u32
@@ -141,13 +154,85 @@ fn one_loop_alone_keeps_its_own_limit() {
 }
 
 #[test]
-fn only_the_vehicles_lights_are_keyed_apart() {
-    let key = |hash: u64| {
-        let mut f = Feed(blake3::Hasher::new());
-        (loop_budget::feed(hash, &mut f), f.0.finalize())
+fn the_switch_is_off_and_says_which_programs_have_a_budget() {
+    for (value, asked) in [(None, Asked::Off), (Some(""), Asked::Off), (Some("0"), Asked::Off), (Some(" 1 "), Asked::Listed), (Some("all"), Asked::All)] {
+        assert_eq!(parse(value), asked, "{value:?}");
+    }
+    let of = |asked, hash, code: &[u32]| with(asked, || super::whole_places_tests::translated(hash, code));
+    let one = [mov(12, 0x80), add(12, 12, ONE), below(12, 0), scc1(-3), vop1(V_MOV_B32, 0, 12)];
+    for (code, nested) in [(three(), true), (now_and_then(), true), (asked_first(), true), (one.to_vec(), false)] {
+        let off = of(Asked::Off, VEHICLES, &code);
+        assert!(off == of(Asked::Off, VEHICLES ^ 1, &code) && off == of(Asked::Listed, VEHICLES ^ 1, &code));
+        assert_eq!(off != of(Asked::All, VEHICLES ^ 1, &code), nested);
+        assert!(off != of(Asked::Listed, VEHICLES, &code));
+        assert!(!nested || of(Asked::All, VEHICLES ^ 1, &code) == of(Asked::Listed, VEHICLES, &code));
+    }
+}
+
+#[test]
+fn only_programs_with_a_budget_are_keyed_apart() {
+    let build = |code: &[u32]| {
+        let bytes: Vec<u8> = code.iter().chain(&[0xBF81_0000]).flat_map(|w| w.to_le_bytes()).collect();
+        crate::ir::build(&bytes, false, 16).ok()
     };
-    let nothing = blake3::Hasher::new().finalize();
-    assert_eq!(key(VEHICLES ^ 1), (false, nothing));
-    let (any, digest) = key(VEHICLES);
-    assert!(any && digest != nothing);
+    let key = |asked, hash: u64, code: &[u32]| {
+        let mut f = Feed(blake3::Hasher::new());
+        let any = with(asked, || loop_budget::feed(hash, &mut f, || build(code)));
+        assert_eq!(any, f.0.finalize() != blake3::Hasher::new().finalize());
+        any
+    };
+    let (nested, one) = (three(), vec![mov(12, 0x80), add(12, 12, ONE), below(12, 0), scc1(-3)]);
+    for code in [&nested, &one] {
+        assert!(!key(Asked::Off, VEHICLES, code) && !key(Asked::Listed, VEHICLES ^ 1, code));
+        assert!(key(Asked::Listed, VEHICLES, code));
+    }
+    assert!(key(Asked::All, VEHICLES ^ 1, &nested) && !key(Asked::All, VEHICLES ^ 1, &one));
+    let depths = |code: &[u32]| opens(&build(code).unwrap()).iter().map(|l| l.depth).collect::<Vec<_>>();
+    assert_eq!((depths(&nested).len(), depths(&nested).into_iter().max()), (3, Some(3)));
+    assert_eq!(depths(&one), [1]);
+}
+
+/// For the PC: which of the title's programs have loops in each other that no number in the code ends. It takes the
+/// containers of a `created-shaders.bin` and prints hashes and numbers alone:
+///
+/// `cargo test --locked --release -p jaxe-shader --lib which_programs_have_open_loops -- --ignored --nocapture`
+#[test]
+#[ignore = "requires JAXE_TEST_SHADER_CACHE, a created-shaders.bin"]
+fn which_programs_have_open_loops_in_each_other() {
+    let data = std::fs::read(std::env::var_os("JAXE_TEST_SHADER_CACHE").unwrap()).unwrap();
+    let mut records = data.strip_prefix(b"VICPSHD1").expect("a created-shaders.bin");
+    let (mut all, mut read, mut rows, mut seen) = (0, 0, Vec::new(), std::collections::HashSet::new());
+    while let Some((size, rest)) = records.split_first_chunk::<4>() {
+        let (input, tail) = rest.split_at(u32::from_le_bytes(*size) as usize);
+        records = tail;
+        let Ok(c) = Container::parse(input) else { continue };
+        if !seen.insert(hash(&c)) {
+            continue;
+        }
+        all += 1;
+        let Ok(program) = crate::emit::translated_program(&c) else { continue };
+        let Ok(p) = crate::ir::build(&program.patched_code(), program.wave64, program.vgprs) else { continue };
+        read += 1;
+        let loops = opens(&p);
+        // A walk over the bits of a word ends after 32 passes, so what multiplies are the others.
+        let wide = loops.iter().filter(|l| !l.bits).count();
+        let deepest = loops.iter().map(|l| l.depth).max().unwrap_or(0);
+        let barrier = loops.iter().any(|l| l.depth > 1 && l.waits);
+        if deepest > 1 {
+            rows.push((deepest, loops.len(), wide, barrier, format!("{:?}", program.stage), hash(&c)));
+        }
+    }
+    rows.sort();
+    println!("programs {all}, read {read}, with open loops in each other {}", rows.len());
+    println!("depth loops not_over_bits barrier_inside stage hash");
+    for (depth, loops, wide, barrier, stage, hash) in rows.iter().rev() {
+        println!("{depth} {loops} {wide} {} {stage} {hash:016x}", if *barrier { "yes" } else { "no" });
+    }
+    for stage in ["Vs", "Ps", "Cs", "Ms"] {
+        for depth in 2..=rows.iter().map(|r| r.0).max().unwrap_or(1) {
+            let of: Vec<_> = rows.iter().filter(|r| r.4 == stage && r.0 == depth).collect();
+            println!("{stage}, {depth} deep: {}, {} with a barrier inside", of.len(), of.iter().filter(|r| r.3).count());
+        }
+    }
+    assert!(read > 0);
 }

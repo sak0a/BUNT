@@ -17969,7 +17969,7 @@ impl<'a> Lower<'a> {
     /// The start of [`Self::total`], for a program of `by_hash/loop_budget.rs`. Held by it are the loops without a group
     /// barrier and without a section the whole wave takes together.
     fn total_passes(&self) -> Option<Total> {
-        let most = super::by_hash::loop_budget::passes().filter(|_| super::loop_limit() == LOOP_LIMIT)?;
+        let most = super::by_hash::loop_budget::passes(self.x.p).filter(|_| super::loop_limit() == LOOP_LIMIT)?;
         let p = self.x.p;
         let reachable = |q: usize| self.block[q].is_some();
         let meets = |q: usize| self.lds_meet.as_ref().is_some_and(|(_, meet)| meet[q].start || meet[q].exit);

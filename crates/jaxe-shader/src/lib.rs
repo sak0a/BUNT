@@ -212,6 +212,7 @@ mod switches_tests {
         "JAXE_GLARE_PRECISION",
         "JAXE_HEAT_HAZE",
         "JAXE_LENS_GHOSTS",
+        "JAXE_LOOP_BUDGET",
         "JAXE_MASKED_GLARE",
         "JAXE_MESH_COMPUTE",
         "JAXE_PED_SKINNING_FIX",
@@ -239,6 +240,7 @@ mod switches_tests {
         "JAXE_KEY_SOURCES_DUMP",
         "JAXE_TEST_CONTAINERS",
         "JAXE_TEST_GRAPHS",
+        "JAXE_TEST_SHADER_CACHE",
         "JAXE_WARP",
     ];
 

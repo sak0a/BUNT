@@ -132,7 +132,7 @@ struct Dormant {
     before: &'static str,
 }
 
-/// `emit/by_hash/loop_budget.rs`, which is in the key of its programs.
+/// `JAXE_LOOP_BUDGET` (`emit/by_hash/loop_budget.rs`, which is in the key of the programs it is on for).
 const DORMANT: &[Dormant] = &[
     Dormant {
         path: "emit/lower.rs",
@@ -204,7 +204,7 @@ struct Total {
     /// The start of [`Self::total`], for a program of `by_hash/loop_budget.rs`. Held by it are the loops without a group
     /// barrier and without a section the whole wave takes together.
     fn total_passes(&self) -> Option<Total> {
-        let most = super::by_hash::loop_budget::passes().filter(|_| super::loop_limit() == LOOP_LIMIT)?;
+        let most = super::by_hash::loop_budget::passes(self.x.p).filter(|_| super::loop_limit() == LOOP_LIMIT)?;
         let p = self.x.p;
         let reachable = |q: usize| self.block[q].is_some();
         let meets = |q: usize| self.lds_meet.as_ref().is_some_and(|(_, meet)| meet[q].start || meet[q].exit);
@@ -285,7 +285,21 @@ struct Total {
     },
     Dormant {
         path: "emit/by_hash.rs",
-        now: "    any |= loop_budget::feed(h, &mut f);\n",
+        now: r"    any |= loop_budget::feed(h, &mut f, || {
+        let program = super::translated_program(&c).ok()?;
+        crate::ir::build(&program.patched_code(), program.wave64, program.vgprs).ok()
+    });
+",
+        before: "",
+    },
+    Dormant {
+        path: "lib.rs",
+        now: "        \"JAXE_LOOP_BUDGET\",\n",
+        before: "",
+    },
+    Dormant {
+        path: "lib.rs",
+        now: "        \"JAXE_TEST_SHADER_CACHE\",\n",
         before: "",
     },
     // (The call that takes these lines out, for the emulated cards.)
@@ -419,7 +433,7 @@ mod tests {
             }
             let cut: usize = lines.iter().map(|d| d.now.len() - d.before.len()).sum();
             assert_eq!(taken.len() + cut, text.len(), "{path}");
-            assert!(!taken.contains("loop_budget"), "{path}");
+            assert!(!taken.contains("loop_budget") && !taken.contains("JAXE_LOOP_BUDGET"), "{path}");
         }
         assert!(DORMANT.iter().all(|d| crate::OWN_SOURCES.iter().any(|(p, _)| *p == d.path)));
         assert_eq!(awake("emit/lower.rs", "a later edit"), "a later edit");
