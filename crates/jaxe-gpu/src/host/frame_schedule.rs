@@ -238,6 +238,7 @@ impl Schedule {
                 self.fence = None;
             } else {
                 arm(fence, target(self.submitted, self.depth));
+                crate::evenstep::sent(fence, self.submitted);
                 if self.submitted == 1 {
                     tracing::info!("first native frame fence submitted");
                 }
