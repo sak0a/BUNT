@@ -42,7 +42,7 @@ function situations(count) {
     const support = ["storage", "textures", "ram", "apu", "dsp"].filter(() => next(2) === 0);
     // Console match is on, and these differ from it.
     const match = i % 8 === 7 ? ["D_reflection_quality", "Upscaler"] : undefined;
-    return { set, match, old: next(3) === 0, flare: next(3) > 0, starburst: next(3) > 0, support };
+    return { set, match, flare: next(3) > 0, starburst: next(3) > 0, support };
   });
 }
 
@@ -155,15 +155,15 @@ test("every choice reads as known, in English and in another language", async ()
 test("the known rows are there, can be used and count as changed in mixed situations", () => {
   const found = [];
   let [off, other] = [0, 0];
-  for (const [i, { set, old, flare, starburst, support, match }] of situations(40).entries()) {
-    const world = { values: { ...defaults, Extra: "", ...set }, facts: { engine: { old, flare, lens: starburst }, launch: { support, profile: {} }, ...(match && { consoleMatch: { saved: "yes", differ: match } }) } };
+  for (const [i, { set, flare, starburst, support, match }] of situations(40).entries()) {
+    const world = { values: { ...defaults, Extra: "", ...set }, facts: { engine: { flare, lens: starburst }, launch: { support, profile: {} }, ...(match && { consoleMatch: { saved: "yes", differ: match } }) } };
     const keys = (holds) => every.filter(holds).map(({ key }) => key);
     const there = ({ key }) => rules.visible(row(key), world);
     const unusable = keys((own) => there(own) && !rules.availability(own, world).enabled);
     const changes = keys((own) => rules.isChanged(own, world));
     [off, other] = [off + unusable.length, other + changes.length];
     found.push(
-      [`${i}`, { ...set, engine: [old && "older", flare && "flare", starburst && "starburst"].filter(Boolean), support, match }],
+      [`${i}`, { ...set, engine: [flare && "flare", starburst && "starburst"].filter(Boolean), support, match }],
       [`${i} hides`, keys((own) => !there(own))],
       [`${i} turns off`, unusable],
       [`${i} marks as changed`, changes],

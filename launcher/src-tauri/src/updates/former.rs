@@ -67,10 +67,28 @@ pub const STARTERS: [(&str, &str); 4] = [
     ("Jaxe-Irradiance-Limit.cmd", "-NoGui -IrradianceLimit"),
 ];
 /// The same as a script of PowerShell, whose parameters are those of BUNT.exe but for `-Classic`.
+#[cfg(any(windows, test))]
 pub const SCRIPT: &str = "jaxe.ps1";
 /// The picture of an earlier shortcut. BUNT.exe has the same in itself.
 #[cfg(any(windows, test))]
 pub const ICON: &str = "jaxe.ico";
+
+/// Files that every release had and today's does not, by what is in them: an update only adds. BUNT had a second, older
+/// engine for RX 6000 cards until January 2027.
+const RELEASED: [(&str, &[&str]); 3] = [
+    (
+        "bin/jaxe-rx6000.exe",
+        &["43ac9171a0be8568b61681a91ba010e3d3d77c05179c9ecd74eb3b9699718229"],
+    ),
+    (
+        "bin/jaxe-rx6000.ver",
+        &["4e07408562bedb8b60ce05c1decfe3ad16b72230967de01f640b7e4729b49fce"],
+    ),
+    (
+        "bin/BUNT-RX6000.zip",
+        &["2c0aabca62c44169e2b4016985f795810d4c69d9e993c1d6dcde1ae9c1f79c8a"],
+    ),
+];
 
 /// What a release in this folder lacks, by the name of today.
 pub fn lacks(release: &Path) -> Option<&'static str> {
@@ -107,7 +125,21 @@ fn left(root: &Path) -> Vec<PathBuf> {
         .map(|former| (former, root.join(former.name)))
         .filter(|(former, file)| is_ours(former, file))
         .map(|(_, file)| file)
+        .chain(
+            RELEASED
+                .iter()
+                .map(|(name, hashes)| (hashes, root.join(name)))
+                .filter(|(hashes, file)| is_released(hashes, file))
+                .map(|(_, file)| file),
+        )
         .collect()
+}
+
+/// Whether it is the file that came with an earlier version, and no other one under its name.
+fn is_released(hashes: &[&str], file: &Path) -> bool {
+    let own = || crate::files::sha256(file);
+    file.is_file()
+        && own().is_ok_and(|own| hashes.iter().any(|hash| hash.eq_ignore_ascii_case(&own)))
 }
 
 /// Takes them away, after the shortcuts to them open BUNT.exe. False when something is left for the next start: another
@@ -226,6 +258,20 @@ mod tests {
         assert_eq!(lacks(root), Some("bin/jaxe.exe"));
         fs::remove_file(root.join("BUNT.exe")).unwrap();
         assert_eq!(lacks(root), Some("BUNT.exe"));
+    }
+
+    #[test]
+    fn what_a_release_no_longer_has_goes_and_another_file_of_that_name_stays() {
+        let t = updated("former-released");
+        let root = &t.install.root;
+        t.file("jaxe/bin/jaxe-rx6000.ver", "3");
+        t.file("jaxe/bin/jaxe-rx6000.exe", "a program of the player's own");
+        assert!(tidy_with(root, &|_| true));
+        assert!(!root.join("bin/jaxe-rx6000.ver").exists());
+        assert!(root.join("bin/jaxe-rx6000.exe").is_file());
+        t.file("jaxe/bin/jaxe-rx6000.ver", "3 of the player's own");
+        assert!(tidy_with(root, &|_| panic!("there is nothing to do")));
+        assert!(root.join("bin/jaxe-rx6000.ver").is_file());
     }
 
     /// What an updater before this version looks for: three files, one `jaxe.ps1` in the whole ZIP, and in it the name

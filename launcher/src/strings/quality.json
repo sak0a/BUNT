@@ -52,7 +52,6 @@
   "quality.cost.memory": "Video memory",
   "quality.why.flicker": "stays at medium on this graphics card, because these shadows can flicker above it. You can still pick more.",
   "quality.why.noRays": "does nothing while ray tracing is off.",
-  "quality.why.oldEngine": "the RX 6000 build of the engine has no full-size reflections.",
   "quality.held": "Not higher on purpose. {0} You can still pick more yourself.",
   "quality.held.Anisotropy": "16x on all textures looked the same and costs FPS.",
   "quality.held.D_rt_directional_shadows": "At High the shadow in hair goes missing, and it costs FPS and video memory.",

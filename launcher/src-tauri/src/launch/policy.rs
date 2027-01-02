@@ -157,7 +157,7 @@ pub fn set_upload(s: &Settings, e: &mut Pairs) {
 
 /// `Set-StreamPolicy`. The engine picks a profile for the graphics card it runs on, which may differ from the
 /// launcher's on a PC with two; explicit budgets still win.
-pub fn set_stream(hw: &Hardware, s: &Settings, series_s: bool, e: &mut Pairs, old_engine: bool) {
+pub fn set_stream(hw: &Hardware, s: &Settings, series_s: bool, e: &mut Pairs) {
     let managed = !s.is("MemoryManagement", "Off");
     set_missing(e, "JAXE_MEMORY_AUTO", i32::from(managed));
     if !s.is("StreamBudget", "Auto") {
@@ -173,16 +173,10 @@ pub fn set_stream(hw: &Hardware, s: &Settings, series_s: bool, e: &mut Pairs, ol
     if hw.vram_gb > 12 && e.text("JAXE_VRAM_RECLAIM") == "1" && managed {
         set_missing(e, "JAXE_STREAM_AUTO", 1);
     }
-    // Only the older engine needs a policy for small cards from the launcher.
-    let small = old_engine && (1..8).contains(&hw.vram_gb) && hw.vram_gb != 6;
     // The engine takes the default floor from the active console. Explicit floors stay.
-    if e.text("JAXE_STREAM_AUTO") == "1" || small {
+    if e.text("JAXE_STREAM_AUTO") == "1" {
         let floor = if series_s { 2000 } else { 3600 };
         set_missing(e, "JAXE_STREAM_FLOOR_MB", floor);
-    }
-    if small && managed {
-        set_missing(e, "JAXE_STREAM_AUTO", 1);
-        set_missing(e, "JAXE_VRAM_TARGET_PCT", 88);
     }
 }
 

@@ -154,8 +154,8 @@ fn here(ctx: &Ctx, pcs: &[Hardware], case: &Case) -> Fields {
         ..Surroundings::default()
     };
     let plan = launch::plan_in(ctx, pc, &settings, case.run, case.menus, &around);
-    let program = engine::select(&ctx.install, pc, &settings, case.run);
-    let lens = engine::can_use_lens_effects(&ctx.install, pc, &settings, case.run);
+    let program = ctx.install.engine();
+    let lens = engine::can_use_lens_effects(&ctx.install);
     let (preview, dry) = if case.preview {
         let mut arguments = vec!["run".to_owned()];
         arguments.extend(plan.cmd.iter().cloned());
@@ -581,9 +581,6 @@ fn every_branch_was_seen(cases: &[Case], answers: &[String]) {
     let texts = [
         "Radeon lighting (ignored JAXE_",
         "Radeon lighting unavailable",
-        "PS5 Pro requires the newest engine",
-        "1440p on Series S requires the newest engine",
-        "936p on Series S requires the newest engine",
         "TAA kept on (frame gen)",
         "[ignored] JAXE_NATIVE_NR=",
         "Ryzen on",

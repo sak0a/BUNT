@@ -264,7 +264,7 @@ mod tests {
             ..Hardware::default()
         });
         let own = [
-            ("Engine", "RX 6000 build"),
+            ("Engine", "Newest"),
             ("Extra", "JAXE_KILLS_GO_ON=1"),
             ("FrameRate", "60"),
         ];
@@ -272,7 +272,7 @@ mod tests {
         let ui = Script::answering(&[Some(0)]);
         detect(&test.ctx, &ui).unwrap();
         let now = test.settings();
-        assert_eq!(now.get("Engine"), "RX 6000 build");
+        assert_eq!(now.get("Engine"), "Newest");
         assert_eq!(now.get("Extra"), "JAXE_KILLS_GO_ON=1");
         assert_eq!(now.get("FrameRate"), "Profile");
         assert!(!ui.told()[0].contains("RX 6000"));

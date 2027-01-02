@@ -61,8 +61,6 @@ pub struct Rules<'a> {
     pub hardware: &'a Hardware,
     /// `-TuneStep`, for a step of Tune and a lap of the benchmark: takes nothing over from F10.
     pub fixed: bool,
-    /// The older engine for RX 6000 cards runs, `Test-OldEngine`.
-    pub old_engine: bool,
     /// Without the window `$choices` is empty and only a few picks are taken over.
     pub window: bool,
     /// Settings that F10 changed and `jaxe.ini` does not have yet.
@@ -139,7 +137,7 @@ pub fn resolve(
             _ => settings.is(key, value),
         })
     });
-    let pro = settings.is("Console", "PS5 Pro") && !rules.old_engine;
+    let pro = settings.is("Console", "PS5 Pro");
     let keys: Vec<String> = game.iter().map(|(k, _)| k.to_owned()).collect();
 
     for key in &keys {

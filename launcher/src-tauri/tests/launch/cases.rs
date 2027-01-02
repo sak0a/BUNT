@@ -1,7 +1,7 @@
 //! The settings the plans are made for, on which PC and in which install.
 
 use jaxe_launcher::cli::Options;
-use jaxe_launcher::hardware::{Gen, Hardware, Screen};
+use jaxe_launcher::hardware::{Hardware, Screen};
 use jaxe_launcher::launch::{Menus, Run};
 use jaxe_launcher::schema::schema;
 
@@ -242,7 +242,7 @@ fn every_pc(cases: &mut Vec<Case>, pcs: &[Hardware]) {
                 });
             }
             for room in [RX6000, OLD] {
-                for engine in ["Auto", "Newest", "RX 6000 build"] {
+                for engine in ["Auto", "Newest"] {
                     let case = Case {
                         room,
                         run: Run::Play,
@@ -341,57 +341,12 @@ fn quality_levels(cases: &mut Vec<Case>, pcs: &[Hardware]) {
             cases.push(Case {
                 room: OLD,
                 run: Run::Play,
-                ..case.clone().with(&[("Engine", "RX 6000 build")])
+                ..case.clone()
             });
             cases.push(Case {
                 run: Run::Bench { custom: false },
                 ..case
             });
-        }
-    }
-}
-
-/// The older engine as a Series S, with and without an upscaler of ours.
-fn older_engine_on_series_s(cases: &mut Vec<Case>, pcs: &[Hardware]) {
-    let pc = pcs
-        .iter()
-        .position(|hw| hw.generation == Gen::Rdna2)
-        .unwrap();
-    for size in [
-        "936p",
-        "1440p",
-        "1080p",
-        "4K",
-        "Profile",
-        "2560x1080 (21:9)",
-    ] {
-        for upscaler in ["Off", "Game", "FSR", "XeSS"] {
-            for taa in ["Default", "Off", "Native TAA (no upscaler)"] {
-                for (key, value) in [
-                    ("Console", "Series S"),
-                    ("Console", "Series X"),
-                    ("Engine", "Newest"),
-                    ("Extra", "JAXE_RESOLUTION=2560x1440"),
-                    ("Extra", "JAXE_UPSCALER=OFF;JAXE_ULTRAWIDE=off"),
-                    ("FrameGen", "FSR 2x"),
-                ] {
-                    let case = Case {
-                        name: format!("older-series-s/{size}/{upscaler}/{taa}/{key}={value}"),
-                        pc,
-                        room: OLD,
-                        run: Run::Play,
-                        ..Case::default()
-                    };
-                    cases.push(case.with(&[
-                        ("Engine", "RX 6000 build"),
-                        ("Console", "Series S"),
-                        ("Resolution", size),
-                        ("Upscaler", upscaler),
-                        ("Taa", taa),
-                        (key, value),
-                    ]));
-                }
-            }
         }
     }
 }
@@ -1012,11 +967,9 @@ fn runs(cases: &mut Vec<Case>) {
     }
 }
 
-/// What no other case has: a console that the older engine does not know, and switches that the launcher sets after the
-/// player's own.
+/// What no other case has: switches that the launcher sets after the player's own.
 fn rest(cases: &mut Vec<Case>) {
     for (n, (room, settings)) in [
-        (OLD, [("Console", "PS5 Pro"), ("Engine", "RX 6000 build")]),
         (
             TITLE,
             [
@@ -1048,7 +1001,6 @@ pub fn all(pcs: &[Hardware]) -> Vec<Case> {
     every_pc(&mut cases, pcs);
     quality_levels(&mut cases, pcs);
     console_match(&mut cases, pcs);
-    older_engine_on_series_s(&mut cases, pcs);
     screens(&mut cases);
     advanced_switches(&mut cases);
     polaris(&mut cases);

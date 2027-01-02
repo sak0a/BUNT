@@ -56,7 +56,6 @@ What goes before them:
 - **Ray tracing off.** The two gathers then have a form of their own (`rt-off-indirect`) and keep it where the launchers turn `fast-cs` on.
 - **Counters** (`JAXE_LIGHTING_STATS`) put their own forms in place of the gathers.
 - **Photo mode** draws with the same programs, so they run there too. No pictures of it were compared.
-- **The older engine** for RX 6000 knows neither switch and has neither folder.
 - **Other drivers**, as RADV on Linux, compile these programs in another way. They stay off there.
 
 A program by hand also looks at what it is given. Where the game's program hands over something else, as another version of the game might, the translation runs and the log says so.

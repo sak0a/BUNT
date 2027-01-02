@@ -17,7 +17,7 @@ use crate::text::Text;
 use crate::{saves, title};
 
 use super::picture::without_star;
-use super::{Plan, Run, engine, holds, quality};
+use super::{Plan, Run, holds, quality};
 
 pub const NAME: &str = "Console match";
 const EXTRA: &str = "Extra";
@@ -309,7 +309,7 @@ pub fn test_info(ctx: &Ctx) -> String {
     let settings = ctx.settings();
     let hw = ctx.machine.for_rules(&settings);
     let plan = super::plan(ctx, &hw, &settings, Run::Preview, None);
-    let engine = engine::select(&ctx.install, &hw, &settings, Run::Preview);
+    let engine = ctx.install.engine();
     let hash = files::sha256(&engine).unwrap_or_default();
     let data = title::current(&ctx.install, &settings)
         .map(|(_, title)| saves::data_root(ctx).join(title.id));

@@ -123,6 +123,5 @@
   "hardware.pageNotStarted": "The page file was not changed: PowerShell could not be started. {0}",
   "hardware.pageDone": "Done: {0} now has a fixed 32 GB page file. Restart Windows for it to take effect.",
   "hardware.pageFailed": "The page file could not be changed. Set it by hand: System > About > Advanced system settings > Performance Settings > Advanced > Virtual memory.",
-  "hardware.lensNewest": "Choose Newest under Graphics > Engine to use lens effects.",
   "hardware.lensUpdate": "Update the launcher and game engine together to use lens effects."
 }

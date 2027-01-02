@@ -15,7 +15,7 @@ import build_windows as build
 import bunt_release as release
 import third_party_licenses as licenses
 from check_release_zip import LICENSED
-from former_names import GONE, RETIRED, STAND_INS
+from former_names import GONE, OLDER_ENGINE, RETIRED, STAND_INS
 
 # Every folder apps/jaxe/build.rs wrote on Linux with DXC 1.10 at upstream 4db77fe9, the two of the ray
 # check (JAXE_RAY_SOUND) and by-hand (JAXE_BY_HAND_SHADERS), KEY as in shader_id().
@@ -74,7 +74,7 @@ class WindowsPackage(unittest.TestCase):
                          "optiscaler/OptiScaler.dll", "optiscaler/Licenses/LatencyFleX2.txt",
                          "licenses/quicksave/README.md", "saves/jaxe-saves.zip", "saves/presets/progress-70.zip",
                          "bench/save/0009000000000001/config/SARC0015~f3ad35e1a05a7da0/v1/manifest",
-                         "bin/shader-replace/" + self.shader,
+                         *OLDER_ENGINE, "bin/shader-replace/" + self.shader,
                          "bin/shader-replace/polaris/aaaaaaaaaaaaaaaa/" + self.shader):
                 base.writestr(name, b"old")
         for path in (self.ui, self.engine / "jaxe.exe", self.engine / "steam_api64.dll",
@@ -134,9 +134,7 @@ class WindowsPackage(unittest.TestCase):
             self.assertEqual(z.read("sixm/mods/sixm/sixm.dll"), b"fixture")
             self.assertEqual(z.read("sixm/mods/sixm_host.dll"), b"fixture")
             self.assertEqual(z.read("sixm/version.txt").decode(), "v" + build.BASE_VERSION)
-            self.assertEqual(z.read("bin/jaxe-rx6000.exe"), b"engine")
-            self.assertEqual(z.read("bin/jaxe-rx6000.ver"), b"3")
-            self.assertEqual(z.read("bin/BUNT-RX6000.zip"), (self.cache / build.RX).read_bytes())
+            self.assertFalse(set(OLDER_ENGINE) & set(z.namelist()))
             self.assertNotIn("mods/sixm_host.dll", z.namelist())
             self.assertEqual(z.read("version.txt").decode(), build.BASE_VERSION)
             self.assertEqual(z.read("bin/shader-replace/" + self.variant), b"MZnew")

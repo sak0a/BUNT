@@ -52,7 +52,7 @@ export const preview: PreviewArea = {
     },
     rebar,
     screen: { width: 2560, height: 1440 },
-    engine: { old: false, lens: true, flare: true },
+    engine: { lens: true, flare: true },
   },
   actions: {
     detect: (_, world) =>

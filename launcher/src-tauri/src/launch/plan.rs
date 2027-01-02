@@ -1,6 +1,5 @@
 //! `Get-Launch`, in its order: later entries of the environment replace earlier ones in place.
 
-use std::mem;
 use std::path::Path;
 use std::sync::OnceLock;
 
@@ -30,8 +29,6 @@ pub(super) struct Draft<'a> {
     pub adapter: &'a Hardware,
     pub s: Settings,
     pub run: Run,
-    /// The older engine starts.
-    pub old: bool,
     /// The RX 6000 shader package is used.
     pub rx_package: bool,
     /// The lighter tier.
@@ -52,8 +49,6 @@ pub(super) struct Draft<'a> {
     pub extra: Pairs,
     pub console: String,
     pub size: String,
-    /// The size that was picked, where the older engine cannot have it and `size` is another one.
-    pub too_old_for: Option<String>,
     pub rate: String,
     pub upscaler: String,
     /// What was picked to stand in for FSR, whose name `upscaler` then has.
@@ -83,11 +78,10 @@ pub fn plan(
     // Ray reconstruction is hidden (no title call to replace): a value saved while it showed is not applied.
     s.set("AmdNrOtterRR", "Off");
     s.set("AmdNrRayRegen", "Off");
-    let old = engine::is_old(install, hw, &s, run);
     let adapter = around.adapter.as_ref().unwrap_or(hw);
     // Read before the display is chosen, so that an opt-out applies to both.
     let extra = read_switches(s.get("Extra"));
-    let pro = s.is("Console", "PS5 Pro") && !old;
+    let pro = s.is("Console", "PS5 Pro");
     let mut d = Draft {
         install,
         options: &ctx.options,
@@ -95,21 +89,19 @@ pub fn plan(
         hw,
         adapter,
         run,
-        old,
-        rx_package: engine::has_rx6000_package(install, hw, &s, run),
+        rx_package: engine::has_rx6000_shaders(install, hw, &s, run),
         low: profile::is_low_end(hw, &s),
         leveled: quality::is_leveled(&s),
         matched: console_match::is_whole(&s) || around.matched && !run.is_bench(),
         pro,
-        rdna: !matches!(hw.generation, Gen::Rdna1 | Gen::Polaris | Gen::Other) && !old,
-        card: Card::read(adapter, &s, &extra, run, old, pro),
+        rdna: !matches!(hw.generation, Gen::Rdna1 | Gen::Polaris | Gen::Other),
+        card: Card::read(adapter, &s, &extra, run, pro),
         s,
         e: Pairs::default(),
         game: Pairs::default(),
         extra,
         console: String::new(),
         size: String::new(),
-        too_old_for: None,
         rate: String::new(),
         upscaler: String::new(),
         lite: false,
@@ -144,7 +136,7 @@ pub fn plan(
     d.engine_tests();
     if is_one_of(d.s.get("LensEffects"), &["Soft", "Custom"])
         && !run.is_bench()
-        && engine::can_use_lens_effects(install, hw, &d.s, run)
+        && engine::can_use_lens_effects(install)
     {
         super::policy::set_lens_effects(&d.s, &mut d.e);
     }
@@ -249,7 +241,7 @@ impl Draft<'_> {
     /// Resolved afresh for each launch, also for previews and shader preparation. An explicit 1 bypasses the verdict of
     /// a benchmark, never the hardware checks. Returns what to call it, the trial, and the switches of the profile.
     fn cpu(&mut self) -> (String, Option<CpuTrial>, Pairs) {
-        let plan = if self.old || self.options.irradiance_limit {
+        let plan = if self.options.irradiance_limit {
             None
         } else {
             cpu::worker_plan(self.hw)
@@ -299,8 +291,7 @@ impl Draft<'_> {
             Regex::new(r"(?i)\bRX\s*([67])[0-9]{3}(?:M|S|XT|XTX|MXT|GRE)?\b")
                 .expect("a valid pattern")
         });
-        if self.old || self.options.irradiance_limit || self.options.rx6700_test || !adapter.is_amd
-        {
+        if self.options.irradiance_limit || self.options.rx6700_test || !adapter.is_amd {
             return;
         }
         let Some(found) = name.captures(&adapter.gpu) else {
@@ -340,7 +331,6 @@ impl Draft<'_> {
         let gpu = self.adapter.gpu.to_ascii_uppercase();
         let available = !self.adapter.is_amd
             && (gpu.contains("NVIDIA") || gpu.contains("GEFORCE"))
-            && !self.old
             && !self.options.irradiance_limit
             && !self.run.is_bench()
             && self.extra.text("JAXE_STRICT_SHADERS") != "1"
@@ -372,13 +362,13 @@ impl Draft<'_> {
     /// The Radeon lighting fix. Only the RX 9000 on the current engine has gameplay evidence. A custom shader folder
     /// owns its own variants, and the RX 6000 package is never reinterpreted.
     fn lighting(&mut self) -> Lighting {
-        let current = self.hw.is_amd && !self.old && !self.options.irradiance_limit;
+        let current = self.hw.is_amd && !self.options.irradiance_limit;
         let shaders = self.extra.get("JAXE_SHADER_REPLACE");
         let available = current && shaders.is_none();
         // RX 6000 on Auto uses the current engine with its own bundled shaders. That supports shadow settings, even
         // though the lighting fix is unavailable.
         let own_package = shaders.is_some_and(|dir| {
-            self.rx_package && dir.eq_ignore_ascii_case(&text(&self.rx6000_shaders()))
+            self.rx_package && dir.eq_ignore_ascii_case(&text(&self.install.rx6000_shaders()))
         });
         let engine = match (available, current && own_package) {
             (true, _) => "newest",
@@ -432,7 +422,6 @@ impl Draft<'_> {
         self.extra.remove("JAXE_DSTORAGE_AUTO_WORKERS");
         let workers = self.e.get("JAXE_DSTORAGE_WORKERS").map(str::to_owned);
         if let Some(workers) = workers
-            && !self.old
             && !self.extra.contains("JAXE_DSTORAGE_WORKERS")
         {
             self.e.set("JAXE_DSTORAGE_AUTO_WORKERS", workers);
@@ -479,10 +468,7 @@ impl Draft<'_> {
     fn finish(&mut self) -> Vec<String> {
         // Shader preparation has no title. It gets the reflection variant that Play picks after the last F10 settings.
         self.e.remove("JAXE_FULL_SIZE_REFLECTIONS");
-        if !self.old
-            && !self.options.irradiance_limit
-            && self.game.text("full_size_reflections") == "on"
-        {
+        if !self.options.irradiance_limit && self.game.text("full_size_reflections") == "on" {
             self.e.set("JAXE_FULL_SIZE_REFLECTIONS", 1);
         }
         // The engine only looks whether it is there. A literal "0" would turn DRED on, so an explicit opt-out becomes
@@ -497,9 +483,7 @@ impl Draft<'_> {
         }
         self.e.remove("JAXE_COOP");
         let standard = matches!(self.run, Run::Bench { custom: false });
-        if self.old {
-            self.e.remove("JAXE_FAST_SIM");
-        } else if self.s.on("Multiplayer") || standard {
+        if self.s.on("Multiplayer") || standard {
             self.e.set("JAXE_FAST_SIM", 0);
         }
         let series_s = self.console.eq_ignore_ascii_case("Series S");
@@ -509,33 +493,11 @@ impl Draft<'_> {
             _ => "series-x",
         };
         let mut cmd = vec!["--console".to_owned(), console.to_owned()];
-        // Without an upscaler of ours a Series S gets the game's own FSR 4, which only knows 1080p and ends the game at
-        // these sizes. The newest engine keeps the game from picking it, the older one cannot (Jaxe #1128,
-        // GPL-3.0-or-later). A size from Advanced switches stays.
-        if self.old
-            && console == "series-s"
-            && self.is("JAXE_UPSCALER", "off")
-            && self.is("JAXE_ULTRAWIDE", "off")
-            && !self.extra.contains("JAXE_RESOLUTION")
-            && ["1664x936", "2560x1440"].contains(&self.game.text("resolution"))
-        {
-            self.game.set("resolution", "1920x1080");
-            self.too_old_for = Some(mem::replace(&mut self.size, "1080p".to_owned()));
-        }
-        // Sessions of the older engine without ray tracing can spare separate render targets.
-        if self.old
-            && self.hw.is_amd
-            && !self.extra.contains("JAXE_ALIAS_SHARE")
-            && self.is("JAXE_RT", "off")
-        {
-            self.e.set("JAXE_ALIAS_SHARE", 0);
-        }
-        set_stream(self.hw, &self.s, series_s, &mut self.e, self.old);
+        set_stream(self.hw, &self.s, series_s, &mut self.e);
         // The low profile's fixed drop hides the recovery by distance. Below 6 GB the careful starting detail stays, and
         // so do picks of the player's own.
         let managed = !is_one_of(self.e.text("JAXE_MEMORY_AUTO").trim(), &OFF);
-        if !self.old
-            && self.low
+        if self.low
             && !self.leveled
             && self.hw.vram_gb >= 6
             && managed

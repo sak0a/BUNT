@@ -327,7 +327,6 @@
   "portable.in": "导入",
   "portable.out": "导出",
   "preview.play": "启动游戏",
-  "probe.newest": "需要使用当前版本的引擎。",
   "probe.override": "高级开关中的 JAXE_PROBE_OPT 控制此设置。",
   "ram.mixed": "内存容量或速度不同",
   "ram.one": "仅检测到一条内存",

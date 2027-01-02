@@ -13,10 +13,8 @@ use std::time::{Duration, Instant, SystemTime};
 use super::merge::overlap;
 use crate::ctx::Ctx;
 use crate::files;
-use crate::launch::Run;
 use crate::process;
 use crate::settings::Settings;
-use crate::start::runs_old_engine;
 use crate::ui::{Done, Ui};
 
 /// In the folder that every installation sees: the cache folder last played with. Empty after *Fix
@@ -42,9 +40,7 @@ fn has_switch(settings: &Settings, switch: &str) -> bool {
 /// whose lists it takes over ([`take_over`]).
 pub fn is_new(ctx: &Ctx, settings: &Settings) -> bool {
     let cache = ctx.install.cache(settings);
-    // (The older engine for RX 6000 cards has no such list.)
     has_switch(settings, NEW)
-        && !runs_old_engine(&ctx.install, &ctx.machine.for_rules(settings), settings, Run::Play)
         && played(&cache).is_none()
         && !cache.join(PREPARED).exists()
         && (has_switch(settings, OFF) || source(ctx, &cache, named(ctx).as_deref()).is_none())
@@ -247,7 +243,8 @@ mod tests {
         let t = testing::ctx("history-new");
         let new = || is_new(&t, &t.settings());
         assert!(!new(), "the switch is off");
-        t.change(&[("Extra", "JAXE_A=1; JAXE_PREPARE_NEW=1")]).unwrap();
+        t.change(&[("Extra", "JAXE_A=1; JAXE_PREPARE_NEW=1")])
+            .unwrap();
         assert!(new());
         // What a compiler that was stopped leaves is no reason to stop offering it.
         t.file("local/jaxe/cache/pipelines/blobs/ab/cd", "");
@@ -268,10 +265,6 @@ mod tests {
         assert!(!new(), "played with");
         fs::remove_file(t.dir().join("local/jaxe/cache").join(DRAWN)).unwrap();
         assert!(new());
-        t.file("jaxe/bin/jaxe-rx6000.exe", "");
-        t.file("jaxe/bin/shader-replace-rx6000/x.dxil", "");
-        t.change(&[("Engine", "RX 6000 build")]).unwrap();
-        assert!(!new(), "an engine without the list");
     }
 
     #[test]

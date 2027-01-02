@@ -19,7 +19,6 @@ mod pads;
 mod play;
 mod recipe;
 mod recovery;
-mod restart;
 mod run;
 mod sync;
 #[cfg(test)]
@@ -32,33 +31,29 @@ use serde_json::Value;
 
 use crate::actions::{Refusal, Reply, reply};
 use crate::ctx::Ctx;
-use crate::launch::Run;
 use crate::settings::Settings;
 use crate::store::SaveError;
 use crate::text::Text;
 use crate::ui::{Done, Ui};
 use crate::{job, saves, text, title};
 
-pub use engine::{runs_old_engine, select_engine, use_engine, wants_package};
+pub use engine::{check_engine, wants_package};
 pub use follow::{Game, end_games, engines, games};
 pub use run::{How, Started, start};
 pub use sync::sync_from_game;
 
 /// `Test-Ready`: the engine and the game are there, and nothing runs or the player agreed to end it.
 pub fn ready(ctx: &Ctx, ui: &dyn Ui, settings: &Settings) -> Done<bool> {
-    let hardware = ctx.machine.for_rules(settings);
-    let engine = select_engine(&ctx.install, &hardware, settings, Run::Play);
+    let engine = ctx.install.engine();
     Ok(follow::ready_with(ctx, ui, settings, &engine)?.is_some())
 }
 
 /// What a start with these settings lacks. `ready` without a question or a change.
 pub fn missing(ctx: &Ctx, settings: &Settings) -> Vec<Text> {
-    let hardware = ctx.machine.for_rules(settings);
-    let engine = select_engine(&ctx.install, &hardware, settings, Run::Play);
     let game = title::current(&ctx.install, settings)
         .is_some_and(|(dir, title)| dir.join(title.exe).is_file());
     let root = ctx.install.root.display();
-    let no_engine = (!engine.is_file()).then(|| text!("start.noEngine", &root));
+    let no_engine = (!ctx.install.engine().is_file()).then(|| text!("start.noEngine", &root));
     no_engine
         .into_iter()
         .chain((!game).then(|| text!("start.noGame")))
@@ -106,9 +101,6 @@ fn make(ctx: &Ctx, changes: &[(&str, &str)]) -> Result<(), SaveError> {
 
 pub fn begin(ctx: &Arc<Ctx>) {
     let _ = saves::set_identity(ctx, &saves::active_identity(ctx), false);
-    if !ctx.game.running() {
-        restart::clear(ctx);
-    }
     follow::begin(ctx);
 }
 

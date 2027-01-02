@@ -56,8 +56,6 @@ pub struct Now<'a> {
     pub settings: &'a Settings,
     pub hardware: &'a Hardware,
     pub plan: &'a Plan,
-    /// `Test-OldEngine`.
-    pub old_engine: bool,
     /// The variable `LARP_ASTRA_RETICLE_RELAY` of this PC, which the engine reads.
     pub relay: &'a str,
 }
@@ -151,7 +149,6 @@ fn relay_fits(now: &Now) -> bool {
             Gen::Rdna1 => is_kept,
             generation => matches!(generation, Gen::Rdna2 | Gen::Rdna3 | Gen::Rdna4),
         }
-        && !now.old_engine
         && env.text("JAXE_HOST_MAX_WAVE") != "32"
         && (leave_out.is_empty() || leave_out.eq_ignore_ascii_case("default"))
 }

@@ -19,7 +19,7 @@ use crate::{addons, files, fixes, process, saves, transfer};
 use super::game_settings::{self, Files, Rules};
 use super::recovery::Recovery;
 use super::run::{How, Started};
-use super::{history, notes, recipe, restart};
+use super::{history, notes, recipe};
 
 /// A start that only needs its process.
 pub struct Launch {
@@ -66,7 +66,6 @@ impl Launch {
         let rules = Rules {
             hardware: &self.hardware,
             fixed: how.is_tune() || bench,
-            old_engine: self.engine != ctx.install.engine(),
             window: !ctx.options.no_gui,
             unsaved: &self.unsaved,
         };
@@ -205,7 +204,6 @@ impl Launch {
             history("failed");
             return Err(text!("saves.homeMoved").into());
         }
-        restart::prepare(ctx, &self.engine);
         let child = match self.command(ctx).and_then(|mut command| command.spawn()) {
             Ok(child) => child,
             Err(error) => {

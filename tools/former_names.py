@@ -14,3 +14,6 @@ ANSWERS = b"JAXE_LAUNCHER_READY"
 # Starters of the PowerShell launcher, which BUNT had beside BUNT.exe until v2027.01.02.2, and older ones.
 GONE = {"bunt classic.cmd", "jaxe-irradiance-limit.cmd", "jaxe-classic-launcher.cmd"}
 RETIRED = {"jaxe launcher.exe": "jaxe Launcher.exe", "jaxe-launcher.exe": "jaxe-launcher.exe"}
+
+# What came with the older engine for RX 6000 cards, until January 2027. A runtime can still have it.
+OLDER_ENGINE = ("bin/jaxe-rx6000.exe", "bin/jaxe-rx6000.ver", "bin/BUNT-RX6000.zip")

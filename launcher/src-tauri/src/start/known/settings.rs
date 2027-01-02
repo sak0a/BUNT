@@ -224,7 +224,6 @@ fn the_games_settings_are_written_as_known() {
         let rules = Rules {
             hardware: hw,
             fixed: tune,
-            old_engine: false,
             window,
             unsaved: &[],
         };

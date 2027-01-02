@@ -29,7 +29,7 @@ macro_rules! is_match {
     }};
 }
 
-/// The parts of a card's own profile that are on for this launch. All of them need the current engine.
+/// The parts of a card's own profile that are on for this launch.
 pub(super) struct Card {
     /// `$gpuProfile`.
     pub profile: &'static str,
@@ -53,28 +53,21 @@ pub(super) struct Card {
 }
 
 impl Card {
-    pub fn read(
-        card: &Hardware,
-        s: &Settings,
-        extra: &Pairs,
-        run: Run,
-        old: bool,
-        pro: bool,
-    ) -> Self {
+    pub fn read(card: &Hardware, s: &Settings, extra: &Pairs, run: Run, pro: bool) -> Self {
         // A benchmark's fixed preset has its own detail and display.
         let auto_series =
             !s.on("GenericProfile") && !(run.is_bench() && s.is("Profile", "High end"));
         let profile = series_profile(card, s);
-        let polaris = card.generation == Gen::Polaris && card.is_amd && !old;
-        let rdna1 = card.generation == Gen::Rdna1 && card.is_amd && !old;
+        let polaris = card.generation == Gen::Polaris && card.is_amd;
+        let rdna1 = card.generation == Gen::Rdna1 && card.is_amd;
         let rx5000_auto = rdna1 && auto_series && !is_one_of(extra.text("JAXE_RDNA1_AUTO"), &OFF);
         // The engine knows these two only as they are written here.
         let polaris_auto =
             polaris && auto_series && !matches!(extra.get("JAXE_POLARIS_AUTO"), Some("0" | "off"));
         let mode = extra.get("JAXE_LEGACY_GPU").unwrap_or(s.get("LegacyGpu"));
         let legacy_off = is_one_of(mode, &OFF);
-        let legacy_trial = !old && mode.eq_ignore_ascii_case("experimental");
-        let own = !old && auto_series && !legacy_off;
+        let legacy_trial = mode.eq_ignore_ascii_case("experimental");
+        let own = auto_series && !legacy_off;
         // Only the display goes by the name. Whether mesh, lighting and transfer workarounds are safe is the engine's to
         // find out on the device it runs on.
         let legacy_display = own
@@ -97,10 +90,9 @@ impl Card {
             auto_series,
             polaris,
             rx5000_auto,
-            legacy: match (old, legacy_off, legacy_trial) {
-                (true, ..) => None,
-                (_, true, _) => Some("off"),
-                (.., true) => Some("experimental"),
+            legacy: match (legacy_off, legacy_trial) {
+                (true, _) => Some("off"),
+                (_, true) => Some("experimental"),
                 _ => None,
             },
             legacy_trial,
@@ -109,7 +101,6 @@ impl Card {
             lighter: polaris_auto || rx5000_auto || legacy_display || nvidia_4gb,
             // Classic can describe another card.
             mesh: s.is("MeshGuard", "Profile")
-                && !old
                 && card.is_amd
                 && is_match!(r"(?i)\bRX\s*7900\s*XTX?\s*$", &card.gpu),
         }
@@ -118,9 +109,7 @@ impl Card {
 
 impl Draft<'_> {
     pub fn older_cards(&mut self) {
-        if self.old {
-            self.extra.remove("JAXE_LEGACY_GPU");
-        } else if let Some(mode) = self.card.legacy {
+        if let Some(mode) = self.card.legacy {
             self.e.set("JAXE_LEGACY_GPU", mode);
         }
         if !self.card.nvidia_4gb {
@@ -267,7 +256,6 @@ impl Draft<'_> {
         let adaptive = self.e.get(name).or(self.around.own.get(name));
         if !adaptive.is_some_and(|own| is_one_of(own.trim(), &["1", "true", "on", "yes"]))
             || self.run.is_bench()
-            || self.old
             || !self.is("JAXE_UPSCALER", "fsr")
             || self.is("JAXE_DRIVE_BENCH", "1")
             || self.e.contains("JAXE_UPSCALER_SCALE")
@@ -325,7 +313,6 @@ impl Draft<'_> {
         self.e.remove("JAXE_SUPPORT_PACK");
         let auto = self.s.is("SupportPack", "Auto");
         if !(auto || self.s.is("SupportPack", "Custom"))
-            || self.old
             || self.run.is_bench()
             || self.options.irradiance_limit
         {

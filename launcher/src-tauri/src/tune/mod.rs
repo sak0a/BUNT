@@ -282,12 +282,6 @@ struct Target {
     target: u32,
 }
 
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct Consent {
-    accepted: bool,
-}
-
 pub fn action(ctx: &Arc<Ctx>, name: &str, value: Value) -> Reply {
     match name {
         "tune" => {
@@ -301,11 +295,6 @@ pub fn action(ctx: &Arc<Ctx>, name: &str, value: Value) -> Reply {
         }
         "undo" => undo(ctx),
         "benchmark" => {
-            let Consent { accepted } = input(value)?;
-            // The window asks before. The engine can have been picked elsewhere since.
-            if !accepted && bench::needs_consent(&ctx.settings()) {
-                return Err(Stop::from(text!("tune.rx6000.title")).into());
-            }
             let work = |ctx: &Arc<Ctx>, ui: &dyn Ui| benchmark(ctx, ui).map(|()| None);
             Ok(job::start(ctx, "tune.benchmark", work)?.into())
         }
@@ -435,19 +424,8 @@ mod tests {
         ] {
             assert_eq!(run("tune", value), Err(Refusal::Unknown));
         }
-        assert_eq!(run("benchmark", json!({})), Err(Refusal::Unknown));
         assert_eq!(run("undo", Value::Null), Err(Refusal::Unknown));
         assert_eq!(run("else", Value::Null), Err(Refusal::Unknown));
-        assert!(!test.jobs.busy());
-
-        test.ctx.change(&[("Engine", "RX 6000 build")]).unwrap();
-        let refused = run("benchmark", json!({ "accepted": false }));
-        assert_eq!(
-            refused,
-            Err(Refusal::Failed {
-                lines: vec![text!("tune.rx6000.title")]
-            })
-        );
         assert!(!test.jobs.busy());
 
         let wrong = tune(&test.ctx, &Script::default(), 61, true);

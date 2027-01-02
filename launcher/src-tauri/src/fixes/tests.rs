@@ -37,7 +37,6 @@ struct Case {
     settings: Settings,
     hardware: Hardware,
     plan: Plan,
-    old_engine: bool,
     relay: &'static str,
     trial: Option<String>,
     running: bool,
@@ -183,7 +182,6 @@ fn case(pick: &mut Picker) -> Case {
         settings,
         hardware,
         plan,
-        old_engine: pick.number(6) == 0,
         relay: pick.of(&["", "", " Auto ", "0", "Extended", "off"]),
         trial: None,
         running: pick.number(6) == 0,
@@ -239,7 +237,6 @@ impl Case {
         let set: Vec<_> = set.map(|(k, v)| format!("{k}={v}")).collect();
         let on = [
             (!hw.is_amd, "no AMD"),
-            (self.old_engine, "older engine"),
             (self.running, "running"),
             (plan.nvidia_mesh_available, "mesh guard"),
             (plan.lighting_available, "lighting"),
@@ -277,7 +274,6 @@ impl Case {
             settings: &self.settings,
             hardware: &self.hardware,
             plan: &self.plan,
-            old_engine: self.old_engine,
             relay: self.relay,
         });
         let test = self.test();

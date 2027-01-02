@@ -22,7 +22,7 @@ Check the same camera at night and in daylight. Move across the shoreline, turn 
 
 The game gives its render targets the same memory where their passes do not overlap. With `JAXE_ALIAS_SHARE=1` their copies on the card share it too. On an RX 9070 XT at 1920x1080 the card had 0.7 GiB less in use at the peak, in both of two matched pairs, at the same frame times.
 
-It is on for every Radeon and for other cards below 16 GB, with the launcher and in the engine alone. GeForce and Arc from 16 GB on get `0` until somebody has measured it there, and so does the older engine for RX 6000 on a card of 16 GB. Your own `JAXE_ALIAS_SHARE=0` under **Advanced** turns it off, as does the fix **Coloured tint on water edges or grass at night**.
+It is on for every Radeon and for other cards below 16 GB, with the launcher and in the engine alone. GeForce and Arc from 16 GB on get `0` until somebody has measured it there. Your own `JAXE_ALIAS_SHARE=0` under **Advanced** turns it off, as does the fix **Coloured tint on water edges or grass at night**.
 
 Up to 2027.01.01.1 cards of 16 GB and more did not share, for players had seen coloured dots at the water's edge and on wet grass. The targets most likely behind them have memory of their own now (`JAXE_ALIAS_OWN`). Aiming and the focus view are another matter: two other ports saw blocks there with shared targets, the switch for that (`JAXE_ALIAS_ZERO_DISCARD=read`) is off, and nobody has looked at it here.
 

@@ -11,13 +11,11 @@ use serde_json::{Map, Value, json};
 use crate::ctx::Ctx;
 use crate::files;
 use crate::hardware::Hardware;
-use crate::launch::Run;
 use crate::schema::schema;
 use crate::settings::Settings;
 use crate::ui::{Done, Stop};
 use crate::{ini, saves, text, title};
 
-use super::engine::select_engine;
 use super::identity::{digest, game_file, is_hash, is_offered};
 
 const LARGEST: u64 = 65_536;
@@ -125,9 +123,8 @@ pub fn restore(ctx: &Ctx, settings: &Settings, hardware: &Hardware) -> Done<Sett
             _ => return Err(text!("start.previousUnsupported").into()),
         }
     }
-    let newest = select_engine(&ctx.install, hardware, &copy, Run::Play) == ctx.install.engine();
-    if values.is_none_or(Map::is_empty) || !newest {
-        return Err(text!("start.previousEngine").into());
+    if values.is_none_or(Map::is_empty) {
+        return Err(text!("start.previousUnsupported").into());
     }
     Ok(copy)
 }

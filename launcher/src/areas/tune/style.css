@@ -47,56 +47,6 @@
   margin-left: var(--s14);
 }
 
-.tune-consent {
-  display: grid;
-  gap: var(--s18);
-  overflow: auto;
-}
-
-.tune-consent p + p {
-  margin-top: var(--s10);
-  color: var(--muted);
-  font-size: var(--f13);
-  line-height: var(--l19);
-}
-
-.tune-consent-title {
-  font-size: var(--f15);
-  font-weight: var(--strong);
-}
-
-/* Fills while it is held. */
-.tune-hold {
-  position: relative;
-  height: calc(var(--control) + 2px);
-  overflow: hidden;
-  border-radius: var(--r2);
-  background: var(--surface2);
-  color: var(--text);
-  font-size: var(--f14);
-  font-weight: var(--strong);
-  touch-action: none;
-  user-select: none;
-}
-
-.tune-hold::before {
-  position: absolute;
-  background: var(--accent-soft);
-  content: "";
-  inset: 0;
-  transform: scaleX(0);
-  transform-origin: left;
-}
-
-.tune-hold.held::before {
-  transform: none;
-  transition: transform var(--hold) linear;
-}
-
-.tune-hold-text {
-  position: relative;
-}
-
 /* A benchmark's report. It scrolls as a whole, and the focus rings of what is inside have room. */
 .tune-report-body {
   min-height: 0;

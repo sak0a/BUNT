@@ -35,12 +35,12 @@ afterEach(async () => {
   await setLanguage("English");
 });
 
-const newest = { old: false, lens: true, flare: true, starburst: true };
+const newest = { lens: true, flare: true, starburst: true };
 const pcs = {
   "an NVIDIA card": { values: {}, facts: { hardware: { gpu: "NVIDIA GeForce RTX 4070", generation: "Other", isAmd: false }, engine: newest } },
-  "a Radeon RX 6000 with the older engine": {
-    values: { Engine: "RX 6000 build", Upscaler: "Game", FrameRate: "60" },
-    facts: { hardware: { gpu: "AMD Radeon RX 6700 XT", generation: "RDNA2", isAmd: true }, engine: { old: true, lens: false, flare: false, starburst: false } },
+  "a Radeon RX 6000 with an engine without lens effects": {
+    values: { Engine: "Newest", Upscaler: "Game", FrameRate: "60" },
+    facts: { hardware: { gpu: "AMD Radeon RX 6700 XT", generation: "RDNA2", isAmd: true }, engine: { lens: false, flare: false, starburst: false } },
   },
   "a PC where a rule takes frame generation away": { values: { FrameGen: "FSR 2x" }, facts: { engine: newest }, without: ["FrameGen"] },
 };

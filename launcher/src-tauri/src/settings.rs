@@ -23,6 +23,8 @@ pub const OF_THIS_PC: [&str; 8] = [
 pub const LITE: &str = "FSR 4.1.2 Lite (Experimental)";
 pub const DITTO: &str = "DittoSR (Experimental)";
 pub const NOEXCUSE: &str = "NoExcuse-SR";
+/// A choice of *Engine* until January 2027. `start::check_engine` tells the player.
+pub const GONE_ENGINE: &str = "RX 6000 build";
 pub const INT8: &str = "FSR 4 INT8 Exact (RX 6000/7000)";
 pub const FP8: &str = "FSR 4 FP8 Exact (RX 9000)";
 pub const STAND_INS: [&str; 5] = [LITE, DITTO, NOEXCUSE, INT8, FP8];
@@ -81,8 +83,10 @@ impl Settings {
                 s.set(key, other);
             }
         }
-        if let Some(now) = retired("LensExposure", s.get("LensExposure")) {
-            s.set("LensExposure", now);
+        for key in ["LensExposure", "Engine"] {
+            if let Some(now) = retired(key, s.get(key)) {
+                s.set(key, now);
+            }
         }
         // Before there were levels Game was the default of this row, and nobody's pick.
         if doc.get("Quality").is_none() && s.is("Anisotropy", "Game") {
@@ -198,6 +202,9 @@ fn plain_language(value: &str) -> &str {
 /// by default now, so *Stabilize transitions* has nothing left to do.
 pub fn retired(key: &str, value: &str) -> Option<&'static str> {
     let was = |old: &str| value.eq_ignore_ascii_case(old);
+    if key.eq_ignore_ascii_case("Engine") {
+        return was(GONE_ENGINE).then_some("Auto");
+    }
     if !key.eq_ignore_ascii_case("LensExposure") {
         return None;
     }

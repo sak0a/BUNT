@@ -48,8 +48,10 @@ There is no second launcher to open, so this one helps itself (`rescue.rs`):
 `updates/former.rs` has it all in one place. Their updaters need `jaxe.ps1`, `jaxe Launcher.cmd` and `bin\jaxe.exe` in
 the ZIP. The first two are stand-ins that only open `BUNT.exe`. Its first start deletes them and the other starters, if
 their content is ours, after every shortcut to them opens `BUNT.exe`. A shortcut that cannot be written keeps them until
-the next start. The finished engine for RX 6000 starts `jaxe.ps1` beside the saves for F10's restart, and the name is
-fixed in it: `start/restart.rs` keeps a script there while that engine is the one in use.
+the next start.
+
+The older engine for RX 6000 cards (*RX 6000 build*) came with BUNT until January 2027. Its shaders still do: the newest
+engine uses them on these cards. Who had picked it is told once at the next start (`start/engine.rs`) and has *Auto*.
 
 ## Tester login
 
@@ -340,7 +342,7 @@ in place of the engine. The rest needs the real game, a mouse, or another PC. Us
 - [ ] Pick FSR or XeSS after native TAA, then change TAA in F10. Check the next start and reverse the order of edits.
 - [ ] Change settings in F10 and end the game: the launcher takes them over. Restart from F10: the window follows the
       new game, without a crash question.
-- [ ] Set the engine to *RX 6000 build* and play. A DualSense: the notes list `JAXE_SDL_PATH`.
+- [ ] `Engine=RX 6000 build` in `jaxe.ini`, then Play: told once that it is gone, and the newest engine starts.
 - [x] `-NoGui -PreviewLaunch` in a command prompt, Windows PowerShell and PowerShell 7: output, waiting and exit codes.
       `-NoGui -Benchmark` and `-NoGui -PortableSave Export` once each.
 - [ ] `start "" /wait BUNT.exe -NoGui` with the game, `-Tune 60`, and a start from a shortcut.
@@ -479,5 +481,4 @@ in place of the engine. The rest needs the real game, a mouse, or another PC. Us
 - [ ] Hold the page back (end `msedgewebview2.exe` right after the start): after 12 seconds the box comes, and each of
       its three buttons does what it says.
 - [ ] Cut `BUNT.exe` short and run the Setup of the same version: it starts again.
-- [ ] F10 > Restart the game, F10 > Save profile and F10 > Portable save, with the newest engine and with the RX 6000
-      build: the game starts again without a question or a console.
+- [ ] F10 > Restart the game, F10 > Save profile and F10 > Portable save: the game starts again without a question or a console.

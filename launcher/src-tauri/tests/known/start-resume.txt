@@ -6,7 +6,7 @@
 5 []: "The previous configuration contains an unsupported setting."
 6 []: "The previous configuration contains an unsupported setting."
 7 []: "The previous configuration contains an unsupported setting."
-8 []: "This configuration needs a different engine."
+8 []: "The previous configuration contains an unsupported setting."
 9 []: "The build, GPU, save profile, cache or overrides changed. Use normal Play."
 10 []: "The build, GPU, save profile, cache or overrides changed. Use normal Play."
 11 [("Upscaler", "Odd")]: "The previous configuration contains an unsupported setting."

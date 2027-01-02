@@ -26,7 +26,7 @@ use crate::{addons, files, fixes, neural, saves, shaders};
 use super::command::{Launch, arguments, environment, has};
 use super::recovery::{self, Recovery};
 use super::sync::{self, sync};
-use super::{follow, irradiance, pads, recipe, use_engine};
+use super::{check_engine, follow, irradiance, pads, recipe};
 
 /// How `Start-Game` is asked to start.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -149,11 +149,8 @@ impl Basis {
                 settings.set(key, value);
             }
         }
-        let engine = use_engine(ctx, ui, &hardware, &settings, how.run)?;
-        let is_newest = engine == install.engine();
-        if is_test(ctx) && !is_newest {
-            return Err(text!("start.testEngine").into());
-        }
+        check_engine(ctx, ui)?;
+        let engine = install.engine();
         let Some((dir, title)) = follow::ready_with(ctx, ui, &settings, &engine)? else {
             return Ok(None);
         };
@@ -173,8 +170,7 @@ impl Basis {
             hardware = ctx.machine.for_rules(&settings);
         }
         let engine_hash = files::sha256(&engine).unwrap_or_else(|_| "unknown".to_owned());
-        let can_recover =
-            how.is_play() && !how.replay && !ctx.options.no_gui && is_newest && !is_test(ctx);
+        let can_recover = how.is_play() && !how.replay && !ctx.options.no_gui && !is_test(ctx);
         let recovery = can_recover
             .then(|| recovery::look(ctx, ui, &settings, &hardware, &engine, &engine_hash))
             .flatten();
@@ -282,7 +278,6 @@ impl Basis {
             repeatable: how.is_play()
                 && !once
                 && !options.no_gui
-                && self.engine == install.engine()
                 && !is_test(ctx)
                 && !has(&plan.env, "JAXE_DATA_DIR"),
             record: how.is_play(),
@@ -342,7 +337,7 @@ pub(super) fn after_f10(ctx: &Ctx, before: &Settings) -> (Settings, Vec<&'static
     (settings, unsaved.into_iter().map(|(key, _)| key).collect())
 }
 
-/// A diagnostic start, which always runs the newest engine.
+/// A diagnostic start.
 fn is_test(ctx: &Ctx) -> bool {
     let options = &ctx.options;
     options.rx6700_test || options.mesh_guard_test || options.mesh_lane_test

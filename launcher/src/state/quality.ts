@@ -47,12 +47,10 @@ export interface Standing {
 }
 
 const rays = new Set(["D_rt_directional_shadows", "D_rt_dynamic_shadows"]);
-const fullSize = new Set(["D_reflection_quality", "D_full_size_water"]);
 
 function heldBy(row: QualityRow, wanted: number, step: number, top: boolean, { facts }: World): Why | undefined {
   if (row.key === "D_directional_shadow_quality" && step < wanted && /^RDNA[23]/.test(facts.hardware?.generation ?? "")) return "quality.why.flicker";
   if (rays.has(row.key) && same(facts.launch?.active.JAXE_RT ?? "", "off")) return "quality.why.noRays";
-  if (top && fullSize.has(row.key) && facts.engine?.old) return "quality.why.oldEngine";
   return undefined;
 }
 

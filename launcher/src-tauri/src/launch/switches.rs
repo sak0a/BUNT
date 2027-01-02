@@ -103,8 +103,7 @@ impl Draft<'_> {
         } else if s.is("CrashFix", "Off") {
             e.set("JAXE_HEAP_FIRST_LANE", 0);
         }
-        // The separate RX 6000 engine predates these.
-        if !self.old && rdna2 && self.hw.is_amd && (auto || all) {
+        if rdna2 && self.hw.is_amd && (auto || all) {
             e.set("JAXE_RX6000_LIVE_LANES", 1);
             e.set("JAXE_RX6000_QUAD_EDGES", 1);
             e.set("JAXE_RX6000_GLASS_OPT", "both");
@@ -128,28 +127,22 @@ impl Draft<'_> {
 
     /// The current engine's defaults, and the shader package of RX 6000 cards.
     pub fn engine_defaults(&mut self) {
-        if !self.old {
-            for name in [
-                "JAXE_SUBMIT_AHEAD",
-                "JAXE_SEND_AS_PREPARED",
-                "JAXE_FOLD_SENDS",
-                "JAXE_ASYNC_RESIDENT",
-            ] {
-                self.e.set(name, 1);
-            }
-            // Steam Input's action layout. Steam must run.
-            if self.s.is("Controls", "Steam Controller Support") {
-                self.e.set("JAXE_INPUT_BACKEND", "steam-controller-support");
-            }
+        for name in [
+            "JAXE_SUBMIT_AHEAD",
+            "JAXE_SEND_AS_PREPARED",
+            "JAXE_FOLD_SENDS",
+            "JAXE_ASYNC_RESIDENT",
+        ] {
+            self.e.set(name, 1);
+        }
+        // Steam Input's action layout. Steam must run.
+        if self.s.is("Controls", "Steam Controller Support") {
+            self.e.set("JAXE_INPUT_BACKEND", "steam-controller-support");
         }
         if self.rx_package {
-            let shaders = text(&self.rx6000_shaders());
-            self.e.set("JAXE_SHADER_REPLACE", shaders);
+            self.e
+                .set("JAXE_SHADER_REPLACE", text(&self.install.rx6000_shaders()));
         }
-    }
-
-    pub fn rx6000_shaders(&self) -> std::path::PathBuf {
-        self.install.bin().join("shader-replace-rx6000")
     }
 
     /// The scene turned by the mouse movement not read yet, when it is presented.
@@ -175,8 +168,7 @@ impl Draft<'_> {
     }
 
     /// Measured on RX 9000 and on for every RDNA card since 2026-12-17: memory shared between render targets where
-    /// that is safe, capped texture trim, compacted heaps, copies written in place, faster compute shaders. The RX 6000
-    /// engine lacks most of them.
+    /// that is safe, capped texture trim, compacted heaps, copies written in place, faster compute shaders.
     pub fn radeon_defaults(&mut self) {
         let (rdna, e) = (self.rdna, &mut self.e);
         if rdna {
@@ -191,12 +183,7 @@ impl Draft<'_> {
                 e.set(name, 1);
             }
         }
-        if !self.old {
-            self.hold();
-        } else if self.card_gb() >= 16 {
-            // The older engine cannot keep the targets apart that showed the tint.
-            self.e.set("JAXE_ALIAS_SHARE", 0);
-        }
+        self.hold();
         let e = &mut self.e;
         if rdna {
             e.set("JAXE_ASYNC_COMPUTE", 1);
@@ -216,7 +203,7 @@ impl Draft<'_> {
             e.set("JAXE_JOIN_WAKE", 1);
         }
         // The current engine budgets storage itself up to 16 logical processors.
-        if threads > if self.old { 12 } else { 16 } {
+        if threads > 16 {
             e.set("JAXE_DSTORAGE_WORKERS", 8);
         }
         // Every compute pipeline made while loading and none in play, where that meant freezes of seconds. It costs RAM,
@@ -325,16 +312,14 @@ impl Draft<'_> {
         };
         self.e.set("JAXE_SHADER_OPT", passes);
         // Only for the shader of the screen probes.
-        if !self.old {
-            let probe = match self.s.get("ShaderOptimizer").to_ascii_lowercase().as_str() {
-                "original" => "base",
-                "split joins" => "split",
-                "place" => "place",
-                "combined" => "both",
-                _ => "auto",
-            };
-            self.e.set("JAXE_PROBE_OPT", probe);
-        }
+        let probe = match self.s.get("ShaderOptimizer").to_ascii_lowercase().as_str() {
+            "original" => "base",
+            "split joins" => "split",
+            "place" => "place",
+            "combined" => "both",
+            _ => "auto",
+        };
+        self.e.set("JAXE_PROBE_OPT", probe);
     }
 
     /// Uploads, add-ons, the overlay's colours, the looks and shader preparation. Returns the package version.

@@ -39,10 +39,8 @@ export interface Rebar {
   hasDrivers: boolean;
 }
 
-/** The engine these settings start. */
+/** The engine. */
 export interface Engine {
-  /** It is the older one for RX 6000 cards. */
-  old: boolean;
   /** Its file knows the lens effects, and the lens flare setting. */
   lens: boolean;
   flare: boolean;

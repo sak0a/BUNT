@@ -204,11 +204,6 @@ pub fn tunes() -> Vec<Tune> {
             all(&[45.0, 46.0, 65.0]),
         ),
         rx7000(
-            "the older engine",
-            &[("Engine", "RX 6000 build")],
-            all(&[45.0, 46.0, 65.0]),
-        ),
-        rx7000(
             "native",
             &[("UpscaleQuality", "Native")],
             all(&[20.0, 25.0, 30.0, 65.0]),

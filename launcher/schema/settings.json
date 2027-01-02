@@ -600,7 +600,7 @@
               "key": "Engine",
               "kind": "combo",
               "base": "Auto",
-              "choices": ["Auto", "Newest", "RX 6000 build"]
+              "choices": ["Auto", "Newest"]
             },
             {
               "key": "ProfileRules",

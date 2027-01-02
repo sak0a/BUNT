@@ -68,7 +68,7 @@ export const preview: PreviewArea = {
       last = undefined;
       world.fact("tune", null);
     },
-    benchmark: (_: { accepted: boolean }, world) =>
+    benchmark: (_: null, world) =>
       world.job("tune.benchmark", async (stage) => {
         stage.step(text("tune.bench.runs"));
         await stage.pause(3000);

@@ -3,10 +3,7 @@
 
 use std::collections::BTreeMap;
 use std::fs;
-use std::io::{Read, Write};
 use std::path::Path;
-
-use sha2::{Digest, Sha256};
 
 use bunt_names::home::SHARED;
 
@@ -26,7 +23,6 @@ use crate::tune::bench;
 use crate::ui::{Script, Stop};
 
 use super::command::Launch;
-use super::engine::fetch;
 use super::game_settings::{Rules, resolve};
 use super::recovery::{self, Proof};
 use super::run::{Basis, How, finish_update, free_stamp};
@@ -344,7 +340,6 @@ fn a_restart_keeps_only_a_step_of_f10_beside_the_same_preset() {
         let rules = Rules {
             hardware: &hardware,
             fixed: false,
-            old_engine: false,
             window: false,
             unsaved: &[],
         };
@@ -665,36 +660,29 @@ fn features_without_a_measurement_stay_off_until_someone_turns_them_on() {
 }
 
 /// Classic can take a card of 16 GB for one of 4, the most a 32-bit reading of Windows says. What the launcher knows of
-/// the card itself decides about shared memory where the card is no Radeon or the engine the older one, about the reset
+/// the card itself decides about shared memory where the card is no Radeon, about the reset
 /// after a load, which is off below 12 GB, and with Radeon lighting about direct uploads of objects, which are on from
 /// 16 GB.
 #[test]
 fn what_depends_on_the_memory_of_the_card_goes_by_its_corrected_size() {
     let test = place("start-share");
-    test.file("jaxe/bin/jaxe-rx6000.exe", "MZ");
-    test.file("jaxe/bin/shader-replace-rx6000/test.dxil", "shader");
     for (gpu, generation) in [
         ("AMD Radeon RX 9070 XT", Gen::Rdna4),
         ("AMD Radeon RX 6800", Gen::Rdna2),
         ("NVIDIA GeForce RTX 4080", Gen::Other),
     ] {
         // Classic GB, corrected GB (0 when the engine was not asked yet, or runs on a chip without memory of its own),
-        // the engine that runs, what is sent.
-        for (classic, corrected, engine, wants) in [
-            (4, 16, "Newest", "0"),
-            (4, 12, "Newest", "1"),
-            (4, 0, "Newest", "1"),
-            (16, 0, "Newest", "1"),
-            (16, 8, "Newest", "1"),
-            (24, 24, "Newest", "0"),
-            (4, 16, "RX 6000 build", "0"),
-            (4, 0, "RX 6000 build", ""),
-            (16, 0, "RX 6000 build", ""),
-            (16, 8, "RX 6000 build", ""),
+        // what is sent.
+        for (classic, corrected, wants) in [
+            (4, 16, "0"),
+            (4, 12, "1"),
+            (4, 0, "1"),
+            (16, 0, "1"),
+            (16, 8, "1"),
+            (24, 24, "0"),
         ] {
             test.machine.set(card(gpu, generation, corrected));
-            let mut settings = test.settings();
-            settings.set("Engine", engine);
+            let settings = test.settings();
             let sent = |rules: &str, seen: u32, name: &str, extra: &str| {
                 let mut settings = settings.clone();
                 settings.set("ProfileRules", rules);
@@ -704,25 +692,20 @@ fn what_depends_on_the_memory_of_the_card_goes_by_its_corrected_size() {
                 plan.env.text(name).to_owned()
             };
             let share = |rules, seen| sent(rules, seen, "JAXE_ALIAS_SHARE", "");
-            // The newest engine shares on every Radeon.
-            let radeon = generation != Gen::Other && engine == "Newest";
+            // Every Radeon shares.
+            let radeon = generation != Gen::Other;
             let wants = if radeon { "1" } else { wants };
-            let told = format!("{gpu}, Classic {classic} GB, corrected {corrected} GB, {engine}");
+            let told = format!("{gpu}, Classic {classic} GB, corrected {corrected} GB");
             assert_eq!(share("Classic", classic), wants, "{told}");
             // The Updated rules have the corrected one alone.
-            let updated = match (corrected, engine) {
-                _ if radeon => "1",
-                (16.., _) => "0",
-                (_, "Newest") => "1",
-                _ => "",
-            };
+            let updated = if radeon || corrected < 16 { "1" } else { "0" };
             assert_eq!(share("Updated", corrected), updated, "{told}");
 
             for (rules, seen) in [("Classic", classic), ("Updated", corrected)] {
                 let reset = if corrected < 12 { "0" } else { "" };
                 let told = format!("{told}, {rules}");
                 assert_eq!(sent(rules, seen, "JAXE_LOAD_RESET", ""), reset, "{told}");
-                if generation == Gen::Rdna4 && engine == "Newest" {
+                if generation == Gen::Rdna4 {
                     let lit = |name| sent(rules, seen, name, "JAXE_RADEON_LIGHTING=1");
                     let direct = if corrected >= 16 { "1" } else { "" };
                     assert_eq!(lit("JAXE_RADEON_LIGHTING"), "1", "{told}");
@@ -1077,114 +1060,6 @@ fn an_engine_put_beside_the_running_one_takes_its_place() {
     finish_update(&engine).unwrap();
     assert!(knows(&engine, LENS));
     assert_eq!(in_folder(&test.install.bin()), ["jaxe.exe"]);
-}
-
-/// A package, and a server that has it.
-fn package(test: &Test, files: &[(&str, &str)]) -> (String, String) {
-    let path = test.dir().join("package.zip");
-    let mut zip = zip::ZipWriter::new(fs::File::create(&path).unwrap());
-    for (name, content) in files {
-        let options = zip::write::SimpleFileOptions::default();
-        zip.start_file(*name, options).unwrap();
-        zip.write_all(content.as_bytes()).unwrap();
-    }
-    zip.finish().unwrap();
-    let bytes = fs::read(path).unwrap();
-    let sha = Sha256::digest(&bytes)
-        .iter()
-        .map(|b| format!("{b:02x}"))
-        .collect();
-    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
-    let url = format!("http://{}/", listener.local_addr().unwrap());
-    std::thread::spawn(move || {
-        for stream in listener.incoming().take(2) {
-            let mut stream = stream.unwrap();
-            let _ = stream.read(&mut [0; 2048]);
-            let length = bytes.len();
-            let head =
-                format!("HTTP/1.1 200 OK\r\nContent-Length: {length}\r\nConnection: close\r\n\r\n");
-            let _ = stream
-                .write_all(head.as_bytes())
-                .and_then(|()| stream.write_all(&bytes));
-        }
-    });
-    (url, sha)
-}
-
-const PACKAGE: [(&str, &str); 3] = [
-    ("jaxe-rx6000.exe", "new"),
-    ("shader-replace-rx6000/a.dxil", "new"),
-    ("shader-replace-rx6000/deep/b.dxil", "new"),
-];
-
-/// An install with version 2 of the package.
-fn with_older(name: &str) -> Test {
-    let test = place(name);
-    test.file("jaxe/bin/jaxe-rx6000.exe", "old");
-    test.file("jaxe/bin/jaxe-rx6000.ver", "2");
-    test.file("jaxe/bin/shader-replace-rx6000/old.dxil", "old");
-    test
-}
-
-fn read(test: &Test, name: &str) -> Option<String> {
-    fs::read_to_string(test.install.bin().join(name)).ok()
-}
-
-#[test]
-fn the_rx_6000_engine_takes_the_place_of_an_older_one() {
-    let test = with_older("start-package");
-    let (url, sha) = package(&test, &PACKAGE);
-    fetch(&test.install, &Script::default(), &[&url], &sha).unwrap();
-    assert_eq!(read(&test, "jaxe-rx6000.exe").unwrap(), "new");
-    assert_eq!(read(&test, "jaxe-rx6000.ver").unwrap(), "3");
-    // Shaders of the two versions must not mix.
-    let shaders = test.install.bin().join("shader-replace-rx6000");
-    assert_eq!(in_folder(&shaders), ["a.dxil", "deep"]);
-    assert_eq!(in_folder(&test.install.root), ["bin", "jaxe.ini"]);
-}
-
-#[test]
-fn repair_uses_only_a_verified_bundled_package_without_the_network() {
-    let test = with_older("start-package-offline");
-    let (_, sha) = package(&test, &PACKAGE);
-    let bundle = test.install.bin().join("BUNT-RX6000.zip");
-    fs::copy(test.dir().join("package.zip"), bundle).unwrap();
-    let ui = Script::default();
-    assert!(fetch(&test.install, &ui, &[], &"0".repeat(64)).is_err());
-    assert_eq!(read(&test, "jaxe-rx6000.ver").unwrap(), "2");
-    fetch(&test.install, &ui, &[], &sha).unwrap();
-    assert_eq!(read(&test, "jaxe-rx6000.ver").unwrap(), "3");
-    assert_eq!(read(&test, "shader-replace-rx6000/a.dxil").unwrap(), "new");
-}
-
-#[test]
-fn a_wrong_or_incomplete_package_changes_nothing() {
-    let test = with_older("start-package-wrong");
-    let (url, sha) = package(&test, &PACKAGE[1..]);
-    let ui = Script::default();
-    assert!(fetch(&test.install, &ui, &[&url], &sha).is_err());
-    assert!(fetch(&test.install, &ui, &[&url], &"0".repeat(64)).is_err());
-    let (url, sha) = package(&test, &PACKAGE[..1]);
-    assert!(fetch(&test.install, &ui, &[&url], &sha).is_err());
-    assert_eq!(read(&test, "jaxe-rx6000.exe").unwrap(), "old");
-    assert_eq!(read(&test, "jaxe-rx6000.ver").unwrap(), "2");
-    let shaders = test.install.bin().join("shader-replace-rx6000");
-    assert_eq!(in_folder(&shaders), ["old.dxil"]);
-    assert_eq!(in_folder(&test.install.root), ["bin", "jaxe.ini"]);
-}
-
-#[test]
-fn a_package_that_stops_half_way_counts_as_missing_and_keeps_the_older_shaders() {
-    let test = with_older("start-package-half");
-    // A folder in the engine's place, which a file cannot replace.
-    let engine = test.install.rx6000_engine();
-    fs::remove_file(&engine).unwrap();
-    test.file("jaxe/bin/jaxe-rx6000.exe/x", "");
-    let (url, sha) = package(&test, &PACKAGE);
-    assert!(fetch(&test.install, &Script::default(), &[&url], &sha).is_err());
-    assert_eq!(read(&test, "jaxe-rx6000.ver"), None);
-    let shaders = test.install.bin().join("shader-replace-rx6000");
-    assert_eq!(in_folder(&shaders), ["old.dxil"]);
 }
 
 fn look(test: &Test, ui: &Script, upscaler: &str) -> recovery::Recovery {

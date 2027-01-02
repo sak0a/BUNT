@@ -135,10 +135,5 @@
   "tune.history.readGap": "at {0} s: no frame",
   "tune.fps": "fps",
   "tune.undo": "Undo",
-  "tune.undone": "Your settings from before Tune are back.",
-  "tune.rx6000.dialog": "Benchmark on RX 6000",
-  "tune.rx6000.title": "The benchmark does not run on the RX 6000 engine.",
-  "tune.rx6000.why": "On RX 6000 cards you play on the RX 6000 engine (the stable 2026.12.12.2 one). The benchmark always runs the newest engine, because the older one cannot drive the benchmark route. So the benchmark's fps is lower than (and not the same as) what you get when you play, and a crash in the benchmark does not mean the game crashes in play.",
-  "tune.rx6000.how": "Hold the button below for 3 seconds to start the benchmark anyway.",
-  "tune.rx6000.hold": "Hold to accept and start"
+  "tune.undone": "Your settings from before Tune are back."
 }

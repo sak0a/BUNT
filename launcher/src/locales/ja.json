@@ -327,7 +327,6 @@
   "portable.in": "読み込み",
   "portable.out": "書き出し",
   "preview.play": "ゲームを起動",
-  "probe.newest": "現行のエンジンが必要です。",
   "probe.override": "詳細スイッチの JAXE_PROBE_OPT がこの設定に優先します。",
   "ram.mixed": "RAM 容量または速度が不一致",
   "ram.one": "RAM 1枚を検出",

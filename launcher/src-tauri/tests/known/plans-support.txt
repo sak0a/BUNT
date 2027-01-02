@@ -116,74 +116,19 @@ support/2/Auto [Bench { custom: false }] Extra=JAXE_DSTORAGE_WORKERS= 2 ;JAXE_DS
   + summary: RX 6000 (lighter)  |  Series X, 1440p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, BENCHMARK RUN
   - env: JAXE_SUPPORT_PACK
 support/3/Custom [install 2] Extra=JAXE_DSTORAGE_WORKERS=2;JAXE_DSTORAGE_PRIORITY=normal; SupportPack=Custom; PackStorage=Off; PackTextures=Off; PackRam=Off; PackApu=Off; PackDsp=Off (beside the PC) on 49
-  + cpu policy: standard
-  + engine: @/2/jaxe/bin/jaxe-rx6000.exe
+  + engine: @/2/jaxe/bin/jaxe.exe
   + env: JAXE_DSTORAGE_PRIORITY=normal
   + env: JAXE_DSTORAGE_WORKERS=2
   + env: JAXE_RELEASE=
   + env: JAXE_SHADER_REPLACE=@/2/jaxe/bin/shader-replace-rx6000
-  + env: JAXE_STREAM_AUTO=1
-  + env: JAXE_STREAM_FLOOR_MB=3600
-  + env: JAXE_VRAM_TARGET_PCT=88
+  + flicker engine: newest-rx6000
+  + lens effects: False
   + lighting available: False
-  + summary: RX 6000 (lighter)  |  Series X, 1440p, FSR Quality, 60 fps, smooth compiles, Anti-Lag 2
-  - cpu policy: Ryzen on
+  + summary: RX 6000 (lighter)  |  Series X, 1440p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2
   - engine: @/0/jaxe/bin/jaxe.exe
-  - env: JAXE_ALIAS_SHARE
-  - env: JAXE_APU_WORKERS
-  - env: JAXE_ASYNC_COMPUTE
-  - env: JAXE_ASYNC_RESIDENT
-  - env: JAXE_BATCH_SIGNALS
-  - env: JAXE_BC7_DISK
-  - env: JAXE_COMPACT_HEAPS
-  - env: JAXE_COPY_ON_GRAPHICS
-  - env: JAXE_COPY_SHARED_BUDGET
-  - env: JAXE_CPU_BALANCED
-  - env: JAXE_DYNAMIC_ASYNC
-  - env: JAXE_FAST_COMPUTE_SHADERS
-  - env: JAXE_FAST_SIM
-  - env: JAXE_FED_HEAP_HIGH
-  - env: JAXE_FOG_DEFAULT
-  - env: JAXE_FOLD_SENDS
-  - env: JAXE_GROUP_BARRIER_LISTS
-  - env: JAXE_MESH_WAVE32
-  - env: JAXE_MIP_SAMPLE_SHADER
-  - env: JAXE_MIP_TILES
-  - env: JAXE_NATIVE_RENDER
-  - env: JAXE_OBJECT_DIRECT
-  - env: JAXE_PRELOAD_THREADS
-  - env: JAXE_PREPARE_AHEAD
-  - env: JAXE_PROBE_OPT
-  - env: JAXE_RDNA4
-  - env: JAXE_RECENT_PIPELINES
-  - env: JAXE_RELAY_COPY_QUEUE
-  - env: JAXE_RETAIN_GEOMETRY
-  - env: JAXE_ROAD_GRADIENTS
-  - env: JAXE_RT_EXACT_PACKED_REUSE
-  - env: JAXE_RT_FAST_TRACE
-  - env: JAXE_RT_PACKED_INDICES
-  - env: JAXE_RX6000_GATHER_OPT
-  - env: JAXE_RX6000_GLASS_OPT
-  - env: JAXE_RX6000_LIVE_LANES
-  - env: JAXE_RX6000_QUAD_EDGES
-  - env: JAXE_RX6000_RENDER_AUTO
-  - env: JAXE_RX6000_TUNING
-  - env: JAXE_RX6000_UPLOAD_RANGES
-  - env: JAXE_SEND_AS_PREPARED
-  - env: JAXE_SMART_TRIM
-  - env: JAXE_SMEM_VEC
-  - env: JAXE_SPARSE_UNMAP_BATCH
-  - env: JAXE_STAGED_UPLOAD_BATCH
-  - env: JAXE_SUBMIT_AHEAD
-  - env: JAXE_SUBRENDER_WORKERS
   - env: JAXE_SUPPORT_PACK
-  - env: JAXE_TRANSFER_LANES
-  - env: JAXE_TRANSLATE_DEMAND
-  - env: JAXE_UPSCALER_BIAS
-  - env: JAXE_VIEW_RESIDENCY
-  - env: JAXE_VRR_HZ
-  - env: JAXE_WORLD_LIGHTING
   - flicker engine: newest
+  - lens effects: True
   - lighting available: True
   - release: 2026.12.24.1
 support/4/Off Extra=JAXE_DSTORAGE_WORKERS=2;JAXE_STREAM_GUARD=0; SupportPack=Off; PackStorage=On; PackTextures=On; PackRam=Off; PackApu=Off; PackDsp=Off on 49 145
@@ -3054,71 +2999,19 @@ support/2/Auto Extra=JAXE_DSTORAGE_WORKERS= 2 ;JAXE_DSTORAGE_PRIORITY=auto; Supp
   + env: JAXE_SUPPORT_PACK=ram
   + summary: RX 6000 (lighter)  |  Series X, 1440p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (ram)
 support/3/Custom [install 2] Extra=JAXE_DSTORAGE_WORKERS=2;JAXE_DSTORAGE_PRIORITY=normal; SupportPack=Custom; PackStorage=On; PackTextures=Off; PackRam=Off; PackApu=Off; PackDsp=On (beside the PC) on 88
-  + cpu policy: standard
-  + engine: @/2/jaxe/bin/jaxe-rx6000.exe
+  + engine: @/2/jaxe/bin/jaxe.exe
   + env: JAXE_DSTORAGE_PRIORITY=normal
   + env: JAXE_DSTORAGE_WORKERS=2
   + env: JAXE_RELEASE=
   + env: JAXE_SHADER_REPLACE=@/2/jaxe/bin/shader-replace-rx6000
+  + flicker engine: newest-rx6000
+  + lens effects: False
   + lighting available: False
-  + summary: RX 6000 (lighter)  |  Series X, 1440p, FSR Quality, 60 fps, smooth compiles, Anti-Lag 2
-  - cpu policy: Ryzen on
+  + summary: RX 6000 (lighter)  |  Series X, 1440p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2
   - engine: @/0/jaxe/bin/jaxe.exe
-  - env: JAXE_ALIAS_SHARE
-  - env: JAXE_APU_WORKERS
-  - env: JAXE_ASYNC_COMPUTE
-  - env: JAXE_ASYNC_RESIDENT
-  - env: JAXE_BATCH_SIGNALS
-  - env: JAXE_BC7_DISK
-  - env: JAXE_COMPACT_HEAPS
-  - env: JAXE_COPY_ON_GRAPHICS
-  - env: JAXE_COPY_SHARED_BUDGET
-  - env: JAXE_CPU_BALANCED
-  - env: JAXE_DYNAMIC_ASYNC
-  - env: JAXE_FAST_COMPUTE_SHADERS
-  - env: JAXE_FAST_SIM
-  - env: JAXE_FED_HEAP_HIGH
-  - env: JAXE_FOG_DEFAULT
-  - env: JAXE_FOLD_SENDS
-  - env: JAXE_GROUP_BARRIER_LISTS
-  - env: JAXE_MESH_WAVE32
-  - env: JAXE_MIP_SAMPLE_SHADER
-  - env: JAXE_MIP_TILES
-  - env: JAXE_NATIVE_RENDER
-  - env: JAXE_OBJECT_DIRECT
-  - env: JAXE_PRELOAD_THREADS
-  - env: JAXE_PREPARE_AHEAD
-  - env: JAXE_PROBE_OPT
-  - env: JAXE_RDNA4
-  - env: JAXE_RECENT_PIPELINES
-  - env: JAXE_RELAY_COPY_QUEUE
-  - env: JAXE_RETAIN_GEOMETRY
-  - env: JAXE_ROAD_GRADIENTS
-  - env: JAXE_RT_EXACT_PACKED_REUSE
-  - env: JAXE_RT_FAST_TRACE
-  - env: JAXE_RT_PACKED_INDICES
-  - env: JAXE_RX6000_GATHER_OPT
-  - env: JAXE_RX6000_GLASS_OPT
-  - env: JAXE_RX6000_LIVE_LANES
-  - env: JAXE_RX6000_QUAD_EDGES
-  - env: JAXE_RX6000_RENDER_AUTO
-  - env: JAXE_RX6000_TUNING
-  - env: JAXE_RX6000_UPLOAD_RANGES
-  - env: JAXE_SEND_AS_PREPARED
-  - env: JAXE_SMART_TRIM
-  - env: JAXE_SMEM_VEC
-  - env: JAXE_SPARSE_UNMAP_BATCH
-  - env: JAXE_STAGED_UPLOAD_BATCH
-  - env: JAXE_SUBMIT_AHEAD
-  - env: JAXE_SUBRENDER_WORKERS
   - env: JAXE_SUPPORT_PACK
-  - env: JAXE_TRANSFER_LANES
-  - env: JAXE_TRANSLATE_DEMAND
-  - env: JAXE_UPSCALER_BIAS
-  - env: JAXE_VIEW_RESIDENCY
-  - env: JAXE_VRR_HZ
-  - env: JAXE_WORLD_LIGHTING
   - flicker engine: newest
+  - lens effects: True
   - lighting available: True
   - release: 2026.12.24.1
 support/4/Off Extra=JAXE_DSTORAGE_WORKERS=2;JAXE_STREAM_GUARD=0; SupportPack=Off; PackStorage=Off; PackTextures=Off; PackRam=On; PackApu=Off; PackDsp=On on 88
@@ -3171,74 +3064,17 @@ support/1/Auto Extra=JAXE_DSTORAGE_WORKERS=2; SupportPack=Auto; PackStorage=Off;
   + env: JAXE_SUPPORT_PACK=ram
   + summary: RX 6000 (lighter)  |  Series X, 1440p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (ram)
 support/2/Custom [install 2] Extra=JAXE_DSTORAGE_WORKERS= 2 ;JAXE_DSTORAGE_PRIORITY=auto; SupportPack=Custom; PackStorage=On; PackTextures=Off; PackRam=On; PackApu=Off; PackDsp=On (beside the PC) on 89
-  + cpu policy: standard
-  + engine: @/2/jaxe/bin/jaxe-rx6000.exe
+  + engine: @/2/jaxe/bin/jaxe.exe
   + env: JAXE_DSTORAGE_PRIORITY=auto
   + env: JAXE_DSTORAGE_WORKERS=2
   + env: JAXE_RELEASE=
   + env: JAXE_SHADER_REPLACE=@/2/jaxe/bin/shader-replace-rx6000
-  + env: JAXE_STREAM_AUTO=1
-  + env: JAXE_STREAM_FLOOR_MB=3600
-  + env: JAXE_VRAM_TARGET_PCT=88
+  + flicker engine: newest-rx6000
+  + lens effects: False
   + lighting available: False
-  + summary: RX 6000 (lighter)  |  Series X, 1440p, FSR Quality, 60 fps, smooth compiles, Anti-Lag 2
-  - cpu policy: Ryzen on
   - engine: @/0/jaxe/bin/jaxe.exe
-  - env: JAXE_ALIAS_SHARE
-  - env: JAXE_APU_WORKERS
-  - env: JAXE_ASYNC_COMPUTE
-  - env: JAXE_ASYNC_RESIDENT
-  - env: JAXE_BATCH_SIGNALS
-  - env: JAXE_BC7_DISK
-  - env: JAXE_COMPACT_HEAPS
-  - env: JAXE_COPY_ON_GRAPHICS
-  - env: JAXE_COPY_SHARED_BUDGET
-  - env: JAXE_CPU_BALANCED
-  - env: JAXE_DYNAMIC_ASYNC
-  - env: JAXE_FAST_COMPUTE_SHADERS
-  - env: JAXE_FAST_SIM
-  - env: JAXE_FED_HEAP_HIGH
-  - env: JAXE_FOG_DEFAULT
-  - env: JAXE_FOLD_SENDS
-  - env: JAXE_GROUP_BARRIER_LISTS
-  - env: JAXE_MESH_WAVE32
-  - env: JAXE_MIP_SAMPLE_SHADER
-  - env: JAXE_MIP_TILES
-  - env: JAXE_NATIVE_RENDER
-  - env: JAXE_OBJECT_DIRECT
-  - env: JAXE_PRELOAD_THREADS
-  - env: JAXE_PREPARE_AHEAD
-  - env: JAXE_PROBE_OPT
-  - env: JAXE_RDNA4
-  - env: JAXE_RECENT_PIPELINES
-  - env: JAXE_RELAY_COPY_QUEUE
-  - env: JAXE_RETAIN_GEOMETRY
-  - env: JAXE_ROAD_GRADIENTS
-  - env: JAXE_RT_EXACT_PACKED_REUSE
-  - env: JAXE_RT_FAST_TRACE
-  - env: JAXE_RT_PACKED_INDICES
-  - env: JAXE_RX6000_GATHER_OPT
-  - env: JAXE_RX6000_GLASS_OPT
-  - env: JAXE_RX6000_LIVE_LANES
-  - env: JAXE_RX6000_QUAD_EDGES
-  - env: JAXE_RX6000_RENDER_AUTO
-  - env: JAXE_RX6000_TUNING
-  - env: JAXE_RX6000_UPLOAD_RANGES
-  - env: JAXE_SEND_AS_PREPARED
-  - env: JAXE_SMART_TRIM
-  - env: JAXE_SMEM_VEC
-  - env: JAXE_SPARSE_UNMAP_BATCH
-  - env: JAXE_STAGED_UPLOAD_BATCH
-  - env: JAXE_SUBMIT_AHEAD
-  - env: JAXE_SUBRENDER_WORKERS
-  - env: JAXE_SUPPORT_PACK
-  - env: JAXE_TRANSFER_LANES
-  - env: JAXE_TRANSLATE_DEMAND
-  - env: JAXE_UPSCALER_BIAS
-  - env: JAXE_VIEW_RESIDENCY
-  - env: JAXE_VRR_HZ
-  - env: JAXE_WORLD_LIGHTING
   - flicker engine: newest
+  - lens effects: True
   - lighting available: True
   - release: 2026.12.24.1
 support/3/Off Extra=JAXE_DSTORAGE_WORKERS=2;JAXE_DSTORAGE_PRIORITY=normal; SupportPack=Off; PackStorage=Off; PackTextures=Off; PackRam=Off; PackApu=On; PackDsp=On on 89
@@ -3293,73 +3129,18 @@ support/10/Auto Extra=JAXE_TEST_VRAM_GB=6; SupportPack=Auto; PackStorage=On; Pac
   + summary: RX 6000 (lighter)  |  Series X, 1440p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (ram)
 support/0/Auto Extra=; SupportPack=Auto; PackStorage=Off; PackTextures=On; PackRam=On; PackApu=Off; PackDsp=On (beside the PC) on 90
 support/1/Custom [install 2] Extra=JAXE_DSTORAGE_WORKERS=2; SupportPack=Custom; PackStorage=On; PackTextures=Off; PackRam=Off; PackApu=On; PackDsp=On (beside the PC) on 90
-  + cpu policy: standard
-  + engine: @/2/jaxe/bin/jaxe-rx6000.exe
+  + engine: @/2/jaxe/bin/jaxe.exe
   + env: JAXE_DSTORAGE_WORKERS=2
   + env: JAXE_RELEASE=
   + env: JAXE_SHADER_REPLACE=@/2/jaxe/bin/shader-replace-rx6000
-  + env: JAXE_STREAM_AUTO=1
-  + env: JAXE_STREAM_FLOOR_MB=3600
-  + env: JAXE_VRAM_TARGET_PCT=88
+  + flicker engine: newest-rx6000
+  + lens effects: False
   + lighting available: False
-  + summary: RX 6000 (lighter)  |  Series X, 1440p, FSR Quality, 60 fps, smooth compiles, Anti-Lag 2
-  - cpu policy: Ryzen on
+  + summary: RX 6000 (lighter)  |  Series X, 1440p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2
   - engine: @/0/jaxe/bin/jaxe.exe
-  - env: JAXE_ALIAS_SHARE
-  - env: JAXE_APU_WORKERS
-  - env: JAXE_ASYNC_COMPUTE
-  - env: JAXE_ASYNC_RESIDENT
-  - env: JAXE_BATCH_SIGNALS
-  - env: JAXE_BC7_DISK
-  - env: JAXE_COMPACT_HEAPS
-  - env: JAXE_COPY_ON_GRAPHICS
-  - env: JAXE_COPY_SHARED_BUDGET
-  - env: JAXE_CPU_BALANCED
-  - env: JAXE_DYNAMIC_ASYNC
-  - env: JAXE_FAST_COMPUTE_SHADERS
-  - env: JAXE_FAST_SIM
-  - env: JAXE_FED_HEAP_HIGH
-  - env: JAXE_FOG_DEFAULT
-  - env: JAXE_FOLD_SENDS
-  - env: JAXE_GROUP_BARRIER_LISTS
-  - env: JAXE_MESH_WAVE32
-  - env: JAXE_MIP_SAMPLE_SHADER
-  - env: JAXE_MIP_TILES
-  - env: JAXE_NATIVE_RENDER
-  - env: JAXE_OBJECT_DIRECT
-  - env: JAXE_PRELOAD_THREADS
-  - env: JAXE_PREPARE_AHEAD
-  - env: JAXE_PROBE_OPT
-  - env: JAXE_RDNA4
-  - env: JAXE_RECENT_PIPELINES
-  - env: JAXE_RELAY_COPY_QUEUE
-  - env: JAXE_RETAIN_GEOMETRY
-  - env: JAXE_ROAD_GRADIENTS
-  - env: JAXE_RT_EXACT_PACKED_REUSE
-  - env: JAXE_RT_FAST_TRACE
-  - env: JAXE_RT_PACKED_INDICES
-  - env: JAXE_RX6000_GATHER_OPT
-  - env: JAXE_RX6000_GLASS_OPT
-  - env: JAXE_RX6000_LIVE_LANES
-  - env: JAXE_RX6000_QUAD_EDGES
-  - env: JAXE_RX6000_RENDER_AUTO
-  - env: JAXE_RX6000_TUNING
-  - env: JAXE_RX6000_UPLOAD_RANGES
-  - env: JAXE_SEND_AS_PREPARED
-  - env: JAXE_SMART_TRIM
-  - env: JAXE_SMEM_VEC
-  - env: JAXE_SPARSE_UNMAP_BATCH
-  - env: JAXE_STAGED_UPLOAD_BATCH
-  - env: JAXE_SUBMIT_AHEAD
-  - env: JAXE_SUBRENDER_WORKERS
   - env: JAXE_SUPPORT_PACK
-  - env: JAXE_TRANSFER_LANES
-  - env: JAXE_TRANSLATE_DEMAND
-  - env: JAXE_UPSCALER_BIAS
-  - env: JAXE_VIEW_RESIDENCY
-  - env: JAXE_VRR_HZ
-  - env: JAXE_WORLD_LIGHTING
   - flicker engine: newest
+  - lens effects: True
   - lighting available: True
   - release: 2026.12.24.1
 support/2/Off Extra=JAXE_DSTORAGE_WORKERS= 2 ;JAXE_DSTORAGE_PRIORITY=auto; SupportPack=Off; PackStorage=Off; PackTextures=Off; PackRam=On; PackApu=On; PackDsp=On on 90
@@ -3418,72 +3199,15 @@ support/9/Auto Extra=JAXE_TEX_BLOCK_MB=8; SupportPack=Auto; PackStorage=On; Pack
 support/10/Custom Extra=JAXE_TEST_VRAM_GB=6; SupportPack=Custom; PackStorage=Off; PackTextures=Off; PackRam=On; PackApu=Off; PackDsp=On on 90
   + env: JAXE_TEST_VRAM_GB=6
 support/0/Custom [install 2] Extra=; SupportPack=Custom; PackStorage=On; PackTextures=Off; PackRam=On; PackApu=On; PackDsp=On (beside the PC) on 91
-  + cpu policy: standard
-  + engine: @/2/jaxe/bin/jaxe-rx6000.exe
+  + engine: @/2/jaxe/bin/jaxe.exe
   + env: JAXE_RELEASE=
   + env: JAXE_SHADER_REPLACE=@/2/jaxe/bin/shader-replace-rx6000
-  + env: JAXE_STREAM_AUTO=1
-  + env: JAXE_STREAM_FLOOR_MB=3600
-  + env: JAXE_VRAM_TARGET_PCT=88
+  + flicker engine: newest-rx6000
+  + lens effects: False
   + lighting available: False
-  + summary: RX 6000 (lighter)  |  Series X, 1440p, FSR Quality, 60 fps, smooth compiles, Anti-Lag 2
-  - cpu policy: Ryzen on
   - engine: @/0/jaxe/bin/jaxe.exe
-  - env: JAXE_ALIAS_SHARE
-  - env: JAXE_APU_WORKERS
-  - env: JAXE_ASYNC_COMPUTE
-  - env: JAXE_ASYNC_RESIDENT
-  - env: JAXE_BATCH_SIGNALS
-  - env: JAXE_BC7_DISK
-  - env: JAXE_COMPACT_HEAPS
-  - env: JAXE_COPY_ON_GRAPHICS
-  - env: JAXE_COPY_SHARED_BUDGET
-  - env: JAXE_CPU_BALANCED
-  - env: JAXE_DYNAMIC_ASYNC
-  - env: JAXE_FAST_COMPUTE_SHADERS
-  - env: JAXE_FAST_SIM
-  - env: JAXE_FED_HEAP_HIGH
-  - env: JAXE_FOG_DEFAULT
-  - env: JAXE_FOLD_SENDS
-  - env: JAXE_GROUP_BARRIER_LISTS
-  - env: JAXE_MESH_WAVE32
-  - env: JAXE_MIP_SAMPLE_SHADER
-  - env: JAXE_MIP_TILES
-  - env: JAXE_NATIVE_RENDER
-  - env: JAXE_OBJECT_DIRECT
-  - env: JAXE_PRELOAD_THREADS
-  - env: JAXE_PREPARE_AHEAD
-  - env: JAXE_PROBE_OPT
-  - env: JAXE_RDNA4
-  - env: JAXE_RECENT_PIPELINES
-  - env: JAXE_RELAY_COPY_QUEUE
-  - env: JAXE_RETAIN_GEOMETRY
-  - env: JAXE_ROAD_GRADIENTS
-  - env: JAXE_RT_EXACT_PACKED_REUSE
-  - env: JAXE_RT_FAST_TRACE
-  - env: JAXE_RT_PACKED_INDICES
-  - env: JAXE_RX6000_GATHER_OPT
-  - env: JAXE_RX6000_GLASS_OPT
-  - env: JAXE_RX6000_LIVE_LANES
-  - env: JAXE_RX6000_QUAD_EDGES
-  - env: JAXE_RX6000_RENDER_AUTO
-  - env: JAXE_RX6000_TUNING
-  - env: JAXE_RX6000_UPLOAD_RANGES
-  - env: JAXE_SEND_AS_PREPARED
-  - env: JAXE_SMART_TRIM
-  - env: JAXE_SMEM_VEC
-  - env: JAXE_SPARSE_UNMAP_BATCH
-  - env: JAXE_STAGED_UPLOAD_BATCH
-  - env: JAXE_SUBMIT_AHEAD
-  - env: JAXE_SUBRENDER_WORKERS
-  - env: JAXE_SUPPORT_PACK
-  - env: JAXE_TRANSFER_LANES
-  - env: JAXE_TRANSLATE_DEMAND
-  - env: JAXE_UPSCALER_BIAS
-  - env: JAXE_VIEW_RESIDENCY
-  - env: JAXE_VRR_HZ
-  - env: JAXE_WORLD_LIGHTING
   - flicker engine: newest
+  - lens effects: True
   - lighting available: True
   - release: 2026.12.24.1
 support/1/Off Extra=JAXE_DSTORAGE_WORKERS=2; SupportPack=Off; PackStorage=Off; PackTextures=Off; PackRam=Off; PackApu=Off; PackDsp=Off (beside the PC) on 91
@@ -3757,71 +3481,18 @@ support/9/Custom Extra=JAXE_TEX_BLOCK_MB=8; SupportPack=Custom; PackStorage=On; 
   + env: JAXE_TEX_BLOCK_MB=8
   + summary: RX 6000 (lighter)  |  Series X, 1440p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (ram)
 support/10/Off [install 2] Extra=JAXE_TEST_VRAM_GB=6; SupportPack=Off; PackStorage=Off; PackTextures=Off; PackRam=Off; PackApu=Off; PackDsp=On (beside the PC) on 94
-  + cpu policy: standard
-  + engine: @/2/jaxe/bin/jaxe-rx6000.exe
+  + engine: @/2/jaxe/bin/jaxe.exe
   + env: JAXE_RELEASE=
   + env: JAXE_SHADER_REPLACE=@/2/jaxe/bin/shader-replace-rx6000
   + env: JAXE_TEST_VRAM_GB=6
-  + game: texture_detail=1 level down
+  + flicker engine: newest-rx6000
+  + lens effects: False
   + lighting available: False
-  + summary: RX 6000 (lighter)  |  Series X, 1440p, FSR Quality, 60 fps, smooth compiles, Anti-Lag 2
-  - cpu policy: Ryzen on
+  + summary: RX 6000 (lighter)  |  Series X, 1440p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2
   - engine: @/0/jaxe/bin/jaxe.exe
-  - env: JAXE_ALIAS_SHARE
-  - env: JAXE_APU_WORKERS
-  - env: JAXE_ASYNC_COMPUTE
-  - env: JAXE_ASYNC_RESIDENT
-  - env: JAXE_BATCH_SIGNALS
-  - env: JAXE_BC7_DISK
-  - env: JAXE_COMPACT_HEAPS
-  - env: JAXE_COPY_ON_GRAPHICS
-  - env: JAXE_COPY_SHARED_BUDGET
-  - env: JAXE_CPU_BALANCED
-  - env: JAXE_DYNAMIC_ASYNC
-  - env: JAXE_FAST_COMPUTE_SHADERS
-  - env: JAXE_FAST_SIM
-  - env: JAXE_FED_HEAP_HIGH
-  - env: JAXE_FOG_DEFAULT
-  - env: JAXE_FOLD_SENDS
-  - env: JAXE_GROUP_BARRIER_LISTS
-  - env: JAXE_MESH_WAVE32
-  - env: JAXE_MIP_SAMPLE_SHADER
-  - env: JAXE_MIP_TILES
-  - env: JAXE_NATIVE_RENDER
-  - env: JAXE_OBJECT_DIRECT
-  - env: JAXE_PRELOAD_THREADS
-  - env: JAXE_PREPARE_AHEAD
-  - env: JAXE_PROBE_OPT
-  - env: JAXE_RDNA4
-  - env: JAXE_RECENT_PIPELINES
-  - env: JAXE_RELAY_COPY_QUEUE
-  - env: JAXE_RETAIN_GEOMETRY
-  - env: JAXE_ROAD_GRADIENTS
-  - env: JAXE_RT_EXACT_PACKED_REUSE
-  - env: JAXE_RT_FAST_TRACE
-  - env: JAXE_RT_PACKED_INDICES
-  - env: JAXE_RX6000_GATHER_OPT
-  - env: JAXE_RX6000_GLASS_OPT
-  - env: JAXE_RX6000_LIVE_LANES
-  - env: JAXE_RX6000_QUAD_EDGES
-  - env: JAXE_RX6000_RENDER_AUTO
-  - env: JAXE_RX6000_TUNING
-  - env: JAXE_RX6000_UPLOAD_RANGES
-  - env: JAXE_SEND_AS_PREPARED
-  - env: JAXE_SMART_TRIM
-  - env: JAXE_SMEM_VEC
-  - env: JAXE_SPARSE_UNMAP_BATCH
-  - env: JAXE_STAGED_UPLOAD_BATCH
-  - env: JAXE_SUBMIT_AHEAD
-  - env: JAXE_SUBRENDER_WORKERS
   - env: JAXE_SUPPORT_PACK
-  - env: JAXE_TRANSFER_LANES
-  - env: JAXE_TRANSLATE_DEMAND
-  - env: JAXE_UPSCALER_BIAS
-  - env: JAXE_VIEW_RESIDENCY
-  - env: JAXE_VRR_HZ
-  - env: JAXE_WORLD_LIGHTING
   - flicker engine: newest
+  - lens effects: True
   - lighting available: True
   - release: 2026.12.24.1
 support/0/Off [Options { irradiance_limit: true, rx6700_test: false, mesh_guard_test: false, mesh_lane_test: false, default_theme: false, plain_window: false, no_gui: false }] Extra=; SupportPack=Off; PackStorage=On; PackTextures=Off; PackRam=Off; PackApu=On; PackDsp=On (beside the PC) on 95
@@ -4001,71 +3672,18 @@ support/8/Custom Extra=JAXE_COMPACT_HEAPS=0;DSP_THREAD=1; SupportPack=Custom; Pa
   - cpu policy: standard
   - lighting available: False
 support/9/Off [install 2] Extra=JAXE_TEX_BLOCK_MB=8; SupportPack=Off; PackStorage=Off; PackTextures=Off; PackRam=On; PackApu=Off; PackDsp=On (beside the PC) on 95
-  + cpu policy: standard
-  + engine: @/2/jaxe/bin/jaxe-rx6000.exe
+  + engine: @/2/jaxe/bin/jaxe.exe
   + env: JAXE_RELEASE=
   + env: JAXE_SHADER_REPLACE=@/2/jaxe/bin/shader-replace-rx6000
   + env: JAXE_TEX_BLOCK_MB=8
-  + game: texture_detail=1 level down
+  + flicker engine: newest-rx6000
+  + lens effects: False
   + lighting available: False
-  + summary: RX 6000 (lighter)  |  Series X, 1440p, FSR Quality, 60 fps, smooth compiles, Anti-Lag 2
-  - cpu policy: Ryzen on
+  + summary: RX 6000 (lighter)  |  Series X, 1440p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2
   - engine: @/0/jaxe/bin/jaxe.exe
-  - env: JAXE_ALIAS_SHARE
-  - env: JAXE_APU_WORKERS
-  - env: JAXE_ASYNC_COMPUTE
-  - env: JAXE_ASYNC_RESIDENT
-  - env: JAXE_BATCH_SIGNALS
-  - env: JAXE_BC7_DISK
-  - env: JAXE_COMPACT_HEAPS
-  - env: JAXE_COPY_ON_GRAPHICS
-  - env: JAXE_COPY_SHARED_BUDGET
-  - env: JAXE_CPU_BALANCED
-  - env: JAXE_DYNAMIC_ASYNC
-  - env: JAXE_FAST_COMPUTE_SHADERS
-  - env: JAXE_FAST_SIM
-  - env: JAXE_FED_HEAP_HIGH
-  - env: JAXE_FOG_DEFAULT
-  - env: JAXE_FOLD_SENDS
-  - env: JAXE_GROUP_BARRIER_LISTS
-  - env: JAXE_MESH_WAVE32
-  - env: JAXE_MIP_SAMPLE_SHADER
-  - env: JAXE_MIP_TILES
-  - env: JAXE_NATIVE_RENDER
-  - env: JAXE_OBJECT_DIRECT
-  - env: JAXE_PRELOAD_THREADS
-  - env: JAXE_PREPARE_AHEAD
-  - env: JAXE_PROBE_OPT
-  - env: JAXE_RDNA4
-  - env: JAXE_RECENT_PIPELINES
-  - env: JAXE_RELAY_COPY_QUEUE
-  - env: JAXE_RETAIN_GEOMETRY
-  - env: JAXE_ROAD_GRADIENTS
-  - env: JAXE_RT_EXACT_PACKED_REUSE
-  - env: JAXE_RT_FAST_TRACE
-  - env: JAXE_RT_PACKED_INDICES
-  - env: JAXE_RX6000_GATHER_OPT
-  - env: JAXE_RX6000_GLASS_OPT
-  - env: JAXE_RX6000_LIVE_LANES
-  - env: JAXE_RX6000_QUAD_EDGES
-  - env: JAXE_RX6000_RENDER_AUTO
-  - env: JAXE_RX6000_TUNING
-  - env: JAXE_RX6000_UPLOAD_RANGES
-  - env: JAXE_SEND_AS_PREPARED
-  - env: JAXE_SMART_TRIM
-  - env: JAXE_SMEM_VEC
-  - env: JAXE_SPARSE_UNMAP_BATCH
-  - env: JAXE_STAGED_UPLOAD_BATCH
-  - env: JAXE_SUBMIT_AHEAD
-  - env: JAXE_SUBRENDER_WORKERS
   - env: JAXE_SUPPORT_PACK
-  - env: JAXE_TRANSFER_LANES
-  - env: JAXE_TRANSLATE_DEMAND
-  - env: JAXE_UPSCALER_BIAS
-  - env: JAXE_VIEW_RESIDENCY
-  - env: JAXE_VRR_HZ
-  - env: JAXE_WORLD_LIGHTING
   - flicker engine: newest
+  - lens effects: True
   - lighting available: True
   - release: 2026.12.24.1
 support/10/Auto Extra=JAXE_TEST_VRAM_GB=6; SupportPack=Auto; PackStorage=On; PackTextures=On; PackRam=On; PackApu=Off; PackDsp=On on 95
@@ -4128,70 +3746,19 @@ support/7/Custom Extra=JAXE_MEMORY_AUTO=0;JAXE_DSP_WORKERS=1; SupportPack=Custom
   + env: JAXE_DSP_WORKERS=1
   + env: JAXE_MEMORY_AUTO=0
 support/8/Off [install 2] Extra=JAXE_COMPACT_HEAPS=0;DSP_THREAD=1; SupportPack=Off; PackStorage=Off; PackTextures=Off; PackRam=Off; PackApu=On; PackDsp=On (beside the PC) on 96
-  + cpu policy: standard
-  + engine: @/2/jaxe/bin/jaxe-rx6000.exe
+  + engine: @/2/jaxe/bin/jaxe.exe
   + env: JAXE_COMPACT_HEAPS=0
   + env: JAXE_DSP_THREAD=1
   + env: JAXE_RELEASE=
   + env: JAXE_SHADER_REPLACE=@/2/jaxe/bin/shader-replace-rx6000
+  + flicker engine: newest-rx6000
+  + lens effects: False
   + lighting available: False
-  + summary: RX 6000  |  Series X, 1440p, FSR Quality, 60 fps, smooth compiles, Anti-Lag 2
-  - cpu policy: Ryzen on
+  + summary: RX 6000  |  Series X, 1440p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2
   - engine: @/0/jaxe/bin/jaxe.exe
-  - env: JAXE_ALIAS_SHARE
-  - env: JAXE_APU_WORKERS
-  - env: JAXE_ASYNC_COMPUTE
-  - env: JAXE_ASYNC_RESIDENT
-  - env: JAXE_BATCH_SIGNALS
-  - env: JAXE_BC7_DISK
-  - env: JAXE_COPY_ON_GRAPHICS
-  - env: JAXE_COPY_SHARED_BUDGET
-  - env: JAXE_CPU_BALANCED
-  - env: JAXE_DYNAMIC_ASYNC
-  - env: JAXE_FAST_COMPUTE_SHADERS
-  - env: JAXE_FAST_SIM
-  - env: JAXE_FED_HEAP_HIGH
-  - env: JAXE_FOG_DEFAULT
-  - env: JAXE_FOLD_SENDS
-  - env: JAXE_GROUP_BARRIER_LISTS
-  - env: JAXE_MESH_WAVE32
-  - env: JAXE_MIP_SAMPLE_SHADER
-  - env: JAXE_MIP_TILES
-  - env: JAXE_NATIVE_RENDER
-  - env: JAXE_OBJECT_DIRECT
-  - env: JAXE_PRELOAD_THREADS
-  - env: JAXE_PREPARE_AHEAD
-  - env: JAXE_PROBE_OPT
-  - env: JAXE_RDNA4
-  - env: JAXE_RECENT_PIPELINES
-  - env: JAXE_RELAY_COPY_QUEUE
-  - env: JAXE_RETAIN_GEOMETRY
-  - env: JAXE_ROAD_GRADIENTS
-  - env: JAXE_RT_EXACT_PACKED_REUSE
-  - env: JAXE_RT_FAST_TRACE
-  - env: JAXE_RT_PACKED_INDICES
-  - env: JAXE_RX6000_GATHER_OPT
-  - env: JAXE_RX6000_GLASS_OPT
-  - env: JAXE_RX6000_LIVE_LANES
-  - env: JAXE_RX6000_QUAD_EDGES
-  - env: JAXE_RX6000_RENDER_AUTO
-  - env: JAXE_RX6000_TUNING
-  - env: JAXE_RX6000_UPLOAD_RANGES
-  - env: JAXE_SEND_AS_PREPARED
-  - env: JAXE_SMART_TRIM
-  - env: JAXE_SMEM_VEC
-  - env: JAXE_SPARSE_UNMAP_BATCH
-  - env: JAXE_STAGED_UPLOAD_BATCH
-  - env: JAXE_SUBMIT_AHEAD
-  - env: JAXE_SUBRENDER_WORKERS
   - env: JAXE_SUPPORT_PACK
-  - env: JAXE_TRANSFER_LANES
-  - env: JAXE_TRANSLATE_DEMAND
-  - env: JAXE_UPSCALER_BIAS
-  - env: JAXE_VIEW_RESIDENCY
-  - env: JAXE_VRR_HZ
-  - env: JAXE_WORLD_LIGHTING
   - flicker engine: newest
+  - lens effects: True
   - lighting available: True
   - release: 2026.12.24.1
 support/9/Auto Extra=JAXE_TEX_BLOCK_MB=8; SupportPack=Auto; PackStorage=On; PackTextures=On; PackRam=Off; PackApu=On; PackDsp=On on 96
@@ -4237,71 +3804,19 @@ support/6/Custom Extra=JAXE_DSTORAGE_WORKERS=3;JAXE_APU_WORKERS=1;JAXE_MIP_READ_
   + env: JAXE_SUPPORT_PACK=storage
   + summary: RX 6000  |  Series X, 1440p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (storage)
 support/7/Off [install 2] Extra=JAXE_MEMORY_AUTO=0;JAXE_DSP_WORKERS=1; SupportPack=Off; PackStorage=Off; PackTextures=Off; PackRam=On; PackApu=On; PackDsp=On (beside the PC) on 97
-  + cpu policy: standard
-  + engine: @/2/jaxe/bin/jaxe-rx6000.exe
+  + engine: @/2/jaxe/bin/jaxe.exe
   + env: JAXE_DSP_WORKERS=1
   + env: JAXE_MEMORY_AUTO=0
   + env: JAXE_RELEASE=
   + env: JAXE_SHADER_REPLACE=@/2/jaxe/bin/shader-replace-rx6000
+  + flicker engine: newest-rx6000
+  + lens effects: False
   + lighting available: False
-  + summary: RX 6000  |  Series X, 1440p, FSR Quality, 60 fps, smooth compiles, Anti-Lag 2
-  - cpu policy: Ryzen on
+  + summary: RX 6000  |  Series X, 1440p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2
   - engine: @/0/jaxe/bin/jaxe.exe
-  - env: JAXE_ALIAS_SHARE
-  - env: JAXE_APU_WORKERS
-  - env: JAXE_ASYNC_COMPUTE
-  - env: JAXE_ASYNC_RESIDENT
-  - env: JAXE_BATCH_SIGNALS
-  - env: JAXE_BC7_DISK
-  - env: JAXE_COMPACT_HEAPS
-  - env: JAXE_COPY_ON_GRAPHICS
-  - env: JAXE_COPY_SHARED_BUDGET
-  - env: JAXE_CPU_BALANCED
-  - env: JAXE_DYNAMIC_ASYNC
-  - env: JAXE_FAST_COMPUTE_SHADERS
-  - env: JAXE_FAST_SIM
-  - env: JAXE_FED_HEAP_HIGH
-  - env: JAXE_FOG_DEFAULT
-  - env: JAXE_FOLD_SENDS
-  - env: JAXE_GROUP_BARRIER_LISTS
-  - env: JAXE_MESH_WAVE32
-  - env: JAXE_MIP_SAMPLE_SHADER
-  - env: JAXE_MIP_TILES
-  - env: JAXE_NATIVE_RENDER
-  - env: JAXE_OBJECT_DIRECT
-  - env: JAXE_PRELOAD_THREADS
-  - env: JAXE_PREPARE_AHEAD
-  - env: JAXE_PROBE_OPT
-  - env: JAXE_RDNA4
-  - env: JAXE_RECENT_PIPELINES
-  - env: JAXE_RELAY_COPY_QUEUE
-  - env: JAXE_RETAIN_GEOMETRY
-  - env: JAXE_ROAD_GRADIENTS
-  - env: JAXE_RT_EXACT_PACKED_REUSE
-  - env: JAXE_RT_FAST_TRACE
-  - env: JAXE_RT_PACKED_INDICES
-  - env: JAXE_RX6000_GATHER_OPT
-  - env: JAXE_RX6000_GLASS_OPT
-  - env: JAXE_RX6000_LIVE_LANES
-  - env: JAXE_RX6000_QUAD_EDGES
-  - env: JAXE_RX6000_RENDER_AUTO
-  - env: JAXE_RX6000_TUNING
-  - env: JAXE_RX6000_UPLOAD_RANGES
-  - env: JAXE_SEND_AS_PREPARED
-  - env: JAXE_SMART_TRIM
-  - env: JAXE_SMEM_VEC
-  - env: JAXE_SPARSE_UNMAP_BATCH
-  - env: JAXE_STAGED_UPLOAD_BATCH
-  - env: JAXE_SUBMIT_AHEAD
-  - env: JAXE_SUBRENDER_WORKERS
   - env: JAXE_SUPPORT_PACK
-  - env: JAXE_TRANSFER_LANES
-  - env: JAXE_TRANSLATE_DEMAND
-  - env: JAXE_UPSCALER_BIAS
-  - env: JAXE_VIEW_RESIDENCY
-  - env: JAXE_VRR_HZ
-  - env: JAXE_WORLD_LIGHTING
   - flicker engine: newest
+  - lens effects: True
   - lighting available: True
   - release: 2026.12.24.1
 support/8/Auto Extra=JAXE_COMPACT_HEAPS=0;DSP_THREAD=1; SupportPack=Auto; PackStorage=On; PackTextures=On; PackRam=On; PackApu=On; PackDsp=On on 97
@@ -4350,71 +3865,20 @@ support/5/Custom Extra=JAXE_DSTORAGE_WORKERS=2;JAXE_STREAM_GUARD=0;JAXE_STREAM_C
   + env: JAXE_SUPPORT_PACK=ram
   + summary: RX 6000  |  Series X, 1440p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (ram)
 support/6/Off [install 2] Extra=JAXE_DSTORAGE_WORKERS=3;JAXE_APU_WORKERS=1;JAXE_MIP_READ_POOL=0; SupportPack=Off; PackStorage=Off; PackTextures=Off; PackRam=Off; PackApu=Off; PackDsp=Off (beside the PC) on 98
-  + cpu policy: standard
-  + engine: @/2/jaxe/bin/jaxe-rx6000.exe
+  + engine: @/2/jaxe/bin/jaxe.exe
   + env: JAXE_APU_WORKERS=1
   + env: JAXE_DSTORAGE_WORKERS=3
   + env: JAXE_MIP_READ_POOL=0
   + env: JAXE_RELEASE=
   + env: JAXE_SHADER_REPLACE=@/2/jaxe/bin/shader-replace-rx6000
+  + flicker engine: newest-rx6000
+  + lens effects: False
   + lighting available: False
-  + summary: RX 6000  |  Series X, 1440p, FSR Quality, 60 fps, smooth compiles, Anti-Lag 2
-  - cpu policy: Ryzen on
+  + summary: RX 6000  |  Series X, 1440p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2
   - engine: @/0/jaxe/bin/jaxe.exe
-  - env: JAXE_ALIAS_SHARE
-  - env: JAXE_ASYNC_COMPUTE
-  - env: JAXE_ASYNC_RESIDENT
-  - env: JAXE_BATCH_SIGNALS
-  - env: JAXE_BC7_DISK
-  - env: JAXE_COMPACT_HEAPS
-  - env: JAXE_COPY_ON_GRAPHICS
-  - env: JAXE_COPY_SHARED_BUDGET
-  - env: JAXE_CPU_BALANCED
-  - env: JAXE_DYNAMIC_ASYNC
-  - env: JAXE_FAST_COMPUTE_SHADERS
-  - env: JAXE_FAST_SIM
-  - env: JAXE_FED_HEAP_HIGH
-  - env: JAXE_FOG_DEFAULT
-  - env: JAXE_FOLD_SENDS
-  - env: JAXE_GROUP_BARRIER_LISTS
-  - env: JAXE_MESH_WAVE32
-  - env: JAXE_MIP_SAMPLE_SHADER
-  - env: JAXE_MIP_TILES
-  - env: JAXE_NATIVE_RENDER
-  - env: JAXE_OBJECT_DIRECT
-  - env: JAXE_PRELOAD_THREADS
-  - env: JAXE_PREPARE_AHEAD
-  - env: JAXE_PROBE_OPT
-  - env: JAXE_RDNA4
-  - env: JAXE_RECENT_PIPELINES
-  - env: JAXE_RELAY_COPY_QUEUE
-  - env: JAXE_RETAIN_GEOMETRY
-  - env: JAXE_ROAD_GRADIENTS
-  - env: JAXE_RT_EXACT_PACKED_REUSE
-  - env: JAXE_RT_FAST_TRACE
-  - env: JAXE_RT_PACKED_INDICES
-  - env: JAXE_RX6000_GATHER_OPT
-  - env: JAXE_RX6000_GLASS_OPT
-  - env: JAXE_RX6000_LIVE_LANES
-  - env: JAXE_RX6000_QUAD_EDGES
-  - env: JAXE_RX6000_RENDER_AUTO
-  - env: JAXE_RX6000_TUNING
-  - env: JAXE_RX6000_UPLOAD_RANGES
-  - env: JAXE_SEND_AS_PREPARED
-  - env: JAXE_SMART_TRIM
-  - env: JAXE_SMEM_VEC
-  - env: JAXE_SPARSE_UNMAP_BATCH
-  - env: JAXE_STAGED_UPLOAD_BATCH
-  - env: JAXE_SUBMIT_AHEAD
-  - env: JAXE_SUBRENDER_WORKERS
   - env: JAXE_SUPPORT_PACK
-  - env: JAXE_TRANSFER_LANES
-  - env: JAXE_TRANSLATE_DEMAND
-  - env: JAXE_UPSCALER_BIAS
-  - env: JAXE_VIEW_RESIDENCY
-  - env: JAXE_VRR_HZ
-  - env: JAXE_WORLD_LIGHTING
   - flicker engine: newest
+  - lens effects: True
   - lighting available: True
   - release: 2026.12.24.1
 support/7/Auto Extra=JAXE_MEMORY_AUTO=0;JAXE_DSP_WORKERS=1; SupportPack=Auto; PackStorage=On; PackTextures=On; PackRam=Off; PackApu=Off; PackDsp=Off on 98
@@ -4462,72 +3926,20 @@ support/4/Custom Extra=JAXE_DSTORAGE_WORKERS=2;JAXE_STREAM_GUARD=0; SupportPack=
   + summary: RX 6000  |  Series X, 1440p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2
   - env: JAXE_SUPPORT_PACK
 support/5/Off [install 2] Extra=JAXE_DSTORAGE_WORKERS=2;JAXE_STREAM_GUARD=0;JAXE_STREAM_COOPERATE=off; SupportPack=Off; PackStorage=Off; PackTextures=Off; PackRam=On; PackApu=Off; PackDsp=Off (beside the PC) on 99
-  + cpu policy: standard
-  + engine: @/2/jaxe/bin/jaxe-rx6000.exe
+  + engine: @/2/jaxe/bin/jaxe.exe
   + env: JAXE_DSTORAGE_WORKERS=2
   + env: JAXE_RELEASE=
   + env: JAXE_SHADER_REPLACE=@/2/jaxe/bin/shader-replace-rx6000
   + env: JAXE_STREAM_COOPERATE=off
   + env: JAXE_STREAM_GUARD=0
+  + flicker engine: newest-rx6000
+  + lens effects: False
   + lighting available: False
-  + summary: RX 6000  |  Series X, 1440p, FSR Quality, 60 fps, smooth compiles, Anti-Lag 2
-  - cpu policy: Ryzen on
+  + summary: RX 6000  |  Series X, 1440p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2
   - engine: @/0/jaxe/bin/jaxe.exe
-  - env: JAXE_ALIAS_SHARE
-  - env: JAXE_APU_WORKERS
-  - env: JAXE_ASYNC_COMPUTE
-  - env: JAXE_ASYNC_RESIDENT
-  - env: JAXE_BATCH_SIGNALS
-  - env: JAXE_BC7_DISK
-  - env: JAXE_COMPACT_HEAPS
-  - env: JAXE_COPY_ON_GRAPHICS
-  - env: JAXE_COPY_SHARED_BUDGET
-  - env: JAXE_CPU_BALANCED
-  - env: JAXE_DYNAMIC_ASYNC
-  - env: JAXE_FAST_COMPUTE_SHADERS
-  - env: JAXE_FAST_SIM
-  - env: JAXE_FED_HEAP_HIGH
-  - env: JAXE_FOG_DEFAULT
-  - env: JAXE_FOLD_SENDS
-  - env: JAXE_GROUP_BARRIER_LISTS
-  - env: JAXE_MESH_WAVE32
-  - env: JAXE_MIP_SAMPLE_SHADER
-  - env: JAXE_MIP_TILES
-  - env: JAXE_NATIVE_RENDER
-  - env: JAXE_OBJECT_DIRECT
-  - env: JAXE_PRELOAD_THREADS
-  - env: JAXE_PREPARE_AHEAD
-  - env: JAXE_PROBE_OPT
-  - env: JAXE_RDNA4
-  - env: JAXE_RECENT_PIPELINES
-  - env: JAXE_RELAY_COPY_QUEUE
-  - env: JAXE_RETAIN_GEOMETRY
-  - env: JAXE_ROAD_GRADIENTS
-  - env: JAXE_RT_EXACT_PACKED_REUSE
-  - env: JAXE_RT_FAST_TRACE
-  - env: JAXE_RT_PACKED_INDICES
-  - env: JAXE_RX6000_GATHER_OPT
-  - env: JAXE_RX6000_GLASS_OPT
-  - env: JAXE_RX6000_LIVE_LANES
-  - env: JAXE_RX6000_QUAD_EDGES
-  - env: JAXE_RX6000_RENDER_AUTO
-  - env: JAXE_RX6000_TUNING
-  - env: JAXE_RX6000_UPLOAD_RANGES
-  - env: JAXE_SEND_AS_PREPARED
-  - env: JAXE_SMART_TRIM
-  - env: JAXE_SMEM_VEC
-  - env: JAXE_SPARSE_UNMAP_BATCH
-  - env: JAXE_STAGED_UPLOAD_BATCH
-  - env: JAXE_SUBMIT_AHEAD
-  - env: JAXE_SUBRENDER_WORKERS
   - env: JAXE_SUPPORT_PACK
-  - env: JAXE_TRANSFER_LANES
-  - env: JAXE_TRANSLATE_DEMAND
-  - env: JAXE_UPSCALER_BIAS
-  - env: JAXE_VIEW_RESIDENCY
-  - env: JAXE_VRR_HZ
-  - env: JAXE_WORLD_LIGHTING
   - flicker engine: newest
+  - lens effects: True
   - lighting available: True
   - release: 2026.12.24.1
 support/6/Auto Extra=JAXE_DSTORAGE_WORKERS=3;JAXE_APU_WORKERS=1;JAXE_MIP_READ_POOL=0; SupportPack=Auto; PackStorage=On; PackTextures=On; PackRam=On; PackApu=Off; PackDsp=Off on 99
@@ -4574,71 +3986,19 @@ support/3/Custom Extra=JAXE_DSTORAGE_WORKERS=2;JAXE_DSTORAGE_PRIORITY=normal; Su
   + env: JAXE_DSTORAGE_PRIORITY=normal
   + env: JAXE_DSTORAGE_WORKERS=2
 support/4/Off [install 2] Extra=JAXE_DSTORAGE_WORKERS=2;JAXE_STREAM_GUARD=0; SupportPack=Off; PackStorage=Off; PackTextures=Off; PackRam=Off; PackApu=On; PackDsp=Off (beside the PC) on 100
-  + cpu policy: standard
-  + engine: @/2/jaxe/bin/jaxe-rx6000.exe
+  + engine: @/2/jaxe/bin/jaxe.exe
   + env: JAXE_DSTORAGE_WORKERS=2
   + env: JAXE_RELEASE=
   + env: JAXE_SHADER_REPLACE=@/2/jaxe/bin/shader-replace-rx6000
   + env: JAXE_STREAM_GUARD=0
+  + flicker engine: newest-rx6000
+  + lens effects: False
   + lighting available: False
-  + summary: RX 6000  |  Series X, 1440p, FSR Quality, 60 fps, smooth compiles, Anti-Lag 2
-  - cpu policy: Ryzen on
+  + summary: RX 6000  |  Series X, 1440p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2
   - engine: @/0/jaxe/bin/jaxe.exe
-  - env: JAXE_ALIAS_SHARE
-  - env: JAXE_APU_WORKERS
-  - env: JAXE_ASYNC_COMPUTE
-  - env: JAXE_ASYNC_RESIDENT
-  - env: JAXE_BATCH_SIGNALS
-  - env: JAXE_BC7_DISK
-  - env: JAXE_COMPACT_HEAPS
-  - env: JAXE_COPY_ON_GRAPHICS
-  - env: JAXE_COPY_SHARED_BUDGET
-  - env: JAXE_CPU_BALANCED
-  - env: JAXE_DYNAMIC_ASYNC
-  - env: JAXE_FAST_COMPUTE_SHADERS
-  - env: JAXE_FAST_SIM
-  - env: JAXE_FED_HEAP_HIGH
-  - env: JAXE_FOG_DEFAULT
-  - env: JAXE_FOLD_SENDS
-  - env: JAXE_GROUP_BARRIER_LISTS
-  - env: JAXE_MESH_WAVE32
-  - env: JAXE_MIP_SAMPLE_SHADER
-  - env: JAXE_MIP_TILES
-  - env: JAXE_NATIVE_RENDER
-  - env: JAXE_OBJECT_DIRECT
-  - env: JAXE_PRELOAD_THREADS
-  - env: JAXE_PREPARE_AHEAD
-  - env: JAXE_PROBE_OPT
-  - env: JAXE_RDNA4
-  - env: JAXE_RECENT_PIPELINES
-  - env: JAXE_RELAY_COPY_QUEUE
-  - env: JAXE_RETAIN_GEOMETRY
-  - env: JAXE_ROAD_GRADIENTS
-  - env: JAXE_RT_EXACT_PACKED_REUSE
-  - env: JAXE_RT_FAST_TRACE
-  - env: JAXE_RT_PACKED_INDICES
-  - env: JAXE_RX6000_GATHER_OPT
-  - env: JAXE_RX6000_GLASS_OPT
-  - env: JAXE_RX6000_LIVE_LANES
-  - env: JAXE_RX6000_QUAD_EDGES
-  - env: JAXE_RX6000_RENDER_AUTO
-  - env: JAXE_RX6000_TUNING
-  - env: JAXE_RX6000_UPLOAD_RANGES
-  - env: JAXE_SEND_AS_PREPARED
-  - env: JAXE_SMART_TRIM
-  - env: JAXE_SMEM_VEC
-  - env: JAXE_SPARSE_UNMAP_BATCH
-  - env: JAXE_STAGED_UPLOAD_BATCH
-  - env: JAXE_SUBMIT_AHEAD
-  - env: JAXE_SUBRENDER_WORKERS
   - env: JAXE_SUPPORT_PACK
-  - env: JAXE_TRANSFER_LANES
-  - env: JAXE_TRANSLATE_DEMAND
-  - env: JAXE_UPSCALER_BIAS
-  - env: JAXE_VIEW_RESIDENCY
-  - env: JAXE_VRR_HZ
-  - env: JAXE_WORLD_LIGHTING
   - flicker engine: newest
+  - lens effects: True
   - lighting available: True
   - release: 2026.12.24.1
 support/5/Auto Extra=JAXE_DSTORAGE_WORKERS=2;JAXE_STREAM_GUARD=0;JAXE_STREAM_COOPERATE=off; SupportPack=Auto; PackStorage=On; PackTextures=On; PackRam=Off; PackApu=On; PackDsp=Off on 100
@@ -4684,71 +4044,19 @@ support/2/Custom Extra=JAXE_DSTORAGE_WORKERS= 2 ;JAXE_DSTORAGE_PRIORITY=auto; Su
   + env: JAXE_DSTORAGE_PRIORITY=auto
   + env: JAXE_DSTORAGE_WORKERS=2
 support/3/Off [install 2] Extra=JAXE_DSTORAGE_WORKERS=2;JAXE_DSTORAGE_PRIORITY=normal; SupportPack=Off; PackStorage=Off; PackTextures=Off; PackRam=On; PackApu=On; PackDsp=Off (beside the PC) on 101
-  + cpu policy: standard
-  + engine: @/2/jaxe/bin/jaxe-rx6000.exe
-  + env: JAXE_ALIAS_SHARE=0
+  + engine: @/2/jaxe/bin/jaxe.exe
   + env: JAXE_DSTORAGE_PRIORITY=normal
   + env: JAXE_DSTORAGE_WORKERS=2
   + env: JAXE_RELEASE=
   + env: JAXE_SHADER_REPLACE=@/2/jaxe/bin/shader-replace-rx6000
+  + flicker engine: newest-rx6000
+  + lens effects: False
   + lighting available: False
-  + summary: RX 6000  |  Series X, 1440p, FSR Quality, 60 fps, smooth compiles, Anti-Lag 2
-  - cpu policy: Ryzen on
+  + summary: RX 6000  |  Series X, 1440p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2
   - engine: @/0/jaxe/bin/jaxe.exe
-  - env: JAXE_APU_WORKERS
-  - env: JAXE_ASYNC_COMPUTE
-  - env: JAXE_ASYNC_RESIDENT
-  - env: JAXE_BATCH_SIGNALS
-  - env: JAXE_BC7_DISK
-  - env: JAXE_COMPACT_HEAPS
-  - env: JAXE_COPY_ON_GRAPHICS
-  - env: JAXE_COPY_SHARED_BUDGET
-  - env: JAXE_CPU_BALANCED
-  - env: JAXE_DYNAMIC_ASYNC
-  - env: JAXE_FAST_COMPUTE_SHADERS
-  - env: JAXE_FAST_SIM
-  - env: JAXE_FED_HEAP_HIGH
-  - env: JAXE_FOG_DEFAULT
-  - env: JAXE_FOLD_SENDS
-  - env: JAXE_GROUP_BARRIER_LISTS
-  - env: JAXE_MESH_WAVE32
-  - env: JAXE_MIP_SAMPLE_SHADER
-  - env: JAXE_MIP_TILES
-  - env: JAXE_NATIVE_RENDER
-  - env: JAXE_OBJECT_DIRECT
-  - env: JAXE_PRELOAD_THREADS
-  - env: JAXE_PREPARE_AHEAD
-  - env: JAXE_PROBE_OPT
-  - env: JAXE_RDNA4
-  - env: JAXE_RECENT_PIPELINES
-  - env: JAXE_RELAY_COPY_QUEUE
-  - env: JAXE_RETAIN_GEOMETRY
-  - env: JAXE_ROAD_GRADIENTS
-  - env: JAXE_RT_EXACT_PACKED_REUSE
-  - env: JAXE_RT_FAST_TRACE
-  - env: JAXE_RT_PACKED_INDICES
-  - env: JAXE_RX6000_GATHER_OPT
-  - env: JAXE_RX6000_GLASS_OPT
-  - env: JAXE_RX6000_LIVE_LANES
-  - env: JAXE_RX6000_QUAD_EDGES
-  - env: JAXE_RX6000_RENDER_AUTO
-  - env: JAXE_RX6000_TUNING
-  - env: JAXE_RX6000_UPLOAD_RANGES
-  - env: JAXE_SEND_AS_PREPARED
-  - env: JAXE_SMART_TRIM
-  - env: JAXE_SMEM_VEC
-  - env: JAXE_SPARSE_UNMAP_BATCH
-  - env: JAXE_STAGED_UPLOAD_BATCH
-  - env: JAXE_SUBMIT_AHEAD
-  - env: JAXE_SUBRENDER_WORKERS
   - env: JAXE_SUPPORT_PACK
-  - env: JAXE_TRANSFER_LANES
-  - env: JAXE_TRANSLATE_DEMAND
-  - env: JAXE_UPSCALER_BIAS
-  - env: JAXE_VIEW_RESIDENCY
-  - env: JAXE_VRR_HZ
-  - env: JAXE_WORLD_LIGHTING
   - flicker engine: newest
+  - lens effects: True
   - lighting available: True
   - release: 2026.12.24.1
 support/4/Auto Extra=JAXE_DSTORAGE_WORKERS=2;JAXE_STREAM_GUARD=0; SupportPack=Auto; PackStorage=On; PackTextures=On; PackRam=On; PackApu=On; PackDsp=Off on 101
@@ -4793,71 +4101,19 @@ support/0/Auto [Bench { custom: false }] Extra=; SupportPack=Auto; PackStorage=O
 support/1/Custom Extra=JAXE_DSTORAGE_WORKERS=2; SupportPack=Custom; PackStorage=On; PackTextures=Off; PackRam=On; PackApu=On; PackDsp=Off (beside the PC) on 102
   + env: JAXE_DSTORAGE_WORKERS=2
 support/2/Off [install 2] Extra=JAXE_DSTORAGE_WORKERS= 2 ;JAXE_DSTORAGE_PRIORITY=auto; SupportPack=Off; PackStorage=Off; PackTextures=Off; PackRam=Off; PackApu=Off; PackDsp=On (beside the PC) on 102
-  + cpu policy: standard
-  + engine: @/2/jaxe/bin/jaxe-rx6000.exe
-  + env: JAXE_ALIAS_SHARE=0
+  + engine: @/2/jaxe/bin/jaxe.exe
   + env: JAXE_DSTORAGE_PRIORITY=auto
   + env: JAXE_DSTORAGE_WORKERS=2
   + env: JAXE_RELEASE=
   + env: JAXE_SHADER_REPLACE=@/2/jaxe/bin/shader-replace-rx6000
+  + flicker engine: newest-rx6000
+  + lens effects: False
   + lighting available: False
-  + summary: RX 6000  |  Series X, 1440p, FSR Quality, 60 fps, smooth compiles, Anti-Lag 2
-  - cpu policy: Ryzen on
+  + summary: RX 6000  |  Series X, 1440p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2
   - engine: @/0/jaxe/bin/jaxe.exe
-  - env: JAXE_APU_WORKERS
-  - env: JAXE_ASYNC_COMPUTE
-  - env: JAXE_ASYNC_RESIDENT
-  - env: JAXE_BATCH_SIGNALS
-  - env: JAXE_BC7_DISK
-  - env: JAXE_COMPACT_HEAPS
-  - env: JAXE_COPY_ON_GRAPHICS
-  - env: JAXE_COPY_SHARED_BUDGET
-  - env: JAXE_CPU_BALANCED
-  - env: JAXE_DYNAMIC_ASYNC
-  - env: JAXE_FAST_COMPUTE_SHADERS
-  - env: JAXE_FAST_SIM
-  - env: JAXE_FED_HEAP_HIGH
-  - env: JAXE_FOG_DEFAULT
-  - env: JAXE_FOLD_SENDS
-  - env: JAXE_GROUP_BARRIER_LISTS
-  - env: JAXE_MESH_WAVE32
-  - env: JAXE_MIP_SAMPLE_SHADER
-  - env: JAXE_MIP_TILES
-  - env: JAXE_NATIVE_RENDER
-  - env: JAXE_OBJECT_DIRECT
-  - env: JAXE_PRELOAD_THREADS
-  - env: JAXE_PREPARE_AHEAD
-  - env: JAXE_PROBE_OPT
-  - env: JAXE_RDNA4
-  - env: JAXE_RECENT_PIPELINES
-  - env: JAXE_RELAY_COPY_QUEUE
-  - env: JAXE_RETAIN_GEOMETRY
-  - env: JAXE_ROAD_GRADIENTS
-  - env: JAXE_RT_EXACT_PACKED_REUSE
-  - env: JAXE_RT_FAST_TRACE
-  - env: JAXE_RT_PACKED_INDICES
-  - env: JAXE_RX6000_GATHER_OPT
-  - env: JAXE_RX6000_GLASS_OPT
-  - env: JAXE_RX6000_LIVE_LANES
-  - env: JAXE_RX6000_QUAD_EDGES
-  - env: JAXE_RX6000_RENDER_AUTO
-  - env: JAXE_RX6000_TUNING
-  - env: JAXE_RX6000_UPLOAD_RANGES
-  - env: JAXE_SEND_AS_PREPARED
-  - env: JAXE_SMART_TRIM
-  - env: JAXE_SMEM_VEC
-  - env: JAXE_SPARSE_UNMAP_BATCH
-  - env: JAXE_STAGED_UPLOAD_BATCH
-  - env: JAXE_SUBMIT_AHEAD
-  - env: JAXE_SUBRENDER_WORKERS
   - env: JAXE_SUPPORT_PACK
-  - env: JAXE_TRANSFER_LANES
-  - env: JAXE_TRANSLATE_DEMAND
-  - env: JAXE_UPSCALER_BIAS
-  - env: JAXE_VIEW_RESIDENCY
-  - env: JAXE_VRR_HZ
-  - env: JAXE_WORLD_LIGHTING
   - flicker engine: newest
+  - lens effects: True
   - lighting available: True
   - release: 2026.12.24.1
 support/3/Auto Extra=JAXE_DSTORAGE_WORKERS=2;JAXE_DSTORAGE_PRIORITY=normal; SupportPack=Auto; PackStorage=On; PackTextures=On; PackRam=Off; PackApu=Off; PackDsp=On on 102
@@ -4897,70 +4153,18 @@ support/0/Custom Extra=; SupportPack=Custom; PackStorage=On; PackTextures=Off; P
   + summary: RX 6000  |  Series X, 1440p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2
   - env: JAXE_SUPPORT_PACK
 support/1/Off [install 2] Extra=JAXE_DSTORAGE_WORKERS=2; SupportPack=Off; PackStorage=Off; PackTextures=Off; PackRam=On; PackApu=Off; PackDsp=On (beside the PC) on 103
-  + cpu policy: standard
-  + engine: @/2/jaxe/bin/jaxe-rx6000.exe
-  + env: JAXE_ALIAS_SHARE=0
+  + engine: @/2/jaxe/bin/jaxe.exe
   + env: JAXE_DSTORAGE_WORKERS=2
   + env: JAXE_RELEASE=
   + env: JAXE_SHADER_REPLACE=@/2/jaxe/bin/shader-replace-rx6000
+  + flicker engine: newest-rx6000
+  + lens effects: False
   + lighting available: False
-  + summary: RX 6000  |  Series X, 1440p, FSR Quality, 60 fps, smooth compiles, Anti-Lag 2
-  - cpu policy: Ryzen on
+  + summary: RX 6000  |  Series X, 1440p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2
   - engine: @/0/jaxe/bin/jaxe.exe
-  - env: JAXE_APU_WORKERS
-  - env: JAXE_ASYNC_COMPUTE
-  - env: JAXE_ASYNC_RESIDENT
-  - env: JAXE_BATCH_SIGNALS
-  - env: JAXE_BC7_DISK
-  - env: JAXE_COMPACT_HEAPS
-  - env: JAXE_COPY_ON_GRAPHICS
-  - env: JAXE_COPY_SHARED_BUDGET
-  - env: JAXE_CPU_BALANCED
-  - env: JAXE_DYNAMIC_ASYNC
-  - env: JAXE_FAST_COMPUTE_SHADERS
-  - env: JAXE_FAST_SIM
-  - env: JAXE_FED_HEAP_HIGH
-  - env: JAXE_FOG_DEFAULT
-  - env: JAXE_FOLD_SENDS
-  - env: JAXE_GROUP_BARRIER_LISTS
-  - env: JAXE_MESH_WAVE32
-  - env: JAXE_MIP_SAMPLE_SHADER
-  - env: JAXE_MIP_TILES
-  - env: JAXE_NATIVE_RENDER
-  - env: JAXE_OBJECT_DIRECT
-  - env: JAXE_PRELOAD_THREADS
-  - env: JAXE_PREPARE_AHEAD
-  - env: JAXE_PROBE_OPT
-  - env: JAXE_RDNA4
-  - env: JAXE_RECENT_PIPELINES
-  - env: JAXE_RELAY_COPY_QUEUE
-  - env: JAXE_RETAIN_GEOMETRY
-  - env: JAXE_ROAD_GRADIENTS
-  - env: JAXE_RT_EXACT_PACKED_REUSE
-  - env: JAXE_RT_FAST_TRACE
-  - env: JAXE_RT_PACKED_INDICES
-  - env: JAXE_RX6000_GATHER_OPT
-  - env: JAXE_RX6000_GLASS_OPT
-  - env: JAXE_RX6000_LIVE_LANES
-  - env: JAXE_RX6000_QUAD_EDGES
-  - env: JAXE_RX6000_RENDER_AUTO
-  - env: JAXE_RX6000_TUNING
-  - env: JAXE_RX6000_UPLOAD_RANGES
-  - env: JAXE_SEND_AS_PREPARED
-  - env: JAXE_SMART_TRIM
-  - env: JAXE_SMEM_VEC
-  - env: JAXE_SPARSE_UNMAP_BATCH
-  - env: JAXE_STAGED_UPLOAD_BATCH
-  - env: JAXE_SUBMIT_AHEAD
-  - env: JAXE_SUBRENDER_WORKERS
   - env: JAXE_SUPPORT_PACK
-  - env: JAXE_TRANSFER_LANES
-  - env: JAXE_TRANSLATE_DEMAND
-  - env: JAXE_UPSCALER_BIAS
-  - env: JAXE_VIEW_RESIDENCY
-  - env: JAXE_VRR_HZ
-  - env: JAXE_WORLD_LIGHTING
   - flicker engine: newest
+  - lens effects: True
   - lighting available: True
   - release: 2026.12.24.1
 support/2/Auto Extra=JAXE_DSTORAGE_WORKERS= 2 ;JAXE_DSTORAGE_PRIORITY=auto; SupportPack=Auto; PackStorage=On; PackTextures=On; PackRam=On; PackApu=Off; PackDsp=On on 103
@@ -5001,69 +4205,17 @@ support/9/Custom Extra=JAXE_TEX_BLOCK_MB=8; SupportPack=Custom; PackStorage=Off;
 support/10/Off Extra=JAXE_TEST_VRAM_GB=6; SupportPack=Off; PackStorage=On; PackTextures=On; PackRam=On; PackApu=On; PackDsp=Off on 103
   + env: JAXE_TEST_VRAM_GB=6
 support/0/Off [install 2] Extra=; SupportPack=Off; PackStorage=Off; PackTextures=Off; PackRam=Off; PackApu=On; PackDsp=On (beside the PC) on 104
-  + cpu policy: standard
-  + engine: @/2/jaxe/bin/jaxe-rx6000.exe
-  + env: JAXE_ALIAS_SHARE=0
+  + engine: @/2/jaxe/bin/jaxe.exe
   + env: JAXE_RELEASE=
   + env: JAXE_SHADER_REPLACE=@/2/jaxe/bin/shader-replace-rx6000
+  + flicker engine: newest-rx6000
+  + lens effects: False
   + lighting available: False
-  + summary: RX 6000  |  Series X, 1440p, FSR Quality, 60 fps, smooth compiles, Anti-Lag 2
-  - cpu policy: Ryzen on
+  + summary: RX 6000  |  Series X, 1440p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2
   - engine: @/0/jaxe/bin/jaxe.exe
-  - env: JAXE_APU_WORKERS
-  - env: JAXE_ASYNC_COMPUTE
-  - env: JAXE_ASYNC_RESIDENT
-  - env: JAXE_BATCH_SIGNALS
-  - env: JAXE_BC7_DISK
-  - env: JAXE_COMPACT_HEAPS
-  - env: JAXE_COPY_ON_GRAPHICS
-  - env: JAXE_COPY_SHARED_BUDGET
-  - env: JAXE_CPU_BALANCED
-  - env: JAXE_DYNAMIC_ASYNC
-  - env: JAXE_FAST_COMPUTE_SHADERS
-  - env: JAXE_FAST_SIM
-  - env: JAXE_FED_HEAP_HIGH
-  - env: JAXE_FOG_DEFAULT
-  - env: JAXE_FOLD_SENDS
-  - env: JAXE_GROUP_BARRIER_LISTS
-  - env: JAXE_MESH_WAVE32
-  - env: JAXE_MIP_SAMPLE_SHADER
-  - env: JAXE_MIP_TILES
-  - env: JAXE_NATIVE_RENDER
-  - env: JAXE_OBJECT_DIRECT
-  - env: JAXE_PRELOAD_THREADS
-  - env: JAXE_PREPARE_AHEAD
-  - env: JAXE_PROBE_OPT
-  - env: JAXE_RDNA4
-  - env: JAXE_RECENT_PIPELINES
-  - env: JAXE_RELAY_COPY_QUEUE
-  - env: JAXE_RETAIN_GEOMETRY
-  - env: JAXE_ROAD_GRADIENTS
-  - env: JAXE_RT_EXACT_PACKED_REUSE
-  - env: JAXE_RT_FAST_TRACE
-  - env: JAXE_RT_PACKED_INDICES
-  - env: JAXE_RX6000_GATHER_OPT
-  - env: JAXE_RX6000_GLASS_OPT
-  - env: JAXE_RX6000_LIVE_LANES
-  - env: JAXE_RX6000_QUAD_EDGES
-  - env: JAXE_RX6000_RENDER_AUTO
-  - env: JAXE_RX6000_TUNING
-  - env: JAXE_RX6000_UPLOAD_RANGES
-  - env: JAXE_SEND_AS_PREPARED
-  - env: JAXE_SMART_TRIM
-  - env: JAXE_SMEM_VEC
-  - env: JAXE_SPARSE_UNMAP_BATCH
-  - env: JAXE_STAGED_UPLOAD_BATCH
-  - env: JAXE_SUBMIT_AHEAD
-  - env: JAXE_SUBRENDER_WORKERS
   - env: JAXE_SUPPORT_PACK
-  - env: JAXE_TRANSFER_LANES
-  - env: JAXE_TRANSLATE_DEMAND
-  - env: JAXE_UPSCALER_BIAS
-  - env: JAXE_VIEW_RESIDENCY
-  - env: JAXE_VRR_HZ
-  - env: JAXE_WORLD_LIGHTING
   - flicker engine: newest
+  - lens effects: True
   - lighting available: True
   - release: 2026.12.24.1
 support/1/Auto Extra=JAXE_DSTORAGE_WORKERS=2; SupportPack=Auto; PackStorage=On; PackTextures=On; PackRam=Off; PackApu=On; PackDsp=On (beside the PC) on 104
@@ -7919,70 +7071,16 @@ support/6/Auto [Bench { custom: false }] Extra=JAXE_DSTORAGE_WORKERS=3;JAXE_APU_
   + env: JAXE_PERF_LOG=1
   + summary: RX 6000  |  Series X, 1440p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, BENCHMARK RUN
 support/9/Auto [install 2] Extra=JAXE_TEX_BLOCK_MB=8; SupportPack=Auto; PackStorage=Off; PackTextures=Off; PackRam=Off; PackApu=Off; PackDsp=Off (beside the PC) on 147
-  + cpu policy: standard
-  + engine: @/2/jaxe/bin/jaxe-rx6000.exe
-  + env: JAXE_DSTORAGE_WORKERS=8
+  + engine: @/2/jaxe/bin/jaxe.exe
   + env: JAXE_RELEASE=
   + env: JAXE_SHADER_REPLACE=@/2/jaxe/bin/shader-replace-rx6000
   + env: JAXE_TEX_BLOCK_MB=8
+  + flicker engine: newest-rx6000
+  + lens effects: False
   + lighting available: False
-  + summary: RX 6000  |  Series X, 1440p, FSR Quality, 60 fps, smooth compiles, Anti-Lag 2
-  - cpu policy: Ryzen on
   - engine: @/0/jaxe/bin/jaxe.exe
-  - env: JAXE_ALIAS_SHARE
-  - env: JAXE_APU_WORKERS
-  - env: JAXE_ASYNC_COMPUTE
-  - env: JAXE_ASYNC_RESIDENT
-  - env: JAXE_BATCH_SIGNALS
-  - env: JAXE_BC7_DISK
-  - env: JAXE_COMPACT_HEAPS
-  - env: JAXE_COPY_ON_GRAPHICS
-  - env: JAXE_COPY_SHARED_BUDGET
-  - env: JAXE_CPU_BALANCED
-  - env: JAXE_DYNAMIC_ASYNC
-  - env: JAXE_FAST_COMPUTE_SHADERS
-  - env: JAXE_FAST_SIM
-  - env: JAXE_FED_HEAP_HIGH
-  - env: JAXE_FOG_DEFAULT
-  - env: JAXE_FOLD_SENDS
-  - env: JAXE_GROUP_BARRIER_LISTS
-  - env: JAXE_MESH_WAVE32
-  - env: JAXE_MIP_SAMPLE_SHADER
-  - env: JAXE_MIP_TILES
-  - env: JAXE_NATIVE_RENDER
-  - env: JAXE_OBJECT_DIRECT
-  - env: JAXE_PRELOAD_THREADS
-  - env: JAXE_PREPARE_AHEAD
-  - env: JAXE_PROBE_OPT
-  - env: JAXE_RDNA4
-  - env: JAXE_RECENT_PIPELINES
-  - env: JAXE_RELAY_COPY_QUEUE
-  - env: JAXE_RETAIN_GEOMETRY
-  - env: JAXE_ROAD_GRADIENTS
-  - env: JAXE_RT_EXACT_PACKED_REUSE
-  - env: JAXE_RT_FAST_TRACE
-  - env: JAXE_RT_PACKED_INDICES
-  - env: JAXE_RX6000_GATHER_OPT
-  - env: JAXE_RX6000_GLASS_OPT
-  - env: JAXE_RX6000_LIVE_LANES
-  - env: JAXE_RX6000_QUAD_EDGES
-  - env: JAXE_RX6000_RENDER_AUTO
-  - env: JAXE_RX6000_TUNING
-  - env: JAXE_RX6000_UPLOAD_RANGES
-  - env: JAXE_SEND_AS_PREPARED
-  - env: JAXE_SMART_TRIM
-  - env: JAXE_SMEM_VEC
-  - env: JAXE_SPARSE_UNMAP_BATCH
-  - env: JAXE_STAGED_UPLOAD_BATCH
-  - env: JAXE_SUBMIT_AHEAD
-  - env: JAXE_SUBRENDER_WORKERS
-  - env: JAXE_TRANSFER_LANES
-  - env: JAXE_TRANSLATE_DEMAND
-  - env: JAXE_UPSCALER_BIAS
-  - env: JAXE_VIEW_RESIDENCY
-  - env: JAXE_VRR_HZ
-  - env: JAXE_WORLD_LIGHTING
   - flicker engine: newest
+  - lens effects: True
   - lighting available: True
   - release: 2026.12.24.1
 support/0/Custom Extra=; SupportPack=Custom; PackStorage=Off; PackTextures=Off; PackRam=On; PackApu=On; PackDsp=Off (beside the PC) on 148
@@ -8093,70 +7191,20 @@ support/3/Auto [Bench { custom: false }] Extra=JAXE_DSTORAGE_WORKERS=2;JAXE_DSTO
   + env: JAXE_PERF_LOG=1
   + summary: RX 6000  |  Series X, 1440p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, BENCHMARK RUN
 support/6/Auto [install 2] Extra=JAXE_DSTORAGE_WORKERS=3;JAXE_APU_WORKERS=1;JAXE_MIP_READ_POOL=0; SupportPack=Auto; PackStorage=Off; PackTextures=Off; PackRam=On; PackApu=On; PackDsp=Off (beside the PC) on 150
-  + cpu policy: standard
-  + engine: @/2/jaxe/bin/jaxe-rx6000.exe
+  + engine: @/2/jaxe/bin/jaxe.exe
   + env: JAXE_APU_WORKERS=1
   + env: JAXE_DSTORAGE_WORKERS=3
   + env: JAXE_MIP_READ_POOL=0
   + env: JAXE_RELEASE=
   + env: JAXE_SHADER_REPLACE=@/2/jaxe/bin/shader-replace-rx6000
+  + env: JAXE_SUPPORT_PACK=storage
+  + flicker engine: newest-rx6000
+  + lens effects: False
   + lighting available: False
-  + summary: RX 6000  |  Series X, 1440p, FSR Quality, 60 fps, smooth compiles, Anti-Lag 2
-  - cpu policy: Ryzen on
+  + summary: RX 6000  |  Series X, 1440p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (storage)
   - engine: @/0/jaxe/bin/jaxe.exe
-  - env: JAXE_ALIAS_SHARE
-  - env: JAXE_ASYNC_COMPUTE
-  - env: JAXE_ASYNC_RESIDENT
-  - env: JAXE_BATCH_SIGNALS
-  - env: JAXE_BC7_DISK
-  - env: JAXE_COMPACT_HEAPS
-  - env: JAXE_COPY_ON_GRAPHICS
-  - env: JAXE_COPY_SHARED_BUDGET
-  - env: JAXE_CPU_BALANCED
-  - env: JAXE_DYNAMIC_ASYNC
-  - env: JAXE_FAST_COMPUTE_SHADERS
-  - env: JAXE_FAST_SIM
-  - env: JAXE_FED_HEAP_HIGH
-  - env: JAXE_FOG_DEFAULT
-  - env: JAXE_FOLD_SENDS
-  - env: JAXE_GROUP_BARRIER_LISTS
-  - env: JAXE_MESH_WAVE32
-  - env: JAXE_MIP_SAMPLE_SHADER
-  - env: JAXE_MIP_TILES
-  - env: JAXE_NATIVE_RENDER
-  - env: JAXE_OBJECT_DIRECT
-  - env: JAXE_PRELOAD_THREADS
-  - env: JAXE_PREPARE_AHEAD
-  - env: JAXE_PROBE_OPT
-  - env: JAXE_RDNA4
-  - env: JAXE_RECENT_PIPELINES
-  - env: JAXE_RELAY_COPY_QUEUE
-  - env: JAXE_RETAIN_GEOMETRY
-  - env: JAXE_ROAD_GRADIENTS
-  - env: JAXE_RT_EXACT_PACKED_REUSE
-  - env: JAXE_RT_FAST_TRACE
-  - env: JAXE_RT_PACKED_INDICES
-  - env: JAXE_RX6000_GATHER_OPT
-  - env: JAXE_RX6000_GLASS_OPT
-  - env: JAXE_RX6000_LIVE_LANES
-  - env: JAXE_RX6000_QUAD_EDGES
-  - env: JAXE_RX6000_RENDER_AUTO
-  - env: JAXE_RX6000_TUNING
-  - env: JAXE_RX6000_UPLOAD_RANGES
-  - env: JAXE_SEND_AS_PREPARED
-  - env: JAXE_SMART_TRIM
-  - env: JAXE_SMEM_VEC
-  - env: JAXE_SPARSE_UNMAP_BATCH
-  - env: JAXE_STAGED_UPLOAD_BATCH
-  - env: JAXE_SUBMIT_AHEAD
-  - env: JAXE_SUBRENDER_WORKERS
-  - env: JAXE_TRANSFER_LANES
-  - env: JAXE_TRANSLATE_DEMAND
-  - env: JAXE_UPSCALER_BIAS
-  - env: JAXE_VIEW_RESIDENCY
-  - env: JAXE_VRR_HZ
-  - env: JAXE_WORLD_LIGHTING
   - flicker engine: newest
+  - lens effects: True
   - lighting available: True
   - release: 2026.12.24.1
 support/1/Off [Options { irradiance_limit: true, rx6700_test: false, mesh_guard_test: false, mesh_lane_test: false, default_theme: false, plain_window: false, no_gui: false }] Extra=JAXE_DSTORAGE_WORKERS=2; SupportPack=Off; PackStorage=Off; PackTextures=Off; PackRam=On; PackApu=Off; PackDsp=Off on 151
@@ -8267,69 +7315,22 @@ support/1/Custom Extra=JAXE_DSTORAGE_WORKERS=2; SupportPack=Custom; PackStorage=
   - env: JAXE_CPU_BALANCED
   - env: JAXE_DSTORAGE_AUTO_WORKERS
 support/3/Auto [install 2] Extra=JAXE_DSTORAGE_WORKERS=2;JAXE_DSTORAGE_PRIORITY=normal; SupportPack=Auto; PackStorage=Off; PackTextures=Off; PackRam=Off; PackApu=On; PackDsp=On (beside the PC) on 153
-  + cpu policy: standard
-  + engine: @/2/jaxe/bin/jaxe-rx6000.exe
+  + cpu policy: Intel hybrid overridden
+  + engine: @/2/jaxe/bin/jaxe.exe
   + env: JAXE_DSTORAGE_PRIORITY=normal
   + env: JAXE_DSTORAGE_WORKERS=2
   + env: JAXE_RELEASE=
   + env: JAXE_SHADER_REPLACE=@/2/jaxe/bin/shader-replace-rx6000
+  + flicker engine: newest-rx6000
+  + lens effects: False
   + lighting available: False
-  + summary: RX 6000  |  Series X, 1440p, FSR Quality, 60 fps, smooth compiles, Anti-Lag 2
+  + summary: RX 6000  |  Series X, 1440p, FSR Quality, 60 fps, CPU balancing Intel hybrid overridden, smooth compiles, Anti-Lag 2
   - cpu policy: Intel hybrid on
   - engine: @/0/jaxe/bin/jaxe.exe
-  - env: JAXE_ALIAS_SHARE
-  - env: JAXE_ASYNC_COMPUTE
-  - env: JAXE_ASYNC_RESIDENT
-  - env: JAXE_BATCH_SIGNALS
-  - env: JAXE_BC7_DISK
-  - env: JAXE_COMPACT_HEAPS
-  - env: JAXE_COPY_ON_GRAPHICS
-  - env: JAXE_COPY_SHARED_BUDGET
   - env: JAXE_CPU_BALANCED
   - env: JAXE_DSTORAGE_AUTO_WORKERS
-  - env: JAXE_DYNAMIC_ASYNC
-  - env: JAXE_FAST_COMPUTE_SHADERS
-  - env: JAXE_FAST_SIM
-  - env: JAXE_FED_HEAP_HIGH
-  - env: JAXE_FOG_DEFAULT
-  - env: JAXE_FOLD_SENDS
-  - env: JAXE_GROUP_BARRIER_LISTS
-  - env: JAXE_MESH_WAVE32
-  - env: JAXE_MIP_SAMPLE_SHADER
-  - env: JAXE_MIP_TILES
-  - env: JAXE_NATIVE_RENDER
-  - env: JAXE_OBJECT_DIRECT
-  - env: JAXE_PREPARE_AHEAD
-  - env: JAXE_PROBE_OPT
-  - env: JAXE_RDNA4
-  - env: JAXE_RECENT_PIPELINES
-  - env: JAXE_RELAY_COPY_QUEUE
-  - env: JAXE_RETAIN_GEOMETRY
-  - env: JAXE_ROAD_GRADIENTS
-  - env: JAXE_RT_EXACT_PACKED_REUSE
-  - env: JAXE_RT_FAST_TRACE
-  - env: JAXE_RT_PACKED_INDICES
-  - env: JAXE_RX6000_GATHER_OPT
-  - env: JAXE_RX6000_GLASS_OPT
-  - env: JAXE_RX6000_LIVE_LANES
-  - env: JAXE_RX6000_QUAD_EDGES
-  - env: JAXE_RX6000_RENDER_AUTO
-  - env: JAXE_RX6000_TUNING
-  - env: JAXE_RX6000_UPLOAD_RANGES
-  - env: JAXE_SEND_AS_PREPARED
-  - env: JAXE_SMART_TRIM
-  - env: JAXE_SMEM_VEC
-  - env: JAXE_SPARSE_UNMAP_BATCH
-  - env: JAXE_STAGED_UPLOAD_BATCH
-  - env: JAXE_SUBMIT_AHEAD
-  - env: JAXE_SUBRENDER_WORKERS
-  - env: JAXE_TRANSFER_LANES
-  - env: JAXE_TRANSLATE_DEMAND
-  - env: JAXE_UPSCALER_BIAS
-  - env: JAXE_VIEW_RESIDENCY
-  - env: JAXE_VRR_HZ
-  - env: JAXE_WORLD_LIGHTING
   - flicker engine: newest
+  - lens effects: True
   - lighting available: True
   - release: 2026.12.24.1
 support/8/Off Extra=JAXE_COMPACT_HEAPS=0;DSP_THREAD=1; SupportPack=Off; PackStorage=On; PackTextures=On; PackRam=On; PackApu=Off; PackDsp=Off on 153
@@ -8381,68 +7382,15 @@ support/6/Off Extra=JAXE_DSTORAGE_WORKERS=3;JAXE_APU_WORKERS=1;JAXE_MIP_READ_POO
 support/9/Off Extra=JAXE_TEX_BLOCK_MB=8; SupportPack=Off; PackStorage=Off; PackTextures=Off; PackRam=Off; PackApu=On; PackDsp=On on 155
   + env: JAXE_TEX_BLOCK_MB=8
 support/0/Auto [install 2] Extra=; SupportPack=Auto; PackStorage=Off; PackTextures=Off; PackRam=On; PackApu=Off; PackDsp=Off (beside the PC) on 156
-  + cpu policy: standard
-  + engine: @/2/jaxe/bin/jaxe-rx6000.exe
-  + env: JAXE_DSTORAGE_WORKERS=8
+  + engine: @/2/jaxe/bin/jaxe.exe
   + env: JAXE_RELEASE=
   + env: JAXE_SHADER_REPLACE=@/2/jaxe/bin/shader-replace-rx6000
+  + flicker engine: newest-rx6000
+  + lens effects: False
   + lighting available: False
-  + summary: RX 6000  |  Series X, 1440p, FSR Quality, 60 fps, smooth compiles, Anti-Lag 2
-  - cpu policy: Intel hybrid on
   - engine: @/0/jaxe/bin/jaxe.exe
-  - env: JAXE_ALIAS_SHARE
-  - env: JAXE_ASYNC_COMPUTE
-  - env: JAXE_ASYNC_RESIDENT
-  - env: JAXE_BATCH_SIGNALS
-  - env: JAXE_BC7_DISK
-  - env: JAXE_COMPACT_HEAPS
-  - env: JAXE_COPY_ON_GRAPHICS
-  - env: JAXE_COPY_SHARED_BUDGET
-  - env: JAXE_CPU_BALANCED
-  - env: JAXE_DSTORAGE_AUTO_WORKERS
-  - env: JAXE_DYNAMIC_ASYNC
-  - env: JAXE_FAST_COMPUTE_SHADERS
-  - env: JAXE_FAST_SIM
-  - env: JAXE_FED_HEAP_HIGH
-  - env: JAXE_FOG_DEFAULT
-  - env: JAXE_FOLD_SENDS
-  - env: JAXE_GROUP_BARRIER_LISTS
-  - env: JAXE_MESH_WAVE32
-  - env: JAXE_MIP_SAMPLE_SHADER
-  - env: JAXE_MIP_TILES
-  - env: JAXE_NATIVE_RENDER
-  - env: JAXE_OBJECT_DIRECT
-  - env: JAXE_PREPARE_AHEAD
-  - env: JAXE_PROBE_OPT
-  - env: JAXE_RDNA4
-  - env: JAXE_RECENT_PIPELINES
-  - env: JAXE_RELAY_COPY_QUEUE
-  - env: JAXE_RETAIN_GEOMETRY
-  - env: JAXE_ROAD_GRADIENTS
-  - env: JAXE_RT_EXACT_PACKED_REUSE
-  - env: JAXE_RT_FAST_TRACE
-  - env: JAXE_RT_PACKED_INDICES
-  - env: JAXE_RX6000_GATHER_OPT
-  - env: JAXE_RX6000_GLASS_OPT
-  - env: JAXE_RX6000_LIVE_LANES
-  - env: JAXE_RX6000_QUAD_EDGES
-  - env: JAXE_RX6000_RENDER_AUTO
-  - env: JAXE_RX6000_TUNING
-  - env: JAXE_RX6000_UPLOAD_RANGES
-  - env: JAXE_SEND_AS_PREPARED
-  - env: JAXE_SMART_TRIM
-  - env: JAXE_SMEM_VEC
-  - env: JAXE_SPARSE_UNMAP_BATCH
-  - env: JAXE_STAGED_UPLOAD_BATCH
-  - env: JAXE_SUBMIT_AHEAD
-  - env: JAXE_SUBRENDER_WORKERS
-  - env: JAXE_TRANSFER_LANES
-  - env: JAXE_TRANSLATE_DEMAND
-  - env: JAXE_UPSCALER_BIAS
-  - env: JAXE_VIEW_RESIDENCY
-  - env: JAXE_VRR_HZ
-  - env: JAXE_WORLD_LIGHTING
   - flicker engine: newest
+  - lens effects: True
   - lighting available: True
   - release: 2026.12.24.1
 support/1/Custom Extra=JAXE_DSTORAGE_WORKERS=2; SupportPack=Custom; PackStorage=On; PackTextures=On; PackRam=On; PackApu=Off; PackDsp=Off (beside the PC) on 156
@@ -8486,71 +7434,16 @@ support/5/Off Extra=JAXE_DSTORAGE_WORKERS=2;JAXE_STREAM_GUARD=0;JAXE_STREAM_COOP
   + env: JAXE_STREAM_COOPERATE=off
   + env: JAXE_STREAM_GUARD=0
 support/10/Custom [install 2] Extra=JAXE_TEST_VRAM_GB=6; SupportPack=Custom; PackStorage=On; PackTextures=On; PackRam=On; PackApu=Off; PackDsp=On (beside the PC) on 159
-  + cpu policy: standard
-  + engine: @/2/jaxe/bin/jaxe-rx6000.exe
-  + env: JAXE_DSTORAGE_WORKERS=8
+  + engine: @/2/jaxe/bin/jaxe.exe
   + env: JAXE_RELEASE=
   + env: JAXE_SHADER_REPLACE=@/2/jaxe/bin/shader-replace-rx6000
   + env: JAXE_TEST_VRAM_GB=6
-  + env: JAXE_TITLE_PRIO_CLAMP=1
+  + flicker engine: newest-rx6000
+  + lens effects: False
   + lighting available: False
-  + summary: RX 6000  |  Series X, 1440p, FSR Quality, 60 fps, smooth compiles, Anti-Lag 2
-  - cpu policy: Ryzen on
   - engine: @/0/jaxe/bin/jaxe.exe
-  - env: JAXE_ALIAS_SHARE
-  - env: JAXE_APU_WORKERS
-  - env: JAXE_ASYNC_COMPUTE
-  - env: JAXE_ASYNC_RESIDENT
-  - env: JAXE_BATCH_SIGNALS
-  - env: JAXE_BC7_DISK
-  - env: JAXE_COMPACT_HEAPS
-  - env: JAXE_COPY_ON_GRAPHICS
-  - env: JAXE_COPY_SHARED_BUDGET
-  - env: JAXE_CPU_BALANCED
-  - env: JAXE_DYNAMIC_ASYNC
-  - env: JAXE_FAST_COMPUTE_SHADERS
-  - env: JAXE_FAST_SIM
-  - env: JAXE_FED_HEAP_HIGH
-  - env: JAXE_FOG_DEFAULT
-  - env: JAXE_FOLD_SENDS
-  - env: JAXE_GROUP_BARRIER_LISTS
-  - env: JAXE_MESH_WAVE32
-  - env: JAXE_MIP_SAMPLE_SHADER
-  - env: JAXE_MIP_TILES
-  - env: JAXE_NATIVE_RENDER
-  - env: JAXE_OBJECT_DIRECT
-  - env: JAXE_PRELOAD_THREADS
-  - env: JAXE_PREPARE_AHEAD
-  - env: JAXE_PROBE_OPT
-  - env: JAXE_RDNA4
-  - env: JAXE_RECENT_PIPELINES
-  - env: JAXE_RELAY_COPY_QUEUE
-  - env: JAXE_RETAIN_GEOMETRY
-  - env: JAXE_ROAD_GRADIENTS
-  - env: JAXE_RT_EXACT_PACKED_REUSE
-  - env: JAXE_RT_FAST_TRACE
-  - env: JAXE_RT_PACKED_INDICES
-  - env: JAXE_RX6000_GATHER_OPT
-  - env: JAXE_RX6000_GLASS_OPT
-  - env: JAXE_RX6000_LIVE_LANES
-  - env: JAXE_RX6000_QUAD_EDGES
-  - env: JAXE_RX6000_RENDER_AUTO
-  - env: JAXE_RX6000_TUNING
-  - env: JAXE_RX6000_UPLOAD_RANGES
-  - env: JAXE_SEND_AS_PREPARED
-  - env: JAXE_SMART_TRIM
-  - env: JAXE_SMEM_VEC
-  - env: JAXE_SPARSE_UNMAP_BATCH
-  - env: JAXE_STAGED_UPLOAD_BATCH
-  - env: JAXE_SUBMIT_AHEAD
-  - env: JAXE_SUBRENDER_WORKERS
-  - env: JAXE_TRANSFER_LANES
-  - env: JAXE_TRANSLATE_DEMAND
-  - env: JAXE_UPSCALER_BIAS
-  - env: JAXE_VIEW_RESIDENCY
-  - env: JAXE_VRR_HZ
-  - env: JAXE_WORLD_LIGHTING
   - flicker engine: newest
+  - lens effects: True
   - lighting available: True
   - release: 2026.12.24.1
 support/1/Off Extra=JAXE_DSTORAGE_WORKERS=2; SupportPack=Off; PackStorage=On; PackTextures=On; PackRam=Off; PackApu=Off; PackDsp=Off on 160
@@ -8618,65 +7511,17 @@ support/2/Off Extra=JAXE_DSTORAGE_WORKERS= 2 ;JAXE_DSTORAGE_PRIORITY=auto; Suppo
   + env: JAXE_DSTORAGE_WORKERS=2
   - env: JAXE_DSTORAGE_AUTO_WORKERS
 support/7/Custom [install 2] Extra=JAXE_MEMORY_AUTO=0;JAXE_DSP_WORKERS=1; SupportPack=Custom; PackStorage=On; PackTextures=On; PackRam=Off; PackApu=Off; PackDsp=Off (beside the PC) on 162
-  + engine: @/2/jaxe/bin/jaxe-rx6000.exe
+  + engine: @/2/jaxe/bin/jaxe.exe
   + env: JAXE_DSP_WORKERS=1
   + env: JAXE_MEMORY_AUTO=0
   + env: JAXE_RELEASE=
   + env: JAXE_SHADER_REPLACE=@/2/jaxe/bin/shader-replace-rx6000
+  + flicker engine: newest-rx6000
+  + lens effects: False
   + lighting available: False
   - engine: @/0/jaxe/bin/jaxe.exe
-  - env: JAXE_ALIAS_SHARE
-  - env: JAXE_ASYNC_COMPUTE
-  - env: JAXE_ASYNC_RESIDENT
-  - env: JAXE_BATCH_SIGNALS
-  - env: JAXE_BC7_DISK
-  - env: JAXE_COMPACT_HEAPS
-  - env: JAXE_COPY_ON_GRAPHICS
-  - env: JAXE_COPY_SHARED_BUDGET
-  - env: JAXE_DSTORAGE_AUTO_WORKERS
-  - env: JAXE_DYNAMIC_ASYNC
-  - env: JAXE_FAST_COMPUTE_SHADERS
-  - env: JAXE_FAST_SIM
-  - env: JAXE_FED_HEAP_HIGH
-  - env: JAXE_FOG_DEFAULT
-  - env: JAXE_FOLD_SENDS
-  - env: JAXE_GROUP_BARRIER_LISTS
-  - env: JAXE_MESH_WAVE32
-  - env: JAXE_MIP_SAMPLE_SHADER
-  - env: JAXE_MIP_TILES
-  - env: JAXE_NATIVE_RENDER
-  - env: JAXE_OBJECT_DIRECT
-  - env: JAXE_PREPARE_AHEAD
-  - env: JAXE_PROBE_OPT
-  - env: JAXE_RDNA4
-  - env: JAXE_RECENT_PIPELINES
-  - env: JAXE_RELAY_COPY_QUEUE
-  - env: JAXE_RETAIN_GEOMETRY
-  - env: JAXE_ROAD_GRADIENTS
-  - env: JAXE_RT_EXACT_PACKED_REUSE
-  - env: JAXE_RT_FAST_TRACE
-  - env: JAXE_RT_PACKED_INDICES
-  - env: JAXE_RX6000_GATHER_OPT
-  - env: JAXE_RX6000_GLASS_OPT
-  - env: JAXE_RX6000_LIVE_LANES
-  - env: JAXE_RX6000_QUAD_EDGES
-  - env: JAXE_RX6000_RENDER_AUTO
-  - env: JAXE_RX6000_TUNING
-  - env: JAXE_RX6000_UPLOAD_RANGES
-  - env: JAXE_SEND_AS_PREPARED
-  - env: JAXE_SMART_TRIM
-  - env: JAXE_SMEM_VEC
-  - env: JAXE_SPARSE_UNMAP_BATCH
-  - env: JAXE_STAGED_UPLOAD_BATCH
-  - env: JAXE_SUBMIT_AHEAD
-  - env: JAXE_SUBRENDER_WORKERS
-  - env: JAXE_TRANSFER_LANES
-  - env: JAXE_TRANSLATE_DEMAND
-  - env: JAXE_UPSCALER_BIAS
-  - env: JAXE_VIEW_RESIDENCY
-  - env: JAXE_VRR_HZ
-  - env: JAXE_WORLD_LIGHTING
   - flicker engine: newest
+  - lens effects: True
   - lighting available: True
   - release: 2026.12.24.1
 support/8/Off [Bench { custom: false }] Extra=JAXE_COMPACT_HEAPS=0;DSP_THREAD=1; SupportPack=Off; PackStorage=Off; PackTextures=On; PackRam=On; PackApu=Off; PackDsp=Off (beside the PC) on 162
@@ -8783,65 +7628,18 @@ support/8/Custom Extra=JAXE_COMPACT_HEAPS=0;DSP_THREAD=1; SupportPack=Custom; Pa
 support/10/Auto Extra=JAXE_TEST_VRAM_GB=6; SupportPack=Auto; PackStorage=Off; PackTextures=On; PackRam=Off; PackApu=On; PackDsp=On on 164
   + env: JAXE_TEST_VRAM_GB=6
 support/4/Custom [install 2] Extra=JAXE_DSTORAGE_WORKERS=2;JAXE_STREAM_GUARD=0; SupportPack=Custom; PackStorage=On; PackTextures=On; PackRam=On; PackApu=On; PackDsp=Off (beside the PC) on 165
-  + engine: @/2/jaxe/bin/jaxe-rx6000.exe
+  + engine: @/2/jaxe/bin/jaxe.exe
   + env: JAXE_DSTORAGE_WORKERS=2
   + env: JAXE_RELEASE=
   + env: JAXE_SHADER_REPLACE=@/2/jaxe/bin/shader-replace-rx6000
   + env: JAXE_STREAM_GUARD=0
+  + flicker engine: newest-rx6000
+  + lens effects: False
   + lighting available: False
   - engine: @/0/jaxe/bin/jaxe.exe
-  - env: JAXE_ALIAS_SHARE
-  - env: JAXE_ASYNC_COMPUTE
-  - env: JAXE_ASYNC_RESIDENT
-  - env: JAXE_BATCH_SIGNALS
-  - env: JAXE_BC7_DISK
-  - env: JAXE_COMPACT_HEAPS
-  - env: JAXE_COPY_ON_GRAPHICS
-  - env: JAXE_COPY_SHARED_BUDGET
   - env: JAXE_DSTORAGE_AUTO_WORKERS
-  - env: JAXE_DYNAMIC_ASYNC
-  - env: JAXE_FAST_COMPUTE_SHADERS
-  - env: JAXE_FAST_SIM
-  - env: JAXE_FED_HEAP_HIGH
-  - env: JAXE_FOG_DEFAULT
-  - env: JAXE_FOLD_SENDS
-  - env: JAXE_GROUP_BARRIER_LISTS
-  - env: JAXE_MESH_WAVE32
-  - env: JAXE_MIP_SAMPLE_SHADER
-  - env: JAXE_MIP_TILES
-  - env: JAXE_NATIVE_RENDER
-  - env: JAXE_OBJECT_DIRECT
-  - env: JAXE_PREPARE_AHEAD
-  - env: JAXE_PROBE_OPT
-  - env: JAXE_RDNA4
-  - env: JAXE_RECENT_PIPELINES
-  - env: JAXE_RELAY_COPY_QUEUE
-  - env: JAXE_RETAIN_GEOMETRY
-  - env: JAXE_ROAD_GRADIENTS
-  - env: JAXE_RT_EXACT_PACKED_REUSE
-  - env: JAXE_RT_FAST_TRACE
-  - env: JAXE_RT_PACKED_INDICES
-  - env: JAXE_RX6000_GATHER_OPT
-  - env: JAXE_RX6000_GLASS_OPT
-  - env: JAXE_RX6000_LIVE_LANES
-  - env: JAXE_RX6000_QUAD_EDGES
-  - env: JAXE_RX6000_RENDER_AUTO
-  - env: JAXE_RX6000_TUNING
-  - env: JAXE_RX6000_UPLOAD_RANGES
-  - env: JAXE_SEND_AS_PREPARED
-  - env: JAXE_SMART_TRIM
-  - env: JAXE_SMEM_VEC
-  - env: JAXE_SPARSE_UNMAP_BATCH
-  - env: JAXE_STAGED_UPLOAD_BATCH
-  - env: JAXE_SUBMIT_AHEAD
-  - env: JAXE_SUBRENDER_WORKERS
-  - env: JAXE_TRANSFER_LANES
-  - env: JAXE_TRANSLATE_DEMAND
-  - env: JAXE_UPSCALER_BIAS
-  - env: JAXE_VIEW_RESIDENCY
-  - env: JAXE_VRR_HZ
-  - env: JAXE_WORLD_LIGHTING
   - flicker engine: newest
+  - lens effects: True
   - lighting available: True
   - release: 2026.12.24.1
 support/5/Off [Bench { custom: false }] Extra=JAXE_DSTORAGE_WORKERS=2;JAXE_STREAM_GUARD=0;JAXE_STREAM_COOPERATE=off; SupportPack=Off; PackStorage=Off; PackTextures=On; PackRam=Off; PackApu=Off; PackDsp=On (beside the PC) on 165
@@ -8965,70 +7763,18 @@ support/7/Auto Extra=JAXE_MEMORY_AUTO=0;JAXE_DSP_WORKERS=1; SupportPack=Auto; Pa
   + env: JAXE_DSP_WORKERS=1
   + env: JAXE_MEMORY_AUTO=0
 support/1/Custom [install 2] Extra=JAXE_DSTORAGE_WORKERS=2; SupportPack=Custom; PackStorage=On; PackTextures=On; PackRam=Off; PackApu=On; PackDsp=On (beside the PC) on 168
-  + cpu policy: standard
-  + engine: @/2/jaxe/bin/jaxe-rx6000.exe
+  + engine: @/2/jaxe/bin/jaxe.exe
   + env: JAXE_DSTORAGE_WORKERS=2
   + env: JAXE_RELEASE=
   + env: JAXE_SHADER_REPLACE=@/2/jaxe/bin/shader-replace-rx6000
+  + env: JAXE_SUPPORT_PACK=storage,dsp
+  + flicker engine: newest-rx6000
+  + lens effects: False
   + lighting available: False
-  + summary: RX 6000  |  Series X, 1440p, FSR Quality, 60 fps, smooth compiles, Anti-Lag 2
-  - cpu policy: Ryzen on
+  + summary: RX 6000  |  Series X, 1440p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (storage, dsp)
   - engine: @/0/jaxe/bin/jaxe.exe
-  - env: JAXE_ALIAS_SHARE
-  - env: JAXE_APU_WORKERS
-  - env: JAXE_ASYNC_COMPUTE
-  - env: JAXE_ASYNC_RESIDENT
-  - env: JAXE_BATCH_SIGNALS
-  - env: JAXE_BC7_DISK
-  - env: JAXE_COMPACT_HEAPS
-  - env: JAXE_COPY_ON_GRAPHICS
-  - env: JAXE_COPY_SHARED_BUDGET
-  - env: JAXE_CPU_BALANCED
-  - env: JAXE_DYNAMIC_ASYNC
-  - env: JAXE_FAST_COMPUTE_SHADERS
-  - env: JAXE_FAST_SIM
-  - env: JAXE_FED_HEAP_HIGH
-  - env: JAXE_FOG_DEFAULT
-  - env: JAXE_FOLD_SENDS
-  - env: JAXE_GROUP_BARRIER_LISTS
-  - env: JAXE_MESH_WAVE32
-  - env: JAXE_MIP_SAMPLE_SHADER
-  - env: JAXE_MIP_TILES
-  - env: JAXE_NATIVE_RENDER
-  - env: JAXE_OBJECT_DIRECT
-  - env: JAXE_PRELOAD_THREADS
-  - env: JAXE_PREPARE_AHEAD
-  - env: JAXE_PROBE_OPT
-  - env: JAXE_RDNA4
-  - env: JAXE_RECENT_PIPELINES
-  - env: JAXE_RELAY_COPY_QUEUE
-  - env: JAXE_RETAIN_GEOMETRY
-  - env: JAXE_ROAD_GRADIENTS
-  - env: JAXE_RT_EXACT_PACKED_REUSE
-  - env: JAXE_RT_FAST_TRACE
-  - env: JAXE_RT_PACKED_INDICES
-  - env: JAXE_RX6000_GATHER_OPT
-  - env: JAXE_RX6000_GLASS_OPT
-  - env: JAXE_RX6000_LIVE_LANES
-  - env: JAXE_RX6000_QUAD_EDGES
-  - env: JAXE_RX6000_RENDER_AUTO
-  - env: JAXE_RX6000_TUNING
-  - env: JAXE_RX6000_UPLOAD_RANGES
-  - env: JAXE_SEND_AS_PREPARED
-  - env: JAXE_SMART_TRIM
-  - env: JAXE_SMEM_VEC
-  - env: JAXE_SPARSE_UNMAP_BATCH
-  - env: JAXE_STAGED_UPLOAD_BATCH
-  - env: JAXE_SUBMIT_AHEAD
-  - env: JAXE_SUBRENDER_WORKERS
-  - env: JAXE_SUPPORT_PACK
-  - env: JAXE_TRANSFER_LANES
-  - env: JAXE_TRANSLATE_DEMAND
-  - env: JAXE_UPSCALER_BIAS
-  - env: JAXE_VIEW_RESIDENCY
-  - env: JAXE_VRR_HZ
-  - env: JAXE_WORLD_LIGHTING
   - flicker engine: newest
+  - lens effects: True
   - lighting available: True
   - release: 2026.12.24.1
 support/2/Off [Bench { custom: false }] Extra=JAXE_DSTORAGE_WORKERS= 2 ;JAXE_DSTORAGE_PRIORITY=auto; SupportPack=Off; PackStorage=Off; PackTextures=On; PackRam=On; PackApu=On; PackDsp=On (beside the PC) on 168
@@ -9248,62 +7994,17 @@ support/7/Custom Extra=JAXE_MEMORY_AUTO=0;JAXE_DSP_WORKERS=1; SupportPack=Custom
   + env: JAXE_DSP_WORKERS=1
   + env: JAXE_MEMORY_AUTO=0
 support/8/Off [install 2] Extra=JAXE_COMPACT_HEAPS=0;DSP_THREAD=1; SupportPack=Off; PackStorage=Off; PackTextures=On; PackRam=Off; PackApu=On; PackDsp=On (beside the PC) on 174
-  + engine: @/2/jaxe/bin/jaxe-rx6000.exe
+  + engine: @/2/jaxe/bin/jaxe.exe
   + env: JAXE_COMPACT_HEAPS=0
   + env: JAXE_DSP_THREAD=1
   + env: JAXE_RELEASE=
   + env: JAXE_SHADER_REPLACE=@/2/jaxe/bin/shader-replace-rx6000
+  + flicker engine: newest-rx6000
+  + lens effects: False
   + lighting available: False
   - engine: @/0/jaxe/bin/jaxe.exe
-  - env: JAXE_ALIAS_SHARE
-  - env: JAXE_ASYNC_COMPUTE
-  - env: JAXE_ASYNC_RESIDENT
-  - env: JAXE_BATCH_SIGNALS
-  - env: JAXE_BC7_DISK
-  - env: JAXE_COPY_ON_GRAPHICS
-  - env: JAXE_COPY_SHARED_BUDGET
-  - env: JAXE_DYNAMIC_ASYNC
-  - env: JAXE_FAST_COMPUTE_SHADERS
-  - env: JAXE_FAST_SIM
-  - env: JAXE_FED_HEAP_HIGH
-  - env: JAXE_FOG_DEFAULT
-  - env: JAXE_FOLD_SENDS
-  - env: JAXE_GROUP_BARRIER_LISTS
-  - env: JAXE_MESH_WAVE32
-  - env: JAXE_MIP_SAMPLE_SHADER
-  - env: JAXE_MIP_TILES
-  - env: JAXE_NATIVE_RENDER
-  - env: JAXE_OBJECT_DIRECT
-  - env: JAXE_PREPARE_AHEAD
-  - env: JAXE_PROBE_OPT
-  - env: JAXE_RDNA4
-  - env: JAXE_RECENT_PIPELINES
-  - env: JAXE_RELAY_COPY_QUEUE
-  - env: JAXE_RETAIN_GEOMETRY
-  - env: JAXE_ROAD_GRADIENTS
-  - env: JAXE_RT_EXACT_PACKED_REUSE
-  - env: JAXE_RT_FAST_TRACE
-  - env: JAXE_RT_PACKED_INDICES
-  - env: JAXE_RX6000_GATHER_OPT
-  - env: JAXE_RX6000_GLASS_OPT
-  - env: JAXE_RX6000_LIVE_LANES
-  - env: JAXE_RX6000_QUAD_EDGES
-  - env: JAXE_RX6000_RENDER_AUTO
-  - env: JAXE_RX6000_TUNING
-  - env: JAXE_RX6000_UPLOAD_RANGES
-  - env: JAXE_SEND_AS_PREPARED
-  - env: JAXE_SMART_TRIM
-  - env: JAXE_SMEM_VEC
-  - env: JAXE_SPARSE_UNMAP_BATCH
-  - env: JAXE_STAGED_UPLOAD_BATCH
-  - env: JAXE_SUBMIT_AHEAD
-  - env: JAXE_TRANSFER_LANES
-  - env: JAXE_TRANSLATE_DEMAND
-  - env: JAXE_UPSCALER_BIAS
-  - env: JAXE_VIEW_RESIDENCY
-  - env: JAXE_VRR_HZ
-  - env: JAXE_WORLD_LIGHTING
   - flicker engine: newest
+  - lens effects: True
   - lighting available: True
   - release: 2026.12.24.1
 support/6/Custom Extra=JAXE_DSTORAGE_WORKERS=3;JAXE_APU_WORKERS=1;JAXE_MIP_READ_POOL=0; SupportPack=Custom; PackStorage=On; PackTextures=On; PackRam=Off; PackApu=On; PackDsp=On on 175
@@ -9342,66 +8043,19 @@ support/4/Custom Extra=JAXE_DSTORAGE_WORKERS=2;JAXE_STREAM_GUARD=0; SupportPack=
   + env: JAXE_STREAM_GUARD=0
   - env: JAXE_DSTORAGE_AUTO_WORKERS
 support/5/Off [install 2] Extra=JAXE_DSTORAGE_WORKERS=2;JAXE_STREAM_GUARD=0;JAXE_STREAM_COOPERATE=off; SupportPack=Off; PackStorage=Off; PackTextures=On; PackRam=On; PackApu=Off; PackDsp=Off (beside the PC) on 177
-  + engine: @/2/jaxe/bin/jaxe-rx6000.exe
+  + engine: @/2/jaxe/bin/jaxe.exe
   + env: JAXE_DSTORAGE_WORKERS=2
   + env: JAXE_RELEASE=
   + env: JAXE_SHADER_REPLACE=@/2/jaxe/bin/shader-replace-rx6000
   + env: JAXE_STREAM_COOPERATE=off
   + env: JAXE_STREAM_GUARD=0
+  + flicker engine: newest-rx6000
+  + lens effects: False
   + lighting available: False
   - engine: @/0/jaxe/bin/jaxe.exe
-  - env: JAXE_ALIAS_SHARE
-  - env: JAXE_ASYNC_COMPUTE
-  - env: JAXE_ASYNC_RESIDENT
-  - env: JAXE_BATCH_SIGNALS
-  - env: JAXE_BC7_DISK
-  - env: JAXE_COMPACT_HEAPS
-  - env: JAXE_COPY_ON_GRAPHICS
-  - env: JAXE_COPY_SHARED_BUDGET
   - env: JAXE_DSTORAGE_AUTO_WORKERS
-  - env: JAXE_DYNAMIC_ASYNC
-  - env: JAXE_FAST_COMPUTE_SHADERS
-  - env: JAXE_FAST_SIM
-  - env: JAXE_FED_HEAP_HIGH
-  - env: JAXE_FOG_DEFAULT
-  - env: JAXE_FOLD_SENDS
-  - env: JAXE_GROUP_BARRIER_LISTS
-  - env: JAXE_MESH_WAVE32
-  - env: JAXE_MIP_SAMPLE_SHADER
-  - env: JAXE_MIP_TILES
-  - env: JAXE_NATIVE_RENDER
-  - env: JAXE_OBJECT_DIRECT
-  - env: JAXE_PREPARE_AHEAD
-  - env: JAXE_PROBE_OPT
-  - env: JAXE_RDNA4
-  - env: JAXE_RECENT_PIPELINES
-  - env: JAXE_RELAY_COPY_QUEUE
-  - env: JAXE_RETAIN_GEOMETRY
-  - env: JAXE_ROAD_GRADIENTS
-  - env: JAXE_RT_EXACT_PACKED_REUSE
-  - env: JAXE_RT_FAST_TRACE
-  - env: JAXE_RT_PACKED_INDICES
-  - env: JAXE_RX6000_GATHER_OPT
-  - env: JAXE_RX6000_GLASS_OPT
-  - env: JAXE_RX6000_LIVE_LANES
-  - env: JAXE_RX6000_QUAD_EDGES
-  - env: JAXE_RX6000_RENDER_AUTO
-  - env: JAXE_RX6000_TUNING
-  - env: JAXE_RX6000_UPLOAD_RANGES
-  - env: JAXE_SEND_AS_PREPARED
-  - env: JAXE_SMART_TRIM
-  - env: JAXE_SMEM_VEC
-  - env: JAXE_SPARSE_UNMAP_BATCH
-  - env: JAXE_STAGED_UPLOAD_BATCH
-  - env: JAXE_SUBMIT_AHEAD
-  - env: JAXE_SUBRENDER_WORKERS
-  - env: JAXE_TRANSFER_LANES
-  - env: JAXE_TRANSLATE_DEMAND
-  - env: JAXE_UPSCALER_BIAS
-  - env: JAXE_VIEW_RESIDENCY
-  - env: JAXE_VRR_HZ
-  - env: JAXE_WORLD_LIGHTING
   - flicker engine: newest
+  - lens effects: True
   - lighting available: True
   - release: 2026.12.24.1
 support/10/Custom [Bench { custom: false }] Extra=JAXE_TEST_VRAM_GB=6; SupportPack=Custom; PackStorage=On; PackTextures=Off; PackRam=On; PackApu=Off; PackDsp=On (beside the PC) on 177

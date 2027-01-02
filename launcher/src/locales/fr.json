@@ -327,7 +327,6 @@
   "portable.in": "Importer",
   "portable.out": "Exporter",
   "preview.play": "Lancer le jeu",
-  "probe.newest": "Nécessite le moteur actuel.",
   "probe.override": "JAXE_PROBE_OPT dans les options avancées contrôle ce réglage.",
   "ram.mixed": "RAM de tailles ou vitesses différentes",
   "ram.one": "Une barrette de RAM",

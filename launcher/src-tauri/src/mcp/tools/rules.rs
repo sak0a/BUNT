@@ -9,7 +9,7 @@ use std::borrow::Cow;
 use std::sync::Arc;
 
 use crate::ctx::Ctx;
-use crate::hardware::engine::{Selected, selected_by};
+use crate::hardware::engine::{Selected, selected};
 use crate::launch;
 use crate::neural::{GONE, gone};
 use crate::play;
@@ -17,8 +17,6 @@ use crate::schema::{Place, schema};
 use crate::settings::{NOEXCUSE, STAND_INS, Settings};
 use crate::text;
 use crate::text::Text;
-
-const RX6000: &str = "RX 6000 build";
 
 /// The keys and values to save.
 pub type Changes = Vec<(&'static str, String)>;
@@ -48,7 +46,7 @@ impl World {
     pub fn new(ctx: &Arc<Ctx>, settings: Settings) -> Self {
         let hardware = ctx.machine.for_rules(&settings);
         Self {
-            engine: selected_by(ctx, &settings),
+            engine: selected(ctx),
             support: launch::support_of(ctx, &hardware, &settings),
             legacy: play::is_legacy(&hardware, &settings),
             ctx: ctx.clone(),
@@ -119,21 +117,14 @@ impl World {
         self.support.iter().any(|used| same(used, part))
     }
 
-    /// Ultra reflections go with High global illumination, except in the older engine.
+    /// Ultra reflections go with High global illumination.
     fn locks_illumination(&self) -> bool {
-        self.is("D_reflection_quality", "ultra") && !self.engine.old
+        self.is("D_reflection_quality", "ultra")
     }
 
     /// `Get-LensEffectsIssue`: why the engine cannot do the lens effects.
     fn lens_issue(&self) -> Option<Text> {
-        if self.is("Engine", RX6000) {
-            return Some(text!("hardware.lensNewest"));
-        }
-        match (self.engine.lens, self.engine.old) {
-            (true, _) => None,
-            (false, true) => Some(text!("hardware.lensNewest")),
-            (false, false) => Some(text!("hardware.lensUpdate")),
-        }
+        (!self.engine.lens).then(|| text!("hardware.lensUpdate"))
     }
 
     /// Whether the row does something, and why it does not.
@@ -154,7 +145,7 @@ impl World {
             },
             "NoExcuseMode" => (!self.is("Upscaler", NOEXCUSE))
                 .then(|| format!("Only counts with Upscaler set to {NOEXCUSE}.")),
-            "D_lens_flare_intensity" => (self.is("Engine", RX6000) || !self.engine.flare)
+            "D_lens_flare_intensity" => (!self.engine.flare)
                 .then(|| "The engine these settings start does not know this setting.".to_owned()),
             "LegacyGpu" => {
                 (!self.legacy).then(|| "This PC has no graphics card that this is for.".to_owned())
@@ -177,7 +168,6 @@ impl World {
 
     fn no_effect(&self, key: &str) -> Option<String> {
         match key {
-            "ShaderOptimizer" if self.engine.old => Some(text!("probe.newest").english()),
             "ShaderOptimizer" if self.has_switch("JAXE_PROBE_OPT") => {
                 Some(text!("probe.override").english())
             }

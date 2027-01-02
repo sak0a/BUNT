@@ -99,11 +99,6 @@ const PAUSE: Duration = Duration::from_secs(2);
 /// Test runs only: `D_x=v;D_y=w` measures single settings against the preset.
 const OWN_SETTINGS: &str = "JAXE_BENCH_SET";
 
-/// Whether `Confirm-Rx6000Bench` asks: the drive needs the newest engine, which is not the one these cards play on.
-pub fn needs_consent(settings: &Settings) -> bool {
-    settings.is("Engine", "RX 6000 build")
-}
-
 /// The settings of the run, which are never saved, and what kind of run they make it.
 pub fn settings(saved: &Settings, own: &str) -> (Settings, Run) {
     let mut settings = saved.clone();

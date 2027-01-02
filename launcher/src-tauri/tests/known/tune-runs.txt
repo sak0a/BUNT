@@ -55,14 +55,6 @@ a version picked, asks = fast at once, asks
 a version picked, reports: ["Kept: draw distance 0.75, FSR Quality (median 65 fps, target 60 fps).","","the profile's detail, FSR Profile: 45 fps  run-1.log.err","the profile's detail, FSR Quality: 46 fps  run-2.log.err","draw distance 0.75, FSR Quality: 65 fps  run-3.log.err","","logs/tune-*.txt"]
 a version picked, writes = a version picked, reports
 a version picked, saves: ["Resolution=1080p","Upscaler=FSR","UpscaleQuality=Quality","FrameRate=60","D_lod_scale=0.75"]
-the older engine, run 1: ["Resolution=1080p","Upscaler=FSR","FrameRate=Uncapped","BackgroundFps=Off"]
-the older engine, run 2: ["Resolution=1080p","Upscaler=FSR","UpscaleQuality=Quality","FrameRate=Uncapped","BackgroundFps=Off"]
-the older engine, run 3: ["Resolution=1080p","Upscaler=FSR","UpscaleQuality=Quality","FrameRate=Uncapped","D_lod_scale=0.75","BackgroundFps=Off"]
-the older engine, seconds: 324.0
-the older engine, asks = fast at once, asks
-the older engine, reports = a version picked, reports
-the older engine, writes = a version picked, reports
-the older engine, saves: ["Resolution=1080p","Upscaler=FSR","UpscaleQuality=Quality","FrameRate=60","D_lod_scale=0.75"]
 native, run 1: ["Resolution=1080p","Upscaler=FSR","FrameRate=Uncapped","BackgroundFps=Off"]
 native, run 2: ["Resolution=1080p","Upscaler=FSR","FrameRate=Uncapped","BackgroundFps=Off","FsrVersion=3.1 (FSR 3)"]
 native, run 3: ["Resolution=1080p","Upscaler=FSR","UpscaleQuality=Quality","FrameRate=Uncapped","BackgroundFps=Off","FsrVersion=3.1 (FSR 3)"]

@@ -61,14 +61,6 @@ fn lines(ctx: &Ctx, run: &Run) -> Vec<String> {
             .map(|n| n.to_string())
             .unwrap_or_default()
     };
-    let old = run.engine.file_name().is_some_and(|name| {
-        let name = name.to_string_lossy().to_ascii_lowercase();
-        name.contains("jaxe-rx6000")
-    });
-    let stamp = match old {
-        true => super::engine::package_version(&ctx.install),
-        false => String::new(),
-    };
     let release = match RELEASE.is_match(&plan.release) {
         true => &plan.release,
         false => "unknown",
@@ -94,10 +86,10 @@ fn lines(ctx: &Ctx, run: &Run) -> Vec<String> {
             layout(|c| c.classes)
         ),
         format!(
-            "engine={} sha256={} rxStamp={} flareControl={}",
+            // `rxStamp` was for a second engine. Whoever reads the line looks for it.
+            "engine={} sha256={} rxStamp= flareControl={}",
             run.engine.display(),
             run.engine_hash,
-            stamp.trim(),
             if run.has_flare { "True" } else { "False" }
         ),
         format!(

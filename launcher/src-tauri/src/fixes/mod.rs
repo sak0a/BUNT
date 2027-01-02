@@ -129,12 +129,10 @@ fn publish(ctx: &Ctx) {
     let _one = ONE.lock().unwrap_or_else(PoisonError::into_inner);
     let now = Moment::now(ctx);
     let relay = std::env::var("LARP_ASTRA_RETICLE_RELAY").unwrap_or_default();
-    let engine = start::select_engine(&ctx.install, &now.hardware, &now.settings, Run::Preview);
     let list = list::list(&list::Now {
         settings: &now.settings,
         hardware: &now.hardware,
         plan: &now.plan,
-        old_engine: engine == ctx.install.rx6000_engine(),
         relay: &relay,
     });
     ctx.fact("fixes", &list);

@@ -93,7 +93,7 @@ impl Draft<'_> {
             self.game.set("motion_blur", "off");
         }
         // The console's own sharpness of the textures needs less of the sharpening after it.
-        let sharp = !self.old && quality::console_textures(&self.s);
+        let sharp = quality::console_textures(&self.s);
         self.game
             .set("upscaler_sharpening", if sharp { "0.4" } else { "1" });
         // Players' fix for flickering shadows on these cards, and less work for them. It holds on every quality level
@@ -180,8 +180,7 @@ impl Draft<'_> {
         let console = profile(s.get("Console"), suited);
         let console = without_star(&console);
         // Ultra PC runs the game's native Series X mode.
-        let series_x = console.eq_ignore_ascii_case("Ultra PC")
-            || (self.old && console.eq_ignore_ascii_case("PS5 Pro"));
+        let series_x = console.eq_ignore_ascii_case("Ultra PC");
         self.console = if series_x { "Series X" } else { console }.to_owned();
         if self.leveled && self.console.eq_ignore_ascii_case("Series S") {
             quality::write_out(&mut self.game);

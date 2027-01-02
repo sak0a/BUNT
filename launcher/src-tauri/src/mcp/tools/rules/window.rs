@@ -79,7 +79,6 @@ fn world(numbers: &mut Numbers, ctx: &Arc<Ctx>) -> World {
         ctx: ctx.clone(),
         settings: Settings::read(&Document::parse(&file)),
         engine: Selected {
-            old: any(numbers),
             lens: any(numbers),
             flare: any(numbers),
         },

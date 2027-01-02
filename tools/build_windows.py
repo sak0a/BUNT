@@ -14,7 +14,7 @@ from urllib.request import urlopen
 from zipfile import BadZipFile, ZIP_DEFLATED, ZipFile
 
 from check_release_zip import bundle_problems, check_release, launcher_pins
-from former_names import GONE, RETIRED, STAND_INS
+from former_names import GONE, OLDER_ENGINE, RETIRED, STAND_INS
 from build_setup import make_setup
 
 
@@ -300,8 +300,6 @@ def assemble(root, runtime, engine, launcher, archive, version, commit=""):
     cache = root / "target/package-cache"
     inputs = {name: cached_input(cache, name, sha) for name, sha in EXTRAS.items()}
     replace.update({
-        # Keep the pinned archive for offline repairs. BUNT distributes only a setup and a portable ZIP.
-        "bin/BUNT-RX6000.zip": inputs[RX],
         "sixm/mods/sixm_host.dll": inputs["sixm_host.dll"],
         "sixm/mods/sixm/sixm.dll": inputs["sixm.dll"],
         "licenses/FasterMP/fastermp-jaxe-source.patch": inputs["fastermp-jaxe-source.patch"],
@@ -310,7 +308,8 @@ def assemble(root, runtime, engine, launcher, archive, version, commit=""):
         replace.update(shaders(root / "target/shader-replace", shader_list(root / "shaders/replace"),
                                base.namelist()))
         for name in base.namelist():
-            if (name in replace or name in ("version.txt", "commit.txt") or name.startswith("bin/shader-replace/")
+            if (name in replace or name in ("version.txt", "commit.txt", *OLDER_ENGINE)
+                    or name.startswith("bin/shader-replace/")
                     or name.lower() in UPSTREAM_ONLY or name.startswith("optiscaler/")):
                 continue
             out.writestr(name, base.read(name))
@@ -320,15 +319,14 @@ def assemble(root, runtime, engine, launcher, archive, version, commit=""):
             out.write(path, name)
         with ZipFile(inputs[RX]) as rx:
             names = rx.namelist()
-            if "jaxe-rx6000.exe" not in names or not any(
+            if not any(
                     n.startswith("shader-replace-rx6000/") and n.count("/") == 1
                     and n.lower().endswith(".dxil") for n in names):
-                raise ValueError("missing RX 6000 files")
+                raise ValueError("missing RX 6000 shaders")
             for name in names:
-                if name != "jaxe-rx6000.exe" and not name.startswith("shader-replace-rx6000/"):
-                    raise ValueError("unexpected RX 6000 file")
-                out.writestr("bin/" + name, rx.read(name))
-        out.writestr("bin/jaxe-rx6000.ver", "3")
+                # Its program is an older engine, which BUNT had until January 2027.
+                if name.startswith("shader-replace-rx6000/"):
+                    out.writestr("bin/" + name, rx.read(name))
         out.writestr("sixm/version.txt", "v" + version)
         out.writestr("version.txt", version)
         if commit:

@@ -29,15 +29,12 @@ function partShown(key: string, world: World): string | undefined {
   return is(world.values.SupportPack, "Auto") && isUsed(key, world) ? "On" : "Off";
 }
 
-/** Ultra reflections go with High global illumination, except in the older engine. The saved pick stays for later. */
-const isLocked = ({ values, facts }: World) => is(values.D_reflection_quality, "ultra") && facts.engine?.old === false;
+/** Ultra reflections go with High global illumination. The saved pick stays for later. */
+const isLocked = ({ values, facts }: World) => is(values.D_reflection_quality, "ultra") && facts.engine !== undefined;
 
 /** Get-LensEffectsIssue: why the engine cannot do the lens effects. */
-function lensIssue({ values, facts: { engine } }: World): string | undefined {
-  if (is(values.Engine, "RX 6000 build")) return "hardware.lensNewest";
-  if (!engine || engine.lens) return;
-  return engine.old ? "hardware.lensNewest" : "hardware.lensUpdate";
-}
+const lensIssue = ({ facts: { engine } }: World): string | undefined =>
+  engine && !engine.lens ? "hardware.lensUpdate" : undefined;
 
 function lensHint(world: World): string | undefined {
   if (overrides.test(world.values.Extra ?? "")) return "lens.override";
@@ -53,7 +50,6 @@ export const rules: Rules = {
     if (key === "Upscaler" && standIns.get(upscaler)) return { enabled: true, why: standIns.get(upscaler) };
     // They bring a version of their own.
     if (key === "FsrVersion") return { enabled: !standIns.has(upscaler), resets: true };
-    if (key === "ShaderOptimizer" && world.facts.engine?.old) return { enabled: false, why: "probe.newest", resets: true };
     // No way back to the default here: it would replace the saved pick, which the row does not show.
     if (key === "D_global_illumination_quality" && isLocked(world)) return { enabled: false };
     if (key === "LensEffects") {
@@ -65,7 +61,7 @@ export const rules: Rules = {
   visible({ key }, world) {
     if (custom.has(key)) return !lensIssue(world) && is(world.values.LensEffects, "Custom");
     if (key === "NoExcuseMode") return is(world.values.Upscaler, "NoExcuse-SR");
-    if (key === "D_lens_flare_intensity") return !is(world.values.Engine, "RX 6000 build") && world.facts.engine?.flare !== false;
+    if (key === "D_lens_flare_intensity") return world.facts.engine?.flare !== false;
     return;
   },
   // What is only shown is nobody's change.

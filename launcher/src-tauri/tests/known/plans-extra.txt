@@ -11,72 +11,15 @@ extra/1/ [Play, install 1] Extra=; AmdNrQuickNr=Off; AntiLag=On (beside the PC) 
   - lighting available: True (2)
   - release: 2026.12.24.1
 extra/2/ [Play, install 2] Extra=; AmdNrQuickNr=Off; AntiLag=On (beside the PC) on 0 2 18 26 32 48 54 60 87
-  + cpu policy: standard (2)
-  + engine: @/2/jaxe/bin/jaxe-rx6000.exe (2)
-  + engine: @/2/jaxe/bin/jaxe.exe (0 18 26 32 48 54 60 87)
-  + env: JAXE_DSTORAGE_WORKERS=8 (2)
+  + engine: @/2/jaxe/bin/jaxe.exe
   + env: JAXE_RELEASE=
   + env: JAXE_SHADER_REPLACE=@/2/jaxe/bin/shader-replace-rx6000 (2)
-  + lens effects: False (0 18 26 32 48 54 60 87)
+  + flicker engine: newest-rx6000 (2)
+  + lens effects: False
   + lighting available: False (2)
-  + summary: RX 6000  |  Series X, 1440p, FSR Quality, 60 fps, smooth compiles, Anti-Lag 2 (2)
-  - cpu policy: Ryzen on (2)
   - engine: @/0/jaxe/bin/jaxe.exe
-  - env: JAXE_ALIAS_SHARE (2)
-  - env: JAXE_APU_WORKERS (2)
-  - env: JAXE_ASYNC_COMPUTE (2)
-  - env: JAXE_ASYNC_RESIDENT (2)
-  - env: JAXE_BATCH_SIGNALS (2)
-  - env: JAXE_BC7_DISK (2)
-  - env: JAXE_COMPACT_HEAPS (2)
-  - env: JAXE_COPY_ON_GRAPHICS (2)
-  - env: JAXE_COPY_SHARED_BUDGET (2)
-  - env: JAXE_CPU_BALANCED (2)
-  - env: JAXE_DYNAMIC_ASYNC (2)
-  - env: JAXE_FAST_COMPUTE_SHADERS (2)
-  - env: JAXE_FAST_SIM (2)
-  - env: JAXE_FED_HEAP_HIGH (2)
-  - env: JAXE_FOG_DEFAULT (2)
-  - env: JAXE_FOLD_SENDS (2)
-  - env: JAXE_GROUP_BARRIER_LISTS (2)
-  - env: JAXE_MESH_WAVE32 (2)
-  - env: JAXE_MIP_SAMPLE_SHADER (2)
-  - env: JAXE_MIP_TILES (2)
-  - env: JAXE_NATIVE_RENDER (2)
-  - env: JAXE_OBJECT_DIRECT (2)
-  - env: JAXE_PRELOAD_THREADS (2)
-  - env: JAXE_PREPARE_AHEAD (2)
-  - env: JAXE_PROBE_OPT (2)
-  - env: JAXE_RDNA4 (2)
-  - env: JAXE_RECENT_PIPELINES (2)
-  - env: JAXE_RELAY_COPY_QUEUE (2)
-  - env: JAXE_RETAIN_GEOMETRY (2)
-  - env: JAXE_ROAD_GRADIENTS (2)
-  - env: JAXE_RT_EXACT_PACKED_REUSE (2)
-  - env: JAXE_RT_FAST_TRACE (2)
-  - env: JAXE_RT_PACKED_INDICES (2)
-  - env: JAXE_RX6000_GATHER_OPT (2)
-  - env: JAXE_RX6000_GLASS_OPT (2)
-  - env: JAXE_RX6000_LIVE_LANES (2)
-  - env: JAXE_RX6000_QUAD_EDGES (2)
-  - env: JAXE_RX6000_RENDER_AUTO (2)
-  - env: JAXE_RX6000_TUNING (2)
-  - env: JAXE_RX6000_UPLOAD_RANGES (2)
-  - env: JAXE_SEND_AS_PREPARED (2)
-  - env: JAXE_SMART_TRIM (2)
-  - env: JAXE_SMEM_VEC (2)
-  - env: JAXE_SPARSE_UNMAP_BATCH (2)
-  - env: JAXE_STAGED_UPLOAD_BATCH (2)
-  - env: JAXE_SUBMIT_AHEAD (2)
-  - env: JAXE_SUBRENDER_WORKERS (2)
-  - env: JAXE_TRANSFER_LANES (2)
-  - env: JAXE_TRANSLATE_DEMAND (2)
-  - env: JAXE_UPSCALER_BIAS (2)
-  - env: JAXE_VIEW_RESIDENCY (2)
-  - env: JAXE_VRR_HZ (2)
-  - env: JAXE_WORLD_LIGHTING (2)
   - flicker engine: newest (2)
-  - lens effects: True (0 18 26 32 48 54 60 87)
+  - lens effects: True
   - lighting available: True (2)
   - release: 2026.12.24.1
 extra/0/ [Bench { custom: false }] Extra=; AmdNrQuickNr=Off; AntiLag=On (beside the PC) on 0 2 18 26 32 48 54 60 87
@@ -124,76 +67,18 @@ extra/1/ [Play, install 1] Extra=; AmdNrQuickNr=Native Mochi; AntiLag=On (beside
   - lighting available: True (16)
   - release: 2026.12.24.1
 extra/2/ [Play, install 2] Extra=; AmdNrQuickNr=Native Mochi; AntiLag=On (beside the PC) on 1 4 16
-  + cpu policy: standard (16)
-  + engine: @/2/jaxe/bin/jaxe-rx6000.exe (16)
-  + engine: @/2/jaxe/bin/jaxe.exe (1 4)
-  + env: JAXE_DSTORAGE_WORKERS=8 (16)
+  + engine: @/2/jaxe/bin/jaxe.exe
   + env: JAXE_RELEASE=
   + env: JAXE_SHADER_REPLACE=@/2/jaxe/bin/shader-replace-rx6000 (16)
-  + game: texture_detail=1 level down (16)
-  + lens effects: False (1 4)
+  + flicker engine: newest-rx6000 (16)
+  + lens effects: False
   + lighting available: False (16)
   + summary: RTX 40xx  |  Series X, 1440p, FSR Monitor, 60 fps, Native Mochi unavailable, CPU balancing Ryzen on, smooth compiles (4)
-  + summary: RX 6000 (lighter)  |  Series X, 1440p, FSR Quality, 60 fps, Native Mochi unavailable, smooth compiles, Anti-Lag 2 (16)
+  + summary: RX 6000 (lighter)  |  Series X, 1440p, FSR Quality, 60 fps, Native Mochi unavailable, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (16)
   + summary: RX 7000  |  Series X, 1440p, FSR Monitor, 60 fps, Native Mochi unavailable, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (1)
-  - cpu policy: Ryzen on (16)
   - engine: @/0/jaxe/bin/jaxe.exe
-  - env: JAXE_ALIAS_SHARE (16)
-  - env: JAXE_APU_WORKERS (16)
-  - env: JAXE_ASYNC_COMPUTE (16)
-  - env: JAXE_ASYNC_RESIDENT (16)
-  - env: JAXE_BATCH_SIGNALS (16)
-  - env: JAXE_BC7_DISK (16)
-  - env: JAXE_COMPACT_HEAPS (16)
-  - env: JAXE_COPY_ON_GRAPHICS (16)
-  - env: JAXE_COPY_SHARED_BUDGET (16)
-  - env: JAXE_CPU_BALANCED (16)
-  - env: JAXE_DYNAMIC_ASYNC (16)
-  - env: JAXE_FAST_COMPUTE_SHADERS (16)
-  - env: JAXE_FAST_SIM (16)
-  - env: JAXE_FED_HEAP_HIGH (16)
-  - env: JAXE_FOG_DEFAULT (16)
-  - env: JAXE_FOLD_SENDS (16)
-  - env: JAXE_GROUP_BARRIER_LISTS (16)
-  - env: JAXE_MESH_WAVE32 (16)
-  - env: JAXE_MIP_SAMPLE_SHADER (16)
-  - env: JAXE_MIP_TILES (16)
-  - env: JAXE_NATIVE_RENDER (16)
-  - env: JAXE_OBJECT_DIRECT (16)
-  - env: JAXE_PRELOAD_THREADS (16)
-  - env: JAXE_PREPARE_AHEAD (16)
-  - env: JAXE_PROBE_OPT (16)
-  - env: JAXE_RDNA4 (16)
-  - env: JAXE_RECENT_PIPELINES (16)
-  - env: JAXE_RELAY_COPY_QUEUE (16)
-  - env: JAXE_RETAIN_GEOMETRY (16)
-  - env: JAXE_ROAD_GRADIENTS (16)
-  - env: JAXE_RT_EXACT_PACKED_REUSE (16)
-  - env: JAXE_RT_FAST_TRACE (16)
-  - env: JAXE_RT_PACKED_INDICES (16)
-  - env: JAXE_RX6000_GATHER_OPT (16)
-  - env: JAXE_RX6000_GLASS_OPT (16)
-  - env: JAXE_RX6000_LIVE_LANES (16)
-  - env: JAXE_RX6000_QUAD_EDGES (16)
-  - env: JAXE_RX6000_RENDER_AUTO (16)
-  - env: JAXE_RX6000_TUNING (16)
-  - env: JAXE_RX6000_UPLOAD_RANGES (16)
-  - env: JAXE_SEND_AS_PREPARED (16)
-  - env: JAXE_SMART_TRIM (16)
-  - env: JAXE_SMEM_VEC (16)
-  - env: JAXE_SPARSE_UNMAP_BATCH (16)
-  - env: JAXE_STAGED_UPLOAD_BATCH (16)
-  - env: JAXE_SUBMIT_AHEAD (16)
-  - env: JAXE_SUBRENDER_WORKERS (16)
-  - env: JAXE_SUPPORT_PACK (16)
-  - env: JAXE_TRANSFER_LANES (16)
-  - env: JAXE_TRANSLATE_DEMAND (16)
-  - env: JAXE_UPSCALER_BIAS (16)
-  - env: JAXE_VIEW_RESIDENCY (16)
-  - env: JAXE_VRR_HZ (16)
-  - env: JAXE_WORLD_LIGHTING (16)
   - flicker engine: newest (16)
-  - lens effects: True (1 4)
+  - lens effects: True
   - lighting available: True (16)
   - release: 2026.12.24.1
 extra/0/ [Bench { custom: false }] Extra=; AmdNrQuickNr=Native Mochi; AntiLag=On (beside the PC) on 1 4 16
@@ -382,7 +267,7 @@ extra/2/JAXE_RADEON_LIGHTING=1 [Play, install 2] AmdNrQuickNr=Off; AntiLag=On on
   + summary: RX 400/500 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, Radeon lighting, CPU balancing Ryzen on, smooth compiles, Hardware support (textures) (26)
   + summary: RX 5000 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, Radeon lighting, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (18)
   + summary: RX 5000 (lighter)  |  Series S, 936p, FSR Performance, 60 fps, Radeon lighting, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (32)
-  + summary: RX 6000  |  Series X, 1440p, FSR Quality, 60 fps, Radeon lighting unavailable, smooth compiles, Anti-Lag 2 (2)
+  + summary: RX 6000  |  Series X, 1440p, FSR Quality, 60 fps, Radeon lighting unavailable, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (2)
   + summary: RX 7000  |  Series X, 1440p, FSR Monitor, 60 fps, Radeon lighting, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (ram) (87)
   + summary: RX 7000 (lighter)  |  Series X, 1440p, FSR Monitor, 60 fps, Radeon lighting, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures, ram, dsp) (48)
   + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps, Radeon lighting, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
@@ -574,7 +459,7 @@ extra/2/JAXE_RADEON_LIGHTING=1 [Play, install 2] AmdNrQuickNr=Native Mochi; Anti
   + env: JAXE_RT_FAST_TRACE=0 (1)
   + env: JAXE_SIGNED_GUIDE=1 (1)
   + summary: RTX 40xx  |  Series X, 1440p, FSR Monitor, 60 fps, Radeon lighting unavailable, Native Mochi unavailable, CPU balancing Ryzen on, smooth compiles (4)
-  + summary: RX 6000 (lighter)  |  Series X, 1440p, FSR Quality, 60 fps, Radeon lighting unavailable, Native Mochi unavailable, smooth compiles, Anti-Lag 2 (16)
+  + summary: RX 6000 (lighter)  |  Series X, 1440p, FSR Quality, 60 fps, Radeon lighting unavailable, Native Mochi unavailable, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (16)
   + summary: RX 7000  |  Series X, 1440p, FSR Monitor, 60 fps, Radeon lighting, Native Mochi unavailable, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (1)
   - env: JAXE_COMPACT_HEAPS (1)
   - env: JAXE_COPY_ON_GRAPHICS (1)
@@ -896,7 +781,6 @@ extra/1/JAXE_RADEON_LIGHTING=1;JAXE_ASYNC_COMPUTE=1;JAXE_GI_NORMALS=0;JAXE_ALIAS
 extra/2/JAXE_RADEON_LIGHTING=1;JAXE_ASYNC_COMPUTE=1;JAXE_GI_NORMALS=0;JAXE_ALIAS_SHARE=0 [Play, install 2] AmdNrQuickNr=Off; AntiLag=On on 0 2 18 26 32 48 54 60 87
   + env: JAXE_ALIAS_SHARE=0
   + env: JAXE_ASYNC_COMPUTE=0 (0 18 26 32 48 54 60 87)
-  + env: JAXE_ASYNC_COMPUTE=1 (2)
   + env: JAXE_BARRIER_ORDER_FIX=1 (0 18 26 32 48 54 60 87)
   + env: JAXE_FAST_COMPUTE_SHADERS=b1317a69b11072be (0 18 26 32 48 54 60 87)
   + env: JAXE_FILTER_STATS=0 (0 18 26 32 48 54 60 87)
@@ -936,7 +820,7 @@ extra/2/JAXE_RADEON_LIGHTING=1;JAXE_ASYNC_COMPUTE=1;JAXE_GI_NORMALS=0;JAXE_ALIAS
   + summary: RX 400/500 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, Radeon lighting (ignored JAXE_ASYNC_COMPUTE, JAXE_GI_NORMALS), CPU balancing Ryzen on, smooth compiles, Hardware support (textures) (26)
   + summary: RX 5000 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, Radeon lighting (ignored JAXE_ASYNC_COMPUTE, JAXE_GI_NORMALS), CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (18)
   + summary: RX 5000 (lighter)  |  Series S, 936p, FSR Performance, 60 fps, Radeon lighting (ignored JAXE_ASYNC_COMPUTE, JAXE_GI_NORMALS), CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (32)
-  + summary: RX 6000  |  Series X, 1440p, FSR Quality, 60 fps, Radeon lighting unavailable, smooth compiles, Anti-Lag 2 (2)
+  + summary: RX 6000  |  Series X, 1440p, FSR Quality, 60 fps, Radeon lighting unavailable, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (2)
   + summary: RX 7000  |  Series X, 1440p, FSR Monitor, 60 fps, Radeon lighting (ignored JAXE_ASYNC_COMPUTE, JAXE_GI_NORMALS), CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (ram) (87)
   + summary: RX 7000 (lighter)  |  Series X, 1440p, FSR Monitor, 60 fps, Radeon lighting (ignored JAXE_ASYNC_COMPUTE, JAXE_GI_NORMALS), CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures, ram, dsp) (48)
   + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps, Radeon lighting (ignored JAXE_ASYNC_COMPUTE, JAXE_GI_NORMALS), CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
@@ -1104,7 +988,7 @@ extra/1/JAXE_RADEON_LIGHTING=1;JAXE_ASYNC_COMPUTE=1;JAXE_GI_NORMALS=0;JAXE_ALIAS
 extra/2/JAXE_RADEON_LIGHTING=1;JAXE_ASYNC_COMPUTE=1;JAXE_GI_NORMALS=0;JAXE_ALIAS_SHARE=0 [Play, install 2] AmdNrQuickNr=Native Mochi; AntiLag=On on 1 4 16
   + env: JAXE_ALIAS_SHARE=0
   + env: JAXE_ASYNC_COMPUTE=0 (1)
-  + env: JAXE_ASYNC_COMPUTE=1 (4 16)
+  + env: JAXE_ASYNC_COMPUTE=1 (4)
   + env: JAXE_BARRIER_ORDER_FIX=1 (1)
   + env: JAXE_FAST_COMPUTE_SHADERS=b1317a69b11072be (1)
   + env: JAXE_FILTER_STATS=0 (1)
@@ -1142,7 +1026,7 @@ extra/2/JAXE_RADEON_LIGHTING=1;JAXE_ASYNC_COMPUTE=1;JAXE_GI_NORMALS=0;JAXE_ALIAS
   + lighting conflicts: JAXE_ASYNC_COMPUTE (1)
   + lighting conflicts: JAXE_GI_NORMALS (1)
   + summary: RTX 40xx  |  Series X, 1440p, FSR Monitor, 60 fps, Radeon lighting unavailable, Native Mochi unavailable, CPU balancing Ryzen on, smooth compiles (4)
-  + summary: RX 6000 (lighter)  |  Series X, 1440p, FSR Quality, 60 fps, Radeon lighting unavailable, Native Mochi unavailable, smooth compiles, Anti-Lag 2 (16)
+  + summary: RX 6000 (lighter)  |  Series X, 1440p, FSR Quality, 60 fps, Radeon lighting unavailable, Native Mochi unavailable, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (16)
   + summary: RX 7000  |  Series X, 1440p, FSR Monitor, 60 fps, Radeon lighting (ignored JAXE_ASYNC_COMPUTE, JAXE_GI_NORMALS), Native Mochi unavailable, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (1)
   - env: JAXE_COMPACT_HEAPS (1)
   - env: JAXE_COPY_ON_GRAPHICS (1)
@@ -1512,7 +1396,7 @@ extra/2/JAXE_RADEON_LIGHTING=1;JAXE_FAST_COMPUTE_SHADERS=All [Play, install 2] A
   + summary: RX 400/500 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, Radeon lighting (ignored JAXE_FAST_COMPUTE_SHADERS), CPU balancing Ryzen on, smooth compiles, Hardware support (textures) (26)
   + summary: RX 5000 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, Radeon lighting (ignored JAXE_FAST_COMPUTE_SHADERS), CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (18)
   + summary: RX 5000 (lighter)  |  Series S, 936p, FSR Performance, 60 fps, Radeon lighting (ignored JAXE_FAST_COMPUTE_SHADERS), CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (32)
-  + summary: RX 6000  |  Series X, 1440p, FSR Quality, 60 fps, Radeon lighting unavailable, smooth compiles, Anti-Lag 2 (2)
+  + summary: RX 6000  |  Series X, 1440p, FSR Quality, 60 fps, Radeon lighting unavailable, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (2)
   + summary: RX 7000  |  Series X, 1440p, FSR Monitor, 60 fps, Radeon lighting (ignored JAXE_FAST_COMPUTE_SHADERS), CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (ram) (87)
   + summary: RX 7000 (lighter)  |  Series X, 1440p, FSR Monitor, 60 fps, Radeon lighting (ignored JAXE_FAST_COMPUTE_SHADERS), CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures, ram, dsp) (48)
   + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps, Radeon lighting (ignored JAXE_FAST_COMPUTE_SHADERS), CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
@@ -1711,7 +1595,7 @@ extra/2/JAXE_RADEON_LIGHTING=1;JAXE_FAST_COMPUTE_SHADERS=All [Play, install 2] A
   + env: JAXE_SIGNED_GUIDE=1 (1)
   + lighting conflicts: JAXE_FAST_COMPUTE_SHADERS (1)
   + summary: RTX 40xx  |  Series X, 1440p, FSR Monitor, 60 fps, Radeon lighting unavailable, Native Mochi unavailable, CPU balancing Ryzen on, smooth compiles (4)
-  + summary: RX 6000 (lighter)  |  Series X, 1440p, FSR Quality, 60 fps, Radeon lighting unavailable, Native Mochi unavailable, smooth compiles, Anti-Lag 2 (16)
+  + summary: RX 6000 (lighter)  |  Series X, 1440p, FSR Quality, 60 fps, Radeon lighting unavailable, Native Mochi unavailable, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (16)
   + summary: RX 7000  |  Series X, 1440p, FSR Monitor, 60 fps, Radeon lighting (ignored JAXE_FAST_COMPUTE_SHADERS), Native Mochi unavailable, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (1)
   - env: JAXE_COMPACT_HEAPS (1)
   - env: JAXE_COPY_ON_GRAPHICS (1)
@@ -2075,7 +1959,7 @@ extra/2/JAXE_RADEON_LIGHTING=1;JAXE_FAST_COMPUTE_SHADERS=x, 34fb51b8a0312e82 ,y 
   + summary: RX 400/500 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, Radeon lighting (ignored JAXE_FAST_COMPUTE_SHADERS), CPU balancing Ryzen on, smooth compiles, Hardware support (textures) (26)
   + summary: RX 5000 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, Radeon lighting (ignored JAXE_FAST_COMPUTE_SHADERS), CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (18)
   + summary: RX 5000 (lighter)  |  Series S, 936p, FSR Performance, 60 fps, Radeon lighting (ignored JAXE_FAST_COMPUTE_SHADERS), CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (32)
-  + summary: RX 6000  |  Series X, 1440p, FSR Quality, 60 fps, Radeon lighting unavailable, smooth compiles, Anti-Lag 2 (2)
+  + summary: RX 6000  |  Series X, 1440p, FSR Quality, 60 fps, Radeon lighting unavailable, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (2)
   + summary: RX 7000  |  Series X, 1440p, FSR Monitor, 60 fps, Radeon lighting (ignored JAXE_FAST_COMPUTE_SHADERS), CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (ram) (87)
   + summary: RX 7000 (lighter)  |  Series X, 1440p, FSR Monitor, 60 fps, Radeon lighting (ignored JAXE_FAST_COMPUTE_SHADERS), CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures, ram, dsp) (48)
   + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps, Radeon lighting (ignored JAXE_FAST_COMPUTE_SHADERS), CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
@@ -2274,7 +2158,7 @@ extra/2/JAXE_RADEON_LIGHTING=1;JAXE_FAST_COMPUTE_SHADERS=x, 34fb51b8a0312e82 ,y 
   + env: JAXE_SIGNED_GUIDE=1 (1)
   + lighting conflicts: JAXE_FAST_COMPUTE_SHADERS (1)
   + summary: RTX 40xx  |  Series X, 1440p, FSR Monitor, 60 fps, Radeon lighting unavailable, Native Mochi unavailable, CPU balancing Ryzen on, smooth compiles (4)
-  + summary: RX 6000 (lighter)  |  Series X, 1440p, FSR Quality, 60 fps, Radeon lighting unavailable, Native Mochi unavailable, smooth compiles, Anti-Lag 2 (16)
+  + summary: RX 6000 (lighter)  |  Series X, 1440p, FSR Quality, 60 fps, Radeon lighting unavailable, Native Mochi unavailable, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (16)
   + summary: RX 7000  |  Series X, 1440p, FSR Monitor, 60 fps, Radeon lighting (ignored JAXE_FAST_COMPUTE_SHADERS), Native Mochi unavailable, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (1)
   - env: JAXE_COMPACT_HEAPS (1)
   - env: JAXE_COPY_ON_GRAPHICS (1)
@@ -2633,7 +2517,7 @@ extra/2/JAXE_RADEON_LIGHTING=1;JAXE_FAST_COMPUTE_SHADERS=b1317a69b11072be;JAXE_L
   + summary: RX 400/500 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, Radeon lighting, CPU balancing Ryzen on, smooth compiles, Hardware support (textures) (26)
   + summary: RX 5000 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, Radeon lighting, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (18)
   + summary: RX 5000 (lighter)  |  Series S, 936p, FSR Performance, 60 fps, Radeon lighting, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (32)
-  + summary: RX 6000  |  Series X, 1440p, FSR Quality, 60 fps, Radeon lighting unavailable, smooth compiles, Anti-Lag 2 (2)
+  + summary: RX 6000  |  Series X, 1440p, FSR Quality, 60 fps, Radeon lighting unavailable, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (2)
   + summary: RX 7000  |  Series X, 1440p, FSR Monitor, 60 fps, Radeon lighting, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (ram) (87)
   + summary: RX 7000 (lighter)  |  Series X, 1440p, FSR Monitor, 60 fps, Radeon lighting, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures, ram, dsp) (48)
   + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps, Radeon lighting, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
@@ -2825,7 +2709,7 @@ extra/2/JAXE_RADEON_LIGHTING=1;JAXE_FAST_COMPUTE_SHADERS=b1317a69b11072be;JAXE_L
   + env: JAXE_RT_FAST_TRACE=0 (1)
   + env: JAXE_SIGNED_GUIDE=1 (1)
   + summary: RTX 40xx  |  Series X, 1440p, FSR Monitor, 60 fps, Radeon lighting unavailable, Native Mochi unavailable, CPU balancing Ryzen on, smooth compiles (4)
-  + summary: RX 6000 (lighter)  |  Series X, 1440p, FSR Quality, 60 fps, Radeon lighting unavailable, Native Mochi unavailable, smooth compiles, Anti-Lag 2 (16)
+  + summary: RX 6000 (lighter)  |  Series X, 1440p, FSR Quality, 60 fps, Radeon lighting unavailable, Native Mochi unavailable, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (16)
   + summary: RX 7000  |  Series X, 1440p, FSR Monitor, 60 fps, Radeon lighting, Native Mochi unavailable, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (1)
   - env: JAXE_COMPACT_HEAPS (1)
   - env: JAXE_COPY_ON_GRAPHICS (1)
@@ -3082,7 +2966,7 @@ extra/2/JAXE_RADEON_LIGHTING=1;JAXE_SHADER_REPLACE=C:\shaders [Play, install 2] 
   + summary: RX 400/500 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, Radeon lighting unavailable, CPU balancing Ryzen on, smooth compiles, Hardware support (textures) (26)
   + summary: RX 5000 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, Radeon lighting unavailable, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (18)
   + summary: RX 5000 (lighter)  |  Series S, 936p, FSR Performance, 60 fps, Radeon lighting unavailable, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (32)
-  + summary: RX 6000  |  Series X, 1440p, FSR Quality, 60 fps, Radeon lighting unavailable, smooth compiles, Anti-Lag 2 (2)
+  + summary: RX 6000  |  Series X, 1440p, FSR Quality, 60 fps, Radeon lighting unavailable, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (2)
   + summary: RX 7000  |  Series X, 1440p, FSR Monitor, 60 fps, Radeon lighting unavailable, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (ram) (87)
   + summary: RX 7000 (lighter)  |  Series X, 1440p, FSR Monitor, 60 fps, Radeon lighting unavailable, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures, ram, dsp) (48)
   + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps, Radeon lighting unavailable, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
@@ -3091,6 +2975,7 @@ extra/2/JAXE_RADEON_LIGHTING=1;JAXE_SHADER_REPLACE=C:\shaders [Play, install 2] 
   - env: JAXE_MOTION_DENOISE (18 32)
   - env: JAXE_RDNA_REFLECTIONS (18 32)
   - flicker engine: newest (0 18 26 32 48 54 60 87)
+  - flicker engine: newest-rx6000 (2)
   - lighting available: True (0 18 26 32 48 54 60 87)
 extra/0/JAXE_RADEON_LIGHTING=1;JAXE_SHADER_REPLACE=C:\shaders [Bench { custom: false }] AmdNrQuickNr=Off; AntiLag=On on 0 2 18 26 32 48 54 60 87
   + env: JAXE_SHADER_REPLACE=C:/shaders
@@ -3136,9 +3021,10 @@ extra/2/JAXE_RADEON_LIGHTING=1;JAXE_SHADER_REPLACE=C:\shaders [Play, install 2] 
   + env: JAXE_SHADER_REPLACE=C:/shaders
   + lighting available: False (1)
   + summary: RTX 40xx  |  Series X, 1440p, FSR Monitor, 60 fps, Radeon lighting unavailable, Native Mochi unavailable, CPU balancing Ryzen on, smooth compiles (4)
-  + summary: RX 6000 (lighter)  |  Series X, 1440p, FSR Quality, 60 fps, Radeon lighting unavailable, Native Mochi unavailable, smooth compiles, Anti-Lag 2 (16)
+  + summary: RX 6000 (lighter)  |  Series X, 1440p, FSR Quality, 60 fps, Radeon lighting unavailable, Native Mochi unavailable, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (16)
   + summary: RX 7000  |  Series X, 1440p, FSR Monitor, 60 fps, Radeon lighting unavailable, Native Mochi unavailable, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (1)
   - flicker engine: newest (1)
+  - flicker engine: newest-rx6000 (16)
   - lighting available: True (1)
 extra/0/JAXE_RADEON_LIGHTING=1;JAXE_SHADER_REPLACE=C:\shaders [Bench { custom: false }] AmdNrQuickNr=Native Mochi; AntiLag=On on 1 4 16
   + env: JAXE_SHADER_REPLACE=C:/shaders
@@ -3221,6 +3107,7 @@ extra/2/JAXE_SHADER_REPLACE=C:\shaders [Play, install 2] AmdNrQuickNr=Off; AntiL
   - env: JAXE_MOTION_DENOISE (18 32)
   - env: JAXE_RDNA_REFLECTIONS (18 32)
   - flicker engine: newest (0 18 26 32 48 54 60 87)
+  - flicker engine: newest-rx6000 (2)
   - lighting available: True (0 18 26 32 48 54 60 87)
 extra/0/JAXE_SHADER_REPLACE=C:\shaders [Bench { custom: false }] AmdNrQuickNr=Off; AntiLag=On on 0 2 18 26 32 48 54 60 87
   + env: JAXE_SHADER_REPLACE=C:/shaders
@@ -3252,6 +3139,7 @@ extra/2/JAXE_SHADER_REPLACE=C:\shaders [Play, install 2] AmdNrQuickNr=Native Moc
   + env: JAXE_SHADER_REPLACE=C:/shaders
   + lighting available: False (1)
   - flicker engine: newest (1)
+  - flicker engine: newest-rx6000 (16)
   - lighting available: True (1)
 extra/0/JAXE_SHADER_REPLACE=C:\shaders [Bench { custom: false }] AmdNrQuickNr=Native Mochi; AntiLag=On on 1 4 16
   + env: JAXE_SHADER_REPLACE=C:/shaders
@@ -3341,21 +3229,22 @@ extra/1/JAXE_CPU_BALANCED=0 [Play, install 1] AmdNrQuickNr=Off; AntiLag=On on 0 
   - env: JAXE_PRELOAD_THREADS
   - env: JAXE_SUBRENDER_WORKERS
 extra/2/JAXE_CPU_BALANCED=0 [Play, install 2] AmdNrQuickNr=Off; AntiLag=On on 0 2 18 26 32 48 54 60 87
-  + cpu policy: Ryzen off (0 18 26 32 48 54 60 87)
+  + cpu policy: Ryzen off
   + env: JAXE_SUPPORT_PACK=textures,ram,apu,dsp (48)
   + summary: RX 400/500 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen off, smooth compiles, Hardware support (textures) (26)
   + summary: RX 5000 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen off, smooth compiles, Anti-Lag 2, Hardware support (textures) (18)
   + summary: RX 5000 (lighter)  |  Series S, 936p, FSR Performance, 60 fps, CPU balancing Ryzen off, smooth compiles, Anti-Lag 2, Hardware support (textures) (32)
+  + summary: RX 6000  |  Series X, 1440p, FSR Quality, 60 fps, CPU balancing Ryzen off, smooth compiles, Anti-Lag 2 (2)
   + summary: RX 7000  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen off, smooth compiles, Anti-Lag 2, Hardware support (ram) (87)
   + summary: RX 7000 (lighter)  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen off, smooth compiles, Anti-Lag 2, Hardware support (textures, ram, apu, dsp) (48)
   + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen off, smooth compiles, Anti-Lag 2 (0)
   + summary: RX 9000 (lighter)  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen off, smooth compiles, Anti-Lag 2, Hardware support (ram) (54)
   + summary: RX 9000 (lighter)  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen off, smooth compiles, Anti-Lag 2, Hardware support (textures, ram) (60)
-  - cpu policy: Ryzen on (0 18 26 32 48 54 60 87)
-  - env: JAXE_APU_WORKERS (0 18 26 32 48 54 60 87)
-  - env: JAXE_CPU_BALANCED (0 18 26 32 48 54 60 87)
-  - env: JAXE_PRELOAD_THREADS (0 18 26 32 48 54 60 87)
-  - env: JAXE_SUBRENDER_WORKERS (0 18 26 32 48 54 60 87)
+  - cpu policy: Ryzen on
+  - env: JAXE_APU_WORKERS
+  - env: JAXE_CPU_BALANCED
+  - env: JAXE_PRELOAD_THREADS
+  - env: JAXE_SUBRENDER_WORKERS
 extra/0/JAXE_CPU_BALANCED=0 [Bench { custom: false }] AmdNrQuickNr=Off; AntiLag=On on 0 2 18 26 32 48 54 60 87
   + cpu policy: Ryzen off
   + summary: RX 400/500 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen off, smooth compiles, BENCHMARK RUN (26)
@@ -3400,14 +3289,15 @@ extra/1/JAXE_CPU_BALANCED=0 [Play, install 1] AmdNrQuickNr=Native Mochi; AntiLag
   - env: JAXE_PRELOAD_THREADS
   - env: JAXE_SUBRENDER_WORKERS
 extra/2/JAXE_CPU_BALANCED=0 [Play, install 2] AmdNrQuickNr=Native Mochi; AntiLag=On on 1 4 16
-  + cpu policy: Ryzen off (1 4)
+  + cpu policy: Ryzen off
   + summary: RTX 40xx  |  Series X, 1440p, FSR Monitor, 60 fps, Native Mochi unavailable, CPU balancing Ryzen off, smooth compiles (4)
+  + summary: RX 6000 (lighter)  |  Series X, 1440p, FSR Quality, 60 fps, Native Mochi unavailable, CPU balancing Ryzen off, smooth compiles, Anti-Lag 2, Hardware support (textures) (16)
   + summary: RX 7000  |  Series X, 1440p, FSR Monitor, 60 fps, Native Mochi unavailable, CPU balancing Ryzen off, smooth compiles, Anti-Lag 2 (1)
-  - cpu policy: Ryzen on (1 4)
-  - env: JAXE_APU_WORKERS (1 4)
-  - env: JAXE_CPU_BALANCED (1 4)
-  - env: JAXE_PRELOAD_THREADS (1 4)
-  - env: JAXE_SUBRENDER_WORKERS (1 4)
+  - cpu policy: Ryzen on
+  - env: JAXE_APU_WORKERS
+  - env: JAXE_CPU_BALANCED
+  - env: JAXE_PRELOAD_THREADS
+  - env: JAXE_SUBRENDER_WORKERS
 extra/0/JAXE_CPU_BALANCED=0 [Bench { custom: false }] AmdNrQuickNr=Native Mochi; AntiLag=On on 1 4 16
   + cpu policy: Ryzen off
   + summary: RTX 40xx  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen off, smooth compiles, BENCHMARK RUN (4)
@@ -3468,7 +3358,7 @@ extra/2/JAXE_CPU_BALANCED=1;JAXE_SUBRENDER_WORKERS=3;JAXE_PRELOAD_CPU=1;JAXE_REC
   + env: JAXE_PRELOAD_CPU=1
   + env: JAXE_RECORD_PRIORITY=1
   + env: JAXE_SUBRENDER_WORKERS=3
-  - env: JAXE_PRELOAD_THREADS (0 18 26 32 48 54 60 87)
+  - env: JAXE_PRELOAD_THREADS
 extra/0/JAXE_CPU_BALANCED=1;JAXE_SUBRENDER_WORKERS=3;JAXE_PRELOAD_CPU=1;JAXE_RECORD_PRIORITY=1 [Bench { custom: false }] AmdNrQuickNr=Off; AntiLag=On on 0 2 18 26 32 48 54 60 87
   + env: JAXE_PRELOAD_CPU=1
   + env: JAXE_RECORD_PRIORITY=1
@@ -3496,7 +3386,7 @@ extra/2/JAXE_CPU_BALANCED=1;JAXE_SUBRENDER_WORKERS=3;JAXE_PRELOAD_CPU=1;JAXE_REC
   + env: JAXE_PRELOAD_CPU=1
   + env: JAXE_RECORD_PRIORITY=1
   + env: JAXE_SUBRENDER_WORKERS=3
-  - env: JAXE_PRELOAD_THREADS (1 4)
+  - env: JAXE_PRELOAD_THREADS
 extra/0/JAXE_CPU_BALANCED=1;JAXE_SUBRENDER_WORKERS=3;JAXE_PRELOAD_CPU=1;JAXE_RECORD_PRIORITY=1 [Bench { custom: false }] AmdNrQuickNr=Native Mochi; AntiLag=On on 1 4 16
   + env: JAXE_PRELOAD_CPU=1
   + env: JAXE_RECORD_PRIORITY=1
@@ -3561,7 +3451,7 @@ extra/1/JAXE_SUBRENDER_WORKERS=3;JAXE_PRELOAD_THREADS=2;JAXE_APU_WORKERS=2;JAXE_
   - cpu policy: Ryzen on
   - env: JAXE_CPU_BALANCED
 extra/2/JAXE_SUBRENDER_WORKERS=3;JAXE_PRELOAD_THREADS=2;JAXE_APU_WORKERS=2;JAXE_TITLE_PRIO_CLAMP=0 [Play, install 2] AmdNrQuickNr=Off; AntiLag=On on 0 2 18 26 32 48 54 60 87
-  + cpu policy: Ryzen overridden (0 18 26 32 48 54 60 87)
+  + cpu policy: Ryzen overridden
   + env: JAXE_APU_WORKERS=2 (0 2 18 26 32 54 60 87)
   + env: JAXE_PRELOAD_THREADS=2 (0 2 18 26 32 54 60 87)
   + env: JAXE_SUBRENDER_WORKERS=3
@@ -3569,13 +3459,14 @@ extra/2/JAXE_SUBRENDER_WORKERS=3;JAXE_PRELOAD_THREADS=2;JAXE_APU_WORKERS=2;JAXE_
   + summary: RX 400/500 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen overridden, smooth compiles, Hardware support (textures) (26)
   + summary: RX 5000 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen overridden, smooth compiles, Anti-Lag 2, Hardware support (textures) (18)
   + summary: RX 5000 (lighter)  |  Series S, 936p, FSR Performance, 60 fps, CPU balancing Ryzen overridden, smooth compiles, Anti-Lag 2, Hardware support (textures) (32)
+  + summary: RX 6000  |  Series X, 1440p, FSR Quality, 60 fps, CPU balancing Ryzen overridden, smooth compiles, Anti-Lag 2 (2)
   + summary: RX 7000  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen overridden, smooth compiles, Anti-Lag 2, Hardware support (ram) (87)
   + summary: RX 7000 (lighter)  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen overridden, smooth compiles, Anti-Lag 2, Hardware support (textures, ram, dsp) (48)
   + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen overridden, smooth compiles, Anti-Lag 2 (0)
   + summary: RX 9000 (lighter)  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen overridden, smooth compiles, Anti-Lag 2, Hardware support (ram) (54)
   + summary: RX 9000 (lighter)  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen overridden, smooth compiles, Anti-Lag 2, Hardware support (textures, ram) (60)
-  - cpu policy: Ryzen on (0 18 26 32 48 54 60 87)
-  - env: JAXE_CPU_BALANCED (0 18 26 32 48 54 60 87)
+  - cpu policy: Ryzen on
+  - env: JAXE_CPU_BALANCED
 extra/0/JAXE_SUBRENDER_WORKERS=3;JAXE_PRELOAD_THREADS=2;JAXE_APU_WORKERS=2;JAXE_TITLE_PRIO_CLAMP=0 [Bench { custom: false }] AmdNrQuickNr=Off; AntiLag=On on 0 2 18 26 32 48 54 60 87
   + cpu policy: Ryzen overridden
   + env: JAXE_APU_WORKERS=2 (0 2 18 26 32 54 60 87)
@@ -3623,15 +3514,16 @@ extra/1/JAXE_SUBRENDER_WORKERS=3;JAXE_PRELOAD_THREADS=2;JAXE_APU_WORKERS=2;JAXE_
   - cpu policy: Ryzen on
   - env: JAXE_CPU_BALANCED
 extra/2/JAXE_SUBRENDER_WORKERS=3;JAXE_PRELOAD_THREADS=2;JAXE_APU_WORKERS=2;JAXE_TITLE_PRIO_CLAMP=0 [Play, install 2] AmdNrQuickNr=Native Mochi; AntiLag=On on 1 4 16
-  + cpu policy: Ryzen overridden (1 4)
+  + cpu policy: Ryzen overridden
   + env: JAXE_APU_WORKERS=2
   + env: JAXE_PRELOAD_THREADS=2
   + env: JAXE_SUBRENDER_WORKERS=3
   + env: JAXE_TITLE_PRIO_CLAMP=0
   + summary: RTX 40xx  |  Series X, 1440p, FSR Monitor, 60 fps, Native Mochi unavailable, CPU balancing Ryzen overridden, smooth compiles (4)
+  + summary: RX 6000 (lighter)  |  Series X, 1440p, FSR Quality, 60 fps, Native Mochi unavailable, CPU balancing Ryzen overridden, smooth compiles, Anti-Lag 2, Hardware support (textures) (16)
   + summary: RX 7000  |  Series X, 1440p, FSR Monitor, 60 fps, Native Mochi unavailable, CPU balancing Ryzen overridden, smooth compiles, Anti-Lag 2 (1)
-  - cpu policy: Ryzen on (1 4)
-  - env: JAXE_CPU_BALANCED (1 4)
+  - cpu policy: Ryzen on
+  - env: JAXE_CPU_BALANCED
 extra/0/JAXE_SUBRENDER_WORKERS=3;JAXE_PRELOAD_THREADS=2;JAXE_APU_WORKERS=2;JAXE_TITLE_PRIO_CLAMP=0 [Bench { custom: false }] AmdNrQuickNr=Native Mochi; AntiLag=On on 1 4 16
   + cpu policy: Ryzen overridden
   + env: JAXE_APU_WORKERS=2
@@ -3686,7 +3578,6 @@ extra/0/JAXE_SUBRENDER_WORKERS=3;JAXE_PRELOAD_THREADS=2;JAXE_APU_WORKERS=2;JAXE_
 extra/0/JAXE_SUBRENDER_WORKERS=5 AmdNrQuickNr=Off; AntiLag=On on 0 2 18 26 32 48 54 60 87
 extra/1/JAXE_SUBRENDER_WORKERS=5 [Play, install 1] AmdNrQuickNr=Off; AntiLag=On on 0 2 18 26 32 48 54 60 87
 extra/2/JAXE_SUBRENDER_WORKERS=5 [Play, install 2] AmdNrQuickNr=Off; AntiLag=On on 0 2 18 26 32 48 54 60 87
-  + env: JAXE_SUBRENDER_WORKERS=5 (2)
 extra/0/JAXE_SUBRENDER_WORKERS=5 [Bench { custom: false }] AmdNrQuickNr=Off; AntiLag=On on 0 2 18 26 32 48 54 60 87
   - trial: cpu-v4|Ryzen|AuthenticAMD|True|4|4|8|1|0|2026.12.24.1|AMD Ryzen 3 3100 4-Core Processor|8|8|AMD Radeon RX 7600|32.0.21025.1024|Auto (48)
   - trial: cpu-v4|Ryzen|AuthenticAMD|True|6|6|12|1|0|2026.12.24.1|AMD Ryzen 5 5600X 6-Core Processor|12|16|AMD Radeon RX 7800 XT|32.0.21025.1024|Auto (87)
@@ -3699,7 +3590,6 @@ extra/0/JAXE_SUBRENDER_WORKERS=5 [Bench { custom: false }] AmdNrQuickNr=Off; Ant
 extra/0/JAXE_SUBRENDER_WORKERS=5 AmdNrQuickNr=Native Mochi; AntiLag=On on 1 4 16
 extra/1/JAXE_SUBRENDER_WORKERS=5 [Play, install 1] AmdNrQuickNr=Native Mochi; AntiLag=On on 1 4 16
 extra/2/JAXE_SUBRENDER_WORKERS=5 [Play, install 2] AmdNrQuickNr=Native Mochi; AntiLag=On on 1 4 16
-  + env: JAXE_SUBRENDER_WORKERS=5 (16)
 extra/0/JAXE_SUBRENDER_WORKERS=5 [Bench { custom: false }] AmdNrQuickNr=Native Mochi; AntiLag=On on 1 4 16
   - trial: cpu-v4|Ryzen|AuthenticAMD|False|8|8|16|1|0|2026.12.24.1|AMD Ryzen 7 7800X3D 8-Core Processor|16|32|NVIDIA GeForce RTX 4070|32.0.21025.1024|Auto (4)
   - trial: cpu-v4|Ryzen|AuthenticAMD|True|8|8|16|1|0|2026.12.24.1|AMD Ryzen 7 7800X3D 8-Core Processor|16|32|AMD Radeon RX 6600|32.0.21025.1024|Auto (16)
@@ -3802,9 +3692,12 @@ extra/1/JAXE_RX6000_RENDER_AUTO=0;JAXE_RX7000_AUTO=Off [Play, install 1] AmdNrQu
 extra/2/JAXE_RX6000_RENDER_AUTO=0;JAXE_RX7000_AUTO=Off [Play, install 2] AmdNrQuickNr=Off; AntiLag=On on 0 2 18 26 32 48 54 60 87
   + env: JAXE_RX6000_RENDER_AUTO=0
   + env: JAXE_RX7000_AUTO=Off
-  - env: JAXE_RT_EXACT_PACKED_REUSE (48 87)
-  - env: JAXE_RT_PACKED_INDICES (48 87)
-  - env: JAXE_STAGED_UPLOAD_BATCH (48 87)
+  - env: JAXE_RT_EXACT_PACKED_REUSE (2 48 87)
+  - env: JAXE_RT_PACKED_INDICES (2 48 87)
+  - env: JAXE_RX6000_GATHER_OPT (2)
+  - env: JAXE_RX6000_TUNING (2)
+  - env: JAXE_RX6000_UPLOAD_RANGES (2)
+  - env: JAXE_STAGED_UPLOAD_BATCH (2 48 87)
 extra/0/JAXE_RX6000_RENDER_AUTO=0;JAXE_RX7000_AUTO=Off [Bench { custom: false }] AmdNrQuickNr=Off; AntiLag=On on 0 2 18 26 32 48 54 60 87
   + env: JAXE_RX6000_RENDER_AUTO=0
   + env: JAXE_RX7000_AUTO=Off
@@ -3843,9 +3736,12 @@ extra/1/JAXE_RX6000_RENDER_AUTO=0;JAXE_RX7000_AUTO=Off [Play, install 1] AmdNrQu
 extra/2/JAXE_RX6000_RENDER_AUTO=0;JAXE_RX7000_AUTO=Off [Play, install 2] AmdNrQuickNr=Native Mochi; AntiLag=On on 1 4 16
   + env: JAXE_RX6000_RENDER_AUTO=0
   + env: JAXE_RX7000_AUTO=Off
-  - env: JAXE_RT_EXACT_PACKED_REUSE (1)
-  - env: JAXE_RT_PACKED_INDICES (1)
-  - env: JAXE_STAGED_UPLOAD_BATCH (1)
+  - env: JAXE_RT_EXACT_PACKED_REUSE (1 16)
+  - env: JAXE_RT_PACKED_INDICES (1 16)
+  - env: JAXE_RX6000_GATHER_OPT (16)
+  - env: JAXE_RX6000_TUNING (16)
+  - env: JAXE_RX6000_UPLOAD_RANGES (16)
+  - env: JAXE_STAGED_UPLOAD_BATCH (1 16)
 extra/0/JAXE_RX6000_RENDER_AUTO=0;JAXE_RX7000_AUTO=Off [Bench { custom: false }] AmdNrQuickNr=Native Mochi; AntiLag=On on 1 4 16
   + env: JAXE_RX6000_RENDER_AUTO=0
   + env: JAXE_RX7000_AUTO=Off
@@ -4154,7 +4050,6 @@ extra/0/JAXE_RT=off AmdNrQuickNr=Off; AntiLag=On on 0 2 18 26 32 48 54 60 87
 extra/1/JAXE_RT=off [Play, install 1] AmdNrQuickNr=Off; AntiLag=On on 0 2 18 26 32 48 54 60 87
   + env: JAXE_RT=off
 extra/2/JAXE_RT=off [Play, install 2] AmdNrQuickNr=Off; AntiLag=On on 0 2 18 26 32 48 54 60 87
-  + env: JAXE_ALIAS_SHARE=0 (2)
   + env: JAXE_RT=off
 extra/0/JAXE_RT=off [Bench { custom: false }] AmdNrQuickNr=Off; AntiLag=On on 0 2 18 26 32 48 54 60 87
   + env: JAXE_RT=off
@@ -4171,7 +4066,6 @@ extra/0/JAXE_RT=off AmdNrQuickNr=Native Mochi; AntiLag=On on 1 4 16
 extra/1/JAXE_RT=off [Play, install 1] AmdNrQuickNr=Native Mochi; AntiLag=On on 1 4 16
   + env: JAXE_RT=off
 extra/2/JAXE_RT=off [Play, install 2] AmdNrQuickNr=Native Mochi; AntiLag=On on 1 4 16
-  + env: JAXE_ALIAS_SHARE=0 (16)
   + env: JAXE_RT=off
 extra/0/JAXE_RT=off [Bench { custom: false }] AmdNrQuickNr=Native Mochi; AntiLag=On on 1 4 16
   + env: JAXE_RT=off
@@ -4192,7 +4086,6 @@ extra/0/JAXE_RT=Off;JAXE_ALIAS_SHARE=1 AmdNrQuickNr=Off; AntiLag=On on 0 2 18 26
 extra/1/JAXE_RT=Off;JAXE_ALIAS_SHARE=1 [Play, install 1] AmdNrQuickNr=Off; AntiLag=On on 0 2 18 26 32 48 54 60 87
   + env: JAXE_RT=Off
 extra/2/JAXE_RT=Off;JAXE_ALIAS_SHARE=1 [Play, install 2] AmdNrQuickNr=Off; AntiLag=On on 0 2 18 26 32 48 54 60 87
-  + env: JAXE_ALIAS_SHARE=1 (2)
   + env: JAXE_RT=Off
 extra/0/JAXE_RT=Off;JAXE_ALIAS_SHARE=1 [Bench { custom: false }] AmdNrQuickNr=Off; AntiLag=On on 0 2 18 26 32 48 54 60 87
   + env: JAXE_RT=Off
@@ -4209,7 +4102,6 @@ extra/0/JAXE_RT=Off;JAXE_ALIAS_SHARE=1 AmdNrQuickNr=Native Mochi; AntiLag=On on 
 extra/1/JAXE_RT=Off;JAXE_ALIAS_SHARE=1 [Play, install 1] AmdNrQuickNr=Native Mochi; AntiLag=On on 1 4 16
   + env: JAXE_RT=Off
 extra/2/JAXE_RT=Off;JAXE_ALIAS_SHARE=1 [Play, install 2] AmdNrQuickNr=Native Mochi; AntiLag=On on 1 4 16
-  + env: JAXE_ALIAS_SHARE=1 (16)
   + env: JAXE_RT=Off
 extra/0/JAXE_RT=Off;JAXE_ALIAS_SHARE=1 [Bench { custom: false }] AmdNrQuickNr=Native Mochi; AntiLag=On on 1 4 16
   + env: JAXE_RT=Off
@@ -4437,6 +4329,9 @@ extra/1/JAXE_MEMORY_AUTO=0 [Play, install 1] AmdNrQuickNr=Native Mochi; AntiLag=
   - env: JAXE_SUPPORT_PACK (16)
 extra/2/JAXE_MEMORY_AUTO=0 [Play, install 2] AmdNrQuickNr=Native Mochi; AntiLag=On on 1 4 16
   + env: JAXE_MEMORY_AUTO=0
+  + game: texture_detail=1 level down (16)
+  + summary: RX 6000 (lighter)  |  Series X, 1440p, FSR Quality, 60 fps, Native Mochi unavailable, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (16)
+  - env: JAXE_SUPPORT_PACK (16)
 extra/0/JAXE_MEMORY_AUTO=0 [Bench { custom: false }] AmdNrQuickNr=Native Mochi; AntiLag=On on 1 4 16
   + env: JAXE_MEMORY_AUTO=0
   + game: texture_detail=1 level down (16)
@@ -4526,6 +4421,9 @@ extra/2/JAXE_MEMORY_AUTO= off ;JAXE_STREAM_AUTO=1 [Play, install 2] AmdNrQuickNr
   + env: JAXE_MEMORY_AUTO=off
   + env: JAXE_STREAM_AUTO=1
   + env: JAXE_STREAM_FLOOR_MB=3600
+  + game: texture_detail=1 level down (16)
+  + summary: RX 6000 (lighter)  |  Series X, 1440p, FSR Quality, 60 fps, Native Mochi unavailable, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (16)
+  - env: JAXE_SUPPORT_PACK (16)
 extra/0/JAXE_MEMORY_AUTO= off ;JAXE_STREAM_AUTO=1 [Bench { custom: false }] AmdNrQuickNr=Native Mochi; AntiLag=On on 1 4 16
   + env: JAXE_MEMORY_AUTO=off
   + env: JAXE_STREAM_AUTO=1
@@ -4903,7 +4801,7 @@ extra/2/JAXE_ANTILAG2= [Play, install 2] AmdNrQuickNr=Off; AntiLag=On on 0 2 18 
   + env: JAXE_ANTILAG2=
   + summary: RX 5000 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 OFF (it works with frame gen Off or FSR 2x only), Hardware support (textures) (18)
   + summary: RX 5000 (lighter)  |  Series S, 936p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 OFF (it works with frame gen Off or FSR 2x only), Hardware support (textures) (32)
-  + summary: RX 6000  |  Series X, 1440p, FSR Quality, 60 fps, smooth compiles, Anti-Lag 2 OFF (it works with frame gen Off or FSR 2x only) (2)
+  + summary: RX 6000  |  Series X, 1440p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 OFF (it works with frame gen Off or FSR 2x only) (2)
   + summary: RX 7000  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 OFF (it works with frame gen Off or FSR 2x only), Hardware support (ram) (87)
   + summary: RX 7000 (lighter)  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 OFF (it works with frame gen Off or FSR 2x only), Hardware support (textures, ram, dsp) (48)
   + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 OFF (it works with frame gen Off or FSR 2x only) (0)
@@ -4936,7 +4834,7 @@ extra/1/JAXE_ANTILAG2= [Play, install 1] AmdNrQuickNr=Native Mochi; AntiLag=On o
   + summary: RX 7000  |  Series X, 1440p, FSR Monitor, 60 fps, Native Mochi unavailable, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 OFF (it works with frame gen Off or FSR 2x only) (1)
 extra/2/JAXE_ANTILAG2= [Play, install 2] AmdNrQuickNr=Native Mochi; AntiLag=On on 1 4 16
   + env: JAXE_ANTILAG2=
-  + summary: RX 6000 (lighter)  |  Series X, 1440p, FSR Quality, 60 fps, Native Mochi unavailable, smooth compiles, Anti-Lag 2 OFF (it works with frame gen Off or FSR 2x only) (16)
+  + summary: RX 6000 (lighter)  |  Series X, 1440p, FSR Quality, 60 fps, Native Mochi unavailable, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 OFF (it works with frame gen Off or FSR 2x only), Hardware support (textures) (16)
   + summary: RX 7000  |  Series X, 1440p, FSR Monitor, 60 fps, Native Mochi unavailable, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 OFF (it works with frame gen Off or FSR 2x only) (1)
 extra/0/JAXE_ANTILAG2= [Bench { custom: false }] AmdNrQuickNr=Native Mochi; AntiLag=On on 1 4 16
   + env: JAXE_ANTILAG2=
@@ -5511,7 +5409,7 @@ extra/1/JAXE_RDNA1_AUTO=False;JAXE_LEGACY_GPU=Experimental [Play, install 1] Amd
 extra/2/JAXE_RDNA1_AUTO=False;JAXE_LEGACY_GPU=Experimental [Play, install 2] AmdNrQuickNr=Off; AntiLag=On on 0 2 18 26 32 48 54 60 87
   + cmd: series-x (18 32)
   + env: JAXE_GPU_PROFILE_SHOWN=Other (18 32)
-  + env: JAXE_LEGACY_GPU=Experimental (0 18 26 32 48 54 60 87)
+  + env: JAXE_LEGACY_GPU=Experimental
   + env: JAXE_RDNA1_AUTO=False
   + game: resolution=2560x1440 (18 32)
   + game: upscaler_mode=default (18 32)
@@ -5553,7 +5451,7 @@ extra/1/JAXE_RDNA1_AUTO=False;JAXE_LEGACY_GPU=Experimental [Play, install 1] Amd
   + env: JAXE_LEGACY_GPU=Experimental
   + env: JAXE_RDNA1_AUTO=False
 extra/2/JAXE_RDNA1_AUTO=False;JAXE_LEGACY_GPU=Experimental [Play, install 2] AmdNrQuickNr=Native Mochi; AntiLag=On on 1 4 16
-  + env: JAXE_LEGACY_GPU=Experimental (1 4)
+  + env: JAXE_LEGACY_GPU=Experimental
   + env: JAXE_RDNA1_AUTO=False
 extra/0/JAXE_RDNA1_AUTO=False;JAXE_LEGACY_GPU=Experimental [Bench { custom: false }] AmdNrQuickNr=Native Mochi; AntiLag=On on 1 4 16
   + env: JAXE_LEGACY_GPU=Experimental
@@ -5579,7 +5477,7 @@ extra/0/JAXE_LEGACY_GPU=Off;JAXE_SUPPORT_PACK=ram AmdNrQuickNr=Off; AntiLag=On o
 extra/1/JAXE_LEGACY_GPU=Off;JAXE_SUPPORT_PACK=ram [Play, install 1] AmdNrQuickNr=Off; AntiLag=On on 0 2 18 26 32 48 54 60 87
   + env: JAXE_LEGACY_GPU=Off
 extra/2/JAXE_LEGACY_GPU=Off;JAXE_SUPPORT_PACK=ram [Play, install 2] AmdNrQuickNr=Off; AntiLag=On on 0 2 18 26 32 48 54 60 87
-  + env: JAXE_LEGACY_GPU=Off (0 18 26 32 48 54 60 87)
+  + env: JAXE_LEGACY_GPU=Off
 extra/0/JAXE_LEGACY_GPU=Off;JAXE_SUPPORT_PACK=ram [Bench { custom: false }] AmdNrQuickNr=Off; AntiLag=On on 0 2 18 26 32 48 54 60 87
   + env: JAXE_LEGACY_GPU=Off
   - trial: cpu-v4|Ryzen|AuthenticAMD|True|4|4|8|1|0|2026.12.24.1|AMD Ryzen 3 3100 4-Core Processor|8|8|AMD Radeon RX 7600|32.0.21025.1024|Auto (48)
@@ -5595,7 +5493,7 @@ extra/0/JAXE_LEGACY_GPU=Off;JAXE_SUPPORT_PACK=ram AmdNrQuickNr=Native Mochi; Ant
 extra/1/JAXE_LEGACY_GPU=Off;JAXE_SUPPORT_PACK=ram [Play, install 1] AmdNrQuickNr=Native Mochi; AntiLag=On on 1 4 16
   + env: JAXE_LEGACY_GPU=Off
 extra/2/JAXE_LEGACY_GPU=Off;JAXE_SUPPORT_PACK=ram [Play, install 2] AmdNrQuickNr=Native Mochi; AntiLag=On on 1 4 16
-  + env: JAXE_LEGACY_GPU=Off (1 4)
+  + env: JAXE_LEGACY_GPU=Off
 extra/0/JAXE_LEGACY_GPU=Off;JAXE_SUPPORT_PACK=ram [Bench { custom: false }] AmdNrQuickNr=Native Mochi; AntiLag=On on 1 4 16
   + env: JAXE_LEGACY_GPU=Off
   - trial: cpu-v4|Ryzen|AuthenticAMD|False|8|8|16|1|0|2026.12.24.1|AMD Ryzen 7 7800X3D 8-Core Processor|16|32|NVIDIA GeForce RTX 4070|32.0.21025.1024|Auto (4)
@@ -5762,6 +5660,7 @@ extra/1/JAXE_RX6000_TUNING=off [Play, install 1] AmdNrQuickNr=Off; AntiLag=On on
   - env: JAXE_RX6000_UPLOAD_RANGES (2)
 extra/2/JAXE_RX6000_TUNING=off [Play, install 2] AmdNrQuickNr=Off; AntiLag=On on 0 2 18 26 32 48 54 60 87
   + env: JAXE_RX6000_TUNING=off
+  - env: JAXE_RX6000_UPLOAD_RANGES (2)
 extra/0/JAXE_RX6000_TUNING=off [Bench { custom: false }] AmdNrQuickNr=Off; AntiLag=On on 0 2 18 26 32 48 54 60 87
   + env: JAXE_RX6000_TUNING=off
   - env: JAXE_RX6000_UPLOAD_RANGES (2)
@@ -5781,6 +5680,7 @@ extra/1/JAXE_RX6000_TUNING=off [Play, install 1] AmdNrQuickNr=Native Mochi; Anti
   - env: JAXE_RX6000_UPLOAD_RANGES (16)
 extra/2/JAXE_RX6000_TUNING=off [Play, install 2] AmdNrQuickNr=Native Mochi; AntiLag=On on 1 4 16
   + env: JAXE_RX6000_TUNING=off
+  - env: JAXE_RX6000_UPLOAD_RANGES (16)
 extra/0/JAXE_RX6000_TUNING=off [Bench { custom: false }] AmdNrQuickNr=Native Mochi; AntiLag=On on 1 4 16
   + env: JAXE_RX6000_TUNING=off
   - env: JAXE_RX6000_UPLOAD_RANGES (16)
@@ -5893,6 +5793,7 @@ extra/2/JAXE_ADAPTIVE_FSR= On ;JAXE_FSR_TARGET_FPS=50 [Play, install 2] AmdNrQui
   + env: JAXE_FSR_LEARN_PROFILE=AMD Radeon RX 5600 XT|32.0.21025.1024|Auto|Profile|936p|Performance|60|Auto|50 (32)
   + env: JAXE_FSR_LEARN_PROFILE=AMD Radeon RX 5700 XT|32.0.21025.1024|Auto|Profile|1080p|Performance|60|Auto|50 (18)
   + env: JAXE_FSR_LEARN_PROFILE=AMD Radeon RX 580 2048SP|32.0.21025.1024|Auto|Profile|1080p|Performance|60|Auto|50 (26)
+  + env: JAXE_FSR_LEARN_PROFILE=AMD Radeon RX 6700 XT|32.0.21025.1024|Auto|Profile|1440p|Quality|60|Auto|50 (2)
   + env: JAXE_FSR_LEARN_PROFILE=AMD Radeon RX 7600|32.0.21025.1024|Auto|Profile|1440p|Monitor|60|Auto|50 (48)
   + env: JAXE_FSR_LEARN_PROFILE=AMD Radeon RX 7800 XT|32.0.21025.1024|Auto|Profile|1440p|Monitor|60|Auto|50 (87)
   + env: JAXE_FSR_LEARN_PROFILE=AMD Radeon RX 9070 XT|32.0.21025.1024|Auto|Profile|1440p|Monitor|60|Auto|50 (0 54 60)
@@ -5922,6 +5823,7 @@ extra/1/JAXE_ADAPTIVE_FSR= On ;JAXE_FSR_TARGET_FPS=50 [Play, install 1] AmdNrQui
   + env: JAXE_FSR_TARGET_FPS=50
 extra/2/JAXE_ADAPTIVE_FSR= On ;JAXE_FSR_TARGET_FPS=50 [Play, install 2] AmdNrQuickNr=Native Mochi; AntiLag=On on 1 4 16
   + env: JAXE_ADAPTIVE_FSR=On
+  + env: JAXE_FSR_LEARN_PROFILE=AMD Radeon RX 6600|32.0.21025.1024|Auto|Profile|1440p|Quality|60|Auto|50 (16)
   + env: JAXE_FSR_LEARN_PROFILE=AMD Radeon RX 7800 XT|32.0.21025.1024|Auto|Profile|1440p|Monitor|60|Auto|50 (1)
   + env: JAXE_FSR_LEARN_PROFILE=NVIDIA GeForce RTX 4070|32.0.21025.1024|Auto|Profile|1440p|Monitor|60|Auto|50 (4)
   + env: JAXE_FSR_TARGET_FPS=50
@@ -5975,10 +5877,11 @@ extra/2/JAXE_ADAPTIVE_FSR=1;JAXE_FRAME_RATE=40 [Play, install 2] AmdNrQuickNr=Of
   + env: JAXE_FSR_LEARN_PROFILE=AMD Radeon RX 5600 XT|32.0.21025.1024|Auto|Profile|936p|Performance|60|Auto|40 (32)
   + env: JAXE_FSR_LEARN_PROFILE=AMD Radeon RX 5700 XT|32.0.21025.1024|Auto|Profile|1080p|Performance|60|Auto|40 (18)
   + env: JAXE_FSR_LEARN_PROFILE=AMD Radeon RX 580 2048SP|32.0.21025.1024|Auto|Profile|1080p|Performance|60|Auto|40 (26)
+  + env: JAXE_FSR_LEARN_PROFILE=AMD Radeon RX 6700 XT|32.0.21025.1024|Auto|Profile|1440p|Quality|60|Auto|40 (2)
   + env: JAXE_FSR_LEARN_PROFILE=AMD Radeon RX 7600|32.0.21025.1024|Auto|Profile|1440p|Monitor|60|Auto|40 (48)
   + env: JAXE_FSR_LEARN_PROFILE=AMD Radeon RX 7800 XT|32.0.21025.1024|Auto|Profile|1440p|Monitor|60|Auto|40 (87)
   + env: JAXE_FSR_LEARN_PROFILE=AMD Radeon RX 9070 XT|32.0.21025.1024|Auto|Profile|1440p|Monitor|60|Auto|40 (0 54 60)
-  + env: JAXE_FSR_TARGET_FPS=40 (0 18 26 32 48 54 60 87)
+  + env: JAXE_FSR_TARGET_FPS=40
 extra/0/JAXE_ADAPTIVE_FSR=1;JAXE_FRAME_RATE=40 [Bench { custom: false }] AmdNrQuickNr=Off; AntiLag=On on 0 2 18 26 32 48 54 60 87
   + env: JAXE_ADAPTIVE_FSR=1
   + env: JAXE_FRAME_RATE=40
@@ -6007,9 +5910,10 @@ extra/1/JAXE_ADAPTIVE_FSR=1;JAXE_FRAME_RATE=40 [Play, install 1] AmdNrQuickNr=Na
 extra/2/JAXE_ADAPTIVE_FSR=1;JAXE_FRAME_RATE=40 [Play, install 2] AmdNrQuickNr=Native Mochi; AntiLag=On on 1 4 16
   + env: JAXE_ADAPTIVE_FSR=1
   + env: JAXE_FRAME_RATE=40
+  + env: JAXE_FSR_LEARN_PROFILE=AMD Radeon RX 6600|32.0.21025.1024|Auto|Profile|1440p|Quality|60|Auto|40 (16)
   + env: JAXE_FSR_LEARN_PROFILE=AMD Radeon RX 7800 XT|32.0.21025.1024|Auto|Profile|1440p|Monitor|60|Auto|40 (1)
   + env: JAXE_FSR_LEARN_PROFILE=NVIDIA GeForce RTX 4070|32.0.21025.1024|Auto|Profile|1440p|Monitor|60|Auto|40 (4)
-  + env: JAXE_FSR_TARGET_FPS=40 (1 4)
+  + env: JAXE_FSR_TARGET_FPS=40
 extra/0/JAXE_ADAPTIVE_FSR=1;JAXE_FRAME_RATE=40 [Bench { custom: false }] AmdNrQuickNr=Native Mochi; AntiLag=On on 1 4 16
   + env: JAXE_ADAPTIVE_FSR=1
   + env: JAXE_FRAME_RATE=40
@@ -6090,7 +5994,6 @@ extra/1/JAXE_ALIAS_SHARE=1;JAXE_NATIVE_RENDER=1;JAXE_RDNA4=all [Play, install 1]
   + env: JAXE_NATIVE_RENDER=1
   + env: JAXE_RDNA4=all
 extra/2/JAXE_ALIAS_SHARE=1;JAXE_NATIVE_RENDER=1;JAXE_RDNA4=all [Play, install 2] AmdNrQuickNr=Off; AntiLag=On on 0 2 18 26 32 48 54 60 87
-  + env: JAXE_ALIAS_SHARE=1 (2)
   + env: JAXE_NATIVE_RENDER=1
   + env: JAXE_RDNA4=all
 extra/0/JAXE_ALIAS_SHARE=1;JAXE_NATIVE_RENDER=1;JAXE_RDNA4=all [Bench { custom: false }] AmdNrQuickNr=Off; AntiLag=On on 0 2 18 26 32 48 54 60 87
@@ -6111,7 +6014,6 @@ extra/1/JAXE_ALIAS_SHARE=1;JAXE_NATIVE_RENDER=1;JAXE_RDNA4=all [Play, install 1]
   + env: JAXE_NATIVE_RENDER=1
   + env: JAXE_RDNA4=all
 extra/2/JAXE_ALIAS_SHARE=1;JAXE_NATIVE_RENDER=1;JAXE_RDNA4=all [Play, install 2] AmdNrQuickNr=Native Mochi; AntiLag=On on 1 4 16
-  + env: JAXE_ALIAS_SHARE=1 (16)
   + env: JAXE_NATIVE_RENDER=1
   + env: JAXE_RDNA4=all
 extra/0/JAXE_ALIAS_SHARE=1;JAXE_NATIVE_RENDER=1;JAXE_RDNA4=all [Bench { custom: false }] AmdNrQuickNr=Native Mochi; AntiLag=On on 1 4 16
@@ -6138,7 +6040,7 @@ extra/0/JAXE_FAST_SIM=1 AmdNrQuickNr=Off; AntiLag=On on 0 2 18 26 32 48 54 60 87
 extra/1/JAXE_FAST_SIM=1 [Play, install 1] AmdNrQuickNr=Off; AntiLag=On on 0 2 18 26 32 48 54 60 87
   + env: JAXE_FAST_SIM=1
 extra/2/JAXE_FAST_SIM=1 [Play, install 2] AmdNrQuickNr=Off; AntiLag=On on 0 2 18 26 32 48 54 60 87
-  + env: JAXE_FAST_SIM=1 (0 18 26 32 48 54 60 87)
+  + env: JAXE_FAST_SIM=1
 extra/0/JAXE_FAST_SIM=1 [Bench { custom: false }] AmdNrQuickNr=Off; AntiLag=On on 0 2 18 26 32 48 54 60 87
   - trial: cpu-v4|Ryzen|AuthenticAMD|True|4|4|8|1|0|2026.12.24.1|AMD Ryzen 3 3100 4-Core Processor|8|8|AMD Radeon RX 7600|32.0.21025.1024|Auto (48)
   - trial: cpu-v4|Ryzen|AuthenticAMD|True|6|6|12|1|0|2026.12.24.1|AMD Ryzen 5 5600X 6-Core Processor|12|16|AMD Radeon RX 7800 XT|32.0.21025.1024|Auto (87)
@@ -6153,7 +6055,7 @@ extra/0/JAXE_FAST_SIM=1 AmdNrQuickNr=Native Mochi; AntiLag=On on 1 4 16
 extra/1/JAXE_FAST_SIM=1 [Play, install 1] AmdNrQuickNr=Native Mochi; AntiLag=On on 1 4 16
   + env: JAXE_FAST_SIM=1
 extra/2/JAXE_FAST_SIM=1 [Play, install 2] AmdNrQuickNr=Native Mochi; AntiLag=On on 1 4 16
-  + env: JAXE_FAST_SIM=1 (1 4)
+  + env: JAXE_FAST_SIM=1
 extra/0/JAXE_FAST_SIM=1 [Bench { custom: false }] AmdNrQuickNr=Native Mochi; AntiLag=On on 1 4 16
   - trial: cpu-v4|Ryzen|AuthenticAMD|False|8|8|16|1|0|2026.12.24.1|AMD Ryzen 7 7800X3D 8-Core Processor|16|32|NVIDIA GeForce RTX 4070|32.0.21025.1024|Auto (4)
   - trial: cpu-v4|Ryzen|AuthenticAMD|True|8|8|16|1|0|2026.12.24.1|AMD Ryzen 7 7800X3D 8-Core Processor|16|32|AMD Radeon RX 6600|32.0.21025.1024|Auto (16)
@@ -6227,7 +6129,6 @@ extra/1/JAXE_PREPARE_AHEAD=1;JAXE_TRANSLATE_DEMAND=auto;JAXE_TRANSFER_LANES=1;JA
   + env: JAXE_TRANSFER_LANES=1
   + env: JAXE_TRANSLATE_DEMAND=auto
 extra/2/JAXE_PREPARE_AHEAD=1;JAXE_TRANSLATE_DEMAND=auto;JAXE_TRANSFER_LANES=1;JAXE_COPY_SHARED_BUDGET=;JAXE_MIP_SAMPLE_SHADER=df939974040ca239;JAXE_SPARSE_UNMAP_BATCH=16 [Play, install 2] AmdNrQuickNr=Off; AntiLag=On on 0 2 18 26 32 48 54 60 87
-  + env: JAXE_COPY_SHARED_BUDGET= (2)
   + env: JAXE_MIP_SAMPLE_SHADER=df939974040ca239
   + env: JAXE_PREPARE_AHEAD=1
   + env: JAXE_SPARSE_UNMAP_BATCH=16
@@ -6260,7 +6161,6 @@ extra/1/JAXE_PREPARE_AHEAD=1;JAXE_TRANSLATE_DEMAND=auto;JAXE_TRANSFER_LANES=1;JA
   + env: JAXE_TRANSFER_LANES=1
   + env: JAXE_TRANSLATE_DEMAND=auto
 extra/2/JAXE_PREPARE_AHEAD=1;JAXE_TRANSLATE_DEMAND=auto;JAXE_TRANSFER_LANES=1;JAXE_COPY_SHARED_BUDGET=;JAXE_MIP_SAMPLE_SHADER=df939974040ca239;JAXE_SPARSE_UNMAP_BATCH=16 [Play, install 2] AmdNrQuickNr=Native Mochi; AntiLag=On on 1 4 16
-  + env: JAXE_COPY_SHARED_BUDGET= (16)
   + env: JAXE_MIP_SAMPLE_SHADER=df939974040ca239
   + env: JAXE_PREPARE_AHEAD=1
   + env: JAXE_SPARSE_UNMAP_BATCH=16
@@ -6310,9 +6210,8 @@ extra/1/JAXE_UPSCALER_BIAS=1;JAXE_RELAY_COPY_QUEUE=1;JAXE_WORLD_LIGHTING= [Play,
   + env: JAXE_UPSCALER_BIAS=1
 extra/2/JAXE_UPSCALER_BIAS=1;JAXE_RELAY_COPY_QUEUE=1;JAXE_WORLD_LIGHTING= [Play, install 2] AmdNrQuickNr=Off; AntiLag=On on 0 2 18 26 32 48 54 60 87
   + env: JAXE_RELAY_COPY_QUEUE=1
-  + env: JAXE_ROAD_GRADIENTS=protected (0 18 26 32 48 54 60 87)
+  + env: JAXE_ROAD_GRADIENTS=protected
   + env: JAXE_UPSCALER_BIAS=1
-  + env: JAXE_WORLD_LIGHTING= (2)
 extra/0/JAXE_UPSCALER_BIAS=1;JAXE_RELAY_COPY_QUEUE=1;JAXE_WORLD_LIGHTING= [Bench { custom: false }] AmdNrQuickNr=Off; AntiLag=On on 0 2 18 26 32 48 54 60 87
   + env: JAXE_RELAY_COPY_QUEUE=1
   + env: JAXE_ROAD_GRADIENTS=protected
@@ -6335,9 +6234,8 @@ extra/1/JAXE_UPSCALER_BIAS=1;JAXE_RELAY_COPY_QUEUE=1;JAXE_WORLD_LIGHTING= [Play,
   + env: JAXE_UPSCALER_BIAS=1
 extra/2/JAXE_UPSCALER_BIAS=1;JAXE_RELAY_COPY_QUEUE=1;JAXE_WORLD_LIGHTING= [Play, install 2] AmdNrQuickNr=Native Mochi; AntiLag=On on 1 4 16
   + env: JAXE_RELAY_COPY_QUEUE=1
-  + env: JAXE_ROAD_GRADIENTS=protected (1 4)
+  + env: JAXE_ROAD_GRADIENTS=protected
   + env: JAXE_UPSCALER_BIAS=1
-  + env: JAXE_WORLD_LIGHTING= (16)
 extra/0/JAXE_UPSCALER_BIAS=1;JAXE_RELAY_COPY_QUEUE=1;JAXE_WORLD_LIGHTING= [Bench { custom: false }] AmdNrQuickNr=Native Mochi; AntiLag=On on 1 4 16
   + env: JAXE_RELAY_COPY_QUEUE=1
   + env: JAXE_ROAD_GRADIENTS=protected
@@ -6367,7 +6265,6 @@ extra/0/JAXE_UPSCALER_BIAS=1;JAXE_ROAD_GRADIENTS=auto AmdNrQuickNr=Off; AntiLag=
 extra/1/JAXE_UPSCALER_BIAS=1;JAXE_ROAD_GRADIENTS=auto [Play, install 1] AmdNrQuickNr=Off; AntiLag=On on 0 2 18 26 32 48 54 60 87
   + env: JAXE_UPSCALER_BIAS=1
 extra/2/JAXE_UPSCALER_BIAS=1;JAXE_ROAD_GRADIENTS=auto [Play, install 2] AmdNrQuickNr=Off; AntiLag=On on 0 2 18 26 32 48 54 60 87
-  + env: JAXE_ROAD_GRADIENTS=auto (2)
   + env: JAXE_UPSCALER_BIAS=1
 extra/0/JAXE_UPSCALER_BIAS=1;JAXE_ROAD_GRADIENTS=auto [Bench { custom: false }] AmdNrQuickNr=Off; AntiLag=On on 0 2 18 26 32 48 54 60 87
   + env: JAXE_UPSCALER_BIAS=1
@@ -6384,7 +6281,6 @@ extra/0/JAXE_UPSCALER_BIAS=1;JAXE_ROAD_GRADIENTS=auto AmdNrQuickNr=Native Mochi;
 extra/1/JAXE_UPSCALER_BIAS=1;JAXE_ROAD_GRADIENTS=auto [Play, install 1] AmdNrQuickNr=Native Mochi; AntiLag=On on 1 4 16
   + env: JAXE_UPSCALER_BIAS=1
 extra/2/JAXE_UPSCALER_BIAS=1;JAXE_ROAD_GRADIENTS=auto [Play, install 2] AmdNrQuickNr=Native Mochi; AntiLag=On on 1 4 16
-  + env: JAXE_ROAD_GRADIENTS=auto (16)
   + env: JAXE_UPSCALER_BIAS=1
 extra/0/JAXE_UPSCALER_BIAS=1;JAXE_ROAD_GRADIENTS=auto [Bench { custom: false }] AmdNrQuickNr=Native Mochi; AntiLag=On on 1 4 16
   + env: JAXE_UPSCALER_BIAS=1
@@ -6410,7 +6306,6 @@ extra/1/JAXE_SMEM_VEC=1;JAXE_BATCH_SIGNALS=1;JAXE_FED_HEAP_HIGH= ;JAXE_PIECES_DI
   + env: JAXE_SMEM_VEC=1
 extra/2/JAXE_SMEM_VEC=1;JAXE_BATCH_SIGNALS=1;JAXE_FED_HEAP_HIGH= ;JAXE_PIECES_DIRECT=1 [Play, install 2] AmdNrQuickNr=Off; AntiLag=On on 0 2 18 26 32 48 54 60 87
   + env: JAXE_BATCH_SIGNALS=1
-  + env: JAXE_FED_HEAP_HIGH= (2)
   + env: JAXE_PIECES_DIRECT=1
   + env: JAXE_SMEM_VEC=1
 extra/0/JAXE_SMEM_VEC=1;JAXE_BATCH_SIGNALS=1;JAXE_FED_HEAP_HIGH= ;JAXE_PIECES_DIRECT=1 [Bench { custom: false }] AmdNrQuickNr=Off; AntiLag=On on 0 2 18 26 32 48 54 60 87
@@ -6435,7 +6330,6 @@ extra/1/JAXE_SMEM_VEC=1;JAXE_BATCH_SIGNALS=1;JAXE_FED_HEAP_HIGH= ;JAXE_PIECES_DI
   + env: JAXE_SMEM_VEC=1
 extra/2/JAXE_SMEM_VEC=1;JAXE_BATCH_SIGNALS=1;JAXE_FED_HEAP_HIGH= ;JAXE_PIECES_DIRECT=1 [Play, install 2] AmdNrQuickNr=Native Mochi; AntiLag=On on 1 4 16
   + env: JAXE_BATCH_SIGNALS=1
-  + env: JAXE_FED_HEAP_HIGH= (16)
   + env: JAXE_PIECES_DIRECT=1
   + env: JAXE_SMEM_VEC=1
 extra/0/JAXE_SMEM_VEC=1;JAXE_BATCH_SIGNALS=1;JAXE_FED_HEAP_HIGH= ;JAXE_PIECES_DIRECT=1 [Bench { custom: false }] AmdNrQuickNr=Native Mochi; AntiLag=On on 1 4 16
@@ -6465,7 +6359,6 @@ extra/0/JAXE_SMEM_VEC=1;JAXE_BATCH_SIGNALS=1;JAXE_FED_HEAP_HIGH= ;JAXE_PIECES_DI
 extra/0/JAXE_FAST_SIM=;JAXE_PIECES_DIRECT=  AmdNrQuickNr=Off; AntiLag=On on 0 2 18 26 32 48 54 60 87
 extra/1/JAXE_FAST_SIM=;JAXE_PIECES_DIRECT=  [Play, install 1] AmdNrQuickNr=Off; AntiLag=On on 0 2 18 26 32 48 54 60 87
 extra/2/JAXE_FAST_SIM=;JAXE_PIECES_DIRECT=  [Play, install 2] AmdNrQuickNr=Off; AntiLag=On on 0 2 18 26 32 48 54 60 87
-  + env: JAXE_PIECES_DIRECT= (2)
 extra/0/JAXE_FAST_SIM=;JAXE_PIECES_DIRECT=  [Bench { custom: false }] AmdNrQuickNr=Off; AntiLag=On on 0 2 18 26 32 48 54 60 87
   - trial: cpu-v4|Ryzen|AuthenticAMD|True|4|4|8|1|0|2026.12.24.1|AMD Ryzen 3 3100 4-Core Processor|8|8|AMD Radeon RX 7600|32.0.21025.1024|Auto (48)
   - trial: cpu-v4|Ryzen|AuthenticAMD|True|6|6|12|1|0|2026.12.24.1|AMD Ryzen 5 5600X 6-Core Processor|12|16|AMD Radeon RX 7800 XT|32.0.21025.1024|Auto (87)
@@ -6478,7 +6371,6 @@ extra/0/JAXE_FAST_SIM=;JAXE_PIECES_DIRECT=  [Bench { custom: false }] AmdNrQuick
 extra/0/JAXE_FAST_SIM=;JAXE_PIECES_DIRECT=  AmdNrQuickNr=Native Mochi; AntiLag=On on 1 4 16
 extra/1/JAXE_FAST_SIM=;JAXE_PIECES_DIRECT=  [Play, install 1] AmdNrQuickNr=Native Mochi; AntiLag=On on 1 4 16
 extra/2/JAXE_FAST_SIM=;JAXE_PIECES_DIRECT=  [Play, install 2] AmdNrQuickNr=Native Mochi; AntiLag=On on 1 4 16
-  + env: JAXE_PIECES_DIRECT= (16)
 extra/0/JAXE_FAST_SIM=;JAXE_PIECES_DIRECT=  [Bench { custom: false }] AmdNrQuickNr=Native Mochi; AntiLag=On on 1 4 16
   - trial: cpu-v4|Ryzen|AuthenticAMD|False|8|8|16|1|0|2026.12.24.1|AMD Ryzen 7 7800X3D 8-Core Processor|16|32|NVIDIA GeForce RTX 4070|32.0.21025.1024|Auto (4)
   - trial: cpu-v4|Ryzen|AuthenticAMD|True|8|8|16|1|0|2026.12.24.1|AMD Ryzen 7 7800X3D 8-Core Processor|16|32|AMD Radeon RX 6600|32.0.21025.1024|Auto (16)
@@ -6497,7 +6389,7 @@ extra/1/JAXE_FAST_SIM=jobs;JAXE_GROUP_BARRIER_LISTS=1;JAXE_RECENT_PIPELINES=1 [P
   + env: JAXE_GROUP_BARRIER_LISTS=1
   + env: JAXE_RECENT_PIPELINES=1
 extra/2/JAXE_FAST_SIM=jobs;JAXE_GROUP_BARRIER_LISTS=1;JAXE_RECENT_PIPELINES=1 [Play, install 2] AmdNrQuickNr=Off; AntiLag=On on 0 2 18 26 32 48 54 60 87
-  + env: JAXE_FAST_SIM=jobs (0 18 26 32 48 54 60 87)
+  + env: JAXE_FAST_SIM=jobs
   + env: JAXE_GROUP_BARRIER_LISTS=1
   + env: JAXE_RECENT_PIPELINES=1
 extra/0/JAXE_FAST_SIM=jobs;JAXE_GROUP_BARRIER_LISTS=1;JAXE_RECENT_PIPELINES=1 [Bench { custom: false }] AmdNrQuickNr=Off; AntiLag=On on 0 2 18 26 32 48 54 60 87
@@ -6520,7 +6412,7 @@ extra/1/JAXE_FAST_SIM=jobs;JAXE_GROUP_BARRIER_LISTS=1;JAXE_RECENT_PIPELINES=1 [P
   + env: JAXE_GROUP_BARRIER_LISTS=1
   + env: JAXE_RECENT_PIPELINES=1
 extra/2/JAXE_FAST_SIM=jobs;JAXE_GROUP_BARRIER_LISTS=1;JAXE_RECENT_PIPELINES=1 [Play, install 2] AmdNrQuickNr=Native Mochi; AntiLag=On on 1 4 16
-  + env: JAXE_FAST_SIM=jobs (1 4)
+  + env: JAXE_FAST_SIM=jobs
   + env: JAXE_GROUP_BARRIER_LISTS=1
   + env: JAXE_RECENT_PIPELINES=1
 extra/0/JAXE_FAST_SIM=jobs;JAXE_GROUP_BARRIER_LISTS=1;JAXE_RECENT_PIPELINES=1 [Bench { custom: false }] AmdNrQuickNr=Native Mochi; AntiLag=On on 1 4 16

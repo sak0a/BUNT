@@ -12,7 +12,7 @@ use crate::settings::Settings;
 use crate::{saves, title};
 
 use super::plan::{read_switches, text};
-use super::{Plan, Run, Surroundings, engine, plan_in, profile, surroundings};
+use super::{Plan, Run, Surroundings, plan_in, profile, surroundings};
 
 /// `Get-LaunchPreview -Resolved` for what is about to start: `plan` with its environment complete, and the engine's
 /// arguments.
@@ -66,7 +66,7 @@ pub fn dry_run_in(
     if skips {
         arguments.push("-skipToIIS".to_owned());
     }
-    let engine = engine::select(&ctx.install, hardware, settings, Run::Play);
+    let engine = ctx.install.engine();
     let mut lines = lines(ctx, settings, &plan, &env, &engine, &arguments);
     lines.insert(
         0,

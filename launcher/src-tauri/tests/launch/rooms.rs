@@ -71,19 +71,15 @@ pub fn make(pc: &Hardware) -> Rooms {
     let rooms_own = [
         ("version.txt", "2026.12.09.1"),
         engine,
-        ("bin/jaxe-rx6000.exe", "MZ"),
         ("bin/shader-replace-rx6000/test.dxil", "shader"),
-        ("bin/jaxe-rx6000.ver", " 3\r\n"),
         ("vise-patched/vise_core.dll", ""),
         ("bench/card-times", ""),
     ];
     rooms.add(false, &rooms_own);
-    // An older RX 6000 package, a current engine without lens effects, and no version.
+    // The same, with an engine without lens effects and no version.
     let old = [
         ("bin/jaxe.exe", "MZ lens_flare_intensity"),
-        ("bin/jaxe-rx6000.exe", "MZ JAXE_STARBURST"),
         ("bin/shader-replace-rx6000/test.dxil", "shader"),
-        ("bin/jaxe-rx6000.ver", "2"),
     ];
     rooms.add(false, &old);
     rooms.add(true, &[version, engine]);

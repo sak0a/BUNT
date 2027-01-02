@@ -60,7 +60,6 @@ struct Given {
     cmd: &'static [&'static str],
     options: fn(&mut Options),
     change: fn(&mut Plan),
-    old: bool,
     input: bool,
     /// The player picked something in F10 since the last start.
     f10: bool,
@@ -80,7 +79,6 @@ impl Default for Given {
             cmd: &["--gpu", "--window", "1920x1080"],
             options: |_| {},
             change: |_| {},
-            old: false,
             input: false,
             f10: false,
         }
@@ -147,7 +145,6 @@ fn starts() -> Vec<Given> {
             ..play()
         },
         Given {
-            old: true,
             env: &[("JAXE_SHADER_REPLACE", "{at}/jaxe/bin/shader-replace-rx6000")],
             ..play()
         },
@@ -249,9 +246,7 @@ fn the_engine_gets_the_known_environment_and_arguments() {
     for (n, start) in starts().into_iter().enumerate() {
         let place = &Place::new(&format!("start-start-{n}"));
         {
-            place.file("jaxe/bin/jaxe-rx6000.exe", "older");
             place.file("jaxe/bin/shader-replace-rx6000/test.dxil", "shader");
-            place.file("jaxe/bin/jaxe-rx6000.ver", "2\r\n");
             place.file(
                 "local/jaxe/data/AB12/settings.ini",
                 if start.f10 { F10 } else { OWN },
@@ -296,10 +291,7 @@ fn the_engine_gets_the_known_environment_and_arguments() {
                 ..Plan::default()
             };
             (start.change)(&mut plan);
-            let engine = match start.old {
-                true => ctx.install.rx6000_engine(),
-                false => ctx.install.engine(),
-            };
+            let engine = ctx.install.engine();
             (ctx, settings, plan, engine)
         };
 
@@ -315,7 +307,7 @@ fn the_engine_gets_the_known_environment_and_arguments() {
         }
         let hash = files::sha256(&engine).unwrap();
         // As `Basis::new`: an ordinary Play from the window remembers what worked.
-        let recovery = (start.run == Run::Play && !options.no_gui && !start.old)
+        let recovery = (start.run == Run::Play && !options.no_gui)
             .then(|| {
                 recovery::look(
                     &ctx,

@@ -36,7 +36,7 @@ use crate::launch::{Plan, Run};
 use crate::settings::Settings;
 use crate::text::Text;
 use crate::ui::{Done, Kind, Stop, Ui};
-use crate::{open, process, start, text};
+use crate::{open, process, text};
 
 use bits::Bits;
 use packages::Id;
@@ -89,7 +89,7 @@ pub fn prepare(
     plan: &mut Plan,
     run: Run,
 ) -> Done<bool> {
-    let engine = start::select_engine(&ctx.install, hardware, settings, run);
+    let engine = ctx.install.engine();
     let engine = engine.file_name().unwrap_or_default().to_string_lossy();
     let start = prepare::Start {
         kit: &Kit::of(ctx),

@@ -72,9 +72,7 @@ pub struct Steps {
 impl Steps {
     pub fn new(settings: &Settings, generation: Gen, display: &Display) -> Self {
         // Either FSR version can be the faster one on RX 7000, so on Auto both are measured.
-        let trial = generation == Gen::Rdna3
-            && settings.is("FsrVersion", "Auto")
-            && !settings.is("Engine", "RX 6000 build");
+        let trial = generation == Gen::Rdna3 && settings.is("FsrVersion", "Auto");
         let mut scale = settings.get("UpscaleQuality").to_owned();
         if scale.is_empty() || scale.eq_ignore_ascii_case("Profile") {
             scale = display.quality.unwrap_or("Profile").to_owned();

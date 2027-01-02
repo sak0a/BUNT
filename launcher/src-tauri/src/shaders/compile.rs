@@ -62,7 +62,8 @@ fn compile_with(
     }
     let settings = ctx.settings();
     let hardware = ctx.machine.for_rules(&settings);
-    let engine = start::use_engine(ctx, ui, &hardware, &settings, Run::Play)?;
+    start::check_engine(ctx, ui)?;
+    let engine = ctx.install.engine();
     if !engine.is_file() {
         return Err(text!("shaders.noEngine", &engine.display()).into());
     }
@@ -286,7 +287,10 @@ fn first_time(line: &str) -> Option<(Text, Option<f64>)> {
         (false, None) => text!("shaders.rest", &percent),
         (false, Some(left)) => text!("shaders.restLeft", &percent, &left),
     };
-    Some((text, percent.parse::<f64>().ok().map(|p| (p / 100.0).min(1.0))))
+    Some((
+        text,
+        percent.parse::<f64>().ok().map(|p| (p / 100.0).min(1.0)),
+    ))
 }
 
 /// How far that is: its first "3 / 12".
@@ -436,23 +440,49 @@ mod tests {
     #[test]
     fn a_first_preparation_says_when_the_player_can_play_and_how_long_it_takes() {
         let said = |line: &str| {
-            let (text, part) = progress(&format!("precompile: {line} | 16 workers, driver calls 8/8"))?;
+            let (text, part) = progress(&format!(
+                "precompile: {line} | 16 workers, driver calls 8/8"
+            ))?;
             Some((text.english(), part))
         };
         for (line, text, part) in [
             ("first drive 0%", text!("shaders.drive", &"0"), 0.0),
-            ("first drive 12%, 121 s left", text!("shaders.driveLeft", &"12", &3), 0.12),
-            ("first drive 99%, 0 s left", text!("shaders.driveLeft", &"99", &1), 0.99),
-            ("ready to play, the rest 20%", text!("shaders.rest", &"20"), 0.2),
-            ("ready to play, the rest 21%, 600 s left", text!("shaders.restLeft", &"21", &10), 0.21),
+            (
+                "first drive 12%, 121 s left",
+                text!("shaders.driveLeft", &"12", &3),
+                0.12,
+            ),
+            (
+                "first drive 99%, 0 s left",
+                text!("shaders.driveLeft", &"99", &1),
+                0.99,
+            ),
+            (
+                "ready to play, the rest 20%",
+                text!("shaders.rest", &"20"),
+                0.2,
+            ),
+            (
+                "ready to play, the rest 21%, 600 s left",
+                text!("shaders.restLeft", &"21", &10),
+                0.21,
+            ),
         ] {
             assert_eq!(said(line), Some((text.english(), Some(part))), "{line}");
         }
         let (reading, part) = progress("precompile: reading the game's shaders").unwrap();
-        assert_eq!((reading.english(), part), (text!("shaders.reading").english(), None));
+        assert_eq!(
+            (reading.english(), part),
+            (text!("shaders.reading").english(), None)
+        );
         // The control: any other line is shown as it is.
         assert_eq!(said("3 / 12").unwrap().1, Some(0.25));
-        assert!(said("last drive 12%").unwrap().0.starts_with("last drive 12%"));
+        assert!(
+            said("last drive 12%")
+                .unwrap()
+                .0
+                .starts_with("last drive 12%")
+        );
     }
 
     #[test]
@@ -750,9 +780,7 @@ mod tests {
                 ("compile-new-done", "exit 0", "Environment.Exit(0);", false),
             ] {
                 let t = install(name, script, source);
-                t.ctx
-                    .change(&[("Extra", "JAXE_PREPARE_NEW=1")])
-                    .unwrap();
+                t.ctx.change(&[("Extra", "JAXE_PREPARE_NEW=1")]).unwrap();
                 let is_new = || crate::shaders::is_new(&t.ctx, &t.ctx.settings());
                 assert!(is_new());
                 compile(&t.ctx, &Script::default()).unwrap();

@@ -186,7 +186,7 @@ fn a_start_takes_over_f10_and_leaves_other_changes_for_the_next_one() {
     // The window took over F10's change first, and something was changed while the add-ons were set up.
     sync_from_game(&test);
     let elsewhere = [
-        ("Engine", "RX 6000 build"),
+        ("Engine", "Newest"),
         ("Multiplayer", "On"),
         ("Overlay", "On"),
         ("Extra", "JAXE_VSYNC=1"),

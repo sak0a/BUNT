@@ -10,7 +10,6 @@ use crate::settings::Settings;
 use crate::ui::{Done, Kind, Stop, Ui};
 use crate::{shaders, text, updates};
 
-use super::engine::select_engine;
 use super::run::{How, prepare};
 use super::{driver, follow};
 
@@ -65,7 +64,7 @@ fn offer_shaders(
 ) -> Done {
     let now = launch::preview(ctx).env.text("JAXE_SHADER_OPT").to_owned();
     let hardware = ctx.machine.for_rules(settings);
-    let engine = select_engine(&ctx.install, &hardware, settings, Run::Play);
+    let engine = ctx.install.engine();
     let store = driver::store(&hardware, ctx.install.local(), &engine);
     let before = settings.get("ShaderDriverSeen");
     let gone = driver::is_gone(before, &store);

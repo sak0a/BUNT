@@ -13,13 +13,12 @@ const { supportBadge } = await import("../src/areas/hardware/card.ts");
 const { noExcuseSetup } = await import("../src/areas/hardware/noexcuse.ts");
 
 const row = (key) => rows.get(key).row;
-const newest = { old: false, lens: true, flare: true };
-const older = { old: true, lens: false, flare: false };
+const newest = { lens: true, flare: true };
+const older = { lens: false, flare: false };
 const world = (values, engine) => ({ values: { ...defaults, ...values }, facts: { engine } });
 
-test("the shader optimizer is off while Auto runs the older engine, and on with a newer one", () => {
+test("the shader optimizer says when Advanced switches decide about it", () => {
   const optimizer = row("ShaderOptimizer");
-  assert.deepEqual(availability(optimizer, world({ Engine: "Auto" }, older)), { enabled: false, why: "probe.newest", resets: true });
   assert.equal(availability(optimizer, world({ Engine: "Auto" }, newest)).enabled, true);
   assert.equal(availability(optimizer, world({ Engine: "Newest", Extra: "JAXE_PROBE_OPT=1" }, newest)).why, "probe.override");
 });
@@ -32,7 +31,7 @@ test("Ultra reflections show High global illumination and keep the saved pick", 
   assert.equal(ultra.values.D_global_illumination_quality, "low");
   assert.equal(isChanged(light, ultra), true);
 
-  for (const free of [world({ ...ultra.values }, older), world({ ...ultra.values }, undefined), world({ ...ultra.values, D_reflection_quality: "high" }, newest)]) {
+  for (const free of [world({ ...ultra.values }, undefined), world({ ...ultra.values, D_reflection_quality: "high" }, newest)]) {
     assert.equal(availability(light, free).enabled, true);
     assert.equal(shown(light, free), "low");
   }
@@ -41,9 +40,7 @@ test("Ultra reflections show High global illumination and keep the saved pick", 
 test("lens effects say what they need, and do not count while the engine cannot do them", () => {
   const lens = row("LensEffects");
   const soft = (engine, values = {}) => world({ LensEffects: "Soft", ...values }, engine);
-  assert.deepEqual(availability(lens, soft(older)), { enabled: false, why: "hardware.lensNewest", resets: true });
   assert.deepEqual(availability(lens, soft({ ...newest, lens: false })), { enabled: false, why: "hardware.lensUpdate", resets: true });
-  assert.deepEqual(availability(lens, soft(newest, { Engine: "RX 6000 build" })), { enabled: false, why: "hardware.lensNewest", resets: true });
   assert.equal(isChanged(lens, soft(older)), false);
   assert.equal(isChanged(lens, soft(newest)), true);
 
@@ -119,7 +116,6 @@ test("only the choice that runs what others release asks first", () => {
 test("a row that does nothing now can still go back to its default, except a locked one", () => {
   assert.equal(resets(row("LensEffects"), world({ LensEffects: "Soft" }, older)), true);
   assert.equal(resets(row("LensEffects"), world({}, older)), false, "it has its default");
-  assert.equal(resets(row("ShaderOptimizer"), world({ ShaderOptimizer: "PLACE" }, older)), true);
   const ultra = { D_reflection_quality: "Ultra", D_global_illumination_quality: "low" };
   assert.equal(resets(row("D_global_illumination_quality"), world(ultra, newest)), false);
   assert.equal(resets(row("D_global_illumination_quality"), world({ ...ultra, D_reflection_quality: "high" }, newest)), true);
@@ -134,7 +130,6 @@ test("the custom lens rows are there only for Custom, the flare row only for an 
   assert.equal(visible(row("GhostStrength"), world({ ...custom, LensEffects: "Soft" }, newest)), false);
   assert.equal(visible(row("D_lens_flare_intensity"), world({}, newest)), true);
   assert.equal(visible(row("D_lens_flare_intensity"), world({}, older)), false);
-  assert.equal(visible(row("D_lens_flare_intensity"), world({ Engine: "rx 6000 build" }, newest)), false);
 });
 
 test("before the engine is known no row is locked or hidden for it", () => {
