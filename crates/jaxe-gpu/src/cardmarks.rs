@@ -332,12 +332,12 @@ pub(crate) fn dispatched(list: &HostList) {
     }
 }
 
-/// A draw with `p` comes next in `list`.
+/// A draw with `p` comes next in `list`, its counts given or read from memory (`indirect`).
 #[inline(always)]
-pub(crate) fn draw<'a>(list: &HostList, p: impl Fn() -> Option<&'a HostPipeline>) {
+pub(crate) fn draw<'a>(list: &HostList, p: impl Fn() -> Option<&'a HostPipeline>, indirect: bool) {
     if on() {
         let p = p();
-        begin(list, "draws", p.map_or("no pipeline", named), Open::Draws(p.map_or(0, |p| std::ptr::from_ref(p) as usize)));
+        begin(list, if indirect { "indirect draws" } else { "draws" }, p.map_or("no pipeline", named), Open::Draws(p.map_or(0, |p| std::ptr::from_ref(p) as usize)));
     }
 }
 

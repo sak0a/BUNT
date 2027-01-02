@@ -84,7 +84,7 @@ fn a_removal_names_the_program_that_has_not_ended() {
     sends(&behind, "behind", 1);
     if !on() {
         pass(&through, "layer: FSR");
-        draw(&through, || None);
+        draw(&through, || None, false);
         no_draw(&through);
         barrier(&through);
     }

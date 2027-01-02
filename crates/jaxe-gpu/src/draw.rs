@@ -11019,10 +11019,12 @@ impl State {
             // it is executed (its barrier to execute-indirect after the
             // write, passed through, or its wait for the writer's value: a
             // barrier at the start of the host list after it, `crate::list`
-            // `cut`). Split work, guarded RT and guarded mesh draws use scratch.
+            // `cut`). Split work, guarded RT and guarded mesh draws use scratch,
+            // and with JAXE_INDIRECT_GUARD all the kinds it takes.
             use jaxe_shader::emit::rdna4;
             let mut mesh_check = None;
             let mut rt_checked = false;
+            let mut guarded = false;
             let bounded = if parts.is_some() {
                 crate::indirect::bound_split(list, (&args.buffer, offset))
                     .map(|(scratch, at)| (Cow::Owned(scratch), at))
@@ -11103,6 +11105,13 @@ impl State {
                         Some((Cow::Borrowed(&args.buffer), offset))
                     }
                 }
+            } else if max != 0 && crate::indirect::guard::takes(kind) {
+                let count = counter.as_ref().map(|(s, at)| (&s.buffer, s.offset(*at)));
+                let own = (&args.buffer, offset);
+                let program = p.stages.first().map_or("", |s| s.shader.hash.as_str());
+                let checked = crate::indirect::guard::checked(list, own, (kind, stride, max), count, program);
+                guarded = checked.is_some();
+                Some(crate::indirect::checked_or_own(checked, own))
             } else {
                 Some((Cow::Borrowed(&args.buffer), offset))
             };
@@ -11114,7 +11123,7 @@ impl State {
             // Diagnostics: whether a record executed as made by its count's
             // bound asks more than the host runs.
             #[cfg(feature = "diagnostics")]
-            let checked = !rt_checked && exempt.is_some_and(|b| b != crate::indirect::Bound::Whole) && {
+            let checked = !rt_checked && !guarded && exempt.is_some_and(|b| b != crate::indirect::Bound::Whole) && {
                 let tag = p
                     .stages
                     .first()
@@ -11133,7 +11142,7 @@ impl State {
                     crate::indirect::asked::record(list, record, &s.shader.hash, as_made)
                 });
             // (A clamp, a check or a count bound its own compute pipeline and root.)
-            if parts.is_some() || mesh_check.is_some() || rt_checked || checked || counted {
+            if parts.is_some() || mesh_check.is_some() || rt_checked || guarded || checked || counted {
                 self.host_pipeline = 0;
                 self.host_depth_bias = None;
                 self.host_roots[1] = 0;
@@ -11433,7 +11442,7 @@ impl State {
             list.note_gpu_work();
             crate::cardmarks::dispatch(list, p, "indirect dispatch");
         } else {
-            list.note_draw(|| Some(p));
+            list.note_indirect_draw(p);
         }
         // SAFETY: an open list with everything set; the scratch buffer and
         // host copies are kept alive by the list, and the signature is cached.

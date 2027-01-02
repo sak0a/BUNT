@@ -223,7 +223,14 @@ impl HostList {
     #[inline(always)]
     pub(super) fn note_draw<'a>(&self, p: impl Fn() -> Option<&'a HostPipeline>) {
         self.window_order.draw(|| p().is_some_and(plain), || self.note_work());
-        crate::cardmarks::draw(self, &p);
+        crate::cardmarks::draw(self, &p, false);
+    }
+
+    /// [`HostList::note_draw`] for an indirect one.
+    #[inline(always)]
+    pub(super) fn note_indirect_draw(&self, p: &HostPipeline) {
+        self.window_order.draw(|| plain(p), || self.note_work());
+        crate::cardmarks::draw(self, || Some(p), true);
     }
 }
 
