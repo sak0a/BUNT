@@ -615,6 +615,83 @@ fn a_shader_heap_that_needs_nothing_is_not_offered() {
     assert!(test.facts()["shaderHeap"].is_null());
 }
 
+/// What the engine ends the failure with on an RTX 50, `jaxe-gpu` `rtx50.rs`.
+const LOST_WITH: &str = "; rtx 50: mesh program 6ce785f9a3e65af2 was among the work on the card (its corners held). It is not \
+    known to be the cause. Leaving it out may help (JAXE_LEAVE_OUT=6ce785f9a3e65af2)";
+
+/// An install whose shader heap needs nothing, after a crash whose failure ends with `words`.
+fn lost_install(name: &str, ini: &str, words: &str) -> (Test, Server, PathBuf) {
+    let (test, server, log) =
+        crashed_install(name, &format!("CrashData=Next game\r\n{ini}"), sent());
+    put(
+        &test,
+        "jaxe/logs/run-20261217-205432.log.err",
+        format!("{DEVICE_REMOVED}{words}\r\n"),
+        at(100),
+    );
+    (test, server, log)
+}
+
+fn questions(test: &Test) -> usize {
+    let asked = |(_, e): &(String, Value)| e["type"] == "question";
+    test.events().iter().filter(|e| asked(e)).count()
+}
+
+#[test]
+fn a_program_a_card_was_lost_with_is_left_out_by_the_players_yes_alone() {
+    for (answer, extra) in [
+        (
+            "Yes",
+            "JAXE_MINE=1;JAXE_LEAVE_OUT=11276d0c8bbe180a,6ce785f9a3e65af2",
+        ),
+        ("No", "JAXE_MINE=1;JAXE_LEAVE_OUT=11276d0c8bbe180a"),
+    ] {
+        let ini = "Extra=JAXE_MINE=1;JAXE_LEAVE_OUT=11276d0c8bbe180a\r\n";
+        let (test, _server, log) = lost_install(&format!("crash-lost-{answer}"), ini, LOST_WITH);
+        after_run(&test.ctx, run_of(&log, None));
+        press(&test, 1, "Send report");
+        press(&test, 2, "OK");
+        let (_, _, lines, buttons) = question_of(&test, 3);
+        let all = lines.join("\n");
+        for part in [
+            "graphics driver stopping the game",
+            "may help",
+            "not known to be the cause",
+            "will be missing",
+            "remove JAXE_LEAVE_OUT=6ce785f9a3e65af2 to undo",
+        ] {
+            assert!(all.contains(part), "{part}: {all}");
+        }
+        assert_eq!(buttons, ["Yes", "No"]);
+        assert!(
+            !test.settings().get("Extra").contains("6ce785f9a3e65af2"),
+            "before the answer"
+        );
+        press(&test, 3, answer);
+        idle(&test);
+        assert_eq!(test.settings().get("Extra"), extra, "{answer}");
+        assert_eq!(questions(&test), 3, "{answer}");
+    }
+}
+
+#[test]
+fn nothing_is_said_of_leaving_out_what_the_engine_does_not_name_or_what_is_out_already() {
+    let out = "Extra=JAXE_LEAVE_OUT=6CE785F9A3E65AF2\r\n";
+    let trail = "; its pipelines {\"[mesh 6ce785f9a3e65af2]\"}";
+    for (name, ini, words) in [
+        ("none", "", ""),
+        ("trail", "", trail),
+        ("out", out, LOST_WITH),
+    ] {
+        let (test, _server, log) = lost_install(&format!("crash-not-lost-{name}"), ini, words);
+        after_run(&test.ctx, run_of(&log, None));
+        press(&test, 1, "Send report");
+        press(&test, 2, "OK");
+        idle(&test);
+        assert_eq!(questions(&test), 2, "{name}");
+    }
+}
+
 /// A start reads the settings once, so an answer beside it would only count for the next one.
 #[test]
 fn no_start_runs_beside_the_question_so_the_next_one_has_the_answer() {

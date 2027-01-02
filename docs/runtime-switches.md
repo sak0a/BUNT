@@ -386,7 +386,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_LAUNCHER_DIR` | [frame_lab.rs](../crates/jaxe-gpu/src/frame_lab.rs), [screenshot.rs](../crates/jaxe-gpu/src/screenshot.rs), [menu.rs](../crates/jaxe-hle/src/settings/menu.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_LAUNCHER_READY` | [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_LAZY_COMPUTE` | [startup_tests.rs](../crates/jaxe-gpu/src/pipeline/make/startup_tests.rs), [opening.rs](../crates/jaxe-gpu/src/pipeline/opening.rs), [jaxe.ps1](../release/jaxe.ps1) |
-| `JAXE_LEAVE_OUT` | [make.rs](../crates/jaxe-gpu/src/pipeline/make.rs), [jaxe.ps1](../release/jaxe.ps1) |
+| `JAXE_LEAVE_OUT` | [make.rs](../crates/jaxe-gpu/src/pipeline/make.rs), [rtx50.rs](../crates/jaxe-gpu/src/rtx50.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_LEGACY_AVX` | [checks.rs](../crates/jaxe-loader/src/console_insn/legacy/checks.rs), [mod.rs](../crates/jaxe-loader/src/console_insn/legacy/mod.rs), [tests.rs](../crates/jaxe-loader/src/console_insn/legacy/tests.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_LEGACY_BMI` | [mod.rs](../crates/jaxe-loader/src/console_insn/legacy/mod.rs), [tests.rs](../crates/jaxe-loader/src/console_insn/legacy/tests.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_LEGACY_GPU` | [legacy_gpu.rs](../crates/jaxe-gpu/src/legacy_gpu.rs), [jaxe.ps1](../release/jaxe.ps1) |
@@ -646,6 +646,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_ROAD_GRADIENTS` | [main.rs](../apps/jaxe/src/main.rs), [sampler.rs](../crates/jaxe-gpu/src/sampler.rs), [shader_cache.rs](../crates/jaxe-gpu/src/shader_cache.rs), [by_hash.rs](../crates/jaxe-shader/src/emit/by_hash.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs), [road.rs](../crates/jaxe-shader/tests/road.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_ROTATE` | [frame_lab.rs](../crates/jaxe-gpu/src/frame_lab.rs), [stream_work.rs](../crates/jaxe-gpu/src/stream_work.rs), [turns.rs](../crates/jaxe-gpu/src/turns.rs), [tests.rs](../crates/jaxe-gpu/src/turns/tests.rs) |
 | `JAXE_RT` | [subrender.rs](../apps/jaxe/src/subrender.rs), [ambient.rs](../crates/jaxe-gpu/src/ambient.rs), [radeon.rs](../crates/jaxe-gpu/src/cardmem/radeon.rs), [frame_work.rs](../crates/jaxe-gpu/src/frame_work.rs), [lighting.rs](../crates/jaxe-gpu/src/lighting.rs), [rt.rs](../crates/jaxe-gpu/src/rt.rs), [shader_replace.rs](../crates/jaxe-gpu/src/shader_replace.rs), [on_rx9000_tests.rs](../crates/jaxe-gpu/src/shader_replace/on_rx9000_tests.rs), [tight.rs](../crates/jaxe-gpu/src/shader_replace/tight.rs), [jaxe.ps1](../release/jaxe.ps1) |
+| `JAXE_RTX50_CORNERS` | [rtx50.rs](../crates/jaxe-gpu/src/rtx50.rs), [held_corners.rs](../crates/jaxe-shader/src/emit/by_hash/held_corners.rs), [key_sources.rs](../crates/jaxe-shader/src/key_sources.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs) |
 | `JAXE_RT_BUILD_BARRIERS` | [rt.rs](../crates/jaxe-gpu/src/rt.rs) |
 | `JAXE_RT_BUILD_ORDER` | [fresh.rs](../crates/jaxe-gpu/src/rt/fresh.rs) |
 | `JAXE_RT_COMPACT` | [shrink.rs](../crates/jaxe-gpu/src/rt/shrink.rs) |
@@ -834,6 +835,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_TEST_ROAD_CACHE` | [road_tests.rs](../crates/jaxe-gpu/src/pipeline/host/road_tests.rs) |
 | `JAXE_TEST_ROAD_CHILD` | [sampler.rs](../crates/jaxe-gpu/src/sampler.rs), [road.rs](../crates/jaxe-shader/tests/road.rs) |
 | `JAXE_TEST_ROTATION_CHILD` | [frame_lab.rs](../crates/jaxe-gpu/src/frame_lab.rs) |
+| `JAXE_TEST_RTX50` | [rtx50.rs](../crates/jaxe-gpu/src/rtx50.rs) |
 | `JAXE_TEST_RX6000_CACHE` | [shader_cache.rs](../crates/jaxe-gpu/src/shader_cache.rs) |
 | `JAXE_TEST_RX6000_CARD` | [shader_cache.rs](../crates/jaxe-gpu/src/shader_cache.rs) |
 | `JAXE_TEST_RX6000_HIT` | [shader_cache.rs](../crates/jaxe-gpu/src/shader_cache.rs) |

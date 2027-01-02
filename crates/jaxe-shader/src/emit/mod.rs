@@ -105,6 +105,7 @@ pub use by_hash::quad_edges::selected as rx6000_quad_edges;
 pub use by_hash::{
     amd_lod_fix, code_key, fog_coordinate, mesh_compute_enabled, rdna3_lod_trial, rules_for, set_host_rdna3,
 };
+pub use by_hash::held_corners::{PROGRAM as HELD_CORNERS, on as corners_held, set_on as hold_corners};
 mod container;
 mod counted;
 #[cfg(feature = "host")]

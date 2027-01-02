@@ -48,6 +48,8 @@ pub struct Crash {
     pub exit: Option<bool>,
     pub gpu: bool,
     pub device_removed: bool,
+    /// The program an RTX 50 was lost with, by the engine's word, which can be left out.
+    pub leave_out: Option<String>,
     /// The time of the newest evidence, for `CrashSeen`.
     pub ticks: i64,
     pub startup: bool,
@@ -170,6 +172,9 @@ pub fn look(ctx: &Ctx, check: &Check) -> Look {
     static GPU_RECORD: LazyLock<Regex> = pattern!("(?i)^jaxe: host GPU failure:");
     static CLEAN: LazyLock<Regex> = pattern!(r"(?i)title: suspending \((?:window closed|quit)");
     static REMOVED: LazyLock<Regex> = pattern!("(?i)device removed");
+    // `jaxe-gpu` `rtx50.rs` ends the failure with it, on an RTX 50 alone.
+    static LOST_WITH: LazyLock<Regex> =
+        pattern!("; rtx 50: mesh program ([0-9a-f]{16}) was among the work on the card");
     static BENCH: LazyLock<Regex> = pattern!(r"(?i)drive bench: the done file is written \(");
 
     let session = &check.session;
@@ -282,6 +287,7 @@ pub fn look(ctx: &Ctx, check: &Check) -> Look {
             )
             || (from_record && record.is_some_and(|record| GPU_RECORD.is_match(&record))),
         device_removed: REMOVED.is_match(&tail),
+        leave_out: LOST_WITH.captures(&tail).map(|lost| lost[1].to_owned()),
         session: Session {
             path: run.map(|run| run.path),
             ..session.clone()

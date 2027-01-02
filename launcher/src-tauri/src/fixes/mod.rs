@@ -4,7 +4,7 @@ mod flicker;
 mod list;
 mod session;
 mod shader_heap;
-mod switches;
+pub mod switches;
 #[cfg(test)]
 mod tests;
 

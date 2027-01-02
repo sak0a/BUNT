@@ -54,5 +54,6 @@
   "reports.askSave": "Save logs to your desktop for a bug report?",
   "reports.exitCode": "Exit code {0}",
   "reports.driverStopped": "The crash was the graphics driver stopping the game ('device removed').",
-  "reports.askAmdFix": "Turn on the AMD crash fix for this card? It often stops these crashes; it can make some shadows flicker, and the next start builds the shaders again once (a few minutes). (Graphics > AMD crash fix: set it back to Auto to undo.)"
+  "reports.askAmdFix": "Turn on the AMD crash fix for this card? It often stops these crashes; it can make some shadows flicker, and the next start builds the shaders again once (a few minutes). (Graphics > AMD crash fix: set it back to Auto to undo.)",
+  "reports.askLeaveOut": "One shader was among the work on the card at this crash, as at crashes of other RTX 50 cards. It is not known to be the cause. Leave it out from the next start on? This may help. The frayed outer layer of some moving models will be missing, possibly more of them. (System > Advanced switches: remove JAXE_LEAVE_OUT={0} to undo.)"
 }
