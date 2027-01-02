@@ -23,6 +23,7 @@ mod gone_parts;
 mod leg_ik;
 mod missing_parts;
 mod object_list;
+mod packed_vectors;
 mod phase_ring;
 mod pools;
 mod queue_turns;
@@ -136,7 +137,7 @@ struct Guard {
     install: unsafe fn(Image) -> Result<(), String>,
 }
 
-const GUARDS: [Guard; 23] = [
+const GUARDS: [Guard; 24] = [
     Guard {
         switch: frame_pools::SWITCH,
         does: "a thread that asks a frame pool for memory before it is set up waits for it",
@@ -221,6 +222,11 @@ const GUARDS: [Guard; 23] = [
         switch: wheel_contacts::SWITCH,
         does: "what a vehicle's wheels touch is let go of once",
         install: wheel_contacts::install,
+    },
+    Guard {
+        switch: packed_vectors::SWITCH,
+        does: "a record's vector is copied wherever it starts",
+        install: packed_vectors::install,
     },
     Guard {
         switch: shadow_group::SWITCH,
