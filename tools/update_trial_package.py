@@ -9,7 +9,7 @@ from urllib.request import urlopen
 from zipfile import ZIP_DEFLATED, ZipFile
 
 from build_windows import REPO, from_source
-from former_names import GONE, SCRIPT, STAND_INS
+from former_names import ENGINE, GONE, SCRIPT, STAND_INS
 
 VERSION = re.compile(r"[0-9]{4}\.[0-9]{1,2}\.[0-9]{1,2}\.[0-9]{1,3}")
 
@@ -55,6 +55,9 @@ def changed(old, new, root, program, version):
         if missing := {"BUNT.exe", SCRIPT, "version.txt"} - names:
             raise ValueError(f"{old} is no package of BUNT, it lacks {', '.join(sorted(missing))}")
         for entry in base.infolist():
+            # The released engine, under its name of today.
+            if entry.filename == ENGINE:
+                out.writestr("bin/bunt-engine.exe", base.read(entry))
             if entry.filename not in replace and entry.filename != "version.txt" and entry.filename.lower() not in GONE:
                 out.writestr(entry, base.read(entry))
         for name, path in replace.items():

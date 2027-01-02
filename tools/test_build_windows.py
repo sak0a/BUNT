@@ -292,7 +292,8 @@ class WindowsPackage(unittest.TestCase):
         tracked = build.subprocess.run(["git", "ls-files", "-z", "release/optiscaler", "release/licenses"], cwd=build.ROOT,
                                        capture_output=True, text=True, check=True).stdout.split("\0")
         self.assertEqual({name.removeprefix("release/") for name in tracked if name}, {
-            name for name in files if name.startswith(("optiscaler/", "licenses/")) and name not in build.LICENSES})
+            name for name in files if name.startswith(("optiscaler/", "licenses/")) and not name.startswith("licenses/quicksave/")
+            and name not in build.LICENSES})
         # The build that this repository has checked, and not a newer one of a runtime.
         self.assertEqual(build.digest(files["optiscaler/OptiScaler.dll"]),
                          "30cff75ae4a2c0631592b740af31f3e1a86ec4a5ec1d32cd70094bb1b3335748")

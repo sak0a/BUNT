@@ -282,12 +282,17 @@ function Copy-Version([string]$from, $pc) {
     if ($LASTEXITCODE -ge 8) { throw "robocopy $LASTEXITCODE" }
 }
 # What an earlier version has beside BUNT.exe. The first start of a newer one takes these away.
-$former = 'jaxe.ps1', 'jaxe Launcher.cmd', 'BUNT Classic.cmd', 'Jaxe-Irradiance-Limit.cmd'
+$former = 'jaxe.ps1', 'jaxe Launcher.cmd', 'BUNT Classic.cmd', 'Jaxe-Irradiance-Limit.cmd', 'bin\jaxe.exe', 'jaxe.ico', 'bin\jaxe-rx6000.exe', 'bin\BUNT-RX6000.zip'
 function Get-Former($pc) { @($former | Where-Object { [IO.File]::Exists("$($pc.Install)\$_") }) }
 function Get-Install($pc) {
     foreach ($file in @('version.txt', 'BUNT.exe') + @(Get-Former $pc)) { "$file $((Get-FileHash -LiteralPath "$($pc.Install)\$file").Hash)" }
 }
-function Get-Mine($pc) { foreach ($file in 'jaxe.ini', 'profiles.json', 'mods\own.txt', 'logs\run.log') { "$file $((Get-FileHash -LiteralPath "$($pc.Install)\$file").Hash)" } }
+# The settings have another name in this version. The file from before is kept with the backups.
+function Get-Settings($pc) { @("$($pc.Install)\jaxe.ini", "$($pc.Install)\backups\settings-before-bunt.ini") | Where-Object { [IO.File]::Exists($_) } | Select-Object -First 1 }
+function Get-Mine($pc) {
+    "settings $((Get-FileHash -LiteralPath (Get-Settings $pc)).Hash)"
+    foreach ($file in 'profiles.json', 'mods\own.txt', 'logs\run.log') { "$file $((Get-FileHash -LiteralPath "$($pc.Install)\$file").Hash)" }
+}
 # After the copy: the same saves at both places, and nothing half done.
 function Assert-Copied($pc, $before) {
     Assert-Same $before (Get-List $pc.Jaxe) "Jaxe's folder"
@@ -338,12 +343,15 @@ $all = [ordered]@{
             # Nothing here is Jaxe's, so the cache comes along without a question.
             Invoke-Window quiet 10
         } finally { Stop-Update $pc $server }
-        Wait-For { !(Get-Former $pc).Count } 40 "Still there after the update: $((Get-Former $pc) -join ', ')"
+        Wait-For { !(Get-Former $pc).Count -and ![IO.File]::Exists("$($pc.Install)\jaxe.ini") } 40 "Still there after the update: $((Get-Former $pc) -join ', ')"
         $package = Get-Install ([pscustomobject]@{ Install = $new.FullName }) | Where-Object { $_ -match '^(version\.txt|BUNT\.exe) ' }
         Assert-Same $package (Get-Install $pc) 'the installed version'
         Assert-Same 1 @(Get-Own 'BUNT.exe').Count 'the number of launchers'
         Assert-True (![IO.Directory]::Exists("$($pc.Install)\.jaxe-update")) 'nothing of the update is left'
         Assert-Same $mine (Get-Mine $pc) "what is the player's in the install"
+        Assert-True (![IO.File]::Exists("$($pc.Install)\jaxe.ini")) 'the settings have their name of today'
+        Assert-Same @(Get-Content -LiteralPath (Get-Settings $pc)) @(Get-Content -LiteralPath "$($pc.Install)\bunt.ini" | Select-Object -First 3) 'the settings'
+        Assert-True ([IO.File]::Exists("$($pc.Install)\bin\bunt-engine.exe")) 'the engine is there'
         Assert-Copied $pc $before
         Assert-Moved $pc $cache
         Close-Launcher
@@ -469,6 +477,8 @@ $all = [ordered]@{
         Answer-Cache $pc 'shaders.ownMove'
         Invoke-Window quiet 5
         Close-Launcher
+        # As Switch Version does for a version from before.
+        Copy-Item -LiteralPath "$($pc.Install)\bunt.ini" -Destination "$($pc.Install)\jaxe.ini"
         Copy-Version $old $pc
         Start-Launcher $pc
         Invoke-Window quiet 10
@@ -485,7 +495,7 @@ $all = [ordered]@{
     })
 }
 foreach ($key in $copied, 'saves.homeFailed', 'saves.homeAway', 'saves.newer', 'shaders.ownAskMore', 'shaders.ownMove', 'shaders.ownLeave', 'app.closeWorking', 'updates.exited', 'updates.stays') { [void](Get-Text $key) }
-if ((Get-Process jaxe, jaxe-rx6000, BUNT -ErrorAction Ignore)) { throw 'A launcher or a game runs already.' }
+if ((Get-Process bunt-engine, jaxe, jaxe-rx6000, BUNT -ErrorAction Ignore)) { throw 'A launcher or a game runs already.' }
 [void][IO.Directory]::CreateDirectory($Work)
 $failed = @()
 foreach ($number in $Rounds) {

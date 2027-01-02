@@ -6,7 +6,7 @@ import unittest
 from zipfile import ZipFile
 
 from build_windows import ROOT, from_source
-from former_names import SCRIPT, STAND_INS
+from former_names import ENGINE, SCRIPT, STAND_INS
 from update_trial_package import VERSION, changed
 
 
@@ -17,7 +17,7 @@ class Packages(unittest.TestCase):
             old, new = folder / "BUNT-v1.zip", folder / "BUNT-v2.zip"
             source = sorted(from_source(ROOT))
             with ZipFile(old, "w") as package:
-                for name in ("BUNT.exe", SCRIPT, "BUNT Classic.cmd", "version.txt", "bin/bunt-engine.exe", "bin/shader-replace/a.dxil", source[0]):
+                for name in ("BUNT.exe", SCRIPT, "BUNT Classic.cmd", "version.txt", ENGINE, "bin/shader-replace/a.dxil", source[0]):
                     package.writestr(name, "released")
             program = folder / "program"
             program.write_text("new program")

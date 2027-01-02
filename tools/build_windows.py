@@ -14,7 +14,7 @@ from urllib.request import urlopen
 from zipfile import BadZipFile, ZIP_DEFLATED, ZipFile
 
 from check_release_zip import bundle_problems, check_release, launcher_pins
-from former_names import GONE, OLDER_ENGINE, RETIRED, STAND_INS
+from former_names import GONE, OLDER_ENGINE, RETIRED, STAND_INS, from_base
 from build_setup import make_setup
 
 
@@ -30,7 +30,8 @@ BASE_SHA256 = "25c19b5a849bf4439d78abb90de2f21edc6f0738008ea15b977027fd7ab4b19b"
 
 # Package files that change with this checkout. A runtime of an older release has older ones: its benchmark
 # watcher does not know the arguments of the new launcher.
-FROM_SOURCE = ("bench-watch.ps1", "kerosene-patched/kerosene.patch", "CREDITS.md")
+FROM_SOURCE = ("bench-watch.ps1", "kerosene-patched/kerosene.patch", "vise-patched/README.txt", "vise-patched/vise-menu.patch",
+               "CREDITS.md")
 # Folders of release/ that go into the package whole. The runtime has a newer nightly build of OptiScaler that nobody
 # checked for BUNT, so assemble() takes nothing of that folder from it.
 SOURCE_FOLDERS = ("optiscaler", "licenses")
@@ -259,6 +260,7 @@ def from_source(root):
         if not found:
             raise ValueError(f"nothing in {release / folder}")
         files.update({path.relative_to(release).as_posix(): path for path in found})
+    files.update({f"licenses/quicksave/{name}": root / "tools/quicksave" / name for name in ("README.md", "build.ps1", "quicksave.patch")})
     files.update({name: root / path for name, path in LICENSES.items()})
     return files
 
@@ -271,7 +273,10 @@ def check_runtime(root, runtime):
         def read(name):
             if name in FROM_SOURCE:
                 return (root / "release" / name).read_bytes()
-            return base.read(name) if name in names else None
+            try:
+                return from_base(name, base.read(name))[1] if name in names else None
+            except ValueError:
+                return base.read(name)  # Then it is not what the launcher wants either, and that is said with all the rest.
 
         problems = bundle_problems(launcher_pins(root), read)
         old = {shader_id(n.removeprefix("bin/shader-replace/")) for n in names
@@ -302,7 +307,7 @@ def assemble(root, runtime, engine, launcher, archive, version, commit=""):
     replace.update({
         "sixm/mods/sixm_host.dll": inputs["sixm_host.dll"],
         "sixm/mods/sixm/sixm.dll": inputs["sixm.dll"],
-        "licenses/FasterMP/fastermp-jaxe-source.patch": inputs["fastermp-jaxe-source.patch"],
+        "licenses/FasterMP/fastermp-source.patch": inputs["fastermp-jaxe-source.patch"],
     })
     with ZipFile(runtime) as base, ZipFile(archive, "w", ZIP_DEFLATED, compresslevel=5) as out:
         replace.update(shaders(root / "target/shader-replace", shader_list(root / "shaders/replace"),
@@ -312,7 +317,8 @@ def assemble(root, runtime, engine, launcher, archive, version, commit=""):
                     or name.startswith("bin/shader-replace/")
                     or name.lower() in UPSTREAM_ONLY or name.startswith("optiscaler/")):
                 continue
-            out.writestr(name, base.read(name))
+            if file := from_base(name, base.read(name)):
+                out.writestr(*file)
         for name, path in replace.items():
             if not path.is_file() or not path.stat().st_size:
                 raise ValueError(f"missing or empty build output {name}")

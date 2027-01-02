@@ -47,7 +47,7 @@ class ReleaseZip(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "does not match"):
             self.check_layout("bin/bunt-engine.exe", *files, pins=pins)
         menu = b"MZ" + "\0".join(("Kerosene for BUNT (F12)", "0.15.0-alpha", "")).encode("utf-16le")
-        self.assertEqual(self.check_layout("bin/bunt-engine.exe", *files, pins=pins, files={files[0]: menu}), 10)
+        self.assertEqual(self.check_layout("bin/bunt-engine.exe", *files, pins=pins, files={files[0]: menu}), 11)
 
     def test_the_real_pins_ask_for_the_two_bundled_mods(self):
         missing = bundle_problems(launcher_pins(), lambda name: None)
@@ -64,7 +64,7 @@ class ReleaseZip(unittest.TestCase):
     def test_bunt_update_name_matches_only_its_version(self):
         name = "BUNT-v2026.12.26.4.zip"
         self.assertEqual(self.check_layout("bin/bunt-engine.exe", *BUNT, name=name, version="2026.12.26.4",
-                                           tag="v2026.12.26.4"), 13)
+                                           tag="v2026.12.26.4"), 14)
         with self.assertRaisesRegex(ValueError, "version.txt"):
             self.check_layout("bin/bunt-engine.exe", *BUNT, name=name, version="2026.12.26.3", tag="v2026.12.26.4")
 
@@ -85,7 +85,7 @@ class ReleaseZip(unittest.TestCase):
     def test_tag_matches_asset_and_utf8_version(self):
         name = "bunt-v2026.12.11.2.zip"
         for tag in ("v2026.12.11.2", "bunt-v2026.12.11.2"):
-            self.assertEqual(self.check_layout(name=name, version="\ufeff2026.12.11.2\r\n", tag=tag), 7)
+            self.assertEqual(self.check_layout(name=name, version="\ufeff2026.12.11.2\r\n", tag=tag), 8)
         for tag in ("v2026.12.11.3", "v2026.12.11.2-rc"):
             with self.assertRaisesRegex(ValueError, "tag"):
                 self.check_layout(name=name, version="2026.12.11.2", tag=tag)
@@ -96,7 +96,7 @@ class ReleaseZip(unittest.TestCase):
         name = "bunt-nvidia-4gb-v2026.12.25.1.zip"
         version = "2026.12.25.1"
         tag = "nvidia-v" + version
-        self.assertEqual(self.check_layout(name=name, tag=tag, version=version), 7)
+        self.assertEqual(self.check_layout(name=name, tag=tag, version=version), 8)
         with self.assertRaisesRegex(ValueError, "tag"):
             self.check_layout(name=name, tag="v" + version, version=version)
         for retired in RETIRED.values():
@@ -104,13 +104,13 @@ class ReleaseZip(unittest.TestCase):
                 self.check_layout("bin/bunt-engine.exe", retired, name=name, tag=tag, version=version)
 
     def test_slashes_extract_nested_files(self):
-        self.assertEqual(self.check_layout("bin/bunt-engine.exe", "docs/café.txt"), 7)
+        self.assertEqual(self.check_layout("bin/bunt-engine.exe", "docs/café.txt"), 8)
 
     def test_bundled_prone_needs_the_archive_pinned_by_the_launcher(self):
         pins = {"mods": [{"key": "AddOther"}, {"key": "AddProne", "pin": {"packed": hashlib.sha256(b"fixture").hexdigest().upper()}}]}
         with self.assertRaisesRegex(ValueError, "AddProne"):
             self.check_layout(pins=pins)
-        self.assertEqual(self.check_layout("bin/bunt-engine.exe", "preinstalled/AddProne.zip", pins=pins), 7)
+        self.assertEqual(self.check_layout("bin/bunt-engine.exe", "preinstalled/AddProne.zip", pins=pins), 8)
         pins["mods"][1]["pin"]["packed"] = "0" * 64
         with self.assertRaisesRegex(ValueError, "AddProne"):
             self.check_layout("bin/bunt-engine.exe", "preinstalled/AddProne.zip", pins=pins)
@@ -120,14 +120,14 @@ class ReleaseZip(unittest.TestCase):
                        "preinstalled/SpotifyRadioBridgeCLI-v1.9.4.zip", "bin/mods/SpotifySpatialAudio.exe"):
             with self.subTest(member=member), self.assertRaisesRegex(ValueError, "Spotify"):
                 self.check_layout("bin/bunt-engine.exe", member)
-        self.assertEqual(self.check_layout("bin/bunt-engine.exe", "preinstalled/AddProne.zip"), 7)
+        self.assertEqual(self.check_layout("bin/bunt-engine.exe", "preinstalled/AddProne.zip"), 8)
 
     def test_player_zip_omits_root_guides_and_keeps_notices(self):
         for guide in ("README.md", "AMD-lighting.md", "MemoryManagement.md", "rx6000.MD"):
             with self.subTest(guide=guide), self.assertRaisesRegex(ValueError, "guide"):
                 self.check_layout("bin/bunt-engine.exe", guide)
         self.assertEqual(self.check_layout("bin/bunt-engine.exe", "fast-bcpack-notices.md",
-                                           "optiscaler/Licenses/FidelityFX_v2_LICENSE.md"), 8)
+                                           "optiscaler/Licenses/FidelityFX_v2_LICENSE.md"), 9)
 
     def test_old_vise_scripts_are_rejected(self):
         with self.assertRaisesRegex(ValueError, "vise-scripts"):
@@ -136,7 +136,7 @@ class ReleaseZip(unittest.TestCase):
     def test_quicksave_dll_requires_its_source_and_license(self):
         entries = ["bin/bunt-engine.exe", "mods/quicksave.dll"]
         source = ["licenses/quicksave/" + name for name in QUICKSAVE_FILES]
-        self.assertEqual(self.check_layout(*entries, *source), 7 + len(source))
+        self.assertEqual(self.check_layout(*entries, *source), 8 + len(source))
         for missing in ("source/LICENSE", "source/src/Main.cpp", "build.ps1"):
             with self.assertRaisesRegex(ValueError, "quicksave"):
                 self.check_layout(*entries, *(name for name in source if not name.endswith(missing)))
