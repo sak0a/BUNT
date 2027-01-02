@@ -164,11 +164,12 @@ class WorkflowTests(unittest.TestCase):
             r"crates\jaxe-gpu\src\draw.rs",
             "crates/jaxe-gpu/src/heaps.rs",
             "shaders/a.hlsl",
-            "release/jaxe.ps1",
+            "launcher/schema/settings.json",
             "unknown.cfg",
         )
         self.assertEqual(output.count("cargo test --locked -p jaxe-gpu --lib"), 1)
         self.assertIn("cargo test --locked -p jaxe-shader --lib", output)
+        self.assertIn("pnpm test (in launcher)", output)
         self.assertIn("unknown.cfg", output)
         self.assertEqual(list(self.work.iterdir()), [])
 

@@ -489,7 +489,7 @@
   "tool.Update Shaders": "Atualizar shaders",
   "tooldesc.AMD Fluid Motion Frames": "AMD Fluid Motion Frames é a geração de quadros do próprio driver de vídeo: só o AMD Software (Adrenalin) a liga (Gaming > Graphics > AMD Fluid Motion Frames). Isto abre o AMD Software. Deixe Frame generation em Off aqui enquanto ela estiver ligada (dois geradores ao mesmo tempo borram).",
   "tooldesc.Cache Storage": "Veja os tamanhos e envie um grupo para a lixeira.",
-  "tooldesc.Check Updates": "Procura uma versão mais nova. Seus ajustes, saves, cache de shaders e logs continuam. Nota: atualizar sobrescreve o jaxe.ps1 com o launcher original, então faça backup ou reinstale o BUNT+ depois.",
+  "tooldesc.Check Updates": "Procura uma versão mais nova. Seus ajustes, saves, cache de shaders e logs continuam.",
   "tooldesc.Compile Shaders": "Prepara shaders conhecidos para reduzir engasgos. O jogo ainda carrega o cache ao iniciar e pode compilar novos shaders durante a partida.",
   "tooldesc.Copy Launch Info": "Copia para a área de transferência sua GPU/VRAM detectada, o perfil ativo, a resolução, o upscaler e as variáveis JAXE_* para diagnóstico de problemas.",
   "tooldesc.Delete Mod": "Envie um arquivo DLL ou ASI para a Lixeira. Exclua mods da comunidade em Mods.",

@@ -184,3 +184,9 @@ test("a missing engine can be put back by who used Setup and by who used the ZIP
     }
   }
 });
+
+test("no text names a starter: there is only BUNT.exe", () => {
+  const texts = [english, strings, ...Object.values(others), ...Object.values(translations)].flatMap((all) => Object.values(all)).join("\n");
+  assert.deepEqual([...texts.matchAll(/[\w-]+(?: \w+)?\.(?:cmd|ps1)\b/g)].map(([name]) => name), []);
+  assert.doesNotMatch(texts, /BUNT Classic|Classic launcher/);
+});

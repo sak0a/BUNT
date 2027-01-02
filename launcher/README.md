@@ -1,12 +1,11 @@
-# BUNT launcher (Tauri)
+# BUNT launcher
 
-BUNT uses a Rust backend and a TypeScript window in Microsoft Edge WebView2. It is meant to replace the
-PowerShell launcher, `release/jaxe.ps1`. Until then both can be used on the same install and the same `jaxe.ini`, and
-`jaxe.ps1` stays the reference for what a setting does.
+`BUNT.exe`: a Rust backend and a TypeScript window in Microsoft Edge WebView2. Until January 2027 BUNT also had the
+PowerShell launcher it was ported from. What was compared with that one is in `tests/known` now, and
+[DECISIONS.md](DECISIONS.md) says what was decided on the way, with the [open Windows checks](DECISIONS.md#checks-on-windows).
 
-**BUNT for Windows** includes this launcher in the [installer and portable ZIP](../README.md#bunt-windows-build). Run `.\build.cmd` from the repository root to build both programs and package them. In the installation folder, `BUNT.exe` opens Tauri and `BUNT Classic.cmd` opens the PowerShell window.
-
-The separate commands below are for development. [PORTING.md](PORTING.md) lists the differences between launchers and [open Windows checks](PORTING.md#checks-on-windows). Use a test install for those checks.
+Run `.\build.cmd` from the repository root to build both programs and package them as the
+[installer and portable ZIP](../README.md#bunt-windows-build). The commands below are for development.
 
 ## Run it
 
@@ -19,11 +18,11 @@ pnpm tauri build --no-bundle   # src-tauri/target/release/BUNT.exe
 pnpm dev                       # the window alone, in a browser at http://127.0.0.1:1420
 ```
 
-The app looks for an install (a folder with `jaxe.ps1`) in the folders above its own, and for `release/` in this
+The app works on the install it stands in, or on one in a folder above it, and in a checkout on `release/` of this
 repository. Set `JAXE_LAUNCHER_ROOT` to use another one. Without a `jaxe.ini` there, the first start makes one with
 settings picked for the PC.
 
-It takes the parameters of `jaxe.ps1`, such as `-NoGui`, `-Tune 60` or `-NoGui -PreviewLaunch`. A program with a window
+It takes [parameters](DECISIONS.md#command-line-and-environment) such as `-NoGui`, `-Tune 60` or `-NoGui -PreviewLaunch`. A program with a window
 does not keep a command prompt waiting, so a script that needs its end or its exit code (0 done or cancelled, 1 failed)
 starts it like this:
 
@@ -98,23 +97,24 @@ folder picker regardless of the layout.
 
 ## Where a setting stands
 
-`release/jaxe.ps1` says which settings there are; `schema/window.json` says where this window has them: **Graphics** in
-five parts, with the rows of the other launcher's pages *Detail* and *Frame generation*. The window and the MCP tools read
-the same file. A new row that the file does not name shows at the end of its page, and `pnpm test` names it.
+`schema/settings.json` says which settings there are, with their defaults and choices; `schema/window.json` says where the
+window has them: **Graphics** in five parts, with the rows that `settings.json` has under *Detail* and *Frame generation*.
+The window and the MCP tools read both. A new row that `window.json` does not name shows at the end of its page, and
+`pnpm test` names it.
 
 ## The quality levels
 
-One table, `$QualityRows` in `release/jaxe.ps1`: what each level picks for each row, what the Xbox Series X has, and what
-the row costs where somebody measured it. `pnpm sync` writes it to `schema/settings.json` for the Rust side and the window.
+One table, `quality` in `schema/settings.json`: what each level picks for each row, what the Xbox Series X has, and what
+the row costs where somebody measured it.
 
 - A row goes to another value, or gets its costs: change its line.
-- Ultra stays at High's value on a row whose last step makes the picture no better: `$QualityHeld`, with what was seen, and
-  a `quality.held.*` text that tells the player why. The bar and the dots count such a row as full.
-- The game turns out never to read a row: put its key into `$UnreadRows`. It leaves the levels, the count and both launchers.
-  Then take it out of the tests that name it.
+- Ultra stays at High's value on a row whose last step makes the picture no better: `held`, and a `quality.held.*` text
+  that tells the player why. The bar and the dots count such a row as full.
+- The game turns out never to read a row: take the row out of its page and out of `quality`, and put its key into `unread`,
+  so that saved values stay. Then take it out of the tests that name it.
 
 `tests/quality.test.mjs` fails when a row goes down from one level to the next, or when High is below the console or below
-what an RX 9070 XT gets on *Auto*. *Auto* itself is `$HighGame` and `$LowGame`, by the card.
+what an RX 9070 XT gets on *Auto*. *Auto* itself is in `src-tauri/src/launch/profile.rs`, by the card.
 
 ## Test it
 
@@ -125,36 +125,43 @@ cd src-tauri && cargo test                  # the backend
 cargo clippy --all-targets -- -D warnings   # also with --target x86_64-pc-windows-msvc
 ```
 
-Many tests compare with `release/jaxe.ps1` and need PowerShell: `pwsh` (7) or Windows PowerShell 5.1 on the path, or
-`JAXE_PWSH` set to one. They take the functions out of the script by its syntax tree (`tools/source.ps1`), give them and
-this launcher the same made-up installs, PCs and answers, and compare files, messages and results. They never run the
-script as a whole, and no test uses the network. PowerShell 7 writes files a little differently from 5.1 (no byte-order
-mark, the system's line ends), which the tests even out; run them on Windows with 5.1 as well.
-
-## After a change to `jaxe.ps1`
+**Known results.** Many tests compare what they find with a file in `tests/known` or `src-tauri/tests/known`: the plan of
+every choice on every kind of PC, what is read from old settings files, what an import, an update or a restored save
+leaves. All of it was the same in the PowerShell launcher when those files were written. A change that is meant to change
+them is written there with
 
 ```sh
-pnpm sync
+BUNT_WRITE_KNOWN=1 pnpm test
+cd src-tauri && BUNT_WRITE_KNOWN=1 cargo test
 ```
 
-This writes `schema/settings.json` (defaults, pages, rows, choices, themes, tools, fixes, key bindings, switches),
-`schema/addons.json` (versions, addresses and hashes of the add-ons) and `src/locales/*.json` from `release/jaxe.ps1` and
-`release/launcher/*.ps1`. `schema/controls.json` (the game's actions, their standard keys and the controller's buttons)
-comes from the engine's `gameinput/mnk.rs` and `padcfg.rs`, so run it after a change to those too. Do not edit those files by hand. English is the fallback for every text a language does not
-have. Texts only this launcher has are in `src/strings/`, one file for each area.
+Read the difference in Git line by line before you commit it: that is the review. `plans-*.txt` has a case in each
+paragraph, the numbers of its PCs (`plans-pcs.txt`) and what it changes beside the same PC with the settings as they come.
+No test uses the network. Do not write these files as root, for whom no file is unreadable.
 
-`src/translations/de.json` is written by hand: German for those texts and for what `lang-de.ps1` lacks. One that
-`lang-de.ps1` got meanwhile has to go; `pnpm test` names it.
+## A new setting, text or add-on
+
+These files are written by hand. `pnpm sync` puts them in order, so that one changed value is one changed line, and
+writes `schema/controls.json` (the game's actions, their standard keys and the controller's buttons) from the engine's
+`gameinput/mnk.rs` and `padcfg.rs`.
+
+- `schema/settings.json`: defaults, pages, rows, choices, themes, tools, fixes, key bindings, switches. A new key needs
+  its default, a row on a page, a place in `schema/window.json`, its
+  texts (`lbl.<key>`, `help.<key>`) and, in `src-tauri/src/launch/plan.rs`, what it does.
+- `schema/addons.json`: versions, addresses and hashes of the add-ons. Nothing is downloaded without one of them.
+- `src/locales/en.json` and `src/strings/*.json`: the English texts, which every language falls back to. New ones go into
+  the file of their area in `src/strings/`.
+- `src/locales/<language>.json` and `src/translations/de.json`: the translations.
 
 **An English text is new or says something else?** You do not have to translate it. Put its key into `de` of
-`src/translations/open.json`, in order, and delete the German it had, so that the launchers show the English. A text that
-`lang-tr.ps1` has, or that is new on a page of the Classic launcher, goes into `tr` the same way. `pnpm test` prints the
-list and fails for a key that is neither translated nor listed, that is both, or that English does not have. It cannot
-see a changed text that nobody listed.
-[How a translator works it off](PORTING.md#the-window).
+`src/translations/open.json`, in order, and delete the German it had, so that the launcher shows the English. A text that
+Turkish has goes into `tr` the same way. `pnpm test` prints the list and fails for a key that is neither translated nor
+listed, that is both, or that English does not have. It cannot see a changed text that nobody listed.
 
-New defaults, rows, choices and texts come along by themselves. A change to what a function does has to be made here too;
-the tests above fail until it is.
+**What Jaxe changes in its `jaxe.ps1`** no longer comes along by itself. When Jaxe is merged, read the difference of that
+file since the last merge, and bring what BUNT wants into the files above and into `src-tauri/src`. Names such as
+`Start-Game` in comments are the functions of `jaxe.ps1` ("the PowerShell launcher") whose work that code does, so that
+you find the place.
 
 ## After a change to the look
 
@@ -187,12 +194,13 @@ own and the choice are in `%LOCALAPPDATA%\jaxe\backgrounds`.
 | `src/shell/` | Sidebar, title bar, help panel, launch dock, questions, keyboard |
 | `src/pages/`, `src/controls/` | Pages and setting rows, and what they are made of |
 | `src/state/` | Schema, values, rules of the rows, saving, search, languages; no DOM, so Node tests them as they are |
-| `src/strings/`, `src/locales/`, `src/translations/` | Texts: this launcher's own, the generated ones, and German for what those lack |
+| `src/strings/`, `src/locales/`, `src/translations/` | Texts |
 | `src/theme/`, `src/styles/` | Themes, UI scale, styles. `theme.css` has every value a theme can change, `palette.ts` the colours of a photograph, `backdrop.ts` what shows it, `light.ts` the light on the edges of Glass, `layout.css` its layouts, `background.css` the picture of a theme, `glass.css` the look Glass, `small.css` the small windows, `contrast.css` Windows contrast themes |
 | `themes/` | Example themes. [THEMES.md](THEMES.md) says how to make one |
 | `src/bridge/` | The way to the backend, and the preview's stand-in for it |
 | `src-tauri/src/` | `ini` the file format, `settings` its rules, `store` the file on disk, `backend` and `actions` what the window can ask for, `job` and `ui` long work and its questions, `files`, `net`, `process` the outside world |
-| `tools/` | PowerShell for `pnpm sync` and the comparing tests; `themes.mjs` |
+| `tests/known/`, `src-tauri/tests/known/` | What the tests found when everything was right |
+| `tools/` | `sync.mjs`, `themes.mjs`, and what the tests of the MCP tools ask the window |
 
 How the two sides talk:
 
@@ -212,12 +220,12 @@ How the two sides talk:
 - Private keys (`TesterKey` and others) never reach the window, a log or an error text. `src-tauri/src/schema.rs` decides
   which settings do, `reports/private.rs` what a report may hold.
 - A save changes only the lines of the settings that changed; when a value from an older version would hide the change,
-  outdated values are brought up to date with it. Unknown keys, comments and the other launcher's newer changes stay.
-  The file is replaced in one step, with the byte-order mark and line ends `Save-Settings` writes.
+  outdated values are brought up to date with it. Unknown keys, comments and what another program changed meanwhile stay.
+  The file is replaced in one step, with a byte-order mark and CRLF.
 - What is downloaded is checked against a pinned SHA-256 or the release's own list before it is used.
 - Files of the player are replaced as a whole or not at all, and a link is never followed when something is deleted.
 - Nothing pretends: a control that has no effect is absent or says so.
-- Read [Decisions to keep](PORTING.md#decisions-to-keep) before changing how something behaves.
+- Read [DECISIONS.md](DECISIONS.md) before changing how something behaves.
 
 ## Licence
 

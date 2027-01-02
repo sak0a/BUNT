@@ -41,7 +41,7 @@ BUNT is a Windows build of [Jaxe](https://github.com/JaxeMaster/Jaxe) for AMD Ra
 - Three causes of stalls while driving were found and removed. One of them needs a PC with more than 24 GB of memory.
 - Fixes for 17 places where the game itself can crash or hang, and for flicker near the camera, shadows and light. The game fixes only work with game version 1.0.2.1.
 - Story saves imported from a PS5 appear only once they are written completely, and values the engine sets for a moment no longer end up in your settings.
-- A new launcher window with a glass look, 10 photo backgrounds, layouts for the Play page and a history of your benchmarks. **BUNT Classic.cmd** opens the earlier window.
+- A new launcher window with a glass look, 10 photo backgrounds, layouts for the Play page and a history of your benchmarks.
 - The log notes each freeze, with its cause where it is known. BUNT sends no report without asking you.
 
 ## Measured against Jaxe

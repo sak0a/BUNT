@@ -1054,7 +1054,7 @@
   "tooldesc.Send Feedback": "Bu BUNT derlemesinin geliştiricilerine yaz: bir sorun, bir istek veya iyi çalışan bir şey. En yeni günlükler ve ayarlar eklenebilir (kullanıcı adın, PC adı ve ağ adresleri çıkarılır).",
   "tooldesc.Shader Archive": "Aynı oyun, motor, GPU ve sürücü için gölgelendiricileri yedekleyin veya geri yükleyin.",
   "tooldesc.Shader Cache Folder": "Shader'lar ve kodu çözülmüş oyun verileri dahil tüm önbelleği yeniden derlemeden başka bir sürücüye taşır. Varsayılan klasör %LOCALAPPDATA%\\jaxe\\cache.",
-  "tooldesc.Start Benchmark Preset": "Derlemeleri ve PC'leri karşılaştırmak için oyunu sabit kıyaslama ayarlarıyla (Series X, 1080p, yerel FSR, 60 fps, kare üretimi yok, mod menüsü yok) bir kez başlatır. Kendi ayarların değişmez. Kısayol: jaxe.ps1 -NoGui -Benchmark.",
+  "tooldesc.Start Benchmark Preset": "Derlemeleri ve PC'leri karşılaştırmak için oyunu sabit kıyaslama ayarlarıyla (Series X, 1080p, yerel FSR, 60 fps, kare üretimi yok, mod menüsü yok) bir kez başlatır. Kendi ayarların değişmez. Kısayol: BUNT.exe -NoGui -Benchmark.",
   "tooldesc.Switch Version": "Yüklemek veya geri dönmek istediğin GitHub sürümünü seç. Tarihleri, indirme boyutlarını ve sürüm notlarını incele.",
   "tooldesc.Tester Key": "Yalnızca geliştiricilerden test anahtarı alan testçiler, yöneticiler ve moderatörler içindir: bu PC daha fazla raporu tam ayrıntı ve testçi adıyla gönderebilir. Aksi halde boş bırak.",
   "tooldesc.Update DirectX": "bin\\D3D12 içindeki DirectX 12 Agility SDK'yı denetler ve onarır (her açılışta da denetlenir).",

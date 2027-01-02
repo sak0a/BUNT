@@ -2,6 +2,7 @@
 
 import argparse
 import hashlib
+import json
 import re
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -34,23 +35,36 @@ BROUGHT = (
 )
 
 
-def bundle_problems(launcher, read):
-    """Every bundled file this launcher needs that `read` cannot supply. It takes a package path and returns
-    the bytes, or None for a missing file. Never load or run them."""
+# Updates from a BUNT that had the Classic launcher need these two in the ZIP. BUNT.exe takes them away again and Setup
+# leaves them out. launcher/src-tauri/src/updates/former.rs has the whole story, and compares them byte for byte.
+ROOT = Path(__file__).resolve().parents[1]
+STAND_INS = {"jaxe.ps1": "release/former/launcher.ps1", "jaxe Launcher.cmd": "release/former/launcher.cmd"}
+
+# Starters of the PowerShell launcher, which earlier versions had beside BUNT.exe.
+GONE = {"bunt classic.cmd", "jaxe-irradiance-limit.cmd", "jaxe-classic-launcher.cmd"}
+
+
+def launcher_pins(root=ROOT):
+    """What the launcher of this checkout accepts: BUNT.exe is built with the same file."""
+    return json.loads((root / "launcher/schema/addons.json").read_text(encoding="utf-8"))
+
+
+def bundle_problems(pins, read):
+    """Every bundled file a launcher with these pins needs that `read` cannot supply. It takes a package path and
+    returns the bytes, or None for a missing file. Never load or run them."""
     problems = []
-    # The standalone mod has no online fallback. Read its pin from the exported catalog.
-    prone = re.search(rb"(?m)^[ \t]*AddProne\s*=\s*@\{", launcher)
-    if prone:
-        entry = re.split(rb"(?m)^[ \t]*Add\w+\s*=\s*@\{", launcher[prone.end():], maxsplit=1)[0]
-        packed = re.search(rb"\bPacked\s*=\s*'([a-fA-F0-9]{64})'", entry)
-        bundle = read("preinstalled/AddProne.zip")
+    # The standalone mod has no online fallback.
+    for mod in pins.get("mods", []):
+        if not (wanted := mod.get("pin", {}).get("packed")):
+            continue
+        name = f"preinstalled/{mod['key']}.zip"
+        bundle = read(name)
         found = "missing" if bundle is None else "SHA-256 " + hashlib.sha256(bundle).hexdigest()
-        wanted = "SHA-256 " + packed[1].decode().lower() if packed else "a Packed hash in its catalog entry"
+        wanted = "SHA-256 " + wanted.lower()
         if found != wanted:
-            problems.append(f"missing or mismatched preinstalled/AddProne.zip for this launcher: "
-                            f"needs {wanted}, found {found}")
-    if b"KeroseneChannel =" in launcher:
-        tag = re.search(rb"\$KeroseneTag = 'v([^']+)'", launcher)
+            problems.append(f"missing or mismatched {name} for this launcher: needs {wanted}, found {found}")
+    if "kerosene" in pins:
+        tag = re.fullmatch(r"v(.+)", pins["kerosene"]["tag"])
         for file in ("Kerosene.asi", "kerosene.patch", "LICENSE", "THIRD-PARTY.txt"):
             if not read("kerosene-patched/" + file):
                 problems.append(f"missing managed Kerosene file kerosene-patched/{file}")
@@ -58,15 +72,15 @@ def bundle_problems(launcher, read):
         menu = read("kerosene-patched/Kerosene.asi")
         if menu and (not tag or b"MZ" != menu[:2]
                      or "Kerosene for Jaxe (F12)".encode("utf-16le") not in menu
-                     or ("\0" + tag[1].decode("ascii") + "\0").encode("utf-16le") not in menu):
-            version = "v" + tag[1].decode("ascii") if tag else "a pinned version"
+                     or ("\0" + tag[1] + "\0").encode("utf-16le") not in menu):
+            version = tag[0] if tag else "a pinned version"
             problems.append("managed Kerosene build does not match the launcher: "
                             f"kerosene-patched/Kerosene.asi is not the {version} rebuild for Jaxe (F12)")
     return problems
 
 
-def check_release(path, *, tag=None):
-    path = Path(path)
+def check_release(path, *, tag=None, root=ROOT):
+    path, source = Path(path), root
     nvidia = path.name.startswith("jaxe-nvidia-4gb-")
     prefix = "jaxe-nvidia-4gb-v" if nvidia else "jaxe-v"
     if path.name.startswith("BUNT-v"):
@@ -107,26 +121,21 @@ def check_release(path, *, tag=None):
         # checks decompression and CRCs, including files outside bin/.
         archive.extractall(temp)
         root = Path(temp)
-        for required in ("jaxe Launcher.cmd", "BUNT.exe", "BUNT Classic.cmd",
-                         "jaxe.ps1", "bin/jaxe.exe",
-                         "bin/D3D12/D3D12Core.dll"):
+        for required in ("BUNT.exe", "bin/jaxe.exe", "bin/D3D12/D3D12Core.dll", *STAND_INS):
             if required not in names or not (root / required).is_file():
                 raise ValueError(f"missing extracted file {required}")
-        launcher = (root / "jaxe.ps1").read_bytes()
-        if b"spotify-radio-bridge" in launcher.lower():
-            raise ValueError("remove the Spotify Radio download from the packaged launcher")
-        if b"$PSScriptRoot\\launcher\\" in launcher:
-            raise ValueError("package the standalone jaxe.ps1 from tools/Export-Launcher.ps1")
         with (root / "BUNT.exe").open("rb") as program:
             if program.read(2) != b"MZ":
                 raise ValueError("BUNT.exe is empty or missing its Windows executable header")
-        if rb'Open-NextLauncher "$PSScriptRoot\BUNT.exe"' not in launcher:
-            raise ValueError("missing Tauri handover in jaxe.ps1")
-        for name, classic in (("jaxe Launcher.cmd", False), ("BUNT Classic.cmd", True)):
-            cmd = (root / name).read_bytes().lower()
-            if b"%~dp0jaxe.ps1" not in cmd or (b"-classic" in cmd) != classic:
-                raise ValueError(f"wrong launcher route in {name}")
-        if problems := bundle_problems(launcher, lambda name: (
+        for name, text in STAND_INS.items():
+            if (root / name).read_bytes() != (source / text).read_bytes():
+                raise ValueError(f"{name} is not {text}, which opens BUNT.exe")
+        # The updaters of earlier versions take the folder of the only one.
+        if sum(Path(name).name.casefold() == "jaxe.ps1" for name in names) != 1:
+            raise ValueError("more than one jaxe.ps1")
+        if gone := sorted(name for name in names if name.casefold() in GONE):
+            raise ValueError(f"remove {gone[0]}, a starter of the launcher before BUNT.exe")
+        if problems := bundle_problems(launcher_pins(source), lambda name: (
                 (root / name).read_bytes() if (root / name).is_file() else None)):
             raise ValueError("; ".join(problems))
         if not any((root / "bin/shader-replace").glob("*.dxil")):

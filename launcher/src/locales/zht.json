@@ -489,7 +489,7 @@
   "tool.Update Shaders": "更新著色器",
   "tooldesc.AMD Fluid Motion Frames": "AMD Fluid Motion Frames 是顯示卡驅動程式自帶的幀生成：只能在 AMD Software (Adrenalin) 中開啟（Gaming > Graphics > AMD Fluid Motion Frames）。這裡會開啟 AMD Software。開啟它時請把此處的幀生成設為 Off（兩個生成器同時工作會產生拖影）。",
   "tooldesc.Cache Storage": "查看各類快取大小，將指定類別移至資源回收筒。",
-  "tooldesc.Check Updates": "查詢更新的版本。你的設定、存檔、著色器快取和記錄檔都會保留。注意：更新會以原版啟動器覆寫 jaxe.ps1，請先備份，或在更新後重新安裝 BUNT+。",
+  "tooldesc.Check Updates": "查詢更新的版本。你的設定、存檔、著色器快取和記錄檔都會保留。",
   "tooldesc.Compile Shaders": "預先準備已知的著色器以減少卡頓。遊戲啟動時仍會載入快取，遊玩時也可能編譯新的著色器。",
   "tooldesc.Copy Launch Info": "將偵測到的 GPU/顯示記憶體、目前設定檔、解析度、超解析和 JAXE_* 開關複製到剪貼簿，方便排查問題。",
   "tooldesc.Delete Mod": "將一個 DLL 或 ASI 檔案移至資源回收筒。社群模組請在模組頁面刪除。",

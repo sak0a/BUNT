@@ -489,7 +489,7 @@
   "tool.Update Shaders": "셰이더 업데이트",
   "tooldesc.AMD Fluid Motion Frames": "AMD Fluid Motion Frames는 그래픽 드라이버 자체의 프레임 생성 기능입니다. AMD Software (Adrenalin)에서만 켤 수 있습니다(Gaming > Graphics > AMD Fluid Motion Frames). 이 버튼은 AMD Software를 엽니다. 켜 둔 동안에는 여기서 프레임 생성을 Off로 설정하세요(생성기 두 개가 동시에 동작하면 잔상이 생깁니다).",
   "tooldesc.Cache Storage": "각 캐시 크기를 확인하고 한 그룹을 휴지통으로 보냅니다.",
-  "tooldesc.Check Updates": "새 릴리스가 있는지 확인합니다. 설정, 세이브, 셰이더 캐시, 로그는 그대로 유지됩니다. 참고: 업데이트하면 jaxe.ps1이 기본 런처로 덮어쓰여지므로, 백업해 두거나 업데이트 후 BUNT+를 다시 설치하세요.",
+  "tooldesc.Check Updates": "새 릴리스가 있는지 확인합니다. 설정, 세이브, 셰이더 캐시, 로그는 그대로 유지됩니다.",
   "tooldesc.Compile Shaders": "알려진 셰이더를 미리 준비해 끊김을 줄입니다. 게임 시작 시 캐시를 불러오며 플레이 중 새 셰이더를 컴파일할 수 있습니다.",
   "tooldesc.Copy Launch Info": "감지된 GPU/VRAM, 활성 프로필, 해상도, 업스케일러, JAXE_* 스위치를 문제 해결용으로 클립보드에 복사합니다.",
   "tooldesc.Delete Mod": "DLL 또는 ASI 파일을 휴지통으로 보냅니다. 커뮤니티 모드는 모드 페이지에서 삭제하세요.",

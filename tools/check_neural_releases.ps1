@@ -1,28 +1,32 @@
 # Read-only. Compare the launcher's approved files with upstream release metadata.
 # No downloaded file or upstream hash becomes a launcher pin here.
-# After testing, update the matching Ver, Url and Sha in release/jaxe.ps1 together.
+# After testing, update the matching version, url and sha in launcher/src-tauri/src/neural/pins.rs together.
 # Check the extractor hash for Mochi and leave the legacy fingerprints unchanged.
-param([string]$Launcher = "$PSScriptRoot/../release/jaxe.ps1")
+param([string]$Pins = "$PSScriptRoot/../launcher/src-tauri/src/neural/pins.rs")
 $ErrorActionPreference = 'Stop'
-$source = [IO.File]::ReadAllText((Resolve-Path -LiteralPath $Launcher))
-function Read-Pin($key) {
-    $match = [regex]::Match($source, "(?m)^\x24$key = '([^']+)'\r?$")
-    if (!$match.Success) { throw "Missing launcher pin $key" }
-    $match.Groups[1].Value
+$source = [IO.File]::ReadAllText((Resolve-Path -LiteralPath $Pins))
+function Read-Pin($name) {
+    $match = [regex]::Match($source, "(?ms)^    ${name}: File \{.*?^    \}")
+    $pin = @{}
+    foreach ($field in 'version', 'url', 'sha') {
+        $value = [regex]::Match($match.Value, "(?m)^        ${field}: ""([^""]+)"",")
+        if (!$value.Success) { throw "Missing launcher pin $name $field" }
+        $pin[$field] = $value.Groups[1].Value
+    }
+    $pin
 }
 
 $packages = [ordered]@{
-    AmdNr         = '^AMDNR-v(\d+(?:\.\d+)+)\.zip$'
-    AmdNrMochi    = '^AMDNR-Mochi-(\d+(?:\.\d+)+)-component\.zip$'
-    AmdNrLauncher = '^AMDNR-Launcher-(\d+(?:\.\d+)+)\.exe$'
-    Xess          = '^XeSS_SDK_(\d+(?:\.\d+)+)\.zip$'
-    Anr           = '^anr-fg-(V\.B\d+)-addon\.zip$'
+    suite    = '^AMDNR-v(\d+(?:\.\d+)+)\.zip$'
+    mochi    = '^AMDNR-Mochi-(\d+(?:\.\d+)+)-component\.zip$'
+    launcher = '^AMDNR-Launcher-(\d+(?:\.\d+)+)\.exe$'
+    xess     = '^XeSS_SDK_(\d+(?:\.\d+)+)\.zip$'
+    anr      = '^anr-fg-(V\.B\d+)-addon\.zip$'
 }
 $releases = @{}
 foreach ($key in $packages.Keys) {
-    $url = Read-Pin ($key + 'Url')
-    $sha = Read-Pin ($key + 'Sha')
-    $version = Read-Pin ($key + 'Ver')
+    $pin = Read-Pin $key
+    $url, $sha, $version = $pin.url, $pin.sha, $pin.version
     $pattern = $packages[$key]
     if ($url -notmatch '^https://github\.com/([\w.-]+/[\w.-]+)/releases/download/[^/]+/([^/]+)$') {
         throw "Unexpected release URL for $key"

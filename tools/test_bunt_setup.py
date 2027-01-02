@@ -7,6 +7,8 @@ from tempfile import TemporaryDirectory
 import time
 from zipfile import ZipFile
 
+from check_release_zip import STAND_INS
+
 
 def run(program, args):
     return subprocess.run(f'"{program}" {args}', timeout=180, creationflags=subprocess.CREATE_NO_WINDOW).returncode
@@ -17,10 +19,10 @@ def repair(setup, root, files):
     args = f'/S /LOCAL /REPAIR /D={root}'
     lost = [root / name for name in ("bin/jaxe.exe", "BUNT.exe", "Uninstall BUNT.exe")]
     lost.append(max((root / entry.filename for entry in files), key=lambda path: len(path.parts)))
-    kept = {root / name: b"player" for name in ("jaxe.ini", "profiles.json", "mods/own.txt", "logs/run.log", "jaxe.ps1")}
+    kept = {root / name: b"player" for name in ("jaxe.ini", "profiles.json", "mods/own.txt", "logs/run.log", "bench-watch.ps1")}
     kept[root / "bin/bindings.ini"] = b"edited"
     before = {path: path.read_bytes() for path in lost}
-    original = (root / "jaxe.ps1").read_bytes()
+    original = (root / "bench-watch.ps1").read_bytes()
     for path, content in kept.items():
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(content)
@@ -39,10 +41,15 @@ def repair(setup, root, files):
     for path in lost:
         if path.read_bytes() != before[path]:
             raise ValueError(f"wrong repaired file {path.name}")
+    # Damaged, and not missing.
+    for path in lost[:2]:
+        path.write_bytes(before[path][:100])
+    if run(setup, args) or any(path.read_bytes() != before[path] for path in lost[:2]):
+        raise ValueError("a damaged program was not repaired")
     for path, content in kept.items():
         if path.read_bytes() != content:
             raise ValueError(f"repair changed {path.name}")
-    (root / "jaxe.ps1").write_bytes(original)
+    (root / "bench-watch.ps1").write_bytes(original)
     stamp.write_bytes(version)
 
 
@@ -54,10 +61,12 @@ def verify(setup, archive):
         if run(setup, args):
             raise ValueError("setup failed")
         with ZipFile(archive) as z:
-            files = [entry for entry in z.infolist() if not entry.is_dir()]
+            files = [entry for entry in z.infolist() if not entry.is_dir() and entry.filename not in STAND_INS]
             for entry in files:
                 if hashlib.sha256(z.read(entry)).digest() != hashlib.sha256((root / entry.filename).read_bytes()).digest():
                     raise ValueError(f"wrong installed file {entry.filename}")
+        if any((root / name).exists() for name in STAND_INS):
+            raise ValueError("installed a stand-in for earlier updaters")
         shortcut = subprocess.run(
             ["powershell.exe", "-NoProfile", "-NonInteractive", "-Command",
              "$dir = (Get-Location).Path; $link = (New-Object -ComObject WScript.Shell).CreateShortcut("

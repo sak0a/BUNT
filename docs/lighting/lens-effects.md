@@ -187,6 +187,6 @@ Run `python tools/measure_optics.py shots.csv > result.csv` with Pillow installe
 ## Offline checks
 
 * Run `cargo test -p jaxe-game -p jaxe-hle -p jaxe-gpu -p jaxe-shader --lib`, `cargo test -p jaxe-shader --test fog_tile_bounds`, `cargo check -p jaxe --features diagnostics` and `cargo build -p jaxe --release --locked`.
-* Run `tools/test_flare_launcher.ps1 -Engine (Resolve-Path target/release/jaxe.exe)` from PowerShell. Tests use disposable INI files. Run `pwsh -NoProfile -STA -File tools/test_lens_effects.ps1` to exercise the WPF controls and the actual launch mapping offscreen.
+* Run `cargo test --test launch` in `launcher/src-tauri` for the launch mapping of each choice, and `pnpm test` in `launcher` for the rows.
 * Run `python tools/test_optical_shaders.py <local-container-directory> --dxc <path-to-dxc.exe>` with the 89 programs in the inventory. Optionally add `--reference <pre-change-emission-directory>`. The tool validates translated DXIL without replacements, checks exact change sets and inspects optimized multiply guards for the three launcher masks. Local game containers are excluded from this repository.
 * For final picture variants use the matching compiler's `dxil.dll` via `JAXE_DXIL`, the built replacement directory via `JAXE_SHADER_REPLACE` and `jaxe translate --validate --list`. Pass `--replacements target/shader-replace` to the shader test to check both vignette choices and both bloom modes.

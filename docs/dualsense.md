@@ -2,7 +2,7 @@
 
 Choose **Auto** or **Controller only** under **Controls**. Steam Controller Support takes priority over native input. If Steam Input or another mapper hides the physical device, disable that mapping for the game.
 
-Open **DualSense** in either launcher. Settings apply at the next launch. **Native input** defaults to **Auto**, so connect the pad first. Choose **On** to start without a pad and plug one in later. This keeps Xbox input available through XInput and skips SDL. Enabling gyro, touchpad gestures or Bluetooth audio also selects native input.
+Open **DualSense**. Settings apply at the next launch. **Native input** defaults to **Auto**, so connect the pad first. Choose **On** to start without a pad and plug one in later. This keeps Xbox input available through XInput and skips SDL. Enabling gyro, touchpad gestures or Bluetooth audio also selects native input.
 
 ## Controls
 

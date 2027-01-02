@@ -489,7 +489,7 @@
   "tool.Update Shaders": "シェーダーを更新",
   "tooldesc.AMD Fluid Motion Frames": "AMD Fluid Motion Frames はグラフィックドライバー自身のフレーム生成機能で、AMD Software (Adrenalin) でのみオンにできます（Gaming > Graphics > AMD Fluid Motion Frames）。このボタンは AMD Software を開きます。オンにしている間は、ここでフレーム生成を Off にしてください（生成器が2つ同時に動くと残像が出ます）。",
   "tooldesc.Cache Storage": "種類ごとに容量を確認し、選んだ項目をごみ箱に移します。",
-  "tooldesc.Check Updates": "新しいリリースがあるか確認します。設定、セーブ、シェーダーキャッシュ、ログはそのまま残ります。注意：アップデートすると jaxe.ps1 が標準ランチャーで上書きされるため、バックアップするか、更新後に BUNT+ を再インストールしてください。",
+  "tooldesc.Check Updates": "新しいリリースがあるか確認します。設定、セーブ、シェーダーキャッシュ、ログはそのまま残ります。",
   "tooldesc.Compile Shaders": "既知のシェーダーを事前に準備してカクつきを抑えます。起動時にはキャッシュを読み込み、プレイ中にも新しいシェーダーをコンパイルする場合があります。",
   "tooldesc.Copy Launch Info": "検出されたGPU/VRAM、有効なプロファイル、解像度、アップスケーラー、JAXE_* スイッチをトラブルシューティング用にクリップボードへコピーします。",
   "tooldesc.Delete Mod": "DLL または ASI をごみ箱に移動します。コミュニティ MOD は MOD ページで削除してください。",

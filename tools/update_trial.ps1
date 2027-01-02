@@ -1,4 +1,4 @@
-# Updates a released BUNT to the launchers of another checkout on a throwaway Windows machine, the way every player gets
+# Updates a released BUNT to the launcher of another checkout on a throwaway Windows machine, the way every player gets
 # an update, and looks at the saves afterwards. Everything is made up: the PC's folders, the saves and the cache. It needs
 # PowerShell 7, Node and an administrator, and only runs in .github/workflows/update-trial.yml, because it makes Windows
 # trust a certificate, attaches a drive and ends programs.
@@ -279,7 +279,12 @@ function Copy-Version([string]$from, $pc) {
     & robocopy.exe $from $pc.Install /E /NFL /NDL /NJH /NJS | Out-Null
     if ($LASTEXITCODE -ge 8) { throw "robocopy $LASTEXITCODE" }
 }
-function Get-Install($pc) { foreach ($file in 'version.txt', 'BUNT.exe', 'jaxe.ps1') { "$file $((Get-FileHash -LiteralPath "$($pc.Install)\$file").Hash)" } }
+# What an earlier version has beside BUNT.exe. The first start of a newer one takes these away.
+$former = 'jaxe.ps1', 'jaxe Launcher.cmd', 'BUNT Classic.cmd', 'Jaxe-Irradiance-Limit.cmd'
+function Get-Former($pc) { @($former | Where-Object { [IO.File]::Exists("$($pc.Install)\$_") }) }
+function Get-Install($pc) {
+    foreach ($file in @('version.txt', 'BUNT.exe') + @(Get-Former $pc)) { "$file $((Get-FileHash -LiteralPath "$($pc.Install)\$file").Hash)" }
+}
 function Get-Mine($pc) { foreach ($file in 'jaxe.ini', 'profiles.json', 'mods\own.txt', 'logs\run.log') { "$file $((Get-FileHash -LiteralPath "$($pc.Install)\$file").Hash)" } }
 # After the copy: the same saves at both places, and nothing half done.
 function Assert-Copied($pc, $before) {
@@ -331,7 +336,9 @@ $all = [ordered]@{
             Answer-Cache $pc 'shaders.ownMove'
             Invoke-Window quiet 10
         } finally { Stop-Update $pc $server }
-        Assert-Same (Get-Install ([pscustomobject]@{ Install = $new.FullName })) (Get-Install $pc) 'the installed version'
+        Wait-For { !(Get-Former $pc).Count } 40 "Still there after the update: $((Get-Former $pc) -join ', ')"
+        $package = Get-Install ([pscustomobject]@{ Install = $new.FullName }) | Where-Object { $_ -match '^(version\.txt|BUNT\.exe) ' }
+        Assert-Same $package (Get-Install $pc) 'the installed version'
         Assert-Same 1 @(Get-Own 'BUNT.exe').Count 'the number of launchers'
         Assert-True (![IO.Directory]::Exists("$($pc.Install)\.jaxe-update")) 'nothing of the update is left'
         Assert-Same $mine (Get-Mine $pc) "what is the player's in the install"

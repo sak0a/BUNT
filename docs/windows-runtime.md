@@ -10,7 +10,7 @@ Every program file in it that is new or has other bytes than on 25 December:
 
 | File | Size | SHA-256 | Where it comes from | In BUNT's package |
 |---|---:|---|---|---|
-| `kerosene-patched/Kerosene.asi` | 8,908,288 | `a24e44c8204e9233e2acc8162ef668b85384d3eb2e7f187f8a3f833a027d841c` | Jaxe's rebuild of Kerosene v0.15.0-alpha with `kerosene.patch`. Both launchers expect this version. | Yes |
+| `kerosene-patched/Kerosene.asi` | 8,908,288 | `a24e44c8204e9233e2acc8162ef668b85384d3eb2e7f187f8a3f833a027d841c` | Jaxe's rebuild of Kerosene v0.15.0-alpha with `kerosene.patch`. The launcher expects this version. | Yes |
 | `mods/quicksave.dll` | 43,520 | `c6c5ef2b7b8ccf1d1a943325f98ea2f0ccbd1573fb5fdf2c763beb9270817117` | Jaxe's build of SavageCore's Quicksave. Its source and patch are beside it in `licenses/quicksave` and fit `tools/quicksave`. | Yes |
 | `optiscaler/OptiScaler.dll` | 30,337,024 | `7cb8b416d6dc4fab92845f2ff236f496e4eaa6852d37d9e305c5958f9f107c69` | OptiScaler nightly of 29 December (`17fca3b9`) | **No.** Nobody checked it here. The builder takes `release/optiscaler`, the nightly of 6 December. |
 | `bin/jaxe.exe` | 26,476,032 | `3ae73af4bf17acf61ff1b1c12a69f2e920dfab06da468656fe7dc6a293188f0c` | Jaxe's engine | No, BUNT's own |

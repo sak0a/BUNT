@@ -1088,7 +1088,7 @@
   "tooldesc.Send Feedback": "Write to the developers of this BUNT build: a problem, a wish, what works well. The newest logs and settings can go with it (your user name, the PC's name and network addresses are taken out).",
   "tooldesc.Shader Archive": "Back up or restore translated shaders for the same title, engine, GPU and driver.",
   "tooldesc.Shader Cache Folder": "Move the entire cache, including shaders and decoded game data, to another drive without recompiling. The default folder is %LOCALAPPDATA%\\jaxe\\cache.",
-  "tooldesc.Start Benchmark Preset": "Start the game once with the fixed benchmark settings (Series X, 1080p, FSR native, 60 fps, no frame generation, low detail extras, no mod menus), to compare builds and PCs. Your own settings stay as they are. Shortcut: jaxe.ps1 -NoGui -Benchmark.",
+  "tooldesc.Start Benchmark Preset": "Start the game once with the fixed benchmark settings (Series X, 1080p, FSR native, 60 fps, no frame generation, low detail extras, no mod menus), to compare builds and PCs. Your own settings stay as they are. Shortcut: BUNT.exe -NoGui -Benchmark.",
   "tooldesc.Switch Version": "Choose a GitHub release to install or roll back to. View dates, download sizes and release notes.",
   "tooldesc.Tester Key": "Only for testers, admins and moderators who got a tester key from the developers: this PC may then send more reports, each in full and with the tester's name. Leave it empty otherwise.",
   "tooldesc.Update DirectX": "Check and repair the DirectX 12 Agility SDK in bin\\D3D12 (it is also checked at every start).",

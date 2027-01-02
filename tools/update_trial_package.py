@@ -1,4 +1,4 @@
-"""The packages for tools/update_trial.ps1: the public one, and the same with the launchers of another checkout in it."""
+"""The packages for tools/update_trial.ps1: the public one, and the same with the launcher of another checkout in it."""
 
 import argparse
 import hashlib
@@ -9,6 +9,7 @@ from urllib.request import urlopen
 from zipfile import ZIP_DEFLATED, ZipFile
 
 from build_windows import REPO, from_source
+from check_release_zip import GONE, STAND_INS
 
 VERSION = re.compile(r"[0-9]{4}\.[0-9]{1,2}\.[0-9]{1,2}\.[0-9]{1,3}")
 
@@ -45,17 +46,16 @@ def public(version, folder):
     return path
 
 
-def changed(old, new, root, program, script, version):
-    """`old` with the launchers of the checkout `root`. The engine and everything else stays."""
-    replace = {"BUNT.exe": program, "jaxe.ps1": script, **from_source(root)}
-    for name in ("BUNT Classic.cmd", "jaxe Launcher.cmd", "jaxe.ico"):
-        replace[name] = root / "release" / name
+def changed(old, new, root, program, version):
+    """`old` with the launcher of the checkout `root`. The engine and everything else stays."""
+    replace = {"BUNT.exe": program, "jaxe.ico": root / "release/jaxe.ico", **from_source(root)}
+    replace |= {name: root / path for name, path in STAND_INS.items()}
     with ZipFile(old) as base, ZipFile(new, "w", ZIP_DEFLATED, compresslevel=1) as out:
         names = set(base.namelist())
         if missing := {"BUNT.exe", "jaxe.ps1", "version.txt"} - names:
             raise ValueError(f"{old} is no package of BUNT, it lacks {', '.join(sorted(missing))}")
         for entry in base.infolist():
-            if entry.filename not in replace and entry.filename != "version.txt":
+            if entry.filename not in replace and entry.filename != "version.txt" and entry.filename.lower() not in GONE:
                 out.writestr(entry, base.read(entry))
         for name, path in replace.items():
             out.write(path, name)
@@ -65,14 +65,13 @@ def changed(old, new, root, program, script, version):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--public", metavar="VERSION", required=True, help="the released version to update from, or latest")
-    parser.add_argument("--checkout", type=Path, help="the checkout with the new launchers. Without it only the public package")
+    parser.add_argument("--checkout", type=Path, help="the checkout with the new launcher. Without it only the public package")
     parser.add_argument("--program", type=Path, help="its BUNT.exe")
-    parser.add_argument("--script", type=Path, help="its jaxe.ps1 as Export-Launcher.ps1 makes it")
     parser.add_argument("--broken", type=Path, help="a program that ends at once, for the round without a window")
     parser.add_argument("--folder", type=Path, required=True)
     args = parser.parse_args()
-    if args.checkout and not (args.program and args.script and args.broken):
-        parser.error("--checkout also needs --program, --script and --broken")
+    if args.checkout and not (args.program and args.broken):
+        parser.error("--checkout also needs --program and --broken")
     version = latest() if args.public == "latest" else args.public
     if not VERSION.fullmatch(version):
         parser.error("name the version as YYYY.MM.DD.N")
@@ -87,7 +86,7 @@ def main():
     for number, program in ((998, args.broken), (999, args.program)):
         later = f"{day}.{number}"
         new = args.folder / f"BUNT-v{later}.zip"
-        changed(old, new, args.checkout, program, args.script, later)
+        changed(old, new, args.checkout, program, later)
         print(f"{new.name}: {new.stat().st_size} bytes")
 
 

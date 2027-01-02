@@ -48,7 +48,7 @@ Needs Node.js and a Cloudflare account (free).
    npx wrangler secret put IP_SALT               (any long random text)
    ```
 
-The BUNT Worker serves `https://bunt-report-relay.jaxe-reports.workers.dev/v1/report`. The new launcher uses this
+The BUNT Worker serves `https://bunt-report-relay.jaxe-reports.workers.dev/v1/report`. The launcher uses this
 endpoint for reporting and derives the login and logout URLs from it. `JAXE_REPORT_URL` can override ordinary report
 delivery. Fluxer sign-in still uses the built-in Worker, and tester keys are only attached to reports to that Worker.
 
@@ -57,7 +57,7 @@ legacy tester-key administration page.
 
 ## Tester login
 
-The new launcher lets members with the Tester role sign in with Fluxer. The Worker also supports manually issued
+The launcher lets members with the Tester role sign in with Fluxer. The Worker also supports manually issued
 keys for launchers that have it configured as their built-in relay.
 
 The PCs of a member who logged in may send 30 reports an hour and 200 a day, all of them together (`TESTER_PER_HOUR` /

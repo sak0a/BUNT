@@ -16,8 +16,9 @@
 # taken out is named. If this is killed or its window is closed, Windows goes on trusting the certificate until it ends,
 # and the key stays in the key store of this user. So run it again with -CleanUp then, which takes out both.
 #
-# BUNT Classic goes by the proxy of Windows. Start this with -Port 8899 and without -Launcher, set 127.0.0.1:8899 as the
-# proxy in Windows' settings, start "BUNT Classic.cmd", and take the proxy out again afterwards.
+# The BUNT Classic of earlier versions goes by the proxy of Windows. Start this with -Port 8899 and without
+# -Launcher, set 127.0.0.1:8899 as the proxy in Windows' settings, start "BUNT Classic.cmd", and take the proxy out again
+# afterwards.
 param([string]$Package, [string]$Launcher, [int]$Port = 0,
     [ValidateRange(1, 1440)][int]$Minutes = 60,
     # This ends as soon as the file is there.

@@ -222,7 +222,7 @@ After the start press and after a load from the title's menu, the engine asks th
 - Set `JAXE_AUDIO_CAPTURE` to a new WAV path in an existing private directory for Windows process-tree loopback. The format is 48 kHz stereo PCM16. A periodically refreshed header limits the tail lost on forced exit. The recorder refuses an existing file.
 - For recurring draws, use `python tools/gpu_replay.py first.rdc --other second.rdc --more third.rdc --output review.json`. Inspect `recurring_candidates` for draw numbers with matching programs, bindings and counts. Resource IDs and state can differ across captures. Matching signatures alone cannot prove identical pixels.
 - The launcher’s Shaders tools install a trusted extracted folder, check for a release ZIP or restore the previous pack. A published pack needs a `jaxe-shaders-v<number>.zip` asset with size and SHA-256 metadata, a `shader-replace/` root and engine-compatible files. Publishing a pack is separate from installing one.
-- Updates keep their previous files until restart succeeds. A compatible new launcher acknowledges its first rendered window within 45 seconds. Older packages support launch errors and immediate nonzero exits only.
+- Updates keep their previous files until restart succeeds. The new launcher acknowledges its first rendered window within 45 seconds. Older packages support launch errors and immediate nonzero exits only.
 - Preview a save-tool ZIP with `python tools/xbox_save.py export.zip`. Add `--new-profile Transfer` to create a fresh launcher identity. The archive must include one `container-index.json` for the supported title and the named blobs. Select the new identity in the launcher after checking its slots. No existing save or profile selection is overwritten.
 - During ordinary FSR gameplay, three consistent windows of 300 eligible frames can suggest a 0.05 scale adjustment. The default target is 60 FPS. Change it with `JAXE_FSR_TARGET_FPS` from 24 through 360. Advice goes to the log and, when available, `fsr-recommendation.txt` under the launcher directory. Advice alone never changes settings or imposes a frame limit. The launcher can apply a matching recommendation when you enable adaptive FSR. Drive benchmarks skip recommendations.
 - Regenerate [runtime-switches.md](runtime-switches.md) with `python tools/switch_index.py` and check for drift with `python tools/switch_index.py --check`.
@@ -233,7 +233,7 @@ See [physical allocation for incomplete mip chains](hybrid-mip-allocation.md) fo
 
 ## Verifying the tools
 
-Run `python -B tools/test_frame_lab.py` for archive validation and draw matching. With a release build and its matching extracted shader directory, run `pwsh -NoProfile -STA -File tools/test_launcher_shaders.ps1 -Engine target/release/jaxe.exe -Pack <path-to-shader-replace>`. The test copies the engine and shaders into a disposable folder, simulates a release download and checks the actual active pack after installation, rollback and a bad digest. The restart tests in `tools/test_launcher_releases.ps1` also use disposable fixtures.
+Run `python -B tools/test_frame_lab.py` for archive validation and draw matching. The launcher’s side, a download, its installation, rollback and a bad digest, is in `cargo test shaders::` in `launcher/src-tauri`.
 
 Use capture options only for diagnosis. Recording frames can add GPU transfers and disk writes. Opening the audio client in the game process can also change timer behavior. Leave both unset for timing runs.
 

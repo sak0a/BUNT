@@ -394,10 +394,10 @@ class MergeTests(unittest.TestCase):
         self.record(self.drive, **change)
         self.assertIn("HOLD", self.check_merge("--drive", "drive"))
         self.base = self.head
-        launcher = self.root / "release/jaxe.ps1"
-        launcher.parent.mkdir()
+        launcher = self.root / "launcher/src-tauri/src/launch/plan.rs"
+        launcher.parent.mkdir(parents=True)
         launcher.write_text("updated switch")
-        self.git("add", "release/jaxe.ps1")
+        self.git("add", "launcher/src-tauri/src/launch/plan.rs")
         self.git("commit", "-qm", "fix(launcher): apply the new switch")
         self.head = self.git("rev-parse", "HEAD")
         self.assertIn("HOLD", self.check_merge())

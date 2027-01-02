@@ -36,8 +36,8 @@ VIAddVersionKey "LegalCopyright" "See included licenses"
 Var LocalOnly
 Var Repair
 
-; An antivirus can take any of the programs, so version.txt tells an installation too. Setup only puts back what is
-; missing and leaves all that is there. Of another version it would mix two.
+; An antivirus can take any of the programs, so version.txt tells an installation too. Setup puts back what is missing
+; and the two programs, which can be damaged, and leaves all else that is there. Of another version it would mix two.
 Function .onInit
   ${GetParameters} $0
   ClearErrors
@@ -78,11 +78,11 @@ Function .onInit
     ${TrimNewLines} $2 $2
   ${EndIf}
   ${If} $2 != "${VERSION}"
-    MessageBox MB_OK|MB_ICONSTOP "BUNT $2 is already installed in $INSTDIR, and this is Setup for ${VERSION}.$\r$\n$\r$\nTo update, use Check Updates in BUNT. To put missing files back, run the Setup of the installed version." /SD IDOK
+    MessageBox MB_OK|MB_ICONSTOP "BUNT $2 is already installed in $INSTDIR, and this is Setup for ${VERSION}.$\r$\n$\r$\nTo update, use Check Updates in BUNT. To repair it, run the Setup of the installed version." /SD IDOK
     Abort
   ${EndIf}
   ${If} $Repair == ""
-    MessageBox MB_YESNO|MB_ICONQUESTION "BUNT ${VERSION} is already installed in $INSTDIR.$\r$\n$\r$\nPut missing program files back? Files that are there stay as they are, and so do your settings, saves and caches." /SD IDNO IDYES repair
+    MessageBox MB_YESNO|MB_ICONQUESTION "BUNT ${VERSION} is already installed in $INSTDIR.$\r$\n$\r$\nRepair it? BUNT.exe, the engine and missing program files are put back. Everything else stays as it is, with your settings, saves and caches. Close BUNT and the game first." /SD IDNO IDYES repair
     Abort
     repair:
     StrCpy $Repair "yes"

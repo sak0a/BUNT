@@ -14,7 +14,7 @@ from zipfile import ZipFile
 import build_windows as build
 import bunt_release as release
 import third_party_licenses as licenses
-from check_release_zip import LICENSED
+from check_release_zip import GONE, LICENSED, STAND_INS
 
 # Every folder apps/jaxe/build.rs wrote on Linux with DXC 1.10 at upstream 4db77fe9, the two of the ray
 # check (JAXE_RAY_SOUND) and by-hand (JAXE_BY_HAND_SHADERS), KEY as in shader_id().
@@ -86,9 +86,13 @@ class WindowsPackage(unittest.TestCase):
         patcher = patch.object(build, "shader_list", return_value={self.shader, "polaris/KEY/" + self.shader})
         patcher.start()
         self.addCleanup(patcher.stop)
-        for name in ("jaxe Launcher.cmd", "BUNT Classic.cmd", *build.FROM_SOURCE):
-            (self.root / "release" / name).parent.mkdir(exist_ok=True)
-            (self.root / "release" / name).write_bytes((build.ROOT / "release" / name).read_bytes())
+        for name in (*STAND_INS.values(), *(f"release/{name}" for name in build.FROM_SOURCE)):
+            (self.root / name).parent.mkdir(exist_ok=True)
+            (self.root / name).write_bytes((build.ROOT / name).read_bytes())
+        # Without the pins of bundled files, which only have to fit the real runtime.
+        self.pins = self.root / "launcher/schema/addons.json"
+        self.pins.parent.mkdir(parents=True)
+        self.pins.write_text("{}")
         # Small ones in place of the large files that this checkout has in its folders.
         for path in build.from_source(build.ROOT).values():
             copy = self.root / path.relative_to(build.ROOT)
@@ -96,14 +100,10 @@ class WindowsPackage(unittest.TestCase):
                 copy.parent.mkdir(parents=True, exist_ok=True)
                 copy.write_bytes(b"checkout " + path.name.encode())
 
-    @staticmethod
-    def export(args, **kwargs):
-        Path(args[-1]).write_bytes(rb'Open-NextLauncher "$PSScriptRoot\BUNT.exe"')
-
     def package(self, version=None, commit=""):
         def stub(archive, output, stamp):
             output.write_bytes(b"MZsetup")
-        with patch.object(build.subprocess, "run", self.export), patch.object(build, "make_setup", stub):
+        with patch.object(build, "make_setup", stub):
             build.package(self.root, self.runtime, self.engine, self.ui, version, commit)
         name = f"BUNT-v{version}.zip" if version else "BUNT-Windows.zip"
         return self.root / "target/package" / name
@@ -266,19 +266,25 @@ class WindowsPackage(unittest.TestCase):
             self.package()
 
     def test_package_takes_the_watcher_and_patch_of_this_checkout_and_no_upstream_starter(self):
+        starters = {"jaxe-launcher.exe", "Jaxe-Classic-Launcher.cmd", "Jaxe-Irradiance-Limit.cmd", "BUNT Classic.cmd"}
         with ZipFile(self.runtime, "a") as base:
-            for name in (*build.FROM_SOURCE, "jaxe-launcher.exe", "Jaxe-Classic-Launcher.cmd"):
+            for name in (*build.FROM_SOURCE, *starters):
                 base.writestr(name, b"old")
         with ZipFile(self.package()) as z:
             for name in build.FROM_SOURCE:
                 self.assertEqual(z.read(name), (build.ROOT / "release" / name).read_bytes())
-            self.assertFalse({"jaxe-launcher.exe", "Jaxe-Classic-Launcher.cmd"} & set(z.namelist()))
+            self.assertFalse(starters & set(z.namelist()))
+            # Those that earlier updaters need are not the runtime's, but only open BUNT.exe.
+            for name, source in STAND_INS.items():
+                self.assertEqual(z.read(name), (build.ROOT / source).read_bytes())
+                self.assertIn(b"BUNT.exe", z.read(name))
+        self.assertEqual({name.lower() for name in starters}, build.UPSTREAM_ONLY)
         (self.root / "release/bench-watch.ps1").unlink()
         with self.assertRaisesRegex(ValueError, "missing or empty build output bench-watch.ps1"):
             self.package()
 
-    def test_setup_the_shortcut_and_classic_have_the_icon_of_bunt(self):
-        # Setup, its uninstaller, the desktop shortcut and BUNT Classic take this file, BUNT.exe the other.
+    def test_setup_has_the_icon_of_bunt(self):
+        # Setup, its uninstaller and the shortcuts of earlier versions take this file, BUNT.exe the other.
         self.assertEqual((build.ROOT / "release/jaxe.ico").read_bytes(),
                          (build.ROOT / "launcher/src-tauri/icons/icon.ico").read_bytes())
 
@@ -352,7 +358,7 @@ class WindowsPackage(unittest.TestCase):
                     patch.object(build.argparse.ArgumentParser, "exit", side_effect=lambda code, text: self.fail(text)):
                 build.main()
 
-        # The real launcher sources against a runtime of 25 December, then a repaired one.
+        # The real pins of the launcher against a runtime of 25 December, then a repaired one.
         with self.assertRaises(self.failureException) as caught:
             check()
         text = str(caught.exception)
@@ -370,10 +376,9 @@ class WindowsPackage(unittest.TestCase):
                 base.writestr("kerosene-patched/" + name, b"text")
             base.writestr("preinstalled/AddProne.zip", b"fixture")
             base.writestr("kerosene-patched/Kerosene.asi", kerosene("0.13.5-alpha"))
-        launcher = build.launcher_source(build.ROOT)
-        pin = re.search(rb"Packed = '([0-9a-f]{64})'", launcher)[1]
-        launcher = launcher.replace(pin, hashlib.sha256(b"fixture").hexdigest().encode())
-        with patch.object(build, "launcher_source", return_value=launcher):
+        pins = build.launcher_pins(build.ROOT)
+        next(mod for mod in pins["mods"] if mod["key"] == "AddProne")["pin"]["packed"] = hashlib.sha256(b"fixture").hexdigest()
+        with patch.object(build, "launcher_pins", return_value=pins):
             with self.assertRaisesRegex(ValueError, "Kerosene.asi is not the v0.15.0-alpha rebuild") as caught:
                 build.check_runtime(build.ROOT, self.runtime)
             self.assertEqual(str(caught.exception).count("\n  - "), 1)

@@ -343,14 +343,13 @@ fn launch_defaults(command: &Command) {
     }
 }
 
-/// Features that wait for their measurement, as the launchers hold them back (`launch/holds.rs`
-/// of the launcher and `$held` of `jaxe.ps1` say why, one by one). Without these a start of the
-/// engine alone had all of them on, a combination nobody plays: one part of `JAXE_RDNA4` lost an
-/// RX 9070 XT. `JAXE_ALIAS_SHARE` is not here, as it goes by the card, for which the engine has the
-/// same rule (`jaxe_gpu`'s `cardmem::shares_on`). Nor is what would
-/// have shaders prepared again that such starts have made: `JAXE_SMEM_VEC` (all of them),
-/// `JAXE_ROAD_GRADIENTS` (the road's) and the part `place` of `JAXE_RDNA4`, which the launchers
-/// hold too, stay as they were.
+/// Features that wait for their measurement, as the launcher holds them back (its
+/// `launch/holds.rs` says why, one by one). Without these a start of the engine alone had all of
+/// them on, a combination nobody plays: one part of `JAXE_RDNA4` lost an RX 9070 XT.
+/// `JAXE_ALIAS_SHARE` is not here, as it goes by the card, for which the engine has the same rule
+/// (`jaxe_gpu`'s `cardmem::shares_on`). Nor is what would have shaders prepared again that such
+/// starts have made: `JAXE_SMEM_VEC` (all of them), `JAXE_ROAD_GRADIENTS` (the road's) and the
+/// part `place` of `JAXE_RDNA4`, which the launcher holds too, stay as they were.
 const HELD: [(&str, &str); 21] = [
     ("JAXE_NATIVE_RENDER", "0"),
     ("JAXE_MIP_TILES", "0"),

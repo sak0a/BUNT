@@ -10,7 +10,7 @@ From the repository root in an x64 Visual Studio 2022 developer PowerShell with 
 
 The script fetches the pinned commit, applies the patch, runs the hotkey tests and checks both inactive and enabled DLL startup. For an offline build, pass -Repository with a local upstream clone containing that commit.
 
-Copy **both** output directories into the staging root beside jaxe.ps1. Keep mods/quicksave.dll together with licenses/quicksave, including the complete corresponding source, LICENSE, patch and build instructions. No game files are needed. Do not overwrite another quicksave mod or a running installation.
+Copy **both** output directories into the staging root beside BUNT.exe. Keep mods/quicksave.dll together with licenses/quicksave, including the complete corresponding source, LICENSE, patch and build instructions. No game files are needed. Do not overwrite another quicksave mod or a running installation.
 
 ## Play
 

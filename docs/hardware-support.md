@@ -1,6 +1,6 @@
 # Legacy hardware and low memory support pack
 
-The classic Windows launcher uses **Auto** by default. Launch normally. The launcher checks the CPU, GPU and system RAM independently on each launch. A PC with a high core count and an 8 GB graphics card can get the texture policy alone. A four-core PC with plenty of graphics memory can get the audio changes without reducing image quality.
+The launcher uses **Auto** by default. Launch normally. The launcher checks the CPU, GPU and system RAM independently on each launch. A PC with a high core count and an 8 GB graphics card can get the texture policy alone. A four-core PC with plenty of graphics memory can get the audio changes without reducing image quality.
 
 On **Play**, a green **Legacy support selected automatically** indicator in **This PC** shows the CPU core and thread counts, **Low RAM mode** with the installed capacity, or both. Hover over it for the options Auto selected. The GPU profile stays separate. A GPU-only selection leaves the indicator hidden.
 

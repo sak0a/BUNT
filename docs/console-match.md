@@ -4,13 +4,13 @@ For benchmarks and for comparing builds. It sets the game as the Xbox Series X h
 
 ## How to make a result that compares
 
-1. Close the game. On **Graphics → Quality** press **Set Console match**. In BUNT Classic it is on the **Graphics** page. Your own settings are saved first.
+1. Close the game. On **Graphics → Quality** press **Set Console match**. Your own settings are saved first.
 2. Pick the resolution under **Display**. It is the one choice that is yours, so name it beside the result.
 3. Press F10 in the game and set back what you changed there and the launcher does not have. The text in step 5 names it.
 4. Start the game, let it prepare its shaders, and measure.
 5. Press **Copy test info** and paste it beside the result. Only results with `Console match: yes` at the same resolution compare.
 6. Change one setting if that is what you test. It stays on, nothing else changes with it, and the text names the change.
-7. **Back to my settings** brings back all of your settings, with mods and Advanced switches. It works after a restart, after an update and from either launcher.
+7. **Back to my settings** brings back all of your settings, with mods and Advanced switches. It works after a restart, and after an update.
 
 ## What it sets
 

@@ -33,7 +33,7 @@ def stage(root, version):
     if version_number(version) <= version_number(BASE_VERSION):
         raise ValueError("release must be newer than the local build")
     package = root / "target/package" / f"BUNT-v{version}.zip"
-    check_release(package, tag="v" + version)
+    check_release(package, tag="v" + version, root=root)
     expected = f"{digest(package)}  {package.name}"
     if package.with_suffix(".zip.sha256").read_text(encoding="ascii").strip() != expected:
         raise ValueError("build checksum mismatch")

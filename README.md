@@ -49,7 +49,7 @@
 | **Windows** | Windows 10 or 11, 64-bit, with current updates. Direct uploads to the graphics card need Windows 11 24H2 or newer. For Linux see [Jaxe for Linux](https://github.com/JaxeMaster/Jaxe/tree/linux/linux#readme). |
 | **Graphics card** | A DirectX 12 card with 8 GB of video memory or more and a current driver. BUNT is made for Radeon RX 6000, RX 7000 and RX 9000. See [older cards](docs/legacy-gpu.md) for what else can work. |
 | **Memory** | 16 GB or more. |
-| **WebView2** | The launcher’s window needs Microsoft Edge WebView2. Windows 11 has it. If BUNT only shows a message on Windows 10, install the [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) from Microsoft or open `BUNT Classic.cmd` in the BUNT folder. |
+| **WebView2** | The launcher’s window needs Microsoft Edge WebView2. Windows 11 has it. Without it BUNT says so, opens Microsoft’s page for the [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) if you want it, and can start the game with your saved settings meanwhile. |
 | **Disk space** | At least 20 GB free on the drive with `%LOCALAPPDATA%`, usually C:. See [the cache](#the-cache-grows-while-you-play). |
 | **Folder** | One you can write to, outside OneDrive and outside the game folder. Windows often keeps Desktop and Documents in OneDrive, which would upload settings, logs and updates all the time. |
 
@@ -91,8 +91,8 @@ BUNT has the engine of [Jaxe](https://github.com/JaxeMaster/Jaxe) with nearly ev
 | **Fixes** | Guards for 17 places where the game itself can crash or hang, and corrections of shadows, light and flicker near the camera. The game fixes only work with game version 1.0.2.1. |
 | **Careful defaults** | What Jaxe turned on without a measurement for these cards stays off until it is measured. You can turn it on in **Advanced switches** ([list](docs/runtime-switches.md)). |
 | **Record of freezes** | The log notes each freeze, with its cause where it is known. |
-| **BUNT.exe** | A new launcher window with themes, a Glass look with 10 photo backgrounds, layouts for the Play page and a history of your benchmarks. `BUNT Classic.cmd` opens the earlier window. |
-| **Own updates and reports** | Updates come from BUNT’s releases. Send feedback from the new launcher or report an issue on [BUNT’s GitHub](https://github.com/sak0a/BUNT/issues). |
+| **BUNT.exe** | A launcher window of its own with themes, a Glass look with 10 photo backgrounds, layouts for the Play page and a history of your benchmarks. |
+| **Own updates and reports** | Updates come from BUNT’s releases. Send feedback from the launcher or report an issue on [BUNT’s GitHub](https://github.com/sak0a/BUNT/issues). |
 
 Not taken from Jaxe: its experimental Vulkan driver (RADV), switching the save profile while playing, its changes to the game's mission scripts (on in Jaxe's single player, and progress made with them stays in the save), and three newer third-party files whose origin was not checked here.
 
@@ -163,7 +163,6 @@ BUNT now / BUNT 2026.12.31.3 / Jaxe:
 | **Track down a hitch** | Arrange the [performance overlay](#performance-and-stutters), watch VRAM and streaming history, and mark the moment a hitch happens for the log. |
 
 > [!NOTE]
-> The menu paths in this guide are those of BUNT.exe. BUNT Classic keeps its own Tools menu.
 
 ## Controls
 
@@ -221,7 +220,7 @@ In **System → Diagnostics → Advanced switches**, open the switch list and ty
 
 ### Controllers and key bindings
 
-Open **DualSense** in either launcher to adjust adaptive triggers, light bar,
+Open **DualSense** to adjust adaptive triggers, light bar,
 haptics, speaker, L2 gyro aim and touchpad gestures. Connect a DualSense or
 DualSense Edge before launch or set **Native input** to **On** for hot-plugging.
 Use USB for audio haptics by default. **Bluetooth audio** is experimental and
@@ -311,7 +310,7 @@ Where supported, open **Graphics → Detail → Lighting and shadows**. Set **Sh
 
 Saved setups and exported settings remember this choice. Older saved setups and complete exports load with **Classic** and with **Quality** on **Auto**, so their picture stays what it was. Picking a card under **Graphics → Expert**, which is there only for a card BUNT does not know, resets settings that offer **Auto**. Hardware fixes still follow the detected GPU. Keep a copy under **Play → Saved setups** or use **System → Export Settings** and **Import Settings**.
 
-- **Play → Preview Launch** shows the resolved command, game hash, save profile, settings and engine switches. Review which advanced values were applied or overridden. Setup, including package checks, happens before this preview. Cancel to leave the game settings file unchanged and skip launch. For an estimate before device and package checks, run `.\jaxe.ps1 -NoGui -PreviewLaunch`.
+- **Play → Preview Launch** shows the resolved command, game hash, save profile, settings and engine switches. Review which advanced values were applied or overridden. Setup, including package checks, happens before this preview. Cancel to leave the game settings file unchanged and skip launch. For an estimate before device and package checks, run `.\BUNT.exe -NoGui -PreviewLaunch | Set-Content plan.txt` in PowerShell.
 - **Play → Resume Previous Launch** previews the last regular Play choices for one run with a separate in-game settings file. It keeps your current choices and checks the game, engine, GPU, cache, save profile and advanced overrides. If those changed, use Play again. This restores settings only. Your progress comes from the active save.
 - **Recover after a failed launch.** Leave the launcher open during Play. If a new setup fails before reaching gameplay, BUNT can offer the last working graphics settings for one launch. Your normal choices stay saved. [How recovery works](#launch-recovery)
 
@@ -411,7 +410,7 @@ Press **Play** to finish setup. Play looks for a compatible model on this PC. If
 
 [Approved updates](#updates) download in the background. Neural rendering costs GPU time and can reduce FPS. Select **Off** to disable it on the next launch. If an older profile already says **Off** and still uses the advanced **Neural runtime**, set that to **Off** too.
 
-**Native Mochi** is not in BUNT.exe. GitHub has blocked the download of its runtime since 22 December 2026. BUNT Classic still lists it, but a new download fails and the game starts without it.
+**Native Mochi** is not in BUNT. GitHub has blocked the download of its runtime since 22 December 2026. A setting that still says it counts as Off.
 
 ## Shaders
 
@@ -475,7 +474,7 @@ To join a server, enable both **Mods → Mods (mods folder)** and **Mods → Mul
 
 **During play**, press **F1** for the full panel. Enable **F10 → HUD → VRAM and streaming history** to see a minute of memory use and pending storage work. Press **Ctrl+F1** at the moment you notice a hitch, even with the panel hidden. After playing, open **Support & Updates → Save Logs** and find the mark in the timeline.
 
-After a normal run, **Play → Last session** shows the time played and the frame rate, also in busy areas. With **Hitches** in the layout it also counts the frame intervals of 100 ms or more over the whole session, including menus and loading. BUNT Classic adds those of 500 ms or more.
+After a normal run, **Play → Last session** shows the time played and the frame rate, also in busy areas. With **Hitches** in the layout it also counts the frame intervals of 100 ms or more over the whole session, including menus and loading.
 
 ### Read the performance overlay
 
@@ -580,7 +579,7 @@ Keep the launcher open during Play. Three distinct log samples with at least 1,5
 
 Use **Saves → Profiles** with the game closed. **New** starts empty. **Copy active** copies the current title's saves into a separate profile. **Rename** changes a custom profile's display name. **Select** changes the active profile. Each profile has its own game data and backups. The default profile keeps the original folders.
 
-Save first, then use **F10 → Controls → Save profile** to switch by restarting the game. The choice persists across launches. A named profile uses `%LOCALAPPDATA%\jaxe\save-identities` and requires the launcher to manage `JAXE_DATA_DIR`. If a selected folder goes missing, run `.\jaxe.ps1 -SaveIdentity default` with the game closed to return to the original saves.
+Save first, then use **F10 → Controls → Save profile** to switch by restarting the game. The choice persists across launches. A named profile uses `%LOCALAPPDATA%\jaxe\save-identities` and requires the launcher to manage `JAXE_DATA_DIR`. If a selected folder goes missing, run `.\BUNT.exe -SaveIdentity default` with the game closed to return to the original saves.
 
 ### Move to another PC
 
@@ -624,11 +623,23 @@ If you edit `Extra=` in `jaxe.ini` while the launcher is open, the next save or 
 
 | Component | How it updates |
 | --- | --- |
-| **BUNT** | Both launchers only take releases of BUNT, never of Jaxe, and skip pre-releases. Use **Support & Updates → Check Updates** or enable **Check for updates** beside **Play** (off by default). You can install, skip or cancel. If the check fails, BUNT asks before continuing offline. |
+| **BUNT** | BUNT only takes releases of BUNT, never of Jaxe, and skips pre-releases. Use **Support & Updates → Check Updates** or enable **Check for updates** beside **Play** (off by default). You can install, skip or cancel. If the check fails, BUNT asks before continuing offline. |
 | **Rendering packages** | Play checks XeSS, ANR FG, AMD-NR Suite, Mochi and AMD-NR Launcher as needed. Your BUNT build sets the approved versions. Windows BITS downloads updates while you play. A later launch verifies hashes and applies the updates before the game starts. |
 | **Mods** | VISE checks for updates at most once every six hours during normal launches. **Mods → Add-ons** has separate update actions for VISE, Kerosene and FasterMP. |
 
 **Switch versions or roll back** by closing the game and selecting the sidebar version number or **Support & Updates → Switch Version**. Confirm a [release](https://github.com/sak0a/BUNT/releases). BUNT checks the ZIP size and SHA-256, installs in place and restarts, preserving settings, saves and bindings.
+
+### The Classic launcher is gone
+
+BUNT used to come with a second launcher window as well, `BUNT Classic.cmd`. `BUNT.exe` has everything it had, and the same settings, setups, saves and mods. The first start after the update deletes `jaxe.ps1`, `jaxe Launcher.cmd`, `BUNT Classic.cmd` and `Jaxe-Irradiance-Limit.cmd` from the BUNT folder. Shortcuts to them on your desktop, in the Start menu and in the task bar open `BUNT.exe` from then on. Three things you may have to change yourself:
+
+- **BUNT in Steam** as a non-Steam game that opens `jaxe Launcher.cmd`: in Steam right-click the entry, choose **Properties**, and set **Target** to `"C:\your BUNT folder\BUNT.exe"` and **Start in** to the folder. If the target is `powershell.exe` or `cmd.exe`, also empty **Launch options**. To start the game without the launcher’s window, put `-NoGui` there.
+- **A script, a hotkey program or a scheduled task** that starts `jaxe.ps1` or one of the `.cmd` files: start `BUNT.exe` with the same parameters. Leave out `-Classic`.
+- **A shortcut for all users** of the PC, which BUNT may not change: make a new one with **System → Create Desktop Shortcut**.
+
+If you miss something, [tell us](https://github.com/sak0a/BUNT/issues). **Switch Version** goes back to a version that still has it.
+
+**The window stays empty?** After 12 seconds BUNT asks whether to open a plain window, which is drawn without the graphics card, or to start the game right away. You can open the plain one yourself: press Windows + R and enter `"C:\your BUNT folder\BUNT.exe" -PlainWindow`.
 
 ### Going back to Jaxe
 
@@ -641,12 +652,12 @@ Install BUNT into a folder of its own, never over Jaxe. To go back, close BUNT a
 - **You used Setup.** Run `BUNT-Setup-v*.exe` of the same version again and choose **Yes**. It puts missing files back and leaves everything else as it is, with your settings, saves, profiles and caches. The version is at the bottom left of the launcher. Setup of another version does not repair.
 - **You used the ZIP.** Copy the missing file from `BUNT-v*.zip` of the same version. If you extract all of it over the folder, keep a copy of `bin\bindings.ini` first.
 
-If it is taken again, [report the detection](https://github.com/sak0a/BUNT/issues). A damaged file is not missing for Setup: delete it first, then run Setup.
+If it is taken again, [report the detection](https://github.com/sak0a/BUNT/issues). A damaged file is not missing for Setup, except for `BUNT.exe` and the engine, which it replaces. Delete any other damaged one first, then run Setup.
 
 **You uninstalled BUNT and want it back?** Your settings stay in the old folder, and Setup only starts in an empty one. Run Setup into a new folder first. Then copy `jaxe.ini`, `profiles.json` and `bin\bindings.ini` from the old folder into it.
 
 **Check the installation** if the game or Compile Shaders exits immediately. Keep
-`BUNT.exe`, `jaxe Launcher.cmd` and `jaxe.ps1` beside the `bin` directory. Extract the full ZIP to
+`BUNT.exe` beside the `bin` directory. Extract the full ZIP to
 a new folder so `bin/jaxe.exe`, `bin/D3D12` and `bin/shader-replace` come from the same
 release. A source build produces `target/release/jaxe.exe`. A script looking for
 `victory.exe` targets a different executable. If you have set `JAXE_SHADER_REPLACE`,
@@ -734,13 +745,13 @@ To compare the same weapon and sight with the relay off, set `JAXE_ASTRA_RETICLE
 
 ### Report a bug
 
-1. Open [BUNT’s issues](https://github.com/sak0a/BUNT/issues). BUNT Classic has **Report a problem** at its bottom left. Include the version, CPU, RAM, GPU, VRAM, driver and steps to reproduce. Do not report BUNT problems to Jaxe unless Jaxe’s own build has them too.
+1. Open [BUNT’s issues](https://github.com/sak0a/BUNT/issues). Include the version, CPU, RAM, GPU, VRAM, driver and steps to reproduce. Do not report BUNT problems to Jaxe unless Jaxe’s own build has them too.
 2. Use **Play → Copy Launch Info** for the profile, resolution, upscaler and switches. Mention active mods and frame generation. For stutters, attach a **Shift + 2** capture of the full F1 panel.
 3. **Support & Updates → Save Logs** saves a full ZIP to your desktop. For large logs, attach the smaller `jaxe-share-*.zip` if available. Review it for private information first. Enable **System → Crash data** or **Debug mode** only when collecting additional diagnostics.
 
-In the new launcher, **Support & Updates → Send Feedback** sends a report to BUNT’s private Fluxer reports channel. A Fluxer account is optional. Members with the BUNT **Tester** role can use **Tester Login** for higher report limits. The launcher asks before sending crash reports by default. Feedback can include recent logs and settings, with user names, PC names and network addresses redacted.
+**Support & Updates → Send Feedback** sends a report to BUNT’s private Fluxer reports channel. A Fluxer account is optional. Members with the BUNT **Tester** role can use **Tester Login** for higher report limits. The launcher asks before sending crash reports by default. Feedback can include recent logs and settings, with user names, PC names and network addresses redacted.
 
-BUNT Classic links to GitHub Issues and saves logs locally by default. An explicit HTTPS `JAXE_REPORT_URL` can direct ordinary reports to your own service.
+An explicit HTTPS `JAXE_REPORT_URL` can direct ordinary reports to your own service.
 
 <details>
 <summary>Read GPU stall reports and diagnose late textures</summary>
@@ -779,7 +790,7 @@ The additional diagnostics omit app lists, drive serial numbers and paths. The c
 
 ## Building from source
 
-On Windows x64, install Rust through rustup, the MSVC C++ build tools and the Windows SDK with the DirectX Shader Compiler (`dxc`). [rust-toolchain.toml](rust-toolchain.toml) pins the Rust toolchain. The full build also needs Python 3.11+, Node.js 24+, pnpm 10 and Windows PowerShell. Install WebView2 to run the new launcher.
+On Windows x64, install Rust through rustup, the MSVC C++ build tools and the Windows SDK with the DirectX Shader Compiler (`dxc`). [rust-toolchain.toml](rust-toolchain.toml) pins the Rust toolchain. The full build also needs Python 3.11+, Node.js 24+, and pnpm 10. Install WebView2 to run the launcher.
 
 The engine and the launcher each build on their own, see [Engine development](#engine-development) and [launcher/README.md](launcher/README.md). The full package with Setup needs more, as follows.
 
@@ -795,11 +806,11 @@ From the repository root, run one command in PowerShell.
 
 Setup requires NSIS 3 on PATH, in its standard location or cached by Tauri. You can also set `MAKENSIS` to the compiler path.
 
-Run `target\package\BUNT-Setup.exe`. Setup installs for the current Windows user. It creates Start menu and desktop links to `BUNT.exe` and registers BUNT in Installed apps. Existing shortcuts are left alone. Choose an empty folder with write access because updates and settings live there. Use Support & Updates → Check Updates to upgrade. Running Setup of the installed version again puts missing files back and changes nothing else. Close BUNT and the game before uninstalling. Setup removes packaged files and leaves player settings and other new files behind.
+Run `target\package\BUNT-Setup.exe`. Setup installs for the current Windows user. It creates Start menu and desktop links to `BUNT.exe` and registers BUNT in Installed apps. Existing shortcuts are left alone. Choose an empty folder with write access because updates and settings live there. Use Support & Updates → Check Updates to upgrade. Running Setup of the installed version again repairs it: `BUNT.exe`, the engine and missing files are put back, and nothing else changes. Close BUNT and the game before uninstalling. Setup removes packaged files and leaves player settings and other new files behind.
 
-For a portable copy, extract `target\package\BUNT-Windows.zip` into a fresh folder. **System → Create Desktop Shortcut** points to `BUNT.exe`. Open `BUNT Classic.cmd` for the classic window. Keep `jaxe Launcher.cmd`, which the updater starts, and `bin/jaxe.exe` for mod and graphics profile compatibility.
+For a portable copy, extract `target\package\BUNT-Windows.zip` into a fresh folder. **System → Create Desktop Shortcut** points to `BUNT.exe`. Keep the name `bin/jaxe.exe` for mod and graphics profile compatibility.
 
-[The build script](tools/build_windows.py) installs the locked frontend dependencies, checks the generated launcher data, builds the engine, shaders and Tauri app from this checkout, then exports the PowerShell script. It checks the ZIP by extracting it before replacing the previous output and writes a `.sha256` file beside it.
+[The build script](tools/build_windows.py) installs the locked frontend dependencies, and builds the engine, shaders and Tauri app from this checkout. It checks the ZIP by extracting it before replacing the previous output and writes a `.sha256` file beside it.
 
 - The first build gets five pinned assets from the BUNT `runtime-2026.12.30.1` release. It is a private draft, so use GitHub CLI with maintainer access or place all five assets in `target\package-cache\`. The builder checks the SHA-256 every time.
 - Local packages use the base version in `version.txt`. Update, Switch Version, release notes, shaders, the optional RX 6000 engine and multiplayer files use BUNT. Independent third-party mods and graphics libraries retain their own distributors.
@@ -812,13 +823,13 @@ Open [BUNT Windows release](https://github.com/sak0a/BUNT/actions/workflows/wind
 
 | Mode | Result |
 | --- | --- |
-| `check` | Verify maintainer access, hashes, packaging tests and the classic update path. |
+| `check` | Verify maintainer access, hashes, and the packaging tests. |
 | `build` (default) | Also build and stage the release. The files stay on the temporary runner. |
 | `draft` | Build, stage and upload an unpublished draft. Verify each GitHub digest and the target commit. |
 
 Players only need `BUNT-Setup-vYYYY.MM.DD.N.exe`. The update service uses `BUNT-vYYYY.MM.DD.N.zip`, `BUNT-shaders-vYYYY.MM.DD.N.zip` and `SHA256SUMS.txt`. The full package includes the RX 6000 files and FasterMP pair with the source patch under `licenses/FasterMP`. Multiplayer only activates when enabled.
 
-Keep the runtime draft separate. Before publishing a stable Windows release, review redistribution rights, [scan evidence](docs/release-scans.md), the ZIP on Windows and Linux, and update and rollback on a disposable install. Mark the release as latest so both launchers can find it. The launchers skip pre-releases, so players would never get the next one. Players read [release/release-notes.md](release/release-notes.md), bring it up to date first.
+Keep the runtime draft separate. Before publishing a stable Windows release, review redistribution rights, [scan evidence](docs/release-scans.md), the ZIP on Windows and Linux, and update and rollback on a disposable install. Mark the release as latest so the launcher can find it. It skips pre-releases, so players would never get the next one. Players read [release/release-notes.md](release/release-notes.md), bring it up to date first.
 
 ### Engine development
 
@@ -829,7 +840,7 @@ cargo build --locked --release -p jaxe
 cargo test --locked -p jaxe-core -p jaxe-gpu --lib
 ```
 
-For [Tauri development](launcher/README.md) use the separate frontend workspace. To run the classic launcher from source use `powershell -NoProfile -STA -File release\jaxe.ps1` with [`release\launcher\`](release/launcher) beside it.
+For [Tauri development](launcher/README.md) use the separate frontend workspace.
 
 ### Versioned Windows packages
 
@@ -840,7 +851,7 @@ For a tagged build, supply the numeric version. The script writes the version in
 python -B tools/check_release_zip.py target/package/BUNT-v2026.12.31.1.zip --tag v2026.12.31.1
 ```
 
-Keep `BUNT.exe` beside `jaxe.ps1` and both CMD starters. Omit the retired `jaxe Launcher.exe` ([upstream issue 536](https://github.com/JaxeMaster/Jaxe/issues/536)).
+The ZIP has two small files for updates from versions that still had the Classic launcher, `jaxe.ps1` and `jaxe Launcher.cmd` ([why](launcher/src-tauri/src/updates/former.rs)). `BUNT.exe` deletes them, and Setup leaves them out.
 Follow the [managed Kerosene build instructions](release/kerosene-patched/README.md) to stage its matching menu, patch and notices.
 Use the same check for NVIDIA 4 GB prereleases with `--tag nvidia-v<version>`.
 The check compares the tag, ZIP name and extracted `version.txt`, then verifies the

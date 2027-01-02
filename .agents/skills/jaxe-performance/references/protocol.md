@@ -19,7 +19,7 @@ Run every live game test uncapped unless the user explicitly requests a cap. Thi
 
 ## Built-in drive
 
-Check [launcher settings](../../../../release/jaxe.ps1), [route markers](../../../../crates/jaxe-hle/src/benchfly.rs) and [CSV producer](../../../../crates/jaxe-gpu/src/perflog.rs) in the tested revision. Use a staged test package with a disposable benchmark save and isolated data root. The launcher's **Run benchmark** applies a preset and uses the newer engine even when the older RX 6000 engine was selected for play. Confirm **actual** engine and resolution. A cap can hide throughput improvements.
+Check [launcher settings](../../../../launcher/src-tauri/src/launch/plan.rs), [route markers](../../../../crates/jaxe-hle/src/benchfly.rs) and [CSV producer](../../../../crates/jaxe-gpu/src/perflog.rs) in the tested revision. Use a staged test package with a disposable benchmark save and isolated data root. The launcher's **Run benchmark** applies a preset and uses the newer engine even when the older RX 6000 engine was selected for play. Confirm **actual** engine and resolution. A cap can hide throughput improvements.
 
 **Never run the launcher benchmark alongside another session.** [The watcher](../../../../release/bench-watch.ps1) terminates matching Jaxe processes by name. It selects the newest CSV and summarizes one-second bins. Check the matching process, timestamps, route, successful exit and device health yourself. The lossy summary and rate-limited `frame spike` messages cannot supply raw tails or event counts.
 
@@ -51,7 +51,7 @@ Each scored lap needs one `viewport check required route_blake3=` marker with 64
 
 The checker compares recorded settings, hash, route, order and time coverage. It ignores per-run output locations and normalizes launcher/data paths rooted at the run directory. Keep other recorded paths stable by staging equivalent inputs at the same isolated location between runs. Confirm actual contents and seed equivalence manually. Do not edit logs to force a match. The script cannot verify driver, fixture, title state, background load, actual exit, omitted switches, hardware identity or visual parity independently. If those checks fail, invalidate the comparison. For other workflows retain equivalent evidence with the same decision rules.
 
-On supported Ryzen systems the launcher may alternate CPU worker settings during the first two regular benchmarks. For an unrelated comparison, pin the same `JAXE_CPU_BALANCED` value in the test profile's Extra field and verify the resulting worker counts. See [the CPU benchmark test](../../../../tools/test_cpu_benchmark.ps1).
+On supported Ryzen systems the launcher may alternate CPU worker settings during the first two regular benchmarks. For an unrelated comparison, pin the same `JAXE_CPU_BALANCED` value in the test profile's Extra field and verify the resulting worker counts. See [how the launcher scores a lap](../../../../launcher/src-tauri/src/tune/score.rs).
 
 The launcher can replace paths and other settings with `<redacted>`. The checker still detects regressions and reports **REVIEW** on otherwise clean comparisons. Verify the run pairing, configuration and cache seeds against the original private run notes. Leave any unverifiable comparison unverified. Keep the launcher's redactions intact.
 

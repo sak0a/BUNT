@@ -52,7 +52,7 @@ When staging a forced drive with a simulated GPU, pass the host's actual RAM and
 
 For a standalone FSR flyby, set `JAXE_FSR_PATH` to the staged `bin/fsr` folder, as the launcher does. Confirm the upscaler and camera hook in the log. A completed route without viewport samples is invalid.
 
-Run the launcher tests in tools/test_rx6000_auto.ps1 and tools/test_auto_profile.ps1 with `-Wpf -Polaris` for the latter. Run the GPU and shader library tests. The ignored legacy WARP test checks transitions, copies and indirect arguments. In separate processes, use the private shader fixture with the polaris_mesh integration test (host feature) and the polaris_pipeline GPU test. The latter requires a compiled replacement directory.
+Run `cargo test` in `launcher/src-tauri` and `pnpm test` in `launcher`. Run the GPU and shader library tests. The ignored legacy WARP test checks transitions, copies and indirect arguments. In separate processes, use the private shader fixture with the polaris_mesh integration test (host feature) and the polaris_pipeline GPU test. The latter requires a compiled replacement directory.
 
 For a diagnostic drive only, a build with the `bench` feature accepts `JAXE_SMOKE_POLARIS=1` together with `JAXE_DRIVE_BENCH=1`. The opt-out takes precedence. The launcher does not set the force switch. The hardware probe and ordinary Play retain automatic selection. This exercises the fallback on a newer adapter with its own driver and physical memory. It cannot verify a physical RX 580.
 

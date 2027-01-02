@@ -1,4 +1,4 @@
-# Updates the released BUNT to the launchers of a branch on a throwaway machine, with made-up saves, and looks at the
+# Updates the released BUNT to the launcher of a branch on a throwaway machine, with made-up saves, and looks at the
 # saves afterwards: tools/update_trial.ps1. Started by hand. It publishes nothing and can only read this repository. It is
 # a workflow of its own because the machine trusts a made-up github.com for a while. Never put it into the release job.
 name: BUNT update trial
@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       branch:
-        description: Branch with the new launchers, which give BUNT a folder of its own
+        description: Branch with the new launcher, which gives BUNT a folder of its own
         type: string
         required: true
       public:
@@ -77,7 +77,7 @@ jobs:
       - name: Look whether the released launcher's window can be reached
         id: window
         run: ./tools/update_trial.ps1 -Packages "$env:RUNNER_TEMP\packages" -Checkout branch -Rounds 0
-      - name: Build only the launchers of the branch
+      - name: Build only the launcher of the branch
         if: inputs.rounds != '0'
         working-directory: branch/launcher
         run: |
@@ -88,15 +88,13 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           pnpm.cmd tauri build --no-bundle -- --locked
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          powershell.exe -NoProfile -ExecutionPolicy Bypass -File ..\tools\Export-Launcher.ps1 -OutputPath "$env:RUNNER_TEMP\jaxe.ps1"
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
       # The last thing from the network. From here on nothing but this machine answers the launcher.
       - name: Make the packages from the released one
         if: inputs.rounds != '0'
         run: |
           $packages = "$env:RUNNER_TEMP\packages"
           python -B tools/update_trial_package.py --public (Get-Content "$packages\public.txt") --checkout branch --folder $packages `
-            --program branch\launcher\src-tauri\target\release\BUNT.exe --script "$env:RUNNER_TEMP\jaxe.ps1" --broken "$env:SystemRoot\System32\where.exe"
+            --program branch\launcher\src-tauri\target\release\BUNT.exe --broken "$env:SystemRoot\System32\where.exe"
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           Expand-Archive -Path "$packages\BUNT-v*.999.zip" -DestinationPath "$packages\new"
       - name: Update, copy, move and break it off
@@ -121,18 +119,10 @@ jobs:
         working-directory: branch
         run: |
           $failed = @()
-          foreach ($name in 'launcher_saves', 'launcher_cache', 'cache_place', 'cache_move', 'data_home', 'own_cache', 'own_names') {
-            $file = "tools\test_$name.ps1"
-            if (!(Test-Path $file)) { $failed += "$file, which is not there"; continue }
-            "::group::$file"
-            powershell.exe -NoProfile -ExecutionPolicy Bypass -File $file
-            if ($LASTEXITCODE) { $failed += $file }
-            '::endgroup::'
-          }
           # Windows PowerShell takes no path of more than 260 characters, and those of the saves are long.
           $env:TEMP = $env:TMP = (New-Item -ItemType Directory -Force "$env:SystemDrive\t").FullName
           Set-Location launcher\src-tauri
-          foreach ($what in @('--lib', '--', 'saves::', 'shaders::', 'start::windowless', 'updates::swap::tests::the_running'), @('--test', 'command_line')) {
+          foreach ($what in @('--lib', '--', 'saves::', 'shaders::', 'start::windowless', 'updates::', 'transfer::shortcut'), @('--test', 'command_line')) {
             cargo test --locked @what | Tee-Object -Variable said
             # A filter that finds nothing ends well too.
             if ($LASTEXITCODE -or !($said -match '^test result: ok\. [1-9]')) { $failed += "cargo test $what" }

@@ -42,13 +42,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: python -B tools/bunt_release.py prepare "$env:VERSION"
-      - name: Check packaging and classic update handling
+      - name: Check packaging
         run: |
           python -B tools/test_build_windows.py
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python -B tools/test_release_zip.py
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/test_launcher_releases.ps1
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         if: inputs.mode != 'check'
         with:
@@ -66,7 +64,7 @@ jobs:
           rustup show active-toolchain
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           cargo --version
-      - name: Build both launchers, engine and package
+      - name: Build the launcher, the engine and the package
         if: inputs.mode != 'check'
         run: python -B tools/build_windows.py --version "$env:VERSION"
       - name: Test silent installation and removal in an isolated folder

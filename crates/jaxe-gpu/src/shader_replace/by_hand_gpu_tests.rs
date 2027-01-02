@@ -1120,7 +1120,7 @@ fn the_program_written_by_hand_reads_each_view_where_the_layer_puts_it() {
 /// Limits set before the first run on a card, from Coroq's own comparison on a Radeon (5 of 65,536
 /// points one step beside): of the values written at most one in 1,000 differs, one in 10,000 by
 /// more than a step. The title's is translated by the switches of this process: for the times of
-/// play give it the launcher's `JAXE_SHADER_OPT` (`release/jaxe.ps1`).
+/// play give it the launcher's `JAXE_SHADER_OPT` (`launcher/src-tauri/src/launch`).
 #[test]
 #[ignore = "requires JAXE_TEST_SHADER_CACHE, JAXE_SHADER_REPLACE and a D3D12 device"]
 fn the_program_written_by_hand_gives_what_the_titles_gives() {

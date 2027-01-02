@@ -23,4 +23,4 @@ copy /y release\THIRD-PARTY.txt "%STAGE%\kerosene-patched\"
 
 The two test executables link the same objects as the menu and delay loading ViceHook. They exercise key resolution without starting the game. Keep them out of the package. Run `tools/check_release_zip.py` on the finished archive to catch missing notices or an old menu carried over from a previous package.
 
-For a new pin, update the tag, asset ID and SHA-256 together in `release/jaxe.ps1`. Rebuild and test the patch with that exact tag. In game, check F12, controller navigation after opening, default controller shortcuts during play and explicit bindings after restart. Switch to upstream and restore managed, then check the saved settings again.
+For a new pin, update the tag, asset ID and SHA-256 together in `launcher/schema/addons.json`. Rebuild and test the patch with that exact tag. In game, check F12, controller navigation after opening, default controller shortcuts during play and explicit bindings after restart. Switch to upstream and restore managed, then check the saved settings again.

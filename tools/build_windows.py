@@ -13,7 +13,7 @@ from urllib.error import HTTPError
 from urllib.request import urlopen
 from zipfile import BadZipFile, ZIP_DEFLATED, ZipFile
 
-from check_release_zip import bundle_problems, check_release
+from check_release_zip import GONE, STAND_INS, bundle_problems, check_release, launcher_pins
 from build_setup import make_setup
 
 
@@ -43,8 +43,8 @@ LICENSES = {
     "licenses/fluent-icons/LICENSE.txt": "launcher/src/icons/LICENSE.txt",
     "licenses/fluxer-logo/LICENSE.txt": "launcher/src/icons/FLUXER.txt",
 }
-# Starters of an upstream package. BUNT.exe and BUNT Classic.cmd replace them.
-UPSTREAM_ONLY = {"jaxe-launcher.exe", "jaxe-classic-launcher.cmd"}
+# Starters of an upstream package. BUNT.exe replaces them.
+UPSTREAM_ONLY = {"jaxe-launcher.exe", *GONE}
 
 RX = "jaxe-rx6000-engine-3.zip"
 # Paired release assets. Keep the matching multiplayer source patch with its DLLs.
@@ -262,12 +262,6 @@ def from_source(root):
     return files
 
 
-def launcher_source(root):
-    """The launcher before Export-Launcher.ps1 joins it. The pins in it decide which bundles it accepts."""
-    release = root / "release"
-    return b"\n".join(p.read_bytes() for p in (release / "jaxe.ps1", *sorted((release / "launcher").glob("*.ps1"))))
-
-
 def check_runtime(root, runtime):
     """Before the long build, name each bundled file this launcher needs and the runtime lacks."""
     with ZipFile(runtime) as base:
@@ -278,7 +272,7 @@ def check_runtime(root, runtime):
                 return (root / "release" / name).read_bytes()
             return base.read(name) if name in names else None
 
-        problems = bundle_problems(launcher_source(root), read)
+        problems = bundle_problems(launcher_pins(root), read)
         old = {shader_id(n.removeprefix("bin/shader-replace/")) for n in names
                if n.startswith("bin/shader-replace/") and not n.endswith("/")}
         if retired := old - shader_list(root / "shaders/replace"):
@@ -289,13 +283,11 @@ def check_runtime(root, runtime):
                          + "\nMake a new runtime as docs/windows-runtime.md describes")
 
 
-def assemble(root, runtime, engine, launcher, script, archive, version, commit=""):
+def assemble(root, runtime, engine, launcher, archive, version, commit=""):
     release = root / "release"
     replace = {
         "BUNT.exe": launcher,
-        "jaxe.ps1": script,
-        "BUNT Classic.cmd": release / "BUNT Classic.cmd",
-        "jaxe Launcher.cmd": release / "jaxe Launcher.cmd",
+        **{name: root / path for name, path in STAND_INS.items()},
         "jaxe.ico": release / "jaxe.ico",
         "bin/jaxe.exe": engine / "jaxe.exe",
         "bin/bindings.ini": root / "bindings.ini",
@@ -341,7 +333,7 @@ def assemble(root, runtime, engine, launcher, script, archive, version, commit="
         if commit:
             # With the version: one left by another package says nothing about this one.
             out.writestr("commit.txt", f"{version} {commit}")
-    count = check_release(archive, tag="v" + version if archive.name.startswith("BUNT-v") else None)
+    count = check_release(archive, tag="v" + version if archive.name.startswith("BUNT-v") else None, root=root)
     print(f"Verified {count} ZIP entries")
 
 
@@ -361,12 +353,8 @@ def package(root, runtime, engine, launcher, version, commit=""):
     name = f"BUNT-v{version}.zip" if version else "BUNT-Windows.zip"
     # Never replace the previous package until the new archive passes extraction.
     with TemporaryDirectory(dir=output) as temp:
-        script = Path(temp) / "jaxe.ps1"
-        subprocess.run(["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass",
-                        "-File", "tools/Export-Launcher.ps1", "-OutputPath", str(script)],
-                       cwd=root, check=True)
         archive = Path(temp) / name
-        assemble(root, runtime, engine, launcher, script, archive, version or BASE_VERSION, commit)
+        assemble(root, runtime, engine, launcher, archive, version or BASE_VERSION, commit)
         checksum = Path(temp) / (name + ".sha256")
         checksum.write_text(f"{digest(archive)}  {name}\n", encoding="ascii")
         setup = Path(temp) / (f"BUNT-Setup-v{version}.exe" if version else "BUNT-Setup.exe")

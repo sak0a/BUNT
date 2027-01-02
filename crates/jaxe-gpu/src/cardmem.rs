@@ -536,7 +536,7 @@ fn asked_to_share(value: Option<&str>) -> Option<bool> {
 
 /// [`share_pool`]'s rule by the card, `bytes` its own memory: every Radeon, and others below 16 GB for the memory it
 /// saves. An RX 9070 XT had 0.7 GiB less in use for it at 1920x1080, at the same frame times. On other cards of 16 GB
-/// and more nobody has measured it. The launchers have the same rule and round alike (`launch/holds.rs`, `jaxe.ps1`).
+/// and more nobody has measured it. The launcher has the same rule and rounds alike (`launch/holds.rs`).
 fn shares_on(amd: bool, bytes: u64) -> bool {
     let gb = (bytes as f64 / f64::from(1 << 30)).round_ties_even();
     amd || gb < 16.0

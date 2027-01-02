@@ -178,7 +178,7 @@ Stop, leave the switch off and keep the log if the card is lost or reset, if the
 
 One thing changes that no picture shows: a time stamp that the title asks of the GPU is taken as its submission lands. Two parts sent as one get the same time, and the first gets it later. Nothing found so far steers by the time between two of them.
 
-`async-passes` needs the number in `JAXE_ASYNC_PASSES`, the title's five recording threads and hardware async compute, as both launchers send them for an RX 7000 or RX 9000. The number for A is the title's own, `DE4F`. A pass runs with the same data either way, so the picture has to be the same. What the bits are, as far as other ports found out:
+`async-passes` needs the number in `JAXE_ASYNC_PASSES`, the title's five recording threads and hardware async compute, as the launcher sends them for an RX 7000 or RX 9000. The number for A is the title's own, `DE4F`. A pass runs with the same data either way, so the picture has to be the same. What the bits are, as far as other ports found out:
 
 | Bits | Pass |
 | --- | --- |

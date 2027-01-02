@@ -7,6 +7,11 @@ import subprocess
 from tempfile import TemporaryDirectory
 from zipfile import ZipFile
 
+from check_release_zip import STAND_INS
+
+# A damaged one comes back with the Setup of the same version, and nothing in it is the player's.
+PROGRAMS = ("BUNT.exe", "bin/jaxe.exe")
+
 
 def compiler():
     candidates = [
@@ -34,7 +39,9 @@ def file_lists(payload, work):
             continue
         parent = dest.rpartition("\\")[0]
         install.append(f'SetOutPath "$INSTDIR\\{parent}"')
-        install.append(f'File "payload\\{dest}"')
+        # Not one that runs: it is not damaged.
+        over = name in PROGRAMS
+        install += ["SetOverwrite try"] * over + [f'File "payload\\{dest}"'] + ["SetOverwrite off"] * over
         if name == "bin/bindings.ini" or name == "optiscaler/OptiScaler.ini":
             continue
         remove.append(f'Delete "$INSTDIR\\{dest}"')
@@ -50,7 +57,8 @@ def make_setup(archive, output, version):
         work = Path(tmp)
         payload = work / "payload"
         with ZipFile(archive) as z:
-            z.extractall(payload)
+            # A new install has no updater from before.
+            z.extractall(payload, [name for name in z.namelist() if name not in STAND_INS])
         file_lists(payload, work)
         shutil.copyfile(Path(__file__).with_name("bunt_setup.nsi"), work / "setup.nsi")
         subprocess.run([compiler(), "/V2", "/INPUTCHARSET", "UTF8", "/DVERSION=" + version,

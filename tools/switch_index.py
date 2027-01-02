@@ -12,12 +12,18 @@ OUT = ROOT / "docs" / "runtime-switches.md"
 def render():
     refs = collections.defaultdict(set)
     paths = subprocess.check_output(["git", "ls-files", "-co", "--exclude-standard", "--",
-                                     "apps", "crates", "release"], cwd=ROOT, text=True)
+                                     "apps", "crates", "release", "launcher/src-tauri/src"], cwd=ROOT, text=True)
     for path in paths.splitlines():
         p = ROOT / path
         if not p.is_file() or p.suffix not in (".rs", ".ps1", ".cpp", ".h") or "key-sources/" in path:
             continue
-        for line in p.read_text(encoding="utf-8-sig", errors="replace").splitlines():
+        text = p.read_text(encoding="utf-8-sig", errors="replace")
+        if path.startswith("launcher/"):
+            # Its tests have made-up names.
+            if re.search(r"/(tests|known)(\.rs$|/)|/testing\.rs$|/rules/window\.rs$", path):
+                continue
+            text = re.split(r"\n#\[cfg\((?:test|all\(test[^\]]*)\)\]\nmod tests \{", text)[0]
+        for line in text.splitlines():
             if line.lstrip().startswith(("//", "# ", "sw.")):
                 continue
             for name in re.findall(r"\bJAXE_[A-Z0-9_]*[A-Z0-9]\b", line):

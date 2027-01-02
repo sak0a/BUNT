@@ -40,10 +40,16 @@ def plan(paths):
                 ["cargo test --locked -p jaxe-shader --lib", "cargo test --locked -p jaxe-gpu --lib"]
             )
             checks.add("Check cold translation and warm reuse, replacement and fallback.")
-        if path.startswith(("release/", "locales/", "tools/launcher-exe/")):
-            checks.add(
-                "Choose the matching tools/test*.ps1 suite from jaxe-regression. Verify effective settings, persistence and packaging."
+        if path.startswith("launcher/"):
+            commands.update(
+                ["pnpm test (in launcher)", "cargo test --locked (in launcher/src-tauri)"]
             )
+            checks.add("Verify effective settings and persistence. Review each changed line in tests/known.")
+        elif path.startswith(("release/", "locales/")):
+            commands.update(
+                ["python -B tools/test_build_windows.py", "python -B tools/test_release_zip.py"]
+            )
+            checks.add("Verify the package and every consumer of the file.")
         elif path == "bindings.ini":
             checks.add("Check input, displayed prompt, rebinding, conflict and restart.")
         elif path.startswith("tools/"):

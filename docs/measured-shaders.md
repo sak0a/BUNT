@@ -38,7 +38,7 @@ One card and one drive are no promise for others.
 
 ## Which card runs them
 
-The engine looks at the card it draws with, not at its name. An RX 9000 (Navi 48, Navi 44) with AMD's driver under Windows runs the eleven. This is the same from BUNT.exe, BUNT Classic and the engine alone.
+The engine looks at the card it draws with, not at its name. An RX 9000 (Navi 48, Navi 44) with AMD's driver under Windows runs the eleven. This is the same from BUNT.exe and from the engine alone.
 
 | Switch | Nothing, or `auto` | `0` | `1` | Hashes with commas between |
 | --- | --- | --- | --- | --- |

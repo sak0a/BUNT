@@ -30,4 +30,4 @@ Offline Compile Shaders also reports pending cache writes. The final time includ
 
 Search for `host pipeline workers: started` to see the actual pool size. Search for `pipeline compiler concurrency changed` and `stage="driver"` to see the admission limit. That figure is a ceiling. It does not measure actual driver occupancy or prove that a crash was prevented.
 
-Run `cargo test --locked -p jaxe-gpu --lib` and `powershell.exe -NoProfile -File tools/test_shader_workers.ps1`. For an offline comparison, use separate cache directories with copies of the same recorded creation lists. Check the started count, driver limit, final job count, pending writes and process exit code. Repeat with the warmed cache.
+Run `cargo test --locked -p jaxe-gpu --lib` and `cargo test --test launch` in `launcher/src-tauri`. For an offline comparison, use separate cache directories with copies of the same recorded creation lists. Check the started count, driver limit, final job count, pending writes and process exit code. Repeat with the warmed cache.

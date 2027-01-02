@@ -56,4 +56,4 @@ Bench builds report peak registry acquisition, cleanup, and copy collection time
 
 ## Checks
 
-Run `cargo test -p jaxe-gpu --lib -- rebar:: heapfeed:: bufobj:: pieces::` and `tools/test_rebar_launcher.ps1`. Use `-TestUi` in an STA PowerShell session to test the controls. For a live check, pass `-ProbeExe` with the path to the built jaxe.exe and its matching D3D12 Agility runtime beside it in D3D12.
+Run `cargo test -p jaxe-gpu --lib -- rebar:: heapfeed:: bufobj:: pieces::` and `cargo test rebar` in `launcher/src-tauri`. For a live check on Windows, set `JAXE_TEST_ENGINE` to the built jaxe.exe, with its matching D3D12 Agility runtime beside it in D3D12, and run `cargo test --test this_pc` there.
