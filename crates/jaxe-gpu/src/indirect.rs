@@ -44,6 +44,7 @@ use crate::host::{HostList, host};
 
 pub(crate) mod asked;
 pub(crate) mod guard;
+pub(crate) mod parts;
 mod whole;
 
 // Written for both compilers `D3DCompile` may be: Microsoft's and, under

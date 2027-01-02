@@ -11112,6 +11112,14 @@ impl State {
                 let checked = crate::indirect::guard::checked(list, own, (kind, stride, max), count, program);
                 guarded = checked.is_some();
                 Some(crate::indirect::checked_or_own(checked, own))
+            } else if max != 0
+                && let own = (&args.buffer, offset)
+                && let program = p.stages.first().map_or("", |s| s.shader.hash.as_str())
+                && let count = counter.as_ref().map(|(s, at)| (&s.buffer, s.offset(*at)))
+                && let Some(put) = crate::indirect::parts::ahead(list, own, (kind, stride, max), count, program)
+            {
+                guarded = put.state;
+                Some(crate::indirect::checked_or_own(put.copy, own))
             } else {
                 Some((Cow::Borrowed(&args.buffer), offset))
             };

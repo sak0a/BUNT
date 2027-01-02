@@ -218,6 +218,18 @@ fn guard() -> Option<&'static Guard> {
     .as_ref()
 }
 
+/// Leaves the list's compute root signature and pipeline ours, and records nothing else: whether it
+/// did ([`super::parts`]).
+pub(super) fn bind(list: &HostList) -> bool {
+    let Some(guard) = guard() else { return false };
+    // SAFETY: an open list; our root signature and pipeline, which live as long as the process.
+    unsafe {
+        list.list.SetComputeRootSignature(&guard.shader.root);
+        list.list.SetPipelineState(&guard.shader.pso);
+    }
+    true
+}
+
 /// Records, in `list`, the copy of the records at `own` of a call of program
 /// `hash` into the list's scratch, those past the limits as calls of nothing:
 /// where the copy lies. Leaves the list's compute root signature and pipeline

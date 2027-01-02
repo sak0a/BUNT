@@ -99,6 +99,15 @@ impl WindowOrder {
         }
     }
 
+    /// Records something with `record` that gives a later barrier nothing to order.
+    pub(crate) fn through(&self, record: impl FnOnce()) {
+        let stands = self.stands.load(Relaxed);
+        record();
+        if stands {
+            self.begin();
+        }
+    }
+
     fn culled(&self) {
         self.written.store(true, Relaxed);
     }
