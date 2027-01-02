@@ -616,6 +616,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_RARE_FAULT_GUARD` | [guards.rs](../crates/jaxe-loader/src/guards.rs) |
 | `JAXE_RAYMISS_KEEP` | [draw.rs](../crates/jaxe-gpu/src/draw.rs) |
 | `JAXE_RAY_BINNING_GUARD` | [build.rs](../apps/jaxe/build.rs), [shader_replace.rs](../crates/jaxe-gpu/src/shader_replace.rs), [tight.rs](../crates/jaxe-gpu/src/shader_replace/tight.rs) |
+| `JAXE_RAY_GROUPS` | [rays.rs](../crates/jaxe-gpu/src/draw/rays.rs), [ray_groups.rs](../crates/jaxe-gpu/src/ray_groups.rs), [tests.rs](../crates/jaxe-gpu/src/ray_groups/tests.rs) |
 | `JAXE_RAY_SOUND` | [host.rs](../crates/jaxe-gpu/src/host.rs), [shader_replace.rs](../crates/jaxe-gpu/src/shader_replace.rs), [on_rx9000_tests.rs](../crates/jaxe-gpu/src/shader_replace/on_rx9000_tests.rs), [tight.rs](../crates/jaxe-gpu/src/shader_replace/tight.rs) |
 | `JAXE_RDNA1_AUTO` | [rdna1.rs](../crates/jaxe-gpu/src/host/rdna1.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_RDNA1_BARY` | [rdna1.rs](../crates/jaxe-gpu/src/host/rdna1.rs), [jaxe.ps1](../release/jaxe.ps1) |
@@ -890,6 +891,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_TEST_RAM_PANEL` | [threads.rs](../crates/jaxe-gpu/src/overlay/threads.rs) |
 | `JAXE_TEST_RANKED_QUEUE` | [make.rs](../crates/jaxe-gpu/src/pipeline/make.rs) |
 | `JAXE_TEST_RAYMARCH_CHILD` | [menu.rs](../crates/jaxe-hle/src/settings/menu.rs) |
+| `JAXE_TEST_RAY_GROUPS` | [tests.rs](../crates/jaxe-gpu/src/ray_groups/tests.rs) |
 | `JAXE_TEST_RECORDED_LISTS` | [recorded_lists.rs](../crates/jaxe-gpu/src/descriptor/recorded_lists.rs) |
 | `JAXE_TEST_RECORDING_CHILD` | [tests.rs](../apps/jaxe/src/recording/tests.rs) |
 | `JAXE_TEST_RECORDING_CONTEXTS_CHILD` | [contexts_tests.rs](../apps/jaxe/src/recording/contexts_tests.rs) |

@@ -63,3 +63,21 @@ foreach ($skip in '0','1','1','0') {
 1. Compare the base commit and PR with the same release build options (`--features bench`), driver, save, lighting, texture budget and RT settings. Enable `JAXE_PERF_LOG=1`. Warm the pipeline cache. Use FSR Quality with frame generation off and no cap.
 2. Compare each switch individually in off, on, on, off order. Keep barrier folding fixed. Mark a dense camera turn and a two-minute drive with Ctrl+F3. Compare median frame time and p99 from each run's `present_us` samples. Record stalls above 50 and 100 ms, GPU memory, dropped draws and texture arrival. Keep cold and warm storage runs separate.
 3. Check shadows, moving geometry, depth edges, exposure and history resets after resizing. Repeat with frame generation on and check HUD placement. Treat missing draws, late textures, flicker or device removal as regressions regardless of timing.
+
+## Groups without a ray
+
+The game sorts the rays of a pass by the material they hit. Then it launches each program for those materials once, for a rectangle of groups of 32 rays. Its rows are as long as the material with the most rays needs, so the rest of the other rows is groups without a ray. Tequila counted 455,700 groups in a frame of a hotel, at most 17,000 of them with rays. This concerns the reflections, the screen probes and the light probes, on every card.
+
+| `JAXE_RAY_GROUPS` | What it does |
+| --- | --- |
+| not set, `0` | Nothing |
+| `count` | Once a second the log has a line `ray hits, per frame`: for each kind of set the launches, the groups sent, those with rays and how many would be left once cut. With `JAXE_CARD_TIMES=1` all launches of a kind are one row, `ray hits: ...`, in the card's times |
+| `1` | Cuts long rows into pieces of eight groups as well, where the count says that a set loses at least 16,384 groups by it. Each ray stays in its group and with its program |
+
+**Whether it is faster is not measured.** What a group without a ray costs on a card, in some seconds and with no game running:
+
+```powershell
+cargo test -p jaxe-gpu --lib --release time_groups_without_a_ray -- --ignored --nocapture
+```
+
+The line also says what was left alone and why: sets sorted in another command list, tables of other sizes, or tables that are not in the card's own memory. Two counts at its end have to stay 0. If one does not, nothing is cut any more until the next start: sets that got rays behind their first launch, and cut programs that are not on the list of those that may be.

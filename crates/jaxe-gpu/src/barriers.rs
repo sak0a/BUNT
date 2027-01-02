@@ -97,6 +97,8 @@ mod native_ranges;
 #[cfg(any(debug_assertions, feature = "diagnostics", test))]
 mod rules;
 #[cfg(test)]
+pub(crate) use rules::broken;
+#[cfg(test)]
 pub(crate) mod stand_in;
 use crate::host::HostList;
 
@@ -1887,6 +1889,14 @@ pub(crate) fn wait(list: &HostList, wait: Wait) {
     crate::passes::by(wait.site());
     list.note_gpu_work();
     record(&list.list7, &[wait.global()], &[]);
+}
+
+/// A global barrier of the layer's own around work that [`Wait`] has no name for.
+pub(crate) fn ours(list: &HostList, global: Global) {
+    #[cfg(feature = "diagnostics")]
+    list.note_op(|| format!("barrier (ours): global {}", global.text()));
+    list.note_gpu_work();
+    record(&list.list7, &[global], &[]);
 }
 
 #[cfg(test)]

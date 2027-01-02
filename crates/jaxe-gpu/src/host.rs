@@ -21137,6 +21137,7 @@ impl Meter {
         crate::barriers::follows::second();
         crate::rt::watch::second();
         crate::barriers::odd_calls::second();
+        crate::ray_groups::second(frames);
         crate::queue::closed::second();
         let lost = crate::draw::take_dropped();
         let dropped = lost.iter().sum::<u64>() as f64 / frames;

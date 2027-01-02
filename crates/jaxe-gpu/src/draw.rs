@@ -9,6 +9,7 @@
 //! title sets it.
 
 mod counted;
+mod rays;
 pub(crate) mod cull_trace;
 mod mesh_pair;
 pub(crate) mod native_roots;
@@ -724,6 +725,7 @@ pub(crate) struct State {
     // Live RET-B scratch bytes in this recording. Nonzero retains dynamic leases until reset.
     ret_b_bytes: u64,
     reflection: Option<Box<(u64, crate::reflection::Pair)>>,
+    rays: crate::ray_groups::OnList,
     fog: crate::fog::Pending,
     pipeline: usize,
     /// View heap, sampler heap.
@@ -4010,9 +4012,11 @@ impl State {
     ) {
         use crate::host::Reuse;
         self.reflection = None;
+        self.rays.clear();
         self.fog = Default::default();
         let State {
             reflection: _,
+            rays: _,
             fog: _,
             ret_b_bytes,
             pipeline,
@@ -5327,7 +5331,9 @@ impl State {
         if list.pass_state_left() {
             self.set_again(list);
         }
-        if !host_compute && crate::cardzones::counting() {
+        if let Some(name) = self.rays.said.filter(|_| compute) {
+            crate::cardzones::own(list, name);
+        } else if !host_compute && crate::cardzones::counting() {
             self.draw_told(list, p);
         } else if compute || crate::cardzones::draws_by_pipeline() {
             crate::cardzones::mark(list, p.pso.as_raw() as u64, || {
@@ -6762,6 +6768,7 @@ impl State {
     /// thread groups.
     pub(crate) fn dispatch(&mut self, list: &HostList, x: u32, y: u32, z: u32, threads: bool) {
         let fog = self.pending_fog();
+        self.rays.said = None;
         if crate::perf_flags::stage_barriers() {
             list.stages.shader(true);
         }
@@ -6951,6 +6958,7 @@ impl State {
         if ambient == Some(crate::ambient::Role::Radiance) && self.ambient(list, p, crate::ambient::Role::Radiance) {
             self.host_compute_lost();
         }
+        self.rays_follow(p);
         DISPATCHED.add(1);
     }
 
@@ -10995,6 +11003,14 @@ impl State {
             if let Some((s, at)) = &counter {
                 s.refresh(list, *at, 4, Ask::sized(Who::Indirect, 4));
             }
+            // Ahead of whatever reads the record.
+            if kind == DISPATCH
+                && crate::ray_groups::on()
+                && let Some(stage) = p.stages.first()
+                && crate::ray_groups::launch(list, &mut self.rays, arguments, &stage.shader.hash)
+            {
+                self.host_compute_lost();
+            }
             // The title's own record is executed where it is, in its host
             // copy: an indirect execution as the title made it. By the
             // title's ordering a record holds what its writer put there when
@@ -11455,6 +11471,7 @@ impl State {
             self.phone_light(list, p);
             note_rt_source(p, "indirect");
             crate::lighting::after_dispatch(list, p);
+            self.rays_follow(p);
         }
         crate::lighting_probe::after(list, probe);
         if crate::lighting_probe::guard::enabled()
