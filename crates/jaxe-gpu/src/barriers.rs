@@ -1006,6 +1006,13 @@ impl Read {
         stats::add(stats::ANY_ACCESS, u64::from(self.any_access));
     }
 
+    /// What the call says of its textures, for the list, which goes by the last entry on a
+    /// subresource. Those that change no layout come first: one that stood ahead of a change of a
+    /// part would undo it there, and one behind a change says what that left.
+    fn statements(&self) -> impl Iterator<Item = &(usize, [u32; 6], u32, bool)> {
+        self.noop_says.iter().chain(&self.says)
+    }
+
     /// Deduplicates and coalesces redundant `D3D12_GLOBAL_BARRIER` entries within
     /// a single `Barrier()` call (`JAXE_BARRIER_DEDUP`; ported from Kestrel, GPL-3.0-or-later).
     /// Because every title buffer barrier becomes a global barrier, a single call for N
@@ -2665,10 +2672,7 @@ fn record_groups(
         // `noop_says`. Both must reach `HostList::stated` so
         // `layouts_submitted` and cross-queue Touch bookkeeping see every
         // title entry.
-        for &(at, sub, layout, says) in read.says.iter() {
-            list.stated(&read.copies[at], sub, layout, says);
-        }
-        for &(at, sub, layout, says) in read.noop_says.iter() {
+        for &(at, sub, layout, says) in read.statements() {
             list.stated(&read.copies[at], sub, layout, says);
         }
         for (_, at, twin, sub) in read.twins.iter().filter(|t| !t.0) {
@@ -4518,6 +4522,19 @@ mod tests {
         // No sync, and half a split one, stand alone.
         assert_eq!(chain([copy, draw], [draw, SYNC_NONE]).len(), 2);
         assert_eq!(chain([copy, SYNC_SPLIT], [SYNC_SPLIT, compute]).len(), 2);
+    }
+
+    #[test]
+    fn a_restated_texture_keeps_the_layout_a_mip_goes_to() {
+        let mut r = Read::default();
+        r.noop_says.push((0, WHOLE, LAYOUT_UNORDERED_ACCESS, true));
+        r.says.push((0, MIP[0], LAYOUT_COPY_SOURCE, false));
+        let now = [0, 1].map(|mip| {
+            let entries = r.statements().map(|&(_, sub, after, _)| (sub, after));
+            resolve_subresource_layout([2, 1, 1], LAYOUT_COMMON, entries, mip)
+        });
+        assert_eq!(now, [Some(LAYOUT_COPY_SOURCE), Some(LAYOUT_UNORDERED_ACCESS)]);
+        assert_eq!(r.statements().count(), 2, "the list hears of both");
     }
 
     #[test]
