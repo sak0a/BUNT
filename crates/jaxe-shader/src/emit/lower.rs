@@ -726,6 +726,8 @@ struct Lower<'a> {
     places: Option<super::by_hash::whole_places::Places>,
     /// In a program whose limit is lifted: the limit, and what its compare gave.
     lift: Option<super::by_hash::lifted_limits::Lift>,
+    /// The number of a cell's highest light, and what it is held to (`by_hash/light_words.rs`).
+    last_light: Option<(Value, u32)>,
     /// DXIL block per IR block (unreachable: none).
     block: Vec<Option<usize>>,
     cur: usize,
@@ -4117,6 +4119,7 @@ impl<'a> Lower<'a> {
             floats: HashMap::new(),
             places: super::by_hash::whole_places::Places::of_current(),
             lift: super::by_hash::lifted_limits::Lift::of(p),
+            last_light: super::by_hash::light_words::last_light(p),
             block: vec![None; p.blocks.len()],
             cur: 0,
             bools: HashMap::new(),
@@ -5047,6 +5050,7 @@ impl<'a> Lower<'a> {
             self.mode16 = self.round16[b];
             while i < p.blocks[b].insts.len() {
                 self.inst(b, i)?;
+                self.hold_last_light(b, i);
                 if let Some(&v) = self.x.st.helper_exits.as_ref().and_then(|m| m.get(&(b, i))) {
                     self.retire_helpers(v).map_err(|why| unsupported(p.blocks[b].offset, why))?;
                 }
@@ -5055,6 +5059,7 @@ impl<'a> Lower<'a> {
                     self.close_span();
                     for j in i + 1..end {
                         self.section_inst(b, j, i);
+                        self.hold_last_light(b, j);
                         self.mode16 = round16_after(&p.blocks[b].insts[j], self.mode16);
                     }
                     i = end;
@@ -7854,6 +7859,23 @@ impl<'a> Lower<'a> {
             _ => x,
         };
         self.write_placed(inst, reg, x, guard);
+    }
+
+    /// Holds the number of a cell's highest light to the last one (`by_hash/light_words.rs`) where
+    /// instruction `i` of block `b`, lowered just now, made it.
+    fn hold_last_light(&mut self, b: usize, i: usize) {
+        let Some((light, last)) = self.last_light else { return };
+        if self.x.p.blocks[b].insts[i].writes.iter().all(|w| w.1 != light) {
+            return;
+        }
+        if let Some(&Val::I32(x)) = self.vals.get(&light) {
+            let last = self.s.m.i32(last);
+            let past = self.s.m.cmp(self.cur, pred::IULT, last, x);
+            let held = self.s.m.select(self.cur, past, last, x);
+            self.vals.insert(light, Val::I32(held));
+            #[cfg(test)]
+            super::by_hash::light_words_tests::HELD.set(super::by_hash::light_words_tests::HELD.get() + 1);
+        }
     }
 
     /// [`Self::write`] of a dword already placed (SDWA applied).

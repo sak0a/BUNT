@@ -172,6 +172,7 @@ pub(super) fn stores(dxil: &[u8], input: [u32; 4], texture: Option<Texture>, op:
                 (0, Int(a), Int(b)) => Int(a.wrapping_add(b)),
                 (2, Int(a), Int(b)) => Int(a.wrapping_mul(b)),
                 (7, Int(a), Int(b)) => Int(a << b),
+                (8, Int(a), Int(b)) => Int(a >> b),
                 (10, Int(a), Int(b)) => Int(a & b),
                 (11, Int(a), Int(b)) => Int(a | b),
                 (12, Int(a), Int(b)) => Int(a ^ b),

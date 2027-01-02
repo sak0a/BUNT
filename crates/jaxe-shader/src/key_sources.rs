@@ -123,8 +123,9 @@ const WORK_FILES: &[&str] = &[
 ];
 
 /// Lines of a translator file that change no translation until a switch is on, and then only
-/// those of programs [`crate::emit::rules_for`] keys apart. The key takes the file as it was
-/// without them, so that nobody's translations are made again for a switch nobody has on.
+/// those of programs [`crate::emit::rules_for`] keys apart, or that change those of such programs
+/// alone. The key takes the file as it was without them, so that nobody's translations are made
+/// again for a switch nobody has on, and all others are not for the one program.
 /// Whatever else changes in the file, or in these lines, is in the key as ever.
 struct Dormant {
     path: &'static str,
@@ -356,6 +357,73 @@ pub(super) fn names_its_cubes(h: u64) -> bool {
         now: "        \"JAXE_NIGHT_WINDOWS\",\n",
         before: "",
     },
+    // `emit/by_hash/light_words.rs`, which is in the key of the one program it is for.
+    Dormant {
+        path: "emit/lower.rs",
+        now: "    /// The number of a cell's highest light, and what it is held to (`by_hash/light_words.rs`).
+    last_light: Option<(Value, u32)>,
+",
+        before: "",
+    },
+    Dormant {
+        path: "emit/lower.rs",
+        now: "            last_light: super::by_hash::light_words::last_light(p),
+",
+        before: "",
+    },
+    Dormant {
+        path: "emit/lower.rs",
+        now: "    /// Holds the number of a cell's highest light to the last one (`by_hash/light_words.rs`) where
+    /// instruction `i` of block `b`, lowered just now, made it.
+    fn hold_last_light(&mut self, b: usize, i: usize) {
+        let Some((light, last)) = self.last_light else { return };
+        if self.x.p.blocks[b].insts[i].writes.iter().all(|w| w.1 != light) {
+            return;
+        }
+        if let Some(&Val::I32(x)) = self.vals.get(&light) {
+            let last = self.s.m.i32(last);
+            let past = self.s.m.cmp(self.cur, pred::IULT, last, x);
+            let held = self.s.m.select(self.cur, past, last, x);
+            self.vals.insert(light, Val::I32(held));
+            #[cfg(test)]
+            super::by_hash::light_words_tests::HELD.set(super::by_hash::light_words_tests::HELD.get() + 1);
+        }
+    }
+
+",
+        before: "",
+    },
+    Dormant {
+        path: "emit/lower.rs",
+        now: "                self.hold_last_light(b, i);
+",
+        before: "",
+    },
+    Dormant {
+        path: "emit/lower.rs",
+        now: "                        self.hold_last_light(b, j);
+",
+        before: "",
+    },
+    Dormant {
+        path: "emit/by_hash.rs",
+        now: "pub(super) mod light_words;
+#[cfg(test)]
+pub(super) mod light_words_tests;
+",
+        before: "",
+    },
+    Dormant {
+        path: "emit/by_hash.rs",
+        now: "    any |= light_words::feed(h, &mut f);
+",
+        before: "",
+    },
+    Dormant {
+        path: "emit/by_hash.rs",
+        now: "[crate::key_sources::awake(\"emit/lower.rs\", include_str!(\"lower.rs\")), ",
+        before: "[include_str!(\"lower.rs\"), ",
+    },
     // (The call that takes these lines out, for the emulated cards.)
     Dormant {
         path: "lib.rs",
@@ -487,7 +555,7 @@ mod tests {
             }
             let of = |part: fn(&Dormant) -> &'static str| lines.iter().map(|d| part(d).len()).sum::<usize>();
             assert_eq!(taken.len() + of(|d| d.now), text.len() + of(|d| d.before), "{path}");
-            assert!(["mesh_once", "mesh_counts;", "mesh_asked", "JAXE_MESH_ONCE", "held_corners", "JAXE_RTX50_CORNERS", "quad_gradients", "cubes::", "JAXE_QUAD_GRADIENTS", "night_windows", "JAXE_NIGHT_WINDOWS"].iter().all(|w| !taken.contains(w)), "{path}");
+            assert!(["mesh_once", "mesh_counts;", "mesh_asked", "JAXE_MESH_ONCE", "held_corners", "JAXE_RTX50_CORNERS", "quad_gradients", "cubes::", "JAXE_QUAD_GRADIENTS", "night_windows", "JAXE_NIGHT_WINDOWS", "light_words", "last_light"].iter().all(|w| !taken.contains(w)), "{path}");
         }
         assert!(DORMANT.iter().all(|d| crate::OWN_SOURCES.iter().any(|(p, _)| *p == d.path)));
         assert_eq!(awake("emit/lower.rs", "a later edit"), "a later edit");

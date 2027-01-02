@@ -86,6 +86,9 @@ mod lifted_limits_tests;
 pub(super) mod whole_places;
 #[cfg(test)]
 pub(super) mod whole_places_tests;
+pub(super) mod light_words;
+#[cfg(test)]
+pub(super) mod light_words_tests;
 mod sun_tiles;
 mod tile_balance;
 pub use fog_fix::fog_coordinate;
@@ -531,7 +534,7 @@ fn feed_code(f: &mut Feed, len: usize, fnv: u64) -> bool {
     // ([`crate::key_sources`]): this program alone keys their text.
     if mesh_compute_program(len, fnv) && mesh_compute_enabled() {
         f.u64(22);
-        for text in [include_str!("lower.rs"), include_str!("mesh_emu.rs")] {
+        for text in [crate::key_sources::awake("emit/lower.rs", include_str!("lower.rs")), include_str!("mesh_emu.rs")] {
             f.usize(text.len());
             f.0.update(text.as_bytes());
         }
@@ -1252,6 +1255,7 @@ pub fn rules_for(container: &[u8]) -> [u8; 32] {
     any |= lifted_limits::feed(h, &mut f);
     any |= held_corners::feed(h, &mut f);
     any |= night_windows::feed(h, &mut f);
+    any |= light_words::feed(h, &mut f);
     // (tag 7)
     any |= super::sites::feed(h, &mut f);
     if crate::native::ray_sound_enabled() && super::sites::listed(h) {
