@@ -227,6 +227,13 @@ fn asked_for() -> Barriers {
     })
 }
 
+/// A look at the record of a distant window draw was recorded behind [`before_draw`], with the
+/// barrier that shows its copy to that draw: nothing else it did is for a later one, so the barrier
+/// ahead of it still stands.
+pub(super) fn looked_at_record(list: &HostList) {
+    list.window_order.begin();
+}
+
 impl HostList {
     /// [`HostList::note_gpu_work`] for a draw of `p` about to be recorded.
     #[inline(always)]

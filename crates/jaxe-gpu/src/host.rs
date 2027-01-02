@@ -15588,6 +15588,7 @@ impl Host {
         tick();
         crate::cardmem::auto::tick(COARSE_MS.load(Ordering::Relaxed));
         crate::indirect::guard::say_soon();
+        crate::draw::window_guard::say_soon();
         let behind = late && flying();
         if late && !behind {
             crate::frame_trace::tail::add(crate::frame_trace::tail::What::Empty, 1);

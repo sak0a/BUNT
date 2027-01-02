@@ -54,6 +54,28 @@ pub(crate) struct ComputeHead {
     stage: Bytecode,
 }
 
+/// What a program has to do with the lit windows of buildings far away
+/// (`crate::draw::window_guard`).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) enum Windows {
+    #[default]
+    Nothing,
+    /// It lists those in view and writes their draws' counts.
+    Culled,
+    /// It draws them by those counts.
+    Drawn,
+}
+
+impl Windows {
+    fn of(stage: &str, hash: &str, container: &[u8]) -> Self {
+        match (stage, hash) {
+            ("vertex", "81749e9de9a48b7b" | "5661fc67ffeefd94") => Self::Drawn,
+            _ if crate::cullfirst::culls_windows(stage, container) => Self::Culled,
+            _ => Self::Nothing,
+        }
+    }
+}
+
 /// A shader container a title passed, shared by every pipeline with the
 /// same bytes.
 pub(crate) struct Shader {
@@ -62,6 +84,7 @@ pub(crate) struct Shader {
     pub(crate) cull: bool,
     /// It writes which distant windows are drawn, and their draws' counts.
     pub(crate) culls_windows: bool,
+    pub(crate) windows: Windows,
     pub(crate) reflection: Option<&'static str>,
     pub(crate) stage: &'static str,
     /// The first 8 bytes of its BLAKE3, as logged.
@@ -144,6 +167,7 @@ fn shader_hashed(stage: &'static str, bytes: &[u8], full: blake3::Hash) -> Arc<S
                 stage,
                 cull: crate::cullfirst::of_container(stage, bytes),
                 culls_windows: crate::cullfirst::culls_windows(stage, bytes),
+                windows: Windows::of(stage, &full.to_hex()[..16], bytes),
                 reflection: if stage == "compute" && crate::lighting::watch_reflections() {
                     crate::lighting::reflection_role(&full.to_hex()[..16], bytes)
                 } else { None },
@@ -508,6 +532,7 @@ pub(crate) fn quad_mask_stage(first: &Shader) -> Option<Arc<Shader>> {
         reflection: None,
         cull: first.cull,
         culls_windows: false,
+        windows: Windows::Nothing,
         hash: format!("{}-quad-mask", first.hash),
         container: Vec::new(),
         phone: None,

@@ -344,9 +344,9 @@ void main(uint3 id : SV_DispatchThreadID, uint gi : SV_GroupIndex) {
 }
 "#;
 
-struct Clamp {
-    root: ID3D12RootSignature,
-    pso: ID3D12PipelineState,
+pub(crate) struct Clamp {
+    pub(crate) root: ID3D12RootSignature,
+    pub(crate) pso: ID3D12PipelineState,
 }
 
 // SAFETY: D3D12 objects are free-threaded.
@@ -397,7 +397,7 @@ pub(crate) fn group_probe() -> Option<(&'static ID3D12RootSignature, &'static ID
     Some((&probe.root, &probe.pso))
 }
 
-fn make_from(device: &ID3D12Device, source: &str) -> windows::core::Result<Clamp> {
+pub(crate) fn make_from(device: &ID3D12Device, source: &str) -> windows::core::Result<Clamp> {
     let mut code: Option<ID3DBlob> = None;
     let mut errors: Option<ID3DBlob> = None;
     // SAFETY: the source and names live through the call; out pointers ours.
@@ -1207,7 +1207,7 @@ fn clamp_into_at(
     })
 }
 
-fn ordered_clamp(list: &HostList, dst: &ID3D12Resource, record: impl FnOnce() -> bool) -> bool {
+pub(crate) fn ordered_clamp(list: &HostList, dst: &ID3D12Resource, record: impl FnOnce() -> bool) -> bool {
     crate::cardzones::arguments(list);
     crate::cardmarks::pass(list, "layer: looks at indirect arguments");
     let recorded = with_clamp_access(|who| list.legacy_buffer_use(dst, who), record);

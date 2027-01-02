@@ -569,6 +569,7 @@ impl Pending {
                     opposite_focus: true,
                     cull: s.cull,
                     culls_windows: s.culls_windows,
+                    windows: s.windows,
                     reflection: s.reflection,
                     stage: s.stage,
                     hash: s.hash.clone(),
