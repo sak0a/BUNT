@@ -123,9 +123,10 @@ enum Chosen {
 
 fn asked(value: Option<&str>) -> Chosen {
     match value.map(|v| v.trim().to_ascii_lowercase()).as_deref() {
-        Some("0" | "off") => Chosen::Nothing,
+        Some("1" | "on") => Chosen::Both,
         Some("records") => Chosen::Records,
-        _ => Chosen::Both,
+        // (In this branch for tests off unless asked for. `wt/window-guard` has both on.)
+        _ => Chosen::Nothing,
     }
 }
 
@@ -133,7 +134,7 @@ fn chosen() -> Chosen {
     static CHOSEN: OnceLock<Chosen> = OnceLock::new();
     *CHOSEN.get_or_init(|| {
         let chosen = asked(std::env::var("JAXE_WINDOW_GUARD").ok().as_deref());
-        if chosen != Chosen::Both {
+        if chosen != Chosen::Nothing {
             tracing::info!(?chosen, "distant windows: looked at before they are drawn (JAXE_WINDOW_GUARD)");
         }
         chosen

@@ -3,20 +3,17 @@ use super::*;
 const DRAW: u32 = 0;
 
 #[test]
-fn it_is_on_unless_told_otherwise() {
-    for value in [None, Some(""), Some("1"), Some("on")] {
-        assert_eq!(asked(value), Chosen::Both, "{value:?}");
+fn it_is_off_unless_asked_for() {
+    for value in [None, Some(""), Some("0"), Some("off")] {
+        assert_eq!(asked(value), Chosen::Nothing, "{value:?}");
     }
-    for value in ["0", " 0 ", "off", "OFF"] {
-        assert_eq!(asked(Some(value)), Chosen::Nothing, "{value:?}");
-    }
-    assert_eq!(asked(Some(" Records ")), Chosen::Records);
+    assert_eq!([" 1 ", "on", " Records "].map(|v| asked(Some(v))), [Chosen::Both, Chosen::Both, Chosen::Records]);
 }
 
 /// In a process of its own, as the last culling and the frames are the whole program's.
 #[test]
 fn windows_are_drawn_while_their_culling_runs_and_not_once_it_has_stopped() {
-    if crate::host::test_card::apart_with(&[("JAXE_WINDOW_GUARD", "")]) {
+    if crate::host::test_card::apart_with(&[("JAXE_WINDOW_GUARD", "1")]) {
         return;
     }
     let pass = crate::frame::pass_for_test;

@@ -5,9 +5,9 @@
 //! MIT; Mesa's `cp_sdma_ge_use_system_memory_scope`, MIT, is the same). What a compute program
 //! wrote stands in that cache. It is in memory only once a barrier to indirect arguments, or the end
 //! of a submission, has written the cache back. Where the title has no such barrier the call runs
-//! by what the memory held before: last frame's number in play, anything after a load. Radeons
-//! before it read through the cache, as the title's console does, and there only the order is left
-//! to chance.
+//! by what the memory held before: last frame's number in play, anything after a load. An RX 5000,
+//! 6000 or 7000 reads through the cache, as the title's console does, and there only the order is
+//! left to chance. (An RX 400 or 500 does not either, by Mesa. It is not on for those.)
 //!
 //! So each list knows whether compute that stores to buffers ran in it since the last barrier that has an indirect call
 //! wait for compute's writes. If it did, the next indirect call gets one ahead of it, and so does the
@@ -32,20 +32,16 @@ use crate::pipeline::host::HostPipeline;
 /// The lines that name a call and the program before it.
 const NAMED: usize = 32;
 
-/// Whether it is for this card: for an RX 9000 unless told otherwise, for any with 1.
-fn asked(value: Option<&str>, rdna4: impl FnOnce() -> bool) -> bool {
-    match value.map(str::trim) {
-        Some("0" | "off") => false,
-        Some("1" | "on") => true,
-        _ => rdna4(),
-    }
+/// (In this branch for tests off unless asked for, on every card. `wt/queue-writeback` has it on for an RX 9000.)
+fn asked(value: Option<&str>) -> bool {
+    matches!(value.map(str::trim), Some("1" | "on"))
 }
 
 fn on() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
     *ON.get_or_init(|| {
         let value = std::env::var("JAXE_QUEUE_WRITEBACK").ok();
-        let on = asked(value.as_deref(), || crate::host::host().is_some_and(crate::host::Host::is_rdna4));
+        let on = asked(value.as_deref());
         tracing::info!(on, "indirect calls: a barrier where the title has none behind compute (JAXE_QUEUE_WRITEBACK)");
         on
     })
@@ -182,13 +178,8 @@ mod tests {
     };
 
     #[test]
-    fn it_is_on_for_the_cards_that_read_past_the_cache_and_as_told_for_any() {
-        for rdna4 in [false, true] {
-            for value in [None, Some(""), Some("auto")] {
-                assert_eq!(asked(value, || rdna4), rdna4, "{value:?}");
-            }
-            assert!(!asked(Some(" 0 "), || rdna4) && asked(Some("1"), || rdna4));
-        }
+    fn it_is_off_unless_asked_for() {
+        assert!([None, Some(""), Some("0"), Some("auto")].iter().all(|v| !asked(*v)) && asked(Some(" 1 ")));
     }
 
     #[test]
