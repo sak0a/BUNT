@@ -64,7 +64,7 @@ fn matches(pattern: &'static OnceLock<Regex>, text: &'static str, name: &str) ->
 }
 
 macro_rules! is_match {
-    ($pattern:literal, $name:expr) => {{
+    ($pattern:expr, $name:expr) => {{
         static PATTERN: OnceLock<Regex> = OnceLock::new();
         matches(&PATTERN, $pattern, $name)
     }};
@@ -193,10 +193,24 @@ pub fn hardware(readings: &Readings) -> Hardware {
         is_match!(r"(?i)AMD|Radeon|NVIDIA|GeForce|Intel.*Arc", &c.adapter.name)
             && !is_match!(r"(?i)Graphics$", &c.adapter.name)
     };
+    // A PC can list its integrated GPU as well, often first, and the memory of this one decides the detail. So first a
+    // name that only a card has: "Intel(R) Arc(TM) B580 Graphics" is one, "AMD Radeon(TM) 780M" and "Intel(R) Arc(TM)
+    // 140T GPU" are not.
+    let card = |c: &&Controller| {
+        is_match!(
+            concat!(
+                r"(?i)\b(?:NVIDIA|GeForce)\b|\bRX\s*(?:\d{4}|[45]\d0)|\bVega\s*(?:56|64)\b",
+                r"|\bRadeon\s*(?:\(TM\)\s*)?(?:Pro\s*(?:W|V|\d{4})|VII\b)",
+                r"|\bArc\b.*\b(?:A\d{2,3}|B[4-9]\d{1,2})M?\b",
+            ),
+            &c.adapter.name
+        )
+    };
     let none = Controller::default();
     let gpu = controllers
         .iter()
-        .find(usual)
+        .find(card)
+        .or_else(|| controllers.iter().find(usual))
         .or_else(|| controllers.first())
         .unwrap_or(&none);
     let name = &gpu.adapter.name;
@@ -257,6 +271,64 @@ mod tests {
         for none in ["", "********", "2024-01-15", "20241315000000.000000+000"] {
             assert_eq!(local_date(none, &zone(0)), "", "{none}");
         }
+    }
+
+    /// The card's memory and not that of the processor's GPU, in whatever order Windows lists them.
+    #[test]
+    fn a_card_beside_an_integrated_gpu_decides() {
+        let pc = |names: &[&str]| {
+            let list = names.iter().map(|name| Controller {
+                adapter: Adapter {
+                    name: (*name).to_owned(),
+                    ..Adapter::default()
+                },
+                memory: 1 << 30,
+            });
+            hardware(&Readings {
+                controllers: list.collect(),
+                drivers: vec![(names[names.len() - 1].to_owned(), 12 << 30)],
+                ..Readings::default()
+            })
+        };
+        for (integrated, card) in [
+            (
+                "Intel(R) UHD Graphics 770",
+                "Intel(R) Arc(TM) B580 Graphics",
+            ),
+            (
+                "Intel(R) Arc(TM) Graphics",
+                "Intel(R) Arc(TM) A370M Graphics",
+            ),
+            (
+                "AMD Radeon(TM) 890M Graphics",
+                "Intel(R) Arc(TM) Pro B50 Graphics",
+            ),
+            ("AMD Radeon(TM) 610M", "NVIDIA GeForce RTX 4070 Laptop GPU"),
+            (
+                "Intel(R) Arc(TM) 140T GPU (16GB)",
+                "NVIDIA GeForce RTX 5070 Laptop GPU",
+            ),
+            (
+                "Intel(R) Arc(TM) B390 GPU",
+                "NVIDIA GeForce RTX 5070 Laptop GPU",
+            ),
+            ("AMD Radeon 780M", "AMD Radeon RX 7600M XT"),
+            ("AMD Radeon(TM) Graphics", "Radeon (TM) RX 480 Graphics"),
+        ] {
+            let found = pc(&[integrated, card]);
+            assert_eq!((found.gpu.as_str(), found.vram_gb), (card, 12));
+            assert_eq!(pc(&[card, integrated]).gpu, card);
+            // Alone it is still what there is, also behind a screen that is none.
+            assert_eq!(pc(&[integrated]).gpu, integrated);
+        }
+        let virtual_screen = "Parsec Virtual Display Adapter";
+        assert_eq!(
+            pc(&[virtual_screen, "AMD Radeon 780M"]).gpu,
+            "AMD Radeon 780M"
+        );
+        // Two cards: the first, as before.
+        let two = ["AMD Radeon RX 9070 XT", "NVIDIA GeForce RTX 4070"];
+        assert_eq!(pc(&two).gpu, two[0]);
     }
 
     #[test]

@@ -493,7 +493,12 @@ function Get-Hardware {
     $processors = @(Get-HardwareClass Win32_Processor 'SELECT Name, Manufacturer, NumberOfCores, NumberOfEnabledCore, NumberOfLogicalProcessors FROM Win32_Processor')
     $threads = [Environment]::ProcessorCount
     $controllers = @(Get-HardwareClass Win32_VideoController)
-    $gpus = @($controllers | Where-Object { $_.Name -match 'AMD|Radeon|NVIDIA|GeForce|Intel.*Arc' -and $_.Name -notmatch 'Graphics$' })
+    # A PC can list its integrated GPU as well, often first, and the memory of this one decides the detail. So first a
+    # name that only a card has: "Intel(R) Arc(TM) B580 Graphics" is one, "AMD Radeon(TM) 780M" and "Intel(R) Arc(TM)
+    # 140T GPU" are not.
+    $card = '\b(?:NVIDIA|GeForce)\b|\bRX\s*(?:\d{4}|[45]\d0)|\bVega\s*(?:56|64)\b|\bRadeon\s*(?:\(TM\)\s*)?(?:Pro\s*(?:W|V|\d{4})|VII\b)|\bArc\b.*\b(?:A\d{2,3}|B[4-9]\d{1,2})M?\b'
+    $gpus = @($controllers | Where-Object { $_.Name -match $card })
+    if (-not $gpus) { $gpus = @($controllers | Where-Object { $_.Name -match 'AMD|Radeon|NVIDIA|GeForce|Intel.*Arc' -and $_.Name -notmatch 'Graphics$' }) }
     if (-not $gpus) { $gpus = $controllers }
     $gpu = $gpus | Select-Object -First 1
     $name = [string]$gpu.Name

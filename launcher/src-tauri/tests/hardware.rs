@@ -228,6 +228,34 @@ fn pcs() -> Vec<Readings> {
         with(&|pc| pc.cores = cores(&[(3, 1), (6, 1), (48, 0), (192, 0)], 255)),
         with(&|pc| pc.cores = cores(&[(3, 1), (4, 1), (48, 0), (200, 0)], 255)),
     ];
+    // Integrated GPUs beside a card, listed first or last.
+    for (integrated, own) in [
+        (
+            "Intel(R) UHD Graphics 770",
+            "Intel(R) Arc(TM) B580 Graphics",
+        ),
+        (
+            "Intel(R) Arc(TM) Graphics",
+            "Intel(R) Arc(TM) A770M Graphics",
+        ),
+        (
+            "Intel(R) Arc(TM) 140T GPU (16GB)",
+            "NVIDIA GeForce RTX 5070 Laptop GPU",
+        ),
+        ("Intel(R) Arc(TM) B390 GPU", "AMD Radeon PRO W7800"),
+        ("AMD Radeon(TM) 610M", "NVIDIA GeForce RTX 4070 Laptop GPU"),
+        ("AMD Radeon 780M", "AMD Radeon RX 7600M XT"),
+        ("AMD Radeon RX Vega 11 Graphics", "Radeon RX Vega 56"),
+        ("AMD Radeon(TM) Graphics", "AMD Radeon VII"),
+    ] {
+        for names in [[integrated, own], [own, integrated]] {
+            list.push(with(&|pc| {
+                pc.controllers = names.map(|name| card(name, 1 << 30)).into();
+                pc.drivers = vec![(integrated.into(), GB), (own.into(), 12 * GB)];
+            }));
+        }
+        list.push(named(integrated, 512 << 20));
+    }
     // Another relation, a longer record than there is, two groups, another group, no processors.
     list.extend(
         [(0, 1), (4, 200), (4, 40), (30, 2), (40, 1), (32, 0)].map(|(at, v)| odd_record(at, v)),
