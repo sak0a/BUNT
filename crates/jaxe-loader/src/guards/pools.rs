@@ -2,11 +2,13 @@
 //!
 //! For most of them nobody asks whether a place is free: with none left the
 //! title runs into an `int3` of its own. [`counts`] says how near each is to
-//! that and [`models`] has the title begin to unload before its models have no
-//! place left.
+//! that, [`models`] has the title begin to unload before its models have no
+//! place left, and [`objects`] has an object of the world go without a record when there
+//! is none.
 
 pub(super) mod counts;
 pub(super) mod models;
+pub(super) mod objects;
 
 /// In a pool: the bytes of a place, how many places it has, and how many of
 /// them are taken (`u32` each).

@@ -133,7 +133,7 @@ struct Guard {
     install: unsafe fn(Image) -> Result<(), String>,
 }
 
-const GUARDS: [Guard; 19] = [
+const GUARDS: [Guard; 20] = [
     Guard {
         switch: frame_pools::SWITCH,
         does: "a thread that asks a frame pool for memory before it is set up waits for it",
@@ -223,6 +223,11 @@ const GUARDS: [Guard; 19] = [
         switch: pools::models::SWITCH,
         does: "the title unloads before its models have no place left",
         install: pools::models::install,
+    },
+    Guard {
+        switch: pools::objects::SWITCH,
+        does: "an object of the world goes without a record when there is none left",
+        install: pools::objects::install,
     },
     Guard {
         switch: pools::counts::SWITCH,
@@ -345,7 +350,9 @@ pub(crate) unsafe fn answered(info: *mut EXCEPTION_POINTERS) -> bool {
     let error = unsafe { GetLastError() };
     let answered = match record.ExceptionCode {
         EXCEPTION_BREAKPOINT => {
-            frame_pools::waited(record, context) || batch_contexts::waited(record, context)
+            frame_pools::waited(record, context)
+                || batch_contexts::waited(record, context)
+                || pools::objects::answered(record, context)
         }
         EXCEPTION_ACCESS_VIOLATION => {
             leg_ik::answered(record, context)
