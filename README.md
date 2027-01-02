@@ -65,7 +65,7 @@ Never switch your antivirus, SmartScreen or Smart App Control off for BUNT. With
 
 ## First start
 
-**The first start takes much longer than later ones**, also if you had Jaxe before. BUNT prepares the game’s shaders for your card once. On a Ryzen 7 9800X3D with an RX 9070 XT that took about 14 minutes. Updates of BUNT or of the graphics driver can repeat a part of it.
+**The first start takes much longer than later ones**, also if you had Jaxe before. BUNT prepares the game’s shaders for your card once. On a Ryzen 7 9800X3D with an RX 9070 XT the title page took a key after 2 minutes, and all of it was done after about 8. Updates of BUNT or of the graphics driver can repeat a part of it.
 
 1. Press **Play**. A display shows how far the preparation is. Let it finish.
 2. **Shaders → Compile Shaders** does the same work without the game, for example after an update. It needs a start of the game before: until then it says that there is nothing to prepare yet.
