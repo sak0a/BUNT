@@ -20,7 +20,11 @@ BEGIN = dict(empty=0, sweep_views_us=0, sweep_rest_us=0, sweep_pools_us=0, waiti
              order_us=5, objects_us=40, shadows_us=20, slots=70, lingers_us=60, made=2, making_us=150)
 
 
-def lines(frame, us=14_000, work="", stages=None, trace=None, way=None, waits=(), ran=(), stuck=(), memory=(), **more):
+JOBS = dict(tex_jobs=0, tex_update_us=0, tex_render_us=0, tex_other_us=0, tex_most_us=0, tex_stood_us=0, tex_line=0,
+            tex_held_us=0, tex_over_us=0)
+
+
+def lines(frame, us=14_000, work="", stages=None, trace=None, way=None, waits=(), ran=(), stuck=(), memory=(), jobs=None, **more):
     at = T + frame * 14
     first = trace_line(at, frame, us, stages=dict({"frame_wait": 5000, "land": 900}, **(stages or {})),
                        **dict(dict(prepare_us=4000, gpu_wait_us=1000), **(trace or {})))
@@ -29,6 +33,8 @@ def lines(frame, us=14_000, work="", stages=None, trace=None, way=None, waits=()
     tail = " ".join(f"{k}={v}" for k, v in dict(USUAL, **more).items() if v is not None)
     return [first, f'{stamp(at)}  INFO jaxe_gpu::frame_trace::tail: frame tail frame={frame} {tail} work_ms="{work}"',
             f"{stamp(at)}  INFO jaxe_gpu::frame_trace::tail: frame begin frame={frame} {parts}",
+            *([f"{stamp(at)}  INFO jaxe_gpu::frame_trace::jobs: frame jobs frame={frame} "
+               + " ".join(f"{k}={v}" for k, v in dict(JOBS, **jobs).items())] if jobs is not None else []),
             *(f"{stamp(at)}  INFO jaxe_gpu::titlewaits: frame wait frame={frame} {wait}" for wait in waits),
             *(f"{stamp(at)}  INFO jaxe_gpu::titlewaits::runs: frame ran frame={frame} {run}" for run in ran),
             *([f'{stamp(at)}  INFO jaxe_gpu::titlewaits: frame path frame={frame} way="{way}"'] if way else []),
@@ -116,6 +122,39 @@ class LongFrames(unittest.TestCase):
                              way="submit ran 18.0 < update ran 8.0")), usual=usual)))
         self.assertEqual(cause, ["processor: land"])
         self.assertIn("on the way back: submit ran 18.0 (6.0)", text)
+
+    def test_the_titles_texture_jobs_are_a_cause_only_where_the_frame_was_behind_them(self):
+        usual = dict(jobs=dict(tex_jobs=1, tex_render_us=200, tex_most_us=200, tex_line=1, tex_held_us=200))
+        late = dict(card_idle_us=12_000, render_us=19_000)
+        cases = [
+            # Nine of the twelve ms over, eight of them behind the frame's first. They say more than `render works`.
+            ("processor: texture_jobs", dict(tex_jobs=6, tex_render_us=9_200, tex_most_us=3_000, tex_stood_us=2_500, tex_line=7,
+                                             tex_held_us=9_200, tex_over_us=8_000)),
+            # As long, and nobody waited for them.
+            ("processor: render works", dict(tex_jobs=6, tex_render_us=9_200, tex_most_us=3_000, tex_line=7)),
+            # Behind them, but for the least of it.
+            ("processor: render works", dict(tex_jobs=2, tex_render_us=1_200, tex_most_us=1_100, tex_held_us=1_200, tex_over_us=100)),
+            ("processor: render works", dict()),
+        ]
+        causes, text = judged(text="\n".join(session(*((26_000, dict(late, jobs=jobs)) for _, jobs in cases), usual=usual)))
+        self.assertEqual(causes, [name for name, _ in cases])
+        self.assertIn("behind texture jobs 9.2 (0.2)", text)
+        self.assertIn("texture jobs 6 (1); texture jobs in line 7 (1)", text)
+        self.assertIn("The title's texture jobs: 14 in 3 of 4 long frames, 44 in 44 of 44 usual ones beside them\n"
+                      "  ms in the long frames by thread: update 0.0, render 19.6, another 0.0; the longest job 3.0; stood 2.5\n"
+                      "  behind them stood the frame's end for 10.4 ms in all, 9.2 at the most, 0.7 and more in 2; of that began "
+                      "behind a frame's first ms, which is the most a limit of 1 ms can take off: 8.1 in all, 8.0 at the most. "
+                      "1 of them would be shorter than 22 ms then", text)
+        # A log of an engine without the count says nothing of them, and no zero.
+        _, text = judged((26_000, late))
+        self.assertNotIn("texture jobs", text)
+        # Without a record of waits nobody knows what stood behind them. (Nor what the system does not tell.)
+        rows = [line.split(" tex_stood_us")[0] if "frame jobs" in line else line
+                for line in session((26_000, dict(late, jobs=dict(cases[0][1]))), usual=usual)]
+        causes, text = judged(text="\n".join(rows))
+        self.assertEqual(causes, ["processor: render works"])
+        self.assertIn("render 9.2, another 0.0; the longest job 3.0\n", text + "\n")
+        self.assertNotIn("behind them stood", text)
 
     def test_the_longest_waits_stand_with_who_ended_them_and_where(self):
         waits = ['thread="update" kind=object ms=12.0 at_ms=0.5 by="Job_Worker_3" by_ran_ms="11.0" places="0x25a 0x9fe5bc0" '

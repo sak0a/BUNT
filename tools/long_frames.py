@@ -32,7 +32,8 @@ AMOUNTS = (("texture_bytes", "textures", 2**20, "MiB", 1), ("buffer_bytes", "buf
            ("graphics_lists", "lists", 1, "", 20), ("compute_lists", "compute lists", 1, "", 10),
            ("enhanced_barriers", "barriers", 1, "", 400), ("draws", "draws", 1, "", 500),
            ("empty", "card found empty", 1, "", 1), ("slots", "slots given back", 1, "", 64),
-           ("made", "textures made", 1, "", 8),
+           ("made", "textures made", 1, "", 8), ("tex_jobs", "texture jobs", 1, "", 2),
+           ("tex_line", "texture jobs in line", 1, "", 4),
            ("storage_bytes", "read", 2**20, "MiB", 2))
 # A step of the way back from a present: who, what (ran, woke or a kind of wait), how long.
 STEP = re.compile(r"([\w.#+-]{1,40}) ([a-z_]{2,20}) (\d{1,6}\.\d)", re.ASCII)
@@ -161,6 +162,8 @@ def read(text):
                 ran, waited = (rows[-1].get(f"{thread}{part}_us") for part in ("", "_waited"))
                 if ran is not None and waited is not None:
                     rows[-1][f"{thread}_rest_us"] = max(0, rows[-1]["interval_us"] - ran - waited)
+        elif message.startswith("frame jobs "):
+            rows[-1].update(whole)
         elif message.startswith("frame path "):
             path = way_back(message, known)
             if path is not None:
@@ -266,8 +269,9 @@ def judge(row, usual):
         return "meter"
     stage = max((k for k in more if k.startswith("stage ") and k[6:] not in WAITS),
                 key=lambda k: more[k], default=None)
-    who = next((name for key, name in (("pipeline_max_us", "pipeline"), ("residency_us", "residency"))
-                if covers(key)), None)
+    # The title's texture jobs first: they are counted where the frame's end was behind them, and by no one's stage.
+    who = next((name for key, name in (("tex_held_us", "texture_jobs"), ("pipeline_max_us", "pipeline"),
+                                       ("residency_us", "residency")) if covers(key)), None)
     if not who and stage and covers(stage):
         who = stage[6:]
     if not who:
@@ -324,7 +328,10 @@ def words(row, usual):
         "sweep_pools_us": "sweep: pool views", "waiting_views_us": "begin: views that waited",
         "returned_us": "begin: slots given back", "order_us": "begin: order", "objects_us": "begin: uploads",
         "shadows_us": "begin: written copies", "lingers_us": "lingers", "making_us": "textures made",
-        "memory_us": "calls for memory", "stuck_us": "a worker got nowhere"}
+        "memory_us": "calls for memory", "stuck_us": "a worker got nowhere",
+        "tex_held_us": "behind texture jobs", "tex_update_us": "update: texture jobs",
+        "tex_render_us": "render: texture jobs", "tex_other_us": "another thread: texture jobs",
+        "tex_stood_us": "texture jobs stood"}
     named |= {f"{t}_waited_us": f"{t} waits" for t in THREADS} | {f"{t}_rest_us": f"{t} neither works nor waits" for t in THREADS}
     grown = sorted(((row[k] - usual[k], name, usual[k]) for k, name in named.items() if k in row and k in usual),
                    reverse=True)
@@ -471,6 +478,30 @@ def called(listed, rows, least_us):
     return out
 
 
+def prepared(listed, rows, least_us):
+    """What the title's texture jobs took of the long frames, and the most that a limit a frame could take off them."""
+    told = [f["row"] for f in listed if "tex_jobs" in f["row"]]
+    if not told:
+        return []
+    usual = [r for r in rows if "tex_jobs" in r and r["interval_us"] < least_us and r.get("draws", WORLD_DRAWS) >= WORLD_DRAWS]
+    total = lambda some, key: sum(r.get(key, 0) for r in some) / 1000  # noqa: E731
+    most = lambda some, key: max((r.get(key, 0) for r in some), default=0) / 1000  # noqa: E731
+    some = [r for r in told if r["tex_jobs"]]
+    who = ", ".join(f"{name} {total(told, key):.1f}" for name, key in
+                    (("update", "tex_update_us"), ("render", "tex_render_us"), ("another", "tex_other_us")))
+    out = [f"The title's texture jobs: {sum(r['tex_jobs'] for r in told)} in {len(some)} of {len(told)} long frames, "
+           f"{sum(r['tex_jobs'] for r in usual)} in {sum(r['tex_jobs'] > 0 for r in usual)} of {len(usual)} usual ones beside them",
+           f"  ms in the long frames by thread: {who}; the longest job {most(told, 'tex_most_us'):.1f}"
+           + (f"; stood {total(told, 'tex_stood_us'):.1f}" if all("tex_stood_us" in r for r in some) else "")]
+    if all("tex_held_us" in r for r in told):
+        held = [r for r in told if r["tex_held_us"] >= 700]
+        out.append(f"  behind them stood the frame's end for {total(told, 'tex_held_us'):.1f} ms in all, {most(told, 'tex_held_us'):.1f} at "
+                   f"the most, 0.7 and more in {len(held)}; of that began behind a frame's first ms, which is the most a limit of "
+                   f"1 ms can take off: {total(told, 'tex_over_us'):.1f} in all, {most(told, 'tex_over_us'):.1f} at the most. "
+                   f"{sum(r['interval_us'] - r.get('tex_over_us', 0) < least_us for r in told)} of them would be shorter than {least_us / 1000:g} ms then")
+    return out
+
+
 def report(listed, rows, route=None, each=False, least_us=22_000):
     first = rows[0]["at_ms"] if rows else 0
     out = [f"{len(listed)} long frames, {len(rows)} rows, {sum('tail' in r for r in rows)} with a second line",
@@ -505,6 +536,7 @@ def report(listed, rows, route=None, each=False, least_us=22_000):
     out += runs(listed, rows, least_us)
     out += stood(listed)
     out += called(listed, rows, least_us)
+    out += prepared(listed, rows, least_us)
     if any(f["cause"].startswith("undecided") for f in listed):
         out.append("undecided: the card was not idle, and the row does not say whether we waited for it"
                    + ("" if any("stood_us" in f["row"] for f in listed) else

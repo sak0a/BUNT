@@ -805,7 +805,23 @@ fn read_lacking(t: &At) {
 extern "system" fn residency_update(job: u64) -> u64 {
     #[cfg(feature = "diagnostics")]
     let _timing = jaxe_gpu::mip_trace::span(jaxe_gpu::mip_trace::Kind::Residency, 0);
-    update(at(), job as usize)
+    let t = at();
+    let _job = jaxe_gpu::frame_trace::jobs::begins(|| in_line(t));
+    update(t, job as usize)
+}
+
+/// How many jobs wait, the one that runs too: it leaves the title's list at its end. Under the
+/// title's lock.
+fn in_line(t: &At) -> u32 {
+    /// The title has no more.
+    const MOST: u32 = 64;
+    // SAFETY: the title's list, each with the next one's address first.
+    let (mut job, mut n) = (unsafe { get::<usize>(t.g(t.m.globals.jobs_pending)) }, 0);
+    while job != 0 && n < MOST {
+        // SAFETY: as above.
+        (job, n) = (unsafe { get::<usize>(job) }, n + 1);
+    }
+    n
 }
 
 /// The body of `tex_mip_residency_update_q`.
@@ -3659,6 +3675,20 @@ mod growth_tests {
             (0..slices).map(move |slice| (u64::from(entry), slice * bytes, bytes))
         };
         (held + 1..=w).flat_map(of).collect()
+    }
+
+    #[test]
+    fn the_jobs_in_line_are_counted_with_the_one_that_runs() {
+        let (mut title, t, _) = Title::new(1, 2);
+        assert_eq!(in_line(&t), 0);
+        let mut jobs = vec![0usize; 80];
+        for left in (0..jobs.len() - 1).rev() {
+            jobs[left] = &raw const jobs[left + 1] as usize;
+        }
+        for (first, n) in [(79, 1), (77, 3), (16, 64), (0, 64)] {
+            title.pending = &raw const jobs[first] as usize;
+            assert_eq!(in_line(&t), n, "from {first}");
+        }
     }
 
     #[test]

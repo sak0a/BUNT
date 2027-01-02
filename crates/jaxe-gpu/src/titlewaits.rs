@@ -637,6 +637,24 @@ pub(crate) struct Taken {
     stuck: Vec<crate::freeze::stuck::Stuck>,
 }
 
+impl Taken {
+    pub(crate) fn begin(&self) -> u64 {
+        self.begin
+    }
+    pub(crate) fn end(&self) -> u64 {
+        self.end
+    }
+    /// A frame that the thread `from` ends, with these waits: whose, from when to when, and who ended it when.
+    #[cfg(test)]
+    pub(crate) fn for_test([begin, end]: [u64; 2], from: u32, waits: &[(u32, [u64; 2], (u32, u64))]) -> Self {
+        let none = [0; PLACES];
+        let waits = waits.iter().map(|&(thread, [begin, end], (by, by_at))| Wait {
+            thread, kind: Kind::Object, begin, end, by, by_at, places: none, by_places: none, timed_out: false, by_ran: None,
+        });
+        Self { begin, end, from, waits: waits.collect(), ..Self::default() }
+    }
+}
+
 /// The waits that end or stand in `[begin, end)`, for the thread that calls.
 pub(crate) fn taken(begin: u64, end: u64) -> Taken {
     let threads = crate::freeze::threads();

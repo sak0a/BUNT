@@ -34,4 +34,5 @@ pub fn finish() {
     crate::resource::makes_line(true);
     crate::host::report_hitches();
     crate::freeze::finish();
+    crate::frame_trace::jobs::finish();
 }

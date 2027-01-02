@@ -219,6 +219,8 @@ pub(crate) struct Tail {
     waited: [Option<u64>; KEYS],
     /// The long waits in it, and whether each is told: of a long one alone.
     waits: Option<(crate::titlewaits::Taken, bool)>,
+    /// The title's texture jobs that ended in it.
+    jobs: Vec<super::jobs::Job>,
 }
 
 impl Counts {
@@ -266,6 +268,7 @@ impl Reader {
     /// The frame that ends now after `interval` (us); `long`: it is told by itself.
     pub(super) fn frame(&mut self, interval: u32, long: bool) -> Option<Box<Tail>> {
         let now = self.counts();
+        let jobs = super::jobs::taken(now.at_us);
         let tail = self.before.replace(now).map(|before| {
             let mut tail = Box::new(now.since(&before));
             tail.read_us = self.read_us;
@@ -276,6 +279,7 @@ impl Reader {
             tail.tick_ago_us = crate::freeze::tick_ago_us(now.at_us);
             let begin = now.at_us.saturating_sub(interval.into());
             tail.waits = crate::titlewaits::on().then(|| (crate::titlewaits::taken(begin, now.at_us), long));
+            tail.jobs = jobs;
             if long {
                 tail.work = crate::freeze::worked_in(begin, now.at_us);
             }
@@ -369,6 +373,7 @@ impl Tail {
             queues_waited_us = self.waited[4],
             "frame begin"
         );
+        super::jobs::log(&self.jobs, self.waits.as_ref().map(|w| &w.0), frame);
         if let Some((waits, each)) = &self.waits {
             waits.log(frame, *each);
         }
