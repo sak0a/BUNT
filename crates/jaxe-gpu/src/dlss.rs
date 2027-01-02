@@ -915,9 +915,8 @@ struct Context {
     max_upscale: [u32; 2],
     feature: Mutex<Option<Arc<Feature>>>,
     /// What the last feature that could not be made was asked for (render
-    /// and output size, auto exposure): not tried again as long as the
-    /// title asks the same.
-    refused: Mutex<Option<([u32; 2], [u32; 2], bool)>>,
+    /// and output size, auto exposure).
+    refused: Mutex<crate::oom::Refused<([u32; 2], [u32; 2], bool)>>,
     /// Made for FSR: the runtime's side ([`crate::fsr`]); none, for DLSS.
     fsr: Option<crate::fsr::Context>,
     /// Made for XeSS ([`crate::xess`]).
@@ -1063,7 +1062,7 @@ pub extern "system" fn create_context(
         max_render: [read(desc, 0x14), read(desc, 0x18)],
         max_upscale: [read(desc, 0x1C), read(desc, 0x20)],
         feature: Mutex::new(None),
-        refused: Mutex::new(None),
+        refused: Mutex::new(crate::oom::Refused::new()),
         fsr,
         xess,
     };
@@ -1301,6 +1300,7 @@ fn make_feature(
     let result = unsafe { (ngx.create)(list, NGX_FEATURE_SUPER_SAMPLING, params, &mut handle) };
     memory("right after the DLSS feature is made");
     if !succeeded(result) || handle.is_null() {
+        note_memory(result);
         // SAFETY: a map from `allocate`.
         unsafe { (ngx.destroy)(params) };
         once_failed("creating the feature", result);
@@ -1565,7 +1565,7 @@ pub extern "system" fn dispatch(context: *mut *mut c_void, desc: *const u8) -> u
             let mut refused = ctx.refused.lock().unwrap_or_else(|e| e.into_inner());
             if fits {
                 (slot.clone(), None)
-            } else if *refused == Some(asked) {
+            } else if refused.stands(&asked) {
                 (None, slot.take())
             } else {
                 made_here = true;
@@ -1573,7 +1573,10 @@ pub extern "system" fn dispatch(context: *mut *mut c_void, desc: *const u8) -> u
                     let _held = lock();
                     make_feature(ngx, ctx, raw, wanted_render, upscale, auto_exposure)
                 };
-                *refused = made.is_none().then_some(asked);
+                match made {
+                    Some(_) => refused.made(),
+                    None => refused.refused(asked),
+                }
                 let feature = made.map(Arc::new);
                 let old = std::mem::replace(&mut *slot, feature.clone());
                 (feature, old)
