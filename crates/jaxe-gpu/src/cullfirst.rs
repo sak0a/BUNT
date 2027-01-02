@@ -62,7 +62,15 @@ pub(crate) fn in_chain(name: &str) -> bool {
         // The list of visible windows and its draws' counts. Named by crsN and
         // Ibn-batutta (Vodka Continued), by way of Gimzzy larp 29b3dae
         // (GPL-3.0-or-later).
-        || n == "CS_DistanceWindowEmissivesCulling"
+        || n == WINDOWS
+}
+
+const WINDOWS: &str = "CS_DistanceWindowEmissivesCulling";
+
+/// Whether a `stage` shader with `container` lists the visible windows far away
+/// and writes the counts of their indirect draws (`crate::draw::window_guard`).
+pub(crate) fn culls_windows(stage: &str, container: &[u8]) -> bool {
+    stage == "compute" && program_name(container).is_some_and(|name| bare(name) == WINDOWS)
 }
 
 /// Whether a `stage` shader with `container` is part of the culling chain
@@ -84,6 +92,19 @@ pub(crate) fn on() -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_culling_of_distant_windows_is_told_from_the_rest() {
+        assert!(culls_windows("compute", b"\0g:CS_DistanceWindowEmissivesCulling_0123abcd_Wrapped\0"));
+        for other in [
+            &b"\0g:CS_DistanceWindowEmissivesCullingStats_0123abcd_Wrapped\0"[..],
+            b"\0CS_BatchCullMeshlets_0123abcd_Wrapped\0",
+            b"no name",
+        ] {
+            assert!(!culls_windows("compute", other));
+        }
+        assert!(!culls_windows("pixel", b"\0g:CS_DistanceWindowEmissivesCulling_0123abcd_Wrapped\0"));
+    }
 
     #[test]
     fn names_are_read_from_the_container() {
