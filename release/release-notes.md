@@ -1,5 +1,17 @@
 **BUNT has been public since 31 December 2026.** It was measured on one PC only, with a Radeon RX 9070 XT. Expect bugs, and [report them](https://github.com/sak0a/BUNT/issues).
 
+**New: everything is called BUNT now.** Files, folders and switches had Jaxe’s name until now. Update as always with **Check Updates**. Your settings, saved setups, controls, mods and saves come along by themselves.
+
+- **On a Radeon the next start is a long one, once.** The game’s program is `bin\bunt-engine.exe` now and no longer `jaxe.exe`. AMD’s driver keeps prepared shaders by the name of the program and begins anew. On the PC below a first start takes about 14 minutes. Let it finish. After that it is as fast as before.
+- **What you set for `jaxe.exe` in other programs has to be set for `bunt-engine.exe`:** a game profile in AMD Software or the NVIDIA app, the graphics card in Windows’ Graphics settings, OBS, RivaTuner, CapFrameX and a firewall rule of your own. On an NVIDIA card set **Fixes → NVIDIA shader heap** again if you had it.
+- **BUNT has a folder of its own for saves, `%LOCALAPPDATA%\BUNT`.** It copies your saves there and leaves those in Jaxe’s folder as they are. From then on the two no longer share them. Play says so if you played on in Jaxe, and takes those over if you want. The cache moves without a copy. If you still use Jaxe, BUNT asks first.
+- **Old names go on working:** `JAXE_…` in Advanced switches and in scripts, `.jaxeprofile` and `.jaxeshaders` files, and setups from friends.
+- **Mods** from the page **Mods** work as before. Mods with an installer of their own, such as those of VISE and ViceNet, may look for `jaxe.exe` and not find the game. Use the page **Mods**, or put their files into `mods` by hand.
+- **Back to an older version:** **Switch Version** takes your settings and setups along. The older version uses the saves in Jaxe’s folder again, without what you played since, and prepares its shaders again.
+- **Uninstalling:** the uninstaller is still that of the version whose Setup you ran. It leaves newer files behind, beside your settings and mods. If you do not want those back, delete the folder by hand. Your saves are not in it.
+
+[All of it with a table](https://github.com/sak0a/BUNT#everything-is-called-bunt) is in the guide.
+
 **New since 2027.01.02.1: one Quality for the picture.** Nothing in the engine has changed, and on Auto the game starts with exactly the same settings as before, so no shaders have to be prepared again. Your settings and saves stay.
 
 - **Low, Medium, High and Ultra,** on Play and on Graphics in BUNT.exe and as a row in the Classic launcher. With the same console picked, a level sets the same on every graphics card, so you can compare with friends. PS5 Pro has ray-traced sun shadows on High by itself, on every level. BUNT still tunes for your card by itself. Resolution, upscaler, frame rate and frame generation stay as you have them.
@@ -70,7 +82,7 @@ One PC: Radeon RX 9070 XT, Ryzen 7 9800X3D, 1920 × 1080 at native scale, ray tr
 
 ## Going back to Jaxe
 
-Close BUNT and start Jaxe from its own folder. Both use the same saves and in-game settings, so copy `%LOCALAPPDATA%\BUNT\data` to a safe place first. Jaxe may prepare shaders again.
+Close BUNT and start Jaxe from its own folder. It goes on with the saves in its own folder, as they were when BUNT copied them. To take newer progress along, use **F10 → Controls → Portable save → Export ZIP** in BUNT and import the ZIP in Jaxe. Jaxe may prepare shaders again.
 
 ## Reporting a problem
 

@@ -83,7 +83,7 @@ Shaders, pipelines and decoded game data are kept in `%LOCALAPPDATA%\BUNT\cache`
 
 ## BUNT and Jaxe
 
-BUNT has the engine of [Jaxe](https://github.com/JaxeMaster/Jaxe) with nearly everything from its `main` branch up to 1 January 2027 (`2e3feb74`), and changes of its own. That is why many files, folders and messages still say Jaxe.
+BUNT has the engine of [Jaxe](https://github.com/JaxeMaster/Jaxe) with nearly everything from its `main` branch up to 1 January 2027 (`2e3feb74`), and changes of its own. Since January 2027 everything in it is called BUNT. [What that changes for you](#everything-is-called-bunt) is below.
 
 | In BUNT | What it does |
 | --- | --- |
@@ -641,6 +641,28 @@ If you edit `Extra=` in `bunt.ini` while the launcher is open, the next save or 
 
 **Switch versions or roll back** by closing the game and selecting the sidebar version number or **Support & Updates → Switch Version**. Confirm a [release](https://github.com/sak0a/BUNT/releases). BUNT checks the ZIP size and SHA-256, installs in place and restarts, preserving settings, saves and bindings. A version from before BUNT had its own folder uses the saves in `%LOCALAPPDATA%\jaxe` again, without what you played since. If the cache has moved to BUNT’s folder, that version prepares one of its own.
 
+### Everything is called BUNT
+
+Files, folders and settings that had Jaxe’s name have ours now. An update takes everything you have along by itself: settings, saved setups, controls, mods, saves and the cache. Files with the old names, such as a `.jaxeprofile` from a friend, a `.jaxeshaders` archive, or `JAXE_…` in **Advanced switches** and in scripts, go on working.
+
+| Before | Now |
+| --- | --- |
+| `bin\jaxe.exe`, the game’s program | `bin\bunt-engine.exe` |
+| `jaxe.ini`, the settings of the launcher | `bunt.ini`. The old one is kept as `backups\settings-before-bunt.ini` |
+| `%LOCALAPPDATA%\jaxe`, the folder of Jaxe | `%LOCALAPPDATA%\BUNT`, [see above](#import-and-restore-saves) |
+| `JAXE_…` switches | `BUNT_…`. If both are set, `BUNT_…` counts |
+
+**Some programs know the game by the name of its file.** To them `bunt-engine.exe` is a new one, so give them what you had for `jaxe.exe` once more:
+
+- **AMD Software** and the **NVIDIA app**: a profile of your own for the game, for example with Anti-Lag, Radeon Chill or a limit of the frame rate. The one of **Fixes → NVIDIA shader heap** has to be set again there.
+- **Windows → Graphics settings**, if you picked the graphics card there.
+- **Overlays, recording and measuring**: RivaTuner, CapFrameX, OBS, Process Lasso and the like.
+- **A firewall rule** or an exception in an antivirus that you made yourself.
+
+**The next start on a Radeon is a long one, once.** AMD’s driver keeps prepared shaders by the name of the program and does not find those of `jaxe.exe`. BUNT’s own cache stays as it is. What the driver kept for `jaxe.exe` stays on the drive. **Reset Shader Cache** in AMD Software removes it, but also what it has for all your other games and for `bunt-engine.exe`. So if you want that, do it before the long start.
+
+**Mods** from **Mods → Add-ons** work as before. Some mods with an installer of their own, such as those of VISE and ViceNet, look for `jaxe.exe` and may not find the game. Use **Mods → Add-ons**, or put their files into the `mods` folder by hand. Tell the author that the program is now called `bunt-engine.exe`.
+
 ### The Classic launcher is gone
 
 BUNT used to come with a second launcher window as well, `BUNT Classic.cmd`. `BUNT.exe` has everything it had, and the same settings, setups, saves and mods. The first start after the update deletes `jaxe.ps1`, `jaxe Launcher.cmd`, `BUNT Classic.cmd` and `Jaxe-Irradiance-Limit.cmd` from the BUNT folder. Shortcuts to them on your desktop, in the Start menu and in the task bar open `BUNT.exe` from then on. Three things you may have to change yourself:
@@ -863,7 +885,7 @@ For a tagged build, supply the numeric version. The script writes the version in
 python -B tools/check_release_zip.py target/package/BUNT-v2026.12.31.1.zip --tag v2026.12.31.1
 ```
 
-The ZIP has two small files for updates from versions that still had the Classic launcher, `jaxe.ps1` and `jaxe Launcher.cmd` ([why](launcher/src-tauri/src/updates/former.rs)). `BUNT.exe` deletes them, and Setup leaves them out.
+The ZIP has three small files for updates from versions that still had the Classic launcher, `jaxe.ps1`, `jaxe Launcher.cmd` and `bin/jaxe.exe`, which is a text and no program ([why](launcher/src-tauri/src/updates/former.rs)). `BUNT.exe` deletes them, and Setup leaves them out.
 Follow the [managed Kerosene build instructions](release/kerosene-patched/README.md) to stage its matching menu, patch and notices.
 Use the same check for NVIDIA 4 GB prereleases with `--tag nvidia-v<version>`.
 The check compares the tag, ZIP name and extracted `version.txt`, then verifies the

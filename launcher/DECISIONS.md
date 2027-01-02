@@ -45,10 +45,11 @@ There is no second launcher to open, so this one helps itself (`rescue.rs`):
 
 ## Updates from a version with the PowerShell launcher
 
-`updates/former.rs` has it all in one place. Their updaters need `jaxe.ps1`, `jaxe Launcher.cmd` and `bin\bunt-engine.exe` in
-the ZIP. The first two are stand-ins that only open `BUNT.exe`. Its first start deletes them and the other starters, if
-their content is ours, after every shortcut to them opens `BUNT.exe`. A shortcut that cannot be written keeps them until
-the next start.
+`updates/former.rs` has it all in one place. Their updaters need `jaxe.ps1`, `jaxe Launcher.cmd` and `bin\jaxe.exe` in the
+ZIP. All three are stand-ins: the first two only open `BUNT.exe`, the third is a text. Its first start deletes them and
+the other starters, if their content is ours, after every shortcut to them opens `BUNT.exe`. A shortcut that cannot be
+written keeps them until the next start. The settings, `jaxe.ini`, are read at once and renamed then
+(`updates/former/files.rs`).
 
 The older engine for RX 6000 cards (*RX 6000 build*) came with BUNT until January 2027. Its shaders still do: the newest
 engine uses them on these cards. Who had picked it is told once at the next start (`start/engine.rs`) and has *Auto*.
