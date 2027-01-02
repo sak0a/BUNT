@@ -93,6 +93,7 @@ impl State {
         }
         list.note_gpu_work();
         let mark = |name: &'static str| {
+            crate::cardmarks::mesh(list, p, name);
             if s.time_passes {
                 crate::cardzones::mark(list, name.as_ptr() as u64, || name.into());
             }

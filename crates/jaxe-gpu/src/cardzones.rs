@@ -556,6 +556,7 @@ pub(crate) fn title(list: &HostList, name: &'static str) {
 /// [`mark`] for work of the layer's own, by its name.
 #[inline(always)]
 pub(crate) fn own(list: &HostList, name: &'static str) {
+    crate::cardmarks::pass(list, name);
     mark(list, name.as_ptr() as u64, || Cow::Borrowed(name));
 }
 

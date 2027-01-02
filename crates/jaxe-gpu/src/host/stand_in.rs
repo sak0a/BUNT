@@ -263,7 +263,11 @@ impl Played {
         let copy_queue = if direct { queues[GRAPHICS].clone() } else { object(&QUEUE, COPY) };
         let host = Host {
             dynamic_depth_bias: false,
-            immediate_writes: D3D12_COMMAND_LIST_SUPPORT_FLAG_NONE,
+            immediate_writes: if crate::cardmarks::on() {
+                D3D12_COMMAND_LIST_SUPPORT_FLAG_DIRECT | D3D12_COMMAND_LIST_SUPPORT_FLAG_COMPUTE
+            } else {
+                D3D12_COMMAND_LIST_SUPPORT_FLAG_NONE
+            },
             device,
             queues,
             fences: [GRAPHICS, COMPUTE].map(|name| object(&FENCE, name)),
@@ -337,6 +341,41 @@ struct List {
     textures: Mutex<Vec<Layouts>>,
     /// Timestamps taken, each a thousand ticks after the one before, by their place in the heap.
     stamps: Mutex<Vec<(u32, u64)>>,
+    /// The dispatches, by their groups in x, and the values written at once: the address, the value and the mode.
+    told: Mutex<Vec<Command>>,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(crate) enum Command {
+    Dispatch(u32),
+    Write(u64, u32, i32),
+}
+
+unsafe extern "system" fn list_dispatches(this: *mut c_void, x: u32, _: u32, _: u32) {
+    // SAFETY: one of our lists, which live for ever.
+    unsafe { &*this.cast::<List>() }.told.lock().unwrap().push(Command::Dispatch(x));
+}
+
+unsafe extern "system" fn list_writes(
+    this: *mut c_void,
+    n: u32,
+    values: *const D3D12_WRITEBUFFERIMMEDIATE_PARAMETER,
+    modes: *const D3D12_WRITEBUFFERIMMEDIATE_MODE,
+) {
+    // SAFETY: as above, and the caller's two arrays.
+    unsafe {
+        let mut told = (*this.cast::<List>()).told.lock().unwrap();
+        told.extend((0..n as usize).map(|i| {
+            let (value, mode) = (*values.add(i), if modes.is_null() { 0 } else { (*modes.add(i)).0 });
+            Command::Write(value.Dest, value.Value, mode)
+        }));
+    }
+}
+
+/// What was recorded into `list` since it was opened.
+pub(crate) fn commands(list: &ID3D12GraphicsCommandList) -> Vec<Command> {
+    // SAFETY: a list of ours.
+    unsafe { &*list.as_raw().cast::<List>() }.told.lock().unwrap().clone()
 }
 
 const LARGEST: usize = 256;
@@ -374,6 +413,8 @@ static LIST: std::sync::LazyLock<Large> = std::sync::LazyLock::new(|| {
         (*base).CopyTextureRegion = list_copies_part;
         (*base).ClearRenderTargetView = list_clears_colour;
         (*base).ClearDepthStencilView = list_clears_depth;
+        (*base).Dispatch = list_dispatches;
+        (*table).base__.base__.base__.base__.base__.WriteBufferImmediate = list_writes;
         (*base).base__.GetType = list_kind;
         (*table).base__.base__.base__.BuildRaytracingAccelerationStructure = list_builds;
         (*table).base__.base__.base__.CopyRaytracingAccelerationStructure = list_copies;
@@ -401,10 +442,70 @@ static DEVICE: std::sync::LazyLock<Large> = std::sync::LazyLock::new(|| {
         (*base).CreateDescriptorHeap = create_descriptors;
         (*base).CreateRenderTargetView = target_view;
         (*base).CreateDepthStencilView = depth_view;
+        (*base).CreatePlacedResource = create_placed;
+        (*table).base__.OpenExistingHeapFromAddress = let_into;
         (*table).CreateCommandList1 = create_closed_list;
     }
     methods
 });
+
+/// Memory of the process's that the device was let into: a heap is its address.
+unsafe extern "system" fn let_into(
+    _: *mut c_void,
+    at: *const c_void,
+    _: *const GUID,
+    out: *mut *mut c_void,
+) -> HRESULT {
+    let heap = Box::leak(Box::new((HEAP.0.as_ptr().cast::<c_void>(), at as u64)));
+    // SAFETY: the caller's pointer.
+    unsafe { *out = std::ptr::from_mut(heap).cast() };
+    S_OK
+}
+
+static HEAP: std::sync::LazyLock<Large> = std::sync::LazyLock::new(|| {
+    let mut methods = large();
+    // SAFETY: as above.
+    unsafe { (*methods.0.as_mut_ptr().cast::<ID3D12Heap_Vtbl>()).GetDesc = heap_described };
+    methods
+});
+
+unsafe extern "system" fn heap_described(_: *mut c_void, out: *mut D3D12_HEAP_DESC) {
+    // SAFETY: the caller's pointer.
+    unsafe { *out = D3D12_HEAP_DESC { Flags: D3D12_HEAP_FLAG_SHARED | D3D12_HEAP_FLAG_SHARED_CROSS_ADAPTER, ..Default::default() } };
+}
+
+/// A buffer in such memory. Its card address is the processor's.
+unsafe extern "system" fn create_placed(
+    _: *mut c_void,
+    heap: *mut c_void,
+    offset: u64,
+    desc: *const D3D12_RESOURCE_DESC,
+    _: D3D12_RESOURCE_STATES,
+    _: *const D3D12_CLEAR_VALUE,
+    _: *const GUID,
+    out: *mut *mut c_void,
+) -> HRESULT {
+    // SAFETY: one of [`let_into`]'s, and the caller's pointers.
+    unsafe {
+        assert_eq!((*desc).Flags, D3D12_RESOURCE_FLAG_ALLOW_CROSS_ADAPTER, "as its heap asks for");
+        *out = placed_at((*heap.cast::<(*const c_void, u64)>()).1 + offset);
+    }
+    S_OK
+}
+
+fn placed_at(at: u64) -> *mut c_void {
+    static PLACED: std::sync::LazyLock<Large> = std::sync::LazyLock::new(|| {
+        let mut methods = large();
+        // SAFETY: as above.
+        unsafe { (*methods.0.as_mut_ptr().cast::<ID3D12Resource_Vtbl>()).GetGPUVirtualAddress = address_of_placed };
+        methods
+    });
+    unsafe extern "system" fn address_of_placed(this: *mut c_void) -> u64 {
+        // SAFETY: one of ours, which live for ever.
+        unsafe { (*this.cast::<(*const c_void, u64)>()).1 }
+    }
+    std::ptr::from_mut(Box::leak(Box::new((PLACED.0.as_ptr().cast::<c_void>(), at)))).cast()
+}
 
 /// A resource of a description, or a heap of none.
 #[repr(C)]
@@ -613,6 +714,7 @@ unsafe extern "system" fn list_reset(this: *mut c_void, _: *mut c_void, _: *mut 
     list.globals.lock().unwrap().clear();
     list.textures.lock().unwrap().clear();
     list.stamps.lock().unwrap().clear();
+    list.told.lock().unwrap().clear();
     S_OK
 }
 
@@ -710,7 +812,7 @@ unsafe extern "system" fn allocator_reset(_: *mut c_void) -> HRESULT {
 }
 
 fn new_list(kind: D3D12_COMMAND_LIST_TYPE, out: *mut *mut c_void) -> HRESULT {
-    let list = Box::leak(Box::new(List { table: LIST.0.as_ptr().cast(), kind, globals: Mutex::default(), textures: Mutex::default(), stamps: Mutex::default() }));
+    let list = Box::leak(Box::new(List { table: LIST.0.as_ptr().cast(), kind, globals: Mutex::default(), textures: Mutex::default(), stamps: Mutex::default(), told: Mutex::default() }));
     // SAFETY: the caller's pointer.
     unsafe { *out = (&raw mut *list).cast() };
     S_OK

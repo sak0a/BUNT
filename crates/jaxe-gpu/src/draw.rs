@@ -6888,6 +6888,7 @@ impl State {
         let packed = base.and_then(|_| {
             packed_strand_groups(p.stages[0].translated().packed_strands, x)
         });
+        crate::cardmarks::dispatch(list, p, "dispatch");
         match (base, packed) {
             (Some((param, dword)), Some(groups)) => {
                 // A high bit distinguishes packed direct calls from ordinary
@@ -6928,6 +6929,7 @@ impl State {
                 unsafe { list.list.Dispatch(x, y, z) }
             }
         }
+        crate::cardmarks::dispatched(list);
         if x != 0 && y != 0 && z != 0 {
             if let Some(prior) = fog {
                 self.smooth_fog(list, p, prior);
@@ -8094,6 +8096,7 @@ impl State {
         };
         list.note_gpu_work();
         let mark = |pass: &'static str| {
+            crate::cardmarks::mesh(list, p, pass);
             if s.time_passes {
                 crate::cardzones::mark(list, pass.as_ptr() as u64, || pass.into());
             }
@@ -11413,6 +11416,7 @@ impl State {
         }
         if kind == DISPATCH {
             list.note_gpu_work();
+            crate::cardmarks::dispatch(list, p, "indirect dispatch");
         } else {
             list.note_draw(|| Some(p));
         }
@@ -11449,6 +11453,7 @@ impl State {
             }
         };
         if kind == DISPATCH {
+            crate::cardmarks::dispatched(list);
             if let Some(prior) = fog && max == 1 && count.is_none() && stride == 12 {
                 self.smooth_fog(list, p, prior);
             }

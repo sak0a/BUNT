@@ -2507,6 +2507,7 @@ pub(crate) fn log_removal_context() {
     if SAID.swap(true, Ordering::Relaxed) {
         return;
     }
+    crate::cardmarks::say();
     tracing::error!("device removal: {}", removal_context());
     // What the title's ray-tracing structure builds were up to here (a release log's timed
     // line is up to a minute old).
@@ -4908,6 +4909,8 @@ pub(crate) struct HostList {
     /// Its timestamps of the card's clock, for the profiler's zones
     /// (`crate::cardzones`).
     pub(crate) zones: crate::cardzones::OnList,
+    /// How far the card came in it (`crate::cardmarks`).
+    pub(crate) marks: crate::cardmarks::OnList,
     /// The texts of the markers `note_op` and `note_program` set, in order
     /// (for device-removed data without marker texts), with the host GPU
     /// range a copy reads.
@@ -10915,6 +10918,7 @@ impl Host {
                 _alive: Counted::new(),
                 queries: crate::query::OnList::default(),
                 zones: crate::cardzones::OnList::default(),
+                marks: Default::default(),
                 notes: Mutex::default(),
                 dirty: std::sync::atomic::AtomicU16::new(0),
                 gpu_work: std::sync::atomic::AtomicU8::new(GPU_EMPTY),
@@ -15630,6 +15634,7 @@ impl Host {
                 remember_markers(list, this_submission);
             }
         }
+        crate::cardmarks::submitted(runs, this_submission, queue);
         // The graphics queue's work of this submission (its sends, and its
         // lists if they run there) goes behind a compute flight the title's
         // value waits before it wait for. Otherwise it waits for compute
@@ -17221,6 +17226,7 @@ impl HostList {
                     .ResolveQueryData(heap, D3D12_QUERY_TYPE_TIMESTAMP, 0, count + 1, back, 0);
             }
         }
+        crate::cardmarks::close(self);
         // SAFETY: our list.
         if let Err(e) = unsafe { self.list.Close() } {
             fail(format_args!(
@@ -17235,6 +17241,13 @@ impl HostList {
     /// host list since its last open, preventing barrier-only list folding.
     #[inline(always)]
     pub(crate) fn note_gpu_work(&self) {
+        crate::cardmarks::no_draw(self);
+        self.note_work();
+    }
+
+    /// [`HostList::note_gpu_work`] for a draw.
+    #[inline(always)]
+    pub(crate) fn note_work(&self) {
         self.window_order.end();
         if self.gpu_work.load(Ordering::Relaxed) != GPU_COMMANDS {
             self.gpu_work.store(GPU_COMMANDS, Ordering::Relaxed);
@@ -17248,6 +17261,7 @@ impl HostList {
         globals: &[crate::barriers::Global],
         textures: &[crate::barriers::Texture],
     ) {
+        crate::cardmarks::barrier(self);
         self.window_order.end();
         let mode = folding();
         let commands = self.gpu_work.load(Ordering::Relaxed) >= GPU_COMMANDS;
@@ -17409,6 +17423,7 @@ impl HostList {
         crate::texlevels::reset(std::ptr::from_ref(self) as usize);
         crate::query::reset(self);
         self.zones.reset();
+        self.marks.reset();
         let dirty = self.dirty.swap(0, Ordering::AcqRel);
         if dirty & (1 << 0) != 0 {
             self.named.lock().unwrap_or_else(|e| e.into_inner()).clear();
@@ -25481,6 +25496,13 @@ mod fold_barrier_tests {
         assert_eq!(work.len(), 3);
         assert!(matches!(work[2], PreludeWork::Fills(ref v) if v == &[10, 20]));
         assert!(!ends_in_full_wait(&work));
+    }
+}
+
+impl Host {
+    /// Whether lists of allocator kind `kind` take `WriteBufferImmediate`.
+    pub(crate) fn writes_immediates(&self, kind: usize) -> bool {
+        supports_immediate(self.immediate_writes, kind)
     }
 }
 

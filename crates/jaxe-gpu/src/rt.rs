@@ -6591,9 +6591,9 @@ impl Pass {
 
 /// Root parameters: `constants` constants at b0, then root SRVs and UAVs from register 0 each.
 pub(crate) struct RootShape {
-    constants: u32,
-    srvs: u32,
-    uavs: u32,
+    pub(crate) constants: u32,
+    pub(crate) srvs: u32,
+    pub(crate) uavs: u32,
 }
 
 pub(crate) const DECODE_ROOT: RootShape = RootShape {

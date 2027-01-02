@@ -117,8 +117,9 @@ pub(super) fn before_draw(list: &HostList) {
 impl HostList {
     /// [`HostList::note_gpu_work`] for a draw of `p` about to be recorded.
     #[inline(always)]
-    pub(super) fn note_draw<'a>(&self, p: impl FnOnce() -> Option<&'a HostPipeline>) {
-        self.window_order.draw(|| p().is_some_and(plain), || self.note_gpu_work());
+    pub(super) fn note_draw<'a>(&self, p: impl Fn() -> Option<&'a HostPipeline>) {
+        self.window_order.draw(|| p().is_some_and(plain), || self.note_work());
+        crate::cardmarks::draw(self, &p);
     }
 }
 
