@@ -1391,6 +1391,7 @@ static ENDING: AtomicBool = AtomicBool::new(false);
 pub(crate) fn end() {
     crate::indirect::asked::say_at_the_end();
     crate::draw::window_guard::say(true);
+    crate::heapfeed::again::line(true);
     drain_writer(false);
     super::late::say(true);
 }

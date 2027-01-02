@@ -321,7 +321,27 @@ extern "system" fn flipping() -> u64 {
             print_seen();
         }
     }
-    original()
+    let answer = original();
+    if let Some((t, image)) = TABLE.get() {
+        // SAFETY: as above; the function has just set the bases of the new frame.
+        heapfeed::turned(&unsafe { given_out(t, *image) });
+    }
+    answer
+}
+
+/// The buffers the frame heaps have now, with their heaps: of those the processor fills that have more than one.
+///
+/// # Safety
+/// As for [`flip_ranges`].
+unsafe fn given_out(t: &HeapEvents, image: usize) -> Vec<(usize, usize)> {
+    let f = &t.frame_heaps;
+    (1..FRAME_HEAP_BUFFERS.len())
+        .filter(|heap| !f.cards.contains(heap))
+        // SAFETY: by the contract, a u32 and eight bytes per heap.
+        .filter(|heap| unsafe { global::<u32>(image + f.counts + size_of::<u32>() * heap) } > 1)
+        // SAFETY: as above.
+        .map(|heap| (heap, unsafe { global::<usize>(image + f.base + size_of::<u64>() * heap) }))
+        .collect()
 }
 
 /// The names of the frame heaps' buffers, by heap and buffer slot, for the

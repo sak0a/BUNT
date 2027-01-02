@@ -15,9 +15,9 @@
 //! where the record is one of a frame ago.
 //!
 //! **Which draws, and what is a true record of theirs:** those of the two vertex programs draw
-//! [`EACH`] indices for a window, from the first index, vertex and instance on. Their record is that
-//! number, the number of windows, and nothing else. So it was in every run that was looked at, by day
-//! and by night, and with no culling as the processor makes it. Of any other form, or of more windows
+//! 6 or 30 indices for a window ([`EACH`]), from the first index, vertex and instance on. Their record
+//! is that number, the number of windows, and nothing else. So it was in every run that was looked at,
+//! by day and by night, and with no culling as the processor makes it. Of any other form, or of more windows
 //! than the culling's lists can hold ([`Culled::most`]), the card has not got the title's record there.
 //! A limit to the size alone is not enough: a card was lost in a draw of these whose foreign numbers
 //! were small ones.
@@ -55,8 +55,11 @@ use crate::pipeline::host::HostPipeline;
 /// The kinds of calls up to this are draws: 0, and 1 with indices.
 const INDEXED: u32 = 1;
 
-/// The indices of a window.
-const EACH: u32 = 30;
+/// The indices of a window, either number in a byte: the title has records of 30, and of 6 for the same
+/// programs (both seen on an RX 9070 XT, in what it wrote itself).
+const EACH: u32 = 6 | 30 << 8;
+/// The most of them.
+const MOST_EACH: u32 = EACH >> 8;
 /// The most vertices or indices of such a draw, all its windows together.
 const MOST: u32 = 1 << 22;
 /// No limit by the lists is below so many windows, as some may not have been seen: three times as
@@ -73,7 +76,7 @@ const RECORDS_OF_A_CALL: u32 = 64;
 const SHADER: &str = r#"
 cbuffer Call : register(b0) {
     uint kind;
-    // The one count of indices it may have, with `most` the windows; 0 is any, with `most` the vertices.
+    // The two counts of indices it may have, a byte each, with `most` the windows; 0 is any, with `most` the vertices.
     uint each;
     uint most;
     uint indices;
@@ -93,7 +96,7 @@ void main() {
     if (each == 0u) {
         // (x * y > most is y > most / x, which fits.)
         why = asked.x > most || asked.y > most / max(asked.x, 1u) ? 1u : 0u;
-    } else if (asked.x != each) {
+    } else if (asked.x != (each & 255u) && asked.x != each >> 8u) {
         why = 2u;
     } else if ((asked.z | asked.w | last) != 0u) {
         why = 3u;
@@ -250,7 +253,7 @@ impl Culled {
     /// names one of so many, within [`AT_LEAST`] and [`MOST`].
     fn most(&self) -> u32 {
         let held = self.lists.load(Relaxed) / 4;
-        let most = u64::from(MOST / EACH);
+        let most = u64::from(MOST / MOST_EACH);
         if held == 0 { most as u32 } else { held.clamp(AT_LEAST, most) as u32 }
     }
 
@@ -327,8 +330,7 @@ fn guard() -> Option<&'static Guard> {
             told.GetGPUVirtualAddress()
         };
         tracing::info!(
-            indices = EACH,
-            "distant windows: a draw of anything but so many indices for each window is left out (JAXE_WINDOW_GUARD, 0 is off)"
+            "distant windows: a draw of anything but 6 or 30 indices for each window is left out (JAXE_WINDOW_GUARD, 0 is off)"
         );
         Some(Guard { shader, _told: told, gpu, data: data.cast() })
     })
@@ -355,7 +357,7 @@ pub(super) fn checked(
     looked_at(list, own, call, limits, p.stages.first().map_or("", |s| &s.shader.hash))
 }
 
-/// [`checked`] with its limits given: the indices of each instance (0 is any), then the most
+/// [`checked`] with its limits given: the indices of each instance ([`EACH`], 0 is any), then the most
 /// instances, or with any the most vertices, and the indices there are.
 fn looked_at(
     list: &HostList,
@@ -458,7 +460,7 @@ fn refused(words: &[u32; TOLD]) -> Option<String> {
     };
     let why = match kind >> 8 {
         0 => format!("more than {most} vertices"),
-        each => format!("not {each} indices for each of at most {most} windows and nothing else"),
+        each => format!("not {} or {} indices for each of at most {most} windows and nothing else", each & 0xff, each >> 8),
     };
     Some(format!("distant windows: left out a draw of {rest}, of program {high:08x}{low:08x}: {why}, {times} so far"))
 }

@@ -87,7 +87,7 @@ fn a_draw_left_out_is_said_with_all_its_numbers() {
     (words[7], words[8], words[10]) = (-4_i32 as u32, 9, INDEXED + 1);
     assert!(refused(&words).unwrap().ends_with(": more than 4194304 vertices, 3 so far"));
     (words[9], words[10]) = (32_768, INDEXED + 1 + (EACH << 8));
-    assert!(refused(&words).unwrap().ends_with(": not 30 indices for each of at most 32768 windows and nothing else, 3 so far"));
+    assert!(refused(&words).unwrap().ends_with(": not 6 or 30 indices for each of at most 32768 windows and nothing else, 3 so far"));
     let line = refused(&words).unwrap();
     assert!(line.contains("6 indices, 4294967295 instances, from index 1 and instance 9 on, -4 added to each"), "{line}");
 }
@@ -238,7 +238,7 @@ mod on_a_device {
         assert!(line.contains("6 vertices, 4194304 instances, from vertex 5 and instance 9 on, of program 81749e9de9a48b7b"), "{line}");
     }
 
-    /// As the title's own programs have them: thirty indices, some windows, and nothing else.
+    /// As the title's own programs have them: 6 or 30 indices, some windows, and nothing else.
     #[test]
     #[ignore = "requires a D3D12 device"]
     fn a_record_of_windows_has_one_form_and_any_other_draws_nothing() {
@@ -250,21 +250,25 @@ mod on_a_device {
         let before = counts();
         // Those of a run, one with every window there can be, and one that draws nothing as it is.
         let none_of_any = [7, 0, 9, 9, 9];
-        for record in [[30, 0, 0, 0, 0], [30, 1, 0, 0, 0], [30, 9_884, 0, 0, 0], [30, WINDOWS, 0, 0, 0], none_of_any] {
-            assert_eq!(look(record), record, "{record:?}");
+        for each in [6, 30] {
+            for windows in [0, 1, 9_884, WINDOWS] {
+                let record = [each, windows, 0, 0, 0];
+                assert_eq!(look(record), record, "{record:?}");
+            }
         }
+        assert_eq!(look(none_of_any), none_of_any);
         // What an RX 9070 XT was given at its loads, then each number for itself, with sizes the look at the size let
         // through.
-        let indices = [[50_908, 34, 1_030_590_824, 0, 0], [3_213_411_987, 1_020_984_593, 7, 8, 9], [2_900, 1_400, 0, 0, 0], [31, 5, 0, 0, 0]];
-        let begins = [[30, 5, 1, 0, 0], [30, 5, 0, -4_i32 as u32, 0], [30, 5, 0, 0, 7]];
-        let windows = [[30, WINDOWS + 1, 0, 0, 0], [30, ALL, 0, 0, 0]];
+        let indices = [[50_908, 34, 1_030_590_824, 0, 0], [3_213_411_987, 1_020_984_593, 7, 8, 9], [2_900, 1_400, 0, 0, 0], [31, 5, 0, 0, 0], [7, 5, 0, 0, 0]];
+        let begins = [[30, 5, 1, 0, 0], [6, 5, 0, -4_i32 as u32, 0], [30, 5, 0, 0, 7]];
+        let windows = [[30, WINDOWS + 1, 0, 0, 0], [6, ALL, 0, 0, 0]];
         for record in indices.iter().chain(&begins).chain(&windows) {
             assert_eq!(look(*record), [0, 0, record[2], record[3], record[4]], "{record:?}");
         }
         // With a buffer that ends before a window does.
         assert_eq!(copy_of(INDEXED, &[30, 5, 0, 0, 0], (EACH, WINDOWS, 29)), [0; 5]);
         let now = counts();
-        assert_eq!([0, 1, 2, 3].map(|i| now[i] - before[i]), [10, 4, 3, 2], "left out, and those with a reason of their own");
+        assert_eq!([0, 1, 2, 3].map(|i| now[i] - before[i]), [11, 5, 3, 2], "left out, and those with a reason of their own");
     }
 
     fn compiled(text: &str, entry: PCSTR, target: PCSTR) -> windows::Win32::Graphics::Direct3D::ID3DBlob {
