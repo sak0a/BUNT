@@ -69,8 +69,9 @@
 //! present and stays off: a count asked of it later is not taken, and
 //! [`offered`] says why; unless one is named, the other generates if it
 //! can. A feature a generator refuses to make is not asked of it again
-//! for the same picture, render size and flags; it steps aside meanwhile,
-//! and the other does not take over.
+//! for the same picture, render size and flags, unless there was little
+//! memory for it and there is some again ([`crate::oom::Refused`]); it steps
+//! aside meanwhile, and the other does not take over.
 
 use std::collections::VecDeque;
 use std::ffi::c_void;
@@ -1280,8 +1281,8 @@ struct Presenting {
     /// The pending real picture's input sample, never consumed by a generated present.
     turn: Option<crate::framewarp::Turn>,
     feature: Option<Arc<Feature>>,
-    /// What a feature that could not be made was asked for: not asked again.
-    refused: Option<Made>,
+    /// What a feature that could not be made was asked for.
+    refused: crate::oom::Refused<Made>,
     /// Our pictures could not be made: not asked for again before this.
     no_room_until: Option<Instant>,
     /// Things lists of ours name, each until our fence passes its value.
@@ -1336,7 +1337,7 @@ impl Presenting {
             kept_frame: 0,
             turn: None,
             feature: None,
-            refused: None,
+            refused: crate::oom::Refused::new(),
             no_room_until: None,
             retiring: Vec::new(),
             waiting: VecDeque::new(),
@@ -1755,6 +1756,7 @@ fn make_ngx(
         )
     };
     if !succeeded(result) || handle.is_null() {
+        crate::dlss::note_memory(result);
         // SAFETY: a map from `allocate`.
         unsafe { (ngx.destroy)(params) };
         tracing::error!(
@@ -2164,7 +2166,7 @@ pub(crate) fn present(
         },
         hdr10,
     };
-    if p.refused == Some(wanted) {
+    if p.refused.stands(&wanted) {
         return aside(p, failed);
     }
     let mut no_room_until = p.no_room_until;
@@ -2444,11 +2446,12 @@ pub(crate) fn present(
     )));
     match made {
         Some(Some(new)) => {
+            p.refused.made();
             if let Some(old) = p.feature.replace(new) {
                 p.retire(Box::new(old));
             }
         }
-        Some(None) => p.refused = Some(wanted),
+        Some(None) => p.refused.refused(wanted),
         None => {}
     }
     if !ran {

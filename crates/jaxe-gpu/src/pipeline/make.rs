@@ -45,15 +45,13 @@ mod startup_tests;
 #[cfg(test)]
 pub(super) use startup_tests::{is_created, order_of_preparation, order_of_work};
 mod extra;
+mod promised;
 mod refill;
 mod held;
 pub(super) use extra::compiled as extra_compiled;
 
 /// Previously drawn graphics PSOs stay live on the next startup.
 static PREWARMING: AtomicBool = AtomicBool::new(false);
-static DRAWN_COMMIT_LOW: AtomicBool = AtomicBool::new(false);
-static DRAWN_COMMIT_WARNED: AtomicBool = AtomicBool::new(false);
-const DRAWN_LOW_COMMIT_HEADROOM_BYTES: u64 = 4 << 30;
 const DRAWN_COMMIT_CHECK_STRIDE: u64 = 64;
 
 #[repr(C)]
@@ -121,30 +119,6 @@ fn nvidia_mesh_headroom() -> Option<u64> {
     memory_status().map(|m| m.ull_avail_page_file)
 }
 
-fn drawn_commit_headroom_low(headroom: u64) -> bool {
-    headroom < DRAWN_LOW_COMMIT_HEADROOM_BYTES
-}
-
-fn refresh_drawn_commit_guard() {
-    if DRAWN_COMMIT_LOW.load(Ordering::Relaxed) {
-        return;
-    }
-    if let Some((used, limit)) = system_commit()
-        && drawn_commit_headroom_low(limit.saturating_sub(used))
-    {
-        DRAWN_COMMIT_LOW.store(true, Ordering::Relaxed);
-        if !DRAWN_COMMIT_WARNED.swap(true, Ordering::Relaxed) {
-            tracing::warn!(
-                used_mib = used >> 20,
-                limit_mib = limit >> 20,
-                headroom_mib = limit.saturating_sub(used) >> 20,
-                floor_mib = DRAWN_LOW_COMMIT_HEADROOM_BYTES >> 20,
-                "pipelines: Windows commit headroom fell below 4 GiB; pausing drawn-pipeline and quad mask variant retention to avoid OOM"
-            );
-        }
-    }
-}
-
 fn parse_keep_drawn_pipelines(value: Option<&str>) -> bool {
     !value.is_some_and(|v| {
         matches!(
@@ -167,7 +141,7 @@ fn keep_drawn_pipelines_enabled() -> bool {
 fn drawn_before(key: &str) -> bool {
     static DRAWN: OnceLock<HashSet<String>> = OnceLock::new();
     DRAWN.get_or_init(|| {
-        refresh_drawn_commit_guard();
+        promised::look();
         let drawn = super::created::drawn();
         tracing::info!(count = drawn.len(), "pipelines: graphics pipelines drawn in earlier runs are kept resident (JAXE_KEEP_DRAWN_PIPELINES=0 to disable)");
         drawn
@@ -180,7 +154,7 @@ pub(super) fn listed_as_drawn(key: &str) -> bool {
 }
 
 fn keep_drawn_pipeline(key: &str) -> bool {
-    keep_drawn_pipelines_enabled() && !DRAWN_COMMIT_LOW.load(Ordering::Relaxed) && drawn_before(key)
+    listed_as_drawn(key) && !promised::is_low()
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -725,20 +699,21 @@ impl Pending {
         let prewarming = PREWARMING.load(Ordering::Relaxed);
         let computes = self.computes();
         let defer_compute = computes && self.lazy.load(Ordering::Relaxed);
-        let keep_drawn = !prewarming && !computes && keep_drawn_pipeline(&self.key);
         let hot = !prewarming
             && !computes
             && self.preload_resident.load(Ordering::Relaxed)
-            && preload_resident_enabled()
-            && !DRAWN_COMMIT_LOW.load(Ordering::Relaxed);
-        let keep_quad = !prewarming
+            && preload_resident_enabled();
+        // For its first draw: an earlier run drew it, or a draw asked for the variant. (The
+        // first look at that list is also one at what Windows can promise.)
+        let to_keep = !prewarming
             && !computes
-            && self.base.is_some()
-            // (Not one that is only known from other PCs.)
-            && !super::known::drawn::leads(&self.key)
-            && !DRAWN_COMMIT_LOW.load(Ordering::Relaxed);
+            && (listed_as_drawn(&self.key)
+                // (Not one that is only known from other PCs.)
+                || (self.base.is_some() && !super::known::drawn::leads(&self.key))
+                || hot);
+        let for_later = to_keep && promised::is_low();
         let keep_resident =
-            !prewarming && ((computes && !defer_compute) || keep_drawn || keep_quad || hot);
+            !prewarming && ((computes && !defer_compute) || (to_keep && !for_later));
         let for_driver = !prewarming
             && !keep_resident
             && (self.refill.load(Ordering::Relaxed)
@@ -780,6 +755,9 @@ impl Pending {
                 !asked
             };
             if released {
+                if let Some(p) = worker_pending.filter(|_| for_later) {
+                    promised::leave(p);
+                }
                 let (lock, done) = &DONE;
                 let _held = lock.lock().unwrap_or_else(|e| e.into_inner());
                 done.notify_all();
@@ -801,17 +779,14 @@ impl Pending {
         if keep {
             let kept = if compute {
                 &KEPT_COMPUTE
-            } else if hot {
+            } else if hot && !for_later {
                 &KEPT_HOT
             } else {
                 &KEPT_FOR_DRAWS
             };
             let prev = kept.fetch_add(u64::from(made.is_some()), Ordering::Relaxed);
-            if (keep_drawn || keep_quad || hot)
-                && made.is_some()
-                && (prev + 1).is_multiple_of(DRAWN_COMMIT_CHECK_STRIDE)
-            {
-                refresh_drawn_commit_guard();
+            if to_keep && made.is_some() && (prev + 1).is_multiple_of(DRAWN_COMMIT_CHECK_STRIDE) {
+                promised::look();
             }
             if short {
                 let _ = self.again.set(Box::new(Again::new()));
@@ -823,6 +798,9 @@ impl Pending {
                 MADE_FOR_DRIVER.fetch_add(1, Ordering::Relaxed);
             }
             drop(made);
+            if let Some(p) = worker_pending.filter(|_| for_later) {
+                promised::leave(p);
+            }
         }
         {
             let (lock, done) = &DONE;
@@ -2271,6 +2249,7 @@ fn can_prepare(idle: &mut Idle, busy: bool) -> bool {
 /// Called from the existing second sampler. Do not compile inline, wait for
 /// a lock on the render thread, or open a second queue for idle work.
 pub(crate) fn idle_tick() {
+    promised::second();
     if !LISTED_QUEUED.load(Ordering::Acquire) || WORKERS.load(Ordering::Relaxed) == 0 {
         return;
     }
@@ -2290,7 +2269,7 @@ pub(crate) fn idle_tick() {
     let busy = holding_input()
         || waiting() != 0
         || translations_pending()
-        || DRAWN_COMMIT_LOW.load(Ordering::Relaxed)
+        || promised::is_low()
         || crate::cardmem::figures().is_none_or(|f| f.used.saturating_add(256 << 20) > f.target());
     crate::work::idle_state(idle.remaining, idle.candidates.len(), busy);
     if !can_prepare(&mut idle, busy) {
@@ -4373,16 +4352,12 @@ mod tests {
     }
 
     #[test]
-    fn drawn_policy_and_commit_floor_match_the_ported_defaults() {
+    fn drawn_policy_matches_the_ported_defaults() {
         assert!(parse_keep_drawn_pipelines(None));
         assert!(parse_keep_drawn_pipelines(Some("on")));
         for raw in ["0", "off", "false", "no"] {
             assert!(!parse_keep_drawn_pipelines(Some(raw)));
         }
-        assert!(!drawn_commit_headroom_low(DRAWN_LOW_COMMIT_HEADROOM_BYTES));
-        assert!(drawn_commit_headroom_low(
-            DRAWN_LOW_COMMIT_HEADROOM_BYTES - 1
-        ));
         assert!(size_of::<MemoryStatusEx>() == 64);
     }
 

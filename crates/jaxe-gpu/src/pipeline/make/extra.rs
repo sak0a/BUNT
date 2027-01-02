@@ -31,6 +31,9 @@ pub(super) enum Why {
     /// The driver's own cache ([`refill`]): one of those timed, one of all.
     Sample,
     Fill,
+    /// To stay for its first draw, which it was not while Windows had too little memory
+    /// to promise ([`promised`]).
+    Kept,
 }
 
 #[derive(Default)]
@@ -64,11 +67,16 @@ fn room(workers: usize, in_world: bool, demand: bool, memory: Option<u64>) -> us
     }
 }
 
-fn may_take(worker: usize) -> bool {
+/// `kept`: it is one of [`Why::Kept`]. Those are on disk, so the compiler needs no memory,
+/// and [`promised`] sees to what they take.
+fn may_take(worker: usize, kept: bool) -> bool {
     let workers = held::working();
     let in_world = crate::capture::first_world_frame().is_some();
     let demand = DEMAND.load(Ordering::Relaxed) != 0 || crate::work::serving_late_read();
     // Windows is asked for its memory only for a worker that has room otherwise.
+    if kept {
+        return worker < room(workers.max(4), in_world, demand, None);
+    }
     worker < room(workers, in_world, demand, None)
         && worker < room(workers, in_world, demand, available_for_compile())
 }
@@ -152,7 +160,8 @@ pub(super) fn take(queue: &mut Queue, worker: usize) -> Taken {
             tracing::info!(left, "pipelines: the world is there, the rest of the known ones is made at the next start");
         }
     }
-    queue.pop_extra(worker, || may_take(worker))
+    let kept = matches!(queue.extra.waiting.front(), Some((_, Why::Kept)));
+    queue.pop_extra(worker, || may_take(worker, kept))
 }
 
 /// Puts `found` behind everything else. How many this run has not met.
@@ -193,6 +202,11 @@ fn put(new: Vec<Arc<Pending>>, why: Why) {
     AVAILABLE.notify_all();
 }
 
+/// Has `those` made, which stay.
+pub(super) fn keep(those: Vec<Arc<Pending>>) {
+    put(those, Why::Kept);
+}
+
 /// Has the driver create `those` once more, from their blobs.
 pub(super) fn again(those: Vec<Arc<Pending>>, why: Why) {
     for p in &those {
@@ -214,7 +228,7 @@ pub(super) fn make(p: &Arc<Pending>, why: Why) {
         COMPILED.fetch_add(1, Ordering::Relaxed);
     }
     match why {
-        Why::Known => {}
+        Why::Known | Why::Kept => {}
         // (Not one that could not be created.)
         Why::Sample | Why::Fill if built == blobs::Built::Unknown => {}
         Why::Sample => refill::timed(driver),
