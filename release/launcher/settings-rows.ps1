@@ -137,6 +137,8 @@ function Get-OptDisplay([string]$key, [string]$v) {
     if ($key -eq 'AmdNrQuickNr' -and $v -eq 'On') { return 'AMD-NR' }
     if ($key -eq 'AmdNrQuickNr' -and $v -eq 'Native Mochi') { return (T 'nr.native') }
     if ($v -eq 'Profile') { return (Get-ProfileWord $key) }
+    # The saved words say nothing. The other languages keep those, as their help texts do.
+    if ($key -eq 'ProfileRules' -and $s.Language -eq 'English') { return $(if ($v -eq 'Updated') { 'By graphics card' } else { 'By monitor' }) }
     # Option values already contain the English labels, including any star.
     # The levels are the engine's own words: low, medium, high.
     if ($s.Language -eq 'English') { return $(if ($v -cmatch '^[a-z]{2,6}$') { $v.Substring(0, 1).ToUpperInvariant() + $v.Substring(1) } else { $v }) }

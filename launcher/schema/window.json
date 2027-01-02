@@ -16,8 +16,8 @@
         { "part": "Detail", "title": "Streets", "rows": ["CrowdDensity", "TrafficDensity", "FastSimulation"] },
         { "part": "Detail", "title": "Camera and picture", "rows": ["D_motion_blur", "Vignette", "DepthOfField", "HeatHaze", "SpeckleFilter", "D_exposure"] },
         { "part": "Detail", "title": "Lighting & effects", "rows": ["LensEffects", "D_lens_flare_intensity", "StarburstStrength", "GhostStrength", "LensBloom", "LensPrecision", "LensExposure"] },
-        { "part": "Expert", "title": "Console and profiles", "rows": ["Console", "ProfileRules", "LegacyGpu"] },
-        { "part": "Expert", "title": "Memory and stability", "rows": ["MemoryManagement", "StreamBudget", "UploadMode", "UploadReserve", "DirectObjects", "DirectPieces", "CrashFix", "MeshGuard", "Engine"] },
+        { "part": "Expert", "title": "Console", "rows": ["Console"] },
+        { "part": "Expert", "title": "Memory and stability", "rows": ["MemoryManagement", "StreamBudget", "UploadMode", "UploadReserve", "DirectObjects", "DirectPieces", "CrashFix", "MeshGuard", "Engine", "LegacyGpu", "ProfileRules"] },
         { "part": "Expert", "title": "Shaders", "rows": ["Compile", "CompileThreads", "ShaderOptimizer", "WaveWidth"] },
         { "part": "Expert", "title": "Experiments", "rows": ["D_screen_lighting"] }
       ]

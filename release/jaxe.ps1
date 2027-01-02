@@ -9190,10 +9190,10 @@ function TL($key, $en) {
 # ---- help texts (shown in the help panel while the mouse is over a setting) ----
 $help = @{
     Quality        = "How good the picture is, the same on every graphics card. Auto picks for your PC. Low and Medium are for cards that need them, High is at least the picture of the Xbox Series X in every setting, Ultra takes each setting as high as it makes the picture better. Two stay lower on purpose: 16x filtering on all textures looked the same and costs FPS, and ray-traced sun shadows at High lose the shadow in hair. You can pick them yourself.`nA level sets textures, distances, shadows, reflections, ray tracing and effects. It does not change resolution, upscaler, frame rate or frame generation. A setting you pick yourself wins over the level."
-    ProfileRules   = "Classic keeps the previous automatic settings. Updated uses the GPU selected by the engine and adjusts detail, output, render scale and frame cap. Manual picks stay in place. Switch back at any time."
+    ProfileRules   = "What Auto goes by for resolution, upscale quality and frame rate. By monitor is the default and the older way: the height of your screen decides. By graphics card looks at the card the engine uses and its memory too, and can pick a smaller size, a lower cap or less streaming. Detect best settings switches to it. Try it when Auto asks too much of your card. What you pick yourself stays."
     Console        = "Auto chooses Series X or Series S for your PC. PS5 Pro uses ray-traced shadows and needs the newest engine and more video memory. Selecting PS5 Pro also increases detail automatically on compatible desktops. Try Series S if memory runs short. Restart the game to apply changes."
     CameraFov      = "Gameplay field of view. Select 1.0 to restore the original scale. Restart to enable live F10 changes. Default uses your ultrawide options when active. Tight scopes and separate cinematic cameras keep their own view."
-    Resolution     = "Classic follows the monitor. Updated fits the display and memory budget, up to 1440p. Monitor allows up to 4K, capped at 1440p below 10 GB VRAM. Game uses the game's own output size. Auto keeps the last standard height limit on wide monitors."
+    Resolution     = "Auto goes by your monitor, or by the graphics card and its memory, up to 1440p. Monitor allows up to 4K, capped at 1440p below 10 GB VRAM. Game uses the game's own output size. Auto keeps the last standard height limit on wide monitors."
     Upscaler       = "Auto and FSR use stock FSR. Choose an Exact pack explicitly and restart. Choose XeSS, the game's own upscaling or Off for native output. Frame generation requires FSR or XeSS. Lite requests a smaller model via OptiScaler. Detail may suffer. Check Home after launch. Other proxy modes take priority."
     NoExcuseMode   = 'RX 6000/7000 only. Choose the OptiScaler plugin in the official installer. Home opens its controls.'
     Fp8Exact       = 'RX 9000 only. Needs an FP8 Exact pack that was approved on this PC. Without one, standard FSR 4 runs. Guide: docs/native-fsr-exact.md in the BUNT repository on GitHub.'
@@ -9202,7 +9202,7 @@ $help = @{
     NativeFsrExact = 'RX 6000/7000 only. Requires a separate INT8 Exact pack. Missing or changed files use stock FSR 4. Restart after switching.'
     FsrVersion     = "Auto requests FSR 4.1 for upscaling. The available version depends on the driver. FSR 2x frame generation uses 3.1 outside the RX 9000 series. Choosing 3.1 also requests that version on RX 9000."
     Taa            = "The game's built-in temporal anti-aliasing (TAA).`nDefault: the game's own setting (recommended with FSR or XeSS).`nNative TAA (no upscaler): renders at full output resolution using the game's TAA with FSR and XeSS off (unless frame generation is on).`nOn (TAA 1) / On (TAA 2): forces TAA mode 1 or 2 while keeping your chosen upscaler.`nOff: turns TAA off at native resolution (turns FSR/XeSS off while frame generation is off, since FSR/XeSS needs jittered frames)."
-    FrameRate      = "Classic caps the game at 60 FPS. Updated caps it at 40 FPS below 12 logical processors and 60 FPS otherwise. The 30/60 mode uses frame generation to show extra frames."
+    FrameRate      = "Auto caps the game at 60 FPS. When it goes by the graphics card, it is 40 FPS below 12 logical processors and 60 FPS otherwise. The 30/60 mode uses frame generation to show extra frames."
     FrameGen       = "Extra generated frames between the game's own: smoother motion, not faster game speed or input. Use only from about 40 real fps up; below that it smears.`nFSR 2x / XeSS 2x: any card. XeSS 3x / 4x: Intel Arc only (other cards get 2x). XeSS 3x / 4x (OptiScaler): any card via OptiFG -> XeFG with XeLL low latency (Home opens menu). XeSS 5x / 6x (AMD-NR): up to 6x Multi-Frame Generation via AMD-NR (3zwr1/AMD-NR---OptiScaler; downloaded on demand). ANR 2x / 3x / 4x (OptiScaler): Apex Neural Rendering FG, downloaded on demand, any card. Selecting ANR uses standalone OptiScaler and skips AMD-NR Suite for that launch.`nTurns FSR on if the upscaler is Game. Turns Anti-Lag 2 off."
     AntiLag        = "AMD Radeon Anti-Lag 2: less delay between your input and the picture.`nAMD cards with a 2024 or newer driver only (RX 6000 and up). Works with Frame generation Off or FSR 2x (for a steady 60 shown: frame rate '30 game, 60 shown' with Frame generation FSR 2x); not with XeSS, ANR or OptiScaler frame generation."
     Engine         = "Which jaxe engine runs the game.`nAuto: the newest engine on every card; on RX 6000 it uses the RX 6000 shader set (downloaded once). If your RX 6000 card crashes on it, pick RX 6000 build (the engine of 2026.12.12.2). Newest: the latest engine on any card. RX 6000 build: the older engine on any card. The RX 6000 build has its own shader cache, so the first start after a change prepares shaders again. The ultrawide output needs Newest, and the Benchmark button always runs Newest."
@@ -12170,7 +12170,7 @@ Reg-T $acDetect.TitleTb 'play.detect'; Reg-T $acDetect.DescTb 'ui.detectDesc' "R
 $autoBtn = New-Btn (TL 'ui.detectBtn' 'Detect now') 'Btn' 'E9D9'
 Reg-T $autoBtn.Label 'ui.detectBtn' 'Detect now'
 $autoBtn.Add_Click({
-    $confirm = TL 'ui.confirmDetect' 'Apply Updated profiles and reset your graphics, detail, frame rate and frame generation settings? To keep your choices, change Automatic profiles under Graphics instead.'
+    $confirm = TL 'ui.confirmDetect' 'Let your graphics card decide the size and the frame rate, and reset your graphics, detail, frame rate and frame generation settings? To keep your choices, set Automatic size and frame rate under Graphics to By graphics card instead.'
     # Detect selects Updated even when the current Classic profile names another GPU.
     $detected = if ($script:updatedHardware) { $script:updatedHardware } else { $hw }
     $rx = $detected.IsAMD -and $detected.Gen -eq 'RDNA2'
@@ -12605,7 +12605,6 @@ function Restore-ProfileSlot($num) {
 $pGr = New-UiPage 'Graphics' "Quality sets the picture. Auto lets BUNT choose for your PC. Point at a setting to see the value." 'E7F4' $true
 $sec = New-UiSection $pGr 'Picture'
 Add-Choice $sec 'Quality' 'Quality' (@('Auto') + $QualityLevels)
-Add-Choice $sec 'Automatic profiles' 'ProfileRules' @('Classic', 'Updated') -Combo
 Add-Choice $sec 'Console profile' 'Console' @('Profile', 'Series X', 'Series S', 'PS5 Pro')
 Add-Choice $sec 'Resolution' 'Resolution' (@('Profile', 'Monitor', 'Game', '4K', '1440p', '1080p', '936p', '720p') + @($LinkedUw.Keys | Where-Object { $_ -ne 'Off' })) -Combo
 Add-Slider $sec 'Camera FOV' 'CameraFov' @($LinkedFov.Keys)
@@ -12634,6 +12633,7 @@ Add-Choice $sec 'Streaming memory' 'StreamBudget' (@('Auto') + (16..60 | ForEach
 Add-Choice $sec 'AMD crash fix' 'CrashFix' @('Auto', 'On (all AMD cards)', 'Off')
 Add-Choice $sec 'Indirect mesh dispatch guard' 'MeshGuard' @('Profile', 'Auto', 'On', 'Off')
 Add-Choice $sec 'Engine' 'Engine' @('Auto', 'Newest', 'RX 6000 build')
+Add-Choice $sec 'Automatic size and frame rate' 'ProfileRules' @('Classic', 'Updated') -Combo
 
 $pDe = New-UiPage 'Detail' "By level takes what Graphics > Quality picks. Point at a setting to see the value." 'E790' $true
 $sec = New-UiSection $pDe 'Textures and world'

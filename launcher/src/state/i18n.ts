@@ -107,6 +107,8 @@ export function profileWord(key: string, leveled = true): string {
 export function choiceText(key: string, value: string): string {
   if (key === "Extra") return value || t("ui.empty");
   if (key === "Theme" || key === "Language") return value;
+  // The saved words say nothing. The other languages keep those, as their help texts do.
+  if (key === "ProfileRules" && code === "en") return value === "Updated" ? "By graphics card" : "By monitor";
   if (key === "FlickerProtection") return t(`shadow.${value}`);
   if (key === "AmdNrQuickNr" && value === "On") return "AMD-NR";
   // It is a window without a frame, as large as the screen.

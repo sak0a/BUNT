@@ -303,7 +303,7 @@ Where supported, open **Graphics → Detail → Lighting and shadows**. Set **Sh
 
 ### Launch profiles and recovery
 
-**Graphics → Expert → Automatic profiles** starts on **Classic**. Existing setups keep their saved choice. Choose **Updated** to try hardware-based resolution, detail and frame cap rules. You can switch back at any time. Both modes keep manual settings.
+**Graphics → Expert → Automatic size and frame rate** says what **Auto** goes by. It starts on **By monitor**. Choose **By graphics card** to let the card and its memory decide the resolution, detail and frame cap. You can switch back at any time. Both keep what you picked yourself. In `jaxe.ini` the two are called `Classic` and `Updated`.
 
 **Auto** and **By level** let BUNT choose the value of a setting, and show it beside the word. Point at a setting to see its value under **Now** in the help panel, or in the tooltip if the panel is hidden. For example, Sun shadows can show **Medium** while Texture streaming shows **Low**. In the file `jaxe.ini` and in the other languages this choice is called **Profile**. **Game default** means the game chooses that value.
 

@@ -434,12 +434,6 @@
               "choices": ["Auto", "Low", "Medium", "High", "Ultra"]
             },
             {
-              "key": "ProfileRules",
-              "kind": "combo",
-              "base": "Classic",
-              "choices": ["Classic", "Updated"]
-            },
-            {
               "key": "Console",
               "kind": "seg",
               "base": "Profile",
@@ -603,6 +597,12 @@
               "kind": "combo",
               "base": "Auto",
               "choices": ["Auto", "Newest", "RX 6000 build"]
+            },
+            {
+              "key": "ProfileRules",
+              "kind": "combo",
+              "base": "Classic",
+              "choices": ["Classic", "Updated"]
             }
           ]
         }
